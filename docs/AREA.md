@@ -334,6 +334,7 @@ routing, which took twice as long. Both conditions for the merge hold
 | 43232242925 | the above + the D-047 RTL line (a32ec41, `d047`; a timing sample, not for merging) | 14,961 + macro | 27.0% | +11.67 / +7.15 / **-0.59 (47)** | 19 min | not run | not run |
 | 43241587919 | `flow-ttihp27a` with `PNR_CORNERS` = all three corners, default `DELAY 4` (afc9aef, D-049) | 16,485 + macro | 29.3% | +11.44 / +6.68 / **-1.56 (2)** | 22 min | not run | not run |
 | 43237692551 | master + the D-047 RTL line, old flow (0271d86, `d047a`) | 15,136 + macro | 27.2% | +11.85 / +8.83 / +1.93 (0) | 31 min | 9/9 | pass |
+| 43262602547 | the same design as 43237692551 (9402783, master after D-052; the last run on the old flow) | 15,136 + macro | 27.2% | +11.85 / +8.83 / +1.93 (0) | 32 min | 9/9 | pass |
 
 ### Run 37286790227, 2026-10-05, commit da3e126 (master after the serializer merge, D-037)
 
@@ -574,8 +575,7 @@ paths only become violating after routing, and the flow has no post-route
 setup repair step (none in the step list). Per Ahan's instruction no
 further flow iteration this session; open as DECISIONS D-051.
 
-| 43241587919 | `flow-ttihp27a` with `PNR_CORNERS` = all three corners, default `DELAY 4` (afc9aef, D-049) | 16,485 + macro | 29.3% | +11.44 / +6.68 / **-1.56 (2)** | 22 min | not run | not run |
-| 43237692551 | master + the D-047 RTL line, old flow (0271d86, `d047a`) | 15,136 + macro | 27.2% | +11.85 / +8.83 / +1.93 (0) | 31 min | 9/9 | pass | (branch `d047a`, D-047): merged
+### Run 43237692551, 2026-11-12, commit 0271d86 (branch `d047a`, D-047): merged
 
 Master's RTL with the one-line D-047 change in `keyer_host.v` (the
 IMEM_DATA high byte from `wdata_q`), on the old flow (`@ihp-cmos5l`), so
@@ -593,4 +593,17 @@ corners: the D-043 kind of entry on a neighbouring pin (D-043 cleared
 the D-037 rule; reported to Ahan. Against 37549369058: +27 cells, slow
 corner +1.93 instead of +1.09 (placement; compare the 1.9 ns spread of
 the new flow's two samples). Merged into master (DECISIONS D-052).
+
+### Run 43262602547, 2026-11-12, commit 9402783 (master after the merge of `d047a`, D-052)
+
+Started by session 8's push. Jobs: `gds` success (1 h 3 min), `gl_test`
+success, `viewer` success, `precheck` success (35 min, all nine checks).
+**Equal to branch run 43237692551 in every number**: 15,136 standard cells
+(1,601 flops, 3,314 repair buffers) plus the macro, 27.2%; setup +11.85 /
++8.83 / +1.93 ns, hold +0.111 / +0.292 / +0.610 ns; routing DRC 0 (the same
+counts per iteration), wire length 610,459 um; Magic DRC 29,294, 10
+overlaps, LVS 0, antenna 0; 0 max-slew, 1 max-cap (the macro's
+`A_DOUT[8]`), 141 max-fanout. The last master run on the old flow
+(`@ihp-cmos5l`), which Ahan retired (D-051 and D-045 resolved): master
+moves to `ttihp27a` at 8x4.
 
