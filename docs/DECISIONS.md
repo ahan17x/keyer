@@ -1106,3 +1106,26 @@ of entry, on a neighbouring pin; D-043's margin of 30 did not hold it this
 time). The documented equivalents proved on the old RTL that the change
 could touch (`host-37c45961`, `host-bf048322`) and the five proved today
 are proved again on the merged RTL (15 to 16 s each). Rejected: nothing.
+
+## D-051 and D-045 (resolved) 2026-11-12 Ahan: master moves to the `ttihp27a` flow at 8x4 before the freeze
+
+Ahan's answer, to both open entries at once (neither of D-051's options
+as written; no question to Tiny Tapeout needed):
+
+- Master moves to the `ttihp27a` flow at 8x4 tiles before the freeze,
+  whatever the slow corner gives. The post now says 8x4, so the 6x4
+  result cannot be submitted anyway; the old flow (`@ihp-cmos5l`) is
+  retired and is not a fallback.
+- One bounded attempt at the slow corner first: a branch with the
+  post-route setup repair enabled and a 1.0 ns setup margin on the
+  resizer steps, run in parallel with an 8x4 baseline branch.
+- If the attempt closes the slow corner, the two are combined and merged.
+  If not, 8x4 is merged with the slow-corner criterion of D-037 waived,
+  and the datasheet states the slow-corner frequency next to 50 MHz at
+  the sign-off corner, with low-speed USB marked as a typical-corner
+  program.
+
+Ahan's full instructions follow in a separate message; the
+implementation is recorded against them. Rejected: staying on the old
+flow; asking Tiny Tapeout first; the datasheet fallback without an
+attempt.
