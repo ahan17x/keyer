@@ -335,6 +335,9 @@ routing, which took twice as long. Both conditions for the merge hold
 | 43241587919 | `flow-ttihp27a` with `PNR_CORNERS` = all three corners, default `DELAY 4` (afc9aef, D-049) | 16,485 + macro | 29.3% | +11.44 / +6.68 / **-1.56 (2)** | 22 min | not run | not run |
 | 43237692551 | master + the D-047 RTL line, old flow (0271d86, `d047a`) | 15,136 + macro | 27.2% | +11.85 / +8.83 / +1.93 (0) | 31 min | 9/9 | pass |
 | 43262602547 | the same design as 43237692551 (9402783, master after D-052; the last run on the old flow) | 15,136 + macro | 27.2% | +11.85 / +8.83 / +1.93 (0) | 32 min | 9/9 | pass |
+| 48820628880 | 8x4 (D-045), max-cap 40 (D-053), `ttihp27a` (715292c: LibreLane 3.1.0rc1), `PNR_CORNERS` three corners (`t84-new`, D-051 b) | failed in `OpenROAD.GeneratePDN` (PSM-0069) | | | 2 min | not run | not run |
+| 48820629172 | `t84-new` + post-GRT repair, 1.0 ns setup margins (`t84-grt`, D-051 c) | failed in `OpenROAD.GeneratePDN` (PSM-0069) | | | 2 min | not run | not run |
+| 48846928408 | `t84-grt` + 5.0 ns margins and `PL_TIMING_DRIVEN`, after AKLN0401/Nuntius 64aae83, Apache-2.0 (`t84-margin`) | failed in `OpenROAD.GeneratePDN` (PSM-0069) | | | 2 min | not run | not run |
 
 ### Run 37286790227, 2026-10-05, commit da3e126 (master after the serializer merge, D-037)
 
@@ -607,3 +610,22 @@ overlaps, LVS 0, antenna 0; 0 max-slew, 1 max-cap (the macro's
 (`@ihp-cmos5l`), which Ahan retired (D-051 and D-045 resolved): master
 moves to `ttihp27a` at 8x4.
 
+
+### Runs 48820628880, 48820629172, 48846928408, 2026-12-11 (`t84-new`, `t84-grt`, `t84-margin`; session 9)
+
+All three stopped in `OpenROAD.GeneratePDN`, about two minutes into the
+flow, before placement, so they say nothing about timing. Our
+`src/pdn_cfg.tcl` wrapper laid the stripes through the macro's same-net
+columns as before (its own check printed every stripe "runs inside"
+VDD!/VDDARRAY! or VSS!, four stripes per supply), then its own
+`check_power_grid -net VPWR` reported `[PSM-0043] Shorted shape on net
+VPWR to instance u_imem.u_sram` on Metal4 at x 28.19, 95.63, 163.07,
+230.51 um, y 113.575 to 119.695 um (macro-local 39.085 to 45.205: the OBS
+between VDD! and VDDARRAY!) and failed with `[PSM-0069] Check connectivity
+failed on VPWR`. The same wrapper passed this step on the `ttihp27a` flow
+in November, when the tag still meant LibreLane 3.1.0.dev4; on 2026-12-08
+the tag moved to 3.1.0rc1, which pins a newer OpenROAD (FACTS T18, T20).
+`t84-margin` (the Nuntius margins, credited above and in its
+`config.json`) had the same PDN configuration and failed identically; it
+ended by itself, so there was nothing to cancel. The fix is D-055, branch
+`t84-pdn`.
