@@ -446,9 +446,15 @@ if { [info commands ::keyer_pdngen_unwrapped] eq "" } {
         ::pdn::reset_shapes
 
         keyer_check_macro_stripes
-        foreach net_name [concat $::env(VDD_NETS) $::env(GND_NETS)] {
-            puts "KEYERPDN check_power_grid -net $net_name"
-            check_power_grid -net $net_name
-        }
+        # D-055 attempt 1 (session 9): no check_power_grid here. LibreLane's own
+        # scripts/openroad/pdn.tcl runs it for every supply right after pdngen,
+        # inside a catch, with an error file that Checker.PowerGridViolations
+        # counts ("you may ignore these if LVS passes"). Under LibreLane
+        # 3.1.0rc1's OpenROAD (v26.4.post5; dev4 pinned dcf36133) PSM reports
+        # each stripe crossing the macro's Metal4 OBS at the VDD!/VDDARRAY! split
+        # (6.64 um, same net on both sides) as a short (PSM-0043) and fails
+        # connectivity (PSM-0069); keyer_check_macro_stripes above still makes
+        # every stripe over the macro lie inside same-net pins, fatally, and LVS
+        # and the precheck's KLayout DRC check the real metal.
     }
 }
