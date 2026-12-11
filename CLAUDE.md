@@ -1,7 +1,7 @@
 # Protocol emulator ASIC (Jane Street competition): instructions for Claude Code sessions
 
 Ahan Shah owns this project. Deadline: Monday 2027-01-18. Target: IHP 130 nm
-CMOS5L through Tiny Tapeout, 6x4 tiles, March 2027 shuttle. Named Keyer
+CMOS5L through Tiny Tapeout, 8x4 tiles, March 2027 shuttle. Named Keyer
 (DECISIONS D-017; it was "Loom" until 2026-10-02).
 
 ## First action, every session: the master workflows

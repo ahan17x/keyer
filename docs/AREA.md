@@ -4,8 +4,9 @@ Numbers from Yosys against the IHP CMOS5L typical liberty
 (`sg13cmos5l_stdcell_typ_1p20V_25C.lib`, flop with reset 48.99 um^2), scripts
 in `synth/` (`run.ys` from `synth.ys`, `run_sram_lib.ys` from `run_sram.ys`,
 `core_only.ys` with NTHREADS substituted). Area is standard-cell area before
-placement. Budget (PLAN.md section 4): the 6x4 block core is 902,417 um^2;
-at the template's 60% placement density about 430,000 um^2 of cells fit.
+placement. Budget: the 8x4 block core is 1,208,170 um^2 (D-045; 6x4 until
+2026-12-11, core 902,417 um^2). The merged design uses 21.3% of it (run
+48881681070).
 Hardening results from the GitHub `gds` workflow are appended below.
 
 The block's dimensions used before the first hardening run (6x4 block
@@ -339,6 +340,10 @@ routing, which took twice as long. Both conditions for the merge hold
 | 48820628880 | 8x4 (D-045), max-cap 40 (D-053), `ttihp27a` (715292c: LibreLane 3.1.0rc1), `PNR_CORNERS` three corners (`t84-new`, D-051 b) | failed in `OpenROAD.GeneratePDN` (PSM-0069) | | | 2 min | not run | not run |
 | 48820629172 | `t84-new` + post-GRT repair, 1.0 ns setup margins (`t84-grt`, D-051 c) | failed in `OpenROAD.GeneratePDN` (PSM-0069) | | | 2 min | not run | not run |
 | 48846928408 | `t84-grt` + 5.0 ns margins and `PL_TIMING_DRIVEN`, after AKLN0401/Nuntius 64aae83, Apache-2.0 (`t84-margin`) | failed in `OpenROAD.GeneratePDN` (PSM-0069) | | | 2 min | not run | not run |
+| 48848559233 | `t84-margin` + D-055 attempt 1: our fatal PSM check dropped, `ERROR_ON_PDN_VIOLATIONS` false (`t84-pdn`, a9ab445) | failed in `OpenROAD.STAMidPNR` (STA-0103, BUGS 63) | | | | not run | not run |
+| 48849707575 | the above, `PNR_CORNERS` removed (1fb8ec7) | routed; failed in `OpenROAD.IRDropReport` (PSM-0069) | | +13.55 / +10.01 / +3.98 (0) | | not run | not run |
+| 48870999697 | the above, `RUN_IRDROP_REPORT` false (e18c6d1) | cancelled by the next push | | | | | |
+| **48881681070** | the above, the PSM check fatal again with the one waiver of D-055 (81fb6ab, `t84-pdn`; **merged**, 582263d) | 15,403 + macro | **21.3%** | **+13.55 / +10.01 / +3.98 (0)** | 1 h 19 | 10/10 | pass |
 
 ### Run 37286790227, 2026-10-05, commit da3e126 (master after the serializer merge, D-037)
 
@@ -630,6 +635,41 @@ the tag moved to 3.1.0rc1, which pins a newer OpenROAD (FACTS T18, T20).
 `config.json`) had the same PDN configuration and failed identically; it
 ended by itself, so there was nothing to cancel. The fix is D-055, branch
 `t84-pdn`.
+
+### Run 48881681070, 2026-12-11, commit 81fb6ab (`t84-pdn`, D-055 attempt 4; merged as 582263d)
+
+The design on the chip: 8x4 tiles (D-045), the `ttihp27a` action (715292c,
+LibreLane 3.1.0rc1), max-cap margin 40 (D-053), 5.0 ns setup margins and
+`PL_TIMING_DRIVEN` after AKLN0401/Nuntius (D-051), `PNR_CORNERS` removed
+(BUGS 63), the PSM check fatal except for the four known shorts (D-055),
+IR-drop report off. Jobs: `gds` success (1 h 19 min), `gl_test` success
+(16 + 7 tests, 0 failures), `precheck` success (all ten checks, KLayout
+SG13CMOS5L DRC clean), `viewer` success. 15,403 standard cells (1,601
+flops, 3,164 timing-repair buffers) plus the macro; standard cells
+229,611 um^2 and the macro 28,127 um^2 of a 1,208,170 um^2 core:
+**21.3%**. Setup **+13.55 / +10.01 / +3.98 ns** (fast / typical / slow),
+hold +0.104 / +0.292 / +0.628 ns, no violation; the slow-corner slack at
+50 MHz is 3.98 ns, against +0.87 on the old flow at 8x4 and +1.93 at 6x4.
+Routing DRC 0 (79, 23, 2, 0, 1, 0 per iteration), wire length 537,767 um;
+Magic DRC 29,294, the same multiset of markers as 48820628745 (compared
+box by box; all within x 12.04-248.76, y 40.24-146.03 um, the macro),
+10 overlaps, LVS 0 (every LVS count 0), antenna 0; max slew 0, max cap 0,
+max fanout 3; disconnected pins 1, as on `t84-old`. Power 7.5 mW.
+
+Power grid (D-055): `keyer_check_power_grid` logged PSM-0043 on exactly
+the four VPWR boxes (x 28.19, 95.63, 163.07, 230.51 um; y 113.575-119.695)
+and "PSM-0069 waived: exactly the four known VPWR stripes"; VGND passed
+outright. LibreLane's metric `design__power_grid_violation__count` is 4
+(VPWR 4, VGND 0), counted from its own report of the same check, not
+fatal (`ERROR_ON_PDN_VIOLATIONS` false).
+
+Corners repaired (Ahan's condition 3): `resolved.json` has `STA_CORNERS`
+fast, slow and typical and `RSZ_CORNERS`, `CTS_CORNERS`, `PNR_CORNERS`
+null, so the resizer and CTS steps use `STA_CORNERS` (FACTS T22). The logs
+of `32-openroad-repairdesignpostgpl`, `35-openroad-cts`,
+`37-openroad-resizertimingpostcts` and `43-openroad-resizertimingpostgrt`
+each run `define_corners nom_fast_1p32V_m40C nom_slow_1p08V_125C
+nom_typ_1p20V_25C` and read the slow corner's timing models.
 
 ### Run 48820628745, 2026-12-11, commit 9122eea (`t84-old`: 8x4 on the old flow; reference only)
 

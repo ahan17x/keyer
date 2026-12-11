@@ -1365,3 +1365,25 @@ check of our own (hides any other power fault); editing the macro LEF to
 remove the OBS (the post's FAQ: "Please don't edit only the LEF");
 pinning LibreLane 3.1.0.dev4 under the action (not the latest
 `ttihp27a`, FACTS C12).
+
+## D-051 and D-055 (outcome) 2026-12-11 Claude, applying Ahan's rule: `t84-pdn` is merged
+
+Run 48881681070 (`t84-pdn` 81fb6ab, D-055 attempt 4) meets every term of
+the merge rule: setup at all three corners (+13.55 / +10.01 / +3.98 ns),
+`gds` green, precheck all passing (10/10), `gl_test` passing, utilisation
+21.3% (< 40%). Ahan's three conditions:
+
+1. No real short hidden: routing DRC 0, Magic DRC the same 29,294 markers
+   as `t84-old` (all inside the macro), KLayout SG13CMOS5L DRC clean in
+   the precheck, LVS 0. The new error is a stricter check (FACTS T23).
+2. The waiver covers only the four known shorts (D-055, tested by
+   `scripts/pdn_waiver_test/run.tcl`); the run logged exactly those four
+   and VGND passed.
+3. The slow corner was repaired: the resizer and CTS steps defined and
+   loaded all three corners (AREA, run 48881681070).
+
+Merged into master as 582263d. D-054 (the fallback) was not needed. The
+other branches (`t84-old`, `t84-new`, `t84-grt`, `t84-margin`,
+`t84-pdn`, `flow-ttihp27a`, `d047a`, `decode-onehot`, `serializer`,
+`sram-macro`) are deleted. `rtl-freeze` follows once `check` is green on
+the merged commit (D-056).

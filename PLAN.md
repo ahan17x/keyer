@@ -1,7 +1,7 @@
 # Keyer: master plan
 
 Jane Street protocol emulator ASIC competition. Deadline Monday, January 18, 2027.
-Target: IHP 130 nm CMOS5L through Tiny Tapeout, 6x4 tiles, March 2027 shuttle.
+Target: IHP 130 nm CMOS5L through Tiny Tapeout, 8x4 tiles (D-045; 6x4 until 2026-12-11), March 2027 shuttle.
 
 Named Keyer (DECISIONS D-017): a telegraph keyer turns a program into precisely
 timed marks and spaces on a wire. Top module `tt_um_ahan17x_keyer`.
@@ -50,7 +50,7 @@ MVP (must ship, and must always pass the full GDS flow):
 2. RTL: FIFO, timer, pin unit, 2-thread core, SRAM wrapper + model, SPI host interface, top.
 3. Firmware: UART TX/RX, SPI master (modes 0-3), I2C master (start/stop/ack, clock stretching), all exercised against protocol checkers in simulation.
 4. Tests: cocotb unit tests; ISS-vs-RTL lockstep; protocol decoders on simulated waveforms; formal proofs on the small blocks.
-5. GDS at 6x4 through the template's GitHub Action, timing clean at the target clock.
+5. GDS at 8x4 (6x4 until D-045) through the template's GitHub Action, timing clean at the target clock.
 6. Docs: `docs/info.md` datasheet, ISA reference, verification write-up, demo-board Python driver.
 
 Stretch, in order:

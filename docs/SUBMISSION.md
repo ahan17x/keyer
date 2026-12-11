@@ -9,10 +9,9 @@ works" and "Verification" paragraphs are the long form of sections 1 to 3
 here.
 
 Competition facts (deadline, what to submit, how entries are judged) are
-rows C1 to C9 of `docs/FACTS.md`, checked against the post on 2026-11-12;
-questions go to asic-competition@janestreet.com. The post was updated on
-2026-11-09 (8x4 tiles; the template's `main` branch): DECISIONS D-045 and
-D-046 are open on it, and section 1's "6x4" follows D-045.
+rows C1 to C13 of `docs/FACTS.md`, checked against the post on 2026-12-11;
+questions go to asic-competition@janestreet.com. The design is 8x4 tiles
+on the template's `ttihp27a` flow (DECISIONS D-045, D-051, D-055).
 
 ## 1. What the chip is
 
@@ -37,11 +36,11 @@ synchroniser with exactly two clocks of latency. The bidirectional pins
 have a per-pin open-drain mode in which the pad can never be driven high,
 which makes I2C and similar buses safe by construction. The program memory
 is 256 words of 16 bits in an SRAM macro; each thread has a 16-byte inbox
-and a 16-byte outbox to the host. The design is 15,136 standard cells plus
-the macro, 27.2% of a 6x4 Tiny Tapeout block on IHP's 130 nm CMOS5L
-process, signed off at 50 MHz with setup met at all three corners (+11.85
-ns fast, +8.83 ns typical, +1.93 ns slow) on the flow of the September
-template (the newer `ttihp27a` flow is open as DECISIONS D-051).
+and a 16-byte outbox to the host. The design is 15,403 standard cells plus
+the macro, 21.3% of an 8x4 Tiny Tapeout block on IHP's 130 nm CMOS5L
+process, signed off at 50 MHz with setup met at all three corners (+13.55
+ns fast, +10.01 ns typical, +3.98 ns slow) on the `ttihp27a` flow
+(LibreLane 3.1.0rc1; run 48881681070, `docs/AREA.md`).
 
 ## 2. What is unique about it
 
@@ -170,7 +169,7 @@ The design was built with Claude (Anthropic) in two roles. Ahan Shah set the goa
 
 - **A written contract first.** `docs/SEMANTICS.md` defines the chip cycle
   by cycle. When the contract was silent or wrong the session stopped and
-  wrote a numbered entry in `docs/DECISIONS.md` (D-001 to D-054; the
+  wrote a numbered entry in `docs/DECISIONS.md` (D-001 to D-056, D-054 a fallback that was not needed; the
   questions the model's author put to the spec are in
   `docs/spec-questions.md`).
 - **Two implementations that could not read each other.** The golden model

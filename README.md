@@ -3,7 +3,7 @@
 # Keyer: a protocol emulator ASIC
 
 Entry for the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/).
-IHP 130 nm CMOS5L through Tiny Tapeout, 6x4 tiles.
+IHP 130 nm CMOS5L through Tiny Tapeout, 8x4 tiles.
 
 Keyer is a two-thread, 16-bit, pin-oriented CPU, named after the telegraph
 keyer: a program becomes precisely timed marks and spaces on a wire. A host
