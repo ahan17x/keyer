@@ -1,0 +1,9 @@
+violation type: Shorts
+	srcs: inst:u_imem.u_sram net:VPWR
+	bbox = (28.1900, 113.5750) - (30.2900, 119.6950) on Layer Metal4
+violation type: Shorts
+	srcs: inst:u_imem.u_sram net:VPWR
+	bbox = (95.6300, 113.5750) - (97.7300, 119.6950) on Layer Metal4
+violation type: Shorts
+	srcs: inst:u_imem.u_sram net:VPWR
+	bbox = (163.0700, 113.5750) - (165.1700, 119.6950) on Layer Metal4
