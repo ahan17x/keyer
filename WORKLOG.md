@@ -685,7 +685,7 @@ Next for me: SRAM macro flow config (copy from Tiny Tapeout's `ttihp-sram-test`)
   `flow-ttihp27a` kept unmerged for D-051. The push starts master's
   `check` (green again after BUGS 59) and a `gds` run to log next session.
 
-## 2026-12-11 Session 9 (Claude Code): the 8x4 move, the new flow's power grid, the freeze
+## 2026-12-11 (session 9: the 8x4 move, the new flow's power grid, the freeze)
 
 In progress; the entry is completed at the end of the session.
 
@@ -718,3 +718,31 @@ In progress; the entry is completed at the end of the session.
      installed in `.venv` for this).
   3. (48870999697) `RUN_IRDROP_REPORT` false: the step has no non-fatal
      mode in rc1; LVS and the precheck stay as the checks of real metal.
+     Cancelled by attempt 4's push.
+  4. (48881681070) Ahan's condition 2: the PSM check fatal again in
+     `pdn_cfg.tcl`, waiving exactly the four known VPWR shorts (type,
+     sources, layer, box) and nothing else; `RUN_IRDROP_REPORT` stays
+     false. `scripts/pdn_waiver_test/run.tcl`: nine cases, 0 wrong (two of
+     my altered reports were at first not altered: `sed '0,/re/'` is GNU
+     only; caught because those two cases failed). Result: all four jobs
+     green; the waiver logged the four boxes, VGND passed.
+- Ahan's three conditions, checked on 48881681070: routing DRC 0, Magic
+  DRC the same 29,294 markers as `t84-old` box by box (inside the macro),
+  KLayout DRC clean in the precheck, LVS 0; the stricter check is new in
+  OpenROAD v26.4.post5 (`ir_short.cpp`, `getMasterObstructions`), absent
+  at dev4's dcf36133 (FACTS S32, T23); the resizer and CTS logs define and
+  load all three corners, slow included.
+- Merge rule (D-051): `t84-pdn` met every term (setup +13.55 / +10.01 /
+  +3.98 ns, 21.3%, precheck 10/10, `gl_test` pass). Merged as 582263d;
+  D-054 not needed. D-055 written (the waiver, LibreLane's `pdn.tcl` as
+  precedent, BUGS 55's rule); BUGS 62 to 64; ten branches deleted locally
+  and on GitHub (tips: `t84-old` 9122eea, `t84-new` 57558ab, `t84-grt`
+  16a8240, `t84-margin` cb3d05b, `t84-pdn` 81fb6ab, `flow-ttihp27a`
+  afc9aef, `d047a` d807a63, `decode-onehot` 23eb0dc, `serializer` e54ea52,
+  `sram-macro` 2fc8c9b).
+- Freeze campaign: 2,118 mutants, 2,021 killed, 97 equivalent, 0
+  survivors, 0 errors, every status as in session 8; the miter's new
+  counterexample for `host-38125bb3` replayed: a read SEMANTICS 10.4
+  leaves unspecified (VERIFICATION).
+- 6x4 figures replaced from the merged run (CLAUDE.md, README, PLAN,
+  AREA, SUBMISSION).

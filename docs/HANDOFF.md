@@ -1,6 +1,6 @@
 # Handoff: state of the project and the next task
 
-Updated 2026-12-11 (Claude Code session 9, in progress: the plan below is current). This is the first file a
+Updated 2026-12-11 (Claude Code session 9, ended). This is the first file a
 session reads. Keep it short: what exists, what is decided, what is open,
 what to do next.
 
@@ -66,11 +66,14 @@ what to do next.
 
 ## Decisions (docs/DECISIONS.md)
 
-Closed up to D-053. **D-045** (Ahan, session 9): 8x4 tiles, `tiles: "8x4"`
-and nothing else of the design. **D-053**: `DESIGN_REPAIR_MAX_CAP_PCT` 40
-on every 8x4 branch. **D-051** (resolved by Ahan): decided by three
-hardening runs and the merge rule below. **D-054** is written only if the
-fallback of the merge rule applies.
+Closed up to D-056. **D-045**: 8x4 tiles. **D-053**: `DESIGN_REPAIR_MAX_CAP_PCT`
+40. **D-051** resolved: master is on the `ttihp27a` flow (LibreLane
+3.1.0rc1) with 5.0 ns setup margins and `PL_TIMING_DRIVEN`; `PNR_CORNERS`
+removed (BUGS 63). **D-055**: the one PSM waiver in `src/pdn_cfg.tcl`
+(exactly the four VPWR stripes over the macro's VDD!/VDDARRAY! OBS; any
+other power-grid violation is fatal; `RUN_IRDROP_REPORT` false).
+**D-054** was not needed. **D-056**: RTL freeze at the `rtl-freeze` tag,
+layout freeze 2026-12-20.
 
 ## Schedule (deadline 11:59 pm AoE, Monday 2027-01-18; FACTS C1)
 
@@ -88,75 +91,45 @@ will carry (C5, C11). There is no Tiny Tapeout submission of ours.
 | Thu 2026-12-31 to Sun 2027-01-03 | That day first fetch the post and the releases and tags of `TinyTapeout/tt-gds-action` again (FACTS rule), and run on the latest `ttihp27a` release. The final hardening run, started by hand (`gds`, dispatch) on the tagged `submission` commit, logged in AREA with `scripts/gds_report.py`; it must equal the freeze run in every number; precheck and `gl_test` green. |
 | before 2027-01-05, or 2027-01-10 to 2027-01-17 | Ahan submits the Jane Street form (text from SUBMISSION.md) once it is posted. |
 
-## State when session 9 stopped (usage limit; 2026-12-11)
+## Where session 9 left it
 
-- `t84-old` (48820628745, reference only, never merged): gds, precheck,
-  gl_test all green. **Not yet logged in AREA**: run
-  `scripts/gds_report.py 48820628745` and add its row.
-- D-055 power-grid fix on `t84-pdn`: attempt 1 (48848559233) passed the
-  power grid and failed in `STAMidPNR` (STA-0103); attempt 2 (48849707575,
-  no `PNR_CORNERS`, FACTS T22) was running. Read it first: if it passes the
-  power grid, let it finish and apply the D-051 merge rule; otherwise up to
-  four more attempts, one change each, logged in WORKLOG; after six, write
-  D-055 and stop for Ahan.
-- Mutation campaign 48822072125: 13 of 16 shards gave 0 survivors (1,721
-  mutants, one proof timeout `ser-4ecb1f42`); shards 0, 13, 14 failed
-  before mutating (an apt 403; a `capture` baseline proof error that does
-  not reproduce locally) and were re-run (attempt 2). Read the merged
-  report, process survivors, record in VERIFICATION.
-- Then: merge, branch cleanup, `rtl-freeze` tag (D-056), 6x4 figures,
-  WORKLOG end entry. `.git/rebase-apply` holds a stale `git am` from
-  2026-10-02, not from session 9: ask Ahan before aborting it.
+- Master 582263d merges `t84-pdn` (run 48881681070: setup +13.55 / +10.01
+  / +3.98 ns fast / typ / slow at 50 MHz, 21.3% of 8x4, LVS 0, routing
+  DRC 0, precheck 10/10, `gl_test` pass). AREA has every session-9 run.
+- The master `gds` run of the merge (48895754185, on 6e2837f) was started
+  by the push; **log it in AREA** with `scripts/gds_report.py` if session
+  9 did not (WORKLOG says). It must match 48881681070.
+- Freeze campaign (48822072125): 0 survivors, 0 errors (VERIFICATION).
+- `rtl-freeze`: see WORKLOG's last lines for the tag and the `check` run
+  it rests on. From the tag on, nothing under `src/*.v` or `info.yaml`
+  changes (D-056).
+- All side branches deleted; only `master` remains.
+- `.git/rebase-apply` holds a stale `git am` from 2026-10-02, not from
+  session 9: ask Ahan before aborting it. `gdstk` is installed in `.venv`.
 
-## Next tasks, in order (session 9's plan; survives a pause)
+## Next tasks, in order
 
-1. **The four 8x4 runs** (session 9; `src/*.v` identical on all and on
-   master; all 8x4 with `DESIGN_REPAIR_MAX_CAP_PCT` 40, D-053):
-   `t84-old` (old flow, reference only, never merged) 48820628745;
-   `t84-new` (`ttihp27a`, `PNR_CORNERS` three corners) 48820628880;
-   `t84-grt` (+ post-GRT repair, 1.0 ns margins) 48820629172;
-   `t84-margin` (+ 5.0 ns margins, `PL_TIMING_DRIVEN`, after
-   AKLN0401/Nuntius 64aae83) 48846928408. `t84-new` and `t84-grt` failed
-   in `OpenROAD.GeneratePDN` (PSM-0069, VPWR shorted to the macro on
-   Metal4), DECISIONS D-051 second correction. Record every run in AREA.
-2. **Merge rule (D-051, second correction).** Merge the first of
-   `t84-margin`, `t84-grt`, `t84-new` that meets setup at all three
-   corners with the `gds` job green, precheck all passing, `gl_test`
-   passing, utilisation under 40%. Otherwise the one of those three with a
-   green `gds` job, precheck and `gl_test` passing and the smallest
-   slow-corner miss, and write D-054 ("the datasheet states the
-   slow-corner frequency that run supports next to 50 MHz at
-   `nom_typ_1p20V_25C` and marks `fw/usb_ls_device.s` as a typical-corner
-   program"; frequency = 1 / (20 ns + miss)). If none has a green `gds`
-   job with precheck and `gl_test` passing, **merge nothing**: write D-055
-   with the cause from the logs and the proposed fix, and stop for Ahan.
-   If `t84-margin` breaks hold or routing, say what broke. The
-   `tt-gds-action` check is done: the runs used the newest `ttihp27a`
-   (715292c, LibreLane 3.1.0rc1, FACTS T18).
-3. **Branch cleanup** once merged: delete the two unmerged `t84-*`
-   branches and `flow-ttihp27a`, `d047a`, `decode-onehot`, `serializer`,
-   `sram-macro`, locally and on GitHub.
-4. **The mutation campaign** (`mutation` workflow, full) was started on
-   master in session 9 (run 48822072125, commit 7c6629b) instead of after the merge, since the RTL is the
-   same (VERIFICATION.md records the check). Every survivor processed by
-   the usual rule (directed test, or a proof, or a written reason that is
-   then tested).
-5. **Freeze (D-056)** on the merged commit: `check` green on the runner,
-   the campaign complete with no unprocessed survivor, the master `gds`
-   run of the merge logged; then tag `rtl-freeze` and push it. From then
-   on nothing under `src/*.v` or `info.yaml` changes. `src/config.json`
-   and `macro/` stay open until the layout freeze of 2026-12-20, for die
-   art only, if Ahan sends an image by 2026-12-14: one run on a branch, by
-   a session that first checks Tiny Tapeout's guidance on art for this
-   flow, merged by the D-051 rule with the slow corner still met. No image
-   by 2026-12-14: no die art.
-6. **Docs from the merged run**: every 6x4 figure (CLAUDE.md header,
-   README, info.md, AREA, SUBMISSION, PLAN) replaced from it;
-   SUBMISSION's "D-001 to D-054" range set to the last entry; WORKLOG and
-   this file updated.
-7. Later, not required: the 17 documented equivalents without a verdict
-   (strengthened miter, WORKLOG session 8); the unverified FACTS rows;
-   the serializer round-trip proof beyond one byte.
+1. If not done: log master's `gds` run 48895754185 in AREA.
+2. **Die art** (D-056): only if Ahan sends an image by 2026-12-14. One
+   branch run that changes `src/config.json`/`macro/` only, by a session
+   that first fetches Tiny Tapeout's guidance on art for this flow; merged
+   by the D-051 rule with the slow corner still met and the D-055 waiver
+   still matching exactly (a new die layout that moves a stripe makes
+   the waiver fail by design: then the boxes in `pdn_cfg.tcl` are
+   re-derived from the run's report, re-checked against the macro GDS,
+   and a DECISIONS entry records it). No image by 2026-12-14: no art.
+   Layout freeze 2026-12-20.
+3. **Docs to 2026-12-30**: info.md and the datasheet (SUBMISSION) from
+   run 48881681070; note in VERIFICATION or SUBMISSION that the post's
+   IR-drop advice cannot run on rc1 with this macro (D-055) and the old
+   flow's figure for the same stripes was 0.23 mV.
+4. **Final run** 2026-12-31 to 2027-01-03 as in the schedule (re-fetch the
+   post and the action's tags first; if `ttihp27a` moved again, the
+   waiver and the corner settings are the first things to re-check).
+5. Later, not required: the 17 documented equivalents without a verdict;
+   the unverified FACTS rows; the serializer round-trip proof beyond one
+   byte; BUGS 64 (keep a failing baseline proof's log in the shard
+   artifact).
 
 Notes for whoever logs a run: artifacts expire 90 days after the run
 (FACTS G3; the October runs on 2027-01-04). "The account has an egress
