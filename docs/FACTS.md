@@ -18,7 +18,7 @@ without a row here with a fetched source. A fact from memory is entered as
 - `unverified`: no primary source could be reached; the row says what was
   relied on instead. A fetched secondary source is still `unverified`.
 
-**Count (end of session 8).** 92 rows: 68 verified, 3 computed (E7, E14,
+**Count (session 9).** 96 rows: 72 verified, 3 computed (E7, E14,
 P2), 20 unverified (E1 to E6, E9 to E11, E13, P1, P3, P7, P8, O3, O5 to
 O8, G4), and P6, which is not an external fact. 25 sources (S1 to S25).
 
@@ -47,7 +47,7 @@ the commit that added this file.
 | S15 | `TinyTapeout/tt-gds-action`, tag `ttihp27a` at `e7a50f8f46` (2026-10-29) and branch `ihp-cmos5l` at `3412659307` (2026-09-14) | `action.yml` | GitHub |
 | S16 | IHP Open PDK, `IHP-GmbH/IHP-Open-PDK`, branch `dev` at `cc9afba57e` (2026-11-10); the macro files vendored in `macro/` are from `bf079026` | `ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/*.lib`; `macro/RM_IHPSG13_1P_256x16_c2_bm_bist/*` | GitHub and this repo |
 | S17 | GitHub Docs, "Actions limits" | <https://docs.github.com/en/actions/reference/limits> | fetched 2026-11-12 |
-| S18 | Jane Street blog, "Can you design a chip? Announcing the protocol emulator ASIC competition" (dated Sep 10, 2026, with an update of November 9th) | <https://blog.janestreet.com/protocol-emulator-asic-competition/> | sha256 `3e9ae6ad…` as fetched 2026-11-12 |
+| S18 | Jane Street blog, "Can you design a chip? Announcing the protocol emulator ASIC competition" (dated Sep 10, 2026; on 2026-12-11 headed "Latest update", with no date) | <https://blog.janestreet.com/protocol-emulator-asic-competition/> | sha256 `44bfd723…b242` as fetched 2026-12-11 (session 9; was `3e9ae6ad…` on 2026-11-12). Section 7 is checked against this copy |
 | S19 | Tiny Tapeout, "PCB - ETR" | <https://tinytapeout.com/specs/pcb-etr/> | fetched 2026-11-12 |
 | S20 | RFC 9542 (IANA considerations and IETF use of IEEE 802 parameters; secondary for IEEE 802) | <https://www.rfc-editor.org/rfc/rfc9542.txt> | fetched 2026-11-12 |
 | S21 | LibreLane source, `librelane/steps/pyosys.py` at tags `3.1.0.dev3` (ca6adb1) and `3.1.0.dev4` (dcea37e) | <https://github.com/librelane/librelane> (raw files at the two tags) | fetched 2026-11-12; sha256 `92d4717b…` (dev3), `3a6c785c…` (dev4) |
@@ -182,15 +182,19 @@ the standard-cell liberty was fetched from the PDK's `dev` branch (S16).
 
 | # | Fact | Used at | Source | Source wording | Status |
 |---|---|---|---|---|---|
-| C1 | Deadline 18 January 2027 | `CLAUDE.md:3`, `PLAN.md:3`, `docs/HANDOFF.md` schedule | S18, "The rules" | "Submit your design by January 18th, 2027" | verified |
-| C2 | Process and shuttle: IHP 130 nm CMOS5L through Tiny Tapeout, March 2027 shuttle | `CLAUDE.md:3-4`, `README.md:6`, `PLAN.md:4` | S18 | "IHP's 130nm CMOS5L process"; "March 2027 CMOS5L shuttle" | verified |
-| C3 | **Area: the maximum is 8x4 tiles, and the post says to set 8x4** | `info.yaml:11` (`tiles: "6x4"`), `CLAUDE.md:4`, `README.md:6`, `PLAN.md:4`, `:53`, `docs/SUBMISSION.md:35` | S18, update of November 9th and "The rules" | "8x4 tiles are now confirmed for the March 2027 shuttle"; "Set the tile size in info.yaml to 8x4."; "The maximum area is 8x4 tiles per design." | verified. **Changed since session 7** (the repo was built to 6x4). Not changed here: it is Ahan's decision (D-045) |
-| C4 | Judging: no fixed weighting; flexibility first; then the protocols shown, what is unique, design and verification; the write-up weighs heavily | `docs/SUBMISSION.md` (sections 1 to 3), `PLAN.md` | S18 FAQ "How will entries be judged?" | "There's no fixed weighting. Flexibility is the main thing"; "We'll also weigh your write-up heavily" | verified |
-| C5 | What to submit: a public repository with RTL, tests and a passing GDS and precheck; architecture and instruction-set documentation; the assembler with example programs; a verification write-up | `docs/SUBMISSION.md`, HANDOFF schedule | S18 FAQ "What do I submit?" | "A link to your public repository with your RTL, tests and a passing GDS/precheck" | verified |
-| C6 | AI tools are allowed and their use is to be described | `README.md` (Status), `docs/SUBMISSION.md` section 5 (added this session) | S18 FAQ "Can I use AI tools?" | "Yes. Please describe how you used them in your write-up." | verified. **Missing in the repo, added**: SUBMISSION.md had no such description (BUGS 54) |
-| C7 | Protocol targets: UART, SPI and I2C first; low-speed USB and 10 Mbit Ethernet as stretch goals; JTAG, SWD, PS/2, CAN named as interesting | `README.md`, `docs/SUBMISSION.md:16-20`, `PLAN.md` | S18, "The challenge" | "Stretch goals include low-speed USB and 10Mbit Ethernet." | verified |
-| C8 | Contact | `docs/SUBMISSION.md` (header, added this session) | S18 | "reach out to asic-competition@janestreet.com" | verified |
-| C9 | Results in early February; about four designs are taped out; winners get the chip on a demo board; small non-functional fixes after the deadline are allowed | `docs/HANDOFF.md` schedule | S18 | "announce the selected designs in early February"; "tape out around four designs"; "small non-functional fixes, like re-hardening for a newer flow" | verified |
+| C1 | Deadline 11:59 pm AoE, 18 January 2027 | `CLAUDE.md:3`, `PLAN.md:3`, `docs/HANDOFF.md` schedule | S18, "The rules" (fetched 2026-12-11) | "Submit your design by 11:59pm AoE (Anywhere on Earth) on January 18th, 2027" | verified (session 9; the time and time zone are new since session 8) |
+| C2 | Process and shuttle: IHP 130 nm CMOS5L through Tiny Tapeout, March 2027 shuttle; the template's main branch targets CMOS5L | `CLAUDE.md:3-4`, `README.md:6`, `PLAN.md:4` | S18 | "IHP's 130nm CMOS5L process"; "March 2027 CMOS5L shuttle"; "Its main branch now targets CMOS5L" | verified (session 9) |
+| C3 | **Area: the maximum is 8x4 tiles, the post says to set 8x4, and the tile sizes are final** | `info.yaml` (`tiles`), `CLAUDE.md:4`, `README.md`, `PLAN.md`, `docs/SUBMISSION.md`, `docs/AREA.md` | S18, "The rules" | "Set the tile size in info.yaml to 8x4."; "The maximum area is 8x4 tiles per design."; "Tiny Tapeout says the tile sizes are final" | verified (session 9). Decided: D-045 (Ahan, session 9), `tiles: "8x4"` |
+| C4 | Judging: no fixed weighting; flexibility first; then the protocols shown, what is unique, design and verification; the write-up weighs heavily | `docs/SUBMISSION.md` (sections 1 to 3), `PLAN.md` | S18 FAQ "How will entries be judged?" | "There's no fixed weighting. Flexibility is the main thing"; "We'll also weigh your write-up heavily" | verified (session 9) |
+| C5 | **What to submit**: a link to the public repository with the RTL, tests and a passing GDS and precheck from the Tiny Tapeout flow; documentation of the architecture and the instruction set; the assembler or toolchain with example programs; a write-up of the verification approach. A video is optional | `docs/SUBMISSION.md`, `README.md` (first screen), HANDOFF schedule | S18 FAQ "What do I submit?" | "A link to your public repository with your RTL, tests and a passing GDS/precheck"; "documentation of your architecture and instruction set, your assembler or toolchain with example programs, and a write-up of your verification approach" | verified (session 9). Nothing in the post asks the entrant to submit the design to Tiny Tapeout (see C10) |
+| C6 | AI tools are allowed and their use is to be described | `README.md` (Status), `docs/SUBMISSION.md` section 5 | S18 FAQ "Can I use AI tools?" | "Yes. Please describe how you used them in your write-up." | verified (session 9) |
+| C7 | Protocol targets: UART, SPI and I2C first; low-speed USB and 10 Mbit Ethernet as stretch goals; JTAG, SWD, PS/2, CAN named as interesting | `README.md`, `docs/SUBMISSION.md:16-20`, `PLAN.md` | S18, "The challenge" | "Stretch goals include low-speed USB and 10Mbit Ethernet." | verified (session 9) |
+| C8 | Contact | `docs/SUBMISSION.md` (header) | S18 | "reach out to asic-competition@janestreet.com" | verified (session 9) |
+| C9 | Results in early February; small non-functional fixes after the deadline | `docs/HANDOFF.md` schedule | S18 | "announce the selected designs in early February"; "After the deadline, we'll work with winners on small non-functional fixes, like re-hardening for a newer flow" | verified (session 9) |
+| C10 | **Jane Street tapes out the selected designs**: it pays for the tape-out and plans about four designs; the entrant submits the repository link (C5), not a Tiny Tapeout submission | `docs/HANDOFF.md` schedule, `docs/SUBMISSION.md` | S18, "The rules" ("Prize") | "We'll pay to tape out the most novel designs on a Tiny Tapeout shuttle."; "currently plan to tape out around four designs" | verified (session 9). Corrects HANDOFF's schedule of session 8, which had Ahan make "the Tiny Tapeout submission" of the commit |
+| C11 | The submission form is not yet posted; it will be added to the post | `docs/HANDOFF.md` schedule, `docs/SUBMISSION.md` | S18, "Getting started" | "We'll add a final submission form to this page closer to the deadline!" | verified (session 9): not on the page on 2026-12-11 |
+| C12 | Flow: stick to the Tiny Tapeout flow; for a locally hardened design, the latest `ttihp27a` release of the custom GDS action | DECISIONS D-051, D-054, `docs/AREA.md` | S18 FAQ "Can I use my own GDS flow?" | "Please stick to the Tiny Tapeout flow"; "Use the latest ttihp27a release of the action." | verified (session 9). The second sentence is said of the custom GDS action; the post does not say whether a design hardened with the older `@ihp-cmos5l` action is accepted (T14) |
+| C13 | Sign-off asked for: a clean run of the Tiny Tapeout flow and precheck; gate-level simulation strongly recommended | `docs/VERIFICATION.md`, `docs/SUBMISSION.md` | S18 FAQ "What sign-off do I need?" | "A clean run through the Tiny Tapeout flow and precheck."; "We strongly recommend gate-level simulation" | verified (session 9) |
 
 ## 8. GitHub Actions
 
@@ -248,3 +252,14 @@ RTL: the wrong rows were a firmware comment (U10), a planning estimate (T1)
 and the picture of the competition's rules and the flow (C3, C6, T11 to
 T13). The contract change of this session (SEMANTICS 0.5.1, D-047) came
 from the proof campaign, not from an external fact.
+
+## Session 9 (2026-12-11): the post fetched again
+
+Section 7 rewritten from the copy of S18 fetched 2026-12-11. Changes: the
+deadline now has a time (11:59 pm AoE, C1); the tile sizes are "final"
+(C3); C5 quotes the whole answer to "What do I submit?"; four rows are new:
+C10 (Jane Street tapes out about four selected designs: the entrant makes
+no Tiny Tapeout submission, which HANDOFF's schedule had wrong), C11 (the
+form is not posted yet), C12 (stick to the Tiny Tapeout flow; the latest
+`ttihp27a` release for the custom GDS action) and C13 (sign-off: the flow
+and precheck; gate-level simulation recommended).
