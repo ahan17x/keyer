@@ -1199,3 +1199,50 @@ corners with precheck all passing, `gl_test` passing and utilisation under
 40%. Otherwise whichever of (b) and (c) has the smaller slow-corner miss,
 if its precheck and `gl_test` pass, with D-054 written. Otherwise (a).
 Which branch merged, and why, is recorded below when the runs end.
+
+## D-051 (resolved, corrected by Ahan) 2026-12-11: the old flow is out of the merge rule
+
+This replaces the merge rule of the two entries above (append-only: they
+stand as written, this one governs). Reason, from the post (FACTS C12,
+C13): "Please stick to the Tiny Tapeout flow, since that's how the
+winning designs get onto the shuttle"; "Use the latest ttihp27a release of
+the action."; the sign-off asked for is "A clean run through the Tiny
+Tapeout flow and precheck." So the old flow (`@ihp-cmos5l`) is no longer a
+fallback.
+
+- **(a) `t84-old`** (run 48820628745) is recorded in AREA.md as a
+  reference only and is never merged.
+- **Merge (c) `t84-grt`, else (b) `t84-new`,** if setup is met at all three
+  corners, the `gds` job is green, precheck all passing, `gl_test`
+  passing, utilisation under 40%.
+- **Otherwise** merge whichever of (b) and (c) has a green `gds` job,
+  precheck all passing and `gl_test` passing, with the smaller slow-corner
+  miss, and write D-054 as planned (the datasheet states the slow-corner
+  frequency that run supports next to 50 MHz at `nom_typ_1p20V_25C` and
+  marks `fw/usb_ls_device.s` as a typical-corner program).
+- **If neither new-flow run** has a green `gds` job with precheck and
+  `gl_test` passing, merge nothing: write D-055 with the cause from the
+  logs and the proposed fix on the `ttihp27a` flow, and stop for Ahan.
+
+Before the merge, the releases and tags of `TinyTapeout/tt-gds-action` are
+checked for anything newer than the `ttihp27a` ref the branches ran on; if
+there is one, what changed and whether the merged run must be repeated on
+it is recorded here. The final run (2026-12-31 to 2027-01-03) fetches the
+post and the action's releases again that day and runs on the latest
+`ttihp27a` release.
+
+Rejected: (a) as a fallback (the post, C12).
+
+**Addendum (same day): the `ttihp27a` ref the branches ran on.** Checked
+before any merge, as the entry above asks (FACTS S27, T18):
+`TinyTapeout/tt-gds-action` publishes no releases, only tags, and its
+`ttihp27a` tag was moved on 2026-12-08 from `e7a50f8f46` to `715292c32f`,
+which changes LibreLane from 3.1.0.dev4 to 3.1.0rc1 and the precheck's
+CMOS5L PDK from `89d42ee6` to `e73adb40` (plus nested action versions).
+The `t84-new` and `t84-grt` runs, started 2026-12-11, resolved
+`@ttihp27a` to `715292c32f` (their logs say so), and nothing in the
+repository is newer: **the merged run need not be repeated** on account of
+the action. Two consequences: the November runs on this flow (dev4) are
+not the same flow as these, so they are context, not a baseline; and the
+resizer keys of `t84-grt` were checked again in the rc1 source (same
+names, defaults and step order, FACTS T17).

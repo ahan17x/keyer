@@ -83,7 +83,7 @@ will carry (C5, C11). There is no Tiny Tapeout submission of ours.
 |---|---|
 | session 9 (2026-12-11 on) | D-051 settled by the three runs, the merge, the freeze checks on the merged commit, tag `rtl-freeze` pushed. **Freeze when that tag lands**: from then on nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changes. |
 | to Wed 2026-12-30 | Docs only: SUBMISSION, info.md, README, VERIFICATION, AREA final from the freeze run and the freeze campaign. That session may also try free primary sources for the unverified FACTS rows: the SMBus spec (smbus.org), the WorldSemi WS2812B datasheet, Arm IHI 0031 for SWD, the EEPROM's own datasheet, TI PC16550D. |
-| Thu 2026-12-31 to Sun 2027-01-03 | The final hardening run, started by hand (`gds`, dispatch) on the tagged `submission` commit, logged in AREA with `scripts/gds_report.py`; it must equal the freeze run in every number; precheck and `gl_test` green. |
+| Thu 2026-12-31 to Sun 2027-01-03 | That day first fetch the post and the releases and tags of `TinyTapeout/tt-gds-action` again (FACTS rule), and run on the latest `ttihp27a` release. The final hardening run, started by hand (`gds`, dispatch) on the tagged `submission` commit, logged in AREA with `scripts/gds_report.py`; it must equal the freeze run in every number; precheck and `gl_test` green. |
 | before 2027-01-05, or 2027-01-10 to 2027-01-17 | Ahan submits the Jane Street form (text from SUBMISSION.md) once it is posted. |
 
 ## Next tasks, in order (session 9's plan; survives a pause)
@@ -98,15 +98,23 @@ will carry (C5, C11). There is no Tiny Tapeout submission of ours.
    run 48820629172. All three: 8x4 and `DESIGN_REPAIR_MAX_CAP_PCT` 40
    (D-053). Read each run and its `check` and `test` runs; record every
    run in AREA.md (`scripts/gds_report.py RUN_ID`).
-2. **Merge rule, in this order.** (c), else (b), if it meets setup at all
-   three corners with precheck all passing, `gl_test` passing and
-   utilisation under 40%. Otherwise whichever of (b) and (c) has the
-   smaller slow-corner miss, if precheck and `gl_test` pass, with D-054
-   written: "the datasheet states the slow-corner frequency that run
-   supports next to 50 MHz at `nom_typ_1p20V_25C` and marks
-   `fw/usb_ls_device.s` as a typical-corner program" (frequency = 1 /
-   (20 ns + miss)). Otherwise (a). Write the outcome under D-051 in
-   DECISIONS.
+2. **Merge rule (D-051 corrected by Ahan; the old flow is out, FACTS
+   C12, C13).** `t84-old` is recorded in AREA as a reference only and is
+   never merged. Merge (c), else (b), if setup is met at all three
+   corners, the `gds` job is green, precheck all passing, `gl_test`
+   passing, utilisation under 40%. Otherwise merge whichever of (b) and
+   (c) has a green `gds` job, precheck all passing and `gl_test` passing,
+   with the smaller slow-corner miss, and write D-054: "the datasheet
+   states the slow-corner frequency that run supports next to 50 MHz at
+   `nom_typ_1p20V_25C` and marks `fw/usb_ls_device.s` as a typical-corner
+   program" (frequency = 1 / (20 ns + miss)). If neither new-flow run has
+   a green `gds` job with precheck and `gl_test` passing, **merge
+   nothing**: write D-055 with the cause from the logs and the proposed
+   fix on the `ttihp27a` flow, and stop for Ahan. **Before the merge**,
+   check the releases and tags of `TinyTapeout/tt-gds-action` for
+   anything newer than the `ttihp27a` ref the branches ran on; if there
+   is one, record what changed and whether the merged run must be
+   repeated on it.
 3. **Branch cleanup** once merged: delete the two unmerged `t84-*`
    branches and `flow-ttihp27a`, `d047a`, `decode-onehot`, `serializer`,
    `sram-macro`, locally and on GitHub.
