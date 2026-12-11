@@ -1180,3 +1180,22 @@ D-041, D-043 and D-049 covered theirs.
 Rejected: (a) as the first choice (the post's C12 and the template both
 point to `ttihp27a`); `GRT_RESIZER_ALLOW_SETUP_VIOS` or other resizer keys
 (one bounded attempt, as Ahan set it); asking Tiny Tapeout first.
+
+## D-051 (resolved by Ahan) 2026-12-11: the runs that decide it
+
+Ahan resolved D-051 in session 9: the flow is decided by hardening, by the
+merge rule of the entry above, which he set. The runs, all started
+2026-12-11 from master 8f0492c plus one commit per branch (the RTL,
+`src/*.v`, identical on all three and on master: `git diff` empty):
+
+| Branch | Flow and settings | `gds` run |
+|---|---|---|
+| (a) `t84-old` | `@ihp-cmos5l`, 8x4, max-cap 40 | 48820628745 |
+| (b) `t84-new` | `@ttihp27a`, 8x4, max-cap 40, `PNR_CORNERS` three corners | 48820628880 |
+| (c) `t84-grt` | (b) + `RUN_POST_GRT_RESIZER_TIMING` 1, setup margins 1.0 ns post-CTS and post-GRT | 48820629172 |
+
+Merge rule, in Ahan's order: (c), else (b), if it meets setup at all three
+corners with precheck all passing, `gl_test` passing and utilisation under
+40%. Otherwise whichever of (b) and (c) has the smaller slow-corner miss,
+if its precheck and `gl_test` pass, with D-054 written. Otherwise (a).
+Which branch merged, and why, is recorded below when the runs end.

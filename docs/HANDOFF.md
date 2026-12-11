@@ -1,6 +1,6 @@
 # Handoff: state of the project and the next task
 
-Updated 2026-11-12 (Claude Code session 8, end). This is the first file a
+Updated 2026-12-11 (Claude Code session 9, in progress: the plan below is current). This is the first file a
 session reads. Keep it short: what exists, what is decided, what is open,
 what to do next.
 
@@ -66,54 +66,66 @@ what to do next.
 
 ## Decisions (docs/DECISIONS.md)
 
-Closed up to D-052 except two, **both for Ahan**:
+Closed up to D-053. **D-045** (Ahan, session 9): 8x4 tiles, `tiles: "8x4"`
+and nothing else of the design. **D-053**: `DESIGN_REPAIR_MAX_CAP_PCT` 40
+on every 8x4 branch. **D-051** (resolved by Ahan): decided by three
+hardening runs and the merge rule below. **D-054** is written only if the
+fallback of the merge rule applies.
 
-- **D-051** (the new flow): the template's `ttihp27a` flow (branch
-  `flow-ttihp27a`, unmerged) misses the slow corner by about 1.6 ns in
-  every run so far (four runs, AREA.md), with libraries, LEF, extraction
-  and SDC identical to the old flow's; post-CTS repair sees no violation
-  and nothing repairs after routing. Options: Ahan's fallback (state 46.4
-  MHz at the slow corner next to 50 MHz at sign-off), one or two runs with
-  the post-route resizer, or ask Tiny Tapeout first whether the old flow is
-  accepted (D-050: not stated anywhere). Master stays on the old flow.
-- **D-045** (8x4 tiles): the post now says "Set the tile size in info.yaml
-  to 8x4"; the repo is 6x4 (27.2%). Recommendation unchanged: ask the
-  organisers, harden 8x4 on a branch meanwhile, after D-051 settles the
-  flow it is measured on.
+## Schedule (deadline 11:59 pm AoE, Monday 2027-01-18; FACTS C1)
 
-Also for Ahan: `docs/SUBMISSION.md` section 5 (how AI tools were used; the
-post asks for it) is a draft to review; the max-cap entry of D-052 (one
-pin, 3.8% over), which D-043's margin no longer clears.
-
-## Schedule to submission (deadline Monday 2027-01-18, two weeks of margin)
+The schedule slipped a week; session 9 (2026-12-11) replaces the freeze
+week. Jane Street tapes out the selected designs itself (about four, FACTS
+C10): the entrant submits the repository link through the form the post
+will carry (C5, C11). There is no Tiny Tapeout submission of ours.
 
 | Date | Milestone |
 |---|---|
-| until Fri 2026-12-04 | **First D-051 (the `ttihp27a` flow) and then D-045 (8x4), each settled by hardening runs on a branch as soon as Ahan answers; both must be merged or dropped before the freeze week.** Then feature work on branches (PLAN.md's stretch list, the serializer follow-ups below), each merged by the hardening rule of D-037: setup met at all corners, utilisation under 40%, precheck 9 of 9, `gl_test` passing. Nothing is started after this date that cannot be merged by the freeze. |
-| Mon 2026-12-07 to Fri 2026-12-11 | Freeze week. On the candidate commit: the full `check` suite on the runner, a full mutation campaign (`mutation` workflow, every survivor processed), a master hardening run logged in AREA. **RTL freeze Fri 2026-12-11**: tag `rtl-freeze`; from then on nothing under `src/`, `info.yaml` or `macro/` changes. |
-| Sat 2026-12-12 to Wed 2026-12-30 | Docs only: `docs/SUBMISSION.md` and `docs/info.md` final (every number from the freeze run and the freeze campaign), README, the datasheet render checked on the `docs` workflow, VERIFICATION and AREA refreshed. Tools, firmware and tests may still change if the datasheet stays true; they do not touch silicon. An RTL fault found in this period reopens the freeze: fix, re-run the freeze week's checks, re-tag, and the docs period restarts from the new run; the last date on which that still fits is Mon 2026-12-21. |
-| Thu 2026-12-31 | The final hardening run, started by hand (`gds` workflow, dispatch) on the exact commit to be submitted (tag `submission`), logged in AREA with `scripts/gds_report.py`; it must equal the freeze run in every number. `gl_test` and precheck green on it. |
-| Mon 2027-01-04 | Submission: the Jane Street form (text from SUBMISSION.md) and the Tiny Tapeout submission of that commit. Two weeks remain to 2027-01-18 for anything the organisers ask for, a failed upload or a repeat of the final run. |
+| session 9 (2026-12-11 on) | D-051 settled by the three runs, the merge, the freeze checks on the merged commit, tag `rtl-freeze` pushed. **Freeze when that tag lands**: from then on nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changes. |
+| to Wed 2026-12-30 | Docs only: SUBMISSION, info.md, README, VERIFICATION, AREA final from the freeze run and the freeze campaign. That session may also try free primary sources for the unverified FACTS rows: the SMBus spec (smbus.org), the WorldSemi WS2812B datasheet, Arm IHI 0031 for SWD, the EEPROM's own datasheet, TI PC16550D. |
+| Thu 2026-12-31 to Sun 2027-01-03 | The final hardening run, started by hand (`gds`, dispatch) on the tagged `submission` commit, logged in AREA with `scripts/gds_report.py`; it must equal the freeze run in every number; precheck and `gl_test` green. |
+| before 2027-01-05, or 2027-01-10 to 2027-01-17 | Ahan submits the Jane Street form (text from SUBMISSION.md) once it is posted. |
 
-## Next tasks, in order
+## Next tasks, in order (session 9's plan; survives a pause)
 
-1. First, as CLAUDE.md says: the master workflows. Session 8's push starts
-   `check`, `test`, `docs` and `gds` on master; read them, log the `gds`
-   run in AREA.md (it should equal 43237692551).
-2. Ask Ahan D-051, then D-045 (one at a time, each with its
-   recommendation), and carry out the answers. Fetch the post and the
-   template again first (FACTS rule: they change).
-3. The 17 documented equivalents without a verdict: nothing more is
-   expected from the engines tried (WORKLOG, session 8). The lead left is
-   the strengthened miter (scratch prototype in WORKLOG, session 8). Not
-   required: every reason stands and the one refuted reason was a real
-   fault, now fixed.
-4. The unverified rows of FACTS.md that matter most for the datasheet:
-   IEEE 802.3 (E1 to E6, E9 to E11, E13) and the SWD connect sequence (O5).
-   If Ahan can supply the PDFs, check the rows and turn them to verified.
-5. Serializer follow-up still open: the round-trip proof covers one message
-   byte.
-6. Then PLAN.md's stretch list within the schedule above.
+1. **The three 8x4 runs** (started 2026-12-11, all from master 8f0492c +
+   one commit; `src/*.v` identical on all three and on master):
+   (a) `t84-old`, old flow `@ihp-cmos5l`, master's settings, run
+   48820628745; (b) `t84-new`, `ttihp27a` flow, `PNR_CORNERS` on the
+   three corners, `AREA 0` reverted, run 48820628880; (c) `t84-grt`, (b)
+   plus `RUN_POST_GRT_RESIZER_TIMING` 1 and 1.0 ns
+   `PL_RESIZER_SETUP_SLACK_MARGIN` and `GRT_RESIZER_SETUP_SLACK_MARGIN`,
+   run 48820629172. All three: 8x4 and `DESIGN_REPAIR_MAX_CAP_PCT` 40
+   (D-053). Read each run and its `check` and `test` runs; record every
+   run in AREA.md (`scripts/gds_report.py RUN_ID`).
+2. **Merge rule, in this order.** (c), else (b), if it meets setup at all
+   three corners with precheck all passing, `gl_test` passing and
+   utilisation under 40%. Otherwise whichever of (b) and (c) has the
+   smaller slow-corner miss, if precheck and `gl_test` pass, with D-054
+   written: "the datasheet states the slow-corner frequency that run
+   supports next to 50 MHz at `nom_typ_1p20V_25C` and marks
+   `fw/usb_ls_device.s` as a typical-corner program" (frequency = 1 /
+   (20 ns + miss)). Otherwise (a). Write the outcome under D-051 in
+   DECISIONS.
+3. **Branch cleanup** once merged: delete the two unmerged `t84-*`
+   branches and `flow-ttihp27a`, `d047a`, `decode-onehot`, `serializer`,
+   `sram-macro`, locally and on GitHub.
+4. **The mutation campaign** (`mutation` workflow, full) was started on
+   master in session 9 instead of after the merge, since the RTL is the
+   same (VERIFICATION.md records the check). Every survivor processed by
+   the usual rule (directed test, or a proof, or a written reason that is
+   then tested).
+5. **Freeze on the merged commit**: the full check suite green on the
+   runner (`check`), the campaign complete with no unprocessed survivor,
+   the master `gds` run of the merge logged; then tag `rtl-freeze` and
+   push the tag.
+6. **Docs from the merged run**: every 6x4 figure (CLAUDE.md header,
+   README, info.md, AREA, SUBMISSION, PLAN) replaced from it;
+   SUBMISSION's "D-001 to D-054" range set to the last entry; WORKLOG and
+   this file updated.
+7. Later, not required: the 17 documented equivalents without a verdict
+   (strengthened miter, WORKLOG session 8); the unverified FACTS rows;
+   the serializer round-trip proof beyond one byte.
 
 Notes for whoever logs a run: artifacts expire 90 days after the run
 (FACTS G3; the October runs on 2027-01-04). "The account has an egress
