@@ -684,3 +684,29 @@ Next for me: SRAM macro flow config (copy from Tiny Tapeout's `ttihp-sram-test`)
   now from run 43237692551). Branches: `d047` deleted, `d047a` merged,
   `flow-ttihp27a` kept unmerged for D-051. The push starts master's
   `check` (green again after BUGS 59) and a `gds` run to log next session.
+
+## 2026-12-11 Session 9 (Claude Code): the 8x4 move, the new flow's power grid, the freeze
+
+In progress; the entry is completed at the end of the session.
+
+- Master workflows green (check, test, docs, gds of 9402783); session 8's
+  gds run 43262602547 was already in AREA.
+- The post fetched again (FACTS section 7 rewritten; C10 to C13 new; the
+  entrant submits the repository link, Jane Street tapes out about four
+  designs). README links every item of "What do I submit?" from its first
+  screen; SUBMISSION section 5 has Ahan's paragraph.
+- Four 8x4 branches (D-045, D-053, D-051). `t84-new`, `t84-grt` and
+  `t84-margin` all failed in `OpenROAD.GeneratePDN` (PSM-0069): the
+  `ttihp27a` tag had moved on 2026-12-08 to LibreLane 3.1.0rc1 (FACTS T18),
+  whose OpenROAD reports our stripes over the macro's VDD!/VDDARRAY! OBS as
+  shorts, and our `pdn_cfg.tcl` ran that check fatally (FACTS T20).
+- D-055 power-grid attempts on `t84-pdn` (from `t84-margin`, margins kept),
+  one change each:
+  1. (48848559233) Drop our own fatal `check_power_grid` and set
+     `ERROR_ON_PDN_VIOLATIONS` false, as Tiny Tapeout's SRAM example does
+     (LibreLane already runs the check non-fatally; LVS decides). Result:
+     the power grid passed (VPWR warnings only, VGND connected); the run
+     then failed in `OpenROAD.STAMidPNR` with STA-0103.
+  2. (48849707575) Drop `PNR_CORNERS`: under rc1 the resizer and CTS steps
+     already use all `STA_CORNERS`, and `STAMidPNR` handles one corner
+     only (FACTS T22).
