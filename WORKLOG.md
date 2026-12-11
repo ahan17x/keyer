@@ -746,3 +746,7 @@ In progress; the entry is completed at the end of the session.
   leaves unspecified (VERIFICATION).
 - 6x4 figures replaced from the merged run (CLAUDE.md, README, PLAN,
   AREA, SUBMISSION).
+- `rtl-freeze` tagged on 6e2837f (master after the merge; differs from
+  582263d in docs only), after `check` 48895753701, `test` 48895753715 and
+  `docs` 48895753688 passed on it. Master `gds` 48895754185 was still
+  running at the tag.
