@@ -397,6 +397,104 @@ proc keyer_check_macro_stripes {} {
     }
 }
 
+# =============================================================================
+# The one PSM waiver (DECISIONS D-055, session 9; the rule of BUGS 55: a
+# waiver is written for one cause and must not cover another).
+#
+# Under LibreLane 3.1.0rc1 (OpenROAD v26.4.post5) check_power_grid reports
+# each VPWR stripe that crosses the macro's Metal4 OBS between its VDD! and
+# VDDARRAY! columns (macro-local y 39.085 .. 45.205; the macro GDS has no
+# Metal4 there) as a "Shorts" violation and fails with PSM-0069. LibreLane's
+# own scripts/openroad/pdn.tcl runs the same check inside a catch and leaves
+# the verdict to ERROR_ON_PDN_VIOLATIONS ("you may ignore these if LVS
+# passes"). Here the check stays fatal except for exactly those four
+# violations: the report must list them and nothing else, on VPWR only;
+# VGND must pass outright. Any other violation, a different box, a fifth
+# short or a different error stops the flow.
+# =============================================================================
+
+# Known violations: type, sources, layer, bbox in um (x0 y0 x1 y1).
+set ::keyer_psm_waived {
+    {Shorts {inst:u_imem.u_sram net:VPWR} Metal4 {28.19 113.575 30.29 119.695}}
+    {Shorts {inst:u_imem.u_sram net:VPWR} Metal4 {95.63 113.575 97.73 119.695}}
+    {Shorts {inst:u_imem.u_sram net:VPWR} Metal4 {163.07 113.575 165.17 119.695}}
+    {Shorts {inst:u_imem.u_sram net:VPWR} Metal4 {230.51 113.575 232.61 119.695}}
+}
+
+# Parse a PSM error file into {type srcs layer {x0 y0 x1 y1}} entries.
+proc keyer_psm_parse {path} {
+    set out [list]
+    set f [open $path r]
+    set type ""
+    set srcs ""
+    foreach line [split [read $f] "\n"] {
+        set line [string trim $line]
+        if { [regexp {^violation type: (.*)$} $line -> type] } {
+            set srcs ""
+        } elseif { [regexp {^srcs: (.*)$} $line -> srcs] } {
+        } elseif { [regexp {^bbox = \(([-0-9.]+), ([-0-9.]+)\) - \(([-0-9.]+), ([-0-9.]+)\) on Layer (\S+)} $line -> x0 y0 x1 y1 layer] } {
+            lappend out [list $type $srcs $layer [list $x0 $y0 $x1 $y1]]
+        } elseif { $line ne "" } {
+            lappend out [list UNPARSED $line "" {}]
+        }
+    }
+    close $f
+    return $out
+}
+
+proc keyer_psm_same {a b} {
+    lassign $a ta sa la ba
+    lassign $b tb sb lb bb
+    if { $ta ne $tb || $sa ne $sb || $la ne $lb || [llength $ba] != 4 } { return 0 }
+    foreach u $ba v $bb {
+        if { abs($u - $v) > 0.001 } { return 0 }
+    }
+    return 1
+}
+
+# "" if the report is acceptable for this net, else the reason.
+proc keyer_psm_verdict {net_name path failed} {
+    set got [keyer_psm_parse $path]
+    if { !$failed && [llength $got] == 0 } { return "" }
+    if { $net_name ne "VPWR" } {
+        return "[llength $got] violation(s) on $net_name, none waived"
+    }
+    set left $::keyer_psm_waived
+    foreach v $got {
+        set i -1
+        set k 0
+        foreach w $left {
+            if { [keyer_psm_same $v $w] } { set i $k; break }
+            incr k
+        }
+        if { $i < 0 } { return "not waived: $v" }
+        set left [lreplace $left $i $i]
+    }
+    if { [llength $left] > 0 } {
+        return "the report lacks [llength $left] of the four waived shorts (geometry changed?): $left"
+    }
+    return ""
+}
+
+proc keyer_check_power_grid {net_name} {
+    set path $::env(STEP_DIR)/keyer-$net_name-grid-errors.rpt
+    set f [open $path w]; close $f
+    puts "KEYERPDN check_power_grid -net $net_name"
+    set failed [catch { check_power_grid -net $net_name -error_file $path } err]
+    if { $failed && ![string match "*PSM-0069*" $err] } {
+        error "KEYERPDN: check_power_grid on $net_name failed with something other than PSM-0069: $err"
+    }
+    set why [keyer_psm_verdict $net_name $path $failed]
+    if { $why ne "" } {
+        error "KEYERPDN: power grid check on $net_name: $why"
+    }
+    if { $failed } {
+        puts "KEYERPDN $net_name: PSM-0069 waived: exactly the four known VPWR stripes over the macro's VDD!/VDDARRAY! OBS (D-055)"
+    } else {
+        puts "KEYERPDN $net_name: power grid check passed"
+    }
+}
+
 # Wrap LibreLane's single `pdngen` call (scripts/openroad/pdn.tcl sources this
 # file first, then runs `pdngen`, with -skip_trim only if PDN_SKIPTRIM).
 #
@@ -446,15 +544,8 @@ if { [info commands ::keyer_pdngen_unwrapped] eq "" } {
         ::pdn::reset_shapes
 
         keyer_check_macro_stripes
-        # D-055 attempt 1 (session 9): no check_power_grid here. LibreLane's own
-        # scripts/openroad/pdn.tcl runs it for every supply right after pdngen,
-        # inside a catch, with an error file that Checker.PowerGridViolations
-        # counts ("you may ignore these if LVS passes"). Under LibreLane
-        # 3.1.0rc1's OpenROAD (v26.4.post5; dev4 pinned dcf36133) PSM reports
-        # each stripe crossing the macro's Metal4 OBS at the VDD!/VDDARRAY! split
-        # (6.64 um, same net on both sides) as a short (PSM-0043) and fails
-        # connectivity (PSM-0069); keyer_check_macro_stripes above still makes
-        # every stripe over the macro lie inside same-net pins, fatally, and LVS
-        # and the precheck's KLayout DRC check the real metal.
+        foreach net_name [concat $::env(VDD_NETS) $::env(GND_NETS)] {
+            keyer_check_power_grid $net_name
+        }
     }
 }
