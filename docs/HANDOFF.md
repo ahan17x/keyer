@@ -88,6 +88,26 @@ will carry (C5, C11). There is no Tiny Tapeout submission of ours.
 | Thu 2026-12-31 to Sun 2027-01-03 | That day first fetch the post and the releases and tags of `TinyTapeout/tt-gds-action` again (FACTS rule), and run on the latest `ttihp27a` release. The final hardening run, started by hand (`gds`, dispatch) on the tagged `submission` commit, logged in AREA with `scripts/gds_report.py`; it must equal the freeze run in every number; precheck and `gl_test` green. |
 | before 2027-01-05, or 2027-01-10 to 2027-01-17 | Ahan submits the Jane Street form (text from SUBMISSION.md) once it is posted. |
 
+## State when session 9 stopped (usage limit; 2026-12-11)
+
+- `t84-old` (48820628745, reference only, never merged): gds, precheck,
+  gl_test all green. **Not yet logged in AREA**: run
+  `scripts/gds_report.py 48820628745` and add its row.
+- D-055 power-grid fix on `t84-pdn`: attempt 1 (48848559233) passed the
+  power grid and failed in `STAMidPNR` (STA-0103); attempt 2 (48849707575,
+  no `PNR_CORNERS`, FACTS T22) was running. Read it first: if it passes the
+  power grid, let it finish and apply the D-051 merge rule; otherwise up to
+  four more attempts, one change each, logged in WORKLOG; after six, write
+  D-055 and stop for Ahan.
+- Mutation campaign 48822072125: 13 of 16 shards gave 0 survivors (1,721
+  mutants, one proof timeout `ser-4ecb1f42`); shards 0, 13, 14 failed
+  before mutating (an apt 403; a `capture` baseline proof error that does
+  not reproduce locally) and were re-run (attempt 2). Read the merged
+  report, process survivors, record in VERIFICATION.
+- Then: merge, branch cleanup, `rtl-freeze` tag (D-056), 6x4 figures,
+  WORKLOG end entry. `.git/rebase-apply` holds a stale `git am` from
+  2026-10-02, not from session 9: ask Ahan before aborting it.
+
 ## Next tasks, in order (session 9's plan; survives a pause)
 
 1. **The four 8x4 runs** (session 9; `src/*.v` identical on all and on
