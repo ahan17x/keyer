@@ -164,21 +164,15 @@ spec with an independent golden model run in lockstep with the RTL, formal
 proofs, equivalence proofs on every refactor and a mutation score of 2,021
 of 2,021 non-equivalent faults.
 
-## 5. How AI tools were used (draft for Ahan to review; the post asks for this)
+## 5. How AI tools were used
 
-The post's FAQ says AI tools are allowed and asks entrants to describe how
-they were used (FACTS C6). This is the description the repository itself
-supports; Ahan should correct anything that does not match his own account.
-
-The design was built by Ahan Shah with Claude (Anthropic), mostly in Claude
-Code sessions working in this repository. The method was chosen to keep an
-AI-written design checkable:
+The design was built with Claude (Anthropic) in two roles. Ahan Shah set the goals, scope and constraints (the competition's requirements, no hardware bring-up, the compute budget), ran and stopped every session, and approved every decision put to him; he did not write the RTL, the model, the tests or the documents by hand. A Claude session in the Claude desktop app acted as project director: it wrote the plan, read each coding session's report, proposed the decisions recorded in docs/DECISIONS.md and wrote the instructions for the next session. Claude Code sessions on a laptop, working in this repository under CLAUDE.md, wrote all code and documents, using subagents for the two parts that had to be written independently of each other (the golden model and the RTL, each barred from reading the other). Decisions a session took on its own under a standing rule are marked as such in DECISIONS.md. The method was chosen to keep an AI-written design checkable:
 
 - **A written contract first.** `docs/SEMANTICS.md` defines the chip cycle
   by cycle. When the contract was silent or wrong the session stopped and
-  wrote a numbered entry in `docs/DECISIONS.md`; Ahan decided, and the
-  entries name who decided what (D-001 to D-046; the questions the model's
-  author put to the spec are in `docs/spec-questions.md`).
+  wrote a numbered entry in `docs/DECISIONS.md` (D-001 to D-054; the
+  questions the model's author put to the spec are in
+  `docs/spec-questions.md`).
 - **Two implementations that could not read each other.** The golden model
   (`tools/keyersim.py`) and the RTL (`src/`) were written from the
   contract by separate agent sessions, each barred from opening the other

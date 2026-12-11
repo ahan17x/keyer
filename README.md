@@ -11,6 +11,20 @@ loads a program over SPI; the threads bit-bang UART, SPI, I2C, JTAG, SWD,
 PS/2, WS2812, and with the serializer engine low-speed USB and 10BASE-T transmit (and whatever else fits the timing) on the chip's 24 pins with cycle-exact timing. See [docs/info.md](docs/info.md)
 for the overview and [docs/isa.md](docs/isa.md) for the instruction set.
 
+**What the competition asks for, and where it is** (the post's FAQ, "What
+do I submit?"; [docs/FACTS.md](docs/FACTS.md) C5):
+
+| Asked for | Here |
+|---|---|
+| RTL | [`src/`](src/) (top: [`tt_um_ahan17x_keyer.v`](src/tt_um_ahan17x_keyer.v)) |
+| Tests | [`test/`](test/) (cocotb, RTL in lockstep with the golden model), [`tools/test_*.py`](tools/) (pytest), [`formal/`](formal/) |
+| A passing GDS and precheck from the Tiny Tapeout flow | the [`gds` workflow](../../actions/workflows/gds.yaml) (badge above); every run's numbers in [docs/AREA.md](docs/AREA.md) |
+| Architecture documentation | [docs/info.md](docs/info.md) (datasheet), [docs/SEMANTICS.md](docs/SEMANTICS.md) (the cycle-exact contract), [docs/SERIALIZER.md](docs/SERIALIZER.md) |
+| Instruction-set documentation | [docs/isa.md](docs/isa.md) |
+| Assembler with example programs | [`tools/keyerasm.py`](tools/keyerasm.py), the programs in [`fw/`](fw/), the host driver [`tools/keyerhost.py`](tools/keyerhost.py) |
+| Write-up of the verification approach | [docs/VERIFICATION.md](docs/VERIFICATION.md) and [the section below](#verification-approach) |
+| How AI tools were used | [docs/SUBMISSION.md](docs/SUBMISSION.md), section 5 |
+
 ## Layout
 
 | Path | What |
