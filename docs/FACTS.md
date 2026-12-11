@@ -18,9 +18,9 @@ without a row here with a fetched source. A fact from memory is entered as
 - `unverified`: no primary source could be reached; the row says what was
   relied on instead. A fetched secondary source is still `unverified`.
 
-**Count (session 9).** 98 rows: 74 verified, 3 computed (E7, E14,
+**Count (session 9).** 99 rows: 75 verified, 3 computed (E7, E14,
 P2), 20 unverified (E1 to E6, E9 to E11, E13, P1, P3, P7, P8, O3, O5 to
-O8, G4), and P6, which is not an external fact. 27 sources (S1 to S27).
+O8, G4), and P6, which is not an external fact. 28 sources (S1 to S28).
 
 Quotes are held to the few words that carry the fact (the documents are
 copyrighted); the section number finds the rest. Line numbers are those of
@@ -57,6 +57,7 @@ the commit that added this file.
 | S25 | TinyTapeout/tt-support-tools, `project.py` on `main` | <https://github.com/TinyTapeout/tt-support-tools> | fetched 2026-11-12 |
 | S26 | LibreLane source at tag `3.1.0.dev4`: `librelane/flows/classic.py` and `librelane/steps/openroad.py` | <https://github.com/librelane/librelane> (raw files at the tag) | fetched 2026-12-11 (session 9); `classic.py` sha256 `db887038…caed`, `openroad.py` `10886693…0aef` (the same file as S22) |
 | S27 | LibreLane source at tag `3.1.0rc1`: `librelane/flows/classic.py` and `librelane/steps/openroad.py`; and `TinyTapeout/tt-gds-action`, tag `ttihp27a` (annotated tag object `e87a6d08`, "Update action to ttihp27a", 2026-12-08) at commit `715292c32f`, compared with `e7a50f8f46` (S15) | <https://github.com/librelane/librelane>, <https://github.com/TinyTapeout/tt-gds-action> (GitHub API: tags, releases, compare) | fetched 2026-12-11 (session 9); `classic.py` sha256 `499049ef…b4f6`, `openroad.py` `b5c791f1…49b`. The repository has no GitHub releases, only tags |
+| S28 | AKLN0401/Nuntius (another entry; Apache-2.0), `src/config.json` at commit `64aae83960` (2026-12-01) | <https://github.com/AKLN0401/Nuntius> (GitHub API, contents at the commit) | fetched 2026-12-11 (session 9); sha256 `0d1840cf…2393` |
 
 **Not reachable.** IEEE Std 802.3 (any revision): IEEE Xplore returns an
 empty response without a signed-in account, and the IEEE GET programme
@@ -181,6 +182,7 @@ the standard-cell liberty was fetched from the PDK's `dev` branch (S16).
 | T16 | The submission carries the flow and PDK versions it was hardened with | DECISIONS D-050 | S25, `project.py`, the writer of `pdk.json` | `"FLOW_VERSION": librelane_version`, `"PDK_VERSION": pdk_version_info["version"]` | verified (our runs: 3.1.0.dev3 / `2bbec755` on the old flow). Whether the app compares them with the shuttle's is not public |
 | T17 | LibreLane 3.1.0.dev4 has a post-global-route setup repair, off by default (`RUN_POST_GRT_RESIZER_TIMING`, step `OpenROAD.ResizerTimingPostGRT`), and setup margins for the two resizer timing steps: `PL_RESIZER_SETUP_SLACK_MARGIN` (post-CTS, default 0.05 ns) and `GRT_RESIZER_SETUP_SLACK_MARGIN` (post-GRT, default 0.025 ns) | `src/config.json` on branch `t84-grt`, DECISIONS D-053 | S26, `classic.py` (the flow's variables and its step gating) and `openroad.py` (`ResizerTimingPostCTS`, `ResizerTimingPostGRT`) | `"RUN_POST_GRT_RESIZER_TIMING"`, `default=False`; "This is experimental and may result in hangs and/or extended run times."; `"OpenROAD.ResizerTimingPostGRT": ["RUN_POST_GRT_RESIZER_TIMING"]` | verified (session 9). Also in 3.1.0rc1 (S27): same variables, defaults (0.05, 0.025, off), step gating, and step order (`ResizerTimingPostCTS`, `RepairDesignPostGRT`, `ResizerTimingPostGRT`); rc1 is what the session-9 runs used (T18) |
 | T18 | **The `ttihp27a` tag of `tt-gds-action` was moved on 2026-12-08** from `e7a50f8f46` (S15) to `715292c32f`: LibreLane 3.1.0.dev4 to **3.1.0rc1** for `ihp-sg13cmos5l`, the precheck's CMOS5L PDK from `89d42ee6` to **`e73adb40`**, nested actions bumped. No tag or commit is newer than `715292c32f` (it is the head of `main`); the repository publishes no releases | DECISIONS D-051 (corrected), `docs/AREA.md` (runs 48820628880, 48820629172), HANDOFF final-run step | S27 | `LIBRELANE_VERSION="3.1.0rc1"`; `PDK_VERSION="e73adb4045731ddec21634146d536380057f6a26"`; commit "chore: bump LibreLane to 3.1.0rc1 for ihp-sg13cmos5l" | verified (session 9). The `gds` runs of `t84-new` and `t84-grt` resolved `TinyTapeout/tt-gds-action@ttihp27a (SHA:715292c32f…)` in their "Set up job" logs. So the four runs of November (D-048, D-049, D-051) were on dev4 / `89d42ee6`, and these two are on rc1 / `e73adb40`: not the same flow |
+| T19 | Another CMOS5L SRAM design on `ttihp27a` reports the placement and global-route timing estimates optimistic against sign-off by 2.4 ns (typical) to 4.6 ns (slow), and closes its slow corner with 5.0 ns resizer setup margins, the post-GRT pass and timing-driven placement; it also inserts `Project.ExtendPowerStripes` after `OpenROAD.GeneratePDN` | `src/config.json` on `t84-margin`, DECISIONS D-051 (session 9), D-055 | S28, lines 31 to 39 and 60 to 63 | "2.4 (typ) to 4.6 ns (slow) optimistic against sign-off"; "3.0 left the slow corner at +0.35 ns locally and failing in CI; 5.0 gives +1.10 ns."; `"+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes"` | verified as what that repository's comments say (session 9). A report about another design on its own flow, not a measurement of ours |
 
 ## 7. The competition
 

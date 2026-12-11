@@ -81,40 +81,38 @@ will carry (C5, C11). There is no Tiny Tapeout submission of ours.
 
 | Date | Milestone |
 |---|---|
-| session 9 (2026-12-11 on) | D-051 settled by the three runs, the merge, the freeze checks on the merged commit, tag `rtl-freeze` pushed. **Freeze when that tag lands**: from then on nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changes. |
+| session 9 (2026-12-11 on) | D-051 settled by the runs, the merge, the freeze checks on the merged commit, tag `rtl-freeze` pushed. **RTL freeze when that tag lands** (D-056): nothing under `src/*.v` or `info.yaml` changes after it. |
+| by 2026-12-14 | Ahan sends a die-art image, or there is none. |
+| to 2026-12-20 | **Layout freeze** (D-056): `src/config.json` and `macro/` open only for the die-art run, if any. |
 | to Wed 2026-12-30 | Docs only: SUBMISSION, info.md, README, VERIFICATION, AREA final from the freeze run and the freeze campaign. That session may also try free primary sources for the unverified FACTS rows: the SMBus spec (smbus.org), the WorldSemi WS2812B datasheet, Arm IHI 0031 for SWD, the EEPROM's own datasheet, TI PC16550D. |
 | Thu 2026-12-31 to Sun 2027-01-03 | That day first fetch the post and the releases and tags of `TinyTapeout/tt-gds-action` again (FACTS rule), and run on the latest `ttihp27a` release. The final hardening run, started by hand (`gds`, dispatch) on the tagged `submission` commit, logged in AREA with `scripts/gds_report.py`; it must equal the freeze run in every number; precheck and `gl_test` green. |
 | before 2027-01-05, or 2027-01-10 to 2027-01-17 | Ahan submits the Jane Street form (text from SUBMISSION.md) once it is posted. |
 
 ## Next tasks, in order (session 9's plan; survives a pause)
 
-1. **The three 8x4 runs** (started 2026-12-11, all from master 8f0492c +
-   one commit; `src/*.v` identical on all three and on master):
-   (a) `t84-old`, old flow `@ihp-cmos5l`, master's settings, run
-   48820628745; (b) `t84-new`, `ttihp27a` flow, `PNR_CORNERS` on the
-   three corners, `AREA 0` reverted, run 48820628880; (c) `t84-grt`, (b)
-   plus `RUN_POST_GRT_RESIZER_TIMING` 1 and 1.0 ns
-   `PL_RESIZER_SETUP_SLACK_MARGIN` and `GRT_RESIZER_SETUP_SLACK_MARGIN`,
-   run 48820629172. All three: 8x4 and `DESIGN_REPAIR_MAX_CAP_PCT` 40
-   (D-053). Read each run and its `check` and `test` runs; record every
-   run in AREA.md (`scripts/gds_report.py RUN_ID`).
-2. **Merge rule (D-051 corrected by Ahan; the old flow is out, FACTS
-   C12, C13).** `t84-old` is recorded in AREA as a reference only and is
-   never merged. Merge (c), else (b), if setup is met at all three
-   corners, the `gds` job is green, precheck all passing, `gl_test`
-   passing, utilisation under 40%. Otherwise merge whichever of (b) and
-   (c) has a green `gds` job, precheck all passing and `gl_test` passing,
-   with the smaller slow-corner miss, and write D-054: "the datasheet
-   states the slow-corner frequency that run supports next to 50 MHz at
+1. **The four 8x4 runs** (session 9; `src/*.v` identical on all and on
+   master; all 8x4 with `DESIGN_REPAIR_MAX_CAP_PCT` 40, D-053):
+   `t84-old` (old flow, reference only, never merged) 48820628745;
+   `t84-new` (`ttihp27a`, `PNR_CORNERS` three corners) 48820628880;
+   `t84-grt` (+ post-GRT repair, 1.0 ns margins) 48820629172;
+   `t84-margin` (+ 5.0 ns margins, `PL_TIMING_DRIVEN`, after
+   AKLN0401/Nuntius 64aae83) 48846928408. `t84-new` and `t84-grt` failed
+   in `OpenROAD.GeneratePDN` (PSM-0069, VPWR shorted to the macro on
+   Metal4), DECISIONS D-051 second correction. Record every run in AREA.
+2. **Merge rule (D-051, second correction).** Merge the first of
+   `t84-margin`, `t84-grt`, `t84-new` that meets setup at all three
+   corners with the `gds` job green, precheck all passing, `gl_test`
+   passing, utilisation under 40%. Otherwise the one of those three with a
+   green `gds` job, precheck and `gl_test` passing and the smallest
+   slow-corner miss, and write D-054 ("the datasheet states the
+   slow-corner frequency that run supports next to 50 MHz at
    `nom_typ_1p20V_25C` and marks `fw/usb_ls_device.s` as a typical-corner
-   program" (frequency = 1 / (20 ns + miss)). If neither new-flow run has
-   a green `gds` job with precheck and `gl_test` passing, **merge
-   nothing**: write D-055 with the cause from the logs and the proposed
-   fix on the `ttihp27a` flow, and stop for Ahan. **Before the merge**,
-   check the releases and tags of `TinyTapeout/tt-gds-action` for
-   anything newer than the `ttihp27a` ref the branches ran on; if there
-   is one, record what changed and whether the merged run must be
-   repeated on it.
+   program"; frequency = 1 / (20 ns + miss)). If none has a green `gds`
+   job with precheck and `gl_test` passing, **merge nothing**: write D-055
+   with the cause from the logs and the proposed fix, and stop for Ahan.
+   If `t84-margin` breaks hold or routing, say what broke. The
+   `tt-gds-action` check is done: the runs used the newest `ttihp27a`
+   (715292c, LibreLane 3.1.0rc1, FACTS T18).
 3. **Branch cleanup** once merged: delete the two unmerged `t84-*`
    branches and `flow-ttihp27a`, `d047a`, `decode-onehot`, `serializer`,
    `sram-macro`, locally and on GitHub.
@@ -123,10 +121,15 @@ will carry (C5, C11). There is no Tiny Tapeout submission of ours.
    same (VERIFICATION.md records the check). Every survivor processed by
    the usual rule (directed test, or a proof, or a written reason that is
    then tested).
-5. **Freeze on the merged commit**: the full check suite green on the
-   runner (`check`), the campaign complete with no unprocessed survivor,
-   the master `gds` run of the merge logged; then tag `rtl-freeze` and
-   push the tag.
+5. **Freeze (D-056)** on the merged commit: `check` green on the runner,
+   the campaign complete with no unprocessed survivor, the master `gds`
+   run of the merge logged; then tag `rtl-freeze` and push it. From then
+   on nothing under `src/*.v` or `info.yaml` changes. `src/config.json`
+   and `macro/` stay open until the layout freeze of 2026-12-20, for die
+   art only, if Ahan sends an image by 2026-12-14: one run on a branch, by
+   a session that first checks Tiny Tapeout's guidance on art for this
+   flow, merged by the D-051 rule with the slow corner still met. No image
+   by 2026-12-14: no die art.
 6. **Docs from the merged run**: every 6x4 figure (CLAUDE.md header,
    README, info.md, AREA, SUBMISSION, PLAN) replaced from it;
    SUBMISSION's "D-001 to D-054" range set to the last entry; WORKLOG and

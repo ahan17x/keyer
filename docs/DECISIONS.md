@@ -1246,3 +1246,57 @@ the action. Two consequences: the November runs on this flow (dev4) are
 not the same flow as these, so they are context, not a baseline; and the
 resizer keys of `t84-grt` were checked again in the rc1 source (same
 names, defaults and step order, FACTS T17).
+
+## D-051 (resolved, second correction by Ahan) 2026-12-11: a fourth branch and the merge rule over three new-flow runs
+
+Governs over the two session-9 entries above. Ahan, citing the post (FACTS
+C12, C13): the old flow is not a fallback; `t84-old` (run 48820628745) is
+recorded in AREA as a reference only and is never merged.
+
+**Fourth branch `t84-margin`** (run 48846928408): `t84-grt` plus
+`PL_RESIZER_SETUP_SLACK_MARGIN` 5.0, `GRT_RESIZER_SETUP_SLACK_MARGIN` 5.0
+and `PL_TIMING_DRIVEN` true. Credit: AKLN0401/Nuntius, `src/config.json`
+at commit 64aae83 (Apache-2.0; FACTS S28, T19), whose comments report the
+placement and global-route estimates 2.4 (typ) to 4.6 ns (slow) optimistic
+against sign-off, and that "3.0 left the slow corner at +0.35 ns locally
+and failing in CI; 5.0 gives +1.10 ns."
+
+**Merge rule.**
+
+1. Merge the first of `t84-margin`, `t84-grt`, `t84-new` that meets setup
+   at all three corners with the `gds` job green, precheck all passing,
+   `gl_test` passing and utilisation under 40%.
+2. Otherwise merge whichever of those three has a green `gds` job,
+   precheck all passing and `gl_test` passing, with the smallest
+   slow-corner miss, and write D-054 as planned.
+3. If none has a green `gds` job with precheck and `gl_test` passing,
+   merge nothing: write D-055 with the cause from the logs and the
+   proposed fix, and stop for Ahan.
+
+If `t84-margin` breaks hold or routing, the report says what broke. The
+`tt-gds-action` check of the addendum above stands (the branches ran on
+the newest `ttihp27a`, 715292c).
+
+**Already known when this was written.** `t84-new` (48820628880) and
+`t84-grt` (48820629172) both failed in `OpenROAD.GeneratePDN`, before
+placement: `[PSM-0069] Check connectivity failed on VPWR`, after four
+`[PSM-0043] Shorted shape on net VPWR to instance u_imem.u_sram` warnings
+on Metal4 at x 28.19, 95.63, 163.07, 230.51 um, y 113.575 to 119.695 um.
+`t84-margin` has the same PDN configuration, so unless rule 3's cause lies
+elsewhere it will fail the same way.
+
+## D-056 2026-12-11 Ahan: the freeze is split in two
+
+- **RTL freeze**: tag `rtl-freeze` on the merged commit once `check` and
+  the mutation campaign are done. From then on nothing under `src/*.v` or
+  `info.yaml` changes.
+- **Layout freeze, 2026-12-20**: `src/config.json` and `macro/` stay open
+  until then for one purpose only: die art, if Ahan sends an image by
+  2026-12-14. That is one run on a branch, by a session that first checks
+  Tiny Tapeout's own guidance on art for this flow (FACTS rule), merged
+  only by the D-051 rule with the slow corner still met. No image by
+  2026-12-14 means no die art, and the layout freezes with the RTL.
+
+Rejected: one freeze for everything (it would rule out die art);
+leaving `config.json` open for timing work (the merge rule settles timing
+now).
