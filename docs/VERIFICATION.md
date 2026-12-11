@@ -449,7 +449,29 @@ outside the RTL: `git diff master t84-old -- src/*.v`, the same for
 `t84-new` and `t84-grt`, and the same against `origin/master` 9402783 (the
 commit the workflow checks out) are all empty; the branches change only
 `src/config.json`, `info.yaml` and, on (b) and (c), the workflow files.
-`tools/mutate.py` mutates `src/*.v`. Run 48822072125 on master 7c6629b (same `src/*.v` as 9402783). Result: below when it ends.
+`tools/mutate.py` mutates `src/*.v`. Run 48822072125 on master 7c6629b (same `src/*.v` as 9402783).
+
+Result. The first attempt ran 13 of 16 shards (1,721 mutants): shard 14
+failed in `apt-get` (a 403), shards 0 and 13 at the baseline, where the
+`capture` proof gave "ERROR PASS" on the unmutated design (BUGS 64: not
+reproduced; it passed in every other shard, in the re-run and locally in
+5 s). The three shards were re-run (attempt 2) and the report covers all
+**2,118 mutants: 2,021 killed, 0 survivors**, 2 errors, both serializer
+proof timeouts (`ser-4ecb1f42`, `ser-8872db12`), re-run locally and both
+proved equivalent by Yosys at the module level (597 and 607 s), as in
+session 8. `mutate.py prove-equivalents --engine pdr,scorr2 --timeout 300`
+on the 50 rows left on written reasons: 26 proved by the reset-sequence
+miter (the same 26 as session 8), 16 unknown, 7 skipped (inside the
+macro), 1 counterexample, `host-38125bb3` (`imem_re` resets to 1), which
+session 8 could not get from any engine. Replayed with
+`tools/miter_cex.py`: CTRL = 0x01 (thread 0 runs), then a read of
+IMEM_DATA, first difference on MISO in frame 229, the read SEMANTICS 10.4
+leaves unspecified (D-038). It refutes nothing, as BUGS 58 says for this
+row, and the row stays on its reason. **Final: 2,021 killed, 97
+equivalent (27 module level, 20 top level, 26 miter, 24 written reason),
+0 survivors, 0 errors: every mutant has the same status as in session 8's
+campaign** (`docs/mutation_full.jsonl` replaced; 37 notes updated by
+`--update`).
 
 Would miss: faults the operators do not make (two-line faults, timing,
 anything inside the macro); code under `KEYER_IMEM_FLOPS` is tested with
