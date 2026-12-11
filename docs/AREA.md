@@ -335,6 +335,7 @@ routing, which took twice as long. Both conditions for the merge hold
 | 43241587919 | `flow-ttihp27a` with `PNR_CORNERS` = all three corners, default `DELAY 4` (afc9aef, D-049) | 16,485 + macro | 29.3% | +11.44 / +6.68 / **-1.56 (2)** | 22 min | not run | not run |
 | 43237692551 | master + the D-047 RTL line, old flow (0271d86, `d047a`) | 15,136 + macro | 27.2% | +11.85 / +8.83 / +1.93 (0) | 31 min | 9/9 | pass |
 | 43262602547 | the same design as 43237692551 (9402783, master after D-052; the last run on the old flow) | 15,136 + macro | 27.2% | +11.85 / +8.83 / +1.93 (0) | 32 min | 9/9 | pass |
+| 48820628745 | 8x4 (D-045), max-cap 40 (D-053), old flow `@ihp-cmos5l` (9122eea, `t84-old`; **reference only, never merged**, D-051) | 15,145 + macro | 20.4% | +12.34 / +8.21 / +0.87 (0) | 1 h 51 | 9/9 | pass |
 | 48820628880 | 8x4 (D-045), max-cap 40 (D-053), `ttihp27a` (715292c: LibreLane 3.1.0rc1), `PNR_CORNERS` three corners (`t84-new`, D-051 b) | failed in `OpenROAD.GeneratePDN` (PSM-0069) | | | 2 min | not run | not run |
 | 48820629172 | `t84-new` + post-GRT repair, 1.0 ns setup margins (`t84-grt`, D-051 c) | failed in `OpenROAD.GeneratePDN` (PSM-0069) | | | 2 min | not run | not run |
 | 48846928408 | `t84-grt` + 5.0 ns margins and `PL_TIMING_DRIVEN`, after AKLN0401/Nuntius 64aae83, Apache-2.0 (`t84-margin`) | failed in `OpenROAD.GeneratePDN` (PSM-0069) | | | 2 min | not run | not run |
@@ -629,3 +630,18 @@ the tag moved to 3.1.0rc1, which pins a newer OpenROAD (FACTS T18, T20).
 `config.json`) had the same PDN configuration and failed identically; it
 ended by itself, so there was nothing to cancel. The fix is D-055, branch
 `t84-pdn`.
+
+### Run 48820628745, 2026-12-11, commit 9122eea (`t84-old`: 8x4 on the old flow; reference only)
+
+Jobs: `gds` success (1 h 51 min), `viewer` success, `gl_test` success,
+`precheck` success (47 min, all nine checks). 15,145 standard cells (1,601
+flops, 3,349 repair buffers) plus the macro; standard cells 218,016 um^2
+and the macro 28,127 um^2 of a 1,208,170 um^2 core: **20.4%** (6x4 was
+27.2%). Setup +12.34 / +8.21 / +0.87 ns (fast / typical / slow), hold
++0.097 / +0.295 / +0.625 ns, no violation. Routing DRC 0, wire length
+549,498 um; Magic DRC 29,294 (inside the macro, as before), 10 overlaps,
+LVS 0, antenna 0; max slew 0, **max cap 0** (D-053's margin of 40 cleared
+`A_DOUT[8]`), max fanout 146. IR-drop report: worst 0.23 mV (this flow's
+OpenROAD has no complaint about the macro's OBS). The post asks for the
+Tiny Tapeout flow at its latest `ttihp27a` (FACTS C12), so by Ahan's rule
+this run is recorded and never merged.
