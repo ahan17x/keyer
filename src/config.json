@@ -99,8 +99,13 @@
   "//": "Post-route setup repair and a 1.0 ns setup margin on both resizer timing steps (D-051, D-053;",
   "//": "LibreLane 3.1.0.dev4 source, docs/FACTS.md T17). The post-GRT step is off by default and experimental.",
   "RUN_POST_GRT_RESIZER_TIMING": 1,
-  "PL_RESIZER_SETUP_SLACK_MARGIN": 1.0,
-  "GRT_RESIZER_SETUP_SLACK_MARGIN": 1.0,
+  "//": "t84-margin (D-051, session 9): 5.0 ns setup margins and timing-driven placement, after AKLN0401/Nuntius,",
+  "//": "src/config.json at 64aae83 (Apache-2.0), whose comments report placement and global-route estimates",
+  "//": "2.4 (typ) to 4.6 ns (slow) optimistic against sign-off, and 3.0 leaving the slow corner at +0.35 ns",
+  "//": "locally and failing in CI where 5.0 gave +1.10 ns (docs/FACTS.md T19).",
+  "PL_RESIZER_SETUP_SLACK_MARGIN": 5.0,
+  "GRT_RESIZER_SETUP_SLACK_MARGIN": 5.0,
+  "PL_TIMING_DRIVEN": true,
 
   "//": "Configuration docs: https://librelane.readthedocs.io/en/latest/reference/configuration.html",
 
