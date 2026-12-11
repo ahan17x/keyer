@@ -449,7 +449,7 @@ outside the RTL: `git diff master t84-old -- src/*.v`, the same for
 `t84-new` and `t84-grt`, and the same against `origin/master` 9402783 (the
 commit the workflow checks out) are all empty; the branches change only
 `src/config.json`, `info.yaml` and, on (b) and (c), the workflow files.
-`tools/mutate.py` mutates `src/*.v`. Run id and result: below when it ends.
+`tools/mutate.py` mutates `src/*.v`. Run 48822072125 on master 7c6629b (same `src/*.v` as 9402783). Result: below when it ends.
 
 Would miss: faults the operators do not make (two-line faults, timing,
 anything inside the macro); code under `KEYER_IMEM_FLOPS` is tested with

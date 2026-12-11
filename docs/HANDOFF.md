@@ -111,7 +111,7 @@ will carry (C5, C11). There is no Tiny Tapeout submission of ours.
    branches and `flow-ttihp27a`, `d047a`, `decode-onehot`, `serializer`,
    `sram-macro`, locally and on GitHub.
 4. **The mutation campaign** (`mutation` workflow, full) was started on
-   master in session 9 instead of after the merge, since the RTL is the
+   master in session 9 (run 48822072125, commit 7c6629b) instead of after the merge, since the RTL is the
    same (VERIFICATION.md records the check). Every survivor processed by
    the usual rule (directed test, or a proof, or a written reason that is
    then tested).
