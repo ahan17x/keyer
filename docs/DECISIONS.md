@@ -1300,3 +1300,68 @@ elsewhere it will fail the same way.
 Rejected: one freeze for everything (it would rule out die art);
 leaving `config.json` open for timing work (the merge rule settles timing
 now).
+
+## D-055 2026-12-11 Ahan, implemented by Claude: the new flow's power grid, and the one PSM waiver
+
+Ahan decided to fix the power grid on the `ttihp27a` flow instead of
+stopping (`src/config.json`, `src/pdn_cfg.tcl` and the flow configuration
+open for it until the merge; `src/*.v` and `info.yaml`'s pins closed).
+Branch `t84-pdn`, from `t84-margin` (the Nuntius margins kept). Attempts,
+one change each (WORKLOG):
+
+1. 48848559233: our wrapper's fatal `check_power_grid` dropped and
+   `ERROR_ON_PDN_VIOLATIONS` false (as Tiny Tapeout's SRAM example). Passed
+   the power grid; stopped in `STAMidPNR` (STA-0103, BUGS 63).
+2. 48849707575: `PNR_CORNERS` removed (rc1's resizer and CTS use
+   `STA_CORNERS`, FACTS T22). Placed, routed, signed off (setup +13.55 /
+   +10.01 / +3.98 ns); stopped in `OpenROAD.IRDropReport` on the same
+   four shorts.
+3. 48870999697: `RUN_IRDROP_REPORT` false. Cancelled by attempt 4's push.
+4. 48881681070: the PSM check made fatal again in `pdn_cfg.tcl`, with the
+   waiver below.
+
+**The waiver (Ahan's condition 2).** `keyer_check_power_grid` runs
+`check_power_grid` on every supply with an error file and stops the flow
+unless (a) the check passes outright, or (b) the net is VPWR, the error is
+PSM-0069, and the report lists exactly four violations, each of type
+`Shorts`, sources `inst:u_imem.u_sram net:VPWR`, layer Metal4, at x
+28.19-30.29, 95.63-97.73, 163.07-165.17, 230.51-232.61 um and y
+113.575-119.695 um (the macro's OBS between VDD! and VDDARRAY!, local y
+39.085-45.205). A fifth violation, a moved or missing box, another type,
+net or layer, anything on VGND, or any other error is fatal.
+`scripts/pdn_waiver_test/run.tcl` checks nine cases (the real report of
+attempt 2 passes; eight others fail), 0 wrong.
+
+**Why it is a stricter check, not a new short.** FACTS T23: PSM's
+obstruction check (`ir_short.cpp`, `getMasterObstructions`) is new in the
+OpenROAD that LibreLane 3.1.0rc1 pins and absent from dev4's. The same
+four stripes passed the old PSM and LVS on `t84-old` (48820628745, 8x4,
+LVS 0, precheck 9/9) and on the November dev4 run 43241587919 (6x4,
+LVS 0). The macro's GDS has no Metal4 at the crossings (0 polygons; 16 in
+the VDD! column below as the control). Both sides of the OBS are pins
+tied to VPWR (PDN_MACRO_CONNECTIONS).
+
+**Precedent.** LibreLane's own `scripts/openroad/pdn.tcl` runs the same
+check inside a `catch` and leaves the verdict to `ERROR_ON_PDN_VIOLATIONS`,
+whose description says the violations may be ignored "if LVS passes"
+(FACTS T20); Tiny Tapeout's SRAM example and Nuntius set it off entirely
+(T21). Ours is narrower than either. The rule it follows is BUGS 55's: a
+waiver is written for one cause and must not cover another.
+
+**What is still not checked.** `RUN_IRDROP_REPORT` stays false: rc1's
+`analyze_power_grid` stops on the same four shorts and has no waiver
+hook, so the IR-drop report the post's FAQ suggests reading cannot run on
+this flow with this macro. Connectivity of the real metal rests on LVS and
+the precheck; the old flow's IR report on the same stripes (t84-old)
+gave a worst drop of 0.23 mV.
+
+**Merge.** By D-051 (second correction), with Ahan's three conditions:
+the full run clean (routing DRC 0, Magic and KLayout DRC as before, LVS 0,
+precheck all passing), the waiver as above, and the slow corner among the
+corners repaired (resizer and CTS logs). Outcome below.
+
+Rejected: `RUN_IRDROP_REPORT` and `ERROR_ON_PDN_VIOLATIONS` off with no
+check of our own (hides any other power fault); editing the macro LEF to
+remove the OBS (the post's FAQ: "Please don't edit only the LEF");
+pinning LibreLane 3.1.0.dev4 under the action (not the latest
+`ttihp27a`, FACTS C12).
