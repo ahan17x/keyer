@@ -1129,3 +1129,54 @@ Ahan's full instructions follow in a separate message; the
 implementation is recorded against them. Rejected: staying on the old
 flow; asking Tiny Tapeout first; the datasheet fallback without an
 attempt.
+
+## D-045, D-051 and D-053 2026-12-11 Ahan (session 9): 8x4, a repair margin, and three hardening branches decide the flow
+
+This replaces the plan of the previous entry (Ahan, session 9 instructions;
+the schedule slipped a week and this session takes the freeze week's place).
+The post was fetched again first (docs/FACTS.md section 7, 2026-12-11): it
+still says "Set the tile size in info.yaml to 8x4" (C3), and now also
+"Please stick to the Tiny Tapeout flow" with "the latest ttihp27a release"
+for the custom GDS action (C12).
+
+- **D-045 (decided): 8x4.** `info.yaml` `tiles: "8x4"` and nothing else of
+  the design: same RTL, same macro placement `[12, 40]`, same PDN geometry.
+- **D-053 (new): `DESIGN_REPAIR_MAX_CAP_PCT` 40** (was 30, D-043) on every
+  branch below, for the one max-cap entry D-052 reported (`A_DOUT[8]`,
+  66.4 against 64 fF): the margin of 30 cleared `A_DOUT[7]` and not its
+  neighbour, so the margin is raised rather than waived.
+- **D-051 (decided by hardening).** Three branches from the same master
+  commit, all at 8x4 and with D-053, started at once:
+  - (a) `t84-old`: the old flow (`tt-gds-action@ihp-cmos5l`), master's
+    settings otherwise.
+  - (b) `t84-new`: the `ttihp27a` flow (the workflow lines of D-046),
+    `PNR_CORNERS` on all three corners (D-049), `SYNTH_STRATEGY AREA 0`
+    not set (D-048 reverted).
+  - (c) `t84-grt`: (b) plus the post-route setup repair and a 1.0 ns
+    setup margin on the resizer steps. In LibreLane 3.1.0.dev4 (the
+    `ttihp27a` default, FACTS T14) these are, from its own source (FACTS
+    S26, T17): `RUN_POST_GRT_RESIZER_TIMING` 1 (enables step
+    `OpenROAD.ResizerTimingPostGRT`; off by default, and the source calls
+    it experimental with possible hangs and long run times),
+    `PL_RESIZER_SETUP_SLACK_MARGIN` 1.0 (post-CTS, default 0.05) and
+    `GRT_RESIZER_SETUP_SLACK_MARGIN` 1.0 (post-GRT, default 0.025).
+
+**Merge rule, in order.** (c), else (b), if it meets setup at all three
+corners with precheck all passing, `gl_test` passing and utilisation under
+40%. Otherwise whichever of (b) and (c) has the smaller slow-corner miss,
+if its precheck and `gl_test` pass, with D-054 written: the datasheet
+states the slow-corner frequency that run supports next to 50 MHz at
+`nom_typ_1p20V_25C` and marks `fw/usb_ls_device.s` as a typical-corner
+program. Otherwise (a). Every run is recorded in AREA.md. After the merge
+the other two branches and the stale ones (`flow-ttihp27a`, `d047a`,
+`decode-onehot`, `serializer`, `sram-macro`) are deleted, locally and on
+GitHub.
+
+The `src/config.json` keys outside `CLOCK_PERIOD` and
+`PL_TARGET_DENSITY_PCT` that this touches (`DESIGN_REPAIR_MAX_CAP_PCT`,
+`PNR_CORNERS`, the three resizer keys) are covered by this entry, as
+D-041, D-043 and D-049 covered theirs.
+
+Rejected: (a) as the first choice (the post's C12 and the template both
+point to `ttihp27a`); `GRT_RESIZER_ALLOW_SETUP_VIOS` or other resizer keys
+(one bounded attempt, as Ahan set it); asking Tiny Tapeout first.

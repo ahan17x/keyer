@@ -18,9 +18,9 @@ without a row here with a fetched source. A fact from memory is entered as
 - `unverified`: no primary source could be reached; the row says what was
   relied on instead. A fetched secondary source is still `unverified`.
 
-**Count (session 9).** 96 rows: 72 verified, 3 computed (E7, E14,
+**Count (session 9).** 97 rows: 73 verified, 3 computed (E7, E14,
 P2), 20 unverified (E1 to E6, E9 to E11, E13, P1, P3, P7, P8, O3, O5 to
-O8, G4), and P6, which is not an external fact. 25 sources (S1 to S25).
+O8, G4), and P6, which is not an external fact. 26 sources (S1 to S26).
 
 Quotes are held to the few words that carry the fact (the documents are
 copyrighted); the section number finds the rest. Line numbers are those of
@@ -55,6 +55,7 @@ the commit that added this file.
 | S23 | Tiny Tapeout, "Hardening Tiny Tapeout Projects Locally" | <https://tinytapeout.com/guides/local-hardening/> | fetched 2026-11-12; sha256 `d74337c0…` |
 | S24 | Tiny Tapeout FAQ | <https://tinytapeout.com/faq/> | fetched 2026-11-12; sha256 `77f48ef6…` |
 | S25 | TinyTapeout/tt-support-tools, `project.py` on `main` | <https://github.com/TinyTapeout/tt-support-tools> | fetched 2026-11-12 |
+| S26 | LibreLane source at tag `3.1.0.dev4`: `librelane/flows/classic.py` and `librelane/steps/openroad.py` | <https://github.com/librelane/librelane> (raw files at the tag) | fetched 2026-12-11 (session 9); `classic.py` sha256 `db887038…caed`, `openroad.py` `10886693…0aef` (the same file as S22) |
 
 **Not reachable.** IEEE Std 802.3 (any revision): IEEE Xplore returns an
 empty response without a signed-in account, and the IEEE GET programme
@@ -177,6 +178,7 @@ the standard-cell liberty was fetched from the PDK's `dev` branch (S16).
 | T14 | The LibreLane version Tiny Tapeout documents for IHP SG13CMOS5L projects is 3.1.0.dev4 (the `ttihp27a` action's default) | DECISIONS D-050 | S23, section "Set up environment variables", IHP SG13CMOS5L | "export LIBRELANE_TAG = 3.1.0.dev4"; "The values of these values may change in the future" | verified as what is documented. No reachable source says a design hardened with 3.1.0.dev3 (`@ihp-cmos5l`) is refused for TTIHP27a: **unverified** either way |
 | T15 | The submission app refuses a design hardened for another PDK than the shuttle's | DECISIONS D-050 | S24, "Submission fails asking to reharden the project for the correct PDK" | "This project was hardened for sky130A, but you are trying to submit it to a shuttle using ihp-sg13g2." | verified. Both flows harden for `ihp-sg13cmos5l`, so this check does not separate them |
 | T16 | The submission carries the flow and PDK versions it was hardened with | DECISIONS D-050 | S25, `project.py`, the writer of `pdk.json` | `"FLOW_VERSION": librelane_version`, `"PDK_VERSION": pdk_version_info["version"]` | verified (our runs: 3.1.0.dev3 / `2bbec755` on the old flow). Whether the app compares them with the shuttle's is not public |
+| T17 | LibreLane 3.1.0.dev4 has a post-global-route setup repair, off by default (`RUN_POST_GRT_RESIZER_TIMING`, step `OpenROAD.ResizerTimingPostGRT`), and setup margins for the two resizer timing steps: `PL_RESIZER_SETUP_SLACK_MARGIN` (post-CTS, default 0.05 ns) and `GRT_RESIZER_SETUP_SLACK_MARGIN` (post-GRT, default 0.025 ns) | `src/config.json` on branch `t84-grt`, DECISIONS D-053 | S26, `classic.py` (the flow's variables and its step gating) and `openroad.py` (`ResizerTimingPostCTS`, `ResizerTimingPostGRT`) | `"RUN_POST_GRT_RESIZER_TIMING"`, `default=False`; "This is experimental and may result in hangs and/or extended run times."; `"OpenROAD.ResizerTimingPostGRT": ["RUN_POST_GRT_RESIZER_TIMING"]` | verified (session 9) |
 
 ## 7. The competition
 
