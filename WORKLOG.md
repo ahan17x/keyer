@@ -710,3 +710,11 @@ In progress; the entry is completed at the end of the session.
   2. (48849707575) Drop `PNR_CORNERS`: under rc1 the resizer and CTS steps
      already use all `STA_CORNERS`, and `STAMidPNR` handles one corner
      only (FACTS T22).
+     Result: placement, CTS, routing, RCX and the post-route STA ran; the
+     flow then stopped in `OpenROAD.IRDropReport` on the same PSM-0069.
+     PSM's report lists only the four Metal4 "Shorts" against the macro's
+     OBS, nothing unconnected; the macro GDS has no Metal4 at the crossings
+     (0 polygons, 16 in the VDD! column below as the control; `gdstk`
+     installed in `.venv` for this).
+  3. (48870999697) `RUN_IRDROP_REPORT` false: the step has no non-fatal
+     mode in rc1; LVS and the precheck stay as the checks of real metal.
