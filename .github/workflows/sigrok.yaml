@@ -1,0 +1,64 @@
+# Verification layer 10 (docs/VERIFICATION.md): the cocotb suite records the
+# pads of the protocol tests (test/sigrok_dump.py), and sigrok's own decoders
+# read them back (scripts/sigrok_check.py, cases in test/sigrok_cases.json).
+# A new workflow, not one of the template's (CLAUDE.md).
+name: sigrok
+on: [push, workflow_dispatch]
+jobs:
+  sigrok:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      # the same Icarus as the `test` workflow (Ubuntu's package)
+      - name: Install iverilog and sigrok-cli
+        shell: bash
+        run: sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli
+
+      - name: Versions
+        shell: bash
+        run: |
+          dpkg-query -W iverilog sigrok-cli libsigrokdecode4 || true
+          sigrok-cli --version
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        shell: bash
+        run: pip install -r test/requirements.txt
+
+      # Ubuntu's libsigrokdecode is 0.5.3, whose ps2 decoder loses step on
+      # back-to-back frames (docs/BUGS.md): use the pinned decoders
+      - name: Fetch the pinned sigrok decoders
+        shell: bash
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+
+      - name: Run the cocotb suite with the pads recorded
+        shell: bash
+        run: |
+          cd test
+          make clean
+          KEYER_SIGROK_DIR="$GITHUB_WORKSPACE/sigrok_out" make
+          python -m cocotb_tools.check_results results.xml
+          ls -l "$GITHUB_WORKSPACE/sigrok_out"
+
+      - name: Decode with sigrok and compare
+        shell: bash
+        run: |
+          python scripts/sigrok_check.py sigrok_out --decoders "$RUNNER_TEMP/sigrok_decoders" \
+            --report sigrok_out/report.txt
+
+      - name: Upload the recordings and the report
+        if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sigrok
+          path: |
+            sigrok_out/
+            test/results.xml
