@@ -131,3 +131,15 @@ deny rules took effect.
 - One topic per session; end green; log the session in `WORKLOG.md`.
 - Every bug in `docs/BUGS.md`, every decision in `docs/DECISIONS.md`.
 - Hardware changes are expensive (hours of hardening); batch them.
+
+## 6. The melody tool's optional parts
+
+`tools/tapmelody.py` (record a melody on the keyboard, convert, play,
+transcribe a hummed WAV) needs only the standard library, except: its
+`record` and `edit` windows need tkinter, which Homebrew's Python does
+not include (`brew install python-tk@3.13`, FACTS M28; the repo's `.venv`
+had no `_tkinter` on 2026-12-11), and `transcribe` needs the pitch
+tracker librosa (its `pyin`), installed into the venv by hand with
+`.venv/bin/python -m pip install librosa` (FACTS M26, M27). librosa is in
+no requirements file and CI does not install it; the tests in
+`tools/test_tapmelody.py` need neither. Playback uses macOS's `afplay`.
