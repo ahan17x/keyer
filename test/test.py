@@ -16,6 +16,7 @@ from cocotb.triggers import ClockCycles, ReadOnly, RisingEdge
 
 import keyerasm
 import protomodels as pm
+import sigrok_dump
 from keyer_tb import (Lockstep, Pads, SpiMaster, reset, R_CTRL, R_ID, R_IMEM_ADDR,
                      R_IMEM_DATA, R_INBOX0, R_LEVELS, R_OUTBOX0, R_PINMODE, R_PINS,
                      R_STAT, R_PINOUT, R_PC0, R_PC1, R_IRQEN, R_CR_CTRL, R_CAP_CFG,
@@ -479,11 +480,15 @@ async def test_lockstep_uart_loopback(dut):
             tx = (m.pad() >> 18) & 1
             m.ext_ui = (m.ext_ui & ~0x08) | (tx << 3)
 
+    dump = sigrok_dump.start(dut, "uart_loopback", {"tx": 18,               # uo2
+                                                    "sck": 8, "mosi": 9, "csn": 10, "miso": 16})
     ls, spi = await lockstep_firmware(dut, words, P * 14 * len(data) + 3000,
                                       models=[Wire()], run_mask=0b11,
                                       pc1=syms["rx_init"], inbox0=data)
     got = await spi.drain_outbox(1)
     assert got == data, got
+    dump.finish(params={"baud_div": P, "host_half": spi.half},
+                meant=dict(tx=data, **sigrok_dump.host_spi(spi)))
 
 
 @cocotb.test(skip=GL)
@@ -495,10 +500,13 @@ async def test_lockstep_spi_master(dut):
         stream += [len(f)] + f
     slave = pm.SpiSlaveModel(sck=19, mosi=20, csn=21, miso_ui_bit=4,
                              reply=[0xEF, 0x40, 0x18, 0x11, 0x22])
+    dump = sigrok_dump.start(dut, "spi_master", {"sck": 19, "mosi": 20, "csn": 21, "miso": 12})
     ls, spi = await lockstep_firmware(dut, words, 6000, models=[slave], inbox0=stream)
     assert slave.frames == frames and slave.errors == []
     got = await spi.drain_outbox(0)
     assert got == [0xEF, 0x40, 0x18, 0x11, 0x22], got
+    dump.finish(params={"spi_half": 12},
+                meant={"mosi": sum(frames, []), "miso": [0xEF, 0x40, 0x18, 0x11, 0x22]})
 
 
 @cocotb.test(skip=GL)
@@ -517,11 +525,16 @@ async def test_lockstep_i2c_master(dut):
                 await ClockCycles(dut.clk, 200)
             await spi.write(R_INBOX0, [b])
 
+    dump = sigrok_dump.start(dut, "i2c_master", {"scl": 2, "sda": 3})
     ls, spi = await lockstep_firmware(dut, words, 60000, models=[slave], after_load=after)
     assert slave.errors == []
     assert slave.mem[0x10] == 0x5C
     got = await spi.drain_outbox(0)
     assert got == [0, 0, 0, 0x5C], got
+    dump.finish(params={"i2c_q": Q},                     # write 0x5C at 0x10, set the pointer, read it back
+                meant={"i2c": ["S", "AW 50", "ACK", "DW 10", "ACK", "DW 5C", "ACK", "P",
+                               "S", "AW 50", "ACK", "DW 10", "ACK",
+                               "Sr", "AR 50", "ACK", "DR 5C", "NACK", "P"]})
 
 
 @cocotb.test(skip=GL)

@@ -50,6 +50,7 @@ class SpiMaster:
 
     def __init__(self, dut, pads, half=8):
         self.dut, self.pads, self.half = dut, pads, half
+        self.log = []           # (cmd, data, rx) of every transaction (test/sigrok_dump.py)
 
     async def _byte(self, b):
         got = 0
@@ -73,6 +74,7 @@ class SpiMaster:
         await ClockCycles(self.dut.clk, self.half)
         self.pads.set_spi(0, 0, 1)
         await ClockCycles(self.dut.clk, 2 * self.half)
+        self.log.append((cmd, list(data), rx))
         return rx
 
     async def write(self, reg, data):

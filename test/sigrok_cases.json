@@ -1,0 +1,335 @@
+{
+  "about": "Cases of verification layer 10 (docs/VERIFICATION.md), read by scripts/sigrok_check.py. A case names a recording written by test/sigrok_dump.py (KEYER_SIGROK_DIR), a sigrok decoder stack (id, options; an option value '=EXPR' is computed from the recording's clock_hz and params; options that are not decoder options are channel assignments, sigrok-cli(1) -P), and checks: the annotation classes to read (-A), rewrite rules [regex, item or null to drop] applied to each annotation's text, and the key of the recording's 'meant' that the items must equal, in order. Optional per check: 'format' for integer items, 'upper' to upper-case the items, 'from' (decode from that timestamp, decoders reset: VCD input option skip) and 'until' (keep annotations that start before it), both '=EXPR' over params and the marks the test set (sigrok_dump.MarkWhen). A case with 'synthetic' gets its recording made by the script (a UART line) instead of a test. Run against the decoders of scripts/sigrok_decoders.sh (docs/FACTS.md M45, M47). Adding a case needs no code.",
+  "required_decoders": [
+    "uart",
+    "spi",
+    "i2c",
+    "jtag",
+    "swd",
+    "ps2",
+    "rgb_led_ws281x",
+    "usb_signalling",
+    "usb_packet",
+    "midi"
+  ],
+  "no_decoder": {
+    "10BASE-T": "libsigrokdecode has no Ethernet or Manchester decoder (docs/FACTS.md M43); test_eth_10bt_tx is not recorded"
+  },
+  "cases": [
+    {
+      "name": "uart_tx",
+      "protocol": "UART 8N1 (fw/uart.s TX)",
+      "recording": "uart_loopback",
+      "decoders": [{"id": "uart", "options": {"baudrate": "=round(clock_hz / baud_div)", "tx": "tx"}}],
+      "checks": [
+        {
+          "name": "tx",
+          "annotations": "uart=tx-data:tx-warnings:tx-parity-err",
+          "rewrite": [["([0-9A-F]{2})", "\\1"]],
+          "meant": "tx",
+          "format": "{:02X}"
+        }
+      ]
+    },
+    {
+      "name": "host_spi",
+      "protocol": "SPI mode 0 (host interface; the chip is the slave)",
+      "recording": "uart_loopback",
+      "decoders": [
+        {
+          "id": "spi",
+          "options": {"cpol": 0, "cpha": 0, "clk": "sck", "mosi": "mosi", "miso": "miso", "cs": "csn"}
+        }
+      ],
+      "checks": [
+        {
+          "name": "mosi",
+          "annotations": "spi=mosi-data",
+          "rewrite": [["([0-9A-F]{2})", "\\1"]],
+          "meant": "host_mosi",
+          "format": "{:02X}"
+        },
+        {
+          "name": "miso",
+          "annotations": "spi=miso-data",
+          "rewrite": [["([0-9A-F]{2})", "\\1"]],
+          "meant": "host_miso",
+          "format": "{:02X}"
+        },
+        {"name": "warnings", "annotations": "spi=warning", "rewrite": [], "meant": "none"}
+      ]
+    },
+    {
+      "name": "spi_master",
+      "protocol": "SPI mode 0 (fw/spi_master.s)",
+      "recording": "spi_master",
+      "decoders": [
+        {
+          "id": "spi",
+          "options": {"cpol": 0, "cpha": 0, "clk": "sck", "mosi": "mosi", "miso": "miso", "cs": "csn"}
+        }
+      ],
+      "checks": [
+        {
+          "name": "mosi",
+          "annotations": "spi=mosi-data",
+          "rewrite": [["([0-9A-F]{2})", "\\1"]],
+          "meant": "mosi",
+          "format": "{:02X}"
+        },
+        {
+          "name": "miso",
+          "annotations": "spi=miso-data",
+          "rewrite": [["([0-9A-F]{2})", "\\1"]],
+          "meant": "miso",
+          "format": "{:02X}"
+        },
+        {"name": "warnings", "annotations": "spi=warning", "rewrite": [], "meant": "none"}
+      ]
+    },
+    {
+      "name": "spi_slave",
+      "protocol": "SPI mode 0 (fw/spi_slave.s)",
+      "recording": "spi_slave",
+      "decoders": [
+        {
+          "id": "spi",
+          "options": {"cpol": 0, "cpha": 0, "clk": "sck", "mosi": "mosi", "miso": "miso", "cs": "csn"}
+        }
+      ],
+      "checks": [
+        {
+          "name": "mosi",
+          "annotations": "spi=mosi-data",
+          "rewrite": [["([0-9A-F]{2})", "\\1"]],
+          "meant": "mosi",
+          "format": "{:02X}"
+        },
+        {
+          "name": "miso",
+          "annotations": "spi=miso-data",
+          "rewrite": [["([0-9A-F]{2})", "\\1"]],
+          "meant": "miso",
+          "format": "{:02X}"
+        },
+        {"name": "warnings", "annotations": "spi=warning", "rewrite": [], "meant": "none"}
+      ]
+    },
+    {
+      "name": "i2c_master",
+      "protocol": "I2C (fw/i2c_master.s)",
+      "recording": "i2c_master",
+      "decoders": [{"id": "i2c", "options": {"scl": "scl", "sda": "sda", "address_format": "shifted"}}],
+      "checks": [
+        {
+          "name": "bus",
+          "annotations": "i2c=addr-data:warnings",
+          "rewrite": [
+            ["Start", "S"],
+            ["Start repeat", "Sr"],
+            ["Stop", "P"],
+            ["ACK", "ACK"],
+            ["NACK", "NACK"],
+            ["Write|Read", null],
+            ["Address write: ([0-9A-F]{2})", "AW \\1"],
+            ["Address read: ([0-9A-F]{2})", "AR \\1"],
+            ["Data write: ([0-9A-F]{2})", "DW \\1"],
+            ["Data read: ([0-9A-F]{2})", "DR \\1"]
+          ],
+          "meant": "i2c"
+        }
+      ]
+    },
+    {
+      "name": "i2c_slave",
+      "protocol": "I2C (fw/i2c_slave.s)",
+      "recording": "i2c_slave",
+      "decoders": [{"id": "i2c", "options": {"scl": "scl", "sda": "sda", "address_format": "shifted"}}],
+      "note": "libsigrokdecode's i2c, while it collects an address byte, waits for SCL rising edges only (decoders/i2c/pd.py, state 'FIND ADDRESS'), so a STOP inside the address byte is not seen and the decoder stays out of step: the 5-bit header is left out, and the decoder restarts after its STOP",
+      "checks": [
+        {
+          "name": "before",
+          "annotations": "i2c=addr-data:warnings",
+          "rewrite": [
+            ["Start", "S"],
+            ["Start repeat", "Sr"],
+            ["Stop", "P"],
+            ["ACK", "ACK"],
+            ["NACK", "NACK"],
+            ["Write|Read", null],
+            ["Address write: ([0-9A-F]{2})", "AW \\1"],
+            ["Address read: ([0-9A-F]{2})", "AR \\1"],
+            ["Data write: ([0-9A-F]{2})", "DW \\1"],
+            ["Data read: ([0-9A-F]{2})", "DR \\1"]
+          ],
+          "meant": "i2c_before_header5",
+          "until": "=header5_start"
+        },
+        {
+          "name": "after",
+          "annotations": "i2c=addr-data:warnings",
+          "rewrite": [
+            ["Start", "S"],
+            ["Start repeat", "Sr"],
+            ["Stop", "P"],
+            ["ACK", "ACK"],
+            ["NACK", "NACK"],
+            ["Write|Read", null],
+            ["Address write: ([0-9A-F]{2})", "AW \\1"],
+            ["Address read: ([0-9A-F]{2})", "AR \\1"],
+            ["Data write: ([0-9A-F]{2})", "DW \\1"],
+            ["Data read: ([0-9A-F]{2})", "DR \\1"]
+          ],
+          "meant": "i2c_after_header5",
+          "from": "=header5_stop"
+        }
+      ]
+    },
+    {
+      "name": "jtag_master",
+      "protocol": "JTAG (fw/jtag_master.s)",
+      "recording": "jtag_master",
+      "decoders": [{"id": "jtag", "options": {"tck": "tck", "tms": "tms", "tdi": "tdi", "tdo": "tdo"}}],
+      "checks": [
+        {
+          "name": "scans",
+          "annotations": "jtag=bitstring-tdi:bitstring-tdo",
+          "rewrite": [["(IR|DR) (TDI|TDO): [01]+ \\(0x([0-9a-f]+)\\), (\\d+) bits", "\\1 \\2 \\4 \\3"]],
+          "meant": "scans",
+          "upper": true
+        }
+      ]
+    },
+    {
+      "name": "swd",
+      "protocol": "SWD (fw/swd.s)",
+      "recording": "swd",
+      "decoders": [{"id": "swd", "options": {"swclk": "swclk", "swdio": "swdio"}}],
+      "checks": [
+        {
+          "name": "transfers",
+          "annotations": "swd=reset:enable:read:write:ack:data:parity",
+          "rewrite": [
+            ["LINERESET", "RESET"],
+            ["JTAG->SWD", "JTAG->SWD"],
+            ["IDCODE", "R DP 0"],
+            ["ABORT", "W DP 0"],
+            ["(R|W) CTRL/STAT", "\\1 DP 4"],
+            ["(R|W) SELECT", "\\1 DP 8"],
+            ["RDBUFF", "R DP C"],
+            ["(OK|WAIT|FAULT)", "\\1"],
+            ["0x([0-9a-f]{8})", "\\1"]
+          ],
+          "meant": "swd",
+          "upper": true
+        }
+      ]
+    },
+    {
+      "name": "ps2_host",
+      "protocol": "PS/2 device to host (fw/ps2_host.s is the host)",
+      "recording": "ps2_host",
+      "decoders": [{"id": "ps2", "options": {"clk": "clk", "data": "data"}}],
+      "note": "libsigrokdecode's ps2 decodes device-to-host frames only ('Host -> device communication is currently not supported', decoders/ps2/__init__.py) and has no time-out for an abandoned frame, so it runs from the end of the host's Reset command to the end of the fifth device frame, and again from the abandoned frame to the end of the frame after it",
+      "checks": [
+        {
+          "name": "frames1",
+          "annotations": "ps2=word:parity-err",
+          "from": "=reset_acked",
+          "until": "=sent5",
+          "rewrite": [["Data: ([0-9a-f]{2})", "\\1"], ["Parity error", "PARITY-ERROR"]],
+          "meant": "device_frames_1",
+          "upper": true
+        },
+        {
+          "name": "frames2",
+          "annotations": "ps2=word:parity-err",
+          "from": "=abandoned",
+          "until": "=sent6",
+          "rewrite": [["Data: ([0-9a-f]{2})", "\\1"], ["Parity error", "PARITY-ERROR"]],
+          "meant": "device_frames_2",
+          "upper": true
+        }
+      ]
+    },
+    {
+      "name": "ws2812",
+      "protocol": "WS2812 (fw/ws2812.s)",
+      "recording": "ws2812",
+      "decoders": [{"id": "rgb_led_ws281x", "options": {"din": "din"}}],
+      "note": "the decoder reads the 24 bits in wire order (green, red, blue) and prints them as #rrggbb (decoders/rgb_led_ws281x/pd.py: 'rgb = (grb & 0xff0000) >> 8 | (grb & 0x00ff00) << 8 | (grb & 0x0000ff)'); the rule puts them back in wire order",
+      "checks": [
+        {
+          "name": "leds",
+          "annotations": "rgb_led_ws281x=rgb:reset",
+          "rewrite": [["#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})", "\\2\\1\\3"], ["RESET", "RESET"]],
+          "meant": "grb",
+          "upper": true
+        }
+      ]
+    },
+    {
+      "name": "usb_ls",
+      "protocol": "USB low speed (fw/usb_ls_device.s and the host model)",
+      "recording": "usb_ls",
+      "decoders": [
+        {"id": "usb_signalling", "options": {"signalling": "low-speed", "dp": "dp", "dm": "dm"}},
+        {"id": "usb_packet", "options": {"signalling": "low-speed"}}
+      ],
+      "checks": [
+        {
+          "name": "packets",
+          "annotations": "usb_packet=packet",
+          "rewrite": [
+            ["(SETUP|IN|OUT) ADDR (\\d+) EP (\\d+)", "\\1 \\2 \\3"],
+            ["(DATA[01]) \\[ \\]", "\\1"],
+            ["(DATA[01]) \\[ ([0-9A-F ]+) \\]", "\\1 \\2"],
+            ["(ACK|NAK|STALL)", "\\1"]
+          ],
+          "meant": "packets"
+        },
+        {
+          "name": "errors",
+          "annotations": "usb_packet=sync-err:crc5-err:crc16-err",
+          "rewrite": [],
+          "meant": "none"
+        },
+        {
+          "name": "line",
+          "annotations": "usb_signalling=error:reset:keep-alive",
+          "rewrite": [["Reset", "RESET"]],
+          "meant": "line"
+        }
+      ]
+    },
+    {
+      "name": "midi_synthetic",
+      "protocol": "MIDI over UART at 31,250 baud (a line made by the script; no test records MIDI yet)",
+      "recording": "midi_synthetic",
+      "synthetic": {
+        "baud": 31250,
+        "channel": "tx",
+        "bytes": [144, 60, 100, 128, 60, 0],
+        "meant": {"midi": ["ON 1 60 100", "OFF 1 60 0"]}
+      },
+      "decoders": [{"id": "uart", "options": {"baudrate": "=baud", "tx": "tx"}}, {"id": "midi"}],
+      "checks": [
+        {
+          "name": "messages",
+          "annotations": "midi=text-verbose:text-error",
+          "rewrite": [
+            [
+              "Channel (\\d+): note on \\(note = (\\d+) '[^']*', velocity = (\\d+)\\)",
+              "ON \\1 \\2 \\3"
+            ],
+            [
+              "Channel (\\d+): note off \\(note = (\\d+) '[^']*', velocity = (\\d+)\\)",
+              "OFF \\1 \\2 \\3"
+            ]
+          ],
+          "meant": "midi"
+        }
+      ]
+    }
+  ]
+}

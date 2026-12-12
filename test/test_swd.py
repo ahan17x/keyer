@@ -11,6 +11,7 @@ are loaded (three quarters of each test is that SPI load).
 
 import cocotb
 
+import sigrok_dump
 from protomodels_swd import ACK_OK, ACK_WAIT, SwdTargetModel
 from test import GL, fw, lockstep_firmware
 
@@ -46,10 +47,16 @@ async def test_lockstep_swd_connect_dpidr_write_read(dut):
     tg = target()
     value = 0x50000F01
     cmds = [CONNECT, XFER, RD_DPIDR, XFER, WR_CTRL] + le32(value) + [IDLE, XFER, RD_CTRL]
+    dump = sigrok_dump.start(dut, "swd", {"swclk": 19, "swdio": 0})
     got = await session(dut, cmds, tg, 152 + 46 + 46 + 8 + 46 + 12)
     assert got == [ACK_OK] + le32(DPIDR) + [0] + [ACK_OK] + [ACK_OK] + le32(value) + [0], got
     assert [e[0] for e in tg.events] == ["line reset", "swd selected", "line reset"]
     assert tg.ctrlstat == value and [t["kind"] for t in tg.transactions] == ["r", "w", "r"]
+    # line reset, the JTAG-to-SWD sequence, line reset; then request, ACK and data
+    # of each transfer (DP register 0 read is DPIDR, 4 is CTRL/STAT)
+    dump.finish(params={"half": HALF}, meant={"swd": [
+        "RESET", "JTAG->SWD", "RESET",
+        "R DP 0", "OK", "%08X" % DPIDR, "W DP 4", "OK", "%08X" % value, "R DP 4", "OK", "%08X" % value]})
 
 
 @cocotb.test(skip=GL)
