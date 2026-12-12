@@ -140,9 +140,33 @@ endmodule
 """
 
 
-def _fields(fr):
-    b = lambda s: int(s[::-1], 2)
-    return dict(rst_n=int(fr[1]), ui=b(fr[2:10]), uio=b(fr[10:18]), ena=int(fr[18]), rd=b(fr[19:35]))
+# where each input bit sits in a frame: name -> list of frame positions, bit 0
+# first. Yosys's write_aiger orders the inputs differently between versions
+# (CI's: clk rst_n ui_in uio_in ena rd; Homebrew's 0.69 and 0.71: clk ui_in
+# uio_in ena rst_n rd), so replay() reads the order from miter.aim (BUGS 71).
+_LAYOUT = {"rst_n": [1], "ui_in": list(range(2, 10)), "uio_in": list(range(10, 18)),
+           "ena": [18], "rd": list(range(19, 35))}
+
+
+def read_layout(aim):
+    """The input layout of a frame from write_aiger's map file."""
+    lay = {}
+    for line in open(aim):
+        p = line.split()
+        if len(p) == 4 and p[0] == "input":
+            bits = lay.setdefault(p[3], [])
+            while len(bits) <= int(p[2]):
+                bits.append(None)
+            bits[int(p[2])] = int(p[1])
+    if any(None in v for v in lay.values()) or not all(k in lay for k in _LAYOUT):
+        raise ValueError("%s: not the reset miter's inputs: %s" % (aim, sorted(lay)))
+    return lay
+
+
+def _fields(fr, layout=None):
+    lay = layout or _LAYOUT
+    val = lambda name: sum(int(fr[p]) << k for k, p in enumerate(lay[name]))
+    return dict(rst_n=val("rst_n"), ui=val("ui_in"), uio=val("uio_in"), ena=val("ena"), rd=val("rd"))
 
 
 def rtl_run(src, frames, out, name, define=None):
@@ -168,7 +192,7 @@ def compared(row):
 def first_difference(frames, gold, mut):
     live, prev = False, 1
     for t, fr in enumerate(frames):
-        r = int(fr[1])
+        r = _fields(fr)["rst_n"]
         release = r and not prev
         if (live or release) and compared(gold[t]) != compared(mut[t]):
             return t
@@ -205,6 +229,9 @@ def replay(work, define=None):
     work = os.path.abspath(work)
     out = os.path.join(work, "reset_miter")
     frames = read_frames(os.path.join(out, "cex.txt"))
+    global _LAYOUT
+    if os.path.exists(os.path.join(out, "miter.aim")):
+        _LAYOUT = read_layout(os.path.join(out, "miter.aim"))
     aig_frame, aig_output, broken = aig_replay(os.path.join(out, "miter.aig"), frames)
     gold = rtl_run(SRC, frames, out, "gold", define)
     mut = rtl_run(os.path.join(work, "src"), frames, out, "mut", define)
