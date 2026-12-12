@@ -96,12 +96,10 @@ will carry (C5, C11). There is no Tiny Tapeout submission of ours.
 - Master 582263d merges `t84-pdn` (run 48881681070: setup +13.55 / +10.01
   / +3.98 ns fast / typ / slow at 50 MHz, 21.3% of 8x4, LVS 0, routing
   DRC 0, precheck 10/10, `gl_test` pass). AREA has every session-9 run.
-- The master `gds` run of the merge (48895754185, on 6e2837f) was started
-  by the push; **log it in AREA** with `scripts/gds_report.py` if session
-  9 did not (WORKLOG says). It must match 48881681070.
+- Master's `gds` run of the merge (48895754185, on 6e2837f) is green and
+  equal to 48881681070 in every figure (AREA).
 - Freeze campaign (48822072125): 0 survivors, 0 errors (VERIFICATION).
-- `rtl-freeze`: see WORKLOG's last lines for the tag and the `check` run
-  it rests on. From the tag on, nothing under `src/*.v` or `info.yaml`
+- `rtl-freeze` is tagged on 6e2837f (check 48895753701 green on it). From the tag on, nothing under `src/*.v` or `info.yaml`
   changes (D-056).
 - All side branches deleted; only `master` remains.
 - `.git/rebase-apply` holds a stale `git am` from 2026-10-02, not from
@@ -109,8 +107,7 @@ will carry (C5, C11). There is no Tiny Tapeout submission of ours.
 
 ## Next tasks, in order
 
-1. If not done: log master's `gds` run 48895754185 in AREA.
-2. **Die art** (D-056): only if Ahan sends an image by 2026-12-14. One
+1. **Die art** (D-056): only if Ahan sends an image by 2026-12-14. One
    branch run that changes `src/config.json`/`macro/` only, by a session
    that first fetches Tiny Tapeout's guidance on art for this flow; merged
    by the D-051 rule with the slow corner still met and the D-055 waiver
@@ -119,14 +116,14 @@ will carry (C5, C11). There is no Tiny Tapeout submission of ours.
    re-derived from the run's report, re-checked against the macro GDS,
    and a DECISIONS entry records it). No image by 2026-12-14: no art.
    Layout freeze 2026-12-20.
-3. **Docs to 2026-12-30**: info.md and the datasheet (SUBMISSION) from
+2. **Docs to 2026-12-30**: info.md and the datasheet (SUBMISSION) from
    run 48881681070; note in VERIFICATION or SUBMISSION that the post's
    IR-drop advice cannot run on rc1 with this macro (D-055) and the old
    flow's figure for the same stripes was 0.23 mV.
-4. **Final run** 2026-12-31 to 2027-01-03 as in the schedule (re-fetch the
+3. **Final run** 2026-12-31 to 2027-01-03 as in the schedule (re-fetch the
    post and the action's tags first; if `ttihp27a` moved again, the
    waiver and the corner settings are the first things to re-check).
-5. Later, not required: the 17 documented equivalents without a verdict;
+4. Later, not required: the 17 documented equivalents without a verdict;
    the unverified FACTS rows; the serializer round-trip proof beyond one
    byte; BUGS 64 (keep a failing baseline proof's log in the shard
    artifact).

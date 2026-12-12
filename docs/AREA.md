@@ -344,6 +344,7 @@ routing, which took twice as long. Both conditions for the merge hold
 | 48849707575 | the above, `PNR_CORNERS` removed (1fb8ec7) | routed; failed in `OpenROAD.IRDropReport` (PSM-0069) | | +13.55 / +10.01 / +3.98 (0) | | not run | not run |
 | 48870999697 | the above, `RUN_IRDROP_REPORT` false (e18c6d1) | cancelled by the next push | | | | | |
 | **48881681070** | the above, the PSM check fatal again with the one waiver of D-055 (81fb6ab, `t84-pdn`; **merged**, 582263d) | 15,403 + macro | **21.3%** | **+13.55 / +10.01 / +3.98 (0)** | 1 h 19 | 10/10 | pass |
+| 48895754185 | master 6e2837f after the merge (`rtl-freeze`; same design as 48881681070) | 15,403 + macro | 21.3% | +13.55 / +10.01 / +3.98 (0) | 1 h 03 | 10/10 | pass |
 
 ### Run 37286790227, 2026-10-05, commit da3e126 (master after the serializer merge, D-037)
 
@@ -670,6 +671,16 @@ of `32-openroad-repairdesignpostgpl`, `35-openroad-cts`,
 `37-openroad-resizertimingpostcts` and `43-openroad-resizertimingpostgrt`
 each run `define_corners nom_fast_1p32V_m40C nom_slow_1p08V_125C
 nom_typ_1p20V_25C` and read the slow corner's timing models.
+
+### Run 48895754185, 2026-12-11, commit 6e2837f (master after the merge; tagged `rtl-freeze`)
+
+Started by the push of the merge. Jobs: `gds` success (1 h 03 min),
+`gl_test`, `precheck` (all ten checks) and `viewer` success. Every figure
+equals run 48881681070: 15,403 cells plus the macro, 21.3%, setup +13.551
+/ +10.014 / +3.979 ns, hold +0.104 / +0.292 / +0.628 ns, routing DRC 0
+(79 23 2 0 1 0), wire length 537,767 um, Magic DRC 29,294, 10 overlaps,
+LVS 0, antenna 0, max slew and cap 0, max fanout 3. The D-055 waiver
+logged the same four VPWR boxes; VGND passed.
 
 ### Run 48820628745, 2026-12-11, commit 9122eea (`t84-old`: 8x4 on the old flow; reference only)
 

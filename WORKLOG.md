@@ -750,3 +750,6 @@ In progress; the entry is completed at the end of the session.
   582263d in docs only), after `check` 48895753701, `test` 48895753715 and
   `docs` 48895753688 passed on it. Master `gds` 48895754185 was still
   running at the tag.
+- Master `gds` 48895754185 (6e2837f): all four jobs green, every figure
+  equal to 48881681070 (AREA). check, test and docs green on 39de54e.
+  Session 9 ends green.
