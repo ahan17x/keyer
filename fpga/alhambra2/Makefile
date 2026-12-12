@@ -34,4 +34,9 @@ $(NETLIST): $(wildcard $(SRC_DIR)/*.v) $(SRC_DIR)/keyer_isa.vh
 	  $(SRC_DIR)/keyer_host.v $(SRC_DIR)/keyer_capture.v $(SRC_DIR)/keyer_ser.v $(SRC_DIR)/tt_um_ahan17x_keyer.v; \
 	  synth_ice40 -top tt_um_ahan17x_keyer; write_verilog -noattr $(NETLIST)"
 
+# make's built-in rule `%: %.sh` would otherwise copy sim.sh to a file named
+# sim when the target sim is asked for (BUGS 72)
+%: %.sh
+.PHONY: sim
+
 include $(shell $(COCOTB_CONFIG) --makefiles)/Makefile.sim
