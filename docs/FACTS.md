@@ -18,12 +18,12 @@ without a row here with a fetched source. A fact from memory is entered as
 - `unverified`: no primary source could be reached; the row says what was
   relied on instead. A fetched secondary source is still `unverified`.
 
-**Count (session 10).** 129 rows: 103 verified, 4 computed (E7, E14, P2,
+**Count (session 10).** 139 rows: 113 verified, 4 computed (E7, E14, P2,
 M25), 21 unverified (E1 to E6, E9 to E11, E13, P1, P3, P7, P8, O3, O5 to
-O8, G4, M29), and P6, which is not an external fact. 42 sources (S1 to
-S32, S50 to S54, S70 to S74). Section 9 is being written by three
-sessions at once (ids M1 on, M20 on, M40 on; sources S33 on, S50 on, S70
-on); gaps in the numbering are deliberate.
+O8, G4, M29), and P6, which is not an external fact. 50 sources (S1 to
+S40, S50 to S54, S70 to S74). Section 9 was written by three sessions at
+once (ids M1 on, M20 on, M40 on; sources S33 on, S50 on, S70 on); gaps in
+the numbering are deliberate.
 
 Quotes are held to the few words that carry the fact (the documents are
 copyrighted); the section number finds the rest. Line numbers are those of
@@ -65,6 +65,14 @@ the commit that added this file.
 | S30 | LibreLane at tags `3.1.0.dev4` and `3.1.0rc1`: `librelane/scripts/openroad/pdn.tcl` (identical at both, sha256 `5a229598…`), `librelane/steps/checker.py` (rc1, `ab342ced…`), `nix/openroad.nix` (dev4 `90afb63a…`, rc1 `36f6770c…`); IHP-Open-PDK compare `89d42ee6…e73adb40` | <https://github.com/librelane/librelane>, <https://github.com/IHP-GmbH/IHP-Open-PDK> | fetched 2026-12-11 (session 9) |
 | S31 | AKLN0401/Nuntius at `64aae83960`: `librelane_plugin_sram_pdn.py` (`d29be95d…`), `odb_stripes.py` (`8d5126f8…`), `src/config.json` (S28) | <https://github.com/AKLN0401/Nuntius> | fetched 2026-12-11 (session 9) |
 | S32 | OpenROAD PSM source, `src/psm/src/` at `The-OpenROAD-Project/OpenROAD` `dcf36133a3` (LibreLane 3.1.0.dev4's pin) and at `librelane/OpenROAD` tag `v26.4.post5` (3.1.0rc1's pin) | GitHub API, contents at each ref | fetched 2026-12-11 (session 9); v26.4.post5 `ir_short.cpp` sha256 `67f7c313…`, `ir_solver.cpp` `3be7f247…`; dcf36133 `ir_solver.cpp` `b69bd5ea…` |
+| S33 | Sipeed, Tang Primer 25K Dock schematic, `Tang_Primer_25K_Dock_60033_Schematic.pdf` (KiCad 6, 3 sheets) | <https://dl.sipeed.com/fileDownload?path=TANG/Primer_25K/02_Schematic/Tang_Primer_25K_Dock_60033_Schematic.pdf> | fetched 2026-12-11; sha256 `3242b070…865a`; text read with `pdftotext -layout` |
+| S34 | Sipeed, Tang Primer 25K core board schematic, `Tang_Primer_25K_52300_Schematic.pdf` | <https://dl.sipeed.com/fileDownload?path=TANG/Primer_25K/02_Schematic/Tang_Primer_25K_52300_Schematic.pdf> | fetched 2026-12-11; sha256 `ec85697c…78be`; page 3 read as an image |
+| S35 | Sipeed wiki, "Tang Primer 25K" (`hardware/en/tang/tang-primer-25k/primer-25k.html`) | <https://wiki.sipeed.com/hardware/en/tang/tang-primer-25k/primer-25k.html> | fetched 2026-12-11; sha256 `ce57883b…0bfc` |
+| S36 | Project Apicula at `YosysHQ/apicula` `924a00af`: `readme.md`, `examples/Makefile`, `examples/gw5a/primer25k.cst` | <https://github.com/YosysHQ/apicula> | fetched 2026-12-11; readme sha256 `27df19b2…16e8`, Makefile `c599b728…`, cst `74580d71…` |
+| S37 | openFPGALoader `src/board.hpp` at `trabucayre/openFPGALoader` `65b656e4` | <https://github.com/trabucayre/openFPGALoader> | fetched 2026-12-11 |
+| S38 | Sipeed's examples at `sipeed/TangPrimer-25K-example` `27c1737b`: `UART/simple_uart/README.md`, `UART/simple_uart/src/top.cst`, `pmod_led/src/pmod_led.cst`, `litex/src/sipeed_tang_primer_25k.cst` | <https://github.com/sipeed/TangPrimer-25K-example> | fetched 2026-12-11 |
+| S39 | Yosys's Gowin library as installed on this Mac: `share/yosys/gowin/cells_sim.v`, `brams.txt`, `brams_map_gw5a.v`, `cells_xtra_gw5a.v` of the Homebrew bottles 0.69 and 0.71 | local files (`yosys-config --datdir`) | read 2026-12-11 |
+| S40 | This Mac: `yosys -V`, `nextpnr-himbaechel` (Homebrew 0.11.1), `pip show apycula`, `openFPGALoader -V` | local tool output | 2026-12-11 |
 | S50 | MIDI Manufacturers Association, "Standard MIDI Files 1.0" (RP001, revised February 1996, 84,070 bytes) | <https://midi.org/standard-midi-files-specification> ("Download": Google Drive file `1t4jcCCKoi5HMi7YJ6skvZfKcefLhhOgU`, downloaded without signing in) | fetched 2026-12-11; sha256 `fdb65bd5…62b8` |
 | S51 | MIDI Manufacturers Association, "MIDI 1.0 Detailed Specification", document version 4.2.1, revised February 1996 (550,787 bytes) | <https://midi.org/midi-1-0-core-specifications> (Google Drive file `1ewRrvMEFRPlKon6nfSCxqnTMEu70sz0c`, downloaded without signing in) | fetched 2026-12-11; sha256 `93cbd078…80c4` |
 | S52 | librosa 1.0.1 documentation: `librosa.pyin`, `librosa.load`, "Installation instructions", the general index | <https://librosa.org/doc/latest/api/generated/librosa.pyin.html> (and `librosa.load.html`, `install.html`, `genindex.html`) | fetched 2026-12-11; pyin page sha256 `33e49a97…681e`. The old address `doc/latest/generated/librosa.pyin.html` answers 404 |
@@ -234,6 +242,24 @@ the standard-cell liberty was fetched from the PDK's `dev` branch (S16).
 | G4 | "the account has an egress limit" | `docs/HANDOFF.md` (task 1 of session 7) | none found: S17 lists storage and compute, no download limit | none | unverified (HANDOFF now says so). `GDS_logs` is 147 MB compressed, about 1 GB unpacked |
 
 ## 9. The bench and the melody demo
+
+Rows M1 to M10: the Tang Primer 25K build (`fpga/tangprimer25k`) and the
+MIDI line format of the melody demo.
+
+| # | Fact | Used at | Source | Source wording | Status |
+|---|---|---|---|---|---|
+| M1 | Dock PMOD J4 pins 5 to 12 are FPGA balls C11, C10, B11, B10, D11, D10, G11, G10; J5 pins 5 to 12 are L5, K5, K11, L11, E11, E10, A11, A10; J6 pins 5 to 12 are H5, J5, H8, H7, G7, G8, F5, G5; on each, pins 1 and 2 are +3V3 and pins 3 and 4 are GND | `fpga/tangprimer25k/tangprimer25k.cst`, `keyer_tangprimer25k.v`, `docs/BENCH.md` | S33, sheet 1, connectors J4, J5, J6 | J4 "C10_IOL5B 6 5 C11_IOL5A", "+3V3 2 1 +3V3", "GND 4 3 GND"; J5 "K5_IOT63B 6 5 L5_IOT63A"; J6 "J5_IOT61B 6 5 H5_IOT61A" | verified |
+| M2 | The FPGA's UART to the debugger is B3 (FPGA receive) and C3 (FPGA transmit); buttons S1 and S2 join +3V3 through 100 ohms to H11 and H10 when pressed (so pressed reads 1, and the pins want a pull-down) | `tangprimer25k.cst` (`uart_rx`, `uart_tx`, `s1`, `s2`, `PULL_MODE=DOWN`), `keyer_tangprimer25k.v` | S33, sheet 1 ("Buttons") and the core connector; S38 `UART/simple_uart/src/top.cst` | "B3_IOB56A_FPGA_UART_RX", "C3_IOB56B_FPGA_UART_TX"; "R7 100R S1 H11_IOT3A_S1 +3V3"; `IO_PORT "rst" ... PULL_MODE=DOWN` on H11 | verified |
+| M3 | The core board's 50 MHz oscillator drives ball E2 | `tangprimer25k.cst` (`clk` on E2), `build.sh` (`--freq 50`) | S34, page 3; S38 `litex/.../sipeed_tang_primer_25k.cst` | "Y1100 50MHz" on net CLK to E2; `IO_LOC "clk50" E2;` | verified |
+| M4 | The Primer 25K is a GW5A-LV25MG121 with 23,040 LUT4, 23,040 registers, 56 block RAMs (1008 Kbit) and, on version A, no distributed RAM; the Dock has an onboard debugger (JTAG and UART) on a USB-C port, three PMODs and two buttons | `fpga/tangprimer25k/README.md` (resources), `build.sh` (`-nolutram`), `docs/BENCH.md` | S35, "Parameters" | "Logic Unit (LUT4) 23040"; "S-SRAM (bits) Version A: 0K"; "Number of Block Static Random Access Memory B-SRAM 56"; "Onboard high-speed debugger, supports JTAG+UART, uses USB-C port for programming"; "PMOD 3 Button 2" | verified |
+| M5 | Project Apicula supports the Tang Primer 25K as GW5A-LV25MG121NES; its recipe synthesises with `synth_gowin -family gw5a -nolutram`, places with `nextpnr-himbaechel --device GW5A-LV25MG121NES --vopt sspi_as_gpio` and packs with `gowin_pack --sspi_as_gpio --cpu_as_gpio -d GW5A-25A`; its board file uses G7 and H8 as ordinary I/O | `fpga/tangprimer25k/build.sh`, `blinky/build.sh`, `Makefile` | S36: readme "Currently supported boards"; Makefile, "Tang Primer 25K (GW5A-25A)"; `primer25k.cst` | "Sipeed Tang Primer 25k: GW5A-LV25MG121NES"; "synth_gowin -json $@ -family gw5a -nolutram"; "gowin_pack --sspi_as_gpio --cpu_as_gpio -d GW5A-25A"; `IO_LOC "led[5]" G7;` | verified; that G7 and H8 are slave-SPI pins is inferred from the flag, not read in a Gowin document |
+| M6 | openFPGALoader knows the board as `tangprimer25k`, through an FT2232 cable (the debugger emulates one) | `build.sh` (the load commands), `fpga/tangprimer25k/README.md`, `docs/BENCH.md` | S37, line 262 | `JTAG_BOARD("tangprimer25k", "", "ft2232", SPI_FLASH, 0, 0, CABLE_DEFAULT),` | verified; not yet run against the board (it arrives 2026-12-13) |
+| M7 | Sipeed's own UART example runs at 115200 baud by default | `keyer_uart_spi_bridge.v` (`CLKS_PER_BIT` 434), `tools/keyerhost.py` (`SerialTransport`) | S38, `UART/simple_uart/README.md` | "Variable UART baudrate, default is 115200." | verified; 50 MHz / 434 = 115,207 baud, 0.006% fast |
+| M8 | Yosys's Gowin simulation library declares SPX9, SP, DPX9 (in `cells_sim.v`) and DPX9B (in `cells_xtra_gw5a.v`) with ports only; its memory contract for the GW5A block RAM is `brams.txt` (clock enable, write modes 0 = keep the read data and 1 = new data, read data zero at start and on reset) and `brams_map_gw5a.v` (address in bits: AD[13:3] for 9-bit, AD[13:4] for 18-bit words with byte enables in AD[1:0]) | `fpga/tangprimer25k/gen_bram_models.py`, `sim_spx9.v`, `sim_dpx9b.v`, BUGS 73 | S39 | `module SPX9 (DO, DI, BLKSEL, AD, WRE, CLK, CE, OCE, RESET);` ... `endmodule` with only declarations; `rdwr no_change`; ``define addrbe(width, addr, w_be) (width < 18 ? addr : width == 18 ? {addr[13:4], 2'b00, w_be[1:0]} ...`` | verified (0.69 and 0.71) |
+| M9 | Tool versions of the Tang Primer build: Yosys 0.71+post (`5628c132`), nextpnr-himbaechel 0.11.1 (Homebrew), Apycula 0.36, openFPGALoader 1.2.0 | `fpga/tangprimer25k/README.md` | S40 | "Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572"; "Version: 0.36"; "openFPGALoader v1.2.0" | verified (local output) |
+| M10 | MIDI on the wire: 31.25 kbaud within 1%, asynchronous, a start bit (0), 8 data bits least significant first, a stop bit (1): 10 bits, 320 us a byte | `fw/melody.s` (`MIDI_DIV` 1600 cycles at 50 MHz = 32 us), `tools/melody.py`, `tools/ad3_report.py` | S51, "Hardware" | "The hardware MIDI interface operates at 31.25 (+/- 1%) Kbaud, asynchronous, with a start bit, 8 data bits (D0 to D7), and a stop bit."; "Bytes are sent LSB first." | verified. The pin carries the bytes at logic level; MIDI's current loop (and a DIN socket) is not built here |
+
+Rows M20 to M30: the melody recorder, `tools/tapmelody.py`.
 
 | # | Fact | Used at | Source | Source wording | Status |
 |---|---|---|---|---|---|

@@ -1387,3 +1387,27 @@ other branches (`t84-old`, `t84-new`, `t84-grt`, `t84-margin`,
 `t84-pdn`, `flow-ttihp27a`, `d047a`, `decode-onehot`, `serializer`,
 `sram-macro`) are deleted. `rtl-freeze` follows once `check` is green on
 the merged commit (D-056).
+
+## D-057 2026-12-11 Ahan: hardware bring-up for the demo (reverses D-035 for the demo)
+
+Ahan bought a Sipeed Tang Primer 25K with its Dock, a Digilent Analog
+Discovery 3, an SSD1306 OLED, an 8-LED WS2812 stick and a passive buzzer,
+and asked for the chip's RTL to be run on the FPGA for the demo
+(session 10 task). D-035 ("no hardware bring-up") no longer holds for the
+demo; it still holds for the chip itself, which is frozen (D-056): the
+board work changes nothing in `src/*.v`, `info.yaml`, `src/config.json`
+or `macro/`, and a bug it exposes in the RTL stops the work and goes to
+Ahan.
+
+How (Claude, within the instruction): `fpga/tangprimer25k/` in the shape
+of `fpga/alhambra2/`; the chip's sources unchanged with
+`KEYER_IMEM_FLOPS`; program memory and FIFOs in block RAM; the core on
+the 50 MHz crystal (the ASIC's sign-off clock, so firmware constants are
+the ASIC's); the host SPI driven by a UART-to-SPI bridge in the board
+wrapper, which `tools/keyerhost.py --serial PORT` speaks; the bitstream
+and the post-synthesis simulation built with the same `synth_gowin`
+options (`-nolutram -noalu`, BUGS 74), so what is simulated is what is
+loaded. Rejected: driving the SPI pins from the AD3's digital outputs
+(the AD3 is needed for captures, and its pattern generator cannot answer
+MISO); the Alhambra II (not bought; 12 MHz clock); a soft CPU on the
+FPGA as the host (more to verify than the bridge).

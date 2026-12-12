@@ -24,6 +24,8 @@ formal/capture_*/
 test/gate_level_netlist.v
 .claude/worktrees/
 fpga/alhambra2/build/
+fpga/tangprimer25k/build/
+fpga/tangprimer25k/blinky/build/
 test/ser_unit/build/
 formal/ser_*/
 formal/ser/

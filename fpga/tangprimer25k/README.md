@@ -1,0 +1,123 @@
+# Keyer on the Tang Primer 25K
+
+A build of the unmodified chip for the Sipeed Tang Primer 25K on its Dock
+(GW5A-LV25MG121, 50 MHz oscillator; docs/FACTS.md M1 to M4), with the open
+Gowin flow: Yosys, nextpnr-himbaechel and Project Apicula's `gowin_pack`,
+loaded with openFPGALoader (FACTS M5, M6, M9). It is the board for the
+demo (DECISIONS D-057): the melody, the OLED, the LEDs and the captures of
+`docs/BENCH.md`.
+
+The sources are the ASIC's `src/` files with `KEYER_IMEM_FLOPS` defined,
+which selects the behavioural program memory. `keyer_tangprimer25k.v` is
+the board wrapper. It holds the pins, a power-on reset, a heartbeat and
+`keyer_uart_spi_bridge.v`. The bridge lets `tools/keyerhost.py` drive the
+chip's SPI host interface over the Dock's USB serial port, where the
+Tiny Tapeout demo board would use its RP2350. No chip RTL is changed. The
+core runs on the 50 MHz crystal, the clock the ASIC is signed off at, so
+every firmware constant is the ASIC's.
+
+Status, 2026-12-11: builds, and passes the simulations below. The board
+arrives on 2026-12-13, so nothing here has run on hardware yet.
+
+## Build and load
+
+```sh
+bash fpga/tangprimer25k/build.sh                                    # synthesis, place and route, bitstream, summary
+openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs    # load into the FPGA (lost at power-off)
+openFPGALoader -b tangprimer25k -f fpga/tangprimer25k/build/keyer.fs # write the flash (kept)
+bash fpga/tangprimer25k/sim.sh                                      # the pads-only tests on the post-synthesis netlist
+make -C fpga/tangprimer25k -f Makefile.bridge                       # the bridge and wrapper, RTL, at 115200 baud
+```
+
+Tools: `brew install yosys nextpnr openfpgaloader`, and `pip install
+apycula` into the repo's `.venv` (docs/SETUP.md section 7). `FREQ=` and
+`SEED=` change the constraint and the placement seed. `blinky/` is a
+two-LED test of the flow and the board on its own (`bash
+fpga/tangprimer25k/blinky/build.sh`).
+
+## Result
+
+Build of 2026-12-11. Tools: Yosys 0.71, nextpnr-himbaechel 0.11.1,
+Apycula 0.36. Options: `-nolutram -noalu`, `--vopt sspi_as_gpio`, seed 1.
+
+| Item | Value |
+|---|---|
+| Synthesis | 3,918 LUT, 1,412 flip-flops, no ALU cells (`-noalu`) |
+| Placed | 4,782 LUT4 of 23,040 (21%), 1,412 DFF of 23,040, 19 I/O |
+| Block RAM | 5 of 56: the program memory (SPX9) and the four FIFOs (DPX9B) |
+| Clock | 80.4 MHz achieved against 50 MHz required (nextpnr) |
+| Post-synthesis simulation | 13 of 13 host-interface and pads-only tests pass; the 10 lockstep tests skip, as at gate level (`sim.sh`) |
+| Bridge simulation (RTL) | 2 of 2: identify and flags; reset plus the driver's self-tests through the bridge at 434 clocks a bit (`Makefile.bridge`) |
+
+Notes on the build:
+
+- **No distributed RAM.** The GW5A on this board has none (FACTS M4), so
+  `-nolutram` is used, as in Apicula's own recipe.
+- **FIFOs in block RAM.** Left alone, Yosys would put the 16-entry FIFOs in
+  flip-flops. `build.sh` sets `ram_style "block"` on them in the synthesis
+  script; the RTL is not edited.
+- **`-noalu`, in both the bitstream and the simulation.** With Yosys 0.69,
+  the netlist built with Gowin ALU cells failed a register read-back test
+  and the one built with `-noalu` passed. With 0.71 both pass. The cause
+  was not found, and 0.69 is no longer installed (BUGS 74). The option
+  costs some LUTs and leaves a lot of clock margin.
+- **`--sspi_as_gpio --cpu_as_gpio`.** J6 pins 7 and 9 (H8, G7) are also
+  configuration pins. These flags release them as I/O, as Apicula's board
+  recipe does (FACTS M5).
+
+`sim.sh` synthesises the Tiny Tapeout top with the same options, without
+the wrapper, and runs the tests that the ASIC's gate-level job runs.
+Yosys's Gowin library describes the block RAMs with ports only (FACTS M8).
+Simulated as is, every memory read was undriven and 10 of 13 tests failed
+(BUGS 73). `sim_spx9.v` and `sim_dpx9b.v`, written by
+`gen_bram_models.py`, model them from the contract Yosys maps memories
+onto. So the simulation checks the logic around the RAMs against what
+Yosys assumed, not against Gowin's silicon. The silicon is checked on the
+board: `keyerhost.py selftest` writes and reads back all 256 program words
+and echoes 40 bytes through the FIFOs.
+
+## The host bridge
+
+`keyer_uart_spi_bridge.v` speaks 8N1 at 115200 baud (434 clocks a bit at
+50 MHz; FACTS M7). The protocol is in the file's header comment:
+
+- `'X' len_lo len_hi cmd data…` makes one SPI transaction and answers `'x'`
+  plus one MISO byte per data byte.
+- `'R'` resets the chip with CS_n held high and answers `'r'`.
+- `'I'` answers `K B version flags`.
+
+On the PC, `tools/keyerhost.py` runs every command over it:
+
+```sh
+python3 tools/keyerhost.py --serial /dev/cu.usbserial-XXXX1 selftest
+python3 tools/keyerhost.py --serial /dev/cu.usbserial-XXXX1 load fw/uart.s
+```
+
+To find the port, run `ls /dev/cu.usb*` before and after plugging in
+the Dock. If more than one appears, use the one where `id` answers
+(`docs/BENCH.md`). Install pyserial first: `pip install pyserial`.
+
+Python can also use it directly: `KeyerHost(SerialTransport(port))`. The
+cocotb test `test_bridge.py` puts `BridgeTransport` in front of a
+simulated UART; `tools/test_keyerhost.py` checks the framing against a
+Python model of the protocol.
+
+## Pins
+
+Firmware pin numbers are the chip's (docs/isa.md: uio 0-7, ui 8-15, uo
+16-23). Each PMOD has +3V3 on pins 1 and 2 and GND on pins 3 and 4 (FACTS
+M1).
+
+| Dock pin | FPGA ball | Signal | Firmware pin |
+|---|---|---|---|
+| J4-5 .. J4-12 | C11 C10 B11 B10 D11 D10 G11 G10 | `uio[0]` .. `uio[7]`, bidirectional, weak pull-ups | 0 .. 7 |
+| J5-5 .. J5-10 | L5 K5 K11 L11 E11 E10 | `uo[2]` .. `uo[7]` | 18 .. 23 |
+| J5-11 | A11 | IRQ (`uo[1]`) | 17 |
+| J5-12 | A10 | heartbeat, about 1.5 Hz | none |
+| J6-5 .. J6-9 | H5 J5 H8 H7 G7 | `ui[3]` .. `ui[7]`, weak pull-downs | 11 .. 15 |
+| J6-10 | G8 | bridge busy (a debug output) | none |
+| S1 | H11 | reset of the chip and the bridge while pressed | none |
+| S2 | H10 | `ui[7]`, ORed with J6-9 | 15 |
+| debugger UART | B3 (RX), C3 (TX) | the bridge | none |
+
+`ui[0..2]` and `uo[0]` (the host SPI) go to the bridge, not to pins.

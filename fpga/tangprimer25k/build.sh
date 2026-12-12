@@ -1,0 +1,61 @@
+#!/bin/bash
+# Builds the Keyer bitstream for the Tang Primer 25K Dock (GW5A-LV25MG121,
+# 50 MHz) with the open Gowin flow and prints the resource and timing summary.
+#
+#   bash fpga/tangprimer25k/build.sh                                  # synthesis, place and route, bitstream
+#   openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs        # load into SRAM (lost at power-off)
+#   openFPGALoader -b tangprimer25k -f fpga/tangprimer25k/build/keyer.fs     # write the flash
+#
+# Tools: yosys (synth_gowin -family gw5a), nextpnr-himbaechel with the
+# GW5A-25A chip database, gowin_pack from Project Apicula (pip install
+# apycula; the repo's .venv has it). docs/SETUP.md section 4.
+set -euo pipefail
+cd "$(dirname "$0")"
+ROOT=../..
+[ -d "$ROOT/.venv/bin" ] && PATH="$PATH:$ROOT/.venv/bin"
+for t in yosys nextpnr-himbaechel gowin_pack; do
+  command -v "$t" >/dev/null || { echo "$t not found (docs/SETUP.md, section 4)"; exit 1; }
+done
+SRC=$ROOT/src
+FREQ=${FREQ:-50}
+mkdir -p build
+
+# The design sources are the ASIC's, unchanged; KEYER_IMEM_FLOPS selects the
+# behavioural program memory, which maps to block RAM. The four 16-entry
+# FIFOs are put in block RAM too (ram_style, set here: Yosys would choose
+# flip-flops for so small a memory); the RTL is not edited.
+yosys -q -l build/synth.log -p "
+  read_verilog -DKEYER_IMEM_FLOPS -I$SRC \
+    $SRC/keyer_fifo.v $SRC/keyer_imem.v $SRC/keyer_pins.v $SRC/keyer_core.v \
+    $SRC/keyer_host.v $SRC/keyer_capture.v $SRC/keyer_ser.v $SRC/tt_um_ahan17x_keyer.v \
+    keyer_uart_spi_bridge.v keyer_tangprimer25k.v
+  hierarchy -top keyer_tangprimer25k
+  setattr -set ram_style \"block\" keyer_fifo/m:mem
+  synth_gowin -top keyer_tangprimer25k -family gw5a -nolutram -noalu -json build/keyer.json
+  tee -o build/stat.txt stat"
+
+nextpnr-himbaechel --json build/keyer.json --write build/keyer_pnr.json \
+  --device GW5A-LV25MG121NES --vopt cst=tangprimer25k.cst --vopt sspi_as_gpio \
+  --freq "$FREQ" --seed "${SEED:-1}" --report build/report.json -l build/pnr.log -q
+
+# J6 pins 7 and 9 (H8, G7) are also the slave-SPI configuration pins; as in
+# Apicula's own Primer 25K recipe, they and the CPU pins are released as GPIO
+gowin_pack --sspi_as_gpio --cpu_as_gpio -d GW5A-25A -o build/keyer.fs build/keyer_pnr.json
+
+python3 - "$FREQ" <<'PY'
+import json, re, sys
+r = json.load(open("build/report.json"))
+u = r["utilization"]
+stat = open("build/stat.txt").read()
+def total(prefix):
+    return sum(int(n) for name, n in re.findall(r"^\s+(\w+)\s+(\d+)\s*$", stat, re.M) if re.match(prefix, name)) or \
+           sum(int(n) for n, name in re.findall(r"^\s+(\d+)\s+(\w+)\s*$", stat, re.M) if re.match(prefix, name))
+print("Synthesis: %d LUT, %d flip-flops, %d ALU, %d block RAM cells" % (
+    total(r"LUT[1-4]$"), total(r"DFF"), total(r"ALU$"), total(r"(SP|SDP|DP|SDPB|DPB|DPX9B|SDPX9B|SPX9)$")))
+for k in sorted(u):
+    if u[k]["used"]:
+        print("Placed:    %-12s %6d of %6d" % (k, u[k]["used"], u[k]["available"]))
+for clk, f in r["fmax"].items():
+    print("Timing:    %s: %.1f MHz achieved, %.1f MHz required (nextpnr)" % (clk, f["achieved"], f["constraint"]))
+PY
+echo "Bitstream: fpga/tangprimer25k/build/keyer.fs"

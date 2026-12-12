@@ -143,3 +143,30 @@ tracker librosa (its `pyin`), installed into the venv by hand with
 `.venv/bin/python -m pip install librosa` (FACTS M26, M27). librosa is in
 no requirements file and CI does not install it; the tests in
 `tools/test_tapmelody.py` need neither. Playback uses macOS's `afplay`.
+
+`brew install python-tk@3.13` (done 2026-12-11) also moved Homebrew's
+Python to 3.13.18 and `tcl-tk` to 9.1; the `.venv` then imports tkinter
+(Tk 9.1). It also broke the installed Yosys 0.69, which was linked
+against `tcl-tk` 9.0 (BUGS 75): after any Homebrew install, check
+`yosys -V`, and `brew upgrade yosys` if it fails to start.
+
+## 7. The Tang Primer 25K tools (fpga/tangprimer25k)
+
+```sh
+brew install yosys nextpnr openfpgaloader      # Yosys 0.71, nextpnr-himbaechel 0.11.1, openFPGALoader 1.2.0
+.venv/bin/python -m pip install apycula pyserial   # gowin_pack (Apycula 0.36); the bridge's serial port
+yosys -V && nextpnr-himbaechel --help | head -1 && .venv/bin/gowin_pack --help | head -1
+bash fpga/tangprimer25k/blinky/build.sh         # a two-LED bitstream in a few seconds: the flow works
+```
+
+Homebrew's `nextpnr` includes `nextpnr-himbaechel` with the GW5A-25A chip
+database. `build.sh` finds `gowin_pack` in `.venv/bin`. openFPGALoader
+reaches the Dock's debugger as `-b tangprimer25k` (FACTS M6). That needs
+the board, which arrives 2026-12-13. If the Mac flow ever breaks, the
+fallback is to build on a GitHub runner with the same commands and load
+the `.fs` from the Mac.
+
+Two things the Gowin flow needed that the iCE40 one did not, both in
+`build.sh` and the Makefile: `-nolutram`, because the board has no
+distributed RAM; and simulation models for the block RAMs, which Yosys
+describes with ports only (`fpga/tangprimer25k/README.md`, BUGS 73).

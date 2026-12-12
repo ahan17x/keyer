@@ -1,0 +1,32 @@
+# RTL simulation of the board wrapper with its UART-to-SPI bridge, driven
+# through the UART pins by tools/keyerhost.py's BridgeTransport:
+#
+#   make -C fpga/tangprimer25k -f Makefile.bridge
+#   make -C fpga/tangprimer25k -f Makefile.bridge CPB=24     # a faster bit time
+SIM ?= icarus
+TOPLEVEL_LANG ?= verilog
+HERE     := $(PWD)
+SRC_DIR  := $(HERE)/../../src
+CPB      ?= 434
+
+SIM_BUILD        = build/bridge_sim
+COCOTB_RESULTS_FILE = build/bridge_sim/results.xml
+VERILOG_SOURCES  = $(SRC_DIR)/keyer_fifo.v $(SRC_DIR)/keyer_imem.v $(SRC_DIR)/keyer_pins.v \
+                   $(SRC_DIR)/keyer_core.v $(SRC_DIR)/keyer_host.v $(SRC_DIR)/keyer_capture.v \
+                   $(SRC_DIR)/keyer_ser.v $(SRC_DIR)/tt_um_ahan17x_keyer.v \
+                   $(HERE)/keyer_uart_spi_bridge.v $(HERE)/keyer_tangprimer25k.v $(HERE)/tb_bridge.v
+COMPILE_ARGS    += -DKEYER_IMEM_FLOPS -I$(SRC_DIR) -Ptb_bridge.CPB=$(CPB)
+TOPLEVEL         = tb_bridge
+COCOTB_TEST_MODULES = test_bridge
+export PYTHONPATH := $(HERE)/../../tools:$(PYTHONPATH)
+ifneq ($(wildcard $(HERE)/../../.venv/bin),)
+export PATH := $(HERE)/../../.venv/bin:$(PATH)
+endif
+COCOTB_CONFIG := $(firstword $(wildcard $(HERE)/../../.venv/bin/cocotb-config) cocotb-config)
+
+# make's built-in rule `%: %.sh` would otherwise copy sim.sh to a file named
+# sim when the target sim is asked for (BUGS 72)
+%: %.sh
+.PHONY: sim
+
+include $(shell $(COCOTB_CONFIG) --makefiles)/Makefile.sim
