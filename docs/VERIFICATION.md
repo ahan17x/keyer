@@ -12,7 +12,8 @@ everything below compares one of them, or both, with the contract or with
 each other.
 
 `bash scripts/check_all.sh` runs layers 1 to 6 and, through pytest, layer 9
-(about twelve minutes). Layers 7 and 8 run on GitHub.
+(about twelve minutes). Layers 7 and 8 run on GitHub. Layer 10 runs on
+GitHub (the `sigrok` workflow) and wherever sigrok-cli is installed.
 
 ## The layers
 
@@ -27,6 +28,7 @@ each other.
 | 7 | Gate level | the hardened netlist (and the FPGA netlist) against the pads-only tests | the 25 tests that do not read RTL internals (23 in the runs logged so far, which predate the two capture-decode tests) | `gl_test` job of the `gds` workflow; `bash fpga/alhambra2/sim.sh` |
 | 8 | Mutation | the test suite and the proofs against single-line faults in the RTL | the full campaign of 2,118 mutants on GitHub (2026-10-05, the design with the serializer, D-038 and D-039); every survivor processed: 2,021 killed, 97 equivalent (73 proved, 24 on a written reason, after session 8's proofs; one of them had exposed an RTL fault, fixed by D-047) | the `mutation` workflow; `python3 tools/mutate.py run --only ID,... -j 4`; `python3 tools/mutate.py prove-equivalents docs/mutation_full.jsonl` |
 | 9 | Static firmware timing | every `WAITD` of every program against the slots the program can spend before it, on all paths | 38 `WAITD` sites in 12 programs | `python3 tools/keyerasm.py fw/NAME.s --check-timing` |
+| 10 | sigrok decode | the waveforms at the pads, read by sigrok's own protocol decoders, against what the test or the firmware meant to send | 10 recordings, 12 cases, 22 checks: UART, the host SPI, SPI master and slave, I2C master and slave, JTAG, SWD, PS/2, WS2812, USB low speed, and MIDI on a line the script makes; 10BASE-T has no sigrok decoder | `KEYER_SIGROK_DIR=$PWD/sigrok_out make -C test`; `bash scripts/sigrok_decoders.sh DIR`; `python3 scripts/sigrok_check.py sigrok_out --decoders DIR` |
 
 ### 1. Lint and compile
 
@@ -532,6 +534,74 @@ slots), and timing that does not go through `WAITD` (a `DELAY` loop, a
 serializer frame's byte pacing). It checks programs at the parameters they
 are assembled with: a smaller divider needs its own run (`-D NAME=VALUE`).
 
+### 10. sigrok decode
+
+Layers 3 and 4 judge the waveforms with protocol models written in this
+project, by the same author as the firmware they judge; a misreading of a
+protocol shared by a program and its model passes both. This layer reads
+the same waveforms with decoders written by others: sigrok's
+(libsigrokdecode, FACTS M42).
+
+How. With `KEYER_SIGROK_DIR` set, ten cocotb tests record the pads they
+use once per clock (`test/sigrok_dump.py`: the level on the pin, the
+chip's drive or the outside world's as `tb.v` resolves it) and write a VCD
+(timescale 1 ns, time = cycle x the clock period the test means: 50 MHz,
+48 MHz for USB) and a JSON with the clock, the channel map, the
+parameters a decoder needs (the baud divider) and what the test or the
+firmware meant to put on the wire. Without the variable nothing is
+sampled. `scripts/sigrok_check.py` runs `sigrok-cli` on each recording with
+the decoder stack and options that `test/sigrok_cases.json` gives, turns
+the annotations into items with the case's rules, and compares them, in
+order, with the JSON's `meant`. A case is data: the melody test's MIDI
+line needs a case and no code (`uart` with `midi` stacked on it is already
+checked, on a line the script makes). Where a decoder cannot follow a
+whole recording the test marks moments in it (`MarkWhen`) and the case
+decodes from or up to a mark (`from` restarts the decoders, through the VCD
+input's `skip`, FACTS M41).
+
+The decoders are libsigrokdecode master `71f4514430` (FACTS M53), fetched
+by `scripts/sigrok_decoders.sh` and run by the installed library through
+`SIGROKDECODE_DIR`. The packaged 0.5.3 (Ubuntu 24.04, Homebrew) has a
+`ps2` decoder that loses step on back-to-back frames (BUGS 65, FACTS M45).
+
+| Case | Recording (test) | Decoder | Checks |
+|---|---|---|---|
+| `uart_tx` | `test_lockstep_uart_loopback` | `uart`, 1.25 MBd from the divider | TX bytes, warnings |
+| `host_spi` | the same test's host traffic | `spi` mode 0 | 542 MOSI bytes, 542 MISO bytes (0x00 except read data), no warning |
+| `spi_master` | `test_lockstep_spi_master` | `spi` mode 0 | MOSI, MISO, warnings |
+| `spi_slave` | `test_lockstep_spi_slave` | `spi` mode 0 | MOSI, MISO (whole words; the aborted frame's partial word is not decoded, M47), warnings |
+| `i2c_master` | `test_lockstep_i2c_master` | `i2c` | START, address, data, ACK/NACK, repeated START, STOP, in order |
+| `i2c_slave` | `test_lockstep_i2c_slave` | `i2c` | the same, up to the 5-bit header and after it (M46) |
+| `jtag_master` | `test_lockstep_jtag_reset_idcode_bypass` | `jtag` | the IDCODE, IR and BYPASS scans: register, length, TDI and TDO |
+| `swd` | `test_lockstep_swd_connect_dpidr_write_read` | `swd` | line resets, JTAG-to-SWD, requests, ACKs, data, parity |
+| `ps2_host` | `test_lockstep_ps2_host` | `ps2` | the device's frames and the parity error, in two windows (host-to-device is not decoded, M44) |
+| `ws2812` | `test_lockstep_ws2812_frame_refilled_over_spi` | `rgb_led_ws281x` | seven LEDs in wire order, the reset |
+| `usb_ls` | `test_lockstep_usb_enumerate_to_address` | `usb_signalling` + `usb_packet`, low speed | 37 packets (tokens with address and endpoint, data payloads, handshakes), no SYNC or CRC error, two bus resets |
+| `midi_synthetic` | none: a UART line at 31,250 baud made by the script | `uart` + `midi` | note on, note off |
+
+Result (2026-12-11, this Mac: sigrok-cli 0.7.2, libsigrokdecode 0.5.3 with
+the pinned decoders, FACTS M52): all 22 checks agree. A negative run on
+altered recordings (a changed UART byte, a changed USB payload byte, a
+missing recording, a missing decoder) fails each with exit status 1.
+
+Found: no fault in the firmware, the models or the RTL. Five bugs in the
+check's own set-up (BUGS 65 to 69): the packaged `ps2` decoder (65),
+three cases the decoders cannot read as first written (66, 67, 68: they
+are limits of the decoders, each shown in sigrok's source) and an option
+written as a fraction (69). The protocol models and sigrok agree on every
+item the cases cover: the host model's USB packets and CRCs, the I2C
+models' ACK bookkeeping, the TAP's IDCODE and BYPASS, the WS2812 bit
+coding, the SPI modes.
+
+Would miss: anything outside the ten recordings (the error-path tests are
+not recorded); timing a decoder tolerates (sigrok's UART decoder read the
+UART line correctly with a baud rate 2.4% off (divider 41 for 40), so a slightly wrong
+divider passes: layer 3 checks the bit times); everything the decoders do
+not decode (host-to-device PS/2, a STOP inside an I2C address byte, a
+partial SPI word, 10BASE-T: FACTS M43); and the electrical layer. The
+VCD's time is the cycle count times the meant period, so a wrong clock
+assumption in a test would be carried into the recording.
+
 ## What no layer covers yet
 
 - Real devices: no firmware has run against hardware and no hardware
@@ -548,3 +618,5 @@ are assembled with: a smaller divider needs its own run (`-D NAME=VALUE`).
 - USB and 10BASE-T are checked against protocol models only: no USB host,
   hub, PHY or link partner has seen these waveforms, and the electrical
   layer (levels, edge rates, the transformer) is outside the simulation.
+  USB low speed is also read by sigrok's decoders (layer 10); 10BASE-T has
+  no third-party decoder in sigrok (FACTS M43).
