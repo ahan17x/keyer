@@ -10,6 +10,7 @@ import cocotb
 from cocotb.triggers import ClockCycles
 
 import protomodels_ws2812 as wsm
+import sigrok_dump
 from keyer_tb import R_INBOX0, R_PC0, R_STAT
 from test import GL, fw, lockstep_firmware
 
@@ -85,6 +86,7 @@ async def test_lockstep_ws2812_frame_refilled_over_spi(dut):
             0x55, 0xAA, 0x0F, 0xF0, 0x33, 0xCC, 0x12, 0xEF, 0x69]
     chain = wsm.Ws2812Chain(pin=DOUT, **wsm.cycles_from_ns(20))
     log = PushLog()
+    dump = sigrok_dump.start(dut, "ws2812", {"din": DOUT})
 
     async def after(spi):
         # the start-up reset time first, so the refill happens during the frame
@@ -106,6 +108,10 @@ async def test_lockstep_ws2812_frame_refilled_over_spi(dut):
     assert len(during) == 18 and not log.dropped, (len(during), log.dropped)
     assert await spi.drain_outbox(0) == [OK]
     assert (int(dut.uo_out.value) >> 2) & 1 == 0          # line idle low
+    # seven LEDs, three bytes each in wire order (green, red, blue: FACTS O2),
+    # then the line held low for the reset time
+    dump.finish(params=dict(sym), meant={"grb": ["%02X%02X%02X" % tuple(data[i:i + 3])
+                                                 for i in range(0, len(data), 3)] + ["RESET"]})
 
 
 @cocotb.test(skip=GL)

@@ -18,12 +18,12 @@ without a row here with a fetched source. A fact from memory is entered as
 - `unverified`: no primary source could be reached; the row says what was
   relied on instead. A fetched secondary source is still `unverified`.
 
-**Count (session 10).** 115 rows: 89 verified, 4 computed (E7, E14, P2,
+**Count (session 10).** 129 rows: 103 verified, 4 computed (E7, E14, P2,
 M25), 21 unverified (E1 to E6, E9 to E11, E13, P1, P3, P7, P8, O3, O5 to
-O8, G4, M29), and P6, which is not an external fact. 37 sources (S1 to
-S32, S50 to S54). Section 9 is being written by three sessions at once
-(ids M1 on, M20 on, M40 on; sources S33 on, S50 on, S70 on); gaps in the
-numbering are deliberate.
+O8, G4, M29), and P6, which is not an external fact. 42 sources (S1 to
+S32, S50 to S54, S70 to S74). Section 9 is being written by three
+sessions at once (ids M1 on, M20 on, M40 on; sources S33 on, S50 on, S70
+on); gaps in the numbering are deliberate.
 
 Quotes are held to the few words that carry the fact (the documents are
 copyrighted); the section number finds the rest. Line numbers are those of
@@ -70,6 +70,11 @@ the commit that added this file.
 | S52 | librosa 1.0.1 documentation: `librosa.pyin`, `librosa.load`, "Installation instructions", the general index | <https://librosa.org/doc/latest/api/generated/librosa.pyin.html> (and `librosa.load.html`, `install.html`, `genindex.html`) | fetched 2026-12-11; pyin page sha256 `33e49a97…681e`. The old address `doc/latest/generated/librosa.pyin.html` answers 404 |
 | S53 | Homebrew Formulae, `python-tk@3.13` | <https://formulae.brew.sh/formula/python-tk@3.13> | fetched 2026-12-11 (stable 3.13.18 that day) |
 | S54 | Tk 8.6.18 manual, "keysyms" | <https://www.tcl-lang.org/man/tcl8.6/TkCmd/keysyms.htm> | fetched 2026-12-11; sha256 `6d0080ee…9e7a` |
+| S70 | sigrok-cli(1), `doc/sigrok-cli.1` at `sigrokproject/sigrok-cli` `f44dd91347` (master, 2024-08-26) | GitHub API, contents at the commit (the repository is a "Read-only mirror of the official repo at git://sigrok.org/sigrok-cli") | fetched 2026-12-11; sha256 `c799333a…0a0402` |
+| S71 | libsigrokdecode at tag `libsigrokdecode-0.5.3` (`97991a3919`, 2019-12-11) and at master `71f4514430` (2024-10-01): the `decoders/` listings (112 and 132 entries), `decoders/{i2c,spi,ps2,rgb_led_ws281x,swd,jtag,uart,usb_signalling}/pd.py` at 0.5.3 and `{i2c,spi,ps2}/pd.py`, `ps2/__init__.py`, `usb_signalling/__init__.py` at master, `srd.c` at 0.5.3, the history of `decoders/ps2` (commit `4370348c4f`, 2020-01-04) | <https://github.com/sigrokproject/libsigrokdecode> ("Read-only mirror of the official repo at git://sigrok.org/libsigrokdecode"), GitHub API; the master tree also as `git fetch` of the commit (`scripts/sigrok_decoders.sh`) | fetched 2026-12-11; 0.5.3 `i2c/pd.py` sha256 `bd28a545…`, `spi/pd.py` `57d988e8…`, `ps2/pd.py` `a9e76649…`, `rgb_led_ws281x/pd.py` `1b6a5e19…`, `srd.c` `56d142bb…`; master `i2c/pd.py` `b6899137…`, `spi/pd.py` `ef9cac50…`, `ps2/pd.py` `c3140a2f…` |
+| S72 | libsigrok `src/input/vcd.c` at tag `libsigrok-0.5.2` (`a6b07d7e28`) | <https://github.com/sigrokproject/libsigrok>, GitHub API | fetched 2026-12-11; sha256 `e6916cbf…79a0` |
+| S73 | Ubuntu package pages, noble (24.04): `sigrok-cli`, `libsigrokdecode4` and its amd64 file list; Debian's patch series for `libsigrokdecode` 0.5.3-4 | <https://packages.ubuntu.com/noble/sigrok-cli>, `/noble/libsigrokdecode4`, `/noble/amd64/libsigrokdecode4/filelist`; <https://sources.debian.org/data/main/libs/libsigrokdecode/0.5.3-4/debian/patches/series> | fetched 2026-12-11 |
+| S74 | This Mac: `brew install sigrok-cli` (Homebrew bottles), then `sigrok-cli --version` and `sigrok-cli -L` | local tool output | 2026-12-11 |
 
 **Not reachable.** IEEE Std 802.3 (any revision): IEEE Xplore returns an
 empty response without a signed-in account, and the IEEE GET programme
@@ -243,6 +248,26 @@ the standard-cell liberty was fetched from the PDK's `dev` branch (S16).
 | M28 | Homebrew's Python gets tkinter from the formula `python-tk@3.13` | `docs/SETUP.md`, `tools/tapmelody.py` (`_tk` message) | S53 | "Python interface to Tcl/Tk"; "brew install python-tk@3.13" | verified. The repo's `.venv` (Homebrew Python 3.13.8) has no `_tkinter` on 2026-12-11 |
 | M29 | Tk keyboard auto-repeat: on macOS a held key repeats `KeyPress` with no `KeyRelease`; on X11 it sends `KeyRelease` and `KeyPress` pairs with the same timestamp | `tools/tapmelody.py` (`notes_from_events`, `REPEAT_GAP_S` = 30 ms), `tools/test_tapmelody.py` (both patterns) | none fetched: from the task description | none | unverified. The filter handles both patterns either way; the GUI could not be run here (no `_tkinter` in the venv; the system Tk 8.5 hangs in `update()` from this session) |
 | M30 | Tk keysym names `space`, `comma`, `period`, `slash`, `semicolon`, `Left`, `Right`, `Return`, `BackSpace`, `minus`, `equal` | `tools/tapmelody.py` (`keysym_char`, the record and edit bindings) | S54 | the table rows "comma 44 0x2C", "Left 65361 0xFF51" | verified |
+
+Rows M40 to M53: sigrok, the third-party decoders of verification layer 10
+(`docs/VERIFICATION.md`, `scripts/sigrok_check.py`, `test/sigrok_cases.json`).
+
+| # | Fact | Used at | Source | Source wording | Status |
+|---|---|---|---|---|---|
+| M40 | `sigrok-cli -P a:opt=v,b` stacks decoder `b` on `a`; an option a decoder does not have is a channel assignment; `-A dec=class:class` selects annotation classes or rows; `--protocol-decoder-samplenum` prefixes each annotation with its sample numbers | `scripts/sigrok_check.py` (`decoder_args`, `run_sigrok`), `test/sigrok_cases.json` | S70, `-P`, `-A`, `--protocol-decoder-samplenum` | "they will be stacked on top of each other in the specified order"; "will be interpreted as being channel name/number assignments"; "decoder annotations will include sample numbers, too" | verified. `--protocol-decoder-ann-class` is in the manual but not in sigrok-cli 0.7.2 (S74), so each check reads one set of classes per run |
+| M41 | The VCD input takes its samplerate from `$timescale` (1 ns: one sample per ns) and, with `skip=T`, starts at timestamp T | `test/sigrok_dump.py` (timescale 1 ns), `scripts/sigrok_check.py` (`from`: `-I vcd:skip=`) | S72, header comment and the `timescale` section | "inc->samplerate = q / p;"; "Value > 0: Start at the given timestamp." | verified; sample numbers then count from T (seen on S74's build), and the decoders start from their reset state |
+| M42 | libsigrokdecode has decoders `uart`, `spi`, `i2c`, `jtag`, `swd`, `ps2`, `rgb_led_ws281x`, `usb_signalling`, `usb_packet` and `midi` | `test/sigrok_cases.json` (`required_decoders`) | S71, both listings; S74 (`-L`) | the directory names | verified (all ten at 0.5.3 and at master) |
+| M43 | No libsigrokdecode decoder reads 10BASE-T Ethernet or Manchester code: no name in either listing contains `eth`, `10base` or `manch`; the nearest are `miller` (Miller encoding) and `enc28j60` (the SPI register protocol of an Ethernet controller chip, not the wire) | `test/sigrok_cases.json` (`no_decoder`), `docs/VERIFICATION.md` layer 10 | S71, both listings | the directory names | verified (an absence in the two listings). `test_eth_10bt_tx` is not recorded |
+| M44 | The `ps2` decoder reads device-to-host frames only | `test/sigrok_cases.json` (`ps2_host`) | S71, `decoders/ps2/__init__.py` (both) | "Host -> device communication is currently not supported." | verified |
+| M45 | The `ps2` decoder of 0.5.3 ends a frame at the twelfth falling clock edge and drops that edge: the start bit of a frame that follows another at once is lost. Fixed on master by `4370348c4f`, after the 0.5.3 tag | `scripts/sigrok_decoders.sh`, `.github/workflows/sigrok.yaml`, BUGS 66 | S71: 0.5.3 `ps2/pd.py` `handle_bits` (`if self.bitcount < 11: ... return`, then `self.bits, self.bitcount = [], 0`); the commit | "End the STOP bit at the rising CLOCK edge of the 11th bit time" | verified; reproduced on our recording (BUGS 66) |
+| M46 | The `i2c` decoder, while it collects an address byte, waits for SCL rising edges only, so a STOP or START inside the address byte is not seen (0.5.3 and master) | `test/sigrok_cases.json` (`i2c_slave`: `until`, `from`) | S71, 0.5.3 `i2c/pd.py` `decode`, state `FIND ADDRESS`; master `_collects_address()` branch | "# Wait for a data bit: SCL = rising." | verified |
+| M47 | The `spi` decoder warns only of a word whose first bit came while CS# was deasserted; a partial word cut off by CS# is dropped without a warning. The class is `warnings` in 0.5.3 and `warning` on master | `test/sigrok_cases.json` (`spi=warning`), the `spi_slave` case (its aborted frame) | S71, `spi/pd.py` `handle_bit` and `annotations` at both | "CS# was deasserted during this data word!" | verified |
+| M48 | The `rgb_led_ws281x` decoder reads the 24 bits in wire order green, red, blue and prints them as `#rrggbb` | `test/sigrok_cases.json` (`ws2812`, its rule) | S71, 0.5.3 `rgb_led_ws281x/pd.py` | "rgb = (grb & 0xff0000) >> 8 \| (grb & 0x00ff00) << 8 \| (grb & 0x0000ff)" | verified (agrees with O2) |
+| M49 | libsigrokdecode puts the directory in `SIGROKDECODE_DIR` first on its decoder search path, so decoders from there override the installed ones | `scripts/sigrok_check.py --decoders`, `scripts/sigrok_decoders.sh` | S71, `srd.c` (`srd_init`, `srd_decoder_searchpath_add`) | `g_getenv("SIGROKDECODE_DIR")`; `PyList_Insert(py_cur_path, 0, py_item)` | verified; the master decoders (API 3) ran under the 0.5.3 library here (S74) |
+| M50 | `usb_signalling`, low speed: D+ = 1, D- = 0 is K and D+ = 0, D- = 1 is J | the `usb_ls` case; `tools/protomodels_usb_host.py` (`_LEVELS`: J = (0, 1)) | S71, master `usb_signalling/__init__.py` | "Low-speed: The state where DP=1,DM=0 is K, the state DP=0,DM=1 is J." | verified (agrees with the host model) |
+| M51 | Ubuntu 24.04's packages are `sigrok-cli` 0.7.2-1build2 and `libsigrokdecode4` 0.5.3-4build3 (111 decoders); Debian's four patches to 0.5.3 touch no decoder | `.github/workflows/sigrok.yaml` (why it fetches the pinned decoders) | S73 | "Package: sigrok-cli (0.7.2-1build2)"; "Package: libsigrokdecode4 (0.5.3-4build3)"; patches `01-noisy-libtool.diff` to `04-python-embed-fallback.diff` | verified from the package pages. What the runner installs: not yet seen (the workflow has not run; nothing is pushed). The `Versions` step prints it: copy it here after the first run |
+| M52 | Homebrew's `sigrok-cli` on this Mac: sigrok-cli 0.7.2, libsigrok 0.5.2, libsigrokdecode 0.5.3 (bottle `0.5.3_2`), running Python 3.15 | the local runs in `docs/VERIFICATION.md` layer 10 | S74 | `sigrok-cli 0.7.2`; `libsigrokdecode 0.5.3/6:1:2` | verified (local output) |
+| M53 | The pinned decoders are libsigrokdecode master `71f451443029322d57376214c330b518efd84f88` (2024-10-01, the newest commit on 2026-12-11) | `scripts/sigrok_decoders.sh` (`REV`) | S71 | commit "max72xx: Rename max7219 to max72xx and streamline PD", 2024-10-01T21:02:49Z | verified |
 
 ## What changed because of this audit
 

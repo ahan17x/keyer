@@ -15,7 +15,8 @@ test stays under about 100,000 cycles including the program load.
 import cocotb
 from cocotb.triggers import ClockCycles
 
-from protomodels_usb_host import UsbLsHost, setup_packet, RESP_MIN, RESP_MAX
+import sigrok_dump
+from protomodels_usb_host import PID_NAME, UsbLsHost, setup_packet, RESP_MIN, RESP_MAX
 from test import GL, fw, lockstep_firmware
 
 T, RST, REC = 32, 64, 16
@@ -26,11 +27,36 @@ def declared(words, syms, first, last):
     return [w & 0xFF for w in words[syms[first]:syms[last]] if w >> 8 == 0xFB]
 
 
-async def usb(dut, script, limit=150000):
+def packet_item(b):
+    """One packet (bytes after SYNC, PID first) as a sigrok_cases.json item."""
+    name = PID_NAME.get(b[0], "?%02X" % b[0])
+    if name in ("SETUP", "IN", "OUT"):
+        return "%s %d %d" % (name, b[1] & 0x7F, (b[1] >> 7) | ((b[2] & 7) << 1))
+    if name.startswith("DATA"):
+        return " ".join([name] + ["%02X" % x for x in b[1:-2]])
+    return name
+
+
+def logged_sends(host):
+    """Wrap the host model's packet sender to note (cycle, bytes) of every
+    packet the host drives."""
+    sent, send = [], host._send
+
+    def logged(packet, stuff=True):
+        sent.append((host.cycle, list(packet)))
+        return (yield from send(packet, stuff))
+
+    host._send = logged
+    return sent
+
+
+async def usb(dut, script, limit=150000, dump=None):
     """Load the firmware, run thread 0, then let the host play `script(host)`."""
     words, syms = fw("usb_ls_device.s")
     words = words[:max(a for a, w in enumerate(words) if w) + 1]
     host = UsbLsHost(bit_cycles=T, seed=7)
+    if dump is not None and dump.enabled:
+        host.sent_log = logged_sends(host)
     rec = {}
 
     async def go(spi):
@@ -62,7 +88,8 @@ async def test_lockstep_usb_enumerate_to_address(dut):
         old = h.token_in(0, 0)                  # address 0 is no longer ours
         return dict(a=a, b=b, c=c, old=old)
 
-    host, r, spi, dev, cfg, ls = await usb(dut, script)
+    dump = sigrok_dump.start(dut, "usb_ls", {"dp": 0, "dm": 1}, clock_hz=48e6)
+    host, r, spi, dev, cfg, ls = await usb(dut, script, dump=dump)
     assert host.errors == [], host.errors[:5]
     assert r["a"].ok and r["a"].data == dev
     assert r["b"].ok and r["c"].ok and r["c"].data == dev
@@ -70,6 +97,15 @@ async def test_lockstep_usb_enumerate_to_address(dut):
     assert ls.cycle < 150000
     got = await spi.drain_outbox(0)
     assert got == [6, 5, 6], got
+    if dump.enabled:
+        # every packet in time order: what the host model sent, and the device's
+        # packets as the test accepted them (their payloads equal the declared
+        # descriptor, asserted above)
+        pk = sorted(getattr(host, "sent_log", []) + [(p.start, p.bytes) for p in host.packets])
+        # on the line: the script's two bus resets; no keep-alive (the host model
+        # sends one 1500 bit times after a reset, and the test is shorter)
+        dump.finish(params={"bit_cycles": T}, meant={"packets": [packet_item(b) for _, b in pk],
+                                                     "line": ["RESET", "RESET"]})
 
 
 @cocotb.test(skip=GL)

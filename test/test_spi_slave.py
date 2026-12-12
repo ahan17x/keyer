@@ -13,6 +13,8 @@ program's words are loaded, so most of each test is the bus traffic.
 import cocotb
 from cocotb.triggers import ClockCycles
 
+import sigrok_dump
+
 from protomodels_spi_slave import SpiMasterModel
 from test import GL, fw, lockstep_firmware
 
@@ -50,6 +52,7 @@ async def test_lockstep_spi_slave(dut):
               dict(data=[0x03, 0xA5, 0x5A], align=(1, 2)),
               dict(data=[0xF0, 0x0F], bits=11),                      # aborted three bits into byte 2
               dict(data=[0x12, 0x34], gap=AFTER_ABORT - CS_IDLE)]
+    dump = sigrok_dump.start(dut, "spi_slave", {"sck": 11, "mosi": 12, "csn": 13, "miso": 0})
     master, played, spi = await bus(dut, replies, frames)
     assert master.errors == [], master.errors[:3]
     # the reply stream in order; the byte partly shifted out in the aborted frame (0x7E) is used up
@@ -58,6 +61,10 @@ async def test_lockstep_spi_slave(dut):
         assert 0 < f.miso_on - f.cs_fall <= 18 and f.miso_off - f.cs_rise <= 24
     got = await spi.drain_outbox(0)
     assert got == [0x9F, 0x01, 0x03, 0xA5, 0x5A, 0xF0, 0x12, 0x34], got
+    # whole words only: the three bits of the aborted frame's second byte are none
+    dump.finish(params={"half": HALF},
+                meant={"mosi": [0x9F, 0x01, 0x03, 0xA5, 0x5A, 0xF0, 0x12, 0x34],
+                       "miso": [0x81, 0x5A, 0x00, 0xFF, 0xC3, 0x3C, 0x99, 0x66]})
 
 
 @cocotb.test(skip=GL)

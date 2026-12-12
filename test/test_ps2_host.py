@@ -10,6 +10,7 @@ Run: make SIM_BUILD=sim_build/ps2_host COCOTB_RESULTS_FILE=sim_build/ps2_host/re
 import cocotb
 from cocotb.triggers import ClockCycles
 
+import sigrok_dump
 from keyer_tb import R_INBOX0
 from protomodels_ps2_host import Ps2DeviceModel
 from test import GL, fw, lockstep_firmware
@@ -75,7 +76,12 @@ async def test_lockstep_ps2_host(dut):
             await ClockCycles(dut.clk, 100)
         await spi.write(R_INBOX0, [0xED])                     # this one gets no ACK
 
-    ls, spi = await lockstep_firmware(dut, words, 1200, models=[script, dev], inbox0=[0xFF],
+    dump = sigrok_dump.start(dut, "ps2_host", {"clk": 0, "data": 1})
+    marks = [sigrok_dump.MarkWhen(dump, "reset_acked", lambda: len(dev.command_log) == 1),
+             sigrok_dump.MarkWhen(dump, "sent5", lambda: len(dev.sent) == 5),
+             sigrok_dump.MarkWhen(dump, "abandoned", lambda: len(dev.abandoned) == 1),
+             sigrok_dump.MarkWhen(dump, "sent6", lambda: len(dev.sent) == 6)]
+    ls, spi = await lockstep_firmware(dut, words, 1200, models=[script, dev] + marks, inbox0=[0xFF],
                                       after_load=host)
     dut._log.info("lockstep cycles: %d, instructions retired: %d", ls.cycle, ls.retired)
     quiet(ls, syms, dut)
@@ -87,6 +93,14 @@ async def test_lockstep_ps2_host(dut):
     assert dev.sent == [0xFA, 0xAA, 0x1C, ESC, 0x55, 0x5A]
     assert [b for _, b in dev.abandoned] == [0x77] and dev.aborted == []
     assert len(dev.inhibits) == 2 and all(n >= INH * TICK for _, n in dev.inhibits)
+    # in time order: the host's Reset command (0xFF, acknowledged), the device's
+    # answer and four scan codes (0x55 with a parity error), a frame abandoned
+    # after five bits (0x77), the good frame after it, the host's 0xED (no ACK)
+    dump.finish(params={"half": H, "tick": TICK}, meant={
+        "host_commands": [0xFF, 0xED],
+        "device_frames_1": ["FA", "AA", "1C", "A5", "55", "PARITY-ERROR"],
+        "device_abandoned": [0x77],
+        "device_frames_2": ["5A"]})
 
 
 @cocotb.test(skip=GL)

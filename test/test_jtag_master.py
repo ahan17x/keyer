@@ -11,6 +11,7 @@ import cocotb
 from cocotb.triggers import ClockCycles
 
 import protomodels_jtag_master as jm
+import sigrok_dump
 from keyer_tb import R_INBOX0
 from test import GL, fw, lockstep_firmware
 
@@ -57,6 +58,7 @@ async def test_lockstep_jtag_reset_idcode_bypass(dut):
     cmds = [RESET] + scan(DR, 32, 0) + scan(IR, 4, BYPASS) + scan(DR, 13, data)
     assert len(cmds) <= 16                                    # all queued in the inbox before the start
     tap = tap_model("Pause-IR")
+    dump = sigrok_dump.start(dut, "jtag_master", {"tck": TCK, "tms": TMS, "tdi": TDI, "tdo": 8 + TDO_UI})
     ls, spi = await lockstep_firmware(dut, words, 3600, models=[tap], inbox0=cmds)
     assert tap.errors == [], tap.errors[:3]
     assert tap.state == RTI and tap.ir == BYPASS
@@ -71,6 +73,11 @@ async def test_lockstep_jtag_reset_idcode_bypass(dut):
     assert (int(dut.uo_out.value) >> 3) & 3 == 0              # TCK and TMS low at rest
     out = await spi.drain_outbox(0)
     assert out == [0xAB, 0x92, 0xB5, 0x14, 0x01, 0x4A, 0x17], out
+    # every scan as (register, bits, TDI, TDO), the TDO the TAP is meant to return
+    # every scan as register, bits and value, TDI then TDO (the TDO the TAP is meant to return)
+    scans = (("DR", 32, 0, IDCODE), ("IR", 4, BYPASS, 0b0001), ("DR", 13, data, (data << 1) & 0x1FFF))
+    dump.finish(params={"half": HALF}, meant={"scans": sum(
+        [["%s TDI %d %X" % (r, n, i), "%s TDO %d %X" % (r, n, o)] for r, n, i, o in scans], [])})
 
 
 @cocotb.test(skip=GL)

@@ -753,3 +753,33 @@ In progress; the entry is completed at the end of the session.
 - Master `gds` 48895754185 (6e2837f): all four jobs green, every figure
   equal to 48881681070 (AREA). check, test and docs green on 39de54e.
   Session 9 ends green.
+
+## 2026-12-11 (sigrok: verification layer 10, on branch worktree-agent-afb513d964cd7a2d2)
+
+- sigrok-cli 0.7.2 installed with Homebrew (libsigrokdecode 0.5.3). The
+  decoder lists of libsigrokdecode 0.5.3 and master `71f4514430`, the
+  sigrok-cli manual, libsigrok's VCD input, Ubuntu noble's package pages
+  and the decoder sources the cases rest on were fetched: FACTS section 9,
+  M40 to M53, S70 to S74. Decoders exist for UART, SPI, I2C, JTAG, SWD,
+  PS/2 (device to host only), WS281x, USB LS (signalling, packet) and
+  MIDI; none for 10BASE-T or Manchester.
+- `test/sigrok_dump.py`: with `KEYER_SIGROK_DIR` set, ten cocotb tests
+  record their pads (VCD, 1 ns) and what they meant to send (JSON); unset,
+  nothing is sampled. `test/sigrok_cases.json` (12 cases, 22 checks) and
+  `scripts/sigrok_check.py` decode with sigrok and compare;
+  `scripts/sigrok_decoders.sh` fetches the pinned decoders; new workflow
+  `sigrok.yaml` (not run: nothing pushed).
+- Local result: all 22 checks agree with the pinned decoders; with the
+  packaged 0.5.3 decoders the `ps2` and `spi` warning checks fail, as
+  BUGS 66 and 69 explain. BUGS 66 to 70 (the check's own set-up; nothing
+  in the firmware, the models or the RTL). VERIFICATION layer 10.
+- Full suite with recording on: 78 of 78; without: 78 of 78 (the count in
+  `check_all.sh` is unchanged: no cocotb test was added). pytest: 503 of
+  504; `test_mutate.py::test_miter_counterexample_replays` fails here
+  ("AssertionError: (None, 6)": the replay finds no difference at the
+  miter's frame 6) and fails the same way on an export of master 7e2148d,
+  so it is not this branch's; master's `check` runs passed it on GitHub.
+  Not diagnosed: a local tool version is the first suspect.
+- Next: after the first push, copy the runner's `sigrok-cli` and
+  `libsigrokdecode4` versions from the `Versions` step into FACTS M51; the
+  melody test adds its MIDI case to `test/sigrok_cases.json`.

@@ -15,6 +15,7 @@ stays near 20,000 cycles, two thirds of them the SPI load.
 import cocotb
 
 import keyer_isa
+import sigrok_dump
 from protomodels_i2c_slave import I2cMasterModel
 from test import GL, fw, lockstep_firmware
 
@@ -52,17 +53,18 @@ class DriveLog:
                 self.runs.append([m.cycle, 1])
 
 
-async def bus(dut, data, script, budget):
+async def bus(dut, data, script, budget, marks=()):
     """Load, run thread 0, then let the master play the script in lockstep.
     Returns the master, the SDA drive log, the SPI host and the symbols."""
     words, syms = image(data, TMO)
     master = I2cMasterModel(scl=2, sda=3, quarter=Q)
     sda = DriveLog(3)
+    marks = [sigrok_dump.MarkWhen(d, name, lambda n=n: len(master.events) == n) for d, name, n in marks]
 
     async def go(spi):                       # runs once thread 0 has been started
         master.queue([("wait", 40)] + script)    # the thread listens 18 cycles after its start
 
-    ls, spi = await lockstep_firmware(dut, words, 10, models=[master, sda], after_load=go)
+    ls, spi = await lockstep_firmware(dut, words, 10, models=[master, sda] + marks, after_load=go)
     await ls.run(budget, until=lambda _: master.idle)
     assert master.idle, "the master did not finish in %d cycles" % budget
     await ls.run(40)
@@ -88,7 +90,10 @@ async def test_lockstep_i2c_slave(dut):
               START, ("write", W), ("write", 3), ("write", 0xC3), ("write", 0x5A), STOP,
               START, ("wbits", W, 5), STOP,
               START, ("write", R), ("read", False), STOP]
-    master, sda, spi, syms = await bus(dut, data, script, 8000)
+    dump = sigrok_dump.start(dut, "i2c_slave", {"scl": 2, "sda": 3})
+    # the START of the 5-bit header is the 10th bus event, its STOP the 11th
+    master, sda, spi, syms = await bus(dut, data, script, 8000,
+                                       marks=[(dump, "header5_start", 10), (dump, "header5_stop", 11)])
     assert master.errors == [], master.errors[:3]
     assert master.read == [data[6], data[7], data[0], data[1], data[5]], master.read
     assert master.acks == [(W, True), (6, True), (R, True), (R, True), ((addr ^ 1) << 1, False),
@@ -100,6 +105,17 @@ async def test_lockstep_i2c_slave(dut):
     assert min(n for _, n in master.scl_low) == 2 * Q               # the master ran at full speed
     got = await spi.drain_outbox(0)
     assert got == [3, 0xC3, 4, 0x5A], got
+    # the table read from 6 wraps to 0; the current-address read continues at 1;
+    # the 5-bit header (START, five bits, STOP) is not an address
+    dump.finish(params={"quarter": Q}, meant={
+        "i2c_before_header5": [
+            "S", "AW 50", "ACK", "DW 06", "ACK",
+            "Sr", "AR 50", "ACK", "DR 12", "ACK", "DR E0", "ACK", "DR 81", "NACK", "P",
+            "S", "AR 50", "ACK", "DR 00", "NACK", "P",
+            "S", "AW 51", "NACK", "P",
+            "S", "AW 50", "ACK", "DW 03", "ACK", "DW C3", "ACK", "DW 5A", "ACK", "P"],
+        "i2c_header5": ["S", "P"],
+        "i2c_after_header5": ["S", "AR 50", "ACK", "DR A7", "NACK", "P"]})
 
 
 @cocotb.test(skip=GL)
