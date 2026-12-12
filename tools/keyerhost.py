@@ -1,4 +1,4 @@
-"""Keyer host driver: one API, two transports.
+"""Keyer host driver: one API, three transports.
 
 The Keyer chip is driven over its SPI slave (mode 0, MSB first; SCK on ui[0],
 MOSI on ui[1], CS_n on ui[2], MISO on uo[0]; register map in docs/isa.md
@@ -14,15 +14,18 @@ tools/protomodels*.py (docs/CAPTURE.md section 5).
     await host.push(0, b"hello")
     data = await host.pop(0, 5, wait=True)
 
-Two transports implement the same three calls, `xfer(cmd, data)`,
+Three transports implement the same three calls, `xfer(cmd, data)`,
 `idle(cycles)` and `reset()`:
 
 - `SimTransport(dut, pads)`: drives the pads of the cocotb testbench
   (test/tb.v). Used by test/test_host.py.
 - `BoardTransport(...)`: the Tiny Tapeout demo board. Runs under MicroPython
   on the board's RP2350 and bit-bangs the four pins.
+- `BridgeTransport(send, recv, wait_us)`: the FPGA build of
+  fpga/tangprimer25k, whose UART-to-SPI bridge makes the SPI transactions;
+  `SerialTransport(port)` runs it over pyserial (`--serial PORT`).
 
-Both use the same `BitBangSPI`, so the code that wiggles SCK, MOSI and CS_n on
+The first two use the same `BitBangSPI`, so the code that wiggles SCK, MOSI and CS_n on
 the board is the code the simulation exercises; only the four pin functions
 and the delay differ. No transaction may be in progress when the chip's
 reset is released: CS_n must be high from two core clocks before `rst_n`
@@ -279,6 +282,99 @@ class BoardTransport:
 
     async def idle(self, cycles):
         self._time.sleep_us(max(1, (cycles * 1000000) // self.clock_hz))
+
+
+# ---- the UART-to-SPI bridge of the FPGA build (fpga/tangprimer25k) -------------
+
+BRIDGE_XFER, BRIDGE_RESET, BRIDGE_ID = 0x58, 0x52, 0x49      # 'X', 'R', 'I'
+BRIDGE_XFER_ACK, BRIDGE_RESET_ACK = 0x78, 0x72               # 'x', 'r'
+BRIDGE_MAX = 0xFFFF                                          # data bytes in one transaction
+
+
+def bridge_xfer_request(cmd, data):
+    """The bytes that ask the bridge for one SPI transaction: 'X', the data
+    length (little-endian, 16 bits), the command byte, the data bytes
+    (fpga/tangprimer25k/keyer_uart_spi_bridge.v)."""
+    n = len(data)
+    if n > BRIDGE_MAX:
+        raise KeyerError("bridge transaction of %d data bytes (at most %d)" % (n, BRIDGE_MAX))
+    return bytes([BRIDGE_XFER, n & 0xFF, n >> 8, cmd & 0xFF] + [b & 0xFF for b in data])
+
+
+def bridge_xfer_reply(reply, n):
+    """The MISO bytes of a transaction from the bridge's answer: 'x', then
+    one byte per data byte."""
+    reply = bytes(reply)
+    if len(reply) != n + 1 or reply[0] != BRIDGE_XFER_ACK:
+        raise KeyerError("bridge answered %r to a %d-byte transaction" % (reply[:8], n))
+    return list(reply[1:])
+
+
+class BridgeTransport:
+    """The chip behind the FPGA build's UART-to-SPI bridge. `send(data)` and
+    `recv(n)` are coroutines that move bytes over the serial link; `recv`
+    returns exactly n bytes or raises KeyerTimeout. `wait_us(us)` waits in
+    real (or simulated) time. SerialTransport and the cocotb test in
+    fpga/tangprimer25k/test_bridge.py provide them. The bridge itself keeps
+    CS_n high around the chip reset it makes on 'R' (SEMANTICS 10.1), and
+    only starts a transaction between resets, so the rules the other
+    transports enforce in software hold by construction here."""
+
+    def __init__(self, send, recv, wait_us, clock_hz=50000000):
+        self._send, self._recv, self._wait_us, self.clock_hz = send, recv, wait_us, clock_hz
+
+    async def xfer(self, cmd, data):
+        await self._send(bridge_xfer_request(cmd, data))
+        return bridge_xfer_reply(await self._recv(len(data) + 1), len(data))
+
+    async def reset(self):
+        await self._send(bytes([BRIDGE_RESET]))
+        r = await self._recv(1)
+        if bytes(r) != bytes([BRIDGE_RESET_ACK]):
+            raise KeyerError("bridge answered %r to a reset" % (bytes(r),))
+
+    async def identify(self):
+        """(version, flags) of the bridge; flags bit 0: an answer byte was
+        dropped, bit 1: a byte that is not a command arrived. Clears them."""
+        await self._send(bytes([BRIDGE_ID]))
+        r = bytes(await self._recv(4))
+        if r[:2] != b"KB":
+            raise KeyerError("no Keyer bridge: identify answered %r" % (r,))
+        return r[2], r[3]
+
+    async def idle(self, cycles):
+        await self._wait_us(max(1, (cycles * 1000000) // self.clock_hz))
+
+
+class SerialTransport(BridgeTransport):
+    """The Tang Primer 25K Dock from a PC: the bridge on the Dock's USB
+    serial port (pyserial; `pip install pyserial`). port: e.g.
+    /dev/cu.usbserial-XXXX on macOS (the second of the debugger's two
+    ports). The bitstream fixes the rate at 115200 baud, 8N1."""
+
+    def __init__(self, port, baud=115200, timeout=2.0, clock_hz=50000000):
+        import serial
+        import time
+        self.ser = serial.Serial(port, baud, timeout=timeout)
+        self.ser.reset_input_buffer()
+        self._time = time
+
+        async def send(data):
+            self.ser.write(data)
+
+        async def recv(n):
+            got = self.ser.read(n)
+            if len(got) != n:
+                raise KeyerTimeout("bridge: %d of %d bytes before the timeout" % (len(got), n))
+            return got
+
+        async def wait_us(us):
+            self._time.sleep(us / 1e6)
+
+        BridgeTransport.__init__(self, send, recv, wait_us, clock_hz)
+
+    def close(self):
+        self.ser.close()
 
 
 # ---- the driver ----------------------------------------------------------------
@@ -1019,7 +1115,9 @@ async def selftest_all(host):
 # ---- command line -------------------------------------------------------------------
 
 USAGE = """keyerhost commands (run on the demo board under MicroPython, or from a
-PC with --port to forward them to the board through mpremote). Words, bytes,
+PC with --port to forward them to the board through mpremote, or from a PC
+with --serial PORT to run them over the Tang Primer 25K build's UART-to-SPI
+bridge, fpga/tangprimer25k/README.md). Words, bytes,
 addresses and masks are hex; thread numbers, counts and every --option value
 are decimal:
   id                         identity byte and ISA version
@@ -1260,9 +1358,11 @@ def _pc_main(argv, call=None):
     here = os.path.dirname(os.path.abspath(__file__))
     if here not in sys.path:
         sys.path.insert(0, here)
-    port = None
+    port = serial_port = None
     if argv and argv[0] == "--port":
         port, argv = argv[1], argv[2:]
+    elif argv and argv[0] == "--serial":
+        serial_port, argv = argv[1], argv[2:]
     if not argv or argv[0] in ("-h", "--help", "help"):
         print(USAGE)
         return 0
@@ -1282,7 +1382,24 @@ def _pc_main(argv, call=None):
                   "call keyerhost.main(%r) at its prompt" % (av,))
             return 1, None
 
-    call = call or board
+    link = []
+
+    def serial(av, capture=False):
+        # the FPGA build: the commands run here, over the bridge on the serial port
+        try:
+            if not link:
+                link.append(SerialTransport(serial_port))
+            out, st = run_sync(command(KeyerHost(link[0]), av)), 0
+        except ImportError:
+            out, st = "pyserial not found: pip install pyserial", 1
+        except KeyerError as e:
+            out, st = str(e), 1
+        if capture:
+            return st, out
+        print(out)
+        return st, None
+
+    call = call or (serial if serial_port else board)
     if argv[0] == "load" and len(argv) >= 2 and not all(c in "0123456789abcdefABCDEF" for c in argv[1]):
         path, symbols, rest = argv[1], {}, argv[2:]
         while rest:

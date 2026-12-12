@@ -258,6 +258,132 @@ def test_command_line_layer():
         kh.run_sync(kh.command(host, ["frobnicate"]))
 
 
+# ---- the FPGA build's UART-to-SPI bridge (fpga/tangprimer25k) ---------------------
+
+class FakeBridge:
+    """The bridge's byte protocol, written from the comment at the top of
+    fpga/tangprimer25k/keyer_uart_spi_bridge.v, in front of FakeChip. The
+    bridge itself is simulated in fpga/tangprimer25k/test_bridge.py."""
+
+    def __init__(self, chip):
+        self.chip, self.out, self.log = chip, bytearray(), []
+        self.flags = 0
+
+        async def half():
+            return None
+        self.spi = kh.BitBangSPI(chip.set_sck, chip.set_mosi, chip.set_csn, chip.get_miso, half)
+
+    async def send(self, data):
+        data = bytes(data)
+        self.log.append(data)
+        while data:
+            op, data = data[0], data[1:]
+            if op == 0x58:
+                n = data[0] | data[1] << 8
+                cmd, payload, data = data[2], data[3:3 + n], data[3 + n:]
+                self.out += b"x" + bytes(kh.run_sync(self.spi.xfer(cmd, list(payload))))
+            elif op == 0x52:
+                self.chip.resets.append(("assert", self.chip.csn))
+                self.chip.run = 0
+                self.chip.resets.append(("release", self.chip.csn))
+                self.out += b"r"
+            elif op == 0x49:
+                self.out += bytes([0x4B, 0x42, 1, self.flags])
+                self.flags = 0
+            else:
+                self.flags |= 2
+
+    async def recv(self, n):
+        if len(self.out) < n:
+            raise kh.KeyerTimeout("fake bridge: %d of %d bytes" % (len(self.out), n))
+        got, self.out = bytes(self.out[:n]), self.out[n:]
+        return got
+
+
+def make_bridged():
+    chip = FakeChip()
+    bridge = FakeBridge(chip)
+
+    async def wait_us(us):
+        chip.work(chip.echo_per_idle)
+    return chip, bridge, kh.KeyerHost(kh.BridgeTransport(bridge.send, bridge.recv, wait_us))
+
+
+def test_bridge_frames():
+    assert kh.bridge_xfer_request(0x85, [1, 2, 3]) == bytes([0x58, 3, 0, 0x85, 1, 2, 3])
+    assert kh.bridge_xfer_request(0x05, [0] * 512)[:4] == bytes([0x58, 0x00, 0x02, 0x05])
+    with pytest.raises(kh.KeyerError):
+        kh.bridge_xfer_request(0x05, [0] * 0x10000)
+    assert kh.bridge_xfer_reply(b"x\x4b\x02", 2) == [0x4B, 2]
+    for bad in (b"y\x4b\x02", b"x\x4b", b"x\x4b\x02\x00"):
+        with pytest.raises(kh.KeyerError):
+            kh.bridge_xfer_reply(bad, 2)
+
+
+def test_bridge_transport_runs_the_driver():
+    chip, bridge, host = make_bridged()
+    assert kh.run_sync(kh.command(host, ["id"])) == "id 0x4B version 2"
+    assert bridge.log[-1] == bytes([0x58, 2, 0, kh.R_ID, 0, 0])
+    assert kh.run_sync(kh.command(host, ["load", "E020", "10C0", "E000", "90FC"])) == "loaded 4 words"
+    assert chip.mem[:4] == kh.ECHO_PROGRAM
+    kh.run_sync(kh.command(host, ["run", "1"]))
+    assert kh.run_sync(kh.command(host, ["push", "0", "41", "42"])) == "pushed 2"
+    chip.work(4)
+    assert kh.run_sync(kh.command(host, ["pop", "0"])) == "42 43"
+    assert kh.run_sync(kh.command(host, ["reset"])) == "reset"
+    assert bridge.log[-1] == b"R" and chip.run == 0
+    assert kh.run_sync(host.t.identify()) == (1, 0)
+    kh.run_sync(bridge.send(b"?"))
+    assert kh.run_sync(host.t.identify()) == (1, 2)
+    assert kh.run_sync(host.t.identify()) == (1, 0)
+
+
+def test_bridge_transport_rejects_a_wrong_answer():
+    chip, bridge, host = make_bridged()
+
+    async def deaf(n):
+        return b"\x00" * n
+    host.t._recv = deaf
+    with pytest.raises(kh.KeyerError):
+        kh.run_sync(host.id())
+    with pytest.raises(kh.KeyerError):
+        kh.run_sync(host.reset())
+    with pytest.raises(kh.KeyerError):
+        kh.run_sync(host.t.identify())
+
+
+def test_serial_transport_and_command_line(monkeypatch, capsys):
+    chip = FakeChip()
+    bridge = FakeBridge(chip)
+    opened = []
+
+    class Serial:
+        def __init__(self, port, baud, timeout):
+            opened.append((port, baud, timeout))
+
+        def reset_input_buffer(self):
+            pass
+
+        def write(self, data):
+            kh.run_sync(bridge.send(data))
+
+        def read(self, n):
+            got, bridge.out[:] = bytes(bridge.out[:n]), bridge.out[n:]
+            return got
+
+        def close(self):
+            pass
+    monkeypatch.setitem(sys.modules, "serial", type(sys)("serial"))
+    sys.modules["serial"].Serial = Serial
+    assert kh._pc_main(["--serial", "/dev/cu.test", "id"]) == 0
+    assert capsys.readouterr().out == "id 0x4B version 2\n"
+    assert opened == [("/dev/cu.test", 115200, 2.0)]
+    t = kh.SerialTransport("/dev/cu.test")
+    with pytest.raises(kh.KeyerTimeout):
+        kh.run_sync(t._recv(1))                  # nothing was asked: the read times out short
+    assert kh._pc_main(["--serial", "/dev/cu.test", "frobnicate"]) == 1
+
+
 # ---- reset: no transaction in progress when it is released (SEMANTICS 10.1, D-038)
 
 def test_reset_keeps_cs_high_and_refuses_inside_a_transaction():
