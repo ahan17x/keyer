@@ -18,9 +18,12 @@ without a row here with a fetched source. A fact from memory is entered as
 - `unverified`: no primary source could be reached; the row says what was
   relied on instead. A fetched secondary source is still `unverified`.
 
-**Count (session 10).** 104 rows: 80 verified, 3 computed (E7, E14,
-P2), 20 unverified (E1 to E6, E9 to E11, E13, P1, P3, P7, P8, O3, O5 to
-O8, G4), and P6, which is not an external fact. 32 sources (S1 to S32).
+**Count (session 10).** 115 rows: 89 verified, 4 computed (E7, E14, P2,
+M25), 21 unverified (E1 to E6, E9 to E11, E13, P1, P3, P7, P8, O3, O5 to
+O8, G4, M29), and P6, which is not an external fact. 37 sources (S1 to
+S32, S50 to S54). Section 9 is being written by three sessions at once
+(ids M1 on, M20 on, M40 on; sources S33 on, S50 on, S70 on); gaps in the
+numbering are deliberate.
 
 Quotes are held to the few words that carry the fact (the documents are
 copyrighted); the section number finds the rest. Line numbers are those of
@@ -62,6 +65,11 @@ the commit that added this file.
 | S30 | LibreLane at tags `3.1.0.dev4` and `3.1.0rc1`: `librelane/scripts/openroad/pdn.tcl` (identical at both, sha256 `5a229598…`), `librelane/steps/checker.py` (rc1, `ab342ced…`), `nix/openroad.nix` (dev4 `90afb63a…`, rc1 `36f6770c…`); IHP-Open-PDK compare `89d42ee6…e73adb40` | <https://github.com/librelane/librelane>, <https://github.com/IHP-GmbH/IHP-Open-PDK> | fetched 2026-12-11 (session 9) |
 | S31 | AKLN0401/Nuntius at `64aae83960`: `librelane_plugin_sram_pdn.py` (`d29be95d…`), `odb_stripes.py` (`8d5126f8…`), `src/config.json` (S28) | <https://github.com/AKLN0401/Nuntius> | fetched 2026-12-11 (session 9) |
 | S32 | OpenROAD PSM source, `src/psm/src/` at `The-OpenROAD-Project/OpenROAD` `dcf36133a3` (LibreLane 3.1.0.dev4's pin) and at `librelane/OpenROAD` tag `v26.4.post5` (3.1.0rc1's pin) | GitHub API, contents at each ref | fetched 2026-12-11 (session 9); v26.4.post5 `ir_short.cpp` sha256 `67f7c313…`, `ir_solver.cpp` `3be7f247…`; dcf36133 `ir_solver.cpp` `b69bd5ea…` |
+| S50 | MIDI Manufacturers Association, "Standard MIDI Files 1.0" (RP001, revised February 1996, 84,070 bytes) | <https://midi.org/standard-midi-files-specification> ("Download": Google Drive file `1t4jcCCKoi5HMi7YJ6skvZfKcefLhhOgU`, downloaded without signing in) | fetched 2026-12-11; sha256 `fdb65bd5…62b8` |
+| S51 | MIDI Manufacturers Association, "MIDI 1.0 Detailed Specification", document version 4.2.1, revised February 1996 (550,787 bytes) | <https://midi.org/midi-1-0-core-specifications> (Google Drive file `1ewRrvMEFRPlKon6nfSCxqnTMEu70sz0c`, downloaded without signing in) | fetched 2026-12-11; sha256 `93cbd078…80c4` |
+| S52 | librosa 1.0.1 documentation: `librosa.pyin`, `librosa.load`, "Installation instructions", the general index | <https://librosa.org/doc/latest/api/generated/librosa.pyin.html> (and `librosa.load.html`, `install.html`, `genindex.html`) | fetched 2026-12-11; pyin page sha256 `33e49a97…681e`. The old address `doc/latest/generated/librosa.pyin.html` answers 404 |
+| S53 | Homebrew Formulae, `python-tk@3.13` | <https://formulae.brew.sh/formula/python-tk@3.13> | fetched 2026-12-11 (stable 3.13.18 that day) |
+| S54 | Tk 8.6.18 manual, "keysyms" | <https://www.tcl-lang.org/man/tcl8.6/TkCmd/keysyms.htm> | fetched 2026-12-11; sha256 `6d0080ee…9e7a` |
 
 **Not reachable.** IEEE Std 802.3 (any revision): IEEE Xplore returns an
 empty response without a signed-in account, and the IEEE GET programme
@@ -219,6 +227,22 @@ the standard-cell liberty was fetched from the PDK's `dev` branch (S16).
 | G2 | A matrix may generate 256 jobs; the Free plan runs 20 standard jobs at once | `.github/workflows/mutation.yaml:31-33` (16 shards) | S17, "Job Matrix" and the concurrency table | "256 jobs / workflow run"; Free: "20" total concurrent jobs | verified (16 is inside both) |
 | G3 | Artifacts of a run are kept 90 days | HANDOFF ("one download per run") | GitHub REST API, artifacts of run 37549369058 | `expires_at: 2027-01-04T23:57:28Z` for a run of 2026-10-06 | verified (90 days, computed). The October runs' logs are gone on 2027-01-04, the planned submission day: AREA.md already holds their numbers |
 | G4 | "the account has an egress limit" | `docs/HANDOFF.md` (task 1 of session 7) | none found: S17 lists storage and compute, no download limit | none | unverified (HANDOFF now says so). `GDS_logs` is 147 MB compressed, about 1 GB unpacked |
+
+## 9. The bench and the melody demo
+
+| # | Fact | Used at | Source | Source wording | Status |
+|---|---|---|---|---|---|
+| M20 | A MIDI file is chunks of a 4-character type and a 32-bit length, most significant byte first; the header `MThd` has length 6 and three 16-bit words: format, number of tracks, division. Format 0 is one track (ntrks 1). Division with bit 15 clear is ticks per quarter note. Unknown chunks are skipped | `tools/tapmelody.py` (`midi_bytes`, `parse_midi`), `tools/test_tapmelody.py` | S50, "Chunks", "Header Chunks", "Formats 0, 1, and 2" | "a length of 6 is stored as 00 00 00 06"; "It will always be 1 for a format 0 file."; "If bit 15 of <division> is a zero" | verified |
+| M21 | Variable-length quantity: 7 bits per byte, most significant first, bit 7 set on every byte but the last; at most 0FFFFFFF | `tools/tapmelody.py` (`vlq`, `_read_vlq`), `test_vlq_matches_the_specs_examples` (the spec's whole example table) | S50, "Conventions" | "All bytes except the last have bit 7 set, and the last byte has bit 7 clear." | verified |
+| M22 | A track chunk `MTrk` is a series of delta-time (a VLQ, in ticks) plus event; channel messages use running status, which sysex and meta events cancel; meta events are `FF type length data` and unknown ones are skipped | `tools/tapmelody.py` (`midi_bytes`, `parse_midi`), `test_reader_parses_the_specs_format_0_example` (the spec's example file, byte for byte) | S50, "Track Chunks", "Meta-Events"; S51, "Running Status" | "Running status is used"; "Sysex events and meta-events cancel any running status which was in effect." | verified |
+| M23 | Set Tempo is `FF 51 03 tttttt`, microseconds per quarter note; End of Track `FF 2F 00` is required; with no tempo event 120 bpm is assumed | `tools/tapmelody.py` (`TEMPO_US` 500,000 = 120 bpm, so 480 ticks per quarter is 1/960 s a tick; `ticks_to_seconds`) | S50, "Meta-Events", "Formats 0, 1, and 2" | "FF 51 03 tttttt Set Tempo, in microseconds per MIDI quarter-note"; "FF 2F 00 End of Track"; "This event is not optional."; "the tempo 120 beats per minute" | verified |
+| M24 | Note-Off is `8n`, Note-On `9n` (n the channel); a Note-On with velocity 0 is a Note-Off and a receiver must accept both; a Note-Off velocity of 64 is used when release velocity is not implemented; middle C is note 60 | `tools/tapmelody.py` (writes `9n kk vv` and `8n kk 40`; reads both off forms; base note 60) | S51, "Channel Voice Messages", "Note Number", "Note-Off" | "Middle C has a reference value of 60."; "A receiver must be capable of recognizing either method of turning off a note"; "(a value of 64 [40H] is used for x)" | verified |
+| M25 | Note n sounds at 440 * 2^((n - 69) / 12) Hz: A4 = note 69 = 440 Hz, twelve-tone equal temperament | `tools/tapmelody.py` (`note_freq`, `hz_to_midi`), `test_note_frequency_matches_the_tuning_table` | S51, "MIDI Tuning", frequency data format | "MIDI note 0, C = 8.1758 Hz"; examples "3C 00 00 = 261.6256 Hz (middle C)", "3D 00 00 = 277.1827 Hz" | computed: the formula reproduces the table's normal tunings of keys 0, 1, 12, 60, 61, 120 and 127 to within 1e-5 relative (the test). The same table prints "43 00 00 = 440.0000 Hz (A-440)", but 43H is key 67; from its own rows 0 and 60 (a factor 2^(69/12) from 8.1758 Hz is 440.00 Hz) A-440 is key 69, 45H. The "43" is taken as a misprint in the source; the formula rests on the consistent rows |
+| M26 | librosa is installed with `pip install librosa`; the documentation fetched is of version 1.0.1 | `tools/tapmelody.py` (`LIBROSA_PIP`, the message when it is missing), `docs/SETUP.md` | S52, "Installation instructions" | "pip install librosa" | verified. Not in any requirements file CI installs |
+| M27 | `librosa.pyin(y, *, fmin, fmax, sr=22050, frame_length=2048, hop_length=None, ..., fill_na=nan, center=True, ...)` is probabilistic YIN (Mauch and Dixon, ICASSP 2014); it returns `f0` in Hz (NaN on unvoiced frames by default), `voiced_flag`, `voiced_prob`; with `center=True` frame t is centred at sample t * hop_length. `librosa.load(path, *, sr=22050, mono=True, ...)` resamples to `sr` | `tools/tapmelody.py` (`transcribe`, `segment_f0`: frame i at i * hop) | S52, `librosa.pyin`, `librosa.load` | "Fundamental frequency (F0) estimation using probabilistic YIN (pYIN)."; "time series of fundamental frequencies in Hertz"; "D[:, t] is centered at y[t * hop_length]" | verified (the documentation; `transcribe` itself has not run here: librosa is not installed) |
+| M28 | Homebrew's Python gets tkinter from the formula `python-tk@3.13` | `docs/SETUP.md`, `tools/tapmelody.py` (`_tk` message) | S53 | "Python interface to Tcl/Tk"; "brew install python-tk@3.13" | verified. The repo's `.venv` (Homebrew Python 3.13.8) has no `_tkinter` on 2026-12-11 |
+| M29 | Tk keyboard auto-repeat: on macOS a held key repeats `KeyPress` with no `KeyRelease`; on X11 it sends `KeyRelease` and `KeyPress` pairs with the same timestamp | `tools/tapmelody.py` (`notes_from_events`, `REPEAT_GAP_S` = 30 ms), `tools/test_tapmelody.py` (both patterns) | none fetched: from the task description | none | unverified. The filter handles both patterns either way; the GUI could not be run here (no `_tkinter` in the venv; the system Tk 8.5 hangs in `update()` from this session) |
+| M30 | Tk keysym names `space`, `comma`, `period`, `slash`, `semicolon`, `Left`, `Right`, `Return`, `BackSpace`, `minus`, `equal` | `tools/tapmelody.py` (`keysym_char`, the record and edit bindings) | S54 | the table rows "comma 44 0x2C", "Left 65361 0xFF51" | verified |
 
 ## What changed because of this audit
 
