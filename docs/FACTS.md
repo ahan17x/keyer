@@ -18,7 +18,7 @@ without a row here with a fetched source. A fact from memory is entered as
 - `unverified`: no primary source could be reached; the row says what was
   relied on instead. A fetched secondary source is still `unverified`.
 
-**Count (session 9).** 103 rows: 79 verified, 3 computed (E7, E14,
+**Count (session 10).** 104 rows: 80 verified, 3 computed (E7, E14,
 P2), 20 unverified (E1 to E6, E9 to E11, E13, P1, P3, P7, P8, O3, O5 to
 O8, G4), and P6, which is not an external fact. 32 sources (S1 to S32).
 
@@ -209,6 +209,7 @@ the standard-cell liberty was fetched from the PDK's `dev` branch (S16).
 | C11 | The submission form is not yet posted; it will be added to the post | `docs/HANDOFF.md` schedule, `docs/SUBMISSION.md` | S18, "Getting started" | "We'll add a final submission form to this page closer to the deadline!" | verified (session 9): not on the page on 2026-12-11 |
 | C12 | Flow: stick to the Tiny Tapeout flow; for a locally hardened design, the latest `ttihp27a` release of the custom GDS action | DECISIONS D-051, D-054, `docs/AREA.md` | S18 FAQ "Can I use my own GDS flow?" | "Please stick to the Tiny Tapeout flow, since that's how the winning designs get onto the shuttle"; "Use the latest ttihp27a release of the action." | verified (session 9). The second sentence is said of the custom GDS action; the post does not say whether a design hardened with the older `@ihp-cmos5l` action is accepted (T14). Ahan's reading (D-051, corrected): the old flow is not a fallback |
 | C13 | Sign-off asked for: a clean run of the Tiny Tapeout flow and precheck; gate-level simulation strongly recommended | `docs/VERIFICATION.md`, `docs/SUBMISSION.md` | S18 FAQ "What sign-off do I need?" | "A clean run through the Tiny Tapeout flow and precheck."; "We strongly recommend gate-level simulation" | verified (session 9) |
+| C14 | **The post's FAQ asks two checks after an SRAM power-grid fix, and asks no sign-off beyond the flow.** After the `ExtendPowerStripes` fix: LVS must match and the IR-drop report must say every VPWR/VGND shape is connected. Sign-off: a clean run of the Tiny Tapeout flow and precheck, nothing extra | `docs/VERIFICATION.md` (layer 7, "Power-grid connectivity"), `docs/AREA.md` (run 48881681070), DECISIONS D-055 | S18 FAQ "My SRAM macro fails power-pin checks or is left unpowered…" and "What sign-off do I need?" (fetched 2026-12-11, session 10; sha256 `44bfd723…b242`, the same copy as session 9) | "Afterwards, check that LVS matches and that the IR-drop report says all VPWR/VGND shapes are connected."; "A clean run through the Tiny Tapeout flow and precheck."; "You're not expected to run extra sign-off on top of that." | verified (session 10). Our flow has `RUN_IRDROP_REPORT` false (D-055): the IR-drop report the first sentence names does not run. VERIFICATION and AREA state the connectivity evidence in its place |
 
 ## 8. GitHub Actions
 

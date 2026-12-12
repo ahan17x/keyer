@@ -187,6 +187,31 @@ primitive file, power pins the netlist does not have; docs/AREA.md), none
 in the design. Would miss: timing (STA covers it, docs/AREA.md); anything
 the pads-only tests do not do.
 
+**Power-grid connectivity (no IR-drop report).** The post's FAQ asks,
+after an SRAM power-grid fix, for LVS to match and for "the IR-drop report
+says all VPWR/VGND shapes are connected" (FACTS C14). On our flow the
+IR-drop step is off (`RUN_IRDROP_REPORT` false, D-055): under LibreLane
+3.1.0rc1 it stops on the four known VPWR shorts against the macro's OBS
+and has no waiver hook. The same post asks no sign-off beyond "A clean
+run through the Tiny Tapeout flow and precheck." (C14). The connectivity
+evidence we have in place of that report:
+
+- **LVS 0** on the merged run 48881681070 and on master's run of the
+  merge, 48895754185 (every LVS count 0; docs/AREA.md).
+- **`check_power_grid` in `src/pdn_cfg.tcl`**, run on VPWR and VGND in
+  `OpenROAD.GeneratePDN`: any violation it reports (an unconnected
+  shape, a short, any other type, net or layer) stops the flow, except
+  exactly the four VPWR shorts of D-055. On both runs it logged those four
+  and nothing else on VPWR, and VGND passed outright.
+- **Attempt 2's IR-drop step** (run 48849707575, D-055, before the step
+  was turned off): `57-openroad-irdropreport/openroad-irdropreport.log`
+  lists four PSM-0043 shorts on VPWR (the same four boxes) and the
+  PSM-0069 that stopped it; no unconnected shape. It stopped on VPWR, so
+  it never analysed VGND; VGND's evidence is the two items above.
+
+The old flow's IR-drop report on the same stripes (run 48820628745,
+`t84-old`, not merged) gave a worst drop of 0.23 mV.
+
 ### 8. Mutation
 
 `tools/mutate.py` makes single-line faults in `src/` (operator swaps,

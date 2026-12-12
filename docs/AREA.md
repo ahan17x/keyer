@@ -664,6 +664,14 @@ outright. LibreLane's metric `design__power_grid_violation__count` is 4
 (VPWR 4, VGND 0), counted from its own report of the same check, not
 fatal (`ERROR_ON_PDN_VIOLATIONS` false).
 
+Connectivity, in place of the IR-drop report (off, D-055) that the post's
+FAQ asks to read after an SRAM power fix (FACTS C14): LVS 0 on this run;
+the check above, which stops the flow on any unconnected shape and passed
+with only the four known shorts; and attempt 2's IR-drop step (48849707575),
+whose log lists the same four VPWR shorts and no unconnected shape (it
+stopped on VPWR before VGND). docs/VERIFICATION.md, layer 7, has the
+details.
+
 Corners repaired (Ahan's condition 3): `resolved.json` has `STA_CORNERS`
 fast, slow and typical and `RSZ_CORNERS`, `CTS_CORNERS`, `PNR_CORNERS`
 null, so the resizer and CTS steps use `STA_CORNERS` (FACTS T22). The logs
