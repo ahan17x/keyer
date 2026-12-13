@@ -185,9 +185,120 @@ path: it is the first real WaveForms file for the parsers (section 3).
 
 ## 3. The AD3 on its own
 
-Being written (session 10, step 3). It will cover the scripted captures
-(`tools/ad3_capture.py`), the Protocol and Pattern Generator steps, and
-the settings for a one-minute melody.
+The AD3 works without the Dock. The WaveForms help bundled with 3.24.4 is
+the source for every step (FACTS M15 to M17). Do this the first time the
+AD3 is plugged in, before it watches the Keyer.
+
+### 3.1 The SDK sees the device
+
+```sh
+.venv/bin/python tools/ad3_capture.py info
+```
+You should see `dwf 3.24.4 (...)` and `devices: 1` with `Analog
+Discovery 3` and its serial number.
+
+As of 2026-12-13 it shows `devices: 0` and `Adept NOK ...
+dmgrEnumDevicesEx ERC: 3090`, although macOS lists the Digilent USB
+device. Two things to try, in order:
+1. Open WaveForms and check it finds the AD3.
+2. If macOS has blocked WaveForms or `dwf.framework`, allow it in
+   System Settings > Privacy & Security ("Allow Anyway"; FACTS M15).
+
+`/Library/Frameworks/dwf.framework` is not installed. The tool uses the
+copy inside WaveForms.app; the help says either works.
+
+### 3.2 GUI capture 1: UART at 31,250 baud from Protocol, recorded by Logic
+
+Can the Logic Analyzer watch a pin that another instrument drives? Yes.
+The help says that with Protocol's "Debug with Logic Analyzer" option on,
+"the Logic Analyzer can be used to investigate the signals", but Protocol
+then only sends and no longer receives (FACTS M17). Patterns and Logic
+are separate instruments on the same DIO pins: Logic marks a channel
+used twice with an asterisk in its Pin column.
+
+The procedure:
+1. Welcome page > Protocol > UART. Set TX = DIO 0, Rate = 31250,
+   Bits = 8, Parity = None, Stop = 1, Polarity = Standard,
+   TXFormat = number, Ending = nothing. Turn on "Debug with Logic
+   Analyzer".
+2. Welcome page > Logic. Add > Signal DIO 0, then Add > UART interpreter
+   with Data = DIO 0, Baud = Manual, Rate = 31250, Bits 8, Parity None.
+3. In Logic, set Mode = Record, Rate = 500 kHz, Samples = 100k (0.2 s),
+   Trigger = Normal on DIO 0 falling. Press Run.
+4. In Protocol, send `0x90 0x3C 0x64`.
+5. Logic shows three bytes decoded as 90 3C 64. Each bit is 32 us long
+   (16 samples).
+6. File > Export: Data, CSV, with comments and headers on. Save as
+   `captures/gui_uart.csv`.
+
+```sh
+.venv/bin/python tools/ad3_capture.py decode captures/gui_uart.csv --uart 0 --baud 31250
+```
+You should see three lines: `90`, `3C`, `64`, with no framing errors.
+
+### 3.3 GUI capture 2: a 440 Hz square from Patterns, recorded by Logic
+
+1. Welcome page > Patterns. Add > Signal DIO 1, Type = Clock,
+   Frequency = 440 Hz, Duty = 50%, Output = PP. Press Run.
+2. In Logic, add DIO 1. Set Mode = Record, Rate = 500 kHz,
+   Samples = 500k (1 s), Trigger = None. Press Run.
+3. Export as in 3.2, to `captures/gui_440.csv`.
+
+```sh
+.venv/bin/python tools/ad3_capture.py decode captures/gui_440.csv --freq 1
+```
+You should see about 439 periods and a mean of 440.00 Hz. A single
+period comes out within a sample (2 us) of 2272.7 us.
+
+Send me both CSV files. The help doesn't show the Logic Analyzer's
+column layout (FACTS M15), so the reader in `tools/ad3_capture.py` was
+written to accept both layouts it may take. These files are the check
+against a real export.
+
+### 3.4 The same captures, scripted
+
+```sh
+.venv/bin/python tools/ad3_capture.py record -o captures/sdk_uart.vcd --seconds 0.05 --stim uart:0:31250:90,3C,64
+.venv/bin/python tools/ad3_capture.py decode captures/sdk_uart.vcd --uart 0
+.venv/bin/python tools/ad3_capture.py record -o captures/sdk_440.vcd --seconds 1 --stim square:1:440
+.venv/bin/python tools/ad3_capture.py decode captures/sdk_440.vcd --freq 1
+```
+`record` reports `lost 0, corrupt 0`. It fails (exit status 1) if any
+sample is lost or corrupt, or if fewer samples arrive than asked for. The
+first decode shows 90 3C 64. The second shows 440.0000 Hz: the stimulus
+is the 100 MHz base clock divided by 113,636, which is 440.0014 Hz.
+These commands also check that Digital-In records a pin Digital-Out
+drives, with no jumper (FACTS M16). Until the AD3 has been seen on the
+SDK, that is from the manual only.
+
+The VCD files open in PulseView or GTKWave, and sigrok can decode them:
+`sigrok-cli -i captures/sdk_uart.vcd -P uart:rx=dio0:baudrate=31250`.
+
+### 3.5 Settings for a melody of up to one minute
+
+Record mode at 500 kS/s on DIO 0-7 (8-bit samples), no trigger, started
+before the Keyer is told to play:
+`ad3_capture.py record --seconds 65 -o captures/melody.vcd`.
+
+- **Mode.** Record, because Single fills the device buffer, which holds
+  far less than a minute. Record streams over USB at "about 1M
+  samples/sec" (FACTS M15).
+- **Rate.** 500 kS/s is half that limit, leaving margin for a busy USB
+  bus.
+- **What it resolves.** At 500 kS/s:
+  - A MIDI bit (32 us) gets 16 samples, against the 1% rate tolerance
+    of MIDI (FACTS M10).
+  - A buzzer edge lands within 2 us. A 440 Hz period of 2272.7 us is then
+    within 0.09%, or 1.5 cents, per period. Averaged over a 200 ms note
+    (88 periods), that is under 0.02 cent.
+  - The WS2812 bits (about 1.25 us) cannot be resolved. The LED frames
+    are checked on the model and in the cocotb tests; on the bench they
+    are only seen.
+- **Size.** 65 s x 500k = 32.5 M samples = 32.5 MB in memory. The VCD
+  keeps only transitions.
+- **Proof.** The capture is good only with `lost 0, corrupt 0`. If USB
+  loses samples, the fallback is 250 kS/s: 8 samples a MIDI bit, and 3
+  cents per buzzer period.
 
 ## 4. Evening 2: the melody
 
