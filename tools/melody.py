@@ -235,6 +235,24 @@ def test_notes():
             N(0.560, 0.200, 57, 100), N(0.760, 0.150, 74, 110), N(0.950, 0.500, 65, 70)]
 
 
+EVENT_SIZE = {0: {1: 10, 2: 6, 3: 8}, 1: {}}
+
+
+def events(stream, tid):
+    """Split a thread's byte stream into its events (fw/melody.s formats:
+    thread 0 types 1, 2, 3 and the end byte; thread 1 six-byte segments and
+    the end byte)."""
+    out, i = [], 0
+    while i < len(stream):
+        b = stream[i]
+        n = 1 if b >= 0x80 else EVENT_SIZE[tid].get(b, 6 if tid else None)
+        if n is None:
+            raise ValueError("thread %d: no event type %d at byte %d" % (tid, b, i))
+        out.append(stream[i:i + n])
+        i += n
+    return out
+
+
 # ---- streaming ----------------------------------------------------------------------
 
 async def play(host, plan, log=print):
@@ -246,19 +264,26 @@ async def play(host, plan, log=print):
     await host.stop()
     await host.load_program(words)
     await host.set_pc(1, syms["t1_init"])
-    s0, s1 = list(plan["ev0"]), list(plan["ev1"])
-    await host.write(_inbox(0), s0[:PIPE])
-    await host.write(_inbox(1), s1[:PIPE])
-    s0, s1 = s0[PIPE:], s1[PIPE:]
+    q = {0: events(plan["ev0"], 0), 1: events(plan["ev1"], 1)}
+
+    async def top_up(tid, free):
+        """Whole events only: a thread never waits on the rest of an event
+        whose first bytes it has popped (that wait would move its edges
+        with no flag)."""
+        out = []
+        while q[tid] and len(out) + len(q[tid][0]) <= free:
+            out += q[tid].pop(0)
+        if out:
+            await host.write(_inbox(tid), out)
+
+    await top_up(0, PIPE)
+    await top_up(1, PIPE)
     await host.run(3)
     flags = {0: [], 1: []}
-    while s0 or s1:
+    while q[0] or q[1]:
         lv = await host.levels()
-        for tid, s in ((0, s0), (1, s1)):
-            free = PIPE - lv[2 * tid]
-            if s and free > 0:
-                await host.write(_inbox(tid), s[:free])
-                del s[:free]
+        for tid in (0, 1):
+            await top_up(tid, PIPE - lv[2 * tid])
             if lv[1 + 2 * tid]:
                 flags[tid] += await host.read(_outbox(tid), lv[1 + 2 * tid])
     deadline = time.time() + plan["midi"][-1]["cycle"] / CLOCK_HZ + 5

@@ -105,7 +105,7 @@ t0_prep:
         ldi   r3, 3             ; three bytes (b0 is in r0 now)
         rcr   r0                ; C = the start bit
 t0_wait:
-        waitd 1
+        waitd 1                 ; timing: waits on the host's next event (the pops above); late is reported by the RDT check (0xE0)
         djnz  r2, t0_wait
 midi_bit:
         wrc   MIDI              ; two slots after the tick
@@ -129,7 +129,7 @@ midi_bit:
 t0_switch:
         pop   r5                ; the new mode, read now, used at the tick
 t0_sw_wait:
-        waitd 1
+        waitd 1                 ; timing: waits on the host's next event (the pops above)
         djnz  r2, t0_sw_wait
         call  led_frame
         bra   t0_event
@@ -153,7 +153,7 @@ led_frame:
         beq   lf_mode
 lf_shift:
         shl   r7
-        djnz  r6, lf_shift      ; r7 = 1 << k
+        djnz  r6, lf_shift      ; r7 = 1 << k; bound 7
 lf_mode:
         cmpi  r5, 0
         beq   lf_go
@@ -163,7 +163,7 @@ lf_go:
         ldih  r7, 1             ; the end marker above LED 7
         ldi   r1, 0             ; chunk phase: 0 = the next chunk starts an LED
         ldi   r0, 2
-        waitd 1                 ; the next grid tick: the frame's time origin
+        waitd 1                 ; the next grid tick: the frame's time origin. timing: the pops above take bytes of the event already popped from, which the host pushes whole (tools/melody.py, events)
         sett  r0                ; bit timer, one tick per slot
         bra   ws_led
 ws_bit:

@@ -228,3 +228,14 @@ def test_play_streams_in_time():
     flags = kh.run_sync(melody.play(host, plan))
     assert flags == {0: [0], 1: [0]}
     assert host.u.bytes == [b for m in plan["midi"] for b in m["bytes"]]
+
+
+def test_events_split_whole():
+    plan = melody.compile_notes(melody.test_notes())
+    for tid, key in ((0, "ev0"), (1, "ev1")):
+        ev = melody.events(plan[key], tid)
+        assert [b for e in ev for b in e] == plan[key]
+        assert all(len(e) <= melody.PIPE for e in ev)
+        assert ev[-1] == [0xFF if tid == 0 else 0x80]
+    with pytest.raises(ValueError):
+        melody.events([7, 0, 0], 0)
