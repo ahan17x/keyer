@@ -783,3 +783,52 @@ In progress; the entry is completed at the end of the session.
 - Next: after the first push, copy the runner's `sigrok-cli` and
   `libsigrokdecode4` versions from the `Versions` step into FACTS M51; the
   melody test adds its MIDI case to `test/sigrok_cases.json`.
+
+## 2026-12-11 to 2026-12-13 (session 10: hardware bring-up for the demo, D-057; the chip is frozen)
+
+Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
+(`git diff origin/master..HEAD` on those paths is empty).
+
+- Housekeeping: the stale `git am` of 2026-10-02 removed without
+  `--abort`. Two subagent branches merged: tapmelody (tools/tapmelody.py,
+  FACTS M20-M30, BUGS 65) and sigrok (verification layer 10, BUGS 66-70
+  renumbered, FACTS M40-M53). BUGS 71: `miter_cex.py` assumed CI's AIGER
+  input order (Homebrew Yosys differs). BUGS 72: make's `%: %.sh` rule had
+  made a stray `fpga/alhambra2/sim`.
+- Tang Primer 25K port (`fpga/tangprimer25k`, open flow: Yosys 0.71
+  `synth_gowin -nolutram -noalu`, nextpnr-himbaechel, gowin_pack): 4,782
+  LUT4 of 23,040, 1,412 DFF, 5 of 56 BSRAM, 80.4 MHz against 50.
+  UART-to-SPI bridge in the wrapper; `keyerhost.py --serial PORT` drives
+  it. Post-synthesis netlist simulation 13 pass / 10 skip / 0 fail after
+  behavioural models of the GW5A block RAMs (BUGS 73); the bridge RTL at
+  434 clocks a bit, 2 of 2. BUGS 74 (Yosys 0.69 ALU netlist, not
+  reproducible on 0.71; kept -noalu), 75 (a Homebrew tcl-tk upgrade broke
+  Yosys). FACTS M1-M10, S33-S40. Blinky in `blinky/`.
+- `docs/BENCH.md`: wiring (Dock pin, Keyer pin, device, AD3 channel),
+  WS2812 data level (3.3 V is below 0.7 VDD at 5 V, FACTS M13: what to do),
+  both USB-C ports, evening-1 and evening-2 checklists with commands and
+  what to see. `tools/bench.py`: OLED text (fw/i2c_master.s, SSD1306 init
+  from the datasheet, FACTS M11, M12, our own 5x7 font), LEDs and a tone
+  (fw/melody.s), tested on the golden model (5 of 5).
+- AD3: WaveForms 3.24.4 and its SDK are installed and the AD3 is on USB,
+  but the SDK enumerates 0 devices ("Adept NOK, dmgrEnumDevicesEx ERC:
+  3090"); asked Ahan to open WaveForms and allow it in Privacy & Security.
+  `tools/ad3_capture.py` (record mode at 500 kS/s, UART pattern or square
+  stimulus on Digital-Out, VCD out, lost/corrupt checks, a WaveForms CSV
+  reader for both column layouts it may take) and the GUI steps (BENCH 3),
+  all from the bundled help and SDK manual (FACTS M15-M17, S43, S44); 7
+  tests on synthetic samples, sigrok reads our VCD. Not run on the device.
+- Melody: `fw/melody.s` (136 words; thread 0 MIDI on a 1600-cycle grid
+  plus the LED stick, thread 1 the buzzer in segments), `tools/melody.py`
+  (note list to event streams, with the cycle of every MIDI start bit and
+  buzzer edge; offsets measured on the model), `tools/ad3_report.py`
+  (capture vs plan, MIDI bytes to .mid via tapmelody). `test_melody.py`:
+  on a made-up sequence every MIDI byte and start bit, every buzzer edge
+  and every WS2812 frame equals the plan to the cycle; resampled at
+  500 kS/s every edge within 2 us; sigrok's uart+midi decoders agree; the
+  streamer keeps up at 1 ms per transaction. BUGS 76, 77 (firmware faults
+  the first model run found), 78 (split events; the static timing check
+  led to it). The sigrok workflow runs the bench tools' sigrok tests.
+- Not done here: nothing has run on the board (it arrives today); the AD3
+  is not seen by the SDK; the AD3 reference manual (DIO limits) is behind
+  Digilent's bot check, asked of Ahan.

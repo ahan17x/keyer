@@ -1,6 +1,6 @@
 # Handoff: state of the project and the next task
 
-Updated 2026-12-11 (Claude Code session 9, ended). This is the first file a
+Updated 2026-12-13 (Claude Code session 10, ended). This is the first file a
 session reads. Keep it short: what exists, what is decided, what is open,
 what to do next.
 
@@ -102,10 +102,42 @@ will carry (C5, C11). There is no Tiny Tapeout submission of ours.
 - `rtl-freeze` is tagged on 6e2837f (check 48895753701 green on it). From the tag on, nothing under `src/*.v` or `info.yaml`
   changes (D-056).
 - All side branches deleted; only `master` remains.
-- `.git/rebase-apply` holds a stale `git am` from 2026-10-02, not from
-  session 9: ask Ahan before aborting it. `gdstk` is installed in `.venv`.
+- `gdstk` is installed in `.venv`. (The stale `git am` of 2026-10-02 was
+  removed in session 10, without `--abort`.)
+
+## Where session 10 left it (hardware bring-up for the demo, D-057)
+
+The chip is frozen; session 10 changed nothing under `src/`, `info.yaml`,
+`src/config.json` or `macro/`.
+
+- `fpga/tangprimer25k`: Keyer and a UART-to-SPI bridge on the Tang Primer
+  25K Dock, open flow, tested after synthesis (README there).
+  `keyerhost.py --serial PORT` talks to it.
+- `docs/BENCH.md`: wiring, the evening-1 checklist (blinky first, then
+  `id`, `selftest`, OLED, LEDs, tone, one AD3 capture), the AD3 on its own
+  (section 3) and the evening-2 melody checklist (section 4).
+- `tools/bench.py`, `tools/melody.py`, `tools/ad3_capture.py`,
+  `tools/ad3_report.py`, `fw/melody.s`: tested on the golden model and on
+  synthetic captures only. Nothing has run on the board or the AD3 yet.
+- Open with Ahan: the AD3 is not seen by the SDK (BENCH 3.1); the AD3
+  reference manual for the DIO input limits (he downloads it); his melody
+  take (until it arrives, tests use the made-up sequence; no notes from an
+  existing song anywhere in the repo).
 
 ## Next tasks, in order
+
+0. **Bench results** (session 11 first): read what Ahan reports from
+   evening 1 and 2. A difference between the board and the model is
+   either a bench problem (wiring, levels, the bridge) or reopens the
+   freeze: if anything points at the RTL, stop and tell Ahan. Put real
+   captures (`captures/`, not in git) through `ad3_report.py`; record the
+   figures in BENCH and VERIFICATION. Check the CSV reader against his
+   first real WaveForms export (FACTS M15). FACTS rows for the AD3 manual
+   once he gives its path.
+0b. **README for the docs session**, in this order: what Keyer is; the
+   demo (melody audio and the bench video); protocols and how each was
+   checked; the verification story, including where the AI's own checks
+   failed (BUGS); honest limits.
 
 1. **Die art** (D-056): only if Ahan sends an image by 2026-12-14. One
    branch run that changes `src/config.json`/`macro/` only, by a session
