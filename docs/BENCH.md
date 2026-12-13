@@ -1,0 +1,194 @@
+# Bench: Keyer on the Tang Primer 25K, with the AD3
+
+The bring-up and demo bench for the FPGA build of the frozen chip
+(`fpga/tangprimer25k`, DECISIONS D-057). Each step gives the exact command
+and what you should see. Pins come from Sipeed's Dock schematic
+(docs/FACTS.md M1, M2, M14). Firmware pin numbers are the chip's
+(docs/isa.md: uio 0-7, ui 8-15, uo 16-23).
+
+Python commands use the repo's venv (`.venv/bin/python`), which has
+pyserial. Replace `PORT` with the Dock's serial port from step 1.3.
+
+## 1. Wiring
+
+Wire with both USB cables unplugged. The Dock's debugger USB-C and the
+AD3's USB-C take both of the Mac's USB-C ports. The Dock's USB-A port is
+not used.
+
+Each PMOD (J4, J5, J6) has +3V3 on pins 1 and 2 and GND on pins 3 and 4.
+On the 2x20 header J3, pin 11 is +5V and pin 12 is GND.
+
+| Dock pin | Keyer pin | Device pin | AD3 | Notes |
+|---|---|---|---|---|
+| J4-1 (+3V3) | | OLED VCC | | the SSD1306 module runs on 3.3 V |
+| J4-3 (GND) | | OLED GND | | |
+| J4-7 (B11) | uio2 = pin 2, SCL | OLED SCL | DIO 3 | `fw/i2c_master.s` |
+| J4-8 (B10) | uio3 = pin 3, SDA | OLED SDA | DIO 4 | |
+| J3-11 (+5V) | | stick 5V / VDC | | see 1.1 for the data level |
+| J3-12 (GND) | | stick GND | | |
+| J5-5 (L5) | uo2 = pin 18, WS | stick DIN | DIO 2 | `fw/melody.s` |
+| J5-6 (K5) | uo3 = pin 19, MIDI | (none) | DIO 0 | MIDI bytes at logic level: the AD3 is the "receiver" |
+| J5-7 (K11) | uo4 = pin 20, BUZ | buzzer +, through 470 ohms | DIO 1 | see 1.2 |
+| J5-3 (GND) | | buzzer - | | |
+| J5-4 (GND) | | | GND (ground, the AD3's black wire) | one ground for everything |
+| J5-12 (A10) | heartbeat | | (DIO 5, optional) | about 1.5 Hz square while the clock runs |
+
+The host SPI is not on any pin. It goes through the USB serial port, via
+the bridge in the bitstream.
+
+### 1.1 WS2812 data level
+
+The WS2812B datasheet asks for a data high of at least 0.7 x VDD (FACTS
+M13). With the stick on 5 V that is 3.5 V, and the FPGA drives 3.3 V,
+which is out of spec by 0.2 V. It cannot damage anything, because the
+input is rated to VDD + 0.5 V, and it often works anyway. What to do:
+
+1. Tonight: run the stick on +5V (J3-11) at low brightness (the default
+   colour is 8 of 255) and run step 2.6.
+2. If the colours are wrong, flicker or the far LEDs misbehave, this is
+   the likely cause. The in-spec fixes:
+   - a 74AHCT125 or 74HCT245 buffer powered from 5 V between J5-5 and
+     DIN (its input threshold suits 3.3 V);
+   - lowering the stick's supply, so that 0.7 x VDD falls under 3.3 V
+     (VDD at most 4.7 V). One silicon diode in series with the 5 V gives
+     about 4.3 V. That diode drop is a typical figure, not from a fetched
+     document, so measure it with the AD3's scope before relying on it.
+   - Do not run the stick from 3.3 V: that is below the datasheet's
+     3.5 V minimum supply.
+
+### 1.2 Buzzer
+
+A passive buzzer is driven with a square wave. The FPGA pin is set to
+8 mA drive (`DRIVE=8` in the .cst). A bare passive buzzer can draw more
+than that, so put 470 ohms in series: 3.3 V / 470 ohms = 7 mA. A louder
+tone needs a transistor.
+
+If the buzzer is a 3-pin module (S, +, -) with its own transistor, wire
+S to J5-7, + to J4-1 (+3V3) and - to GND, with no resistor.
+
+## 2. Evening 1: bring-up
+
+### 2.1 The board works: blinky (decides whether you keep it)
+
+For this step only, move the buzzer (with its resistor) to J4-5 and GND.
+Plug the Dock's debugger USB-C into the Mac.
+
+```sh
+openFPGALoader -b tangprimer25k --detect
+```
+You should see a GW5A-25 found on the JTAG chain. If it isn't found,
+check that the cable is in the debugger port (not the USB-A host port).
+`openFPGALoader --scan-usb` should list an FTDI-like device; the
+debugger emulates an FT2232 (FACTS M6).
+
+```sh
+bash fpga/tangprimer25k/blinky/build.sh
+openFPGALoader -b tangprimer25k fpga/tangprimer25k/blinky/build/blinky.fs
+```
+You should see the build end with `Max frequency ... (PASS at 50.00 MHz)`
+and a `blinky.fs` of about 6 MB, then the load run to 100% with no error.
+Then the buzzer clicks about three times a second: J4-5 is a 1.5 Hz
+square, and a passive buzzer clicks on each edge. Holding S1 stops the
+clicks, because S1 freezes the counter.
+
+If it loads but nothing clicks, check the buzzer with the AD3 (WaveForms,
+StaticIO, DIO on J4-5) before deciding. If it doesn't load at all after
+the checks above, that is grounds for the return (open by 2027-01-31).
+
+Move the buzzer back to J5-7 afterwards.
+
+### 2.2 Load Keyer
+
+```sh
+bash fpga/tangprimer25k/build.sh
+openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs
+```
+The build takes about 40 s and prints
+`Timing: ... 80.4 MHz achieved, 50.0 MHz required` and
+`Block RAM ... 5 of 56`. The load is lost at power-off. Add `-f` to write
+the flash instead.
+
+### 2.3 Find the serial port and talk to the chip
+
+```sh
+ls /dev/cu.usb*
+```
+If two ports appear for the Dock, try each in the next command; the right
+one answers.
+
+```sh
+.venv/bin/python tools/keyerhost.py --serial PORT id
+```
+You should see `id 0x4B version 3`. "bridge: 0 of 3 bytes before the
+timeout" means the wrong port or no bitstream; load step 2.2 again.
+
+### 2.4 Self-test
+
+```sh
+.venv/bin/python tools/keyerhost.py --serial PORT selftest
+```
+You should see `selftest passed, ISA version 3`. This is the first test
+of the GW5A block RAMs themselves: all 256 program words are written and
+read back, and 40 bytes go through the FIFOs and back.
+
+### 2.5 OLED text
+
+```sh
+.venv/bin/python tools/bench.py --serial PORT oled "HELLO KEYER"
+```
+You should see `oled: 10 writes ACKed` and HELLO KEYER on the top line
+of the display. If you get "no ACK", check SCL and SDA aren't swapped,
+check power, then try `--addr 3D`. For a 128x32 module, add `--height 32`.
+If every other line shows, the module wants the other COM setting
+(FACTS M12): tell me.
+
+### 2.6 LEDs
+
+```sh
+.venv/bin/python tools/bench.py --serial PORT leds
+.venv/bin/python tools/bench.py --serial PORT leds --count 3 --grb 0 0 8
+```
+You should see `leds: frame sent (00)`; first all 8 LEDs dim red, then
+LEDs 0-2 dim blue and the rest off. Colours are green, red, blue (the
+WS2812's order). Wrong colours or flicker: see 1.1.
+
+### 2.7 Buzzer tone
+
+```sh
+.venv/bin/python tools/bench.py --serial PORT tone
+.venv/bin/python tools/bench.py --serial PORT tone --hz 523.25 --seconds 1
+```
+You should see `tone: 440.000 Hz for 2.00 s` and hear A4 for 2 s, then
+`tone: 523.250 Hz for 1.00 s` and hear C5. The frequency printed is the
+exact one the firmware's timer gives.
+
+### 2.8 One AD3 capture, decoded in WaveForms
+
+This captures the OLED's I2C (the AD3's DIO 3 and 4 are already on SCL
+and SDA).
+
+1. Plug in the AD3 and open WaveForms. The device should show as
+   Analog Discovery 3. If it doesn't, stop here and tell me what the
+   device dialog shows.
+2. Open Logic. Add an I2C interpreter: SCL = DIO 3, SDA = DIO 4.
+3. Set the trigger to the I2C start (or DIO 3 falling edge), Mode Single,
+   Rate 10 MHz, Samples about 1 M (100 ms).
+4. Press Single, then run step 2.5 again.
+
+You should see the first write decoded as start, address 3C write, ACK,
+then data 00 AE D5 80 A8 3F ... AF, then stop. That is the SSD1306 start-up
+sequence (`tools/bench.py`, `oled_init_cmds`).
+
+Save it with File > Export > CSV, with the header option on, as
+`captures/oled_i2c.csv` (`captures/` is ignored by git). Send me the
+path: it is the first real WaveForms file for the parsers (section 3).
+
+## 3. The AD3 on its own
+
+Being written (session 10, step 3). It will cover the scripted captures
+(`tools/ad3_capture.py`), the Protocol and Pattern Generator steps, and
+the settings for a one-minute melody.
+
+## 4. Evening 2: the melody
+
+Being written (session 10, step 4).

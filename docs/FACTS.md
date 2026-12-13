@@ -18,10 +18,10 @@ without a row here with a fetched source. A fact from memory is entered as
 - `unverified`: no primary source could be reached; the row says what was
   relied on instead. A fetched secondary source is still `unverified`.
 
-**Count (session 10).** 139 rows: 113 verified, 4 computed (E7, E14, P2,
+**Count (session 10).** 145 rows: 119 verified, 4 computed (E7, E14, P2,
 M25), 21 unverified (E1 to E6, E9 to E11, E13, P1, P3, P7, P8, O3, O5 to
-O8, G4, M29), and P6, which is not an external fact. 50 sources (S1 to
-S40, S50 to S54, S70 to S74). Section 9 was written by three sessions at
+O8, G4, M29), and P6, which is not an external fact. 54 sources (S1 to
+S44, S50 to S54, S70 to S74). Section 9 was written by three sessions at
 once (ids M1 on, M20 on, M40 on; sources S33 on, S50 on, S70 on); gaps in
 the numbering are deliberate.
 
@@ -73,6 +73,10 @@ the commit that added this file.
 | S38 | Sipeed's examples at `sipeed/TangPrimer-25K-example` `27c1737b`: `UART/simple_uart/README.md`, `UART/simple_uart/src/top.cst`, `pmod_led/src/pmod_led.cst`, `litex/src/sipeed_tang_primer_25k.cst` | <https://github.com/sipeed/TangPrimer-25K-example> | fetched 2026-12-11 |
 | S39 | Yosys's Gowin library as installed on this Mac: `share/yosys/gowin/cells_sim.v`, `brams.txt`, `brams_map_gw5a.v`, `cells_xtra_gw5a.v` of the Homebrew bottles 0.69 and 0.71 | local files (`yosys-config --datdir`) | read 2026-12-11 |
 | S40 | This Mac: `yosys -V`, `nextpnr-himbaechel` (Homebrew 0.11.1), `pip show apycula`, `openFPGALoader -V` | local tool output | 2026-12-11 |
+| S41 | Solomon Systech, SSD1306 datasheet Rev 1.1 (April 2008) with the charge-pump application note Rev 0.4 (the copy Adafruit hosts) | <https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf> | fetched 2026-12-13; sha256 `d55f8753…`; text read with `pdftotext -layout` |
+| S42 | Worldsemi WS2812B datasheet (5 pages), the S9 address fetched again | <https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf> | fetched 2026-12-13; sha256 `670517e4…` |
+| S43 | Digilent WaveForms 3.24.4 help, bundled with the application: `doc/main.html` (sections 5.5 Export and 9 Installer), `doc/logic.html` | `/Applications/WaveForms.app/Contents/Resources/digilent/waveforms/doc/` | read 2026-12-13; sha256 main `0ca24e5e…`, logic `0c7b404a…` |
+| S44 | Digilent, "WaveForms SDK Reference Manual" (bundled with WaveForms 3.24.4), and the bundled Python samples `DigitalIn_Record.py`, `DigitalOut_Clock.py`, `Digital_Uart.py`, `dwfconstants.py` | `/Applications/WaveForms.app/Contents/Resources/SDK/` | read 2026-12-13; manual sha256 `49336722…` |
 | S50 | MIDI Manufacturers Association, "Standard MIDI Files 1.0" (RP001, revised February 1996, 84,070 bytes) | <https://midi.org/standard-midi-files-specification> ("Download": Google Drive file `1t4jcCCKoi5HMi7YJ6skvZfKcefLhhOgU`, downloaded without signing in) | fetched 2026-12-11; sha256 `fdb65bd5…62b8` |
 | S51 | MIDI Manufacturers Association, "MIDI 1.0 Detailed Specification", document version 4.2.1, revised February 1996 (550,787 bytes) | <https://midi.org/midi-1-0-core-specifications> (Google Drive file `1ewRrvMEFRPlKon6nfSCxqnTMEu70sz0c`, downloaded without signing in) | fetched 2026-12-11; sha256 `93cbd078…80c4` |
 | S52 | librosa 1.0.1 documentation: `librosa.pyin`, `librosa.load`, "Installation instructions", the general index | <https://librosa.org/doc/latest/api/generated/librosa.pyin.html> (and `librosa.load.html`, `install.html`, `genindex.html`) | fetched 2026-12-11; pyin page sha256 `33e49a97…681e`. The old address `doc/latest/generated/librosa.pyin.html` answers 404 |
@@ -243,8 +247,8 @@ the standard-cell liberty was fetched from the PDK's `dev` branch (S16).
 
 ## 9. The bench and the melody demo
 
-Rows M1 to M10: the Tang Primer 25K build (`fpga/tangprimer25k`) and the
-MIDI line format of the melody demo.
+Rows M1 to M16: the Tang Primer 25K build (`fpga/tangprimer25k`), the MIDI
+line format, the bench parts (OLED, WS2812) and the AD3.
 
 | # | Fact | Used at | Source | Source wording | Status |
 |---|---|---|---|---|---|
@@ -258,6 +262,13 @@ MIDI line format of the melody demo.
 | M8 | Yosys's Gowin simulation library declares SPX9, SP, DPX9 (in `cells_sim.v`) and DPX9B (in `cells_xtra_gw5a.v`) with ports only; its memory contract for the GW5A block RAM is `brams.txt` (clock enable, write modes 0 = keep the read data and 1 = new data, read data zero at start and on reset) and `brams_map_gw5a.v` (address in bits: AD[13:3] for 9-bit, AD[13:4] for 18-bit words with byte enables in AD[1:0]) | `fpga/tangprimer25k/gen_bram_models.py`, `sim_spx9.v`, `sim_dpx9b.v`, BUGS 73 | S39 | `module SPX9 (DO, DI, BLKSEL, AD, WRE, CLK, CE, OCE, RESET);` ... `endmodule` with only declarations; `rdwr no_change`; ``define addrbe(width, addr, w_be) (width < 18 ? addr : width == 18 ? {addr[13:4], 2'b00, w_be[1:0]} ...`` | verified (0.69 and 0.71) |
 | M9 | Tool versions of the Tang Primer build: Yosys 0.71+post (`5628c132`), nextpnr-himbaechel 0.11.1 (Homebrew), Apycula 0.36, openFPGALoader 1.2.0 | `fpga/tangprimer25k/README.md` | S40 | "Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572"; "Version: 0.36"; "openFPGALoader v1.2.0" | verified (local output) |
 | M10 | MIDI on the wire: 31.25 kbaud within 1%, asynchronous, a start bit (0), 8 data bits least significant first, a stop bit (1): 10 bits, 320 us a byte | `fw/melody.s` (`MIDI_DIV` 1600 cycles at 50 MHz = 32 us), `tools/melody.py`, `tools/ad3_report.py` | S51, "Hardware" | "The hardware MIDI interface operates at 31.25 (+/- 1%) Kbaud, asynchronous, with a start bit, 8 data bits (D0 to D7), and a stop bit."; "Bytes are sent LSB first." | verified. The pin carries the bytes at logic level; MIDI's current loop (and a DIN socket) is not built here |
+
+| M11 | SSD1306 over I2C: slave address 0111100, or 0111101 with SA0 (the D/C# pin) high; after the address, a control byte of Co and D/C# then six zeros: D/C# = 0 makes the following bytes commands, 1 makes them display data | `tools/bench.py` (`OLED_ADDR` 0x3C, `CTRL_CMD` 0x00, `CTRL_DATA` 0x40), `docs/BENCH.md` | S41, 8.1.5 "MCU I2C Interface" | "Either “0111100” or “0111101”, can be selected as the slave address of SSD1306. D/C# pin acts as SA0"; "A control byte mainly consists of Co and D/C# bits following by six “0” ‘s." | verified |
+| M12 | SSD1306 start-up: the application note's initialisation flow (A8h mux, D3h offset, 40h start line, A0h/A1h, C0h/C8h, DAh COM pins, 81h contrast, A4h, A6h, D5h 80h, 8Dh 14h charge pump, AFh on); 20h sets the addressing mode, 21h the column window, 22h the page window; a page byte has its least significant bit on the top row | `tools/bench.py` (`oled_init_cmds`, `oled_stream`, `glyph_columns`) | S41, application note figure 2 and 2.1; datasheet 10.1.3 to 10.1.5, 10.1.18 | "8Dh ; Charge Pump Setting 14h ; Enable Charge Pump AFh; Display ON"; "Set COM Pins hardware configuration DAh, 02"; "COM sequence (Split) is under command setting: DAh, 12h" | verified; DAh 12h for a 64-row module is the datasheet's alternative COM configuration, which these modules use (unverified per module: `--height 32` uses 02h) |
+| M13 | WS2812B data input: VIH is at least 0.7 VDD and VIL at most 0.3 VDD (characteristics given at VDD 4.5 to 5.5 V); absolute maximum VDD +3.5 to +5.3 V and input voltage -0.5 V to VDD + 0.5 V | `docs/BENCH.md` (the data level) | S42, "Absolute Maximum Ratings", "Electrical Characteristics" | "VIH DIN，SET 0.7VDD"; "Power supply voltage VDD +3.5~+5.3"; "Input voltage VI -0.5～VDD+0.5" | verified: at VDD = 5 V a 3.3 V high is below 3.5 V, out of spec |
+| M14 | The Dock's 2x20 header J3 has +5V on pin 11 and GND on pin 12 | `docs/BENCH.md` (power for the WS2812 stick) | S33, sheet 1, connector J3 | "11 12 +5V GND" | verified |
+| M15 | WaveForms exports data as CSV, tab-delimited TXT or NI TDMS, optionally with comment and header lines (marked with #) and a time or frequency label column; the Logic Analyzer's Record mode streams over USB at about 1 M samples/s; on macOS the `dwf.framework` inside WaveForms.app carries the Adept Runtime and can be used from scripts in place or from /Library/Frameworks | `tools/ad3_capture.py` (CSV reader, the library path, the rate chosen), `docs/BENCH.md` | S43, main 5.5 and 9; logic "Mode" | "The data can be saved as CSV (comma separated values), TXT (tab delimited values) and NI TDMS format."; "at about 1M samples/sec"; "This contains the dwf library and Adept Runtime" | verified. The columns of a Logic Analyzer CSV are not described: the reader is written to tolerate both forms it may take (to check on a real file) |
+| M16 | The AD3's DIO pins are shared by Digital-IO, Digital-Out and Digital-In, so Digital-In records a pin that Digital-Out drives; the SDK's protocol (UART) functions use both Digital-Out and Digital-In; record mode is `acqmodeRecord` = 3 with `FDwfDigitalInStatusRecord` reporting available, lost and corrupt samples | `tools/ad3_capture.py` (UART as a Digital-Out pattern so that Digital-In stays free; the lost/corrupt check) | S44, sections 8 and 13; `dwfconstants.py`; `DigitalIn_Record.py` | "The digital IO signals are shared in the device between Digital-IO, Out and In functions."; "The Digital-Out is used to generate the output signals and the Digital-In to capture the received data."; `acqmodeRecord = c_int(3)` | verified from the documents; the shared-pin capture is to be seen on the device |
 
 Rows M20 to M30: the melody recorder, `tools/tapmelody.py`.
 

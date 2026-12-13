@@ -29,3 +29,4 @@ fpga/tangprimer25k/blinky/build/
 test/ser_unit/build/
 formal/ser_*/
 formal/ser/
+captures/
