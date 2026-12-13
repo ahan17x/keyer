@@ -375,11 +375,14 @@ def test_help(cmd, capsys):
 
 def test_record_window_builds_when_a_display_exists(monkeypatch):
     tk = pytest.importorskip("tkinter")
-    try:
-        r = tk.Tk()
-        r.destroy()
-    except tk.TclError:
-        pytest.skip("no display")
+    # a process that may not open windows (no window-server access on
+    # macOS) is killed by Tk with SIGTRAP, not given a TclError: try in a
+    # child process first (BUGS 79)
+    import subprocess
+    probe = subprocess.run([sys.executable, "-c", "import tkinter; tkinter.Tk().destroy()"],
+                           capture_output=True, timeout=60)
+    if probe.returncode != 0:
+        pytest.skip("Tk cannot open a window here (status %d)" % probe.returncode)
     monkeypatch.setattr(tk.Tk, "mainloop",
                         lambda self, n=0: (self.update(), self.destroy()))
     assert tm.main(["record"]) == 0
