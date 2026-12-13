@@ -119,7 +119,9 @@ The chip is frozen; session 10 changed nothing under `src/`, `info.yaml`,
 - `tools/bench.py`, `tools/melody.py`, `tools/ad3_capture.py`,
   `tools/ad3_report.py`, `fw/melody.s`: tested on the golden model and on
   synthetic captures only. Nothing has run on the board or the AD3 yet.
-- Open with Ahan: the AD3 is not seen by the SDK (BENCH 3.1); the AD3
+- AD3 captures come from the WaveForms app (`tools/wf_capture.sh`; the
+  SDK sees no device on this Mac, BUGS 80). Open with Ahan: saving the
+  bench workspace `tools/wf/keyer_bench.dwf3work` (BENCH 3.1); the AD3
   reference manual for the DIO input limits (he downloads it); his melody
   take (until it arrives, tests use the made-up sequence; no notes from an
   existing song anywhere in the repo).

@@ -829,6 +829,17 @@ Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
   streamer keeps up at 1 ms per transaction. BUGS 76, 77 (firmware faults
   the first model run found), 78 (split events; the static timing check
   led to it). The sigrok workflow runs the bench tools' sigrok tests.
+- AD3, later on 2026-12-13: the SDK still saw 0 devices with Claude's
+  sandbox off and in Ahan's own Terminal (`tools/ad3_probe.py`), while
+  the app connects: SDK route dropped (BUGS 80). The app's command line
+  and Script tool (FACTS M18) drive it instead: `tools/wf_capture.sh NAME
+  SECONDS` records and exports CSV to `captures/wf/`, run on the AD3 (a
+  bench workspace with the Logic channels is saved once from the GUI).
+- The full suite (`check_all.sh`, run in the background): every stage
+  passed (cocotb 78 of 78, all formal) except pytest, which died with
+  SIGTRAP in the Tk test (BUGS 79, fixed); pytest rerun on its own.
+- Commits from here carry no AI attribution trailer (CLAUDE.md,
+  `.claude/settings.json` `attribution`); earlier commits unchanged.
 - Not done here: nothing has run on the board (it arrives today); the AD3
-  is not seen by the SDK; the AD3 reference manual (DIO limits) is behind
-  Digilent's bot check, asked of Ahan.
+  reference manual (DIO limits) is behind Digilent's bot check, asked of
+  Ahan; the bench workspace `tools/wf/keyer_bench.dwf3work` is his to save.
