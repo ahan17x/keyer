@@ -203,9 +203,34 @@ prints all of this:
 .venv/bin/python tools/ad3_probe.py
 ```
 
-So every capture is made in the WaveForms app and exported (3.2, 3.3), and
-`tools/ad3_capture.py decode` and `tools/ad3_report.py` read the exported
-file. Quit WaveForms before running anything that uses the SDK.
+So every capture is made by the WaveForms app. The app can be driven from
+the command line with a script (FACTS M18), and `tools/wf_capture.sh`
+makes each capture one command. It opens the bench workspace, records in
+Record mode with no trigger, exports `captures/wf/NAME.csv`, and closes
+the app. This was run on the AD3 on 2026-12-13.
+
+**Once, before the first capture: the bench workspace.** A script cannot
+add Logic channels, so they come from a workspace you save from the GUI:
+
+1. Open WaveForms > Logic. Add > Signal for DIO 0, 1, 2, 3, 4, keeping
+   the default names (`DIO 0` ...). Add no interpreter: its text column
+   would end up in the CSV.
+2. File > Save Workspace As `tools/wf/keyer_bench.dwf3work` (in the repo),
+   then quit WaveForms.
+
+Then a capture is:
+
+```sh
+bash tools/wf_capture.sh NAME SECONDS
+```
+It prints `device Discovery3 SN:210415BE8BBE connected true`,
+`recording ... samples at 500000 Hz`, `captured ...`, `exported
+.../captures/wf/NAME.csv` and `done`. It fails (exit status 1) if
+WaveForms is already running (it holds the AD3), if the workspace is
+missing, if the capture does not complete, or if the export holds no
+channel. `tools/ad3_capture.py decode` and `tools/ad3_report.py` read the
+CSV. Quit WaveForms before anything that uses the AD3.
+
 `ad3_capture.py record` and section 3.4 apply only if the SDK one day
 sees the device.
 
@@ -225,13 +250,14 @@ The procedure:
    Analyzer".
 2. Welcome page > Logic. Add > Signal DIO 0, then Add > UART interpreter
    with Data = DIO 0, Baud = Manual, Rate = 31250, Bits 8, Parity None.
-3. In Logic, set Mode = Record, Rate = 500 kHz, Samples = 100k (0.2 s),
-   Trigger = Normal on DIO 0 falling. Press Run.
-4. In Protocol, send `0x90 0x3C 0x64`.
+3. In Logic, set Mode = Record, Rate = 500 kHz, Samples = 2.5M (5 s),
+   Trigger = None. Press Run.
+4. Within those 5 s, in Protocol, send `0x90 0x3C 0x64`.
 5. Logic shows three bytes decoded as 90 3C 64. Each bit is 32 us long
    (16 samples).
 6. File > Export: Data, CSV, with comments and headers on. Save as
-   `captures/gui_uart.csv`.
+   `captures/gui_uart.csv`. Use Logic's signal rows only, with no
+   interpreter in the export (see 3.1).
 
 ```sh
 .venv/bin/python tools/ad3_capture.py decode captures/gui_uart.csv --uart 0 --baud 31250
@@ -280,7 +306,7 @@ The VCD files open in PulseView or GTKWave, and sigrok can decode them:
 
 Record mode at 500 kS/s on DIO 0-7 (8-bit samples), no trigger, started
 before the Keyer is told to play:
-`ad3_capture.py record --seconds 65 -o captures/melody.vcd`.
+`bash tools/wf_capture.sh melody 65` (3.1).
 
 - **Mode.** Record, because Single fills the device buffer, which holds
   far less than a minute. Record streams over USB at "about 1M
@@ -336,7 +362,7 @@ Start the recording first, then play within a couple of seconds. Use two
 terminals:
 
 ```sh
-.venv/bin/python tools/ad3_capture.py record -o captures/test.vcd --seconds 6
+bash tools/wf_capture.sh test 6
 ```
 ```sh
 .venv/bin/python tools/melody.py play --serial PORT captures/test.txt --plan-out captures/test_plan.json
@@ -344,13 +370,13 @@ terminals:
 You should hear six notes over about 1.5 s. The stick lights a bar for
 each note, longer for higher notes, in a colour per pitch class, and goes
 dark at the end. `play` prints `flags: thread 0 [0], thread 1 [0]`. An
-0xE0 or 0xE1 there means the host fell behind the chip. `record` prints
-`lost 0, corrupt 0`.
+0xE0 or 0xE1 there means the host fell behind the chip. The capture ends
+with `done`.
 
 ### 4.3 The report
 
 ```sh
-.venv/bin/python tools/ad3_report.py captures/test.vcd --plan captures/test_plan.json --mid captures/test_out.mid
+.venv/bin/python tools/ad3_report.py captures/wf/test.csv --plan captures/test_plan.json --mid captures/test_out.mid
 ```
 You should see:
 - the sample period, 2000 ns;
@@ -367,7 +393,8 @@ plan is a finding. Keep the files and tell me.
 ### 4.4 sigrok as the independent reader
 
 ```sh
-sigrok-cli -i captures/test.vcd -P uart:rx=dio0:baudrate=31250,midi -A midi
+.venv/bin/python -c "import sys; sys.path.insert(0,'tools'); import ad3_capture as a; t,s=a.read_capture('captures/wf/test.csv'); a.write_vcd('captures/wf/test_midi.vcd', t, {0: a.signal(s,'0')})"
+sigrok-cli -i captures/wf/test_midi.vcd -P uart:rx=dio0:baudrate=31250,midi -A midi
 ```
 You should see 12 lines alternating
 `midi-1: Channel 1: note on (note = 62 'D4', velocity = 100)` and
@@ -381,9 +408,9 @@ When your take is ready (from `tapmelody.py record`, giving
 
 ```sh
 .venv/bin/python tools/melody.py plan take.txt -o captures/take_plan.json
-.venv/bin/python tools/ad3_capture.py record -o captures/take.vcd --seconds 40
+bash tools/wf_capture.sh take 40
 .venv/bin/python tools/melody.py play --serial PORT take.txt --plan-out captures/take_plan.json
-.venv/bin/python tools/ad3_report.py captures/take.vcd --plan captures/take_plan.json --mid captures/take_out.mid
+.venv/bin/python tools/ad3_report.py captures/wf/take.csv --plan captures/take_plan.json --mid captures/take_out.mid
 ```
 `captures/take_out.mid` is the melody as the chip sent it on the wire.
 
@@ -394,4 +421,5 @@ When your take is ready (from `tapmelody.py record`, giving
   I haven't fetched it. Please download it in your browser and send me
   the path. Until then, 3.3 V into the DIO pins is assumed safe, not
   sourced.
-- The SDK seeing the AD3 (3.1).
+- The SDK seeing the AD3 (3.1, BUGS 80): dropped; captures come from the
+  app.

@@ -18,7 +18,7 @@ without a row here with a fetched source. A fact from memory is entered as
 - `unverified`: no primary source could be reached; the row says what was
   relied on instead. A fetched secondary source is still `unverified`.
 
-**Count (session 10).** 146 rows: 120 verified, 4 computed (E7, E14, P2,
+**Count (session 10).** 147 rows: 121 verified, 4 computed (E7, E14, P2,
 M25), 21 unverified (E1 to E6, E9 to E11, E13, P1, P3, P7, P8, O3, O5 to
 O8, G4, M29), and P6, which is not an external fact. 54 sources (S1 to
 S44, S50 to S54, S70 to S74). Section 9 was written by three sessions at
@@ -75,7 +75,7 @@ the commit that added this file.
 | S40 | This Mac: `yosys -V`, `nextpnr-himbaechel` (Homebrew 0.11.1), `pip show apycula`, `openFPGALoader -V` | local tool output | 2026-12-11 |
 | S41 | Solomon Systech, SSD1306 datasheet Rev 1.1 (April 2008) with the charge-pump application note Rev 0.4 (the copy Adafruit hosts) | <https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf> | fetched 2026-12-13; sha256 `d55f8753…`; text read with `pdftotext -layout` |
 | S42 | Worldsemi WS2812B datasheet (5 pages), the S9 address fetched again | <https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf> | fetched 2026-12-13; sha256 `670517e4…` |
-| S43 | Digilent WaveForms 3.24.4 help, bundled with the application: `doc/main.html` (sections 5.5 Export and 9 Installer), `doc/logic.html`, `doc/protocol.html`, `doc/patterns.html` | `/Applications/WaveForms.app/Contents/Resources/digilent/waveforms/doc/` | read 2026-12-13; sha256 main `0ca24e5e…`, logic `0c7b404a…`, protocol `e457761f…`, patterns `05783b9e…` |
+| S43 | Digilent WaveForms 3.24.4 help, bundled with the application: `doc/main.html` (sections 5.5 Export and 9 Installer), `doc/logic.html`, `doc/protocol.html`, `doc/patterns.html`, `doc/script.html` | `/Applications/WaveForms.app/Contents/Resources/digilent/waveforms/doc/` | read 2026-12-13; sha256 main `0ca24e5e…`, logic `0c7b404a…`, protocol `e457761f…`, patterns `05783b9e…`, script `b69a1b41…` |
 | S44 | Digilent, "WaveForms SDK Reference Manual" (bundled with WaveForms 3.24.4), and the bundled Python samples `DigitalIn_Record.py`, `DigitalOut_Clock.py`, `Digital_Uart.py`, `dwfconstants.py` | `/Applications/WaveForms.app/Contents/Resources/SDK/` | read 2026-12-13; manual sha256 `49336722…` |
 | S50 | MIDI Manufacturers Association, "Standard MIDI Files 1.0" (RP001, revised February 1996, 84,070 bytes) | <https://midi.org/standard-midi-files-specification> ("Download": Google Drive file `1t4jcCCKoi5HMi7YJ6skvZfKcefLhhOgU`, downloaded without signing in) | fetched 2026-12-11; sha256 `fdb65bd5…62b8` |
 | S51 | MIDI Manufacturers Association, "MIDI 1.0 Detailed Specification", document version 4.2.1, revised February 1996 (550,787 bytes) | <https://midi.org/midi-1-0-core-specifications> (Google Drive file `1ewRrvMEFRPlKon6nfSCxqnTMEu70sz0c`, downloaded without signing in) | fetched 2026-12-11; sha256 `93cbd078…80c4` |
@@ -247,7 +247,7 @@ the standard-cell liberty was fetched from the PDK's `dev` branch (S16).
 
 ## 9. The bench and the melody demo
 
-Rows M1 to M17: the Tang Primer 25K build (`fpga/tangprimer25k`), the MIDI
+Rows M1 to M18: the Tang Primer 25K build (`fpga/tangprimer25k`), the MIDI
 line format, the bench parts (OLED, WS2812) and the AD3.
 
 | # | Fact | Used at | Source | Source wording | Status |
@@ -270,6 +270,7 @@ line format, the bench parts (OLED, WS2812) and the AD3.
 | M15 | WaveForms exports data as CSV, tab-delimited TXT or NI TDMS, optionally with comment and header lines (marked with #) and a time or frequency label column; the Logic Analyzer's Record mode streams over USB at about 1 M samples/s; on macOS the `dwf.framework` inside WaveForms.app carries the Adept Runtime and can be used from scripts in place or from /Library/Frameworks | `tools/ad3_capture.py` (CSV reader, the library path, the rate chosen), `docs/BENCH.md` | S43, main 5.5 and 9; logic "Mode" | "The data can be saved as CSV (comma separated values), TXT (tab delimited values) and NI TDMS format."; "at about 1M samples/sec"; "This contains the dwf library and Adept Runtime" | verified. The columns of a Logic Analyzer CSV are not described: the reader is written to tolerate both forms it may take (to check on a real file) |
 | M16 | The AD3's DIO pins are shared by Digital-IO, Digital-Out and Digital-In, so Digital-In records a pin that Digital-Out drives; the SDK's protocol (UART) functions use both Digital-Out and Digital-In; record mode is `acqmodeRecord` = 3 with `FDwfDigitalInStatusRecord` reporting available, lost and corrupt samples | `tools/ad3_capture.py` (UART as a Digital-Out pattern so that Digital-In stays free; the lost/corrupt check) | S44, sections 8 and 13; `dwfconstants.py`; `DigitalIn_Record.py` | "The digital IO signals are shared in the device between Digital-IO, Out and In functions."; "The Digital-Out is used to generate the output signals and the Digital-In to capture the received data."; `acqmodeRecord = c_int(3)` | verified from the documents; the shared-pin capture is to be seen on the device |
 | M17 | WaveForms GUI: Protocol uses the Pattern Generator and Logic Analyzer resources; with "Debug with Logic Analyzer" on, Logic can watch the signals and Protocol only sends; Logic's Pin column marks a channel used twice with an asterisk; the Logic UART interpreter takes a manual rate; a Patterns Clock signal takes a frequency and duty | `docs/BENCH.md` 3.2, 3.3 | S43, protocol "Protocol", logic 3 and 4.6, patterns 4 | "When the 'Debug with Logic Analyzer' option is enabled, the Logic Analyzer can be used to investigate the signals. In this case, the Protocol instrument will not receive data, it will only send data."; "Asterisk indicates duplicate usage of a channel." | verified from the help; not yet seen on the device |
+| M18 | The WaveForms app takes `-script FILE.js` (opens and runs the script), a workspace file (`*.dwf3work`) and `-killapp` (closes without saving) on its command line; the Script tool's `Logic` object has `Time.Mode` (Record), `Time.Rate`, `Time.Samples`, `Trigger.Trigger` (None), `config()`, `single()`, `wait(seconds)` and `Export(file, view, comments, header, labels)` to CSV; `open("Logic")` opens an instrument only if it does not exist; no documented call adds a Logic channel | `tools/wf_capture.sh`, `docs/BENCH.md` 3 | S43, main "Command line arguments", script "Instrument" and "Logic#" | "-script myscript.txt/js opens and runs the script file."; "-killapp closes the application without saving workspace."; ".Export(szFile, szView = \"\", fComments = true, fHeader = true, fLabel = true, ...)" | verified, and run on the AD3 on 2026-12-13: a 0.5 s record at 500 kS/s exported and the app closed (the export, with no channels in Logic, held the time column only) |
 
 Rows M20 to M30: the melody recorder, `tools/tapmelody.py`.
 
