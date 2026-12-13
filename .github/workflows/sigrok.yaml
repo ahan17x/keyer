@@ -54,6 +54,14 @@ jobs:
           python scripts/sigrok_check.py sigrok_out --decoders "$RUNNER_TEMP/sigrok_decoders" \
             --report sigrok_out/report.txt
 
+      # the bench tools: our VCD read by sigrok, and the melody firmware's
+      # MIDI (golden model) through sigrok's uart and midi decoders. With
+      # KEYER_REQUIRE_SIGROK set these tests fail instead of skipping.
+      - name: Bench tools through sigrok
+        shell: bash
+        run: |
+          KEYER_REQUIRE_SIGROK=1 python -m pytest -q -k sigrok tools/test_ad3_capture.py tools/test_melody.py
+
       - name: Upload the recordings and the report
         if: success() || failure()
         uses: actions/upload-artifact@v7

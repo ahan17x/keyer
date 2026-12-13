@@ -302,4 +302,94 @@ before the Keyer is told to play:
 
 ## 4. Evening 2: the melody
 
-Being written (session 10, step 4).
+Wired as in section 1, with the AD3 on DIO 0 (MIDI, J5-6), DIO 1 (buzzer,
+J5-7), DIO 2 (WS, J5-5) and ground. The Dock's pins are 3.3 V. The AD3's
+DIO input limits are in its reference manual, not in the WaveForms help,
+and that manual hasn't been read here yet (see the end of this section).
+
+The tools, in order:
+- `tools/melody.py` compiles a note list into `fw/melody.s`'s two event
+  streams, and works out the cycle of every MIDI start bit and every
+  buzzer edge.
+- `tools/ad3_capture.py` records the pins.
+- `tools/ad3_report.py` compares the recording with that plan and writes
+  the MIDI it decoded as a .mid file.
+
+`tools/test_melody.py` runs the same chain on the golden model, where
+every edge matches the plan to the cycle.
+
+### 4.1 The made-up test sequence
+
+```sh
+.venv/bin/python tools/melody.py testnotes -o captures/test.txt
+.venv/bin/python tools/melody.py plan captures/test.txt -o captures/test_plan.json
+```
+You should see `6 notes, 12 MIDI messages, 8 LED frames`, `MIDI onsets
+within 14.9 us of the notes; buzzer onsets within 0.44 us; pitch within
+0.0381 cent` and `ends 1.950 s after the run starts`.
+
+### 4.2 Play it and record it
+
+Start the recording first, then play within a couple of seconds. Use two
+terminals:
+
+```sh
+.venv/bin/python tools/ad3_capture.py record -o captures/test.vcd --seconds 6
+```
+```sh
+.venv/bin/python tools/melody.py play --serial PORT captures/test.txt --plan-out captures/test_plan.json
+```
+You should hear six notes over about 1.5 s. The stick lights a bar for
+each note, longer for higher notes, in a colour per pitch class, and goes
+dark at the end. `play` prints `flags: thread 0 [0], thread 1 [0]`. An
+0xE0 or 0xE1 there means the host fell behind the chip. `record` prints
+`lost 0, corrupt 0`.
+
+### 4.3 The report
+
+```sh
+.venv/bin/python tools/ad3_report.py captures/test.vcd --plan captures/test_plan.json --mid captures/test_out.mid
+```
+You should see:
+- the sample period, 2000 ns;
+- `MIDI: 12 messages, bytes as planned, start bits within 2.0 us of the
+  plan, 0 framing errors`;
+- `buzzer: 6 tones, onsets within 2.0 us, pitch within ... cent of the
+  notes`, the cents well under 1;
+- one line per tone;
+- `result: as planned`, and `wrote captures/test_out.mid (6 notes)`.
+
+A different byte, a missing tone, or an edge count that differs from the
+plan is a finding. Keep the files and tell me.
+
+### 4.4 sigrok as the independent reader
+
+```sh
+sigrok-cli -i captures/test.vcd -P uart:rx=dio0:baudrate=31250,midi -A midi
+```
+You should see 12 lines alternating
+`midi-1: Channel 1: note on (note = 62 'D4', velocity = 100)` and
+`... note off (note = 62 'D4', velocity = 64)`, for notes 62 69 69 57 74 65.
+
+### 4.5 Your melody
+
+When your take is ready (from `tapmelody.py record`, giving
+`take.txt` and `take.mid`), the same three commands apply, with
+`--seconds` at the take's length plus 3 (65 at most, section 3.5):
+
+```sh
+.venv/bin/python tools/melody.py plan take.txt -o captures/take_plan.json
+.venv/bin/python tools/ad3_capture.py record -o captures/take.vcd --seconds 40
+.venv/bin/python tools/melody.py play --serial PORT take.txt --plan-out captures/take_plan.json
+.venv/bin/python tools/ad3_report.py captures/take.vcd --plan captures/take_plan.json --mid captures/take_out.mid
+```
+`captures/take_out.mid` is the melody as the chip sent it on the wire.
+
+### 4.6 Still to settle
+
+- The AD3's DIO input voltage limits. These come from the Analog
+  Discovery 3 reference manual on digilent.com, behind its bot check, so
+  I haven't fetched it. Please download it in your browser and send me
+  the path. Until then, 3.3 V into the DIO pins is assumed safe, not
+  sourced.
+- The SDK seeing the AD3 (3.1).

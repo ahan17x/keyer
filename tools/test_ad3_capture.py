@@ -94,7 +94,8 @@ def test_command_line_decode(tmp_path, capsys):
     assert ad3.main(["decode", str(p), "--uart", "9"]) == 1
 
 
-@pytest.mark.skipif(not __import__("shutil").which("sigrok-cli"), reason="sigrok-cli not installed")
+@pytest.mark.skipif(not __import__("shutil").which("sigrok-cli") and not os.environ.get("KEYER_REQUIRE_SIGROK"),
+                    reason="sigrok-cli not installed")
 def test_sigrok_reads_our_vcd(tmp_path):
     """An independent reader: sigrok's VCD input and UART decoder give the
     same bytes from the file write_vcd makes."""

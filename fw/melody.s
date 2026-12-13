@@ -9,7 +9,7 @@
 ;
 ; ---------------------------------------------------------------- thread 0
 ; MIDI and the LED stick, on one timer grid of MIDI_DIV cycles: 1600 = one
-; bit at 31,250 baud (MIDI 1.0, docs/FACTS.md M1, M2), started once and
+; bit at 31,250 baud (MIDI 1.0, docs/FACTS.md M10), started once and
 ; restarted only after an LED frame. Every MIDI bit edge is two slots after
 ; a grid tick, so a message starts on a tick and its bits are exactly
 ; MIDI_DIV long.
