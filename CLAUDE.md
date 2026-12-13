@@ -66,7 +66,9 @@ push of yours starts before you end the session.
   tool commits should not. Before submission, run `gds` by hand on the
   exact commit being submitted.
 - **Commits:** small, one topic, message says what was verified. Do not push
-  unless asked.
+  unless asked. Commits carry no AI attribution trailer (no
+  "Co-Authored-By: Claude" or similar line); `.claude/settings.json` turns
+  it off (`attribution`). Existing commits are not rewritten.
 - **End every session green:** `python3 -m pytest tools/ -q` and
   `cd test && make` pass, generated files are fresh, `WORKLOG.md` has a
   dated entry, `docs/HANDOFF.md` says what the next session does.
