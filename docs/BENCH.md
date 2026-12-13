@@ -189,23 +189,25 @@ The AD3 works without the Dock. The WaveForms help bundled with 3.24.4 is
 the source for every step (FACTS M15 to M17). Do this the first time the
 AD3 is plugged in, before it watches the Keyer.
 
-### 3.1 The SDK sees the device
+### 3.1 The SDK does not see the device: captures come from the app
+
+The WaveForms SDK finds no device on this Mac (BUGS 80). Run from
+`.venv`'s arm64 Python 3.13, dwf 3.24.4 (loaded from inside
+WaveForms.app) returns 0 devices with "Adept NOK / dmgrEnumDevicesEx
+ERC: 3090". The result is the same in Ahan's own Terminal and in Claude's
+shell with its sandbox off. The WaveForms 3.24.4 app connects to the same
+AD3 ("Discovery3 C SN:210415BE8BBE", status OK). `tools/ad3_probe.py`
+prints all of this:
 
 ```sh
-.venv/bin/python tools/ad3_capture.py info
+.venv/bin/python tools/ad3_probe.py
 ```
-You should see `dwf 3.24.4 (...)` and `devices: 1` with `Analog
-Discovery 3` and its serial number.
 
-As of 2026-12-13 it shows `devices: 0` and `Adept NOK ...
-dmgrEnumDevicesEx ERC: 3090`, although macOS lists the Digilent USB
-device. Two things to try, in order:
-1. Open WaveForms and check it finds the AD3.
-2. If macOS has blocked WaveForms or `dwf.framework`, allow it in
-   System Settings > Privacy & Security ("Allow Anyway"; FACTS M15).
-
-`/Library/Frameworks/dwf.framework` is not installed. The tool uses the
-copy inside WaveForms.app; the help says either works.
+So every capture is made in the WaveForms app and exported (3.2, 3.3), and
+`tools/ad3_capture.py decode` and `tools/ad3_report.py` read the exported
+file. Quit WaveForms before running anything that uses the SDK.
+`ad3_capture.py record` and section 3.4 apply only if the SDK one day
+sees the device.
 
 ### 3.2 GUI capture 1: UART at 31,250 baud from Protocol, recorded by Logic
 
@@ -255,7 +257,7 @@ column layout (FACTS M15), so the reader in `tools/ad3_capture.py` was
 written to accept both layouts it may take. These files are the check
 against a real export.
 
-### 3.4 The same captures, scripted
+### 3.4 The same captures through the SDK (not usable now: 3.1)
 
 ```sh
 .venv/bin/python tools/ad3_capture.py record -o captures/sdk_uart.vcd --seconds 0.05 --stim uart:0:31250:90,3C,64
