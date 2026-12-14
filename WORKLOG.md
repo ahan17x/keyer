@@ -843,3 +843,14 @@ Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
 - Not done here: nothing has run on the board (it arrives today); the AD3
   reference manual (DIO limits) is behind Digilent's bot check, asked of
   Ahan; the bench workspace `tools/wf/keyer_bench.dwf3work` is his to save.
+
+## 2026-12-14 (evening 1 on the bench, BENCH 2)
+
+- 2.1 passed. The Mac sees the debugger (SIPEED, FT2232 0403:6010);
+  openFPGALoader detects the GW5A-25 (idcode 0x1281b). Blinky first
+  seemed silent: the buzzer was on the back header's pins K1/L2/J4 (FPGA
+  ball labels), not on connector J4. Rewired from zero, one wire at a
+  time. The AD3 capture through `tools/wf_capture.sh` gave J4-5 at 1.4901
+  Hz (50 MHz / 2^25); after blinky was changed to run J4-6 at twice the
+  rate, J4-6 gave 2.9802 Hz, which confirms the socket's top/bottom rows.
+  BUGS 81: the CSV reader did not match WaveForms' column names.
