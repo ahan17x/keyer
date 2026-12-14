@@ -9,6 +9,30 @@ and what you should see. Pins come from Sipeed's Dock schematic
 Python commands use the repo's venv (`.venv/bin/python`), which has
 pyserial. Replace `PORT` with the Dock's serial port from step 1.3.
 
+## 0. Finding a pin on the board
+
+Lay the Dock flat, top side up, with the USB-C debugger port on the
+**right** and the USB-A host port on the left.
+
+- The long 2x20 row of male pins along the back edge is J3. Only its
+  +5V pin (J3-11) is used here, for the LED stick.
+- Along the front edge are three black 2x6 sockets with their holes facing
+  you. **J4 is the right one** (next to the USB-C port), J5 the middle one,
+  J6 the left one.
+- Looking into a socket from the front, the pins zig-zag:
+  - top row of holes, left to right: pin 1 (+3V3), 3 (GND), 5, 7, 9, 11
+  - bottom row, left to right: pin 2 (+3V3), 4 (GND), 6, 8, 10, 12
+
+  So J4-5 is the right socket, top row, 3rd hole from the left.
+- Measured on 2026-12-14: blinky's two outputs were captured with the AD3.
+  J4-5 (ball C11) showed up in the top row and J4-6 (C10) in the bottom
+  row, as above.
+
+**Careful:** the board also has the FPGA's ball names printed on it
+(K1, L2, J4 and so on, under the back header). These are not connector
+names. On 2026-12-14 the buzzer went onto the back-header pins labelled
+K1, L2 and J4 instead of connector J4, and blinky stayed silent.
+
 ## 1. Wiring
 
 Wire with both USB cables unplugged. The Dock's debugger USB-C and the
@@ -70,8 +94,13 @@ S to J5-7, + to J4-1 (+3V3) and - to GND, with no resistor.
 
 ### 2.1 The board works: blinky (decides whether you keep it)
 
-For this step only, move the buzzer (with its resistor) to J4-5 and GND.
-Plug the Dock's debugger USB-C into the Mac.
+For this step only, the AD3 watches blinky's two outputs (section 0 for
+where they are). With both USB cables out:
+- an AD3 ground wire goes to the right socket, bottom row, 2nd hole (J4-4);
+- AD3 DIO 0 to the right socket, top row, 3rd hole (J4-5);
+- AD3 DIO 1 to the right socket, bottom row, 3rd hole (J4-6).
+
+Then plug in both USB-C cables.
 
 ```sh
 openFPGALoader -b tangprimer25k --detect
@@ -84,18 +113,36 @@ debugger emulates an FT2232 (FACTS M6).
 ```sh
 bash fpga/tangprimer25k/blinky/build.sh
 openFPGALoader -b tangprimer25k fpga/tangprimer25k/blinky/build/blinky.fs
+bash tools/wf_capture.sh blinky 3
+.venv/bin/python tools/ad3_capture.py decode captures/wf/blinky.csv --freq 0
+.venv/bin/python tools/ad3_capture.py decode captures/wf/blinky.csv --freq 1
 ```
-You should see the build end with `Max frequency ... (PASS at 50.00 MHz)`
-and a `blinky.fs` of about 6 MB, then the load run to 100% with no error.
-Then the buzzer clicks about three times a second: J4-5 is a 1.5 Hz
-square, and a passive buzzer clicks on each edge. Holding S1 stops the
-clicks, because S1 freezes the counter.
+You should see:
+- the build ending with `Max frequency ... (PASS at 50.00 MHz)` and a
+  `blinky.fs` of about 6 MB;
+- the load running to 100% with no error;
+- the capture ending with `done`;
+- DIO 0 (J4-5) at 1.4901 Hz, which is 50 MHz / 2^25;
+- DIO 1 (J4-6) at 2.9802 Hz.
 
-If it loads but nothing clicks, check the buzzer with the AD3 (WaveForms,
-StaticIO, DIO on J4-5) before deciding. If it doesn't load at all after
-the checks above, that is grounds for the return (open by 2027-01-31).
+These numbers show that the clock is right and that you have the right
+holes. Holding S1 during a capture freezes both outputs.
 
-Move the buzzer back to J5-7 afterwards.
+With a buzzer instead of the AD3 (a 3-pin module: S on J4-5, + on J4-1,
+- on J4-3), it clicks on each edge, about three times a second.
+
+If it doesn't load at all after the checks above, that is grounds for the
+return (open by 2027-01-31).
+
+**Result, 2026-12-14:**
+- The Mac sees the debugger as "SIPEED USB Debugger", 0403:6010, serial
+  2025030317.
+- `--detect`: Gowin GW5A-25, idcode 0x1281b, irlength 8.
+- Blinky loads with no error.
+- AD3 capture: J4-5 at 1.4901 Hz and J4-6 at 2.9802 Hz, every single
+  period equal. The board is good.
+- First try: no sound. The buzzer was on the back header's K1/L2/J4 pins
+  (section 0), not on connector J4.
 
 ### 2.2 Load Keyer
 

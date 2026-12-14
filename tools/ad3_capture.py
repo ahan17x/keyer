@@ -194,8 +194,11 @@ def signal(sigs, key):
     """Look a channel up by name or by DIO number."""
     if key in sigs:
         return sigs[key]
-    for name in ("dio%s" % key, "DIO %s" % key, "DIO%s" % key):
-        if name in sigs:
+    # WaveForms 3.24.4 names its CSV columns "DIO  0" (two spaces): compare
+    # without spaces or case (BUGS 81)
+    want = {("dio%s" % key).lower(), str(key).replace(" ", "").lower()}
+    for name in sigs:
+        if name.replace(" ", "").lower() in want:
             return sigs[name]
     raise Ad3Error("no channel %r (have: %s)" % (key, ", ".join(sorted(sigs))))
 

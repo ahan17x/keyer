@@ -108,3 +108,15 @@ def test_sigrok_reads_our_vcd(tmp_path):
     out = subprocess.run(["sigrok-cli", "-i", str(p), "-P", "uart:rx=dio0:baudrate=31250",
                           "-A", "uart=rx-data"], capture_output=True, text=True, check=True).stdout
     assert [int(line.split()[-1], 16) for line in out.splitlines()] == midi
+
+
+def test_real_waveforms_header(tmp_path):
+    """The header WaveForms 3.24.4 wrote on the bench (2026-12-14): channels
+    newest first, named with two spaces."""
+    p = tmp_path / "w.csv"
+    p.write_text("#Digilent WaveForms Logic Analyzer Acquisition\n#Sample rate: 500000Hz\n\n"
+                 "Time (s),DIO  1,DIO  0\n-0.001,0,1\n-0.000998,1,0\n-0.000996,1,0\n")
+    t_end, sigs = ad3.read_waveforms_csv(str(p))
+    assert ad3.signal(sigs, 0) == [(0, 1), (2000, 0)]
+    assert ad3.signal(sigs, "1") == [(0, 0), (2000, 1)]
+    assert ad3.signal(sigs, "DIO 1") is sigs["DIO  1"]
