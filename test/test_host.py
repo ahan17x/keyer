@@ -204,7 +204,7 @@ async def test_host_capture_decode_i2c(dut):
     import os
     Q = 30
     with open(os.path.join(FW, "i2c_master.s")) as f:
-        prog, _, _ = keyerasm.assemble(f.read(), symbols={"I2C_Q": Q})
+        prog, _, _ = keyerasm.assemble(f.read(), symbols={"I2C_Q": Q, "CLK_HZ": 50_000_000})
     end = max(prog) + 1                          # the buffer starts above the firmware
     image = keyerasm.to_list(prog, size=end)     # what `load fw/i2c_master.s -D I2C_Q=30` sends
     length = 256 - end

@@ -39,7 +39,7 @@ def check_frame(f, blk):
 
 
 async def eth(dut):
-    words, syms = fw("eth_10bt_tx.s", SYMS)
+    words, syms = fw("eth_10bt_tx.s", SYMS, clk_hz=40_000_000)     # SYMT 2, 25 ns a cycle
     words = words[:max(a for a, w in enumerate(words) if w) + 1]
     rx = Eth10BTReceiver(clk_ns=25.0, lp_scale=INTERVAL_NS / 16e6)
     ls, spi = await lockstep_firmware(dut, words, 10, models=[rx])

@@ -31,9 +31,17 @@ FW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fw")
 GL = os.environ.get("GATES") == "yes"
 
 
-def fw(name, symbols=None):
+# The core clock the firmware is assembled for (CLK_HZ, DECISIONS D-063).
+# The lockstep tests count cycles, so the clock only sets the firmware's
+# constants: a test that needs another passes clk_hz (usb 48 MHz, eth 40).
+CLK_HZ = 50_000_000
+
+
+def fw(name, symbols=None, clk_hz=CLK_HZ):
+    sy = {"CLK_HZ": clk_hz}
+    sy.update(symbols or {})
     with open(os.path.join(FW, name)) as f:
-        words, syms, _ = keyerasm.assemble(f.read(), symbols=symbols)
+        words, syms, _ = keyerasm.assemble(f.read(), symbols=sy)
     return keyerasm.to_list(words), syms
 
 
@@ -42,13 +50,15 @@ def asm(src, symbols=None):
     return keyerasm.to_list(words), syms
 
 
-def fw_merge(*parts):
+def fw_merge(*parts, clk_hz=CLK_HZ):
     """Assemble several firmware files into one 256-word image: parts are
     (name, symbols); each file places itself with .org."""
     image, allsyms = {}, {}
     for name, symbols in parts:
+        sy = {"CLK_HZ": clk_hz}
+        sy.update(symbols or {})
         with open(os.path.join(FW, name)) as f:
-            words, syms, _ = keyerasm.assemble(f.read(), symbols=symbols)
+            words, syms, _ = keyerasm.assemble(f.read(), symbols=sy)
         assert not (set(words) & set(image)), "firmware images overlap"
         image.update(words)
         allsyms.update(syms)

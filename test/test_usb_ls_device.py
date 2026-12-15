@@ -52,7 +52,7 @@ def logged_sends(host):
 
 async def usb(dut, script, limit=150000, dump=None):
     """Load the firmware, run thread 0, then let the host play `script(host)`."""
-    words, syms = fw("usb_ls_device.s")
+    words, syms = fw("usb_ls_device.s", clk_hz=48_000_000)     # BITT = T = 32
     words = words[:max(a for a, w in enumerate(words) if w) + 1]
     host = UsbLsHost(bit_cycles=T, seed=7)
     if dump is not None and dump.enabled:
