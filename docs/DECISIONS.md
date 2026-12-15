@@ -1710,3 +1710,53 @@ bit, applied while idle).
 Rejected: the host re-sending a lost frame (frees about 20 words but the
 retry would wait for the host); 500 kbit/s (above); one thread per node
 (eight registers cannot hold a frame and run the engine).
+
+## D-063 2026-12-15 Ahan (step 4 of session 11), recorded by Claude: 60 MHz first, every firmware's timing from CLK_HZ
+
+Ahan's step 4: harden at 60 MHz (`CLOCK_PERIOD` 16.667 ns), the demo
+board's clock (FACTS C15: integer dividers from 120 MHz), and if the slow
+corner fails, at 50 MHz (20 ns, today's value). Every firmware's timing
+constants derive from a `CLK_HZ` symbol set at load time (`-D`, the
+assembler's predefines), and every firmware and lockstep test runs at
+both 50 and 60 MHz. How to test says how the board's clock is set for
+the clock chosen, and that 10BASE-T needs an oscillator (FACTS C15).
+
+This entry covers the `CLOCK_PERIOD` change in `src/config.json`
+(CLAUDE.md). `fw/can.s` already works this way (D-064); the other
+firmware follows.
+
+Rejected: 50 MHz first (the board's integer dividers give 60, and 50 needs
+a fractional PWM; 60 is what Tiny Tapeout confirmed, FACTS C15); a
+clock between the two (no firmware or board reason).
+
+## D-065 2026-12-15 Claude (session 11): D-061's outcome, the narrowed waiver stays
+
+Run 49634432923 (D-061's commit 6a01ee6, the official recipe) placed and
+routed with no DRC and stopped in `OpenROAD.IRDropReport` with PSM-0069.
+Every short it lists is a VPWR Metal4 stripe over the macro's Metal4 OBS at
+the VDD!/VDDARRAY! split, nine of them, as D-061 predicted (FACTS T24).
+The macro's GDS has no Metal4 there (FACTS T23), so LVS and the KLayout
+DRC of the precheck, which read the GDS, are the checks of the real
+metal.
+
+So, as step 1 allows: the official grid stays (pdn_cfg.tcl,
+ExtendPowerStripes, the macro at the example's place), and
+`RUN_IRDROP_REPORT` goes back to false, the waiver of D-055 narrowed to
+this one cause. Why it must stay: rc1's OpenROAD treats a fixed
+instance's LEF obstructions, minus its pins, as metal no supply shape may
+touch (`getMasterObstructions`, FACTS T23); the bar across each
+VDD!/VDDARRAY! column is in the LEF, every stripe that powers a bit-cell
+array crosses it, and `analyze_power_grid` has no option to skip the check.
+It scales to any number of macros (nothing in it names an instance).
+
+What it costs: no IR-drop numbers and no PSM connectivity report in the
+run. Open (HANDOFF): a LibreLane step after ExtendPowerStripes that runs
+`check_power_grid` and passes only if every short is a supply stripe
+inside some macro instance's OBS band (computed from each instance's
+placement and orientation) and nothing is unconnected, as D-055's check
+did for one fixed macro, so the waiver covers this cause and no other.
+It was not written blind: only a full run can test it.
+
+Rejected: editing the macro LEF to drop the bar (the FAQ: "Please don't
+edit only the LEF"); stripes that avoid the bar (they would not power the
+array); an older OpenROAD (the tag pins it).
