@@ -954,3 +954,4 @@ Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
   is open in GarageBand for him.
 - Ahan listened to `new_chip.mid` in GarageBand: "Sounds right".
 - The song files stay out of git (D-060, Ahan).
+- Pushed. `check` went red on numpy (BUGS 90); the clock fit is now plain Python.
