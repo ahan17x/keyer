@@ -1593,3 +1593,81 @@ Rejected: keeping the D-025 wrapper (the FAQ says the step is still
 needed); editing the macro LEF (the FAQ: "Please don't edit only the
 LEF"); setting `EXTEND_STRIPES_SRAM_ALL_COLUMNS` (not an option of the
 example's plugin; every-other is the example's and Ken Pettit's choice).
+
+## D-062 2026-12-15 Ahan, specified by Claude (session 11): Keyer-N, N copies of the frozen core, N = 2
+
+**Ahan's instruction (step 2).** N copies of the frozen core, each with
+its two threads, 256-word SRAM, FIFOs, timers, serializer and capture;
+the core's modules unchanged byte for byte (a check script compares them
+with `rtl-freeze`); a pin crossbar (every input to every core; a
+host-written ownership table; a push-pull pin has at most one owner; an
+open-drain pin may have several and is the wired-AND of them; unowned
+pins released; every core reads the pad level); a host core select, the
+IRQ as the OR of the cores' with a register saying which, a synchronised
+start; the same 24-pin numbering in every core, firmware pins set at load
+time (`-D`). The existing core sections of SEMANTICS do not change. N
+from data: the largest N with utilisation at or under about 55% and a
+hardening run under about 4.5 hours. Reason (FACTS C3, C17): the winner
+takes a full 8x4 slot and the post favours designs that use it (one core
+uses 21.3%); concurrency and both roles are "a plus".
+
+**Specification:** SEMANTICS 0.6, section 16 (new). In short:
+
+- **Tile** = the frozen single-core design (`tt_um_ahan17x_keyer` at
+  `rtl-freeze`), instantiated N times as module `keyer_tile`, whose file
+  is the frozen top with only the module name changed. All seven frozen
+  modules (`keyer_core`, `keyer_pins`, `keyer_fifo`, `keyer_imem`,
+  `keyer_capture`, `keyer_ser`, and also `keyer_host`) are byte-identical
+  to the tag; `scripts/check_frozen.sh` checks it (D-062 adds the host to
+  Ahan's list: keeping each tile's host interface unchanged means the host
+  protocol of section 10 stays proven per tile).
+- **Host front end** (`keyer_front`, new): registers 0x70 CORESEL, 0x71
+  IRQSRC, 0x72 OWN, 0x73 MCID, chosen from the numbers every tile ignores,
+  so a selected tile sees a front-end transaction as a no-op. A tile's
+  CS_n is gated by `sel`, which changes only between transactions.
+  Several tiles selected = one write to all of them in the same cycle
+  (the synchronised start). MISO is the OR of the tiles' and the front
+  end's; IRQ is the OR of the tiles'.
+- **Crossbar** (`keyer_xbar`, new, combinational): per output pin an
+  N-bit owner mask; one owner passes through; several owners make the pin
+  wired-AND (open-drain: low if any owner drives 0), so a push-pull drive
+  can only ever reach a pad with one owner; no owner releases the pin.
+- **Reset** selects tile 0 and gives it every pin: the design is then the
+  frozen one, cycle for cycle (16.4), which step 3 proves.
+
+**Choice of N (data).** Yosys 0.69 (Homebrew) against the CMOS5L typical
+liberty (IHP-Open-PDK `dev` 5f23aff), the frozen design repeated N times
+with the outputs XORed so nothing is removed, the macro black-boxed
+(standard cells only, before placement):
+
+| N | Synthesised cells (um^2) | Projected placed area | Projected utilisation of the 8x4 core (1,208,170 um^2) |
+|---|---|---|---|
+| 1 | 158,252 | 229,213 + 28,127 macro | 21.3% (measured, run 48881681070) |
+| 2 | 313,147 | 453,400 + 56,254 | **42%** |
+| 3 | 468,057 | 677,700 + 84,381 | 63% |
+| 4 | 622,533 | 901,300 + 112,508 | 84% |
+
+The projection scales the synthesised area by the measured N = 1 ratio
+(229,213 um^2 of placed standard cells, CTS and repair buffers included,
+for 158,252 synthesised: 1.448). The front end and crossbar add well under
+1% (a few hundred cells). N = 3 is 8 points over the bound and N = 4 does
+not fit, so **N = 2**. Hardening time: N = 1 took 1 h 03 to 1 h 19 on
+`ttihp27a`; N = 2 has twice the cells at 42%, which by the same flow
+should take about 2 to 3 hours, inside 4.5 (to be measured on the first
+run, AREA). The RTL keeps `NCORES` a parameter (1 to 8), so the choice is
+one line.
+
+Consequence for step 7: the bench scenario "two cores arbitrating CAN,
+the song on another core, the OLED or LEDs on the next" needs at least
+three cores; with N = 2 it becomes four threads on two cores (D-063 and
+step 7 say how). Recorded for Ahan; not a reason to break the 55% bound.
+
+**Macros.** One per tile, instance `tile[k].u_tile.u_imem.u_sram`, FS, on
+the D-061 grid: tile 0 at [3.36, 3.78], tile 1 at [3.36 + 32 x 44.96,
+3.78] = [1442.08, 3.78], so the two cores sit at the two ends of the die.
+
+Rejected: one shared host module with N register banks (rewrites the
+proven host interface); per-pin push-pull with several owners resolved by
+priority (a push-pull high could fight a low: not a real bus); letting a
+core read the pad of a `uo` pin (needs a change to `keyer_pins`, which is
+frozen); N = 3 (63%).

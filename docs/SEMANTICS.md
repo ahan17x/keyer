@@ -1,6 +1,6 @@
 # Keyer semantics: the cycle-exact contract
 
-Version 0.5.1, 2026-11-12 (0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
+Version 0.6, 2026-12-15 (0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
 (`tools/keyersim.py`) and the RTL (`src/`). Where it disagrees with
 `docs/isa.md`, this document wins; `docs/isa.md` is the programmer's
 reference and is kept consistent with it. The encodings are in
@@ -972,3 +972,104 @@ discards an untaken byte or frame end (15.5), cleared only by a read of the
 status word (15.2) and by `SERCFG`; a frame start does not clear it, and it
 keeps its value while the receiver does not run.
 
+## 16. Keyer-N: several tiles, a host front end and a pin crossbar (DECISIONS D-062)
+
+Sections 1 to 15 are unchanged. They describe one **tile**: the frozen
+single-core design (`rtl-freeze`), with its two threads, program memory,
+FIFOs, timers, pin unit, capture and serializer. Keyer-N has `N` tiles
+(`NCORES`, a parameter, 1 to 8; the chip has N = 2, D-062), a host front
+end and a pin crossbar. Cycles are counted from the common reset, so every
+tile's `CYC` and slot parity are the same in every cycle.
+
+### 16.1 What each tile sees
+
+- Tile k receives `clk`, `rst_n`, `ena`, `uio_in` (the pad levels) and
+  `ui_in` with one change: its CS_n input `ui[2]` is `cs_k = CS_n | ~sel[k]`,
+  where `sel` is the front end's select register (16.2). SCK, MOSI and
+  `ui[3..7]` reach every tile unchanged.
+- So every tile reads the actual pad level of the bidirectional pins 0-7
+  and the input pins 8-15, with the timing of section 5.2. For pins 16-23
+  a tile reads its own drive (section 5.2), not the pad: a pin shared
+  between tiles for a bus belongs on `uio`.
+- A tile's outputs are `uo_k[7:0]`, `uio_out_k`, `uio_oe_k`, as the
+  frozen design drives its pads.
+
+### 16.2 Host front end
+
+The front end listens to every transaction with the timing of sections
+10.1 and 10.2 (two-flop synchronisers; a written byte takes effect at the
+end of cycle e + 4; read byte k is sampled as in 10.2). It owns four
+registers, which a tile treats as "others" (written: ignored; read: 0,
+sections 10.3 and 10.4), so a selected tile sees a front-end transaction
+as a harmless one:
+
+| Reg | Name | Write | Read |
+|---|---|---|---|
+| 0x70 | CORESEL | byte 0, bits N-1:0: the next `sel`. Further bytes ignored. | `sel`, then 0 |
+| 0x71 | IRQSRC | ignored | bit k = `uo_k[1]` (tile k's IRQ) during the sampling cycle, then 0 |
+| 0x72 | OWN | data byte i (i = 0..13) sets `own[pin(i)]` to bits N-1:0 of the byte, at the end of e + 4 of that byte; bytes from 14 on ignored | `own[pin(i)]` for i = 0..13, then 0 |
+| 0x73 | MCID | ignored | N, then the front-end version (1), then 0 |
+
+`pin(i)` is i for i = 0..7 (`uio[i]`, firmware pins 0-7) and 10 + i for
+i = 8..13 (`uo[i-6]`, firmware pins 18-23). Pins 8-15 are inputs and need
+no owner; `uo[0]` and `uo[1]` belong to the host interface.
+
+**CORESEL timing.** The value written is held and copied into `sel` at the
+end of the cycle in which the front end acts on CS_n high at the end of
+that transaction (the pad rose two cycles earlier and is still high, since
+CS_n stays high at least four cycles, 10.1), so `cs_k` never changes while
+CS_n is low. A transaction with `sel` = 0 reaches no tile.
+
+**After reset:** `sel` = 1 (tile 0 only), `own[p]` = 1 for every p (tile 0
+owns every output), the front end is idle.
+
+**MISO and IRQ.** `uo[0]` = the front end's MISO OR the OR over k of
+`uo_k[0]`. The front end's MISO follows 10.1 for its own registers and is 0
+otherwise. A tile not selected sees CS_n high and its MISO is 0 (10.1), so
+a read with one tile selected returns that tile's bytes; a read with
+several tiles selected returns the bitwise OR of their bytes. `uo[1]` = the
+OR over k of `uo_k[1]`; IRQSRC says which tile raised it.
+
+**Synchronised start.** With several tiles selected, each receives the
+same SCK, MOSI and CS_n, so a CTRL write (10.3) takes effect in every
+selected tile at the end of the same cycle e + 4: their threads start (or
+stop) together, on the same slot parity.
+
+### 16.3 Pin crossbar
+
+Combinational from the tiles' outputs and `own` (no added latency).
+
+For `uio` pin p (0-7), with O = `own[p]`:
+
+| O | `uio_oe[p]` | `uio_out[p]` |
+|---|---|---|
+| no bit set (unowned) | 0 | 0 |
+| exactly one bit, k (exclusive) | `uio_oe_k[p]` | `uio_out_k[p]` |
+| two or more bits (shared, wired-AND) | OR over k in O of (`uio_oe_k[p]` AND NOT `uio_out_k[p]`) | 0 |
+
+On a shared pin a tile pulls the line low when it drives 0 (push-pull with
+OE set, or open-drain driving low) and releases it otherwise; the pad is
+low if any owner pulls it low, and every tile reads that level (16.1), so
+arbitration, acknowledge and clock stretching work between tiles as on a
+real open-drain bus. An exclusive pin passes its owner's drive through,
+push-pull or open-drain (section 5.3).
+
+For `uo` pin q (2-7) with O = `own[q + 16]`: unowned 0; exclusive
+`uo_k[q]`; shared the AND over k in O of `uo_k[q]` (wired-AND of the
+levels; a tile cannot read it back, 16.1).
+
+**Properties** (proved in `formal/`, D-062): a pad driven high has
+exactly one owner (`uio_oe[p] & uio_out[p]` implies one bit in `own[p]`);
+a shared pin is never driven high; an unowned pin is released; a tile k
+affects a pad only on pins whose `own` contains k, and its inputs depend
+only on the pads, SCK, MOSI, CS_n and `sel` (no other path between
+tiles).
+
+### 16.4 Backward compatibility
+
+While the host never addresses registers 0x70 to 0x73, `sel` = 1 and
+`own` = all tile 0, so tile 0 sees exactly the pads' inputs, tiles 1 to N-1
+see CS_n high and never run (`running` = 0 from reset, `IRQEN` = 0), and
+the pads equal those of the frozen design given the same inputs, in every
+cycle. Firmware, host tools and the host protocol of sections 1 to 15 work
+unchanged on tile 0.
