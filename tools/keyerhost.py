@@ -39,6 +39,11 @@ bottom are such bodies; `test/test_host.py` runs them in simulation and
 `python3 tools/keyerhost.py selftest` (or `keyerhost.main(["selftest"])` at
 the MicroPython prompt) runs them on the board.
 
+`keyersim_n.ModelTransport(m)` runs the same calls on the Keyer-N golden
+model (pytest, no RTL). On Keyer-N (SEMANTICS 16) `KeyerHost(t, core=K)`
+or the command prefix `--core K` sends every transaction to tile K only
+(`CoreSelect` writes CORESEL before each one); without it nothing changes.
+
 MicroPython-compatible: no imports beyond the standard ones at module level.
 The board transport has NOT been run on hardware yet (no chip exists); the
 pin numbers follow the demo board firmware's GPIO map (docs in the class).
@@ -51,6 +56,9 @@ R_CTRL, R_STAT, R_PC0, R_PC1, R_IMEM_ADDR, R_IMEM_DATA = 0x00, 0x01, 0x02, 0x03,
 R_INBOX0, R_OUTBOX0, R_INBOX1, R_OUTBOX1, R_LEVELS, R_PINMODE = 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B
 R_IRQEN, R_PINS, R_FIFOCLR, R_ID, R_PINOUT = 0x0C, 0x0D, 0x0E, 0x0F, 0x10
 R_CR_CTRL, R_CAP_CFG, R_CAP_BUF, R_REP_CFG, R_REP_BUF, R_CR_COUNT = 0x11, 0x12, 0x13, 0x14, 0x15, 0x16
+# Keyer-N host front end (SEMANTICS 16.2); a single-tile chip ignores them (reads 0)
+R_CORESEL, R_IRQSRC, R_OWN, R_MCID = 0x70, 0x71, 0x72, 0x73
+OWN_BYTES = 14          # OWN data byte i: pin i (uio[i]) for i < 8, pin 10 + i (uo[i - 6]) for 8..13
 
 FIFO_DEPTH = 16
 RESET_GUARD = 4         # core clocks CS_n is held high around a reset edge (the chip needs 2 before release)
@@ -417,11 +425,46 @@ class SerialTransport(BridgeTransport):
 
 # ---- the driver ----------------------------------------------------------------
 
+class CoreSelect:
+    """Keyer-N (SEMANTICS 16.2): a transport that writes CORESEL = `mask`
+    before every transaction of the transport it wraps, so the transaction
+    reaches the tiles in `mask` (bit k = tile k). The CORESEL write is a
+    harmless transaction for the tiles selected before it, and `sel` takes
+    the new value when the front end acts on CS_n high at its end, before
+    the next transaction starts. `idle()` and `reset()` pass through."""
+
+    def __init__(self, transport, mask):
+        self.inner, self.mask = transport, mask & 0xFF
+        if hasattr(transport, "xfer_batch"):
+            self.xfer_batch = self._xfer_batch
+
+    async def xfer(self, cmd, data):
+        await self.inner.xfer(0x80 | R_CORESEL, [self.mask])
+        return await self.inner.xfer(cmd, data)
+
+    async def _xfer_batch(self, ops):
+        return (await self.inner.xfer_batch([(0x80 | R_CORESEL, [self.mask])] + list(ops)))[1:]
+
+    async def idle(self, cycles):
+        await self.inner.idle(cycles)
+
+    async def reset(self):
+        await self.inner.reset()
+
+
 class KeyerHost:
     """Everything a host does with the chip. `transport` provides
-    `xfer(cmd, data)`, `idle(cycles)` and `reset()`. All methods are coroutines."""
+    `xfer(cmd, data)`, `idle(cycles)` and `reset()`. All methods are coroutines.
+    On Keyer-N, core=K sends every transaction to tile K only (CoreSelect);
+    without it the transactions go to whichever tiles CORESEL last selected
+    (tile 0 after reset), exactly as on the single-tile chip."""
 
-    def __init__(self, transport, poll_idle=200, poll_limit=2000):
+    def __init__(self, transport, poll_idle=200, poll_limit=2000, core=None):
+        self.core = core
+        if core is not None:
+            if not 0 <= core < 8:
+                raise KeyerError("core %r: Keyer-N has tiles 0 to 7" % (core,))
+            transport = CoreSelect(transport, 1 << core)
         self.t = transport
         self.poll_idle = poll_idle        # core clocks between polls while waiting
         self.poll_limit = poll_limit      # polls before a wait gives up
@@ -656,6 +699,34 @@ class KeyerHost:
 
     async def replay_stop(self):
         await self.write(R_CR_CTRL, [CR_STOP])
+
+    # -- Keyer-N host front end (SEMANTICS 16.2)
+    async def coresel(self, mask=None):
+        """Write (if given) and read the tile select `sel`: bit k = tile k.
+        The new value applies from the next transaction on."""
+        if mask is not None:
+            await self.write(R_CORESEL, [mask & 0xFF])
+        return (await self.read(R_CORESEL, 1))[0]
+
+    async def own(self, owners=None):
+        """Write (if given) and read the pin owners: a list of up to 14
+        masks, entry i for pin i (uio[i]) when i < 8 and for pin 10 + i
+        (uo[i - 6]) when i is 8..13; bit k = tile k. A shorter list leaves
+        the later pins as they are."""
+        if owners is not None:
+            if len(owners) > OWN_BYTES:
+                raise KeyerError("OWN has %d bytes" % OWN_BYTES)
+            await self.write(R_OWN, [b & 0xFF for b in owners])
+        return await self.read(R_OWN, OWN_BYTES)
+
+    async def irqsrc(self):
+        """Bit k = tile k's IRQ."""
+        return (await self.read(R_IRQSRC, 1))[0]
+
+    async def mcid(self):
+        """(N, front-end version). A single-tile chip reads (0, 0)."""
+        b = await self.read(R_MCID, 2)
+        return b[0], b[1]
 
 
 # ---- reading a capture: listing and protocol decoders (docs/CAPTURE.md section 5) ----
@@ -1205,6 +1276,12 @@ are decimal:
   drain                      print the recorded entries (delta pins)
   replay GROUP MASK BASE LEN start a replay (LEN 0: the last capture's length)
   selftest                   run the built-in self-tests
+  Keyer-N (several tiles):
+  --core K COMMAND ...       send the command's transactions to tile K only
+  mcid                       number of tiles and front-end version
+  coresel [MASK]             set (and print) the tile select, bit k = tile k
+  own [MASK ...]             set (and print) the owners of pins 0-7, 18-23
+  irqsrc                     which tiles raise IRQ (bit k = tile k)
 """
 
 
@@ -1321,7 +1398,20 @@ async def command(host, argv):
     """Run one command; returns the text to print."""
     def num(s):
         return int(s, 16)
+    if argv and argv[0] == "--core":
+        if len(argv) < 3:
+            raise KeyerError("--core K COMMAND ...")
+        host = KeyerHost(host.t, host.poll_idle, host.poll_limit, core=int(argv[1]))
+        argv = argv[2:]
     cmd, args = argv[0], argv[1:]
+    if cmd == "mcid":
+        return "tiles %d front end version %d" % await host.mcid()
+    if cmd == "coresel":
+        return "coresel %02X" % await host.coresel(num(args[0]) if args else None)
+    if cmd == "own":
+        return "own " + " ".join("%02X" % b for b in await host.own([num(a) for a in args] if args else None))
+    if cmd == "irqsrc":
+        return "irqsrc %02X" % await host.irqsrc()
     if cmd == "id":
         return "id 0x%02X version %d" % await host.id()
     if cmd == "status":
@@ -1451,6 +1541,14 @@ def _pc_main(argv, call=None):
         return st, None
 
     call = call or (serial if serial_port else board)
+    if argv[0] == "--core":
+        if len(argv) < 3:
+            print("--core K COMMAND ...")
+            return 2
+        core, argv, inner = argv[:2], argv[2:], call
+
+        def call(av, capture=False):
+            return inner(core + av, capture)
     if argv[0] == "load" and len(argv) >= 2 and not all(c in "0123456789abcdefABCDEF" for c in argv[1]):
         path, symbols, rest = argv[1], {}, argv[2:]
         while rest:

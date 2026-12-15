@@ -524,3 +524,54 @@ counter that reaches 14 anyway (writes from byte 14 on are ignored), so the
 front end's counter is 4 bits saturating at 15 and every register compares
 the same counter. Proposed wording for 16.2: "Bytes after the listed ones
 read 0 (the 10.4 modulo rule does not apply to 0x70-0x73)".
+
+## 2026-12-15 (golden model, SEMANTICS v0.6 section 16: Keyer-N, `tools/keyersim_n.py`)
+
+### Q23. Front-end MISO in the cycle that acts on CS_n high
+
+Section 10.1 (which 16.2 applies to the front end) says MISO is 0 "while
+CS_n is high as seen through the synchroniser" and, in a read, "carries
+data from the cycle after data byte 0 is sampled until the interface acts
+on CS_n high". In the acting cycle a (pad rise + 2) the synchroniser
+already shows CS_n high, so the first sentence makes MISO 0 during a; a
+MISO flop cleared at the end of a (the cheapest hardware) would still show
+data during a. It is visible: the SCK fall before CS_n rises samples one
+more byte, whose MSB is on MISO from that fall's acting cycle + 1 until a.
+**Chosen in the model:** 0 during a (the first sentence read literally:
+uo[0] is gated by the synchronised CS_n). If the RTL registers MISO and
+clears it at the end of a, the lockstep comparison of uo[0] differs in that
+one cycle; proposed wording either way: "MISO is 0 from the cycle after
+(or: in) the cycle that acts on CS_n high".
+
+### Q24. Front-end reads past the listed bytes
+
+The 16.2 table says CORESEL reads "`sel`, then 0", IRQSRC "..., then 0",
+OWN "`own[pin(i)]` for i = 0..13, then 0", MCID "N, then the front-end
+version (1), then 0". Section 10.4 says that for the tile's registers a
+read past the listed bytes repeats the pattern modulo its period.
+**Chosen in the model:** the 16.2 table literally: every byte after the
+listed ones is 0, for as long as the read lasts (no repeat). If the RTL
+indexes on the low bits of the byte count as the tile does, a read longer
+than 2 bytes (CORESEL, IRQSRC, MCID) or 16 bytes (OWN) differs; proposed
+wording: "then 0 for every further byte".
+
+### Q25. Firmware pin 10 on a tile not selected
+
+16.1 replaces a tile's `ui[2]` by cs_k = CS_n | ~sel[k] and every pin read
+of pins 8-15 observes the tile's `ui` input (5.2), so a firmware read of
+pin 10 (`ui2`) on a tile not selected reads 1 even while the host holds
+CS_n low. **Chosen in the model:** as written. Noted only; no firmware in
+`fw/` reads pin 10.
+
+### Q26. Tile host-interface model (not a section 16 question; noted)
+
+`keyersim.Machine` has no SPI decoder (the lockstep harness mirrors the RTL
+host's pulses). For runs without the RTL, `keyersim_n.TileHost` decodes a
+tile's SPI pins from sections 10.1 to 10.4 and had to choose where 10
+leaves the cycle open: (a) 10.3 "if both threads were stopped when the
+pair completed": taken as "during e + 4 of the high byte", the cycle the
+write is asserted; (b) 10.5 says a host read uses the memory port, but not
+in which cycle: taken as the cycle that samples the word's low byte, with
+the address advancing at the end of e + 4 of the high byte; (c) CAP_CFG,
+CAP_BUF and REP_BUF: each data byte updates its half as it lands. None of
+this is compared with the RTL (the harness does not use `TileHost`).
