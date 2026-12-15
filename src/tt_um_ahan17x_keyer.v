@@ -18,7 +18,7 @@
 `default_nettype none
 
 module tt_um_ahan17x_keyer #(
-    parameter NCORES = 2
+    parameter NCORES = 2        // 1 to 8 (SEMANTICS 16); tiles beyond 8 are not generated
 ) (
     input  wire [7:0] ui_in,
     output wire [7:0] uo_out,
@@ -40,24 +40,34 @@ module tt_um_ahan17x_keyer #(
         .irq (irq), .sel (sel), .own (own)
     );
 
-    // the SRAM macro of tile k is tile[k].u_tile.u_imem.u_sram (D-062)
-    genvar k;
+    // Tile k is the generate block tileK (no index brackets, so the SRAM
+    // macro's flattened name is tileK.u_tile.u_imem.u_sram, D-062), present
+    // when NCORES > k. 16.1: CS_n gated by sel; every other input unchanged.
+`define KEYER_TILE(NAME, K) \
+    if (NCORES > K) begin : NAME \
+        keyer_tile u_tile ( \
+            .ui_in   ({ui_in[7:3], ui_in[2] | ~sel[K], ui_in[1:0]}), \
+            .uo_out  (uo_t[K*8 +: 8]), \
+            .uio_in  (uio_in), \
+            .uio_out (uio_out_t[K*8 +: 8]), \
+            .uio_oe  (uio_oe_t[K*8 +: 8]), \
+            .ena     (ena), \
+            .clk     (clk), \
+            .rst_n   (rst_n) \
+        ); \
+        assign irq[K] = uo_t[K*8 + 1]; \
+    end
     generate
-        for (k = 0; k < NCORES; k = k + 1) begin : tile
-            // 16.1: CS_n gated by sel; every other input unchanged
-            keyer_tile u_tile (
-                .ui_in   ({ui_in[7:3], ui_in[2] | ~sel[k], ui_in[1:0]}),
-                .uo_out  (uo_t[k*8 +: 8]),
-                .uio_in  (uio_in),
-                .uio_out (uio_out_t[k*8 +: 8]),
-                .uio_oe  (uio_oe_t[k*8 +: 8]),
-                .ena     (ena),
-                .clk     (clk),
-                .rst_n   (rst_n)
-            );
-            assign irq[k] = uo_t[k*8 + 1];
-        end
+        `KEYER_TILE(tile0, 0)
+        `KEYER_TILE(tile1, 1)
+        `KEYER_TILE(tile2, 2)
+        `KEYER_TILE(tile3, 3)
+        `KEYER_TILE(tile4, 4)
+        `KEYER_TILE(tile5, 5)
+        `KEYER_TILE(tile6, 6)
+        `KEYER_TILE(tile7, 7)
     endgenerate
+`undef KEYER_TILE
 
     keyer_xbar #(.NCORES (NCORES)) u_xbar (
         .own (own), .uo_t (uo_t), .uio_out_t (uio_out_t), .uio_oe_t (uio_oe_t),

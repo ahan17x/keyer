@@ -174,7 +174,7 @@ class Lockstep:
         self.check_regs = check_regs
         self.retired = 0
         self.mismatches = []
-        u = dut.user_project.tile[0].u_tile
+        u = dut.user_project.tile0.u_tile
         self.core, self.host, self.pins, self.cr = u.u_core, u.u_host, u.u_pins, u.u_cr
         self.ser = u.u_ser
         self.regs_ok = True
