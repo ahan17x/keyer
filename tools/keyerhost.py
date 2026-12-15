@@ -293,7 +293,11 @@ BRIDGE_MAX = 0xFFFF                                          # data bytes in one
 # BRIDGE_CHUNK at a time: the Dock's USB-serial debugger drops bytes from a
 # long burst (one 84-byte write lost 15 on the bench; BUGS 82), and the
 # bridge answers every byte after the length, so its answers pace the host.
-BRIDGE_WINDOW = 32
+# Bench, 2026-12-14: single writes of up to 64 bytes all arrived, 80 did
+# not; 2000 batches of 48 request bytes (window 48) came back with every
+# byte right, each in one round trip (6.0 ms median). tools/song.py
+# needs 48: two full inbox writes and a levels read in one round trip.
+BRIDGE_WINDOW = 48
 BRIDGE_CHUNK = 16
 
 
@@ -330,19 +334,36 @@ class BridgeTransport:
         self._send, self._recv, self._wait_us, self.clock_hz = send, recv, wait_us, clock_hz
 
     async def xfer(self, cmd, data):
-        req = bridge_xfer_request(cmd, data)
+        return (await self.xfer_batch([(cmd, data)]))[0]
+
+    async def xfer_batch(self, ops):
+        """Several transactions [(cmd, data)] in one stream, so they cost one
+        round trip of the serial link, not one each. Returns their MISO bytes.
+        At most BRIDGE_WINDOW request bytes are ever in flight (BUGS 82): a
+        byte counts as arrived once the bridge has answered it or a later
+        byte ('X' and the length are answered by the 'x' that follows)."""
+        req, answers = bytearray(), []           # answers: index of each answered byte
+        for cmd, data in ops:
+            r = bridge_xfer_request(cmd, data)
+            answers += range(len(req) + 3, len(req) + len(r))
+            req += r
         reply = bytearray()
-        sent = 3 + min(len(req) - 3, BRIDGE_WINDOW)      # 'X', length, then a window
-        await self._send(req[:sent])
+        sent = 0
         while sent < len(req):
             k = min(BRIDGE_CHUNK, len(req) - sent)
-            behind = (sent - 3) - len(reply) + k - BRIDGE_WINDOW
-            if behind > 0:
-                reply += bytes(await self._recv(behind))
-            await self._send(req[sent:sent + k])
+            # bytes up to the last answered one have reached the bridge
+            done = answers[len(reply) - 1] + 1 if reply else 0
+            while sent + k - done > BRIDGE_WINDOW:
+                reply += bytes(await self._recv(1))
+                done = answers[len(reply) - 1] + 1
+            await self._send(bytes(req[sent:sent + k]))
             sent += k
-        reply += bytes(await self._recv(len(data) + 1 - len(reply)))
-        return bridge_xfer_reply(reply, len(data))
+        reply += bytes(await self._recv(len(answers) - len(reply)))
+        out, i = [], 0
+        for cmd, data in ops:
+            out.append(bridge_xfer_reply(reply[i:i + len(data) + 1], len(data)))
+            i += len(data) + 1
+        return out
 
     async def reset(self):
         await self._send(bytes([BRIDGE_RESET]))
@@ -411,6 +432,19 @@ class KeyerHost:
 
     async def read(self, reg, n):
         return await self.t.xfer(reg & 0x7F, [0] * n)
+
+    async def batch(self, ops):
+        """Register writes and reads, in order: [("w", reg, data) or ("r",
+        reg, n)]. Returns the read results, None for a write. Over the
+        bridge they share one round trip of the serial link; other
+        transports run them one by one."""
+        x = [((0x80 | (reg & 0x7F)), [b & 0xFF for b in arg]) if op == "w" else (reg & 0x7F, [0] * arg)
+             for op, reg, arg in ops]
+        if hasattr(self.t, "xfer_batch"):
+            res = await self.t.xfer_batch(x)
+        else:
+            res = [await self.t.xfer(c, d) for c, d in x]
+        return [r if op == "r" else None for (op, _, _), r in zip(ops, res)]
 
     async def reset(self):
         """Hard reset of the chip. The transport keeps CS_n high across it
