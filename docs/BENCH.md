@@ -516,7 +516,45 @@ bash tools/wf_capture.sh take 40
 ```
 `captures/take_out.mid` is the melody as the chip sent it on the wire.
 
-### 4.6 Still to settle
+### 4.6 The full song (D-058)
+
+His song file stays in `captures/song/`, which git ignores. The chip sends
+every MIDI message at its planned time (thread 0, `fw/song.s`). The buzzer
+plays the top line and the stick follows it (thread 1). The AD3 records
+both pins for the whole song. Wiring is as for 4.2: DIO 0 on J5-6 (MIDI),
+DIO 1 on J5-7 (buzzer), and ground.
+
+```sh
+.venv/bin/python tools/song.py plan captures/song/basic_pitch_transcription.mid --plan-out captures/song/plan.json
+```
+You should see `2743 MIDI messages`, `427 tones` and `ends 217.422 s after the run starts`.
+You should also see `6 messages held back ... 5.53, 6.56, 7.23, 6.86, 5.20, 6.57 ms after the file`.
+
+Start the recording at 250 kHz, the rate a 220 s test recording used on
+2026-12-14 (55M samples, a 1.1 GB CSV, about 5 minutes to export and
+read). Wait 3 s after it prints `recording`, then play:
+
+```sh
+bash tools/wf_capture.sh song 228 250000
+```
+```sh
+.venv/bin/python tools/song.py play --serial PORT captures/song/basic_pitch_transcription.mid --plan-out captures/song/plan.json
+```
+`play` prints its progress every 10 % and ends with `flags: thread 0 [0],
+thread 1 [0]`. An 0xE0 means a MIDI message went out late, whole, one tick
+after it arrived. The check shows which one. An 0xE1 means a buzzer
+segment was late.
+
+```sh
+.venv/bin/python tools/song.py check captures/wf/song.csv --plan captures/song/plan.json -o captures/song/chip.mid --wav captures/song/buzzer.wav
+```
+The check compares every message's bytes and start bit with the plan and
+with the file, and every buzzer edge with the plan. `chip.mid` is the
+song as the chip sent it on the wire. `buzzer.wav` is the buzzer pin as
+recorded, starting at the first MIDI message, so the two line up when
+both start at 0 in GarageBand.
+
+### 4.7 Still to settle
 
 - The AD3's DIO input voltage limits. These come from the Analog
   Discovery 3 reference manual on digilent.com, behind its bot check, so

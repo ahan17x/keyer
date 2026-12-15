@@ -1411,3 +1411,65 @@ loaded. Rejected: driving the SPI pins from the AD3's digital outputs
 (the AD3 is needed for captures, and its pattern generator cannot answer
 MISO); the Alhambra II (not bought; 12 MHz clock); a soft CPU on the
 FPGA as the host (more to verify than the bridge).
+
+## D-058 2026-12-14 Ahan: the full-song demo, with the buzzer on the top line
+
+Ahan gave a song of his as a MIDI file (a Basic Pitch transcription;
+1,370 notes over 3 min 37 s, one channel, polyphonic). The plan, in his
+words: the chip sends the whole song as MIDI at 31,250 baud, every message
+at its planned time, streamed from the host through the bridge; the AD3
+records the MIDI pin for the whole length; a script turns the capture
+back into a .mid and compares every message and its timing with his file;
+he plays the result in GarageBand. The buzzer plays one part live and
+the LEDs follow it. All new firmware and tools; nothing under `src/`
+changes (D-056).
+
+Buzzer part: **A, the top line**: the highest note of each onset group
+(onsets within 30 ms), between MIDI 58 and 86, cut at the next chosen
+onset. Chosen by Ahan from three 20-second renders of the buzzer pin's
+exact edges (2026-12-14). Rejected: B, the bass line (low notes, raised
+by octaves to MIDI 36 and up, likely weak on a small buzzer); C, a click
+on each beat (the beat had to be estimated from the onsets, 81 bpm).
+
+His song files stay out of git until he approves them (`captures/song/`,
+ignored). Tests use made-up sequences only.
+
+How (Claude, within the instruction): thread 0 sends MIDI only, on one
+grid that is never restarted, with running status (a status byte that
+repeats is left out on the wire, which carries the same messages). Thread 1
+plays the buzzer and draws the LED frames, which follow the same notes.
+The host feeds whichever inbox is due first. Messages that share a file
+tick go out back to back: at 31,250 baud a 2-byte message takes 0.64 ms,
+so in a group of four the last is 1.92 ms late at best. That limit is
+the wire's, and the comparison reports it per message. Rejected: LED frames on
+thread 0, as in fw/melody.s (each frame holds MIDI off for about 0.25 ms
+and adds 8-byte events to the inbox that has the bursts); sending Note-Off
+as Note-On with velocity 0 for running status throughout (it changes the
+messages in his file).
+
+How the feed works (Claude, settled while testing, before any of this was
+committed):
+- Thread 0's event header is one byte (`n:2 long:1 w:5`) when the wait
+  is 31 ticks or less, two otherwise; a wait over 8,191 ticks gets
+  filler events. Thread 1's LED frame is 4 bytes (`2 mask gr b`, each
+  colour at most 15), so a note's frame, rest and tone fit in one inbox.
+- Each host loop is one bridge batch of at most 48 request bytes: the
+  writes for both inboxes, any outbox reads, then a levels read.
+  `keyerhost.BRIDGE_WINDOW` goes from 32 to 48 for this (bench, this
+  date: 2,000 batches of 48 bytes all came back right, each in one
+  round trip, median 6.0 ms, p99 6.45 ms, the longest 11.0 ms).
+- The plan is made safe by a worst-case bound (`song.feed_bound`), not
+  by simulating the loop: an event can always be written by two loops
+  after the room for it opens, at loops of up to 8 ms in any phase. A
+  message the bound says could be late is planned later (held back),
+  so it still goes out whole and on its own planned cycle. His song:
+  6 messages held, 5.2 to 7.2 ms after the file; every other message
+  within 16 us of the file's time (the 32 us grid) or behind the one
+  before it on the wire. A loop longer than 8 ms (one in 2,000 on the
+  bench) can still make a message late; the thread then flags it
+  (0xE0) and sends it whole one tick after it arrives, and the check
+  reports its time.
+- Rejected: simulating the loop at a set of round trips and phases and
+  holding until none is late (tried: between the tried values 115
+  events were late, BUGS 84); 12 ms loops (13 messages held, up to
+  15 ms late, for a loop length seen once in 2,000).

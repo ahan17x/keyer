@@ -1,0 +1,740 @@
+"""The song demo (DECISIONS D-058): a whole MIDI file sent by the chip as
+MIDI, every message at a planned cycle, with the buzzer playing the top
+line and the WS2812 stick following it; fw/song.s, streamed over the Tang
+Primer 25K bridge. Then the AD3's capture turned back into a .mid and
+checked against the plan and the file.
+
+    python3 tools/song.py plan SONG.mid [--plan-out plan.json]   what will happen, and when
+    python3 tools/song.py feed SONG.mid [--tx-ms 6.3]            the host feed model: slack per event
+    python3 tools/song.py play --serial PORT SONG.mid [--plan-out plan.json]
+    python3 tools/song.py check CAPTURE.csv --plan plan.json -o out.mid [--wav buz.wav]
+
+Thread 0 sends every channel message of the file in file order. Messages
+in the same file tick go out back to back. A status byte equal to the one
+sent before it is left out (running status), so each message is two bytes
+on the wire unless its status changed. The messages themselves are the
+file's.
+
+Thread 1 plays the top line (the highest note of each onset group, between
+TOP_LO and TOP_HI, cut at the next chosen onset) on the buzzer. Before
+each tone it draws an LED frame: LEDs 0..k lit, k from the pitch, a dim
+colour per pitch class (melody.colour).
+
+Times. The plan counts core cycles from the CTRL write that starts both
+threads (cycle 0). The offsets were measured once on the golden model.
+tools/test_song.py checks them by running plans on the model and comparing
+every edge, to the cycle:
+
+  T0_A0       13     the MIDI start bit of grid tick T is at cycle T0_A0 + 1600 T
+  T1_O0       48     thread 1's first event starts at origin O = T1_O0. A
+                     segment's edge j is at O + j k p, and the next event's
+                     origin is O + n k p + SEG_STEP
+  SEG_STEP    46
+  FRAME_STEP  11980  an LED frame at origin O: its first rise at O + FRAME_OFF,
+  FRAME_OFF   32     the next origin O + FRAME_STEP
+
+SPDX-License-Identifier: Apache-2.0
+"""
+
+import argparse
+import json
+import math
+import os
+import struct
+import sys
+import time
+import wave
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import melody  # noqa: E402
+import tapmelody  # noqa: E402
+
+CLOCK_HZ = 50_000_000
+MIDI_DIV = 1600
+T0_A0 = 13
+T1_O0, SEG_STEP = 48, 46
+FRAME_STEP, FRAME_OFF = 11980, 32
+BIT_TICKS = 10              # ticks per byte on the wire (8N1)
+MAX_WAIT = 0x1FFF           # thread 0: the longest wait in one event, 13 bits
+SHORT_WAIT = 0x1F           # waits up to this fit in the event's first byte
+PIPE = 16                   # inbox depth
+# One host loop is one batch of at most BATCH_MAX request bytes: two full
+# inbox writes (4 + 16 each) and a levels read, in one round trip of the
+# serial link (keyerhost.BRIDGE_WINDOW is 48). The plan is made safe for
+# loops of up to FEED_TX_MAX. Measured on the Dock, 500 batches of 48
+# bytes: 6.0 ms median, 6.4 ms p99, 11.0 ms the longest.
+FEED_TX_MAX = 0.008
+BATCH_MAX = 48
+READ_LEVELS_BYTES = 8       # 'X', length, command, four data bytes
+HOLD_MARGIN = 32 * MIDI_DIV  # a held message gets this much slack beyond the model's (about 1 ms)
+MIN_REST = 64               # cycles
+GAP_S = 0.001               # silence between two tones, besides a half-period
+LEAD_S = 0.5                # the first event's time after the run starts
+TOP_LO, TOP_HI = 58, 86     # D-058: the top line's pitch range
+GROUP_S = 0.030             # onsets this close are one chord
+MIN_NOTE_S = 0.030          # top-line notes shorter than this are dropped
+POP0_MARGIN = 400           # cycles: thread 0 pops an event at least this long before its tick
+POP1_MARGIN = 100           # cycles: thread 1 pops an event this long before its origin
+DATA_LEN = {0x8: 2, 0x9: 2, 0xA: 2, 0xB: 2, 0xC: 1, 0xD: 1, 0xE: 2}
+
+
+# ---- the file -------------------------------------------------------------------------
+
+def read_messages(data):
+    """Every channel message of a format 0 or 1 SMF, in time order (file
+    order within a tick, tracks in order): {'division', 'tempos', 'messages':
+    [(seconds, tick, [status, data...])]}. Running status in the file is
+    expanded. Meta events and sysex are skipped (the tempo map is used)."""
+    i, hdr, tracks = 0, None, []
+    while i + 8 <= len(data):
+        ctype, clen = data[i:i + 4], struct.unpack(">I", data[i + 4:i + 8])[0]
+        body = data[i + 8:i + 8 + clen]
+        if len(body) != clen:
+            raise ValueError("truncated chunk")
+        if ctype == b"MThd":
+            hdr = struct.unpack(">HHH", body[:6])
+        elif ctype == b"MTrk":
+            tracks.append(body)
+        i += 8 + clen
+    if hdr is None:
+        raise ValueError("no MThd chunk")
+    fmt, _, division = hdr
+    if fmt not in (0, 1) or division & 0x8000:
+        raise ValueError("only format 0 or 1 with ticks per quarter")
+    msgs, tempos = [], []
+    for ti, trk in enumerate(tracks):
+        j = tick = 0
+        status = None
+        k = 0
+        while j < len(trk):
+            delta, j = tapmelody._read_vlq(trk, j)
+            tick += delta
+            b0 = trk[j]
+            if b0 == 0xFF:
+                mtype = trk[j + 1]
+                mlen, j = tapmelody._read_vlq(trk, j + 2)
+                if mtype == 0x51 and mlen >= 3:
+                    tempos.append((tick, int.from_bytes(trk[j:j + 3], "big")))
+                j += mlen
+                if mtype == 0x2F:
+                    break
+                continue
+            if b0 in (0xF0, 0xF7):
+                slen, j = tapmelody._read_vlq(trk, j + 1)
+                j += slen
+                status = None
+                continue
+            if b0 & 0x80:
+                status = b0
+                j += 1
+            elif status is None:
+                raise ValueError("data byte without a running status")
+            n = DATA_LEN[status >> 4]
+            msgs.append((tick, ti, k, [status] + list(trk[j:j + n])))
+            j += n
+            k += 1
+    tempos.sort()
+    msgs.sort(key=lambda m: (m[0], m[1], m[2]))
+    out = [(tapmelody.ticks_to_seconds(t, division, tempos), t, b) for t, _, _, b in msgs]
+    return {"division": division, "tempos": tempos, "messages": out}
+
+
+def notes_of(messages):
+    """tapmelody Notes from Note-On/Note-Off pairs (first on, first off)."""
+    open_, out = {}, []
+    for t, _, b in messages:
+        kind, key = b[0] >> 4, b[1] if len(b) > 1 else None
+        if kind == 0x9 and b[2] > 0:
+            open_.setdefault((b[0] & 15, key), []).append((t, b[2]))
+        elif kind in (0x8, 0x9) and open_.get((b[0] & 15, key)):
+            on, vel = open_[(b[0] & 15, key)].pop(0)
+            out.append(tapmelody.Note(round(on, 6), round(t - on, 6), key, vel))
+    return sorted(out)
+
+
+def top_line(notes, lo=TOP_LO, hi=TOP_HI, group_s=GROUP_S, min_s=MIN_NOTE_S):
+    """One note per onset group: the highest in [lo, hi], cut 2 ms before
+    the next chosen onset. Notes left shorter than min_s are dropped."""
+    groups, cur = [], []
+    for n in sorted(notes, key=lambda n: n.onset):
+        if cur and n.onset - cur[0].onset > group_s:
+            groups.append(cur)
+            cur = []
+        cur.append(n)
+    if cur:
+        groups.append(cur)
+    chosen = []
+    for g in groups:
+        c = [n for n in g if lo <= n.note <= hi]
+        if c:
+            chosen.append(max(c, key=lambda n: (n.note, n.velocity)))
+    out = []
+    for i, n in enumerate(chosen):
+        end = n.onset + n.duration
+        if i + 1 < len(chosen):
+            end = min(end, chosen[i + 1].onset - 0.002)
+        if end - n.onset >= min_s:
+            out.append(tapmelody.Note(round(n.onset, 6), round(end - n.onset, 6), n.note, n.velocity))
+    return out
+
+
+# ---- the plan -------------------------------------------------------------------------
+
+LONG_REST = 50 * CLOCK_HZ // 1000   # rests longer than this are split (50 ms)
+
+
+def rest_segments(rest):
+    """Rest segments (n, k, p) for `rest` cycles, SEG_STEP included between
+    two of them. Up to LONG_REST, one segment: its error is at most k
+    cycles (k <= 39 there, under 1 us). Longer: a short exact segment
+    (n = k = 1), then the long one, so the long one is played while the
+    host fills the inbox with the frame and tone that follow. Then the
+    total is within one cycle (p even, as for tones)."""
+    if rest <= LONG_REST:
+        n, k, p = melody.rest_segment(rest)
+        return [(n, k, p)]
+    n, k, p = melody.rest_segment(rest - SEG_STEP - 32768)
+    left = rest - n * k * p - SEG_STEP
+    return [(1, 1, 2 * int(round(left / 2))), (n, k, p)]
+
+
+def _ev0_head(n, wait):
+    """fw/song.s thread 0: the event's first byte(s) for n wire bytes after
+    `wait` ticks: h = n:2 long:1 w:5, then w_lo if long."""
+    if wait <= SHORT_WAIT:
+        return [n << 6 | wait]
+    return [n << 6 | 0x20 | wait >> 8, wait & 0xFF]
+
+
+def compile_song(messages, buzzer, lead_s=LEAD_S, hold=None):
+    """messages: [(seconds, tick, bytes)] in order; buzzer: monophonic Notes.
+    hold: {message index: earliest grid tick} (see plan_safe). Returns the
+    plan: both event streams, split into events with the cycle by which
+    each must be in the inbox, and every pin event's cycle."""
+    hold = hold or {}
+    lead = int(round(lead_s * CLOCK_HZ))
+
+    # ---- thread 0 ---------------------------------------------------------------------
+    ev0, need0, pop0, midi = [], [], [], []
+    D, last_status = 0, None
+    ev0_msg = []
+    for mi, (t, tick, b) in enumerate(messages):
+        want = lead + int(round(t * CLOCK_HZ))
+        T = max(D + 1, int(round((want - T0_A0) / MIDI_DIV)), hold.get(mi, 0))
+        while T - D > MAX_WAIT:
+            ev0.append(_ev0_head(0, MAX_WAIT))
+            ev0_msg.append(None)
+            need0.append(T0_A0 + MIDI_DIV * D)       # popped right after the last event
+            pop0.append(T0_A0 + MIDI_DIV * D)
+            D += MAX_WAIT
+        wire = b[1:] if b[0] == last_status else list(b)
+        last_status = b[0]
+        w = T - D
+        ev0.append(_ev0_head(len(wire), w) + wire)
+        ev0_msg.append(mi)
+        pop0.append(T0_A0 + MIDI_DIV * D)            # the thread pops it when the last one ends
+        start = T0_A0 + MIDI_DIV * T
+        need0.append(start - POP0_MARGIN)
+        midi.append({"cycle": start, "bytes": list(b), "wire": wire, "tick": tick,
+                     "want": want, "error": start - want, "grid": T, "held": mi in hold})
+        D = T + BIT_TICKS * len(wire)
+    ev0.append([0])
+    ev0_msg.append(None)
+    need0.append(None)
+    pop0.append(T0_A0 + MIDI_DIV * D)
+
+    # ---- thread 1 ---------------------------------------------------------------------
+    buzzer = list(buzzer)
+    tapmelody.check_notes(buzzer)
+    ev1, need1, tones, frames, late = [], [], [], [], []
+    O = T1_O0
+    lo = min((n.note for n in buzzer), default=0)
+    hi = max((n.note for n in buzzer), default=0)
+
+    def frame(mask, grb):
+        nonlocal O
+        g, r, b = (min(15, c) for c in grb)
+        grb = (g, r, b)
+        ev1.append([2, mask, g << 4 | r, b])
+        need1.append(O - POP1_MARGIN)
+        frames.append({"cycle": O + FRAME_OFF, "mask": mask, "grb": list(grb)})
+        O += FRAME_STEP
+
+    def segment(flags, p, k, n):
+        nonlocal O
+        ev1.append([flags, p & 0xFF, p >> 8, k, n & 0xFF, n >> 8])
+        need1.append(O - POP1_MARGIN)
+        O += n * k * p + SEG_STEP
+
+    frame(0, (0, 0, 0))
+    hps = [melody.half_period(melody.note_hz(n.note)) for n in buzzer]
+    ons = [lead + int(round(n.onset * CLOCK_HZ)) for n in buzzer]
+    for i, n in enumerate(buzzer):
+        k, p = hps[i]
+        kp = k * p
+        rest = ons[i] - O - SEG_STEP - FRAME_STEP - kp
+        if rest >= MIN_REST:
+            for rn, rk, rp in rest_segments(rest):
+                segment(0, rp, rk, rn)
+        elif rest < 0:
+            late.append(("tone", i, -rest))
+        kk = 0 if hi == lo else int(round(7 * (n.note - lo) / (hi - lo)))
+        frame((1 << (kk + 1)) - 1, melody.colour(n.note))
+        first = O + kp
+        hp = int(n.duration * CLOCK_HZ // kp)
+        if i + 1 < len(buzzer):
+            k2, p2 = hps[i + 1]
+            kp2 = k2 * p2
+            # room for the next rest (at least MIN_REST), frame and tone start
+            room = ons[i + 1] - kp2 - FRAME_STEP - MIN_REST - 2 * SEG_STEP - (first - kp)
+            # and a silence of a half-period plus GAP_S before its first edge
+            quiet = ons[i + 1] - first - kp - int(GAP_S * CLOCK_HZ)
+            hp = min(hp, room // kp, quiet // kp + 1)
+        hp = max(2, hp - hp % 2)
+        tones.append({"note": i, "first_edge": first, "half": kp, "k": k, "p": p,
+                      "half_periods": hp, "hz": CLOCK_HZ / (2.0 * kp),
+                      "target_hz": melody.note_hz(n.note), "error": first - ons[i]})
+        while hp:
+            m = min(hp, 65534)
+            segment(1, p, k, m)
+            hp -= m
+    frame(0, (0, 0, 0))
+    ev1.append([0x80])
+    need1.append(None)
+    end = max(midi[-1]["cycle"] + MIDI_DIV * BIT_TICKS * len(midi[-1]["wire"]) if midi else 0, O)
+    return {"clock_hz": CLOCK_HZ, "lead": lead, "ev0": ev0, "ev1": ev1,
+            "need0": need0, "need1": need1, "pop0": pop0, "ev0_msg": ev0_msg, "midi": midi, "tones": tones,
+            "frames": frames, "late": late, "end": end,
+            "buzzer": [list(n) for n in buzzer]}
+
+
+def feed_bound(plan, tx_max=FEED_TX_MAX):
+    """The latest each event can arrive, whatever the loops' phase, if no
+    loop takes longer than tx_max (L). Per inbox, in order: event k fits
+    once the event that must leave before it (lo) has been popped, at F =
+    max(lo's pop, lo's arrival). If k-1 was written from a read at W and
+    F <= W, k went in the same write (that read showed the room, and a
+    batch has room for a whole inbox of each thread). Otherwise the first
+    read after F, at most L later, sees the room: W = F + L. The write
+    from a read lands by the end of the next loop: arrival = W + L.
+    Events in the prefill arrive before the run. Returns [(tid, index,
+    cycles late)] for events needed before their arrival bound."""
+    L = int(round(tx_max * CLOCK_HZ))
+    late = []
+    for tid, ev, need, pop in ((0, plan["ev0"], plan["need0"], plan["pop0"]),
+                               (1, plan["ev1"], plan["need1"], plan["need1"])):
+        pre = _pick([(e, None) for e in ev], 0, PIPE)
+        arrive = [0] * len(ev)
+        lo, acc, W = -1, 0, -math.inf   # events lo+1 .. k fit in the inbox (acc bytes)
+        for k in range(len(ev)):
+            acc += len(ev[k])
+            while acc > PIPE:
+                lo += 1
+                acc -= len(ev[lo])
+            if k < pre:
+                continue
+            F = 0 if lo < 0 else max(pop[lo] if pop[lo] is not None else 0, arrive[lo])
+            W = W if F <= W else F + L
+            arrive[k] = W + L
+            if need[k] is not None and arrive[k] > need[k]:
+                late.append((tid, k, arrive[k] - need[k]))
+    return late
+
+
+def plan_safe(messages, buzzer, lead_s=LEAD_S, tx_max=FEED_TX_MAX, rounds=200):
+    """compile_song, then hold back each message that feed_bound says could
+    arrive late: it is planned that much later plus HOLD_MARGIN, so it goes
+    out whole at a planned cycle and the thread raises no flag. Repeats
+    until nothing can be late. Raises if a thread 1 (buzzer) event can be
+    late: those are never held."""
+    hold = {}
+    for _ in range(rounds):
+        plan = compile_song(messages, buzzer, lead_s, hold)
+        late = feed_bound(plan, tx_max)
+        if any(tid == 1 for tid, _, _ in late):
+            raise ValueError("the buzzer stream cannot be fed with %.1f ms round trips" % (tx_max * 1e3))
+        if not late:
+            plan["feed_tx_max"] = tx_max
+            return plan
+        for _, j, c in late:
+            mi = plan["ev0_msg"][j]
+            if mi is not None:
+                T = plan["midi"][mi]["grid"]
+                hold[mi] = max(hold.get(mi, 0), T + math.ceil((c + HOLD_MARGIN) / MIDI_DIV))
+    raise ValueError("no safe plan after %d rounds" % rounds)
+
+
+def plan_file(path, lead_s=LEAD_S):
+    with open(path, "rb") as f:
+        song = read_messages(f.read())
+    plan = plan_safe(song["messages"], top_line(notes_of(song["messages"])), lead_s)
+    plan["division"], plan["tempos"] = song["division"], song["tempos"]
+    return plan
+
+
+def summary(plan):
+    m = plan["midi"]
+    err = [x["error"] / CLOCK_HZ * 1e3 for x in m]
+    wire = sum(len(x["wire"]) for x in m)
+    b0 = sum(len(e) for e in plan["ev0"])
+    b1 = sum(len(e) for e in plan["ev1"])
+    cents = [abs(1200 * math.log2(t["hz"] / t["target_hz"])) for t in plan["tones"]]
+    lines = ["%d MIDI messages, %d wire bytes (%d with the status repeated); "
+             "inbox streams %d + %d bytes" % (len(m), wire, sum(len(x["bytes"]) for x in m), b0, b1),
+             "MIDI start vs the file: %.3f to +%.3f ms (the grid is 0.032 ms; "
+             "messages in one tick go out back to back)" % (min(err), max(err)),
+             "buzzer: %d tones, onsets within %.2f us, pitch within %.3f cent; %d LED frames"
+             % (len(plan["tones"]), max((abs(t["error"]) for t in plan["tones"]), default=0) / 50,
+                max(cents, default=0), len(plan["frames"])),
+             "ends %.3f s after the run starts" % (plan["end"] / CLOCK_HZ)]
+    held = [x for x in m if x["held"]]
+    if held:
+        lines.append("%d messages held back so the host can always feed them (round trips up to "
+                     "%.1f ms): %s ms after the file" % (len(held), plan.get("feed_tx_max", FEED_TX_MAX) * 1e3,
+                     ", ".join("%.2f" % (x["error"] / CLOCK_HZ * 1e3) for x in held)))
+    if plan["late"]:
+        lines.append("late: %s" % plan["late"])
+    return "\n".join(lines)
+
+
+# ---- the host feed: a model, and the real thing ----------------------------------------
+
+def _queues(plan):
+    return {0: [(e, n) for e, n in zip(plan["ev0"], plan["need0"])],
+            1: [(e, n) for e, n in zip(plan["ev1"], plan["need1"])]}
+
+
+def _pick(q, sent, free):
+    """Whole events from q[sent:] that fit in `free` bytes."""
+    j, size = sent, 0
+    while j < len(q) and size + len(q[j][0]) <= free:
+        size += len(q[j][0])
+        j += 1
+    return j
+
+
+def _order(q, sent):
+    """Inboxes by the cycle the next unsent event is needed (sooner first)."""
+    def key(tid):
+        if sent[tid] >= len(q[tid]):
+            return math.inf
+        n = q[tid][sent[tid]][1]
+        return -1 if n is None else n
+    return sorted((0, 1), key=key)
+
+
+def _loop_writes(q, sent, free, budget=BATCH_MAX - READ_LEVELS_BYTES):
+    """The writes of one host loop: whole events for each inbox that fit its
+    free space and the batch's budget of request bytes (4 per write, plus
+    the data), the inbox needed sooner first. Returns {tid: new sent}."""
+    out = {}
+    for tid in _order(q, sent):
+        j = _pick(q[tid], sent[tid], min(free[tid], budget - 4))
+        if j > sent[tid]:
+            out[tid] = j
+            budget -= 4 + sum(len(e) for e, _ in q[tid][sent[tid]:j])
+    return out
+
+
+def feed_model(plan, tx_s=0.0063, phase=0.0):
+    """A simulation of `play`'s loop at one round trip and phase (a report;
+    the plan's guarantee is feed_bound). Each loop is one
+    batch: the writes, then a levels read, in one round trip of tx_s. A loop writes into the space the last
+    read showed, less what it has written since (the chip only takes
+    bytes out between reads, so the space is never over-estimated). An
+    event leaves the inbox when its thread pops it: thread 0 when the
+    message before it has ended (pop0), thread 1 at its origin (need1),
+    or on arrival if it came later. Returns {tid: least slack in cycles}
+    and the events that arrive late: [(tid, index, cycles late)]. phase:
+    the first loop starts this fraction of a round trip after the run."""
+    q = _queues(plan)
+    pops = {0: plan["pop0"], 1: [n if n is not None else math.inf for n in plan["need1"]]}
+    sent, pushed_at = {}, {}
+    for tid in (0, 1):
+        sent[tid] = _pick(q[tid], 0, PIPE)
+        pushed_at[tid] = [None] * sent[tid]       # before the run
+    popped = {0: 0, 1: 0}
+
+    def occ(tid, c):
+        while popped[tid] < sent[tid]:
+            j = popped[tid]
+            arrived = pushed_at[tid][j] is None or pushed_at[tid][j] <= c
+            if not arrived or pops[tid][j] > c:
+                break
+            popped[tid] += 1
+        return sum(len(q[tid][j][0]) for j in range(popped[tid], sent[tid]))
+
+    now = int(round(phase * tx_s * CLOCK_HZ))
+    seen = {tid: occ(tid, 0) for tid in (0, 1)}  # the last read (prefilled, at the run)
+    while sent[0] < len(q[0]) or sent[1] < len(q[1]):
+        w = _loop_writes(q, sent, {tid: PIPE - seen[tid] for tid in (0, 1)})
+        now += int(round(tx_s * CLOCK_HZ))
+        for tid, j in w.items():
+            pushed_at[tid] += [now] * (j - sent[tid])
+            sent[tid] = j
+        seen = {tid: occ(tid, now) for tid in (0, 1)}
+    slack, late = {}, []
+    for tid in (0, 1):
+        pairs = [(j, a, q[tid][j][1]) for j, a in enumerate(pushed_at[tid])
+                 if a is not None and q[tid][j][1] is not None]
+        slack[tid] = min((nd - a for _, a, nd in pairs), default=None)
+        late += [(tid, j, a - nd) for j, a, nd in pairs if a > nd]
+    return slack, late
+
+
+async def play(host, plan, log=print, clock=time.time):
+    """Load, fill both inboxes, start both threads in one CTRL write, then
+    loop as feed_model does: each loop writes whole events into the space
+    the last read showed (less what was written since) and reads the
+    levels again, in one batch. Returns the flags the threads pushed:
+    {0: [...], 1: [...]}; [0] each when all was on time. clock gives the
+    seconds that the 10 s give-up is measured in (a model's own time in
+    the tests)."""
+    import bench
+    import keyerhost as kh
+    words, syms = bench._program("song.s")
+    await host.reset()
+    await host.stop()
+    await host.load_program(words)
+    await host.set_pc(1, syms["t1_init"])
+    q = _queues(plan)
+    sent = {}
+    for tid in (0, 1):
+        sent[tid] = _pick(q[tid], 0, PIPE)
+        await host.write(kh.R_INBOX0 + 2 * tid, sum((e for e, _ in q[tid][:sent[tid]]), []))
+    lv = await host.levels()
+    await host.run(3)
+    t0 = clock()
+    flags = {0: [], 1: []}
+    total, shown = len(q[0]) + len(q[1]), 0
+    while sent[0] < len(q[0]) or sent[1] < len(q[1]) or not (0 in flags[0] and 0 in flags[1]):
+        w = _loop_writes(q, sent, {tid: PIPE - lv[2 * tid] for tid in (0, 1)})
+        ops = [("w", kh.R_INBOX0 + 2 * tid, sum((e for e, _ in q[tid][sent[tid]:j]), []))
+               for tid, j in w.items()]
+        for tid, j in w.items():
+            sent[tid] = j
+        # outbox bytes (flags, rare) are read in the same batch, after the writes
+        outs = [("r", kh.R_OUTBOX0 + 2 * tid, lv[1 + 2 * tid]) for tid in (0, 1) if lv[1 + 2 * tid]]
+        res = await host.batch(ops + outs + [("r", kh.R_LEVELS, 4)])
+        for (_, reg, _), got in zip(outs, res[len(ops):]):
+            flags[(reg - kh.R_OUTBOX0) // 2] += got
+        lv = res[-1]
+        done = sent[0] + sent[1]
+        if done * 10 // total > shown:
+            shown = done * 10 // total
+            log("  %3d%% sent, %.0f s, late flags %s" % (shown * 10, clock() - t0,
+                {t: [hex(x) for x in f if x] for t, f in flags.items()}))
+        if clock() - t0 > plan["end"] / CLOCK_HZ + 10:
+            log("  no end flag 10 s after the planned end")
+            break
+    await host.stop()
+    return flags
+
+
+# ---- the capture ------------------------------------------------------------------------
+
+def wire_messages(byte_list):
+    """[(t, byte)] off the wire -> [(t of the message's first byte, [status,
+    data...])], expanding running status. Bytes that fit no message are
+    returned apart."""
+    msgs, other = [], []
+    status, cur, t_cur = None, None, None
+    for t, b in byte_list:
+        if b >= 0xF8:              # real time: may come anywhere, changes nothing
+            other.append((t, [b]))
+            continue
+        if b & 0x80:
+            if cur is not None:
+                other.append((t_cur, cur))
+            if b >= 0xF0:
+                other.append((t, [b]))
+                status, cur = None, None
+                continue
+            status, cur, t_cur = b, [b], t
+        else:
+            if cur is None:
+                if status is None:
+                    other.append((t, [b]))
+                    continue
+                cur, t_cur = [status], t
+            cur.append(b)
+        if cur is not None and len(cur) == 1 + DATA_LEN[cur[0] >> 4]:
+            msgs.append((t_cur, cur))
+            cur = None
+    if cur is not None:
+        other.append((t_cur, cur))
+    return msgs, other
+
+
+def write_mid(path, msgs, division, tempo_us):
+    """A format 0 SMF: [(seconds, bytes)] at `division` ticks per quarter and
+    one tempo. Running status is not used in the file."""
+    tick_s = tempo_us / 1e6 / division
+    trk = bytearray(b"\x00\xff\x51\x03" + tempo_us.to_bytes(3, "big"))
+    last = 0
+    for t, b in msgs:
+        tick = max(last, int(round(t / tick_s)))
+        trk += tapmelody.vlq(tick - last) + bytes(b)
+        last = tick
+    trk += b"\x00\xff\x2f\x00"
+    with open(path, "wb") as f:
+        f.write(b"MThd" + struct.pack(">IHHH", 6, 0, 1, division))
+        f.write(b"MTrk" + struct.pack(">I", len(trk)) + trk)
+
+
+def check_capture(sigs, t_end_ns, plan, midi_ch="0", buz_ch="1", sample_ns=0):
+    """Compare a capture with the plan. Times are aligned on the first MIDI
+    message. Returns a report dict; 'ok' when every message is the plan's,
+    in order, each within one sample of its planned start, and every
+    buzzer edge within one sample of the plan."""
+    import ad3_capture as ad3
+    clk_ns = 1e9 / plan["clock_hz"]
+    midi_e = ad3.signal(sigs, midi_ch)
+    got = [(t, b) for t, b, ok in ad3.uart_decode(midi_e, t_end_ns, 31250) if ok]
+    errors = [(t, b) for t, b, ok in ad3.uart_decode(midi_e, t_end_ns, 31250) if not ok]
+    msgs, other = wire_messages(got)
+    want = plan["midi"]
+    rep = {"messages": len(msgs), "planned": len(want), "framing_errors": len(errors),
+           "other": other[:10], "mismatch": None}
+    off = (msgs[0][0] - want[0]["cycle"] * clk_ns) if msgs else 0.0
+    rep["offset_ns"] = off
+    worst = 0.0
+    for i, (w, (t, b)) in enumerate(zip(want, msgs)):
+        if b != w["bytes"]:
+            rep["mismatch"] = {"index": i, "want": w["bytes"], "got": b}
+            break
+        worst = max(worst, abs(t - off - w["cycle"] * clk_ns))
+    rep["midi_max_error_ns"] = worst
+    tol = max(sample_ns, clk_ns) + 1
+    # buzzer edges
+    buz = [t for t, _ in ad3.signal(sigs, buz_ch)[1:]]
+    plan_edges = [(tt["first_edge"] + j * tt["half"]) * clk_ns + off
+                  for tt in plan["tones"] for j in range(tt["half_periods"])]
+    rep["buzzer_edges"], rep["buzzer_planned"] = len(buz), len(plan_edges)
+    if len(buz) == len(plan_edges):
+        rep["buzzer_max_error_ns"] = max((abs(a - b) for a, b in zip(buz, plan_edges)), default=0.0)
+    else:
+        rep["buzzer_max_error_ns"] = None
+    rep["ok"] = (len(msgs) == len(want) and rep["mismatch"] is None and not errors and not other
+                 and worst <= tol and rep["buzzer_max_error_ns"] is not None
+                 and rep["buzzer_max_error_ns"] <= tol)
+    # vs the file: each message's planned start minus the file's time
+    file_err = [(w["cycle"] - w["want"]) * clk_ns for w in want]
+    rep["vs_file_ms"] = (min(file_err) / 1e6, max(file_err) / 1e6) if file_err else (0, 0)
+    rep["captured"] = [((t - off) * 1e-9 - plan["lead"] / plan["clock_hz"], b) for t, b in msgs]
+    return rep
+
+
+def render_edges(path, edges_ns, t_end_ns, rate=48000, level=0.35):
+    """A WAV of a pin from its edges [(t_ns, level)] (box-filtered, the DC
+    taken out: what a buzzer driven by that pin is given)."""
+    import numpy as np
+    n = int(t_end_ns * 1e-9 * rate) + 1
+    acc = np.zeros(n + 2)
+    spn = rate * 1e-9                       # samples per ns
+    for (a, v), (b, _) in zip(edges_ns, edges_ns[1:] + [(t_end_ns, 0)]):
+        if not v:
+            continue
+        sa, sb = a * spn, b * spn
+        ia, ib = int(sa), int(sb)
+        if ia >= n:
+            break
+        if ia == ib:
+            acc[ia] += sb - sa
+        else:
+            acc[ia] += ia + 1 - sa
+            acc[ia + 1:min(ib, n + 2)] += 1
+            if ib < n + 2:
+                acc[ib] += sb - ib
+    x = acc[:n]
+    win = max(1, rate // 50)
+    x = x - np.convolve(x, np.ones(win) / win, "same")
+    pcm = (np.clip(x * level * 2, -1, 1) * 32767).astype("<i2")
+    with wave.open(path, "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(rate)
+        f.writeframes(pcm.tobytes())
+
+
+# ---- command line -------------------------------------------------------------------------
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("plan")
+    p.add_argument("song")
+    p.add_argument("--plan-out")
+    f = sub.add_parser("feed")
+    f.add_argument("song")
+    f.add_argument("--tx-ms", type=float, default=6.3, help="one round trip of the bridge (measured: 6.0 median, 6.3 p99)")
+    pl = sub.add_parser("play")
+    pl.add_argument("song")
+    pl.add_argument("--serial", required=True)
+    pl.add_argument("--plan-out")
+    c = sub.add_parser("check")
+    c.add_argument("capture")
+    c.add_argument("--plan", required=True)
+    c.add_argument("-o", "--output", help="the captured MIDI as a .mid")
+    c.add_argument("--wav", help="the captured buzzer pin as a WAV")
+    c.add_argument("--midi-ch", default="0")
+    c.add_argument("--buz-ch", default="1")
+    a = ap.parse_args(argv)
+
+    if a.cmd in ("plan", "feed", "play"):
+        plan = plan_file(a.song)
+        print(summary(plan))
+        if getattr(a, "plan_out", None):
+            with open(a.plan_out, "w") as fh:
+                json.dump(plan, fh)
+        if plan["late"]:
+            return 1
+    if a.cmd == "feed":
+        bound = feed_bound(plan)
+        print("worst case (round trips up to %.1f ms, any phase): %d events can be late"
+              % (FEED_TX_MAX * 1e3, len(bound)))
+        slack, late = feed_model(plan, a.tx_ms / 1e3)
+        print("feed model at %.1f ms a round trip: least slack %s ms; %d events late"
+              % (a.tx_ms, {t: (None if s is None else round(s / CLOCK_HZ * 1e3, 2)) for t, s in slack.items()},
+                 len(late)))
+        for tid, j, c in late[:10]:
+            print("  thread %d event %d late by %.2f ms" % (tid, j, c / CLOCK_HZ * 1e3))
+        return 1 if late else 0
+    if a.cmd == "play":
+        import keyerhost as kh
+        host = kh.KeyerHost(kh.SerialTransport(a.serial), poll_limit=200000)
+        flags = kh.run_sync(play(host, plan))
+        bad = {t: [hex(x) for x in fl if x] for t, fl in flags.items()}
+        print("flags: %s" % ("none (all on time)" if not any(bad.values()) else bad))
+        return 1 if any(bad.values()) else 0
+    if a.cmd == "check":
+        import ad3_capture as ad3
+        with open(a.plan) as fh:
+            plan = json.load(fh)
+        t_end, sigs = ad3.read_capture(a.capture)
+        rep = check_capture(sigs, t_end, plan, a.midi_ch, a.buz_ch)
+        print("MIDI: %d of %d messages, framing errors %d, other bytes %d, first mismatch %s"
+              % (rep["messages"], rep["planned"], rep["framing_errors"], len(rep["other"]), rep["mismatch"]))
+        print("MIDI start vs plan: worst %.1f us; plan vs file: %.3f to +%.3f ms"
+              % (rep["midi_max_error_ns"] / 1e3, *rep["vs_file_ms"]))
+        print("buzzer: %d of %d edges, worst %s us" % (rep["buzzer_edges"], rep["buzzer_planned"],
+              None if rep["buzzer_max_error_ns"] is None else round(rep["buzzer_max_error_ns"] / 1e3, 2)))
+        if a.output:
+            tempo = plan["tempos"][0][1] if plan.get("tempos") else 500000
+            write_mid(a.output, rep["captured"], plan.get("division", 480), tempo)
+            print("wrote %s (%d messages)" % (a.output, len(rep["captured"])))
+        if a.wav:
+            off = rep["offset_ns"]
+            e = [(max(0.0, t - off - plan["lead"] * 1e9 / plan["clock_hz"]), v)
+                 for t, v in ad3.signal(sigs, a.buz_ch)]
+            render_edges(a.wav, e, max(0.0, t_end - off))
+            print("wrote %s" % a.wav)
+        print("OK" if rep["ok"] else "NOT OK")
+        return 0 if rep["ok"] else 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

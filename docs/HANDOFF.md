@@ -144,7 +144,16 @@ The chip is frozen; session 10 changed nothing under `src/`, `info.yaml`,
 
 ## Next tasks, in order
 
-0. **Bench, evening 2** (BENCH 4, the melody): evening 1 is done. Wire
+0. **Bench, evening 2: the full song** (BENCH 4.6, D-058), after or
+   instead of the made-up melody of 4.1 to 4.3. Everything has passed in
+   simulation (`tools/test_song.py`). Ahan's song files stay in
+   `captures/song/` and out of git until he approves them; nothing from the song
+   goes in the repo's tests. Wire DIO 0 to J5-6 and DIO 1 to J5-7, one
+   wire at a time. Then run plan, record at 250 kHz for 228 s, play
+   about 3 s after "recording", and run check with `-o` and `--wav`. Give
+   him `chip.mid` and `buzzer.wav` for GarageBand. A 0xE0 flag means a
+   loop took over 8 ms. Then BENCH 4 as before:
+   evening 1 is done. Wire
    MIDI and the stick's DIN to the AD3 as BENCH 1 says, one wire at a
    time (Ahan's wiring guidance). In `wf_capture.sh`, the "recording" line
    comes before the app records: start the traffic about 3 s later, or

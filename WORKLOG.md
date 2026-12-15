@@ -883,3 +883,31 @@ Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
 - BENCH 2 has passed on the board, steps 2.1 to 2.8. Two tool bugs were
   found (BUGS 82 and 83), both in host tools; no chip or RTL finding, so
   the freeze holds.
+
+## 2026-12-14 (later): the full-song demo, in simulation (D-058)
+
+- Ahan gave his song as MIDI (Basic Pitch; 2,743 messages over 216.9 s)
+  and chose part A, the top line, for the buzzer from three 20-second
+  renders. His files are in `captures/song/` (git-ignored) until he
+  approves them. The tests use made-up sequences only.
+- New: `fw/song.s` (141 of 256 words; the timing check passes) has thread 0
+  for MIDI with running status and thread 1 for the buzzer plus 4-byte LED
+  frames. `tools/song.py` has plan, feed, play and check (a .mid of the
+  wire, and a WAV of the buzzer pin). `tools/test_song.py` has 13 tests:
+  every MIDI start bit, every buzzer edge and every LED frame on the
+  golden model to the cycle; a late event goes out whole and flagged; the
+  check and the .mid at 250 kHz sampling; the feed bound against
+  simulation; and `play` on the model at 8 ms per batch.
+- `keyerhost`: `xfer_batch` and `KeyerHost.batch` put several
+  transactions in one round trip. BRIDGE_WINDOW went from 32 to 48. On
+  the bench, 2,000 batches of 48 bytes all came back right, median
+  6.0 ms and longest 11.0 ms.
+- The feed is safe by a worst-case bound (BUGS 84: a plan checked by
+  simulation at chosen points was late between them). The song holds 6
+  messages back by 5.2 to 7.2 ms. Simulated at 3.0 to 8.0 ms round trips
+  and 20 phases, 3,340 cases, no event was late.
+- Densest second: 39 messages. Inbox streams 12,306 + 7,867 bytes. The
+  AD3 at 250 kHz for 228 s is within what a 220 s test recording did.
+- BUGS 84 to 86, all in new code before commit.
+- Correction: the evening-1 entry's "test_keyerhost passes 28 of 28"
+  should read 27 of 27.
