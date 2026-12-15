@@ -20,32 +20,43 @@ stop, leave master, report the blocker.
 
 State (update after every step):
 
-- Done: master workflows checked (check of 5678b8d running at the start,
-  the rest green). FACTS C15 to C24 from the post (same bytes as
-  2026-12-11), committed on master as 6833419 (not pushed yet).
-- Step 1 (in progress): `multi` 6a01ee6 adopts the example's `pdn_cfg.tcl`
-  and `Project.ExtendPowerStripes`, macro at [3.36, 3.78] FS, the
-  example's grid, IR-drop report on (D-061). `gds` run 49634432923
-  (pushed 20:01 UTC). Next: read it; if `OpenROAD.IRDropReport` stops
-  with PSM-0069 on the VDD!/VDDARRAY! OBS crossings, write the
-  geometry-derived waiver (any number of macros) and record why in D-061
-  and FACTS.
-- Step 2 (spec done, 46884da, local): SEMANTICS 0.6 section 16, D-062,
-  N = 2 from synthesis (42 / 63 / 84% projected for N = 2 / 3 / 4),
-  `src/keyer_tile.v` (frozen top renamed), `scripts/check_frozen.sh` in
-  check_all. **Hold any push that touches `src/` until run 49634432923
-  ends** (a push cancels it).
-- Step 3 (running): an `rtl` subagent writes `keyer_front`, `keyer_xbar`
-  and the new top; a `golden-model` subagent extends the model and adds
-  `tools/test_keyersim_n.py`; each in its own worktree from 46884da.
-  Next: merge both into `multi`, then the lockstep harness for N tiles,
-  formal for the crossbar, the backward-compatibility proof, mutation,
-  gl_test.
-- The main checkout `/Users/ahanshah/Desktop/loom` is shared with another
-  session (hardware demo) on `master`; this session works in the worktree
-  `.claude/worktrees/multi`. Master's `check` of 5678b8d is red (numpy
-  missing on the runner in `tools/test_song.py`); the other session has an
-  uncommitted fix in `tools/song.py` (asked to commit it with a BUGS entry).
+- Done: master workflows checked; FACTS C15 to C24 (on master, 6833419,
+  pushed by the other session with a7bb0c8; master green).
+- Step 1 (outcome recorded): run 49634432923 (official recipe, 6a01ee6)
+  routed with no DRC and stopped in `OpenROAD.IRDropReport` with PSM-0069
+  on nine VPWR stripes over the macro's VDD!/VDDARRAY! OBS (FACTS T24).
+  D-065: the official grid stays, `RUN_IRDROP_REPORT` false (names no
+  instance, so it holds for N macros). Open: a geometry-derived
+  check_power_grid step that fails on any other short (D-065).
+- Step 2 done (46884da): SEMANTICS 0.6 section 16, D-062, N = 2.
+- Step 3 (in progress): the RTL (keyer_front, keyer_xbar, new top) and the
+  model (`tools/keyersim_n.py`, 27 tests) are merged into `multi`
+  (cb0f93d); cocotb 78 of 78 through tile 0. `tools/mutate.py` and
+  `tools/miter_cex.py` prove and replay on `keyer_tile` (one tile, the
+  frozen top). The `rtl` subagent is renaming the generate blocks to
+  `tile0`, `tile1` (no brackets: LibreLane's macro placer escapes them
+  and the PDN regex does not, so a bracketed name is a gamble).
+  Next: `src/config.json` MACROS for `tile0.u_tile.u_imem.u_sram` at
+  [3.36, 3.78] and `tile1...` at x = 3.36 + 44.96 k (k = 32: 1442.08),
+  `RUN_IRDROP_REPORT` false, CLOCK_PERIOD 16.667 (D-063); a lockstep test
+  over both tiles against `keyersim_n`; formal for the crossbar; the
+  backward-compatibility proof (tile against `rtl-freeze`'s top); mutation
+  of keyer_front, keyer_xbar and the new top; gl_test; spec questions
+  R26 = Q24 (reads past the listed bytes are 0: agreed), Q23 (MISO in the
+  CS_n-high cycle) to settle against both.
+- Step 5 (firmware done, 7ff2c7d): `fw/can.s` (256 of 256 words), CAN 2.0A
+  at 250 kbit/s between two cores on one wired-AND pin, arbitration, ACK,
+  retry, CRC-15, stuffing, error flags; `tools/protomodels_can.py`
+  (independent model), `tools/can_host.py`, `tools/test_fw_can.py` (12
+  tests, 50 and 60 MHz, sigrok's `can` decoder), D-064, BUGS 91 to 93,
+  FACTS O20 to O28, S80, S81. Not done: CAN lockstep on the N = 2 RTL,
+  the I2C controller/target pair between cores.
+- **N = 2 and the bench**: CAN takes both threads of both cores, so a
+  concurrent CAN + song + OLED run needs 3 cores. Put to Ahan.
+- Use `/Users/ahanshah/Desktop/loom/.venv/bin/python3` for pytest:
+  the system Python 3.9 grows without bound in test_tapmelody (BUGS 91).
+- The main checkout is shared with another session (hardware demo) on
+  `master`; this session works in `.claude/worktrees/multi`.
 
 ## What exists (all tests green)
 
