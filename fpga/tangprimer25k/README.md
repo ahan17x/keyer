@@ -47,6 +47,7 @@ Apycula 0.36. Options: `-nolutram -noalu`, `--vopt sspi_as_gpio`, seed 1.
 | Block RAM | 5 of 56: the program memory (SPX9) and the four FIFOs (DPX9B) |
 | Clock | 80.4 MHz achieved against 50 MHz required (nextpnr) |
 | Post-synthesis simulation | 13 of 13 host-interface and pads-only tests pass; the 10 lockstep tests skip, as at gate level (`sim.sh`) |
+| Keyer-N, N = 2 (2026-12-15, D-062) | 7,771 LUT and 2,513 flip-flops in synthesis; placed 9,297 LUT4 of 23,040 (40%), 2,513 DFF; block RAM 10 of 56 (two program memories, eight FIFOs); 63.9 MHz achieved against 50 required |
 | Bridge simulation (RTL) | 2 of 2: identify and flags; reset plus the driver's self-tests through the bridge at 434 clocks a bit (`Makefile.bridge`) |
 
 Notes on the build:
