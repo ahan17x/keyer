@@ -23,12 +23,29 @@ State (update after every step):
 - Done: master workflows checked (check of 5678b8d running at the start,
   the rest green). FACTS C15 to C24 from the post (same bytes as
   2026-12-11), committed on master as 6833419 (not pushed yet).
-- Step 1 (in progress): `multi` adopts the example's `pdn_cfg.tcl` and
-  `Project.ExtendPowerStripes`, macro at [3.36, 3.78] FS, the example's
-  grid, IR-drop report on (D-061). Next: push `multi`, read the `gds` run:
-  if `OpenROAD.IRDropReport` stops with PSM-0069 on the VDD!/VDDARRAY! OBS
-  crossings, write the geometry-derived waiver (any number of macros) and
-  record why in D-061 and FACTS.
+- Step 1 (in progress): `multi` 6a01ee6 adopts the example's `pdn_cfg.tcl`
+  and `Project.ExtendPowerStripes`, macro at [3.36, 3.78] FS, the
+  example's grid, IR-drop report on (D-061). `gds` run 49634432923
+  (pushed 20:01 UTC). Next: read it; if `OpenROAD.IRDropReport` stops
+  with PSM-0069 on the VDD!/VDDARRAY! OBS crossings, write the
+  geometry-derived waiver (any number of macros) and record why in D-061
+  and FACTS.
+- Step 2 (spec done, 46884da, local): SEMANTICS 0.6 section 16, D-062,
+  N = 2 from synthesis (42 / 63 / 84% projected for N = 2 / 3 / 4),
+  `src/keyer_tile.v` (frozen top renamed), `scripts/check_frozen.sh` in
+  check_all. **Hold any push that touches `src/` until run 49634432923
+  ends** (a push cancels it).
+- Step 3 (running): an `rtl` subagent writes `keyer_front`, `keyer_xbar`
+  and the new top; a `golden-model` subagent extends the model and adds
+  `tools/test_keyersim_n.py`; each in its own worktree from 46884da.
+  Next: merge both into `multi`, then the lockstep harness for N tiles,
+  formal for the crossbar, the backward-compatibility proof, mutation,
+  gl_test.
+- The main checkout `/Users/ahanshah/Desktop/loom` is shared with another
+  session (hardware demo) on `master`; this session works in the worktree
+  `.claude/worktrees/multi`. Master's `check` of 5678b8d is red (numpy
+  missing on the runner in `tools/test_song.py`); the other session has an
+  uncommitted fix in `tools/song.py` (asked to commit it with a BUGS entry).
 
 ## What exists (all tests green)
 
