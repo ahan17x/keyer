@@ -48,4 +48,37 @@ module tb ();
       .rst_n  (rst_n)
   );
 
+`ifdef COMPAT
+  // SEMANTICS 16.4 (D-062): while the host never addresses 0x70-0x73, the
+  // pads equal the frozen design's in every cycle. keyer_tile is the frozen
+  // top renamed (scripts/check_frozen.sh compares it with rtl-freeze); it
+  // runs here beside the Keyer-N top on the same pins, with its own pad
+  // model, and the first cycle the pads differ stops the run. A test that
+  // addresses the front end clears compat_on first.
+  reg compat_on = 1'b1;
+  reg compat_armed = 1'b0;
+  wire [7:0] f_uo_out, f_uio_out, f_uio_oe;
+  wire [7:0] f_uio_in = (f_uio_oe & f_uio_out) | (~f_uio_oe & uio_ext);
+  keyer_tile frozen (
+      .ui_in  (ui_in),
+      .uo_out (f_uo_out),
+      .uio_in (f_uio_in),
+      .uio_out(f_uio_out),
+      .uio_oe (f_uio_oe),
+      .ena    (ena),
+      .clk    (clk),
+      .rst_n  (rst_n)
+  );
+  // Armed at the first clock edge in reset (synchronous reset: before it,
+  // both hold X). Compared just before each rising edge.
+  always @(posedge clk) if (!rst_n) compat_armed <= 1'b1;
+  always @(negedge clk)
+    if (compat_on && compat_armed &&
+        ({uo_out, uio_out, uio_oe} !== {f_uo_out, f_uio_out, f_uio_oe})) begin
+      $display("COMPAT-MISMATCH t=%0t uo %b/%b uio_out %b/%b uio_oe %b/%b (Keyer-N/frozen)",
+               $time, uo_out, f_uo_out, uio_out, f_uio_out, uio_oe, f_uio_oe);
+      $fatal(1, "Keyer-N pads differ from the frozen design (SEMANTICS 16.4)");
+    end
+`endif
+
 endmodule

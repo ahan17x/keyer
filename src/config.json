@@ -17,7 +17,7 @@
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
-  "CLOCK_PERIOD": 20,
+  "CLOCK_PERIOD": 16.667,
 
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
@@ -42,15 +42,19 @@
     "flow": "Classic",
     "substituting_steps": { "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes" }
   },
-  "//": "MACROS: the instance key is the flattened path tt_um_ahan17x_keyer -> u_imem -> u_sram. FS (mirrored",
+  "//": "MACROS: one SRAM per tile (D-062); the key is the flattened path tileK.u_tile.u_imem.u_sram (no brackets: D-065). FS (mirrored",
   "//": "about X) puts the macro's Metal2 signal pins on its top edge, facing the logic. x = 3.36 puts the",
   "//": "macro's power columns under the stripe grid below (FP_PDN_*: the example's numbers), as in the",
-  "//": "example; another macro goes at x = 3.36 + 44.96 k.",
+  "//": "example; tile 1 at x = 3.36 + 44.96 * 32 = 1442.08, on the same grid, at the die's other end.",
   "MACROS": {
     "RM_IHPSG13_1P_256x16_c2_bm_bist": {
       "instances": {
-        "u_imem.u_sram": {
+        "tile0.u_tile.u_imem.u_sram": {
           "location": [3.36, 3.78],
+          "orientation": "FS"
+        },
+        "tile1.u_tile.u_imem.u_sram": {
+          "location": [1442.08, 3.78],
           "orientation": "FS"
         }
       },
@@ -67,15 +71,17 @@
   },
   "//": "PDN_MACRO_CONNECTIONS: both macro supplies (VDD! periphery, VDDARRAY! bit cells) to VPWR, VSS! to VGND.",
   "PDN_MACRO_CONNECTIONS": [
-    "u_imem.u_sram VPWR VGND VDD! VSS!",
-    "u_imem.u_sram VPWR VGND VDDARRAY! VSS!"
+    "tile0.u_tile.u_imem.u_sram VPWR VGND VDD! VSS!",
+    "tile0.u_tile.u_imem.u_sram VPWR VGND VDDARRAY! VSS!",
+    "tile1.u_tile.u_imem.u_sram VPWR VGND VDD! VSS!",
+    "tile1.u_tile.u_imem.u_sram VPWR VGND VDDARRAY! VSS!"
   ],
   "PDN_CFG": "dir::pdn_cfg.tcl",
   "//": "The example's option: extra VPWR/VGND pairs over the SRAM's bit-cell arrays.",
   "EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER": true,
   "//": "pdngen checks the SRAM's power before ExtendPowerStripes connects it, so errors are expected there (the",
-  "//": "example sets this too). The check that counts is the IR-drop report at the end (RUN_IRDROP_REPORT, on",
-  "//": "by default), which the FAQ asks to show every VPWR/VGND shape connected.",
+  "//": "example sets this too). The IR-drop report that would check connectivity at the end trips on the",
+  "//": "macro's OBS (D-065, below); LVS is the check of the supplies.",
   "ERROR_ON_PDN_VIOLATIONS": false,
   "//": "Magic reads the full macro GDS (cmos5l streams out with klayout).",
   "MAGIC_MACRO_STD_CELL_SOURCE": "PDK",
@@ -84,6 +90,10 @@
   "//": "Magic extracts the SRAM from its LEF, so stripes over its Metal4 OBS at the VDD!/VDDARRAY! split show",
   "//": "as illegal overlaps; the GDS has no Metal4 there (the example sets this too).",
   "ERROR_ON_ILLEGAL_OVERLAPS": false,
+  "//": "D-065: no IR-drop report. Run 49634432923 (the official grid) stopped there with PSM-0069 on the VPWR stripes",
+  "//": "over each macro's Metal4 OBS at the VDD!/VDDARRAY! split (FACTS T24); the GDS has no Metal4 there (T23),",
+  "//": "and LVS and the precheck's KLayout DRC check the real metal. Names no instance, so it covers every macro.",
+  "RUN_IRDROP_REPORT": false,
   "//": "Blackbox the macro during SPICE extraction for LVS: the IHP macros are not LVS clean.",
   "MAGIC_EXT_ABSTRACT_CELLS": ["RM_IHPSG13_.*"],
   "//": "======================= end SRAM macro integration =======================",

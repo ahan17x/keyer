@@ -22,6 +22,8 @@ ifneq ($(GATES),yes)
 # RTL simulation:
 SIM_BUILD				= sim_build/rtl
 COMPILE_ARGS    += -DFUNCTIONAL
+# The frozen design runs beside the top and must match it (tb.v, SEMANTICS 16.4).
+COMPILE_ARGS    += -DCOMPAT
 VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES))
 VERILOG_SOURCES += $(MACRO_MODELS)
 

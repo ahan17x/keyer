@@ -58,7 +58,10 @@ class SpiMaster:
             self.pads.set_spi(0, (b >> i) & 1, 0)
             await ClockCycles(self.dut.clk, self.half)
             self.pads.set_spi(1, (b >> i) & 1, 0)
-            got = (got << 1) | (ival(self.dut.uo_out) & 1)
+            miso = str(self.dut.uo_out.value)[-1]
+            # ival() maps X to -1, and -1 & 1 would read an X as 1 unnoticed
+            assert miso in "01", "MISO is %s when the host samples it" % miso
+            got = (got << 1) | int(miso)
             await ClockCycles(self.dut.clk, self.half)
         return got
 
@@ -167,14 +170,14 @@ class Lockstep:
     the ISS, and their external pin levels are applied to the RTL pads.
     """
 
-    def __init__(self, dut, pads, models=(), check_regs=True):
+    def __init__(self, dut, pads, models=(), check_regs=True, tile=0, m=None):
         self.dut, self.pads, self.models = dut, pads, list(models)
-        self.m = keyersim.Machine(trace=False)
+        self.m = keyersim.Machine(trace=False) if m is None else m
         self.cycle = 0
         self.check_regs = check_regs
         self.retired = 0
         self.mismatches = []
-        u = dut.user_project.tile0.u_tile
+        u = getattr(dut.user_project, "tile%d" % tile).u_tile
         self.core, self.host, self.pins, self.cr = u.u_core, u.u_host, u.u_pins, u.u_cr
         self.ser = u.u_ser
         self.regs_ok = True
