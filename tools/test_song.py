@@ -476,3 +476,42 @@ def test_capture_check_follows_a_slow_drift_but_not_a_step(run):
     sigs, t_end = _warped(moved, end, drift)
     rep = song.check_capture(sigs, t_end, plan, "0", "1")
     assert not rep["ok"] and rep["midi_max_error_ns"] > 20000
+
+
+def test_trim_keeps_what_plays():
+    """D-059: notes of no length, controllers 2, 91, 93 and 121, and the
+    drum channel's Note-Offs go; every other message stays, in order."""
+    D = 0x90 | song.DRUM_CH
+    msgs = [(0.0, 0, [0xC1, 7]), (0.0, 0, [0xB1, 7, 100]), (0.0, 0, [0xB1, 121, 0]),
+            (0.0, 0, [0xB1, 91, 40]),
+            (0.1, 96, [0x91, 60, 80]), (0.1, 96, [0x91, 60, 0]), (0.1, 96, [0x91, 60, 80]),  # no length, then held
+            (0.1, 96, [D, 36, 100]), (0.15, 144, [0xB1, 2, 90]),
+            (0.2, 192, [D, 36, 0]), (0.2, 192, [0x81, 60, 0]), (0.2, 192, [0xB2, 93, 10])]
+    kept = song.trim_messages(msgs)
+    assert [b for _, _, b in kept] == [[0xC1, 7], [0xB1, 7, 100], [0x91, 60, 80], [D, 36, 100], [0x81, 60, 0]]
+    assert kept[2] is msgs[6]                         # the note that sounds is the last On
+    notes = song.notes_of(kept)
+    assert [(n.note, n.onset, n.duration) for n in notes if n.note == 60] == [(60, 0.1, 0.1)]
+
+
+def test_setup_goes_in_the_lead_in():
+    msgs = [(0.0, 0, [0xC0, 1]), (0.0, 0, [0x90, 60, 90]), (0.0, 0, [0xB1, 7, 90]), (0.0, 0, [0xC1, 2]),
+            (0.5, 480, [0x80, 60, 0])]
+    out, n = song.setup_in_lead(msgs, lead_s=0.1, step_s=0.004)
+    assert n == 3
+    assert [b for _, _, b in out] == [[0xC0, 1], [0xB1, 7, 90], [0xC1, 2], [0x90, 60, 90], [0x80, 60, 0]]
+    assert [round(t, 3) for t, _, _ in out[:3]] == [-0.08, -0.076, -0.072]
+    with pytest.raises(ValueError):
+        song.setup_in_lead(msgs, lead_s=0.025, step_s=0.004)
+    plan = song.compile_song(out, [], lead_s=0.1)
+    starts = [m["cycle"] for m in plan["midi"]]
+    assert starts == sorted(starts) and starts[3] - plan["lead"] <= song.MIDI_DIV
+
+
+def test_plan_file_leaves_the_drums_off_the_buzzer(tmp_path):
+    D = 0x90 | song.DRUM_CH
+    msgs = [(0.0, [0x90, 62, 90]), (0.0, [D, 80, 100]), (0.2, [0x80, 62, 0]), (0.2, [D, 80, 0])]
+    f = tmp_path / "s.mid"
+    song.write_mid(str(f), msgs, 480, 500000)
+    plan = song.plan_file(str(f))
+    assert [n[2] for n in plan["buzzer"]] == [62]     # [onset, duration, note, velocity]

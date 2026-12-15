@@ -360,17 +360,86 @@ def plan_safe(messages, buzzer, lead_s=LEAD_S, tx_max=FEED_TX_MAX, rounds=200):
             return plan
         for _, j, c in late:
             mi = plan["ev0_msg"][j]
+            if mi is None:              # a filler: hold the message before it
+                mi = next((plan["ev0_msg"][k] for k in range(j - 1, -1, -1)
+                           if plan["ev0_msg"][k] is not None), None)
             if mi is not None:
                 T = plan["midi"][mi]["grid"]
                 hold[mi] = max(hold.get(mi, 0), T + math.ceil((c + HOLD_MARGIN) / MIDI_DIV))
     raise ValueError("no safe plan after %d rounds" % rounds)
 
 
+# Trimming (D-059, Ahan: "cut all the useless stuff from the midi file ... as
+# long as it still plays fully in garage band"; he listened to the result).
+TRIM_CC = (2, 91, 93, 121)  # breath, reverb and chorus amounts, reset all controllers
+DRUM_CH = 9                 # the channel shown as a drum kit in GarageBand (channel 10)
+SETUP_STEP_S = 0.004        # setup messages in the lead-in, one per step
+
+
+def zero_length_notes(messages):
+    """Indices of Note-On/Note-Off pairs on one channel and key within one
+    tick (a note of no length: nothing sounds)."""
+    drop, open_ = set(), {}
+    for i, (_, tick, b) in enumerate(messages):
+        if b[0] >> 4 not in (0x8, 0x9):
+            continue
+        key = (b[0] & 15, b[1])
+        if b[0] >> 4 == 0x9 and b[2] > 0:
+            open_.setdefault(key, []).append(i)
+        elif open_.get(key):
+            j = open_[key][-1]
+            if messages[j][1] == tick:
+                open_[key].pop()
+                drop |= {i, j}
+            else:
+                open_[key].pop(0)
+    return drop
+
+
+def trim_messages(messages):
+    """The messages less those that do not change what plays: notes of no
+    length, the controllers in TRIM_CC, and the drum channel's Note-Offs."""
+    zl = zero_length_notes(messages)
+    out = []
+    for i, x in enumerate(messages):
+        b = x[2]
+        kind = b[0] >> 4
+        if i in zl or (kind == 0xB and b[1] in TRIM_CC):
+            continue
+        if (b[0] & 15) == DRUM_CH and (kind == 0x8 or (kind == 0x9 and b[2] == 0)):
+            continue
+        out.append(x)
+    return out
+
+
+def setup_in_lead(messages, lead_s=LEAD_S, step_s=SETUP_STEP_S):
+    """The messages at the first tick that are not notes (instrument,
+    volume, pan) moved into the lead-in, one every step_s from 20 ms after
+    the run starts, in their order, so the first notes are not queued
+    behind them. Returns the messages and how many were moved."""
+    if not messages:
+        return messages, 0
+    k0 = messages[0][1]
+    first = [x for x in messages if x[1] == k0]
+    setup = [x for x in first if x[2][0] >> 4 not in (0x8, 0x9)]
+    if not setup:
+        return messages, 0
+    t0 = -lead_s + 0.02
+    if t0 + step_s * len(setup) > messages[0][0]:
+        raise ValueError("%d setup messages do not fit in the lead-in" % len(setup))
+    moved = [(t0 + i * step_s, x[1], x[2]) for i, x in enumerate(setup)]
+    return moved + [x for x in messages if not (x[1] == k0 and x[2][0] >> 4 not in (0x8, 0x9))], len(setup)
+
+
 def plan_file(path, lead_s=LEAD_S):
+    """Plan a .mid as it is (trim it first with the trim command). The
+    buzzer plays the top line of every channel but the drums."""
     with open(path, "rb") as f:
         song = read_messages(f.read())
-    plan = plan_safe(song["messages"], top_line(notes_of(song["messages"])), lead_s)
-    plan["division"], plan["tempos"] = song["division"], song["tempos"]
+    msgs, moved = setup_in_lead(song["messages"], lead_s)
+    pitched = [x for x in msgs if (x[2][0] & 15) != DRUM_CH]
+    plan = plan_safe(msgs, top_line(notes_of(pitched)), lead_s)
+    plan["division"], plan["tempos"], plan["setup_in_lead"] = song["division"], song["tempos"], moved
     return plan
 
 
@@ -389,11 +458,16 @@ def summary(plan):
              % (len(plan["tones"]), max((abs(t["error"]) for t in plan["tones"]), default=0) / 50,
                 max(cents, default=0), len(plan["frames"])),
              "ends %.3f s after the run starts" % (plan["end"] / CLOCK_HZ)]
+    if plan.get("setup_in_lead"):
+        lines.append("%d setup messages (not notes) at the first tick go out in the lead-in"
+                     % plan["setup_in_lead"])
     held = [x for x in m if x["held"]]
     if held:
+        he = [x["error"] / CLOCK_HZ * 1e3 for x in held]
         lines.append("%d messages held back so the host can always feed them (round trips up to "
                      "%.1f ms): %s ms after the file" % (len(held), plan.get("feed_tx_max", FEED_TX_MAX) * 1e3,
-                     ", ".join("%.2f" % (x["error"] / CLOCK_HZ * 1e3) for x in held)))
+                     ", ".join("%.2f" % e for e in he) if len(he) <= 10
+                     else "%.2f to %.2f, median %.2f" % (min(he), max(he), sorted(he)[len(he) // 2])))
     if plan["late"]:
         lines.append("late: %s" % plan["late"])
     return "\n".join(lines)
@@ -585,43 +659,67 @@ def write_mid(path, msgs, division, tempo_us):
 
 
 # The board's oscillator and the AD3's clock differ by a few ppm (+9.4 ppm
-# on 2026-12-15), and the difference drifts as they warm (+4.8 ppm on
-# average over the full song the same day, moving about 0.4 ppm within it).
-# The check fits the capture's time to the chip's with a quadratic, which
-# follows that drift and cannot follow a step (a message one MIDI tick,
-# 32 us, out of place shows), and refuses a ratio beyond MAX_CLOCK_PPM.
+# on 2026-12-15), and the difference drifts as they warm (+5.07 to +4.46
+# ppm over one song that day, +8.14 to +5.56 over another). The check fits
+# the capture's time to the chip's piecewise (_clock_fit), which follows
+# that drift and cannot follow a step (a message one MIDI tick, 32 us, out
+# of place shows), and refuses a ratio beyond MAX_CLOCK_PPM.
 MAX_CLOCK_PPM = 200
 
 
+CLOCK_KNOT_S = 20.0          # the clock fit bends at most every 20 s of the run
+
+
 class _clock_fit:
-    """capture ns = a + b x + c x^2, x = chip ns since the run started:
-    least squares (a quadratic from 3 points, a line from 2)."""
+    """capture ns as a function of chip ns since the run started: least
+    squares, continuous and straight between knots spaced at most
+    CLOCK_KNOT_S apart (at least 3 segments; one straight line from 2
+    points). The board's oscillator and the AD3's drift apart slowly as
+    they warm (BUGS 88, 89); a smooth fit follows that, and cannot follow
+    one message out of place by a MIDI tick (32 us)."""
 
     def __init__(self, xs, ys):
         import numpy as np
         n = len(xs)
-        self.k = max(xs[-1], 1.0) if n else 1.0
-        if n >= 2:
-            deg = 2 if n >= 3 and len(set(xs)) >= 3 else 1
-            c = np.polyfit(np.array(xs) / self.k, np.array(ys), deg)[::-1]
-            self.c = list(c) + [0.0] * (3 - len(c))
-        else:
-            self.c = [(ys[0] - xs[0]) if n else 0.0, self.k, 0.0]
+        self.np = np
+        if n < 2:
+            off = (ys[0] - xs[0]) if n else 0.0
+            self.kx, self.ky = np.array([0.0, 1.0]), np.array([off, off + 1.0])
+            return
+        x, y = np.asarray(xs, float), np.asarray(ys, float)
+        span = max(x[-1], 1.0)
+        segs = max(3, int(np.ceil(span / (CLOCK_KNOT_S * 1e9))))
+        if len(set(xs)) < segs + 1:
+            segs = 1
+        self.kx = np.linspace(0.0, span, segs + 1)
+        # hat functions: y = sum ky_j * hat_j(x)
+        A = np.zeros((n, segs + 1))
+        j = np.clip(np.searchsorted(self.kx, x, side="right") - 1, 0, segs - 1)
+        w = (x - self.kx[j]) / (self.kx[j + 1] - self.kx[j])
+        A[np.arange(n), j] = 1 - w
+        A[np.arange(n), j + 1] = w
+        self.ky = np.linalg.lstsq(A, y, rcond=None)[0]
 
     def to_capture(self, x):
-        u = x / self.k
-        return self.c[0] + self.c[1] * u + self.c[2] * u * u
+        k, v = self.kx, self.ky
+        if x <= k[0]:
+            return v[0] + (x - k[0]) * (v[1] - v[0]) / (k[1] - k[0])
+        if x >= k[-1]:
+            return v[-1] + (x - k[-1]) * (v[-1] - v[-2]) / (k[-1] - k[-2])
+        return float(self.np.interp(x, k, v))
 
     def ppm(self, x):                 # d(capture)/d(chip) - 1, at chip time x
-        return ((self.c[1] + 2 * self.c[2] * x / self.k) / self.k - 1) * 1e6
+        k, v = self.kx, self.ky
+        j = min(max(int(self.np.searchsorted(k, x, side="right")) - 1, 0), len(k) - 2)
+        return ((v[j + 1] - v[j]) / (k[j + 1] - k[j]) - 1) * 1e6
 
     def to_chip(self, t):
-        a, b, c = self.c[0] - t, self.c[1], self.c[2]
-        if abs(c) < 1e-12 * abs(b):
-            u = -a / b
-        else:                         # the root near the linear one
-            u = (-b + math.sqrt(max(b * b - 4 * a * c, 0.0))) / (2 * c)
-        return u * self.k
+        k, v = self.kx, self.ky
+        if t <= v[0]:
+            return k[0] + (t - v[0]) * (k[1] - k[0]) / (v[1] - v[0])
+        if t >= v[-1]:
+            return k[-1] + (t - v[-1]) * (k[-1] - k[-2]) / (v[-1] - v[-2])
+        return float(self.np.interp(t, v, k))
 
 
 def check_capture(sigs, t_end_ns, plan, midi_ch="0", buz_ch="1", sample_ns=None):
@@ -736,6 +834,9 @@ def render_edges(path, edges_ns, t_end_ns, rate=48000, level=0.35):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
+    tr = sub.add_parser("trim", help="write a copy without what does not change what plays (D-059)")
+    tr.add_argument("song")
+    tr.add_argument("-o", "--output", required=True)
     p = sub.add_parser("plan")
     p.add_argument("song")
     p.add_argument("--plan-out")
@@ -755,6 +856,13 @@ def main(argv=None):
     c.add_argument("--buz-ch", default="1")
     a = ap.parse_args(argv)
 
+    if a.cmd == "trim":
+        with open(a.song, "rb") as fh:
+            song = read_messages(fh.read())
+        kept = trim_messages(song["messages"])
+        write_mid(a.output, [(t, b) for t, _, b in kept], song["division"], 500000)
+        print("kept %d of %d messages; wrote %s" % (len(kept), len(song["messages"]), a.output))
+        return 0
     if a.cmd in ("plan", "feed", "play"):
         plan = plan_file(a.song)
         print(summary(plan))

@@ -1473,3 +1473,47 @@ committed):
   holding until none is late (tried: between the tried values 115
   events were late, BUGS 84); 12 ms loops (13 messages held, up to
   15 ms late, for a loop length seen once in 2,000).
+
+## D-059 2026-12-15 Ahan: a new song file, trimmed to what plays
+
+Ahan replaced the song with a MIDI file he bought (20 tracks, all 16
+channels, 8,332 messages over 289 s). It does not fit the host feed: one
+tick holds 111 messages (instrument, volume, pan and effect setup for
+every channel, plus the opening chord), and a passage repeats notes of no
+length (On and Off of one key in one tick, several times). Planned as it
+was, 1,760 messages had to be held back, up to 0.7 s late.
+
+He was offered a faster host feed (the host sends from the plan's pop
+times instead of waiting for a levels read; a probe on the board found a
+write lands 5.71 to 7.09 ms after it is sent, against the chip's clock,
+so it looked possible). He chose instead (verbatim): "you can cut all the
+udeless stuff from the midi file to reduce the size by a lot as long as
+it still plays fully in garage band. also, remember the main project is
+a protocol emulator asic, this is just a demonstration". He listened to
+the trimmed file in GarageBand: "Yes, sounds complete".
+
+`song.py trim` leaves out:
+- notes of no length;
+- controllers 2 (breath), 91 and 93 (reverb and chorus amounts) and 121
+  (reset all controllers);
+- the drum channel's Note-Offs (channel 10, which GarageBand shows as a
+  drum kit).
+
+That keeps 5,708 messages. Every Note-On, every other Note-Off,
+instruments, volume and pan stay.
+
+The planner also changes, for every file:
+- The setup messages at the first tick go out in the lead-in, 4 ms
+  apart, before the first notes.
+- The buzzer's top line leaves out the drum channel.
+- A late filler holds the message before it (a filler cannot be held
+  itself).
+
+The trimmed song: 598 messages held back, median 17 ms. The opening
+chord (about 57 notes at once) runs up to 66 ms late; the wire alone
+needs about 40 ms for it.
+
+Rejected:
+- The faster feed: hours of new host code for a demo.
+- Sending the file untrimmed with the current feed: 0.7 s late in
+  places.

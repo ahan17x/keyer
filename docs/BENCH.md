@@ -590,6 +590,27 @@ the outputs stay in `captures/song/`, out of git):
   account for the most. `buzzer.wav`: 227.9 s at 48 kHz, from the song's
   start.
 
+**Result, 2026-12-15, the new song** (D-059: a MIDI file Ahan bought,
+trimmed with `song.py trim`; the files stay in `captures/song/`, out of git):
+```sh
+.venv/bin/python tools/song.py trim captures/song/new_final.mid -o captures/song/new_trim.mid
+.venv/bin/python tools/song.py plan captures/song/new_trim.mid --plan-out captures/song/new_plan.json
+```
+- trim: `kept 5708 of 8332 messages`. Ahan listened to `new_trim.mid` in
+  GarageBand: "Yes, sounds complete".
+- plan: 5708 messages, 813 buzzer tones (drums left out), 815 LED frames,
+  ends 289.851 s after the start; 54 setup messages in the lead-in; 598
+  held back, 1.04 to 65.70 ms, median 16.96.
+- Keyer reloaded (the Dock had been unplugged). `play`: no late flags,
+  289 s. Capture 305 s at 250 kHz, all 76,250,000 samples, a 1.6 GB CSV.
+- The check: clock ratio +8.65 ppm at the start, +5.95 at the end
+  (BUGS 89: the fit is now piecewise). MIDI 5708 of 5708 with the right
+  bytes, start bits within 2.6 us of the plan, no framing errors. Buzzer
+  199,602 of 199,602 edges within 2.76 us.
+- `new_chip.mid`: the trimmed file's messages, setup first; note starts
+  vs the file median 1.04 ms, 90 % within 15.6 ms, 99 % within 18.8 ms,
+  worst 35.4 ms.
+
 ### 4.8 Still to settle
 
 - The AD3's DIO input voltage limits. These come from the Analog

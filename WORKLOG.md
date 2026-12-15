@@ -937,3 +937,18 @@ Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
   quadratic. Result: 2743 of 2743 MIDI messages within 2.9 us of the plan,
   93,232 of 93,232 buzzer edges within 2.92 us, and `chip.mid` the same
   messages as his file, 0 to 7.29 ms later. test_song 17 passed.
+
+## 2026-12-15 (later): the new song, trimmed, on the board
+
+- Ahan replaced the song with a MIDI file he bought (8,332 messages,
+  289 s), too dense for the host feed as it was. He chose to trim it
+  over a faster feed (D-059). `song.py trim` keeps 5,708 messages; he
+  listened in GarageBand: "Yes, sounds complete". The planner puts the
+  first tick's setup in the lead-in, leaves the drums off the buzzer and
+  holds the message before a late filler.
+- Board: `play` 289 s, no late flags. The quadratic clock fit left 15 us
+  (BUGS 89), so it is now piecewise straight. Result: 5708 of 5708 MIDI
+  messages within 2.6 us, 199,602 of 199,602 buzzer edges within 2.76 us.
+  The first song re-checked with the new fit: 2.30 and 2.33 us.
+- pytest tools 591 passed (test_song 20); cocotb 78 of 78. `new_chip.mid`
+  is open in GarageBand for him.

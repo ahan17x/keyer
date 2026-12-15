@@ -144,12 +144,14 @@ The chip is frozen; session 10 changed nothing under `src/`, `info.yaml`,
 
 ## Next tasks, in order
 
-0. **The full song passed on the board** (2026-12-15, BENCH 4.6 result,
-   D-058). Ahan listens to `captures/song/chip.mid` and `buzzer.wav` in
-   GarageBand and says whether the song files may enter git (until then
-   they stay out, and nothing from the song goes in the tests). Still
-   open: what he heard from the buzzer and saw on the stick during the
-   run. Then BENCH 4 as before:
+0. **The new song passed on the board** (2026-12-15, BENCH 4.6 result,
+   D-059: Ahan's bought MIDI file, trimmed). Ahan listens to
+   `captures/song/new_chip.mid` (open in GarageBand) and
+   `new_buzzer.wav`, and says whether the song files may enter git
+   (until then they stay out, and nothing from the song goes in the
+   tests). The old Basic Pitch song is superseded. Still open: what he
+   heard from the buzzer and saw on the stick during the run.
+   Then BENCH 4 as before:
    evening 1 is done. Wire
    MIDI and the stick's DIN to the AD3 as BENCH 1 says, one wire at a
    time (Ahan's wiring guidance). In `wf_capture.sh`, the "recording" line
