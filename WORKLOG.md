@@ -1000,3 +1000,28 @@ with master and `rtl-freeze` as the fallback (HANDOFF lists the steps).
   the new files).
 - **check_all after the merge:** ALL CHECKS PASSED. pytest 699 passed,
   2 skipped; cocotb 81 of 81; all formal proofs pass.
+
+### 2026-12-15 (session 11, later): Ahan's clock decision, the runaway, the grid, the core count
+
+- D-066 (Ahan): once gds 49663652464 reports, every firmware's default
+  `CLK_HZ` and keyerhost's default clock become the hardened clock (60 MHz
+  if the slow corner passes, else 50); nothing silently assumes the other.
+- BUGS 98, the 75 GB runaway: reproduced under a watchdog and sampled.
+  `/usr/bin/python3` (3.9.6, Tk 8.5.9) never returns from the `update()`
+  in `test_record_window_builds_when_a_display_exists`; Tk's event loop
+  redraws through AppKit without end, about 100 MB/s. Fixed (Tk < 8.6
+  skips; the window builds in a child with a 30 s limit). New guards:
+  `tools/conftest.py` (300 s per test, a faulthandler hard stop 60 s later
+  for loops in C, a 4 GB process ceiling), cycle caps on three uncapped
+  model loops, `test/tb.v` stops a test 1,000,000 cycles after reset,
+  check_all's `make` under a 1-hour limit. Each guard was made to fire.
+  pytest tools 699 passed, 2 skipped, peak 77 MB.
+- Mutation 49663718186: 224 mutants of keyer_front, keyer_xbar and the
+  top: 220 killed, 0 survivors, 4 not viable (do not compile).
+- Power grid: the running gds has the official ExtendPowerStripes grid
+  but no IR-drop report, and no step checks the final supply
+  connectivity (the only PSM checker reads GeneratePDN's report from
+  before the stripes are extended). Plan in HANDOFF: a `pdn_check`
+  workflow on the run's final ODB, before the merge.
+- Core count: the real design synthesised at N = 2, 3, 4: 318,979,
+  476,146, 632,356 um^2; projected 42.9%, 64.1%, 85.1%.
