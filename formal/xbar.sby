@@ -1,0 +1,26 @@
+# keyer_xbar (SEMANTICS 16.3, D-062): the table, the pad properties and
+# non-interference between tiles, at N = 2, 3 and 8. Combinational, so
+# depth 1 is a full proof.
+[tasks]
+n2
+n3
+n8
+
+[options]
+mode prove
+depth 1
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal keyer_xbar.v
+read -formal xbar_props.sv
+n2: chparam -set N 2 xbar_props
+n3: chparam -set N 3 xbar_props
+n8: chparam -set N 8 xbar_props
+prep -top xbar_props
+
+[files]
+../src/keyer_xbar.v
+xbar_props.sv
