@@ -1671,3 +1671,42 @@ proven host interface); per-pin push-pull with several owners resolved by
 priority (a push-pull high could fight a low: not a real bus); letting a
 core read the pad of a `uo` pin (needs a change to `keyer_pins`, which is
 frozen); N = 3 (63%).
+
+## D-064 2026-12-15 Claude (session 11), within Ahan's step 5: the CAN 2.0A node, 250 kbit/s
+
+`fw/can.s` is one node per core: thread 0 is the bit engine (sample,
+destuff, CRC-15, ACK, arbitration with the undo of a lost bit, error flag,
+the record of every frame), thread 1 holds the frame to send as 96 bits
+in r0..r5 and offers it one bit at a time on core-private `uo` pins, so a
+lost or unacknowledged frame is sent again with no help from the host.
+
+**Bit rate: 250 kbit/s**, the fastest standard rate (FACTS O25) that fits.
+The longest path from a bit start to its sample point is 73 slots (the
+transmit loop: `keyerasm --check-timing`), and the sample point at 87.5%
+(FACTS O28) leaves 88 slots at 50 MHz and 105 at 60. 500 kbit/s leaves 44
+and 53: `test_sample_point_margin` shows the firmware late there.
+CLK_HZ and CAN_BPS are `-D` symbols (D-063 to come).
+
+**Program memory forced three choices** (256 words, both threads; it
+fills 256):
+- the host packs the frame's bits (SOF to the last data bit, 12 bytes,
+  `tools/can_host.py pack_frame`); stuffing, CRC, ACK, arbitration and
+  retransmission stay in the firmware. Building the layout from ID, DLC
+  and data in thread 1 cost about 20 words more.
+- every node records every frame on the bus, its own included (a CAN
+  controller's self-reception). Leaving its own frames out cost 10 words,
+  and the one-bit-late push that makes the record of a lost arbitration
+  right works the same either way.
+- the status after a record is the receiver's CRC register (0 = good),
+  with bit 0 set for an error, instead of a computed byte.
+
+Not implemented, documented in the header: remote frames as such,
+overload frames, error frames for CRC errors (the receiver withholds the
+ACK), resynchronisation inside a frame (hard sync on SOF only, FACTS
+O27), fault confinement. A node with a frame waiting that sees another's
+SOF joins the arbitration (FACTS O26's rule for the third intermission
+bit, applied while idle).
+
+Rejected: the host re-sending a lost frame (frees about 20 words but the
+retry would wait for the host); 500 kbit/s (above); one thread per node
+(eight registers cannot hold a frame and run the engine).
