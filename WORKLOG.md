@@ -955,3 +955,39 @@ Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
 - Ahan listened to `new_chip.mid` in GarageBand: "Sounds right".
 - The song files stay out of git (D-060, Ahan).
 - Pushed. `check` went red on numpy (BUGS 90); the clock fit is now plain Python.
+
+## 2026-12-15, session 11: Keyer-N on branch `multi` (D-061 to D-065)
+
+Ahan's instruction: the most competitive design by 2026-12-26 on `multi`,
+with master and `rtl-freeze` as the fallback (HANDOFF lists the steps).
+
+- **Power grid (D-061, D-065).** Adopted Tiny Tapeout's official grid
+  (`Project.ExtendPowerStripes`). Run 49634432923 routed with no DRC, then
+  `OpenROAD.IRDropReport` stopped with PSM-0069. Each of the nine "shorts"
+  is a VPWR stripe over the SRAM's Metal4 OBS at the VDD!/VDDARRAY! split
+  (FACTS T24). The official grid stays; `RUN_IRDROP_REPORT` is false again,
+  for any number of macros.
+- **Keyer-N, N = 2 (D-062).** Synthesis put N = 2 at about 63% projected
+  utilisation; SEMANTICS 0.6 section 16 written. An `rtl` subagent built
+  `keyer_front`, `keyer_xbar` and the new top; a `golden-model` subagent
+  built `tools/keyersim_n.py`. Both are merged. The tiles are `tile0`/`tile1`:
+  LibreLane's macro placer escapes brackets and its PDN regex does not.
+  `src/config.json`: two SRAM instances at x = 3.36 and 1442.08, and
+  CLOCK_PERIOD 16.667 (60 MHz, D-063).
+- **Verification added.**
+  - `formal/xbar.sby`: the crossbar's table, its pad properties and
+    non-interference, at N = 2, 3 and 8. Five hand mutants all fail it.
+  - `test/tb.v` runs the frozen design beside the top and stops on the
+    first pad that differs (SEMANTICS 16.4), so every cocotb test is also
+    a backward-compatibility check.
+  - `test/test_keyer_n.py`: three lockstep tests (front end; CAN between
+    two tiles; I2C controller/target between two tiles). Each compares the
+    pads, `sel`, `own` and every tile's state with keyersim_n every cycle.
+  - sigrok agrees on `can_pair` (10 of 10) and `i2c_pair` (19 of 19).
+  - `tools/mutate.py` and `miter_cex.py` now prove on `keyer_tile`.
+  - BUGS 94: the cocotb host read an X on MISO as 1.
+- **CAN 2.0A (D-064).** `fw/can.s` uses all 256 of 256 words and runs at
+  250 kbit/s with an independent protocol model (BUGS 92, 93).
+- **Problem:** Ahan's Mac ran out of memory: a subagent's pytest run under
+  the system Python 3.9 grew to 75 GB (BUGS 91). Every run now uses `.venv`.
+- **Step 4** (CLK_HZ in every firmware) is with a subagent.
