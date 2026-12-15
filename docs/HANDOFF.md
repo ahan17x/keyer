@@ -42,9 +42,10 @@ State (update after every step):
     D-065 waiver), check 49663652541, test 49663652418, sigrok
     49663652529, docs 49663652611; `mutation` 49663718186 on keyer_front,
     keyer_xbar and the top (224 mutants). Read each; log gds in AREA.
+  - Mutation 49663718186 (done): 224 mutants, 220 killed, **0
+    survivors**, 4 do not compile (the generate guard `NCORES > K`
+    mutated: not viable); keyer_front 183/183, keyer_xbar 32/32.
   - Next:
-    - Dispatch `mutation` on `multi` with files `keyer_front.v
-      keyer_xbar.v tt_um_ahan17x_keyer.v` (224 mutants).
     - gl_test comes from the gds run.
     - Settle spec question Q23 (MISO in the CS_n-high cycle).
 - Step 4 (done, merged): every firmware's timing derives from `CLK_HZ`
@@ -52,9 +53,11 @@ State (update after every step):
   50 MHz, melody/song below 48 MHz, USB beyond 1.5% off). The firmware
   tests run at 50 and 60 MHz (pytest 699 passed, 2 skips: 10BASE-T at 50
   MHz). Images at each file's old clock are word-for-word unchanged.
-  BUGS 95 to 97. info.md How to test has the clock paragraph (D-063). Open:
-  the board driver's default clock (keyerhost `clock_hz`, 50 MHz) follows
-  the hardened clock once gds 49663652464 reports the slow corner.
+  BUGS 95 to 97. info.md How to test has the clock paragraph (D-063).
+  **D-066 (Ahan):** once gds 49663652464 reports, the board driver's
+  default clock (keyerhost `clock_hz`) and every firmware's default
+  `CLK_HZ` become the hardened clock: 60 MHz if the slow corner passes,
+  50 MHz otherwise; nothing silently assumes the other.
 - Step 5 (firmware done, 7ff2c7d): `fw/can.s` (256 of 256 words), CAN 2.0A
   at 250 kbit/s between two cores on one wired-AND pin, arbitration, ACK,
   retry, CRC-15, stuffing, error flags; `tools/protomodels_can.py`
@@ -66,8 +69,42 @@ State (update after every step):
   of the 250 kbit/s row.
 - **N = 2 and the bench**: CAN takes both threads of both cores, so a
   concurrent CAN + song + OLED run needs 3 cores. Put to Ahan.
-- Use `/Users/ahanshah/Desktop/loom/.venv/bin/python3` for pytest:
-  the system Python 3.9 grows without bound in test_tapmelody (BUGS 91).
+- BUGS 98 (the 75 GB runaway): Tk 8.5.9 under the system Python 3.9
+  never returns from `update()` in test_tapmelody's window test. Fixed
+  (skips Tk < 8.6; the window builds in a time-limited child), and
+  `tools/conftest.py` now limits every test (300 s, then a hard stop) and
+  the process (4 GB); `test/tb.v` stops a cocotb test 1,000,000 cycles
+  after reset. `.venv` is still the Python to use.
+- **Power grid, before the merge (D-065's open item, planned 2026-12-15).**
+  The running gds uses the official grid (`Project.ExtendPowerStripes`
+  after GeneratePDN, the example's numbers). Its IR-drop report does not
+  run (`RUN_IRDROP_REPORT` false), so nothing in the flow checks the
+  final VPWR/VGND connectivity: the only PSM check, `31-checker-
+  powergridviolations`, reads GeneratePDN's report from before the
+  stripes are extended (14,263 "violations" in run 49634432923, all
+  PSM-0038 unconnected shapes that ExtendPowerStripes then connects), and
+  `ERROR_ON_PDN_VIOLATIONS` is false. LVS is today's evidence. Plan: a new
+  workflow `pdn_check.yaml` (dispatch with a gds run id; no change to the
+  hardening, no re-run) that downloads that run's `GDS_logs`, loads the
+  final ODB in the same OpenROAD (v26.4.post5) and (a) runs
+  `check_power_grid -net VPWR` and `-net VGND` with an error file, passing
+  only if every error is a supply short on Metal4 inside an SRAM
+  instance's VDD!/VDDARRAY! OBS band (computed per instance from its
+  placement and orientation, so it holds for N macros) and no shape or
+  instance is unconnected; (b) removes in memory only those OBS boxes
+  (no file changes) and runs `analyze_power_grid` on both nets, which then
+  must pass its connectivity check and gives the worst IR drop for AREA.
+  Test it on run 49634432923's ODB (nine shorts known) and on a copy with
+  one via deleted (must fail). Gate for the merge.
+- **Core count (asked 2026-12-15).** The real design (front end and
+  crossbar included) synthesised by Yosys 0.69 against the typical
+  liberty, macro black-boxed: N = 2 318,979 um^2 (19,264 cells), N = 3
+  476,146 (28,793), N = 4 632,356 (38,233). Projected utilisation (N = 1's
+  placed/synthesised ratio 1.448, plus 28,127 um^2 per macro): 42.9%,
+  64.1%, 85.1%. The front end and crossbar add 1.9% over D-062's N copies
+  (5,832 um^2 at N = 2), not "well under 1%". N = 3 also exceeds
+  `PL_TARGET_DENSITY_PCT` 60, which would have to rise (a config change
+  with a DECISIONS entry). Hardening time: see AREA for 49663652464.
 - The main checkout is shared with another session (hardware demo) on
   `master`; this session works in `.claude/worktrees/multi`.
 
