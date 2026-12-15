@@ -47,9 +47,14 @@ State (update after every step):
       keyer_xbar.v tt_um_ahan17x_keyer.v` (224 mutants).
     - gl_test comes from the gds run.
     - Settle spec question Q23 (MISO in the CS_n-high cycle).
-- Step 4: a subagent (worktree `agent-a577bec5686ad3a7a`) derives every
-  firmware's timing from CLK_HZ and runs the firmware tests at 50 and
-  60 MHz. Merge its branch once it reports green.
+- Step 4 (done, merged): every firmware's timing derives from `CLK_HZ`
+  (keyerasm `.assert` refuses a clock a file cannot run at: 10BASE-T at
+  50 MHz, melody/song below 48 MHz, USB beyond 1.5% off). The firmware
+  tests run at 50 and 60 MHz (pytest 699 passed, 2 skips: 10BASE-T at 50
+  MHz). Images at each file's old clock are word-for-word unchanged.
+  BUGS 95 to 97. info.md How to test has the clock paragraph (D-063). Open:
+  the board driver's default clock (keyerhost `clock_hz`, 50 MHz) follows
+  the hardened clock once gds 49663652464 reports the slow corner.
 - Step 5 (firmware done, 7ff2c7d): `fw/can.s` (256 of 256 words), CAN 2.0A
   at 250 kbit/s between two cores on one wired-AND pin, arbitration, ACK,
   retry, CRC-15, stuffing, error flags; `tools/protomodels_can.py`
