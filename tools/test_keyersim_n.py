@@ -1,0 +1,543 @@
+"""Keyer-N golden model (tools/keyersim_n.py) against SEMANTICS 16.
+Run: python3 -m pytest tools/test_keyersim_n.py -q
+
+Every expected value is worked out from the SEMANTICS text in the comment
+next to it. Cycle numbers: the test drives the SPI pins itself (Spi below,
+the same waveform as keyerhost.BitBangSPI) and records the pad cycle of
+each edge: a pin set before step() of cycle c is on the pad during c.
+"""
+
+import os
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import keyerasm  # noqa: E402
+import keyerhost as kh  # noqa: E402
+import protomodels as pm  # noqa: E402
+from keyersim import Machine  # noqa: E402
+from keyersim_n import KeyerN, ModelTransport, OWN_PINS, own_pin  # noqa: E402
+
+FW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fw")
+CORESEL, IRQSRC, OWN, MCID = 0x70, 0x71, 0x72, 0x73
+
+
+def asm(src):
+    words, syms, _ = keyerasm.assemble(src)
+    return keyerasm.to_list(words), syms
+
+
+def load_fw(name, symbols=None):
+    with open(os.path.join(FW, name)) as f:
+        words, syms, _ = keyerasm.assemble(f.read(), symbols=symbols)
+    return keyerasm.to_list(words), syms
+
+
+class Spi:
+    """Mode 0 master on ext_ui bits 0-2, recording pad cycles: rise8[b] is
+    e for byte b (the command is byte 0), fall_after[b] the first falling
+    edge after it, cs_low / cs_high the CS_n edges, miso the per-cycle uo[0]."""
+
+    def __init__(self, m, half=4, on_cycle=None):
+        self.m, self.half, self.on_cycle = m, half, on_cycle
+        self.trace = []                 # (cycle, pads()) before each step
+
+    def _pins(self, sck, mosi, csn):
+        self.m.ext_ui = (self.m.ext_ui & 0xF8) | sck | (mosi << 1) | (csn << 2)
+
+    def steps(self, n):
+        for _ in range(n):
+            if self.on_cycle:
+                self.on_cycle(self.m)
+            self.trace.append((self.m.cycle, self.m.pads()))
+            self.m.step()
+
+    def xfer(self, cmd, data):
+        m, h = self.m, self.half
+        self.rise8, self.fall_after, rx = [], [], []
+        self._pins(0, 0, 0)
+        self.cs_low = m.cycle
+        self.steps(h)
+        for b in [cmd] + list(data):
+            got = 0
+            for i in range(7, -1, -1):
+                if i == 7 and self.rise8:
+                    self.fall_after.append(m.cycle)     # SCK goes low here
+                self._pins(0, (b >> i) & 1, 0)
+                self.steps(h)
+                self._pins(1, (b >> i) & 1, 0)
+                if i == 0:
+                    self.rise8.append(m.cycle)
+                got = (got << 1) | (m.pads()[0] & 1)
+                self.steps(h)
+            rx.append(got)
+        self.fall_after.append(m.cycle)
+        self._pins(0, 0, 0)
+        self.steps(h)
+        self._pins(0, 0, 1)
+        self.cs_high = m.cycle
+        self.steps(2 * h)
+        return rx[1:]
+
+    def write(self, reg, data):
+        return self.xfer(0x80 | reg, data)
+
+    def read(self, reg, n):
+        return self.xfer(reg, [0] * n)
+
+    def step_to(self, c):
+        """Step until the model is about to run cycle c."""
+        assert self.m.cycle <= c
+        self.steps(c - self.m.cycle)
+
+
+def host(m, core=None):
+    return kh.KeyerHost(ModelTransport(m), core=core)
+
+
+def run(coro):
+    return kh.run_sync(coro)
+
+
+# ---------------------------------------------------------------- reset and 16.4
+
+def test_reset_defaults():
+    # 16.2 "After reset: sel = 1 (tile 0 only), own[p] = 1 for every p"
+    m = KeyerN(2)
+    assert m.sel == 1
+    assert [m.own[p] for p in OWN_PINS] == [1] * 14
+    assert OWN_PINS == tuple(range(8)) + tuple(range(18, 24))      # pin(i), 16.2
+    assert own_pin(8) == 18 and own_pin(13) == 23
+    # 16.1: cs_k = CS_n | ~sel[k]: tile 1 sees CS_n high even while it is low
+    m.ext_ui = 0x00
+    assert m.tile_cs(0) == 0 and m.tile_cs(1) == 1
+    assert m.pads() == (0, 0, 0)            # 3.1: every output 0, IRQEN 0, MISO 0
+
+
+def test_n_range():
+    for n in (1, 8):
+        assert len(KeyerN(n).tiles) == n
+    for n in (0, 9):
+        with pytest.raises(ValueError):
+            KeyerN(n)
+
+
+class TileFeeder:
+    """protomodels.HostFeeder on one tile of the Keyer-N model."""
+
+    def __init__(self, tile, tid, data):
+        self.tile, self.f = tile, pm.HostFeeder(tid, data)
+
+    def on_cycle(self, m):
+        self.f.on_cycle(self.tile)
+
+
+def _lockstep_against_single(words, start, models_for, cycles, irq_en):
+    """16.4: with sel = 1 and own all tile 0 the pads equal the frozen
+    design's (keyersim.Machine) in every cycle, given the same inputs."""
+    one, chip = Machine(), KeyerN(2)
+    one.ext_ui = chip.ext_ui = 0x04                 # CS_n parked high
+    one.load(words)
+    chip.tiles[0].load(words)
+    for target in (one, chip.tiles[0]):
+        for tid, pc in start:
+            target.host_set_pc(tid, pc)
+            target.host_run(tid, True)
+        target.irq_en = irq_en
+    mods_one, mods_chip = models_for(one, one), models_for(chip, chip.tiles[0])
+    edges = 0
+    t0 = chip.tiles[0]
+    for c in range(cycles):
+        for mod in mods_one:
+            mod.on_cycle(one)
+        for mod in mods_chip:
+            mod.on_cycle(chip)
+        assert (chip.ext_ui, chip.ext_uio) == (one.ext_ui, one.ext_uio), c
+        uo, out, oe = chip.pads()
+        assert (uo & 0xFC, out, oe) == (one.uo_out, one.uio_out, one.uio_oe), c
+        assert (uo >> 1) & 1 == one.irq(), c
+        assert uo & 1 == 0, c                           # MISO: no transaction
+        assert [x.pc for x in t0.threads] == [x.pc for x in one.threads], c
+        assert chip.tiles[1].threads[0].running == chip.tiles[1].threads[1].running == 0
+        before = (one.uio_out, one.uio_oe, one.uo_out)
+        one.step()
+        chip.step()
+        edges += before != (one.uio_out, one.uio_oe, one.uo_out)
+    return one, chip, edges, mods_one, mods_chip
+
+
+def test_reset_defaults_match_single_tile_i2c_master():
+    Q = 40
+    words, syms = load_fw("i2c_master.s", {"I2C_Q": Q})
+    cmds = [0x01, 0x03, 3, 0xA0, 0x10, 0x5C, 0x02, 0x01, 0x03, 2, 0xA0, 0x10, 0x01, 0x03, 1, 0xA1, 0x04, 1, 0x02]
+
+    def models(m, tile):
+        return [TileFeeder(tile, 0, cmds) if tile is not m else pm.HostFeeder(0, cmds),
+                pm.I2cSlaveModel(scl=2, sda=3, address=0x50, min_high=Q, min_low=Q)]
+
+    one, chip, edges, mo, mc = _lockstep_against_single(words, [(0, 0)], models, 40000, irq_en=0x01)
+    assert edges > 100                              # SCL and SDA moved
+    assert mc[1].mem[0x10] == mo[1].mem[0x10] == 0x5C
+    assert list(chip.tiles[0].threads[0].outbox) == list(one.threads[0].outbox) == [0, 0, 0, 0x5C]
+
+
+def test_reset_defaults_match_single_tile_uart():
+    P = 40
+    words, syms = load_fw("uart.s", {"BAUD_DIV": P})
+    data = [0x55, 0xA3]
+
+    def models(m, tile):
+        feed = TileFeeder(tile, 0, data) if tile is not m else pm.HostFeeder(0, data)
+        return [feed, pm.UartStimulus(ui_bit=3, period=P, data=[0x3C], start=30)]
+
+    one, chip, edges, _, _ = _lockstep_against_single(words, [(0, 0), (1, syms["rx_init"])], models,
+                                                      P * 14 * 2 + 400, irq_en=0x02)
+    assert edges >= 6
+    assert list(chip.tiles[0].threads[1].outbox) == list(one.threads[1].outbox) == [0x3C]
+
+
+# ---------------------------------------------------------------- CORESEL (16.2)
+
+def test_coresel_applies_when_cs_n_high_is_acted_on():
+    # the front end acts on CS_n high in cycle r + 2 (r = the pad edge, 10.1)
+    # and sel takes the held value at the end of that cycle
+    s2 = Spi(KeyerN(2))
+    s2.steps(5)
+    rec = []
+    s2.on_cycle = lambda mm: rec.append((mm.cycle, mm.sel, mm.tile_cs(0), mm.tile_cs(1), (mm.ext_ui >> 2) & 1))
+    s2.write(CORESEL, [0x02])
+    e = s2.rise8[1]
+    r = s2.cs_high
+    by = {c: (sel, cs0, cs1, csn) for c, sel, cs0, cs1, csn in rec}
+    # the data byte's write at e + 4 only holds the value
+    assert by[e + 5][0] == 1
+    assert by[r + 2][0] == 1                      # still old during the acting cycle
+    assert by[r + 3][0] == 2                      # new from the next cycle
+    # while CS_n was low, cs_0 = CS_n and cs_1 = 1 (sel was 1 throughout)
+    for c in range(s2.cs_low, r):
+        assert by[c] == (1, 0, 1, 0), c
+    # the next transaction reaches tile 1 only
+    rec.clear()
+    assert s2.read(CORESEL, 2) == [2, 0]          # "sel, then 0"
+    for c, sel, cs0, cs1, csn in rec:
+        assert cs0 == 1, c
+        assert cs1 == csn, c
+
+
+def test_coresel_masks_to_n_bits_and_sel_zero_reaches_no_tile():
+    m = KeyerN(2)
+    spi = Spi(m)
+    spi.steps(5)
+    spi.write(CORESEL, [0xFE])                    # bits N-1:0 = 0b10
+    assert m.sel == 0b10
+    spi.write(CORESEL, [0x00])
+    assert m.sel == 0
+    spi.write(0x00, [0x01])                       # CTRL RUN0: reaches no tile
+    spi.steps(10)
+    assert not any(t.threads[0].running for t in m.tiles)
+    assert spi.read(MCID, 2) == [2, 1]            # the front end still answers
+
+
+def test_reads_with_several_tiles_selected_or_their_bytes():
+    m = KeyerN(2)
+    run(host(m, core=0).set_pc(0, 0x12))
+    run(host(m, core=1).set_pc(0, 0x21))
+    assert run(host(m, core=0).get_pc(0)) == 0x12
+    assert run(host(m, core=1).get_pc(0)) == 0x21
+    h = host(m)
+    run(h.coresel(0b11))
+    # 16.2: "a read with several tiles selected returns the bitwise OR of their bytes"
+    assert run(h.read(0x02, 2)) == [0x33, 0]
+    assert run(h.id())[0] == 0x4B
+
+
+# ---------------------------------------------------------------- OWN and the crossbar (16.2, 16.3)
+
+def test_own_byte_lands_at_end_of_e_plus_4_and_reads_back():
+    m = KeyerN(2)
+    t0, t1 = m.tiles
+    t0.uio_out, t0.uio_oe = 0x00, 0x01            # tile 0 drives uio0 low (push-pull)
+    t1.uio_out, t1.uio_oe = 0x01, 0x01            # tile 1 drives it high
+    spi = Spi(m)
+    spi.steps(5)
+    rec = {}
+    spi.on_cycle = lambda mm: rec.__setitem__(mm.cycle, (mm.own[0], mm.own[1]) + mm.pads()[1:])
+    spi.write(OWN, [0x02, 0x00])
+    e0, e1 = spi.rise8[1], spi.rise8[2]
+    # byte 0: own[0] = tile 1 at the end of e0 + 4, so the pad follows tile 1 from e0 + 5
+    assert rec[e0 + 4][0] == 1 and rec[e0 + 4][2:] == (0x00, 0x01)
+    assert rec[e0 + 5][0] == 2 and rec[e0 + 5][2] & 1 == 1 and rec[e0 + 5][3] & 1 == 1
+    # byte 1: own[1] = nobody at the end of e1 + 4
+    assert rec[e1 + 4][1] == 1 and rec[e1 + 5][1] == 0
+    spi.steps(2)
+    own = spi.read(OWN, 15)
+    assert own == [2, 0] + [1] * 12 + [0]          # 14 bytes, "then 0"
+
+
+def test_exclusive_pin_of_tile_1_and_both_tiles_read_the_pad():
+    m = KeyerN(2)
+    run(host(m).own([0x02]))                       # uio0 belongs to tile 1
+    t0, t1 = m.tiles
+    m.ext_uio = 0x00                               # no pull-up: a released pad reads 0
+    t0.uio_out, t0.uio_oe = 0x00, 0x01             # tile 0 drives low: not its pin
+    t1.uio_out, t1.uio_oe = 0x01, 0x00             # tile 1 released
+    assert m.pads()[1:] == (0x01, 0x00)            # exclusive: its uio_out, uio_oe pass through
+    assert m.uio_level() & 1 == 0                  # released: the outside level
+    t1.uio_oe = 0x01                               # tile 1 now drives high
+    c = m.cycle
+    assert m.pads()[1:] == (0x01, 0x01) and m.uio_level() & 1 == 1
+    m.step()
+    m.step()
+    # 5.2: level(c) = pad(c - 2), for every tile, whoever drives the pad
+    assert t0.level() & 1 == 1 and t1.level() & 1 == 1
+    assert m.cycle == c + 2
+
+
+def test_unowned_pins_are_released():
+    m = KeyerN(2)
+    run(host(m).own([0x00] + [0x01] * 7 + [0x00]))    # uio0 and uo2 (pin 18) unowned
+    t0 = m.tiles[0]
+    t0.uio_out, t0.uio_oe, t0.uo_out = 0xFF, 0xFF, 0xFC
+    uo, out, oe = m.pads()
+    assert (out & 1, oe & 1) == (0, 0)             # unowned: oe 0, out 0
+    assert (out, oe) == (0xFE, 0xFE)
+    assert uo & 0xFC == 0xF8                       # uo2 unowned: 0; uo3..7 tile 0's
+    m.ext_uio = 0x00
+    assert m.uio_level() & 1 == 0
+
+
+def test_shared_open_drain_pin_is_a_wired_and():
+    m = KeyerN(2)
+    run(host(m).own([0x01, 0x03]))                 # uio1 shared by tiles 0 and 1
+    t0, t1 = m.tiles
+    for t in (t0, t1):
+        t.od_mask = 0x02                           # open-drain, released (5.3 OD)
+    assert m.pads()[1:] == (0, 0) and m.uio_level() & 2 == 2   # pull-up
+    t1.uio_oe = 0x02                               # tile 1 pulls low (open-drain driving 0)
+    c = m.cycle
+    assert m.pads()[1:] == (0, 0x02) and m.uio_level() & 2 == 0
+    m.step()
+    assert t0.level() & 2 == 2 and t1.level() & 2 == 2   # cycle c + 1: still pad(c - 1)
+    t0.uio_oe = 0x02                               # both pull
+    t1.uio_oe = 0x00                               # tile 1 lets go during c + 2: tile 0 still pulls
+    m.step()
+    # cycle c + 2: level = pad(c) = 0, in both tiles
+    assert t0.level() & 2 == 0 and t1.level() & 2 == 0
+    assert m.pads()[1:] == (0, 0x02)
+    t0.uio_oe = 0x00                               # both released: the pull-up wins
+    assert m.pads()[1:] == (0, 0) and m.uio_level() & 2 == 2
+    assert m.cycle == c + 2
+
+
+def test_shared_pin_push_pull_high_does_not_reach_the_pad():
+    m = KeyerN(2)
+    run(host(m).own([0x01, 0x03]))
+    t0, t1 = m.tiles
+    m.ext_uio = 0x00                               # outside holds the line low
+    t0.uio_out, t0.uio_oe = 0x02, 0x02             # push-pull high on the shared pin
+    assert m.pads()[1:] == (0, 0)                  # released, never driven high
+    assert m.uio_level() & 2 == 0
+    m.step()
+    m.step()
+    assert t0.level() & 2 == 0 and t1.level() & 2 == 0
+    t0.uio_out = 0x00                              # push-pull low: pulls the line
+    assert m.pads()[1:] == (0, 0x02)
+
+
+def test_shared_uo_pin_is_the_and_of_the_owners():
+    m = KeyerN(2)
+    run(host(m).own([0x01] * 8 + [0x01, 0x03]))    # uo3 (pin 19) shared
+    t0, t1 = m.tiles
+    t0.uo_out, t1.uo_out = 0x08, 0x00
+    assert m.pads()[0] & 0x08 == 0
+    t1.uo_out = 0x08
+    assert m.pads()[0] & 0x08 == 0x08
+    # 16.1: pins 16-23 read the tile's own drive, not the pad
+    t1.uo_out, t0.uo_out = 0x08, 0x00
+    assert m.pads()[0] & 0x08 == 0
+    assert (t1.level() >> 19) & 1 == 1 and (t0.level() >> 19) & 1 == 0
+
+
+def test_shared_bus_with_firmware_on_both_tiles():
+    """Tile 0 waits for uio1 low, then sets uo2; tile 1 pulls uio1 low.
+    Both see the pad: tile 0's wait ends only because tile 1 pulled."""
+    m = KeyerN(2)
+    p0, _ = asm("od uio1\nwt0 uio1\nset uo2\nhalt\n")
+    p1, _ = asm("od uio1\ndelay 50\nclr uio1\nhalt\n")
+    h0, h1, h = host(m, core=0), host(m, core=1), host(m)
+    run(h0.load_program(p0))
+    run(h1.load_program(p1))
+    run(h.own([0x01, 0x03]))                       # uio1 shared; uo2 still tile 0's
+    run(h.coresel(0b11))
+    run(h.run(0b01))                               # one CTRL write starts both tiles
+    for _ in range(40):
+        m.step()
+    assert m.pads()[0] & 0x04 == 0                 # tile 1 still in its delay
+    for _ in range(100):
+        m.step()
+    assert m.pads()[1:] == (0, 0x02)               # tile 1 pulls uio1 low
+    assert m.pads()[0] & 0x04 == 0x04              # tile 0 saw it and set uo2
+    assert m.tiles[0].threads[0].halted and m.tiles[1].threads[0].halted
+
+
+# ---------------------------------------------------------------- synchronised start (16.2)
+
+def test_broadcast_ctrl_write_starts_both_tiles_in_the_same_cycle():
+    m = KeyerN(2, trace=True)
+    prog, _ = asm("nop\nhalt\n")
+    run(host(m, core=0).load_program(prog))
+    run(host(m, core=1).load_program(prog))
+    run(host(m).coresel(0b11))
+    spi = Spi(m)
+    rec = {}
+    spi.on_cycle = lambda mm: rec.__setitem__(mm.cycle, [t.threads[0].running for t in mm.tiles])
+    for t in m.tiles:
+        t.trace.clear()
+    spi.write(0x00, [0x01])
+    e = spi.rise8[1]
+    # 10.2: the CTRL write lands at the end of e + 4, so both run from e + 5
+    assert rec[e + 4] == [False, False]
+    assert rec[e + 5] == [True, True]
+    first = [t.trace[0] for t in m.tiles]
+    assert first[0].cycle == first[1].cycle            # same cycle, same slot parity
+    assert first[0].cycle == (e + 5 if (e + 5) % 2 == 0 else e + 6)   # thread 0: even cycles (2.1)
+
+
+# ---------------------------------------------------------------- IRQ and IRQSRC (11, 16.2)
+
+def test_irqsrc_and_uo1():
+    m = KeyerN(2)
+    halt, _ = asm("halt\n")
+    h1 = host(m, core=1)
+    run(h1.load_program(halt))
+    run(h1.irq_enable(0x04))                       # tile 1: IRQ on halted[0]
+    h = host(m)
+    assert run(h.irqsrc()) == 0 and m.pads()[0] & 2 == 0
+    run(h1.run(0b01))
+    run(h.t.idle(10))
+    assert m.tiles[1].threads[0].halted
+    assert m.pads()[0] & 2 == 2                    # uo[1] = OR of the tiles' IRQs
+    assert run(h.irqsrc()) == 0b10
+    run(host(m, core=0).irq_enable(0x10))          # tile 0: IRQ on inbox 0 empty (true)
+    assert run(h.irqsrc()) == 0b11
+    assert run(h.read(IRQSRC, 3)) == [0b11, 0, 0]  # "then 0"
+
+
+# ---------------------------------------------------------------- MCID and MISO (16.2, 10.1)
+
+@pytest.mark.parametrize("n", [1, 2, 5, 8])
+def test_mcid(n):
+    m = KeyerN(n)
+    assert run(host(m).read(MCID, 4)) == [n, 1, 0, 0]
+    assert run(host(m).mcid()) == (n, 1)
+
+
+def test_front_end_miso_timing():
+    m = KeyerN(8)
+    spi = Spi(m)
+    spi.steps(5)
+    spi.write(OWN, [0x80])                         # own[uio0] = tile 7
+    assert all(p[0] & 1 == 0 for _, p in spi.trace)   # a write never moves MISO
+    spi.trace.clear()
+    got = spi.read(OWN, 2)
+    assert got == [0x80, 0x01]
+    f = spi.fall_after[0]                          # first SCK fall after the command byte
+    g = spi.fall_after[0] + 2 * spi.half           # the next fall
+    miso = {c: p[0] & 1 for c, p in spi.trace}
+    # 10.2: sampled in f + 2 (the acting cycle), MSB on MISO from f + 3; the
+    # next acted fall (g + 2) shifts in bit 6 = 0 from g + 3
+    ones = [c for c in sorted(miso) if miso[c]]
+    # byte 1 = own[uio1] = 0x01, sampled in fall_after[1] + 2: its LSB is
+    # on MISO after the seventh shift, until the fall before CS_n high
+    # samples byte 2 (own[uio2] = 0x01, MSB 0)
+    f1, f2 = spi.fall_after[1], spi.fall_after[2]
+    lsb = f1 + 7 * 2 * spi.half
+    assert ones == list(range(f + 3, g + 3)) + list(range(lsb + 3, f2 + 3))
+    assert f2 + 3 < spi.cs_high + 2
+
+
+def test_miso_is_zero_outside_reads_and_after_cs_high():
+    m = KeyerN(2)
+    spi = Spi(m)
+    spi.steps(5)
+    spi.write(OWN, [0x03, 0x03, 0x03])
+    spi.trace.clear()
+    assert spi.read(OWN, 1) == [0x03]
+    # byte 1 (sampled by the fall before CS_n rises) is 0x03: its MSB is 0;
+    # the line is 0 again once the front end acts on CS_n high
+    r = spi.cs_high
+    assert all(p[0] & 1 == 0 for c, p in spi.trace if c >= r + 2)
+    assert all(p[0] & 1 == 0 for c, p in spi.trace if c <= spi.fall_after[0] + 2)
+
+
+def test_without_tile_hosts_the_front_end_still_decodes():
+    """tile_hosts=False (the lockstep harness mirrors the tiles' host
+    effects from the RTL): a CTRL write reaches no tile here, the front end
+    still takes CORESEL and OWN and answers MCID."""
+    m = KeyerN(2, tile_hosts=False)
+    spi = Spi(m)
+    spi.steps(5)
+    spi.write(0x00, [0x01])
+    spi.write(CORESEL, [0x03])
+    spi.write(OWN, [0x02])
+    assert not m.tiles[0].threads[0].running
+    assert (m.sel, m.own[0]) == (0x03, 0x02)
+    assert spi.read(MCID, 2) == [2, 1]
+
+
+# ---------------------------------------------------------------- keyerhost on the model
+
+def test_keyerhost_core_option_loads_one_tile():
+    m = KeyerN(2)
+    t = ModelTransport(m)
+    h = kh.KeyerHost(t)
+    out = run(kh.command(h, ["--core", "1", "load", "1234", "5678"]))
+    assert out == "loaded 2 words"
+    assert m.tiles[1].imem[:2] == [0x1234, 0x5678]
+    assert m.tiles[0].imem[:2] == [0, 0]
+    assert m.sel == 0b10                           # CoreSelect left tile 1 selected
+    assert run(kh.command(h, ["mcid"])) == "tiles 2 front end version 1"
+    assert run(kh.command(h, ["coresel", "1"])) == "coresel 01"
+    assert run(kh.command(h, ["irqsrc"])) == "irqsrc 00"
+    assert run(kh.command(h, ["own", "2"])).startswith("own 02 01")
+
+
+def test_keyerhost_selftest_on_tile_1():
+    m = KeyerN(2)
+    assert run(kh.selftest_all(host(m, core=1))) == 3
+    assert m.tiles[0].imem == [0] * 256            # tile 0 never saw a write
+
+
+def test_pc_main_core_prefix_reaches_every_board_call():
+    calls = []
+
+    def call(av, capture=False):
+        calls.append(av)
+        return 0, ""
+
+    assert kh._pc_main(["--core", "1", "id"], call=call) == 0
+    assert calls == [["--core", "1", "id"]]
+
+
+def test_core_select_batch_prefixes_one_coresel_write():
+    seen = []
+
+    class T:
+        async def xfer(self, cmd, data):
+            seen.append((cmd, data))
+            return [0] * len(data)
+
+        async def xfer_batch(self, ops):
+            seen.extend(ops)
+            return [[0] * len(d) for _, d in ops]
+
+        async def idle(self, n):
+            pass
+
+        async def reset(self):
+            pass
+
+    h = kh.KeyerHost(T(), core=2)
+    assert run(h.batch([("w", 0, [1]), ("r", 1, 1)])) == [None, [0]]
+    assert seen == [(0xF0, [0x04]), (0x80, [1]), (0x01, [0])]
