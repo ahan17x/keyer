@@ -588,7 +588,7 @@ async def test_program_memory_macro_static_inputs(dut):
     A_BIST_EN = 0 (functional port), A_MEN = 1, A_BM all ones.
     Kills imem-e380ce49 (A_DLY tied to 0)."""
     await start(dut)
-    sram = dut.user_project.tile[0].u_tile.u_imem.u_sram
+    sram = dut.user_project.tile0.u_tile.u_imem.u_sram
     await ClockCycles(dut.clk, 2)
     got = {name: int(getattr(sram, name).value) for name in ("A_DLY", "A_BIST_EN", "A_MEN", "A_BM")}
     assert got == {"A_DLY": 1, "A_BIST_EN": 0, "A_MEN": 1, "A_BM": 0xFFFF}, got
