@@ -620,3 +620,89 @@ trimmed with `song.py trim`; the files stay in `captures/song/`, out of git):
   sourced.
 - The SDK seeing the AD3 (3.1, BUGS 80): dropped; captures come from the
   app.
+
+## 5. Keyer-N: two cores on the board (D-062, session 11)
+
+This is the branch `multi` design: two copies of the core, a front end that
+selects which core the host talks to, and a pin crossbar (SEMANTICS 16).
+One wire moves; everything else stays as in section 1.
+
+### 5.1 Build and load
+
+```sh
+bash fpga/tangprimer25k/build.sh
+openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs
+```
+The build should end with `Bitstream: fpga/tangprimer25k/build/keyer.fs`
+and about 63.9 MHz achieved against 50 MHz (2026-12-15: 9,297 LUT4 of
+23,040, 10 of 56 block RAMs).
+
+### 5.2 Both cores answer (steps 2.3 and 2.4, per core)
+
+```sh
+.venv/bin/python tools/keyerhost.py --serial PORT mcid
+```
+You should see `tiles 2 front end version 1`.
+
+```sh
+.venv/bin/python tools/keyerhost.py --serial PORT --core 0 id
+```
+```sh
+.venv/bin/python tools/keyerhost.py --serial PORT --core 1 id
+```
+Each should print `id 0x4B version 3`.
+
+```sh
+.venv/bin/python tools/keyerhost.py --serial PORT --core 0 selftest
+```
+```sh
+.venv/bin/python tools/keyerhost.py --serial PORT --core 1 selftest
+```
+Each should print `selftest passed, ISA version 3`. The second is the
+first test of core 1's block RAMs.
+
+### 5.3 Wiring: one AD3 wire moves
+
+With both USB cables unplugged, move the AD3's **DIO 0** wire from J5-6
+(MIDI) to **J4-5** (FPGA pin C11, `uio0`, Keyer pin 0). Nothing else
+changes. J4-5 has the FPGA's pull-up on (`tangprimer25k.cst`), which is
+the CAN wire's recessive level; both cores pull it low through the
+crossbar's wired-AND, inside the chip.
+
+| Dock pin | Keyer pin | AD3 | Notes |
+|---|---|---|---|
+| J4-5 (C11) | uio0 = pin 0, CAN | DIO 0 | `fw/can.s` on both cores, 250 kbit/s |
+| J5-4 (GND) | | GND | as before |
+
+Photo before power, as usual.
+
+### 5.4 The concurrent run: CAN between the two cores, recorded
+
+Both cores run `fw/can.s` and start in the same cycle. Core 0 sends 0x244
+(three bytes), core 1 sends 0x245 (one byte); 0x244 wins arbitration,
+core 1 becomes a receiver, ACKs, and sends again after the intermission;
+core 0 ACKs that. Every core records both frames.
+
+Start the recording first (3 s at 4 MHz, 16 samples a bit), then run
+within a couple of seconds. Two terminals:
+
+```sh
+bash tools/wf_capture.sh can_pair 3 4000000
+```
+```sh
+.venv/bin/python tools/can_host.py --serial PORT
+```
+`can_host.py` should print, for tile 0, `sent 01` and both frames `ok`,
+and for tile 1, `sent 02 01` (lost, then sent) and both frames `ok`,
+then `pair OK`.
+
+### 5.5 sigrok reads the wire
+
+```sh
+.venv/bin/python -c "import sys; sys.path.insert(0,'tools'); import ad3_capture as a; t,s=a.read_capture('captures/wf/can_pair.csv'); a.write_vcd('captures/wf/can_pair.vcd', t, {0: a.signal(s,'0')})"
+sigrok-cli -i captures/wf/can_pair.vcd -P can:can_rx=dio0:nominal_bitrate=250000:sample_point=87.5 -A can=id:data:ack-slot:warnings
+```
+You should see `Identifier: 580 (0x244)`, data bytes 0x01 0x02 0x03 and
+`ACK slot: ACK`, then `Identifier: 581 (0x245)`, data 0xAA and `ACK slot:
+ACK`, and no warning. The same decode runs in simulation on every
+`make` with `KEYER_SIGROK_DIR` (case `can_pair`, 10 of 10 agree).

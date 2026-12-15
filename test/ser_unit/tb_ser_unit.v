@@ -36,7 +36,7 @@ module tb_ser_unit;
     wire [7:0] uo_out, uio_out, uio_oe;
     wire [7:0] uio_in = (uio_oe & uio_out) | (~uio_oe & uio_ext);
 
-    tt_um_ahan17x_keyer dut (
+    keyer_tile dut (     // one tile: the frozen top renamed (D-062)
         .ui_in (ui_in), .uo_out (uo_out), .uio_in (uio_in), .uio_out (uio_out),
         .uio_oe (uio_oe), .ena (1'b1), .clk (clk), .rst_n (rst_n)
     );

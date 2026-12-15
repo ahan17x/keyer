@@ -22,6 +22,8 @@ ifneq ($(GATES),yes)
 # RTL simulation:
 SIM_BUILD				= sim_build/rtl
 COMPILE_ARGS    += -DFUNCTIONAL
+# The frozen design runs beside the top and must match it (tb.v, SEMANTICS 16.4).
+COMPILE_ARGS    += -DCOMPAT
 VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES))
 VERILOG_SOURCES += $(MACRO_MODELS)
 
@@ -62,7 +64,7 @@ VERILOG_SOURCES += $(PWD)/tb.v
 TOPLEVEL = tb
 
 # List test modules to run, separated by commas and without the .py suffix:
-COCOTB_TEST_MODULES = test,test_host,test_corners,test_jtag_master,test_ws2812,test_ps2_host,test_i2c_slave,test_spi_slave,test_swd,test_ser,test_usb_ls_device,test_eth_10bt_tx,test_mut_host,test_mut_core
+COCOTB_TEST_MODULES = test,test_keyer_n,test_host,test_corners,test_jtag_master,test_ws2812,test_ps2_host,test_i2c_slave,test_spi_slave,test_swd,test_ser,test_usb_ls_device,test_eth_10bt_tx,test_mut_host,test_mut_core
 
 # include cocotb's make rules to take care of the simulator setup
 # cocotb-config is taken from the repo's virtualenv when it exists

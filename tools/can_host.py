@@ -55,3 +55,77 @@ def parse_records(stream):
             pad=rec[-1] & 0x7F))
         i += size + 2
     return out, stream[i:]
+
+
+# ---- two tiles of a Keyer-N chip on one CAN wire (uio0, D-064) ------------------
+
+async def pair(transport, frames, clk_hz=50_000_000, limit_polls=400):
+    """Run fw/can.s on tiles 0 and 1 of a Keyer-N chip, uio0 owned by both
+    (the wired-AND of SEMANTICS 16.3), and send frames[k] (a list of (id,
+    data)) from tile k. Both tiles start in the same cycle (one CTRL write
+    to both). Returns, per tile, (records, tx) where records are the parsed
+    OUTBOX0 records (every frame on the wire, its own included) and tx the
+    OUTBOX1 bytes (1 sent, 2 lost and retrying). `transport` is any
+    keyerhost transport: SerialTransport on the board, ModelTransport on the
+    Keyer-N model."""
+    import os
+    import keyerasm
+    from keyerhost import CoreSelect, KeyerHost
+    fw = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fw", "can.s")
+    with open(fw) as f:
+        words, syms, _ = keyerasm.assemble(f.read(), symbols={"CLK_HZ": clk_hz})
+    both = KeyerHost(CoreSelect(transport, 0b11))
+    tiles = [KeyerHost(transport, core=k) for k in range(2)]
+    await both.stop()
+    await both.load_program(keyerasm.to_list(words))
+    await both.set_pc(1, syms["feed"])
+    await tiles[0].own([0b11] + [0b01] * 13)            # the CAN wire shared, the rest tile 0's
+    queues = [[pack_frame(i, d) for i, d in fr] for fr in frames]
+    for k in range(2):                                   # the first frame of each before the start
+        if queues[k]:
+            await tiles[k].push(1, queues[k].pop(0))
+    await both.run(0b11)
+    rx, tx = [[], []], [[], []]
+    want = sum(len(f) for f in frames)
+    for _ in range(limit_polls):
+        for k in range(2):
+            rx[k] += await tiles[k].pop(0)
+            tx[k] += await tiles[k].pop(1)
+            if queues[k] and (await tiles[k].levels())[2] <= 16 - FRAME_BYTES:
+                await tiles[k].push(1, queues[k].pop(0))
+        recs = [parse_records(r)[0] for r in rx]
+        if all(len(r) >= want for r in recs) and all(t.count(1) == len(f) for t, f in zip(tx, frames)):
+            break
+        await transport.idle(2000)
+    await both.stop()
+    return [(parse_records(rx[k])[0], tx[k]) for k in range(2)]
+
+
+def main(argv=None):
+    """python3 tools/can_host.py --serial PORT [--clk HZ]: the two-tile
+    exchange of BENCH 5 on the board (0x244 from tile 0, 0x245 from tile 1)."""
+    import argparse
+    import keyerhost
+    ap = argparse.ArgumentParser(description=main.__doc__)
+    ap.add_argument("--serial", required=True)
+    ap.add_argument("--clk", type=int, default=50_000_000)
+    a = ap.parse_args(argv)
+    frames = [[(0x244, b"\x01\x02\x03")], [(0x245, b"\xAA")]]
+    t = keyerhost.SerialTransport(a.serial, clock_hz=a.clk)
+    try:
+        got = keyerhost.run_sync(pair(t, frames, a.clk))
+    finally:
+        t.close()
+    ok = True
+    for k, (recs, tx) in enumerate(got):
+        print("tile %d: sent %s" % (k, " ".join("%02X" % b for b in tx)))
+        for r in recs:
+            print("  id 0x%03X data %s %s" % (r["id"], r["data"].hex(" "), "ok" if r["ok"] else "ERROR"))
+        ok &= [(r["id"], r["data"], r["ok"]) for r in recs] == [(0x244, b"\x01\x02\x03", True), (0x245, b"\xAA", True)]
+    ok &= got[0][1] == [1] and got[1][1] == [2, 1]
+    print("pair OK" if ok else "pair NOT OK")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

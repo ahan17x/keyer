@@ -30,3 +30,5 @@ test/ser_unit/build/
 formal/ser_*/
 formal/ser/
 captures/
+formal/xbar/
+formal/xbar_*/

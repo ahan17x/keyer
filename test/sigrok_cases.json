@@ -10,7 +10,8 @@
     "rgb_led_ws281x",
     "usb_signalling",
     "usb_packet",
-    "midi"
+    "midi",
+    "can"
   ],
   "no_decoder": {
     "10BASE-T": "libsigrokdecode has no Ethernet or Manchester decoder (docs/FACTS.md M43); test_eth_10bt_tx is not recorded"
@@ -137,6 +138,60 @@
             ["Data read: ([0-9A-F]{2})", "DR \\1"]
           ],
           "meant": "i2c"
+        }
+      ]
+    },
+    {
+      "name": "i2c_pair",
+      "protocol": "I2C between two tiles (fw/i2c_master.s on tile 0, fw/i2c_slave.s on tile 1, D-062)",
+      "recording": "i2c_pair",
+      "decoders": [{"id": "i2c", "options": {"scl": "scl", "sda": "sda", "address_format": "shifted"}}],
+      "checks": [
+        {
+          "name": "bus",
+          "annotations": "i2c=addr-data:warnings",
+          "rewrite": [
+            ["Start", "S"],
+            ["Start repeat", "Sr"],
+            ["Stop", "P"],
+            ["ACK", "ACK"],
+            ["NACK", "NACK"],
+            ["Write|Read", null],
+            ["Address write: ([0-9A-F]{2})", "AW \\1"],
+            ["Address read: ([0-9A-F]{2})", "AR \\1"],
+            ["Data write: ([0-9A-F]{2})", "DW \\1"],
+            ["Data read: ([0-9A-F]{2})", "DR \\1"]
+          ],
+          "meant": "i2c"
+        }
+      ]
+    },
+    {
+      "name": "can_pair",
+      "protocol": "CAN 2.0A between two tiles (fw/can.s on both, uio0 shared, D-064)",
+      "recording": "can_pair",
+      "decoders": [
+        {
+          "id": "can",
+          "options": {
+            "can_rx": "can",
+            "nominal_bitrate": "=round(clock_hz / bit_cycles)",
+            "sample_point": "=100.0 * sample_cycles / bit_cycles"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "frames",
+          "annotations": "can=id:data:crc-sequence:ack-slot:warnings",
+          "rewrite": [
+            ["Identifier: [0-9]+ \\(0x([0-9a-fA-F]+)\\)", "ID \\1"],
+            ["Data byte [0-9]+: 0x([0-9a-fA-F]{2})", "D \\1"],
+            ["CRC-15 sequence: 0x([0-9a-fA-F]+)", "CRC \\1"],
+            ["ACK slot: ACK", "ACK"]
+          ],
+          "upper": true,
+          "meant": "can"
         }
       ]
     },
