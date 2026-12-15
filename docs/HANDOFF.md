@@ -4,6 +4,32 @@ Updated 2026-12-13 (Claude Code session 10, ended). This is the first file a
 session reads. Keep it short: what exists, what is decided, what is open,
 what to do next.
 
+## Session 11 (2026-12-15 on): Keyer-N on branch `multi` (read this first)
+
+Ahan's session-11 instruction (WORKLOG 2026-12-15, session 11): the most
+competitive design by **2026-12-26** on branch `multi`, without lowering
+the verification standard; master and `rtl-freeze` stay the fallback and
+nothing merges unless it passes all of step 6. Steps: 1 power grid
+(D-061), 2 Keyer-N design (D-062), 3 build (model, RTL, lockstep, formal,
+miter, mutation, gl_test), 4 CLK_HZ and 50/60 MHz (D-063), 5 CAN 2.0A and
+an I2C pair between cores, 6 harden and merge, 7 FPGA and BENCH. Out of
+scope: the core's ISA and 2-thread scheduling, a bigger program memory,
+new engines in the core. At most two subagents at a time (Opus); on a
+usage limit, stop and say so. If step 6 has not merged by 2026-12-26:
+stop, leave master, report the blocker.
+
+State (update after every step):
+
+- Done: master workflows checked (check of 5678b8d running at the start,
+  the rest green). FACTS C15 to C24 from the post (same bytes as
+  2026-12-11), committed on master as 6833419 (not pushed yet).
+- Step 1 (in progress): `multi` adopts the example's `pdn_cfg.tcl` and
+  `Project.ExtendPowerStripes`, macro at [3.36, 3.78] FS, the example's
+  grid, IR-drop report on (D-061). Next: push `multi`, read the `gds` run:
+  if `OpenROAD.IRDropReport` stops with PSM-0069 on the VDD!/VDDARRAY! OBS
+  crossings, write the geometry-derived waiver (any number of macros) and
+  record why in D-061 and FACTS.
+
 ## What exists (all tests green)
 
 - GitHub: <https://github.com/ahan17x/keyer>, public, branch `master`.

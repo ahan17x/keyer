@@ -10,6 +10,8 @@ on:
       - 'src/**'
       - 'info.yaml'
       - 'macro/**'
+      - 'librelane_plugin_*.py'
+      - 'odb_stripes.py'
       - '.github/workflows/gds.yaml'
   workflow_dispatch:
 

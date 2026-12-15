@@ -1533,3 +1533,63 @@ Ahan checks the licence before posting one (not checked here).
 Rejected: committing every song file (a bought file in a public
 history, which is not rewritten); committing them and never pushing (a
 trap for the next push).
+
+## D-061 2026-12-15 Ahan, implemented by Claude (session 11): the official power grid, ExtendPowerStripes
+
+Ahan's instruction (session 11, step 1): compare our power grid with Tiny
+Tapeout's `ttihp-cmos5l-sram-example` and Ken Pettit's two-macro
+walkthrough, adopt the official approach so the macro is powered the way
+the post's FAQ describes and the IR-drop report can run and show every
+VPWR/VGND shape connected; keep the narrowed waiver only if the official
+approach still trips OpenROAD's obstruction check, and explain why. It
+must scale to several macros. Work on branch `multi`; master and
+`rtl-freeze` stay the fallback.
+
+**The FAQ (FACTS C20, fetched 2026-12-15).** A custom `pdn_cfg.tcl` is
+fine "but it still needs" the example's `ExtendPowerStripes` step; then
+LVS must match and the IR-drop report must say every VPWR/VGND shape is
+connected. Master has neither: its `pdn_cfg.tcl` (D-025, after
+tt_um_loom) runs pdngen with the macro released so the tile stripes run
+through the macro's columns, and D-055 turned the IR-drop report off.
+
+**The comparison.**
+
+| | master (D-025, D-055) | the example (S29, 15ac9bc856) | Ken Pettit's prism (walkthrough of 2026-09-29; repository at d523231afb) |
+|---|---|---|---|
+| `pdn_cfg.tcl` | LibreLane default plus a pdngen wrapper, a stripe verifier and the PSM waiver | LibreLane default without the macro grid | the same recipe (the example credits it) |
+| Macro power | the tile grid (pitch 67.44, offset 26.36) aligned to 4 of the macro's columns | `Project.ExtendPowerStripes` after `OpenROAD.GeneratePDN`: tile stripes over the SRAM removed, full-height stripes drawn on the macro's own columns, pairs completed per region, optional every-other pairs over the arrays | the same step, every-other pairs, two macros |
+| Grid | 67.44 / 2.1 / 3.52 / 26.36 | 44.96 / 2.1 / 3.52 / 6.15, macro at x 3.36 | the same as the example |
+| `ERROR_ON_PDN_VIOLATIONS` | false, with our own fatal check and a 4-box waiver | false ("errors are expected at this stage") | false |
+| IR-drop report | off (D-055) | on (default) | on; its `local_build/metrics.json` reports worst drop 0.75 mV and **783,798 power-grid violations** (394,286 VPWR, 389,512 VGND) with 1,001 PSM-0038 warnings, so that build is not an example of "every shape connected" |
+| Several macros | the verifier handles any number; one placed | the step handles any number (README "multi-instance") | two, at x 3.36, y 3.78 (FS) and 340.2 (N), the same x rhythm of 44.96 |
+
+**What is adopted (this commit).** `src/pdn_cfg.tcl` is the example's
+file unchanged below a header; `librelane_plugin_sram_pdn.py` and
+`odb_stripes.py` are copied unchanged to the repository root (LibreLane
+loads `librelane_plugin_*` from the directory it runs in); `src/config.json`
+gets the example's `meta` block, `EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER`
+true, its grid numbers and the macro at [3.36, 3.78] FS; `RUN_IRDROP_REPORT`
+is no longer set to false. The keys that change (`meta`, `MACROS`
+location, `FP_PDN_VPITCH`, `FP_PDN_VOFFSET`, `EXTEND_STRIPES_*`,
+`RUN_IRDROP_REPORT`) are covered by this entry. The `gds` trigger gains the
+two root files (trigger block only, D-022). Several macros: one per core
+at x = 3.36 + 44.96 k (D-062 places them).
+
+**The expected obstacle, before the run.** OpenROAD's PSM in LibreLane
+3.1.0rc1 (`librelane/OpenROAD` v26.4.post5, FACTS S32, T23) checks every
+fixed instance's obstructions against the power net (`findShorts` ->
+`getMasterObstructions`, `ir_solver.cpp`, read again 2026-12-15): the
+macro's LEF has a Metal4 OBS across each VDD!/VDDARRAY! column between
+local y 39.085 and 45.205, and `getMasterObstructions` removes only the
+pins from it. Any stripe that serves a bit-cell array (VDDARRAY!) runs
+across that bar, so ExtendPowerStripes cannot avoid it either, and
+`analyze_power_grid` has no option to skip the check (`pdnsim.tcl`:
+`-enable_em -allow_reuse` only). If the run stops in
+`OpenROAD.IRDropReport` with PSM-0069 on those crossings, the waiver
+comes back as step 1 allows, rewritten for ExtendPowerStripes and for any
+number of macros. Outcome below.
+
+Rejected: keeping the D-025 wrapper (the FAQ says the step is still
+needed); editing the macro LEF (the FAQ: "Please don't edit only the
+LEF"); setting `EXTEND_STRIPES_SRAM_ALL_COLUMNS` (not an option of the
+example's plugin; every-other is the example's and Ken Pettit's choice).
