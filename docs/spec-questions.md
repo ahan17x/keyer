@@ -543,6 +543,14 @@ clears it at the end of a, the lockstep comparison of uo[0] differs in that
 one cycle; proposed wording either way: "MISO is 0 from the cycle after
 (or: in) the cycle that acts on CS_n high".
 
+**Status (2026-12-15, session 11):** not visible at N = 2. The bit in
+question is the MSB of the front-end byte after the last one read, and no
+front-end byte has bit 7 set unless the chip has a tile 7 (CORESEL, OWN and
+IRQSRC are tile masks; MCID's bytes are N and 1). So the Keyer-N lockstep
+(`test/test_keyer_n.py`), which compares uo[0] every cycle, cannot tell
+the two readings apart on the chip being built. Settle it before any N = 8
+build, with a lockstep run at N = 8 that reads OWN with bit 7 set.
+
 ### Q24. Front-end reads past the listed bytes
 
 The 16.2 table says CORESEL reads "`sel`, then 0", IRQSRC "..., then 0",
