@@ -4,6 +4,8 @@ Primer 25K bridge, with the exact cycle of every MIDI start bit and every
 buzzer edge it should produce.
 
     python3 tools/melody.py plan NOTES.txt            what will be played, and when
+    (plan and play take --clock HZ, the chip's clock, 50 MHz by default:
+    the firmware is assembled with CLK_HZ = HZ, DECISIONS D-063)
     python3 tools/melody.py play --serial PORT NOTES.txt [--plan-out plan.json]
     python3 tools/melody.py testnotes -o test.txt     the made-up test sequence
 
@@ -23,6 +25,11 @@ makes on the model and compares every edge with the plan, to the cycle:
                     A = T0_A0 for the first grid
   FRAME_C   11928   an LED frame drawn at tick F of grid A starts a new grid
                     A' = A + 1600 F + FRAME_C
+
+(the numbers at 50 MHz; set_clock(hz) sets them for another clock: MIDI_DIV
+and the WS2812 bit from fw/melody.s assembled with CLK_HZ = hz, and FRAME_C
+moves by 192 times the change of the WS2812 bit, the frame's 8 LEDs of 24
+bits; the offsets in instructions do not move)
   T1_O0     42      the first buzzer segment's edge j is at T1_O0 + j k p
   SEG_STEP  42      each segment moves the next one's origin on by n k p + SEG_STEP
 
@@ -55,6 +62,7 @@ import tapmelody  # noqa: E402
 CLOCK_HZ = 50_000_000
 MIDI_DIV = 1600
 T0_A0, FRAME_C = 17, 11928
+FRAME_C_50, WS_BIT_50 = FRAME_C, 62     # measured at 50 MHz
 T1_O0, SEG_STEP = 42, 42
 MSG_TICKS = 30              # three bytes of ten bits
 MIN_REST = 64               # cycles: shorter rests are dropped (the tone starts late)
@@ -65,6 +73,18 @@ CHANNEL = 0                 # MIDI channel 1
 OFF_VELOCITY = 0x40
 
 PIPE = 16                   # inbox depth
+
+
+def set_clock(clock_hz):
+    """The plan's clock (D-063): the constants that depend on it, from
+    fw/melody.s assembled with CLK_HZ = clock_hz. Returns the symbols."""
+    global CLOCK_HZ, MIDI_DIV, FRAME_C
+    import keyerasm
+    with open(os.path.join(HERE, "..", "fw", "melody.s")) as f:
+        _, syms, _ = keyerasm.assemble(f.read(), symbols={"CLK_HZ": int(clock_hz)})
+    CLOCK_HZ, MIDI_DIV = int(clock_hz), syms["MIDI_DIV"]
+    FRAME_C = FRAME_C_50 + 192 * (syms["WS_BIT"] - WS_BIT_50)
+    return syms
 
 
 def note_hz(n):
@@ -259,7 +279,7 @@ async def play(host, plan, log=print):
     """Load, prefill both inboxes, start both threads in one CTRL write, and
     keep both inboxes topped up. Returns the flags the threads pushed."""
     from bench import _program
-    words, syms = _program("melody.s")
+    words, syms = _program("melody.s", plan["clock_hz"])
     await host.reset()
     await host.stop()
     await host.load_program(words)
@@ -286,7 +306,7 @@ async def play(host, plan, log=print):
             await top_up(tid, PIPE - lv[2 * tid])
             if lv[1 + 2 * tid]:
                 flags[tid] += await host.read(_outbox(tid), lv[1 + 2 * tid])
-    deadline = time.time() + plan["midi"][-1]["cycle"] / CLOCK_HZ + 5
+    deadline = time.time() + plan["midi"][-1]["cycle"] / plan["clock_hz"] + 5
     while not (0 in flags[0] and 0 in flags[1]) and time.time() < deadline:
         lv = await host.levels()
         for tid in (0, 1):
@@ -312,11 +332,13 @@ def main(argv=None):
     p = sub.add_parser("plan", help="print what the notes will play as")
     p.add_argument("notes")
     p.add_argument("-o", "--output", help="write the plan as JSON")
+    p.add_argument("--clock", type=float, default=50e6, help="the chip's clock, Hz (default 50 MHz)")
     pl = sub.add_parser("play", help="play the notes on the board")
     pl.add_argument("notes")
     pl.add_argument("--serial", required=True)
     pl.add_argument("--plan-out", help="write the plan as JSON (for ad3_report.py)")
     pl.add_argument("--no-leds", action="store_true")
+    pl.add_argument("--clock", type=float, default=50e6, help="the chip's clock, Hz (default 50 MHz)")
     t = sub.add_parser("testnotes", help="write the made-up test sequence")
     t.add_argument("-o", "--output", required=True)
     a = ap.parse_args(argv)
@@ -325,6 +347,7 @@ def main(argv=None):
         tapmelody.write_notelist(a.output, test_notes())
         print(a.output)
         return 0
+    set_clock(a.clock)
     plan = compile_notes(tapmelody.load_any(a.notes), leds=not getattr(a, "no_leds", False))
     print(summary(plan))
     out = a.output if a.cmd == "plan" else a.plan_out

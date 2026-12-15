@@ -10,6 +10,8 @@ by the same clock period.
 import os
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import keyerasm  # noqa: E402
 import protomodels as pm  # noqa: E402
@@ -231,10 +233,15 @@ def test_model_partial_pixel_and_reset_boundary():
 
 # ---------------------------------------------------------------- frames
 
-def test_ws2812_one_led_default_constants():
-    """The firmware's defaults are the 50 MHz datasheet values; one LED."""
-    m, syms, chain = start(None)
-    assert (syms["WS_T0H"], syms["WS_T1H"], syms["WS_BIT"], syms["WS_RESET"]) == (20, 40, 62, 3000)
+@pytest.mark.parametrize("clk, consts", [(50_000_000, (20, 40, 62, 3000)), (60_000_000, (24, 48, 76, 3600))])
+def test_ws2812_one_led_default_constants(clk, consts):
+    """The firmware's defaults with only CLK_HZ set (D-063) are the
+    datasheet values (FACTS O1) at that clock: 0.40, 0.80 and 1.24 us at 50
+    MHz, 0.40, 0.80 and 1.27 us at 60 MHz, a 60 us reset; one LED, every
+    edge checked against the datasheet windows in that clock's cycles."""
+    timing = wsm.cycles_from_ns(1e9 / clk)
+    m, syms, chain = start({"CLK_HZ": clk}, timing)
+    assert (syms["WS_T0H"], syms["WS_T1H"], syms["WS_BIT"], syms["WS_RESET"]) == consts
     assert syms["DOUT"] == DOUT
     data = [0xA5, 0x3C, 0x81]                       # G, R, B
     for b in frame(data):
@@ -243,9 +250,9 @@ def test_ws2812_one_led_default_constants():
     assert chain.errors == []
     assert chain.frames == [data] and chain.pixels == [[(0xA5, 0x3C, 0x81)]]
     assert [b for _, _, b in chain.highs] == bits_of(data)
-    check_timing(chain, syms)
+    check_timing(chain, syms, timing)
     assert len(chain.highs) == 24 and len(chain.periods) == 23
-    assert chain.highs[0][0] - chain.highs[0][1] >= 3000    # the start-up reset time comes first
+    assert chain.highs[0][0] - chain.highs[0][1] >= consts[3]    # the start-up reset time comes first
     assert outbox(m) == [OK]
     t = m.threads[0]
     assert t.running and t.blocked and t.pc == syms["ws_frame"]     # waiting for the next header

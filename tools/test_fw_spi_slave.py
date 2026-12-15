@@ -246,3 +246,21 @@ def test_half_period_below_the_minimum_is_caught_by_the_model():
 def test_image_size():
     words, _, _ = keyerasm.assemble(open(FW).read())
     assert max(words) + 1 == 55
+
+
+@pytest.mark.parametrize("clk", [50_000_000, 60_000_000])
+def test_fastest_sck_at_clk_hz(clk):
+    """No constant of the slave depends on the clock (D-063): the image is
+    the same for any CLK_HZ, and the fastest master the header allows is
+    clk / 20, 2.5 MHz at 50 MHz and 3 MHz at 60 MHz."""
+    src = open(FW).read()
+    assert keyerasm.assemble(src, symbols={"CLK_HZ": clk})[0] == keyerasm.assemble(src)[0]
+    m, _ = machine()
+    mm = master(HALF_MIN)
+    tx = [0x03, 0x00, 0x10]
+    for b in [0x81, 0x7E, 0x3C]:
+        assert m.host_inbox_push(0, b)
+    f = mm.send(tx)
+    play(m, mm)
+    assert mm.errors == [] and f.sent == tx and f.received == [0x81, 0x7E, 0x3C]
+    assert clk / (2 * HALF_MIN) == {50_000_000: 2_500_000, 60_000_000: 3_000_000}[clk]

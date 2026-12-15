@@ -34,8 +34,13 @@ def le32(v):
 RD_DPIDR, RD_CTRL, WR_CTRL, WR_SELECT, RD_AP0 = req(0, 1, 0), req(0, 1, 4), req(0, 0, 4), req(0, 0, 8), req(1, 1, 0)
 
 
-def run(cmds, half=26, cycles=None, target=None, **kw):
-    words, syms, _ = keyerasm.assemble(open(FW).read(), symbols={"SWD_HALF": half})
+def run(cmds, half=26, cycles=None, target=None, clk_hz=50_000_000, extra=(), **kw):
+    """half=None: the SWD_HALF the source derives from clk_hz (D-063)."""
+    sym = {"CLK_HZ": clk_hz}
+    if half is not None:
+        sym["SWD_HALF"] = half
+    words, syms, _ = keyerasm.assemble(open(FW).read(), symbols=sym)
+    half = syms["SWD_HALF"]
     m = Machine()
     m.load(keyerasm.to_list(words))
     kw.setdefault("setup", half - 5)          # the header: SWDIO changes 4 cycles after the falling edge
@@ -50,6 +55,8 @@ def run(cmds, half=26, cycles=None, target=None, **kw):
     for _ in range(cycles or 2 * half * clocks + 400):
         host.on_cycle(m)
         t.on_cycle(m)
+        for x in extra:
+            x.on_cycle(m)
         m.step()
         b = m.host_outbox_pop(0)
         if b is not None:
@@ -58,6 +65,32 @@ def run(cmds, half=26, cycles=None, target=None, **kw):
     th = m.threads[0]
     assert th.running and th.blocked and th.pc == syms["swd_cmd"], th      # back at the command loop
     return m, t, out
+
+
+class _Swclk:
+    """Cycles of every SWCLK (uo3, pad bit 19) rising edge."""
+
+    def __init__(self):
+        self.prev, self.rises = None, []
+
+    def on_cycle(self, m):
+        v = (m.pad() >> 19) & 1
+        if self.prev == 0 and v == 1:
+            self.rises.append(m.cycle)
+        self.prev = v
+
+
+@pytest.mark.parametrize("clk", [50_000_000, 60_000_000])
+def test_connect_then_dpidr_at_clk_hz(clk):
+    """SWD_HALF from CLK_HZ and SWCLK_HZ (1 MHz, D-063): 26 at 50 MHz, 30 at
+    60; inside a run of bits SWCLK is at most 1 MHz and at least 0.96 MHz."""
+    rec = _Swclk()
+    m, t, out = run([CONNECT, XFER, RD_DPIDR], half=None, clk_hz=clk, extra=[rec])
+    assert out == [ACK_OK] + le32(DPIDR) + [0], out
+    assert len(t.transactions) == 1 and t.errors == []
+    per = min(b - a for a, b in zip(rec.rises, rec.rises[1:]))
+    assert per == 2 * {50_000_000: 26, 60_000_000: 30}[clk]
+    assert 960_000 <= clk / per <= 1_000_000
 
 
 def test_request_byte():

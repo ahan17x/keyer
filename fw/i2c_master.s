@@ -11,23 +11,29 @@
 ; Any other byte is ignored.
 ;
 ; Clock-stretch timeout: if a slave holds SCL low for longer than
-; I2C_TMO_TICKS * I2C_TMO_PERIOD cycles (25 ms at 60 MHz by default) the
+; I2C_TMO_TICKS * I2C_TMO_PERIOD cycles (25 ms by default) the
 ; command is abandoned: both lines are released, the bytes of a WRITE still
 ; queued in the inbox are drained, and the status byte 0xFF is pushed. The
 ; host decides what to do next (typically STOP once the bus is free).
 ;
 ; Timing: every phase is a fresh SETT + WAITD 1 of I2C_Q cycles, so each phase
 ; lasts at least I2C_Q cycles no matter how long the thread was blocked on
-; the host. One bit is 3 * I2C_Q + ~20 cycles. I2C_Q = 200 at 60 MHz gives
-; roughly 90 kHz; 50 gives ~300 kHz.
+; the host. One bit is 3 * I2C_Q + ~20 cycles. I2C_Q = CLK_HZ / (3 *
+; I2C_HZ) rounded up, so the bit rate stays below I2C_HZ: Standard mode
+; (100 kbit/s, docs/FACTS.md P5) gives 167 at 50 MHz and 200 at 60 MHz,
+; about 96 and 97 kHz; I2C_Q = 50 gives ~300 kHz at 60 MHz. CLK_HZ and
+; I2C_HZ are set at load time (keyerasm -D, DECISIONS D-063).
 ;
 ; Registers: r0 data, r1 I2C_Q, r2 bit counter, r3 byte count, r4 status
 ; (non-zero only inside a WRITE, see i2c_timeout), r5 shift register,
 ; r6 saved LR, r7 timeout timer period.
 
-.equ I2C_Q, 200
-.equ I2C_TMO_PERIOD, 60000      ; cycles per timeout tick
-.equ I2C_TMO_TICKS, 25          ; 25 ticks of 60000 cycles = 25 ms at 60 MHz
+.equ CLK_HZ, 50000000
+.equ I2C_HZ, 100000
+.equ I2C_Q, (CLK_HZ + 3 * I2C_HZ - 1) / (3 * I2C_HZ)
+.equ I2C_TMO_PERIOD, CLK_HZ / 1000      ; cycles per timeout tick: 1 ms
+.equ I2C_TMO_TICKS, 25          ; 25 ticks of 1 ms = 25 ms
+.assert I2C_TMO_PERIOD <= 65535, "i2c_master.s: I2C_TMO_PERIOD above 65535 (clock above 65 MHz)"
 .equ SCL, uio2
 .equ SDA, uio3
 

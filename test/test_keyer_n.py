@@ -291,9 +291,9 @@ async def test_n_i2c_pair_lockstep(dut):
     lsn = LockstepN(dut, pads)
     Q = 30
     with open(os.path.join(FW, "i2c_master.s")) as f:
-        mw, _, _ = keyerasm.assemble(f.read(), symbols={"I2C_Q": Q})
+        mw, _, _ = keyerasm.assemble(f.read(), symbols={"I2C_Q": Q, "CLK_HZ": 50_000_000})
     with open(os.path.join(FW, "i2c_slave.s")) as f:
-        sw, ssyms, _ = keyerasm.assemble(f.read())
+        sw, ssyms, _ = keyerasm.assemble(f.read(), symbols={"CLK_HZ": 50_000_000})
     table = [(0x35 * i + 0x1B) & 0xFF for i in range(ssyms["TABLE_BYTES"])]
     twords = []
     for b in table:

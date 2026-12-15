@@ -35,8 +35,10 @@
 ; CS_n, so the thread leaves a frame within a few cycles of CS_n rising even
 ; if SCK is stuck at either level, and a master that simply stops with CS_n
 ; low is a (very) slow master. What the master must respect, in core clock
-; cycles (20 ns at 50 MHz):
-;   SCK half period       >= 10   (SCK <= clk / 20: 2.5 MHz at 50 MHz)
+; cycles (20 ns at 50 MHz, 16.7 ns at 60 MHz). The slave has no constant
+; that depends on the clock (DECISIONS D-063): it follows the master's SCK.
+;   SCK half period       >= 10   (SCK <= clk / 20: 2.5 MHz at 50 MHz,
+;                                  3 MHz at 60 MHz)
 ;   CS_n low to first SCK rising edge              >= 20   (0.4 us)
 ;   last SCK falling edge to CS_n high             >= 2
 ;   CS_n high between frames                       >= 32   (0.64 us)

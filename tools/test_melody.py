@@ -35,17 +35,25 @@ WS_PIN, MIDI_PIN, BUZ_PIN = 18, 19, 20
 CLK_NS = 1e9 / melody.CLOCK_HZ
 
 
-@pytest.fixture(scope="module")
-def run():
+@pytest.fixture(scope="module", params=[50_000_000, 60_000_000], ids=["50MHz", "60MHz"])
+def run(request):
     """The plan for TINY, run on the model: per-pin edges in cycles, the
-    UART and WS2812 models' records, and the outboxes."""
-    plan = melody.compile_notes(TINY, lead_s=LEAD)
-    words, syms = bench._program("melody.s")
+    UART and WS2812 models' records, and the outboxes. At both of D-063's
+    clocks: the plan and the firmware at that clock, the WS2812 windows in
+    its cycles."""
+    clk = request.param
+    melody.set_clock(clk)
+    try:
+        plan = melody.compile_notes(TINY, lead_s=LEAD)
+    finally:
+        melody.set_clock(50_000_000)
+    assert plan["clock_hz"] == clk
+    words, syms = bench._program("melody.s", clk)
     m = keyersim.Machine()
     m.load(words + [0] * (256 - len(words)))
     m.host_set_pc(1, syms["t1_init"])
     f0, f1 = pm.HostFeeder(0, plan["ev0"]), pm.HostFeeder(1, plan["ev1"])
-    chain = ws.Ws2812Chain(pin=WS_PIN, **ws.cycles_from_ns(CLK_NS))
+    chain = ws.Ws2812Chain(pin=WS_PIN, **ws.cycles_from_ns(1e9 / clk))
     edges = {MIDI_PIN: [(0, 0)], BUZ_PIN: [(0, 0)]}
     prev = [0]
 
@@ -62,7 +70,7 @@ def run():
             prev[0] = p
     m.host_run(0, True)
     m.host_run(1, True)
-    end = int((LEAD + 0.110) * melody.CLOCK_HZ)
+    end = int((LEAD + 0.110) * clk)
     m.run(end, oc)
     out = {tid: [] for tid in (0, 1)}
     for tid in (0, 1):
@@ -71,17 +79,18 @@ def run():
     return plan, edges, chain, out, end, [t.halted for t in m.threads]
 
 
-def as_capture(edges, end, sample_ns=None):
+def as_capture(edges, end, sample_ns=None, plan=None):
     """The model's edges as a capture: {name: [(t_ns, v)]}, optionally
     moved to the sample grid the AD3 would see (a change shows at the
-    first sample at or after it)."""
+    first sample at or after it). The clock is the plan's."""
+    clk_ns = 1e9 / plan["clock_hz"] if plan else CLK_NS
     sigs = {}
     for pin, name in ((MIDI_PIN, "dio0"), (BUZ_PIN, "dio1")):
-        e = [(c * CLK_NS, v) for c, v in edges[pin]]
+        e = [(c * clk_ns, v) for c, v in edges[pin]]
         if sample_ns:
             e = [(math.ceil(t / sample_ns) * sample_ns, v) for t, v in e]
         sigs[name] = e
-    return end * CLK_NS, sigs
+    return end * clk_ns, sigs
 
 
 def test_plan_is_tight():
@@ -101,11 +110,11 @@ def test_every_edge_on_the_model(run):
     plan, edges, chain, out, end, halted = run
     assert out == {0: [0], 1: [0]} and halted == [True, True]
     # MIDI: every start bit and every byte where the plan puts it
-    t_end, sigs = as_capture(edges, end)
+    t_end, sigs = as_capture(edges, end, plan=plan)
     msgs, other, errors = ad3_report.midi_messages(sigs["dio0"], t_end)
     assert not other and not errors
     assert [b for _, b in msgs] == [m["bytes"] for m in plan["midi"]]
-    assert [round(t / CLK_NS) for t, _ in msgs] == [m["cycle"] for m in plan["midi"]]
+    assert [round(t * plan["clock_hz"] / 1e9) for t, _ in msgs] == [m["cycle"] for m in plan["midi"]]
     # buzzer: every edge
     want = []
     for t in plan["tones"]:
@@ -128,7 +137,7 @@ def test_every_edge_on_the_model(run):
 
 def test_report_on_an_ad3_capture_at_500k(run, tmp_path):
     plan, edges, chain, out, end, _ = run
-    t_end, sigs = as_capture(edges, end, sample_ns=2000)
+    t_end, sigs = as_capture(edges, end, sample_ns=2000, plan=plan)
     rep = ad3_report.analyse(sigs, t_end, plan)
     assert rep["ok"] and rep["midi_framing_errors"] == 0
     assert rep["midi_max_error_ns"] <= 2000 and rep["tone_max_onset_error_ns"] <= 2000
@@ -136,8 +145,8 @@ def test_report_on_an_ad3_capture_at_500k(run, tmp_path):
     assert rep["tone_max_cents_vs_note"] < 1.0
     # the same through a VCD file and the command line, and the .mid
     vcd = tmp_path / "m.vcd"
-    ad3.write_vcd(str(vcd), int(as_capture(edges, end)[0]),
-                  {0: as_capture(edges, end, 2000)[1]["dio0"], 1: as_capture(edges, end, 2000)[1]["dio1"]})
+    ad3.write_vcd(str(vcd), int(as_capture(edges, end, plan=plan)[0]),
+                  {0: sigs["dio0"], 1: sigs["dio1"]})
     pj = tmp_path / "plan.json"
     pj.write_text(__import__("json").dumps(plan))
     mid = tmp_path / "out.mid"
@@ -155,7 +164,7 @@ def test_sigrok_decodes_the_midi(run, tmp_path):
     """sigrok's own UART and MIDI decoders (independent of ours) read the
     same Note-On and Note-Off messages from the model's MIDI pin."""
     plan, edges, chain, out, end, _ = run
-    t_end, sigs = as_capture(edges, end)
+    t_end, sigs = as_capture(edges, end, plan=plan)
     vcd = tmp_path / "midi.vcd"
     ad3.write_vcd(str(vcd), int(t_end), {0: sigs["dio0"]}, {0: "midi"})
     res = subprocess.run(["sigrok-cli", "-i", str(vcd), "-P", "uart:rx=midi:baudrate=31250,midi",

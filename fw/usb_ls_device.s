@@ -47,8 +47,15 @@
 ; SPI host). The inbox is not used.
 ;
 ; Timing constants (ticks of the thread timer, one tick per bit time):
-;   BITT      core cycles per bit: 32 at 48 MHz. 16 (24 MHz) works with
-;             less firmware slack (below); 8 (12 MHz) is not supported.
+;   BITT      core cycles per bit: CLK_HZ / 1.5 Mbit/s rounded to the
+;             nearest cycle, CLK_HZ set at load time (keyerasm -D,
+;             DECISIONS D-063). 32 at 48 MHz and 40 at 60 MHz are exact;
+;             33 at 50 MHz sends at 1.5152 Mbit/s, +1.01%, inside the 1.5%
+;             a low-speed function is allowed (docs/FACTS.md U1), with 0.49%
+;             left for the clock source (the demo board's: +92 ppm, FACTS
+;             C15). A clock whose nearest BITT is more than 1.5% off does
+;             not assemble (.assert). 16 (24 MHz) works with less firmware
+;             slack (below); 8 (12 MHz) is not supported (BITT >= 16).
 ;   RESP      4: the response deadline after the end of the host's packet.
 ;   IDLE_TMO  8: while idle the bus is checked for SE0 this often.
 ;   RST_TMO   5: SE0 still there 4 to 5 bit times after it was seen is a
@@ -113,7 +120,12 @@
 ;
 ; Size: 253 words, 85 of them the descriptor table (43 bytes).
 
-.equ BITT,     32       ; core cycles per bit: 48 MHz / 1.5 Mbit/s
+.equ CLK_HZ,   50000000
+.equ USB_BPS,  1500000  ; low speed, FACTS U1
+.equ BITT,     (CLK_HZ + USB_BPS / 2) / USB_BPS     ; core cycles per bit
+.assert BITT >= 16, "usb_ls_device.s: fewer than 16 cycles per bit (clock below 24 MHz)"
+.assert (CLK_HZ - BITT * USB_BPS) * 1000 <= 15 * BITT * USB_BPS, "usb_ls_device.s: bit rate more than 1.5% slow at this clock (FACTS U1)"
+.assert (BITT * USB_BPS - CLK_HZ) * 1000 <= 15 * BITT * USB_BPS, "usb_ls_device.s: bit rate more than 1.5% fast at this clock (FACTS U1)"
 .equ USBCFG,   0x35     ; SERCFG: NRZI | stuffing | CRC-16 | receiver | PID outside the CRC | pair 0
 .equ RESP,     4        ; response deadline: ticks after the end of the host's packet
 .equ IDLE_TMO, 8        ; bus-reset poll interval while idle, ticks

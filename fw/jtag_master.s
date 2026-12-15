@@ -52,8 +52,9 @@
 ;     falling edge: the sample is safe as long as the target's delay from
 ;     falling TCK to valid TDO, plus the cable both ways, is at most
 ;     JTAG_HALF - 1 cycles.
-; Choosing JTAG_HALF: core clock / (2 * TCK rate); the default 50 gives
-; 500 kHz at 50 MHz. From 24 up TCK is a square wave within a command for
+; Choosing JTAG_HALF: core clock / (2 * TCK rate), rounded up to an even
+; number, from CLK_HZ and TCK_HZ (set at load time, DECISIONS D-063); TCK_HZ
+; 500 kHz gives 50 at 50 MHz and 60 at 60 MHz, both exactly 500 kHz. From 24 up TCK is a square wave within a command for
 ; as long as the host keeps up. The fastest supported value is 18 (TCK =
 ; clk / 36, 1.39 MHz at 50 MHz): the low half of the shift loop is nine
 ; slots, 18 cycles, from WAITD to WAITD. From 18 to 23 the low half takes
@@ -68,7 +69,9 @@
 ; left in the shift loop, r4 TDO shift register, r5 TMS bits for jtag_tms,
 ; r7 TDO samples missing from the current byte. r6 is free.
 
-.equ JTAG_HALF, 50
+.equ CLK_HZ, 50000000
+.equ TCK_HZ, 500000
+.equ JTAG_HALF, 2 * ((CLK_HZ + 4 * TCK_HZ - 1) / (4 * TCK_HZ))
 .equ TCK, uo3
 .equ TMS, uo4
 .equ TDI, uo5

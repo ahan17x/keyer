@@ -38,16 +38,21 @@
 ; frame; every edge is a pin write in the slot after a WAITD, so the high
 ; times and the bit period are exact multiples of 2 cycles and do not depend
 ; on the instructions in between, byte boundaries included. Constants are in
-; core cycles, even (odd values round down), defaults for a 50 MHz clock:
-;   WS_T0H    high time of a 0 bit    20 = 0.40 us  (datasheet 0.40 +/- 0.15)
-;   WS_T1H    high time of a 1 bit    40 = 0.80 us  (0.80 +/- 0.15)
-;   WS_BIT    bit period              62 = 1.24 us  (1.25 +/- 0.60); the low
-;             times follow: 42 = 0.84 us after a 0, 22 = 0.44 us after a 1
-;   WS_RESET  latch time            3000 = 60 us    (above 50 us; at most
-;             65535. Later WS2812B revisions ask for 280 us: use 15000;
-;             the 280 us is unverified, the rest is the datasheet's:
-;             docs/FACTS.md O1 to O3)
-; For another clock divide the datasheet times by the clock period.
+; core cycles, even (odd values round down). They are derived from CLK_HZ
+; (set at load time: keyerasm -D CLK_HZ=..., DECISIONS D-063) and the
+; datasheet times in ns, rounded to the nearest even number of cycles
+; (WS_RESET to the nearest cycle); at 50 MHz and 60 MHz:
+;   WS_T0H    high time of a 0 bit    20 = 0.40 us, 24 = 0.40 us
+;             (datasheet 0.40 +/- 0.15)
+;   WS_T1H    high time of a 1 bit    40 = 0.80 us, 48 = 0.80 us
+;             (0.80 +/- 0.15)
+;   WS_BIT    bit period              62 = 1.24 us, 76 = 1.27 us
+;             (1.25 +/- 0.60); the low times follow: 42 = 0.84 us and
+;             52 = 0.87 us after a 0, 22 = 0.44 us and 28 = 0.47 us after a 1
+;   WS_RESET  latch time            3000 and 3600 = 60 us (above 50 us; at
+;             most 65535. Later WS2812B revisions ask for 280 us: use
+;             WS_RESET_NS 280000; the 280 us is unverified, the rest is the
+;             datasheet's: docs/FACTS.md O1 to O3)
 ;
 ; Limits, in cycles: WS_T0H >= 6, WS_T1H - WS_T0H >= 4, WS_BIT - WS_T1H >= 16,
 ; and each of the three at most 510. The 16 is the byte boundary: six
@@ -59,10 +64,16 @@
 ; Registers: r0 shift register, r1 bit timer period (2), r2 bit counter,
 ; r3 bytes left in the frame, then the status, r7 WS_RESET.
 
-.equ WS_T0H, 20
-.equ WS_T1H, 40
-.equ WS_BIT, 62
-.equ WS_RESET, 3000
+.equ CLK_HZ, 50000000
+.equ WS_T0H_NS, 400
+.equ WS_T1H_NS, 800
+.equ WS_BIT_NS, 1250
+.equ WS_RESET_NS, 60000
+.equ WS_T0H, 2 * ((CLK_HZ / 1000 * WS_T0H_NS + 1000000) / 2000000)
+.equ WS_T1H, 2 * ((CLK_HZ / 1000 * WS_T1H_NS + 1000000) / 2000000)
+.equ WS_BIT, 2 * ((CLK_HZ / 1000 * WS_BIT_NS + 1000000) / 2000000)
+.equ WS_RESET, (CLK_HZ / 1000 * WS_RESET_NS + 500000) / 1000000
+.assert WS_RESET <= 65535, "ws2812.s: WS_RESET above 65535"
 .equ DOUT, uo2
 
 .equ WS_K0, WS_T0H / 2                  ; ticks: rise to the fall of a 0

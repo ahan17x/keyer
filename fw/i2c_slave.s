@@ -55,8 +55,9 @@
 ; instead of holding the bus. (With SDA high during SCL high nobody holds
 ; the bus and there is no limit.) Releasing SDA while SCL is stuck high
 ; looks like a STOP, which is the point: the bus is free again. Defaults:
-; 30 ticks of 50000 cycles, 29 to 30 ms at 50 MHz (SMBus asks for 25 to 35
-; ms: unverified, docs/FACTS.md P7); TMO_PERIOD at most 65535. Choose it longer than the slowest clock
+; 30 ticks of 1 ms (TMO_PERIOD = CLK_HZ / 1000: 50000 cycles at 50 MHz,
+; 60000 at 60 MHz), 29 to 30 ms (SMBus asks for 25 to 35 ms: unverified,
+; docs/FACTS.md P7); TMO_PERIOD at most 65535, so CLK_HZ at most 65 MHz. Choose it longer than the slowest clock
 ; pulse (low phase plus high phase) a healthy master may produce.
 ;
 ; Timing. The thread sees a pin two cycles late and runs every other cycle.
@@ -75,7 +76,7 @@
 ;   START and STOP set-up and hold, bus free time >= 16
 ; That is a master with a quarter period of 8 cycles, which the tests run;
 ; at 7 a bit the slave sends can change in the cycle SCL rises. 32 cycles
-; per bit before stretching is 1.56 Mbit/s at 50 MHz, so Standard mode
+; per bit before stretching is 1.56 Mbit/s at 50 MHz (1.88 at 60), so Standard mode
 ; (100 kHz), Fast mode (400 kHz) and Fast-mode Plus (1 MHz) are all inside
 ; it. The limit is the low phase; the 16 cycles for the high phase and for
 ; START and STOP are what was tested, not their own minimum.
@@ -91,7 +92,9 @@
 .equ TABLE, 128                 ; first word of the data table
 .equ TABLE_BYTES, 64            ; bytes in the table, a power of two
 .equ WBUF, 8                    ; pairs that fit the outbox (16 entries / 2)
-.equ TMO_PERIOD, 50000          ; cycles per timeout tick (1 ms at 50 MHz)
+.equ CLK_HZ, 50000000           ; set at load time (keyerasm -D, DECISIONS D-063)
+.equ TMO_PERIOD, CLK_HZ / 1000  ; cycles per timeout tick: 1 ms
+.assert TMO_PERIOD <= 65535, "i2c_slave.s: TMO_PERIOD above 65535 (clock above 65 MHz)"
 .equ TMO_TICKS, 30              ; ticks before a silent master is given up
 
 i2c_init:

@@ -178,10 +178,11 @@ def tone_stream(hz=440.0, seconds=2.0):
 
 # ---- running it on the board --------------------------------------------------------
 
-def _program(name):
+def _program(name, clock_hz=None):
+    """fw/NAME assembled, at clock_hz if given (CLK_HZ, D-063)."""
     import keyerasm
     with open(os.path.join(FW, name)) as f:
-        words, syms, _ = keyerasm.assemble(f.read())
+        words, syms, _ = keyerasm.assemble(f.read(), symbols={"CLK_HZ": int(clock_hz)} if clock_hz else None)
     return keyerasm.to_list(words, size=max(words) + 1), syms
 
 

@@ -60,7 +60,8 @@ class Bench:
     that delivers one inbox byte every `byte_cycles` cycles."""
 
     def __init__(self, clk=40000, short=True, byte_cycles=72, **symbols):
-        syms = dict(CLK_KHZ=clk)
+        """clk in kHz; the firmware gets CLK_HZ (D-063)."""
+        syms = dict(CLK_HZ=clk * 1000)
         if short:
             syms.update(LP_PERIOD=400 * clk // 40000, LP_TICKS=8)
         syms.update(symbols)
@@ -150,7 +151,7 @@ def test_image_size_and_declared_header():
     assert SRC[0] & 0x02 and not SRC[0] & 0x01       # locally administered, unicast
     # the documented symbols at 40 MHz and 20 MHz
     assert (syms["SYMT"], syms["LP_PERIOD"] * syms["LP_TICKS"]) == (2, 640000)    # 16 ms at 25 ns
-    _, s20 = assemble(CLK_KHZ=20000)
+    _, s20 = assemble(CLK_HZ=20_000_000)
     assert (s20["SYMT"], s20["LP_PERIOD"] * s20["LP_TICKS"], s20["PULSE_HOLD"]) == (1, 320000, 0)
 
 
@@ -341,6 +342,38 @@ def test_20mhz():
     assert all(w == 100.0 for _, w, _ in b.rx.pulses) and b.rx.pulses
     assert min(queue_waits(b)) == 3
     assert b.out == [0x07, 0xF3]
+
+
+CANNOT_50 = ("10BASE-T needs a 50 ns half-bit, a whole number of cycles: 2.5 at 50 MHz "
+             "(fw/eth_10bt_tx.s refuses to assemble; FACTS E14)")
+
+
+@pytest.mark.parametrize("clk", [pytest.param(50_000_000, marks=pytest.mark.skip(reason=CANNOT_50)),
+                                 60_000_000])
+def test_frames_at_clk_hz(clk):
+    """D-063's two clocks. At 60 MHz: SYMT 3 (50 ns half-bits), 24 slots per
+    byte, so each queueing instruction waits at least 19; link pulses of 4
+    cycles, 67 ns, inside the 60 to 200 ns the receiver model accepts (FACTS
+    E4, unverified). 50 MHz cannot send 10BASE-T (skipped)."""
+    blocks = [block(0x07, range(7)), block(0xF3, [9, 8, 7])]
+    b = run_frames(blocks, clk=clk // 1000, extra=20000)
+    assert b.syms["SYMT"] == 3 and b.syms["PULSE_HOLD"] == 1
+    assert b.rx.errors == []
+    assert [len(f.bytes) for f in b.rx.frames] == [64, 14 + 1 + 3 + 1440 + 4]
+    for f, blk in zip(b.rx.frames, blocks):
+        b.check_frame(f, blk)
+        assert abs(f.bit_ns - 100.0) < 1e-6
+    assert b.rx.pulses and all(abs(w - 4e9 / clk) < 1e-6 for _, w, _ in b.rx.pulses)
+    assert min(queue_waits(b)) == 19
+    assert b.out == [0x07, 0xF3]
+    _, s = assemble(CLK_HZ=clk)
+    assert s["LP_PERIOD"] * s["LP_TICKS"] == clk * 16 // 1000       # 16 ms
+
+
+def test_clocks_that_cannot_send_10base_t_do_not_assemble():
+    for clk in (50_000_000, 48_000_000, 80_000_000):
+        with pytest.raises(keyerasm.AsmError, match="eth_10bt_tx.s"):
+            assemble(CLK_HZ=clk)
 
 
 # ------------------------------------------------------------------ the receiver catches faults

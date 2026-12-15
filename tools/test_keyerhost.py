@@ -882,8 +882,8 @@ def test_pc_side_capture_and_load(tmp_path, capsys):
     image = keyerasm.to_list(words, size=max(words) + 1)
     assert sent == [["load"] + ["%04X" % w for w in image]] and chip.mem[:len(image)] == image
     with open(uart) as fh:
-        default, _, _ = keyerasm.assemble(fh.read())
-    assert keyerasm.to_list(default, size=len(image)) != image
+        default, _, _ = keyerasm.assemble(fh.read(), symbols={"CLK_HZ": 60000000})
+    assert keyerasm.to_list(default, size=len(image)) != image      # 521 at 60 MHz (D-063; 434 is 50 MHz's)
     sent.clear()
     assert kh._pc_main(["load", uart, "-DBAUD_DIV=0x1B2"], call=call) == 0
     assert sent == [["load"] + ["%04X" % w for w in image]]

@@ -15,6 +15,10 @@
 ; command restarts this thread after the transaction: stop the master,
 ; disarm (the capture finishes), start the replay of the recording on the
 ; same pins, wait for it, halt. The host reads CR_COUNT and the entries.
+;
+; No timing constant: the capture and replay count core cycles, so the
+; replay matches the recording at any clock (DECISIONS D-063); the I2C
+; timing is fw/i2c_master.s's, set by its CLK_HZ.
 
 .equ CAP_DEMO_ORG, 0x90
 .org CAP_DEMO_ORG

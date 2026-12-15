@@ -3,7 +3,10 @@
 ;   Thread 1: receives bytes on RX into its outbox.
 ; Host: load, set PC1 = rx_init, run both threads.
 ;
-; BAUD_DIV = core clock / baud, e.g. 521 for 115200 at 60 MHz (minimum 12).
+; BAUD_DIV = core clock / baud, rounded to the nearest cycle (minimum 12):
+; 115200 baud is 434 at 50 MHz (+0.006%) and 521 at 60 MHz (-0.03%),
+; docs/FACTS.md P2. CLK_HZ and BAUD are set at load time (keyerasm -D,
+; DECISIONS D-063).
 ; RX samples each bit 1.5 periods after the start edge, then every period.
 ;
 ; Note on pins: push-pull outputs drive 0 after reset, so an active-low
@@ -11,7 +14,10 @@
 ; external pull-up, which is tri-stated at reset. TX idles high only once
 ; thread 0 has started.
 
-.equ BAUD_DIV, 521
+.equ CLK_HZ, 50000000
+.equ BAUD, 115200
+.equ BAUD_DIV, (CLK_HZ + BAUD / 2) / BAUD
+.assert BAUD_DIV >= 12, "uart.s: BAUD_DIV below 12 (clock too slow for this baud)"
 .equ TX, uo2
 .equ RX, ui3
 

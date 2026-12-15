@@ -245,3 +245,105 @@ def test_i2c_stuck_scl_times_out():
     assert t.running and t.blocked and t.pc == syms["i2c_cmd"] + 1     # waiting for the next command
     assert m.uio_oe & 0x0C == 0                                       # both lines released
     assert slave.mem[0x10] == 0xFF                                    # the write never landed
+
+
+# ---------------------------------------------------------------- the clock (D-063)
+# The tests above set the cycle constants directly. These load each firmware
+# with only CLK_HZ set, as a board would, and measure the rate in real time.
+
+CLKS = [50_000_000, 60_000_000]
+
+
+class _Edges:
+    """Cycles at which pad bit `bit` rises."""
+
+    def __init__(self, bit):
+        self.bit, self.prev, self.rises = bit, None, []
+
+    def on_cycle(self, m):
+        v = (m.pad() >> self.bit) & 1
+        if self.prev == 0 and v == 1:
+            self.rises.append(m.cycle)
+        self.prev = v
+
+
+@pytest.mark.parametrize("clk", CLKS)
+def test_uart_115200_at_clk_hz(clk):
+    """BAUD_DIV from CLK_HZ is FACTS P2's divider; TX looped back to RX
+    carries every byte, and the bit time on the wire is 1/115200 within the
+    divider's rounding (0.006% at 50 MHz, 0.03% at 60 MHz)."""
+    words, syms = load_fw("uart.s", {"CLK_HZ": clk})
+    P = syms["BAUD_DIV"]
+    assert P == {50_000_000: 434, 60_000_000: 521}[clk]
+    assert abs(clk / P / 115200 - 1) < 0.0004
+    m = Machine()
+    m.load(words)
+    data = [0x55, 0x00, 0xA3]
+    for b in data:
+        m.host_inbox_push(0, b)
+    m.host_set_pc(1, syms["rx_init"])
+    m.host_run(1, True)
+    m.host_run(0, True)
+
+    class Wire:
+        def on_cycle(self, mm):
+            tx = (mm.pad() >> 18) & 1
+            mm.ext_ui = (mm.ext_ui & ~0x08) | (tx << 3)
+
+    dec = pm.UartDecoder(pin=18, period=P)
+    run(m, P * 11 * len(data) + 500, [Wire(), dec])
+    assert dec.bytes == data and dec.errors == []
+    got = []
+    while m.threads[1].outbox:
+        got.append(m.host_outbox_pop(1))
+    assert got == data
+    # 0x55: the rising edges of one byte are two bits apart, in seconds
+    r = [e for e in dec.edges if dec.starts[0] < e < dec.starts[0] + 9 * P]
+    bit_s = (r[-1] - r[0]) / (len(r) - 1) / clk
+    assert abs(bit_s * 115200 - 1) < 0.001, bit_s
+
+
+@pytest.mark.parametrize("clk", CLKS)
+def test_spi_master_at_clk_hz(clk):
+    """SPI_HALF from CLK_HZ and SPI_HZ (2 MHz): 13 at 50 MHz, 15 at 60; SCK
+    within a byte is never faster than 2 MHz and within 4% of it."""
+    words, syms = load_fw("spi_master.s", {"CLK_HZ": clk})
+    H = syms["SPI_HALF"]
+    assert H == {50_000_000: 13, 60_000_000: 15}[clk]
+    m = Machine()
+    m.load(words)
+    frame = [0x03, 0x00, 0x10]
+    m.host_inbox_push(0, len(frame))
+    for b in frame:
+        m.host_inbox_push(0, b)
+    m.host_run(0, True)
+    slave = pm.SpiSlaveModel(sck=19, mosi=20, csn=21, miso_ui_bit=4, reply=[0xEF, 0x40, 0x18])
+    run(m, 2 * H * 8 * 4 + 500, [slave])
+    assert slave.errors == [] and slave.frames == [frame]
+    gaps = [b - a for a, b in zip(slave.sck_edges, slave.sck_edges[1:]) if b - a < 10 * H]
+    within = [g for i, g in enumerate(gaps) if i % 8 != 7]
+    f = clk / max(within)
+    assert clk / min(gaps) <= 2_000_000 and f >= 0.96 * 2_000_000, (min(gaps), max(within))
+
+
+@pytest.mark.parametrize("clk", CLKS)
+def test_i2c_master_standard_mode_at_clk_hz(clk):
+    """I2C_Q from CLK_HZ and I2C_HZ (100 kHz, FACTS P5): the SCL period is
+    below 100 kHz and above 90 kHz; the stretch timeout is 25 ms."""
+    words, syms = load_fw("i2c_master.s", {"CLK_HZ": clk})
+    Q = syms["I2C_Q"]
+    assert Q == {50_000_000: 167, 60_000_000: 200}[clk]
+    assert syms["I2C_TMO_PERIOD"] * syms["I2C_TMO_TICKS"] == clk // 40      # 25 ms
+    m = Machine()
+    m.load(words)
+    host = pm.HostFeeder(0, [0x01, 0x03, 2, 0xA0, 0x10, 0x02])
+    m.host_run(0, True)
+    slave = pm.I2cSlaveModel(scl=2, sda=3, address=0x50, min_high=Q, min_low=Q)
+    scl = _Edges(2)
+    run(m, 3 * Q * 30, [host, slave, scl])
+    assert slave.errors == [] and not host.pending
+    assert m.host_outbox_pop(0) == 0
+    periods = [b - a for a, b in zip(scl.rises, scl.rises[1:])]
+    assert len(periods) >= 17
+    f = clk / min(periods)
+    assert 90_000 < f <= 100_000, (f, periods)

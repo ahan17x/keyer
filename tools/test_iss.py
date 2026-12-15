@@ -75,6 +75,25 @@ def test_asm_range_errors():
         asm("bp0 uio0, far\n" + ".org 100\nfar: nop")
 
 
+def test_asm_assert_and_predefined_clock():
+    """.assert stops the assembly with its message when the expression is 0;
+    a -D symbol replaces the .equ of the same name and what derives from it
+    (D-063: CLK_HZ)."""
+    import pytest
+    src = """
+        .equ CLK_HZ, 50000000
+        .equ DIV, (CLK_HZ + 15625) / 31250
+        .assert CLK_HZ % 20000000 == 0, "needs a multiple of 20 MHz, say"
+        ldw r0, DIV
+    """
+    with pytest.raises(keyerasm.AsmError, match="needs a multiple of 20 MHz, say"):
+        keyerasm.assemble(src)
+    words, syms, _ = keyerasm.assemble(src, symbols={"CLK_HZ": 60000000})
+    assert syms["DIV"] == 1920 and len(words) == 2       # .assert takes no word
+    assert keyerasm.eval_expr("(1 < 2) & (3 >= 3) & (2 != 2)", {}) == 0
+    assert keyerasm.eval_expr("1 <= 2 < 3", {}) == 1
+
+
 # ---- ALU and flags ----------------------------------------------------------
 
 def test_alu_flags():

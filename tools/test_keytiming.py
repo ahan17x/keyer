@@ -283,9 +283,21 @@ def test_static_bound_covers_what_the_model_executes(name, symbols, feed):
     assert any(n == static[pc].slots for pc, n in seen.items())
 
 
+# Clocks a firmware cannot run at: it refuses to assemble there (.assert)
+# and the timing check is skipped with the reason (D-063).
+CANNOT = {("eth_10bt_tx.s", 50_000_000): "10BASE-T needs a 50 ns half-bit: 2.5 cycles at 50 MHz"}
+
+
+@pytest.mark.parametrize("clk", [None, 50_000_000, 60_000_000])
 @pytest.mark.parametrize("path", sorted(glob.glob(os.path.join(FW, "*.s"))))
-def test_firmware_has_no_timing_fault(path, capsys):
-    assert keyerasm.main([path, "--check-timing"]) == 0, capsys.readouterr().out
+def test_firmware_has_no_timing_fault(path, clk, capsys):
+    """At the source's own CLK_HZ (None) and at D-063's two clocks."""
+    reason = CANNOT.get((os.path.basename(path), clk))
+    argv = [path, "--check-timing"] + ([] if clk is None else ["-D", "CLK_HZ=%d" % clk])
+    if reason:
+        assert keyerasm.main(argv) == 1
+        pytest.skip(reason)
+    assert keyerasm.main(argv) == 0, capsys.readouterr().out
     out = capsys.readouterr().out
     assert "LATE" not in out and "UNBOUNDED" not in out and "LIMIT" not in out
 
@@ -303,8 +315,8 @@ SMALLEST = [
     ("swd.s", {"SWD_HALF": 12}, False),
     ("ps2_host.s", {"PS2_TICK": 2500}, False),        # 50 us at 50 MHz: the device's longest CLK low
     ("ws2812.s", {"WS_T0H": 6, "WS_T1H": 10, "WS_BIT": 26}, False),
-    ("usb_ls_device.s", {"BITT": 16}, False),         # 24 MHz
-    ("eth_10bt_tx.s", {"CLK_KHZ": 20000}, False),
+    ("usb_ls_device.s", {"CLK_HZ": 24_000_000}, False),   # BITT 16
+    ("eth_10bt_tx.s", {"CLK_HZ": 20_000_000}, False),     # SYMT 1
 ]
 
 
