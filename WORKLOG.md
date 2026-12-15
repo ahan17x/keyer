@@ -953,3 +953,4 @@ Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
 - pytest tools 591 passed (test_song 20); cocotb 78 of 78. `new_chip.mid`
   is open in GarageBand for him.
 - Ahan listened to `new_chip.mid` in GarageBand: "Sounds right".
+- The song files stay out of git (D-060, Ahan).

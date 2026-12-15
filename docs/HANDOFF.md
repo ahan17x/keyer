@@ -147,9 +147,9 @@ The chip is frozen; session 10 changed nothing under `src/`, `info.yaml`,
 0. **The new song passed on the board** (2026-12-15, BENCH 4.6 result,
    D-059: Ahan's bought MIDI file, trimmed). Ahan listened to
    `captures/song/new_chip.mid` in GarageBand: "Sounds right"
-   (2026-12-15). Still to ask: whether the song files may enter git
-   (until he says so they stay out, and nothing from the song goes in
-   the tests). The old Basic Pitch song is superseded. Still open: what he
+   (2026-12-15). The song files stay out of git (D-060), and
+   nothing from the song goes in the tests. Before a video of the demo
+   is published, Ahan checks the bought file's licence. The old Basic Pitch song is superseded. Still open: what he
    heard from the buzzer and saw on the stick during the run.
    Then BENCH 4 as before:
    evening 1 is done. Wire

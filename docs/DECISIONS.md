@@ -1517,3 +1517,19 @@ Rejected:
 - The faster feed: hours of new host code for a demo.
 - Sending the file untrimmed with the current feed: 0.7 s late in
   places.
+
+## D-060 2026-12-15 Ahan: the song files stay out of git
+
+The repo is public, and `new_final.mid` is a file Ahan bought; the
+trimmed copy, the plan and the chip's MIDI and WAV are the same music.
+The demo is a recording, and the repo already holds what it rests on:
+`fw/song.s`, `tools/song.py`, BENCH 4.6's procedure and results, and
+tests on made-up notes. Asked whether keeping them out hurts the demo,
+then (verbatim): "Keep them out". `captures/` stays ignored.
+
+The same licence question applies to a published video of the demo;
+Ahan checks the licence before posting one (not checked here).
+
+Rejected: committing every song file (a bought file in a public
+history, which is not rewritten); committing them and never pushing (a
+trap for the next push).
