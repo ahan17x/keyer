@@ -39,7 +39,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 FILES = ["keyer_fifo.v", "keyer_pins.v", "keyer_core.v", "keyer_host.v", "keyer_capture.v", "keyer_ser.v",
-         "tt_um_ahan17x_keyer.v"]
+         "keyer_tile.v", "keyer_front.v", "keyer_xbar.v", "tt_um_ahan17x_keyer.v"]
 N_IN = 35       # clk, rst_n, ui_in[0..7], uio_in[0..7], ena, rd[0..15]: the order of miter.aim
 
 
