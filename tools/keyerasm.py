@@ -10,12 +10,15 @@ Syntax
   .org ADDR         set the location counter
   .word V, V, ...   raw 16-bit words
   .equ NAME, EXPR   define a symbol (also: NAME = EXPR)
+  .assert EXPR, "message"   stop with the message if EXPR is 0 (a firmware
+                    states the clocks it cannot run at, D-063)
   LDW rd, imm16     pseudo-instruction, expands to LDI + LDIH
 
 Pins may be written as numbers, as uio0..uio7 / ui0..ui7 / uo0..uo7, or as
 symbols. Branch targets are labels or expressions giving an absolute address;
 the assembler converts them to relative offsets and checks the range.
-Expressions support + - * / % << >> & | ^ ~ and parentheses.
+Expressions support + - * / % << >> & | ^ ~ and parentheses; / rounds
+down. Comparisons (== != < <= > >=) give 1 or 0, for .assert.
 """
 
 import argparse
@@ -38,6 +41,10 @@ _BINOPS = {
     ast.FloorDiv: operator.floordiv, ast.Div: operator.floordiv, ast.Mod: operator.mod,
     ast.LShift: operator.lshift, ast.RShift: operator.rshift, ast.BitAnd: operator.and_,
     ast.BitOr: operator.or_, ast.BitXor: operator.xor,
+}
+_CMPOPS = {
+    ast.Eq: operator.eq, ast.NotEq: operator.ne, ast.Lt: operator.lt,
+    ast.LtE: operator.le, ast.Gt: operator.gt, ast.GtE: operator.ge,
 }
 _UNOPS = {ast.USub: operator.neg, ast.UAdd: operator.pos, ast.Invert: operator.invert}
 
@@ -62,6 +69,14 @@ def _eval(node, symbols):
         return _BINOPS[type(node.op)](_eval(node.left, symbols), _eval(node.right, symbols))
     if isinstance(node, ast.UnaryOp) and type(node.op) in _UNOPS:
         return _UNOPS[type(node.op)](_eval(node.operand, symbols))
+    if isinstance(node, ast.Compare) and all(type(o) in _CMPOPS for o in node.ops):
+        left = _eval(node.left, symbols)
+        for op, comp in zip(node.ops, node.comparators):
+            right = _eval(comp, symbols)
+            if not _CMPOPS[type(op)](left, right):
+                return 0
+            left = right
+        return 1
     raise AsmError("unsupported expression")
 
 
@@ -161,7 +176,7 @@ def parse(source):
 
 
 def _size(ln):
-    if ln.op is None or ln.op in (".equ", ".org"):
+    if ln.op is None or ln.op in (".equ", ".org", ".assert"):
         return 0
     if ln.op == ".word":
         return len(ln.args)
@@ -248,6 +263,13 @@ def _encode_line(ln, symbols):
         return []
     if op == ".word":
         return [eval_expr(a, symbols) & 0xFFFF for a in ln.args]
+    if op == ".assert":
+        if not ln.args or len(ln.args) > 2:
+            raise AsmError(".assert takes EXPR, \"message\"")
+        if not eval_expr(ln.args[0], symbols):
+            msg = ln.args[1].strip().strip("'\"") if len(ln.args) > 1 else ln.args[0]
+            raise AsmError("assertion failed: %s" % msg)
+        return []
     if op.startswith("."):
         raise AsmError("unknown directive %s" % op)
     if op == "LDW":
