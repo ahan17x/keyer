@@ -216,6 +216,7 @@ def _firmware_sof(setup):
     bus = setup(None)
     while bus.level():
         bus.run(1)
+        assert bus.cycle < 200_000, "no SOF (cycle cap, BUGS 98)"
     return bus.cycle
 
 

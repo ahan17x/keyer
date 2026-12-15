@@ -162,10 +162,13 @@ def fake_in(wave, delay_bits=3.5, T=32, extra_bits=40):
     rec = h.token_in(0, 0)
     bus = FakeBus(wave, int(delay_bits * T))
     n = extra_bits * T
+    cap = 0
     while h.busy or n:
         n -= 0 if h.busy else 1
         h.on_cycle(bus)
         bus.step()
+        cap += 1
+        assert cap < 2_000_000, "the host never finished (cycle cap, BUGS 98)"
     return h, rec[0]
 
 

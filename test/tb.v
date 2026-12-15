@@ -48,6 +48,23 @@ module tb ();
       .rst_n  (rst_n)
   );
 
+  // Cycle cap (BUGS 98): every test starts with a reset, so a test that
+  // runs more than KEYER_CYCLE_CAP cycles past its last reset is hung (the
+  // longest, test_n_i2c_pair_lockstep, takes about 115,000). Raise it with
+  // +keyer_cycle_cap=N.
+  integer keyer_cycle_cap = 1000000;
+  integer cycles_since_reset = 0;
+  initial if ($value$plusargs("keyer_cycle_cap=%d", keyer_cycle_cap)) ;
+  always @(posedge clk)
+    if (!rst_n) cycles_since_reset <= 0;
+    else begin
+      cycles_since_reset <= cycles_since_reset + 1;
+      if (cycles_since_reset >= keyer_cycle_cap) begin
+        $display("KEYER CYCLE CAP: %0d cycles since the last reset (BUGS 98)", cycles_since_reset);
+        $fatal(1, "a test ran past the cycle cap");
+      end
+    end
+
 `ifdef COMPAT
   // SEMANTICS 16.4 (D-062): while the host never addresses 0x70-0x73, the
   // pads equal the frozen design's in every cycle. keyer_tile is the frozen

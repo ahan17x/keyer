@@ -373,8 +373,13 @@ def test_help(cmd, capsys):
     assert "usage" in capsys.readouterr().out
 
 
-def test_record_window_builds_when_a_display_exists(monkeypatch):
+def test_record_window_builds_when_a_display_exists():
     tk = pytest.importorskip("tkinter")
+    # Tk 8.5 (the macOS system Python's, Tcl/Tk 8.5.9) never returns from
+    # update() here: its event loop redraws without end and grew to 75 GB
+    # (BUGS 91, 98). The repo's .venv has Tk 9.1.
+    if tk.TkVersion < 8.6:
+        pytest.skip("Tk %s: update() does not return on this macOS (BUGS 98); use .venv" % tk.TkVersion)
     # a process that may not open windows (no window-server access on
     # macOS) is killed by Tk with SIGTRAP, not given a TclError: try in a
     # child process first (BUGS 79)
@@ -383,6 +388,14 @@ def test_record_window_builds_when_a_display_exists(monkeypatch):
                            capture_output=True, timeout=60)
     if probe.returncode != 0:
         pytest.skip("Tk cannot open a window here (status %d)" % probe.returncode)
-    monkeypatch.setattr(tk.Tk, "mainloop",
-                        lambda self, n=0: (self.update(), self.destroy()))
-    assert tm.main(["record"]) == 0
+    # the window itself is built in a child too, with a time limit, so a Tk
+    # that loops cannot hold the suite (BUGS 98)
+    here = os.path.dirname(os.path.abspath(__file__))
+    code = ("import sys; sys.path.insert(0, %r); import tkinter, tapmelody\n"
+            "tkinter.Tk.mainloop = lambda self, n=0: (self.update(), self.destroy())\n"
+            "sys.exit(tapmelody.main(['record']))" % here)
+    try:
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        pytest.fail("the record window did not build within 30 s (BUGS 98)")
+    assert r.returncode == 0, r.stderr.decode()[-2000:]

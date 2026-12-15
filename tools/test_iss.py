@@ -446,6 +446,7 @@ def test_open_drain_never_drives_high():
     while m.threads[0].running:
         m.step()
         seen.append((m.uio_out & 1, m.uio_oe & 1))
+        assert len(seen) < 10_000, "the program did not halt (cycle cap, BUGS 98)"
     assert all(not (out and oe) for out, oe in seen)
     assert (0, 1) in seen and seen[-1] == (0, 0)
 
