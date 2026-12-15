@@ -991,3 +991,12 @@ with master and `rtl-freeze` as the fallback (HANDOFF lists the steps).
 - **Problem:** Ahan's Mac ran out of memory: a subagent's pytest run under
   the system Python 3.9 grew to 75 GB (BUGS 91). Every run now uses `.venv`.
 - **Step 4** (CLK_HZ in every firmware) is with a subagent.
+- **Step 4 (D-063) merged.** Every firmware takes its timing from
+  `CLK_HZ`, and each image is unchanged at its old clock. Firmware tests run
+  at 50 and 60 MHz. A firmware refuses a clock it cannot run at (keyerasm
+  `.assert`); BUGS 95 to 97. info.md How to test has the clock paragraph.
+- **Pushed e43a72e.** `test`, `sigrok` and `docs` green. Running: `check`,
+  gds 49663652464 (N = 2, 60 MHz), mutation 49663718186 (224 mutants of
+  the new files).
+- **check_all after the merge:** ALL CHECKS PASSED. pytest 699 passed,
+  2 skipped; cocotb 81 of 81; all formal proofs pass.
