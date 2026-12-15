@@ -854,3 +854,5 @@ Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
   Hz (50 MHz / 2^25); after blinky was changed to run J4-6 at twice the
   rate, J4-6 gave 2.9802 Hz, which confirms the socket's top/bottom rows.
   BUGS 81: the CSV reader did not match WaveForms' column names.
+  With the buzzer module on J4-5 (shared with AD3 DIO 0): faint clicks,
+  S1 stops them, the pin still 1.4901 Hz. Step 2.1 passed.

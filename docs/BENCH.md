@@ -143,6 +143,11 @@ return (open by 2027-01-31).
   period equal. The board is good.
 - First try: no sound. The buzzer was on the back header's K1/L2/J4 pins
   (section 0), not on connector J4.
+- With the 3-pin buzzer module (S on J4-5 through a breadboard row shared
+  with AD3 DIO 0, + on J4-1, - on J4-3): faint clicks, about three a
+  second, and holding S1 stops them. With the buzzer on, the AD3 still
+  reads 1.4901 Hz, so the module does not load the pin. A passive buzzer
+  only clicks on single edges; a tone (2.7) is louder.
 
 ### 2.2 Load Keyer
 
