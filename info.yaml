@@ -22,6 +22,9 @@ project:
     - "keyer_host.v"
     - "keyer_capture.v"
     - "keyer_ser.v"
+    - "keyer_tile.v"
+    - "keyer_front.v"
+    - "keyer_xbar.v"
     - "tt_um_ahan17x_keyer.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
