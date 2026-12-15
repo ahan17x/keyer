@@ -1760,3 +1760,17 @@ It was not written blind: only a full run can test it.
 Rejected: editing the macro LEF to drop the bar (the FAQ: "Please don't
 edit only the LEF"); stripes that avoid the bar (they would not power the
 array); an older OpenROAD (the tag pins it).
+
+## D-066 2026-12-15 Ahan, recorded by Claude: one default clock, the hardened one
+
+Once `gds` 49663652464 reports, the board driver's default clock
+(`keyerhost` `clock_hz`: BoardTransport, BridgeTransport, SerialTransport)
+and every firmware's default `CLK_HZ` become the clock the chip is
+hardened at: 60 MHz if the slow corner meets setup, 50 MHz otherwise
+(D-063). Nothing may silently assume the other clock. A tool or test that
+runs at a different clock says so explicitly (the 50/60 MHz test pairs of
+D-063 pass `clk_hz`). Until gds reports, the defaults stay at 50 MHz.
+
+Rejected: keeping 50 MHz as the default while hardening at 60 (a host
+tool and the chip would disagree); defaults that differ per file (today's
+state before step 4, BUGS 95).
