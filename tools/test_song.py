@@ -57,7 +57,8 @@ def small_plan(monkeypatch, **kw):
 
 
 def run_on_model(plan, cycles, feed0=None):
-    words, syms = bench._program("song.s")
+    """At the plan's clock (D-063)."""
+    words, syms = bench._program("song.s", plan["clock_hz"])
     m = keyersim.Machine()
     m.load(words + [0] * (256 - len(words)))
     m.host_set_pc(1, syms["t1_init"])
@@ -65,7 +66,7 @@ def run_on_model(plan, cycles, feed0=None):
     ev1 = [b for e in plan["ev1"] for b in e]
     f0 = feed0 or pm.HostFeeder(0, ev0)
     f1 = pm.HostFeeder(1, ev1)
-    chain = ws.Ws2812Chain(pin=WS_PIN, **ws.cycles_from_ns(CLK_NS))
+    chain = ws.Ws2812Chain(pin=WS_PIN, **ws.cycles_from_ns(1e9 / plan["clock_hz"]))
     edges = {MIDI_PIN: [(0, 0)], BUZ_PIN: [(0, 0)]}
     prev = [0]
 
@@ -90,26 +91,37 @@ def run_on_model(plan, cycles, feed0=None):
     return edges, chain, out, [t.halted for t in m.threads]
 
 
-def as_capture(edges, sample_ns=None):
+def as_capture(edges, sample_ns=None, clk_ns=CLK_NS):
     sigs = {}
     for pin, name in ((MIDI_PIN, "DIO  0"), (BUZ_PIN, "DIO  1")):
-        e = [(c * CLK_NS, v) for c, v in edges[pin]]
+        e = [(c * clk_ns, v) for c, v in edges[pin]]
         if sample_ns:
             e = [(math.ceil(t / sample_ns) * sample_ns, v) for t, v in e]
         sigs[name] = e
     return sigs
 
 
-@pytest.fixture(scope="module")
-def run():
+@pytest.fixture(scope="module", params=[50_000_000, 60_000_000], ids=["50MHz", "60MHz"])
+def run(request):
+    """The small plan made and run on the model at each of D-063's clocks.
+    The clock is set only while the plan is made: the tests read it from
+    plan["clock_hz"] (clk(plan))."""
     mp = pytest.MonkeyPatch()
     try:
+        song.set_clock(request.param)
         plan = small_plan(mp)
-        end = plan["end"] + 50_000
-        edges, chain, out, halted = run_on_model(plan, end)
     finally:
         mp.undo()
+        song.set_clock(50_000_000)
+    assert plan["clock_hz"] == request.param
+    end = plan["end"] + 50_000
+    edges, chain, out, halted = run_on_model(plan, end)
     return plan, edges, chain, out, halted, end
+
+
+def clk(plan):
+    """(ns per cycle, MIDI_DIV) at the plan's clock."""
+    return 1e9 / plan["clock_hz"], plan["clock_hz"] // 31250
 
 
 def test_the_firmware_fits():
@@ -133,9 +145,10 @@ def test_the_plan_uses_running_status_fillers_and_split_rests(run):
 
 def test_every_edge_on_the_model(run):
     plan, edges, chain, out, halted, end = run
+    CLK_NS, MIDI_DIV = clk(plan)
     assert out == {0: [0], 1: [0]} and halted == [True, True]
     # MIDI: every message, in order, each first start bit on its planned cycle
-    sigs = as_capture(edges)
+    sigs = as_capture(edges, clk_ns=CLK_NS)
     got = [(t, b) for t, b, ok in ad3.uart_decode(sigs["DIO  0"], end * CLK_NS, 31250)]
     assert all(ok for _, _, ok in ad3.uart_decode(sigs["DIO  0"], end * CLK_NS, 31250))
     msgs, other = song.wire_messages(got)
@@ -145,9 +158,9 @@ def test_every_edge_on_the_model(run):
     # every planned start within 16 us of the file's time, or later only
     # because the wire was busy with the message before
     for i, m in enumerate(plan["midi"]):
-        if m["error"] > song.MIDI_DIV // 2:
+        if m["error"] > MIDI_DIV // 2:
             prev = plan["midi"][i - 1]
-            assert m["cycle"] <= prev["cycle"] + song.MIDI_DIV * (song.BIT_TICKS * len(prev["wire"]) + 1)
+            assert m["cycle"] <= prev["cycle"] + MIDI_DIV * (song.BIT_TICKS * len(prev["wire"]) + 1)
     # buzzer: every edge
     want = [t["first_edge"] + j * t["half"] for t in plan["tones"] for j in range(t["half_periods"])]
     assert [c for c, _ in edges[BUZ_PIN][1:]] == want
@@ -172,7 +185,7 @@ def test_frames_start_where_the_plan_says(run):
     try:
         mp.setattr(song, "MAX_WAIT", 40)
         mp.setattr(song, "LONG_REST", 100_000)
-        words, syms = bench._program("song.s")
+        words, syms = bench._program("song.s", plan["clock_hz"])
         m = keyersim.Machine()
         m.load(words + [0] * (256 - len(words)))
         m.host_set_pc(1, syms["t1_init"])
@@ -199,7 +212,8 @@ def test_capture_check_and_mid_at_250k(run, tmp_path):
     passes, and the .mid it writes holds the file's messages, each at the
     plan's time to within a file tick."""
     plan, edges, chain, out, halted, end = run
-    sigs = as_capture(edges, sample_ns=4000)
+    CLK_NS, MIDI_DIV = clk(plan)
+    sigs = as_capture(edges, sample_ns=4000, clk_ns=CLK_NS)
     rep = song.check_capture(sigs, end * CLK_NS, plan, "0", "1", sample_ns=4000)
     assert rep["ok"], {k: v for k, v in rep.items() if k not in ("captured", "buzzer_chip_edges")}
     assert rep["midi_max_error_ns"] <= 4000 and rep["buzzer_max_error_ns"] <= 4000
@@ -209,7 +223,7 @@ def test_capture_check_and_mid_at_250k(run, tmp_path):
     assert [b for _, _, b in back["messages"]] == [b for _, _, b in MSGS]
     tick_s = 0.5 / 480
     for (t, _, _), m in zip(back["messages"], plan["midi"]):
-        planned = (m["cycle"] - plan["lead"]) / song.CLOCK_HZ
+        planned = (m["cycle"] - plan["lead"]) / plan["clock_hz"]
         assert abs(t - planned) <= tick_s / 2 + 4e-6 + 1e-9
     # a wrong byte is found
     bad = dict(plan, midi=[dict(m) for m in plan["midi"]])
@@ -421,10 +435,11 @@ def test_capture_check_fits_the_clock_ratio(run, ppm, ok):
     a ratio past MAX_CLOCK_PPM fails. A reset glitch on the MIDI pin before
     the run is listed apart, not as an error."""
     plan, edges, chain, out, halted, end = run
+    CLK_NS, MIDI_DIV = clk(plan)
     k = 1 + ppm * 1e-6
     shift = 100e6                       # the capture starts 100 ms before the run
     sigs = {}
-    for name, e in as_capture(edges).items():
+    for name, e in as_capture(edges, clk_ns=CLK_NS).items():
         e = [(shift + t * k, v) for t, v in e]
         sigs[name] = [(0.0, 1 if name == "DIO  0" else 0)] + e[1:]
     m = sigs["DIO  0"]                  # the reset: low for 78 ms (as on the bench), and a stray byte
@@ -442,15 +457,15 @@ def test_capture_check_fits_the_clock_ratio(run, ppm, ok):
         assert rep["midi_max_error_ns"] <= 4000 + CLK_NS and rep["buzzer_max_error_ns"] <= 4000 + CLK_NS
 
 
-def _warped(edges, end, warp):
+def _warped(edges, end, warp, clk_ns):
     """The model's edges as the AD3 would sample them at 4 us, with the
     capture's clock given by warp(chip ns) -> capture ns."""
     sigs = {}
-    for name, e in as_capture(edges).items():
+    for name, e in as_capture(edges, clk_ns=clk_ns).items():
         e = [(warp(t), v) for t, v in e]
         sigs[name] = [(0.0, 1 if name == "DIO  0" else 0)] + e[1:]
     sigs = {n: [(math.ceil(t / 4000) * 4000, v) for t, v in e] for n, e in sigs.items()}
-    return sigs, warp(end * CLK_NS)
+    return sigs, warp(end * clk_ns)
 
 
 def test_capture_check_follows_a_slow_drift_but_not_a_step(run):
@@ -459,21 +474,22 @@ def test_capture_check_follows_a_slow_drift_but_not_a_step(run):
     a bend of about 9 us that a straight line cannot follow; the
     quadratic does. One MIDI message 32 us (a tick) late is still found."""
     plan, edges, chain, out, halted, end = run
+    CLK_NS, MIDI_DIV = clk(plan)
     T = end * CLK_NS
 
     def drift(t):
         return 5e6 + t * (1 + 5e-6) + 1.5e-4 * t * t / T / 2
-    sigs, t_end = _warped(edges, end, drift)
+    sigs, t_end = _warped(edges, end, drift, CLK_NS)
     rep = song.check_capture(sigs, t_end, plan, "0", "1")
     assert rep["ok"], {k: v for k, v in rep.items() if k not in ("captured", "buzzer_chip_edges")}
     assert rep["midi_max_error_ns"] <= 4000 + CLK_NS
     # one message (the 8th) moved a tick later on the wire
     i = 7
     c0 = plan["midi"][i]["cycle"]
-    c1 = c0 + song.MIDI_DIV * song.BIT_TICKS * len(plan["midi"][i]["wire"])
-    moved = {MIDI_PIN: [(c + song.MIDI_DIV if c0 <= c < c1 else c, v) for c, v in edges[MIDI_PIN]],
+    c1 = c0 + MIDI_DIV * song.BIT_TICKS * len(plan["midi"][i]["wire"])
+    moved = {MIDI_PIN: [(c + MIDI_DIV if c0 <= c < c1 else c, v) for c, v in edges[MIDI_PIN]],
              BUZ_PIN: edges[BUZ_PIN]}
-    sigs, t_end = _warped(moved, end, drift)
+    sigs, t_end = _warped(moved, end, drift, CLK_NS)
     rep = song.check_capture(sigs, t_end, plan, "0", "1")
     assert not rep["ok"] and rep["midi_max_error_ns"] > 20000
 

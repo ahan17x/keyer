@@ -9,6 +9,9 @@ checked against the plan and the file.
     python3 tools/song.py play --serial PORT SONG.mid [--plan-out plan.json]
     python3 tools/song.py check CAPTURE.csv --plan plan.json -o out.mid [--wav buz.wav]
 
+plan, feed and play take --clock HZ, the chip's clock (50 MHz by default):
+the firmware is assembled with CLK_HZ = HZ (DECISIONS D-063).
+
 Thread 0 sends every channel message of the file in file order. Messages
 in the same file tick go out back to back. A status byte equal to the one
 sent before it is left out (running status), so each message is two bytes
@@ -32,6 +35,12 @@ every edge, to the cycle:
   SEG_STEP    46
   FRAME_STEP  11980  an LED frame at origin O: its first rise at O + FRAME_OFF,
   FRAME_OFF   32     the next origin O + FRAME_STEP
+
+(the numbers at 50 MHz; set_clock(hz) sets them for another clock from
+fw/song.s assembled with CLK_HZ = hz: MIDI_DIV; FRAME_OFF moved by two
+cycles a slot of WS_K2, the wait before the first rise, and FRAME_STEP by
+that and by 192 times the change of the WS2812 bit; the offsets in
+instructions do not move)
 
 SPDX-License-Identifier: Apache-2.0
 """
@@ -57,6 +66,7 @@ MIDI_DIV = 1600
 T0_A0 = 13
 T1_O0, SEG_STEP = 48, 46
 FRAME_STEP, FRAME_OFF = 11980, 32
+FRAME_STEP_50, FRAME_OFF_50, WS_BIT_50, WS_K2_50 = FRAME_STEP, FRAME_OFF, 62, 13   # measured at 50 MHz
 BIT_TICKS = 10              # ticks per byte on the wire (8N1)
 MAX_WAIT = 0x1FFF           # thread 0: the longest wait in one event, 13 bits
 SHORT_WAIT = 0x1F           # waits up to this fit in the event's first byte
@@ -82,6 +92,24 @@ DATA_LEN = {0x8: 2, 0x9: 2, 0xA: 2, 0xB: 2, 0xC: 1, 0xD: 1, 0xE: 2}
 
 
 # ---- the file -------------------------------------------------------------------------
+
+def set_clock(clock_hz):
+    """The plan's clock (D-063): every constant that depends on it, here and
+    in tools/melody.py (the buzzer's half-periods), from fw/song.s
+    assembled with CLK_HZ = clock_hz. Returns the symbols."""
+    global CLOCK_HZ, MIDI_DIV, FRAME_STEP, FRAME_OFF, HOLD_MARGIN, LONG_REST
+    import keyerasm
+    with open(os.path.join(HERE, "..", "fw", "song.s")) as fh:
+        _, syms, _ = keyerasm.assemble(fh.read(), symbols={"CLK_HZ": int(clock_hz)})
+    melody.set_clock(clock_hz)
+    CLOCK_HZ, MIDI_DIV = int(clock_hz), syms["MIDI_DIV"]
+    k2 = 2 * (syms["WS_K2"] - WS_K2_50)
+    FRAME_OFF = FRAME_OFF_50 + k2
+    FRAME_STEP = FRAME_STEP_50 + 192 * (syms["WS_BIT"] - WS_BIT_50) + k2
+    HOLD_MARGIN = 32 * MIDI_DIV
+    LONG_REST = 50 * CLOCK_HZ // 1000
+    return syms
+
 
 def read_messages(data):
     """Every channel message of a format 0 or 1 SMF, in time order (file
@@ -569,7 +597,7 @@ async def play(host, plan, log=print, clock=time.time):
     the tests)."""
     import bench
     import keyerhost as kh
-    words, syms = bench._program("song.s")
+    words, syms = bench._program("song.s", plan["clock_hz"])
     await host.reset()
     await host.stop()
     await host.load_program(words)
@@ -601,7 +629,7 @@ async def play(host, plan, log=print, clock=time.time):
             shown = done * 10 // total
             log("  %3d%% sent, %.0f s, late flags %s" % (shown * 10, clock() - t0,
                 {t: [hex(x) for x in f if x] for t, f in flags.items()}))
-        if clock() - t0 > plan["end"] / CLOCK_HZ + 10:
+        if clock() - t0 > plan["end"] / plan["clock_hz"] + 10:
             log("  no end flag 10 s after the planned end")
             break
     await host.stop()
@@ -858,11 +886,14 @@ def main(argv=None):
     p.add_argument("--plan-out")
     f = sub.add_parser("feed")
     f.add_argument("song")
+    for x in (p, f):
+        x.add_argument("--clock", type=float, default=50e6, help="the chip's clock, Hz (default 50 MHz)")
     f.add_argument("--tx-ms", type=float, default=6.3, help="one round trip of the bridge (measured: 6.0 median, 6.3 p99)")
     pl = sub.add_parser("play")
     pl.add_argument("song")
     pl.add_argument("--serial", required=True)
     pl.add_argument("--plan-out")
+    pl.add_argument("--clock", type=float, default=50e6, help="the chip's clock, Hz (default 50 MHz)")
     c = sub.add_parser("check")
     c.add_argument("capture")
     c.add_argument("--plan", required=True)
@@ -880,6 +911,7 @@ def main(argv=None):
         print("kept %d of %d messages; wrote %s" % (len(kept), len(song["messages"]), a.output))
         return 0
     if a.cmd in ("plan", "feed", "play"):
+        set_clock(a.clock)
         plan = plan_file(a.song)
         print(summary(plan))
         if getattr(a, "plan_out", None):
