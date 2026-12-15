@@ -207,6 +207,8 @@ async def test_n_can_two_tiles_lockstep(dut):
     prog = keyerasm.to_list(words)
     bit, sample = syms["CAN_BIT"] * syms["CAN_DIV"], syms["CAN_SP"] * syms["CAN_DIV"]
     a, b = (0x244, b"\x01\x02\x03"), (0x245, b"\xAA")
+    import sigrok_dump
+    dump = sigrok_dump.start(dut, "can_pair", {"can": 0})
 
     async def setup():
         await spi.write(R_CORESEL, [0b11])
@@ -266,3 +268,75 @@ async def test_n_can_two_tiles_lockstep(dut):
         recs, _ = parse_records(rx[k])
         assert [(r["id"], bytes(r["data"]), r["ok"]) for r in recs] == [a + (True,), b + (True,)], (k, recs)
         assert lsn.ls[k].retired > 1000
+    meant = []
+    for ident, data in (a, b):
+        meant += ["ID %03X" % ident] + ["D %02X" % x for x in data]
+        meant += ["CRC %04X" % pc.crc15(pc.frame_fields(ident, data)[:-15]), "ACK"]
+    dump.finish(params={"bit_cycles": bit, "sample_cycles": sample}, meant={"can": meant})
+
+
+@cocotb.test(skip=GL)
+async def test_n_i2c_pair_lockstep(dut):
+    """An I2C controller (fw/i2c_master.s, tile 0) and target (fw/i2c_slave.s,
+    tile 1) on uio2/uio3, both tiles owning both pins (wired-AND, 16.3): a
+    write of one data byte, then a pointer write and a repeated-START read.
+    RTL and model in lockstep; the passive decoder of tools/protomodels.py
+    and (KEYER_SIGROK_DIR) sigrok's i2c decoder read the pads."""
+    import keyer_isa
+    import protomodels as pm
+    import sigrok_dump
+    from cocotb.triggers import ClockCycles
+    pads = await start(dut)
+    spi = SpiMaster(dut, pads, half=4)
+    lsn = LockstepN(dut, pads)
+    Q = 30
+    with open(os.path.join(FW, "i2c_master.s")) as f:
+        mw, _, _ = keyerasm.assemble(f.read(), symbols={"I2C_Q": Q})
+    with open(os.path.join(FW, "i2c_slave.s")) as f:
+        sw, ssyms, _ = keyerasm.assemble(f.read())
+    table = [(0x35 * i + 0x1B) & 0xFF for i in range(ssyms["TABLE_BYTES"])]
+    twords = []
+    for b in table:
+        twords += [keyer_isa.encode("LDI", rd=0, imm=b), keyer_isa.encode("RET")]
+    cmds = ([0x01, 0x03, 3, 0xA0, 0x10, 0x5C, 0x02]        # write 0x5C at 0x10
+            + [0x01, 0x03, 2, 0xA0, 0x10]                 # set the pointer
+            + [0x01, 0x03, 1, 0xA1, 0x04, 1, 0x02])       # repeated START, read 1
+    dec = pm.I2cDecoder(scl=2, sda=3)
+    lsn.on_cycle.append(lambda l: dec.on_cycle(l.model))
+    dump = sigrok_dump.start(dut, "i2c_pair", {"scl": 2, "sda": 3})
+
+    async def host():
+        await spi.write(R_CORESEL, [0b01])
+        await spi.load_program(keyerasm.to_list(mw))
+        await spi.write(R_CORESEL, [0b10])
+        await spi.load_program(keyerasm.to_list(sw))
+        await spi.load_program(twords, base=ssyms["TABLE"])
+        await spi.write(R_CORESEL, [0b01])
+        own = [0b01] * 14
+        own[2] = own[3] = 0b11                           # SCL, SDA shared
+        await spi.write(R_OWN, own)
+        await spi.write(R_CORESEL, [0b11])
+        await spi.run(0b01)                              # thread 0 of both tiles
+        await spi.write(R_CORESEL, [0b01])
+        for b in cmds:
+            while (await spi.levels())[0] >= 14:
+                await ClockCycles(dut.clk, 200)
+            await spi.write(R_INBOX0, [b])
+        await ClockCycles(dut.clk, 20000)
+        out = await spi.drain_outbox(0)
+        await spi.write(R_CORESEL, [0b10])
+        tgt = await spi.drain_outbox(0)
+        return out, tgt
+
+    out, tgt = await with_host(lsn, host())
+    assert out == [0, 0, 0, table[0x10]], out             # three ACKed writes, the old byte
+    assert tgt == [0x10, 0x5C], tgt                       # the target hands the write to its host
+    assert dec.errors == [], dec.errors
+    got = [(t[0], t[1], t[2], t[3], [b for b, _ in t[4]], t[5]) for t in dec.transfers]
+    assert got == [("start", 0x50, 0, 0, [0x10, 0x5C], "stop"),
+                   ("start", 0x50, 0, 0, [0x10], "restart"),
+                   ("restart", 0x50, 1, 0, [table[0x10]], "stop")], got
+    dump.finish(params={"i2c_q": Q},
+                meant={"i2c": ["S", "AW 50", "ACK", "DW 10", "ACK", "DW 5C", "ACK", "P",
+                               "S", "AW 50", "ACK", "DW 10", "ACK",
+                               "Sr", "AR 50", "ACK", "DR %02X" % table[0x10], "NACK", "P"]})
