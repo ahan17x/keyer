@@ -13,16 +13,23 @@
 ; outputs from the first instructions on. SERCFG ETHCFG = 0x0A: Manchester,
 ; CRC-32, receiver off, pair 0.
 ;
-; Clock. CLK_KHZ = 40000: SYMT = 2 cycles per half-bit (50 ns). CLK_KHZ =
-; 20000 also works: SYMT = 1, and every byte still fits its 8 slots (below).
-; Other clocks are not 10BASE-T (a half-bit must be a whole number of
-; cycles: 50 MHz would need 2.5).
+; Clock. CLK_HZ (set at load time: keyerasm -D CLK_HZ=..., DECISIONS D-063;
+; the default here is 40 MHz) must make a half-bit (50 ns) a whole number
+; of cycles: SYMT = CLK_HZ / 20 MHz. 40 MHz: SYMT = 2. 20 MHz: SYMT = 1,
+; and every byte still fits its 8 slots (below). 60 MHz: SYMT = 3, 24
+; slots a byte (docs/SERIALIZER.md 5); the link pulse is then 4 cycles,
+; 67 ns, inside the 60 to 200 ns a receiver accepts (FACTS E4, unverified)
+; but short of the nominal 100 ns. 50 MHz cannot send 10BASE-T (2.5 cycles
+; per half-bit) and does not assemble (.assert), nor do clocks above 60
+; MHz (the pulse would be under 60 ns). The rate is the clock's: 802.3
+; asks for 100 ppm (FACTS E1, unverified); the demo board's RP2350 clock
+; measured +92 ppm (FACTS C15), so drive the clock pin from an oscillator.
 ;
 ; What goes on the wire.
 ;   Idle: both pins low (zero differential), and a normal link pulse every
 ;   LP_PERIOD * LP_TICKS cycles = 16 ms (64 ticks of 250 us; measured 16 ms
 ;   + 12 cycles): TX+ high, TX- low for 4 cycles at 40 MHz (2 at 20 MHz),
-;   100 ns. The interval restarts with every pulse and every frame: the
+;   100 ns (4 cycles, 67 ns, at 60 MHz). The interval restarts with every pulse and every frame: the
 ;   first pulse after a frame comes 16 ms after the end of its gap, about
 ;   16.01 ms after its start of idle (802.3 14.2.1.1: 16 +- 8 ms after the
 ;   start of TP_IDL and between pulses). After a pulse no frame starts for
@@ -114,11 +121,14 @@
 ;
 ; Size: 88 words.
 
-.equ CLK_KHZ,    40000              ; core clock
-.equ SYMT,       CLK_KHZ / 20000    ; cycles per half-bit: 2 at 40 MHz, 1 at 20 MHz
+.equ CLK_HZ,     40000000           ; core clock
+.equ CLK_KHZ,    CLK_HZ / 1000
+.equ SYMT,       CLK_HZ / 20000000  ; cycles per half-bit: 1, 2, 3 at 20, 40, 60 MHz
+.assert SYMT * 20000000 == CLK_HZ, "eth_10bt_tx.s: 10BASE-T needs a clock that is a multiple of 20 MHz (a 50 ns half-bit)"
+.assert (SYMT >= 1) & (SYMT <= 3), "eth_10bt_tx.s: only 20, 40 or 60 MHz (the link pulse)"
 .equ LP_PERIOD,  CLK_KHZ / 4        ; idle timer tick, cycles: 250 us
 .equ LP_TICKS,   64                 ; link pulse every 64 idle ticks: 16 ms
-.equ PULSE_HOLD, SYMT - 1           ; 1: the pulse lasts 4 cycles, 0: 2 cycles (100 ns)
+.equ PULSE_HOLD, 1 - 1 / SYMT       ; 1: the pulse lasts 4 cycles (40, 60 MHz), 0: 2 cycles (20 MHz)
 .equ IFG,        192                ; half-bits of silence after a frame: 96 bit times
 .equ ETHCFG,     0x0A               ; SERCFG: Manchester | CRC-32 | pair 0
 .equ TXP, uio0                      ; TX+ = pair 0 P
@@ -141,7 +151,7 @@ idle:   rds   r1
         bra   idle
 
 pulse:  set   TXP                   ; TX+ high, TX- stays low
-        outr  TXP, r7               ; 40 MHz: still high; 20 MHz: low already
+        outr  TXP, r7               ; 40, 60 MHz: still high; 20 MHz: low already
         clr   TXP
         sett  r6
         waitd 1                     ; no frame for one idle tick after a pulse

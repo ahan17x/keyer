@@ -39,7 +39,10 @@
 ; not OK: 1 turnaround cycle, SWDIO driven low. 46 clocks for a full transfer.
 ;
 ; Timing. SWD_HALF = half an SWCLK period in core cycles (an even value,
-; at least 12; 26 at 50 MHz gives 962 kHz inside a run of bits). The timer
+; at least 12), from CLK_HZ and SWCLK_HZ (set at load time, DECISIONS
+; D-063), rounded up to an even number so SWCLK is never faster: SWCLK_HZ
+; 1 MHz gives 26 at 50 MHz (962 kHz inside a run of bits) and 30 at 60 MHz
+; (1 MHz). The timer
 ; is started once and never restarted, and every SWCLK edge is made one slot
 ; after a timer tick, so all edges of all commands lie on one grid of
 ; SWD_HALF cycles. swd_bits begins with SETD 0 directly before its first
@@ -75,7 +78,9 @@
 ; 15), r5 running parity in bit 15, r6 timer period, then the request's RnW
 ; bit, r7 data low word (pass counter in CONNECT).
 
-.equ SWD_HALF, 26
+.equ CLK_HZ, 50000000
+.equ SWCLK_HZ, 1000000
+.equ SWD_HALF, 2 * ((CLK_HZ + 4 * SWCLK_HZ - 1) / (4 * SWCLK_HZ))
 .equ SWCLK, uo3
 .equ SWDIO, uio0
 

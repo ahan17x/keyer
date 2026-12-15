@@ -635,3 +635,25 @@ def test_default_constants_at_50_mhz(half):
         assert 95000 <= report - first_fall <= 100030, report - first_fall
     b.run(3 * half)
     assert b.dev.errors == [] and b.idle() and b.released()
+
+
+# ---------------------------------------------------------------- the real clock (D-063)
+
+@pytest.mark.parametrize("clk", [50_000_000, 60_000_000])
+def test_real_timing_at_clk_hz(clk):
+    """The source's own constants with only CLK_HZ set: a device at 12.5 kHz
+    (inside FACTS O8's 10 to 16.7 kHz) sends a byte, the host sends a
+    command, and the inhibit before it is at least 100 us (O8) and at most
+    one tick more."""
+    b = Bench(symbols={"CLK_HZ": clk}, half=clk // 25_000, min_inhibit=clk // 10_000)
+    assert b.syms["PS2_TICK"] == clk // 10_000                 # 100 us
+    frame = 22 * (clk // 25_000)
+    b.dev.default_reply = [0xFA]
+    b.dev.send(0xAA)
+    b.run_until(lambda: len(b.out) == 1, 2 * frame)
+    b.command(0xFF)
+    b.run_until(lambda: len(b.out) == 2, 4 * frame)
+    b.settle(frame)
+    assert b.out == [0xAA, 0xFA] and b.dev.commands == [0xFF] and b.dev.errors == []
+    (_, length), = b.dev.inhibits
+    assert 100e-6 <= length / clk <= 200e-6 + 1e-6, length / clk

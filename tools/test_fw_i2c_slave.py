@@ -57,8 +57,10 @@ class Bench:
     """Machine + firmware + table + master. run(ops) queues bus operations and
     steps until the master has finished them."""
 
-    def __init__(self, data=None, quarter=Q_MIN, symbols=None, lead=40, hold=None):
-        sy = dict(FAST)
+    def __init__(self, data=None, quarter=Q_MIN, symbols=None, lead=40, hold=None, fast=True):
+        """fast=False: the source's own constants (from its CLK_HZ, D-063)
+        and `symbols`, without the short timeout."""
+        sy = dict(FAST) if fast else {}
         sy.update(symbols or {})
         self.words, self.syms, self.nwords = load_fw(sy)
         self.size = self.syms["TABLE_BYTES"]
@@ -497,9 +499,12 @@ def test_slow_master_never_sees_a_stretch():
         assert all(n == 2 * q for _, n in b.master.scl_low)
 
 
-def test_default_constants_at_100_khz():
-    """The .equ defaults (50 MHz clock, 30 ms timeout) with a 100 kHz master."""
-    b = Bench(symbols={"TMO_PERIOD": 50000, "TMO_TICKS": 30}, quarter=125)
+@pytest.mark.parametrize("clk", [50_000_000, 60_000_000])
+def test_default_constants_at_100_khz(clk):
+    """The .equ defaults with only CLK_HZ set (D-063): a 1 ms timeout tick
+    (30 ms in all), and a 100 kHz master (a quarter period of 2.5 us)."""
+    b = Bench(symbols={"CLK_HZ": clk}, quarter=clk // 400_000, fast=False)
+    assert b.syms["TMO_PERIOD"] == clk // 1000 and b.syms["TMO_TICKS"] == 30
     b.run([START, ("write", b.W), ("write", 63), START, ("write", b.R), ("read", True), ("read", False), STOP])
     assert b.master.errors == []
     assert b.master.read == [b.data[63], b.data[0]]

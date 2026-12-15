@@ -246,7 +246,11 @@ class Enumeration:
 class UsbLsHost:
     """A low-speed host port with one device on it.
 
-    bit_cycles       core cycles per bit at the host's clock (32 at 48 MHz)
+    bit_cycles       core cycles per bit at the host's clock (32 at 48 MHz);
+                     need not be whole (33.33 at 50 MHz: the host's bits
+                     are then 33 or 34 cycles, on the exact grid to within
+                     one cycle, and the device's rate is checked against
+                     the exact 1.5 Mbit/s)
     dp, dm           uio pin numbers of D+ and D-
     gap_bits         idle time between the host's packets of one transaction
     turnaround_bits  from the device's EOP to the host's handshake
@@ -331,7 +335,7 @@ class UsbLsHost:
             yield from self._cycle(None)
 
     def _phase(self):
-        return self.rng.randrange(self.T) if self.rng else 0
+        return self.rng.randrange(int(self.T)) if self.rng else 0
 
     def _gap_from(self, ref, bits):
         """Wait until `bits` bit times (plus the phase sweep) after cycle `ref`."""
@@ -345,8 +349,11 @@ class UsbLsHost:
         """Drive a packet; returns the cycle of its SE0-to-J transition."""
         syms = encode(packet, stuff)
         eop_j = None
+        acc, done = 0.0, 0
         for i, s in enumerate(syms):
-            for _ in range(self.T):
+            acc += self.T                       # a fractional T: bits on the exact grid, rounded
+            n, done = int(round(acc)) - done, int(round(acc))
+            for _ in range(n):
                 yield from self._cycle(s)
                 if i == len(syms) - 1 and eop_j is None:
                     eop_j = self.cycle
@@ -440,7 +447,7 @@ class UsbLsHost:
             period = (end - pkt.start) / total
             pkt.rate = period / T
             if abs(period / T - 1) > RATE_TOL:
-                bad("bit timing", "bit period %.3f cycles, nominal %d" % (period, T))
+                bad("bit timing", "bit period %.3f cycles, nominal %g" % (period, T))
             pos = 0
             for (state, c, n), nb in zip(body + [se0], counts + [0]):
                 ideal = pkt.start + pos * period
@@ -507,10 +514,13 @@ class UsbLsHost:
             return
         if self._last_keepalive is None or self.cycle - self._last_keepalive >= self.keepalive_bits * self.T:
             self._last_keepalive = self.cycle
+            acc, done = 0.0, 0
             for s in (SE0, SE0, J):
-                for _ in range(self.T):
+                acc += self.T
+                n, done = int(round(acc)) - done, int(round(acc))
+                for _ in range(n):
                     yield from self._cycle(s)
-            self._last_eop_j = self.cycle - self.T + 1
+            self._last_eop_j = self.cycle - n + 1
             yield from self._gap_from(self._last_eop_j, self.txn_gap_bits)
 
     def _start_txn(self):
@@ -814,7 +824,7 @@ class UsbLsHost:
     def _reset_script(self, bits, recovery, rec=None):
         if self._last_eop_j is not None:
             yield from self._gap_from(self._last_eop_j, self.txn_gap_bits)
-        for i in range(bits * self.T):
+        for i in range(int(round(bits * self.T))):
             yield from self._cycle(SE0)
             if rec is not None and i == 0:
                 rec["start"] = self.cycle

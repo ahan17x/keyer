@@ -4,12 +4,14 @@
 ; this, computes every number below from a note list, and reports what the
 ; pins should show).
 ;
-; Clock 50 MHz (constants in core cycles). Pins: MIDI uo3 (pin 19), buzzer
+; Clock CLK_HZ, 50 MHz unless set at load time (keyerasm -D CLK_HZ=...,
+; DECISIONS D-063); the timing constants are derived from it, in core
+; cycles, and tools/melody.py --clock must match. Pins: MIDI uo3 (pin 19), buzzer
 ; uo4 (pin 20), WS2812 data uo2 (pin 18).
 ;
 ; ---------------------------------------------------------------- thread 0
-; MIDI and the LED stick, on one timer grid of MIDI_DIV cycles: 1600 = one
-; bit at 31,250 baud (MIDI 1.0, docs/FACTS.md M10), started once and
+; MIDI and the LED stick, on one timer grid of MIDI_DIV cycles: one bit at
+; 31,250 baud (MIDI 1.0, docs/FACTS.md M10; 1600 at 50 MHz, 1920 at 60), started once and
 ; restarted only after an LED frame. Every MIDI bit edge is two slots after
 ; a grid tick, so a message starts on a tick and its bits are exactly
 ; MIDI_DIV long.
@@ -36,10 +38,12 @@
 ;
 ; WS2812 timing, in cycles (datasheet windows: T0H 0.25-0.55 us, T1H
 ; 0.65-0.95 us, T0L 0.70-1.00 us, T1L 0.30-0.60 us):
-;   WS_T0H 20 (0.40 us), WS_T1H 36 (0.72 us), WS_BIT 62 (1.24 us), so
-;   T0L 42 (0.84 us) and T1L 26 (0.52 us). The 13 slots from the fall of a
-;   1 to the next rise hold the byte bookkeeping (at most 10 slots, at the
-;   end of an LED; keyerasm --check-timing checks it).
+;   at 50 MHz WS_T0H 20 (0.40 us), WS_T1H 36 (0.72 us), WS_BIT 62 (1.24
+;   us), so T0L 42 (0.84 us) and T1L 26 (0.52 us); at 60 MHz 24 (0.40 us),
+;   44 (0.73 us), 76 (1.27 us), T0L 52 (0.87 us), T1L 32 (0.53 us). The 13
+;   slots (16 at 60 MHz) from the fall of a 1 to the next rise hold the
+;   byte bookkeeping (at most 10 slots, at the end of an LED; keyerasm
+;   --check-timing checks it).
 ;
 ; ---------------------------------------------------------------- thread 1
 ; The buzzer: segments on inbox 1, each played on a timer restarted by SETT
@@ -60,10 +64,19 @@
 ; the LED mode. Thread 1: r0 toggle mask, r1 period, r2 k, r3 n, r4
 ; scratch, r5 pin state, r6 k counter.
 
-.equ MIDI_DIV, 1600
-.equ WS_T0H, 20
-.equ WS_T1H, 36
-.equ WS_BIT, 62
+.equ CLK_HZ, 50000000                   ; set at load time (keyerasm -D, DECISIONS D-063)
+.equ MIDI_BAUD, 31250                   ; MIDI 1.0, docs/FACTS.md M10
+.equ MIDI_DIV, (CLK_HZ + MIDI_BAUD / 2) / MIDI_BAUD
+; WS2812 times in ns, to cycles rounded to the nearest even number (the bit
+; timer ticks once per slot, 2 cycles)
+.equ WS_T0H_NS, 400
+.equ WS_T1H_NS, 720
+.equ WS_BIT_NS, 1250
+.equ WS_T0H, 2 * ((CLK_HZ / 1000 * WS_T0H_NS + 1000000) / 2000000)
+.equ WS_T1H, 2 * ((CLK_HZ / 1000 * WS_T1H_NS + 1000000) / 2000000)
+.equ WS_BIT, 2 * ((CLK_HZ / 1000 * WS_BIT_NS + 1000000) / 2000000)
+.assert MIDI_DIV <= 65535, "MIDI_DIV above 65535 (clock above 2 GHz)"
+.assert WS_BIT / 2 - WS_T1H / 2 >= 13, "WS2812: fewer than 13 slots from the fall of a 1 to the next rise, the longest path keyerasm --check-timing finds there (clock below 48 MHz)"
 .equ MIDI, uo3
 .equ BUZ, uo4
 .equ WS, uo2

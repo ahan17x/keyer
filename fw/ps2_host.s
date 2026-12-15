@@ -44,8 +44,11 @@
 ; the firmware holds CLK low (inhibit) until the host has made room and for
 ; PS2_INH_TICKS more, so the device keeps its data and sends it afterwards.
 ;
-; Timing constants, in cycles of the core clock (defaults for 50 MHz, 20 ns):
-;   PS2_TICK       cycles per timer tick: 5000 = 100 us. Must be at least
+; Timing constants. PS2_TICK is in cycles of the core clock, derived from
+; CLK_HZ (set at load time, DECISIONS D-063); the others are in ticks:
+;   PS2_TICK       cycles per timer tick: 100 us, CLK_HZ / 10000 rounded,
+;                  5000 at 50 MHz, 6000 at 60 MHz (at most 65535, so the
+;                  clock at most 655 MHz). Must be at least
 ;                  the device's CLK low time (30 to 50 us), because the wait
 ;                  for CLK to return high after a frame is one to two ticks.
 ;   PS2_INH_TICKS  inhibit time before a request to send: 1 tick = 100 us,
@@ -59,7 +62,7 @@
 ;   Tick counts are 1 to 255.
 ;
 ; Speed. The device sets the bit rate (10 to 16.7 kHz, a CLK half period of
-; 1500 to 2500 cycles at 50 MHz). The firmware follows any clock whose half
+; 1500 to 2500 cycles at 50 MHz, 1800 to 3000 at 60 MHz). The firmware follows any clock whose half
 ; period is at least 20 cycles: when sending, DATA changes up to 16 cycles
 ; after the falling edge and must be stable before the rising edge on which
 ; the device samples. Receiving alone works down to a half period of 9
@@ -73,7 +76,9 @@
 ; r7 the bit just sampled (0 outside the three instructions that use it, so
 ; the send path adds it as a zero).
 
-.equ PS2_TICK, 5000
+.equ CLK_HZ, 50000000
+.equ PS2_TICK, (CLK_HZ + 5000) / 10000
+.assert PS2_TICK <= 65535, "ps2_host.s: PS2_TICK above 65535"
 .equ PS2_INH_TICKS, 1
 .equ PS2_RTS_TICKS, 150
 .equ PS2_TMO_TICKS, 20

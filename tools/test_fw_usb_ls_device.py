@@ -30,8 +30,11 @@ def assemble(source=None, **symbols):
     return keyerasm.to_list(words), syms
 
 
-def machine(T=32, image=None, source=None, **symbols):
-    words, syms = assemble(source, BITT=T, **symbols)
+def machine(T=32, image=None, source=None, clk_hz=None, **symbols):
+    """The firmware at clk_hz (D-063), by default the clock at which a bit
+    is exactly T cycles (T * 1.5 MHz: 48 MHz for 32)."""
+    words, syms = assemble(source, CLK_HZ=clk_hz or int(T * usb.BIT_RATE), **symbols)
+    assert clk_hz or syms["BITT"] == T
     if image is not None:
         words = image(list(words), syms)
     m = Machine()
@@ -232,8 +235,13 @@ def test_host_times_out_on_silence_and_flags_late_activity():
 
 # ------------------------------------------------------------------ enumeration
 
-def enumerate_once(T=32, seed=1, first_len=64, early_status=None, reset_bits=RST, recovery_bits=REC, **kw):
-    m, syms = machine(T)
+def enumerate_once(T=32, seed=1, first_len=64, early_status=None, reset_bits=RST, recovery_bits=REC,
+                   clk_hz=None, **kw):
+    """clk_hz: the firmware at that clock (BITT from CLK_HZ) and the host at
+    exactly 1.5 Mbit/s in its cycles (clk_hz / 1.5 MHz, not always whole)."""
+    m, syms = machine(T, clk_hz=clk_hz)
+    if clk_hz:
+        T = clk_hz / usb.BIT_RATE
     h = UsbLsHost(bit_cycles=T, seed=seed, **kw)
     e = h.enumerate(new_addr=5, first_len=first_len, reset_bits=reset_bits, recovery_bits=recovery_bits,
                     early_status=early_status)
@@ -301,6 +309,26 @@ def test_response_window_over_phases_and_clocks():
         report.append("period %d: %d responses, delay %.3f..%.3f bit times, slack %d..%d slots"
                       % (T, len(delays), min(delays), max(delays), min(waits), max(waits)))
     print("\n" + "\n".join(report))
+
+
+@pytest.mark.parametrize("clk", [50_000_000, 60_000_000])
+def test_enumeration_at_clk_hz(clk):
+    """BITT from CLK_HZ (D-063): 33 at 50 MHz (the device sends at 1.5152
+    Mbit/s, +1.01%, inside FACTS U1's 1.5%) and 40 at 60 MHz (exact). The
+    host sends at exactly 1.5 Mbit/s (33.33 cycles a bit at 50 MHz) and
+    checks the device's rate against it. Whole enumerations over four
+    phases of the host's bits against the device's ticks."""
+    bitt = {50_000_000: 33, 60_000_000: 40}[clk]
+    for seed in range(4):
+        m, h, e, sl, _ = enumerate_once(seed=seed, clk_hz=clk)
+        assert m.threads[0].running
+        assert h.errors == [] and e.ok and e.device == DEV and e.config == CFG, (seed, h.errors[:3])
+        assert outbox(m) == [6, 5, 6, 6, 6, 9]
+        assert in_window(h.delays) and min(sl.waits) >= 1
+        rates = [p.rate for p in h.packets if p.rate is not None]
+        want = bitt / (clk / usb.BIT_RATE)               # the device's bit, in the host's bits
+        assert rates and all(abs(r - want) < 0.002 for r in rates), (min(rates), max(rates))
+    assert abs(clk / bitt / usb.BIT_RATE - 1) <= usb.RATE_TOL
 
 
 def test_enumeration_at_24_mhz():

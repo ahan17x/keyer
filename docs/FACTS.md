@@ -146,7 +146,7 @@ IEEE 802.3 could not be fetched, so every row that cites a clause is
 | E11 | Transmit jitter: zero crossings at 8.0 and 8.5 bit times within 20 ns without the twisted-pair model, 11 ns with it | `tools/protomodels_eth_10bt.py:50-54` (`half_tol_ns` = 10, stricter) | IEEE 802.3 14.3.1.2.3 (not fetched) | S5 tests 14.1.10 and 14.1.11: "at 8.0 BT [±] 11 ns and 8.5 BT [±] 11 ns" with the twisted-pair model, "[±] 20 ns" without (sign glyph lost in extraction) | unverified (S5 agrees) |
 | E12 | EtherType 0x88B5 is a local experimental EtherType | `fw/eth_10bt_tx.s:30` | S6 | "88B5 IEEE 802.1 Working Group Local Experimental EtherType 1 as defined in IEEE Std 802." | verified |
 | E13 | A MAC address with bit 0x02 of its first byte set is locally administered | `fw/eth_10bt_tx.s:29` (source `02:4b:45:59:45:52`) | IEEE Std 802 (not fetched); S20 section 2.1 | S20 describes the "Local bit" of the first octet | unverified (S20 is secondary) |
-| E14 | Clock choice: a half-bit is 50 ns, so the core clock must be 20 or 40 MHz | `fw/eth_10bt_tx.s:12-15`, `docs/info.md:86-87`, `docs/SERIALIZER.md:183-188` | follows from E1 | 1 / (2 x 10 Mbit/s) = 50 ns; 50 MHz gives 2.5 cycles | computed |
+| E14 | Clock choice: a half-bit is 50 ns, so the core clock must be a multiple of 20 MHz: 20, 40 or 60 MHz (the firmware's link pulse rules out more) | `fw/eth_10bt_tx.s:16-26` (`.assert`), `docs/info.md:86-87`, `docs/SERIALIZER.md:183-188` | follows from E1 | 1 / (2 x 10 Mbit/s) = 50 ns; 50 MHz gives 2.5 cycles, 60 MHz 3 | computed (60 MHz added 2026-12-15, D-063) |
 
 ## 3. UART, SPI mode 0, I2C
 

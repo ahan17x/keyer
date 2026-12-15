@@ -53,12 +53,16 @@ class Bench:
     """The firmware on the golden model, a host feeding the inbox and
     reading the outbox, and the TAP model on the pins."""
 
-    def __init__(self, cmds=(), half=HALF, feeder=None, extra=(), trace=False, **tap_kw):
-        """half=None assembles with the default JTAG_HALF of the source (50);
-        tap_kw overrides the model's timing limits, which default to what the
-        firmware header promises for this half period."""
-        words, self.syms, self.size = load_fw(None if half is None else {"JTAG_HALF": half})
-        half = 50 if half is None else half
+    def __init__(self, cmds=(), half=HALF, feeder=None, extra=(), trace=False, clk_hz=50_000_000, **tap_kw):
+        """half=None assembles with the JTAG_HALF the source derives from
+        clk_hz (D-063: 50 at 50 MHz, 60 at 60 MHz); tap_kw overrides the
+        model's timing limits, which default to what the firmware header
+        promises for this half period."""
+        sym = {"CLK_HZ": clk_hz}
+        if half is not None:
+            sym["JTAG_HALF"] = half
+        words, self.syms, self.size = load_fw(sym)
+        half = self.syms["JTAG_HALF"]
         self.m = Machine(trace=trace)
         self.m.load(words)
         self.host = feeder or pm.HostFeeder(0, cmds)
@@ -353,11 +357,16 @@ def test_model_rejects_impossible_devices():
 
 # ================================================================ the firmware
 
-def test_image_size_and_default_timing():
-    b = Bench([RESET] + scan(DR, 32, 0), half=None).run()
+@pytest.mark.parametrize("clk", [50_000_000, 60_000_000])
+def test_image_size_and_default_timing(clk):
+    """JTAG_HALF from CLK_HZ and TCK_HZ (D-063): TCK is exactly 500 kHz at
+    50 and at 60 MHz, in seconds as well as in cycles."""
+    b = Bench([RESET] + scan(DR, 32, 0), half=None, clk_hz=clk).run()
     assert b.size <= 80                          # words; well under half the program memory
     assert b.out == le(IDCODE, 32) and b.tap.errors == []
-    assert set(b.highs()) == {50}                # the .equ default: 500 kHz at 50 MHz
+    half = {50_000_000: 50, 60_000_000: 60}[clk]
+    assert set(b.highs()) == {half} and b.syms["JTAG_HALF"] == half
+    assert clk / (2 * half) == 500_000
 
 
 @pytest.mark.parametrize("start", jm.TAP_STATES)

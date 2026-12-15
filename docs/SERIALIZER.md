@@ -195,6 +195,15 @@ on the Tiny Tapeout demo board, whose RP2350 generates the project clock
 at a programmable frequency, and a board runs one of the two firmware
 images at a time anyway.
 
+Since D-063 (2026-12-15) the firmware derives `period` from `CLK_HZ` at
+load time, and both protocols are tested at 50 and 60 MHz too. USB at
+50 MHz takes `period` 33: the device sends at 1.5152 Mbit/s, +1.01%,
+inside the 1.5% of FACTS U1, and enumerates on the model against a host
+at exactly 1.5 Mbit/s (33.33 cycles a bit), so the "does not" in the
+table above is too strict; it leaves 0.49% for the clock source.
+10BASE-T at 60 MHz takes `period` 3 and works (link pulses of 4 cycles,
+67 ns); at 50 MHz `fw/eth_10bt_tx.s` refuses to assemble.
+
 The receiver's Manchester decoder is in the hardware (it is half of the
 round-trip proof and is usable at lower rates), but at 40 MHz it has four
 samples per bit, which is not a 10BASE-T receiver; receive stays out of
