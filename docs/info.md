@@ -81,10 +81,11 @@ frame end that firmware had not taken when the next frame started; it
 clears when the status is read. A frame being received is abandoned,
 without a flag, when firmware starts the transmitter (half duplex).
 Every wait on it has a timeout form. `docs/SERIALIZER.md` is the guide and
-`docs/SEMANTICS.md` section 15 the cycle-exact rules. The two protocols
-that use it need their own clock setting, both inside the signed-off
-50 MHz: 48 MHz for low-speed USB (32 cycles per bit) and 40 MHz for
-10BASE-T (2 cycles per half-bit; 50 MHz would need 2.5).
+`docs/SEMANTICS.md` section 15 the cycle-exact rules. Low-speed USB runs
+at 50 MHz (33 cycles a bit, 1% off 1.5 Mbit/s) and at 60 MHz (40, exact).
+10BASE-T needs a clock that is a multiple of 20 MHz: 60 MHz (3 cycles per
+half-bit), 40 or 20. At 50 MHz it would need 2.5, so `eth_10bt_tx.s`
+refuses to assemble.
 
 **Host interface**
 
@@ -165,6 +166,14 @@ the demo board's GPIO map (SCK GP17, MOSI GP18, CS_n GP19, MISO GP33: `ui`
 is GP17-24, `uo` is GP33-40) and can be overridden. The driver selects the
 project, sets the clock to 50 MHz and resets it through the board's SDK
 when it is present, once per session; `reset` resets it again on purpose.
+**The clock.** Every firmware takes its timing from one symbol, `CLK_HZ`,
+set when it is loaded (`-D CLK_HZ=60000000`, default 50 MHz; DECISIONS
+D-063), so the same file runs at either clock. The demo board makes the
+project clock from 120 MHz with integer dividers, so 60 MHz is exact and
+Tiny Tapeout has confirmed it (docs/FACTS.md C15). Its accuracy is the
+board crystal's: one board measured +92 ppm. 10BASE-T asks for tighter
+than that (the FAQ's example is +-100 ppm), so for `eth_10bt_tx.s` drive
+the clock pin from a dedicated oscillator.
 Words, bytes, addresses and masks on the command line are hex; thread
 numbers and `--option` values are decimal. No board has run this yet
 (DECISIONS D-035): every step below is the simulation's output.
@@ -183,10 +192,11 @@ numbers and `--option` values are decimal. No board has run this yet
 2. UART with the board as the other end, no wiring: the RP2350's UART1 can
    drive `ui[3]` (GP20 is UART1 TX) and listen on `uo[4]` (GP37 is UART1
    RX), so the firmware is loaded with its transmit pin moved from `uo[2]`
-   to `uo[4]` (pin 20) and its divider set for 115200 baud at 50 MHz:
+   to `uo[4]` (pin 20); `CLK_HZ` gives the divider for 115200 baud (434
+   at 50 MHz, 521 at 60):
 
    ```sh
-   python3 tools/keyerhost.py load fw/uart.s -D BAUD_DIV=434 -D TX=20
+   python3 tools/keyerhost.py load fw/uart.s -D CLK_HZ=50000000 -D TX=20
    python3 tools/keyerhost.py pc 1 0F            # thread 1 starts at rx_init
    python3 tools/keyerhost.py run 3              # both threads
    ```
@@ -215,7 +225,7 @@ numbers and `--option` values are decimal. No board has run this yet
    the transmitter alone; arm a capture that triggers when the line falls
    (pattern `0` under mask `1`) into the words above the 37-word firmware,
    send a byte, stop, read the recording back and decode it (`--period` is
-   BAUD_DIV):
+   BAUD_DIV, 434 at 50 MHz):
 
    ```sh
    python3 tools/keyerhost.py run 1              # thread 0 only
