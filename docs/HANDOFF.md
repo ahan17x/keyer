@@ -118,7 +118,23 @@ The chip is frozen; session 10 changed nothing under `src/`, `info.yaml`,
   (section 3) and the evening-2 melody checklist (section 4).
 - `tools/bench.py`, `tools/melody.py`, `tools/ad3_capture.py`,
   `tools/ad3_report.py`, `fw/melody.s`: tested on the golden model and on
-  synthetic captures only. Nothing has run on the board or the AD3 yet.
+  synthetic captures.
+- **Evening 1 (2026-12-14): BENCH 2 passed on the board, steps 2.1 to 2.8**
+  (results under each step in BENCH, and in WORKLOG):
+  - the clock is exactly 50 MHz;
+  - `id 0x4B version 3` and `selftest passed`;
+  - HELLO KEYER on the OLED;
+  - the stick showed its frames on 3.3 V data;
+  - both tones were heard;
+  - the AD3's I2C capture equals `oled_stream` byte for byte, at 76.9 kHz.
+  
+  Two host-tool bugs were fixed: BUGS 82 (the Dock's USB-serial drops a
+  long write, so `BridgeTransport` keeps at most 32 bytes in flight) and
+  BUGS 83 (`bench.py` started a thread before filling its inbox). There
+  was no chip finding, so the freeze holds. The bench is still wired as in
+  BENCH 1, except that the buzzer module is on J5-7 with + on J5-2 and - on
+  J5-4, and SCL and SDA go through breadboard rows 30 and 35, shared with
+  AD3 DIO 3 and DIO 4. The bridge is on `/dev/cu.usbserial-20250303171`.
 - AD3 captures come from the WaveForms app (`tools/wf_capture.sh`; the
   SDK sees no device on this Mac, BUGS 80). Open with Ahan: saving the
   bench workspace `tools/wf/keyer_bench.dwf3work` (BENCH 3.1); the AD3
@@ -128,8 +144,12 @@ The chip is frozen; session 10 changed nothing under `src/`, `info.yaml`,
 
 ## Next tasks, in order
 
-0. **Bench results** (session 11 first): read what Ahan reports from
-   evening 1 and 2. A difference between the board and the model is
+0. **Bench, evening 2** (BENCH 4, the melody): evening 1 is done. Wire
+   MIDI and the stick's DIN to the AD3 as BENCH 1 says, one wire at a
+   time (Ahan's wiring guidance). In `wf_capture.sh`, the "recording" line
+   comes before the app records: start the traffic about 3 s later, or
+   change the script to wait for the real start. An I2C decoder for WaveForms
+   CSVs is not in the repo yet (evening 1 used a scratch script). A difference between the board and the model is
    either a bench problem (wiring, levels, the bridge) or reopens the
    freeze: if anything points at the RTL, stop and tell Ahan. Put real
    captures (`captures/`, not in git) through `ad3_report.py`; record the

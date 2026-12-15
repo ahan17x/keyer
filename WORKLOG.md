@@ -874,3 +874,12 @@ Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
   flagged E1: bench.py started the thread before pushing (BUGS 83, fixed,
   test_bench 8 of 8). Then 440.001 Hz for 2 s and 523.253 Hz for 1 s, both
   heard and clearly louder than the clicks.
+- 2.8: the AD3 on the OLED's I2C (DIO 3 SCL and DIO 4 SDA, shared on
+  breadboard rows 30 and 35), recorded through wf_capture.sh at 1 MHz for
+  8 s. Decoded: 10 writes to 0x3C, all ACKed, all 1061 data bytes as
+  bench.py sent them, SCL at 76.9 kHz. The decoder was a scratch script,
+  not in the repo. wf_capture.sh's "recording" line comes before the app
+  actually records, so wait about 3 s before starting the traffic.
+- BENCH 2 has passed on the board, steps 2.1 to 2.8. Two tool bugs were
+  found (BUGS 82 and 83), both in host tools; no chip or RTL finding, so
+  the freeze holds.

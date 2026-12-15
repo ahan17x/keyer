@@ -271,6 +271,20 @@ Save it with File > Export > CSV, with the header option on, as
 `captures/oled_i2c.csv` (`captures/` is ignored by git). Send me the
 path: it is the first real WaveForms file for the parsers (section 3).
 
+**Result, 2026-12-14:** done from the command line instead of the GUI.
+SCL and SDA are shared on breadboard rows 30 and 35 by the board (J4-7,
+J4-8), the OLED and AD3 DIO 3 and DIO 4. `bash tools/wf_capture.sh
+oled_i2c 8 1000000` ran, and `bench.py oled "HELLO KEYER"` started 3 s
+after the script printed "recording". The script writes that line before
+WaveForms really starts, so a write sent at once can be missed. The capture
+is `captures/wf/oled_i2c.csv`. It was decoded with a short scratch decoder:
+10 writes to 0x3C, all ACKed, each ending in a stop. The first write is
+`00 AE D5 80 A8 3F D3 00 40 8D 14 20 00 A1 C8 DA 12 81 7F A4 A6 AF`, and all
+1061 data bytes equal `oled_stream("HELLO KEYER")`. SCL ran at 76.9 kHz (a
+13.0 us period). Two problems along the way: on the first try DIO 4 was not
+in row 35 (it read low throughout), and on the second the write came before
+the recording started.
+
 ## 3. The AD3 on its own
 
 The AD3 works without the Dock. The WaveForms help bundled with 3.24.4 is
