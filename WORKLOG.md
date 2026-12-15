@@ -856,3 +856,11 @@ Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
   BUGS 81: the CSV reader did not match WaveForms' column names.
   With the buzzer module on J4-5 (shared with AD3 DIO 0): faint clicks,
   S1 stops them, the pin still 1.4901 Hz. Step 2.1 passed.
+- 2.2: Keyer built (4782 LUT4, 5 BSRAM, 80.4 MHz achieved) and loaded.
+- 2.3: the bridge is on the second port, /dev/cu.usbserial-20250303171:
+  `id 0x4B version 3`.
+- 2.4: the first selftest timed out after 72 of 513 bytes. The Dock's
+  USB-serial debugger loses bytes from a long write (BUGS 82); the bridge
+  and the chip are fine. `BridgeTransport.xfer` now keeps at most 32 bytes
+  in flight. test_keyerhost passes 28 of 28; the cocotb bridge test passes
+  2 of 2 (8 minutes). On the bench: `selftest passed, ISA version 3`.

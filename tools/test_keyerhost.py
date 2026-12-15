@@ -268,30 +268,76 @@ class FakeBridge:
     def __init__(self, chip):
         self.chip, self.out, self.log = chip, bytearray(), []
         self.flags = 0
+        self.state, self.len, self.nlen = "idle", 0, 0
+        self.unanswered = self.max_unanswered = 0     # request bytes not yet answered
 
         async def half():
             return None
         self.spi = kh.BitBangSPI(chip.set_sck, chip.set_mosi, chip.set_csn, chip.get_miso, half)
 
     async def send(self, data):
+        """Byte by byte, as the bridge does: the 'x' when the command byte
+        has gone out, one answer per data byte as it arrives (so a host that
+        waits for answers before sending more is served)."""
         data = bytes(data)
         self.log.append(data)
-        while data:
-            op, data = data[0], data[1:]
-            if op == 0x58:
-                n = data[0] | data[1] << 8
-                cmd, payload, data = data[2], data[3:3 + n], data[3 + n:]
-                self.out += b"x" + bytes(kh.run_sync(self.spi.xfer(cmd, list(payload))))
-            elif op == 0x52:
+        self.unanswered += len(data)
+        self.max_unanswered = max(self.max_unanswered, self.unanswered)
+        for b in data:
+            await self._byte(b)
+
+    def _answer(self, b):
+        self.out.append(b)
+
+    async def _byte(self, b):
+        spi = self.spi
+        if self.state == "idle":
+            self.unanswered -= 1                    # a one-byte request (or junk)
+            if b == 0x58:
+                self.state, self.len, self.nlen = "len", 0, 0
+                self.unanswered += 1                # 'X', length: answered by the 'x'
+            elif b == 0x52:
                 self.chip.resets.append(("assert", self.chip.csn))
                 self.chip.run = 0
                 self.chip.resets.append(("release", self.chip.csn))
-                self.out += b"r"
-            elif op == 0x49:
+                self._answer(ord("r"))
+            elif b == 0x49:
                 self.out += bytes([0x4B, 0x42, 1, self.flags])
                 self.flags = 0
             else:
                 self.flags |= 2
+        elif self.state == "len":
+            self.len |= b << (8 * self.nlen)
+            self.nlen += 1
+            if self.nlen == 2:
+                self.state = "cmd"
+        elif self.state == "cmd":
+            spi.set_sck(0)
+            spi.set_mosi(0)
+            spi.busy = True
+            spi.set_csn(0)
+            await spi.half()
+            await spi._byte(b)
+            self.unanswered -= 4                    # 'X', length, command
+            self._answer(ord("x"))
+            self.state = "data"
+            if self.len == 0:
+                await self._end()
+        else:
+            self.unanswered -= 1
+            self._answer(await spi._byte(b))
+            self.len -= 1
+            if self.len == 0:
+                await self._end()
+
+    async def _end(self):
+        spi = self.spi
+        spi.set_sck(0)
+        spi.set_mosi(0)
+        await spi.half()
+        spi.set_csn(1)
+        spi.busy = False
+        self.state = "idle"
 
     async def recv(self, n):
         if len(self.out) < n:
@@ -307,6 +353,19 @@ def make_bridged():
     async def wait_us(us):
         chip.work(chip.echo_per_idle)
     return chip, bridge, kh.KeyerHost(kh.BridgeTransport(bridge.send, bridge.recv, wait_us))
+
+
+def test_bridge_window():
+    """A long transaction never has more than BRIDGE_WINDOW request bytes
+    unanswered (BUGS 82: the Dock's debugger drops bytes from a long
+    burst), and still returns every byte."""
+    chip, bridge, host = make_bridged()
+    for n in (0, 1, 31, 32, 33, 80, 512):
+        bridge.max_unanswered = 0
+        assert kh.run_sync(host.read(kh.R_ID, n)) == [kh.ID_BYTE, 2] * (n // 2) + [kh.ID_BYTE] * (n % 2)
+        assert bridge.max_unanswered <= kh.BRIDGE_WINDOW + 3, (n, bridge.max_unanswered)
+        assert all(len(d) <= kh.BRIDGE_WINDOW + 3 for d in bridge.log)
+        assert bridge.state == "idle" and not bridge.out
 
 
 def test_bridge_frames():

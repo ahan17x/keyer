@@ -160,6 +160,9 @@ The build takes about 40 s and prints
 `Block RAM ... 5 of 56`. The load is lost at power-off. Add `-f` to write
 the flash instead.
 
+**Result, 2026-12-14:** built with `LUT4 4782 of 23040`, `BSRAM 5 of 56`,
+80.4 MHz achieved; loaded (`DONE`).
+
 ### 2.3 Find the serial port and talk to the chip
 
 ```sh
@@ -174,6 +177,10 @@ one answers.
 You should see `id 0x4B version 3`. "bridge: 0 of 3 bytes before the
 timeout" means the wrong port or no bitstream; load step 2.2 again.
 
+**Result, 2026-12-14:** two ports, `/dev/cu.usbserial-20250303170` and
+`...171`. The first is not the bridge (it answered with junk); the second
+(the one ending in 1) gave `id 0x4B version 3`.
+
 ### 2.4 Self-test
 
 ```sh
@@ -182,6 +189,13 @@ timeout" means the wrong port or no bitstream; load step 2.2 again.
 You should see `selftest passed, ISA version 3`. This is the first test
 of the GW5A block RAMs themselves: all 256 program words are written and
 read back, and 40 bytes go through the FIFOs and back.
+
+**Result, 2026-12-14:** first try "bridge: 72 of 513 bytes before the
+timeout". The Dock's USB-serial debugger drops bytes when the Mac sends a
+long burst in one write (BUGS 82): transactions of up to 64 data bytes came
+through and 80 lost 15. The bridge's flags showed no lost answers. Not a
+chip fault. `keyerhost.py` now keeps at most 32 bytes in flight. After that
+fix: `selftest passed, ISA version 3`, in 0.6 s.
 
 ### 2.5 OLED text
 

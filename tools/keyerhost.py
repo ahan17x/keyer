@@ -289,6 +289,12 @@ class BoardTransport:
 BRIDGE_XFER, BRIDGE_RESET, BRIDGE_ID = 0x58, 0x52, 0x49      # 'X', 'R', 'I'
 BRIDGE_XFER_ACK, BRIDGE_RESET_ACK = 0x78, 0x72               # 'x', 'r'
 BRIDGE_MAX = 0xFFFF                                          # data bytes in one transaction
+# The host lets at most BRIDGE_WINDOW request bytes go unanswered, sent
+# BRIDGE_CHUNK at a time: the Dock's USB-serial debugger drops bytes from a
+# long burst (one 84-byte write lost 15 on the bench; BUGS 82), and the
+# bridge answers every byte after the length, so its answers pace the host.
+BRIDGE_WINDOW = 32
+BRIDGE_CHUNK = 16
 
 
 def bridge_xfer_request(cmd, data):
@@ -324,8 +330,19 @@ class BridgeTransport:
         self._send, self._recv, self._wait_us, self.clock_hz = send, recv, wait_us, clock_hz
 
     async def xfer(self, cmd, data):
-        await self._send(bridge_xfer_request(cmd, data))
-        return bridge_xfer_reply(await self._recv(len(data) + 1), len(data))
+        req = bridge_xfer_request(cmd, data)
+        reply = bytearray()
+        sent = 3 + min(len(req) - 3, BRIDGE_WINDOW)      # 'X', length, then a window
+        await self._send(req[:sent])
+        while sent < len(req):
+            k = min(BRIDGE_CHUNK, len(req) - sent)
+            behind = (sent - 3) - len(reply) + k - BRIDGE_WINDOW
+            if behind > 0:
+                reply += bytes(await self._recv(behind))
+            await self._send(req[sent:sent + k])
+            sent += k
+        reply += bytes(await self._recv(len(data) + 1 - len(reply)))
+        return bridge_xfer_reply(reply, len(data))
 
     async def reset(self):
         await self._send(bytes([BRIDGE_RESET]))
