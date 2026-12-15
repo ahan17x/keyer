@@ -38,9 +38,11 @@ State (update after every step):
     - The frozen-design comparison in `test/tb.v` (COMPAT).
     - `test/test_keyer_n.py`: three lockstep tests against keyersim_n.
     - mutate.py and miter_cex.py prove on `keyer_tile`.
+  - Pushed e43a72e: `gds` 49663652464 (N = 2, 60 MHz, two macros, the
+    D-065 waiver), check 49663652541, test 49663652418, sigrok
+    49663652529, docs 49663652611; `mutation` 49663718186 on keyer_front,
+    keyer_xbar and the top (224 mutants). Read each; log gds in AREA.
   - Next:
-    - Push `multi` once check_all is green. The push starts `gds`; read
-      every run it starts.
     - Dispatch `mutation` on `multi` with files `keyer_front.v
       keyer_xbar.v tt_um_ahan17x_keyer.v` (224 mutants).
     - gl_test comes from the gds run.
