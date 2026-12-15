@@ -952,3 +952,4 @@ Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
   The first song re-checked with the new fit: 2.30 and 2.33 us.
 - pytest tools 591 passed (test_song 20); cocotb 78 of 78. `new_chip.mid`
   is open in GarageBand for him.
+- Ahan listened to `new_chip.mid` in GarageBand: "Sounds right".
