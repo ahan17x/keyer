@@ -412,3 +412,31 @@ def test_bridge_batch_is_one_stream():
     assert res[0] == [kh.ID_BYTE, 2] and res[1] is None and len(res[2]) == 40 and len(res[3]) == 4
     assert bridge.max_unanswered <= kh.BRIDGE_WINDOW + 3
     assert len(bridge.log) >= 2 and bridge.state == "idle" and not bridge.out
+
+
+@pytest.mark.parametrize("ppm, ok", [(9.4, True), (-60, True), (300, False)])
+def test_capture_check_fits_the_clock_ratio(run, ppm, ok):
+    """The AD3's clock and the board's differ (+9.4 ppm on the bench,
+    BUGS 87): the check fits the ratio, reports it and compares after it;
+    a ratio past MAX_CLOCK_PPM fails. A reset glitch on the MIDI pin before
+    the run is listed apart, not as an error."""
+    plan, edges, chain, out, halted, end = run
+    k = 1 + ppm * 1e-6
+    shift = 100e6                       # the capture starts 100 ms before the run
+    sigs = {}
+    for name, e in as_capture(edges).items():
+        e = [(shift + t * k, v) for t, v in e]
+        sigs[name] = [(0.0, 1 if name == "DIO  0" else 0)] + e[1:]
+    m = sigs["DIO  0"]                  # the reset: low for 78 ms (as on the bench), and a stray byte
+    stray = [(1e6, 0), (1e6 + 3 * 32000, 1)]
+    sigs["DIO  0"] = [m[0]] + stray + [(10e6, 0), (88e6, 1)] + m[1:]
+    sigs = {n: [(math.ceil(t / 4000) * 4000, v) for t, v in e] for n, e in sigs.items()}
+    rep = song.check_capture(sigs, shift + end * CLK_NS * k, plan, "0", "1")
+    assert rep["sample_ns"] == 4000
+    span = (plan["midi"][-1]["cycle"] - plan["midi"][0]["cycle"]) * CLK_NS
+    assert rep["clock_ppm"] == pytest.approx(ppm, abs=2 * 4000 / span * 1e6)   # the sampling's resolution
+    assert rep["framing_errors"] == 0 and rep["framing_errors_before_run"] == 1
+    assert rep["bytes_before_run"] == 1 and rep["other"] == []
+    assert rep["ok"] == ok
+    if ok:
+        assert rep["midi_max_error_ns"] <= 4000 + CLK_NS and rep["buzzer_max_error_ns"] <= 4000 + CLK_NS

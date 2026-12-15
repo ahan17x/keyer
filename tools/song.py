@@ -584,46 +584,89 @@ def write_mid(path, msgs, division, tempo_us):
         f.write(b"MTrk" + struct.pack(">I", len(trk)) + trk)
 
 
-def check_capture(sigs, t_end_ns, plan, midi_ch="0", buz_ch="1", sample_ns=0):
-    """Compare a capture with the plan. Times are aligned on the first MIDI
-    message. Returns a report dict; 'ok' when every message is the plan's,
-    in order, each within one sample of its planned start, and every
-    buzzer edge within one sample of the plan."""
+# The board's oscillator and the AD3's clock differ by a few ppm (9 ppm on
+# 2026-12-15): the check fits the ratio and refuses a fit beyond this.
+MAX_CLOCK_PPM = 200
+
+
+def check_capture(sigs, t_end_ns, plan, midi_ch="0", buz_ch="1", sample_ns=None):
+    """Compare a capture with the plan. The capture's time is mapped to the
+    chip's by a straight line fitted to the MIDI start bits (the offset,
+    and the two clocks' ratio, reported in ppm). 'ok' when every message is
+    the plan's, in order, each within one sample of its planned start
+    after that mapping, every buzzer edge too, no framing error after the
+    run starts (a reset before it can drop the pin) and the ratio within
+    MAX_CLOCK_PPM. sample_ns: the capture's sample period; from the edges
+    (the GCD of their times) if None."""
     import ad3_capture as ad3
     clk_ns = 1e9 / plan["clock_hz"]
     midi_e = ad3.signal(sigs, midi_ch)
-    got = [(t, b) for t, b, ok in ad3.uart_decode(midi_e, t_end_ns, 31250) if ok]
-    errors = [(t, b) for t, b, ok in ad3.uart_decode(midi_e, t_end_ns, 31250) if not ok]
-    msgs, other = wire_messages(got)
+    buz_e = ad3.signal(sigs, buz_ch)
+    if sample_ns is None:
+        g = 0
+        for t, _ in midi_e[1:] + buz_e[1:]:
+            g = math.gcd(g, int(round(t)))
+        sample_ns = g or clk_ns
+    dec = list(ad3.uart_decode(midi_e, t_end_ns, 31250))
     want = plan["midi"]
-    rep = {"messages": len(msgs), "planned": len(want), "framing_errors": len(errors),
-           "other": other[:10], "mismatch": None}
-    off = (msgs[0][0] - want[0]["cycle"] * clk_ns) if msgs else 0.0
-    rep["offset_ns"] = off
-    worst = 0.0
-    for i, (w, (t, b)) in enumerate(zip(want, msgs)):
-        if b != w["bytes"]:
-            rep["mismatch"] = {"index": i, "want": w["bytes"], "got": b}
-            break
-        worst = max(worst, abs(t - off - w["cycle"] * clk_ns))
-    rep["midi_max_error_ns"] = worst
-    tol = max(sample_ns, clk_ns) + 1
-    # buzzer edges
-    buz = [t for t, _ in ad3.signal(sigs, buz_ch)[1:]]
-    plan_edges = [(tt["first_edge"] + j * tt["half"]) * clk_ns + off
+
+    def compare(start):
+        """Messages from bytes at or after `start` (capture ns), the first
+        mismatch, and the fit: capture time = off + scale * chip time,
+        least squares on the start bits that match."""
+        msgs, other = wire_messages([(t, b) for t, b, ok in dec if ok and t >= start])
+        mismatch = None
+        for i, (w, (t, b)) in enumerate(zip(want, msgs)):
+            if b != w["bytes"]:
+                mismatch = {"index": i, "want": w["bytes"], "got": b}
+                break
+        n = min(len(msgs), len(want)) if mismatch is None else mismatch["index"]
+        xs = [w["cycle"] * clk_ns for w in want[:n]]
+        ys = [t for t, _ in msgs[:n]]
+        if n >= 2:
+            mx, my = sum(xs) / n, sum(ys) / n
+            sxx = sum((x - mx) ** 2 for x in xs)
+            scale = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx if sxx else 1.0
+            off = my - scale * mx
+        else:
+            scale, off = 1.0, (ys[0] - xs[0]) if n else 0.0
+        return msgs, other, mismatch, xs, ys, scale, off
+    # first from the first byte, then again from the run's start that fit gives
+    # (a reset before the run can put a byte or a framing error on the pin)
+    msgs, other, mismatch, xs, ys, scale, off = compare(-math.inf)
+    if msgs:
+        msgs, other, mismatch, xs, ys, scale, off = compare(off - sample_ns)
+    rep = {"sample_ns": sample_ns, "messages": len(msgs), "planned": len(want),
+           "other": other[:10], "mismatch": mismatch}
+    rep["offset_ns"], rep["scale"], rep["clock_ppm"] = off, scale, (scale - 1) * 1e6
+
+    def chip(t):                      # capture ns -> chip ns since the run started
+        return (t - off) / scale
+    rep["bytes_before_run"] = sum(1 for t, _, ok in dec if ok and chip(t) < -sample_ns)
+    rep["midi_max_error_ns"] = max((abs(chip(y) - x) for x, y in zip(xs, ys)), default=0.0)
+    errs = [(t, b) for t, b, ok in dec if not ok]
+    rep["framing_errors"] = sum(1 for t, _ in errs if chip(t) >= -sample_ns)
+    rep["framing_errors_before_run"] = sum(1 for t, _ in errs if chip(t) < -sample_ns)
+    buz = [chip(t) for t, _ in buz_e[1:]]
+    buz = [t for t in buz if t >= 0]
+    plan_edges = [(tt["first_edge"] + j * tt["half"]) * clk_ns
                   for tt in plan["tones"] for j in range(tt["half_periods"])]
     rep["buzzer_edges"], rep["buzzer_planned"] = len(buz), len(plan_edges)
-    if len(buz) == len(plan_edges):
-        rep["buzzer_max_error_ns"] = max((abs(a - b) for a, b in zip(buz, plan_edges)), default=0.0)
-    else:
-        rep["buzzer_max_error_ns"] = None
-    rep["ok"] = (len(msgs) == len(want) and rep["mismatch"] is None and not errors and not other
-                 and worst <= tol and rep["buzzer_max_error_ns"] is not None
-                 and rep["buzzer_max_error_ns"] <= tol)
+    rep["buzzer_max_error_ns"] = (max((abs(a - b) for a, b in zip(buz, plan_edges)), default=0.0)
+                                  if len(buz) == len(plan_edges) else None)
+    tol = sample_ns + clk_ns + 1
+    rep["ok"] = (len(msgs) == len(want) and rep["mismatch"] is None and not rep["framing_errors"]
+                 and not other and rep["midi_max_error_ns"] <= tol
+                 and rep["buzzer_max_error_ns"] is not None and rep["buzzer_max_error_ns"] <= tol
+                 and abs(rep["clock_ppm"]) <= MAX_CLOCK_PPM)
     # vs the file: each message's planned start minus the file's time
     file_err = [(w["cycle"] - w["want"]) * clk_ns for w in want]
     rep["vs_file_ms"] = (min(file_err) / 1e6, max(file_err) / 1e6) if file_err else (0, 0)
-    rep["captured"] = [((t - off) * 1e-9 - plan["lead"] / plan["clock_hz"], b) for t, b in msgs]
+    lead_ns = plan["lead"] * clk_ns
+    # on the chip's clock, from the song's start (as the plan and the file count time)
+    rep["captured"] = [((chip(t) - lead_ns) * 1e-9, b) for t, b in msgs]
+    rep["buzzer_chip_edges"] = [(chip(t) - lead_ns, v) for t, v in buz_e if chip(t) >= lead_ns]
+    rep["t_end_chip_ns"] = chip(t_end_ns) - lead_ns
     return rep
 
 
@@ -715,8 +758,12 @@ def main(argv=None):
             plan = json.load(fh)
         t_end, sigs = ad3.read_capture(a.capture)
         rep = check_capture(sigs, t_end, plan, a.midi_ch, a.buz_ch)
-        print("MIDI: %d of %d messages, framing errors %d, other bytes %d, first mismatch %s"
-              % (rep["messages"], rep["planned"], rep["framing_errors"], len(rep["other"]), rep["mismatch"]))
+        print("sample period %.0f ns; the board's clock vs the AD3's: %+.1f ppm (corrected for below)"
+              % (rep["sample_ns"], rep["clock_ppm"]))
+        print("MIDI: %d of %d messages, framing errors %d, other bytes %d, first mismatch %s; "
+              "before the run started (the reset): %d framing errors, %d bytes, not counted"
+              % (rep["messages"], rep["planned"], rep["framing_errors"], len(rep["other"]), rep["mismatch"],
+                 rep["framing_errors_before_run"], rep["bytes_before_run"]))
         print("MIDI start vs plan: worst %.1f us; plan vs file: %.3f to +%.3f ms"
               % (rep["midi_max_error_ns"] / 1e3, *rep["vs_file_ms"]))
         print("buzzer: %d of %d edges, worst %s us" % (rep["buzzer_edges"], rep["buzzer_planned"],
@@ -724,13 +771,11 @@ def main(argv=None):
         if a.output:
             tempo = plan["tempos"][0][1] if plan.get("tempos") else 500000
             write_mid(a.output, rep["captured"], plan.get("division", 480), tempo)
-            print("wrote %s (%d messages)" % (a.output, len(rep["captured"])))
+            print("wrote %s (%d messages, on the chip's clock)" % (a.output, len(rep["captured"])))
         if a.wav:
-            off = rep["offset_ns"]
-            e = [(max(0.0, t - off - plan["lead"] * 1e9 / plan["clock_hz"]), v)
-                 for t, v in ad3.signal(sigs, a.buz_ch)]
-            render_edges(a.wav, e, max(0.0, t_end - off))
-            print("wrote %s" % a.wav)
+            e = [(0.0, 0)] + rep["buzzer_chip_edges"]
+            render_edges(a.wav, e, max(0.0, rep["t_end_chip_ns"]))
+            print("wrote %s (from the song's start, on the chip's clock)" % a.wav)
         print("OK" if rep["ok"] else "NOT OK")
         return 0 if rep["ok"] else 1
     return 0

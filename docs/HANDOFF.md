@@ -148,9 +148,11 @@ The chip is frozen; session 10 changed nothing under `src/`, `info.yaml`,
    instead of the made-up melody of 4.1 to 4.3. Everything has passed in
    simulation (`tools/test_song.py`). Ahan's song files stay in
    `captures/song/` and out of git until he approves them; nothing from the song
-   goes in the repo's tests. Wire DIO 0 to J5-6 and DIO 1 to J5-7, one
-   wire at a time. Then run plan, record at 250 kHz for 228 s, play
-   about 3 s after "recording", and run check with `-o` and `--wav`. Give
+   goes in the repo's tests. The wiring is done and the chain passed on
+   a made-up file on 2026-12-15 (BENCH 4.6 result, BUGS 87). Next is the
+   song itself: run plan, then record at 250 kHz for 235 s with play
+   started 8 s later (one shell line, BENCH 4.6), then check with `-o`
+   and `--wav`. Reload the bitstream first if `id` times out. Give
    him `chip.mid` and `buzzer.wav` for GarageBand. A 0xE0 flag means a
    loop took over 8 ms. Then BENCH 4 as before:
    evening 1 is done. Wire

@@ -530,16 +530,18 @@ DIO 1 on J5-7 (buzzer), and ground.
 You should see `2743 MIDI messages`, `427 tones` and `ends 217.422 s after the run starts`.
 You should also see `6 messages held back ... 5.53, 6.56, 7.23, 6.86, 5.20, 6.57 ms after the file`.
 
-Start the recording at 250 kHz, the rate a 220 s test recording used on
-2026-12-14 (55M samples, a 1.1 GB CSV, about 5 minutes to export and
-read). Wait 3 s after it prints `recording`, then play:
+Record at 250 kHz, the rate a 220 s test recording used on 2026-12-14
+(55M samples, a 1.1 GB CSV, about 5 minutes to export and read). Start
+`play` 8 s after starting the capture. Don't wait for its `recording`
+line: when the output goes to a file, that line only appears at the end.
+Run both from one shell:
 
 ```sh
-bash tools/wf_capture.sh song 228 250000
+(bash tools/wf_capture.sh song 235 250000 > captures/song/capture.log 2>&1 &); sleep 8; .venv/bin/python tools/song.py play --serial PORT captures/song/basic_pitch_transcription.mid --plan-out captures/song/plan.json
 ```
-```sh
-.venv/bin/python tools/song.py play --serial PORT captures/song/basic_pitch_transcription.mid --plan-out captures/song/plan.json
-```
+
+The Keyer bitstream is lost when the Dock loses power. If `id` times
+out, load it again (2.2).
 `play` prints its progress every 10 % and ends with `flags: thread 0 [0],
 thread 1 [0]`. An 0xE0 means a MIDI message went out late, whole, one tick
 after it arrived. The check shows which one. An 0xE1 means a buzzer
@@ -549,10 +551,29 @@ segment was late.
 .venv/bin/python tools/song.py check captures/wf/song.csv --plan captures/song/plan.json -o captures/song/chip.mid --wav captures/song/buzzer.wav
 ```
 The check compares every message's bytes and start bit with the plan and
-with the file, and every buzzer edge with the plan. `chip.mid` is the
+with the file, and every buzzer edge with the plan. It first fits the
+ratio of the board's clock to the AD3's and reports it in ppm. A reset
+glitch on the MIDI pin before the run is listed apart (BUGS 87). `chip.mid` is the
 song as the chip sent it on the wire. `buzzer.wav` is the buzzer pin as
 recorded, starting at the first MIDI message, so the two line up when
 both start at 0 in GarageBand.
+
+**Result, 2026-12-15, the chain on a made-up 3.9 s file**
+(`captures/songtest/`, 41 messages, chords and a run of single notes). Wiring:
+- AD3 DIO 0 into J5-6.
+- The buzzer's S wire, a jumper from J5-7 and AD3 DIO 1 all in
+  breadboard row 25.
+- The OLED, the stick and the AD3's ground as before.
+
+The run:
+- Keyer reloaded first (the Dock had been unplugged).
+- `play`: no flags.
+- Recorded 20 s at 250 kHz.
+- The check: board clock vs AD3 +9.4 ppm. 41 of 41 messages with the
+  right bytes, start bits within 2.0 us of the plan. 2698 of 2698 buzzer
+  edges within 2.5 us. One framing error before the run (the reset).
+- `chip.mid` read back: the same 41 messages, 0 to 2.08 ms after the
+  file's times (the file's 1.04 ms ticks, and chord notes back to back).
 
 ### 4.7 Still to settle
 

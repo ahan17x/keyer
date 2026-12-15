@@ -911,3 +911,23 @@ Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
 - BUGS 84 to 86, all in new code before commit.
 - Correction: the evening-1 entry's "test_keyerhost passes 28 of 28"
   should read 27 of 27.
+
+## 2026-12-15: the song chain on the board, with a made-up file
+
+- Final demo wiring (BENCH 1 and 4.6), added one wire at a time:
+  - AD3 DIO 0 into J5-6 (MIDI);
+  - the buzzer's S wire moved to breadboard row 25;
+  - a jumper from J5-7 to row 25;
+  - AD3 DIO 1 into row 25.
+  The OLED and the stick stay connected. The photo was skipped (Ahan).
+- Keyer reloaded (the Dock had been unplugged), `id 0x4B version 3`.
+- The first capture missed the song: the capture script's lines reach a
+  log file only at its end, so `play` waited for the whole recording.
+  Now `play` starts 8 s after the capture (BENCH 4.6).
+- On a made-up 3.9 s file, the check failed on timing that grew steadily:
+  the AD3's clock and the board's differ by +9.4 ppm, and the check
+  compared to 20 ns (BUGS 87). Fixed: the check fits the ratio. Result:
+  41 of 41 messages within 2.0 us, 2698 of 2698 buzzer edges within
+  2.5 us, and `chip.mid` the same 41 messages. The chip side was right
+  throughout.
+- test_song 16 passed.
