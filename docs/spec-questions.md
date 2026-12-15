@@ -502,3 +502,25 @@ error is written. **Chosen in the RTL:** as written (half duplex). Noted
 because firmware cannot tell from the status that a frame was cut off;
 proposed wording for 15.4: "a frame being received when the transmitter
 starts is dropped without a frame end".
+
+## 2026-12-15 (RTL, SEMANTICS v0.6 section 16: `src/keyer_front.v`, `src/keyer_xbar.v`)
+
+Written from SEMANTICS 16 and 10.1/10.2 (and the frozen `src/keyer_host.v`
+for the SPI timing); the golden model was not opened.
+
+### R26. Front-end reads past the listed bytes: "then 0" for every byte, or the pattern modulo its period?
+
+16.2's table gives CORESEL "`sel`, then 0", IRQSRC "bit k ..., then 0",
+OWN "`own[pin(i)]` for i = 0..13, then 0" and MCID "N, then the front-end
+version (1), then 0". Section 10.4 ends: "Reading past the listed bytes
+returns the pattern given by the byte index modulo its period (the
+implementation indexes on the low bits of the byte count)", and the frozen
+host does that (PC0 reads PC, 0, PC, 0, ...). 16.2 adopts the timing of
+10.1 and 10.2 but does not say whether the 10.4 paragraph applies to the
+front end's registers. **Chosen in the RTL:** the literal reading of 16.2:
+every byte after the listed ones is 0 (CORESEL: sel, 0, 0, ...; MCID: N, 1,
+0, 0, ...; OWN: 14 bytes, then 0). It costs nothing extra: OWN needs a byte
+counter that reaches 14 anyway (writes from byte 14 on are ignored), so the
+front end's counter is 4 bits saturating at 15 and every register compares
+the same counter. Proposed wording for 16.2: "Bytes after the listed ones
+read 0 (the 10.4 modulo rule does not apply to 0x70-0x73)".
