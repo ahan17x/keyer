@@ -37,6 +37,7 @@ SPDX-License-Identifier: Apache-2.0
 """
 
 import argparse
+import bisect
 import json
 import math
 import os
@@ -679,47 +680,62 @@ class _clock_fit:
     one message out of place by a MIDI tick (32 us)."""
 
     def __init__(self, xs, ys):
-        import numpy as np
+        # plain Python (the check workflow has no numpy): the normal
+        # equations of a fit with hat functions are tridiagonal
         n = len(xs)
-        self.np = np
         if n < 2:
             off = (ys[0] - xs[0]) if n else 0.0
-            self.kx, self.ky = np.array([0.0, 1.0]), np.array([off, off + 1.0])
+            self.kx, self.ky = [0.0, 1.0], [off, off + 1.0]
             return
-        x, y = np.asarray(xs, float), np.asarray(ys, float)
+        x, y = [float(v) for v in xs], [float(v) for v in ys]
         span = max(x[-1], 1.0)
-        segs = max(3, int(np.ceil(span / (CLOCK_KNOT_S * 1e9))))
-        if len(set(xs)) < segs + 1:
+        segs = max(3, math.ceil(span / (CLOCK_KNOT_S * 1e9)))
+        if len(set(x)) < segs + 1:
             segs = 1
-        self.kx = np.linspace(0.0, span, segs + 1)
-        # hat functions: y = sum ky_j * hat_j(x)
-        A = np.zeros((n, segs + 1))
-        j = np.clip(np.searchsorted(self.kx, x, side="right") - 1, 0, segs - 1)
-        w = (x - self.kx[j]) / (self.kx[j + 1] - self.kx[j])
-        A[np.arange(n), j] = 1 - w
-        A[np.arange(n), j + 1] = w
-        self.ky = np.linalg.lstsq(A, y, rcond=None)[0]
+        h = span / segs
+        self.kx = [i * h for i in range(segs + 1)]
+        m = segs + 1
+        d, e, r = [0.0] * m, [0.0] * m, [0.0] * m     # diagonal, upper, right side
+        for xi, yi in zip(x, y):
+            j = min(max(int(xi // h), 0), segs - 1)
+            w = (xi - self.kx[j]) / h
+            d[j] += (1 - w) ** 2
+            d[j + 1] += w * w
+            e[j] += (1 - w) * w
+            r[j] += (1 - w) * yi
+            r[j + 1] += w * yi
+        for i in range(m):                            # a knot with no data: follow its neighbours
+            if d[i] == 0.0:
+                d[i] = 1e-12
+        c, g = [0.0] * m, [0.0] * m                   # Thomas algorithm
+        c[0], g[0] = e[0] / d[0], r[0] / d[0]
+        for i in range(1, m):
+            den = d[i] - e[i - 1] * c[i - 1]
+            c[i] = e[i] / den if i < m - 1 else 0.0
+            g[i] = (r[i] - e[i - 1] * g[i - 1]) / den
+        ky = [0.0] * m
+        ky[-1] = g[-1]
+        for i in range(m - 2, -1, -1):
+            ky[i] = g[i] - c[i] * ky[i + 1]
+        self.ky = ky
+
+    @staticmethod
+    def _interp(x, k, v):
+        """straight between the points (k, v), k rising, extended at both ends"""
+        j = bisect.bisect_right(k, x) - 1
+        j = min(max(j, 0), len(k) - 2)
+        return v[j] + (x - k[j]) * (v[j + 1] - v[j]) / (k[j + 1] - k[j])
 
     def to_capture(self, x):
-        k, v = self.kx, self.ky
-        if x <= k[0]:
-            return v[0] + (x - k[0]) * (v[1] - v[0]) / (k[1] - k[0])
-        if x >= k[-1]:
-            return v[-1] + (x - k[-1]) * (v[-1] - v[-2]) / (k[-1] - k[-2])
-        return float(self.np.interp(x, k, v))
+        return self._interp(x, self.kx, self.ky)
 
     def ppm(self, x):                 # d(capture)/d(chip) - 1, at chip time x
         k, v = self.kx, self.ky
-        j = min(max(int(self.np.searchsorted(k, x, side="right")) - 1, 0), len(k) - 2)
+        j = min(max(bisect.bisect_right(k, x) - 1, 0), len(k) - 2)
         return ((v[j + 1] - v[j]) / (k[j + 1] - k[j]) - 1) * 1e6
 
     def to_chip(self, t):
-        k, v = self.kx, self.ky
-        if t <= v[0]:
-            return k[0] + (t - v[0]) * (k[1] - k[0]) / (v[1] - v[0])
-        if t >= v[-1]:
-            return k[-1] + (t - v[-1]) * (k[-1] - k[-2]) / (v[-1] - v[-2])
-        return float(self.np.interp(t, v, k))
+        return self._interp(t, self.ky, self.kx)
 
 
 def check_capture(sigs, t_end_ns, plan, midi_ch="0", buz_ch="1", sample_ns=None):
