@@ -931,3 +931,9 @@ Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
   2.5 us, and `chip.mid` the same 41 messages. The chip side was right
   throughout.
 - test_song 16 passed.
+- The full song on the board: `play` 217 s with no late flags. The
+  capture is 235 s at 250 kHz (58.75M samples, all there). The straight-line
+  clock fit left 12.8 us of smooth drift (BUGS 88), so the fit is now
+  quadratic. Result: 2743 of 2743 MIDI messages within 2.9 us of the plan,
+  93,232 of 93,232 buzzer edges within 2.92 us, and `chip.mid` the same
+  messages as his file, 0 to 7.29 ms later. test_song 17 passed.

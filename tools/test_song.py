@@ -201,7 +201,7 @@ def test_capture_check_and_mid_at_250k(run, tmp_path):
     plan, edges, chain, out, halted, end = run
     sigs = as_capture(edges, sample_ns=4000)
     rep = song.check_capture(sigs, end * CLK_NS, plan, "0", "1", sample_ns=4000)
-    assert rep["ok"], rep
+    assert rep["ok"], {k: v for k, v in rep.items() if k not in ("captured", "buzzer_chip_edges")}
     assert rep["midi_max_error_ns"] <= 4000 and rep["buzzer_max_error_ns"] <= 4000
     mid = tmp_path / "out.mid"
     song.write_mid(str(mid), rep["captured"], 480, 500000)
@@ -440,3 +440,39 @@ def test_capture_check_fits_the_clock_ratio(run, ppm, ok):
     assert rep["ok"] == ok
     if ok:
         assert rep["midi_max_error_ns"] <= 4000 + CLK_NS and rep["buzzer_max_error_ns"] <= 4000 + CLK_NS
+
+
+def _warped(edges, end, warp):
+    """The model's edges as the AD3 would sample them at 4 us, with the
+    capture's clock given by warp(chip ns) -> capture ns."""
+    sigs = {}
+    for name, e in as_capture(edges).items():
+        e = [(warp(t), v) for t, v in e]
+        sigs[name] = [(0.0, 1 if name == "DIO  0" else 0)] + e[1:]
+    sigs = {n: [(math.ceil(t / 4000) * 4000, v) for t, v in e] for n, e in sigs.items()}
+    return sigs, warp(end * CLK_NS)
+
+
+def test_capture_check_follows_a_slow_drift_but_not_a_step(run):
+    """On the bench the clock ratio moved by about 0.4 ppm over the song
+    (BUGS 88). Here it moves by 150 ppm over the made-up song's 0.13 s,
+    a bend of about 9 us that a straight line cannot follow; the
+    quadratic does. One MIDI message 32 us (a tick) late is still found."""
+    plan, edges, chain, out, halted, end = run
+    T = end * CLK_NS
+
+    def drift(t):
+        return 5e6 + t * (1 + 5e-6) + 1.5e-4 * t * t / T / 2
+    sigs, t_end = _warped(edges, end, drift)
+    rep = song.check_capture(sigs, t_end, plan, "0", "1")
+    assert rep["ok"], {k: v for k, v in rep.items() if k not in ("captured", "buzzer_chip_edges")}
+    assert rep["midi_max_error_ns"] <= 4000 + CLK_NS
+    # one message (the 8th) moved a tick later on the wire
+    i = 7
+    c0 = plan["midi"][i]["cycle"]
+    c1 = c0 + song.MIDI_DIV * song.BIT_TICKS * len(plan["midi"][i]["wire"])
+    moved = {MIDI_PIN: [(c + song.MIDI_DIV if c0 <= c < c1 else c, v) for c, v in edges[MIDI_PIN]],
+             BUZ_PIN: edges[BUZ_PIN]}
+    sigs, t_end = _warped(moved, end, drift)
+    rep = song.check_capture(sigs, t_end, plan, "0", "1")
+    assert not rep["ok"] and rep["midi_max_error_ns"] > 20000

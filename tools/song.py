@@ -584,9 +584,44 @@ def write_mid(path, msgs, division, tempo_us):
         f.write(b"MTrk" + struct.pack(">I", len(trk)) + trk)
 
 
-# The board's oscillator and the AD3's clock differ by a few ppm (9 ppm on
-# 2026-12-15): the check fits the ratio and refuses a fit beyond this.
+# The board's oscillator and the AD3's clock differ by a few ppm (+9.4 ppm
+# on 2026-12-15), and the difference drifts as they warm (+4.8 ppm on
+# average over the full song the same day, moving about 0.4 ppm within it).
+# The check fits the capture's time to the chip's with a quadratic, which
+# follows that drift and cannot follow a step (a message one MIDI tick,
+# 32 us, out of place shows), and refuses a ratio beyond MAX_CLOCK_PPM.
 MAX_CLOCK_PPM = 200
+
+
+class _clock_fit:
+    """capture ns = a + b x + c x^2, x = chip ns since the run started:
+    least squares (a quadratic from 3 points, a line from 2)."""
+
+    def __init__(self, xs, ys):
+        import numpy as np
+        n = len(xs)
+        self.k = max(xs[-1], 1.0) if n else 1.0
+        if n >= 2:
+            deg = 2 if n >= 3 and len(set(xs)) >= 3 else 1
+            c = np.polyfit(np.array(xs) / self.k, np.array(ys), deg)[::-1]
+            self.c = list(c) + [0.0] * (3 - len(c))
+        else:
+            self.c = [(ys[0] - xs[0]) if n else 0.0, self.k, 0.0]
+
+    def to_capture(self, x):
+        u = x / self.k
+        return self.c[0] + self.c[1] * u + self.c[2] * u * u
+
+    def ppm(self, x):                 # d(capture)/d(chip) - 1, at chip time x
+        return ((self.c[1] + 2 * self.c[2] * x / self.k) / self.k - 1) * 1e6
+
+    def to_chip(self, t):
+        a, b, c = self.c[0] - t, self.c[1], self.c[2]
+        if abs(c) < 1e-12 * abs(b):
+            u = -a / b
+        else:                         # the root near the linear one
+            u = (-b + math.sqrt(max(b * b - 4 * a * c, 0.0))) / (2 * c)
+        return u * self.k
 
 
 def check_capture(sigs, t_end_ns, plan, midi_ch="0", buz_ch="1", sample_ns=None):
@@ -612,7 +647,7 @@ def check_capture(sigs, t_end_ns, plan, midi_ch="0", buz_ch="1", sample_ns=None)
 
     def compare(start):
         """Messages from bytes at or after `start` (capture ns), the first
-        mismatch, and the fit: capture time = off + scale * chip time,
+        mismatch, and the fit of capture time to chip time (_clock_fit),
         least squares on the start bits that match."""
         msgs, other = wire_messages([(t, b) for t, b, ok in dec if ok and t >= start])
         mismatch = None
@@ -623,25 +658,19 @@ def check_capture(sigs, t_end_ns, plan, midi_ch="0", buz_ch="1", sample_ns=None)
         n = min(len(msgs), len(want)) if mismatch is None else mismatch["index"]
         xs = [w["cycle"] * clk_ns for w in want[:n]]
         ys = [t for t, _ in msgs[:n]]
-        if n >= 2:
-            mx, my = sum(xs) / n, sum(ys) / n
-            sxx = sum((x - mx) ** 2 for x in xs)
-            scale = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx if sxx else 1.0
-            off = my - scale * mx
-        else:
-            scale, off = 1.0, (ys[0] - xs[0]) if n else 0.0
-        return msgs, other, mismatch, xs, ys, scale, off
+        return msgs, other, mismatch, xs, ys, _clock_fit(xs, ys)
     # first from the first byte, then again from the run's start that fit gives
     # (a reset before the run can put a byte or a framing error on the pin)
-    msgs, other, mismatch, xs, ys, scale, off = compare(-math.inf)
+    msgs, other, mismatch, xs, ys, fit = compare(-math.inf)
     if msgs:
-        msgs, other, mismatch, xs, ys, scale, off = compare(off - sample_ns)
+        msgs, other, mismatch, xs, ys, fit = compare(fit.to_capture(0.0) - sample_ns)
     rep = {"sample_ns": sample_ns, "messages": len(msgs), "planned": len(want),
            "other": other[:10], "mismatch": mismatch}
-    rep["offset_ns"], rep["scale"], rep["clock_ppm"] = off, scale, (scale - 1) * 1e6
-
-    def chip(t):                      # capture ns -> chip ns since the run started
-        return (t - off) / scale
+    rep["offset_ns"] = fit.to_capture(0.0)
+    span = xs[-1] if xs else 0.0
+    rep["clock_ppm"] = float(fit.ppm(span / 2))
+    rep["clock_ppm_range"] = (float(fit.ppm(0.0)), float(fit.ppm(span)))
+    chip = fit.to_chip                # capture ns -> chip ns since the run started
     rep["bytes_before_run"] = sum(1 for t, _, ok in dec if ok and chip(t) < -sample_ns)
     rep["midi_max_error_ns"] = max((abs(chip(y) - x) for x, y in zip(xs, ys)), default=0.0)
     errs = [(t, b) for t, b, ok in dec if not ok]
@@ -655,7 +684,7 @@ def check_capture(sigs, t_end_ns, plan, midi_ch="0", buz_ch="1", sample_ns=None)
     rep["buzzer_max_error_ns"] = (max((abs(a - b) for a, b in zip(buz, plan_edges)), default=0.0)
                                   if len(buz) == len(plan_edges) else None)
     tol = sample_ns + clk_ns + 1
-    rep["ok"] = (len(msgs) == len(want) and rep["mismatch"] is None and not rep["framing_errors"]
+    rep["ok"] = bool(len(msgs) == len(want) and rep["mismatch"] is None and not rep["framing_errors"]
                  and not other and rep["midi_max_error_ns"] <= tol
                  and rep["buzzer_max_error_ns"] is not None and rep["buzzer_max_error_ns"] <= tol
                  and abs(rep["clock_ppm"]) <= MAX_CLOCK_PPM)
@@ -758,8 +787,8 @@ def main(argv=None):
             plan = json.load(fh)
         t_end, sigs = ad3.read_capture(a.capture)
         rep = check_capture(sigs, t_end, plan, a.midi_ch, a.buz_ch)
-        print("sample period %.0f ns; the board's clock vs the AD3's: %+.1f ppm (corrected for below)"
-              % (rep["sample_ns"], rep["clock_ppm"]))
+        print("sample period %.0f ns; the board's clock vs the AD3's: %+.2f ppm at the start, %+.2f at "
+              "the end (corrected for below)" % (rep["sample_ns"], *rep["clock_ppm_range"]))
         print("MIDI: %d of %d messages, framing errors %d, other bytes %d, first mismatch %s; "
               "before the run started (the reset): %d framing errors, %d bytes, not counted"
               % (rep["messages"], rep["planned"], rep["framing_errors"], len(rep["other"]), rep["mismatch"],

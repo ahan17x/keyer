@@ -575,7 +575,22 @@ The run:
 - `chip.mid` read back: the same 41 messages, 0 to 2.08 ms after the
   file's times (the file's 1.04 ms ticks, and chord notes back to back).
 
-### 4.7 Still to settle
+**Result, 2026-12-15, the full song** (Ahan's file; it, the plan and
+the outputs stay in `captures/song/`, out of git):
+- `play`: no late flags, 217 s.
+- The capture: 235 s at 250 kHz, all 58,750,000 samples, a 1.2 GB CSV.
+  The check took 2.5 minutes.
+- The check: the board's clock vs the AD3's, +5.07 ppm at the start and
+  +4.46 ppm at the end (BUGS 88: the fit is now quadratic).
+- MIDI: 2743 of 2743 messages with the right bytes, start bits within
+  2.9 us of the plan. No framing errors after the reset.
+- Buzzer: 93,232 of 93,232 edges within 2.92 us of the plan.
+- `chip.mid`: the same 2743 messages in the same order as his file,
+  0 to 7.29 ms after the file's times (median 0). The 6 held messages
+  account for the most. `buzzer.wav`: 227.9 s at 48 kHz, from the song's
+  start.
+
+### 4.8 Still to settle
 
 - The AD3's DIO input voltage limits. These come from the Analog
   Discovery 3 reference manual on digilent.com, behind its bot check, so
