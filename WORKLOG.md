@@ -967,7 +967,7 @@ with master and `rtl-freeze` as the fallback (HANDOFF lists the steps).
   is a VPWR stripe over the SRAM's Metal4 OBS at the VDD!/VDDARRAY! split
   (FACTS T24). The official grid stays; `RUN_IRDROP_REPORT` is false again,
   for any number of macros.
-- **Keyer-N, N = 2 (D-062).** Synthesis put N = 2 at about 63% projected
+- **Keyer-N, N = 2 (D-062).** Synthesis projects N = 2 at 42% (N = 3: 63%, over the 55% bound)
   utilisation; SEMANTICS 0.6 section 16 written. An `rtl` subagent built
   `keyer_front`, `keyer_xbar` and the new top; a `golden-model` subagent
   built `tools/keyersim_n.py`. Both are merged. The tiles are `tile0`/`tile1`:
