@@ -208,6 +208,12 @@ check power, then try `--addr 3D`. For a 128x32 module, add `--height 32`.
 If every other line shows, the module wants the other COM setting
 (FACTS M12): tell me.
 
+**Result, 2026-12-14:** the module's pins read GND, VCC, SCL, SDA from the
+left, and its address resistor is on the 0x78 side (0x3C). Wired VCC to
+J4-1, GND to J4-3, SCL to J4-7 and SDA to J4-8. `oled: 10 writes ACKed`,
+and HELLO KEYER appeared on the top line with the default settings (no
+`--addr`, `--height` or COM change).
+
 ### 2.6 LEDs
 
 ```sh

@@ -867,3 +867,6 @@ Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
 - 2.6: the WS2812 stick on 5 V (J3-11), with DIN on J5-5 and GND on J5-3.
   All 8 LEDs red, then 0-2 blue and the rest off, as expected, with no
   flicker. The 3.3 V data level was enough here.
+- 2.5: the SSD1306 at 0x3C on J4 (SCL J4-7, SDA J4-8). 10 writes were
+  ACKed and HELLO KEYER showed on the top line with the default settings.
+  Keyer's I2C firmware (fw/i2c_master.s) works on a real device.
