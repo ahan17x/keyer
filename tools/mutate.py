@@ -91,6 +91,12 @@ DESIGN = ["keyer_fifo.v", "keyer_imem.v", "keyer_pins.v", "keyer_core.v", "keyer
           "keyer_capture.v", "keyer_ser.v", "keyer_tile.v", "keyer_front.v", "keyer_xbar.v",
           "tt_um_ahan17x_keyer.v"]
 TOP = "tt_um_ahan17x_keyer"
+# The equivalence and reset miters are proved on one tile, the frozen top
+# renamed (D-062): its files are the ones they read. A mutant in the
+# Keyer-N files (front end, crossbar, new top) is outside both.
+TILE = "keyer_tile"
+TILE_DESIGN = ["keyer_fifo.v", "keyer_imem.v", "keyer_pins.v", "keyer_core.v", "keyer_host.v",
+               "keyer_capture.v", "keyer_ser.v", "keyer_tile.v"]
 
 # The proofs that read each file (a header mutant reaches the core's proof).
 FORMAL = {
@@ -645,12 +651,12 @@ def yosys_equiv(work, mt, timeout=600):
     standin = os.path.join(work, "imem_standin.v")
     open(standin, "w").write(IMEM_STANDIN)
     attempts = []
-    if mt["file"].endswith(".v") and mt["file"] != TOP + ".v":
+    if mt["file"].endswith(".v") and mt["file"] not in (TOP + ".v", TILE + ".v"):
         defs = "-D" + mt["define"] if mt["define"] else ""
         attempts.append(("module", mt["file"][:-2], [mt["file"]], [mt["file"]], defs))
-    if mt["file"] != "keyer_imem.v":
-        rest = [f for f in DESIGN if f != "keyer_imem.v"]
-        attempts.append(("top", TOP, rest, rest, ""))
+    if mt["file"] != "keyer_imem.v" and (mt["file"] in TILE_DESIGN or not mt["file"].endswith(".v")):
+        rest = [f for f in TILE_DESIGN if f != "keyer_imem.v"]
+        attempts.append(("top", TILE, rest, rest, ""))
     for level, top, gold_names, gate_names, defs in attempts:
         extra = " " + standin if level == "top" else ""
         script = EQUIV_YS.format(defs=defs, gold=gold, gate=gate, top=top,
@@ -831,18 +837,20 @@ def reset_miter(work, mt, timeout=1800, engine="pdr"):
     of MITER_ENGINES."""
     if mt["file"] == "keyer_imem.v" and not mt["define"]:
         return "skipped", "the macro instantiation is outside the miter"
+    if mt["file"].endswith(".v") and mt["file"] not in TILE_DESIGN:
+        return "skipped", "the reset miter is proved on one tile (keyer_tile); this file is outside it"
     out = os.path.join(work, "reset_miter")
     os.makedirs(out, exist_ok=True)
     standin = os.path.join(out, "imem_standin.v")
     open(standin, "w").write(RESET_STANDIN)
     wrap = os.path.join(out, "wrap.sv")
     open(wrap, "w").write(RESET_WRAP)
-    files = [f for f in DESIGN if f != "keyer_imem.v"]
+    files = [f for f in TILE_DESIGN if f != "keyer_imem.v"]
     defs = "-D" + mt["define"] if mt["define"] else ""
     ys = ""
     for name, src in (("gold", SRC), ("gate", os.path.join(work, "src"))):
         ys += RESET_SIDE.format(defs=defs, src=src, files=" ".join(os.path.join(src, f) for f in files),
-                                standin=standin, top=TOP, name=name, noscope=flatten_noscope())
+                                standin=standin, top=TILE, name=name, noscope=flatten_noscope())
     ys += RESET_MITER.format(wrap=wrap, out=out, noscope=flatten_noscope())
     open(os.path.join(out, "miter.ys"), "w").write(ys)
     t0 = time.time()
