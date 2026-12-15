@@ -29,28 +29,34 @@ State (update after every step):
   instance, so it holds for N macros). Open: a geometry-derived
   check_power_grid step that fails on any other short (D-065).
 - Step 2 done (46884da): SEMANTICS 0.6 section 16, D-062, N = 2.
-- Step 3 (in progress): the RTL (keyer_front, keyer_xbar, new top) and the
-  model (`tools/keyersim_n.py`, 27 tests) are merged into `multi`
-  (cb0f93d); cocotb 78 of 78 through tile 0. `tools/mutate.py` and
-  `tools/miter_cex.py` prove and replay on `keyer_tile` (one tile, the
-  frozen top). The `rtl` subagent is renaming the generate blocks to
-  `tile0`, `tile1` (no brackets: LibreLane's macro placer escapes them
-  and the PDN regex does not, so a bracketed name is a gamble).
-  Next: `src/config.json` MACROS for `tile0.u_tile.u_imem.u_sram` at
-  [3.36, 3.78] and `tile1...` at x = 3.36 + 44.96 k (k = 32: 1442.08),
-  `RUN_IRDROP_REPORT` false, CLOCK_PERIOD 16.667 (D-063); a lockstep test
-  over both tiles against `keyersim_n`; formal for the crossbar; the
-  backward-compatibility proof (tile against `rtl-freeze`'s top); mutation
-  of keyer_front, keyer_xbar and the new top; gl_test; spec questions
-  R26 = Q24 (reads past the listed bytes are 0: agreed), Q23 (MISO in the
-  CS_n-high cycle) to settle against both.
+- Step 3 (in progress):
+  - Done:
+    - RTL and model merged; tiles named `tile0`/`tile1`.
+    - `src/config.json`: two SRAMs at [3.36, 3.78] and [1442.08, 3.78],
+      `RUN_IRDROP_REPORT` false, CLOCK_PERIOD 16.667.
+    - `formal/xbar.sby`, in check_all.
+    - The frozen-design comparison in `test/tb.v` (COMPAT).
+    - `test/test_keyer_n.py`: three lockstep tests against keyersim_n.
+    - mutate.py and miter_cex.py prove on `keyer_tile`.
+  - Next:
+    - Push `multi` once check_all is green. The push starts `gds`; read
+      every run it starts.
+    - Dispatch `mutation` on `multi` with files `keyer_front.v
+      keyer_xbar.v tt_um_ahan17x_keyer.v` (224 mutants).
+    - gl_test comes from the gds run.
+    - Settle spec question Q23 (MISO in the CS_n-high cycle).
+- Step 4: a subagent (worktree `agent-a577bec5686ad3a7a`) derives every
+  firmware's timing from CLK_HZ and runs the firmware tests at 50 and
+  60 MHz. Merge its branch once it reports green.
 - Step 5 (firmware done, 7ff2c7d): `fw/can.s` (256 of 256 words), CAN 2.0A
   at 250 kbit/s between two cores on one wired-AND pin, arbitration, ACK,
   retry, CRC-15, stuffing, error flags; `tools/protomodels_can.py`
   (independent model), `tools/can_host.py`, `tools/test_fw_can.py` (12
   tests, 50 and 60 MHz, sigrok's `can` decoder), D-064, BUGS 91 to 93,
-  FACTS O20 to O28, S80, S81. Not done: CAN lockstep on the N = 2 RTL,
-  the I2C controller/target pair between cores.
+  FACTS O20 to O28, S80, S81. On the RTL: CAN and an I2C
+  controller/target pair between the two tiles, in lockstep, decoded by
+  sigrok (`can_pair`, `i2c_pair`). Step 5 is done, apart from a FACTS check
+  of the 250 kbit/s row.
 - **N = 2 and the bench**: CAN takes both threads of both cores, so a
   concurrent CAN + song + OLED run needs 3 cores. Put to Ahan.
 - Use `/Users/ahanshah/Desktop/loom/.venv/bin/python3` for pytest:
