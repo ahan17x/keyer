@@ -864,3 +864,6 @@ Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
   and the chip are fine. `BridgeTransport.xfer` now keeps at most 32 bytes
   in flight. test_keyerhost passes 28 of 28; the cocotb bridge test passes
   2 of 2 (8 minutes). On the bench: `selftest passed, ISA version 3`.
+- 2.6: the WS2812 stick on 5 V (J3-11), with DIN on J5-5 and GND on J5-3.
+  All 8 LEDs red, then 0-2 blue and the rest off, as expected, with no
+  flicker. The 3.3 V data level was enough here.

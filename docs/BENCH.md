@@ -218,6 +218,14 @@ You should see `leds: frame sent (00)`; first all 8 LEDs dim red, then
 LEDs 0-2 dim blue and the rest off. Colours are green, red, blue (the
 WS2812's order). Wrong colours or flicker: see 1.1.
 
+**Result, 2026-12-14:** the stick is wired with GND on J5-3 and DIN on
+J5-5. Its 5V comes from J3-11 through a breadboard row, because the stick's
+wires end in male pins. Both frames gave `leds: frame sent (00)`. First all
+8 LEDs showed red, already fairly bright at 8 of 255; then LEDs 0-2 showed
+blue and the other 5 were off. The colours were right and there was no
+flicker, so the 3.3 V data into a 5 V stick (1.1) worked here without a
+level shifter.
+
 ### 2.7 Buzzer tone
 
 ```sh
