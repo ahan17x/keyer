@@ -302,3 +302,20 @@ def test_sigrok_decodes_the_arbitration(tmp_path):
     assert [ln for ln in lines if ln.startswith("ACK slot")] == ["ACK slot: ACK"] * 2, res
     crcs = [int(ln.split("0x")[1], 16) for ln in lines if ln.startswith("CRC-15 sequence")]
     assert crcs == [pc.crc15(pc.frame_fields(*f)[:-15]) for f in (a, b)], res
+
+
+def test_pair_on_the_keyer_n_model():
+    """can_host.pair, the board's two-tile exchange (BENCH 5), on the Keyer-N
+    model through the same host code: 0x244 from tile 0 wins, 0x245 from
+    tile 1 retries, both tiles record both frames."""
+    import keyerhost
+    import keyersim_n
+    from can_host import pair
+    m = keyersim_n.KeyerN(n=2)
+    t = keyersim_n.ModelTransport(m, half=4)
+    keyerhost.run_sync(t.reset())
+    frames = [[(0x244, b"\x01\x02\x03")], [(0x245, b"\xAA")]]
+    got = keyerhost.run_sync(pair(t, frames))
+    for recs, _ in got:
+        assert [(r["id"], r["data"], r["ok"]) for r in recs] == [(0x244, b"\x01\x02\x03", True), (0x245, b"\xAA", True)]
+    assert got[0][1] == [1] and got[1][1] == [2, 1]
