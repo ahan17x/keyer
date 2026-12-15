@@ -238,9 +238,17 @@ level shifter.
 .venv/bin/python tools/bench.py --serial PORT tone
 .venv/bin/python tools/bench.py --serial PORT tone --hz 523.25 --seconds 1
 ```
-You should see `tone: 440.000 Hz for 2.00 s` and hear A4 for 2 s, then
-`tone: 523.250 Hz for 1.00 s` and hear C5. The frequency printed is the
-exact one the firmware's timer gives.
+You should see `tone: 440.001 Hz for 2.00 s` and hear A4 for 2 s, then
+`tone: 523.253 Hz for 1.00 s` and hear C5. The frequency printed is the
+exact one the firmware's timer gives (a whole number of cycles per half
+period, so not exactly the one asked for). "the host fell behind (E1)"
+means a segment was late; see BUGS 83.
+
+**Result, 2026-12-14:** the 3-pin buzzer module, wired S to J5-7, + to J5-2
+and - to J5-4. The first run gave "the host fell behind (E1)" for both
+tones: bench.py started the thread before pushing the tone (BUGS 83). Fixed
+in bench.py. Then `tone: 440.001 Hz for 2.00 s` and `tone: 523.253 Hz for
+1.00 s`, and both tones were heard, clearly louder than blinky's clicks.
 
 ### 2.8 One AD3 capture, decoded in WaveForms
 

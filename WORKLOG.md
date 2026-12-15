@@ -870,3 +870,7 @@ Nothing under `src/`, `info.yaml`, `src/config.json` or `macro/` changed
 - 2.5: the SSD1306 at 0x3C on J4 (SCL J4-7, SDA J4-8). 10 writes were
   ACKed and HELLO KEYER showed on the top line with the default settings.
   Keyer's I2C firmware (fw/i2c_master.s) works on a real device.
+- 2.7: the buzzer module on J5-7 (+ on J5-2, - on J5-4). The first run
+  flagged E1: bench.py started the thread before pushing (BUGS 83, fixed,
+  test_bench 8 of 8). Then 440.001 Hz for 2 s and 523.253 Hz for 1 s, both
+  heard and clearly louder than the clicks.

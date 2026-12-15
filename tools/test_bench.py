@@ -119,3 +119,33 @@ def test_tone_stream_on_the_melody_firmware(hz, seconds):
     assert abs(1200 * __import__("math").log2(f / hz)) < 1.0
     assert outbox(m, 1) == [0]
     assert prev[0] == 0                      # ends low
+
+
+class _Recorder:
+    """A host that records the calls run_on_chip makes."""
+
+    def __init__(self):
+        self.calls = []
+
+    def __getattr__(self, name):
+        async def call(*args, **kw):
+            self.calls.append((name,) + args)
+            return [0]
+        return call
+
+
+@pytest.mark.parametrize("n", [7, 16, 40])
+def test_run_on_chip_fills_the_inbox_before_the_start(n):
+    """BUGS 83: the thread starts only once the inbox holds the start of the
+    stream (all of it, if it fits), so over the serial link the first tone
+    segment is not late."""
+    import keyerhost as kh
+    h = _Recorder()
+    stream = list(range(n))
+    kh.run_sync(bench.run_on_chip(h, "melody.s", 1, stream, 1, pc="t1_init"))
+    names = [c[0] for c in h.calls]
+    pushes = [c for c in h.calls if c[0] == "push"]
+    assert names.index("push") < names.index("run")
+    assert pushes[0][2] == stream[:min(n, kh.FIFO_DEPTH)]
+    assert sum((c[2] for c in pushes), []) == stream
+

@@ -186,8 +186,11 @@ def _program(name):
 
 
 async def run_on_chip(host, fw, tid, stream, done_bytes, pc=None):
-    """Reset, load fw, start thread tid (at its label pc), push the stream,
-    then pop done_bytes completion bytes. Returns them."""
+    """Reset, load fw, fill thread tid's inbox with the start of the stream,
+    start the thread (at its label pc), push the rest, then pop done_bytes
+    completion bytes. Returns them. The inbox is filled before the start
+    because melody.s flags a segment that is not there when due (0xE1): a
+    thread started first would wait for the serial link (BUGS 83)."""
     import keyerhost as kh
     words, syms = _program(fw)
     await host.reset()
@@ -195,8 +198,11 @@ async def run_on_chip(host, fw, tid, stream, done_bytes, pc=None):
     await host.load_program(words)
     if pc is not None:
         await host.set_pc(tid, syms[pc])
+    first = min(len(stream), kh.FIFO_DEPTH)
+    await host.push(tid, stream[:first])
     await host.run(1 << tid)
-    await host.push(tid, stream)
+    if first < len(stream):
+        await host.push(tid, stream[first:])
     got = await host.pop(tid, done_bytes, wait=True)
     await host.stop()
     return got
