@@ -4,5 +4,6 @@
  {"run": 49688109553, "note": "N = 2, 60 MHz, D-068 first try: tile 1 SRAM at x 273.12 (2be6539)"},
  {"run": 49688139810, "note": "N = 3, 60 MHz, SRAMs at x 3.36, 273.12, 542.88 (903f292)"},
  {"run": 49701370194, "note": "N = 2, 60 MHz, D-068 second try: tile 1 SRAM at x 902.56, post-GRT repair (8a32b94)"},
- {"run": 49716131240, "note": "N = 2, 60 MHz, D-076: wire-length repair 150 um on top of the D-068 second try (8a8981f)"}
+ {"run": 49716131240, "note": "N = 2, 60 MHz, D-076: wire-length repair 150 um on top of the D-068 second try (8a8981f)"},
+ {"run": 49712980251, "note": "N = 3, 60 MHz, SRAMs under each tile (138.24, 812.64, 1352.16), post-GRT repair (f0d0c72)"}
 ]
