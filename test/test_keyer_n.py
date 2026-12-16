@@ -52,6 +52,18 @@ def n3_test(f):
     return t
 
 
+# The N = 8 test (Q23, D-070) runs only in an eight-tile RTL build.
+N8_SKIP = GL or N != 8
+N8_REASON = "needs an eight-tile RTL build (make NCORES=8); this build has %d" % N
+
+
+def n8_test(f):
+    t = cocotb.test(skip=N8_SKIP)(f)
+    if hasattr(cocotb, "skipif"):
+        t = cocotb.skipif(N8_SKIP, reason=N8_REASON)(t)
+    return t
+
+
 class LockstepN:
     """The RTL top and keyersim_n.KeyerN, cycle by cycle (module docstring)."""
 
@@ -573,3 +585,30 @@ async def test_n3_can_tiles_0_2_uart_tile_1(dut):
     during = [c for c in uart.dec.starts if c0 <= c <= c1]
     assert len(during) >= 3, (uart.dec.starts, c0, c1, t_run)
     assert lsn.ls[1].retired > 1000, lsn.ls[1].retired
+
+
+@n8_test
+async def test_n8_miso_in_the_cycle_that_acts_on_csn_high(dut):
+    """Q23 (SEMANTICS 10.1, D-070), in an eight-tile build (make NCORES=8),
+    in lockstep: the front end's MISO carries data up to and including the
+    cycle that acts on CS_n high and is 0 from the next. Only here can a
+    front-end byte have bit 7 set (a pin given to tile 7), so a read of OWN
+    that stops just before such a byte leaves its MSB on MISO, loaded by
+    the last SCK fall, in that acting cycle. uo[0] is compared every cycle,
+    so the model and the RTL must agree on it; reads of every length 1 to
+    14, against a table that alternates bit 7."""
+    pads = await start(dut)
+    spi = SpiMaster(dut, pads, half=4)
+    lsn = LockstepN(dut, pads)
+    own = [0x80 if i % 2 else 0x01 for i in range(14)]   # odd pins to tile 7 alone
+    own[13] = 0x81                                       # the last pin shared by tiles 0 and 7
+
+    async def host():
+        assert await spi.read(R_MCID, 3) == [8, 1, 0]
+        await spi.write(R_OWN, own)
+        for k in range(1, 15):
+            got = await spi.read(R_OWN, k)
+            assert got == own[:k], (k, got)
+        await spi.write(R_OWN, [0x01] * 14)
+
+    await with_host(lsn, host(), extra=50)
