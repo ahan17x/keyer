@@ -22,15 +22,29 @@ run "ISA table self-check and header freshness" bash -c '
   { echo "src/keyer_isa.vh is stale: run python3 tools/keyer_isa.py --vh > src/keyer_isa.vh"; exit 1; }'
 # D-062's frozen modules changed on purpose in stage 1 (D-071, D-072): the
 # 0.7 tile is held to the 0.6.1 one by the SEMANTICS 17 lineage proof in the
-# formal section below (formal/lineage_s1.sh), and formal/legacy_s0 must
-# still be branch multi's tile (when multi is in the checkout).
-if git rev-parse -q --verify "multi^{commit}" >/dev/null; then
-  run "formal/legacy_s0 equals branch multi's tile (SEMANTICS 17)" bash formal/legacy_s0/make.sh --check
+# formal section below (formal/lineage_s1.sh). The 0.6.1 tile itself is
+# src/keyer_s0_* (the 256-word tile of SEMANTICS 19, D-085): byte for byte
+# tag keyer-s0's tile with the keyer_s0_ rename. A shallow clone (the check
+# workflow) has no tags, so the tag is fetched from origin when absent.
+if ! git rev-parse -q --verify "keyer-s0^{commit}" >/dev/null; then
+  git fetch -q --depth=1 origin refs/tags/keyer-s0:refs/tags/keyer-s0 2>/dev/null || true
+fi
+HAVE_S0_TAG=0
+git rev-parse -q --verify "keyer-s0^{commit}" >/dev/null && HAVE_S0_TAG=1
+if [ $HAVE_S0_TAG = 1 ]; then
+  run "src/keyer_s0_* equal tag keyer-s0's tile, renamed (SEMANTICS 19, D-085)" bash formal/legacy_s0/make.sh --check
+else
+  echo; echo "(src/keyer_s0_* check skipped: no tag keyer-s0 in this checkout and none fetched)"
 fi
 run "Python tests (assembler, ISS, firmware on the ISS)" python3 -m pytest tools/ -q
 run "Firmware assembles" bash -c 'for f in fw/*.s; do python3 tools/keyerasm.py "$f" -o /dev/null >/dev/null || exit 1; done; echo ok'
-run "Verilator lint" verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-UNUSEDSIGNAL -Isrc src/RM_IHPSG13_1P_512x16_c2_bm_bist.v src/keyer_fifo.v src/keyer_imem.v src/keyer_pins.v src/keyer_core.v src/keyer_host.v src/keyer_capture.v src/keyer_ser.v src/keyer_tile.v src/keyer_front.v src/keyer_xbar.v src/tt_um_ahan17x_keyer.v --top-module tt_um_ahan17x_keyer
-run "Icarus compile" iverilog -g2005 -I src -o /dev/null src/RM_IHPSG13_1P_512x16_c2_bm_bist.v src/keyer_fifo.v src/keyer_imem.v src/keyer_pins.v src/keyer_core.v src/keyer_host.v src/keyer_capture.v src/keyer_ser.v src/keyer_tile.v src/keyer_front.v src/keyer_xbar.v src/tt_um_ahan17x_keyer.v
+# Every RTL source of the chip: the two SRAM blackboxes, the 0.7 tile, keyer-s0's
+# tile (keyer_s0_*, SEMANTICS 19), front end, crossbar, top.
+RTL="src/RM_IHPSG13_1P_512x16_c2_bm_bist.v src/RM_IHPSG13_1P_256x16_c2_bm_bist.v src/keyer_fifo.v src/keyer_imem.v src/keyer_pins.v src/keyer_core.v src/keyer_host.v src/keyer_capture.v src/keyer_ser.v src/keyer_tile.v src/keyer_s0_fifo.v src/keyer_s0_imem.v src/keyer_s0_pins.v src/keyer_s0_core.v src/keyer_s0_host.v src/keyer_s0_capture.v src/keyer_s0_ser.v src/keyer_s0_tile.v src/keyer_front.v src/keyer_xbar.v src/tt_um_ahan17x_keyer.v"
+run "Verilator lint" verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-UNUSEDSIGNAL -Isrc $RTL --top-module tt_um_ahan17x_keyer
+run "Verilator lint, the hybrid (NCORES=3 MEM512=1: tiles 1 and 2 keyer-s0's)" verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-UNUSEDSIGNAL -Isrc -GNCORES=3 -GMEM512=1 $RTL --top-module tt_um_ahan17x_keyer
+run "Icarus compile" iverilog -g2005 -I src -o /dev/null $RTL
+run "Icarus compile, the hybrid" iverilog -g2005 -I src -Ptt_um_ahan17x_keyer.NCORES=3 -Ptt_um_ahan17x_keyer.MEM512=1 -s tt_um_ahan17x_keyer -o /dev/null $RTL
 run "Serializer unit bench (test/ser_unit, no golden model)" bash test/ser_unit/run.sh
 
 if [ "${1:-}" != "quick" ]; then
@@ -63,6 +77,14 @@ if [ "${1:-}" != "quick" ]; then
     fi
     run "formal: crossbar (N = 2, 3, 8)" bash -c 'cd formal && rm -rf xbar xbar_n2 xbar_n3 xbar_n8 && out=$(yowasp-sby -f xbar.sby 2>&1); echo "$out" | grep -E "DONE"; [ "$(echo "$out" | grep -c "DONE (PASS")" -eq 3 ]'
     run "formal: SEMANTICS 17 lineage, 0.7 tile against 0.6.1 (bmc + prove)" bash formal/lineage_s1.sh all
+    # SEMANTICS 19 (D-085): the 256-word tile the hybrid top builds
+    # (NCORES=3 MEM512=1) against tag keyer-s0's keyer_tile, every output and
+    # every flop, unbounded (Yosys equiv_*). About 2 min.
+    if [ $HAVE_S0_TAG = 1 ]; then
+      run "formal: a 256-word tile equals keyer-s0's tile (SEMANTICS 19)" bash formal/legacy_s0/equiv.sh
+    else
+      echo; echo "(formal: 256-word tile equivalence skipped, no tag keyer-s0)"
+    fi
     # SEMANTICS 18.4's first bullet with the front end in the proof: every
     # PASS/LOOP enable 0 gives keyer-s0's pads (MISO excepted during reads
     # of 0x73-0x75), the host unconstrained. abc pdr, about 1.5 min in all.
