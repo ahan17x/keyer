@@ -3,6 +3,7 @@ __pycache__/
 test/sim_build/
 test/results.xml
 test/results_n3.xml
+test/results_hyb.xml
 test/*.fst
 test/*.vcd
 *.hex
@@ -19,6 +20,7 @@ formal/*.out
 .venv/
 test/make.log
 test/make_n3.log
+test/make_hyb.log
 .DS_Store
 formal/fifo/
 formal/capture/
