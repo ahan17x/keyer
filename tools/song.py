@@ -4,10 +4,10 @@ line and the WS2812 stick following it; fw/song.s, streamed over the Tang
 Primer 25K bridge. Then the AD3's capture turned back into a .mid and
 checked against the plan and the file.
 
-    python3 tools/song.py plan SONG.mid [--plan-out plan.json]   what will happen, and when
+    python3 tools/song.py plan SONG.mid [--plan-out plan.json] [--seconds S]   what will happen, and when
     python3 tools/song.py feed SONG.mid [--tx-ms 6.3]            the host feed model: slack per event
     python3 tools/song.py play --serial PORT SONG.mid [--plan-out plan.json]
-    python3 tools/song.py check CAPTURE.csv --plan plan.json -o out.mid [--wav buz.wav]
+    python3 tools/song.py check CAPTURE.csv --plan plan.json -o out.mid [--wav buz.wav] [--midi-ch none]
 
 plan, feed and play take --clock HZ, the chip's clock (60 MHz by default,
 the hardened clock, DECISIONS D-066): the firmware is assembled with
@@ -468,11 +468,36 @@ def setup_in_lead(messages, lead_s=LEAD_S, step_s=SETUP_STEP_S):
     return moved + [x for x in messages if not (x[1] == k0 and x[2][0] >> 4 not in (0x8, 0x9))], len(setup)
 
 
-def plan_file(path, lead_s=LEAD_S):
+def first_seconds(messages, seconds):
+    """The messages before `seconds` into the song, and a Note-Off at
+    `seconds` for every note still sounding then (the drums' notes are left
+    alone: a trimmed file has no Note-Offs on that channel). For a run of
+    part of a song (tools/bench_multi.py, plan --seconds)."""
+    kept = [x for x in messages if x[0] < seconds]
+    open_ = {}
+    for _, _, b in kept:
+        kind = b[0] >> 4
+        if kind not in (0x8, 0x9) or (b[0] & 15) == DRUM_CH:
+            continue
+        key = (b[0] & 15, b[1])
+        if kind == 0x9 and b[2] > 0:
+            open_[key] = open_.get(key, 0) + 1
+        elif open_.get(key):
+            open_[key] -= 1
+    tick = kept[-1][1] if kept else 0
+    offs = [(float(seconds), tick, [0x80 | ch, key, 0])
+            for (ch, key), n in sorted(open_.items()) for _ in range(n)]
+    return kept + offs
+
+
+def plan_file(path, lead_s=LEAD_S, seconds=None):
     """Plan a .mid as it is (trim it first with the trim command). The
-    buzzer plays the top line of every channel but the drums."""
+    buzzer plays the top line of every channel but the drums. seconds: only
+    the first that many seconds of the song (first_seconds)."""
     with open(path, "rb") as f:
         song = read_messages(f.read())
+    if seconds is not None:
+        song["messages"] = first_seconds(song["messages"], seconds)
     msgs, moved = setup_in_lead(song["messages"], lead_s)
     pitched = [x for x in msgs if (x[2][0] & 15) != DRUM_CH]
     plan = plan_safe(msgs, top_line(notes_of(pitched)), lead_s)
@@ -595,32 +620,75 @@ def feed_model(plan, tx_s=0.0063, phase=0.0):
     return slack, late
 
 
-async def play(host, plan, log=print, clock=time.time):
-    """Load, fill both inboxes, start both threads in one CTRL write, then
-    loop as feed_model does: each loop writes whole events into the space
-    the last read showed (less what was written since) and reads the
-    levels again, in one batch. Returns the flags the threads pushed:
-    {0: [...], 1: [...]}; [0] each when all was on time. clock gives the
-    seconds that the 10 s give-up is measured in (a model's own time in
-    the tests)."""
-    import bench
-    import keyerhost as kh
-    words, syms = bench._program("song.s", plan["clock_hz"])
-    await host.reset()
-    await host.stop()
-    await host.load_program(words)
-    await host.set_pc(1, syms["t1_init"])
-    q = _queues(plan)
-    sent = {}
-    for tid in (0, 1):
-        sent[tid] = _pick(q[tid], 0, PIPE)
-        await host.write(kh.R_INBOX0 + 2 * tid, sum((e for e, _ in q[tid][:sent[tid]]), []))
-    lv = await host.levels()
-    await host.run(3)
-    t0 = clock()
-    flags = {0: [], 1: []}
-    total, shown = len(q[0]) + len(q[1]), 0
-    while sent[0] < len(q[0]) or sent[1] < len(q[1]) or not (0 in flags[0] and 0 in flags[1]):
+def op_bytes(ops):
+    """Request bytes of register ops ("w", reg, data) / ("r", reg, n) on the
+    bridge: 'X', the length (two bytes), the command, then one byte per
+    data byte (keyerhost.bridge_xfer_request)."""
+    return sum(4 + (len(a) if op == "w" else a) for op, _, a in ops)
+
+
+class SongFeed:
+    """`play` in pieces, so another tool can run the song on one tile of a
+    Keyer-N chip and carry its own register ops in the song loop's round
+    trips (tools/bench_multi.py). `host` is anything with KeyerHost's
+    stop, load_program, set_pc, write, levels and batch; its transactions
+    go to whichever tiles are selected, so a caller that selects other
+    tiles in between must select the song's tile again before the next
+    call. The order of calls:
+
+        feed = SongFeed(host, plan)
+        await feed.load()          # stop, program, PC1
+        await feed.prefill()       # both inboxes, then a levels read
+        (start both threads in one CTRL write; play: host.run(3))
+        feed.started()
+        while not feed.finished():
+            extra_results = await feed.step(extra)
+            if feed.gave_up():
+                break
+
+    step() makes one loop of `play`: the song's writes and outbox reads and
+    a levels read, then the caller's ops, all in one batch (one round trip
+    of the serial link). `extra(room)`, if given, returns the ops to append,
+    their request bytes at most `room` (BATCH_MAX less the song's own:
+    op_bytes), so a loop never grows past what the plan's FEED_TX_MAX was
+    measured with; step() returns their results."""
+
+    def __init__(self, host, plan, log=print, clock=time.time):
+        self.host, self.plan, self.log, self.clock = host, plan, log, clock
+        self.q = _queues(plan)
+        self.sent = {0: 0, 1: 0}
+        self.flags = {0: [], 1: []}
+        self.lv = None
+        self.t0 = None
+        self.steps = 0
+        self.total, self.shown = len(self.q[0]) + len(self.q[1]), 0
+
+    async def load(self):
+        import bench
+        words, syms = bench._program("song.s", self.plan["clock_hz"])
+        await self.host.stop()
+        await self.host.load_program(words)
+        await self.host.set_pc(1, syms["t1_init"])
+
+    async def prefill(self):
+        import keyerhost as kh
+        q = self.q
+        for tid in (0, 1):
+            self.sent[tid] = _pick(q[tid], 0, PIPE)
+            await self.host.write(kh.R_INBOX0 + 2 * tid, sum((e for e, _ in q[tid][:self.sent[tid]]), []))
+        self.lv = await self.host.levels()
+
+    def started(self):
+        self.t0 = self.clock()
+
+    def finished(self):
+        q, sent, flags = self.q, self.sent, self.flags
+        return not (sent[0] < len(q[0]) or sent[1] < len(q[1]) or not (0 in flags[0] and 0 in flags[1]))
+
+    def song_ops(self):
+        """The song's ops of the next loop (it marks the events as sent)."""
+        import keyerhost as kh
+        q, sent, lv = self.q, self.sent, self.lv
         w = _loop_writes(q, sent, {tid: PIPE - lv[2 * tid] for tid in (0, 1)})
         ops = [("w", kh.R_INBOX0 + 2 * tid, sum((e for e, _ in q[tid][sent[tid]:j]), []))
                for tid, j in w.items()]
@@ -628,20 +696,56 @@ async def play(host, plan, log=print, clock=time.time):
             sent[tid] = j
         # outbox bytes (flags, rare) are read in the same batch, after the writes
         outs = [("r", kh.R_OUTBOX0 + 2 * tid, lv[1 + 2 * tid]) for tid in (0, 1) if lv[1 + 2 * tid]]
-        res = await host.batch(ops + outs + [("r", kh.R_LEVELS, 4)])
-        for (_, reg, _), got in zip(outs, res[len(ops):]):
-            flags[(reg - kh.R_OUTBOX0) // 2] += got
-        lv = res[-1]
-        done = sent[0] + sent[1]
-        if done * 10 // total > shown:
-            shown = done * 10 // total
-            log("  %3d%% sent, %.0f s, late flags %s" % (shown * 10, clock() - t0,
-                {t: [hex(x) for x in f if x] for t, f in flags.items()}))
-        if clock() - t0 > plan["end"] / plan["clock_hz"] + 10:
-            log("  no end flag 10 s after the planned end")
+        return ops + outs + [("r", kh.R_LEVELS, 4)]
+
+    def take(self, ops, res):
+        """The results of song_ops()' ops."""
+        import keyerhost as kh
+        for (op, reg, _), got in zip(ops, res):
+            if op == "r" and reg in (kh.R_OUTBOX0, kh.R_OUTBOX1):
+                self.flags[(reg - kh.R_OUTBOX0) // 2] += got
+        self.lv = res[len(ops) - 1]
+        self.steps += 1
+        done = self.sent[0] + self.sent[1]
+        if done * 10 // self.total > self.shown:
+            self.shown = done * 10 // self.total
+            self.log("  %3d%% sent, %.0f s, late flags %s" % (self.shown * 10, self.clock() - self.t0,
+                     {t: [hex(x) for x in f if x] for t, f in self.flags.items()}))
+
+    async def step(self, extra=None):
+        ops = self.song_ops()
+        more = list(extra(BATCH_MAX - op_bytes(ops))) if extra is not None else []
+        res = await self.host.batch(ops + more)
+        self.take(ops, res[:len(ops)])
+        return res[len(ops):]
+
+    def gave_up(self):
+        if self.clock() - self.t0 > self.plan["end"] / self.plan["clock_hz"] + 10:
+            self.log("  no end flag 10 s after the planned end")
+            return True
+        return False
+
+
+async def play(host, plan, log=print, clock=time.time):
+    """Load, fill both inboxes, start both threads in one CTRL write, then
+    loop as feed_model does: each loop writes whole events into the space
+    the last read showed (less what was written since) and reads the
+    levels again, in one batch. Returns the flags the threads pushed:
+    {0: [...], 1: [...]}; [0] each when all was on time. clock gives the
+    seconds that the 10 s give-up is measured in (a model's own time in
+    the tests). The pieces are SongFeed's."""
+    feed = SongFeed(host, plan, log, clock)
+    await host.reset()
+    await feed.load()
+    await feed.prefill()
+    await host.run(3)
+    feed.started()
+    while not feed.finished():
+        await feed.step()
+        if feed.gave_up():
             break
     await host.stop()
-    return flags
+    return feed.flags
 
 
 # ---- the capture ------------------------------------------------------------------------
@@ -782,8 +886,11 @@ def check_capture(sigs, t_end_ns, plan, midi_ch="0", buz_ch="1", sample_ns=None)
     after that mapping, every buzzer edge too, no framing error after the
     run starts (a reset before it can drop the pin) and the ratio within
     MAX_CLOCK_PPM. sample_ns: the capture's sample period; from the edges
-    (the GCD of their times) if None."""
+    (the GCD of their times) if None. midi_ch None (or "none"): no MIDI
+    was recorded; see check_buzzer_only."""
     import ad3_capture as ad3
+    if midi_ch is None or str(midi_ch).lower() == "none":
+        return check_buzzer_only(sigs, t_end_ns, plan, buz_ch, sample_ns)
     clk_ns = 1e9 / plan["clock_hz"]
     midi_e = ad3.signal(sigs, midi_ch)
     buz_e = ad3.signal(sigs, buz_ch)
@@ -849,6 +956,50 @@ def check_capture(sigs, t_end_ns, plan, midi_ch="0", buz_ch="1", sample_ns=None)
     return rep
 
 
+def check_buzzer_only(sigs, t_end_ns, plan, buz_ch="1", sample_ns=None):
+    """check_capture for a recording without the MIDI pin (the N = 3 bench,
+    tools/bench_multi.py, records CAN, the buzzer and the stick). The
+    capture's time is fitted to the chip's on the buzzer edges instead,
+    the k-th recorded edge against the plan's k-th (the pin idles low
+    until the first tone, so every edge recorded is one of the song's).
+    'ok' when there are as many edges as planned, each within one sample
+    (and a clock cycle) of its planned time after that mapping, and the
+    ratio is within MAX_CLOCK_PPM. The MIDI fields of check_capture's
+    report are 0 or empty; "midi" is False."""
+    import ad3_capture as ad3
+    clk_ns = 1e9 / plan["clock_hz"]
+    buz_e = ad3.signal(sigs, buz_ch)
+    got = [t for t, _ in buz_e[1:]]
+    if sample_ns is None:
+        g = 0
+        for t in got:
+            g = math.gcd(g, int(round(t)))
+        sample_ns = g or clk_ns
+    plan_edges = [(tt["first_edge"] + j * tt["half"]) * clk_ns
+                  for tt in plan["tones"] for j in range(tt["half_periods"])]
+    n = min(len(got), len(plan_edges))
+    xs, ys = plan_edges[:n], got[:n]
+    fit = _clock_fit(xs, ys)
+    chip = fit.to_chip
+    span = xs[-1] if xs else 0.0
+    rep = {"midi": False, "sample_ns": sample_ns, "messages": 0, "planned": 0, "other": [],
+           "mismatch": None, "offset_ns": fit.to_capture(0.0),
+           "clock_ppm": float(fit.ppm(span / 2)),
+           "clock_ppm_range": (float(fit.ppm(0.0)), float(fit.ppm(span))),
+           "bytes_before_run": 0, "midi_max_error_ns": 0.0, "framing_errors": 0,
+           "framing_errors_before_run": 0, "vs_file_ms": (0, 0), "captured": []}
+    rep["buzzer_edges"], rep["buzzer_planned"] = len(got), len(plan_edges)
+    rep["buzzer_max_error_ns"] = (max((abs(chip(y) - x) for x, y in zip(xs, ys)), default=0.0)
+                                  if len(got) == len(plan_edges) else None)
+    tol = sample_ns + clk_ns + 1
+    rep["ok"] = bool(rep["buzzer_max_error_ns"] is not None and rep["buzzer_max_error_ns"] <= tol
+                     and abs(rep["clock_ppm"]) <= MAX_CLOCK_PPM)
+    lead_ns = plan["lead"] * clk_ns
+    rep["buzzer_chip_edges"] = [(chip(t) - lead_ns, v) for t, v in buz_e if chip(t) >= lead_ns]
+    rep["t_end_chip_ns"] = chip(t_end_ns) - lead_ns
+    return rep
+
+
 def render_edges(path, edges_ns, t_end_ns, rate=48000, level=0.35):
     """A WAV of a pin from its edges [(t_ns, level)] (box-filtered, the DC
     taken out: what a buzzer driven by that pin is given)."""
@@ -897,6 +1048,7 @@ def main(argv=None):
     for x in (p, f):
         x.add_argument("--clock", type=float, default=DEFAULT_CLOCK_HZ,
                        help="the chip's clock, Hz (default 60 MHz; the Tang Primer build: 50e6)")
+        x.add_argument("--seconds", type=float, help="plan only the first SECONDS of the song")
     f.add_argument("--tx-ms", type=float, default=6.3, help="one round trip of the bridge (measured: 6.0 median, 6.3 p99)")
     pl = sub.add_parser("play")
     pl.add_argument("song")
@@ -904,12 +1056,13 @@ def main(argv=None):
     pl.add_argument("--plan-out")
     pl.add_argument("--clock", type=float, default=DEFAULT_CLOCK_HZ,
                     help="the chip's clock, Hz (default 60 MHz; the Tang Primer build: 50e6)")
+    pl.add_argument("--seconds", type=float, help="play only the first SECONDS of the song")
     c = sub.add_parser("check")
     c.add_argument("capture")
     c.add_argument("--plan", required=True)
     c.add_argument("-o", "--output", help="the captured MIDI as a .mid")
     c.add_argument("--wav", help="the captured buzzer pin as a WAV")
-    c.add_argument("--midi-ch", default="0")
+    c.add_argument("--midi-ch", default="0", help='the MIDI pin\'s channel; "none": not recorded, check the buzzer only')
     c.add_argument("--buz-ch", default="1")
     a = ap.parse_args(argv)
 
@@ -922,7 +1075,7 @@ def main(argv=None):
         return 0
     if a.cmd in ("plan", "feed", "play"):
         set_clock(a.clock)
-        plan = plan_file(a.song)
+        plan = plan_file(a.song, seconds=a.seconds)
         print(summary(plan))
         if getattr(a, "plan_out", None):
             with open(a.plan_out, "w") as fh:
@@ -955,15 +1108,20 @@ def main(argv=None):
         rep = check_capture(sigs, t_end, plan, a.midi_ch, a.buz_ch)
         print("sample period %.0f ns; the board's clock vs the AD3's: %+.2f ppm at the start, %+.2f at "
               "the end (corrected for below)" % (rep["sample_ns"], *rep["clock_ppm_range"]))
-        print("MIDI: %d of %d messages, framing errors %d, other bytes %d, first mismatch %s; "
-              "before the run started (the reset): %d framing errors, %d bytes, not counted"
-              % (rep["messages"], rep["planned"], rep["framing_errors"], len(rep["other"]), rep["mismatch"],
-                 rep["framing_errors_before_run"], rep["bytes_before_run"]))
-        print("MIDI start vs plan: worst %.1f us; plan vs file: %.3f to +%.3f ms"
-              % (rep["midi_max_error_ns"] / 1e3, *rep["vs_file_ms"]))
+        if rep.get("midi", True):
+            print("MIDI: %d of %d messages, framing errors %d, other bytes %d, first mismatch %s; "
+                  "before the run started (the reset): %d framing errors, %d bytes, not counted"
+                  % (rep["messages"], rep["planned"], rep["framing_errors"], len(rep["other"]), rep["mismatch"],
+                     rep["framing_errors_before_run"], rep["bytes_before_run"]))
+            print("MIDI start vs plan: worst %.1f us; plan vs file: %.3f to +%.3f ms"
+                  % (rep["midi_max_error_ns"] / 1e3, *rep["vs_file_ms"]))
+        else:
+            print("MIDI: not recorded (--midi-ch none); the clock fit is on the buzzer edges")
         print("buzzer: %d of %d edges, worst %s us" % (rep["buzzer_edges"], rep["buzzer_planned"],
               None if rep["buzzer_max_error_ns"] is None else round(rep["buzzer_max_error_ns"] / 1e3, 2)))
-        if a.output:
+        if a.output and not rep.get("midi", True):
+            print("no MIDI recorded: %s not written" % a.output)
+        elif a.output:
             tempo = plan["tempos"][0][1] if plan.get("tempos") else 500000
             write_mid(a.output, rep["captured"], plan.get("division", 480), tempo)
             print("wrote %s (%d messages, on the chip's clock)" % (a.output, len(rep["captured"])))
