@@ -60,23 +60,22 @@ module keyer_host (
     input  wire [7:0]  uio_out,
     input  wire [7:0]  uio_oe,
     // capture and replay (SEMANTICS 10.3, 10.4, 14): one-cycle write pulses
-    // landing at the end of the cycle, like RUN; two-byte registers pulse
-    // once, after byte 1, with {byte 1, byte 0}. CAP_BUF and REP_BUF pulse
-    // again after byte 2 (*_buf_hi_we) with bit 0 = base[8], bit 1 = len[8];
-    // the byte-1 pulse writes {0, byte} to base and length (spec question Q27)
+    // landing at the end of the cycle, like RUN. CAP_CFG pulses once, after
+    // byte 1, with {byte 1, byte 0} (Q17). CAP_BUF and REP_BUF pulse after
+    // each of bytes 0, 1 and 2 with the byte and its index buf_idx, which
+    // keyer_capture applies as the 10.3 table says (byte 0 base, byte 1
+    // length, byte 2 bit 8 of both)
     output reg         cr_ctrl_we,
     output wire [7:0]  cr_ctrl_val,
     output reg         cap_cfg_we,
     output wire [15:0] cap_cfg_val,
     output reg         cap_buf_we,
-    output wire [15:0] cap_buf_val,
-    output reg         cap_buf_hi_we,
+    output wire [7:0]  cap_buf_val,     // the byte, with buf_idx
     output reg         rep_cfg_we,
     output wire [7:0]  rep_cfg_val,
     output reg         rep_buf_we,
-    output wire [15:0] rep_buf_val,
-    output reg         rep_buf_hi_we,
-    output wire [1:0]  buf_hi_val,      // {len[8], base[8]} with *_buf_hi_we
+    output wire [7:0]  rep_buf_val,
+    output reg  [1:0]  buf_idx,         // data byte 0, 1 or 2 of CAP_BUF / REP_BUF
     input  wire [7:0]  cr_status,       // CR_CTRL read (14.8)
     input  wire [17:0] cr_count,        // CR_COUNT read {rep_k[8:0], cap_w[8:0]}
     input  wire [15:0] cap_cfg_rd,
@@ -242,9 +241,8 @@ module keyer_host (
     assign cr_ctrl_val = wdata_q;
     assign rep_cfg_val = wdata_q;
     assign cap_cfg_val = {wdata_q, imem_lo};
-    assign cap_buf_val = {wdata_q, imem_lo};
-    assign rep_buf_val = {wdata_q, imem_lo};
-    assign buf_hi_val  = wdata_q[1:0];
+    assign cap_buf_val = wdata_q;
+    assign rep_buf_val = wdata_q;
 
     wire data_done = byte_done && !cmd_phase;
     wire cmd_done  = byte_done && cmd_phase;
@@ -256,13 +254,13 @@ module keyer_host (
             imem_we <= 1'b0; imem_re <= 1'b0; imem_addr_q <= 9'd0; imem_lo <= 8'd0;
             imem_rd_q <= 16'd0; imem_re_d <= 1'b0; irq_en <= 8'd0; wdata_q <= 8'd0;
             cr_ctrl_we <= 1'b0; cap_cfg_we <= 1'b0; cap_buf_we <= 1'b0;
-            rep_cfg_we <= 1'b0; rep_buf_we <= 1'b0; cap_buf_hi_we <= 1'b0; rep_buf_hi_we <= 1'b0;
+            rep_cfg_we <= 1'b0; rep_buf_we <= 1'b0; buf_idx <= 2'd0;
         end else begin
             run_we <= 1'b0; rst_pulse <= 2'b00; pc_we <= 2'b00; inbox_push <= 2'b00;
             outbox_pop <= 2'b00; fifo_clr <= 4'd0; pinmode_we <= 1'b0;
             imem_we <= 1'b0; imem_re <= 1'b0;
             cr_ctrl_we <= 1'b0; cap_cfg_we <= 1'b0; cap_buf_we <= 1'b0;
-            rep_cfg_we <= 1'b0; rep_buf_we <= 1'b0; cap_buf_hi_we <= 1'b0; rep_buf_hi_we <= 1'b0;
+            rep_cfg_we <= 1'b0; rep_buf_we <= 1'b0;
             imem_re_d <= imem_re;
             if (imem_re_d) imem_rd_q <= imem_rdata;
             if (imem_we) imem_addr_q <= imem_addr_q + 9'd1;   // mod 512
@@ -291,15 +289,9 @@ module keyer_host (
                     R_FIFOCLR: if (data_idx == 8'd0) fifo_clr <= rx_byte[3:0];
                     R_CR_CTRL: if (data_idx == 8'd0) cr_ctrl_we <= 1'b1;
                     R_CAP_CFG: if (data_idx == 8'd1) cap_cfg_we <= 1'b1;
-                    R_CAP_BUF: begin
-                        if (data_idx == 8'd1) cap_buf_we <= 1'b1;
-                        if (data_idx == 8'd2) cap_buf_hi_we <= 1'b1;
-                    end
+                    R_CAP_BUF: if (data_idx < 8'd3) begin cap_buf_we <= 1'b1; buf_idx <= data_idx[1:0]; end
                     R_REP_CFG: if (data_idx == 8'd0) rep_cfg_we <= 1'b1;
-                    R_REP_BUF: begin
-                        if (data_idx == 8'd1) rep_buf_we <= 1'b1;
-                        if (data_idx == 8'd2) rep_buf_hi_we <= 1'b1;
-                    end
+                    R_REP_BUF: if (data_idx < 8'd3) begin rep_buf_we <= 1'b1; buf_idx <= data_idx[1:0]; end
                     default: ;
                 endcase
             end

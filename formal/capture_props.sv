@@ -80,7 +80,7 @@
     reg f_dirty;
     always @(posedge clk)
         if (!rst_n) f_dirty <= 1'b0;
-        else f_dirty <= cap_buf_we || cap_buf_hi_we || (f_dirty && !f_arm);
+        else f_dirty <= cap_buf_we || (f_dirty && !f_arm);
 
     // cycles since the last replay apply / since the last capture entry
     reg [12:0] f_el, f_ce;

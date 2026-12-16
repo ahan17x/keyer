@@ -151,10 +151,9 @@ module keyer_tile (
 
     // ---- capture and replay (SEMANTICS 14) -----------------------------------
     wire        host_cr_we, cap_cfg_we, cap_buf_we, rep_cfg_we, rep_buf_we;
-    wire        cap_buf_hi_we, rep_buf_hi_we;
-    wire [1:0]  buf_hi_val;
-    wire [7:0]  host_cr_val, rep_cfg_val;
-    wire [15:0] cap_cfg_val, cap_buf_val, rep_buf_val;
+    wire [1:0]  buf_idx;
+    wire [7:0]  host_cr_val, rep_cfg_val, cap_buf_val, rep_buf_val;
+    wire [15:0] cap_cfg_val;
     wire [7:0]  cr_status, rep_cfg_rd;
     wire [15:0] cap_cfg_rd;
     wire [17:0] cr_count, cap_buf_rd, rep_buf_rd;
@@ -164,10 +163,9 @@ module keyer_tile (
         .level (level), .running (running), .tid (dbg_tid), .host_busy (host_access),
         .host_ctrl_we (host_cr_we), .host_ctrl_val (host_cr_val[3:0]),
         .cap_cfg_we (cap_cfg_we), .cap_cfg_val (cap_cfg_val),
-        .cap_buf_we (cap_buf_we), .cap_buf_val (cap_buf_val), .cap_buf_hi_we (cap_buf_hi_we),
+        .cap_buf_we (cap_buf_we), .cap_buf_val (cap_buf_val),
         .rep_cfg_we (rep_cfg_we), .rep_cfg_val (rep_cfg_val),
-        .rep_buf_we (rep_buf_we), .rep_buf_val (rep_buf_val), .rep_buf_hi_we (rep_buf_hi_we),
-        .buf_hi_val (buf_hi_val),
+        .rep_buf_we (rep_buf_we), .rep_buf_val (rep_buf_val), .buf_idx (buf_idx),
         .core_ctrl_we (core_cr_we), .core_ctrl_val (core_cr_val),
         .mem_we (cr_mem_we), .mem_re (cr_mem_re), .mem_addr (cr_mem_addr),
         .mem_wdata (cr_mem_wdata), .mem_rdata (imem_rdata),
@@ -214,10 +212,9 @@ module keyer_tile (
         .level (level[15:0]), .uo_out (uo_fw), .uio_out (uio_out), .uio_oe (uio_oe),
         .cr_ctrl_we (host_cr_we), .cr_ctrl_val (host_cr_val),
         .cap_cfg_we (cap_cfg_we), .cap_cfg_val (cap_cfg_val),
-        .cap_buf_we (cap_buf_we), .cap_buf_val (cap_buf_val), .cap_buf_hi_we (cap_buf_hi_we),
+        .cap_buf_we (cap_buf_we), .cap_buf_val (cap_buf_val),
         .rep_cfg_we (rep_cfg_we), .rep_cfg_val (rep_cfg_val),
-        .rep_buf_we (rep_buf_we), .rep_buf_val (rep_buf_val), .rep_buf_hi_we (rep_buf_hi_we),
-        .buf_hi_val (buf_hi_val),
+        .rep_buf_we (rep_buf_we), .rep_buf_val (rep_buf_val), .buf_idx (buf_idx),
         .cr_status (cr_status), .cr_count (cr_count),
         .cap_cfg_rd (cap_cfg_rd), .cap_buf_rd (cap_buf_rd),
         .rep_cfg_rd (rep_cfg_rd), .rep_buf_rd (rep_buf_rd)

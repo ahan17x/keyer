@@ -34,15 +34,15 @@ module keyer_capture (
     input  wire [3:0]  host_ctrl_val,
     input  wire        cap_cfg_we,       // CAP_CFG {byte 1, byte 0}
     input  wire [15:0] cap_cfg_val,
-    input  wire        cap_buf_we,       // CAP_BUF {length, base}: bits 7:0, bit 8 cleared
-    input  wire [15:0] cap_buf_val,
-    input  wire        cap_buf_hi_we,    // CAP_BUF byte 2: {len[8], base[8]} = buf_hi_val
+    // CAP_BUF / REP_BUF data byte buf_idx (10.3): 0 base <= {0, byte},
+    // 1 length <= {0, byte}, 2 base[8] <= bit 0 and length[8] <= bit 1
+    input  wire        cap_buf_we,
+    input  wire [7:0]  cap_buf_val,
     input  wire        rep_cfg_we,       // REP_CFG
     input  wire [7:0]  rep_cfg_val,
-    input  wire        rep_buf_we,       // REP_BUF {length, base}: bits 7:0, bit 8 cleared
-    input  wire [15:0] rep_buf_val,
-    input  wire        rep_buf_hi_we,    // REP_BUF byte 2: {len[8], base[8]} = buf_hi_val
-    input  wire [1:0]  buf_hi_val,
+    input  wire        rep_buf_we,
+    input  wire [7:0]  rep_buf_val,
+    input  wire [1:0]  buf_idx,
     // CAPC rs committed by the executing thread
     input  wire        core_ctrl_we,
     input  wire [3:0]  core_ctrl_val,
@@ -83,11 +83,17 @@ module keyer_capture (
                 cap_group <= cap_cfg_val[2:0];  cap_mask  <= cap_cfg_val[7:4];
                 cap_tpat  <= cap_cfg_val[11:8]; cap_tmask <= cap_cfg_val[15:12];
             end
-            if (cap_buf_we) begin cap_base <= {1'b0, cap_buf_val[7:0]}; cap_len <= {1'b0, cap_buf_val[15:8]}; end
-            if (cap_buf_hi_we) begin cap_base[8] <= buf_hi_val[0]; cap_len[8] <= buf_hi_val[1]; end
+            if (cap_buf_we) begin
+                if (buf_idx == 2'd0) cap_base <= {1'b0, cap_buf_val};
+                if (buf_idx == 2'd1) cap_len  <= {1'b0, cap_buf_val};
+                if (buf_idx[1]) begin cap_base[8] <= cap_buf_val[0]; cap_len[8] <= cap_buf_val[1]; end
+            end
             if (rep_cfg_we) begin rep_group <= rep_cfg_val[2:0]; rep_mask <= rep_cfg_val[7:4]; end
-            if (rep_buf_we) begin rep_base <= {1'b0, rep_buf_val[7:0]}; rep_len <= {1'b0, rep_buf_val[15:8]}; end
-            if (rep_buf_hi_we) begin rep_base[8] <= buf_hi_val[0]; rep_len[8] <= buf_hi_val[1]; end
+            if (rep_buf_we) begin
+                if (buf_idx == 2'd0) rep_base <= {1'b0, rep_buf_val};
+                if (buf_idx == 2'd1) rep_len  <= {1'b0, rep_buf_val};
+                if (buf_idx[1]) begin rep_base[8] <= rep_buf_val[0]; rep_len[8] <= rep_buf_val[1]; end
+            end
         end
     end
 
