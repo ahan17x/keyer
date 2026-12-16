@@ -138,6 +138,11 @@
   "//": "to sg13cmos5l_IOPadOut4mA; global placement then stopped on it (RSZ-2001 failed bnet construction).",
   "EXTRA_EXCLUDED_CELLS": ["sg13cmos5l_IOPad*"],
 
+  "//": "D-082: the legaliser may move a cell up to 300 um vertically (default 100). Run 49792973030 (s1, N = 3) left",
+  "//": "two cells overlapping after the post-CTS hold repair (5933 hold buffers, 65.6% to 75.5%; DPL-0033): its search",
+  "//": "reached +/- 26 rows and recovered 2 of 4 stuck cells.",
+  "PL_MAX_DISPLACEMENT_Y": 300,
+
   "//": "D-055 attempt 2: no PNR_CORNERS. In LibreLane 3.1.0rc1 the resizer steps use RSZ_CORNERS or STA_CORNERS and",
   "//": "CTS uses CTS_CORNERS or STA_CORNERS, so they repair at all three corners by default; PNR_CORNERS feeds the other",
   "//": "steps, and three of them break OpenROAD.STAMidPNR (sta/corner.tcl: one corner per process; STA-0103). FACTS T22.",

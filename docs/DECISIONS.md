@@ -2167,3 +2167,30 @@ Rejected:
 keyer-s0 (master) is left as it is. Its netlist has no pad cell and it met
 the merge rule. The line reaches master when stage 1 or stage 2 merges,
 and each stage hardens with it before then.
+
+## D-082 2026-12-16 Claude, under D-068 and D-071: stage 1 at N = 3, legaliser room
+
+Stage 1's second N = 3 run (49792973030, with D-081) stopped in
+`OpenROAD.ResizerTimingPostCTS` after 40 minutes: `[DPL-0033] detailed
+placement checks failed`, one overlap (`clkbuf_leaf_602_clk_regs` on a
+`mux4_1`). The hold repair inserted 5933 buffers, as keyer-s0's did (6111).
+Utilisation went from 65.6% to 75.5% (keyer-s0: 59.5% to 68.5%). The
+512 x 16 SRAMs are 72.56 um taller and the program memory's logic is
+bigger, so stage 1 starts 6 points higher. The negotiation legaliser stalled
+with 4 cells and its diamond search, at +/- 26 rows (`PL_MAX_DISPLACEMENT_Y`
+100 um, the LibreLane default), placed 2 of them.
+
+Two runs in parallel, each changing placement settings only, which D-068
+and D-071 allow:
+- **A, branch `s1`:** `PL_MAX_DISPLACEMENT_Y` 300, so the search reaches about 79 rows.
+- **B, branch `s1-b`:** the same plus `PL_TARGET_DENSITY_PCT` 71. Global
+  placement starts at 68.7% utilisation, and 71 spreads it more evenly
+  before the hold buffers go in.
+
+Stage 1 merges from whichever passes the whole merge rule; if both pass,
+the one with the larger slow-corner setup slack. `s1-b` is deleted after.
+
+Rejected:
+- **A hold margin under 0.1 ns:** it would cut buffers, but it weakens the hold check at the fast corner.
+- **A setup margin under 5 ns (D-051):** the placement estimates run 2.4 to 4.6 ns optimistic.
+- **Moving the SRAMs:** their x stays on the PDN stripe grid that keyer-s0's pdn_check passed.
