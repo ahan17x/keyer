@@ -25,7 +25,8 @@ OK, UNDERRUN = 0x00, 0xFF
 CLK_NS = 20                                 # 50 MHz
 T = wsm.cycles_from_ns(CLK_NS)              # datasheet windows in cycles
 REAL = {"WS_T0H": 400 // CLK_NS, "WS_T1H": 800 // CLK_NS, "WS_BIT": 1250 // CLK_NS // 2 * 2,
-        "WS_RESET": 52000 // CLK_NS}        # 20, 40, 62 cycles; reset 2600 cycles = 52 us
+        "WS_RESET": 52000 // CLK_NS,        # 20, 40, 62 cycles; reset 2600 cycles = 52 us
+        "CLK_HZ": 10**9 // CLK_NS}          # stated, though the four above are set (default 60 MHz, D-066)
 
 
 def load_fw(symbols=None):

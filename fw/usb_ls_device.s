@@ -120,7 +120,7 @@
 ;
 ; Size: 253 words, 85 of them the descriptor table (43 bytes).
 
-.equ CLK_HZ,   50000000
+.equ CLK_HZ,   60000000   ; default the hardened clock (D-066); keyerasm -D sets another (D-063)
 .equ USB_BPS,  1500000  ; low speed, FACTS U1
 .equ BITT,     (CLK_HZ + USB_BPS / 2) / USB_BPS     ; core cycles per bit
 .assert BITT >= 16, "usb_ls_device.s: fewer than 16 cycles per bit (clock below 24 MHz)"

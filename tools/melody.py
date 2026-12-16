@@ -4,15 +4,17 @@ Primer 25K bridge, with the exact cycle of every MIDI start bit and every
 buzzer edge it should produce.
 
     python3 tools/melody.py plan NOTES.txt            what will be played, and when
-    (plan and play take --clock HZ, the chip's clock, 50 MHz by default:
-    the firmware is assembled with CLK_HZ = HZ, DECISIONS D-063)
+    (plan and play take --clock HZ, the chip's clock, 60 MHz by default,
+    the hardened clock, D-066: the firmware is assembled with CLK_HZ = HZ,
+    D-063; the Tang Primer 25K build runs at 50 MHz: --clock 50e6 there)
     python3 tools/melody.py play --serial PORT NOTES.txt [--plan-out plan.json]
     python3 tools/melody.py testnotes -o test.txt     the made-up test sequence
 
 Thread 0 (MIDI on uo3, the WS2812 stick on uo2): a Note-On (9n kk vv, as
 an event that also draws the stick: LEDs 0..k lit, k from the pitch, a
 colour per pitch class) at each onset, a Note-Off (8n kk 40) at each end,
-on a grid of 1600 cycles = one MIDI bit (FACTS M10). Thread 1 (the buzzer,
+on a grid of MIDI_DIV cycles = one MIDI bit (FACTS M10; 1600 at 50 MHz,
+1920 at 60). Thread 1 (the buzzer,
 uo4): a rest segment up to each onset, then a square tone segment of the
 note's frequency, 440 * 2 ** ((n - 69) / 12) Hz (FACTS M25).
 
@@ -26,7 +28,8 @@ makes on the model and compares every edge with the plan, to the cycle:
   FRAME_C   11928   an LED frame drawn at tick F of grid A starts a new grid
                     A' = A + 1600 F + FRAME_C
 
-(the numbers at 50 MHz; set_clock(hz) sets them for another clock: MIDI_DIV
+(the numbers at 50 MHz, where they were measured; set_clock(hz) sets them
+for another clock, and the module sets them for DEFAULT_CLOCK_HZ: MIDI_DIV
 and the WS2812 bit from fw/melody.s assembled with CLK_HZ = hz, and FRAME_C
 moves by 192 times the change of the WS2812 bit, the frame's 8 LEDs of 24
 bits; the offsets in instructions do not move)
@@ -35,8 +38,11 @@ bits; the offsets in instructions do not move)
 
 Quantization: a MIDI message starts on the 32 us grid, so its onset is
 within 16 us of the note's (the grid restarts after each LED frame, at a
-time the plan knows). The buzzer onsets are exact to the cycle (20 ns)
-unless a rest would be shorter than MIN_REST. The tone's half-period is
+time the plan knows). A buzzer onset is within n k cycles of the note's,
+the rounding of the rest of n segments of k ticks of p cycles before it
+(p even): 4 cycles at most at 50 MHz and 6 at 60 for tools/test_melody.py's
+notes; a rest shorter than MIN_REST is dropped (the tone starts late).
+The tone's half-period is
 an even number of cycles (an odd one would put alternate timer ticks on
 the other thread's cycle), which moves the pitch by at most one cycle in
 a half-period: 1731 / half-period cents, 0.07 cent at 1 kHz. Each tone
@@ -59,6 +65,9 @@ sys.path.insert(0, HERE)
 
 import tapmelody  # noqa: E402
 
+DEFAULT_CLOCK_HZ = 60_000_000           # the chip's clock (D-066)
+# CLOCK_HZ, MIDI_DIV and FRAME_C at 50 MHz, where the offsets were measured;
+# set_clock(DEFAULT_CLOCK_HZ), after set_clock below, moves them to the default.
 CLOCK_HZ = 50_000_000
 MIDI_DIV = 1600
 T0_A0, FRAME_C = 17, 11928
@@ -85,6 +94,9 @@ def set_clock(clock_hz):
     CLOCK_HZ, MIDI_DIV = int(clock_hz), syms["MIDI_DIV"]
     FRAME_C = FRAME_C_50 + 192 * (syms["WS_BIT"] - WS_BIT_50)
     return syms
+
+
+set_clock(DEFAULT_CLOCK_HZ)
 
 
 def note_hz(n):
@@ -332,13 +344,15 @@ def main(argv=None):
     p = sub.add_parser("plan", help="print what the notes will play as")
     p.add_argument("notes")
     p.add_argument("-o", "--output", help="write the plan as JSON")
-    p.add_argument("--clock", type=float, default=50e6, help="the chip's clock, Hz (default 50 MHz)")
+    p.add_argument("--clock", type=float, default=DEFAULT_CLOCK_HZ,
+                   help="the chip's clock, Hz (default 60 MHz; the Tang Primer build: 50e6)")
     pl = sub.add_parser("play", help="play the notes on the board")
     pl.add_argument("notes")
     pl.add_argument("--serial", required=True)
     pl.add_argument("--plan-out", help="write the plan as JSON (for ad3_report.py)")
     pl.add_argument("--no-leds", action="store_true")
-    pl.add_argument("--clock", type=float, default=50e6, help="the chip's clock, Hz (default 50 MHz)")
+    pl.add_argument("--clock", type=float, default=DEFAULT_CLOCK_HZ,
+                   help="the chip's clock, Hz (default 60 MHz; the Tang Primer build: 50e6)")
     t = sub.add_parser("testnotes", help="write the made-up test sequence")
     t.add_argument("-o", "--output", required=True)
     a = ap.parse_args(argv)
@@ -357,7 +371,7 @@ def main(argv=None):
     if a.cmd == "plan":
         return 0
     import keyerhost as kh
-    host = kh.KeyerHost(kh.SerialTransport(a.serial), poll_limit=200000)
+    host = kh.KeyerHost(kh.SerialTransport(a.serial, clock_hz=plan["clock_hz"]), poll_limit=200000)
     flags = kh.run_sync(play(host, plan))
     bad = [b for b in flags[0] + flags[1] if b]
     print("flags: thread 0 %s, thread 1 %s" % (flags[0], flags[1]))

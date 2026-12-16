@@ -14,7 +14,8 @@
 ; CRC-32, receiver off, pair 0.
 ;
 ; Clock. CLK_HZ (set at load time: keyerasm -D CLK_HZ=..., DECISIONS D-063;
-; the default here is 40 MHz) must make a half-bit (50 ns) a whole number
+; the default is 60 MHz, the hardened clock, D-066; it was 40 MHz before
+; D-066) must make a half-bit (50 ns) a whole number
 ; of cycles: SYMT = CLK_HZ / 20 MHz. 40 MHz: SYMT = 2. 20 MHz: SYMT = 1,
 ; and every byte still fits its 8 slots (below). 60 MHz: SYMT = 3, 24
 ; slots a byte (docs/SERIALIZER.md 5); the link pulse is then 4 cycles,
@@ -121,7 +122,7 @@
 ;
 ; Size: 88 words.
 
-.equ CLK_HZ,     40000000           ; core clock
+.equ CLK_HZ,     60000000   ; default the hardened clock (D-066); keyerasm -D sets another (D-063)
 .equ CLK_KHZ,    CLK_HZ / 1000
 .equ SYMT,       CLK_HZ / 20000000  ; cycles per half-bit: 1, 2, 3 at 20, 40, 60 MHz
 .assert SYMT * 20000000 == CLK_HZ, "eth_10bt_tx.s: 10BASE-T needs a clock that is a multiple of 20 MHz (a 50 ns half-bit)"

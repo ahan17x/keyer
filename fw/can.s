@@ -53,7 +53,7 @@
 ; (34 + 8 * min(DLC, 8)), r6 the bit being sent (0, 1, or 3 for the CRC
 ; delimiter) or RX while receiving, r7 the bus bit or the next bit to send.
 
-.equ CLK_HZ, 50000000
+.equ CLK_HZ, 60000000   ; default the hardened clock (D-066); keyerasm -D sets another (D-063)
 .equ CAN_BPS, 250000
 .equ CAN_DIV, 2
 .equ CAN_BIT, CLK_HZ / CAN_DIV / CAN_BPS

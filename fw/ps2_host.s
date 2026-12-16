@@ -76,7 +76,7 @@
 ; r7 the bit just sampled (0 outside the three instructions that use it, so
 ; the send path adds it as a zero).
 
-.equ CLK_HZ, 50000000
+.equ CLK_HZ, 60000000   ; default the hardened clock (D-066); keyerasm -D sets another (D-063)
 .equ PS2_TICK, (CLK_HZ + 5000) / 10000
 .assert PS2_TICK <= 65535, "ps2_host.s: PS2_TICK above 65535"
 .equ PS2_INH_TICKS, 1

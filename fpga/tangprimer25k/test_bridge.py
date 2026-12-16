@@ -67,7 +67,8 @@ async def start(dut):
 
     async def wait_us(us):
         await ClockCycles(dut.clk, max(1, us * 1000 // CLOCK_NS))
-    return uart, kh.KeyerHost(kh.BridgeTransport(uart.send, uart.recv, wait_us))
+    # the Dock's clock (50 MHz), not keyerhost's default, the chip's 60 MHz (D-066)
+    return uart, kh.KeyerHost(kh.BridgeTransport(uart.send, uart.recv, wait_us, clock_hz=10**9 // CLOCK_NS))
 
 
 @cocotb.test()
