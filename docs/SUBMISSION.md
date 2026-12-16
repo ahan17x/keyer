@@ -109,6 +109,14 @@ that reproduces its numbers:
 - 78 cocotb tests run the RTL in lockstep with the model, through the pads
   with the real host driver, and with the protocol models attached; the
   pads-only tests also run on the hardened gate-level netlist.
+- A gap in the lockstep itself, found and closed (BUGS 100): until
+  December 2026 no lockstep test compared the interrupt output. The host
+  writes the interrupt-enable register with no pulse the harness mirrors,
+  so the model's copy stayed 0 and its interrupt line never rose; the
+  comparison of `uo[1]` was therefore never made. The three-core lockstep
+  found it the first time it enabled an interrupt on a tile. The harness
+  now copies the register into the model every cycle and compares every
+  tile's interrupt with the model's in every lockstep test; all pass.
 - Formal proofs with SymbiYosys and abc: the FIFO (occupancy and
   first-in-first-out order), the pin unit (an open-drain pin is never
   driven high, synchroniser latency exactly two cycles), the core's timer

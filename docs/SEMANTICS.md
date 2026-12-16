@@ -1,6 +1,6 @@
 # Keyer semantics: the cycle-exact contract
 
-Version 0.6, 2026-12-15 (0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
+Version 0.6.1, 2026-12-16 (0.6.1: DECISIONS D-070: 10.1 states MISO in the cycle that acts on CS_n high, for every tile and the front end. 0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
 (`tools/keyersim.py`) and the RTL (`src/`). Where it disagrees with
 `docs/isa.md`, this document wins; `docs/isa.md` is the programmer's
 reference and is kept consistent with it. The encodings are in
@@ -372,11 +372,14 @@ during cycle e is acted on in cycle e + 2. Outside these constraints the
 behaviour is undefined.
 
 MISO (`uo[0]`) is 0 at all times except while a read data byte is being
-shifted out (DECISIONS D-033, D-038). Precisely: MISO is 0 after reset,
-while CS_n is high as seen through the synchroniser, during the command
-byte of every transaction and during the whole of a write transaction; in a
-read it carries data from the cycle after data byte 0 is sampled (10.2)
-until the interface acts on CS_n high. A read that ended with ones on the
+shifted out (DECISIONS D-033, D-038, D-070). Precisely: MISO is 0 after
+reset, between transactions, during the command byte of every transaction
+and during the whole of a write transaction; in a read it carries data from
+the cycle after data byte 0 is sampled (10.2) up to and including the cycle
+that acts on CS_n high (pad rise + 2), and is 0 from the cycle after that
+one. In that acting cycle it still shows the bit the last acted SCK fall put
+there; no host samples it, since CS_n has been high on the pad for two
+cycles. A read that ended with ones on the
 wire does not leave the line high between transactions, and a write never
 moves the line.
 

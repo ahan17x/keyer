@@ -1888,3 +1888,119 @@ D-069, the branch (2026-12-15): `n3` from `multi` at the D-068 commit. `src/conf
 default stays 2 unless N = 3 is adopted, then the rtl subagent changes it), and **`PL_TARGET_DENSITY_PCT`
 60 to 74** (CLAUDE.md asks a DECISIONS entry: N = 3 projects to 64% utilisation, over a target of 60,
 which would stop global placement with GPL-0302; 74 leaves 10 points). On this branch only.
+## D-070 2026-12-16 Claude, Ahan delegated it: Q23 settled, MISO in the cycle that acts on CS_n high
+
+SEMANTICS 10.1 said MISO is 0 "while CS_n is high as seen through the
+synchroniser" and that a read carries data "until the interface acts on
+CS_n high". The two disagree in the acting cycle a (pad rise + 2), when the
+synchroniser already shows CS_n high. The frozen tile (`keyer_host`,
+byte-identical to `rtl-freeze`) shows data during a: its MISO is a flop
+cleared on the edge that ends a. The front end (`keyer_front`) is the same
+circuit. The front end's model took the first sentence (0 during a).
+**Decision:** 10.1 says what the frozen hardware does: data up to and
+including the acting cycle, 0 from the cycle after (SEMANTICS 0.6.1). The
+front end's model changes to match, by the golden-model subagent. Why this
+way: the tile cannot change, so the other reading would leave every tile
+outside the spec; a compliant host never samples MISO in cycle a (CS_n has
+been high on the pad for two cycles), so nothing a host sees differs. At N
+<= 7 no front-end byte has bit 7 set, so only an N = 8 build can show the
+difference; an N = 8 lockstep reading OWN with bit 7 set covers it.
+Rejected: gating the front end's MISO with the synchronised CS_n (the RTL
+would then differ from every tile, for a cycle no host samples).
+
+## D-068 addendum, 2026-12-16 Claude, under Ahan's D-068: the second try
+
+Run 49688109553 (tile 1's SRAM moved to x 273.12) is green except max slew
+7 and max cap 3. The move went the wrong way: the final DEF puts tile 1's
+logic at a median x of 1010 um (986 um in run 49663652464, with the SRAM
+at the other end), so the placer does not follow the SRAM; 30 signal pins
+do not pull 4,000 cells. The cause fix is the SRAM under the logic:
+x = 3.36 + 44.96 * 20 = 902.56 (on the stripe grid), pins near x 1020.
+Placement regions are not used yet: the logic's position has been stable
+across both runs, and a region is a bigger change to the flow.
+
+Tile 0's `A_DOUT[5]` (67.7 fF, limit 64) is the same mechanism D-043 and
+D-053 chased with the post-placement cap margin (20, 30, 40%): placement
+estimates miss the routed load. Ahan's D-068 point 2: buffering, not
+placement. Chosen: `RUN_POST_GRT_DESIGN_REPAIR` with 30% slew and cap
+margins, a resizer pass on global-route parasitics. Rejected: a fourth
+margin bump (it has failed three times), `DESIGN_REPAIR_MAX_WIRE_LENGTH`
+(repeaters on every long net, not only the violators) and a buffer cell in
+the RTL (technology cells do not belong in `src/`). Risk: LibreLane marks
+the step experimental ("may result in hangs and/or extended run times");
+the run time is watched against the 6-hour limit.
+
+`info.yaml` `clock_hz` goes to 60000000 in the same commit (Ahan,
+2026-12-16), so the run used as merge evidence carries it.
+
+## D-071 2026-12-15 Ahan, recorded by Claude 2026-12-16: scope change, staged hardware growth
+
+Replaces the session-11 scope limits (no ISA change, no bigger program
+memory, no new engines) and D-056's freeze. Nothing in flight is cancelled.
+
+**Why (Ahan):** public entries have 2 to 3 cores, 512-word or larger
+memories, programmable CRC, 10BASE-T receive and up to 67% utilisation;
+the post judges flexibility first, tapes out the most novel designs and
+favours use of the 8x4 area (FACTS C4). The verification pipeline makes
+hardware changes safe, so it is used. No other entrant's code is read or
+borrowed.
+
+**Decided:**
+- N = 3 is the target, N = 2 the fallback. D-069's 65% ceiling is
+  dropped; the bound is the merge rule and a gds job under 5 hours.
+- D-068's post-global-routing design repair is accepted if run 49701370194
+  passes the whole merge rule, gl_test included (its own entry then); if
+  slew or cap remain, placement regions.
+- **Merge rule, every stage**, each on its own branch: setup met at all
+  three corners at 60 MHz, 0 max slew, 0 max cap, gds, precheck and
+  gl_test green, LVS 0, pdn_check green on that exact run, plus lockstep,
+  formal and a mutation run on the changed modules. Each merge is tagged
+  `keyer-s0`, `keyer-s1`, ...; the last tag that passed ships. master and
+  `rtl-freeze` stay shippable. 60 MHz stays: a stage that cannot close at
+  60 MHz does not merge.
+- **Lineage proof:** each stage proves its changed module cycle-identical
+  to the previous tag under a stated constraint (programs and host traffic
+  that do not use the new feature), stated in VERIFICATION.
+- SEMANTICS first, then model and RTL by separate subagents that do not
+  read each other's work.
+- **Stages:** 0, Keyer-N merged and tagged by 2026-12-18. 1, core v2 with
+  512-word program memory (SEMANTICS 0.7), and 2, crossbar v2
+  (pass-through with XOR, internal loopback), in parallel, merged by
+  2026-12-23. 3, bit engine v2 (programmable CRC, 10BASE-T receive,
+  stuffing select), each part dropped if not through lockstep by
+  2026-12-30. RTL freeze 2027-01-03; then firmware, bench, docs, the full
+  mutation campaign and the final hardening on the latest ttihp27a.
+- **Firmware** fills every wait: the held-out protocol test
+  (`docs/heldout.md`, pre-registered and pushed before Ahan's dice draw),
+  `usb_hid_keyboard.s` after stage 1, then library growth from the pool.
+- **Bench:** three runs on the FPGA build of the latest tag (three roles
+  with fault injection; the USB keyboard on Ahan's Mac; the melody),
+  driven by `tools/bench_multi.py`. Bench CAN at 500 kS/s is two samples
+  a bit; if unreliable on the real bench, a triggered buffered capture at
+  a higher rate or a slower bench CAN, without spending long on it.
+- **Unattended:** sessions never stop to ask. Questions go in HANDOFF
+  under "Questions for Ahan" with the default taken; a session stops only
+  on a usage limit, with HANDOFF current. Two subagents at a time. A
+  20-line "Status" block tops HANDOFF.
+- **Cut:** no new FACTS rows except facts a stage depends on; no die art;
+  no browser page.
+
+Rejected (Ahan): keeping the session-11 limits (the design would trail
+public entries on flexibility, the first judging criterion).
+
+## D-076 2026-12-16 Claude, under D-068 and D-071: wire-length repair at 150 um
+
+Run 49701370194 (D-068 second try) removed every max-cap violation and
+five of seven slew violations; the two left are `A_REN` of each SRAM, each
+driven by a `nor2_1` 170 to 250 um from the pin. D-071 says to use
+placement regions if slew or cap remain. LibreLane 3.1.0rc1 has no
+placement-region variable (only `IO_EXCLUDE_PIN_REGION`); a region would
+need a custom OpenROAD step. Taken first, as a repair setting D-068
+allows: `DESIGN_REPAIR_MAX_WIRE_LENGTH` and
+`GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH` = 150 um (default 0, off), so both
+repairs buffer any longer wire. Rejected: registering `A_REN` in the RTL
+(the tile is frozen, D-062); a larger slew margin (already 50% and 30%,
+and the post-GRT pass ran and left these two). If slew remains after
+this, the next step is a placement-region plugin step (`librelane_plugin_*`)
+that keeps each tile's cells over its SRAM. The post-GRT repair (D-068) is
+accepted once a run with it meets the whole merge rule.

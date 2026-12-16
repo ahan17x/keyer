@@ -551,6 +551,13 @@ IRQSRC are tile masks; MCID's bytes are N and 1). So the Keyer-N lockstep
 the two readings apart on the chip being built. Settle it before any N = 8
 build, with a lockstep run at N = 8 that reads OWN with bit 7 set.
 
+**Settled (2026-12-16, D-070, Ahan delegated it):** the second reading. The
+front end's MISO is the same registered circuit as the frozen tile's
+(`keyer_host`), which shows the data in the acting cycle and is 0 from the
+cycle after; the tile is frozen, so 10.1's wording changes (SEMANTICS
+0.6.1) and the front end's model follows. Checked by an N = 8 lockstep
+that reads OWN with bit 7 set (`test_keyer_n.py`).
+
 ### Q24. Front-end reads past the listed bytes
 
 The 16.2 table says CORESEL reads "`sel`, then 0", IRQSRC "..., then 0",

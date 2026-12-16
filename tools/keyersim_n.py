@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Keyer-N golden model: N tiles, the host front end and the pin crossbar.
 
-Written from docs/SEMANTICS.md section 16 (version 0.6) and DECISIONS D-062
-alone, independently of the RTL in src/ (DECISIONS D-012). Sections 1 to 15
-describe one tile; each tile here is an instance of the single-tile model
+Written from docs/SEMANTICS.md section 16 (version 0.6.1) and DECISIONS
+D-062 and D-070 alone, independently of the RTL in src/ (DECISIONS D-012).
+Sections 1 to 15 describe one tile; each tile here is an instance of the single-tile model
 `keyersim.Machine`, unchanged. This file adds what section 16 adds and
 nothing in keyersim.py changes, so the single-tile model and every test of
 it are untouched (that is why Keyer-N lives in its own file).
@@ -110,8 +110,12 @@ class SpiPort:
     read byte k is sampled from the state during the cycle that acts on the
     first falling SCK edge after the last rising edge of the previous byte,
     and MISO carries its MSB from the following cycle, shifting one bit per
-    acted falling edge. MISO is 0 while the synchronised CS_n is high,
-    during the command byte and during writes.
+    acted falling edge. MISO is 0 after reset, between transactions,
+    during the command byte and during writes; in a read it carries data up
+    to and including the cycle that acts on CS_n high (pad rise + 2), still
+    showing the bit the last acted falling edge put there, and is 0 from
+    the cycle after (10.1, DECISIONS D-070): MISO is the register `miso_q`,
+    cleared at the end of the acting cycle, with no gate on CS_n.
 
     Subclasses provide read_byte(reg, k) (sampled before the tiles step),
     pre_write(reg, k, byte) (before the tiles step, in the cycle the effect
@@ -140,9 +144,11 @@ class SpiPort:
         self._miso_next = 0
 
     def miso(self):
-        """MISO during the coming cycle: 0 while CS_n, seen through the
-        synchroniser, is high (10.1)."""
-        return 0 if self.hist[1][2] else self.miso_q
+        """MISO during the coming cycle: the registered bit (10.1, D-070).
+        In the cycle that acts on CS_n high it is still the last read bit;
+        act() clears it at the end of that cycle, so it is 0 from the next
+        one, and nothing sets it again until a read data byte is sampled."""
+        return self.miso_q
 
     @property
     def is_read(self):

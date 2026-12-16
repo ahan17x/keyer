@@ -471,6 +471,76 @@ def test_miso_is_zero_outside_reads_and_after_cs_high():
     assert all(p[0] & 1 == 0 for c, p in spi.trace if c <= spi.fall_after[0] + 2)
 
 
+def _miso_ones(spi):
+    return [c for c, p in spi.trace if p[0] & 1]
+
+
+def test_front_end_miso_holds_the_last_bit_through_the_acting_cycle():
+    # 10.1 (0.6.1, D-070): in a read MISO carries data up to and including
+    # the cycle that acts on CS_n high (pad rise r + 2), still showing the
+    # bit the last acted SCK fall put there, and is 0 from r + 3. Only a
+    # byte with bit 7 set shows it, so N = 8 and tile 7 owns uio0 and uio1.
+    m = KeyerN(8)
+    spi = Spi(m)
+    spi.steps(5)
+    spi.write(OWN, [0x80, 0x80])
+    assert _miso_ones(spi) == []                   # a write never moves MISO
+    spi.trace.clear()
+    assert spi.read(OWN, 1) == [0x80]
+    h, r = spi.half, spi.cs_high
+    f0, f1 = spi.fall_after                        # f1: the fall before CS_n rises
+    assert r == f1 + h
+    # byte 0 = 0x80: sampled in f0 + 2, MSB from f0 + 3 until the next acted
+    # fall shifts in bit 6 (f0 + 2h + 3); byte 1 = own[uio1] = 0x80 is
+    # sampled by f1 (in f1 + 2), its MSB on MISO from f1 + 3 through r + 2
+    assert _miso_ones(spi) == list(range(f0 + 3, f0 + 2 * h + 3)) + list(range(f1 + 3, r + 3))
+    miso = {c: p[0] & 1 for c, p in spi.trace}
+    assert (miso[r + 1], miso[r + 2], miso[r + 3]) == (1, 1, 0)
+    # 0 between transactions and through the next write's command and data
+    spi.trace.clear()
+    spi.steps(10)
+    spi.write(OWN, [0x80])
+    assert _miso_ones(spi) == []
+
+
+def test_front_end_miso_read_ending_on_a_zero_bit_stays_zero():
+    # the same read one byte longer: the byte sampled by the fall before
+    # CS_n rises is own[uio2] = 0x01 (MSB 0), so MISO is 0 from the cycle
+    # that bit 0 of byte 1 (0) is shifted out, through and after r + 2
+    m = KeyerN(8)
+    spi = Spi(m)
+    spi.steps(5)
+    spi.write(OWN, [0x80, 0x80, 0x01])
+    spi.trace.clear()
+    assert spi.read(OWN, 2) == [0x80, 0x80]
+    h, r = spi.half, spi.cs_high
+    f0, f1, f2 = spi.fall_after
+    assert _miso_ones(spi) == list(range(f0 + 3, f0 + 2 * h + 3)) + list(range(f1 + 3, f1 + 2 * h + 3))
+    assert f1 + 2 * h + 3 < f2 + 3 < r + 2
+    spi.trace.clear()
+    spi.steps(10)
+    assert _miso_ones(spi) == []
+
+
+def test_tile_miso_holds_the_last_bit_through_the_acting_cycle():
+    # 10.1 holds for every tile too (TileHost shares the timing): IMEM_ADDR
+    # reads "address, then 0", repeating (10.4), so the byte sampled by the
+    # fall before CS_n rises in a two-byte read is the address, 0x80
+    m = KeyerN(1)
+    spi = Spi(m)
+    spi.steps(5)
+    spi.write(0x04, [0x80])                        # IMEM_ADDR
+    assert _miso_ones(spi) == []
+    spi.trace.clear()
+    assert spi.read(0x04, 2) == [0x80, 0x00]
+    h, r = spi.half, spi.cs_high
+    f0, _, f2 = spi.fall_after
+    assert _miso_ones(spi) == list(range(f0 + 3, f0 + 2 * h + 3)) + list(range(f2 + 3, r + 3))
+    spi.trace.clear()
+    spi.steps(10)
+    assert _miso_ones(spi) == []
+
+
 def test_without_tile_hosts_the_front_end_still_decodes():
     """tile_hosts=False (the lockstep harness mirrors the tiles' host
     effects from the RTL): a CTRL write reaches no tile here, the front end

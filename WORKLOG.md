@@ -1041,3 +1041,33 @@ with master and `rtl-freeze` as the fallback (HANDOFF lists the steps).
   49688139810), lockstep tests by a subagent.
 - D-066 merged: 60 MHz defaults everywhere (BUGS 99). pytest tools 716
   passed, 2 skipped; cocotb 81/81 (subagent's run).
+- docs run 49689298133 (multi, e9373d6) failed in Tiny Tapeout's docs
+  action before building anything: `apt-get update` on the runner stopped
+  on the image's Microsoft package repository ("Failed to fetch
+  https://packages.microsoft.com/ubuntu/24.04/prod/dists/noble/InRelease
+  403 Forbidden", "no longer signed"), exit 100. A runner/infrastructure
+  fault, not our docs (Ahan reproduced the action on 1a8561f: check-docs
+  and the PDF pass; info.md/info.yaml unchanged). `gh run rerun --failed`:
+  attempt 2 success. The docs runs before and after (49688109540,
+  49694350518, 49694353649) all passed.
+
+## 2026-12-16, session 11 continued (Ahan's decisions of 2026-12-16)
+
+- docs failure 49689298133: the runner's apt (above); rerun green.
+- D-070: Q23 settled (MISO through the acting cycle); SEMANTICS 0.6.1;
+  the front end's model changed by the golden-model subagent (348f5c0,
+  pytest 719 passed, 2 skipped); `test_n8_miso_in_the_cycle_that_acts_on_csn_high`
+  fails against the old model (cycle 1386, RTL 1, model 0) and passes
+  against the new; check_all runs it at NCORES=8.
+- FACTS O28: all eight CANopen CC rows and the sample-point sentence
+  quoted from S81 fetched again; fw/can.s cites O28 (image unchanged).
+- SUBMISSION section 3: BUGS 100 as a closed gap of the lockstep.
+- FPGA: `build.sh` takes NCORES. N = 3 fits the GW5A-25 at 50 MHz:
+  13,397 LUT4 of 23,040, 3,564 DFF, 15 of 56 BSRAM, 74.7 MHz; N = 2
+  rebuilt: 9,297 LUT4, 10 BSRAM, 63.9 MHz.
+- gds 49688109553 (D-068 first try): green but max slew 7, max cap 3;
+  the placer keeps tile 1's logic at x ~1000 um (AREA). D-068 addendum:
+  SRAM 1 at x 902.56, post-GRT design repair, clock_hz 60 MHz; gds
+  49701370194 started after 49688109553's gl_test passed.
+- BUGS 101: BENCH 5.4's 4 MHz capture rate; now 500 kHz, with
+  `scripts/sigrok_rate_check.py` (decodes at 0.5 to 4 MS/s).

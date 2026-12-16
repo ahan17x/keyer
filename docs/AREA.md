@@ -739,3 +739,92 @@ rectangles), nothing unconnected; pass 2 "All shapes on net VPWR/VGND are
 connected", worst IR drop **0.230 mV (VPWR), 0.236 mV (VGND)**; a cut
 VPWR rail is refused (2,005 problems). Longest steps: Magic DRC 51 min,
 detailed routing 27 min, post-CTS resizer 4 min, post-GRT resizer 3 min.
+
+### Run 49688109553, 2026-12-16, commit 2be6539 (`multi`: N = 2, 60 MHz, D-068 first try: tile 1's SRAM moved from x 1442.08 to 273.12)
+
+Jobs: `gds` success (**1 h 14 min**), `precheck` success (all ten
+checks), `gl_test` success, `viewer` success.
+31,289 standard cells (3,212 flops, 6,993 timing-repair buffers) plus two
+SRAMs; standard cells 468,513 um^2: **43.4%**. Setup at 16.667 ns:
+**+10.172 / +8.246 / +2.997 ns** (fast / typical / slow), hold +0.070 /
++0.248 / +0.572 ns, no violation. Routing DRC 0, wire length 1,202,596 um.
+Magic DRC 58,592 (the macros), 52 illegal overlaps (the stripes over the
+OBS band), LVS 0, antenna 0. **Max slew 7** (slow corner: tile 1's SRAM
+`A_ADDR[0,2..7]`, worst `A_ADDR[3]` 1.013 ns against 0.595 ns; fast: 1;
+typical: 3), **max cap 3** (tile 0's `A_DOUT[5]` 0.0677 to 0.0681 pF,
+tile 1's `A_DOUT[10]` 0.0659 to 0.0687 pF and `A_DOUT[2]` 0.0650 pF at
+the fast corner, limit 0.064 pF), max fanout 2. **The move did not fix
+the cause.** In the final DEF (cells assigned to a tile by the
+hierarchical net names on their pins) tile 1's logic sits at a median x
+of **1010 um** (10th to 90th percentile 723 to 1303 um, y median 242 um),
+as in run 49663652464 (986 um) with the SRAM at the other end: the
+placer puts tile 1's logic right of tile 0's (median 354 um, 101 to 785
+um) wherever its SRAM is. `A_ADDR[3]` is driven by a `buf_1`
+(`place3810`) at (915, 166) um, 640 um from the pin at x 394. Tile 0's
+`A_DOUT[5]` drives a repeater (`wire6048`) at (198, 333) um, a 525 um
+first segment. `pdn_check` 49700882444 on this run: green; 18 shorts
+(nine per macro, the same nine band rectangles), nothing unconnected;
+pass 2 connected, worst IR drop 0.247 mV (VPWR), 0.212 mV (VGND); the cut
+rail refused (2,005 problems).
+
+
+### Run 49688139810, 2026-12-16, commit 903f292 (`n3`: N = 3, 60 MHz period, SRAMs at x 3.36, 273.12, 542.88, density 74%)
+
+The first three-tile hardening (D-069). Jobs: `gds` success (**2 h 27
+min**; Magic DRC 1 h 04 min, detailed routing 46 min), `precheck`
+success (all ten checks), `gl_test` success, `viewer` success.
+47,258 standard cells (4,771 flops, 10,679 timing-repair buffers) plus
+three SRAMs; standard cells 702,416 um^2: **65.1%** (the D-062 estimate
+was 64.9%). Setup at 16.667 ns: **+8.863 / +6.462 / +2.501 ns** (fast /
+typical / slow), hold +0.100 / +0.301 / +0.628 ns, no violation. Routing
+DRC 0, wire length 1,916,188 um. Magic DRC 87,888, every item inside the
+three macro boxes (checked); 70 illegal overlaps; LVS 0; antenna 0.
+**Max slew 24** (slow corner; 14 typical, 5 fast): tile 2's SRAM `A_REN`
+(1.255 ns against 0.595), `A_DIN[2..5,8..14]`, `A_ADDR[1..3,5..7]` and
+tile 1's `A_ADDR[0..3,6,7]`. **Max cap 1**: tile 0's `A_DOUT[12]`, 75 fF
+against 64 at every corner. Max fanout 12. The cause is the one D-068
+found: the placer put the logic at median x **259** (tile 0), **950**
+(tile 1) and **1459** (tile 2), and the SRAMs sat at the left, 560 to 800
+um from tiles 1 and 2. Next: run 49712980251 (commit f0d0c72 on `n3`),
+SRAMs at x 138.24, 812.64, 1352.16 under each tile's logic, the post-GRT
+repair, `clock_hz` 60 MHz. `pdn_check` 49713099555 on this run: green;
+27 shorts (nine per macro, the same nine band rectangles), nothing
+unconnected; pass 2 connected, worst IR drop 0.266 mV (VPWR), 0.284 mV
+(VGND); the cut rail refused (2,005 problems).
+
+### Run 49701370194, 2026-12-16, commit 8a32b94 (`multi`: N = 2, D-068 second try: tile 1's SRAM at x 902.56, post-GRT design repair at 30%, `clock_hz` 60 MHz)
+
+Jobs: `gds` success (**1 h 33 min**), `precheck` success (all ten checks),
+`gl_test` success, `viewer` success. 31,096 standard cells (3,212 flops,
+6,816 timing-repair buffers) plus two SRAMs; standard cells 463,764 um^2:
+**43.0%**. Setup at 16.667 ns: **+10.101 / +8.268 / +3.012 ns** (fast /
+typical / slow), hold +0.099 / +0.280 / +0.599 ns, no violation. Routing
+DRC 0, wire length 1,181,720 um. Magic DRC 64,910, every item inside the
+two macro boxes (checked); 48 illegal overlaps; LVS 0; antenna 0.
+**Max cap 0** (was 3). **Max slew 2** (was 7): `A_REN` of both SRAMs,
+0.757 and 0.753 ns against 0.595 at the slow corner (0.491 and 0.490
+against 0.476 typical; none fast). Each is driven by a `nor2_1` (`A_REN =
+~we`) 170 to 250 um away: tile 0's at (114.7, 291.1), tile 1's at
+(1151.5, 241.9). Tile logic at median x 309 (tile 0) and 1119 (tile 1).
+Max fanout 5. Not yet the merge rule (slew). Next: D-076, the wire-length
+repair limit at 150 um.
+`pdn_check` 49716131417 on this run: green; 18 shorts (nine per macro, the
+same nine band rectangles), nothing unconnected; pass 2 connected, worst IR
+drop 0.182 mV (VPWR), 0.176 mV (VGND); the cut rail refused (2,005
+problems).
+
+### Run 49716131240, 2026-12-16, commit 8a8981f (`multi`: N = 2, D-076: wire-length repair at 150 um on top of the D-068 second try, `clock_hz` 60 MHz)
+
+Jobs: `gds` success (**1 h 50 min**), `precheck` success (all ten checks),
+`viewer` success, `gl_test` running at the time of writing. 33,889
+standard cells (3,212 flops, 9,625 timing-repair buffers, 2,809 more than
+the last run: the wire-length repair) plus two SRAMs; standard cells
+492,951 um^2: **42.8%** (45.5% with the macros). Setup at 16.667 ns:
+**+9.783 / +8.119 / +3.471 ns** (fast / typical / slow), hold +0.074 /
++0.285 / +0.603 ns, no violation. Routing DRC 0, wire length
+1,180,307 um. Magic DRC 64,910, every item inside the two macro boxes
+(checked: 64,910 inside, 0 outside); 50 illegal overlaps; LVS 0; antenna
+0. **Max slew 0, max cap 0, max fanout 0** at every corner (the slow
+corner's `report_check_types -max_slew -max_cap -max_fanout -violators`
+lists nothing). The first run that meets the slew and cap part of the
+merge rule (D-071).

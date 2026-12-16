@@ -18,6 +18,7 @@ for t in yosys nextpnr-himbaechel gowin_pack; do
 done
 SRC=$ROOT/src
 FREQ=${FREQ:-50}
+NCORES=${NCORES:-2}   # tiles (the top's parameter, D-062); NCORES=3 for the three-core bench (D-069)
 mkdir -p build
 
 # The design sources are the ASIC's, unchanged; KEYER_IMEM_FLOPS selects the
@@ -29,6 +30,7 @@ yosys -q -l build/synth.log -p "
     $SRC/keyer_fifo.v $SRC/keyer_imem.v $SRC/keyer_pins.v $SRC/keyer_core.v \
     $SRC/keyer_host.v $SRC/keyer_capture.v $SRC/keyer_ser.v $SRC/keyer_tile.v $SRC/keyer_front.v $SRC/keyer_xbar.v $SRC/tt_um_ahan17x_keyer.v \
     keyer_uart_spi_bridge.v keyer_tangprimer25k.v
+  chparam -set NCORES $NCORES tt_um_ahan17x_keyer
   hierarchy -top keyer_tangprimer25k
   setattr -set ram_style \"block\" keyer_fifo/m:mem
   synth_gowin -top keyer_tangprimer25k -family gw5a -nolutram -noalu -json build/keyer.json

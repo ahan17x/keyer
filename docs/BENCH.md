@@ -691,11 +691,14 @@ Both cores run `fw/can.s` and start in the same cycle. Core 0 sends 0x244
 core 1 becomes a receiver, ACKs, and sends again after the intermission;
 core 0 ACKs that. Every core records both frames.
 
-Start the recording first (3 s at 4 MHz, 16 samples a bit), then run
-within a couple of seconds. Two terminals:
+Start the recording first (3 s at 500 kHz, 2 samples a bit: Record mode
+streams at about 1 M samples/s, FACTS M15, so 3.5's 500 kHz; sigrok
+decodes the simulated exchange at 0.5, 1, 2 and 4 MS/s at every sampling
+phase, `scripts/sigrok_rate_check.py`, BUGS 101), then run within a
+couple of seconds. Two terminals:
 
 ```sh
-bash tools/wf_capture.sh can_pair 3 4000000
+bash tools/wf_capture.sh can_pair 3 500000
 ```
 ```sh
 .venv/bin/python tools/can_host.py --serial PORT --clk 50000000
@@ -714,3 +717,119 @@ You should see `Identifier: 580 (0x244)`, data bytes 0x01 0x02 0x03 and
 `ACK slot: ACK`, then `Identifier: 581 (0x245)`, data 0xAA and `ACK slot:
 ACK`, and no warning. The same decode runs in simulation on every
 `make` with `KEYER_SIGROK_DIR` (case `can_pair`, 10 of 10 agree).
+
+## 6. Step 7: every core at once, at N = 3 and at N = 2
+
+One host program, `tools/bench_multi.py`, drives all the cores over the
+one serial port (the song tools and `can_host.py` each reset or own the
+whole chip). Work for the other cores rides inside the song loop's own
+round trips. Which of 6.2 and 6.3 runs depends on the chip: the bench
+build matches the hardened core count (D-071: N = 3 is the target, N = 2
+the fallback). Both are written now so nothing waits.
+
+### 6.1 Wiring and recording: unchanged
+
+The wiring is section 1's table with the one move of 5.3: **DIO 0 on J4-5
+(CAN, uio0)**, DIO 1 on the buzzer (J5-7), DIO 2 on the stick (J5-5),
+DIO 3 and 4 on the OLED's SCL and SDA (J4-7, J4-8), ground on J5-4. No
+wire moves between the runs below. MIDI (J5-6) has no AD3 wire here: the
+chip's own late flags cover the MIDI timing, which 4.7 showed on the
+wire (5708 of 5708 within 2.6 us).
+
+Every run records at **500 kS/s** (half the Record-mode streaming rate,
+FACTS M15), 45 s, started 8 s before the run. That is 2 samples per CAN
+bit; sigrok decodes the simulated exchange at that rate at every sampling
+phase (`scripts/sigrok_rate_check.py`, BUGS 101). If the real bench
+decode proves unreliable: a triggered capture into the AD3's buffer at a
+higher rate, or the bench CAN slower (D-071).
+
+The song is the trimmed file of 4.7, its first 30 s (`--seconds 30`).
+Use `--clock 50e6` on the Tang Primer build.
+
+### 6.2 N = 3: one run, all three cores at once
+
+Build and load the three-core bitstream (2026-12-16: 13,397 LUT4 of
+23,040, 15 of 56 block RAMs, 74.7 MHz against 50):
+
+```sh
+NCORES=3 bash fpga/tangprimer25k/build.sh
+```
+```sh
+openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs
+```
+```sh
+.venv/bin/python tools/keyerhost.py --serial PORT mcid
+```
+You should see `tiles 3 front end version 1`. Run `--core 2 id` and
+`--core 2 selftest` as in 5.2 (core 2's block RAMs).
+
+What runs: tile 0 first writes text on the OLED (the display keeps it),
+then tiles 0 and 1 load `fw/can.s` and tile 2 loads `fw/song.s`. OWN gives
+the CAN wire (uio0) to tiles 0 and 1 (wired-AND) and the stick, MIDI and
+buzzer pins (uo2, uo3, uo4) to tile 2, so the CAN status pins never reach
+the pads. All three start in one CTRL write, in the same cycle. While the
+song plays, each CAN tile sends one more frame a second.
+
+```sh
+(bash tools/wf_capture.sh n3 45 500000 > captures/n3.log 2>&1 &); sleep 8; .venv/bin/python tools/bench_multi.py n3 --serial PORT --clock 50e6 captures/song/new_trim.mid --plan-out captures/song/n3_plan.json --seconds 30
+```
+It should end with `song flags: none (all on time)`, per CAN tile its
+frames sent and every record `ok` (31 frames a tile, 62 in all, the first
+pair arbitrated: tile 1 shows `02` then `01`), and `n3 OK`.
+
+The two checks of the recording:
+
+```sh
+.venv/bin/python -c "import sys; sys.path.insert(0,'tools'); import ad3_capture as a; t,s=a.read_capture('captures/wf/n3.csv'); a.write_vcd('captures/wf/n3.vcd', t, {0: a.signal(s,'0')})"
+sigrok-cli -i captures/wf/n3.vcd -P can:can_rx=dio0:nominal_bitrate=250000:sample_point=87.5 -A can=id:data:ack-slot:warnings
+```
+You should see 62 frames, identifiers 0x244 and 0x245, each with `ACK
+slot: ACK`, and no warning.
+
+```sh
+.venv/bin/python tools/song.py check captures/wf/n3.csv --plan captures/song/n3_plan.json --midi-ch none --buz-ch 1
+```
+Every buzzer edge should be within a few microseconds of the plan, as in
+4.7. The OLED shows the text; the stick follows the song.
+
+### 6.3 N = 2: two runs
+
+**(a) CAN between the two cores, decoded by the AD3:** sections 5.1 to
+5.5 as written (now recorded at 500 kS/s).
+
+**(b) The song on core 0, the OLED and the LEDs on core 1, at the same
+time.** OWN gives MIDI and the buzzer (uo3, uo4) to tile 0 and the OLED
+(uio2, uio3) and the stick (uo2) to tile 1. While tile 0 plays, tile 1
+writes text on the OLED, is then reloaded with `fw/ws2812.s` and changes
+the stick's colour every 2 s. Reloading tile 1 must not disturb tile 0:
+the song's flags and the buzzer check show it.
+
+```sh
+(bash tools/wf_capture.sh n2 45 500000 > captures/n2.log 2>&1 &); sleep 8; .venv/bin/python tools/bench_multi.py n2 --serial PORT --clock 50e6 captures/song/new_trim.mid --plan-out captures/song/n2_plan.json --seconds 30
+```
+It should print `song flags: none (all on time)`, `oled (tile 1): 10
+writes, status 00 ...`, the reload, the stick frames, and `n2 OK`.
+
+```sh
+.venv/bin/python tools/song.py check captures/wf/n2.csv --plan captures/song/n2_plan.json --midi-ch none --buz-ch 1
+```
+```sh
+.venv/bin/python -c "import sys; sys.path.insert(0,'tools'); import ad3_capture as a; t,s=a.read_capture('captures/wf/n2.csv'); a.write_vcd('captures/wf/n2.vcd', t, {3: a.signal(s,'3'), 4: a.signal(s,'4')})"
+sigrok-cli -i captures/wf/n2.vcd -P i2c:scl=dio3:sda=dio4 -A i2c=address-write:data-write
+```
+You should see writes to address 0x3C (the OLED), every byte ACKed.
+
+Limits (from the driver, not yet measured on the board): the stick frame
+is 4 LEDs (a frame must fit the 16-byte inbox whole, since the bridge
+delivers a byte about every 87 us and `ws2812.s` takes one every 10 us);
+the OLED frame takes about 0.5 to 0.9 s of song loops; reloading tile 1
+takes 4 to 6 song loops.
+
+### 6.4 After stages 1 and 2 (D-071)
+
+The three bench runs of D-071 replace 6.2 and 6.3 on the FPGA build of
+the latest tag: (1) controller, target, and an analyser that injects a
+fault (crossbar v2 pass-through, stage 2); (2) the USB keyboard on Ahan's
+Mac (stage 1, `usb_hid_keyboard.s`); (3) the melody. `bench_multi.py`
+gains them as they land.
+
