@@ -342,7 +342,10 @@ async def _seq_two_tiles(h, chip):
     await both.run(0b11)
     await t1.push(1, [0x12, 0x34, 0x56])
     await h.t.idle(2000)
-    log.append((await t1.status(), await t1.levels(), await h.irqsrc(), await h.mcid(), await h.coresel()))
+    # MCID's first byte only: its second, the front-end version, is 2 from
+    # 0.8 and 1 in 0.6.1, and SEMANTICS 18.5 excludes it (BUGS 115)
+    log.append((await t1.status(), await t1.levels(), await h.irqsrc(), (await h.read(kh.R_MCID, 1))[0],
+                await h.coresel()))
     await both.stop()
     log.append((await t1.get_pc(0), await t1.get_pc(1), await t1.read(kh.R_CR_COUNT, 2)))
     return log
