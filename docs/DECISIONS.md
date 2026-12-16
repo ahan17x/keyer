@@ -2141,3 +2141,29 @@ Rejected: N = 2. It has margin (42.8%) but not D-071's target.
 What this means for later stages: stages 1 and 2 were hardened at N = 2
 on their branches. Each must now pass the merge rule at N = 3, with this
 placement, before it merges. SIZING.md estimates about 71% with both.
+
+## D-081 2026-12-16 Claude, under D-071: no I/O pad cells in synthesis
+
+Stage 1's first hardening run at N = 3 (49780377207, s1 at bbc431a) stopped
+in `OpenROAD.GlobalPlacement` after 8 minutes: `[RSZ-2001] failed bnet
+construction for _52055_/pad`. `_52055_` is a `sg13cmos5l_IOPadOut4mA`
+that synthesis had used as a buffer (its `c2p` input from a logic net, its
+`pad` output driving three `buf_1` inputs). LibreLane 3.1.0rc1 passes the
+pad library to synthesis with the standard cells (`pyosys.py`:
+`libs_synth = scl_lib_list + pad_lib_list`), so abc may pick a pad cell.
+No earlier run did (keyer-s0's 49736284785 and s1's N = 2 run
+49718590935 have none); this netlist is the first where abc chose one.
+
+Decision: `EXTRA_EXCLUDED_CELLS: ["sg13cmos5l_IOPad*"]` in `src/config.json`.
+LibreLane removes the matching cells from the synthesis library and
+excludes them from the resizer. The pattern covers every cell of
+`sg13cmos5l_io` with a logic function; the Corner and Filler cells have
+none. `tools/test_config.py` checks it, and fails without the line.
+
+Rejected:
+- **Rerunning unchanged:** synthesis is deterministic, so the same netlist would stop the same way.
+- **Clearing `PAD_LIBS`:** that is a PDK setting that other steps read, not ours to change.
+
+keyer-s0 (master) is left as it is. Its netlist has no pad cell and it met
+the merge rule. The line reaches master when stage 1 or stage 2 merges,
+and each stage hardens with it before then.

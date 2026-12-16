@@ -133,6 +133,11 @@
   "DESIGN_REPAIR_MAX_WIRE_LENGTH": 150,
   "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 150,
 
+  "//": "D-081: no I/O pad cells in the logic. LibreLane 3.1.0rc1 gives synthesis the pad library as well as the",
+  "//": "standard cells (pyosys.py: libs_synth = scl + pad libs), and run 49780377207 (s1, N = 3) mapped one buffer",
+  "//": "to sg13cmos5l_IOPadOut4mA; global placement then stopped on it (RSZ-2001 failed bnet construction).",
+  "EXTRA_EXCLUDED_CELLS": ["sg13cmos5l_IOPad*"],
+
   "//": "D-055 attempt 2: no PNR_CORNERS. In LibreLane 3.1.0rc1 the resizer steps use RSZ_CORNERS or STA_CORNERS and",
   "//": "CTS uses CTS_CORNERS or STA_CORNERS, so they repair at all three corners by default; PNR_CORNERS feeds the other",
   "//": "steps, and three of them break OpenROAD.STAMidPNR (sta/corner.tcl: one corner per process; STA-0103). FACTS T22.",
