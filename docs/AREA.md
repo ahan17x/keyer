@@ -808,3 +808,7 @@ against 0.476 typical; none fast). Each is driven by a `nor2_1` (`A_REN =
 (1151.5, 241.9). Tile logic at median x 309 (tile 0) and 1119 (tile 1).
 Max fanout 5. Not yet the merge rule (slew). Next: D-076, the wire-length
 repair limit at 150 um.
+`pdn_check` 49716131417 on this run: green; 18 shorts (nine per macro, the
+same nine band rectangles), nothing unconnected; pass 2 connected, worst IR
+drop 0.182 mV (VPWR), 0.176 mV (VGND); the cut rail refused (2,005
+problems).
