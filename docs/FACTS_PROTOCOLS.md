@@ -716,6 +716,57 @@ Cirrus AN22 covers the IEC958 consumer format.
 | K16.20 | The decoder stops with an error if its shortest pulse is 3 samples or fewer | report (bench at 1 MS/s cannot decode) | SK16.6 find_third_pulse_width | "if self.clocks[0] <= 3:" | verified (code) |
 | K16.21 | The decoder's "Audio" value is slots 4 to 27 read LSB first; it does not check parity, block length or channel status | judge `decoded` (sample = Audio >> 8) | SK16.6 decode_stream | "sam_rot = str(a[0]) + sam_rot" | verified (code) |
 
+## Order 17: `usb_power_delivery` (USB Power Delivery)
+
+Copies are in `fetch/` (the zip, the two PDFs extracted from it with their
+`pdftotext -layout` text, the library page, the decoder). Every row below
+was checked against those copies on 2026-12-16.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK17.1 | USB-IF document library page "USB Power Delivery" (links the zip of SK17.2) | https://www.usb.org/document-library/usb-power-delivery | 06fcb9f925d5fc57 | fetched 2026-12-16 |
+| SK17.2 | USB Power Delivery Specification Revision 3.3, Version 1.0, Oct 2026: `USB_PD_R3.3_V1.0_2026_10_16.pdf`, from the zip `USB_PD_R3.3_V1.0.zip` (zip sha256 a7d5f2ddfc8410e6) | https://usb.org/sites/default/files/USB_PD_R3.3_V1.0.zip | b034a7ffe6bf29af (PDF) | fetched 2026-12-16 |
+| SK17.3 | USB Power Delivery Specification Revision 2.0, Version 1.3, 2017-01-12 (`companion_specs/` in the same zip) | as SK17.2 | 13ec64f288c9fc66 (PDF) | fetched 2026-12-16 |
+| SK17.4 | sigrok decoder `usb_power_delivery/pd.py` at libsigrokdecode commit 71f4514 (byte-identical to the pinned copy in `~/.cache/keyer-sigrok/71f4514/`) | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/usb_power_delivery/pd.py | 8b2b2c51e8fd7e18 | fetched 2026-12-16 |
+
+The decoder names no reference of its own; the sigrok wiki has no page for
+it (https://sigrok.org/wiki/Protocol_decoder:Usb_power_delivery: HTTP 404 on
+2026-12-16).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K17.1 | A packet is preamble, SOP*, header and data objects (4b5b), CRC (4b5b), EOP; the whole packet is BMC coded on CC. | TASK "The frame"; judge `frame_bits`, `parse_run` | SK17.2 5.3.1.1 | "Once 4b/5b encoded, the entire Packet Shall be transmitted using BMC over CC." | verified |
+| K17.2 | The preamble is 64 bits alternating, starting with 0 and ending with 1, BMC coded, not 4b5b coded. | TASK; judge `frame_problems` (preamble) | SK17.2 5.3.1.1.1 | "64-bit sequence of alternating 0s and 1s, starting with a "0"" | verified |
+| K17.3 | The 4b5b table: 0 11110, 1 01001, 2 10100, 3 10101, 4 01010, 5 01011, 6 01110, 7 01111, 8 10010, 9 10011, A 10110, B 10111, C 11010, D 11011, E 11100, F 11101; Sync-1 11000, Sync-2 10001, Sync-3 00110, RST-1 00111, RST-2 11001, EOP 01101; written b4..b0, b0 is sent first. | TASK; judge `ENC` | SK17.2 Table 5.2, Figure 5.1 | "The 5b code values in Table 5.2 Shall be used for K-codes and 4b data." / "First bit transmitted on the wire" (at b0) | verified |
+| K17.4 | SOP is Sync-1, Sync-1, Sync-1, Sync-2. | TASK; judge `SOP` | SK17.2 Table 5.3 | "SOP Sync-1 Sync-1 Sync-1 Sync-2" | verified |
+| K17.5 | Bytes go in order (the header low byte first: a GoodCRC header 0241h is sent 41h, 02h); each byte as two symbols, low nibble first. | TASK host interface and frame; judge `message`, `frame_bits` | SK17.2 Figure 5.1 | "Bytes are reformatted into nibble order." / "Byte 1 = 41h Byte 2 = 02h"; nibble row "d3 d2 d1 d0 d7 d6 d5 d4" | verified |
+| K17.6 | CRC-32 over header and data objects: polynomial 04C11DB7h, initial FFFFFFFFh, bit 0 of each byte first, complemented, sent least significant byte first; the example 41h 02h gives 46B50D97h (equal to zlib.crc32, checked). | TASK; judge `crc32` | SK17.2 5.3.1.1.4, 5.3.1 | "The CRC-32 polynomial Shall be = 04C1_1DB7h." / "The remainder of CRC-32 Shall be complemented." / "(txCrc = 46B50D97h in this example)" | verified |
+| K17.7 | EOP is one EOP K-code, not in the CRC. | TASK; judge `frame_bits` | SK17.2 5.3.1.1.5 | "The EOP Shall be a single EOP K-code" | verified |
+| K17.8 | BMC: every bit cell starts with a transition; a 1 also has one in the middle of the cell. | TASK; judge `frame_edges`, `parse_run` | SK17.2 Table 5.9 note 1 | "a data bit cell with value 1 will contain a centrally placed 01 or 10 transition" | verified |
+| K17.9 | fBitRate 270 / 300 / 330 kbit/s (min / nom / max); tUnitInterval 3.03 to 3.70 us. Common to transmitter and receiver. | TASK rate; judge `RATE_MIN/MAX`, receive tests at 270 and 330 kbit/s | SK17.2 Table 5.9 | "fBitRate 270 300 330 Kbps Bit Rate" | verified |
+| K17.10 | Transmit mask: the eye mask leaves the line free to cross mid-level only within 0.015 UI of a bit boundary (X1Tx = 0.015 UI, X14Tx = 0.985 UI) and, for a 1, of the half-bit (X7Tx 0.485, X8Tx 0.515 UI). The judge reads this as "every edge within 0.015 UI of the bit grid". | TASK tolerances; judge `MASK_UI` | SK17.2 Table 5.6, Figures 5.12, 5.13 | "X1Tx 0.015 UI Left Edge of Mask" | verified values; the edge-window reading of the figure is the judge's |
+| K17.11 | pBitRate: the bit rate (average over 32 bits) after the preamble stays within 0.25 % of the average over the preamble's last 32 bits. | TASK; judge `DRIFT` | SK17.2 5.3.4.8, Table 5.10 | "pBitRate 0.25 %" / "the average bit rate of the last 32 bits of the Preamble" | verified |
+| K17.12 | A transmitter starts the preamble by driving low. | TASK; judge `frame_problems` (first level) | SK17.2 5.3.4 item 2 | "When sending the Preamble, the transmitter Shall start by transmitting a low level." | verified |
+| K17.13 | The final bit ends with a trailing edge. If it leaves CC low: hold low tHoldLowBMC (min 1 us), release by tEndDriveBMC (max 23 us after the end of the last bit). If it leaves CC high: high for 1 UI, then low tHoldLowBMC, then release. | TASK; judge `frame_problems` (tail), `frame_edges` | SK17.2 5.3.4 items 4 to 6, Table 5.10, Figures 5.8 to 5.11 | "The transmitter Shall terminate the final bit of the Frame by a trailing edge" / "continue to drive CC high for 1 UI" | verified |
+| K17.14 | tInterFrameGap min 25 us, from the end of the last bit of a frame to the first bit of the next preamble, whichever port sent either. | TASK; judge `GAP_NS` | SK17.2 5.3.4.9, Table 5.10 | "tInterFrameGap 25 µs Time from the end of last bit of a Frame" | verified |
+| K17.15 | A receiver answers with a GoodCRC whose preamble starts within tTransmit (max 195 us) of the last EOP bit received; the GoodCRC carries the MessageID of the message it acknowledges. | TASK partner; judge `Partner` (30 to 190 us) | SK17.2 7.31.1, 6.1.2, timer table | "the MessageID field for GoodCRC Message Shall match the MessageID" / "tTransmit 195 μs" | verified |
+| K17.16 | tReceive 900 / 1000 / 1100 us: the sender's CRCReceiveTimer starts at the last bit of its EOP, stops at the last EOP bit of the GoodCRC; a missing, garbled or wrong GoodCRC is detected when it expires. | TASK outbox timing; judge `RECEIVE_NS`, `status_problems` | SK17.2 7.31.1, timer table | "started when the last bit of the Message EOP has been transmitted" / "tReceive 900 1000 1100 μs" | verified |
+| K17.17 | Message header: bit 15 Extended, 14:12 Number of Data Objects, 11:9 MessageID, 8 Port Power Role (SOP), 7:6 Specification Revision (01b 2.0, 10b 3.x), 5 Port Data Role (SOP), 4:0 Message Type; GoodCRC is control type 00001b; control messages have 0 data objects, data messages 1 to 7. | TASK; judge `header`, `messages` | SK17.2 Table 6.2, Table 6.4, 6.1.1 | "00001b GoodCRC" | verified |
+| K17.18 | The Specification Revision of a GoodCRC means nothing and is ignored by its recipient; the Port Power Role is not verified by a receiver. | TASK (which header bits the firmware may ignore) | SK17.2 6.1.3, Table 6.2 | "Shall be ignored by the recipient of the Message" / "Shall Not be verified by the receiver" | verified |
+| K17.19 | Under Revision 2.0 the Message Type is bits 3:0 and bit 4 is reserved (0). | judge `messages` (no bit 4 under 2.0) | SK17.3 Table 6-1 | "4 N/A Reserved Shall be set to 0" | verified |
+| K17.20 | A sender retries nRetryCount = 2 times when CRCReceiveTimer expires. Keyer leaves retries to the host (the firmware reports 0x01 and the host may send the message again). | TASK outbox; report | SK17.2 7.31.1, counter table | "nRetryCount 2" | verified (the deviation is a design choice) |
+| K17.21 | The decoder: half UI 1.667 us (UI_US = 1e6/600000), an interval over 2.5 us is a 0, a gap over 5 us ends a packet, it wakes every 1 ms, ignores bursts under 50 edges, checks the CRC with zlib.crc32 over the header and data objects, reads a 5-bit type only for revision 3.x, and raises KeyError on a control type it does not name (over 21). It needs the trailing edge to see the EOP (tried: without it, "No EOP"). Polarity does not matter to it. | TASK judge notes; judge `decoded`, `messages`, `parse_run`, broken test | SK17.4 | "THRESHOLD_US = (UI_US + 2 * UI_US) / 2" / "if len(self.edges) < 50:" | verified (code), behaviour tried on the judge's waveform |
+| K17.22 | The receiver tolerates the loss of the first edge. | report (why idle-high is harmless) | SK17.2 5.3.4 item 3 | "The receiver Shall tolerate the loss of the first edge." | verified |
+
+Not used from the sources: collision avoidance (Rp levels, idle detection),
+Hard and Cable Reset, SOP'/SOP'' and Extended messages, the analogue limits
+(vSwing, rise and fall times, zDriver); a logic-level bench line has none of
+them.
+
 ## Order 18: `dali` (DALI)
 
 Fetched 2026-12-16 with curl into `fetch/`. Status words: **decoder** = read
