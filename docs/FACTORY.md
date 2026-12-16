@@ -41,7 +41,7 @@ Updated:  2026-12-16 21:36 UTC
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs pending the bench wiring (BENCH.md 7)
-Pool:     19 of 45 attempted (ir_rc5 on hand-in 2), 18 pass, all on the first hand-in; prediction 34 pass
+Pool:     20 of 45 attempted (ir_rc5 on hand-in 2), 19 pass, all on the first hand-in; prediction 34 pass
 Now:      usb_power_delivery (judge writer), dali (judge writer)
 Master:   864e7cb has orders 1 to 11 (merged 20:41 UTC)
 Tier 2:   not started (stacked decoders), then outside-sigrok protocols
