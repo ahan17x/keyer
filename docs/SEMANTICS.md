@@ -1,6 +1,6 @@
 # Keyer semantics: the cycle-exact contract
 
-Version 0.6.1, 2026-12-16 (0.6.1: DECISIONS D-070: 10.1 states MISO in the cycle that acts on CS_n high, for every tile and the front end. 0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
+Version 0.7, 2026-12-16 (0.7: DECISIONS D-071 stage 1, D-072: program memory 512 words per tile; PC, LR, `JMPR`, branch targets, IMEM_ADDR and the capture and replay bases, lengths and counts are 9 bits; the host registers keep their old bytes and gain a byte for bit 8; ISA version 4; section 17 states the lineage constraint. 0.6.1: DECISIONS D-070: 10.1 states MISO in the cycle that acts on CS_n high, for every tile and the front end. 0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
 (`tools/keyersim.py`) and the RTL (`src/`). Where it disagrees with
 `docs/isa.md`, this document wins; `docs/isa.md` is the programmer's
 reference and is kept consistent with it. The encodings are in
@@ -60,7 +60,7 @@ and therefore observable from cycle c + 1 on".
   thread's next slot. The only exception is `DELAY`, which keeps a private
   count (section 7.6).
 - When an instruction completes at slot c: `PC[t] <= next`, where `next` is
-  `PC + 1 mod 256` unless the instruction names another target; register,
+  `PC + 1 mod 512` unless the instruction names another target; register,
   flag, LR, pin, FIFO and timer effects are registered at the end of c.
 - `blocked[t]` (host STAT bits 4 and 5) is rewritten at every slot of t: it
   becomes 1 if t executed in that slot and did not complete, otherwise 0.
@@ -88,10 +88,11 @@ and therefore observable from cycle c + 1 on".
 
 ### 2.4 Program counter and control flow
 
-- Program memory is 256 words; every address is taken mod 256. Branch
-  targets are `PC + 1 + offset` (offset sign-extended), `JMP`/`CALL` use the
-  low 8 bits of their 11-bit field, `JMPR`/`RET` use the low 8 bits of the
-  register / `LR`.
+- Program memory is 512 words; every address is taken mod 512. `PC` and
+  `LR` are 9 bits. Branch targets are `PC + 1 + offset` (offset
+  sign-extended), `JMP`/`CALL` use the low 9 bits of their 11-bit field,
+  `JMPR`/`RET` use the low 9 bits of the register / `LR`. `RDLR` reads `LR`
+  zero-extended to 16 bits.
 - `CALL a` registers `LR <= PC + 1` and `PC <= a` in the same cycle.
 - Taken and not-taken branches both cost one slot.
 
@@ -386,7 +387,7 @@ moves the line.
 ### 10.2 Byte timing
 
 A transaction may carry any number of data bytes; in particular one
-IMEM_DATA transaction can load or read back all 256 words, the low/high
+IMEM_DATA transaction can load or read back all 512 words, the low/high
 byte phase alternating for the whole transaction. Let e be the cycle of the
 pad rising edge of the eighth SCK pulse of a byte. The byte is complete in
 cycle e + 3. For a write, the register's side effect
@@ -405,18 +406,18 @@ the next byte is sampled after that pop.
 | Register | Data byte(s) | Effect, at the end of the cycle in which it is asserted |
 |---|---|---|
 | CTRL | byte 0 | bits 1:0: `running[t] <= bit t` (1 also clears `halted[t]`, 0 also clears `DELAY[t]`), for both threads; bits 3:2: soft reset of thread t (section 3.2). Further bytes ignored. |
-| PC0 / PC1 | byte 0 | `PC[t] <= byte` if thread t is not running during that cycle, else ignored. Byte 1 ignored (must be 0). |
-| IMEM_ADDR | byte 0 | address `<= byte`. Byte 1 ignored. |
-| IMEM_DATA | pairs (lo, hi) | after each pair, if both threads were stopped when the pair completed: `IMEM[address] <= {hi, lo}` then `address <= address + 1`. A pair completed while a thread runs is dropped. |
+| PC0 / PC1 | bytes 0, 1 | byte 0: `PC[t] <= {0, byte}`; byte 1: `PC[t][8] <= bit 0` (bits 7:1 ignored); each only if thread t is not running during that cycle, else ignored. Further bytes ignored. |
+| IMEM_ADDR | bytes 0, 1 | byte 0: address `<= {0, byte}`; byte 1: `address[8] <= bit 0` (bits 7:1 ignored). Further bytes ignored. |
+| IMEM_DATA | pairs (lo, hi) | after each pair, if both threads were stopped when the pair completed: `IMEM[address] <= {hi, lo}` then `address <= address + 1 mod 512`. A pair completed while a thread runs is dropped. |
 | INBOX0 / INBOX1 | each byte | pushed into the inbox of thread 0 / 1 (dropped if full). |
 | PINMODE | byte 0 | `od_mask <= byte`, and pins named in it are released (section 5.3). |
 | IRQEN | byte 0 | IRQ enable mask, 8 bits (section 11). |
 | FIFOCLR | byte 0 | bit 0 inbox 0, bit 1 outbox 0, bit 2 inbox 1, bit 3 outbox 1: emptied. |
 | CR_CTRL | byte 0 | capture/replay actions (section 14.2, 14.5). |
 | CAP_CFG | bytes 0, 1 | capture group, watch mask, trigger pattern, trigger mask (section 14). |
-| CAP_BUF | bytes 0, 1 | capture base word, length. |
+| CAP_BUF | bytes 0, 1, 2 | byte 0: `cap_base <= {0, byte}`; byte 1: `cap_len <= {0, byte}`; byte 2: `cap_base[8] <= bit 0`, `cap_len[8] <= bit 1` (bits 7:2 ignored). |
 | REP_CFG | byte 0 | replay group, drive mask. |
-| REP_BUF | bytes 0, 1 | replay base word, length. |
+| REP_BUF | bytes 0, 1, 2 | as CAP_BUF, for `rep_base` and `rep_len`. |
 | others | | ignored |
 
 ### 10.4 Reads
@@ -425,19 +426,20 @@ the next byte is sampled after that pop.
 |---|---|
 | CTRL | `{6'b0, running[1], running[0]}` |
 | STAT | bit 0-1 `running`, 2-3 `halted`, 4-5 `blocked`, rest 0 |
-| PC0 / PC1 | `PC[t]`, then 0 |
-| IMEM_ADDR | address, then 0 |
-| IMEM_DATA | `IMEM[address]` low byte, high byte, then the next word, and so on; the address advances by one per word read; valid only while both threads are stopped (otherwise the bytes returned are unspecified, DECISIONS D-038: a host must not read the memory while a thread runs) |
+| PC0 / PC1 | `PC[t][7:0]`, then `{7'b0, PC[t][8]}` |
+| IMEM_ADDR | `address[7:0]`, then `{7'b0, address[8]}` |
+| IMEM_DATA | `IMEM[address]` low byte, high byte, then the next word, and so on; the address advances by one per word read, mod 512; valid only while both threads are stopped (otherwise the bytes returned are unspecified, DECISIONS D-038: a host must not read the memory while a thread runs) |
 | OUTBOX0 / OUTBOX1 | head of the outbox, popped after each byte (stale head and no pop when empty) |
 | LEVELS | occupancy of inbox 0, outbox 0, inbox 1, outbox 1 |
 | PINMODE | `od_mask` |
 | IRQEN | mask |
 | PINS | `level[7:0]` (uio), `level[15:8]` (ui), firmware `uo_out` (bits 1:0 read 0), then a fourth byte of 0 (DECISIONS D-038); the four-byte pattern then repeats, sampled anew |
-| ID | 0x4B ('K'), then the ISA version |
+| ID | 0x4B ('K'), then the ISA version (4) |
 | PINOUT | `uio_out`, then `uio_oe` |
 | CR_CTRL | capture/replay status byte (section 14.8) |
-| CAP_CFG, CAP_BUF, REP_CFG, REP_BUF | the bytes last written |
-| CR_COUNT | entries recorded, then entries applied (section 14.8) |
+| CAP_CFG, REP_CFG | the bytes last written |
+| CAP_BUF / REP_BUF | `base[7:0]`, `len[7:0]`, `{6'b0, len[8], base[8]}`, then 0 |
+| CR_COUNT | `cap_w[7:0]`, `rep_k[7:0]`, `{6'b0, rep_k[8], cap_w[8]}`, then 0 (section 14.8) |
 | others | 0 |
 
 Reading past the listed bytes returns the pattern given by the byte index
@@ -510,7 +512,7 @@ are registered at the end of the slot in which the instruction completes.
 | | `SETT rs` / `RDT rd` | section 6.2 | none |
 | | `OUTB rs` / `OUTOE rs` | section 5.3 | none |
 | | `INB rd` / `INW rd` | `rd <= level[7:0]` / `level[15:0]` | Z |
-| | `RDLR rd` / `JMPR rs` | `rd <= LR` / `PC <= rs[7:0]` | none |
+| | `RDLR rd` / `JMPR rs` | `rd <= {7'b0, LR}` / `PC <= rs[8:0]` | none |
 | | `CAPC rs` | applies `rs[3:0]` as the CR_CTRL control byte (14.2, 14.5) | none |
 | | `SERCFG rs` | serializer configuration and reset (15.2) | none |
 | | `SERTX rs` / `SERTXC rs` | block until the holding register is empty, then queue `rs[7:0]` (15.2) | none |
@@ -548,7 +550,7 @@ exposes the matching attributes.
 | `u_ser.cfg .owner .tx_hold .tx_hold_c .tx_full .tx_state .tx_sh .tx_c .tx_app .tx_n .tx_half .tx_bit .tx_ones .tx_line .crc_m .crc5 .rx_state .rx_sh .rx_n .rx_ones .rx_psym .rx_last .rx_cnt .rx_w .rx_first .rx_hold .rx_valid .rx_end .rx_ovr .rx_serr .rx_ferr .rx_c5ok .rx_cok .rx_drop` | `ser.cfg` and so on, same names | serializer state (15.1) |
 
 Golden model API (`tools/keyersim.py`), used by `tools/test_*.py` and
-`test/`: `Machine(trace=False)` with attributes `imem` (256 ints),
+`test/`: `Machine(trace=False)` with attributes `imem` (512 ints),
 `threads[2]`, `cycle`, `cyc`, `uio_out`, `uio_oe`, `uo_out`, `od_mask`,
 `ext_uio` (default 0xFF, the external level on released uio pins), `ext_ui`,
 `irq_en`, `trace` (list of `Retire(cycle, tid, pc, word, done)` when
@@ -580,9 +582,11 @@ touch it.
 
 **Configuration** (host registers, section 10.3; read back as written):
 `cap_group[2:0]`, `cap_mask[3:0]`, `cap_tpat[3:0]`, `cap_tmask[3:0]`
-(CAP_CFG byte 0 bits 2:0 and 7:4, byte 1 bits 3:0 and 7:4); `cap_base[7:0]`,
-`cap_len[7:0]` (CAP_BUF bytes 0, 1); `rep_group[2:0]`, `rep_mask[3:0]`
-(REP_CFG bits 2:0 and 7:4); `rep_base[7:0]`, `rep_len[7:0]` (REP_BUF). A
+(CAP_CFG byte 0 bits 2:0 and 7:4, byte 1 bits 3:0 and 7:4); `cap_base[8:0]`,
+`cap_len[8:0]` (CAP_BUF bytes 0 to 2); `rep_group[2:0]`, `rep_mask[3:0]`
+(REP_CFG bits 2:0 and 7:4); `rep_base[8:0]`, `rep_len[8:0]` (REP_BUF). The
+counts `cap_n`, `cap_w`, `rep_k` and `rep_f` are 9 bits: a capture records
+up to 511 entries (255 before 0.7). A
 group value of 6 or 7 selects pins 24-31: `nib` reads 0 and replay writes
 are ignored (section 5.1). Changing a configuration register while its engine is
 active gives undefined results.
@@ -640,7 +644,7 @@ same cycle (14.1): a departing entry frees its slot at once. When the entry
 produced is the `cap_len`-th (`cap_n + 1 = cap_len`), or on overflow,
 `cap_armed <= 0` in the same cycle. If `cap_len = 0`, ARM produces no entries:
 the engine is done at once. A free cycle (14.1) with a non-empty queue writes
-the oldest entry: `IMEM[(cap_base + cap_w) mod 256] <= entry`, `cap_w <=
+the oldest entry: `IMEM[(cap_base + cap_w) mod 512] <= entry`, `cap_w <=
 cap_w + 1`, and the entry leaves the queue. `cap_done <= 1` at the end of any
 cycle after which `cap_armed = 0`, the queue is empty and `cap_was_armed = 1`;
 ARM clears it. **Capture active** (status, `RDS` bit 7) is
@@ -664,7 +668,7 @@ capture whose length it does not know. If `n_rep = 0`, START sets
 The replay engine keeps a two-entry **prefetch** buffer in order. In a free
 cycle c not taken by the capture engine, if `rep_active`, `rep_f < n_rep`
 and fewer than two entries are held or in flight, not counting an entry
-applied in cycle c (14.7), it reads `IMEM[(rep_base + rep_f) mod 256]` and
+applied in cycle c (14.7), it reads `IMEM[(rep_base + rep_f) mod 512]` and
 `rep_f <= rep_f + 1`; the word is available during cycle c + 1 and is held in
 the prefetch from the end of c + 1 on (it counts as "in flight" during
 c + 1). With the port free every cycle, entries one cycle apart can be
@@ -702,7 +706,7 @@ every k >= 1, which is the timing a capture recorded (14.4).
 
 CR_CTRL read: bit 0 capture active, bit 1 `cap_trig`, bit 2 `cap_done`,
 bit 3 `cap_ovf`, bit 4 `rep_active`, bit 5 `rep_done`, bit 6 `rep_under`,
-bit 7 0. CR_COUNT read: `cap_w`, then `rep_k`. `RDS`: bit 7 capture active,
+bit 7 0. CR_COUNT read: `cap_w` and `rep_k`, as in the table of 10.4. `RDS`: bit 7 capture active,
 bit 8 `rep_active`. IRQ conditions: bit 6 `cap_done`, bit 7 `rep_done`.
 
 ## 15. Serializer (DECISIONS D-036; design note in `docs/SERIALIZER.md`)
@@ -1075,4 +1079,31 @@ While the host never addresses registers 0x70 to 0x73, `sel` = 1 and
 see CS_n high and never run (`running` = 0 from reset, `IRQEN` = 0), and
 the pads equal those of the frozen design given the same inputs, in every
 cycle. Firmware, host tools and the host protocol of sections 1 to 15 work
-unchanged on tile 0.
+unchanged on tile 0. From 0.7 "the frozen design" is read under the
+lineage constraint of section 17.
+
+## 17. Lineage of 0.7 (DECISIONS D-071, D-072)
+
+A tile of 0.7 is cycle-identical, at every pad and every host-visible
+byte, to a tile of 0.6.1 (tag `keyer-s0`) under this constraint:
+
+1. **Programs stay in words 0 to 255.** No instruction computes a next PC
+   of 256 or more: no fall-through from word 255, no branch whose
+   `PC + 1 + offset` leaves 0..255, no `JMP`/`CALL` field with bit 8 set,
+   no `JMPR` from a register with bit 8 set. (0.6.1 wrapped these mod 256.)
+2. **Host traffic stays in words 0 to 255.** No IMEM_ADDR or PC write of
+   byte 1 other than 0, no IMEM_DATA transfer that runs past word 255, no
+   CAP_BUF or REP_BUF write of byte 2, and capture and replay buffers with
+   `base + len <= 256`.
+3. **Host reads of CAP_BUF, REP_BUF and CR_COUNT take at most two
+   bytes** (their read pattern now has period 4, with bit 8 in the third
+   byte), and **no host read takes the second byte of ID**, the ISA
+   version (3 before, 4 now: the one byte meant to differ, so a host can
+   tell the two apart). PC0/PC1 and IMEM_ADDR reads need no constraint:
+   their second byte is bit 8, which is 0 under 1 and 2, as 0.6.1's 0 was.
+4. **Captures record at most 255 entries** (implied by 2).
+
+Under 1 to 4 every word address the 0.6.1 tile forms is below 256, so bit 8
+of every widened register is 0 throughout, and the two tiles' states
+correspond bit for bit.
+

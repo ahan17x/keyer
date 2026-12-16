@@ -1981,3 +1981,34 @@ borrowed.
 
 Rejected (Ahan): keeping the session-11 limits (the design would trail
 public entries on flexibility, the first judging criterion).
+
+## D-072 2026-12-16 Claude, under D-071: stage 1 specified (SEMANTICS 0.7, 512 words)
+
+SEMANTICS 0.7 and ISA version 4: program memory is 512 words per tile
+(the PDK's `RM_IHPSG13_1P_512x16_c2_bm_bist`, FACTS I10); `PC`, `LR`,
+`JMPR`, branch targets, IMEM_ADDR, and the capture and replay bases,
+lengths and counts are 9 bits; `JMP`/`CALL` use 9 bits of their 11-bit
+field (the encoding does not change, so existing firmware stays valid).
+
+**Host registers.** Each keeps its 0.6.1 bytes, and the byte that sets
+bits 7:0 also clears bit 8; bit 8 lives in a byte 0.6.1 ignored or did
+not have (PC and IMEM_ADDR byte 1 bit 0; CAP_BUF and REP_BUF byte 2;
+CR_COUNT's third read byte). So 0.6.1 host traffic gives the same state.
+Rejected: a separate high-address register (one more register for the
+host to keep in step, and a 0.6.1 host would leave it stale); widening
+byte 1 of CAP_BUF to carry bit 8 of the base (changes what 0.6.1 traffic
+writes).
+
+**Lineage constraint** (SEMANTICS 17): programs and host traffic in words
+0 to 255, at most two bytes read from CAP_BUF, REP_BUF and CR_COUNT, and
+not the ISA version byte of ID. The proof is a Yosys equivalence check of
+the 0.7 tile against `keyer-s0`'s under those assumptions.
+
+**Timing.** The slow-corner worst path starts at the SRAM (run
+49688109553: +2.997 ns at 60 MHz); the 512 x 16's clock to data out is
+1.25 ns longer at the slow corner (FACTS I10), leaving about +1.7 ns
+before the 9-bit PC's own cost. If stage 1 cannot close at 60 MHz it does
+not merge (D-071).
+
+**Capture depth** doubles: up to 511 entries in the 512-word memory
+(`docs/CAPTURE.md` to say so with the stage).
