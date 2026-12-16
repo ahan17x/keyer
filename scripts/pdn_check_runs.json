@@ -1,3 +1,4 @@
 [
- {"run": 49634432923, "note": "N = 1, the official grid (6a01ee6); its IRDropReport stopped on nine shorts (FACTS T24)"}
+ {"run": 49634432923, "note": "N = 1, the official grid (6a01ee6); its IRDropReport stopped on nine shorts (FACTS T24)"},
+ {"run": 49663652464, "note": "N = 2, 60 MHz, the official grid and the D-065 waiver (e43a72e)"}
 ]

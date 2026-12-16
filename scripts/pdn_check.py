@@ -219,7 +219,7 @@ def main(argv=None):
     c.add_argument("--json", help="write the result as JSON")
     c.add_argument("--macro", default=SRAM)
     v = sub.add_parser("verify", help="pass 2: IRDropReport's log on the swapped ODB")
-    v.add_argument("--log", required=True)
+    v.add_argument("--log", required=True, help="the step's own openroad-irdropreport.log")
     v.add_argument("--json")
     a = ap.parse_args(argv)
 

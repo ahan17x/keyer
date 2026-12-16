@@ -38,6 +38,9 @@ jobs:
       fail-fast: false
       matrix:
         run: ${{ fromJSON(needs.runs.outputs.ids) }}
+    defaults:
+      run:
+        shell: bash     # -eo pipefail: a failure before `| tee` fails the step
     env:
       IMAGE: ghcr.io/librelane/librelane:3.1.0rc1
       GH_TOKEN: ${{ github.token }}
@@ -112,9 +115,9 @@ jobs:
              openroad -exit -no_splash .pdn_checker/scripts/pdn_check.tcl 2>&1 | tee $OUT/swap.log
           test -f $OUT/swapped.odb
           $D $IMAGE python3 -m librelane.steps run --id OpenROAD.IRDropReport -c $OUT/ir_swapped/config.json \
-             -i $OUT/ir_swapped/state_in.json -o $OUT/ir_swapped/step 2>&1 | tee $OUT/ir_swapped.log || true
+             -i $OUT/ir_swapped/state_in.json -o $OUT/ir_swapped/step 2>&1 | tee $OUT/ir_swapped.log || echo "IRDropReport failed"
           cat $OUT/ir_swapped/step/irdrop.rpt 2>/dev/null || true
-          python3 .pdn_checker/scripts/pdn_check.py verify --log $OUT/ir_swapped.log --json $OUT/pass2.json | tee $OUT/pass2.txt
+          python3 .pdn_checker/scripts/pdn_check.py verify --log $OUT/ir_swapped/step/openroad-irdropreport.log --json $OUT/pass2.json | tee $OUT/pass2.txt
 
       - name: The check's own test, one VPWR rail cut off (pass 2 must fail)
         run: |
@@ -123,10 +126,13 @@ jobs:
              -e PDN_CHECK_LEF=$OUT/RM_IHPSG13_1P_256x16_c2_bm_bist_pdncheck.lef -e PDN_CHECK_OUT=$OUT/broken.odb $IMAGE \
              openroad -exit -no_splash .pdn_checker/scripts/pdn_check.tcl 2>&1 | tee $OUT/break.log
           $D $IMAGE python3 -m librelane.steps run --id OpenROAD.IRDropReport -c $OUT/ir_swapped/config.json \
-             -i $OUT/ir_broken_state.json -o $OUT/ir_broken 2>&1 | tee $OUT/ir_broken.log || true
-          if python3 .pdn_checker/scripts/pdn_check.py verify --log $OUT/ir_broken.log | tee $OUT/broken.txt; then
+             -i $OUT/ir_broken_state.json -o $OUT/ir_broken 2>&1 | tee $OUT/ir_broken.log || echo "IRDropReport failed, as it should"
+          test -s $OUT/ir_broken/openroad-irdropreport.log
+          if python3 .pdn_checker/scripts/pdn_check.py verify --log $OUT/ir_broken/openroad-irdropreport.log > $OUT/broken.txt; then
+            cat $OUT/broken.txt
             echo "::error::pass 2 passed a grid with a rail cut off: the check is broken"; exit 1
           fi
+          head -5 $OUT/broken.txt
           echo "pass 2 refused the broken grid, as it must"
 
       - name: Summary
@@ -150,3 +156,4 @@ jobs:
             pdn_check_out/ir_*/step/irdrop.rpt
             pdn_check_out/ir_*/step/*.log
             pdn_check_out/ir_original/*.log
+            pdn_check_out/ir_broken/*.log
