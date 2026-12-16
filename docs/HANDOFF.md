@@ -12,10 +12,13 @@ Merged:   keyer-s2 = master (D-084): s0 + crossbar v2, N = 3; keyer-s0 before it
 s0 N = 3: 59.5->68.5% at hold repair, +3.306 ns slow, gds 2h41 (rerun on master 3h28)
 s2 N = 3: 62.0->71.2%, +3.100 ns slow, gds 4h06 (Magic 1h13), MERGED keyer-s2
 s1 N = 3: 49780377207 pad cell (D-081); 49792973030 65.6->75.5% DPL overlap (D-082);
+          A s1 49810209715: 63.8->75.5%, +1.792 slow, gds 4h17 (Magic 1h03); setup,
+          hold, slew, cap, LVS 0, precheck, gl_test green, Magic 173,795 all in
+          macros, mutation 1327/1327; pdn_check 49868562072 pending. If it
+          passes: one combined run s1x (D-086 1), ready locally.
           B s1-b 49810215431 FAIL: 64.2->76.4%, hold -0.012 ns fast (1), +1.812
-          slow, gds 3h18 (Magic 1h11). A s1 49810209715 running (D-086 1)
-Hybrid:   tile 0 512 + tiles 1-2 keyer-s0 (D-085, SEMANTICS 19), branch s1h; RTL,
-          model, equivalence, lockstep, then harden at once; box 12-22
+Hybrid:   s1h (D-085, D-088): equivalence 5724/5724, lockstep 98/97+1 skip;
+          gds 49876896326 running (RUN_MAGIC_DRC 0); box 12-22
 Magic:    out of gds (RUN_MAGIC_DRC 0, D-086 2); own workflow; inside-macro rule kept
 Stage 3:  3s specified (D-087, SEMANTICS 15.8, branch s3s); 12-20: FACTORY tally
 Firmware: fw session (FACTORY.md, FACTORY_LOG.md); held-out draw by public beacon
