@@ -45,7 +45,9 @@
   "//": "MACROS: one SRAM per tile (D-062); the key is the flattened path tileK.u_tile.u_imem.u_sram (no brackets: D-065). FS (mirrored",
   "//": "about X) puts the macro's Metal2 signal pins on its top edge, facing the logic. x = 3.36 puts the",
   "//": "macro's power columns under the stripe grid below (FP_PDN_*: the example's numbers), as in the",
-  "//": "example; tile 1 at x = 3.36 + 44.96 * 32 = 1442.08, on the same grid, at the die's other end.",
+  "//": "example; tile 1 at x = 3.36 + 44.96 * 6 = 273.12, on the same grid, beside tile 0 (D-068: at 1442.08, the",
+  "//": "die's other end, tile 1's logic sat between the pins at the top left and its SRAM, and the SRAM's address",
+  "//": "pins were driven over 300 to 400 um: 7 slew violations in run 49663652464). The gap is 32.96 um.",
   "MACROS": {
     "RM_IHPSG13_1P_256x16_c2_bm_bist": {
       "instances": {
@@ -54,7 +56,7 @@
           "orientation": "FS"
         },
         "tile1.u_tile.u_imem.u_sram": {
-          "location": [1442.08, 3.78],
+          "location": [273.12, 3.78],
           "orientation": "FS"
         }
       },

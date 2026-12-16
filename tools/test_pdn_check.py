@@ -30,7 +30,7 @@ RUN_49634432923 = """\
 [ERROR PSM-0069] Check connectivity failed on VPWR.
 """
 ONE = "MACRO_INST u_imem.u_sram %s 3.3600 3.7800 FS\n" % pc.SRAM
-# the N = 2 placement (src/config.json): tile 1 is 1438.72 um to the right
+# run 49663652464's N = 2 placement: tile 1 1438.72 um to the right (D-068 moved it to 273.12)
 TWO = ("MACRO_INST tile0.u_tile.u_imem.u_sram %s 3.3600 3.7800 FS\n"
        "MACRO_INST tile1.u_tile.u_imem.u_sram %s 1442.0800 3.7800 FS\n" % (pc.SRAM, pc.SRAM))
 
