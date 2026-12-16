@@ -34,7 +34,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 
 | Order | No. | Decoder | Status | Reason | Judge | Clock | Words | Rate | Runs | Hand-ins | Tag |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 17 | `ir_rc6` |  |  |  |  |  |  |  |  |  |
+| 1 | 17 | `ir_rc6` | pass |  | tools/judges/test_judge_ir_rc6.py (14 tests) | 60 and 50 MHz; RTL 10.8 MHz | 62 / 62 | RC-6 mode 0, t = 444.44 us, 36 kHz carrier | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 2 | 12 | `flexray` |  |  |  |  |  |  |  |  |  |
 | 3 | 35 | `sle44xx` |  |  |  |  |  |  |  |  |  |
 | 4 | 41 | `tdm_audio` |  |  |  |  |  |  |  |  |  |
