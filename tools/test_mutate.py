@@ -116,6 +116,7 @@ def test_the_real_sources():
 
 
 @pytest.mark.skipif(shutil.which("yosys") is None, reason="yosys not installed")
+@pytest.mark.timeout(900)  # 80-100 s on a developer machine; over 300 s once on a GitHub runner (BUGS 110)
 def test_equivalence_step_controls(tmp_path, monkeypatch):
     """Real faults must not be proven equivalent; rewrites that change
     nothing must be, at the module level and (for a fault on an output the
@@ -140,6 +141,7 @@ def test_equivalence_step_controls(tmp_path, monkeypatch):
 
 
 @pytest.mark.skipif(shutil.which("yosys") is None or shutil.which("yosys-abc") is None, reason="yosys or yosys-abc not installed")
+@pytest.mark.timeout(900)  # 80-100 s on a developer machine; over 300 s once on a GitHub runner (BUGS 110)
 def test_reset_miter_controls(tmp_path, monkeypatch):
     """The reset-sequence miter (prove-equivalents): a fault visible at a pad
     from the first cycle after reset gets a counterexample, a change on an
