@@ -22,7 +22,7 @@ pins     needs pins Keyer does not have                       0       0       0
 judge    the decoder cannot judge it                          0       0       0
 other    none of these (the row in PROTOCOLS.md says why)     0       0       0
 Fails                                                         0       0       0
-Passes                                                        19       0       0
+Passes                                                        20       0       0
 ```
 
 Passes with a caveat the hardware could remove (counted as passes above):
@@ -41,7 +41,7 @@ Updated:  2026-12-16 21:36 UTC
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs pending the bench wiring (BENCH.md 7)
-Pool:     20 of 45 attempted (ir_rc5 on hand-in 2), 19 pass, all on the first hand-in; prediction 34 pass
+Pool:     20 of 45 attempted, 20 pass (19 on the first hand-in, ir_rc5 on the second); prediction 34 pass
 Now:      usb_power_delivery (judge writer), dali (judge writer)
 Master:   864e7cb has orders 1 to 11 (merged 20:41 UTC)
 Tier 2:   not started (stacked decoders), then outside-sigrok protocols
@@ -203,6 +203,12 @@ the judge writer of protocol k + 1 runs.
 > (F-005: the wire timing stays real). For the FPGA bench the analyser
 > records at 1 MS/s, so `rtl_case(50_000_000)` uses a clock of at most
 > 250 kHz where the protocol allows a slower one.
+>
+> A recording starts at reset, when the uo pins are 0. At a slow RTL or
+> bench clock the firmware's first write (cycle 1 or later) is a visible
+> edge, microseconds long; at 60 MHz it is not. If the decoder can mistake
+> that edge for data, say so in TASK.md in plain words, with the margin the
+> firmware needs (ir_rc5, hand-in 1).
 >
 > Notes from earlier protocols: the writer does not get facts.md, so
 > TASK.md cites fact ids but must state each fact itself. Try sigrok's

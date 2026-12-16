@@ -817,6 +817,51 @@ reference.
 | K18.13 | The decoder takes Te = 833.3 us / 2 from the sample rate, treats 1.5 Te without an edge as a half-bit, and annotates only frames of 17 or 9 bits; it has no error annotation | judge `decoded` (a wrong frame shows as a missing or different raw row) | SK18.1 `metadata`, `decode`, `handle_bits` | "if len(self.bits) == 17 or len(self.bits) == 9:" | decoder |
 | K18.14 | DALI-2 settling time between forward frames of 13.5 ms and more by priority (multi-master) | report.md only; not judged | none (memory) | - | unverified |
 
+## Order 19: `ir_rc5` (Philips RC-5)
+
+All fetched 2026-12-16 into `fetch/` with curl. sha256 is the first 16 hex
+digits of the file as fetched.
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SK19.1 | Philips Semiconductors, SAA3010 "Infrared remote control transmitter RC-5", product specification, June 1989 (NXP's copy, via the Internet Archive) | https://web.archive.org/web/20150714070639id_/http://www.nxp.com:80/documents/data_sheet/SAA3010_CNV_2.pdf | a20d6fabfc5c5770 | fetched 2026-12-16 |
+| SK19.2 | Vishay Semiconductors, "Data Formats for IR Remote Control", document 80071, rev. 2.3, 26 Jun 2024 | https://www.vishay.com/docs/80071/dataform.pdf | e98baa276bf55d63 | fetched 2026-12-16 |
+| SK19.3 | Vishay Semiconductors, TSOP382.., TSOP384.. "IR Receiver Modules for Remote Control Systems", document 82491 | https://www.vishay.com/docs/82491/tsop382.pdf | 5f81c36aa02e9901 | fetched 2026-12-16 |
+| SK19.4 | Philips Semiconductors, SAA3049A IR remote control decoder datasheet (NXP's copy, via the Internet Archive); fetched for RC-5 receive tolerances, has none; not used | https://web.archive.org/web/20150714070647id_/http://www.nxp.com:80/documents/data_sheet/SAA3049A_2.pdf | e8c32f2202d8c117 | fetched 2026-12-16 |
+| SK19.5 | SB-Projects, "Philips RC-5 Protocol" (secondary: a hobbyist reference, not Philips) | https://www.sbprojects.net/knowledge/ir/rc5.php | ec54ed8ed77fc4fd | fetched 2026-12-16 |
+| SK19.6 | Wikipedia, "RC-5" (secondary; not used) | https://en.wikipedia.org/wiki/RC-5 | 6034d25e57132212 | fetched 2026-12-16 |
+| SK19.7 | sigrok wiki, "Protocol decoder:Ir_rc5": HTTP 404, the page does not exist (the decoder list links it as a red link) | https://sigrok.org/wiki/Protocol_decoder:Ir_rc5 (list: https://sigrok.org/wiki/Protocol_decoders) | 4245b21f2752b566 (404 page), 3e3f733abce4ac82 (list) | fetched 2026-12-16 |
+| SK19.8 | libsigrokdecode `ir_rc5` decoder at the pinned commit 71f4514 (`pd.py`; the repository's pinned copy, read in full, not refetched) | ~/.cache/keyer-sigrok/71f4514/ir_rc5/pd.py | ca8c8aa25bf55d7b | pinned copy, read 2026-12-16 |
+
+The decoder source names no reference document and its wiki page does not
+exist (SK19.7), so the Philips datasheet (SK19.1) is the primary source.
+No Philips RC-5 specification as such is public; the SAA3010 is Philips's
+own RC-5 transmitter chip.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K19.1 | A frame: two start bits, both logic 1; one control (toggle) bit; 5 system bits; 6 command bits | TASK.md K19.1; judge `frame_levels` | SK19.1 p. 6 "Outputs" | "Start part −1.5 bits (2 × logic 1)" | verified |
+| K19.1a | System and command bits are sent MSB first | TASK.md K19.1; `frame_levels` | SK19.1 Fig. 4 (page 7, read from the rendered figure); SK19.5 agrees | Fig. 4 labels "MSB ... LSB" over the system bits and over the command bits | verified |
+| K19.2 | Biphase: on the DATA output, logic 1 is low then high, logic 0 high then low | TASK.md K19.2; `frame_levels` | SK19.1 Fig. 5 (page 7, rendered figure) | "Fig.5 Biphase transmission technique." | verified |
+| K19.2a | DATA high is the burst: MDATA is DATA modulated by the carrier; a logical one has its burst in the second half | TASK.md K19.2 | SK19.1 p. 6; SK19.5 (secondary) agrees | "MDATA transmits the generated information modulated by 1/12 of the oscillator frequency" | verified |
+| K19.2b | An IR receiver module's output is active low (low during a burst), so the demodulated line idles high | TASK.md role, K19.2; judge polarity and idle checks | SK19.3 Fig. 1 | "Fig. 1 - Output Active Low" | verified |
+| K19.3 | Bit time 1.778 ms (typ.), 768 oscillator periods | TASK.md K19.3; judge `HALF_HZ` | SK19.1 Fig. 5 note | "1 bit-time = 3.2^8 × TOSC = 1.778 ms (typ.)" | verified |
+| K19.3a | Carrier 36 kHz; each bit is half a bit time idle and half a burst of 32 pulses, so H = 32/36000 s = 1/1125 s = 888.9 us | TASK.md K19.3; judge `HALF_HZ` | SK19.2 p. 2 | "half a bit period with a burst of 32 pulses" | verified (SK19.2's figure labels the half-bit "868 µs (32 cycles of 36 kHz)": 868 is inconsistent with its own 32 cycles and with SK19.1's 1.778 ms; not used) |
+| K19.4 | The code repeats every 64 bit times (113.778 ms; SK19.2: 114 ms) | TASK.md K19.4; judge `REPEAT_BITS`, timing check | SK19.1 Fig. 4 note | "repetition time = 4 × 16 bit-times" | verified |
+| K19.5 | The toggle bit changes its value at each new key press | TASK.md K19.5 (the host chooses T) | SK19.2 p. 2 | "The toggle bit changes its value at each new key-press." | verified |
+| K19.5a | T keeps its value in the repeats of a held key | TASK.md K19.5, marked unverified there; not checked | SK19.5 only (secondary) | "The toggle bit will retain the same logical level during all of these repeated messages." | unverified (secondary only) |
+| K19.6 | Extended RC-5: S2 carries command bit 6, inverted (commands 64 to 127) | not used: the judge uses `protocol=standard`; report.md | SK19.5 only (secondary); SK19.8 implements it | "The value of S2 must be inverted to get the 7th command bit" | unverified (secondary only) |
+| K19.7 | A receiver module stretches or shortens output pulses by up to 5 carrier periods (about 139 us at 36 kHz) | report.md (the judge's 1% is far stricter than real receivers) | SK19.3 p. 2 | "tpi - 5/fo < tpo < tpi + 5/fo" | verified |
+| K19.8 | The decoder: half-bit int(samplerate × 1.78 ms / 2); an edge gap is short in 0.5 to 1.5 half-bits, long in 1.5 to 2.5, anything else resets it silently; its first edge (of the polarity's level) is S1's mid edge; no warning or error annotations; options polarity (default active-low) and protocol (standard, extended) | TASK.md "What the decoder needs"; judge `decoded`, `STACK` | SK19.8 `metadata`, `edge_type`, `decode` | "One bit: 1.78ms (one half low, one half high)." | verified (read; the judge's self-check shows an inverted line decodes the same) |
+
+The 1% timing tolerance of the judge is the judge's choice, not a figure of
+any source: SK19.1 gives the bit time as typical only (768 periods of the
+chip's oscillator, whose tolerance the datasheet does not state).
+
 ## Order 20: `st7735` (Sitronix ST7735)
 
 All sources fetched 2026-12-16 with curl into `fetch/` (PDFs converted with
