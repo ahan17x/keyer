@@ -1,0 +1,85 @@
+"""tools/bench_catalogue.py without a board: a recording made from the golden
+model at the board's clock, written as a WaveForms CSV, is judged by the
+UART reference judge's rtl_case check through the runner's CaptureRig.
+
+SPDX-License-Identifier: Apache-2.0
+"""
+
+import os
+import sys
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+import bench_catalogue as bc  # noqa: E402
+import proto_judge as pj  # noqa: E402
+
+CLK = bc.BENCH_CLOCK
+TX = 18          # fw/uart.s; outside the bench set, so the tests map it to DIO 6
+DIO = {TX: 6}
+RATE = 1_000_000
+
+
+def write_csv(path, edges, t_end_cycles, rate=RATE, lead_ns=2_000_000):
+    """A WaveForms Logic CSV with one column `DIO  6` (two spaces, as the
+    app writes it), sampled at `rate`, starting `lead_ns` before the run."""
+    step = 1e9 / rate
+    n = int((lead_ns + t_end_cycles * 1e9 / CLK) / step) + 1
+    i, lv = 0, edges[0][1]
+    with open(path, "w") as f:
+        f.write("#Digilent WaveForms Logic Analyzer Acquisition\nTime (s),DIO  6\n")
+        for k in range(n):
+            c = (k * step - lead_ns) * CLK / 1e9
+            while i < len(edges) and edges[i][0] <= c:
+                lv = edges[i][1]
+                i += 1
+            f.write("%.9f,%d\n" % (k * step / 1e9, lv))   # before the run: the reset level
+
+
+def golden(case):
+    rig = pj.Rig(pj.fw_path(case["fw"]), CLK, case["symbols"], host_gap=0)
+    rig.send(case["inbox"])
+    rig.run(cycles=case["cycles"])
+    return rig
+
+
+@pytest.fixture(scope="module")
+def case():
+    return bc.get_case(bc.load_judge("uart"), CLK)
+
+
+@pj.need_sigrok()
+def test_bench_recording_passes(case, tmp_path):
+    rig = golden(case)
+    p = str(tmp_path / "cat_uart.csv")
+    write_csv(p, rig.edges(TX), rig.cycle)
+    assert bc.judge_csv(case, p, CLK, DIO)
+    assert bc.main(["uart", "--csv", p]) == 2      # pin 18 is outside the bench set (F-007)
+
+
+@pj.need_sigrok()
+def test_bench_recording_broken_fails(case, tmp_path):
+    rig = golden(case)
+    e = rig.edges(TX)
+    # invert data bit 2 of the first byte: the 4th bit time after the first start edge
+    c0 = e[1][0]
+    bit = CLK // 115200
+    bad = pj.invert(e, c0 + 3 * bit + bit // 4, c0 + 4 * bit - bit // 4)
+    p = str(tmp_path / "cat_uart_bad.csv")
+    write_csv(p, bad, rig.cycle)
+    with pytest.raises(AssertionError):
+        bc.judge_csv(case, p, CLK, DIO)
+
+
+def test_bench_set_is_f007():
+    assert sorted(bc.BENCH_DIO) == [4, 5, 6, 7, 11, 12, 13, 21, 22, 23]
+    assert sorted(bc.BENCH_DIO.values()) == list(range(6, 16))
+
+
+def test_bench_refuses_a_model_case(case):
+    c = dict(case, models=[lambda rig: None])
+    with pytest.raises(bc.BenchError):
+        bc.run_board(c, None, "x")

@@ -129,6 +129,30 @@ These keep the defaults from FACTORY.md's questions:
 - A failed protocol's last hand-in is committed under `fw/fail/`, with its
   judge marked xfail and the reason. It is not counted as a protocol.
 
+### F-007 2026-12-16 Claude (firmware session): one bench pin set for the whole catalogue
+
+Every catalogue protocol uses pins from one set. The set is wired once to
+the AD3, so Ahan wires the bench once (his instruction for the first
+five). Any later protocol's FPGA run needs no new wire. The set is ten
+pins, on AD3 DIO 6 to 15 (FACTS_PROTOCOLS B1: the AD3 has DIO 0 to 15):
+
+- outputs uo5, uo6, uo7 (pins 21 to 23; Dock J5-8 to J5-10);
+- bidirectional uio4 to uio7 (pins 4 to 7; J4-9 to J4-12; the board's
+  weak pull-ups);
+- inputs ui3, ui4, ui5 (pins 11 to 13; J6-5 to J6-7; the board's weak
+  pull-downs).
+
+None of these pins is used by the existing bench (BENCH.md section 1:
+DIO 0 to 4 on uio0, uio2, uio3, uo2, uo4; the optional DIO 5 on the
+heartbeat). The judge writer's brief names the set.
+
+Rejected:
+- Pins chosen per protocol. Each FPGA run could need a new wire.
+- Every free Keyer pin on the AD3. There are 15 free pins and only 10
+  free DIO lines (11 without the optional heartbeat wire).
+- Reusing DIO 0 to 4. Their wires sit on the OLED, the buzzer and the
+  stick, whose loads would also be on the protocol's line.
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing

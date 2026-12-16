@@ -142,9 +142,10 @@ def test_uart_selfcheck_null(tmp_path):
     assert got != sent
 
 
-def rtl_case():
-    """The nightly RTL run (test/test_catalogue.py): one short message."""
-    clk = pj.CLOCKS[0]
+def rtl_case(clk_hz=pj.CLOCKS[0]):
+    """The nightly RTL run (test/test_catalogue.py) and the bench run
+    (tools/bench_catalogue.py, at the board's clock): one short message."""
+    clk = clk_hz
     msg = b"Keyer\x00\xff"
 
     def check(rig):

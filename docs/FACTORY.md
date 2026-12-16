@@ -119,15 +119,19 @@ the judge writer of protocol k + 1 runs.
 >    60 and 50 MHz (a thread runs one instruction every 2 cycles; a pin
 >    edge per `WAITD` tick). If no standard rate fits, say so: the protocol
 >    is then judged at its standard rate and fails.
+>    Pins come only from the catalogue's bench set (wired once to the
+>    logic analyser, F-007): outputs uo5, uo6, uo7 (pins 21, 22, 23);
+>    bidirectional uio4 to uio7 (pins 4 to 7; push-pull or open drain,
+>    with pull-ups); inputs ui3, ui4, ui5 (pins 11, 12, 13). A protocol
+>    that needs more pins than that says so in report.md.
 > 2a. A protocol too slow to simulate at 60 MHz in a few minutes (one
 >    frame lasting seconds or more) may be judged at a lower `CLK_HZ`
 >    (for example 1 MHz): the firmware derives every delay from `CLK_HZ`,
 >    so the wire timing stays the protocol's real timing. Say which clock
 >    in TASK.md and report.md; `_fits` still checks 60 and 50 MHz.
 > 3. Write `{J}/TASK.md`, at most 80 lines. It is all the writer gets
->    besides isa.md, the assembler and the simulator. Include the facts with
->    their ids, the role, the pins (isa.md pin indices: uio, ui3 to ui7,
->    uo2 to uo7), the host interface (the bytes the host puts in thread
+>    besides the manual, the assembler and the simulator. Include the facts
+>    with their ids, the role, the pins, the host interface (the bytes the host puts in thread
 >    0's inbox and what the firmware puts in its outbox), the rate, and
 >    the tolerances. State the rules: firmware file `{fw}`, `.equ CLK_HZ,
 >    60000000` with every timing derived from `CLK_HZ`, assembles with
@@ -151,14 +155,18 @@ the judge writer of protocol k + 1 runs.
 >      decode and timing checks, and a broken copy fails) and
 >      `test_{pyid}_selfcheck_null` (a firmware that is only `halt`
 >      fails the decode check).
->    - `rtl_case()` (a function, not a test) for the nightly RTL run: a
->      dict with `fw`, `clk_hz` (60 MHz), `inbox` (one short message, at
+>    - `rtl_case(clk_hz=60_000_000)` (a function, not a test) for the
+>      nightly RTL run and the FPGA bench run (`tools/bench_catalogue.py`
+>      calls it with the board's 50 MHz and judges the AD3's recording
+>      with the same `check`): a dict with `fw`, `clk_hz`, `inbox` (one short message, at
 >      most 16 bytes, in thread 0's inbox before the run), `cycles` (as few
 >      as the message needs), `models` (the line models, written against
 >      the Rig interface only: `rig.m`, `rig.cycle`, `rig.level`,
 >      `rig.set_ext`, `rig.ns`, `rig.cycles`), `pins` ({name: pin}) and
 >      `check(rig)`, which asserts that the recording (`rig.edges`,
->      `rig.vcd`) decodes to the message. Show it working on the golden
+>      `rig.vcd`) decodes to the message. `check` reads nothing else of
+>      the rig except `rig.ns`, `rig.cycles` and `rig.clk_hz`, so that it
+>      also runs on a bench recording. Use only the bench pins (above). Show it working on the golden
 >      model in a test `test_{pyid}_rtl_case` (it fails until `{fw}`
 >      exists).
 >    Mark every sigrok test with `proto_judge.need_sigrok()`. Keep the
