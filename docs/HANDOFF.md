@@ -10,13 +10,13 @@ what to do next.
 Scope:    D-071 (2026-12-15): stages s0..s3, N = 3 target, 60 MHz, merge rule per stage
 Stage:    s0 (Keyer-N land), target 2026-12-18; branch multi (N=2), n3 (N=3)
 Merged:   nothing yet under D-071; master = rtl-freeze (N = 1) ships today
-N = 2:    49701370194 green, cap 0, slew 2 (A_REN, nor2 far); pdn_check green
-          49716131240 running: D-076 wire-length repair 150 um
+N = 2:    49716131240 (D-076): setup +3.471 slow, slew 0, cap 0, LVS 0, 42.8%;
+          gl_test and pdn_check 49732702839 running; mutation 49663718186 0 survivors
 N = 3:    49688139810 green 65.1%, +2.501 ns slow, slew 24 cap 1; pdn_check green
-          49712980251 running: SRAMs under each tile (138/813/1352), post-GRT repair
-s1:       pushed; spec 0.7 + D-072/74/77, model, RTL, full lineage proof; gds 49718590935
-s2:       spec 0.8 + D-073/75, model + bitflip/i2c_meddle fw on branch s2; RTL subagent running
-Next:     s0: first N passing the whole merge rule -> master, tag keyer-s0; n3 gets D-076
+          49712980251 running: SRAMs under each tile, post-GRT repair, no D-076 yet
+s1:       512 words; spec 0.7, model, RTL, lineage proof; gds 49718590935 running
+s2:       crossbar v2: spec 0.8, model, fw, RTL + lineage/enoff/xbar proofs (D-078)
+Next:     s0: N = 3 if a run passes the rule by 12-18, else N = 2 -> master, keyer-s0
 Held-out: docs/heldout.md pre-registered (8b5c18d, pushed); waiting for Ahan's dice rolls
 Bench:    BENCH section 6 + tools/bench_multi.py merged; FPGA fits N = 3
 Blockers: none
