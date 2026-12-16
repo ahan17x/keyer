@@ -651,3 +651,48 @@ wiring it the other way.
 
 
 **Settled 2026-12-16 (D-075):** noted: 18.1 synchronises the pad (`ui_in`/`uio_in`), never the looped value; 18.3 now says so.
+
+## 2026-12-16 (RTL, SEMANTICS 0.8 section 18: `src/keyer_front.v`, `src/keyer_xbar.v`)
+
+Written from SEMANTICS 18, 16 and 10.1/10.2; the golden model
+(`tools/keyersim_n.py`, `tools/legacy/`) was not opened. The cocotb harness
+uses the model's `tile_miso`, `tile_ui(k)`, `fe.pass_` and `fe.loop`, found
+by listing the objects' attributes.
+
+### R27. XOR on a `uio` pin whose owner has it in open-drain mode
+
+18.2 takes `b(c)` from `uio_out_k[p]`. In open-drain mode 5.3 keeps
+`uio_out[p]` = 0 (`SET` releases the pin through `uio_oe`), so an owner
+that has its pin open-drain can never flip a passed-through bit; only the
+push-pull `uio_out` register reaches the XOR. 18.2's sentence "Firmware
+flips a chosen bit by setting its output to 1" is true only in push-pull
+mode. **Chosen in the RTL:** as written (`uio_out_k[p]`, whatever the
+mode), the cheapest: one AND per pin. **Proposed wording** for 18.2: "On a
+`uio` pin `b` is the owner's `uio_out_k[p]`, which is 0 in open-drain mode
+(5.3): an owner flips bits with the pin in push-pull mode (its `uio_oe_k`
+is ignored, so the push-pull pin need not be enabled)."
+
+### R28. Registers 0x76 and 0x77
+
+18 adds 0x74 and 0x75; 16.2 says nothing of 0x76 to 0x7F except that a
+tile treats them as "others" (10.3, 10.4: write ignored, read 0), and the
+front end's MISO is "0 otherwise" (16.2). **Chosen in the RTL:** the front
+end decodes 0x70 to 0x77 (command bits 6:3 = 1110, one comparator fewer
+than 0x70 to 0x75); 0x76 and 0x77 have no bytes, so a write changes
+nothing and a read sends 0, which is indistinguishable at the pads from
+not decoding them. No spec change needed; noted because the RTL's `hit`
+flag is set for them.
+
+### R29. 18.5: what "takes the second byte of MCID" means at the pins
+
+18.5's constraint says no host read "takes the second byte of MCID". A read
+of exactly one byte also ends with the falling SCK edge that loads byte 1
+(10.2: a byte is sampled on the first falling edge after the previous
+byte's last rising edge), and MISO then carries byte 1's MSB until CS_n
+high is acted on (10.1). That MSB is 0 at s0 (version 1) and now (version
+2), so the pads agree; they differ only from the seventh bit of byte 1 on.
+**Chosen in the lineage proof** (`formal/lineage_props.sv`): no SCK rising
+edge after the eighth of data byte 0 in a read of 0x73 (slightly stronger
+than the pads need; a one-byte MCID read is allowed). **Proposed wording**
+for 18.5: "no host read of MCID clocks a rising SCK edge of its second
+byte".

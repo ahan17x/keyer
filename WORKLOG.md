@@ -1071,3 +1071,36 @@ with master and `rtl-freeze` as the fallback (HANDOFF lists the steps).
   49701370194 started after 49688109553's gl_test passed.
 - BUGS 101: BENCH 5.4's 4 MHz capture rate; now 500 kHz, with
   `scripts/sigrok_rate_check.py` (decodes at 0.5 to 4 MS/s).
+
+## 2026-12-16: crossbar v2 RTL (SEMANTICS 0.8 section 18, D-071 stage 2, branch s2)
+
+RTL subagent, from SEMANTICS 18, 16, 10 and D-073/D-075; the golden model's
+source was not opened (the harness uses its attributes `tile_miso`,
+`tile_ui(k)`, `fe.pass_`, `fe.loop`, found by listing them).
+
+- `src/keyer_front.v`: PASS (0x74) and LOOP (0x75), OWN's timing, every bit
+  stored, reset 0; MCID version 2; 0x70-0x77 decoded (0x76/0x77 have no
+  bytes: R28). OWN/PASS/LOOP written and read through one decoded select per
+  byte (BUGS 106: the array indexed by the 4-bit byte counter left Yosys
+  with unreset phantom flops, 4 of them already in keyer-s0).
+- `src/keyer_xbar.v`: the crossbar's own synchroniser `xs` on `uio_in` and
+  `ui_in`, pass-through and loopback, and every tile's `ui_in` (the top is
+  wiring only). Tiles unchanged; check_frozen passes.
+- Formal: `xbar.sby` rewritten for 18 (tables, 18.4, non-interference,
+  every enable 0 = keyer-s0's crossbar), k-induction depth 5, PASS at N = 2,
+  3, 8. New `lineage.sby` (18.5): 0.8 front end + crossbar against
+  `formal/legacy_s0_xbar/` (src at 41acda6), equal pads, tile inputs, sel
+  and own under assumptions on the SPI pins; abc pdr proves it at N = 2, 3,
+  8; weakening either assumption gives a counterexample.
+- cocotb: `test/test_xbar2.py` (6 tests: registers and reset, latency 2 for
+  every pin and source, XOR/owner/shared/unowned, LOOP every j and q, UART
+  bit flip with internal loopback in lockstep, random OWN/PASS/LOOP in
+  lockstep). `make`: 90, 87 passed, 3 skipped; `make NCORES=3`: 90, 89
+  passed, 1 skipped; NCORES=8: test_n8 and the six test_xbar2 tests pass;
+  NCORES=1: test.py and test_xbar2 22, 20 passed, 2 skipped (need tile 1).
+  pytest tools: 832 passed, 2 skipped.
+- Area (synth/run_sram.ys flow, N = 2, IHP typ liberty): 319,074 um2 before,
+  336,099 after (+17,025, +5.3%); flops 3,208 to 3,369 (Yosys merges `xs`
+  with identical tile synchroniser flops).
+- Spec questions R27 (XOR on an open-drain owned uio pin never flips), R28
+  (0x76/0x77), R29 (18.5's "takes the second byte of MCID" at the pins).
