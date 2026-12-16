@@ -38,6 +38,7 @@ from keyer_tb import Lockstep, Pads, SpiMaster, ival, reset, R_ID, R_INBOX0, R_O
 GL = os.environ.get("GATES") == "yes"
 FW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fw")
 N = int(os.environ.get("KEYER_NCORES", "2"))   # tiles in the build (test/Makefile NCORES)
+MEM512 = int(os.environ.get("KEYER_MEM512", "255"))   # per-tile memory (test/Makefile MEM512, SEMANTICS 19)
 R_CORESEL, R_IRQSRC, R_OWN, R_MCID, R_PASS, R_LOOP = 0x70, 0x71, 0x72, 0x73, 0x74, 0x75
 R_IRQEN = 0x0C
 
@@ -71,7 +72,7 @@ class LockstepN:
 
     def __init__(self, dut, pads, n=N):
         self.dut, self.pads, self.n = dut, pads, n
-        self.model = keyersim_n.KeyerN(n=n, tile_hosts=False)
+        self.model = keyersim_n.KeyerN(n=n, tile_hosts=False, mem512=MEM512)
         self.ls = [Lockstep(dut, pads, tile=k, m=self.model.tiles[k]) for k in range(n)]
         self.top = dut.user_project
         self.cycle = 0

@@ -2381,3 +2381,29 @@ SRAM is 72.56 um shorter. Measured at N = 3, stage 1 on all three tiles
 started detailed placement 6.1 points above keyer-s0 (65.6% against 59.5%,
 D-082), far more than that estimate. The hybrid's cost is to be measured,
 not estimated.
+
+## D-088 2026-12-16 Claude, under D-085 and D-086: the hybrid's size switch is in the top; its config
+
+**Where the switch lives.** D-085 put a `MEM_WORDS` parameter in `keyer_tile`, with the 256-word tile as a generate branch inside it. The rtl subagent found that in Verilog-2005 any conditional block inside `keyer_tile` moves the 512-word body one level down the hierarchy. That would break every path that names it:
+- `tb.v`'s `frozen.u_host`;
+- the tests' `tileK.u_tile.u_imem`;
+- `formal/lineage/gen.py` and `tools/mutate.py`;
+- the MACROS keys.
+
+So the top chooses per tile. A `case` generate instantiates `keyer_tile u_tile` when `MEM512[k] = 1` and `keyer_s0_tile u_tile` when it is 0, and both alternatives are named `tileK`. `keyer_tile` and its modules are byte-identical to stage 1's, so the 512-word tile needs no new proof. The gates are the same as D-085's. spec-questions Q47 has the details. Rejected: D-085's form, which would mean changing every path above for no gain in hardware.
+
+**The 256-word tiles.**
+- `src/keyer_s0_*` and `src/RM_IHPSG13_1P_256x16_c2_bm_bist.v` are written by `formal/legacy_s0/make.sh` from tag `keyer-s0`. Its `--check` mode fails on any byte that differs from the tag.
+- `formal/legacy_s0/equiv.sh` proves the hybrid's tile 1 module equivalent to the tag's `keyer_tile`, unbounded: 5724 of 5724 points. Its self-test makes three one-line changes, and each fails.
+- `check_all` runs both.
+
+**The config** (src/config.json; CLAUDE.md's rule on this file):
+- `SYNTH_PARAMETERS` is `["NCORES=3", "MEM512=1"]`.
+- MACROS has one 512 x 16 instance (tile 0, x 138.24) and two 256 x 16 instances (tiles 1 and 2, x 812.64 and 1352.16), all at y 3.78, FS. These are keyer-s0's and keyer-s2's places.
+- `RUN_MAGIC_DRC` is false, per D-086. The magic workflow checks the finished run.
+- D-081 (no pad cells), D-082 A (legaliser displacement 300), D-076 (150 um wire repair) and density 74 stay as on s1.
+
+**Lockstep.**
+- `test/Makefile` `MEM512` is a decimal mask, default 255. It is passed to `tb.v` with `-Ptb.MEM512` and to the tests as `KEYER_MEM512`. A gate-level run takes it from `SYNTH_PARAMETERS`.
+- `keyer_tb.Lockstep` mirrors a 256-word tile's host pulses through keyer-s0's host API, since that tile has no `pc_hi` or `buf_idx`.
+- `LockstepN` builds `KeyerN(mem512=...)`.

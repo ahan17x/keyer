@@ -10,6 +10,9 @@ module tb ();
   // with -Ptb.NCORES). The gate-level netlist has no parameter: it is built
   // with the top's default.
   parameter NCORES = 2;
+  // Program memory per tile (SEMANTICS 19, D-085): bit k = 1 gives tile k
+  // 512 words, 0 keyer-s0's 256-word tile (test/Makefile MEM512, -Ptb.MEM512).
+  parameter [7:0] MEM512 = 8'hFF;
 
 `ifdef DUMP
   initial begin
@@ -41,7 +44,7 @@ module tb ();
 `ifdef GL_TEST
   tt_um_ahan17x_keyer user_project (
 `else
-  tt_um_ahan17x_keyer #(.NCORES (NCORES)) user_project (
+  tt_um_ahan17x_keyer #(.NCORES (NCORES), .MEM512 (MEM512)) user_project (
 `endif
 `ifdef USE_POWER_PINS
       .VPWR   (VPWR),
@@ -110,8 +113,8 @@ module tb ();
 `ifdef LINEAGE
   // SEMANTICS 17 (D-072): under the lineage constraint a 0.7 tile is
   // cycle-identical at its pads to the 0.6.1 tile. keyer_s0_tile is the
-  // 0.6.1 tile (formal/legacy_s0/, made by its make.sh from branch multi
-  // with the identifiers renamed; program memory the flop array). It runs
+  // 0.6.1 tile (src/keyer_s0_*, made by formal/legacy_s0/make.sh from tag
+  // keyer-s0 with the identifiers renamed; the 256 x 16 SRAM model). It runs
   // on the same pins as `frozen` (the 0.7 tile, above; needs COMPAT) with
   // its own pad model, and the first cycle the two tiles' pads differ stops
   // the run. Comparing the two tiles, not the top, keeps the check

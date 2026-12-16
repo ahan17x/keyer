@@ -193,6 +193,11 @@ class Lockstep:
         self.tile_uo = u.uo_out
         self.core, self.host, self.pins, self.cr = u.u_core, u.u_host, u.u_pins, u.u_cr
         self.ser = u.u_ser
+        # A 256-word tile of the hybrid (SEMANTICS 19, D-085) is keyer-s0's
+        # tile: its host (keyer_s0_host) has no pc_hi or buf_idx, and its model
+        # (tools/keyersim_s0.py) keyer-s0's host API, which takes PC writes as
+        # one byte and CAP_BUF / REP_BUF as one 16-bit word.
+        self.legacy = getattr(self.m, "mem_words", 512) == 256
         self.regs_ok = True
         try:
             _ = self.core.regs[0].value
@@ -329,8 +334,9 @@ class Lockstep:
                     rep_cfg_we=ival(h.rep_cfg_we), rep_cfg_val=ival(h.rep_cfg_val),
                     rep_buf_we=ival(h.rep_buf_we), rep_buf_val=ival(h.rep_buf_val),
                     run_val=ival(h.run_val), rst_pulse=ival(h.rst_pulse),
-                    pc_we=ival(h.pc_we), pc_val=ival(h.pc_val), pc_hi=ival(h.pc_hi),
-                    buf_idx=ival(h.buf_idx),
+                    pc_we=ival(h.pc_we), pc_val=ival(h.pc_val),
+                    pc_hi=0 if self.legacy else ival(h.pc_hi),
+                    buf_idx=0 if self.legacy else ival(h.buf_idx),
                     inbox_push=ival(h.inbox_push), inbox_wdata=ival(h.inbox_wdata),
                     outbox_pop=ival(h.outbox_pop), pinmode_we=ival(h.pinmode_we),
                     pinmode_val=ival(h.pinmode_val), fifo_clr=ival(h.fifo_clr))
@@ -338,7 +344,7 @@ class Lockstep:
     def _apply_host(self, s):
         m = self.m
         if s["imem_we"]:
-            m.imem[s["imem_addr"] & 0x1FF] = s["imem_wdata"]
+            m.imem[s["imem_addr"] & (0xFF if self.legacy else 0x1FF)] = s["imem_wdata"]
         if s["run_we"]:
             for t in (0, 1):
                 m.host_run(t, bool(s["run_val"] & (1 << t)))
@@ -349,7 +355,10 @@ class Lockstep:
                 # byte 0: PC <= {0, byte}; byte 1 (pc_hi): PC[8] <= bit 0 (SEMANTICS
                 # 10.3), through the model's byte method (docs/spec-questions.md
                 # Q31). The model ignores it while the thread runs, as the RTL does.
-                m.host_pc_byte(t, 1 if s["pc_hi"] else 0, s["pc_val"])
+                if self.legacy:
+                    m.host_set_pc(t, s["pc_val"])
+                else:
+                    m.host_pc_byte(t, 1 if s["pc_hi"] else 0, s["pc_val"])
             if s["inbox_push"] & (1 << t):
                 m.host_inbox_push(t, s["inbox_wdata"])
             if s["outbox_pop"] & (1 << t):
@@ -364,11 +373,17 @@ class Lockstep:
         # 2 with its index, mirrored through the model's byte methods
         # (spec-questions Q31; section 13 names only host_cap_buf(word))
         if s["cap_buf_we"]:
-            m.host_cap_buf_byte(s["buf_idx"], s["cap_buf_val"])
+            if self.legacy:
+                m.host_cap_buf(s["cap_buf_val"])
+            else:
+                m.host_cap_buf_byte(s["buf_idx"], s["cap_buf_val"])
         if s["rep_cfg_we"]:
             m.host_rep_cfg(s["rep_cfg_val"])
         if s["rep_buf_we"]:
-            m.host_rep_buf_byte(s["buf_idx"], s["rep_buf_val"])
+            if self.legacy:
+                m.host_rep_buf(s["rep_buf_val"])
+            else:
+                m.host_rep_buf_byte(s["buf_idx"], s["rep_buf_val"])
         if s["cr_ctrl_we"]:
             m.host_cr_ctrl(s["cr_ctrl_val"])
 
