@@ -13,8 +13,9 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "PL_TARGET_DENSITY_PCT": 74,
+  "PL_TARGET_DENSITY_PCT": 71,
   "//": "D-069, D-080: N = 3 (keyer-s0 ran at 67.9% standard-cell utilisation); 74 leaves room over that.",
+  "//": "D-082 run B: 71, closer to stage 1's 68.7% at global placement, to leave fewer dense spots for the hold buffers.",
   "//": "SYNTH_PARAMETERS sets the top's NCORES: the chip has 3 tiles (D-080); the RTL default is still 2.",
   "SYNTH_PARAMETERS": ["NCORES=3"],
 
