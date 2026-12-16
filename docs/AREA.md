@@ -812,3 +812,20 @@ repair limit at 150 um.
 same nine band rectangles), nothing unconnected; pass 2 connected, worst IR
 drop 0.182 mV (VPWR), 0.176 mV (VGND); the cut rail refused (2,005
 problems).
+
+### Run 49718590935, 2026-12-16, commit 5e06dc3 (`s1`: stage 1, N = 2, the 512 x 16 SRAM per tile (D-072) at x 3.36 and 902.56, post-GRT repair and the 150 um wire-length limit, `clock_hz` 60 MHz)
+
+Jobs: `gds` success (**2 h 34 min**), `precheck` success (all ten checks),
+`gl_test` success, `viewer` success. 34,676 standard cells (3,246 flops,
+9,749 timing-repair buffers) plus two 512 x 16 SRAMs (90,619 um^2 of
+macro, 34,364 more than two 256 x 16); standard cells 508,761 um^2:
+**45.5%** (49.6% with the macros). Setup at 16.667 ns: **+9.365 / +7.442
+/ +3.034 ns** (fast / typical / slow; the macro's slower clock-to-out,
+FACTS I10, costs 0.44 ns at the slow corner against run 49716131240),
+hold +0.087 / +0.269 / +0.595 ns, no violation. Routing DRC 0 (12
+iterations; the first had 13,345), wire length 1,158,590 um. Magic DRC
+128,383, every item inside the two macro boxes (checked against the
+236.8 x 191.34 um outline: 0 outside); 50 illegal overlaps; LVS 0;
+antenna 0. **Max slew 0, max cap 0, max fanout 0.** Tile logic at median
+x 329 and 1142. `pdn_check` now takes the macro from the run's own
+`src/config.json`, so it can check this run.

@@ -80,6 +80,11 @@ jobs:
       - name: Inputs
         run: |
           mkdir -p $OUT
+          # the SRAM the run used (256 x 16 before stage 1, 512 x 16 after, D-072), from its own config
+          macro=$(jq -r '.MACROS | keys[0]' src/config.json)
+          test -f macro/$macro/$macro.lef
+          echo "MACRO=$macro" >> "$GITHUB_ENV"
+          echo "macro: $macro"
           python3 .pdn_checker/scripts/pdn_check_step.py runs/wokwi $OUT/swapped.odb $OUT/ir_swapped | tee $OUT/inputs.txt
           last=$(ls -d runs/wokwi/[0-9]*-* | sort -t- -k1,1n | while read d; do if [ -f $d/state_out.json ]; then echo $d; fi; done | tail -1)
           echo "FINAL_ODB=$(jq -r .odb $last/state_out.json)" >> "$GITHUB_ENV"
@@ -103,15 +108,15 @@ jobs:
             openroad -exit -no_splash .pdn_checker/scripts/pdn_check.tcl 2>&1 | tee $OUT/psm.log
           cat $OUT/VPWR-psm.rpt $OUT/VGND-psm.rpt 2>/dev/null | head -60 || true
           python3 .pdn_checker/scripts/pdn_check.py classify --psm $OUT/psm.log \
-            --lef macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.lef \
-            --gds macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.gds \
-            --out-lef $OUT/RM_IHPSG13_1P_256x16_c2_bm_bist_pdncheck.lef --json $OUT/pass1.json | tee $OUT/pass1.txt
+            --lef macro/$MACRO/$MACRO.lef \
+            --gds macro/$MACRO/$MACRO.gds \
+            --out-lef $OUT/${MACRO}_pdncheck.lef --macro $MACRO --json $OUT/pass1.json | tee $OUT/pass1.txt
 
       - name: Pass 2, LibreLane's IRDropReport with the waived OBS rectangles removed
         run: |
           D="docker run --rm --user $(id -u):$(id -g) -v /home/runner:/home/runner -w $PWD -e PDK_ROOT=/home/runner/.ciel"
-          $D -e PDN_CHECK_ODB=$FINAL_ODB -e PDN_CHECK_MODE=swap -e PDN_CHECK_MACRO=RM_IHPSG13_1P_256x16_c2_bm_bist \
-             -e PDN_CHECK_LEF=$OUT/RM_IHPSG13_1P_256x16_c2_bm_bist_pdncheck.lef -e PDN_CHECK_OUT=$OUT/swapped.odb $IMAGE \
+          $D -e PDN_CHECK_ODB=$FINAL_ODB -e PDN_CHECK_MODE=swap -e PDN_CHECK_MACRO=$MACRO \
+             -e PDN_CHECK_LEF=$OUT/${MACRO}_pdncheck.lef -e PDN_CHECK_OUT=$OUT/swapped.odb $IMAGE \
              openroad -exit -no_splash .pdn_checker/scripts/pdn_check.tcl 2>&1 | tee $OUT/swap.log
           test -f $OUT/swapped.odb
           $D $IMAGE python3 -m librelane.steps run --id OpenROAD.IRDropReport -c $OUT/ir_swapped/config.json \
@@ -122,8 +127,8 @@ jobs:
       - name: The check's own test, one VPWR rail cut off (pass 2 must fail)
         run: |
           D="docker run --rm --user $(id -u):$(id -g) -v /home/runner:/home/runner -w $PWD -e PDK_ROOT=/home/runner/.ciel"
-          $D -e PDN_CHECK_ODB=$FINAL_ODB -e PDN_CHECK_MODE=break -e PDN_CHECK_MACRO=RM_IHPSG13_1P_256x16_c2_bm_bist \
-             -e PDN_CHECK_LEF=$OUT/RM_IHPSG13_1P_256x16_c2_bm_bist_pdncheck.lef -e PDN_CHECK_OUT=$OUT/broken.odb $IMAGE \
+          $D -e PDN_CHECK_ODB=$FINAL_ODB -e PDN_CHECK_MODE=break -e PDN_CHECK_MACRO=$MACRO \
+             -e PDN_CHECK_LEF=$OUT/${MACRO}_pdncheck.lef -e PDN_CHECK_OUT=$OUT/broken.odb $IMAGE \
              openroad -exit -no_splash .pdn_checker/scripts/pdn_check.tcl 2>&1 | tee $OUT/break.log
           $D $IMAGE python3 -m librelane.steps run --id OpenROAD.IRDropReport -c $OUT/ir_swapped/config.json \
              -i $OUT/ir_broken_state.json -o $OUT/ir_broken 2>&1 | tee $OUT/ir_broken.log || echo "IRDropReport failed, as it should"

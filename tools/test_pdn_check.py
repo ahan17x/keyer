@@ -187,3 +187,20 @@ def test_every_metal4_obs_rectangle_is_empty_in_the_gds():
     m4obs = {r for (layer, r) in obs if layer == "Metal4"}
     assert len(m4obs) == 57
     assert pc.gds_empty_rects(LEF, GDS) == m4obs
+
+
+SRAM512 = "RM_IHPSG13_1P_512x16_c2_bm_bist"
+
+
+def test_the_512_word_macro_has_the_same_empty_metal4_obs():
+    """Stage 1 (D-072) uses the 512 x 16 macro, and pdn_check takes the
+    macro from the run's src/config.json. FACTS I10 says its Metal4 OBS are
+    the same 57 as the 256 x 16's, and that its GDS has no Metal4 behind
+    any of them. This checks both, so the waiver holds for it too."""
+    pytest.importorskip("gdstk")
+    d = os.path.join(ROOT, "macro", SRAM512)
+    lef = open(os.path.join(d, SRAM512 + ".lef")).read()
+    _, _, obs = pc.parse_lef_macro(lef, SRAM512)
+    m4obs = {r for (layer, r) in obs if layer == "Metal4"}
+    assert len(m4obs) == 57
+    assert pc.gds_empty_rects(lef, os.path.join(d, SRAM512 + ".gds"), SRAM512) == m4obs
