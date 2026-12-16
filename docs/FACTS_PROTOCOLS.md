@@ -1056,3 +1056,47 @@ those same nxp.com URLs.
 Nothing that TASK.md states rests on an unverified fact. The judge's own
 choices (silence frames of two zero words, 16-bit words, the bench's 125 kHz,
 a hold of at least one cycle) are rules of this task, not facts.
+
+## Order 25: `ir_sirc` (Sony SIRC)
+
+All sources were fetched with curl on 2026-12-16 into `fetch/`. Sony has
+not published SIRC; there is no standard to fetch. The decoder's own
+reference (SB-Projects, SK25.1) is the protocol source, and its author
+says the page is compiled from measurements, not from Sony. The Vishay
+documents are a receiver maker's primary sources for the receiver side.
+
+### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SK25.1 | SB-Projects, "Sony SIRC Protocol" (the reference in the decoder's `__init__.py`), last updated 17 July 2025 | https://www.sbprojects.net/knowledge/ir/sirc.php | 5e8b02222d55def8 | fetched 2026-12-16 |
+| SK25.2 | Vishay, "Data Formats for IR Remote Control", doc 80071, rev. 2.3, 26-Jun-2024 | https://www.vishay.com/docs/80071/dataform.pdf | e98baa276bf55d63 | fetched 2026-12-16 |
+| SK25.3 | Vishay, "TSOP22.., TSOP24.., TSOP48.., TSOP44.. IR Receiver Modules for Remote Control Systems", doc 82459, rev. 2.4, 23-May-2025 | https://www.vishay.com/docs/82459/tsop48.pdf | 605ae30145061a18 | fetched 2026-12-16 |
+| SK25.4 | libsigrokdecode `decoders/ir_sirc/pd.py` at 71f451443029322d57376214c330b518efd84f88 (byte-identical to `~/.cache/keyer-sigrok/71f4514/ir_sirc/pd.py`) | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f451443029322d57376214c330b518efd84f88/decoders/ir_sirc/pd.py | 43ee604782c2200f | fetched 2026-12-16 |
+| SK25.5 | libsigrokdecode `decoders/common/srdhelper/mod.py` at the same commit (`bitpack_lsb`) | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f451443029322d57376214c330b518efd84f88/decoders/common/srdhelper/mod.py | 602b27901820a27a | fetched 2026-12-16 |
+| SK25.6 | sigrok wiki, "Protocol decoder:ir_sirc" (oldid 15317) | https://sigrok.org/wiki/Protocol_decoder:Ir_sirc | 501564292e4dd3c9 | fetched 2026-12-16 |
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote (at most 15 words) | Status |
+|---|---|---|---|---|---|
+| K25.1 | Three versions: 12-bit (7 command, 5 address), 15-bit (7 command, 8 address), 20-bit (7 command, 5 address, 8 extended). | TASK host interface; judge `frame_bits` | SK25.1 | "20-bit version, 7 command bits, 5 address bits, 8 extended bits." | verified (SK25.1; SK25.2 lists "Sony code SIRCS 12 bit", 15 and 20 bit) |
+| K25.2 | Carrier frequency 40 kHz. | TASK uo6; judge `CARRIER_HZ` | SK25.1 | "Carrier frequency of 40kHz." | verified (SK25.1; SK25.3 names the 40 kHz TSOP4840 "best choice for" Sony) |
+| K25.3 | A 1 is a 1.2 ms burst, a 0 a 0.6 ms burst; bursts are separated by 0.6 ms spaces. | TASK frame; judge `UNIT_US`, `parse_line` | SK25.1 | "All bursts are separated by a 0.6ms long space interval." | verified (SK25.1) |
+| K25.4 | Recommended carrier duty cycle 1/4 or 1/3. | TASK uo6 (judge accepts 1/4 to 1/2) | SK25.1 | "The recommended carrier duty-cycle is 1/4 or 1/3." | verified (SK25.1); the 1/2 upper limit is the judge's choice |
+| K25.5 | Least significant bit first; command first, then address (then extended). | TASK frame; judge `frame_bits` | SK25.1 | "With this protocol the LSB is transmitted first." | verified (SK25.1; SK25.4 reads bits 0-6 as command, `bitpack_lsb`, SK25.5) |
+| K25.6 | The start burst is 2.4 ms, followed by a 0.6 ms space. | TASK frame; judge `parse_line` | SK25.1 | "The start burst is always 2.4ms wide, followed by a standard space of 0.6ms." | verified (SK25.1) |
+| K25.7 | Commands repeat every 45 ms, start to start, while the key is held. | TASK repetition; judge `FRAME_US` | SK25.1 | "Commands are repeated every 45ms(measured from start to start)" | verified (SK25.1) |
+| K25.8 | After 12 or 15 bits a receiver waits at least 10 ms for more bits. | TASK repetition (why 45 ms leaves room) | SK25.1 | "the receiver must wait at least 10ms to make sure that no more pulses follow." | verified (SK25.1) |
+| K25.9 | An IR receiver module's demodulated output is active low and goes straight to a microprocessor. | TASK role, uo5 polarity | SK25.3 | "Fig. 1 - Output Active Low"; "The demodulated output signal can be directly connected to a microprocessor" | verified (SK25.3) |
+| K25.10 | A receiver's output pulse is the burst length within plus or minus 4 carrier periods. | report (the judge's 1 % is far tighter than a receiver) | SK25.3 | "tpi - 4/fo < tpo < tpi + 4/fo" | verified (SK25.3) |
+| K25.11 | Decoder: every pulse within 30 % of nominal (2400, 1200, 600 us), strictly; a frame ends when a space is not 420 to 780 us; only 12, 15 or 20 bits are accepted; default polarity active-low. | TASK timing, start-up rule; judge `STACK` | SK25.4 | "tolerance = expected * 0.30" | verified (SK25.4, and tried on the judge's waveforms) |
+| K25.12 | Decoder: a low of 1.68 to 3.12 ms followed by a high of 0.42 to 0.78 ms is taken as a start, whatever came before it. | TASK start-up rule (1 ms idle) | SK25.4 | "_, agc_ss, agc_es, _ = self.read_pulse(self.active, AGC_USEC)" | verified (SK25.4; a 2 ms low then 0.6 ms high gave "Error: Bit High Timeout", 0.8 ms and 1 ms did not) |
+
+Not from any source (the judge's own choices, said so in TASK.md): the
+1 % tolerance on every length, the duty range 1/4 to 1/2, the 5 us
+alignment of uo6 with uo5, the 100 us start-up limit, the 1 to 3 ms lead
+before the first frame, the 1 ms outbox limit, and the host byte format.
+No source gives a transmitter tolerance or a minimum number of repeats;
+a minimum of 3 frames a key press, often quoted, is **not used** (no
+fetched source states it).
