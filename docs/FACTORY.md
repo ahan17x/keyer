@@ -22,7 +22,7 @@ pins     needs pins Keyer does not have                       0       0       0
 judge    the decoder cannot judge it                          0       0       0
 other    none of these (the row in PROTOCOLS.md says why)     0       0       0
 Fails                                                         0       0       0
-Passes                                                        12       0       0
+Passes                                                        13       0       0
 ```
 
 ## Status (kept current; read this first)
@@ -32,7 +32,7 @@ Updated:  2026-12-16 20:48 UTC
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs pending the bench wiring (BENCH.md 7)
-Pool:     12 of 45 attempted, 12 pass, all on the first hand-in; prediction 34 pass
+Pool:     13 of 45 attempted (order 13 writing), 13 pass, all on the first hand-in; prediction 34 pass
 Now:      dcf77 (writer), caliper (writer)
 Master:   864e7cb has orders 1 to 11 (merged 20:41 UTC)
 Tier 2:   not started (stacked decoders), then outside-sigrok protocols

@@ -547,3 +547,34 @@ that ships v4.1); the two texts agree on every fact below.
 | K12.12 | The decoder: mode 1 = (44, 116) us; tolerance 10 % or 1.5 us; a short bit is data/4 in the same tolerance (9.5 to 12.5 us); idle after one byte (512 us) plus `idle_add_us` (4 us) of low; needs 1 MS/s or more; sync-loss and carrier annotations switched off | TASK "why some limits are stricter"; judge `decoded`, `decode_problems` | SK12.0 | "time_tol_perc = 10" / "time_tol_abs = 1.5" | verified |
 | K12.13 | Real PJON devices send shorter bits than the spec (Arduino mode 1: 40 us bits, 112 us spacer) to absorb pin-change time | report.md doubts | SK12.5 | "master durations defined below are shorter than specified" | verified |
 | K12.14 | v5.0 accepts a mode 1 padding bit and data bit nonet from 5 us short to 17 us long (around 110 and 44 us), so a 116 us pad is inside v5.0's window too | report.md doubts | SK12.3 | "\| 1 \| -11000us +0us \| -5us +17us \| -5us +17us \| -5µs +10µs \|" | verified |
+
+## Order 14: `caliper` (digital caliper output)
+
+All fetched 2026-12-16 with curl into `fetch/` (the dumps with the GitHub
+raw URL at a fixed commit). sha256 prefixes are of the fetched bytes.
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SK14.1 | ShumaTech, "Chinese Scales" (decoder reference 1) | http://www.shumatech.com/support/chinese_scales.htm | 99e3b4bf6845 | fetched 2026-12-16 |
+| SK14.2 | j44industries, "Reading Digital Callipers with an Arduino / USB" (decoder reference 2; the page is rendered by script, so the text is from the site's JSON API) | https://www.instructables.com/json-api/showInstructableModel?urlString=Reading-Digital-Callipers-with-an-Arduino-USB (page shell: https://www.instructables.com/id/Reading-Digital-Callipers-with-an-Arduino-USB/, cb499b67603b) | 23ad6ae2722a | fetched 2026-12-16 |
+| SK14.3 | sigrok wiki, "Protocol decoder:Caliper" | https://sigrok.org/wiki/Protocol_decoder:Caliper | 0b992b94b22e | fetched 2026-12-16 |
+| SK14.4 | sigrok decoder `caliper` at the pinned commit 71f4514 (`pd.py`; `__init__.py` 19a9487e69f3) | ~/.cache/keyer-sigrok/71f4514/caliper/pd.py (pinned copy) | 85eb62965692 | read 2026-12-16 |
+| SK14.5 | sigrok-dumps, the decoder author's caliper captures (1 MHz, probes DATA, CLK) at commit 2c00765e8f39 | https://raw.githubusercontent.com/sigrokproject/sigrok-dumps/2c00765e8f39c031887239476b297dd8cf939157/caliper/ : caliper-123.45mm.sr e0750449ef62, caliper-1mm.sr b052c533586c, caliper0.0005in.sr f2ea10079f90, caliper0mm.sr 1599f6029220, caliper123.45mm.sr 8b42542362aa, caliper5in.sr 461bd51bb7ad | see URL column | fetched 2026-12-16 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K14.1 | Each 24-bit word is sent least significant bit first. | TASK packet format; judge `bit_problems`, `model_edges` | SK14.1 | "Each 24-bit word is sent least significant bit (LSB) first" | verified |
+| K14.2 | The scale clocks the data at a nominal 90 kHz; one scale measured about 77 kHz. | TASK rate (bit period 11.0 to 13.0 us); judge `BIT_MIN_US`, `BIT_MAX_US`, `half_cycles` | SK14.1 | "clocked by the scale at a nominal frequency of 90 kHz" / "the clock frequency was about 77 kHz" | verified |
+| K14.3 | Data is sent continuously, no handshake, every ~300 ms; in fast reading mode about every 20 ms (50 Hz). | TASK packet spacing (20 ms start to start); judge `SPACING_MIN_US` | SK14.1 | "the scale updates about every 20ms (50 Hz) instead of every 300ms" | verified |
+| K14.4 | The number is the distance in mm times 100, least significant bit first; a separate bit is the sign (sign and magnitude, not two's complement). | TASK meaning of the word | SK14.2 | "The binary number is the distance in mm times 100." | verified |
+| K14.5 | In inch mode the least significant bit is 1/2000 inch. | TASK meaning of the word | SK14.2 | "least significant bit is used to show 1/2000ths of an inch" | verified |
+| K14.6 | The decoder samples DATA at each CLK rising edge; bits 0-15 are the magnitude (LSB first), bit 20 negative, bit 23 inch; mm = n/100, inch = n/2000; after 24 bits it shows "{number}{unit}" and starts again; 10 ms without a rising edge drops a part packet with a "timeout" warning. | TASK pins, polarity, startup rule; judge `ann_text`, `decode_problems` | SK14.4 | "Sample data at the rising clock edge." / "negative = bool(self.flags_bits[4])" | verified (source code) |
+| K14.7 | In the decoder author's captures CLK idles high and pulses low (~130 us low, ~53 us high, ~183 us per bit, longer pauses every 4 bits), DATA is stable at the rising edge (changes ~26 us away), packets ~72 ms apart. | TASK polarity (idle high, sampled at the rise); report (rate difference) | SK14.5 | (binary capture; figures measured by tools/ana*.py on the samples) | verified (measured) |
+| K14.8 | ShumaTech samples on the falling edge at the scale; the Arduino reader also reads on the falling edge. The decoder's rising edge matches this only if the capture inverted the lines. | report (polarity doubt) | SK14.1, SK14.2 | "The best time to sample the data line ... is on the falling edge" | verified (sources); the inversion is an inference, unverified |
+| K14.9 | The scale's outputs swing between the battery terminals, 1.5 to 1.7 V. | report (levels: Keyer drives its I/O voltage, not 1.5 V) | SK14.1 | "this is 1.5 to 1.7 volts for the typical SR44 battery cell" | verified |
+| K14.10 | ShumaTech's scales send 48 bits (two 24-bit two's complement words, 20,480 counts per inch); the decoder reads only the 24-bit sign-and-magnitude format. | report (variant not judged) | SK14.1, SK14.4 | "The serial data stream is 48 bits long" | verified |
+| K14.11 | The Arduino article marks its first bit as unknown and places the number from bit 1 and the sign at bit 21; the decoder takes the number from bit 0 and the sign at bit 20. | report (layout doubt); TASK follows the decoder | SK14.2, SK14.4 | "? = Not sure" | verified (both read); which caliper is right is unverified |
