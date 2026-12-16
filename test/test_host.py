@@ -90,6 +90,7 @@ async def test_host_capture_replay_demo(dut):
     Q = 30
     image, syms = fw_merge(("i2c_master.s", {"I2C_Q": Q}), ("capture_demo.s", None))
     pads = await start(dut)
+    lineage_off(dut)      # the driver reads ID's version byte and 3-byte counts (outside SEMANTICS 17.3)
     host = kh.KeyerHost(kh.SimTransport(dut, pads))
     view = PadView(dut)
     slave = pm.I2cSlaveModel(scl=2, sda=3, address=0x50, stretch=0, min_high=Q, min_low=Q)
@@ -213,6 +214,7 @@ async def test_host_capture_decode_i2c(dut):
     image = keyerasm.to_list(prog, size=end)     # what `load fw/i2c_master.s -D I2C_Q=30` sends
     length = 256 - end
     pads = await start(dut)
+    lineage_off(dut)      # the driver reads ID's version byte and 3-byte counts (outside SEMANTICS 17.3)
     host = kh.KeyerHost(kh.SimTransport(dut, pads))
     view = PadView(dut)
     slave = pm.I2cSlaveModel(scl=2, sda=3, address=0x50, stretch=0, min_high=Q, min_low=Q)
@@ -281,6 +283,7 @@ async def test_host_capture_decode_uart(dut):
     words, syms = fw("uart.s", {"BAUD_DIV": P})
     data = [0x55, 0xA3, 0x00, 0xFF, 0x31, 0x4B, 0x0F, 0xF0]
     pads = await start(dut)
+    lineage_off(dut)      # the driver reads ID's version byte and 3-byte counts (outside SEMANTICS 17.3)
     host = kh.KeyerHost(kh.SimTransport(dut, pads))
     await host.load_program(words)
     await host.run(0b01)                                         # TX idles high once running
