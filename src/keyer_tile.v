@@ -64,7 +64,7 @@ module keyer_tile (
     wire [2:0]  rep_group;
     wire [3:0]  rep_mask, rep_data;
     wire        ser_pin_valid, ser_pin_drive, ser_pin_wout, ser_pin_p, ser_pin_n;
-    wire [1:0]  ser_pin_k;
+    wire [1:0]  ser_pin_k, ser_pin_sel;
 
     keyer_pins u_pins (
         .clk (clk), .rst_n (rst_n),
@@ -72,7 +72,7 @@ module keyer_tile (
         .uio_out (uio_out), .uio_oe (uio_oe), .uo_out (uo_fw),
         .cmd_valid (pin_valid), .cmd_op (pin_op), .cmd_pin (pin_pin), .cmd_data (pin_data),
         .rep_valid (rep_valid), .rep_group (rep_group), .rep_mask (rep_mask), .rep_data (rep_data),
-        .ser_valid (ser_pin_valid), .ser_k (ser_pin_k), .ser_drive (ser_pin_drive),
+        .ser_valid (ser_pin_valid), .ser_sel (ser_pin_sel), .ser_k (ser_pin_k), .ser_drive (ser_pin_drive),
         .ser_wout (ser_pin_wout), .ser_p (ser_pin_p), .ser_n (ser_pin_n),
         .host_mode_we (pinmode_we), .host_mode_val (pinmode_val), .od_mask (od_mask),
         .level (level), .level2 (level2)
@@ -183,8 +183,8 @@ module keyer_tile (
         .tx_we (ser_tx_we), .tx_val (ser_wdata), .tx_val_c (ser_tx_c),
         .rx_ack (ser_rx_ack), .st_ack (ser_st_ack),
         .period (tm_period), .tm_tick (tm_tick),
-        .level (level[7:0]),
-        .pin_valid (ser_pin_valid), .pin_k (ser_pin_k), .pin_drive (ser_pin_drive),
+        .level (level[7:0]), .miso_lv (level[14:11]),
+        .pin_valid (ser_pin_valid), .pin_sel (ser_pin_sel), .pin_k (ser_pin_k), .pin_drive (ser_pin_drive),
         .pin_wout (ser_pin_wout), .pin_p (ser_pin_p), .pin_n (ser_pin_n),
         .rd_st (ser_rd_st), .rd_rx (ser_rd_rx),
         .tx_full (ser_tx_full), .tx_idle (ser_tx_idle),

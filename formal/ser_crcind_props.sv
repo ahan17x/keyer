@@ -1,6 +1,6 @@
 // keyer_ser transmit CRC for frames of any length (SEMANTICS 15.1, 15.3),
 // formal/ser.sby task crc_any (unbounded, abc pdr). The environment is the
-// one of ser_stuff_props.sv (SERCFG with any value at any time, so either
+// one of ser_stuff_props.sv (SERCFG with any value but mode 3, so either
 // CRC and either mode, stuffing on or off; bytes at any time; any ticks;
 // any SERRX, periods and pin levels) except that every byte is marked
 // (SERTXC), so the CRC covers the whole frame.
@@ -31,7 +31,8 @@ module ser_crcind_props (
     input wire        rx_ack,
     input wire [31:0] period,
     input wire [1:0]  tm_tick,
-    input wire [7:0]  level
+    input wire [7:0]  level,
+    input wire [3:0]  miso_lv
 );
     localparam integer REF_MAX = 72;
 `include "ser_crc_ref.vh"
@@ -39,6 +40,9 @@ module ser_crcind_props (
     reg f_init = 1'b1;
     always @(posedge clk) f_init <= 1'b0;
     always @(*) if (f_init) assume(!rst_n);
+    // Modes 1 and 2 only: mode 3 (15.8, the SPI master) writes the pair
+    // otherwise and has its own properties (ser_spi_props.sv).
+    always @(*) assume(!(cfg_we && cfg_val[1:0] == 2'd3));
 
     wire        pin_valid, pin_drive, pin_wout, pin_p, pin_n, tx_full, tx_idle, rx_valid, rx_end;
     wire [1:0]  pin_k, tx_state;
@@ -47,7 +51,7 @@ module ser_crcind_props (
     keyer_ser dut (
         .clk(clk), .rst_n(rst_n), .cfg_we(cfg_we), .cfg_val(cfg_val), .cfg_tid(cfg_tid),
         .tx_we(tx_we), .tx_val(tx_val), .tx_val_c(1'b1), .rx_ack(rx_ack), .st_ack(1'b0),
-        .period(period), .tm_tick(tm_tick), .level(level),
+        .period(period), .tm_tick(tm_tick), .level(level), .miso_lv(miso_lv),
         .pin_valid(pin_valid), .pin_k(pin_k), .pin_drive(pin_drive), .pin_wout(pin_wout), .pin_p(pin_p), .pin_n(pin_n),
         .rd_st(rd_st), .rd_rx(rd_rx), .tx_full(tx_full), .tx_idle(tx_idle),
         .rx_valid(rx_valid), .rx_end(rx_end),

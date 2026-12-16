@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Keyer golden model: a cycle-exact behavioural model of the Keyer core.
 
-Written from docs/SEMANTICS.md (the contract, version 0.7) and
+Written from docs/SEMANTICS.md (the contract, version 0.7, with the
+serializer's mode 3, the SPI master of 0.11 section 15.8) and
 tools/keyer_isa.py (the encoding table) alone, independently of the RTL in
 src/ (DECISIONS D-012). Section numbers in the comments refer to
 SEMANTICS.md.
@@ -372,13 +373,17 @@ class Serializer:
               "rx_state", "rx_sh", "rx_n", "rx_ones", "rx_psym", "rx_last", "rx_cnt",
               "rx_w", "rx_first", "rx_hold", "rx_valid", "rx_end", "rx_ovr", "rx_serr",
               "rx_ferr", "rx_c5ok", "rx_cok", "rx_drop")
+    # Mode 3's extra state (15.8, from 0.11). Not in FIELDS, which is the
+    # u_ser list of section 13 and the state the 0.6.1 model shares
+    # (tools/test_lineage.py); docs/spec-questions.md Q45.
+    FIELDS_3S = ("rx_pend", "rx_pipe")
 
     def __init__(self):
         self.reset()
 
     def reset(self):
-        """rst_n (3.1, 15): every register 0."""
-        for name in self.FIELDS:
+        """rst_n (3.1, 15, 15.8): every register 0."""
+        for name in self.FIELDS + self.FIELDS_3S:
             setattr(self, name, 0)
 
     def configure(self, cfg, owner):
@@ -419,7 +424,7 @@ class Serializer:
                 | self.rx_drop << 10)
 
     def __repr__(self):
-        return "SER " + " ".join("%s=%X" % (n, getattr(self, n)) for n in self.FIELDS)
+        return "SER " + " ".join("%s=%X" % (n, getattr(self, n)) for n in self.FIELDS + self.FIELDS_3S)
 
 
 class Machine:
@@ -949,11 +954,13 @@ class Machine:
             s.configure(cmd[1], cmd[2])            # overrides every engine update and its pin writes
             if abort:
                 # 15.2: idle(m, P, N) of the configuration replaced, through write() (od_mask').
-                # tx_state != IDLE implies mode 1 or 2: only a tick in mode 1 or 2 leaves IDLE,
-                # and only SERCFG changes cfg, returning tx_state to IDLE.
+                # tx_state != IDLE implies mode 1, 2 or 3: only a tick leaves IDLE, and only
+                # SERCFG changes cfg, returning tx_state to IDLE.
                 if (cfg & 3) == 1:
                     self._ser_write(p, 0, 0)
                     self._ser_write(p + 1, 1, 0)
+                elif (cfg & 3) == 3:
+                    self._ser_write(p, (cfg >> 2) & 1, 1)   # 15.8: idle(3, p, n) = write(p, cpol, 1)
                 else:
                     self._ser_write(p, 0, 1)
                     self._ser_write(p + 1, 0, 1)
@@ -973,6 +980,12 @@ class Machine:
                 self._ser_rx_hold(s)
             if tper != 0 and tpre == 0:            # symbol tick (15.1)
                 self._ser_tx(o, s, mode, cfg, p)   # 15.3; its crc_m write stands over the receiver's
+        elif mode == 3:
+            # 15.8: the receiver of 15.4-15.6 never runs and 15.4's resets do not apply
+            o = s.snapshot()
+            self._ser_spi_miso(o, s, cfg, level)
+            if tper != 0 and tpre == 0:            # symbol tick (15.1)
+                self._ser_spi_tx(o, s, cfg, p)
         else:
             self._ser_rx_hold(s)                   # off: no ticks, the receiver does not run
         s.rx_last = lvl_p
@@ -1194,6 +1207,88 @@ class Machine:
             s.tx_n = 0
         else:
             s.tx_n = (n + 1) & 0x1F
+
+    # ------------------------------------------------------------ serializer mode 3: SPI master (15.8)
+
+    def _ser_spi_miso(self, o, s, cfg, level):
+        """15.8 MISO, every cycle: the capture pipe. Reads o (the state
+        during c), writes s. Called before _ser_spi_tx(), whose rx_pipe <= 2
+        at a tick with rx_pend(c) = 1 stands over the decrement here
+        (spec-questions Q44: at T = 1 the two meet in every second tick)."""
+        if o.rx_pipe == 0:
+            return
+        s.rx_pipe = o.rx_pipe - 1
+        if o.rx_pipe != 1:
+            return
+        d = (level >> (11 + ((cfg >> 6) & 3))) & 1          # M = 11 + k, level(c) (5.2)
+        v = ((o.rx_sh << 1) & M8) | d if (cfg >> 5) & 1 else (d << 7) | (o.rx_sh >> 1)
+        s.rx_sh = v
+        if o.rx_n == 7:
+            s.rx_n = 0
+            if (cfg >> 4) & 1:                             # rxen: the byte is kept
+                if o.rx_valid:
+                    s.rx_ovr = 1                           # v is lost
+                else:
+                    s.rx_hold = v
+                    s.rx_valid = 1
+        else:
+            s.rx_n = o.rx_n + 1
+
+    def _ser_spi_tx(self, o, s, cfg, p):
+        """15.8 transmitter, in a symbol tick: rx_pend's hand-over to the
+        pipe, then exactly the first of rules 1 to 4 that applies."""
+        cpol, cpha, msb = (cfg >> 2) & 1, (cfg >> 3) & 1, (cfg >> 5) & 1
+
+        def out(sh):
+            return (sh >> 7) & 1 if msb else sh & 1
+
+        def nxt(sh):
+            return (sh << 1) & M8 if msb else sh >> 1
+
+        if o.rx_pend:
+            s.rx_pend = 0                          # a rule below may set it again
+            s.rx_pipe = 2
+        st = o.tx_state
+        if st == SER_TX_IDLE:
+            if o.tx_full:                          # 1. start; SCK is not written
+                s.tx_sh = o.tx_hold
+                s.tx_full = 0
+                s.tx_state = SER_TX_DATA
+                s.tx_n = 0
+                s.tx_half = 0
+                if not cpha:
+                    self._ser_write(p + 1, out(o.tx_hold), 1)
+        elif st == SER_TX_DATA and not o.tx_half:  # 2. leading edge
+            self._ser_write(p, 1 - cpol, 1)
+            s.tx_half = 1
+            if cpha:
+                self._ser_write(p + 1, out(o.tx_sh), 1)
+            else:
+                s.rx_pend = 1
+        elif st == SER_TX_DATA:                    # 3. trailing edge
+            self._ser_write(p, cpol, 1)
+            s.tx_half = 0
+            if cpha:
+                s.rx_pend = 1
+            if o.tx_n == 7:                        # the byte is done
+                if o.tx_full:
+                    s.tx_sh = o.tx_hold
+                    s.tx_full = 0
+                    s.tx_n = 0
+                    if not cpha:
+                        self._ser_write(p + 1, out(o.tx_hold), 1)
+                else:
+                    s.tx_state = SER_TX_TAIL       # tx_n is not written: it stays 7
+            else:
+                sh = nxt(o.tx_sh)
+                s.tx_sh = sh
+                s.tx_n = o.tx_n + 1
+                if not cpha:
+                    self._ser_write(p + 1, out(sh), 1)
+        elif st == SER_TX_TAIL:                    # 4. end; no pin is written
+            s.tx_state = SER_TX_IDLE
+        # tx_state CRC does not occur in mode 3 (only SERCFG changes the mode, and it
+        # returns tx_state to IDLE)
 
     def run(self, cycles, on_cycle=None):
         """Run `cycles` cycles; on_cycle(machine) is called before each step."""

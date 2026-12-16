@@ -96,7 +96,7 @@ module ser_rt_props #(
     keyer_ser tx (
         .clk(clk), .rst_n(rst_n), .cfg_we(cfg_we), .cfg_val(cfg_val), .cfg_tid(1'b0),
         .tx_we(tx_we), .tx_val(tx_val), .tx_val_c(tx_c), .rx_ack(1'b0), .st_ack(1'b0),
-        .period(period), .tm_tick(tm_tick), .level(8'd0),
+        .period(period), .tm_tick(tm_tick), .level(8'd0), .miso_lv(4'd0),
         .pin_valid(a_pv), .pin_k(a_k), .pin_drive(a_drive), .pin_wout(a_wout), .pin_p(a_p), .pin_n(a_n),
         .rd_st(a_st), .rd_rx(a_rx), .tx_full(a_full), .tx_idle(a_idle),
         .rx_valid(a_rv), .rx_end(a_re), .crc_m(a_crc), .tx_state(a_state), .crc5(a_crc5));
@@ -130,7 +130,7 @@ module ser_rt_props #(
     keyer_ser rx (
         .clk(clk), .rst_n(rst_n), .cfg_we(cfg_we), .cfg_val(cfg_val), .cfg_tid(1'b0),
         .tx_we(1'b0), .tx_val(8'd0), .tx_val_c(1'b0), .rx_ack(ack), .st_ack(1'b0),
-        .period(period), .tm_tick(tm_tick), .level(f_s2),
+        .period(period), .tm_tick(tm_tick), .level(f_s2), .miso_lv(4'd0),
         .pin_valid(b_pv), .pin_k(b_k), .pin_drive(b_drive), .pin_wout(b_wout), .pin_p(b_p), .pin_n(b_n),
         .rd_st(b_st), .rd_rx(b_rx), .tx_full(b_full), .tx_idle(b_idle),
         .rx_valid(b_rv), .rx_end(b_re), .crc_m(b_crc), .tx_state(b_state), .crc5(b_crc5));

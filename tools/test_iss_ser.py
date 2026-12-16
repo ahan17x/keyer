@@ -868,7 +868,9 @@ def test_undefined_serializer_function_is_a_nop():
     assert ser_dict(m.ser) == off_state(1)
 
 
-@pytest.mark.parametrize("mode", [0, 3])
+# Mode 3 was off too before SEMANTICS 0.11; it is the SPI master of 15.8
+# now, tested in tools/test_ser_spi.py.
+@pytest.mark.parametrize("mode", [0])
 def test_mode_off_does_nothing(mode):
     T, k = 4, 0
     syms = frames_syms([usb_packet_syms([0x2D, 0x00, 0x10])])

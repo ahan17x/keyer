@@ -24,7 +24,10 @@ while it loads.
 3. The constraint is needed: outside it the two differ, in the byte 17
    names (CR_COUNT's third byte) and in two cases 17 does not name (a CALL
    at word 255, an IMEM_DATA transfer that ends at word 255; spec
-   questions Q27 and Q28 in docs/spec-questions.md).
+   questions Q27 and Q28 in docs/spec-questions.md), and in a third:
+   the serializer's mode 3 (SEMANTICS 0.11 section 15.8), which 0.6.1
+   treats as off. Firmware that selects it (MODE3_FW) is left out of 1
+   (spec-questions Q43: section 17 does not yet exclude mode 3).
 """
 
 import importlib.util
@@ -114,6 +117,11 @@ def in_constraint(m):
 
 CYCLES = 20000
 FW_FILES = sorted(f for f in os.listdir(FW) if f.endswith(".s"))
+# Firmware that uses the serializer's mode 3 (15.8, from 0.11): outside the
+# lineage (spec-questions Q43); test_outside_the_constraint_mode_3_differs.
+# A new mode-3 program not listed here fails test_firmware_runs_identically.
+MODE3_FW = ("spi_ser_master.s",)
+LINEAGE_FW = [f for f in FW_FILES if f not in MODE3_FW]
 T1_ENTRY = ("feed", "t1_init", "rx_init", "cap_demo")      # the thread-1 entry points the fw tests use
 
 
@@ -184,7 +192,7 @@ def _drive(rng, models, cycles, pc1, capture_room):
     return popped
 
 
-@pytest.mark.parametrize("name", FW_FILES)
+@pytest.mark.parametrize("name", LINEAGE_FW)
 def test_firmware_runs_identically_on_0_6_1_and_0_7(name):
     sim, _ = _legacy()
     words, syms = _fw_image(name)
@@ -370,6 +378,31 @@ def test_outside_the_constraint_cr_count_byte_2_differs():
     (a, b), _ = _both(1, seq)
     assert a[:2] == b[:2] and a[0] != 0
     assert a[2] == 0 and b[2] == b[0]
+
+
+def test_outside_the_constraint_mode_3_differs():
+    """Mode 3 (15.8, 0.11) is the SPI master in a 0.7 tile and off in
+    0.6.1: the same program drives SCK in one and nothing in the other
+    (spec-questions Q43)."""
+    sim, _ = _legacy()
+    src = """
+        ldi r1, 2
+        sett r1
+        ldi r0, 0x33            ; mode 3, rxen, MSB first, pair 0
+        sercfg r0
+        seri 0xA5
+        serwt
+        halt
+"""
+    words, _, _ = keyerasm.assemble(src)
+    image = keyerasm.to_list(words, size=256)
+    new, old = keyersim.Machine(), sim.Machine()
+    for m in (new, old):
+        m.load(image)
+        m.host_run(0, True)
+        m.run(200)
+    assert old.pin_events == [] and old.threads[0].running          # SERWT never completes
+    assert len([e for e in new.pin_events if e[2] & 1]) and not new.threads[0].running
 
 
 def test_two_byte_read_differs_on_miso_after_the_last_byte_only():

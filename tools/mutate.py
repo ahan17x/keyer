@@ -106,7 +106,7 @@ FORMAL = {
 # The sby tasks a mutant runs, when not all of the file's tasks (None: all).
 # formal/ser.sby's cover tasks only show the proofs are not vacuous; a
 # mutant needs only the proofs.
-FORMAL_TASKS = {"ser": ["stuff", "crc_any", "crc16", "crc32", "rt_nrzi", "rt_manch"]}
+FORMAL_TASKS = {"ser": ["stuff", "crc_any", "spi", "crc16", "crc32", "rt_nrzi", "rt_manch"]}
 
 # Signals wider than one bit that are still enables, strobes, selects or
 # resets (one-bit signals all get the stuck-at mutants).
