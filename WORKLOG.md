@@ -1135,3 +1135,11 @@ with master and `rtl-freeze` as the fallback (HANDOFF lists the steps).
   matched its `randomness`.
 - Pushed to branch `fw` at the time GitHub shows for the runs it started
   (ids added below once they exist).
+- The factory (docs/FACTORY.md): `tools/proto_judge.py` (golden model, pads
+  to VCD, sigrok's pinned decoders, broken copies), the reference judge
+  `tools/judges/test_judge_uart.py` on fw/uart.s (9 passed), the blind
+  writer's sandbox `scripts/factory_sandbox.sh` (counts simulator runs),
+  `test/test_catalogue.py` (each judge's rtl_case on the RTL in lockstep;
+  uart passed in 19 s) and `.github/workflows/protocols.yaml` (judges on
+  push, RTL nightly). `docs/PROTOCOLS.md` started. pytest tools: 734
+  passed, 2 skipped.

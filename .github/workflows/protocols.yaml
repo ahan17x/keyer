@@ -1,0 +1,55 @@
+# The protocol catalogue's judges (docs/FACTORY.md, D-081): every test in
+# tools/judges/ with sigrok-cli and the pinned decoders, so no sigrok test
+# can skip. A new workflow, not one of the template's (CLAUDE.md).
+name: protocols
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'     # nightly: the RTL job
+jobs:
+  judges:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install sigrok-cli
+        shell: bash
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y sigrok-cli
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pytest
+      - name: Fetch the pinned sigrok decoders
+        shell: bash
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+      - name: Run the judges
+        shell: bash
+        run: |
+          KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+            python -m pytest tools/judges -q -rxs
+
+  # Each judge's rtl_case() on the RTL, in lockstep with the golden model,
+  # decoded by the judge's own check (test/test_catalogue.py). Nightly.
+  rtl:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install iverilog and sigrok-cli
+        shell: bash
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: Fetch the pinned sigrok decoders
+        shell: bash
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+      - name: The catalogue on the RTL
+        shell: bash
+        run: |
+          cd test
+          KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+            make SIM_BUILD=sim_build/catalogue COCOTB_RESULTS_FILE=sim_build/catalogue/results.xml COCOTB_TEST_MODULES=test_catalogue
+          python -m cocotb_tools.check_results sim_build/catalogue/results.xml
