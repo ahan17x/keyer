@@ -36,3 +36,4 @@ formal/xbar/
 formal/xbar_*/
 test/results_n8.xml
 test/make_n8.log
+formal/lineage/build/

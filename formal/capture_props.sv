@@ -13,8 +13,8 @@
 //     that cycle, 14.4) sets cap_ovf (and clears cap_armed) at the next
 //     cycle, unless ARM lands in that cycle; cap_ovf never rises otherwise;
 //     an entry produced with room is queued.
-// C2  Every capture write goes to (cap_base + cap_w) mod 256 with
-//     cap_w < cap_len, so inside [cap_base, cap_base + cap_len) mod 256, and
+// C2  Every capture write goes to (cap_base + cap_w) mod 512 with
+//     cap_w < cap_len, so inside [cap_base, cap_base + cap_len) mod 512, and
 //     cap_w <= cap_n <= cap_len: nothing beyond cap_len is ever written.
 //     Holds while CAP_BUF is unchanged since the last ARM (14: changing the
 //     configuration of an active engine is undefined).
@@ -37,7 +37,8 @@
 //     entry applied as entry j.
 // C7  Port discipline: the engines only use a free cycle (14.1), never both
 //     in one cycle, and the replay reads only when the queue is empty,
-//     only entries below rep_n, at (rep_base + rep_f) mod 256.
+//     only entries below rep_n, at (rep_base + rep_f) mod 512 (9-bit
+//     addresses and counts from SEMANTICS 0.7).
 // C8  Status: cap_done = !cap_armed && queue empty && cap_was_armed;
 //     capture active = cap_armed || queue non-empty; the prefetch holds
 //     nothing while the replay is inactive (14.6).
@@ -69,17 +70,17 @@
     wire        f_prod  = f_trig || f_rec;
     wire        f_free  = !host_busy && !running[1 - tid];        // thread (c + 1) mod 2
     wire        f_qfull = q_count == 2'd2 && !f_free;             // no departing entry
-    wire [7:0]  f_off   = mem_addr - cap_base;
+    wire [8:0]  f_off   = mem_addr - cap_base;
     wire [11:0] f_delta = pf0[15:4];                              // the head entry
     wire [11:0] f_target = (f_delta == 12'd0) ? 12'd1 : f_delta;
-    wire        f_under = rep_active && rep_k != 8'd0 &&
+    wire        f_under = rep_active && rep_k != 9'd0 &&
                           (pf_count != 2'd0 ? rep_dt > f_target : rep_dt == 12'd4095);
 
     // CAP_BUF written since the last ARM
     reg f_dirty;
     always @(posedge clk)
         if (!rst_n) f_dirty <= 1'b0;
-        else f_dirty <= cap_buf_we || (f_dirty && !f_arm);
+        else f_dirty <= cap_buf_we || cap_buf_hi_we || (f_dirty && !f_arm);
 
     // cycles since the last replay apply / since the last capture entry
     reg [12:0] f_el, f_ce;
@@ -94,10 +95,10 @@
     end
 
     // C6 trackers: an arbitrary entry index j for each engine
-    (* anyconst *) reg [7:0] f_cj;
-    (* anyconst *) reg [7:0] f_rj;
-    wire [7:0] f_cpos = f_cj - cap_w;     // position of entry j in the queue (mod 256)
-    wire [7:0] f_rpos = f_rj - rep_k;     // position of word j in the prefetch (mod 256)
+    (* anyconst *) reg [8:0] f_cj;
+    (* anyconst *) reg [8:0] f_rj;
+    wire [8:0] f_cpos = f_cj - cap_w;     // position of entry j in the queue (mod 512)
+    wire [8:0] f_rpos = f_rj - rep_k;     // position of word j in the prefetch (mod 512)
     reg        f_chave;          // capture entry j produced and queued, not yet written
     reg [15:0] f_cword;
     reg        f_rhave;          // replay word j has landed in the prefetch, not yet applied
@@ -108,7 +109,7 @@
             f_chave <= 1'b1; f_cword <= {cap_trig ? cap_dt : 12'd0, f_s};
         end else if (mem_we && cap_w == f_cj) f_chave <= 1'b0;
         if (!rst_n || f_start) f_rhave <= 1'b0;
-        else if (rep_active && pf_fly && rep_f - 8'd1 == f_rj) begin f_rhave <= 1'b1; f_rword <= mem_rdata; end
+        else if (rep_active && pf_fly && rep_f - 9'd1 == f_rj) begin f_rhave <= 1'b1; f_rword <= mem_rdata; end
         else if (rep_valid && rep_k == f_rj) f_rhave <= 1'b0;
     end
 
@@ -123,11 +124,11 @@
         // ---- structure (helper invariants for the induction) ----------------
         assert(q_count != 2'd3);
         assert({1'b0, pf_count} + {2'b00, pf_fly} <= 3'd2);
-        assert(cap_n == cap_w + {6'd0, q_count} + {7'd0, cap_ovf});
-        if (rep_active) assert(rep_f == rep_k + {6'd0, pf_count} + {7'd0, pf_fly});
+        assert(cap_n == cap_w + {7'd0, q_count} + {8'd0, cap_ovf});
+        if (rep_active) assert(rep_f == rep_k + {7'd0, pf_count} + {8'd0, pf_fly});
         else assert(pf_count == 2'd0);
         if (cap_armed) assert(!cap_ovf);
-        if (cap_armed && !cap_trig) assert(cap_n == 8'd0 && q_count == 2'd0 && cap_w == 8'd0);
+        if (cap_armed && !cap_trig) assert(cap_n == 9'd0 && q_count == 2'd0 && cap_w == 9'd0);
         if (cap_was_armed == 1'b0) assert(!cap_armed && q_count == 2'd0);
 
         // ---- C1 / C2: the capture never writes past its buffer ----------------
@@ -139,10 +140,10 @@
         end
 
         // ---- C3 / C4: replay timing and underrun -----------------------------
-        if (rep_active) assert(!rep_under && rep_n != 8'd0 && rep_k < rep_n && rep_k <= rep_f && rep_f <= rep_n);
-        if (rep_active && rep_k != 8'd0)
+        if (rep_active) assert(!rep_under && rep_n != 9'd0 && rep_k < rep_n && rep_k <= rep_f && rep_f <= rep_n);
+        if (rep_active && rep_k != 9'd0)
             assert(f_el <= 13'd4095 && rep_dt == f_el[11:0]);
-        if (rep_valid && rep_k != 8'd0)
+        if (rep_valid && rep_k != 9'd0)
             assert(f_el == {1'b0, f_target} && !rep_under);
         if (rep_under) assert(!rep_valid && !rep_active);
 
@@ -153,17 +154,17 @@
         // ---- C6: data integrity --------------------------------------------------
         // entry j is queued exactly when it was produced with room since the
         // last ARM and not written yet; the queue slot holds what was produced
-        assert(f_chave == (f_cpos < {6'd0, q_count}));
+        assert(f_chave == (f_cpos < {7'd0, q_count}));
         if (f_chave) begin
-            assert((f_cpos == 8'd0 ? q0 : q1) == f_cword);
-            if (mem_we && f_cpos == 8'd0) assert(mem_wdata == f_cword);
+            assert((f_cpos == 9'd0 ? q0 : q1) == f_cword);
+            if (mem_we && f_cpos == 9'd0) assert(mem_wdata == f_cword);
         end
         // word j is held exactly when it landed since the last START and was
         // not applied yet; the prefetch slot holds what the memory returned
-        if (rep_active) assert(f_rhave == (f_rpos < {6'd0, pf_count}));
+        if (rep_active) assert(f_rhave == (f_rpos < {7'd0, pf_count}));
         if (rep_active && f_rhave) begin
-            assert((f_rpos == 8'd0 ? pf0 : pf1) == f_rword);
-            if (rep_valid && f_rpos == 8'd0) assert(rep_data == f_rword[3:0] && f_delta == f_rword[15:4]);
+            assert((f_rpos == 9'd0 ? pf0 : pf1) == f_rword);
+            if (rep_valid && f_rpos == 9'd0) assert(rep_data == f_rword[3:0] && f_delta == f_rword[15:4]);
         end
 
         // ---- C7: port discipline ---------------------------------------------
@@ -174,7 +175,7 @@
 
         // ---- C9: no underrun while the port is free every cycle ----------------
         if (f_allfree) assert(!rep_under);
-        if (f_allfree && rep_active && rep_k != 8'd0)
+        if (f_allfree && rep_active && rep_k != 9'd0)
             assert(pf_count != 2'd0 && rep_dt <= f_target &&
                    ({1'b0, pf_count} + {2'b00, pf_fly} == 3'd2 || rep_f == rep_n));
 
@@ -196,12 +197,12 @@
         if (rep_under && !$past(rep_under)) assert($past(f_under));
         // C10
         if ($past(f_arm))
-            assert(cap_armed == $past(cap_len != 8'd0) && !cap_trig && !cap_ovf && cap_n == 8'd0 &&
-                   cap_w == 8'd0 && q_count == 2'd0 && cap_was_armed && cap_done == $past(cap_len == 8'd0));
+            assert(cap_armed == $past(cap_len != 9'd0) && !cap_trig && !cap_ovf && cap_n == 9'd0 &&
+                   cap_w == 9'd0 && q_count == 2'd0 && cap_was_armed && cap_done == $past(cap_len == 9'd0));
         if ($past(f_disarm && !f_arm)) assert(!cap_armed);
         if ($past(f_start))
-            assert(rep_n == $past(rep_len != 8'd0 ? rep_len : cap_w) && rep_active == (rep_n != 8'd0) &&
-                   rep_done == (rep_n == 8'd0) && !rep_under && rep_k == 8'd0 && rep_f == 8'd0 &&
+            assert(rep_n == $past(rep_len != 9'd0 ? rep_len : cap_w) && rep_active == (rep_n != 9'd0) &&
+                   rep_done == (rep_n == 9'd0) && !rep_under && rep_k == 9'd0 && rep_f == 9'd0 &&
                    rep_dt == 12'd0 && pf_count == 2'd0 && !pf_fly);
         if ($past(f_stop && !f_start)) assert(!rep_active && rep_done);
         if (!$past(f_start)) assert(rep_n == $past(rep_n));
@@ -209,10 +210,10 @@
 
     // non-vacuity (capture.sby task cover)
     always @(posedge clk) if (f_past_valid && rst_n) begin
-        cover(mem_we && cap_w == 8'd2);
+        cover(mem_we && cap_w == 9'd2);
         cover(cap_ovf);
-        cover(rep_valid && rep_k == 8'd2);
+        cover(rep_valid && rep_k == 9'd2);
         cover(rep_under);
-        cover(f_allfree && rep_valid && rep_k == 8'd4 && f_el == 13'd1);   // entries one cycle apart
-        cover(cap_done && cap_w == 8'd3);
+        cover(f_allfree && rep_valid && rep_k == 9'd4 && f_el == 13'd1);   // entries one cycle apart
+        cover(cap_done && cap_w == 9'd3);
     end
