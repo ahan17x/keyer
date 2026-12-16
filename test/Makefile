@@ -19,9 +19,14 @@ MACRO_MODELS += $(MACRO_DIR)/RM_IHPSG13_1P_256x16_c2_bm_bist.v
 
 # Keyer-N: the number of tiles in the RTL build (D-062, D-069), 1 to 8:
 # `make NCORES=3` builds three. tb.v passes it to the top's NCORES parameter
-# (RTL only; the gate-level netlist is built with the top's default, 2), and
-# the tests read it from KEYER_NCORES. Each value has its own build directory,
-# since a changed -P does not make cocotb recompile.
+# (RTL only), and the tests read it from KEYER_NCORES. Each value has its own
+# build directory, since a changed -P does not make cocotb recompile. The
+# gate-level netlist has the chip's N, set by SYNTH_PARAMETERS in
+# src/config.json (D-080), so a GATES=yes run takes it from there (BUGS 113).
+ifeq ($(GATES),yes)
+CHIP_NCORES := $(shell sed -n 's/.*"NCORES=\([0-9][0-9]*\)".*/\1/p' $(PWD)/../src/config.json)
+NCORES ?= $(or $(CHIP_NCORES),2)
+endif
 NCORES ?= 2
 export KEYER_NCORES := $(NCORES)
 
