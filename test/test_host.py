@@ -13,7 +13,8 @@ import cocotb
 import keyerhost as kh
 from keyer_tb import Lockstep
 import protomodels as pm
-from test import GL, EdgeLog, PadView, fw, fw_merge, run_pads, start
+from keyer_isa import ISA_VERSION
+from test import GL, EdgeLog, PadView, fw, fw_merge, lineage_off, run_pads, start
 
 
 @cocotb.test()
@@ -21,8 +22,9 @@ async def test_host_selftests(dut):
     """ID, 256-word program read-back, PCs, FIFO echo with level checks,
     capture and replay on the uo pins: the driver's self-tests, pads only."""
     pads = await start(dut)
+    lineage_off(dut)                          # reads the ISA version byte of ID (SEMANTICS 17.3)
     host = kh.KeyerHost(kh.SimTransport(dut, pads))
-    assert await kh.selftest_all(host) == 3
+    assert await kh.selftest_all(host) == ISA_VERSION
 
 
 @cocotb.test()
@@ -67,12 +69,13 @@ async def test_lockstep_host_selftests(dut):
     FIFO transfer, memory access and capture/replay action the driver makes
     is mirrored into the model and the two must agree every cycle."""
     pads = await start(dut)
+    lineage_off(dut)                          # reads the ISA version byte of ID (SEMANTICS 17.3)
     ls = Lockstep(dut, pads)
     host = kh.KeyerHost(kh.SimTransport(dut, pads))
     task = cocotb.start_soon(kh.selftest_all(host))
     while not task.done():
         await ls.run(500)
-    assert await task == 3
+    assert await task == ISA_VERSION
     await ls.run(50)
     assert ls.retired > 0
 
@@ -131,6 +134,7 @@ async def test_host_reset_through_the_driver(dut):
     while rst_n is low."""
     from cocotb.triggers import ClockCycles, RisingEdge
     pads = await start(dut)
+    lineage_off(dut)                          # reads the ISA version byte of ID (SEMANTICS 17.3)
     t = kh.SimTransport(dut, pads)
     host = kh.KeyerHost(t)
     await host.write(kh.R_PINMODE, [0xA5])
@@ -149,7 +153,7 @@ async def test_host_reset_through_the_driver(dut):
 
     cocotb.start_soon(watch())
     await host.reset()
-    assert await host.id() == (kh.ID_BYTE, 3)
+    assert await host.id() == (kh.ID_BYTE, ISA_VERSION)
     assert await host.read(kh.R_PINMODE, 1) == [0] and await host.read(kh.R_IRQEN, 1) == [0]
 
     async def reset_inside():
@@ -162,7 +166,7 @@ async def test_host_reset_through_the_driver(dut):
         return False
 
     task = cocotb.start_soon(reset_inside())
-    assert await host.read(kh.R_ID, 4) == [kh.ID_BYTE, 3, kh.ID_BYTE, 3]
+    assert await host.read(kh.R_ID, 4) == [kh.ID_BYTE, ISA_VERSION, kh.ID_BYTE, ISA_VERSION]
     assert await task is True and int(dut.rst_n.value) == 1
 
     dut.rst_n.value = 0                             # a reset the driver did not make
@@ -176,7 +180,7 @@ async def test_host_reset_through_the_driver(dut):
     await ClockCycles(dut.clk, 3)
     dut.rst_n.value = 1
     await ClockCycles(dut.clk, 4)
-    assert await host.id() == (kh.ID_BYTE, 3)
+    assert await host.id() == (kh.ID_BYTE, ISA_VERSION)
     assert not csn_low_in_reset
 
 

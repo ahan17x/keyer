@@ -11,11 +11,11 @@ PROJECT_SOURCES = keyer_fifo.v keyer_imem.v keyer_pins.v keyer_core.v keyer_host
 # both the RTL and the gate-level case: keyer_imem instantiates the macro by
 # default and the gate-level netlist does too. The behavioural core comes
 # first because the wrapper instantiates it; -DFUNCTIONAL selects that path.
-# The port-only blackbox src/RM_IHPSG13_1P_256x16_c2_bm_bist.v is NOT compiled
+# The port-only blackbox src/RM_IHPSG13_1P_512x16_c2_bm_bist.v is NOT compiled
 # here: it would redefine the module.
-MACRO_DIR     = $(PWD)/../macro/RM_IHPSG13_1P_256x16_c2_bm_bist
+MACRO_DIR     = $(PWD)/../macro/RM_IHPSG13_1P_512x16_c2_bm_bist
 MACRO_MODELS  = $(MACRO_DIR)/RM_IHPSG13_1P_core_behavioral_bm_bist.v
-MACRO_MODELS += $(MACRO_DIR)/RM_IHPSG13_1P_256x16_c2_bm_bist.v
+MACRO_MODELS += $(MACRO_DIR)/RM_IHPSG13_1P_512x16_c2_bm_bist.v
 
 # Keyer-N: the number of tiles in the RTL build (D-062, D-069), 1 to 8:
 # `make NCORES=3` builds three. tb.v passes it to the top's NCORES parameter
@@ -31,10 +31,21 @@ ifneq ($(GATES),yes)
 SIM_BUILD				= sim_build/rtl$(if $(filter-out 2,$(NCORES)),_n$(NCORES))
 COMPILE_ARGS    += -DFUNCTIONAL
 COMPILE_ARGS    += -Ptb.NCORES=$(NCORES)
-# The frozen design runs beside the top and must match it (tb.v, SEMANTICS 16.4).
+# One tile runs beside the top and must match it (tb.v, SEMANTICS 16.4).
 COMPILE_ARGS    += -DCOMPAT
 VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES))
 VERILOG_SOURCES += $(MACRO_MODELS)
+# The 0.6.1 tile runs beside that tile and must match it while a test stays
+# inside the lineage constraint (tb.v, SEMANTICS 17, D-072). Its sources are
+# formal/legacy_s0/ (identifiers renamed keyer_s0_*), its program memory the
+# flop array (KEYER_S0_IMEM_FLOPS), so the 256 x 16 model is not needed.
+# LINEAGE=0 leaves it out.
+LINEAGE ?= 1
+ifeq ($(LINEAGE),1)
+LEGACY_DIR       = $(PWD)/../formal/legacy_s0
+COMPILE_ARGS    += -DLINEAGE -DKEYER_S0_IMEM_FLOPS -I$(LEGACY_DIR)
+VERILOG_SOURCES += $(addprefix $(LEGACY_DIR)/keyer_s0_,fifo.v imem.v pins.v core.v host.v capture.v ser.v tile.v)
+endif
 
 else
 
@@ -73,7 +84,7 @@ VERILOG_SOURCES += $(PWD)/tb.v
 TOPLEVEL = tb
 
 # List test modules to run, separated by commas and without the .py suffix:
-COCOTB_TEST_MODULES = test,test_keyer_n,test_host,test_corners,test_jtag_master,test_ws2812,test_ps2_host,test_i2c_slave,test_spi_slave,test_swd,test_ser,test_usb_ls_device,test_eth_10bt_tx,test_mut_host,test_mut_core
+COCOTB_TEST_MODULES = test,test_s1,test_keyer_n,test_host,test_corners,test_jtag_master,test_ws2812,test_ps2_host,test_i2c_slave,test_spi_slave,test_swd,test_ser,test_usb_ls_device,test_eth_10bt_tx,test_mut_host,test_mut_core
 
 # include cocotb's make rules to take care of the simulator setup
 # cocotb-config is taken from the repo's virtualenv when it exists

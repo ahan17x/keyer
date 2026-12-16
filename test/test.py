@@ -89,8 +89,19 @@ class EdgeLog:
 async def start(dut, period_ns=20):
     cocotb.start_soon(Clock(dut.clk, period_ns, unit="ns").start())
     pads = Pads(dut)
+    if hasattr(dut, "lineage_on"):          # every test starts inside SEMANTICS 17
+        dut.lineage_on.value = 1
     await reset(dut, pads)
     return pads
+
+
+def lineage_off(dut):
+    """Stop tb.v's comparison with the 0.6.1 tile (SEMANTICS 17, D-072): for
+    a test whose traffic leaves the lineage constraint (a program or host
+    traffic past word 255, byte 2 of CAP_BUF / REP_BUF / CR_COUNT, the ISA
+    version byte of ID). start() turns it back on for the next test."""
+    if hasattr(dut, "lineage_on"):
+        dut.lineage_on.value = 0
 
 
 # ---------------------------------------------------------------- host interface
@@ -98,9 +109,10 @@ async def start(dut, period_ns=20):
 @cocotb.test()
 async def test_id_and_registers(dut):
     pads = await start(dut)
+    lineage_off(dut)                        # reads the ISA version (SEMANTICS 17.3)
     for half in (4, 8, 16):                 # SCK = clk/8 (the limit), clk/16, clk/32
         spi = SpiMaster(dut, pads, half=half)
-        assert await spi.read(R_ID, 2) == [0x4B, 0x03], half
+        assert await spi.read(R_ID, 2) == [0x4B, 0x04], half
         assert await spi.read(R_STAT, 1) == [0]
         await spi.write(R_PINMODE, [0xA5])
         assert await spi.read(R_PINMODE, 1) == [0xA5]

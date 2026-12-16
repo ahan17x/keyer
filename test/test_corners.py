@@ -11,7 +11,7 @@ from cocotb.triggers import ClockCycles, RisingEdge
 
 import keyer_isa as I
 from keyer_tb import (R_CTRL, R_INBOX0, R_LEVELS, R_OUTBOX0, R_STAT, SpiMaster)
-from test import GL, asm, lockstep_firmware, start
+from test import GL, asm, lineage_off, lockstep_firmware, start
 
 R_INBOX1, R_OUTBOX1 = R_INBOX0 + 2, R_OUTBOX0 + 2
 
@@ -117,21 +117,25 @@ async def test_thread1_fifos_from_the_host(dut):
 @cocotb.test()
 async def test_two_byte_registers_take_exactly_two_bytes(dut):
     """CAP_CFG, CAP_BUF and REP_BUF are written once, after byte 1
-    (SEMANTICS 10.3): a one-byte write changes nothing and a third byte is
-    ignored."""
+    (SEMANTICS 10.3; docs/spec-questions.md Q17, Q27): a one-byte write
+    changes nothing. A third byte is ignored by CAP_CFG; for CAP_BUF and
+    REP_BUF it is bit 8 of base and length (SEMANTICS 0.7), which leaves the
+    lineage constraint (17.2), so the comparison with the 0.6.1 tile is off."""
     from keyer_tb import R_CAP_BUF, R_CAP_CFG, R_REP_BUF
     pads = await start(dut)
+    lineage_off(dut)
     spi = SpiMaster(dut, pads, half=4)
     for reg, first, second in ((R_CAP_CFG, [0xA5, 0x73], [0x12, 0x34]), (R_CAP_BUF, [0xC0, 40], [0x11, 0x22]),
                                (R_REP_BUF, [0x80, 7], [0x33, 0x44])):
+        third = [] if reg == R_CAP_CFG else [0xEE & 3]       # what byte 2 reads back as
         await spi.write(reg, first)
         assert await spi.read(reg, 2) == first
         await spi.write(reg, [second[0]])                    # one byte: no write
         assert await spi.read(reg, 2) == first, reg
-        await spi.write(reg, second + [0xEE])                # three bytes: the first two count
-        assert await spi.read(reg, 2) == second, reg
+        await spi.write(reg, second + [0xEE])                # three bytes
+        assert await spi.read(reg, 2 + len(third)) == second + third, reg
         await spi.write(reg, [0x5A])
-        assert await spi.read(reg, 2) == second, reg
+        assert await spi.read(reg, 2 + len(third)) == second + third, reg
 
 
 @cocotb.test()
