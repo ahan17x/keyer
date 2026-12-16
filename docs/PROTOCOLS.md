@@ -41,7 +41,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 5 | 44 | `wiegand` | pass |  | tools/judges/test_judge_wiegand.py (9 tests) | 60 and 50 MHz; RTL 5 MHz | 58 / 58 | 40 us pulses, 2 ms apart, frames 10 ms apart | 17 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 6 | 21 | `mdio` | pass |  | tools/judges/test_judge_mdio.py (14 tests) | 60 and 50 MHz | 97 / 97 | MDC 2.5 MHz (RTL and bench case 250 kHz) | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 7 | 25 | `onewire_link` | pass |  | tools/judges/test_judge_onewire_link.py (9 tests) | 60 and 50 MHz; RTL 10 MHz | 59 / 59 | standard speed (70 us slots) | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 8 | 39 | `swim` |  |  |  |  |  |  |  |  |  |
+| 8 | 39 | `swim` | pass |  | tools/judges/test_judge_swim.py (12 tests) | 60 and 50 MHz; RTL 20 MHz | 164 / 164 | low speed: 8 MHz SWIM clock, 22 clocks a bit (2.75 us) | 16 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 9 | 42 | `tlc5620` | pass |  | tools/judges/test_judge_tlc5620.py (9 tests) | 60 and 50 MHz | 63 / 63 | CLK 125 kHz (T = 4 us); datasheet allows 1 MHz | 6 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 10 | 40 | `t55xx` |  |  |  |  |  |  |  |  |  |
 | 11 | 15 | `ir_nec` |  |  |  |  |  |  |  |  |  |

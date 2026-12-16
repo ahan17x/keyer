@@ -345,6 +345,49 @@ Rows for `docs/FACTS_PROTOCOLS.md`. Copies are in `fetch/` (text extracts
 | K7.11 | ROM commands 0x3C (Overdrive Skip ROM) and 0x69 (Overdrive Match ROM) select overdrive. | TASK.md; judge `OVERDRIVE_ROM` | SK7.3 ch.5 | "OVERDRIVE SKIP ROM code 3CH" / "OVERDRIVE MATCH ROM code 69H" | verified |
 | K7.12 | The decoder: reset at low >= 480 us; slot low < 15 us is 1, else 0 below 120 us; presence must fall < 60 us after the reset rise (a fall at exactly 60 us gives "Presence: false"); warnings for PDH < 15, PDL outside 60 to 240, slot < 60 us, recovery < 1 us; first byte 0x3C/0x69 switches it to overdrive timing; the first slot must come more than 481 us after the reset rise (AN126's exact 480 loses the first bit, tried 2026-12-16). | TASK.md; judge `H`, `J`, `PDH_MAX` | SK7.4 (`timing` table, `decode()`) and trials on the judge's own waveform | "if self.matched[0] and not self.matched[1]:" | verified (source and trial) |
 
+## Order 8: `swim` (STM8 SWIM)
+
+All fetched 2026-12-16 with curl into `fetch/` (the PDFs, plus `pdftotext -layout` copies).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK8.1 | ST UM0470 "STM8 SWIM communication protocol and debug module", DocID14024 Rev 4 (August 2016), `fetch/um0470.pdf` | https://www.st.com/resource/en/user_manual/um0470-stm8-swim-communication-protocol-and-debug-module-stmicroelectronics.pdf | abe08511d04706e0 | fetched 2026-12-16 |
+| SK8.2 | ST DS6120 Rev 15 (September 2024), STM8S103F2/F3/K3 datasheet, `fetch/stm8s103f3.pdf` | https://www.st.com/resource/en/datasheet/stm8s103f3.pdf | a76d5daacf237b29 | fetched 2026-12-16 |
+| SK8.3 | sigrok `swim` decoder at the pinned commit 71f4514, `~/.cache/keyer-sigrok/71f4514/swim/pd.py` (its only reference is UM0470) | libsigrokdecode, decoders/swim/pd.py | d5ed64c70e962739 | read 2026-12-16 (pinned copy, not refetched) |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K8.1 | SWIM is one open-drain, bidirectional, asynchronous line | TASK pins; judge `drove_high` | SK8.1 sec. 2 | "asynchronous, high sink (8 mA), open-drain, bidirectional communication" | verified |
+| K8.2 | The line has an external pull-up; the pin is pseudo open drain while communicating | TASK pins; Rig pull-up | SK8.1 sec. 3.9 | "the SWIM pin will be in pseudo-open drain configuration" | verified |
+| K8.3 | Entry starts with the pin forced low for 16 us | TASK entry; `Host.entry` | SK8.1 sec. 3.2 item 1 | "the SWIM pin must be forced low during a period of 16 µs" | verified |
+| K8.4 | Then four pulses at 1 kHz and four at 2 kHz; the ratio is detected; starts and ends at 1 (Figure 5: 1 ms and 500 us periods, rising edge to rising edge) | TASK entry; `Host.entry`, wrong entry in `protocol_script` | SK8.1 sec. 3.2 item 2, Figure 5 | "four pulses at 1 kHz followed by four pulses at 2 kHz" | verified |
+| K8.5 | After entry the device sends a synchronization frame: 128 SWIM clocks low | TASK sync; `SYNC`, `timing_problems` | SK8.1 sec. 3.2 item 4 | "a synchronization frame of 128 x SWIM clocks periods with the SWIM line at 0" | verified |
+| K8.6 | SWIM clock is HSI/2 = 8 MHz (HSI = 16 MHz), low speed format | TASK rate; `F_SWIM` | SK8.1 sec. 3.2 item 8 | "SWIM clock is at HSI/2 = 8 Mhz" | verified |
+| K8.7 | Low speed bit: 22 SWIM clocks; '1' = 2 low + 20 high, '0' = 20 low + 2 high | TASK bits; `BIT`, Host and Target bits | SK8.1 sec. 3.3.2 | "1 bit is generated with twenty-two SWIM clock pulses." | verified |
+| K8.8 | Receiver reads '1' when low for at most 8 samples, '0' for 9 or more | TASK bits; `THRESH` | SK8.1 sec. 3.3.2 | "'1' when the number of consecutive samples at '0' is less or equal to 8" | verified |
+| K8.9 | Frames: header bit ('0' host, '1' device), MSB first, parity = XOR of the data bits, then the receiver's ack ('1') or NACK ('0') on a parity error or when not ready | TASK frames; Host, Target, `test_swim_protocol` | SK8.1 sec. 3.4, Figures 8-9 | "The receiver must send the not-acknowledge value if it has detected a parity error" | verified |
+| K8.10 | Table 3, "Timings for HSI = 10 MHz" (100 ns sampling): low speed tb0 1.6 to 2.4 us, tb1 150 to 250 ns; inter-bit time > 0, inter-frame time >= 0 | TASK target limits; `TB1`, `TB0` | SK8.1 sec. 3.9 Table 3 | "Low speed: Tb1 ... 150 ns 250 ns" | verified; scaling to the SWIM clock (1.5-2.5 and 16-24 clocks) is the judge's inference |
+| K8.11 | The line must be released at least 300 ns after the sync before communication starts | TASK sync; `READY_NS` | SK8.1 sec. 3.2 item 5 | "ready for communication (at least 300 ns)" | verified |
+| K8.12 | Communication reset: the host holds the line low 128 SWIM clocks; a low longer than 64 clocks resets the SWIM, which answers with a sync frame | TASK reset; `RESET`, `protocol_script` | SK8.1 sec. 3.6 | "If the SWIM logic detects that the SWIM pin is low for more than 64" | verified |
+| K8.13 | HSI factory calibrated accuracy: -3.0 to +3.0 % at 2.95-5.5 V, -40 to 125 C | TASK rate; `F_TOL` | SK8.2 Table 34 | "HSI oscillator accuracy (factory calibrated) ... -3.0(3) ... 3.0(3)" | verified |
+| K8.14 | HSI wake-up time including calibration at most 1.0 us | report (why a 50 us sync limit is generous) | SK8.2 Table 34 | "HSI oscillator wakeup time including calibration ... 1.0(2) µs" | verified |
+| K8.15 | ROTF: after a host NACK of a data byte the device sends the same byte again | TASK frames; `test_swim_protocol` | SK8.1 sec. 3.5.2 | "the device will send the same byte again" | verified |
+| K8.16 | Commands: SRST 000, ROTF 001, WOTF 010; 011 and 1xx reserved | TASK commands; `CMD` | SK8.1 sec. 3.5 Table 1 | "SRST 000 ROTF 001 WOTF 010" | verified |
+| K8.17 | ROTF and WOTF: command, N (1 to 255), address @E @H @L, then N data bytes | TASK commands; Host, `expected_anns` | SK8.1 sec. 3.5.2, 3.5.3 | "The 8 bits are the number of bytes to read (from 1 to 255)" | verified |
+| K8.18 | Decoder: reads bits from low time vs high time, passes a frame up only when acked, recognises a sync as a low of 64/8.8 MHz to 128/3.6 MHz, and an enter sequence by period ratio | TASK judging; `decoded` | SK8.3 `bit`, `bitseq`, `detect_synchronize_frame` | "We only pass data that was ack'd up the stack." | verified (code read) |
+| K8.19 | Decoder: within a frame each bit's maximum length is the frame's first bit (falling edge to falling edge); a '0' whose low reaches it is dropped. A target '0' held low 22 clocks (Table 3 allows 24) and an ack starting 19 clocks after the host's parity bit both broke the decode of the judge's model waveform; 20.4 clocks low and 21.2 clocks did not | TASK target limits ('0' at most 20.5 clocks, ack after 21) | SK8.3 `decode` (`bit_maxlen`), runs in this session | "if self.bit_maxlen >= 0" | verified (run) |
+| K8.20 | Decoder with sigrok-cli 0.7.2: VCD input fails in `start()` ("no attribute 'samplerate'"); a .sr session converted from the VCD decodes | judge `sigrok()` | SK8.3 `start`, runs in this session | "if not self.samplerate:" | verified (run) |
+
+Judge rules that are not facts (choices of this sheet, no source): the sync starts within
+50 us of the end of the entry sequence or reset; the target's ack and data headers start 21
+to 66 SWIM clocks after the falling edge of the bit before them; a target bit lasts 21 to 23
+clocks; '0' lows at most 20.5 clocks (K8.19); the host's own jitter (lows 1.5-2.5 and 16-20
+clocks, bit periods 22-25 clocks, gaps 0-4 clocks).
+
 ## Order 9: `tlc5620` (TI TLC5620 DAC)
 
 Copies are in `fetch/`. The writer does not get this file; TASK.md states
