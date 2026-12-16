@@ -344,3 +344,35 @@ Rows for `docs/FACTS_PROTOCOLS.md`. Copies are in `fetch/` (text extracts
 | K7.10 | AN126 standard-speed master timing (us): A 6, B 64, C 60, D 10, E 9, F 55, G 0, H 480, I 70, J 410. | TASK.md; judge `A`..`J` (H, J changed per K7.12) | SK7.2 table 2, example 2 | "Drive bus low, delay A Release bus, delay E Sample bus" | verified |
 | K7.11 | ROM commands 0x3C (Overdrive Skip ROM) and 0x69 (Overdrive Match ROM) select overdrive. | TASK.md; judge `OVERDRIVE_ROM` | SK7.3 ch.5 | "OVERDRIVE SKIP ROM code 3CH" / "OVERDRIVE MATCH ROM code 69H" | verified |
 | K7.12 | The decoder: reset at low >= 480 us; slot low < 15 us is 1, else 0 below 120 us; presence must fall < 60 us after the reset rise (a fall at exactly 60 us gives "Presence: false"); warnings for PDH < 15, PDL outside 60 to 240, slot < 60 us, recovery < 1 us; first byte 0x3C/0x69 switches it to overdrive timing; the first slot must come more than 481 us after the reset rise (AN126's exact 480 loses the first bit, tried 2026-12-16). | TASK.md; judge `H`, `J`, `PDH_MAX` | SK7.4 (`timing` table, `decode()`) and trials on the judge's own waveform | "if self.matched[0] and not self.matched[1]:" | verified (source and trial) |
+
+## Order 9: `tlc5620` (TI TLC5620 DAC)
+
+Copies are in `fetch/`. The writer does not get this file; TASK.md states
+each fact it uses next to its id.
+
+### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SK9.1 | TI, TLC5620C/TLC5620I Quadruple 8-bit DACs, SLAS081E (Nov 1994, rev. Nov 2001), 10 pages | https://www.ti.com/lit/ds/symlink/tlc5620.pdf | `9ce88ae341de` | fetched 2026-12-16 (`fetch/tlc5620.pdf`, text in `fetch/tlc5620.txt`) |
+| SK9.2 | sigrok wiki, "Protocol decoder:tlc5620" (last edited 2 April 2015; its references are the TI product page and the datasheet, SK9.1) | https://sigrok.org/wiki/Protocol_decoder:Tlc5620 | `41a0467d07e9` | fetched 2026-12-16 (`fetch/sigrok_wiki_tlc5620.html`) |
+| SK9.3 | libsigrokdecode `decoders/tlc5620/pd.py` at the pinned commit 71f4514 (the judge's decoder) | local copy `~/.cache/keyer-sigrok/71f4514/tlc5620/pd.py` (scripts/sigrok_decoders.sh) | `923f5e442b1e` | read 2026-12-16 (not fetched with curl: the pinned copy is the one that judges) |
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote | Status |
+|---|---|---|---|---|---|
+| K9.1 | The command word is 11 bits: A1, A0 (DAC select), RNG (range), D7..D0; entered MSB first | TASK.md "Word"; judge `bits()` | SK9.1 p. 3, data interface and Figure 1 | "Data is entered most significant bit (MSB) first." | verified |
+| K9.2 | With LOAD high, each DATA bit is shifted in on the falling edge of CLK | TASK.md "Word"; judge timing (no CLK edge while LOAD low) | SK9.1 p. 3 | "data is clocked into the DATA terminal on each falling edge of CLK" (with LOAD high) | verified |
+| K9.3 | After the bits, LOAD is pulsed low to transfer the word to the selected DAC | TASK.md "Word"; judge timing | SK9.1 p. 3 | "LOAD is pulsed low to transfer the data from the serial input register" | verified |
+| K9.4 | With LDAC high the value is stored; the outputs change only when LDAC goes from high to low (all four together) | TASK.md "Word", U bit; judge `expected()` | SK9.1 p. 2 (LDAC terminal), p. 1 | "The DAC outputs are only updated when LDAC is taken from high to low." | verified |
+| K9.5 | A1 A0 = 00, 01, 10, 11 select DACA, DACB, DACC, DACD | TASK.md host header; judge `expected()` | SK9.1 p. 4, Table 2 | "A1 A0 DAC UPDATED / 0 0 DACA ... 1 1 DACD" | verified |
+| K9.6 | RNG = 0 gives the range REF to GND, RNG = 1 twice REF (output = REF x CODE/256 x (1 + RNG)) | TASK.md host header; judge `expected()` | SK9.1 p. 3-4 | "when RNG = high, the range is between twice the applied reference voltage" | verified |
+| K9.7 | Data setup before CLK falling, tsu(DATA-CLK), at least 50 ns; data valid after CLK falling, tv(DATA-CLK), at least 50 ns | TASK.md timing; judge `timing_problems` | SK9.1 p. 6, recommended operating conditions | "Setup time, data input, tsu(DATA-CLK) ... 50 ns" | verified |
+| K9.8 | Eleventh CLK falling edge to LOAD, tsu(CLK-LOAD), at least 50 ns; LOAD rising to CLK falling, tsu(LOAD-CLK), at least 50 ns | TASK.md timing; judge `timing_problems` | SK9.1 p. 6 | "Setup time, CLK eleventh falling edge to LOAD, tsu(CLK-LOAD)" | verified |
+| K9.9 | LOAD pulse tw(LOAD) and LDAC pulse tw(LDAC) at least 250 ns each | TASK.md timing; judge `timing_problems` | SK9.1 p. 6 | "Pulse duration, LOAD, tw(LOAD) (see Figure 1) 250 ns" | verified |
+| K9.10 | LOAD rising to LDAC falling, tsu(LOAD-LDAC), at least 0 ns | TASK.md timing; judge `timing_problems` | SK9.1 p. 6 | "Setup time, LOAD↑ to LDAC↓, tsu(LOAD-LDAC) (see Figure 2) 0 ns" | verified |
+| K9.11 | CLK frequency at most 1 MHz | TASK.md rate; judge `timing_problems` | SK9.1 p. 6 | "CLK frequency 1 MHz" (MAX column) | verified |
+| K9.12 | Supply 4.75 to 5.25 V; VIH at least 0.8 VDD (so at least 3.8 V) | report.md (doubts) only | SK9.1 p. 6 | "High-level input voltage, VIH 0.8 VDD V" | verified |
+| K9.13 | The decoder samples DATA on CLK falling edges, keeps the last 11 bits at a LOAD falling edge, flags fewer than 11 as "Command too short", reads LDAC's level at the LOAD fall (low: "Setting DACx voltage", high: "Setting DACx register value"), and on an LDAC fall shows all four voltages; LOAD and LDAC are optional channels; vref defaults to 3.3 V per DAC | TASK.md "What the judge does"; judge `expected()`, `decoded()` | SK9.3 | "Only look at the last 11 bits, the rest is ignored by the TLC5620." | verified (pinned source) |
+| K9.14 | Keyer's pads swing 0 to 3.3 V | report.md (doubts) only | none fetched this session | — | unverified |

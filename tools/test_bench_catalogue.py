@@ -83,3 +83,56 @@ def test_bench_refuses_a_model_case(case):
     c = dict(case, models=[lambda rig: None])
     with pytest.raises(bc.BenchError):
         bc.run_board(c, None, "x")
+
+
+# A catalogue protocol with no line model, on four bench pins at once:
+# tlc5620 (CLK uo5, DATA uo6, LOAD uo7, LDAC uio4).
+
+TLC_PINS = [21, 22, 23, 4]
+
+
+def write_csv_pins(path, edges_by_pin, t_end_cycles, rate=RATE, lead_ns=2_000_000):
+    """As write_csv, one `DIO nn` column per pin, on its F-007 channel."""
+    step = 1e9 / rate
+    n = int((lead_ns + t_end_cycles * 1e9 / CLK) / step) + 1
+    pos = {p: [0, edges_by_pin[p][0][1]] for p in TLC_PINS}
+    with open(path, "w") as f:
+        f.write("#Digilent WaveForms Logic Analyzer Acquisition\nTime (s),"
+                + ",".join("DIO %2d" % bc.BENCH_DIO[p] for p in TLC_PINS) + "\n")
+        for k in range(n):
+            c = (k * step - lead_ns) * CLK / 1e9
+            row = []
+            for p in TLC_PINS:
+                e, s = edges_by_pin[p], pos[p]
+                while s[0] < len(e) and e[s[0]][0] <= c:
+                    s[1] = e[s[0]][1]
+                    s[0] += 1
+                row.append(str(s[1]))
+            f.write("%.9f,%s\n" % (k * step / 1e9, ",".join(row)))
+
+
+@pytest.fixture(scope="module")
+def tlc():
+    c = bc.get_case(bc.load_judge("tlc5620"), CLK)
+    return c, {p: golden(c).edges(p) for p in TLC_PINS}
+
+
+@pj.need_sigrok()
+def test_bench_tlc5620_passes(tlc, tmp_path):
+    c, e = tlc
+    p = str(tmp_path / "cat_tlc5620.csv")
+    write_csv_pins(p, e, c["cycles"])
+    assert bc.judge_csv(c, p, CLK, bc.BENCH_DIO)
+
+
+@pj.need_sigrok()
+def test_bench_tlc5620_broken_fails(tlc, tmp_path):
+    c, e = tlc
+    falls = [t for t, v in e[21] if v == 0 and t > 0]
+    half = CLK // 250000 // 2             # T/2: the judge's T is 4 us
+    bad = dict(e)
+    bad[22] = pj.invert(e[22], falls[5] - half, falls[5] + half)   # one DATA bit, across its CLK fall
+    p = str(tmp_path / "cat_tlc5620_bad.csv")
+    write_csv_pins(p, bad, c["cycles"])
+    with pytest.raises(AssertionError):
+        bc.judge_csv(c, p, CLK, bc.BENCH_DIO)
