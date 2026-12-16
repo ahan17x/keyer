@@ -91,6 +91,12 @@ DESIGN = ["keyer_fifo.v", "keyer_imem.v", "keyer_pins.v", "keyer_core.v", "keyer
           "keyer_capture.v", "keyer_ser.v", "keyer_tile.v", "keyer_front.v", "keyer_xbar.v",
           "tt_um_ahan17x_keyer.v"]
 TOP = "tt_um_ahan17x_keyer"
+# keyer-s0's tile (SEMANTICS 19, D-085): the hybrid's 256-word tiles and its
+# macro's port stub. Copies of tag keyer-s0 proved equal to it
+# (formal/legacy_s0), so not mutated; compiled with every mutant because a
+# mutant of the top's MEM512 or of its tile case can select them (BUGS 122).
+LEGACY = ["RM_IHPSG13_1P_256x16_c2_bm_bist.v", "keyer_s0_fifo.v", "keyer_s0_imem.v", "keyer_s0_pins.v",
+          "keyer_s0_core.v", "keyer_s0_host.v", "keyer_s0_capture.v", "keyer_s0_ser.v", "keyer_s0_tile.v"]
 # The equivalence and reset miters are proved on one tile, the frozen top
 # renamed (D-062): its files are the ones they read. A mutant in the
 # Keyer-N files (front end, crossbar, new top) is outside both.
@@ -500,7 +506,7 @@ def compile_ok(work, define):
     cmd = ["iverilog", "-g2005", "-I", os.path.join(work, "src"), "-o", os.devnull]
     if define:
         cmd.append("-D" + define)
-    cmd += [os.path.join(work, "src", f) for f in [STUB] + DESIGN]
+    cmd += [os.path.join(work, "src", f) for f in [STUB] + LEGACY + DESIGN]
     return run_cmd(cmd, work, 120)
 
 

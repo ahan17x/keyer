@@ -833,3 +833,102 @@ fault (crossbar v2 pass-through, stage 2); (2) the USB keyboard on Ahan's
 Mac (stage 1, `usb_hid_keyboard.s`); (3) the melody. `bench_multi.py`
 gains them as they land.
 
+
+## 7. The protocol catalogue (firmware session)
+
+This section belongs to the firmware session: `docs/FACTORY.md`,
+`docs/PROTOCOLS.md`, decision F-007 in `docs/FACTORY_LOG.md`.
+
+The catalogue's protocols run on the board one at a time. The AD3 records
+them, and each is judged by its own hidden test's check: sigrok's decoder
+must read the message from the recording, exactly as on the RTL. Every
+catalogue protocol uses pins from one set of ten. Those ten are wired to
+the AD3 once (7.1), so no protocol after that needs a new wire.
+
+### 7.1 Wiring, once: ten AD3 wires
+
+Wire with both USB cables unplugged, one wire at a time. Nothing from
+sections 1 and 6.1 moves: DIO 0 to 4, the OLED, the stick and the buzzer
+stay where they are. If DIO 5 is on the heartbeat (J5-12), it can stay
+too. Ground is already shared (J5-4 to the AD3's ground).
+
+Hole positions use section 0's layout: the Dock lies flat with the USB-C
+port on the right. In each 2x6 socket, the top row is pins 1, 3, 5, 7, 9,
+11 and the bottom row is pins 2, 4, 6, 8, 10, 12, both counted from the
+left.
+
+| AD3 wire | Dock pin | The hole | Keyer pin | Kind |
+|---|---|---|---|---|
+| DIO 6 | J5-8 | middle socket, bottom row, 4th from the left (just below the buzzer's J5-7) | uo5 = pin 21 | output |
+| DIO 7 | J5-9 | middle socket, top row, 5th | uo6 = pin 22 | output |
+| DIO 8 | J5-10 | middle socket, bottom row, 5th | uo7 = pin 23 | output |
+| DIO 9 | J4-9 | right socket, top row, 5th (just right of the OLED's SCL, J4-7) | uio4 = pin 4 | bidirectional, the board's weak pull-up |
+| DIO 10 | J4-10 | right socket, bottom row, 5th | uio5 = pin 5 | bidirectional |
+| DIO 11 | J4-11 | right socket, top row, 6th (last) | uio6 = pin 6 | bidirectional |
+| DIO 12 | J4-12 | right socket, bottom row, 6th (last) | uio7 = pin 7 | bidirectional |
+| DIO 13 | J6-5 | left socket, top row, 3rd | ui3 = pin 11 | input, the board's weak pull-down |
+| DIO 14 | J6-6 | left socket, bottom row, 3rd | ui4 = pin 12 | input |
+| DIO 15 | J6-7 | left socket, top row, 4th | ui5 = pin 13 | input |
+
+Take a photo before power. The AD3's DIO lines are 3.3 V LVCMOS, like the
+FPGA's pins, and are protected from -20 V to +20 V (FACTS_PROTOCOLS B1).
+While Logic records, the AD3 only listens. Its DIO lines share one pull
+setting: pull-up, pull-down, keeper or none (B1). If that pull is set to
+pull-up, it can outweigh the board's weak pull-down on the three `ui`
+inputs. A protocol that receives on a `ui` pin then needs the pull set to
+none or pull-down. The transmitters below do not care.
+
+### 7.2 The catalogue's workspace, once
+
+As in 3.1, with all sixteen channels:
+
+1. Open WaveForms > Logic. Add > Signal for each of DIO 0 to DIO 15,
+   keeping the default names. Add no interpreter.
+2. File > Save Workspace As `tools/wf/keyer_catalogue.dwf3work` (in the
+   repo, next to `keyer_bench.dwf3work`), then quit WaveForms.
+
+The bench workspace of 3.1 stays as it is, for sections 4 to 6.
+
+### 7.3 One protocol
+
+Load the bitstream of section 5.1 or 6.2. Then:
+
+```sh
+.venv/bin/python tools/bench_catalogue.py ID --serial PORT
+```
+
+`ID` is the protocol's decoder id, as in `docs/PROTOCOLS.md`. The runner
+does this:
+1. Builds the firmware for 50 MHz.
+2. Loads it on core 0. On a Keyer-N build, OWN gives every pin to core 0.
+3. Puts the test message in its inbox.
+4. Starts a 10 s recording at 1 MS/s (`tools/wf_capture.sh` with the
+   workspace of 7.2), waits 8 s, then starts the firmware.
+5. Judges the recording.
+
+It ends with `ID PASS: ... decoded by sigrok, as on the RTL` or `ID FAIL
+...` with the reason. The recording is kept as `captures/wf/cat_ID.csv`.
+`--csv FILE` judges an existing recording again without the board.
+
+Record mode streams at about 1 MS/s (FACTS M15). A protocol whose
+shortest pulse is under about 4 us is run slower on the bench where it
+allows that (a clocked bus), or it is listed in PROTOCOLS.md as
+simulation-only. The AD3's 32 Ki-sample buffer at a higher rate (B2) is
+the way to record those later. A protocol where Keyer receives needs the
+other side on the wire. The runner refuses such a case until it has a
+stimulus (the AD3's pattern generator, or a transmitter on another core).
+
+### 7.4 The first five
+
+The draw (`docs/catalogue.md` section 5, drand round 34880212) put these
+first. 7.1's wiring covers all five, because their judges may use only
+the bench pins. Each one's exact pins and its expected output are added
+here when its judge exists.
+
+| Order | Protocol | Keyer's likely side | Bench recording |
+|---|---|---|---|
+| 1 | `ir_rc6`, IR RC-6 (the demodulated line) | transmitter, one output | 444 us units: Record mode at 1 MS/s |
+| 2 | `flexray`, FlexRay | transmitter, one output | 2.5 Mbit/s, 400 ns bits: too fast for Record mode. It needs the buffer at 25 MS/s or more (32 Ki samples, B2), or it is simulation-only. Section 4 of the catalogue doubted it on rate |
+| 3 | `sle44xx`, SLE44xx memory card | reader or card; the other side drives `io` | clocked, slow. Its bench run needs the other side on the wire (the AD3's pattern generator or a second core) |
+| 4 | `tdm_audio`, TDM audio | the master: clock, frame and data, three outputs | a bit clock of at most 250 kHz on the bench (4 samples a bit) |
+| 5 | `wiegand`, Wiegand | transmitter, `d0` and `d1` outputs | 50 us pulses: Record mode at 1 MS/s |

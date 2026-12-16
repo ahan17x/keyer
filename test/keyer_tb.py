@@ -52,7 +52,10 @@ class SpiMaster:
         self.dut, self.pads, self.half = dut, pads, half
         self.log = []           # (cmd, data, rx) of every transaction (test/sigrok_dump.py)
 
-    async def _byte(self, b):
+    async def _byte(self, b, stale=False):
+        """stale: the byte is an empty outbox's stale head (SEMANTICS 8), which
+        before the outbox's first push is its power-up content (X in
+        simulation, BUGS 123): an X bit reads as 0 instead of failing."""
         got = 0
         for i in range(7, -1, -1):
             self.pads.set_spi(0, (b >> i) & 1, 0)
@@ -60,19 +63,21 @@ class SpiMaster:
             self.pads.set_spi(1, (b >> i) & 1, 0)
             miso = str(self.dut.uo_out.value)[-1]
             # ival() maps X to -1, and -1 & 1 would read an X as 1 unnoticed
+            if stale and miso not in "01":
+                miso = "0"
             assert miso in "01", "MISO is %s when the host samples it" % miso
             got = (got << 1) | int(miso)
             await ClockCycles(self.dut.clk, self.half)
         return got
 
-    async def xfer(self, cmd, data):
+    async def xfer(self, cmd, data, stale=False):
         """Send cmd then data bytes; returns the bytes clocked in during data."""
         self.pads.set_spi(0, 0, 0)
         await ClockCycles(self.dut.clk, self.half)
         await self._byte(cmd)
         rx = []
         for b in data:
-            rx.append(await self._byte(b))
+            rx.append(await self._byte(b, stale))
         self.pads.set_spi(0, 0, 0)
         await ClockCycles(self.dut.clk, self.half)
         self.pads.set_spi(0, 0, 1)
@@ -83,8 +88,8 @@ class SpiMaster:
     async def write(self, reg, data):
         await self.xfer(0x80 | reg, list(data))
 
-    async def read(self, reg, n):
-        return await self.xfer(reg & 0x7F, [0] * n)
+    async def read(self, reg, n, stale=False):
+        return await self.xfer(reg & 0x7F, [0] * n, stale)
 
     async def load_program(self, words, base=0):
         # byte 1 is bit 8 of the address (SEMANTICS 0.7); 0 below 256, as in 0.6.1

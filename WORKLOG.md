@@ -1253,3 +1253,38 @@ spec-questions Q43 to Q46; the golden model and its tests were not opened.
   (rx_pend, rx_pipe, and rx_sh[0], which modes 1 and 2 never read);
   keyer_pins +9 cells. Whole design at N = 2: 341,879 to 343,746 um2
   (+1,867, +0.55%), 3,403 to 3,411 flops.
+## 2026-12-16, session 11 continued (D-086: the hybrid, 512 x 3 once more, 3s)
+
+- **D-086 (Ahan):**
+  - The hybrid is the main line. 512 x 3 gets one combined run only if run A or B passes.
+  - Magic DRC moves out of the hardening job.
+  - Stage 3 order is decided by evidence (3s first).
+  - Two sessions with no shared files.
+- **Runs A and B:**
+  - Run B (49810215431) fails on one fast-corner hold violation, -0.012 ns.
+  - Run A (49810209715) passes the whole merge rule: slow +1.792 ns, 63.8% to 75.5% at hold repair, gds 4 h 17, Magic 173,795 all inside the macros, pdn_check 49868562072, mutation 1327/1327.
+  - Its one combined run with crossbar v2 is `s1x`, gds 49882194051.
+- **Hybrid (`s1h`, D-085, D-088):**
+  - RTL (rtl subagent):
+    - the top picks `keyer_tile` or `keyer_s0_tile` per tile from `MEM512`;
+    - `src/keyer_s0_*` come from tag keyer-s0 via `make.sh`, with `--check`;
+    - `formal/legacy_s0/equiv.sh` proves 5724 of 5724 points.
+  - Model (golden-model subagent): `KeyerN(mem512=)`, `tools/keyersim_s0.py`, 23 tests; BUGS 116.
+  - Lockstep: `test/Makefile MEM512`; the full suite on the hybrid passes, 98 tests with 1 skipped.
+  - Hardening: gds 49876896326, with `RUN_MAGIC_DRC` false.
+- **Magic workflow:**
+  - BUGS 117: the step config came from an OpenROAD step.
+  - Run 49866269841 reproduced 87,892 and 87,893 markers, all inside the macros (67 and 59 min).
+- **pdn_check:** BUGS 118. The PDK now comes from the Actions cache by version, and every listed run passes.
+- **Stage 3s:**
+  - D-087: SEMANTICS 0.11, section 15.8; Q43 to Q46 resolved, including lineage constraint 5.
+  - Model (golden-model subagent): 80 tests in `tools/test_ser_spi.py`, plus `fw/spi_ser_master.s`.
+  - RTL (rtl subagent): `keyer_ser` +4 flops, +1,571 µm²; the `spi` proof, with three bugs that each fail it; lineage A7.
+  - `test/test_s3s.py`: the mode-3 lockstep, which fails on a broken `rx_pipe`.
+  - BUGS 119: `start()` re-armed the 0.6.1 comparison before the reset.
+  - Branch `s3s` (local) sits on the hybrid.
+- **Runners:** pushing a tag or `n3` with master started duplicate gds runs, which were cancelled. master's keyer-s2 rerun was cancelled so that s1x and the hybrid share runners only with each other.
+- **Next:**
+  - Read gds 49876896326 (hybrid) and 49882194051 (s1x) against the merge rule, with pdn_check and the magic workflow on each.
+  - Merge whichever passes; 3s goes on top as its own merge.
+  - On 12-20, read docs/FACTORY.md's tally.
