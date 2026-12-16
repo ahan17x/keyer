@@ -1166,3 +1166,18 @@ source was not opened (the harness uses its attributes `tile_miso`,
   - 111: mutate.py's baseline retries a proof that gave no verdict.
 - **Next:** stages 1 and 2 at N = 3. Each branch merges master, then
   runs gds with the N = 3 placement and the merge rule.
+
+## 2026-12-16, session 11 continued (D-083: keyer-s2)
+
+- **D-083 (Ahan):** area decides the N = 3 feature set. The order is:
+  - crossbar v2;
+  - memory: 512 x 3 (time box 12-19), else the hybrid 512/256/256 (12-22), else 256;
+  - stage 3: 3s, then 3b, 3a, 3c.
+
+  Firmware moves to a session on branch `fw`.
+- **Stage 2 at N = 3:** run 49780490540 passes the merge rule (D-084, AREA). master is fast-forwarded and tagged keyer-s2.
+- **BUGS 112:** synthesis mapped a buffer to an I/O pad cell (D-081, on s1).
+- **BUGS 113:** the gate-level tests took N = 2. New workflow `gl_rerun.yaml`.
+- **pdn_check 49830306034:** every job timed out downloading the PDK; the single-run dispatch passed.
+- **Stage 1 at N = 3:** 49792973030 failed detailed placement after the hold repair (65.6% to 75.5%). D-082 runs A (`s1`, 49810209715) and B (`s1-b`, 49810215431) are running.
+- **Next:** merge master into stage 1's passing variant for 512 x 3 with crossbar v2; prepare the hybrid in parallel.

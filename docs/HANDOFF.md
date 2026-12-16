@@ -8,11 +8,11 @@ what to do next.
 
 ```
 Scope:    D-071 + D-083 (12-16): area binds at N = 3; best feature set that passes
-Merged:   keyer-s0 = master = N = 3 (D-080); rtl-freeze (N = 1) the older fallback
+Merged:   keyer-s2 = master (D-084): s0 + crossbar v2, N = 3; keyer-s0 before it
 s0 N = 3: 59.5->68.5% at hold repair, +3.306 ns slow, gds 2h41 (rerun on master 3h28)
 Order:    a s2 crossbar v2; b memory 512x3 (to 12-19) else hybrid 512/256/256
           (to 12-22) else 256; c 3s SPI mode, 3b 10BT RX, 3a CRC, 3c stuffing
-s2 N = 3: gds 49780490540 running
+s2 N = 3: 62.0->71.2%, +3.100 ns slow, gds 4h06, MERGED keyer-s2 (D-084)
 s1 N = 3: 49780377207 synth pad cell (D-081); 49792973030 65.6->75.5%, DPL
           overlap (D-082); A s1 49810209715 and B s1-b 49810215431 running
 Held-out: moved to the fw session (D-083 5): public randomness beacon, no dice

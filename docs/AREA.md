@@ -883,3 +883,27 @@ of the merge rule (D-071).
 same nine band rectangles), nothing unconnected; pass 2 connected, worst
 IR drop 0.361 mV (VPWR), 0.256 mV (VGND); the cut rail refused. **Passes
 the whole merge rule: keyer-s0 (D-080).**
+
+### Run 49780490540, 2026-12-16, commit 8e88ac5 (`s2`: stage 2, N = 3, crossbar v2 (SEMANTICS 0.8), keyer-s0's placement: 256 x 16 SRAMs at x 138.24, 812.64, 1352.16, post-GRT repair and the 150 um wire-length limit, `clock_hz` 60 MHz)
+
+Jobs: `gds` success (**4 h 06 min**; four gds runs shared the runners),
+`precheck` success, `viewer` success; `gl_test` failed on a testbench bug
+(BUGS 113: MCID 3 against an expected 2), and `gl_rerun` 49836541008 ran
+the same gate-level steps on this run's netlist with the fixed testbench:
+28 passed, 0 failed (62 lockstep tests skip at gate level, as always).
+55,780 standard cells (4,930 flops, 159 more than keyer-s0; 17,961
+timing-repair buffers) plus three SRAMs; standard cells 795,266 um^2:
+**70.8%** (72.8% with the macros), 32,175 um^2 more than keyer-s0.
+Placement 65.2%; detailed placement **62.0% before the post-CTS hold
+repair, 71.2% after** (6,163 hold buffers; keyer-s0 59.5% to 68.5%).
+Setup at 16.667 ns: **+9.127 / +6.887 / +3.100 ns** (fast / typical /
+slow), hold +0.091 / +0.274 / +0.601 ns, no violation. Routing DRC 0,
+wire length 2,186,811 um. Magic DRC 87,892, every item inside the three
+macro boxes (checked: 0 outside); 78 illegal overlaps; LVS 0; antenna 0.
+**Max slew 0, max cap 0, max fanout 0.**
+`pdn_check` 49836501010 on this run: green; 27 shorts (nine per macro, the
+same nine band rectangles), nothing unconnected; pass 2 connected, worst
+IR drop 0.624 mV (VPWR), 0.663 mV (VGND); the cut rail refused. (The
+push-started 49830306034 failed in every job at the PDK download, "The
+read operation timed out", before any check.) **Passes the whole merge
+rule: keyer-s2 (D-084).**

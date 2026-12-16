@@ -2183,3 +2183,30 @@ or HANDOFF. This session keeps:
 - the hardware stages and hardening;
 - the bench driver;
 - the firmware a stage's own tests need (bitflip.s, i2c_meddle.s and the like).
+
+## D-084 2026-12-16 Claude, under D-071 and D-083: keyer-s2 is crossbar v2 at N = 3
+
+D-083 3a: crossbar v2 merges as soon as it passes at N = 3. Run
+49780490540 (`s2` at 8e88ac5, keyer-s0's placement) meets each part of
+the merge rule:
+- **Setup at three corners, 60 MHz:** +9.127 / +6.887 / +3.100 ns.
+- **Slew, cap and fanout:** 0, 0 and 0.
+- **gds and precheck:** green. The gds job took 4 h 06 min with four gds
+  runs on the runners, under the 5 h bound and the 4.5 h flag.
+- **gl_test:** the job failed on a testbench bug (BUGS 113); the chip read
+  MCID 3, which is right. `gl_rerun` 49836541008 tested the same netlist
+  with the fixed testbench: 28 of 28.
+- **LVS:** 0. The 87,892 Magic items all lie inside the three macros.
+- **pdn_check on that run:** 49836501010 green. Worst IR drop 0.663 mV.
+- **Lockstep and formal:** `check` 49780490620 at 8e88ac5 and 49830306276
+  green. They include the crossbar proofs at N = 2, 3 and 8 through
+  `run_pdr.sh` (BUGS 109).
+- **Mutation:** 49748015805: 275 of 275 killed in `keyer_front`,
+  `keyer_xbar` and the top; 4 mutants do not compile. N = 3 changes only
+  `src/config.json`.
+
+master is fast-forwarded to `s2` (`src/` as hardened) and tagged
+`keyer-s2`; keyer-s1 does not exist yet. Utilisation is 62.0% before the
+hold repair and 71.2% after, against keyer-s0's 59.5% and 68.5%. Stage 1
+on its own went from 65.6% to 75.5%, so 512 words on all three tiles
+on top of this starts near 68%. D-083 3b's time box (2026-12-19) applies.
