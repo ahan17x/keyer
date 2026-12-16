@@ -461,3 +461,51 @@ document or URL.
 | K10.16 | The decoder's own description: T55xx 100-150 kHz RFID protocol | report | SK10.3 | "T55xx 100-150kHz RFID protocol." | verified |
 | K10.17 | ATA5577C fixed bit length protocol is compatible with T5557/ATA5567; T5557's own figures are not checked | report | SK10.1 4.12.3 | "This protocol is compatible with the T5557/ATA5567 transponder." | T5557 datasheet **unverified** (403) |
 | K10.18 | Representing the field as a logic-level square wave at fC, low in a gap, is the decoder's convention (one data line, coil frequency option), not a datasheet figure | TASK (line), judge | SK10.4 | "'desc': 'Coil frequency', 'default': 125000" | verified for the decoder; the datasheet says only that the field is interrupted |
+
+## Order 11: `ir_nec` (NEC infrared)
+
+All sources fetched 2026-12-16 with curl into `fetch/`. sha256 is the first
+16 hex digits of the file as fetched.
+
+### Sources
+
+| id | document | URL | sha256 prefix | fetched |
+|---|---|---|---|---|
+| SK11.1 | SB-Projects, "NEC Protocol" (the decoder's own reference, `ir_nec/__init__.py`) | https://www.sbprojects.net/knowledge/ir/nec.php | 5f48353adc79d101 | fetched 2026-12-16 |
+| SK11.2 | Vishay, "Data Formats for IR Remote Control", doc 80071 rev 2.3 (26 Jun 2024) | https://www.vishay.com/docs/80071/dataform.pdf | e98baa276bf55d63 | fetched 2026-12-16 |
+| SK11.3 | Vishay, TSOP382/TSOP384 IR receiver modules datasheet, doc 82491 rev 2.1 (27 May 2025) | https://www.vishay.com/docs/82491/tsop382.pdf | 5f81c36aa02e9901 | fetched 2026-12-16 |
+| SK11.4 | Renesas, AN-1184 "Remote Control IR Receiver / Decoder" (linked from SK11.1) | https://www.renesas.com/us/en/document/apn/1184-remote-control-ir-receiver-decoder | 4fb269d5656ed727 | fetched 2026-12-16 |
+| SK11.5 | sigrok `ir_nec` decoder at the pinned commit 71f4514 (`pd.py`) | ~/.cache/keyer-sigrok/71f4514/ir_nec/pd.py (scripts/sigrok_decoders.sh) | 9f1cdedbff726f07 | read 2026-12-16 |
+
+NEC's own transmitter IC datasheet (uPD6121/uPD6122) was not found at a
+primary (NEC or Renesas) URL; the facts below rest on SK11.1 to SK11.4.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K11.1 | NEC uses pulse distance coding: equal bursts, the bit value is the time between bursts | TASK.md Protocol; judge `frame_bits`, `timing_problems` | SK11.1 | "The NEC protocol uses pulse distance encoding of the bits." | verified |
+| K11.2 | The carrier is 38 kHz; the recommended carrier duty cycle is 1/4 or 1/3 | TASK.md Rate; judge `CARRIER_HZ`, `DUTY` | SK11.1 (also SK11.2, SK11.4) | "Carrier frequency of 38kHz." / "The recommended carrier duty-cycle is 1/4 or 1/3." | verified |
+| K11.3 | Each burst is about 560 us of carrier (about 21 cycles); SK11.2 gives 22 pulses of period 26.3 us | TASK.md Protocol; judge `T_BURST`, burst-length limits | SK11.1, SK11.2 | "Each pulse is a 560µs long 38kHz carrier burst (about 21 cycles)." | verified |
+| K11.4 | A "1" takes 2.25 ms and a "0" 1.125 ms (burst start to next burst start); LSB first | TASK.md Protocol; judge `T_ONE`, `T_ZERO`, `frame_bits` | SK11.1 | "A logical "1" takes 2.25ms to transmit ... "0" is only ... 1.125ms." | verified |
+| K11.5 | A message starts with a 9 ms burst and a 4.5 ms space, then address, ~address, command, ~command | TASK.md Protocol; judge `T_LEADER_MARK`, `T_FRAME_LEAD`, `expected` | SK11.1, SK11.2 | "A message is started by a 9ms AGC burst ... followed by a 4.5ms space" | verified |
+| K11.6 | One extra 560 us burst ends the message (it delimits the last bit) | TASK.md Protocol; judge frame = 34 bursts | SK11.1 | "one extra 560µs burst has to follow at the end of the message" | verified |
+| K11.7 | The repeat code is a 9 ms burst, a 2.25 ms space and a 560 us burst | TASK.md Protocol; judge `T_REPEAT_LEAD` | SK11.1, SK11.4 | "This repeat code is simply a 9ms AGC pulse followed by a 2.25ms space" | verified |
+| K11.8 | Transmissions repeat in a 108 ms time slot (SK11.2, figure 5: 108 ms start to start); SK11.1 and SK11.4 say every 110 ms | TASK.md Protocol (108 ms, +-3 % covers 110); judge `T_SLOT` | SK11.2; SK11.1 | "repeated in each 108 ms time slot for as long as the key is pressed" | verified (the two sources differ by 2 %) |
+| K11.9 | A 38 kHz receiver's band-pass is f0/10 wide at -3 dB, i.e. about +-5 % | TASK.md Rate (carrier tolerance); judge `TOL_FREQ` | SK11.3, Fig. 5 | "Δf(3 dB) = f0/10" | verified |
+| K11.10 | A receiver needs at least 10 carrier cycles per burst | TASK.md Protocol; judge `MIN_PERIODS` | SK11.3 | "Minimum burst length 10 cycles/burst" | verified |
+| K11.11 | Extended NEC: the address is 16 bits (no inverted copy); the command keeps its inverse; an address whose high byte is the inverse of the low byte is a normal NEC address | TASK.md Host; judge `messages(extended=True)` | SK11.1 | "Whenever the low byte is the exact inverse of the high byte it is not a valid extended address." | verified |
+| K11.12 | sigrok's `ir_nec` checks each pulse distance (leader 13.5 ms, repeat 11.25 ms, bits 1.125/2.25 ms) to +-8 %, measured from active edge to active edge; it does not check burst lengths, carrier frequency or duty | TASK.md Judge; judge `timing_problems` (the checks it adds) | SK11.5 | "_TIME_TOL  =  8     # tolerance, in percent" | verified (read in the pinned source) |
+| K11.13 | With `cd_freq` set, the decoder treats any edge as the active level and falls back to the line level after 1/cd_freq plus one sample with no edge; a burst must therefore have no gap of 1/38 kHz = 26.3 us and must end with the line at its idle level | TASK.md Rate, Pins (LED low when idle); judge decoder options | SK11.5 | "cd_count = int(self.samplerate / self.options['cd_freq']) + 1" | verified (read in the pinned source) |
+| K11.14 | The decoder resets to idle after 20 ms with no active edge (its own choice, not the protocol's) | TASK.md Judge (frames 108 ms apart are independent) | SK11.5 | "_TIME_IDLE = 20.0   # inter-frame timeout, in ms" | verified |
+
+### Not from a source (the judge's own choices, stated as such in TASK.md)
+
+- Tolerances: pulse distances and the 108 ms slot +-3 %; burst lengths +-8 %
+  (the decoder's own figure); each single carrier period +-10 % (room for
+  the 2-cycle slot grid at a 1 MHz judge clock); mean duty 0.20 to 0.40
+  around K11.2's 1/4 to 1/3.
+- The host message format (4 bytes) and "first leader within 3 ms".
+- Driving the LED active high on uo5 (an LED driver transistor on the pin);
+  a real board would add the driver. Nothing in the sources fixes the pin
+  polarity of a transmitter.

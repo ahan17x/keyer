@@ -44,7 +44,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 8 | 39 | `swim` | pass |  | tools/judges/test_judge_swim.py (12 tests) | 60 and 50 MHz; RTL 20 MHz | 164 / 164 | low speed: 8 MHz SWIM clock, 22 clocks a bit (2.75 us) | 16 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 9 | 42 | `tlc5620` | pass |  | tools/judges/test_judge_tlc5620.py (9 tests) | 60 and 50 MHz | 63 / 63 | CLK 125 kHz (T = 4 us); datasheet allows 1 MHz | 6 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 10 | 40 | `t55xx` | pass |  | tools/judges/test_judge_t55xx.py (13 tests) | 60 and 50 MHz; RTL 8 MHz | 51 / 51 | 125 kHz field; 0 = 19.5 FC, 1 = 51.5 FC, gaps 10 FC (about 3 kbit/s) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 11 | 15 | `ir_nec` |  |  |  |  |  |  |  |  |  |
+| 11 | 15 | `ir_nec` | pass |  | tools/judges/test_judge_ir_nec.py (35 tests) | 60 and 50 MHz (one frame each); multi-message runs and RTL 1 MHz | 62 / 62 | 38 kHz carrier, 1.125 / 2.25 ms bits, 108 ms a transmission | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 12 | 27 | `pjdl` |  |  |  |  |  |  |  |  |  |
 | 13 | 8 | `dcf77` |  |  |  |  |  |  |  |  |  |
 | 14 | 4 | `caliper` |  |  |  |  |  |  |  |  |  |
