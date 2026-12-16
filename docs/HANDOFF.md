@@ -10,14 +10,14 @@ what to do next.
 Scope:    D-071 (2026-12-15): stages s0..s3, N = 3 target, 60 MHz, merge rule per stage
 Stage:    s0 (Keyer-N land), target 2026-12-18; branch multi (N=2), n3 (N=3)
 Merged:   nothing yet under D-071; master = rtl-freeze (N = 1) ships today
-Runs:     49663652464 N=2  green, slew 7 cap 1 (SRAM1 x1442)
-          49688109553 N=2  green, slew 7 cap 3 (SRAM1 x273); pdn_check green
+Runs:     49688109553 N=2  green, slew 7 cap 3 (SRAM1 x273); pdn_check green
           49701370194 N=2  running (SRAM1 x902.56 under its logic, post-GRT repair, 60 MHz info.yaml)
-          49688139810 N=3  running (old SRAM positions; will be re-placed)
-Next:     read both runs; N = 3: SRAMs under each tile's logic, rerun; merge best -> keyer-s0
-          held-out pool pre-registered in docs/heldout.md (waits for Ahan's dice)
-          SIZING.md; then s1 (512 words) and s2 (crossbar v2), SEMANTICS 0.7 first
-Bench:    tools/bench_multi.py being written; BENCH step 7 next; FPGA fits N = 3 (58% LUT, 74.7 MHz)
+          49688139810 N=3  running (old SRAM positions; will be re-placed under each tile)
+s1:       branch s1: SEMANTICS 0.7 + D-072 (512 words, lineage = SEMANTICS 17); model subagent running
+s2:       branch s2: SEMANTICS 0.8 + D-073 (PASS 0x74, LOOP 0x75); model and RTL queued
+Next:     s0: read both runs, merge the best passing N, tag keyer-s0; s1 RTL (vendor 512x16, FACTS I10)
+Held-out: docs/heldout.md pre-registered (8b5c18d, pushed); waiting for Ahan's dice rolls
+Bench:    BENCH section 6 + tools/bench_multi.py (n3, n2) merged; FPGA fits N = 3
 Blockers: none
 Dates:    s0 12-18, s1+s2 12-23, s3 12-30, RTL freeze 2027-01-03
 ```
