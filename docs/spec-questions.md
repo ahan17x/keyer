@@ -590,3 +590,55 @@ in which cycle: taken as the cycle that samples the word's low byte, with
 the address advancing at the end of e + 4 of the high byte; (c) CAP_CFG,
 CAP_BUF and REP_BUF: each data byte updates its half as it lands. None of
 this is compared with the RTL (the harness does not use `TileHost`).
+
+## 2026-12-16 (golden model, SEMANTICS 0.8 section 18, crossbar v2)
+
+### Q27. 18.4's first property and MISO
+
+18.4: "With every `pass[P][7]` = 0 and every `loop[j][7]` = 0, the pads and
+every tile's inputs are those of section 16." The pad `uo[0]` (MISO) is not:
+with the enables 0 the host may still read PASS and LOOP, which return the
+stored bytes (18: "Unused bits are stored and read back as written", so a
+byte such as 0x7F is possible with bit 7 clear), where the 0.6.1 front end
+returns 0; and MCID's second byte is 2 where 0.6.1 sends 1. 18.5 states its
+own constraint correctly (no 0x74/0x75, no MCID second byte).
+**Chosen in the model:** the register reads as 18 and 16.2 define them (the
+model is not changed by this question). The randomized check of 18.4
+(`tools/test_xbar_v2.py::test_18_4_every_enable_zero_equals_section_16`)
+compares every pad and tile input with the 0.6.1 model every cycle and
+exempts only `uo[0]` during host reads of 0x73 to 0x75, where it does
+differ (the test asserts that it did). **Proposed wording:** "..., the pads
+other than `uo[0]` during a host read of MCID, PASS or LOOP, and every
+tile's inputs, are those of section 16", or restrict the bullet to the
+crossbar's outputs and leave the host reads to 18.5. A formal property on
+the RTL should state the same exemption, or fail on MISO.
+
+### Q28. "A shared pin is never driven high" and the `uo` pins
+
+18.4, third bullet: "a shared pin is never driven high, passed through or
+not". For `uio` pins that is 16.3's wired-AND (`uio_out` = 0). A shared
+`uo` pin is "the AND over k in O of `uo_k[q]`" (16.3), which is 1 when every
+owner drives 1, so a shared `uo` pad is driven high then; 16.3's own
+property sentence is about `uio` (it is written with `uio_oe & uio_out`).
+**Chosen in the model:** 16.3 as written (the AND), and PASS ignored on a
+shared `uo` pin as on a shared `uio` pin (18.2's first bullet covers both).
+**Proposed wording:** "a shared `uio` pin is never driven high; a shared
+`uo` pin is the AND of its owners' bits, passed through or not".
+
+### Q29. LOOP of a `uo` pin passed through from the same input (noted, no change proposed)
+
+18.3 hands the tiles `uo[q]` of the same cycle "after 16.3 and 18.2", and
+18.2 lets `uo[q]` be a pass-through from any input pin, including the
+`ui[3 + j]` that `loop[j]` replaces. This is not a combinational loop:
+18.1 defines `xs(c)[s] = pad(c - 2)[s]` on the **pad**, not on what LOOP
+gives the tiles, so the pass-through reads the outside `ui[3 + j]` through
+two flops, and `uo[q]` is a function of registered state only (the tiles'
+drive registers, the MISO flops, the IRQ conditions, `own`, `pass`, `xs`).
+The tiles then get the outside pad two cycles late and read it four cycles
+late. Even if `xs` sampled the looped value there would be two flops in the
+path, never a combinational one. **Chosen in the model:** `xs` samples the
+pads (uio pad levels and ui pads), as written; checked by
+`tools/test_xbar_v2.py::test_loop_of_a_pin_passed_through_from_the_same_input_is_not_a_loop`.
+The RTL must take `xs` from `ui_in`/`uio_in`, not from the tiles' looped
+`ui` bus, to match. A one-line note in 18.3 would keep an RTL author from
+wiring it the other way.
