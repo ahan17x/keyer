@@ -2210,3 +2210,50 @@ master is fast-forwarded to `s2` (`src/` as hardened) and tagged
 hold repair and 71.2% after, against keyer-s0's 59.5% and 68.5%. Stage 1
 on its own went from 65.6% to 75.5%, so 512 words on all three tiles
 on top of this starts near 68%. D-083 3b's time box (2026-12-19) applies.
+
+## D-086 2026-12-16 Ahan: the hybrid is the main line; Magic DRC leaves the hardening job; stage 3 by evidence
+
+Where this differs from D-083, this wins. Everything else in D-071 and
+D-083 stands.
+
+**1. Memory**
+- All three tiles at 512 words is dropped, unless run A (49810209715) or
+  run B (49810215431) of D-082 passes the whole merge rule. If one does,
+  it gets exactly one combined run with crossbar v2, and no more.
+- The hybrid is now the main line: tile 0 at 512 words, tiles 1 and 2
+  keyer-s0's tile (D-085). It is hardened as soon as its RTL, model,
+  equivalence proof and lockstep pass, without waiting for 12-19. Its time
+  box stays 2026-12-22.
+
+**2. Magic DRC leaves the hardening job** (`RUN_MAGIC_DRC` 0 in
+`src/config.json`, as Tiny Tapeout's SRAM example does, FACTS T27).
+- The post's FAQ says precheck and shuttle sign-off use KLayout DRC, and
+  that Magic DRC may be non-fatal as long as every marker is inside the
+  macro (FACTS C25).
+- Magic runs as its own workflow on a finished run's layout, as pdn_check
+  does, and "every Magic marker is inside a macro box" stays in the merge
+  rule.
+- Time saved: Magic DRC took 1 h 13 min 38 s in keyer-s0's run
+  (49736284785) and 1 h 13 min 4 s in keyer-s2's (49780490540, 4 h 06 min
+  in all). That is about 30% of a 4-hour gds job.
+
+**3. Runner sharing:** a run used as merge evidence shares the runners
+with at most one other hardening run.
+
+**4. Stage 3 by evidence**
+- 3s (the serializer's SPI mode) still goes first.
+- On 2026-12-20 this session reads the failure tally at the top of
+  `docs/FACTORY.md` (the firmware session's catalogue of 45 protocols).
+  Of programmable CRC (3a), 10BASE-T receive (3b) and stuffing select
+  (3c), the one that unlocks the most failed protocols goes next, as far
+  as area allows.
+- If the tally points at something else that is small (a memory or rate
+  limit a cheap change fixes), it goes to Questions for Ahan with a
+  default.
+
+**5. Two sessions, no shared files.**
+- The firmware session logs to `docs/FACTORY_LOG.md` (decisions F-001
+  onward, bugs FB-001 onward) and `docs/FACTS_PROTOCOLS.md`. It does not
+  append to DECISIONS, BUGS, WORKLOG or FACTS, which stay this session's.
+- The firmware session's earlier D-081 becomes F-001. This session's
+  D-081 and D-082 (on `s1`) are the only ones.
