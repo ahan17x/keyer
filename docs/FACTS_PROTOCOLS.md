@@ -275,3 +275,41 @@ at an analog.com mirror (403).
 | K5.11 | sigrok's decoder: options `active` (low/high) and `bitwidth_ms` (1, 2, 4, 8, 16, 32). A pulse starting within `bitwidth_ms` of the previous pulse's start continues the frame; once `bitwidth_ms` passes with both lines inactive the frame ends; both lines active is `invalid`. | TASK (interval and gap), judge `STACK` | SK5.1 | "# Set a timeout so that the final bit ends." | verified (and tried on the judge's waveform, see report) |
 | K5.12 | sigrok's decoder annotates each frame as "N bits b1b2...", one bit per character, in wire order. | judge `decoded` | SK5.1 | "'%d bits %s' % (len(self._bits), accum_bits)" | verified |
 | K5.13 | HID 26-bit format is H10301; site code at bit 1, 8 bits long. | model `make26` (cross-check) | SK5.6 | "H10301 26 BIT 26 1 8" | verified |
+
+## Order 6: `mdio` (MDIO)
+
+Copies in `fetch/` (the `.txt` files are `pdftotext -layout` of the PDFs).
+IEEE 802.3 itself (clause 22, where MDIO is defined) was not fetched: IEEE
+gives it free only to registered users through its GET program, so curl
+cannot get it. Every protocol fact below comes from two PHY datasheets that
+state clause-22 compliance and restate the clause's frame and timing.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK6.1 | Microchip LAN8720A/LAN8720AI datasheet, DS00002165B (2016) | https://ww1.microchip.com/downloads/en/DeviceDoc/00002165B.pdf | a7c18ff064f5e520 | fetched 2026-12-16 |
+| SK6.2 | TI DP83848C/I/VYB/YB datasheet, SNLS266E (rev. March 2015) | https://www.ti.com/lit/ds/symlink/dp83848c.pdf | 26f73bda03a2f5db | fetched 2026-12-16 |
+| SK6.3 | sigrok wiki, "Protocol decoder:Mdio" (the decoder's own page) | https://sigrok.org/wiki/Protocol_decoder:Mdio | c2d74b58c849adb8 | fetched 2026-12-16 |
+| SK6.4 | Wikipedia, "Management Data Input/Output" (linked from SK6.3; secondary, used for nothing the datasheets do not state) | https://en.wikipedia.org/wiki/Management_Data_Input/Output | 888e71df6eb7d081 | fetched 2026-12-16 |
+| SK6.5 | sigrok decoder `mdio`, `pd.py` at the pinned commit 71f4514 (local copy `~/.cache/keyer-sigrok/71f4514/mdio/pd.py`) | libsigrokdecode `decoders/mdio` | 16fafb149aec94be | read 2026-12-16 |
+| SK6.6 | IEEE Std 802.3, clause 22 | https://standards.ieee.org (IEEE GET program, login) | - | not fetched |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K6.1 | A frame starts with a preamble of 32 ones on MDIO | TASK frame; judge `sta_bits` | SK6.2 6.4.3.2; SK6.1 Fig. 3-5 | "sends a sequence of 32 contiguous logic ones on MDIO" | verified |
+| K6.2 | Frame after the preamble: ST `01`, OP `10` read / `01` write, 5-bit PHY address, 5-bit register address, 2 turnaround bits, 16 data bits | TASK frame; judge `sta_bits` | SK6.2 Table 6-4 | "Read Operation <idle><01><10><AAAAA><RRRRR><Z0><xxxx xxxx xxxx xxxx><idle>" | verified |
+| K6.3 | Every field is sent most significant bit first (A4..A0, R4..R0, D15..D0) | TASK frame; judge `sta_bits` | SK6.1 Fig. 3-5, 3-6 | "A4 A3 A2 A1 A0 R4 R3 R2 R1 R0 ... D15 D14 ... D1 D0" | verified |
+| K6.4 | Turnaround: in a read nobody drives the first TA bit and the PHY drives 0 in the second; in a write the STA sends `10` | TASK turnaround; judge windows, `sta_bits` | SK6.2 6.4.3.2 | "no device shall actively drive the MDIO signal during the first bit of Turnaround" | verified |
+| K6.5 | MDIO is latched on the rising edge of MDC | TASK; judge timing check | SK6.1 3.5 | "The data on the MDIO line is latched on the rising edge of the MDC." | verified |
+| K6.6 | MDC is aperiodic: at least 160 ns between edges, period at least 400 ns, no maximum | TASK rate; judge `MDC_HZ`, `RTL_MDC_HZ` | SK6.1 3.5, Table 5-12 | "The minimum time between edges of the MDC is 160 ns. There is no maximum" | verified |
+| K6.7 | PHY output on MDIO is valid at most 300 ns after MDC rises (tval), held at least 0 ns (tohold) | TASK tolerances; judge `T_VAL_NS`, `timing_faults` | SK6.1 Table 5-12 | "MDIO (read from PHY) output valid from rising edge of MDC ... 300 ns" | verified |
+| K6.8 | STA data into the PHY: setup 10 ns and hold 10 ns around MDC rising | TASK (the judge's STA changes MDIO at MDC falling, 200 ns either side) | SK6.1 Table 5-12 | "MDIO (write to PHY) setup time to rising edge of MDC 10" | verified |
+| K6.9 | MDIO has a pull-up that holds it high in idle and turnaround | TASK pins (open drain on uio4) | SK6.2 6.4.3.2 | "The MDIO pin requires a pullup resistor (1.5 kΩ) which, during IDLE and turnaround" | verified |
+| K6.10 | Up to 32 devices share MDIO; a PHY answers only frames carrying its own address | TASK (writes to other addresses ignored); judge clash check | SK6.2 6.4.3.2; SK6.1 3.7.1 | "When a match is recognized, the PHY responds to that particular frame." | verified |
+| K6.11 | sigrok's `mdio` samples MDIO at the sample where MDC rises; fewer than 32 preamble ones is a "SHORT PREAMBLE" error; a turnaround bit of the wrong level is a "TA invalid" error and the decode is marked ERROR | TASK what the judge does; judge `decoded` | SK6.5 `decode`, `state_PRE`, `state_TA` | "pins = self.wait({0: 'r'})" | verified (code) |
+| K6.12 | The decoder's page: MDC at most 2.5 MHz, can be as slow as wanted, need not be stable | TASK rate (250 kHz in the RTL case) | SK6.3 | "can be as slow as you want and doesn't need to be a stable frequency" | verified (decoder's own reference) |
+| K6.13 | The PHY releases MDIO within 300 ns after the MDC rise that samples D0 | TASK tolerances; judge windows | none: the judge applies tval (K6.7) to the release | - | unverified (judge's reading) |
+| K6.14 | IEEE 802.3 clause 22 states K6.1 to K6.10 itself | - | SK6.6 | - | unverified (not fetched; the datasheets claim compliance) |
