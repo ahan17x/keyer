@@ -920,5 +920,15 @@ stimulus (the AD3's pattern generator, or a transmitter on another core).
 
 ### 7.4 The first five
 
-To be filled in from `docs/catalogue.md` section 5 when the draw is made
-(drand round 34880212, 2026-12-16 18:00 UTC).
+The draw (`docs/catalogue.md` section 5, drand round 34880212) put these
+first. 7.1's wiring covers all five, because their judges may use only
+the bench pins. Each one's exact pins and its expected output are added
+here when its judge exists.
+
+| Order | Protocol | Keyer's likely side | Bench recording |
+|---|---|---|---|
+| 1 | `ir_rc6`, IR RC-6 (the demodulated line) | transmitter, one output | 444 us units: Record mode at 1 MS/s |
+| 2 | `flexray`, FlexRay | transmitter, one output | 2.5 Mbit/s, 400 ns bits: too fast for Record mode. It needs the buffer at 25 MS/s or more (32 Ki samples, B2), or it is simulation-only. Section 4 of the catalogue doubted it on rate |
+| 3 | `sle44xx`, SLE44xx memory card | reader or card; the other side drives `io` | clocked, slow. Its bench run needs the other side on the wire (the AD3's pattern generator or a second core) |
+| 4 | `tdm_audio`, TDM audio | the master: clock, frame and data, three outputs | a bit clock of at most 250 kHz on the bench (4 samples a bit) |
+| 5 | `wiegand`, Wiegand | transmitter, `d0` and `d1` outputs | 50 us pulses: Record mode at 1 MS/s |

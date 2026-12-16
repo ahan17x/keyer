@@ -218,3 +218,13 @@ Rejected:
   - Every fail gets a reason from a fixed list, with a tally.
   - Slow protocols may be judged at a lower CLK_HZ.
   - Up to three hand-ins, and fails go to fw/fail/.
+- The draw: drand quicknet round 34880212 was fetched from both relays
+  at 18:00:06 UTC. They agree, and SHA-256 of the signature equals the
+  randomness `8550825a…4a980b50`. The order starts 17, 12, 35, 41, 44, so
+  the first five are `ir_rc6`, `flexray`, `sle44xx`, `tdm_audio` and
+  `wiegand`. The full order is in catalogue.md section 5, PROTOCOLS.md
+  and heldout.md section 4. BENCH.md 7.4 names the five. The wiring of
+  7.1 covers them.
+- The runs of the F-002 to F-006 push (a17ac89, 17:02 UTC, before the
+  round): docs 49853935872 and protocols 49853935755 green. Check, test
+  and sigrok are still running when this is written.

@@ -130,4 +130,71 @@ clocked buses.
 
 ## 5. The round's value and the order
 
-To be filled in when round 34880212 is published.
+Fetched 2026-12-16 at 18:00:06 UTC, six seconds after the round's start,
+from both relays with the commands of section 2. The two replies hold the
+same round, signature and randomness. SHA-256 of the signature equals the
+randomness (FACTS_PROTOCOLS R3).
+
+| | |
+|---|---|
+| Round | 34880212 |
+| Signature | `b3177cb08f123eb7346d8328d289b68943a8cfb186949757508f06ae0fdcc80a26ad801de9b2e58a8953fed31b88d9a2` |
+| Randomness `R` | `8550825aa9a1238ee371ef9b22905e4d01cdf33454f62065d16e582e4a980b50` |
+
+The order (section 3's five lines with this `R`):
+
+```
+[17, 12, 35, 41, 44, 21, 25, 39, 42, 40, 15, 27, 8, 4, 10, 36, 43, 7, 16, 37, 34, 2, 6, 14, 18, 9, 23, 31, 32, 5, 20, 3, 29, 13, 28, 26, 45, 24, 38, 11, 19, 30, 33, 22, 1]
+```
+
+| Order | Pool no. | Decoder | Name |
+|---|---|---|---|
+| 1 | 17 | `ir_rc6` | IR RC-6 |
+| 2 | 12 | `flexray` | FlexRay |
+| 3 | 35 | `sle44xx` | SLE44xx memory card |
+| 4 | 41 | `tdm_audio` | Time division multiplex audio |
+| 5 | 44 | `wiegand` | Wiegand interface |
+| 6 | 21 | `mdio` | Management Data Input/Output |
+| 7 | 25 | `onewire_link` | 1-Wire serial communication bus (link layer) |
+| 8 | 39 | `swim` | STM8 SWIM bus |
+| 9 | 42 | `tlc5620` | Texas Instruments TLC5620 |
+| 10 | 40 | `t55xx` | RFID T55xx |
+| 11 | 15 | `ir_nec` | IR NEC |
+| 12 | 27 | `pjdl` | Padded Jittering Data Link |
+| 13 | 8 | `dcf77` | DCF77 time protocol |
+| 14 | 4 | `caliper` | Digital calipers |
+| 15 | 10 | `em4100` | RFID EM4100 |
+| 16 | 36 | `spdif` | Sony/Philips Digital Interface Format |
+| 17 | 43 | `usb_power_delivery` | USB Power Delivery |
+| 18 | 7 | `dali` | Digital Addressable Lighting Interface |
+| 19 | 16 | `ir_rc5` | IR RC-5 |
+| 20 | 37 | `st7735` | Sitronix ST7735 |
+| 21 | 34 | `seven_segment` | 7-segment display |
+| 22 | 2 | `aud` | Advanced User Debugger |
+| 23 | 6 | `cjtag` | Compact Joint Test Action Group (IEEE 1149.7) |
+| 24 | 14 | `i2s` | Integrated Interchip Sound |
+| 25 | 18 | `ir_sirc` | Sony IR (SIRC) |
+| 26 | 9 | `dsi` | Digital Serial Interface |
+| 27 | 23 | `miller` | Miller encoding |
+| 28 | 31 | `sda2506` | Siemens SDA 2506-5 |
+| 29 | 32 | `sdcard_sd` | Secure Digital card (SD mode) |
+| 30 | 5 | `cec` | HDMI-CEC |
+| 31 | 20 | `maple_bus` | SEGA Maple bus |
+| 32 | 3 | `avr_pdi` | Atmel Program and Debug Interface |
+| 33 | 29 | `rc_encode` | Remote control encoder |
+| 34 | 13 | `graycode` | Gray code and rotary encoder |
+| 35 | 28 | `qi` | Qi charger protocol |
+| 36 | 26 | `ook` | On-off keying |
+| 37 | 45 | `xy2-100` | XY2-100(E) and XY-200(E) galvanometer protocol |
+| 38 | 24 | `morse` | Morse code |
+| 39 | 38 | `stepper_motor` | Stepper motor position / speed |
+| 40 | 11 | `em4305` | RFID EM4205/EM4305 |
+| 41 | 19 | `lfast` | NXP LFAST interface |
+| 42 | 30 | `sae_j1850_vpw` | SAE J1850 VPW. |
+| 43 | 33 | `sdq` | Texas Instruments SDQ |
+| 44 | 22 | `microwire` | Microwire |
+| 45 | 1 | `am230x` | Aosong AM230x/DHTxx/RHTxx |
+
+**The first five** (heldout.md section 3's fuller rules): `ir_rc6`, `flexray`,
+`sle44xx`, `tdm_audio`, `wiegand`. One of the eleven protocols that section 4 doubted is among them:
+`flexray` (rate). Two more come early: `swim` at 8 and `t55xx` at 10.

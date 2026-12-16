@@ -28,12 +28,13 @@ Passes                                                        0       0       0
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-16 17:05 UTC
-Draw:     pushed 15:17 UTC (fw, 9fc5365); drand quicknet round 34880212 at 18:00 UTC
+Updated:  2026-12-16 18:05 UTC
+Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
+First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand
 Pool:     0 of 45 attempted; prediction 34 pass
+Now:      judge writers for 1 (ir_rc6) and 2 (flexray)
 Tier 2:   not started (stacked decoders), then outside-sigrok protocols
-Harness:  tools/proto_judge.py, scripts/factory_sandbox.sh; judges in tools/judges/
-Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002)
+Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
 Targets:  first five 12-19; pool attempted 12-30; 70 own firmware 01-10
 Blockers: none
 ```

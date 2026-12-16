@@ -151,7 +151,13 @@ recomputes the numbers from the rolls and logs both.
 ## 4. Results
 
 Draw: section 2's dice draw was never made and is replaced by `docs/catalogue.md`
-(F-001 in `docs/FACTORY_LOG.md`, 2026-12-16): drand quicknet round 34880212. The order is recorded there.
+(F-001 in `docs/FACTORY_LOG.md`, 2026-12-16): drand quicknet round 34880212, published and fetched 2026-12-16 18:00:06 UTC. The order
+is in catalogue.md section 5; the first five are `ir_rc6`, `flexray`, `sle44xx`, `tdm_audio`, `wiegand`.
 
 | Order | Pool no. | Decoder | Firmware | Model | sigrok test | RTL cocotb | FPGA + AD3 | Tag | Result | Time |
 |---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 17 | `ir_rc6` |  |  |  |  |  |  |  |  |
+| 2 | 12 | `flexray` |  |  |  |  |  |  |  |  |
+| 3 | 35 | `sle44xx` |  |  |  |  |  |  |  |  |
+| 4 | 41 | `tdm_audio` |  |  |  |  |  |  |  |  |
+| 5 | 44 | `wiegand` |  |  |  |  |  |  |  |  |

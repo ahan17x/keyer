@@ -28,56 +28,57 @@ lower for a very slow protocol, whose wire timing is still the real one
 
 ## Tier 1: the pool (heldout.md section 1.1), in the order of the draw
 
-The order is filled in from docs/catalogue.md section 5 once drand round
-34880212 is published; until then the rows are in pool order.
+In the order of docs/catalogue.md section 5 (drand quicknet round
+34880212, published 2026-12-16 18:00 UTC). The first five (1 to 5) also
+follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 
 | Order | No. | Decoder | Status | Reason | Judge | Clock | Words | Rate | Runs | Hand-ins | Tag |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-|  | 1 | `am230x` |  |  |  |  |  |  |  |  |  |
-|  | 2 | `aud` |  |  |  |  |  |  |  |  |  |
-|  | 3 | `avr_pdi` |  |  |  |  |  |  |  |  |  |
-|  | 4 | `caliper` |  |  |  |  |  |  |  |  |  |
-|  | 5 | `cec` |  |  |  |  |  |  |  |  |  |
-|  | 6 | `cjtag` |  |  |  |  |  |  |  |  |  |
-|  | 7 | `dali` |  |  |  |  |  |  |  |  |  |
-|  | 8 | `dcf77` |  |  |  |  |  |  |  |  |  |
-|  | 9 | `dsi` |  |  |  |  |  |  |  |  |  |
-|  | 10 | `em4100` |  |  |  |  |  |  |  |  |  |
-|  | 11 | `em4305` |  |  |  |  |  |  |  |  |  |
-|  | 12 | `flexray` |  |  |  |  |  |  |  |  |  |
-|  | 13 | `graycode` |  |  |  |  |  |  |  |  |  |
-|  | 14 | `i2s` |  |  |  |  |  |  |  |  |  |
-|  | 15 | `ir_nec` |  |  |  |  |  |  |  |  |  |
-|  | 16 | `ir_rc5` |  |  |  |  |  |  |  |  |  |
-|  | 17 | `ir_rc6` |  |  |  |  |  |  |  |  |  |
-|  | 18 | `ir_sirc` |  |  |  |  |  |  |  |  |  |
-|  | 19 | `lfast` |  |  |  |  |  |  |  |  |  |
-|  | 20 | `maple_bus` |  |  |  |  |  |  |  |  |  |
-|  | 21 | `mdio` |  |  |  |  |  |  |  |  |  |
-|  | 22 | `microwire` |  |  |  |  |  |  |  |  |  |
-|  | 23 | `miller` |  |  |  |  |  |  |  |  |  |
-|  | 24 | `morse` |  |  |  |  |  |  |  |  |  |
-|  | 25 | `onewire_link` |  |  |  |  |  |  |  |  |  |
-|  | 26 | `ook` |  |  |  |  |  |  |  |  |  |
-|  | 27 | `pjdl` |  |  |  |  |  |  |  |  |  |
-|  | 28 | `qi` |  |  |  |  |  |  |  |  |  |
-|  | 29 | `rc_encode` |  |  |  |  |  |  |  |  |  |
-|  | 30 | `sae_j1850_vpw` |  |  |  |  |  |  |  |  |  |
-|  | 31 | `sda2506` |  |  |  |  |  |  |  |  |  |
-|  | 32 | `sdcard_sd` |  |  |  |  |  |  |  |  |  |
-|  | 33 | `sdq` |  |  |  |  |  |  |  |  |  |
-|  | 34 | `seven_segment` |  |  |  |  |  |  |  |  |  |
-|  | 35 | `sle44xx` |  |  |  |  |  |  |  |  |  |
-|  | 36 | `spdif` |  |  |  |  |  |  |  |  |  |
-|  | 37 | `st7735` |  |  |  |  |  |  |  |  |  |
-|  | 38 | `stepper_motor` |  |  |  |  |  |  |  |  |  |
-|  | 39 | `swim` |  |  |  |  |  |  |  |  |  |
-|  | 40 | `t55xx` |  |  |  |  |  |  |  |  |  |
-|  | 41 | `tdm_audio` |  |  |  |  |  |  |  |  |  |
-|  | 42 | `tlc5620` |  |  |  |  |  |  |  |  |  |
-|  | 43 | `usb_power_delivery` |  |  |  |  |  |  |  |  |  |
-|  | 44 | `wiegand` |  |  |  |  |  |  |  |  |  |
-|  | 45 | `xy2-100` |  |  |  |  |  |  |  |  |  |
+| 1 | 17 | `ir_rc6` |  |  |  |  |  |  |  |  |  |
+| 2 | 12 | `flexray` |  |  |  |  |  |  |  |  |  |
+| 3 | 35 | `sle44xx` |  |  |  |  |  |  |  |  |  |
+| 4 | 41 | `tdm_audio` |  |  |  |  |  |  |  |  |  |
+| 5 | 44 | `wiegand` |  |  |  |  |  |  |  |  |  |
+| 6 | 21 | `mdio` |  |  |  |  |  |  |  |  |  |
+| 7 | 25 | `onewire_link` |  |  |  |  |  |  |  |  |  |
+| 8 | 39 | `swim` |  |  |  |  |  |  |  |  |  |
+| 9 | 42 | `tlc5620` |  |  |  |  |  |  |  |  |  |
+| 10 | 40 | `t55xx` |  |  |  |  |  |  |  |  |  |
+| 11 | 15 | `ir_nec` |  |  |  |  |  |  |  |  |  |
+| 12 | 27 | `pjdl` |  |  |  |  |  |  |  |  |  |
+| 13 | 8 | `dcf77` |  |  |  |  |  |  |  |  |  |
+| 14 | 4 | `caliper` |  |  |  |  |  |  |  |  |  |
+| 15 | 10 | `em4100` |  |  |  |  |  |  |  |  |  |
+| 16 | 36 | `spdif` |  |  |  |  |  |  |  |  |  |
+| 17 | 43 | `usb_power_delivery` |  |  |  |  |  |  |  |  |  |
+| 18 | 7 | `dali` |  |  |  |  |  |  |  |  |  |
+| 19 | 16 | `ir_rc5` |  |  |  |  |  |  |  |  |  |
+| 20 | 37 | `st7735` |  |  |  |  |  |  |  |  |  |
+| 21 | 34 | `seven_segment` |  |  |  |  |  |  |  |  |  |
+| 22 | 2 | `aud` |  |  |  |  |  |  |  |  |  |
+| 23 | 6 | `cjtag` |  |  |  |  |  |  |  |  |  |
+| 24 | 14 | `i2s` |  |  |  |  |  |  |  |  |  |
+| 25 | 18 | `ir_sirc` |  |  |  |  |  |  |  |  |  |
+| 26 | 9 | `dsi` |  |  |  |  |  |  |  |  |  |
+| 27 | 23 | `miller` |  |  |  |  |  |  |  |  |  |
+| 28 | 31 | `sda2506` |  |  |  |  |  |  |  |  |  |
+| 29 | 32 | `sdcard_sd` |  |  |  |  |  |  |  |  |  |
+| 30 | 5 | `cec` |  |  |  |  |  |  |  |  |  |
+| 31 | 20 | `maple_bus` |  |  |  |  |  |  |  |  |  |
+| 32 | 3 | `avr_pdi` |  |  |  |  |  |  |  |  |  |
+| 33 | 29 | `rc_encode` |  |  |  |  |  |  |  |  |  |
+| 34 | 13 | `graycode` |  |  |  |  |  |  |  |  |  |
+| 35 | 28 | `qi` |  |  |  |  |  |  |  |  |  |
+| 36 | 26 | `ook` |  |  |  |  |  |  |  |  |  |
+| 37 | 45 | `xy2-100` |  |  |  |  |  |  |  |  |  |
+| 38 | 24 | `morse` |  |  |  |  |  |  |  |  |  |
+| 39 | 38 | `stepper_motor` |  |  |  |  |  |  |  |  |  |
+| 40 | 11 | `em4305` |  |  |  |  |  |  |  |  |  |
+| 41 | 19 | `lfast` |  |  |  |  |  |  |  |  |  |
+| 42 | 30 | `sae_j1850_vpw` |  |  |  |  |  |  |  |  |  |
+| 43 | 33 | `sdq` |  |  |  |  |  |  |  |  |  |
+| 44 | 22 | `microwire` |  |  |  |  |  |  |  |  |  |
+| 45 | 1 | `am230x` |  |  |  |  |  |  |  |  |  |
 
 ## Tier 2: sigrok's stacked decoders (counted separately)
 
