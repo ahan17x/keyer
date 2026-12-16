@@ -5,7 +5,8 @@ librelane==3.1.0rc1), as scripts/pdn_check_step.py does for pass 2.
 
   magic_step.py RUN_DIR OUT_DIR
 
-reads the run's `*-openroad-stapostpnr` step config (every run has one),
+reads the run's `*-magic-drc` step config, or `*-magic-streamout`'s when
+the run has no Magic DRC step (every run has a Magic stream-out; BUGS 117),
 keeps exactly the variables `Magic.DRC` takes (each missing one at its
 default), and writes OUT_DIR/config.json and OUT_DIR/state_in.json, the
 run's final state (its GDS is the KLayout stream-out the precheck reads).
@@ -32,10 +33,21 @@ def make(run_dir, out_dir):
     from librelane.steps import Step
     drc = Step.factory.get("Magic.DRC")
     names = {v.name: v for v in drc.get_all_config_variables()}
-    sta = step_dirs(run_dir, "*-openroad-stapostpnr")
+    # The config comes from a Magic step of the run: an OpenROAD step's
+    # config holds MAGICRC, MAGIC_TECH and MAGIC_PDK_SETUP as null, which
+    # LibreLane refuses (BUGS 117). Magic.StreamOut runs in every run (with
+    # or without RUN_MAGIC_DRC) and takes all three.
+    sta = []
+    for pattern in ("*-magic-drc", "*-magic-streamout"):
+        sta = [d for d in step_dirs(run_dir, pattern) if os.path.exists(os.path.join(d, "config.json"))]
+        if sta:
+            break
     if not sta:
-        raise SystemExit("no *-openroad-stapostpnr step in %s" % run_dir)
+        raise SystemExit("no *-magic-drc or *-magic-streamout step with a config.json in %s" % run_dir)
     src = json.load(open(os.path.join(sta[-1], "config.json")))
+    for key in ("MAGICRC", "MAGIC_TECH", "MAGIC_PDK_SETUP"):
+        if not src.get(key):
+            raise SystemExit("%s in %s is empty" % (key, sta[-1]))
     cfg = {k: v for k, v in src.items() if k in names}
     for name, var in names.items():
         if name not in cfg:
