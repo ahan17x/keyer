@@ -858,3 +858,6 @@ slow), hold +0.027 / +0.218 / +0.557 ns, no violation. Routing DRC 0,
 wire length 1,266,755 um. Magic DRC 64,912, every item inside the two
 macro boxes (checked: 0 outside); 50 illegal overlaps; LVS 0; antenna 0.
 **Max slew 0, max cap 0, max fanout 0.**
+`pdn_check` 49757120247 on this run: green; 18 shorts (nine per macro, the
+same nine band rectangles), nothing unconnected; pass 2 connected, worst
+IR drop 0.231 mV (VPWR), 0.199 mV (VGND); the cut rail refused.
