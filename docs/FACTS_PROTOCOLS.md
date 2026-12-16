@@ -548,6 +548,49 @@ that ships v4.1); the two texts agree on every fact below.
 | K12.13 | Real PJON devices send shorter bits than the spec (Arduino mode 1: 40 us bits, 112 us spacer) to absorb pin-change time | report.md doubts | SK12.5 | "master durations defined below are shorter than specified" | verified |
 | K12.14 | v5.0 accepts a mode 1 padding bit and data bit nonet from 5 us short to 17 us long (around 110 and 44 us), so a 116 us pad is inside v5.0's window too | report.md doubts | SK12.3 | "\| 1 \| -11000us +0us \| -5us +17us \| -5us +17us \| -5µs +10µs \|" | verified |
 
+## Order 13: `dcf77` (DCF77 time signal)
+
+Copies are in `fetch/` (sha256 of the file as fetched). All fetched 2026-12-16.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK13.1 | PTB, "DCF77 time code" | https://www.ptb.de/cms/en/ptb/fachabteilungen/abt4/fb-44/ag-442/dissemination-of-legal-time/dcf77/dcf77-time-code.html | b25e13c32c71 | fetched 2026-12-16 |
+| SK13.2 | PTB, "DCF77 amplitude modulation" | https://www.ptb.de/cms/en/ptb/fachabteilungen/abt4/fb-44/ag-442/dissemination-of-legal-time/dcf77/dcf77-amplitude-modulation/ | 1c9569a5ec51 | fetched 2026-12-16 |
+| SK13.3 | PTB, "DCF77 signal generation" | https://www.ptb.de/cms/en/ptb/fachabteilungen/abt4/fb-44/ag-442/dissemination-of-legal-time/dcf77/dcf77-signal-generation/ | 753d8adc877c | fetched 2026-12-16 |
+| SK13.4 | PTB, "DCF77" (overview, index of the pages above) | https://www.ptb.de/cms/en/ptb/fachabteilungen/abt4/fb-44/ag-442/dissemination-of-legal-time/dcf77.html | 14683e73412e | fetched 2026-12-16 |
+| SK13.5 | Wikipedia, "DCF77" (the reference named in the decoder's `__init__.py`; secondary) | https://en.wikipedia.org/wiki/DCF77 | ece87f0d63f9 | fetched 2026-12-16 |
+| SK13.6 | Micro Analog Systems, MAS6180B AM receiver IC datasheet DA6180B.003 (copy on a university course page, not the maker's site) | https://embedded.fel.cvut.cz/sites/default/files/kurzy/lpe/radioclock_dcf77/docs/MAS6180B1.pdf | 2175cfc083f2 | fetched 2026-12-16 |
+| SK13.7 | Micro Analog Systems, EB6180B1COB77K5A1 77.5 kHz module datasheet DAEV6180B1COB.005 (same mirror) | https://embedded.fel.cvut.cz/sites/default/files/kurzy/lpe/radioclock_dcf77/docs/Module_EB6180B1COB77K5A1.pdf | 116476c43da1 | fetched 2026-12-16 |
+| SK13.8 | sigrok `dcf77` decoder `pd.py` and `common/srdhelper/mod.py`, pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/dcf77/pd.py, .../common/srdhelper/mod.py | ffd09b29e6ae, 602b27901820 | pinned copy, read 2026-12-16 |
+
+### Facts
+
+| id | fact | used at | source | quote | status |
+|---|---|---|---|---|---|
+| K13.1 | A second mark (carrier reduction) starts at the beginning of every second, except the last second of each minute; the missing mark identifies the next minute. | TASK wire timing; judge `timing_problems` | SK13.2 | "at the beginning of each second - except for the last second of each minute" | verified |
+| K13.2 | A 0.1 s mark is binary 0, a 0.2 s mark binary 1. | TASK; judge timing (100/200 ms) | SK13.1 | "a second mark with a duration of 0.1 s correspond to a binary zero" | verified |
+| K13.3 | Minute, hour, day, weekday, month and year are sent in BCD. | TASK host bytes B3-B8 | SK13.1 | "transmitted on the basis of a BCD code" | verified |
+| K13.4 | Only the units and tens of the year are sent. | TASK B8 | SK13.1 | "only the unit place and the decimal place are transmitted" | verified |
+| K13.5 | Each frame carries the time of the following minute (the host's concern, not the firmware's). | TASK host interface | SK13.1 | "Each code emitted contains the information for the following minute." | verified |
+| K13.6 | Mark 0 (M) is always 0. | TASK frame; judge `frame_bits` | SK13.1 | "designated as M in the graph, is transmitted as binary zero" | verified |
+| K13.7 | Mark 20 (S, start of encoded time) is always 1. PTB's text gives it only in a figure; the decoder warns if it is 0. | TASK frame; judge `frame_bits` | SK13.5 (secondary), SK13.8 | ":20 S Start of encoded time. Always 1." | unverified (secondary only; the decoder requires it) |
+| K13.8 | Marks 1-14 carry third-party data (warnings, weather); mark 15 is the call bit. | TASK B0, B1 | SK13.1 | "only the second mark #15 (“call bit“) is used to signalize irregularities" | verified |
+| K13.9 | Z1 (mark 17) and Z2 (mark 18): CET is Z1 = 0, Z2 = 1; CEST the reverse. | TASK B2; judge `messages` | SK13.1 | "For the emission of CET, Z1 has the state zero and Z2 the state one." | verified |
+| K13.10 | A1 (mark 16) announces a change of time system. | TASK B1 bit 7 | SK13.1 | "The announcement bit A1 (No. 16) indicates an imminent change-over of the time system." | verified |
+| K13.11 | A2 (mark 19) announces a leap second. | TASK B2 bit 2 | SK13.1 | "Announcement bit A2 (No. 19) adverts the imminent introduction of a leap second." | verified |
+| K13.12 | When a leap second is inserted the minute has a 60th mark sent without carrier reduction. Not emulated. | TASK (out of scope); report | SK13.1 | "the inserted 60 th second mark is emitted without carrier reduction." | verified |
+| K13.13 | Weekday is ISO 8601: Monday = 1. | TASK B6; judge `messages` | SK13.1 | "Monday being day one of the week." | verified |
+| K13.14 | P1, P2, P3 make the 7 minute bits, the 6 hour bits and the 22 date bits (with weekday) even. | TASK frame; judge `frame_bits` | SK13.1 | "complement the preceding information words ... to an even number of ones" | verified |
+| K13.15 | The carrier and time code are generated from three atomic clocks, so the emitted marks have no drift worth modelling; the emulator's timing is its clock's. | TASK tolerances (no drift over minutes) | SK13.3 | "Three atomic clocks provide the standard frequency from which ... the time code are generated." | verified |
+| K13.16 | A receiver's demodulated output is high while the carrier is reduced. | TASK pin polarity | SK13.6 | "OUT = VDD when carrier amplitude is reduced (modulated)" | verified (mirror copy of the maker's datasheet) |
+| K13.17 | A real receiver gives typically 95 ms and 195 ms pulses; software should accept 40-130 ms and 140-250 ms; the output lags the carrier by 50-100 ms. | report (the emulator is an ideal receiver, ±1 ms) | SK13.6 | "Recommended Software Pulse Width Recognition Limits for Different Time Signals" | verified (mirror copy) |
+| K13.18 | sigrok's dcf77 reads a high pulse of 40-160 ms as 0 and 161-260 ms as 1 (ms truncated to an integer), else "Invalid bit timing". | TASK; judge tolerances | SK13.8 | "if len_high_ms in range(40, 160 + 1):" | verified (pinned decoder) |
+| K13.19 | sigrok's dcf77 starts a minute (bit 0) at a rising edge 1600-2400 ms after the previous one; before the first, bits are "Unknown bit". | TASK lead-in; judge `decoded` | SK13.8 | "if len_edges_ms in range(1600, 2400 + 1):" | verified (pinned decoder) |
+| K13.20 | A 60th pulse in a minute (bit count 59) is a warning "Invalid DCF77 bit: 59", so a pause between frames that ends in a lead-in is flagged. | TASK (gap not judged); report | SK13.8 | "self.putx([19, ['Invalid DCF77 bit: %d' % c," | verified (pinned decoder) |
+| K13.21 | The decoder reads BCD as (b & 0x0f) + (b >> 4) * 10 and names weekday d as calendar.day_name[d - 1]. | judge `frame_fields` | SK13.8 | "return (b & 0x0f) + ((b >> 4) * 10)" | verified (pinned decoder) |
+
 ## Order 14: `caliper` (digital caliper output)
 
 All fetched 2026-12-16 with curl into `fetch/` (the dumps with the GitHub

@@ -46,7 +46,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 10 | 40 | `t55xx` | pass |  | tools/judges/test_judge_t55xx.py (13 tests) | 60 and 50 MHz; RTL 8 MHz | 51 / 51 | 125 kHz field; 0 = 19.5 FC, 1 = 51.5 FC, gaps 10 FC (about 3 kbit/s) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 11 | 15 | `ir_nec` | pass |  | tools/judges/test_judge_ir_nec.py (35 tests) | 60 and 50 MHz (one frame each); multi-message runs and RTL 1 MHz | 62 / 62 | 38 kHz carrier, 1.125 / 2.25 ms bits, 108 ms a transmission | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 12 | 27 | `pjdl` | pass |  | tools/judges/test_judge_pjdl.py (11 tests) | 60 and 50 MHz; RTL 4 MHz | 82 / 82 | PJDL v4.1 mode 1: 44 us bits, 116 us pads | 14 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 13 | 8 | `dcf77` |  |  |  |  |  |  |  |  |  |
+| 13 | 8 | `dcf77` | pass |  | tools/judges/test_judge_dcf77.py (12 tests) | decode 100 and 50 kHz; lead-in 60 and 50 MHz; RTL 2 kHz (F-005) | 132 / 132 | 1 mark a second, 100 / 200 ms, a frame a minute | 27 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 14 | 4 | `caliper` | pass |  | tools/judges/test_judge_caliper.py (10 tests) | 60 and 50 MHz | 26 / 26 | 12 us bits (83 kHz), a reading every 20.1 ms | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 15 | 10 | `em4100` | pass |  | tools/judges/test_judge_em4100.py (9 tests) | 60 and 50 MHz; RTL 1 MHz | 68 / 68 | RF/64 at 125 kHz: 512 us a bit, Manchester | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 16 | 36 | `spdif` |  |  |  |  |  |  |  |  |  |
