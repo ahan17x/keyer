@@ -48,7 +48,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 12 | 27 | `pjdl` | pass |  | tools/judges/test_judge_pjdl.py (11 tests) | 60 and 50 MHz; RTL 4 MHz | 82 / 82 | PJDL v4.1 mode 1: 44 us bits, 116 us pads | 14 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 13 | 8 | `dcf77` |  |  |  |  |  |  |  |  |  |
 | 14 | 4 | `caliper` | pass |  | tools/judges/test_judge_caliper.py (10 tests) | 60 and 50 MHz | 26 / 26 | 12 us bits (83 kHz), a reading every 20.1 ms | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 15 | 10 | `em4100` |  |  |  |  |  |  |  |  |  |
+| 15 | 10 | `em4100` | pass |  | tools/judges/test_judge_em4100.py (9 tests) | 60 and 50 MHz; RTL 1 MHz | 68 / 68 | RF/64 at 125 kHz: 512 us a bit, Manchester | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 16 | 36 | `spdif` |  |  |  |  |  |  |  |  |  |
 | 17 | 43 | `usb_power_delivery` |  |  |  |  |  |  |  |  |  |
 | 18 | 7 | `dali` |  |  |  |  |  |  |  |  |  |

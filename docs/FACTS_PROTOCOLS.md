@@ -578,3 +578,52 @@ raw URL at a fixed commit). sha256 prefixes are of the fetched bytes.
 | K14.9 | The scale's outputs swing between the battery terminals, 1.5 to 1.7 V. | report (levels: Keyer drives its I/O voltage, not 1.5 V) | SK14.1 | "this is 1.5 to 1.7 volts for the typical SR44 battery cell" | verified |
 | K14.10 | ShumaTech's scales send 48 bits (two 24-bit two's complement words, 20,480 counts per inch); the decoder reads only the 24-bit sign-and-magnitude format. | report (variant not judged) | SK14.1, SK14.4 | "The serial data stream is 48 bits long" | verified |
 | K14.11 | The Arduino article marks its first bit as unknown and places the number from bit 1 and the sign at bit 21; the decoder takes the number from bit 0 and the sign at bit 20. | report (layout doubt); TASK follows the decoder | SK14.2, SK14.4 | "? = Not sure" | verified (both read); which caliper is right is unverified |
+
+## Order 15: `em4100` (EM4100 RFID tag)
+
+Written 2026-12-16 from copies fetched that day into `fetch/`. The writer does
+not get this file; TASK.md states each fact it uses, with its id.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK15.1 | EM Microelectronic-Marin, EM4100 "Read Only Contactless Identification Device" datasheet (copyright 2004, 6 pages). The manufacturer's live site refused curl (HTTP/2 INTERNAL_ERROR, then a 40 s timeout over HTTP/1.1), so this is the Wayback Machine's capture of the manufacturer's own URL, 2010-03-31 | https://web.archive.org/web/20100331141524id_/http://www.emmicroelectronic.com:80/webfiles/Product/RFID/DS/EM4100_DS.pdf | e9c2c751b5f79ba0 | fetched 2026-12-16 |
+| SK15.2 | sigrok `em4100` decoder at the pinned commit 71f4514 (`pd.py`, Benjamin Larsson 2015), local copy | ~/.cache/keyer-sigrok/71f4514/em4100/pd.py | 3f9f89d481dd7a5e | read 2026-12-16 (pinned copy, not re-fetched) |
+| SK15.3 | sigrok wiki, "Protocol decoders" list (the decoder's own page, Protocol_decoder:Em4100, does not exist: HTTP 404) | https://sigrok.org/wiki/Protocol_decoders | 307ea971bda51a17 | fetched 2026-12-16 |
+| SK15.4 | Priority 1 Design, "EM4100 Protocol description" (secondary; used only as a cross-check of SK15.1) | https://www.priority1design.com.au/em4100_protocol.html | a88fe1b8065f17c2 | fetched 2026-12-16 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K15.1 | The tag sends its data by switching a modulation current on and off | role (Keyer is the tag) | SK15.1 p.1 | "By turning on and off the modulation current, the chip will send back the 64 bits" | verified |
+| K15.2 | Carrier (field) frequency is 100 to 150 kHz | rate | SK15.1 p.1 | "Operating frequency 100 - 150 kHz" | verified |
+| K15.3 | 125 kHz is the typical carrier; the decoder's default `coilfreq` is 125000 | rate (512 us bits) | SK15.1 p.1 Fig. 1; SK15.2 | "L: typical 21.9mH for fo = 125kHz" | verified |
+| K15.4 | A bit lasts 64 or 32 carrier periods (Manchester and biphase), 16 for PSK; timing is counted in RF periods | rate (RF/64), judge's 512/256 us | SK15.1 p.3, p.4 | "Read Bit Period ... depending on option 64, 32, 16 RF periods" | verified |
+| K15.5 | 64 bits: 9 header bits all 1, 10 row parity bits, 4 column parity bits, 40 data bits, stop bit 0 | frame layout | SK15.1 p.5 | "9 bits are used for the header, 10 row parity bits (P0-P9), 4 column parity bits" | verified |
+| K15.6 | Each of 10 groups of 4 data bits is followed by an even row parity bit | frame layout | SK15.1 p.5 | "10 groups of 4 data bits ... and 1 even row parity bit" | verified |
+| K15.7 | The last group is 4 even column parity bits and the stop bit S0 = 0 | frame layout | SK15.1 p.5 | "the last group consists of 4 event column parity bits without row parity bit" | verified |
+| K15.8 | The first 8 data bits (rows D0x, D1x) are the version or customer ID, the next 32 the data | host interface byte 0 vs bytes 1-4 | SK15.1 p.5 table | "8 version bits or customer ID" | verified |
+| K15.9 | The 64 bits repeat continuously while the tag is powered, so the stop bit 0 always precedes the header | the lead-in 0 | SK15.1 p.4, p.5 | "the output sequence is repeated continuously until power goes off" | verified |
+| K15.10 | Manchester: a transition in the middle of every bit | coding, timing check | SK15.1 p.5 | "There is always a transition from ON to OFF or from OFF to ON" | verified |
+| K15.11 | In Fig. 6 the modulator control of a 1 is low then high, of a 0 high then low; low means modulation current on | pin polarity, rest high, decoder `polarity=active-low` | SK15.1 p.5 Fig. 6 (read from the figure) | "Modulation control "low" means high current" | verified (figure read by eye) |
+| K15.12 | Bit order: header first, each nibble most significant bit first, ID before data (example: ID 06, data 001259E3 gives the frame the judge builds) | frame layout | SK15.4 example, cross-check of SK15.1 table; SK15.2 shifts each bit in at the bottom | "the data $06 (version number), and $001259E3 as a data string" (SK15.4) | verified against SK15.1 table order; example from a secondary source |
+| K15.13 | Decoder: bit width = samplerate / coilfreq x datarate; a pulse longer than 0.75 bit is a long one, so it accepts pulse errors up to 25 % | tolerances the judge adds | SK15.2 `metadata` | "self.halfbit_limit = self.bit_width/2 + self.bit_width/4" | verified (code) |
+| K15.14 | Decoder: with `active-low` a bit's value is the level before its mid-bit edge read inverted, i.e. low-then-high is 1 | polarity option | SK15.2 `manchester_decode`, probed with the judge's waveform | "bit = self.oldpin ^ self.polarity" | verified (code and probe) |
+| K15.15 | Decoder: the first edge after a pulse longer than 0.75 bit is taken as a mid-bit edge; without the lead-in 0 after a high rest it reads the header out of phase and misses the tag | the lead-in 0 | SK15.2, probe (self-check `nolead`) | "if pl > self.halfbit_limit:" | verified (probe) |
+| K15.16 | Decoder: a bit is put out only at the next edge after its mid-bit edge, so the line must return high after the stop bit | rest high after each tag | SK15.2, probe (last tag lost with a low rest) | "es = int(self.samplenum)" | verified (probe) |
+| K15.17 | Decoder: "Tag: %010X" is annotated only when every row and column parity is right; errors are annotated "Row parity: ERROR", "Column parity n: ERROR" | decode check | SK15.2 `putbit` | "if all_col_parity_ok and self.all_row_parity_ok:" | verified (code) |
+
+### Unverified or the judge's own choice
+
+- No reader tolerance on the tag's bit timing is in SK15.1 (the tag counts
+  carrier periods, so it is exact). The judge's limits, each pulse within
+  1 % of 256 or 512 us and each transmission within 0.1 % of its length,
+  are the judge's choice, not a source's. The sheet says so.
+- The lead-in 0 and the rest of at least one bit time are the judge's
+  choice, derived from K15.9 (what a reader always sees) and K15.15 (what
+  the decoder needs). SK15.1 does not say where the loop starts at power-up.
+- Mapping the pin to Fig. 6's modulator control (rest high, decoder
+  `active-low`) is the judge's choice; a reader's demodulated output may
+  have either polarity.
