@@ -10,14 +10,15 @@ what to do next.
 Scope:    D-071 (2026-12-15): stages s0..s3, N = 3 target, 60 MHz, merge rule per stage
 Stage:    s0 (Keyer-N land), target 2026-12-18; branch multi (N=2), n3 (N=3)
 Merged:   nothing yet under D-071; master = rtl-freeze (N = 1) ships today
-Runs:     49663652464 N=2  green, slew 7 cap 1 (SRAM1 x1442)
-          49688109553 N=2  green, slew 7 cap 3 (SRAM1 x273); pdn_check green
-          49701370194 N=2  running (SRAM1 x902.56 under its logic, post-GRT repair, 60 MHz info.yaml)
-          49688139810 N=3  running (old SRAM positions; will be re-placed)
-Next:     read both runs; N = 3: SRAMs under each tile's logic, rerun; merge best -> keyer-s0
-          held-out pool pre-registered in docs/heldout.md (waits for Ahan's dice)
-          SIZING.md; then s1 (512 words) and s2 (crossbar v2), SEMANTICS 0.7 first
-Bench:    tools/bench_multi.py being written; BENCH step 7 next; FPGA fits N = 3 (58% LUT, 74.7 MHz)
+N = 2:    49701370194 green, cap 0, slew 2 (A_REN, nor2 far); pdn_check green
+          49716131240 running: D-076 wire-length repair 150 um
+N = 3:    49688139810 green 65.1%, +2.501 ns slow, slew 24 cap 1; pdn_check green
+          49712980251 running: SRAMs under each tile (138/813/1352), post-GRT repair
+s1:       pushed; spec 0.7 + D-072/74/77, model, RTL, full lineage proof; gds 49718590935
+s2:       spec 0.8 + D-073/75, model + bitflip/i2c_meddle fw on branch s2; RTL subagent running
+Next:     s0: first N passing the whole merge rule -> master, tag keyer-s0; n3 gets D-076
+Held-out: docs/heldout.md pre-registered (8b5c18d, pushed); waiting for Ahan's dice rolls
+Bench:    BENCH section 6 + tools/bench_multi.py merged; FPGA fits N = 3
 Blockers: none
 Dates:    s0 12-18, s1+s2 12-23, s3 12-30, RTL freeze 2027-01-03
 ```
@@ -35,6 +36,11 @@ Dates:    s0 12-18, s1+s2 12-23, s3 12-30, RTL freeze 2027-01-03
   guess_bitrate, jitter, numbers_and_state, parallel, pwm, signature and
   timing are out as "not a protocol" (rule 5 of heldout.md, added to your
   four).
+- **Stage 3 additions (SIZING 6).** Default taken: not added. An SPI mode in
+  the serializer (mode 3 is free; about 2 to 4 flops; SPI master at clk/2
+  to clk/4 against the firmware's clk/20 today) is cheap; CAN at 1 Mbit/s
+  needs hardware bit monitoring and arbitration, beyond stuffing select.
+  Say if either should join stage 3 after 3c.
 - **Draw.** Waiting for your rolls: one die, three rolls per number
   (heldout.md section 2). Send the rolls, not only the numbers.
 
