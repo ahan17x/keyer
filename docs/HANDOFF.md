@@ -35,6 +35,11 @@ Dates:    s0 12-18, s1+s2 12-23, s3 12-30, RTL freeze 2027-01-03
   guess_bitrate, jitter, numbers_and_state, parallel, pwm, signature and
   timing are out as "not a protocol" (rule 5 of heldout.md, added to your
   four).
+- **Stage 3 additions (SIZING 6).** Default taken: not added. An SPI mode in
+  the serializer (mode 3 is free; about 2 to 4 flops; SPI master at clk/2
+  to clk/4 against the firmware's clk/20 today) is cheap; CAN at 1 Mbit/s
+  needs hardware bit monitoring and arbitration, beyond stuffing select.
+  Say if either should join stage 3 after 3c.
 - **Draw.** Waiting for your rolls: one die, three rolls per number
   (heldout.md section 2). Send the rolls, not only the numbers.
 
