@@ -1041,3 +1041,12 @@ with master and `rtl-freeze` as the fallback (HANDOFF lists the steps).
   49688139810), lockstep tests by a subagent.
 - D-066 merged: 60 MHz defaults everywhere (BUGS 99). pytest tools 716
   passed, 2 skipped; cocotb 81/81 (subagent's run).
+- docs run 49689298133 (multi, e9373d6) failed in Tiny Tapeout's docs
+  action before building anything: `apt-get update` on the runner stopped
+  on the image's Microsoft package repository ("Failed to fetch
+  https://packages.microsoft.com/ubuntu/24.04/prod/dists/noble/InRelease
+  403 Forbidden", "no longer signed"), exit 100. A runner/infrastructure
+  fault, not our docs (Ahan reproduced the action on 1a8561f: check-docs
+  and the PDF pass; info.md/info.yaml unchanged). `gh run rerun --failed`:
+  attempt 2 success. The docs runs before and after (49688109540,
+  49694350518, 49694353649) all passed.
