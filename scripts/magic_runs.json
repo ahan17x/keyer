@@ -1,0 +1,4 @@
+[
+ {"run": 49736284785, "note": "keyer-s0 (N = 3), had its own Magic step: 87,893 markers to reproduce"},
+ {"run": 49780490540, "note": "keyer-s2 (N = 3, crossbar v2), had its own Magic step: 87,892 markers to reproduce"}
+]

@@ -1,0 +1,121 @@
+# Magic DRC of finished gds runs, outside the hardening job (D-086:
+# RUN_MAGIC_DRC 0, as Tiny Tapeout's SRAM example; FACTS T27, C25).
+# Our own workflow (not from the template). It reads a gds run's GDS_logs
+# artifact, runs LibreLane's own Magic.DRC step on the run's final GDS
+# (scripts/magic_step.py) and passes only if every marker lies inside a
+# macro box (scripts/magic_check.py), the merge rule's Magic check. For a
+# run that had its own Magic step, the marker count must also equal it.
+#
+# On push (when the check or its list changes) it checks every run in
+# scripts/magic_runs.json; by hand, the run ids given.
+name: magic
+
+on:
+  push:
+    paths:
+      - '.github/workflows/magic.yaml'
+      - 'scripts/magic*'
+  workflow_dispatch:
+    inputs:
+      run_ids:
+        description: "gds run ids, JSON list (empty = scripts/magic_runs.json)"
+        default: ""
+
+jobs:
+  runs:
+    runs-on: ubuntu-24.04
+    outputs:
+      ids: ${{ steps.ids.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ids
+        run: |
+          ids='${{ github.event.inputs.run_ids }}'
+          [ -n "$ids" ] || ids=$(jq -c '[.[] | .run | tostring]' scripts/magic_runs.json)
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+
+  magic:
+    needs: runs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        run: ${{ fromJSON(needs.runs.outputs.ids) }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      IMAGE: ghcr.io/librelane/librelane:3.1.0rc1
+      GH_TOKEN: ${{ github.token }}
+      OUT: ${{ github.workspace }}/magic_out
+    steps:
+      - name: The gds run's commit
+        id: run
+        run: |
+          sha=$(gh api repos/${{ github.repository }}/actions/runs/${{ matrix.run }} -q .head_sha)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "gds run ${{ matrix.run }} at $sha"
+
+      # the run's own sources at the workspace root, so every path in its
+      # step configs (/home/runner/work/keyer/keyer/...) resolves; this check
+      # from the commit that started the workflow, beside it
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.run.outputs.sha }}
+      - uses: actions/checkout@v4
+        with:
+          path: .magic_checker
+
+      - name: Download the run's GDS_logs
+        run: |
+          gh run download ${{ matrix.run }} -R ${{ github.repository }} -n GDS_logs -D $RUNNER_TEMP/gds_logs
+          mv $RUNNER_TEMP/gds_logs/runs .
+          ls runs/wokwi | tail -5
+
+      - name: LibreLane and the run's PDK
+        run: |
+          pip install -q librelane==3.1.0rc1
+          pdk=$(grep -ohE 'ciel/ihp-sg13/versions/[0-9a-f]{40}' runs/wokwi/*-openroad-stapostpnr/config.json | head -1 | sed 's|.*/||')
+          echo "PDK version $pdk"
+          for i in 1 2 3; do ciel enable --pdk-family ihp-sg13 "$pdk" && break; echo "ciel enable failed ($i of 3)"; sleep 30; [ $i -lt 3 ] || exit 1; done
+          docker pull -q $IMAGE
+
+      - name: Inputs
+        run: |
+          mkdir -p $OUT
+          python3 .magic_checker/scripts/magic_step.py runs/wokwi $OUT | tee $OUT/inputs.txt
+          echo "FINAL_DEF=$(sed -n 's/^DEF //p' $OUT/inputs.txt)" >> "$GITHUB_ENV"
+          echo "EXPECT=$(sed -n 's/^EXPECT //p' $OUT/inputs.txt)" >> "$GITHUB_ENV"
+          echo "LEFS=$(jq -r '.MACROS | keys[]' src/config.json | while read m; do printf -- '--lef macro/%s/%s.lef ' $m $m; done)" >> "$GITHUB_ENV"
+
+      - name: Magic.DRC (LibreLane's step, the run's own settings)
+        run: |
+          start=$(date +%s)
+          docker run --rm --user $(id -u):$(id -g) -v /home/runner:/home/runner -w $PWD -e PDK_ROOT=/home/runner/.ciel $IMAGE \
+            python3 -m librelane.steps run --id Magic.DRC -c $OUT/config.json -i $OUT/state_in.json -o $OUT/step 2>&1 | tail -40
+          echo "Magic.DRC took $(( ($(date +%s) - start) / 60 )) min"
+          test -s $OUT/step/reports/drc.magic.rpt
+
+      - name: Every marker inside a macro box
+        run: |
+          python3 .magic_checker/scripts/magic_check.py --rpt $OUT/step/reports/drc.magic.rpt --def $FINAL_DEF \
+            $LEFS ${EXPECT:+--expect $EXPECT} | tee $OUT/check.txt
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### magic, gds run ${{ matrix.run }} (${{ steps.run.outputs.sha }})"
+            if [ -f $OUT/check.txt ]; then echo '```'; cat $OUT/check.txt; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: magic_${{ matrix.run }}
+          path: |
+            magic_out/*.txt
+            magic_out/step/reports/*
+            magic_out/step/*.log
