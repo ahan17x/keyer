@@ -1100,3 +1100,47 @@ before the first frame, the 1 ms outbox limit, and the host byte format.
 No source gives a transmitter tolerance or a minimum number of repeats;
 a minimum of 3 frames a key press, often quoted, is **not used** (no
 fetched source states it).
+
+## Order 26: `dsi` (Tridonic Digital Serial Interface)
+
+Every source was fetched 2026-12-16 into `fetch/` (except SK26.2, the pinned
+decoder, read in place). sha256 prefixes are of the bytes on disk.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK26.1 | Tridonic, "Schnittstellen-Spezifikation DSI, Digital Serial Interface", J. Reinhold, version 2.0, 20.07.2001, status released (German, 9 pages; `fetch/DSI_Spezifikation_V20_d.pdf`, text in `fetch/dsi_spec.txt`) | https://web.archive.org/web/20170914071416id_/https://www.mikrocontroller.net/attachment/19515/DSI_Spezifikation_V20_d_.pdf (archived copy; the live URL https://www.mikrocontroller.net/attachment/19515/DSI_Spezifikation_V20_d_.pdf answers with a Cloudflare challenge page, not the PDF; the Wayback CDX index gives the same content digest NOAGTFVO... for every 2011 to 2025 capture) | 26a111dccad13824 | fetched 2026-12-16 |
+| SK26.2 | sigrok `dsi` decoder, libsigrokdecode at the pinned commit 71f4514 (`dsi/pd.py`, `dsi/__init__.py`), J. Swanson 2015 | ~/.cache/keyer-sigrok/71f4514/dsi/ | pd.py c3dc6e54272d68a9, __init__.py bff7b927c6bce2ce | read 2026-12-16 |
+| SK26.3 | Wikipedia, "Digital Serial Interface" (secondary; context only: Tridonic, 1991, precursor of DALI) (`fetch/wikipedia_Digital_Serial_Interface.html`) | https://en.wikipedia.org/wiki/Digital_Serial_Interface | e10bb5103e88587c | fetched 2026-12-16 |
+
+The decoder (SK26.2) cites no document. Its description, "Digital Serial
+Interface (DSI) lighting protocol", tags 'Lighting' and the 'Dimmer level'
+annotation make it Tridonic's DSI, not MIPI's Display Serial Interface.
+
+### Facts
+
+Quotes from SK26.1 are German; the English is ours.
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K26.1 | A DSI command is one 8-bit dim value, sent serially and asynchronously. | TASK.md "Role"; one inbox byte = one frame | SK26.1 sec. 2 | "Die Steuerbefehle (Dimmkommandos) bestehen aus einer 8-Bit Information" | verified |
+| K26.2 | The idle bus level is low; logical 1 is the high voltage (10 to 15 V), logical 0 the low (< 6.5 V). | TASK.md "Line"; pin low at idle, polarity=active-high | SK26.1 sec. 3.1 | "Idle Spannung: Low" | verified |
+| K26.3 | A transmission bit lasts 833.3 us +/- 10 %. | TASK.md "Rate", grid check | SK26.1 sec. 3.1 | "Übertragungsbit: 833,3µs ±10%" | verified |
+| K26.4 | Manchester code: each information bit is two transmission bits, the second inverted; logical '1' is high then low (falling edge mid-bit), logical '0' low then high (figure). | TASK.md "Frame" | SK26.1 sec. 4.1 (text and figure, page 5) | "jedes Informationsbit besteht aus 2 Übertragungsbits, wobei das zweite Übertragungsbit invertiert ist" | verified (polarity of the figure read from the rendered page) |
+| K26.5 | A frame is 1 start bit (logical 1, not coded), 1 data byte (Manchester), 4 stop bits (logical 0, not coded): 21 transmission bits, 17.5 ms. | TASK.md "Frame"; timing check (17 T of edges, then low) | SK26.1 sec. 4.2 | "1 Startbit (logisch 1, nicht kodiert) 1 Datenbyte (manchesterkodiert) 4 Stopbits (logisch 0" | verified |
+| K26.6 | Transmission rate 1200 bit/s, information rate 600 bit/s, data MSB first. | TASK.md "Rate", "Frame" | SK26.1 sec. 4.2 | "Übertragungsrate: 1200 bit/s ... Data Word Orientation: MSB (most significant bit first)" | verified |
+| K26.7 | Rise and fall times < 100 us (recommended not below 10 us at the bus driver). | report.md only (a digital pin edge is ns; the bus driver, not Keyer, shapes the slope) | SK26.1 sec. 3.1, 5.4.2 | "Anstiegs-/Abfallzeit: < 100 µs" | verified, not checked |
+| K26.8 | The minimum time between two frames (settling time) is 5 ms. | TASK.md "Gaps": start-to-start >= 17.5 + 5 = 22.5 ms; first start >= 5 ms after reset | SK26.1 sec. 4.2 | "Die minimale Zeit zwischen zwei Frames (Settling-time) ist 5ms." | verified (the 5 ms before the first frame is our reading: reset is treated like the end of a frame) |
+| K26.9 | A wrong start or stop bit, or a Manchester violation, makes a receiver ignore the frame; there is no error correction. | TASK.md "Frame" (why the judge rejects a frame of the wrong shape) | SK26.1 sec. 4.3 | "Im Falle einer fehlerhaften Übertragung wird die empfangene Information ignoriert." | verified |
+| K26.10 | Values 1 to 255 follow a logarithmic dimming curve, X(n) = 10^((n-1)/127) % of arc power (1 % at n = 1, 10 % at 128, 100 % at 255); 0 is standby (light off). | report.md only; the judge sends any byte | SK26.1 sec. 5.1 | "Sonderfall n = 0: Standby (Licht aus)" | verified, not checked |
+| K26.11 | The decoder's bit is 1666.7 us (its half-bit, 833 us, is one DSI transmission bit); it reads with polarity active-high (default) or active-low. | TASK.md "Judge"; STACK | SK26.2 pd.py | "One bit: 1666.7us (one half low, one half high)." | verified (decoder source) |
+| K26.12 | The decoder starts with its line state set to the opposite of a low idle line in active-high mode, so the recording's first low sample counts as an edge; it is then blind for 2.5 half-bits (about 2.1 ms). | TASK.md "Before the first edge" | SK26.2 pd.py `start()`, `decode()`; tried on the judge's model 2026-12-16 (start bit at 2.0 ms lost, at 2.08 ms and later read) | "self.old_dsi = 1 if self.options['polarity'] == 'active-low' else 0" | verified (decoder source and experiment) |
+| K26.13 | The decoder annotates 'Data: XX' only for a 9-bit frame (start bit + 8 data bits); it emits no error or warning annotation, and a frame of another length vanishes silently. | judge `decoded()` (counts start bits against data bytes) | SK26.2 pd.py `handle_bits()` | "if length == 9: # BACKWARD Frame" | verified (decoder source) |
+| K26.14 | The decoder accepts bits stretched 0.75x to 1.2x and start edges as close as 18.5 transmission bits; it does not check the 5 ms settling time or the +/-10 % bit tolerance. | judge `test_dsi_timing` exists for this | experiment on the judge's model 2026-12-16 | (experiment, no quote) | verified (experiment) |
+| K26.15 | DSI was created by Tridonic (1991) and is the basis of DALI; 1200 baud, 1 start bit, 8 data bits, 4 stop bits. | report.md (context) | SK26.3 | "1 start bit, 8 data bits (dimming value), 4 stop bits" | secondary source; agrees with SK26.1 |
+
+Not found in any fetched source: the electrical driver (Anhang A of SK26.1
+is a figure only), a tolerance on the 5 ms settling time, and what DSI
+requires after power-up. The 5 ms floor before the first frame (K26.8) and
+the 25 ms ceiling between frames are the task sheet's rules, not DSI's.
