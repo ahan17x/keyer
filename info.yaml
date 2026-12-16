@@ -5,7 +5,7 @@ project:
   discord:      ""
   description:  "Two-thread pin-oriented CPU that bit-bangs UART, SPI, I2C and more from firmware loaded over SPI"
   language:     "Verilog"
-  clock_hz:     50000000
+  clock_hz:     60000000
 
   # Jane Street protocol emulator competition allocation (IHP CMOS5L).
   tiles: "8x4"
