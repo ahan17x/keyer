@@ -1849,3 +1849,35 @@ moving the stripes off the band (they would not power the array, D-065);
 keeping only the CI check with no step in the flow (it is evidence, but
 the run's own report would still say nothing, which is what the FAQ
 asks for).
+
+## D-067, Ahan's decision (2026-12-15, recorded by Claude): no in-flow IR-drop step
+
+Of D-067's plan, the in-flow plugin step is **not** built. `pdn_check`
+(self-testing, run against every hardening run, `scripts/pdn_check_runs.json`)
+is the power-grid connectivity evidence; a merge needs it green on the exact
+run. VERIFICATION layer 7 and FACTS T25 record that Tiny Tapeout's own SRAM
+example fails the same stock check on LibreLane 3.1.0rc1, with the evidence.
+An issue for Tiny Tapeout is drafted in `docs/upstream/tt-sram-psm-issue.md`;
+Ahan posts it.
+
+## D-068 2026-12-15 Ahan, recorded by Claude: the SRAM pins' slew and cap, fixed at the cause
+
+Run 49663652464 (N = 2) has max slew 7 (tile 1's SRAM `A_ADDR`, slow
+corner, worst 0.823 ns against 0.595) and max cap 1 (tile 0's `A_DOUT[3]`).
+Fix the cause first: each core's SRAM next to its own core's logic (macro
+placement and, if needed, placement regions), so the address pins are not
+driven across the die; buffering or the repair margins only if placement is
+not enough. **Merge rule** (adds to step 6): 0 max slew and 0 max cap, setup
+met at all three corners at 60 MHz, gds green, precheck, gl_test, LVS 0,
+pdn_check green. Rejected: raising `DESIGN_REPAIR_MAX_SLEW_PCT` /
+`_CAP_PCT` first (treats the symptom; long wires stay).
+
+## D-069 2026-12-15 Ahan, recorded by Claude: three cores, a parallel experiment
+
+On a side branch, one N = 3 hardening run with the D-068 fix, plus the
+N = 3 lockstep and crossbar proofs. Adopt N = 3 only if it passes all of
+D-068's rule, utilisation stays at or under about 65% (D-062's bound of 55%
+is relaxed for this experiment only), the run finishes in under 4.5 hours,
+and its verification passes, all by **2026-12-22**. Otherwise stay at
+N = 2. The main line (two cores, CAN, bench prep) does not wait for it.
+The 2026-12-26 time box is unchanged.

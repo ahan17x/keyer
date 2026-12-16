@@ -189,30 +189,45 @@ primitive file, power pins the netlist does not have; docs/AREA.md), none
 in the design. Would miss: timing (STA covers it, docs/AREA.md); anything
 the pads-only tests do not do.
 
-**Power-grid connectivity (no IR-drop report).** The post's FAQ asks,
+**Power-grid connectivity: `pdn_check` (D-067).** The post's FAQ asks,
 after an SRAM power-grid fix, for LVS to match and for "the IR-drop report
-says all VPWR/VGND shapes are connected" (FACTS C14). On our flow the
-IR-drop step is off (`RUN_IRDROP_REPORT` false, D-055): under LibreLane
-3.1.0rc1 it stops on the four known VPWR shorts against the macro's OBS
-and has no waiver hook. The same post asks no sign-off beyond "A clean
-run through the Tiny Tapeout flow and precheck." (C14). The connectivity
-evidence we have in place of that report:
+says all VPWR/VGND shapes are connected" (FACTS C14, C20). The design uses
+Tiny Tapeout's official grid (`Project.ExtendPowerStripes` after
+`OpenROAD.GeneratePDN`, D-061). Under LibreLane 3.1.0rc1, OpenROAD's PSM
+counts a fixed macro's LEF obstructions as metal (FACTS T23), so the stock
+IR-drop step stops on supply stripes crossing the SRAM's Metal4 OBS band
+at the VDD!/VDDARRAY! split (FACTS T24), and the flow runs with
+`RUN_IRDROP_REPORT` false (D-065). **Tiny Tapeout's own CMOS5L SRAM example
+fails the same stock check on this toolchain** (FACTS T25): its final
+layout (its run 42110088562, hardened with 3.1.0.dev4, whose report was
+clean) checked by `check_power_grid` in `librelane:3.1.0rc1` gives
+PSM-0069 on VPWR with nine PSM-0043 shorts against the macro, all inside
+the same nine OBS band rectangles as ours (our `pdn_check` run
+49684200615, job `example`). The macro's GDS has no Metal4 in any of its
+57 Metal4 OBS rectangles (`tools/test_pdn_check.py`): the shorts are in
+the abstract only. By Ahan's decision (D-067) there is no in-flow
+substitute; the evidence is:
 
-- **LVS 0** on the merged run 48881681070 and on master's run of the
-  merge, 48895754185 (every LVS count 0; docs/AREA.md).
-- **`check_power_grid` in `src/pdn_cfg.tcl`**, run on VPWR and VGND in
-  `OpenROAD.GeneratePDN`: any violation it reports (an unconnected
-  shape, a short, any other type, net or layer) stops the flow, except
-  exactly the four VPWR shorts of D-055. On both runs it logged those four
-  and nothing else on VPWR, and VGND passed outright.
-- **Attempt 2's IR-drop step** (run 48849707575, D-055, before the step
-  was turned off): `57-openroad-irdropreport/openroad-irdropreport.log`
-  lists four PSM-0043 shorts on VPWR (the same four boxes) and the
-  PSM-0069 that stopped it; no unconnected shape. It stopped on VPWR, so
-  it never analysed VGND; VGND's evidence is the two items above.
+- **`pdn_check`** (`.github/workflows/pdn_check.yaml`,
+  `scripts/pdn_check.{py,tcl}`), run on every hardening run (list in
+  `scripts/pdn_check_runs.json`; a merge needs it green on the exact run):
+  1. PSM's `check_power_grid` on VPWR and VGND of the final ODB, in the
+     flow's own image: fails on any unconnected shape or instance, and on
+     any short that is not a supply net on Metal4 wholly inside one of an
+     SRAM instance's Metal4 OBS rectangles with no Metal4 in the GDS
+     (placement and orientation applied per instance);
+  2. LibreLane's own `OpenROAD.IRDropReport` on a scratch ODB whose SRAM
+     instances use a LEF copy without exactly those rectangles: must say
+     "All shapes on net VPWR are connected" and the same for VGND;
+  3. its own test: one VPWR rail cut off from the grid must fail pass 2.
+  Run 49663652464 (N = 2): 18 shorts, nine per macro; both nets
+  connected; worst IR drop 0.230 mV (VPWR), 0.236 mV (VGND); the cut rail
+  refused. Local tests: `tools/test_pdn_check.py` (16).
+- **LVS 0** on every merged run (docs/AREA.md).
 
-The old flow's IR-drop report on the same stripes (run 48820628745,
-`t84-old`, not merged) gave a worst drop of 0.23 mV.
+Before D-061 (master, `rtl-freeze`): D-055's own `check_power_grid` in
+`src/pdn_cfg.tcl` with a waiver of four boxes, and the old flow's IR-drop
+report on the same stripes (run 48820628745) gave 0.23 mV.
 
 ### 8. Mutation
 
