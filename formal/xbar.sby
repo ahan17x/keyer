@@ -1,6 +1,13 @@
-# keyer_xbar (SEMANTICS 16.3, D-062): the table, the pad properties and
-# non-interference between tiles, at N = 2, 3 and 8. Combinational, so
-# depth 1 is a full proof.
+# keyer_xbar (SEMANTICS 16.1, 16.3 and 18, D-062, D-073): the reference
+# tables, 18.4's properties, non-interference between tiles, and "every
+# enable 0 equals keyer-s0's crossbar" (legacy_s0_xbar/keyer_xbar.v, the
+# file at branch multi, renamed keyer_xbar_s0 below), at N = 2, 3 and 8.
+# The only state is the two-flop synchroniser xs (18.1) and the reference's
+# two-cycle pad history, both fixed by the last two cycles' inputs, so
+# k-induction is a full (unbounded) proof from depth 3 on. Depth 5 so that
+# the base case reaches cycles in which xs is no longer 0 after the reset
+# (cycle 2 on): a wrong synchroniser then fails with a trace instead of an
+# induction UNKNOWN.
 [tasks]
 n2
 n3
@@ -8,12 +15,14 @@ n8
 
 [options]
 mode prove
-depth 1
+depth 5
 
 [engines]
 smtbmc z3
 
 [script]
+read_verilog -formal keyer_xbar_s0.v
+rename keyer_xbar keyer_xbar_s0
 read -formal keyer_xbar.v
 read -formal xbar_props.sv
 n2: chparam -set N 2 xbar_props
@@ -23,4 +32,5 @@ prep -top xbar_props
 
 [files]
 ../src/keyer_xbar.v
+keyer_xbar_s0.v legacy_s0_xbar/keyer_xbar.v
 xbar_props.sv
