@@ -2381,3 +2381,41 @@ SRAM is 72.56 um shorter. Measured at N = 3, stage 1 on all three tiles
 started detailed placement 6.1 points above keyer-s0 (65.6% against 59.5%,
 D-082), far more than that estimate. The hybrid's cost is to be measured,
 not estimated.
+
+## D-087 2026-12-16 Claude, under D-083 and D-086: stage 3s specified (SEMANTICS 0.11, 15.8)
+
+D-083 put the serializer's SPI mode first in stage 3, and D-086 kept it
+there. SIZING section 5(c) sketched it: mode 3 is free, about 2 to 4 new
+flops, SCK at clk / (2 T) against the firmware master's clk/20. SEMANTICS
+15.8 states it. The choices:
+- **Pins.** SCK on P, MOSI on N, as the line pair of modes 1 and 2. MISO
+  is the input pin 11 + k (`ui[3 + k]`), so the four `k` give four
+  disjoint SPI ports and MISO costs no bidirectional pin. CS_n stays a
+  firmware pin, as SPI devices differ in how they want it.
+- **Configuration.** The bits that mean nothing in mode 3 carry its
+  settings: `stuff` is CPOL, `crc32` is CPHA, and `rxskip` is MSB-first.
+  MSB-first in hardware saves a `REV8` per byte on each side at clk/2.
+- **MISO timing.** The bit is the pad in the cycle of the tick after the
+  sampling edge's tick, two cycles later through the synchroniser of 5.2.
+  That is the last pad value before the slave's next shift edge arrives,
+  for both CPHA values. It needs only `rx_pend` and a 2-bit pipe. T = 1
+  works with a slave fast enough to meet one cycle; T = 2 leaves three.
+- **No `rx_end` in mode 3.** Firmware knows the frame's length. The
+  receive registers count bits across frames and are cleared only by
+  `SERCFG`, which keeps a late last capture in its byte at T = 1.
+- **Which tiles.** Only the 512-word tile has 3s. In the hybrid (D-083,
+  D-085) tiles 1 and 2 must stay keyer-s0's tile exactly, so stage 3
+  changes only the stage-1 tile's `keyer_ser`. With all three tiles at
+  512 words every tile would have it. This is a question for Ahan, with
+  that default.
+
+Rejected:
+- **A separate SPI block:** it duplicates the serializer's shift, hold and
+  timer plumbing, for about 20 more flops.
+- **MISO on a `uio` pin:** it uses up a bidirectional pin that a bus may
+  need.
+- **A programmable sample delay:** the rule above fits every T >= 2 with
+  no setting, and T = 1 is a documented limit.
+
+Lockstep and proofs come from the `rtl` and `golden-model` subagents
+writing from 15.8, as every stage does.
