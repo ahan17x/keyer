@@ -54,7 +54,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 18 | 7 | `dali` | pass |  | tools/judges/test_judge_dali.py (9 tests) | 60 and 50 MHz; RTL 1.2 MHz | 56 / 56 | 1200 bit/s, Te = 416.67 us, Manchester | 9 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 19 | 16 | `ir_rc5` | pass |  | tools/judges/test_judge_ir_rc5.py (10 tests) | 60 and 50 MHz; RTL and bench 250 kHz | 32 / 32 | half-bit 888.9 us, 64 bit times a frame (demodulated line, no carrier) | 23 (9 + 14) | 2 | keyer-s2 RTL; ISS as keyer-s0 |
 | 20 | 37 | `st7735` | pass |  | tools/judges/test_judge_st7735.py (14 tests) | 60 and 50 MHz | 36 / 36 | SCK 1 MHz (RTL and bench case 125 kHz); the datasheet allows up to 15 MHz | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 21 | 34 | `seven_segment` |  |  |  |  |  |  |  |  |  |
+| 21 | 34 | `seven_segment` | pass |  | tools/judges/test_judge_seven_segment.py (12 tests) | 60 and 50 MHz; RTL 12 MHz | 208 / 208 | 160 us a character (155 lit, 5 blank): one digit of a MAX7219 scan at 781 Hz | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 22 | 2 | `aud` |  |  |  |  |  |  |  |  |  |
 | 23 | 6 | `cjtag` |  |  |  |  |  |  |  |  |  |
 | 24 | 14 | `i2s` |  |  |  |  |  |  |  |  |  |

@@ -901,3 +901,36 @@ SK20.4 carry the same sentences in their chapter 9.3 except where noted.
 | K20.14 | The decoder ignores (and resets on) any SCL edge seen with CS high, including the 8th falling edge: CS must still be low there. | TASK CS rule | SK20.5 `decode` | "if cs == 1: # Wait for CS = low, ignore the rest." | verified (and shown in `test_st7735_selfcheck_limits`) |
 | K20.15 | The decoder puts commands and data in one row "Fields" as two hex digits; the classes are `command` and `data`. | judge `decoded` (one `-A` run per class) | SK20.5 `annotations` | "('fields', 'Fields', (Ann.CMD, Ann.DATA))," | verified |
 | K20.16 | The decoder has channels cs, clk, mosi, dc and no options; it reads no MISO. | judge `STACK`; report (reads not judged) | SK20.5 `channels` | "{'id': 'dc', 'name': 'DC', 'desc': 'Data or command'}" | verified |
+
+## Order 21: `seven_segment` (seven-segment display)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK21.1 | Maxim MAX7219/MAX7221 data sheet, "Serially Interfaced, 8-Digit LED Display Drivers", 19-4452 Rev 4, 7/03 (manufacturer's document; analog.com refused the download three times with HTTP/2 INTERNAL_ERROR, so this is the same PDF from Adafruit's datasheet mirror) | https://cdn-shop.adafruit.com/datasheets/MAX7219.pdf | 21b1655275dae6dd | fetched 2026-12-16 |
+| SK21.2 | Kingbright SC56-11EWA data sheet, 14.22 mm single digit numeric display, DSAP6671 Rev V.1A, 03/04/2019 | https://www.kingbrightusa.com/images/catalog/SPEC/SC56-11EWA.pdf | 53086ff4ddd26f56 | fetched 2026-12-16 |
+| SK21.3 | sigrok libsigrokdecode `decoders/seven_segment/pd.py` at commit 71f451443029322d57376214c330b518efd84f88 (the pinned decoder; byte-identical to ~/.cache/keyer-sigrok/71f4514/seven_segment/pd.py) | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/seven_segment/pd.py | 070343a0224bb0ed | fetched 2026-12-16 |
+
+The sigrok wiki page `Protocol_decoder:Seven_segment` was fetched too; it
+is empty ("There is currently no text in this page") and is not a source.
+The decoder's source names no datasheet or standard.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K21.1 | Code-B font: 0x0-0x9 digits, 0xA '-', 0xB E, 0xC H, 0xD L, 0xE P, 0xF blank, with segments (bit 6 = A ... bit 0 = G) 7E 30 6D 79 33 5B 5F 70 7F 7B 01 4F 37 0E 67 00 (Table 5) | TASK.md font; judge `FONT` | SK21.1 p. 8 | "The decode-mode register sets BCD code B (0-9, E, H, L, P, and -)" | verified |
+| K21.2 | In code-B mode only the low nibble selects the character; D7 is the decimal point, outside the decoder | TASK.md host interface (bits 7:4 ignored, no DP) | SK21.1 p. 7 | "looks only at the lower nibble of the data in the digit registers (D3–D0)" | verified |
+| K21.3 | Segment layout (A top, B upper right, C lower right, D bottom, E lower left, F upper left, G middle) and no-decode bit order D7..D0 = DP A B C D E F G (Table 6) | TASK.md pins and bit order; judge `FONT`, `KNOWN` | SK21.1 p. 8; SK21.3 comment | "data bits D7–D0 correspond to the segment lines" | verified |
+| K21.4 | The driver sources segment current into a common-cathode display: a segment is lit while its line is high | TASK.md polarity; decoder option polarity=common-cathode | SK21.1 p. 1, p. 8; SK21.2 p. 1 | "The peak current sourced from the segment drivers"; "Common Cathode, Rt. Hand Decimal" | verified |
+| K21.5 | Display scan rate 500 (min) 800 (typ) 1300 (max) Hz with 8 digits scanned: one digit slot is 1/(8 f) = 96 to 250 us; 160 us (f = 781.25 Hz) is inside | TASK.md rate; judge `SLOT_TICKS`, `TICK_HZ` | SK21.1 p. 2 (electrical characteristics), p. 9 | "typical display scan rate of 800Hz with 8 digits displayed" | verified |
+| K21.6 | Interdigit blanking at least 1/32 of the cycle; the brightest setting is 31/32 on (Table 7). Read here as: per digit slot, at most 31/32 lit and at least 1/32 blank | TASK.md 155 us lit + 5 us blank; judge `ON_TICKS`, `OFF_TICKS` | SK21.1 p. 8 | "The minimum interdigit blanking time is set to 1/32 of a cycle." | verified (the reading of "cycle" as one digit slot is this judge's) |
+| K21.7 | The display is blank at power-up | TASK.md start-up (blank first, within 2 us); judge `BLANK_BY_NS` | SK21.1 p. 1 | "Display Blanked on Power-Up" | verified |
+| K21.8 | The decoder needs channels A to G (DP optional), waits for any change, and annotates the state that just ended when that state is in its table; with show_unknown=no an unknown state gives nothing; polarity common-cathode reads high as lit | TASK.md "what the decoder needs"; judge `STACK`, `decoded` | SK21.3 | "Emit annotation when conversion succeeded." | verified |
+| K21.9 | The decoder's table: 62 patterns (listed in TASK.md and in the judge's `KNOWN`); P (67) reads as lower-case 'p' | TASK.md decoder table; judge `KNOWN`, `TEXT` | SK21.3 | "(1, 1, 0, 0, 1, 1, 1): 'p'," | verified |
+
+No source gives a tolerance on a digit's lit or blank time, a limit on
+how long a change of character may take, or a start-up time; the
+tolerances in TASK.md (+-1 us, 1 us, 2 us, 5 us, 10 us) are this task's own and the
+sheet says so.
