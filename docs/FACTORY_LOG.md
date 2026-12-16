@@ -153,6 +153,20 @@ Rejected:
 - Reusing DIO 0 to 4. Their wires sit on the OLED, the buzzer and the
   stick, whose loads would also be on the protocol's line.
 
+### F-008 2026-12-16 Claude (firmware session): master is merged into fw, and fw is not rebased
+
+The brief says "rebase fw on master and merge into master". Instead,
+master is merged into `fw`. Once `fw`'s CI is green, master is
+fast-forwarded to `fw`. Rebasing would rewrite `fw`'s pushed commits,
+and the draw commit 9fc5365 is among them. Its push time, shown by the
+runs it started, is the public evidence that the draw was fixed before
+the beacon round (catalogue.md section 2 cites it). CLAUDE.md also says
+existing commits are not rewritten. A merge keeps 9fc5365 in master's
+history, with the same id.
+
+Rejected: rebasing (the reasons above); squash merges (the
+one-commit-per-protocol history would be lost).
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
@@ -177,6 +191,30 @@ Rejected:
 - **Covered by:** the check now measures edges only within each frame,
   from its start bit. `test_uart_selfcheck_model` passes a waveform with
   uneven gaps.
+
+### FB-003 2026-12-16 test/test_catalogue.py: the RTL recording started at the simulation's start, not at the firmware's
+
+- **Symptom:** `test_rtl_flexray` failed. Its receiver read a TSS of 519
+  bits and no frame, although the firmware's pins matched the golden
+  model every cycle.
+- **Root cause:** the Recorder recorded pads from the first simulated
+  cycle. Loading the program and the inbox over SPI takes about 12,000
+  cycles before the run, with every pad at its reset level, 0. A judge's
+  cycle 0 is the first cycle of the run, as in proto_judge.Rig. FlexRay's
+  RxD (TxD while TxEN is LOW) therefore read the load time as one long
+  LOW. The UART case passed only because a low line before a start bit
+  is harmless to sigrok's uart decoder.
+- **Found by:** the first RTL run of the catalogue after master was merged
+  in (flexray failed). In the same run the `ir_rc6` simulation ended
+  early after 640 s, about 1.2 M of its 1.9 M cycles, and the `uart` case
+  then failed at time 0 because no simulator was left. That run's
+  results file does not say why the simulation ended.
+- **Covered by:** the Recorder starts at the first cycle in which a
+  thread runs (`t0`), and its `cycle` counts from there. A case whose
+  firmware never starts fails. Each case now runs in its own simulator
+  process, so one case's end cannot take the next with it. A judge may
+  name a lower `RTL_CLK_HZ` (F-005): `ir_rc6` runs at 10.8 MHz, with the
+  same wire timing, about 356,000 cycles.
 
 ## Worklog
 

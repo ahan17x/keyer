@@ -42,17 +42,26 @@ class Recorder:
     def __init__(self, clk_hz):
         self.clk_hz = clk_hz
         self.m = None
+        self.t0 = None          # the ISS cycle in which the firmware starts
         self.trace = []
 
     @property
     def cycle(self):
-        return self.m.cycle
+        """Cycles since the firmware started (0 before), as on the judge's
+        Rig, where cycle 0 is the first cycle of the run. The SPI load and
+        the inbox writes before the run are not part of the recording
+        (FB-003)."""
+        return 0 if self.t0 is None else self.m.cycle - self.t0
 
     def on_cycle(self, m):
         self.m = m
+        if self.t0 is None:
+            if not any(t.running for t in m.threads):
+                return
+            self.t0 = m.cycle
         p = m.pad()
         if not self.trace or self.trace[-1][1] != p:
-            self.trace.append((m.cycle, p))
+            self.trace.append((m.cycle - self.t0, p))
 
 
 class Adapt:
@@ -68,13 +77,18 @@ class Adapt:
 
 def _make(modname):
     async def run(dut):
-        case = importlib.import_module(modname).rtl_case()
+        mod = importlib.import_module(modname)
+        # a judge may name a lower clock for the RTL run (F-005: slow
+        # protocols; the wire timing stays real since the firmware derives it
+        # from CLK_HZ)
+        case = mod.rtl_case(getattr(mod, "RTL_CLK_HZ", pj.CLOCKS[0]))
         words, _, _ = pj.assemble(pj.fw_path(case["fw"]), case["clk_hz"], case.get("symbols"))
         used = max(i for i, w in enumerate(words) if w) + 1
         rec = Recorder(case["clk_hz"])
         models = [rec] + [Adapt(f, rec) for f in case["models"]]
         await lockstep_firmware(dut, words[:used], case["cycles"], models=models,
                                 inbox0=case["inbox"])
+        assert rec.t0 is not None, "the firmware never started"
         case["check"](rec)
     return run
 

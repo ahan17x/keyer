@@ -48,8 +48,18 @@ jobs:
         run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
       - name: The catalogue on the RTL
         shell: bash
+        # one simulator process per protocol, so that one case's end cannot
+        # take the next case with it (FB-003 in docs/FACTORY_LOG.md)
         run: |
           cd test
-          KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
-            make SIM_BUILD=sim_build/catalogue COCOTB_RESULTS_FILE=sim_build/catalogue/results.xml COCOTB_TEST_MODULES=test_catalogue
-          python -m cocotb_tools.check_results sim_build/catalogue/results.xml
+          status=0
+          for j in ../tools/judges/test_judge_*.py; do
+            grep -q "def rtl_case" "$j" || continue
+            id=$(basename "$j" .py); id=${id#test_judge_}
+            echo "::group::$id"
+            KEYER_CATALOGUE=$id KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+              make SIM_BUILD=sim_build/catalogue COCOTB_RESULTS_FILE=sim_build/catalogue/results_$id.xml COCOTB_TEST_MODULES=test_catalogue || status=1
+            python -m cocotb_tools.check_results sim_build/catalogue/results_$id.xml || status=1
+            echo "::endgroup::"
+          done
+          exit $status

@@ -186,8 +186,17 @@ the judge writer of protocol k + 1 runs.
 >    hardware lacks), coding (line code or clock recovery the hardware
 >    lacks), pins, judge (the decoder cannot judge it), other.
 >
-> Do not write the firmware. Do not commit. Answer with a summary of
-> `report.md`.
+> Notes from earlier protocols: the writer does not get facts.md, so
+> TASK.md cites fact ids but must state each fact itself. Try sigrok's
+> decoder on your own waveform at the limits you give the writer (gaps,
+> rates, polarity): a decoder can be stricter than the standard, and the
+> sheet must then ask for what the decoder needs and say why. If a tool
+> refuses to write report.md, write it with the shell.
+>
+> Do not write the firmware. Do not commit. Do not edit anything in the
+> repository; write only under your work directory. Do not read other
+> competition entrants' code; fetch only primary sources and the decoder
+> at the pinned commit. Answer with a summary of `report.md`.
 
 The first five add: *"Also write `{J}/protomodels_{pyid}.py`, an independent
 model of the protocol's other side, written from the sources: a receiver
