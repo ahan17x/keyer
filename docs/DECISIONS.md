@@ -1981,3 +1981,20 @@ borrowed.
 
 Rejected (Ahan): keeping the session-11 limits (the design would trail
 public entries on flexibility, the first judging criterion).
+
+## D-076 2026-12-16 Claude, under D-068 and D-071: wire-length repair at 150 um
+
+Run 49701370194 (D-068 second try) removed every max-cap violation and
+five of seven slew violations; the two left are `A_REN` of each SRAM, each
+driven by a `nor2_1` 170 to 250 um from the pin. D-071 says to use
+placement regions if slew or cap remain. LibreLane 3.1.0rc1 has no
+placement-region variable (only `IO_EXCLUDE_PIN_REGION`); a region would
+need a custom OpenROAD step. Taken first, as a repair setting D-068
+allows: `DESIGN_REPAIR_MAX_WIRE_LENGTH` and
+`GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH` = 150 um (default 0, off), so both
+repairs buffer any longer wire. Rejected: registering `A_REN` in the RTL
+(the tile is frozen, D-062); a larger slew margin (already 50% and 30%,
+and the post-GRT pass ran and left these two). If slew remains after
+this, the next step is a placement-region plugin step (`librelane_plugin_*`)
+that keeps each tile's cells over its SRAM. The post-GRT repair (D-068) is
+accepted once a run with it meets the whole merge rule.

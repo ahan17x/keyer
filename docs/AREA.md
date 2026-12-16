@@ -791,3 +791,20 @@ repair, `clock_hz` 60 MHz. `pdn_check` 49713099555 on this run: green;
 27 shorts (nine per macro, the same nine band rectangles), nothing
 unconnected; pass 2 connected, worst IR drop 0.266 mV (VPWR), 0.284 mV
 (VGND); the cut rail refused (2,005 problems).
+
+### Run 49701370194, 2026-12-16, commit 8a32b94 (`multi`: N = 2, D-068 second try: tile 1's SRAM at x 902.56, post-GRT design repair at 30%, `clock_hz` 60 MHz)
+
+Jobs: `gds` success (**1 h 33 min**), `precheck` success (all ten checks),
+`gl_test` success, `viewer` success. 31,096 standard cells (3,212 flops,
+6,816 timing-repair buffers) plus two SRAMs; standard cells 463,764 um^2:
+**43.0%**. Setup at 16.667 ns: **+10.101 / +8.268 / +3.012 ns** (fast /
+typical / slow), hold +0.099 / +0.280 / +0.599 ns, no violation. Routing
+DRC 0, wire length 1,181,720 um. Magic DRC 64,910, every item inside the
+two macro boxes (checked); 48 illegal overlaps; LVS 0; antenna 0.
+**Max cap 0** (was 3). **Max slew 2** (was 7): `A_REN` of both SRAMs,
+0.757 and 0.753 ns against 0.595 at the slow corner (0.491 and 0.490
+against 0.476 typical; none fast). Each is driven by a `nor2_1` (`A_REN =
+~we`) 170 to 250 um away: tile 0's at (114.7, 291.1), tile 1's at
+(1151.5, 241.9). Tile logic at median x 309 (tile 0) and 1119 (tile 1).
+Max fanout 5. Not yet the merge rule (slew). Next: D-076, the wire-length
+repair limit at 150 um.

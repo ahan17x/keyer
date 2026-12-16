@@ -2,5 +2,6 @@
  {"run": 49634432923, "note": "N = 1, the official grid (6a01ee6); its IRDropReport stopped on nine shorts (FACTS T24)"},
  {"run": 49663652464, "note": "N = 2, 60 MHz, the official grid and the D-065 waiver (e43a72e)"},
  {"run": 49688109553, "note": "N = 2, 60 MHz, D-068 first try: tile 1 SRAM at x 273.12 (2be6539)"},
- {"run": 49688139810, "note": "N = 3, 60 MHz, SRAMs at x 3.36, 273.12, 542.88 (903f292)"}
+ {"run": 49688139810, "note": "N = 3, 60 MHz, SRAMs at x 3.36, 273.12, 542.88 (903f292)"},
+ {"run": 49701370194, "note": "N = 2, 60 MHz, D-068 second try: tile 1 SRAM at x 902.56, post-GRT repair (8a32b94)"}
 ]
