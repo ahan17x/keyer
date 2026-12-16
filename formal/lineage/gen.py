@@ -27,7 +27,7 @@ Assertions:
       same address bits 7:0, and on a write address bit 8 = 0 and the same
       data.
 
-Assumptions (the SEMANTICS 17 constraint as of D-074, written on the 0.7
+Assumptions (the SEMANTICS 17 constraint as of D-074 and D-087, written on the 0.7
 tile; each is at most as strong as the text of 17):
   A1  17.1: no instruction completes with a next PC of 256 or more
       (pc_next[8] = 0 at every commit), and no instruction writes an LR of
@@ -57,6 +57,10 @@ tile; each is at most as strong as the text of 17):
       bytes 0 and 1, no replay read while REP_BUF is). The monitors wcap /
       wrep mark that window; there the 0.7 base equals the 0.6.1 host's
       imem_lo, the byte 0.6.1 will write.
+  A7  17.5 (Q43, D-087): no SERCFG selects mode 3 (rs[1:0] = 3), the SPI
+      master of 15.8 that 0.6.1 treats as off. With it the 0.7 tile's cfg
+      never holds mode 3 and its mode-3 registers rx_pend and rx_pipe stay 0
+      (helper invariants below).
 """
 
 import os
@@ -96,7 +100,9 @@ EXCEPT = {
     "u_cr.rep_base": "wrep ? ({pn} == {{1'b0, q_u_host_imem_lo}}) : ({pn} == {{1'b0, {po}}})",
 }
 # flops of the 0.7 tile alone (no 0.6.1 counterpart)
-NEW_ONLY = {"u_host.pc_hi", "u_host.buf_idx"}
+NEW_ONLY = {"u_host.pc_hi", "u_host.buf_idx",
+            # SEMANTICS 15.8 (0.11): the SPI master's MISO pipe, 0 under A7
+            "u_ser.rx_pend", "u_ser.rx_pipe"}
 
 # Helper invariants of the 0.7 tile for the induction (asserted, so proved
 # here too). They are the structural invariants formal/capture_props.sv
@@ -128,6 +134,9 @@ HELPERS = [
     # a byte-1 pulse comes inside the window its byte-0 pulse opened
     "!(pn_u_host_cap_buf_we && q_u_host_buf_idx == 2'd1) || wcap",
     "!(pn_u_host_rep_buf_we && q_u_host_buf_idx == 2'd1) || wrep",
+    # A7: the serializer never holds mode 3, so its mode-3 registers stay 0
+    "pn_u_ser_cfg[1:0] != 2'd3",
+    "!q_u_ser_rx_pend && q_u_ser_rx_pipe == 2'd0",
     "!(wcap && wrep)",
     # a pulse comes in the cycle after its byte, inside its write
     # (byte_idx has moved on to the next byte, or CS_n high has cleared it)
@@ -160,6 +169,7 @@ NPROBE = {
     "u_host.byte_idx": 8, "u_host.active": 1, "u_host.imem_re": 1, "u_host.imem_re_d": 1,
     "u_cr.mem_we": 1, "u_cr.mem_re": 1, "u_cr.mem_addr": 9, "u_cr.cap_n": 9,
     "u_imem.p_we": 1, "u_imem.p_addr": 9, "u_imem.p_wdata": 16, "fetch_ok": 1,
+    "u_ser.cfg_we": 1, "u_ser.cfg_val": 8, "u_ser.rx_pend": 1, "u_ser.rx_pipe": 2,
 }
 OPROBE = {"u_imem.p_we": 1, "u_imem.p_addr": 8, "u_imem.p_wdata": 16}
 
@@ -299,6 +309,8 @@ def main():
     w("        assume(!((%s || %s) && %s[8]));" % (np["u_cr.mem_we"], np["u_cr.mem_re"], np["u_cr.mem_addr"]))
     w("        assume(!(fl && %s));" % np["u_host.sck_rise"])
     w("        assume(!%s[8]);" % np["u_cr.cap_n"])
+    w("        // A7 (17.5): no SERCFG selects mode 3")
+    w("        assume(!(%s && %s[1:0] == 2'd3));" % (np["u_ser.cfg_we"], np["u_ser.cfg_val"]))
     w("    end")
     w("")
     w("    // ---- assertions ----")

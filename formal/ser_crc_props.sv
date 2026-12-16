@@ -81,7 +81,7 @@ module ser_crc_props #(
     keyer_ser dut (
         .clk(clk), .rst_n(rst_n), .cfg_we(cfg_we), .cfg_val(cfg_val), .cfg_tid(1'b0),
         .tx_we(tx_we), .tx_val(tx_val), .tx_val_c(1'b1), .rx_ack(1'b0), .st_ack(1'b0),
-        .period(32'h00000001), .tm_tick(2'b01), .level(8'd0),
+        .period(32'h00000001), .tm_tick(2'b01), .level(8'd0), .miso_lv(4'd0),
         .pin_valid(pin_valid), .pin_k(pin_k), .pin_drive(pin_drive), .pin_wout(pin_wout), .pin_p(pin_p), .pin_n(pin_n),
         .rd_st(rd_st), .rd_rx(rd_rx), .tx_full(tx_full), .tx_idle(tx_idle),
         .rx_valid(rx_valid), .rx_end(rx_end),

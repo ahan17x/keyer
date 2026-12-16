@@ -1,9 +1,11 @@
 // keyer_ser bit stuffing (SEMANTICS 15.3), formal/ser.sby task `stuff`.
-// One engine with every input free: SERCFG with any value at any time (so
-// any mode, stuffing on or off, any owner, any pair, and an abort of the
-// run in the middle of a frame), SERTX/SERTXC with any byte and mark at any
-// time, any SERRX and SERST, any period, any tick pattern on either thread,
-// any pin levels. The only assumption is a reset in cycle 0. Only the
+// One engine with every input free: SERCFG with any value of mode 0, 1 or 2
+// at any time (so stuffing on or off, any owner, any pair, and an abort of
+// the run in the middle of a frame), SERTX/SERTXC with any byte and mark at
+// any time, any SERRX and SERST, any period, any tick pattern on either
+// thread, any pin levels. The only assumptions are a reset in cycle 0 and
+// no SERCFG of mode 3 (the SPI master of 15.8, which ser_spi_props.sv
+// covers; a frame of mode 3 is not a line-coded frame). Only the
 // engine's ports are observed (formal/ser_txmon.sv decodes the emitted bit
 // stream from the pin writes); its registers are not read.
 //
@@ -56,11 +58,15 @@ module ser_stuff_props (
     input wire        st_ack,
     input wire [31:0] period,
     input wire [1:0]  tm_tick,
-    input wire [7:0]  level
+    input wire [7:0]  level,
+    input wire [3:0]  miso_lv
 );
     reg f_init = 1'b1;
     always @(posedge clk) f_init <= 1'b0;
     always @(*) if (f_init) assume(!rst_n);
+    // Modes 1 and 2 only: mode 3 (15.8, the SPI master) writes the pair
+    // otherwise and has its own properties (ser_spi_props.sv).
+    always @(*) assume(!(cfg_we && cfg_val[1:0] == 2'd3));
 
     wire        pin_valid, pin_drive, pin_wout, pin_p, pin_n, tx_full, tx_idle, rx_valid, rx_end;
     wire [1:0]  pin_k;
@@ -68,7 +74,7 @@ module ser_stuff_props (
     keyer_ser dut (
         .clk(clk), .rst_n(rst_n), .cfg_we(cfg_we), .cfg_val(cfg_val), .cfg_tid(cfg_tid),
         .tx_we(tx_we), .tx_val(tx_val), .tx_val_c(tx_val_c), .rx_ack(rx_ack), .st_ack(st_ack),
-        .period(period), .tm_tick(tm_tick), .level(level),
+        .period(period), .tm_tick(tm_tick), .level(level), .miso_lv(miso_lv),
         .pin_valid(pin_valid), .pin_k(pin_k), .pin_drive(pin_drive), .pin_wout(pin_wout),
         .pin_p(pin_p), .pin_n(pin_n),
         .rd_st(rd_st), .rd_rx(rd_rx), .tx_full(tx_full), .tx_idle(tx_idle),

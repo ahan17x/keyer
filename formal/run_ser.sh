@@ -3,19 +3,19 @@
 #   SER <task> PASS | FAIL | UNKNOWN | ERROR
 # Exit status 0 only if every task passes. With arguments, only those tasks.
 #
-# The two unbounded tasks (stuff, crc_any) use abc's PDR engine. sby calls it
+# The three unbounded tasks (stuff, crc_any, spi) use abc's PDR engine. sby calls it
 # with a switch that older abc builds do not know (the GitHub runner's: the
 # engine prints its usage and sby reports UNKNOWN), so, as in
 # run_core_pdr.sh, sby only builds their AIGER model and abc is run
 # directly. sby is told to use the Yosys it ships with: with an older system
 # Yosys its abc engine crashes on the witness map (BUGS 44).
 cd "$(dirname "$0")"
-ALL="stuff crc_any crc16 crc32 rt_nrzi rt_manch stuff_cover crc_cover crc_any_cover rt_cover"
+ALL="stuff crc_any spi crc16 crc32 rt_nrzi rt_manch stuff_cover crc_cover crc_any_cover rt_cover spi_cover"
 TASKS="${*:-$ALL}"
 PDR=""; SBY=""
 for t in $TASKS; do
   rm -rf "ser_$t"
-  case $t in stuff|crc_any) PDR="$PDR $t";; *) SBY="$SBY $t";; esac
+  case $t in stuff|crc_any|spi) PDR="$PDR $t";; *) SBY="$SBY $t";; esac
 done
 status=0
 if [ -n "$SBY" ]; then
