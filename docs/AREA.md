@@ -845,3 +845,16 @@ typical, 67.3/66.8 fast). Max fanout 17 (buffers of 9 to 16 against 8; not
 part of the merge rule). Tile logic now at median x 249, 795 and 1412,
 over SRAM centres 256.6, 931.0 and 1470.6. Not yet the merge rule (cap).
 Next: D-076's wire-length repair on `n3` (run 49736284785).
+
+### Run 49735449935, 2026-12-16, commit a165d8c (`s2`: stage 2, N = 2, crossbar v2 (SEMANTICS 0.8: PASS, LOOP, the crossbar's own synchroniser), 256 x 16 SRAMs at x 3.36 and 902.56, post-GRT repair and the 150 um wire-length limit, `clock_hz` 60 MHz)
+
+Jobs: `gds` success (**1 h 47 min**), `precheck` success (all ten checks),
+`gl_test` success, `viewer` success. 35,898 standard cells (3,373 flops,
+161 more than stage 0; 10,167 timing-repair buffers) plus two SRAMs;
+standard cells 522,124 um^2: **45.3%** (47.9% with the macros), 29,173
+um^2 more than stage 0's run 49716131240 (synthesis estimated 17,025).
+Setup at 16.667 ns: **+10.066 / +8.556 / +3.583 ns** (fast / typical /
+slow), hold +0.027 / +0.218 / +0.557 ns, no violation. Routing DRC 0,
+wire length 1,266,755 um. Magic DRC 64,912, every item inside the two
+macro boxes (checked: 0 outside); 50 illegal overlaps; LVS 0; antenna 0.
+**Max slew 0, max cap 0, max fanout 0.**
