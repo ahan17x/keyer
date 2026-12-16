@@ -202,7 +202,7 @@ def main(argv=None):
         if out:
             print("outbox 0: %s" % " ".join("%02X" % b for b in out))
         judge_csv(case, path, clk)
-    except (BenchError, ad3_capture.Ad3Error, pj.SigrokError) as e:
+    except (BenchError, ad3_capture.Ad3Error, pj.SigrokError, OSError) as e:
         print("%s: %s" % (a.id, e))
         return 2
     except AssertionError as e:
