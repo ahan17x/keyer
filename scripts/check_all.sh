@@ -32,7 +32,7 @@ if [ "${1:-}" != "quick" ]; then
   # The same suite with three tiles (make NCORES=3, D-069): every test passes
   # unchanged (reset gives tile 0 every pin, SEMANTICS 16.4) and the two
   # N = 3 tests of test_keyer_n.py, skipped above, run. Own log and results.
-  run "cocotb at NCORES=3 (three tiles)" bash -c 'cd test && rm -f results_n3.xml && make NCORES=3 clean >/dev/null 2>&1; perl -e "alarm 3600; exec @ARGV" make NCORES=3 COCOTB_RESULTS_FILE=results_n3.xml > make_n3.log 2>&1; grep -E "\*\* test|TESTS=" make_n3.log; if [ ! -f results_n3.xml ]; then echo "make did not produce results_n3.xml; last lines of make_n3.log:"; tail -25 make_n3.log; exit 1; fi; grep -q "<failure" results_n3.xml && exit 1; grep -q "<skipped" results_n3.xml && exit 1; [ "$(grep -o "<testcase " results_n3.xml | wc -l | tr -d " ")" = "83" ]'
+  run "cocotb at NCORES=3 (three tiles)" bash -c 'cd test && rm -f results_n3.xml && make NCORES=3 COCOTB_RESULTS_FILE=results_n3.xml clean >/dev/null 2>&1; perl -e "alarm 3600; exec @ARGV" make NCORES=3 COCOTB_RESULTS_FILE=results_n3.xml > make_n3.log 2>&1; grep -E "\*\* test|TESTS=" make_n3.log; if [ ! -f results_n3.xml ]; then echo "make did not produce results_n3.xml; last lines of make_n3.log:"; tail -25 make_n3.log; exit 1; fi; grep -q "<failure" results_n3.xml && exit 1; grep -q "<skipped" results_n3.xml && exit 1; [ "$(grep -o "<testcase " results_n3.xml | wc -l | tr -d " ")" = "83" ]'
   if command -v yowasp-sby >/dev/null; then
     # A step passes only on sby's own verdict: grepping for "DONE" alone also
     # matches "DONE (FAIL", and the pipeline's status is grep's.
