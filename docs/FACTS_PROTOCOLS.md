@@ -934,3 +934,38 @@ No source gives a tolerance on a digit's lit or blank time, a limit on
 how long a change of character may take, or a start-up time; the
 tolerances in TASK.md (+-1 us, 1 us, 2 us, 5 us, 10 us) are this task's own and the
 sheet says so.
+
+## Order 22: `aud` (SH Advanced User Debugger)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK22.1 | Renesas, SH-2E SH7058 F-ZTAT Hardware Manual, REJ09B0046-0300H, Rev. 3.00 (2004-09), 1132 PDF pages. The document the decoder cites ("rej09b0046 - SH7058 Hardware manual"). | https://www.renesas.com/en/document/mah/sh-2e-sh7058-f-ztat-tm-hardware-manual | 9c17aecfbe14 | fetched 2026-12-16 |
+| SK22.2 | Renesas, SH-2E SH7055S F-ZTAT Hardware Manual, REJ09B0045-0200, Rev. 2.00 (2003-07). Second AUD chip, used only to corroborate SK22.1. | https://www.renesas.com/document/man/sh-2e-sh7055s-hardware-manual | 359963cd6e34 | fetched 2026-12-16 |
+| SK22.3 | The decoder's own reference URL (`aud/__init__.py`): now redirects to the Renesas home page, no document. Kept to show it was tried. | http://www.renesas.eu/products/mpumcu/superh/sh7050/sh7058/Documentation.jsp | 44d964176386 | fetched 2026-12-16 |
+| SK22.4 | sigrok wiki, Protocol decoder:Aud (names the same manual and its AUD and AC-characteristics chapters). Secondary. | https://sigrok.org/wiki/Protocol_decoder:Aud | 89c617ec2d88 | fetched 2026-12-16 |
+| SK22.5 | sigrok decoder `aud` at the pinned commit 71f4514 (`~/.cache/keyer-sigrok/71f4514/aud/pd.py`). What the judge runs; not a source of the protocol. | (local, pinned) | - | read 2026-12-16 |
+
+Copies: `fetch/sh7058_hwm.pdf` (text: `fetch/hwm.txt`), `fetch/sh7055s_hwm.pdf`
+(text: `fetch/sh7055s.txt`), `fetch/renesas_eu.html`, `fetch/sigrok_wiki_aud.html`.
+Page numbers are the manual's printed ones ("page N of 1086"); figure 27.26
+was read from the rendered page (PDF page 1040), figure 20.2 from PDF page 777.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K22.1 | In branch trace mode AUDCK is an output carrying the peripheral clock P-phi; it is the clock AUDATA is synchronised to. | TASK role, pins; judge CK | SK22.1 s.20.2.1 p.732 | "This pin outputs the peripheral module operating frequency (Pφ)." | verified |
+| K22.2 | The branch trace clock cycle tBTCYC is exactly one tcyc, and tcyc (the CK / P-phi clock) is 50 to 100 ns, i.e. AUDCK is 10 to 20 MHz. The SH7055S gives the same range (AUDCK = phi/2, tcyc 25 to 50 ns, tBTCYC = 2 tcyc). | TASK rate; judge CK_MIN_NS, CK_MAX_NS; report (rate) | SK22.1 table 27.17 p.996 and table 27.7 p.976; SK22.2 p.634, tables 26.7 p.881 and p.901 | "Branch trace clock cycle tBTCYC 1 1 tcyc" / "Clock cycle time tcyc 50 100 ns" | verified |
+| K22.3 | AUDCK duty cycle 40 to 60 %. | TASK rate; judge DUTY_MIN, DUTY_MAX | SK22.1 table 27.17 p.996 | "Branch trace clock duty tBTCKW 40 60 %" | verified |
+| K22.4 | AUDATA3-0 and AUDSYNC change after an AUDCK rising edge: delay at most 40 ns from that rise (tBTDD, tBTSD), held at least 0 ns past the next rise (tBTDH, tBTSH). The edge is the rising one in figure 27.26. | TASK timing; judge DELAY_MAX_NS | SK22.1 table 27.17 p.996, figure 27.26 p.997 | "Branch trace data delay time tBTDD — 40 ns" | verified (edge read from the figure) |
+| K22.5 | AUDSYNC (active low) is high while no valid data is output and low while an address is output. | TASK frame; judge parse | SK22.1 s.20.2.1 p.732 | "High: Valid data is not being output / Low: An address is being output" | verified |
+| K22.6 | While waiting for a branch address, AUDATA constantly outputs 0011, clocked by AUDCK (figure 20.2 shows two 0011 periods before the first frame). | TASK idle; judge IDLE, LEAD_IDLE | SK22.1 s.20.2.1 p.732, s.20.3.2 p.733, fig. 20.2 p.734 | "When waiting for branch destination address output, these pins constantly output 0011." | verified |
+| K22.7 | A branch is announced by one AUDCK period of 10xx with AUDSYNC high; then AUDSYNC goes low and the address nibbles follow. AUDATA3 is the most significant bit of the nibble (AUDATA3-2 carry the "10"). | TASK frame; judge stream | SK22.1 s.20.2.1 p.732, s.20.3.2 p.733 | "branch destination address output after 1-clock output of 1000 (in the case of 4-bit output)" | verified |
+| K22.8 | The size code xx: 00 when A31-A4 match the previous fully output address (1 nibble), 01 when A31-A8 match (2), 10 when A31-A16 match (4), 11 otherwise (8 nibbles). | TASK frame; judge size_code | SK22.1 s.20.2.1 p.732 | "00 Address bits A31–A4 match; 4 address bits A3–A0 are to be output" | verified |
+| K22.9 | Address nibbles are output least significant first: A3-A0, A7-A4, ..., A31-A28. | TASK frame; judge stream | SK22.1 s.20.2.1 p.732 | "The output order is A3–A0, A7–A4, A11–A8, A15–A12, A19–A16" | verified |
+| K22.10 | The compared address is the previous fully output address; it starts at 0. | TASK frame; judge size_code (last = 0) | SK22.1 s.20.3.2 p.733 | "The initial value of the compared address is H'00000000." | verified |
+| K22.11 | After the last address nibble, AUDSYNC is negated and 0011 is output. | TASK frame; judge parse | SK22.1 s.20.3.2 p.733 | "AUDSYNC is negated and 0011 is output from the AUDATA pins." | verified |
+| K22.12 | A later branch during an address output interrupts it (AUDSYNC negated, 10xx again); the interrupted address is not used for the comparison. The judge never asks for this: every frame is completed. | TASK (not used) | SK22.1 s.20.3.2 p.734 | "If another branch occurs during branch destination address output, the later branch has priority" | verified |
+| K22.13 | The decoder samples AUDCK rising edges; with nAUDSYNC high it reads a command nibble (8 to B give 1, 2, 4, 8 nibbles), with it low it shifts nibbles in low first, and it annotates the merged 32-bit address as `0x%08X` at the next rise with nAUDSYNC high. It checks no timing. | judge decoded(); TASK | SK22.5 `pd.py` | "pins = self.wait({0: 'r'})" | verified (decoder source) |
