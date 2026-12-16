@@ -1,0 +1,34 @@
+# SEMANTICS 18.5: the 0.8 front end and crossbar against keyer-s0's (the
+# files of branch multi in legacy_s0_xbar/, renamed below), cycle-identical
+# under 18.5's constraint expressed as assumptions on the SPI pins (see
+# lineage_props.sv). N = 2 (the chip), 3 and 8. Unbounded: abc pdr.
+[tasks]
+n2
+n3
+n8
+
+[options]
+mode prove
+
+[engines]
+abc pdr
+
+[script]
+read_verilog -formal keyer_front_s0.v
+rename keyer_front keyer_front_s0
+read_verilog -formal keyer_xbar_s0.v
+rename keyer_xbar keyer_xbar_s0
+read -formal keyer_front.v
+read -formal keyer_xbar.v
+read -formal lineage_props.sv
+n2: chparam -set N 2 lineage_props
+n3: chparam -set N 3 lineage_props
+n8: chparam -set N 8 lineage_props
+prep -top lineage_props
+
+[files]
+../src/keyer_front.v
+../src/keyer_xbar.v
+keyer_front_s0.v legacy_s0_xbar/keyer_front.v
+keyer_xbar_s0.v legacy_s0_xbar/keyer_xbar.v
+lineage_props.sv

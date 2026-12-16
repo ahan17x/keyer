@@ -237,7 +237,7 @@ def test_coresel_masks_to_n_bits_and_sel_zero_reaches_no_tile():
     spi.write(0x00, [0x01])                       # CTRL RUN0: reaches no tile
     spi.steps(10)
     assert not any(t.threads[0].running for t in m.tiles)
-    assert spi.read(MCID, 2) == [2, 1]            # the front end still answers
+    assert spi.read(MCID, 2) == [2, 2]            # the front end still answers (version 2, 0.8)
 
 
 def test_reads_with_several_tiles_selected_or_their_bytes():
@@ -430,8 +430,9 @@ def test_irqsrc_and_uo1():
 @pytest.mark.parametrize("n", [1, 2, 5, 8])
 def test_mcid(n):
     m = KeyerN(n)
-    assert run(host(m).read(MCID, 4)) == [n, 1, 0, 0]
-    assert run(host(m).mcid()) == (n, 1)
+    # 16.2 (0.8): N, then the front-end version, 2 from 0.8, then 0
+    assert run(host(m).read(MCID, 4)) == [n, 2, 0, 0]
+    assert run(host(m).mcid()) == (n, 2)
 
 
 def test_front_end_miso_timing():
@@ -554,7 +555,7 @@ def test_without_tile_hosts_the_front_end_still_decodes():
     spi.write(OWN, [0x02])
     assert not m.tiles[0].threads[0].running
     assert (m.sel, m.own[0]) == (0x03, 0x02)
-    assert spi.read(MCID, 2) == [2, 1]
+    assert spi.read(MCID, 2) == [2, 2]
 
 
 # ---------------------------------------------------------------- keyerhost on the model
@@ -568,7 +569,7 @@ def test_keyerhost_core_option_loads_one_tile():
     assert m.tiles[1].imem[:2] == [0x1234, 0x5678]
     assert m.tiles[0].imem[:2] == [0, 0]
     assert m.sel == 0b10                           # CoreSelect left tile 1 selected
-    assert run(kh.command(h, ["mcid"])) == "tiles 2 front end version 1"
+    assert run(kh.command(h, ["mcid"])) == "tiles 2 front end version 2"
     assert run(kh.command(h, ["coresel", "1"])) == "coresel 01"
     assert run(kh.command(h, ["irqsrc"])) == "irqsrc 00"
     assert run(kh.command(h, ["own", "2"])).startswith("own 02 01")

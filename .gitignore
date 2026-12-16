@@ -37,3 +37,7 @@ formal/xbar_*/
 test/results_n8.xml
 test/make_n8.log
 formal/lineage/build/
+formal/lineage_*/
+formal/enoff/
+formal/enoff_*/
+formal/lineage/status.sqlite

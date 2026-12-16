@@ -1,6 +1,6 @@
 # Keyer semantics: the cycle-exact contract
 
-Version 0.7, 2026-12-16 (0.7: DECISIONS D-071 stage 1, D-072: program memory 512 words per tile; PC, LR, `JMPR`, branch targets, IMEM_ADDR and the capture and replay bases, lengths and counts are 9 bits; the host registers keep their old bytes and gain a byte for bit 8; ISA version 4; section 17 states the lineage constraint. 0.6.1: DECISIONS D-070: 10.1 states MISO in the cycle that acts on CS_n high, for every tile and the front end. 0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
+Version 0.9, 2026-12-16 (0.9: DECISIONS D-083: 0.7 and 0.8 together, stage 1 on top of keyer-s2; sections 17 and 18 unchanged, and where 18.4 says keyer-s0's pads it is read under the lineage constraint of section 17. 0.8: DECISIONS D-071 stage 2, D-073: section 18, crossbar v2: pass-through with XOR (PASS, 0x74) and internal loopback (LOOP, 0x75); front-end version 2; tiles unchanged. 0.7: DECISIONS D-071 stage 1, D-072: program memory 512 words per tile; PC, LR, `JMPR`, branch targets, IMEM_ADDR and the capture and replay bases, lengths and counts are 9 bits; the host registers keep their old bytes and gain a byte for bit 8; ISA version 4; section 17 states the lineage constraint. 0.6.1: DECISIONS D-070: 10.1 states MISO in the cycle that acts on CS_n high, for every tile and the front end. 0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
 (`tools/keyersim.py`) and the RTL (`src/`). Where it disagrees with
 `docs/isa.md`, this document wins; `docs/isa.md` is the programmer's
 reference and is kept consistent with it. The encodings are in
@@ -1015,7 +1015,7 @@ as a harmless one:
 | 0x70 | CORESEL | byte 0, bits N-1:0: the next `sel`. Further bytes ignored. | `sel`, then 0 |
 | 0x71 | IRQSRC | ignored | bit k = `uo_k[1]` (tile k's IRQ) during the sampling cycle, then 0 |
 | 0x72 | OWN | data byte i (i = 0..13) sets `own[pin(i)]` to bits N-1:0 of the byte, at the end of e + 4 of that byte; bytes from 14 on ignored | `own[pin(i)]` for i = 0..13, then 0 |
-| 0x73 | MCID | ignored | N, then the front-end version (1), then 0 |
+| 0x73 | MCID | ignored | N, then the front-end version (2 from 0.8; 1 before), then 0 |
 
 `pin(i)` is i for i = 0..7 (`uio[i]`, firmware pins 0-7) and 10 + i for
 i = 8..13 (`uo[i-6]`, firmware pins 18-23). Pins 8-15 are inputs and need
@@ -1126,4 +1126,89 @@ so every byte the host receives is identical. The equivalence proof
 compares MISO only at the host's sampling cycles, or equivalently assumes
 reads of those registers end before the falling edge that would load the
 excluded byte.
+
+## 18. Crossbar v2: pass-through and loopback (DECISIONS D-071 stage 2, D-073)
+
+Two front-end registers extend 16.2 and 16.3. The tiles are unchanged:
+they treat 0x74 and 0x75 as "others", as they do 0x70 to 0x73. Both
+registers reset to 0, which is the crossbar of section 16.
+
+| Reg | Name | Write | Read |
+|---|---|---|---|
+| 0x74 | PASS | data byte i (i = 0..13) sets `pass[pin(i)]` (16.2's order) to the byte, at the end of e + 4 of that byte; bytes from 14 on ignored | `pass[pin(i)]` for i = 0..13, then 0 |
+| 0x75 | LOOP | data byte j (j = 0..4) sets `loop[j]` to the byte, at the end of e + 4; bytes from 5 on ignored | `loop[j]` for j = 0..4, then 0 |
+
+Unused bits are stored and read back as written.
+
+### 18.1 Synchroniser
+
+The crossbar has its own two-flop synchroniser on pins 0-15:
+`xs(c)[s] = pad(c - 2)[s]`, 0 for cycles 0 and 1, the timing of `level` in
+section 5.2.
+
+### 18.2 Pass-through
+
+For an output pin P (`uio` p, or `uo` q as firmware pin 16 + q, q = 2..7)
+let `en = pass[P][7]`, `x = pass[P][6]`, `src = pass[P][3:0]` (an input
+pin 0-15: `uio` 0-7 or `ui` 0-7), and O = `own[P]`.
+
+- If `en` = 0, or O has two or more bits (a shared pin), the pin is as in
+  16.3. A shared pin is a wired-AND bus and is never driven by a
+  pass-through.
+- Otherwise the pin is **passed through**: with `b(c)` the exclusive
+  owner's output bit (`uio_out_k[p]` for `uio`, `uo_k[q]` for `uo`) if O
+  has exactly one bit k and `x` = 1, else 0:
+  - `uio` p: `uio_oe[p] = 1` and `uio_out[p] = xs(c)[src] XOR b(c)`;
+  - `uo` q: `uo[q] = xs(c)[src] XOR b(c)`.
+
+So a level that appears on the source pad in cycle e appears on P in cycle
+e + 2 (two cycles of latency, no more and no less), inverted during exactly
+the cycles in which the owner drives its bit to 1. The owner's `uio_oe_k`
+is ignored on a passed-through pin. Firmware flips a chosen bit by setting
+its output to 1 for that bit's cycles (`SET` at a cycle computed with the
+timer) and back to 0. On a `uio` pin `b` is the owner's `uio_out_k[p]`,
+which is 0 in open-drain mode (5.3): an owner flips bits with the pin in
+push-pull mode (its `uio_oe_k` is ignored, so the pin need not be
+enabled). An unowned pin passes the source through unchanged. (Q39.)
+
+### 18.3 Loopback
+
+`loop[j]` (j = 0..4) concerns input pin 11 + j (`ui[3 + j]`). With `en =
+loop[j][7]` and `q = loop[j][2:0]`: if `en` = 1, every tile receives as
+`ui[3 + j]` the crossbar's `uo[q]` output during the same cycle (after 16.3
+and 18.2) in place of the pad; otherwise the pad, as in 16.1. Each tile's
+own synchroniser applies (5.2), so the tile reads it two cycles later, as
+it would read the pad. The crossbar's synchroniser (18.1) always takes the
+pads, never the looped value, so a `uo` pin passed through from `ui[3 +
+j]` and looped back to it forms no loop: the tiles see the outside pad
+four cycles late. `q` = 0 and 1 give MISO and IRQ. The host
+interface's pins `ui[0..2]` are never looped back.
+
+With LOOP, a core reads what another core drives on the output-only pins
+16-23 (which 16.1 otherwise lets a tile read only for its own drive), so a
+controller, a target and an analyser run inside the chip with nothing
+wired outside.
+
+### 18.4 Properties (proved in `formal/`)
+
+- With every `pass[P][7]` = 0 and every `loop[j][7]` = 0, the pads and
+  every tile's inputs are those of section 16, except `uo[0]` (MISO)
+  while the host reads 0x73 to 0x75 (MCID's version byte is 2, and PASS
+  and LOOP read back their bytes where section 16 read 0).
+- A passed-through pad equals `xs[src] XOR b` and depends on no tile other
+  than its exclusive owner.
+- 16.3's properties hold for every pin that is not passed through; a
+  shared `uio` pin is never driven high, passed through or not (a shared
+  `uo` pin is the AND of its owners' bits, 16.3); a `uio` pad
+  driven high has exactly one owner or is passed through.
+- A tile's inputs depend only on the pads, SCK, MOSI, CS_n, `sel` and,
+  through LOOP, the crossbar's `uo` outputs.
+
+### 18.5 Lineage
+
+The 0.8 front end and crossbar are cycle-identical to those of `keyer-s0`
+(0.6.1) under this constraint: the host never addresses 0x74 or 0x75, and
+no host read of MCID clocks a rising SCK edge of its second byte (the
+front-end version, 1 before and 2 now; a one-byte read is allowed: the
+falling edge after it loads byte 1, whose top bit is 0 in both, Q41).
 

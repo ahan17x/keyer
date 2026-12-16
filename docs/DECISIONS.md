@@ -2019,6 +2019,32 @@ not merge (D-071).
 **Capture depth** doubles: up to 511 entries in the 512-word memory
 (`docs/CAPTURE.md` to say so with the stage).
 
+## D-073 2026-12-16 Claude, under D-071: stage 2 specified (SEMANTICS 0.8, crossbar v2)
+
+Section 18. **PASS (0x74)**, one byte per output pin in OWN's order: enable,
+XOR and a source input pin 0-15. A passed-through pin is driven push-pull
+with the source pad delayed by exactly two cycles (the crossbar's own
+two-flop synchroniser, the latency of 5.2), XORed with its exclusive
+owner's output bit when XOR is set. **LOOP (0x75)**, one byte per input pin
+`ui[3..7]`: when enabled, every tile receives a chosen `uo` output in place
+of that pad, through its own synchroniser. Front-end version 2. Both reset
+to 0, which is section 16's crossbar.
+
+Choices and rejected alternatives:
+- The crossbar synchronises the source itself, since the tile is
+  untouched (D-071) and its `level` is internal. Rejected: a combinational
+  pass (an unsynchronised pad in a pad driver; no fixed latency).
+- A shared pin (two or more owners) ignores PASS: a wired-AND bus must
+  never be driven high (16.3). Rejected: letting PASS override sharing.
+- Loopback through the free inputs `ui[3..7]` shared by every tile (5
+  bytes) rather than a per-tile input map (5 N bytes), and only from `uo`
+  pins: the `uio` pads are already readable by every tile (16.1).
+- The XOR comes from the owning core's ordinary output bit, so fault
+  injection needs no new instruction: `SET`/`CLR` at a timer-chosen cycle.
+
+Lineage: 0.8 equals `keyer-s0` while the host never addresses 0x74/0x75
+and does not read MCID's version byte (18.5).
+
 ## D-074 2026-12-16 Claude, under D-071: stage 1's lineage constraint tightened; D-072 corrected
 
 The golden-model subagent's lineage tests (`tools/test_lineage.py`) found
@@ -2040,6 +2066,19 @@ JMPR taking `rs[7:0]` (BUGS 103). Fixed in the firmware (`LDI r3, TABLE`;
 same slots, words 0x2C to 0x2E), which passes its 36 tests on both
 models. Every other fw image is the same word for word up to 255.
 
+## D-075 2026-12-16 Claude, under D-071: stage 2's spec questions settled
+
+From the stage-2 golden model (spec-questions Q33 to Q35, numbered after
+stage 1's Q27 to Q32): 18.4's first property exempts MISO while the host
+reads 0x73 to 0x75 (the version byte and the new registers' read-back
+differ by design; a formal property must carry the same exemption);
+"a shared pin is never driven high" is about `uio` pins only (a shared
+`uo` pin is a wired-AND of levels, 16.3, and is 1 when every owner drives
+1); 18.3 states that the crossbar's synchroniser takes the pads, so LOOP
+of a pin passed through from the same input is not a combinational loop.
+Rejected for Q33: making PASS and LOOP read 0 while disabled (hides the
+stored bytes from the host for no gain).
+
 ## D-077 2026-12-16 Claude, under D-071: CAP_BUF and REP_BUF written byte by byte in 0.7
 
 SEMANTICS 0.7's 10.3 table (D-072) writes CAP_BUF and REP_BUF byte by
@@ -2058,6 +2097,7 @@ byte and a second write path, and both sides redone).
 
 Stage 1's lineage proof: `formal/lineage_s1.sh all`, BMC 24 and
 k-induction (k = 1), a full proof over all 228 flops of the 0.6.1 tile.
+
 ## D-076 2026-12-16 Claude, under D-068 and D-071: wire-length repair at 150 um
 
 Run 49701370194 (D-068 second try) removed every max-cap violation and
@@ -2075,6 +2115,20 @@ this, the next step is a placement-region plugin step (`librelane_plugin_*`)
 that keeps each tile's cells over its SRAM. The post-GRT repair (D-068) is
 accepted once a run with it meets the whole merge rule.
 
+## D-078 2026-12-16 Claude, under D-071: stage 2's RTL questions settled
+
+From the crossbar v2 RTL (spec-questions Q39 to Q41, numbered after stage
+1's Q36 to Q38). Q39: on a passed-through `uio` pin the XOR takes the
+owner's `uio_out_k[p]`, which is 0 in open-drain mode, so SEMANTICS 18.2
+now says an owner flips bits with the pin in push-pull mode (the RTL
+already did this: one AND per pin). Q40: the front end decodes 0x70 to
+0x77; 0x76 and 0x77 have no bytes (write ignored, read 0), the same at the
+pads as not decoding them, so no change. Q41: 18.5's MCID constraint is
+stated at the pins as "no rising SCK edge of the second byte", which is
+what `formal/lineage_props.sv` assumes. Rejected for Q39: taking the bit
+from the pin's output level whatever the mode (an open-drain owner would
+then flip by releasing, which reads as a pin write the owner did not
+mean as data; and it costs a mux per pin).
 ## D-079 2026-12-16 Claude, under D-068 and D-071: the post-GRT design repair and the wire-length limit accepted
 
 D-071 accepts D-068's post-GRT design repair, with a DECISIONS entry, once
@@ -2194,3 +2248,88 @@ Rejected:
 - **A hold margin under 0.1 ns:** it would cut buffers, but it weakens the hold check at the fast corner.
 - **A setup margin under 5 ns (D-051):** the placement estimates run 2.4 to 4.6 ns optimistic.
 - **Moving the SRAMs:** their x stays on the PDN stripe grid that keyer-s0's pdn_check passed.
+## D-083 2026-12-16 Ahan: area decides what joins at N = 3; firmware moves to its own session
+
+Where this differs from anything earlier, this wins. Everything else in
+D-071 stands. D-081 (no pad cells in synthesis) and D-082 (legaliser
+room, runs A and B) are on branch `s1`.
+
+**1. The questions in HANDOFF**
+- **NCORES default:** as chosen (D-080); the RTL default stays 2.
+- **Held-out pool:** as pre-registered: 45 wire-level decoders, with the stacked and measurement decoders out.
+- **Stage 3 additions:** the serializer's SPI mode joins stage 3 and goes first, as 3s. CAN at 1 Mbit/s stays out.
+
+**2. Area is the binding constraint at N = 3.** The plan changes from
+"512 words everywhere, then the rest" to "the best set of features that
+passes". D-082's rejections stand: the hold margin (0.1 ns) and the setup
+margin (5 ns) do not change.
+
+**3. Merge whatever passes the merge rule, in this priority.** Tags go on
+in merge order.
+- **a. Crossbar v2 at N = 3** (run 49780490540 on `s2`): merged as soon as it passes. It goes in every variant below.
+- **b. Memory, on top of (a).**
+  - First, all three tiles at 512 words, carrying over whichever of D-082's A and B legalises. Time-box 2026-12-19.
+  - If crossbar v2 plus 512 x 3 has not passed by then, the hybrid: tile 0 with 512 words, tiles 1 and 2 with 256. In the hybrid:
+    - The 256-word tiles must be keyer-s0's tile exactly. A proof shows the stage-1 tile with its memory parameter at 256 is equivalent to keyer-s0's tile. Tile 0 is the stage-1 tile already verified.
+    - pdn_check, the floorplan, the model and the lockstep take per-tile memory sizes.
+    - Time-box 2026-12-22.
+  - If the hybrid does not pass either, memory stays 256 words. Stage 1 goes in the write-up as a verified option.
+- **c. Stage 3,** each item its own merge, and only if the combined run passes, in this order:
+  1. 3s, the SPI mode;
+  2. 3b, 10BASE-T receive;
+  3. 3a, programmable CRC;
+  4. 3c, stuffing select.
+
+  If area runs out, the later items are dropped.
+
+N = 2 with everything is the last resort, used only if nothing beyond
+crossbar v2 passes at N = 3. No runs go to it now.
+
+**4. Area recovery.** Allowed, with the sign-off constraints and the hold
+and setup margins unchanged:
+- D-076's wire-length limit above 150 um, where slew and cap stay 0;
+- placement density and legaliser settings;
+- placement regions.
+
+The HANDOFF Status block keeps one line per run: utilisation before and
+after the hold repair, slow-corner setup slack, and gds time. A passing
+configuration whose gds job goes over 4.5 h is flagged there.
+
+**5. Firmware moves to a second session on branch `fw`**, whose status is
+`docs/FACTORY.md`. It covers:
+- the held-out test (no dice: the draw uses a public randomness beacon, which that session handles);
+- library growth;
+- `usb_hid_keyboard.s`.
+
+That session does not touch `src/`, `info.yaml`, `macro/`, `src/config.json`
+or HANDOFF. This session keeps:
+- the hardware stages and hardening;
+- the bench driver;
+- the firmware a stage's own tests need (bitflip.s, i2c_meddle.s and the like).
+
+## D-084 2026-12-16 Claude, under D-071 and D-083: keyer-s2 is crossbar v2 at N = 3
+
+D-083 3a: crossbar v2 merges as soon as it passes at N = 3. Run
+49780490540 (`s2` at 8e88ac5, keyer-s0's placement) meets each part of
+the merge rule:
+- **Setup at three corners, 60 MHz:** +9.127 / +6.887 / +3.100 ns.
+- **Slew, cap and fanout:** 0, 0 and 0.
+- **gds and precheck:** green. The gds job took 4 h 06 min with four gds
+  runs on the runners, under the 5 h bound and the 4.5 h flag.
+- **gl_test:** the job failed on a testbench bug (BUGS 113); the chip read
+  MCID 3, which is right. `gl_rerun` 49836541008 tested the same netlist
+  with the fixed testbench: 28 of 28.
+- **LVS:** 0. The 87,892 Magic items all lie inside the three macros.
+- **pdn_check on that run:** 49836501010 green. Worst IR drop 0.663 mV.
+- **Lockstep and formal:** `check` 49780490620 at 8e88ac5 and 49830306276
+  green. They include the crossbar proofs at N = 2, 3 and 8 through
+  `run_pdr.sh` (BUGS 109).
+- **Mutation:** 49748015805: 275 of 275 killed in `keyer_front`,
+  `keyer_xbar` and the top; 4 mutants do not compile. N = 3 changes only
+  `src/config.json`.
+
+master is fast-forwarded to `s2` (`src/` as hardened) and tagged
+`keyer-s2`; keyer-s1 does not exist yet. Utilisation is 62.0% before the
+hold repair and 71.2% after, against keyer-s0's 59.5% and 68.5%. Stage 1
+on its own went from 65.6% to 75.5%, so 512 words on all three tiles
+on top of this starts near 68%. D-083 3b's time box (2026-12-19) applies.

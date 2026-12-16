@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Keyer-N (SEMANTICS 16, D-062) in lockstep: the RTL top against the
+"""Keyer-N (SEMANTICS 16 and 18, D-062, D-073) in lockstep: the RTL top against the
 Keyer-N golden model (tools/keyersim_n.py), every cycle, every tile.
 
 The model's front end is pin level (it decodes SCK, MOSI and CS_n itself),
@@ -8,8 +8,10 @@ compared with the RTL independently. Each tile's own host interface is
 mirrored from the RTL into its keyersim.Machine, as the single-tile
 lockstep does (keyer_tb.Lockstep; tile_hosts=False in the model).
 
-Compared every cycle: the pads (uo, uio_out, uio_oe), `sel` and `own`, and
-for every tile everything keyer_tb.Lockstep compares for tile 0 (pins,
+Compared every cycle: the pads (uo, uio_out, uio_oe), `sel`, `own`, `pass`
+and `loop` (18), every tile's ui_in (16.1, 18.3: the CS_n gating and the
+loopback), and for every tile everything keyer_tb.Lockstep compares for
+tile 0 (pins,
 running, PCs, timers, capture/replay and serializer state, the execution
 record, registers after write-back).
 
@@ -36,7 +38,7 @@ from keyer_tb import Lockstep, Pads, SpiMaster, ival, reset, R_ID, R_INBOX0, R_O
 GL = os.environ.get("GATES") == "yes"
 FW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fw")
 N = int(os.environ.get("KEYER_NCORES", "2"))   # tiles in the build (test/Makefile NCORES)
-R_CORESEL, R_IRQSRC, R_OWN, R_MCID = 0x70, 0x71, 0x72, 0x73
+R_CORESEL, R_IRQSRC, R_OWN, R_MCID, R_PASS, R_LOOP = 0x70, 0x71, 0x72, 0x73, 0x74, 0x75
 R_IRQEN = 0x0C
 
 # The N = 3 tests run only in a three-tile RTL build. cocotb.skipif (2.1)
@@ -87,11 +89,26 @@ class LockstepN:
         if sel != m.fe.sel:
             self._fail("sel", m.fe.sel, sel)
         own = ival(self.top.own)
+        pas = ival(getattr(self.top, "pass"))   # a Python keyword
         for i in range(keyersim_n.OWN_BYTES):
             got = (own >> (i * self.n)) & ((1 << self.n) - 1)
             exp = m.fe.own[keyersim_n.own_pin(i)]
             if got != exp:
                 self._fail("own byte %d" % i, exp, got)
+            got = (pas >> (i * 8)) & 0xFF
+            exp = m.fe.pass_[keyersim_n.own_pin(i)]
+            if got != exp:
+                self._fail("pass byte %d" % i, exp, got)
+        loop = ival(self.top.loop)
+        for j in range(keyersim_n.LOOP_BYTES):
+            if (loop >> (j * 8)) & 0xFF != m.fe.loop[j]:
+                self._fail("loop byte %d" % j, m.fe.loop[j], (loop >> (j * 8)) & 0xFF)
+        ui_t = self.top.ui_t.value
+        for k in range(self.n):
+            got = str(ui_t)[8 * (self.n - 1 - k):8 * (self.n - k)]
+            exp = "{:08b}".format(m.tile_ui(k))
+            if got != exp:
+                self._fail("tile %d ui_in" % k, exp, got)
         uo, uio_out, uio_oe = m.pads()
         # The model leaves the tiles' MISO to the caller (tile_hosts=False):
         # uo[0] = the front end's MISO | every tile's (16.2), the tiles' from
@@ -125,6 +142,11 @@ class LockstepN:
             await ReadOnly()
             m.ext_ui = ival(dut.ui_in)
             m.ext_uio = ival(dut.uio_ext)
+            # the tiles' MISO (tile_hosts=False): the model needs it for
+            # uo[0] and for LOOP of q = 0 (18.3); an X (see _check_top) is
+            # taken as 0, and the ui_in comparison would catch it looped
+            miso = "".join(str(getattr(self.top, "tile%d" % k).u_tile.uo_out.value)[-1] for k in range(self.n))
+            m.tile_miso = int("1" in miso)
             self.ui_hist.append(ival(dut.ui_in) & 7)
             for ls in self.ls:
                 ls.sync_irq_en()
@@ -204,7 +226,7 @@ async def test_n_front_end_lockstep(dut):
 
     async def host():
         mcid = await spi.read(R_MCID, 3)
-        assert mcid == [N, 1, 0], mcid
+        assert mcid == [N, 2, 0], mcid
         await spi.write(R_CORESEL, [0b11])
         await spi.load_program(prog)                     # both tiles
         await spi.write(R_CORESEL, [0b10])
@@ -448,7 +470,7 @@ async def test_n3_front_end_lockstep(dut):
            2: [0x3333, 0x0000, 0x0505, 0x0606]}
 
     async def host():
-        assert await spi.read(R_MCID, 3) == [3, 1, 0]
+        assert await spi.read(R_MCID, 3) == [3, 2, 0]
         assert await spi.read(R_CORESEL, 2) == [0b001, 0]
         await spi.write(R_CORESEL, [0b111])
         assert await spi.read(R_CORESEL, 2) == [0b111, 0]
@@ -604,7 +626,7 @@ async def test_n8_miso_in_the_cycle_that_acts_on_csn_high(dut):
     own[13] = 0x81                                       # the last pin shared by tiles 0 and 7
 
     async def host():
-        assert await spi.read(R_MCID, 3) == [8, 1, 0]
+        assert await spi.read(R_MCID, 3) == [8, 2, 0]
         await spi.write(R_OWN, own)
         for k in range(1, 15):
             got = await spi.read(R_OWN, k)

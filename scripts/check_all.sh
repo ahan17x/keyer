@@ -34,11 +34,11 @@ run "Icarus compile" iverilog -g2005 -I src -o /dev/null src/RM_IHPSG13_1P_512x1
 run "Serializer unit bench (test/ser_unit, no golden model)" bash test/ser_unit/run.sh
 
 if [ "${1:-}" != "quick" ]; then
-  run "cocotb (host interface + lockstep)" bash -c 'cd test && rm -f results.xml && make clean >/dev/null 2>&1; perl -e "alarm 3600; exec @ARGV" make > make.log 2>&1; grep -E "\*\* test|TESTS=" make.log; if [ ! -f results.xml ]; then echo "make did not produce results.xml; last lines of make.log:"; tail -25 make.log; exit 1; fi; grep -q "<failure" results.xml && exit 1; [ "$(grep -o "<testcase " results.xml | wc -l | tr -d " ")" = "92" ] && [ "$(grep -o "<skipped" results.xml | wc -l | tr -d " ")" = "3" ]'
+  run "cocotb (host interface + lockstep)" bash -c 'cd test && rm -f results.xml && make clean >/dev/null 2>&1; perl -e "alarm 3600; exec @ARGV" make > make.log 2>&1; grep -E "\*\* test|TESTS=" make.log; if [ ! -f results.xml ]; then echo "make did not produce results.xml; last lines of make.log:"; tail -25 make.log; exit 1; fi; grep -q "<failure" results.xml && exit 1; [ "$(grep -o "<testcase " results.xml | wc -l | tr -d " ")" = "98" ] && [ "$(grep -o "<skipped" results.xml | wc -l | tr -d " ")" = "3" ]'
   # The same suite with three tiles (make NCORES=3, D-069): every test passes
   # unchanged (reset gives tile 0 every pin, SEMANTICS 16.4) and the two
   # N = 3 tests of test_keyer_n.py, skipped above, run. Own log and results.
-  run "cocotb at NCORES=3 (three tiles)" bash -c 'cd test && rm -f results_n3.xml && make NCORES=3 COCOTB_RESULTS_FILE=results_n3.xml clean >/dev/null 2>&1; perl -e "alarm 3600; exec @ARGV" make NCORES=3 COCOTB_RESULTS_FILE=results_n3.xml > make_n3.log 2>&1; grep -E "\*\* test|TESTS=" make_n3.log; if [ ! -f results_n3.xml ]; then echo "make did not produce results_n3.xml; last lines of make_n3.log:"; tail -25 make_n3.log; exit 1; fi; grep -q "<failure" results_n3.xml && exit 1; [ "$(grep -o "<skipped" results_n3.xml | wc -l | tr -d " ")" = "1" ] && [ "$(grep -o "<testcase " results_n3.xml | wc -l | tr -d " ")" = "92" ]'
+  run "cocotb at NCORES=3 (three tiles)" bash -c 'cd test && rm -f results_n3.xml && make NCORES=3 COCOTB_RESULTS_FILE=results_n3.xml clean >/dev/null 2>&1; perl -e "alarm 3600; exec @ARGV" make NCORES=3 COCOTB_RESULTS_FILE=results_n3.xml > make_n3.log 2>&1; grep -E "\*\* test|TESTS=" make_n3.log; if [ ! -f results_n3.xml ]; then echo "make did not produce results_n3.xml; last lines of make_n3.log:"; tail -25 make_n3.log; exit 1; fi; grep -q "<failure" results_n3.xml && exit 1; [ "$(grep -o "<skipped" results_n3.xml | wc -l | tr -d " ")" = "1" ] && [ "$(grep -o "<testcase " results_n3.xml | wc -l | tr -d " ")" = "98" ]'
   # Eight tiles, the one test only that build can run (Q23, D-070): the front
   # end's MISO in the cycle that acts on CS_n high, with bit 7 of OWN set.
   run "cocotb at NCORES=8 (Q23)" bash -c 'cd test && rm -f results_n8.xml; perl -e "alarm 1800; exec @ARGV" make NCORES=8 COCOTB_TEST_MODULES=test_keyer_n COCOTB_TEST_FILTER=test_n8 COCOTB_RESULTS_FILE=results_n8.xml > make_n8.log 2>&1; grep -E "\*\* test|TESTS=" make_n8.log; [ -f results_n8.xml ] || { tail -25 make_n8.log; exit 1; }; grep -q "<failure" results_n8.xml && exit 1; grep -q "<skipped" results_n8.xml && exit 1; [ "$(grep -o "<testcase " results_n8.xml | wc -l | tr -d " ")" = "1" ]'
@@ -63,6 +63,14 @@ if [ "${1:-}" != "quick" ]; then
     fi
     run "formal: crossbar (N = 2, 3, 8)" bash -c 'cd formal && rm -rf xbar xbar_n2 xbar_n3 xbar_n8 && out=$(yowasp-sby -f xbar.sby 2>&1); echo "$out" | grep -E "DONE"; [ "$(echo "$out" | grep -c "DONE (PASS")" -eq 3 ]'
     run "formal: SEMANTICS 17 lineage, 0.7 tile against 0.6.1 (bmc + prove)" bash formal/lineage_s1.sh all
+    # SEMANTICS 18.4's first bullet with the front end in the proof: every
+    # PASS/LOOP enable 0 gives keyer-s0's pads (MISO excepted during reads
+    # of 0x73-0x75), the host unconstrained. abc pdr, about 1.5 min in all.
+    run "formal: crossbar v2 with every enable 0 equals keyer-s0 (N = 2, 3, 8)" bash -c 'cd formal && ./run_pdr.sh enoff.sby n2 n3 n8'
+    # SEMANTICS 18.5: front end + crossbar against keyer-s0's copies in
+    # formal/legacy_s0_xbar/ (byte-identical to src/ at 41acda6; compared
+    # when that commit is in the checkout). abc pdr, about 3 min in all.
+    run "formal: crossbar v2 lineage to keyer-s0 (N = 2, 3, 8)" bash -c 'cd formal && if git rev-parse -q --verify 41acda67^{commit} >/dev/null; then for f in keyer_front.v keyer_xbar.v; do git show 41acda67:src/$f | cmp -s - legacy_s0_xbar/$f || { echo "legacy_s0_xbar/$f differs from src/$f at 41acda6"; exit 1; }; done; fi; ./run_pdr.sh lineage.sby n2 n3 n8'
     run "formal: capture and replay (prove + cover)" bash -c 'cd formal && rm -rf capture_prove capture_cover && out=$(yowasp-sby -f capture.sby 2>&1); echo "$out" | grep -E "DONE"; [ "$(echo "$out" | grep -c "DONE (PASS")" -eq 2 ]'
     # ten tasks: stuff, crc_any (pdr), crc16, crc32, rt_nrzi, rt_manch (bmc), four covers
     run "formal: serializer (stuffing, CRC, round trip; prove + bmc + cover)" bash -c 'cd formal && out=$(./run_ser.sh 2>&1); echo "$out"; [ "$(echo "$out" | grep -c "^SER [a-z0-9_]* PASS$")" -eq 10 ]'

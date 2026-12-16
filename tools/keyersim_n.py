@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Keyer-N golden model: N tiles, the host front end and the pin crossbar.
 
-Written from docs/SEMANTICS.md section 16 (version 0.7; the tile host
-interface of 10.3 and 10.4 as 0.7 widens it, D-072) and DECISIONS D-062
-and D-070 alone, independently of the RTL in src/ (DECISIONS D-012).
+Written from docs/SEMANTICS.md sections 16 and 18 (version 0.8; the tile
+host interface of 10.3 and 10.4 as 0.7 widens it, D-072) and DECISIONS
+D-062, D-070, D-071 and D-073 alone, independently of the RTL in src/
+(DECISIONS D-012). The 0.6.1 front end (section 16 only) is kept,
+unchanged, in tools/legacy/keyersim_n_v061_xbar2.py, for the tests of 18.4
+and 18.5.
 Sections 1 to 15 describe one tile; each tile here is an instance of the single-tile model
 `keyersim.Machine`, unchanged. This file adds what section 16 adds and
 nothing in keyersim.py changes, so the single-tile model and every test of
@@ -11,20 +14,33 @@ it are untouched (that is why Keyer-N lives in its own file).
 
 One call to KeyerN.step() is one clock cycle c for the whole chip:
 
-  1. Pads during c (16.3), all combinational from registered state and the
-     external levels: the crossbar's uio and uo drive from the tiles' drive
-     state and `own`; uo[0] = the front end's MISO OR every tile's MISO;
-     uo[1] = OR of the tiles' IRQs. The uio pad level is the crossbar's
-     drive where its OE is set and `ext_uio` elsewhere (5.1).
-  2. Tile inputs (16.1): every tile gets that uio pad level and `ext_ui`
-     with ui[2] replaced by cs_k = CS_n | ~sel[k].
+  1. Pads during c (16.3, 18.2), all combinational from registered state
+     and the external levels: the crossbar's uio and uo drive from the
+     tiles' drive state, `own`, `pass` and the crossbar's own synchroniser
+     `xs` (18.1, pad(c - 2) of pins 0-15); uo[0] = the front end's MISO OR
+     every tile's MISO; uo[1] = OR of the tiles' IRQs. The uio pad level is
+     the crossbar's drive where its OE is set and `ext_uio` elsewhere (5.1).
+  2. Tile inputs (16.1, 18.3): every tile gets that uio pad level and
+     `ext_ui` with ui[2] replaced by cs_k = CS_n | ~sel[k] and, for each
+     enabled `loop[j]`, ui[3 + j] replaced by the crossbar's uo[q] of step 1.
   3. The host ports act on what their synchronisers show during c (10.1,
      10.2): read bytes are sampled from the state during c, write effects
      asserted during c are noted.
   4. Every tile steps (keyersim.Machine.step()).
   5. The host effects asserted during c land at its end (after the tiles'
-     commit, as keyersim's host_* calls do), the front end's `own` and
-     `sel` updates included, and the synchronisers shift.
+     commit, as keyersim's host_* calls do), the front end's `own`, `pass`,
+     `loop` and `sel` updates included, and the synchronisers shift (`xs`
+     takes the pads of step 1, pins 0-15: the uio pad levels and the ui
+     pads, never a looped-back value).
+
+No combinational loop (18.3 with 18.2). A tile's ui[3 + j] may be the
+crossbar's uo[q] of the same cycle, and uo[q] may be a pass-through, but
+uo[q] is a function of registered state only (the tiles' drive registers,
+the MISO flops, the IRQ conditions, `own`, `pass` and `xs`), and `xs`
+samples the pads, not what LOOP hands the tiles (18.1). So a pass-through
+uo[q] whose source is ui[3 + j], looped back to ui[3 + j], gives the tiles
+the outside pad of two cycles earlier; there is no path from a tile input
+to a pad or to another tile input without at least two flops.
 
 Host interface. keyersim.Machine has no SPI decoder: the cocotb lockstep
 harness mirrors the RTL host interface's pulses into it (SEMANTICS 13). The
@@ -36,7 +52,9 @@ the bit stream it sees (with cs_k) into the same host_* calls. Pass
 tile_hosts=False to leave the tiles' host effects to the caller (the
 lockstep harness, which reads them from the RTL per tile, sets
 `tiles[k].host_port_busy` and calls `tiles[k].host_*` between steps, exactly
-as for one tile); the tiles' MISO then counts as 0 in uo[0].
+as for one tile); the tiles' MISO then counts as `tile_miso` in uo[0]
+(0 unless the caller sets it before the step, from the RTL), which LOOP
+with q = 0 hands to the tiles.
 
 Where TileHost goes beyond what section 10 pins down, it says so in its
 docstring; nothing in the front end does.
@@ -49,12 +67,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import keyer_isa as isa  # noqa: E402
 from keyersim import IMEM_WORDS, M8, Machine  # noqa: E402
 
-FE_VERSION = 1                 # MCID byte 1, the front-end version (16.2)
+FE_VERSION = 2                 # MCID byte 1, the front-end version (16.2: 2 from 0.8)
 
-# front-end registers (16.2)
+# front-end registers (16.2, 18)
 R_CORESEL, R_IRQSRC, R_OWN, R_MCID = 0x70, 0x71, 0x72, 0x73
-FE_REGS = (R_CORESEL, R_IRQSRC, R_OWN, R_MCID)
+R_PASS, R_LOOP = 0x74, 0x75
+FE_REGS = (R_CORESEL, R_IRQSRC, R_OWN, R_MCID, R_PASS, R_LOOP)
 OWN_BYTES = 14
+PASS_BYTES = 14                # PASS data byte i: pass[pin(i)], 16.2's order (18)
+LOOP_BYTES = 5                 # LOOP data byte j: loop[j], input pin 11 + j = ui[3 + j] (18.3)
+PASS_EN, PASS_XOR, PASS_SRC = 0x80, 0x40, 0x0F    # pass[P] bit 7, bit 6, bits 3:0 (18.2)
+LOOP_EN, LOOP_Q = 0x80, 0x07                      # loop[j] bit 7, bits 2:0 (18.3)
 
 # tile registers (docs/isa.md section 6, SEMANTICS 10.3, 10.4)
 R_CTRL, R_STAT, R_PC0, R_PC1, R_IMEM_ADDR, R_IMEM_DATA = 0x00, 0x01, 0x02, 0x03, 0x04, 0x05
@@ -245,7 +268,9 @@ class SpiPort:
 
 
 class FrontEnd(SpiPort):
-    """The host front end of 16.2: CORESEL, IRQSRC, OWN and MCID."""
+    """The host front end of 16.2 and 18: CORESEL, IRQSRC, OWN, MCID, PASS
+    and LOOP. `pass_` has 24 entries by firmware pin (only OWN's 14 pins
+    are written), `loop` 5; every bit is stored as written (18)."""
 
     def __init__(self, chip):
         self.chip = chip
@@ -256,6 +281,8 @@ class FrontEnd(SpiPort):
         self.sel = 1                                  # tile 0 only
         self.own = [1 if p in OWN_PINS else 0 for p in range(24)]   # tile 0 owns every output
         self.held = None                              # CORESEL value waiting for CS_n high
+        self.pass_ = [0] * 24                         # 18: reset 0, section 16's crossbar
+        self.loop = [0] * LOOP_BYTES
 
     @property
     def mask(self):
@@ -278,6 +305,10 @@ class FrontEnd(SpiPort):
             return self.own[own_pin(k)] if k < OWN_BYTES else 0
         if reg == R_MCID:
             return (self.chip.n, FE_VERSION)[k] if k < 2 else 0
+        if reg == R_PASS:
+            return self.pass_[own_pin(k)] if k < PASS_BYTES else 0
+        if reg == R_LOOP:
+            return self.loop[k] if k < LOOP_BYTES else 0
         return 0                                      # not a front-end register: MISO stays 0
 
     def write_byte(self, reg, k, byte):
@@ -285,6 +316,10 @@ class FrontEnd(SpiPort):
             self.held = byte & self.mask
         elif reg == R_OWN and k < OWN_BYTES:
             self.own[own_pin(k)] = byte & self.mask
+        elif reg == R_PASS and k < PASS_BYTES:
+            self.pass_[own_pin(k)] = byte & M8           # unused bits stored too (18)
+        elif reg == R_LOOP and k < LOOP_BYTES:
+            self.loop[k] = byte & M8
 
 
 class TileHost(SpiPort):
@@ -441,7 +476,7 @@ class TileHost(SpiPort):
 # ---------------------------------------------------------------- the chip
 
 class KeyerN:
-    """Keyer-N (SEMANTICS 16): `n` tiles, the host front end, the crossbar.
+    """Keyer-N (SEMANTICS 16, 18): `n` tiles, the host front end, the crossbar.
 
     Inputs, set before each step(): `ext_ui` (ui[7:0]: SCK, MOSI, CS_n in
     bits 0-2, firmware inputs in 3-7) and `ext_uio` (the external level on
@@ -451,8 +486,11 @@ class KeyerN:
     ui, uo[7:2]; bits 16 and 17 read 0 as in Machine.pad()) for the
     protocol models. Per tile: `tiles[k]` (a keyersim.Machine, every
     attribute of SEMANTICS 13), `tiles[k].level()`, and `tile_ui(k)`,
-    `tile_cs(k)`. Front end: `sel`, `own` (24 entries, by firmware pin),
-    `irqsrc()`, `fe`."""
+    `tile_cs(k)`. Front end: `sel`, `own` and `pass_` (24 entries, by
+    firmware pin), `loop` (5 entries), `irqsrc()`, `fe`. Crossbar: `xs()`
+    (its synchroniser, 18.1), `passed(P)` (18.2). With tile_hosts=False,
+    `tile_miso` is the OR of the tiles' MISO for the coming cycle, set by
+    the caller (16.2's uo[0] and 18.3's q = 0)."""
 
     def __init__(self, n=2, trace=False, tile_hosts=True):
         if not 1 <= n <= 8:
@@ -464,6 +502,7 @@ class KeyerN:
         self.fe = FrontEnd(self)
         self.ext_ui = 0x04                 # CS_n parked high
         self.ext_uio = 0xFF                # pull-ups
+        self.tile_miso = 0                 # tile_hosts=False: the tiles' MISO, from the caller
         self.reset()
 
     def reset(self):
@@ -474,6 +513,8 @@ class KeyerN:
         for h in self.hosts:
             h.reset()
         self.fe.reset()
+        self._xs1 = 0                      # pad(c - 1), pins 0-15 (18.1)
+        self._xs2 = 0                      # pad(c - 2): xs(c)
         self.pad_events = []
         self._last_pads = self.pads()
 
@@ -486,6 +527,19 @@ class KeyerN:
     def own(self):
         return self.fe.own
 
+    @property
+    def pass_(self):
+        return self.fe.pass_
+
+    @property
+    def loop(self):
+        return self.fe.loop
+
+    def xs(self):
+        """The crossbar's synchroniser during the coming cycle (18.1):
+        xs(c)[s] = pad(c - 2)[s] for pins 0-15, 0 in cycles 0 and 1."""
+        return self._xs2
+
     def irqsrc(self):
         """IRQSRC: bit k = uo_k[1] during the coming cycle."""
         v = 0
@@ -493,11 +547,31 @@ class KeyerN:
             v |= t.irq() << t.k
         return v
 
-    # -- crossbar (16.3)
+    # -- crossbar (16.3, 18.2)
+    def passed(self, pin):
+        """18.2: output pin `pin` (0-7 or 18-23) is passed through: PASS
+        enabled and at most one owner (a shared pin ignores PASS)."""
+        return bool(self.fe.pass_[pin] & PASS_EN) and bin(self.fe.own[pin]).count("1") <= 1
+
+    def _pass_bit(self, pin, owner_bit):
+        """xs(c)[src] XOR b(c) of 18.2 for a passed-through pin; owner_bit(t)
+        is tile t's output bit for the pin (uio_out_k[p] or uo_k[q])."""
+        cfg = self.fe.pass_[pin]
+        v = (self._xs2 >> (cfg & PASS_SRC)) & 1
+        if cfg & PASS_XOR:
+            owners = [t for t in self.tiles if self.fe.own[pin] >> t.k & 1]
+            if len(owners) == 1:
+                v ^= owner_bit(owners[0])
+        return v
+
     def _xbar_uio(self):
         out = oe = 0
         for p in range(8):
             bit = 1 << p
+            if self.passed(p):                     # 18.2: driven, the owner's uio_oe_k ignored
+                oe |= bit
+                out |= self._pass_bit(p, lambda t: (t.uio_out >> p) & 1) << p
+                continue
             owners = [t for t in self.tiles if self.fe.own[p] >> t.k & 1]
             if len(owners) == 1:
                 t = owners[0]
@@ -512,12 +586,17 @@ class KeyerN:
         uo = 0
         for q in range(2, 8):
             bit = 1 << q
+            if self.passed(q + 16):                # 18.2
+                uo |= self._pass_bit(q + 16, lambda t: (t.uo_out >> q) & 1) << q
+                continue
             owners = [t for t in self.tiles if self.fe.own[q + 16] >> t.k & 1]
             if owners and all(t.uo_out & bit for t in owners):
                 uo |= bit
         miso = self.fe.miso()
         for h in self.hosts:
             miso |= h.miso()
+        if not self.tile_hosts:
+            miso |= self.tile_miso & 1
         irq = 0
         for t in self.tiles:
             irq |= t.irq()
@@ -553,8 +632,23 @@ class KeyerN:
         """cs_k = CS_n | ~sel[k] during the coming cycle (16.1)."""
         return ((self.ext_ui >> 2) | ~(self.fe.sel >> k)) & 1
 
+    def _looped_ui(self, ui, uo):
+        """ui[7:0] with ui[3 + j] replaced by uo[q] for every enabled
+        loop[j] (18.3); ui[0..2] are never looped back. `uo` is a
+        callable giving the crossbar's uo, evaluated only if a loop is on."""
+        if not any(cfg & LOOP_EN for cfg in self.fe.loop):
+            return ui & M8
+        uo = uo()
+        for j, cfg in enumerate(self.fe.loop):
+            if cfg & LOOP_EN:
+                b = 1 << (3 + j)
+                ui = (ui & ~b) | (((uo >> (cfg & LOOP_Q)) & 1) << (3 + j))
+        return ui & M8
+
     def tile_ui(self, k):
-        return (self.ext_ui & 0xFB & M8) | (self.tile_cs(k) << 2)
+        """Tile k's ui input during the coming cycle (16.1, 18.3)."""
+        ui = self._looped_ui(self.ext_ui & M8, self._xbar_uo)
+        return (ui & 0xFB) | (self.tile_cs(k) << 2)
 
     @property
     def cyc(self):
@@ -566,10 +660,12 @@ class KeyerN:
         c = self.cycle
         ui = self.ext_ui & M8
         lvl = self.uio_level()
+        pad16 = lvl | (ui << 8)                    # pads of pins 0-15 during c (18.1)
+        tui = self._looped_ui(ui, self._xbar_uo)    # 18.3: uo of this same cycle
         spi = (ui & 1, (ui >> 1) & 1, (ui >> 2) & 1)
         cs = [self.tile_cs(k) for k in range(self.n)]
         for k, t in enumerate(self.tiles):
-            t.ext_ui = (ui & 0xFB) | (cs[k] << 2)
+            t.ext_ui = (tui & 0xFB) | (cs[k] << 2)
             t.ext_uio = self.ext_uio & M8
             t.pad_uio = lvl
         self.fe.act(c)
@@ -582,6 +678,7 @@ class KeyerN:
         self.fe.shift(spi)
         for k, h in enumerate(self.hosts):
             h.shift((spi[0], spi[1], cs[k]))
+        self._xs2, self._xs1 = self._xs1, pad16
         self.cycle = c + 1
         now = self.pads()
         if now != self._last_pads:

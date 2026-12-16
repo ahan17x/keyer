@@ -59,6 +59,28 @@ R_CR_CTRL, R_CAP_CFG, R_CAP_BUF, R_REP_CFG, R_REP_BUF, R_CR_COUNT = 0x11, 0x12, 
 # Keyer-N host front end (SEMANTICS 16.2); a single-tile chip ignores them (reads 0)
 R_CORESEL, R_IRQSRC, R_OWN, R_MCID = 0x70, 0x71, 0x72, 0x73
 OWN_BYTES = 14          # OWN data byte i: pin i (uio[i]) for i < 8, pin 10 + i (uo[i - 6]) for 8..13
+# crossbar v2 (SEMANTICS 18, front-end version 2): a version-1 front end and a
+# single-tile chip ignore them (writes) and read 0
+R_PASS, R_LOOP = 0x74, 0x75
+PASS_BYTES = 14         # PASS data byte i: the same pin as OWN data byte i
+LOOP_BYTES = 5          # LOOP data byte j: input pin 11 + j (ui[3 + j])
+
+
+def pass_byte(src, xor=False, enable=True):
+    """A PASS byte (SEMANTICS 18.2): the pin shows input pin `src` (0-15:
+    uio 0-7, ui 0-7) two cycles late, XORed with its exclusive owner's
+    output bit if `xor`. A shared pin ignores it."""
+    if not 0 <= src <= 15:
+        raise KeyerError("PASS source is an input pin 0-15, not %r" % (src,))
+    return (0x80 if enable else 0) | (0x40 if xor else 0) | src
+
+
+def loop_byte(q, enable=True):
+    """A LOOP byte (SEMANTICS 18.3): every tile reads uo[q] (q 0-7; 0 MISO,
+    1 IRQ) in place of the ui pad."""
+    if not 0 <= q <= 7:
+        raise KeyerError("LOOP source is uo 0-7, not %r" % (q,))
+    return (0x80 if enable else 0) | q
 
 FIFO_DEPTH = 16
 # The chip's core clock, the transports' default: the clock it is hardened at
@@ -796,12 +818,33 @@ class KeyerHost:
             await self.write(R_OWN, [b & 0xFF for b in owners])
         return await self.read(R_OWN, OWN_BYTES)
 
+    async def passthru(self, cfg=None):
+        """Write (if given) and read PASS (SEMANTICS 18.2): a list of up to
+        14 bytes in OWN's order (pass_byte() builds one); a shorter list
+        leaves the later pins as they are. Front-end version 2."""
+        if cfg is not None:
+            if len(cfg) > PASS_BYTES:
+                raise KeyerError("PASS has %d bytes" % PASS_BYTES)
+            await self.write(R_PASS, [b & 0xFF for b in cfg])
+        return await self.read(R_PASS, PASS_BYTES)
+
+    async def loop(self, cfg=None):
+        """Write (if given) and read LOOP (SEMANTICS 18.3): up to 5 bytes,
+        entry j for ui[3 + j] (loop_byte() builds one); a shorter list
+        leaves the later inputs as they are. Front-end version 2."""
+        if cfg is not None:
+            if len(cfg) > LOOP_BYTES:
+                raise KeyerError("LOOP has %d bytes" % LOOP_BYTES)
+            await self.write(R_LOOP, [b & 0xFF for b in cfg])
+        return await self.read(R_LOOP, LOOP_BYTES)
+
     async def irqsrc(self):
         """Bit k = tile k's IRQ."""
         return (await self.read(R_IRQSRC, 1))[0]
 
     async def mcid(self):
-        """(N, front-end version). A single-tile chip reads (0, 0)."""
+        """(N, front-end version: 1 = SEMANTICS 16, 2 = with PASS and
+        LOOP, section 18). A single-tile chip reads (0, 0)."""
         b = await self.read(R_MCID, 2)
         return b[0], b[1]
 
@@ -1369,6 +1412,9 @@ are decimal:
   mcid                       number of tiles and front-end version
   coresel [MASK]             set (and print) the tile select, bit k = tile k
   own [MASK ...]             set (and print) the owners of pins 0-7, 18-23
+  pass [BYTE ...]            set (and print) PASS, in own's order: 80 enable,
+                             40 XOR with the owner's bit, low 4 bits the source pin 0-15
+  loop [BYTE ...]            set (and print) LOOP for ui3..ui7: 80 enable, low 3 bits uo q
   irqsrc                     which tiles raise IRQ (bit k = tile k)
 """
 
@@ -1498,6 +1544,10 @@ async def command(host, argv):
         return "coresel %02X" % await host.coresel(num(args[0]) if args else None)
     if cmd == "own":
         return "own " + " ".join("%02X" % b for b in await host.own([num(a) for a in args] if args else None))
+    if cmd == "pass":
+        return "pass " + " ".join("%02X" % b for b in await host.passthru([num(a) for a in args] if args else None))
+    if cmd == "loop":
+        return "loop " + " ".join("%02X" % b for b in await host.loop([num(a) for a in args] if args else None))
     if cmd == "irqsrc":
         return "irqsrc %02X" % await host.irqsrc()
     if cmd == "id":

@@ -207,6 +207,31 @@ Would miss: a behaviour outside the constraint (programs above word 255
 are covered by the model tests and lockstep, not by lineage); anything
 outside the tile.
 
+### 6b. Lineage of stage 2 (crossbar v2, D-071)
+
+Stage 2 changes the front end and the crossbar only (the tiles are
+unchanged: `check_frozen` passes). The constraint is SEMANTICS 18.5: the
+host never addresses 0x74 or 0x75, and no read of MCID clocks a rising SCK
+edge of its second byte. `formal/lineage.sby` (N = 2, 3, 8) runs the 0.8
+`keyer_front` and `keyer_xbar`, wired as the top wires them, beside
+keyer-s0's (`formal/legacy_s0_xbar/`, byte-identical to `src/` at 41acda6
+on branch `multi`; check_all compares them) on the same inputs, with the
+pads and every tile output free, and proves under that constraint, read
+at the SPI pins with 10.1's timing, that the pads, every tile's `ui_in`,
+`sel` and `own` are equal in every cycle (PDR, unbounded; 38 s, 46 s and
+98 s). Weakening either assumption gives a counterexample.
+`formal/enoff.sby` proves 18.4's first bullet with the host unconstrained:
+in every cycle in which every PASS and LOOP enable is 0 the same signals
+equal keyer-s0's, MISO excepted while a read of 0x73 to 0x75 is acted on.
+`formal/xbar.sby` proves 18.4's pass-through, sharing and
+non-interference properties (k-induction, depth 3, a full proof: the
+crossbar's only state is two-cycle shift registers). Simulation:
+`test/test_xbar2.py` (latency 2 for every pin pair, XOR, LOOP for every
+j and q, two lockstep tests against the model). Each proof fails on a
+deliberately broken crossbar (one UNKNOWN, not a pass). Not proved: the
+crossbar at N = 1 (z3 did not finish in 5 minutes; the shipped
+design is N = 2 or 3).
+
 ### 7. Gate level
 
 The `gl_test` job simulates the hardened netlist with the PDK cell models
