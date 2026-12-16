@@ -1085,10 +1085,10 @@ with master and `rtl-freeze` as the fallback (HANDOFF lists the steps).
   byte by byte, BUGS 105), ID version 4. config.json: macro name only.
 - Lineage: `formal/lineage_s1.sh` proves the 0.7 tile cycle-identical to
   branch multi's (`formal/legacy_s0/`) under SEMANTICS 17 (D-074) plus
-  A6 (spec question Q33): BMC 24 and k-induction (k = 1) PASS, about
+  A6 (spec question Q36): BMC 24 and k-induction (k = 1) PASS, about
   4 min; `selftest` mutations FAIL. tb.v `LINEAGE` runs the 0.6.1 tile
   beside the 0.7 one in every cocotb test inside 17.
 - BUGS 104 (Icarus `@*` and a function reading module scope), 105.
-  Spec questions Q33 to Q35.
+  Spec questions Q36 to Q38.
 - FPGA (Tang Primer 25K, N = 2): 9,273 LUT4, 2,548 DFF, 10 of 56 BSRAM,
   62.4 MHz (50 required).

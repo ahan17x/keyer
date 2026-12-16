@@ -49,7 +49,7 @@ tile; each is at most as strong as the text of 17):
       MISO while fl is set: "MISO compared where the host samples it".
   A4  17.4: the capture produces at most 255 entries (cap_n[8] = 0).
   A5  a reset (rst_n low) in the first cycle.
-  A6  not in 17 (spec question Q33): 10.3 writes CAP_BUF / REP_BUF byte by
+  A6  not in 17 (spec question Q36): 10.3 writes CAP_BUF / REP_BUF byte by
       byte, 0.6.1 wrote base and length together after byte 1. So a
       CAP_BUF / REP_BUF write has both bytes 0 and 1 (CS_n does not rise
       and no other command starts between them), and the engine does not
@@ -288,7 +288,7 @@ def main():
     w("        assume(!(h_a8 && h_reg == 7'h05 && %s && !%s));" % (np["u_host.byte_done"], np["u_host.cmd_phase"]))
     w("        assume(!((%s || %s) && %s == 2'd2 && %s[1:0] != 2'd0));" % (
         np["u_host.cap_buf_we"], np["u_host.rep_buf_we"], np["u_host.buf_idx"], np["u_host.cap_buf_val"]))
-    w("        // A6 (Q33): a CAP_BUF / REP_BUF write has bytes 0 and 1, and the")
+    w("        // A6 (Q36): a CAP_BUF / REP_BUF write has bytes 0 and 1, and the")
     w("        // engine does not use that base between them")
     w("        assume(!((wcap || wrep) && (%s || !%s)));" % (np["u_host.cmd_done"], np["u_host.active"]))
     w("        assume(!((%s || %s) && %s == 2'd0 && (%s == 8'd0 || !%s)));" % (

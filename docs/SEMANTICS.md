@@ -1101,7 +1101,10 @@ samples it (10.2), under this constraint:
    a replay length of 0, the last capture's count). An IMEM_DATA transfer
    that ends exactly at word 255 leaves the address at 256 (0 in 0.6.1):
    IMEM_ADDR is written again before the next IMEM_ADDR read or IMEM_DATA
-   transfer.
+   transfer. A CAP_BUF or REP_BUF write carries bytes 0 and 1 in one
+   transaction and is not made while the capture (CAP_BUF) or the replay
+   (REP_BUF) is running: 0.7 writes them byte by byte (10.3), 0.6.1
+   wrote base and length together when byte 1 completed (Q17, D-077).
 3. **Host reads of CAP_BUF, REP_BUF and CR_COUNT take at most two
    bytes** (their read pattern now has period 4, with bit 8 in the third
    byte), and **no host read takes the second byte of ID**, the ISA

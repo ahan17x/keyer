@@ -714,7 +714,7 @@ the one 256-word image, ends with `RET`.
 
 ## 2026-12-16 (RTL, SEMANTICS v0.7 with D-074)
 
-### Q33. CAP_BUF / REP_BUF written byte by byte, against section 17
+### Q36. CAP_BUF / REP_BUF written byte by byte, against section 17
 
 10.3 now writes CAP_BUF and REP_BUF byte by byte: byte 0 `base <= {0,
 byte}`, byte 1 `len <= {0, byte}`, byte 2 the two bit 8s. 0.6.1 wrote base
@@ -733,7 +733,10 @@ exactly this (A6 in `formal/lineage/gen.py`); `keyerhost` and
 "written together after byte 1" for bytes 0 and 1 in 0.7, contradicts the
 10.3 table and the model, so it is not what the RTL does.
 
-### Q34. Section 13: the RTL names for the byte-level host pulses
+
+**Settled 2026-12-16 (D-077):** the proposal is taken (D-077): 0.7 keeps 10.3's byte-by-byte writes, which reverses Q17's "written together when byte 1 completes" for CAP_BUF and REP_BUF only; 17.2 gains the rule A6 assumes.
+
+### Q37. Section 13: the RTL names for the byte-level host pulses
 
 13 lists `u_host.pc_we .pc_val .cap_buf_we .cap_buf_val .rep_buf_we
 .rep_buf_val` with the model calls `host_set_pc(tid, pc)` and
@@ -746,7 +749,10 @@ mirrors them with the model's byte methods (`host_pc_byte`,
 `host_cap_buf_byte`, `host_rep_buf_byte`, Q31). **Proposed:** 13 lists
 `pc_hi` and `buf_idx` and names the byte methods.
 
-### Q35. Test images of 512 words
+
+**Settled 2026-12-16 (D-077):** accepted: `u_host.pc_hi` and `u_host.buf_idx` are RTL names for the harness; section 13 lists the model's observability names only.
+
+### Q38. Test images of 512 words
 
 `keyerasm.to_list` now pads to 512 words. A test that loads such an image
 from word 0 transfers words 256 to 511 (outside 17.2) and, through the
@@ -756,3 +762,6 @@ explicitly (`test/test.py` `IMAGE_WORDS`, `test/test_keyer_n.py`); programs
 that use words 256 and up are in `test/test_s1.py`. Not a spec change;
 noted because a 512-word default is now the normal image for the host
 tools.
+
+
+**Settled 2026-12-16 (D-077):** accepted: test helpers pass the size they mean (256 for images compared with the 0.6.1 tile); `keyerhost`'s ID and 3-byte reads are outside 17.3, so those driver tests run with the 0.6.1 comparison off, as written.

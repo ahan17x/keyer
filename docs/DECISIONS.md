@@ -2033,3 +2033,22 @@ D-072 said existing firmware stays valid. It was not true for
 JMPR taking `rs[7:0]` (BUGS 103). Fixed in the firmware (`LDI r3, TABLE`;
 same slots, words 0x2C to 0x2E), which passes its 36 tests on both
 models. Every other fw image is the same word for word up to 255.
+
+## D-077 2026-12-16 Claude, under D-071: CAP_BUF and REP_BUF written byte by byte in 0.7
+
+SEMANTICS 0.7's 10.3 table (D-072) writes CAP_BUF and REP_BUF byte by
+byte (byte 0 base, byte 1 length, byte 2 the bit 8s). 0.6.1 wrote base and
+length together when byte 1 completed (spec-questions Q17, as the frozen
+RTL chose). The 0.7 model and RTL were written separately from the table
+and agree on byte by byte; the stage-1 RTL subagent found the change from
+0.6.1 (BUGS 105, Q36). Kept: it is what the table says, both sides
+implement it, it is cheaper (no held byte, one pulse per byte), and the
+only hosts (`keyerhost`, the cocotb driver) send both bytes. This reverses
+Q17 for CAP_BUF and REP_BUF; CAP_CFG keeps Q17. The lineage constraint
+gains the rule the proof (`formal/lineage_s1.sh`, A6) assumes: such a
+write carries bytes 0 and 1 and is not made while the engine using it
+runs (SEMANTICS 17.2). Rejected: restoring Q17's behaviour in 0.7 (a held
+byte and a second write path, and both sides redone).
+
+Stage 1's lineage proof: `formal/lineage_s1.sh all`, BMC 24 and
+k-induction (k = 1), a full proof over all 228 flops of the 0.6.1 tile.

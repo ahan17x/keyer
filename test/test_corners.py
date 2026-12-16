@@ -122,7 +122,7 @@ async def test_two_byte_registers_take_exactly_two_bytes(dut):
     byte 0 sets base and clears its bit 8, byte 1 sets the length and clears
     its bit 8, byte 2 sets both bit 8s (bits 7:2 ignored), later bytes are
     ignored. A one-byte write and a third byte leave the lineage constraint
-    (17.2, and Q33 for one byte), so the comparison with the 0.6.1 tile is
+    (17.2, and Q36 for one byte), so the comparison with the 0.6.1 tile is
     off."""
     from keyer_tb import R_CAP_BUF, R_CAP_CFG, R_REP_BUF
     pads = await start(dut)
