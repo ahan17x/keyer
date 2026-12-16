@@ -118,6 +118,11 @@
   "RUN_POST_GRT_DESIGN_REPAIR": 1,
   "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 30,
   "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 30,
+  "//": "D-076: buffer any wire over 150 um in both design repairs (default 0: off). Run 49701370194 left one slew",
+  "//": "violation per SRAM, A_REN (0.757 ns against 0.595 at the slow corner), driven by a nor2_1 170 to 250 um away;",
+  "//": "every other slew and cap violation was gone. LibreLane 3.1.0rc1 has no placement-region variable.",
+  "DESIGN_REPAIR_MAX_WIRE_LENGTH": 150,
+  "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 150,
 
   "//": "D-055 attempt 2: no PNR_CORNERS. In LibreLane 3.1.0rc1 the resizer steps use RSZ_CORNERS or STA_CORNERS and",
   "//": "CTS uses CTS_CORNERS or STA_CORNERS, so they repair at all three corners by default; PNR_CORNERS feeds the other",
