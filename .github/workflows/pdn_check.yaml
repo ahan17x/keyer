@@ -1,0 +1,149 @@
+# Power-grid connectivity check of finished gds runs (D-067, scripts/pdn_check.py).
+# Our own workflow (not from the template). It reads a gds run's GDS_logs
+# artifact and changes nothing in the run or the repository.
+#
+# On push (when the check itself or its list of runs changes) it checks every
+# run in scripts/pdn_check_runs.json; by hand, the run ids given.
+name: pdn_check
+
+on:
+  push:
+    paths:
+      - '.github/workflows/pdn_check.yaml'
+      - 'scripts/pdn_check*'
+  workflow_dispatch:
+    inputs:
+      run_ids:
+        description: "gds run ids, JSON list (empty = scripts/pdn_check_runs.json)"
+        default: ""
+
+jobs:
+  runs:
+    runs-on: ubuntu-24.04
+    outputs:
+      ids: ${{ steps.ids.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ids
+        run: |
+          ids='${{ github.event.inputs.run_ids }}'
+          [ -n "$ids" ] || ids=$(jq -c '[.[] | .run | tostring]' scripts/pdn_check_runs.json)
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+
+  pdn_check:
+    needs: runs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        run: ${{ fromJSON(needs.runs.outputs.ids) }}
+    env:
+      IMAGE: ghcr.io/librelane/librelane:3.1.0rc1
+      GH_TOKEN: ${{ github.token }}
+      OUT: ${{ github.workspace }}/pdn_check_out
+    steps:
+      - name: The gds run's commit
+        id: run
+        run: |
+          sha=$(gh api repos/${{ github.repository }}/actions/runs/${{ matrix.run }} -q .head_sha)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "gds run ${{ matrix.run }} at $sha"
+
+      # the run's own sources at the workspace root, so every path in its
+      # step configs (/home/runner/work/keyer/keyer/...) resolves; this check
+      # from the commit that started the workflow, beside it
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.run.outputs.sha }}
+      - uses: actions/checkout@v4
+        with:
+          path: .pdn_checker
+
+      - name: Download the run's GDS_logs
+        run: gh run download ${{ matrix.run }} -R ${{ github.repository }} -n GDS_logs -D .
+
+      - name: LibreLane, gdstk and the run's PDK
+        run: |
+          pip install -q librelane==3.1.0rc1 gdstk
+          pdk=$(grep -ohE 'ciel/ihp-sg13/versions/[0-9a-f]{40}' runs/wokwi/*-openroad-stapostpnr/config.json | head -1 | sed 's|.*/||')
+          echo "PDK version $pdk"
+          ciel enable --pdk-family ihp-sg13 "$pdk"
+          docker pull -q $IMAGE
+
+      - name: Inputs
+        run: |
+          mkdir -p $OUT
+          python3 .pdn_checker/scripts/pdn_check_step.py runs/wokwi $OUT/swapped.odb $OUT/ir_swapped | tee $OUT/inputs.txt
+          last=$(ls -d runs/wokwi/[0-9]*-* | sort -t- -k1,1n | while read d; do [ -f $d/state_out.json ] && echo $d; done | tail -1)
+          echo "FINAL_ODB=$(jq -r .odb $last/state_out.json)" >> "$GITHUB_ENV"
+          cp $OUT/ir_swapped/config.json $OUT/ir_original_config.json
+          jq --arg o "$(jq -r .odb $last/state_out.json)" '.odb = $o' $OUT/ir_swapped/state_in.json > $OUT/ir_original_state.json
+          jq '.odb = "'$OUT'/broken.odb"' $OUT/ir_swapped/state_in.json > $OUT/ir_broken_state.json
+          echo "final ODB: $(jq -r .odb $last/state_out.json)"
+
+      - name: OpenROAD.IRDropReport on the run as it is (informative; the waiver of D-065 is for its failure)
+        continue-on-error: true
+        run: |
+          docker run --rm --user $(id -u):$(id -g) -v /home/runner:/home/runner -w $PWD -e PDK_ROOT=/home/runner/.ciel $IMAGE \
+            python3 -m librelane.steps run --id OpenROAD.IRDropReport -c $OUT/ir_original_config.json \
+              -i $OUT/ir_original_state.json -o $OUT/ir_original 2>&1 | tee $OUT/ir_original.log
+          grep -h "PSM-00" $OUT/ir_original.log | sort | uniq -c | sort -rn | head -20 || true
+
+      - name: Pass 1, PSM's check of the final ODB, classified
+        run: |
+          docker run --rm --user $(id -u):$(id -g) -v /home/runner:/home/runner -w $PWD -e PDK_ROOT=/home/runner/.ciel \
+            -e PDN_CHECK_ODB=$FINAL_ODB -e PDN_CHECK_MODE=check -e PDN_CHECK_DIR=$OUT $IMAGE \
+            openroad -exit -no_splash .pdn_checker/scripts/pdn_check.tcl 2>&1 | tee $OUT/psm.log
+          cat $OUT/VPWR-psm.rpt $OUT/VGND-psm.rpt 2>/dev/null | head -60 || true
+          python3 .pdn_checker/scripts/pdn_check.py classify --psm $OUT/psm.log \
+            --lef macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.lef \
+            --gds macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.gds \
+            --out-lef $OUT/RM_IHPSG13_1P_256x16_c2_bm_bist_pdncheck.lef --json $OUT/pass1.json | tee $OUT/pass1.txt
+
+      - name: Pass 2, LibreLane's IRDropReport with the waived OBS rectangles removed
+        run: |
+          D="docker run --rm --user $(id -u):$(id -g) -v /home/runner:/home/runner -w $PWD -e PDK_ROOT=/home/runner/.ciel"
+          $D -e PDN_CHECK_ODB=$FINAL_ODB -e PDN_CHECK_MODE=swap -e PDN_CHECK_MACRO=RM_IHPSG13_1P_256x16_c2_bm_bist \
+             -e PDN_CHECK_LEF=$OUT/RM_IHPSG13_1P_256x16_c2_bm_bist_pdncheck.lef -e PDN_CHECK_OUT=$OUT/swapped.odb $IMAGE \
+             openroad -exit -no_splash .pdn_checker/scripts/pdn_check.tcl 2>&1 | tee $OUT/swap.log
+          test -f $OUT/swapped.odb
+          $D $IMAGE python3 -m librelane.steps run --id OpenROAD.IRDropReport -c $OUT/ir_swapped/config.json \
+             -i $OUT/ir_swapped/state_in.json -o $OUT/ir_swapped/step 2>&1 | tee $OUT/ir_swapped.log || true
+          cat $OUT/ir_swapped/step/irdrop.rpt 2>/dev/null || true
+          python3 .pdn_checker/scripts/pdn_check.py verify --log $OUT/ir_swapped.log --json $OUT/pass2.json | tee $OUT/pass2.txt
+
+      - name: The check's own test, one VPWR rail cut off (pass 2 must fail)
+        run: |
+          D="docker run --rm --user $(id -u):$(id -g) -v /home/runner:/home/runner -w $PWD -e PDK_ROOT=/home/runner/.ciel"
+          $D -e PDN_CHECK_ODB=$FINAL_ODB -e PDN_CHECK_MODE=break -e PDN_CHECK_MACRO=RM_IHPSG13_1P_256x16_c2_bm_bist \
+             -e PDN_CHECK_LEF=$OUT/RM_IHPSG13_1P_256x16_c2_bm_bist_pdncheck.lef -e PDN_CHECK_OUT=$OUT/broken.odb $IMAGE \
+             openroad -exit -no_splash .pdn_checker/scripts/pdn_check.tcl 2>&1 | tee $OUT/break.log
+          $D $IMAGE python3 -m librelane.steps run --id OpenROAD.IRDropReport -c $OUT/ir_swapped/config.json \
+             -i $OUT/ir_broken_state.json -o $OUT/ir_broken 2>&1 | tee $OUT/ir_broken.log || true
+          if python3 .pdn_checker/scripts/pdn_check.py verify --log $OUT/ir_broken.log | tee $OUT/broken.txt; then
+            echo "::error::pass 2 passed a grid with a rail cut off: the check is broken"; exit 1
+          fi
+          echo "pass 2 refused the broken grid, as it must"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### pdn_check, gds run ${{ matrix.run }} (${{ steps.run.outputs.sha }})"
+            for f in pass1.txt pass2.txt broken.txt; do [ -f $OUT/$f ] && { echo '```'; cat $OUT/$f; echo '```'; }; done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdn_check_${{ matrix.run }}
+          path: |
+            pdn_check_out/*.txt
+            pdn_check_out/*.log
+            pdn_check_out/*.json
+            pdn_check_out/*.rpt
+            pdn_check_out/*.lef
+            pdn_check_out/ir_*/step/irdrop.rpt
+            pdn_check_out/ir_*/step/*.log
+            pdn_check_out/ir_original/*.log
