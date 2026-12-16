@@ -7,8 +7,20 @@ D-062, D-070, D-071 and D-073 alone, independently of the RTL in src/
 (DECISIONS D-012). The 0.6.1 front end (section 16 only) is kept,
 unchanged, in tools/legacy/keyersim_n_v061_xbar2.py, for the tests of 18.4
 and 18.5.
-Sections 1 to 15 describe one tile; each tile here is an instance of the single-tile model
-`keyersim.Machine`, unchanged. This file adds what section 16 adds and
+
+Program memory per tile (section 19, version 0.10, D-083, D-085): KeyerN
+takes `mem512`, one bit per tile, as the top's `MEM512` parameter (default
+every bit 1). Tile k with bit k = 1 is the 512-word tile below (`Tile`,
+`TileHost`); with bit k = 0 it is keyer-s0's 256-word tile
+(keyersim_s0.Tile256 and keyersim_s0.TileHost256: the 0.6.1 models of
+tools/legacy/, loaded with ISA version 3 and Q17's two-byte writes). The
+front end and the crossbar do not depend on it (section 19). Every tile has
+`mem_words` (512 or 256), which also says which host_* API it has (the
+0.6.1 tile has no byte-level methods; keyersim_s0's docstring).
+
+Sections 1 to 15 describe one tile; each 512-word tile here is an instance of the
+single-tile model `keyersim.Machine`, unchanged (a 256-word tile, of keyer-s0's
+`Machine`, above). This file adds what section 16 adds and
 nothing in keyersim.py changes, so the single-tile model and every test of
 it are untouched (that is why Keyer-N lives in its own file).
 
@@ -104,6 +116,8 @@ class Tile(Machine):
     (the uio pad level during the coming cycle) and `ext_ui` (with cs_k in
     bit 2) before every step. Pins 16-23 still read the tile's own drive,
     as in Machine (5.2, 16.1)."""
+
+    mem_words = IMEM_WORDS     # 512 (section 19); keyersim_s0.Tile256 has 256
 
     def __init__(self, k, trace=False):
         self.k = k
@@ -476,7 +490,7 @@ class TileHost(SpiPort):
 # ---------------------------------------------------------------- the chip
 
 class KeyerN:
-    """Keyer-N (SEMANTICS 16, 18): `n` tiles, the host front end, the crossbar.
+    """Keyer-N (SEMANTICS 16, 18, 19): `n` tiles, the host front end, the crossbar.
 
     Inputs, set before each step(): `ext_ui` (ui[7:0]: SCK, MOSI, CS_n in
     bits 0-2, firmware inputs in 3-7) and `ext_uio` (the external level on
@@ -490,15 +504,31 @@ class KeyerN:
     firmware pin), `loop` (5 entries), `irqsrc()`, `fe`. Crossbar: `xs()`
     (its synchroniser, 18.1), `passed(P)` (18.2). With tile_hosts=False,
     `tile_miso` is the OR of the tiles' MISO for the coming cycle, set by
-    the caller (16.2's uo[0] and 18.3's q = 0)."""
+    the caller (16.2's uo[0] and 18.3's q = 0).
 
-    def __init__(self, n=2, trace=False, tile_hosts=True):
+    `mem512` is the top's `MEM512` (section 19): an int, bit k = 1 gives
+    tile k 512 words (the tile of sections 1 to 15 as 0.7 widened them),
+    bit k = 0 gives it 256 (keyer-s0's tile, keyersim_s0). None (the
+    default) is every bit 1. Bits from n up are ignored. `mem512` and
+    `tiles[k].mem_words` read it back."""
+
+    def __init__(self, n=2, trace=False, tile_hosts=True, mem512=None):
         if not 1 <= n <= 8:
             raise ValueError("NCORES is 1 to 8 (SEMANTICS 16)")
+        if mem512 is None:
+            mem512 = (1 << n) - 1
+        if isinstance(mem512, bool) or not isinstance(mem512, int) or mem512 < 0:
+            raise ValueError("MEM512 is a bit mask, one bit per tile (SEMANTICS 19): %r" % (mem512,))
         self.n = n
-        self.tiles = [Tile(k, trace=trace) for k in range(n)]
+        self.mem512 = mem512 & ((1 << n) - 1)
+        s0 = None
+        if self.mem512 != (1 << n) - 1:
+            import keyersim_s0 as s0          # loads keyer-s0's tile model (tools/legacy/)
+        self.tiles = [Tile(k, trace=trace) if self.mem512 >> k & 1 else s0.Tile256(k, trace=trace)
+                      for k in range(n)]
         self.tile_hosts = bool(tile_hosts)
-        self.hosts = [TileHost(t) for t in self.tiles] if self.tile_hosts else []
+        self.hosts = ([TileHost(t) if t.mem_words == IMEM_WORDS else s0.TileHost256(t) for t in self.tiles]
+                      if self.tile_hosts else [])
         self.fe = FrontEnd(self)
         self.ext_ui = 0x04                 # CS_n parked high
         self.ext_uio = 0xFF                # pull-ups
