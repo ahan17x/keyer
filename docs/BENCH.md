@@ -691,11 +691,14 @@ Both cores run `fw/can.s` and start in the same cycle. Core 0 sends 0x244
 core 1 becomes a receiver, ACKs, and sends again after the intermission;
 core 0 ACKs that. Every core records both frames.
 
-Start the recording first (3 s at 4 MHz, 16 samples a bit), then run
-within a couple of seconds. Two terminals:
+Start the recording first (3 s at 500 kHz, 2 samples a bit: Record mode
+streams at about 1 M samples/s, FACTS M15, so 3.5's 500 kHz; sigrok
+decodes the simulated exchange at 0.5, 1, 2 and 4 MS/s at every sampling
+phase, `scripts/sigrok_rate_check.py`, BUGS 101), then run within a
+couple of seconds. Two terminals:
 
 ```sh
-bash tools/wf_capture.sh can_pair 3 4000000
+bash tools/wf_capture.sh can_pair 3 500000
 ```
 ```sh
 .venv/bin/python tools/can_host.py --serial PORT --clk 50000000
