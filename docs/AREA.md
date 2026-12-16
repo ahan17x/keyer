@@ -812,3 +812,19 @@ repair limit at 150 um.
 same nine band rectangles), nothing unconnected; pass 2 connected, worst IR
 drop 0.182 mV (VPWR), 0.176 mV (VGND); the cut rail refused (2,005
 problems).
+
+### Run 49716131240, 2026-12-16, commit 8a8981f (`multi`: N = 2, D-076: wire-length repair at 150 um on top of the D-068 second try, `clock_hz` 60 MHz)
+
+Jobs: `gds` success (**1 h 50 min**), `precheck` success (all ten checks),
+`viewer` success, `gl_test` running at the time of writing. 33,889
+standard cells (3,212 flops, 9,625 timing-repair buffers, 2,809 more than
+the last run: the wire-length repair) plus two SRAMs; standard cells
+492,951 um^2: **42.8%** (45.5% with the macros). Setup at 16.667 ns:
+**+9.783 / +8.119 / +3.471 ns** (fast / typical / slow), hold +0.074 /
++0.285 / +0.603 ns, no violation. Routing DRC 0, wire length
+1,180,307 um. Magic DRC 64,910, every item inside the two macro boxes
+(checked: 64,910 inside, 0 outside); 50 illegal overlaps; LVS 0; antenna
+0. **Max slew 0, max cap 0, max fanout 0** at every corner (the slow
+corner's `report_check_types -max_slew -max_cap -max_fanout -violators`
+lists nothing). The first run that meets the slew and cap part of the
+merge rule (D-071).
