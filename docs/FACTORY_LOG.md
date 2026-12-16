@@ -216,6 +216,24 @@ one-commit-per-protocol history would be lost).
   name a lower `RTL_CLK_HZ` (F-005): `ir_rc6` runs at 10.8 MHz, with the
   same wire timing, about 356,000 cycles.
 
+### FB-004 2026-12-16 process: merging master into fw started a gds run on fw
+
+- **Symptom:** the push of a73346d to `fw` started `gds`, `magic` and
+  `pdn_check`, the hours-long hardening workflows.
+- **Root cause:** a push's path filter compares the branch's old tip with
+  its new one. The merge of master (F-008) brought keyer-s2's `src/` into
+  `fw`, so relative to `fw`'s previous tip the push touched `src/`, even
+  though `src/`, `info.yaml` and `macro/` were identical to master's
+  2186403, which was already hardened.
+- **Found by:** reading the push's runs (CLAUDE.md: read every workflow a
+  push starts).
+- **Covered by:** the three runs were cancelled (ids 49877871570,
+  49877871602, 49877871615) after `git diff 2186403 a73346d -- src/
+  info.yaml macro/` came out empty. From now on, after every push of a
+  master merge to `fw`, the session runs that check against the merged
+  master commit and cancels the hardening runs on `fw` when it is empty.
+  Nothing on `fw` changes `src/`.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -270,3 +288,4 @@ one-commit-per-protocol history would be lost).
 - Order 2, `flexray`: pass on hand-in 1 (judged 18:18 UTC). 78 words, 3 simulator runs. Transmitter on channel A, TxD uo5 and TxEN uo6, 2.5 Mbit/s; the frame CRC (24 bits) bit by bit while each bit is on the wire, 9 of 10 slots a bit at 50 MHz. The judge's 12 tests pass: sigrok `flexray` (channel A, 2.5 Mbit/s) and the judge's receiver at 60 and 50 MHz, the bit grid, TSS, TxEN window and idle. RTL in lockstep passes. The catalogue's prediction listed flexray as doubtful (rate); it passed. FPGA run: needs a capture faster than Record mode's 1 MS/s.
 - Order 3, `sle44xx`: pass on hand-in 1 (judged 18:43 UTC). 115 words, 6 simulator runs. Keyer is the card: RST ui3, CLK ui4, I/O uio4 open drain; the judge's reader model drives the session (resets, a break, reads of main, protection and security memory, processing of 3 to 124 clocks). Every reply within 18 cycles of its edge (limit 125 at 50 MHz); the firmware has no timer at all. The card's memory lives in the host (Keyer has no RAM): the host queues the bytes in order. The judge's 10 tests pass, sigrok `sle44xx` and the reader model agreeing. RTL in lockstep passes, with the reader model on the pins. FPGA run: the bench has no driver for the reader's side yet.
 - Order 4, `tdm_audio`: pass on hand-in 1 (judged 18:51 UTC). 32 words, 2 simulator runs. Keyer is the bus master: BCLK uo5, FSYNC uo6 (one bit early), DATA uo7, 4 slots of 16 bits at 8 kHz, a free-running clock with silence frames when the inbox is empty. The judge's 14 tests pass: sigrok `tdm_audio` and the judge's receiver at 60 and 50 MHz, clock period within 1 % (118 cycles at 60 MHz), duty, data only while the clock is low. sigrok's decoder has no warning annotations and reads only the one-bit-early sync, so the format rests on the receiver model and the timing test. RTL in lockstep passes at 2 kHz frames (the bench rate).
+- Order 5, `wiegand`: pass on hand-in 1 (judged 19:31 UTC). 58 words, 17 simulator runs. Keyer is the reader: DATA0 uio4 and DATA1 uio5, open drain, 40 us pulses 2 ms apart (HID ProxPro defaults inside MaxiProx limits), frames at least 10 ms apart; the host gives the bit count and the bits, parity included. The judge's 9 tests pass: sigrok `wiegand` and the judge's panel model, pulse width (the decoder ignores it: a 3 us pulse decodes), interval and gap, open-drain only. RTL in lockstep passes at 5 MHz (`RTL_CLK_HZ`). Real Wiegand lines are 5 V: whether Keyer's pads tolerate a 5 V pull-up is not checked (an external transistor may be needed). With this, all five of heldout.md's first five pass in simulation and on the RTL on their first hand-in; their FPGA runs wait for the bench.

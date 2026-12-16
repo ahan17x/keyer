@@ -237,3 +237,41 @@ is empty.
 | BCLK duty | high and low each at least 40% of the period | keeps both phases several samples long in the bench's 1 MS/s recording; far above K4.10's 20 ns |
 | Bench rate | `FS_HZ=2000` (BCLK 128 kHz) in `rtl_case` only | the AD3 records at 1 MS/s; no standard rate has BCLK at or below 250 kHz (K4.9), so the bench runs a slower, non-standard fs; the decoder takes any clock |
 | Message spacing | a message every 4 frame times | gives silence between most messages; the check does not depend on it |
+
+## Order 5: `wiegand` (Wiegand interface)
+
+All files are in `fetch/` (fetched with curl on 2026-12-16 unless stated).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK5.1 | sigrok decoder `wiegand`, `pd.py` at the pinned commit 71f4514 (copy: `fetch/sigrok_wiegand_pd.py`) | `~/.cache/keyer-sigrok/71f4514/wiegand/pd.py` (local pinned checkout) | f12abac5404baeeb | copied 2026-12-16 |
+| SK5.2 | Wikipedia, "Wiegand interface" (the decoder's own reference, `__init__.py`) | https://en.wikipedia.org/wiki/Wiegand_interface | 58a6839fa7586bef | fetched 2026-12-16 |
+| SK5.3 | HID Global, MaxiProx Installation Guide, Part No. 5375-901 Rev E.1, March 2012 (section 4.1, Wiegand interface) | https://www.dmp.com/assets/MaxiproxInstallGuide.pdf | e3bac23c774604c7 | fetched 2026-12-16 |
+| SK5.4 | HID Global, ProxPro Installation Guide, 5355A-900 Rev N.1, 2007 (sections 4.6, 8.5) | https://www.dmp.com/assets/ProxproInstallGuide.pdf | 2902517a2b302966 | fetched 2026-12-16 |
+| SK5.5 | Suprema, "[BioStar 2] Configuring Pulse Width and Interval for Wiegand Input" (a panel maker's input spec, quoting SIA) | https://support.supremainc.com/en/support/solutions/articles/24000028006--biostar-2-configuring-pulse-width-and-interval-for-wiegand-input | f184e7b036914eba | fetched 2026-12-16 |
+| SK5.6 | DMP, LT-1915 "Card formats compatible with DMP" (public card format table) | https://www.dmp.com/assets/LT-1915.pdf | 0fca87850bc837e1 | fetched 2026-12-16 |
+| SK5.7 | SIA AC-01-1996.10, Access Control Standard Protocol for the 26-bit Wiegand Reader Interface | https://www.securityindustry.org/industry-standards/sia-ac-01-1996-10 | - | **not fetched**: 403; sold by SIA/ANSI, no free copy |
+
+Also tried and refused (captcha pages, not bypassed): two Parallax forum
+copies of Wiegand application notes; HID "Understanding Card Data Formats"
+at an analog.com mirror (403).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K5.1 | With no data, both DATA0 and DATA1 are held high. | TASK (wire), judge `timing_problems`, model | SK5.2 | "When no data is being sent, both DATA0 and DATA1 are pulled up" | verified |
+| K5.2 | A 0 is a low pulse on DATA0 (DATA1 stays high); a 1 is a low pulse on DATA1. | TASK, model `Receiver.sample` | SK5.2, SK5.3 | "When a 0 is sent the DATA0 wire is pulled to a low voltage" | verified |
+| K5.3 | Pulse width Tpw: 30 us minimum to 50 us maximum (HID MaxiProx output). | TASK, model `TPW_*`, `rtl_case` check | SK5.3 Table 10 | "Tpw Pulse Width Time - 30uS (minimum) to 50uS (maximum)" | verified |
+| K5.4 | Pulse interval Tpi: 1.8 ms minimum to 2.2 ms maximum (HID MaxiProx output). The figure does not say whether Tpi runs start to start or end to start. | TASK, model `TPI_*` | SK5.3 Table 10 | "Tpi Pulse Interval Time - 1.8mS (minimum) to 2.2mS (maximum)" | verified (definition ambiguous) |
+| K5.5 | HID ProxPro defaults: pulse width 40 us, interval 2 ms. | TASK (nominal timing), judge `TPW_US`, `TPI_US` | SK5.4 section 8.5 | "Wiegand Data Pulse Widths (default) 40uS" ... "Wiegand Data Interval (default) 2mS" | verified |
+| K5.6 | Reader data outputs are open collector; the high level comes from a pull-up (the reader's own 1 k to 5 V, or the panel's bias). | TASK (open drain), judge OD check | SK5.3 section 1, SK5.4 section 4.6 | "Configurable open collector data outputs provide the data to the Host" | verified |
+| K5.7 | 26-bit format: first bit even parity over the first 12 code bits; last bit odd parity over the last 12 code bits; 8-bit facility code, 16-bit ID. | TASK (example frame), model `make26`, `parity26_ok` | SK5.3 section 4.1.1, SK5.2 | "even parity calculated over the first 12 code bits" | verified |
+| K5.8 | Formats vary in length; most are under 37 bits. | TASK (1 to 64 bits), report | SK5.2 | "most Wiegand formats used in physical access control are less than 37 bits" | verified |
+| K5.9 | Data output levels: Voh 3.5 to 5.5 V, Vol 0 to 0.5 V. | report (doubts) | SK5.3 Table 9 | "Voh 3.5V 5.5V" | verified |
+| K5.10 | SIA AC-01 limits: Tpw 20 to 100 us, Tpi 200 us to 20 ms. | report only | SK5.5 (quotes SIA; SK5.7 not fetched) | "Width: 20us ~ 100us Interval: 200us ~ 20ms (20000us)" | **unverified** for the SIA standard (verified only as Suprema's input range) |
+| K5.11 | sigrok's decoder: options `active` (low/high) and `bitwidth_ms` (1, 2, 4, 8, 16, 32). A pulse starting within `bitwidth_ms` of the previous pulse's start continues the frame; once `bitwidth_ms` passes with both lines inactive the frame ends; both lines active is `invalid`. | TASK (interval and gap), judge `STACK` | SK5.1 | "# Set a timeout so that the final bit ends." | verified (and tried on the judge's waveform, see report) |
+| K5.12 | sigrok's decoder annotates each frame as "N bits b1b2...", one bit per character, in wire order. | judge `decoded` | SK5.1 | "'%d bits %s' % (len(self._bits), accum_bits)" | verified |
+| K5.13 | HID 26-bit format is H10301; site code at bit 1, 8 bits long. | model `make26` (cross-check) | SK5.6 | "H10301 26 BIT 26 1 8" | verified |

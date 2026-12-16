@@ -22,21 +22,22 @@ pins     needs pins Keyer does not have                       0       0       0
 judge    the decoder cannot judge it                          0       0       0
 other    none of these (the row in PROTOCOLS.md says why)     0       0       0
 Fails                                                         0       0       0
-Passes                                                        4       0       0
+Passes                                                        5       0       0
 ```
 
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-16 18:05 UTC
+Updated:  2026-12-16 19:05 UTC
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
-First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand
-Pool:     4 of 45 attempted, 4 pass; prediction 34 pass
-Now:      judge writers for 1 (ir_rc6) and 2 (flexray)
+First 5:  ir_rc6 pass, flexray pass, sle44xx pass, tdm_audio pass (sim + RTL; FPGA
+          pending the bench wiring); wiegand writing
+Pool:     5 of 45 attempted, 5 pass, all on the first hand-in; prediction 34 pass
+Now:      wiegand (writer), mdio (judge writer)
 Tier 2:   not started (stacked decoders), then outside-sigrok protocols
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
 Targets:  first five 12-19; pool attempted 12-30; 70 own firmware 01-10
-Blockers: none
+Blockers: none (FPGA runs need Ahan at the bench: BENCH.md 7)
 ```
 
 ## The method, per protocol
@@ -185,6 +186,13 @@ the judge writer of protocol k + 1 runs.
 >    words), rate (bit time too short for firmware), crc (needs a CRC the
 >    hardware lacks), coding (line code or clock recovery the hardware
 >    lacks), pins, judge (the decoder cannot judge it), other.
+>
+> Keep `rtl_case` short (well under 200,000 cycles): the RTL lockstep runs
+> about 3,000 cycles a second. A judge may define a module constant
+> `RTL_CLK_HZ`, a lower clock for the RTL run, passed to `rtl_case`
+> (F-005: the wire timing stays real). For the FPGA bench the analyser
+> records at 1 MS/s, so `rtl_case(50_000_000)` uses a clock of at most
+> 250 kHz where the protocol allows a slower one.
 >
 > Notes from earlier protocols: the writer does not get facts.md, so
 > TASK.md cites fact ids but must state each fact itself. Try sigrok's
