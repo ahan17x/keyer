@@ -816,3 +816,43 @@ reference.
 | K18.12 | DALI-2 adds 24-bit forward frames (between control devices) | report.md (not judged: the decoder cannot read them) | SK18.9; SK18.5 | "24-bit frames defined, and 20 & 32 bit frames reserved" | vendor |
 | K18.13 | The decoder takes Te = 833.3 us / 2 from the sample rate, treats 1.5 Te without an edge as a half-bit, and annotates only frames of 17 or 9 bits; it has no error annotation | judge `decoded` (a wrong frame shows as a missing or different raw row) | SK18.1 `metadata`, `decode`, `handle_bits` | "if len(self.bits) == 17 or len(self.bits) == 9:" | decoder |
 | K18.14 | DALI-2 settling time between forward frames of 13.5 ms and more by priority (multi-master) | report.md only; not judged | none (memory) | - | unverified |
+
+## Order 20: `st7735` (Sitronix ST7735)
+
+All sources fetched 2026-12-16 with curl into `fetch/` (PDFs converted with
+`pdftotext -layout` for searching; the `.txt` files are derived, not sources).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK20.1 | Sitronix ST7735 datasheet V2.1, 2010-02-01 (the reference the decoder's `__init__.py` names) | http://www.displayfuture.com/Display/datasheet/controller/ST7735.pdf | ff5c5b5189dbcd41 | fetched 2026-12-16 |
+| SK20.2 | Sitronix ST7735R datasheet V0.2, 2009-08-05 (cross-check) | https://cdn-shop.adafruit.com/datasheets/ST7735R_V0.2.pdf | 8940ff246d9b1743 | fetched 2026-12-16 |
+| SK20.3 | Sitronix ST7735S datasheet V1.1, 2011-11-21 (cross-check) | https://www.waveshare.com/w/upload/e/e2/ST7735S_V1.1_20111121.pdf | 37b93f0ef6d5ac0b | fetched 2026-12-16 |
+| SK20.4 | Sitronix ST7735 datasheet V1.9, 2010-01-20 (cross-check, same chapter 9.3 text as SK20.1) | https://cdn-shop.adafruit.com/datasheets/ST7735.pdf | e6ef59b9d5cf41dc | fetched 2026-12-16 |
+| SK20.5 | sigrok decoder `st7735`, `pd.py`, libsigrokdecode at the pinned commit 71f4514 (identical to `~/.cache/keyer-sigrok/71f4514/st7735/pd.py`) | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/st7735/pd.py | 6c6e5eb782dabff9 | fetched 2026-12-16 |
+| SK20.6 | the same decoder's `__init__.py` | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/st7735/__init__.py | f6c2506992b56c80 | fetched 2026-12-16 |
+
+### Facts
+
+Quotes are from SK20.1 unless the source column says otherwise; SK20.2 to
+SK20.4 carry the same sentences in their chapter 9.3 except where noted.
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K20.1 | The 4-line serial interface uses CSX, D/CX, SCL and SDA. | TASK pins; judge `PINS` | SK20.1 sec. 9.3 | "4-line serial interface use: CSX (chip enable), D/CX (data/ command flag), SCL" | verified |
+| K20.2 | D/CX low marks a command byte, high a parameter or RAM data byte. | TASK host interface; judge `expected` | SK20.1 sec. 9.3.1 | "If D/CX is \"low\", the transmission byte is interpreted as a command byte." | verified |
+| K20.3 | Bytes are sent most significant bit first. | TASK; judge model | SK20.1 sec. 9.3.1 | "The MSB is transmitted first." | verified |
+| K20.4 | SDA (MOSI) is sampled on the rising edge of SCL. | TASK mode 0; timing rule on MOSI | SK20.1 sec. 9.3.1 | "SDA is sampled at the rising edge of SCL." | verified |
+| K20.5 | In 4-line mode D/CX is sampled on the 8th rising edge of SCL. | TASK DC rule (the datasheet's view) | SK20.1 sec. 9.3.1 | "D/CX is sampled when ... 8th rising edge of SCL (4-line serial interface)" | verified |
+| K20.6 | CSX high initialises the interface; its falling edge starts a transmission; SCL is ignored while CSX is high. | TASK CS framing | SK20.1 sec. 9.3.1 | "A falling edge on CSX enables the serial interface and indicates the start" | verified |
+| K20.7 | If CSX stays low, the next byte follows at the next rising edges (CS may span several bytes). | TASK (one CS window per transaction) | SK20.1 sec. 9.3.1 | "If CSX stays low after the last bit of command/data byte" | verified |
+| K20.8 | 4-line write timing minima: serial clock cycle 66 ns; SCL high 30 ns, low 30 ns. | judge `T_SCYCW T_SHW T_SLW`; TASK rate | SK20.1 table 8.3.1 | "TSCYCW Serial clock cycle (Write) 66 ns" | verified (SK20.2, SK20.3 give 15 ns for high and low) |
+| K20.9 | CS setup 15 ns and hold 15 ns (write), CS high pulse 40 ns. | judge `T_CSS T_CSH T_CHW` | SK20.1 table 8.3.1 | "TCSS Chip select setup time (write) 15 ns" | verified (SK20.2, SK20.3 4-line tables give 45 ns setup and hold) |
+| K20.10 | Data setup 10 ns and hold 10 ns around the SCL rising edge. | judge `T_SDS T_SDH` | SK20.1 table 8.3.1 | "TSDS Data setup time 10 ns" | verified |
+| K20.11 | D/CX hold 10 ns. D/CX setup is printed as 0 ns in SK20.1 (in the max column) and 10 ns min in SK20.2 and SK20.3. | judge `T_DCH`; TASK DC rule | SK20.1, SK20.2, SK20.3 table 8.3.1 | "TDCH D/CX hold time 10 ns" | verified (setup: the copies differ; the sheet's rule exceeds both) |
+| K20.12 | SCL may be stopped between transfers, so any slower clock is allowed (no minimum rate). | TASK rate (1 MHz, 125 kHz on the bench) | SK20.1 sec. 9.3 | "so it can be stopped when no communication is necessary" | verified |
+| K20.13 | The decoder takes MOSI at SCL's rising edge and completes a bit at the falling edge, MSB first; it reads D/C at the 8th falling edge, not the 8th rising edge. | TASK DC rule (stricter than K20.5) | SK20.5 `decode` | "ann = Ann.DATA if dc else Ann.CMD # DC = low for commands." | verified (and shown in `test_st7735_selfcheck_limits`) |
+| K20.14 | The decoder ignores (and resets on) any SCL edge seen with CS high, including the 8th falling edge: CS must still be low there. | TASK CS rule | SK20.5 `decode` | "if cs == 1: # Wait for CS = low, ignore the rest." | verified (and shown in `test_st7735_selfcheck_limits`) |
+| K20.15 | The decoder puts commands and data in one row "Fields" as two hex digits; the classes are `command` and `data`. | judge `decoded` (one `-A` run per class) | SK20.5 `annotations` | "('fields', 'Fields', (Ann.CMD, Ann.DATA))," | verified |
+| K20.16 | The decoder has channels cs, clk, mosi, dc and no options; it reads no MISO. | judge `STACK`; report (reads not judged) | SK20.5 `channels` | "{'id': 'dc', 'name': 'DC', 'desc': 'Data or command'}" | verified |

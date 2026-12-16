@@ -53,7 +53,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 17 | 43 | `usb_power_delivery` | pass |  | tools/judges/test_judge_usb_power_delivery.py (22 tests) | 60 and 50 MHz | 254 / 254 | BMC 300 kbit/s (301.2 at 50 MHz); receives 270 to 330 | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 18 | 7 | `dali` | pass |  | tools/judges/test_judge_dali.py (9 tests) | 60 and 50 MHz; RTL 1.2 MHz | 56 / 56 | 1200 bit/s, Te = 416.67 us, Manchester | 9 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 19 | 16 | `ir_rc5` |  |  |  |  |  |  |  |  |  |
-| 20 | 37 | `st7735` |  |  |  |  |  |  |  |  |  |
+| 20 | 37 | `st7735` | pass |  | tools/judges/test_judge_st7735.py (14 tests) | 60 and 50 MHz | 36 / 36 | SCK 1 MHz (RTL and bench case 125 kHz); the datasheet allows up to 15 MHz | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 21 | 34 | `seven_segment` |  |  |  |  |  |  |  |  |  |
 | 22 | 2 | `aud` |  |  |  |  |  |  |  |  |  |
 | 23 | 6 | `cjtag` |  |  |  |  |  |  |  |  |  |
