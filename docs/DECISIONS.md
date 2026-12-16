@@ -1774,3 +1774,78 @@ D-063 pass `clk_hz`). Until gds reports, the defaults stay at 50 MHz.
 Rejected: keeping 50 MHz as the default while hardening at 60 (a host
 tool and the chip would disagree); defaults that differ per file (today's
 state before step 4, BUGS 95).
+
+## D-067 2026-12-15 Claude (session 11), Ahan asked for the check: `pdn_check`, the power-grid evidence; a plan for the flow
+
+**Ahan's instruction.** Build the check of D-065's open item now, without
+touching `src/`, `info.yaml` or `macro/`; it is a check, not the fix.
+Answer whether the design needs Tiny Tapeout's `ExtendPowerStripes`, per
+the FAQ and the CMOS5L SRAM example; if it does, plan the config change for
+the next hardening run, so the final design follows the official recipe and
+the IR-drop report shows every VPWR/VGND shape connected.
+
+**Answer.** Yes, it needs the step (FACTS C20: "A custom pdn_cfg.tcl is
+fine, but it still needs that step"), and it has had it since D-061
+(6a01ee6): `src/config.json` inserts `Project.ExtendPowerStripes` after
+`OpenROAD.GeneratePDN` with the example's plugin and numbers, and gds
+49663652464 (N = 2) ran it on both macros. The final design already
+follows the official recipe. What it cannot do on this toolchain is pass
+the stock IR-drop report: the example itself, checked by rc1's PSM, fails
+with the same nine shorts in the same nine OBS band rectangles (FACTS T25);
+it passed on 3.1.0.dev4 only because that OpenROAD did not look at
+obstructions (FACTS T23). The macro's GDS has no Metal4 in any of the 57
+Metal4 OBS rectangles (`tools/test_pdn_check.py`), so the shorts are in the
+abstract only (FACTS T26).
+
+**The check (built, `.github/workflows/pdn_check.yaml`,
+`scripts/pdn_check.{py,tcl}`, `scripts/pdn_check_step.py`).** On a finished
+gds run's `GDS_logs`, in the same image (`librelane:3.1.0rc1`), nothing in
+the run changed:
+1. Pass 1: `check_power_grid` on VPWR and VGND of the final ODB. Passes
+   only if nothing is unconnected and every short is a supply net on
+   Metal4 against an SRAM instance, wholly inside one Metal4 OBS
+   rectangle of that instance (placement and orientation applied, so any
+   number of macros) that has no Metal4 in the macro's GDS.
+2. Pass 2: those rectangles, and only those, are removed from a copy of
+   the macro LEF; every SRAM instance is swapped to it in a scratch ODB;
+   LibreLane's own `OpenROAD.IRDropReport` step (its config generated from
+   the run's STA step: equal, key for key, to the step's own config in run
+   49634432923) must print "All shapes on net VPWR are connected" and the
+   same for VGND, with no error. It gives the worst IR drop.
+3. Its own test: one VPWR rail cut off (132 vias deleted) must fail pass 2.
+
+Results (run 49684200615): N = 2 run 49663652464: 18 shorts, 9 per
+macro, nothing unconnected; both nets connected; worst IR drop 0.230 mV
+(VPWR), 0.236 mV (VGND); the cut rail refused (2,005 problems). N = 1 run
+49634432923: 9 shorts; connected; 0.219 / 0.140 mV. Gate for the merge:
+`pdn_check` green on the exact gds run being merged (add it to
+`scripts/pdn_check_runs.json`).
+
+**Plan for the next hardening run (proposed; needs Ahan's go-ahead,
+because it changes `src/config.json` and starts a gds run).** Put the same
+check inside the flow, so the run itself carries the IR-drop report:
+- A plugin step `Project.SramIRDropReport` (a new
+  `librelane_plugin_sram_irdrop.py` at the repository root, beside the
+  example's plugin), a subclass of `OpenROAD.IRDropReport`: it runs pass
+  1 on the step's input ODB, builds the swapped scratch ODB, runs the
+  parent step's IR-drop script on it, writes `irdrop.rpt`, and raises a
+  step error on any problem of pass 1 or 2. The state it passes on is its
+  input state, unchanged: no delivered view (ODB, DEF, LEF, GDS, netlist)
+  sees the stripped LEF.
+- `src/config.json`: `"+OpenROAD.STAPostPNR": "Project.SramIRDropReport"`
+  in `meta.substituting_steps` beside the ExtendPowerStripes entry;
+  `RUN_IRDROP_REPORT` stays false (the stock step would stop the flow on
+  the abstract shorts).
+- Before the gds run, `pdn_check.yaml` runs the plugin step standalone
+  (`python3 -m librelane.steps run --id Project.SramIRDropReport`) on run
+  49663652464's artifacts, so the hours-long run is not the first test.
+- The same run could also carry a fix for the seven slew violations on
+  tile 1's SRAM address pins and the cap violation on tile 0's `A_DOUT[3]`
+  (AREA, run 49663652464), a separate decision.
+
+Rejected: editing the macro LEF in the repository (the FAQ: "Please don't
+edit only the LEF", and the delivered abstract would differ from the PDK's);
+moving the stripes off the band (they would not power the array, D-065);
+keeping only the CI check with no step in the flow (it is evidence, but
+the run's own report would still say nothing, which is what the FAQ
+asks for).
