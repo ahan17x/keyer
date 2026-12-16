@@ -61,7 +61,10 @@ jobs:
           path: .pdn_checker
 
       - name: Download the run's GDS_logs
-        run: gh run download ${{ matrix.run }} -R ${{ github.repository }} -n GDS_logs -D .
+        run: |
+          gh run download ${{ matrix.run }} -R ${{ github.repository }} -n GDS_logs -D $RUNNER_TEMP/gds_logs
+          mv $RUNNER_TEMP/gds_logs/runs .
+          ls runs/wokwi | tail -5
 
       - name: LibreLane, gdstk and the run's PDK
         run: |
@@ -131,7 +134,7 @@ jobs:
         run: |
           {
             echo "### pdn_check, gds run ${{ matrix.run }} (${{ steps.run.outputs.sha }})"
-            for f in pass1.txt pass2.txt broken.txt; do [ -f $OUT/$f ] && { echo '```'; cat $OUT/$f; echo '```'; }; done
+            for f in pass1.txt pass2.txt broken.txt; do if [ -f $OUT/$f ]; then echo '```'; cat $OUT/$f; echo '```'; fi; done
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
