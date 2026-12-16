@@ -1144,3 +1144,48 @@ Not found in any fetched source: the electrical driver (Anhang A of SK26.1
 is a figure only), a tolerance on the 5 ms settling time, and what DSI
 requires after power-up. The 5 ms floor before the first frame (K26.8) and
 the 25 ms ceiling between frames are the task sheet's rules, not DSI's.
+
+## Order 27: `miller` (ISO 14443 Type A, reader to card)
+
+All fetched 2026-12-16 with curl into `fetch/` (text extracted with pdftotext).
+The ISO texts are paid documents; SK27.1 and SK27.2 are full copies of the
+2001 first editions hosted by a third party (emutag.com), not by ISO. SK27.3
+and SK27.4 are the publisher-side free samples (iTeh), which contain only
+some clauses. In SK27.1's extracted text the micro sign comes out as "m"
+(it prints "2,0 ms" for 2,0 us; the figure's 0,4 and 1,5 values only make
+sense as microseconds at 106 kbit/s).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK27.1 | ISO/IEC 14443-2:2001, first edition (third-party copy) | http://www.emutag.com/iso/14443-2.pdf | 875036cc423b | fetched 2026-12-16 |
+| SK27.2 | ISO/IEC 14443-3:2001, first edition (third-party copy) | http://www.emutag.com/iso/14443-3.pdf | e946e3c444eb | fetched 2026-12-16 |
+| SK27.3 | ISO/IEC FDIS 14443-2:2020, iTeh sample (clauses 1 to 7 only) | https://cdn.standards.iteh.ai/samples/73597/abf724f0300e49909f6e888f0bbcfdb7/ISO-IEC-FDIS-14443-2.pdf | 20eced9e813e | fetched 2026-12-16 |
+| SK27.4 | ISO/IEC 14443-2:2001/Amd 1:2005, iTeh sample | https://cdn.standards.iteh.ai/samples/39297/8697767491dc47269cb39ea2c2fd7f0f/ISO-IEC-14443-2-2001-Amd-1-2005.pdf | 7909003f048f | fetched 2026-12-16 |
+| SK27.5 | radio-electronics.com, NFC modulation and RF signal interface (one of the decoder's own references) | https://www.radio-electronics.com/info/wireless/nfc/near-field-communications-modulation-rf-signal-interface.php | 9dfd858e6107 | fetched 2026-12-16 |
+| SK27.6 | sigrok `miller` decoder, pinned commit 71f4514 (`pd.py`) | ~/.cache/keyer-sigrok/71f4514/miller/pd.py (local, scripts/sigrok_decoders.sh) | 65f619eb225e | read 2026-12-16 |
+| SK27.7 | ISO/IEC 14443-2 ed. 4 (2020), VDE preview (contents pages only; nothing used) | https://www.vde-verlag.de/iec-normen/preview-pdf/info_isoiec14443-2{ed4.0}en.pdf | 678f72e8946b | fetched 2026-12-16 |
+
+Not fetched: the decoder's other three references (gorferay.com: no
+response; infosecinstitute.com and researchgate.net: HTTP 403); the
+current (2016, 2020) editions of 14443-2 clause 8/9 and its pause table
+(paywalled; the iTeh 2020 sample stops at clause 7); the NXP MFRC522
+datasheet (404 at the URL tried).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K27.1 | The carrier fc is 13.56 MHz +- 7 kHz | judge `FC`, `FC_TOL`; TASK grid rule T3 | SK27.3 6.2; SK27.1 6.1 | "The frequency, fc, of the RF operating field shall be 13,56 MHz ± 7 kHz." | verified |
+| K27.2 | PCD to PICC bit rate during initialisation and anticollision is fc/128 (~106 kbit/s); bit duration tb = 128/fc | judge `BIT_NS`, decoder `baudrate=105938`; TASK rate | SK27.1 8.1.1; SK27.4 table 2 | "shall be fc/128 (~106 kbit/s)" | verified |
+| K27.3 | Sequence X: a pause after half the bit duration (tx = 64/fc); Y: no modulation for the whole bit; Z: a pause at the beginning of the bit | judge `pause_slots`, `HALF_NS`; TASK coding | SK27.1 8.1.3; SK27.4 table 2 | "sequence X: after a time of half the bit duration a "Pause" shall occur." | verified |
+| K27.4 | At fc/128 the pause length t1 is 2.0 us to 3.0 us (2001 edition) | judge `PAUSE_MIN_NS`, `PAUSE_MAX_NS`; TASK rule T2 | SK27.1 8.1.2, figure 2 | "t1 2,0 µs 3,0 µs" (extracted as "2,0 ms 3,0 ms") | verified (2001 edition); later editions not fetched |
+| K27.5 | Logic 1 = X; logic 0 = Y, except Z for a 0 after a 0 and for 0s right after the start; start of communication = Z; end of communication = logic 0 then Y; no information = at least two Y | judge `line_bits`, `pause_slots`; TASK coding | SK27.1 8.1.3 | "end of communication: logic "0" followed by sequence Y." | verified |
+| K27.6 | Standard frame: start, n x (8 data bits LSB first + odd parity bit), end; parity makes the count of 1s in b1..b8,P odd | judge `frame_bits`; TASK host interface | SK27.2 6.1.5.2 | "Each byte is followed by an odd parity bit." | verified |
+| K27.7 | Short frame: start, 7 data bits LSB first, end; no parity | judge `frame_bits`; TASK host interface | SK27.2 6.1.5.1 | "7 data bits transmitted LSB first" ... "No parity bit is added." | verified |
+| K27.8 | REQA is the short frame '26', WUPA '52' | judge `messages`, `rtl_case` | SK27.2 table 2 | "'26' = REQA" | verified |
+| K27.9 | The logical modulation signal is 0 during a pause and 1 with the carrier on | judge `DATA` polarity; TASK pins | SK27.4 figure Amd.1-3 | "Logical modulation signal (0=pause, 1=carrier)" | verified |
+| K27.10 | Request guard time: at least 7000/fc between the start bits of two consecutive REQA | report only (the judge never sends two REQA in a row) | SK27.2 6.1.4 | "minimum time between the start bits of two consecutive REQA commands" | verified |
+| K27.11 | Type A reader to card at 106 kbit/s is modified Miller with 100% ASK | report (role) | SK27.5; SK27.4 figure 1 | "a modified Miller coding scheme is used with 100% modulation" | verified |
+| K27.12 | The decoder watches one edge type (default falling); the first such edge is the start bit '0'; edge spacings are rounded to 0.5 bit; a frame ends when no edge comes for 3 bit times (spacing >= 2 after a 0, > 2 after a 1); its bit string includes the start bit and the end's logic 0 | judge `decoded`, `GAP_BITS`; TASK rule T4 | SK27.6 `decode_bits` | "{'skip': int(3 * timeunit)}" | verified (code) |
