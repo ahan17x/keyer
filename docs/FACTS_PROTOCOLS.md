@@ -970,6 +970,52 @@ was read from the rendered page (PDF page 1040), figure 20.2 from PDF page 777.
 | K22.12 | A later branch during an address output interrupts it (AUDSYNC negated, 10xx again); the interrupted address is not used for the comparison. The judge never asks for this: every frame is completed. | TASK (not used) | SK22.1 s.20.3.2 p.734 | "If another branch occurs during branch destination address output, the later branch has priority" | verified |
 | K22.13 | The decoder samples AUDCK rising edges; with nAUDSYNC high it reads a command nibble (8 to B give 1, 2, 4, 8 nibbles), with it low it shifts nibbles in low first, and it annotates the merged 32-bit address as `0x%08X` at the next rise with nAUDSYNC high. It checks no timing. | judge decoded(); TASK | SK22.5 `pd.py` | "pins = self.wait({0: 'r'})" | verified (decoder source) |
 
+## Order 23: `cjtag` (IEEE 1149.7 compact JTAG)
+
+IEEE 1149.7 itself is a paid standard and was not fetched. Every fact below
+comes from a vendor manual, a tool's source or the decoder, all fetched
+2026-12-16 into `fetch/`. A row is `unverified` when no fetched source
+states it. The sheet and the judge say so where they use one.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK23.1 | sigrok `cjtag` decoder, `pd.py` and `__init__.py` at the pinned commit 71f4514 | local `~/.cache/keyer-sigrok/71f4514/cjtag/` | pd.py bed47551103d697d, __init__.py 753098676246e477 | read 2026-12-16 |
+| SK23.2 | OpenOCD `src/jtag/drivers/ftdi.c` (OScan1 support, `cjtag_reset_online_activate`) | https://raw.githubusercontent.com/openocd-org/openocd/master/src/jtag/drivers/ftdi.c | 24febede29e9116d | fetched 2026-12-16 |
+| SK23.3 | SEGGER Knowledge Base, "J-Link cJTAG specifics" (oldid 22201, edited 2024-11-29) | https://kb.segger.com/J-Link_cJTAG_specifics | d8b9387473507ca7 | fetched 2026-12-16 |
+| SK23.4 | Same page on the old SEGGER wiki host (same text) | https://wiki.segger.com/J-Link:cJTAG_specifics | 0687ad50e9c92e02 | fetched 2026-12-16 |
+| SK23.5 | TI SWCU185G, CC13x2/CC26x2 Technical Reference Manual, section 6.2 cJTAG (the URL serves revision G, June 2024) | https://www.ti.com/document-viewer/lit/html/SWCU185F/GUID-A9E2E1D6-30A4-4D7F-BCD4-11FBF2AFACD8 | 0a7d5db1a2a75a61 | fetched 2026-12-16 |
+| SK23.6 | TI SSYA002C, "IEEE Std 1149.1 (JTAG) Testability Primer" (a reference in the decoder) | https://www.ti.com/lit/an/ssya002c/ssya002c.pdf | e8a4812e8388ae06 | fetched 2026-12-16 |
+| SK23.7 | valeriyk, "Разбираем протокол 2-wire JTAG", Habr, 2014-09-23 (the original of the decoder's developers-club reference) | https://habr.com/ru/articles/237885/ | b0ec0aa062041ccc | fetched 2026-12-16 |
+| SK23.8 | developers-club.com/posts/237885 (the decoder's reference): the page has no article text now | http://developers-club.com/posts/237885/ | 001b9e0cd2e6b53f | fetched 2026-12-16 |
+| SK23.9 | IEEE SA page of IEEE 1149.7-2022 (abstract only; the standard is paid) | https://standards.ieee.org/ieee/1149.7/7703/ | f33dc715edd04142 | fetched 2026-12-16 |
+| SK23.10 | Wikipedia, "JTAG" (a reference in the decoder; secondary, no fact taken from it) | https://en.wikipedia.org/wiki/JTAG | 86670be291248a66 | fetched 2026-12-16 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K23.1 | An OScan1 packet is three TCKC bits on TMSC: nTDI, TMS, TDO. | TASK packets; judge `Target`, `dts_events` | SK23.5 Table 6-3; SK23.2; SK23.3 | "OScan1 nTDI TMS TDO nTDI TMS TDO" (SK23.5); "The OScan1 protocol uses 3 TCK cycles" (SK23.2) | verified (vendor) |
+| K23.2 | The first bit carries the inverse of TDI. | TASK packets; judge `Target._rise` | SK23.2 | "drive TMSC to the *negation* of the desired TDI value" | verified (vendor) |
+| K23.3 | Reset escape: 8 or more TMSC edges while TCKC is high. OpenOCD sends 8. | TASK activation; judge `RESET_EDGES`, `Target._fall` | SK23.3; SK23.2 | "Escape sequence "Reset": >= 8 TMS line state changes while TCK == HIGH" (SK23.3) | verified (vendor) |
+| K23.4 | Selection escape: OpenOCD toggles TMSC 6 times while TCKC is high; J-Link toggles 7. The sigrok decoder accepts only exactly 6. That 6 and 7 are both selection in the standard is from memory. | TASK activation; judge `SELECT_EDGES` | SK23.2; SK23.3; SK23.1 | "Drive cJTAG escape sequence for SELECT" (SK23.2, six TMSC edges follow); "if self.escape_edges == 6:" (SK23.1) | verified for 6 (vendor and decoder); the standard's range unverified |
+| K23.5 | After the selection escape: OAC 1100, EC 1000, CP 0000, four bits each, bit 0 first (on TMSC at TCKC rising edges: 0,0,1,1, 0,0,0,1, 0,0,0,0). This short form brings a two-pin TAP up in OScan1. | TASK activation; judge `OAC_BITS`, `verdict` | SK23.2; SK23.3 | "OScan1 activation -- OAC = 1100 -> 2 wires" (SK23.2); "Wake-up 2-wire TAP7 only. Boot with OScan format being active" (SK23.3) | verified (vendor) |
+| K23.6 | Between the reset escape and the selection escape OpenOCD gives 3 TCKC clocks with TMSC low. | TASK activation; judge `PAD_CLOCKS` | SK23.2 | "3 TCK pulses for padding" | verified (vendor practice); whether the standard requires it is unverified |
+| K23.7 | TMSC is low at the rising TCKC edge that starts an escape, and stays put until TCKC is high. | TASK activation; judge W1 | SK23.2 | "rising edge of TCK with TMSC still 0" | verified (vendor) |
+| K23.8 | The DTS does not drive TMSC during the TDO bit. | TASK TDO bit; judge W4 | SK23.2 | "drive another TCK without driving TMSC (TDO cycle)" | verified (vendor) |
+| K23.9 | The TS releases TMSC at the TCKC rising edge; a keeper holds TMSC at its last driven level. | TASK TDO bit; judge `Target` keeper | SK23.3 | "keeps the TMSC line at the last level that was output" | verified (vendor) |
+| K23.10 | IEEE 1149.1 TAP controller: TMS and TDI sampled at the rising TCK edge, TDO changes at the falling edge; the 16-state diagram (Figure 3-3). | TASK scan; judge `NEXT` | SK23.6 | "TMS and TDI are sampled on the rising edge of TCK" | verified |
+| K23.11 | In OScan1 the TAP state changes at the third (last) rising edge of the packet. | judge `Target` | SK23.7 | "по третьему (последнему) переднему фронту TCKC в OScan1-пакете" | verified (secondary article) |
+| K23.12 | Scan data are shifted least significant bit first. | TASK host interface; judge `bits_to_bytes` | SK23.7 | "задвинуть адрес (0xC) по TDI младшим битом вперед" | verified (secondary article) |
+| K23.13 | After the OAC/EC/CP the TAP is taken to be in Test-Logic-Reset (the decoder's assumption, after a Nuclei device; OpenOCD's comment agrees). | TASK first packet; judge `Target` | SK23.1; SK23.2 | "Nuclei cJTAG device asserts a reset during cJTAG online activating" (SK23.1) | decoder behaviour; the standard unverified |
+| K23.14 | A 1149.7 TS can be set to sample TMSC on the rising or the falling TCKC edge (SEDGE). | TASK W3 (stable at both edges) | SK23.5 | "SEDGE==0: Sample the TMSC signal with the TCKC signal falling edge" | verified (vendor) |
+| K23.15 | In OScan1 the TDO bit is present in non-shift packets as well. | judge `Target` (drives 0 there) | SK23.5 Table 6-3 | "Scan Format Nonshift States ... OScan1 nTDI TMS TDO" | verified; the value outside shift states unverified |
+| K23.16 | TCKC rate: no fetched source gives a minimum or maximum. 100 kHz is the judge's choice. J-Link's 500 kHz floor is a workaround for targets without a keeper, not a limit in the standard. | TASK rate | SK23.3 | "requires that cJTAG speeds > 500 kHz are used" | unverified (no limit fetched) |
+| K23.17 | Setup, hold and turnaround times of 1149.7: not fetched. The 2 us, T/4 and 1 % margins in TASK are the judge's own, sized for the bench's 1 MS/s analyser. | TASK W2 to W4 | none | | unverified |
+| K23.18 | The decoder: takes TMSC at TCKC rising edges; counts TMSC edges between a rising and the next falling TCKC edge; 6 starts the 12-bit OAC, 8 or more means four-wire; in four-wire mode a shift state crashes it. It takes the TDO at the packet's third rising edge, sets Test-Logic-Reset after the 12 bits, and emits a DR bitstring on entering UPDATE-DR, first bit rightmost. | TASK decoder notes; judge `decoded` | SK23.1 | "if self.escape_edges >= 8: self.cjtagstate = CSt.FOUR_WIRE" | verified (decoder source) |
+| K23.19 | IEEE 1149.7 two-pin operation serializes IEEE 1149.1 transactions. | report | SK23.9 | "The two-pin operation serializes IEEE 1149.1 transactions" | verified |
+
 ## Order 24: `i2s` (Philips I2S)
 
 Copies are in `fetch/`. Fetched with curl on 2026-12-16. nxp.com returned 404

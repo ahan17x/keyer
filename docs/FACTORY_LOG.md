@@ -248,6 +248,28 @@ one-commit-per-protocol history would be lost).
   each judging and RTL time is read from the hand-in copy's and the RTL
   log's modification times (`stat`), never written from memory.
 
+### FB-006 2026-12-16 judge: cjtag counted reset as a TCKC falling edge
+
+- **Symptom:** `cjtag` hand-in 1 failed `test_cjtag_timing` at 60 and
+  50 MHz: "TMSC changes at cycle 5, 5 cycles after a falling and 636
+  before a rising TCKC edge". TCKC had been low since reset; there was
+  no falling edge before cycle 5.
+- **Root cause:** the judge's W3 check took the last falling edge as
+  `max(falls or [0])`, so with none yet it measured from cycle 0.
+  TASK.md's W3 asks for TMSC changes 2 us after "the falling edge" and
+  before the next rising edge, and K23.14 gives the reason (TMSC steady
+  around both TCKC edges). Reset is not a TCKC edge, and the hand-in's
+  first drive was 636 cycles before the first rise.
+- **Found by:** reading the check after the hand-in failed, before
+  telling the writer anything. The writer was not told and did not hand
+  in again.
+- **Covered by:** before the first falling edge only the next rising
+  edge counts; a change within 2 us of that rise, or while TCKC is high,
+  still fails. The judge's own broken timing variants still fail. Hand-in
+  1 was judged again with the fixed judge (11 of 11) and both results are
+  recorded. Judge writers' template: a check that measures from "the
+  last edge" must say what happens before the first one.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -323,3 +345,4 @@ one-commit-per-protocol history would be lost).
 - Process, 23:00 UTC: master's CI on 864e7cb finished green (check, test, sigrok, protocols, docs). On fw, cancelling each superseded `check` (70 to 80 minutes) while pushing every protocol (about every 20 minutes) meant no fw `check` finished after a73346d. From now on the check of ecaf8df runs to the end, and fw is pushed in batches about hourly, so one `check` completes per batch; `test`, `sigrok` and `protocols` still run on every push.
 - Order 22, `aud`: pass on hand-in 1 (judged 23:02 UTC), against both the catalogue's prediction (doubtful: no public source, hard to fit) and its judge writer's (fail, rate). 219 words, 9 simulator runs. The primary source exists after all: the SH7058 hardware manual on renesas.com (and the SH7055S manual); all 13 facts verified. Keyer plays the SH chip's branch trace: AUDCK uo5, nAUDSYNC uo6, AUDATA0..3 uio4..7; per host address the 10xx command with the size the standard chooses, 1 to 8 nibbles low first with nAUDSYNC low, then 0011, AUDCK never stopping. The writer ran AUDCK at 5 cycles a period (60 % high) with both threads on a fixed 10-cycle schedule in which no instruction blocks: thread 0 makes one period's rise and the next one's fall and handles the host and AUDATA, thread 1 the other edges and nAUDSYNC, warned of each frame on uo7. The judge's 21 tests pass: sigrok `aud` reads every address, and the judge checks every period and duty, every change 1 cycle to 40 ns after a rise, idle nibbles, size codes, at 60 and 50 MHz; broken copy. RTL in lockstep passes at 60 MHz (23:02). Bench: not judgeable (a 10 to 12 MHz clock at 1 MS/s). Latency: the command reaches the pins 154 to 164 cycles after an address's 4th byte (each byte takes 70 cycles to process at this rate).
 - Order 24, `i2s`: pass on hand-in 1 (judged 23:20 UTC). 71 words, 7 simulator runs. Keyer is the I2S master transmitter: SCK uo5, WS uo6, SD uo7, 16-bit stereo frames from the host (4 bytes a frame), silence when the inbox is empty, since the specification makes SCK continuous. Thread 1 toggles SCK on the timer; thread 0 writes SD and WS a quarter period after each rise. The judge's 14 tests pass: sigrok `i2s` at 60 and 50 MHz (silence frames removed), the specification's timing (period 360 to 440 ns, high and low at least 0.35 T, changes 1 cycle to 0.8 T after a rise, 16 bits a word counted on the edges, since the decoder accepts any constant word length), broken copy. RTL in lockstep passes (23:20). Bench case at SCK 125 kHz (every I2S rule is relative to the period). Specification copies from the Internet Archive's snapshots of nxp.com (nxp.com refused the fetch).
+- Order 23, `cjtag`: pass on hand-in 1, after a judge fix (FB-006). 131 words, 9 simulator runs. Keyer is the debug probe: TCKC uo5, TMSC uio4 (push-pull, released for each TDO bit). Activation once (reset escape of 8 TMSC edges with TCKC high, 3 clocks with TMSC low, selection escape of 6, the 12 OAC/EC/CP bits), then per host message (n, then n bytes) one OScan1 data scan in 3-bit packets (nTDI, TMS, TDO) with the target's reply bits to the outbox. The judge plays the target with a Python model (escapes, OAC bits, TAP state machine, a seeded TDO reply, keeper on TMSC). Judged 23:21 UTC with the judge as written: 9 of 11, `test_cjtag_timing` failing at both clocks on TMSC's first drive at cycle 5, because the check counted reset as a TCKC falling edge, which TASK.md does not say; the writer was not told. With the check fixed: 11 of 11 (sigrok `cjtag` shows the OAC bits, OSCAN1, each message as DR TDI and the reply as DR TDO; the outbox; timing W1 to W5; broken copies). RTL in lockstep with the target model passes (23:22). The bench needs the target played on TMSC, or the reply check fails. IEEE 1149.7 is paid: facts from OpenOCD, SEGGER and TI; six details unverified (the legal selection-escape count among them: OpenOCD 6, which the decoder needs, SEGGER 7).

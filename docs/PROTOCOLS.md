@@ -56,7 +56,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 20 | 37 | `st7735` | pass |  | tools/judges/test_judge_st7735.py (14 tests) | 60 and 50 MHz | 36 / 36 | SCK 1 MHz (RTL and bench case 125 kHz); the datasheet allows up to 15 MHz | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 21 | 34 | `seven_segment` | pass |  | tools/judges/test_judge_seven_segment.py (12 tests) | 60 and 50 MHz; RTL 12 MHz | 208 / 208 | 160 us a character (155 lit, 5 blank): one digit of a MAX7219 scan at 781 Hz | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 22 | 2 | `aud` | pass |  | tools/judges/test_judge_aud.py (21 tests) | 60 and 50 MHz | 219 / 219 | AUDCK 5 cycles a period: 12 MHz at 60 MHz, 10 MHz at 50 MHz (allowed 10 to 20 MHz) | 9 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 23 | 6 | `cjtag` |  |  |  |  |  |  |  |  |  |
+| 23 | 6 | `cjtag` | pass |  | tools/judges/test_judge_cjtag.py (11 tests; fixed FB-006) | 60 and 50 MHz | 131 / 131 | TCKC 100 kHz (no limit fetched; unverified) | 9 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 24 | 14 | `i2s` | pass |  | tools/judges/test_judge_i2s.py (14 tests) | 60 and 50 MHz; bench case SCK 125 kHz | 71 / 71 | SCK 2.5 MHz (the specification's example), 16-bit stereo, 78.1 kHz frames | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 25 | 18 | `ir_sirc` |  |  |  |  |  |  |  |  |  |
 | 26 | 9 | `dsi` |  |  |  |  |  |  |  |  |  |
