@@ -29,6 +29,28 @@ pins into a small logic analyser and waveform generator.
   never be driven high (proved formally), which makes I2C and similar buses
   safe by construction.
 
+**Three cores** (Keyer-N, `docs/SEMANTICS.md` section 16)
+
+- The chip has three **tiles**. Each is the whole processor described here,
+  with its own two threads, program memory, FIFOs, timers, capture and
+  serializer. All three run from the same clock and reset, so their cycle
+  counts agree.
+- A host front end adds four SPI registers:
+  - **CORESEL (0x70)** selects which tiles a transaction reaches. After
+    reset it selects tile 0 alone. Several tiles selected at once take
+    the same writes, and a CTRL write starts their threads in the same
+    cycle.
+  - **IRQSRC (0x71)** says which tile raised the shared IRQ pin.
+  - **OWN (0x72)** gives each output pin to one tile, to several (a
+    wired-AND bus), or to none. After reset tile 0 owns every pin, so the
+    chip behaves as the single-core design.
+  - **MCID (0x73)** reads back the number of tiles, then the front-end
+    version.
+- Every tile reads the real pad level of the bidirectional and input pins.
+  Two tiles can therefore talk to each other over a shared open-drain
+  `uio` pin (I2C controller and target, CAN nodes), with arbitration and
+  clock stretching, as on a real bus.
+
 **Deadline timer and timeouts**
 
 - Each thread has a tick timer: `SETT` sets the tick period in clocks and

@@ -863,3 +863,7 @@ every item inside the three macro boxes (checked: 0 outside); 80 illegal
 overlaps; LVS 0; antenna 0. **Max slew 0, max cap 0, max fanout 0** (was
 cap 2, fanout 17). The first N = 3 run that meets the slew and cap part
 of the merge rule (D-071).
+`pdn_check` 49767096011 on this run: green; 27 shorts (nine per macro, the
+same nine band rectangles), nothing unconnected; pass 2 connected, worst
+IR drop 0.361 mV (VPWR), 0.256 mV (VGND); the cut rail refused. **Passes
+the whole merge rule: keyer-s0 (D-080).**
