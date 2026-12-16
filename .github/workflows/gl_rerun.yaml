@@ -26,7 +26,6 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: tt_submission
-          path: tt_submission
           run-id: ${{ github.event.inputs.gds_run }}
           github-token: ${{ github.token }}
 
