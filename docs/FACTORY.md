@@ -25,15 +25,24 @@ Fails                                                         0       0       0
 Passes                                                        16       0       0
 ```
 
+Passes with a caveat the hardware could remove (counted as passes above):
+
+```
+spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
+         is 46.9 kHz at 60 MHz and 48.8 kHz at 50 MHz (variable-pitch class,
+         not the normal +-1000 ppm); a clock that is a multiple of
+         6.144 MHz (e.g. 61.44 MHz) makes it exact
+```
+
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-16 20:48 UTC
+Updated:  2026-12-16 21:36 UTC
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs pending the bench wiring (BENCH.md 7)
 Pool:     16 of 45 attempted, 16 pass, all on the first hand-in (spdif at an off-nominal rate); prediction 34 pass
-Now:      dcf77 (writer), caliper (writer)
+Now:      usb_power_delivery (judge writer), dali (judge writer)
 Master:   864e7cb has orders 1 to 11 (merged 20:41 UTC)
 Tier 2:   not started (stacked decoders), then outside-sigrok protocols
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
