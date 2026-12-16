@@ -14,15 +14,16 @@ s2 N = 3: 62.0->71.2%, +3.100 ns slow, gds 4h06 (Magic 1h13), MERGED keyer-s2
 s1 N = 3: 49780377207 pad cell (D-081); 49792973030 65.6->75.5% DPL overlap (D-082);
           A s1 49810209715: 63.8->75.5%, +1.792 slow, gds 4h17 (Magic 1h03); setup,
           hold, slew, cap, LVS 0, precheck, gl_test green, Magic 173,795 all in
-          macros, mutation 1327/1327; pdn_check 49868562072 pending. If it
-          passes: one combined run s1x (D-086 1), ready locally.
+          macros, mutation 1327/1327, pdn_check 49868562072 (0.80 mV): PASSES.
+          Its one combined run (D-086 1): s1x gds 49882194051 running
           B s1-b 49810215431 FAIL: 64.2->76.4%, hold -0.012 ns fast (1), +1.812
 Hybrid:   s1h (D-085, D-088): equivalence 5724/5724, lockstep 98/97+1 skip;
           gds 49876896326 running (RUN_MAGIC_DRC 0); box 12-22
-Magic:    out of gds (RUN_MAGIC_DRC 0, D-086 2); own workflow; inside-macro rule kept
+Magic:    out of gds (D-086 2); magic 49866269841 reproduced 87,892 and 87,893 (67, 59 min)
 Stage 3:  3s specified (D-087, SEMANTICS 15.8, branch s3s); 12-20: FACTORY tally
 Firmware: fw session (FACTORY.md, FACTORY_LOG.md); held-out draw by public beacon
-Runners:  merge-evidence gds shares runners with at most one other gds run
+Runners:  evidence gds shares with at most one other: master's keyer-s2 rerun
+          49844522670 cancelled for s1x; push master only (tag, n3 = duplicates)
 Blockers: none.  Flag here any passing gds job over 4.5 h
 ```
 
