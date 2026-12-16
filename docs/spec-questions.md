@@ -944,3 +944,11 @@ those names) and `SER_STATE` in `test/keyer_tb.py`.
   edge on the pad is read right for d <= 2 T - 1 and one bit late for
   d = 2 T (`test_slave_delay_limit`: T = 1, 2 and 5), consistent with
   "T >= 2 leaves at least three cycles".
+
+**Q43 to Q46 resolved (2026-12-16, D-087's author):** all four proposals
+adopted in SEMANTICS 0.11. Q43: constraint 5 in section 17. Q44: the
+precedence in 15.8's MISO paragraph. Q45: `rx_pend` and `rx_pipe` in 13's
+`u_ser` row. Q46: 15.2's "m is 1, 2 or 3", the "no rule writes a register
+it does not name" paragraph after 15.8's rule 4, and bit 10 among the bits
+that stay 0. The 0.7-to-0.6.1 lineage proof (`formal/lineage/`) gains
+constraint 5 as an assumption with the RTL of 3s.

@@ -547,7 +547,7 @@ exposes the matching attributes.
 | `u_cr.cap_armed .cap_trig .cap_done .cap_ovf .cap_last .cap_prev .cap_dt .cap_n .cap_w .q_count` | `cr.cap_armed` and so on, same names | capture engine state (14) |
 | `u_cr.rep_active .rep_done .rep_under .rep_k .rep_f .rep_dt .pf_count` | `cr.rep_active` and so on | replay engine state (14) |
 | `u_cr.cap_group .cap_mask .cap_tpat .cap_tmask .cap_base .cap_len .rep_group .rep_mask .rep_base .rep_len` | `cr.cap_group` and so on | configuration (14) |
-| `u_ser.cfg .owner .tx_hold .tx_hold_c .tx_full .tx_state .tx_sh .tx_c .tx_app .tx_n .tx_half .tx_bit .tx_ones .tx_line .crc_m .crc5 .rx_state .rx_sh .rx_n .rx_ones .rx_psym .rx_last .rx_cnt .rx_w .rx_first .rx_hold .rx_valid .rx_end .rx_ovr .rx_serr .rx_ferr .rx_c5ok .rx_cok .rx_drop` | `ser.cfg` and so on, same names | serializer state (15.1) |
+| `u_ser.cfg .owner .tx_hold .tx_hold_c .tx_full .tx_state .tx_sh .tx_c .tx_app .tx_n .tx_half .tx_bit .tx_ones .tx_line .crc_m .crc5 .rx_state .rx_sh .rx_n .rx_ones .rx_psym .rx_last .rx_cnt .rx_w .rx_first .rx_hold .rx_valid .rx_end .rx_ovr .rx_serr .rx_ferr .rx_c5ok .rx_cok .rx_drop .rx_pend .rx_pipe` | `ser.cfg` and so on, same names | serializer state (15.1, 15.8) |
 
 Golden model API (`tools/keyersim.py`), used by `tools/test_*.py` and
 `test/`: `Machine(trace=False)` with attributes `imem` (512 ints),
@@ -778,7 +778,7 @@ and their effects are registered at its end.
 
 | Instruction | Completes iff | Effect on completion |
 |---|---|---|
-| `SERCFG rs` | always | `cfg <= rs[7:0]`; `owner <= ` the executing thread; every other register of 15.1 `<= 0`, except `rx_sh <= 0xFF`, `rx_w <= 1`, and `rx_last` (15.1). If `tx_state(c) != IDLE` the `SERCFG` is an **abort** and also writes `idle(m, P, N)` with m, P and N from `cfg(c)`, the configuration it replaces (m is 1 or 2 there: the transmitter leaves IDLE only at a symbol tick, and `SERCFG` returns it to IDLE); otherwise the pin registers are not changed. |
+| `SERCFG rs` | always | `cfg <= rs[7:0]`; `owner <= ` the executing thread; every other register of 15.1 `<= 0`, except `rx_sh <= 0xFF`, `rx_w <= 1`, and `rx_last` (15.1). If `tx_state(c) != IDLE` the `SERCFG` is an **abort** and also writes `idle(m, P, N)` with m, P and N from `cfg(c)`, the configuration it replaces (m is 1, 2 or 3 there: the transmitter leaves IDLE only at a symbol tick, and `SERCFG` returns it to IDLE; `idle(3, p, n)` is in 15.8); otherwise the pin registers are not changed. |
 | `SERTX rs` | `tx_full(c) = 0` | `tx_hold <= rs[7:0]`; `tx_hold_c <= 0`; `tx_full <= 1` |
 | `SERTXC rs` | `tx_full(c) = 0` | the same with `tx_hold_c <= 1` |
 | `SERI n`, `SERIC n` | `tx_full(c) = 0` | `SERTX`, `SERTXC` with the byte n of the instruction word |
@@ -1031,14 +1031,21 @@ during c. Exactly the first rule that applies is carried out:
      `cpha = 0`, `write(N, out(next(tx_sh)), 1)`.
 4. **End.** `tx_state = TAIL`: `tx_state <= IDLE`. No pin is written.
 
+No rule writes a register it does not name: `tx_n` stays 7 from rule 3's
+last byte through rule 4 and IDLE until the next start, and `tx_c`,
+`tx_app`, `tx_ones`, `tx_line`, `tx_bit` and `crc_m` are not written in
+mode 3 (spec-questions Q46).
+
 `SERTXC` and `SERIC` act as `SERTX` and `SERI` in mode 3: the CRC mark is
 stored and never read.
 
 **MISO.** In every symbol tick c of mode 3 with `rx_pend(c) = 1`,
 whatever rule 1 to 4 applies, `rx_pend <= 0` (unless that tick's own rule
 sets it again) and `rx_pipe <= 2`. In every cycle in which
-`rx_pipe(c) != 0`: `rx_pipe <= rx_pipe - 1`, and if `rx_pipe(c) = 1` a
-bit `d = level(c)[M]` is taken:
+`rx_pipe(c) != 0`: `rx_pipe <= rx_pipe - 1` (a same-cycle tick's
+`rx_pipe <= 2` takes precedence, and the capture below is still taken;
+at T = 1 the two meet at every bit, spec-questions Q44), and if
+`rx_pipe(c) = 1` a bit `d = level(c)[M]` is taken:
 - `v = msb ? {rx_sh[6:0], d} : {d, rx_sh[7:1]}`; `rx_sh <= v`;
 - if `rx_n = 7`: `rx_n <= 0`, and if `rxen = 1`, the byte v is complete:
   if `rx_valid(c) = 1`, `rx_ovr <= 1` and v is lost; otherwise
@@ -1081,7 +1088,7 @@ rule 4's tick, the frame's last.
   `SERWT` completes, which is after rule 4's tick.
 
 **Status word (15.7).** Bit 1 is `tx_state != IDLE`; bits 2 (`rx_valid`)
-and 7 (`rx_ovr`) apply; bits 3, 4, 5, 6, 8 and 9 stay 0 in mode 3.
+and 7 (`rx_ovr`) apply; bits 3, 4, 5, 6, 8, 9 and 10 stay 0 in mode 3.
 
 ## 16. Keyer-N: several tiles, a host front end and a pin crossbar (DECISIONS D-062)
 
@@ -1216,8 +1223,10 @@ samples it (10.2), under this constraint:
    tell the two apart). PC0/PC1 and IMEM_ADDR reads need no constraint:
    their second byte is bit 8, which is 0 under 1 and 2, as 0.6.1's 0 was.
 4. **Captures record at most 255 entries** (implied by 2).
+5. **No `SERCFG` selects mode 3** (`rs[1:0] = 3`): from 0.11 it is the SPI
+   master of 15.8, which 0.6.1 treats as off (spec-questions Q43, D-087).
 
-Under 1 to 4 every word address the 0.6.1 tile forms is below 256, so bit 8
+Under 1 to 5 every word address the 0.6.1 tile forms is below 256, so bit 8
 of every widened register is 0 throughout, and the two tiles' states
 correspond bit for bit.
 
