@@ -861,3 +861,25 @@ iterations; the first had 13,345), wire length 1,158,590 um. Magic DRC
 antenna 0. **Max slew 0, max cap 0, max fanout 0.** Tile logic at median
 x 329 and 1142. `pdn_check` now takes the macro from the run's own
 `src/config.json`, so it can check this run.
+`pdn_check` 49747880765 (on s1) on this run: green; 27 shorts (nine per
+macro, the same nine band rectangles), nothing unconnected; pass 2
+connected, worst IR drop 0.255 mV (VPWR), 0.281 mV (VGND); the cut rail
+refused.
+
+### Run 49736284785, 2026-12-16, commit bac2338 (`n3`: N = 3, SRAMs under each tile at x 138.24, 812.64, 1352.16, post-GRT repair and D-076's 150 um wire-length limit, `clock_hz` 60 MHz)
+
+Jobs: `gds` success (**2 h 41 min**), `precheck` success (all ten checks),
+`gl_test` success, `viewer` success. 52,880 standard cells (4,771 flops,
+16,413 timing-repair buffers, 4,854 more than run 49712980251: the
+wire-length repair) plus three SRAMs; standard cells 763,091 um^2:
+**67.9%** (70.1% with the macros). Setup at 16.667 ns: **+9.150 / +6.953
+/ +3.306 ns** (fast / typical / slow), hold +0.078 / +0.289 / +0.627 ns,
+no violation. Routing DRC 0, wire length 1,897,510 um. Magic DRC 87,893,
+every item inside the three macro boxes (checked: 0 outside); 80 illegal
+overlaps; LVS 0; antenna 0. **Max slew 0, max cap 0, max fanout 0** (was
+cap 2, fanout 17). The first N = 3 run that meets the slew and cap part
+of the merge rule (D-071).
+`pdn_check` 49767096011 on this run: green; 27 shorts (nine per macro, the
+same nine band rectangles), nothing unconnected; pass 2 connected, worst
+IR drop 0.361 mV (VPWR), 0.256 mV (VGND); the cut rail refused. **Passes
+the whole merge rule: keyer-s0 (D-080).**

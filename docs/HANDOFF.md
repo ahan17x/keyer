@@ -8,24 +8,29 @@ what to do next.
 
 ```
 Scope:    D-071 (2026-12-15): stages s0..s3, N = 3 target, 60 MHz, merge rule per stage
-Stage:    s0 (Keyer-N land), target 2026-12-18; branch multi (N=2), n3 (N=3)
-Merged:   nothing yet under D-071; master = rtl-freeze (N = 1) ships today
-N = 2:    PASSES the whole merge rule: run 49716131240 (8a8981f), pdn_check 49732702839,
-          mutation 49663718186; D-079 accepts post-GRT repair + 150 um wire length
-N = 3:    49712980251 all green, 63.1%, +2.864 slow, slew 0, cap 2 (SRAM A_DOUT 66 fF)
-          49736284785 running: + D-076 (merge of multi into n3)
-s1:       512 words; spec 0.7, model, RTL, lineage proof; gds 49718590935 running
-s2:       crossbar v2 pushed: RTL + lineage/enoff/xbar proofs (D-078); gds 49735449935
-Next:     s0: if 49736284785 passes the rule, N = 3 -> master; else N = 2; tag keyer-s0
+Stage:    s0 MERGED: master = keyer-s0 = N = 3 (D-080), run 49736284785, 67.9%
+Merged:   keyer-s0 (2026-12-16); rtl-freeze (N = 1) kept as the older fallback
+s0 N = 3: slew 0 cap 0, +3.306 ns slow, pdn_check 49767096011, check 49767096123
+s1:       512 words: passes the rule at N = 2 (gds 49718590935, mut 1327/1327);
+          next: merge master into s1, harden at N = 3, merge rule, keyer-s1
+s2:       crossbar v2: passes the rule at N = 2 (gds 49735449935, mut 275/275);
+          next: the same at N = 3 after s1 (one gds per branch at a time)
+Next:     s1 and s2 at N = 3 by 12-23; then stage 3 (CRC, 10BASE-T RX, stuffing)
 Held-out: docs/heldout.md pre-registered (8b5c18d, pushed); waiting for Ahan's dice rolls
-Bench:    BENCH section 6 + tools/bench_multi.py merged; FPGA fits N = 3
+Bench:    BENCH section 6 + tools/bench_multi.py; FPGA fits N = 3; run on keyer-s0
 Blockers: none
-Dates:    s0 12-18, s1+s2 12-23, s3 12-30, RTL freeze 2027-01-03
+Dates:    s0 done 12-16, s1+s2 12-23, s3 12-30, RTL freeze 2027-01-03
 ```
 
 ## Questions for Ahan
 
 (Each with the default taken; sessions proceed on the default.)
+
+- **The RTL's default NCORES (D-080).** Default taken: it stays 2; the
+  chip's 3 comes from `SYNTH_PARAMETERS` in `src/config.json`, and the
+  netlist is the same either way. It changes with the next RTL change of
+  a stage, so no extra hardening run. Say if master's RTL should read 3
+  now (one more 2 h 41 min run).
 
 - **Held-out pool (docs/heldout.md), stacked decoders.** Default taken:
   the 63 decoders that stack on another (modbus, dmx512, lin, sbus_futaba,

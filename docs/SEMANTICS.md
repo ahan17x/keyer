@@ -984,7 +984,7 @@ keeps its value while the receiver does not run.
 Sections 1 to 15 are unchanged. They describe one **tile**: the frozen
 single-core design (`rtl-freeze`), with its two threads, program memory,
 FIFOs, timers, pin unit, capture and serializer. Keyer-N has `N` tiles
-(`NCORES`, a parameter, 1 to 8; the chip has N = 2, D-062), a host front
+(`NCORES`, a parameter, 1 to 8; the chip has N = 3, D-069, D-071, D-080: `SYNTH_PARAMETERS` in `src/config.json`), a host front
 end and a pin crossbar. Cycles are counted from the common reset, so every
 tile's `CYC` and slot parity are the same in every cycle.
 

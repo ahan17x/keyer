@@ -911,6 +911,11 @@ def baseline(configs, groups):
     for group in groups:
         t = time.time()
         verdict, what = formal(work, group, 1800)
+        if verdict == "error":
+            # no verdict at all (a tool crash: on the GitHub runner yowasp-yosys
+            # processes side by side die now and then, BUGS 50, 111): once more
+            print("baseline: formal %s gave no verdict (%s), running it again" % (group, what), flush=True)
+            verdict, what = formal(work, group, 1800)
         assert verdict == "pass", "the proof %s does not pass on the unmutated design: %s" % (group, what)
         base["formal"][group] = time.time() - t
         print("baseline: formal %s %.0f s" % (group, base["formal"][group]), flush=True)
