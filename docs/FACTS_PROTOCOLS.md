@@ -509,3 +509,41 @@ primary (NEC or Renesas) URL; the facts below rest on SK11.1 to SK11.4.
 - Driving the LED active high on uo5 (an LED driver transistor on the pin);
   a real board would add the driver. Nothing in the sources fixes the pin
   polarity of a transmitter.
+
+## Order 12: `pjdl` (PJON PJDL)
+
+All sources fetched 2026-12-16 with curl into `fetch/`. pjon.org (the URL the
+decoder cites) answered HTTP 502, so the v4.1 page was taken from the
+Wayback Machine and from the PJON repository at tag 12.1 (the last release
+that ships v4.1); the two texts agree on every fact below.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK12.0 | sigrok `pjdl` decoder, `pd.py`, pinned commit 71f4514 (local copy, not fetched) | `~/.cache/keyer-sigrok/71f4514/pjdl/pd.py` | ec680cb78e62 | pinned copy |
+| SK12.1 | PJDL specification v4.1 (PJON repository, tag 12.1) | https://raw.githubusercontent.com/gioblu/PJON/12.1/src/strategies/SoftwareBitBang/specification/PJDL-specification-v4.1.md | 8b45d392151f | fetched 2026-12-16 |
+| SK12.2 | PJDL specification v4.1, pjon.org page (Wayback Machine copy) | https://web.archive.org/web/2020/https://www.pjon.org/PJDL-specification-v4.1.php | 5c10a64d9c37 | fetched 2026-12-16 |
+| SK12.3 | PJDL specification v5.0 (PJON repository, master) | https://raw.githubusercontent.com/gioblu/PJON/master/src/strategies/SoftwareBitBang/specification/PJDL-specification-v5.0.md | 0eaa9b302f7d | fetched 2026-12-16 |
+| SK12.4 | PJON 12.1 SoftwareBitBang.h (reference implementation of v4.1) | https://raw.githubusercontent.com/gioblu/PJON/12.1/src/strategies/SoftwareBitBang/SoftwareBitBang.h | b071de705b4f | fetched 2026-12-16 |
+| SK12.5 | PJON 12.1 SoftwareBitBang Timing.h | https://raw.githubusercontent.com/gioblu/PJON/12.1/src/strategies/SoftwareBitBang/Timing.h | 05f3e9855377 | fetched 2026-12-16 |
+| SK12.6 | PJON acknowledge specification v1.0 (tag 12.1) | https://raw.githubusercontent.com/gioblu/PJON/12.1/specification/PJON-protocol-acknowledge-specification-v1.0.md | d8f7f7471d70 | fetched 2026-12-16 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K12.1 | Mode 1: data bit 44 us, padding bit 116 us | TASK facts, timing 2; judge `DATA_US`, `PAD_US` | SK12.1, SK12.2 | "\| 1 \| 44 \| 116 \| 2.636 \| 1.95kB/s - 15625Bd \| 2000m \|" | verified |
+| K12.2 | A byte is a sync pad (high padding bit, low data bit) and 8 data bits, LSB first | TASK facts; judge `byte_segs` | SK12.1, SK12.4 | "The following 8 data bits contain information in LSB-first (least significant bit first) order." | verified |
+| K12.3 | A frame is an initializer of 3 sync pads followed by the data bytes | TASK facts; judge `body_segs` | SK12.1, SK12.4 | "frame transmission starts with an initializer composed by 3 consecutive synchronization pads" | verified |
+| K12.4 | Before a frame the medium must be low for one byte plus a small random time | TASK facts, timing 1; judge `IDLE_US` | SK12.1 | "if low for a duration of one byte plus a small random time" | verified |
+| K12.5 | While waiting for a response the sender cyclically sends a short high bit of 1/4 data bit and tries to receive | TASK facts, timing 3; judge `SHORT_US`, `KEEP_US` | SK12.1, SK12.4 | "the sender cyclically transmits a short high bit (1/4 data bit duration)" | verified |
+| K12.6 | v5.0 mode 1: keep-busy bit 11 us, latency 13 us; the sender listens up to twice the latency after each | TASK facts (11 us); the 33 us listening gap is longer than 26 us | SK12.3 | "\| 1 \| 1.97kB/s - 15808Bd \| 2000m \| 11000µs \| 110µs \| 44µs \| 11µs \| 13µs" | verified |
+| K12.7 | The recipient answers on the falling edge of the last short bit, prepending an additional sync pad; the implementation sends pulse(1) then send_byte | TASK facts, timing 3; judge `response_segs`, `Responder` | SK12.1, SK12.3, SK12.4 | "must transmit its response prepended with an additional synchronization pulse" | verified |
+| K12.8 | The idle line is low; an 8 kOhm to 5 MOhm pull-down is suggested | TASK pin and facts; judge `Responder` (ext 0) | SK12.1 | "It is suggested to add 8kΩ-5MΩ pull-down resistor" | verified |
+| K12.9 | v4.1 leaves the response timeout to the application (measured practically); v5.0 sets 20 us per frame byte plus the latency | TASK facts, timing 4; judge `TIMEOUT_US` (1496 us, this sheet's choice, longer than v5.0's for frames up to 74 bytes) | SK12.1, SK12.3 | "The highest interval between packet transmission and response measured plus a small margin" | verified |
+| K12.10 | PJON's synchronous acknowledgement is one byte, decimal 6 | TASK "what the judge does"; judge `plan` | SK12.6 | "is composed by a single byte (decimal 6)" | verified |
+| K12.11 | v5.0 changed the pad to 110 us and added a frame preamble; the decoder cites and implements v4.1 (pad 116) | TASK facts | SK12.3, SK12.0 | "17/07/2020 5.0 - Timeout, tolerance and preamble added" | verified |
+| K12.12 | The decoder: mode 1 = (44, 116) us; tolerance 10 % or 1.5 us; a short bit is data/4 in the same tolerance (9.5 to 12.5 us); idle after one byte (512 us) plus `idle_add_us` (4 us) of low; needs 1 MS/s or more; sync-loss and carrier annotations switched off | TASK "why some limits are stricter"; judge `decoded`, `decode_problems` | SK12.0 | "time_tol_perc = 10" / "time_tol_abs = 1.5" | verified |
+| K12.13 | Real PJON devices send shorter bits than the spec (Arduino mode 1: 40 us bits, 112 us spacer) to absorb pin-change time | report.md doubts | SK12.5 | "master durations defined below are shorter than specified" | verified |
+| K12.14 | v5.0 accepts a mode 1 padding bit and data bit nonet from 5 us short to 17 us long (around 110 and 44 us), so a 116 us pad is inside v5.0's window too | report.md doubts | SK12.3 | "\| 1 \| -11000us +0us \| -5us +17us \| -5us +17us \| -5µs +10µs \|" | verified |
