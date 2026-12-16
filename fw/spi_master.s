@@ -14,7 +14,7 @@
 ; SPI_HZ, the fastest SCK wanted, rounded up so SCK is never faster:
 ; SPI_HZ 2 MHz gives 13 at 50 MHz (1.92 MHz) and 15 at 60 MHz (2 MHz).
 
-.equ CLK_HZ, 50000000
+.equ CLK_HZ, 60000000   ; default the hardened clock (D-066); keyerasm -D sets another (D-063)
 .equ SPI_HZ, 2000000
 .equ SPI_HALF, (CLK_HZ + 2 * SPI_HZ - 1) / (2 * SPI_HZ)
 .assert SPI_HALF >= 10, "spi_master.s: SPI_HALF below 10 (SPI_HZ above clk / 20)"

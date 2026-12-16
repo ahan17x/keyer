@@ -9,8 +9,10 @@ checked against the plan and the file.
     python3 tools/song.py play --serial PORT SONG.mid [--plan-out plan.json]
     python3 tools/song.py check CAPTURE.csv --plan plan.json -o out.mid [--wav buz.wav]
 
-plan, feed and play take --clock HZ, the chip's clock (50 MHz by default):
-the firmware is assembled with CLK_HZ = HZ (DECISIONS D-063).
+plan, feed and play take --clock HZ, the chip's clock (60 MHz by default,
+the hardened clock, DECISIONS D-066): the firmware is assembled with
+CLK_HZ = HZ (D-063). The Tang Primer 25K build runs at 50 MHz: --clock 50e6
+there.
 
 Thread 0 sends every channel message of the file in file order. Messages
 in the same file tick go out back to back. A status byte equal to the one
@@ -36,7 +38,8 @@ every edge, to the cycle:
   FRAME_STEP  11980  an LED frame at origin O: its first rise at O + FRAME_OFF,
   FRAME_OFF   32     the next origin O + FRAME_STEP
 
-(the numbers at 50 MHz; set_clock(hz) sets them for another clock from
+(the numbers at 50 MHz, where they were measured; set_clock(hz) sets them
+for another clock, and the module sets them for DEFAULT_CLOCK_HZ, from
 fw/song.s assembled with CLK_HZ = hz: MIDI_DIV; FRAME_OFF moved by two
 cycles a slot of WS_K2, the wait before the first rise, and FRAME_STEP by
 that and by 192 times the change of the WS2812 bit; the offsets in
@@ -61,6 +64,10 @@ sys.path.insert(0, HERE)
 import melody  # noqa: E402
 import tapmelody  # noqa: E402
 
+DEFAULT_CLOCK_HZ = 60_000_000   # the chip's clock (D-066)
+# CLOCK_HZ, MIDI_DIV, FRAME_STEP, FRAME_OFF, HOLD_MARGIN and LONG_REST at
+# 50 MHz, where the offsets were measured; set_clock(DEFAULT_CLOCK_HZ), after
+# LONG_REST below, moves them to the default.
 CLOCK_HZ = 50_000_000
 MIDI_DIV = 1600
 T0_A0 = 13
@@ -212,6 +219,7 @@ def top_line(notes, lo=TOP_LO, hi=TOP_HI, group_s=GROUP_S, min_s=MIN_NOTE_S):
 # ---- the plan -------------------------------------------------------------------------
 
 LONG_REST = 50 * CLOCK_HZ // 1000   # rests longer than this are split (50 ms)
+set_clock(DEFAULT_CLOCK_HZ)
 
 
 def rest_segments(rest):
@@ -887,13 +895,15 @@ def main(argv=None):
     f = sub.add_parser("feed")
     f.add_argument("song")
     for x in (p, f):
-        x.add_argument("--clock", type=float, default=50e6, help="the chip's clock, Hz (default 50 MHz)")
+        x.add_argument("--clock", type=float, default=DEFAULT_CLOCK_HZ,
+                       help="the chip's clock, Hz (default 60 MHz; the Tang Primer build: 50e6)")
     f.add_argument("--tx-ms", type=float, default=6.3, help="one round trip of the bridge (measured: 6.0 median, 6.3 p99)")
     pl = sub.add_parser("play")
     pl.add_argument("song")
     pl.add_argument("--serial", required=True)
     pl.add_argument("--plan-out")
-    pl.add_argument("--clock", type=float, default=50e6, help="the chip's clock, Hz (default 50 MHz)")
+    pl.add_argument("--clock", type=float, default=DEFAULT_CLOCK_HZ,
+                    help="the chip's clock, Hz (default 60 MHz; the Tang Primer build: 50e6)")
     c = sub.add_parser("check")
     c.add_argument("capture")
     c.add_argument("--plan", required=True)
@@ -932,7 +942,7 @@ def main(argv=None):
         return 1 if late else 0
     if a.cmd == "play":
         import keyerhost as kh
-        host = kh.KeyerHost(kh.SerialTransport(a.serial), poll_limit=200000)
+        host = kh.KeyerHost(kh.SerialTransport(a.serial, clock_hz=plan["clock_hz"]), poll_limit=200000)
         flags = kh.run_sync(play(host, plan))
         bad = {t: [hex(x) for x in fl if x] for t, fl in flags.items()}
         print("flags: %s" % ("none (all on time)" if not any(bad.values()) else bad))

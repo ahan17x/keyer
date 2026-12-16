@@ -75,25 +75,31 @@ State (update after every step):
   `tools/conftest.py` now limits every test (300 s, then a hard stop) and
   the process (4 GB); `test/tb.v` stops a cocotb test 1,000,000 cycles
   after reset. `.venv` is still the Python to use.
-- **Power grid (D-067, built 2026-12-15).** `pdn_check.yaml` checks a
-  finished gds run (list: `scripts/pdn_check_runs.json`): PSM's shorts
-  classified (only Metal4 supply shorts inside the SRAM's GDS-empty OBS
-  band, nothing unconnected), then LibreLane's own IRDropReport with only
-  those OBS rectangles removed in a scratch ODB. N = 2 run 49663652464:
-  both nets connected, worst IR drop 0.230 / 0.236 mV; a cut rail is
-  refused. The design has had ExtendPowerStripes since D-061; Tiny
-  Tapeout's own example fails rc1's PSM the same way (FACTS T25). Next
-  (needs Ahan): the in-flow plugin step of D-067's plan, tested
-  standalone in pdn_check before a gds run.
-- **gds 49663652464 (N = 2, 60 MHz): every job green** (AREA): 43.0%,
-  setup +10.406 / +8.176 / +2.982 ns, LVS 0, precheck all ten, gl_test,
-  1 h 37 min. New against N = 1: max slew 7 (tile 1's SRAM `A_ADDR`,
-  slow corner, worst 0.823 ns against 0.595) and max cap 1 (tile 0's
-  `A_DOUT[3]`, 3% over): a config fix for the next run, Ahan to decide.
-  Step 6's rule (setup at three corners, gds, precheck, gl_test, LVS, IR
-  drop connected or the documented exception) is met by this run with
-  pdn_check as the IR-drop evidence. D-066 (60 MHz defaults) is being
-  applied in a worktree.
+- **Power grid (D-067, Ahan decided).** No in-flow IR-drop step:
+  `pdn_check.yaml` is the evidence, run on every hardening run (add the
+  run id to `scripts/pdn_check_runs.json`; a merge needs it green on the
+  exact run). Tiny Tapeout's own example fails the same stock check on
+  rc1 (FACTS T25, VERIFICATION layer 7). Issue drafted for Ahan to post:
+  `docs/upstream/tt-sram-psm-issue.md`.
+- **gds 49663652464 (N = 2, 60 MHz)**: every job green (AREA), but max
+  slew 7 (tile 1's SRAM address pins, driven over 300 to 400 um because
+  its SRAM sat at x = 1442 while every I/O pin is at the top left) and max
+  cap 1 (tile 0's `A_DOUT[3]`).
+- **D-068 (running):** tile 1's SRAM moved beside tile 0's (x = 273.12),
+  gds 49688109553 on `multi`. Merge rule: 0 max slew, 0 max cap, setup at
+  all three corners at 60 MHz, gds, precheck, gl_test, LVS 0, pdn_check
+  green. If slew or cap remain: placement regions next, then buffering or
+  the repair margins.
+- **D-069 (running, by 2026-12-22):** branch `n3`, gds 49688139810: N = 3
+  via `SYNTH_PARAMETERS` NCORES=3 (RTL unchanged), third SRAM at x =
+  542.88, `PL_TARGET_DENSITY_PCT` 74. Adopt only with D-068's rule, about
+  65% or less, under 4.5 h, and the N = 3 lockstep passing (a subagent is
+  adding `make NCORES=3` and N = 3 tests in a worktree). Main line does
+  not wait for it.
+- **D-066 done (merged f3e491b):** 60 MHz is every firmware's and host
+  tool's default; the Tang Primer commands pass 50 MHz explicitly (BUGS
+  99). Open: `info.yaml` `clock_hz` still says 50000000; change it in the
+  next commit that starts a gds run anyway (it would cancel a running one).
 - **Core count (asked 2026-12-15).** The real design (front end and
   crossbar included) synthesised by Yosys 0.69 against the typical
   liberty, macro black-boxed: N = 2 318,979 um^2 (19,264 cells), N = 3

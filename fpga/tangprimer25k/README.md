@@ -13,8 +13,12 @@ the board wrapper. It holds the pins, a power-on reset, a heartbeat and
 `keyer_uart_spi_bridge.v`. The bridge lets `tools/keyerhost.py` drive the
 chip's SPI host interface over the Dock's USB serial port, where the
 Tiny Tapeout demo board would use its RP2350. No chip RTL is changed. The
-core runs on the 50 MHz crystal, the clock the ASIC is signed off at, so
-every firmware constant is the ASIC's.
+core runs on the 50 MHz crystal. The ASIC is hardened at 60 MHz
+(DECISIONS D-066), and every firmware and host tool defaults to 60 MHz, so
+on this board build the firmware for 50 MHz and tell the tools: `load
+fw/X.s -D CLK_HZ=50000000`, `bench.py --clock 50e6`, `melody.py` and
+`song.py --clock 50e6`, `can_host.py --clk 50000000`. (Until D-066 the
+ASIC was signed off at 50 MHz and the two clocks were the same.)
 
 Status, 2026-12-11: builds, and passes the simulations below. The board
 arrives on 2026-12-13, so nothing here has run on hardware yet.

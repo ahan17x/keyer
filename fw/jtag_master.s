@@ -69,7 +69,7 @@
 ; left in the shift loop, r4 TDO shift register, r5 TMS bits for jtag_tms,
 ; r7 TDO samples missing from the current byte. r6 is free.
 
-.equ CLK_HZ, 50000000
+.equ CLK_HZ, 60000000   ; default the hardened clock (D-066); keyerasm -D sets another (D-063)
 .equ TCK_HZ, 500000
 .equ JTAG_HALF, 2 * ((CLK_HZ + 4 * TCK_HZ - 1) / (4 * TCK_HZ))
 .equ TCK, uo3

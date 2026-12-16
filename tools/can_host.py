@@ -59,7 +59,7 @@ def parse_records(stream):
 
 # ---- two tiles of a Keyer-N chip on one CAN wire (uio0, D-064) ------------------
 
-async def pair(transport, frames, clk_hz=50_000_000, limit_polls=400):
+async def pair(transport, frames, clk_hz=None, limit_polls=400):
     """Run fw/can.s on tiles 0 and 1 of a Keyer-N chip, uio0 owned by both
     (the wired-AND of SEMANTICS 16.3), and send frames[k] (a list of (id,
     data)) from tile k. Both tiles start in the same cycle (one CTRL write
@@ -67,10 +67,13 @@ async def pair(transport, frames, clk_hz=50_000_000, limit_polls=400):
     OUTBOX0 records (every frame on the wire, its own included) and tx the
     OUTBOX1 bytes (1 sent, 2 lost and retrying). `transport` is any
     keyerhost transport: SerialTransport on the board, ModelTransport on the
-    Keyer-N model."""
+    Keyer-N model. fw/can.s is built for clk_hz, keyerhost.CLOCK_HZ (the
+    chip's 60 MHz, D-066) if None."""
     import os
     import keyerasm
-    from keyerhost import CoreSelect, KeyerHost
+    from keyerhost import CLOCK_HZ, CoreSelect, KeyerHost
+    if clk_hz is None:
+        clk_hz = CLOCK_HZ
     fw = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fw", "can.s")
     with open(fw) as f:
         words, syms, _ = keyerasm.assemble(f.read(), symbols={"CLK_HZ": clk_hz})
@@ -103,12 +106,15 @@ async def pair(transport, frames, clk_hz=50_000_000, limit_polls=400):
 
 def main(argv=None):
     """python3 tools/can_host.py --serial PORT [--clk HZ]: the two-tile
-    exchange of BENCH 5 on the board (0x244 from tile 0, 0x245 from tile 1)."""
+    exchange of BENCH 5 on the board (0x244 from tile 0, 0x245 from tile 1).
+    --clk is the chip's clock, 60 MHz by default (D-066); the Tang Primer
+    25K build runs at 50 MHz: --clk 50000000 there."""
     import argparse
     import keyerhost
     ap = argparse.ArgumentParser(description=main.__doc__)
     ap.add_argument("--serial", required=True)
-    ap.add_argument("--clk", type=int, default=50_000_000)
+    ap.add_argument("--clk", type=int, default=keyerhost.CLOCK_HZ,
+                    help="the chip's clock, Hz (default %(default)s; the Tang Primer build: 50000000)")
     a = ap.parse_args(argv)
     frames = [[(0x244, b"\x01\x02\x03")], [(0x245, b"\xAA")]]
     t = keyerhost.SerialTransport(a.serial, clock_hz=a.clk)

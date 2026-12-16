@@ -6,6 +6,11 @@
    (uio_ext, driven by the test) otherwise. */
 module tb ();
 
+  // Keyer-N tiles in the RTL build (test/Makefile: make NCORES=3 sets it
+  // with -Ptb.NCORES). The gate-level netlist has no parameter: it is built
+  // with the top's default.
+  parameter NCORES = 2;
+
 `ifdef DUMP
   initial begin
     $dumpfile("tb.fst");
@@ -33,7 +38,11 @@ module tb ();
   wire VGND = 1'b0;
 `endif
 
+`ifdef GL_TEST
   tt_um_ahan17x_keyer user_project (
+`else
+  tt_um_ahan17x_keyer #(.NCORES (NCORES)) user_project (
+`endif
 `ifdef USE_POWER_PINS
       .VPWR   (VPWR),
       .VGND   (VGND),

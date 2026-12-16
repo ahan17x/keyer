@@ -149,8 +149,10 @@ def test_image_size_and_declared_header():
     hdr = [w & 0xFF for w in words[syms["hdr"]:syms["hdr_end"]] if w & 0xFF00 == seric]
     assert hdr == DST + SRC + [ETYPE >> 8, ETYPE & 0xFF]
     assert SRC[0] & 0x02 and not SRC[0] & 0x01       # locally administered, unicast
-    # the documented symbols at 40 MHz and 20 MHz
-    assert (syms["SYMT"], syms["LP_PERIOD"] * syms["LP_TICKS"]) == (2, 640000)    # 16 ms at 25 ns
+    # the documented symbols at 60 MHz (the default, D-066), 40 MHz and 20 MHz
+    assert (syms["CLK_HZ"], syms["SYMT"], syms["LP_PERIOD"] * syms["LP_TICKS"]) == (60_000_000, 3, 960000)
+    _, s40 = assemble(CLK_HZ=40_000_000)
+    assert (s40["SYMT"], s40["LP_PERIOD"] * s40["LP_TICKS"]) == (2, 640000)       # 16 ms at 25 ns
     _, s20 = assemble(CLK_HZ=20_000_000)
     assert (s20["SYMT"], s20["LP_PERIOD"] * s20["LP_TICKS"], s20["PULSE_HOLD"]) == (1, 320000, 0)
 

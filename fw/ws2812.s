@@ -64,7 +64,7 @@
 ; Registers: r0 shift register, r1 bit timer period (2), r2 bit counter,
 ; r3 bytes left in the frame, then the status, r7 WS_RESET.
 
-.equ CLK_HZ, 50000000
+.equ CLK_HZ, 60000000   ; default the hardened clock (D-066); keyerasm -D sets another (D-063)
 .equ WS_T0H_NS, 400
 .equ WS_T1H_NS, 800
 .equ WS_BIT_NS, 1250

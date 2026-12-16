@@ -31,9 +31,12 @@ FW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fw")
 GL = os.environ.get("GATES") == "yes"
 
 
-# The core clock the firmware is assembled for (CLK_HZ, DECISIONS D-063).
-# The lockstep tests count cycles, so the clock only sets the firmware's
-# constants: a test that needs another passes clk_hz (usb 48 MHz, eth 40).
+# The core clock the firmware is assembled for (CLK_HZ, DECISIONS D-063):
+# 50 MHz, the 20 ns clock this testbench runs the RTL at (start()). It is
+# stated, not the firmware's default, which is 60 MHz (D-066), so every
+# assemble here passes it. The lockstep tests count cycles, so the clock
+# only sets the firmware's constants: a test that needs another passes
+# clk_hz (usb 48 MHz, eth 40).
 CLK_HZ = 50_000_000
 
 

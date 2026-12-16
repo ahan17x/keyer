@@ -92,7 +92,7 @@
 .equ TABLE, 128                 ; first word of the data table
 .equ TABLE_BYTES, 64            ; bytes in the table, a power of two
 .equ WBUF, 8                    ; pairs that fit the outbox (16 entries / 2)
-.equ CLK_HZ, 50000000           ; set at load time (keyerasm -D, DECISIONS D-063)
+.equ CLK_HZ, 60000000   ; default the hardened clock (D-066); keyerasm -D sets another (D-063)
 .equ TMO_PERIOD, CLK_HZ / 1000  ; cycles per timeout tick: 1 ms
 .assert TMO_PERIOD <= 65535, "i2c_slave.s: TMO_PERIOD above 65535 (clock above 65 MHz)"
 .equ TMO_TICKS, 30              ; ticks before a silent master is given up

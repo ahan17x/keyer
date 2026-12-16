@@ -6,6 +6,10 @@ and driven from the Mac over the board's UART-to-SPI bridge.
     python3 tools/bench.py --serial PORT leds [--count 8] [--grb 0 8 0]
     python3 tools/bench.py --serial PORT tone [--hz 440] [--seconds 2]
 
+--clock HZ is the chip's clock, 60 MHz by default (the hardened clock,
+DECISIONS D-066); the firmware is built with CLK_HZ = HZ. The Tang Primer
+25K build runs on its 50 MHz crystal: give --clock 50e6 there.
+
 The OLED uses fw/i2c_master.s (SCL uio2 = J4 pin 7, SDA uio3 = J4 pin 8)
 with the SSD1306's own command set (docs/FACTS.md M11, M12). The LEDs and
 the tone use fw/melody.s (WS data uo2 = J5 pin 5, buzzer uo4 = J5 pin 7):
@@ -28,7 +32,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 FW = os.path.join(HERE, "..", "fw")
-CLOCK_HZ = 50_000_000
+CLOCK_HZ = 60_000_000      # the chip's clock (D-066); the Tang Primer build's is 50 MHz
 
 # ---- SSD1306 (FACTS M11, M12) ----------------------------------------------------
 OLED_ADDR = 0x3C                       # 0111100; 0x3D when SA0 is high
@@ -171,29 +175,29 @@ def tone_segments(hz, seconds, clock_hz=CLOCK_HZ):
     return segs, clock_hz / (2.0 * k * p)
 
 
-def tone_stream(hz=440.0, seconds=2.0):
-    segs, f = tone_segments(hz, seconds)
+def tone_stream(hz=440.0, seconds=2.0, clock_hz=CLOCK_HZ):
+    segs, f = tone_segments(hz, seconds, clock_hz)
     return [b for s in segs for b in s] + [0x80], f
 
 
 # ---- running it on the board --------------------------------------------------------
 
-def _program(name, clock_hz=None):
-    """fw/NAME assembled, at clock_hz if given (CLK_HZ, D-063)."""
+def _program(name, clock_hz=CLOCK_HZ):
+    """fw/NAME assembled with CLK_HZ = clock_hz (D-063)."""
     import keyerasm
     with open(os.path.join(FW, name)) as f:
-        words, syms, _ = keyerasm.assemble(f.read(), symbols={"CLK_HZ": int(clock_hz)} if clock_hz else None)
+        words, syms, _ = keyerasm.assemble(f.read(), symbols={"CLK_HZ": int(clock_hz)})
     return keyerasm.to_list(words, size=max(words) + 1), syms
 
 
-async def run_on_chip(host, fw, tid, stream, done_bytes, pc=None):
+async def run_on_chip(host, fw, tid, stream, done_bytes, pc=None, clock_hz=CLOCK_HZ):
     """Reset, load fw, fill thread tid's inbox with the start of the stream,
     start the thread (at its label pc), push the rest, then pop done_bytes
     completion bytes. Returns them. The inbox is filled before the start
     because melody.s flags a segment that is not there when due (0xE1): a
     thread started first would wait for the serial link (BUGS 83)."""
     import keyerhost as kh
-    words, syms = _program(fw)
+    words, syms = _program(fw, clock_hz)
     await host.reset()
     await host.stop()
     await host.load_program(words)
@@ -212,6 +216,8 @@ async def run_on_chip(host, fw, tid, stream, done_bytes, pc=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--serial", required=True, help="the Dock's serial port, e.g. /dev/cu.usbserial-XXXX")
+    ap.add_argument("--clock", type=float, default=CLOCK_HZ,
+                    help="the chip's clock, Hz (default 60 MHz; the Tang Primer build: 50e6)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     o = sub.add_parser("oled", help="text on the SSD1306")
     o.add_argument("text")
@@ -227,10 +233,11 @@ def main(argv=None):
     a = ap.parse_args(argv)
 
     import keyerhost as kh
-    host = kh.KeyerHost(kh.SerialTransport(a.serial), poll_limit=200000)
+    clk = int(a.clock)
+    host = kh.KeyerHost(kh.SerialTransport(a.serial, clock_hz=clk), poll_limit=200000)
     if a.cmd == "oled":
         stream, n = oled_stream(a.text, a.height, a.addr)
-        st = kh.run_sync(run_on_chip(host, "i2c_master.s", 0, stream, n))
+        st = kh.run_sync(run_on_chip(host, "i2c_master.s", 0, stream, n, clock_hz=clk))
         bad = [s for s in st if s]
         if bad:
             print("no ACK from 0x%02X (status %s): check SCL on J4-7, SDA on J4-8, power, "
@@ -238,11 +245,11 @@ def main(argv=None):
             return 1
         print("oled: %d writes ACKed" % n)
     elif a.cmd == "leds":
-        st = kh.run_sync(run_on_chip(host, "melody.s", 0, leds_stream(a.count, a.grb), 1))
+        st = kh.run_sync(run_on_chip(host, "melody.s", 0, leds_stream(a.count, a.grb), 1, clock_hz=clk))
         print("leds: frame sent (%02X)" % st[0])
     else:
-        stream, f = tone_stream(a.hz, a.seconds)
-        st = kh.run_sync(run_on_chip(host, "melody.s", 1, stream, 1, pc="t1_init"))
+        stream, f = tone_stream(a.hz, a.seconds, clk)
+        st = kh.run_sync(run_on_chip(host, "melody.s", 1, stream, 1, pc="t1_init", clock_hz=clk))
         if st[0] != 0:
             print("tone: the host fell behind (%02X)" % st[0])
             return 1

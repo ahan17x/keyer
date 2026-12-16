@@ -5,9 +5,9 @@
 ; does all of this and computes, from the plan, the cycle of every MIDI
 ; start bit, buzzer edge and LED frame).
 ;
-; Clock CLK_HZ, 50 MHz unless set at load time (keyerasm -D CLK_HZ=...,
-; DECISIONS D-063); the timing constants are derived from it, in core
-; cycles, and tools/song.py --clock must match. Pins: MIDI uo3 (pin 19), buzzer
+; Clock CLK_HZ, 60 MHz (the hardened clock, DECISIONS D-066) unless set
+; at load time (keyerasm -D CLK_HZ=..., D-063); the timing constants are
+; derived from it, in core cycles, and tools/song.py --clock must match. Pins: MIDI uo3 (pin 19), buzzer
 ; uo4 (pin 20), WS2812 data uo2 (pin 18).
 ;
 ; ---------------------------------------------------------------- thread 0
@@ -61,7 +61,7 @@
 ; Thread 1: r0 toggle mask, r1 period, r2 k, r3 n, r4 scratch, r5 pin
 ; state, r6 k counter; in a frame r0-r4, r6, r7.
 
-.equ CLK_HZ, 50000000                   ; set at load time (keyerasm -D, DECISIONS D-063)
+.equ CLK_HZ, 60000000   ; default the hardened clock (D-066); keyerasm -D sets another (D-063)
 .equ MIDI_BAUD, 31250                   ; MIDI 1.0, docs/FACTS.md M10
 .equ MIDI_DIV, (CLK_HZ + MIDI_BAUD / 2) / MIDI_BAUD
 ; WS2812 times in ns, to cycles rounded to the nearest even number (the bit

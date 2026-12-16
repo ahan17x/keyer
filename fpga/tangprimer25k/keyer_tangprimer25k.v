@@ -4,8 +4,9 @@
  *
  * A board wrapper around the unmodified Tiny Tapeout top, built with
  * `KEYER_IMEM_FLOPS (the behavioural program memory, which maps to block
- * RAM, as do the four FIFOs). The core runs on the 50 MHz crystal, the
- * clock the ASIC is signed off at, so firmware constants are the ASIC's.
+ * RAM, as do the four FIFOs). The core runs on the 50 MHz crystal; the
+ * ASIC is hardened at 60 MHz (D-066), so firmware for this board is built
+ * with -D CLK_HZ=50000000 and the host passes a 50 MHz clock.
  *
  * The host SPI (ui[0..2], uo[0]) is not on a pin: keyer_uart_spi_bridge
  * drives it from the Dock's USB serial port (the debugger's UART, FPGA
