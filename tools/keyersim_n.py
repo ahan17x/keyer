@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Keyer-N golden model: N tiles, the host front end and the pin crossbar.
 
-Written from docs/SEMANTICS.md section 16 (version 0.6.1) and DECISIONS
-D-062 and D-070 alone, independently of the RTL in src/ (DECISIONS D-012).
+Written from docs/SEMANTICS.md section 16 (version 0.7; the tile host
+interface of 10.3 and 10.4 as 0.7 widens it, D-072) and DECISIONS D-062
+and D-070 alone, independently of the RTL in src/ (DECISIONS D-012).
 Sections 1 to 15 describe one tile; each tile here is an instance of the single-tile model
 `keyersim.Machine`, unchanged. This file adds what section 16 adds and
 nothing in keyersim.py changes, so the single-tile model and every test of
@@ -46,7 +47,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import keyer_isa as isa  # noqa: E402
-from keyersim import M8, Machine  # noqa: E402
+from keyersim import IMEM_WORDS, M8, Machine  # noqa: E402
 
 FE_VERSION = 1                 # MCID byte 1, the front-end version (16.2)
 
@@ -300,10 +301,14 @@ class TileHost(SpiPort):
     - IMEM_DATA read: the word is read, and the port is busy, in the cycle
       that samples its low byte; the address advances at the end of e + 4
       of the high byte, like an outbox pop.
-    - CAP_CFG, CAP_BUF, REP_BUF: each data byte updates its half of the
-      16-bit value as it lands.
+    - CAP_CFG: each data byte updates its half of the 16-bit value as it
+      lands. CAP_BUF, REP_BUF, PC0/PC1 and IMEM_ADDR: each data byte acts
+      as it lands, as the byte rules of 10.3 say (byte 0 also clears bit 8,
+      a later byte sets it).
     - OUTBOX read of an empty outbox returns the last byte popped.
-    - Reading past the listed bytes repeats the listed pattern."""
+    - Reading past the listed bytes repeats the listed pattern (10.4: the
+      byte index modulo the pattern's period; 4 for CAP_BUF, REP_BUF and
+      CR_COUNT, whose fourth byte is 0)."""
 
     def __init__(self, tile):
         self.tile = tile
@@ -329,9 +334,10 @@ class TileHost(SpiPort):
         if reg == R_STAT:
             return m.status()
         if reg in (R_PC0, R_PC1):
-            return (th[reg - R_PC0].pc, 0)[k % 2]
+            pc = th[reg - R_PC0].pc
+            return (pc & M8, (pc >> 8) & 1)[k % 2]
         if reg == R_IMEM_ADDR:
-            return (self.addr, 0)[k % 2]
+            return (self.addr & M8, (self.addr >> 8) & 1)[k % 2]
         if reg == R_IMEM_DATA:
             if k % 2 == 0:
                 self.rd_word = m.imem[self.addr] & 0xFFFF
@@ -359,13 +365,13 @@ class TileHost(SpiPort):
         if reg == R_CAP_CFG:
             return ((cr.cap_group | cr.cap_mask << 4), (cr.cap_tpat | cr.cap_tmask << 4))[k % 2]
         if reg == R_CAP_BUF:
-            return (cr.cap_base, cr.cap_len)[k % 2]
+            return cr.cap_buf_byte(k)
         if reg == R_REP_CFG:
             return cr.rep_group | cr.rep_mask << 4
         if reg == R_REP_BUF:
-            return (cr.rep_base, cr.rep_len)[k % 2]
+            return cr.rep_buf_byte(k)
         if reg == R_CR_COUNT:
-            return cr.counts()[k % 2]
+            return cr.count_byte(k)
         return 0
 
     def _pair_ok(self):
@@ -388,16 +394,18 @@ class TileHost(SpiPort):
             for t in (0, 1):
                 if b >> (2 + t) & 1:
                     m.threads[t].soft_reset()
-        elif reg in (R_PC0, R_PC1) and k == 0:
-            m.host_set_pc(reg - R_PC0, b)
+        elif reg in (R_PC0, R_PC1) and k < 2:
+            m.host_pc_byte(reg - R_PC0, k, b)
         elif reg == R_IMEM_ADDR and k == 0:
-            self.addr = b
+            self.addr = b & M8                                   # {0, byte}
+        elif reg == R_IMEM_ADDR and k == 1:
+            self.addr = (self.addr & M8) | (b & 1) << 8          # address[8] <= bit 0
         elif reg == R_IMEM_DATA:
             if k % 2 == 0:
                 self.lo = b
             elif self._we:
                 m.imem[self.addr] = (b << 8) | self.lo
-                self.addr = (self.addr + 1) & M8
+                self.addr = (self.addr + 1) % IMEM_WORDS
         elif reg in (R_INBOX0, R_INBOX1):
             m.host_inbox_push((reg - R_INBOX0) // 2, b)
         elif reg == R_PINMODE and k == 0:
@@ -412,16 +420,12 @@ class TileHost(SpiPort):
             w = cr.cap_group | cr.cap_mask << 4 | cr.cap_tpat << 8 | cr.cap_tmask << 12
             w = (w & 0xFF00) | b if k == 0 else (w & 0x00FF) | b << 8
             m.host_cap_cfg(w)
-        elif reg == R_CAP_BUF and k < 2:
-            w = cr.cap_base | cr.cap_len << 8
-            w = (w & 0xFF00) | b if k == 0 else (w & 0x00FF) | b << 8
-            m.host_cap_buf(w)
+        elif reg == R_CAP_BUF:
+            m.host_cap_buf_byte(k, b)
         elif reg == R_REP_CFG and k == 0:
             m.host_rep_cfg(b)
-        elif reg == R_REP_BUF and k < 2:
-            w = cr.rep_base | cr.rep_len << 8
-            w = (w & 0xFF00) | b if k == 0 else (w & 0x00FF) | b << 8
-            m.host_rep_buf(w)
+        elif reg == R_REP_BUF:
+            m.host_rep_buf_byte(k, b)
 
     def read_done(self, reg, k):
         m = self.tile
@@ -431,7 +435,7 @@ class TileHost(SpiPort):
             if v is not None:
                 self.last_pop[tid] = v
         elif reg == R_IMEM_DATA and k % 2 == 1:
-            self.addr = (self.addr + 1) & M8
+            self.addr = (self.addr + 1) % IMEM_WORDS
 
 
 # ---------------------------------------------------------------- the chip

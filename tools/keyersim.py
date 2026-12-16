@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Keyer golden model: a cycle-exact behavioural model of the Keyer core.
 
-Written from docs/SEMANTICS.md (the contract, version 0.5) and
+Written from docs/SEMANTICS.md (the contract, version 0.7) and
 tools/keyer_isa.py (the encoding table) alone, independently of the RTL in
 src/ (DECISIONS D-012). Section numbers in the comments refer to
 SEMANTICS.md.
@@ -55,6 +55,17 @@ during the first armed cycle is then still the nibble of the previous
 group, so with a non-zero trigger mask a group change should be written at
 least one step before ARM.
 
+Widths (0.7). Program memory is IMEM_WORDS = 512 words; PC, LR, the
+JMPR target, every branch target and the capture and replay bases,
+lengths and counts are 9 bits, taken mod 512 (2.4, 14). JMP and CALL use
+the low 9 bits of their 11-bit field. The host registers that carry a
+9-bit value have byte-level methods (host_pc_byte, host_cap_buf_byte,
+host_rep_buf_byte; CaptureReplay.cap_buf_byte, rep_buf_byte, count_byte
+for reads) that follow the tables of 10.3 and 10.4; IMEM_ADDR lives in
+the host interface (keyersim_n.TileHost). Under the lineage constraint of
+section 17 this model gives the same traces as the 0.6.1 one (kept in
+tools/legacy/ for tools/test_lineage.py).
+
 Cycle 0. SEMANTICS 2.1 makes the fetch for cycle 0 invalid. In silicon no
 thread runs during cycle 0, so that rule cannot be observed. The model
 treats host calls made before the first step as landing at the end of a
@@ -71,8 +82,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import keyer_isa as isa  # noqa: E402
 
 M8 = 0xFF
+M9 = 0x1FF                   # PC, LR, word addresses, capture/replay bases, lengths and counts (2.4, 14; 0.7)
 M16 = 0xFFFF
-IMEM_WORDS = 256
+IMEM_WORDS = 512             # program memory words (2.4; 256 before SEMANTICS 0.7)
 FIFO_DEPTH = 16
 NREGS = 8
 NPINS = 24
@@ -112,6 +124,44 @@ def _crc_step(r, b, poly):
     return r ^ poly if fb else r
 
 
+def _buf_word(word):
+    """(base, len) from the three CAP_BUF / REP_BUF data bytes packed
+    little-endian (10.3): bytes 0 and 1 are bits 7:0, byte 2 holds bit 8 of
+    base (bit 0) and of len (bit 1)."""
+    hi = (word >> 16) & M8
+    return (word & M8) | (hi & 1) << 8, ((word >> 8) & M8) | ((hi >> 1) & 1) << 8
+
+
+def _buf_byte(base, length, k, byte):
+    """(base, len) after data byte k of a CAP_BUF / REP_BUF write (10.3):
+    byte 0 sets base[7:0] and clears base[8], byte 1 sets len[7:0] and
+    clears len[8], byte 2 sets base[8] from bit 0 and len[8] from bit 1
+    (bits 7:2 ignored), further bytes are ignored."""
+    byte &= M8
+    if k == 0:
+        return byte, length
+    if k == 1:
+        return base, byte
+    if k == 2:
+        return (base & M8) | (byte & 1) << 8, (length & M8) | ((byte >> 1) & 1) << 8
+    return base, length
+
+
+def _buf_read(a, b, k):
+    """Read byte k of CAP_BUF, REP_BUF (a = base, b = len) and CR_COUNT
+    (a = cap_w, b = rep_k), 10.4: a[7:0], b[7:0], {6'b0, b[8], a[8]}, then
+    0; past the listed bytes the pattern repeats with period 4 (the byte
+    index modulo 4)."""
+    k %= 4
+    if k == 0:
+        return a & M8
+    if k == 1:
+        return b & M8
+    if k == 2:
+        return ((a >> 8) & 1) | ((b >> 8) & 1) << 1
+    return 0
+
+
 def _rev8(v):
     r = 0
     for i in range(8):
@@ -141,7 +191,7 @@ class Retire:
         self.cycle, self.tid, self.pc, self.word, self.done = cycle, tid, pc, word, done
 
     def __repr__(self):
-        return "Retire(cycle=%d, tid=%d, pc=0x%02X, word=0x%04X [%s], %s)" % (
+        return "Retire(cycle=%d, tid=%d, pc=0x%03X, word=0x%04X [%s], %s)" % (
             self.cycle, self.tid, self.pc, self.word, isa.disasm(self.word),
             "done" if self.done else "blocked")
 
@@ -205,7 +255,7 @@ class Thread:
         self._out_cleared = False
 
     def __repr__(self):
-        return ("T%d pc=%02X lr=%02X z=%d c=%d run=%d halt=%d blk=%d regs=[%s] "
+        return ("T%d pc=%03X lr=%03X z=%d c=%d run=%d halt=%d blk=%d regs=[%s] "
                 "timer(period=%d prescale=%d now=%d deadline=%d) delay=%d in=%d out=%d") % (
             self.tid, self.pc, self.lr, self.z, self.c, self.running, self.halted,
             self.blocked, " ".join("%04X" % r for r in self.regs), self.period,
@@ -281,8 +331,23 @@ class CaptureReplay:
                 | self.rep_under << 6)
 
     def counts(self):
-        """The CR_COUNT read bytes (14.8): entries recorded, entries applied."""
+        """(entries recorded, entries applied): cap_w and rep_k, 9 bits each
+        (14.8). The CR_COUNT read bytes are count_byte()."""
         return self.cap_w, self.rep_k
+
+    def count_byte(self, k):
+        """CR_COUNT read byte k (10.4): cap_w[7:0], rep_k[7:0],
+        {6'b0, rep_k[8], cap_w[8]}, 0, with period 4."""
+        return _buf_read(self.cap_w, self.rep_k, k)
+
+    def cap_buf_byte(self, k):
+        """CAP_BUF read byte k (10.4): base[7:0], len[7:0], {6'b0, len[8],
+        base[8]}, 0, with period 4."""
+        return _buf_read(self.cap_base, self.cap_len, k)
+
+    def rep_buf_byte(self, k):
+        """REP_BUF read byte k (10.4), as cap_buf_byte()."""
+        return _buf_read(self.rep_base, self.rep_len, k)
 
     def __repr__(self):
         return ("CR cap(armed=%d trig=%d done=%d ovf=%d last=%X prev=%X dt=%d n=%d w=%d q=%s) "
@@ -473,12 +538,25 @@ class Machine:
             t.delay_left = 0
 
     def host_set_pc(self, tid, pc):
-        """PC0/PC1 write: taken only if the thread was not running during the
-        cycle just stepped (10.3). Returns whether it was taken."""
+        """PC0/PC1 write of a whole 9-bit PC: taken only if the thread was not
+        running during the cycle just stepped (10.3). Returns whether it was
+        taken. The byte-level register is host_pc_byte()."""
         if self._run_seen[tid]:
             return False
-        self.threads[tid].pc = pc & M8
+        self.threads[tid].pc = pc & M9
         return True
+
+    def host_pc_byte(self, tid, k, byte):
+        """Data byte k of a PC0/PC1 write (10.3): byte 0 sets PC[7:0] and
+        clears PC[8]; byte 1 sets PC[8] from its bit 0 (bits 7:1 ignored);
+        further bytes are ignored. Each only if the thread was not running
+        during the cycle just stepped. Returns whether it was taken."""
+        if k == 0:
+            return self.host_set_pc(tid, byte & M8)
+        if k == 1:
+            pc = self.threads[tid].pc
+            return self.host_set_pc(tid, (pc & M8) | (byte & 1) << 8)
+        return False
 
     def host_inbox_push(self, tid, byte):
         """Push one byte into a thread's inbox (10.3, 8). Dropped (returns
@@ -540,9 +618,20 @@ class Machine:
         cr.cap_tmask = (word >> 12) & 0xF
 
     def host_cap_buf(self, word):
-        """CAP_BUF write (14): byte 0 base word, byte 1 length."""
-        self.cr.cap_base = word & M8
-        self.cr.cap_len = (word >> 8) & M8
+        """CAP_BUF write of all three data bytes (10.3, 14), as a
+        little-endian word: bits 7:0 byte 0 (cap_base[7:0]), bits 15:8 byte 1
+        (cap_len[7:0]), bits 23:16 byte 2 (bit 16 cap_base[8], bit 17
+        cap_len[8]). A 16-bit word is a write of bytes 0 and 1 only, which
+        clear both bit 8s. The byte-level register is host_cap_buf_byte()."""
+        cr = self.cr
+        cr.cap_base, cr.cap_len = _buf_word(word)
+
+    def host_cap_buf_byte(self, k, byte):
+        """Data byte k of a CAP_BUF write (10.3): byte 0 cap_base <= {0, byte},
+        byte 1 cap_len <= {0, byte}, byte 2 cap_base[8] <= bit 0 and
+        cap_len[8] <= bit 1; further bytes ignored."""
+        cr = self.cr
+        cr.cap_base, cr.cap_len = _buf_byte(cr.cap_base, cr.cap_len, k, byte)
 
     def host_rep_cfg(self, byte):
         """REP_CFG write (14): bits 2:0 group, bits 7:4 drive mask."""
@@ -550,10 +639,16 @@ class Machine:
         self.cr.rep_mask = (byte >> 4) & 0xF
 
     def host_rep_buf(self, word):
-        """REP_BUF write (14): byte 0 base word, byte 1 length (0: the last
-        capture's cap_w, sampled at START)."""
-        self.cr.rep_base = word & M8
-        self.cr.rep_len = (word >> 8) & M8
+        """REP_BUF write of all three data bytes (10.3, 14), packed as for
+        host_cap_buf(): rep_base, rep_len (0: the last capture's cap_w,
+        sampled at START)."""
+        cr = self.cr
+        cr.rep_base, cr.rep_len = _buf_word(word)
+
+    def host_rep_buf_byte(self, k, byte):
+        """Data byte k of a REP_BUF write (10.3), as host_cap_buf_byte()."""
+        cr = self.cr
+        cr.rep_base, cr.rep_len = _buf_byte(cr.rep_base, cr.rep_len, k, byte)
 
     def status(self):
         """Host STAT register (10.4)."""
@@ -607,7 +702,7 @@ class Machine:
         sett_thread = None
         executed = bool(t.running) and fetch_valid
         if executed:
-            pc = t.pc & M8
+            pc = t.pc & M9
             word = self.imem[pc] & M16
             ins, ops = decode(word)
             self._pc = pc
@@ -620,7 +715,7 @@ class Machine:
             # an undefined encoding completes with no effect but PC + 1 (2.2)
             if done:
                 t.delay_left = 0                                       # 7.6
-                t.pc = ((pc + 1) & M8) if self._jump is None else (self._jump & M8)
+                t.pc = ((pc + 1) & M9) if self._jump is None else (self._jump & M9)
                 if self._sett:
                     sett_thread = t
             t.blocked = not done                                       # 2.2
@@ -697,12 +792,12 @@ class Machine:
         # a free cycle with a non-empty queue writes the oldest entry (14.1, 14.4)
         written = 0
         if free and q_seen:
-            self.imem[(cr.cap_base + cr.cap_w) & M8] = cr.queue.popleft()
-            cr.cap_w = (cr.cap_w + 1) & M8
+            self.imem[(cr.cap_base + cr.cap_w) & M9] = cr.queue.popleft()
+            cr.cap_w = (cr.cap_w + 1) & M9
             used = True
             written = 1
         if entry is not None:
-            n = (cr.cap_n + 1) & M8
+            n = (cr.cap_n + 1) & M9
             cr.cap_n = n
             if q_seen - written >= QUEUE_DEPTH:  # lost only if two entries stay held (a write in c frees a slot)
                 cr.cap_ovf = 1
@@ -727,8 +822,8 @@ class Machine:
                     cr.pf.popleft()
                     self._rep_apply(head & 0xF)
                     applied = 1
-                    cr.rep_k = (k + 1) & M8
-                    if ((k + 1) & M8) == cr.rep_n:
+                    cr.rep_k = (k + 1) & M9
+                    if ((k + 1) & M9) == cr.rep_n:
                         cr.rep_active = 0
                         cr.rep_done = 1
                 elif dt > target:                # underrun: nothing applied
@@ -744,8 +839,8 @@ class Machine:
             cr.rep_dt = 1 if applied else min(dt + 1, ENTRY_DT_MAX)
             # an entry applied in c no longer counts towards the limit in c (14.6)
             if free and not used and cr.rep_f < cr.rep_n and pf_seen - applied + arriving < PREFETCH_DEPTH:
-                fetched = self.imem[(cr.rep_base + cr.rep_f) & M8] & M16
-                cr.rep_f = (cr.rep_f + 1) & M8
+                fetched = self.imem[(cr.rep_base + cr.rep_f) & M9] & M16
+                cr.rep_f = (cr.rep_f + 1) & M9
                 used = True
         if arriving:
             cr.pf.append(cr.pf_word)
@@ -1114,7 +1209,7 @@ class Machine:
 
     def _branch(self, cond, off):
         if cond:
-            self._jump = (self._pc + 1 + off) & M8
+            self._jump = (self._pc + 1 + off) & M9
         return True
 
     def _other(self, t):
@@ -1341,12 +1436,12 @@ class Machine:
         return self._branch(self._bit(o["pin"]) == 1, o["off"])
 
     def _x_JMP(self, t, o):
-        self._jump = o["addr"] & M8
+        self._jump = o["addr"] & M9                  # low 9 bits of the 11-bit field (2.4)
         return True
 
     def _x_CALL(self, t, o):
-        t.lr = (self._pc + 1) & M8
-        self._jump = o["addr"] & M8
+        t.lr = (self._pc + 1) & M9
+        self._jump = o["addr"] & M9
         return True
 
     # ---- pins (5.3, 7.2, 12) ----------------------------------------------
@@ -1541,11 +1636,11 @@ class Machine:
         return True
 
     def _x_RDLR(self, t, o):
-        t.regs[o["rd"]] = t.lr
+        t.regs[o["rd"]] = t.lr & M9                  # {7'b0, LR} (12)
         return True
 
     def _x_JMPR(self, t, o):
-        self._jump = t.regs[o["rs"]] & M8
+        self._jump = t.regs[o["rs"]] & M9           # rs[8:0] (12)
         return True
 
     def _x_CAPC(self, t, o):
@@ -1565,7 +1660,7 @@ class Machine:
         return True
 
     def _x_RET(self, t, o):
-        self._jump = t.lr & M8
+        self._jump = t.lr & M9
         return True
 
     def _x_WAITD(self, t, o):

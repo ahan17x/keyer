@@ -590,3 +590,106 @@ in which cycle: taken as the cycle that samples the word's low byte, with
 the address advancing at the end of e + 4 of the high byte; (c) CAP_CFG,
 CAP_BUF and REP_BUF: each data byte updates its half as it lands. None of
 this is compared with the RTL (the harness does not use `TileHost`).
+
+## 2026-12-16 (golden model, SEMANTICS v0.7: 512 words, section 17 lineage)
+
+Found while writing `tools/test_lineage.py`, which runs the 0.6.1 model
+(`tools/legacy/`, unchanged copies of `multi:tools/keyersim.py` and
+`keyersim_n.py`) and the 0.7 model side by side. Q27 to Q30 are places
+where section 17's claim ("cycle-identical, at every pad and every
+host-visible byte") does not follow from constraints 1 to 4 as written;
+each has a test that shows the difference outside the proposed constraint.
+None of them changes the model: it implements 2.4, 10.3, 10.4 and 14 as
+written. The lineage test keeps to the proposed readings.
+
+### Q27. A CALL at word 255
+
+17.1 forbids every next PC of 256 or more, but `CALL` at word 255 computes
+`LR <= PC + 1` = 256 in 0.7 (9 bits) and 0 in 0.6.1, and `RDLR` shows it
+without a `RET` (the `RET` is already excluded). **Proposed** (and kept by
+the lineage test): 17.1 adds "no `CALL` at word 255". Test:
+`test_outside_the_constraint_call_at_word_255_differs_in_lr`.
+
+### Q28. An IMEM_DATA transfer that ends at word 255
+
+A transfer whose last word is 255 does not run past word 255 (17.2), but
+leaves the address at 256 in 0.7 and at 0 in 0.6.1 (10.3, `+ 1 mod 512`).
+An IMEM_ADDR read then returns `[0x00, 0x01]` against `[0x00, 0x00]`
+(contradicting 17.3's "PC0/PC1 and IMEM_ADDR reads need no constraint"),
+and a further IMEM_DATA transfer without a new IMEM_ADDR write goes to
+word 256 against word 0. It happens in practice: `fw/can.s` is exactly
+256 words, and a 256-word `load_program` or `read_program` from 0 ends
+there. **Proposed:** 17.2 adds "after an IMEM_DATA transfer that ends at
+word 255, an IMEM_ADDR write comes before any IMEM_ADDR read or IMEM_DATA
+transfer" (keyerhost always writes IMEM_ADDR first). Test:
+`test_outside_the_constraint_imem_data_ending_at_word_255_differs_in_the_address`.
+
+### Q29. MISO after the last byte of a two-byte CAP_BUF, REP_BUF or CR_COUNT read
+
+In SPI mode 0 SCK must be low when CS_n rises (10.1, D-047), so every read
+ends with a falling SCK edge after the last byte; that edge samples the
+next read byte and puts its bit 7 on MISO until the cycle that acts on
+CS_n high (10.1, D-070). For a two-byte read of CAP_BUF, REP_BUF or
+CR_COUNT that byte is byte 2: 0.6.1 repeats byte 0 (bit 7 = `base[7]` or
+`cap_w[7]`), 0.7 returns `{6'b0, len[8], base[8]}` (bit 7 = 0). The host
+receives the same bytes (it samples on rising edges), but the MISO pad
+differs for a few cycles whenever byte 0 is 0x80 or more, so 17.3's "at
+most two bytes" does not give "every pad". **Proposed:** keep "at most
+two bytes" and state the exception in 17: "every pad except uo[0] (MISO)
+from the falling SCK edge after the last data byte of a two-byte CAP_BUF,
+REP_BUF or CR_COUNT read to the cycle that acts on CS_n high". For the
+Yosys equivalence proof the alternative is "at most one byte" or masking
+MISO in that window. The lineage test compares every pad in every cycle
+and so keeps byte 0 of such reads below 0x80; the difference is
+`test_two_byte_read_differs_on_miso_after_the_last_byte_only`, which also
+checks that nothing else differs.
+
+### Q30. Replay buffers with `rep_len = 0`
+
+17.2 asks for "capture and replay buffers with `base + len <= 256`". With
+`rep_len = 0` the replay length is `cap_w` sampled at START (14.5), and a
+replay base other than the capture base can make `rep_base + cap_w` pass
+256 although `rep_base + rep_len` does not. **Proposed reading:** `len` is
+the length the engine uses, `n_rep` for a replay. Test:
+`test_outside_the_constraint_replay_length_0_past_word_255_differs`.
+
+### Q31. Section 13: the model API for the widened host registers
+
+Section 13 lists `host_set_pc(tid, pc)`, `host_cap_buf(word)` and
+`host_rep_buf(word)` with "the two-byte registers as little-endian 16-bit
+words", and says nothing for byte 2 or for the byte-level rules of 10.3
+(byte 0 clears bit 8, byte 1 or 2 sets it). **Chosen in the model:**
+`host_set_pc` takes a 9-bit PC; `host_cap_buf` / `host_rep_buf` take the
+three data bytes as a little-endian word (bits 23:16 = byte 2), so a 16-bit
+word is a write of bytes 0 and 1 and clears both bit 8s, as 10.3 does; new
+byte-level methods `host_pc_byte(tid, k, byte)`, `host_cap_buf_byte(k,
+byte)`, `host_rep_buf_byte(k, byte)` and read helpers
+`cr.cap_buf_byte(k)`, `cr.rep_buf_byte(k)`, `cr.count_byte(k)` follow the
+tables of 10.3 and 10.4; `keyersim_n.TileHost` uses them. Proposed for 13:
+name these methods. The lockstep harness (`test/keyer_tb.py`) passes
+`u_host.cap_buf_val` / `rep_buf_val` to `host_cap_buf` / `host_rep_buf`
+and masks `imem_addr` with 0xFF; whoever updates it for the 0.7 RTL has to
+pack those values in this layout (or call the byte methods) and use
+`& 0x1FF`.
+
+### Q32. `fw/i2c_slave.s` is outside 17.1 (D-072: "existing firmware stays valid")
+
+D-072 says the encoding does not change, "so existing firmware stays
+valid". `fw/i2c_slave.s` computed its table entry as `MOV r3, r1; SHL r3;
+ADDI r3, TABLE` with TABLE = 128, a negative simm8 (-128): r3 = 2 * pointer
+- 128 = 0xFF80 + 2 * pointer, and `JMPR r3` reached TABLE + 2 * pointer
+only because 0.6.1 takes rs[7:0] ("(mod 256)" in its comment). Under 0.7
+(rs[8:0]) it jumps to 0x180 + 2 * pointer: 7 tests of
+`tools/test_fw_i2c_slave.py` fail on the 0.7 model (every master read
+returned 0xFF). The model follows 12 (`PC <= rs[8:0]`); the firmware is
+what breaks 17.1 ("no JMPR from a register with bit 8 set"). **Proposed**
+(committed separately so it can be dropped): `LDI r3, TABLE; ADD r3, r1;
+ADD r3, r1`, the same three one-slot instructions, so the timing is
+unchanged; r3 is below 256 on both versions. Its image changes in words
+44 to 46 (0x2C to 0x2E) only; every other `fw/*.s` image is identical. All 36 i2c slave
+tests pass on the 0.7 model and on the 0.6.1 one
+(`tools/test_lineage.py::test_i2c_slave_transactions_pass_on_the_0_6_1_model_too`
+for two of them). No other firmware has a JMPR from a computed register
+that can have bit 8 set (`usb_ls_device.s` loads labels with LDI and adds
+16; `i2c_master.s` and `i2c_slave.s` return through RDLR), and `can.s`,
+the one 256-word image, ends with `RET`.
