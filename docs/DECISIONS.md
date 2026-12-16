@@ -1881,3 +1881,23 @@ is relaxed for this experiment only), the run finishes in under 4.5 hours,
 and its verification passes, all by **2026-12-22**. Otherwise stay at
 N = 2. The main line (two cores, CAN, bench prep) does not wait for it.
 The 2026-12-26 time box is unchanged.
+
+## D-070 2026-12-16 Claude, Ahan delegated it: Q23 settled, MISO in the cycle that acts on CS_n high
+
+SEMANTICS 10.1 said MISO is 0 "while CS_n is high as seen through the
+synchroniser" and that a read carries data "until the interface acts on
+CS_n high". The two disagree in the acting cycle a (pad rise + 2), when the
+synchroniser already shows CS_n high. The frozen tile (`keyer_host`,
+byte-identical to `rtl-freeze`) shows data during a: its MISO is a flop
+cleared on the edge that ends a. The front end (`keyer_front`) is the same
+circuit. The front end's model took the first sentence (0 during a).
+**Decision:** 10.1 says what the frozen hardware does: data up to and
+including the acting cycle, 0 from the cycle after (SEMANTICS 0.6.1). The
+front end's model changes to match, by the golden-model subagent. Why this
+way: the tile cannot change, so the other reading would leave every tile
+outside the spec; a compliant host never samples MISO in cycle a (CS_n has
+been high on the pad for two cycles), so nothing a host sees differs. At N
+<= 7 no front-end byte has bit 7 set, so only an N = 8 build can show the
+difference; an N = 8 lockstep reading OWN with bit 7 set covers it.
+Rejected: gating the front end's MISO with the synchronised CS_n (the RTL
+would then differ from every tile, for a cycle no host samples).
