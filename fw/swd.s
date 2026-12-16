@@ -78,7 +78,7 @@
 ; 15), r5 running parity in bit 15, r6 timer period, then the request's RnW
 ; bit, r7 data low word (pass counter in CONNECT).
 
-.equ CLK_HZ, 50000000
+.equ CLK_HZ, 60000000   ; default the hardened clock (D-066); keyerasm -D sets another (D-063)
 .equ SWCLK_HZ, 1000000
 .equ SWD_HALF, 2 * ((CLK_HZ + 4 * SWCLK_HZ - 1) / (4 * SWCLK_HZ))
 .equ SWCLK, uo3

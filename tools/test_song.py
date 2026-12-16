@@ -112,7 +112,7 @@ def run(request):
         plan = small_plan(mp)
     finally:
         mp.undo()
-        song.set_clock(50_000_000)
+        song.set_clock(song.DEFAULT_CLOCK_HZ)
     assert plan["clock_hz"] == request.param
     end = plan["end"] + 50_000
     edges, chain, out, halted = run_on_model(plan, end)

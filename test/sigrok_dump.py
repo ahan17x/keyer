@@ -150,7 +150,9 @@ class Recorder:
 
 def start(dut, case, channels, clock_hz=50e6, sim_period_ns=20):
     """Start recording `channels` ({name: pad}) for case `case` if KEYER_SIGROK_DIR
-    is set; otherwise return an object that does nothing."""
+    is set; otherwise return an object that does nothing. clock_hz is the
+    clock the firmware was built for: 50 MHz is test.CLK_HZ, the cocotb
+    tests' stated clock (not the firmware default, 60 MHz, D-066)."""
     outdir = os.environ.get(ENV)
     if not outdir:
         return _Off()

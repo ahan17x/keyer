@@ -9,6 +9,14 @@ and what you should see. Pins come from Sipeed's Dock schematic
 Python commands use the repo's venv (`.venv/bin/python`), which has
 pyserial. Replace `PORT` with the Dock's serial port from step 1.3.
 
+Clock. The Dock runs the core on its 50 MHz crystal. The chip is hardened
+at 60 MHz (DECISIONS D-066), and the firmware and the host tools default
+to 60 MHz, so every command here that builds firmware or plans timing
+says 50 MHz: `bench.py --clock 50e6`, `melody.py` and `song.py ... --clock
+50e6`, `can_host.py --clk 50000000`, `keyerhost.py ... load fw/X.s -D
+CLK_HZ=50000000`. The runs recorded below were made before D-066, when 50
+MHz was the default.
+
 ## 0. Finding a pin on the board
 
 Lay the Dock flat, top side up, with the USB-C debugger port on the
@@ -200,7 +208,7 @@ fix: `selftest passed, ISA version 3`, in 0.6 s.
 ### 2.5 OLED text
 
 ```sh
-.venv/bin/python tools/bench.py --serial PORT oled "HELLO KEYER"
+.venv/bin/python tools/bench.py --serial PORT --clock 50e6 oled "HELLO KEYER"
 ```
 You should see `oled: 10 writes ACKed` and HELLO KEYER on the top line
 of the display. If you get "no ACK", check SCL and SDA aren't swapped,
@@ -217,8 +225,8 @@ and HELLO KEYER appeared on the top line with the default settings (no
 ### 2.6 LEDs
 
 ```sh
-.venv/bin/python tools/bench.py --serial PORT leds
-.venv/bin/python tools/bench.py --serial PORT leds --count 3 --grb 0 0 8
+.venv/bin/python tools/bench.py --serial PORT --clock 50e6 leds
+.venv/bin/python tools/bench.py --serial PORT --clock 50e6 leds --count 3 --grb 0 0 8
 ```
 You should see `leds: frame sent (00)`; first all 8 LEDs dim red, then
 LEDs 0-2 dim blue and the rest off. Colours are green, red, blue (the
@@ -235,8 +243,8 @@ level shifter.
 ### 2.7 Buzzer tone
 
 ```sh
-.venv/bin/python tools/bench.py --serial PORT tone
-.venv/bin/python tools/bench.py --serial PORT tone --hz 523.25 --seconds 1
+.venv/bin/python tools/bench.py --serial PORT --clock 50e6 tone
+.venv/bin/python tools/bench.py --serial PORT --clock 50e6 tone --hz 523.25 --seconds 1
 ```
 You should see `tone: 440.001 Hz for 2.00 s` and hear A4 for 2 s, then
 `tone: 523.253 Hz for 1.00 s` and hear C5. The frequency printed is the
@@ -452,7 +460,7 @@ every edge matches the plan to the cycle.
 
 ```sh
 .venv/bin/python tools/melody.py testnotes -o captures/test.txt
-.venv/bin/python tools/melody.py plan captures/test.txt -o captures/test_plan.json
+.venv/bin/python tools/melody.py plan captures/test.txt -o captures/test_plan.json --clock 50e6
 ```
 You should see `6 notes, 12 MIDI messages, 8 LED frames`, `MIDI onsets
 within 14.9 us of the notes; buzzer onsets within 0.44 us; pitch within
@@ -467,7 +475,7 @@ terminals:
 bash tools/wf_capture.sh test 6
 ```
 ```sh
-.venv/bin/python tools/melody.py play --serial PORT captures/test.txt --plan-out captures/test_plan.json
+.venv/bin/python tools/melody.py play --serial PORT captures/test.txt --plan-out captures/test_plan.json --clock 50e6
 ```
 You should hear six notes over about 1.5 s. The stick lights a bar for
 each note, longer for higher notes, in a colour per pitch class, and goes
@@ -509,9 +517,9 @@ When your take is ready (from `tapmelody.py record`, giving
 `--seconds` at the take's length plus 3 (65 at most, section 3.5):
 
 ```sh
-.venv/bin/python tools/melody.py plan take.txt -o captures/take_plan.json
+.venv/bin/python tools/melody.py plan take.txt -o captures/take_plan.json --clock 50e6
 bash tools/wf_capture.sh take 40
-.venv/bin/python tools/melody.py play --serial PORT take.txt --plan-out captures/take_plan.json
+.venv/bin/python tools/melody.py play --serial PORT take.txt --plan-out captures/take_plan.json --clock 50e6
 .venv/bin/python tools/ad3_report.py captures/wf/take.csv --plan captures/take_plan.json --mid captures/take_out.mid
 ```
 `captures/take_out.mid` is the melody as the chip sent it on the wire.
@@ -525,7 +533,7 @@ both pins for the whole song. Wiring is as for 4.2: DIO 0 on J5-6 (MIDI),
 DIO 1 on J5-7 (buzzer), and ground.
 
 ```sh
-.venv/bin/python tools/song.py plan captures/song/basic_pitch_transcription.mid --plan-out captures/song/plan.json
+.venv/bin/python tools/song.py plan captures/song/basic_pitch_transcription.mid --plan-out captures/song/plan.json --clock 50e6
 ```
 You should see `2743 MIDI messages`, `427 tones` and `ends 217.422 s after the run starts`.
 You should also see `6 messages held back ... 5.53, 6.56, 7.23, 6.86, 5.20, 6.57 ms after the file`.
@@ -537,7 +545,7 @@ line: when the output goes to a file, that line only appears at the end.
 Run both from one shell:
 
 ```sh
-(bash tools/wf_capture.sh song 235 250000 > captures/song/capture.log 2>&1 &); sleep 8; .venv/bin/python tools/song.py play --serial PORT captures/song/basic_pitch_transcription.mid --plan-out captures/song/plan.json
+(bash tools/wf_capture.sh song 235 250000 > captures/song/capture.log 2>&1 &); sleep 8; .venv/bin/python tools/song.py play --serial PORT captures/song/basic_pitch_transcription.mid --plan-out captures/song/plan.json --clock 50e6
 ```
 
 The Keyer bitstream is lost when the Dock loses power. If `id` times
@@ -594,7 +602,7 @@ the outputs stay in `captures/song/`, out of git):
 trimmed with `song.py trim`; the files stay in `captures/song/`, out of git):
 ```sh
 .venv/bin/python tools/song.py trim captures/song/new_final.mid -o captures/song/new_trim.mid
-.venv/bin/python tools/song.py plan captures/song/new_trim.mid --plan-out captures/song/new_plan.json
+.venv/bin/python tools/song.py plan captures/song/new_trim.mid --plan-out captures/song/new_plan.json --clock 50e6
 ```
 - trim: `kept 5708 of 8332 messages`. Ahan listened to `new_trim.mid` in
   GarageBand: "Yes, sounds complete".
@@ -690,7 +698,7 @@ within a couple of seconds. Two terminals:
 bash tools/wf_capture.sh can_pair 3 4000000
 ```
 ```sh
-.venv/bin/python tools/can_host.py --serial PORT
+.venv/bin/python tools/can_host.py --serial PORT --clk 50000000
 ```
 `can_host.py` should print, for tile 0, `sent 01` and both frames `ok`,
 and for tile 1, `sent 02 01` (lost, then sent) and both frames `ok`,

@@ -130,8 +130,8 @@ the host SPI), `uo[7:2]` firmware outputs 18-23.
 | `swd.s` | ARM Serial Wire Debug host: connect sequence, any DP or AP read or write with ACK and parity handling (DPIDR is one read); SWCLK up to clk/24 | SWCLK `uo[3]`, SWDIO `uio[0]` (pull-up) |
 | `ps2_host.s` | PS/2 host: receives device frames with parity and framing checks and a frame timeout, sends commands with the device's ACK checked | CLK `uio[0]`, DATA `uio[1]` (open-drain) |
 | `ws2812.s` | WS2812B LED strip driver at the datasheet's 800 kbit/s timing, frames streamed through the inbox, underrun reported | DOUT `uo[2]` |
-| `usb_ls_device.s` | Low-speed USB device on the serializer (clock 48 MHz; 24 MHz also works): bus reset, SETUP/IN/OUT on endpoint 0 with data toggles and ACK/NAK/STALL, CRC-5 and CRC-16 checked, GET_DESCRIPTOR (device and configuration, honouring wLength), SET_ADDRESS, SET_CONFIGURATION, everything else STALLed; responses start 3.7 to 4.7 bit times after the host's packet (allowed: 2 to 6.5). 253 of 256 words, one thread. Simulated against a USB host model only | D+ `uio[0]`, D- `uio[1]` (1.5 k pull-up on D- outside) |
-| `eth_10bt_tx.s` | 10BASE-T transmit on the serializer (clock 40 MHz; 20 MHz also works): link pulses every 16 ms, and Ethernet frames (preamble, SFD, broadcast destination, fixed source and EtherType 0x88B5, up to 15 payload bytes staged by the host plus generated padding or filler up to a 1474-byte frame, CRC-32, start of idle, inter-frame gap). 88 words, one thread. Transmit only; simulated against a Manchester/Ethernet receiver model only. A real link needs a line driver and magnetics | TX+ `uio[0]`, TX- `uio[1]` |
+| `usb_ls_device.s` | Low-speed USB device on the serializer (60 MHz, 40 cycles a bit; 48 and 50 MHz also work): bus reset, SETUP/IN/OUT on endpoint 0 with data toggles and ACK/NAK/STALL, CRC-5 and CRC-16 checked, GET_DESCRIPTOR (device and configuration, honouring wLength), SET_ADDRESS, SET_CONFIGURATION, everything else STALLed; responses start 3.7 to 4.7 bit times after the host's packet (allowed: 2 to 6.5). 253 of 256 words, one thread. Simulated against a USB host model only | D+ `uio[0]`, D- `uio[1]` (1.5 k pull-up on D- outside) |
+| `eth_10bt_tx.s` | 10BASE-T transmit on the serializer (60 MHz, 3 cycles a half-bit; 40 and 20 MHz also work): link pulses every 16 ms, and Ethernet frames (preamble, SFD, broadcast destination, fixed source and EtherType 0x88B5, up to 15 payload bytes staged by the host plus generated padding or filler up to a 1474-byte frame, CRC-32, start of idle, inter-frame gap). 88 words, one thread. Transmit only; simulated against a Manchester/Ethernet receiver model only. A real link needs a line driver and magnetics | TX+ `uio[0]`, TX- `uio[1]` |
 
 **Verification**
 
@@ -164,11 +164,15 @@ is the code the simulation exercises (`cd test && make` runs it against the
 design, `test/test_host.py`); the pin numbers in `BoardTransport` follow
 the demo board's GPIO map (SCK GP17, MOSI GP18, CS_n GP19, MISO GP33: `ui`
 is GP17-24, `uo` is GP33-40) and can be overridden. The driver selects the
-project, sets the clock to 50 MHz and resets it through the board's SDK
+project, sets the clock to 60 MHz and resets it through the board's SDK
 when it is present, once per session; `reset` resets it again on purpose.
-**The clock.** Every firmware takes its timing from one symbol, `CLK_HZ`,
-set when it is loaded (`-D CLK_HZ=60000000`, default 50 MHz; DECISIONS
-D-063), so the same file runs at either clock. The demo board makes the
+**The clock.** The chip is hardened at 60 MHz, and 60 MHz is the default
+everywhere: the board driver's clock (`keyerhost.CLOCK_HZ`) and every
+firmware's `CLK_HZ` (DECISIONS D-063, D-066). Every firmware takes its
+timing from that one symbol, set when it is loaded, so the same file runs
+at another clock: to run at 50 MHz, build with `-D CLK_HZ=50000000` and
+clock the project at 50 MHz too (`BoardTransport(clock_hz=50000000)`;
+`--clock 50000000` for a capture listing). The demo board makes the
 project clock from 120 MHz with integer dividers, so 60 MHz is exact and
 Tiny Tapeout has confirmed it (docs/FACTS.md C15). Its accuracy is the
 board crystal's: one board measured +92 ppm. 10BASE-T asks for tighter
@@ -192,11 +196,11 @@ numbers and `--option` values are decimal. No board has run this yet
 2. UART with the board as the other end, no wiring: the RP2350's UART1 can
    drive `ui[3]` (GP20 is UART1 TX) and listen on `uo[4]` (GP37 is UART1
    RX), so the firmware is loaded with its transmit pin moved from `uo[2]`
-   to `uo[4]` (pin 20); `CLK_HZ` gives the divider for 115200 baud (434
-   at 50 MHz, 521 at 60):
+   to `uo[4]` (pin 20); `CLK_HZ` gives the divider for 115200 baud (521
+   at 60 MHz, the default; 434 at 50):
 
    ```sh
-   python3 tools/keyerhost.py load fw/uart.s -D CLK_HZ=50000000 -D TX=20
+   python3 tools/keyerhost.py load fw/uart.s -D TX=20
    python3 tools/keyerhost.py pc 1 0F            # thread 1 starts at rx_init
    python3 tools/keyerhost.py run 3              # both threads
    ```
@@ -225,7 +229,7 @@ numbers and `--option` values are decimal. No board has run this yet
    the transmitter alone; arm a capture that triggers when the line falls
    (pattern `0` under mask `1`) into the words above the 37-word firmware,
    send a byte, stop, read the recording back and decode it (`--period` is
-   BAUD_DIV, 434 at 50 MHz):
+   BAUD_DIV, 521 at 60 MHz):
 
    ```sh
    python3 tools/keyerhost.py run 1              # thread 0 only
@@ -233,8 +237,8 @@ numbers and `--option` values are decimal. No board has run this yet
    python3 tools/keyerhost.py push 0 4B
    python3 tools/keyerhost.py capture disarm
    python3 tools/keyerhost.py stop
-   python3 tools/keyerhost.py capture listing --clock 50000000 --names 0=TX
-   python3 tools/keyerhost.py capture decode uart --bit 0 --period 434 --clock 50000000
+   python3 tools/keyerhost.py capture listing --clock 60000000 --names 0=TX
+   python3 tools/keyerhost.py capture decode uart --bit 0 --period 521 --clock 60000000
    ```
 
    The listing shows the start bit, the data edges and the stop bit with
@@ -261,8 +265,8 @@ numbers and `--option` values are decimal. No board has run this yet
    python3 tools/keyerhost.py pop 0                # 00 00 5A 00
    python3 tools/keyerhost.py capture disarm
    python3 tools/keyerhost.py stop
-   python3 tools/keyerhost.py capture listing --clock 50000000 --names 2=SCL,3=SDA
-   python3 tools/keyerhost.py capture decode i2c --clock 50000000
+   python3 tools/keyerhost.py capture listing --clock 60000000 --names 2=SCL,3=SDA
+   python3 tools/keyerhost.py capture decode i2c --clock 60000000
    ```
 
    The bytes pushed are the I2C master's bytecode: START, write `A0 10`
@@ -271,25 +275,28 @@ numbers and `--option` values are decimal. No board has run this yet
    tells the host that the STOP is done. `pop` shows the two write
    statuses (0: ACKed), the byte read and that status. The simulation of
    this sequence (`test_host_capture_decode_i2c`, an EEPROM model holding
-   0x5A at 0x10) prints:
+   0x5A at 0x10) records these entries (the simulation counts cycles; the
+   times are at 60 MHz):
 
    ```
-   capture: group 0 (pins 0-3), 102 entries, 4988 cycles = 99.760 us at 50 MHz
+   capture: group 0 (pins 0-3), 102 entries, 4988 cycles = 83.133 us at 60 MHz
      idx    cycle         us delta  p3=SDA p2=SCL p1 p0  change
        0        0      0.000     0       0      1  -  -  trigger
-       1       36      0.720    36       0      0  -  -  SCL fall
-       2      122      2.440    86       1      0  -  -  SDA rise
-       3      158      3.160    36       1      1  -  -  SCL rise
+       1       36      0.600    36       0      0  -  -  SCL fall
+       2      122      2.033    86       1      0  -  -  SDA rise
+       3      158      2.633    36       1      1  -  -  SCL rise
    ...
-     101     4988     99.760    44       1      1  -  -  SDA rise
+     101     4988     83.133    44       1      1  -  -  SDA rise
 
    i2c (scl bit 2 = pin 2, sda bit 3 = pin 3): 2 transfers, 0 errors
      @0 (0.000 us)          START   0x50 W ACK : 10 ACK
-     @2478 (49.560 us)      RESTART 0x50 R ACK : 5A NACK
-     @4988 (99.760 us)      STOP
+     @2478 (41.300 us)      RESTART 0x50 R ACK : 5A NACK
+     @4988 (83.133 us)      STOP
    ```
 
-   `I2C_Q=30` gives about 400 kHz at 50 MHz; without `-D` (200) the bus
+   `I2C_Q=30` gives about 400 kHz at 50 MHz and about 480 kHz at 60 MHz,
+   past Fast-mode's 400; `I2C_Q=36` gives about 400 kHz at 60 MHz, with
+   the same entries and longer deltas. Without `-D` (200 at 60 MHz) the bus
    runs at about 80 kHz with the same entries and longer deltas. A logic
    analyser on SCL/SDA shows the same edges. `replay 0 C 8B 0` plays the
    recording back on the same pins (`fw/capture_demo.s` does the capture

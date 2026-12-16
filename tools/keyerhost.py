@@ -61,6 +61,11 @@ R_CORESEL, R_IRQSRC, R_OWN, R_MCID = 0x70, 0x71, 0x72, 0x73
 OWN_BYTES = 14          # OWN data byte i: pin i (uio[i]) for i < 8, pin 10 + i (uo[i - 6]) for 8..13
 
 FIFO_DEPTH = 16
+# The chip's core clock, the transports' default: the clock it is hardened at
+# (60 MHz, gds 49663652464; DECISIONS D-066), and every firmware's default
+# CLK_HZ. The Tang Primer 25K build runs on its 50 MHz crystal: pass
+# clock_hz=50000000 there, and build its firmware with -D CLK_HZ=50000000.
+CLOCK_HZ = 60000000
 RESET_GUARD = 4         # core clocks CS_n is held high around a reset edge (the chip needs 2 before release)
 ID_BYTE = 0x4B          # 'K'
 CR_ARM, CR_DISARM, CR_START, CR_STOP = 1, 2, 4, 8
@@ -235,7 +240,7 @@ class BoardTransport:
     BOARDS = {"dbv3": {"sck": 17, "mosi": 18, "csn": 19, "miso": 33},
               "tt04": {"sck": 9, "mosi": 10, "csn": 11, "miso": 5}}
 
-    def __init__(self, board="dbv3", pins=None, half_us=0, clock_hz=50000000):
+    def __init__(self, board="dbv3", pins=None, half_us=0, clock_hz=CLOCK_HZ):
         import machine
         import time
         p = dict(self.BOARDS[board])
@@ -338,7 +343,7 @@ class BridgeTransport:
     only starts a transaction between resets, so the rules the other
     transports enforce in software hold by construction here."""
 
-    def __init__(self, send, recv, wait_us, clock_hz=50000000):
+    def __init__(self, send, recv, wait_us, clock_hz=CLOCK_HZ):
         self._send, self._recv, self._wait_us, self.clock_hz = send, recv, wait_us, clock_hz
 
     async def xfer(self, cmd, data):
@@ -398,7 +403,7 @@ class SerialTransport(BridgeTransport):
     /dev/cu.usbserial-XXXX on macOS (the second of the debugger's two
     ports). The bitstream fixes the rate at 115200 baud, 8N1."""
 
-    def __init__(self, port, baud=115200, timeout=2.0, clock_hz=50000000):
+    def __init__(self, port, baud=115200, timeout=2.0, clock_hz=CLOCK_HZ):
         import serial
         import time
         self.ser = serial.Serial(port, baud, timeout=timeout)
@@ -1247,6 +1252,9 @@ are decimal:
   reset                      hard reset of the chip (SPI pins parked)
   load WORD WORD ...         load program words (hex) at address 0
                              [PC: load FILE.s [-D NAME=VALUE ...] | load FILE.hex]
+                             (a .s is built for CLK_HZ 60 MHz, the chip's clock,
+                             unless -D CLK_HZ=...; the Tang Primer build runs at
+                             50 MHz: -D CLK_HZ=50000000 there)
   pc TID ADDR                set a thread's PC (thread stopped)
   run MASK | stop            start threads (bit 0, bit 1) / stop both
   push TID BYTE ...          push bytes (hex) into a thread's inbox

@@ -610,11 +610,12 @@ def test_turnaround_between_frames():
 
 @pytest.mark.parametrize("half", [1500, 2500])       # 16.7 kHz and 10 kHz at 50 MHz
 def test_default_constants_at_50_mhz(half):
-    """The .equ defaults against a device at both ends of the PS/2 clock
-    range: a scan code and a command with its answer; at the slow end also an
-    abandoned frame, whose report comes 1.9 to 2.0 ms after the frame's first
-    falling edge, and the frame after it."""
-    b = Bench(symbols=None, half=half, min_inhibit=5000, idle=2500, rts_delay=10000)
+    """The .equ defaults, built at 50 MHz (CLK_HZ set: the default is 60 MHz,
+    D-066; test_real_timing_at_clk_hz runs both clocks), against a device at
+    both ends of the PS/2 clock range: a scan code and a command with its
+    answer; at the slow end also an abandoned frame, whose report comes 1.9
+    to 2.0 ms after the frame's first falling edge, and the frame after it."""
+    b = Bench(symbols={"CLK_HZ": 50_000_000}, half=half, min_inhibit=5000, idle=2500, rts_delay=10000)
     b.dev.default_reply = [0xFA]
     frame = 22 * half
     b.dev.send(ESC)

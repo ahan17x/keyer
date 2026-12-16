@@ -14,7 +14,7 @@
 ; external pull-up, which is tri-stated at reset. TX idles high only once
 ; thread 0 has started.
 
-.equ CLK_HZ, 50000000
+.equ CLK_HZ, 60000000   ; default the hardened clock (D-066); keyerasm -D sets another (D-063)
 .equ BAUD, 115200
 .equ BAUD_DIV, (CLK_HZ + BAUD / 2) / BAUD
 .assert BAUD_DIV >= 12, "uart.s: BAUD_DIV below 12 (clock too slow for this baud)"

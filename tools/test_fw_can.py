@@ -133,9 +133,11 @@ def expect_record(r, ident, data):
 
 
 def test_layout():
-    words, syms = assemble()
+    words, syms = assemble()                         # the default clock, 60 MHz (D-066)
     assert max(i for i, w in enumerate(words) if w) < 256
-    assert syms["CAN_BIT"] == 100 and syms["CAN_SP"] == 88
+    assert syms["CLK_HZ"] == 60_000_000 and syms["CAN_BIT"] == 120 and syms["CAN_SP"] == 105
+    _, s50 = assemble({"CLK_HZ": 50_000_000})
+    assert s50["CAN_BIT"] == 100 and s50["CAN_SP"] == 88
 
 
 @pytest.mark.parametrize("clk", [50_000_000, 60_000_000])

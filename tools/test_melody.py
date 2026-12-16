@@ -46,7 +46,7 @@ def run(request):
     try:
         plan = melody.compile_notes(TINY, lead_s=LEAD)
     finally:
-        melody.set_clock(50_000_000)
+        melody.set_clock(melody.DEFAULT_CLOCK_HZ)
     assert plan["clock_hz"] == clk
     words, syms = bench._program("melody.s", clk)
     m = keyersim.Machine()
@@ -93,12 +93,37 @@ def as_capture(edges, end, sample_ns=None, plan=None):
     return end * clk_ns, sigs
 
 
-def test_plan_is_tight():
-    plan = melody.compile_notes(TINY, lead_s=LEAD)
-    assert plan["late"] == []
+def rest_rounding(ev1):
+    """Per tone, the most its first edge can be off: the rest before it is
+    n k p cycles with p even, so it is within n k of the length wanted (0
+    with no rest). One segment per tone (TINY's notes are short)."""
+    out, slack, i = [], 0, 0
+    while ev1[i] != 0x80:
+        e = ev1[i:i + 6]
+        if e[0] == 0:
+            slack = (e[4] | e[5] << 8) * e[3]
+        else:
+            out.append(slack)
+            slack = 0
+        i += 6
+    return out
+
+
+@pytest.mark.parametrize("clk", [50_000_000, 60_000_000], ids=["50MHz", "60MHz"])
+def test_plan_is_tight(clk):
+    melody.set_clock(clk)
+    try:
+        plan = melody.compile_notes(TINY, lead_s=LEAD)
+        div = melody.MIDI_DIV
+    finally:
+        melody.set_clock(melody.DEFAULT_CLOCK_HZ)
+    assert plan["clock_hz"] == clk and plan["late"] == []
     ons = [m for m in plan["midi"] if m["kind"] == "on"]
-    assert max(abs(m["error"]) for m in ons) <= melody.MIDI_DIV // 2
-    assert max(abs(t["error"]) for t in plan["tones"]) <= 4
+    assert max(abs(m["error"]) for m in ons) <= div // 2
+    bound = rest_rounding(plan["ev1"])
+    assert len(bound) == len(plan["tones"])
+    assert all(abs(t["error"]) <= b for t, b in zip(plan["tones"], bound)), (plan["tones"], bound)
+    assert max(abs(t["error"]) for t in plan["tones"]) <= {50_000_000: 4, 60_000_000: 6}[clk]   # as measured
     for t in plan["tones"]:
         assert t["p"] % 2 == 0 and t["half_periods"] % 2 == 0
         assert abs(1200 * math.log2(t["hz"] / t["target_hz"])) < 1731.0 / t["half"] + 1e-9

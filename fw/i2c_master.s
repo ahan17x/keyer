@@ -28,7 +28,7 @@
 ; (non-zero only inside a WRITE, see i2c_timeout), r5 shift register,
 ; r6 saved LR, r7 timeout timer period.
 
-.equ CLK_HZ, 50000000
+.equ CLK_HZ, 60000000   ; default the hardened clock (D-066); keyerasm -D sets another (D-063)
 .equ I2C_HZ, 100000
 .equ I2C_Q, (CLK_HZ + 3 * I2C_HZ - 1) / (3 * I2C_HZ)
 .equ I2C_TMO_PERIOD, CLK_HZ / 1000      ; cycles per timeout tick: 1 ms
