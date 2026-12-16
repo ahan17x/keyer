@@ -969,3 +969,44 @@ was read from the rendered page (PDF page 1040), figure 20.2 from PDF page 777.
 | K22.11 | After the last address nibble, AUDSYNC is negated and 0011 is output. | TASK frame; judge parse | SK22.1 s.20.3.2 p.733 | "AUDSYNC is negated and 0011 is output from the AUDATA pins." | verified |
 | K22.12 | A later branch during an address output interrupts it (AUDSYNC negated, 10xx again); the interrupted address is not used for the comparison. The judge never asks for this: every frame is completed. | TASK (not used) | SK22.1 s.20.3.2 p.734 | "If another branch occurs during branch destination address output, the later branch has priority" | verified |
 | K22.13 | The decoder samples AUDCK rising edges; with nAUDSYNC high it reads a command nibble (8 to B give 1, 2, 4, 8 nibbles), with it low it shifts nibbles in low first, and it annotates the merged 32-bit address as `0x%08X` at the next rise with nAUDSYNC high. It checks no timing. | judge decoded(); TASK | SK22.5 `pd.py` | "pins = self.wait({0: 'r'})" | verified (decoder source) |
+
+## Order 24: `i2s` (Philips I2S)
+
+Copies are in `fetch/`. Fetched with curl on 2026-12-16. nxp.com returned 404
+to curl for both the old `acrobat_download` URL (the decoder's own reference)
+and UM11732, so both came from the Internet Archive's raw (`id_`) copies of
+those same nxp.com URLs.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK24.1 | Philips Semiconductors, "I2S bus specification", February 1986, revised June 5, 1996 (7 pages). The reference named in the decoder's docstring | https://web.archive.org/web/20070927202607id_/http://www.nxp.com/acrobat_download/various/I2SBUS.pdf | 8b745bc8e8a3d8da | fetched 2026-12-16 |
+| SK24.2 | NXP UM11732, "I2S bus specification", Rev. 3.0, 17 February 2022 (14 pages). Same text as SK24.1, rebranded, master/slave renamed controller/target | https://web.archive.org/web/20241228132052id_/https://www.nxp.com/docs/en/user-manual/UM11732.pdf | 905d20f3cd7c38f8 | fetched 2026-12-16 |
+| SK24.3 | Wikipedia, "I²S" (secondary; cross-check only) | https://en.wikipedia.org/wiki/I%C2%B2S | b69adba679e8c529 | fetched 2026-12-16 |
+| SK24.4 | sigrok `i2s` decoder, `pd.py` at the pinned commit 71f4514 (read from the local pinned cache `~/.cache/keyer-sigrok/71f4514/i2s/`, not fetched) | libsigrokdecode `decoders/i2s/pd.py` | c49f3d2090c3359f | read 2026-12-16 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K24.1 | The bus has three lines, SCK, WS and SD; the device that generates SCK and WS is the master (the controller in SK24.2). A transmitter can be the master. | TASK role and pins | SK24.1 3.0, SK24.2 3 | "and the device generating SCK and WS is the master." | verified |
+| K24.2 | SCK is a continuous serial clock. | TASK (silence frames, no pause); judge `timing_problems` (clock must not stop) | SK24.1 3.0, SK24.2 3 | "continuous serial clock (SCK);" | verified |
+| K24.3 | Serial data is two's complement, MSB first. | TASK byte order; judge `model_edges`, `words_from_edges` | SK24.1 3.1 | "Serial data is transmitted in two's complement with the MSB first." | verified |
+| K24.4 | WS = 0 is channel 1 (left), WS = 1 is channel 2 (right). | TASK; judge `frames_of` | SK24.1 3.2 | "WS = 0; channel 1 (left);" | verified |
+| K24.5 | WS changes one clock period before the MSB; the MSB of the next word follows one clock period after WS changes (so a word's LSB is sent with WS already showing the next channel). | TASK; judge `words_from_edges`, `model_edges` | SK24.1 3.1 and 3.2 | "The WS line changes one clock period before the MSB is transmitted." | verified |
+| K24.6 | The receiver latches data on the leading (rising) edge of SCK; the transmitter may change data on either edge, with restrictions when it uses the leading edge. | TASK; judge hold check and the limits self-check | SK24.1 3.1 | "the serial data must be latched into the receiver on the leading edge" | verified |
+| K24.7 | A master generates SCK with HIGH and LOW each at least 0.35 T (fixed mark/space ratio). | TASK tolerance; judge `timing_problems` | SK24.1 Figure 2, Table 1 note 2a | "tLC ≥ 0.35T          tHC ≥ 0.35T" | verified |
+| K24.8 | Transmitter: data and WS settle at most 0.8 T after the rising edge (delay tdtr) and do not change before it (hold thtr >= 0). | TASK tolerance; judge `timing_problems` (judge requires a hold of at least 1 cycle) | SK24.1 Figure 2, Table 1 note 4 | "thtr ≥ 0 ... tdtr ≤ 0.8T" | verified |
+| K24.9 | The specification's example master transmitter runs at 2.5 MHz +-10 %: T is 360 (min), 400 (typ), 440 (max) ns, HIGH and LOW at least 160 ns. | TASK rate (SCK_HZ = 2.5 MHz, period window 360 to 440 ns); judge `T_MIN_NS`, `T_MAX_NS` | SK24.1 p.3 example table; SK24.2 Table 1 | "Example: Master transmitter with data rate of 2.5MHz (±10%)" | verified |
+| K24.10 | Every timing requirement is relative to the clock period, so a slower clock is allowed. | TASK (bench SCK_HZ = 125 kHz); judge `rtl_case` | SK24.1 4.0 | "All timing requirements are specified relative to the clock period" | verified |
+| K24.11 | Receiver set-up time tsr is at least 0.2 T (the complement of K24.8). | TASK tolerance (stated as the reason for 0.8 T) | SK24.1 Figure 3, Table 1 | "tsr ≥ 0.2T             thr ≥ 0" | verified |
+| K24.12 | Output levels VL < 0.4 V, VH > 2.4 V (TTL). | report.md only (not judged: the chip's pad levels are not in a fetched source) | SK24.1 5.1 | "VL < 0.4V" | verified (the spec); the chip side unverified |
+| K24.13 | Bit clock = sample rate x bits per channel x channels, e.g. CD audio 44.1 kHz x 16 x 2 = 1.4112 MHz. The specification itself names no sample rate. | report.md only (why the rate is the spec's 2.5 MHz example, not an audio rate) | SK24.3 (secondary) | "44.1 kHz × 16 × 2 = 1.4112 MHz" | secondary source only |
+| K24.14 | The decoder samples SCK, WS, SD at each SCK rising edge, shifts SD in, and ends a word at the rising edge where WS differs from the previous word's WS (that bit is the word's LSB); it reports the word at the next SCK falling edge, as Left if the previous WS was 0. | TASK decoder notes; judge `decoded`, `words_from_edges` | SK24.4 `decode()` | "# This was not the LSB unless WS has flipped." | verified (code) |
+| K24.15 | The decoder starts as if WS were 1 and drops the first word it sees ("only submit the sample if we received the beginning"), so a first rising edge with WS = 0 starts it. | TASK (leading clock) | SK24.4 `reset()`, `decode()` | "self.oldws = 1" | verified (code) |
+| K24.16 | The decoder warns when a word's bit count differs from the previous word's ("Received N-bit word, expected M-bit word"), and prints values as 8 hex digits, so a constant wrong word length is not flagged. | judge `decoded` (warning row) and `words_from_edges` (16-bit check of its own) | SK24.4 `decode()` | "'Received %d-bit word, expected %d-bit '" | verified (code) |
+
+Nothing that TASK.md states rests on an unverified fact. The judge's own
+choices (silence frames of two zero words, 16-bit words, the bench's 125 kHz,
+a hold of at least one cycle) are rules of this task, not facts.
