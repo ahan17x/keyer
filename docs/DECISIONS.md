@@ -1881,3 +1881,10 @@ is relaxed for this experiment only), the run finishes in under 4.5 hours,
 and its verification passes, all by **2026-12-22**. Otherwise stay at
 N = 2. The main line (two cores, CAN, bench prep) does not wait for it.
 The 2026-12-26 time box is unchanged.
+
+D-069, the branch (2026-12-15): `n3` from `multi` at the D-068 commit. `src/config.json`: a third SRAM
+`tile2.u_tile.u_imem.u_sram` at [542.88, 3.78] FS (3.36 + 12 x 44.96, beside tile 1), its two
+`PDN_MACRO_CONNECTIONS` lines, `SYNTH_PARAMETERS` ["NCORES=3"] (Yosys `chparam` on the top; the RTL
+default stays 2 unless N = 3 is adopted, then the rtl subagent changes it), and **`PL_TARGET_DENSITY_PCT`
+60 to 74** (CLAUDE.md asks a DECISIONS entry: N = 3 projects to 64% utilisation, over a target of 60,
+which would stop global placement with GPL-0302; 74 leaves 10 points). On this branch only.

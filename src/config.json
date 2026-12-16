@@ -13,7 +13,10 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "PL_TARGET_DENSITY_PCT": 60,
+  "PL_TARGET_DENSITY_PCT": 74,
+  "//": "D-069 (branch n3, experiment): N = 3 projects to 64% utilisation, over the target of 60; 74 leaves 10 points.",
+  "//": "SYNTH_PARAMETERS sets the top's NCORES for this experiment only; the RTL default stays 2 unless N = 3 is adopted.",
+  "SYNTH_PARAMETERS": ["NCORES=3"],
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
@@ -58,6 +61,10 @@
         "tile1.u_tile.u_imem.u_sram": {
           "location": [273.12, 3.78],
           "orientation": "FS"
+        },
+        "tile2.u_tile.u_imem.u_sram": {
+          "location": [542.88, 3.78],
+          "orientation": "FS"
         }
       },
       "gds": ["dir::../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.gds"],
@@ -76,7 +83,9 @@
     "tile0.u_tile.u_imem.u_sram VPWR VGND VDD! VSS!",
     "tile0.u_tile.u_imem.u_sram VPWR VGND VDDARRAY! VSS!",
     "tile1.u_tile.u_imem.u_sram VPWR VGND VDD! VSS!",
-    "tile1.u_tile.u_imem.u_sram VPWR VGND VDDARRAY! VSS!"
+    "tile1.u_tile.u_imem.u_sram VPWR VGND VDDARRAY! VSS!",
+    "tile2.u_tile.u_imem.u_sram VPWR VGND VDD! VSS!",
+    "tile2.u_tile.u_imem.u_sram VPWR VGND VDDARRAY! VSS!"
   ],
   "PDN_CFG": "dir::pdn_cfg.tcl",
   "//": "The example's option: extra VPWR/VGND pairs over the SRAM's bit-cell arrays.",
