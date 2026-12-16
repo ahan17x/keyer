@@ -1025,3 +1025,19 @@ with master and `rtl-freeze` as the fallback (HANDOFF lists the steps).
   workflow on the run's final ODB, before the merge.
 - Core count: the real design synthesised at N = 2, 3, 4: 318,979,
   476,146, 632,356 um^2; projected 42.9%, 64.1%, 85.1%.
+
+### 2026-12-15/16 (session 11, later): pdn_check, Ahan's decisions D-067 to D-069, D-066 merged
+
+- pdn_check built (D-067): PSM's shorts classified, then LibreLane's own
+  IRDropReport with only the GDS-empty OBS rectangles removed in a
+  scratch ODB, plus a cut-rail self-test. N = 2 run 49663652464: connected,
+  0.230/0.236 mV. Tiny Tapeout's own example fails rc1's stock check the
+  same way (FACTS T25, T26). Ahan: no in-flow step; pdn_check is the
+  evidence; issue drafted in docs/upstream.
+- gds 49663652464 (N = 2, 60 MHz) green: 43.0%, setup +2.982 ns slow,
+  1 h 37 min; max slew 7 and cap 1 on the SRAM pins. Cause: tile 1's SRAM
+  at the far right, every I/O pin at the top left. D-068: tile 1's SRAM
+  beside tile 0's (gds 49688109553). D-069: N = 3 on branch `n3` (gds
+  49688139810), lockstep tests by a subagent.
+- D-066 merged: 60 MHz defaults everywhere (BUGS 99). pytest tools 716
+  passed, 2 skipped; cocotb 81/81 (subagent's run).
