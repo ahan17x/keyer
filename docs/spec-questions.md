@@ -711,6 +711,7 @@ the one 256-word image, ends with `RET`.
 
 
 **Settled 2026-12-16 (D-074):** accepted: the fix to fw/i2c_slave.s (LDI instead of ADDI for the table base) is kept, BUGS 103; D-074 corrects D-072's "existing firmware stays valid".
+
 ## 2026-12-16 (RTL, SEMANTICS v0.7 with D-074)
 
 ### Q33. CAP_BUF / REP_BUF written byte by byte, against section 17

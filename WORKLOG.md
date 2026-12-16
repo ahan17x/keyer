@@ -1071,3 +1071,24 @@ with master and `rtl-freeze` as the fallback (HANDOFF lists the steps).
   49701370194 started after 49688109553's gl_test passed.
 - BUGS 101: BENCH 5.4's 4 MHz capture rate; now 500 kHz, with
   `scripts/sigrok_rate_check.py` (decodes at 0.5 to 4 MS/s).
+
+## 2026-12-16: stage 1 RTL (SEMANTICS 0.7, D-072, D-074), branch s1
+
+- Macro: `macro/RM_IHPSG13_1P_512x16_c2_bm_bist/` vendored unmodified
+  from IHP-Open-PDK dev 5f23aff (blobs equal; LEF and GDS sha256 equal
+  FACTS I10). The 256x16 blackbox is gone from `src/`; its macro directory
+  stays because `scripts/pdn_check.py` and `pdn_check.yaml` analyse the
+  0.6.1 gds runs with it (a stage-1 gds run needs pdn_check pointed at
+  the 512x16).
+- RTL: 512-word imem, 9-bit PC / LR / branches / JMPR / IMEM_ADDR /
+  capture and replay, the 10.3 and 10.4 byte rules (CAP_BUF and REP_BUF
+  byte by byte, BUGS 105), ID version 4. config.json: macro name only.
+- Lineage: `formal/lineage_s1.sh` proves the 0.7 tile cycle-identical to
+  branch multi's (`formal/legacy_s0/`) under SEMANTICS 17 (D-074) plus
+  A6 (spec question Q33): BMC 24 and k-induction (k = 1) PASS, about
+  4 min; `selftest` mutations FAIL. tb.v `LINEAGE` runs the 0.6.1 tile
+  beside the 0.7 one in every cocotb test inside 17.
+- BUGS 104 (Icarus `@*` and a function reading module scope), 105.
+  Spec questions Q33 to Q35.
+- FPGA (Tang Primer 25K, N = 2): 9,273 LUT4, 2,548 DFF, 10 of 56 BSRAM,
+  62.4 MHz (50 required).

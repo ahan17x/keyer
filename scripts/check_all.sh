@@ -20,7 +20,13 @@ run "ISA table self-check and header freshness" bash -c '
   python3 tools/keyer_isa.py >/dev/null &&
   python3 tools/keyer_isa.py --vh | diff -q - src/keyer_isa.vh >/dev/null ||
   { echo "src/keyer_isa.vh is stale: run python3 tools/keyer_isa.py --vh > src/keyer_isa.vh"; exit 1; }'
-run "Frozen modules equal rtl-freeze (D-062)" bash scripts/check_frozen.sh
+# D-062's frozen modules changed on purpose in stage 1 (D-071, D-072): the
+# 0.7 tile is held to the 0.6.1 one by the SEMANTICS 17 lineage proof in the
+# formal section below (formal/lineage_s1.sh), and formal/legacy_s0 must
+# still be branch multi's tile (when multi is in the checkout).
+if git rev-parse -q --verify "multi^{commit}" >/dev/null; then
+  run "formal/legacy_s0 equals branch multi's tile (SEMANTICS 17)" bash formal/legacy_s0/make.sh --check
+fi
 run "Python tests (assembler, ISS, firmware on the ISS)" python3 -m pytest tools/ -q
 run "Firmware assembles" bash -c 'for f in fw/*.s; do python3 tools/keyerasm.py "$f" -o /dev/null >/dev/null || exit 1; done; echo ok'
 run "Verilator lint" verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-UNUSEDSIGNAL -Isrc src/RM_IHPSG13_1P_512x16_c2_bm_bist.v src/keyer_fifo.v src/keyer_imem.v src/keyer_pins.v src/keyer_core.v src/keyer_host.v src/keyer_capture.v src/keyer_ser.v src/keyer_tile.v src/keyer_front.v src/keyer_xbar.v src/tt_um_ahan17x_keyer.v --top-module tt_um_ahan17x_keyer
@@ -28,11 +34,11 @@ run "Icarus compile" iverilog -g2005 -I src -o /dev/null src/RM_IHPSG13_1P_512x1
 run "Serializer unit bench (test/ser_unit, no golden model)" bash test/ser_unit/run.sh
 
 if [ "${1:-}" != "quick" ]; then
-  run "cocotb (host interface + lockstep)" bash -c 'cd test && rm -f results.xml && make clean >/dev/null 2>&1; perl -e "alarm 3600; exec @ARGV" make > make.log 2>&1; grep -E "\*\* test|TESTS=" make.log; if [ ! -f results.xml ]; then echo "make did not produce results.xml; last lines of make.log:"; tail -25 make.log; exit 1; fi; grep -q "<failure" results.xml && exit 1; [ "$(grep -o "<testcase " results.xml | wc -l | tr -d " ")" = "84" ] && [ "$(grep -o "<skipped" results.xml | wc -l | tr -d " ")" = "3" ]'
+  run "cocotb (host interface + lockstep)" bash -c 'cd test && rm -f results.xml && make clean >/dev/null 2>&1; perl -e "alarm 3600; exec @ARGV" make > make.log 2>&1; grep -E "\*\* test|TESTS=" make.log; if [ ! -f results.xml ]; then echo "make did not produce results.xml; last lines of make.log:"; tail -25 make.log; exit 1; fi; grep -q "<failure" results.xml && exit 1; [ "$(grep -o "<testcase " results.xml | wc -l | tr -d " ")" = "92" ] && [ "$(grep -o "<skipped" results.xml | wc -l | tr -d " ")" = "3" ]'
   # The same suite with three tiles (make NCORES=3, D-069): every test passes
   # unchanged (reset gives tile 0 every pin, SEMANTICS 16.4) and the two
   # N = 3 tests of test_keyer_n.py, skipped above, run. Own log and results.
-  run "cocotb at NCORES=3 (three tiles)" bash -c 'cd test && rm -f results_n3.xml && make NCORES=3 clean >/dev/null 2>&1; perl -e "alarm 3600; exec @ARGV" make NCORES=3 COCOTB_RESULTS_FILE=results_n3.xml > make_n3.log 2>&1; grep -E "\*\* test|TESTS=" make_n3.log; if [ ! -f results_n3.xml ]; then echo "make did not produce results_n3.xml; last lines of make_n3.log:"; tail -25 make_n3.log; exit 1; fi; grep -q "<failure" results_n3.xml && exit 1; [ "$(grep -o "<skipped" results_n3.xml | wc -l | tr -d " ")" = "1" ] && [ "$(grep -o "<testcase " results_n3.xml | wc -l | tr -d " ")" = "84" ]'
+  run "cocotb at NCORES=3 (three tiles)" bash -c 'cd test && rm -f results_n3.xml && make NCORES=3 clean >/dev/null 2>&1; perl -e "alarm 3600; exec @ARGV" make NCORES=3 COCOTB_RESULTS_FILE=results_n3.xml > make_n3.log 2>&1; grep -E "\*\* test|TESTS=" make_n3.log; if [ ! -f results_n3.xml ]; then echo "make did not produce results_n3.xml; last lines of make_n3.log:"; tail -25 make_n3.log; exit 1; fi; grep -q "<failure" results_n3.xml && exit 1; [ "$(grep -o "<skipped" results_n3.xml | wc -l | tr -d " ")" = "1" ] && [ "$(grep -o "<testcase " results_n3.xml | wc -l | tr -d " ")" = "92" ]'
   # Eight tiles, the one test only that build can run (Q23, D-070): the front
   # end's MISO in the cycle that acts on CS_n high, with bit 7 of OWN set.
   run "cocotb at NCORES=8 (Q23)" bash -c 'cd test && rm -f results_n8.xml; perl -e "alarm 1800; exec @ARGV" make NCORES=8 COCOTB_TEST_MODULES=test_keyer_n COCOTB_TEST_FILTER=test_n8 COCOTB_RESULTS_FILE=results_n8.xml > make_n8.log 2>&1; grep -E "\*\* test|TESTS=" make_n8.log; [ -f results_n8.xml ] || { tail -25 make_n8.log; exit 1; }; grep -q "<failure" results_n8.xml && exit 1; grep -q "<skipped" results_n8.xml && exit 1; [ "$(grep -o "<testcase " results_n8.xml | wc -l | tr -d " ")" = "1" ]'
@@ -56,6 +62,7 @@ if [ "${1:-}" != "quick" ]; then
       echo; echo "(formal: core equivalence skipped, no git ref '$EQUIV_REF' in this checkout)"
     fi
     run "formal: crossbar (N = 2, 3, 8)" bash -c 'cd formal && rm -rf xbar xbar_n2 xbar_n3 xbar_n8 && out=$(yowasp-sby -f xbar.sby 2>&1); echo "$out" | grep -E "DONE"; [ "$(echo "$out" | grep -c "DONE (PASS")" -eq 3 ]'
+    run "formal: SEMANTICS 17 lineage, 0.7 tile against 0.6.1 (bmc + prove)" bash formal/lineage_s1.sh all
     run "formal: capture and replay (prove + cover)" bash -c 'cd formal && rm -rf capture_prove capture_cover && out=$(yowasp-sby -f capture.sby 2>&1); echo "$out" | grep -E "DONE"; [ "$(echo "$out" | grep -c "DONE (PASS")" -eq 2 ]'
     # ten tasks: stuff, crc_any (pdr), crc16, crc32, rt_nrzi, rt_manch (bmc), four covers
     run "formal: serializer (stuffing, CRC, round trip; prove + bmc + cover)" bash -c 'cd formal && out=$(./run_ser.sh 2>&1); echo "$out"; [ "$(echo "$out" | grep -c "^SER [a-z0-9_]* PASS$")" -eq 10 ]'
