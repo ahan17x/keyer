@@ -186,3 +186,54 @@ published. Nothing here depends on them: every rule used is in SK3.1.
 | K3.12 | ATR of a Structure 1 card: H1 = 1010 0010 (A2h, 2-wire bus protocol, general purpose), H2 = 0001 0011 (13h, 256 units of 8 bits, read to end), H3 = 0001 0000 (10h), H4 = 1001 0001 (91h). | judge `ATR` (A2 13 10 91); TASK example | SK3.1 p. 25 fig. 13 (bit fields read from the figure); SK3.2 example output shows the same bytes at address 00 | "Answer-to-Reset for Synchronous Transmission Coding of Structure 1" | verified (from the figure's bits) |
 | K3.13 | Power-on reset time at most 100 us (tPOR): the reader waits that long before the first reset. | reader `lead_ns` = 100 us; TASK | SK3.1 p. 28 AC table | "Power on reset time tPOR 100 µs" | verified |
 | K3.14 | The pinned decoder samples I/O at the rising CLK edge (bits LSB first), takes START/STOP only outside outgoing data and processing, ends an outgoing read after 256 - N bytes (30h) or 4 bytes (31h, 34h), ends processing when I/O is high and counts the release as one more clock (m + 1 clocks in its annotation; measured on the judge's own waveform), and flushes a partial ATR, read or processing at the next RST rise. Its row names are `Symbols`, `Fields`, `Operations`. It has no warning or error annotation. | judge `sigrok_problems` expectations | SK3.4 `decode()`, `handle_data_bit()`, `command_check()`; measured 2026-12-16 | "{Pin.RST: 'l', Pin.CLK: 'r'}," | verified (source read, behaviour measured) |
+
+## Order 4: `tdm_audio` (TDM audio)
+
+Every source was fetched with curl into `fetch/` on 2026-12-16 (the PDFs
+also as `pdftotext -layout` text next to them). There is no TDM standard:
+TDM ("DSP mode") audio is defined by vendors' datasheets, so the sources
+are three TI datasheets (a TDM transmitter, a TDM receiver, a TDM DAC) and
+the decoder itself.
+
+### Sources
+
+| id | document | URL | sha256 (first 16) | fetched |
+|---|---|---|---|---|
+| SK4.1 | libsigrokdecode `decoders/tdm_audio/pd.py` at the pinned commit 71f4514 (identical to `~/.cache/keyer-sigrok/71f4514/tdm_audio/pd.py`, checked with `cmp`) | https://github.com/sigrokproject/libsigrokdecode/raw/71f4514/decoders/tdm_audio/pd.py | 0f3432cf88e16c02 | fetched 2026-12-16 |
+| SK4.2 | TI TLV320ADC5140 datasheet, SBAS892A (July 2019, rev. October 2019): quad-channel ADC with a TDM/I2S/LJ output | https://www.ti.com/lit/ds/symlink/tlv320adc5140.pdf | 9e96492341cf62de | fetched 2026-12-16 |
+| SK4.3 | TI TAS2562 datasheet, SLASEI7A (October 2018, rev. December 2018): amplifier with a TDM input port | https://www.ti.com/lit/ds/symlink/tas2562.pdf | 842030389ccb5879 | fetched 2026-12-16 |
+| SK4.4 | TI PCM1690 datasheet, SBAS448B (October 2008, rev. August 2015): 8-channel DAC with DSP and TDM input | https://www.ti.com/lit/ds/symlink/pcm1690.pdf | bfeb92bf38aab7d7 | fetched 2026-12-16 |
+| SK4.5 | sigrok wiki, "Protocol decoder:Tdm_audio" (the decoder's only documentation link; the page does not exist: "There is currently no text in this page") | https://sigrok.org/wiki/Protocol_decoder:Tdm_audio | 0246bd359a9c040c | fetched 2026-12-16 |
+
+The decoder (SK4.1) names no references of its own; its wiki page (SK4.5)
+is empty.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K4.1 | In TDM mode a rising FSYNC starts the frame; slot 0 first, then the other slots in order | TASK frame layout; receiver model | SK4.2 section 8.3.1.2.1 | "the rising edge of FSYNC starts the data transfer with the slot 0 data first" | verified |
+| K4.2 | The slot start may be offset from FSYNC by whole BCLK cycles; offset 1 starts slot 0 one BCLK later | TASK (offset 1); receiver `offset=1` | SK4.2 Table 5; SK4.3 Table 21 (RX_OFFSET, default 1) | "Slot start is offset by one BCLK cycle, as compared to standard protocol timing." | verified |
+| K4.3 | FSYNC may be a pulse one BCLK cycle wide | TASK (one-bit FSYNC) | SK4.2 section 8.3.1.2.1 | "The device supports FSYNC as a pulse with a 1-cycle-wide bit clock" | verified |
+| K4.4 | A TDM receiver captures FSYNC and data on a chosen BCLK edge, rising by default | TASK (capture on rising); decoder option `edge=rising`; receiver model | SK4.3 section 8.4.1, Table 20 | "Rising edge of SBCLK (default)" | verified |
+| K4.5 | The frame start polarity is selectable; low to high is one setting | TASK (FSYNC active high); receiver model | SK4.3 Table 19 | "Low to High on FSYNC" | verified |
+| K4.6 | fs = 8 kHz with a BCLK to FSYNC ratio of 64 (BCLK 0.512 MHz) is a supported combination | TASK rate; `FS_HZ`, `RATIO` | SK4.2 Table 6 (row 64, column FSYNC 8 kHz) | "64 0.512 1.024 1.536 2.048 3.072" (row 64 of Table 6) | verified |
+| K4.7 | A TDM receiver accepts 4 slots of 16 bits and the ratio 64 | TASK (4 slots of 16 bits); `SLOTS`, `BITS` | SK4.3 section 8.4.1 | "4 or 8 time slots at 16, 24 or 32 bits in width" | verified |
+| K4.8 | The TAS2562's BCLK input runs from 0.4704 MHz, so 512 kHz is in range and 128 kHz (the bench case) is not | TASK and report (bench rate is not standard) | SK4.3 section 6.5, "SBCLK Input Frequency" row | "SBCLK Input Frequency ... TDM Operation 0.4704 24.576 MHz" | verified |
+| K4.9 | Sample rates start at 8 kHz (7.35 kHz in the 44.1 kHz family); the smallest BCLK in Table 6 is 0.256 MHz | report (no standard rate below 256 kHz BCLK) | SK4.2 features, Table 6; SK4.3 section 6.5 | "ADC sample rate (fS) = 8 kHz to 768 kHz" | verified |
+| K4.10 | FSYNC and data setup and hold around the capturing BCLK edge: at least 8 ns (TAS2562), 10 ns (PCM1690); BCLK high and low at least 20 ns (TAS2562) | timing check `SETUP_NS = 10`; TASK | SK4.3 section 6.7; SK4.4 section 6.10 | "DIN1/2/3/4 set-up time to BCK rising edge 10 ns" | verified |
+| K4.11 | A TDM receiver tolerates at most 1 ns RMS BCLK jitter below 40 kHz without degradation | report (why the clock must sit on a timer grid) | SK4.3 section 6.5 | "RMS Jitter below 40 kHz that can be tolerated without performance degradation" | verified |
+| K4.12 | Audio data are MSB first, two's complement, so digital silence is 0 | TASK (sample bytes, silence = 0x0000) | SK4.4 section 7.1 (Overview) | "Audio data format: MSB first, twos complement" | verified |
+| K4.13 | A transmitter launches FSYNC and data on one BCLK edge (the receiver captures on the other); BCLK polarity is selectable | TASK (change while BCLK is low) | SK4.2 section 8.3.1.2.1, BCLK_POL | "FSYNC and each data bit ... is transmitted on the rising edge of BCLK" | verified |
+| K4.14 | A TDM receiver treats a halted BCLK or FSYNC as a clock error and shuts down | TASK (the clock never stops; silence frames) | SK4.3 section 8.3.11 (Faults and Status) | "Halting of SBCLK or FSYNC clocks" | verified |
+| K4.15 | sigrok's `tdm_audio`: at each chosen clock edge it shifts in DATA; a FSYNC rise seen at an edge resets the slot count and discards that edge's bit, so slot 1's MSB is the next edge (offset 1); after a slot count reaches `bps` it annotates `Channel n: xxxx`; with no new FSYNC it keeps counting slots past the frame; options `bps` (default 16) and `edge`; the `channels` option is never read | TASK (offset 1, exactly 64 BCLKs a frame, decoder options); `sigrok_frames` | SK4.1 `decode()`, `start()`, `reset()` | "if frame != self.lastframe and frame == 1:" | verified |
+| K4.16 | The decoder's own documentation page is empty | report | SK4.5 | "There is currently no text in this page." | verified |
+
+### Not from a source (the judge's choices, stated as such in TASK.md)
+
+| what | value | why |
+|---|---|---|
+| BCLK period tolerance | every period within 1% of 1/(64 fs) | no source gives a tolerance on fs or BCLK; 1% admits a half period rounded to the nearest cycle at 60 and 50 MHz (0.69% and 0.35% off) |
+| BCLK duty | high and low each at least 40% of the period | keeps both phases several samples long in the bench's 1 MS/s recording; far above K4.10's 20 ns |
+| Bench rate | `FS_HZ=2000` (BCLK 128 kHz) in `rtl_case` only | the AD3 records at 1 MS/s; no standard rate has BCLK at or below 250 kHz (K4.9), so the bench runs a slower, non-standard fs; the decoder takes any clock |
+| Message spacing | a message every 4 frame times | gives silence between most messages; the check does not depend on it |

@@ -37,7 +37,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 1 | 17 | `ir_rc6` | pass |  | tools/judges/test_judge_ir_rc6.py (14 tests) | 60 and 50 MHz; RTL 10.8 MHz | 62 / 62 | RC-6 mode 0, t = 444.44 us, 36 kHz carrier | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 2 | 12 | `flexray` | pass |  | tools/judges/test_judge_flexray.py (12 tests) | 60 and 50 MHz | 78 / 78 | 2.5 Mbit/s (24 / 20 cycles a bit) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 3 | 35 | `sle44xx` | pass |  | tools/judges/test_judge_sle44xx.py (10 tests) | 60 and 50 MHz | 115 / 115 | reader clock 38 to 50 kHz; answer within 2.5 us | 6 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 4 | 41 | `tdm_audio` |  |  |  |  |  |  |  |  |  |
+| 4 | 41 | `tdm_audio` | pass |  | tools/judges/test_judge_tdm_audio.py (14 tests) | 60 and 50 MHz | 32 / 32 | 8 kHz x 4 slots x 16 bits, 512 kHz bit clock (bench and RTL: 2 kHz frames) | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 5 | 44 | `wiegand` |  |  |  |  |  |  |  |  |  |
 | 6 | 21 | `mdio` |  |  |  |  |  |  |  |  |  |
 | 7 | 25 | `onewire_link` |  |  |  |  |  |  |  |  |  |
