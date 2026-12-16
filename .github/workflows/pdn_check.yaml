@@ -81,7 +81,7 @@ jobs:
         run: |
           mkdir -p $OUT
           python3 .pdn_checker/scripts/pdn_check_step.py runs/wokwi $OUT/swapped.odb $OUT/ir_swapped | tee $OUT/inputs.txt
-          last=$(ls -d runs/wokwi/[0-9]*-* | sort -t- -k1,1n | while read d; do [ -f $d/state_out.json ] && echo $d; done | tail -1)
+          last=$(ls -d runs/wokwi/[0-9]*-* | sort -t- -k1,1n | while read d; do if [ -f $d/state_out.json ]; then echo $d; fi; done | tail -1)
           echo "FINAL_ODB=$(jq -r .odb $last/state_out.json)" >> "$GITHUB_ENV"
           cp $OUT/ir_swapped/config.json $OUT/ir_original_config.json
           jq --arg o "$(jq -r .odb $last/state_out.json)" '.odb = $o' $OUT/ir_swapped/state_in.json > $OUT/ir_original_state.json
