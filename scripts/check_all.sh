@@ -59,11 +59,11 @@ if [ "${1:-}" != "quick" ]; then
     # SEMANTICS 18.4's first bullet with the front end in the proof: every
     # PASS/LOOP enable 0 gives keyer-s0's pads (MISO excepted during reads
     # of 0x73-0x75), the host unconstrained. abc pdr, about 1.5 min in all.
-    run "formal: crossbar v2 with every enable 0 equals keyer-s0 (N = 2, 3, 8)" bash -c 'cd formal && rm -rf enoff_n2 enoff_n3 enoff_n8 && out=$(yowasp-sby -f enoff.sby 2>&1); echo "$out" | grep -E "DONE"; [ "$(echo "$out" | grep -c "DONE (PASS")" -eq 3 ]'
+    run "formal: crossbar v2 with every enable 0 equals keyer-s0 (N = 2, 3, 8)" bash -c 'cd formal && ./run_pdr.sh enoff.sby n2 n3 n8'
     # SEMANTICS 18.5: front end + crossbar against keyer-s0's copies in
     # formal/legacy_s0_xbar/ (byte-identical to src/ at 41acda6; compared
     # when that commit is in the checkout). abc pdr, about 3 min in all.
-    run "formal: crossbar v2 lineage to keyer-s0 (N = 2, 3, 8)" bash -c 'cd formal && if git rev-parse -q --verify 41acda67^{commit} >/dev/null; then for f in keyer_front.v keyer_xbar.v; do git show 41acda67:src/$f | cmp -s - legacy_s0_xbar/$f || { echo "legacy_s0_xbar/$f differs from src/$f at 41acda6"; exit 1; }; done; fi; rm -rf lineage_n2 lineage_n3 lineage_n8 && out=$(yowasp-sby -f lineage.sby 2>&1); echo "$out" | grep -E "DONE"; [ "$(echo "$out" | grep -c "DONE (PASS")" -eq 3 ]'
+    run "formal: crossbar v2 lineage to keyer-s0 (N = 2, 3, 8)" bash -c 'cd formal && if git rev-parse -q --verify 41acda67^{commit} >/dev/null; then for f in keyer_front.v keyer_xbar.v; do git show 41acda67:src/$f | cmp -s - legacy_s0_xbar/$f || { echo "legacy_s0_xbar/$f differs from src/$f at 41acda6"; exit 1; }; done; fi; ./run_pdr.sh lineage.sby n2 n3 n8'
     run "formal: capture and replay (prove + cover)" bash -c 'cd formal && rm -rf capture_prove capture_cover && out=$(yowasp-sby -f capture.sby 2>&1); echo "$out" | grep -E "DONE"; [ "$(echo "$out" | grep -c "DONE (PASS")" -eq 2 ]'
     # ten tasks: stuff, crc_any (pdr), crc16, crc32, rt_nrzi, rt_manch (bmc), four covers
     run "formal: serializer (stuffing, CRC, round trip; prove + bmc + cover)" bash -c 'cd formal && out=$(./run_ser.sh 2>&1); echo "$out"; [ "$(echo "$out" | grep -c "^SER [a-z0-9_]* PASS$")" -eq 10 ]'
