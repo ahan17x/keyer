@@ -16,8 +16,8 @@
   "PL_TARGET_DENSITY_PCT": 74,
   "//": "D-069, D-080: N = 3 (keyer-s0 ran at 67.9% standard-cell utilisation); 74 leaves room over that.",
   "//": "SYNTH_PARAMETERS sets the top's NCORES: the chip has 3 tiles (D-080); the RTL default is still 2.",
-  "//": "MEM512 (D-085, D-088): tile 0 has 512 words of program memory, tiles 1 and 2 keyer-s0's 256-word tile.",
-  "SYNTH_PARAMETERS": ["NCORES=3", "MEM512=1"],
+  "//": "D-086 1: 512 words on every tile (MEM512 at its RTL default), the one combined run of run A with crossbar v2.",
+  "SYNTH_PARAMETERS": ["NCORES=3"],
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
@@ -46,7 +46,7 @@
     "flow": "Classic",
     "substituting_steps": { "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes" }
   },
-  "//": "MACROS: one SRAM per tile (D-062); 512 x 16 in tile 0, 256 x 16 in tiles 1 and 2 (D-088); the key is the flattened path tileK.u_tile.u_imem.u_sram (no brackets: D-065). FS (mirrored",
+  "//": "MACROS: one SRAM per tile (D-062); 512 x 16 in every tile (D-086 1); the key is the flattened path tileK.u_tile.u_imem.u_sram (no brackets: D-065). FS (mirrored",
   "//": "about X) puts the macro's Metal2 signal pins on its top edge, facing the logic. x = 3.36 puts the",
   "//": "macro's power columns under the stripe grid below (FP_PDN_*: the example's numbers), as in the",
   "//": "example's numbers. Each SRAM under its own tile's logic, on the grid x = 3.36 + 44.96 k (D-068, D-071): in run",
@@ -59,6 +59,14 @@
         "tile0.u_tile.u_imem.u_sram": {
           "location": [138.24, 3.78],
           "orientation": "FS"
+        },
+        "tile1.u_tile.u_imem.u_sram": {
+          "location": [812.64, 3.78],
+          "orientation": "FS"
+        },
+        "tile2.u_tile.u_imem.u_sram": {
+          "location": [1352.16, 3.78],
+          "orientation": "FS"
         }
       },
       "gds": ["dir::../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist.gds"],
@@ -70,27 +78,6 @@
       },
       "nl": ["dir::./RM_IHPSG13_1P_512x16_c2_bm_bist.v"],
       "spice": ["dir::../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist.cdl"]
-    },
-    "RM_IHPSG13_1P_256x16_c2_bm_bist": {
-      "instances": {
-        "tile1.u_tile.u_imem.u_sram": {
-          "location": [812.64, 3.78],
-          "orientation": "FS"
-        },
-        "tile2.u_tile.u_imem.u_sram": {
-          "location": [1352.16, 3.78],
-          "orientation": "FS"
-        }
-      },
-      "gds": ["dir::../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.gds"],
-      "lef": ["dir::../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.lef"],
-      "lib": {
-        "*_typ_*": ["dir::../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist_typ_1p20V_25C.lib"],
-        "*_fast_*": ["dir::../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist_fast_1p32V_m55C.lib"],
-        "*_slow_*": ["dir::../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist_slow_1p08V_125C.lib"]
-      },
-      "nl": ["dir::./RM_IHPSG13_1P_256x16_c2_bm_bist.v"],
-      "spice": ["dir::../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.cdl"]
     }
   },
   "//": "PDN_MACRO_CONNECTIONS: both macro supplies (VDD! periphery, VDDARRAY! bit cells) to VPWR, VSS! to VGND.",
