@@ -874,3 +874,45 @@ byte".
 
 Settled (D-078): Q39 and Q41 take the proposed wording into SEMANTICS 18.2
 and 18.5; Q40 needs no change.
+
+## 2026-12-16 (RTL, SEMANTICS 0.10 section 19: the hybrid's 256-word tiles)
+
+Written from SEMANTICS 19, 16 and 17 and D-083, D-085, D-086; the golden
+model was not opened.
+
+### Q42. Where the size switch lives: `keyer_tile` (D-085) or the top
+
+D-085 says `keyer_tile` gains a parameter `MEM_WORDS` and, at 256, builds
+`keyer_s0_tile` in a generate branch, with the 512-word body unchanged.
+In Verilog-2005 (12.4.2) any conditional generate block is a scope of its
+own, so the 512-word body would move from `keyer_tile` into a named (or
+`genblkN`) block, and every hierarchical path into a 512-word tile would
+gain a level. Those paths are used where this change may not edit them:
+`test/tb.v` (`frozen.u_host.reg_sel`, `.byte_idx`, `.is_write`,
+`.imem_addr_q` for the lineage check), `test/test.py` and `test/test_s1.py`
+(`tile0.u_tile.u_imem.mem`), `test/test_mut_core.py`
+(`tile0.u_tile.u_imem.u_sram`), `formal/lineage/gen.py` (probes
+`u_imem.p_*`, `u_host.*` by flattened name), `tools/mutate.py` (`c:u_imem`),
+and `src/config.json`'s MACROS (`tile0.u_tile.u_imem.u_sram`). A 256-word
+tile inside `keyer_tile` would also put its macro at
+`tileK.u_tile.<block>.<inst>.u_imem.u_sram`, where
+`tools/test_pdn_check.py` already expects `tile1.u_tile.u_imem.u_sram`.
+
+**Chosen in the RTL:** the switch is in the top. `keyer_tile` and its
+modules are unchanged, byte for byte. For each tile the top has a case
+generate whose two alternatives are both named `tileK` (legal in
+Verilog-2005, 12.4.2's example): `keyer_tile u_tile` when `MEM512[k]` is 1,
+`keyer_s0_tile u_tile` when it is 0, with the same port connections. (A
+nested `if` would be the textbook form, but Yosys 0.71 names the inner
+scope `genblkN`; the case form gives `tileK.u_tile` in Icarus, Verilator
+and Yosys.) Every SRAM is then `tileK.u_tile.u_imem.u_sram`, 512 x 16 or
+256 x 16 by MEM512. The gates are those of D-085 (each tile builds one
+datapath; the switch is elaboration only), so neither reading is cheaper.
+The proof (`formal/legacy_s0/equiv.sh`) takes as its gate the tile the
+hybrid top (NCORES 3, MEM512 1) instantiates for tiles 1 and 2, after
+checking that it is `keyer_s0_tile` there and `keyer_tile` for tile 0, so
+it proves what D-085's "keyer_tile at MEM_WORDS 256" was to prove.
+**Proposed wording** for D-085 (a new entry, since DECISIONS is
+append-only): "The top gains `MEM512`; tile k is `keyer_tile` (512 words)
+or `keyer_s0_tile` (256 words) as bit k says, both at `tileK.u_tile`.
+`keyer_tile` is unchanged." SEMANTICS 19 needs no change.
