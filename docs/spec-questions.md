@@ -874,3 +874,31 @@ byte".
 
 Settled (D-078): Q39 and Q41 take the proposed wording into SEMANTICS 18.2
 and 18.5; Q40 needs no change.
+
+## 2026-12-16 (golden model, SEMANTICS 0.10 section 19: per-tile program memory)
+
+### Q42. CAP_CFG's two bytes, on a 256-word tile and on a 512-word one
+
+Section 19 says a 256-word tile's "CAP_BUF and REP_BUF take two bytes,
+written together when byte 1 completes", which is Q17's resolution 17 at
+0.6.1. Resolution 17 covers CAP_CFG too ("a two-byte register is written
+once, when its byte 1 completes; a transaction ending after byte 0 changes
+nothing"), and D-077 keeps it for CAP_CFG in 0.7. But the CAP_CFG row of
+10.3 says only "bytes 0, 1", at keyer-s0 and now, and section 19 does not
+name CAP_CFG.
+
+**Chosen in the model** (`tools/keyersim_s0.py`, `TileHost256`): on a
+256-word tile CAP_CFG is written as resolution 17 says, like CAP_BUF and
+REP_BUF (bytes 2 and up ignored). This is not a new reading: it is
+keyer-s0's tile as resolution 17 and D-077 describe it.
+
+**Not changed, noted:** the 512-word tile's pin-level host model
+(`keyersim_n.TileHost`, used only without the RTL; the lockstep mirrors
+the RTL's pulses) still writes CAP_CFG byte by byte (its choice, Q26 (c)),
+which differs from D-077's "CAP_CFG keeps Q17" for a one-byte CAP_CFG
+write and in the cycles between the two bytes. Section 19 says tile 0 is
+the current tile, so this session left it as it is. **Proposed wording**
+for 10.3's CAP_CFG row: "bytes 0, 1, written together when byte 1
+completes (a transaction that ends after byte 0 changes nothing; further
+bytes ignored)", and the model's TileHost then follows it (a model change,
+for the golden-model session once the wording is taken).
