@@ -2052,3 +2052,33 @@ what `formal/lineage_props.sv` assumes. Rejected for Q39: taking the bit
 from the pin's output level whatever the mode (an open-drain owner would
 then flip by releasing, which reads as a pin write the owner did not
 mean as data; and it costs a mux per pin).
+## D-079 2026-12-16 Claude, under D-068 and D-071: the post-GRT design repair and the wire-length limit accepted
+
+D-071 accepts D-068's post-GRT design repair, with a DECISIONS entry, once
+a run with it passes the whole merge rule. Run 49716131240 (branch
+`multi`, commit 8a8981f, N = 2, `clock_hz` 60 MHz) does:
+- **Timing:** setup +9.783 / +8.119 / +3.471 ns (fast / typical / slow).
+- **Slew, cap and fanout:** max slew 0, max cap 0 and max fanout 0 at
+  every corner.
+- **Jobs:** gds (1 h 50 min), precheck and gl_test green.
+- **Sign-off:** LVS 0. The 64,910 Magic items all lie inside the two
+  macro boxes.
+- **pdn_check 49732702839 on that run:** both nets connected, 18 shorts
+  against the empty OBS rectangles, worst IR drop 0.218 mV.
+- **Lockstep and formal:** check_all green (`check` 49722119881).
+- **Mutation:** 49663718186 has 0 survivors in `keyer_front`,
+  `keyer_xbar` and the top. `keyer_tile` is the rtl-freeze top
+  byte for byte (`check_frozen`), covered by master's campaign.
+
+Accepted, therefore:
+- `RUN_POST_GRT_DESIGN_REPAIR` 1 with `GRT_DESIGN_REPAIR_MAX_SLEW_PCT` /
+  `_CAP_PCT` 30 (D-068). LibreLane marks it experimental, with possible
+  hangs or long runs. Here the gds job took 1 h 33 min to 2 h 29 min
+  over the three runs that had it.
+- D-076's 150 um wire-length limit in both repairs.
+
+They stay in `src/config.json` for every stage. Rejected: dropping the
+post-GRT repair now that the wire-length limit exists. Run 49688109553,
+without either, left cap violations on the SRAM data outputs. No run has
+had the wire-length limit alone, and a run to find out costs 2 h for no
+gain at the merge rule.
