@@ -7,27 +7,33 @@ what to do next.
 ## Status (director: read this first; 20 lines, kept current)
 
 ```
-Scope:    D-071 + D-083 (12-16): area binds at N = 3; best feature set that passes
+Scope:    D-071, D-083, D-086 (12-16): best N = 3 feature set; hybrid is the main line
 Merged:   keyer-s2 = master (D-084): s0 + crossbar v2, N = 3; keyer-s0 before it
 s0 N = 3: 59.5->68.5% at hold repair, +3.306 ns slow, gds 2h41 (rerun on master 3h28)
-Order:    a s2 crossbar v2; b memory 512x3 (to 12-19) else hybrid 512/256/256
-          (to 12-22) else 256; c 3s SPI mode, 3b 10BT RX, 3a CRC, 3c stuffing
-s2 N = 3: 62.0->71.2%, +3.100 ns slow, gds 4h06, MERGED keyer-s2 (D-084)
-s1 N = 3: 49780377207 synth pad cell (D-081); 49792973030 65.6->75.5%, DPL
-          overlap (D-082); A s1 49810209715 and B s1-b 49810215431 running
-Held-out: moved to the fw session (D-083 5): public randomness beacon, no dice
-Firmware: fw session, branch fw, docs/FACTORY.md; this session: stages only
-Bench:    BENCH section 6 + tools/bench_multi.py; FPGA fits N = 3; run on keyer-s0
+s2 N = 3: 62.0->71.2%, +3.100 ns slow, gds 4h06 (Magic 1h13), MERGED keyer-s2
+s1 N = 3: 49780377207 pad cell (D-081); 49792973030 65.6->75.5% DPL overlap (D-082);
+          B s1-b 49810215431 FAIL: 64.2->76.4%, hold -0.012 ns fast (1), +1.812
+          slow, gds 3h18 (Magic 1h11). A s1 49810209715 running (D-086 1)
+Hybrid:   tile 0 512 + tiles 1-2 keyer-s0 (D-085, SEMANTICS 19), branch s1h; RTL,
+          model, equivalence, lockstep, then harden at once; box 12-22
+Magic:    out of gds (RUN_MAGIC_DRC 0, D-086 2); own workflow; inside-macro rule kept
+Stage 3:  3s specified (D-087, SEMANTICS 15.8, branch s3s); 12-20: FACTORY tally
+Firmware: fw session (FACTORY.md, FACTORY_LOG.md); held-out draw by public beacon
+Runners:  merge-evidence gds shares runners with at most one other gds run
 Blockers: none.  Flag here any passing gds job over 4.5 h
-Dates:    s1+s2 12-23 (512x3 box 12-19, hybrid 12-22), s3 12-30, freeze 01-03
 ```
 
 ## Questions for Ahan
 
 (Each with the default taken; sessions proceed on the default.)
 
-None open. D-083 answered the last ones: NCORES default stays 2, the
-held-out pool is as pre-registered, and the SPI mode joins stage 3 as 3s.
+1. **Stage 3 in the hybrid's 256-word tiles (D-087).** D-085 makes tiles
+   1 and 2 keyer-s0's tile exactly, proved equivalent, so stage 3 (3s
+   first) changes only the 512-word tile 0. Default: stage 3 in tile 0
+   only; firmware that needs SPI mode, a CRC or 10BASE-T receive runs on
+   tile 0. The alternative is to drop the equivalence for tiles 1 and 2
+   and give them stage 3 too, which costs area three times and a new
+   proof.
 
 ## Session 11 (2026-12-15 on): Keyer-N on branch `multi` (read this first)
 

@@ -72,13 +72,34 @@ jobs:
           mv $RUNNER_TEMP/gds_logs/runs .
           ls runs/wokwi | tail -5
 
+      # The PDK comes from the Actions cache, keyed by its version: parallel
+      # downloads from ciel's source time out (BUGS 114, 118), so only a job
+      # that misses the cache downloads it, with five tries, and saves it at
+      # once for the others.
+      - name: The run's PDK version
+        id: pdk
+        run: |
+          pdk=$(grep -ohE 'ciel/ihp-sg13/versions/[0-9a-f]{40}' runs/wokwi/*-openroad-stapostpnr/config.json | head -1 | sed 's|.*/||')
+          test -n "$pdk"
+          echo "PDK version $pdk"
+          echo "version=$pdk" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: pdk_cache
+        with:
+          path: ~/.ciel/ciel/ihp-sg13/versions/${{ steps.pdk.outputs.version }}
+          key: ciel-ihp-sg13-${{ steps.pdk.outputs.version }}
       - name: LibreLane, gdstk and the run's PDK
         run: |
           pip install -q librelane==3.1.0rc1 gdstk
-          pdk=$(grep -ohE 'ciel/ihp-sg13/versions/[0-9a-f]{40}' runs/wokwi/*-openroad-stapostpnr/config.json | head -1 | sed 's|.*/||')
-          echo "PDK version $pdk"
-          for i in 1 2 3; do ciel enable --pdk-family ihp-sg13 "$pdk" && break; echo "ciel enable failed ($i of 3)"; sleep 30; [ $i -lt 3 ] || exit 1; done
+          pdk=${{ steps.pdk.outputs.version }}
+          for i in 1 2 3 4 5; do ciel enable --pdk-family ihp-sg13 "$pdk" && break; echo "ciel enable failed ($i of 5)"; [ $i -lt 5 ] || exit 1; sleep $((30 * i + RANDOM % 30)); done
           docker pull -q $IMAGE
+      - uses: actions/cache/save@v4
+        if: steps.pdk_cache.outputs.cache-hit != 'true'
+        continue-on-error: true     # another job may have saved the same key
+        with:
+          path: ~/.ciel/ciel/ihp-sg13/versions/${{ steps.pdk.outputs.version }}
+          key: ciel-ihp-sg13-${{ steps.pdk.outputs.version }}
 
       - name: Inputs
         run: |
