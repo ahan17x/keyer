@@ -170,6 +170,9 @@ SER_STATE = ("cfg", "owner", "tx_hold", "tx_hold_c", "tx_full", "tx_state", "tx_
              "rx_n", "rx_ones", "rx_psym", "rx_last", "rx_cnt", "rx_w", "rx_first", "rx_hold",
              "rx_valid", "rx_end", "rx_ovr", "rx_serr", "rx_ferr", "rx_c5ok", "rx_cok", "rx_drop",
              "rx_pend", "rx_pipe")
+# keyer-s0's serializer (a 256-word tile of the hybrid, SEMANTICS 19) has no
+# SPI master mode (15.8 is in the 512-word tile only): no rx_pend or rx_pipe.
+SER_STATE_S0 = SER_STATE[:-2]
 
 
 class Lockstep:
@@ -242,7 +245,7 @@ class Lockstep:
             if ival(getattr(r, name)) != getattr(cr, name):
                 self._fail("cr.%s" % name, getattr(cr, name), ival(getattr(r, name)))
         sm, sr = m.ser, self.ser
-        for name in SER_STATE:
+        for name in (SER_STATE_S0 if self.legacy else SER_STATE):
             if ival(getattr(sr, name)) != int(getattr(sm, name)):
                 self._fail("ser.%s" % name, int(getattr(sm, name)), ival(getattr(sr, name)))
         for t in (0, 1):
