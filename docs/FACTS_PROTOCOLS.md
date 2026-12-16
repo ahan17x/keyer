@@ -313,3 +313,34 @@ state clause-22 compliance and restate the clause's frame and timing.
 | K6.12 | The decoder's page: MDC at most 2.5 MHz, can be as slow as wanted, need not be stable | TASK rate (250 kHz in the RTL case) | SK6.3 | "can be as slow as you want and doesn't need to be a stable frequency" | verified (decoder's own reference) |
 | K6.13 | The PHY releases MDIO within 300 ns after the MDC rise that samples D0 | TASK tolerances; judge windows | none: the judge applies tval (K6.7) to the release | - | unverified (judge's reading) |
 | K6.14 | IEEE 802.3 clause 22 states K6.1 to K6.10 itself | - | SK6.6 | - | unverified (not fetched; the datasheets claim compliance) |
+
+## Order 7: `onewire_link` (1-Wire link layer)
+
+Rows for `docs/FACTS_PROTOCOLS.md`. Copies are in `fetch/` (text extracts
+`*.txt` made with `pdftotext -layout` and an HTML tag strip).
+
+### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SK7.1 | Maxim DS18B20 data sheet, "Programmable Resolution 1-Wire Digital Thermometer", REV 042208 (Adafruit's copy of the manufacturer's PDF; analog.com timed out from curl, see report.md) | https://cdn-shop.adafruit.com/datasheets/DS18B20.pdf | 39d191cd1fb657e4 | fetched 2026-12-16 |
+| SK7.2 | Maxim application note 126, "1-Wire Communication Through Software" (Wayback Machine capture of 2022-01-20 of maximintegrated.com) | https://web.archive.org/web/20220120041217id_/https://www.maximintegrated.com/en/design/technical-documents/app-notes/1/126.html | 4da34f171f0a2bfe | fetched 2026-12-16 |
+| SK7.3 | Maxim application note 937, "Book of iButton Standards" (Wayback Machine capture of 2019-02-24 of pdfserv.maximintegrated.com) | https://web.archive.org/web/20190224184136id_/https://pdfserv.maximintegrated.com/en/an/AN937.pdf | 0411151f4c64da0f | fetched 2026-12-16 |
+| SK7.4 | sigrok `onewire_link` decoder at the pinned commit 71f4514 (`pd.py`; local cache of `scripts/sigrok_decoders.sh`) | ~/.cache/keyer-sigrok/71f4514/onewire_link/pd.py | 2ee6b9501aeb015e | copied 2026-12-16 |
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote (at most 15 words) | Status |
+|---|---|---|---|---|---|
+| K7.1 | The bus idles high through a pull-up; each device's port is open drain. | TASK.md (pin, OD mode); judge `Master.drive_high` | SK7.1 p.9 | "the DQ pin) is open drain" / "the idle state for the 1-Wire bus is high" | verified |
+| K7.2 | Data and commands are sent least significant bit first. | TASK.md; judge `bits_lsb` | SK7.1 p.9 | "All data and commands are transmitted least significant bit first over the 1-Wire bus." | verified |
+| K7.3 | Reset: master low at least 480 us (tRSTL), then receive at least 480 us (tRSTH). | TASK.md; judge `H`, `I + J` | SK7.1 p.15, table p.20 | "transmits (TX) the reset pulse by pulling the 1-Wire bus low for a minimum of 480µs" | verified |
+| K7.4 | Presence: device waits 15 to 60 us after the rising edge, then pulls low 60 to 240 us; nominal 30 and 120 us. | TASK.md; judge `PDH_*`, `PDL_*`, `model_edges` | SK7.1 p.15; SK7.3 ch.4 | "waits 15µs to 60µs" / "nominal values are 30 µs for tPDH and 120 µs for tPDL" | verified |
+| K7.5 | Slots start at the master's falling edge, last 60 to 120 us, at least 1 us recovery; write-1 low 1 to 15 us, write-0 low 60 to 120 us. | TASK.md; judge master | SK7.1 p.15 and table; SK7.3 fig. 4-1, 4-2 | "All write time slots must be a minimum of 60µs in duration" | verified |
+| K7.6 | The device samples a write slot 15 to 60 us after the falling edge, nominally 30 us. | TASK.md (step 2) | SK7.1 p.16; SK7.3 ch.4 | "samples the 1-Wire bus during a window that lasts from 15µs to 60µs" | verified |
+| K7.7 | Read slot: master low at least 1 us then releases; a 0 is held low; data valid 15 us after the falling edge (tRDV). | TASK.md; judge `RD0_MIN`, master sample at A + E | SK7.1 p.16-17 | "data from the DS18B20 is valid for 15µs after the falling edge" | verified |
+| K7.8 | After tRDV the device releases within tRELEASE 0 to 45 us (nominal 15), by the end of the slot. | TASK.md; judge `RD0_MAX` = 60 us | SK7.3 ch.4 fig. 4-3; SK7.1 p.16 | "tRELEASE may vary from 0 to 45 µs; its nominal value is 15 µs" | verified |
+| K7.9 | A low longer than 480 us resets all devices; a slot's active low is limited to 120 us. | TASK.md (reset threshold, stray slot) | SK7.1 p.9; SK7.3 ch.4 | "If the bus is held low for more than 480µs, all components on the bus will be reset." | verified |
+| K7.10 | AN126 standard-speed master timing (us): A 6, B 64, C 60, D 10, E 9, F 55, G 0, H 480, I 70, J 410. | TASK.md; judge `A`..`J` (H, J changed per K7.12) | SK7.2 table 2, example 2 | "Drive bus low, delay A Release bus, delay E Sample bus" | verified |
+| K7.11 | ROM commands 0x3C (Overdrive Skip ROM) and 0x69 (Overdrive Match ROM) select overdrive. | TASK.md; judge `OVERDRIVE_ROM` | SK7.3 ch.5 | "OVERDRIVE SKIP ROM code 3CH" / "OVERDRIVE MATCH ROM code 69H" | verified |
+| K7.12 | The decoder: reset at low >= 480 us; slot low < 15 us is 1, else 0 below 120 us; presence must fall < 60 us after the reset rise (a fall at exactly 60 us gives "Presence: false"); warnings for PDH < 15, PDL outside 60 to 240, slot < 60 us, recovery < 1 us; first byte 0x3C/0x69 switches it to overdrive timing; the first slot must come more than 481 us after the reset rise (AN126's exact 480 loses the first bit, tried 2026-12-16). | TASK.md; judge `H`, `J`, `PDH_MAX` | SK7.4 (`timing` table, `decode()`) and trials on the judge's own waveform | "if self.matched[0] and not self.matched[1]:" | verified (source and trial) |

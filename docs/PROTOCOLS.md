@@ -40,7 +40,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 4 | 41 | `tdm_audio` | pass |  | tools/judges/test_judge_tdm_audio.py (14 tests) | 60 and 50 MHz | 32 / 32 | 8 kHz x 4 slots x 16 bits, 512 kHz bit clock (bench and RTL: 2 kHz frames) | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 5 | 44 | `wiegand` | pass |  | tools/judges/test_judge_wiegand.py (9 tests) | 60 and 50 MHz; RTL 5 MHz | 58 / 58 | 40 us pulses, 2 ms apart, frames 10 ms apart | 17 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 6 | 21 | `mdio` | pass |  | tools/judges/test_judge_mdio.py (14 tests) | 60 and 50 MHz | 97 / 97 | MDC 2.5 MHz (RTL and bench case 250 kHz) | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 7 | 25 | `onewire_link` |  |  |  |  |  |  |  |  |  |
+| 7 | 25 | `onewire_link` | pass |  | tools/judges/test_judge_onewire_link.py (9 tests) | 60 and 50 MHz; RTL 10 MHz | 59 / 59 | standard speed (70 us slots) | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 8 | 39 | `swim` |  |  |  |  |  |  |  |  |  |
 | 9 | 42 | `tlc5620` |  |  |  |  |  |  |  |  |  |
 | 10 | 40 | `t55xx` |  |  |  |  |  |  |  |  |  |
