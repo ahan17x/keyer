@@ -762,5 +762,8 @@ placer puts tile 1's logic right of tile 0's (median 354 um, 101 to 785
 um) wherever its SRAM is. `A_ADDR[3]` is driven by a `buf_1`
 (`place3810`) at (915, 166) um, 640 um from the pin at x 394. Tile 0's
 `A_DOUT[5]` drives a repeater (`wire6048`) at (198, 333) um, a 525 um
-first segment.
+first segment. `pdn_check` 49700882444 on this run: green; 18 shorts
+(nine per macro, the same nine band rectangles), nothing unconnected;
+pass 2 connected, worst IR drop 0.247 mV (VPWR), 0.212 mV (VGND); the cut
+rail refused (2,005 problems).
 
