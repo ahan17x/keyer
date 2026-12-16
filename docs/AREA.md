@@ -704,3 +704,38 @@ LVS 0, antenna 0; max slew 0, **max cap 0** (D-053's margin of 40 cleared
 OpenROAD has no complaint about the macro's OBS). The post asks for the
 Tiny Tapeout flow at its latest `ttihp27a` (FACTS C12), so by Ahan's rule
 this run is recorded and never merged.
+
+### Run 49634432923, 2026-12-15, commit 6a01ee6 (`multi`, D-061: the official grid, N = 1)
+
+`gds` failed after 19 min in `OpenROAD.IRDropReport` (PSM-0069): nine
+VPWR Metal4 stripes over the SRAM's OBS band at the VDD!/VDDARRAY! split
+(FACTS T24, D-065). Routing finished with no DRC (13 min). `pdn_check`
+(D-067) on this run: pass 1 classifies the nine shorts into nine band
+rectangles, nothing unconnected; pass 2 (those rectangles removed in
+memory) "All shapes on net VPWR/VGND are connected", worst IR drop 0.219
+mV (VPWR) and 0.140 mV (VGND).
+
+### Run 49663652464, 2026-12-15, commit e43a72e (`multi`: Keyer-N, N = 2, 60 MHz, D-062, D-063, D-065)
+
+Jobs: `gds` success (**1 h 37 min**), `precheck` success (all ten
+checks), `gl_test` success, `viewer` success. 31,129 standard cells (3,212
+flops, 6,860 timing-repair buffers) plus two SRAMs; standard cells
+463,846 um^2 and macros 56,254 um^2 of 1,208,170 um^2: **43.0%** (D-062
+projected 42.9%). Setup at 16.667 ns (60 MHz): **+10.406 / +8.176 /
++2.982 ns** (fast / typical / slow), hold +0.106 / +0.294 / +0.611 ns, no
+violation. Routing DRC 0 (256 33 23 0 1 1 0), wire length 1,138,371 um.
+Magic DRC 58,592, every item inside the two macros (checked against the
+macro boxes); 54 illegal overlaps, every one a Metal4 stripe over the OBS
+band (y 77.355 to 83.475 um) of one of the macros, the cause the example's
+config gives for `ERROR_ON_ILLEGAL_OVERLAPS`; LVS 0; antenna 0. Max slew
+**7** (slow corner: tile 1's SRAM `A_ADDR[0..3,5..7]`, worst 0.823 ns
+against the macro's 0.595 ns limit; typical: `A_ADDR[0]`), max cap **1**
+(tile 0's SRAM `A_DOUT[3]`, 0.0663 pF against 0.064 pF, all corners), max
+fanout 7 (CTS buffers at 16). N = 1 had slew and cap 0: tile 1's macro is
+1,438 um from tile 0's, and its address drivers are long wires; the
+setup slack includes the slow slew. IR-drop report off (D-065);
+`pdn_check` on this run: 18 shorts (nine per macro, the same nine band
+rectangles), nothing unconnected; pass 2 "All shapes on net VPWR/VGND are
+connected", worst IR drop **0.230 mV (VPWR), 0.236 mV (VGND)**; a cut
+VPWR rail is refused (2,005 problems). Longest steps: Magic DRC 51 min,
+detailed routing 27 min, post-CTS resizer 4 min, post-GRT resizer 3 min.
