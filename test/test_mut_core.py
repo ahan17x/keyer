@@ -581,7 +581,7 @@ async def test_lockstep_hard_reset_in_the_middle_of_activity(dut):
 @cocotb.test(skip=GL or FLOPS)
 async def test_program_memory_macro_static_inputs(dut):
     """The SRAM macro's static inputs have the values its vendor model
-    requires (macro/RM_IHPSG13_1P_256x16_c2_bm_bist): A_DLY = 1 (the model's
+    requires (macro/RM_IHPSG13_1P_512x16_c2_bm_bist): A_DLY = 1 (the model's
     own check prints an error and calls $stop, which does not end a cocotb
     run, and its FUNCTIONAL core ignores A_DLY; in the transistor netlist
     A_DLY selects the internal pulse through three extra delay cells),

@@ -27,14 +27,14 @@ module keyer_tile (
     // engines only take a cycle whose fetch serves a thread that is not
     // running (keyer_capture decides); any host or engine access makes the
     // next cycle's fetch invalid (2.1).
-    wire [7:0]  fetch_addr;
+    wire [8:0]  fetch_addr;              // 512 words (SEMANTICS 0.7)
     wire [15:0] imem_rdata;
     wire        host_imem_we, host_imem_re;
-    wire [7:0]  host_imem_addr;
+    wire [8:0]  host_imem_addr;
     wire [15:0] host_imem_wdata;
     wire        host_access = host_imem_we | host_imem_re;
     wire        cr_mem_we, cr_mem_re;
-    wire [7:0]  cr_mem_addr;
+    wire [8:0]  cr_mem_addr;
     wire [15:0] cr_mem_wdata;
     wire        cr_access = cr_mem_we | cr_mem_re;
     reg         fetch_ok;
@@ -110,9 +110,11 @@ module keyer_tile (
     // ---- core ----------------------------------------------------------------
     wire       run_we;
     wire [1:0] run_val, pc_we, running, halted, blocked;
-    wire [7:0] pc_val, core_pc0, core_pc1;
+    wire       pc_hi;
+    wire [7:0] pc_val;
+    wire [8:0] core_pc0, core_pc1;
     wire       dbg_retire, dbg_tid;
-    wire [7:0] dbg_pc;
+    wire [8:0] dbg_pc;
     wire [15:0] dbg_ir;
     wire       core_cr_we, cap_active, rep_active;
     wire [3:0] core_cr_val;
@@ -133,7 +135,7 @@ module keyer_tile (
         .outbox_wdata (outbox_wdata), .outbox_push (outbox_push),
         .outbox_full (outbox_full), .outbox_empty (outbox_empty),
         .host_run_we (run_we), .host_run_val (run_val), .host_rst (rst_pulse),
-        .host_pc_we (pc_we), .host_pc_val (pc_val),
+        .host_pc_we (pc_we), .host_pc_hi (pc_hi), .host_pc_val (pc_val),
         .running (running), .halted (halted), .blocked (blocked),
         .pc0_out (core_pc0), .pc1_out (core_pc1),
         .cr_ctrl_we (core_cr_we), .cr_ctrl_val (core_cr_val),
@@ -149,19 +151,23 @@ module keyer_tile (
 
     // ---- capture and replay (SEMANTICS 14) -----------------------------------
     wire        host_cr_we, cap_cfg_we, cap_buf_we, rep_cfg_we, rep_buf_we;
+    wire        cap_buf_hi_we, rep_buf_hi_we;
+    wire [1:0]  buf_hi_val;
     wire [7:0]  host_cr_val, rep_cfg_val;
     wire [15:0] cap_cfg_val, cap_buf_val, rep_buf_val;
     wire [7:0]  cr_status, rep_cfg_rd;
-    wire [15:0] cr_count, cap_cfg_rd, cap_buf_rd, rep_buf_rd;
+    wire [15:0] cap_cfg_rd;
+    wire [17:0] cr_count, cap_buf_rd, rep_buf_rd;
 
     keyer_capture u_cr (
         .clk (clk), .rst_n (rst_n),
         .level (level), .running (running), .tid (dbg_tid), .host_busy (host_access),
         .host_ctrl_we (host_cr_we), .host_ctrl_val (host_cr_val[3:0]),
         .cap_cfg_we (cap_cfg_we), .cap_cfg_val (cap_cfg_val),
-        .cap_buf_we (cap_buf_we), .cap_buf_val (cap_buf_val),
+        .cap_buf_we (cap_buf_we), .cap_buf_val (cap_buf_val), .cap_buf_hi_we (cap_buf_hi_we),
         .rep_cfg_we (rep_cfg_we), .rep_cfg_val (rep_cfg_val),
-        .rep_buf_we (rep_buf_we), .rep_buf_val (rep_buf_val),
+        .rep_buf_we (rep_buf_we), .rep_buf_val (rep_buf_val), .rep_buf_hi_we (rep_buf_hi_we),
+        .buf_hi_val (buf_hi_val),
         .core_ctrl_we (core_cr_we), .core_ctrl_val (core_cr_val),
         .mem_we (cr_mem_we), .mem_re (cr_mem_re), .mem_addr (cr_mem_addr),
         .mem_wdata (cr_mem_wdata), .mem_rdata (imem_rdata),
@@ -196,7 +202,7 @@ module keyer_tile (
         .imem_wdata (host_imem_wdata), .imem_rdata (imem_rdata),
         .imem_allowed (~running[0] & ~running[1]),
         .run_we (run_we), .run_val (run_val), .rst_pulse (rst_pulse),
-        .pc_we (pc_we), .pc_val (pc_val),
+        .pc_we (pc_we), .pc_hi (pc_hi), .pc_val (pc_val),
         .running (running), .halted (halted), .blocked (blocked),
         .pc0 (core_pc0), .pc1 (core_pc1),
         .inbox_push (inbox_push), .inbox_wdata (inbox_wdata), .outbox_pop (outbox_pop),
@@ -208,9 +214,10 @@ module keyer_tile (
         .level (level[15:0]), .uo_out (uo_fw), .uio_out (uio_out), .uio_oe (uio_oe),
         .cr_ctrl_we (host_cr_we), .cr_ctrl_val (host_cr_val),
         .cap_cfg_we (cap_cfg_we), .cap_cfg_val (cap_cfg_val),
-        .cap_buf_we (cap_buf_we), .cap_buf_val (cap_buf_val),
+        .cap_buf_we (cap_buf_we), .cap_buf_val (cap_buf_val), .cap_buf_hi_we (cap_buf_hi_we),
         .rep_cfg_we (rep_cfg_we), .rep_cfg_val (rep_cfg_val),
-        .rep_buf_we (rep_buf_we), .rep_buf_val (rep_buf_val),
+        .rep_buf_we (rep_buf_we), .rep_buf_val (rep_buf_val), .rep_buf_hi_we (rep_buf_hi_we),
+        .buf_hi_val (buf_hi_val),
         .cr_status (cr_status), .cr_count (cr_count),
         .cap_cfg_rd (cap_cfg_rd), .cap_buf_rd (cap_buf_rd),
         .rep_cfg_rd (rep_cfg_rd), .rep_buf_rd (rep_buf_rd)

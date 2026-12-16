@@ -24,7 +24,7 @@ module keyer_host (
     // program memory port (granted only while both threads are stopped)
     output reg         imem_we,
     output reg         imem_re,
-    output wire [7:0]  imem_addr,
+    output wire [8:0]  imem_addr,
     output wire [15:0] imem_wdata,
     input  wire [15:0] imem_rdata,
     input  wire        imem_allowed,
@@ -33,12 +33,13 @@ module keyer_host (
     output reg  [1:0]  run_val,
     output reg  [1:0]  rst_pulse,
     output reg  [1:0]  pc_we,
+    output reg         pc_hi,           // with pc_we: byte 1, PC[8] <= pc_val[0]; else PC <= {0, pc_val}
     output wire [7:0]  pc_val,
     input  wire [1:0]  running,
     input  wire [1:0]  halted,
     input  wire [1:0]  blocked,
-    input  wire [7:0]  pc0,             // PC[0], PC[1], read back through PC0 / PC1
-    input  wire [7:0]  pc1,
+    input  wire [8:0]  pc0,             // PC[0], PC[1], read back through PC0 / PC1
+    input  wire [8:0]  pc1,
     // FIFOs
     output reg  [1:0]  inbox_push,
     output wire [7:0]  inbox_wdata,
@@ -60,23 +61,28 @@ module keyer_host (
     input  wire [7:0]  uio_oe,
     // capture and replay (SEMANTICS 10.3, 10.4, 14): one-cycle write pulses
     // landing at the end of the cycle, like RUN; two-byte registers pulse
-    // once, after byte 1, with {byte 1, byte 0}
+    // once, after byte 1, with {byte 1, byte 0}. CAP_BUF and REP_BUF pulse
+    // again after byte 2 (*_buf_hi_we) with bit 0 = base[8], bit 1 = len[8];
+    // the byte-1 pulse writes {0, byte} to base and length (spec question Q27)
     output reg         cr_ctrl_we,
     output wire [7:0]  cr_ctrl_val,
     output reg         cap_cfg_we,
     output wire [15:0] cap_cfg_val,
     output reg         cap_buf_we,
     output wire [15:0] cap_buf_val,
+    output reg         cap_buf_hi_we,
     output reg         rep_cfg_we,
     output wire [7:0]  rep_cfg_val,
     output reg         rep_buf_we,
     output wire [15:0] rep_buf_val,
+    output reg         rep_buf_hi_we,
+    output wire [1:0]  buf_hi_val,      // {len[8], base[8]} with *_buf_hi_we
     input  wire [7:0]  cr_status,       // CR_CTRL read (14.8)
-    input  wire [15:0] cr_count,        // CR_COUNT read {byte 1, byte 0}
+    input  wire [17:0] cr_count,        // CR_COUNT read {rep_k[8:0], cap_w[8:0]}
     input  wire [15:0] cap_cfg_rd,
-    input  wire [15:0] cap_buf_rd,
+    input  wire [17:0] cap_buf_rd,      // {len[8:0], base[8:0]}
     input  wire [7:0]  rep_cfg_rd,
-    input  wire [15:0] rep_buf_rd
+    input  wire [17:0] rep_buf_rd
 );
     localparam R_CTRL = 7'h00, R_STAT = 7'h01, R_PC0 = 7'h02, R_PC1 = 7'h03,
                R_IMEM_ADDR = 7'h04, R_IMEM_DATA = 7'h05, R_INBOX0 = 7'h06,
@@ -112,7 +118,7 @@ module keyer_host (
     reg [6:0] reg_sel;
     reg       load_pending;         // present the next read byte on the next falling edge
     reg [7:0] tx_shift;
-    reg [7:0] imem_addr_q;
+    reg [8:0] imem_addr_q;          // 512 words (SEMANTICS 0.7)
     reg [7:0] imem_lo;              // IMEM_DATA low byte; byte 0 of a two-byte write
     reg [15:0] imem_rd_q;
     reg       imem_re_d;
@@ -159,15 +165,26 @@ module keyer_host (
     // the data byte about to be clocked out, counting from 0)
     wire [7:0] next_idx = cmd_phase ? 8'd0 : byte_idx;   // after cmd byte_done, byte_idx is 1 => data byte 0
     reg  [7:0] rd_byte;
+    // a 9-bit pair {y, x} read as x[7:0], y[7:0], {6'b0, y[8], x[8]}, 0.
+    // The byte index is an argument: @* does not see what a function reads
+    // from the module scope.
+    function [7:0] rd3(input [17:0] v, input [1:0] idx);
+        case (idx)
+            2'd1:    rd3 = v[7:0];
+            2'd2:    rd3 = v[16:9];
+            2'd3:    rd3 = {6'd0, v[17], v[8]};
+            default: rd3 = 8'd0;
+        endcase
+    endfunction
     always @(*) begin
         rd_byte = 8'd0;
         case (reg_sel)
             R_CTRL:    rd_byte = {6'd0, running};
             R_STAT:    rd_byte = {2'd0, blocked, halted, running};
-            // two-byte registers: the value, then 0 (SEMANTICS 10.4)
-            R_PC0:       rd_byte = byte_idx[0] ? pc0 : 8'd0;
-            R_PC1:       rd_byte = byte_idx[0] ? pc1 : 8'd0;
-            R_IMEM_ADDR: rd_byte = byte_idx[0] ? imem_addr_q : 8'd0;
+            // bits 7:0, then bit 8 (SEMANTICS 10.4)
+            R_PC0:       rd_byte = byte_idx[0] ? pc0[7:0] : {7'd0, pc0[8]};
+            R_PC1:       rd_byte = byte_idx[0] ? pc1[7:0] : {7'd0, pc1[8]};
+            R_IMEM_ADDR: rd_byte = byte_idx[0] ? imem_addr_q[7:0] : {7'd0, imem_addr_q[8]};
             R_IMEM_DATA: rd_byte = imem_hi ? imem_rd_q[15:8] : imem_rd_q[7:0];
             R_OUTBOX0: rd_byte = outbox0_rdata;
             R_OUTBOX1: rd_byte = outbox1_rdata;
@@ -189,10 +206,11 @@ module keyer_host (
             R_PINOUT: rd_byte = byte_idx[0] ? uio_out : uio_oe;
             R_CR_CTRL:  rd_byte = cr_status;
             R_CAP_CFG:  rd_byte = byte_idx[0] ? cap_cfg_rd[7:0] : cap_cfg_rd[15:8];
-            R_CAP_BUF:  rd_byte = byte_idx[0] ? cap_buf_rd[7:0] : cap_buf_rd[15:8];
+            // three bytes, then 0, period 4 (10.4): {x[7:0]}, {y[7:0]}, {y[8], x[8]}, 0
+            R_CAP_BUF:  rd_byte = rd3(cap_buf_rd, byte_idx[1:0]);
             R_REP_CFG:  rd_byte = rep_cfg_rd;
-            R_REP_BUF:  rd_byte = byte_idx[0] ? rep_buf_rd[7:0] : rep_buf_rd[15:8];
-            R_CR_COUNT: rd_byte = byte_idx[0] ? cr_count[7:0] : cr_count[15:8];
+            R_REP_BUF:  rd_byte = rd3(rep_buf_rd, byte_idx[1:0]);
+            R_CR_COUNT: rd_byte = rd3(cr_count, byte_idx[1:0]);
             default:  rd_byte = 8'd0;
         endcase
     end
@@ -226,27 +244,28 @@ module keyer_host (
     assign cap_cfg_val = {wdata_q, imem_lo};
     assign cap_buf_val = {wdata_q, imem_lo};
     assign rep_buf_val = {wdata_q, imem_lo};
+    assign buf_hi_val  = wdata_q[1:0];
 
     wire data_done = byte_done && !cmd_phase;
     wire cmd_done  = byte_done && cmd_phase;
 
     always @(posedge clk) begin
         if (!rst_n) begin
-            run_we <= 1'b0; run_val <= 2'b00; rst_pulse <= 2'b00; pc_we <= 2'b00;
+            run_we <= 1'b0; run_val <= 2'b00; rst_pulse <= 2'b00; pc_we <= 2'b00; pc_hi <= 1'b0;
             inbox_push <= 2'b00; outbox_pop <= 2'b00; fifo_clr <= 4'd0; pinmode_we <= 1'b0;
-            imem_we <= 1'b0; imem_re <= 1'b0; imem_addr_q <= 8'd0; imem_lo <= 8'd0;
+            imem_we <= 1'b0; imem_re <= 1'b0; imem_addr_q <= 9'd0; imem_lo <= 8'd0;
             imem_rd_q <= 16'd0; imem_re_d <= 1'b0; irq_en <= 8'd0; wdata_q <= 8'd0;
             cr_ctrl_we <= 1'b0; cap_cfg_we <= 1'b0; cap_buf_we <= 1'b0;
-            rep_cfg_we <= 1'b0; rep_buf_we <= 1'b0;
+            rep_cfg_we <= 1'b0; rep_buf_we <= 1'b0; cap_buf_hi_we <= 1'b0; rep_buf_hi_we <= 1'b0;
         end else begin
             run_we <= 1'b0; rst_pulse <= 2'b00; pc_we <= 2'b00; inbox_push <= 2'b00;
             outbox_pop <= 2'b00; fifo_clr <= 4'd0; pinmode_we <= 1'b0;
             imem_we <= 1'b0; imem_re <= 1'b0;
             cr_ctrl_we <= 1'b0; cap_cfg_we <= 1'b0; cap_buf_we <= 1'b0;
-            rep_cfg_we <= 1'b0; rep_buf_we <= 1'b0;
+            rep_cfg_we <= 1'b0; rep_buf_we <= 1'b0; cap_buf_hi_we <= 1'b0; rep_buf_hi_we <= 1'b0;
             imem_re_d <= imem_re;
             if (imem_re_d) imem_rd_q <= imem_rdata;
-            if (imem_we) imem_addr_q <= imem_addr_q + 8'd1;
+            if (imem_we) imem_addr_q <= imem_addr_q + 9'd1;   // mod 512
             wdata_q <= rx_byte;
 
             if (data_done && is_write) begin
@@ -257,9 +276,13 @@ module keyer_host (
                     R_CTRL: if (data_idx == 8'd0) begin
                         run_we <= 1'b1; run_val <= rx_byte[1:0]; rst_pulse <= rx_byte[3:2];
                     end
-                    R_PC0: if (data_idx == 8'd0) pc_we[0] <= 1'b1;
-                    R_PC1: if (data_idx == 8'd0) pc_we[1] <= 1'b1;
-                    R_IMEM_ADDR: if (data_idx == 8'd0) imem_addr_q <= rx_byte;
+                    // byte 0: bits 7:0 and bit 8 cleared; byte 1: bit 8 (10.3)
+                    R_PC0: if (data_idx[7:1] == 7'd0) begin pc_we[0] <= 1'b1; pc_hi <= data_idx[0]; end
+                    R_PC1: if (data_idx[7:1] == 7'd0) begin pc_we[1] <= 1'b1; pc_hi <= data_idx[0]; end
+                    R_IMEM_ADDR: begin
+                        if (data_idx == 8'd0) imem_addr_q <= {1'b0, rx_byte};
+                        if (data_idx == 8'd1) imem_addr_q[8] <= rx_byte[0];
+                    end
                     R_IMEM_DATA: if (imem_hi && imem_allowed) imem_we <= 1'b1;   // address increments after the write cycle
                     R_INBOX0: inbox_push[0] <= 1'b1;
                     R_INBOX1: inbox_push[1] <= 1'b1;
@@ -268,9 +291,15 @@ module keyer_host (
                     R_FIFOCLR: if (data_idx == 8'd0) fifo_clr <= rx_byte[3:0];
                     R_CR_CTRL: if (data_idx == 8'd0) cr_ctrl_we <= 1'b1;
                     R_CAP_CFG: if (data_idx == 8'd1) cap_cfg_we <= 1'b1;
-                    R_CAP_BUF: if (data_idx == 8'd1) cap_buf_we <= 1'b1;
+                    R_CAP_BUF: begin
+                        if (data_idx == 8'd1) cap_buf_we <= 1'b1;
+                        if (data_idx == 8'd2) cap_buf_hi_we <= 1'b1;
+                    end
                     R_REP_CFG: if (data_idx == 8'd0) rep_cfg_we <= 1'b1;
-                    R_REP_BUF: if (data_idx == 8'd1) rep_buf_we <= 1'b1;
+                    R_REP_BUF: begin
+                        if (data_idx == 8'd1) rep_buf_we <= 1'b1;
+                        if (data_idx == 8'd2) rep_buf_hi_we <= 1'b1;
+                    end
                     default: ;
                 endcase
             end
@@ -279,7 +308,7 @@ module keyer_host (
                 if (cmd_done && !rx_byte[7] && rx_byte[6:0] == R_IMEM_DATA && imem_allowed)
                     imem_re <= 1'b1;
                 if (data_done && reg_sel == R_IMEM_DATA && imem_hi && imem_allowed) begin
-                    imem_addr_q <= imem_addr_q + 8'd1;
+                    imem_addr_q <= imem_addr_q + 9'd1;
                     imem_re <= 1'b1;
                 end
                 if (data_done && reg_sel == R_OUTBOX0) outbox_pop[0] <= 1'b1;

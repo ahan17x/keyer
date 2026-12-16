@@ -50,7 +50,7 @@
   "//": "with it at 273.12 (run 49688109553); both left the address pins driven over 450 to 640 um, 7 slew",
   "//": "violations each. At 902.56 the macro spans x 902.56 to 1139.36, its pins on the top edge near x 1020.",
   "MACROS": {
-    "RM_IHPSG13_1P_256x16_c2_bm_bist": {
+    "RM_IHPSG13_1P_512x16_c2_bm_bist": {
       "instances": {
         "tile0.u_tile.u_imem.u_sram": {
           "location": [3.36, 3.78],
@@ -61,15 +61,15 @@
           "orientation": "FS"
         }
       },
-      "gds": ["dir::../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.gds"],
-      "lef": ["dir::../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.lef"],
+      "gds": ["dir::../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist.gds"],
+      "lef": ["dir::../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist.lef"],
       "lib": {
-        "*_typ_*": ["dir::../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist_typ_1p20V_25C.lib"],
-        "*_fast_*": ["dir::../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist_fast_1p32V_m55C.lib"],
-        "*_slow_*": ["dir::../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist_slow_1p08V_125C.lib"]
+        "*_typ_*": ["dir::../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist_typ_1p20V_25C.lib"],
+        "*_fast_*": ["dir::../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist_fast_1p32V_m55C.lib"],
+        "*_slow_*": ["dir::../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist_slow_1p08V_125C.lib"]
       },
-      "nl": ["dir::./RM_IHPSG13_1P_256x16_c2_bm_bist.v"],
-      "spice": ["dir::../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.cdl"]
+      "nl": ["dir::./RM_IHPSG13_1P_512x16_c2_bm_bist.v"],
+      "spice": ["dir::../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist.cdl"]
     }
   },
   "//": "PDN_MACRO_CONNECTIONS: both macro supplies (VDD! periphery, VDDARRAY! bit cells) to VPWR, VSS! to VGND.",

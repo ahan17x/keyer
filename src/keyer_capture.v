@@ -34,30 +34,33 @@ module keyer_capture (
     input  wire [3:0]  host_ctrl_val,
     input  wire        cap_cfg_we,       // CAP_CFG {byte 1, byte 0}
     input  wire [15:0] cap_cfg_val,
-    input  wire        cap_buf_we,       // CAP_BUF {length, base}
+    input  wire        cap_buf_we,       // CAP_BUF {length, base}: bits 7:0, bit 8 cleared
     input  wire [15:0] cap_buf_val,
+    input  wire        cap_buf_hi_we,    // CAP_BUF byte 2: {len[8], base[8]} = buf_hi_val
     input  wire        rep_cfg_we,       // REP_CFG
     input  wire [7:0]  rep_cfg_val,
-    input  wire        rep_buf_we,       // REP_BUF {length, base}
+    input  wire        rep_buf_we,       // REP_BUF {length, base}: bits 7:0, bit 8 cleared
     input  wire [15:0] rep_buf_val,
+    input  wire        rep_buf_hi_we,    // REP_BUF byte 2: {len[8], base[8]} = buf_hi_val
+    input  wire [1:0]  buf_hi_val,
     // CAPC rs committed by the executing thread
     input  wire        core_ctrl_we,
     input  wire [3:0]  core_ctrl_val,
     // program memory port
     output wire        mem_we,           // capture writes mem_wdata to mem_addr
     output wire        mem_re,           // replay reads mem_addr (data next cycle)
-    output wire [7:0]  mem_addr,
+    output wire [8:0]  mem_addr,
     output wire [15:0] mem_wdata,
     input  wire [15:0] mem_rdata,
     // status (14.8)
     output wire        cap_active,       // RDS bit 7
     output reg         rep_active,       // RDS bit 8
     output wire [7:0]  status,           // CR_CTRL read
-    output wire [15:0] count,            // CR_COUNT read {rep_k, cap_w}
+    output wire [17:0] count,            // CR_COUNT read {rep_k, cap_w}
     output wire [15:0] cap_cfg_rd,
-    output wire [15:0] cap_buf_rd,
+    output wire [17:0] cap_buf_rd,       // {cap_len, cap_base}
     output wire [7:0]  rep_cfg_rd,
-    output wire [15:0] rep_buf_rd,
+    output wire [17:0] rep_buf_rd,       // {rep_len, rep_base}
     // replay pin command (pinwrite of the masked pins of rep_group)
     output wire        rep_valid,
     output reg  [2:0]  rep_group,
@@ -67,21 +70,24 @@ module keyer_capture (
     // ---- configuration (section 14, read back as written) ------------------
     reg [2:0] cap_group;
     reg [3:0] cap_mask, cap_tpat, cap_tmask;
-    reg [7:0] cap_base, cap_len, rep_base, rep_len;
+    // 9 bits: the program memory is 512 words (SEMANTICS 0.7)
+    reg [8:0] cap_base, cap_len, rep_base, rep_len;
 
     always @(posedge clk) begin
         if (!rst_n) begin
             cap_group <= 3'd0; cap_mask <= 4'd0; cap_tpat <= 4'd0; cap_tmask <= 4'd0;
-            cap_base <= 8'd0; cap_len <= 8'd0;
-            rep_group <= 3'd0; rep_mask <= 4'd0; rep_base <= 8'd0; rep_len <= 8'd0;
+            cap_base <= 9'd0; cap_len <= 9'd0;
+            rep_group <= 3'd0; rep_mask <= 4'd0; rep_base <= 9'd0; rep_len <= 9'd0;
         end else begin
             if (cap_cfg_we) begin
                 cap_group <= cap_cfg_val[2:0];  cap_mask  <= cap_cfg_val[7:4];
                 cap_tpat  <= cap_cfg_val[11:8]; cap_tmask <= cap_cfg_val[15:12];
             end
-            if (cap_buf_we) begin cap_base <= cap_buf_val[7:0]; cap_len <= cap_buf_val[15:8]; end
+            if (cap_buf_we) begin cap_base <= {1'b0, cap_buf_val[7:0]}; cap_len <= {1'b0, cap_buf_val[15:8]}; end
+            if (cap_buf_hi_we) begin cap_base[8] <= buf_hi_val[0]; cap_len[8] <= buf_hi_val[1]; end
             if (rep_cfg_we) begin rep_group <= rep_cfg_val[2:0]; rep_mask <= rep_cfg_val[7:4]; end
-            if (rep_buf_we) begin rep_base <= rep_buf_val[7:0]; rep_len <= rep_buf_val[15:8]; end
+            if (rep_buf_we) begin rep_base <= {1'b0, rep_buf_val[7:0]}; rep_len <= {1'b0, rep_buf_val[15:8]}; end
+            if (rep_buf_hi_we) begin rep_base[8] <= buf_hi_val[0]; rep_len[8] <= buf_hi_val[1]; end
         end
     end
 
@@ -99,7 +105,7 @@ module keyer_capture (
     reg        cap_armed, cap_trig, cap_done, cap_ovf, cap_was_armed;
     reg [3:0]  cap_last, cap_prev;
     reg [11:0] cap_dt;
-    reg [7:0]  cap_n, cap_w;
+    reg [8:0]  cap_n, cap_w;
     reg [1:0]  q_count;                  // 0..2 entries queued
     reg [15:0] q0, q1;                   // q0 is the oldest
 
@@ -132,14 +138,14 @@ module keyer_capture (
     wire q_full   = q_count[1] & ~cap_wr;       // a departing entry frees its slot at once
     wire push     = produce & ~q_full;
     wire lost     = produce & q_full;           // overflow: the entry is lost
-    wire [7:0] cap_n_inc = cap_n + 8'd1;
+    wire [8:0] cap_n_inc = cap_n + 9'd1;
     wire last     = produce & (cap_n_inc == cap_len);
 
     // next values that cap_done depends on ("after which", 14.4)
     reg       armed_n;
     reg [1:0] q_count_n;
     always @(*) begin
-        if (arm) armed_n = (cap_len != 8'd0);    // length 0: done at once
+        if (arm) armed_n = (cap_len != 9'd0);    // length 0: done at once
         else if (disarm | last | lost) armed_n = 1'b0;
         else armed_n = cap_armed;
         if (arm) q_count_n = 2'd0;
@@ -153,7 +159,7 @@ module keyer_capture (
         if (!rst_n) begin
             cap_armed <= 1'b0; cap_trig <= 1'b0; cap_done <= 1'b0; cap_ovf <= 1'b0;
             cap_was_armed <= 1'b0; cap_last <= 4'd0; cap_prev <= 4'd0; cap_dt <= 12'd0;
-            cap_n <= 8'd0; cap_w <= 8'd0; q_count <= 2'd0; q0 <= 16'd0; q1 <= 16'd0;
+            cap_n <= 9'd0; cap_w <= 9'd0; q_count <= 2'd0; q0 <= 16'd0; q1 <= 16'd0;
         end else begin
             cap_prev <= nib;
             cap_armed <= armed_n;
@@ -171,7 +177,7 @@ module keyer_capture (
                 cap_dt <= cap_dt + 12'd1;
             end
             if (cap_wr) begin
-                cap_w <= cap_w + 8'd1;
+                cap_w <= cap_w + 9'd1;
                 q0 <= q1;
             end
             if (push) begin                       // lands at position q_count - cap_wr
@@ -179,14 +185,14 @@ module keyer_capture (
                 else q1 <= entry;
             end
             if (arm) begin
-                cap_trig <= 1'b0; cap_ovf <= 1'b0; cap_n <= 8'd0; cap_w <= 8'd0;
+                cap_trig <= 1'b0; cap_ovf <= 1'b0; cap_n <= 9'd0; cap_w <= 9'd0;
             end
         end
     end
 
     // ---- replay state ---------------------------------------------------------
     reg        rep_done, rep_under, pf_fly;
-    reg [7:0]  rep_k, rep_f, rep_n;
+    reg [8:0]  rep_k, rep_f, rep_n;
     reg [11:0] rep_dt;
     reg [1:0]  pf_count;                 // entries held in the prefetch (not in flight)
     reg [15:0] pf0, pf1;                 // pf0 is the head
@@ -194,12 +200,12 @@ module keyer_capture (
     wire        head    = pf_count[1] | pf_count[0];
     wire [11:0] hdelta  = pf0[15:4];
     wire [11:0] target  = (hdelta == 12'd0) ? 12'd1 : hdelta;
-    wire        k0      = (rep_k == 8'd0);
+    wire        k0      = (rep_k == 9'd0);
     wire        apply   = rep_active & head & (k0 | (rep_dt == target));
     // underrun (14.7): the head is late, or none is present when rep_dt
     // saturates (no entry can be applied on time any more)
     wire        under   = rep_active & ~k0 & (head ? (rep_dt > target) : (rep_dt == 12'd4095));
-    wire [7:0]  rep_k_inc = rep_k + 8'd1;
+    wire [8:0]  rep_k_inc = rep_k + 9'd1;
     wire        fin     = apply & (rep_k_inc == rep_n);      // the last entry
     // 14.6: fewer than two entries held or in flight, not counting the one
     // applied this cycle (pf_count + pf_fly <= 2, so the sum fits two bits)
@@ -208,12 +214,12 @@ module keyer_capture (
     // the replay stays active into the next cycle; otherwise the prefetch is
     // emptied and a word in flight is dropped on arrival (14.6)
     wire        rep_keep = rep_active & ~(stop | under | fin);
-    wire [7:0]  n_rep   = (rep_len != 8'd0) ? rep_len : cap_w;   // 14.5
+    wire [8:0]  n_rep   = (rep_len != 9'd0) ? rep_len : cap_w;   // 14.5
 
     always @(posedge clk) begin
         if (!rst_n) begin
             rep_active <= 1'b0; rep_done <= 1'b0; rep_under <= 1'b0; pf_fly <= 1'b0;
-            rep_k <= 8'd0; rep_f <= 8'd0; rep_n <= 8'd0; rep_dt <= 12'd0;
+            rep_k <= 9'd0; rep_f <= 9'd0; rep_n <= 9'd0; rep_dt <= 12'd0;
             pf_count <= 2'd0; pf0 <= 16'd0; pf1 <= 16'd0;
         end else begin
             if (stop | under | fin) begin rep_active <= 1'b0; rep_done <= 1'b1; end
@@ -224,7 +230,7 @@ module keyer_capture (
             end else if (rep_active && rep_dt != 12'd4095) begin
                 rep_dt <= rep_dt + 12'd1;
             end
-            if (rep_rd) rep_f <= rep_f + 8'd1;
+            if (rep_rd) rep_f <= rep_f + 9'd1;
             pf_fly <= rep_rd;
             // prefetch: the head leaves on apply; the word in flight lands behind
             pf_count <= rep_keep ? pf_occ : 2'd0;
@@ -235,9 +241,9 @@ module keyer_capture (
             end
             if (start) begin
                 rep_n <= n_rep;
-                rep_active <= (n_rep != 8'd0);
-                rep_done <= (n_rep == 8'd0);
-                rep_under <= 1'b0; rep_k <= 8'd0; rep_f <= 8'd0; rep_dt <= 12'd0;
+                rep_active <= (n_rep != 9'd0);
+                rep_done <= (n_rep == 9'd0);
+                rep_under <= 1'b0; rep_k <= 9'd0; rep_f <= 9'd0; rep_dt <= 12'd0;
                 pf_count <= 2'd0; pf_fly <= 1'b0;     // also drops a word in flight
             end
         end

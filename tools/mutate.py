@@ -57,7 +57,7 @@ Not mutated: comments, `ifdef FORMAL blocks (the properties, not the design),
 `ifndef SYNTHESIS blocks (simulation-only initialisation), declarations up
 to their `=`, index and range expressions inside [ ], `for` headers and
 generate loops (elaboration structure), and the port-only macro stub
-src/RM_IHPSG13_1P_256x16_c2_bm_bist.v (simulation uses the vendored model).
+src/RM_IHPSG13_1P_512x16_c2_bm_bist.v (simulation uses the vendored model).
 Code under `ifdef KEYER_IMEM_FLOPS is mutated and tested with that define set.
 
 IDs are stable across edits that do not touch the mutated line: a hash of the
@@ -84,7 +84,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 WORK = os.path.join(ROOT, "test", "sim_build", "mutation")
 EQUIV_DOC = os.path.join(ROOT, "tools", "mutate_equivalents.md")
-STUB = "RM_IHPSG13_1P_256x16_c2_bm_bist.v"
+STUB = "RM_IHPSG13_1P_512x16_c2_bm_bist.v"
 DEFAULT_FILES = ["keyer_isa.vh", "keyer_fifo.v", "keyer_imem.v", "keyer_pins.v", "keyer_core.v",
                  "keyer_host.v", "keyer_capture.v", "keyer_ser.v", "tt_um_ahan17x_keyer.v"]
 DESIGN = ["keyer_fifo.v", "keyer_imem.v", "keyer_pins.v", "keyer_core.v", "keyer_host.v",
