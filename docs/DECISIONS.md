@@ -1926,3 +1926,58 @@ the run time is watched against the 6-hour limit.
 
 `info.yaml` `clock_hz` goes to 60000000 in the same commit (Ahan,
 2026-12-16), so the run used as merge evidence carries it.
+
+## D-071 2026-12-15 Ahan, recorded by Claude 2026-12-16: scope change, staged hardware growth
+
+Replaces the session-11 scope limits (no ISA change, no bigger program
+memory, no new engines) and D-056's freeze. Nothing in flight is cancelled.
+
+**Why (Ahan):** public entries have 2 to 3 cores, 512-word or larger
+memories, programmable CRC, 10BASE-T receive and up to 67% utilisation;
+the post judges flexibility first, tapes out the most novel designs and
+favours use of the 8x4 area (FACTS C4). The verification pipeline makes
+hardware changes safe, so it is used. No other entrant's code is read or
+borrowed.
+
+**Decided:**
+- N = 3 is the target, N = 2 the fallback. D-069's 65% ceiling is
+  dropped; the bound is the merge rule and a gds job under 5 hours.
+- D-068's post-global-routing design repair is accepted if run 49701370194
+  passes the whole merge rule, gl_test included (its own entry then); if
+  slew or cap remain, placement regions.
+- **Merge rule, every stage**, each on its own branch: setup met at all
+  three corners at 60 MHz, 0 max slew, 0 max cap, gds, precheck and
+  gl_test green, LVS 0, pdn_check green on that exact run, plus lockstep,
+  formal and a mutation run on the changed modules. Each merge is tagged
+  `keyer-s0`, `keyer-s1`, ...; the last tag that passed ships. master and
+  `rtl-freeze` stay shippable. 60 MHz stays: a stage that cannot close at
+  60 MHz does not merge.
+- **Lineage proof:** each stage proves its changed module cycle-identical
+  to the previous tag under a stated constraint (programs and host traffic
+  that do not use the new feature), stated in VERIFICATION.
+- SEMANTICS first, then model and RTL by separate subagents that do not
+  read each other's work.
+- **Stages:** 0, Keyer-N merged and tagged by 2026-12-18. 1, core v2 with
+  512-word program memory (SEMANTICS 0.7), and 2, crossbar v2
+  (pass-through with XOR, internal loopback), in parallel, merged by
+  2026-12-23. 3, bit engine v2 (programmable CRC, 10BASE-T receive,
+  stuffing select), each part dropped if not through lockstep by
+  2026-12-30. RTL freeze 2027-01-03; then firmware, bench, docs, the full
+  mutation campaign and the final hardening on the latest ttihp27a.
+- **Firmware** fills every wait: the held-out protocol test
+  (`docs/heldout.md`, pre-registered and pushed before Ahan's dice draw),
+  `usb_hid_keyboard.s` after stage 1, then library growth from the pool.
+- **Bench:** three runs on the FPGA build of the latest tag (three roles
+  with fault injection; the USB keyboard on Ahan's Mac; the melody),
+  driven by `tools/bench_multi.py`. Bench CAN at 500 kS/s is two samples
+  a bit; if unreliable on the real bench, a triggered buffered capture at
+  a higher rate or a slower bench CAN, without spending long on it.
+- **Unattended:** sessions never stop to ask. Questions go in HANDOFF
+  under "Questions for Ahan" with the default taken; a session stops only
+  on a usage limit, with HANDOFF current. Two subagents at a time. A
+  20-line "Status" block tops HANDOFF.
+- **Cut:** no new FACTS rows except facts a stage depends on; no die art;
+  no browser page.
+
+Rejected (Ahan): keeping the session-11 limits (the design would trail
+public entries on flexibility, the first judging criterion).

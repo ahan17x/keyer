@@ -4,6 +4,30 @@ Updated 2026-12-16 (Claude Code session 11, running). This is the first file a
 session reads. Keep it short: what exists, what is decided, what is open,
 what to do next.
 
+## Status (director: read this first; 20 lines, kept current)
+
+```
+Scope:    D-071 (2026-12-15): stages s0..s3, N = 3 target, 60 MHz, merge rule per stage
+Stage:    s0 (Keyer-N land), target 2026-12-18; branch multi (N=2), n3 (N=3)
+Merged:   nothing yet under D-071; master = rtl-freeze (N = 1) ships today
+Runs:     49663652464 N=2  green, slew 7 cap 1 (SRAM1 x1442)
+          49688109553 N=2  green, slew 7 cap 3 (SRAM1 x273); pdn_check green
+          49701370194 N=2  running (SRAM1 x902.56 under its logic, post-GRT repair, 60 MHz info.yaml)
+          49688139810 N=3  running (old SRAM positions; will be re-placed)
+Next:     read both runs; N = 3: SRAMs under each tile's logic, rerun; merge best -> keyer-s0
+          held-out pool pre-registered in docs/heldout.md (waits for Ahan's dice)
+          SIZING.md; then s1 (512 words) and s2 (crossbar v2), SEMANTICS 0.7 first
+Bench:    tools/bench_multi.py being written; BENCH step 7 next; FPGA fits N = 3 (58% LUT, 74.7 MHz)
+Blockers: none
+Dates:    s0 12-18, s1+s2 12-23, s3 12-30, RTL freeze 2027-01-03
+```
+
+## Questions for Ahan
+
+(Each with the default taken; sessions proceed on the default.)
+
+- none yet
+
 ## Session 11 (2026-12-15 on): Keyer-N on branch `multi` (read this first)
 
 Ahan's session-11 instruction (WORKLOG 2026-12-15, session 11): the most
