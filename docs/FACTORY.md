@@ -22,7 +22,7 @@ pins     needs pins Keyer does not have                       0       0       0
 judge    the decoder cannot judge it                          0       0       0
 other    none of these (the row in PROTOCOLS.md says why)     0       0       0
 Fails                                                         0       0       0
-Passes                                                        1       0       0
+Passes                                                        2       0       0
 ```
 
 ## Status (kept current; read this first)
@@ -31,7 +31,7 @@ Passes                                                        1       0       0
 Updated:  2026-12-16 18:05 UTC
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand
-Pool:     1 of 45 attempted, 1 pass; prediction 34 pass
+Pool:     2 of 45 attempted, 2 pass; prediction 34 pass
 Now:      judge writers for 1 (ir_rc6) and 2 (flexray)
 Tier 2:   not started (stacked decoders), then outside-sigrok protocols
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)

@@ -90,3 +90,62 @@ The decoder names no reference of its own; sigrok's wiki page for it
 | K1.12 | IR receivers support "RC6 mode 0"; TSOP48 lists RC5/RC6 code as preferred | report.md | SK1.3; SK1.4 | SK1.4: "RC5/RC6 code Yes Preferred" | verified |
 | K1.13 | A transmitter's tolerance on t and on the carrier frequency | TASK.md "Timing" (the judge's 1 %) | none fetched | - | unverified: no source gives a transmitter tolerance; 1 % is the judge's choice |
 | K1.14 | sigrok `ir_rc6` measures in half-bits of 0.889 ms / 2, finds the leader as deltas [6, 2] and closes a frame after 6 half-bits without an edge | TASK.md "Timing", judge `GAP_MIN_T`, report.md | SK1.5 | "One bit: 0.889ms (one half low, one half high)." | verified (code read) |
+
+## Order 2: `flexray` (FlexRay)
+
+Fetched with curl on 2026-12-16 by the judge writer (the copies are not committed).
+Line numbers refer to the `pdftotext -layout` text of each PDF (kept next
+to it as `.txt`).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK2.1 | FlexRay Communications System Protocol Specification, Version 2.1 Revision A (FlexRay Consortium, 2005), a registered copy hosted by Universitat Salzburg | https://www.plus.ac.at/wp-content/uploads/2021/02/FlexRayCommunicationSystem.pdf | e92db3e5729a4e8b | fetched 2026-12-16 |
+| SK2.2 | NXP TJA1080A FlexRay transceiver, product data sheet Rev. 6, 28 Nov 2012 | https://www.nxp.com/docs/en/data-sheet/TJA1080A.pdf | 4e04a086d9f14869 | fetched 2026-12-16 |
+| SK2.3 | NXP AN12233, MPC5744P FlexRay Interface in Pictures, Rev. 0, May 2021 | https://www.nxp.com/docs/en/application-note/AN12233.pdf | 2a1bf95639953589 | fetched 2026-12-16 |
+| SK2.4 | Freescale FTF-AUT-F0730, Automotive Networking Protocol Overview (FlexRay V3.0 enhancements), June 2010 | https://www.nxp.com/docs/en/supporting-information/WBNR_FTF10_AUT_F0730_PDF.pdf | 708474010ed26c22 | fetched 2026-12-16 |
+| SK2.5 | sigrok wiki, Protocol decoder:Flexray (the decoder's own page; it names the TJA1080 as its reference) | https://sigrok.org/wiki/Protocol_decoder:Flexray | 6f4761aef265793c | fetched 2026-12-16 |
+| SK2.6 | sigrok `flexray` decoder `pd.py` at the pinned commit 71f4514 (local copy) | ~/.cache/keyer-sigrok/71f4514/flexray/pd.py | 844f2b80bf7b6678 | copied 2026-12-16 |
+
+Not fetched: the FlexRay Protocol Specification V3.0.1 (the version the
+decoder cites, `pd.py` line 23) and ISO 17458-2. No public copy could be
+found or resolved (svn.ipd.kit.edu did not resolve; the search found only
+2.1 Rev. A). Where V3.0.1 differs from 2.1 Rev. A on a fact used here, the
+row says so.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K2.1 | Bits are NRZ: the level is constant for a whole bit time; '1' is TxD HIGH, '0' is TxD LOW | TASK Wire; model `receive` | SK2.1 3.1, 3.3 | "A node shall use a non-return to zero (NRZ) signaling method" | verified |
+| K2.2 | TSS: TxD LOW for gdTSSTransmitter bits | TASK Wire; timing T2 | SK2.1 3.2.1.1.1 | "a continuous LOW for a period given by the parameter gdTSSTransmitter" | verified |
+| K2.3 | FSS: one HIGH bit right after the TSS | TASK Wire; model | SK2.1 3.2.1.1.2 | "The FSS shall consist of one HIGH gdBit time." | verified |
+| K2.4 | BSS: HIGH then LOW before every byte, header, payload and CRC | TASK Wire; model | SK2.1 3.2.1.1.3, 3.2.1.1.6 step 6 | "BSS shall consist of one HIGH gdBit time followed by one LOW gdBit time." | verified |
+| K2.5 | FES: LOW then HIGH after the last byte | TASK Wire; model | SK2.1 3.2.1.1.4 | "The FES shall consist of one LOW gdBit time followed by one HIGH" | verified |
+| K2.6 | Static frame: TxEN goes HIGH at the end of the FES's second bit | TASK Timing T3 | SK2.1 3.2.1.1.4 | "set the TxEN signal to HIGH at the end of the second bit of the FES" | verified |
+| K2.7 | Transmission starts by setting TxEN LOW; TxEN is HIGH when not transmitting | TASK Timing T3 | SK2.1 3.3.3 | "The transmitter shall start transmission of a CE by sending the set TxEN to LOW" | verified |
+| K2.8 | gdTSSTransmitter is 3 to 5 bits at 2.5 Mbit/s (6 to 15 at 10 Mbit/s) | TASK Timing T2; `fr.TSS_MIN/MAX` | SK2.1 B.4.9 table | "gdTSSTransmitter Min[gdBit] 3 4 6" | verified (2.1A appendix table) |
+| K2.9 | cChannelIdleDelimiter = 11 bits of HIGH before the channel is idle again | TASK Timing T4; `fr.CID` | SK2.1 A.1 | "cChannelIdleDelimiter Duration of the channel idle delimiter. 11 gdBit" | verified |
+| K2.10 | Bit rates 2.5, 5 and 10 Mbit/s (added in V3.0) | TASK Rate | SK2.4 p.13 | "Support for 2.5 Mbit/s, 5 Mbit/s, and 10 Mbit/s" | verified from the vendor; the V3.0.1 text itself not fetched |
+| K2.11 | gdBit = 400 ns at 2.5 Mbit/s (8 samples of 50 ns) | TASK Rate | SK2.3 Table 1 | "gdBit ns 400 200 100 100" | verified (vendor) |
+| K2.12 | 2.1 Rev. A itself defines only 10 Mbit/s; its ranges already cover 2.5 to 10 | report doubts | SK2.1 B.1 | "Currently the only bit rate defined for FlexRay is 10 Mbit/s." | verified |
+| K2.13 | Header order: reserved, payload preamble, null frame, sync, startup, ID (11), length (7), header CRC (11), cycle (6) | TASK Host; `fr.header_bytes` | SK2.1 4.2, Definition 4-10 | "Reserved T_Reserved; PPIndicator T_PPIndicator; NFIndicator T_NFIndicator;" | verified |
+| K2.14 | Every field is sent most significant bit first; payload bytes MSB first | TASK Wire | SK2.1 4.2.6, 4.3 | "the most significant bit of the frame ID is transmitted first" | verified |
+| K2.15 | The transmitting node sets the reserved bit to 0 | TASK Host; model check | SK2.1 4.2.1 | "A transmitting node shall set the reserved bit to logical '0'." | verified |
+| K2.16 | Null frame indicator 1 means the payload carries data | judge frames (NF = 1) | SK2.1 4.2.3 | "If the bit is set to one data is present in the payload segment" | verified |
+| K2.17 | A startup frame must also be a sync frame | judge frames; model check | SK2.1 4.2.5 | "a frame with the startup frame indicator set to one shall also have the sync" | verified |
+| K2.18 | Frame ID 1 to 2047; 0 is invalid | judge frames; model check | SK2.1 4.2.6 | "The frame ID 0 is an invalid frame ID" | verified |
+| K2.19 | Payload length is in two-byte words, 0 to 127 | TASK Host | SK2.1 4.2.7, A.1 | "setting it to the number of payload data bytes divided by two" | verified |
+| K2.20 | Header CRC: 11 bits over sync, startup, ID, length; polynomial 0x385, init 0x01A | judge host bytes; model | SK2.1 4.2.8, 4.5.2 | "computed over the sync frame indicator, the startup frame indicator, the frame ID" | verified |
+| K2.21 | The transmitting controller does not compute the header CRC; it is configured (by the host) | TASK Host (the host supplies it) | SK2.1 4.2.8 | "The CC shall not calculate the header CRC for a transmitted frame." | verified |
+| K2.22 | Frame CRC: 24 bits, polynomial 0x5D6DCB, init 0xFEDCBA on channel A, over every header and payload bit from the reserved bit | TASK Wire; model | SK2.1 4.4 | "use the initialization vector 0xFEDCBA for frames sent on channel A" | verified |
+| K2.23 | CRC register algorithm: next = bit XOR register MSB; shift left; XOR polynomial if next | model `crc` | SK2.1 4.5.1 | "vCrcNext = vNextBit EXOR vCrcReg(vCrcSize - 1);" | verified |
+| K2.24 | Cycle count is 0 to 63 | judge frames | SK2.1 4.2.9, A.1 | "cCycleCountMax Maximum cycle counter value in a cluster. 63" | verified |
+| K2.25 | Clock tolerance cClockDeviationMax is 1500 ppm | report (tolerances) | SK2.1 A.1 | "Maximum clock frequency deviation, equivalent to 1500 ppm" | verified |
+| K2.26 | TJA1080A TXEN: HIGH disables the transmitter; with TXEN LOW the bus follows TXD | TASK Pins; judge `rxd_edges` | SK2.2 Table 2, Table 8 | "transmitter enable input; when HIGH transmitter disabled" | verified |
+| K2.27 | TJA1080A RXD is HIGH while the bus is idle | judge `rxd_edges` | SK2.2 6.1.3 | "pin RXD is switched to HIGH or stays HIGH" | verified |
+| K2.28 | The sigrok decoder reads the logic-level RxD of a transceiver such as the TJA1080 | judge (decodes RxD) | SK2.5 | "can decode the FlexRay signal from a TTL level FlexRay transceiver" | verified |
+| K2.29 | The decoder takes bitrate 10000000, 5000000 or 2500000 and channel A or B; it samples at 50% of a bit, re-syncs on falling edges, and does not check TSS length, BSS after the first, FES, or idle | judge options; Timing | SK2.6 | "'values': (10000000, 5000000, 2500000)" | verified (read at the pinned commit) |
+| K2.30 | Frame length in bits: TSS + FSS + 80 + 20 per payload word + FES | judge `frame_cycles` | SK2.1 B.4.9 [9] | "aFrameLength[gdBit] = gdTSSTransmitter[gdBit] + cdFSS[gdBit] + 80 gdBit +" | verified |
+| K2.31 | Channel B uses init 0xABCDEF (not used: the judge is channel A) | - | SK2.1 4.4 | "use the initialization vector 0xABCDEF for frames sent on channel B" | verified |

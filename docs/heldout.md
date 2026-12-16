@@ -157,7 +157,7 @@ is in catalogue.md section 5; the first five are `ir_rc6`, `flexray`, `sle44xx`,
 | Order | Pool no. | Decoder | Firmware | Model | sigrok test | RTL cocotb | FPGA + AD3 | Tag | Result | Time |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 17 | `ir_rc6` | fw/ir_rc6.s | tools/protomodels_ir_rc6.py (receiver) | pass, 14 of 14, 60 and 50 MHz | pass (10.8 MHz, 356,400 cycles) | pending (BENCH 7.1 wiring) | keyer-s2 RTL; ISS as keyer-s0 | pass (simulation, RTL); FPGA pending | draw 18:00; judged 18:26; RTL 18:53 (2026-12-16 UTC) |
-| 2 | 12 | `flexray` |  |  |  |  |  |  |  |  |
+| 2 | 12 | `flexray` | fw/flexray.s | tools/protomodels_flexray.py (receiver) | pass, 12 of 12, 60 and 50 MHz | pass (60 MHz) | pending: 400 ns bits need the AD3's buffer, not Record mode (BENCH 7.4) | keyer-s2 RTL; ISS as keyer-s0 | pass (simulation, RTL); FPGA pending | draw 18:00; judged 18:18; RTL 18:50 (2026-12-16 UTC) |
 | 3 | 35 | `sle44xx` |  |  |  |  |  |  |  |  |
 | 4 | 41 | `tdm_audio` |  |  |  |  |  |  |  |  |
 | 5 | 44 | `wiegand` |  |  |  |  |  |  |  |  |
