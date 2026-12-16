@@ -1981,3 +1981,29 @@ borrowed.
 
 Rejected (Ahan): keeping the session-11 limits (the design would trail
 public entries on flexibility, the first judging criterion).
+
+## D-073 2026-12-16 Claude, under D-071: stage 2 specified (SEMANTICS 0.8, crossbar v2)
+
+Section 18. **PASS (0x74)**, one byte per output pin in OWN's order: enable,
+XOR and a source input pin 0-15. A passed-through pin is driven push-pull
+with the source pad delayed by exactly two cycles (the crossbar's own
+two-flop synchroniser, the latency of 5.2), XORed with its exclusive
+owner's output bit when XOR is set. **LOOP (0x75)**, one byte per input pin
+`ui[3..7]`: when enabled, every tile receives a chosen `uo` output in place
+of that pad, through its own synchroniser. Front-end version 2. Both reset
+to 0, which is section 16's crossbar.
+
+Choices and rejected alternatives:
+- The crossbar synchronises the source itself, since the tile is
+  untouched (D-071) and its `level` is internal. Rejected: a combinational
+  pass (an unsynchronised pad in a pad driver; no fixed latency).
+- A shared pin (two or more owners) ignores PASS: a wired-AND bus must
+  never be driven high (16.3). Rejected: letting PASS override sharing.
+- Loopback through the free inputs `ui[3..7]` shared by every tile (5
+  bytes) rather than a per-tile input map (5 N bytes), and only from `uo`
+  pins: the `uio` pads are already readable by every tile (16.1).
+- The XOR comes from the owning core's ordinary output bit, so fault
+  injection needs no new instruction: `SET`/`CLR` at a timer-chosen cycle.
+
+Lineage: 0.8 equals `keyer-s0` while the host never addresses 0x74/0x75
+and does not read MCID's version byte (18.5).
