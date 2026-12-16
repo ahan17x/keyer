@@ -419,3 +419,45 @@ each fact it uses next to its id.
 | K9.12 | Supply 4.75 to 5.25 V; VIH at least 0.8 VDD (so at least 3.8 V) | report.md (doubts) only | SK9.1 p. 6 | "High-level input voltage, VIH 0.8 VDD V" | verified |
 | K9.13 | The decoder samples DATA on CLK falling edges, keeps the last 11 bits at a LOAD falling edge, flags fewer than 11 as "Command too short", reads LDAC's level at the LOAD fall (low: "Setting DACx voltage", high: "Setting DACx register value"), and on an LDAC fall shows all four voltages; LOAD and LDAC are optional channels; vref defaults to 3.3 V per DAC | TASK.md "What the judge does"; judge `expected()`, `decoded()` | SK9.3 | "Only look at the last 11 bits, the rest is ignored by the TLC5620." | verified (pinned source) |
 | K9.14 | Keyer's pads swing 0 to 3.3 V | report.md (doubts) only | none fetched this session | — | unverified |
+
+## Order 10: `t55xx` (T55xx RFID downlink)
+
+All sources were fetched with curl on 2026-12-16 into `fetch/` (text
+extracted with `pdftotext -layout`). Quotes are at most 15 words.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK10.1 | Microchip, ATA5577C Read/Write LF RFID IDIC 100 to 150 kHz, datasheet DS70005357B (2020) | https://ww1.microchip.com/downloads/en/DeviceDoc/ATA5577C-Read-Write-LF-RFID-IDIC-100-to-150-kHz-Data-Sheet-DS70005357B.pdf | 46faf19f09b1f5e3 | fetched 2026-12-16 |
+| SK10.2 | Atmel, ATA5577C datasheet, Atmel-9187 (the earlier Atmel edition, 13 pages in the PDF's page count) | https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-9187-RFID-ATA5577C_Datasheet.pdf | 03f25b9e590c5394 | fetched 2026-12-16 |
+| SK10.3 | sigrok wiki, Protocol decoders (the T55xx row; the decoder has no wiki page of its own, the link is a red link) | https://sigrok.org/wiki/Protocol_decoders | d7c18916e9249525 | fetched 2026-12-16 |
+| SK10.4 | sigrok decoder `t55xx` at the pinned commit 71f4514, `pd.py` (`__init__.py`: 2fe279a573ec82b9) | ~/.cache/keyer-sigrok/71f4514/t55xx/pd.py (scripts/sigrok_decoders.sh) | c1e5185cb4310a54 | read 2026-12-16 |
+
+Not fetched: the T5557 datasheet (Atmel doc 4517). Both Microchip URLs tried
+(`doc4517.pdf`, `Atmel-4517-RFID-T5557_Datasheet.pdf`) returned 403. The
+decoder names the "Atmel e555x downlink/write protocol" but gives no
+document or URL.
+
+### Facts
+
+| id | fact | used at | source | quote | status |
+|---|---|---|---|---|---|
+| K10.1 | RF field 100 to 150 kHz, typ. 125 kHz; times are in field clocks TC = 1/fC = 8 us at 125 kHz | TASK (carrier 125 kHz, FC), judge `FIELD_HZ` | SK10.1 Table 7-1 row 1; Table 4-5 note | "All absolute times assume: TC = 1/fC = 8 μs (fC = 125 kHz)." | verified |
+| K10.2 | The downlink is 100 % AM on-off keying of the field, pulse interval encoded | TASK (line), judge (gap = field off, line low) | SK10.1 Introduction | "encoded as 100% amplitude modulated On-Off Keying (OOK) Pulse Interval Encoded (PIE) bit streams" | verified |
+| K10.3 | Fixed bit length protocol (the default): the time between two gaps is nominally 24 FC for a 0, 56 FC for a 1 | TASK windows, judge `ZERO`, `ONE` | SK10.1 4.12, 4.12.3; same text in SK10.2 5.12 | "the time between two gaps is nominally 24 field clocks for a 0 and 56" | verified |
+| K10.4 | Start gap Sgap 8 to 50 TC, typ. 15 (normal downlink) | TASK, judge `START_GAP` (12 to 20) | SK10.1 Tables 4-4, 4-5; SK10.2 Tables 5-9, 5-10 | "Start gap — Sgap 8 15 50" (Table 4-5 row) | verified |
+| K10.5 | Write gap Wgap 8 to 20 TC, typ. 10 (normal downlink) | TASK, judge `WRITE_GAP` (9 to 11), decoder option w_gap=7 | SK10.1 Tables 4-4, 4-5; SK10.2 | "Write gap Normal Downlink mode Wgap 8 20" (Table 4-4 row) | verified |
+| K10.6 | Write data coding (gap separation): d0 16 to 32 TC (typ. 24), d1 48 to 64 TC (typ. 56) | TASK, judge `ZERO` (18 to 21), `ONE` (50 to 53) | SK10.1 Table 4-5; SK10.2 Table 5-10 | "Write data coding (gap separation) 0 data d0 16 24 32" | verified; where "gap separation" is measured (field-on time, or gap start to gap start) is not stated in the text and Figure 4-17 has no dimension: **unverified**. The judge's windows satisfy both readings (field on 18 to 21 and 50 to 53; plus a 9 to 11 FC gap: 27 to 32 and 59 to 64) |
+| K10.7 | No gap for more than 64 FC after a gap ends the downlink; the tag then executes the command if the bit count is right | TASK (end of a command), judge `EXIT` | SK10.1 4.12, 4.12.3 | "When there is no gap for more than 64 field clocks after a previous gap" | verified |
+| K10.8 | After the field comes on the tag initialises for about 3 ms (192 TC + TPOR); a start gap is accepted after that | TASK (field on 6 ms before the first start gap), judge `HOLD` | SK10.1 4.5, 4.12.1 | "A start gap is accepted at any time after the Mode register is loaded (≥ 3 ms)." | verified; that 3 ms is enough in every environment is **unverified** (TPOR "depends on environmental conditions") |
+| K10.9 | Typical programming time after a write is 5.6 ms (the reader keeps the field on) | TASK (6 ms between commands), judge `HOLD` | SK10.1 4.13, Figure 4-23 | "Typical programming time is 5.6 ms." | verified as typical; a maximum is not given: 6 ms as enough is **unverified** |
+| K10.10 | Opcodes: 10 page 0, 11 page 1, 00 reset, 01 test mode. Formats: standard write = opcode, lock, 32 data, 3 address; protected write = opcode, 32 password, lock, 32 data, 3 address; AOR wake-up = opcode, 32 password; direct access = opcode, [32 password,] 0, 3 address; regular read = opcode | TASK (command examples), judge `commands()` | SK10.1 4.12.2, Figure 4-15 | "Standard write needs the opcode, the lock bit, 32 data bits and the 3-bit address" | verified |
+| K10.11 | Valid bit counts, fixed bit length protocol: 38 standard write, 6 direct access, 70 password write, 38 direct access with password, 34 AOR wake-up, 2 reset, 2 regular read | TASK (N), judge `commands()` | SK10.1 Table 5-1 | "Standard write (PWD = 0) 38 bits" (Table 5-1 row) | verified |
+| K10.12 | Data bits are read in the order written (the judge sends the host's bits in order, first bit first) | TASK (bit order) | SK10.1 4.12.2 | "The data bits are read in the same order as written." | verified |
+| K10.13 | Example field gap 100 us (12.5 TC) | report | SK10.1 4.12 | "The duration of these field gaps is, for example, 100 μs." | verified |
+| K10.14 | The decoder reads one line, the coil drive: a gap is an interval with no edge longer than start_gap / w_gap field clocks (defaults 20, 20, strictly longer); a bit is the time from the edge that ends a gap to the edge that starts the next, 0 if 16 < d < 31 FC, 1 if 48 < d < 63 FC (defaults); it ends a command when more than 64 FC pass after a gap; it shows fields only for 2, 38 and 70 bits; FC = samplerate / coilfreq (default 125000) | TASK (decoder options, why), judge `STACK`, `expect()` | SK10.4 `options`, `metadata`, `decode`, `put_fields` | "{'id': 'w_gap', 'desc': 'Write gap min', 'default': 20}" | verified (code read) |
+| K10.15 | With its default options the decoder finds no write gap the datasheet allows (Wgap at most 20 TC, decoder needs more than 20): a datasheet-typical waveform (Sgap 15, Wgap 10) decodes to nothing | report, judge `STACK` (start_gap=7, w_gap=7) | SK10.4 with SK10.1 Table 4-4; tried on the judge's waveform 2026-12-16 | — | verified by experiment |
+| K10.16 | The decoder's own description: T55xx 100-150 kHz RFID protocol | report | SK10.3 | "T55xx 100-150kHz RFID protocol." | verified |
+| K10.17 | ATA5577C fixed bit length protocol is compatible with T5557/ATA5567; T5557's own figures are not checked | report | SK10.1 4.12.3 | "This protocol is compatible with the T5557/ATA5567 transponder." | T5557 datasheet **unverified** (403) |
+| K10.18 | Representing the field as a logic-level square wave at fC, low in a gap, is the decoder's convention (one data line, coil frequency option), not a datasheet figure | TASK (line), judge | SK10.4 | "'desc': 'Coil frequency', 'default': 125000" | verified for the decoder; the datasheet says only that the field is interrupted |
