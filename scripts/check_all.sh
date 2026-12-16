@@ -56,6 +56,10 @@ if [ "${1:-}" != "quick" ]; then
       echo; echo "(formal: core equivalence skipped, no git ref '$EQUIV_REF' in this checkout)"
     fi
     run "formal: crossbar (N = 2, 3, 8)" bash -c 'cd formal && rm -rf xbar xbar_n2 xbar_n3 xbar_n8 && out=$(yowasp-sby -f xbar.sby 2>&1); echo "$out" | grep -E "DONE"; [ "$(echo "$out" | grep -c "DONE (PASS")" -eq 3 ]'
+    # SEMANTICS 18.5: front end + crossbar against keyer-s0's copies in
+    # formal/legacy_s0_xbar/ (byte-identical to src/ at 41acda6; compared
+    # when that commit is in the checkout). abc pdr, about 3 min in all.
+    run "formal: crossbar v2 lineage to keyer-s0 (N = 2, 3, 8)" bash -c 'cd formal && if git rev-parse -q --verify 41acda67^{commit} >/dev/null; then for f in keyer_front.v keyer_xbar.v; do git show 41acda67:src/$f | cmp -s - legacy_s0_xbar/$f || { echo "legacy_s0_xbar/$f differs from src/$f at 41acda6"; exit 1; }; done; fi; rm -rf lineage_n2 lineage_n3 lineage_n8 && out=$(yowasp-sby -f lineage.sby 2>&1); echo "$out" | grep -E "DONE"; [ "$(echo "$out" | grep -c "DONE (PASS")" -eq 3 ]'
     run "formal: capture and replay (prove + cover)" bash -c 'cd formal && rm -rf capture_prove capture_cover && out=$(yowasp-sby -f capture.sby 2>&1); echo "$out" | grep -E "DONE"; [ "$(echo "$out" | grep -c "DONE (PASS")" -eq 2 ]'
     # ten tasks: stuff, crc_any (pdr), crc16, crc32, rt_nrzi, rt_manch (bmc), four covers
     run "formal: serializer (stuffing, CRC, round trip; prove + bmc + cover)" bash -c 'cd formal && out=$(./run_ser.sh 2>&1); echo "$out"; [ "$(echo "$out" | grep -c "^SER [a-z0-9_]* PASS$")" -eq 10 ]'
