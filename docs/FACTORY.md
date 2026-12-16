@@ -28,12 +28,13 @@ Passes                                                        12       0       0
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-16 20:08 UTC
+Updated:  2026-12-16 20:48 UTC
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs pending the bench wiring (BENCH.md 7)
 Pool:     12 of 45 attempted, 12 pass, all on the first hand-in; prediction 34 pass
-Now:      ir_nec (writer), pjdl (judge writer)
+Now:      dcf77 (writer), caliper (writer)
+Master:   864e7cb has orders 1 to 11 (merged 20:41 UTC)
 Tier 2:   not started (stacked decoders), then outside-sigrok protocols
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
 Targets:  first five 12-19; pool attempted 12-30; 70 own firmware 01-10
