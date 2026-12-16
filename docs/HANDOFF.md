@@ -1,6 +1,6 @@
 # Handoff: state of the project and the next task
 
-Updated 2026-12-13 (Claude Code session 10, ended). This is the first file a
+Updated 2026-12-16 (Claude Code session 11, running). This is the first file a
 session reads. Keep it short: what exists, what is decided, what is open,
 what to do next.
 
@@ -81,25 +81,37 @@ State (update after every step):
   exact run). Tiny Tapeout's own example fails the same stock check on
   rc1 (FACTS T25, VERIFICATION layer 7). Issue drafted for Ahan to post:
   `docs/upstream/tt-sram-psm-issue.md`.
-- **gds 49663652464 (N = 2, 60 MHz)**: every job green (AREA), but max
-  slew 7 (tile 1's SRAM address pins, driven over 300 to 400 um because
-  its SRAM sat at x = 1442 while every I/O pin is at the top left) and max
-  cap 1 (tile 0's `A_DOUT[3]`).
-- **D-068 (running):** tile 1's SRAM moved beside tile 0's (x = 273.12),
-  gds 49688109553 on `multi`. Merge rule: 0 max slew, 0 max cap, setup at
+- **Hardening runs, merge rule (D-068):** 0 max slew, 0 max cap, setup at
   all three corners at 60 MHz, gds, precheck, gl_test, LVS 0, pdn_check
-  green. If slew or cap remain: placement regions next, then buffering or
-  the repair margins.
-- **D-069 (running, by 2026-12-22):** branch `n3`, gds 49688139810: N = 3
-  via `SYNTH_PARAMETERS` NCORES=3 (RTL unchanged), third SRAM at x =
-  542.88, `PL_TARGET_DENSITY_PCT` 74. Adopt only with D-068's rule, about
-  65% or less, under 4.5 h, and the N = 3 lockstep passing (a subagent is
-  adding `make NCORES=3` and N = 3 tests in a worktree). Main line does
-  not wait for it.
+  green on the exact run, and `info.yaml` `clock_hz` 60000000 in it.
+  - 49663652464 (SRAM 1 at x 1442): green, max slew 7, max cap 1.
+  - 49688109553 (D-068 first try, SRAM 1 at x 273): green, max slew 7,
+    max cap 3. Tile 1's logic sits at median x 1010 um wherever its SRAM
+    is (986 before), so the move went the wrong way (AREA).
+  - **49701370194 (D-068 second try, 8a32b94, running):** SRAM 1 at x
+    902.56 under its logic; `RUN_POST_GRT_DESIGN_REPAIR` with 30% margins
+    for the macro output caps; `clock_hz` 60000000 (D-068 addendum). When
+    it reports: `gds_report.py`, AREA, add it to `pdn_check_runs.json`.
+    If slew remains: placement regions; if cap remains: explicit
+    buffering.
+- **D-069 (by 2026-12-22):** branch `n3`, gds 49688139810 running with
+  the old SRAM positions (x 3.36, 273.12, 542.88), so it likely shows the
+  same slew. When it reports: map each tile's logic (AREA's method) and
+  put each SRAM under its own tile, plus the D-068 second try's repair
+  setting, as the one N = 3 run Ahan allowed with the D-068 fix. The N = 3
+  lockstep (`make NCORES=3`, 83 of 83) and the FPGA build at N = 3 (fits:
+  13,397 LUT4 of 23,040, 74.7 MHz) are done.
 - **D-066 done (merged f3e491b):** 60 MHz is every firmware's and host
   tool's default; the Tang Primer commands pass 50 MHz explicitly (BUGS
-  99). Open: `info.yaml` `clock_hz` still says 50000000; change it in the
-  next commit that starts a gds run anyway (it would cancel a running one).
+  99). `info.yaml` `clock_hz` 60000000 since 8a32b94.
+- **D-070 (Q23 settled):** MISO carries data through the cycle that acts
+  on CS_n high (what the frozen tile does); SEMANTICS 0.6.1; model
+  changed; `make NCORES=8` test in check_all.
+- **Bench (step 7):** a subagent is writing `tools/bench_multi.py` (n3:
+  CAN on tiles 0 and 1, the song on tile 2, all started in one CTRL
+  write; n2: the song on tile 0, OLED then LEDs on tile 1). BENCH section
+  6 is written from its interface; every run records at 500 kS/s (BUGS
+  101: 5.4's 4 MHz was over the AD3's streaming rate).
 - **Core count (asked 2026-12-15).** The real design (front end and
   crossbar included) synthesised by Yosys 0.69 against the typical
   liberty, macro black-boxed: N = 2 318,979 um^2 (19,264 cells), N = 3
