@@ -2020,3 +2020,18 @@ differ by design; a formal property must carry the same exemption);
 of a pin passed through from the same input is not a combinational loop.
 Rejected for Q33: making PASS and LOOP read 0 while disabled (hides the
 stored bytes from the host for no gain).
+
+## D-078 2026-12-16 Claude, under D-071: stage 2's RTL questions settled
+
+From the crossbar v2 RTL (spec-questions Q39 to Q41, numbered after stage
+1's Q36 to Q38). Q39: on a passed-through `uio` pin the XOR takes the
+owner's `uio_out_k[p]`, which is 0 in open-drain mode, so SEMANTICS 18.2
+now says an owner flips bits with the pin in push-pull mode (the RTL
+already did this: one AND per pin). Q40: the front end decodes 0x70 to
+0x77; 0x76 and 0x77 have no bytes (write ignored, read 0), the same at the
+pads as not decoding them, so no change. Q41: 18.5's MCID constraint is
+stated at the pins as "no rising SCK edge of the second byte", which is
+what `formal/lineage_props.sv` assumes. Rejected for Q39: taking the bit
+from the pin's output level whatever the mode (an open-drain owner would
+then flip by releasing, which reads as a pin write the owner did not
+mean as data; and it costs a mux per pin).

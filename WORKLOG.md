@@ -1080,8 +1080,8 @@ source was not opened (the harness uses its attributes `tile_miso`,
 
 - `src/keyer_front.v`: PASS (0x74) and LOOP (0x75), OWN's timing, every bit
   stored, reset 0; MCID version 2; 0x70-0x77 decoded (0x76/0x77 have no
-  bytes: R28). OWN/PASS/LOOP written and read through one decoded select per
-  byte (BUGS 106: the array indexed by the 4-bit byte counter left Yosys
+  bytes: Q40). OWN/PASS/LOOP written and read through one decoded select per
+  byte (BUGS 107: the array indexed by the 4-bit byte counter left Yosys
   with unreset phantom flops, 4 of them already in keyer-s0).
 - `src/keyer_xbar.v`: the crossbar's own synchroniser `xs` on `uio_in` and
   `ui_in`, pass-through and loopback, and every tile's `ui_in` (the top is
@@ -1115,5 +1115,5 @@ source was not opened (the harness uses its attributes `tile_miso`,
 - Area (synth/run_sram.ys flow, N = 2, IHP typ liberty): 319,074 um2 before,
   336,099 after (+17,025, +5.3%); flops 3,208 to 3,369 (Yosys merges `xs`
   with identical tile synchroniser flops).
-- Spec questions R27 (XOR on an open-drain owned uio pin never flips), R28
-  (0x76/0x77), R29 (18.5's "takes the second byte of MCID" at the pins).
+- Spec questions Q39 (XOR on an open-drain owned uio pin never flips), Q40
+  (0x76/0x77), Q41 (18.5's "takes the second byte of MCID" at the pins).

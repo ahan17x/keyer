@@ -659,7 +659,7 @@ Written from SEMANTICS 18, 16 and 10.1/10.2; the golden model
 uses the model's `tile_miso`, `tile_ui(k)`, `fe.pass_` and `fe.loop`, found
 by listing the objects' attributes.
 
-### R27. XOR on a `uio` pin whose owner has it in open-drain mode
+### Q39. XOR on a `uio` pin whose owner has it in open-drain mode
 
 18.2 takes `b(c)` from `uio_out_k[p]`. In open-drain mode 5.3 keeps
 `uio_out[p]` = 0 (`SET` releases the pin through `uio_oe`), so an owner
@@ -672,7 +672,7 @@ mode), the cheapest: one AND per pin. **Proposed wording** for 18.2: "On a
 (5.3): an owner flips bits with the pin in push-pull mode (its `uio_oe_k`
 is ignored, so the push-pull pin need not be enabled)."
 
-### R28. Registers 0x76 and 0x77
+### Q40. Registers 0x76 and 0x77
 
 18 adds 0x74 and 0x75; 16.2 says nothing of 0x76 to 0x7F except that a
 tile treats them as "others" (10.3, 10.4: write ignored, read 0), and the
@@ -683,7 +683,7 @@ nothing and a read sends 0, which is indistinguishable at the pads from
 not decoding them. No spec change needed; noted because the RTL's `hit`
 flag is set for them.
 
-### R29. 18.5: what "takes the second byte of MCID" means at the pins
+### Q41. 18.5: what "takes the second byte of MCID" means at the pins
 
 18.5's constraint says no host read "takes the second byte of MCID". A read
 of exactly one byte also ends with the falling SCK edge that loads byte 1
@@ -696,3 +696,6 @@ edge after the eighth of data byte 0 in a read of 0x73 (slightly stronger
 than the pads need; a one-byte MCID read is allowed). **Proposed wording**
 for 18.5: "no host read of MCID clocks a rising SCK edge of its second
 byte".
+
+Settled (D-078): Q39 and Q41 take the proposed wording into SEMANTICS 18.2
+and 18.5; Q40 needs no change.

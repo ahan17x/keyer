@@ -1116,7 +1116,10 @@ e + 2 (two cycles of latency, no more and no less), inverted during exactly
 the cycles in which the owner drives its bit to 1. The owner's `uio_oe_k`
 is ignored on a passed-through pin. Firmware flips a chosen bit by setting
 its output to 1 for that bit's cycles (`SET` at a cycle computed with the
-timer) and back to 0. An unowned pin passes the source through unchanged.
+timer) and back to 0. On a `uio` pin `b` is the owner's `uio_out_k[p]`,
+which is 0 in open-drain mode (5.3): an owner flips bits with the pin in
+push-pull mode (its `uio_oe_k` is ignored, so the pin need not be
+enabled). An unowned pin passes the source through unchanged. (Q39.)
 
 ### 18.3 Loopback
 
@@ -1155,6 +1158,7 @@ wired outside.
 
 The 0.8 front end and crossbar are cycle-identical to those of `keyer-s0`
 (0.6.1) under this constraint: the host never addresses 0x74 or 0x75, and
-no host read takes the second byte of MCID (the front-end version, 1
-before and 2 now).
+no host read of MCID clocks a rising SCK edge of its second byte (the
+front-end version, 1 before and 2 now; a one-byte read is allowed: the
+falling edge after it loads byte 1, whose top bit is 0 in both, Q41).
 
