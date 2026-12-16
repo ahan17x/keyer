@@ -2,7 +2,8 @@
 """Generates the SEMANTICS 17 lineage miter (formal/lineage_s1.sh).
 
 Two tiles on the same inputs: `n`, the 0.7 tile (src/), and `o`, the 0.6.1
-tile (formal/legacy_s0/, identifiers renamed keyer_s0_*). Both program
+tile (src/keyer_s0_*: keyer-s0's tile, identifiers renamed keyer_s0_*, made
+by formal/legacy_s0/make.sh). Both program
 memories are replaced by one shared 512-word memory (lineage/imem_stubs.v
 and the miter's smem): the 0.7 tile addresses it with 9 bits, the 0.6.1
 tile with {0, 8 bits}, so words 0 to 255 are the same words for both and
@@ -71,7 +72,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 SRC = os.environ.get("LINEAGE_SRC", os.path.join(ROOT, "src"))
 NEW = [os.path.join(SRC, f) for f in ("keyer_fifo.v", "keyer_pins.v", "keyer_core.v", "keyer_host.v",
                                       "keyer_capture.v", "keyer_ser.v", "keyer_tile.v")]
-OLD = ["formal/legacy_s0/keyer_s0_%s.v" % m for m in
+OLD = ["src/keyer_s0_%s.v" % m for m in
        ("fifo", "pins", "core", "host", "capture", "ser", "tile")]
 STUBS = "formal/lineage/imem_stubs.v"
 
@@ -196,7 +197,7 @@ def main():
     os.makedirs(BUILD, exist_ok=True)
     YOSYS = yosys()
     nf = dict(flops(NEW, SRC, "keyer_tile"))
-    of = dict(flops(OLD, "formal/legacy_s0", "keyer_s0_tile"))
+    of = dict(flops(OLD, "src", "keyer_s0_tile"))
     missing = sorted(set(of) - set(nf))
     extra = sorted(set(nf) - set(of) - NEW_ONLY)
     if missing or extra:
