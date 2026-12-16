@@ -787,4 +787,7 @@ found: the placer put the logic at median x **259** (tile 0), **950**
 (tile 1) and **1459** (tile 2), and the SRAMs sat at the left, 560 to 800
 um from tiles 1 and 2. Next: run 49712980251 (commit f0d0c72 on `n3`),
 SRAMs at x 138.24, 812.64, 1352.16 under each tile's logic, the post-GRT
-repair, `clock_hz` 60 MHz.
+repair, `clock_hz` 60 MHz. `pdn_check` 49713099555 on this run: green;
+27 shorts (nine per macro, the same nine band rectangles), nothing
+unconnected; pass 2 connected, worst IR drop 0.266 mV (VPWR), 0.284 mV
+(VGND); the cut rail refused (2,005 problems).
