@@ -2071,3 +2071,62 @@ Rejected: N = 2. It has margin (42.8%) but not D-071's target.
 What this means for later stages: stages 1 and 2 were hardened at N = 2
 on their branches. Each must now pass the merge rule at N = 3, with this
 placement, before it merges. SIZING.md estimates about 71% with both.
+
+## D-083 2026-12-16 Ahan: area decides what joins at N = 3; firmware moves to its own session
+
+Where this differs from anything earlier, this wins. Everything else in
+D-071 stands. D-081 (no pad cells in synthesis) and D-082 (legaliser
+room, runs A and B) are on branch `s1`.
+
+**1. The questions in HANDOFF**
+- **NCORES default:** as chosen (D-080); the RTL default stays 2.
+- **Held-out pool:** as pre-registered: 45 wire-level decoders, with the stacked and measurement decoders out.
+- **Stage 3 additions:** the serializer's SPI mode joins stage 3 and goes first, as 3s. CAN at 1 Mbit/s stays out.
+
+**2. Area is the binding constraint at N = 3.** The plan changes from
+"512 words everywhere, then the rest" to "the best set of features that
+passes". D-082's rejections stand: the hold margin (0.1 ns) and the setup
+margin (5 ns) do not change.
+
+**3. Merge whatever passes the merge rule, in this priority.** Tags go on
+in merge order.
+- **a. Crossbar v2 at N = 3** (run 49780490540 on `s2`): merged as soon as it passes. It goes in every variant below.
+- **b. Memory, on top of (a).**
+  - First, all three tiles at 512 words, carrying over whichever of D-082's A and B legalises. Time-box 2026-12-19.
+  - If crossbar v2 plus 512 x 3 has not passed by then, the hybrid: tile 0 with 512 words, tiles 1 and 2 with 256. In the hybrid:
+    - The 256-word tiles must be keyer-s0's tile exactly. A proof shows the stage-1 tile with its memory parameter at 256 is equivalent to keyer-s0's tile. Tile 0 is the stage-1 tile already verified.
+    - pdn_check, the floorplan, the model and the lockstep take per-tile memory sizes.
+    - Time-box 2026-12-22.
+  - If the hybrid does not pass either, memory stays 256 words. Stage 1 goes in the write-up as a verified option.
+- **c. Stage 3,** each item its own merge, and only if the combined run passes, in this order:
+  1. 3s, the SPI mode;
+  2. 3b, 10BASE-T receive;
+  3. 3a, programmable CRC;
+  4. 3c, stuffing select.
+
+  If area runs out, the later items are dropped.
+
+N = 2 with everything is the last resort, used only if nothing beyond
+crossbar v2 passes at N = 3. No runs go to it now.
+
+**4. Area recovery.** Allowed, with the sign-off constraints and the hold
+and setup margins unchanged:
+- D-076's wire-length limit above 150 um, where slew and cap stay 0;
+- placement density and legaliser settings;
+- placement regions.
+
+The HANDOFF Status block keeps one line per run: utilisation before and
+after the hold repair, slow-corner setup slack, and gds time. A passing
+configuration whose gds job goes over 4.5 h is flagged there.
+
+**5. Firmware moves to a second session on branch `fw`**, whose status is
+`docs/FACTORY.md`. It covers:
+- the held-out test (no dice: the draw uses a public randomness beacon, which that session handles);
+- library growth;
+- `usb_hid_keyboard.s`.
+
+That session does not touch `src/`, `info.yaml`, `macro/`, `src/config.json`
+or HANDOFF. This session keeps:
+- the hardware stages and hardening;
+- the bench driver;
+- the firmware a stage's own tests need (bitflip.s, i2c_meddle.s and the like).
