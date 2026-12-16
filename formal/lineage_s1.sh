@@ -1,7 +1,8 @@
 #!/bin/bash
 # SEMANTICS 17 (D-072, D-074): the 0.7 tile (src/) against the 0.6.1 tile
-# (formal/legacy_s0/, branch multi renamed keyer_s0_*) on the same inputs,
-# under the lineage constraint written as assumptions on the 0.7 tile.
+# (src/keyer_s0_*, tag keyer-s0 renamed by formal/legacy_s0/make.sh) on the
+# same inputs, under the lineage constraint written as assumptions on the
+# 0.7 tile.
 # formal/lineage/gen.py builds the miter and states what is assumed and
 # asserted (pads, state correspondence of every flop, memory ports).
 #
@@ -48,7 +49,7 @@ if [ "$WHAT" = selftest ]; then
 fi
 rm -rf "$B" && mkdir -p "$B"
 LINEAGE_SRC="$SRC" python3 lineage/gen.py "$ROOT/formal/$B" || exit 2
-legacy_s0/make.sh --check >/dev/null 2>&1 || echo "lineage: note: formal/legacy_s0 differs from branch multi (or multi is absent)"
+legacy_s0/make.sh --check >/dev/null 2>&1 || echo "lineage: note: src/keyer_s0_* differ from tag keyer-s0 (or the tag is absent)"
 
 cat > "$B/lineage.sby" <<SBY
 [tasks]
@@ -78,9 +79,9 @@ check -assert
 
 [files]
 src/keyer_isa.vh $SRC/keyer_isa.vh
-legacy/keyer_s0_isa.vh $ROOT/formal/legacy_s0/keyer_s0_isa.vh
+legacy/keyer_s0_isa.vh $ROOT/src/keyer_s0_isa.vh
 $(for f in keyer_fifo keyer_pins keyer_core keyer_host keyer_capture keyer_ser keyer_tile; do echo "$SRC/$f.v"; done)
-$(for f in fifo pins core host capture ser tile; do echo "$ROOT/formal/legacy_s0/keyer_s0_$f.v"; done)
+$(for f in fifo pins core host capture ser tile; do echo "$ROOT/src/keyer_s0_$f.v"; done)
 $ROOT/formal/lineage/imem_stubs.v
 $ROOT/formal/$B/lineage_top.v
 $ROOT/formal/$B/connect.ys

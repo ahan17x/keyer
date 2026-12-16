@@ -184,7 +184,7 @@ reads of CAP_BUF, REP_BUF and CR_COUNT of at most two bytes, no read of
 ID's second byte; MISO compared only where the host samples it.
 
 `formal/lineage_s1.sh` runs the 0.7 `keyer_tile` beside the 0.6.1 tile of
-`keyer-s0` (regenerated from branch `multi` by `formal/legacy_s0/make.sh`)
+`keyer-s0` (`src/keyer_s0_*`, made from the tag by `formal/legacy_s0/make.sh`)
 on the same inputs, with the constraint as assumptions A1 to A6
 (`formal/lineage/gen.py`), and proves that every pad is equal in every
 cycle (MISO at the host's sampling cycles), that each of the 0.6.1 tile's

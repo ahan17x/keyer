@@ -6,16 +6,23 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = keyer_fifo.v keyer_imem.v keyer_pins.v keyer_core.v keyer_host.v keyer_capture.v keyer_ser.v keyer_tile.v keyer_front.v keyer_xbar.v tt_um_ahan17x_keyer.v
+PROJECT_SOURCES = keyer_fifo.v keyer_imem.v keyer_pins.v keyer_core.v keyer_host.v keyer_capture.v keyer_ser.v keyer_tile.v
+# keyer-s0's tile, the 256-word tile of SEMANTICS 19 (D-085), made from the
+# tag by formal/legacy_s0/make.sh
+PROJECT_SOURCES += keyer_s0_fifo.v keyer_s0_imem.v keyer_s0_pins.v keyer_s0_core.v keyer_s0_host.v keyer_s0_capture.v keyer_s0_ser.v keyer_s0_tile.v
+PROJECT_SOURCES += keyer_front.v keyer_xbar.v tt_um_ahan17x_keyer.v
 # The vendored simulation model of the SRAM program memory (D-025), needed for
 # both the RTL and the gate-level case: keyer_imem instantiates the macro by
 # default and the gate-level netlist does too. The behavioural core comes
 # first because the wrapper instantiates it; -DFUNCTIONAL selects that path.
-# The port-only blackbox src/RM_IHPSG13_1P_512x16_c2_bm_bist.v is NOT compiled
-# here: it would redefine the module.
+# The port-only blackboxes src/RM_IHPSG13_1P_*_bm_bist.v are NOT compiled
+# here: they would redefine the modules. The 256 x 16 wrapper is for the
+# 256-word tiles (SEMANTICS 19, MEM512); it shares the behavioural core,
+# whose two vendored copies are identical, so the core is compiled once.
 MACRO_DIR     = $(PWD)/../macro/RM_IHPSG13_1P_512x16_c2_bm_bist
 MACRO_MODELS  = $(MACRO_DIR)/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 MACRO_MODELS += $(MACRO_DIR)/RM_IHPSG13_1P_512x16_c2_bm_bist.v
+MACRO_MODELS += $(PWD)/../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.v
 
 # Keyer-N: the number of tiles in the RTL build (D-062, D-069), 1 to 8:
 # `make NCORES=3` builds three. tb.v passes it to the top's NCORES parameter
@@ -41,15 +48,14 @@ COMPILE_ARGS    += -DCOMPAT
 VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES))
 VERILOG_SOURCES += $(MACRO_MODELS)
 # The 0.6.1 tile runs beside that tile and must match it while a test stays
-# inside the lineage constraint (tb.v, SEMANTICS 17, D-072). Its sources are
-# formal/legacy_s0/ (identifiers renamed keyer_s0_*), its program memory the
-# flop array (KEYER_S0_IMEM_FLOPS), so the 256 x 16 model is not needed.
-# LINEAGE=0 leaves it out.
+# inside the lineage constraint (tb.v, SEMANTICS 17, D-072). It is
+# keyer_s0_tile, from src/keyer_s0_* (keyer-s0's tile with the identifiers
+# renamed keyer_s0_*, already in PROJECT_SOURCES), with the 256 x 16 model
+# as its program memory, as the top's 256-word tiles have. LINEAGE=0 leaves
+# it out.
 LINEAGE ?= 1
 ifeq ($(LINEAGE),1)
-LEGACY_DIR       = $(PWD)/../formal/legacy_s0
-COMPILE_ARGS    += -DLINEAGE -DKEYER_S0_IMEM_FLOPS -I$(LEGACY_DIR)
-VERILOG_SOURCES += $(addprefix $(LEGACY_DIR)/keyer_s0_,fifo.v imem.v pins.v core.v host.v capture.v ser.v tile.v)
+COMPILE_ARGS    += -DLINEAGE
 endif
 
 else
