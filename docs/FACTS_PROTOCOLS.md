@@ -715,3 +715,53 @@ Cirrus AN22 covers the IEC958 consumer format.
 | K16.19 | The decoder names Z "B", X "M", Y "W" (pulse patterns 3-1-1-3, 3-3-1-1, 3-2-1-2 cells) | judge `SIGROK_PRE` | SK16.6 decode_preamble | "elif self.preamble == [2, 1, 1, 2]:" | verified (code) |
 | K16.20 | The decoder stops with an error if its shortest pulse is 3 samples or fewer | report (bench at 1 MS/s cannot decode) | SK16.6 find_third_pulse_width | "if self.clocks[0] <= 3:" | verified (code) |
 | K16.21 | The decoder's "Audio" value is slots 4 to 27 read LSB first; it does not check parity, block length or channel status | judge `decoded` (sample = Audio >> 8) | SK16.6 decode_stream | "sam_rot = str(a[0]) + sam_rot" | verified (code) |
+
+## Order 18: `dali` (DALI)
+
+Fetched 2026-12-16 with curl into `fetch/`. Status words: **decoder** = read
+in sigrok's decoder at the pinned commit (the judge itself); **vendor** =
+quoted from a fetched manufacturer document that states or cites IEC
+62386-101; **unverified** = no fetched source. The standard itself (IEC
+62386-101 ed. 1 and ed. 2) could not be fetched: the IEC preview URL now
+returns a shop page (SK18.7) and the DALI Alliance specification download
+needs a member login (SK18.8). Every vendor fact is therefore one step from
+the standard; where the two editions differ, the judge takes the stricter
+figure and says which.
+
+### Sources
+
+| id | document | URL | sha256 (16) | fetched |
+|---|---|---|---|---|
+| SK18.1 | sigrok `dali` decoder, `pd.py` (and `lists.py` d3288cd4d689d49d), pinned commit 71f4514 | `~/.cache/keyer-sigrok/71f4514/dali/pd.py` | a2ea68e098c34264 | read 2026-12-16 (pinned copy) |
+| SK18.2 | Microchip AN1465, "Digitally Addressable Lighting Interface (DALI) Communication" (2012) | https://ww1.microchip.com/downloads/en/AppNotes/01465A.pdf | 70971e9eaeb95b3d | fetched 2026-12-16 |
+| SK18.3 | TI SLAA422A, "DALI Implementation Using MSP430 Value Line Microcontrollers" | https://www.ti.com/lit/an/slaa422a/slaa422a.pdf | d1b7048c87850e79 | fetched 2026-12-16 |
+| SK18.4 | Microchip TB3200, "UART with DALI Protocol", 1.4 Bus Communication | https://onlinedocs.microchip.com/oxy/GUID-0CDBB4BA-5972-4F58-98B2-3F0408F3E10B-en-US-1/GUID-910C4B97-3A38-4F04-A78A-DF74EE1A3612.html | b36bf9da6d010476 | fetched 2026-12-16 |
+| SK18.5 | Microchip PIC18-Q24 data sheet, 35.5 DALI Mode | https://onlinedocs.microchip.com/oxy/GUID-4DC0BAFE-442F-44A7-ABE7-E1836077FFA8-en-US-8/GUID-7C1592E7-3440-43E1-A123-F36BAB2718AB.html | a61b374aff288e30 | fetched 2026-12-16 |
+| SK18.6 | Renesas R01AN4653EJ0101, "RL78/G13 DALI-2 Communication driver" (2019; quotes IEC 62386-101 ed. 2.0 tables 18 and 19) | https://www.renesas.com/en/document/apn/rl78g13-dali-2-communication-driver-application-notes-rev101 | 5a650b0723c510a5 | fetched 2026-12-16 |
+| SK18.7 | IEC webstore preview of IEC 62386-101 ed. 2.0 (failed: an HTML shop page, no standard text) | https://webstore.iec.ch/preview/info_iec62386-101%7Bed2.0%7Db.pdf | c3337c41f57afe1a | fetched 2026-12-16 |
+| SK18.8 | DALI Alliance specification download page (failed: member login) | https://www.dali-alliance.org/specifications/download.html | 88f9634aa9387b10 | fetched 2026-12-16 |
+| SK18.9 | DALI Alliance technical note "DALI-2" v3 | https://www.dali-alliance.org/data/downloadables/1/2/7/1711_technical-note-dali-2_v3.pdf | d6ae0a873aa22efa | fetched 2026-12-16 |
+
+The sigrok wiki page of the decoder (`Protocol_decoder:DALI`) returned 404
+(fetch/Protocol_decoder_DALI, 2f84d2ce76c221e5); the decoder names no other
+reference.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K18.1 | Forward frame: start bit, 8 address bits, 8 data bits, 2 stop bits (idle); MSB first | TASK.md frame; judge `frame_bits`, 17-bit check | SK18.2 p.4 | "one Start bit, eight address bits, eight data bits and two Stop bits" | vendor |
+| K18.1b | Backward frame: start bit, 8 data bits, 2 stop bits, MSB first | TASK.md reply; `Gear` | SK18.2 p.4 | "one Start bit, eight data bits and two Stop bits" | vendor |
+| K18.2 | Manchester: a 1 is a rising edge mid-bit (low then high on the bus), a 0 falling; start bit is a 1; idle is the high level | TASK.md coding; `halves` | SK18.4; SK18.2 p.2 (idle); SK18.1 (bit = second-half level, default polarity active-low, idle 1) | "a logic ' 1 ' represents a rising-edge transition that occurs during a bit period" | vendor + decoder |
+| K18.3 | 1200 bit/s; Te (half-bit) = 416.67 us; bit 833.33 us | TASK.md rate; `te()` | SK18.2 p.5; SK18.4 | "'Te' is used to indicate half-bit time, which is 416.67 µs" | vendor |
+| K18.4 | Rate tolerance +-10% (DALI 1): half-bit 378.8 to 463.0 us, double 757.6 to 925.9 us (derived: 1/(2 x 1320) to 1/(2 x 1080) s) | TASK.md tolerances; `HALF_MIN/MAX`; gear's reply rates | SK18.2 p.3 | "1200 bps with an acceptable range of ± 10%" | vendor |
+| K18.5 | DALI-2 transmitter: half-bit 366.7 to 466.7 us, double 733.3 to 933.3 us; stop condition at least 2450 us | TASK.md tolerances (K18.4 is inside it, so the judge uses K18.4) | SK18.6 Table 4-18 | "Half bit time tHIGH, tLOW 366.7us 416.7us 466.7us" | vendor |
+| K18.6 | DALI-2 receiver (IEC 62386-101 ed. 2 tables 18, 19): half-bit 333.3 to 500 us, double 666.7 to 1000 us, stop condition from 2400 us | judge's receiver `parse_frame`, `Gear`, `frames_of` | SK18.6 Tables 4-8, 4-10 | "333.3µs 416.7µs 500µs Half bit" | vendor |
+| K18.7 | At least 22 Te (9.17 ms) between consecutive forward frames (DALI 1) | TASK.md settling; `timing_problems` | SK18.2 p.5; SK18.3 4.4 | "The time between two consecutive forward frames is at least 22 Te." | vendor |
+| K18.8 | Backward frame starts 7 to 22 Te after the forward frame (DALI 1); 5.5 to 10.5 ms (DALI-2) | TASK.md listening window; `Gear` delays (2.92 to 10.5 ms, the union) | SK18.2 p.5; SK18.4 | "no sooner than 5.5 ms ... and no later than 10.5 ms" | vendor |
+| K18.9 | At least 22 Te after a backward frame before the next forward frame (DALI 1); 2.4 ms (DALI-2) | TASK.md settling (22 Te, the stricter) | SK18.2 p.5; SK18.4 | "The time between backward frame and forward frame is at least 22 Te." | vendor |
+| K18.10 | Address byte YAAAAAAS: Y=0 short address, 100AAAAS group, 1111111S broadcast; S=0 arc power, S=1 command | TASK.md (meaning of the bytes; the firmware sends them as given) | SK18.2 p.5 | "Address byte for broadcast: 1111 111S" | vendor |
+| K18.11 | A reply 0xFF means yes; no reply (idle) means no | TASK.md outbox (0x00 0x00 is a valid answer) | SK18.2 p.5 | "If a response is expected and the line stays Idle, response is considered a 'No'" | vendor |
+| K18.12 | DALI-2 adds 24-bit forward frames (between control devices) | report.md (not judged: the decoder cannot read them) | SK18.9; SK18.5 | "24-bit frames defined, and 20 & 32 bit frames reserved" | vendor |
+| K18.13 | The decoder takes Te = 833.3 us / 2 from the sample rate, treats 1.5 Te without an edge as a half-bit, and annotates only frames of 17 or 9 bits; it has no error annotation | judge `decoded` (a wrong frame shows as a missing or different raw row) | SK18.1 `metadata`, `decode`, `handle_bits` | "if len(self.bits) == 17 or len(self.bits) == 9:" | decoder |
+| K18.14 | DALI-2 settling time between forward frames of 13.5 ms and more by priority (multi-master) | report.md only; not judged | none (memory) | - | unverified |
