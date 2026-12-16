@@ -1125,7 +1125,10 @@ loop[j][7]` and `q = loop[j][2:0]`: if `en` = 1, every tile receives as
 `ui[3 + j]` the crossbar's `uo[q]` output during the same cycle (after 16.3
 and 18.2) in place of the pad; otherwise the pad, as in 16.1. Each tile's
 own synchroniser applies (5.2), so the tile reads it two cycles later, as
-it would read the pad. `q` = 0 and 1 give MISO and IRQ. The host
+it would read the pad. The crossbar's synchroniser (18.1) always takes the
+pads, never the looped value, so a `uo` pin passed through from `ui[3 +
+j]` and looped back to it forms no loop: the tiles see the outside pad
+four cycles late. `q` = 0 and 1 give MISO and IRQ. The host
 interface's pins `ui[0..2]` are never looped back.
 
 With LOOP, a core reads what another core drives on the output-only pins
@@ -1136,11 +1139,14 @@ wired outside.
 ### 18.4 Properties (proved in `formal/`)
 
 - With every `pass[P][7]` = 0 and every `loop[j][7]` = 0, the pads and
-  every tile's inputs are those of section 16.
+  every tile's inputs are those of section 16, except `uo[0]` (MISO)
+  while the host reads 0x73 to 0x75 (MCID's version byte is 2, and PASS
+  and LOOP read back their bytes where section 16 read 0).
 - A passed-through pad equals `xs[src] XOR b` and depends on no tile other
   than its exclusive owner.
 - 16.3's properties hold for every pin that is not passed through; a
-  shared pin is never driven high, passed through or not; a `uio` pad
+  shared `uio` pin is never driven high, passed through or not (a shared
+  `uo` pin is the AND of its owners' bits, 16.3); a `uio` pad
   driven high has exactly one owner or is passed through.
 - A tile's inputs depend only on the pads, SCK, MOSI, CS_n, `sel` and,
   through LOOP, the crossbar's `uo` outputs.

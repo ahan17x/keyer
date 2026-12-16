@@ -501,7 +501,7 @@ def test_properties_of_18_4_on_random_states():
             if ones >= 2:
                 assert not m.passed(p)
                 if p < 8:                            # a shared uio pin is never driven high
-                    assert not (d and e)             # (a shared uo pin is the AND, 16.3; Q28)
+                    assert not (d and e)             # (a shared uo pin is the AND, 16.3; Q34)
                 else:
                     assert d == min((t.uo_out >> (p - 16)) & 1 for t in m.tiles if m.own[p] >> t.k & 1)
             if p < 8 and d and e:                    # a uio pad driven high: one owner or passed
@@ -627,7 +627,7 @@ def _compare_with_v061(seed, n, v2, cycles_after=400):
             m.ext_ui = ui_hi | sck | (mosi << 1) | (csn << 2)
             m.ext_uio = uio
         pn, po = new.pads(), old.pads()
-        if rd and v2:                         # 18.4's MISO caveat (docs/spec-questions.md Q27)
+        if rd and v2:                         # 18.4's MISO caveat (docs/spec-questions.md Q33)
             differ += (pn[0] ^ po[0]) & 1
             pn, po = (pn[0] & 0xFE,) + pn[1:], (po[0] & 0xFE,) + po[1:]
         assert pn == po, (seed, c)
@@ -653,10 +653,10 @@ def test_18_4_every_enable_zero_equals_section_16(seed):
     # traffic that writes PASS and LOOP with bit 7 clear (their other bits
     # random), OWN, CORESEL, tile registers, with tiles running firmware
     # whose outputs follow their inputs. MISO is exempt during reads of
-    # MCID, PASS and LOOP (Q27: they return 2 and the stored bytes there).
+    # MCID, PASS and LOOP (Q33: they return 2 and the stored bytes there).
     n = (2, 3, 8, 1)[seed]
     cycles, differ, ran, new = _compare_with_v061(7000 + seed, n, v2=True)
-    assert cycles > 10000 and ran > 2000 and differ   # firmware ran; Q27's MISO bytes were read
+    assert cycles > 10000 and ran > 2000 and differ   # firmware ran; Q33's MISO bytes were read
     assert any(new.pass_) or any(new.loop)          # the registers were written, enables 0
     assert all(not (b & 0x80) for b in new.pass_ + new.loop)
 

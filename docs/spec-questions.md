@@ -593,7 +593,7 @@ this is compared with the RTL (the harness does not use `TileHost`).
 
 ## 2026-12-16 (golden model, SEMANTICS 0.8 section 18, crossbar v2)
 
-### Q27. 18.4's first property and MISO
+### Q33. 18.4's first property and MISO
 
 18.4: "With every `pass[P][7]` = 0 and every `loop[j][7]` = 0, the pads and
 every tile's inputs are those of section 16." The pad `uo[0]` (MISO) is not:
@@ -613,7 +613,10 @@ tile's inputs, are those of section 16", or restrict the bullet to the
 crossbar's outputs and leave the host reads to 18.5. A formal property on
 the RTL should state the same exemption, or fail on MISO.
 
-### Q28. "A shared pin is never driven high" and the `uo` pins
+
+**Settled 2026-12-16 (D-075):** accepted: 18.4's first property now exempts `uo[0]` (MISO) during host reads of 0x73 to 0x75.
+
+### Q34. "A shared pin is never driven high" and the `uo` pins
 
 18.4, third bullet: "a shared pin is never driven high, passed through or
 not". For `uio` pins that is 16.3's wired-AND (`uio_out` = 0). A shared
@@ -625,7 +628,10 @@ shared `uo` pin as on a shared `uio` pin (18.2's first bullet covers both).
 **Proposed wording:** "a shared `uio` pin is never driven high; a shared
 `uo` pin is the AND of its owners' bits, passed through or not".
 
-### Q29. LOOP of a `uo` pin passed through from the same input (noted, no change proposed)
+
+**Settled 2026-12-16 (D-075):** accepted: "a shared `uio` pin is never driven high" (a shared `uo` pin is the AND of its owners' bits, 16.3).
+
+### Q35. LOOP of a `uo` pin passed through from the same input (noted, no change proposed)
 
 18.3 hands the tiles `uo[q]` of the same cycle "after 16.3 and 18.2", and
 18.2 lets `uo[q]` be a pass-through from any input pin, including the
@@ -642,3 +648,6 @@ pads (uio pad levels and ui pads), as written; checked by
 The RTL must take `xs` from `ui_in`/`uio_in`, not from the tiles' looped
 `ui` bus, to match. A one-line note in 18.3 would keep an RTL author from
 wiring it the other way.
+
+
+**Settled 2026-12-16 (D-075):** noted: 18.1 synchronises the pad (`ui_in`/`uio_in`), never the looped value; 18.3 now says so.

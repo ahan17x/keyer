@@ -2007,3 +2007,16 @@ Choices and rejected alternatives:
 
 Lineage: 0.8 equals `keyer-s0` while the host never addresses 0x74/0x75
 and does not read MCID's version byte (18.5).
+
+## D-075 2026-12-16 Claude, under D-071: stage 2's spec questions settled
+
+From the stage-2 golden model (spec-questions Q33 to Q35, numbered after
+stage 1's Q27 to Q32): 18.4's first property exempts MISO while the host
+reads 0x73 to 0x75 (the version byte and the new registers' read-back
+differ by design; a formal property must carry the same exemption);
+"a shared pin is never driven high" is about `uio` pins only (a shared
+`uo` pin is a wired-AND of levels, 16.3, and is 1 when every owner drives
+1); 18.3 states that the crossbar's synchroniser takes the pads, so LOOP
+of a pin passed through from the same input is not a combinational loop.
+Rejected for Q33: making PASS and LOOP read 0 while disabled (hides the
+stored bytes from the host for no gain).
