@@ -27,7 +27,7 @@
 ; Timing. The timer ticks every CAN_DIV cycles; a bit is CAN_BIT ticks and
 ; the sample point is CAN_SP ticks into the bit (7/8, FACTS O28). The
 ; longest path from a bit start to its sample point is measured by
-; tools/test_fw_can.py; 250 kbit/s is the fastest standard rate (FACTS O25)
+; tools/test_fw_can.py; 250 kbit/s is the fastest standard rate (FACTS O28)
 ; that fits at both 50 and 60 MHz. DECISIONS D-064.
 ; The engine hard-synchronises on the SOF edge seen while the bus is idle
 ; and does not resynchronise inside a frame (FACTS O27): enough between the
