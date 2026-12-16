@@ -42,7 +42,7 @@ run "Firmware assembles" bash -c 'for f in fw/*.s; do python3 tools/keyerasm.py 
 # tile (keyer_s0_*, SEMANTICS 19), front end, crossbar, top.
 RTL="src/RM_IHPSG13_1P_512x16_c2_bm_bist.v src/RM_IHPSG13_1P_256x16_c2_bm_bist.v src/keyer_fifo.v src/keyer_imem.v src/keyer_pins.v src/keyer_core.v src/keyer_host.v src/keyer_capture.v src/keyer_ser.v src/keyer_tile.v src/keyer_s0_fifo.v src/keyer_s0_imem.v src/keyer_s0_pins.v src/keyer_s0_core.v src/keyer_s0_host.v src/keyer_s0_capture.v src/keyer_s0_ser.v src/keyer_s0_tile.v src/keyer_front.v src/keyer_xbar.v src/tt_um_ahan17x_keyer.v"
 run "Verilator lint" verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-UNUSEDSIGNAL -Isrc $RTL --top-module tt_um_ahan17x_keyer
-run "Verilator lint, the hybrid (NCORES=3 MEM512=1: tiles 1 and 2 keyer-s0's)" verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-UNUSEDSIGNAL -Isrc -GNCORES=3 -GMEM512=1 $RTL --top-module tt_um_ahan17x_keyer
+run "Verilator lint, the hybrid (NCORES=3 MEM512=1: tiles 1 and 2 keyer-s0's)" verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-UNUSEDSIGNAL -Isrc -GNCORES=3 -GMEM512=8\'h01 $RTL --top-module tt_um_ahan17x_keyer
 run "Icarus compile" iverilog -g2005 -I src -o /dev/null $RTL
 run "Icarus compile, the hybrid" iverilog -g2005 -I src -Ptt_um_ahan17x_keyer.NCORES=3 -Ptt_um_ahan17x_keyer.MEM512=1 -s tt_um_ahan17x_keyer -o /dev/null $RTL
 run "Serializer unit bench (test/ser_unit, no golden model)" bash test/ser_unit/run.sh
