@@ -739,3 +739,28 @@ rectangles), nothing unconnected; pass 2 "All shapes on net VPWR/VGND are
 connected", worst IR drop **0.230 mV (VPWR), 0.236 mV (VGND)**; a cut
 VPWR rail is refused (2,005 problems). Longest steps: Magic DRC 51 min,
 detailed routing 27 min, post-CTS resizer 4 min, post-GRT resizer 3 min.
+
+### Run 49688109553, 2026-12-16, commit 2be6539 (`multi`: N = 2, 60 MHz, D-068 first try: tile 1's SRAM moved from x 1442.08 to 273.12)
+
+Jobs: `gds` success (**1 h 14 min**), `precheck` success (all ten
+checks), `gl_test` running when this was written, `viewer` success.
+31,289 standard cells (3,212 flops, 6,993 timing-repair buffers) plus two
+SRAMs; standard cells 468,513 um^2: **43.4%**. Setup at 16.667 ns:
+**+10.172 / +8.246 / +2.997 ns** (fast / typical / slow), hold +0.070 /
++0.248 / +0.572 ns, no violation. Routing DRC 0, wire length 1,202,596 um.
+Magic DRC 58,592 (the macros), 52 illegal overlaps (the stripes over the
+OBS band), LVS 0, antenna 0. **Max slew 7** (slow corner: tile 1's SRAM
+`A_ADDR[0,2..7]`, worst `A_ADDR[3]` 1.013 ns against 0.595 ns; fast: 1;
+typical: 3), **max cap 3** (tile 0's `A_DOUT[5]` 0.0677 to 0.0681 pF,
+tile 1's `A_DOUT[10]` 0.0659 to 0.0687 pF and `A_DOUT[2]` 0.0650 pF at
+the fast corner, limit 0.064 pF), max fanout 2. **The move did not fix
+the cause.** In the final DEF (cells assigned to a tile by the
+hierarchical net names on their pins) tile 1's logic sits at a median x
+of **1010 um** (10th to 90th percentile 723 to 1303 um, y median 242 um),
+as in run 49663652464 (986 um) with the SRAM at the other end: the
+placer puts tile 1's logic right of tile 0's (median 354 um, 101 to 785
+um) wherever its SRAM is. `A_ADDR[3]` is driven by a `buf_1`
+(`place3810`) at (915, 166) um, 640 um from the pin at x 394. Tile 0's
+`A_DOUT[5]` drives a repeater (`wire6048`) at (198, 333) um, a 525 um
+first segment.
+
