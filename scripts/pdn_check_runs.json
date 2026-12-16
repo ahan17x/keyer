@@ -6,5 +6,6 @@
  {"run": 49701370194, "note": "N = 2, 60 MHz, D-068 second try: tile 1 SRAM at x 902.56, post-GRT repair (8a32b94)"},
  {"run": 49716131240, "note": "N = 2, 60 MHz, D-076: wire-length repair 150 um on top of the D-068 second try (8a8981f)"},
  {"run": 49712980251, "note": "N = 3, 60 MHz, SRAMs under each tile (138.24, 812.64, 1352.16), post-GRT repair (f0d0c72)"},
- {"run": 49735449935, "note": "s2: N = 2, crossbar v2 (SEMANTICS 0.8), 60 MHz (a165d8c)"}
+ {"run": 49735449935, "note": "s2: N = 2, crossbar v2 (SEMANTICS 0.8), 60 MHz (a165d8c)"},
+ {"run": 49736284785, "note": "N = 3, 60 MHz, SRAMs under each tile, post-GRT repair, D-076 wire length 150 um (bac2338)"}
 ]

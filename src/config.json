@@ -13,7 +13,10 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "PL_TARGET_DENSITY_PCT": 60,
+  "PL_TARGET_DENSITY_PCT": 74,
+  "//": "D-069, D-080: N = 3 (keyer-s0 ran at 67.9% standard-cell utilisation); 74 leaves room over that.",
+  "//": "SYNTH_PARAMETERS sets the top's NCORES: the chip has 3 tiles (D-080); the RTL default is still 2.",
+  "SYNTH_PARAMETERS": ["NCORES=3"],
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
@@ -45,19 +48,23 @@
   "//": "MACROS: one SRAM per tile (D-062); the key is the flattened path tileK.u_tile.u_imem.u_sram (no brackets: D-065). FS (mirrored",
   "//": "about X) puts the macro's Metal2 signal pins on its top edge, facing the logic. x = 3.36 puts the",
   "//": "macro's power columns under the stripe grid below (FP_PDN_*: the example's numbers), as in the",
-  "//": "example. Tile 1 at x = 3.36 + 44.96 * 20 = 902.56, on the same grid, under its own logic (D-068): the placer",
-  "//": "puts tile 1's logic right of tile 0's, median x 986 um with this SRAM at 1442.08 (run 49663652464) and 1010 um",
-  "//": "with it at 273.12 (run 49688109553); both left the address pins driven over 450 to 640 um, 7 slew",
-  "//": "violations each. At 902.56 the macro spans x 902.56 to 1139.36, its pins on the top edge near x 1020.",
+  "//": "example's numbers. Each SRAM under its own tile's logic, on the grid x = 3.36 + 44.96 k (D-068, D-071): in run",
+  "//": "49688139810 (SRAMs at 3.36, 273.12, 542.88) the placer put the logic at median x 259 (tile 0), 950 (tile 1)",
+  "//": "and 1459 (tile 2), and tiles 1 and 2's SRAM inputs were driven over 560 to 800 um: 24 slew violations.",
+  "//": "Now k = 3, 18, 30: x 138.24, 812.64, 1352.16, centres 256.6, 931.0, 1470.6 um.",
   "MACROS": {
     "RM_IHPSG13_1P_256x16_c2_bm_bist": {
       "instances": {
         "tile0.u_tile.u_imem.u_sram": {
-          "location": [3.36, 3.78],
+          "location": [138.24, 3.78],
           "orientation": "FS"
         },
         "tile1.u_tile.u_imem.u_sram": {
-          "location": [902.56, 3.78],
+          "location": [812.64, 3.78],
+          "orientation": "FS"
+        },
+        "tile2.u_tile.u_imem.u_sram": {
+          "location": [1352.16, 3.78],
           "orientation": "FS"
         }
       },
@@ -77,7 +84,9 @@
     "tile0.u_tile.u_imem.u_sram VPWR VGND VDD! VSS!",
     "tile0.u_tile.u_imem.u_sram VPWR VGND VDDARRAY! VSS!",
     "tile1.u_tile.u_imem.u_sram VPWR VGND VDD! VSS!",
-    "tile1.u_tile.u_imem.u_sram VPWR VGND VDDARRAY! VSS!"
+    "tile1.u_tile.u_imem.u_sram VPWR VGND VDDARRAY! VSS!",
+    "tile2.u_tile.u_imem.u_sram VPWR VGND VDD! VSS!",
+    "tile2.u_tile.u_imem.u_sram VPWR VGND VDDARRAY! VSS!"
   ],
   "PDN_CFG": "dir::pdn_cfg.tcl",
   "//": "The example's option: extra VPWR/VGND pairs over the SRAM's bit-cell arrays.",

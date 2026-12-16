@@ -1117,3 +1117,52 @@ source was not opened (the harness uses its attributes `tile_miso`,
   with identical tile synchroniser flops).
 - Spec questions Q39 (XOR on an open-drain owned uio pin never flips), Q40
   (0x76/0x77), Q41 (18.5's "takes the second byte of MCID" at the pins).
+## 2026-12-16, session 11 continued (D-071 unattended: stage 0 lands; stages 1 and 2 built)
+
+- **Stage 0, N = 2** (`multi`): D-076, a 150 um wire-length limit in both
+  design repairs. Run 49716131240 has slew 0, cap 0 and fanout 0, with
+  setup +3.471 ns at the slow corner.
+  - Everything else is green: gds, precheck and gl_test, LVS,
+    pdn_check 49732702839, check_all, and mutation 49663718186 with 0
+    survivors.
+  - D-079 accepts the post-GRT repair and the limit.
+- **Stage 0, N = 3** (`n3`):
+  - Run 49712980251 had each SRAM under its own tile's logic, and slew
+    went to 0 (from 24). Cap was 2, on two SRAM `A_DOUT` pins at 66 fF.
+  - With D-076 added, run 49736284785 passed the whole rule:
+    - slew, cap and fanout 0;
+    - setup +3.306 ns at the slow corner;
+    - 67.9% utilisation and a 2 h 41 min gds job;
+    - pdn_check 49767096011 green;
+    - check 49767096123 green.
+  - **D-080: keyer-s0 is N = 3.** master is fast-forwarded to `n3` and
+    tagged. `info.md` gains the three-core section, and SEMANTICS 16
+    says N = 3.
+- **Stage 1** (`s1`, the 512-word memory, SEMANTICS 0.7):
+  - The model and RTL subagents finished, and the lineage proof is
+    complete (VERIFICATION 6a).
+  - Questions Q36–Q38 were settled. D-077 makes CAP_BUF and REP_BUF
+    byte-wise.
+  - Tests: cocotb 92 at NCORES=3; CAPTURE now allows 1..511 entries.
+  - Run 49718590935 at N = 2 is green: slew, cap and fanout 0, setup
+    +3.034 ns at the slow corner, 45.5%.
+  - pdn_check now reads the macro from each run's own config. It passed
+    on the 512x16 (49743565477).
+  - Mutation 49747979829: 1,327 of 1,327 killed.
+- **Stage 2** (`s2`, crossbar v2, SEMANTICS 0.8):
+  - The RTL subagent's work is merged, with D-078 (Q39–Q41).
+  - Proofs: `formal/lineage.sby`, `enoff.sby` and `xbar.sby` (VERIFICATION
+    6b).
+  - Run 49735449935 at N = 2 is green: setup +3.583 ns at the slow corner,
+    45.3%; pdn_check 49757120247 green.
+  - Mutation 49748015805: 275 of 275 compiled mutants killed (4 don't
+    compile).
+- **Bugs:**
+  - 102: check_all's NCORES=3 clean.
+  - 106: the runner's Microsoft apt 403.
+  - 107 and 108: the stage 2 RTL session.
+  - 109: sby's abc engine on the runner; `formal/run_pdr.sh`.
+  - 110: two slow miter tests get a 900 s limit.
+  - 111: mutate.py's baseline retries a proof that gave no verdict.
+- **Next:** stages 1 and 2 at N = 3. Each branch merges master, then
+  runs gds with the N = 3 placement and the merge rule.

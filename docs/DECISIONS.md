@@ -1882,6 +1882,12 @@ and its verification passes, all by **2026-12-22**. Otherwise stay at
 N = 2. The main line (two cores, CAN, bench prep) does not wait for it.
 The 2026-12-26 time box is unchanged.
 
+D-069, the branch (2026-12-15): `n3` from `multi` at the D-068 commit. `src/config.json`: a third SRAM
+`tile2.u_tile.u_imem.u_sram` at [542.88, 3.78] FS (3.36 + 12 x 44.96, beside tile 1), its two
+`PDN_MACRO_CONNECTIONS` lines, `SYNTH_PARAMETERS` ["NCORES=3"] (Yosys `chparam` on the top; the RTL
+default stays 2 unless N = 3 is adopted, then the rtl subagent changes it), and **`PL_TARGET_DENSITY_PCT`
+60 to 74** (CLAUDE.md asks a DECISIONS entry: N = 3 projects to 64% utilisation, over a target of 60,
+which would stop global placement with GPL-0302; 74 leaves 10 points). On this branch only.
 ## D-070 2026-12-16 Claude, Ahan delegated it: Q23 settled, MISO in the cycle that acts on CS_n high
 
 SEMANTICS 10.1 said MISO is 0 "while CS_n is high as seen through the
@@ -2082,3 +2088,39 @@ post-GRT repair now that the wire-length limit exists. Run 49688109553,
 without either, left cap violations on the SRAM data outputs. No run has
 had the wire-length limit alone, and a run to find out costs 2 h for no
 gain at the merge rule.
+
+## D-080 2026-12-16 Claude, under D-071: keyer-s0 is N = 3
+
+D-071 says stage 0 merges the best of N = 3 (the target) and N = 2 (the
+fallback) that passes the merge rule. Both pass. N = 2 passed in run
+49716131240 (D-079). N = 3 passed in run 49736284785 (branch `n3`,
+commit bac2338).
+
+N = 3's result against each part of the rule:
+- **Setup at three corners, 60 MHz:** +9.150 / +6.953 / +3.306 ns.
+- **Slew and cap:** max slew 0 and max cap 0. Max fanout is 0 as well.
+- **gds, precheck and gl_test:** green. The gds job took 2 h 41 min,
+  under D-071's 5 h bound.
+- **LVS:** 0. The 87,893 Magic items all lie inside the three macros.
+- **pdn_check on that run:** 49767096011 green: 27 shorts against the
+  empty OBS rectangles, both nets connected, worst IR drop 0.361 mV.
+- **Lockstep and formal:** check_all green (`check` 49736284822 at bac2338,
+  49767096123 at 03f897b). It
+  includes the three-tile cocotb run and the N = 3 crossbar proofs.
+- **Mutation:** 49663718186, 0 survivors in `keyer_front`, `keyer_xbar`
+  and the top. N = 3 changes no RTL file from `multi`, only
+  `SYNTH_PARAMETERS` and the placement in `src/config.json`.
+
+The chip is therefore N = 3, at 67.9% utilisation (D-071 dropped D-069's
+65% ceiling). master is fast-forwarded to `n3` and the commit is tagged
+`keyer-s0`. The chip's N comes from `SYNTH_PARAMETERS ["NCORES=3"]`. The
+RTL's default `NCORES` stays 2, which is what the cocotb tests build by
+default. Changing the default would be a src change, needing another
+2 h 41 min run, for an identical netlist. It waits for the next RTL change
+of a stage (Questions for Ahan).
+
+Rejected: N = 2. It has margin (42.8%) but not D-071's target.
+
+What this means for later stages: stages 1 and 2 were hardened at N = 2
+on their branches. Each must now pass the merge rule at N = 3, with this
+placement, before it merges. SIZING.md estimates about 71% with both.
