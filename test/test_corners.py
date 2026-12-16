@@ -107,7 +107,7 @@ async def test_thread1_fifos_from_the_host(dut):
     await ClockCycles(dut.clk, 60)
     assert await spi.read(R_LEVELS, 4) == [0, 0, 0, len(data)]
     assert await spi.read(R_STAT, 1) == [0b100010]            # thread 1 running and blocked on POP
-    await spi.read(R_OUTBOX0, 2)                              # empty: a stale byte, and outbox 1 untouched
+    await spi.read(R_OUTBOX0, 2, stale=True)                  # empty: a stale byte, and outbox 1 untouched
     assert await spi.read(R_LEVELS, 4) == [0, 0, 0, len(data)]
     assert await spi.read(R_OUTBOX1, len(data)) == [b ^ 0xFF for b in data]
     assert await spi.read(R_LEVELS, 4) == [0, 0, 0, 0]
