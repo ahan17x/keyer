@@ -711,3 +711,47 @@ the one 256-word image, ends with `RET`.
 
 
 **Settled 2026-12-16 (D-074):** accepted: the fix to fw/i2c_slave.s (LDI instead of ADDI for the table base) is kept, BUGS 103; D-074 corrects D-072's "existing firmware stays valid".
+## 2026-12-16 (RTL, SEMANTICS v0.7 with D-074)
+
+### Q33. CAP_BUF / REP_BUF written byte by byte, against section 17
+
+10.3 now writes CAP_BUF and REP_BUF byte by byte: byte 0 `base <= {0,
+byte}`, byte 1 `len <= {0, byte}`, byte 2 the two bit 8s. 0.6.1 wrote base
+and length together when byte 1 completed (Q17, "a shorter transaction has
+no effect"). The RTL follows 10.3 (one pulse per byte, with its index; the
+model does the same, `tools/test_imem512.py::test_spi_cap_buf_and_rep_buf_byte_2`).
+Two cases 17 does not exclude then differ from 0.6.1: (a) a one-byte
+CAP_BUF or REP_BUF write sets base in 0.7 and does nothing in 0.6.1;
+(b) a capture that writes, or a replay that reads, the program memory
+between bytes 0 and 1 of a CAP_BUF / REP_BUF write uses the new base in
+0.7 and the old one in 0.6.1. **Proposed** for 17.2: "a CAP_BUF or REP_BUF
+write carries bytes 0 and 1, and is not made while the capture (CAP_BUF)
+or the replay (REP_BUF) is running". `formal/lineage_s1.sh` assumes
+exactly this (A6 in `formal/lineage/gen.py`); `keyerhost` and
+`test/keyer_tb.py` always send both bytes. The alternative, keeping Q17's
+"written together after byte 1" for bytes 0 and 1 in 0.7, contradicts the
+10.3 table and the model, so it is not what the RTL does.
+
+### Q34. Section 13: the RTL names for the byte-level host pulses
+
+13 lists `u_host.pc_we .pc_val .cap_buf_we .cap_buf_val .rep_buf_we
+.rep_buf_val` with the model calls `host_set_pc(tid, pc)` and
+`host_cap_buf(word)` / `host_rep_buf(word)`. In the 0.7 RTL `pc_we` pulses
+for PC byte 0 and byte 1, with the new `u_host.pc_hi` (1: byte 1, bit 0 of
+`pc_val` is PC[8]); `cap_buf_we` / `rep_buf_we` pulse for each of bytes 0
+to 2 with `cap_buf_val` / `rep_buf_val` the byte (8 bits, was {byte 1,
+byte 0}) and the new `u_host.buf_idx` its index. The lockstep harness
+mirrors them with the model's byte methods (`host_pc_byte`,
+`host_cap_buf_byte`, `host_rep_buf_byte`, Q31). **Proposed:** 13 lists
+`pc_hi` and `buf_idx` and names the byte methods.
+
+### Q35. Test images of 512 words
+
+`keyerasm.to_list` now pads to 512 words. A test that loads such an image
+from word 0 transfers words 256 to 511 (outside 17.2) and, through the
+driver, reads ID's version byte (outside 17.3), so the cocotb comparison
+with the 0.6.1 tile (tb.v `LINEAGE`) stops it. The cocotb helpers pass 256
+explicitly (`test/test.py` `IMAGE_WORDS`, `test/test_keyer_n.py`); programs
+that use words 256 and up are in `test/test_s1.py`. Not a spec change;
+noted because a 512-word default is now the normal image for the host
+tools.

@@ -27,25 +27,36 @@ Assertions:
       same address bits 7:0, and on a write address bit 8 = 0 and the same
       data.
 
-Assumptions (the SEMANTICS 17 constraint, written on the 0.7 tile):
+Assumptions (the SEMANTICS 17 constraint as of D-074, written on the 0.7
+tile; each is at most as strong as the text of 17):
   A1  17.1: no instruction completes with a next PC of 256 or more
-      (pc_next[8] = 0 at every commit), and no CALL executes at word 255
-      (its return address would be 256: spec question Q30).
+      (pc_next[8] = 0 at every commit), and no instruction writes an LR of
+      256 or more (no CALL at word 255).
   A2  17.2: a PC0 / PC1 byte-1 write has bit 0 = 0; an IMEM_ADDR byte-1
       write has bit 0 = 0; no IMEM_DATA data byte completes while the
-      address is 256 or more (an IMEM_DATA transfer may end with word 255,
-      which leaves the 0.7 address at 256 and the 0.6.1 one at 0: Q29);
-      a CAP_BUF / REP_BUF byte 2 is 0; the capture and replay engines use
-      the memory port only below word 256 (buffers with base + length <=
-      256).
-  A3  17.3: the host never samples a forbidden byte: after the 0.7 host
-      loads one (the second byte of ID; byte 2 and later of CAP_BUF,
-      REP_BUF, CR_COUNT; the second byte of IMEM_ADDR while its address is
-      256 or more; IMEM_DATA bytes of a word read at 256 or more), no SCK
-      rise is acted on before CS_n rises. Its bit 7 is on MISO in the
-      meantime (10.1, 10.2), which is why P1 masks MISO there (Q31).
+      address is 256 or more (so after a transfer that ends at word 255 the
+      address is written again before IMEM_DATA is used; an IMEM_ADDR read
+      then is covered by A3); a CAP_BUF / REP_BUF byte 2 has bits 1:0 = 0
+      (17.2 excludes byte 2 altogether); the capture and replay engines use
+      the memory port only below word 256 (base + n <= 256, n the entries
+      used).
+  A3  17.3 and the MISO exception: the host never samples a byte 17
+      excludes. After the 0.7 host loads one (the second byte of ID; byte 2
+      and later of CAP_BUF, REP_BUF, CR_COUNT; the second byte of IMEM_ADDR
+      while its address is 256 or more; IMEM_DATA bytes of a word read at
+      256 or more) no SCK rise is acted on before CS_n rises (flag fl). Its
+      bit 7 is on MISO in the meantime (10.1, 10.2), which is why P1 masks
+      MISO while fl is set: "MISO compared where the host samples it".
   A4  17.4: the capture produces at most 255 entries (cap_n[8] = 0).
   A5  a reset (rst_n low) in the first cycle.
+  A6  not in 17 (spec question Q33): 10.3 writes CAP_BUF / REP_BUF byte by
+      byte, 0.6.1 wrote base and length together after byte 1. So a
+      CAP_BUF / REP_BUF write has both bytes 0 and 1 (CS_n does not rise
+      and no other command starts between them), and the engine does not
+      use that base between them (no capture write while CAP_BUF is between
+      bytes 0 and 1, no replay read while REP_BUF is). The monitors wcap /
+      wrep mark that window; there the 0.7 base equals the 0.6.1 host's
+      imem_lo, the byte 0.6.1 will write.
 """
 
 import os
@@ -75,9 +86,17 @@ EXCEPT = {
     "u_host.miso": "fl || {pn} == {po}",
     # 0.7 pulses pc_we for byte 1 too, with pc_hi (bit 8 only); 0.6.1 only for byte 0
     "u_host.pc_we": "{po} == ({pn} & {{2{{!q_u_host_pc_hi}}}})",
+    # 0.7 pulses CAP_BUF / REP_BUF for each of bytes 0 to 2 (10.3); 0.6.1
+    # once, for byte 1, writing base and length together
+    "u_host.cap_buf_we": "{po} == ({pn} && q_u_host_buf_idx == 2'd1)",
+    "u_host.rep_buf_we": "{po} == ({pn} && q_u_host_buf_idx == 2'd1)",
+    # between bytes 0 and 1 (wcap, wrep) 0.7 holds the new base, which 0.6.1
+    # still has in imem_lo
+    "u_cr.cap_base": "wcap ? ({pn} == {{1'b0, q_u_host_imem_lo}}) : ({pn} == {{1'b0, {po}}})",
+    "u_cr.rep_base": "wrep ? ({pn} == {{1'b0, q_u_host_imem_lo}}) : ({pn} == {{1'b0, {po}}})",
 }
 # flops of the 0.7 tile alone (no 0.6.1 counterpart)
-NEW_ONLY = {"u_host.pc_hi", "u_host.cap_buf_hi_we", "u_host.rep_buf_hi_we"}
+NEW_ONLY = {"u_host.pc_hi", "u_host.buf_idx"}
 
 # Helper invariants of the 0.7 tile for the induction (asserted, so proved
 # here too). They are the structural invariants formal/capture_props.sv
@@ -101,6 +120,31 @@ HELPERS = [
     # 0, and the IMEM_DATA write a byte starts is not next to another byte
     "!pn_u_host_byte_done || pn_u_host_bitcnt == 3'd0",
     "!pn_u_host_imem_we || !pn_u_host_byte_done",
+    # a CAP_BUF / REP_BUF byte-0 pulse carries the byte imem_lo took
+    "!((pn_u_host_cap_buf_we || pn_u_host_rep_buf_we) && q_u_host_buf_idx == 2'd0) || pn_u_host_wdata_q == pn_u_host_imem_lo",
+    "!(pn_u_host_cap_buf_we || pn_u_host_rep_buf_we) || !pn_u_host_byte_done",
+    "q_u_host_buf_idx != 2'd3",
+    "!pn_u_host_imem_hi || pn_u_host_reg_sel == 7'h05",
+    # a byte-1 pulse comes inside the window its byte-0 pulse opened
+    "!(pn_u_host_cap_buf_we && q_u_host_buf_idx == 2'd1) || wcap",
+    "!(pn_u_host_rep_buf_we && q_u_host_buf_idx == 2'd1) || wrep",
+    "!(wcap && wrep)",
+    # a pulse comes in the cycle after its byte, inside its write
+    # (byte_idx has moved on to the next byte, or CS_n high has cleared it)
+    "!pn_u_host_cap_buf_we || (pn_u_host_is_write && pn_u_host_reg_sel == 7'h13 && "
+    "(pn_u_host_byte_idx == {6'd0, q_u_host_buf_idx} + 8'd2 || pn_u_host_byte_idx == 8'd0))",
+    "!pn_u_host_rep_buf_we || (pn_u_host_is_write && pn_u_host_reg_sel == 7'h15 && "
+    "(pn_u_host_byte_idx == {6'd0, q_u_host_buf_idx} + 8'd2 || pn_u_host_byte_idx == 8'd0))",
+    # and conversely: during data byte 1 of such a write the window is open
+    "!(pn_u_host_is_write && pn_u_host_reg_sel == 7'h13 && pn_u_host_byte_idx == 8'd2) || wcap || "
+    "(pn_u_host_cap_buf_we && q_u_host_buf_idx == 2'd0)",
+    "!(pn_u_host_is_write && pn_u_host_reg_sel == 7'h15 && pn_u_host_byte_idx == 8'd2) || wrep || "
+    "(pn_u_host_rep_buf_we && q_u_host_buf_idx == 2'd0)",
+    # the window lies inside its CAP_BUF / REP_BUF write, during data byte 1
+    "!wcap || (pn_u_host_is_write && pn_u_host_reg_sel == 7'h13 && (pn_u_host_byte_idx == 8'd2 || "
+    "(pn_u_host_byte_idx == 8'd3 && pn_u_host_cap_buf_we && q_u_host_buf_idx == 2'd1)))",
+    "!wrep || (pn_u_host_is_write && pn_u_host_reg_sel == 7'h15 && (pn_u_host_byte_idx == 8'd2 || "
+    "(pn_u_host_byte_idx == 8'd3 && pn_u_host_rep_buf_we && q_u_host_buf_idx == 2'd1)))",
 ]
 
 # probes of the 0.7 tile for the assumptions and monitors: name -> width
@@ -110,7 +154,8 @@ NPROBE = {
     "u_host.pc_we": 2, "u_host.pc_hi": 1, "u_host.pc_val": 8, "u_host.data_done": 1,
     "u_host.is_write": 1, "u_host.reg_sel": 7, "u_host.data_idx": 8, "u_host.rx_byte": 8,
     "u_host.imem_addr_q": 9, "u_host.byte_done": 1, "u_host.cmd_phase": 1,
-    "u_host.cap_buf_hi_we": 1, "u_host.rep_buf_hi_we": 1, "u_host.buf_hi_val": 2,
+    "u_host.cap_buf_we": 1, "u_host.rep_buf_we": 1, "u_host.buf_idx": 2,
+    "u_host.cap_buf_val": 8, "u_host.imem_lo": 8, "u_host.cmd_done": 1, "u_cr.cap_wr": 1,
     "u_host.sck_fall": 1, "u_host.sck_rise": 1, "u_host.load_pending": 1,
     "u_host.byte_idx": 8, "u_host.active": 1, "u_host.imem_re": 1, "u_host.imem_re_d": 1,
     "u_cr.mem_we": 1, "u_cr.mem_re": 1, "u_cr.mem_addr": 9, "u_cr.cap_n": 9,
@@ -194,6 +239,9 @@ def main():
     w("    reg f_past_valid = 1'b0;")
     w("    always @(posedge clk) f_past_valid <= 1'b1;")
     w("    always @(*) if (!f_past_valid) assume(!rst_n);                 // A5")
+    w("    // the miter's own registers start at 0 (an induction step may start")
+    w("    // from a state with f_past_valid = 0; this ties it to the initial state)")
+    w("    always @(*) if (!f_past_valid) assert(!wcap && !wrep && !poison && !fl && !rpoison);")
     w("")
     w("    // ---- shared program memory (one-cycle registered read, A_REN = ~we) ----")
     w("    reg [15:0] smem [0:511];")
@@ -210,6 +258,7 @@ def main():
     w("")
     w("    // ---- monitors ----")
     w("    reg poison = 1'b0, fl = 1'b0;   // poison: imem_rd_q holds a word read at 256+ (0.7)")
+    w("    reg wcap = 1'b0, wrep = 1'b0;   // CAP_BUF / REP_BUF byte 0 written, byte 1 not yet")
     w("    wire [6:0] h_reg = %s;" % np["u_host.reg_sel"])
     w("    wire [7:0] h_idx = %s;" % np["u_host.byte_idx"])
     w("    wire       h_a8  = %s[8];" % np["u_host.imem_addr_q"])
@@ -220,6 +269,11 @@ def main():
     w("    always @(posedge clk) begin")
     w("        if (!rst_n) poison <= 1'b0;")
     w("        else if (%s) poison <= rpoison;" % np["u_host.imem_re_d"])
+    w("        if (!rst_n) begin wcap <= 1'b0; wrep <= 1'b0; end")
+    w("        else begin")
+    w("            if (%s) wcap <= (%s == 2'd0);" % (np["u_host.cap_buf_we"], np["u_host.buf_idx"]))
+    w("            if (%s) wrep <= (%s == 2'd0);" % (np["u_host.rep_buf_we"], np["u_host.buf_idx"]))
+    w("        end")
     w("        if (!rst_n || !%s) fl <= 1'b0;" % np["u_host.active"])
     w("        else if (%s && %s && forb) fl <= 1'b1;" % (np["u_host.sck_fall"], np["u_host.load_pending"]))
     w("    end")
@@ -232,8 +286,16 @@ def main():
     w("        assume(!(%s && %s && h_reg == 7'h04 && %s == 8'd1 && %s[0]));" % (
         np["u_host.data_done"], np["u_host.is_write"], np["u_host.data_idx"], np["u_host.rx_byte"]))
     w("        assume(!(h_a8 && h_reg == 7'h05 && %s && !%s));" % (np["u_host.byte_done"], np["u_host.cmd_phase"]))
-    w("        assume(!((%s || %s) && %s != 2'd0));" % (
-        np["u_host.cap_buf_hi_we"], np["u_host.rep_buf_hi_we"], np["u_host.buf_hi_val"]))
+    w("        assume(!((%s || %s) && %s == 2'd2 && %s[1:0] != 2'd0));" % (
+        np["u_host.cap_buf_we"], np["u_host.rep_buf_we"], np["u_host.buf_idx"], np["u_host.cap_buf_val"]))
+    w("        // A6 (Q33): a CAP_BUF / REP_BUF write has bytes 0 and 1, and the")
+    w("        // engine does not use that base between them")
+    w("        assume(!((wcap || wrep) && (%s || !%s)));" % (np["u_host.cmd_done"], np["u_host.active"]))
+    w("        assume(!((%s || %s) && %s == 2'd0 && (%s == 8'd0 || !%s)));" % (
+        np["u_host.cap_buf_we"], np["u_host.rep_buf_we"], np["u_host.buf_idx"], np["u_host.byte_idx"],
+        np["u_host.active"]))
+    w("        assume(!(wcap && (%s || %s) && %s));" % (np["u_cr.mem_we"], np["u_cr.mem_re"], np["u_cr.cap_wr"]))
+    w("        assume(!(wrep && (%s || %s) && !%s));" % (np["u_cr.mem_we"], np["u_cr.mem_re"], np["u_cr.cap_wr"]))
     w("        assume(!((%s || %s) && %s[8]));" % (np["u_cr.mem_we"], np["u_cr.mem_re"], np["u_cr.mem_addr"]))
     w("        assume(!(fl && %s));" % np["u_host.sck_rise"])
     w("        assume(!%s[8]);" % np["u_cr.cap_n"])

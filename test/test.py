@@ -40,17 +40,24 @@ GL = os.environ.get("GATES") == "yes"
 CLK_HZ = 50_000_000
 
 
+# Images are 256 words, as the tests were written for: keyerasm.to_list pads
+# to the 512-word memory of SEMANTICS 0.7 by default, and loading words 256
+# to 511 would leave the lineage constraint (17.2) the tb.v comparison with
+# the 0.6.1 tile checks. Programs that use words 256+ are in test_s1.py.
+IMAGE_WORDS = 256
+
+
 def fw(name, symbols=None, clk_hz=CLK_HZ):
     sy = {"CLK_HZ": clk_hz}
     sy.update(symbols or {})
     with open(os.path.join(FW, name)) as f:
         words, syms, _ = keyerasm.assemble(f.read(), symbols=sy)
-    return keyerasm.to_list(words), syms
+    return keyerasm.to_list(words, IMAGE_WORDS), syms
 
 
 def asm(src, symbols=None):
     words, syms, _ = keyerasm.assemble(src, symbols=symbols)
-    return keyerasm.to_list(words), syms
+    return keyerasm.to_list(words, IMAGE_WORDS), syms
 
 
 def fw_merge(*parts, clk_hz=CLK_HZ):
@@ -65,7 +72,7 @@ def fw_merge(*parts, clk_hz=CLK_HZ):
         assert not (set(words) & set(image)), "firmware images overlap"
         image.update(words)
         allsyms.update(syms)
-    return keyerasm.to_list(image), allsyms
+    return keyerasm.to_list(image, IMAGE_WORDS), allsyms
 
 
 class EdgeLog:

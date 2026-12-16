@@ -330,8 +330,7 @@ class Lockstep:
                     rep_buf_we=ival(h.rep_buf_we), rep_buf_val=ival(h.rep_buf_val),
                     run_val=ival(h.run_val), rst_pulse=ival(h.rst_pulse),
                     pc_we=ival(h.pc_we), pc_val=ival(h.pc_val), pc_hi=ival(h.pc_hi),
-                    cap_buf_hi_we=ival(h.cap_buf_hi_we), rep_buf_hi_we=ival(h.rep_buf_hi_we),
-                    buf_hi_val=ival(h.buf_hi_val),
+                    buf_idx=ival(h.buf_idx),
                     inbox_push=ival(h.inbox_push), inbox_wdata=ival(h.inbox_wdata),
                     outbox_pop=ival(h.outbox_pop), pinmode_we=ival(h.pinmode_we),
                     pinmode_val=ival(h.pinmode_val), fifo_clr=ival(h.fifo_clr))
@@ -348,11 +347,9 @@ class Lockstep:
                 m.threads[t].soft_reset()
             if s["pc_we"] & (1 << t):
                 # byte 0: PC <= {0, byte}; byte 1 (pc_hi): PC[8] <= bit 0 (SEMANTICS
-                # 10.3). The model ignores it while the thread runs, as the RTL does.
-                if s["pc_hi"]:
-                    m.host_set_pc(t, (m.threads[t].pc & 0xFF) | ((s["pc_val"] & 1) << 8))
-                else:
-                    m.host_set_pc(t, s["pc_val"])
+                # 10.3), through the model's byte method (docs/spec-questions.md
+                # Q31). The model ignores it while the thread runs, as the RTL does.
+                m.host_pc_byte(t, 1 if s["pc_hi"] else 0, s["pc_val"])
             if s["inbox_push"] & (1 << t):
                 m.host_inbox_push(t, s["inbox_wdata"])
             if s["outbox_pop"] & (1 << t):
@@ -363,21 +360,15 @@ class Lockstep:
             m.host_fifo_clear(s["fifo_clr"])
         if s["cap_cfg_we"]:
             m.host_cap_cfg(s["cap_cfg_val"])
+        # CAP_BUF / REP_BUF (SEMANTICS 0.7, 10.3): one pulse per data byte 0 to
+        # 2 with its index, mirrored through the model's byte methods
+        # (spec-questions Q31; section 13 names only host_cap_buf(word))
         if s["cap_buf_we"]:
-            m.host_cap_buf(s["cap_buf_val"])
+            m.host_cap_buf_byte(s["buf_idx"], s["cap_buf_val"])
         if s["rep_cfg_we"]:
             m.host_rep_cfg(s["rep_cfg_val"])
         if s["rep_buf_we"]:
-            m.host_rep_buf(s["rep_buf_val"])
-        # CAP_BUF / REP_BUF byte 2 (SEMANTICS 0.7): bit 0 base[8], bit 1 len[8].
-        # Section 13 names no model call for it, so the harness sets the
-        # engine attributes section 13 does name (spec question Q28).
-        for hi_we, base, length in (("cap_buf_hi_we", "cap_base", "cap_len"),
-                                    ("rep_buf_hi_we", "rep_base", "rep_len")):
-            if s[hi_we]:
-                v = s["buf_hi_val"]
-                setattr(m.cr, base, (getattr(m.cr, base) & 0xFF) | ((v & 1) << 8))
-                setattr(m.cr, length, (getattr(m.cr, length) & 0xFF) | (((v >> 1) & 1) << 8))
+            m.host_rep_buf_byte(s["buf_idx"], s["rep_buf_val"])
         if s["cr_ctrl_we"]:
             m.host_cr_ctrl(s["cr_ctrl_val"])
 

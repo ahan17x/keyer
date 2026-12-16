@@ -200,7 +200,7 @@ async def test_n_front_end_lockstep(dut):
     l:  inc r1
         jmp l
     """)
-    prog = keyerasm.to_list(words)
+    prog = keyerasm.to_list(words, 256)
 
     async def host():
         mcid = await spi.read(R_MCID, 3)
@@ -242,7 +242,7 @@ async def can_exchange(dut, ta, tb, side=None, dump_name=None):
         lsn.on_cycle.append(side.on_cycle)
     with open(os.path.join(FW, "can.s")) as f:
         words, syms, _ = keyerasm.assemble(f.read(), symbols={"CLK_HZ": 50_000_000})
-    prog = keyerasm.to_list(words)
+    prog = keyerasm.to_list(words, 256)
     bit, sample = syms["CAN_BIT"] * syms["CAN_DIV"], syms["CAN_SP"] * syms["CAN_DIV"]
     a, b = (0x244, b"\x01\x02\x03"), (0x245, b"\xAA")
     both = (1 << ta) | (1 << tb)
@@ -364,9 +364,9 @@ async def test_n_i2c_pair_lockstep(dut):
 
     async def host():
         await spi.write(R_CORESEL, [0b01])
-        await spi.load_program(keyerasm.to_list(mw))
+        await spi.load_program(keyerasm.to_list(mw, 256))
         await spi.write(R_CORESEL, [0b10])
-        await spi.load_program(keyerasm.to_list(sw))
+        await spi.load_program(keyerasm.to_list(sw, 256))
         await spi.load_program(twords, base=ssyms["TABLE"])
         await spi.write(R_CORESEL, [0b01])
         own = [0b01] * 14
@@ -477,9 +477,9 @@ async def test_n3_front_end_lockstep(dut):
         assert await spi.read(R_ID, 1) == [keyersim_n.ID_BYTE]
 
         await spi.write(R_CORESEL, [0b011])
-        await spi.load_program(keyerasm.to_list(w01))    # tiles 0 and 1
+        await spi.load_program(keyerasm.to_list(w01, 256))    # tiles 0 and 1
         await spi.write(R_CORESEL, [0b100])
-        await spi.load_program(keyerasm.to_list(w2))     # tile 2
+        await spi.load_program(keyerasm.to_list(w2, 256))     # tile 2
         await spi.set_pc(1, s2["irqt"])
         await spi.write(R_IRQEN, [0x02])                 # outbox 1 non-empty
         await spi.write(R_CORESEL, [0b001])
@@ -560,7 +560,7 @@ async def test_n3_can_tiles_0_2_uart_tile_1(dut):
 
         async def load(self, spi):
             await spi.write(R_CORESEL, [0b010])
-            await spi.load_program(keyerasm.to_list(uw))
+            await spi.load_program(keyerasm.to_list(uw, 256))
             await spi.set_pc(1, us["rx_init"])
             await spi.write(R_INBOX0, data)
 

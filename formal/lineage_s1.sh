@@ -1,5 +1,5 @@
 #!/bin/bash
-# SEMANTICS 17 (D-072): the 0.7 tile (src/) against the 0.6.1 tile
+# SEMANTICS 17 (D-072, D-074): the 0.7 tile (src/) against the 0.6.1 tile
 # (formal/legacy_s0/, branch multi renamed keyer_s0_*) on the same inputs,
 # under the lineage constraint written as assumptions on the 0.7 tile.
 # formal/lineage/gen.py builds the miter and states what is assumed and
@@ -8,7 +8,7 @@
 #   formal/lineage_s1.sh [bmc|prove|all|selftest]     (default all)
 #
 # bmc:   bounded model check from reset, LINEAGE_BMC_DEPTH cycles (default 24)
-# prove: k-induction, LINEAGE_K steps (default 2): with the state
+# prove: k-induction, LINEAGE_K steps (default 1): with the state
 #        correspondence as the invariant, an unbounded proof
 # selftest: the prove task on two mutated copies of the 0.7 sources, each a
 #        difference inside the constraint (RDLR returns bit 9 set; PC0's
@@ -25,7 +25,7 @@ ROOT=$(cd .. && pwd)
 B=lineage/build
 WHAT=${1:-all}
 BMC=${LINEAGE_BMC_DEPTH:-24}
-K=${LINEAGE_K:-2}
+K=${LINEAGE_K:-1}
 if command -v yowasp-sby >/dev/null 2>&1; then SBY=yowasp-sby
 elif command -v sby >/dev/null 2>&1; then SBY=sby
 else echo "lineage: no sby"; exit 2; fi
