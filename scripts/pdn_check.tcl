@@ -4,9 +4,10 @@
 #   PDN_CHECK_ODB   the run's final ODB (read only)
 #   PDN_CHECK_MODE  check: print every macro instance and run PSM's
 #                         check_power_grid on VPWR and VGND (pass 1)
-#                   swap:  read PDN_CHECK_LEF (the macro LEF without the
-#                         waived OBS rectangles) as a new library, swap
-#                         every instance of PDN_CHECK_MACRO to it and write
+#                   swap:  read PDN_CHECK_LEF (each macro LEF without the
+#                         waived OBS rectangles; a list, as PDN_CHECK_MACRO)
+#                         as new libraries, swap every instance of each
+#                         PDN_CHECK_MACRO to its copy and write
 #                         PDN_CHECK_OUT (pass 2's input; nothing else changes)
 #                   break: as swap, then delete one via of VPWR's special
 #                         wiring (the check's own test: pass 2 must fail)
@@ -34,21 +35,27 @@ switch $::env(PDN_CHECK_MODE) {
         }
     }
     swap - break {
-        set macro $::env(PDN_CHECK_MACRO)
-        read_lef -library $::env(PDN_CHECK_LEF)
-        set lib [[ord::get_db] findLib [file rootname [file tail $::env(PDN_CHECK_LEF)]]]
-        if {$lib eq "NULL" || $lib eq ""} { error "PDN_CHECK: the stripped LEF did not load as a library" }
-        set new [$lib findMaster $macro]
-        if {$new eq "NULL" || $new eq ""} { error "PDN_CHECK: $macro not in the stripped LEF" }
-        set n 0
-        foreach inst [$block getInsts] {
-            if {[[$inst getMaster] getName] eq $macro} {
-                if {![$inst swapMaster $new]} { error "PDN_CHECK: swapMaster failed on [$inst getName]" }
-                incr n
-            }
+        # PDN_CHECK_MACRO and PDN_CHECK_LEF are lists in the same order, one
+        # entry per SRAM type (the hybrid of D-083 has two)
+        if {[llength $::env(PDN_CHECK_MACRO)] != [llength $::env(PDN_CHECK_LEF)]} {
+            error "PDN_CHECK: one stripped LEF per macro"
         }
-        puts "PDN_CHECK swapped $n instances of $macro to the stripped LEF"
-        if {$n == 0} { error "PDN_CHECK: no instance of $macro" }
+        foreach macro $::env(PDN_CHECK_MACRO) lef $::env(PDN_CHECK_LEF) {
+            read_lef -library $lef
+            set lib [[ord::get_db] findLib [file rootname [file tail $lef]]]
+            if {$lib eq "NULL" || $lib eq ""} { error "PDN_CHECK: the stripped LEF $lef did not load as a library" }
+            set new [$lib findMaster $macro]
+            if {$new eq "NULL" || $new eq ""} { error "PDN_CHECK: $macro not in the stripped LEF" }
+            set n 0
+            foreach inst [$block getInsts] {
+                if {[[$inst getMaster] getName] eq $macro} {
+                    if {![$inst swapMaster $new]} { error "PDN_CHECK: swapMaster failed on [$inst getName]" }
+                    incr n
+                }
+            }
+            puts "PDN_CHECK swapped $n instances of $macro to the stripped LEF"
+            if {$n == 0} { error "PDN_CHECK: no instance of $macro" }
+        }
         if {$::env(PDN_CHECK_MODE) eq "break"} {
             # cut one standard-cell row's VPWR rail off the grid: delete
             # every via that touches the Metal1 rail nearest the die's middle
