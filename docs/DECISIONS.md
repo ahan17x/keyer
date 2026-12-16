@@ -2071,27 +2071,3 @@ Rejected: N = 2. It has margin (42.8%) but not D-071's target.
 What this means for later stages: stages 1 and 2 were hardened at N = 2
 on their branches. Each must now pass the merge rule at N = 3, with this
 placement, before it merges. SIZING.md estimates about 71% with both.
-
-## D-081 2026-12-16 Ahan, recorded by Claude (firmware session): the held-out draw by a public beacon
-
-Ahan's instruction to the firmware session: the dice draw of
-`docs/heldout.md` section 2 was never made, and it is replaced before any
-pool protocol is touched. `docs/catalogue.md` holds the replacement. It
-names drand's quicknet chain and round 34880212 (2026-12-16 18:00:00
-UTC), more than an hour after the push. It gives the exact algorithm from
-the round's value to an order of the 45 pool numbers: sort by
-SHA-256("keyer-catalogue|R|n"). It also records a prediction made before
-the draw: 34 of 45 pass. The whole pool is worked in that order; the first
-five also get heldout.md's section 3 rules.
-
-Why: anyone can fetch and verify a beacon value. A recorded die roll can
-be checked only by trusting the recording.
-
-Rejected:
-- The dice, for that reason.
-- NIST's beacon (one operator) and drand's `default` chain (chained, 30 s
-  rounds). Either would do. quicknet is unchained, so the round's value
-  depends only on the round number and the group key, and a halt cannot
-  change it.
-- An order by a seeded PRNG (Python's `random`): it depends on the
-  library's version. SHA-256 per pool number does not.

@@ -151,7 +151,7 @@ recomputes the numbers from the rolls and logs both.
 ## 4. Results
 
 Draw: section 2's dice draw was never made and is replaced by `docs/catalogue.md`
-(D-081, 2026-12-16): drand quicknet round 34880212. The order is recorded there.
+(F-001 in `docs/FACTORY_LOG.md`, 2026-12-16): drand quicknet round 34880212. The order is recorded there.
 
 | Order | Pool no. | Decoder | Firmware | Model | sigrok test | RTL cocotb | FPGA + AD3 | Tag | Result | Time |
 |---|---|---|---|---|---|---|---|---|---|---|

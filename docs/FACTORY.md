@@ -1,18 +1,39 @@
 # The protocol factory (firmware session, branch `fw`)
 
 How Keyer's protocol count grows with firmware only, on `keyer-s0` (three
-cores, 256 words each, 60 MHz). The draw is in `docs/catalogue.md` (D-081),
+cores, 256 words each, 60 MHz). The draw is in `docs/catalogue.md` (F-001),
 the results table is `docs/PROTOCOLS.md`, and the rules come from the
-firmware session's brief (WORKLOG 2026-12-16).
+firmware session's brief and Ahan's answers. This session's decisions
+(F-), bugs (FB-) and worklog are in `docs/FACTORY_LOG.md`. Its external
+facts are in `docs/FACTS_PROTOCOLS.md`.
+
+## Fail reasons (F-004; the hardware session reads this on 2026-12-20)
+
+One reason per failed protocol, from the fixed list. Tier 1 is the pool;
+tiers 2 and 3 are counted separately.
+
+```
+Reason   Meaning                                         Tier 1  Tier 2  Tier 3
+memory   does not fit 256 words                               0       0       0
+rate     bit time too short for firmware                      0       0       0
+crc      needs a CRC the hardware lacks                       0       0       0
+coding   line code or clock recovery the hardware lacks       0       0       0
+pins     needs pins Keyer does not have                       0       0       0
+judge    the decoder cannot judge it                          0       0       0
+other    none of these (the row in PROTOCOLS.md says why)     0       0       0
+Fails                                                         0       0       0
+Passes                                                        0       0       0
+```
 
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-16 15:45 UTC
+Updated:  2026-12-16 17:05 UTC
 Draw:     pushed 15:17 UTC (fw, 9fc5365); drand quicknet round 34880212 at 18:00 UTC
 Pool:     0 of 45 attempted; prediction 34 pass
 Tier 2:   not started (stacked decoders), then outside-sigrok protocols
 Harness:  tools/proto_judge.py, scripts/factory_sandbox.sh; judges in tools/judges/
+Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002)
 Targets:  first five 12-19; pool attempted 12-30; 70 own firmware 01-10
 Blockers: none
 ```
@@ -23,9 +44,10 @@ Blockers: none
    reads sigrok's decoder at the pinned commit (`scripts/sigrok_decoders.sh`),
    fetches the protocol's primary sources and writes:
    - `TASK.md`, the one-page task sheet for the writer. It gives the facts
-     with their FACTS ids, the role Keyer plays, the pins, the host
+     with their fact ids, the role Keyer plays, the pins, the host
      interface (inbox and outbox bytes), the rate, and the clock rules.
-   - The FACTS rows: fact ids `K<order>.<n>`, sources `SK<order>.<n>`.
+   - The facts rows for `docs/FACTS_PROTOCOLS.md`: fact ids `K<order>.<n>`,
+     sources `SK<order>.<n>`.
    - The hidden judge, `tools/judges/test_judge_<id>.py`. It runs the
      firmware on the golden model through `tools/proto_judge.py` at 60 MHz,
      sends the recorded pads to sigrok's decoder, and compares the decoded
@@ -42,8 +64,9 @@ Blockers: none
    Receivers are judged against the judge's own stimulus, or against a
    transmitter on another core.
 2. **Firmware** (one fresh subagent, the *writer*, blind). Its sandbox
-   (`scripts/factory_sandbox.sh`) holds only `isa.md`, the assembler, the
-   simulator and `TASK.md`. It sees no `fw/`, no other protocol's work, no
+   (`scripts/factory_sandbox.sh`) holds only the chip's manual (`isa.md`,
+   and the programmer guides `SERIALIZER.md` and `CAPTURE.md`, F-002), the
+   assembler, the simulator and `TASK.md`. It does not hold SEMANTICS.md. It sees no `fw/`, no other protocol's work, no
    decoder and no judge. The sandbox's simulator logs every process that
    loads it: that count is "runs" in PROTOCOLS.md.
 3. **Hand-in.** The session runs the judge on the hand-in
@@ -53,7 +76,9 @@ Blockers: none
    writer gets at most three hand-ins (Questions, below).
 4. **Commit**, one per protocol: the firmware (`fw/<id>.s`, or
    `fw/fail/<id>.s` with the judge marked xfail and the reason), the judge,
-   the FACTS rows, the PROTOCOLS.md row, a WORKLOG line. The `protocols`
+   the facts rows (FACTS_PROTOCOLS.md), the PROTOCOLS.md row (with the
+   reason for a fail, F-004, and the clock it was judged at, F-005), a line
+   in FACTORY_LOG.md's worklog and the tally above. The `protocols`
    workflow runs every judge on push. Each protocol's RTL cocotb run is
    in a nightly job.
 5. **The first five** also get heldout.md section 3: the protocol model,
@@ -74,11 +99,14 @@ the judge writer of protocol k + 1 runs.
 > commit, in `{decoders}/{id}/` (read all of it). The harness is
 > `{repo}/tools/proto_judge.py` (read all of it; an example judge is
 > `{repo}/tools/judges/test_judge_uart.py`, the reference judge for the existing UART transmitter). Do not read `{repo}/fw/` or any
-> other protocol's judge. Work in `{J}`.
+> other protocol's judge. Work in `{J}`. The firmware writer will have
+> `docs/isa.md`, `docs/SERIALIZER.md` and `docs/CAPTURE.md` (the chip's
+> manual: read them for what the hardware can do), the assembler, the
+> simulator and your TASK.md, nothing else.
 >
 > 1. Fetch the protocol's primary sources with curl into `{J}/fetch/`
 >    (datasheets, the standard, the decoder's own references). Record each
->    as a FACTS source row `SK{order}.<n>` (document, URL, sha256 prefix,
+>    as a source row `SK{order}.<n>` (document, URL, sha256 prefix,
 >    "fetched 2026-12-xx") and each fact used as a row `K{order}.<n>` (fact,
 >    used at, source, a short quote of at most 15 words, status) in
 >    `{J}/facts.md`. A fact with no primary source you could fetch is
@@ -91,6 +119,11 @@ the judge writer of protocol k + 1 runs.
 >    60 and 50 MHz (a thread runs one instruction every 2 cycles; a pin
 >    edge per `WAITD` tick). If no standard rate fits, say so: the protocol
 >    is then judged at its standard rate and fails.
+> 2a. A protocol too slow to simulate at 60 MHz in a few minutes (one
+>    frame lasting seconds or more) may be judged at a lower `CLK_HZ`
+>    (for example 1 MHz): the firmware derives every delay from `CLK_HZ`,
+>    so the wire timing stays the protocol's real timing. Say which clock
+>    in TASK.md and report.md; `_fits` still checks 60 and 50 MHz.
 > 3. Write `{J}/TASK.md`, at most 80 lines. It is all the writer gets
 >    besides isa.md, the assembler and the simulator. Include the facts with
 >    their ids, the role, the pins (isa.md pin indices: uio, ui3 to ui7,
@@ -136,8 +169,13 @@ the judge writer of protocol k + 1 runs.
 >    the firmware tests must fail with a clear message because `{fw}` does
 >    not exist yet.
 > {model}
-> 5. Write `{J}/report.md`: the role, pins, rate and why; what was fetched;
->    what is unverified; doubts about whether the protocol fits Keyer.
+> 5. Write `{J}/report.md`: the role, pins, rate, the clock the judge runs
+>    at, and why; what was fetched; what is unverified; doubts about
+>    whether the protocol fits Keyer. If you expect it cannot pass on this
+>    chip, give the one reason from this list: memory (does not fit 256
+>    words), rate (bit time too short for firmware), crc (needs a CRC the
+>    hardware lacks), coding (line code or clock recovery the hardware
+>    lacks), pins, judge (the decoder cannot judge it), other.
 >
 > Do not write the firmware. Do not commit. Answer with a summary of
 > `report.md`.
@@ -150,7 +188,9 @@ firmware against it as well as against sigrok."*
 ### Writer
 
 > You write Keyer firmware for one protocol. Everything you may read is in
-> `{S}`: `TASK.md` (the task), `isa.md` (the processor), and `tools/`
+> `{S}`: `TASK.md` (the task), `isa.md` (the processor), `SERIALIZER.md`
+> and `CAPTURE.md` (the programmer guides to its serializer and capture
+> engine; where they cite other files, those are not given), and `tools/`
 > (the assembler `keyerasm.py` with its `--check-timing`, and the
 > cycle-exact simulator `keyersim.py`, class `Machine`). Read no other file
 > on this machine, use no network, and do not use sigrok. Do not look for
@@ -172,18 +212,17 @@ firmware against it as well as against sigrok."*
 
 ## Questions for Ahan
 
-Each has the default taken, and the session proceeds on the default.
+Open: none. Each question gets the default taken, and the session goes
+on with it until Ahan answers.
 
-- **Hand-ins per protocol.** Default: a writer gets up to three hand-ins.
-  After a failing one it is told the failing check's name and message,
-  never the judge's code. Every hand-in counts in PROTOCOLS.md (the
-  "hand-ins" column), and a pass on the third is still a pass.
-- **What the writer may read.** Default: only isa.md, the assembler, the
-  simulator and TASK.md, as the brief says. That leaves out
-  `docs/SERIALIZER.md` and `docs/SEMANTICS.md`, so the writer cannot
-  configure the serializer: isa.md names `SERCFG` but not its
-  configuration byte. Protocols that need the serializer's speed may
-  fail. Say if SERIALIZER.md should join the sandbox.
-- **Failed protocols.** Default: the last hand-in is committed under
-  `fw/fail/`, and its judge is marked xfail with the reason, so the fail
-  can be reproduced. It is not counted as a protocol.
+Answered 2026-12-16 (FACTORY_LOG.md F-002 to F-006):
+- What the writer may read: isa.md, SERIALIZER.md and CAPTURE.md (the
+  manual). SEMANTICS.md and fw/ stay out.
+- Hand-ins: up to three. Failed protocols: the last hand-in goes in
+  `fw/fail/` with an xfail judge.
+- Numbering: the session's own files and series (F-, FB-,
+  FACTS_PROTOCOLS.md).
+- Fail reasons from a fixed list, tallied above.
+- Slow protocols may be judged at a lower CLK_HZ, with real wire timing.
+- The first five need FPGA runs. Their wiring is in BENCH.md once the
+  five are known.

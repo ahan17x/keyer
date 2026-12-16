@@ -1,5 +1,5 @@
 """The shared harness of the protocol catalogue's judges (docs/FACTORY.md,
-docs/catalogue.md, D-081).
+docs/catalogue.md, F-001).
 
 A judge is a pytest file in tools/judges/ that the firmware's writer never
 sees. It runs the firmware on the golden model (tools/keyersim.py), records

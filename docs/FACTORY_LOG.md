@@ -1,0 +1,196 @@
+# Factory log: the firmware session's decisions, bugs and worklog
+
+The firmware session (branch `fw`, `docs/FACTORY.md`) keeps its own
+records here, so it never edits the hardware session's files (F-003).
+They follow CLAUDE.md's rules for `DECISIONS.md`, `BUGS.md` and
+`WORKLOG.md`: decisions are append-only and numbered, with the
+alternatives rejected, and reversing one is a new entry. Every bug,
+including those in judges, models and tools, gets its date, module,
+symptom, root cause, what found it and what now covers it. The worklog
+has one dated entry per session, newest at the bottom.
+
+External facts are in `docs/FACTS_PROTOCOLS.md`.
+
+## Decisions
+
+### F-001 2026-12-16 Ahan, recorded by Claude (firmware session): the held-out draw by a public beacon
+
+This was D-081 on branch `fw` (commit 9fc5365) until F-003 renumbered it.
+
+Ahan's instruction to the firmware session: the dice draw of
+`docs/heldout.md` section 2 was never made, and it must be replaced
+before any pool protocol is touched. `docs/catalogue.md` holds the
+replacement:
+
+- It names drand's quicknet chain and round 34880212 (2026-12-16
+  18:00:00 UTC), more than an hour after the push.
+- It gives the exact algorithm from the round's value to an order of the
+  45 pool numbers: sort by SHA-256("keyer-catalogue|R|n").
+- It records a prediction made before the draw: 34 of 45 pass.
+
+The whole pool is worked in that order. The first five also get
+heldout.md's section 3 rules.
+
+Why: anyone can fetch and verify a beacon value. A recorded die roll can
+be checked only by trusting the recording.
+
+Rejected:
+- The dice, for that reason.
+- NIST's beacon (one operator) and drand's `default` chain (chained, 30 s
+  rounds). Either would do. quicknet is unchained, so the round's value
+  depends only on the round number and the group key, and a halt cannot
+  change it.
+- An order from a seeded PRNG (Python's `random`): it depends on the
+  library's version. SHA-256 per pool number does not.
+
+### F-002 2026-12-16 Ahan: what a blind writer reads
+
+The writer's sandbox (`scripts/factory_sandbox.sh`) holds `docs/isa.md`,
+the assembler, the simulator and the task sheet. It now also holds
+`docs/SERIALIZER.md` and `docs/CAPTURE.md`. They are the chip's
+programmer guides and part of its manual. `docs/SEMANTICS.md` and `fw/`
+stay out. Ahan decided this before round 34880212 was published, and no
+writer had started. The prediction in `docs/catalogue.md` section 4
+stays as pushed.
+
+Rejected:
+- isa.md only, the session's first default. The writer could not set up
+  the serializer, because isa.md names `SERCFG` but not its configuration
+  byte. Protocols that need the serializer's speed would fail for want
+  of the manual, not for want of hardware.
+- SEMANTICS.md as well. It is the cycle-exact contract for the RTL and
+  the model, not a programmer's guide. The writer has the simulator for
+  cycle-level questions.
+
+### F-003 2026-12-16 Ahan: the firmware session's own files and numbering
+
+F-003 resolves a numbering clash: the session's D-081 collided with the
+hardware session's D-081 on branch `s1`. From now on the firmware session
+uses its own series and its own files:
+
+- decisions are F-001 onward, bugs FB-001 onward, and its worklog is in
+  this file;
+- external facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS
+  for CLAUDE.md's rule;
+- `DECISIONS.md`, `BUGS.md`, `WORKLOG.md` and `FACTS.md` are not appended
+  to.
+
+What had been added to them moved:
+- D-081 became F-001;
+- FACTS rows R1 to R3 moved, keeping their ids;
+- sources S90 and S91 became SR1 and SR2;
+- the WORKLOG entry moved to the worklog below.
+
+`docs/catalogue.md`'s header has a dated note for the renumbering, and
+its sections 1 to 4 keep their text.
+
+Rejected: keeping the shared files and renumbering on each merge. Two
+sessions would still edit the same files, and every merge could clash.
+
+### F-004 2026-12-16 Ahan: every fail gets one reason from a fixed list
+
+Every protocol that fails has one reason in `docs/PROTOCOLS.md`:
+
+| Reason | Meaning |
+|---|---|
+| `memory` | does not fit 256 words |
+| `rate` | the bit time is too short for firmware |
+| `crc` | needs a CRC the hardware lacks |
+| `coding` | needs a line code or clock recovery the hardware lacks |
+| `pins` | needs pins Keyer does not have |
+| `judge` | the decoder cannot judge it |
+| `other` | none of the above; the row explains |
+
+`docs/FACTORY.md` keeps a tally of the reasons at the top. The hardware
+session reads it on 2026-12-20 to choose stage 3, so the reasons choose
+the hardware.
+
+Rejected: free-text reasons. They cannot be tallied.
+
+### F-005 2026-12-16 Ahan: very slow protocols may be judged at a lower CLK_HZ
+
+Firmware takes all its timing from `CLK_HZ`. So a protocol too slow to
+simulate at 60 MHz (DCF77 sends one minute of signal, which is about 80
+minutes of simulation) may be judged in simulation at a lower `CLK_HZ`.
+The wire timing must still be the protocol's real timing. It must also
+assemble at 60 and 50 MHz with `--check-timing` at 0 faults, as for
+every protocol. `docs/PROTOCOLS.md` gives the clock each protocol was
+judged at.
+
+Rejected: an idle fast-forward in the simulator. The judge harness would
+then differ from the plain golden model, and the fast-forward would need
+its own validation.
+
+### F-006 2026-12-16 Ahan: hand-ins and failed protocols
+
+These keep the defaults from FACTORY.md's questions:
+- A writer gets up to three hand-ins. After a failing one it is told the
+  failing check's name and message, never the judge's code.
+- A failed protocol's last hand-in is committed under `fw/fail/`, with its
+  judge marked xfail and the reason. It is not counted as a protocol.
+
+## Bugs
+
+### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
+
+- **Symptom:** a JSONDecodeError from `decode()` on a recording with no
+  frames (the halt-only firmware of a null self-check).
+- **Root cause:** with `--protocol-decoder-jsontrace` and no annotations,
+  sigrok-cli prints nothing at all, not an empty JSON array.
+- **Found by:** the UART judge's `test_uart_selfcheck_null`, while it was
+  being written, before any commit.
+- **Covered by:** `decode()` returns `[]` on empty output. Every judge's
+  `_selfcheck_null` test runs this path.
+
+### FB-002 2026-12-16 tools/judges/test_judge_uart.py: the timing check rejected idle gaps between bytes
+
+- **Symptom:** `test_uart_timing` failed on fw/uart.s, which is a correct
+  transmitter.
+- **Root cause:** the check wanted every edge on the line a whole number
+  of bit periods from the first. Idle time between frames has any length.
+- **Found by:** the first run of the judge on fw/uart.s, before any
+  commit.
+- **Covered by:** the check now measures edges only within each frame,
+  from its start bit. `test_uart_selfcheck_model` passes a waveform with
+  uneven gaps.
+
+## Worklog
+
+### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
+
+(Moved from WORKLOG.md by F-003.)
+
+- Master workflows were checked first. All six of the D-080 push are
+  green: check 49780233652, test 49780233772, docs 49780233667, sigrok
+  49780233630, gds 49780233674, pdn_check 49780233678.
+- `docs/catalogue.md` (F-001, then D-081) replaces heldout.md's dice draw
+  with drand quicknet round 34880212, at 2026-12-16 18:00:00 UTC. The order
+  comes from SHA-256 per pool number. The prediction before the draw: 34
+  of 45 pass. Facts R1 to R3 come from drand's documentation and two
+  relays fetched this session. SHA-256 of a live round's signature matched
+  its `randomness`.
+- Pushed to branch `fw` as 9fc5365. The push time is public through the
+  runs it started, created 2026-12-16T15:17:35Z, all green: check
+  49830661530, test 49830661334, docs 49830661554, sigrok 49830661338.
+  That is 2 h 42 min before the round.
+- The factory (`docs/FACTORY.md`), commit ee7c4f0:
+  - `tools/proto_judge.py`: the golden model, pads to VCD, sigrok's
+    pinned decoders, broken copies.
+  - The reference judge `tools/judges/test_judge_uart.py` on fw/uart.s: 9
+    passed.
+  - The blind writer's sandbox `scripts/factory_sandbox.sh`, which counts
+    simulator runs.
+  - `test/test_catalogue.py`, which runs each judge's rtl_case on the RTL
+    in lockstep. The uart case passed in 19 s.
+  - `.github/workflows/protocols.yaml`: the judges on push, RTL nightly.
+  - `docs/PROTOCOLS.md` started.
+  - pytest tools: 734 passed, 2 skipped. Every workflow of the push is
+    green: check 49833799480, test 49833799508, docs 49833799668, sigrok
+    49833799632, protocols 49833799762.
+- Ahan's answers (F-002 to F-006):
+  - SERIALIZER.md and CAPTURE.md join the sandbox.
+  - The session moves to its own files, so D-081 becomes F-001 and FACTS
+    R1 to R3 move to FACTS_PROTOCOLS.md.
+  - Every fail gets a reason from a fixed list, with a tally.
+  - Slow protocols may be judged at a lower CLK_HZ.
+  - Up to three hand-ins, and fails go to fw/fail/.

@@ -6,6 +6,23 @@ Decision D-081. Sections 1 to 4 do not change after the commit that adds
 this file. Only section 5 (the round's value and the order) is filled in
 afterwards.
 
+**Notes added after the push.** Sections 1 to 4 keep their text; these
+notes say what changed around them.
+
+- 2026-12-16, about 17:05 UTC, renumbering (Ahan): the firmware session
+  keeps its own records, so the two sessions never edit the same file.
+  Decision D-081 above is **F-001** in `docs/FACTORY_LOG.md` (the hardware
+  session's branch `s1` has its own D-081). Facts R1 to R3 keep their ids
+  and moved to `docs/FACTS_PROTOCOLS.md`, where sources S90 and S91 are
+  **SR1** and **SR2**. The run ids section 2 places in `WORKLOG.md` are in
+  `docs/FACTORY_LOG.md`'s worklog.
+- 2026-12-16, about 17:05 UTC, what a writer reads (Ahan): the blind
+  writer's sandbox also holds `docs/SERIALIZER.md` and `docs/CAPTURE.md`,
+  the chip's programmer guides, which are part of its manual.
+  `docs/SEMANTICS.md` and `fw/` stay out. When this note was written,
+  round 34880212 had not been published (it is due at 18:00 UTC) and no
+  writer had started. The prediction in section 4 stays as pushed.
+
 ## 1. What this replaces, and why
 
 `docs/heldout.md` section 2 ("The draw": Ahan rolls a die on camera, three

@@ -1,4 +1,4 @@
-# The protocol catalogue's judges (docs/FACTORY.md, D-081): every test in
+# The protocol catalogue's judges (docs/FACTORY.md, F-001): every test in
 # tools/judges/ with sigrok-cli and the pinned decoders, so no sigrok test
 # can skip. A new workflow, not one of the template's (CLAUDE.md).
 name: protocols
