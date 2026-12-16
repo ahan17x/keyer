@@ -204,6 +204,12 @@ table above is too strict; it leaves 0.49% for the clock source.
 10BASE-T at 60 MHz takes `period` 3 and works (link pulses of 4 cycles,
 67 ns); at 50 MHz `fw/eth_10bt_tx.s` refuses to assemble.
 
+Since D-066 (gds 49663652464 met setup at all three corners at 16.667 ns,
+slow corner +2.982 ns) the chip is hardened at 60 MHz, and 60 MHz is the
+default `CLK_HZ` of both firmware: USB at 40 cycles a bit, 10BASE-T at 3
+a half-bit, one clock for both, as PLAN.md first intended. The 20 ns
+sign-off and the table above are the history.
+
 The receiver's Manchester decoder is in the hardware (it is half of the
 round-trip proof and is usable at lower rates), but at 40 MHz it has four
 samples per bit, which is not a 10BASE-T receiver; receive stays out of

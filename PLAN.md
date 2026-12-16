@@ -29,7 +29,7 @@ no interrupts, so timing can be read off the program listing.
 | Decision | Choice | Why |
 |---|---|---|
 | HDL | Verilog-2005 | Template requires a Verilog top; keeps the GitHub flow unmodified. Hardcaml port is an optional later bonus. |
-| Clock | Design for 60 MHz (16.7 ns), run at 50 MHz by default | 60 MHz divides USB low-speed (40 cycles/bit) and 10BASE-T (3 cycles/half-bit) evenly. Template default is 50 MHz; raise once timing closes. |
+| Clock | Design for 60 MHz (16.7 ns), run at 50 MHz by default; hardened at 60 MHz, the default since D-066 | 60 MHz divides USB low-speed (40 cycles/bit) and 10BASE-T (3 cycles/half-bit) evenly. Template default is 50 MHz; raise once timing closes. |
 | Core | 16-bit datapath, 16-bit instructions, 8 registers per thread | Bytes are the common case; 16 bits holds timers, CRC-16 and counters. |
 | Threads | 2 hardware threads, barrel-interleaved (T0 on even cycles, T1 on odd); thread count is an RTL parameter (D-019) | Each thread gets a hazard-free, zero-branch-penalty machine at 1 instruction per 2 cycles. Full duplex becomes trivial. Area cost is one extra register file and PC. |
 | Program memory | 256 x 16 SRAM macro `RM_IHPSG13_1P_256x16` (28,100 um^2, under 1 tile) | Flip-flops for the same memory would be ~275,000 um^2, over a third of the chip. Simulation uses a flop model with the same interface. FPGA uses block RAM. |
