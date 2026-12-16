@@ -165,8 +165,8 @@ class Lockstep:
     Must be started right after reset() so that both begin at cycle 0.
     Every host-side effect visible at the RTL host interface (program memory
     writes, run/stop, PC writes, FIFO pushes/pops, pin mode, FIFO clears, soft
-    resets) is mirrored into the ISS on the same cycle, so the two machines
-    see identical inputs. Protocol models (tools/protomodels.py) run against
+    resets, IRQEN) is mirrored into the ISS on the same cycle, so the two
+    machines see identical inputs. Protocol models (tools/protomodels.py) run against
     the ISS, and their external pin levels are applied to the RTL pads.
     """
 
@@ -178,6 +178,7 @@ class Lockstep:
         self.retired = 0
         self.mismatches = []
         u = getattr(dut.user_project, "tile%d" % tile).u_tile
+        self.tile_uo = u.uo_out
         self.core, self.host, self.pins, self.cr = u.u_core, u.u_host, u.u_pins, u.u_cr
         self.ser = u.u_ser
         self.regs_ok = True
@@ -191,8 +192,20 @@ class Lockstep:
         self.mismatches.append(msg)
         raise AssertionError(msg)
 
+    def sync_irq_en(self):
+        """IRQEN (0x0C) is a host register with no write pulse: the RTL
+        host writes irq_en itself at the end of the write cycle. The model
+        takes the RTL's register at the start of every cycle, which is the
+        same mirror as the pulses below (a write landing at the end of
+        cycle c is seen by both in cycle c + 1). Before BUGS 99 it was not
+        mirrored, the model's IRQ stayed 0 and no lockstep compared it."""
+        self.m.irq_en = ival(self.host.irq_en)
+
     def _check_state(self):
         m, c, p = self.m, self.core, self.pins
+        irq = str(self.tile_uo.value)[-2]               # the tile's uo[1] (bit 0, MISO, may be X)
+        if irq != str(m.irq()):
+            self._fail("irq (uo[1])", m.irq(), irq)
         # state during this cycle == ISS state after the previous step
         if ival(p.uio_out) != m.uio_out:
             self._fail("uio_out", "%02X" % m.uio_out, "%02X" % ival(p.uio_out))
@@ -254,6 +267,7 @@ class Lockstep:
             m.ext_ui = ival(dut.ui_in)
             m.ext_uio = ival(dut.uio_ext)
             # 3. compare registered state (ISS post-step of the previous cycle)
+            self.sync_irq_en()
             self._check_state()
             if pending is not None and self.check_regs:
                 self._check_regs(pending)
