@@ -26,7 +26,17 @@ Dates:    s0 12-18, s1+s2 12-23, s3 12-30, RTL freeze 2027-01-03
 
 (Each with the default taken; sessions proceed on the default.)
 
-- none yet
+- **Held-out pool (docs/heldout.md), stacked decoders.** Default taken:
+  the 63 decoders that stack on another (modbus, dmx512, lin, sbus_futaba,
+  eeprom24xx, ...) are out; the pool is the 45 wire-level ones. If you want
+  framed protocols over UART/I2C/SPI in, say so before the draw: the pool
+  and the dice mapping would be redone and pushed again.
+- **Held-out pool, measurement decoders.** Default taken: counter,
+  guess_bitrate, jitter, numbers_and_state, parallel, pwm, signature and
+  timing are out as "not a protocol" (rule 5 of heldout.md, added to your
+  four).
+- **Draw.** Waiting for your rolls: one die, three rolls per number
+  (heldout.md section 2). Send the rolls, not only the numbers.
 
 ## Session 11 (2026-12-15 on): Keyer-N on branch `multi` (read this first)
 
