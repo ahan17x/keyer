@@ -56,6 +56,10 @@ if [ "${1:-}" != "quick" ]; then
       echo; echo "(formal: core equivalence skipped, no git ref '$EQUIV_REF' in this checkout)"
     fi
     run "formal: crossbar (N = 2, 3, 8)" bash -c 'cd formal && rm -rf xbar xbar_n2 xbar_n3 xbar_n8 && out=$(yowasp-sby -f xbar.sby 2>&1); echo "$out" | grep -E "DONE"; [ "$(echo "$out" | grep -c "DONE (PASS")" -eq 3 ]'
+    # SEMANTICS 18.4's first bullet with the front end in the proof: every
+    # PASS/LOOP enable 0 gives keyer-s0's pads (MISO excepted during reads
+    # of 0x73-0x75), the host unconstrained. abc pdr, about 1.5 min in all.
+    run "formal: crossbar v2 with every enable 0 equals keyer-s0 (N = 2, 3, 8)" bash -c 'cd formal && rm -rf enoff_n2 enoff_n3 enoff_n8 && out=$(yowasp-sby -f enoff.sby 2>&1); echo "$out" | grep -E "DONE"; [ "$(echo "$out" | grep -c "DONE (PASS")" -eq 3 ]'
     # SEMANTICS 18.5: front end + crossbar against keyer-s0's copies in
     # formal/legacy_s0_xbar/ (byte-identical to src/ at 41acda6; compared
     # when that commit is in the checkout). abc pdr, about 3 min in all.
