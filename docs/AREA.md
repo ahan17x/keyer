@@ -743,7 +743,7 @@ detailed routing 27 min, post-CTS resizer 4 min, post-GRT resizer 3 min.
 ### Run 49688109553, 2026-12-16, commit 2be6539 (`multi`: N = 2, 60 MHz, D-068 first try: tile 1's SRAM moved from x 1442.08 to 273.12)
 
 Jobs: `gds` success (**1 h 14 min**), `precheck` success (all ten
-checks), `gl_test` running when this was written, `viewer` success.
+checks), `gl_test` success, `viewer` success.
 31,289 standard cells (3,212 flops, 6,993 timing-repair buffers) plus two
 SRAMs; standard cells 468,513 um^2: **43.4%**. Setup at 16.667 ns:
 **+10.172 / +8.246 / +2.997 ns** (fast / typical / slow), hold +0.070 /
