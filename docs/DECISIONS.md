@@ -2333,3 +2333,51 @@ master is fast-forwarded to `s2` (`src/` as hardened) and tagged
 hold repair and 71.2% after, against keyer-s0's 59.5% and 68.5%. Stage 1
 on its own went from 65.6% to 75.5%, so 512 words on all three tiles
 on top of this starts near 68%. D-083 3b's time box (2026-12-19) applies.
+
+## D-085 2026-12-16 Claude, under D-083: how the hybrid's 256-word tiles are built
+
+D-083 3b's hybrid needs 256-word tiles that are keyer-s0's tile exactly,
+with a proof that the stage-1 tile with its memory parameter at 256 is
+equivalent to it. SEMANTICS 0.10 section 19 states the behaviour: a
+256-word tile is the 0.6.1 tile with no constraint, MISO and ID included.
+
+**Decision.** `keyer_tile` gains a parameter `MEM_WORDS`, 512 or 256, and
+the top a parameter `MEM512` with one bit per tile. With 512 the tile
+builds stage 1's datapath, unchanged. With 256 it builds keyer-s0's
+modules:
+- `src/keyer_s0_*.v` and `src/keyer_s0_isa.vh` are made by
+  `formal/legacy_s0/make.sh`, rewritten to read tag `keyer-s0`. The script
+  renames each `keyer_` to `keyer_s0_` and changes nothing else.
+- `make.sh --check` keeps them byte-identical to the tag, and check_all
+  runs it.
+
+The proof is a Yosys equivalence of `keyer_tile` (MEM_WORDS 256) against
+the keyer-s0 `keyer_tile`, over every output from reset, unbounded.
+
+**One encoding table** (CLAUDE.md): `src/keyer_s0_isa.vh` is a frozen copy
+of the keyer-s0 header, not a second table. `tools/keyer_isa.py` stays the
+only place encodings are edited, and the copy is checked against the tag.
+
+**Who does what** (independence, D-012):
+- The `rtl` subagent writes the tile and top parameters and the
+  equivalence proof.
+- The `golden-model` subagent gives `keyersim_n` per-tile sizes, using the
+  0.6.1 tile model (`tools/legacy/keyersim_v061.py`) for 256.
+- This session writes the tests and harness (tb.v, the lockstep with
+  per-tile sizes), pdn_check with two macro types, and the floorplan: the
+  512 x 16 under tile 0 and two 256 x 16 under tiles 1 and 2, at keyer-s0's
+  x positions.
+
+Rejected:
+- **Threading a size switch through each 0.7 change** (core, host,
+  capture, imem): it is the same behaviour with a proof that is harder to
+  get, and more mutants for one feature.
+- **A separate top for the hybrid:** the crossbar, front end and tests
+  would need copies too.
+
+Area is the same either way, since each tile builds one datapath.
+SIZING estimated stage 1's logic at 1,300 um^2 per tile, and the 256 x 16
+SRAM is 72.56 um shorter. Measured at N = 3, stage 1 on all three tiles
+started detailed placement 6.1 points above keyer-s0 (65.6% against 59.5%,
+D-082), far more than that estimate. The hybrid's cost is to be measured,
+not estimated.

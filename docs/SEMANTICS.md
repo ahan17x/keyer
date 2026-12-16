@@ -1,6 +1,6 @@
 # Keyer semantics: the cycle-exact contract
 
-Version 0.9, 2026-12-16 (0.9: DECISIONS D-083: 0.7 and 0.8 together, stage 1 on top of keyer-s2; sections 17 and 18 unchanged, and where 18.4 says keyer-s0's pads it is read under the lineage constraint of section 17. 0.8: DECISIONS D-071 stage 2, D-073: section 18, crossbar v2: pass-through with XOR (PASS, 0x74) and internal loopback (LOOP, 0x75); front-end version 2; tiles unchanged. 0.7: DECISIONS D-071 stage 1, D-072: program memory 512 words per tile; PC, LR, `JMPR`, branch targets, IMEM_ADDR and the capture and replay bases, lengths and counts are 9 bits; the host registers keep their old bytes and gain a byte for bit 8; ISA version 4; section 17 states the lineage constraint. 0.6.1: DECISIONS D-070: 10.1 states MISO in the cycle that acts on CS_n high, for every tile and the front end. 0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
+Version 0.10, 2026-12-16 (0.10, after 0.9: DECISIONS D-083, D-085: section 19, program memory per tile: `MEM512` gives each tile 512 words (0.7) or 256 (the 0.6.1 tile of keyer-s0, exactly). 0.9: DECISIONS D-083: 0.7 and 0.8 together, stage 1 on top of keyer-s2; sections 17 and 18 unchanged, and where 18.4 says keyer-s0's pads it is read under the lineage constraint of section 17. 0.8: DECISIONS D-071 stage 2, D-073: section 18, crossbar v2: pass-through with XOR (PASS, 0x74) and internal loopback (LOOP, 0x75); front-end version 2; tiles unchanged. 0.7: DECISIONS D-071 stage 1, D-072: program memory 512 words per tile; PC, LR, `JMPR`, branch targets, IMEM_ADDR and the capture and replay bases, lengths and counts are 9 bits; the host registers keep their old bytes and gain a byte for bit 8; ISA version 4; section 17 states the lineage constraint. 0.6.1: DECISIONS D-070: 10.1 states MISO in the cycle that acts on CS_n high, for every tile and the front end. 0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
 (`tools/keyersim.py`) and the RTL (`src/`). Where it disagrees with
 `docs/isa.md`, this document wins; `docs/isa.md` is the programmer's
 reference and is kept consistent with it. The encodings are in
@@ -1212,3 +1212,37 @@ no host read of MCID clocks a rising SCK edge of its second byte (the
 front-end version, 1 before and 2 now; a one-byte read is allowed: the
 falling edge after it loads byte 1, whose top bit is 0 in both, Q41).
 
+
+## 19. Program memory per tile (DECISIONS D-083, D-085)
+
+Each tile has its own program memory size, `M_k`, either 512 or 256 words,
+fixed when the chip is built. The top's parameter `MEM512` has one bit per
+tile; bit k = 1 gives tile k 512 words. In the RTL every bit defaults to 1.
+A chip build sets the value in `SYNTH_PARAMETERS` in `src/config.json`:
+the hybrid of D-083 is `MEM512 = 1`, giving tile 0 512 words and tiles 1
+and 2 256 words.
+
+- **A tile with 512 words** is a tile of this document: sections 1 to 15
+  as 0.7 widened them (D-072). Section 17 relates it to 0.6.1.
+- **A tile with 256 words** is a tile of version 0.6.1, the tile of tag
+  `keyer-s0`, exactly. Sections 1 to 15 apply as they read at that tag:
+  - 8-bit PC, LR and word addresses, wrapping mod 256;
+  - `JMPR` takes `rs[7:0]`;
+  - the host registers have 0.6.1's bytes, so CAP_BUF and REP_BUF take two bytes, written together when byte 1 completes;
+  - read patterns repeat with period 2 (16-bit) or 1;
+  - ID's second byte is 3.
+
+  No constraint applies. The tile's outputs equal those of keyer-s0's tile
+  at every pin, in every cycle, for every input, MISO included.
+- **Sections 16 and 18 are unchanged.** The front end and crossbar do not
+  depend on `M_k`. 16.4 holds with tile 0 as built: with `MEM512` bit 0
+  at 1, "the frozen design" is read under section 17.
+- **How a host tells the sizes apart:** select one tile with CORESEL and
+  read two bytes of ID. Version 4 means 512 words; version 3 means 256.
+
+**Proved in `formal/`:** a tile built with 256 words is equivalent to
+keyer-s0's tile (`formal/legacy_s0/`, generated from the tagged sources by
+`make.sh --check`): the same outputs from reset for every input sequence,
+unbounded. A tile built with 512 words is the stage-1 tile, unchanged, so
+the proofs and tests of stage 1 (section 17, `test_s1.py`, the 0.7
+mutation run) apply to it.
