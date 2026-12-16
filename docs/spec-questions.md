@@ -610,6 +610,9 @@ without a `RET` (the `RET` is already excluded). **Proposed** (and kept by
 the lineage test): 17.1 adds "no `CALL` at word 255". Test:
 `test_outside_the_constraint_call_at_word_255_differs_in_lr`.
 
+
+**Settled 2026-12-16 (D-074):** 17.1 now excludes a CALL at word 255.
+
 ### Q28. An IMEM_DATA transfer that ends at word 255
 
 A transfer whose last word is 255 does not run past word 255 (17.2), but
@@ -623,6 +626,9 @@ there. **Proposed:** 17.2 adds "after an IMEM_DATA transfer that ends at
 word 255, an IMEM_ADDR write comes before any IMEM_ADDR read or IMEM_DATA
 transfer" (keyerhost always writes IMEM_ADDR first). Test:
 `test_outside_the_constraint_imem_data_ending_at_word_255_differs_in_the_address`.
+
+
+**Settled 2026-12-16 (D-074):** 17.2 now requires IMEM_ADDR to be written again after a transfer that ends at word 255, before an IMEM_ADDR read or another IMEM_DATA transfer.
 
 ### Q29. MISO after the last byte of a two-byte CAP_BUF, REP_BUF or CR_COUNT read
 
@@ -644,6 +650,9 @@ and so keeps byte 0 of such reads below 0x80; the difference is
 `test_two_byte_read_differs_on_miso_after_the_last_byte_only`, which also
 checks that nothing else differs.
 
+
+**Settled 2026-12-16 (D-074):** 17 now names the MISO exception: MISO is compared only in the cycles the host samples it.
+
 ### Q30. Replay buffers with `rep_len = 0`
 
 17.2 asks for "capture and replay buffers with `base + len <= 256`". With
@@ -652,6 +661,9 @@ replay base other than the capture base can make `rep_base + cap_w` pass
 256 although `rep_base + rep_len` does not. **Proposed reading:** `len` is
 the length the engine uses, `n_rep` for a replay. Test:
 `test_outside_the_constraint_replay_length_0_past_word_255_differs`.
+
+
+**Settled 2026-12-16 (D-074):** 17.2 now uses n, the entries actually used (the last capture's count for a replay length of 0).
 
 ### Q31. Section 13: the model API for the widened host registers
 
@@ -671,6 +683,9 @@ name these methods. The lockstep harness (`test/keyer_tb.py`) passes
 and masks `imem_addr` with 0xFF; whoever updates it for the 0.7 RTL has to
 pack those values in this layout (or call the byte methods) and use
 `& 0x1FF`.
+
+
+**Settled 2026-12-16 (D-074):** accepted as the model's API; section 13 lists observability names only, and the byte-level methods are the model's own.
 
 ### Q32. `fw/i2c_slave.s` is outside 17.1 (D-072: "existing firmware stays valid")
 
@@ -693,3 +708,6 @@ for two of them). No other firmware has a JMPR from a computed register
 that can have bit 8 set (`usb_ls_device.s` loads labels with LDI and adds
 16; `i2c_master.s` and `i2c_slave.s` return through RDLR), and `can.s`,
 the one 256-word image, ends with `RET`.
+
+
+**Settled 2026-12-16 (D-074):** accepted: the fix to fw/i2c_slave.s (LDI instead of ADDI for the table base) is kept, BUGS 103; D-074 corrects D-072's "existing firmware stays valid".

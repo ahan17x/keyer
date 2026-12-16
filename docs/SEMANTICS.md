@@ -1082,19 +1082,26 @@ cycle. Firmware, host tools and the host protocol of sections 1 to 15 work
 unchanged on tile 0. From 0.7 "the frozen design" is read under the
 lineage constraint of section 17.
 
-## 17. Lineage of 0.7 (DECISIONS D-071, D-072)
+## 17. Lineage of 0.7 (DECISIONS D-071, D-072, D-074)
 
-A tile of 0.7 is cycle-identical, at every pad and every host-visible
-byte, to a tile of 0.6.1 (tag `keyer-s0`) under this constraint:
+A tile of 0.7 is cycle-identical to a tile of 0.6.1 (tag `keyer-s0`) at
+every pad except MISO, and at MISO in every cycle in which the host
+samples it (10.2), under this constraint:
 
 1. **Programs stay in words 0 to 255.** No instruction computes a next PC
-   of 256 or more: no fall-through from word 255, no branch whose
+   or an LR of 256 or more: no fall-through from word 255, no `CALL` at
+   word 255 (its LR would be 256, 0 in 0.6.1), no branch whose
    `PC + 1 + offset` leaves 0..255, no `JMP`/`CALL` field with bit 8 set,
-   no `JMPR` from a register with bit 8 set. (0.6.1 wrapped these mod 256.)
+   no `JMPR` from a register with bit 8 set (0.6.1 took `rs[7:0]`). (0.6.1
+   wrapped all of these mod 256.)
 2. **Host traffic stays in words 0 to 255.** No IMEM_ADDR or PC write of
    byte 1 other than 0, no IMEM_DATA transfer that runs past word 255, no
    CAP_BUF or REP_BUF write of byte 2, and capture and replay buffers with
-   `base + len <= 256`.
+   `base + n <= 256`, where n is the number of entries actually used (for
+   a replay length of 0, the last capture's count). An IMEM_DATA transfer
+   that ends exactly at word 255 leaves the address at 256 (0 in 0.6.1):
+   IMEM_ADDR is written again before the next IMEM_ADDR read or IMEM_DATA
+   transfer.
 3. **Host reads of CAP_BUF, REP_BUF and CR_COUNT take at most two
    bytes** (their read pattern now has period 4, with bit 8 in the third
    byte), and **no host read takes the second byte of ID**, the ISA
@@ -1106,4 +1113,14 @@ byte, to a tile of 0.6.1 (tag `keyer-s0`) under this constraint:
 Under 1 to 4 every word address the 0.6.1 tile forms is below 256, so bit 8
 of every widened register is 0 throughout, and the two tiles' states
 correspond bit for bit.
+
+**The MISO exception.** Every read byte is loaded on a falling SCK edge
+(10.2), so after the last byte the host takes, the next byte is loaded and
+its bit 7 is on MISO until CS_n high is acted on. After two bytes of
+CAP_BUF, REP_BUF or CR_COUNT that next byte is the third, which 0.7 changed
+(0.6.1 repeated byte 0). In those cycles the MISO pad may differ; the host never samples it there,
+so every byte the host receives is identical. The equivalence proof
+compares MISO only at the host's sampling cycles, or equivalently assumes
+reads of those registers end before the falling edge that would load the
+excluded byte.
 

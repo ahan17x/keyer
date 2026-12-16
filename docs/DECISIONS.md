@@ -2012,3 +2012,24 @@ not merge (D-071).
 
 **Capture depth** doubles: up to 511 entries in the 512-word memory
 (`docs/CAPTURE.md` to say so with the stage).
+
+## D-074 2026-12-16 Claude, under D-071: stage 1's lineage constraint tightened; D-072 corrected
+
+The golden-model subagent's lineage tests (`tools/test_lineage.py`) found
+four places where SEMANTICS 17's claim did not follow from its four
+constraints (spec-questions Q27 to Q30), each shown by a test. Settled in
+section 17: no CALL at word 255; IMEM_ADDR written again after an
+IMEM_DATA transfer ending at word 255 (can.s is exactly 256 words, so this
+case is real; keyerhost already does it); `base + n <= 256` with n the
+entries actually used; and the MISO pad is compared only at the host's
+sampling cycles (after a two-byte CAP_BUF, REP_BUF or CR_COUNT read the
+falling edge loads byte 2, whose bit 7 may differ from 0.6.1's repeated
+byte 0 until CS_n high). Rejected for Q29: constraining those reads to one
+byte (it would exclude the host's normal two-byte reads).
+
+D-072 said existing firmware stays valid. It was not true for
+`fw/i2c_slave.s`, which formed its table address with `ADDI r3, TABLE`
+(TABLE = 128, so the immediate is -128 and r3 had bit 8 set) and relied on
+JMPR taking `rs[7:0]` (BUGS 103). Fixed in the firmware (`LDI r3, TABLE`;
+same slots, words 0x2C to 0x2E), which passes its 36 tests on both
+models. Every other fw image is the same word for word up to 255.
