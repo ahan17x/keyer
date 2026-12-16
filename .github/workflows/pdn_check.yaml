@@ -36,6 +36,9 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      # four at a time: twelve parallel PDK downloads timed out in every job
+      # of run 49830306034 (BUGS 114)
+      max-parallel: 4
       matrix:
         run: ${{ fromJSON(needs.runs.outputs.ids) }}
     defaults:
@@ -69,17 +72,45 @@ jobs:
           mv $RUNNER_TEMP/gds_logs/runs .
           ls runs/wokwi | tail -5
 
+      # The PDK comes from the Actions cache, keyed by its version: parallel
+      # downloads from ciel's source time out (BUGS 114, 118), so only a job
+      # that misses the cache downloads it, with five tries, and saves it at
+      # once for the others.
+      - name: The run's PDK version
+        id: pdk
+        run: |
+          pdk=$(grep -ohE 'ciel/ihp-sg13/versions/[0-9a-f]{40}' runs/wokwi/*-openroad-stapostpnr/config.json | head -1 | sed 's|.*/||')
+          test -n "$pdk"
+          echo "PDK version $pdk"
+          echo "version=$pdk" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: pdk_cache
+        with:
+          path: ~/.ciel/ciel/ihp-sg13/versions/${{ steps.pdk.outputs.version }}
+          key: ciel-ihp-sg13-${{ steps.pdk.outputs.version }}
       - name: LibreLane, gdstk and the run's PDK
         run: |
           pip install -q librelane==3.1.0rc1 gdstk
-          pdk=$(grep -ohE 'ciel/ihp-sg13/versions/[0-9a-f]{40}' runs/wokwi/*-openroad-stapostpnr/config.json | head -1 | sed 's|.*/||')
-          echo "PDK version $pdk"
-          ciel enable --pdk-family ihp-sg13 "$pdk"
+          pdk=${{ steps.pdk.outputs.version }}
+          for i in 1 2 3 4 5; do ciel enable --pdk-family ihp-sg13 "$pdk" && break; echo "ciel enable failed ($i of 5)"; [ $i -lt 5 ] || exit 1; sleep $((30 * i + RANDOM % 30)); done
           docker pull -q $IMAGE
+      - uses: actions/cache/save@v4
+        if: steps.pdk_cache.outputs.cache-hit != 'true'
+        continue-on-error: true     # another job may have saved the same key
+        with:
+          path: ~/.ciel/ciel/ihp-sg13/versions/${{ steps.pdk.outputs.version }}
+          key: ciel-ihp-sg13-${{ steps.pdk.outputs.version }}
 
       - name: Inputs
         run: |
           mkdir -p $OUT
+          # the SRAM types the run used, from its own config: 256 x 16 before
+          # stage 1, 512 x 16 after (D-072), both in the hybrid (D-083, D-085)
+          macros=$(jq -r '.MACROS | keys | join(" ")' src/config.json)
+          for m in $macros; do test -f macro/$m/$m.lef; done
+          echo "MACROS=$macros" >> "$GITHUB_ENV"
+          echo "PDN_LEFS=$(for m in $macros; do printf '%s ' $OUT/${m}_pdncheck.lef; done)" >> "$GITHUB_ENV"
+          echo "macros: $macros"
           python3 .pdn_checker/scripts/pdn_check_step.py runs/wokwi $OUT/swapped.odb $OUT/ir_swapped | tee $OUT/inputs.txt
           last=$(ls -d runs/wokwi/[0-9]*-* | sort -t- -k1,1n | while read d; do if [ -f $d/state_out.json ]; then echo $d; fi; done | tail -1)
           echo "FINAL_ODB=$(jq -r .odb $last/state_out.json)" >> "$GITHUB_ENV"
@@ -102,16 +133,17 @@ jobs:
             -e PDN_CHECK_ODB=$FINAL_ODB -e PDN_CHECK_MODE=check -e PDN_CHECK_DIR=$OUT $IMAGE \
             openroad -exit -no_splash .pdn_checker/scripts/pdn_check.tcl 2>&1 | tee $OUT/psm.log
           cat $OUT/VPWR-psm.rpt $OUT/VGND-psm.rpt 2>/dev/null | head -60 || true
-          python3 .pdn_checker/scripts/pdn_check.py classify --psm $OUT/psm.log \
-            --lef macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.lef \
-            --gds macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.gds \
-            --out-lef $OUT/RM_IHPSG13_1P_256x16_c2_bm_bist_pdncheck.lef --json $OUT/pass1.json | tee $OUT/pass1.txt
+          args=""
+          for m in $MACROS; do
+            args="$args --macro $m --lef macro/$m/$m.lef --gds macro/$m/$m.gds --out-lef $OUT/${m}_pdncheck.lef"
+          done
+          python3 .pdn_checker/scripts/pdn_check.py classify --psm $OUT/psm.log $args --json $OUT/pass1.json | tee $OUT/pass1.txt
 
       - name: Pass 2, LibreLane's IRDropReport with the waived OBS rectangles removed
         run: |
           D="docker run --rm --user $(id -u):$(id -g) -v /home/runner:/home/runner -w $PWD -e PDK_ROOT=/home/runner/.ciel"
-          $D -e PDN_CHECK_ODB=$FINAL_ODB -e PDN_CHECK_MODE=swap -e PDN_CHECK_MACRO=RM_IHPSG13_1P_256x16_c2_bm_bist \
-             -e PDN_CHECK_LEF=$OUT/RM_IHPSG13_1P_256x16_c2_bm_bist_pdncheck.lef -e PDN_CHECK_OUT=$OUT/swapped.odb $IMAGE \
+          $D -e PDN_CHECK_ODB=$FINAL_ODB -e PDN_CHECK_MODE=swap -e PDN_CHECK_MACRO="$MACROS" \
+             -e PDN_CHECK_LEF="$PDN_LEFS" -e PDN_CHECK_OUT=$OUT/swapped.odb $IMAGE \
              openroad -exit -no_splash .pdn_checker/scripts/pdn_check.tcl 2>&1 | tee $OUT/swap.log
           test -f $OUT/swapped.odb
           $D $IMAGE python3 -m librelane.steps run --id OpenROAD.IRDropReport -c $OUT/ir_swapped/config.json \
@@ -122,8 +154,8 @@ jobs:
       - name: The check's own test, one VPWR rail cut off (pass 2 must fail)
         run: |
           D="docker run --rm --user $(id -u):$(id -g) -v /home/runner:/home/runner -w $PWD -e PDK_ROOT=/home/runner/.ciel"
-          $D -e PDN_CHECK_ODB=$FINAL_ODB -e PDN_CHECK_MODE=break -e PDN_CHECK_MACRO=RM_IHPSG13_1P_256x16_c2_bm_bist \
-             -e PDN_CHECK_LEF=$OUT/RM_IHPSG13_1P_256x16_c2_bm_bist_pdncheck.lef -e PDN_CHECK_OUT=$OUT/broken.odb $IMAGE \
+          $D -e PDN_CHECK_ODB=$FINAL_ODB -e PDN_CHECK_MODE=break -e PDN_CHECK_MACRO="$MACROS" \
+             -e PDN_CHECK_LEF="$PDN_LEFS" -e PDN_CHECK_OUT=$OUT/broken.odb $IMAGE \
              openroad -exit -no_splash .pdn_checker/scripts/pdn_check.tcl 2>&1 | tee $OUT/break.log
           $D $IMAGE python3 -m librelane.steps run --id OpenROAD.IRDropReport -c $OUT/ir_swapped/config.json \
              -i $OUT/ir_broken_state.json -o $OUT/ir_broken 2>&1 | tee $OUT/ir_broken.log || echo "IRDropReport failed, as it should"

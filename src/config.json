@@ -14,8 +14,8 @@
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
   "PL_TARGET_DENSITY_PCT": 74,
-  "//": "D-069 (branch n3, experiment): N = 3 projects to 64% utilisation, over the target of 60; 74 leaves 10 points.",
-  "//": "SYNTH_PARAMETERS sets the top's NCORES for this experiment only; the RTL default stays 2 unless N = 3 is adopted.",
+  "//": "D-069, D-080: N = 3 (keyer-s0 ran at 67.9% standard-cell utilisation); 74 leaves room over that.",
+  "//": "SYNTH_PARAMETERS sets the top's NCORES: the chip has 3 tiles (D-080); the RTL default is still 2.",
   "SYNTH_PARAMETERS": ["NCORES=3"],
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",

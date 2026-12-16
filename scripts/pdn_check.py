@@ -14,11 +14,12 @@ Pass 1 (`classify`): PSM's own report on the run's final ODB
 if
   - no shape and no instance is unconnected (PSM-0038, PSM-0039), and
   - every short (PSM-0043) is a supply net on Metal4 against an instance of
-    the SRAM macro, and lies wholly inside one Metal4 OBS rectangle of that
-    instance (placement and orientation applied, so any number of macros);
+    an SRAM macro, and lies wholly inside one Metal4 OBS rectangle of that
+    instance's own macro (placement and orientation applied, so any number
+    of macros, and of macro types: the hybrid of D-083 has two);
     each such rectangle must be one the macro's GDS has no Metal4 in
     (`gds_empty_rects`, checked by tools/test_pdn_check.py).
-It writes a copy of the macro LEF without exactly those rectangles.
+It writes a copy of each macro LEF without exactly its waived rectangles.
 
 Pass 2 (`verify`): `pdn_check.tcl` swaps every SRAM instance to that copy
 (in memory, written to a scratch ODB) and LibreLane's own
@@ -119,7 +120,16 @@ def parse_insts(text):
 
 def classify(psm_text, insts, lef_text, macro=SRAM, empty=None):
     """Returns (problems, waived) where waived is {master OBS rect: [shorts]}."""
-    w, h, obs = parse_lef_macro(lef_text, macro)
+    problems, waived = classify_macros(psm_text, insts, {macro: (lef_text, empty)})
+    return problems, {r: ss for (_, r), ss in waived.items()}
+
+
+def classify_macros(psm_text, insts, specs):
+    """`specs` is {macro name: (its LEF text, its empty Metal4 OBS rects or
+    None)}, one entry per SRAM type in the design (the hybrid of D-083 has
+    two). A short is judged against the OBS of its own instance's macro.
+    Returns (problems, waived) where waived is {(macro, OBS rect): [shorts]}."""
+    geo = {m: parse_lef_macro(lef, m) for m, (lef, _) in specs.items()}
     shorts, unconnected, _ = parse_psm(psm_text)
     problems = list(unconnected)
     waived = {}
@@ -132,9 +142,12 @@ def classify(psm_text, insts, lef_text, macro=SRAM, empty=None):
             why = "layer %s is not Metal4" % s["layer"]
         elif inst is None:
             why = "instance %s is not a macro instance of the design" % s["inst"]
-        elif inst["master"] != macro:
+        elif inst["master"] not in specs:
             why = "instance %s is a %s, not the SRAM" % (s["inst"], inst["master"])
         else:
+            macro = inst["master"]
+            w, h, obs = geo[macro]
+            empty = specs[macro][1]
             hits = [r for (layer, r) in obs if layer == "Metal4" and
                     inside(s["box"], place(r, inst["x"], inst["y"], inst["orient"], w, h))]
             if not hits:
@@ -143,7 +156,7 @@ def classify(psm_text, insts, lef_text, macro=SRAM, empty=None):
                 why = "inside OBS %s, which has Metal4 in the macro's GDS" % (hits,)
             else:
                 r = next(r for r in hits if empty is None or r in empty)
-                waived.setdefault(r, []).append(s)
+                waived.setdefault((macro, r), []).append(s)
         if why:
             problems.append("short on %s to %s at %s %s: %s" % (s["net"], s["inst"], s["box"], s["layer"], why))
     return problems, waived
@@ -213,11 +226,11 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("classify", help="pass 1: PSM's report on the final ODB")
     c.add_argument("--psm", required=True, help="log of pdn_check.tcl (check mode)")
-    c.add_argument("--lef", required=True)
-    c.add_argument("--gds", help="the macro GDS: waive only OBS rectangles with no Metal4 in it")
-    c.add_argument("--out-lef", help="write the LEF without the waived rectangles")
+    c.add_argument("--macro", action="append", help="an SRAM type; repeat for each (default the 256 x 16)")
+    c.add_argument("--lef", action="append", required=True, help="its LEF, in --macro order")
+    c.add_argument("--gds", action="append", help="its GDS: waive only OBS rectangles with no Metal4 in it")
+    c.add_argument("--out-lef", action="append", help="write each LEF without its waived rectangles")
     c.add_argument("--json", help="write the result as JSON")
-    c.add_argument("--macro", default=SRAM)
     v = sub.add_parser("verify", help="pass 2: IRDropReport's log on the swapped ODB")
     v.add_argument("--log", required=True, help="the step's own openroad-irdropreport.log")
     v.add_argument("--json")
@@ -225,24 +238,35 @@ def main(argv=None):
 
     if a.cmd == "classify":
         psm = open(a.psm).read()
-        lef = open(a.lef).read()
         insts = parse_insts(psm)
-        empty = gds_empty_rects(lef, a.gds, a.macro) if a.gds else None
-        problems, waived = classify(psm, insts, lef, a.macro, empty)
-        srams = sorted(n for n, i in insts.items() if i["master"] == a.macro)
-        if not srams:
-            problems.append("no %s instance found in the ODB" % a.macro)
+        macros = a.macro or [SRAM]
+        for opt in ("lef", "gds", "out_lef"):
+            if getattr(a, opt) is not None and len(getattr(a, opt)) != len(macros):
+                ap.error("give one --%s per --macro" % opt.replace("_", "-"))
+        specs = {}
+        for i, m in enumerate(macros):
+            lef = open(a.lef[i]).read()
+            specs[m] = (lef, gds_empty_rects(lef, a.gds[i], m) if a.gds else None)
+        problems, waived = classify_macros(psm, insts, specs)
+        srams = sorted(n for n, i in insts.items() if i["master"] in specs)
+        for m in macros:
+            if not any(i["master"] == m for i in insts.values()):
+                problems.append("no %s instance found in the ODB" % m)
         nshort = sum(len(v) for v in waived.values())
         print("pdn_check pass 1: %d SRAM instances (%s); %d shorts against OBS rectangles with no Metal4 "
               "in the GDS (%d rectangles); %d problems" % (len(srams), ", ".join(srams), nshort, len(waived), len(problems)))
-        for r, ss in sorted(waived.items()):
-            print("  OBS Metal4 %s: %d shorts (%s)" % (r, len(ss), ", ".join(sorted({s["inst"] for s in ss}))))
+        for (m, r), ss in sorted(waived.items()):
+            print("  OBS Metal4 %s%s: %d shorts (%s)" % (r, "" if len(macros) == 1 else " of " + m, len(ss),
+                                                        ", ".join(sorted({s["inst"] for s in ss}))))
         for p in problems:
             print("  PROBLEM " + p)
         if a.out_lef:
-            open(a.out_lef, "w").write(strip_lef(lef, a.macro, set(waived)))
+            for i, m in enumerate(macros):
+                open(a.out_lef[i], "w").write(strip_lef(specs[m][0], m, {r for (mm, r) in waived if mm == m}))
         if a.json:
-            json.dump({"srams": srams, "shorts": nshort, "rects": [list(r) for r in sorted(waived)],
+            json.dump({"srams": srams, "shorts": nshort,
+                       "rects": [[m] + list(r) for (m, r) in sorted(waived)] if len(macros) > 1
+                       else [list(r) for (_, r) in sorted(waived)],
                        "problems": problems}, open(a.json, "w"), indent=1)
         return 1 if problems else 0
 

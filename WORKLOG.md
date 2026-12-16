@@ -1072,6 +1072,51 @@ with master and `rtl-freeze` as the fallback (HANDOFF lists the steps).
 - BUGS 101: BENCH 5.4's 4 MHz capture rate; now 500 kHz, with
   `scripts/sigrok_rate_check.py` (decodes at 0.5 to 4 MS/s).
 
+## 2026-12-16: crossbar v2 RTL (SEMANTICS 0.8 section 18, D-071 stage 2, branch s2)
+
+RTL subagent, from SEMANTICS 18, 16, 10 and D-073/D-075; the golden model's
+source was not opened (the harness uses its attributes `tile_miso`,
+`tile_ui(k)`, `fe.pass_`, `fe.loop`, found by listing them).
+
+- `src/keyer_front.v`: PASS (0x74) and LOOP (0x75), OWN's timing, every bit
+  stored, reset 0; MCID version 2; 0x70-0x77 decoded (0x76/0x77 have no
+  bytes: Q40). OWN/PASS/LOOP written and read through one decoded select per
+  byte (BUGS 107: the array indexed by the 4-bit byte counter left Yosys
+  with unreset phantom flops, 4 of them already in keyer-s0).
+- `src/keyer_xbar.v`: the crossbar's own synchroniser `xs` on `uio_in` and
+  `ui_in`, pass-through and loopback, and every tile's `ui_in` (the top is
+  wiring only). Tiles unchanged; check_frozen passes.
+- Formal: `xbar.sby` rewritten for 18 (tables, 18.4, non-interference,
+  every enable 0 = keyer-s0's crossbar), k-induction depth 3 (a full proof:
+  the only state is two-cycle shift registers), PASS at N = 2, 3, 8. Commit
+  ad39f95 says depth 5: at depth 5 z3 never finished N = 2 (check_all's
+  run hung on it; killed after 9 min), so the file is back at depth 3,
+  where all three pass in 20 s. New `lineage.sby` (18.5): 0.8 front end + crossbar against
+  `formal/legacy_s0_xbar/` (src at 41acda6), equal pads, tile inputs, sel
+  and own under assumptions on the SPI pins; abc pdr proves it at N = 2, 3,
+  8; weakening either assumption gives a counterexample.
+- New `enoff.sby` (18.4 first bullet with the front end in the proof): with
+  the host unconstrained, in every cycle with every PASS/LOOP enable 0 the
+  pads and tile inputs equal keyer-s0's, MISO excepted while a read of
+  0x73-0x75 is acted on; abc pdr proves it at N = 2, 3, 8.
+- cocotb: `test/test_xbar2.py` (6 tests: registers and reset, latency 2 for
+  every pin and source, XOR/owner/shared/unowned, LOOP every j and q, UART
+  bit flip with internal loopback in lockstep, random OWN/PASS/LOOP in
+  lockstep). `make`: 90, 87 passed, 3 skipped; `make NCORES=3`: 90, 89
+  passed, 1 skipped; NCORES=8: test_n8 and the six test_xbar2 tests pass;
+  NCORES=1: test.py and test_xbar2 22, 20 passed, 2 skipped (need tile 1).
+  pytest tools: 832 passed, 2 skipped.
+- `scripts/check_all.sh` (with the repo's .venv on PATH; the worktree has
+  no .venv of its own): every step passed except the crossbar proof at depth
+  5 (above), which passes at depth 3 with the same command. A first run
+  without the venv on PATH skipped formal, could not find cocotb-config,
+  and the system Python failed `test_melody.py::test_play_streams_in_time`
+  once (wall-clock streaming under load; 832 passed with the venv).
+- Area (synth/run_sram.ys flow, N = 2, IHP typ liberty): 319,074 um2 before,
+  336,099 after (+17,025, +5.3%); flops 3,208 to 3,369 (Yosys merges `xs`
+  with identical tile synchroniser flops).
+- Spec questions Q39 (XOR on an open-drain owned uio pin never flips), Q40
+  (0x76/0x77), Q41 (18.5's "takes the second byte of MCID" at the pins).
 ## 2026-12-16, session 11 continued (D-071 unattended: stage 0 lands; stages 1 and 2 built)
 
 - **Stage 0, N = 2** (`multi`): D-076, a 150 um wire-length limit in both
@@ -1121,3 +1166,18 @@ with master and `rtl-freeze` as the fallback (HANDOFF lists the steps).
   - 111: mutate.py's baseline retries a proof that gave no verdict.
 - **Next:** stages 1 and 2 at N = 3. Each branch merges master, then
   runs gds with the N = 3 placement and the merge rule.
+
+## 2026-12-16, session 11 continued (D-083: keyer-s2)
+
+- **D-083 (Ahan):** area decides the N = 3 feature set. The order is:
+  - crossbar v2;
+  - memory: 512 x 3 (time box 12-19), else the hybrid 512/256/256 (12-22), else 256;
+  - stage 3: 3s, then 3b, 3a, 3c.
+
+  Firmware moves to a session on branch `fw`.
+- **Stage 2 at N = 3:** run 49780490540 passes the merge rule (D-084, AREA). master is fast-forwarded and tagged keyer-s2.
+- **BUGS 112:** synthesis mapped a buffer to an I/O pad cell (D-081, on s1).
+- **BUGS 113:** the gate-level tests took N = 2. New workflow `gl_rerun.yaml`.
+- **pdn_check 49830306034:** every job timed out downloading the PDK; the single-run dispatch passed.
+- **Stage 1 at N = 3:** 49792973030 failed detailed placement after the hold repair (65.6% to 75.5%). D-082 runs A (`s1`, 49810209715) and B (`s1-b`, 49810215431) are running.
+- **Next:** merge master into stage 1's passing variant for 512 x 3 with crossbar v2; prepare the hybrid in parallel.

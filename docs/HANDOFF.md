@@ -7,47 +7,33 @@ what to do next.
 ## Status (director: read this first; 20 lines, kept current)
 
 ```
-Scope:    D-071 (2026-12-15): stages s0..s3, N = 3 target, 60 MHz, merge rule per stage
-Stage:    s0 MERGED: master = keyer-s0 = N = 3 (D-080), run 49736284785, 67.9%
-Merged:   keyer-s0 (2026-12-16); rtl-freeze (N = 1) kept as the older fallback
-s0 N = 3: slew 0 cap 0, +3.306 ns slow, pdn_check 49767096011, check 49767096123
-s1:       512 words: passes the rule at N = 2 (gds 49718590935, mut 1327/1327);
-          next: merge master into s1, harden at N = 3, merge rule, keyer-s1
-s2:       crossbar v2: passes the rule at N = 2 (gds 49735449935, mut 275/275);
-          next: the same at N = 3 after s1 (one gds per branch at a time)
-Next:     s1 and s2 at N = 3 by 12-23; then stage 3 (CRC, 10BASE-T RX, stuffing)
-Held-out: docs/heldout.md pre-registered (8b5c18d, pushed); waiting for Ahan's dice rolls
-Bench:    BENCH section 6 + tools/bench_multi.py; FPGA fits N = 3; run on keyer-s0
-Blockers: none
-Dates:    s0 done 12-16, s1+s2 12-23, s3 12-30, RTL freeze 2027-01-03
+Scope:    D-071, D-083, D-086 (12-16): best N = 3 feature set; hybrid is the main line
+Merged:   keyer-s2 = master (D-084): s0 + crossbar v2, N = 3; keyer-s0 before it
+s0 N = 3: 59.5->68.5% at hold repair, +3.306 ns slow, gds 2h41 (rerun on master 3h28)
+s2 N = 3: 62.0->71.2%, +3.100 ns slow, gds 4h06 (Magic 1h13), MERGED keyer-s2
+s1 N = 3: 49780377207 pad cell (D-081); 49792973030 65.6->75.5% DPL overlap (D-082);
+          B s1-b 49810215431 FAIL: 64.2->76.4%, hold -0.012 ns fast (1), +1.812
+          slow, gds 3h18 (Magic 1h11). A s1 49810209715 running (D-086 1)
+Hybrid:   tile 0 512 + tiles 1-2 keyer-s0 (D-085, SEMANTICS 19), branch s1h; RTL,
+          model, equivalence, lockstep, then harden at once; box 12-22
+Magic:    out of gds (RUN_MAGIC_DRC 0, D-086 2); own workflow; inside-macro rule kept
+Stage 3:  3s specified (D-087, SEMANTICS 15.8, branch s3s); 12-20: FACTORY tally
+Firmware: fw session (FACTORY.md, FACTORY_LOG.md); held-out draw by public beacon
+Runners:  merge-evidence gds shares runners with at most one other gds run
+Blockers: none.  Flag here any passing gds job over 4.5 h
 ```
 
 ## Questions for Ahan
 
 (Each with the default taken; sessions proceed on the default.)
 
-- **The RTL's default NCORES (D-080).** Default taken: it stays 2; the
-  chip's 3 comes from `SYNTH_PARAMETERS` in `src/config.json`, and the
-  netlist is the same either way. It changes with the next RTL change of
-  a stage, so no extra hardening run. Say if master's RTL should read 3
-  now (one more 2 h 41 min run).
-
-- **Held-out pool (docs/heldout.md), stacked decoders.** Default taken:
-  the 63 decoders that stack on another (modbus, dmx512, lin, sbus_futaba,
-  eeprom24xx, ...) are out; the pool is the 45 wire-level ones. If you want
-  framed protocols over UART/I2C/SPI in, say so before the draw: the pool
-  and the dice mapping would be redone and pushed again.
-- **Held-out pool, measurement decoders.** Default taken: counter,
-  guess_bitrate, jitter, numbers_and_state, parallel, pwm, signature and
-  timing are out as "not a protocol" (rule 5 of heldout.md, added to your
-  four).
-- **Stage 3 additions (SIZING 6).** Default taken: not added. An SPI mode in
-  the serializer (mode 3 is free; about 2 to 4 flops; SPI master at clk/2
-  to clk/4 against the firmware's clk/20 today) is cheap; CAN at 1 Mbit/s
-  needs hardware bit monitoring and arbitration, beyond stuffing select.
-  Say if either should join stage 3 after 3c.
-- **Draw.** Waiting for your rolls: one die, three rolls per number
-  (heldout.md section 2). Send the rolls, not only the numbers.
+1. **Stage 3 in the hybrid's 256-word tiles (D-087).** D-085 makes tiles
+   1 and 2 keyer-s0's tile exactly, proved equivalent, so stage 3 (3s
+   first) changes only the 512-word tile 0. Default: stage 3 in tile 0
+   only; firmware that needs SPI mode, a CRC or 10BASE-T receive runs on
+   tile 0. The alternative is to drop the equivalence for tiles 1 and 2
+   and give them stage 3 too, which costs area three times and a new
+   proof.
 
 ## Session 11 (2026-12-15 on): Keyer-N on branch `multi` (read this first)
 

@@ -1,11 +1,12 @@
 /*
  * Keyer-N: protocol emulator for the Jane Street ASIC competition.
- * Tiny Tapeout top level (SEMANTICS 16, DECISIONS D-062): NCORES tiles
- * (keyer_tile, the frozen single-core design), the host front end
- * (keyer_front, registers 0x70-0x73) and the pin crossbar (keyer_xbar,
- * which also forms uo[0] MISO and uo[1] IRQ). After reset tile 0 is
- * selected and owns every output, so the pads are those of the single-core
- * design (16.4).
+ * Tiny Tapeout top level (SEMANTICS 16 and 18, DECISIONS D-062, D-073):
+ * NCORES tiles (keyer_tile, the frozen single-core design), the host front
+ * end (keyer_front, registers 0x70-0x75) and the pin crossbar (keyer_xbar:
+ * ownership, pass-through, loopback, each tile's inputs, and uo[0] MISO and
+ * uo[1] IRQ). After reset tile 0 is selected and owns every output and
+ * PASS and LOOP are 0, so the pads are those of the single-core design
+ * (16.4).
  *
  * Pins:
  *   ui[0]  SCK   (host SPI)      uo[0]  MISO (host SPI)
@@ -31,22 +32,25 @@ module tt_um_ahan17x_keyer #(
 );
     wire [NCORES-1:0]    sel, irq;
     wire [14*NCORES-1:0] own;
+    wire [14*8-1:0]      pass;
+    wire [5*8-1:0]       loop;
     wire                 front_miso;
-    wire [8*NCORES-1:0]  uo_t, uio_out_t, uio_oe_t;
+    wire [8*NCORES-1:0]  uo_t, uio_out_t, uio_oe_t, ui_t;
 
     keyer_front #(.NCORES (NCORES)) u_front (
         .clk (clk), .rst_n (rst_n),
         .sck (ui_in[0]), .mosi (ui_in[1]), .csn (ui_in[2]), .miso (front_miso),
-        .irq (irq), .sel (sel), .own (own)
+        .irq (irq), .sel (sel), .own (own), .pass (pass), .loop (loop)
     );
 
     // Tile k is the generate block tileK (no index brackets, so the SRAM
     // macro's flattened name is tileK.u_tile.u_imem.u_sram, D-062), present
-    // when NCORES > k. 16.1: CS_n gated by sel; every other input unchanged.
+    // when NCORES > k. Its ui_in comes from the crossbar (16.1: CS_n gated by
+    // sel; 18.3: ui[3..7] looped back or the pads); every tile sees uio_in.
 `define KEYER_TILE(NAME, K) \
     if (NCORES > K) begin : NAME \
         keyer_tile u_tile ( \
-            .ui_in   ({ui_in[7:3], ui_in[2] | ~sel[K], ui_in[1:0]}), \
+            .ui_in   (ui_t[K*8 +: 8]), \
             .uo_out  (uo_t[K*8 +: 8]), \
             .uio_in  (uio_in), \
             .uio_out (uio_out_t[K*8 +: 8]), \
@@ -70,8 +74,10 @@ module tt_um_ahan17x_keyer #(
 `undef KEYER_TILE
 
     keyer_xbar #(.NCORES (NCORES)) u_xbar (
-        .own (own), .uo_t (uo_t), .uio_out_t (uio_out_t), .uio_oe_t (uio_oe_t),
+        .clk (clk), .rst_n (rst_n), .ui_in (ui_in), .uio_in (uio_in), .sel (sel),
+        .own (own), .pass (pass), .loop (loop),
+        .uo_t (uo_t), .uio_out_t (uio_out_t), .uio_oe_t (uio_oe_t),
         .front_miso (front_miso),
-        .uo_out (uo_out), .uio_out (uio_out), .uio_oe (uio_oe)
+        .uo_out (uo_out), .uio_out (uio_out), .uio_oe (uio_oe), .ui_t (ui_t)
     );
 endmodule

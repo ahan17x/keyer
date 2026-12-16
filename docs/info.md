@@ -46,6 +46,16 @@ pins into a small logic analyser and waveform generator.
     chip behaves as the single-core design.
   - **MCID (0x73)** reads back the number of tiles, then the front-end
     version.
+- **PASS (0x74)** and **LOOP (0x75)** (crossbar v2, SEMANTICS section 18;
+  both off after reset):
+  - PASS sends any input pin to an output pin with exactly two clocks of
+    latency. The pin's owning tile can invert chosen bits on the way: it
+    sets its own output to 1 for those bits (push-pull mode), which turns
+    the chip into a man-in-the-middle that flips a UART bit or NACKs an
+    I2C byte.
+  - LOOP feeds one of the chip's `uo` outputs back, in place of the pad,
+    as input pin `ui[3 + j]` of every tile. Tiles can then read each
+    other's output-only pins and talk with nothing wired outside.
 - Every tile reads the real pad level of the bidirectional and input pins.
   Two tiles can therefore talk to each other over a shared open-drain
   `uio` pin (I2C controller and target, CAN nodes), with arbitration and
