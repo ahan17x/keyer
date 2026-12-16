@@ -1087,11 +1087,18 @@ source was not opened (the harness uses its attributes `tile_miso`,
   `ui_in`, pass-through and loopback, and every tile's `ui_in` (the top is
   wiring only). Tiles unchanged; check_frozen passes.
 - Formal: `xbar.sby` rewritten for 18 (tables, 18.4, non-interference,
-  every enable 0 = keyer-s0's crossbar), k-induction depth 5, PASS at N = 2,
-  3, 8. New `lineage.sby` (18.5): 0.8 front end + crossbar against
+  every enable 0 = keyer-s0's crossbar), k-induction depth 3 (a full proof:
+  the only state is two-cycle shift registers), PASS at N = 2, 3, 8. Commit
+  ad39f95 says depth 5: at depth 5 z3 never finished N = 2 (check_all's
+  run hung on it; killed after 9 min), so the file is back at depth 3,
+  where all three pass in 20 s. New `lineage.sby` (18.5): 0.8 front end + crossbar against
   `formal/legacy_s0_xbar/` (src at 41acda6), equal pads, tile inputs, sel
   and own under assumptions on the SPI pins; abc pdr proves it at N = 2, 3,
   8; weakening either assumption gives a counterexample.
+- New `enoff.sby` (18.4 first bullet with the front end in the proof): with
+  the host unconstrained, in every cycle with every PASS/LOOP enable 0 the
+  pads and tile inputs equal keyer-s0's, MISO excepted while a read of
+  0x73-0x75 is acted on; abc pdr proves it at N = 2, 3, 8.
 - cocotb: `test/test_xbar2.py` (6 tests: registers and reset, latency 2 for
   every pin and source, XOR/owner/shared/unowned, LOOP every j and q, UART
   bit flip with internal loopback in lockstep, random OWN/PASS/LOOP in
@@ -1099,6 +1106,12 @@ source was not opened (the harness uses its attributes `tile_miso`,
   passed, 1 skipped; NCORES=8: test_n8 and the six test_xbar2 tests pass;
   NCORES=1: test.py and test_xbar2 22, 20 passed, 2 skipped (need tile 1).
   pytest tools: 832 passed, 2 skipped.
+- `scripts/check_all.sh` (with the repo's .venv on PATH; the worktree has
+  no .venv of its own): every step passed except the crossbar proof at depth
+  5 (above), which passes at depth 3 with the same command. A first run
+  without the venv on PATH skipped formal, could not find cocotb-config,
+  and the system Python failed `test_melody.py::test_play_streams_in_time`
+  once (wall-clock streaming under load; 832 passed with the venv).
 - Area (synth/run_sram.ys flow, N = 2, IHP typ liberty): 319,074 um2 before,
   336,099 after (+17,025, +5.3%); flops 3,208 to 3,369 (Yosys merges `xs`
   with identical tile synchroniser flops).

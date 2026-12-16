@@ -4,10 +4,11 @@
 # file at branch multi, renamed keyer_xbar_s0 below), at N = 2, 3 and 8.
 # The only state is the two-flop synchroniser xs (18.1) and the reference's
 # two-cycle pad history, both fixed by the last two cycles' inputs, so
-# k-induction is a full (unbounded) proof from depth 3 on. Depth 5 so that
-# the base case reaches cycles in which xs is no longer 0 after the reset
-# (cycle 2 on): a wrong synchroniser then fails with a trace instead of an
-# induction UNKNOWN.
+# k-induction at depth 3 is a full (unbounded) proof. Depth 3: at depth 3
+# z3 did not finish N = 2 in 5 minutes (N = 3 and 8 in seconds). The base
+# case at depth 3 ends before xs can be nonzero after the reset, so a wrong
+# synchroniser shows as an induction failure (UNKNOWN), not a trace; it is
+# still not a PASS.
 [tasks]
 n2
 n3
@@ -15,7 +16,7 @@ n8
 
 [options]
 mode prove
-depth 5
+depth 3
 
 [engines]
 smtbmc z3
