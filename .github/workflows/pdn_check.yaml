@@ -157,3 +157,43 @@ jobs:
             pdn_check_out/ir_*/step/*.log
             pdn_check_out/ir_original/*.log
             pdn_check_out/ir_broken/*.log
+
+  # Tiny Tapeout's own CMOS5L SRAM example (its run 42110088562, LibreLane
+  # 3.1.0.dev4, IR-drop report clean) under this toolchain's PSM: does the
+  # official recipe itself trip rc1's obstruction check? (D-067)
+  example:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      IMAGE: ghcr.io/librelane/librelane:3.1.0rc1
+      GH_TOKEN: ${{ github.token }}
+      EX: TinyTapeout/ttihp-cmos5l-sram-example
+      EXRUN: "42110088562"
+    steps:
+      - uses: actions/checkout@v4
+      - name: The example's final layout
+        run: |
+          gh run download $EXRUN -R $EX -n GDS_logs -D $RUNNER_TEMP/ex
+          ls $RUNNER_TEMP/ex/runs/wokwi/final/odb
+          echo "EXODB=$(ls $RUNNER_TEMP/ex/runs/wokwi/final/odb/*.odb)" >> "$GITHUB_ENV"
+          docker pull -q $IMAGE
+      - name: rc1's PSM on the example (pass 1 of the check)
+        run: |
+          mkdir -p $RUNNER_TEMP/out
+          docker run --rm --user $(id -u):$(id -g) -v /home/runner:/home/runner -w $PWD \
+            -e PDN_CHECK_ODB=$EXODB -e PDN_CHECK_MODE=check -e PDN_CHECK_DIR=$RUNNER_TEMP/out $IMAGE \
+            openroad -exit -no_splash scripts/pdn_check.tcl 2>&1 | tee $RUNNER_TEMP/out/psm.log
+          grep -h "PSM-00\|PDN_CHECK\|MACRO_INST" $RUNNER_TEMP/out/psm.log | sed 's/(\([0-9.]*\)um.*/(...)/' | sort | uniq -c | sort -rn | head -20
+          python3 scripts/pdn_check.py classify --psm $RUNNER_TEMP/out/psm.log \
+            --lef macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.lef | tee $RUNNER_TEMP/out/pass1.txt || true
+          { echo "### Tiny Tapeout's example (run $EXRUN) under rc1's PSM"; echo '```'
+            grep -h "PSM-00" $RUNNER_TEMP/out/psm.log | sed 's/ at (.*//' | sort | uniq -c
+            cat $RUNNER_TEMP/out/pass1.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdn_check_example
+          path: ${{ runner.temp }}/out
