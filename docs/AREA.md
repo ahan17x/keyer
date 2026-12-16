@@ -813,6 +813,38 @@ same nine band rectangles), nothing unconnected; pass 2 connected, worst IR
 drop 0.182 mV (VPWR), 0.176 mV (VGND); the cut rail refused (2,005
 problems).
 
+### Run 49716131240, 2026-12-16, commit 8a8981f (`multi`: N = 2, D-076: wire-length repair at 150 um on top of the D-068 second try, `clock_hz` 60 MHz)
+
+Jobs: `gds` success (**1 h 50 min**), `precheck` success (all ten checks),
+`viewer` success, `gl_test` running at the time of writing. 33,889
+standard cells (3,212 flops, 9,625 timing-repair buffers, 2,809 more than
+the last run: the wire-length repair) plus two SRAMs; standard cells
+492,951 um^2: **42.8%** (45.5% with the macros). Setup at 16.667 ns:
+**+9.783 / +8.119 / +3.471 ns** (fast / typical / slow), hold +0.074 /
++0.285 / +0.603 ns, no violation. Routing DRC 0, wire length
+1,180,307 um. Magic DRC 64,910, every item inside the two macro boxes
+(checked: 64,910 inside, 0 outside); 50 illegal overlaps; LVS 0; antenna
+0. **Max slew 0, max cap 0, max fanout 0** at every corner (the slow
+corner's `report_check_types -max_slew -max_cap -max_fanout -violators`
+lists nothing). The first run that meets the slew and cap part of the
+merge rule (D-071).
+
+### Run 49712980251, 2026-12-16, commit f0d0c72 (`n3`: N = 3, each SRAM under its own tile's logic at x 138.24, 812.64, 1352.16, post-GRT design repair at 30%, `clock_hz` 60 MHz)
+
+Jobs: `gds` success (**2 h 29 min**), `precheck` success (all ten checks),
+`gl_test` success, `viewer` success. 48,119 standard cells (4,771 flops,
+11,559 timing-repair buffers) plus three SRAMs; standard cells
+708,558 um^2: **63.1%** (65.6% with the macros). Setup at 16.667 ns:
+**+9.612 / +7.651 / +2.864 ns** (fast / typical / slow), hold +0.088 /
++0.286 / +0.611 ns, no violation. Routing DRC 0, wire length
+1,867,685 um. Magic DRC 87,893, every item inside the three macro boxes
+(checked: 0 outside); 78 illegal overlaps; LVS 0; antenna 0. **Max slew
+0** (was 24). **Max cap 2**: `A_DOUT[14]` of tile 2's SRAM and `A_DOUT[5]`
+of tile 0's, 66.5 and 66.0 fF against 64 at the slow corner (66.8/66.4
+typical, 67.3/66.8 fast). Max fanout 17 (buffers of 9 to 16 against 8; not
+part of the merge rule). Tile logic now at median x 249, 795 and 1412,
+over SRAM centres 256.6, 931.0 and 1470.6. Not yet the merge rule (cap).
+Next: D-076's wire-length repair on `n3` (run 49736284785).
 ### Run 49718590935, 2026-12-16, commit 5e06dc3 (`s1`: stage 1, N = 2, the 512 x 16 SRAM per tile (D-072) at x 3.36 and 902.56, post-GRT repair and the 150 um wire-length limit, `clock_hz` 60 MHz)
 
 Jobs: `gds` success (**2 h 34 min**), `precheck` success (all ten checks),
