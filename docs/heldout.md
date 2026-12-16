@@ -150,7 +150,14 @@ recomputes the numbers from the rolls and logs both.
 
 ## 4. Results
 
-Draw: not yet made.
+Draw: section 2's dice draw was never made and is replaced by `docs/catalogue.md`
+(F-001 in `docs/FACTORY_LOG.md`, 2026-12-16): drand quicknet round 34880212, published and fetched 2026-12-16 18:00:06 UTC. The order
+is in catalogue.md section 5; the first five are `ir_rc6`, `flexray`, `sle44xx`, `tdm_audio`, `wiegand`.
 
 | Order | Pool no. | Decoder | Firmware | Model | sigrok test | RTL cocotb | FPGA + AD3 | Tag | Result | Time |
 |---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 17 | `ir_rc6` | fw/ir_rc6.s | tools/protomodels_ir_rc6.py (receiver) | pass, 14 of 14, 60 and 50 MHz | pass (10.8 MHz, 356,400 cycles) | pending (BENCH 7.1 wiring) | keyer-s2 RTL; ISS as keyer-s0 | pass (simulation, RTL); FPGA pending | draw 18:00; judged 18:26; RTL 18:53 (2026-12-16 UTC) |
+| 2 | 12 | `flexray` | fw/flexray.s | tools/protomodels_flexray.py (receiver) | pass, 12 of 12, 60 and 50 MHz | pass (60 MHz) | pending: 400 ns bits need the AD3's buffer, not Record mode (BENCH 7.4) | keyer-s2 RTL; ISS as keyer-s0 | pass (simulation, RTL); FPGA pending | draw 18:00; judged 18:18; RTL 18:50 (2026-12-16 UTC) |
+| 3 | 35 | `sle44xx` | fw/sle44xx.s | tools/protomodels_sle44xx.py (the reader) | pass, 10 of 10, 60 and 50 MHz | pass (60 MHz, reader model on the pins) | pending: the bench needs the reader's side on RST, CLK and I/O (BENCH 7.3) | keyer-s2 RTL; ISS as keyer-s0 | pass (simulation, RTL); FPGA pending | draw 18:00; judged 18:43; RTL 18:51 (2026-12-16 UTC) |
+| 4 | 41 | `tdm_audio` | fw/tdm_audio.s | tools/protomodels_tdm_audio.py (receiver) | pass, 14 of 14, 60 and 50 MHz | pass (60 MHz, FS_HZ 2000) | pending (BENCH 7.1 wiring; 128 kHz bit clock at 1 MS/s) | keyer-s2 RTL; ISS as keyer-s0 | pass (simulation, RTL); FPGA pending | draw 18:00; judged 18:51; RTL 18:53 (2026-12-16 UTC) |
+| 5 | 44 | `wiegand` | fw/wiegand.s | tools/protomodels_wiegand.py (the panel) | pass, 9 of 9, 60 and 50 MHz | pass (5 MHz, 70,200 cycles) | pending (BENCH 7.1 wiring) | keyer-s2 RTL; ISS as keyer-s0 | pass (simulation, RTL); FPGA pending | draw 18:00; judged 19:12; RTL 19:13 (2026-12-16 UTC) |

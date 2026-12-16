@@ -1,0 +1,311 @@
+# Factory log: the firmware session's decisions, bugs and worklog
+
+The firmware session (branch `fw`, `docs/FACTORY.md`) keeps its own
+records here, so it never edits the hardware session's files (F-003).
+They follow CLAUDE.md's rules for `DECISIONS.md`, `BUGS.md` and
+`WORKLOG.md`: decisions are append-only and numbered, with the
+alternatives rejected, and reversing one is a new entry. Every bug,
+including those in judges, models and tools, gets its date, module,
+symptom, root cause, what found it and what now covers it. The worklog
+has one dated entry per session, newest at the bottom.
+
+External facts are in `docs/FACTS_PROTOCOLS.md`.
+
+## Decisions
+
+### F-001 2026-12-16 Ahan, recorded by Claude (firmware session): the held-out draw by a public beacon
+
+This was D-081 on branch `fw` (commit 9fc5365) until F-003 renumbered it.
+
+Ahan's instruction to the firmware session: the dice draw of
+`docs/heldout.md` section 2 was never made, and it must be replaced
+before any pool protocol is touched. `docs/catalogue.md` holds the
+replacement:
+
+- It names drand's quicknet chain and round 34880212 (2026-12-16
+  18:00:00 UTC), more than an hour after the push.
+- It gives the exact algorithm from the round's value to an order of the
+  45 pool numbers: sort by SHA-256("keyer-catalogue|R|n").
+- It records a prediction made before the draw: 34 of 45 pass.
+
+The whole pool is worked in that order. The first five also get
+heldout.md's section 3 rules.
+
+Why: anyone can fetch and verify a beacon value. A recorded die roll can
+be checked only by trusting the recording.
+
+Rejected:
+- The dice, for that reason.
+- NIST's beacon (one operator) and drand's `default` chain (chained, 30 s
+  rounds). Either would do. quicknet is unchained, so the round's value
+  depends only on the round number and the group key, and a halt cannot
+  change it.
+- An order from a seeded PRNG (Python's `random`): it depends on the
+  library's version. SHA-256 per pool number does not.
+
+### F-002 2026-12-16 Ahan: what a blind writer reads
+
+The writer's sandbox (`scripts/factory_sandbox.sh`) holds `docs/isa.md`,
+the assembler, the simulator and the task sheet. It now also holds
+`docs/SERIALIZER.md` and `docs/CAPTURE.md`. They are the chip's
+programmer guides and part of its manual. `docs/SEMANTICS.md` and `fw/`
+stay out. Ahan decided this before round 34880212 was published, and no
+writer had started. The prediction in `docs/catalogue.md` section 4
+stays as pushed.
+
+Rejected:
+- isa.md only, the session's first default. The writer could not set up
+  the serializer, because isa.md names `SERCFG` but not its configuration
+  byte. Protocols that need the serializer's speed would fail for want
+  of the manual, not for want of hardware.
+- SEMANTICS.md as well. It is the cycle-exact contract for the RTL and
+  the model, not a programmer's guide. The writer has the simulator for
+  cycle-level questions.
+
+### F-003 2026-12-16 Ahan: the firmware session's own files and numbering
+
+F-003 resolves a numbering clash: the session's D-081 collided with the
+hardware session's D-081 on branch `s1`. From now on the firmware session
+uses its own series and its own files:
+
+- decisions are F-001 onward, bugs FB-001 onward, and its worklog is in
+  this file;
+- external facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS
+  for CLAUDE.md's rule;
+- `DECISIONS.md`, `BUGS.md`, `WORKLOG.md` and `FACTS.md` are not appended
+  to.
+
+What had been added to them moved:
+- D-081 became F-001;
+- FACTS rows R1 to R3 moved, keeping their ids;
+- sources S90 and S91 became SR1 and SR2;
+- the WORKLOG entry moved to the worklog below.
+
+`docs/catalogue.md`'s header has a dated note for the renumbering, and
+its sections 1 to 4 keep their text.
+
+Rejected: keeping the shared files and renumbering on each merge. Two
+sessions would still edit the same files, and every merge could clash.
+
+### F-004 2026-12-16 Ahan: every fail gets one reason from a fixed list
+
+Every protocol that fails has one reason in `docs/PROTOCOLS.md`:
+
+| Reason | Meaning |
+|---|---|
+| `memory` | does not fit 256 words |
+| `rate` | the bit time is too short for firmware |
+| `crc` | needs a CRC the hardware lacks |
+| `coding` | needs a line code or clock recovery the hardware lacks |
+| `pins` | needs pins Keyer does not have |
+| `judge` | the decoder cannot judge it |
+| `other` | none of the above; the row explains |
+
+`docs/FACTORY.md` keeps a tally of the reasons at the top. The hardware
+session reads it on 2026-12-20 to choose stage 3, so the reasons choose
+the hardware.
+
+Rejected: free-text reasons. They cannot be tallied.
+
+### F-005 2026-12-16 Ahan: very slow protocols may be judged at a lower CLK_HZ
+
+Firmware takes all its timing from `CLK_HZ`. So a protocol too slow to
+simulate at 60 MHz (DCF77 sends one minute of signal, which is about 80
+minutes of simulation) may be judged in simulation at a lower `CLK_HZ`.
+The wire timing must still be the protocol's real timing. It must also
+assemble at 60 and 50 MHz with `--check-timing` at 0 faults, as for
+every protocol. `docs/PROTOCOLS.md` gives the clock each protocol was
+judged at.
+
+Rejected: an idle fast-forward in the simulator. The judge harness would
+then differ from the plain golden model, and the fast-forward would need
+its own validation.
+
+### F-006 2026-12-16 Ahan: hand-ins and failed protocols
+
+These keep the defaults from FACTORY.md's questions:
+- A writer gets up to three hand-ins. After a failing one it is told the
+  failing check's name and message, never the judge's code.
+- A failed protocol's last hand-in is committed under `fw/fail/`, with its
+  judge marked xfail and the reason. It is not counted as a protocol.
+
+### F-007 2026-12-16 Claude (firmware session): one bench pin set for the whole catalogue
+
+Every catalogue protocol uses pins from one set. The set is wired once to
+the AD3, so Ahan wires the bench once (his instruction for the first
+five). Any later protocol's FPGA run needs no new wire. The set is ten
+pins, on AD3 DIO 6 to 15 (FACTS_PROTOCOLS B1: the AD3 has DIO 0 to 15):
+
+- outputs uo5, uo6, uo7 (pins 21 to 23; Dock J5-8 to J5-10);
+- bidirectional uio4 to uio7 (pins 4 to 7; J4-9 to J4-12; the board's
+  weak pull-ups);
+- inputs ui3, ui4, ui5 (pins 11 to 13; J6-5 to J6-7; the board's weak
+  pull-downs).
+
+None of these pins is used by the existing bench (BENCH.md section 1:
+DIO 0 to 4 on uio0, uio2, uio3, uo2, uo4; the optional DIO 5 on the
+heartbeat). The judge writer's brief names the set.
+
+Rejected:
+- Pins chosen per protocol. Each FPGA run could need a new wire.
+- Every free Keyer pin on the AD3. There are 15 free pins and only 10
+  free DIO lines (11 without the optional heartbeat wire).
+- Reusing DIO 0 to 4. Their wires sit on the OLED, the buzzer and the
+  stick, whose loads would also be on the protocol's line.
+
+### F-008 2026-12-16 Claude (firmware session): master is merged into fw, and fw is not rebased
+
+The brief says "rebase fw on master and merge into master". Instead,
+master is merged into `fw`. Once `fw`'s CI is green, master is
+fast-forwarded to `fw`. Rebasing would rewrite `fw`'s pushed commits,
+and the draw commit 9fc5365 is among them. Its push time, shown by the
+runs it started, is the public evidence that the draw was fixed before
+the beacon round (catalogue.md section 2 cites it). CLAUDE.md also says
+existing commits are not rewritten. A merge keeps 9fc5365 in master's
+history, with the same id.
+
+Rejected: rebasing (the reasons above); squash merges (the
+one-commit-per-protocol history would be lost).
+
+## Bugs
+
+### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
+
+- **Symptom:** a JSONDecodeError from `decode()` on a recording with no
+  frames (the halt-only firmware of a null self-check).
+- **Root cause:** with `--protocol-decoder-jsontrace` and no annotations,
+  sigrok-cli prints nothing at all, not an empty JSON array.
+- **Found by:** the UART judge's `test_uart_selfcheck_null`, while it was
+  being written, before any commit.
+- **Covered by:** `decode()` returns `[]` on empty output. Every judge's
+  `_selfcheck_null` test runs this path.
+
+### FB-002 2026-12-16 tools/judges/test_judge_uart.py: the timing check rejected idle gaps between bytes
+
+- **Symptom:** `test_uart_timing` failed on fw/uart.s, which is a correct
+  transmitter.
+- **Root cause:** the check wanted every edge on the line a whole number
+  of bit periods from the first. Idle time between frames has any length.
+- **Found by:** the first run of the judge on fw/uart.s, before any
+  commit.
+- **Covered by:** the check now measures edges only within each frame,
+  from its start bit. `test_uart_selfcheck_model` passes a waveform with
+  uneven gaps.
+
+### FB-003 2026-12-16 test/test_catalogue.py: the RTL recording started at the simulation's start, not at the firmware's
+
+- **Symptom:** `test_rtl_flexray` failed. Its receiver read a TSS of 519
+  bits and no frame, although the firmware's pins matched the golden
+  model every cycle.
+- **Root cause:** the Recorder recorded pads from the first simulated
+  cycle. Loading the program and the inbox over SPI takes about 12,000
+  cycles before the run, with every pad at its reset level, 0. A judge's
+  cycle 0 is the first cycle of the run, as in proto_judge.Rig. FlexRay's
+  RxD (TxD while TxEN is LOW) therefore read the load time as one long
+  LOW. The UART case passed only because a low line before a start bit
+  is harmless to sigrok's uart decoder.
+- **Found by:** the first RTL run of the catalogue after master was merged
+  in (flexray failed). In the same run the `ir_rc6` simulation ended
+  early after 640 s, about 1.2 M of its 1.9 M cycles, and the `uart` case
+  then failed at time 0 because no simulator was left. That run's
+  results file does not say why the simulation ended.
+- **Covered by:** the Recorder starts at the first cycle in which a
+  thread runs (`t0`), and its `cycle` counts from there. A case whose
+  firmware never starts fails. Each case now runs in its own simulator
+  process, so one case's end cannot take the next with it. A judge may
+  name a lower `RTL_CLK_HZ` (F-005): `ir_rc6` runs at 10.8 MHz, with the
+  same wire timing, about 356,000 cycles.
+
+### FB-004 2026-12-16 process: merging master into fw started a gds run on fw
+
+- **Symptom:** the push of a73346d to `fw` started `gds`, `magic` and
+  `pdn_check`, the hours-long hardening workflows.
+- **Root cause:** a push's path filter compares the branch's old tip with
+  its new one. The merge of master (F-008) brought keyer-s2's `src/` into
+  `fw`, so relative to `fw`'s previous tip the push touched `src/`, even
+  though `src/`, `info.yaml` and `macro/` were identical to master's
+  2186403, which was already hardened.
+- **Found by:** reading the push's runs (CLAUDE.md: read every workflow a
+  push starts).
+- **Covered by:** the three runs were cancelled (ids 49877871570,
+  49877871602, 49877871615) after `git diff 2186403 a73346d -- src/
+  info.yaml macro/` came out empty. From now on, after every push of a
+  master merge to `fw`, the session runs that check against the merged
+  master commit and cancels the hardening runs on `fw` when it is empty.
+  Nothing on `fw` changes `src/`.
+
+### FB-005 2026-12-16 log: wrong judging times for wiegand and mdio
+
+- **Symptom:** the worklog and heldout.md section 4 gave `wiegand` as
+  judged at 19:31 with its RTL run at 19:36, and `mdio` as judged at
+  19:29. The hand-in copies are dated 19:12 and 19:11 and the RTL logs
+  19:13 and 19:14 (UTC).
+- **Root cause:** the session wrote the times when it committed, from
+  its estimate of the clock, not from the files.
+- **Found by:** checking the hand-in file times while logging
+  `onewire_link`.
+- **Covered by:** the times are corrected in this commit. From now on
+  each judging and RTL time is read from the hand-in copy's and the RTL
+  log's modification times (`stat`), never written from memory.
+
+## Worklog
+
+### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
+
+(Moved from WORKLOG.md by F-003.)
+
+- Master workflows were checked first. All six of the D-080 push are
+  green: check 49780233652, test 49780233772, docs 49780233667, sigrok
+  49780233630, gds 49780233674, pdn_check 49780233678.
+- `docs/catalogue.md` (F-001, then D-081) replaces heldout.md's dice draw
+  with drand quicknet round 34880212, at 2026-12-16 18:00:00 UTC. The order
+  comes from SHA-256 per pool number. The prediction before the draw: 34
+  of 45 pass. Facts R1 to R3 come from drand's documentation and two
+  relays fetched this session. SHA-256 of a live round's signature matched
+  its `randomness`.
+- Pushed to branch `fw` as 9fc5365. The push time is public through the
+  runs it started, created 2026-12-16T15:17:35Z, all green: check
+  49830661530, test 49830661334, docs 49830661554, sigrok 49830661338.
+  That is 2 h 42 min before the round.
+- The factory (`docs/FACTORY.md`), commit ee7c4f0:
+  - `tools/proto_judge.py`: the golden model, pads to VCD, sigrok's
+    pinned decoders, broken copies.
+  - The reference judge `tools/judges/test_judge_uart.py` on fw/uart.s: 9
+    passed.
+  - The blind writer's sandbox `scripts/factory_sandbox.sh`, which counts
+    simulator runs.
+  - `test/test_catalogue.py`, which runs each judge's rtl_case on the RTL
+    in lockstep. The uart case passed in 19 s.
+  - `.github/workflows/protocols.yaml`: the judges on push, RTL nightly.
+  - `docs/PROTOCOLS.md` started.
+  - pytest tools: 734 passed, 2 skipped. Every workflow of the push is
+    green: check 49833799480, test 49833799508, docs 49833799668, sigrok
+    49833799632, protocols 49833799762.
+- Ahan's answers (F-002 to F-006):
+  - SERIALIZER.md and CAPTURE.md join the sandbox.
+  - The session moves to its own files, so D-081 becomes F-001 and FACTS
+    R1 to R3 move to FACTS_PROTOCOLS.md.
+  - Every fail gets a reason from a fixed list, with a tally.
+  - Slow protocols may be judged at a lower CLK_HZ.
+  - Up to three hand-ins, and fails go to fw/fail/.
+- The draw: drand quicknet round 34880212 was fetched from both relays
+  at 18:00:06 UTC. They agree, and SHA-256 of the signature equals the
+  randomness `8550825a…4a980b50`. The order starts 17, 12, 35, 41, 44, so
+  the first five are `ir_rc6`, `flexray`, `sle44xx`, `tdm_audio` and
+  `wiegand`. The full order is in catalogue.md section 5, PROTOCOLS.md
+  and heldout.md section 4. BENCH.md 7.4 names the five. The wiring of
+  7.1 covers them.
+- The runs of the F-002 to F-006 push (a17ac89, 17:02 UTC, before the
+  round): docs 49853935872 and protocols 49853935755 green. Check, test
+  and sigrok are still running when this is written.
+- Order 1, `ir_rc6`: pass on hand-in 1 (judged 18:26 UTC). 62 words at 60 and 50 MHz, 3 simulator runs by the writer. The judge's 14 tests pass: sigrok `ir_rc6` (polarity active-high) and the judge's receiver on the envelope (uo5) and on the demodulated 36 kHz LED drive (uo6); timing within 1 % of t; carrier and duty; a flipped data bit fails. RTL in lockstep: pass at 10.8 MHz (`RTL_CLK_HZ`, F-005). Finding about sigrok's decoder, measured by the judge writer on the judge's own waveform: at the pinned commit `ir_rc6` loses frames when the gap after a frame is under 15t (a frame ending in a 1 closes only on a second timeout). The standard asks for at least 6t, so the task sheet asks for 18t to 22t and says why. FPGA run: waits for the bench wiring (BENCH.md 7.1).
+- Order 2, `flexray`: pass on hand-in 1 (judged 18:18 UTC). 78 words, 3 simulator runs. Transmitter on channel A, TxD uo5 and TxEN uo6, 2.5 Mbit/s; the frame CRC (24 bits) bit by bit while each bit is on the wire, 9 of 10 slots a bit at 50 MHz. The judge's 12 tests pass: sigrok `flexray` (channel A, 2.5 Mbit/s) and the judge's receiver at 60 and 50 MHz, the bit grid, TSS, TxEN window and idle. RTL in lockstep passes. The catalogue's prediction listed flexray as doubtful (rate); it passed. FPGA run: needs a capture faster than Record mode's 1 MS/s.
+- Order 3, `sle44xx`: pass on hand-in 1 (judged 18:43 UTC). 115 words, 6 simulator runs. Keyer is the card: RST ui3, CLK ui4, I/O uio4 open drain; the judge's reader model drives the session (resets, a break, reads of main, protection and security memory, processing of 3 to 124 clocks). Every reply within 18 cycles of its edge (limit 125 at 50 MHz); the firmware has no timer at all. The card's memory lives in the host (Keyer has no RAM): the host queues the bytes in order. The judge's 10 tests pass, sigrok `sle44xx` and the reader model agreeing. RTL in lockstep passes, with the reader model on the pins. FPGA run: the bench has no driver for the reader's side yet.
+- Order 4, `tdm_audio`: pass on hand-in 1 (judged 18:51 UTC). 32 words, 2 simulator runs. Keyer is the bus master: BCLK uo5, FSYNC uo6 (one bit early), DATA uo7, 4 slots of 16 bits at 8 kHz, a free-running clock with silence frames when the inbox is empty. The judge's 14 tests pass: sigrok `tdm_audio` and the judge's receiver at 60 and 50 MHz, clock period within 1 % (118 cycles at 60 MHz), duty, data only while the clock is low. sigrok's decoder has no warning annotations and reads only the one-bit-early sync, so the format rests on the receiver model and the timing test. RTL in lockstep passes at 2 kHz frames (the bench rate).
+- Order 5, `wiegand`: pass on hand-in 1 (judged 19:12 UTC). 58 words, 17 simulator runs. Keyer is the reader: DATA0 uio4 and DATA1 uio5, open drain, 40 us pulses 2 ms apart (HID ProxPro defaults inside MaxiProx limits), frames at least 10 ms apart; the host gives the bit count and the bits, parity included. The judge's 9 tests pass: sigrok `wiegand` and the judge's panel model, pulse width (the decoder ignores it: a 3 us pulse decodes), interval and gap, open-drain only. RTL in lockstep passes at 5 MHz (`RTL_CLK_HZ`). Real Wiegand lines are 5 V: whether Keyer's pads tolerate a 5 V pull-up is not checked (an external transistor may be needed). With this, all five of heldout.md's first five pass in simulation and on the RTL on their first hand-in; their FPGA runs wait for the bench.
+- Order 6, `mdio`: pass on hand-in 1 (judged 19:11 UTC). 97 words, 2 simulator runs. Keyer is the PHY (clause 22): MDC ui3, MDIO uio4 open drain, four 16-bit registers at its PHYAD from the inbox, writes reported in the outbox; the judge's station manager reads and writes it at MDC 2.5 MHz and writes to other PHYADs, which it ignores. Every MDIO change 5 to 8 cycles after an MDC rise (limit 300 ns: 18 cycles at 60 MHz, 15 at 50). The judge's 14 tests pass with sigrok `mdio`. RTL in lockstep passes (MDC 250 kHz). IEEE 802.3 clause 22 was not fetched (a login); the facts come from the LAN8720A and DP83848C datasheets. FPGA run: needs a station manager on the bench.
+- Order 7, `onewire_link`: pass on hand-in 1 (judged 19:34 UTC). 59 words, 2 simulator runs. Keyer is the 1-Wire device at standard speed on uio4 (open drain): reset detected after 250 us low (a stray 60 us slot is ignored), presence 30 us after the reset for 120 us, a command byte to the outbox, L data bytes from the inbox, a 0 held 30 us. The judge's 9 tests pass: sigrok `onewire_link` and the judge's master (AN126 timing, 500 us reset), presence and read-0 windows, master pulses left alone, never driven high. RTL in lockstep passes at 10 MHz. Findings on the decoder (judge writer): with AN126's exact 480 us reset it loses the first bit; a presence starting at 60 us reads as false; 0x3C or 0x69 as the first byte switch it to overdrive. All 12 facts fetched, none unverified. The firmware pops the data bytes before the reset, so the host must queue them in time. FPGA run: needs a 1-Wire master on the bench.
+- Order 9, `tlc5620`: pass on hand-in 1 (judged 19:47 UTC; order 8 `swim` is still being written). 63 words, 6 simulator runs. Keyer writes the DAC: CLK uo5, DATA uo6, LOAD uo7, LDAC uio4 (driven); 11-bit words at T = 4 us a phase, LOAD after each, LDAC when the host's header asks; the header echoed to the outbox. The judge's 9 tests pass: sigrok `tlc5620` (which checks no timing; its only error is "Command too short") and the judge's own timing test (11 clocks a word, every phase T within 4 cycles, DATA steady around each fall, LOAD and LDAC order). RTL in lockstep passes (19:49). The first catalogue protocol the bench can judge (no line model): tools/test_bench_catalogue.py now judges a 4-channel WaveForms CSV of the golden model at 50 MHz through the runner, and a copy with one DATA bit flipped across its CLK fall fails. A real TLC5620 at 5 V needs inputs of at least 3.8 V: a level shifter from 3.3 V outputs (K9.14, unverified).
+- Order 8, `swim`: pass on hand-in 1 (judged 19:52 UTC). 164 words, 16 simulator runs: the largest so far. Keyer is the STM8 target on uio4 (open drain): entry sequence detection, the 128-clock sync that sets the SWIM clock (8 MHz, 7.5 cycles at 60 MHz, 6.25 at 50), SRST, ROTF and WOTF with parity, ACK and NACK both ways, resend, and the communication reset. The judge's 12 tests pass: sigrok `swim` and the judge's host model at 60 and 50 MHz, bit timing, ack spacing, and a protocol test for what the decoder does not check (parity, NACK and resend, reset). RTL in lockstep passes at 20 MHz (19:54). Findings (judge writer): the pinned `swim` decoder crashes on a VCD input under sigrok-cli 0.7.2 (it reads the samplerate first), so the judge converts each recording to a .sr session; the decoder is stricter than UM0470 on a target '0' (22 clocks break it) and on an early ack. Bench: not judgeable (250 ns pulses at 1 MS/s; the decoder rejects a SWIM clock under about 3.6 MHz), simulation and RTL only.
+- Order 10, `t55xx`: pass on hand-in 1 (judged 20:06 UTC). 51 words, 3 simulator runs. Keyer is the reader: the 125 kHz field on uo5 (a logic-level antenna drive), 760.5 FC of field before each command, a 15 FC start gap, write gaps of 10 FC, 0 and 1 as 19.5 and 51.5 FC of field; the host gives N and the bits. The judge's 13 tests pass at 60 and 50 MHz. RTL in lockstep passes at 8 MHz (20:07). The decoder is run with options: sigrok's `t55xx` with its defaults decodes nothing from a waveform that follows the ATA5577C datasheet (it counts only gaps longer than 20 FC, the datasheet's write gap is 8 to 20 FC), so the judge runs it with `start_gap=7:w_gap=7` and checks every gap and field length against the datasheet itself; it also has no error annotations and drops an out-of-range bit silently, so the judge compares each command's whole bit string. Unverified (K10.6, K10.8, K10.9, K10.17): what the datasheet's 0/1 "gap separation" measures (the judge's windows meet both readings), whether 6 ms of field is always enough, and the T5557 datasheet itself (403). Bench: judgeable (no line model, 1 MS/s is enough).
+- Order 11, `ir_nec`: pass on hand-in 1 (judged 20:09 UTC). 62 words, 4 simulator runs. Keyer is the remote: the IR LED drive on uo5, 38 kHz carrier bursts at duty 1/3, active high; frame (address bytes as given, command and its inverse), stop burst, then repeat codes, 108 ms apart. The judge's 35 tests pass (24 self-checks, 11 on the firmware): sigrok `ir_nec` (active-high, cd_freq 38000) and the judge's carrier (frequency within 5 %, each period within 10 %, duty 0.2 to 0.4), burst (8 %) and distance (3 %) checks; one frame and a repeat at 60 and 50 MHz, the multi-message runs at 1 MHz (F-005: 108 ms is 6.5 M cycles at 60 MHz). RTL in lockstep passes at 1 MHz (20:10). `--check-timing` at 60 and 50 MHz: 0 faults, no waiver; the firmware waives two late first ticks at 1 MHz only. The bench case stays at 50 MHz: below it the 1 MS/s grid moves the carrier outside 5 %. All 14 facts fetched, none unverified.
