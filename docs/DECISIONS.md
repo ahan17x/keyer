@@ -1901,3 +1901,28 @@ been high on the pad for two cycles), so nothing a host sees differs. At N
 difference; an N = 8 lockstep reading OWN with bit 7 set covers it.
 Rejected: gating the front end's MISO with the synchronised CS_n (the RTL
 would then differ from every tile, for a cycle no host samples).
+
+## D-068 addendum, 2026-12-16 Claude, under Ahan's D-068: the second try
+
+Run 49688109553 (tile 1's SRAM moved to x 273.12) is green except max slew
+7 and max cap 3. The move went the wrong way: the final DEF puts tile 1's
+logic at a median x of 1010 um (986 um in run 49663652464, with the SRAM
+at the other end), so the placer does not follow the SRAM; 30 signal pins
+do not pull 4,000 cells. The cause fix is the SRAM under the logic:
+x = 3.36 + 44.96 * 20 = 902.56 (on the stripe grid), pins near x 1020.
+Placement regions are not used yet: the logic's position has been stable
+across both runs, and a region is a bigger change to the flow.
+
+Tile 0's `A_DOUT[5]` (67.7 fF, limit 64) is the same mechanism D-043 and
+D-053 chased with the post-placement cap margin (20, 30, 40%): placement
+estimates miss the routed load. Ahan's D-068 point 2: buffering, not
+placement. Chosen: `RUN_POST_GRT_DESIGN_REPAIR` with 30% slew and cap
+margins, a resizer pass on global-route parasitics. Rejected: a fourth
+margin bump (it has failed three times), `DESIGN_REPAIR_MAX_WIRE_LENGTH`
+(repeaters on every long net, not only the violators) and a buffer cell in
+the RTL (technology cells do not belong in `src/`). Risk: LibreLane marks
+the step experimental ("may result in hangs and/or extended run times");
+the run time is watched against the 6-hour limit.
+
+`info.yaml` `clock_hz` goes to 60000000 in the same commit (Ahan,
+2026-12-16), so the run used as merge evidence carries it.
