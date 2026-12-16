@@ -49,7 +49,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 13 | 8 | `dcf77` | pass |  | tools/judges/test_judge_dcf77.py (12 tests) | decode 100 and 50 kHz; lead-in 60 and 50 MHz; RTL 2 kHz (F-005) | 132 / 132 | 1 mark a second, 100 / 200 ms, a frame a minute | 27 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 14 | 4 | `caliper` | pass |  | tools/judges/test_judge_caliper.py (10 tests) | 60 and 50 MHz | 26 / 26 | 12 us bits (83 kHz), a reading every 20.1 ms | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 15 | 10 | `em4100` | pass |  | tools/judges/test_judge_em4100.py (9 tests) | 60 and 50 MHz; RTL 1 MHz | 68 / 68 | RF/64 at 125 kHz: 512 us a bit, Manchester | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 16 | 36 | `spdif` |  |  |  |  |  |  |  |  |  |
+| 16 | 36 | `spdif` | pass | rate (caveat, not a fail): 46.9 kHz at 60 MHz, 48.8 kHz at 50 MHz | tools/judges/test_judge_spdif.py (10 tests) | 60 and 50 MHz | 89 / 89 | nominal 48 kHz, 128 cells a frame; cell = round(CLK_HZ / 6.144 MHz): 10 / 8 cycles | 6 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 17 | 43 | `usb_power_delivery` |  |  |  |  |  |  |  |  |  |
 | 18 | 7 | `dali` |  |  |  |  |  |  |  |  |  |
 | 19 | 16 | `ir_rc5` |  |  |  |  |  |  |  |  |  |

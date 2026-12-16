@@ -670,3 +670,48 @@ not get this file; TASK.md states each fact it uses, with its id.
 - Mapping the pin to Fig. 6's modulator control (rest high, decoder
   `active-low`) is the judge's choice; a reader's demodulated output may
   have either polarity.
+
+## Order 16: `spdif` (S/PDIF)
+
+Fetched with curl into `fetch/` on 2026-12-16 (text extracted with
+pdftotext into `fetch/*.txt`). IEC 60958-1 and -3 (the S/PDIF standard
+itself) and AES3 are sold, not published; they were not fetched. EBU
+Tech 3250 is the EBU's free edition of the AES/EBU (AES3) interface;
+Cirrus AN22 covers the IEC958 consumer format.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK16.1 | EBU Tech 3250-E, 3rd ed. 2004, Specification of the digital audio interface (AES/EBU) | https://tech.ebu.ch/docs/tech/tech3250.pdf | 36bdc1e8eafb41e2 | fetched 2026-12-16 |
+| SK16.2 | Cirrus Logic AN22 REV2 (1998), Overview of digital audio interface data structures | https://statics.cirrus.com/pubs/appNote/an22.pdf | 9bdf6b45702b62df | fetched 2026-12-16 |
+| SK16.3 | TI DIR9001 datasheet, 96-kHz digital audio receiver | https://www.ti.com/lit/ds/symlink/dir9001.pdf | 1bc070342ac478b4 | fetched 2026-12-16 |
+| SK16.4 | TI DIT4192 datasheet, digital audio transmitter (read; no fact used beyond agreeing with SK16.1 Fig. 1) | https://www.ti.com/lit/ds/symlink/dit4192.pdf | 63a7f522f3202a7a | fetched 2026-12-16 |
+| SK16.5 | sigrok wiki, Protocol decoder:spdif (the decoder's own page; its references are Wikipedia, epanorama and minidisc.org, all secondary, not fetched) | https://sigrok.org/wiki/Protocol_decoder:Spdif | d802838ad1edcd9e | fetched 2026-12-16 |
+| SK16.6 | sigrok `spdif/pd.py` at the pinned commit 71f4514 (local copy) | ~/.cache/keyer-sigrok/71f4514/spdif/pd.py | f04ff31c9ed05d89 | read 2026-12-16 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K16.1 | A subframe is 32 time slots, 0 to 31; slots 0 to 3 hold the preamble | TASK subframe; judge `parse` | SK16.1 2.2.1 | "Each sub-frame is divided into 32 time slots, numbered from 0 to 31" | verified |
+| K16.2 | Slots 4 to 27 carry the sample, two's complement, MSB in slot 27 | TASK subframe; judge `subframe_bits`, `check_stream` | SK16.1 2.2.1 | "The most significant bit (MSB) is carried by time slot 27." | verified |
+| K16.3 | Bits a source does not provide (below a 16-bit sample) are 0 | TASK slots 4 to 11 | SK16.1 2.2.1 | "the unused LSB shall be set to logic “0”" | verified |
+| K16.4 | Slot 28 V, 29 U, 30 C, 31 P; P makes slots 4 to 31 even parity | TASK subframe; judge parity check | SK16.1 2.2.1 | "time slots 4 to 31 inclusive will carry an even number of ones" | verified |
+| K16.5 | Biphase-mark: each slot is two states; the first differs from the previous state, the second equals the first for 0 and differs for 1 | TASK line code; judge `parse`, `model_edges` | SK16.1 2.3 | "The first state of a symbol is always different from the second state" | verified |
+| K16.6 | Preambles, preceding state 0: X 11100010, Y 11100100, Z 11101000; inverted after a 1; the first preamble state differs from the parity bit's second state | TASK preambles; judge `PRE` | SK16.1 2.4 | "“Z” 11101000 00010111 Sub-frame 1 + block start" | verified |
+| K16.7 | A frame is two subframes; the first has X, or Z once every 192 frames; the second always Y; the frame rate is the sampling frequency | TASK frames; judge `check_stream` | SK16.1 2.2.2 | "the preamble changes to preamble "Z" once every 192 frames" | verified |
+| K16.8 | 48 kHz is a consumer sampling frequency; its channel-status code in block bits 24 to 27 is 0100 | TASK rate and channel status; judge `FS`, `CS_ONES` (25) | SK16.2 Table 5, byte 3 | "0 1 0 0 48 kHzr" | verified (AN22 notes its consumer data partly came from IEC958 drafts) |
+| K16.9 | V = 0 means the sample is fit for conversion to analogue | TASK idle and data frames | SK16.1 2.5 | "The validity bit shall be logic “0” if the audio sample word is suitable" | verified |
+| K16.10 | Consumer channel status: bit 0 = 0 consumer, bit 1 = 0 audio, bit 2 = 1 copy permitted, bits 3 to 5 = 000 no pre-emphasis, bits 6 and 7 = 00 mode 0, category 0000000 general | TASK channel status; judge `CS_ONES` (2) | SK16.2 Table 4 | "1 Copy permitted / copyright not asserted" | verified (as K16.8) |
+| K16.11 | Block bits 28 and 29 (byte 3 bits 4, 5) give clock accuracy: 00 Level II (±1000 ppm), 01 Level III variable pitch, 10 Level I (±50 ppm) | TASK channel status; judge `CS_ONES` (29) | SK16.2 Table 5, byte 3 | "0 1 Level III, variable pitch" | verified (as K16.8) |
+| K16.12 | Level III sampling-frequency accuracy is ±12.5% | TASK rate; report | SK16.3 section 7 table | "IEC60958 sampling frequency accuracy ... Level III (±12.5%)" | verified (a receiver datasheet, not the standard) |
+| K16.13 | Unit interval = the shortest nominal interval of the code (one state, a cell); a transmitter's intrinsic jitter is below 0.025 UI peak | TASK timing tolerance; judge exact grid | SK16.1 2.1.13, 6.2.5.1 | "shall be less then 0,025 UI when measured with the intrinsic-jitter measurement filter" | verified for AES3 (professional); the IEC 60958-3 consumer limit is **unverified** |
+| K16.14 | Channel status is a 192-bit block per channel; bit 0 is in the frame with Z | TASK channel status; judge `cs_bit` | SK16.1 4, SK16.2 | "The first bit of each block is carried in the Frame with preamble "Z"." | verified |
+| K16.15 | Consumer channel status: reserved areas are sent as 0; byte n bit k is block bit 8n + k | TASK channel status (all other bits 0) | SK16.2 Fig. 6 and text | "All areas listed as "reserved" must be transmitted as a 0." | verified (as K16.8) |
+| K16.16 | 128 states (cells) per frame: 2 subframes x 32 slots x 2 states | TASK rate (cell = CLK_HZ / 6,144,000 at 48 kHz); judge `cell` | SK16.1 6.1 (and K16.1, K16.5, K16.7) | "The upper frequency is 128 times the maximum frame rate" | verified (derived) |
+| K16.17 | A Level III receiver accepts 28 to 108 kHz continuously | report (46.875 and 48.828 kHz are receivable) | SK16.3 | "decode a biphase input signal through its sampling-frequency range of 28 kHz to 108 kHz" | verified (one receiver) |
+| K16.18 | S/PDIF is IEC 60958 (consumer, "type II"); it uses the AES3 subframe, coding, preambles and block | TASK title; applying SK16.1 to S/PDIF | SK16.5, SK16.2 | "S/PDIF is standardised in IEC 60958 as IEC 60958 type II" | **unverified** against IEC 60958 itself (not fetched); SK16.2 treats both alike |
+| K16.19 | The decoder names Z "B", X "M", Y "W" (pulse patterns 3-1-1-3, 3-3-1-1, 3-2-1-2 cells) | judge `SIGROK_PRE` | SK16.6 decode_preamble | "elif self.preamble == [2, 1, 1, 2]:" | verified (code) |
+| K16.20 | The decoder stops with an error if its shortest pulse is 3 samples or fewer | report (bench at 1 MS/s cannot decode) | SK16.6 find_third_pulse_width | "if self.clocks[0] <= 3:" | verified (code) |
+| K16.21 | The decoder's "Audio" value is slots 4 to 27 read LSB first; it does not check parity, block length or channel status | judge `decoded` (sample = Audio >> 8) | SK16.6 decode_stream | "sam_rot = str(a[0]) + sam_rot" | verified (code) |
