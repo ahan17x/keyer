@@ -16,6 +16,16 @@ To run the RTL simulation:
 make -B
 ```
 
+To build the Keyer-N top with another number of tiles (1 to 8; default 2,
+D-062, D-069), pass `NCORES`: it reaches the top's parameter through
+`tb.v`, each value builds in its own `sim_build/rtl_n<N>`, and the tests
+read it from `KEYER_NCORES`. The N = 3 tests in `test_keyer_n.py` run only
+in a three-tile build and are skipped otherwise:
+
+```sh
+make NCORES=3
+```
+
 To run gatelevel simulation, first harden your project and copy `../runs/wokwi/results/final/verilog/gl/{your_module_name}.v` to `gate_level_netlist.v`.
 
 Then run:

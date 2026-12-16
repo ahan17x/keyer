@@ -12,6 +12,12 @@ Compared every cycle: the pads (uo, uio_out, uio_oe), `sel` and `own`, and
 for every tile everything keyer_tb.Lockstep compares for tile 0 (pins,
 running, PCs, timers, capture/replay and serializer state, the execution
 record, registers after write-back).
+
+The number of tiles follows the build: test/Makefile passes NCORES (default
+2) to tb.v and exports it as KEYER_NCORES. The N = 2 tests use tiles 0 and
+1 and pass at any NCORES >= 2 (the other tiles stay idle and are still
+compared); the N = 3 tests (D-069) need `make NCORES=3` and are skipped in
+any other build.
 """
 import os
 import sys
@@ -25,12 +31,25 @@ import keyerasm  # noqa: E402
 import keyersim_n  # noqa: E402
 import protomodels_can as pc  # noqa: E402
 from can_host import pack_frame, parse_records  # noqa: E402
-from keyer_tb import Lockstep, Pads, SpiMaster, ival, reset, R_INBOX0, R_OUTBOX0, R_LEVELS  # noqa: E402
+from keyer_tb import Lockstep, Pads, SpiMaster, ival, reset, R_ID, R_INBOX0, R_OUTBOX0, R_LEVELS  # noqa: E402
 
 GL = os.environ.get("GATES") == "yes"
 FW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fw")
-N = 2
-R_CORESEL, R_OWN, R_MCID = 0x70, 0x72, 0x73
+N = int(os.environ.get("KEYER_NCORES", "2"))   # tiles in the build (test/Makefile NCORES)
+R_CORESEL, R_IRQSRC, R_OWN, R_MCID = 0x70, 0x71, 0x72, 0x73
+R_IRQEN = 0x0C
+
+# The N = 3 tests run only in a three-tile RTL build. cocotb.skipif (2.1)
+# records the reason; with cocotb 2.0 the plain skip flag does the same.
+N3_SKIP = GL or N != 3
+N3_REASON = "needs a three-tile RTL build (make NCORES=3); this build has %d" % N
+
+
+def n3_test(f):
+    t = cocotb.test(skip=N3_SKIP)(f)
+    if hasattr(cocotb, "skipif"):
+        t = cocotb.skipif(N3_SKIP, reason=N3_REASON)(t)
+    return t
 
 
 class LockstepN:
@@ -95,6 +114,8 @@ class LockstepN:
             m.ext_ui = ival(dut.ui_in)
             m.ext_uio = ival(dut.uio_ext)
             self.ui_hist.append(ival(dut.ui_in) & 7)
+            for ls in self.ls:
+                ls.sync_irq_en()
             self._check_top()
             lvl = ival(dut.uio_in)
             if not self.level_log or self.level_log[-1][1] != lvl:
@@ -188,53 +209,64 @@ async def test_n_front_end_lockstep(dut):
         await spi.write(R_CORESEL, [0b01])
 
     await with_host(lsn, host(), extra=300)
-    for k in range(N):
+    for k in range(2):                                   # tiles 0 and 1 run
         assert lsn.ls[k].retired > 50, (k, lsn.ls[k].retired)
 
 
-@cocotb.test(skip=GL)
-async def test_n_can_two_tiles_lockstep(dut):
-    """fw/can.s on both tiles, uio0 shared (wired-AND, 16.3): 0x244 beats
-    0x245 in arbitration, the loser receives, ACKs and sends again, the
-    winner ACKs. RTL and model in lockstep throughout; the frames are
-    checked with the independent CAN decoder on the pad and with the
-    records both tiles return (D-064)."""
+async def can_exchange(dut, ta, tb, side=None, dump_name=None):
+    """fw/can.s on tiles ta and tb, uio0 shared by the two (wired-AND,
+    16.3): ta sends 0x244, tb 0x245; 0x244 wins arbitration, tb receives,
+    ACKs and sends again, ta ACKs. RTL and model in lockstep throughout;
+    the frames are checked with the independent CAN decoder on the pad and
+    with the records both tiles return (D-064). Every other output stays
+    with tile 0, except what `side` (an object with mask, own(list),
+    async load(spi), on_cycle(lsn)) gives the tile it runs on. Returns
+    (lsn, spi, the cycle the tiles started, (the first and the last edge
+    of the CAN wire after it))."""
     pads = await start(dut)
     spi = SpiMaster(dut, pads, half=4)
     lsn = LockstepN(dut, pads)
+    if side is not None:
+        lsn.on_cycle.append(side.on_cycle)
     with open(os.path.join(FW, "can.s")) as f:
         words, syms, _ = keyerasm.assemble(f.read(), symbols={"CLK_HZ": 50_000_000})
     prog = keyerasm.to_list(words)
     bit, sample = syms["CAN_BIT"] * syms["CAN_DIV"], syms["CAN_SP"] * syms["CAN_DIV"]
     a, b = (0x244, b"\x01\x02\x03"), (0x245, b"\xAA")
+    both = (1 << ta) | (1 << tb)
     import sigrok_dump
-    dump = sigrok_dump.start(dut, "can_pair", {"can": 0})
+    dump = sigrok_dump.start(dut, dump_name, {"can": 0}) if dump_name else None
 
     async def setup():
-        await spi.write(R_CORESEL, [0b11])
+        await spi.write(R_CORESEL, [both])
         await spi.load_program(prog)
         await spi.set_pc(1, syms["feed"])
         await spi.write(R_CORESEL, [0b01])
         own = [0b01] * 14
-        own[0] = 0b11                                    # the CAN wire, shared
+        own[0] = both                                    # the CAN wire, shared
+        if side is not None:
+            side.own(own)
         await spi.write(R_OWN, own)
-        await spi.write(R_INBOX0 + 2, pack_frame(*a))    # INBOX1 of tile 0
-        await spi.write(R_CORESEL, [0b10])
-        await spi.write(R_INBOX0 + 2, pack_frame(*b))    # INBOX1 of tile 1
-        await spi.write(R_CORESEL, [0b11])
-        await spi.run(0b11)                              # both tiles, the same cycle
+        await spi.write(R_CORESEL, [1 << ta])
+        await spi.write(R_INBOX0 + 2, pack_frame(*a))    # INBOX1 of tile ta
+        await spi.write(R_CORESEL, [1 << tb])
+        await spi.write(R_INBOX0 + 2, pack_frame(*b))    # INBOX1 of tile tb
+        if side is not None:
+            await side.load(spi)
+        await spi.write(R_CORESEL, [both | (side.mask if side else 0)])
+        await spi.run(0b11)                              # every tile, the same cycle
         await spi.write(R_CORESEL, [0b00])               # no tile selected while the bus runs
 
     await with_host(lsn, setup())
     t_run = lsn.cycle
-    rx, tx = [[] for _ in range(N)], [[] for _ in range(N)]
+    rx, tx = {ta: [], tb: []}, {ta: [], tb: []}
 
     async def poll(until_cycle):
-        """The host drains every tile's outboxes while the bus runs (each
-        frame's record is 8 or 10 bytes; an outbox holds 16)."""
+        """The host drains both CAN tiles' outboxes while the bus runs
+        (each frame's record is 8 or 10 bytes; an outbox holds 16)."""
         from cocotb.triggers import ClockCycles
         while lsn.cycle < until_cycle:
-            for k in range(N):
+            for k in (ta, tb):
                 await spi.write(R_CORESEL, [1 << k])
                 c0 = lsn.cycle
                 lv = await spi.read(R_LEVELS, 4)
@@ -262,17 +294,30 @@ async def test_n_can_two_tiles_lockstep(dut):
         assert f["errors"] == [], f["errors"]
         assert (f["id"], bytes(f["data"]), f["crc_ok"], f["acked"]) == (ident, data, True, True), f
 
-    assert tx[0] == [0x01], tx[0]                       # tile 0 sent at once
-    assert tx[1] == [0x02, 0x01], tx[1]                 # tile 1 lost, retried, sent
-    for k in range(N):                                  # every tile records every frame
+    assert tx[ta] == [0x01], tx[ta]                     # tile ta sent at once
+    assert tx[tb] == [0x02, 0x01], tx[tb]               # tile tb lost, retried, sent
+    for k in (ta, tb):                                  # both tiles record every frame
         recs, _ = parse_records(rx[k])
         assert [(r["id"], bytes(r["data"]), r["ok"]) for r in recs] == [a + (True,), b + (True,)], (k, recs)
         assert lsn.ls[k].retired > 1000
-    meant = []
-    for ident, data in (a, b):
-        meant += ["ID %03X" % ident] + ["D %02X" % x for x in data]
-        meant += ["CRC %04X" % pc.crc15(pc.frame_fields(ident, data)[:-15]), "ACK"]
-    dump.finish(params={"bit_cycles": bit, "sample_cycles": sample}, meant={"can": meant})
+    if dump is not None:
+        meant = []
+        for ident, data in (a, b):
+            meant += ["ID %03X" % ident] + ["D %02X" % x for x in data]
+            meant += ["CRC %04X" % pc.crc15(pc.frame_fields(ident, data)[:-15]), "ACK"]
+        dump.finish(params={"bit_cycles": bit, "sample_cycles": sample}, meant={"can": meant})
+    edges = [c for c, _ in log if c >= t_run]
+    return lsn, spi, t_run, (edges[0], edges[-1])
+
+
+@cocotb.test(skip=GL)
+async def test_n_can_two_tiles_lockstep(dut):
+    """fw/can.s on tiles 0 and 1, uio0 shared (wired-AND, 16.3): 0x244
+    beats 0x245 in arbitration, the loser receives, ACKs and sends again,
+    the winner ACKs. RTL and model in lockstep throughout; the frames are
+    checked with the independent CAN decoder on the pad and with the
+    records both tiles return (D-064)."""
+    await can_exchange(dut, 0, 1, dump_name="can_pair")
 
 
 @cocotb.test(skip=GL)
@@ -340,3 +385,191 @@ async def test_n_i2c_pair_lockstep(dut):
                 meant={"i2c": ["S", "AW 50", "ACK", "DW 10", "ACK", "DW 5C", "ACK", "P",
                                "S", "AW 50", "ACK", "DW 10", "ACK",
                                "Sr", "AR 50", "ACK", "DR %02X" % table[0x10], "NACK", "P"]})
+
+
+# ---------------------------------------------------------------- N = 3 (D-069)
+
+@n3_test
+async def test_n3_front_end_lockstep(dut):
+    """Three tiles (make NCORES=3), in lockstep with the model: MCID reports
+    3; CORESEL selects each tile alone, each pair and all three (a word
+    written to program memory lands only in the selected tiles; a read
+    with a pair selected returns the OR of the two; sel = 0 reaches no
+    tile); OWN gives uio1 and uo3 to tile 2 and reads back; tile 2 drives
+    them while tile 0 drives uo3 high unseen; uo3 shared by tiles 0 and 2
+    is the AND, then tile 0's alone; IRQSRC names tile 2, then tiles 0
+    and 2, then tile 0."""
+    from cocotb.triggers import ClockCycles
+    assert N == 3, N3_REASON
+    pads = await start(dut)
+    spi = SpiMaster(dut, pads, half=4)
+    lsn = LockstepN(dut, pads)
+    w01, _, _ = keyerasm.assemble("""
+        set   uo3                 ; tile 0 drives uo3 high; it shows only when tile 0 owns it
+        ldi   r1, 0x12
+    l:  inc   r1
+        jmp   l
+    """)
+    w2, s2, _ = keyerasm.assemble("""
+        oen   uio1
+    l:  set   uo3
+        set   uio1
+        nop
+        clr   uo3
+        clr   uio1
+        jmp   l
+    irqt:
+        ldi   r0, 0x5A            ; thread 1: one byte to outbox 1 (the IRQ), then halt
+        push  r0
+        halt
+    """)
+    phase = ["load"]
+    seen = {}                                            # phase -> {(uo3, uio1 oe, uio1 out)}
+
+    def watch(l):
+        m = l.model
+        seen.setdefault(phase[0], set()).add(((m.pad_uo >> 3) & 1, (m.pad_uio_oe >> 1) & 1,
+                                             (m.pad_uio_out >> 1) & 1))
+    lsn.on_cycle.append(watch)
+    exp = {0: [0x1111, 0x0303, 0x0505, 0x0000],
+           1: [0x2222, 0x0303, 0x0000, 0x0606],
+           2: [0x3333, 0x0000, 0x0505, 0x0606]}
+
+    async def host():
+        assert await spi.read(R_MCID, 3) == [3, 1, 0]
+        assert await spi.read(R_CORESEL, 2) == [0b001, 0]
+        await spi.write(R_CORESEL, [0b111])
+        assert await spi.read(R_CORESEL, 2) == [0b111, 0]
+        await spi.write_entries(0xF0, [0, 0, 0, 0])      # all three tiles
+        for k in range(3):                               # each tile alone
+            await spi.write(R_CORESEL, [1 << k])
+            await spi.write_entries(0xF0, [0x1111 * (k + 1)])
+        for mask, addr, word in ((0b011, 0xF1, 0x0303), (0b101, 0xF2, 0x0505), (0b110, 0xF3, 0x0606)):
+            await spi.write(R_CORESEL, [mask])           # each pair
+            await spi.write_entries(addr, [word])
+        for k in range(3):
+            await spi.write(R_CORESEL, [1 << k])
+            got = await spi.read_entries(0xF0, 4)
+            assert got == exp[k], (k, got)
+        for mask in (0b011, 0b101, 0b110, 0b111):        # a read from several: the OR
+            await spi.write(R_CORESEL, [mask])
+            got = await spi.read_entries(0xF0, 4)
+            want = [0] * 4
+            for k in range(3):
+                if mask >> k & 1:
+                    want = [x | y for x, y in zip(want, exp[k])]
+            assert got == want, (mask, got, want)
+        await spi.write(R_CORESEL, [0b000])              # no tile: a tile register reads 0
+        assert await spi.read(R_ID, 1) == [0]
+        await spi.write(R_CORESEL, [0b100])
+        assert await spi.read(R_ID, 1) == [keyersim_n.ID_BYTE]
+
+        await spi.write(R_CORESEL, [0b011])
+        await spi.load_program(keyerasm.to_list(w01))    # tiles 0 and 1
+        await spi.write(R_CORESEL, [0b100])
+        await spi.load_program(keyerasm.to_list(w2))     # tile 2
+        await spi.set_pc(1, s2["irqt"])
+        await spi.write(R_IRQEN, [0x02])                 # outbox 1 non-empty
+        await spi.write(R_CORESEL, [0b001])
+        own = [0b001] * 14
+        own[0] = 0b111                                   # uio0 shared by all three (none drives it)
+        own[1] = 0b100                                   # uio1 to tile 2
+        own[2] = 0b110                                   # uio2 shared by tiles 1 and 2
+        own[9] = 0b100                                   # uo3 (pin 19) to tile 2
+        await spi.write(R_OWN, own)
+        assert await spi.read(R_OWN, 15) == own + [0]
+        assert await spi.read(R_IRQSRC, 2) == [0, 0]
+        await spi.write(R_CORESEL, [0b111])
+        await spi.run(0b01)                              # thread 0 of every tile, the same cycle
+        await spi.write(R_CORESEL, [0b100])
+        await spi.run(0b11)                              # and tile 2's thread 1
+        await ClockCycles(dut.clk, 200)
+        phase[0] = "tile 2"
+        assert await spi.read(R_IRQSRC, 2) == [0b100, 0]
+        await spi.write(R_CORESEL, [0b001])
+        await spi.write(R_IRQEN, [0x10])                 # inbox 0 empty: tile 0 raises IRQ too
+        assert await spi.read(R_IRQSRC, 1) == [0b101]
+        await spi.write(R_CORESEL, [0b100])
+        assert await spi.drain_outbox(1) == [0x5A]
+        assert await spi.read(R_IRQSRC, 1) == [0b001]
+        await spi.write(R_CORESEL, [0b001])
+        await spi.write(R_IRQEN, [0x00])
+        assert await spi.read(R_IRQSRC, 1) == [0]
+        phase[0] = "-"
+        own[9] = 0b101                                   # uo3 shared by tiles 0 and 2
+        await spi.write(R_OWN, own)
+        phase[0] = "shared"
+        await ClockCycles(dut.clk, 300)
+        phase[0] = "-"
+        own[9] = 0b001                                   # uo3 back to tile 0
+        await spi.write(R_OWN, own)
+        phase[0] = "tile 0"
+        await ClockCycles(dut.clk, 300)
+
+    await with_host(lsn, host(), extra=50)
+    # (uo3, uio1 OE, uio1 out): tile 2's toggling while it owns uo3; the AND
+    # with tile 0's 1 while shared; tile 0's constant 1 when it owns uo3
+    assert {u for u, _, _ in seen["tile 2"]} == {0, 1}, seen["tile 2"]
+    assert {u for u, _, _ in seen["shared"]} == {0, 1}, seen["shared"]
+    assert {u for u, _, _ in seen["tile 0"]} == {1}, seen["tile 0"]
+    for ph in ("tile 2", "shared", "tile 0"):
+        assert {(oe, o) for _, oe, o in seen[ph]} == {(1, 0), (1, 1)}, (ph, seen[ph])
+    for k in range(3):
+        assert lsn.ls[k].retired > 50, (k, lsn.ls[k].retired)
+    assert lsn.ls[2].m.threads[1].halted
+
+
+@n3_test
+async def test_n3_can_tiles_0_2_uart_tile_1(dut):
+    """CAN between tiles 0 and 2 (fw/can.s, uio0 shared by the two) while
+    tile 1 runs fw/uart.s at 115200 baud on the same chip at the same time:
+    uo2 (its TX) is owned by tile 1 and looped back to ui3 (its RX) by an
+    external wire. All three tiles start in the same cycle and run in
+    lockstep with the model; the CAN frames are decoded on the uio0 pad
+    and checked against both tiles' records, the UART bytes are decoded on
+    the uo2 pad and come back through tile 1's outbox, and the UART frames
+    overlap the CAN traffic."""
+    import protomodels as pm
+    assert N == 3, N3_REASON
+    from cocotb.triggers import ClockCycles
+    with open(os.path.join(FW, "uart.s")) as f:
+        uw, us, _ = keyerasm.assemble(f.read(), symbols={"CLK_HZ": 50_000_000})
+    data = list(b"Keyer-N x3!\n")
+
+    class Uart:
+        mask = 0b010
+
+        def __init__(self):
+            self.pads = None
+            self.dec = pm.UartDecoder(pin=18, period=us["BAUD_DIV"])  # uo2 on the pad
+
+        def own(self, own):
+            own[8] = 0b010                               # uo2 (pin 18) to tile 1
+
+        async def load(self, spi):
+            await spi.write(R_CORESEL, [0b010])
+            await spi.load_program(keyerasm.to_list(uw))
+            await spi.set_pc(1, us["rx_init"])
+            await spi.write(R_INBOX0, data)
+
+        def on_cycle(self, lsn):
+            m, pads = lsn.model, lsn.pads
+            tx = (m.pad_uo >> 2) & 1                     # the wire: uo2 -> ui3
+            pads.set_fw_inputs((pads.ui & 0xF7) | (tx << 3), pads.uio_ext)
+            self.dec.on_cycle(m)
+
+    uart = Uart()
+    lsn, spi, t_run, (c0, c1) = await can_exchange(dut, 0, 2, side=uart)
+
+    async def drain():
+        await ClockCycles(dut.clk, 200)
+        await spi.write(R_CORESEL, [0b010])
+        return await spi.drain_outbox(1)
+
+    got = await with_host(lsn, drain())
+    assert got == data, got
+    assert uart.dec.errors == [], uart.dec.errors
+    assert uart.dec.bytes == data, uart.dec.bytes
+    during = [c for c in uart.dec.starts if c0 <= c <= c1]
+    assert len(during) >= 3, (uart.dec.starts, c0, c1, t_run)
+    assert lsn.ls[1].retired > 1000, lsn.ls[1].retired

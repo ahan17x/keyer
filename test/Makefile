@@ -17,11 +17,20 @@ MACRO_DIR     = $(PWD)/../macro/RM_IHPSG13_1P_256x16_c2_bm_bist
 MACRO_MODELS  = $(MACRO_DIR)/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 MACRO_MODELS += $(MACRO_DIR)/RM_IHPSG13_1P_256x16_c2_bm_bist.v
 
+# Keyer-N: the number of tiles in the RTL build (D-062, D-069), 1 to 8:
+# `make NCORES=3` builds three. tb.v passes it to the top's NCORES parameter
+# (RTL only; the gate-level netlist is built with the top's default, 2), and
+# the tests read it from KEYER_NCORES. Each value has its own build directory,
+# since a changed -P does not make cocotb recompile.
+NCORES ?= 2
+export KEYER_NCORES := $(NCORES)
+
 ifneq ($(GATES),yes)
 
 # RTL simulation:
-SIM_BUILD				= sim_build/rtl
+SIM_BUILD				= sim_build/rtl$(if $(filter-out 2,$(NCORES)),_n$(NCORES))
 COMPILE_ARGS    += -DFUNCTIONAL
+COMPILE_ARGS    += -Ptb.NCORES=$(NCORES)
 # The frozen design runs beside the top and must match it (tb.v, SEMANTICS 16.4).
 COMPILE_ARGS    += -DCOMPAT
 VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES))
