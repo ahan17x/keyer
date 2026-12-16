@@ -26,11 +26,12 @@ section 14. This file is the programmer's view and the sizing decision.
   width of the field. At 60 MHz an idle entry is 68 us; a 100 kHz I2C bus
   never needs one, 9600-baud UART needs one per bit.
 - **Buffer.** The entries live in the **program memory**: the host (or the
-  firmware's loader) assigns a base word and a length (1..255 entries) that
+  firmware's loader) assigns a base word and a length (1..511 entries,
+  since SEMANTICS 0.7 and the 512-word memory, D-072; 1..255 before) that
   the program does not use. The I2C master firmware is 139 words, which
-  leaves 117 entries: a pointer write, a repeated START and a one-byte read
+  leaves 373 entries: a pointer write, a repeated START and a one-byte read
   with STOP (four bytes on the bus) take about 100 (section 5); a chip
-  used purely as an analyser has 255. The host drains the buffer through
+  used purely as an analyser has 511. The host drains the buffer through
   the existing `IMEM_DATA` read and writes a waveform to replay through the
   existing `IMEM_DATA` write.
 - **Trigger.** Arming starts the engine watching. It triggers at the first
@@ -71,10 +72,10 @@ Host registers (SPI, `docs/isa.md` section 6 conventions; new addresses):
 |---|---|---|---|
 | 0x11 | CR_CTRL | control byte: bit 0 ARM capture, bit 1 DISARM capture, bit 2 START replay, bit 3 STOP replay (each bit is an action; 1 = do it) | status byte: bit 0 capture active, 1 triggered, 2 capture done, 3 overflow, 4 replay active, 5 replay done, 6 underrun |
 | 0x12 | CAP_CFG | byte 0: bits 2:0 group, bits 7:4 watch mask; byte 1: bits 3:0 trigger pattern, bits 7:4 trigger mask | same two bytes |
-| 0x13 | CAP_BUF | byte 0 base word, byte 1 length (1..255) | same |
+| 0x13 | CAP_BUF | byte 0 base word bits 7:0, byte 1 length bits 7:0, byte 2 bit 0 base bit 8, bit 1 length bit 8 (length 1..511) | same three bytes, then 0 |
 | 0x14 | REP_CFG | byte 0: bits 2:0 group, bits 7:4 drive mask | same |
-| 0x15 | REP_BUF | byte 0 base word, byte 1 length (1..255; 0 = the number of entries the last capture recorded) | same |
-| 0x16 | CR_COUNT | - | byte 0 entries recorded, byte 1 entries applied |
+| 0x15 | REP_BUF | as CAP_BUF (length 1..511; 0 = the number of entries the last capture recorded) | same three bytes, then 0 |
+| 0x16 | CR_COUNT | - | byte 0 entries recorded bits 7:0, byte 1 entries applied bits 7:0, byte 2 bit 0 recorded bit 8, bit 1 applied bit 8 |
 
 IRQEN: bit 6 capture done, bit 7 replay done.
 
@@ -106,7 +107,8 @@ slots of a stopped thread, which is exactly the analyser's natural setup
 (one thread under test, one idle) and which keeps the firmware under test
 cycle-exact. A second 256 x 16 macro for the buffer would also fit (about
 28,000 um^2) but doubles the macro-flow risk before the first macro is even
-through the flow; it stays a later option.
+through the flow; it stays a later option. (Stage 1 of D-071 took the
+512 x 16 macro instead, D-072: 1..511 entries, the same engine.)
 
 ## 4. Test plan
 
@@ -221,9 +223,10 @@ or decodes a saved capture, or the output of `drain` with `--group G`.
   map of the firmware in `fw/` has that (`spi_master.s` has SCK on pin 19,
   group 4, and MOSI and CS_n in group 5), so the SPI decoder is for a bus
   wired to one group, for instance `uio[3:0]` of a chip used as an analyser.
-- 255 entries are about 250 edges. A low-speed USB SETUP transaction
+- 511 entries are about 500 edges. A low-speed USB SETUP transaction
   (token, DATA0 with 8 bytes, ACK) is about 120 entries, and a capture next
-  to `fw/usb_ls_device.s` (253 words) has 3. A 10BASE-T frame has one or
+  to `fw/usb_ls_device.s` (253 words) has 259 (3 before the 512-word
+  memory). A 10BASE-T frame has one or
   two edges per bit, so a capture holds the preamble and the first bytes
   of a frame (the decoder then reports the truncated frame's errors), or
   link pulses: at 40 MHz the 16 ms between two pulses are 156 idle entries.
@@ -232,8 +235,8 @@ or decodes a saved capture, or the output of `drain` with `--group G`.
   60 MHz every bit of a UART character is at least one entry.
 - The I2C test's transaction (pointer write, repeated START, one-byte read)
   is 102 entries in simulation; with a two-byte read it would need 116 to
-  128 depending on the data, more than the 117 words above the I2C
-  firmware. Each SDA change of the slave model comes a cycle after the SCL
+  128 depending on the data, which the 373 words above the I2C firmware
+  hold (the 117 of a 256-word memory did not). Each SDA change of the slave model comes a cycle after the SCL
   fall it answers and is an entry of its own; a real device's timing
   differs, so leave a margin.
 

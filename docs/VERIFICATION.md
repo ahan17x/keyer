@@ -173,6 +173,40 @@ let through (a blocked timeout-form wait writing C; START acting on its
 own thread); they became properties T9 and P8. Would miss: a fault present
 in both versions; anything outside the core.
 
+### 6a. Lineage (D-071)
+
+Each stage of D-071 proves its changed modules cycle-identical to the
+previous tag under a constraint that SEMANTICS states. For stage 1 (the
+512-word program memory, SEMANTICS 0.7) the constraint is SEMANTICS 17:
+programs and host traffic in words 0 to 255, CAP_BUF and REP_BUF written
+with bytes 0 and 1 in one transaction while their engine is stopped,
+reads of CAP_BUF, REP_BUF and CR_COUNT of at most two bytes, no read of
+ID's second byte; MISO compared only where the host samples it.
+
+`formal/lineage_s1.sh` runs the 0.7 `keyer_tile` beside the 0.6.1 tile of
+`keyer-s0` (regenerated from branch `multi` by `formal/legacy_s0/make.sh`)
+on the same inputs, with the constraint as assumptions A1 to A6
+(`formal/lineage/gen.py`), and proves that every pad is equal in every
+cycle (MISO at the host's sampling cycles), that each of the 0.6.1 tile's
+228 flops equals its 0.7 namesake (zero-extended, 9 stated exceptions),
+and that the two program-memory ports act alike on one shared 512-word
+memory. k-induction with k = 1 plus BMC depth 24, about 4 min.
+`./lineage_s1.sh selftest` breaks the 0.7 tile in two ways inside the
+constraint and requires both to fail. `check_all.sh` runs it in place of
+the old frozen-tile check. The simulation side: `test/tb.v` runs a 0.6.1
+tile beside the 0.7 tile in the lockstep tests and compares its pads.
+
+Found: the model's lineage tests (`tools/test_lineage.py`, beside the
+0.6.1 model in `tools/legacy/`) found the four gaps that D-074 closed in
+SEMANTICS 17 (CALL at word 255, the address after a transfer ending at
+255, `base + n` counting the entries used, MISO after the last byte read)
+and BUGS 103 (`fw/i2c_slave.s` relied on 0.6.1's JMPR); the simulation
+comparison found BUGS 104; the byte-wise CAP_BUF write (BUGS 105, D-077)
+became the proof's assumption A6.
+Would miss: a behaviour outside the constraint (programs above word 255
+are covered by the model tests and lockstep, not by lineage); anything
+outside the tile.
+
 ### 7. Gate level
 
 The `gl_test` job simulates the hardened netlist with the PDK cell models
