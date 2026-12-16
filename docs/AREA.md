@@ -845,3 +845,7 @@ typical, 67.3/66.8 fast). Max fanout 17 (buffers of 9 to 16 against 8; not
 part of the merge rule). Tile logic now at median x 249, 795 and 1412,
 over SRAM centres 256.6, 931.0 and 1470.6. Not yet the merge rule (cap).
 Next: D-076's wire-length repair on `n3` (run 49736284785).
+`pdn_check` 49747880765 (on s1) on this run: green; 27 shorts (nine per
+macro, the same nine band rectangles), nothing unconnected; pass 2
+connected, worst IR drop 0.255 mV (VPWR), 0.281 mV (VGND); the cut rail
+refused.
