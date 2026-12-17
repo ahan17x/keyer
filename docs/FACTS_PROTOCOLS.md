@@ -1518,3 +1518,46 @@ fetched bytes. The decoder at the pinned commit was read from the local cache, n
 | K35.15 | The decoder returns to idle on an interval over 1.25 bit and starts a packet on bits 1,1,1,1,0 | TASK | SK35.9 add_bit, handle_transition; tried: a quiet time of 550 us between packets fails, 750 us passes | "self.bits[-5:] == [1, 1, 1, 1, 0]" | verified (decoder source and runs) |
 | K35.16 | Decoder bugs: header 0x06 (put with a stray argument) and 0x81 (list formatted as a tuple) raise exceptions; checksum errors are annotated in the OK class | judge HEADERS (0x06 left out; 0x81 is size 8, not used) | SK35.9 process_packet | "'PCH: %d' % self.packet[1]], 'PCH')" | verified (decoder source) |
 | K35.17 | Real receivers switch the modulator off about 245 us after the final stop bit's centre and leave over 1 ms quiet between packets | TASK K35.14 (250 us) | SK35.7, SK35.8 edges | (capture data, no text) | verified (captures decoded by the pinned decoder: Control Error, Received Power, Signal Strength, Identification, Configuration, all Checksum OK) |
+
+## Order 36: `ook` (on-off keying, Oregon Scientific v3.0)
+
+All fetched 2026-12-16 with curl into `fetch/` (text copies made with pdftotext).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK36.0 | sigrok `ook` decoder, `pd.py` at the pinned commit 71f4514 (local copy, read in full) | ~/.cache/keyer-sigrok/71f4514/ook/pd.py | 461c5a248203 | read 2026-12-16 |
+| SK36.1 | "Oregon Scientific RF Protocol Description (Versions 1.0, 2.1, 3.0)", June 2011, 23 pp. The sourceforge original answered 403; the archive copy and the osengr.org copy (https://www.osengr.org/WxShield/Downloads/OregonScientific-RF-Protocols.pdf) are byte-identical | https://web.archive.org/web/2020/http://wmrx00.sourceforge.net/Arduino/OregonScientific-RF-Protocols.pdf | b63210c5d3ca | fetched 2026-12-16 |
+| SK36.2 | Same document, November 2012 revision ("plus AcuRite 00955 and OS SL-109H"), 28 pp. | https://www.osengr.org/WxShield/Downloads/OregonScientific-RF-Protocols-II.pdf | a1a1b7e49315 | fetched 2026-12-16 |
+| SK36.3 | sigrok wiki, "Protocol decoder:Ook" (oldid 13782, last edited 2018-10-13) | https://sigrok.org/wiki/Protocol_decoder:Ook | e4f32929a6c7 | fetched 2026-12-16 |
+| SK36.4 | Atmel application note 9164B "Manchester Coding Basics" (a reference of SK36.3; its nesweb.ch link no longer resolves, fetched from Microchip) | https://ww1.microchip.com/downloads/en/AppNotes/Atmel-9164-Manchester-Coding-Basics_Application-Note.pdf | a3291c1b608a | fetched 2026-12-16 |
+
+SK36.1 and SK36.2 are a community reverse-engineering description, not a
+manufacturer specification (it says its content was "gathered from various
+postings on the internet"). No Oregon Scientific specification could be
+found to fetch. The facts below are verified against these copies, which
+is as primary as this protocol gets.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K36.1 | Oregon Scientific v2.1/v3.0 sensors send OOK, Manchester coded, on a 433.92 MHz carrier | TASK.md role; report | SK36.1 p.1 (SK36.2 p.1 same) | "on-off-keying (OOK) with Manchester coding on a carrier frequency of 433.92MHz" | verified |
+| K36.2 | "Normal" Manchester: a 0 is an off-to-on transition at mid-bit; the bit equals the RF state before that transition (a 1 is on then off) | TASK.md coding; judge `model_edges`, `frame_bits` | SK36.1 p.1 | "the bit value is equal to the RF state before the transition." | verified; the decoder reads it this way (tested, see K36.16) |
+| K36.3 | v2.1 and v3.0 bit rate 1024 Hz | TASK.md rate; judge `BIT_HZ` | SK36.1 p.1 | "version 2.1 and 3.0 sensors use a bit rate of 1024Hz" | verified |
+| K36.4 | Measured v2.1/v3.0 sensors keep the rate within a few tenths of a hertz | TASK.md tolerance (the sheet's 0.1% is looser, see report); judge `RATE_TOL` | SK36.1 p.1 | "this rate does not vary by more than a few tenths of a Hertz" | verified (a measurement, not a limit) |
+| K36.5 | v3.0 preamble is 24 one bits | TASK.md frame; judge `PREAMBLE` | SK36.1 p.3 | "The preamble consists of “1” bits, 24 bits (6 nibbles) for v3.0 sensors" | verified |
+| K36.6 | The sync nibble is 0101 in the order of transmission | TASK.md frame; judge `SYNC` | SK36.1 p.3 | "A sync nibble (4-bits) which is “0101” in the order of transmission." | verified |
+| K36.7 | Nibbles are sent least significant bit first | TASK.md byte order; judge `frame_bits` | SK36.1 p.3; SK36.2 p.6 ("LSB of each nibble goes out first") | "Since nibbles are sent LSB first" | verified |
+| K36.8 | v3.0: bits not doubled, message not repeated (v2.1 doubles and repeats) | TASK.md frame (one copy per message) | SK36.1 p.4 table | "3.0 1024 Normal 24 No No -138 usec" | verified |
+| K36.9 | Manchester pulses last exactly half or one clock period; v3.0 sensors shorten RF-on pulses by about 138 us | TASK.md timing (square pulses asked; the shortening is not) | SK36.1 p.2 | "The duration of Manchester-coded RF pulses is exactly either ½ or 1 data clock period" | verified |
+| K36.10 | v2.1/v3.0 message layout: preamble, sync, payload (sensor ID, channel, rolling code, flags, data, checksum), post-amble; checksum is the 8-bit sum of nibbles | TASK.md host interface (payload is the host's, sent verbatim) | SK36.1 pp.3, 8 | "The 8-bit sum of nibbles 0..[n-5]" | verified |
+| K36.11 | A v2.1 sensor (THGR122NX) leaves about 10.9 ms between its two repetitions | TASK.md gap (scale for the sheet's 10 ms; v3.0 gives no gap figure) | SK36.1 p.2 | "insert a gap (about 10.9 msec for the THGR122NX) between the two repetitions" | verified for v2.1 only; the 10 ms minimum is the sheet's choice |
+| K36.12 | The decoder ends a frame after a low of five preamble periods | TASK.md gap, end of recording; judge `run_fw` | SK36.3; SK36.0 `decode` (`skip: 5 * self.sample_first`) | "looking for a low for five times the preamble period" | verified (and tested: gaps of 2 ms and more split frames) |
+| K36.13 | The decoder's filter needs 7 pulses in a row within a factor of 5 of each other before it decodes | TASK.md (why nothing may precede the preamble) | SK36.3; SK36.0 `lock_onto_preamble` (`l2s = 5`) | "requires 7 pulses (adjustable from 3 to 10) in a row" | verified |
+| K36.14 | Preamble option 1111: a preamble of ones, whose pulses are half a bit; 1010 is the other case | TASK.md decoder options; judge `STACK` | SK36.3 | "In one case the pulse samples represent the clock period, in the other only half." | verified (v3.0's 24 ones are the 1111 case) |
+| K36.15 | Decoder output values: '0', '1', 'E' (error) | judge `decoded` (any 'E' is a fault) | SK36.0 header; SK36.3 | "'E': Error (invalid)" | verified |
+| K36.16 | The wiki says the decoder's default Manchester is IEEE 802.3; on a test waveform the decoder reads high-then-low as 1, the opposite of SK36.4's convention and the same as K36.2 | report doubts; judge follows the tested behaviour | SK36.3; SK36.4 p.3 | "The default here is IEEE 802.3" | contradicted by test (judge `test_ook_selfcheck_model`) |
+| K36.17 | SK36.4's convention: a 1 is a low-to-high mid-bit transition | report doubts only | SK36.4 p.3 | "A logical “1” is defined as a mid-point transition from low to high" | verified; not used for the frame |
+| K36.18 | At end of frame the decoder guesses a final half-bit "buried in the timeout pulse" and may add one bit | TASK.md decoder; judge `same` | SK36.0 `decode_manchester_sim` | "Assume final half bit buried in timeout pulse." | verified by test: one extra '1' after frames whose last bit is 0 |
