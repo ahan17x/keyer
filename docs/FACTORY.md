@@ -318,6 +318,19 @@ Ahan answers):
    re-sourced from the SanDisk SD Card Product Manual (also used) or
    marked *unverified* before the commit. If Ahan says the archive copies
    are fine, a session cites them.
+2. **HDCP licence (2026-12-17).** Tier 2's `hdcp` (T27) has Keyer play
+   an HDCP transmitter's register traffic on the HDMI DDC bus: I2C
+   reads and writes of Bksv, An, Ri', AKE_Init and the rest, with every
+   value supplied by the host or the judge's receiver. No HDCP
+   cryptography runs on Keyer. The HDCP 1.4 specification (fetched from
+   digital-cp.com without terms) says in its front matter that
+   implementing it requires a licence from Digital Content Protection
+   LLC. Does shipping this firmware in the competition entry need
+   checking? **Default:** it is kept and counted, because the firmware
+   only moves host-supplied bytes over I2C in the register order the
+   decoder shows, and PROTOCOLS.md says so in T27's row. If Ahan says no,
+   `fw/hdcp.s` and its judge move out of the entry and T27 is listed
+   as "other".
 
 Answered 2026-12-16 (FACTORY_LOG.md F-002 to F-006):
 - What the writer may read: isa.md, SERIALIZER.md and CAPTURE.md (the
