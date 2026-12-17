@@ -1675,3 +1675,44 @@ Choices of the judge (not facts): the 1 us DIR lead (K39.5 asks 650 ns; 1 us
 keeps a DIR edge out of the sample of a STEP edge at the bench analyser's
 1 MS/s), the period tolerance of 0.5 %, the 20 us bound on the first step,
 and the host interface.
+
+## Order 41: `lfast` (LFAST low-speed mode)
+
+Fetched 2026-12-16 with curl into `fetch/`. Text extracted with pdftotext
+(`fetch/AN5134.txt`, `fetch/lfast_ch.txt` = RM0421 lines 98000 to 102400,
+chapters 50 and 51).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK41.1 | NXP (Freescale) AN5134 Rev. 0, May 2015, "Introduction to the Zipwire Interface" (the decoder's own first reference) | https://www.nxp.com/docs/en/application-note/AN5134.pdf | 5a6b0fc57a81 | fetched 2026-12-16 |
+| SK41.2 | ST RM0421 Rev 5, SPC58xNx reference manual, chapter 51 "LVDS Fast Asynchronous Serial Transmission - Interprocessor Communications" (pages 1763 to 1839) | https://www.st.com/resource/en/reference_manual/rm0421-spc58xnx-32bit-power-architecture-microcontroller-for-automotive-asild-applications-stmicroelectronics.pdf | 1b80d27a6ef5 | fetched 2026-12-16 |
+| SK41.3 | sigrok `lfast` decoder at the pinned commit 71f4514 (`pd.py`, `__init__.py`) | ~/.cache/keyer-sigrok/71f4514/lfast/ | pd.py 5e5ac2c0eba7, __init__.py c656857714b3 | local pinned copy, read 2026-12-16 |
+
+Tried and not fetched: the decoder's second reference, Infineon TC27x D-step
+user manual v2.2 at hitex.co.uk (`tc27xD_um_v2.2.pdf`, HTTP 404); NXP
+MPC5744P, MPC5748G, MPC5777C reference manuals on nxp.com (404 or "account
+required"). No Infineon (AURIX HSCT) document was fetched.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K41.1 | The LFAST low data rate is 5 Mbit/s or 6.5 Mbit/s (lfast_sysclk / 4 or / 2). | TASK rate; judge RATE | SK41.2 sec. 51.3.1 | "6.5 Mbps/5 Mbps (lfast_sysclk ÷ 4 or lfast_sysclk ÷ 2) ... low data rate" | verified |
+| K41.2 | With a 10 or 20 MHz reference clock the low-speed rate is 5 MHz and the high-speed rate 320 MHz. | TASK rate; report | SK41.1 Table 8 | "20 MHz 5 MHz 320 MHz 16" (table row) | verified |
+| K41.3 | The link starts in low speed and changes to 320 Mbit/s once a connection is up; the normal mode is 320 Mbit/s. | TASK rate; report | SK41.1 sec. 2 | "up at a lower speed until a basic connection is established between the devices" | verified |
+| K41.4 | Every frame starts with the 16-bit sync 1010_1000_0100_1011 (A84Bh), then an 8-bit header. | TASK frame; judge SYNC | SK41.2 sec. 51.4 | "synchronization sequence = 1010_1000_0100_1011b = A84Bh" | verified |
+| K41.5 | Header bits 7:5 give the payload size: 000 = 8, 001 = 32, 010 = 64, 011 = 96 bits (also 128, 256, 288). | TASK frame; judge SIZES | SK41.2 Table 971 | "Header - 3 MSB (b7 - b5): Defines the payload size" | verified |
+| K41.6 | Header bits 4:1 are the logical channel type (0000 interface control, 0100 to 1011 data channels A to H); bit 0 is CTS. | TASK frame; judge messages | SK41.2 Fig. 906, sec. 51.4 | "Header - (b0): CTS on the both LFAST master and slave devices." | verified |
+| K41.7 | The bit after the frame selects sleep: 1 = sleep mode, 0 = normal mode. | TASK frame (sleep bit 0) | SK41.2 sec. 51.4 | "This bit determines entry into Sleep mode (1 = Sleep mode, 0 = normal mode)" | verified |
+| K41.8 | The line is 0 before the start of frame. | TASK idle level | SK41.2 Fig. 907 | "Always 0 before SOF" | verified |
+| K41.9 | Bits go most significant first: s15..s0, h7..h0, then payload pN..p0; the first payload bit is UNTXD8[31]. | TASK bit order | SK41.2 Fig. 907, Table 989 | "The first bit to transmitted as part of the payload will be from UNTXD8[31]" | verified |
+| K41.10 | Data frames carry 32 to 288-bit payloads; the 8-bit payload is for interface control (ICLC) and unsolicited frames. | TASK host interface; judge messages | SK41.2 sec. 51.5 | "ICLC frame with 8-bit payload size" | verified |
+| K41.11 | Both nodes run from one shared, low-jitter reference clock; the bits inside a frame are synchronous to it and the receiver picks its sampling phase from the sync. | TASK tolerance (exact bit grid) | SK41.2 sec. 50.5; SK41.1 sec. 2 | "from the same, stable, low jitter clock sources" | verified |
+| K41.12 | LFAST is differential: txdatap/txdatan; the decoder reads TXP only. | TASK pins | SK41.2 sec. 51.3; SK41.3 | "Differential transmit (Tx) interface pair" | verified |
+| K41.13 | AN5134 says a frame ends with a single '1' stop bit. This contradicts K41.7 (RM0421 and the decoder: 0 = normal). The sheet follows K41.7. | report (doubts) | SK41.1 sec. 2 | "The frame ends with a single '1' stop bit." | conflict, not used |
+| K41.14 | The decoder takes its bit length from the first sync bit (first edge to second edge) and counts every later run of equal bits by rounding its length to that unit. | TASK tolerance | SK41.3 pd.py decode() | "We use the first bit to deduce the bit length" | verified (decoder) |
+| K41.15 | In the header the decoder gives up when no edge comes for 9.4 bit lengths; after the payload it waits up to the payload's remaining bits plus 8, so the next frame must not start within 8 bit times of the payload's end. Measured: frames 7 bit times of low after the sleep bit decode; 6 do not (exp, 300 frames at 60 MHz). | TASK gap; judge GAP_BITS, messages | SK41.3 pd.py handle_header, handle_payload | "self.timeout = int(9.4 * self.bit_len)" | verified (decoder, measured) |
+| K41.16 | No minimum gap between frames, and no bit-rate tolerance for the low-speed mode, was found in RM0421 chapter 51. | TASK gap (decoder rule, not the standard's) | SK41.2 (searched) | none | unverified (absence) |
+| K41.17 | Infineon AURIX calls the same link HSCT; the decoder's tables follow the TC27x manual (tables 20-10 to 20-12), including "20 MBaud S->M". | report | SK41.3 `__init__.py` only; TC27x manual not fetched | "This interface is also provided by Infineon as HSCT." | unverified |

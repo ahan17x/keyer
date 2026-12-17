@@ -74,7 +74,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 38 | 24 | `morse` | pass |  | tools/judges/test_judge_morse.py (25 tests) | 60 and 50 MHz (one character); 250 and 100 kHz text; RTL 50 kHz | 126 / 126 | 5 to 60 WPM (a unit of 240 to 20 ms; 20 WPM by default) | 9 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 39 | 38 | `stepper_motor` | pass |  | tools/judges/test_judge_stepper_motor.py (13 tests) | 60 and 50 MHz | 65 / 65 | steps up to 250 kHz (P = 4 us), periods to 65.535 ms | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 40 | 11 | `em4305` |  |  |  |  |  |  |  |  |  |
-| 41 | 19 | `lfast` |  |  |  |  |  |  |  |  |  |
+| 41 | 19 | `lfast` | pass |  | tools/judges/test_judge_lfast.py (12 tests) | 60 and 50 MHz (RTL 60 MHz) | 89 / 89 | 5 Mbit/s (LFAST low-speed mode; 12 and 10 cycles a bit); bench needs --rate 50e6 or more | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 42 | 30 | `sae_j1850_vpw` |  |  |  |  |  |  |  |  |  |
 | 43 | 33 | `sdq` |  |  |  |  |  |  |  |  |  |
 | 44 | 22 | `microwire` |  |  |  |  |  |  |  |  |  |
