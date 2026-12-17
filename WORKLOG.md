@@ -1320,5 +1320,6 @@ spec-questions Q43 to Q46; the golden model and its tests were not opened.
 - **Mutation 49979880579 on keyer_ser, keyer_pins, keyer_tile:** 888 mutants, 865 killed, 23 equivalent, 0 survivors.
   - `tile-2ff3e14f` and `tile-d5288eec` (`fetch_ok`'s reset, from stage 1) were proved equivalent by the reset-sequence miter after BUGS 124 (prove-equivalents could not see `keyer_tile.v` mutants).
   - The two serializer formal timeouts, `ser-dfd965b3` and `ser-8872db12`, were rerun locally with a 14,000 s timeout: both equivalent (module-level proof, 26 min each).
-- **Merged:** master (the fw session's catalogue orders 33-42: fw, tools/judges and docs, no `src/`) into s3s; pytest tools 1739 passed, 2 skipped; cocotb 100 tests, 97 pass, 3 skip. Then s3s to master, tagged keyer-s3.
-- **Next:** on 2026-12-20, read docs/FACTORY.md's tally to pick 3a, 3b or 3c (D-083), built on keyer-s3 by the same merge rule.
+- **Merged:** master (the fw session's catalogue orders 33-42: fw, tools/judges and docs, no `src/`) into s3s; pytest tools 1739 passed, 2 skipped; cocotb 100 tests, 97 pass, 3 skip; pushed as f570790.
+- **Not merged to master yet.** The push of s3s to master was rejected: the fw session had pushed tier 2 (34 commits, no `src/`). A second merge of master into s3s conflicted in `tools/test_lineage.py` (both firmware exclusions kept; test_lineage 94 passed), but the full suite could not finish before Ahan paused the session (one shard at 28% after 15 min, with the fw session's suite running alongside), so the merge commit was undone, unpushed. HANDOFF "Resume here" has the exact steps.
+- **Next:** finish the keyer-s3 merge; on 2026-12-20, read docs/FACTORY.md's tally to pick 3a, 3b or 3c (D-086 4).
