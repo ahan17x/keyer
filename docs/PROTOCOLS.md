@@ -118,7 +118,7 @@ one.
 | T21 | 28 | `lm75` | `i2c` | pass |  | tools/judges/test_judge_lm75.py (23 tests; temperature reads only, see log) | 60 and 50 MHz | 37 / 37 | I2C 100 kHz and 400 kHz | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T22 | 1 | `ad5626` | `spi` | pass |  | tools/judges/test_judge_ad5626.py (14 tests) | 60 and 50 MHz | 36 / 36 | SPI mode 3, SCLK 1 MHz (250 kHz in the RTL and bench case) | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T23 | 50 | `sbus_futaba` | `uart` | pass |  | tools/judges/test_judge_sbus_futaba.py (10 tests; wire facts from hobbyist sources) | 60 and 50 MHz; RTL 10 MHz | 61 / 61 | 100000 bit/s 8E2 inverted, a frame every 7 ms | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T24 | 5 | `adns5020` | `spi` |  |  |  |  |  |  |  |  |  |
+| T24 | 5 | `adns5020` | `spi` | pass |  | tools/judges/test_judge_adns5020.py (10 tests) | 60 and 50 MHz | 58 / 58 | SCLK 250 kHz, SPI mode 3 on a shared SDIO line | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T25 | 35 | `modbus` | `uart` |  |  |  |  |  |  |  |  |  |
 | T26 | 25 | `jtag_ejtag` | `jtag` |  |  |  |  |  |  |  |  |  |
 | T27 | 24 | `hdcp` | `i2c` |  |  |  |  |  |  |  |  |  |

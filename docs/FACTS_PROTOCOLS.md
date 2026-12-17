@@ -3048,3 +3048,39 @@ SKT23.4 read in the opposite bit order: 0x0F sent least significant bit
 first is 0xF0 sent most significant bit first, and its flag bits 7 to 4
 are SKT23.4's bits 0 to 3. The judge follows the decoder (SKT23.1), which
 packs least significant bit first, as SKT23.4 does.
+
+## Tier 2 order T24: `adns5020` (Avago ADNS-5020 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT24.1 | Avago, "ADNS-5020-EN Optical Mouse Sensor, Data Sheet", AV02-0365EN, 24 Oct 2011 (Internet Archive's unmodified copy, `id_`, of 2013-05-30; docs.broadcom.com/docs/AV02-0365EN and avagotech.com/docs/AV02-0365EN answer plain curl with 404) | http://web.archive.org/web/20130530161909id_/http://www.avagotech.com/cs/Satellite?blobcol=urldata&...&blobwhere=1211077020360&ssbinary=true (the target of www.avagotech.com/docs/AV02-0365EN) | 099089d9bed773e9 | fetched 2026-12-17 |
+| SKT24.2 | Avago product page "ADNS-5020-EN" (lists the data sheet as /docs/AV02-0365EN), Internet Archive `id_` copy of 2012-11-18 | http://web.archive.org/web/20121118155003id_/http://www.avagotech.com/pages/en/navigation_interface_devices/navigation_sensors/led-based_sensors/adns-5020-en/ | 494bc42a6da8d120 | fetched 2026-12-17 |
+| SKT24.3 | Avago redirect page for /docs/AV02-0365EN (names the PDF "AV02-0365EN DS ADNS-5020-EN 24Oct2011.pdf"), Internet Archive `id_` copy of 2012-11-19 | http://web.archive.org/web/20121119024912id_/http://www.avagotech.com/docs/AV02-0365EN | 396bbc1c5a22b916 | fetched 2026-12-17 |
+| SKT24.4 | sigrok decoders `adns5020` (pd.py, __init__.py) and `spi` (pd.py) at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/{adns5020,spi}/ | adns5020/pd.py c8722a6708c78648; spi/pd.py ef9cac5098404dc1 | read 2026-12-17 |
+
+Files: `fetch/ADNS-5020-EN_AV02-0365EN.pdf`, `fetch/ds.txt` (its `pdftotext -layout`),
+`fetch/av_adns5020_page.html`, `fetch/r2012.html`. Page 12 of the PDF was
+also looked at as an image (the write-operation figure).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT24.1 | Three-wire port: SCLK (from the micro-controller), SDIO (data both ways), NCS (chip select, active low). The micro-controller always initiates. | TASK pins, role | SKT24.1 p.12 | "NCS: Chip select input (active low)." | verified |
+| KT24.2 | Serial clock at most 1 MHz, 50 % duty cycle. | TASK rate (250 kHz chosen) | SKT24.1 p.9 | "Serial Port Clock Frequency fSCLK ... 1 MHz 50% duty cycle." | verified |
+| KT24.3 | A write is two bytes from the micro-controller: address (7 bits) with 1 as its MSB, then data. | TASK framing; expected annotations | SKT24.1 p.12 | "byte contains the address (seven bits) and has a "1" as its MSB" | verified |
+| KT24.4 | A read is the address byte with 0 as its MSB from the micro-controller, then a data byte the sensor drives on SDIO. | TASK framing; Sensor model | SKT24.1 p.13 | "The second byte contains the data and is driven by the ADNS-5020-EN" | verified |
+| KT24.5 | The sensor samples SDIO on rising SCLK and outputs its bits on falling SCLK; a falling edge starts each bit, so SCLK idles high (SPI mode 3); bits go MSB first (A6..A0, D7..D0 in the figures). | TASK clock mode; decoder options cpol=1 cpha=1 | SKT24.1 p.12-13 | "the falling edge of SCLK is actually the start of the next read or write command" | verified |
+| KT24.6 | Transactions should be framed by NCS; NCS raised during a transaction aborts it. | TASK framing | SKT24.1 p.12 | "all serial transactions should be framed by NCS" | verified |
+| KT24.7 | SDIO setup 120 ns before rising SCLK; hold 0.5 us minimum. | timing test (setup 120 ns; hold raised to 1 us for the 1 MS/s bench) | SKT24.1 p.10 | "tsetup-SDIO 120 ns From data valid to SCLK rising edge." | verified |
+| KT24.8 | Read: at least 4 us from the address byte's last rising SCLK to the data byte's first falling SCLK (tSRAD). | timing test; model | SKT24.1 p.10 | "SPI Read Address-Data Delay tSRAD 4 us" | verified |
+| KT24.9 | tSWW 30 us (write's last data rising to next write's last data rising), tSWR 20 us (to next read's last address rising), tSRW/tSRR 500 ns (read's last rising to next command's first falling). | timing test | SKT24.1 p.10 | "SPI Time between Write Commands tSWW 30 us" | verified |
+| KT24.10 | tNCS-SCLK 120 ns (NCS falling to first rising SCLK); tSCLK-NCS 120 ns for a read, 20 us for a write (last rising SCLK to NCS rising). | timing test (read raised to 1.96 us for the bench) | SKT24.1 p.10 | "SCLK to NCS Inactive (for write operation) tSCLK-NCS 20 us" | verified |
+| KT24.11 | Sensor side: SDIO valid at most 120 ns after falling SCLK (tDLY-SDIO); SDIO high-Z at most 500 ns after NCS rises (tNCS-SDIO). | Sensor model (uses both maxima); TASK contention window | SKT24.1 p.10 | "NCS to SDIO High-Z tNCS-SDIO 500 ns From NCS rising edge" | verified |
+| KT24.12 | Registers: 0x00 Product_ID ... 0x0d Mouse Control, 0x3a Chip_Reset, 0x3f Inv_Rev_ID, 0x63 Motion_Burst; 0x0c, 0x0e-0x39, 0x3b-0x3e, 0x40-0x62 reserved. | judge's addresses 0x00-0x63 | SKT24.1 p.16 | "0x63 Motion_Burst R 0x00" | verified |
+| KT24.13 | Writing 0x5a to 0x3a resets the chip; bit 1 (PD) of 0x0d powers it down; wake-up takes 50-55 ms (tWAKEUP). | judge never sends these | SKT24.1 p.10, p.24 | "Write 0x5a to initiate chip RESET." | verified |
+| KT24.14 | Reading 0x63 starts burst mode; the burst may be ended after Delta_X by raising NCS; NCS high at least 250 ns afterwards (tBEXIT). | a one-byte read of 0x63 is a valid ended burst; NCS high >= 1.96 us | SKT24.1 p.15 | "terminated anywhere in the sequence after the Delta_X value by bringing the NCS pin high" | verified |
+| KT24.15 | The decoder `adns5020` stacks on `spi` and reads SDIO from spi's MOSI; it pairs bytes as (command, data): writes "Name: 0x.." (hex), reads "Name: n" (decimal); register > 0x63 is shown as "Unknown"; NCS rising after one byte gives the warning "Misplaced CS#!". | judge stack and expected texts; TASK | SKT24.4 | "Use MOSI for the SDIO shared line." | verified (pinned source) |
+| KT24.16 | The data sheet fetched is the ADNS-5020-EN's (it obsoletes AV01-0327EN); that the plain ADNS-5020 the decoder names has the same serial port is not shown by any fetched source. No copy of AV01-0327EN was found on the Archive. | report.md | SKT24.1 last page | "Obsoletes AV01-0327EN" | unverified (same port as ADNS-5020) |
