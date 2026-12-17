@@ -1768,3 +1768,45 @@ required"). No Infineon (AURIX HSCT) document was fetched.
 | K41.15 | In the header the decoder gives up when no edge comes for 9.4 bit lengths; after the payload it waits up to the payload's remaining bits plus 8, so the next frame must not start within 8 bit times of the payload's end. Measured: frames 7 bit times of low after the sleep bit decode; 6 do not (exp, 300 frames at 60 MHz). | TASK gap; judge GAP_BITS, messages | SK41.3 pd.py handle_header, handle_payload | "self.timeout = int(9.4 * self.bit_len)" | verified (decoder, measured) |
 | K41.16 | No minimum gap between frames, and no bit-rate tolerance for the low-speed mode, was found in RM0421 chapter 51. | TASK gap (decoder rule, not the standard's) | SK41.2 (searched) | none | unverified (absence) |
 | K41.17 | Infineon AURIX calls the same link HSCT; the decoder's tables follow the TC27x manual (tables 20-10 to 20-12), including "20 MBaud S->M". | report | SK41.3 `__init__.py` only; TC27x manual not fetched | "This interface is also provided by Infineon as HSCT." | unverified |
+
+## Order 42: `sae_j1850_vpw` (SAE J1850 VPW)
+
+SAE J1850 itself (and J2178, the header and message definitions) is sold by
+SAE and was not fetched: no click-through terms were accepted and no account
+was made. The timing and CRC facts below come from a manufacturer's
+implementation of the standard (Motorola's BDLC, which states it is "SAE J1850
+Class B ... Compatible"), from AUTOSAR's CRC specification, and from the ELM327
+data sheet. "verified" means quoted from a copy fetched in this session; it
+does not mean checked against the SAE text.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK42.1 | Motorola, S12BDLC Block Guide V01.03 (Byte Data Link Controller), 2001, 94 pp. A university mirror of the manufacturer's PDF; the nxp.com paths tried gave 404. | https://www.cse.chalmers.se/~svenk/mikrodatorsystem/HC12/reference_manuals/S12BDLCV1.pdf | 2075b0853a8852e5 | fetched 2026-12-16 |
+| SK42.2 | AUTOSAR, Specification of CRC Routines (SWS CRCLibrary), CP R22-11 | https://www.autosar.org/fileadmin/standards/R22-11/CP/AUTOSAR_SWS_CRCLibrary.pdf | 662a3da5eb6eb3b8 | fetched 2026-12-16 |
+| SK42.3 | ELM Electronics, ELM327 data sheet (OBD to RS232 interpreter), 95 pp. | https://www.elmelectronics.com/wp-content/uploads/2017/01/ELM327DS.pdf | b93012d7f7db6d39 | fetched 2026-12-16 |
+| SK42.4 | sigrok decoder `sae_j1850_vpw`, pd.py at the pinned commit 71f4514 (read from the local cache, not fetched) | ~/.cache/keyer-sigrok/71f4514/sae_j1850_vpw/pd.py | ea71fce8259d08ca | read 2026-12-16 |
+| SK42.5 | sigrok wiki, Protocol decoder:Sae_j1850_vpw (the decoder's page and reference list) | https://sigrok.org/wiki/Protocol_decoder:Sae_j1850_vpw | 24fce7a0bddb3cb3 | fetched 2026-12-16 |
+| SK42.6 | IRJET vol. 4 issue 7, "J1850 VPW" paper listed by the wiki (secondary) | https://www.irjet.net/archives/V4/i7/IRJET-V4I791.pdf | af390557e93b3171 | fetched 2026-12-16 |
+
+Not fetched: http://www.fastfieros.com/tech/vpw_communication_protocol.htm
+(the wiki's other reference; the server answered 406).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K42.1 | VPW bits: logic 0 is a passive 64 us or an active 128 us; logic 1 is a passive 128 us or an active 64 us. Active and passive alternate. | TASK.md symbols; judge `parse`, `model_edges` | SK42.1 4.1.2 | "A logic one is defined as ... a passive period 128µs in length" | verified (manufacturer; SAE not fetched) |
+| K42.2 | SOF: passive to active, active 200 us; the first data bit after it is passive. | TASK.md; judge | SK42.1 4.1.2 | "SOF symbol is defined as passive to active transition followed by an active period 200µs" | verified (manufacturer) |
+| K42.3 | EOD is passive 200 us; EOF is passive 280 us after the last active-to-passive transition. | TASK.md; judge (passive after the last frame) | SK42.1 4.1.2 | "EOF symbol is defined as an active to passive transition followed by a passive period 280µs" | verified (manufacturer) |
+| K42.4 | IFS: passive 300 us; nodes wait for IFS before an SOF; the BDLC needs the bus idle for an IFS before transmitting after a reset of its state machine. | TASK.md (300 us before each SOF, counted from reset for the first); judge `parse` | SK42.1 4.1.1, 4.1.2, 3.3 (SMRST) | "requires the bus to be idle for a minimum of an Inter-Frame Separator symbol" | verified (manufacturer) |
+| K42.5 | Transmitter timing (integer clock, 1 us units): passive/active short 62-64-66, long 126-128-130, SOF 198-200-202, IFS 298-300-302. | TASK.md tolerance +-2 us; judge TOL_US | SK42.1 Table 4-1 | "Start of Frame (SOF) Ttva3 198 200 202 tbdlc" | verified (manufacturer) |
+| K42.6 | Receiver windows (integer clock): short 32-95, long 96-163, SOF 164-239, EOD 164-239, EOF 240-299, IFS from 300 us. | TASK.md (why the decoder is looser); report | SK42.1 Table 4-3 | "End of Frame (EOF) Trv4 240 280 299 tbdlc" | verified (manufacturer) |
+| K42.7 | A message is at most 12 bytes (excluding SOF, EOD, NB, EOF); bytes go MSB first; at least one data byte. | TASK.md (4 to 11 bytes plus the CRC) | SK42.1 4.1.1 | "maximum length of 101 bit times or 12 bytes (excluding SOF, EOD, NB and EOF)" | verified (manufacturer, citing SAE J1850) |
+| K42.8 | CRC-8: divisor x^8+x^4+x^3+x^2+1, register starts all ones, the one's complement is sent MSB first after the data; AUTOSAR: poly 1Dh, init FFh, XOR FFh, not reflected, check 4Bh; 00 FF 55 11 gives B8h. | TASK.md; judge `crc8` | SK42.1 4.1.1; SK42.2 SWS_Crc_00030, Example 8.1 | "CRC generation uses the divisor polynomial X8+X4+X3+X2+1" | verified (two independent fetched sources agree) |
+| K42.9 | The VPW rate is 10.4 kbit/s (1x); a 4x mode at 41.6 kbit/s exists. | TASK.md rate | SK42.1 1.2; SK42.3 protocol list | "10.4 Kbps Variable Pulse Width (VPW) Bit Format" | verified |
+| K42.10 | Logic-level polarity: the VPW data signal is active high and low at rest (bus recessive/passive). | TASK.md (uo5 high = active) | SK42.3 pin 11; SK42.6 (secondary: "High bus voltage is dominant") | "active high input for the J1850 VPW data signal ... at a low logic level" | verified (ELM327 logic pin; bus voltages not used) |
+| K42.11 | The decoder: high is active; 1x SOF 164-244 us, 4x SOF 41-60 us; short 24-96, long 97-169 us; a frame ends after 240 us without an edge; the first edge is only a starting point; bytes after the fourth are data, the last is shown as `csum` and not verified; a frame with fewer than 5 bytes gets a "Short data phase" warning; mode byte (fourth byte) 0x01 raises a Python exception. | TASK.md decoder notes; judge `messages()` | SK42.4 lines 25-35, 165-200, 225-296; runs of this session | "# TODO Verify checksum's correctness?" | decoder behaviour, confirmed by runs on the judge's model (2026-12-16) |
+| K42.12 | Three frames captured on a vehicle and shown on the wiki end in the bytes the K42.8 CRC gives (88 15 10 01 -> c8; 88 1b 10 10 00 00 -> 46; 8a ea 10 20 8a 00 -> 10). | report (cross-check of the CRC) | SK42.5 | "sae_j1850_vpw-1: csum: c8" | verified (computed in this session) |
+| K42.13 | Header bytes (priority/type, target, source) and their meaning. | not used: the judge sends random bytes | SAE J1850/J2178 (not fetched); SK42.1 4.1.1 names them only | "message priority/type, message I.D. byte" | unverified (not needed) |

@@ -75,7 +75,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 39 | 38 | `stepper_motor` | pass |  | tools/judges/test_judge_stepper_motor.py (13 tests) | 60 and 50 MHz | 65 / 65 | steps up to 250 kHz (P = 4 us), periods to 65.535 ms | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 40 | 11 | `em4305` | pass |  | tools/judges/test_judge_em4305.py (12 tests) | 60 and 50 MHz; RTL 6 MHz | 113 / 113 | 125 kHz carrier, field-stop bits of 32 FC (256 us) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 41 | 19 | `lfast` | pass |  | tools/judges/test_judge_lfast.py (12 tests) | 60 and 50 MHz (RTL 60 MHz) | 89 / 89 | 5 Mbit/s (LFAST low-speed mode; 12 and 10 cycles a bit); bench needs --rate 50e6 or more | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 42 | 30 | `sae_j1850_vpw` |  |  |  |  |  |  |  |  |  |
+| 42 | 30 | `sae_j1850_vpw` | pass |  | tools/judges/test_judge_sae_j1850_vpw.py (14 tests) | 60 and 50 MHz; RTL 4 MHz | 52 / 52 | 10.4 kbit/s (64 and 128 us symbols) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 43 | 33 | `sdq` |  |  |  |  |  |  |  |  |  |
 | 44 | 22 | `microwire` |  |  |  |  |  |  |  |  |  |
 | 45 | 1 | `am230x` |  |  |  |  |  |  |  |  |  |
