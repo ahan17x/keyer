@@ -64,7 +64,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 28 | 31 | `sda2506` | pass |  | tools/judges/test_judge_sda2506.py (10 tests) | 60 and 50 MHz; RTL 2 MHz | 72 / 72 | 50 kbit/s (5 us tick), 11 ms programming per erase and write | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 29 | 32 | `sdcard_sd` | pass |  | tools/judges/test_judge_sdcard_sd.py (13 tests) | 60 and 50 MHz | 104 / 104 | SD CLK 250 kHz (identification mode allows up to 400 kHz) | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 30 | 5 | `cec` | pass |  | tools/judges/test_judge_cec.py (14 tests) | 60 and 50 MHz (one frame); 1 MHz full plan; RTL 500 kHz | 62 / 62 | 2.4 ms bits, 4.5 ms start bit | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 31 | 20 | `maple_bus` |  |  |  |  |  |  |  |  |  |
+| 31 | 20 | `maple_bus` | pass |  | tools/judges/test_judge_maple_bus.py (13 tests) | 60 and 50 MHz | 131 / 131 | sending 767 ns bits at 60 MHz, 800 ns at 50 MHz (phases of about 250 ns); receiving the Dreamcast's 160 ns phases | 62 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 32 | 3 | `avr_pdi` | pass |  | tools/judges/test_judge_avr_pdi.py (14 tests) | 60 and 50 MHz; RTL and bench PDI 250 kHz | 85 / 85 | PDI_CLK 1 MHz (the manual allows about 10 kHz to over 10 MHz) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 33 | 29 | `rc_encode` |  |  |  |  |  |  |  |  |  |
 | 34 | 13 | `graycode` |  |  |  |  |  |  |  |  |  |

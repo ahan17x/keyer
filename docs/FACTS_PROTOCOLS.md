@@ -1309,6 +1309,63 @@ redirect page, not the PDF; it is not used.
 | K30.13 | The decoder's windows equal K30.3 to K30.6 (inclusive); it checks only the minimum total of an ACK bit and waits 2 x 2.05 ms after its rise; after a NACK it expects a start bit; it inverts ACK for destination 0xF; it reports a frame as "aa:bb" and "... R: ACK/NACK" | judge `decoded`, `plan_us` tail; TASK decoder notes | SK30.7 pd.py | "bit_time = timing[Pulse.ZERO]['total']['min'] * 2" | verified (read at the pinned commit; tried on the judge's waveform at the window limits) |
 | K30.14 | Arbitration runs from the start bit to the end of the initiator address; an initiator reading 0 while releasing has lost | TASK (not required: Keyer is the only initiator) | SK30.1 31.4 | "CEC line arbitration starts with the leading edge of the start bit" | verified (vendor); not judged |
 
+## Order 31: `maple_bus` (SEGA Maple Bus)
+
+Sega published no Maple Bus specification. The closest primary source is
+Sega's own patent (SK31.4). The decoder's author, Marcus Comstedt, documented
+the wire from reverse engineering (SK31.1 to SK31.3). The timing figures of
+dreamcast.wiki (SK31.5) come from logic-analyser captures of a Dreamcast and
+its peripherals by Tails86 (OrangeFox86), whose Saleae files (SK31.7) were
+listed but not opened. The sigrok wiki page for the decoder is empty (SK31.8).
+
+### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SK31.1 | M. Comstedt, "Dreamcast Programming - Maple Bus Wire Protocol" (last modified 2000-09-20) | http://mc.pp.se/dc/maplewire.html | 40607359a9ff | fetched 2026-12-16 |
+| SK31.2 | M. Comstedt, the wire page's diagrams: phases.gif, leadin.gif, leadout.gif | http://mc.pp.se/dc/phases.gif (and leadin.gif, leadout.gif) | 7a8ade5a18cc, a07b906528e1, 3a14fcabef49 | fetched 2026-12-16 |
+| SK31.3 | M. Comstedt, "Dreamcast Programming - Maple Bus" (frame format, DMA registers; 2001-02-04) | http://mc.pp.se/dc/maplebus.html | 34bb87bac86c | fetched 2026-12-16 |
+| SK31.4 | US 6,338,105 B1, Niizuma and Himoto, assignee Sega Enterprises, "Data transmission method and game system constructed by using the method" (2002-01-08); scanned PDF and its OCR text | https://archive.org/download/MaplePatent/MaplePatent.pdf ; https://archive.org/download/MaplePatent/MaplePatent_djvu.txt | c15eda851b44 (PDF), b4abf567d3eb (text) | fetched 2026-12-16 |
+| SK31.5 | dreamcast.wiki, "Maple bus" (oldid 3854, edited 2026-06-16) | https://dreamcast.wiki/Maple_bus | cba67d7cc574 | fetched 2026-12-16 |
+| SK31.6 | OrangeFox86 (Tails86), DreamcastControllerUsbPico README, section "Maple Bus Implementation" | https://raw.githubusercontent.com/OrangeFox86/DreamcastControllerUsbPico/main/README.md | a0c697c32de6 | fetched 2026-12-16 |
+| SK31.7 | Same project, measurements/README.md (the directory holds Saleae .sal captures, not opened) | https://raw.githubusercontent.com/OrangeFox86/DreamPicoPort/main/measurements/README.md | c850b35f6335 | fetched 2026-12-16 |
+| SK31.8 | sigrok wiki, "Protocol decoder:Maple bus" (the page has no text) | https://sigrok.org/wiki/Protocol_decoder:Maple_bus | d65ee9d86c36 | fetched 2026-12-16 |
+| SK31.9 | libsigrokdecode `maple_bus/pd.py` at the pinned commit 71f4514 (read, not fetched: the local cache of scripts/sigrok_decoders.sh) | ~/.cache/keyer-sigrok/71f4514/maple_bus/pd.py | d62002eee22a | read 2026-12-16 |
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote (at most 15 words) | Status |
+|---|---|---|---|---|---|
+| K31.1 | The two lines take turns as clock and data; a falling edge on one line clocks the bit on the other. | TASK Wire; judge `parse`, `steps` | SK31.1 | "a negative flank on any of the pins will always mean a valid bit" | verified (reverse engineered; SK31.4 says the same) |
+| K31.2 | The first bit of a frame is clocked by SDCKA with SDCKB as data. | TASK Wire; judge `steps` | SK31.4 | "at the start position, SDCKA provides clock information and SDCKB provides data information" | verified (Sega patent) |
+| K31.3 | Bits go most significant first within each byte. | TASK Wire; judge `steps`, `parse` | SK31.1 | "In a group of eight bits, the first bit sent is the most signigicant one" | verified |
+| K31.4 | The idle bus has both lines high; both lines have weak pull-ups. | TASK Pins, Reset; judge `Dreamcast`, `parse` | SK31.1 (and SK31.5) | "When the bus is idle, both wires contain a high signal." | verified |
+| K31.5 | Start pattern: SDCKA falls, SDCKB falls 4 times while SDCKA is low, SDCKA rises (SDCKB high). | TASK Wire; judge `steps`, `parse`; decoder | SK31.4 | "four negative edges of data line SDCKB whilst the data line SDCKA" | verified (Sega patent; SK31.1, SK31.5, SK31.9 agree) |
+| K31.6 | End pattern: from SDCKB's fall to its rise, SDCKA falls twice. Sequence: SDCKA high, SDCKB high then low, SDCKA low-high twice, SDCKB high. | TASK Wire; judge `steps`, `parse` | SK31.4 (sequence: SK31.5) | "two negative edges of data line SDCKA whilst the data line SDCKB is at level" | verified (patent); the step order from SK31.5 and SK31.2 |
+| K31.7 | A frame is a header word, 0 to 255 data words and a checksum byte; the header holds command, recipient, sender and the number of additional words. | TASK Host interface; judge `frame` | SK31.3 | "contains the command number, sender and recipient information, and the number of additional words" | verified (reverse engineered) |
+| K31.8 | Each 32-bit word goes on the wire least significant byte first, so the header's bytes are sent as: word count, sender, recipient, command (the decoder's Size, SrcAP, DstAP, Cmd). | TASK Host interface | SK31.1 | "the byte sent first is actually the last of the four bytes" | verified (SK31.5 table agrees) |
+| K31.9 | The checksum is the XOR of every byte of the frame, sent after the data. | TASK Host interface; judge `checksum`; decoder "Cksum error" | SK31.1 | "This checksum is just a bytewise XOR of all the bytes of the packet sent." | verified (SK31.4: 8-bit parity added by hardware) |
+| K31.10 | The transfer rate is 2 Mbit/s at most. | TASK Rate; report | SK31.4 | "the transfer rate is, for example, 2 Mbps at maximum" | verified (Sega patent) |
+| K31.11 | Comstedt's model: a phase of 0.5 us per bit; the data line stays stable at least 1/4 us after the clock falls. | TASK rule T1; judge EDGE_MIN_NS | SK31.1 (diagram SK31.2) | "The data must now remain stable on pin 5 for at least ¼µs." | verified (reverse engineered). Conflicts with K31.12: the Dreamcast itself holds about 160 ns |
+| K31.12 | The Dreamcast sends each phase in about 160 ns (3 phases a bit, about 2 Mbit/s). | TASK Receive; judge DC_PHASE_NS | SK31.5 | "The Dreamcast host transmits each phase at about 160 nanoseconds" | fetched, secondary (from SK31.7's captures, not opened) |
+| K31.13 | Peripherals usually send about 250 ns per phase. | TASK Rate; judge KEY_PHASE_NS, BIT_MIN_NS | SK31.5 | "usually transmit a little slower at about 250 nanoseconds per phase" | fetched, secondary |
+| K31.14 | A bit is three phases: clock high, data to its value, clock low; only one line changes per phase. | TASK Wire; judge `steps` | SK31.5 | "only one line may change its logic level within each phase" | fetched, secondary (cites SK31.4) |
+| K31.15 | Observed minimum spacing: about 125 ns between edges on different lines, about 225 ns on the same line; no maximum time. | TASK rule T1; judge EDGE_MIN_NS | SK31.5 | "edge of one line and an edge of the other is about 125 nanoseconds" | fetched, secondary |
+| K31.16 | During a transmission both lines must not be high together for long. | TASK rule T4; judge BOTH_HIGH_MAX_NS (the 1 us bound is the judge's) | SK31.5 | "a device should not drive both lines HIGH for very long" | fetched, secondary |
+| K31.17 | The host speaks first; a peripheral sends one packet in reply to each request. | TASK Role | SK31.5 | "will only communicate 1 packet of data in response to a request" | fetched, secondary (SK31.4: "A command is always transmitted initially by the host") |
+| K31.18 | Before transmitting, a device checks that the bus has been neutral for a while. | TASK rule T5 | SK31.5 | "it must verify the bus is neutral for a sufficient amount of time" | fetched, secondary; "a while" unquantified |
+| K31.19 | Devices start their reply some time after 50 us of neutral bus after the end sequence. | TASK rule T5; judge TURN_MIN_NS | SK31.6 | "starts responding some time after 50 microseconds from the point of the bus going neutral" | fetched, secondary (an implementer's observation) |
+| K31.20 | The Dreamcast waits a software-set time for a reply; the value is not in any fetched source. | TASK rule T5 (the 200 us maximum is the judge's) | SK31.3 | "the hardware will wait a configurable amount of time for the response" | verified that it is configurable; the value is unverified |
+| K31.21 | Comstedt's start pattern ends with SDCKB pulled low again after SDCKA returns high. | TASK Wire (bit 0's data phase does this when bit 0 is 0) | SK31.1 | "Finally, pin 1 is returned to high, and pin 5 is yet again pulled low." | verified (reverse engineered); SK31.5 and the decoder do not require it |
+| K31.22 | The decoder: a start needs exactly 4 SDCKB falls and SDCKB high when SDCKA rises; a frame must hold 4 * (Size + 1) bytes plus the checksum ("Size error"); a wrong XOR gives "Cksum error"; any other order of falls gives "Frame error". | TASK Judge; judge `decoded` | SK31.9 | "if count == 4:" | verified (code read) |
+
+Judge's choices with no source (stated as such in TASK.md): Keyer's phase
+250 to 275 ns (from K31.13 with a 10 % band), at most 1 us between edges in
+the start and end sequences, both lines high at most 1 us in a frame
+(K31.16), a reply at most 200 us after the request (K31.20), the
+Dreamcast's first request 20 us after reset, and the Dreamcast model's
+phase rounded to whole cycles (167 ns at 60 MHz, 160 ns at 50 MHz).
+
 ## Order 32: `avr_pdi` (AVR XMEGA PDI)
 
 All sources fetched with curl into `fetch/` on 2026-12-16 (text by pdftotext -layout).
