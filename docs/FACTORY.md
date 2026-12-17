@@ -22,18 +22,28 @@ pins     needs pins Keyer does not have                       0       0       0
 judge    the decoder cannot judge it                          0       0       0
 other    none of these (the row in PROTOCOLS.md says why)     0       0       0
 Fails                                                         0       0       0
-Passes                                                        11       0       0
+Passes                                                        42       0       0
+```
+
+Passes with a caveat the hardware could remove (counted as passes above):
+
+```
+spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
+         is 46.9 kHz at 60 MHz and 48.8 kHz at 50 MHz (variable-pitch class,
+         not the normal +-1000 ppm); a clock that is a multiple of
+         6.144 MHz (e.g. 61.44 MHz) makes it exact
 ```
 
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-16 20:08 UTC
+Updated:  2026-12-16 21:36 UTC
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs pending the bench wiring (BENCH.md 7)
-Pool:     11 of 45 attempted, 11 pass, all on the first hand-in; prediction 34 pass
-Now:      ir_nec (writer), pjdl (judge writer)
+Pool:     42 of 45 judged (sdq, microwire judges writing), 42 pass (40 on the first hand-in; ir_rc5 and seven_segment on the second); prediction 34 pass
+Now:      usb_power_delivery (judge writer), dali (judge writer)
+Master:   864e7cb has orders 1 to 11 (merged 20:41 UTC)
 Tier 2:   not started (stacked decoders), then outside-sigrok protocols
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
 Targets:  first five 12-19; pool attempted 12-30; 70 own firmware 01-10
@@ -194,6 +204,15 @@ the judge writer of protocol k + 1 runs.
 > records at 1 MS/s, so `rtl_case(50_000_000)` uses a clock of at most
 > 250 kHz where the protocol allows a slower one.
 >
+> A check that measures from "the last edge" must say in TASK.md what
+> happens before the first edge; reset is not an edge (cjtag, FB-006).
+>
+> A recording starts at reset, when the uo pins are 0. At a slow RTL or
+> bench clock the firmware's first write (cycle 1 or later) is a visible
+> edge, microseconds long; at 60 MHz it is not. If the decoder can mistake
+> that edge for data, say so in TASK.md in plain words, with the margin the
+> firmware needs (ir_rc5, hand-in 1).
+>
 > Notes from earlier protocols: the writer does not get facts.md, so
 > TASK.md cites fact ids but must state each fact itself. Try sigrok's
 > decoder on your own waveform at the limits you give the writer (gaps,
@@ -238,8 +257,20 @@ firmware against it as well as against sigrok."*
 
 ## Questions for Ahan
 
-Open: none. Each question gets the default taken, and the session goes
-on with it until Ahan answers.
+Open (each gets the default taken; the session goes on with it until
+Ahan answers):
+
+1. **SD Association terms (2026-12-17).** The SD Physical Layer
+   Simplified Specification is free but behind a terms click-through
+   whose text says downloading binds the downloader and their
+   organisation. A session does not accept terms for Ahan, so `sdcard_sd`
+   was judged from ATP's microSD datasheet, and two timings stay
+   *unverified*: the card's response 2 to 64 clocks after a command
+   (Ncr) and at least 8 clocks between tokens (Nrc, Ncc). Will Ahan
+   download Part 1 himself (or say the session may accept the terms)?
+   **Default:** no; both stay unverified in FACTS_PROTOCOLS.md and the
+   judge keeps them as written. If Ahan supplies the PDF, a session
+   checks the two rows against its timing section and reruns the judge.
 
 Answered 2026-12-16 (FACTORY_LOG.md F-002 to F-006):
 - What the writer may read: isa.md, SERIALIZER.md and CAPTURE.md (the

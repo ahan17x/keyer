@@ -45,37 +45,37 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 9 | 42 | `tlc5620` | pass |  | tools/judges/test_judge_tlc5620.py (9 tests) | 60 and 50 MHz | 63 / 63 | CLK 125 kHz (T = 4 us); datasheet allows 1 MHz | 6 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 10 | 40 | `t55xx` | pass |  | tools/judges/test_judge_t55xx.py (13 tests) | 60 and 50 MHz; RTL 8 MHz | 51 / 51 | 125 kHz field; 0 = 19.5 FC, 1 = 51.5 FC, gaps 10 FC (about 3 kbit/s) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 11 | 15 | `ir_nec` | pass |  | tools/judges/test_judge_ir_nec.py (35 tests) | 60 and 50 MHz (one frame each); multi-message runs and RTL 1 MHz | 62 / 62 | 38 kHz carrier, 1.125 / 2.25 ms bits, 108 ms a transmission | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 12 | 27 | `pjdl` |  |  |  |  |  |  |  |  |  |
-| 13 | 8 | `dcf77` |  |  |  |  |  |  |  |  |  |
-| 14 | 4 | `caliper` |  |  |  |  |  |  |  |  |  |
-| 15 | 10 | `em4100` |  |  |  |  |  |  |  |  |  |
-| 16 | 36 | `spdif` |  |  |  |  |  |  |  |  |  |
-| 17 | 43 | `usb_power_delivery` |  |  |  |  |  |  |  |  |  |
-| 18 | 7 | `dali` |  |  |  |  |  |  |  |  |  |
-| 19 | 16 | `ir_rc5` |  |  |  |  |  |  |  |  |  |
-| 20 | 37 | `st7735` |  |  |  |  |  |  |  |  |  |
-| 21 | 34 | `seven_segment` |  |  |  |  |  |  |  |  |  |
-| 22 | 2 | `aud` |  |  |  |  |  |  |  |  |  |
-| 23 | 6 | `cjtag` |  |  |  |  |  |  |  |  |  |
-| 24 | 14 | `i2s` |  |  |  |  |  |  |  |  |  |
-| 25 | 18 | `ir_sirc` |  |  |  |  |  |  |  |  |  |
-| 26 | 9 | `dsi` |  |  |  |  |  |  |  |  |  |
-| 27 | 23 | `miller` |  |  |  |  |  |  |  |  |  |
-| 28 | 31 | `sda2506` |  |  |  |  |  |  |  |  |  |
-| 29 | 32 | `sdcard_sd` |  |  |  |  |  |  |  |  |  |
-| 30 | 5 | `cec` |  |  |  |  |  |  |  |  |  |
-| 31 | 20 | `maple_bus` |  |  |  |  |  |  |  |  |  |
-| 32 | 3 | `avr_pdi` |  |  |  |  |  |  |  |  |  |
-| 33 | 29 | `rc_encode` |  |  |  |  |  |  |  |  |  |
-| 34 | 13 | `graycode` |  |  |  |  |  |  |  |  |  |
-| 35 | 28 | `qi` |  |  |  |  |  |  |  |  |  |
-| 36 | 26 | `ook` |  |  |  |  |  |  |  |  |  |
-| 37 | 45 | `xy2-100` |  |  |  |  |  |  |  |  |  |
-| 38 | 24 | `morse` |  |  |  |  |  |  |  |  |  |
-| 39 | 38 | `stepper_motor` |  |  |  |  |  |  |  |  |  |
-| 40 | 11 | `em4305` |  |  |  |  |  |  |  |  |  |
-| 41 | 19 | `lfast` |  |  |  |  |  |  |  |  |  |
-| 42 | 30 | `sae_j1850_vpw` |  |  |  |  |  |  |  |  |  |
+| 12 | 27 | `pjdl` | pass |  | tools/judges/test_judge_pjdl.py (11 tests) | 60 and 50 MHz; RTL 4 MHz | 82 / 82 | PJDL v4.1 mode 1: 44 us bits, 116 us pads | 14 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 13 | 8 | `dcf77` | pass |  | tools/judges/test_judge_dcf77.py (12 tests) | decode 100 and 50 kHz; lead-in 60 and 50 MHz; RTL 2 kHz (F-005) | 132 / 132 | 1 mark a second, 100 / 200 ms, a frame a minute | 27 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 14 | 4 | `caliper` | pass |  | tools/judges/test_judge_caliper.py (10 tests) | 60 and 50 MHz | 26 / 26 | 12 us bits (83 kHz), a reading every 20.1 ms | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 15 | 10 | `em4100` | pass |  | tools/judges/test_judge_em4100.py (9 tests) | 60 and 50 MHz; RTL 1 MHz | 68 / 68 | RF/64 at 125 kHz: 512 us a bit, Manchester | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 16 | 36 | `spdif` | pass | rate (caveat, not a fail): 46.9 kHz at 60 MHz, 48.8 kHz at 50 MHz | tools/judges/test_judge_spdif.py (10 tests) | 60 and 50 MHz | 89 / 89 | nominal 48 kHz, 128 cells a frame; cell = round(CLK_HZ / 6.144 MHz): 10 / 8 cycles | 6 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 17 | 43 | `usb_power_delivery` | pass |  | tools/judges/test_judge_usb_power_delivery.py (22 tests) | 60 and 50 MHz | 254 / 254 | BMC 300 kbit/s (301.2 at 50 MHz); receives 270 to 330 | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 18 | 7 | `dali` | pass |  | tools/judges/test_judge_dali.py (9 tests) | 60 and 50 MHz; RTL 1.2 MHz | 56 / 56 | 1200 bit/s, Te = 416.67 us, Manchester | 9 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 19 | 16 | `ir_rc5` | pass |  | tools/judges/test_judge_ir_rc5.py (10 tests) | 60 and 50 MHz; RTL and bench 250 kHz | 32 / 32 | half-bit 888.9 us, 64 bit times a frame (demodulated line, no carrier) | 23 (9 + 14) | 2 | keyer-s2 RTL; ISS as keyer-s0 |
+| 20 | 37 | `st7735` | pass |  | tools/judges/test_judge_st7735.py (14 tests) | 60 and 50 MHz | 36 / 36 | SCK 1 MHz (RTL and bench case 125 kHz); the datasheet allows up to 15 MHz | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 21 | 34 | `seven_segment` | pass |  | tools/judges/test_judge_seven_segment.py (12 tests) | 60 and 50 MHz; RTL 12 MHz | 208 / 208 | 160 us a character (155 lit, 5 blank): one digit of a MAX7219 scan at 781 Hz | 15 (8 + 7) | 2 | keyer-s2 RTL; ISS as keyer-s0 |
+| 22 | 2 | `aud` | pass |  | tools/judges/test_judge_aud.py (21 tests) | 60 and 50 MHz | 219 / 219 | AUDCK 5 cycles a period: 12 MHz at 60 MHz, 10 MHz at 50 MHz (allowed 10 to 20 MHz) | 9 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 23 | 6 | `cjtag` | pass |  | tools/judges/test_judge_cjtag.py (11 tests; fixed FB-006) | 60 and 50 MHz | 131 / 131 | TCKC 100 kHz (no limit fetched; unverified) | 9 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 24 | 14 | `i2s` | pass |  | tools/judges/test_judge_i2s.py (14 tests) | 60 and 50 MHz; bench case SCK 125 kHz | 71 / 71 | SCK 2.5 MHz (the specification's example), 16-bit stereo, 78.1 kHz frames | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 25 | 18 | `ir_sirc` | pass |  | tools/judges/test_judge_ir_sirc.py (16 tests) | 60 and 50 MHz; 2 MHz for the long runs and RTL | 73 / 73 | 600 us units, frames every 45 ms; 40 kHz carrier on uo6 | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 26 | 9 | `dsi` | pass |  | tools/judges/test_judge_dsi.py (11 tests) | 60 and 50 MHz; RTL and bench 250 kHz | 27 / 27 | 1200 bit/s (T = 833.3 us), 17.5 ms frames at least 22.5 ms apart | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 27 | 23 | `miller` | pass |  | tools/judges/test_judge_miller.py (14 tests) | 60 and 50 MHz | 68 / 68 | fc/128 = 105.9 kbit/s, pauses 2.5 us | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 28 | 31 | `sda2506` | pass |  | tools/judges/test_judge_sda2506.py (10 tests) | 60 and 50 MHz; RTL 2 MHz | 72 / 72 | 50 kbit/s (5 us tick), 11 ms programming per erase and write | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 29 | 32 | `sdcard_sd` | pass |  | tools/judges/test_judge_sdcard_sd.py (13 tests) | 60 and 50 MHz | 104 / 104 | SD CLK 250 kHz (identification mode allows up to 400 kHz) | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 30 | 5 | `cec` | pass |  | tools/judges/test_judge_cec.py (14 tests) | 60 and 50 MHz (one frame); 1 MHz full plan; RTL 500 kHz | 62 / 62 | 2.4 ms bits, 4.5 ms start bit | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 31 | 20 | `maple_bus` | pass |  | tools/judges/test_judge_maple_bus.py (13 tests) | 60 and 50 MHz | 131 / 131 | sending 767 ns bits at 60 MHz, 800 ns at 50 MHz (phases of about 250 ns); receiving the Dreamcast's 160 ns phases | 62 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 32 | 3 | `avr_pdi` | pass |  | tools/judges/test_judge_avr_pdi.py (14 tests) | 60 and 50 MHz; RTL and bench PDI 250 kHz | 85 / 85 | PDI_CLK 1 MHz (the manual allows about 10 kHz to over 10 MHz) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 33 | 29 | `rc_encode` | pass |  | tools/judges/test_judge_rc_encode.py (12 tests) | 60 and 50 MHz (one code); 1 MHz four codes; RTL 200 kHz | 86 / 86 | oscillator period 100 us (short pulse 400 us), 205 ms frames | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 34 | 13 | `graycode` | pass |  | tools/judges/test_judge_graycode.py (10 tests) | 60 and 50 MHz | 36 / 36 | one state every 10 us (25 kHz cycles; the HEDS-5500 allows 100 kHz) | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 35 | 28 | `qi` | pass |  | tools/judges/test_judge_qi.py (14 tests) | 60 and 50 MHz; 1 MHz long packets and RTL | 76 / 76 | 2 kbit/s differential bi-phase (2 kHz +-4 %) | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 36 | 26 | `ook` | pass |  | tools/judges/test_judge_ook.py (9 tests) | 60 and 50 MHz; RTL and bench 250 kHz | 65 / 65 | 1024 bit/s Manchester (Oregon Scientific v3.0) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 37 | 45 | `xy2-100` | pass |  | tools/judges/test_judge_xy2_100.py (11 tests) | 60 and 50 MHz; bench XY clock 250 kHz | 100 / 100 | 2 MHz clock, 20-bit frames every 10 us | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 38 | 24 | `morse` | pass |  | tools/judges/test_judge_morse.py (25 tests) | 60 and 50 MHz (one character); 250 and 100 kHz text; RTL 50 kHz | 126 / 126 | 5 to 60 WPM (a unit of 240 to 20 ms; 20 WPM by default) | 9 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 39 | 38 | `stepper_motor` | pass |  | tools/judges/test_judge_stepper_motor.py (13 tests) | 60 and 50 MHz | 65 / 65 | steps up to 250 kHz (P = 4 us), periods to 65.535 ms | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 40 | 11 | `em4305` | pass |  | tools/judges/test_judge_em4305.py (12 tests) | 60 and 50 MHz; RTL 6 MHz | 113 / 113 | 125 kHz carrier, field-stop bits of 32 FC (256 us) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 41 | 19 | `lfast` | pass |  | tools/judges/test_judge_lfast.py (12 tests) | 60 and 50 MHz (RTL 60 MHz) | 89 / 89 | 5 Mbit/s (LFAST low-speed mode; 12 and 10 cycles a bit); bench needs --rate 50e6 or more | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 42 | 30 | `sae_j1850_vpw` | pass |  | tools/judges/test_judge_sae_j1850_vpw.py (14 tests) | 60 and 50 MHz; RTL 4 MHz | 52 / 52 | 10.4 kbit/s (64 and 128 us symbols) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 43 | 33 | `sdq` |  |  |  |  |  |  |  |  |  |
 | 44 | 22 | `microwire` |  |  |  |  |  |  |  |  |  |
 | 45 | 1 | `am230x` |  |  |  |  |  |  |  |  |  |
