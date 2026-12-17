@@ -1221,6 +1221,50 @@ bitsavers 1988 Siemens data book URL returned 404; neither is used.
 | K28.12 | Annotation texts: commands row "read", "Write to %02X: %02X", "Erase: %02X"; data row "addr: %02X", "CB: %02X", "read: %02X", "data: %02X" and read bytes "%02X"; a Warnings row exists but nothing is ever put on it | TASK "What the judge does"; `decoded` | SK28.2 lines 44 to 55, 75 to 90, 125 to 143 | "[ann_cmd, ['Erase: %02X' % (val)]]" | verified (source code) |
 | K28.13 | 128 x 8-bit organisation (addresses 0 to 127) | TASK host interface; `memory`, `messages` | SK28.1 p.15 | "128 × 8-bit organization" | verified |
 
+## Order 29: `sdcard_sd` (SD card, SD bus mode)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK29.1 | ATP Electronics, "ATP UHS-I microSD Memory Card Specification", AF8GUD3/AF16GUD3/AF32GUD3-WAAIX, Revision 1.6_IT (a card maker's datasheet; it reproduces the SD bus chapters) | https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/2434/ATP%20UHS-I_microSD_spec_AF8GUD3%20-%20AF32GUD3%20WAAIX.pdf | cb104ef9205e | fetched 2026-12-16 (`fetch/atp_AF32GUD3.pdf`; text in `atp_AF32GUD3.txt`; tables 6-2-3 and 6-4-1 to 6-4-6 are images and were read from the rendered pages) |
+| SK29.2 | SD Association, download page of "Part 1 Physical Layer Simplified Specification Ver 9.10" | https://www.sdcard.org/downloads/pls/pdf/?p=Part1_Physical_Layer_Simplified_Specification_Ver9.10.jpg&f=Part1PhysicalLayerSimplifiedSpecificationVer9.10Fin_20231201.pdf&e=EN_SS9_1 | ba634330680c | fetched 2026-12-16 (`fetch/pls_part1_page.html`). Only the page: it is a terms-and-conditions click-through, and its text says downloading binds the downloader and their organisation. The PDF was **not** downloaded; that needs Ahan's own agreement. |
+| SK29.3 | sigrok `sdcard_sd` decoder at the pinned commit 71f4514 (`pd.py`) | ~/.cache/keyer-sigrok/71f4514/sdcard_sd/pd.py (local copy of the pinned decoder) | eba69a047593 | read 2026-12-16 |
+
+Tried and not used: the SanDisk SD Card Product Manual copies on
+forums.parallax.com and manualowl.com (both answered with a bot check, not
+followed), a Kingston datasheet on mouser.com (the transfer hung), the
+sigrok wiki page for the decoder (empty). Copies of the SDA specification on
+third-party sites were not fetched: they are the document behind SK29.2's
+terms.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K29.1 | A command is 48 bits: start bit 0, transmission bit 1 (host), 6-bit index, 32-bit argument, CRC7, end bit 1. | TASK.md tokens; judge `command_bits` | SK29.1 6.2.1, table 6-2-1 | "A command always starts with a start bit (always ‘0’)" | verified |
+| K29.2 | A response starts with 0 then transmission bit 0 (card). R1, R1b, R3, R6, R7 are 48 bits; R2 is 136 bits: 0, 0, '111111', CID/CSD bits 127:1 with their own CRC7, end bit 1. R3 carries '111111', the OCR and '1111111' and has no CRC. | TASK.md host interface; judge `response_bits` | SK29.1 6.4, tables 6-4-1 to 6-4-6 | "R2 (CID, CSD register) Code length is 136 bits." | verified |
+| K29.3 | CRC7 has generator x^7 + x^3 + 1 over the first 40 bits of commands and responses (120 bits of CID/CSD), first bit first. | TASK.md CRC7; judge `crc7` | SK29.1 6.8.2 (p. 81) | "generator polynomial: G(x) = x7 + x3 + 1." | verified |
+| K29.4 | On CMD the most significant bit goes first. | TASK.md tokens | SK29.1 6.1 (p. 38) | "In the CMD line the MSB bit is transmitted first" | verified |
+| K29.5 | Default bus timing: CLK 0 to 25 MHz in data transfer mode, 0 (or 100) to 400 kHz in identification mode; 0 Hz means the clock is stopped. | TASK.md rate; judge `FOD_MAX_HZ` | SK29.1 table 4-3-2 | "Notes: 0 Hz means to stop the clock." | verified |
+| K29.6 | CLK low and high time at least 10 ns each; CMD and DAT set-up and hold around CLK at least 5 ns each (default speed). | TASK.md wire rules 3; judge `T_PHASE_NS`, `T_SETUP_NS` | SK29.1 table 4-3-2 | "Input set-up time tISU 5 ... Input hold time tIH 5" | verified |
+| K29.7 | A card's output delay is at most 14 ns in data transfer mode and 50 ns in identification mode (default speed). | report.md (role); the judge's card answers 1 cycle after CLK falls | SK29.1 table 4-3-2 | "Output Delay time during Identification Mode tODLY - 50 ns" | verified (the value; which CLK edge it is measured from is in a figure SK29.1 does not have: unverified) |
+| K29.8 | After power-up the host gives at least 74 clocks with CMD high before the first command. | TASK.md wire rule 2; judge `INIT_CLOCKS` | SK29.1 2.1 | "start to supply at least 74 SD clocks to the SD card with keeping CMD line to high" | verified |
+| K29.9 | CMD is a push-pull I/O line with a 10 to 100 kOhm pull-up on the bus. | TASK.md pins | SK29.1 table 2-0 and bus line load table | "PP: I/O using push-pull drivers" | verified |
+| K29.10 | After power-on or CMD0 the card's CMD line is an input waiting for a start bit. | TASK.md reset note | SK29.1 6.6.1 (p. 65) | "all cards' CMD lines are in input mode, waiting for start bit" | verified |
+| K29.11 | Responses: CMD0 none, CMD2 R2, CMD3 R6, CMD4 none, CMD7 R1b, CMD8 R7 (echoes voltage and check pattern), CMD9 R2, CMD10 R2, CMD13 R1, CMD15 none, CMD16 R1, CMD32 R1, CMD33 R1, CMD55 R1, ACMD6 R1, ACMD23 R1, ACMD41 R3, ACMD42 R1. | judge `script`, `response_bits`; TASK.md kinds | SK29.1 tables 6-2-3 (image), 6-2-4 ff. | "ACMD41 bcr R3 SD_SEND_OP_COND" | verified |
+| K29.12 | The card's response start bit comes 2 to 64 clock cycles after the command's end bit (Ncr). | TASK.md wire rule 6; judge `NCR_MIN`, `NCR_MAX` | none fetched (SDA specification, section 4.12 timing, from memory) | - | unverified |
+| K29.13 | At least 8 clock cycles from a response's end bit to the next command (Nrc) and between two commands (Ncc). | TASK.md wire rule 7; judge `GAP_CLOCKS` | none fetched (as K29.12) | - | unverified |
+
+Decoder behaviour (SK29.3, not an external fact): CMD is sampled at every
+CLK rising edge; a token starts at the first rising edge with CMD = 0. After
+CMD0 no response is expected; after CMD2, CMD9, CMD10 a 136-bit R2; after
+ACMD41 a 48-bit R3; after every other command a 48-bit response (so CMD4
+and CMD15, which have none, would be misread). A command's annotation for
+CMD0, CMD2, CMD3, CMD7 to CMD10, CMD13, CMD16, CMD55 and the ACMDs with a
+handler is only emitted at the rising edge after its end bit. CRC7 is shown,
+not checked.
+
 ## Order 30: `cec` (HDMI CEC)
 
 The HDMI specification and its CEC supplement are sold to HDMI adopters and
