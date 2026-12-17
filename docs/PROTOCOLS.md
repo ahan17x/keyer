@@ -99,7 +99,7 @@ one.
 | T2 | 3 | `ade77xx` | `spi` | pass |  | tools/judges/test_judge_ade77xx.py (10 tests) | 60 and 50 MHz; RTL 24 MHz | 76 / 76 | SCLK 500 kHz (chip allows 10 MHz); DOUT within 500 ns of SCLK rise | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T3 | 19 | `ds28ea00` | `onewire_network` | pass |  | tools/judges/test_judge_ds28ea00.py (11 tests) | 60 and 50 MHz; RTL 8 MHz | 174 / 174 | 1-Wire standard speed (slots 72 to 85 us); a 0 bit pulled within 4 us | 27 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T4 | 39 | `nrf24l01` | `spi` | pass |  | tools/judges/test_judge_nrf24l01.py (10 tests) | 60 and 50 MHz | 85 / 85 | SCK 250 kHz (radio allows 10 MHz; the AD3's 1 MS/s sets it) | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T5 | 36 | `mrf24j40` | `spi` |  |  |  |  |  |  |  |  |  |
+| T5 | 36 | `mrf24j40` | `spi` | pass |  | tools/judges/test_judge_mrf24j40.py (14 tests) | 60 and 50 MHz | 60 / 60 | SCK 250 kHz (radio allows about 10 MHz; the AD3's 1 MS/s sets it) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T6 | 52 | `sipi` | `lfast` |  |  |  |  |  |  |  |  |  |
 | T7 | 51 | `sdcard_spi` | `spi` |  |  |  |  |  |  |  |  |  |
 | T8 | 33 | `midi` | `uart` |  |  |  |  |  |  |  |  |  |

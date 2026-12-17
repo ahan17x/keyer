@@ -2187,3 +2187,46 @@ Standard speed only (no overdrive). Times in us.
 | KT3.20 | The decoders' limits: a low under 15 is a 1, 15 up to 120 a 0, 480 or more a reset; a fall under 60 after a slot's fall is an error; presence fall at 60 or later after the reset rise reads "Presence: false", under 15 warns; presence low under 60 or over 240 warns; the first slot must come 480 or more after the reset rise; `ds28ea00` shows function commands and scratchpad data only after a ROM packet (Read ROM or Match ROM, not Skip ROM). | TASK; judge `PDH` (15..59), `RSTH`, `R0_END` | SKT3.3 onewire_link/pd.py `timing`, ds28ea00/pd.py `decode` | "if time < timing['LOWR']['max'][self.overdrive]:" | verified by reading and by running the decoder (limits probe, 2026-12-17) |
 
 Not used and not needed: the device's own hold time for a 0 bit is not specified in SKT3.1 (only that the master samples by 15). The judge's window of 20 to 60 after the master's fall is the judge's own: 5 us of margin over the decoder's 15 us line (KT3.20) and at least 12 us of high line before the master's next slot (72 us slot, tREC 5). TASK.md says so.
+
+## Tier 2 order T5: `mrf24j40` (MRF24J40 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT5.1 | Microchip MRF24J40 Data Sheet, DS39776C (2010, 156 pages), "IEEE 802.15.4 2.4 GHz RF Transceiver" | https://ww1.microchip.com/downloads/en/DeviceDoc/39776C.pdf | eeaac4b98f19 | fetched 2026-12-17 (curl, HTTP 200, application/pdf; copy in fetch/mrf24j40_DS39776C.pdf, text in fetch/mrf24j40.txt) |
+| SKT5.2 | sigrok decoder `mrf24j40` at the pinned commit 71f4514 (pd.py, lists.py) | ~/.cache/keyer-sigrok/71f4514/mrf24j40/ | pd.py ce76a633a7f6, lists.py 1f5823780813 | pinned copy read 2026-12-17 |
+| SKT5.3 | sigrok decoder `spi` at the pinned commit 71f4514 (pd.py) | ~/.cache/keyer-sigrok/71f4514/spi/ | ef9cac509840 | pinned copy read 2026-12-17 |
+
+Neither decoder names a reference document (no URL or datasheet in their
+files), so there was nothing further of theirs to fetch. Microchip's newer
+document path (`.../aemDocuments/documents/OTH/ProductDocuments/DataSheets/39776C.pdf`)
+answered 403; the DeviceDoc URL above served the PDF. The IEEE 802.15.4
+standard was not fetched and is not used: the decoder shows FIFO bytes, not
+802.15.4 frames.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT5.1 | The radio is an SPI slave on a 4-wire port (CS, SCK, SDI, SDO). | TASK roles, pins | SKT5.1 sec. 2.13 | "communicates with a host micro-controller via a 4-wire SPI port as a slave device" | verified |
+| KT5.2 | SPI mode 0,0: SCK idles low. | TASK SPI rules; judge `cpol=0:cpha=0`, SCK-low-while-CS-high check | SKT5.1 sec. 2.13 | "supports SPI (mode 0,0) which requires that SCK idles in a low state" | verified |
+| KT5.3 | CS is active low and held low for a whole transaction. | TASK; judge `cs_polarity=active-low`, one CS-low interval per operation | SKT5.1 sec. 2.13 | "The CS pin must be held low while communicating with the MRF24J40." | verified |
+| KT5.4 | SDI is sampled on the rising SCK edge; SDO changes on the falling edge. | TASK; Radio model; firmware samples SDO at the rising edge | SKT5.1 sec. 2.13 | "clocked in on the rising edge of SCK" / "clocked out on the falling edge of SCK" | verified |
+| KT5.5 | SDO is low while CS is high. | Radio model (SDO 0 outside a read's data byte) | SKT5.1 sec. 2.13 note | "The SDO pin 17 defaults to a low state when CS is high" | verified; SDO during the command bits is not stated (figures leave it blank): the model drives 0, unverified |
+| KT5.6 | Short address transaction: bit 1 = '0', then the 6-bit address MSb first, then R/W ('0' read, '1' write); 8 bits. | TASK encoding; judge `sdi_bytes` | SKT5.1 sec. 2.14.1 | "begins with a '0' to indicate a short address transaction" / "The 8th bit indicates if it is a read ('0') or write ('1')" | verified |
+| KT5.7 | Short data byte: a write's D7..D0 follow on SDI; a read's D7..D0 come on SDO in the second byte while SDI is X. | TASK; judge (X sent as 0); Radio model | SKT5.1 fig. 2-7, 2-8 | "FIGURE 2-7: SHORT ADDRESS READ" (SDI: 0 A5..A0 0 X; SDO: D7..D0) | verified (bit positions read from the figure) |
+| KT5.8 | Long address transaction: '1', 10-bit address MSb first, R/W as the 12th bit. | TASK encoding; judge `sdi_bytes` | SKT5.1 sec. 2.14.2 | "begins with a '1' to indicate a long address transaction" / "The 12th bit indicates if it is a read ('0') or write ('1')" | verified |
+| KT5.9 | Long data byte: four X bits after R/W, then D7..D0 as bits 17 to 24 (on SDI for a write, on SDO for a read). | TASK (X sent as 0); judge; Radio model | SKT5.1 fig. 2-9, 2-10; agrees with SKT5.2 `handle_long` (data = third byte) | "FIGURE 2-10: LONG ADDRESS WRITE" (SDI: 1 A9..A0 1 X D7..D0) | verified (bit positions from the figure layout and the decoder) |
+| KT5.10 | Address spaces: short 0x00 to 0x3F; long 0x000 to 0x38F; TX Normal FIFO 0x000 to 0x07F; RX FIFO 0x300 to 0x38F. | TASK host interface ranges; judge address pools | SKT5.1 sec. 2.14.1, 2.14.2, fig. 2-6 | "contains control registers with a 6-bit address range of 0x00 to 0x3F" | verified |
+| KT5.11 | TX Normal FIFO format: header length (m) at 0x000, frame length (m + n) at 0x001, then header and payload. | judge `messages()` TX frame | SKT5.1 fig. 3-12 | "FIGURE 3-12: TX NORMAL FIFO FORMAT" (Header Length (m), Frame Length (m + n)) | verified |
+| KT5.12 | SPI slave timing (Table 5-5, "example SPI slave mode requirements"): 70 CS low to SCK rising >= 50 ns; 71/72 SCK high and low >= 50 ns; 74 SDI hold after SCK edge >= 25 ns; 80 SDO valid after SCK edge 50 ns; 83 CS high after SCK edge >= 50 ns. | TASK timing; judge `judge_timing`; Radio model's SDO delay | SKT5.1 table 5-5 | "70 TSSL2SCH CS ↓ to SCK ↑ Input 50 — ns" | verified for 70, 71, 72, 74, 83. Param 80's 50 ns sits in the Min column of an output delay; the model reads it as "SDO changes 50 ns after the falling edge": interpretation, unverified. The table gives no SDI setup time: the judge's 50 ns setup rule is the judge's own. |
+| KT5.13 | TXNCON (0x1B) bit 0 TXNTRIG = 1 transmits the frame in the TX Normal FIFO. | judge TX frame scenario (decoder's TX-frame annotation) | SKT5.1 reg. TXNCON | "TXNTRIG: Transmit Frame in TX Normal FIFO bit" | verified |
+| KT5.14 | RXFLUSH (0x0D) bit 0 = 1 resets the RX FIFO address pointer. | judge RX frame scenario (decoder's RX-frame annotation) | SKT5.1 reg. 2-14 | "RXFLUSH: Reset Receive FIFO Address Pointer bit" | verified |
+| KT5.15 | The decoder reads 2-byte (first bit 0) and 3-byte (first bit 1) commands, names registers from its tables, and prints a TX frame at a TXNCON write with bit 0 set and an RX frame at an RXFLUSH write with bit 0 set; CS rising after 1 byte (or any count other than 0, 2, 3) is "Misplaced CS!". | judge expected texts and warning check | SKT5.2 pd.py | "if len(self.mosi_bytes) not in (0, 2, 3):" | verified (code) |
+
+Judge choices with no source (stated as such in TASK.md): SCK 250 kHz
+(2 us high and low, for the bench analyser's 1 MS/s), CS low at least one
+half period (2 us) before the first rising edge, CS high 2 to 10 us between
+transactions, CS low at most bits x 4 us + 8 us, the first CS fall within
+50 us of reset, SDI setup 50 ns, the host interface.
