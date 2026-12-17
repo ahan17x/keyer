@@ -3636,3 +3636,45 @@ specification from SNIA, which now hosts the SFF documents.
 | KT35.24 | `i2c` samples SDA at each SCL rising edge, finds START/STOP as SDA edges while SCL is high, and its only warning is "Unhandled address byte" | `decoded`; TASK | SKT35.4 `decode`, `handle_address_or_data` | "Wait for a START condition (S): SCL = high, SDA = falling." | verified (source read) |
 
 Nothing in TASK.md or the judge rests on an unverified fact.
+
+## Tier 2 order T36: `tca6408a` (TI TCA6408A over i2c)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT36.1 | Texas Instruments TCA6408A datasheet, SCPS192E (April 2009, revised January 2023), `fetch/tca6408a.pdf`, text `fetch/tca6408a.txt` | <https://www.ti.com/lit/ds/symlink/tca6408a.pdf> | `1c6030f7…` | fetched 2026-12-17 (plain curl, 200, application/pdf) |
+| SKT36.2 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021, `fetch/UM10204.pdf`, text `fetch/UM10204.txt`. Same bytes as the repo's FACTS S8 (`dc91f00f…`) | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f…` | fetched 2026-12-17 (plain curl, 200, application/pdf) |
+| SKT36.3 | libsigrokdecode at the pinned commit `71f4514430`: `decoders/tca6408a/pd.py`, `decoders/tca6408a/__init__.py`, `decoders/i2c/pd.py` (the cache `~/.cache/keyer-sigrok/71f4514/`, fetched by `scripts/sigrok_decoders.sh`; repo FACTS S71) | <https://github.com/sigrokproject/libsigrokdecode> | `1d4f5045…` (tca6408a/pd.py), `7cf43140…` (`__init__.py`), `b6899137…` (i2c/pd.py, as S71) | read 2026-12-17 from the pinned copy |
+
+The tca6408a decoder names no reference document of its own (its
+docstring names only the TI part), and the i2c decoder names none, so
+nothing else was fetched.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT36.1 | START is SDA falling while SCL is high; STOP is SDA rising while SCL is high | TASK.md "I2C"; judge `timing_problems`, `Tca6408a`, `controller_edges` | SKT36.2 3.1.4 | "A HIGH to LOW transition on the SDA line while SCL is HIGH defines a START" | verified |
+| KT36.2 | SDA is stable while SCL is high and changes only while SCL is low | TASK.md "I2C"; judge `timing_problems` | SKT36.2 3.1.3 | "can only change when the clock signal on the SCL line is LOW" | verified |
+| KT36.3 | Standard-mode carries up to 100 kbit/s; the TCA6408A supports 100 kHz and 400 kHz | TASK.md "Bus"; judge `BUS_HZ` | SKT36.2 3.1.1; SKT36.1 section 3 | "up to 100 kbit/s in the Standard-mode"; "supports both 100-kHz (Standard-mode) and 400-kHz (Fast-mode)" | verified |
+| KT36.4 | Standard-mode fSCL is 0 to 100 kHz | TASK.md "Timing"; judge `T_PERIOD` | SKT36.2 Table 11; SKT36.1 6.6 | "fSCL SCL clock frequency 0 100" | verified |
+| KT36.5 | Standard-mode tLOW at least 4.7 us, tHIGH at least 4.0 us | TASK.md "Timing"; judge `T_LOW`, `T_HIGH` | SKT36.2 Table 11; SKT36.1 6.6 (tscl 4.7, tsch 4) | "tLOW LOW period of the SCL clock 4.7"; "tHIGH HIGH period of the SCL clock 4.0" | verified |
+| KT36.6 | Standard-mode tHD;STA at least 4.0 us, tSU;STA (repeated START) at least 4.7 us | TASK.md "Timing"; judge `T_HD_STA`, `T_SU_STA` | SKT36.2 Table 11; SKT36.1 6.6 | "tHD;STA hold time (repeated) START ... 4.0"; "tSU;STA set-up time for a repeated ... 4.7" | verified |
+| KT36.7 | Standard-mode tSU;STO at least 4.0 us, tBUF (STOP to START) at least 4.7 us | TASK.md "Timing"; judge `T_SU_STO`, `T_BUF` | SKT36.2 Table 11; SKT36.1 6.6 | "tSU;STO set-up time for STOP condition 4.0"; "tBUF bus free time between a STOP 4.7" | verified |
+| KT36.8 | Standard-mode tSU;DAT at least 250 ns; tHD;DAT at least 0 for I2C-bus devices | TASK.md "Timing"; judge `T_SU_DAT`, `timing_problems` | SKT36.2 Table 11; SKT36.1 6.6 (tsds 250, tsdh 0) | "tSU;DAT data set-up time 250" | verified |
+| KT36.9 | A byte is eight bits, most significant bit first, each followed by an acknowledge bit | TASK.md "I2C"; judge `controller_edges`, `Tca6408a` | SKT36.2 3.1.5 | "Data is transferred with the Most Significant Bit (MSB) first" | verified |
+| KT36.10 | ACK: the transmitter releases SDA on the ninth clock and the receiver pulls it low; SDA high is NACK | TASK.md "I2C"; judge `Tca6408a`, `expected` | SKT36.2 3.1.6 | "When SDA remains HIGH during this ninth clock pulse, this is defined as the Not" | verified |
+| KT36.11 | A controller-receiver NACKs the last byte it reads, before STOP or a repeated START | TASK.md "Host interface"; judge `expected` ("NACK") | SKT36.2 3.1.6 item 5, 3.1.10; SKT36.1 8.5.2.2 | "A controller-receiver must signal the end of the transfer to the target transmitter." | verified |
+| KT36.12 | After START: a 7-bit address then the R/W bit, 0 write, 1 read | TASK.md "I2C"; judge `controller_edges`, `Tca6408a` | SKT36.2 3.1.10 | "a ‘zero’ indicates a transmission (WRITE), a ‘one’ indicates a request" | verified |
+| KT36.13 | Bus lines are open drain (wired-AND) with pull-ups; both lines are high when the bus is free | TASK.md "Pins and bus"; judge `Tca6408a` (drive-high check), `timing_problems` (idle at reset and end) | SKT36.2 3.1.1 | "When the bus is free, both lines are HIGH."; "must have an open-drain or open-collector" | verified. The same section allows a push-pull SCL for a single controller with no clock-stretching device; the sheet still asks for open drain on both lines |
+| KT36.14 | A register read is a write of the register number, a repeated START, the address with R/W = 1, the data byte, NACK, STOP | TASK.md "Host interface"; judge `expected`, `controller_edges` | SKT36.1 8.5.2.2, Figure 8-7; SKT36.2 3.1.10 (combined format) | "the controller will send a START condition again, followed by the target address" | verified |
+| KT36.15 | The TCA6408A's address is 010000 then the ADDR pin: 0x20 with ADDR low, 0x21 with ADDR high | TASK.md (intro, "Host interface"); judge `EXT`, `Tca6408a` | SKT36.1 8.6.1, Table 8-3 | "32 (decimal), 20 (hexadecimal)"; "33 (decimal), 21 (hexadecimal)" | verified |
+| KT36.16 | Command byte 00 Input Port (read), 01 Output Port, 02 Polarity Inversion, 03 Configuration; power-up defaults xx, FF, 00, FF | TASK.md "TCA6408A registers"; judge `Regs` | SKT36.1 8.6.2, Table 8-4 | "03 Configuration Read/write byte 1111 1111" | verified |
+| KT36.17 | The command byte is sent only in a write transmission; a read starts with a write of it | TASK.md "Host interface"; judge `expected` | SKT36.1 8.6.2, 8.6.3 | "The command byte is sent only during a write transmission." | verified |
+| KT36.18 | The Input Port reads the pin levels whether a pin is input or output; writes to it have no effect | TASK.md "TCA6408A registers"; judge `Regs.read` | SKT36.1 8.6.3 | "reflects the incoming logic levels of the pins, regardless of whether the pin" | verified |
+| KT36.19 | Polarity inversion applies to pins configured as inputs; Configuration bit 1 = input, 0 = output | judge `Regs.read` (the model's input port) | SKT36.1 8.6.3 | "allows polarity inversion of pins defined as inputs by the Configuration Register" | verified |
+| KT36.20 | The TCA6408A's SDA output (data and ACK) is valid at most 1 us after SCL falls | judge `RESP_NS` (the model answers 300 ns after SCL falls); TASK.md "Timing" | SKT36.1 6.6 (tvd(data), tvd(ack)) | "Valid data time, SCL low to SDA output valid ... 1" | verified |
+| KT36.21 | The TCA6408A does not stretch the clock | TASK.md "Pins and bus"; judge `Tca6408a` (never holds SCL) | none: SKT36.1 has no statement either way (searched for "stretch") | none | unverified: inferred from the datasheet's silence; the sheet says so |
+| KT36.22 | sigrok's `tca6408a` warns on a write or read address other than 0x20 or 0x21 after a START; it names a register only from the first data byte written after the address; it shows a read only after a command byte and a repeated START (a STOP between them, or a read with no command byte, shows nothing); a command byte above 3 makes the decoder raise an exception | TASK.md "Host interface", "How you are judged"; judge `decoded`, `expected` | SKT36.3 `tca6408a/pd.py` (`check_correct_chip`, `decode`, `handle_reg_0x%02x`) | "if addr not in (0x20, 0x21):"; "# If we see a Repeated Start here, the master wants to read." | verified (read in the pinned file, and on the judge's waveforms) |
+| KT36.23 | sigrok's `i2c` texts: Start, Start repeat, Stop, ACK, NACK, "Address write: 20", "Address read: 20", Write, Read, "Data write: XX", "Data read: XX"; the address shown shifted (7 bits) by default | judge `expected`, `decoded` | SKT36.3 `i2c/pd.py` (`proto`, option `address_format` default `shifted`) | "'ADDRESS WRITE': [7, 'Address write: {b:02X}'" | verified |
