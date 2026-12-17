@@ -2804,3 +2804,42 @@ Page numbers below are DS12484 Rev 8's.
 - D4. A register in Space B or the test space that is not in the decoder's list is a warning ("Unknown register SpaceB/Test"); the judge uses only listed ones (KT17.13, test register 01h).
 - D5. A read or write with no data byte is a "Missing data bytes" warning; the judge sends 1 to 8.
 - D6. DATA is ignored until the decoder has seen BSS high once; the recording starts with BSS low (uo pins at reset), so the firmware's first BSS rise is what arms the decoder (shown harmless on the judge's waveform).
+
+## Tier 2 order T19: `cc1101` (Texas Instruments CC1101 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT19.1 | Texas Instruments, CC1101 Low-Power Sub-1 GHz RF Transceiver, SWRS061I (98 pages); also the decoder's own reference | https://www.ti.com/lit/ds/symlink/cc1101.pdf (plain curl, HTTP 200, application/pdf) | daa14cd9b83adf92 | fetched 2026-12-17, `fetch/cc1101.pdf`, text in `fetch/cc1101.txt` (pdftotext -layout) |
+| SKT19.2 | sigrok decoder `cc1101` at the pinned commit 71f4514 (`pd.py`, `lists.py`, `__init__.py`) | ~/.cache/keyer-sigrok/71f4514/cc1101/ | pd.py c36186ae2351e577, lists.py 5e28d47aea164cf4 | read 2026-12-17 (pinned copy, not fetched) |
+| SKT19.3 | sigrok decoder `spi` at the pinned commit 71f4514 (`pd.py`) | ~/.cache/keyer-sigrok/71f4514/spi/ | ef9cac5098404dc1 | read 2026-12-17 (pinned copy, not fetched) |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT19.1 | The SPI is 4-wire (SI, SO, SCLK, CSn); the CC1101 is the slave | TASK Facts, role | SKT19.1 sec. 10, p. 29 | "4-wire SPI-compatible interface (SI, SO, SCLK and CSn) where CC1101 is the slave" | verified |
+| KT19.2 | Bytes go most significant bit first | TASK Facts; STACK bitorder | SKT19.1 sec. 10, p. 29 | "All transfers on the SPI interface are done most significant bit first." | verified |
+| KT19.3 | Header byte: R/W bit, burst bit, 6-bit address; burst runs until CSn goes high | TASK Facts; `kind_of`, `Radio.byte` | SKT19.1 sec. 10 p. 29, sec. 10.2 p. 32 | "a header byte containing a R/W bit, a burst access bit (B), and a 6-bit address" | verified |
+| KT19.4 | Data on SI is held after the positive SCLK edge (sampled there); SCLK's first edge after CSn low is positive: SPI mode 0 | TASK Facts, rule 2; STACK cpol=0 cpha=0 | SKT19.1 Table 22 and Fig. 15, p. 30 | "thd: Hold data after positive edge on SCLK" / "tsp: CSn low to positive edge on SCLK" | verified (mode 0 inferred from the figure and table; SWRS061 does not name a mode) |
+| KT19.5 | After CSn falls the master waits for SO low (CHIP_RDYn) before the first SCLK rise | TASK Facts, rule 4; `RadioPins`, `timing_problems` | SKT19.1 sec. 10 p. 29, sec. 10.1 p. 31 | "When CSn is pulled low, the MCU must wait until CC1101 SO pin goes low" | verified |
+| KT19.6 | Status byte on SO with the header and each write data byte: bit 7 CHIP_RDYn, 6:4 STATE, 3:0 FIFO_BYTES_AVAILABLE; a read's data bytes carry the contents | TASK Facts; `Radio.status`, `Radio.out` | SKT19.1 sec. 10.1 Table 23 p. 31, sec. 10.2 | "the status byte is sent on the SO pin each time a header byte or data byte is transmitted" | verified |
+| KT19.7 | fSCLK <= 10 MHz; tch, tcl >= 50 ns; tsp >= 20 ns; thd >= 20 ns; tns >= 20 ns | TASK Facts, Rate; rules 4, 5, 7 (all far above) | SKT19.1 Table 22 p. 30 | "tns: Negative edge on SCLK to CSn high. 20 ns" | verified |
+| KT19.8 | In a burst the address counter increments every byte | `Radio.byte` | SKT19.1 sec. 10.2 p. 31 | "This counter is incremented by one each new byte (every 8 clock pulses)." | verified |
+| KT19.9 | CSn low to SCLK in power-down: 150 us, the crystal start-up measured on TI's boards | TASK model, WAKE_NS | SKT19.1 Table 22 note p. 30 | "The 150 us in Table 22 is the crystal oscillator start-up time measured" | verified (crystal dependent; the model's wake time) |
+| KT19.10 | 0x30-0x3D: strobes with burst = 0, status registers with burst = 1; a strobe is one header byte | TASK Facts; `kind_of` | SKT19.1 sec. 10.2 p. 32, sec. 10.4 | "accessed by transferring a single header byte (no data is being transferred)" | verified |
+| KT19.11 | Strobe names and addresses (0x30 SRES ... 0x3D SNOP; no 0x37) | `STROBES` | SKT19.1 Table 42 p. 67 | "0x36 SIDLE Exit RX / TX, turn off frequency synthesizer" | verified |
+| KT19.12 | MARCSTATE values: IDLE 0x01, RX 0x0D, FSTXON 0x12, TX 0x13 | `MARC` | SKT19.1 sec. 29.3 p. 93 | "13 (0x0D) RX RX" | verified |
+| KT19.13 | PARTNUM reads 0x00, VERSION 0x14 | `Radio.misc`, rtl_case | SKT19.1 sec. 29.3 p. 92 | "VERSION[7:0] 20 (0x14) R Chip version number. Subject to change without notice." | verified |
+| KT19.14 | 0x3F is the FIFO: write = TX, read = RX; single or burst; the status byte counts free bytes before the byte in progress | `Radio.byte`, `Radio.status` | SKT19.1 sec. 10.5 p. 32-33 | "the status byte contains the number of bytes free before writing the byte in progress" | verified |
+| KT19.15 | 0x3E is the 8-byte PATABLE; its index counter returns to 0 when CSn is high | `Radio.pa_i` | SKT19.1 sec. 10.6 p. 33 | "set to the lowest index when CSn is high" | verified |
+| KT19.16 | SPWD, SXOFF (and SWOR) execute when CSn goes high | TASK Facts; `Radio.cs_rise` | SKT19.1 sec. 10.4 p. 32 | "the SPWD, SWOR, and the SXOFF strobes, which are executed when CSn goes high" | verified |
+| KT19.17 | SXOFF/SPWD only from IDLE; SFRX/SFTX only in IDLE (or overflow/underflow) | `_make` (SIDLE first) | SKT19.1 sec. 19.2 p. 51, Table 42 | "This can only be done from the IDLE state." | verified |
+| KT19.18 | After SRES the master waits for SO low again | TASK Facts, model | SKT19.1 sec. 10.4 p. 32 | "one will have to wait for SO to go low again before the next header byte" | verified; the duration is not given: the model's 50 us is its own choice |
+| KT19.19 | Unless the chip was in SLEEP or XOFF, SO goes low at once after CSn falls | TASK Facts, model | SKT19.1 sec. 10 p. 29 | "the SO pin will always go low immediately after taking CSn low" | verified |
+| KT19.20 | Both FIFOs are flushed in SLEEP; PATABLE keeps only index 0; TEST registers 0x29-0x2E are not preserved | `Radio.cs_fall` | SKT19.1 sec. 10.5, 10.6 p. 33, Table 43 p. 68 | "Both FIFOs are flushed when going to the SLEEP state." | verified |
+| KT19.21 | FIFO_BYTES_AVAILABLE saturates at 15; FIFOs are 64 bytes | `Radio.status` | SKT19.1 sec. 10.1 p. 31, sec. 10.5 | "When FIFO_BYTES_AVAILABLE=15, 15 or more bytes are available/free." | verified |
+| KT19.22 | SO is Hi-Z while CSn is high (Fig. 15); SO is shared with GDO1 | model: SO high while CSn high (the model's choice of idle level) | SKT19.1 Fig. 15 p. 30, sec. 11 | "GDO1 is shared with the SO pin in the SPI" | verified; the high idle level is the model's |
+| KT19.23 | Decoder: one command per CSn-low window (a byte past a single access or a strobe is "excess byte"); bytes are ignored until CSn has risen once; 0x2F has no name ("unknown register"); 0x37 is a strobe with an empty name; 0x70-0x7D raise a NameError (`pos` undefined in `parse_command`) | TASK rules 1, 3, judge's header set | SKT19.2 pd.py, lists.py | "self.warn(pos, 'excess byte')" | verified (read in the pinned copy) |
+| KT19.24 | `spi` samples on the rising edge in mode 0 and warns when CS# changes inside a word | STACK, problems | SKT19.3 pd.py | "'CS# was deasserted during this data word!'" | verified (pinned copy) |
