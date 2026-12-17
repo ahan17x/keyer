@@ -110,7 +110,7 @@ one.
 | T13 | 42 | `onewire_network` | `onewire_link` | pass |  | tools/judges/test_judge_onewire_network.py (19 tests) | 60 and 50 MHz; RTL 4 MHz (standard speed) | 187 / 187 | 1-Wire standard speed (slots 85 us) and overdrive (slots 11 us) | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T14 | 18 | `ds243x` | `onewire_network` | pass |  | tools/judges/test_judge_ds243x.py (16 tests) | 60 and 50 MHz; RTL 4 MHz | 130 / 130 | 1-Wire regular speed (slots 70 us) | 25 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T15 | 41 | `nunchuk` | `i2c` | pass |  | tools/judges/test_judge_nunchuk.py (12 tests) | 60 and 50 MHz | 52 / 52 | I2C Fast-mode 400 kHz (the Wii's rate); RTL and bench case at 100 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T16 | 4 | `adf435x` | `spi` |  |  |  |  |  |  |  |  |  |
+| T16 | 4 | `adf435x` | `spi` | pass |  | tools/judges/test_judge_adf435x.py (10 tests) | 60 and 50 MHz | 30 / 30 | SPI write-only, CLK 200 kHz (the bench's 1 MS/s sets the margins; the datasheet allows MHz) | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T17 | 55 | `st25r39xx_spi` | `spi` |  |  |  |  |  |  |  |  |  |
 | T18 | 59 | `x2444m` | `spi` |  |  |  |  |  |  |  |  |  |
 | T19 | 13 | `cc1101` | `spi` |  |  |  |  |  |  |  |  |  |

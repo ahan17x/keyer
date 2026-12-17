@@ -2724,3 +2724,40 @@ specification, which is primary.
 | KT15.22 | A target may hold SCL low (clock stretching) | TASK (not used: the judge's controller does not wait) | SKT15.1 3.1.5 | "it can hold the clock line SCL LOW" | verified |
 | KT15.23 | sigrok's i2c samples SDA on SCL rising and shows the address shifted ("Address read: 52") | judge `expect_read`, `expect_init` | SKT15.7 `decode`, option `address_format` default `shifted` | "Wait for a data bit: SCL = rising." | verified (decoder) |
 | KT15.24 | The Wii Remote's expansion port is an I2C connection | report (context) | SKT15.4 | "the expansion port on the bottom of the Wii remote is an I2C" | hobbyist |
+
+## Tier 2 order T16: `adf435x` (Analog Devices ADF4350/ADF4351 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT16.1 | Analog Devices, ADF4350 data sheet, Rev. B (5/16), 34 pages | https://www.analog.com/media/en/technical-documentation/data-sheets/ADF4350.pdf (analog.com timed out from curl, HTTP/2 error then no answer over HTTP/1.1; copy taken from the Internet Archive's unmodified capture https://web.archive.org/web/20261005183401id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ADF4350.pdf, served gzip-wrapped and unwrapped here) | `1b84903fa821` (PDF); `22c2ce09bdf3` (as served, gzip) | fetched 2026-12-17 |
+| SKT16.2 | Analog Devices, ADF4351 data sheet, Rev. B, 30 pages | https://www.analog.com/media/en/technical-documentation/data-sheets/ADF4351.pdf (same: Internet Archive capture https://web.archive.org/web/20261205224502id_/https://www.analog.com/media/en/technical-documentation/data-sheets/adf4351.pdf) | `32ce8cd172cb` (PDF); `0c1e502cfe2b` (as served, gzip) | fetched 2026-12-17 |
+| SKT16.3 | sigrok decoders `adf435x` and `spi` at the pinned commit 71f4514 (`~/.cache/keyer-sigrok/71f4514/`, fetched by `scripts/sigrok_decoders.sh`, not by this session) | adf435x/pd.py, spi/pd.py | adf435x `9ae040d3c385`, spi `ef9cac509840` | read 2026-12-17 (local pinned copy) |
+
+The two data sheet URLs are the ones the decoder's own `__init__.py`
+names. Both PDFs and their text (`pdftotext -layout`) are in `fetch/`;
+the timing diagram (ADF4350 page 5) and the register summaries (ADF4350
+page 14, ADF4351 page 15) were read from rendered pages (`fetch/p-05.png`,
+`fetch/p-14.png`, `fetch/q-15.png`).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT16.1 | The chip shifts DATA into a 32-bit shift register on each rising CLK edge (SPI mode 0 for the master: CLK idles low, data valid at the rising edge). | TASK.md Wire; judge STACK cpol=0 cpha=0 | SKT16.1 Table 4 pin 1; SKT16.2 Table 4 | "Data is clocked into the 32-bit shift register on the CLK rising edge." | verified |
+| KT16.2 | Data goes MSB first (DB31 first); the three LSBs are the control bits. | TASK.md Wire, Host; judge bitorder=msb-first, to_bytes | SKT16.1 Table 4 pin 2; SKT16.2 Table 4 | "The serial data is loaded MSB first with the three LSBs as the control bits." | verified |
+| KT16.3 | The rising edge of LE moves the shift register into the register the control bits select. | TASK.md Wire; judge (LE is spi's CS#, active low: a transfer ends when LE rises) | SKT16.1 Table 4 pin 3, Input Shift Registers; SKT16.2 | "When LE goes high, the data stored in the shift register is loaded" | verified |
+| KT16.4 | Control bits C3 C2 C1: 000 = R0, 001 = R1, 010 = R2, 011 = R3, 100 = R4, 101 = R5 (six registers). | TASK.md Host; judge make_word | SKT16.1 Table 5 | "The destination latch is determined by the state of the three control bits" | verified |
+| KT16.5 | Figure 2 draws LE two ways: held low through the 32 clocks and pulsed high (width t7) after DB0, or low from t1 before the first CLK to t6 after the last. | TASK.md Wire, Start | SKT16.1 Figure 2 (rendered page 5); SKT16.2 Figure 2 | "Figure 2. Timing Diagram" | verified (read from the figure) |
+| KT16.6 | Timing minimums: t1 LE setup 20 ns, t2 DATA to CLK setup 10 ns, t3 hold 10 ns, t4 CLK high 25 ns, t5 CLK low 25 ns, t6 CLK to LE setup 10 ns, t7 LE pulse width 20 ns. Every row is a minimum; there is no maximum. | TASK.md Timing; judge constants | SKT16.1 Table 2; SKT16.2 Table 2 (same values) | "t4 25 ns min CLK high duration" | verified |
+| KT16.7 | The chip is write-only on this interface (CLK, DATA, LE are inputs; no read-back of registers on the 3-wire bus). | TASK.md Role | SKT16.1 Table 4 (CLK, DATA "high impedance CMOS input", LE "CMOS Input") | "This input is a high impedance CMOS input." | verified |
+| KT16.8 | Register map: R0 INT DB30:15, FRAC DB14:3; R1 phase adjust DB28 (ADF4351), prescaler DB27, phase DB26:15, MOD DB14:3; R2 to R5 as Figure 23; reserved bits 0 except R5 DB20:DB19 = 1 1. | judge FIELDS, FIXED, make_word | SKT16.2 Figure 23 (rendered page 15); SKT16.1 Figure 23 | "Figure 23. Register Summary" (Register 5 row: DB20 DB19 = 1 1) | verified (read from the figure) |
+| KT16.9 | Reserved codes: R2 noise mode 01 and 10, MUXOUT 111, R3 clock divider mode 11; R counter runs 1 to 1023. | judge make_word | SKT16.1 Figures 26, 27 | "1 1 1 RESERVED" (MUXOUT table) | verified |
+| KT16.10 | INT 23 to 65535 with the 4/5 prescaler, at least 75 with 8/9. (The decoder warns "Not Allowed" below 23.) | judge make_word | SKT16.1 Register 0 | "All integer values from 23 to 65,535 are allowed for 4/5 prescaler." | verified |
+| KT16.11 | At power-up the registers are written R5, R4, R3, R2, R1, R0 in that order. | judge messages() (first message) | SKT16.1 Initialization Sequence; SKT16.2 Register Initialization Sequence | "the ADF4351 registers should be started in the following sequence" | verified |
+| KT16.12 | Double-buffered settings take effect at the next R0 write, so an update ends with R0. | judge messages() (each update runs down to R0) | SKT16.1 Program Modes | "Second, a new write must be performed on Register R0." | verified |
+| KT16.13 | A host may send the 32-bit word as four 8-bit SPI words. | TASK.md Host (4 bytes per word); judge wordsize=8 | SKT16.2 Interfacing | "Set up the word length for eight bits and use four memory locations" | verified |
+| KT16.14 | Worked example: 10 MHz reference, PFD 10 MHz, MOD = 25, INT = 422, FRAC = 13. | judge RTL_WORDS | SKT16.2 RF Synthesizer, A Worked Example | "INT = 422. FRAC = 13." | verified |
+| KT16.15 | Decoder: `adf435x` reads `spi`'s BITS and acts on each TRANSFER (CS# deasserted); a transfer of other than 32 bits gives "Frame error: Bit count: want 32, got N"; INT below 23 gives a "Not Allowed" warning. Control bits 6 and 7 print only "Register: n". | TASK.md Start, Judge; judge decoded() | SKT16.3 adf435x/pd.py decode_word, regs | "'Frame error: Bit count: want 32, got {}'" | verified (pinned source) |
+| KT16.16 | Decoder: `spi` with a CS# channel only samples while CS# is asserted, emits TRANSFER when it deasserts, drops a partial 8-bit word at a CS# change, and decodes from the first sample's CS# level (LE low at reset counts as asserted). | TASK.md Start; judge STACK | SKT16.3 spi/pd.py find_clk_edge | "We only care about samples if CS# is asserted." | verified (pinned source) |
