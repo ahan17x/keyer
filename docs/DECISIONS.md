@@ -2505,3 +2505,23 @@ So the top chooses per tile. A `case` generate instantiates `keyer_tile u_tile` 
 - Rerunning unchanged and hoping placement moves: no reason the next placement is better, and a run costs 2.5 h.
 
 **Cost.** Some more buffers on macro outputs whose global-route estimate falls between 38.4 and 44.8 fF; the run reports the count.
+
+## D-090 2026-12-17 Claude, under D-086 (repair settings may change with an entry): `GRT_DESIGN_REPAIR_MAX_CAP_PCT` 40 -> 60 on s3s, replacing D-089
+
+**What happened.** gds 49979816546 (s3s, b34caea, D-089's 40%) came out the same as 49951739578 (30%), down to the slack: setup +8.956 / +6.807 / +2.789 ns, LVS 0, precheck and gl_test green, and the same one max-cap violation, `tile1.u_tile.u_imem.u_sram/A_DOUT[9]` at 67.84 fF (fast) and 65.18 fF (typical) against 64. The post-GRT repair (step 42) printed "2 capacitance violations" instead of 1 but inserted the same 1,349 buffers in 1,279 nets; the netlist after it was unchanged.
+
+**What the probe found.** `rsz_probe` (a workflow of ours, `.github/workflows/rsz_probe.yaml` and `scripts/rsz_probe.tcl`; run 50022713100) reran `OpenROAD.RepairDesignPostGRT` on the run's own state and config, reporting the net on each corner:
+- The net's loads came from the post-CTS timing repair (step 38), which upsized two placement buffers from `buf_1` to `buf_8`; nothing after it changed the net. On global-route parasitics it carries 19.6 fF of wire and 53.9 fF in all at the fast corner; detailed routing made the wire about 33.5 fF (67.84 fF in all).
+- `repair_design -cap_margin 40` left the net as it was. `-cap_margin 60` put a `buf_2` (`max_cap34352`) in front of the two `buf_8` and two of the gates: 35.1 fF in all at the fast corner. The pass found 5 cap violations and inserted 151 buffers on top of the 40% pass.
+- So D-089's reason was wrong. The estimate (53.9 fF) was above the 30% target (44.8 fF) and the 40% target (38.4 fF); what kept the net unrepaired is how OpenROAD applies the margin, which the log does not show. I take the measured behaviour, not a formula.
+
+**Decision.** `GRT_DESIGN_REPAIR_MAX_CAP_PCT` 60. s3s is hardened again; that run is the merge evidence, if it passes. D-089's 40 is superseded.
+
+**Rejected.**
+- The post-placement margin (`DESIGN_REPAIR_MAX_CAP_PCT`, D-053): at that step the two loads were still `buf_1`; the `buf_8` come later, from the timing repair.
+- A second post-GRT repair after the post-GRT timing repair (a `substituting_steps` entry): the timing repair after step 42 did not touch the net in either run, so the existing step at 60 covers it with no change to the flow.
+- A smaller post-CTS setup margin (D-051's 5 ns, which is why the timing repair upsizes so widely): it changes every path in the design to fix one net.
+- A tighter design-wide `MAX_CAPACITANCE_CONSTRAINT`: it applies to every driver.
+- Merging with the violation: the merge rule says 0 cap.
+
+**Cost.** In the probe, about 150 more buffers than at 40%; the run reports the count and the utilisation.
