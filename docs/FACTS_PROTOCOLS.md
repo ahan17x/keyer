@@ -3777,3 +3777,42 @@ marked unverified.
 | KT38.18 | NVR registers carry data in the low 8 bits; the upper 8 bits are reserved (read as 0, 3.5). | judge `script` (NVR words < 0x100) | SKT38.1 3.2, 3.5 | "lower 8-bit of space filled with data" | verified |
 | KT38.19 | An address frame loads the MMD's address register; read and write frames use it; post-read-increment increments it after the read. | TASK (the module need not track it); judge `expected_decode` | none fetched (IEEE 802.3 45.3); SKT38.1 only names the OP; SKT38.7 implements it with one register for the whole bus | - | unverified |
 | KT38.20 | sigrok `mdio` samples MDIO at every MDC rising edge, needs at least 32 preamble ones (fewer is "SHORT PREAMBLE"), flags a TA error if TA bit 2 is not 0 (and TA bit 1 not 1 for address/write), and reports a read only for OP 1x. `cfp` annotates reads only. | TASK decoder; judge `decoded` | SKT38.7 | "if self.preamble_len < 32:" | verified (code read) |
+
+## Tier 2 order T40: `ad79x0` (Analog Devices AD7920 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT40.1 | Analog Devices, AD7910/AD7920 data sheet, Rev. C (24 pages; the PDF file has 38) | https://www.analog.com/media/en/technical-documentation/data-sheets/ad7910_7920.pdf, fetched as the Internet Archive's unmodified copy https://web.archive.org/web/20250805095513id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ad7910_7920.pdf (plain curl to analog.com: HTTP/2 stream reset, no response) | 4eeb9e00f319b30f | fetched 2026-12-17, `fetch/ad7910_7920.pdf` |
+| SKT40.2 | sigrok decoder `ad79x0`, pinned commit 71f4514, `ad79x0/pd.py` | ~/.cache/keyer-sigrok/71f4514/ad79x0/pd.py | b088c9555ebfe357 | read 2026-12-17 (the pinned copy) |
+| SKT40.3 | sigrok decoder `spi`, pinned commit 71f4514, `spi/pd.py` | ~/.cache/keyer-sigrok/71f4514/spi/pd.py | ef9cac5098404dc1 | read 2026-12-17 (the pinned copy) |
+
+The decoder names only the AD7910 and AD7920 (its `desc` and `__init__.py`), so the
+AD7911/21 and AD7912/22 data sheets were not fetched. The decoder has no other
+reference.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT40.1 | The AD7920's SDATA stream is four leading zeros, then the 12-bit result, MSB first | TASK.md (frame), judge `model_edges`, `inbox_bytes` | SKT40.1 p. 9, pin table | "four leading zeros followed by the 12 bits of conversion data" | verified |
+| KT40.2 | VDD is 2.35 V to 5.25 V | judge `VREF` (4.095 V) | SKT40.1 p. 1 | "Specified for VDD of 2.35 V to 5.25 V" | verified |
+| KT40.3 | The reference is VDD; the input range is 0 to VDD | judge `VREF`, TASK.md | SKT40.1 p. 1 | "The reference for the part is taken internally from VDD." | verified |
+| KT40.4 | AD7920: 1 LSB = VDD/4096 (the decoder divides by 4095 instead, KT40.16) | report.md (doubts) | SKT40.1 p. 14, transfer function figure | "1LSB = VDD/4096 (AD7920)" | verified |
+| KT40.5 | fSCLK 10 kHz min (the lowest at which specifications are guaranteed) to 5 MHz max | TASK.md (SCLK 1 MHz and 20 kHz), judge `SCLK_HZ`, `SLOW_SCLK_HZ` | SKT40.1 p. 6, Table 3 and note 3 | "Minimum fSCLK at which specifications are guaranteed." | verified |
+| KT40.6 | Bits are clocked out on SCLK falling edges; CS falling clocks out the first leading zero | TASK.md, judge `timing_faults` (edges 4 to 16 move SDATA) | SKT40.1 p. 9 and p. 19 | "The bits are clocked out on the falling edge of the SCLK input." | verified |
+| KT40.7 | t7, SCLK falling edge to data valid hold time: at least 10 ns (VDD <= 3.3 V), 9.5 ns, 7 ns (VDD > 3.6 V) | TASK.md, judge `DATA_MIN_NS` = 7 ns (VDD 4.095 V) | SKT40.1 p. 6, Table 3 | "SCLK to data valid hold time" | verified |
+| KT40.8 | t4, data access time after SCLK falling edge: at most 40 ns | TASK.md (why the judge allows 250 ns instead) | SKT40.1 p. 6, Table 3 | "Data access time after SCLK falling edge" (40 ns max) | verified |
+| KT40.9 | With a slow SCLK the master may read on rising edges; if CS falls with SCLK low, the first zero is read on the first rising edge | TASK.md (SPI mode 0), judge `STACK` | SKT40.1 p. 19 | "it is possible to read in data on each SCLK rising edge" | verified |
+| KT40.10 | 16 SCLKs complete an AD7920 conversion; SDATA returns to three-state on the 16th falling edge (t8 at most 36 ns) | TASK.md (SDATA back to 0), judge `timing_faults` | SKT40.1 p. 19 and Table 3 | "On the 16th SCLK falling edge, the SDATA line goes back into three-state." | verified |
+| KT40.11 | CS falling takes SDATA out of three-state | TASK.md (SDATA 0 while CS high stands in for three-state) | SKT40.1 p. 19 | "takes the bus out of three-state" | verified |
+| KT40.12 | Normal mode needs CS low until at least the 10th SCLK falling edge; CS high between the 2nd and 10th powers the part down | TASK.md (the master never does), report.md | SKT40.1 p. 16 | "CS must remain low until at least 10 SCLK falling edges have elapsed" | verified |
+| KT40.13 | t1 CS pulse width >= 10 ns, t2 CS to SCLK setup >= 10 ns, tQUIET >= 50 ns | judge `master_events` (T/2, 3 T) | SKT40.1 p. 6, Table 3 | "CS to SCLK setup time" (10 ns min) | verified |
+| KT40.14 | Throughput at most 250 kSPS | judge (50 kSPS at 1 MHz, 1 kSPS at 20 kHz) | SKT40.1 p. 1 | "Throughput rate: 250 kSPS" | verified |
+| KT40.15 | AD7910: four leading zeros, 10 bits, two trailing zeros | report.md (why Keyer plays the AD7920) | SKT40.1 p. 9 | "followed by the 10 bits of conversion data followed by two trailing zeros" | verified |
+| KT40.16 | ad79x0 has one option, `vref` (default 1.5 V), and no chip option; it shows data / 4095 * vref as '%.6fV', where data is every MISO bit of the CS-low time, MSB first | TASK.md, judge `volts`, `STACK` | SKT40.2 | "vin = (self.data / ((2**12) - 1)) * self.options['vref']" | verified (pinned code) |
+| KT40.17 | ad79x0 counts bits by time: (CS rise - first sampled bit) // (width of the last bit). 16 gives "Complete conversion", 10 to 15 "Incomplete", under 10 "Power Down Mode"; a result of 0xFFF gives "Power Up Mode" and "Invalid data" | TASK.md (no code 4095; the master's CS timing), judge `master_events`, `PROBLEM` | SKT40.2 | "nb_bits = (ss - self.ss) // self.samples_bit" | verified (pinned code) |
+| KT40.18 | spi mode 0 (cpol 0, cpha 0) samples on the rising clock edge; CS changes reset the word | judge `STACK` | SKT40.3 | "if mode == 0 and clk == 0:   # Sample on rising clock edge" | verified (pinned code) |
+
+Nothing used is unverified.

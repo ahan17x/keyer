@@ -134,7 +134,7 @@ one.
 | T37 | 57 | `usb_packet` | `usb_signalling` | pass |  | tools/judges/test_judge_usb_packet.py (13 tests) | 60 and 50 MHz | 124 / 124 | USB low speed, 1.5 Mbit/s | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T38 | 14 | `cfp` | `mdio` | pass |  | tools/judges/test_judge_cfp.py (11 tests; Clause 45 timing from Clause 22 sources, unverified) | 60 and 50 MHz | 61 / 61 | MDIO, MDC 1 MHz (250 kHz in the RTL case); 4 MHz not judged | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T39 | 46 | `pjon` | `pjon_link` |  |  |  |  |  |  |  |  |  |
-| T40 | 2 | `ad79x0` | `spi` |  |  |  |  |  |  |  |  |  |
+| T40 | 2 | `ad79x0` | `spi` | pass |  | tools/judges/test_judge_ad79x0.py (13 tests; data valid 250 ns, not the datasheet's 40 ns) | 60 and 50 MHz; RTL 6 MHz | 15 / 15 | SPI mode 0, SCLK 1 MHz (20 kHz in the RTL and bench case) | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T41 | 32 | `mcp230xx` | `i2c` |  |  |  |  |  |  |  |  |  |
 | T42 | 20 | `edid` | `i2c` |  |  |  |  |  |  |  |  |  |
 | T43 | 40 | `nrf905` | `spi` |  |  |  |  |  |  |  |  |  |
