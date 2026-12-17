@@ -2333,3 +2333,48 @@ from the copies of SKT7.3 and SKT7.4 the judge writer fetched.)
 | KT7.17 | CMD0, CMD1, CMD16, CMD24, CMD32, CMD33, CMD55, CMD59 and ACMD41 exist in SPI mode and answer R1; a standard-capacity card's block can be 1 byte to one write block (CMD16 sets it; partial blocks per the CSD). | session(); TASK.md decoder paragraph | SKT7.3 command table, CSD WRITE_BL_PARTIAL | "WRITE_BL_PARTIAL='1' means that smaller blocks can be used as well. The minimum block size is one byte." | verified; the judge's card allows partial writes |
 | KT7.18 | The decoder: consumes the byte after a command token unread (so R1 needs NCR >= 1); knows only ACMD41 after CMD55 (another ACMD raises an exception); never leaves CMD17/CMD24 state after one block; block length = last CMD16 argument, else 512; does not check CRC7 or CRC16; ignores MOSI 0xFF between commands and MISO 0xFF before R1. | judge design; TASK.md decoder paragraph | SKT7.5 sdcard_spi/pd.py | "# TODO: Check CRC7." | verified by reading and by running it on the judge's waveform |
 | KT7.19 | The SPI byte timing (NCR, NWR, NEC, NCS) and the trailing 8 clocks are taken from the SanDisk manual's SPI bus timing section; no fetched source that this file cites contradicts them. | why SKT7.3 is used | SKT7.3 §5.5 | (see KT7.12 and KT7.15) | verified |
+
+## Tier 2 order T8: `midi` (MIDI 1.0 over uart)
+
+All fetched with curl on 2026-12-17 into `fetch/`. sha256 prefixes are of the
+files as fetched. The MIDI 1.0 Detailed Specification (MIDI Association,
+document 96.1 / v4.2.1) was not fetched: midi.org serves it only after a
+login ("Login to Download", SKT8.4), and no account was made. The Internet
+Archive was "Temporarily Offline" on 2026-12-17, so no archived public copy
+could be tried. The facts below rest on the MIDI Association's public pages
+and documents instead; the weaker ones are marked.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT8.1 | MIDI Association, "Summary of MIDI 1.0 Messages", Table 1: MIDI 1.0 Specification Message Summary (public web page) | https://midi.org/summary-of-midi-1-0-messages | 399231b0e2f93feb (`summary.html`; text in `summary.txt`) | fetched 2026-12-17 |
+| SKT8.2 | MMA Technical Standards Board / AMEI MIDI Committee, CA-033 "MIDI 1.0 Electrical Specification Update [2014]" (replaces the Hardware section of the Detailed Specification); PDF attached on midi.org | https://www.midi.org/wp-content/uploads/wpforo/default_attachments/1709416667-ca33-MIDI-10-Electrical-Specification-Update.pdf | a1670586320e88a6 (`ca33.pdf`) | fetched 2026-12-17 |
+| SKT8.3 | AMEI, the same CA-033 in Japanese (cross-check of SKT8.2's numbers) | https://amei.or.jp/midistandardcommittee/Recommended_Practice/ca33-j.pdf | 8766cb83ffc3258c (`ca33-j.pdf`) | fetched 2026-12-17 |
+| SKT8.4 | MIDI Association, "MIDI 1.0 Detailed Specification" download page (evidence the spec is behind a login) | https://midi.org/midi-1-0-detailed-specification | f67345146df2b262 (`detailed.html`) | fetched 2026-12-17 |
+| SKT8.5 | H. Izuchi, "Systematized Survey of MIDI and Related Technologies" (AMEI author, presentation, machine-translated to English, hosted by the MIDI Association) | https://midi.org/wp-content/uploads/2024/12/Hideki-Izuchi-Presentation-At-The-Japan-National-Museum-of-Science.pdf | 0aae4bd574666d70 (`izuchi.pdf`) | fetched 2026-12-17 |
+| SKT8.6 | MIDI.org forum, "Running status?" (reply of 22/05/2020 by Mike Kent, moderator, chair of the MIDI 2.0 Working Group) | https://midi.org/community/midi-hardware/running-status | 75d053d6cd5ffe3b (`midi.org_community_midi-hardware_running-status.html`) | fetched 2026-12-17 |
+| SKT8.7 | sigrok `midi` decoder at the pinned commit 71f4514 (`midi/pd.py`, `midi/lists.py`, `midi/__init__.py`) | ~/.cache/keyer-sigrok/71f4514/midi/ (scripts/sigrok_decoders.sh) | pd.py 6ca5d846c497dff4, lists.py a62b2645d784a366, `__init__`.py 9175196e053036d9 | read 2026-12-17 |
+| SKT8.8 | sigrok `uart` decoder at the pinned commit 71f4514 (`uart/pd.py`) | ~/.cache/keyer-sigrok/71f4514/uart/ | 67655f53162c531b | read 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT8.1 | The MIDI interface runs at 31.25 kbaud, +/- 1 %, asynchronous. | TASK rate and tolerance; judge `BAUD`, `TOL` | SKT8.2 (SKT8.3 agrees: 31.25Kbit/秒(±1%)) | "operates at 31.25 (+/- 1%) Kbaud, asynchronous, with a start bit, 8 data" | verified |
+| KT8.2 | A frame is a start bit, 8 data bits (D0 to D7) and a stop bit: 10 bits, 320 us per byte. | TASK framing; judge timing (frame, gap) | SKT8.2 | "a total of 10 bits for a period of 320 microseconds per serial byte" | verified |
+| KT8.3 | The start bit is logical 0 (current on), the stop bit logical 1 (current off). | TASK polarity | SKT8.2 | "The start bit is a logical 0 (current ON) and the stop bit is a logical 1" | verified |
+| KT8.4 | Bytes are sent least significant bit first. | TASK framing; judge model | SKT8.2 (SKT8.3: LSB が最初に送信される) | "Bytes are sent LSB first." | verified |
+| KT8.5 | The UART is 8-N-1. | TASK framing | SKT8.2, Figure 1 notes | "The UART is configured with 8 data bits, no parity, and 1 stop bit" | verified |
+| KT8.6 | The loop carries current for logical 0. In Figure 1 the UART transmitter output drives pin 5 through RC while pin 4 goes to VTX through RA, so current flows while the UART output is low: at the UART pin the line is idle high, start bit low (the plain UART TX level, sigrok `uart` with `invert_rx=no`). | TASK polarity (uo5 is the UART TX of Figure 1) | SKT8.2 text and Figure 1 | "The MIDI circuit is a 5mA current loop; logical 0 is current ON." | verified (the pin level is read from Figure 1's circuit) |
+| KT8.7 | Channel voice messages: 8n kk vv note off, 9n kk vv note on, An kk vv key pressure, Bn cc vv control change (cc 0-119), Cn pp program change, Dn vv channel pressure, En ll mm pitch bend; n is the channel 0-15 (1-16); data bytes have bit 7 clear. | TASK host interface; judge message generator | SKT8.1 | "Channel Voice Messages [nnnn = 0-15 (MIDI Channel Number 1-16)]" | verified |
+| KT8.8 | Channel mode messages are Bn with c = 120-127; v = 0 except c = 122 (0 off, 127 on) and c = 126 (M channels, or 0). | judge message generator (only these values are sent) | SKT8.1 | "c = 122, v = 0: Local Control Off" | verified |
+| KT8.9 | System exclusive is F0, a 1-byte or 3-byte ID, data bytes, F7 (End of Exclusive); only real-time messages may be interleaved with it. | TASK host interface; judge generator | SKT8.1 | "Only Real-Time messages may be interleaved with a System Exclusive." | verified |
+| KT8.10 | System common: F1 0nnndddd (time code quarter frame), F2 ll mm (song position), F3 ss (song select), F4 and F5 undefined, F6 tune request (no data), F7 end of exclusive. | TASK host interface; judge generator | SKT8.1 | "Tune Request. Upon receiving a Tune Request, all analog synthesizers should tune" | verified |
+| KT8.11 | System real-time messages are the single bytes F8-FF (F8 timing clock, FA start, FB continue, FC stop, FE active sensing, FF reset; F9 and FD undefined). | TASK host interface; judge generator | SKT8.1 | "Timing Clock. Sent 24 times per quarter note when synchronization is required" | verified |
+| KT8.12 | Running status: when a message has the same status byte as the one sent before it, the status byte may be left out and only the data bytes sent; it is used on 5-pin DIN links to save bandwidth. | TASK running-status rule; judge `running_status` | SKT8.5 (machine translation), SKT8.6 (forum, moderator) | "The status byte of the message may be omitted (subsequent" | weak: the Detailed Specification (pages on running status) is behind a login (SKT8.4); only a machine-translated presentation and a forum reply were reachable |
+| KT8.13 | Running status covers channel messages (80-EF) only; a system exclusive or system common byte (F0-F7) cancels it; a real-time byte (F8-FF) does not change it. | TASK running-status rule; judge `running_status` | SKT8.7 (`handle_sysex_msg` and `handle_syscommon_msg` call `hard_clear_status_byte()`; `handle_sysrealtime_msg` leaves the state) | "Deliberately not resetting self.cmd or self.state." | unverified in the MIDI specification (behind a login); it is exactly what the judging decoder does, so the rule is decoder-verified |
+| KT8.14 | sigrok `midi` stacks on `uart` and uses only its DATA packets, so a frame error never reaches the `midi` layer; it shows only in `uart`'s warnings row. | judge `decoded` (checks the `uart` rows too) | SKT8.7 | "ignore all UART packets except the actual data packets." | verified |
+| KT8.15 | sigrok `uart` waits for a falling edge (rising if inverted), samples each bit at 50 % of the bit width from that edge, reports a stop bit at 0 as "Frame error" and a low line for a frame's length as a break. | TASK polarity note; judge `decoded` | SKT8.8 | "Stop bits must be 1. If not, we report an error." | verified |
+| KT8.16 | sigrok `midi` names messages from its own tables (note names, controller and instrument names, manufacturer IDs) and puts real-time messages on a row of their own ("SysReal"). | judge `text_of` (uses `lists.py` for the names) | SKT8.7 | "These messages are handled differently from all others" | verified |
+| KT8.17 | Rise and fall times should be under 2 us. | not checked: a digital pad's edges are nanoseconds; a VCD has no rise time | SKT8.2 | "Rise and fall times should be less than 2 microseconds." | verified, not used |
