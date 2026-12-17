@@ -2477,3 +2477,35 @@ Also fetched and not used: sigrok-test `ook_oregon/oregon_12s_d0.output`
 | KT9.16 | sigrok decodes Oregon by stacking `ook` then `ook_oregon`, both with default options. | judge `STACK` | SKT9.5, SKT9.8 | "stack ook ook_oregon" | primary (sigrok-test) |
 | KT9.17 | `ook` needs at least five preamble periods without an edge after a packet before it hands it on; its garbage filter wants 7 pulses within a factor of 5. | TASK gaps; `run` tail | SKT9.4; SKT9.9 `decode` | "leave at least five times the preamble period on the end of the signal" | primary (decoder), decoder-checked |
 | KT9.18 | The decoder's author tested v2.1 only on virtual (generated) traces. | report doubts | SKT9.3 | "has only been tested on virtual v2.1 and real v3" | primary (sigrok wiki) |
+
+## Tier 2 order T11: `max72xx` (MAX7219/MAX7221 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT11.1 | Maxim (Analog Devices) MAX7219/MAX7221 data sheet, "Serially Interfaced, 8-Digit LED Display Drivers", 19-4452 Rev 6, 8/21. analog.com did not answer curl (HTTP/2 stream INTERNAL_ERROR, then a 60 s timeout over HTTP/1.1), so this is the Internet Archive's unmodified (`id_`) copy of the analog.com URL, snapshot 2026-12-06 07:05:25 UTC. Served gzip-encoded; the hash is of the PDF after gunzip (the gzip as served: e51590f41ba79ad3) | https://www.analog.com/media/en/technical-documentation/data-sheets/max7219-max7221.pdf, via https://web.archive.org/web/20261206070525id_/https://www.analog.com/media/en/technical-documentation/data-sheets/max7219-max7221.pdf | 7585bd4469c4355e | fetched 2026-12-17 |
+| SKT11.2 | sigrok `max72xx` decoder, `max72xx/pd.py` at the pinned commit 71f4514 (local copy from scripts/sigrok_decoders.sh) | ~/.cache/keyer-sigrok/71f4514/max72xx/pd.py | bb92c80f8aa10969 | read 2026-12-17 (pinned copy, not fetched this session) |
+| SKT11.3 | sigrok `spi` decoder, `spi/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/spi/pd.py | ef9cac5098404dc1 | read 2026-12-17 (pinned copy, not fetched this session) |
+
+Neither decoder names a reference document. SPI has no standard; the
+MAX7219/MAX7221 data sheet is the definition of this interface.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT11.1 | DIN is shifted into a 16-bit shift register on each CLK rising edge | TASK.md wire format; judge `chip_words` | SKT11.1 p.5, pin 1 | "Data is loaded into the internal 16-bit shift register on CLK's rising edge." | verified |
+| KT11.2 | The last 16 bits are latched on the rising edge of LOAD (MAX7219) / CS (MAX7221) | TASK.md wire format; judge `chip_words` | SKT11.1 p.5, pin 12 | "The last 16 bits of serial data are latched on LOAD's rising edge." | verified |
+| KT11.3 | LOAD/CS must rise with or after the 16th CLK rise and before the next CLK rise | TASK.md rule 4; judge `timing_problems` R3/R4 | SKT11.1 p.6, Serial-Addressing Modes | "LOAD/CS must go high concurrently with or after the 16th rising clock edge" | verified |
+| KT11.4 | D15 is sent first (MSB first); D11-D8 are the address, D7-D0 the data, D15-D12 don't care | TASK.md wire format | SKT11.1 p.6 and Table 1 | "The first received is D15, the most significant bit (MSB)." | verified |
+| KT11.5 | Register addresses: No-op 0xX0, digits 0-7 at 0xX1-0xX8, Decode 0xX9, Intensity 0xXA, Scan limit 0xXB, Shutdown 0xXC, Display test 0xXF | TASK.md host interface; judge `ADDRS` | SKT11.1 Table 2 | "Table 2 lists the 14 addressable digit and control registers." | verified |
+| KT11.6 | CLK at most 10 MHz: tCP >= 100 ns, tCH >= 50 ns, tCL >= 50 ns (minimums only; no maximum period is given) | TASK.md rate | SKT11.1 p.3, Timing Characteristics | "Serial-Clock Input. 10MHz maximum rate." | verified |
+| KT11.7 | tCSS (CS/LOAD fall to CLK rise) >= 25 ns; tCSH (CLK rise to CS/LOAD rise) >= 0 ns | TASK.md rule 4 (the judge asks 2.5 us) | SKT11.1 p.3 | "CS Fall to SCLK Rise Setup Time tCSS 25 ns" | verified |
+| KT11.8 | tDS (DIN setup) >= 25 ns; tDH (DIN hold) >= 0 ns | TASK.md rule 5 (the judge asks 1 us setup) | SKT11.1 p.3 | "DIN Setup Time tDS 25 ns" / "DIN Hold Time tDH 0 ns" | verified |
+| KT11.9 | tLDCK (LOAD rise to next CLK rise, MAX7219) >= 50 ns; tCSW (minimum CS/LOAD high pulse) >= 50 ns | TASK.md rules 2, 3 (the judge asks 2.5 us) | SKT11.1 p.3 | "Minimum CS or LOAD Pulse tCSW 50 ns" | verified |
+| KT11.10 | MAX7219 shifts on every CLK rise whatever LOAD is; MAX7221 only while CS is low | TASK.md rule 3 (CLK still while LOAD is high, so both parts see the same) | SKT11.1 p.6 | "For the MAX7221, CS must be low to clock data in or out." | verified |
+| KT11.11 | DOUT repeats DIN 16.5 clocks later (falling-edge output) for daisy chains | TASK.md role (DOUT not used) | SKT11.1 p.5, pin 24 | "The data into DIN is valid at DOUT 16.5 clock cycles later." | verified |
+| KT11.12 | sigrok `max72xx` reads two `spi` bytes per CS-low period (address, then data) with one chip; any other count is a warning; addresses outside 0x00-0x0C and 0x0F (including D15-D12 not 0) are "Unknown register" warnings | TASK.md host interface and judge; judge `ADDRS` | SKT11.2 `decode` | "'Unknown register %02X'" | verified (code) |
+| KT11.13 | sigrok `max72xx` texts: "Digit N: XX" with N = the address 1-8 (the datasheet's digit N-1); "No-op"; "Decode: 0b..."; "Intensity: min/max/n" (low nibble); "Scan limit: 1+v"; "Shutdown: off" when v is not 0, else "on"; "Display test: on/off" | judge `expected_text` | SKT11.2 `registers`, `putdigit` | "'Digit %d: %02X' % (digit, value)" | verified (code) |
+| KT11.14 | sigrok `spi` with CS samples MOSI only while CS is asserted, on the CLK edge of the mode (mode 0: rising), and restarts its bit count at every CS change; it warns if CS changes inside a word | TASK.md decoder options | SKT11.3 `find_clk_edge`, `handle_bit` | "'CS# was deasserted during this data word!'" | verified (code) |
