@@ -3587,3 +3587,52 @@ Not used: the bus timeout (a transaction longer than 1 s is dropped,
 SKT34.1 13.6.3; every judged transaction is under 1 ms), the STOP bit, the
 alarm and timer functions, CLKOUT and /INT. Keyer does not keep time: the
 host supplies every byte the master reads.
+
+## Tier 2 order T35: `xfp` (XFP module management over i2c)
+
+Every source was fetched with plain curl on 2026-12-17 into `fetch/`. No
+terms were accepted and no account was used.
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKT35.1 | SFF Committee INF-8077i, 10 Gigabit Small Form Factor Pluggable Module (XFP MSA), Rev 4.5, 31 Aug 2005 (`fetch/INF-8077i.pdf`) | <https://members.snia.org/document/dl/26514> (the INF-8077 link on <https://www.snia.org/technology-communities/sff/specifications?combine=8077>) | `17be5d8c…` | fetched 2026-12-17 |
+| SKT35.2 | NXP UM10204, I2C-bus specification and user manual, Rev 7.0, 1 Oct 2021 (`fetch/UM10204.pdf`); the same file as the repo's FACTS S8 | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f…` (matches S8) | fetched 2026-12-17 |
+| SKT35.3 | sigrok `xfp` decoder at the pinned commit 71f4514: `xfp/pd.py`, `xfp/__init__.py`, and the tables it imports, `common/plugtrx/mod.py` | `~/.cache/keyer-sigrok/71f4514/` | `1bdc38d2…` (pd.py), `a7bed886…` (`__init__.py`), `61a6b5e3…` (mod.py) | read 2026-12-17 |
+| SKT35.4 | sigrok `i2c` decoder at 71f4514, `i2c/pd.py` (the layer below `xfp`; it reads the logic channels, nothing below it) | `~/.cache/keyer-sigrok/71f4514/i2c/pd.py` | `b6899137…` | read 2026-12-17 |
+
+The decoder's own reference, `ftp://ftp.seagate.com/sff/INF-8077.PDF`,
+timed out (the Seagate SFF FTP site is gone); SKT35.1 is the same
+specification from SNIA, which now hosts the SFF documents.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT35.1 | The XFP management interface is a 2-wire serial bus: SCL from the host, SDA bidirectional and open-drain, with host pull-ups | TASK pins; `Bus`, `Master` | SKT35.1 4.1, 4.4 (p. 42, 45) | "This pin is open-drain or open-collector driven" | verified |
+| KT35.2 | XFP modules are slaves only; the host is the bus master and starts every transfer | TASK role; `Master` | SKT35.1 4.4 (p. 45) | "XFP transceivers operate only as slave devices." | verified |
+| KT35.3 | The module's address is 1010000x (A0h write, A1h read) | TASK; `ADDR7` | SKT35.1 4.2 (p. 43), Table 30 | "The 2-wire serial interface address of the XFP module is 1010000X (A0h)." | verified |
+| KT35.4 | The module ACKs its device address and every byte the host writes; the host ACKs each read byte except the last, which it ends with NACK and STOP | TASK rules 1, 4; `expected_i2c`, `Master._read` | SKT35.1 4.4 (p. 45), 4.5.5 (p. 49) | "acknowledged by the host for all but the final byte read" | verified |
+| KT35.5 | Table 26: fSCL 0 to 400 kHz; tLOW at least 1.3 us; tHIGH at least 0.6 us; tBUF at least 20 us between STOP and START; tHD,STA, tSU,STA, tSU,STO at least 0.6 us; data-in set-up 0.1 us, hold 0 | TASK rate; `PROFILES["fast"]` | SKT35.1 Table 26 (p. 43) | "Clock Frequency fSCL 0 400 kHz" | verified |
+| KT35.6 | SDA may change only while SCL is low; a change while SCL is high is a START (falling) or STOP (rising); words are 8 bits, MSB first | TASK rule 6; `timing_problems` | SKT35.1 4.4 (p. 45) | "Data on the SDA pin may change only during SCL low time periods." | verified |
+| KT35.7 | The module may stretch the clock (hold SCL low) for at most 500 us (T_clock_hold) | TASK rule 7; `T_CLOCK_HOLD`, `Master` | SKT35.1 Table 27 (p. 44), 4.4 | "Maximum time the XFP module may hold the SCL line low" | verified |
+| KT35.8 | The module keeps an address counter: last address accessed plus one, incremented per byte sent or received, rolling over within the 128-byte page; reading both pages takes two reads, from 0 and from 128 | TASK host pattern; `make_script` | SKT35.1 4.5.2 (p. 46-47) | "one with start address of ZERO and another with start address of 128" | verified |
+| KT35.9 | Random read: a dummy write of the device address and the memory address, then a repeated START and the read address; current-address read: only the read address | TASK; `Master._script` | SKT35.1 4.5.3, 4.5.4 (p. 47) | "A random read operation requires a "dummy" write operation" | verified |
+| KT35.10 | Byte 0 (and byte 128 of table 01h) is the identifier; an XFP uses 06h | TASK content; `make_image` | SKT35.1 5.2, Table 32 (p. 58) | "The XFP transceiver should use identifier 06h." | verified |
+| KT35.11 | Byte 127 is the table select byte, 01h (serial ID) after power-up or reset; table 01h is the serial ID | TASK content; `make_image` | SKT35.1 5.5 (p. 61), Figure 28 | "shall default on power-up or reset to 01h" | verified |
+| KT35.12 | CC_BASE, byte 191: the low 8 bits of the sum of bytes 128 to 190 | TASK rule 3; `make_image`, `XfpModel._load` | SKT35.1 5.36 (p. 92), Table 46 | "the low order 8 bits of the sum of the contents" | verified |
+| KT35.13 | CC_EXT, byte 223: the low 8 bits of the sum of bytes 192 to 222 | TASK rule 3; `make_image`, `XfpModel._load` | SKT35.1 5.43 (p. 97), Table 46 | "the sum of the contents of all the bytes from byte 192 to byte 222" | verified |
+| KT35.14 | Table 01h fields: vendor name 148-163, OUI 165-167, part number 168-183, revision 184-185 (ASCII, left-aligned, space padded), wavelength 186-187 (value/20 nm), max case temperature 190, serial number 196-211, date code 212-219 (YYMMDD in ASCII, then a 2-character lot code) | `make_image` (host content only; the firmware does not interpret it) | SKT35.1 Table 46 (p. 81-82), 5.28, 5.39, Table 55 | "left-aligned and padded on the right with ASCII spaces (20h)" | verified |
+| KT35.15 | Packet error checking (CRC-8) is off after power-up or reset until the host enables it; the judge never enables it, so no CRC-8 is sent | TASK; report | SKT35.1 4.5.1 (p. 46) | "will default to being disabled on power-up or reset" | verified |
+| KT35.16 | I2C: START is SDA falling while SCL is high, STOP SDA rising while SCL is high; data stable while SCL is high; MSB first; the ninth clock is the acknowledge | TASK; `Master`, `XfpModel` | SKT35.2 3.1.4, 3.1.5, 3.1.6 | "A HIGH to LOW transition on the SDA line while SCL is HIGH defines a START condition." | verified |
+| KT35.17 | tSU;DAT (data set-up before SCL rises): at least 250 ns in Standard-mode, 100 ns in Fast-mode | TASK rule 6; `T_SU_DAT` | SKT35.2 Table 11 | "tSU;DAT data set-up time 250 - 100 - 50 - ns" | verified |
+| KT35.18 | tVD;DAT and tVD;ACK (SCL low to SDA valid): at most 3.45 us Standard-mode, 0.9 us Fast-mode; the limit holds only when the device does not stretch; a stretching device must have data valid a set-up time before it releases SCL | TASK rule 6; `T_VD_DAT`, `timing_problems` | SKT35.2 Table 11, notes 3, 10, 11 | "If the clock stretches the SCL, the data must be valid by the set-up time" | verified |
+| KT35.19 | Standard-mode: fSCL at most 100 kHz, tLOW at least 4.7 us, tHIGH at least 4.0 us, tSU;STA 4.7 us, tHD;STA 4.0 us, tSU;STO 4.0 us, tBUF 4.7 us | TASK rate; `PROFILES["std"]`, `["rtl"]` | SKT35.2 Table 11 | "up to 100 kbit/s in the Standard-mode, up to 400 kbit/s in the Fast-mode" | verified |
+| KT35.20 | A target may hold SCL low after a byte to make the controller wait (clock stretching) | TASK rule 7; `Master` waits for SCL high | SKT35.2 3.1.5, 3.1.9 | "it can hold the clock line SCL LOW to force the controller into a wait state" | verified |
+| KT35.21 | Mod_DeSel: the module must ignore the bus unless the host holds Mod_DeSel low | report only (not modelled; the module is always selected) | SKT35.1 4.2 (p. 43) | "The module must not respond to or accept 2-wire serial bus instructions unless it is selected." | verified |
+| KT35.22 | `xfp` uses only `i2c`'s DATA READ items: it counts them from the start of the recording (no reset, addresses and written offsets ignored), decodes counts 0-127 as the lower page and 128-255 as table 01h only if byte 127 read 01h | TASK "how it is judged"; `messages`, report | SKT35.3 `decode`, `MAP_LOWER_MEMORY`, `MAP_HIGH_TABLE_1` | "if cmd != 'DATA READ': return" | verified (source read) |
+| KT35.23 | `xfp` raises a Python exception (so sigrok-cli fails) when a byte of 42-57 (AUX thresholds) is not 0 (`"%d" % name`), when an ASCII field holds a byte above 7Fh, or when the date code is not digits | `make_image` (host content kept clear of them); report | SKT35.3 `alarm_warnings`, `vendor`, `manuf_date` | "self.annotate(name, "%d" % name, value, cnt_idx + idx," | verified (source read) |
+| KT35.24 | `i2c` samples SDA at each SCL rising edge, finds START/STOP as SDA edges while SCL is high, and its only warning is "Unhandled address byte" | `decoded`; TASK | SKT35.4 `decode`, `handle_address_or_data` | "Wait for a START condition (S): SCL = high, SDA = falling." | verified (source read) |
+
+Nothing in TASK.md or the judge rests on an unverified fact.
