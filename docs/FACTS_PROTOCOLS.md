@@ -1189,3 +1189,34 @@ datasheet (404 at the URL tried).
 | K27.10 | Request guard time: at least 7000/fc between the start bits of two consecutive REQA | report only (the judge never sends two REQA in a row) | SK27.2 6.1.4 | "minimum time between the start bits of two consecutive REQA commands" | verified |
 | K27.11 | Type A reader to card at 106 kbit/s is modified Miller with 100% ASK | report (role) | SK27.5; SK27.4 figure 1 | "a modified Miller coding scheme is used with 100% modulation" | verified |
 | K27.12 | The decoder watches one edge type (default falling); the first such edge is the start bit '0'; edge spacings are rounded to 0.5 bit; a frame ends when no edge comes for 3 bit times (spacing >= 2 after a 0, > 2 after a 1); its bit string includes the start bit and the end's logic 0 | judge `decoded`, `GAP_BITS`; TASK rule T4 | SK27.6 `decode_bits` | "{'skip': int(3 * timeunit)}" | verified (code) |
+
+## Order 28: `sda2506` (Siemens SDA 2506 EEPROM)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK28.1 | Siemens Semiconductor Group, "SDA 2506-5 Nonvolatile Memory 1-Kbit E2PROM", Preliminary Data 06.94, 10 pages (a distributor's copy; no Siemens or Infineon copy found) | https://zagroselec.ir/STFiles/GetAppDocument/1/True/88ab140b-f0a7-4d46-b6f4-c356d3793749.pdf | 5d0c03fcff1fd134 | fetched 2026-12-16 (`fetch/sda2506-5_zagroselec.pdf`; text `fetch/sda2506-5.txt`; figures `fetch/pg-09.png`, `fetch/pg-10.png`) |
+| SK28.2 | sigrok `sda2506` decoder, `pd.py`, at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/sda2506/pd.py (libsigrokdecode, decoders/sda2506) | 7c8ce73a530fdc0d | read 2026-12-16 from the pinned copy |
+| SK28.3 | sigrok wiki, "Protocol decoder:Sda2506" (the decoder's only documentation page) | https://sigrok.org/wiki/Protocol_decoder:Sda2506 | 00302a23795cc8fa | fetched 2026-12-16 (`fetch/sigrok_wiki_sda2506.html`): the page is empty ("There is currently no text in this page") |
+
+A manualmachine.com copy of the datasheet returned a Cloudflare challenge page, and the
+bitsavers 1988 Siemens data book URL returned 404; neither is used.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K28.1 | Three lines: D (bidirectional data), clock, CE. CE = 1: control-word input and chip reset; CE = 0: programming and data output | TASK K28.1; judge PINS, `Eeprom` | SK28.1 p.16, p.18 | "CE = 1 for control-world input" / "CE = 0 for reprogramming and data output" | verified |
+| K28.2 | Read control word: A0..A6, A0 first (LSB), then CB = 0 | TASK K28.2; `Eeprom`, `model_edges` | SK28.1 p.16 | "seven address bits A0 through A6 (A0 first as LSB)" | verified |
+| K28.3 | Write: 16 bits, D0..D7 (D0 first, LSB), A0..A6 (A0 first), CB = 1. Erase: A0..A6, CB = 1; data entered before an erase stays for a following write | TASK K28.3; `Eeprom._bits`, `model_edges` | SK28.1 p.16, p.17 | "eight bits of new memory information D0 through D7 (D0 first as LSB)" | verified |
+| K28.4 | With CB = 1 the level of D at the CE falling edge selects erase (1) or write (0); D held until the start pulse's falling edge | TASK K28.4, timing table; `timing_problems` | SK28.1 p.16, p.17 | "direct control, D = 1 for erase, D = 0 for write" | verified |
+| K28.5 | After chip enable a start pulse on the clock line; programming begins at its trailing edge and ends when CE goes low to high | TASK K28.5; `Eeprom`, `timing_problems` | SK28.1 p.17 | "The programming operation begins with the trailing edge of the start pulse" | verified |
+| K28.6 | An erase can be followed by a write without new data or address: D low, CE high to low again, start pulse | TASK K28.6; the store sequence | SK28.1 p.17 | "An erase operation can be followed immediately by a write operation" | verified |
+| K28.7 | Erase sets every bit of the word to 1; write creates the 0 bits from the shift register | TASK K28.6; `Eeprom` (`&=` on write) | SK28.1 p.17 | "during write, 0 states are created according to the information in the shift register" (14 words) | verified |
+| K28.8 | Read: the first clock pulse after CE = 0 loads the word; at its trailing edge D goes low-impedance with D0; each further pulse shifts out another bit; D is high-impedance again when CE rises. The D output is open drain | TASK K28.8; `Eeprom`, pin mode | SK28.1 p.16, p.21 | "With the trailing edge of the first clock pulse the data output goes low-impedance" (14 words) | verified |
+| K28.9 | Timing: clock high tH 2.5 to 60 us; clock low tL at least 5 us; CE to D (delta-t) 2.5 us; CE to clock tCE 5 us; data hold around the clock falling edge tHD 2.5 us; data delay after the clock falling edge tDD 2.5 us; erase and write time tER, tWR 10 to 20 ms | TASK timing table; `T_*` constants, `timing_problems` | SK28.1 p.21 and the figures p.23, p.24 | "High duration tH 2.5 60 µs" | verified; the table prints delta-t, tCE, tHD and tDD in the "min." column. tDD is read as "D is valid 2.5 us after the clock falls" (the figures mark it from the falling edge to the data change) |
+| K28.10 | The decoder takes a control bit as D at the clock rising edge while CE# = 1, and a read bit as D int(2.5e6 / samplerate) samples after the clock falls while CE# = 0 (its comment says 25 us); 8 read bits per byte, the first is the LSB | TASK K28.10; `RES_NS` = 1000 (2 samples = 2 us at 1 MS/s), `T_EE_DRIVE` = 1 us | SK28.2 lines 97 to 117 | "'skip': int(2.5 * (1e6 / self.samplerate))" ... "# Wait 25 us for data ready." | verified (source code) |
+| K28.11 | At a CE# falling edge the decoder decodes the last control bits: CB = 0 read; CB = 1 and D = 0 write; CB = 1 and D = 1 erase; for write and erase it then waits for CE# rising, ignoring the clock. Fewer bits than needed raise an exception that silently resets it | TASK K28.11; `decoded` | SK28.2 lines 118 to 146 | "elif d == 0: # Beginning write command." | verified (source code) |
+| K28.12 | Annotation texts: commands row "read", "Write to %02X: %02X", "Erase: %02X"; data row "addr: %02X", "CB: %02X", "read: %02X", "data: %02X" and read bytes "%02X"; a Warnings row exists but nothing is ever put on it | TASK "What the judge does"; `decoded` | SK28.2 lines 44 to 55, 75 to 90, 125 to 143 | "[ann_cmd, ['Erase: %02X' % (val)]]" | verified (source code) |
+| K28.13 | 128 x 8-bit organisation (addresses 0 to 127) | TASK host interface; `memory`, `messages` | SK28.1 p.15 | "128 × 8-bit organization" | verified |

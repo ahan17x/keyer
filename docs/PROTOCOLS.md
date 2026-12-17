@@ -61,7 +61,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 25 | 18 | `ir_sirc` | pass |  | tools/judges/test_judge_ir_sirc.py (16 tests) | 60 and 50 MHz; 2 MHz for the long runs and RTL | 73 / 73 | 600 us units, frames every 45 ms; 40 kHz carrier on uo6 | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 26 | 9 | `dsi` | pass |  | tools/judges/test_judge_dsi.py (11 tests) | 60 and 50 MHz; RTL and bench 250 kHz | 27 / 27 | 1200 bit/s (T = 833.3 us), 17.5 ms frames at least 22.5 ms apart | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 27 | 23 | `miller` | pass |  | tools/judges/test_judge_miller.py (14 tests) | 60 and 50 MHz | 68 / 68 | fc/128 = 105.9 kbit/s, pauses 2.5 us | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 28 | 31 | `sda2506` |  |  |  |  |  |  |  |  |  |
+| 28 | 31 | `sda2506` | pass |  | tools/judges/test_judge_sda2506.py (10 tests) | 60 and 50 MHz; RTL 2 MHz | 72 / 72 | 50 kbit/s (5 us tick), 11 ms programming per erase and write | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 29 | 32 | `sdcard_sd` |  |  |  |  |  |  |  |  |  |
 | 30 | 5 | `cec` |  |  |  |  |  |  |  |  |  |
 | 31 | 20 | `maple_bus` |  |  |  |  |  |  |  |  |  |
