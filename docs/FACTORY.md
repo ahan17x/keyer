@@ -257,8 +257,20 @@ firmware against it as well as against sigrok."*
 
 ## Questions for Ahan
 
-Open: none. Each question gets the default taken, and the session goes
-on with it until Ahan answers.
+Open (each gets the default taken; the session goes on with it until
+Ahan answers):
+
+1. **SD Association terms (2026-12-17).** The SD Physical Layer
+   Simplified Specification is free but behind a terms click-through
+   whose text says downloading binds the downloader and their
+   organisation. A session does not accept terms for Ahan, so `sdcard_sd`
+   was judged from ATP's microSD datasheet, and two timings stay
+   *unverified*: the card's response 2 to 64 clocks after a command
+   (Ncr) and at least 8 clocks between tokens (Nrc, Ncc). Will Ahan
+   download Part 1 himself (or say the session may accept the terms)?
+   **Default:** no; both stay unverified in FACTS_PROTOCOLS.md and the
+   judge keeps them as written. If Ahan supplies the PDF, a session
+   checks the two rows against its timing section and reruns the judge.
 
 Answered 2026-12-16 (FACTORY_LOG.md F-002 to F-006):
 - What the writer may read: isa.md, SERIALIZER.md and CAPTURE.md (the
