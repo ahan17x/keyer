@@ -101,7 +101,7 @@ one.
 | T4 | 39 | `nrf24l01` | `spi` | pass |  | tools/judges/test_judge_nrf24l01.py (10 tests) | 60 and 50 MHz | 85 / 85 | SCK 250 kHz (radio allows 10 MHz; the AD3's 1 MS/s sets it) | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T5 | 36 | `mrf24j40` | `spi` | pass |  | tools/judges/test_judge_mrf24j40.py (14 tests) | 60 and 50 MHz | 60 / 60 | SCK 250 kHz (radio allows about 10 MHz; the AD3's 1 MS/s sets it) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T6 | 52 | `sipi` | `lfast` | pass |  | tools/judges/test_judge_sipi.py (10 tests) | 60 and 50 MHz | 198 / 198 | LFAST low speed 5 Mbit/s (12 and 10 cycles a bit, edges exact); simulation only on the bench (needs 50 MS/s) | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T7 | 51 | `sdcard_spi` | `spi` |  |  |  |  |  |  |  |  |  |
+| T7 | 51 | `sdcard_spi` | `spi` | pass |  | tools/judges/test_judge_sdcard_spi.py (14 tests) | 60 and 50 MHz; RTL 24 MHz | 88 / 88 | SCK 250 kHz (cards allow 0 to 25 MHz; the AD3's 1 MS/s sets it) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T8 | 33 | `midi` | `uart` |  |  |  |  |  |  |  |  |  |
 | T9 | 43 | `ook_oregon` | `ook` |  |  |  |  |  |  |  |  |  |
 | T10 | 15 | `dmx512` | `uart` |  |  |  |  |  |  |  |  |  |

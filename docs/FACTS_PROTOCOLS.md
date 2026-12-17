@@ -2291,3 +2291,45 @@ MPC5744P, MPC5775K and MPC5777M RM archive copies were truncated at 1 MiB
   sleep request as a problem itself.
 - `sipi` checks the CRC with `crc_hqx(bytes, 0xFFFF)` and warns on reserved
   header bits, a wrong length ("CRC incomplete or missing") and a mismatch.
+
+## Tier 2 order T7: `sdcard_spi` (SD card in SPI mode over spi)
+
+The SD Association's download page asks the reader to accept terms; that was not done. The judge
+writer also fetched the simplified specification (versions 4.10 and 2.00) from the Internet Archive's
+copies of the sdcard.org PDF URLs. Under FACTORY.md question 1's default (2026-12-17) those copies are
+not cited: they sidestep the page that asks for the terms. Every fact below rests on a card vendor's
+manual (SKT7.3), a second vendor's data sheet (SKT7.4) or the pinned decoders (SKT7.5); a part that
+rested only on the simplified specification is marked *unverified*. (Re-sourced by the factory session
+from the copies of SKT7.3 and SKT7.4 the judge writer fetched.)
+
+### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SKT7.3 | SanDisk Secure Digital Card Product Manual, Version 1.9, doc. 80-13-00169 (Dec 2003) | https://web.archive.org/web/20041029000445id_/http://www.sandisk.com:80/pdf/oem/ProdManualSDCardv1.9.pdf (archive SHA-1 FJINBTGK..., matches) | 072d90ad5454306 | fetched 2026-12-17 |
+| SKT7.4 | Swissbit S-56u industrial microSD product data sheet, revision 1.14 | https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6873/1052_S-56u_data_sheet.pdf | 017c083815b652fe | fetched 2026-12-17 |
+| SKT7.5 | sigrok decoders at the pinned commit 71f4514: `sdcard_spi/pd.py`, `spi/pd.py`, `common/sdcard/mod.py` | ~/.cache/keyer-sigrok/71f4514/ (the project's pinned copy) | d3aeca898c6f8755, ef9cac5098404dc1, 43672c7be32aea33 | read 2026-12-17 |
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote (at most 15 words) | Status |
+|---|---|---|---|---|---|
+| KT7.1 | In SPI mode the host (master) controls all communication and starts each transaction by pulling CS low. | role; TASK.md wire 2 | SKT7.3 §5 | "communication between host and cards is controlled by the host (master)." | verified |
+| KT7.2 | SPI mode is byte oriented: every command or data block is whole bytes, aligned to CS. | TASK.md wire 2; `timing_problems` whole bytes | SKT7.3 §5 | "are multiples of 8-bit bytes and always byte aligned to the CS signal." | verified |
+| KT7.3 | CRC7: G(x) = x^7 + x^3 + 1, CRC = remainder of M(x)·x^7 / G(x), first bit = most significant; 40 bits for a command. | TASK.md wire 3; `crc7`, `remainder` | SKT7.3 §3.5 | "7-bit CRC Calculation: G(x) = x7 + x3 + 1" | verified |
+| KT7.4 | A command is 6 bytes: start 0, transmission bit 1, 6-bit index, 32-bit argument, CRC7, end bit 1. CMD0 is 40 00 00 00 00 95; CMD17 argument 0 has CRC7 0101010; the response of CMD17 example has 0110011. | TASK.md wire 3; `token`; `test_sdcard_spi_selfcheck_crc` | SKT7.3 §5 | "appears as 40 00 00 00 00 95 (hexadecimal)."; "commands are 6 bytes long and transmitted MSB first." | verified for the format and CMD0; *unverified*: the CMD17 example CRC7 values (they rested on the simplified specification only; the judge's CRC self-check also checks CMD0's 95h) |
+| KT7.5 | The card starts in CRC OFF mode, but CMD0 must carry a valid CRC; CMD59 turns checking on; CMD8 is always checked. The judge's card checks every command, as with CRC on. | Card (R1 bit 3) | SKT7.3 §5 | "Once in SPI mode, CRCs are disabled by default."; "CMD0 must be followed by a valid CRC byte" | verified for CRC off by default and CMD0; *unverified*: CMD8 always checked (the 2003 manual lists CMD8 as reserved; the judge sends no CMD8) |
+| KT7.6 | R1 is one byte, bit 7 = 0, the other bits are error flags (bit 0 idle, bit 3 command CRC error); sent after every command except SEND_STATUS. | TASK.md wire 4; Card; outbox | SKT7.3 §5 | "is 1 byte long, the MSB is always set to zero" | verified |
+| KT7.7 | A single-block write's data token is the Start Block byte 11111110 (0xFE), the data, then a 16-bit CRC; all data bytes go MSB first. | TASK.md wire 5 and pins | SKT7.3 §5, data token figure | "Every data block has a prefix or 'start block' token (one byte)."; figure: 1 1 1 1 1 1 1 0; "transmitted MSB first" | verified |
+| KT7.8 | CRC16: G(x) = x^16 + x^12 + x^5 + 1 (CCITT), remainder of M(x)·x^16 / G(x), first data bit first. | TASK.md wire 5; `crc16` | SKT7.3 §3.5 | "generator polynomial G(x) = x16 + x12 +x5 +1" | verified |
+| KT7.9 | Data response token `xxx0sss1`: 010 accepted, 101 rejected for a CRC error, 110 write error. | TASK.md wire 5; Card (0xE5, 0xEB) | SKT7.3 §5 | "'010'—Data accepted." | verified |
+| KT7.10 | After the data response the card holds DataOut low (busy bytes 0x00) while programming; a non-zero byte means ready. | TASK.md wire 5; Card busy 1-4 bytes | SKT7.3 §5 | "A zero value indicates card is busy." | verified |
+| KT7.11 | SPI clocking: SPI electrical interface identical to SD mode, whose card inputs are timed (set-up and hold) to the clock; the drawing (Figure 3-7) puts them at the rising edge. SPI mode 0 (SCK idle low, card output changing after the falling edge) is this sheet's choice and sigrok's default. | TASK.md pins; CardLine; STACK cpol=0 cpha=0 | SKT7.3 §5.5, Table 3-7, Figure 3-7 | "The SPI Mode electrical interface is identical to that of the SD Card mode." | partly verified: the edge is read from a drawing; mode 0 itself has no fetched text |
+| KT7.12 | SPI byte timing in units of 8 clocks: NCR (command to response) 0 to 8; NWR (response to write data) at least 1; NEC, NCS at least 0. | TASK.md wire 4 and 5; Card NCR 1-8; `timing_problems` NWR | SKT7.3 Table 5-5 | "NCR 0 8 8 Clock Cycles" | verified (vendor manual; the simplified spec leaves it blank, KT7.19) |
+| KT7.13 | Clock: identification mode fOD 0 or 100 to 400 kHz, data transfer fPP 0 to 25 MHz; 0 Hz stops the clock, the minimum applies only where a continuous clock is required (ACMD41 polling). | rate 250 kHz; gaps allowed | SKT7.3 Table 3-7 | "Issue continuous clock in frequency range of 100KHz-400KHz."; "Variable clock rate 0—25 MHZ." | verified |
+| KT7.14 | Power-up: the host gives at least 74 clocks with CS held high before the first command; CMD0 is then the first command in SPI. | TASK.md wire 1; `timing_problems` | SKT7.3 §4; SKT7.4 power up | "at least 74 clock cycles are required prior to starting bus communication." | verified for 74 clocks; *unverified*: CS held high during them (rested on the simplified specification only; the judge still asks for it, which a card accepts either way) |
+| KT7.15 | After the last SPI transaction (a command's response, a write's data response) the host gives 8 more clocks; CS may be either level. | TASK.md wire 6; `timing_problems` | SKT7.3 §5.1.8 | "the host is required to provide 8 (eight) clock cycles" | verified |
+| KT7.16 | CS stays low for the whole transaction (command, response, data). | TASK.md wire 2 | SKT7.4 SPI Bus Mode Protocol | "The CS signal must be continuously active for the duration of the SPI transaction" | verified |
+| KT7.17 | CMD0, CMD1, CMD16, CMD24, CMD32, CMD33, CMD55, CMD59 and ACMD41 exist in SPI mode and answer R1; a standard-capacity card's block can be 1 byte to one write block (CMD16 sets it; partial blocks per the CSD). | session(); TASK.md decoder paragraph | SKT7.3 command table, CSD WRITE_BL_PARTIAL | "WRITE_BL_PARTIAL='1' means that smaller blocks can be used as well. The minimum block size is one byte." | verified; the judge's card allows partial writes |
+| KT7.18 | The decoder: consumes the byte after a command token unread (so R1 needs NCR >= 1); knows only ACMD41 after CMD55 (another ACMD raises an exception); never leaves CMD17/CMD24 state after one block; block length = last CMD16 argument, else 512; does not check CRC7 or CRC16; ignores MOSI 0xFF between commands and MISO 0xFF before R1. | judge design; TASK.md decoder paragraph | SKT7.5 sdcard_spi/pd.py | "# TODO: Check CRC7." | verified by reading and by running it on the judge's waveform |
+| KT7.19 | The SPI byte timing (NCR, NWR, NEC, NCS) and the trailing 8 clocks are taken from the SanDisk manual's SPI bus timing section; no fetched source that this file cites contradicts them. | why SKT7.3 is used | SKT7.3 §5.5 | (see KT7.12 and KT7.15) | verified |
