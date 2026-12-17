@@ -113,7 +113,11 @@ def in_constraint(m):
 # ---------------------------------------------------------------- 1. firmware at the Machine level
 
 CYCLES = 20000
-FW_FILES = sorted(f for f in os.listdir(FW) if f.endswith(".s"))
+# Firmware written for keyer-s1's 512-word tile 0 (SEMANTICS 17: a program
+# past word 255 leaves the lineage constraint by design). They are checked
+# against tile 0 instead: test_tile0_only_firmware_fits_512_words below.
+TILE0_ONLY = ("usb_hid_keyboard.s",)
+FW_FILES = sorted(f for f in os.listdir(FW) if f.endswith(".s") and f not in TILE0_ONLY)
 T1_ENTRY = ("feed", "t1_init", "rx_init", "cap_demo")      # the thread-1 entry points the fw tests use
 
 
@@ -132,6 +136,14 @@ def test_every_firmware_image_is_within_words_0_to_255_and_unchanged_by_512_word
         assert max(words) < 256, name
         full = keyerasm.to_list(words)
         assert len(full) == 512 and full[:256] == keyerasm.to_list(words, size=256) and not any(full[256:])
+
+
+def test_tile0_only_firmware_fits_512_words():
+    """Each TILE0_ONLY image assembles within keyer-s1 tile 0's 512 words
+    and really needs them (else it belongs in FW_FILES)."""
+    for name in TILE0_ONLY:
+        words, _ = _fw_image(name)
+        assert 255 < max(words) < 512, name
 
 
 def _drive(rng, models, cycles, pc1, capture_room):

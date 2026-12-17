@@ -48,8 +48,7 @@ OPS = ("sr", "sw", "lr", "lw")   # host op byte 0, 1, 2, 3
 def _lists():
     """The decoder's own register names (data only), for the expected texts."""
     ns = {}
-    with open(os.path.join(pj.DECODERS, "mrf24j40", "lists.py")) as f:
-        exec(compile(f.read(), "lists.py", "exec"), ns)
+    exec(compile(pj.decoder_source("mrf24j40", "lists.py"), "lists.py", "exec"), ns)
     return ns["sregs"], ns["lregs"]
 
 

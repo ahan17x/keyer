@@ -148,8 +148,7 @@ def running_status(host):
 def tables():
     """The decoder's own name tables (midi/lists.py at the pinned commit)."""
     ns = {}
-    with open(os.path.join(pj.DECODERS, "midi", "lists.py")) as f:
-        exec(compile(f.read(), "lists.py", "exec"), ns)
+    exec(compile(pj.decoder_source("midi", "lists.py"), "lists.py", "exec"), ns)
     return ns
 
 

@@ -448,6 +448,34 @@ blind); judging it at 256 words (the brief ties it to the 512-word core).
   that run every check on the judge's own waveform; this path needed a
   firmware's recording, so only a real hand-in reached it.
 
+### FB-014 2026-12-17 fw's `check` red on b8ecb77: a judge read decoder files without sigrok, and the lineage test refused the 512-word firmware
+
+- **Symptom:** `check` run 49996897809 on fw b8ecb77 (pushed 07:01 UTC)
+  failed with 5 of 1814 tests: `test_judge_mrf24j40.py` timing tests
+  (3) raised `FileNotFoundError` for the pinned decoder's `lists.py`, and
+  `tools/test_lineage.py` refused `usb_hid_keyboard.s` (494 words; it
+  asserts every image fits in 256 words and runs the same on the 0.6.1
+  tile). Master was not affected: it has neither file yet.
+- **Root cause:** (1) the `check` job installs no sigrok and no pinned
+  decoders. `mrf24j40` (and `midi`, not yet pushed) read the decoder's own
+  name tables even in tests not marked `need_sigrok`. (2)
+  `usb_hid_keyboard` was written for keyer-s1's 512-word tile 0
+  (F-010), which SEMANTICS 17 places outside the lineage constraint, but
+  `test_lineage` takes every file in `fw/`. The session ran
+  `test_keytiming` and the judges before the HID commit, not the whole
+  `tools/` suite, so neither was seen before the push.
+- **Found by:** reading the `check` run's log, 09:18 UTC.
+- **Fix and cover:** `proto_judge.decoder_source` reads a pinned decoder's
+  file and skips the test when the decoders are absent (unless
+  `KEYER_REQUIRE_SIGROK`); `mrf24j40` and `midi` use it. `test_lineage`
+  keeps a `TILE0_ONLY` list for firmware made for tile 0, checked instead
+  by `test_tile0_only_firmware_fits_512_words` (more than 255 words,
+  fewer than 512). Verified: the whole `tools/` suite with
+  `KEYER_SIGROK_DECODERS=/nonexistent` (the check job's condition), 1482
+  passed, 503 skipped, 0 failed (09:38 UTC); the `mrf24j40` and `midi`
+  judges with the decoders, 27 passed; `test_lineage`, 91 passed. Rule for this session from now: before any push, the
+  whole `tools/` suite without the decoders, not just the new tests.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory

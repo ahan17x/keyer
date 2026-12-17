@@ -244,7 +244,11 @@ the judge writer of protocol k + 1 runs.
 > behind a Cloudflare or bot check, and do not change the user agent or
 > any other header to get past a refusal (403, 404 or a challenge page)
 > that a plain curl gets: use the Internet Archive's unmodified copy of
-> that URL instead, or another source (2026-12-17, T15). Answer with a summary of `report.md`.
+> that URL instead, or another source (2026-12-17, T15).
+> Do not read other protocols' judges in `tools/judges/` (T16 did, for a
+> test's format). A judge that reads the pinned decoder's own files (name
+> tables) does so through `pj.decoder_source(name, file)`, which skips
+> the test when the decoders are absent, as in the `check` job (FB-014). Answer with a summary of `report.md`.
 
 The first five add: *"Also write `{J}/protomodels_{pyid}.py`, an independent
 model of the protocol's other side, written from the sources: a receiver

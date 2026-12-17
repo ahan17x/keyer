@@ -55,6 +55,19 @@ def sigrok_ready():
     return bool(shutil.which("sigrok-cli")) and os.path.isdir(os.path.join(DECODERS, "uart"))
 
 
+def decoder_source(name, filename):
+    """The text of one file of a pinned decoder (a judge reading the
+    decoder's own name tables). Without the pinned decoders the calling
+    test is skipped, as need_sigrok skips, unless KEYER_REQUIRE_SIGROK is
+    set (FB-014: the check job has no decoders)."""
+    path = os.path.join(DECODERS, name, filename)
+    if not os.path.exists(path) and not REQUIRE:
+        import pytest
+        pytest.skip("pinned decoder file %s missing" % path)
+    with open(path) as f:
+        return f.read()
+
+
 def need_sigrok():
     """A pytest skip marker; with KEYER_REQUIRE_SIGROK set the test runs (and
     fails) instead of skipping."""
