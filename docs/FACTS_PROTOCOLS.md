@@ -2102,3 +2102,47 @@ the simulator runs and 100 kHz for the RTL and bench runs, DOUT driven low where
 the chip would be high-impedance, the 500 ns access limit (rule 2) and the 1 us
 release limit (rule 3), the host interface (inbox answers, outbox command and
 write bytes).
+
+## Tier 2 order T4: `nrf24l01` (nRF24L01+ over spi)
+
+All fetched 2026-12-17 with curl into `fetch/`. www.nordicsemi.com and
+infocenter.nordicsemi.com answered 403 to curl (a bot check), and
+docs.nordicsemi.com sent an HTML page, so the product specification is the
+Internet Archive's unmodified copy (`id_` URL) of Nordic's own URL. The same
+file (same sha256) is archived under two Nordic URLs.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT4.1 | Nordic Semiconductor, nRF24L01+ Single Chip 2.4GHz Transceiver, Product Specification v1.0 (September 2008), 78 pages | https://infocenter.nordicsemi.com/pdf/nRF24L01P_PS_v1.0.pdf via http://web.archive.org/web/20220122173134id_/https://infocenter.nordicsemi.com/pdf/nRF24L01P_PS_v1.0.pdf (also identical at web.archive.org/web/20210507012745id_/https://www.nordicsemi.com/-/media/DocLib/Other/Product_Spec/nRF24L01PPSv10.pdf) | 4dc3ed775dc49cd3 | fetched 2026-12-17 |
+| SKT4.2 | Nordic product page nRF24L01+ (the decoder's reference URL) | http://www.nordicsemi.com/eng/Products/2.4GHz-RF/nRF24L01P via http://web.archive.org/web/20181009040343id_/https://www.nordicsemi.com/eng/Products/2.4GHz-RF/nRF24L01P | 4f0ce32b8da9344c | fetched 2026-12-17 |
+| SKT4.3 | Nordic product page nRF24L01 (the decoder's other reference URL) | http://www.nordicsemi.com/eng/Products/2.4GHz-RF/nRF24L01 via http://web.archive.org/web/20180925180516id_/https://www.nordicsemi.com/eng/Products/2.4GHz-RF/nRF24L01 | 3907fdede5b8ad83 | fetched 2026-12-17 |
+| SKT4.4 | sigrok decoder `nrf24l01/pd.py`, pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/nrf24l01/pd.py | 6c107e54ab3b6944 | read 2026-12-17 |
+| SKT4.5 | sigrok decoder `spi/pd.py`, pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/spi/pd.py | ef9cac5098404dc1 | read 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT4.1 | The SPI runs at 0 to 10 Mbit/s (Fsck 0 to 10 MHz, Table 22); the sheet's 250 kHz is inside it. | TASK Rate; judge SCK_HALF_NS | SKT4.1 s8.2, Table 22 | "The SPI is a standard SPI with a maximum data rate of 10Mbps." | verified |
+| KT4.2 | Every command starts with CSN going from high to low; a transaction is one command. | TASK Wire; RadioPins | SKT4.1 s8.3.1 | "Every new command must be started by a high to low transition on CSN." | verified |
+| KT4.3 | STATUS is shifted out on MISO while the command byte is shifted in on MOSI. | TASK Wire; RadioPins, expect() | SKT4.1 s8.3.1 | "The STATUS register is serially shifted out on the MISO pin simultaneously" | verified |
+| KT4.4 | Command byte MSBit first; data bytes LSByte to MSByte, MSBit first in each byte; a multi-byte register write may stop early, the unwritten MSBytes stay. | TASK Wire; Radio.end | SKT4.1 s8.3.1, below Table 20 | "<Data bytes: LSByte to MSByte, MSBit in each byte first>" | verified |
+| KT4.5 | Command words: R_REGISTER 000A AAAA and W_REGISTER 001A AAAA (1 to 5 data bytes), W_TX_PAYLOAD 1010 0000 (1 to 32), FLUSH_TX 1110 0001 (0), NOP 1111 1111 (0, reads STATUS). | TASK Host interface; expect() | SKT4.1 Table 20 | "No Operation. Might be used to read the STATUS register" | verified |
+| KT4.6 | SPI timing (Table 22, Cload 5 pF): Tdc and Tdh 2 ns min, Tch and Tcl 40 ns min, Tcc and Tcch 2 ns min, Tcwh (CSN inactive) 50 ns min, Tcsd 38 ns max, Tcd 55 ns max, Tcdz 38 ns max. | TASK Timing 1 to 4 (the sheet's limits are wider); RadioPins MISO delays | SKT4.1 Table 22 | "Tcwh CSN Inactive time 50 ns" | verified |
+| KT4.7 | SPI mode 0: SCK idles low, MOSI must be valid around the SCK rising edge (Tdc before, Tdh after), MISO changes after SCK falls (Tcd). Read from the drawings of Figures 26 to 28 (page 52 rendered and looked at); no sentence names CPOL or CPHA. | TASK Wire; STACK cpol=0 cpha=0 | SKT4.1 Figures 26 to 28 | "Figure 28. SPI NOP timing diagram" | verified (figure) |
+| KT4.8 | Operational timing (Table 16): Thce minimum CE high 10 us; Tpece2csn delay from CE rising to CSN low 4 us min; Tstby2a standby to TX/RX 130 us max. | TASK Timing 5; timing_problems; RadioPins | SKT4.1 Table 16 | "Thce Minimum CE high 10µs" | verified |
+| KT4.9 | A CE pulse of at least 10 us sends one packet, then the chip returns to standby-I. | TASK Host interface (transmit) | SKT4.1 Table 15 note b | "This operating mode pulses the CE high for at least 10µs." | verified |
+| KT4.10 | IRQ is active low, set by TX_DS, RX_DR or MAX_RT, masked by CONFIG bits 6:4, and released when the MCU writes 1 to the flag in STATUS. | TASK Host interface; Radio.irq | SKT4.1 s8.5 | "The IRQ pin resets when MCU writes '1' to the IRQ source bit" | verified |
+| KT4.11 | After MAX_RT the payload stays in the TX FIFO, and MAX_RT must be cleared before the radio sends again. | TASK (FLUSH_TX step); Radio.finish_tx, can_tx | SKT4.1 s8.4, Table 28 | "not removed if the MAX_RT IRQ is asserted" | verified |
+| KT4.12 | STATUS (0x07): bit 6 RX_DR, 5 TX_DS, 4 MAX_RT (write 1 to clear), 3:1 RX_P_NO (111 = RX FIFO empty), 0 TX_FULL; reset value 0x0E. | TASK; Radio.status | SKT4.1 Table 28 | "Write 1 to clear bit." | verified |
+| KT4.13 | Register map addresses and reset values: CONFIG 0x08, EN_AA 0x3F, EN_RXADDR 0x03, SETUP_AW 0x03, SETUP_RETR 0x03, RF_CH 0x02, RF_SETUP 0x0E, OBSERVE_TX 0, RX_ADDR_P0 E7E7E7E7E7, RX_ADDR_P1 C2C2C2C2C2, P2 to P5 C3 to C6, TX_ADDR E7E7E7E7E7, RX_PW_Px 0, FIFO_STATUS 0x11, DYNPD 0, FEATURE 0. | RESET in the judge | SKT4.1 Table 28 | "RF_CH 6:0 0000010 R/W Sets the frequency channel" | verified |
+| KT4.14 | CONFIG bit 1 PWR_UP (1 = power up), bit 0 PRIM_RX (0 = PTX), bit 3 EN_CRC, bit 2 CRCO (1 = 2 bytes); 0x0E is powered-up PTX with a 2-byte CRC. | messages(); Radio.can_tx | SKT4.1 Table 28 | "PWR_UP 1 0 R/W 1: POWER UP, 0:POWER DOWN" | verified |
+| KT4.15 | The TX FIFO holds three payloads; FIFO_STATUS bit 4 TX_EMPTY, bit 5 TX_FULL, bit 0 RX_EMPTY. | Radio | SKT4.1 s8.4, Table 28 | "TX three level, 32 byte FIFO" | verified |
+| KT4.16 | W_REGISTER is executable in power down or standby only (so CE is low during register writes). | TASK Timing 5 (CE low at every CSN fall) | SKT4.1 Table 20 | "Executable in power down or standby modes only." | verified |
+| KT4.17 | Power down to standby takes Tpd2stby, 1.5 ms with a crystal of Ls < 30 mH. The judge's radio does not model this wait (it transmits as soon as PWR_UP is set); TASK.md does not ask for it. | report.md | SKT4.1 Table 16 | "There must be a delay of Tpd2stby" | verified, not modelled |
+| KT4.18 | The nrf24l01 decoder reads the first MOSI byte after CSN falls as the command and the first MISO byte as STATUS; it merges W_REGISTER with its data, shows multi-byte registers MSByte first, escapes non-printable payload bytes as \xNN, and warns "excess byte", "missing data bytes", "unknown command", "unknown register". | expect(), decoded() | SKT4.4 | "First MISO byte is always the status register." | verified |
+| KT4.19 | The spi decoder in mode 0 samples MOSI and MISO on SCK rising edges while CS# is low, resets at every CS# edge and warns "CS# was deasserted during this data word!" in its row Other. | STACK, decoded() | SKT4.5 | "mode == 0 and clk == 0:   # Sample on rising clock edge" | verified |
+| KT4.20 | The nRF24L01+ talks to its application controller over SPI. | report.md (role) | SKT4.2 | "supporting a high-speed SPI interface for the application controller" | verified |
+| KT4.21 | The judge's radio pulls IRQ low 250 us (ACK) or 1 ms (no ACK) after CE rises. Not a datasheet figure: the real time is Tstby2a plus air time, ACK wait and retransmits, which depend on settings. | TASK (the judge's radio); RadioPins | none (the judge's choice) | - | unverified (a model choice) |
