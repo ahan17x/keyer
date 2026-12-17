@@ -2230,3 +2230,64 @@ Judge choices with no source (stated as such in TASK.md): SCK 250 kHz
 half period (2 us) before the first rising edge, CS high 2 to 10 us between
 transactions, CS low at most bits x 4 us + 8 us, the first CS fall within
 50 us of reset, SDI setup 50 ns, the host interface.
+
+## Tier 2 order T6: `sipi` (NXP SIPI over lfast)
+
+All fetched 2026-12-17 with curl into `fetch/`. nxp.com answered 404 ("Page
+not available") to curl for every document, so the NXP documents are the
+Internet Archive's unmodified copies (`id_` URLs) of the nxp.com URLs. The
+sha256 prefix is of the file in `fetch/`.
+
+### Sources
+
+| Id | Document | URL | sha256 | Fetched |
+|---|---|---|---|---|
+| SKT6.1 | NXP (Freescale) AN5134 Rev. 0, May 2015, "Introduction to the Zipwire Interface" (cited by both sigrok decoders) | https://web.archive.org/web/20260824201700id_/https://www.nxp.com/docs/en/application-note/AN5134.pdf | 5a6b0fc57a815a9c | fetched 2026-12-17 |
+| SKT6.2 | NXP (Freescale) MPC5746R Reference Manual Rev. 6, 03/2016: ch. 49 Zipwire, ch. 50 SIPI, ch. 51 LFAST | https://web.archive.org/web/20190824051426id_/https://www.nxp.com/docs/en/reference-manual/MPC5746RRM.pdf | 8e7eb195061dcd0c | fetched 2026-12-17 |
+| SKT6.3 | NXP MPC5777C Reference Manual (same SIPI and LFAST text; used to corroborate SKT6.2) | https://web.archive.org/web/20190824020904id_/https://www.nxp.com/docs/en/reference-manual/MPC5777CRM.pdf | 1750c0a01dad0458 | fetched 2026-12-17 |
+| SKT6.4 | Infineon TC27x D-step User's Manual V2.2, 2014-12: ch. 20 HSSL and the HSCT chapter (the decoders' own second reference; Infineon's HSSL/HSCT is the same protocol, AN5134 says the interface is compatible) | https://web.archive.org/web/20231123135718id_/https://hitex.co.uk/fileadmin/uk-files/downloads/ShieldBuddy/tc27xD_um_v2.2.pdf | 9c4bd044faf3fbb6 | fetched 2026-12-17 |
+| SKT6.5 | sigrok decoders `lfast/pd.py` and `sipi/pd.py`, libsigrokdecode 71f4514 (the pinned copy, not fetched) | ~/.cache/keyer-sigrok/71f4514/{lfast,sipi}/pd.py | 5e5ac2c0eba7cd07, 7e366af23c074fa6 | read 2026-12-17 |
+
+Also fetched and not used: MPC5748G RM (no LFAST/SIPI text found; deleted).
+MPC5744P, MPC5775K and MPC5777M RM archive copies were truncated at 1 MiB
+(deleted).
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote (at most 15 words) | Status |
+|---|---|---|---|---|---|
+| KT6.1 | SIPI is the application layer, LFAST the physical layer; SIPI frames ride in LFAST payloads | TASK intro | SKT6.1 p.2, SKT6.2 49.6.1 | "The SIPI message is encapsulated in an LFAST frame" | verified |
+| KT6.2 | Low data rate is 5 Mbit/s (lfast_sysclk / 2 at 10 MHz) or 6.5 Mbit/s (/4) | TASK Rate; judge BAUD | SKT6.2 51.3.1, SKT6.1 Table 8, SKT6.3 | "data rate 6.5 Mbps/5 Mbps (lfast_sysclk ÷ 4 or lfast_sysclk ÷ 2)" | verified |
+| KT6.3 | Fields are sent most significant bit first (header, address, CRC) | TASK Frame; judge Msg.bits | SKT6.2 50.6.2.6, 50.6.2.7; SKT6.4 HSCT | "The address field is 32 bits wide with the MSB transmitted first." | verified |
+| KT6.4 | LFAST sync pattern 1010_1000_0100_1011b = A84Bh, 16 bits | TASK Frame 1; judge SYNC | SKT6.2 51.4; SKT6.1 p.3 | "The LFAST 16bit synchronization sequence = 1010_1000_0100_1011b = A84Bh." | verified |
+| KT6.5 | LFAST header b7..b5 payload size: 001 = 32, 010 = 64, 011 = 96 bits; b0 CTS, 0 = normal mode | TASK Frame 2; judge CMDS | SKT6.2 Table 51-1, Figure 51-3 | "Header - 3 MSB (b7 - b5): Defines the payload size" | verified |
+| KT6.6 | LFAST logical channel 0100b..0111b = Data Channel A..D carry SIPI channels 0..3; SIPI header bits 3..1 use code table II (100b..111b) when SIPI_MCR[CHNSB] = 0 | TASK Frame 2, 3; judge Msg | SKT6.2 Table 50-2, 50-4, MCR | "SIPI channel 0 sends all commands on LFAST channel A" | verified |
+| KT6.7 | SIPI header: bits 15..13 transaction ID, 12..8 command; commands 00h-02h Read 8/16/32 (64-bit frame), 04h-06h Write 8/16/32 with ACK (96), 0Ch Trigger with ACK (32), 12h ID register read request (32), 17h Stream (288) | TASK table; judge CMDS | SKT6.2 Figure 50-9, Table 50-1; SKT6.4 Table 20-2 | "Bits 15 - 13 – Transaction ID Bits 12 - 8 – Command" | verified |
+| KT6.8 | Read request = header + 32-bit address + CRC (64 bits); write = header + address + data + CRC (96); bits 7..4 of the header 0000b, bit 0 0 | TASK table, Frame 3 | SKT6.2 49.6.1, 49.6.2, Figure 50-10 | "A SIPI Read command consists of: 16-bit header, 32-bit read address, 16-bit CRC" | verified |
+| KT6.9 | CRC-16-CCITT x^16 + x^12 + x^5 + 1, seed FFFFh, MSB first, over header and payload, sent MSB first | TASK Frame 3; judge crc16 | SKT6.2 50.6.2.9; SKT6.4 20.2.2.3 | "CRC-16-CCITT syndrome (x16 + x12 + x5 + 1). MSB is sent first" / "seed: 0xFFFF" | verified |
+| KT6.10 | Worked CRC examples: 260Ah 1122_3344h CCDD_EEFFh -> BF7Dh; 420Ch 89AB_CDEFh -> 6B80h; 6C0Eh -> B286h (crc_hqx reproduces all three) | TASK Frame 3; judge selfcheck, rtl_case | SKT6.2 50.6.2.9.1, SKT6.3 | "Header = 260Ah • Address = 1122_3344h • Data = CCDD_EEFFh • CRC = BF7Dh" | verified |
+| KT6.11 | 8 and 16-bit data are copied to fill the 32-bit data field | TASK Frame 3; judge Msg.data32 | SKT6.4 20.2.2.1, Figure 20-5; SKT6.2 50.7.2 (read answer) | "if the data itself is shorter, it is copied several times to fill" | verified |
+| KT6.12 | The bit after the frame selects sleep (1) or normal mode (0); the line is 0 before a start of frame | TASK Frame 4, gap; judge bits, timing | SKT6.2 51.4 Figure 51-3; SKT6.3; SKT6.4 HSCT | "This bit determines entry into Sleep mode (1 = Sleep mode, 0 = normal mode)" | verified; AN5134 (SKT6.1 p.3) says instead "The frame ends with a single '1' stop bit": the reference manuals and the decoder win |
+| KT6.13 | A frame starts on a rising edge; at least one 0 between frames | TASK Frame 1 | SKT6.4 HSCT phase selection | "the sync pattern starts with 1, so a new frame always starts on the rising edge" | verified |
+| KT6.14 | Data within a frame is synchronous (one bit clock from sync to end) | TASK Rate (exact grid) | SKT6.1 p.3 | "Data within the frame is synchronous." | verified |
+| KT6.15 | A Read Answer is header + 32-bit data + CRC (64 bits); sigrok's `sipi` expects 4 address + 4 data bytes for it and fails on a 64-bit frame | report (role) | SKT6.2 49.6.1; SKT6.5 sipi command_codes | "A SIPI Read response consists of: 16-bit header, 32-bit read data, 16-bit CRC" | verified (source and decoder read) |
+| KT6.16 | Zipwire is LVDS: one pair for transmit, one for receive, plus a reference clock; sigrok reads TXP alone | TASK Pin | SKT6.1 p.2; SKT6.5 lfast docstring | "uses a single pair of LVDS signals for data transmission" | verified |
+| KT6.17 | An initiator sends command frames, a target answers | TASK intro, report | SKT6.2 50.2; SKT6.4 20.2 | "An instance of SIPI can act as initiator, or target or both." | verified |
+
+### Decoder behaviour (SKT6.5, and runs of sigrok-cli 0.7.2 on the judge's waveform)
+
+- `lfast` takes the first interval after the first edge as the bit time and
+  rounds every later interval against it (`bit_count = round((es - ss) / bit_len)`);
+  a first sync bit one cycle long or short at 50 MHz breaks the frame (tried).
+- In its header state it waits at most `int(9.4 * bit_len)` for an edge, then
+  resets: a run longer than 9 bits from the LFAST header into the payload
+  loses the frame (tried: Read 8 bits, TAG 0, channel 0 gives "Wrong Sync
+  Value"). The judge's messages avoid it (`decoder_safe`).
+- After the payload it needs up to 8 bit times of 0 before the next rising
+  edge (its timeout path); a gap of 7 failed and 8 passed on a frame with CRC
+  low byte 00h (tried). TASK.md asks for 16.
+- The bit after the payload is shown as "No LVDS sleep mode request" (0) or
+  "LVDS sleep mode request" (1); neither is a warning, so the judge counts a
+  sleep request as a problem itself.
+- `sipi` checks the CRC with `crc_hqx(bytes, 0xFFFF)` and warns on reserved
+  header bits, a wrong length ("CRC incomplete or missing") and a mismatch.
