@@ -3540,3 +3540,50 @@ Fetched with plain curl (no changed headers) on 2026-12-17 into `fetch/`. Text e
 - The model does not enforce KT33.15; the timing check does.
 
 No fact used is unverified.
+
+## Tier 2 order T34: `rtc8564` (Epson RTC-8564 over i2c)
+
+All fetched 2026-12-17 with plain curl into `fetch/` (no changed headers, no
+terms accepted). Quotes are from the text `pdftotext -layout` makes of each
+PDF.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT34.1 | Epson, Application Manual, Real Time Clock Module RTC-8564JE/NB, ETM11E-05 (marked Preliminary) | <https://download.epsondevice.com/td/pdf/app/RTC-8564JE_en.pdf> | `969f05f5…` | fetched 2026-12-17 |
+| SKT34.2 | Epson, RTC-8564JE product brief | <https://download.epsondevice.com/td/pdf/brief/RTC-8564JE_en.pdf> | `8eae4e56…` | fetched 2026-12-17 |
+| SKT34.3 | Epson, RTC-8564JE product page (links SKT34.1 and SKT34.2); `www5.epsondevice.com/en/products/rtc/rtc8564je.html` redirects here | <https://www.epsondevice.com/crystal/en/products/rtc/rtc8564je.html> | `3086a522…` | fetched 2026-12-17 |
+| SKT34.4 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021: the same file as docs/FACTS.md S8 (same sha256) | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f…` | fetched 2026-12-17 |
+| SKT34.5 | sigrok `rtc8564/pd.py` and `i2c/pd.py` at the pinned commit 71f4514 (`~/.cache/keyer-sigrok/71f4514/`). The decoder cites no datasheet URL | local, pinned | `298985e5…` (rtc8564), `b6899137…` (i2c) | read 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT34.1 | The RTC's 7-bit slave address is 1010001 (0x51): 0xA2 with the write bit, 0xA3 with the read bit | TASK.md role; judge `ADDR` | SKT34.1 13.6.5; SKT34.2 | "This RTC's slave address is [1010001]." | verified |
+| KT34.2 | A slave answers only when the received slave address matches its own | TASK.md rule 4; judge `extras()`, `check_drive` | SKT34.1 13.6.5 | "responds to this communication only when the specified slave address it has received matches" | verified |
+| KT34.3 | Register write: S, address+W, ACK, register address, ACK, data, ACK (repeated, address auto-incremented), P | TASK.md bus; judge `build` ("w") | SKT34.1 13.6.6 1) | "CPU transfers write data to the address specified at (4) above." | verified |
+| KT34.4 | Register read: S, address+W, register address, Sr (no P), address+R, then data from the RTC; the master ACKs each byte, sends "1" (NACK) after the last, then P | TASK.md bus; judge `build` ("r") | SKT34.1 13.6.6 2) | "CPU transfers RESTART condition [Sr] (in which case, CPU does not transfer a STOP" | verified |
+| KT34.5 | After the master's NACK the transmitter keeps SDA released and waits for a STOP | TASK.md bus | SKT34.1 13.6.4 2) | "the transmitter continues to release the SDA and awaits a STOP condition" | verified |
+| KT34.6 | The register address auto-increments on writes and reads; after 0Fh it goes to 00h | TASK.md outbox; judge `outbox_of`, `extras()` | SKT34.1 13.6.4 1) | "After address Fh, incrementation goes to address 0h." | verified |
+| KT34.7 | 16 registers 00h-0Fh: Control 1, Control 2, Seconds (bit 7 VL), Minutes, Hours, Days, Weekdays, Months/Century (bit 7 C), Years, four alarm registers, CLKOUT frequency, Timer control, Timer; time values in BCD | TASK.md; judge `_reg_bits` (as the decoder shows them) | SKT34.1 12.2, 13.1.3 | "The data format is BCD format." | verified |
+| KT34.8 | Bits marked x in the register table read back undefined | TASK.md (why Keyer returns the host's bytes unchanged and the judge sends any byte) | SKT34.1 12.2 note 5 | "read-only bits whose value when read is undefined" | verified |
+| KT34.9 | SCL is an input of the RTC; SDA is bidirectional and an N-channel open drain when it outputs | TASK.md pins, rule 3 | SKT34.1 3.2 | "Since the SDA pin is an N-ch open drain pin during output" | verified |
+| KT34.10 | The RTC-8564's I2C interface runs at up to 400 kHz (fSCL max 400 kHz, no minimum given) | TASK.md rate; report.md | SKT34.1 page 1 and 8.2 | "Interface type : 400kHz two-wire I2C-bus interface" | verified |
+| KT34.11 | I2C Standard-mode runs at up to 100 kbit/s (fSCL 0 to 100 kHz) | TASK.md rate; judge `PROFILES` | SKT34.4 section 1, Table 11 | "up to 100 kbit/s in the Standard-mode" | verified |
+| KT34.12 | Standard-mode minima: tLOW 4.7 us, tHIGH 4.0 us, tHD;STA 4.0 us, tSU;STA 4.7 us, tSU;STO 4.0 us, tBUF 4.7 us, tSU;DAT 250 ns, tHD;DAT 0 | TASK.md master timing; judge `PROFILES` (profile B is these minima, tHIGH raised to keep 100 kHz) | SKT34.4 Table 11 | "tLOW LOW period of the SCL clock 4.7" | verified |
+| KT34.13 | Standard-mode tVD;DAT and tVD;ACK are at most 3.45 us, measured from SCL low to SDA output | TASK.md rule 2; judge `TVD`, `check_drive` | SKT34.4 Table 11 and notes 10, 11 | "tVD;DAT = time for data signal from SCL LOW to SDA output" | verified |
+| KT34.14 | SDA may change only while SCL is low; a change while SCL is high is a START or STOP | TASK.md rule 2; judge `check_drive` | SKT34.4 3.1.3; SKT34.1 13.6.4 | "can only change when the clock signal on the SCL line is LOW" | verified |
+| KT34.15 | START: SDA falls while SCL is high. STOP: SDA rises while SCL is high. A repeated START is a START before the STOP | TASK.md bus | SKT34.1 13.6.3 | "The SDA level changes from high to low while SCL is at high level." | verified |
+| KT34.16 | Acknowledge: after the eighth clock's falling edge the transmitter releases SDA and the receiver pulls it low; it is released at the ninth clock's fall | TASK.md bus; judge `Bus.write_byte`, `Bus.read_byte` | SKT34.1 13.6.4 2) | "the receiver sets the SDA line to low (= acknowledge) level" | verified |
+| KT34.17 | The RTC-8564's data hold time tHD;DAT is at least 0 ns | TASK.md rule 2 (Keyer's change comes after the SCL fall) | SKT34.1 8.2 | "Data hold time tHD; DAT 0 ns" | verified |
+| KT34.18 | Bytes go most significant bit first, eight bits then the acknowledge | TASK.md bus | SKT34.4 3.1.5 | "Data is transferred with the Most Significant Bit (MSB) first" | verified |
+| KT34.19 | A device that does not stretch SCL meets tSU;DAT by meeting tVD | report.md (why the judge measures only tVD) | SKT34.4 Table 11 note 4 | "automatically be the case if the device does not stretch the LOW period" | verified |
+| KT34.20 | `rtc8564` decodes a read only as S, address write, register, Sr, address read; it does not check the slave address; it has handlers for registers 0x00 to 0x0F only (a byte at 0x10 raises in the decoder); its date/time line uses the last value seen of each field, -1 before any | TASK.md "what the judge does"; judge `transactions()`, `expected()` | SKT34.5 `rtc8564/pd.py` | "TODO: We should only handle packets to the RTC slave (0xa2/0xa3)." | verified (pinned code) |
+| KT34.21 | `i2c` reports ACK and NACK as annotations, not warnings; it warns only on an unhandled address byte | judge `decoded` (the ACK/NACK texts are compared) | SKT34.5 `i2c/pd.py` | "cmd = 'ACK' if value == 0 else 'NACK'" | verified (pinned code) |
+
+Not used: the bus timeout (a transaction longer than 1 s is dropped,
+SKT34.1 13.6.3; every judged transaction is under 1 ms), the STOP bit, the
+alarm and timer functions, CLKOUT and /INT. Keyer does not keep time: the
+host supplies every byte the master reads.

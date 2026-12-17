@@ -128,7 +128,7 @@ one.
 | T31 | 11 | `atsha204a` | `i2c` | pass |  | tools/judges/test_judge_atsha204a.py (13 tests) | 60 and 50 MHz; RTL 12 MHz | 165 / 165 | I2C Standard-mode, about 95 kHz; CRC-16 in firmware | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T32 | 37 | `mxc6225xu` | `i2c` | pass |  | tools/judges/test_judge_mxc6225xu.py (10 tests; device facts mostly unverified) | 60 and 50 MHz | 82 / 82 | I2C Standard-mode, 100 kHz | 6 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T33 | 23 | `enc28j60` | `spi` | pass |  | tools/judges/test_judge_enc28j60.py (10 tests; reads judged in simulation only) | 60 and 50 MHz; RTL 6 MHz | 112 / 112 | SPI mode 0, SCK 1 MHz (100 kHz in the RTL and bench case) | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T34 | 49 | `rtc8564` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T34 | 49 | `rtc8564` | `i2c` | pass |  | tools/judges/test_judge_rtc8564.py (14 tests) | 60 and 50 MHz | 62 / 62 | I2C Standard-mode, 100 kHz | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T35 | 60 | `xfp` | `i2c` |  |  |  |  |  |  |  |  |  |
 | T36 | 56 | `tca6408a` | `i2c` |  |  |  |  |  |  |  |  |  |
 | T37 | 57 | `usb_packet` | `usb_signalling` |  |  |  |  |  |  |  |  |  |
