@@ -1592,6 +1592,50 @@ is as primary as this protocol gets.
 | K37.14 | Clock tolerance: each period 500 ns +- 10 %, each frame 10 us +- 1 %, each phase at least 150 ns | TASK tolerances; judge `PERIOD_TOL`, `FRAME_TOL`, `PHASE_MIN_NS` | none (neither source gives a tolerance or a duty cycle) | - | unverified (the sheet's own choice) |
 | K37.15 | A clock slower than 2 MHz (the bench run's 250 kHz) | rtl_case at 50 MHz only | none | - | unverified (a bench-only deviation, so the 1 MS/s analyser can record it) |
 
+## Order 38: `morse` (International Morse code)
+
+Fetched 2026-12-16 into `fetch/` with curl. The writer does not get this
+file; TASK.md states each fact it cites.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK38.1 | Recommendation ITU-R M.1677-1 (10/2009), International Morse code (PDF, 1456560 bytes; text extracted with pdftotext to `fetch/itu.txt`) | https://www.itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.1677-1-200910-I!!PDF-E.pdf | a3eab8884c24200f | fetched 2026-12-16 |
+| SK38.2 | sigrok `morse` decoder, `decoders/morse/pd.py` at the pinned commit 71f4514 (GitHub mirror of libsigrokdecode; byte-identical to `~/.cache/keyer-sigrok/71f4514/morse/pd.py`; sigrok.org's gitweb refused the fetch) | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/morse/pd.py | d669f168fcdecb4c | fetched 2026-12-16 |
+| SK38.3 | Wikipedia, "Morse code" (the decoder's own reference in `__init__.py`; secondary, not a standard) | https://en.wikipedia.org/wiki/Morse_code | 7cee2fb0629c5032 | fetched 2026-12-16 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K38.1 | The letters a to z and their signals (Annex 1, 1.1.1), as in the table of TASK.md | TASK.md code table; judge `CODE` | SK38.1 p. 2 | "the written characters that may be used and the corresponding Morse code signals" | verified |
+| K38.2 | The figures 1 to 0 and their signals (1.1.2) | TASK.md code table; judge `CODE` | SK38.1 p. 2 | "1.1.2 Figures" ... "1 .−−−−" ... "0 −−−−−" | verified |
+| K38.3 | Punctuation (1.1.3): . .-.-.-, , --..--, : ---..., ? ..--.., ' .----., - -....-, / -..-., ( -.--., ) -.--.-, " .-..-., = -...-, + .-.-., @ .--.-. | TASK.md code table; judge `CODE` | SK38.1 p. 3 | "Commercial at [@] .– – .– ." | verified |
+| K38.4 | A dash is three dots long | TASK.md timing; judge `plan`, `timing_problems` | SK38.1 2.1 | "A dash is equal to three dots." | verified |
+| K38.5 | The space between the elements of one character is one dot | TASK.md timing; judge `plan` | SK38.1 2.2 | "The space between the signals forming the same letter is equal to one dot." | verified |
+| K38.6 | The space between two characters is three dots | TASK.md timing; judge `plan` | SK38.1 2.3 | "The space between two letters is equal to three dots." | verified |
+| K38.7 | The space between two words is seven dots | TASK.md timing; judge `plan` | SK38.1 2.4 | "The space between two words is equal to seven dots." | verified |
+| K38.8 | Words per minute by the standard word PARIS: 50 units a word, so a unit is 1200/WPM ms (60 ms at 20 WPM) | TASK.md speed; judge `unit_ns` | SK38.3 (secondary) | "the dit length at 20 WPM is 60 milliseconds" | **unverified** (no primary standard found: SK38.1 defines no speed) |
+| K38.9 | Rec. ITU-R M.1677-1 gives the ratios only: no speed, no definition of a word per minute, no tolerance | TASK.md speed and tolerances (the 1 % and 0.5 ms are the judge's) | SK38.1 section 2 (read whole) | "2 Spacing and length of the signals" | verified (by absence) |
+| K38.10 | The decoder has one channel `data` and one option `timeunit` (seconds, default 0.1); a high level is a mark (its symbols (1, 1) and (1, 3)) | TASK.md line, judge `decoded` | SK38.2 | "{'id': 'timeunit', 'desc': 'Time unit (guess)', 'default': 0.1}," | verified |
+| K38.11 | The decoder starts at the first rising edge; everything before it is ignored | TASK.md reset paragraph | SK38.2 `decode_symbols` | "self.wait({0: 'r'})" | verified |
+| K38.12 | Each interval between edges is rounded to whole units; only marks of 1 or 3 and spaces of 1, 3 or 7 are accepted; any other is annotated "!! ... !!" on the Units row and dropped | TASK.md gaps; judge `decoded` (problems) | SK38.2 `symbols`, `decode_symbols` | "self.put(prevtime, curtime, self.out_ann, [1, ['!! {:.1f}*{:.3g} !!'" | verified |
+| K38.13 | With no edge for 5 units the decoder closes the current word (a timeout); a word is only shown then | TASK.md end of text; judge `TAIL_UNITS` | SK38.2 `decode_symbols` | "{'skip': int(5 * self.samplerate * timeunit)}" | verified |
+| K38.14 | The decoder adapts its unit to the line, 20 % of the error per interval that is near a whole unit | report.md (why the judge's own timing check exists) | SK38.2 | "timeunit += (thisunit - timeunit) * 0.2 * max(0, 1 - 2*error)" | verified |
+| K38.15 | The decoder shows letters in lower case, the apostrophe as ’ and the inverted commas as “ ” | TASK.md judge section; judge `SHOWN` | SK38.2 `alphabet` | "'.----.':   '’'," | verified |
+
+### Measured on the judge's own waveform (sigrok-cli with the pinned decoders, 2026-12-16)
+
+Not facts from a source; recorded so the sheet's warnings can be checked.
+
+- With `timeunit` at the nominal unit, a waveform whose unit is 0.97 to 1.2 times nominal decodes cleanly; 0.75 and 1.3 times give "!!" and wrong letters. The judge's 1 % / 0.5 ms limit is far inside this.
+- A word gap of 8, 9, 11, 12, 17 or 37 units gives one "!!" (the words still read right); one of exactly 10 units loses the next mark's rising edge (the 5-unit timeout and the edge fall together, and the decoder drops the edge), so "cd" reads "rd".
+- A letter gap of 4 units merges the two letters into one unknown sign; 5 or 6 splits the word.
+- A one-cycle high pulse at cycle 1 (20 us at 50 kHz) reads as a dot joined to the first character ("paris" read as "..--.aris").
+- A long low lead-in before the first mark (3 s) decodes cleanly.
+- The last word is shown only if the recording runs more than 5 units past the last falling edge (4.9 units: lost; 5.2: shown).
+
 ## Order 39: `stepper_motor` (STEP/DIR driver inputs)
 
 All copies are in `fetch/` (PDFs also as `pdftotext -layout` text).

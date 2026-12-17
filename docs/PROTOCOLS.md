@@ -71,7 +71,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 35 | 28 | `qi` | pass |  | tools/judges/test_judge_qi.py (14 tests) | 60 and 50 MHz; 1 MHz long packets and RTL | 76 / 76 | 2 kbit/s differential bi-phase (2 kHz +-4 %) | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 36 | 26 | `ook` | pass |  | tools/judges/test_judge_ook.py (9 tests) | 60 and 50 MHz; RTL and bench 250 kHz | 65 / 65 | 1024 bit/s Manchester (Oregon Scientific v3.0) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 37 | 45 | `xy2-100` | pass |  | tools/judges/test_judge_xy2_100.py (11 tests) | 60 and 50 MHz; bench XY clock 250 kHz | 100 / 100 | 2 MHz clock, 20-bit frames every 10 us | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 38 | 24 | `morse` |  |  |  |  |  |  |  |  |  |
+| 38 | 24 | `morse` | pass |  | tools/judges/test_judge_morse.py (25 tests) | 60 and 50 MHz (one character); 250 and 100 kHz text; RTL 50 kHz | 126 / 126 | 5 to 60 WPM (a unit of 240 to 20 ms; 20 WPM by default) | 9 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 39 | 38 | `stepper_motor` | pass |  | tools/judges/test_judge_stepper_motor.py (13 tests) | 60 and 50 MHz | 65 / 65 | steps up to 250 kHz (P = 4 us), periods to 65.535 ms | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 40 | 11 | `em4305` |  |  |  |  |  |  |  |  |  |
 | 41 | 19 | `lfast` |  |  |  |  |  |  |  |  |  |
