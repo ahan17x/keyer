@@ -3446,3 +3446,49 @@ The decoder cites no reference document of its own.
 | KT31.28 | `atsha204a` shows an answer's data only if the write before it had word address 3; a read STOP (even with no bytes) resets that, so a NACK-polled read loses the answer's annotations | TASK step 4 ("Do not poll"); judge `expected` (the wake block shows only its count) | SKT31.4 `atsha204a/pd.py` `decode`, `output_rx_bytes` | "self.waddr = -1" (after every read STOP) | verified (code) |
 | KT31.29 | `atsha204a` ignores a write transfer with no data bytes (its comment: wakeup) and raises on an unknown opcode, word address or zone, so the judge sends only table values | judge `messages`, `expected` | SKT31.4 `atsha204a/pd.py` `output_tx_bytes`, `put_param1` | "if len(b) < 1: # Ignore wakeup." | verified (code) |
 | KT31.30 | `i2c` waits only for SCL rises while it collects an address byte, so a START or STOP inside it is not seen: a bare SDA-low wake pulse would desynchronise it | TASK step 1 | SKT31.4 `i2c/pd.py` `decode` (repository FACTS M46) | "# Wait for a data bit: SCL = rising." | verified (code) |
+
+## Tier 2 order T32: `mxc6225xu` (MEMSIC MXC6225XU over i2c)
+
+Fetched 2026-12-17 with plain curl into `fetch/`. Quotes are held to the few
+words that carry the fact; the section or page finds the rest.
+
+**The MXC6225XU's own datasheet could not be fetched.** memsic.com no longer
+lists the part (its thermal-accelerometer pages, SKT32.5, name MXC4005XC,
+MXC6232xG, MXC6235xQ, MXC6244AU, MXC6655XA, MXC6855XU), guessed paths under
+`/userfiles/files/Datasheets/Accelerometer-Datasheets/` answer 404, and the
+Internet Archive's index of memsic.com (prefixes `/userfiles/`,
+`/data/products/`, `/data/pdfs/`, `/products/`, `/uploadfiles/`,
+`/Public/Uploads/`) holds no URL with "6225XU" in it. The decoder cites no
+URL. Two MEMSIC datasheets of the same family were fetched from the
+Archive's unmodified (`id_`) copies instead: MXC622xXC (which covers the
+MxC6225XC) and MXC6226XU. Every device fact below rests on them or on the
+decoder, and is `unverified` for the MXC6225XU itself.
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKT32.1 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021 (the repository's FACTS S8, same file) | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f…` | 2026-12-17 |
+| SKT32.2 | MEMSIC MXC622xXC datasheet, Rev A, 8/19/2011 (covers MXC6220XC to MXC6227XC, the MxC6225XC among them) | <https://web.archive.org/web/20150807052801id_/http://www.memsic.com:80/userfiles/files/Datasheets/Accelerometer-Datasheets/MXC622xXC-Rev-A_Data_Sheet.pdf> | `2a8f3432…` | 2026-12-17 |
+| SKT32.3 | MEMSIC MXC6226XU datasheet, rev 1.2 (the "DTOS") | <https://web.archive.org/web/20130612033820id_/http://www.memsic.com/userfiles/files/Datasheets/Accelerometer-Datasheets/mxc6226xu-rev-1_2.pdf> | `9f3598ac…` | 2026-12-17 |
+| SKT32.4 | sigrok decoders at the pinned commit 71f4514: `mxc6225xu/__init__.py`, `mxc6225xu/pd.py`, `i2c/pd.py` | `~/.cache/keyer-sigrok/71f4514/` (scripts/sigrok_decoders.sh) | `51ea798b…`, `953c21a4…`, `b6899137…` | read 2026-12-17 |
+| SKT32.5 | memsic.com thermal-accelerometer pages (`/thermal-accelerometer`, `-71`, `-77` to `-80`, `-88`): no MXC6225XU | <https://www.memsic.com/thermal-accelerometer> | `1d608bf9…` (index page) | 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote | status |
+|---|---|---|---|---|---|
+| KT32.1 | I2C Standard-mode: up to 100 kbit/s, fSCL 0 to 100 kHz | TASK rate; judge `T_HALF` | SKT32.1 §3.1.1, Table 11 | "up to 100 kbit/s in the Standard-mode" | verified |
+| KT32.2 | Standard-mode minima: tLOW 4.7 us, tHIGH 4.0 us, tHD;STA 4.0 us, tSU;STA 4.7 us, tSU;STO 4.0 us, tBUF 4.7 us, tSU;DAT 250 ns | TASK master timing; judge `plan()` (every figure at or above) | SKT32.1 Table 11 | "tLOW LOW period of the SCL clock 4.7" | verified |
+| KT32.3 | Standard-mode data valid time tVD;DAT and acknowledge valid time tVD;ACK at most 3.45 us, measured from SCL LOW to SDA output; data hold tHD;DAT minimum 0 | TASK timing rule; judge `T_VD`, `timing_faults` | SKT32.1 Table 11 and notes [10], [11] | "time for data signal from SCL LOW to SDA output" | verified |
+| KT32.4 | The MXC6225's address is 0x2A in 8-bit form (address byte with R/W = 0), 0x15 as a 7-bit address: the decoder says 0x2a; MEMSIC's table lists "MxC6225XC 2Ah" beside MXC6226XC 2Ch, and the MXC6226XU sheet gives that part's 7-bit address as 0010110b (0x16 = 0x2C / 2) | TASK address; judge `ADDR` | SKT32.4 `__init__.py`; SKT32.2 address table; SKT32.3 | "Its I²C slave address is 0x2a." | unverified for the MXC6225XU (verified for the MxC6225XC, SKT32.2) |
+| KT32.5 | I2C framing: START is SDA falling while SCL is high, STOP is SDA rising while SCL is high; SDA stable while SCL high; 8-bit bytes, MSB first, each followed by an acknowledge on a ninth clock (receiver pulls SDA low; SDA high is NACK); address byte = 7-bit address and R/W (0 write, 1 read) | TASK bus; judge `symbols()` | SKT32.1 §3.1.3 to §3.1.6, §3.1.10 | "A HIGH to LOW transition on the SDA line while SCL is HIGH" | verified |
+| KT32.6 | The device is a slave only: SCL is always an input (it does not stretch the clock); SDA is an input and an open-drain output | TASK pins (SCL on an input pin, SDA open drain) | SKT32.2 and SKT32.3, I2C Interface | "only operates as a slave device, the SCL pin is always an input" | unverified for the MXC6225XU (verified for the MXC622xXC and MXC6226XU) |
+| KT32.7 | Register pointer: the byte after the write address is loaded into the address counter; bytes written go to the register it points to; the counter increments after each byte written or read | TASK registers; judge reads of 1 to 3 bytes | SKT32.2, SKT32.3 I2C Interface | "The address counter is incremented after the transmission of each byte." | unverified for the MXC6225XU |
+| KT32.8 | A read: START, address with R/W = 0, register pointer, repeated START, address with R/W = 1, data from the device; the master NACKs the last byte and the slave releases SDA for the STOP | TASK traffic; judge `symbols()` | SKT32.2, SKT32.3 I2C Interface; SKT32.1 §3.1.6 | "the master repeats the START condition and re-transmits the" address | unverified for the MXC6225XU (verified as I2C, SKT32.1) |
+| KT32.9 | Registers as the decoder reads them: 0x00 XOUT, 0x01 YOUT, 0x02 STATUS, 0x03 DETECTION (write only). MEMSIC's MXC622xXC and MXC6226XU sheets put DETECTION at $04 and CHIP_ID at $08; the judge follows the decoder | TASK registers; judge `expected()` | SKT32.4 `pd.py` (`handle_reg_0x00` to `handle_reg_0x03`); SKT32.2, SKT32.3 register summary | "Note: This is a write-only register." | unverified for the MXC6225XU (the decoder's map; MEMSIC siblings differ) |
+| KT32.10 | STATUS bits: 7 INT, 6:5 SH[1:0], 4 TILT, 3:2 ORI[1:0], 1:0 OR[1:0]. DETECTION bits: 7 PD, 6 SHM, 5:4 SHTH[1:0], 3:2 SHC[1:0], 1:0 ORC[1:0] | judge `mxc_value()` | SKT32.4 `pd.py`; SKT32.2, SKT32.3 register tables | "INT SH[1] SH[0] TILT ORI[1] ORI[0] OR[1] OR[0]" | verified as the decoder's and MEMSIC's layout; unverified for the MXC6225XU |
+| KT32.11 | INT (STATUS bit 7) is cleared by a read of STATUS | TASK registers; judge `expected()` | SKT32.2, SKT32.3 STATUS | "The INT bit is cleared by a microprocessor read of the STATUS register." | unverified for the MXC6225XU |
+| KT32.12 | PD = 1 powers the device down; the judge writes DETECTION with PD = 0 only | TASK traffic | SKT32.2, SKT32.3 DETECTION | "PD = 1 powers down" | unverified for the MXC6225XU |
+| KT32.13 | What `mxc6225xu` decodes: only after START, ADDRESS WRITE, DATA WRITE (the pointer), then DATA WRITEs (a write) or START REPEAT, ADDRESS READ, DATA READs (a read); it ignores the address value and ACK/NACK; a register past 0x03 has no handler (a Python exception); DETECTION's annotation omits PD (the PD line is overwritten); STATUS and DETECTION annotations span several lines | TASK traffic (repeated START only, registers 0x00 to 0x03); judge `decode()` and `expected()` | SKT32.4 `mxc6225xu/pd.py` | "TODO: We should only handle packets to the slave(?)" | verified (read from the pinned source) |
+| KT32.14 | What `i2c` decodes: samples SDA at SCL rising; shows the 7-bit address by default (`address_format` shifted); annotation rows Bits, Address/data, Warnings | judge `decoded()` | SKT32.4 `i2c/pd.py` | "'default': 'shifted'" | verified (read from the pinned source) |

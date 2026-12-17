@@ -126,7 +126,7 @@ one.
 | T29 | 12 | `avr_isp` | `spi` | pass |  | tools/judges/test_judge_avr_isp.py (11 tests; MISO limit 1 us, see log) | 60 and 50 MHz | 49 / 49 | SCK 125 kHz, SPI mode 0 | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T30 | 10 | `arm_tpiu` | `uart` | pass |  | tools/judges/test_judge_arm_tpiu.py (11 tests) | 60 and 50 MHz; RTL 30 MHz | 151 / 151 | SWO UART 115200 baud 8N1 | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T31 | 11 | `atsha204a` | `i2c` | pass |  | tools/judges/test_judge_atsha204a.py (13 tests) | 60 and 50 MHz; RTL 12 MHz | 165 / 165 | I2C Standard-mode, about 95 kHz; CRC-16 in firmware | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T32 | 37 | `mxc6225xu` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T32 | 37 | `mxc6225xu` | `i2c` | pass |  | tools/judges/test_judge_mxc6225xu.py (10 tests; device facts mostly unverified) | 60 and 50 MHz | 82 / 82 | I2C Standard-mode, 100 kHz | 6 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T33 | 23 | `enc28j60` | `spi` |  |  |  |  |  |  |  |  |  |
 | T34 | 49 | `rtc8564` | `i2c` |  |  |  |  |  |  |  |  |  |
 | T35 | 60 | `xfp` | `i2c` |  |  |  |  |  |  |  |  |  |
