@@ -82,7 +82,8 @@ def _make(modname):
         # protocols; the wire timing stays real since the firmware derives it
         # from CLK_HZ)
         case = mod.rtl_case(getattr(mod, "RTL_CLK_HZ", pj.CLOCKS[0]))
-        words, _, _ = pj.assemble(pj.fw_path(case["fw"]), case["clk_hz"], case.get("symbols"))
+        words, _, _ = pj.assemble(pj.fw_path(case["fw"]), case["clk_hz"], case.get("symbols"),
+                                  case.get("max_words", 256))   # 512: tile 0 of keyer-s1
         used = max(i for i, w in enumerate(words) if w) + 1
         rec = Recorder(case["clk_hz"])
         models = [rec] + [Adapt(f, rec) for f in case["models"]]
