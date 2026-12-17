@@ -114,7 +114,7 @@ one.
 | T17 | 55 | `st25r39xx_spi` | `spi` | pass |  | tools/judges/test_judge_st25r39xx_spi.py (12 tests) | 60 and 50 MHz | 54 / 54 | SPI mode 1, SCLK 250 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T18 | 59 | `x2444m` | `spi` | pass |  | tools/judges/test_judge_x2444m.py (13 tests) | 60 and 50 MHz | 75 / 75 | SK 250 kHz (the chip allows 1 MHz); 5 ms wait after STO | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T19 | 13 | `cc1101` | `spi` | pass |  | tools/judges/test_judge_cc1101.py (9 tests) | 60 and 50 MHz | 36 / 36 | SPI mode 0, SCLK about 238 kHz (limit 250 kHz) | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T20 | 45 | `pca9571` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T20 | 45 | `pca9571` | `i2c` | pass |  | tools/judges/test_judge_pca9571.py (13 tests; decoder through the FB-015 shim) | 60 and 50 MHz | 56 / 56 | I2C Standard-mode, 100 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T21 | 28 | `lm75` | `i2c` | pass |  | tools/judges/test_judge_lm75.py (23 tests; temperature reads only, see log) | 60 and 50 MHz | 37 / 37 | I2C 100 kHz and 400 kHz | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T22 | 1 | `ad5626` | `spi` |  |  |  |  |  |  |  |  |  |
 | T23 | 50 | `sbus_futaba` | `uart` |  |  |  |  |  |  |  |  |  |
