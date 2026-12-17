@@ -52,6 +52,112 @@ Targets:  first five 12-19; pool attempted 12-30; 70 own firmware 01-10
 Blockers: none (FPGA runs need Ahan at the bench: BENCH.md 7)
 ```
 
+## Standing rules (they hold for every session on this work)
+
+From the firmware session's brief and Ahan's answers (2026-12-16); the
+decisions behind them are F-001 to F-010 in `docs/FACTORY_LOG.md`.
+
+- **Scope.** Close the protocol gap with firmware only, without lowering
+  what counts as a pass. Work in the worktree `.claude/worktrees/fw` on
+  branch `fw`. Another session owns the hardware: never touch `src/`,
+  `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
+  read other entrants' code.
+- **Your files.** Decisions `F-NNN` (next F-011), bugs `FB-NNN` (next
+  FB-017) and the dated worklog go in `docs/FACTORY_LOG.md`. External
+  facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
+  CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,
+  `docs/catalogue.md`, `docs/heldout.md`'s rows, BENCH.md's catalogue
+  wiring (F-007), `fw/` catalogue firmware, `tools/judges/`,
+  `tools/proto_judge.py`, `tools/protomodels_*.py` of the first five,
+  `test/test_catalogue.py`, `scripts/factory_sandbox.sh`,
+  `scripts/factory/`. Never append to `DECISIONS.md`, `BUGS.md`,
+  `WORKLOG.md` or `FACTS.md`.
+- **Blind writing.** One fresh subagent per protocol writes the firmware.
+  It reads only its sandbox: `TASK.md`, `isa.md`, `SERIALIZER.md`,
+  `CAPTURE.md` (the chip's manual, F-002), the assembler and the
+  simulator. Never `SEMANTICS.md`, `fw/`, other protocols' work, sigrok,
+  decoders, judges or the network. The sandbox logs its simulator runs;
+  PROTOCOLS.md records the count.
+- **Hidden judge.** Another fresh subagent, the judge writer, writes
+  `TASK.md`, the judge and the facts from fetched primary sources; it
+  writes no firmware and reads no other judge and no `fw/`. The writer
+  never sees the judge. A pass needs all of: sigrok's decoder (every
+  layer, for tier 2) decodes exactly what was sent, with no warning; the
+  timing the decoder does not check meets TASK.md; a deliberately broken
+  copy does not decode the same; the firmware assembles at 60 and 50 MHz
+  with `--check-timing` at 0 faults and no LATE, UNBOUNDED or LIMIT line
+  (FB-007), in at most 256 words; `tools/test_keytiming.py -k <id>` passes;
+  the RTL lockstep run of the judge's `rtl_case` passes. Receivers are
+  judged against the judge's own stimulus or a transmitter on another core.
+- **Hand-ins.** Up to three. A failing hand-in goes back to the same writer
+  with only the failing check's name and message. Before that, rule out the
+  judge: a judge or harness fault is an FB bug, fixed and re-judged on the
+  same hand-in, and it does not count as a hand-in. After a third fail the
+  last hand-in goes in `fw/fail/<id>.s` with its judge marked xfail.
+  Record every hand-in, pass or fail, with the reason.
+- **Interrupted agents.** A writer or judge writer stopped before it
+  answers is not a hand-in and not a fail. Record it in FACTORY_LOG as
+  interrupted, keep nothing it wrote, and start a fresh one next session.
+- **Fail reasons** (F-004): one per fail, from `memory`, `rate`, `crc`,
+  `coding`, `pins`, `judge`, `other`, kept in the tally at the top.
+- **Slow protocols** (F-005) may be judged at a lower `CLK_HZ` in
+  simulation, with the real wire timing; PROTOCOLS.md says which clock.
+- **Sources.** Fetch with plain curl. Accept no terms, create no account,
+  skip pages behind a bot check, and never change the user agent or a
+  header to get past a refusal; use the Internet Archive's unmodified copy
+  or another source. A fact with no fetched source is `unverified` where
+  it is used.
+- **Pace.** At most two subagents at once: while protocol k's writer
+  works, protocol k+1's judge writer runs. Never stop to ask: put a
+  question below under "Questions for Ahan" with the default taken, and
+  go on. Stop only on a usage limit, with this file current.
+- **Commits and merging.** One commit per protocol, no AI attribution,
+  never rewrite one. Push `fw` when its tests pass. Merge master into `fw`
+  (never rebase `fw`, F-008). Fast-forward master to a `fw` commit
+  (`git push origin <sha>:master`) only when every run on that commit is
+  green, master has not moved and `fw` contains it; at least daily.
+  Cancel any `gds` run a `fw` push starts (FB-004). Read the result of
+  every run a push starts.
+- **End of a session.** `python3 -m pytest tools/ -q` and `cd test && make`
+  green, a dated worklog line in FACTORY_LOG, the status block current,
+  everything committed and pushed.
+
+## Resuming (the commands, per protocol)
+
+`W` is the worktree, `F` a work folder outside the repo (`export
+FACTORY_WORK=$F`), `NN` the tier 2 order and `id` the decoder. First:
+`gh run list --branch master --limit 12` and `gh run list --branch fw
+--limit 10`; a red run is fixed first.
+
+1. Judge writer: `mkdir -p $F/t2-NN-id/judge && python3
+   scripts/factory/brief.py judge NN id 'Name' tier2:LOWER > $F/bTNN.txt`,
+   then a background general-purpose agent with the file-pointer prompt
+   above.
+2. Sandbox: `bash scripts/factory_sandbox.sh $F/t2-NN-id/sandbox
+   $F/t2-NN-id/judge/TASK.md`, then a background agent with the writer
+   brief.
+3. Judge a hand-in: `wc -l < $F/t2-NN-id/sandbox/runs.log` (runs); copy
+   `sandbox/work/id.s` to `$F/t2-NN-id/handins/<n>/`; from
+   `$F/t2-NN-id/judge`: `KEYER_FW_DIR=$F/t2-NN-id/handins/<n>
+   PYTHONPATH=$W/tools $W/.venv/bin/python -m pytest -q -p
+   no:cacheprovider -rA`.
+4. On a pass: copy the firmware to `fw/` and the judge to `tools/judges/`;
+   `.venv/bin/python -m pytest tools/test_keytiming.py -k id`; RTL: `cd
+   test && source ../.venv/bin/activate && KEYER_CATALOGUE=id make
+   SIM_BUILD=sim_build/catalogue
+   COCOTB_RESULTS_FILE=sim_build/catalogue/results_id.xml
+   COCOTB_TEST_MODULES=test_catalogue` and look for `test_rtl_id PASS`.
+   Append the judge's `facts.md` (its first line dropped, `## ` headings
+   made `### `) to `docs/FACTS_PROTOCOLS.md` under a heading of the form
+   "## Tier 2 order TNN: `id` (what it is over which layer)". Then `python3 scripts/factory/commit_proto.py
+   '<json>'` with keys `tier` (2), `order`, `id`, `status`, `judge`,
+   `clock`, `words`, `rate`, `runs`, `handins`, `tag` ("keyer-s2 RTL; ISS
+   as keyer-s0"), `pool_line` (the status block's Tier 2 line) and `log`
+   (the worklog line); it fills PROTOCOLS.md, the tally, the Tier 2 line
+   and the worklog. Commit the firmware, the judge and the four docs.
+5. On a fail: as step 4 with `status` "fail" and a `reason`, the firmware in
+   `fw/fail/`, the judge xfail.
+
 ## The method, per protocol
 
 1. **Task sheet and judge** (one fresh subagent, the *judge writer*). It
@@ -282,16 +388,37 @@ computed by the firmware. Count it as tier 2 in report.md."*
 >
 > Test your firmware on the simulator with Python scripts of your own in
 > `work/`. Check it against TASK.md, including timing in cycles, at 60 MHz
-> and 50 MHz. Run `python3 tools/keyerasm.py work/{fw} -D CLK_HZ=60000000
-> --check-timing` (and 50000000): both must report 0 faults. Begin the
-> file with a comment that gives what it does, its pins, its host
-> interface, its limits and the TASK.md fact ids it relies on.
+> and 50 MHz and at every other clock TASK.md names. TASK.md describes the
+> other side of the bus ({other side}); model it in your own test script
+> from TASK.md's description. Run `python3 tools/keyerasm.py work/{fw}
+> --check-timing` with no -D, and with `-D CLK_HZ=60000000` and
+> `-D CLK_HZ=50000000` (and `-D CLK_HZ=<n>` for any lower clock TASK.md
+> names): each must exit 0 and its output must contain no line with LATE,
+> UNBOUNDED or LIMIT in it, even one marked waived (waived WAITS lines are
+> allowed). Begin the file with a comment that gives what it does, its
+> pins, its host interface, its limits and the TASK.md fact ids it relies
+> on.
 >
 > When you believe it meets TASK.md, stop and answer: what it does, the
 > words used at 60 and 50 MHz, how you tested it, and anything in TASK.md
 > you could not meet or found unclear. A hidden test judges it. If it
 > fails, you will be told which check failed and may hand in again (three
 > hand-ins in all).
+>
+> (Run commands from inside the sandbox directory, e.g. `cd {S} && python3
+> tools/keyerasm.py ...`. Do not modify anything in `tools/`. Do not leave
+> background jobs running when you answer. The judge's facts file is not
+> given to you; TASK.md states the facts it relies on.)
+
+`python3 scripts/factory/brief.py writer NN id 'Name' tier2:LOWER` prints
+this brief with `{S}` and `{fw}` filled; the session fills `{other side}`
+from TASK.md (for example "the I2C master", "the USB host"). The judge-writer brief goes to the
+agent as a file: "Your full brief is the file `<F>/bT<NN>.txt`. Read it
+first and follow it exactly", followed by one paragraph naming the
+decoder, the primary sources to fetch, the role question, the harness
+notes (FB-010 quotes, FB-012 edge order, FB-014 `decoder_source`, FB-015
+shim, FB-016 newlines), the rules (no terms, accounts, bot checks or
+header changes; no other judges, no fw/) and the work folder.
 
 ## Questions for Ahan
 
