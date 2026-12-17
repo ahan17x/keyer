@@ -186,6 +186,26 @@ redraw another decoder's output; heldout.md rule 5 left out the
 wire-level equivalents); reusing tier 1 firmware for the lower layer (the
 writer is blind to fw/, as in the pool).
 
+### F-010 2026-12-17 Claude (firmware session): usb_hid_keyboard starts now, on keyer-s1's 512-word tile 0
+
+The brief's item 4 waits for "the 512-word core on master". Master is
+keyer-s1, the hybrid (D-085, D-088): tile 0 has 512 words, tiles 1 and 2
+keep keyer-s0's 256. So `usb_hid_keyboard.s` starts now, while tier 2
+waits for its round, under the same rules as every protocol: a blind
+writer, a hidden judge (sigrok `usb_signalling`, `usb_packet` and
+`usb_request` against a USB host model), 60 and 50 MHz with no LATE,
+UNBOUNDED or LIMIT line, an RTL run. Its limit is 512 words:
+`proto_judge.assemble` and `Rig` take `max_words` (default 256), and a
+judge's `rtl_case` may set it for `test/test_catalogue.py`. The judge
+writer may read `tools/protomodels_usb_host.py` and FACTS rows U1 to U12
+(a model and verified facts, not firmware); the writer sees neither, nor
+`fw/usb_ls_device.s`.
+
+Rejected: waiting until tier 2 is done (the brief orders tier 2 before
+tier 3, not before item 4, and both agent slots are free until 06:00
+UTC); giving the writer `fw/usb_ls_device.s` (it would no longer be
+blind); judging it at 256 words (the brief ties it to the 512-word core).
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
