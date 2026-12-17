@@ -3287,3 +3287,59 @@ Every source below was fetched with plain curl on 2026-12-17 into `fetch/`
 | KT29.21 | Minimum RESET pulse width tRST is 2.5 us (VCC = 3 V); the judge's RESET pulse is 60 us or more. | T_RESET_HIGH | SKT29.1 table 21-4 | "Minimum pulse width on RESET Pin" (tRST, 2.5 µs at VCC = 3 V) | verified |
 
 Nothing used is `unverified`.
+
+## Tier 2 order T28: `lin` (LIN over uart)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT28.1 | LIN Specification Package, Revision 2.2A, LIN Consortium, 2010-12-31 (194 pages). The lin-cia.org URL is the one CiA links; plain curl got 404 there, so this is the Internet Archive's unmodified copy (snapshot 2026-10-16) | https://web.archive.org/web/20261016032300id_/https://www.lin-cia.org/fileadmin/microsites/lin-cia.org/resources/documents/LIN_2.2A.pdf | e5e1a4ad3615 | fetched 2026-12-17 |
+| SKT28.2 | CAN in Automation, "LIN Standards" page (LIN history, ISO 17987 successor) | https://www.lin-cia.org/standards/ | 8715dd2c919c | fetched 2026-12-17 |
+| SKT28.3 | Texas Instruments TLIN1029-Q1 LIN transceiver datasheet, SLLSEY5F (revised May 2022) | https://www.ti.com/lit/ds/symlink/tlin1029-q1.pdf | a240ef287c3c | fetched 2026-12-17 |
+| SKT28.4 | sigrok `lin` decoder at the pinned commit 71f4514, `lin/pd.py` (the judge) | ~/.cache/keyer-sigrok/71f4514/lin/pd.py (local pinned copy) | e0b3eaac36ad | read 2026-12-17 |
+| SKT28.5 | sigrok `uart` decoder at the pinned commit 71f4514, `uart/pd.py` (the layer below) | ~/.cache/keyer-sigrok/71f4514/uart/pd.py (local pinned copy) | 67655f53162c | read 2026-12-17 |
+
+Not fetched: ISO 17987 (paywalled, not attempted). The LIN 2.1 link on the
+CiA page returned 404. The decoder cites no references of its own.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT28.1 | LIN bit rates are 1 to 20 kbit/s; the judge uses 19200 | TASK rate; judge `BAUD` | SKT28.1 s6.3 p112 | "specified in the range of 1 to 20 kbit/s" | verified |
+| KT28.2 | A master node's bit rate is within 0.5 % of nominal | TASK tolerances; judge `TOL` | SKT28.1 Table 6.1 p113 | "Master node (deviation from nominal bit rate) FTOL_RES_MASTER <0.5%" | verified |
+| KT28.3 | Byte fields are sent least significant bit first | TASK framing | SKT28.1 s2.3.1 p29 | "The LSB of the data is sent first and the MSB last." | verified |
+| KT28.4 | Start bit is 0 (dominant), stop bit 1 (recessive) | TASK framing; judge `fields` | SKT28.1 s2.3.1 p29 | "The start bit is encoded as a bit with value zero (dominant)" | verified |
+| KT28.5 | The break is at least 13 nominal bit times dominant | TASK; judge `BREAK_BITS` | SKT28.1 s2.3.1.1 p30 | "at least 13 nominal bit times of dominant value" | verified |
+| KT28.6 | The break delimiter is at least one nominal bit time | TASK; `timing_problems` | SKT28.1 s2.3.1.1 p30 | "The break delimiter shall be at least one nominal bit time long" | verified |
+| KT28.7 | The sync field is the byte 0x55 | TASK; `expected` | SKT28.1 s2.3.1.2 p30 | "Sync is a byte field with the data value 0x55" | verified |
+| KT28.8 | PID bits 0 to 5 are the identifier, bits 6 and 7 the parity | TASK; `pid` | SKT28.1 s2.3.1.3 p31 | "bits 6 and 7 are the parity" | verified |
+| KT28.9 | P0 = ID0 xor ID1 xor ID2 xor ID4; P1 = not(ID1 xor ID3 xor ID4 xor ID5) | TASK; `pid` | SKT28.1 eq. (1), (2) p31 (read on the page image: the text layer drops the symbols) | "P0 = ID0 ⊕ ID1 ⊕ ID2 ⊕ ID4", "P1 = ¬(ID1 ⊕ ID3 ⊕ ID4 ⊕ ID5)" | verified |
+| KT28.10 | IDs 0-59 carry signals, 60 and 61 diagnostics, 62 and 63 reserved | TASK host interface; `messages` | SKT28.1 s2.3.1.3 p31 | "60 (0x3C) and 61 (0x3D) are used to carry diagnostic and configuration data" | verified |
+| KT28.11 | A frame carries 1 to 8 data bytes | TASK; `messages` | SKT28.1 s2.3.1.4 p31 | "A frame carries between one and eight bytes of data." | verified |
+| KT28.12 | The checksum is the inverted eight-bit sum with carry | TASK; `checksum` | SKT28.1 s2.3.1.5 p32 | "the inverted eight bit sum with carry over all data bytes" | verified |
+| KT28.13 | Sum with carry: subtract 255 whenever the sum reaches 256 | TASK; `checksum` | SKT28.1 s2.3.1.5 p32 | "subtract 255 every time the sum is greater or equal to 256" | verified |
+| KT28.14 | Enhanced checksum (data and PID) for LIN 2.x; IDs 60 and 61 always classic (data only) | TASK; `checksum` | SKT28.1 s2.3.1.5 p32 | "Frame identifiers 60 (0x3C) to 61 (0x3D) shall always use classic checksum." | verified |
+| KT28.15 | Worked example: 0x4A, 0x55, 0x93, 0xE5 give checksum 0xE6 | TASK; `test_lin_selfcheck_protocol` | SKT28.1 s2.8.3 p55 | "Inversion yields the final result: checksum = 0xE6." | verified |
+| KT28.16 | THeader_Nominal = 34 TBit, TResponse_Nominal = 10 (N + 1) TBit, maxima 1.4 times nominal | TASK; `timing_problems`, `run_cycles` | SKT28.1 s2.3.2 eq. (3)-(8) p32-33 | "THeader_Maximum = 1.4 * THeader_Nominal" | verified |
+| KT28.17 | Inter-byte and response spaces are non-negative | TASK; `timing_problems` | SKT28.1 s2.3.1 p29 | "Both of them must be non-negative." | verified |
+| KT28.18 | Diagnostic frames (60, 61) always carry eight data bytes | TASK; `messages` | SKT28.1 s2.3.3.4 p37 | "they always contain eight data bytes" | verified |
+| KT28.19 | A master node holds the master task and a slave task (so it may publish a response) | TASK role; report | SKT28.1 s1.1.5.1 p12 | "A master node contains the master task as well as a slave task." | verified |
+| KT28.20 | Tools and tests check TFrame_Maximum | `timing_problems` | SKT28.1 s2.3.2 p33 | "Tools and tests shall check the TFrame_Maximum." | verified |
+| KT28.21 | Transceiver TXD low is LIN dominant, TXD high recessive | TASK polarity | SKT28.3 s9.3.2 | "When TXD is low the LIN output is dominant (near ground)." | verified |
+| KT28.22 | Transceiver RXD is high for recessive, low for dominant | TASK polarity | SKT28.3 s9.3.3 | "LIN recessive (near VBattery) is represented by a high level on the RXD" | verified |
+| KT28.23 | LIN 2.2A (2010) is among the most implemented versions; ISO 17987 succeeds it | report | SKT28.2 | "it is one of the most implemented versions" | verified |
+| KT28.24 | `lin` stacks on `uart` (8N1, LSB first); option `version` 1 or 2, default 2; version 2 adds the PID to the checksum except for IDs 60 and 61 | TASK; judge `STACK` | SKT28.4 | "'id': 'version', 'desc': 'Protocol version', 'default': 2, 'values': (1, 2)" | verified (pinned code) |
+| KT28.25 | `uart` reports BREAK when the line rises after being low for at least one character time (10 bit times), timed from a falling edge it saw | TASK start-up rule | SKT28.5 `inspect_edge`, `decode` | "A period of low signal (at least) that long is a break condition." | verified (pinned code) |
+| KT28.26 | The break's low also reads as a 0x00 character with a low stop bit: `uart` emits one "Frame error" warning per break; `lin` drops that null byte | judge `decoded` | SKT28.5 `get_stop_bits`; SKT28.4 `wipe_break_null_byte` | "Upon a break condition a null byte is received which must be ignored." | verified (pinned code) |
+| KT28.27 | `uart` reports IDLE after a character time (10 bit times) of high line; `lin` ends the frame at the second IDLE or at the next break | TASK spaces and run tail; judge `SPACE_MAX`, `TAIL_BITS` | SKT28.5 `inspect_idle`; SKT28.4 `handle_uart_idle` | "if self.fsm.uart_idle_count == 2:" | verified (pinned code) |
+| KT28.28 | `lin` texts: "ID: %02X Parity: %d (ok)", "Data: 0x%02X", "Checksum: 0x%02X"; errors "Checksum invalid", "P != %d", "Error" | judge `expected`, `decoded` | SKT28.4 `handle_checksum` | "self.put(checksum[0], checksum[1], self.out_ann, [2, ['Checksum invalid']])" | verified (pinned code) |
+
+Measured on the decoder (not a source fact; the judge's own experiment,
+2026-12-17, on the judge's waveform at 60 MHz): a break of 10.2 bit times
+decodes and 9.9 does not; every in-frame space of 10.1 bit times breaks the
+frame while 9.9 decodes; a single space over 10 bit times is tolerated, two
+are not; the last frame is only annotated after about 20 bit times of idle
+line; a break that starts with no high level before it (the pin low from
+reset) is not seen.

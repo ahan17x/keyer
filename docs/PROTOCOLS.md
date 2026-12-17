@@ -122,7 +122,7 @@ one.
 | T25 | 35 | `modbus` | `uart` | pass |  | tools/judges/test_judge_modbus.py (15 tests) | 60 and 50 MHz; RTL 4.8 MHz | 130 / 130 | 19200 bit/s 8E1, CRC-16 in firmware | 15 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T26 | 25 | `jtag_ejtag` | `jtag` | pass |  | tools/judges/test_judge_jtag_ejtag.py (11 tests) | 60 and 50 MHz | 75 / 75 | TCK 250 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T27 | 24 | `hdcp` | `i2c` | pass |  | tools/judges/test_judge_hdcp.py (17 tests) | 60 and 50 MHz | 68 / 68 | I2C Standard-mode, about 91 kHz (50 to 100 kHz allowed) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T28 | 27 | `lin` | `uart` |  |  |  |  |  |  |  |  |  |
+| T28 | 27 | `lin` | `uart` | pass |  | tools/judges/test_judge_lin.py (13 tests) | 60 and 50 MHz; RTL 2 MHz | 82 / 82 | 19200 bit/s | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T29 | 12 | `avr_isp` | `spi` | pass |  | tools/judges/test_judge_avr_isp.py (11 tests; MISO limit 1 us, see log) | 60 and 50 MHz | 49 / 49 | SCK 125 kHz, SPI mode 0 | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T30 | 10 | `arm_tpiu` | `uart` |  |  |  |  |  |  |  |  |  |
 | T31 | 11 | `atsha204a` | `i2c` |  |  |  |  |  |  |  |  |  |
