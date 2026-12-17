@@ -3243,3 +3243,47 @@ the HDCP 1.4 one states that implementing HDCP requires a DCP licence
 | KT27.29 | Implementing the HDCP specification requires a licence from DCP LLC | report.md doubts | SKT27.4 front matter | "Implementation of this specification requires a license from the Digital Content Protection LLC." | verified |
 | KT27.30 | The `hdcp` decoder follows only address 0x3A (shifted), annotates a read only when the offset write is followed by a repeated START, starts a write's data only at offsets 0x10, 0x15, 0x18, 0x60, ends an annotation at NACK or STOP, and names offsets and msg_ids from its own tables | TASK decoder notes; judge `NAMES`, `MSG`, `hdcp_text` | SKT27.1 `pd.py` | "if databyte in (0x10, 0x15, 0x18, 0x60):" | verified (decoder source) |
 | KT27.31 | The `i2c` decoder samples SDA on SCL's rise and finds START/STOP as SDA edges while SCL is high; annotations: Start, Start repeat, Address read/write, Read/Write bit, ACK/NACK, Data read/write, Stop | judge `i2c_texts` | SKT27.2 `pd.py` | "Wait for a START condition (S): SCL = high, SDA = falling." | verified (decoder source) |
+
+## Tier 2 order T29: `avr_isp` (AVR In-System Programming over spi)
+
+Every source below was fetched with plain curl on 2026-12-17 into `fetch/`
+(no header changes, no terms accepted). The PDFs were read through
+`pdftotext -layout` (the `.txt` files beside them).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT29.1 | Atmel ATtiny25/45/85 datasheet, 2586Q-AVR-08/2013, chapter 20.5 "Serial Downloading", 21.8 "Serial Programming Characteristics" | https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-2586-AVR-8-bit-Microcontroller-ATtiny25-ATtiny45-ATtiny85_Datasheet.pdf | 0e3fa6a7d608 | fetched 2026-12-17 |
+| SKT29.2 | Atmel application note AVR910 "In-System Programming", Atmel-0943F-11/2016 | https://ww1.microchip.com/downloads/en/AppNotes/Atmel-0943-In-System-Programming_ApplicationNote_AVR910.pdf | 546f9ee37d44 | fetched 2026-12-17 |
+| SKT29.3 | Atmel ATmega328P automotive datasheet, Atmel-7810 (signature table, serial programming algorithm) | https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf | fb84858d0b12 | fetched 2026-12-17 |
+| SKT29.4 | sigrok `avr_isp` decoder at the pinned commit 71f4514: `avr_isp/pd.py`, `avr_isp/parts.py` | ~/.cache/keyer-sigrok/71f4514/avr_isp/ (scripts/sigrok_decoders.sh) | pd.py a66ea0e1ee25, parts.py 061b51fffa5c | read 2026-12-17 |
+| SKT29.5 | sigrok `spi` decoder at 71f4514: `spi/pd.py` (the layer `avr_isp` stacks on; it stacks on nothing) | ~/.cache/keyer-sigrok/71f4514/spi/ | ef9cac509840 | read 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT29.1 | Serial programming is an SPI bus (SCK in, MOSI in, MISO out) used while RESET is low. | TASK roles/pins; judge STACK (RESET as CS#) | SKT29.1 20.5 | "can be programmed using the serial SPI bus while RESET is pulled to GND" | verified |
+| KT29.2 | Power-up: RESET and SCK held at 0; otherwise RESET gets a positive pulse after SCK is 0. | judge `programmer` (session 1 at power-up, later sessions after a pulse) | SKT29.1 20.5.1 step 1 | "apply power between VCC and GND while RESET and SCK are set to “0”" | verified |
+| KT29.3 | The programmer waits at least 20 ms after RESET low before Programming Enable. The judge's programmer waits 20 us (stricter on the target). | TASK "Wire timing"; T_LEAD | SKT29.1 20.5.1 step 2; SKT29.2 3 | "Wait for at least 20 ms and enable serial programming" | verified (relaxed on the programmer's side) |
+| KT29.4 | The target clocks data in on SCK rising and clocks data out on SCK falling. | TASK; timing test; spi mode 0 | SKT29.1 20.5.1; SKT29.3 | "When reading data from the ATtiny25/45/85, data is clocked on the falling edge of SCK." | verified |
+| KT29.5 | Instructions are four bytes. Read instructions (data out in byte 4): $30 signature, $50 00 fuse low, $58 08 fuse high, $50 08 extended fuse, $58 00 lock, $A0 EEPROM, $20/$28 flash low/high. Others: $AC 53 Programming Enable, $AC 80 Chip Erase, $40/$48 load page, $4C write page. | TASK instruction list; `READS`; `session()` | SKT29.1 table 20-12; SKT29.2 3.1 | "Read Signature Byte $30 $00 0000 000aa data byte out" | verified |
+| KT29.6 | ATtiny85 signature is 0x1E 0x93 0x0B. | rtl_case; FALLBACK_PARTS | SKT29.1 20.3.1 | "ATtiny85 0x1E 0x93 0x0B" | verified |
+| KT29.7 | ATmega328P signature is 0x1E 0x95 0x0F. | FALLBACK_PARTS | SKT29.3 | "ATmega328P 0x1E 0x95 0x0F" | verified |
+| KT29.8 | SCK low and high periods must exceed 2 target CPU cycles (fck < 12 MHz): 4 us phases (125 kHz) suit a 1 MHz target. | TASK rate; T_PHASE | SKT29.1 20.5 | "Low: > 2 CPU clock cycles for fck < 12 MHz" | verified |
+| KT29.9 | SCK low to MISO valid: at most 100 ns on a real ATtiny85. The judge allows 1 us (its programmer samples MISO at the rising edge, 4 us after the fall). | TASK tolerances; T_MISO; timing test | SKT29.1 table 21-11 | "tSLIV SCK Low to MISO Valid 100 ns" | verified (relaxed, see report) |
+| KT29.10 | Each byte the target returns is the byte it received in the byte before; byte 4 of a read is the memory byte. | TASK echo rule; `miso_bytes`, `target_model` | SKT29.2 3.1 | "The data returned from the target is usually the data sent in the previous byte." | verified |
+| KT29.11 | When in sync the second byte ($53) of Programming Enable echoes while the third byte is sent; out of sync, the programmer pulses RESET high and starts again. | TASK; judge (decoder warning) | SKT29.1 20.5.1 step 3; SKT29.2 2.3 | "If the 0x53 did not echo back, give RESET a positive pulse" | verified |
+| KT29.12 | The target is in serial programming mode only while RESET is low; a Chip Erase ends only when RESET is released. | TASK RESET rule; Chip Erase last in a session | SKT29.2 2.2, 3.4.3 | "will enter the Serial Programming mode only when its reset line is active (low)" | verified |
+| KT29.13 | Bytes go MSB first on MOSI and MISO. | TASK; spi `bitorder=msb-first` | SKT29.2 3.1 | "sent on MOSI and MISO lines with the most significant bit (MSB) first" | verified |
+| KT29.14 | Vendor code $1E means Atmel ($00: locked). | session(); TASK | SKT29.2 table 3-2 | "$1E indicates manufactured by Atmel." | verified |
+| KT29.15 | Write delays (tWD_FLASH 4.5 ms, tWD_ERASE 9 ms) are the programmer's to wait; the judge's programmer does not wait them (the emulated target needs none). | report doubts | SKT29.1 table 20-11 | "tWD_FLASH 4.5 ms" | verified (not applied) |
+| KT29.16 | `avr_isp` groups every four SPI bytes into one instruction and ignores CS# (RESET) changes. | judge: sessions carry whole instructions | SKT29.4 pd.py `decode` | "# All commands consist of 4 bytes." | verified (source code) |
+| KT29.17 | `avr_isp` looks the vendor code up in a two-entry table; any other value raises KeyError (the decoder stops). | judge counts a decoder failure as a failure; TASK | SKT29.4 pd.py | "v = vendor_code[self.vendor_code]" | verified (source code) |
+| KT29.18 | `avr_isp` checks the echo: PE reply bytes 2-4 = AC 53 cmd[2]; signature replies byte 2 = $30, byte 3 = cmd[1], byte 1 = the previous signature read's byte 4 sent; Chip Erase reply AC, bit 7, cmd[2]. Signature reads must come as 0, 1, 2 in a row. | TASK; session order | SKT29.4 pd.py handlers | "if ret[1:4] != [0xac, 0x53, cmd[2]]:" | verified (source code) |
+| KT29.19 | `avr_isp` decodes $AC with bit 7 of byte 2 set as Chip Erase (so Write Fuse/Lock read as Chip Erase) and calls $F0, $C0, $C1, $C2, $38, $4D unknown (a warning): the judge sends none of these. | `session()`; report | SKT29.4 pd.py `handle_command` | "elif cmd[0] == 0xac and (cmd[1] & (1 << 7)) == (1 << 7):" | verified (source code) |
+| KT29.20 | `spi` samples MISO and MOSI on the rising SCK edge in mode 0, only while CS# is asserted, and restarts its bit count on every CS# change. | judge STACK; TASK | SKT29.5 pd.py `find_clk_edge` | "if mode == 0 and clk == 0:   # Sample on rising clock edge" | verified (source code) |
+| KT29.21 | Minimum RESET pulse width tRST is 2.5 us (VCC = 3 V); the judge's RESET pulse is 60 us or more. | T_RESET_HIGH | SKT29.1 table 21-4 | "Minimum pulse width on RESET Pin" (tRST, 2.5 µs at VCC = 3 V) | verified |
+
+Nothing used is `unverified`.
