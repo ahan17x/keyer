@@ -37,19 +37,32 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-17 13:10 UTC
+Updated:  2026-12-17 14:25 UTC (session paused: Ahan shut the laptop; nothing interrupted)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs pending the bench wiring (BENCH.md 7)
-Pool:     45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_segment on the second); prediction 34 pass
-Now:      tier 2 in order: T34 rtc8564 and T35 xfp writing; FB-010 to FB-016 harness fixes
-Master:   0dab90f (13:04 UTC): tier 1 complete, usb_hid_keyboard, tier 2 T1 to T17, FB-010 to
-          FB-014; T18 on and FB-015, FB-016 are on fw for the next merge
-Tier 2:   40 of 60 judged, 40 pass; prediction 54 pass. T41 mcp230xx judge written (scripts/factory/pending), its writer not started
-          then outside-sigrok protocols
+Tier 1:   45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_segment on
+          the second); prediction 34 pass. Fails: none
+Tier 2:   40 of 60 judged (T1 to T40), 40 pass (all on the first hand-in), 0 fail; prediction 54 pass
+          (one line: commit_proto.py rewrites it. Order: catalogue.md 6.6 = PROTOCOLS.md T rows)
+Next:     1. Check the runs on fw's pushed commit and on master; if all green, fast-forward
+             master to it (F-008)
+          2. T41 mcp230xx: its judge is written (scripts/factory/pending/t2-41-mcp230xx);
+             copy it to $FACTORY_WORK/t2-41-mcp230xx/judge, build the sandbox, start a
+             fresh blind writer; at the same time start T42 edid's judge writer
+          3. Then T43 nrf905 onward in order to T60 amulet_ascii; then tier 3 (outside
+             sigrok: DShot, SENT, HDLC, ARINC 429 and similar, judged by an independent
+             model); then the bench runner (brief item 5)
+Master:   0dab90f (fast-forwarded 2026-12-17 13:04 UTC): tier 1, usb_hid_keyboard, tier 2
+          T1 to T17, FB-010 to FB-014. fw holds T18 to T40, FB-015, FB-016 and the
+          scripts/factory helpers for the next fast-forward
+Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
-Targets:  first five 12-19; pool attempted 12-30; 70 own firmware 01-10
+Targets:  first five 12-19 (met in sim + RTL); pool attempted 12-30 (met); 70 own
+          firmware 01-10 (85 judged passes so far)
 Blockers: none (FPGA runs need Ahan at the bench: BENCH.md 7)
+Resume:   "Read CLAUDE.md and docs/FACTORY.md, then continue from the status block":
+          sections "Standing rules" and "Resuming" below
 ```
 
 ## Standing rules (they hold for every session on this work)
