@@ -349,6 +349,28 @@ blind); judging it at 256 words (the brief ties it to the 512-word core).
   every rule TASK.md states must be one the judge checks, and one a
   correct firmware can meet under the judge's own host pattern.
 
+### FB-009 2026-12-17 tools/keytiming.py: addresses masked to 8 bits, so code past word 255 was analysed as the wrong code
+
+- **Symptom:** the usb_hid_keyboard writer (495 of 512 words, keyer-s1's
+  tile 0) reported that `--check-timing` masks addresses to 8 bits, so a
+  WAITD past word 255 would be checked against the code 256 words below
+  it. It avoided WAITD altogether (its reply delay is SETD plus a BDR
+  loop, checked on the simulator) and the check passed vacuously ("0 WAITD
+  checked").
+- **Root cause:** keytiming.py was written for keyer-s0's 256-word tile:
+  every next PC, branch, jump, call, return and JMPR target was taken
+  `& 0xFF`. SEMANTICS 0.7 made PC 9 bits on a 512-word tile; the
+  assembler's IMEM_WORDS became 512 but the checker kept 8 bits.
+- **Found by:** the usb_hid_keyboard blind writer, in its hand-in report.
+- **Covered by:** `Program.amask` is 0x1FF when a program reaches past word
+  255 and 0xFF otherwise (keyer-s0's tile wraps at 256, and every pool
+  program stays below it), used for every address. New
+  `tools/test_keytiming_512.py`: the same timed loop at word 0 and at word
+  300 gets the same verdict, on time and late (both tests fail with the
+  old mask). `tools/test_keytiming.py` on all of fw/: 210 passed, 1
+  skipped, unchanged. usb_hid_keyboard's verdict is unaffected (it has no
+  WAITD); its writer is not told.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
