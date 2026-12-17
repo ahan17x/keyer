@@ -78,7 +78,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 42 | 30 | `sae_j1850_vpw` | pass |  | tools/judges/test_judge_sae_j1850_vpw.py (14 tests) | 60 and 50 MHz; RTL 4 MHz | 52 / 52 | 10.4 kbit/s (64 and 128 us symbols) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 43 | 33 | `sdq` | pass |  | tools/judges/test_judge_sdq.py (18 tests) | 60 and 50 MHz; RTL 10 MHz | 81 / 81 | 100 us bit slots (about 10 kbit/s, TI's 60 to 120 us) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 44 | 22 | `microwire` | pass |  | tools/judges/test_judge_microwire.py (12 tests) | 60 and 50 MHz (RTL 60 MHz) | 199 / 199 | SK 250 kHz (2 us phases) | 15 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 45 | 1 | `am230x` |  |  |  |  |  |  |  |  |  |
+| 45 | 1 | `am230x` | pass |  | tools/judges/test_judge_am230x.py (17 tests) | 60 and 50 MHz; timing also 2 MHz; RTL 2 MHz | 70 / 70 | bits of 50 us low and 27 or 70 us released (about 10 to 8 kbit/s) | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 
 ## Tier 2: sigrok's stacked decoders (counted separately)
 

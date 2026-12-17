@@ -1906,3 +1906,45 @@ onsemi's CAT93C46 URL returned an HTML page, not the PDF; not used.
 No fact is unverified. The judge's choice of the 2.5 V to 4.5 V rows (a
 3.3 V bus) is a modelling choice, not a fact: at 4.5 V to 5.5 V the limits
 are looser for the master (TPD 200 ns, TSV 200 ns, TCSS 50 ns).
+
+## Order 45: `am230x` (AM2302/AM2320/DHT22 sensor)
+
+### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SK45.1 | Aosong, "Digital relative humidity & temperature sensor AM2302/DHT22" (5 pages; the AM2302 datasheet the sigrok wiki links, served by Adafruit) | https://cdn-shop.adafruit.com/datasheets/Digital+humidity+and+temperature+sensor+AM2302.pdf | e2827d9b41ae5e3d | fetched 2026-12-16 |
+| SK45.2 | Aosong, "Digital-output relative humidity & temperature sensor/module DHT22 (DHT22 also named as AM2302)" (10 pages, SparkFun copy) | https://www.sparkfun.com/datasheets/Sensors/Temperature/DHT22.pdf | c91441a385cdf58f | fetched 2026-12-16 |
+| SK45.3 | Aosong, "AM2320 Digital Temperature and Humidity Sensor" product manual, English translation, section 8.3 (single bus) and Table 10 (Adafruit copy) | https://cdn-shop.adafruit.com/product-files/3721/AM2320.pdf | a8c353cc940728b9 | fetched 2026-12-16 |
+| SK45.4 | sigrok wiki, "Protocol decoder:Am230x" (oldid 10834) | https://sigrok.org/wiki/Protocol_decoder:Am230x | 40204031694fcbcf | fetched 2026-12-16 |
+| SK45.5 | sigrok decoder `am230x` at the pinned commit 71f4514: `pd.py` and `__init__.py` (local copy from scripts/sigrok_decoders.sh) | ~/.cache/keyer-sigrok/71f4514/am230x/ | pd.py a33268464d84d6e1, __init__.py 5844ecb4e0ec29dd | read 2026-12-16 |
+
+Not fetched: the AM2301 datasheet the wiki links (meteobox.tk no longer
+resolves), a DHT11 datasheet (Mouser timed out twice; Akizuki's link is a
+404). Neither is used: the judge reads the AM230x/RHT encoding only.
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote (at most 15 words) | Status |
+|---|---|---|---|---|---|
+| K45.1 | The bus is one data line, high when idle through a pull-up; host and sensor connect open drain (or tri-state) and release it when not sending. | TASK.md Role, Pins; judge Host model, open-drain check | SK45.3 8.3.2; SK45.1 | "through an open-drain or tree-state port is connected to the data line" | verified |
+| K45.2 | The host's start signal is a low of at least 800 us (Tbe min 0.8, typ 1, max 20 ms); DHT22 sheet: at least 1 ms. | TASK.md host pattern, MODE 1; judge readings (0.8 to 20 ms), LIM Tbe_self | SK45.3 Table 10; SK45.2 step 1 | "T be Host starting signal low time 0.8 1 20 ms" | verified |
+| K45.3 | After the host releases the line the sensor answers 20 to 40 us later (Table 10 Tgo: 20, 30, 200 us). | TASK.md Tgo; judge LIM Tgo | SK45.1 step 1; SK45.2; SK45.3 Table 10 | "MCU will pulls up and wait 20-40us for AM2302's response" | verified |
+| K45.4 | Response: the sensor pulls the line low 80 us, then releases it 80 us (Trel, Treh 75 to 85 us). | TASK.md; judge LIM Trel, Treh | SK45.3 Table 10; SK45.1 | "T rel Response time low 75 80 85" | verified |
+| K45.5 | Each bit: low 50 us (Tlow 48 to 55), then high 26 to 28 us for a 0 (Th0 22 to 30) or 70 us for a 1 (Th1 68 to 75). | TASK.md; judge LIM Tlow, Th0, Th1 | SK45.3 Table 10 and 8.3.4; SK45.2 step 3 | "T h0 Signal \"0\" High Time 22 26 30" | verified |
+| K45.6 | 40 bits, most significant bit first: humidity high, humidity low, temperature high, temperature low, checksum. | TASK.md; judge bits_of | SK45.3 Table 9; SK45.1 | "16 bits RH data+16 bits Temperature data+8 bits check-sum" | verified |
+| K45.7 | The checksum is the low 8 bits of the sum of the four data bytes. | TASK.md; judge checksum; decoder's "Checksum: OK" | SK45.1; SK45.3 | "Check-sum=the last 8 bits of Sum" | verified |
+| K45.8 | AM230x encoding: humidity = 16-bit value / 10 %RH; temperature bit 15 is the sign, bits 14 to 0 / 10 deg C. Examples: 0x028C 0x015F 0xEE is 65.2 %RH 35.1 C; 0x8065 is -10.1 C. | TASK.md; judge readings, expected | SK45.1; SK45.3 | "When highest bit of temperature is 1, it means the temperature is below 0" | verified |
+| K45.9 | After the 40th bit the sensor holds the line low 50 us (Ten 45 to 55) and then releases it; the pull-up returns it high. | TASK.md; judge LIM Ten | SK45.3 Table 10 and 8.3.4 | "T en Sensor releases the bus time 45 50 55" | verified |
+| K45.10 | One start signal gives one answer; without a start signal the sensor does not answer. | TASK.md Role | SK45.1; SK45.2 | "One start signal for one response data from AM2302" | verified |
+| K45.11 | A real sensor needs at least 2 s between readings (collecting period); a whole exchange takes about 5 ms. | report.md (not imposed: Keyer emulates, it does not measure) | SK45.3 8.3.1; SK45.2 | "The minimum interval of the read sensor 2S" | verified |
+| K45.12 | sigrok's `am230x` accepts start low 750 to 25000 us, start high 10 to 10000 us, response low and high 50 to 90 us, bit low 45 to 90 us, bit 0 high 20 to 35 us, bit 1 high 65 to 80 us; any other time resets it silently. | TASK.md "what the judge does"; judge selfcheck_limits | SK45.5 pd.py `timing` | "'BIT 0 HIGH'    : {'min': 20, 'max': 35}," | verified |
+| K45.13 | The decoder's option `device` is `am230x/rht` or `dht11` (dht11 reads only the integer bytes); it shows Start, Response, Bit, Byte, Humidity, Temperature, Checksum OK or not OK, End. | judge STACK, decoded | SK45.5 pd.py | "'values': ('am230x/rht', 'dht11')" | verified |
+| K45.14 | The decoder recommends a sample rate of at least 200 kHz (the bench records at 1 MS/s). | report.md bench | SK45.5 __init__.py | "A sample rate of at least 200kHz is recommended" | verified |
+| K45.15 | Several names share this bus: AM2301, AM2302 (= DHT22), AM2303, AM2320 single-bus mode, DHT11, RHT03. | report.md | SK45.4; SK45.2 | "These parts are often renamed or rebadged." | verified |
+
+Rules that are the sheet's own (no source; within the sources' limits):
+MODE 1 (Keyer makes the start itself): start low 0.9 to 1.1 ms (inside
+K45.2's 0.8 to 20 ms, around its typical 1 ms) after 1.0 to 1.5 ms of
+released line; the checksum byte in the outbox after each answer; the
+judge's host waits 0.5 to 2 ms between readings instead of K45.11's 2 s.
