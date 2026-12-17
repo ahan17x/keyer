@@ -64,15 +64,17 @@ def need_sigrok():
 
 # ---------------------------------------------------------------- assembly
 
-def assemble(path, clk_hz, symbols=None):
-    """(image, symbols, words used). Refuses a program past 256 words."""
+def assemble(path, clk_hz, symbols=None, max_words=256):
+    """(image, symbols, words used). Refuses a program past max_words words:
+    256, keyer-s0's tile, unless a judge for the hybrid's 512-word tile 0
+    (keyer-s1, D-085) asks for 512."""
     with open(path) as f:
         src = f.read()
     syms = {"CLK_HZ": int(clk_hz)}
     syms.update(symbols or {})
     words, out, _ = keyerasm.assemble(src, symbols=syms)
-    if words and max(words) > 255:
-        raise ValueError("%s: program reaches word %d, past 256" % (path, max(words)))
+    if words and max(words) > max_words - 1:
+        raise ValueError("%s: program reaches word %d, past %d" % (path, max(words), max_words))
     return keyerasm.to_list(words), out, len(words)
 
 
@@ -98,9 +100,9 @@ class Rig:
     """
 
     def __init__(self, path, clk_hz=CLOCKS[0], symbols=None, threads=(0,), pullups=0xFF,
-                 host_gap=HOST_GAP):
+                 host_gap=HOST_GAP, max_words=256):
         self.clk_hz = int(clk_hz)
-        self.image, self.syms, self.words = assemble(path, clk_hz, symbols)
+        self.image, self.syms, self.words = assemble(path, clk_hz, symbols, max_words)
         m = self.m = Machine()
         m.load(self.image)
         m.ext_uio = pullups & 0xFF
