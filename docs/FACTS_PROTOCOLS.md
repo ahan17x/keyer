@@ -28,7 +28,6 @@ of the source finds the rest.
 | SR1 | drand documentation: "Specification" (`docs/specification/`), "Getting Started - Developers" (`developer/`) and "HTTP API" (`developer/http-api/`) | <https://docs.drand.love/docs/specification/>, <https://docs.drand.love/developer/>, <https://docs.drand.love/developer/http-api/> | fetched 2026-12-16 (firmware session); sha256 `bfe56469…`, `e696906f…`, `cc87c4d0…` |
 | SR2 | drand mainnet relays: `GET /chains`, `GET /<quicknet hash>/info`, and `GET /<quicknet hash>/public/34876921` from both `api.drand.sh` and `drand.cloudflare.com` | <https://api.drand.sh/chains>, <https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/info> | fetched 2026-12-16 15:15 UTC (firmware session); the two relays returned the same round |
 | SR3 | Digilent WaveForms 3.24.4 help, bundled with the application: `doc/start10.html` ("Analog Discovery 3", section 8 "Digital I/O") | `/Applications/WaveForms.app/Contents/Resources/digilent/waveforms/doc/start10.html` | read 2026-12-16 (firmware session); sha256 `1cf00628…93d54c4f` |
-| SR4 | drand mainnet relays: `GET /<quicknet hash>/public/34894612` from both `api.drand.sh` and `drand.cloudflare.com` | <https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/34894612>, <https://drand.cloudflare.com/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/34894612> | fetched 2026-12-17 06:01:56 UTC (firmware session); the two relays returned the same round, signature and randomness |
 
 SR1 and SR2 were S90 and S91 in `docs/FACTS.md` on branch `fw` until
 2026-12-16 (commit 9fc5365, which `docs/catalogue.md` sections 1 to 4
@@ -41,7 +40,6 @@ still cite by those numbers).
 | R1 | drand mainnet's quicknet chain: hash `52db9ba7…c84e971`, period 3 s, genesis time 1692803367, scheme `bls-unchained-g1-rfc9380`, an unchained scheme (signatures on G1) | `docs/catalogue.md` section 2 | SR2 `/info`; SR1 "Getting Started - Developers" | `"period":3,"genesis_time":1692803367`, `"schemeID":"bls-unchained-g1-rfc9380"`, `"beaconID":"quicknet"`; "quicknet which is running the unchained scheme" | verified |
 | R2 | Round 1 starts at the genesis time and a round starts every period, so round r starts at genesis + (r - 1) x period; round 34880212 starts at 1797444000 = 2026-12-16 18:00:00 UTC | `docs/catalogue.md` section 2 | SR1 "Specification", `CurrentRound` | "We add +1 because round 1 starts at genesis time." | verified (rule); computed (the time: (1797444000 - 1692803367) / 3 + 1 = 34880212 exactly). Checked against the live chain: at 15:15:28 UTC (Unix 1797434128) the latest round was 34876921, as the rule gives |
 | R3 | A round's value: the randomness is SHA-256 of the round's signature; for an unchained scheme the signature is a BLS signature over SHA-256 of the round number as 8 big-endian bytes, without the previous signature; it is verified against the chain's public key, and drand's client libraries verify every value they fetch | `docs/catalogue.md` sections 2 and 3 | SR1 "Specification" (beacon chain, `DigestMessage`); "Getting Started - Developers" | "the randomness is simply the hash of it"; "8 bytes fixed length big-endian serializer"; "perform verification for every value obtained" | verified; checked on round 34876921 (SR2): SHA-256 of the signature equals its `randomness`. SR1 calls SHA-256 "an example"; the catalogue uses the API's `randomness` field and checks it is the SHA-256 of the signature |
-| R4 | Round 34894612 (tier 2's draw, `docs/catalogue.md` section 6) starts at 1797487200 = 2026-12-17 06:00:00 UTC; its randomness is `c354d1d863050fb4fccce027effb619b2dd19219618cc40a5560df9138e6b899` | `docs/catalogue.md` section 6.6 | SR4; R2, R3 | `"round":34894612,"randomness":"c354d1d8…` | verified: both relays agree, and SHA-256 of the signature equals the randomness (R3) |
 
 ## 2. The bench (the catalogue's FPGA runs)
 
@@ -2018,3 +2016,51 @@ click-through); `unverified` = no fetched primary source.
 | KH.33 | After a bus reset the device is in the Default state and answers at address 0 | TASK.md step 12 | USB 2.0 9.1.1.3, 9.4.6 (not fetched) | - | unverified |
 | KH.34 | Standard request codes SET_ADDRESS 5, SET_CONFIGURATION 9; descriptor type DEVICE_QUALIFIER 6; bcdUSB 0x0200 for USB 2.0 | TASK.md steps 2 to 5, device descriptor | USB 2.0 Tables 9-4, 9-5, 9-8 (not fetched); the host model uses 5 and 9 | - | unverified |
 | KH.35 | USB gives a device 10 ms after reset (TRSTRCY) and 2 ms after SET_ADDRESS (TDSETADDR) | TASK.md host pattern (the judge gives 200 us and 20 bit times) | USB 2.0 7.1.7.5, 9.2.6.3 (not fetched); the host model's comment says 2 ms | - | unverified |
+
+## Tier 2 order T1: `nes_gamepad` (NES controller over spi)
+
+All files fetched 2026-12-17 with curl into `fetch/`. sha256 is the first 16
+hex digits of the file as fetched. No Nintendo document of the controller
+protocol is public; the NESdev wiki (community reference, built from
+hardware tests and schematics) and the 4021's own datasheet are the
+primary sources available. The decoder files fetched from GitHub at the
+pinned commit are byte-identical to `~/.cache/keyer-sigrok/71f4514/`.
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKT1.1 | sigrok `nes_gamepad` decoder, `pd.py` and `__init__.py`, commit 71f4514 | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/nes_gamepad/pd.py (and `__init__.py`) | f6415300d1bbcd42 (pd.py), 4410649ed8e65d1a (__init__.py) | fetched 2026-12-17 |
+| SKT1.2 | sigrok `spi` decoder, `pd.py`, commit 71f4514 | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/spi/pd.py | ef9cac5098404dc1 | fetched 2026-12-17 |
+| SKT1.3 | NESdev wiki, "Standard controller" | https://www.nesdev.org/wiki/Standard_controller | c9f04c0317833947 | fetched 2026-12-17 |
+| SKT1.4 | NESdev wiki, "Controller reading" | https://www.nesdev.org/wiki/Controller_reading | 1d9d8f825f154a5f | fetched 2026-12-17 |
+| SKT1.5 | NESdev wiki, "Controller port pinout" | https://www.nesdev.org/wiki/Controller_port_pinout | 574dddce5a093d77 | fetched 2026-12-17 |
+| SKT1.6 | TI CD4014B, CD4021B datasheet SCHS024C (Harris data, rev. Oct 2003) | https://www.ti.com/lit/ds/symlink/cd4021b.pdf | 9547691af5cb7b79 | fetched 2026-12-17 |
+| SKT1.7 | NESdev wiki, "CPU" | https://www.nesdev.org/wiki/CPU | 3aeef73fbb86c848 | fetched 2026-12-17 |
+| SKT1.8 | NESdev wiki, "Controller reading code" | https://www.nesdev.org/wiki/Controller_reading_code | 62fab10ccb22d4de | fetched 2026-12-17 |
+| SKT1.9 | NESdev wiki, "Input devices" (fetched, not used) | https://www.nesdev.org/wiki/Input_devices | 79a8695db5480e53 | fetched 2026-12-17 |
+| SKT1.10 | NESdev wiki, "Cycle reference chart" (fetched, not used) | https://www.nesdev.org/wiki/Cycle_reference_chart | 3f81cc46b315a68e | fetched 2026-12-17 |
+
+The datasheet's data pages are scanned images; the quotes from SKT1.6 were
+read from the page images (pages 3-37 and 3-40 of the PDF), not from text.
+
+### Facts
+
+| id | fact | used at | source | quote | status |
+|---|---|---|---|---|---|
+| KT1.1 | The decoder needs `spi` with clock polarity 1, clock phase 0, MSB first, 8-bit words, and no chip select | TASK.md "Wire"; judge `STACK` | SKT1.1 (`__init__.py`) | "Chip-select is not used and must not be assigned to any channel." | verified |
+| KT1.1a | `nes_gamepad` reads the MISO value of `spi`'s DATA packets (its docstring calls the data line MOSI, the code takes MISO), so the data line goes on `spi`'s `miso` channel | judge `STACK` | SKT1.1 (`pd.py`, `decode`) | "_, _, miso = data" | verified |
+| KT1.1b | `spi` in mode 2 (CPOL 1, CPHA 0) samples the data line at each falling clock edge and ignores rising ones; with no CS it counts bits from the start of the recording | TASK.md "Wire", "Before the first latch" | SKT1.2 | "elif mode == 2 and clk == 1: # Sample on falling clock edge" | verified |
+| KT1.2 | The decoder shows 0xFF as "No button is pressed", 0x00 as "Gamepad is not connected", other bytes as the names of the 0 bits, MSB first: A, B, Select, Start, North, South, West, East, joined by " + " | TASK.md "Host"; judge `text_of`, problems | SKT1.1 (`pd.py`) | "text = [buttons[i] for i, b in enumerate(bits) if b == '0']" | verified |
+| KT1.3 | The controller reports 8 bits in the order A, B, Select, Start, Up, Down, Left, Right; on the wire a pressed button is low (the 4021's input is grounded by the button; the console inverts D0) | TASK.md "Wire", "Host" | SKT1.3, SKT1.5 | "When a button is pressed, it connects the input to ground" (SKT1.3) | verified |
+| KT1.4 | The 4021's serial input is grounded, so after the 8 buttons the data line is low (the console reads 1s) | TASK.md "Wire" (after the 8th bit); judge timing | SKT1.3 | "connected to its Serial In input, which will shift a 0 into each empty bit" | verified |
+| KT1.5 | 4021 propagation delay at VDD = 5 V: 160 ns typical, 320 ns maximum | TASK.md "Tolerance"; judge `T_RESP_NS` | SKT1.6 p. 3-40, dynamic characteristics | "Propagation Delay Time, tPLH, tPHL ... 5 ... 160 ... 320 ... ns" | verified |
+| KT1.6 | While the latch (OUT, the 4021's parallel/serial control) is high the register is loaded from the buttons; the first bit (A) is then on the data line; when it goes low the register shifts | TASK.md "Wire" | SKT1.3; SKT1.6 p. 3-37 | "While S (strobe) is high, the shift registers ... are continuously reloaded" (SKT1.3) | verified |
+| KT1.7 | The clock line is normally high, low during a read; on its rising edge the register shifts to the next bit | TASK.md "Wire"; judge console | SKT1.3, SKT1.5 | "This is normally held high, and becomes low during a read" (SKT1.3) | verified |
+| KT1.8 | The console latches the data line when the clock goes from high to low | TASK.md "Wire" | SKT1.4, "Clock timing" | "When this transitions from high to low, the buffer inside the NES latches" | verified |
+| KT1.9 | The NTSC NES CPU runs at 1.789773 MHz, about 559 ns per cycle | TASK.md "Console"; judge `CPU_NS` | SKT1.7 | "1.789773 MHz (~559 ns per cycle)" | verified |
+| KT1.10 | The console's read timing: CLK low for one CPU read cycle; the nesdev basic read routine holds the latch about 9 CPU cycles, reaches the first read 4 cycles after the latch falls and reads every 14 cycles | judge `NESDEV_READ`; TASK.md "Console" | SKT1.4 (CLK is R/W nand address), SKT1.8 (the routine) | "CLK is low only when reading $4016/$4017" (SKT1.4) | unverified: the cycle counts come from 6502 instruction timings from memory, not from a fetched page; the judge uses them only as one of its console timings |
+| KT1.11 | The 4021 shifts only on the positive clock transition; a falling clock edge changes nothing | TASK.md "Wire"; judge timing (data held while the clock is low) | SKT1.6 p. 3-37 (text) and p. 3-38 (truth table, "NC") | "serially shifted into the 8-stage register synchronously with the positive transition of the clock line" | verified |
+| KT1.12 | 4021 limits on the console side at 5 V: clock pulse width at least 180 ns, P/S pulse width at least 160 ns, P/S removal time 280 ns, clock up to 3 MHz | judge console (all its pulses are 559 ns or longer); report.md | SKT1.6 p. 3-37 and 3-40 | "Clock Pulse Width, tW ... 5 ... 180" | verified |
+| KT1.13 | The 4021 is fully static: no minimum clock rate, so a slow console (the RTL and bench case, 4 us pulses) is within the part's use | judge `rtl_case`; TASK.md "Console" | SKT1.6 p. 3-37 | "Fully static operation" | verified |
+| KT1.14 | A controller should not change its buttons on every strobe; some games read twice and compare | report.md (doubts about the host's one-byte-per-latch rule) | SKT1.3, "Turbo" | "A controller should not toggle the button states on each strobe pulse." | verified |

@@ -95,7 +95,7 @@ one.
 
 | Order | No. | Decoder | Stacks on | Status | Reason | Judge | Clock | Words | Rate | Runs | Hand-ins | Tag |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| T1 | 38 | `nes_gamepad` | `spi` |  |  |  |  |  |  |  |  |  |
+| T1 | 38 | `nes_gamepad` | `spi` | pass |  | tools/judges/test_judge_nes_gamepad.py (10 tests) | 60 and 50 MHz | 24 / 24 | set by the console: bits down to about 2.2 us; DATA within the 4021's 320 ns | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T2 | 3 | `ade77xx` | `spi` |  |  |  |  |  |  |  |  |  |
 | T3 | 19 | `ds28ea00` | `onewire_network` |  |  |  |  |  |  |  |  |  |
 | T4 | 39 | `nrf24l01` | `spi` |  |  |  |  |  |  |  |  |  |
