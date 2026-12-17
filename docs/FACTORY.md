@@ -43,8 +43,8 @@ First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FP
           runs pending the bench wiring (BENCH.md 7)
 Pool:     45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_segment on the second); prediction 34 pass
 Now:      tier 2 drawn (round 34894612, fetched 06:01:56 UTC); T1 nes_gamepad first
-Master:   864e7cb has orders 1 to 11; fw 6d56ca6 has master cafa864 merged in and orders 1 to 42,
-          pushed 02:50 UTC, to fast-forward master once both sides' check is green
+Master:   6d56ca6 (06:14 UTC): orders 1 to 42 and the hybrid merge; orders 43 to 45, usb_hid_keyboard
+          and tier 2's draw are on fw, for the next merge
 Tier 2:   0 of 60 judged; order in catalogue.md 6.6, rows in PROTOCOLS.md; prediction 54 pass
           then outside-sigrok protocols
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
