@@ -10,6 +10,9 @@ module tb ();
   // with -Ptb.NCORES). The gate-level netlist has no parameter: it is built
   // with the top's default.
   parameter NCORES = 2;
+  // Program memory per tile (SEMANTICS 19, D-085): bit k = 1 gives tile k
+  // 512 words, 0 keyer-s0's 256-word tile (test/Makefile MEM512, -Ptb.MEM512).
+  parameter [7:0] MEM512 = 8'hFF;
 
 `ifdef DUMP
   initial begin
@@ -41,7 +44,7 @@ module tb ();
 `ifdef GL_TEST
   tt_um_ahan17x_keyer user_project (
 `else
-  tt_um_ahan17x_keyer #(.NCORES (NCORES)) user_project (
+  tt_um_ahan17x_keyer #(.NCORES (NCORES), .MEM512 (MEM512)) user_project (
 `endif
 `ifdef USE_POWER_PINS
       .VPWR   (VPWR),
@@ -76,8 +79,8 @@ module tb ();
 
 `ifdef COMPAT
   // SEMANTICS 16.4 (D-062): while the host never addresses 0x70-0x73, the
-  // pads equal the frozen design's in every cycle. keyer_tile is the frozen
-  // top renamed (scripts/check_frozen.sh compares it with rtl-freeze); it
+  // pads equal one tile's in every cycle. keyer_tile is the tile of the
+  // current SEMANTICS (0.7 from D-072; the frozen top renamed until then); it
   // runs here beside the Keyer-N top on the same pins, with its own pad
   // model, and the first cycle the pads differ stops the run. A test that
   // addresses the front end clears compat_on first.
@@ -104,6 +107,57 @@ module tb ();
       $display("COMPAT-MISMATCH t=%0t uo %b/%b uio_out %b/%b uio_oe %b/%b (Keyer-N/frozen)",
                $time, uo_out, f_uo_out, uio_out, f_uio_out, uio_oe, f_uio_oe);
       $fatal(1, "Keyer-N pads differ from the frozen design (SEMANTICS 16.4)");
+    end
+`endif
+
+`ifdef LINEAGE
+  // SEMANTICS 17 (D-072): under the lineage constraint a 0.7 tile is
+  // cycle-identical at its pads to the 0.6.1 tile. keyer_s0_tile is the
+  // 0.6.1 tile (src/keyer_s0_*, made by formal/legacy_s0/make.sh from tag
+  // keyer-s0 with the identifiers renamed; the 256 x 16 SRAM model). It runs
+  // on the same pins as `frozen` (the 0.7 tile, above; needs COMPAT) with
+  // its own pad model, and the first cycle the two tiles' pads differ stops
+  // the run. Comparing the two tiles, not the top, keeps the check
+  // independent of the front end (16.4 is the other check). A test whose
+  // traffic leaves the constraint (a program or host traffic past word 255,
+  // byte 2 of CAP_BUF / REP_BUF / CR_COUNT, the ISA version byte of ID)
+  // clears lineage_on before that traffic (test/test.py lineage_off()).
+  reg lineage_on = 1'b1;
+  reg lineage_armed = 1'b0;
+  wire [7:0] s0_uo_out, s0_uio_out, s0_uio_oe;
+  wire [7:0] s0_uio_in = (s0_uio_oe & s0_uio_out) | (~s0_uio_oe & uio_ext);
+  keyer_s0_tile s0 (
+      .ui_in  (ui_in),
+      .uo_out (s0_uo_out),
+      .uio_in (s0_uio_in),
+      .uio_out(s0_uio_out),
+      .uio_oe (s0_uio_oe),
+      .ena    (ena),
+      .clk    (clk),
+      .rst_n  (rst_n)
+  );
+  // The exceptions the constraint leaves (docs/spec-questions.md Q29, Q31):
+  // the SCK fall that ends a read's last data byte loads the next byte
+  // (10.2), and MISO shows its bit 7 until the cycle that acts on CS_n high
+  // (10.1). No host samples it, but it differs from 0.6.1 when that next
+  // byte differs: (a) after two bytes of CAP_BUF, REP_BUF or CR_COUNT, the
+  // third byte (0 in 0.7, byte 0 again in 0.6.1, whose pattern has period
+  // 2); (b) after an IMEM_DATA read that ends with word 255, the low byte of
+  // word 256 (0.7) or of word 0 (0.6.1). MISO is not compared in those two
+  // states of the 0.7 tile's host; every other pad, and MISO elsewhere, is.
+  wire [6:0] lin_reg = frozen.u_host.reg_sel;
+  wire lin_rd = !frozen.u_host.is_write;
+  wire lin_tail = lin_rd && ((frozen.u_host.byte_idx[1:0] == 2'd3 &&
+                              (lin_reg == 7'h13 || lin_reg == 7'h15 || lin_reg == 7'h16)) ||
+                             (lin_reg == 7'h05 && frozen.u_host.imem_addr_q[8]));
+  wire [7:0] lin_mask = {7'h7F, ~lin_tail};
+  always @(posedge clk) if (!rst_n) lineage_armed <= 1'b1;
+  always @(negedge clk)
+    if (lineage_on && lineage_armed &&
+        ({f_uo_out & lin_mask, f_uio_out, f_uio_oe} !== {s0_uo_out & lin_mask, s0_uio_out, s0_uio_oe})) begin
+      $display("LINEAGE-MISMATCH t=%0t uo %b/%b uio_out %b/%b uio_oe %b/%b (0.7 tile/0.6.1 tile)",
+               $time, f_uo_out, s0_uo_out, f_uio_out, s0_uio_out, f_uio_oe, s0_uio_oe);
+      $fatal(1, "a 0.7 tile's pads differ from the 0.6.1 tile's (SEMANTICS 17)");
     end
 `endif
 

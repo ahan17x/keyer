@@ -90,6 +90,14 @@ FIFO_DEPTH = 16
 CLOCK_HZ = 60000000
 RESET_GUARD = 4         # core clocks CS_n is held high around a reset edge (the chip needs 2 before release)
 ID_BYTE = 0x4B          # 'K'
+# Program memory (SEMANTICS 2.4, 0.7): 512 words from ISA version 4, 256
+# before. Addresses, PCs and the capture and replay bases, lengths and
+# counts carry bit 8 in a byte the 0.6.1 chip ignores or does not have
+# (10.3, 10.4); KeyerHost writes that byte only for a value that needs it
+# and reads it only from a chip whose ID says version 4 or later, so its
+# traffic for programs and buffers below word 256 is what it always was.
+IMEM_WORDS = 512
+WIDE_ISA = 4            # the first ISA version with 9-bit addresses
 CR_ARM, CR_DISARM, CR_START, CR_STOP = 1, 2, 4, 8
 
 
@@ -495,6 +503,7 @@ class KeyerHost:
         self.t = transport
         self.poll_idle = poll_idle        # core clocks between polls while waiting
         self.poll_limit = poll_limit      # polls before a wait gives up
+        self.isa = None                   # the chip's ISA version, once an ID read has seen 'K'
 
     # -- raw register access
     async def write(self, reg, data):
@@ -523,8 +532,62 @@ class KeyerHost:
 
     # -- identity, control, status
     async def id(self):
-        """(id byte, ISA version); the id byte is 0x4B ('K')."""
+        """(id byte, ISA version); the id byte is 0x4B ('K'). Remembers the
+        version (self.isa) when the id byte is right."""
         b = await self.read(R_ID, 2)
+        if b[0] == ID_BYTE:
+            self.isa = b[1]
+        return b[0], b[1]
+
+    async def wide(self):
+        """Whether the chip has 512 words and 9-bit addresses (ISA version 4
+        or later). One ID read the first time, then remembered."""
+        if self.isa is None:
+            await self.id()
+        return self.isa is not None and self.isa >= WIDE_ISA
+
+    async def _need_wide(self, what, value):
+        """Refuse a 9-bit value on a chip with a 256-word memory, which
+        would silently drop bit 8."""
+        if not 0 <= value < IMEM_WORDS:
+            raise KeyerError("%s %d out of range 0..%d" % (what, value, IMEM_WORDS - 1))
+        if value >= 256 and not await self.wide():
+            raise KeyerError("%s %d needs a 512-word chip (ISA version %d or later; this one says %s)"
+                             % (what, value, WIDE_ISA, self.isa))
+
+    async def _need_span(self, base, n):
+        """Words base .. base + n - 1 (n <= 512, wrapping at 512): past word
+        255 they need a 512-word chip."""
+        if n > IMEM_WORDS:
+            raise KeyerError("%d words: the program memory has %d" % (n, IMEM_WORDS))
+        await self._need_wide("address", base)
+        if n and base + n > 256:
+            await self._need_wide("address", 256)
+
+    @staticmethod
+    def _addr_bytes(a):
+        """The two data bytes of an IMEM_ADDR or PC write (10.3): a[7:0],
+        then a[8] in bit 0. 0 for an address below 256, as always."""
+        return [a & 0xFF, (a >> 8) & 1]
+
+    async def _buf_bytes(self, what, base, length):
+        """CAP_BUF / REP_BUF data bytes (10.3): base[7:0], length[7:0], and
+        byte 2 (bit 0 base[8], bit 1 length[8]) only when one needs it;
+        bytes 0 and 1 clear the bit 8 they own."""
+        await self._need_wide(what + " base", base)
+        await self._need_wide(what + " length", length)
+        data = [base & 0xFF, length & 0xFF]
+        if base >= 256 or length >= 256:
+            data.append((base >> 8) & 1 | ((length >> 8) & 1) << 1)
+        return data
+
+    async def _read_9bit_pair(self, reg):
+        """CAP_BUF, REP_BUF or CR_COUNT read as two 9-bit values (10.4):
+        three bytes from a 512-word chip, two (bit 8 = 0) from an older one."""
+        if await self.wide():
+            b = await self.read(reg, 3)
+            return b[0] | (b[2] & 1) << 8, b[1] | ((b[2] >> 1) & 1) << 8
+        b = await self.read(reg, 2)
         return b[0], b[1]
 
     async def run(self, mask):
@@ -555,7 +618,10 @@ class KeyerHost:
 
     # -- program memory and PCs (both threads must be stopped for memory access)
     async def load_program(self, words, base=0):
-        await self.write(R_IMEM_ADDR, [base & 0xFF, 0])
+        """Write words at base, base + 1, ... (at most 512; the address wraps
+        at 512, SEMANTICS 10.3). Past word 255 it needs a 512-word chip."""
+        await self._need_span(base, len(words))
+        await self.write(R_IMEM_ADDR, self._addr_bytes(base))
         data = []
         for w in words:
             data.append(w & 0xFF)
@@ -563,16 +629,22 @@ class KeyerHost:
         await self.write(R_IMEM_DATA, data)
 
     async def read_program(self, base, n):
-        await self.write(R_IMEM_ADDR, [base & 0xFF, 0])
+        """n words from base (wrapping at 512, SEMANTICS 10.4)."""
+        await self._need_span(base, n)
+        await self.write(R_IMEM_ADDR, self._addr_bytes(base))
         rb = await self.read(R_IMEM_DATA, 2 * n)
         return [rb[2 * i] | (rb[2 * i + 1] << 8) for i in range(n)]
 
     async def set_pc(self, tid, pc):
-        """Accepted only while thread tid is stopped."""
-        await self.write(R_PC0 + tid, [pc & 0xFF, 0])
+        """Accepted only while thread tid is stopped. Byte 1 is PC[8]."""
+        await self._need_wide("pc", pc)
+        await self.write(R_PC0 + tid, self._addr_bytes(pc))
 
     async def get_pc(self, tid):
-        return (await self.read(R_PC0 + tid, 2))[0]
+        """The 9-bit PC: byte 0 PC[7:0], byte 1 bit 0 PC[8] (0 on a
+        256-word chip)."""
+        b = await self.read(R_PC0 + tid, 2)
+        return b[0] | (b[1] & 1) << 8
 
     # -- FIFOs, with level checks
     async def levels(self):
@@ -650,7 +722,7 @@ class KeyerHost:
         base .. base+length-1."""
         await self.write(R_CAP_CFG, [(group & 7) | ((mask & 0xF) << 4),
                                      (trigger_pattern & 0xF) | ((trigger_mask & 0xF) << 4)])
-        await self.write(R_CAP_BUF, [base & 0xFF, length & 0xFF])
+        await self.write(R_CAP_BUF, await self._buf_bytes("capture", base, length))
 
     async def capture_arm(self):
         await self.write(R_CR_CTRL, [CR_ARM])
@@ -665,9 +737,9 @@ class KeyerHost:
                 "underrun": (s >> 6) & 1, "raw": s}
 
     async def cr_counts(self):
-        """(entries recorded, entries applied)."""
-        b = await self.read(R_CR_COUNT, 2)
-        return b[0], b[1]
+        """(entries recorded, entries applied), 9 bits each on a 512-word
+        chip (CR_COUNT's third byte)."""
+        return await self._read_9bit_pair(R_CR_COUNT)
 
     async def wait_capture_done(self):
         for _ in range(self.poll_limit):
@@ -693,7 +765,7 @@ class KeyerHost:
             raise KeyerError("stop both threads before reading the capture buffer")
         n = (await self.cr_counts())[0]
         if base is None:
-            base = (await self.read(R_CAP_BUF, 2))[0]
+            base = (await self._read_9bit_pair(R_CAP_BUF))[0]
         return [(w >> 4, w & 0xF) for w in await self.read_program(base, n)]
 
     capture_drain = capture_read            # the original name
@@ -702,14 +774,14 @@ class KeyerHost:
         """(group, watch mask, trigger pattern, trigger mask, base, length)
         as configured (CAP_CFG and CAP_BUF read back)."""
         c = await self.read(R_CAP_CFG, 2)
-        b = await self.read(R_CAP_BUF, 2)
+        b = await self._read_9bit_pair(R_CAP_BUF)
         return c[0] & 7, c[0] >> 4, c[1] & 0xF, c[1] >> 4, b[0], b[1]
 
     async def replay_config(self, group, mask, base=0x80, length=0):
         """Drive pins 4*group .. 4*group+3 under `mask` from the entries at
         base; length 0 replays as many entries as the last capture recorded."""
         await self.write(R_REP_CFG, [(group & 7) | ((mask & 0xF) << 4)])
-        await self.write(R_REP_BUF, [base & 0xFF, length & 0xFF])
+        await self.write(R_REP_BUF, await self._buf_bytes("replay", base, length))
 
     async def replay_load(self, entries, base=0x80):
         """Write a waveform: entries are (delta, pins), delta 0..4095 cycles
@@ -1220,11 +1292,19 @@ async def selftest_id(host):
 
 
 async def selftest_program_memory(host):
+    """The whole program memory (512 words on ISA version 4 and later, 256
+    before) and both PCs, bit 8 included where the chip has it."""
     await host.stop()
-    words = [(i * 0x1357 + 0x2468) & 0xFFFF for i in range(256)]
+    wide = await host.wide()
+    size = IMEM_WORDS if wide else 256
+    words = [(i * 0x1357 + 0x2468) & 0xFFFF for i in range(size)]
     await host.load_program(words)
-    got = await host.read_program(0, 256)
-    assert got == words, "program memory read-back differs at %s" % [i for i in range(256) if got[i] != words[i]][:8]
+    got = await host.read_program(0, size)
+    assert got == words, "program memory read-back differs at %s" % [i for i in range(size) if got[i] != words[i]][:8]
+    if wide:
+        await host.set_pc(0, 0x1A5)
+        await host.set_pc(1, 0x15A)
+        assert await host.get_pc(0) == 0x1A5 and await host.get_pc(1) == 0x15A
     await host.set_pc(0, 0x12)
     await host.set_pc(1, 0x34)
     assert await host.get_pc(0) == 0x12 and await host.get_pc(1) == 0x34
@@ -1484,7 +1564,7 @@ async def command(host, argv):
         return "loaded %d words" % len(args)
     if cmd == "pc":
         await host.set_pc(int(args[0]), num(args[1]))
-        return "pc%d = 0x%02X" % (int(args[0]), await host.get_pc(int(args[0])))
+        return "pc%d = 0x%02X" % (int(args[0]), await host.get_pc(int(args[0])))   # 3 digits past 0xFF
     if cmd == "run":
         await host.run(num(args[0]))
         return "running %s" % (await host.status())["running"]

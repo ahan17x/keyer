@@ -591,6 +591,181 @@ the address advancing at the end of e + 4 of the high byte; (c) CAP_CFG,
 CAP_BUF and REP_BUF: each data byte updates its half as it lands. None of
 this is compared with the RTL (the harness does not use `TileHost`).
 
+## 2026-12-16 (golden model, SEMANTICS v0.7: 512 words, section 17 lineage)
+
+Found while writing `tools/test_lineage.py`, which runs the 0.6.1 model
+(`tools/legacy/`, unchanged copies of `multi:tools/keyersim.py` and
+`keyersim_n.py`) and the 0.7 model side by side. Q27 to Q30 are places
+where section 17's claim ("cycle-identical, at every pad and every
+host-visible byte") does not follow from constraints 1 to 4 as written;
+each has a test that shows the difference outside the proposed constraint.
+None of them changes the model: it implements 2.4, 10.3, 10.4 and 14 as
+written. The lineage test keeps to the proposed readings.
+
+### Q27. A CALL at word 255
+
+17.1 forbids every next PC of 256 or more, but `CALL` at word 255 computes
+`LR <= PC + 1` = 256 in 0.7 (9 bits) and 0 in 0.6.1, and `RDLR` shows it
+without a `RET` (the `RET` is already excluded). **Proposed** (and kept by
+the lineage test): 17.1 adds "no `CALL` at word 255". Test:
+`test_outside_the_constraint_call_at_word_255_differs_in_lr`.
+
+
+**Settled 2026-12-16 (D-074):** 17.1 now excludes a CALL at word 255.
+
+### Q28. An IMEM_DATA transfer that ends at word 255
+
+A transfer whose last word is 255 does not run past word 255 (17.2), but
+leaves the address at 256 in 0.7 and at 0 in 0.6.1 (10.3, `+ 1 mod 512`).
+An IMEM_ADDR read then returns `[0x00, 0x01]` against `[0x00, 0x00]`
+(contradicting 17.3's "PC0/PC1 and IMEM_ADDR reads need no constraint"),
+and a further IMEM_DATA transfer without a new IMEM_ADDR write goes to
+word 256 against word 0. It happens in practice: `fw/can.s` is exactly
+256 words, and a 256-word `load_program` or `read_program` from 0 ends
+there. **Proposed:** 17.2 adds "after an IMEM_DATA transfer that ends at
+word 255, an IMEM_ADDR write comes before any IMEM_ADDR read or IMEM_DATA
+transfer" (keyerhost always writes IMEM_ADDR first). Test:
+`test_outside_the_constraint_imem_data_ending_at_word_255_differs_in_the_address`.
+
+
+**Settled 2026-12-16 (D-074):** 17.2 now requires IMEM_ADDR to be written again after a transfer that ends at word 255, before an IMEM_ADDR read or another IMEM_DATA transfer.
+
+### Q29. MISO after the last byte of a two-byte CAP_BUF, REP_BUF or CR_COUNT read
+
+In SPI mode 0 SCK must be low when CS_n rises (10.1, D-047), so every read
+ends with a falling SCK edge after the last byte; that edge samples the
+next read byte and puts its bit 7 on MISO until the cycle that acts on
+CS_n high (10.1, D-070). For a two-byte read of CAP_BUF, REP_BUF or
+CR_COUNT that byte is byte 2: 0.6.1 repeats byte 0 (bit 7 = `base[7]` or
+`cap_w[7]`), 0.7 returns `{6'b0, len[8], base[8]}` (bit 7 = 0). The host
+receives the same bytes (it samples on rising edges), but the MISO pad
+differs for a few cycles whenever byte 0 is 0x80 or more, so 17.3's "at
+most two bytes" does not give "every pad". **Proposed:** keep "at most
+two bytes" and state the exception in 17: "every pad except uo[0] (MISO)
+from the falling SCK edge after the last data byte of a two-byte CAP_BUF,
+REP_BUF or CR_COUNT read to the cycle that acts on CS_n high". For the
+Yosys equivalence proof the alternative is "at most one byte" or masking
+MISO in that window. The lineage test compares every pad in every cycle
+and so keeps byte 0 of such reads below 0x80; the difference is
+`test_two_byte_read_differs_on_miso_after_the_last_byte_only`, which also
+checks that nothing else differs.
+
+
+**Settled 2026-12-16 (D-074):** 17 now names the MISO exception: MISO is compared only in the cycles the host samples it.
+
+### Q30. Replay buffers with `rep_len = 0`
+
+17.2 asks for "capture and replay buffers with `base + len <= 256`". With
+`rep_len = 0` the replay length is `cap_w` sampled at START (14.5), and a
+replay base other than the capture base can make `rep_base + cap_w` pass
+256 although `rep_base + rep_len` does not. **Proposed reading:** `len` is
+the length the engine uses, `n_rep` for a replay. Test:
+`test_outside_the_constraint_replay_length_0_past_word_255_differs`.
+
+
+**Settled 2026-12-16 (D-074):** 17.2 now uses n, the entries actually used (the last capture's count for a replay length of 0).
+
+### Q31. Section 13: the model API for the widened host registers
+
+Section 13 lists `host_set_pc(tid, pc)`, `host_cap_buf(word)` and
+`host_rep_buf(word)` with "the two-byte registers as little-endian 16-bit
+words", and says nothing for byte 2 or for the byte-level rules of 10.3
+(byte 0 clears bit 8, byte 1 or 2 sets it). **Chosen in the model:**
+`host_set_pc` takes a 9-bit PC; `host_cap_buf` / `host_rep_buf` take the
+three data bytes as a little-endian word (bits 23:16 = byte 2), so a 16-bit
+word is a write of bytes 0 and 1 and clears both bit 8s, as 10.3 does; new
+byte-level methods `host_pc_byte(tid, k, byte)`, `host_cap_buf_byte(k,
+byte)`, `host_rep_buf_byte(k, byte)` and read helpers
+`cr.cap_buf_byte(k)`, `cr.rep_buf_byte(k)`, `cr.count_byte(k)` follow the
+tables of 10.3 and 10.4; `keyersim_n.TileHost` uses them. Proposed for 13:
+name these methods. The lockstep harness (`test/keyer_tb.py`) passes
+`u_host.cap_buf_val` / `rep_buf_val` to `host_cap_buf` / `host_rep_buf`
+and masks `imem_addr` with 0xFF; whoever updates it for the 0.7 RTL has to
+pack those values in this layout (or call the byte methods) and use
+`& 0x1FF`.
+
+
+**Settled 2026-12-16 (D-074):** accepted as the model's API; section 13 lists observability names only, and the byte-level methods are the model's own.
+
+### Q32. `fw/i2c_slave.s` is outside 17.1 (D-072: "existing firmware stays valid")
+
+D-072 says the encoding does not change, "so existing firmware stays
+valid". `fw/i2c_slave.s` computed its table entry as `MOV r3, r1; SHL r3;
+ADDI r3, TABLE` with TABLE = 128, a negative simm8 (-128): r3 = 2 * pointer
+- 128 = 0xFF80 + 2 * pointer, and `JMPR r3` reached TABLE + 2 * pointer
+only because 0.6.1 takes rs[7:0] ("(mod 256)" in its comment). Under 0.7
+(rs[8:0]) it jumps to 0x180 + 2 * pointer: 7 tests of
+`tools/test_fw_i2c_slave.py` fail on the 0.7 model (every master read
+returned 0xFF). The model follows 12 (`PC <= rs[8:0]`); the firmware is
+what breaks 17.1 ("no JMPR from a register with bit 8 set"). **Proposed**
+(committed separately so it can be dropped): `LDI r3, TABLE; ADD r3, r1;
+ADD r3, r1`, the same three one-slot instructions, so the timing is
+unchanged; r3 is below 256 on both versions. Its image changes in words
+44 to 46 (0x2C to 0x2E) only; every other `fw/*.s` image is identical. All 36 i2c slave
+tests pass on the 0.7 model and on the 0.6.1 one
+(`tools/test_lineage.py::test_i2c_slave_transactions_pass_on_the_0_6_1_model_too`
+for two of them). No other firmware has a JMPR from a computed register
+that can have bit 8 set (`usb_ls_device.s` loads labels with LDI and adds
+16; `i2c_master.s` and `i2c_slave.s` return through RDLR), and `can.s`,
+the one 256-word image, ends with `RET`.
+
+
+**Settled 2026-12-16 (D-074):** accepted: the fix to fw/i2c_slave.s (LDI instead of ADDI for the table base) is kept, BUGS 103; D-074 corrects D-072's "existing firmware stays valid".
+
+## 2026-12-16 (RTL, SEMANTICS v0.7 with D-074)
+
+### Q36. CAP_BUF / REP_BUF written byte by byte, against section 17
+
+10.3 now writes CAP_BUF and REP_BUF byte by byte: byte 0 `base <= {0,
+byte}`, byte 1 `len <= {0, byte}`, byte 2 the two bit 8s. 0.6.1 wrote base
+and length together when byte 1 completed (Q17, "a shorter transaction has
+no effect"). The RTL follows 10.3 (one pulse per byte, with its index; the
+model does the same, `tools/test_imem512.py::test_spi_cap_buf_and_rep_buf_byte_2`).
+Two cases 17 does not exclude then differ from 0.6.1: (a) a one-byte
+CAP_BUF or REP_BUF write sets base in 0.7 and does nothing in 0.6.1;
+(b) a capture that writes, or a replay that reads, the program memory
+between bytes 0 and 1 of a CAP_BUF / REP_BUF write uses the new base in
+0.7 and the old one in 0.6.1. **Proposed** for 17.2: "a CAP_BUF or REP_BUF
+write carries bytes 0 and 1, and is not made while the capture (CAP_BUF)
+or the replay (REP_BUF) is running". `formal/lineage_s1.sh` assumes
+exactly this (A6 in `formal/lineage/gen.py`); `keyerhost` and
+`test/keyer_tb.py` always send both bytes. The alternative, keeping Q17's
+"written together after byte 1" for bytes 0 and 1 in 0.7, contradicts the
+10.3 table and the model, so it is not what the RTL does.
+
+
+**Settled 2026-12-16 (D-077):** the proposal is taken (D-077): 0.7 keeps 10.3's byte-by-byte writes, which reverses Q17's "written together when byte 1 completes" for CAP_BUF and REP_BUF only; 17.2 gains the rule A6 assumes.
+
+### Q37. Section 13: the RTL names for the byte-level host pulses
+
+13 lists `u_host.pc_we .pc_val .cap_buf_we .cap_buf_val .rep_buf_we
+.rep_buf_val` with the model calls `host_set_pc(tid, pc)` and
+`host_cap_buf(word)` / `host_rep_buf(word)`. In the 0.7 RTL `pc_we` pulses
+for PC byte 0 and byte 1, with the new `u_host.pc_hi` (1: byte 1, bit 0 of
+`pc_val` is PC[8]); `cap_buf_we` / `rep_buf_we` pulse for each of bytes 0
+to 2 with `cap_buf_val` / `rep_buf_val` the byte (8 bits, was {byte 1,
+byte 0}) and the new `u_host.buf_idx` its index. The lockstep harness
+mirrors them with the model's byte methods (`host_pc_byte`,
+`host_cap_buf_byte`, `host_rep_buf_byte`, Q31). **Proposed:** 13 lists
+`pc_hi` and `buf_idx` and names the byte methods.
+
+
+**Settled 2026-12-16 (D-077):** accepted: `u_host.pc_hi` and `u_host.buf_idx` are RTL names for the harness; section 13 lists the model's observability names only.
+
+### Q38. Test images of 512 words
+
+`keyerasm.to_list` now pads to 512 words. A test that loads such an image
+from word 0 transfers words 256 to 511 (outside 17.2) and, through the
+driver, reads ID's version byte (outside 17.3), so the cocotb comparison
+with the 0.6.1 tile (tb.v `LINEAGE`) stops it. The cocotb helpers pass 256
+explicitly (`test/test.py` `IMAGE_WORDS`, `test/test_keyer_n.py`); programs
+that use words 256 and up are in `test/test_s1.py`. Not a spec change;
+noted because a 512-word default is now the normal image for the host
+tools.
+
+
+**Settled 2026-12-16 (D-077):** accepted: test helpers pass the size they mean (256 for images compared with the 0.6.1 tile); `keyerhost`'s ID and 3-byte reads are outside 17.3, so those driver tests run with the 0.6.1 comparison off, as written.
+
 ## 2026-12-16 (golden model, SEMANTICS 0.8 section 18, crossbar v2)
 
 ### Q33. 18.4's first property and MISO
@@ -699,3 +874,73 @@ byte".
 
 Settled (D-078): Q39 and Q41 take the proposed wording into SEMANTICS 18.2
 and 18.5; Q40 needs no change.
+
+## 2026-12-16 (golden model, SEMANTICS 0.10 section 19: per-tile program memory)
+
+### Q42. CAP_CFG's two bytes, on a 256-word tile and on a 512-word one
+
+Section 19 says a 256-word tile's "CAP_BUF and REP_BUF take two bytes,
+written together when byte 1 completes", which is Q17's resolution 17 at
+0.6.1. Resolution 17 covers CAP_CFG too ("a two-byte register is written
+once, when its byte 1 completes; a transaction ending after byte 0 changes
+nothing"), and D-077 keeps it for CAP_CFG in 0.7. But the CAP_CFG row of
+10.3 says only "bytes 0, 1", at keyer-s0 and now, and section 19 does not
+name CAP_CFG.
+
+**Chosen in the model** (`tools/keyersim_s0.py`, `TileHost256`): on a
+256-word tile CAP_CFG is written as resolution 17 says, like CAP_BUF and
+REP_BUF (bytes 2 and up ignored). This is not a new reading: it is
+keyer-s0's tile as resolution 17 and D-077 describe it.
+
+**Not changed, noted:** the 512-word tile's pin-level host model
+(`keyersim_n.TileHost`, used only without the RTL; the lockstep mirrors
+the RTL's pulses) still writes CAP_CFG byte by byte (its choice, Q26 (c)),
+which differs from D-077's "CAP_CFG keeps Q17" for a one-byte CAP_CFG
+write and in the cycles between the two bytes. Section 19 says tile 0 is
+the current tile, so this session left it as it is. **Proposed wording**
+for 10.3's CAP_CFG row: "bytes 0, 1, written together when byte 1
+completes (a transaction that ends after byte 0 changes nothing; further
+bytes ignored)", and the model's TileHost then follows it (a model change,
+for the golden-model session once the wording is taken).
+
+## 2026-12-16 (RTL, SEMANTICS 0.10 section 19: the hybrid's 256-word tiles)
+
+Written from SEMANTICS 19, 16 and 17 and D-083, D-085, D-086; the golden
+model was not opened.
+
+### Q47. Where the size switch lives: `keyer_tile` (D-085) or the top
+
+D-085 says `keyer_tile` gains a parameter `MEM_WORDS` and, at 256, builds
+`keyer_s0_tile` in a generate branch, with the 512-word body unchanged.
+In Verilog-2005 (12.4.2) any conditional generate block is a scope of its
+own, so the 512-word body would move from `keyer_tile` into a named (or
+`genblkN`) block, and every hierarchical path into a 512-word tile would
+gain a level. Those paths are used where this change may not edit them:
+`test/tb.v` (`frozen.u_host.reg_sel`, `.byte_idx`, `.is_write`,
+`.imem_addr_q` for the lineage check), `test/test.py` and `test/test_s1.py`
+(`tile0.u_tile.u_imem.mem`), `test/test_mut_core.py`
+(`tile0.u_tile.u_imem.u_sram`), `formal/lineage/gen.py` (probes
+`u_imem.p_*`, `u_host.*` by flattened name), `tools/mutate.py` (`c:u_imem`),
+and `src/config.json`'s MACROS (`tile0.u_tile.u_imem.u_sram`). A 256-word
+tile inside `keyer_tile` would also put its macro at
+`tileK.u_tile.<block>.<inst>.u_imem.u_sram`, where
+`tools/test_pdn_check.py` already expects `tile1.u_tile.u_imem.u_sram`.
+
+**Chosen in the RTL:** the switch is in the top. `keyer_tile` and its
+modules are unchanged, byte for byte. For each tile the top has a case
+generate whose two alternatives are both named `tileK` (legal in
+Verilog-2005, 12.4.2's example): `keyer_tile u_tile` when `MEM512[k]` is 1,
+`keyer_s0_tile u_tile` when it is 0, with the same port connections. (A
+nested `if` would be the textbook form, but Yosys 0.71 names the inner
+scope `genblkN`; the case form gives `tileK.u_tile` in Icarus, Verilator
+and Yosys.) Every SRAM is then `tileK.u_tile.u_imem.u_sram`, 512 x 16 or
+256 x 16 by MEM512. The gates are those of D-085 (each tile builds one
+datapath; the switch is elaboration only), so neither reading is cheaper.
+The proof (`formal/legacy_s0/equiv.sh`) takes as its gate the tile the
+hybrid top (NCORES 3, MEM512 1) instantiates for tiles 1 and 2, after
+checking that it is `keyer_s0_tile` there and `keyer_tile` for tile 0, so
+it proves what D-085's "keyer_tile at MEM_WORDS 256" was to prove.
+**Proposed wording** for D-085 (a new entry, since DECISIONS is
+append-only): "The top gains `MEM512`; tile k is `keyer_tile` (512 words)
+or `keyer_s0_tile` (256 words) as bit k says, both at `tileK.u_tile`.
+`keyer_tile` is unchanged." SEMANTICS 19 needs no change.

@@ -1,12 +1,17 @@
 /*
  * Keyer-N: protocol emulator for the Jane Street ASIC competition.
  * Tiny Tapeout top level (SEMANTICS 16 and 18, DECISIONS D-062, D-073):
- * NCORES tiles (keyer_tile, the frozen single-core design), the host front
- * end (keyer_front, registers 0x70-0x75) and the pin crossbar (keyer_xbar:
- * ownership, pass-through, loopback, each tile's inputs, and uo[0] MISO and
- * uo[1] IRQ). After reset tile 0 is selected and owns every output and
- * PASS and LOOP are 0, so the pads are those of the single-core design
- * (16.4).
+ * NCORES tiles, the host front end (keyer_front, registers 0x70-0x75) and
+ * the pin crossbar (keyer_xbar: ownership, pass-through, loopback, each
+ * tile's inputs, and uo[0] MISO and uo[1] IRQ). After reset tile 0 is
+ * selected and owns every output and PASS and LOOP are 0, so the pads are
+ * those of the single-core design (16.4).
+ *
+ * Program memory per tile (SEMANTICS 19, D-085): bit k of MEM512 gives tile
+ * k 512 words (keyer_tile, the 0.7 tile) when 1 and 256 words when 0: then
+ * the tile is keyer-s0's tile exactly, keyer_s0_tile (src/keyer_s0_*, made
+ * from tag keyer-s0 by formal/legacy_s0/make.sh, proved equivalent to it by
+ * formal/legacy_s0/equiv.sh). The two have the same ports.
  *
  * Pins:
  *   ui[0]  SCK   (host SPI)      uo[0]  MISO (host SPI)
@@ -19,7 +24,8 @@
 `default_nettype none
 
 module tt_um_ahan17x_keyer #(
-    parameter NCORES = 2        // 1 to 8 (SEMANTICS 16); tiles beyond 8 are not generated
+    parameter NCORES = 2,       // 1 to 8 (SEMANTICS 16); tiles beyond 8 are not generated
+    parameter [7:0] MEM512 = 8'hFF  // bit k: tile k has 512 words (1) or 256 (0), SEMANTICS 19
 ) (
     input  wire [7:0] ui_in,
     output wire [7:0] uo_out,
@@ -47,9 +53,11 @@ module tt_um_ahan17x_keyer #(
     // macro's flattened name is tileK.u_tile.u_imem.u_sram, D-062), present
     // when NCORES > k. Its ui_in comes from the crossbar (16.1: CS_n gated by
     // sel; 18.3: ui[3..7] looped back or the pads); every tile sees uio_in.
-`define KEYER_TILE(NAME, K) \
-    if (NCORES > K) begin : NAME \
-        keyer_tile u_tile ( \
+    // u_tile is keyer_tile (512 words) or keyer_s0_tile (256 words) as
+    // MEM512[k] says. Both alternatives of the case are named tileK, so the
+    // instance path is the same for either size (a case generate rather
+    // than a nested if, whose inner scope Yosys would name genblkN).
+`define KEYER_TILE_PORTS(K) \
             .ui_in   (ui_t[K*8 +: 8]), \
             .uo_out  (uo_t[K*8 +: 8]), \
             .uio_in  (uio_in), \
@@ -57,10 +65,19 @@ module tt_um_ahan17x_keyer #(
             .uio_oe  (uio_oe_t[K*8 +: 8]), \
             .ena     (ena), \
             .clk     (clk), \
-            .rst_n   (rst_n) \
-        ); \
-        assign irq[K] = uo_t[K*8 + 1]; \
-    end
+            .rst_n   (rst_n)
+`define KEYER_TILE(NAME, K) \
+    case ((NCORES > K) ? (MEM512[K] ? 2 : 1) : 0) \
+        2: begin : NAME \
+            keyer_tile u_tile (`KEYER_TILE_PORTS(K)); \
+            assign irq[K] = uo_t[K*8 + 1]; \
+        end \
+        1: begin : NAME \
+            keyer_s0_tile u_tile (`KEYER_TILE_PORTS(K)); \
+            assign irq[K] = uo_t[K*8 + 1]; \
+        end \
+        default: ; \
+    endcase
     generate
         `KEYER_TILE(tile0, 0)
         `KEYER_TILE(tile1, 1)
@@ -72,6 +89,7 @@ module tt_um_ahan17x_keyer #(
         `KEYER_TILE(tile7, 7)
     endgenerate
 `undef KEYER_TILE
+`undef KEYER_TILE_PORTS
 
     keyer_xbar #(.NCORES (NCORES)) u_xbar (
         .clk (clk), .rst_n (rst_n), .ui_in (ui_in), .uio_in (uio_in), .sel (sel),

@@ -13,7 +13,8 @@ import cocotb
 import keyerhost as kh
 from keyer_tb import Lockstep
 import protomodels as pm
-from test import GL, EdgeLog, PadView, fw, fw_merge, run_pads, start
+from keyer_isa import ISA_VERSION
+from test import GL, EdgeLog, PadView, fw, fw_merge, lineage_off, run_pads, start
 
 
 @cocotb.test()
@@ -21,8 +22,9 @@ async def test_host_selftests(dut):
     """ID, 256-word program read-back, PCs, FIFO echo with level checks,
     capture and replay on the uo pins: the driver's self-tests, pads only."""
     pads = await start(dut)
+    lineage_off(dut)                          # reads the ISA version byte of ID (SEMANTICS 17.3)
     host = kh.KeyerHost(kh.SimTransport(dut, pads))
-    assert await kh.selftest_all(host) == 3
+    assert await kh.selftest_all(host) == ISA_VERSION
 
 
 @cocotb.test()
@@ -67,12 +69,13 @@ async def test_lockstep_host_selftests(dut):
     FIFO transfer, memory access and capture/replay action the driver makes
     is mirrored into the model and the two must agree every cycle."""
     pads = await start(dut)
+    lineage_off(dut)                          # reads the ISA version byte of ID (SEMANTICS 17.3)
     ls = Lockstep(dut, pads)
     host = kh.KeyerHost(kh.SimTransport(dut, pads))
     task = cocotb.start_soon(kh.selftest_all(host))
     while not task.done():
         await ls.run(500)
-    assert await task == 3
+    assert await task == ISA_VERSION
     await ls.run(50)
     assert ls.retired > 0
 
@@ -87,6 +90,7 @@ async def test_host_capture_replay_demo(dut):
     Q = 30
     image, syms = fw_merge(("i2c_master.s", {"I2C_Q": Q}), ("capture_demo.s", None))
     pads = await start(dut)
+    lineage_off(dut)      # the driver reads ID's version byte and 3-byte counts (outside SEMANTICS 17.3)
     host = kh.KeyerHost(kh.SimTransport(dut, pads))
     view = PadView(dut)
     slave = pm.I2cSlaveModel(scl=2, sda=3, address=0x50, stretch=0, min_high=Q, min_low=Q)
@@ -131,6 +135,7 @@ async def test_host_reset_through_the_driver(dut):
     while rst_n is low."""
     from cocotb.triggers import ClockCycles, RisingEdge
     pads = await start(dut)
+    lineage_off(dut)                          # reads the ISA version byte of ID (SEMANTICS 17.3)
     t = kh.SimTransport(dut, pads)
     host = kh.KeyerHost(t)
     await host.write(kh.R_PINMODE, [0xA5])
@@ -149,7 +154,7 @@ async def test_host_reset_through_the_driver(dut):
 
     cocotb.start_soon(watch())
     await host.reset()
-    assert await host.id() == (kh.ID_BYTE, 3)
+    assert await host.id() == (kh.ID_BYTE, ISA_VERSION)
     assert await host.read(kh.R_PINMODE, 1) == [0] and await host.read(kh.R_IRQEN, 1) == [0]
 
     async def reset_inside():
@@ -162,7 +167,7 @@ async def test_host_reset_through_the_driver(dut):
         return False
 
     task = cocotb.start_soon(reset_inside())
-    assert await host.read(kh.R_ID, 4) == [kh.ID_BYTE, 3, kh.ID_BYTE, 3]
+    assert await host.read(kh.R_ID, 4) == [kh.ID_BYTE, ISA_VERSION, kh.ID_BYTE, ISA_VERSION]
     assert await task is True and int(dut.rst_n.value) == 1
 
     dut.rst_n.value = 0                             # a reset the driver did not make
@@ -176,7 +181,7 @@ async def test_host_reset_through_the_driver(dut):
     await ClockCycles(dut.clk, 3)
     dut.rst_n.value = 1
     await ClockCycles(dut.clk, 4)
-    assert await host.id() == (kh.ID_BYTE, 3)
+    assert await host.id() == (kh.ID_BYTE, ISA_VERSION)
     assert not csn_low_in_reset
 
 
@@ -209,6 +214,7 @@ async def test_host_capture_decode_i2c(dut):
     image = keyerasm.to_list(prog, size=end)     # what `load fw/i2c_master.s -D I2C_Q=30` sends
     length = 256 - end
     pads = await start(dut)
+    lineage_off(dut)      # the driver reads ID's version byte and 3-byte counts (outside SEMANTICS 17.3)
     host = kh.KeyerHost(kh.SimTransport(dut, pads))
     view = PadView(dut)
     slave = pm.I2cSlaveModel(scl=2, sda=3, address=0x50, stretch=0, min_high=Q, min_low=Q)
@@ -277,6 +283,7 @@ async def test_host_capture_decode_uart(dut):
     words, syms = fw("uart.s", {"BAUD_DIV": P})
     data = [0x55, 0xA3, 0x00, 0xFF, 0x31, 0x4B, 0x0F, 0xF0]
     pads = await start(dut)
+    lineage_off(dut)      # the driver reads ID's version byte and 3-byte counts (outside SEMANTICS 17.3)
     host = kh.KeyerHost(kh.SimTransport(dut, pads))
     await host.load_program(words)
     await host.run(0b01)                                         # TX idles high once running

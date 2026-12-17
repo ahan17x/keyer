@@ -1072,6 +1072,27 @@ with master and `rtl-freeze` as the fallback (HANDOFF lists the steps).
 - BUGS 101: BENCH 5.4's 4 MHz capture rate; now 500 kHz, with
   `scripts/sigrok_rate_check.py` (decodes at 0.5 to 4 MS/s).
 
+## 2026-12-16: stage 1 RTL (SEMANTICS 0.7, D-072, D-074), branch s1
+
+- Macro: `macro/RM_IHPSG13_1P_512x16_c2_bm_bist/` vendored unmodified
+  from IHP-Open-PDK dev 5f23aff (blobs equal; LEF and GDS sha256 equal
+  FACTS I10). The 256x16 blackbox is gone from `src/`; its macro directory
+  stays because `scripts/pdn_check.py` and `pdn_check.yaml` analyse the
+  0.6.1 gds runs with it (a stage-1 gds run needs pdn_check pointed at
+  the 512x16).
+- RTL: 512-word imem, 9-bit PC / LR / branches / JMPR / IMEM_ADDR /
+  capture and replay, the 10.3 and 10.4 byte rules (CAP_BUF and REP_BUF
+  byte by byte, BUGS 105), ID version 4. config.json: macro name only.
+- Lineage: `formal/lineage_s1.sh` proves the 0.7 tile cycle-identical to
+  branch multi's (`formal/legacy_s0/`) under SEMANTICS 17 (D-074) plus
+  A6 (spec question Q36): BMC 24 and k-induction (k = 1) PASS, about
+  4 min; `selftest` mutations FAIL. tb.v `LINEAGE` runs the 0.6.1 tile
+  beside the 0.7 one in every cocotb test inside 17.
+- BUGS 104 (Icarus `@*` and a function reading module scope), 105.
+  Spec questions Q36 to Q38.
+- FPGA (Tang Primer 25K, N = 2): 9,273 LUT4, 2,548 DFF, 10 of 56 BSRAM,
+  62.4 MHz (50 required).
+
 ## 2026-12-16: crossbar v2 RTL (SEMANTICS 0.8 section 18, D-071 stage 2, branch s2)
 
 RTL subagent, from SEMANTICS 18, 16, 10 and D-073/D-075; the golden model's
@@ -1217,3 +1238,21 @@ source was not opened (the harness uses its attributes `tile_miso`,
   - Read gds 49876896326 (hybrid) and 49882194051 (s1x) against the merge rule, with pdn_check and the magic workflow on each.
   - Merge whichever passes; 3s goes on top as its own merge.
   - On 12-20, read docs/FACTORY.md's tally.
+
+## 2026-12-16 (evening), session 11 continued: the hybrid merged as keyer-s1, 512 x 3 dropped
+
+- **Hybrid gds 49876896326 (s1h, 84fc9e8): passes the merge rule.**
+  - Setup +9.192 / +7.166 / +2.409 ns (fast / typ / slow), hold 0 violations, slew, cap and fanout 0, LVS 0, antenna 0, routing DRC 0.
+  - Utilisation 64.3% after CTS, 73.8% after hold repair (6,039 hold buffers), 75.9% final; gds 3 h 07, precheck and gl_test green.
+  - Magic workflow 49921973399: 116,529 markers, all inside the three macro boxes (57,933 in tile 0's 512x16; 29,297 and 29,299 in the 256x16s).
+  - pdn_check 49921977504: 27 OBS shorts on 18 rectangles with no Metal4, 0 problems; worst IR drop VGND 0.421 mV, VPWR 0.263 mV; the broken grid refused.
+  - Mutation of the top in the hybrid build (NCORES=3 MEM512=1, local): 9 mutants: 5 killed, 1 equivalent (`top-4f74ea35`, the unused MEM512 default, surviving once BUGS 123 was fixed), 3 do not compile (`NCORES > K` mutants that build a tile with no pins), none survived. The keyer-s0 copies are proved equal to tag keyer-s0; stage 1's own modules have campaign 49747979829.
+  - check on s1h green after BUGS 120 (49901544366).
+- **s1x gds 49882194051 (512 x 3 with crossbar v2): fails** at OpenROAD.ResizerTimingPostGRT, DPL-0033 (7 overlaps) after 1 h 40. D-086 1 allowed it one run, so 512 x 3 is dropped.
+- **Bugs:**
+  - BUGS 121 (s3s): the lockstep compared the SPI registers on keyer-s0's tiles.
+  - BUGS 122: mutate.py's compile check lacked keyer-s0's files.
+  - BUGS 123: `test_thread1_fifos_from_the_host` failed on its own (an outbox's power-up head is X), so it "killed" every mutant it ran on. Stage 1's six killing tests each pass on their own, so that campaign stands.
+- **Question 2 for Ahan:** the stale head before the first push, default: unspecified, said in the next SEMANTICS revision.
+- **Merged:** master into s1h (the fw session's catalogue orders 6-11; pytest 1130 passed, 2 skipped), then s1h to master, tagged keyer-s1.
+- **Next:** s3s (check_all green with BUGS 121) to gds as the next evidence run, sharing runners only with master's gds; on 12-20 the FACTORY tally.

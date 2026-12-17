@@ -6,16 +6,23 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = keyer_fifo.v keyer_imem.v keyer_pins.v keyer_core.v keyer_host.v keyer_capture.v keyer_ser.v keyer_tile.v keyer_front.v keyer_xbar.v tt_um_ahan17x_keyer.v
+PROJECT_SOURCES = keyer_fifo.v keyer_imem.v keyer_pins.v keyer_core.v keyer_host.v keyer_capture.v keyer_ser.v keyer_tile.v
+# keyer-s0's tile, the 256-word tile of SEMANTICS 19 (D-085), made from the
+# tag by formal/legacy_s0/make.sh
+PROJECT_SOURCES += keyer_s0_fifo.v keyer_s0_imem.v keyer_s0_pins.v keyer_s0_core.v keyer_s0_host.v keyer_s0_capture.v keyer_s0_ser.v keyer_s0_tile.v
+PROJECT_SOURCES += keyer_front.v keyer_xbar.v tt_um_ahan17x_keyer.v
 # The vendored simulation model of the SRAM program memory (D-025), needed for
 # both the RTL and the gate-level case: keyer_imem instantiates the macro by
 # default and the gate-level netlist does too. The behavioural core comes
 # first because the wrapper instantiates it; -DFUNCTIONAL selects that path.
-# The port-only blackbox src/RM_IHPSG13_1P_256x16_c2_bm_bist.v is NOT compiled
-# here: it would redefine the module.
-MACRO_DIR     = $(PWD)/../macro/RM_IHPSG13_1P_256x16_c2_bm_bist
+# The port-only blackboxes src/RM_IHPSG13_1P_*_bm_bist.v are NOT compiled
+# here: they would redefine the modules. The 256 x 16 wrapper is for the
+# 256-word tiles (SEMANTICS 19, MEM512); it shares the behavioural core,
+# whose two vendored copies are identical, so the core is compiled once.
+MACRO_DIR     = $(PWD)/../macro/RM_IHPSG13_1P_512x16_c2_bm_bist
 MACRO_MODELS  = $(MACRO_DIR)/RM_IHPSG13_1P_core_behavioral_bm_bist.v
-MACRO_MODELS += $(MACRO_DIR)/RM_IHPSG13_1P_256x16_c2_bm_bist.v
+MACRO_MODELS += $(MACRO_DIR)/RM_IHPSG13_1P_512x16_c2_bm_bist.v
+MACRO_MODELS += $(PWD)/../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.v
 
 # Keyer-N: the number of tiles in the RTL build (D-062, D-069), 1 to 8:
 # `make NCORES=3` builds three. tb.v passes it to the top's NCORES parameter
@@ -30,16 +37,38 @@ endif
 NCORES ?= 2
 export KEYER_NCORES := $(NCORES)
 
+# Program memory per tile (SEMANTICS 19, D-085), a decimal bit mask: bit k
+# = 1 gives tile k 512 words, 0 keyer-s0's 256-word tile. 255 (every tile
+# 512) is the RTL default; `make NCORES=3 MEM512=1` is the hybrid chip. A
+# gate-level run takes the chip's value from SYNTH_PARAMETERS, as NCORES.
+ifeq ($(GATES),yes)
+CHIP_MEM512 := $(shell sed -n 's/.*"MEM512=\([0-9][0-9]*\)".*/\1/p' $(PWD)/../src/config.json)
+MEM512 ?= $(or $(CHIP_MEM512),255)
+endif
+MEM512 ?= 255
+export KEYER_MEM512 := $(MEM512)
+
 ifneq ($(GATES),yes)
 
 # RTL simulation:
-SIM_BUILD				= sim_build/rtl$(if $(filter-out 2,$(NCORES)),_n$(NCORES))
+SIM_BUILD				= sim_build/rtl$(if $(filter-out 2,$(NCORES)),_n$(NCORES))$(if $(filter-out 255,$(MEM512)),_m$(MEM512))
 COMPILE_ARGS    += -DFUNCTIONAL
 COMPILE_ARGS    += -Ptb.NCORES=$(NCORES)
-# The frozen design runs beside the top and must match it (tb.v, SEMANTICS 16.4).
+COMPILE_ARGS    += -Ptb.MEM512=$(MEM512)
+# One tile runs beside the top and must match it (tb.v, SEMANTICS 16.4).
 COMPILE_ARGS    += -DCOMPAT
 VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES))
 VERILOG_SOURCES += $(MACRO_MODELS)
+# The 0.6.1 tile runs beside that tile and must match it while a test stays
+# inside the lineage constraint (tb.v, SEMANTICS 17, D-072). It is
+# keyer_s0_tile, from src/keyer_s0_* (keyer-s0's tile with the identifiers
+# renamed keyer_s0_*, already in PROJECT_SOURCES), with the 256 x 16 model
+# as its program memory, as the top's 256-word tiles have. LINEAGE=0 leaves
+# it out.
+LINEAGE ?= 1
+ifeq ($(LINEAGE),1)
+COMPILE_ARGS    += -DLINEAGE
+endif
 
 else
 
@@ -78,7 +107,7 @@ VERILOG_SOURCES += $(PWD)/tb.v
 TOPLEVEL = tb
 
 # List test modules to run, separated by commas and without the .py suffix:
-COCOTB_TEST_MODULES = test,test_keyer_n,test_xbar2,test_host,test_corners,test_jtag_master,test_ws2812,test_ps2_host,test_i2c_slave,test_spi_slave,test_swd,test_ser,test_usb_ls_device,test_eth_10bt_tx,test_mut_host,test_mut_core
+COCOTB_TEST_MODULES = test,test_s1,test_xbar2,test_keyer_n,test_host,test_corners,test_jtag_master,test_ws2812,test_ps2_host,test_i2c_slave,test_spi_slave,test_swd,test_ser,test_usb_ls_device,test_eth_10bt_tx,test_mut_host,test_mut_core
 
 # include cocotb's make rules to take care of the simulator setup
 # cocotb-config is taken from the repo's virtualenv when it exists

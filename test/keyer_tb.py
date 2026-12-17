@@ -52,7 +52,10 @@ class SpiMaster:
         self.dut, self.pads, self.half = dut, pads, half
         self.log = []           # (cmd, data, rx) of every transaction (test/sigrok_dump.py)
 
-    async def _byte(self, b):
+    async def _byte(self, b, stale=False):
+        """stale: the byte is an empty outbox's stale head (SEMANTICS 8), which
+        before the outbox's first push is its power-up content (X in
+        simulation, BUGS 123): an X bit reads as 0 instead of failing."""
         got = 0
         for i in range(7, -1, -1):
             self.pads.set_spi(0, (b >> i) & 1, 0)
@@ -60,19 +63,21 @@ class SpiMaster:
             self.pads.set_spi(1, (b >> i) & 1, 0)
             miso = str(self.dut.uo_out.value)[-1]
             # ival() maps X to -1, and -1 & 1 would read an X as 1 unnoticed
+            if stale and miso not in "01":
+                miso = "0"
             assert miso in "01", "MISO is %s when the host samples it" % miso
             got = (got << 1) | int(miso)
             await ClockCycles(self.dut.clk, self.half)
         return got
 
-    async def xfer(self, cmd, data):
+    async def xfer(self, cmd, data, stale=False):
         """Send cmd then data bytes; returns the bytes clocked in during data."""
         self.pads.set_spi(0, 0, 0)
         await ClockCycles(self.dut.clk, self.half)
         await self._byte(cmd)
         rx = []
         for b in data:
-            rx.append(await self._byte(b))
+            rx.append(await self._byte(b, stale))
         self.pads.set_spi(0, 0, 0)
         await ClockCycles(self.dut.clk, self.half)
         self.pads.set_spi(0, 0, 1)
@@ -83,11 +88,12 @@ class SpiMaster:
     async def write(self, reg, data):
         await self.xfer(0x80 | reg, list(data))
 
-    async def read(self, reg, n):
-        return await self.xfer(reg & 0x7F, [0] * n)
+    async def read(self, reg, n, stale=False):
+        return await self.xfer(reg & 0x7F, [0] * n, stale)
 
     async def load_program(self, words, base=0):
-        await self.write(R_IMEM_ADDR, [base & 0xFF, 0])
+        # byte 1 is bit 8 of the address (SEMANTICS 0.7); 0 below 256, as in 0.6.1
+        await self.write(R_IMEM_ADDR, [base & 0xFF, (base >> 8) & 1])
         data = []
         for w in words:
             data += [w & 0xFF, (w >> 8) & 0xFF]
@@ -97,7 +103,7 @@ class SpiMaster:
         await self.write(R_CTRL, [mask & 0x3])
 
     async def set_pc(self, tid, pc):
-        await self.write(R_PC0 + tid, [pc & 0xFF, 0])
+        await self.write(R_PC0 + tid, [pc & 0xFF, (pc >> 8) & 1])
 
     async def levels(self):
         return await self.read(R_LEVELS, 4)
@@ -108,13 +114,22 @@ class SpiMaster:
         return (await self.read(R_OUTBOX0 + 2 * tid, n)) if n else []
 
     # ---- capture and replay (docs/CAPTURE.md) ----
+    @staticmethod
+    def buf_bytes(base, length):
+        """CAP_BUF / REP_BUF data bytes (SEMANTICS 10.3): byte 2 carries bit 8
+        of base and length and is sent only when one of them needs it, so a
+        buffer inside words 0 to 255 is the 0.6.1 two-byte write (17.2)."""
+        data = [base & 0xFF, length & 0xFF]
+        hi = ((base >> 8) & 1) | (((length >> 8) & 1) << 1)
+        return data + [hi] if hi else data
+
     async def cap_config(self, group, mask, tpat, tmask, base, length):
         await self.write(R_CAP_CFG, [(group & 7) | ((mask & 0xF) << 4), (tpat & 0xF) | ((tmask & 0xF) << 4)])
-        await self.write(R_CAP_BUF, [base & 0xFF, length & 0xFF])
+        await self.write(R_CAP_BUF, self.buf_bytes(base, length))
 
     async def rep_config(self, group, mask, base, length):
         await self.write(R_REP_CFG, [(group & 7) | ((mask & 0xF) << 4)])
-        await self.write(R_REP_BUF, [base & 0xFF, length & 0xFF])
+        await self.write(R_REP_BUF, self.buf_bytes(base, length))
 
     async def cr_ctrl(self, byte):
         await self.write(R_CR_CTRL, [byte & 0xFF])
@@ -122,12 +137,14 @@ class SpiMaster:
     async def cr_status(self):
         return (await self.read(R_CR_CTRL, 1))[0]
 
-    async def cr_count(self):
-        return await self.read(R_CR_COUNT, 2)
+    async def cr_count(self, n=2):
+        """CR_COUNT: cap_w[7:0], rep_k[7:0] (n = 2, the 0.6.1 read), and with
+        n = 3 the byte {rep_k[8], cap_w[8]} (SEMANTICS 10.4)."""
+        return await self.read(R_CR_COUNT, n)
 
     async def read_entries(self, base, n):
         """Read n capture entries (16-bit words) from program memory."""
-        await self.write(R_IMEM_ADDR, [base & 0xFF, 0])
+        await self.write(R_IMEM_ADDR, [base & 0xFF, (base >> 8) & 1])
         rb = await self.read(R_IMEM_DATA, 2 * n)
         return [rb[2 * i] | (rb[2 * i + 1] << 8) for i in range(n)]
 
@@ -181,6 +198,11 @@ class Lockstep:
         self.tile_uo = u.uo_out
         self.core, self.host, self.pins, self.cr = u.u_core, u.u_host, u.u_pins, u.u_cr
         self.ser = u.u_ser
+        # A 256-word tile of the hybrid (SEMANTICS 19, D-085) is keyer-s0's
+        # tile: its host (keyer_s0_host) has no pc_hi or buf_idx, and its model
+        # (tools/keyersim_s0.py) keyer-s0's host API, which takes PC writes as
+        # one byte and CAP_BUF / REP_BUF as one 16-bit word.
+        self.legacy = getattr(self.m, "mem_words", 512) == 256
         self.regs_ok = True
         try:
             _ = self.core.regs[0].value
@@ -318,6 +340,8 @@ class Lockstep:
                     rep_buf_we=ival(h.rep_buf_we), rep_buf_val=ival(h.rep_buf_val),
                     run_val=ival(h.run_val), rst_pulse=ival(h.rst_pulse),
                     pc_we=ival(h.pc_we), pc_val=ival(h.pc_val),
+                    pc_hi=0 if self.legacy else ival(h.pc_hi),
+                    buf_idx=0 if self.legacy else ival(h.buf_idx),
                     inbox_push=ival(h.inbox_push), inbox_wdata=ival(h.inbox_wdata),
                     outbox_pop=ival(h.outbox_pop), pinmode_we=ival(h.pinmode_we),
                     pinmode_val=ival(h.pinmode_val), fifo_clr=ival(h.fifo_clr))
@@ -325,7 +349,7 @@ class Lockstep:
     def _apply_host(self, s):
         m = self.m
         if s["imem_we"]:
-            m.imem[s["imem_addr"] & 0xFF] = s["imem_wdata"]
+            m.imem[s["imem_addr"] & (0xFF if self.legacy else 0x1FF)] = s["imem_wdata"]
         if s["run_we"]:
             for t in (0, 1):
                 m.host_run(t, bool(s["run_val"] & (1 << t)))
@@ -333,7 +357,13 @@ class Lockstep:
             if s["rst_pulse"] & (1 << t):
                 m.threads[t].soft_reset()
             if s["pc_we"] & (1 << t):
-                m.host_set_pc(t, s["pc_val"])
+                # byte 0: PC <= {0, byte}; byte 1 (pc_hi): PC[8] <= bit 0 (SEMANTICS
+                # 10.3), through the model's byte method (docs/spec-questions.md
+                # Q31). The model ignores it while the thread runs, as the RTL does.
+                if self.legacy:
+                    m.host_set_pc(t, s["pc_val"])
+                else:
+                    m.host_pc_byte(t, 1 if s["pc_hi"] else 0, s["pc_val"])
             if s["inbox_push"] & (1 << t):
                 m.host_inbox_push(t, s["inbox_wdata"])
             if s["outbox_pop"] & (1 << t):
@@ -344,12 +374,21 @@ class Lockstep:
             m.host_fifo_clear(s["fifo_clr"])
         if s["cap_cfg_we"]:
             m.host_cap_cfg(s["cap_cfg_val"])
+        # CAP_BUF / REP_BUF (SEMANTICS 0.7, 10.3): one pulse per data byte 0 to
+        # 2 with its index, mirrored through the model's byte methods
+        # (spec-questions Q31; section 13 names only host_cap_buf(word))
         if s["cap_buf_we"]:
-            m.host_cap_buf(s["cap_buf_val"])
+            if self.legacy:
+                m.host_cap_buf(s["cap_buf_val"])
+            else:
+                m.host_cap_buf_byte(s["buf_idx"], s["cap_buf_val"])
         if s["rep_cfg_we"]:
             m.host_rep_cfg(s["rep_cfg_val"])
         if s["rep_buf_we"]:
-            m.host_rep_buf(s["rep_buf_val"])
+            if self.legacy:
+                m.host_rep_buf(s["rep_buf_val"])
+            else:
+                m.host_rep_buf_byte(s["buf_idx"], s["rep_buf_val"])
         if s["cr_ctrl_we"]:
             m.host_cr_ctrl(s["cr_ctrl_val"])
 

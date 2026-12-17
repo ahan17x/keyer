@@ -15,7 +15,7 @@ from keyer_tb import (R_CAP_BUF, R_CAP_CFG, R_CR_COUNT, R_CR_CTRL, R_CTRL, R_FIF
                       R_IMEM_ADDR, R_IMEM_DATA, R_INBOX0, R_INBOX1, R_IRQEN, R_LEVELS, R_PC0,
                       R_PC1, R_PINMODE, R_PINOUT, R_PINS, R_REP_BUF, R_REP_CFG, R_STAT, SpiMaster,
                       reset)
-from test import GL, start
+from test import GL, lineage_off, start
 
 
 def asm(src):
@@ -134,9 +134,11 @@ async def test_fifoclr_bits_and_extra_bytes(dut):
 
 @cocotb.test()
 async def test_byte_0_registers_ignore_further_bytes(dut):
-    """SEMANTICS 10.3: CTRL, IMEM_ADDR, PINMODE, IRQEN, CR_CTRL and REP_CFG
-    take byte 0 only. A second byte that would change something is
-    ignored. Kills the byte-0 condition stuck at 1 for CTRL (host-0b3ddf01),
+    """SEMANTICS 10.3: CTRL, PINMODE, IRQEN, CR_CTRL and REP_CFG take byte 0
+    only. A second byte that would change something is ignored. IMEM_ADDR
+    (SEMANTICS 0.7) takes bit 0 of byte 1 as address bit 8 and ignores bits
+    7:1; the byte-1 bit-0 write leaves the lineage constraint (17.2), so the
+    comparison with the 0.6.1 tile stops there. Kills the byte-0 condition stuck at 1 for CTRL (host-0b3ddf01),
     PINMODE (host-384b4405), IRQEN (host-84d5b9d8), CR_CTRL (host-0208b285)
     and REP_CFG (host-085ce362)."""
     pads = await start(dut)
@@ -148,8 +150,11 @@ async def test_byte_0_registers_ignore_further_bytes(dut):
     await spi.write(R_INBOX0, [9])
     await spi.write(R_CTRL, [0x00, 0x04])                     # byte 1 would soft-reset thread 0
     assert await spi.read(R_LEVELS, 4) == [1, 0, 0, 0]
-    await spi.write(R_IMEM_ADDR, [0x20, 0x55])
+    await spi.write(R_IMEM_ADDR, [0x20, 0x54])                # bits 7:1 of byte 1 ignored
     assert await spi.read(R_IMEM_ADDR, 2) == [0x20, 0]
+    lineage_off(dut)
+    await spi.write(R_IMEM_ADDR, [0x20, 0x55])                # bit 0: address bit 8
+    assert await spi.read(R_IMEM_ADDR, 2) == [0x20, 1]
     await spi.write(R_PINMODE, [0xA5, 0x5A])
     assert await spi.read(R_PINMODE, 1) == [0xA5]
     await spi.write(R_PINMODE, [0x00])
@@ -273,7 +278,8 @@ async def test_hard_reset_in_the_middle_of_activity(dut):
     await ClockCycles(dut.clk, 4)
     assert str(dut.uo_out.value) == "00000000"                   # MISO, IRQ and uo[7:2] all 0
     assert str(dut.uio_oe.value) == "00000000" and str(dut.uio_out.value) == "00000000"
-    expect = [(R_ID, [0x4B, 0x03]), (R_CTRL, [0]), (R_STAT, [0]), (R_PC0, [0, 0]), (R_PC1, [0, 0]),
+    lineage_off(dut)                                             # the ISA version byte (17.3)
+    expect = [(R_ID, [0x4B, 0x04]), (R_CTRL, [0]), (R_STAT, [0]), (R_PC0, [0, 0]), (R_PC1, [0, 0]),
               (R_IMEM_ADDR, [0, 0]), (R_LEVELS, [0, 0, 0, 0]), (R_PINMODE, [0]), (R_IRQEN, [0]),
               (R_PINS, [0xFF, 0x00, 0x00]), (R_PINOUT, [0, 0]), (R_CR_CTRL, [0]), (R_CAP_CFG, [0, 0]),
               (R_CAP_BUF, [0, 0]), (R_REP_CFG, [0]), (R_REP_BUF, [0, 0]), (R_CR_COUNT, [0, 0])]

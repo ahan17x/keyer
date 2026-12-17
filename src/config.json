@@ -16,7 +16,8 @@
   "PL_TARGET_DENSITY_PCT": 74,
   "//": "D-069, D-080: N = 3 (keyer-s0 ran at 67.9% standard-cell utilisation); 74 leaves room over that.",
   "//": "SYNTH_PARAMETERS sets the top's NCORES: the chip has 3 tiles (D-080); the RTL default is still 2.",
-  "SYNTH_PARAMETERS": ["NCORES=3"],
+  "//": "MEM512 (D-085, D-088): tile 0 has 512 words of program memory, tiles 1 and 2 keyer-s0's 256-word tile.",
+  "SYNTH_PARAMETERS": ["NCORES=3", "MEM512=1"],
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
@@ -45,7 +46,7 @@
     "flow": "Classic",
     "substituting_steps": { "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes" }
   },
-  "//": "MACROS: one SRAM per tile (D-062); the key is the flattened path tileK.u_tile.u_imem.u_sram (no brackets: D-065). FS (mirrored",
+  "//": "MACROS: one SRAM per tile (D-062); 512 x 16 in tile 0, 256 x 16 in tiles 1 and 2 (D-088); the key is the flattened path tileK.u_tile.u_imem.u_sram (no brackets: D-065). FS (mirrored",
   "//": "about X) puts the macro's Metal2 signal pins on its top edge, facing the logic. x = 3.36 puts the",
   "//": "macro's power columns under the stripe grid below (FP_PDN_*: the example's numbers), as in the",
   "//": "example's numbers. Each SRAM under its own tile's logic, on the grid x = 3.36 + 44.96 k (D-068, D-071): in run",
@@ -53,12 +54,25 @@
   "//": "and 1459 (tile 2), and tiles 1 and 2's SRAM inputs were driven over 560 to 800 um: 24 slew violations.",
   "//": "Now k = 3, 18, 30: x 138.24, 812.64, 1352.16, centres 256.6, 931.0, 1470.6 um.",
   "MACROS": {
-    "RM_IHPSG13_1P_256x16_c2_bm_bist": {
+    "RM_IHPSG13_1P_512x16_c2_bm_bist": {
       "instances": {
         "tile0.u_tile.u_imem.u_sram": {
           "location": [138.24, 3.78],
           "orientation": "FS"
-        },
+        }
+      },
+      "gds": ["dir::../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist.gds"],
+      "lef": ["dir::../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist.lef"],
+      "lib": {
+        "*_typ_*": ["dir::../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist_typ_1p20V_25C.lib"],
+        "*_fast_*": ["dir::../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist_fast_1p32V_m55C.lib"],
+        "*_slow_*": ["dir::../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist_slow_1p08V_125C.lib"]
+      },
+      "nl": ["dir::./RM_IHPSG13_1P_512x16_c2_bm_bist.v"],
+      "spice": ["dir::../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist.cdl"]
+    },
+    "RM_IHPSG13_1P_256x16_c2_bm_bist": {
+      "instances": {
         "tile1.u_tile.u_imem.u_sram": {
           "location": [812.64, 3.78],
           "orientation": "FS"
@@ -99,6 +113,9 @@
   "MAGIC_MACRO_STD_CELL_SOURCE": "PDK",
   "//": "Magic DRC flags markers inside the SRAM; the precheck's KLayout DRC is the sign-off (FAQ: non-fatal is fine).",
   "ERROR_ON_MAGIC_DRC": false,
+  "//": "D-086: no Magic DRC in the hardening job (1 h 13 of 4 h 06 in run 49780490540), as the example (FACTS T27).",
+  "//": "The magic workflow runs it on the finished layout; every marker inside a macro box stays in the merge rule.",
+  "RUN_MAGIC_DRC": false,
   "//": "Magic extracts the SRAM from its LEF, so stripes over its Metal4 OBS at the VDD!/VDDARRAY! split show",
   "//": "as illegal overlaps; the GDS has no Metal4 there (the example sets this too).",
   "ERROR_ON_ILLEGAL_OVERLAPS": false,
@@ -132,6 +149,16 @@
   "//": "every other slew and cap violation was gone. LibreLane 3.1.0rc1 has no placement-region variable.",
   "DESIGN_REPAIR_MAX_WIRE_LENGTH": 150,
   "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 150,
+
+  "//": "D-081: no I/O pad cells in the logic. LibreLane 3.1.0rc1 gives synthesis the pad library as well as the",
+  "//": "standard cells (pyosys.py: libs_synth = scl + pad libs), and run 49780377207 (s1, N = 3) mapped one buffer",
+  "//": "to sg13cmos5l_IOPadOut4mA; global placement then stopped on it (RSZ-2001 failed bnet construction).",
+  "EXTRA_EXCLUDED_CELLS": ["sg13cmos5l_IOPad*"],
+
+  "//": "D-082: the legaliser may move a cell up to 300 um vertically (default 100). Run 49792973030 (s1, N = 3) left",
+  "//": "two cells overlapping after the post-CTS hold repair (5933 hold buffers, 65.6% to 75.5%; DPL-0033): its search",
+  "//": "reached +/- 26 rows and recovered 2 of 4 stuck cells.",
+  "PL_MAX_DISPLACEMENT_Y": 300,
 
   "//": "D-055 attempt 2: no PNR_CORNERS. In LibreLane 3.1.0rc1 the resizer steps use RSZ_CORNERS or STA_CORNERS and",
   "//": "CTS uses CTS_CORNERS or STA_CORNERS, so they repair at all three corners by default; PNR_CORNERS feeds the other",

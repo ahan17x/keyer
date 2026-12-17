@@ -23,7 +23,7 @@ pins into a small logic analyser and waveform generator.
   16-bit format. Pin instructions set, clear, read, branch on and wait for
   any of the 24 pins, by level or by edge; inputs pass a two-flop
   synchroniser (two clocks of latency, exactly).
-- Program memory: 256 words of 16 bits in an SRAM macro. Each thread has a
+- Program memory: 512 words of 16 bits in an SRAM macro (one per tile). Each thread has a
   16-byte inbox and a 16-byte outbox to the host.
 - Bidirectional pins have a per-pin open-drain mode in which the pad can
   never be driven high (proved formally), which makes I2C and similar buses
@@ -80,8 +80,8 @@ pins into a small logic analyser and waveform generator.
 
 - Capture records timestamped edges on a group of four pins (under a watch
   mask) from a trigger condition on, as 16-bit entries `{delta[11:0],
-  pins[3:0]}` in program-memory words the program does not use: 117 entries
-  next to the I2C firmware, 255 with no firmware. The trigger is "the group
+  pins[3:0]}` in program-memory words the program does not use: 373 entries
+  next to the I2C firmware, 511 with no firmware. The trigger is "the group
   matches a pattern under a mask after not matching", so an I2C START is
   one setting. An edge is never lost silently: if the two-entry queue
   overflows, a sticky flag is set and recording stops with a consistent

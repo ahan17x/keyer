@@ -11,7 +11,7 @@ from cocotb.triggers import ClockCycles, RisingEdge
 
 import keyer_isa as I
 from keyer_tb import (R_CTRL, R_INBOX0, R_LEVELS, R_OUTBOX0, R_STAT, SpiMaster)
-from test import GL, asm, lockstep_firmware, start
+from test import GL, asm, lineage_off, lockstep_firmware, start
 
 R_INBOX1, R_OUTBOX1 = R_INBOX0 + 2, R_OUTBOX0 + 2
 
@@ -107,7 +107,7 @@ async def test_thread1_fifos_from_the_host(dut):
     await ClockCycles(dut.clk, 60)
     assert await spi.read(R_LEVELS, 4) == [0, 0, 0, len(data)]
     assert await spi.read(R_STAT, 1) == [0b100010]            # thread 1 running and blocked on POP
-    await spi.read(R_OUTBOX0, 2)                              # empty: a stale byte, and outbox 1 untouched
+    await spi.read(R_OUTBOX0, 2, stale=True)                  # empty: a stale byte, and outbox 1 untouched
     assert await spi.read(R_LEVELS, 4) == [0, 0, 0, len(data)]
     assert await spi.read(R_OUTBOX1, len(data)) == [b ^ 0xFF for b in data]
     assert await spi.read(R_LEVELS, 4) == [0, 0, 0, 0]
@@ -116,22 +116,35 @@ async def test_thread1_fifos_from_the_host(dut):
 
 @cocotb.test()
 async def test_two_byte_registers_take_exactly_two_bytes(dut):
-    """CAP_CFG, CAP_BUF and REP_BUF are written once, after byte 1
-    (SEMANTICS 10.3): a one-byte write changes nothing and a third byte is
-    ignored."""
+    """CAP_CFG is written once, after byte 1 (SEMANTICS 10.3; spec-questions
+    Q17): a one-byte write changes nothing and a third byte is ignored.
+    CAP_BUF and REP_BUF are written byte by byte (SEMANTICS 0.7, 10.3):
+    byte 0 sets base and clears its bit 8, byte 1 sets the length and clears
+    its bit 8, byte 2 sets both bit 8s (bits 7:2 ignored), later bytes are
+    ignored. A one-byte write and a third byte leave the lineage constraint
+    (17.2, and Q36 for one byte), so the comparison with the 0.6.1 tile is
+    off."""
     from keyer_tb import R_CAP_BUF, R_CAP_CFG, R_REP_BUF
     pads = await start(dut)
+    lineage_off(dut)
     spi = SpiMaster(dut, pads, half=4)
-    for reg, first, second in ((R_CAP_CFG, [0xA5, 0x73], [0x12, 0x34]), (R_CAP_BUF, [0xC0, 40], [0x11, 0x22]),
-                               (R_REP_BUF, [0x80, 7], [0x33, 0x44])):
-        await spi.write(reg, first)
-        assert await spi.read(reg, 2) == first
-        await spi.write(reg, [second[0]])                    # one byte: no write
-        assert await spi.read(reg, 2) == first, reg
-        await spi.write(reg, second + [0xEE])                # three bytes: the first two count
-        assert await spi.read(reg, 2) == second, reg
-        await spi.write(reg, [0x5A])
-        assert await spi.read(reg, 2) == second, reg
+    await spi.write(R_CAP_CFG, [0xA5, 0x73])
+    assert await spi.read(R_CAP_CFG, 2) == [0xA5, 0x73]
+    await spi.write(R_CAP_CFG, [0x12])                       # one byte: no write
+    assert await spi.read(R_CAP_CFG, 2) == [0xA5, 0x73]
+    await spi.write(R_CAP_CFG, [0x12, 0x34, 0xEE])           # third byte ignored
+    assert await spi.read(R_CAP_CFG, 2) == [0x12, 0x34]
+    await spi.write(R_CAP_CFG, [0x5A])
+    assert await spi.read(R_CAP_CFG, 2) == [0x12, 0x34]
+    for reg in (R_CAP_BUF, R_REP_BUF):
+        await spi.write(reg, [0xC0, 40, 0x03])                   # base 0x1C0, length 0x128
+        assert await spi.read(reg, 4) == [0xC0, 40, 0x03, 0x00], reg
+        await spi.write(reg, [0x11])                             # byte 0 alone: base 0x011
+        assert await spi.read(reg, 3) == [0x11, 40, 0x02], reg
+        await spi.write(reg, [0x11, 0x22, 0xEE, 0xFF])           # bits 7:2 and byte 3 ignored
+        assert await spi.read(reg, 3) == [0x11, 0x22, 0x02], reg
+        await spi.write(reg, [0x5A, 0x22])                       # bytes 0 and 1 clear both bit 8s
+        assert await spi.read(reg, 8) == [0x5A, 0x22, 0x00, 0x00] * 2, reg
 
 
 @cocotb.test()

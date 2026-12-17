@@ -40,17 +40,24 @@ GL = os.environ.get("GATES") == "yes"
 CLK_HZ = 50_000_000
 
 
+# Images are 256 words, as the tests were written for: keyerasm.to_list pads
+# to the 512-word memory of SEMANTICS 0.7 by default, and loading words 256
+# to 511 would leave the lineage constraint (17.2) the tb.v comparison with
+# the 0.6.1 tile checks. Programs that use words 256+ are in test_s1.py.
+IMAGE_WORDS = 256
+
+
 def fw(name, symbols=None, clk_hz=CLK_HZ):
     sy = {"CLK_HZ": clk_hz}
     sy.update(symbols or {})
     with open(os.path.join(FW, name)) as f:
         words, syms, _ = keyerasm.assemble(f.read(), symbols=sy)
-    return keyerasm.to_list(words), syms
+    return keyerasm.to_list(words, IMAGE_WORDS), syms
 
 
 def asm(src, symbols=None):
     words, syms, _ = keyerasm.assemble(src, symbols=symbols)
-    return keyerasm.to_list(words), syms
+    return keyerasm.to_list(words, IMAGE_WORDS), syms
 
 
 def fw_merge(*parts, clk_hz=CLK_HZ):
@@ -65,7 +72,7 @@ def fw_merge(*parts, clk_hz=CLK_HZ):
         assert not (set(words) & set(image)), "firmware images overlap"
         image.update(words)
         allsyms.update(syms)
-    return keyerasm.to_list(image), allsyms
+    return keyerasm.to_list(image, IMAGE_WORDS), allsyms
 
 
 class EdgeLog:
@@ -89,8 +96,19 @@ class EdgeLog:
 async def start(dut, period_ns=20):
     cocotb.start_soon(Clock(dut.clk, period_ns, unit="ns").start())
     pads = Pads(dut)
+    if hasattr(dut, "lineage_on"):          # every test starts inside SEMANTICS 17
+        dut.lineage_on.value = 1
     await reset(dut, pads)
     return pads
+
+
+def lineage_off(dut):
+    """Stop tb.v's comparison with the 0.6.1 tile (SEMANTICS 17, D-072): for
+    a test whose traffic leaves the lineage constraint (a program or host
+    traffic past word 255, byte 2 of CAP_BUF / REP_BUF / CR_COUNT, the ISA
+    version byte of ID). start() turns it back on for the next test."""
+    if hasattr(dut, "lineage_on"):
+        dut.lineage_on.value = 0
 
 
 # ---------------------------------------------------------------- host interface
@@ -98,9 +116,10 @@ async def start(dut, period_ns=20):
 @cocotb.test()
 async def test_id_and_registers(dut):
     pads = await start(dut)
+    lineage_off(dut)                        # reads the ISA version (SEMANTICS 17.3)
     for half in (4, 8, 16):                 # SCK = clk/8 (the limit), clk/16, clk/32
         spi = SpiMaster(dut, pads, half=half)
-        assert await spi.read(R_ID, 2) == [0x4B, 0x03], half
+        assert await spi.read(R_ID, 2) == [0x4B, 0x04], half
         assert await spi.read(R_STAT, 1) == [0]
         await spi.write(R_PINMODE, [0xA5])
         assert await spi.read(R_PINMODE, 1) == [0xA5]

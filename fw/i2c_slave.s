@@ -172,9 +172,9 @@ got_addr:
 
 ; ---- send bytes from the table until the master NACKs. SCL is stretched.
 tx_byte:
-        mov   r3, r1
-        shl   r3
-        addi  r3, TABLE         ; table entry = TABLE + 2 * pointer (mod 256)
+        ldi   r3, TABLE         ; table entry = TABLE + 2 * pointer, below 256: JMPR
+        add   r3, r1            ; takes 9 bits from ISA version 4 (SEMANTICS 0.7), so
+        add   r3, r1            ; no ADDI of TABLE >= 128 (a negative simm8) any more
         call  tab               ; r0 = byte
         rev8  r0                ; MSB into bit 0: OUTR sends bit 0
         inc   r1

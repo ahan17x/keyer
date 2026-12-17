@@ -80,7 +80,7 @@ async def pair(transport, frames, clk_hz=None, limit_polls=400):
     both = KeyerHost(CoreSelect(transport, 0b11))
     tiles = [KeyerHost(transport, core=k) for k in range(2)]
     await both.stop()
-    await both.load_program(keyerasm.to_list(words))
+    await both.load_program(keyerasm.to_list(words, size=max(words) + 1))   # the words it has, as before 512-word images
     await both.set_pc(1, syms["feed"])
     await tiles[0].own([0b11] + [0b01] * 13)            # the CAN wire shared, the rest tile 0's
     queues = [[pack_frame(i, d) for i, d in fr] for fr in frames]

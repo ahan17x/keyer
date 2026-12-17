@@ -14,6 +14,11 @@ Syntax
                     states the clocks it cannot run at, D-063)
   LDW rd, imm16     pseudo-instruction, expands to LDI + LDIH
 
+Program memory is IMEM_WORDS = 512 words (SEMANTICS 0.7, ISA version 4;
+256 before): a word or a label beyond address 511 is an error, and so is a
+JMP or CALL target beyond 511 (the 11-bit field's bits 10:9 are ignored
+by the core, so they are never set).
+
 Pins may be written as numbers, as uio0..uio7 / ui0..ui7 / uo0..uo7, or as
 symbols. Branch targets are labels or expressions giving an absolute address;
 the assembler converts them to relative offsets and checks the range.
@@ -30,6 +35,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import keyer_isa as isa  # noqa: E402
+
+
+IMEM_WORDS = 512            # program memory words (SEMANTICS 2.4, 0.7)
 
 
 class AsmError(Exception):
@@ -207,6 +215,9 @@ def assemble_lines(source, origin=0, symbols=None):
         if ln.label:
             if ln.label in symbols:
                 raise AsmError("line %d: duplicate label %s" % (ln.no, ln.label))
+            if not 0 <= pc < IMEM_WORDS:
+                raise AsmError("line %d: label %s at address 0x%X, beyond the %d-word program memory"
+                               % (ln.no, ln.label, pc, IMEM_WORDS))
             symbols[ln.label] = pc
         if ln.op == ".equ" and ln.args[0] not in predefined:
             try:
@@ -228,8 +239,9 @@ def assemble_lines(source, origin=0, symbols=None):
             a = ln.addr + i
             if a in words:
                 raise AsmError("line %d: address 0x%X assembled twice" % (ln.no, a))
-            if a > 0x7FF:
-                raise AsmError("line %d: address 0x%X beyond 11-bit space" % (ln.no, a))
+            if not 0 <= a < IMEM_WORDS:
+                raise AsmError("line %d: address 0x%X beyond the %d-word program memory"
+                               % (ln.no, a, IMEM_WORDS))
             words[a] = w
         hexpart = " ".join("%04X" % w for w in ln.words)
         listing.append("%04X  %-10s %s" % (ln.addr, hexpart, ln.text) if ln.words
@@ -298,7 +310,10 @@ def _encode_line(ln, symbols):
             target = eval_expr(text, symbols)
             ops[opname] = target - (ln.addr + 1)
         elif fname == "abs11":
-            ops[opname] = eval_expr(text, symbols)
+            v = eval_expr(text, symbols)
+            if not 0 <= v < IMEM_WORDS:
+                raise AsmError("%s target 0x%X out of range 0..%d" % (name, v, IMEM_WORDS - 1))
+            ops[opname] = v
         elif fname == "simm8":
             v = eval_expr(text, symbols)
             if 128 <= v <= 255:
@@ -317,13 +332,13 @@ def _encode_line(ln, symbols):
         raise AsmError(str(e))
 
 
-def to_hex(words, size=256):
+def to_hex(words, size=IMEM_WORDS):
     top = max(words) + 1 if words else 0
     size = max(size, top)
     return "\n".join("%04X" % words.get(a, 0) for a in range(size)) + "\n"
 
 
-def to_list(words, size=256):
+def to_list(words, size=IMEM_WORDS):
     top = max(words) + 1 if words else 0
     return [words.get(a, 0) for a in range(max(size, top))]
 
@@ -333,7 +348,7 @@ def main(argv=None):
     ap.add_argument("input")
     ap.add_argument("-o", "--output", help="hex output ($readmemh format)")
     ap.add_argument("-l", "--listing", help="listing file")
-    ap.add_argument("--size", type=int, default=256, help="words in output image")
+    ap.add_argument("--size", type=int, default=IMEM_WORDS, help="words in output image (default %d)" % IMEM_WORDS)
     ap.add_argument("-D", action="append", default=[], metavar="NAME=VALUE", help="predefine a symbol")
     ap.add_argument("--check-timing", action="store_true",
                     help="static timing check of every WAITD (tools/keytiming.py); exit status 1 on a fault")
@@ -367,7 +382,7 @@ def main(argv=None):
     if not a.output and not a.listing:
         print("\n".join(listing))
     n = len(words)
-    sys.stderr.write("%d words (%.0f%% of 256)\n" % (n, 100.0 * n / 256))
+    sys.stderr.write("%d words (%.0f%% of %d)\n" % (n, 100.0 * n / IMEM_WORDS, IMEM_WORDS))
     return 0
 
 

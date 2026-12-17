@@ -1988,6 +1988,37 @@ borrowed.
 Rejected (Ahan): keeping the session-11 limits (the design would trail
 public entries on flexibility, the first judging criterion).
 
+## D-072 2026-12-16 Claude, under D-071: stage 1 specified (SEMANTICS 0.7, 512 words)
+
+SEMANTICS 0.7 and ISA version 4: program memory is 512 words per tile
+(the PDK's `RM_IHPSG13_1P_512x16_c2_bm_bist`, FACTS I10); `PC`, `LR`,
+`JMPR`, branch targets, IMEM_ADDR, and the capture and replay bases,
+lengths and counts are 9 bits; `JMP`/`CALL` use 9 bits of their 11-bit
+field (the encoding does not change, so existing firmware stays valid).
+
+**Host registers.** Each keeps its 0.6.1 bytes, and the byte that sets
+bits 7:0 also clears bit 8; bit 8 lives in a byte 0.6.1 ignored or did
+not have (PC and IMEM_ADDR byte 1 bit 0; CAP_BUF and REP_BUF byte 2;
+CR_COUNT's third read byte). So 0.6.1 host traffic gives the same state.
+Rejected: a separate high-address register (one more register for the
+host to keep in step, and a 0.6.1 host would leave it stale); widening
+byte 1 of CAP_BUF to carry bit 8 of the base (changes what 0.6.1 traffic
+writes).
+
+**Lineage constraint** (SEMANTICS 17): programs and host traffic in words
+0 to 255, at most two bytes read from CAP_BUF, REP_BUF and CR_COUNT, and
+not the ISA version byte of ID. The proof is a Yosys equivalence check of
+the 0.7 tile against `keyer-s0`'s under those assumptions.
+
+**Timing.** The slow-corner worst path starts at the SRAM (run
+49688109553: +2.997 ns at 60 MHz); the 512 x 16's clock to data out is
+1.25 ns longer at the slow corner (FACTS I10), leaving about +1.7 ns
+before the 9-bit PC's own cost. If stage 1 cannot close at 60 MHz it does
+not merge (D-071).
+
+**Capture depth** doubles: up to 511 entries in the 512-word memory
+(`docs/CAPTURE.md` to say so with the stage).
+
 ## D-073 2026-12-16 Claude, under D-071: stage 2 specified (SEMANTICS 0.8, crossbar v2)
 
 Section 18. **PASS (0x74)**, one byte per output pin in OWN's order: enable,
@@ -2014,6 +2045,27 @@ Choices and rejected alternatives:
 Lineage: 0.8 equals `keyer-s0` while the host never addresses 0x74/0x75
 and does not read MCID's version byte (18.5).
 
+## D-074 2026-12-16 Claude, under D-071: stage 1's lineage constraint tightened; D-072 corrected
+
+The golden-model subagent's lineage tests (`tools/test_lineage.py`) found
+four places where SEMANTICS 17's claim did not follow from its four
+constraints (spec-questions Q27 to Q30), each shown by a test. Settled in
+section 17: no CALL at word 255; IMEM_ADDR written again after an
+IMEM_DATA transfer ending at word 255 (can.s is exactly 256 words, so this
+case is real; keyerhost already does it); `base + n <= 256` with n the
+entries actually used; and the MISO pad is compared only at the host's
+sampling cycles (after a two-byte CAP_BUF, REP_BUF or CR_COUNT read the
+falling edge loads byte 2, whose bit 7 may differ from 0.6.1's repeated
+byte 0 until CS_n high). Rejected for Q29: constraining those reads to one
+byte (it would exclude the host's normal two-byte reads).
+
+D-072 said existing firmware stays valid. It was not true for
+`fw/i2c_slave.s`, which formed its table address with `ADDI r3, TABLE`
+(TABLE = 128, so the immediate is -128 and r3 had bit 8 set) and relied on
+JMPR taking `rs[7:0]` (BUGS 103). Fixed in the firmware (`LDI r3, TABLE`;
+same slots, words 0x2C to 0x2E), which passes its 36 tests on both
+models. Every other fw image is the same word for word up to 255.
+
 ## D-075 2026-12-16 Claude, under D-071: stage 2's spec questions settled
 
 From the stage-2 golden model (spec-questions Q33 to Q35, numbered after
@@ -2026,6 +2078,25 @@ differ by design; a formal property must carry the same exemption);
 of a pin passed through from the same input is not a combinational loop.
 Rejected for Q33: making PASS and LOOP read 0 while disabled (hides the
 stored bytes from the host for no gain).
+
+## D-077 2026-12-16 Claude, under D-071: CAP_BUF and REP_BUF written byte by byte in 0.7
+
+SEMANTICS 0.7's 10.3 table (D-072) writes CAP_BUF and REP_BUF byte by
+byte (byte 0 base, byte 1 length, byte 2 the bit 8s). 0.6.1 wrote base and
+length together when byte 1 completed (spec-questions Q17, as the frozen
+RTL chose). The 0.7 model and RTL were written separately from the table
+and agree on byte by byte; the stage-1 RTL subagent found the change from
+0.6.1 (BUGS 105, Q36). Kept: it is what the table says, both sides
+implement it, it is cheaper (no held byte, one pulse per byte), and the
+only hosts (`keyerhost`, the cocotb driver) send both bytes. This reverses
+Q17 for CAP_BUF and REP_BUF; CAP_CFG keeps Q17. The lineage constraint
+gains the rule the proof (`formal/lineage_s1.sh`, A6) assumes: such a
+write carries bytes 0 and 1 and is not made while the engine using it
+runs (SEMANTICS 17.2). Rejected: restoring Q17's behaviour in 0.7 (a held
+byte and a second write path, and both sides redone).
+
+Stage 1's lineage proof: `formal/lineage_s1.sh all`, BMC 24 and
+k-induction (k = 1), a full proof over all 228 flops of the 0.6.1 tile.
 
 ## D-076 2026-12-16 Claude, under D-068 and D-071: wire-length repair at 150 um
 
@@ -2125,6 +2196,58 @@ What this means for later stages: stages 1 and 2 were hardened at N = 2
 on their branches. Each must now pass the merge rule at N = 3, with this
 placement, before it merges. SIZING.md estimates about 71% with both.
 
+## D-081 2026-12-16 Claude, under D-071: no I/O pad cells in synthesis
+
+Stage 1's first hardening run at N = 3 (49780377207, s1 at bbc431a) stopped
+in `OpenROAD.GlobalPlacement` after 8 minutes: `[RSZ-2001] failed bnet
+construction for _52055_/pad`. `_52055_` is a `sg13cmos5l_IOPadOut4mA`
+that synthesis had used as a buffer (its `c2p` input from a logic net, its
+`pad` output driving three `buf_1` inputs). LibreLane 3.1.0rc1 passes the
+pad library to synthesis with the standard cells (`pyosys.py`:
+`libs_synth = scl_lib_list + pad_lib_list`), so abc may pick a pad cell.
+No earlier run did (keyer-s0's 49736284785 and s1's N = 2 run
+49718590935 have none); this netlist is the first where abc chose one.
+
+Decision: `EXTRA_EXCLUDED_CELLS: ["sg13cmos5l_IOPad*"]` in `src/config.json`.
+LibreLane removes the matching cells from the synthesis library and
+excludes them from the resizer. The pattern covers every cell of
+`sg13cmos5l_io` with a logic function; the Corner and Filler cells have
+none. `tools/test_config.py` checks it, and fails without the line.
+
+Rejected:
+- **Rerunning unchanged:** synthesis is deterministic, so the same netlist would stop the same way.
+- **Clearing `PAD_LIBS`:** that is a PDK setting that other steps read, not ours to change.
+
+keyer-s0 (master) is left as it is. Its netlist has no pad cell and it met
+the merge rule. The line reaches master when stage 1 or stage 2 merges,
+and each stage hardens with it before then.
+
+## D-082 2026-12-16 Claude, under D-068 and D-071: stage 1 at N = 3, legaliser room
+
+Stage 1's second N = 3 run (49792973030, with D-081) stopped in
+`OpenROAD.ResizerTimingPostCTS` after 40 minutes: `[DPL-0033] detailed
+placement checks failed`, one overlap (`clkbuf_leaf_602_clk_regs` on a
+`mux4_1`). The hold repair inserted 5933 buffers, as keyer-s0's did (6111).
+Utilisation went from 65.6% to 75.5% (keyer-s0: 59.5% to 68.5%). The
+512 x 16 SRAMs are 72.56 um taller and the program memory's logic is
+bigger, so stage 1 starts 6 points higher. The negotiation legaliser stalled
+with 4 cells and its diamond search, at +/- 26 rows (`PL_MAX_DISPLACEMENT_Y`
+100 um, the LibreLane default), placed 2 of them.
+
+Two runs in parallel, each changing placement settings only, which D-068
+and D-071 allow:
+- **A, branch `s1`:** `PL_MAX_DISPLACEMENT_Y` 300, so the search reaches about 79 rows.
+- **B, branch `s1-b`:** the same plus `PL_TARGET_DENSITY_PCT` 71. Global
+  placement starts at 68.7% utilisation, and 71 spreads it more evenly
+  before the hold buffers go in.
+
+Stage 1 merges from whichever passes the whole merge rule; if both pass,
+the one with the larger slow-corner setup slack. `s1-b` is deleted after.
+
+Rejected:
+- **A hold margin under 0.1 ns:** it would cut buffers, but it weakens the hold check at the fast corner.
+- **A setup margin under 5 ns (D-051):** the placement estimates run 2.4 to 4.6 ns optimistic.
+- **Moving the SRAMs:** their x stays on the PDN stripe grid that keyer-s0's pdn_check passed.
 ## D-083 2026-12-16 Ahan: area decides what joins at N = 3; firmware moves to its own session
 
 Where this differs from anything earlier, this wins. Everything else in
@@ -2211,6 +2334,54 @@ hold repair and 71.2% after, against keyer-s0's 59.5% and 68.5%. Stage 1
 on its own went from 65.6% to 75.5%, so 512 words on all three tiles
 on top of this starts near 68%. D-083 3b's time box (2026-12-19) applies.
 
+## D-085 2026-12-16 Claude, under D-083: how the hybrid's 256-word tiles are built
+
+D-083 3b's hybrid needs 256-word tiles that are keyer-s0's tile exactly,
+with a proof that the stage-1 tile with its memory parameter at 256 is
+equivalent to it. SEMANTICS 0.10 section 19 states the behaviour: a
+256-word tile is the 0.6.1 tile with no constraint, MISO and ID included.
+
+**Decision.** `keyer_tile` gains a parameter `MEM_WORDS`, 512 or 256, and
+the top a parameter `MEM512` with one bit per tile. With 512 the tile
+builds stage 1's datapath, unchanged. With 256 it builds keyer-s0's
+modules:
+- `src/keyer_s0_*.v` and `src/keyer_s0_isa.vh` are made by
+  `formal/legacy_s0/make.sh`, rewritten to read tag `keyer-s0`. The script
+  renames each `keyer_` to `keyer_s0_` and changes nothing else.
+- `make.sh --check` keeps them byte-identical to the tag, and check_all
+  runs it.
+
+The proof is a Yosys equivalence of `keyer_tile` (MEM_WORDS 256) against
+the keyer-s0 `keyer_tile`, over every output from reset, unbounded.
+
+**One encoding table** (CLAUDE.md): `src/keyer_s0_isa.vh` is a frozen copy
+of the keyer-s0 header, not a second table. `tools/keyer_isa.py` stays the
+only place encodings are edited, and the copy is checked against the tag.
+
+**Who does what** (independence, D-012):
+- The `rtl` subagent writes the tile and top parameters and the
+  equivalence proof.
+- The `golden-model` subagent gives `keyersim_n` per-tile sizes, using the
+  0.6.1 tile model (`tools/legacy/keyersim_v061.py`) for 256.
+- This session writes the tests and harness (tb.v, the lockstep with
+  per-tile sizes), pdn_check with two macro types, and the floorplan: the
+  512 x 16 under tile 0 and two 256 x 16 under tiles 1 and 2, at keyer-s0's
+  x positions.
+
+Rejected:
+- **Threading a size switch through each 0.7 change** (core, host,
+  capture, imem): it is the same behaviour with a proof that is harder to
+  get, and more mutants for one feature.
+- **A separate top for the hybrid:** the crossbar, front end and tests
+  would need copies too.
+
+Area is the same either way, since each tile builds one datapath.
+SIZING estimated stage 1's logic at 1,300 um^2 per tile, and the 256 x 16
+SRAM is 72.56 um shorter. Measured at N = 3, stage 1 on all three tiles
+started detailed placement 6.1 points above keyer-s0 (65.6% against 59.5%,
+D-082), far more than that estimate. The hybrid's cost is to be measured,
+not estimated.
+
 ## D-086 2026-12-16 Ahan: the hybrid is the main line; Magic DRC leaves the hardening job; stage 3 by evidence
 
 Where this differs from D-083, this wins. Everything else in D-071 and
@@ -2257,3 +2428,29 @@ with at most one other hardening run.
   append to DECISIONS, BUGS, WORKLOG or FACTS, which stay this session's.
 - The firmware session's earlier D-081 becomes F-001. This session's
   D-081 and D-082 (on `s1`) are the only ones.
+
+## D-088 2026-12-16 Claude, under D-085 and D-086: the hybrid's size switch is in the top; its config
+
+**Where the switch lives.** D-085 put a `MEM_WORDS` parameter in `keyer_tile`, with the 256-word tile as a generate branch inside it. The rtl subagent found that in Verilog-2005 any conditional block inside `keyer_tile` moves the 512-word body one level down the hierarchy. That would break every path that names it:
+- `tb.v`'s `frozen.u_host`;
+- the tests' `tileK.u_tile.u_imem`;
+- `formal/lineage/gen.py` and `tools/mutate.py`;
+- the MACROS keys.
+
+So the top chooses per tile. A `case` generate instantiates `keyer_tile u_tile` when `MEM512[k] = 1` and `keyer_s0_tile u_tile` when it is 0, and both alternatives are named `tileK`. `keyer_tile` and its modules are byte-identical to stage 1's, so the 512-word tile needs no new proof. The gates are the same as D-085's. spec-questions Q47 has the details. Rejected: D-085's form, which would mean changing every path above for no gain in hardware.
+
+**The 256-word tiles.**
+- `src/keyer_s0_*` and `src/RM_IHPSG13_1P_256x16_c2_bm_bist.v` are written by `formal/legacy_s0/make.sh` from tag `keyer-s0`. Its `--check` mode fails on any byte that differs from the tag.
+- `formal/legacy_s0/equiv.sh` proves the hybrid's tile 1 module equivalent to the tag's `keyer_tile`, unbounded: 5724 of 5724 points. Its self-test makes three one-line changes, and each fails.
+- `check_all` runs both.
+
+**The config** (src/config.json; CLAUDE.md's rule on this file):
+- `SYNTH_PARAMETERS` is `["NCORES=3", "MEM512=1"]`.
+- MACROS has one 512 x 16 instance (tile 0, x 138.24) and two 256 x 16 instances (tiles 1 and 2, x 812.64 and 1352.16), all at y 3.78, FS. These are keyer-s0's and keyer-s2's places.
+- `RUN_MAGIC_DRC` is false, per D-086. The magic workflow checks the finished run.
+- D-081 (no pad cells), D-082 A (legaliser displacement 300), D-076 (150 um wire repair) and density 74 stay as on s1.
+
+**Lockstep.**
+- `test/Makefile` `MEM512` is a decimal mask, default 255. It is passed to `tb.v` with `-Ptb.MEM512` and to the tests as `KEYER_MEM512`. A gate-level run takes it from `SYNTH_PARAMETERS`.
+- `keyer_tb.Lockstep` mirrors a 256-word tile's host pulses through keyer-s0's host API, since that tile has no `pc_hi` or `buf_idx`.
+- `LockstepN` builds `KeyerN(mem512=...)`.

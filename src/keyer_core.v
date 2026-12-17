@@ -52,7 +52,7 @@ module keyer_core #(
     input  wire        clk,
     input  wire        rst_n,
     // program memory
-    output wire [7:0]  fetch_addr,       // PC of the thread that executes next cycle
+    output wire [8:0]  fetch_addr,       // PC of the thread that executes next cycle
     input  wire [15:0] imem_rdata,
     input  wire        fetch_ok,         // imem_rdata holds a fetch (port not used by the host)
     // pins
@@ -76,12 +76,13 @@ module keyer_core #(
     input  wire [NTHREADS-1:0]   host_run_val,
     input  wire [NTHREADS-1:0]   host_rst,     // one-cycle pulses: soft reset of thread n
     input  wire [NTHREADS-1:0]   host_pc_we,
+    input  wire                  host_pc_hi,   // the pulse is PC byte 1: PC[8] <= host_pc_val[0]
     input  wire [7:0]            host_pc_val,
     output reg  [NTHREADS-1:0]   running,
     output reg  [NTHREADS-1:0]   halted,
     output reg  [NTHREADS-1:0]   blocked,
-    output wire [7:0]  pc0_out,          // PC[0], PC[1] for the host read-back (10.4)
-    output wire [7:0]  pc1_out,
+    output wire [8:0]  pc0_out,          // PC[0], PC[1] for the host read-back (10.4)
+    output wire [8:0]  pc1_out,
     // capture and replay (SEMANTICS 14): CAPC rs, RDS bits 7 and 8
     output reg                   cr_ctrl_we,
     output wire [3:0]            cr_ctrl_val,
@@ -106,7 +107,7 @@ module keyer_core #(
     // debug / trace (unused in silicon)
     output wire        dbg_retire,
     output wire [$clog2(NTHREADS)-1:0] dbg_tid,
-    output wire [7:0]  dbg_pc,
+    output wire [8:0]  dbg_pc,
     output wire [15:0] dbg_ir
 );
     localparam TW = $clog2(NTHREADS);    // thread id width
@@ -117,8 +118,9 @@ module keyer_core #(
     // ---- thread state ------------------------------------------------------
     // mem2reg: plain registers with per-element enables, no memory inference
     (* mem2reg *) reg [15:0] regs [0:8*NT-1];   // {tid, r}
-    (* mem2reg *) reg [7:0]  pc    [0:NT-1];
-    (* mem2reg *) reg [7:0]  lr    [0:NT-1];
+    // PC and LR are 9 bits: program memory is 512 words (2.4, SEMANTICS 0.7)
+    (* mem2reg *) reg [8:0]  pc    [0:NT-1];
+    (* mem2reg *) reg [8:0]  lr    [0:NT-1];
     (* mem2reg *) reg        fz    [0:NT-1];
     (* mem2reg *) reg        fc    [0:NT-1];
     // timer (section 6): NOW counts ticks, one tick every `period` cycles
@@ -171,8 +173,9 @@ module keyer_core #(
     // ---- per-thread reads: AND-OR over a one-hot copy ----------------------
     reg [16*8-1:0] rf_thr;               // the slot owner's register k at [16k+15:16k]
     reg [15:0] tm_now, tm_dl;            // NOW, DEADLINE of the slot owner
-    reg [7:0]  pc_cur, lr_cur, dly_cur;  // PC, LR, DELAY count of the slot owner
-    reg [7:0]  pc_oth;                   // PC of the other thread (next fetch)
+    reg [8:0]  pc_cur, lr_cur;           // PC, LR of the slot owner
+    reg [7:0]  dly_cur;                  // DELAY count of the slot owner
+    reg [8:0]  pc_oth;                   // PC of the other thread (next fetch)
     reg        z_cur, c_cur, run_oth;
     reg [7:0]  in_head;
     reg        in_empty, in_full, out_full, out_empty;
@@ -194,13 +197,13 @@ module keyer_core #(
     end
 
     always @(*) begin
-        pc_cur = 8'd0; lr_cur = 8'd0; dly_cur = 8'd0; pc_oth = 8'd0;
+        pc_cur = 9'd0; lr_cur = 9'd0; dly_cur = 8'd0; pc_oth = 9'd0;
         z_cur = 1'b0; c_cur = 1'b0; run_oth = 1'b0;
         for (sp = 0; sp < NT; sp = sp + 1) begin
-            pc_cur  = pc_cur  | (pc[sp]    & {8{sel_pc[sp]}});
-            lr_cur  = lr_cur  | (lr[sp]    & {8{sel_pc[sp]}});
+            pc_cur  = pc_cur  | (pc[sp]    & {9{sel_pc[sp]}});
+            lr_cur  = lr_cur  | (lr[sp]    & {9{sel_pc[sp]}});
             dly_cur = dly_cur | (delay[sp] & {8{sel_pc[sp]}});
-            pc_oth  = pc_oth  | (pc[sp]    & {8{osel_pc[sp]}});
+            pc_oth  = pc_oth  | (pc[sp]    & {9{osel_pc[sp]}});
             z_cur   = z_cur   | (fz[sp] & sel_pc[sp]);
             c_cur   = c_cur   | (fc[sp] & sel_pc[sp]);
             run_oth = run_oth | (running[sp] & osel_pc[sp]);
@@ -243,10 +246,11 @@ module keyer_core #(
     wire        lv2    = lvl232[pin];
     wire        blv    = lvl32[bpin];
 
-    wire [7:0] pc_inc  = pc_cur + 8'd1;
-    wire [7:0] pc_rel8 = pc_inc + imm8;                     // sext(off8) wraps the same way
-    wire [7:0] pc_rel6 = pc_inc + {{2{ir[5]}}, ir[5:0]};
-    wire [7:0] pc_rel5 = pc_inc + {{3{ir[4]}}, ir[4:0]};
+    // next PC and branch targets, mod 512 (2.4): offsets sign-extended to 9 bits
+    wire [8:0] pc_inc  = pc_cur + 9'd1;
+    wire [8:0] pc_rel8 = pc_inc + {ir[7], imm8};
+    wire [8:0] pc_rel6 = pc_inc + {{3{ir[5]}}, ir[5:0]};
+    wire [8:0] pc_rel5 = pc_inc + {{4{ir[4]}}, ir[4:0]};
 
     wire [15:0] a_dec  = A - 16'd1;                          // DEC, DJNZ, SETT
     wire        a_zero = (A == 16'd0);
@@ -317,7 +321,7 @@ module keyer_core #(
     reg        wr_en;
     reg [15:0] wr_val;
     reg        z_we, z_val, c_we, c_val;
-    reg [7:0]  pc_next;
+    reg [8:0]  pc_next;
     reg        lr_we;
     reg        do_sett, dl_we, do_halt, do_start, do_stop;
     reg        delay_load, delay_dec;
@@ -408,7 +412,7 @@ module keyer_core #(
         end
         `KEYER_MAJ_BPIN: if (blv == ir[11]) pc_next = pc_rel6;
         `KEYER_MAJ_JMP: begin
-            pc_next = ir[7:0];
+            pc_next = ir[8:0];               // low 9 bits of the 11-bit field (2.4)
             lr_we = ir[11];
         end
         `KEYER_MAJ_PIN: begin
@@ -453,8 +457,8 @@ module keyer_core #(
                 `KEYER_INB:   begin wr_en = 1'b1; wr_val = {8'd0, level[7:0]}; z_we = 1'b1; z_val = (level[7:0] == 8'd0); end
                 `KEYER_INW:   begin wr_en = 1'b1; wr_val = level[15:0]; z_we = 1'b1; z_val = (level[15:0] == 16'd0); end
                 `KEYER_OUTOE: begin pin_valid = 1'b1; pin_op = 3'd6; pin_data = A[7:0]; end
-                `KEYER_RDLR:  begin wr_en = 1'b1; wr_val = {8'd0, lr_cur}; end
-                `KEYER_JMPR:  pc_next = A[7:0];
+                `KEYER_RDLR:  begin wr_en = 1'b1; wr_val = {7'd0, lr_cur}; end
+                `KEYER_JMPR:  pc_next = A[8:0];
                 `KEYER_CAPC:  cr_ctrl_we = 1'b1;
                 // serializer (15.2); the T bit makes TX TXC RX WT timeout forms
                 // and is ignored by CFG and ST. Undefined functions: no effect.
@@ -610,7 +614,7 @@ module keyer_core #(
         if (!rst_n) begin
             running <= {NT{1'b0}}; halted <= {NT{1'b0}}; blocked <= {NT{1'b0}};
             for (tp = 0; tp < NT; tp = tp + 1) begin
-                pc[tp] <= 8'd0; lr[tp] <= 8'd0; fz[tp] <= 1'b0; fc[tp] <= 1'b0;
+                pc[tp] <= 9'd0; lr[tp] <= 9'd0; fz[tp] <= 1'b0; fc[tp] <= 1'b0;
                 delay[tp] <= 8'd0;
             end
         end else begin
@@ -648,9 +652,11 @@ module keyer_core #(
             end
             // host PC write and soft reset (3.2); the FIFOs are emptied in the top
             for (tp = 0; tp < NT; tp = tp + 1) begin
-                if (host_pc_we[tp] && !running[tp]) pc[tp] <= host_pc_val;
+                // PC byte 0 sets bits 7:0 and clears bit 8; byte 1 sets bit 8 (10.3)
+                if (host_pc_we[tp] && !running[tp])
+                    pc[tp] <= host_pc_hi ? {host_pc_val[0], pc[tp][7:0]} : {1'b0, host_pc_val};
                 if (host_rst[tp]) begin
-                    lr[tp] <= 8'd0; fz[tp] <= 1'b0; fc[tp] <= 1'b0;
+                    lr[tp] <= 9'd0; fz[tp] <= 1'b0; fc[tp] <= 1'b0;
                     delay[tp] <= 8'd0;
                 end
             end

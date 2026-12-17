@@ -13,6 +13,7 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import keyer_isa as isa  # noqa: E402
 import keyerasm  # noqa: E402
 import keyerhost as kh  # noqa: E402
 import protomodels as pm  # noqa: E402
@@ -576,8 +577,9 @@ def test_keyerhost_core_option_loads_one_tile():
 
 def test_keyerhost_selftest_on_tile_1():
     m = KeyerN(2)
-    assert run(kh.selftest_all(host(m, core=1))) == 3
-    assert m.tiles[0].imem == [0] * 256            # tile 0 never saw a write
+    assert run(kh.selftest_all(host(m, core=1))) == isa.ISA_VERSION == 4
+    assert m.tiles[0].imem == [0] * 512            # tile 0 never saw a write
+    assert m.tiles[1].imem[511] == (511 * 0x1357 + 0x2468) & 0xFFFF   # the whole 512 words (ISA 4)
 
 
 def test_pc_main_core_prefix_reaches_every_board_call():

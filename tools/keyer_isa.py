@@ -22,7 +22,7 @@ Verilog header (src/keyer_isa.vh) all derive from the tables below.
 
 from collections import namedtuple
 
-ISA_VERSION = 0x03
+ISA_VERSION = 0x04  # 4: 512-word program memory (SEMANTICS 0.7, D-072)
 
 # Operand kinds and the field they live in, per major.
 #   name -> (lsb, width, signed)

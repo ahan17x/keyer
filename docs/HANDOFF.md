@@ -8,22 +8,22 @@ what to do next.
 
 ```
 Scope:    D-071, D-083, D-086 (12-16): best N = 3 feature set; hybrid is the main line
-Merged:   keyer-s2 = master (D-084): s0 + crossbar v2, N = 3; keyer-s0 before it
+Merged:   keyer-s1 = master: the hybrid (D-085, D-088); keyer-s2, keyer-s0 before it
 s0 N = 3: 59.5->68.5% at hold repair, +3.306 ns slow, gds 2h41 (rerun on master 3h28)
 s2 N = 3: 62.0->71.2%, +3.100 ns slow, gds 4h06 (Magic 1h13), MERGED keyer-s2
-s1 N = 3: 49780377207 pad cell (D-081); 49792973030 65.6->75.5% DPL overlap (D-082);
-          A s1 49810209715: 63.8->75.5%, +1.792 slow, gds 4h17 (Magic 1h03); setup,
-          hold, slew, cap, LVS 0, precheck, gl_test green, Magic 173,795 all in
-          macros, mutation 1327/1327, pdn_check 49868562072 (0.80 mV): PASSES.
-          Its one combined run (D-086 1): s1x gds 49882194051 running
-          B s1-b 49810215431 FAIL: 64.2->76.4%, hold -0.012 ns fast (1), +1.812
-Hybrid:   s1h (D-085, D-088): equivalence 5724/5724, lockstep 98/97+1 skip;
-          gds 49876896326 running (RUN_MAGIC_DRC 0); box 12-22
-Magic:    out of gds (D-086 2); magic 49866269841 reproduced 87,892 and 87,893 (67, 59 min)
-Stage 3:  3s specified (D-087, SEMANTICS 15.8, branch s3s); 12-20: FACTORY tally
+s1 N = 3: A s1 49810209715 PASSES: 63.8->75.5%, +1.792 slow, gds 4h17 (Magic 1h03);
+          B s1-b 49810215431 FAIL (hold -0.012 ns fast). 512 x 3 DROPPED (D-086 1):
+          its one combined run s1x 49882194051 FAIL, DPL-0033 overlap (7) at 1h40
+Hybrid:   s1h 49876896326 PASSES, MERGED keyer-s1: 64.3->73.8% at hold repair
+          (75.9% final), +2.409 slow / +7.166 typ / +9.192 fast, hold 0, slew,
+          cap, LVS 0, precheck, gl_test green, gds 3h07; Magic 49921973399
+          116,529 all in 3 macros; pdn_check 49921977504 27 OBS, 0.42 mV;
+          mutation of top (hybrid build): 5 killed, 1 equiv, 3 no compile, 0 left
+Magic:    out of gds (D-086 2): the magic workflow on each evidence run
+Stage 3:  3s (D-087, SEMANTICS 15.8, branch s3s): check_all green, next gds;
+          12-20: FACTORY tally picks 3a/3b/3c
 Firmware: fw session (FACTORY.md, FACTORY_LOG.md); held-out draw by public beacon
-Runners:  evidence gds shares with at most one other: master's keyer-s2 rerun
-          49844522670 cancelled for s1x; push master only (tag, n3 = duplicates)
+Runners:  evidence gds shares with at most one other; push master only (tags = dups)
 Blockers: none.  Flag here any passing gds job over 4.5 h
 ```
 
@@ -38,6 +38,13 @@ Blockers: none.  Flag here any passing gds job over 4.5 h
    tile 0. The alternative is to drop the equivalence for tiles 1 and 2
    and give them stage 3 too, which costs area three times and a new
    proof.
+2. **The stale head of an outbox never pushed to (SEMANTICS 8, BUGS 123).**
+   A host read of an empty outbox returns "the stale head"; before the
+   first push that is the FIFO storage's power-up content, which the RTL
+   does not reset (X in simulation, any value on silicon). The spec is
+   silent on it. Default: the next SEMANTICS revision says so in one
+   sentence (unspecified until the first push), and no reset is added
+   (it would cost 2 x 16 x 8 resettable flops per tile).
 
 ## Session 11 (2026-12-15 on): Keyer-N on branch `multi` (read this first)
 

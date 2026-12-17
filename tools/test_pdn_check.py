@@ -187,3 +187,66 @@ def test_every_metal4_obs_rectangle_is_empty_in_the_gds():
     m4obs = {r for (layer, r) in obs if layer == "Metal4"}
     assert len(m4obs) == 57
     assert pc.gds_empty_rects(LEF, GDS) == m4obs
+
+
+SRAM512 = "RM_IHPSG13_1P_512x16_c2_bm_bist"
+
+
+def test_the_512_word_macro_has_the_same_empty_metal4_obs():
+    """Stage 1 (D-072) uses the 512 x 16 macro, and pdn_check takes the
+    macro from the run's src/config.json. FACTS I10 says its Metal4 OBS are
+    the same 57 as the 256 x 16's, and that its GDS has no Metal4 behind
+    any of them. This checks both, so the waiver holds for it too."""
+    pytest.importorskip("gdstk")
+    d = os.path.join(ROOT, "macro", SRAM512)
+    lef = open(os.path.join(d, SRAM512 + ".lef")).read()
+    _, _, obs = pc.parse_lef_macro(lef, SRAM512)
+    m4obs = {r for (layer, r) in obs if layer == "Metal4"}
+    assert len(m4obs) == 57
+    assert pc.gds_empty_rects(lef, os.path.join(d, SRAM512 + ".gds"), SRAM512) == m4obs
+
+
+def _moved(inst, dx, dy):
+    """RUN_49634432923's nine shorts moved to another instance and place."""
+    out = []
+    for line in RUN_49634432923.splitlines():
+        m = pc.SHORT.search(line)
+        if m:
+            x0, y0, x1, y1 = (float(m.group(k)) for k in (3, 4, 5, 6))
+            out.append("[WARNING PSM-0043] Shorted shape on net %s to instance %s at (%.3fum, %.3fum) - (%.3fum, %.3fum), layer: Metal4."
+                       % (m.group(1), inst, x0 + dx, y0 + dy, x1 + dx, y1 + dy))
+    return out
+
+
+def test_a_hybrid_design_judges_each_short_by_its_own_macro():
+    """D-083's hybrid: a 512 x 16 under tile 0 and a 256 x 16 under tile 1,
+    both FS at y 3.78. FS flips y about the macro's height, so the same OBS
+    band lies 72.56 um higher on the 512 x 16 (191.34 against 118.78 um)."""
+    pytest.importorskip("gdstk")
+    d = os.path.join(ROOT, "macro", SRAM512)
+    lef512 = open(os.path.join(d, SRAM512 + ".lef")).read()
+    w512, h512, _ = pc.parse_lef_macro(lef512, SRAM512)
+    w256, h256, _ = pc.parse_lef_macro(LEF, pc.SRAM)
+    assert (round(h512 - h256, 2), w512 == w256) == (72.56, True)
+    insts = ("MACRO_INST tile0.u_tile.u_imem.u_sram %s 138.2400 3.7800 FS\n"
+             "MACRO_INST tile1.u_tile.u_imem.u_sram %s 812.6400 3.7800 FS\n" % (SRAM512, pc.SRAM))
+    specs = {SRAM512: (lef512, None), pc.SRAM: (LEF, None)}
+    shorts = _moved("tile0.u_tile.u_imem.u_sram", 134.88, h512 - h256) + _moved("tile1.u_tile.u_imem.u_sram", 809.28, 0)
+    problems, waived = pc.classify_macros("\n".join(shorts), pc.parse_insts(insts), specs)
+    assert problems == [] and sum(len(v) for v in waived.values()) == 18
+    assert {m for (m, _) in waived} == {SRAM512, pc.SRAM}
+    # the 256 x 16's band height on the 512 x 16 is not its band: refused
+    wrong = _moved("tile0.u_tile.u_imem.u_sram", 134.88, 0)[:1]
+    problems, _ = pc.classify_macros("\n".join(wrong), pc.parse_insts(insts), specs)
+    assert len(problems) == 1 and "not inside any Metal4 OBS" in problems[0]
+    # and the command line takes one --macro/--lef per type
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        open(os.path.join(t, "psm.log"), "w").write(insts + "\n".join(shorts) + "\n")
+        args = ["classify", "--psm", os.path.join(t, "psm.log")]
+        for m, dd in ((SRAM512, d), (pc.SRAM, MACRO_DIR)):
+            args += ["--macro", m, "--lef", os.path.join(dd, m + ".lef"), "--out-lef", os.path.join(t, m + ".lef")]
+        assert pc.main(args) == 0
+        for m in (SRAM512, pc.SRAM):
+            assert open(os.path.join(t, m + ".lef")).read().count("RECT") < open(
+                os.path.join(d if m == SRAM512 else MACRO_DIR, m + ".lef")).read().count("RECT")

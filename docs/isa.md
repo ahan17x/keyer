@@ -20,7 +20,7 @@ truth for opcodes; `src/keyer_isa.vh` is generated from it.
   register `LR`, flags `Z` and `C`, a tick timer with `NOW` and `DEADLINE`
   registers, an **inbox** FIFO (host to thread, 8-bit) and an **outbox** FIFO
   (thread to host, 8-bit).
-- Shared: 256 x 16-bit program memory (`IMEM`), the 24-pin space, a 16-bit
+- Shared: 512 x 16-bit program memory (`IMEM`, 256 before ISA version 4), the 24-pin space, a 16-bit
   free-running cycle counter `CYC`, and the per-pin mode (push-pull or
   open-drain) for the bidirectional pins.
 - Reset: all registers 0, flags 0, both threads stopped with PC = 0, timers
@@ -207,7 +207,7 @@ The assembler accepts `LDW rd, imm16` and expands it to `LDI` + `LDIH`.
 
 Branch offsets are in words relative to the following instruction; the
 assembler computes them from labels. `Bcc` reaches -128..+127, `BPn` reaches
--32..+31. `JMP`/`CALL` take an 11-bit absolute address (256 words used).
+-32..+31. `JMP`/`CALL` take an 11-bit absolute address (512 words used, bits 10:9 ignored; ISA version 4).
 Flags are not modified by branches. `BP0`/`BP1` observe the synchronised pin
 level.
 
@@ -256,7 +256,7 @@ level.
 | 10 | `INW rd` | rd = {level[15:8], level[7:0]} (ui then uio) | Z | 1 |
 | 11 | `OUTOE rs` | PP-mode pins: uio_oe[i] = rs[i] | - | 1 |
 | 12 | `RDLR rd` | rd = LR (save the return address before a nested CALL) | - | 1 |
-| 13 | `JMPR rs` | PC = rs (return through a saved LR, or a jump table) | - | 1 |
+| 13 | `JMPR rs` | PC = rs[8:0] (return through a saved LR, or a jump table) | - | 1 |
 | 14 | `CAPC rs` | capture/replay control: rs[0] arm capture, rs[1] disarm, rs[2] start replay, rs[3] stop replay (docs/CAPTURE.md) | - | 1 |
 | 15, g=0 | `SERCFG rs` | serializer configuration = rs[7:0], engine reset, this thread's timer sets the symbol period (docs/SERIALIZER.md) | - | 1 |
 | 15, g=1 | `SERTX rs` | queue rs[7:0] for transmission, not in the CRC | - | blocking (holding register full) |
@@ -335,10 +335,10 @@ during the byte following the command.
 |---|---|---|---|
 | 0x00 | CTRL | bit0 RUN0, bit1 RUN1, bit2 RST0, bit3 RST1 (RSTn clears thread n's timer, flags, LR and FIFOs; PC unchanged) | RUN bits |
 | 0x01 | STAT | - | bit0 RUN0, bit1 RUN1, bit2 HALTED0, bit3 HALTED1, bit4 BLOCKED0, bit5 BLOCKED1 |
-| 0x02 | PC0 | 2 bytes (low byte used); accepted only while T0 stopped | 2 bytes: PC, 0 |
+| 0x02 | PC0 | byte 0: PC[7:0] (and PC[8] = 0), byte 1 bit 0: PC[8]; accepted only while T0 stopped | 2 bytes: PC[7:0], PC[8] |
 | 0x03 | PC1 | same for T1 | |
-| 0x04 | IMEM_ADDR | 2 bytes (low byte used) | 2 bytes: address, 0 |
-| 0x05 | IMEM_DATA | stream of 16-bit words, address auto-increments; accepted only while both threads are stopped | stream, same rule |
+| 0x04 | IMEM_ADDR | byte 0: address[7:0] (and address[8] = 0), byte 1 bit 0: address[8] | 2 bytes: address[7:0], address[8] |
+| 0x05 | IMEM_DATA | stream of 16-bit words, address auto-increments mod 512; accepted only while both threads are stopped | stream, same rule |
 | 0x06 | INBOX0 | stream of bytes into T0's inbox | - |
 | 0x07 | OUTBOX0 | - | stream of bytes from T0's outbox (one pop per byte clocked out) |
 | 0x08 | INBOX1 | stream into T1's inbox | - |
@@ -352,10 +352,10 @@ during the byte following the command.
 | 0x10 | PINOUT | - | 2 bytes: uio_out, uio_oe |
 | 0x11 | CR_CTRL | bit0 ARM capture, bit1 DISARM, bit2 START replay, bit3 STOP replay (actions) | status: bit0 capture active, bit1 triggered, bit2 capture done, bit3 overflow, bit4 replay active, bit5 replay done, bit6 underrun |
 | 0x12 | CAP_CFG | byte 0: bits 2:0 pin group (4g..4g+3), bits 7:4 watch mask; byte 1: bits 3:0 trigger pattern, bits 7:4 trigger mask (0 = trigger at once) | same |
-| 0x13 | CAP_BUF | base word, length in entries (0 = none) | same |
+| 0x13 | CAP_BUF | byte 0 base[7:0], byte 1 length[7:0] in entries (0 = none), byte 2: bit 0 base[8], bit 1 length[8]; bytes 0 and 1 clear the bit 8 they own | 3 bytes as written |
 | 0x14 | REP_CFG | bits 2:0 pin group, bits 7:4 drive mask | same |
-| 0x15 | REP_BUF | base word, length in entries | same |
-| 0x16 | CR_COUNT | - | 2 bytes: entries recorded, entries applied |
+| 0x15 | REP_BUF | as CAP_BUF (length 0 = the last capture's count) | 3 bytes as written |
+| 0x16 | CR_COUNT | - | 3 bytes: recorded[7:0], applied[7:0], bit 0 recorded[8], bit 1 applied[8] |
 
 IRQ (`uo[1]`) is the OR of the enabled conditions.
 
@@ -365,7 +365,7 @@ trigger, overflow and underrun rules): `docs/CAPTURE.md` and
 
 ## 7. Open questions before freezing v1.0
 
-- 256 vs 512 words of IMEM (the 512 x 16 macro is 45,300 um^2). The encoding already allows 11-bit addresses.
+- (Settled in ISA version 4, D-072: 512 words of IMEM.)
 - Whether `DELAY` should count core cycles instead of slots.
 - A `WTA mask` (wait for any change on a pin mask) instruction for the capture feature.
 - XFER sub-opcode 15 now holds the serializer (function codes 6 to 15 free); MISC sub-opcodes 12 to 15 are free.
