@@ -20,11 +20,9 @@ set net_name $::env(RSZ_PROBE_NET)
 proc probe_report {tag} {
     global net_name
     puts "RSZ_PROBE ==== $tag"
-    # brackets in the name are literal, not a glob class
-    set pat [string map {[ \\[ ] \\]} $net_name]
     foreach c [split $::env(STA_CORNERS) " "] {
         puts "RSZ_PROBE corner $c"
-        report_net -corner $c -digits 4 [get_nets $pat]
+        report_net -corner $c -digits 4 $net_name
     }
     report_check_types -max_capacitance -violators
 }
