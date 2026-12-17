@@ -3492,3 +3492,51 @@ decoder, and is `unverified` for the MXC6225XU itself.
 | KT32.12 | PD = 1 powers the device down; the judge writes DETECTION with PD = 0 only | TASK traffic | SKT32.2, SKT32.3 DETECTION | "PD = 1 powers down" | unverified for the MXC6225XU |
 | KT32.13 | What `mxc6225xu` decodes: only after START, ADDRESS WRITE, DATA WRITE (the pointer), then DATA WRITEs (a write) or START REPEAT, ADDRESS READ, DATA READs (a read); it ignores the address value and ACK/NACK; a register past 0x03 has no handler (a Python exception); DETECTION's annotation omits PD (the PD line is overwritten); STATUS and DETECTION annotations span several lines | TASK traffic (repeated START only, registers 0x00 to 0x03); judge `decode()` and `expected()` | SKT32.4 `mxc6225xu/pd.py` | "TODO: We should only handle packets to the slave(?)" | verified (read from the pinned source) |
 | KT32.14 | What `i2c` decodes: samples SDA at SCL rising; shows the 7-bit address by default (`address_format` shifted); annotation rows Bits, Address/data, Warnings | judge `decoded()` | SKT32.4 `i2c/pd.py` | "'default': 'shifted'" | verified (read from the pinned source) |
+
+## Tier 2 order T33: `enc28j60` (Microchip ENC28J60 over spi)
+
+Fetched with plain curl (no changed headers) on 2026-12-17 into `fetch/`. Text extracted with
+`pdftotext -layout` (`fetch/*.txt`); figure 16-1 read from the rendered page 82.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT33.1 | Microchip ENC28J60 Data Sheet, DS39662E (2006-2012); the URL the decoder's `__init__.py` cites | http://ww1.microchip.com/downloads/en/DeviceDoc/39662e.pdf | b52e8531a128c759 | fetched 2026-12-17 |
+| SKT33.2 | Microchip ENC28J60 Silicon Errata and Data Sheet Clarification, DS80349C (2010) | https://ww1.microchip.com/downloads/en/DeviceDoc/80349c.pdf | 85596d7b954d554e | fetched 2026-12-17 |
+| SKT33.3 | sigrok decoders `enc28j60` (`pd.py`, `lists.py`, `__init__.py`) and `spi` (`pd.py`) at the pinned commit 71f4514 (local copy `~/.cache/keyer-sigrok/71f4514/`, not fetched in this session) | libsigrokdecode, commit 71f4514 | enc28j60/pd.py 5c629fb001d87f35, lists.py 76d035ad4f17eaa6, spi/pd.py ef9cac5098404dc1 | read 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT33.1 | SPI mode 0,0 only; SCK must idle low | TASK Facts, T2; judge `STACK` (cpol 0, cpha 0), `timing_faults` | SKT33.1 4.1 | "The implementation used on this device supports SPI mode 0,0 only." | verified |
+| KT33.2 | SI clocked in on SCK rising edge, SO driven on falling edge, MSb first; CS low for the whole operation; SO high impedance otherwise | TASK Facts, MISO; judge `Enc28j60.rise/fall`, `pin_model` | SKT33.1 4.1, figs 4-1 to 4-3 | "data being clocked in on the rising edge of SCK" | verified |
+| KT33.3 | Seven instructions: RCR 000a, RBM 3Ah, WCR 010a + data, WBM 7Ah + data, BFS 100a + data, BFC 101a + data, SRC FFh | TASK Facts, Inbox; judge `inbox_bytes`, `Enc28j60.byte` | SKT33.1 table 4-1 | "A total of seven instructions are implemented on the ENC28J60." | verified |
+| KT33.4 | Control registers in four 32-byte banks chosen by ECON1 BSEL<1:0>; 1Bh-1Fh (EIE, EIR, ESTAT, ECON2, ECON1) common to all banks | TASK Facts, Inbox; judge `COMMON`, `Enc28j60.key` | SKT33.1 3.1 | "The last five locations (1Bh to 1Fh) of all banks point to a common set" | verified |
+| KT33.5 | ECON1 is at 1Fh, BSEL1:0 its bits 1:0, reset value 00h; a System Reset returns all registers to reset values (bank 0) | TASK Facts, Inbox (SRC row); judge `Enc28j60.reset`, `timing_faults` bank tracking | SKT33.1 table 3-1, register 3-1, table 3-2, 11.2 | "All registers will revert to their Reset default values." | verified |
+| KT33.6 | Reading a MAC or MII register shifts a dummy byte out first; MAC names start MA, MII names MI; per table 3-1 those are bank 2 00h-19h and bank 3 00h-05h, 0Ah (implemented, unreserved addresses) | TASK Facts, Inbox; judge `mac_mii`, `Enc28j60.next_out` | SKT33.1 4.2.1, 3.1, table 3-1 | "a dummy byte will first be shifted out on the SO pin" | verified |
+| KT33.7 | Register names and addresses of the judge's register pool; 1Ah of each bank reserved | judge `NAMES`, `WRITABLE`, `READ_ONLY` | SKT33.1 table 3-1, 3.1 | "The register at address 1Ah in each bank is reserved" | verified |
+| KT33.8 | With ECON2.AUTOINC set (reset 1000 0---), RBM and WBM advance ERDPT and EWRPT after each byte; 1FFFh wraps to 0000h | TASK Facts; judge `Enc28j60.byte`, `RESET` | SKT33.1 4.2.2, 4.2.4, table 3-2 | "it is possible to continuously read sequential bytes from the buffer memory" | verified |
+| KT33.9 | CS raised before eight bits are loaded aborts that data byte | TASK T5 | SKT33.1 4.2.3 | "If the CS line is allowed to go high before eight bits are loaded" | verified |
+| KT33.10 | BFS and BFC work only on ETH registers, not MAC, MII, PHY or buffer | TASK Facts, Inbox; judge `ETH_BITS` | SKT33.1 4.2.5, 4.2.6 | "this command cannot be used on the MAC registers, MII registers" | verified |
+| KT33.11 | SCK clock frequency DC to 20 MHz | TASK Facts, T3; judge `FSCK_MAX_HZ` | SKT33.1 table 16-6 | "Clock Frequency DC 20 MHz" | verified |
+| KT33.12 | TCSS >= 50 ns; TCSH >= 10 ns (ETH registers and buffer), >= 210 ns (MAC and MII registers), from the last SCK fall to CS rise (fig 16-1); TCSD >= 50 ns | TASK Facts, T3; judge `TCSS_NS`, `TCSH_*`, `TCSD_NS` | SKT33.1 table 16-6, fig 16-1 | "CS Hold Time 10 ... 210 ns MAC and MII registers" | verified |
+| KT33.13 | Data setup TSU >= 10 ns and hold THD >= 10 ns around the SCK rise | TASK Facts, T4; judge `TSU_NS` | SKT33.1 table 16-6 | "Data Setup Time 10" | verified |
+| KT33.14 | SO valid at most 10 ns after SCK low (TV); output disable at most 10 ns (TDIS) | TASK MISO; judge `TV_NS`, `pin_model` | SKT33.1 table 16-6 | "Output Valid from Clock Low — 10 ns" | verified |
+| KT33.15 | After the SPI Reset command, wait at least 1 ms before using the device (all silicon revisions) | TASK Facts, Inbox, T6; judge `SRC_WAIT_NS` | SKT33.2 issue 2 | "After issuing the Reset command, wait at least 1 ms in firmware" | verified |
+| KT33.16 | SPI clocks under 8 MHz make MAC register access unreliable on silicon B1 and B4 only (not B5, B7); the judge's 1 MHz and 100 kHz assume B5/B7 | report.md | SKT33.2 issue 1, table 2 | "less than 8 MHz, reading or writing to the MAC registers may be unreliable" | verified |
+| KT33.17 | Reset values used by the model: ERDPT 05FAh, ERXFCON A1h, MAMXFLH 06h, EPAUSH 10h, ECON2 80h, others of the pool 00h | judge `RESET` | SKT33.1 table 3-2 | "ERXFCON ... 1010 0001" | verified |
+| KT33.18 | EREVID reads 06h on silicon B7 | judge `RESET` | SKT33.2 table 1 | "B7 ... 0000 0110" | verified |
+| KT33.19 | CLKRDY is unaffected by resets other than power-on; MAC/MII access waits for the OST after power-on (300 us). The model is a controller powered long before the run: ESTAT reads 01h | judge `RESET` | SKT33.1 table 3-2 note 1, 2.2 | "CLKRDY resets to '0' on Power-on Reset but is unaffected on all other Resets." | verified |
+| KT33.20 | The decoder (pinned): knows the bank only after SRC or a WCR/BFS/BFC on ECON1, else "Register bank not known yet" (so an ECON1 command before the first SRC warns too); RCR must be 2 bytes, or 3 when the name starts with M; RBM/WBM byte 0 must be exactly 3Ah/7Ah; RCR and RBM read MISO, so the MISO channel is required when they occur; command spans run from CS fall to CS rise | TASK "What sigrok must show"; judge `verdict`, `commands_of`, `rtl_case` (no MISO, writes only) | SKT33.3 | "We don't know the bank we're in yet." | verified (code read) |
+
+### Model choices (not facts)
+
+- MISO while the controller is not sending (high impedance, KT33.2) is driven 0 by the model; the bench's ui3
+  has a pull-down.
+- The model applies TV as one cycle after it sees the SCK fall (10 ns rounded up at 60, 50 and 6 MHz).
+- The buffer's contents at the start are seeded random bytes (unknown after power-on, SKT33.1 11.1).
+- The model does not enforce KT33.15; the timing check does.
+
+No fact used is unverified.
