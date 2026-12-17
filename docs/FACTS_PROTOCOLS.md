@@ -2509,3 +2509,49 @@ MAX7219/MAX7221 data sheet is the definition of this interface.
 | KT11.12 | sigrok `max72xx` reads two `spi` bytes per CS-low period (address, then data) with one chip; any other count is a warning; addresses outside 0x00-0x0C and 0x0F (including D15-D12 not 0) are "Unknown register" warnings | TASK.md host interface and judge; judge `ADDRS` | SKT11.2 `decode` | "'Unknown register %02X'" | verified (code) |
 | KT11.13 | sigrok `max72xx` texts: "Digit N: XX" with N = the address 1-8 (the datasheet's digit N-1); "No-op"; "Decode: 0b..."; "Intensity: min/max/n" (low nibble); "Scan limit: 1+v"; "Shutdown: off" when v is not 0, else "on"; "Display test: on/off" | judge `expected_text` | SKT11.2 `registers`, `putdigit` | "'Digit %d: %02X' % (digit, value)" | verified (code) |
 | KT11.14 | sigrok `spi` with CS samples MOSI only while CS is asserted, on the CLK edge of the mode (mode 0: rising), and restarts its bit count at every CS change; it warns if CS changes inside a word | TASK.md decoder options | SKT11.3 `find_clk_edge`, `handle_bit` | "'CS# was deasserted during this data word!'" | verified (code) |
+
+## Tier 2 order T12: `rfm12` (HopeRF RFM12B over spi)
+
+All copies are in `fetch/` beside this file, fetched 2026-12-17 with curl.
+HopeRF's site (hoperf.com) answers but no longer serves the RFM12/RFM12B
+pages or PDFs (404); Silicon Labs' current URL for the Si4421 datasheet
+answers 403. The copies below are the Internet Archive's unmodified
+(`id_`) captures of the vendors' own URLs.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT12.1 | HopeRF, RFM12B Universal ISM Band FSK Transceiver datasheet (41 pp.) | https://web.archive.org/web/20181123120129id_/http://www.hoperf.com:80/upload/rf/rfm12b.pdf | acc4f3c0978e7a55 | fetched 2026-12-17 |
+| SKT12.2 | HopeRF, RFM12 datasheet (31 pp., 2011 PDF) | https://web.archive.org/web/20180417062024id_/http://www.hoperf.com:80/upload/rf/RFM12.pdf | 587598fd4cb12f87 | fetched 2026-12-17 |
+| SKT12.3 | HopeRF, RF12B programming guide V1.2 (example C code) | https://web.archive.org/web/20180614054508id_/http://www.hoperf.com:80/upload/rf/RF12B_code.pdf | e1f51a917bcc6a3c | fetched 2026-12-17 |
+| SKT12.4 | Silicon Labs, Si4421 Universal ISM Band FSK Transceiver datasheet | https://web.archive.org/web/20150501040358id_/http://www.silabs.com:80/Support%20Documents/TechnicalDocs/Si4421.pdf | 822f2d1b7216e064 | fetched 2026-12-17 |
+| SKT12.5 | sigrok `rfm12` decoder, pinned commit 71f4514 (`rfm12/pd.py`) | local copy `~/.cache/keyer-sigrok/71f4514/rfm12/pd.py` (the repository's pinned decoders; not fetched by me) | ce4a9d8a02c39a20 | read 2026-12-17 |
+| SKT12.6 | sigrok `spi` decoder, pinned commit 71f4514 (`spi/pd.py`) | local copy `~/.cache/keyer-sigrok/71f4514/spi/pd.py` | ef9cac5098404dc1 | read 2026-12-17 |
+
+### Facts
+
+Page numbers are the datasheet's own (SKT12.1). Where SKT12.2 and SKT12.4
+were checked they say the same.
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT12.1 | SDI is taken on SCK's rising edge while nSEL is low; nSEL high resets the interface; MSB first; a command is 16 bits | TASK pins/framing; Module.update; spi stack cpol=0 cpha=0 msb-first | SKT12.1 p.13 (same SKT12.2, SKT12.4) | "Data bits on pin SDI are shifted into the device upon the rising edge" | verified |
+| KT12.2 | SPI minimum times: tCH 25, tCL 25, tSS 10 (nSEL fall to SCK rise), tSH 10 (SCK fall to nSEL rise), tSHI 25, tDS 5, tDH 5, tOD 10 ns | spi_timing(); TASK timing | SKT12.1 p.13 table (same SKT12.4) | "Select setup time (nSEL falling edge to SCK rising edge) 10" | verified |
+| KT12.3 | The status word is clocked out on SDO: first bit at nSEL fall, then one per SCK clock; order RGIT/FFIT, POR, RGUR/FFOV, WKUP, EXT, LBD, FFEM, RSSI/ATS, DQD, CRL, ATGL, OFFS(6), OFFS(3..0) | Module (SDO); TASK | SKT12.1 p.27 figure and p.13 timing diagram | "the status bits will be clocked out on the SDO pin as follows" | verified (bit order read from the figure) |
+| KT12.4 | Status Read Command is 0000h; it is the only command starting with 0 | commands(); TASK | SKT12.1 p.27 | "The read command starts with a zero, whereas all other control commands start with a one" | verified |
+| KT12.5 | Configuration Setting Command 80xxh: bit 7 el (TX register), bit 6 ef (FIFO), bits 5:4 band (01 = 433 MHz), bits 3:0 load capacitance 8.5 + 0.5 x pF | CFG_IDLE 8017h, CFG_TX 8097h | SKT12.1 p.15 | "Bit el enables the internal data register." | verified |
+| KT12.6 | Power Management Command 82xxh, bits 7..0 er ebb et es ex eb ew dc; et starts the transmission if the TX register is enabled | PWR_IDLE 8209h, PWR_TX 8239h | SKT12.1 p.15 | "Switches on the PLL, the power amplifier, and starts the transmission" | verified |
+| KT12.7 | Data Rate Command C6xxh: BR = 10000 / 29 / (R+1) / (1 + 7 cs) kbps | bit_ns(); RATE 06h and A3h | SKT12.1 p.17 (same SKT12.4) | "BR = 10000 / 29 / (R+1) / (1+cs · 7) [kbps]" | verified |
+| KT12.8 | TX Configuration Control Command 98xxh: mp, m3..m0 (deviation (M+1) x 15 kHz), p2..p0 output power | TXCONF 9850h | SKT12.1 p.23 | "f out = f 0 + (-1)SIGN · (M + 1) · (15 kHz)" | verified |
+| KT12.9 | Transmitter Register Write Command B8xxh writes 8 bits to the TX register; el must be set | B8xx writes | SKT12.1 p.24 | "the controller can write 8 bits (t7 to t0) to the transmitter data register" | verified |
+| KT12.10 | TX sequence: el=1; TX register preloaded with AAAAh; et=1; when a byte is sent the register is ready (RGIT); write the next; a dummy byte at the end; et=0; el=0 | commands(), Module TX latch, on_air() | SKT12.1 p.30 | "The TX register automatically filled out with 0xAAAA, which can be used to generate preamble." | verified |
+| KT12.11 | Transmitter turn-on time with the crystal running: 250 us (typical) | T_TX_ON_NS | SKT12.1 p.11 AC table (same SKT12.4) | "T tx_XTAL_ON Transmitter turn-on time ... 250 µs" | verified (typical, no min or max given) |
+| KT12.12 | Default synchron pattern is 2DD4h (receiver FIFO fills after it) | SYNC in frame() | SKT12.1 p.20 (FIFO and Reset Mode, sp=0) and p.14 POR CED4h | "0 2Dh D4h 2DD4h" | verified |
+| KT12.13 | Power-on defaults include Frequency A680h, Data Rate C623h, Synchron Pattern CED4h | TASK (no frequency command is sent) | SKT12.1 p.14 | "Frequency Setting Command A680h" | verified |
+| KT12.14 | RGIT: TX register ready for the next byte; RGUR: TX register under run or overwrite | Module errors | SKT12.1 p.27 table | "TX register under run, register over write" | verified |
+| KT12.15 | The vendor's own TX example writes AA AA AA 2D D4, the data, an 8-bit sum, and a dummy AA | frame() (the judge's framing follows it, with a length byte added) | SKT12.3 pp.13-14 | "WriteFSKbyte( ChkSum ); WriteFSKbyte( 0xAA );" | verified (example code, not a specification) |
+| KT12.16 | The vendor example polls RGIT with a 1-clock nSEL low period reading SDO | report.md only (not allowed by the judge: the decoder needs 16-bit commands) | SKT12.3 p.16 | "if(SDO) //Polling SDO" | verified |
+| KT12.17 | The RFM12B accepts at most 172 kbps through the TX register | TASK (rates used are far below) | SKT12.1 p.11 | "FSK bit rate Via internal TX data register 172 kbps" | verified |
+| KT12.18 | sigrok `rfm12` pairs `spi` DATA bytes into 16-bit commands regardless of CS; the Frequency Setting (Axxx) and Synchron Pattern (CExx) handlers raise Python exceptions at this commit (cmd[2], undefined `pattern`) | TASK (do not send A/CE commands); report.md | SKT12.5 lines 159-161, 263-268, 497-505 | "f = ((cmd[1] & 0xF) << 8) + cmd[2]" | verified by running sigrok-cli (IndexError) |
+| KT12.19 | sigrok `rfm12` prints the Transceiver deviation as 15 x M kHz, not (M+1) x 15 | report.md only | SKT12.5 handle_transceiver_control_cmd | "'FSK frequency delta: %dkHz' % (15 * ((cmd[1] & 0xF0) >> 4))" | verified |

@@ -106,7 +106,7 @@ one.
 | T9 | 43 | `ook_oregon` | `ook` | pass |  | tools/judges/test_judge_ook_oregon.py (10 tests) | 1 MHz (six messages) and 60 MHz (one); RTL 250 kHz | 123 / 123 | Oregon v2.1, 1024 bit/s Manchester OOK, each bit doubled, each message sent twice | 10 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T10 | 15 | `dmx512` | `uart` | pass |  | tools/judges/test_judge_dmx512.py (14 tests) | 60 and 50 MHz; RTL 12 MHz | 50 / 50 | 250 kbaud 8-N-2 (DMX's only rate); BREAK 176 us, MAB 16 us | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T11 | 31 | `max72xx` | `spi` | pass |  | tools/judges/test_judge_max72xx.py (10 tests) | 60 and 50 MHz; RTL 12 MHz | 23 / 23 | CLK 100 kHz (chip allows 10 MHz; the AD3's 1 MS/s sets it) | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T12 | 47 | `rfm12` | `spi` |  |  |  |  |  |  |  |  |  |
+| T12 | 47 | `rfm12` | `spi` | pass |  | tools/judges/test_judge_rfm12.py (12 tests) | 60 and 50 MHz; RTL 250 kHz | 79 / 79 | SPI at slot speed (module needs 25 ns phases); radio 49.26 kbps (1.2 kbps at 250 kHz) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T13 | 42 | `onewire_network` | `onewire_link` |  |  |  |  |  |  |  |  |  |
 | T14 | 18 | `ds243x` | `onewire_network` |  |  |  |  |  |  |  |  |  |
 | T15 | 41 | `nunchuk` | `i2c` |  |  |  |  |  |  |  |  |  |
