@@ -2064,3 +2064,41 @@ read from the page images (pages 3-37 and 3-40 of the PDF), not from text.
 | KT1.12 | 4021 limits on the console side at 5 V: clock pulse width at least 180 ns, P/S pulse width at least 160 ns, P/S removal time 280 ns, clock up to 3 MHz | judge console (all its pulses are 559 ns or longer); report.md | SKT1.6 p. 3-37 and 3-40 | "Clock Pulse Width, tW ... 5 ... 180" | verified |
 | KT1.13 | The 4021 is fully static: no minimum clock rate, so a slow console (the RTL and bench case, 4 us pulses) is within the part's use | judge `rtl_case`; TASK.md "Console" | SKT1.6 p. 3-37 | "Fully static operation" | verified |
 | KT1.14 | A controller should not change its buttons on every strobe; some games read twice and compare | report.md (doubts about the host's one-byte-per-latch rule) | SKT1.3, "Turbo" | "A controller should not toggle the button states on each strobe pulse." | verified |
+
+## Tier 2 order T2: `ade77xx` (ADE7758 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT2.1 | Analog Devices, ADE7758 data sheet, "Poly Phase Multifunction Energy Metering IC with Per Phase Information", Rev. E (72 pages; `fetch/ADE7758.pdf`, text in `fetch/ADE7758.txt`). The manufacturer's PDF, taken from the Wayback Machine's raw (`id_`) capture of the analog.com URL of 2026-11-11 12:15:02, because analog.com did not answer curl (HTTP/2: INTERNAL_ERROR; HTTP/1.1: request sent, no response, then connection reset). The capture's SHA-1 (base32 KZKLO3XZ...) is the digest the CDX index lists for most analog.com captures from 2016 to 2026-08-27. The archive served it gzip-encoded; the hash is of the decompressed PDF. | https://www.analog.com/media/en/technical-documentation/data-sheets/ADE7758.pdf (via https://web.archive.org/web/20261111121502id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ADE7758.pdf) | e9056869364b2e8d | fetched 2026-12-17 |
+| SKT2.2 | sigrok `ade77xx` decoder at the pinned commit 71f4514: `pd.py`, `lists.py` ("Generated from datasheet rev E"), `__init__.py` ("tested with an ADE7758 so far") | `~/.cache/keyer-sigrok/71f4514/ade77xx/` (scripts/sigrok_decoders.sh) | pd.py 0c95dd043cf301e2, lists.py ed00936cd13e33b0, __init__.py 35722f397fe54eda | read 2026-12-17 |
+| SKT2.3 | sigrok `spi` decoder at the pinned commit 71f4514: `pd.py` | `~/.cache/keyer-sigrok/71f4514/spi/` | ef9cac5098404dc1 | read 2026-12-17 |
+
+The sigrok wiki has no page for the decoder (https://sigrok.org/wiki/Protocol_decoder:Ade77xx answered 404).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT2.1 | The serial interface has four signals: SCLK, DIN, DOUT and CS (CS active low). | TASK Facts, pins; judge `PINS` | SKT2.1 p. 56, Serial Interface | "made of four signals: SCLK, DIN, DOUT, and CS" | verified |
+| KT2.2 | DIN is sampled on the falling edge of SCLK. | TASK Facts; judge `STACK` (cpha 1), `schedule` (DIN changes on rising edges) | SKT2.1 p. 10, pin 22 | "Data is shifted in at this pin on the falling edge of SCLK" | verified |
+| KT2.3 | DOUT is shifted out on the rising edge of SCLK. SCLK idles low between transfers (Figures 3 and 4), so the bus is SPI mode 1 (CPOL 0, CPHA 1), MSB first. | TASK Facts, DOUT rule 2; judge `STACK`, `timing_faults` | SKT2.1 p. 10, pin 24; p. 7, Figures 3, 4 (idle level from the figures, not the text) | "Data is shifted out at this pin on the rising edge of SCLK" | verified |
+| KT2.4 | SCLK high and low pulse widths at least 50 ns each (t2, t3): SCLK up to 10 MHz. | TASK Facts (the judge's 500 kHz is within it) | SKT2.1 p. 6, Table 2 | "t2 50 ns (min) SCLK logic high pulse width" | verified |
+| KT2.5 | Write timing: CS fall to first SCLK falling edge at least 50 ns (t1); at least 400 ns between byte transfers of a write (t7); CS held at least 100 ns after the last SCLK falling edge (t8); DIN setup 10 ns (t4) and hold 5 ns (t5) around the falling edge. | TASK Facts (master timing); judge `schedule` | SKT2.1 p. 6, Table 2 | "t7 400 ns (min) Minimum time between byte transfers during a serial write" | verified |
+| KT2.6 | Read timing: at least 4 us from the read command to the data read (t9; 500 ns for the waveform register); at least 50 ns between data bytes of a multibyte read (t10). | TASK Facts (the 4 us gap); judge `T9_NS`, `schedule` | SKT2.1 p. 6, Table 2 and note 3 | "Minimum time between read command (that is, a write to communication register) and" | verified |
+| KT2.7 | A read command should come at least 1.1 us after the end of a write. | TASK Facts (CS high 2 to 6 us); judge `schedule` | SKT2.1 p. 59, Serial Read Operation | "should not happen for at least 1.1 μs after the end of the write" | verified |
+| KT2.8 | The communications register (first byte of every transfer): bit 7 W/R (1 write, 0 read), bits 6:0 the register address. | TASK Facts, firmware; judge `schedule`, `frames` | SKT2.1 p. 60, Table 16 | "The MSB determines whether the next data transfer operation is a read or a write" | verified |
+| KT2.9 | Register list (Table 17): addresses 0x01 to 0x48, 0x7E CHKSUM, 0x7F Version, with widths 7, 8, 12, 16 or 24 bits, transferred in 1 to 3 bytes, most significant byte first, right-justified. | TASK Facts (width table); judge `REGS` | SKT2.1 pp. 58, 60 to 63 | "The data is always assumed to be right justified" | verified (the decoder's lists.py has the same names, widths and access) |
+| KT2.10 | CHKSUM (0x7E, 8 bits, read only) holds the number of 1 bits in the register read last; it is reset before the first bit of a read and counts each bit as it is shifted out; a read of CHKSUM makes a checksum of the checksum itself. | TASK Facts, firmware; judge `expected` | SKT2.1 p. 55, Checksum Register | "equal to the sum of all the 1s in the register previously read" | verified |
+| KT2.11 | A falling edge on CS resets the serial interface into communications mode; bringing CS high during a transfer aborts it. | TASK Facts; judge `transactions` (one aborted command) | SKT2.1 p. 56 | "Bringing CS high during a data transfer operation aborts the transfer" | verified |
+| KT2.12 | DOUT is high-impedance unless it drives read data; it releases on the falling edge of the last SCLK pulse (t12, 10 to 100 ns) or on CS rising (t13, 10 to 100 ns). | TASK DOUT rules 1 and 3 (DOUT low instead, relaxed to 1 us after CS rises) | SKT2.1 p. 10 pin 24; p. 6 Table 2; p. 59 | "This logic output is normally in a high impedance state" | verified |
+| KT2.13 | Data access time after the SCLK rising edge following the command (t11): 30 ns (listed as a minimum). | TASK DOUT rule 2 (relaxed to 500 ns) | SKT2.1 p. 6, Table 2 | "t11 30 ns (min) Data access time after SCLK rising edge" | verified |
+| KT2.14 | sigrok `ade77xx` reads `spi`'s DATA packets: the first byte is the command; it waits for ceil(width / 8) more bytes from its register table, then annotates "NAME: %#x" with the MOSI value (row Writes) or the MISO value (row Reads). An address not in its table gives "Unknown register!", and CS rising before the last byte "NAME: SHORT" and "Short transfer!" (row Warnings). | judge `decoded` (texts and problems) | SKT2.2 pd.py | "A transfer is 2-4 bytes, (command + 1..3 byte reg)." | verified |
+| KT2.15 | sigrok `spi` in mode 1 samples MOSI and MISO on the falling SCLK edge while CS is asserted, resets its bit count on every CS change, and warns "CS# was deasserted during this data word!" (row Other). | judge `STACK`, `decoded` | SKT2.3 pd.py | "Sample data on rising/falling clock edge (depends on mode)." | verified |
+
+Not facts but the sheet's own choices (TASK.md says so where used): SCLK 500 kHz for
+the simulator runs and 100 kHz for the RTL and bench runs, DOUT driven low where
+the chip would be high-impedance, the 500 ns access limit (rule 2) and the 1 us
+release limit (rule 3), the host interface (inbox answers, outbox command and
+write bytes).
