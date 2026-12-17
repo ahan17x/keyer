@@ -1411,3 +1411,37 @@ falling edge; each PDI_CLK phase at least a quarter of the nominal period; DATA
 edges at least 1 cycle after the fall and 100 ns before the rise; 2 us (not
 1 us) before the first rise; the run budget. None is unverified: they are
 stated as the judge's in TASK.md.
+
+## Order 34: `graycode` (quadrature encoder)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK34.1 | Broadcom/Avago HEDS-5500/5540, HEDS-5600/5640, HEDM-5500/5540/5600 two- and three-channel optical incremental encoders, data sheet AV02-1046EN | https://docs.broadcom.com/doc/AV02-1046EN | b2272d5033179041 | fetched 2026-12-16 |
+| SK34.2 | Same Sky (CUI Devices) AMT10 series modular incremental encoder data sheet | https://www.sameskydevices.com/product/resource/amt10.pdf | a1363540059d2245 | fetched 2026-12-16 |
+| SK34.3 | US patent 2,632,058, F. Gray, "Pulse code communication" (the reflected binary code) | https://patentimages.storage.googleapis.com/pdfs/US2632058.pdf | 93d87a818d6a7def | fetched 2026-12-16 |
+| SK34.4 | sigrok wiki, "Protocol decoder:graycode" (oldid 15023) | https://sigrok.org/wiki/Protocol_decoder:Graycode | a35e0fcfd2aef531 | fetched 2026-12-16 |
+| SK34.5 | sigrok `graycode` decoder, pd.py at the pinned commit 71f4514 (local copy, ~/.cache/keyer-sigrok/71f4514/graycode/pd.py; not fetched this session) | libsigrokdecode decoders/graycode/pd.py | 882b9e83375930eb | read 2026-12-16 |
+
+Copies are in `fetch/` (PDFs with `pdftotext -layout` text beside them).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K34.1 | In a reflected binary (Gray) code the codes of neighbouring values differ in exactly one digit; two lines A, B in quadrature are the 2-bit case: 00, 10, 11, 01 (A, B). | TASK Facts; judge GRAY table | SK34.3 col. 2 | "the next lower and the next higher number" ... "in only one digit" | verified |
+| K34.2 | A and B are in quadrature (90 degrees apart); a cycle has 4 states, each nominally 90 electrical degrees. | TASK Facts, Rate; judge step_cycles | SK34.1 p. 2 | "There are 4 states per cycle, each nominally 90°e." | verified |
+| K34.3 | State width is the time between a transition on A and the neighbouring transition on B. | TASK Timing; judge timing_faults (merged A/B edges) | SK34.1 p. 2 | "between a transition in the output of channel A and the neighbouring transition" | verified |
+| K34.4 | HEDS-5500 logic state width error at most 45 electrical degrees (of a nominal 90). | TASK Timing (the sheet's 1 % is far inside it) | SK34.1 p. 4 | "Logic State Width Error ∆S 5 45 °e" | verified |
+| K34.5 | HEDS-5500 count frequency (cycles per second = rpm x N / 60) at most 100 kHz. Our 10 us state is 25 kHz. | TASK Rate | SK34.1 p. 4 | "Count Frequency f 100 kHz Velocity (rpm) x N/60" | verified |
+| K34.6 | Counter-clockwise rotation: A leads B (HEDS-5500, viewed from the encoder end; AMT10, viewed from the front). | TASK Host interface (sign of a move) | SK34.1 p. 2; SK34.2 p. 1 | "A leads B for CCW rotation (viewed from front)" | verified |
+| K34.7 | AMT10: state width S = T/4 of a pulse period T; pulse width T/2; counts per revolution = PPR x 4. | TASK Facts (pulse width 2 T follows) | SK34.2 p. 3 | "S A/B state width T/4 mechanical degrees" | verified |
+| K34.8 | HEDS-5540 index pulse: one state wide, coincident with the low states of A and B, once per turn. Not emulated (the decoder has no index input). | report.md | SK34.1 p. 2 | "coincident with the low states of channels A and B" | verified |
+| K34.9 | Decoder: channels d0..d7 contiguous; phase = Gray decode of the lines with d0 as bit 0; the count changes by the phase step mod 4; a step of 2 (both lines changed between two samples) is annotated "±π" and not counted. With d0 = A, +1 is A leading B. | TASK Facts; judge decoded() | SK34.5 | "elif abs(vold) == self.ENCODER_STEPS // 2: message = '±π'" | verified (pinned code) |
+| K34.10 | Decoder: a value (phase, increment, count) is annotated only when it changes, for the value it leaves; the last value is never annotated. Increments are run-length (one annotation per run of equal increments). | TASK Facts; judge SENTINEL | SK34.5 | "if newval != self.value: if self.value is not None: self.onchange(" | verified (pinned code) |
+| K34.11 | Decoder options at the pinned commit: `edges` (default 0) and `avg_period` (default 10). The wiki also lists `numchannels`, which the pinned code does not have. | TASK Judge | SK34.5; SK34.4 | "numchannels, edges, avg_period" (wiki) | verified |
+| K34.12 | The decoder's first sample sets the start phase; reset levels A = B = 0 are phase 0, count 0. | TASK Reset | SK34.5 | "startbits = self.wait()" | verified (pinned code) |
+
+Nothing on the sheet is unverified. There is no standard step rate for
+quadrature encoders: the rate is a sheet choice inside K34.5.
