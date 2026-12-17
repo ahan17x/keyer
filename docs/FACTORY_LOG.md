@@ -371,6 +371,24 @@ blind); judging it at 256 words (the brief ties it to the 512-word core).
   skipped, unchanged. usb_hid_keyboard's verdict is unaffected (it has no
   WAITD); its writer is not told.
 
+### FB-010 2026-12-17 tools/proto_judge.py: decode crashed on a decoder whose annotations hold a double quote
+
+- **Symptom:** the tier 2 T4 judge writer (`nrf24l01`) found that
+  `proto_judge.decode` raises on every nrf24l01 decode: the decoder's
+  annotations quote register values (`Reg STATUS = "0E"`).
+- **Root cause:** sigrok-cli 0.7.2's `--protocol-decoder-jsontrace` writes
+  each annotation text into a JSON string without escaping its double
+  quotes, so the trace is not JSON. `decode` only knew how to repair a
+  missing tail.
+- **Found by:** the T4 judge writer, while writing its judge; it read the
+  trace line by line in its own judge instead.
+- **Fix and cover:** `decode` falls back to `trace_lines`, which reads
+  sigrok-cli's one-event-per-line layout and takes each name as written,
+  when the trace is still not JSON after the tail repair. Traces that
+  parse are read as before. `tools/test_proto_judge.py`
+  `test_trace_lines_reads_unescaped_quotes`; the nrf24l01 judge's four
+  self-checks also pass with its own reader replaced by `decode`.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory

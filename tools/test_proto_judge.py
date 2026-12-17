@@ -1,5 +1,6 @@
 """proto_judge's program-size limit: 256 words (keyer-s0's tile) by default,
 512 when a judge for the hybrid's tile 0 asks for it."""
+import json
 import os
 import sys
 
@@ -27,3 +28,21 @@ def test_512_word_limit_on_request(tmp_path):
     assert rig.words == 512
     with pytest.raises((ValueError, proto_judge.keyerasm.AsmError)):   # the assembler's own 512-word bound
         proto_judge.assemble(_prog(tmp_path, 513), 60e6, max_words=512)
+
+
+def test_trace_lines_reads_unescaped_quotes():
+    """FB-010: sigrok-cli 0.7.2 does not escape a double quote inside an
+    annotation, so its trace is not JSON; trace_lines still reads it."""
+    text = ('{"traceEvents": [\n'
+            '{"ph": "B", "ts": 1.5, "pid": "nrf24l01-1", "tid": "Commands", "name": "Reg STATUS = "0E""},\n'
+            '{"ph": "E", "ts": 2.5, "pid": "nrf24l01-1", "tid": "Commands", "name": "Reg STATUS = "0E""},\n'
+            ']}\n')
+    try:
+        json.loads(text)
+        raise AssertionError("the sample should not be valid JSON")
+    except ValueError:
+        pass
+    ev = proto_judge.trace_lines(text)
+    assert [(e["ph"], e["ts"], e["pid"], e["tid"], e["name"]) for e in ev] == [
+        ("B", 1.5, "nrf24l01-1", "Commands", 'Reg STATUS = "0E"'),
+        ("E", 2.5, "nrf24l01-1", "Commands", 'Reg STATUS = "0E"')]

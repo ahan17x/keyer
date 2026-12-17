@@ -22,6 +22,7 @@ before it is committed), otherwise from fw/.
 
 import collections
 import json
+import re
 import math
 import os
 import shutil
@@ -300,7 +301,10 @@ def decode(vcd, stack, ann=None, timeout=600):
     try:
         events = json.loads(p.stdout)["traceEvents"]
     except ValueError:
-        events = json.loads(p.stdout.rstrip().rstrip(",") + "]}")["traceEvents"]
+        try:
+            events = json.loads(p.stdout.rstrip().rstrip(",") + "]}")["traceEvents"]
+        except ValueError:
+            events = trace_lines(p.stdout)
     open_ = {}
     out = []
     for e in events:
@@ -311,6 +315,25 @@ def decode(vcd, stack, ann=None, timeout=600):
             b = open_[k].pop(0)
             out.append(Ann(b["ts"] * 1000.0, e["ts"] * 1000.0, e["pid"], e["tid"], b["name"]))
     out.sort(key=lambda a: (a.start, a.pd, a.row))
+    return out
+
+
+_TRACE_LINE = re.compile(r'^\{"ph": "([BE])", "ts": ([-0-9.e+]+), "pid": "([^"]*)", "tid": "([^"]*)", '
+                         r'"name": "(.*)"\},?$')
+
+
+def trace_lines(text):
+    """sigrok-cli's JSON trace read line by line, for when it is not valid
+    JSON: sigrok-cli 0.7.2 writes annotation texts without escaping their
+    double quotes (nrf24l01's `Reg STATUS = "0E"`), FB-010. One event per
+    line; the name is everything between `"name": "` and the line's closing
+    `"}`, taken as written."""
+    out = []
+    for line in text.splitlines():
+        m = _TRACE_LINE.match(line.strip())
+        if m:
+            ph, ts, pid, tid, name = m.groups()
+            out.append({"ph": ph, "ts": float(ts), "pid": pid, "tid": tid, "name": name})
     return out
 
 
