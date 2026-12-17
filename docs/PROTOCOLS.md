@@ -72,7 +72,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 36 | 26 | `ook` | pass |  | tools/judges/test_judge_ook.py (9 tests) | 60 and 50 MHz; RTL and bench 250 kHz | 65 / 65 | 1024 bit/s Manchester (Oregon Scientific v3.0) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 37 | 45 | `xy2-100` | pass |  | tools/judges/test_judge_xy2_100.py (11 tests) | 60 and 50 MHz; bench XY clock 250 kHz | 100 / 100 | 2 MHz clock, 20-bit frames every 10 us | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 38 | 24 | `morse` |  |  |  |  |  |  |  |  |  |
-| 39 | 38 | `stepper_motor` |  |  |  |  |  |  |  |  |  |
+| 39 | 38 | `stepper_motor` | pass |  | tools/judges/test_judge_stepper_motor.py (13 tests) | 60 and 50 MHz | 65 / 65 | steps up to 250 kHz (P = 4 us), periods to 65.535 ms | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 40 | 11 | `em4305` |  |  |  |  |  |  |  |  |  |
 | 41 | 19 | `lfast` |  |  |  |  |  |  |  |  |  |
 | 42 | 30 | `sae_j1850_vpw` |  |  |  |  |  |  |  |  |  |

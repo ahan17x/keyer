@@ -1591,3 +1591,43 @@ is as primary as this protocol gets.
 | K37.13 | The decoder prints a 16-bit position as a two's complement number | judge `signed` | SK37.3 | "pos = pos if pos < 32768 else pos - 65536" | verified (code) |
 | K37.14 | Clock tolerance: each period 500 ns +- 10 %, each frame 10 us +- 1 %, each phase at least 150 ns | TASK tolerances; judge `PERIOD_TOL`, `FRAME_TOL`, `PHASE_MIN_NS` | none (neither source gives a tolerance or a duty cycle) | - | unverified (the sheet's own choice) |
 | K37.15 | A clock slower than 2 MHz (the bench run's 250 kHz) | rtl_case at 50 MHz only | none | - | unverified (a bench-only deviation, so the 1 MS/s analyser can record it) |
+
+## Order 39: `stepper_motor` (STEP/DIR driver inputs)
+
+All copies are in `fetch/` (PDFs also as `pdftotext -layout` text).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK39.1 | Allegro A4988 datasheet, A4988-DS Rev. 8, April 5, 2022 | https://www.allegromicro.com/-/media/files/datasheets/a4988-datasheet.pdf | d1dfba3bb7be2cbf | fetched 2026-12-16 |
+| SK39.2 | TI DRV8825 datasheet, SLVSA73F (April 2010, revised July 2014) | https://www.ti.com/lit/ds/symlink/drv8825.pdf | 89082db6394fb0bc | fetched 2026-12-16 |
+| SK39.3 | sigrok wiki, "Protocol decoder:Stepper_motor" (oldid 10701, edited 2015-04-02) | https://sigrok.org/wiki/Protocol_decoder:Stepper_motor | ce027df1f24f2732 | fetched 2026-12-16 |
+| SK39.4 | sigrok decoder `stepper_motor/pd.py` at the pinned commit 71f4514 (the repository's cache, not fetched this session) | ~/.cache/keyer-sigrok/71f4514/stepper_motor/pd.py | a09f5c40cbd9fcc4 | read 2026-12-16 |
+
+The decoder names no reference of its own; the wiki page (SK39.3) cites only
+Wikipedia's "Stepper motor" article, which is not a primary source and was
+not used. There is no standard for STEP/DIR: the driver datasheets are the
+primary sources.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K39.1 | One step per rising (low-to-high) STEP edge; the falling edge does nothing | TASK role, judge `timing_problems` (step count) | SK39.1 p. 7; SK39.2 pin table | A4988: "A low-to-high transition on the STEP input sequences the translator"; DRV8825: "Rising edge causes the indexer to move one step." | verified |
+| K39.2 | Step frequency at most 250 kHz (so a period of at least 4 us) | TASK rate, judge `P_MIN_US` | SK39.2 7.6 row 1 | "ƒSTEP Step frequency 250 kHz" (MAX column) | verified |
+| K39.3 | STEP high at least 1.9 us (DRV8825); A4988 asks 1 us | TASK limits, judge `HIGH_MIN_NS` | SK39.2 7.6 row 2; SK39.1 Fig. 1 | "tWH(STEP) Pulse duration, STEP high 1.9 μs" (MIN column) | verified |
+| K39.4 | STEP low at least 1.9 us (DRV8825); A4988 asks 1 us | TASK limits, judge `LOW_MIN_NS` | SK39.2 7.6 row 3; SK39.1 Fig. 1 | "tWL(STEP) Pulse duration, STEP low 1.9 μs" (MIN column) | verified |
+| K39.5 | DIR setup before a rising STEP edge at least 650 ns (DRV8825); A4988 200 ns | TASK limits, judge `DIR_LEAD_NS` (the judge asks 1 us) | SK39.2 7.6 row 4; SK39.1 Fig. 1 | "tSU(STEP) Setup time, command before STEP rising 650 ns" | verified |
+| K39.6 | DIR hold after a rising STEP edge at least 650 ns (DRV8825); A4988 200 ns | TASK limits (DIR changes only while STEP is low) | SK39.2 7.6 row 5; SK39.1 Fig. 1 | "tH(STEP) Hold time, command after STEP rising 650 ns" | verified |
+| K39.7 | The DIR level sets the direction; a DIR change acts at the next rising STEP edge | TASK role | SK39.2 pin table; SK39.1 p. 7 | A4988: "Changes to this input do not take effect until the next STEP rising edge." | verified |
+| K39.8 | STEP and DIR have internal pull-downs: an undriven or reset-low input is low (no step) | TASK reset note | SK39.2 8.3.5 | "The logic inputs DIR, STEP, nRESET, and MODEx have internal pulldown resistors" | verified |
+| K39.9 | A4988's figures are labelled "minimum" in the rows, under a column headed "Typ." | report (why DRV8825's stricter numbers are used) | SK39.1 Fig. 1 | "STEP minimum, HIGH pulse width tA 1 μs" (column "Typ.") | verified |
+| K39.10 | The decoder counts +1 when DIR is high at the sample of a rising STEP edge, else -1; it annotates each interval between two consecutive steps with the speed (samplerate / interval) and the position before the later step; it checks no timing and has no warning annotation | TASK decoding, judge `expected`, `decode_problems` | SK39.4 | "self.pos += (1 if direction else -1)" | verified (pinned code) |
+| K39.11 | Decoder options: unit `steps` (default) or `mm`, steps_per_mm 100.0; the judge uses the defaults | TASK decoding | SK39.4; SK39.3 | "Options unit, steps_per_mm" | verified |
+| K39.12 | A driver accepts steps only some time after it wakes (DRV8825 tWAKE 1.7 ms max; A4988 1 ms) | report only (Keyer drives no SLEEP pin; not judged) | SK39.2 7.6 row 7; SK39.1 p. 9 | "provide a delay of 1 ms before issuing a Step command" | verified, not used in TASK |
+
+Choices of the judge (not facts): the 1 us DIR lead (K39.5 asks 650 ns; 1 us
+keeps a DIR edge out of the sample of a STEP edge at the bench analyser's
+1 MS/s), the period tolerance of 0.5 %, the 20 us bound on the first step,
+and the host interface.
