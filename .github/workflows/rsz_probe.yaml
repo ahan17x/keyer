@@ -1,5 +1,5 @@
-# Probe for D-090: does a second post-GRT design repair, run after the
-# post-GRT timing repair, buffer the net an SRAM output drives? Our own
+# Probe for D-090: what does the post-GRT design repair see on the net an
+# SRAM output drives, and does repair_design buffer it? Our own
 # workflow (not from the template). It reruns LibreLane's own step
 # OpenROAD.RepairDesignPostGRT, with the gds run's own config for that step,
 # on the state the run's OpenROAD.ResizerTimingPostGRT left, and reports the
@@ -43,6 +43,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ steps.run.outputs.sha }}
+      - uses: actions/checkout@v4
+        with:
+          path: .probe
       - name: Download the run's GDS_logs
         run: |
           gh run download $RUN -R ${{ github.repository }} -n GDS_logs -D $RUNNER_TEMP/gds_logs
@@ -70,18 +73,18 @@ jobs:
           echo "config from $rd, state from $rt"
           jq '.meta = ((.meta // {}) + {step: "OpenROAD.RepairDesignPostGRT"})' $rd/config.json > $OUT/config.json
           jq -r '"cap margin \(.GRT_DESIGN_REPAIR_MAX_CAP_PCT), slew margin \(.GRT_DESIGN_REPAIR_MAX_SLEW_PCT), wire \(.GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH)"' $OUT/config.json
-          docker run --rm --user $(id -u):$(id -g) -v /home/runner:/home/runner -w $PWD -e PDK_ROOT=/home/runner/.ciel $IMAGE \
+          # scripts/rsz_probe.tcl mounted over the step's own script
+          lldir=$(docker run --rm $IMAGE python3 -c "import librelane, os; print(os.path.dirname(librelane.__file__))")
+          echo "librelane in the image: $lldir"
+          docker run --rm --user $(id -u):$(id -g) -v /home/runner:/home/runner -w $PWD -e PDK_ROOT=/home/runner/.ciel \
+            -e RSZ_PROBE_NET="$NET" -e RSZ_PROBE_MARGINS="40 60" \
+            -v $PWD/.probe/scripts/rsz_probe.tcl:$lldir/scripts/openroad/repair_design_postgrt.tcl:ro $IMAGE \
             python3 -m librelane.steps run --id OpenROAD.RepairDesignPostGRT -c $OUT/config.json \
               -i $rt/state_out.json -o $OUT/step 2>&1 | tee $OUT/step.log
           echo "RT_NL=$rt/tt_um_ahan17x_keyer.nl.v" >> "$GITHUB_ENV"
       - name: Report
         run: |
-          grep -E "repair_design|RSZ-00(3[5-9]|40|51)" $OUT/step/*.log | tee $OUT/report.txt
-          esc=$(printf '%s' "$NET" | sed 's/[][.]/\\&/g')
-          for nl in $RT_NL $OUT/step/tt_um_ahan17x_keyer.nl.v; do
-            echo "== loads on $NET in $nl" | tee -a $OUT/report.txt
-            grep -B12 "(\\\\$esc )" $nl | grep -oE "^ *sg13cmos5l_[a-z0-9_]+ +[^ ]+" | sed 's/^ *//' | tee -a $OUT/report.txt || true
-          done
+          grep -hE "RSZ_PROBE|repair_design|RSZ-00(3[5-9]|40)|apacitance|VIOLATED|^Pin|^Wire|^Total|Driver pins|Load pins|^ *Number of" $OUT/step/*.log | tee $OUT/report.txt
           { echo '### rsz_probe, gds run '$RUN; echo '```'; cat $OUT/report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
