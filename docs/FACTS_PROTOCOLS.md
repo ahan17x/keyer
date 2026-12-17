@@ -3395,3 +3395,54 @@ are in `fetch/`; `fetch/text/` holds `pdftotext -layout` extractions.
 | KT30.D3 | It does not know the halfword sync: FF 7F enters the buffer and misaligns later frames (trial: wrong content, a "Stream 127") unless a pause re-aligns it | TASK forbids halfword syncs | SKT30.6; judge self-check |
 | KT30.D4 | One source per instance (option `stream`, data as `0x%02x`); "Stream N" (decimal) spans are put when the ID changes away from a non-zero ID | judge `decoded` | SKT30.6 |
 | KT30.D5 | uart: 8N1 default, idle high, LSB first, warns "Frame error" on a low stop bit; break on a low frame-length | judge problems | SKT30.7 |
+
+## Tier 2 order T31: `atsha204a` (Microchip ATSHA204A over i2c)
+
+All fetched with plain curl on 2026-12-17 into `fetch/` (no terms, form, account or bot check on any of
+them). Quotes are at most 15 words, copied from the fetched copies (`fetch/*.txt` is `pdftotext -layout`).
+
+### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SKT31.1 | Microchip, ATSHA204A CryptoAuthentication Data Sheet, DS40002025A (2018), the full data sheet, a plain public PDF | <https://ww1.microchip.com/downloads/en/DeviceDoc/ATSHA204A-Data-Sheet-40002025A.pdf> | `1eec12ab…` | fetched 2026-12-17 |
+| SKT31.2 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021; the same file as the repository's FACTS S8 | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f…` (equals S8) | fetched 2026-12-17 |
+| SKT31.3 | Microchip CryptoAuthLib, `lib/calib/calib_command.c` (`atCRC`, `atCalcCrc`), branch `main` at commit `d0b9a77b` (2026-11-05): the manufacturer's own driver | <https://raw.githubusercontent.com/MicrochipTech/cryptoauthlib/main/lib/calib/calib_command.c> | `ad6a412d…` | fetched 2026-12-17 |
+| SKT31.4 | The pinned decoders, libsigrokdecode `71f4514` (repository FACTS M53): `atsha204a/pd.py`, `atsha204a/__init__.py`, `i2c/pd.py` | `~/.cache/keyer-sigrok/71f4514/` (made by `scripts/sigrok_decoders.sh`) | `atsha204a/pd.py` `476575ea…`, `i2c/pd.py` `b6899137…` (equals FACTS S71) | read 2026-12-17 |
+
+The decoder cites no reference document of its own.
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote | Status |
+|---|---|---|---|---|---|
+| KT31.1 | A block is count, data, CRC-16; the command count covers count, opcode, param1, param2, data and CRC | TASK step 3; judge `block`, `Msg` | SKT31.1 Table 8-1, 8.5.1 Table 8-3 | "Packet size: Includes Count, Opcode, Param1, Param2, Data and CRC." | verified |
+| KT31.2 | CRC-16, polynomial 0x8005, register starts at 0, each byte fed least significant bit first, result sent low byte first; 04 11 gives 33 43 | TASK "CRC-16"; judge `crc16`, `WAKE_BLOCK`, `test_atsha204a_selfcheck_crc` | SKT31.1 8.5.1 (polynomial), Table 5-3 (the wake block on the wire: Count 0x04, Status 0x11, CRC-16 0x33, 0x43); SKT31.3 `atCRC` (register, bit order, byte order) | "CRC-16. The CRC polynomial is 0x8005."; "uint16_t crc_register = 0;"; "crc_le[0] = (uint8_t)(crc_register & 0x00FFu);" | verified (the data sheet gives only the polynomial; the rest is the manufacturer's library, and it reproduces the data sheet's example) |
+| KT31.3 | The word address (I2C command flag) is not in the count or the CRC | TASK step 3; judge `Msg.cmd` | SKT31.1 8.5.1 Table 8-3 | "Not included in Count or CRC field." | verified |
+| KT31.4 | Param2 is sent least significant byte first | TASK host interface, step 3 | SKT31.1 4.1 | "2-byte (16-bit) integers, typically Param2 appear on the bus LSB first." | verified |
+| KT31.5 | On I2C the ATSHA204A sends and receives MSB first | TASK "Pins" | SKT31.1 4.1 | "On the I2C Interface, data is transferred to/from the ATSHA204A MSb first" | verified |
+| KT31.6 | Default I2C address byte 0xC8 (bits 7 to 1 are the address: 0x64; bit 0 is R/W) | TASK step 2; judge `ADDR` | SKT31.1 Table 2-4 (word 0x04, I2C_Address, default "C8 00 55 00"), 2.1.2.2 | "Bits 7 – 1: I2C device address" | verified |
+| KT31.7 | Wake: SDA low longer than tWLO = 60 us, then tWHI = 2.5 ms (SDA stable high) before I2C commands; a 0x00 byte at a slow enough clock is a valid wake | TASK steps 1, 2; judge `T_WLO`, `T_WHI`, the model, `timing_problems` | SKT31.1 6.1.1, Table 7-2 | "a data byte of 0x00 is transmitted at a clock rate sufficiently slow"; "SDA should be stable high for this entire duration." | verified |
+| KT31.8 | After a wake the device answers the 4-byte block with status 0x11 | TASK step 2; judge `WAKE_BLOCK` | SKT31.1 Table 8-2, 6.4 | "Indication that the ATSHA204A has received a proper Wake token." | verified |
+| KT31.9 | A busy device NACKs its address on a read; the host may instead wait the execution time once | TASK step 4; the model (`busy_until`); `timing_problems` (W) | SKT31.1 6.3, 6.2.2 | "If the ATSHA204A is busy, idle, or asleep, it will NACK the device address" | verified |
+| KT31.10 | Execution times are milliseconds: the longest maximum in Table 8-4 is 69 ms (HMAC), so W in ms (0 to 255) covers every command | TASK host interface | SKT31.1 Table 8-4 | column "Max. Exec. Time(2), ms"; the HMAC row (0x11) reads 27 typical, 69 maximum | verified |
+| KT31.11 | Status codes in 4-byte blocks: 0x00 success, 0x01 CheckMac miscompare, 0x03 parse error, 0x0F execution error, 0x11 after wake, 0xFF CRC or communications error; CRC errors are reported first | judge `STATUS`, the model (a bad command CRC is answered 04 FF ..) | SKT31.1 8.1.1 Table 8-2 | "CRC errors are always returned before any other type of error." | verified |
+| KT31.12 | Word addresses: 0x00 reset, 0x01 sleep, 0x02 idle, 0x03 command; sleep and idle are the address, that word address and a Stop | TASK host interface (E), step 5; judge `WADDR`, the model | SKT31.1 6.2.1 Table 6-2, 8.2, 8.3 | "this idle sequence consists of the proper device address followed by the value of 0x02" | verified |
+| KT31.13 | The I2C transaction example: wake, read, command, read, idle or sleep | TASK "One message" | SKT31.1 6.6 Tables 6-4, 6-5 | "Idle / Sleep" (the last host row of Table 6-5, after the command and its read) | verified |
+| KT31.14 | The ATSHA204A's SCL clock goes up to 1000 kHz, high and low at least 400 ns | TASK "Pins" | SKT31.1 Table 7-4 | "fSCK SCK Clock Frequency 1000 kHz" | verified |
+| KT31.15 | The device's data out is valid 50 to 550 ns after SCL goes low (the model uses 300 ns) | judge `T_AA`; TASK "Pins" | SKT31.1 Table 7-4 | "tAA Clock Low to Data Out Valid 50 550 ns" | verified |
+| KT31.16 | The I/O buffer holds 84 bytes, so a command count is at most 84 | TASK step 3; judge (CheckMac, count 84), the model | SKT31.1 6.4 | "any attempts to write beyond the end of the I/O buffer (84 bytes)" | verified |
+| KT31.17 | Command sizes used by the judge: Nonce 0x16 (mode 0 or 1: 20 bytes in, 32 out), Read 0x02 (4 or 32 out), MAC 0x08 (32-byte challenge, 32 out), DevRev 0x30 (4 out), Write 0x12 (4 or 32 in, status out), CheckMac 0x28 (32 + 32 + 13 in, 1 byte out: 0 match, 1 mismatch) | judge `messages` | SKT31.1 Table 8-4, Tables 8-8, 8-9 (CheckMac), 8-13, 8-14 (DevRev), 8-22, 8-23 (MAC), 8-25, 8-26 (Nonce), 8-33, 8-34 (Read), 8-40, 8-41 (Write) | "Data NumIn 20,32 Input value from system." | verified |
+| KT31.18 | A response block is 4 to 35 bytes | TASK step 4 | SKT31.1 6.4 | "read inside a block of 4 to 35 bytes." | verified |
+| KT31.19 | The data sheet gives an SCL duty cycle of 30 to 70 % | report.md (not checked) | SKT31.1 Table 7-4 | "SCK Clock Duty Cycle 30 70 %" | verified; not enforced (see report.md) |
+| KT31.20 | Standard-mode: fSCL 0 to 100 kHz; tHD;STA >= 4.0 us; tLOW >= 4.7 us; tHIGH >= 4.0 us; tSU;STA >= 4.7 us; tHD;DAT >= 0; tSU;DAT >= 250 ns; tSU;STO >= 4.0 us; tBUF >= 4.7 us | TASK "Timing"; judge `T_*`, `timing_problems`, `LIMITS` | SKT31.2 6.1 Table 11 | "tLOW LOW period of the SCL clock 4.7" | verified |
+| KT31.21 | START: SDA falls while SCL is high; STOP: SDA rises while SCL is high | TASK "Pins", "Timing"; judge `_walk`, the model | SKT31.2 3.1.4 | "A HIGH to LOW transition on the SDA line while SCL is HIGH defines a START" | verified |
+| KT31.22 | SDA is stable while SCL is high; it changes only while SCL is low | TASK "Timing"; judge `_walk` | SKT31.2 3.1.3 | "The data on the SDA line must be stable during the HIGH period of the clock." | verified |
+| KT31.23 | A byte is 8 bits, MSB first, followed by an acknowledge bit | TASK "Pins"; judge, the model | SKT31.2 3.1.5 | "Data is transferred with the Most Significant Bit (MSB) first" | verified |
+| KT31.24 | ACK is SDA low in the ninth clock; a controller-receiver NACKs the last byte | TASK steps 2, 4; judge `expected` (A and N per transfer) | SKT31.2 3.1.6 | "A controller-receiver must signal the end of the transfer to the target transmitter." | verified |
+| KT31.25 | The address is 7 bits then R/W: 0 write, 1 read | TASK step 2; judge `ADDR` | SKT31.2 3.1.10 | "a ‘zero’ indicates a transmission (WRITE), a ‘one’ indicates a request for data (READ)" | verified |
+| KT31.26 | Standard-mode sets no maximum on tLOW (Table 11 has a minimum only), and a byte transfer may pause with SCL low | TASK "Timing" | SKT31.2 Table 11, 3.1.5 | "it can hold the clock line SCL LOW to force the controller into a wait state" | verified (the quote is the target's case; the table's empty maximum is the controller's) |
+| KT31.27 | `atsha204a` shows the packet CRC (`CRC: XX YY`) and does not check it | TASK "CRC-16"; judge `decode_problems` (its own CRC check), `test_atsha204a_broken` | SKT31.4 `atsha204a/pd.py` `put_crc` | "self.puty(s, [6, ['CRC: {:02X} {:02X}'.format(s[0][2], s[1][2])]])" | verified (code) |
+| KT31.28 | `atsha204a` shows an answer's data only if the write before it had word address 3; a read STOP (even with no bytes) resets that, so a NACK-polled read loses the answer's annotations | TASK step 4 ("Do not poll"); judge `expected` (the wake block shows only its count) | SKT31.4 `atsha204a/pd.py` `decode`, `output_rx_bytes` | "self.waddr = -1" (after every read STOP) | verified (code) |
+| KT31.29 | `atsha204a` ignores a write transfer with no data bytes (its comment: wakeup) and raises on an unknown opcode, word address or zone, so the judge sends only table values | judge `messages`, `expected` | SKT31.4 `atsha204a/pd.py` `output_tx_bytes`, `put_param1` | "if len(b) < 1: # Ignore wakeup." | verified (code) |
+| KT31.30 | `i2c` waits only for SCL rises while it collects an address byte, so a START or STOP inside it is not seen: a bare SDA-low wake pulse would desynchronise it | TASK step 1 | SKT31.4 `i2c/pd.py` `decode` (repository FACTS M46) | "# Wait for a data bit: SCL = rising." | verified (code) |
