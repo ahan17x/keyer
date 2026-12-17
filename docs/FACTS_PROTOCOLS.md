@@ -3728,3 +3728,52 @@ FACTS S1 and S2.
 | KT37.23 | An interrupt endpoint may use the alternating toggle with retry (the judge requires it); configuring sets the toggle to DATA0 | TASK toggle rule (first packet DATA0) | SKT37.1 5.7.5, 9.1.1.5 | "either alternating data toggle bits"; "setting the data toggle ... to the value DATA0" | verified |
 | KT37.24 | usb_signalling, low-speed option: (D+, D-) = (1, 0) is K, (0, 1) is J; SOP is J to K; samples at mid-bit from 1.5 Mbit/s and nudges its clock on transitions; SE0 then J ends a packet; an SE0 of over 2.5 us is annotated Reset, over 1.2 us outside a packet Keep-alive | TASK (decoder); judge `STACK`, `SIG_OK` | SKT37.3 `symbols`, `bitrates`, `get_bit`, `get_eop`, `handle_idle` | `'low-speed': { ... (1, 0): 'K', (0, 1): 'J'` | verified (read; the ±1.5% rate with 8 bytes of FF, 00 and 7F FE decoded cleanly in the judge writer's own trial) |
 | KT37.25 | usb_packet: SYNC must read 00000001; packet texts "IN ADDR a EP e", "DATA0 [ 12 34 ]", "ACK", "NAK"; field errors "CRC5 ERROR", "CRC16 ERROR", "SYNC ERROR" | judge `sigrok_packets`, `transcript_problems` | SKT37.4 `handle_packet` | `if sync != '00000001':` | verified (read) |
+
+## Tier 2 order T38: `cfp` (CFP module management over mdio)
+
+All fetched with plain curl on 2026-12-17 into `fetch/` (no account, no
+terms, no header changes). www.cfp-msa.org now serves an unrelated blog
+(SKT38.6); the MSA's own documents were taken from the Internet Archive's
+unmodified (`id_`) copies of their original URLs. The Archive's CDX index
+was offline; the documents page (SKT38.3) gave the URLs.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT38.1 | CFP MSA Management Interface Specification, Version 2.4 r06b, June 8 2015 | https://web.archive.org/web/20161230230740id_/http://www.cfp-msa.org/Documents/CFP_MSA_MIS_V2p4r06b.pdf | db3ba0e04b6a111c | fetched 2026-12-17 |
+| SKT38.2 | CFP MSA Hardware Specification, Revision 1.4 | https://web.archive.org/web/20180424202820id_/http://www.cfp-msa.org/Documents/CFP-MSA-HW-Spec-rev1-40.pdf | 98ec15a1cc5ac9d0 | fetched 2026-12-17 |
+| SKT38.3 | CFP MSA documents page (archived 2016-12-22), the index of SKT38.1 and SKT38.2 | https://web.archive.org/web/20161222053905id_/http://www.cfp-msa.org/documents.html | c6076b0e52e22f21 | fetched 2026-12-17 |
+| SKT38.4 | Microchip LAN8742A/LAN8742Ai datasheet DS00001989A (restates IEEE 802.3 Clause 22 MDIO frame and timing) | https://ww1.microchip.com/downloads/en/DeviceDoc/DS_LAN8742_00001989A.pdf | 6bba9e47b1297f53 | fetched 2026-12-17 |
+| SKT38.5 | TI DP83867IR/CR datasheet SNLS484J (MDIO turnaround and pull-up) | https://www.ti.com/lit/ds/symlink/dp83867ir.pdf | f990ea98eb8339ba | fetched 2026-12-17 |
+| SKT38.6 | www.cfp-msa.org home page today (not the MSA any more; no fact used) | https://www.cfp-msa.org/ | f15059ad45753e39 | fetched 2026-12-17 |
+| SKT38.7 | sigrok decoders `cfp/pd.py` and `mdio/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/{cfp,mdio}/pd.py | cfp ecc56a1241d57e13, mdio 16fafb149aec94be | read 2026-12-17 |
+
+IEEE 802.3 itself (Clause 45 and 22.2.4/22.3.4) was not fetched: it needs
+an IEEE account. Facts from it are taken from the restatements above or
+marked unverified.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT38.1 | The CFP management interface is MDIO with IEEE 802.3 Clause 45 frames. | TASK role, frame | SKT38.1 2.4 | "uses the communication data frame structure defined in IEEE 802.3 Clause 45" | verified |
+| KT38.2 | A frame is 64 bits: a 32-bit preamble of ones, then the command body. | TASK frame; judge `frame_bits` | SKT38.1 2.4; SKT38.4 Fig. 3-5 ("32 1's") | "The total bit length of each frame is 64, consisting of 32 bits preamble" | verified |
+| KT38.3 | Body fields in order: ST (2), OP (2), port address (5), device address (5), TA (2), 16-bit address/data. ST is 00. | TASK frame; judge `frame_bits` | SKT38.1 Fig. 2 | "32-bit Preamble ST OP PHYADR DEVADD TA 16-bit ADDRESS/DATA" | verified |
+| KT38.4 | OP: 00 address, 01 write, 11 read, 10 post-read-increment-address (a read). | TASK frame, outbox; judge OP_* | SKT38.1 Fig. 2 | "11 Read ... 10 Post Read Inc Add" | verified |
+| KT38.5 | Address and data fields are sent most significant bit first (D15 first). | TASK frame | SKT38.4 Fig. 3-5 (Clause 22 frame) | "A4 A3 A2 A1 A0 R4 R3 R2 R1 R0 ... D15 D14 ... D1 D0" | verified for Clause 22; for Clause 45 the decoder (SKT38.7) reads MSB first |
+| KT38.6 | MDC is driven by the host; MDIO is bidirectional, driven by host or module by direction. | TASK role | SKT38.1 2.1; SKT38.2 2.5 | "MDC is the MDIO Clock line driven by the Host" | verified |
+| KT38.7 | CFP MDC rate: up to 4 MHz, down to 100 kHz. | TASK rate; judge F_MDC, F_MDC_SHORT | SKT38.1 2.2 a; SKT38.2 2.6.3 | "up to 4 MHz while maintaining the downward compatibility to 100 kHz" | verified |
+| KT38.8 | Reads and writes both happen on the rising edge of MDC. | TASK sampling | SKT38.1 2.2 b; SKT38.4 3.5 | "Both read and write activities occurring on the rising edge of the MDC clock only." | verified |
+| KT38.9 | A CFP module supports MDIO device address 1 only. | TASK DEVAD rule; judge DEVAD | SKT38.1 2.2 c | "Supports MDIO Device Address 1 only, among 32 available addresses." | verified |
+| KT38.10 | The port address comes from 5 hardware pins PRTADR4..0 set by the host and must match the frame's port address. | TASK inbox byte 0 (replaces the pins) | SKT38.2 2.6.4, Table 2-4 | "driven by host to set the module Physical Port Address" | verified |
+| KT38.11 | The module's MDIO input needs at least 10 ns setup and hold around the MDC rising edge. | TASK host timing (the judge gives far more) | SKT38.2 2.6.3; SKT38.4 Table 5-15 | "shall support a minimal 10 ns setup and hold time" | verified |
+| KT38.12 | Data from the PHY/module is valid at most 300 ns after the MDC rising edge, and does not change before it (0 ns min). | TASK timing rule; judge T_VAL_NS, `timing_problems` | SKT38.4 Table 5-15 (IEEE 802.3 22.3.4 restated) | "MDIO (read from PHY) output valid from rising edge of MDC ... 300" | verified for Clause 22; the same limit for Clause 45 modules is unverified (SKT38.2 Fig. 2-5 names t_delay without a value) |
+| KT38.13 | MDC is aperiodic: period at least 400 ns, high and low at least 160 ns, no maximum. | TASK host timing | SKT38.4 3.5, Table 5-15 | "There is no maximum time between edges." | verified for Clause 22 |
+| KT38.14 | Read turnaround: nobody drives the first TA bit; the addressed device drives 0 in the second, then the data. Writes (and address frames) carry TA = 10 from the host. | TASK read window; judge `timing_problems` window | SKT38.5 7.4.2 | "drives the MDIO with a zero for the second bit of turnaround" | verified for Clause 22; Clause 45 the same is unverified (the mdio decoder checks exactly this) |
+| KT38.15 | MDIO has a pull-up that holds it high when idle and in turnaround. | TASK pins (open drain, pull-up) | SKT38.5 7.4.2; SKT38.2 Fig. 2-8 | "during IDLE and turnaround, pulls MDIO high" | verified |
+| KT38.16 | CFP register map: 8000-807F CFP NVR 1, 8080-80FF NVR 2, 8100-817F NVR 3, 8180-81FF NVR 4, 8400-84FF vendor NVR 1/2, 8800-88FF user NVR 1/2, 9000-9FFF vendor private, A000-A07F module VR 1, A080-A0FF MLG VR 1. | TASK what cfp shows; judge `script` | SKT38.1 Table 2 | "8000 807F RO 128 8 CFP NVR 1. Basic ID registers." | verified |
+| KT38.17 | Register 8000h is the module identifier: 0Eh CFP, 11h CFP2, 12h CFP4, 15h-FFh reserved. | TASK; judge `script` | SKT38.1 Table 23 | "8000 1 RO 7~0 Module Identifier" | verified |
+| KT38.18 | NVR registers carry data in the low 8 bits; the upper 8 bits are reserved (read as 0, 3.5). | judge `script` (NVR words < 0x100) | SKT38.1 3.2, 3.5 | "lower 8-bit of space filled with data" | verified |
+| KT38.19 | An address frame loads the MMD's address register; read and write frames use it; post-read-increment increments it after the read. | TASK (the module need not track it); judge `expected_decode` | none fetched (IEEE 802.3 45.3); SKT38.1 only names the OP; SKT38.7 implements it with one register for the whole bus | - | unverified |
+| KT38.20 | sigrok `mdio` samples MDIO at every MDC rising edge, needs at least 32 preamble ones (fewer is "SHORT PREAMBLE"), flags a TA error if TA bit 2 is not 0 (and TA bit 1 not 1 for address/write), and reports a read only for OP 1x. `cfp` annotates reads only. | TASK decoder; judge `decoded` | SKT38.7 | "if self.preamble_len < 32:" | verified (code read) |
