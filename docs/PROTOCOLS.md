@@ -66,7 +66,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 30 | 5 | `cec` | pass |  | tools/judges/test_judge_cec.py (14 tests) | 60 and 50 MHz (one frame); 1 MHz full plan; RTL 500 kHz | 62 / 62 | 2.4 ms bits, 4.5 ms start bit | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 31 | 20 | `maple_bus` | pass |  | tools/judges/test_judge_maple_bus.py (13 tests) | 60 and 50 MHz | 131 / 131 | sending 767 ns bits at 60 MHz, 800 ns at 50 MHz (phases of about 250 ns); receiving the Dreamcast's 160 ns phases | 62 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 32 | 3 | `avr_pdi` | pass |  | tools/judges/test_judge_avr_pdi.py (14 tests) | 60 and 50 MHz; RTL and bench PDI 250 kHz | 85 / 85 | PDI_CLK 1 MHz (the manual allows about 10 kHz to over 10 MHz) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 33 | 29 | `rc_encode` |  |  |  |  |  |  |  |  |  |
+| 33 | 29 | `rc_encode` | pass |  | tools/judges/test_judge_rc_encode.py (12 tests) | 60 and 50 MHz (one code); 1 MHz four codes; RTL 200 kHz | 86 / 86 | oscillator period 100 us (short pulse 400 us), 205 ms frames | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 34 | 13 | `graycode` | pass |  | tools/judges/test_judge_graycode.py (10 tests) | 60 and 50 MHz | 36 / 36 | one state every 10 us (25 kHz cycles; the HEDS-5500 allows 100 kHz) | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 35 | 28 | `qi` |  |  |  |  |  |  |  |  |  |
 | 36 | 26 | `ook` |  |  |  |  |  |  |  |  |  |

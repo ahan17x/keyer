@@ -1412,6 +1412,40 @@ edges at least 1 cycle after the fall and 100 ns before the rise; 2 us (not
 1 us) before the first rise; the run budget. None is unverified: they are
 stated as the judge's in TASK.md.
 
+## Order 33: `rc_encode` (PT2262-style remote encoder)
+
+All sources fetched 2026-12-16 into `fetch/` (except SK33.8, the pinned
+decoder already on disk). Quotes are at most 15 words.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK33.1 | Princeton Technology, PT2262 Remote Control Encoder datasheet V4.0, July 2011 (Wayback copy of the maker's file; the live https site fails TLS verification here, its TWCA root is not in the local trust store) | https://web.archive.org/web/20220330075532id_/http://www.princeton.com.tw/Portals/0/Product/PT2262_5.pdf | 5c67588c3ae1 | 2026-12-16 |
+| SK33.2 | Princeton Technology, PT2272 Remote Control Decoder datasheet V4.0, February 2015 (Wayback copy) | https://web.archive.org/web/20220922121122id_/http://www.princeton.com.tw/Portals/0/Product/PT2272.pdf | e53af30ef802 | 2026-12-16 |
+| SK33.3 | PT2262 short datasheet (pin table, no waveforms), distributor copy | https://mantech.co.za/Datasheets/Products/pt2262_s.pdf | 92a19ffce85a | 2026-12-16 |
+| SK33.4 | PT2262 older datasheet (application circuits only), Adafruit copy | https://cdn-shop.adafruit.com/datasheets/PT2262.pdf | 0df05d2dc5d0 | 2026-12-16 |
+| SK33.5 | PT2272 datasheet v3.4, August 1999, Adafruit copy | https://cdn-shop.adafruit.com/datasheets/PT2272.pdf | 3f660cd4197a | 2026-12-16 |
+| SK33.6 | sigrok wiki, Protocol decoder:Rc_encode (supported ICs, resources) | https://sigrok.org/wiki/Protocol_decoder:Rc_encode | 025f812f8276 | 2026-12-16 |
+| SK33.7 | rc-switch wiki, KnowHow_LineCoding (the decoder wiki's first resource) | https://raw.githubusercontent.com/wiki/sui77/rc-switch/KnowHow_LineCoding.md | 79bef91a5676 | 2026-12-16 |
+| SK33.8 | libsigrokdecode `decoders/rc_encode/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/rc_encode/pd.py | 85ea792f4551 | on disk |
+
+### Facts
+
+| id | fact | used at | source | quote | status |
+|---|---|---|---|---|---|
+| K33.1 | An AD bit is 32 alpha: two pulse cycles of 16 alpha. Bit "0" = 4 alpha high, 12 low, 4 high, 12 low; "1" = 12 high, 4 low, 12 high, 4 low; "f" = 4 high, 12 low, 12 high, 4 low (diagram labels "1 bit = 32α", "4α", "12α") | TASK.md pulse table; judge `PATTERN`, `model_edges`, `timing_problems` | SK33.1 p.7 (same in SK33.2 p.8) | "One bit waveform consists of 2 pulse cycles." | verified |
+| K33.2 | The sync bit is 128 alpha: 4 alpha high, then 124 alpha low | TASK.md; judge `SYNC_HIGH`, `SYNC_LOW` | SK33.1 p.7 | "The Synchronous Bit Waveform is 4 bits long with 1/8 bit width pulse." | verified |
+| K33.3 | A code word is the 12 AD bits A0, A1 ... A5, A6/D5 ... A11/D0, in that order, then one sync bit | TASK.md host interface; judge `pack`, `decoded` | SK33.1 p.7-8 | "A Code Word consists of 12 AD bits followed by one Sync Bit." | verified |
+| K33.4 | A code frame is four continuous code words; while /TE stays active the chip sends another frame | TASK.md (four words per code, frames back to back); judge `WORDS_PER_FRAME` | SK33.1 p.8 | "A Code Frame consists of four (4) continuous Code Words." | verified |
+| K33.5 | DOUT is low when the encoder is not transmitting | TASK.md (idle low, polarity); judge `timing_problems` | SK33.1 p.6 (also SK33.3) | "When PT2262 is not transmitting, DOUT outputs low (Vss) voltage." | verified |
+| K33.6 | alpha is the period of the chip's single-resistor oscillator; the encoder chart shows about 10 kHz for 3.3 MOhm | TASK.md (alpha = 100 us); judge `ALPHA_NS` | SK33.1 p.7-8 | "where: α = Oscillating Clock Period" | verified for the definition; the 10 kHz value is read off a log-scale chart, approximate |
+| K33.7 | In common 433 MHz remotes the short pulse (4 alpha) is about 300 to 500 us, so alpha is 75 to 125 us | TASK.md (alpha = 100 us is typical) | SK33.7 | "About 300 to 500 microseconds" | verified from a secondary source (the decoder's own reference), not a datasheet |
+| K33.8 | The PT2272 decoder acts only after two consecutive code words with matching address | report.md (why a frame has several words) | SK33.2 p.8 | "If both addresses match for 2 consecutive code words" | verified |
+| K33.9 | The PT2272's oscillator must be 2.5 to 8 times the PT2262's; the datasheets give no tolerance on the encoder's pulse widths | report.md (the +-3 % + 2 us tolerance is the judge's choice) | SK33.1 p.8 | "the oscillator frequency of PT2272 must be 2.5 ~ 8 times" | verified |
+| K33.10 | Each AD bit is "0", "1" or "f" for an address pin tied low, high or left floating | TASK.md (trit values) | SK33.1 p.7 | "An AD Bit can be designated as Bit “0”, “1” or “f”" | verified |
+| K33.11 | sigrok's rc_encode (linecoding SC52x2/HX22x2, the default) reads 4 edge intervals per bit and checks only ratios: long 2 to 5 times the first interval, "equal" 0.5 to 1.5 times; the first edge of the recording starts A0; after 12 bits the next edge ends the sync pulse and the decoder skips 8 times that pulse's length before waiting for the next word; it outputs "0", "1", "f", "U" and "Sync" on the Bits row | TASK.md (what the decoder needs); judge `decoded`, self-checks | SK33.8 | "lmin = 2 # long min multiplier" | verified (source at the pinned commit; behaviour tried on the judge's waveforms) |
+
 ## Order 34: `graycode` (quadrature encoder)
 
 ### Sources
