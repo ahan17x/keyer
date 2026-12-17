@@ -2492,3 +2492,16 @@ So the top chooses per tile. A `case` generate instantiates `keyer_tile u_tile` 
 - `test/Makefile` `MEM512` is a decimal mask, default 255. It is passed to `tb.v` with `-Ptb.MEM512` and to the tests as `KEYER_MEM512`. A gate-level run takes it from `SYNTH_PARAMETERS`.
 - `keyer_tb.Lockstep` mirrors a 256-word tile's host pulses through keyer-s0's host API, since that tile has no `pc_hi` or `buf_idx`.
 - `LockstepN` builds `KeyerN(mem512=...)`.
+
+## D-089 2026-12-16 Claude, under D-086 (the merge rule; repair settings may change with an entry): `GRT_DESIGN_REPAIR_MAX_CAP_PCT` 30 -> 40 on s3s
+
+**What happened.** gds 49951739578 (s3s, cbbde4f) met everything in the merge rule except max cap: one violation, `tile1.u_tile.u_imem.u_sram/A_DOUT[9]`, 65.18 fF against the macro's 64 fF, at the fast and typical corners (slow corner clean). Tile 1 is keyer-s0's tile, which 3s does not touch; the hybrid's own run (49876896326) and master's (49951376913), same config, had none, so this is placement. The net carries 33.6 fF of extracted wire and six loads, two of them `buf_8` from the placement repair. After the post-route repair (D-068) the check on global-route parasitics had no cap violation, so the 30% margin (target 44.8 fF) was not reached by the estimate; detailed routing then made it 65.2.
+
+**Decision.** The post-route repair's cap margin goes to 40% (target 38.4 fF), the value D-053 chose for the post-placement repair after the same kind of entry on the single-tile design. s3s is hardened again with it; that run is the merge evidence.
+
+**Rejected.**
+- Merging with the entry: the merge rule says 0 cap (D-071, D-083).
+- A shorter wire limit (`DESIGN_REPAIR_MAX_WIRE_LENGTH` 150 -> 100): it buffers every net over 100 um in both repairs, about a thousand more buffers at 76% utilisation, against one net 1.8% over.
+- Rerunning unchanged and hoping placement moves: no reason the next placement is better, and a run costs 2.5 h.
+
+**Cost.** Some more buffers on macro outputs whose global-route estimate falls between 38.4 and 44.8 fF; the run reports the count.
