@@ -37,13 +37,14 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-16 21:36 UTC
+Updated:  2026-12-17 02:55 UTC
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs pending the bench wiring (BENCH.md 7)
-Pool:     42 of 45 judged (sdq, microwire judges writing), 42 pass (40 on the first hand-in; ir_rc5 and seven_segment on the second); prediction 34 pass
-Now:      usb_power_delivery (judge writer), dali (judge writer)
-Master:   864e7cb has orders 1 to 11 (merged 20:41 UTC)
+Pool:     42 of 45 judged (sdq writing, microwire judge writing, am230x next), 42 pass (40 on the first hand-in; ir_rc5 and seven_segment on the second); prediction 34 pass
+Now:      sdq (blind writer), microwire (judge writer); am230x last
+Master:   864e7cb has orders 1 to 11; fw 6d56ca6 has master cafa864 merged in and orders 1 to 42,
+          pushed 02:50 UTC, to fast-forward master once both sides' check is green
 Tier 2:   not started (stacked decoders), then outside-sigrok protocols
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
 Targets:  first five 12-19; pool attempted 12-30; 70 own firmware 01-10
