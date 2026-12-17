@@ -2761,3 +2761,46 @@ page 14, ADF4351 page 15) were read from rendered pages (`fetch/p-05.png`,
 | KT16.14 | Worked example: 10 MHz reference, PFD 10 MHz, MOD = 25, INT = 422, FRAC = 13. | judge RTL_WORDS | SKT16.2 RF Synthesizer, A Worked Example | "INT = 422. FRAC = 13." | verified |
 | KT16.15 | Decoder: `adf435x` reads `spi`'s BITS and acts on each TRANSFER (CS# deasserted); a transfer of other than 32 bits gives "Frame error: Bit count: want 32, got N"; INT below 23 gives a "Not Allowed" warning. Control bits 6 and 7 print only "Register: n". | TASK.md Start, Judge; judge decoded() | SKT16.3 adf435x/pd.py decode_word, regs | "'Frame error: Bit count: want 32, got {}'" | verified (pinned source) |
 | KT16.16 | Decoder: `spi` with a CS# channel only samples while CS# is asserted, emits TRANSFER when it deasserts, drops a partial 8-bit word at a CS# change, and decodes from the first sample's CS# level (LE low at reset counts as asserted). | TASK.md Start; judge STACK | SKT16.3 spi/pd.py find_clk_edge | "We only care about samples if CS# is asserted." | verified (pinned source) |
+
+## Tier 2 order T17: `st25r39xx_spi` (STMicroelectronics ST25R3916 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT17.1 | ST25R3916/ST25R3917 datasheet, DS12484 Rev 8 (May 2023), the decoder's own reference (its `__init__.py` and `lists.py` cite DS12484) | https://www.st.com/resource/en/datasheet/st25r3916.pdf | 1170f4d74ff5 | fetched 2026-12-17, plain curl, 200, 2,241,765 bytes |
+| SKT17.2 | ST25R3911B datasheet, DS11793 Rev 9 (July 2026) | https://www.st.com/resource/en/datasheet/st25r3911b.pdf | b2944e88ed5c | fetched 2026-12-17, plain curl, 200, 5,587,996 bytes |
+| SKT17.3 | sigrok decoders `st25r39xx_spi` and `spi` at the pinned commit 71f4514 (local cache, not fetched in this session) | ~/.cache/keyer-sigrok/71f4514/ | - | read 2026-12-17 |
+
+Page numbers below are DS12484 Rev 8's.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT17.1 | SPI with CPOL 0, CPHA 1, BSS active low; MOSI sampled on SCLK's falling edge, MISO updated on its rising edge | TASK wire; judge STACK (cpol=0, cpha=1), PinChip, model_edges | SKT17.1 §4.3.3 p.48-49 | "clock polarity of 0, a clock phase of 1, and an active low slave select" | verified |
+| KT17.2 | Bytes, most significant bit first | TASK wire; Chip, model_edges | SKT17.1 §4.3.3 p.49 | "Data are transferred byte-wise, most significant bit first." | verified |
+| KT17.3 | The first two bits of the first byte after BSS falls give the mode: 00 register write, 01 register read, address A5..A0 follows; reads and writes auto-increment the address | TASK host interface; Chip | SKT17.1 §4.3.3 p.49-50, Table 11 | "define the SPI operation mode" / "All Read and Write modes support address auto incrementing" | verified |
+| KT17.4 | Table 11 mode bytes: FIFO load 80h, FIFO read 9Fh, PT_memory load A-config A0h, F-config A8h, TSN data ACh, PT_memory read BFh, direct command 11b + C5..C0 | TASK host interface; Chip, PT_BASE | SKT17.1 Table 11 p.50 | "FIFO read 1 0 0 1 1 1 1 1 One or more bytes of FIFO data" | verified |
+| KT17.5 | Space-B access: the register read or write is prefixed with FBh in the same frame; it stays active until BSS rises | TASK host interface; Chip, PREFIX | SKT17.1 §4.3.3 p.52 | "has to be prefixed with the byte FBh" | verified |
+| KT17.6 | Test access FCh, then normal register read/write of test registers (chained); test register 01h exists | TASK host interface; Chip, TEST_REGS | SKT17.1 §4.4.17 p.66, Table 13 p.60 | "test registers can be accessed using normal Read/Write register command" | verified |
+| KT17.7 | A direct command is one byte; it executes at BSS's rise; commands with an interrupt at termination (C8 C9 D3 D6 D9 DD DE DF) run a process during which no other SPI activity is allowed; DC enters transparent mode; FA is RFU; immediate commands may be chained with another mode in the same frame | TASK host interface; COMMANDS (the judge sends only immediate commands and never chains) | SKT17.1 §4.3.3 p.53-54, Table 13 p.59-60 | "Execution of the direct command starts with the rising edge of BSS" | verified |
+| KT17.8 | SPI up to 10 Mbit/s; TSCLK at least 100 ns, SCLK low and high at least 40 ns (5 to 10 MHz), 95 ns at 5 MHz; no maximum SCLK period is listed | TASK rate; F_SCLK (250 kHz chosen) | SKT17.1 p.1, Tables 124, 125 p.143 | "Serial peripheral interface (SPI) up to 10 Mbit/s" | verified (minima); that the chip works at 250 kHz is inferred from the absence of a maximum: unverified |
+| KT17.9 | Data out delay TDOD after SCLK rises: max 70 ns (VDD_IO 3.0 to 5.5 V), max 95 ns (1.65 to 3.0 V) | TASK wire; TDOD_NS in PinChip, model_edges | SKT17.1 Table 124 p.143 | "TDOD Data out delay ... - 80 95" (1.65-3.0 V row) | verified |
+| KT17.10 | TSSH (BSS high) at least 100 ns; TNCSL (BSS fall to first SCLK rise) and TNCSH (last SCLK fall to BSS rise) at least 25 ns; data in setup and hold TDIS, TDIH at least 10 ns | TASK timing rules 1, 2, 4 (the judge asks for more: H - 4 cycles and H/2, for the bench) | SKT17.1 Tables 124, 125 p.143 | "TSSH SPI reset (BSS high) - 100" | verified |
+| KT17.11 | A register read at an address with no register returns 0 | Chip.out (auto-increment past 3Fh) | SKT17.1 §4.3.3 p.51 | "If there is no register at a certain address, then all 0 data is sent" | verified |
+| KT17.12 | FIFO of 512 bytes, a FIFO load carries 1 to 512 bytes; PT_memory locations 0 to 47; the loads start at 0, 15 and 36 | Chip (fifo, pt), transactions | SKT17.1 §4.3.3 p.52, Table 7 p.45, Table 11 | "After the FIFO mode byte at least one and up to 512 data bytes" | verified |
+| KT17.13 | Space-B registers: 05 06 0B 0C 0D 0F 15 28 29 2A 2B 2C 30 31 32 33 | SPACE_B | SKT17.1 Table 18 p.70 | "Table 18. List of registers - Space B" | verified |
+| KT17.14 | MISO is tristate while no output data is available (an optional 10 kOhm pull-down) | TASK wire; PinChip holds MISO at 0 outside read data | SKT17.1 §4.3.3 p.49 | "The MISO output is in tristate as long as no output data are available" | verified |
+| KT17.15 | FIFO and PT_memory operations need en (bit 7 of the Operation control register, 02h) set and the oscillator stable | transactions (the first writes 80h to 02h) | SKT17.1 §4.3.3 p.49 | "possible in case en (bit 7 of the Operation control register) is set" | verified (the model does not enforce it) |
+| KT17.16 | The ST25R3911B has a 96-byte FIFO (the decoder's tables are the ST25R3916's, not the 3911B's) | report.md only | SKT17.2 p.4 | "The ST25R3911B contains a 96-byte FIFO." | verified |
+| KT17.17 | PT_memory read: "A 0 byte is presented to the passive target memory to support reading at all SPI speeds"; whether a dummy byte precedes the data on MISO is not clear | Chip.out (the model sends memory from location 0, no dummy byte) | SKT17.1 Table 11 p.50 | "A 0 byte is presented to the passive target memory" | unverified (meaning); the firmware only forwards what it reads, so it does not change what the firmware must do |
+
+### Decoder behaviour (SKT17.3, checked by running it on the judge's waveform)
+
+- D1. A mode byte E9h to FAh or FDh to FFh, or a byte after FBh/FCh that is not 00h-7Fh, raises a Python NameError in `parse_command` (it calls `self.warn(pos, ...)` with no `pos`): the decoder crashes. The judge never sends those.
+- D2. A second byte after a direct command in the same frame is an "Excess byte" warning: the decoder does not follow the datasheet's chaining (KT17.7). The sheet asks for one direct command per frame.
+- D3. 81h-9Eh and A1h-BEh other than A8h and ACh are shown as "Cmd Unknown direct command"; the judge never sends them.
+- D4. A register in Space B or the test space that is not in the decoder's list is a warning ("Unknown register SpaceB/Test"); the judge uses only listed ones (KT17.13, test register 01h).
+- D5. A read or write with no data byte is a "Missing data bytes" warning; the judge sends 1 to 8.
+- D6. DATA is ignored until the decoder has seen BSS high once; the recording starts with BSS low (uo pins at reset), so the firmware's first BSS rise is what arms the decoder (shown harmless on the judge's waveform).
