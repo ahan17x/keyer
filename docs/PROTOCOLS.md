@@ -63,7 +63,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 27 | 23 | `miller` | pass |  | tools/judges/test_judge_miller.py (14 tests) | 60 and 50 MHz | 68 / 68 | fc/128 = 105.9 kbit/s, pauses 2.5 us | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 28 | 31 | `sda2506` | pass |  | tools/judges/test_judge_sda2506.py (10 tests) | 60 and 50 MHz; RTL 2 MHz | 72 / 72 | 50 kbit/s (5 us tick), 11 ms programming per erase and write | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 29 | 32 | `sdcard_sd` |  |  |  |  |  |  |  |  |  |
-| 30 | 5 | `cec` |  |  |  |  |  |  |  |  |  |
+| 30 | 5 | `cec` | pass |  | tools/judges/test_judge_cec.py (14 tests) | 60 and 50 MHz (one frame); 1 MHz full plan; RTL 500 kHz | 62 / 62 | 2.4 ms bits, 4.5 ms start bit | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 31 | 20 | `maple_bus` |  |  |  |  |  |  |  |  |  |
 | 32 | 3 | `avr_pdi` |  |  |  |  |  |  |  |  |  |
 | 33 | 29 | `rc_encode` |  |  |  |  |  |  |  |  |  |

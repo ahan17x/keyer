@@ -1220,3 +1220,47 @@ bitsavers 1988 Siemens data book URL returned 404; neither is used.
 | K28.11 | At a CE# falling edge the decoder decodes the last control bits: CB = 0 read; CB = 1 and D = 0 write; CB = 1 and D = 1 erase; for write and erase it then waits for CE# rising, ignoring the clock. Fewer bits than needed raise an exception that silently resets it | TASK K28.11; `decoded` | SK28.2 lines 118 to 146 | "elif d == 0: # Beginning write command." | verified (source code) |
 | K28.12 | Annotation texts: commands row "read", "Write to %02X: %02X", "Erase: %02X"; data row "addr: %02X", "CB: %02X", "read: %02X", "data: %02X" and read bytes "%02X"; a Warnings row exists but nothing is ever put on it | TASK "What the judge does"; `decoded` | SK28.2 lines 44 to 55, 75 to 90, 125 to 143 | "[ann_cmd, ['Erase: %02X' % (val)]]" | verified (source code) |
 | K28.13 | 128 x 8-bit organisation (addresses 0 to 127) | TASK host interface; `memory`, `messages` | SK28.1 p.15 | "128 × 8-bit organization" | verified |
+
+## Order 30: `cec` (HDMI CEC)
+
+The HDMI specification and its CEC supplement are sold to HDMI adopters and
+were not fetched. The timing comes from ST's reference manual (whose CEC
+peripheral states compliance with HDMI-CEC 1.4) and its application note,
+cross-checked against the Linux kernel's software CEC implementation and
+the decoder itself. A fact whose only source is an implementation, not the
+standard or a vendor manual, says so in its status.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK30.1 | ST RM0091 Rev 10, STM32F0x1/x2/x8 reference manual, chapter 31 "HDMI-CEC controller" | https://www.st.com/resource/en/reference_manual/rm0091-stm32f0x1stm32f0x2stm32f0x8-advanced-armbased-32bit-mcus-stmicroelectronics.pdf | 62e6ccbdcbc1be14 | fetched 2026-12-16 |
+| SK30.2 | ST AN3127 (Doc ID 16896 Rev 2), CEC networking using STM32F101xx | https://www.st.com/resource/en/application_note/an3127-cec-networking-using-stm32f101xx-microcontrollers-stmicroelectronics.pdf | 397f5332f67d576e | fetched 2026-12-16 |
+| SK30.3 | Linux kernel, drivers/media/cec/core/cec-pin.c (bit-banged CEC, Cisco) | https://raw.githubusercontent.com/torvalds/linux/master/drivers/media/cec/core/cec-pin.c | 8bfa685853922fc3 | fetched 2026-12-16 |
+| SK30.4 | Linux kernel, include/media/cec.h | https://raw.githubusercontent.com/torvalds/linux/master/include/media/cec.h | 30084a9a15b02415 | fetched 2026-12-16 |
+| SK30.5 | Linux kernel, Documentation/driver-api/media/cec-core.rst | https://raw.githubusercontent.com/torvalds/linux/master/Documentation/driver-api/media/cec-core.rst | 462df6de5a57a056 | fetched 2026-12-16 |
+| SK30.6 | sigrok wiki, Protocol decoder:Cec | https://sigrok.org/wiki/Protocol_decoder:Cec | 1324a5cf223e2ed8 | fetched 2026-12-16 |
+| SK30.7 | sigrok decoder `cec` at the pinned commit 71f4514 (pd.py, protocoldata.py), copied to fetch/decoder_71f4514 | ~/.cache/keyer-sigrok/71f4514/cec/ | pd.py eb8a6aba37fbf754 | read 2026-12-16 |
+
+Not fetched: the HDMI 1.4 specification, Supplement 1 (CEC), from HDMI
+Licensing (adopters only). An NXP TDA9950 datasheet URL returned an HTML
+redirect page, not the PDF; it is not used.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K30.1 | One bidirectional line, open drain (wired-AND), 27 kOhm pull-up to 3.3 V; released = high | TASK pins; judge `CEC`, `Drive` (no high drive) | SK30.1 31.3.1 | "The output stage of the device must have an open-drain or open-collector" | verified (vendor) |
+| K30.2 | A frame is a start bit, a header block and optional opcode and operand blocks; each block is 8 data bits MSB first, EOM, ACK; EOM set in the last block; EOM in the header alone is a ping | TASK frame; judge `model_edges`, EOM check | SK30.1 31.3.3; SK30.2 1.2 | "8-bit payload - most significant bit is transmitted first - followed by an end of message (EOM)" | verified (vendor) |
+| K30.3 | Start bit: low 3.7 ms +/-0.2, total (fall to next fall) 4.5 ms +/-0.2 | TASK timing; judge `START_LOW`, `START_TOTAL` | SK30.1 Figure 332; SK30.3; SK30.7 | "4.5 ms +/-0.2 ms ... 3.7 ms +/-0.2 ms" | verified (vendor; same in SK30.3, SK30.7) |
+| K30.4 | Logical 0: low 1.5 ms +/-0.2 | TASK; judge `ZERO_LOW` | SK30.1 Figure 332 | "INITIATOR LOGICAL 0 1.5 ms +/-0.2 ms" | verified (vendor) |
+| K30.5 | Logical 1: low 0.6 ms +/-0.2 | TASK; judge `ONE_LOW` | SK30.1 Figure 332 | "INITIATOR LOGICAL 1 0.6 ms +/-0.2 ms" | verified (vendor) |
+| K30.6 | Data bit period (fall to next fall) 2.4 ms, 2.05 to 2.75 ms | TASK; judge `BIT_TOTAL` | SK30.1 Figure 332, Table 133 (T5, Tnf, T6) | "DATA BIT 2.4 ms +/-0.35 ms" | verified (vendor) |
+| K30.7 | The initiator sends a 1 in every ACK bit; a follower that read its own address pulls it low (acknowledge); in a broadcast (destination 0xF) a follower pulls it low to reject | TASK ACK; judge `Follower`, ACK-bit drive check | SK30.1 31.3.3; SK30.2 1.2 | "The acknowledge bit is always set to high impedance by the initiator" | verified (vendor) |
+| K30.8 | The bit is sampled at 1.05 ms nominal; earliest safe sample 0.85 ms; a 1 has risen by 0.8 ms; a follower's 0 lasts at least 1.3 ms | TASK sampling; judge `SAMPLE_US`, `HOLD_US` | SK30.1 Table 133 (Tns, T2, T3); SK30.3 | "Tns x 1.05 Nominal sampling time"; "earliest safe time to sample the bit state" (850 us) | verified (vendor); 0.85 ms implementation (SK30.3) |
+| K30.9 | Signal-free time before a frame, in data bit periods counted from the end of the previous frame's final bit: 7 for the same initiator's next frame, 5 for a new initiator, 3 for a retry | TASK idle rule; judge `SFT_US`, `FIRST_MIN_US`, `NEXT_MIN_US` | SK30.4; SK30.5; SK30.1 31.4 | "#define CEC_SIGNAL_FREE_TIME_NEXT_XFER 7"; "defined as the time starting from the final bit" | implementation (SK30.4); the standard's numbers unverified. SK30.1's automatic SFT uses 2.5, 4 and 6 periods, counted from another point |
+| K30.10 | A message is at most 16 blocks: header, opcode and 0 to 14 operands | TASK host interface (N = 1 to 16); judge `full_plan` | SK30.1 Figure 330 | "0 to 14 operands" | verified (vendor) |
+| K30.11 | A block not acknowledged (direct) or rejected (broadcast) ends the transmission; the message is lost and may be retried | TASK NACK rule; judge `status`, `expected` | SK30.1 31.5.2, TXACKE; SK30.3 | "TXACKE aborts message transmission"; "Most CEC implementations appear to stop immediately" | verified (vendor). Retry is optional ("may"); the task forbids it |
+| K30.12 | Header: initiator address in the high nibble, destination in the low nibble; 0xF is broadcast | TASK host interface; judge `broadcast` | SK30.1 Figure 331, 31.3.3 | "the special address 0xF is used for broadcast messages" | verified (vendor) |
+| K30.13 | The decoder's windows equal K30.3 to K30.6 (inclusive); it checks only the minimum total of an ACK bit and waits 2 x 2.05 ms after its rise; after a NACK it expects a start bit; it inverts ACK for destination 0xF; it reports a frame as "aa:bb" and "... R: ACK/NACK" | judge `decoded`, `plan_us` tail; TASK decoder notes | SK30.7 pd.py | "bit_time = timing[Pulse.ZERO]['total']['min'] * 2" | verified (read at the pinned commit; tried on the judge's waveform at the window limits) |
+| K30.14 | Arbitration runs from the start bit to the end of the initiator address; an initiator reading 0 while releasing has lost | TASK (not required: Keyer is the only initiator) | SK30.1 31.4 | "CEC line arbitration starts with the leading edge of the start bit" | verified (vendor); not judged |
