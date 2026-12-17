@@ -22,7 +22,7 @@ pins     needs pins Keyer does not have                       0       0       0
 judge    the decoder cannot judge it                          0       0       0
 other    none of these (the row in PROTOCOLS.md says why)     0       0       0
 Fails                                                         0       0       0
-Passes                                                        45       9       0
+Passes                                                        45      10       0
 ```
 
 Passes with a caveat the hardware could remove (counted as passes above):
@@ -45,7 +45,7 @@ Pool:     45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_se
 Now:      tier 2 drawn (round 34894612, fetched 06:01:56 UTC); T1 nes_gamepad first
 Master:   6d56ca6 (06:14 UTC): orders 1 to 42 and the hybrid merge; orders 43 to 45, usb_hid_keyboard
           and tier 2's draw are on fw, for the next merge
-Tier 2:   9 of 60 judged (ook_oregon writing, max72xx judge writing; T10 judged before T9), 9 pass; prediction 54 pass
+Tier 2:   10 of 60 judged (max72xx writing), 10 pass; prediction 54 pass
           then outside-sigrok protocols
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
 Targets:  first five 12-19; pool attempted 12-30; 70 own firmware 01-10
@@ -223,7 +223,12 @@ the judge writer of protocol k + 1 runs.
 > Every rule TASK.md states must be one the judge checks, and one a
 > correct firmware can meet under the judge's own host pattern (for
 > example, no per-message deadline from a message's first inbox byte when
-> the judge queues several messages; sdq, FB-008).
+> the judge queues several messages; sdq, FB-008). The other way round
+> too: the judge imposes no limit TASK.md does not state. A run length
+> (`cycles` in `rtl_case` and the decode runs) is such a limit: leave
+> room for the firmware to start (taking its message from the inbox
+> before the first edge) and say in TASK.md how long each run lasts
+> (ook_oregon, FB-011).
 >
 > Notes from earlier protocols: the writer does not get facts.md, so
 > TASK.md cites fact ids but must state each fact itself. Try sigrok's

@@ -103,7 +103,7 @@ one.
 | T6 | 52 | `sipi` | `lfast` | pass |  | tools/judges/test_judge_sipi.py (10 tests) | 60 and 50 MHz | 198 / 198 | LFAST low speed 5 Mbit/s (12 and 10 cycles a bit, edges exact); simulation only on the bench (needs 50 MS/s) | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T7 | 51 | `sdcard_spi` | `spi` | pass |  | tools/judges/test_judge_sdcard_spi.py (14 tests) | 60 and 50 MHz; RTL 24 MHz | 88 / 88 | SCK 250 kHz (cards allow 0 to 25 MHz; the AD3's 1 MS/s sets it) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T8 | 33 | `midi` | `uart` | pass |  | tools/judges/test_judge_midi.py (13 tests) | 60 and 50 MHz; RTL 4 MHz | 29 / 29 | 31250 baud 8-N-1 (MIDI's only rate) | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T9 | 43 | `ook_oregon` | `ook` |  |  |  |  |  |  |  |  |  |
+| T9 | 43 | `ook_oregon` | `ook` | pass |  | tools/judges/test_judge_ook_oregon.py (10 tests) | 1 MHz (six messages) and 60 MHz (one); RTL 250 kHz | 123 / 123 | Oregon v2.1, 1024 bit/s Manchester OOK, each bit doubled, each message sent twice | 10 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T10 | 15 | `dmx512` | `uart` | pass |  | tools/judges/test_judge_dmx512.py (14 tests) | 60 and 50 MHz; RTL 12 MHz | 50 / 50 | 250 kbaud 8-N-2 (DMX's only rate); BREAK 176 us, MAB 16 us | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T11 | 31 | `max72xx` | `spi` |  |  |  |  |  |  |  |  |  |
 | T12 | 47 | `rfm12` | `spi` |  |  |  |  |  |  |  |  |  |

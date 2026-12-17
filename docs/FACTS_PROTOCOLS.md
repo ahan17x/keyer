@@ -2425,3 +2425,55 @@ Incapsula bot check, skipped), Zilog RD0016 (403 Access Denied), NXP AN3315
 | KT10.11 | The pinned `dmx512` decoder reads `uart` output (inputs = ['uart']); warns on BREAK under 88 us, BREAK to BREAK under 1196 us, RESET to RESET over 1.25 s; errors on a MARK over 1 s; ignores frames before the first BREAK | TASK decoder paragraph; judge STACK and problem filter | SKT10.9 | "inputs = ['uart']" ; "'default': 1196" | verified (pinned decoder) |
 | KT10.12 | The pinned `uart` decoder reports a BREAK for a low lasting at least one frame (11 bit times at 8N2, 44 us) and, inside each BREAK, frame-error warnings for the stop bits it samples low | judge problem filter (uart warnings allowed only inside a BREAK) | SKT10.10 | "A period of low signal (at least) that long is a break condition." | verified (pinned decoder; also seen on the judge's waveform) |
 | KT10.13 | The current edition is ANSI E1.11-2024; ESTA's download asks for an email sign-in | report | SKT10.6, SKT10.7 | "ESTA standards download sign-in Please sign in with your email address." | verified (fetched pages) |
+
+## Tier 2 order T9: `ook_oregon` (Oregon Scientific v2.1 over ook)
+
+Oregon Scientific never published the radio protocol. The public
+descriptions are hobbyist documents (SKT9.1, SKT9.2); SKT9.2 is the one the
+decoder's `lists.py` names as its source. Facts that rest only on them are
+marked `hobbyist`. For what sigrok expects, the pinned decoder (SKT9.9) is
+the primary source, and every `hobbyist` fact the judge relies on was also
+checked against the decoder by running sigrok on the judge's model waveform
+(`decoder-checked`).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT9.1 | "Oregon Scientific RF Protocol Description (Versions 1.0, 2.1, 3.0)", June 2011, 23 pp. (hobbyist) | http://wmrx00.sourceforge.net/Arduino/OregonScientific-RF-Protocols.pdf | b63210c5d3ca426b | fetched 2026-12-17 |
+| SKT9.2 | "434MHz RF Protocol Descriptions for Wireless Weather Sensors", October 2015, 40 pp. (hobbyist; cited by `ook_oregon/lists.py`) | http://www.osengr.org/WxShield/Downloads/Weather-Sensor-RF-Protocols.pdf | f9ced69c7479e158 | fetched 2026-12-17 |
+| SKT9.3 | sigrok wiki, "Protocol decoder:ook_oregon" | https://sigrok.org/wiki/Protocol_decoder:Ook_oregon | 24fb1aef9a604885 | fetched 2026-12-17 |
+| SKT9.4 | sigrok wiki, "Protocol decoder:ook" | https://sigrok.org/wiki/Protocol_decoder:Ook | f3e28c72e64104ec | fetched 2026-12-17 |
+| SKT9.5 | sigrok-test, `decoder/test/ook_oregon/test.conf` | https://raw.githubusercontent.com/sigrokproject/sigrok-test/master/decoder/test/ook_oregon/test.conf | cfe9b7cad435b389 | fetched 2026-12-17 |
+| SKT9.6 | sigrok-test, `decoder/test/ook_oregon/oregon_bthr968.output` (expected annotations of a v2.1 BTHR968 trace) | https://raw.githubusercontent.com/sigrokproject/sigrok-test/master/decoder/test/ook_oregon/oregon_bthr968.output | 68477276f4818db6 | fetched 2026-12-17 |
+| SKT9.7 | sigrok-test, `decoder/test/ook/oregon_bthr968.bin_pulselen` (pulse lengths of the same trace) | https://raw.githubusercontent.com/sigrokproject/sigrok-test/master/decoder/test/ook/oregon_bthr968.bin_pulselen | 2128bdb6e375ff4f | fetched 2026-12-17 |
+| SKT9.8 | sigrok-test, `decoder/test/ook/test.conf` | https://raw.githubusercontent.com/sigrokproject/sigrok-test/master/decoder/test/ook/test.conf | 93bc199fb2b05f26 | fetched 2026-12-17 |
+| SKT9.9 | the pinned decoders, libsigrokdecode 71f4514: `ook/pd.py`, `ook_oregon/pd.py`, `ook_oregon/lists.py` | ~/.cache/keyer-sigrok/71f4514/ (pinned copy, not fetched) | 461c5a2482037967, 86e60ff62849ba4e, d6dcafa5fea86a93 | read 2026-12-17 |
+
+Also fetched and not used: sigrok-test `ook_oregon/oregon_12s_d0.output`
+(35f2982c), `ook_oregon/oregon_pcr800.output` (64816000), `ook/oregon_12s_d0.bin_pulselen`
+(0170afc3); all three are v3 traces. Text extractions of the two PDFs
+(pdftotext) are beside them in `fetch/`.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT9.1 | The radio is on-off keyed with Manchester coding; Keyer sends the baseband, high = RF on. | TASK line format; judge `copy_halves` | SKT9.1 p.1 | "The RF transmissions use on-off-keying (OOK) with Manchester coding" | hobbyist, decoder-checked |
+| KT9.2 | Polarity: a bit's value is the RF state in the first half of its cell (0 = off-to-on mid-cell). | TASK; `copy_halves` | SKT9.1 p.1; SKT9.9 `ook` (`state` is the level of the pulse that ended) | "the bit value is equal to the RF signal state before the transition" | hobbyist, decoder-checked |
+| KT9.3 | v2.1 and v3 bit rate 1024 Hz (half-bit 1/2048 s); measured sensors stay within a few tenths of a hertz. The decoder recovers the clock from the preamble and checks no rate; the 0.5 % tolerance is the judge's. | TASK rate; `HALF_HZ`, `RATE_TOL` | SKT9.1 p.1; SKT9.4 | "version 2.1 and 3.0 sensors use a bit rate of 1024Hz" | hobbyist (rate); tolerance judge's choice |
+| KT9.4 | v2.1 sends each data bit twice, inverted copy first: 1 as "01", 0 as "10". | TASK; `copy_halves` | SKT9.1 p.1; SKT9.9 `oregon_v2` keeps bits `[1::2]` | "A one bit is sent as a “01” sequence and a zero bit" | hobbyist, decoder-checked |
+| KT9.5 | v2.1 repeats the whole message once; the THGR122NX leaves about 10.9 ms between the copies. The decoder does not check either; the 10.0 to 12.5 ms window is the judge's. | TASK repetition; `COPY_GAP_MS` | SKT9.1 p.1-2 | "insert a gap (about 10.9 msec for the THGR122NX) between the two repetitions" | hobbyist; window judge's choice |
+| KT9.6 | v2.1 preamble: 16 "1" bits (32 alternating bits on air). The decoder accepts 9 to 16 and refuses more (its sync search covers the first 40 on-air bits; measured on the model). | TASK preamble; `PREAMBLE`, selfcheck | SKT9.1 p.3; SKT9.9 `oregon()` | "16 bits (4 nibbles) for v2.1 sensors" | hobbyist; decoder window measured |
+| KT9.7 | Sync nibble "0101" in order of transmission (hex A); in v2.1 it appears as "10011001". | TASK; `SYNC` | SKT9.1 p.3; SKT9.9 (`'10011001'`) | "A sync nibble (4-bits) which is “0101” in the order of transmission" | hobbyist, decoder-checked |
+| KT9.8 | Nibbles are sent in message order, each least significant bit first. | TASK; `frame_bits` | SKT9.1 p.3; SKT9.9 `oregon_nibbles` reverses each nibble | "Since nibbles are sent LSB first" | hobbyist, decoder-checked |
+| KT9.9 | Payload layout: sensor ID (4 nibbles), channel (1), rolling code (2), flags (1), data, checksum (2), post-amble. | TASK; `messages`, `compare` | SKT9.1 p.3 fig. 1; SKT9.9 `oregon_v3` | "Sensor ID (4) Channel (1) Rolling Code (2) Flags (1) Data (variable) Checksum (2)" | hobbyist, decoder-checked |
+| KT9.10 | Checksum: 8-bit sum of the payload nibbles (sync excluded), sent low nibble first (example 1D20485C480882835: "35" is 0x53). | TASK checksum; `checksum` | SKT9.1 p.8, p.13 | "The 8-bit sum of nibbles 0..[n-5]" | hobbyist; decoder agrees for 1D20, EC40, 5D60 (KT9.11) |
+| KT9.11 | The decoder computes the plain sum only for the IDs in `sensor_checksum` (1D20, 5D60, EC40); for other v2.1 IDs it subtracts 10, and it wraps a running sum above 255 by subtracting 255. The judge's checked sensors are those three, with sums below 256. | TASK note; `CHECKED`, `messages` | SKT9.9 `oregon_checksum`, `lists.py` | "checksum -= 10              # Subtract 10 from v2 checksums." | decoder (primary for sigrok); differs from KT9.10 |
+| KT9.12 | IDs and lengths: 1D20 THGR122NX/THGN123N 17 nibbles with checksum, EC40 THN132N 14, 5D60 BTHR968 21. | TASK messages; `CHECKED` | SKT9.1 p.10-12; SKT9.9 `lists.py` | "1D20, F824, F8B4 17" | hobbyist, decoder-checked |
+| KT9.13 | Channel is coded 1 << (ch - 1) on some sensors; flags bit 0x4 is battery low. | TASK (content only) | SKT9.1 p.8 | "Some sensors use the coding 1 << (ch – 1)" | hobbyist (the judge sends what it likes; not checked) |
+| KT9.14 | The v2.1 post-amble (2 nibbles) looks like a CRC-8 with sensor-specific initial values; the decoder does not read it. Keyer sends none. | TASK framing | SKT9.2 p.40 | "Version 2.1 sensors appear to use different initial register values" | hobbyist |
+| KT9.15 | Real v2.1 transmitters shorten RF-on pulses by about 96 us; the decoder's own v2.1 test trace has unshortened pulses (1000 to 1040 us and 520 us). Keyer sends unshortened pulses. | TASK; `RATE_TOL` | SKT9.1 p.2, p.4; SKT9.7 | "Pulses are shortened by about 138us for v3.0 sensors and 93us in v2.1" | hobbyist; SKT9.7 primary for the test trace |
+| KT9.16 | sigrok decodes Oregon by stacking `ook` then `ook_oregon`, both with default options. | judge `STACK` | SKT9.5, SKT9.8 | "stack ook ook_oregon" | primary (sigrok-test) |
+| KT9.17 | `ook` needs at least five preamble periods without an edge after a packet before it hands it on; its garbage filter wants 7 pulses within a factor of 5. | TASK gaps; `run` tail | SKT9.4; SKT9.9 `decode` | "leave at least five times the preamble period on the end of the signal" | primary (decoder), decoder-checked |
+| KT9.18 | The decoder's author tested v2.1 only on virtual (generated) traces. | report doubts | SKT9.3 | "has only been tested on virtual v2.1 and real v3" | primary (sigrok wiki) |
