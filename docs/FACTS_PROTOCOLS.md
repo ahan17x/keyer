@@ -2843,3 +2843,55 @@ Page numbers below are DS12484 Rev 8's.
 | KT19.22 | SO is Hi-Z while CSn is high (Fig. 15); SO is shared with GDO1 | model: SO high while CSn high (the model's choice of idle level) | SKT19.1 Fig. 15 p. 30, sec. 11 | "GDO1 is shared with the SO pin in the SPI" | verified; the high idle level is the model's |
 | KT19.23 | Decoder: one command per CSn-low window (a byte past a single access or a strobe is "excess byte"); bytes are ignored until CSn has risen once; 0x2F has no name ("unknown register"); 0x37 is a strobe with an empty name; 0x70-0x7D raise a NameError (`pos` undefined in `parse_command`) | TASK rules 1, 3, judge's header set | SKT19.2 pd.py, lists.py | "self.warn(pos, 'excess byte')" | verified (read in the pinned copy) |
 | KT19.24 | `spi` samples on the rising edge in mode 0 and warns when CS# changes inside a word | STACK, problems | SKT19.3 pd.py | "'CS# was deasserted during this data word!'" | verified (pinned copy) |
+
+## Tier 2 order T18: `x2444m` (Xicor X2444 over spi)
+
+Every file named here is in `fetch/` beside this file.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT18.1 | Xicor X24C44 data sheet, "256 Bit Serial Nonvolatile Static RAM", 3832-1.5 2/24/99, 15 pages (`x24c44.pdf`, text `x24c44.txt`) | http://www.xicor.com:80/pdf_files/x24c44.pdf, the Internet Archive's unmodified copy http://web.archive.org/web/20040323164910id_/http://www.xicor.com:80/pdf_files/x24c44.pdf | a1d68671716e | fetched 2026-12-17 |
+| SKT18.2 | Xicor product selection guide, serial NOVRAMs (`psg_novrams_serial.pdf`) | http://web.archive.org/web/20000523015848id_/http://www.xicor.com:80/pdf_files/psg_novrams_serial.pdf | 0cc7bd1ed778 | fetched 2026-12-17 |
+| SKT18.3 | Xicor's obsolete data sheet directory, 2001 (`obsolete_index.html`): lists no X2444 | http://web.archive.org/web/20011209132017id_/http://www.xicor.com:80/pdf_files/obsolete/ | 5a0fd6b15089 | fetched 2026-12-17 |
+| SKT18.4 | sigrok decoder `x2444m`, `pd.py` at the pinned commit 71f4514 (`x2444m_pd.py`) | ~/.cache/keyer-sigrok/71f4514/x2444m/pd.py | b6fcec18403d | copied 2026-12-17 |
+| SKT18.5 | sigrok decoder `spi`, `pd.py` at 71f4514 (`spi_pd.py`) | ~/.cache/keyer-sigrok/71f4514/spi/pd.py | ef9cac509840 | copied 2026-12-17 |
+
+Not found (2026-12-17): the X2444 (NMOS) data sheet itself. renesas.com
+`/en/document/dst/x2444-datasheet`, `/en/products/x2444`, `/en/products/x24c44`
+and `/en/document/dst/x24c44-datasheet` answer 404 to a plain curl;
+`intersil.com/content/dam/Intersil/documents/x244/x2444.pdf` redirects to the
+Renesas home page; `xicor.com/pdf_files/x2444.pdf` answers with 2 bytes. The
+Internet Archive has no capture of any xicor.com or intersil.com URL
+containing "x2444" (CDX searches of `xicor.com/pdf_files/`, its `obsolete/`
+directory, `intersil.com/content/dam/Intersil/documents/x24`,
+`intersil.com/data/fn/`, `xicor.com/products/`). The decoder names no
+reference, and sigrok's wiki has no page for it (404). The X24C44 sheet
+(SKT18.1) is Xicor's own description of the X2444's CMOS successor and is
+the primary source used; facts that only the X2444 has are marked.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT18.1 | The X24C44 is the CMOS version of the X2444: 256 bits, 16 words of 16 bits | TASK 1, report | SKT18.1 p1 | "Advanced CMOS Version of Xicor's X2444" | verified (X24C44 sheet) |
+| KT18.2 | CE (chip enable) is active high; CE low resets the instruction register | TASK 3, STACK `cs_polarity=active-high`, Chip | SKT18.1 p2 | "The Chip Enable input must be HIGH to enable all read/ write operations." | verified |
+| KT18.3 | DI is clocked in on the rising edge of SK, instruction MSB first; the chip waits for a 1 (start bit) after CE rises | TASK 3, `cpol=0:cpha=0`, Chip | SKT18.1 p3 | "with data being clocked in on the rising edge of SK" | verified |
+| KT18.4 | Instruction byte 1 A3 A2 A1 A0 I2 I1 I0: WRDS 000, STO 001, 010 reserved, WRITE 011, WREN 100, RCL 101, READ 11X; A is an address or don't care | TASK 4, NovRam, messages | SKT18.1 p3 table 1 | "bits 6 through 3 are either RAM address bits (A) or don't cares" | verified |
+| KT18.5 | WRITE is followed at once by the 16-bit word (24 SK clocks); more than 24 clocks overwrite the word | TASK 4, timing (pulses per frame) | SKT18.1 p3 | "The write instruction is immediately followed by the 16-bit word to be written." | verified |
+| KT18.6 | DO is high impedance except while a READ shifts data out | TASK 5, Chip (DO idle) | SKT18.1 p2 | "It is in the high impedance state except during data output cycles" | verified |
+| KT18.7 | The write enable latch (WREN sets, WRDS resets, reset at power-up and when a store completes) must be set for RAM writes and stores | TASK 4, NovRam | SKT18.1 p3 | "This latch must be set for either writes to the RAM or store operations." | verified |
+| KT18.8 | The previous recall latch is set only by a recall (RCL or the RECALL pin), not by the power-up recall, and must be set for writes and stores; power-up recalls the EEPROM into RAM | TASK 4, NovRam | SKT18.1 p3 | "must be intentionally set by the user to enable any write or store operations" | verified |
+| KT18.9 | SK at most 1 MHz, high and low at least 400 ns each; SK is static (may stop) | TASK 3 (the sheet's 250 kHz), timing | SKT18.1 p3, p8 | "the SK clock is totally static" | verified |
+| KT18.10 | tDS (DI setup to SK rise) 400 ns, tDH (hold) 80 ns, tCES (CE setup) 800 ns, tCEH (CE hold) 350 ns, tCDS (deselect) 800 ns, all minimums | TASK 3, timing | SKT18.1 p8, p9 | "tCES Chip Enable Setup 800 ns" | verified |
+| KT18.11 | READ: the first data bit is clocked out by the falling edge of the 8th SK, later bits by SK rises; SK to DO valid at most 375 ns | TASK 5, Chip, model | SKT18.1 p4, p8, p9 | "it is internally clocked by the falling edge of the eighth SK clock" | verified |
+| KT18.12 | A recall (EEPROM to RAM) takes at most 2 us | TASK 3 (CE low 2 us) | SKT18.1 p1 | "a recall operation (E2PROM data to RAM) is completed in 2µs or less" | verified |
+| KT18.13 | A store takes at most 5 ms (tST); during it every other function is inhibited; it resets the write enable latch | TASK 3, timing, Chip, NovRam | SKT18.1 p3, p11 | "Once the store cycle is initiated, all other device functions are inhibited." | verified |
+| KT18.14 | The NMOS X2444 had a SLEEP instruction; the X24C44 dropped it and ignores it. Its code 010 (0x82) and what it does on the X2444 come from the decoder only | TASK 4, NovRam (no effect) | SKT18.1 p4; SKT18.4 | "SLEEP instruction implemented on the first generation NMOS device has been deleted" | code and effect unverified |
+| KT18.15 | Power-up: tPUR 200 us to a read, tPUW 5 ms to a write or store, after VCC is stable | TASK 6 (the judge's chip is powered before reset) | SKT18.1 p8 | "Power-up to Write or Store Operation 5 ms" | verified |
+| KT18.16 | The sheet names data bits D0 to D15 in transfer order and does not say which is most significant; the decoder shows the first data bit as bit 15 of the word | TASK 4, 5, expected() | SKT18.1 p5; SKT18.4 | "self.read_value = (self.read_value << 8) + miso" | decoder; significance unverified |
+| KT18.17 | `x2444m` treats CS high as asserted, takes the first byte after CS rises as the instruction, prints a 1-byte frame as the name and a longer one as `NAME: 0xA => 0xWWWW` at CS fall | TASK 2, 4, decoded() | SKT18.4 | "Only one digit, simple command. Else read/write." | verified (decoder) |
+| KT18.18 | `spi` samples MOSI and MISO on the SK edge of the mode (rising in mode 0) only while CS is asserted, and drops a partial word at a CS change without a warning | TASK 2, timing (pulse count) | SKT18.5 | "Reset decoder state when CS# changes (and the CS# pin is used)." | verified (decoder) |
+| KT18.19 | The X2444's own (NMOS) timing figures | TASK 3 (X24C44 figures used instead) | none fetched | - | unverified |
+| KT18.20 | In the READ figure DO repeats D0 after D15 on the 24th SK | Chip (a 25th clock is refused by the timing check anyway) | SKT18.1 p5 figure 1 | "D15 D0" | verified (figure) |

@@ -112,7 +112,7 @@ one.
 | T15 | 41 | `nunchuk` | `i2c` | pass |  | tools/judges/test_judge_nunchuk.py (12 tests) | 60 and 50 MHz | 52 / 52 | I2C Fast-mode 400 kHz (the Wii's rate); RTL and bench case at 100 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T16 | 4 | `adf435x` | `spi` | pass |  | tools/judges/test_judge_adf435x.py (10 tests) | 60 and 50 MHz | 30 / 30 | SPI write-only, CLK 200 kHz (the bench's 1 MS/s sets the margins; the datasheet allows MHz) | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T17 | 55 | `st25r39xx_spi` | `spi` | pass |  | tools/judges/test_judge_st25r39xx_spi.py (12 tests) | 60 and 50 MHz | 54 / 54 | SPI mode 1, SCLK 250 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T18 | 59 | `x2444m` | `spi` |  |  |  |  |  |  |  |  |  |
+| T18 | 59 | `x2444m` | `spi` | pass |  | tools/judges/test_judge_x2444m.py (13 tests) | 60 and 50 MHz | 75 / 75 | SK 250 kHz (the chip allows 1 MHz); 5 ms wait after STO | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T19 | 13 | `cc1101` | `spi` | pass |  | tools/judges/test_judge_cc1101.py (9 tests) | 60 and 50 MHz | 36 / 36 | SPI mode 0, SCLK about 238 kHz (limit 250 kHz) | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T20 | 45 | `pca9571` | `i2c` |  |  |  |  |  |  |  |  |  |
 | T21 | 28 | `lm75` | `i2c` |  |  |  |  |  |  |  |  |  |
