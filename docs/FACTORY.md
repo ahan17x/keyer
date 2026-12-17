@@ -215,6 +215,16 @@ the judge writer of protocol k + 1 runs.
 > that edge for data, say so in TASK.md in plain words, with the margin the
 > firmware needs (ir_rc5, hand-in 1).
 >
+> TASK.md must tell the writer that `--check-timing` output (with no
+> -D, and at 60 and 50 MHz) may contain no LATE, UNBOUNDED or LIMIT
+> line, even a waived one: the repository's CI refuses them; waived WAITS
+> lines are allowed (seven_segment, FB-007). `_fits` refuses them too.
+>
+> Every rule TASK.md states must be one the judge checks, and one a
+> correct firmware can meet under the judge's own host pattern (for
+> example, no per-message deadline from a message's first inbox byte when
+> the judge queues several messages; sdq, FB-008).
+>
 > Notes from earlier protocols: the writer does not get facts.md, so
 > TASK.md cites fact ids but must state each fact itself. Try sigrok's
 > decoder on your own waveform at the limits you give the writer (gaps,
@@ -231,6 +241,19 @@ The first five add: *"Also write `{J}/protomodels_{pyid}.py`, an independent
 model of the protocol's other side, written from the sources: a receiver
 that decodes the wire, or a peer that answers. The judge checks the
 firmware against it as well as against sigrok."*
+
+Tier 2 (catalogue.md section 6) adds: *"The decoder `{id}` is stacked:
+it reads the output of `{lower}`, so read that decoder too, in
+`{decoders}/{lower}/` (and the one below it where it stacks again). The
+judge decodes the recording through every layer (for example
+`["{lower}:...", "{id}"]` in `proto_judge`); the content to match is the
+stacked decoder's, and no layer may show a warning or error annotation.
+The writer writes the lower layer too (it does not see fw/), so TASK.md
+states the lower layer's facts as well (rate, framing, polarity, clock
+mode). Choose the role whose traffic `{id}` shows: usually Keyer as the
+master sending the device's commands, or as the device answering a
+master your judge models. Any checksum or CRC the protocol carries is
+computed by the firmware. Count it as tier 2 in report.md."*
 
 ### Writer
 
