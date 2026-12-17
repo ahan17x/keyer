@@ -26,11 +26,12 @@
 ; slot start, 5 us later. Inbox still empty at the end of the blank: the
 ; display stays blank and the thread waits (POP); the byte is lit as soon
 ; as it is dispatched, 31 to 32 cycles after it arrives (0.5 us at 60 MHz,
-; 2.7 us at 12 MHz); the blank before it has already lasted its 5 us.
+; 2.7 us at 12 MHz),
+; the blank before it having already lasted at least its 5 us.
 ;
 ; Timing. tick = CLK_HZ / 200000 cycles (5 us), thread 0's timer period.
-; Each slot restarts the timer (SETT) just before its first on write, so
-; a slot's times never depend on how it started (no WAITD catching up after an
+; Each slot restarts the timer (SETT) just before its first on write, so a slot's
+; times never depend on how it started (no WAITD catching up after an
 ; idle, no NOW wrap): WAITD 31 ends the lit part, the off writes, then
 ; SETD 1 and POPT wait for the next byte until the next slot start.
 ; Measured on the simulator: lit = 155 us -6..+2 cycles, blank = 5 us
@@ -78,11 +79,11 @@ disp:   andi  r0, 0x0F                      ; K21.2: low nibble only
         jmpr  r1
 
 ; No byte by the end of the blank: stay blank and wait. The blank has
-; lasted its 5 us already, so the character is lit as soon as the byte is
-; dispatched; SETD 0 keeps the WAITD 0 from waiting for a NOW that wrapped.
+; lasted its 5 us already; the character is lit at the next tick of the
+; free-running timer, 0 to 5 us after the byte (well inside 10 us).
 idle:   pop   r0
-        setd  0                             ; DEADLINE = NOW: the WAITD 0 of the slot
-        bra   disp                          ; completes at once, however long the wait
+        setd  1                             ; DEADLINE = the next tick (NOW is not stale:
+        bra   disp                          ; SETD counts from the NOW of this moment)
 
 jtab:   jmp   code_0
         jmp   code_1
@@ -106,7 +107,7 @@ jtab:   jmp   code_0
 ; each write gives the A-G state (bit 6 = A ... bit 0 = G) it leaves.
 code_0:                                ; '0' 7E
         ldi   r2, 0x70           ; D-G = E
-        waitd 0                ; timing: slot start; after a POPT or POP wait it is late on purpose (SETD 0: lit at once)
+        waitd 0                ; timing: slot start; POPT/POP wait for the host's byte
         sett  r6                     ; slot time counts from here
         set   SEG_A           ; -> 40 (not in K21.9)
         set   SEG_B           ; -> 60 (not in K21.9)
@@ -120,7 +121,7 @@ code_0:                                ; '0' 7E
         jmp   slotend
 code_1:                                ; '1' 30
         ldi   r2, 0x50           ; D-G = A
-        waitd 0                ; timing: slot start; after a POPT or POP wait it is late on purpose (SETD 0: lit at once)
+        waitd 0                ; timing: slot start; POPT/POP wait for the host's byte
         sett  r6                     ; slot time counts from here
         outb  r2              ; -> 0A (not in K21.9)
         set   SEG_C           ; -> 1A (not in K21.9)
@@ -134,7 +135,7 @@ code_1:                                ; '1' 30
         jmp   slotend
 code_2:                                ; '2' 6D
         ldi   r2, 0xB0           ; D-G = D
-        waitd 0                ; timing: slot start; after a POPT or POP wait it is late on purpose (SETD 0: lit at once)
+        waitd 0                ; timing: slot start; POPT/POP wait for the host's byte
         sett  r6                     ; slot time counts from here
         set   SEG_A           ; -> 40 (not in K21.9)
         outb  r2              ; -> 4D (not in K21.9)
@@ -146,7 +147,7 @@ code_2:                                ; '2' 6D
         jmp   slotend
 code_3:                                ; '3' 79
         ldi   r2, 0x90           ; D-G = 9
-        waitd 0                ; timing: slot start; after a POPT or POP wait it is late on purpose (SETD 0: lit at once)
+        waitd 0                ; timing: slot start; POPT/POP wait for the host's byte
         sett  r6                     ; slot time counts from here
         set   SEG_A           ; -> 40 (not in K21.9)
         outb  r2              ; -> 49 (not in K21.9)
@@ -160,7 +161,7 @@ code_3:                                ; '3' 79
         jmp   slotend
 code_4:                                ; '4' 33
         ldi   r2, 0xC0           ; D-G = 3
-        waitd 0                ; timing: slot start; after a POPT or POP wait it is late on purpose (SETD 0: lit at once)
+        waitd 0                ; timing: slot start; POPT/POP wait for the host's byte
         sett  r6                     ; slot time counts from here
         outb  r2              ; -> 03 (not in K21.9)
         set   SEG_C           ; -> 13 (not in K21.9)
@@ -172,7 +173,7 @@ code_4:                                ; '4' 33
         jmp   slotend
 code_5:                                ; '5' 5B
         ldi   r2, 0xD0           ; D-G = B
-        waitd 0                ; timing: slot start; after a POPT or POP wait it is late on purpose (SETD 0: lit at once)
+        waitd 0                ; timing: slot start; POPT/POP wait for the host's byte
         sett  r6                     ; slot time counts from here
         outb  r2              ; -> 0B (not in K21.9)
         set   SEG_C           ; -> 1B (not in K21.9)
@@ -184,7 +185,7 @@ code_5:                                ; '5' 5B
         jmp   slotend
 code_6:                                ; '6' 5F
         ldi   r2, 0xF0           ; D-G = F
-        waitd 0                ; timing: slot start; after a POPT or POP wait it is late on purpose (SETD 0: lit at once)
+        waitd 0                ; timing: slot start; POPT/POP wait for the host's byte
         sett  r6                     ; slot time counts from here
         set   SEG_A           ; -> 40 (not in K21.9)
         set   SEG_C           ; -> 50 (not in K21.9)
@@ -195,7 +196,7 @@ code_6:                                ; '6' 5F
         clr   SEG_A           ; -> 00
         jmp   slotend
 code_7:                                ; '7' 70
-        waitd 0                ; timing: slot start; after a POPT or POP wait it is late on purpose (SETD 0: lit at once)
+        waitd 0                ; timing: slot start; POPT/POP wait for the host's byte
         sett  r6                     ; slot time counts from here
         set   SEG_A           ; -> 40 (not in K21.9)
         set   SEG_C           ; -> 50 (not in K21.9)
@@ -208,7 +209,7 @@ code_7:                                ; '7' 70
 code_8:                                ; '8' 7F
         ldi   r2, 0x50           ; D-G = A
         ldi   r3, 0xF0           ; D-G = F
-        waitd 0                ; timing: slot start; after a POPT or POP wait it is late on purpose (SETD 0: lit at once)
+        waitd 0                ; timing: slot start; POPT/POP wait for the host's byte
         sett  r6                     ; slot time counts from here
         outb  r2              ; -> 0A (not in K21.9)
         set   SEG_C           ; -> 1A (not in K21.9)
@@ -225,7 +226,7 @@ code_8:                                ; '8' 7F
         jmp   slotend
 code_9:                                ; '9' 7B
         ldi   r2, 0xD0           ; D-G = B
-        waitd 0                ; timing: slot start; after a POPT or POP wait it is late on purpose (SETD 0: lit at once)
+        waitd 0                ; timing: slot start; POPT/POP wait for the host's byte
         sett  r6                     ; slot time counts from here
         outb  r2              ; -> 0B (not in K21.9)
         set   SEG_A           ; -> 4B (not in K21.9)
@@ -239,7 +240,7 @@ code_9:                                ; '9' 7B
         jmp   slotend
 code_A:                                ; '-' 01
         ldi   r2, 0x80           ; D-G = 1
-        waitd 0                ; timing: slot start; after a POPT or POP wait it is late on purpose (SETD 0: lit at once)
+        waitd 0                ; timing: slot start; POPT/POP wait for the host's byte
         sett  r6                     ; slot time counts from here
         outb  r2              ; -> 01
         waitd 31               ; 155 us lit
@@ -247,7 +248,7 @@ code_A:                                ; '-' 01
         jmp   slotend
 code_B:                                ; 'E' 4F
         ldi   r2, 0xF0           ; D-G = F
-        waitd 0                ; timing: slot start; after a POPT or POP wait it is late on purpose (SETD 0: lit at once)
+        waitd 0                ; timing: slot start; POPT/POP wait for the host's byte
         sett  r6                     ; slot time counts from here
         set   SEG_A           ; -> 40 (not in K21.9)
         outb  r2              ; -> 4F
@@ -258,7 +259,7 @@ code_B:                                ; 'E' 4F
 code_C:                                ; 'H' 37
         ldi   r2, 0xE0           ; D-G = 7
         ldi   r3, 0x50           ; D-G = A
-        waitd 0                ; timing: slot start; after a POPT or POP wait it is late on purpose (SETD 0: lit at once)
+        waitd 0                ; timing: slot start; POPT/POP wait for the host's byte
         sett  r6                     ; slot time counts from here
         outb  r3              ; -> 0A (not in K21.9)
         set   SEG_C           ; -> 1A (not in K21.9)
@@ -272,7 +273,7 @@ code_C:                                ; 'H' 37
         jmp   slotend
 code_D:                                ; 'L' 0E
         ldi   r2, 0x70           ; D-G = E
-        waitd 0                ; timing: slot start; after a POPT or POP wait it is late on purpose (SETD 0: lit at once)
+        waitd 0                ; timing: slot start; POPT/POP wait for the host's byte
         sett  r6                     ; slot time counts from here
         outb  r2              ; -> 0E
         waitd 31               ; 155 us lit
@@ -280,7 +281,7 @@ code_D:                                ; 'L' 0E
         jmp   slotend
 code_E:                                ; 'P' 67
         ldi   r2, 0xE0           ; D-G = 7
-        waitd 0                ; timing: slot start; after a POPT or POP wait it is late on purpose (SETD 0: lit at once)
+        waitd 0                ; timing: slot start; POPT/POP wait for the host's byte
         sett  r6                     ; slot time counts from here
         set   SEG_A           ; -> 40 (not in K21.9)
         set   SEG_B           ; -> 60 (not in K21.9)
@@ -291,7 +292,7 @@ code_E:                                ; 'P' 67
         clr   SEG_A           ; -> 00
         jmp   slotend
 code_F:                                ; ' ' 00
-        waitd 0                ; timing: slot start; after a POPT or POP wait it is late on purpose (SETD 0: lit at once)
+        waitd 0                ; timing: slot start; POPT/POP wait for the host's byte
         sett  r6                     ; slot time counts from here
         waitd 31
         jmp   slotend
