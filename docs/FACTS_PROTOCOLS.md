@@ -3141,3 +3141,52 @@ Nothing used is unverified. The 80 bit-time response deadline, the 50
 bit-time quiet period, the 60 bit-time first request, the 0 to 10 bit
 silences inside requests and the 4.8 MHz RTL clock are the judge's own
 choices, not facts; TASK.md says so where it uses the deadline.
+
+## Tier 2 order T26: `jtag_ejtag` (MIPS EJTAG over jtag)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT26.1 | MIPS32 M4K Processor Core Software User's Manual, MIPS document MD00249, revision 02.03 (29 Aug 2008); chapter 8 "EJTAG Debug Support" restates the EJTAG TAP, instructions and registers | https://s3-eu-west-1.amazonaws.com/downloads-mips/documents/MD00249-2B-M4K-SUM-02.03.pdf (live: plain curl gets 301 to s3.amazonaws.com, then 403) via the Internet Archive's unmodified copy http://web.archive.org/web/20180823042057id_/... | f66899afe68c5395 | fetched 2026-12-17 |
+| SKT26.2 | EJTAG Implementation Application Note, MIPS document MD00071, revision 01.00; its Table 1 reproduces the EJTAG specification's TAP timing | https://s3-eu-west-1.amazonaws.com/downloads-mips/mips-documentation/mips_ejtag_implementation_application_note.pdf (live: 301 then 403) via http://web.archive.org/web/20250813222432id_/... | 728e92f2f2a6d290 | fetched 2026-12-17 |
+| SKT26.3 | EJTAG Specification, MIPS document MD00047 (the primary source asked for). **Not obtained.** https://www.mips.com/?do-download=ejtag-specification answers with the mips.com home page (downloads sit behind a registration form, not filled in); every archived mips.com copy (getDownload links of revisions 02.61, 02.62, 03.10; /auth/MD00047-2B-EJTAG-SPC-05.06.pdf) is a redirect to login_form or a 404; no copy under the downloads-mips S3 bucket in the Internet Archive's index. | (see left) | home page 2a7b45bcd30f67a4 | fetched 2026-12-17 |
+| SKT26.4 | sigrok decoders at the pinned commit 71f4514: `jtag_ejtag/pd.py` and `jtag/pd.py` | ~/.cache/keyer-sigrok/71f4514/ | f100de98ea369ede (jtag_ejtag), 5fa87fb036899270 (jtag) | read 2026-12-17 |
+
+IEEE 1149.1 (the JTAG standard itself) is behind a paywall and was not
+fetched; TAP facts below come from SKT26.1, which restates them. A fourth
+MIPS document (MIPS Debug Low-Level Bring-Up Guide 2.6, archived copy) came
+back truncated at 1 MiB and was not used.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT26.1 | The EJTAG TAP signals are TCK, TMS, TDI, TDO, and an optional TRST_N. | TASK pins | SKT26.1 Table 8.26 | "5-pin industry standard JTAG Test Access Port (TCK, TMS, TDI, TDO, TRST_N) interface" | verified |
+| KT26.2 | TMS and TDI are sampled on the rising edge of TCK; TDO changes on the falling edge. | TASK wire rules; Target model; judge's probe waveform | SKT26.1 8.4.2 | "TMS and TDI are sampled on the rising edge of TCK, while TDO changes" | verified |
+| KT26.3 | The TAP state machine: TMS at each rising TCK edge moves Run-Test/Idle, Select-DR/IR-Scan, Capture, Shift, Exit1, Pause, Exit2, Update, Test-Logic-Reset as in the standard diagram (e.g. Capture-DR with TMS low goes to Shift-DR, Shift-DR with TMS high to Exit1-DR). | TASK paths; Target model (`TAP_NEXT`); timing test (`tap_walk`) | SKT26.1 8.4.2.1 to 8.4.2.16 | "the controller transitions to the Shift_DR state" (Capture_DR, TMS sampled LOW) | verified |
+| KT26.4 | Test-Logic-Reset is entered by holding TMS high for at least five rising TCK edges. | TASK command 0x40 | SKT26.1 8.4.2.1 | "when the TMS input is held HIGH for at least five rising edges of TCK" | verified |
+| KT26.5 | The instruction register is 5 bits; Capture-IR (and Test-Logic-Reset) loads 00001. | TASK IR scan and its reply; Target model | SKT26.1 8.5.1 | "The Instruction register is 5 bits wide." | verified |
+| KT26.6 | Instruction codes: IDCODE 0x01, IMPCODE 0x03, ADDRESS 0x08, DATA 0x09, CONTROL 0x0A, ALL 0x0B, EJTAGBOOT 0x0C, NORMALBOOT 0x0D, FASTDATA 0x0E, TCBCONTROLA/B 0x10/0x11, TCBDATA 0x12, BYPASS 0x1F; unused codes act as BYPASS. | TASK; message generator; Target model | SKT26.1 Table 8.27, 8.4.3 | "0x0A CONTROL Select EJTAG Control register" | verified |
+| KT26.7 | IDCODE, IMPCODE, ADDRESS, DATA and the EJTAG Control register are each 32 bits. | TASK; data-scan lengths | SKT26.1 8.4.3.2 to 8.4.3.6, 8.5.2 | "The EJTAG Probe shifts 32 bits of TDI data into the EJTAG Control register" | verified |
+| KT26.8 | FASTDATA puts the Data register (32 bits) and the 1-bit Fastdata register (SPrAcc) in the path TDI, Data, Fastdata, TDO: 33 bits, SPrAcc shifted first. SPrAcc 0 shifted in requests completion of the pending access. | TASK; Target model | SKT26.1 8.4.3.10, 8.5.4, Figure 8.3 | "The width of the Fastdata register is 1 bit." | verified |
+| KT26.9 | EJTAG Control register fields: Rocc 31, Psz 30:29, Doze 22, Halt 21, PerRst 20, PRnW 19, PrAcc 18, PrRst 16, ProbEn 15, ProbTrap 14, EjtagBrk 12, DM 3 (others reserved in the M4K). | TASK; Target model | SKT26.1 Table 8.30 | "PrAcc 18 Processor Access (PA)" | verified |
+| KT26.10 | The probe ends a processor access by writing PrAcc = 0; writing 1 is ignored; not accepted while Rocc is set. | Target model | SKT26.1 Table 8.30 | "The probe's software must clear this bit to 0 to indicate the end of the PA." | verified |
+| KT26.11 | The Control register is not updated at Update-DR unless Rocc is 0 or written 0. | Target model | SKT26.1 8.5.2.4 | "not updated in the Update-DR state unless the Reset occurred (Rocc) bit 31" | verified |
+| KT26.12 | Registers shift least significant bit first (bit 0 is the first bit out). | TASK bit order | SKT26.1 8.4.3.7 (said of ALL; the same order holds for every register: Figure 8.3, Fastdata first) | "The first bit shifted out is bit 0." | verified for ALL and FASTDATA; general rule is IEEE 1149.1, **unverified** |
+| KT26.13 | TAP timing: TCK cycle at least 25 ns, high and low at least 10 ns each, TMS/TDI setup 5 ns before and hold 3 ns after rising TCK, TDO valid at most 5 ns after falling TCK. No maximum TCK period is listed. | TASK rate and limits | SKT26.2 Table 1 | "TTCKcyc TCK cycle time 25 ns" | verified (as reproduced in MD00071) |
+| KT26.14 | TCK is independent of the processor clock: the probe chooses it. That any TCK slower than the maximum is allowed (a static TAP) is IEEE 1149.1. | TASK rate (250 kHz) | SKT26.1 Table 8.26 | "the EJTAG probe can drive TCK independently of the processor clock frequency" | first part verified; "no minimum rate" **unverified** |
+| KT26.15 | Test-Logic-Reset resets the instruction register to IDCODE. (8.4.2.1 of the same manual says BYPASS is forced into the output latches; the model follows the two statements that say IDCODE.) | Target model | SKT26.1 8.4.2, 8.5.1 | "The TAP instruction register is thereby reset to IDCODE." | verified, with the conflict noted |
+| KT26.16 | IDCODE bit 0 reads 1. | Target model's IDCODE value | SKT26.1 Table 8.28 | "R 0 reserved R 1" | verified |
+| KT26.17 | IMPCODE: EJTAGver at 31:29 (2 = version 2.6), NoDMA at 14. | Target model's IMPCODE value | SKT26.1 Table 8.29 | "EJTAGver 31:29 EJTAG Version." | verified |
+| KT26.18 | The Bypass register is one bit. | Target model | SKT26.1 8.5.2.1 | "The Bypass register consists of a single scan register bit." | verified (its capture value 0 is IEEE 1149.1, **unverified**; model only) |
+| KT26.19 | TDO is 3-stated when no data is shifted out. | TASK (the judge's target holds TDO high then) | SKT26.1 Table 8.26 | "When no data is shifted out, the TDO is 3-stated." | verified |
+
+### Decoder facts (the pinned code, SKT26.4)
+
+| id | fact | used at |
+|---|---|---|
+| KT26.20 | `jtag` starts in RUN-TEST/IDLE, acts on rising TCK only, collects TDI/TDO in SHIFT and EXIT1 and drops the last bit at UPDATE: a pass through Exit1, Pause adds a bit to the scan. | TASK (no Pause; reset first) |
+| KT26.21 | `jtag` puts 'NEW STATE UPDATE-DR' before the scan's 'DR TDI'/'DR TDO', so `jtag_ejtag` names (and splits into Control fields) the previous DR scan under the instruction current at this Update-DR. | judge prediction (`expected`), report |
+| KT26.22 | `jtag_ejtag` reports "Error: length != 32" for a CONTROL Update-DR after a scan that is not 32 bits, and fails with an exception on a FASTDATA scan under 33 bits. | message generator; report |
+| KT26.23 | `jtag_ejtag` knows the codes of KT26.6 plus PCSAMPLE 0x14, TCBCONTROLC-E 0x13/0x15/0x16, FDC 0x17, and 'Free' 0x00/0x02/0x1C; other codes are shown as hex. Only IDCODE, IMPCODE, ADDRESS, DATA, CONTROL, FASTDATA select a register it names. | judge prediction |
