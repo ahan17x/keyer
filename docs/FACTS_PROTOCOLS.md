@@ -2555,3 +2555,57 @@ were checked they say the same.
 | KT12.17 | The RFM12B accepts at most 172 kbps through the TX register | TASK (rates used are far below) | SKT12.1 p.11 | "FSK bit rate Via internal TX data register 172 kbps" | verified |
 | KT12.18 | sigrok `rfm12` pairs `spi` DATA bytes into 16-bit commands regardless of CS; the Frequency Setting (Axxx) and Synchron Pattern (CExx) handlers raise Python exceptions at this commit (cmd[2], undefined `pattern`) | TASK (do not send A/CE commands); report.md | SKT12.5 lines 159-161, 263-268, 497-505 | "f = ((cmd[1] & 0xF) << 8) + cmd[2]" | verified by running sigrok-cli (IndexError) |
 | KT12.19 | sigrok `rfm12` prints the Transceiver deviation as 15 x M kHz, not (M+1) x 15 | report.md only | SKT12.5 handle_transceiver_control_cmd | "'FSK frequency delta: %dkHz' % (15 * ((cmd[1] & 0xF0) >> 4))" | verified |
+
+## Tier 2 order T13: `onewire_network` (1-Wire network layer over onewire_link)
+
+analog.com did not answer curl in this session (HTTP/2 INTERNAL_ERROR, then a
+40 s timeout over HTTP/1.1, 2026-12-17), so the three application notes were
+read from the Internet Archive's unmodified (`id_`) captures of their
+analog.com URLs. AN937's analog.com file name is `book-of-ibuttonreg-standards.pdf`
+(found with the Archive's CDX index); its bytes equal the Maxim-era copy that
+order 7 fetched (SK7.3, same sha256 prefix). Text extractions (`pdftotext
+-layout`, HTML stripped) are beside the originals in `fetch/`. AN937 page
+numbers are the book's own ("081297 NN/151").
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT13.1 | Maxim/Analog Devices Application Note 937, "Book of iButton Standards" (1997, 151 pp.) | https://www.analog.com/media/en/technical-documentation/tech-articles/book-of-ibuttonreg-standards.pdf, read from https://web.archive.org/web/20250515165753id_/ (same URL) | 0411151f4c64da0f | fetched 2026-12-17 |
+| SKT13.2 | Application Note 187, "1-Wire Search Algorithm" (Mar 28, 2002), PDF | https://www.analog.com/media/en/technical-documentation/app-notes/1wire-search-algorithm.pdf, read from https://web.archive.org/web/20261013042005id_/ (same URL) | f66906e79bc89cf9 | fetched 2026-12-17 |
+| SKT13.3 | Application Note 187, HTML page | https://www.analog.com/en/resources/app-notes/1wire-search-algorithm.html, read from https://web.archive.org/web/20260611194436id_/ (same URL) | d33e0e250affc3d6 | fetched 2026-12-17 |
+| SKT13.4 | Application Note 126, "1-Wire Communication Through Software" (May 30, 2002), HTML page (gzip as served) | https://www.analog.com/en/resources/technical-articles/1wire-communication-through-software.html, read from https://web.archive.org/web/20261214043420id_/ (same URL) | 9420930577b6fb57 | fetched 2026-12-17 |
+| SKT13.5 | sigrok-test, `decoder/test/onewire_network/test.conf` | https://raw.githubusercontent.com/sigrokproject/sigrok-test/master/decoder/test/onewire_network/test.conf | 47b0c73f2ccaa2ac | fetched 2026-12-17 |
+| SKT13.6 | sigrok-test, `onewire_network/2xds18b20.output` (expected annotations: three Search ROM passes, a Match ROM, data) | https://raw.githubusercontent.com/sigrokproject/sigrok-test/master/decoder/test/onewire_network/2xds18b20.output | 1acd862f74466875 | fetched 2026-12-17 |
+| SKT13.7 | the pinned decoders, libsigrokdecode 71f4514: `onewire_link/pd.py`, `onewire_network/pd.py` | ~/.cache/keyer-sigrok/71f4514/ (pinned copy, not fetched) | 2ee6b9501aeb015e, b548b598c0bda4e0 | read 2026-12-17 |
+
+Also fetched and not used: sigrok-test `onewire_network/owdir.output`
+(bcd2a978140171a4). The sigrok wiki has no page for `onewire_network`
+(fetched, empty, deleted).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT13.1 | The port is open drain with a pull-up; the bus idles high and only the master starts a low. | TASK pin, link layer; judge `Bus` (drove-high check) | SKT13.4 Introduction | "its output is open-drain, and there is a weak pullup on the line" | verified |
+| KT13.2 | Reset: low at least 480 us; tRSTL + rise time under 960 us. | TASK timing (485 to 955); `RSTL` | SKT13.1 p.38 fig. 4-4 | "tRSTL + tR should always be less than 960 µs" | verified |
+| KT13.3 | After the reset, tRSTH of at least 480 us (includes recovery), no other traffic during it. | TASK (490); `RSTH` | SKT13.1 p.38 | "During tRSTH, no other communication on the 1–Wire line is allowed." | verified |
+| KT13.4 | Standard write slots: 60 < tSLOT < 120, 1 < tLOW1 < 15, 60 < tLOW0 < tSLOT, 1 us < tREC with no upper bound; the device samples 15 to 60 us after the fall. | TASK timing; `LOW1`, `LOW0`, `SLOT`, `REC`, `READ1`, `READ0` | SKT13.1 p.36-37 figs. 4-1, 4-2 | "60 µs < tSLOT < 120 µs ... 1 µs < tLOW1 < 15 µs" | verified |
+| KT13.5 | Read slot: 1 < tLOWR < 15 us; a 0 is valid for tRDV = 15 us (2 us overdrive), released 0 to 45 us later (0 to 4); the master samples as close to 15 us as it can. | TASK link layer; `HOLD0` | SKT13.1 p.37 fig. 4-3 | "the master should sample as close to 15 µs after the synchronization edge" | verified |
+| KT13.6 | Presence: 15 < tPDH < 60, 60 < tPDL < 240 us, nominal 30 and 120; the judge's devices use the nominal values. | TASK presence; `PDH`, `PDL` | SKT13.1 p.38 | "The nominal values are 30 µs for tPDH and 120 µs for tPDL." | verified |
+| KT13.7 | Overdrive: 6 < tSLOT < 16, 1 < tLOW1 < 2, 6 < tLOW0 < tSLOT, 1 < tLOWR < 2, tRDV 2 us; the time base is 10 times faster, so the sampling window becomes 1.5 to 6 us (the judge takes 2 to 6, tLOW1 max 2). | TASK timing; `LOW1[OD]`, `LOW0[OD]`, `READ0[OD]` | SKT13.1 p.36-39 | "speeds up the internal time base of an iButton by the factor of 10" | verified (window derived) |
+| KT13.8 | AN126 recommended master timing (us), standard/overdrive: A 6/1.0, B 64/7.5, C 60/7.5, D 10/2.5, E 9/1.0, F 55/7, H 480/70, I 70/8.5, J 410/40. | TASK AN126 line; judge `NOMINAL` | SKT13.4 table 2 | "Drive bus low, delay A Release bus, delay E Sample bus" | verified |
+| KT13.9 | Overdrive Skip ROM 3Ch and Overdrive Match ROM 69h: the command byte is at normal speed, everything after it at overdrive; a regular-length reset returns every device to regular speed. | TASK link and host interface; `Bus` (`od` after 3C/69), `expected` | SKT13.1 p.47, p.55; SKT13.4 `OWOverdriveSkip` | "The first transmission of the ROM command itself takes place at the ”normal” speed" | verified |
+| KT13.10 | Bits go least significant first; multi-byte numbers least significant byte first. | TASK; `Device.bits`, `wbyte` | SKT13.1 p.50 | "The least significant bit of a byte or character is always the first" | verified |
+| KT13.11 | A ROM is family code (first), 48-bit serial number, CRC byte (last); Read ROM sends it in that order. | TASK network layer; `rom_bytes`, `make_rom` | SKT13.1 p.50, p.127 | "starting with family code, followed by the serial number and the CRC byte" | verified |
+| KT13.12 | ROM CRC-8: polynomial X8 + X5 + X4 + 1, register cleared first, LSB first; 02 1C B8 01 00 00 00 gives A2, and shifting in the CRC leaves 0. | TASK CRC; `crc8`, selfcheck_crc | SKT13.1 p.49, p.127-128 | "The shift register circuit is always reset to 0's at the start" | verified |
+| KT13.13 | ROM commands: Read ROM 33h, Match ROM 55h, Skip ROM CCh, Search ROM F0h, Conditional Search ECh (alarm). | TASK; `NAMES`, `Device` | SKT13.1 p.47, p.50, p.76; SKT13.2 p.2 | "The alarm or conditional search command (EC hex) performs a search" | verified |
+| KT13.14 | Search: per bit the devices send the bit, then its complement (wired AND), then the master writes a direction; a device whose bit differs waits for the next reset. | TASK search; `Device.tx`, `_dev_slot` | SKT13.1 p.51; SKT13.2 table 2 | "Each stage of selection consists of two Read time slots and one Write time slot." | verified |
+| KT13.15 | Bit/complement 00 discrepancy, 01 all 0, 10 all 1, 11 no device. | TASK; `py_master` | SKT13.2 table 1 | "There are both 0s and 1s in the current bit position" | verified |
+| KT13.16 | AN187: each pass starts with reset and the search command; at a discrepancy take 0 on the first pass; later passes repeat the earlier bit below LastDiscrepancy, take 1 at it, 0 above; LastDiscrepancy = last zero; done when it is 0. | TASK search; `an187`, `py_master` | SKT13.2 p.1-3, table 3, `OWSearch` | "when there is a discrepancy (bit/complement = 0/0), the '0' path is taken" | verified |
+| KT13.17 | With several devices on the bus Read ROM gives no valid ROM; the judge runs Read ROM on a one-device bus. | scenario "single"; report | SKT13.1 p.50 | "If several iButtons are connected, no reading will provide a matching CRC–byte." | verified |
+| KT13.18 | Match ROM: the master sends the 64 ROM bits after the command; non-matching devices stay idle until a reset. | TASK; `Device` "match" | SKT13.1 p.51 | "requires the ROM contents of the desired device to be sent by the master" | verified |
+| KT13.19 | The pinned `onewire_link`: low >= 480 us is a reset (warns over 960); a slot low under 15 us (2 overdrive) is 1, under 120 (16) is 0, else "Erroneous signal"; warnings for low < 1, fall < 60 (6) after a slot's fall, high < 1 before a fall, PDH < 15, PDL outside 60 to 240, a fall within 480 us of the reset release; a first byte 3C/69 after a presence switches it to overdrive, a regular reset back. A slot at exactly 480 us after the release loses its bit (the judge's model at RH = 480 decodes 0x78; 481 decodes); exact 480 us reset low, 60 us write-0, 6 us overdrive spacing tried. | TASK limits (margins); `RSTL`, `RSTH`, `SLOT`, `decoded` | SKT13.7 `onewire_link/pd.py` `timing`, `decode()`; trials 2026-12-17 | "if self.matched[0] and not self.matched[1]:" | verified (source and trial) |
+| KT13.20 | The pinned `onewire_network` resets on RESET/PRESENCE, collects 8 bits as the ROM command, then 64 bits (Read/Match/Overdrive Match) or 64 triplets keeping the third bit (Search, Conditional search), and bytes as `Data`; it checks no CRC and does not tell reads from writes. Texts: `Reset/presence: true`, `ROM command: 0x%02x '<name>'`, `ROM: 0x%016x`, `Data: 0x%02x`. | TASK pass condition; `expected`, `decoded` | SKT13.7 `onewire_network/pd.py`; SKT13.6 | "'ROM: 0x%016x' % self.rom" | verified (source; sigrok-test output agrees) |
+| KT13.21 | sigrok stacks `onewire_link` (channel owr) then `onewire_network`, default options. | judge `STACK` | SKT13.5 | "stack onewire_link onewire_network" | verified |
+| KT13.22 | The judge's devices hold a 0 until 16 us (standard) or 3 us (overdrive) after the master's fall: within tRDV + tRELEASE (KT13.5), and past the decoder's 15 / 2 us. | TASK table; `HOLD0` | KT13.5, KT13.19 | (judge's choice) | judge's choice |
