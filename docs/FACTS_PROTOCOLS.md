@@ -2895,3 +2895,36 @@ the primary source used; facts that only the X2444 has are marked.
 | KT18.18 | `spi` samples MOSI and MISO on the SK edge of the mode (rising in mode 0) only while CS is asserted, and drops a partial word at a CS change without a warning | TASK 2, timing (pulse count) | SKT18.5 | "Reset decoder state when CS# changes (and the CS# pin is used)." | verified (decoder) |
 | KT18.19 | The X2444's own (NMOS) timing figures | TASK 3 (X24C44 figures used instead) | none fetched | - | unverified |
 | KT18.20 | In the READ figure DO repeats D0 after D15 on the 24th SK | Chip (a 25th clock is refused by the timing check anyway) | SKT18.1 p5 figure 1 | "D15 D0" | verified (figure) |
+
+## Tier 2 order T21: `lm75` (LM75 temperature sensor over i2c)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT21.1 | TI LM75B, LM75C datasheet, SNIS153D (July 2009, revised October 2015); National's LM75 line, now TI | <https://www.ti.com/lit/ds/symlink/lm75b.pdf> | `c7c30af8f5b29a41` | fetched 2026-12-17 (plain curl, 200, 1015005 bytes) |
+| SKT21.2 | TI LM75A datasheet, SNOS808P (January 2000, revised December 2014); the National document number (SNOS) of the original LM75 line | <https://www.ti.com/lit/ds/symlink/lm75a.pdf> | `f121fae6dc6336f0` | fetched 2026-12-17 (plain curl, 200, 954296 bytes) |
+| SKT21.3 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021: the repository's FACTS S8 | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f65584e06` | not fetched again (brief): FACTS S8's copy; the copy on disk with that same sha256 was read 2026-12-17 |
+| SKT21.4 | sigrok decoders `lm75` (pd.py) and `i2c` (pd.py) at the pinned commit 71f4514 | `~/.cache/keyer-sigrok/71f4514/{lm75,i2c}/pd.py` | lm75 `ec2687a07e4af8f5`, i2c `b6899137fb5b5054` | read 2026-12-17 |
+
+`https://www.ti.com/lit/ds/symlink/lm75.pdf` returned 404 to a plain curl;
+the decoder names no URL. No original National LM75 datasheet was used:
+SKT21.1 and SKT21.2 are TI's current documents for the LM75 line and agree
+on every fact below.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT21.1 | The LM75 is an I2C slave; SCL is only an input to it (it generates no clock, so it never stretches SCL); SDA is bidirectional | TASK.md role and pins; judge `Master`, `timing_faults` (SCL never driven) | SKT21.1 7.5.1; SKT21.2 same words | "operates as a slave on the I2C bus, so the SCL line is an input" | verified |
+| KT21.2 | The LM75's bus runs up to 400 kHz; minimum SCL period 2.5 us | TASK.md rate; judge `BUS`, `test_lm75_selfcheck_plan` | SKT21.1 section 3 and 6.7 t1 | "interface which operates up to 400kHz"; "t1 SCL (Clock) Period ... 2.5 µs" | verified (SKT21.2's table prints the unit of t1 as ns, a misprint against its 400 kHz text) |
+| KT21.3 | 7-bit slave address 1001 A2 A1 A0; A2..A0 = 000 gives 0x48; eight LM75s (0x48..0x4F) can share a bus | TASK.md address; judge `ADDR`, `FOREIGN` | SKT21.1 7.5.1 | "hard wired inside the LM75 and are “1001”" | verified |
+| KT21.4 | Temperature register: 16 bits, D15..D7 a 9-bit two's complement temperature, 1 LSB = 0.5 degC; D6..D0 undefined; sent MSB byte first | TASK.md host interface; judge `reading` | SKT21.1 7.6.2; SKT21.2 same | "D0–D6: Undefined. D7–D15: Temperature Data. One LSB = 0.5°C. Two's complement format." | verified |
+| KT21.5 | Range and coding examples: 125 degC = 0FAh, 25 degC = 032h, -25 degC = 1CEh, -55 degC = 192h (9-bit values) | judge `readings` (-55.0 to 125.0 degC), `rtl_case` | SKT21.1 7.5.2 table | "125°C ... 0FAh"; "−25°C ... 1CEh" | verified |
+| KT21.6 | The pointer is 0 (temperature) at power-up, and a read with the pointer already set is just the address byte followed by the data bytes; the master may end a read with ACK or NACK | TASK.md (reads only, no pointer write); judge `plan` | SKT21.1 7.6 | "At power-up the Pointer is set to “000”; the location for the Temperature Register." ; "can accept either Acknowledge or No Acknowledge from the Master" | verified |
+| KT21.7 | I2C timing, Standard-mode / Fast-mode minimums: fSCL 0..100 / 0..400 kHz; tLOW 4.7 / 1.3 us; tHIGH 4.0 / 0.6 us; tHD;STA 4.0 / 0.6 us; tSU;STO 4.0 / 0.6 us; tBUF 4.7 / 1.3 us; tSU;DAT 250 / 100 ns | judge `BUS`, `LEAD_NS`, `GAP_NS`, `test_lm75_selfcheck_plan`; TASK.md timing | SKT21.3 Table 11 | "tLOW LOW period of the SCL clock 4.7 - 1.3" | verified |
+| KT21.8 | Data valid time tVD;DAT and acknowledge valid time tVD;ACK, from SCL low to SDA output: at most 3.45 us (Standard-mode), 0.9 us (Fast-mode); data hold tHD;DAT at least 0, measured from the SCL fall | TASK.md tolerance; judge `BUS["tvd"]`, `timing_faults` | SKT21.3 Table 11 and its notes [1], [10] | "tVD;DAT = time for data signal from SCL LOW to SDA output" | verified |
+| KT21.9 | LM75: data out stable after SCL low, minimum 0 ns | TASK.md (the change comes after the fall, not with it) | SKT21.1 6.7 t3; SKT21.2 6.7 t3 | "t3 Data Out Stable after SCL Low ... 0" | verified |
+| KT21.10 | I2C framing: both lines open-drain with pull-ups, high when the bus is free; START = SDA falls while SCL high, STOP = SDA rises while SCL high; data stable while SCL high; 8 bits MSB first, each byte followed by an acknowledge bit (ninth clock, receiver pulls SDA low) | TASK.md lower layer; judge `plan` | SKT21.3 3.1.1, 3.1.4, 3.1.5 (FACTS P4) | "Data is transferred with the Most Significant Bit (MSB) first" | verified |
+| KT21.11 | The pinned `lm75` decoder never changes its register pointer (`self.reg` stays 0x00), so every data byte is decoded as the temperature register; a write shows "Warning: The temperature register is read-only!"; an address outside 0x48..0x4F shows a warning; it prints `'%d.%d' % (first byte, (second byte >> 7) * 5)`, so a negative temperature reads as 128.0 to 255.5 degC; it keeps a half-received pair across a STOP | TASK.md (reads only; what the judge compares); judge `lm75_texts`, `decoded` | SKT21.4 lm75/pd.py `reset`, `decode`, `output_temperature`, `warn_upon_invalid_slave` | "self.reg = 0x00 # Currently selected register" | verified (read in the pinned file) |
+| KT21.12 | LM75B only: SDA held low longer than tTIMEOUT (75 to 325 ms) resets its interface | not used: no judged transaction holds SDA low that long | SKT21.1 6.7 | "SDA Time Low for Reset of Serial Interface" | verified, not checked |
