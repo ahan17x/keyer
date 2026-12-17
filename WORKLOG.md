@@ -1238,3 +1238,21 @@ source was not opened (the harness uses its attributes `tile_miso`,
   - Read gds 49876896326 (hybrid) and 49882194051 (s1x) against the merge rule, with pdn_check and the magic workflow on each.
   - Merge whichever passes; 3s goes on top as its own merge.
   - On 12-20, read docs/FACTORY.md's tally.
+
+## 2026-12-16 (evening), session 11 continued: the hybrid merged as keyer-s1, 512 x 3 dropped
+
+- **Hybrid gds 49876896326 (s1h, 84fc9e8): passes the merge rule.**
+  - Setup +9.192 / +7.166 / +2.409 ns (fast / typ / slow), hold 0 violations, slew, cap and fanout 0, LVS 0, antenna 0, routing DRC 0.
+  - Utilisation 64.3% after CTS, 73.8% after hold repair (6,039 hold buffers), 75.9% final; gds 3 h 07, precheck and gl_test green.
+  - Magic workflow 49921973399: 116,529 markers, all inside the three macro boxes (57,933 in tile 0's 512x16; 29,297 and 29,299 in the 256x16s).
+  - pdn_check 49921977504: 27 OBS shorts on 18 rectangles with no Metal4, 0 problems; worst IR drop VGND 0.421 mV, VPWR 0.263 mV; the broken grid refused.
+  - Mutation of the top in the hybrid build (NCORES=3 MEM512=1, local): 9 mutants: 5 killed, 1 equivalent (`top-4f74ea35`, the unused MEM512 default, surviving once BUGS 123 was fixed), 3 do not compile (`NCORES > K` mutants that build a tile with no pins), none survived. The keyer-s0 copies are proved equal to tag keyer-s0; stage 1's own modules have campaign 49747979829.
+  - check on s1h green after BUGS 120 (49901544366).
+- **s1x gds 49882194051 (512 x 3 with crossbar v2): fails** at OpenROAD.ResizerTimingPostGRT, DPL-0033 (7 overlaps) after 1 h 40. D-086 1 allowed it one run, so 512 x 3 is dropped.
+- **Bugs:**
+  - BUGS 121 (s3s): the lockstep compared the SPI registers on keyer-s0's tiles.
+  - BUGS 122: mutate.py's compile check lacked keyer-s0's files.
+  - BUGS 123: `test_thread1_fifos_from_the_host` failed on its own (an outbox's power-up head is X), so it "killed" every mutant it ran on. Stage 1's six killing tests each pass on their own, so that campaign stands.
+- **Question 2 for Ahan:** the stale head before the first push, default: unspecified, said in the next SEMANTICS revision.
+- **Merged:** master into s1h (the fw session's catalogue orders 6-11; pytest 1130 passed, 2 skipped), then s1h to master, tagged keyer-s1.
+- **Next:** s3s (check_all green with BUGS 121) to gds as the next evidence run, sharing runners only with master's gds; on 12-20 the FACTORY tally.
