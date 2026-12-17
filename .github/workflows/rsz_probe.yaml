@@ -1,0 +1,94 @@
+# Probe for D-090: does a second post-GRT design repair, run after the
+# post-GRT timing repair, buffer the net an SRAM output drives? Our own
+# workflow (not from the template). It reruns LibreLane's own step
+# OpenROAD.RepairDesignPostGRT, with the gds run's own config for that step,
+# on the state the run's OpenROAD.ResizerTimingPostGRT left, and reports the
+# loads on the net that failed max cap in the run. It changes nothing in the
+# run or the repository.
+name: rsz_probe
+
+on:
+  push:
+    paths:
+      - '.github/workflows/rsz_probe.yaml'
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "gds run id"
+        default: ""
+      net:
+        description: "net to report (Verilog name)"
+        default: ""
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      IMAGE: ghcr.io/librelane/librelane:3.1.0rc1
+      GH_TOKEN: ${{ github.token }}
+      OUT: ${{ github.workspace }}/probe_out
+      RUN: ${{ github.event.inputs.run_id || '49979816546' }}
+      NET: ${{ github.event.inputs.net || 'tile1.u_tile.dbg_ir[9]' }}
+    steps:
+      - name: The gds run's commit
+        id: run
+        run: |
+          sha=$(gh api repos/${{ github.repository }}/actions/runs/$RUN -q .head_sha)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "gds run $RUN at $sha"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.run.outputs.sha }}
+      - name: Download the run's GDS_logs
+        run: |
+          gh run download $RUN -R ${{ github.repository }} -n GDS_logs -D $RUNNER_TEMP/gds_logs
+          mv $RUNNER_TEMP/gds_logs/runs .
+      - name: The run's PDK version
+        id: pdk
+        run: |
+          pdk=$(grep -ohE 'ciel/ihp-sg13/versions/[0-9a-f]{40}' runs/wokwi/*-openroad-stapostpnr/config.json | head -1 | sed 's|.*/||')
+          test -n "$pdk"
+          echo "version=$pdk" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.ciel/ciel/ihp-sg13/versions/${{ steps.pdk.outputs.version }}
+          key: ciel-ihp-sg13-${{ steps.pdk.outputs.version }}
+      - name: LibreLane and the run's PDK
+        run: |
+          pip install -q librelane==3.1.0rc1
+          for i in 1 2 3 4 5; do ciel enable --pdk-family ihp-sg13 "${{ steps.pdk.outputs.version }}" && break; [ $i -lt 5 ] || exit 1; sleep $((30 * i)); done
+          docker pull -q $IMAGE
+      - name: OpenROAD.RepairDesignPostGRT after OpenROAD.ResizerTimingPostGRT
+        run: |
+          mkdir -p $OUT
+          rd=$(ls -d runs/wokwi/*-openroad-repairdesignpostgrt | head -1)
+          rt=$(ls -d runs/wokwi/*-openroad-resizertimingpostgrt | head -1)
+          echo "config from $rd, state from $rt"
+          jq '.meta = ((.meta // {}) + {step: "OpenROAD.RepairDesignPostGRT"})' $rd/config.json > $OUT/config.json
+          jq -r '"cap margin \(.GRT_DESIGN_REPAIR_MAX_CAP_PCT), slew margin \(.GRT_DESIGN_REPAIR_MAX_SLEW_PCT), wire \(.GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH)"' $OUT/config.json
+          docker run --rm --user $(id -u):$(id -g) -v /home/runner:/home/runner -w $PWD -e PDK_ROOT=/home/runner/.ciel $IMAGE \
+            python3 -m librelane.steps run --id OpenROAD.RepairDesignPostGRT -c $OUT/config.json \
+              -i $rt/state_out.json -o $OUT/step 2>&1 | tee $OUT/step.log
+          echo "RT_NL=$rt/tt_um_ahan17x_keyer.nl.v" >> "$GITHUB_ENV"
+      - name: Report
+        run: |
+          grep -E "repair_design|RSZ-00(3[5-9]|40|51)" $OUT/step/*.log | tee $OUT/report.txt
+          esc=$(printf '%s' "$NET" | sed 's/[][.]/\\&/g')
+          for nl in $RT_NL $OUT/step/tt_um_ahan17x_keyer.nl.v; do
+            echo "== loads on $NET in $nl" | tee -a $OUT/report.txt
+            grep -B12 "(\\\\$esc )" $nl | grep -oE "^ *sg13cmos5l_[a-z0-9_]+ +[^ ]+" | sed 's/^ *//' | tee -a $OUT/report.txt || true
+          done
+          { echo '### rsz_probe, gds run '$RUN; echo '```'; cat $OUT/report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rsz_probe_${{ env.RUN }}
+          path: |
+            probe_out/*.txt
+            probe_out/*.log
+            probe_out/step/*.log
+            probe_out/step/*.nl.v
