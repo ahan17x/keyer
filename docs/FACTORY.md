@@ -296,6 +296,15 @@ Ahan answers):
    **Default:** no; both stay unverified in FACTS_PROTOCOLS.md and the
    judge keeps them as written. If Ahan supplies the PDF, a session
    checks the two rows against its timing section and reruns the judge.
+   *Added 2026-12-17 07:30 UTC:* tier 2's `sdcard_spi` judge writer
+   fetched versions 4.10 and 2.00 of the simplified specification from
+   the Internet Archive's copies of the sdcard.org PDF links. No terms
+   were clicked, but those copies sidestep the page that asks for them.
+   **Default:** treat that the same as accepting: the archive copies are
+   not cited; every `sdcard_spi` fact that rests only on them is
+   re-sourced from the SanDisk SD Card Product Manual (also used) or
+   marked *unverified* before the commit. If Ahan says the archive copies
+   are fine, a session cites them.
 
 Answered 2026-12-16 (FACTORY_LOG.md F-002 to F-006):
 - What the writer may read: isa.md, SERIALIZER.md and CAPTURE.md (the
