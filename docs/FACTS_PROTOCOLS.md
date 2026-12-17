@@ -3678,3 +3678,53 @@ nothing else was fetched.
 | KT36.21 | The TCA6408A does not stretch the clock | TASK.md "Pins and bus"; judge `Tca6408a` (never holds SCL) | none: SKT36.1 has no statement either way (searched for "stretch") | none | unverified: inferred from the datasheet's silence; the sheet says so |
 | KT36.22 | sigrok's `tca6408a` warns on a write or read address other than 0x20 or 0x21 after a START; it names a register only from the first data byte written after the address; it shows a read only after a command byte and a repeated START (a STOP between them, or a read with no command byte, shows nothing); a command byte above 3 makes the decoder raise an exception | TASK.md "Host interface", "How you are judged"; judge `decoded`, `expected` | SKT36.3 `tca6408a/pd.py` (`check_correct_chip`, `decode`, `handle_reg_0x%02x`) | "if addr not in (0x20, 0x21):"; "# If we see a Repeated Start here, the master wants to read." | verified (read in the pinned file, and on the judge's waveforms) |
 | KT36.23 | sigrok's `i2c` texts: Start, Start repeat, Stop, ACK, NACK, "Address write: 20", "Address read: 20", Write, Read, "Data write: XX", "Data read: XX"; the address shown shifted (7 bits) by default | judge `expected`, `decoded` | SKT36.3 `i2c/pd.py` (`proto`, option `address_format` default `shifted`) | "'ADDRESS WRITE': [7, 'Address write: {b:02X}'" | verified |
+
+## Tier 2 order T37: `usb_packet` (USB low-speed packets over usb_signalling)
+
+All fetched 2026-12-17 with plain `curl` (no terms page, no account, no
+changed headers) into `fetch/`. The zip was unpacked in its own directory
+(`fetch/usb_20_x/`); `usb_20.pdf` was read through `pdftotext -layout`.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT37.1 | Universal Serial Bus Specification, Revision 2.0 (`usb_20.pdf`, inside the USB-IF's zip) | https://www.usb.org/sites/default/files/usb_20_20250603.zip | zip `5fe9c53c04033818`, pdf `d39698a33486c399` | fetched 2026-12-17 |
+| SKT37.2 | USB-IF white paper "Cyclic Redundancy Checks in USB" (`crcdes.pdf`) | https://www.usb.org/sites/default/files/crcdes.pdf | `e96f54d75c273121` | fetched 2026-12-17 |
+| SKT37.3 | sigrok `usb_signalling` decoder at the pinned commit 71f4514 (`pd.py`) | `~/.cache/keyer-sigrok/71f4514/usb_signalling/pd.py` (scripts/sigrok_decoders.sh) | `cbc8f741c57644eb` | read 2026-12-17 |
+| SKT37.4 | sigrok `usb_packet` decoder at the pinned commit 71f4514 (`pd.py`) | `~/.cache/keyer-sigrok/71f4514/usb_packet/pd.py` | `308303361b7f4d69` | read 2026-12-17 |
+
+The decoders' own references are Wikipedia (not a primary source, not
+used) and `http://www.usb.org/developers/docs/`, whose current form is
+SKT37.1. The hashes of SKT37.1 and SKT37.2 equal those of the repository's
+FACTS S1 and S2.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT37.1 | Low-speed rate 1.5 Mbit/s, a function transmits within +-1.5% | TASK rate; judge `BIT_HZ`, `RATE_TOL` | SKT37.1 7.1.11, Table 7-10 `TLDRATE` | "(TLDRATE) is 1.50 Mb/s ±1.5% (15,000 ppm)" | verified |
+| KT37.2 | Low speed: J is differential 0 (D- high, D+ low), K is differential 1 (D+ high, D- low), SE0 both low | TASK pins; judge `LEVELS`, `sym_of` | SKT37.1 Table 7-2 | "Data J state: Low-speed Differential “0”"; "D- > VOH (min) and D+ < VOL (max)" | verified |
+| KT37.3 | A low-speed function has its pull-up on D-; the host's port pulls down (15 k); idle is D- high, D+ low | TASK pins; judge `PULLUPS`, `Bus` idle level | SKT37.1 7.1.5.1, Table 7-2 (Idle state) | "Low-speed devices are terminated ... with the pull-up resistor on the D- line" | verified |
+| KT37.4 | SYNC is KJKJKJKK (the byte 0x80 sent LSb first, NRZI from J) | TASK framing; judge `token_bits`, `data_bits` | SKT37.1 7.1.10, 8.2 | "3 KJ pairs followed by 2 K’s for a total of eight symbols" | verified |
+| KT37.5 | NRZI: a 1 is no change, a 0 is a change | TASK framing; judge `symbols`, `runs_to_bits` | SKT37.1 7.1.8 | "a “1” is represented by no change in level and a “0”" | verified |
+| KT37.6 | Bit stuffing: a 0 after six 1s, the SYNC's last 1 counted, also directly before the EOP | TASK framing; judge `symbols`, `runs_to_bits` | SKT37.1 7.1.9 | "A zero is inserted after every six consecutive ones"; "counted as the first one" | verified |
+| KT37.7 | EOP: SE0 for about two bit times, then J for one bit time | TASK framing; judge `symbols` | SKT37.1 Table 7-2 | "SE0 for approximately 2 bit times followed by a J for 1 bit time" | verified |
+| KT37.8 | Seven 1s in a row are a bit stuffing error; the packet is ignored | TASK (receive); judge `runs_to_bits` | SKT37.1 7.1.9.1 | "seven consecutive ones anywhere in the packet, then a bit stuffing error" | verified |
+| KT37.9 | Low-speed source jitter: +-25 ns between consecutive transitions, +-10 ns for paired ones, around N bit times | TASK timing; judge `JIT_NEXT_NS`, `JIT_PAIR_NS` | SKT37.1 7.1.13.1.1 | "within ±25 ns and within ±10 ns for any set of paired" | verified |
+| KT37.10 | Differential-to-SE0 transition of a low-speed function's EOP: -40 to +100 ns off the bit grid (`TLDEOP`) | TASK timing; judge `DEOP_NS` | SKT37.1 Table 7-10 | "Upstream facing port source TLDEOP ... -40 100 ns" | verified |
+| KT37.11 | A low-speed transmitter's EOP SE0 is 1.25 to 1.50 us wide | TASK timing; judge `SE0_NS` | SKT37.1 7.1.13.2.1, Table 7-10 `TLEOPT` | "the transmitter’s SE0 for EOP width must be between 1.25 µs and 1.50 µs" | verified |
+| KT37.12 | Inter-packet delay runs from the EOP's SE0-to-J to the next J-to-K; a function answers after at least 2 and at most 6.5 bit times (7.5 with a captive cable, measured at the plug); the host leaves at least 2 bit times of J and answers within 7.5 | TASK timing; judge `TURN_BITS`, `ACK_DELAY`, `HOST_GAP` | SKT37.1 7.1.18.1 | "A device must provide at least two bit times of inter-packet delay"; "(TRSPIPD1) cable is 6.5 bit times" | verified. The judge holds the function to 6.5 at its own pins (the cable-free figure) |
+| KT37.13 | A party expecting a response times out after 16 to 18 bit times; the host waits at least 18 | TASK host; judge `HOST_TIMEOUT` | SKT37.1 7.1.19.1 | "will not time out before 16 bit times but will timeout before 18" | verified |
+| KT37.14 | Bits are sent least significant bit first | TASK framing; judge `bits_of` | SKT37.1 8.1 | "Bits are sent out onto the bus least-significant bit (LSb) first" | verified |
+| KT37.15 | PID: a 4-bit type then its one's complement; OUT 0001B, IN 1001B, DATA0 0011B, DATA1 1011B, ACK 0010B, NAK 1010B (bytes E1, 69, C3, 4B, D2, 5A) | TASK packets; judge `PID` | SKT37.1 8.3.1, Table 8-1 | "The PID check field is generated by performing a one’s complement" | verified (byte values computed from the table) |
+| KT37.16 | Token: PID, ADDR (7 bits), ENDP (4 bits), CRC5; a function decodes both fields and ignores a token that does not match; an IN-only endpoint ignores OUT | TASK packets; judge `token_bits`, distractor traffic | SKT37.1 8.3.2, 8.4.1 Figure 8-5, 8.3.1 | "a mismatch on either field must cause the token to be ignored"; "an IN-only endpoint must ignore an OUT token" | verified |
+| KT37.17 | CRC5 covers ADDR and ENDP: x^5 + x^2 + 1, register seeded with ones, the result inverted | TASK packets; judge `crc5` | SKT37.1 8.3.5, 8.3.5.1 | "seeded with an all-ones pattern"; "the CRC in the generator is inverted" | verified |
+| KT37.18 | CRC16 covers the data field only: x^16 + x^15 + x^2 + 1, seeded with ones, inverted | TASK packets; judge `crc16` | SKT37.1 8.3.5.2, 8.4.4 | "1000000000000101B"; "computed over only the data field in the packet" | verified |
+| KT37.19 | Worked CRC examples (setup addr 15 endp e: 10111; in addr 70 endp 4: 01110; data0 00 01 02 03: 1111011101011110; data1 23 45 67 89: 0111000000111000), bits in the order sent | judge `test_usb_packet_selfcheck_crc` | SKT37.2 "Examples of CRC computation" | "setup addr 15 endp e"; "data1 23 45 67 89" | verified (the judge's functions reproduce all four) |
+| KT37.20 | A low-speed data payload is at most 8 bytes | TASK messages (1 to 8 bytes) | SKT37.1 8.4.4 | "The maximum data payload size allowed for low-speed devices is 8 bytes." | verified |
+| KT37.21 | A function answers an IN: no response to a corrupted token, NAK when it has no data, else a data packet; the host ACKs good data and stays silent on corrupted data | TASK role; judge `Host`, `transcript_problems` | SKT37.1 8.4.6.1 Table 8-4, 8.4.6.2 Table 8-5 | "Return no response"; "Issue NAK handshake"; "Discard data, return no response" | verified |
+| KT37.22 | The transmitter toggles DATA0/DATA1 only on a valid ACK; without one it resends the identical packet with the same PID | TASK toggle rule; judge `transcript_problems` | SKT37.1 8.6, 8.6.3, 8.6.4 | "Transmitter sequence bits toggle only when the data transmitter receives a valid ACK" | verified |
+| KT37.23 | An interrupt endpoint may use the alternating toggle with retry (the judge requires it); configuring sets the toggle to DATA0 | TASK toggle rule (first packet DATA0) | SKT37.1 5.7.5, 9.1.1.5 | "either alternating data toggle bits"; "setting the data toggle ... to the value DATA0" | verified |
+| KT37.24 | usb_signalling, low-speed option: (D+, D-) = (1, 0) is K, (0, 1) is J; SOP is J to K; samples at mid-bit from 1.5 Mbit/s and nudges its clock on transitions; SE0 then J ends a packet; an SE0 of over 2.5 us is annotated Reset, over 1.2 us outside a packet Keep-alive | TASK (decoder); judge `STACK`, `SIG_OK` | SKT37.3 `symbols`, `bitrates`, `get_bit`, `get_eop`, `handle_idle` | `'low-speed': { ... (1, 0): 'K', (0, 1): 'J'` | verified (read; the ±1.5% rate with 8 bytes of FF, 00 and 7F FE decoded cleanly in the judge writer's own trial) |
+| KT37.25 | usb_packet: SYNC must read 00000001; packet texts "IN ADDR a EP e", "DATA0 [ 12 34 ]", "ACK", "NAK"; field errors "CRC5 ERROR", "CRC16 ERROR", "SYNC ERROR" | judge `sigrok_packets`, `transcript_problems` | SKT37.4 `handle_packet` | `if sync != '00000001':` | verified (read) |
