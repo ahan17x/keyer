@@ -240,7 +240,11 @@ the judge writer of protocol k + 1 runs.
 > Do not write the firmware. Do not commit. Do not edit anything in the
 > repository; write only under your work directory. Do not read other
 > competition entrants' code; fetch only primary sources and the decoder
-> at the pinned commit. Answer with a summary of `report.md`.
+> at the pinned commit. Accept no terms and create no account; skip a page
+> behind a Cloudflare or bot check, and do not change the user agent or
+> any other header to get past a refusal (403, 404 or a challenge page)
+> that a plain curl gets: use the Internet Archive's unmodified copy of
+> that URL instead, or another source (2026-12-17, T15). Answer with a summary of `report.md`.
 
 The first five add: *"Also write `{J}/protomodels_{pyid}.py`, an independent
 model of the protocol's other side, written from the sources: a receiver
