@@ -2963,3 +2963,33 @@ decoder's own subject.
 | KT20.14 | sigrok's `pca9571` warns on any slave address but 0x25 and when a read value differs from the last value written (starting from 0xFF); it shows "Outputs set: XX" and "Outputs read: XX"; it does not decode General Call or Device ID (a TODO) | TASK.md "Judging"; judge `decoded` | SKT20.2 `pca9571/pd.py` | "TODO: Other I²C functions: general call / reset address, device ID address." | verified (source read) |
 | KT20.15 | `i2c` takes SDA at each SCL rise, START/STOP only while SCL is high, MSB first, and passes ACK/NACK and STOP to `pca9571`, which resets its state on NACK and STOP | judge `decoded`; report.md | SKT20.2 `i2c/pd.py`, `pca9571/pd.py` | "Wait for a START condition (S): SCL = high, SDA = falling." | verified (source read) |
 | KT20.16 | The installed libsigrokdecode 0.5.3 has output types ANN, PYTHON, BINARY and META only; the pinned `pca9571` registers `srd.OUTPUT_LOGIC` and so cannot start on it (observed: `AttributeError: module 'sigrokdecode' has no attribute 'OUTPUT_LOGIC'`) | judge `decoder_dir` (the shim); report.md | SKT20.3; run of sigrok-cli 0.7.2, 2026-12-17 | "SRD_OUTPUT_ANN, SRD_OUTPUT_PYTHON, SRD_OUTPUT_BINARY, SRD_OUTPUT_META" | verified (observed locally) |
+
+## Tier 2 order T22: `ad5626` (Analog Devices AD5626 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT22.1 | Analog Devices, AD5626 data sheet, "5 V, 12-Bit nanoDAC, Serial Interface in MSOP and LFCSP Packages", Rev. A (20 pages). Plain curl of the analog.com URL failed (`curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR`), so the Internet Archive's unmodified copy (`id_`) of that URL was fetched: https://web.archive.org/web/20250709133024id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ad5626.pdf | https://www.analog.com/media/en/technical-documentation/data-sheets/AD5626.pdf | 31b57e495bb4 | fetched 2026-12-17 (`fetch/AD5626.pdf`) |
+| SKT22.2 | sigrok `ad5626` decoder, `pd.py` and `__init__.py`, at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/ad5626/ (pinned local copy, scripts/sigrok_decoders.sh) | pd.py b219a07beb5d | read 2026-12-17 |
+| SKT22.3 | sigrok `spi` decoder, `pd.py`, at the pinned commit 71f4514 (the layer `ad5626` stacks on; `spi` reads logic directly, no further layer) | ~/.cache/keyer-sigrok/71f4514/spi/ | pd.py ef9cac509840 | read 2026-12-17 |
+
+The `ad5626` decoder names no reference document of its own; the data sheet is its subject.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT22.1 | 12-bit natural binary code, most significant bit first | TASK.md (frame), judge `model_edges`, STACK `bitorder=msb-first` | SKT22.1 p. 1 | "Coding for the AD5626 is natural binary with the MSB loaded first." | verified |
+| KT22.2 | SDIN is clocked into the shift register on rising SCLK edges | TASK.md rules 3, 4; STACK (mode 3 samples on the rise) | SKT22.1 Table 4 | "clocked into the internal serial register on positive clock edges of the SCLK pin" | verified |
+| KT22.3 | Output 0 V to 4.095 V, 1 mV per LSB | TASK.md (what sigrok shows) | SKT22.1 Table 4 | "Fixed output voltage range of 0 V to 4.095 V with 1 mV/LSB." | verified |
+| KT22.4 | CS is an active-low chip select | TASK.md pins, STACK `cs_polarity=active-low` | SKT22.1 Table 4 | "Chip Select. Active low input." | verified |
+| KT22.5 | CS and SCLK are interchangeable inside the part: CS rising while SCLK is low advances the shift register (a false clock), so SCLK must be high before CS rises; the data sheet's own interface runs the master with CPOL = 1, CPHA = 1 (SCLK idles high), as Figure 2 also draws | TASK.md rules 1, 2, 5; STACK `cpol=1:cpha=1`; judge `timing_problems` | SKT22.1 Table 5 note 2, p. 16, Figure 2 | "SCLK must already be asserted before PC0 is taken high." / "CS and CLK are interchangeable." | verified |
+| KT22.6 | tCH and tCL at least 30 ns; tDS and tDH at least 15 ns | TASK.md rules 3, 4; judge `T_CH T_CL T_DS` | SKT22.1 Table 2 | "tCH 30 ns min Clock width high" | verified |
+| KT22.7 | tCSS (Select) at least 30 ns, tCSH (Deselect) at least 20 ns; Figure 2 draws tCSS from CS falling to the first SCLK rise and tCSH from the last SCLK rise to CS rising | TASK.md rules 2, 5; judge `T_CSS T_CSH` | SKT22.1 Table 2, Figure 2 | "tCSS 30 ns min Select" | verified (values); the reference edges are read from Figure 2's drawing, and the judge's rule (at least half an SCLK period to the first fall, a full low phase to the first rise) is stricter under either reading |
+| KT22.8 | LDAC is an active-low, asynchronous load that copies the shift register into the DAC register; tLDW at least 20 ns, tLD1 (load setup) 15 ns, tLD2 (load hold) 10 ns; Figure 2 draws tLD1 from LDAC rising to the frame's start and tLD2 from the frame's end to LDAC falling | TASK.md rule 6; judge `T_LDW T_LD1 T_LD2` | SKT22.1 Table 4, Table 2, Figure 2 | "Active low input that writes the serial register data into the DAC register." | verified (values); edges as for KT22.7 |
+| KT22.9 | Serial data must not be clocked in while LDAC is low (the DAC register is transparent then) | TASK.md rule 6 (LDAC never low while CS is low) | SKT22.1 Table 5 note 4 | "Do not clock in serial data while LD is low." | verified |
+| KT22.10 | CLR is an active-low asynchronous clear of the DAC register; not driven here (a board ties it high) | TASK.md pins | SKT22.1 Table 4 | "Active low digital input that clears the DAC register to zero" | verified |
+| KT22.11 | The interface runs up to a 20 MHz loading rate (Table 2's 30 ns + 30 ns phases allow about 16.7 MHz); the chosen 1 MHz and 250 kHz are far inside | report.md (rate) | SKT22.1 p. 1 | "3-wire serial interface, 20 MHz data loading rate" | verified |
+| KT22.12 | `spi` ignores SCLK while CS is deasserted, samples MOSI on the rising edge in mode 3, resets its bit count at every CS change, and passes bits up (BITS) only after `wordsize` bits | TASK.md (decoder options, exactly 12 clocks), STACK `wordsize=12` | SKT22.3 | "if self.bitcount != ws:" | verified |
+| KT22.13 | `ad5626` ORs every MOSI bit of one CS-low window into a number and, when CS rises, shows it divided by 1000 as `%.3fV`; a CS low window with no complete word shows `0.000V` | TASK.md (what sigrok shows, the CS reset glitch); judge `texts_for` | SKT22.2 | "self.put(self.ss, es, self.out_ann, [0, ['%.3fV' % self.data]])" | verified |

@@ -116,7 +116,7 @@ one.
 | T19 | 13 | `cc1101` | `spi` | pass |  | tools/judges/test_judge_cc1101.py (9 tests) | 60 and 50 MHz | 36 / 36 | SPI mode 0, SCLK about 238 kHz (limit 250 kHz) | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T20 | 45 | `pca9571` | `i2c` | pass |  | tools/judges/test_judge_pca9571.py (13 tests; decoder through the FB-015 shim) | 60 and 50 MHz | 56 / 56 | I2C Standard-mode, 100 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T21 | 28 | `lm75` | `i2c` | pass |  | tools/judges/test_judge_lm75.py (23 tests; temperature reads only, see log) | 60 and 50 MHz | 37 / 37 | I2C 100 kHz and 400 kHz | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T22 | 1 | `ad5626` | `spi` |  |  |  |  |  |  |  |  |  |
+| T22 | 1 | `ad5626` | `spi` | pass |  | tools/judges/test_judge_ad5626.py (14 tests) | 60 and 50 MHz | 36 / 36 | SPI mode 3, SCLK 1 MHz (250 kHz in the RTL and bench case) | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T23 | 50 | `sbus_futaba` | `uart` |  |  |  |  |  |  |  |  |  |
 | T24 | 5 | `adns5020` | `spi` |  |  |  |  |  |  |  |  |  |
 | T25 | 35 | `modbus` | `uart` |  |  |  |  |  |  |  |  |  |
