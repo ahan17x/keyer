@@ -2609,3 +2609,68 @@ Also fetched and not used: sigrok-test `onewire_network/owdir.output`
 | KT13.20 | The pinned `onewire_network` resets on RESET/PRESENCE, collects 8 bits as the ROM command, then 64 bits (Read/Match/Overdrive Match) or 64 triplets keeping the third bit (Search, Conditional search), and bytes as `Data`; it checks no CRC and does not tell reads from writes. Texts: `Reset/presence: true`, `ROM command: 0x%02x '<name>'`, `ROM: 0x%016x`, `Data: 0x%02x`. | TASK pass condition; `expected`, `decoded` | SKT13.7 `onewire_network/pd.py`; SKT13.6 | "'ROM: 0x%016x' % self.rom" | verified (source; sigrok-test output agrees) |
 | KT13.21 | sigrok stacks `onewire_link` (channel owr) then `onewire_network`, default options. | judge `STACK` | SKT13.5 | "stack onewire_link onewire_network" | verified |
 | KT13.22 | The judge's devices hold a 0 until 16 us (standard) or 3 us (overdrive) after the master's fall: within tRDV + tRELEASE (KT13.5), and past the decoder's 15 / 2 us. | TASK table; `HOLD0` | KT13.5, KT13.19 | (judge's choice) | judge's choice |
+
+## Tier 2 order T14: `ds243x` (DS2432 over onewire_network and onewire_link)
+
+All fetched 2026-12-17 with curl into `fetch/`. analog.com did not answer
+curl (HTTP/2 stream reset, then a 60 s timeout over HTTP/1.1), so the two
+analog.com data sheets are the Internet Archive's unmodified (`id_`)
+copies of the analog.com URLs. The current analog.com DS2432 data sheet is
+the ABRIDGED one: it leaves out the family code, the memory and SHA-1
+function commands and the CRC-16 rules ("refer to the full version"). The
+full data sheet (Dallas, preliminary, 30 pages) was fetched from the
+Internet Archive's 2005 copy of Maxim's own URL (SKT14.3); it is older than
+SKT14.1, and where the two differ the newer one is used (KT14.12).
+
+### Sources
+
+| id | document | URL | sha256 (first 16) | fetched |
+|---|---|---|---|---|
+| SKT14.1 | DS2432 1Kb Protected 1-Wire EEPROM with SHA-1 Engine, ABRIDGED data sheet, 219-0003 Rev 9/12 (17 pages) | https://www.analog.com/media/en/technical-documentation/data-sheets/ds2432.pdf via https://web.archive.org/web/20250410212832id_/ | 0c73243281ec732f | fetched 2026-12-17 |
+| SKT14.2 | DS2433 4Kb 1-Wire EEPROM data sheet, 19-5581 10/10 (23 pages, "not recommended for new designs") | https://www.analog.com/media/en/technical-documentation/data-sheets/ds2433.pdf via https://web.archive.org/web/20250715062225id_/ | 4d5ce5d9f63e48c8 | fetched 2026-12-17 |
+| SKT14.3 | DS2432 full data sheet, PRELIMINARY (Dallas Semiconductor, 30 pages) | http://pdfserv.maxim-ic.com/en/ds/DS2432.pdf via https://web.archive.org/web/20051214024615id_/ | a0e0e2f76033cf99 | fetched 2026-12-17 |
+| SKT14.4 | sigrok decoders at the pinned commit 71f4514: ds243x/pd.py, onewire_network/pd.py, onewire_link/pd.py | ~/.cache/keyer-sigrok/71f4514/ (scripts/sigrok_decoders.sh) | ae6be87982c8ad5d, b548b598c0bda4e0, 2ee6b9501aeb015e | read 2026-12-17 (local pin, not fetched) |
+
+The decoders cite no other reference. Maxim AN27 (CRC) and AN126 (1-Wire in
+software) were not needed: the data sheets state the CRCs and the timing.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT14.1 | DS2432 family code 33h; DS2433 23h | TASK host interface; judge FAMILY | SKT14.3 Fig. 3; SKT14.2 | "8-Bit Family Code (33h)"; "an 8-bit Family Code (23h)" | verified |
+| KT14.2 | ROM = family code, 48-bit serial, CRC-8 of the first 56 bits, family code sent first | TASK Match ROM; judge plan() | SKT14.1 | "The last eight bits are a CRC of the first 56 bits." | verified |
+| KT14.3 | All data, CRCs included, travel least significant bit first; so a 16-bit CRC goes low byte first | TASK framing; judge _rx/_tx, crc16_inv | SKT14.1, SKT14.3 | "All data is read and written least significant bit first." | verified (byte order inferred from it) |
+| KT14.4 | CRC-8 X^8+X^5+X^4+1, register cleared, LSB of the family code first, sent true (not inverted) | TASK Match ROM; judge crc8() | SKT14.1 | "The shift register bits are initialized to zero." | verified |
+| KT14.5 | ROM commands: Read ROM 33h, Match ROM 55h (64-bit number follows), Skip ROM CCh | TASK host interface | SKT14.1 | "Read ROM [33h]" / "Match ROM [55h]" / "Skip ROM [CCh]" | verified |
+| KT14.6 | Open-drain line with pull-up; idle high | TASK pins | SKT14.1 | "The idle state for the 1-Wire bus is high." | verified |
+| KT14.7 | Reset: tRSTL 480 us min, should be at most 960 us; tRSTH 480 us min | TASK timing; judge RSTL, RSTH | SKT14.1 table and note 11 | "should be restricted to a maximum of 960µs" | verified |
+| KT14.8 | Presence: tPDHIGH 15 to 60 us after the rise, tPDLOW 60 to 240 us | TASK timing (presence sample 60 to 75 us); judge PDH, PDL | SKT14.1 | "waits (tPDH, 15-60 µs at regular speed" | verified |
+| KT14.9 | Regular speed: tSLOT 60..120, tLOW1 1..15, tLOW0 60..120, tLOWR 1..15, tRDV 15, tRELEASE 0..45, tREC 5 us min | TASK timing; judge LOW_SHORT, LOW_LONG, SLOT, REC, HOLD | SKT14.1 AC table | "Recovery Time tREC 5" (table row) | verified |
+| KT14.10 | The device samples a write slot in a window 15 to 60 us after the falling edge | TASK timing; judge SAMPLE | SKT14.1 Fig. 11 | "DS2432 Sampling Window" (15 µs ... 60 µs) | verified |
+| KT14.11 | The master samples a read slot as close as possible to, without exceeding, tRDV (15 us) | TASK timing; judge HOLD 16 us | SKT14.1 note 8 | "as close as possible to the end time of the tRDV period" | verified |
+| KT14.12 | tREC min was 1 us in the 2005 sheet and became 5 us in revision 2/10 | TASK timing (5 us) | SKT14.1 revision history; SKT14.3 | "tRECMIN changed from 1µs to 5µs (regular" | verified (newer value used) |
+| KT14.13 | A line held low more than 120 us may reset devices | TASK timing (write-0 below 120) | SKT14.1 | "more than 120 µs (regular speed), one or more devices" | verified |
+| KT14.14 | Write Scratchpad 0Fh: TA1, TA2, then 8 data bytes; TA1 bits 2:0 forced to 0; target above 90h not executed; with the scratchpad full the master reads the inverted CRC-16 of command, TA1, TA2 and data | TASK commands; judge session() | SKT14.3 | "the master may send 16 read time slots and will receive the CRC" | verified |
+| KT14.15 | CRC-16 X^16+X^15+X^2+1, generator cleared first, always sent inverted | TASK commands; judge crc16_inv() | SKT14.3 CRC GENERATION | "the 16-bit CRC is always returned or sent in the complemented (inverted) form." | verified |
+| KT14.16 | E/S: bits 2:0 read 1, bits 3, 4, 6 read 1, bit 5 PF, bit 7 AA; a valid write clears PF and AA (E/S = 5Fh) | judge session(), messages() | SKT14.1 Fig. 6 | "Bits 3, 4 and 6 have no function; they always read 1." | verified |
+| KT14.17 | Read Scratchpad AAh: TA1, TA2, E/S, 8 data bytes, inverted CRC-16 of command, TA, E/S and data | TASK commands | SKT14.3 | "The master should read through the end of the scratchpad" | verified |
+| KT14.18 | Load First Secret 5Ah: TA1 TA2 E/S as authorization (scratchpad written at 0080h); 10 ms max; then alternating 1s and 0s until reset | TASK commands and waits | SKT14.3 | "The device-internal data transfer takes 10 ms maximum" | verified |
+| KT14.19 | Compute Next Secret 33h: TA1 TA2 (a page, 0000h to 007Fh); SHA-1 within 2.0 ms, then replacing the secret takes max 10 ms (12 ms used); scratchpad filled with AAh; then alternating pattern | TASK commands and waits | SKT14.3 | "within 2.0 ms compute a new secret" / "Replacing the secret takes maximum 10 ms." | verified (the sum of the two is the judge's reading) |
+| KT14.20 | Copy Scratchpad 55h: TA1 TA2 E/S, then the master's 160-bit MAC; master waits 10 ms; alternating pattern on success, all zeros on failure; the MAC needs the secret and SHA-1, possibly from a coprocessor | TASK commands; report (SHA-1) | SKT14.3 | "Now the master waits for 10 ms" / "use a DS1963S as a coprocessor" | verified |
+| KT14.21 | Read Authenticated Page A5h: TA1 TA2; data to the end of the page, FFh, inverted CRC-16; master waits 2.0 ms; 20-byte MAC, its inverted CRC-16; then alternating pattern | TASK commands and waits | SKT14.3 | "Immediately after the CRC is received the master waits for 2.0 ms" | verified |
+| KT14.22 | Read Memory F0h: TA1 TA2, then data from the target address up to 0097h, then 1s; the secret reads FFh | TASK commands; judge read() | SKT14.3 | "attempts to read the secret will result in FFh-bytes" | verified |
+| KT14.23 | Write Scratchpad CRC: one passage says TA1 as sent, another says TA1 with T2:T0 = 0 | TASK (the host sends T2:T0 = 0, so both agree) | SKT14.3 | "the CRC is calculated based on the actual target address sent" | verified (conflict avoided) |
+| KT14.24 | The DS2432's MAC algorithm (SHA-1 inputs, Tables 2 to 4) | not used: the judge's MACs are stand-ins | SKT14.3 | - | not used |
+| KT14.25 | DS2433 memory commands 0Fh, AAh, 55h, F0h; Write Scratchpad CRC only when the 32-byte scratchpad's ending offset is 1Fh; Read Scratchpad has no CRC | report (why the judge's bus holds a DS2432 only) | SKT14.2 | "if the ending offset is 11111b, the master may send 16 read time slots" | verified |
+
+### Decoder behaviour the sheet relies on (SKT14.4, pinned source)
+
+| id | behaviour | used at |
+|---|---|---|
+| KT14.D1 | onewire_link: a low of 480 us or more is a reset (more than 960 us: warning); below 120 us a slot, a 1 if shorter than 15 us, a warning if shorter than 1 us; 120 to 480 us is an error | TASK timing |
+| KT14.D2 | onewire_link: a presence pulse must start within 60 us of the rise (warning before 15 us) and last 60 to 240 us; no falling edge until 480 us after the reset's rise, and that 480 us point counts as a rise for the 1 us recovery check | TASK timing (485 us) |
+| KT14.D3 | onewire_link: a falling edge less than 60 us after the slot's falling edge is a warning ("Slot too short") and the bit is dropped | TASK timing |
+| KT14.D4 | onewire_network: after a reset, 8 bits of ROM command; 55h and 33h then take 64 bits of ROM (LSB first), CCh goes straight to bytes | TASK host interface |
+| KT14.D5 | ds243x: the ROM's low byte chooses the command names (33h DS2432, 23h DS2433); after Skip ROM the last family stays; fixed byte counts per command (Write Scratchpad 8 data + CRC, Read Authenticated Page 32 data, FFh, CRC, MAC, CRC); it checks the CRC-16s, not the MACs | judge ann_texts(); TASK (page-aligned A5h) |
+| KT14.D6 | sigrok-cli reads the VCD at the harness's resolution (10 ns for these runs), so a pulse exactly at a decoder threshold can land on either side | TASK timing (0.1 us and 1 us margins) |

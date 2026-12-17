@@ -108,7 +108,7 @@ one.
 | T11 | 31 | `max72xx` | `spi` | pass |  | tools/judges/test_judge_max72xx.py (10 tests) | 60 and 50 MHz; RTL 12 MHz | 23 / 23 | CLK 100 kHz (chip allows 10 MHz; the AD3's 1 MS/s sets it) | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T12 | 47 | `rfm12` | `spi` | pass |  | tools/judges/test_judge_rfm12.py (12 tests) | 60 and 50 MHz; RTL 250 kHz | 79 / 79 | SPI at slot speed (module needs 25 ns phases); radio 49.26 kbps (1.2 kbps at 250 kHz) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T13 | 42 | `onewire_network` | `onewire_link` | pass |  | tools/judges/test_judge_onewire_network.py (19 tests) | 60 and 50 MHz; RTL 4 MHz (standard speed) | 187 / 187 | 1-Wire standard speed (slots 85 us) and overdrive (slots 11 us) | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T14 | 18 | `ds243x` | `onewire_network` |  |  |  |  |  |  |  |  |  |
+| T14 | 18 | `ds243x` | `onewire_network` | pass |  | tools/judges/test_judge_ds243x.py (16 tests) | 60 and 50 MHz; RTL 4 MHz | 130 / 130 | 1-Wire regular speed (slots 70 us) | 25 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T15 | 41 | `nunchuk` | `i2c` |  |  |  |  |  |  |  |  |  |
 | T16 | 4 | `adf435x` | `spi` |  |  |  |  |  |  |  |  |  |
 | T17 | 55 | `st25r39xx_spi` | `spi` |  |  |  |  |  |  |  |  |  |
