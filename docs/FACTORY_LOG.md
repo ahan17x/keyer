@@ -476,6 +476,35 @@ blind); judging it at 256 words (the brief ties it to the 512-word core).
   judges with the decoders, 27 passed; `test_lineage`, 91 passed. Rule for this session from now: before any push, the
   whole `tools/` suite without the decoders, not just the new tests.
 
+### FB-015 2026-12-17 harness: two pinned decoders cannot start on libsigrokdecode 0.5.3
+
+- **Symptom:** the `pca9571` judge writer found that sigrok-cli 0.7.2
+  stops with `AttributeError: module 'sigrokdecode' has no attribute
+  'OUTPUT_LOGIC'` ("Failed to start decode session") for any stack that
+  holds `pca9571`. `tca6408a` (tier 2, T36) registers the same constant.
+- **Root cause:** the decoders at the pinned commit 71f4514 register
+  `srd.OUTPUT_LOGIC` (a logic output of the pins they drive), added to
+  libsigrokdecode after 0.5.3, which is the library sigrok-cli 0.7.2 runs
+  here and on the runners. The pin of decoders and library was never
+  checked for this pairing.
+- **Found by:** the T20 judge writer, 09:58 UTC.
+- **Decision:** a shim, not a fail with reason "judge". The constant is
+  used only for that logic output, which nothing reads (nothing stacks
+  above these decoders), so supplying it as `OUTPUT_PYTHON` leaves every
+  annotation as the pinned decoder makes it. Rejected: reason "judge" for
+  both protocols (it would count two protocols as unjudgeable because of
+  a version gap, not because the decoder cannot judge them); patching the
+  pinned files (they stay byte-identical to the pin); a newer
+  libsigrokdecode (none packaged for the runners).
+- **Fix and cover:** `proto_judge.decode` runs a stack holding a decoder
+  of `OUTPUT_LOGIC_SHIM` from a directory of links to every pinned
+  decoder, where those few are packages whose `pd.py` is the pinned file
+  (a link) and whose `__init__.py` adds only the constant.
+  `test_proto_judge.test_output_logic_decoders_start` starts both; with
+  the shim list emptied, the same decode raises `SigrokError` (checked by
+  hand, 10:05 UTC). The writer's own copy of the shim in its judge was
+  replaced by a call to `pj.decode`.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
