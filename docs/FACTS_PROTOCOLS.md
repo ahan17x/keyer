@@ -1810,3 +1810,50 @@ Not fetched: http://www.fastfieros.com/tech/vpw_communication_protocol.htm
 | K42.11 | The decoder: high is active; 1x SOF 164-244 us, 4x SOF 41-60 us; short 24-96, long 97-169 us; a frame ends after 240 us without an edge; the first edge is only a starting point; bytes after the fourth are data, the last is shown as `csum` and not verified; a frame with fewer than 5 bytes gets a "Short data phase" warning; mode byte (fourth byte) 0x01 raises a Python exception. | TASK.md decoder notes; judge `messages()` | SK42.4 lines 25-35, 165-200, 225-296; runs of this session | "# TODO Verify checksum's correctness?" | decoder behaviour, confirmed by runs on the judge's model (2026-12-16) |
 | K42.12 | Three frames captured on a vehicle and shown on the wiki end in the bytes the K42.8 CRC gives (88 15 10 01 -> c8; 88 1b 10 10 00 00 -> 46; 8a ea 10 20 8a 00 -> 10). | report (cross-check of the CRC) | SK42.5 | "sae_j1850_vpw-1: csum: c8" | verified (computed in this session) |
 | K42.13 | Header bytes (priority/type, target, source) and their meaning. | not used: the judge sends random bytes | SAE J1850/J2178 (not fetched); SK42.1 4.1.1 names them only | "message priority/type, message I.D. byte" | unverified (not needed) |
+
+## Order 43: `sdq` (TI SDQ single wire)
+
+All sources fetched 2026-12-16 into `fetch/` (PDFs converted with `pdftotext -layout`).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK43.1 | TI bq26100 datasheet, SLUS696C (rev. Feb 2019); the decoder's own reference | https://www.ti.com/lit/ds/symlink/bq26100.pdf | 5a0dd7c6c27e133d | fetched 2026-12-16 |
+| SK43.2 | TI BQ2022A datasheet, SLUS724F (rev. Jan 2022) | https://www.ti.com/lit/ds/symlink/bq2022a.pdf | 10b5db337979b6dc | fetched 2026-12-16 |
+| SK43.3 | TI bq2023 datasheet, SLUS480B (May 2001) | https://www.ti.com/lit/ds/symlink/bq2023.pdf | 29bfbc1668e0961d | fetched 2026-12-16 |
+| SK43.4 | sigrok `sdq` decoder, `decoders/sdq/pd.py` at libsigrokdecode 71f4514 (GitHub mirror; identical to the pinned cache) | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/sdq/pd.py | 989b34ad38396818 | fetched 2026-12-16 |
+| SK43.5 | sigrok `sdq` decoder, `decoders/sdq/__init__.py` at 71f4514 | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/sdq/__init__.py | a2782dae11fd59a8 | fetched 2026-12-16 |
+| SK43.6 | sigrok `common/srdhelper/mod.py` at 71f4514 (`bitpack`) | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/common/srdhelper/mod.py | 602b27901820a27a | fetched 2026-12-16 |
+
+(sigrok.org's own gitweb refused the fetch: "disabled because of misbehaving AI crawlers"; the GitHub mirror at the same commit was used, and `pd.py` is byte-identical to `~/.cache/keyer-sigrok/71f4514/sdq/pd.py`.)
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K43.1 | The host starts every bit (write or read) by pulling the line low. | TASK wire; judge `Slave._slot` | SK43.2 7.5.10 | "the host initiates each bit by driving the DATA bus low for the start period" | verified |
+| K43.2 | The line is open drain with a pull-up (5 kOhm in the bq2023's test conditions). | TASK wire (OD on uio4) | SK43.1 7.3.3; SK43.3 note 8 | "takes advantage of the pullup on the SDQ line"; "5-kΩ pullup on SDQ pin" | verified |
+| K43.3 | Reset low time tRSTL at least 480 us. | TASK; judge `RESET` | SK43.1 6.6 | "tRSTL Reset time – low 480 μs" | verified |
+| K43.4 | Reset low plus rise time under 960 us. | TASK; judge `RESET` (max, exclusive) | SK43.3 timing table | "t(RSTL) + t(R) < 960 µs" | verified |
+| K43.5 | Reset high time tRSTH at least 480 us (bq26100; bq2023 300 us). | TASK; judge `RSTH` | SK43.1 6.6; SK43.3 | "tRSTH Reset time – high 480" | verified |
+| K43.6 | Host write 1: low 1 to 13 us (bq26100; bq2022A and bq2023 allow 15). | TASK; judge `LOW1` | SK43.1 6.6 | "tLOW1 Host sends 1 1 13 μs" | verified |
+| K43.7 | Host write 0: low 60 to 120 us; the bq2022A may reset on a low over 120 us. | TASK; judge `LOW0` (110 for the decoder) | SK43.1 6.6; SK43.2 7.5.11 | "tLOW0 Host sends 0 60 120 μs"; "driven low for more than 120 μs, the BQ2022A may be reset" | verified |
+| K43.8 | Host read strobe tLOWR 1 to 13 us. | TASK; judge `LOW1` on read 1s | SK43.1 6.6; SK43.2 tRSTRB | "tLOWR Host read bit start 1 13 μs" | verified |
+| K43.9 | Bit window tSLOT 60 to 120 us (bq2022A "bit cycle time" tc 60 to 120 us). | TASK slot period; judge `PERIOD` | SK43.1 6.6; SK43.2 6.6 | "tSLOT Host bit window 60 120 μs" | verified |
+| K43.10 | Recovery time at least 1 us; 5 us for the bq2022A's memory commands. | TASK; judge `REC` = 5 | SK43.1 6.6; SK43.2 6.6 | "trec Recovery time 1 ... For memory command only 5" | verified |
+| K43.11 | Presence: slave waits 15 to 60 us after the reset's release, then low 60 to 240 us. | TASK presence window 60..75 us; judge `PRESENCE`, window models | SK43.1 6.6; SK43.2 tPPD, tPP | "tPDH Presence detect – high 15 60"; "tPDL Presence detect – low 60 240" | verified |
+| K43.12 | bq26100 read: data valid exactly 15 us after the host's fall, released 0 to 45 us later. | TASK sample window; judge `READ0` (58 us), `early_release` model | SK43.1 6.6 | "tRDV bq26100 data valid exactly 15 μs"; "tRELEASE ... 0 15 45 μs" | verified |
+| K43.13 | bq2022A write: data set up by 15 us, held at least 60 us (slave samples in between). | judge `WRITE_SAMPLE` = 30 us | SK43.2 6.6 | "tWDSU Write data setup tWSTRB 15"; "tWDH Write data hold 60" | verified |
+| K43.14 | bq2022A read: output data by 13 us after the fall, held at least 17 us. | TASK sample window 13..15 us; judge `late_drive` model | SK43.2 6.6 | "tODD Output data delay tRSTRB 13"; "tODHO Output data hold 17 60" | verified |
+| K43.15 | Bytes go least significant bit first. | TASK; judge model and expected bytes | SK43.1 7.5 (Figure 8 and table notes) | "with least significant bit first" | verified |
+| K43.16 | bq2023 read 0 release time at most 30 us. | report.md (decoder limit) | SK43.3 timing table | "t(REL) Read data release time ... 30 µs" | verified |
+| K43.17 | bq26100 bus is described as 5 kbit/s. | report.md (rate) | SK43.1 Description | "The 5-kbits/s SDQ bus interface reduces communications overhead" | verified |
+| K43.18 | bq2022A power-up best practice: a "hard" reset over 5 ms before the 480 us reset. | report.md (not used: the bq2023 limits reset to 960 us) | SK43.2 9 | "pulling down the SDQ line for >5 ms and then releasing the SDQ bus" | verified |
+| K43.19 | The decoder's one option is `bitrate`, default 98425; bit width = samplerate / bitrate. | TASK (`bitrate=10000`); judge `STACK` | SK43.4 | "{'id': 'bitrate', 'desc': 'Bit rate', 'default': 98425}" | verified |
+| K43.20 | The decoder reads each low pulse: over 1.2 bit widths a Break, over half a bit a 0, else a 1. | TASK; judge limits (110 us, presence 180 us) | SK43.4 `decode` | "break_threshold = self.bit_width * 1.2"; "elif delta > self.half_bit_width:" | verified (and measured: 49 us = 1, 51 us = 0, 119 us = 0, 121 us = Break) |
+| K43.21 | The decoder packs 8 bits LSB first; a Break clears a partial byte. | TASK; judge expected tokens | SK43.4 `handle_bit`, `handle_break`; SK43.6 `bitpack` | "return sum([b << i for i, b in enumerate(bits)])" | verified |
+| K43.22 | The decoder waits for the line high, then measures falling-to-rising only; it has no error or warning annotation. | TASK (stray lows); judge (bit count instead of warnings) | SK43.4 | "Wait until the line is high before inspecting input data." | verified |
+| K43.23 | The decoder cites the bq26100 datasheet as its reference. | facts (SK43.1 is the decoder's reference) | SK43.5 | "See https://www.ti.com/lit/ds/symlink/bq26100.pdf for details." | verified |
+
+No fact used is unverified.
