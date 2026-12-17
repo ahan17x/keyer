@@ -2674,3 +2674,53 @@ software) were not needed: the data sheets state the CRCs and the timing.
 | KT14.D4 | onewire_network: after a reset, 8 bits of ROM command; 55h and 33h then take 64 bits of ROM (LSB first), CCh goes straight to bytes | TASK host interface |
 | KT14.D5 | ds243x: the ROM's low byte chooses the command names (33h DS2432, 23h DS2433); after Skip ROM the last family stays; fixed byte counts per command (Write Scratchpad 8 data + CRC, Read Authenticated Page 32 data, FFh, CRC, MAC, CRC); it checks the CRC-16s, not the MACs | judge ann_texts(); TASK (page-aligned A5h) |
 | KT14.D6 | sigrok-cli reads the VCD at the harness's resolution (10 ns for these runs), so a pulse exactly at a decoder threshold can land on either side | TASK timing (0.1 us and 1 us margins) |
+
+## Tier 2 order T15: `nunchuk` (Wii Nunchuk over i2c)
+
+Nintendo never published the Nunchuk's protocol. The device facts rest on
+hobbyist reverse engineering (WiiBrew, todbot) and are marked `hobbyist`:
+they are not verified against a primary source, and for what the judge
+checks, sigrok's decoder at the pinned commit is the primary source (it
+defines what `nunchuk` expects). The bus facts come from NXP's I2C-bus
+specification, which is primary.
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKT15.1 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021 (PDF) | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f…` (byte-identical to repo FACTS S8) | cited as FACTS S8's copy: the judge writer's own fetch on 2026-12-17 got it with a browser user agent after plain curl got a 404, which the factory now forbids (FACTORY template), so that fetch is not relied on |
+| SKT15.2 | WiiBrew, "Wiimote/Extension Controllers/Nunchuck" (hobbyist wiki; cited by the decoder) | <http://wiibrew.org/wiki/Wiimote/Extension_Controllers/Nunchuck> | `4fda9ca4…` | fetched 2026-12-17 |
+| SKT15.3 | WiiBrew, "Wiimote/Extension Controllers" (hobbyist wiki) | <https://wiibrew.org/wiki/Wiimote/Extension_Controllers> | `47c841ac…` | fetched 2026-12-17 |
+| SKT15.4 | todbot blog, "WiiChuck: Wii Nunchuck Adapter Available", 2008-02-18 (hobbyist; cited by the decoder) | <https://todbot.com/blog/2008/02/18/wiichuck-wii-nunchuck-adapter-available/> | `58220c55…` | fetched 2026-12-17 |
+| SKT15.5 | SparkFun product 9281 (cited by the decoder) | <https://www.sparkfun.com/products/9281> | `4140371d…` (a 404 page) | fetched 2026-12-17; page gone, not used |
+| SKT15.6 | sigrok libsigrokdecode `nunchuk/pd.py` at commit 71f4514 | local `~/.cache/keyer-sigrok/71f4514/nunchuk/pd.py` | `61144916…` | read 2026-12-17 |
+| SKT15.7 | sigrok libsigrokdecode `i2c/pd.py` at commit 71f4514 | local `~/.cache/keyer-sigrok/71f4514/i2c/pd.py` | `b6899137…` | read 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT15.1 | The Nunchuk is an I2C target at 7-bit address 0x52 | TASK role; judge `ADDR` | SKT15.3 | "the 7-bit I2C address is 0x52" | hobbyist |
+| KT15.2 | Report: 6 bytes, SX, SY, AX[9:2], AY[9:2], AZ[9:2], then AZ[1:0] AY[1:0] AX[1:0] BC BZ (bits 7..0) | TASK host interface; judge `expect_read` | SKT15.2; SKT15.6 `handle_reg_0x00`..`0x05` | "The Nunchuk reports its information as 6 bytes of data" | hobbyist; layout verified in the decoder |
+| KT15.3 | The Wii Remote talks to extensions at 400 kHz Fast-mode I2C | TASK rate; judge `FAST` | SKT15.3 | "The peripheral Protocol is 400kHz \"fast\" I2C, with slave address 0x52" | hobbyist |
+| KT15.4 | BC and BZ are 0 when the button is pressed | TASK; judge `expect_read` | SKT15.2; SKT15.6 | "BC and BZ are the state of the C and Z buttons (0=pressed)" | hobbyist; verified in the decoder |
+| KT15.5 | sigrok accepts exactly the write 0x40 0x00 as the init; any other write to the target is a warning | TASK traffic; judge `INIT`, decode runs | SKT15.6 `output_init_seq` | "Unknown init sequence (expected: 0x40 0x00)" | verified (decoder) |
+| KT15.6 | The old init (0x00 to register 0x40) leaves the report encrypted; the decoder does not decrypt | TASK host interface (bytes sent as given) | SKT15.3; SKT15.6 | "With this method you must decrypt the extension bytes to read them." | hobbyist |
+| KT15.7 | The newer init writes 0x55 to register 0xF0, then 0x00 to 0xFB | TASK timing run | SKT15.3; SKT15.2 | "writing 0x55 to 0x(4)A400F0, then writing 0x00 to 0x(4)A400FB" | hobbyist |
+| KT15.8 | Hosts write 0x00 before reading 6 bytes; sigrok warns on that one-byte write | TASK traffic (timing run only) | SKT15.2; SKT15.6 | "Init sequence was %d bytes long (2 expected)" | hobbyist; warning verified |
+| KT15.9 | The decoder's register counter is not reset at STOP (`reg = 0` then `reg += 1`), so only the first read after the decoder starts is labelled SX..BZ | judge `decode_all` (one decode per transaction); report | SKT15.6 `handle_reg_0x05`, `decode` | "self.reg = 0x00" | verified (decoder, and on the judge's waveform) |
+| KT15.10 | The decoder does not check the target address: any read or write enters its state machine | TASK traffic (other addresses only in the timing run) | SKT15.6 `decode` | "elif cmd == 'ADDRESS WRITE':" | verified (decoder) |
+| KT15.11 | START: SDA falls while SCL is high; STOP: SDA rises while SCL is high | TASK lower layer; judge `build`, `split` | SKT15.1 3.1.4; SKT15.7 | "A HIGH to LOW transition on the SDA line while SCL is HIGH" | verified |
+| KT15.12 | SDA is stable while SCL is high and changes only while SCL is low | TASK timing rule 1 | SKT15.1 3.1.3 | "can only change when the clock signal on the SCL line is LOW" | verified |
+| KT15.13 | Bytes are 8 bits, most significant bit first, each followed by an acknowledge bit | TASK lower layer | SKT15.1 3.1.5 | "Data is transferred with the Most Significant Bit (MSB) first" | verified |
+| KT15.14 | ACK: the receiver pulls SDA low through the ninth clock; SDA high is NACK; a controller-receiver NACKs the last byte | TASK lower layer | SKT15.1 3.1.6 | "When SDA remains HIGH during this ninth clock pulse" | verified |
+| KT15.15 | First byte: 7-bit address then R/W, 0 = write, 1 = read | TASK lower layer | SKT15.1 3.1.10 | "This address is seven bits long followed by an eighth bit" | verified |
+| KT15.16 | With no target at the address nobody acknowledges | TASK rule (other addresses) | SKT15.1 3.1.6 | "No receiver is present on the bus with the transmitted address" | verified |
+| KT15.17 | Lines are open drain with pull-ups (wired AND), high when the bus is free | TASK pins | SKT15.1 3.1.1 | "must have an open-drain or open-collector to perform the wired-AND function" | verified |
+| KT15.18 | Fast-mode minimums: fSCL 0-400 kHz, tLOW 1.3 us, tHIGH 0.6 us, tHD;STA 0.6 us, tSU;STO 0.6 us, tBUF 1.3 us, tSU;DAT 100 ns, tHD;DAT 0 | TASK rate; judge `FAST` | SKT15.1 Table 11 | "tLOW LOW period of the SCL clock 4.7 - 1.3" | verified |
+| KT15.19 | Data valid time tVD;DAT and tVD;ACK, SCL low to SDA output: at most 0.9 us (Fast-mode), 3.45 us (Standard-mode) | TASK timing rule 1; judge `timing_faults` | SKT15.1 Table 11 and notes 10, 11 | "time for data signal from SCL LOW to SDA output" | verified |
+| KT15.20 | Standard-mode minimums: fSCL 0-100 kHz, tLOW 4.7 us, tHIGH 4.0 us, tHD;STA 4.0 us, tSU;STO 4.0 us, tBUF 4.7 us | TASK RTL/bench run; judge `STD` | SKT15.1 Table 11 | "fSCL SCL clock frequency 0 100" | verified |
+| KT15.21 | Any device may run at a lower bus speed; Fast-mode devices work in 0-100 kbit/s systems | TASK (the RTL/bench run at 100 kHz) | SKT15.1 section 5 | "any device may be operated at a lower bus speed" | verified |
+| KT15.22 | A target may hold SCL low (clock stretching) | TASK (not used: the judge's controller does not wait) | SKT15.1 3.1.5 | "it can hold the clock line SCL LOW" | verified |
+| KT15.23 | sigrok's i2c samples SDA on SCL rising and shows the address shifted ("Address read: 52") | judge `expect_read`, `expect_init` | SKT15.7 `decode`, option `address_format` default `shifted` | "Wait for a data bit: SCL = rising." | verified (decoder) |
+| KT15.24 | The Wii Remote's expansion port is an I2C connection | report (context) | SKT15.4 | "the expansion port on the bottom of the Wii remote is an I2C" | hobbyist |
