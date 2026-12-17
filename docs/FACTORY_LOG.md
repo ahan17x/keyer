@@ -167,6 +167,25 @@ history, with the same id.
 Rejected: rebasing (the reasons above); squash merges (the
 one-commit-per-protocol history would be lost).
 
+### F-009 2026-12-17 Claude (firmware session): tier 2's pool, draw and prediction
+
+Tier 2 (the brief's "sigrok's stacked decoders", counted separately) gets
+the same treatment as the pool: catalogue.md section 6 fixes its pool,
+beacon round, order algorithm, rules and prediction, and is pushed at
+least an hour before the round (34894612, 2026-12-17 06:00 UTC). The pool
+is heldout.md section 1.3's 63 stacked decoders less three with nothing
+to implement (`i2cdemux`, `i2cfilter`, `ook_vis`): 60. Each writer writes
+its own lower layer, since it does not see fw/.
+
+Rejected: the order from round 34880212's value (already public, so the
+tier 2 rules would have been written knowing the order); alphabetical or
+hand-picked order (the brief's names, MIDI first, are examples of what
+the tier holds, not an order, and a chosen order lets the easy ones go
+first); counting `i2cdemux`, `i2cfilter` and `ook_vis` (they route or
+redraw another decoder's output; heldout.md rule 5 left out the
+wire-level equivalents); reusing tier 1 firmware for the lower layer (the
+writer is blind to fw/, as in the pool).
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
