@@ -75,6 +75,18 @@ class Adapt:
         self.f(self.rec)
 
 
+class _LineageOff:
+    """A Lockstep model that clears tb.v's lineage_on on its first cycle."""
+
+    def __init__(self, dut):
+        self.dut, self.done = dut, False
+
+    def on_cycle(self, m):
+        if not self.done and hasattr(self.dut, "lineage_on"):
+            self.dut.lineage_on.value = 0
+            self.done = True
+
+
 def _make(modname):
     async def run(dut):
         mod = importlib.import_module(modname)
@@ -87,6 +99,11 @@ def _make(modname):
         used = max(i for i, w in enumerate(words) if w) + 1
         rec = Recorder(case["clk_hz"])
         models = [rec] + [Adapt(f, rec) for f in case["models"]]
+        if case.get("max_words", 256) > 256:
+            # a program past word 255 leaves the lineage constraint (tb.v,
+            # SEMANTICS 17): keyer-s0's tile beside tile 0 wraps at 256 words.
+            # As test.py's lineage_off(), but after start() has turned it on.
+            models.insert(0, _LineageOff(dut))
         await lockstep_firmware(dut, words[:used], case["cycles"], models=models,
                                 inbox0=case["inbox"])
         assert rec.t0 is not None, "the firmware never started"

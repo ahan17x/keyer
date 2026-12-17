@@ -1948,3 +1948,71 @@ MODE 1 (Keyer makes the start itself): start low 0.9 to 1.1 ms (inside
 K45.2's 0.8 to 20 ms, around its typical 1 ms) after 1.0 to 1.5 ms of
 released line; the checksum byte in the outbox after each answer; the
 judge's host waits 0.5 to 2 ms between readings instead of K45.11's 2 s.
+
+## Brief item 4: `usb_hid_keyboard` (USB low-speed HID boot keyboard)
+
+Copies are in `fetch/` (fetched 2026-12-16 with curl). The USB 2.0
+specification was **not** downloaded: its page on usb.org loads a script
+(`omnia_file_agreement_popup/js/script.js`) that puts up "LEGAL TERMS AND
+DISCLAIMER" with "I agree to the above-stated legal terms and disclaimer on
+behalf of myself ..." in front of the download, a click-through. Following
+the brief, the USB facts below come from the repository's checked rows
+(`docs/FACTS.md` U1 to U24, source S1 there) and are marked so; USB rules
+that no repository row covers are `unverified` (from memory of USB 2.0
+chapters 8 and 9) and TASK.md says so where it uses them. The HID pages on
+usb.org load no such script and were fetched.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKH.1 | USB 2.0 specification, document-library page only (the zip is behind the click-through above) | https://www.usb.org/document-library/usb-20-specification | page `01ecda43b3041e3a` | fetched 2026-12-16 (page); zip not fetched |
+| SKH.2 | Device Class Definition for HID 1.11 (`hid1_11.pdf`), and its page | https://www.usb.org/sites/default/files/hid1_11.pdf, page https://www.usb.org/document-library/device-class-definition-hid-111 | pdf `206272dacaf01ff3`, page `f1fd9a5781af1e2c` | fetched 2026-12-16 |
+| SKH.3 | HID Usage Tables 1.7 (`hut1_7.pdf`; the 1.6 page URL now redirects to 1.7) | https://usb.org/sites/default/files/hut1_7.pdf, page https://www.usb.org/document-library/hid-usage-tables-17 | pdf `65e85bd8cb146a7e`, page `f76bd6bb08f8c60b` | fetched 2026-12-16 |
+| SKH.4 | pid.codes, 1209/0001 Test PID | https://pid.codes/1209/0001/ | `39860d0493a9aa47` | fetched 2026-12-16 |
+| SKH.5 | sigrok decoders at the pinned commit 71f4514 (`usb_signalling`, `usb_packet`, `usb_request`), read in full | local `~/.cache/keyer-sigrok/71f4514/` (fetched by `scripts/sigrok_decoders.sh`) | `usb_signalling/pd.py` `cbc8f741c57644eb`, `__init__.py` `12050b5a7ff07490`, `usb_packet/pd.py` `308303361b7f4d69`, `usb_request/pd.py` `d0c5866266d05d85` | local copy, read 2026-12-16 |
+| SKH.6 | The repository's `docs/FACTS.md`, rows U1 to U24 and M50 (their source S1 is the USB 2.0 zip `usb_20_20250603.zip`, sha256 `5fe9c53c…b3692`) | repository | - | rows read 2026-12-16; S1 not refetched (click-through) |
+
+### Facts
+
+Status: `verified` = quoted from a copy fetched here; `repo` = taken from
+the repository's verified row named (S1, not refetched here because of the
+click-through); `unverified` = no fetched primary source.
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KH.1 | Low-speed bit rate 1.5 Mbit/s, a low-speed function's tolerance 1.5 % | TASK.md pins; judge `BIT_RATE`, host model `RATE_TOL` | SKH.6 U1 (S1 7.1.11, Table 7-10) | "(TLDRATE) is 1.50 Mb/s ±1.5% (15,000 ppm)" | repo |
+| KH.2 | SYNC is KJKJKJKK; NRZI (0 = change of level); a 0 stuffed after six 1s, also before EOP; LSB first | TASK.md bus; `decode_runs`, `uh.encode` | SKH.6 U2, U4, U5 (S1 7.1.8 to 7.1.10) | "A zero is inserted after every six consecutive ones" | repo |
+| KH.3 | EOP is SE0 for two bit times then J for one; a low-speed sender's SE0 is 1.25 to 1.50 us | TASK.md bus and timing; host model `EOP_MIN/MAX` | SKH.6 U6, U7 (S1 7.1.7.4.1, 7.1.13.2.1) | "SE0 for EOP width must be between 1.25 µs and 1.50 µs" | repo |
+| KH.4 | A device answers at least 2 bit times after the host's EOP (SE0-to-J to J-to-K) and within 6.5 (detachable cable) or 7.5 (captive cable; low speed has one) | TASK.md timing; host model `RESP_MIN`, `RESP_MAX` = 6.5 | SKH.6 U8, U9 (S1 7.1.18.1, 7.1.6.1) | "(TRSPIPD2) must be less than 7.5 bit times" | repo; the judge keeps 6.5 as margin |
+| KH.5 | The host waits at least 18 bit times for an answer; leaves at least 2 bit times between its packets; answers a device within 7.5 | TASK.md host pattern; host model `TIMEOUT`, `gap_bits` | SKH.6 U10, U11, U12 (S1 7.1.18.1, 7.1.19.1) | "host will wait at least 18 bit times" | repo |
+| KH.6 | A device may treat SE0 longer than 2.5 us as a reset; a host drives reset for at least 10 ms | TASK.md host pattern (the judge's reset is 100 us); `DevModel` | SKH.6 U13 (S1 7.1.7.5) | "for more than 2.5 µs (TDETRST) may treat that signal as a reset" | repo |
+| KH.7 | Low speed: the 1.5 kohm pull-up is on D-; idle J is D- high, D+ low (K the reverse, SE0 both low); a keep-alive is a bare low-speed EOP, at least one per 1 ms frame; sigrok's usb_signalling maps low speed the same way | TASK.md pins; `PULLUPS`, host model levels, `STACK` | SKH.6 U14, M50 (S1 7.1, 7.1.7.6); SKH.5 `usb_signalling/__init__.py` | "Low-speed: The state where DP=1,DM=0 is K, the state DP=0,DM=1 is J." | repo (USB); verified (sigrok) |
+| KH.8 | CRC-5 (x^5+x^2+1) on token fields, CRC-16 (x^16+x^15+x^2+1) on data, both seeded with ones and sent inverted | TASK.md bus; `uh.crc5`, `uh.crc16` | SKH.6 U15, U16 (S1 8.3.5) | "seeded with an all-ones pattern" | repo |
+| KH.9 | PIDs: low nibble the type, high nibble its complement; DATA0 C3, DATA1 4B, ACK D2, NAK 5A, STALL 1E, SETUP 2D, IN 69, OUT E1 (as bytes on the wire, LSB first) | TASK.md bus | SKH.6 U19 (S1 8.3.1, Table 8-1) | "performing a one's complement of the packet type field" | repo |
+| KH.10 | Low speed: control endpoints carry at most 8 bytes; interrupt endpoints 0 to 8 bytes, interval 10 to 255 ms | TASK.md descriptors (EP0 8, EP1 8 bytes 10 ms) | SKH.6 U20 (S1 5.5.3, 5.7.3, 5.7.4) | "for low-speed devices, it is 8 bytes" | repo |
+| KH.11 | SET_ADDRESS takes effect after its status stage | TASK.md step 2; `DevModel._in` | SKH.6 U23 (S1 9.4.6) | "does not change its device address until after the Status stage" | repo |
+| KH.12 | A low-speed function's source jitter: 95 ns to the next transition (TUDJ1) | TASK.md timing; `JITTER_NS` | SKH.6 U24 (S1 Table 7-10) | Table 7-10 row `TUDJ1` (-95 to 95 ns) | repo |
+| KH.13 | VID 0x1209, PID 0x0001 is reserved for private testing and must not be used on anything distributed | TASK.md descriptors; `DEVICE` | SKH.4 | "This PID is reserved for use in private testing." | verified |
+| KH.14 | HID class requests: GET_REPORT 0x01, GET_IDLE 0x02, GET_PROTOCOL 0x03, SET_REPORT 0x09, SET_IDLE 0x0A, SET_PROTOCOL 0x0B; GET_REPORT is mandatory; the protocol requests are for boot devices | TASK.md steps 6 to 10; `SET_IDLE` ... `GET_REPORT_IN` | SKH.2 7.2 | "This request is mandatory and must be supported by all devices." | verified |
+| KH.15 | Get_ requests have bmRequestType 10100001, Set_ requests 00100001; GET/SET_REPORT's wValue is report type (1 input, 2 output) high, report ID low; wIndex is the interface | TASK.md steps 9, 10 | SKH.2 7.2.1, 7.2.2 | "The wValue field specifies the Report Type in the high byte" | verified |
+| KH.16 | SET_IDLE with duration 0 (upper byte of wValue): the endpoint NAKs polls while the report is unchanged and reports only on a change | TASK.md step 6, endpoint 1 | SKH.2 7.2.4 | "NAK any polls on an interrupt in endpoint while its current report remains unchanged" | verified |
+| KH.17 | GET_PROTOCOL returns 1 byte, 0 = boot, 1 = report; devices start in report protocol; SET_PROTOCOL's wValue selects (0 = boot) | TASK.md step 8 | SKH.2 7.2.5, 7.2.6 | "When initialized, all devices default to report protocol." | verified |
+| KH.18 | Boot keyboard input report: 8 bytes, modifier byte, reserved byte, six keycodes; output report 1 byte, bits 0 to 4 NUM, CAPS, SCROLL LOCK, COMPOSE, KANA | TASK.md host interface; `report_of` | SKH.2 Appendix B.1 | "The following table represents the keyboard input report (8 bytes)." | verified |
+| KH.19 | Interface class 3 (HID), subclass 1 (boot interface), protocol 1 (keyboard) | TASK.md configuration | SKH.2 4.2, 4.3, E.3 | "1 Boot Interface Subclass" (subclass codes table) | verified |
+| KH.20 | HID descriptor: 9 bytes, type 0x21, bcdHID, country code, number of class descriptors, type 0x22 (report) and its length | TASK.md configuration | SKH.2 6.2.1, 7.1 (class descriptor types), E.4 | "0x21 HID" / "0x22 Report" (class descriptor types table) | verified |
+| KH.21 | The keyboard report descriptor of E.6, 63 (0x3F) bytes, with the boot report's layout and the 5 LED outputs | TASK.md report descriptor; `REPORT_DESC` | SKH.2 E.6, E.4 (`wDescriptorLength` 0x3F) | "E.6 Report Descriptor (Keyboard)" (bytes as listed there) | verified (bytes copied from the PDF, length counted) |
+| KH.22 | GET_DESCRIPTOR(configuration) returns configuration, interface, HID and endpoint descriptors in that order, not the report descriptor | TASK.md configuration | SKH.2 F.3 | "It shall not return the HID Report descriptor." | verified |
+| KH.23 | Layouts: device descriptor 18 bytes (type 0x01, bMaxPacketSize0 at offset 7, VID, PID, ...), configuration 9 (type 0x02, wTotalLength includes the HID descriptor), interface 9 (type 0x04), endpoint 7 (type 0x05, 0x81 = EP1 IN, attributes 3 = interrupt, interval in ms) | TASK.md descriptors | SKH.2 E.1, E.2, E.3, E.5 | "Maximum packet size for endpoint zero (only 8, 16, 32, or 64 are valid)." | verified |
+| KH.24 | GET_DESCRIPTOR is request 0x06; for a HID class descriptor bmRequestType is 10000001 and wIndex the interface | TASK.md step 7 | SKH.2 7.1.1 | "GET_DESCRIPTOR (0x06)" | verified |
+| KH.25 | A boot keyboard shall support Set_Idle and Set_Protocol; a boot host issues Set_Protocol after configuring the keyboard | TASK.md steps 6, 8 | SKH.2 F.3, F.4 | "The Boot Keyboard shall support the Set_Idle request." | verified |
+| KH.26 | Keyboard/Keypad page 0x07: 0x04 is "a and A", 0x65 "Keyboard Application", 0xE0 to 0xE7 the modifiers (LeftControl to Right GUI) | TASK.md judge (random keycodes 04 to 65); `events_of` | SKH.3 section 10 | "04 Keyboard a and A" / "E0 Keyboard LeftControl" | verified |
+| KH.27 | sigrok's usb_request prints each control transfer as `SETUP in:`/`SETUP out: [ setup ][ data ] : handshake`, each interrupt transfer as `BULK in: [ data ] : ACK` (NAKed polls before it join it); a STALLed control transfer is printed when the next SETUP comes; out-of-sequence packets go to an `errors` row; usb_packet flags SYNC, CRC5, CRC16 errors and short packets; usb_signalling flags bit-stuff and EOP errors | judge `decoded`, `sigrok_expected` | SKH.5 `usb_request/pd.py`, `usb_packet/pd.py`, `usb_signalling/pd.py` | "Handle protocol STALLs, condition lasts until next SETUP transfer (8.5.3.4)" | verified (read, and run on the judge's own waveform) |
+| KH.28 | Configuration `bmAttributes` bit 7 is reserved and set to one (0x80 = bus powered); `bMaxPower` is in 2 mA units (0x32 = 100 mA) | TASK.md configuration | SKH.6 U21 (S1 9.6.3); SKH.2 E.2 | "Expressed in 2 mA units (i.e., 50 = 100 mA)" | repo / verified (E.2 says the same) |
+| KH.29 | Control transfers: SETUP's data packet is DATA0; the data stage starts with DATA1 and alternates, a short packet or wLength ends it, and the device returns at most wLength bytes; the status stage is a zero-length DATA1 the other way | TASK.md requests; host model `_control`, judge `_control_out` | USB 2.0 8.5.3, 9.3.5 (not fetched) | - | unverified |
+| KH.30 | A device ACKs every good SETUP; an unsupported request is a request error, answered with STALL; a low-/full-speed-only device answers GET_DESCRIPTOR(DEVICE_QUALIFIER, type 6) with a request error | TASK.md step 4 | USB 2.0 8.4.5, 9.2.7, 9.6.2 (not fetched) | - | unverified |
+| KH.31 | A device does not answer a packet with a PID check, CRC-5 or CRC-16 error; the host retries | TASK.md bus; `test_usb_hid_keyboard_errors` | USB 2.0 8.7 (not fetched) | - | unverified (the host model already does this) |
+| KH.32 | Data toggle: the device flips its PID only when the host ACKs; after a lost ACK it sends the same data with the same PID; SET_CONFIGURATION sets endpoint toggles to DATA0 | TASK.md endpoint 1; `test_usb_hid_keyboard_errors` | USB 2.0 8.6.4, 9.1.1.5 (not fetched); the host model cites 8.6.4 | - | unverified |
+| KH.33 | After a bus reset the device is in the Default state and answers at address 0 | TASK.md step 12 | USB 2.0 9.1.1.3, 9.4.6 (not fetched) | - | unverified |
+| KH.34 | Standard request codes SET_ADDRESS 5, SET_CONFIGURATION 9; descriptor type DEVICE_QUALIFIER 6; bcdUSB 0x0200 for USB 2.0 | TASK.md steps 2 to 5, device descriptor | USB 2.0 Tables 9-4, 9-5, 9-8 (not fetched); the host model uses 5 and 9 | - | unverified |
+| KH.35 | USB gives a device 10 ms after reset (TRSTRCY) and 2 ms after SET_ADDRESS (TDSETADDR) | TASK.md host pattern (the judge gives 200 us and 20 bit times) | USB 2.0 7.1.7.5, 9.2.6.3 (not fetched); the host model's comment says 2 ms | - | unverified |

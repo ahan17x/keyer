@@ -80,6 +80,12 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 44 | 22 | `microwire` | pass |  | tools/judges/test_judge_microwire.py (12 tests) | 60 and 50 MHz (RTL 60 MHz) | 199 / 199 | SK 250 kHz (2 us phases) | 15 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 45 | 1 | `am230x` | pass |  | tools/judges/test_judge_am230x.py (17 tests) | 60 and 50 MHz; timing also 2 MHz; RTL 2 MHz | 70 / 70 | bits of 50 us low and 27 or 70 us released (about 10 to 8 kbit/s) | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 
+## Brief item 4: the USB HID keyboard (keyer-s1's 512-word tile 0)
+
+| Protocol | Status | Judge | Clock | Words | Rate | Runs | Hand-ins | Tag |
+|---|---|---|---|---|---|---|---|---|
+| `usb_hid_keyboard` (sigrok `usb_signalling`, `usb_packet`, `usb_request`) | pass | tools/judges/test_judge_usb_hid_keyboard.py (13 tests) | 60 and 50 MHz (RTL 60 MHz) | 495 / 495 of 512 | USB low speed, 1.5 Mbit/s (40 and 33 cycles a bit) | 14 | 1 | keyer-s1 (tile 0, 512 words): ISS and RTL |
+
 ## Tier 2: sigrok's stacked decoders (counted separately)
 
 Not started.
