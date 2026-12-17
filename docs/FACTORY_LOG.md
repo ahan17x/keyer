@@ -270,6 +270,28 @@ one-commit-per-protocol history would be lost).
   recorded. Judge writers' template: a check that measures from "the
   last edge" must say what happens before the first one.
 
+### FB-007 2026-12-17 process: seven_segment committed with a waived LATE that CI refuses
+
+- **Symptom:** fw's `check` on ecaf8df failed (run 49926455495, 00:22
+  UTC): `tools/test_keytiming.py::test_firmware_has_no_timing_fault`
+  for `fw/seven_segment.s` at its own CLK_HZ, 50 and 60 MHz. The
+  `--check-timing` output had `LATE (waived) line 109 (waitd 0)`, and the
+  test refuses any LATE, UNBOUNDED or LIMIT line, waived or not.
+- **Root cause:** two gaps in the session's process. The writer's
+  instructions said "0 faults" and never named the repository's stricter
+  rule (no LATE even waived; waived WAITS lines are allowed). And the
+  session committed protocols after the judge and the RTL run without
+  running `tools/test_keytiming.py`; with every fw `check` cancelled by
+  the next push (fixed at 23:00, see the worklog), no check after
+  a73346d had run it on orders 12 to 21.
+- **Found by:** the first fw `check` allowed to finish.
+- **Covered by:** `test_keytiming.py` was run locally on all of `fw/`:
+  only `seven_segment.s` fails. Its writer was told only that check and
+  hands in again (hand-in 1 passed the judge; both results are logged).
+  From now on the writer's instructions name the rule, and each
+  protocol's commit runs `pytest tools/test_keytiming.py -k <id>` first.
+  fw is not pushed until the check passes locally.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
