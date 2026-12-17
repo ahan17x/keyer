@@ -1561,3 +1561,33 @@ is as primary as this protocol gets.
 | K36.16 | The wiki says the decoder's default Manchester is IEEE 802.3; on a test waveform the decoder reads high-then-low as 1, the opposite of SK36.4's convention and the same as K36.2 | report doubts; judge follows the tested behaviour | SK36.3; SK36.4 p.3 | "The default here is IEEE 802.3" | contradicted by test (judge `test_ook_selfcheck_model`) |
 | K36.17 | SK36.4's convention: a 1 is a low-to-high mid-bit transition | report doubts only | SK36.4 p.3 | "A logical “1” is defined as a mid-point transition from low to high" | verified; not used for the frame |
 | K36.18 | At end of frame the decoder guesses a final half-bit "buried in the timeout pulse" and may add one bit | TASK.md decoder; judge `same` | SK36.0 `decode_manchester_sim` | "Assume final half bit buried in timeout pulse." | verified by test: one extra '1' after frames whose last bit is 0 |
+
+## Order 37: `xy2-100` (XY2-100 galvo interface)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK37.1 | Newson Engineering, "rhothor X7 I/O configuration: XY2-100", technical datasheet, revision 0703 (2 pages; the reference the sigrok decoder's `__init__.py` names) | http://www.newson.be/doc.php?id=XY2-100 | e91ca63f2cce4d7e | fetched 2026-12-16 (`fetch/newson_xy2-100.pdf`) |
+| SK37.2 | Novanta, "ScanMaster Controller Hardware Reference Manual", 1040-0011 revision M, appendix F "XY2-100 Protocol Interface" (pp. 85 to 88) | https://novanta.com/precision-manufacturing/wp-content/uploads/sites/28/2026/07/ScanMaster-Controller-Hardware-Reference-Manual.pdf | cb47c703017c655b | fetched 2026-12-16 (`fetch/smc_hw_ref.pdf`) |
+| SK37.3 | sigrok libsigrokdecode, decoder `xy2-100` (`pd.py`, `__init__.py`) at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/xy2-100/ (pinned copy, not fetched with curl) | pd.py 595ac537deebae0e | read 2026-12-16 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K37.1 | A frame (word) is 20 bits | TASK frame; judge `BITS` | SK37.1 | "a serial interface using 20-bit words, sent with a speed of 2 Mbit/s" | verified |
+| K37.2 | The clock is 2 MHz (nominal); one bit per clock period | TASK rate; judge `XY_HZ` | SK37.1, SK37.2 | "The clock signal runs at a frequency of 2 MHz." / "Its nominal frequency is 2MHz." | verified |
+| K37.3 | Word: 3 control bits C2..C0, 16 position bits D15..D0 MSB first, unsigned (offset binary), last bit even parity | TASK frame; judge `word_bits` | SK37.1, SK37.2 | "one 16-bit position word (unsigned, MSB first), and a parity bit (even parity)" | verified |
+| K37.4 | Control code 001 means a 16-bit position follows | TASK frame | SK37.1, SK37.2 | "001 16-bit position data follows" | verified |
+| K37.5 | SYNC is high for the first 19 bits and low for the parity bit, once per frame | TASK SYNC; judge SYNC check | SK37.1, SK37.2 | "It remains high for 19 bits and goes low when the parity can be sent." | verified |
+| K37.6 | Data changes when the clock goes high and is sampled when it goes low; setup 50 ns; hold 100 ns (SK37.1) or 50 ns (SK37.2): the sheet uses 100 | TASK edges; judge `T_SETUP_NS`, `T_HOLD_NS` | SK37.1, SK37.2 | "When it goes high, the data bit changes." / "must observe a 50ns setup and 50ns hold" | verified (the hold differs between sources; the larger is used) |
+| K37.7 | The clock runs continuously, 20 cycles per frame | TASK continuity; judge "clock stops" check | SK37.1, SK37.2 | "SENDCK: Continuously running clock" / "20 cycles per frame" | verified |
+| K37.8 | The lines are TIA/EIA-422 differential pairs | report (Keyer drives single-ended logic levels) | SK37.2 | "a synchronous TIA/EIA-422-B differential digital interface" | verified |
+| K37.9 | The STATUS line is sent by the scan head, not synchronised to the clock | report, TASK role (status not used) | SK37.1 | "it is not synchronised with the SENDCK input" | verified |
+| K37.10 | The interface carries up to three position words (X, Y, Z) | report (only X and Y are used) | SK37.2 | "communication of three 16-bit position words and a single 16-bit status word" | verified |
+| K37.11 | The decoder samples DATA and SYNC at each falling CLK edge and hands the bit on at the next rising edge; a frame ends at the bit whose SYNC sample is 0; fewer than 20 bits give "Not enough data bits" | TASK first edge, end of a run; judge `decoded` | SK37.3 | "bit_value = data" / "if len(self.bits) < 20:" | verified (code) |
+| K37.12 | The decoder starts its first bit at the first rising CLK edge only (no bit before one) | TASK reset and first edge | SK37.3 | "if bit_ss:" | verified (code) |
+| K37.13 | The decoder prints a 16-bit position as a two's complement number | judge `signed` | SK37.3 | "pos = pos if pos < 32768 else pos - 65536" | verified (code) |
+| K37.14 | Clock tolerance: each period 500 ns +- 10 %, each frame 10 us +- 1 %, each phase at least 150 ns | TASK tolerances; judge `PERIOD_TOL`, `FRAME_TOL`, `PHASE_MIN_NS` | none (neither source gives a tolerance or a duty cycle) | - | unverified (the sheet's own choice) |
+| K37.15 | A clock slower than 2 MHz (the bench run's 250 kHz) | rtl_case at 50 MHz only | none | - | unverified (a bench-only deviation, so the 1 MS/s analyser can record it) |

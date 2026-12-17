@@ -70,7 +70,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 34 | 13 | `graycode` | pass |  | tools/judges/test_judge_graycode.py (10 tests) | 60 and 50 MHz | 36 / 36 | one state every 10 us (25 kHz cycles; the HEDS-5500 allows 100 kHz) | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 35 | 28 | `qi` | pass |  | tools/judges/test_judge_qi.py (14 tests) | 60 and 50 MHz; 1 MHz long packets and RTL | 76 / 76 | 2 kbit/s differential bi-phase (2 kHz +-4 %) | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 36 | 26 | `ook` | pass |  | tools/judges/test_judge_ook.py (9 tests) | 60 and 50 MHz; RTL and bench 250 kHz | 65 / 65 | 1024 bit/s Manchester (Oregon Scientific v3.0) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 37 | 45 | `xy2-100` |  |  |  |  |  |  |  |  |  |
+| 37 | 45 | `xy2-100` | pass |  | tools/judges/test_judge_xy2_100.py (11 tests) | 60 and 50 MHz; bench XY clock 250 kHz | 100 / 100 | 2 MHz clock, 20-bit frames every 10 us | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 38 | 24 | `morse` |  |  |  |  |  |  |  |  |  |
 | 39 | 38 | `stepper_motor` |  |  |  |  |  |  |  |  |  |
 | 40 | 11 | `em4305` |  |  |  |  |  |  |  |  |  |
