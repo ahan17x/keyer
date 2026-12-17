@@ -97,7 +97,7 @@ one.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | T1 | 38 | `nes_gamepad` | `spi` | pass |  | tools/judges/test_judge_nes_gamepad.py (10 tests) | 60 and 50 MHz | 24 / 24 | set by the console: bits down to about 2.2 us; DATA within the 4021's 320 ns | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T2 | 3 | `ade77xx` | `spi` | pass |  | tools/judges/test_judge_ade77xx.py (10 tests) | 60 and 50 MHz; RTL 24 MHz | 76 / 76 | SCLK 500 kHz (chip allows 10 MHz); DOUT within 500 ns of SCLK rise | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T3 | 19 | `ds28ea00` | `onewire_network` |  |  |  |  |  |  |  |  |  |
+| T3 | 19 | `ds28ea00` | `onewire_network` | pass |  | tools/judges/test_judge_ds28ea00.py (11 tests) | 60 and 50 MHz; RTL 8 MHz | 174 / 174 | 1-Wire standard speed (slots 72 to 85 us); a 0 bit pulled within 4 us | 27 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T4 | 39 | `nrf24l01` | `spi` | pass |  | tools/judges/test_judge_nrf24l01.py (10 tests) | 60 and 50 MHz | 85 / 85 | SCK 250 kHz (radio allows 10 MHz; the AD3's 1 MS/s sets it) | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T5 | 36 | `mrf24j40` | `spi` |  |  |  |  |  |  |  |  |  |
 | T6 | 52 | `sipi` | `lfast` |  |  |  |  |  |  |  |  |  |

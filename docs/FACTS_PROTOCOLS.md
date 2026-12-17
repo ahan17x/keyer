@@ -2146,3 +2146,44 @@ file (same sha256) is archived under two Nordic URLs.
 | KT4.19 | The spi decoder in mode 0 samples MOSI and MISO on SCK rising edges while CS# is low, resets at every CS# edge and warns "CS# was deasserted during this data word!" in its row Other. | STACK, decoded() | SKT4.5 | "mode == 0 and clk == 0:   # Sample on rising clock edge" | verified |
 | KT4.20 | The nRF24L01+ talks to its application controller over SPI. | report.md (role) | SKT4.2 | "supporting a high-speed SPI interface for the application controller" | verified |
 | KT4.21 | The judge's radio pulls IRQ low 250 us (ACK) or 1 ms (no ACK) after CE rises. Not a datasheet figure: the real time is Tstby2a plus air time, ACK wait and retransmits, which depend on settings. | TASK (the judge's radio); RadioPins | none (the judge's choice) | - | unverified (a model choice) |
+
+## Tier 2 order T3: `ds28ea00` (DS28EA00 over onewire_network and onewire_link)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT3.1 | Maxim/Analog Devices, DS28EA00 data sheet, 19-7831 Rev 2, 6/19 (29 pages) | https://www.analog.com/media/en/technical-documentation/data-sheets/DS28EA00.pdf. analog.com did not answer curl (HTTP/2 stream error, then a 60 s timeout on HTTP/1.1). The copy is the Internet Archive's unmodified capture of that URL: https://web.archive.org/web/20260611222610id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ds28ea00.pdf | 50e0511fa7ca8c61 | fetched 2026-12-17 |
+| SKT3.2 | Maxim/Analog Devices, Application Note 27, "Understanding and Using Cyclic Redundancy Checks with Maxim 1-Wire and iButton Products" (named by SKT3.1 for the CRC) | https://www.analog.com/en/resources/technical-articles/understanding-and-using-cyclic-redundancy-checks-with-maxim-1wire-and-ibutton-products.html, read from the Internet Archive's unmodified capture https://web.archive.org/web/20260517143450id_/... (same URL) | 128eee2df3b537d2 | fetched 2026-12-17 |
+| SKT3.3 | sigrok libsigrokdecode decoders `onewire_link`, `onewire_network`, `ds28ea00` at the pinned commit 71f4514 (the judge; local cache `~/.cache/keyer-sigrok/71f4514/`, not fetched in this session) | local | link pd.py 2ee6b9501aeb015e, network pd.py b548b598c0bda4e0, ds28ea00 pd.py 9db3112eef3f781d | read 2026-12-17 |
+
+The copies are in `fetch/` (`DS28EA00.pdf` and its `pdftotext -layout` text, `AN27.html` and its text).
+
+### Facts
+
+Standard speed only (no overdrive). Times in us.
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT3.1 | The DS28EA00 family code is 42h, the least significant byte of the 64-bit ROM. | TASK ROM; judge `FAMILY` | SKT3.1 Fig. 2 | "8-BIT FAMILY CODE (42h)" | verified |
+| KT3.2 | ROM = family code, 48-bit serial number, then a CRC of the first 56 bits. | TASK ROM; judge `expand` | SKT3.1 p.5 | "The last 8 bits are a CRC of the first 56 bits" | verified |
+| KT3.3 | 1-Wire CRC-8: polynomial X8 + X5 + X4 + 1, shift register starts at 0, data enters least significant bit first; shifting in the CRC leaves 0. | TASK CRC; judge `crc8` | SKT3.1 p.5 | "The polynomial is X8 + X5 + X4 + 1." / "The shift register bits are initialized to 0." | verified |
+| KT3.4 | Worked example: family 02h, serial 00000001B81Ch gives CRC A2h (bytes 02 1C B8 01 00 00 00 -> A2). | TASK CRC; judge self-check | SKT3.2 Example 2 | "A2 hex = CRC Value for [00000001B81C (Serial Number) + 02 (Family Code)]" | verified |
+| KT3.5 | All data is read and written least significant bit first. | TASK framing | SKT3.1 p.5 | "All data is read and written least significant (LS) bit first." | verified |
+| KT3.6 | Read ROM (33h): the device sends family code, serial number, CRC byte, then the control function commands follow. | TASK commands; judge transaction A | SKT3.1 p.18, Fig. 11a | "This command allows the bus master to read the DS28EA00's 8-bit family code" | verified |
+| KT3.7 | Match ROM (55h) + 64 bits: only the matching device answers the next function command; the others wait for a reset. | TASK commands; judge transactions B, C | SKT3.1 p.18 | "Only the DS28EA00 that exactly matches the 64-bit ROM sequence responds" / "All other slaves wait for a reset pulse." | verified |
+| KT3.8 | Read Scratchpad (BEh): bytes 0 to 7 from byte 0, then a ninth byte, the CRC-8 of the scratchpad (same polynomial). | TASK commands; judge `expand` | SKT3.1 p.10 | "a ninth byte, which is an 8-bit CRC of all the data in the scratchpad" | verified |
+| KT3.9 | After the CRC of Read Scratchpad the master reads FFh bytes (the device sends 1s). | TASK; judge transaction A's tenth byte | SKT3.1 p.27 | "RST PD SELECT RSP <8 Bytes> CRC FF Loop" | verified |
+| KT3.10 | IO is open drain with an external pull-up; except the presence pulse, the master starts every falling edge. | TASK pins | SKT3.1 p.5, p.22 | "Open-drain pin that requires external pullup resistor." / "the bus master initiates all falling edges" | verified |
+| KT3.11 | Reset low time tRSTL 480 to 640 (standard speed). | TASK; judge `RSTL` (490..620) | SKT3.1 p.2 | "Reset Low Time ... Standard speed 480 640" | verified |
+| KT3.12 | Presence-detect high time tPDH 15 to 60: after the line rises past VTH, the device waits tPDH, then pulls low for tPDL. | TASK presence; judge `PDH` | SKT3.1 p.3, p.22 | "the DS28EA00 waits for tPDH and then transmits a presence pulse" | verified |
+| KT3.13 | Presence-detect low time tPDL 60 to 240. | TASK presence; judge `PDL` | SKT3.1 p.3 | "Presence-Detect Low Time tPDL Standard speed 60 240" | verified |
+| KT3.14 | Master samples presence at tMSP, 68.1 to 75 after the reset rise. | judge `MSP` = 70 | SKT3.1 p.3 | "Presence-Detect Sample Time tMSP Standard speed 68.1 75" | verified |
+| KT3.15 | Write-one low tW1L 5 to 15; write-zero low tW0L 60 to 120. | TASK write slots; judge `W1L` (5..13), `W0L` (61..110) | SKT3.1 p.3 | "Write-Zero Low Time tW0L ... 60 120" / "Write-One Low Time ... 5 15" | verified |
+| KT3.16 | Read low tRL 5 to 15-delta; master samples by tMSR max 15. | judge `TRL` (5..7), `MSR` = 13 | SKT3.1 p.3 | "Read Sample Time tMSR Standard speed tRL + δ 15" | verified |
+| KT3.17 | Time slot tSLOT at least 65; recovery tREC at least 5 (standard speed, 2.2 kOhm). | judge `SLOT` 72, `REC` 10 | SKT3.1 p.2 | "Time-Slot Duration tSLOT Standard speed 65" | verified |
+| KT3.18 | Device side of a write slot: a 1 is high again before tW1L max (15); a 0 stays low until tW0L min (60). So the device's sample falls between 15 and 60 after the fall. | TASK write slots | SKT3.1 p.24 | "must stay below the VTH threshold until the write-zero low time tW0LMIN is expired" | verified (the 15..60 window is derived from the two limits) |
+| KT3.19 | Device side of a read slot: to send a 0 the device starts pulling low during the master's tRL; for a 1 it does not pull at all. | TASK read slots | SKT3.1 p.24 | "During the tRL window, when responding with a 0, the DS28EA00 starts pulling" | verified |
+| KT3.20 | The decoders' limits: a low under 15 is a 1, 15 up to 120 a 0, 480 or more a reset; a fall under 60 after a slot's fall is an error; presence fall at 60 or later after the reset rise reads "Presence: false", under 15 warns; presence low under 60 or over 240 warns; the first slot must come 480 or more after the reset rise; `ds28ea00` shows function commands and scratchpad data only after a ROM packet (Read ROM or Match ROM, not Skip ROM). | TASK; judge `PDH` (15..59), `RSTH`, `R0_END` | SKT3.3 onewire_link/pd.py `timing`, ds28ea00/pd.py `decode` | "if time < timing['LOWR']['max'][self.overdrive]:" | verified by reading and by running the decoder (limits probe, 2026-12-17) |
+
+Not used and not needed: the device's own hold time for a 0 bit is not specified in SKT3.1 (only that the master samples by 15). The judge's window of 20 to 60 after the master's fall is the judge's own: 5 us of margin over the decoder's 15 us line (KT3.20) and at least 12 us of high line before the master's next slot (72 us slot, tREC 5). TASK.md says so.
