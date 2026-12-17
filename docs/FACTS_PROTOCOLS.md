@@ -3084,3 +3084,60 @@ also looked at as an image (the write-operation figure).
 | KT24.14 | Reading 0x63 starts burst mode; the burst may be ended after Delta_X by raising NCS; NCS high at least 250 ns afterwards (tBEXIT). | a one-byte read of 0x63 is a valid ended burst; NCS high >= 1.96 us | SKT24.1 p.15 | "terminated anywhere in the sequence after the Delta_X value by bringing the NCS pin high" | verified |
 | KT24.15 | The decoder `adns5020` stacks on `spi` and reads SDIO from spi's MOSI; it pairs bytes as (command, data): writes "Name: 0x.." (hex), reads "Name: n" (decimal); register > 0x63 is shown as "Unknown"; NCS rising after one byte gives the warning "Misplaced CS#!". | judge stack and expected texts; TASK | SKT24.4 | "Use MOSI for the SDIO shared line." | verified (pinned source) |
 | KT24.16 | The data sheet fetched is the ADNS-5020-EN's (it obsoletes AV01-0327EN); that the plain ADNS-5020 the decoder names has the same serial port is not shown by any fetched source. No copy of AV01-0327EN was found on the Archive. | report.md | SKT24.1 last page | "Obsoletes AV01-0327EN" | unverified (same port as ADNS-5020) |
+
+## Tier 2 order T25: `modbus` (Modbus RTU over uart)
+
+modbus.org answered a plain `curl` of both specifications with HTTP 403
+("blocked by the Web Application Firewall policy"). Following the brief,
+no header was changed: both were taken from the Internet Archive's
+unmodified copy (`id_`) of the same modbus.org URL, found through the
+archive's availability API. No terms were shown or accepted. Copies and
+`pdftotext -layout` extracts are in `fetch/`.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT25.1 | MODBUS Application Protocol Specification V1.1b3 (April 26, 2012), 50 pages | https://web.archive.org/web/20250822202352id_/https://www.modbus.org/docs/Modbus_Application_Protocol_V1_1b3.pdf (original: https://modbus.org/docs/Modbus_Application_Protocol_V1_1b3.pdf, 403 to plain curl) | bafbf4276ff5184e | fetched 2026-12-17 |
+| SKT25.2 | MODBUS over Serial Line Specification and Implementation Guide V1.02 (Dec 20, 2006), 44 pages | https://web.archive.org/web/20250910152913id_/https://www.modbus.org/docs/Modbus_over_serial_line_V1_02.pdf (original: https://modbus.org/docs/Modbus_over_serial_line_V1_02.pdf, 403 to plain curl) | 85a91e278b26d68c | fetched 2026-12-17 |
+| SKT25.3 | sigrok `modbus` decoder, pinned commit 71f4514 (`modbus/pd.py`, `__init__.py`) | ~/.cache/keyer-sigrok/71f4514/modbus/ | pd.py 4ff7eb94405cd6dd | read 2026-12-17 |
+| SKT25.4 | sigrok `uart` decoder, pinned commit 71f4514 (`uart/pd.py`) | ~/.cache/keyer-sigrok/71f4514/uart/ | pd.py 67655f53162c531b | read 2026-12-17 |
+
+The modbus decoder's own docstring names no reference document; its
+comments point to "the Modbus specification" (SKT25.2 for the CRC and the
+3.5/1.5 character rules).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT25.1 | An RTU frame is slave address, function code, data, CRC (low, high) | TASK frame; judge `adu` | SKT25.2 p.13 fig. 12 | "Slave Address Function Code Data CRC ... CRC Low CRC Hi" | verified |
+| KT25.2 | Slave addresses are 1 to 247; 0 is broadcast | TASK; judge `make_plan` (1..247, no broadcast sent) | SKT25.2 p.7 | "Each slave must have an unique address (from 1 to 247)" | verified |
+| KT25.3 | RTU character: 1 start, 8 data LSB first, 1 parity, 1 stop (11 bits); even parity is the default | TASK; judge `char_bits`, `CHAR`, uart `parity=even` | SKT25.2 p.12 | "8 data bits, least significant bit sent first" / "The default parity mode must be even parity." | verified |
+| KT25.4 | Frames are separated by at least 3.5 character times of silence (t3.5) | TASK timing 3; judge `T35` | SKT25.2 p.13 | "message frames are separated by a silent interval of at least 3.5 character times" | verified |
+| KT25.5 | More than 1.5 character times of silence between characters makes a frame incomplete (t1.5) | TASK timing 4; judge `T15` | SKT25.2 p.13 | "If a silent interval of more than 1.5 character times occurs between two characters" | verified |
+| KT25.6 | 9600 and 19200 bit/s are required; 19200 is the default | TASK; judge `BAUD` | SKT25.2 p.20 s.3.2 | "9600 bps and 19.2 Kbps are required and 19.2 is the required default" | verified |
+| KT25.7 | A transmitter's rate is within 1% (a receiver accepts 2%) | TASK timing 2; judge `RATE_TOL` | SKT25.2 p.20 s.3.2 | "must be respected better than 1% in transmission situation" | verified |
+| KT25.8 | At 19200 and below, t1.5 and t3.5 are strict (fixed 750 us / 1.75 ms only above 19200) | TASK; judge uses 16.5 and 38.5 bit times | SKT25.2 p.13 | "these two timers must be strictly respected when the baud rate is equal or lower than 19200" | verified |
+| KT25.9 | CRC-16: preset 0xFFFF, XOR each byte into the low byte, 8 right shifts, XOR 0xA001 on a 1 shifted out | TASK; judge `crc16` | SKT25.2 p.39 (6.2.2) | "Exclusive OR the CRC register with the polynomial value 0xA001" | verified |
+| KT25.10 | The CRC's low byte is sent first, then the high byte | TASK; judge `adu` | SKT25.2 p.14 | "the low–order byte of the field is appended first, followed by the high–order byte" | verified |
+| KT25.11 | Function 03: request start address and quantity (1 to 125); response byte count 2N then registers, high byte first | TASK; judge `make_plan`, `expected_texts` | SKT25.1 p.15 s.6.3 | "For each register, the first byte contains the high order bits" | verified |
+| KT25.12 | Function 06: the normal response is an echo of the request | TASK; judge `make_plan` | SKT25.1 p.19 s.6.6 | "The normal response is an echo of the request" | verified |
+| KT25.13 | An exception response's function code is the request's + 0x80 | TASK; judge `make_plan` | SKT25.1 p.9 | "the exception function code = the request function code + 0x80" | verified |
+| KT25.14 | Exception code 01 is ILLEGAL FUNCTION (function not allowed for the server) | TASK; judge `make_plan` | SKT25.1 p.48 s.7 | "01 ILLEGAL FUNCTION The function code received in the query is not an" | verified |
+| KT25.15 | A request with a communication error (parity, CRC) gets no response | TASK; judge (bad-CRC requests) | SKT25.1 p.47 s.7 | "detects a communication error (parity, LRC, CRC, ...), no response is returned" | verified |
+| KT25.16 | A frame not addressed to the device is discarded | TASK; judge (request for another address) | SKT25.2 p.14 | "If not the frame is discarded." | verified |
+| KT25.17 | Addresses and data are big-endian | TASK | SKT25.1 p.5 s.4.2 | "MODBUS uses a 'big-Endian' representation for addresses and data items" | verified |
+| KT25.18 | CRC example: frame 02 07 gives 0x1241 (sent 41 12); 11 03 00 6B 00 03 then 76 87 is the judge's `crc16` applied to the SKT25.1 6.3 example request, not a quoted value | TASK; judge self-check of `crc16` | SKT25.2 p.39, p.41 | "Example of CRC calculation (frame 02 07)" / "if the CRC value is 1241 hex" | verified (02 07); computed (11 03 ...) |
+| KT25.19 | A slave transmits only in answer to a request | TASK timing 5 | SKT25.2 p.7 | "The slave nodes will never transmit data without receiving a request" | verified |
+| KT25.20 | After power-up a node waits t3.5 before it is idle (ready) | TASK (first request 60 bit times in) | SKT25.2 p.14 | "Transition from "Initial State" to "Idle" state needs t3.5 time-out expiration" | verified |
+| KT25.21 | The client's response time-out is left to the application | TASK timing 3 (the judge's 80 bit times) | SKT25.2 p.9 | "Value of the Response time-out is application dependant." | verified |
+| KT25.22 | Decoder: options `scchannel` (default RX), `cschannel` (default TX), `framegap` 28 bit times; a gap over framegap starts a new frame; bit length taken from the first start or stop bit | judge `STACK`, TASK | SKT25.3 pd.py `options`, `decode_adu` | "{'id': 'framegap', 'desc': 'Inter-frame bit gap', 'default': 28}" | verified |
+| KT25.23 | Decoder: a frame is closed (short-frame and "Frame contains error" marks) only when the next frame on its line starts, so the last frame is never closed | judge (content compared in full, error marks matched to the client's bad requests) | SKT25.3 pd.py `close` | "TODO: Figure out how to make this happen for last message." | verified |
+| KT25.24 | Decoder texts: server->client 03, 06 and exception responses, client->server 03, 04, 06, 16 requests ("CRC correct" / "CRC should be a b") | judge `expected_texts` | SKT25.3 pd.py `parse_*`, `check_crc` | "self.puti(byte_to_put, 'crc', 'CRC correct')" | verified (and on the judge's own waveform) |
+| KT25.25 | uart decoder: options baudrate, parity (`even`), rx/tx channels; it hunts for a falling edge, so the rise of TX after reset is not a start bit | judge `STACK`; TASK timing 1 | SKT25.4 pd.py `get_wait_cond` | "return {rxtx: 'r' if inv else 'f'}" | verified (self-check with the rise at one bit time) |
+
+Nothing used is unverified. The 80 bit-time response deadline, the 50
+bit-time quiet period, the 60 bit-time first request, the 0 to 10 bit
+silences inside requests and the 4.8 MHz RTL clock are the judge's own
+choices, not facts; TASK.md says so where it uses the deadline.
