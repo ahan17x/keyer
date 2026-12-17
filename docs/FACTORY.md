@@ -22,7 +22,7 @@ pins     needs pins Keyer does not have                       0       0       0
 judge    the decoder cannot judge it                          0       0       0
 other    none of these (the row in PROTOCOLS.md says why)     0       0       0
 Fails                                                         0       0       0
-Passes                                                        43       0       0
+Passes                                                        44       0       0
 ```
 
 Passes with a caveat the hardware could remove (counted as passes above):
@@ -41,7 +41,7 @@ Updated:  2026-12-17 02:55 UTC
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs pending the bench wiring (BENCH.md 7)
-Pool:     43 of 45 judged (microwire writing, am230x judge writing), 43 pass (41 on the first hand-in; ir_rc5 and seven_segment on the second); prediction 34 pass
+Pool:     44 of 45 judged (am230x writing), 44 pass (42 on the first hand-in; ir_rc5 and seven_segment on the second); prediction 34 pass
 Now:      sdq (blind writer), microwire (judge writer); am230x last
 Master:   864e7cb has orders 1 to 11; fw 6d56ca6 has master cafa864 merged in and orders 1 to 42,
           pushed 02:50 UTC, to fast-forward master once both sides' check is green

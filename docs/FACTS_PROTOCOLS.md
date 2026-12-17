@@ -1857,3 +1857,52 @@ All sources fetched 2026-12-16 into `fetch/` (PDFs converted with `pdftotext -la
 | K43.23 | The decoder cites the bq26100 datasheet as its reference. | facts (SK43.1 is the decoder's reference) | SK43.5 | "See https://www.ti.com/lit/ds/symlink/bq26100.pdf for details." | verified |
 
 No fact used is unverified.
+
+## Order 44: `microwire` (Microwire, 93LC46A EEPROM)
+
+Rows for `docs/FACTS_PROTOCOLS.md`. Every source was fetched with curl on
+2026-12-16 into `fetch/` (the decoder is the pinned copy). Quotes are from
+the fetched copy, at most 15 words; the PDF quotes are from `pdftotext -layout`.
+
+### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SK44.1 | Microchip DS21749H, "93AA46A/B/C, 93LC46A/B/C, 93C46A/B/C 1K Microwire Compatible Serial EEPROM" (2010) | https://ww1.microchip.com/downloads/en/DeviceDoc/21749H.pdf | 8d358ab574f3ba93 | fetched 2026-12-16 |
+| SK44.2 | National Semiconductor AN-452, "MICROWIRE Serial Interface" (A. Aleaf, January 1992; TI literature SNOA743) | https://www.ti.com/lit/an/snoa743/snoa743.pdf | 042b765879e4cb7e | fetched 2026-12-16 |
+| SK44.3 | sigrok `microwire` decoder at the pinned commit 71f4514 (`pd.py`; `__init__.py` 0c8aa02b8bad8186) | ~/.cache/keyer-sigrok/71f4514/microwire/ (scripts/sigrok_decoders.sh) | 67c27eb62dce27b2 (pd.py) | pinned copy, read 2026-12-16 |
+
+Not a source: the sigrok wiki page "Protocol decoder:Microwire" was fetched
+and is empty ("There is currently no text in this page"), so it was deleted.
+onsemi's CAT93C46 URL returned an HTML page, not the PDF; not used.
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote | Status |
+|---|---|---|---|---|---|
+| K44.1 | The 93XX46A parts are organised 128 x 8 (7 address bits, 8-bit words, no ORG pin) | TASK (device), judge `Eeprom` | SK44.1 p.1 | "128 x 8-bit Organization 'A' Devices (no ORG)" | verified |
+| K44.2 | The device sees a start bit when CS and DI are both high at a rising CLK edge, the first time | TASK (packets), judge `Eeprom._clock` | SK44.1 2.1 | "The Start bit is detected by the device if CS and DI are both high" | verified |
+| K44.3 | x8 instructions: READ 1 10 A6..A0; WRITE 1 01 A6..A0 D7..D0; EWEN 1 00 11XXXXX; EWDS 1 00 00XXXXX (10 or 18 clocks) | TASK (packets), judge `expected`, `Eeprom` | SK44.1 Table 1-4 | "READ 1 10 A6 A5 A4 A3 A2 A1 A0 — D7 - D0 18" | verified |
+| K44.4 | READ: a dummy 0 precedes the 8 data bits; with CS held high the next words follow (sequential read) | TASK (READ), judge `expected`, `Eeprom` | SK44.1 2.7 | "A dummy zero bit precedes the 8-bit"; "Sequential read is possible when CS is held high." | verified |
+| K44.5 | Opcode, address and data bits are clocked in on the rising CLK edge; DO bits change on the rising edge, valid TPD later | TASK (bit timing), judge `Eeprom` | SK44.1 3.2, 3.4 | "Opcodes, address and data bits are clocked in on the positive edge of CLK." | verified |
+| K44.6 | At 2.5 V to 5.5 V: FCLK at most 2 MHz, TCKH at least 250 ns, TCKL at least 200 ns, TDIS and TDIH at least 100 ns; TCSS at least 100 ns (2.5 V to 4.5 V); TCSL at least 250 ns; TPD at most 250 ns (2.5 V to 4.5 V) | TASK (rate, limits), judge `T_PD_NS`, timing check | SK44.1 Table 1-2 | "A2 TCKH Clock high time 200 — ns ... 250 ns 2.5V VCC 5.5V" | verified |
+| K44.7 | Status valid time TSV (from CS rising) at most 300 ns at 2.5 V to 4.5 V | TASK (status check), judge `T_SV_NS` | SK44.1 Table 1-2, Figure 1-1 note | "TSV is relative to CS." | verified |
+| K44.8 | Data output disable time TCZ at most 200 ns at 1.8 V to 4.5 V; DO goes high-Z on the falling edge of CS | judge `T_CZ_NS` | SK44.1 Table 1-2, 2.0 | "DO will enter the High-Z state on the falling edge of CS." | verified |
+| K44.9 | The write cycle TWC lasts at most 6 ms (AA and LC parts) | TASK (status check), judge `BUSY_NS` | SK44.1 Table 1-2 A12 | "TWC Program cycle time — 6 ms Erase/Write mode (AA and LC" | verified |
+| K44.10 | The part powers up write-disabled (EWDS); EWEN must come before a WRITE; EWDS should follow programming | TASK (sequence), judge `Eeprom.ewen` | SK44.1 2.6, 2.3 | "The 93XX46A/B/C powers up in the Erase/Write Disable (EWDS) state." | verified |
+| K44.11 | On 93AA/93LC parts the falling edge of CS after the last data bit starts the write cycle; then CS high after at least TCSL shows DO low = busy, high = ready | TASK (status check), judge `Eeprom` | SK44.1 2.8 | "DO at logical '0' indicates that programming is still in progress." | verified |
+| K44.12 | CLK may stop anywhere, at either level; there is no minimum clock rate | TASK (rate) | SK44.1 3.2 | "CLK can be stopped anywhere in the transmission sequence (at high or low level)" | verified |
+| K44.13 | When CS goes high, CLK or DI must be low | TASK (packets) | SK44.1 2.1 note | "either the CLK or DI signal levels must be at a logic low" | verified |
+| K44.14 | The Microwire controller shifts its output out on SK falling edges (stable at rising edges) and reads its input on rising edges | TASK (bit timing) | SK44.2 p.2 | "SO will be shifted out upon the falling edges of SK" | verified |
+| K44.15 | Microwire frames are a start bit 1, then instruction/address, then data; leading zeroes before the start bit are ignored by the devices | TASK (start bit on the first clock) | SK44.2 p.4 | "where leading 1 is the start bit and leading zeroes are ignored." | verified |
+| K44.16 | Microwire parts run as slow as 0 Hz: the NM93C06A EEPROM's SK range is 0 to 250 kHz | TASK (rate 250 kHz) | SK44.2 p.5-6 | "the SK clock frequency should be in the 0 kHz – 250 kHz range." | verified |
+| K44.17 | sigrok `microwire`: channels CS, SK, SI, SO, all required, no options; CS active high, SK idle low; a packet is one CS-high span | TASK (decoder), judge `STACK` | SK44.3 | "CS: chip select, active high" | verified (pinned copy) |
+| K44.18 | sigrok reads a CS-high span as a status check (Busy/Ready on SO, no bits) when it has no SK rising edge or SI is 0 at the first one; so leading zeroes before the start bit are not decoded as bits | TASK (start bit on the first clock) | SK44.3 `decode` | "Either there is no clock or no start bit (on first rising edge)." | verified (pinned copy) |
+| K44.19 | sigrok samples SI at SK rising edges and SO at SK falling edges; a bit lasts from one rising edge to the next, the last one to CS falling | TASK (bit timing), judge `decoded` | SK44.3 `decode` | "Because the slave changes SO on clock rising edge we sample on the falling edge." | verified (pinned copy) |
+| K44.20 | sigrok warns "Clock should be low on start" when SK is high as CS rises, and "Start bit not high" | TASK (packets), judge `decoded` | SK44.3 `decode` | "'Clock should be low on start'" | verified (pinned copy) |
+| K44.21 | sigrok drops the last bit of a packet when CS falls in the same sample as SK falls (measured on the judge's waveform at 60 MHz, 1 ns VCD); one cycle later decodes | TASK (CS fall at least 2 us after SK fall) | SK44.3, measured 2026-12-16 | (measurement, no quote) | measured |
+| K44.22 | sigrok reads SI at the sample where SK rises, so DI changing in the same cycle as SK rises decodes as the new bit, which a real part (TDIS 100 ns) would not take | TASK (DI setup), judge timing check | SK44.3, measured 2026-12-16 | (measurement, no quote) | measured |
+
+No fact is unverified. The judge's choice of the 2.5 V to 4.5 V rows (a
+3.3 V bus) is a modelling choice, not a fact: at 4.5 V to 5.5 V the limits
+are looser for the master (TPD 200 ns, TSV 200 ns, TCSS 50 ns).
