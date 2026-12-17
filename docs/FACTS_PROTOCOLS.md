@@ -3190,3 +3190,56 @@ back truncated at 1 MiB and was not used.
 | KT26.21 | `jtag` puts 'NEW STATE UPDATE-DR' before the scan's 'DR TDI'/'DR TDO', so `jtag_ejtag` names (and splits into Control fields) the previous DR scan under the instruction current at this Update-DR. | judge prediction (`expected`), report |
 | KT26.22 | `jtag_ejtag` reports "Error: length != 32" for a CONTROL Update-DR after a scan that is not 32 bits, and fails with an exception on a FASTDATA scan under 33 bits. | message generator; report |
 | KT26.23 | `jtag_ejtag` knows the codes of KT26.6 plus PCSAMPLE 0x14, TCBCONTROLC-E 0x13/0x15/0x16, FDC 0x17, and 'Free' 0x00/0x02/0x1C; other codes are shown as hex. Only IDCODE, IMPCODE, ADDRESS, DATA, CONTROL, FASTDATA select a register it names. | judge prediction |
+
+## Tier 2 order T27: `hdcp` (HDCP register traffic over i2c on the HDMI DDC)
+
+All fetched with plain curl on 2026-12-17 into `fetch/` (no form, no terms
+page, no account, default headers). The PDFs carry an "as is" notice and
+the HDCP 1.4 one states that implementing HDCP requires a DCP licence
+(KT27.29); reading them accepted nothing.
+
+### Sources
+
+| id | document | URL / path | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT27.1 | sigrok `hdcp` decoder, pinned commit 71f4514 (`pd.py`, `__init__.py`) | `~/.cache/keyer-sigrok/71f4514/hdcp/` | pd.py `91a9b1c8b8d4b16d` | pinned copy, read 2026-12-17 |
+| SKT27.2 | sigrok `i2c` decoder, pinned commit 71f4514 | `~/.cache/keyer-sigrok/71f4514/i2c/` | pd.py `b6899137fb5b5054` | pinned copy, read 2026-12-17 |
+| SKT27.3 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021 (repo FACTS S8, same hash) | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f65584e06` | fetched 2026-12-17 |
+| SKT27.4 | DCP LLC, High-bandwidth Digital Content Protection System, Revision 1.4, 8 July 2009 | <https://www.digital-cp.com/sites/default/files/specifications/HDCP%20Specification%20Rev1_4_Secure.pdf> | `493d42d09b487d1a` | fetched 2026-12-17 |
+| SKT27.5 | DCP LLC, HDCP Mapping HDCP to HDMI, Revision 2.2 (title page 13 February 2013; the decoder's own reference) | <https://www.digital-cp.com/sites/default/files/specifications/HDCP%20on%20HDMI%20Specification%20Rev2_2_Final1.pdf> | `ca22da360f3dd800` | fetched 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT27.1 | The HDCP Receiver's I2C address is 0x74 as an 8-bit address with R/W = 0 (7-bit 0x3A); it acts only as a slave | TASK pins/protocol; judge `ADDR7`, `Receiver` | SKT27.4 §2.6; SKT27.5 §2.14 | "for the primary link is 0111010x binary, or 0x74" | verified |
+| KT27.2 | Multi-byte port values are little-endian | judge `hdcp_text` (Bstatus, RxStatus) | SKT27.4 §2.6; SKT27.5 §2.14 | "Multi-byte values are stored in little-endian format." | verified |
+| KT27.3 | A read is combined format: offset written, repeated START, data read; the master NACKs the last byte, then STOP; multi-byte reads auto-increment | TASK read format; judge `i2c_texts`, `model_bus`, `Port` | SKT27.4 §2.6 Fig. 2-11; SKT27.5 §2.14 Fig. 2.21 | "followed by a repeated start condition (Sr) and the data read" | verified |
+| KT27.4 | A write is S, address W, offset, data bytes each acknowledged, P; multi-byte writes auto-increment | TASK write format; judge `i2c_texts`, `Port` | SKT27.4 §2.6 Fig. 2-12; SKT27.5 Fig. 2.22 | "the HDCP port must support multi-byte writes with auto-increment" | verified |
+| KT27.5 | HDCP 1.4 port: Bksv 0x00 (5, Rd), Ri' 0x08 (2), Pj' 0x0A (1), Aksv 0x10 (5, Wr), Ainfo 0x15 (1, Wr), An 0x18 (8, Wr), V'.H0 0x20 (4), Bcaps 0x40 (1), Bstatus 0x41 (2), KSV FIFO 0x43 | TASK scenario; judge `scenario` | SKT27.4 Table 2-2 | "0x41 Bstatus 2 Rd Refer to Table 2–4 for definitions." | verified |
+| KT27.6 | Bstatus: DEVICE_COUNT bits 6:0, DEPTH bits 10:8, HDMI_MODE bit 12 | judge `scenario`, `hdcp_text` | SKT27.4 Table 2-4 | "DEPTH 10:8 Rd Three-bit repeater cascade depth." | verified |
+| KT27.7 | The KSV FIFO holds DEVICE_COUNT x 5 bytes read in one auto-incrementing access; the offset does not move through it | judge `scenario`, `Port` | SKT27.4 Table 2-2, §2.6 | "All bytes (DEVICE_COUNT * 5) must be read in a single, auto-" | verified |
+| KT27.8 | A KSV has 20 ones and 20 zeros | judge `ksv` (Bksv, Aksv, FIFO values) | SKT27.4 Table 2-2 | "Valid KSVs contain 20 ones and 20 zeros" | verified |
+| KT27.9 | HDCP 2.2: the transmitter's I2C clock is at least 50 kHz | TASK rate; judge `PERIOD_MAX` | SKT27.5 §2.14 | "Minimum frequency to be used by the HDCP Transmitter ... must be 50kHz" | verified (the judge reads it as every clock period, rise to rise, at most 20 us) |
+| KT27.10 | Bcaps FAST = 0 means 100 kHz is the maximum rate; 400 kHz only if every device on the bus can | TASK rate (Standard-mode chosen) | SKT27.4 Table 2-2 | "When zero, 100 KHz is the maximum transfer rate supported." | verified |
+| KT27.11 | HDCP 2.2 port: HDCP2Version 0x50 (bit 2 = supports HDCP 2.2), Write_Message 0x60, RxStatus 0x70 (2 bytes: REAUTH_REQ bit 11, READY bit 10, Message_Size bits 9:0), Read_Message 0x80; 0x60 and 0x80 do not auto-increment; bytes read past the message are 0 | TASK scenario; judge `scenario`, `Port` | SKT27.5 Table 2.7, Table 2.8 | "Note, there is no auto-increment of the I2C offset address." | verified |
+| KT27.12 | Messages: AKE_Init msg_id 2 + rtx 8 + TxCaps 3 (VERSION 0x02); LC_Init msg_id 9 + rn 8; AKE_Send_Pairing_Info msg_id 8 + Ekh_km 16 | judge `scenario` | SKT27.5 §4.2.1, 4.2.6, 4.2.7 | "The HDCP Transmitter must set VERSION to 0x02" | verified |
+| KT27.13 | START: SDA falls while SCL high; STOP: SDA rises while SCL high | TASK; judge `timing_problems`, `Receiver` | SKT27.3 §3.1.4 | "A HIGH to LOW transition on the SDA line while SCL is HIGH" | verified |
+| KT27.14 | SDA is stable while SCL is high and changes only while SCL is low | TASK; judge `timing_problems` | SKT27.3 §3.1.3 | "The data on the SDA line must be stable during the HIGH period" | verified |
+| KT27.15 | Bytes are 8 bits, most significant bit first, each followed by an acknowledge clock | TASK; judge `model_bus`, `Receiver` | SKT27.3 §3.1.5 | "Data is transferred with the Most Significant Bit (MSB) first" | verified |
+| KT27.16 | ACK is SDA held low during the ninth clock, NACK is SDA high; the master makes every clock; a master-receiver NACKs to end the transfer | TASK; judge `i2c_texts`, `Receiver` | SKT27.3 §3.1.6 | "A controller-receiver must signal the end of the transfer to the target transmitter." | verified |
+| KT27.17 | Lines are pulled up; outputs are open drain (wired AND); a single controller's SCL may be push-pull if nothing stretches the clock | TASK pins; judge `Receiver` contention check | SKT27.3 §3.1.1 | "the controller's SCL output can be a push-pull driver design" | verified |
+| KT27.18 | R/W bit: 0 = write, 1 = read, after the 7-bit address | TASK; judge `i2c_texts` | SKT27.3 §3.1.10 | "a 'zero' indicates a transmission (WRITE), a 'one' indicates a request" | verified |
+| KT27.19 | Standard-mode fSCL 0 to 100 kHz | TASK rate; judge `PERIOD_MIN` | SKT27.3 Table 11 | "fSCL SCL clock frequency 0 100" | verified |
+| KT27.20 | tHD;STA >= 4.0 us (START or Sr to the first clock's fall) | TASK timing; judge `T_HD_STA` | SKT27.3 Table 11 | "tHD;STA hold time (repeated) START ... 4.0" | verified |
+| KT27.21 | tLOW >= 4.7 us | TASK; judge `T_LOW` | SKT27.3 Table 11 | "tLOW LOW period of the SCL clock 4.7" | verified |
+| KT27.22 | tHIGH >= 4.0 us | TASK; judge `T_HIGH` | SKT27.3 Table 11 | "tHIGH HIGH period of the SCL clock 4.0" | verified |
+| KT27.23 | tSU;STA >= 4.7 us (SCL high to the Sr's SDA fall) | TASK; judge `T_SU_STA` | SKT27.3 Table 11 | "tSU;STA set-up time for a repeated START condition 4.7" | verified |
+| KT27.24 | tHD;DAT >= 0 for I2C-bus devices, measured from SCL's fall (the judge asks for at least one core cycle) | TASK; judge `timing_problems` (same-cycle check) | SKT27.3 Table 11 and note [1] | "measured from the falling edge of SCL" | verified |
+| KT27.25 | tSU;DAT >= 250 ns | TASK; judge `T_SU_DAT` | SKT27.3 Table 11 | "tSU;DAT data set-up time 250" | verified |
+| KT27.26 | tSU;STO >= 4.0 us | TASK; judge `T_SU_STO` | SKT27.3 Table 11 | "tSU;STO set-up time for STOP condition 4.0" | verified |
+| KT27.27 | tBUF >= 4.7 us between a STOP and the next START | TASK; judge `T_BUF` | SKT27.3 Table 11 | "tBUF bus free time between a STOP and START condition 4.7" | verified |
+| KT27.28 | tVD;DAT and tVD;ACK <= 3.45 us (SCL low to SDA valid) | TASK; judge `T_VD_DAT` | SKT27.3 Table 11, notes [10], [11] | "tVD;DAT = time for data signal from SCL LOW to SDA output" | verified |
+| KT27.29 | Implementing the HDCP specification requires a licence from DCP LLC | report.md doubts | SKT27.4 front matter | "Implementation of this specification requires a license from the Digital Content Protection LLC." | verified |
+| KT27.30 | The `hdcp` decoder follows only address 0x3A (shifted), annotates a read only when the offset write is followed by a repeated START, starts a write's data only at offsets 0x10, 0x15, 0x18, 0x60, ends an annotation at NACK or STOP, and names offsets and msg_ids from its own tables | TASK decoder notes; judge `NAMES`, `MSG`, `hdcp_text` | SKT27.1 `pd.py` | "if databyte in (0x10, 0x15, 0x18, 0x60):" | verified (decoder source) |
+| KT27.31 | The `i2c` decoder samples SDA on SCL's rise and finds START/STOP as SDA edges while SCL is high; annotations: Start, Start repeat, Address read/write, Read/Write bit, ACK/NACK, Data read/write, Stop | judge `i2c_texts` | SKT27.2 `pd.py` | "Wait for a START condition (S): SCL = high, SDA = falling." | verified (decoder source) |
