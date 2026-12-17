@@ -11,6 +11,7 @@ on:
   push:
     paths:
       - '.github/workflows/rsz_probe.yaml'
+      - 'scripts/rsz_probe.tcl'
   workflow_dispatch:
     inputs:
       run_id:
