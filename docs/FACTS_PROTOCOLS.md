@@ -1676,6 +1676,58 @@ keeps a DIR edge out of the sample of a STEP edge at the bench analyser's
 1 MS/s), the period tolerance of 0.5 %, the 20 us bound on the first step,
 and the host interface.
 
+## Order 40: `em4305` (EM4205/EM4305 reader commands)
+
+Fetched 2026-12-16. The EM Microelectronic site answered its home page but
+timed out on every PDF and product page from this machine (curl, HTTP/1.1
+and HTTP/2, IPv4); both EM documents were fetched instead as the Internet
+Archive's byte copies of EM's own URLs (`id_` form, unmodified bytes).
+Text extractions (`pdftotext -layout`) are beside them in `fetch/`.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK40.1 | EM Microelectronic, EM4205/EM4305 datasheet, 4205-4305-DS-01, Version 6.0, 5-Dec-18 | https://www.emmicroelectronic.com/sites/default/files/products/datasheets/4205-4305-DS-01.pdf (via https://web.archive.org/web/20260219004021id_/ ...) | 52243158121 | fetched 2026-12-16 |
+| SK40.2 | EM Microelectronic, Application Note 604010, "EM4095 AFE communication with EM4205/EM4305 basic principles", Version 1.0, 18-Dec-14 | https://www.emmicroelectronic.com/sites/default/files/products/datasheets/an604010.pdf (via https://web.archive.org/web/20250317174808id_/ ...) | 66970b25f93 | fetched 2026-12-16 |
+| SK40.3 | sigrok `em4305` decoder, `pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/em4305/pd.py (scripts/sigrok_decoders.sh) | 72dfb2bde1d | read 2026-12-16 (pinned copy) |
+
+The sigrok wiki has no page for the decoder (Protocol_decoder:Em4305
+returned 404, 2026-12-16), and `pd.py` names no reference.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K40.1 | The reader talks to the tag by stopping its field (100 % modulation, OOK); a bit lasts 32 RF periods. | TASK roles, line code | SK40.1 p. 8 | "with a bit timing of 32 periods of the RF field" | verified |
+| K40.2 | A logic 1: the field stays on for 32 RF periods. | TASK timing, `ONE` | SK40.1 p. 9 | "the reader field shall stay ON for 32 RF periods" | verified |
+| K40.3 | A logic 0: field on for 18 RF periods, then off for 14. | TASK timing, `ZERO_ON` | SK40.1 p. 9 | "send a logic "0" by keeping the reader field ON for 18 RF periods" | verified |
+| K40.4 | The field stop of a 0 may be lengthened up to 23 RF periods. | TASK timing, `ZERO_GAP` | SK40.1 p. 9 | "Increasing the field stops up to 23 RF periods improves communication robustness." | verified |
+| K40.5 | A first field stop of 55 RF periods is detected whatever the tag's Q. | TASK timing, `FFS` | SK40.1 p. 9 | "a first field stop of 55 RF clocks will be detected in all cases" | verified |
+| K40.6 | The application note gives the first field stop as 32 to 100 RF cycles, and a 0 as 15 cycles off then 17 on. | TASK timing, `FFS` upper bound, `ZERO_ON` lower bound | SK40.2 p. 1 | "mod pin of EM4095 'high' for 32 to 100 RF cycles" | verified |
+| K40.7 | Command decoding starts after the first field stop and a logic 0. | TASK frame, first bit | SK40.1 p. 10 | "Upon successful decoding of first field stop followed by a logic "0" bit" | verified |
+| K40.8 | A command starts with 3 command bits cc0 cc1 cc2 and an even parity bit: Login 001 1, Write Word 010 1, Read Word 100 1, Protect 110 0, Disable 101 0. | TASK host bytes, `cmd_bits` | SK40.1 p. 10 (Table 11.a, Figure 11) | "The 3 bit command code is terminated by an even parity bit" | verified |
+| K40.9 | The address field: A0 to A3, two 0 bits, an even parity bit. | TASK frame, `cmd_bits` | SK40.1 p. 10 (Table 11.b) | "two bits at 0 reserved for future use and an even parity bit" | verified |
+| K40.10 | The data field: 4 rows of 8 bits each with an even parity bit, then 8 column parity bits and a 0. | TASK frame, `cmd_bits` | SK40.1 p. 10 (Table 12) | "data is terminated with 8 column parity bits and a 0" | verified |
+| K40.11 | Bits of a word are numbered 0 to 31 and sent least significant first; the data go D0 to D7, P0, D8 ... | TASK host bytes (D0 = bit 0 of the first host byte) | SK40.1 p. 5; SK40.2 p. 1 | "The LSB first principle is always respected." | verified |
+| K40.12 | Login carries the 32-bit password in the data structure (45 bits with parity). | TASK commands | SK40.1 p. 10 | "a 32 bit password including parity bits is sent as the command argument" | verified |
+| K40.13 | Write Word carries the 4-bit address and then the 32 data bits. | TASK commands | SK40.1 p. 10 | "the 4-bit word address is first sent followed by 32 bit data" | verified |
+| K40.14 | Protect carries a 32-bit word in the data structure; Disable carries all ones (parity bits all 0). | TASK commands, `messages()` | SK40.1 p. 11 | "In Disable command, an all-1 data field is sent as the command argument" | verified |
+| K40.15 | Power-up initialization: 3.3 ms typical from the field turning on to default read; no minimum or maximum is given. The command is sent while the tag is in default read. | TASK lead-in, `LEAD` | SK40.1 p. 3 (Table 4), p. 8 | "the time from turning on transmitter field to start of the default read mode" | verified (typical value only) |
+| K40.16 | After a Write Word the tag needs the power check (tPC, 1.48 ms typ) and the EEPROM write (tWEE, 9.34 ms typ), then sends a preamble 00001010 and returns to default read. | TASK time between commands, `BETWEEN` | SK40.1 p. 3 (Table 4), p. 10 | "a preamble pattern (00001010) is sent and the chip returns to Default Read mode" | verified (typical values only) |
+| K40.17 | The tag answers at its configured data rate, RF/8 to RF/64; RF/32 on delivery. | TASK time between commands (8 bits at RF/64 = 4.1 ms) | SK40.1 p. 1, p. 8 | "Multi-purpose data rate: 8, 16, 32, 40 and 64 RF clocks" | verified |
+| K40.18 | The tag works from 100 to 150 kHz; its timings are given at a 125 kHz square-wave field. | TASK carrier, `FIELD_HZ` | SK40.1 p. 1, p. 3 | "fCOIL1 = 125kHz square wave" | verified |
+| K40.19 | A field stop is detected only after the coil has stopped for at least tMONO (20 to 60 us) after the last extracted clock. | report (why gaps are in whole FC, not shorter) | SK40.1 p. 3 | "The field stop detection time is at least TMONO after the last extracted clock" | verified |
+| K40.20 | The decoder reads one channel, `data`, edge by edge: a field stop is a time with no edge. Defaults: coilfreq 125000, first field stop > 40 FC, write gap > 12 FC, one bit = 32 FC, a 0's field time between 15 and 27 FC. | TASK decoder, `decoded()` | SK40.3 `options`, `decode()` | "{'id': 'coilfreq', 'desc': 'Coil frequency', 'default': 125000}" | verified (code) |
+| K40.21 | The decoder reads a 0 that follows 1 bits only if the field stop itself lasts between 15 and 27 FC (strictly), measured edge to edge. So the datasheet's 14 FC stop loses that 0. | TASK timing (16 FC gap), `test_em4305_selfcheck_model` | SK40.3 `decode()` | "if (self.samplenum - self.last_samplenum) > self.wzmin" | verified (code and run) |
+| K40.22 | The decoder leaves write mode when the field has been on for more than 300 FC without a stop, and only then shows a command's fields. So 9 or more 1 bits in a row cannot be decoded, and a command needs more than 300 FC of field after its last stop. | TASK content rule, `decodable()`, `TAIL`, lead-in | SK40.3 `metadata()`, `decode()` | "self.nogap = 300 * self.field_clock" | verified (code and run) |
+| K40.23 | The decoder shows fields only for 50-bit (Login, Protect, Disable) and 57-bit (Write Word) commands; a 12-bit Read Word gets bits but no fields. | TASK commands (Read Word not judged) | SK40.3 `put_fields()` | "if self.bit_nr == 57:" | verified (code) |
+| K40.24 | The decoder shows each data row as a hex byte whose first bit sent is the most significant, so D0 (bit 0 of the word) shows as bit 7. | TASK host bytes, `expected()` | SK40.3 `get_8_bits()` | "retval <<= 1" | verified (code and run) |
+| K40.25 | The command code read by the decoder is cc0 cc1 cc2 as a binary number, cc0 the most significant: 1 Login, 2 Write word, 5 Disable, 6 Protect. | TASK host bytes | SK40.3 `reset()`, `put_fields()` | "self.cmds = ['Invalid', 'Login', 'Write word', 'Invalid', 'Read word', 'Disable', 'Protect', 'Invalid']" | verified (code) |
+| K40.26 | When a 0's field stop is longer than 14 RF periods, the next bit starts when the field returns (the tag's clock comes from the field and stops with it), so a 0 lasts 18 + gap FC, not 32. | TASK timing (a 0 is 34 FC) | SK40.1 p. 3 (clock extracted from the coil), p. 9 | none: a reading of K40.4 and Figure 2, not stated | unverified |
+| K40.27 | 500 FC (4 ms) of field before the first command is enough for power-up (K40.15 gives 3.3 ms typical, no maximum). | TASK lead-in | SK40.1 p. 3 | none: no maximum is given | unverified |
+| K40.28 | 2000 FC (16 ms) of field after a command is enough for the tag to finish and return to default read (K40.16, K40.17: 1.48 + 9.34 ms typ, plus an 8-bit preamble at up to RF/64, 4.1 ms). | TASK time between commands | SK40.1 p. 3, p. 10 | none: typical values only | unverified |
+
 ## Order 41: `lfast` (LFAST low-speed mode)
 
 Fetched 2026-12-16 with curl into `fetch/`. Text extracted with pdftotext

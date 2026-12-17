@@ -22,7 +22,7 @@ pins     needs pins Keyer does not have                       0       0       0
 judge    the decoder cannot judge it                          0       0       0
 other    none of these (the row in PROTOCOLS.md says why)     0       0       0
 Fails                                                         0       0       0
-Passes                                                        40       0       0
+Passes                                                        41       0       0
 ```
 
 Passes with a caveat the hardware could remove (counted as passes above):
@@ -41,7 +41,7 @@ Updated:  2026-12-16 21:36 UTC
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs pending the bench wiring (BENCH.md 7)
-Pool:     40 of 45 judged (em4305 writing, sae_j1850_vpw judge writing), 40 pass (38 on the first hand-in; ir_rc5 and seven_segment on the second); prediction 34 pass
+Pool:     41 of 45 judged (sdq, sae_j1850_vpw judges writing), 41 pass (39 on the first hand-in; ir_rc5 and seven_segment on the second); prediction 34 pass
 Now:      usb_power_delivery (judge writer), dali (judge writer)
 Master:   864e7cb has orders 1 to 11 (merged 20:41 UTC)
 Tier 2:   not started (stacked decoders), then outside-sigrok protocols
