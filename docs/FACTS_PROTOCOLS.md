@@ -2378,3 +2378,50 @@ and documents instead; the weaker ones are marked.
 | KT8.15 | sigrok `uart` waits for a falling edge (rising if inverted), samples each bit at 50 % of the bit width from that edge, reports a stop bit at 0 as "Frame error" and a low line for a frame's length as a break. | TASK polarity note; judge `decoded` | SKT8.8 | "Stop bits must be 1. If not, we report an error." | verified |
 | KT8.16 | sigrok `midi` names messages from its own tables (note names, controller and instrument names, manufacturer IDs) and puts real-time messages on a row of their own ("SysReal"). | judge `text_of` (uses `lists.py` for the names) | SKT8.7 | "These messages are handled differently from all others" | verified |
 | KT8.17 | Rise and fall times should be under 2 us. | not checked: a digital pad's edges are nanoseconds; a VCD has no rise time | SKT8.2 | "Rise and fall times should be less than 2 microseconds." | verified, not used |
+
+## Tier 2 order T10: `dmx512` (DMX512-A over uart)
+
+All fetched 2026-12-17 with curl into `fetch/` (sha256 prefix of the file as
+fetched). The standard itself, ANSI E1.11 (DMX512-A), is listed free on
+ESTA's TSP page but the download asks for an email sign-in and contact
+details (SKT10.7); that was not done. Every protocol fact below therefore
+rests on secondary sources (vendor application notes and Wikipedia, which
+quote or summarise E1.11) and is `unverified` against the standard. The
+decoder facts are read from the pinned decoder and are `verified`.
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKT10.1 | Microchip AN1076 (DS01076A, 2007), "Using a PIC Microcontroller for DMX512 Communication", Table 2 timing | https://ww1.microchip.com/downloads/en/AppNotes/01076A.pdf | 7fa82944e5dbb1b2 | fetched 2026-12-17 |
+| SKT10.2 | TI Analog Applications Journal 3Q 2011, T. Kugelstadt, "Isolated RS-485 transceivers support DMX512 stage lighting and special-effects applications" (TI article, file hosted on TI's e2e site) | https://e2e.ti.com/cfs-file/__key/telligent-evolution-components-attachments/00-138-01-00-01-20-65-60/DMX512-Application.pdf | 05d05994d3e7d060 | fetched 2026-12-17 |
+| SKT10.3 | Renesas R01AN7213EJ0100 (2024), "RL78 Family DMX512 Receive Module Software Integration System" | https://www.renesas.com/us/en/document/apn/rl78-family-dmx512-receive-module-software-integration-system-rev100 | 39ec44df4d526acc | fetched 2026-12-17 |
+| SKT10.4 | Wikipedia, "DMX512" (the decoder's own reference) | https://en.wikipedia.org/wiki/DMX512 | 613a3f1b30f0cbd7 | fetched 2026-12-17 |
+| SKT10.5 | ETC support FAQ, "DMX Speed" | https://support.etcconnect.com/ETC/FAQ/DMX_Speed | dc1e8072896c8f4f | fetched 2026-12-17 |
+| SKT10.6 | ESTA TSP published documents page (lists ANSI E1.11-2024, the current edition) | https://tsp.esta.org/freestandards (redirects to /tsp/documents/published_docs.php) | abab0b129578b014 | fetched 2026-12-17 |
+| SKT10.7 | ESTA download page for E1.11-2024 (standardid 693): an email sign-in and contact form, not the document; not filled in | https://tsp.esta.org/tsp/documents/downloaddoc.php | ec999a14fbd43851 | fetched 2026-12-17 |
+| SKT10.8 | soundlight.de DMX512 article (the decoder's second reference): the URL now serves a product-manual page with no DMX timing; not used | http://www.soundlight.de/techtips/dmx512/dmx2000a.htm | 5dfb97f491e2622a | fetched 2026-12-17 |
+| SKT10.9 | sigrok `dmx512` decoder, pinned commit 71f4514 (`dmx512/pd.py`) | ~/.cache/keyer-sigrok/71f4514/dmx512/pd.py | 4a905936753d6270 | local copy of the pinned commit |
+| SKT10.10 | sigrok `uart` decoder, pinned commit 71f4514 (`uart/pd.py`) | ~/.cache/keyer-sigrok/71f4514/uart/pd.py | 67655f53162c531b | local copy of the pinned commit |
+
+Refused or failed: Lutron application note 592 (assets.lutron.com: an
+Incapsula bot check, skipped), Zilog RD0016 (403 Access Denied), NXP AN3315
+(404 at nxp.com; nxp.com.cn has an expired certificate, not forced).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT10.1 | Data rate 250 kbit/s, bit time 4 us | TASK rate; judge BAUD | SKT10.3, SKT10.1 | "250 kbps (each bit: 4 µs)" | unverified (secondary) |
+| KT10.2 | Slot: one start bit, eight data bits least significant first, two stop bits, no parity | TASK slot; judge uart options, timing (two stop bits) | SKT10.4, SKT10.3 | "one start bit, eight data bits (least significant first), two stop bits and no parity" | unverified (secondary) |
+| KT10.3 | Logic-level polarity: BREAK is logic low, mark (idle, MAB, stop bits) is logic high | TASK pin; judge uart not inverted | SKT10.2 | "starts with a break (logic low) and is followed by a mark (logic high)" | unverified (secondary) |
+| KT10.4 | Packet: BREAK, MAB, slot 0 (start code), up to 512 data slots | TASK host interface (N up to 512); judge 512-slot packet | SKT10.2, SKT10.4 | "a maximum of 513 time slots, 512 of which are actual data slots" | unverified (secondary) |
+| KT10.5 | Start code 0x00 (NULL) is the default; 0x17 is a text packet | TASK; judge uses 0x00 and one 0x17 | SKT10.4 | "Other start codes are used for Text packets (0x17)" | unverified (secondary) |
+| KT10.6 | Transmitted BREAK at least 92 us, typical 176 us; receivers recognise 88 us | TASK BREAK; judge BREAK_MIN | SKT10.1 (Table 2), SKT10.4, SKT10.5 | "Break 92 — 176 μSec" | unverified (secondary) |
+| KT10.7 | Transmitted MAB at least 12 us, less than 1 s; receivers recognise 8 us | TASK MAB; judge MAB_MIN | SKT10.1 (Table 2), SKT10.4 | "Mark after Break 12 <1,000,000 — μSec" | unverified (secondary) |
+| KT10.8 | Bit time 3.92 us minimum, 4.02 us maximum, 4 us typical | TASK slot; judge BIT_MIN, BIT_MAX | SKT10.1 (Table 2) | "Bit Time 3.92 4.02 4 μSec" | unverified (one secondary source; E1.11's own figure not seen) |
+| KT10.9 | Leading edges of two successive BREAKs at least 1204 us apart when transmitted; receivers handle 1196 us | TASK BREAK to BREAK; judge B2B_MIN | SKT10.4, SKT10.1 (Table 2, "DMX512 Packet 1204") | "leading edges of any two sequential BREAKs must be separated by at least 1204 μs" | unverified (secondary) |
+| KT10.10 | Mark times (MBB, between slots, MAB) have no maximum below 1 s as long as a packet is sent at least once a second | TASK (no refresh asked; judge caps are the judge's own) | SKT10.4, SKT10.1 | "as long as a packet is sent at least once per second" | unverified (secondary) |
+| KT10.11 | The pinned `dmx512` decoder reads `uart` output (inputs = ['uart']); warns on BREAK under 88 us, BREAK to BREAK under 1196 us, RESET to RESET over 1.25 s; errors on a MARK over 1 s; ignores frames before the first BREAK | TASK decoder paragraph; judge STACK and problem filter | SKT10.9 | "inputs = ['uart']" ; "'default': 1196" | verified (pinned decoder) |
+| KT10.12 | The pinned `uart` decoder reports a BREAK for a low lasting at least one frame (11 bit times at 8N2, 44 us) and, inside each BREAK, frame-error warnings for the stop bits it samples low | judge problem filter (uart warnings allowed only inside a BREAK) | SKT10.10 | "A period of low signal (at least) that long is a break condition." | verified (pinned decoder; also seen on the judge's waveform) |
+| KT10.13 | The current edition is ANSI E1.11-2024; ESTA's download asks for an email sign-in | report | SKT10.6, SKT10.7 | "ESTA standards download sign-in Please sign in with your email address." | verified (fetched pages) |

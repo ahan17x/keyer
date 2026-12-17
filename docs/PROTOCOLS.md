@@ -104,7 +104,7 @@ one.
 | T7 | 51 | `sdcard_spi` | `spi` | pass |  | tools/judges/test_judge_sdcard_spi.py (14 tests) | 60 and 50 MHz; RTL 24 MHz | 88 / 88 | SCK 250 kHz (cards allow 0 to 25 MHz; the AD3's 1 MS/s sets it) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T8 | 33 | `midi` | `uart` | pass |  | tools/judges/test_judge_midi.py (13 tests) | 60 and 50 MHz; RTL 4 MHz | 29 / 29 | 31250 baud 8-N-1 (MIDI's only rate) | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T9 | 43 | `ook_oregon` | `ook` |  |  |  |  |  |  |  |  |  |
-| T10 | 15 | `dmx512` | `uart` |  |  |  |  |  |  |  |  |  |
+| T10 | 15 | `dmx512` | `uart` | pass |  | tools/judges/test_judge_dmx512.py (14 tests) | 60 and 50 MHz; RTL 12 MHz | 50 / 50 | 250 kbaud 8-N-2 (DMX's only rate); BREAK 176 us, MAB 16 us | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T11 | 31 | `max72xx` | `spi` |  |  |  |  |  |  |  |  |  |
 | T12 | 47 | `rfm12` | `spi` |  |  |  |  |  |  |  |  |  |
 | T13 | 42 | `onewire_network` | `onewire_link` |  |  |  |  |  |  |  |  |  |
