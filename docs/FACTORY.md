@@ -22,7 +22,7 @@ pins     needs pins Keyer does not have                       0       0       0
 judge    the decoder cannot judge it                          0       0       0
 other    none of these (the row in PROTOCOLS.md says why)     0       0       0
 Fails                                                         0       0       0
-Passes                                                        45      22       0
+Passes                                                        45      23       0
 ```
 
 Passes with a caveat the hardware could remove (counted as passes above):
@@ -45,7 +45,7 @@ Pool:     45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_se
 Now:      tier 2 drawn (round 34894612, fetched 06:01:56 UTC); T1 nes_gamepad first
 Master:   6d56ca6 (06:14 UTC): orders 1 to 42 and the hybrid merge; orders 43 to 45, usb_hid_keyboard
           and tier 2's draw are on fw, for the next merge
-Tier 2:   22 of 60 judged (sbus_futaba and adns5020 judges writing), 22 pass; prediction 54 pass
+Tier 2:   23 of 60 judged (adns5020 and modbus judges writing), 23 pass; prediction 54 pass
           then outside-sigrok protocols
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
 Targets:  first five 12-19; pool attempted 12-30; 70 own firmware 01-10

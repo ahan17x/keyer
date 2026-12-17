@@ -2993,3 +2993,58 @@ The `ad5626` decoder names no reference document of its own; the data sheet is i
 | KT22.11 | The interface runs up to a 20 MHz loading rate (Table 2's 30 ns + 30 ns phases allow about 16.7 MHz); the chosen 1 MHz and 250 kHz are far inside | report.md (rate) | SKT22.1 p. 1 | "3-wire serial interface, 20 MHz data loading rate" | verified |
 | KT22.12 | `spi` ignores SCLK while CS is deasserted, samples MOSI on the rising edge in mode 3, resets its bit count at every CS change, and passes bits up (BITS) only after `wordsize` bits | TASK.md (decoder options, exactly 12 clocks), STACK `wordsize=12` | SKT22.3 | "if self.bitcount != ws:" | verified |
 | KT22.13 | `ad5626` ORs every MOSI bit of one CS-low window into a number and, when CS rises, shows it divided by 1000 as `%.3fV`; a CS low window with no complete word shows `0.000V` | TASK.md (what sigrok shows, the CS reset glitch); judge `texts_for` | SKT22.2 | "self.put(self.ss, es, self.out_ann, [0, ['%.3fV' % self.data]])" | verified |
+
+## Tier 2 order T23: `sbus_futaba` (Futaba S.BUS over uart)
+
+Futaba publishes no S.BUS specification. Futaba's own documents (SKT23.6
+to SKT23.8) say what S.BUS is for and which way it runs, not its wire
+format. Every wire-format fact below comes from hobbyist reverse
+engineering (SKT23.4, SKT23.5) or from the sigrok decoder and its wiki page
+(SKT23.1, SKT23.3), which were themselves written from those hobbyist pages
+and synthetic data (the wiki says so). Those facts are `unverified`
+(no primary source), and TASK.md says so where it uses them. What the
+judge enforces about the decoder's behaviour comes from the pinned decoder
+code itself and is `verified` for that purpose.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT23.1 | sigrok `sbus_futaba` decoder, `pd.py` and `__init__.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/sbus_futaba/ (local copy, pinned) | pd.py 52faa6f8ed020c4e | read 2026-12-17 |
+| SKT23.2 | sigrok `uart` decoder `pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/uart/ (local copy, pinned) | 67655f53162c531b | read 2026-12-17 |
+| SKT23.3 | sigrok wiki, "Protocol decoder:sbus_futaba" (oldid 16336, 2022-09-18) | https://sigrok.org/wiki/Protocol_decoder:Sbus_futaba | 218dbb5eb520666b | fetched 2026-12-17 |
+| SKT23.4 | uzh-rpg rpg_quadrotor_control wiki, "SBUS Protocol" (hobbyist/academic reverse engineering; the decoder's first reference) | https://github.com/uzh-rpg/rpg_quadrotor_control/wiki/SBUS-Protocol | 9a9603e9706c42b8 | fetched 2026-12-17 |
+| SKT23.5 | U. Gartmann, "Futaba S-BUS controlled by mbed" (2012, with comments; hobbyist reverse engineering; the decoder's second reference). The live page now redirects to a GitHub org (mbed sunset); Internet Archive copy of 2022-12-09 | https://web.archive.org/web/20221209022220id_/https://os.mbed.com/users/Digixx/notebook/futaba-s-bus-controlled-by-mbed/ | 89544048d5005d4e | fetched 2026-12-17 |
+| SKT23.6 | Futaba (Hobbico) "Futaba S.Bus System" product page (the decoder's "vendor page(?)"). The live URL did not connect; Internet Archive copy of 2017-10-30 | https://web.archive.org/web/20171030072940id_/http://www.futabarc.com/sbus/index.html | dbfb5da95b34970f | fetched 2026-12-17 |
+| SKT23.7 | Futaba R7008SB receiver instruction manual (Futaba's document, hosted on a retailer's CDN) | https://cdn.shopify.com/s/files/1/1052/4162/files/r7008sb-manual.pdf | c3a5d86a4a02770c | fetched 2026-12-17 |
+| SKT23.8 | Futaba SBD-1 S.BUS decoder instruction manual (Futaba's document, hosted by a Swedish club site) | https://www.rynos.se/internt/artiklar/FPSBD1/Futaba_SBD-1_Manual.pdf | 379f72eb23d66600 | fetched 2026-12-17 |
+
+Not fetched: the decoder wiki's third reference (a blog.katastros.com post)
+did not connect and has no Internet Archive copy (404).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT23.1 | S.BUS carries control data from the receiver to servos, gyros and other S.BUS devices on one line; each device acts on its own set channel. Keyer plays the receiver's S.BUS output. | TASK.md role; report.md role | SKT23.7 | "uses data communication to transmit control signals from a receiver to a servo, gyro" | verified (Futaba manual) |
+| KT23.2 | One S.BUS line serves up to 16 (proportional) servo channels. | TASK.md role | SKT23.6 | "use one cable and one receiver to control up to 16 servos" | verified (Futaba page, archived) |
+| KT23.3 | The line is a UART at 100000 bit/s. | TASK.md rate; judge `BAUD`, uart option `baudrate=100000` | SKT23.4, SKT23.5 (and SKT23.1 docstring) | "100'000 Baud rate (this is a non standard baud rate!)" | unverified (hobbyist) |
+| KT23.4 | Character format 8E2: one start bit, 8 data bits least significant first, an even parity bit, two stop bits. | TASK.md framing; judge uart options `parity=even:stop_bits=2`, model | SKT23.4 (SKT23.5 agrees on 8E2 but says highest bit first, see note) | "1 start bit ... 8 Data bits ... 1 Even parity bit ... 2 Stop bits" | unverified (hobbyist) |
+| KT23.5 | The levels are inverted: logic 0 is the high level, so the idle line (logic 1) is low and a start bit is high. | TASK.md polarity; judge `invert_rx=yes`, model | SKT23.4, SKT23.1 docstring | "a 0 ... is encoded with a high voltage with SBUS" | unverified (hobbyist) |
+| KT23.6 | A frame is 25 bytes: header 0x0F, 22 bytes holding 16 channels of 11 bits packed least significant bit first from channel 1, a flag byte, footer 0x00. | TASK.md frame; judge `frame_bytes` | SKT23.4; SKT23.1 code (header 0x0f, 16 x 11 bits LSB first, footer 0x00) | "1 Header byte 00001111b (0x0F)" | unverified (hobbyist); the decoder's layout verified from its code |
+| KT23.7 | Flag byte: bit 0 channel 17, bit 1 channel 18, bit 2 frame lost, bit 3 failsafe, bits 7:4 zero. | TASK.md host interface and frame; judge `expected` | SKT23.4; SKT23.1 code (`flag_names`, "Unexpected MSB flags" warning) | "flag byte: [0 0 0 0 failsafe frame_lost ch18 ch17]" | unverified (hobbyist); decoder order verified from its code |
+| KT23.8 | A frame takes 3 ms to send (25 bytes x 12 bits at 10 us, bytes back to back). | TASK.md timing (bytes back to back) | SKT23.4, SKT23.3 | "is 25 bytes long an therefore ... takes 3ms to be transmitted" | unverified (hobbyist) |
+| KT23.9 | Frames repeat every 14 ms (analog mode) or 7 ms (high-speed mode). | TASK.md timing (7 ms) | SKT23.5, SKT23.3 | "send every 14ms (analog mode) or 7ms (highspeed mode)" | unverified (hobbyist) |
+| KT23.10 | Observed on a Futaba receiver: about 4 ms of silence before a frame, bytes within a frame never more than 150 us apart. | report.md (supports back-to-back bytes and the 7 ms period) | SKT23.5 (a reader's comment, 2012) | "bytes within a frame shouldn't take anything more than 150us between them" | unverified (hobbyist observation) |
+| KT23.11 | Channel values are commonly 192 to 1792 on the wire; implementations differ. Not a judge limit: the decoder's default range 0..2047 is used. | TASK.md host interface (values 0..2047) | SKT23.3, SKT23.4 | "Applications may communicate values between 192 and 1792 on the wire" | unverified (hobbyist) |
+| KT23.12 | `sbus_futaba` ends a message only at a uart IDLE or BREAK; any byte after the 25th before that IDLE, or bits left over at it, are a warning; a header other than 0x0f, a footer other than 0x00, flag bits 7:4 not 0, an invalid uart frame (parity, stop bit) are warnings. | TASK.md decode rules; judge `problems_of` | SKT23.1 code | "Either of IDLE or BREAK terminates an SBUS message." | verified (pinned code) |
+| KT23.13 | `uart` reports IDLE when the line stays at its idle level for one character time (1 + 8 + 1 + 2 = 12 bit times, 120 us) after a character's last stop bit; a start-level period that long is a BREAK. With `invert_rx=yes` a start bit is a rising edge. | TASK.md (gap between frames, no gap of 120 us inside a frame, line low before the first frame); judge run tail of 0.5 ms | SKT23.2 code | "A period of low signal (at least) that long is a break condition." | verified (pinned code) |
+| KT23.14 | S.BUS is Futaba's serial communication system for its R/C systems (Futaba's only definition in its manuals). | report.md | SKT23.8 | "S.BUS: Serial communication system for Futaba R/C system" | verified (Futaba manual) |
+
+Note on bit order (KT23.4, KT23.7): SKT23.5 writes the header as 0xF0, says
+the highest bit is sent first, and lists the flags as bit 7 ch17, bit 6 ch18,
+bit 5 frame lost, bit 4 failsafe. That is the same wire sequence as
+SKT23.4 read in the opposite bit order: 0x0F sent least significant bit
+first is 0xF0 sent most significant bit first, and its flag bits 7 to 4
+are SKT23.4's bits 0 to 3. The judge follows the decoder (SKT23.1), which
+packs least significant bit first, as SKT23.4 does.
