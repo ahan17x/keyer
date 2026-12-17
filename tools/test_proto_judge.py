@@ -46,3 +46,20 @@ def test_trace_lines_reads_unescaped_quotes():
     assert [(e["ph"], e["ts"], e["pid"], e["tid"], e["name"]) for e in ev] == [
         ("B", 1.5, "nrf24l01-1", "Commands", 'Reg STATUS = "0E"'),
         ("E", 2.5, "nrf24l01-1", "Commands", 'Reg STATUS = "0E"')]
+
+
+def test_write_vcd_keeps_order_within_a_step(tmp_path):
+    """FB-012: a signal set to 1 at cycle 0 and pulled to 0 at cycle 3 of a
+    recording coarse enough that both round to step 0 must read 0 at step 0
+    (the later change), not 1."""
+    clk = 60_000_000
+    path = proto_judge.write_vcd(tmp_path / "x.vcd", clk, {"a": [(0, 1), (3, 0), (600_000, 1)]},
+                                 t_end=600_001, res_ns=100)
+    lines = open(path).read().split("$enddefinitions $end\n")[1].split()
+    i = lines.index("#0")
+    step0 = []
+    for tok in lines[i + 1:]:
+        if tok.startswith("#"):
+            break
+        step0.append(tok)
+    assert step0[-1] == "0!", step0

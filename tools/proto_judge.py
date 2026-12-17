@@ -260,7 +260,11 @@ def write_vcd(path, clk_hz, signals, t_end, res_ns=None):
     for n in names:
         for c, v in signals[n]:
             ev.append((int(round(c * 1e9 / clk_hz / res_ns)), n, v))
-    ev.sort()
+    # Stable on (time, signal): two changes of one signal that round to the
+    # same step keep their order, so the later (the level the line is left
+    # at) is written last. Sorting on the level as well put a 1 after a 0
+    # and lost a fall in the first step of a long recording (FB-012).
+    ev.sort(key=lambda e: (e[0], e[1]))
     path = str(path)
     with open(path, "w") as f:
         f.write("$timescale %s $end\n$scope module keyer $end\n" % unit)

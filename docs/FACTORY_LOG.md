@@ -411,6 +411,26 @@ blind); judging it at 256 words (the brief ties it to the 512-word core).
   the judge checks be in TASK.md (FB-008); this one was a run length, not
   a check, and the template now names run lengths too.
 
+### FB-012 2026-12-17 tools/proto_judge.py: write_vcd could drop a change when two changes of one signal fell in the same time step
+
+- **Symptom:** the tier 2 T13 judge writer (`onewire_network`) found that
+  in recordings over 200 ms (written at 100 ns steps) a 1-Wire master's
+  first reset was not seen by sigrok: the fall at cycle 3, in the same
+  100 ns step as the line's initial 1, was lost.
+- **Root cause:** `write_vcd` sorted its events on (time, signal, level).
+  Two changes of one signal that round to the same step were written
+  level 0 first and level 1 last, whatever their order, so the line was
+  left at the earlier level.
+- **Found by:** the T13 judge writer, which wrote its own VCDs at 10 ns
+  to avoid it and suggested the fix.
+- **Fix and cover:** the sort is stable on (time, signal), so the later
+  change is written last. `tools/test_proto_judge.py`
+  `test_write_vcd_keeps_order_within_a_step` (fails on the old sort).
+  Every judge in `tools/judges/` passes with the fix (it changes only
+  ties). No earlier result changes: a tie of one signal within a step
+  needs two edges closer than the step, which only the reset edge at the
+  start of a long recording produced.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
