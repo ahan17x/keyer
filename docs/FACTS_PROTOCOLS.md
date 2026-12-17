@@ -3816,3 +3816,56 @@ reference.
 | KT40.18 | spi mode 0 (cpol 0, cpha 0) samples on the rising clock edge; CS changes reset the word | judge `STACK` | SKT40.3 | "if mode == 0 and clk == 0:   # Sample on rising clock edge" | verified (pinned code) |
 
 Nothing used is unverified.
+
+## Tier 2 order T39: `pjon` (PJON packets over pjon_link, PJDL mode 1)
+
+All PJON documents were fetched with plain curl on 2026-12-17 from
+raw.githubusercontent.com at gioblu/PJON commit
+309a7fdbd2dd1b0ffac6b56cd7efb75eb7b5fad4 (the head of master that day), into
+`fetch/` (each file has a `.url` beside it). The pinned decoders were read
+from the local cache of the pinned sigrok commit 71f4514.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT39.1 | PJON protocol specification v3.2 (the version the pinned `pjon` decoder cites) | https://raw.githubusercontent.com/gioblu/PJON/309a7fdbd2dd1b0ffac6b56cd7efb75eb7b5fad4/specification/obsolete/PJON-protocol-specification-v3.2.md | e8fa8eca00e7ae0b | fetched 2026-12-17 |
+| SKT39.2 | PJON protocol specification v4.0 (current) | https://raw.githubusercontent.com/gioblu/PJON/309a7fdbd2dd1b0ffac6b56cd7efb75eb7b5fad4/specification/PJON-protocol-specification-v4.0.md | fa5c427ce1c8121e | fetched 2026-12-17 |
+| SKT39.3 | PJDL specification v4.1 (the version the pinned `pjdl` decoder cites) | https://raw.githubusercontent.com/gioblu/PJON/309a7fdbd2dd1b0ffac6b56cd7efb75eb7b5fad4/src/strategies/SoftwareBitBang/specification/obsolete/PJDL-specification-v4.1.md | 8b45d392151f1e4a | fetched 2026-12-17 |
+| SKT39.4 | PJDL specification v5.0 (current) | https://raw.githubusercontent.com/gioblu/PJON/309a7fdbd2dd1b0ffac6b56cd7efb75eb7b5fad4/src/strategies/SoftwareBitBang/specification/PJDL-specification-v5.0.md | 0eaa9b302f7d57e8 | fetched 2026-12-17 |
+| SKT39.5 | PJON acknowledge specification v2.0 | https://raw.githubusercontent.com/gioblu/PJON/309a7fdbd2dd1b0ffac6b56cd7efb75eb7b5fad4/specification/obsolete/PJON-protocol-acknowledge-specification-v2.0.md | a14497f8e0ebdb13 | fetched 2026-12-17 |
+| SKT39.6 | sigrok decoder `pjdl` (the `pjon_link` producer), pd.py at the pinned commit | ~/.cache/keyer-sigrok/71f4514/pjdl/pd.py | ec680cb78e622138 | read 2026-12-17 (pinned copy) |
+| SKT39.7 | sigrok decoder `pjon`, pd.py at the pinned commit | ~/.cache/keyer-sigrok/71f4514/pjon/pd.py | de3da572903f3c1d | read 2026-12-17 (pinned copy) |
+
+The decoders name PJDL v4.1 and PJON v3.2 (pjdl pd.py line 21, pjon pd.py
+line 21); both documents are now under `obsolete/` in the PJON repository,
+and v5.0 / v4.0 replace them.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT39.1 | A PJDL byte is a sync pad (a high pad bit, then a low data bit) and 8 data bits, LSB first; high is 1. | TASK line format; judge `_byte_segs`, `read_byte` | SKT39.3, SKT39.4 | "The following 8 data bits contain information in LSB-first (least significant bit first) order." | verified |
+| KT39.2 | Mode 1: data bit 44 us, pad bit 116 us (v4.1). Mode 1 is the decoder's default. | TASK rate; judge `DATA_US`, `PAD_US` | SKT39.3, SKT39.6 | "\| 1    \| 44                \| 116                  \| 2.636" | verified |
+| KT39.3 | v5.0 mode 1: pad 110 us, data 44 us; exclusive tolerances pad -5/+17 us, data bit nonet -5/+17 us, keep-busy bit -5/+10 us. 116 us is inside the v5.0 pad window, so one pad length serves both versions. | TASK tolerances; judge `PAD_WIN`, `NONET_TOL`, `EDGE_WIN` | SKT39.4 | "\| 1    \| -11000us +0us  \| -5us +17us  \| -5us +17us     \| -5µs +10µs" | verified |
+| KT39.4 | A receiver synchronises to the pad's falling edge; a frame starts with 3 consecutive sync pads, then the data bytes. A sync pad may follow a 0 of up to the nonet's positive tolerance. | TASK framing; judge `read_frame` | SKT39.4 | "2. Synchronize with its falling edge" | verified |
+| KT39.5 | The bus has a suggested 8 kOhm to 5 MOhm pull-down: the idle line is low. | TASK pins; judge `PULLDOWN`, `Receiver` | SKT39.3, SKT39.4 | "It is suggested to add 8kΩ-5MΩ pull-down resistor" | verified |
+| KT39.6 | Before a frame the medium must be low for one byte (512 us in mode 1) plus the latency and a random time. The sheet asks 1000 to 1500 us (its own choice inside that rule). | TASK idle; judge `IDLE_US` | SKT39.4 | "if low for a duration of one byte plus the latency and a small random time" | verified (the 1000 to 1500 us window is the sheet's choice) |
+| KT39.7 | v5.0 adds a frame preamble; its tolerance -11000/+0 us allows none, and v4.1 (the decoder's version) has none. No preamble is sent. | TASK framing | SKT39.4, SKT39.3 | "\| 1    \| -11000us +0us" | verified (reading of the tolerance table) |
+| KT39.8 | Synchronous response: the sender repeats a high 1/4 data bit (11 us in mode 1) and listens for up to twice the maximum expected latency; the receiver synchronises to the last high bit's falling edge and prepends an extra sync pad. | TASK ACK procedure; judge `exchange_segments`, `Receiver` | SKT39.3, SKT39.4 | "the sender cyclically transmits a high 1/4 data bit and consequently attempts to receive" | verified |
+| KT39.9 | v5.0 mode 1 row: keep-busy bit 11 us, latency 13 us, timeout 20 us per byte. | TASK `KB_US`, `LISTEN_US` = 2 x 13 us | SKT39.4 | "\| 1    \| 1.97kB/s - 15808Bd \| 2000m \| 11000µs      \| 110µs   \| 44µs     \| 11µs          \| 13µs" | verified |
+| KT39.10 | Response timeout = 20 us x frame length + the maximum expected latency. | TASK timeout; judge `Msg.timeout_us` | SKT39.4 | "multiplying 20µs by the length of the frame and then adding the maximum expected latency" | verified |
+| KT39.11 | The acknowledgement is the byte 6; a receiver sends nothing if it detects an error. | TASK outbox; judge `ACK`, `Receiver.check` | SKT39.1, SKT39.5 | "does not respond nothing if an error is detected" | verified |
+| KT39.12 | Header bits (bit 0 first): MODE (shared), TX INFO, ACK, ACK MODE, PORT, CRC (1 = CRC32), EXT. LENGTH, PACKET ID. | TASK host interface; judge `Msg` | SKT39.1 (v4.0 renames bit 3 MAC) | "`CRC` bit signals which CRC is used, CRC8 (value 0) or CRC32 (value 1)" | verified |
+| KT39.13 | The pjdl decoder takes a short (keep-busy) bit as a high of 11 us within max(10 %, 1.5 us): 9.5 to 12.5 us; pads 104.4 to 127.6 us; data bits are sampled at fixed times from the pad's fall. A keep-busy bit only counts after a low (the decoder's WAIT is SHORT then SYNC_PAD). | TASK keep-busy window, the 26 us lead-in | SKT39.6 | "time_tol_perc = 10" / "time_tol_abs = 1.5" | verified (decoder) |
+| KT39.14 | After a byte's bit 7 the pjdl decoder waits at most 9 x 1.5 = 13.5 us for a high bit 7 to fall; otherwise it counts the next pad from the byte's nominal end. | TASK edge window +13 us; judge `EDGE_WIN` | SKT39.6 | "self.hold_high_width = 9 * self.time_tol_abs * self.usec_width" | verified (decoder) |
+| KT39.15 | CRC8: the spec names polynomial 0x97 ("CRC8 C2", implicit +1 notation). The bit procedure (init 0, for each byte xor it in, 8 times shift right and xor 0x97 when the bit shifted out was 1) is the pinned decoder's; the spec text does not fix bit order or initial value. | TASK CRC8; judge `crc8` | SKT39.1 (polynomial), SKT39.7 (procedure) | "`CRC8 C2`, discovered by Tsonka Baicheva, is used (in implicit +1 notation)" | polynomial verified; procedure from the decoder only, unverified against the spec |
+| KT39.16 | CRC32: IEEE 802.3, bit-reversed 0xEDB88320; the decoder uses init 0xFFFFFFFF and a final xor 0xFFFFFFFF, and reads the 4 bytes most significant first. | TASK CRC32; judge `crc32` | SKT39.1 (polynomial), SKT39.7 (init, xor, byte order) | "`CRC32 IEEE 802.3` bit-reversed polynomial implicit +1 notation, or `0xedb88320`" | polynomial verified; init and xor from the decoder |
+| KT39.17 | CRC8 ends packets of up to 15 bytes (overhead included); longer packets use CRC32, which shorter ones may also use. | TASK host interface (the judge never asks CRC8 above 15 bytes) | SKT39.1 | "CRC8 is appended at the end of packets of up to 15 bytes length" | verified |
+| KT39.18 | v3.2 packet order: id, header, length, CRC8, [receiver bus id], [sender bus id, sender id], [port], data, end CRC. v4.0 inserts a hop count after the bus ids in shared mode; the pinned decoder follows v3.2, so the judge's one shared-mode packet has no hop byte. | judge `Msg`, `messages` | SKT39.1, SKT39.2, SKT39.7 | "\|ID\| HEADER \|LENGTH\|CRC8\|BUS ID\|BUS ID\|ID\|DATA\|CRC8\|" | verified (the conflict is noted in report.md) |
+| KT39.19 | The meta CRC8 covers the device id, the header and the length. | TASK CRC8 | SKT39.1 | "appended to the initial meta-data (device id, header and length)" | verified |
+| KT39.20 | Multi-byte fields go in network byte order (most significant byte first). | TASK port, CRC32 order | SKT39.1 | "the packet is entirely transmitted in network byte order" | verified |
+| KT39.21 | The length field counts every byte of the packet, overhead included (example: id, header, length, CRC8, sender id, data, CRC8 has length 7). | TASK length | SKT39.1 | "\|12\|00000010\|  7   \|    \|11\| 64 \|    \|" | verified |
+| KT39.22 | The end CRC covers every byte before it, the meta CRC included. | TASK end CRC | SKT39.7 | "data = self.frame_bytes[:-crc_bytes]" | decoder only; the spec does not say |
+| KT39.23 | Device id 0 is broadcast and is never acknowledged; the decoder also warns on an ACK request without the TX INFO bit. | TASK (the judge's ACK packets carry a sender id) | SKT39.1, SKT39.7 | "Acknowledgement is not supported therefore any broadcasted packet that requests" | verified |
+| KT39.24 | The pjdl decoder refuses a capture below 1 MS/s (the bench analyser records at 1 MS/s). | report.md bench note | SKT39.6 | "Need a samplerate of at least 1MSa/s" | verified (decoder) |

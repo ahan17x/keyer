@@ -133,7 +133,7 @@ one.
 | T36 | 56 | `tca6408a` | `i2c` | pass |  | tools/judges/test_judge_tca6408a.py (10 tests; decoder through the FB-015 shim) | 60 and 50 MHz | 83 / 83 | I2C Standard-mode, 100 kHz | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T37 | 57 | `usb_packet` | `usb_signalling` | pass |  | tools/judges/test_judge_usb_packet.py (13 tests) | 60 and 50 MHz | 124 / 124 | USB low speed, 1.5 Mbit/s | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T38 | 14 | `cfp` | `mdio` | pass |  | tools/judges/test_judge_cfp.py (11 tests; Clause 45 timing from Clause 22 sources, unverified) | 60 and 50 MHz | 61 / 61 | MDIO, MDC 1 MHz (250 kHz in the RTL case); 4 MHz not judged | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T39 | 46 | `pjon` | `pjon_link` |  |  |  |  |  |  |  |  |  |
+| T39 | 46 | `pjon` | `pjon_link` | pass |  | tools/judges/test_judge_pjon.py (11 tests; CRC8 and CRC32 details from the decoder) | 60 and 50 MHz; RTL 8 MHz | 179 / 179 | PJDL mode 1 (44 us bits, 116 us pads) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T40 | 2 | `ad79x0` | `spi` | pass |  | tools/judges/test_judge_ad79x0.py (13 tests; data valid 250 ns, not the datasheet's 40 ns) | 60 and 50 MHz; RTL 6 MHz | 15 / 15 | SPI mode 0, SCLK 1 MHz (20 kHz in the RTL and bench case) | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T41 | 32 | `mcp230xx` | `i2c` |  |  |  |  |  |  |  |  |  |
 | T42 | 20 | `edid` | `i2c` |  |  |  |  |  |  |  |  |  |

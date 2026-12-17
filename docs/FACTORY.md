@@ -22,7 +22,7 @@ pins     needs pins Keyer does not have                       0       0       0
 judge    the decoder cannot judge it                          0       0       0
 other    none of these (the row in PROTOCOLS.md says why)     0       0       0
 Fails                                                         0       0       0
-Passes                                                        45      39       0
+Passes                                                        45      40       0
 ```
 
 Passes with a caveat the hardware could remove (counted as passes above):
@@ -45,7 +45,7 @@ Pool:     45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_se
 Now:      tier 2 in order: T34 rtc8564 and T35 xfp writing; FB-010 to FB-016 harness fixes
 Master:   0dab90f (13:04 UTC): tier 1 complete, usb_hid_keyboard, tier 2 T1 to T17, FB-010 to
           FB-014; T18 on and FB-015, FB-016 are on fw for the next merge
-Tier 2:   39 of 60 judged (T39 pjon writing, T41 mcp230xx judge writing), 39 pass; prediction 54 pass
+Tier 2:   40 of 60 judged, 40 pass; prediction 54 pass. T41 mcp230xx judge written (scripts/factory/pending), its writer not started
           then outside-sigrok protocols
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
 Targets:  first five 12-19; pool attempted 12-30; 70 own firmware 01-10
