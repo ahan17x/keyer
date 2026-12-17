@@ -3343,3 +3343,55 @@ frame while 9.9 decodes; a single space over 10 bit times is tolerated, two
 are not; the last frame is only annotated after about 20 bit times of idle
 line; a break that starts with no high level before it (the pin low from
 reset) is not seen.
+
+## Tier 2 order T30: `arm_tpiu` (ARM TPIU formatter over uart SWO)
+
+All fetched with plain curl on 2026-12-17 (no terms, form or account: the
+documentation-service metadata, saved beside the PDFs as `*_latest.json`,
+marks each document Non-Confidential and gives the plain PDF link). Copies
+are in `fetch/`; `fetch/text/` holds `pdftotext -layout` extractions.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT30.1 | Arm CoreSight Architecture Specification v3.0, IHI0029G, chapter D4 Trace Formatter | https://documentation-service.arm.com/static/69cd1f783fb3b839f93e313f | 80899cf5c8d2d63c | fetched 2026-12-17 |
+| SKT30.2 | ARMv7-M Architecture Reference Manual, DDI0403E.e, section C1.10 Trace Port Interface Unit | https://documentation-service.arm.com/static/606dc36485368c4c2b1bf62f | 76500176d20f897e | fetched 2026-12-17 |
+| SKT30.3 | CoreSight Components TRM, DDI0314H, section 11.11 SWO trace port | https://documentation-service.arm.com/static/6101719d9ebe3a7dbd3a81ad | 8a6b92ee8ba0ffb6 | fetched 2026-12-17 |
+| SKT30.4 | Cortex-M3 TRM r2p0, DDI0337H, chapter 11 TPIU | https://documentation-service.arm.com/static/5e8e107f88295d1e18d34714 | 27d591dbee0ca98a | fetched 2026-12-17 |
+| SKT30.5 | DDI0314H Figure 11-11 "UART encoded data sequence" (SVG) | https://documentation-service.arm.com/static/6101719d9ebe3a7dbd3a8171 | 5ad36294289f08fb | fetched 2026-12-17 |
+| SKT30.6 | sigrok `arm_tpiu/pd.py` at the pinned commit 71f4514 (local, ~/.cache/keyer-sigrok) | local pinned copy | 87af3c6797631a95 | read 2026-12-17 |
+| SKT30.7 | sigrok `uart/pd.py` at the pinned commit 71f4514 | local pinned copy | 67655f53162c531b | read 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT30.1 | A frame is 16 bytes: bytes 0, 2 .. 14 hold an ID (bit 0 = 1) or data bits 7:1 (bit 0 = 0); odd bytes 1 .. 13 are whole data bytes; byte 15 bit j is the auxiliary bit of byte 2j (data bit 0 for a data byte) | TASK formatter; judge `format_trace`, `unformat` | SKT30.1 D4.2, Table D4-1 | "The formatter protocol outputs data in 16-byte frames." | verified |
+| KT30.2 | Aux bit of an ID byte: 0 = the next byte belongs to the new ID; 1 = it belongs to the old ID, the new ID takes effect from the data byte after it | TASK; judge `format_trace`, `unformat` | SKT30.1 Table D4-1 | "1 = Byte 1 corresponds to the old ID." | verified |
+| KT30.3 | An ID in byte 14: aux bit 7 is reserved, must be 0; the new ID applies from the next frame's first data byte | TASK; judge `unformat` | SKT30.1 Table D4-1 | "If byte 14 is a new ID, this bit is reserved. It must be zero" | verified |
+| KT30.4 | After a change to a non-special ID, at least one data byte for that ID | TASK; judge `unformat` | SKT30.1 D4.2 | "at least 1 byte of data must be output for that ID." | verified |
+| KT30.5 | Frames are output least significant bit first, from bit 0 (byte 0 first) | TASK; judge | SKT30.1 D4.2 | "It is output least significant bit first, starting with bit 0." | verified |
+| KT30.6 | Full frame synchronization packet 0x7FFFFFFF, sent LSB first (bytes FF FF FF 7F), periodically between frames; cannot occur elsewhere unless ID 0x7F is used | TASK; judge `SYNC`, `parse_items` | SKT30.1 D4.2.2, Figure D4-3 | "This sequence cannot occur at any other time, if ID 0x7F has not been used." | verified |
+| KT30.7 | Halfword sync 0x7FFF (bytes FF 7F) exists only in continuous mode; a TPA must discard it | TASK (forbidden, decoder); judge self-check | SKT30.1 D4.2.3 | "They are only generated in continuous mode." | verified |
+| KT30.8 | Special IDs: 0x00 null, 0x70-0x7A reserved, 0x7B flush response, 0x7C reserved, 0x7D trigger, 0x7E reserved, 0x7F never; trace sources use 0x01-0x6F | TASK; judge `unformat`, `make_traces` | SKT30.1 D4.2.4 | "The following IDs are for special purposes and must not be used under normal operation" | verified |
+| KT30.9 | At a flush in normal or continuous mode the formatter completes the current frame with the null ID 0x00 | TASK; judge `format_trace`, `structure_problems` | SKT30.1 D4.4.2 | "the formatter must complete the frame currently being output, using the null ID encoding" | verified |
+| KT30.10 | A decompressor looks for the first synchronization packet before decompressing | TASK (sync before each trace); judge `parse_items` | SKT30.1 D4.4 note | "Look for the first synchronization packet in the protocol before starting to decompress the trace." | verified |
+| KT30.11 | The source ID must be repeated periodically so the source is known when the start is lost (Arm recommends about every ten frames) | TASK (ID in byte 0 of each trace's first frame) | SKT30.1 D4.2.6 | "the ID must be repeated periodically." | verified; the per-trace placement is this task's choice |
+| KT30.12 | The Armv7-M TPIU's asynchronous SWO port in NRZ mode is a UART | TASK line; role | SKT30.2 C1.10 | "A low-speed asynchronous port using NRZ encoding. This operates as a traditional UART." | verified |
+| KT30.13 | SWO bit clock = asynchronous reference clock / (SWOSCALER + 1): any integer divisor; no fixed standard rate | TASK rate (115200, divisor round(CLK_HZ/115200)); judge `div` | SKT30.2 C1.10.4 | "SWO output clock = Asynchronous_Reference_Clock/(SWOSCALAR +1)" | verified |
+| KT30.14 | SWO UART encoding: 10-bit packets, start bit logic 0 (LOW), D0 to D7, stop bit logic 1 (HIGH); idle HIGH | TASK line; judge `uart_edges`, `read_wire` | SKT30.3 11.11.2, Table 11-12; SKT30.5 (labels Start, D0 .. D7, Stop) | "Data is sent out in packets of ten bits, with start and stop bits" | verified |
+| KT30.15 | Cortex-M3 TPIU: with the formatter on, null ID and 0x00 data fill a started frame; full syncs follow a completed frame until new data | TASK flush (padding 0x00) | SKT30.4 11.2.2 | "the NULL ID and bytes of 0x00 data can be inserted" | verified |
+| KT30.16 | Worked example: sources 0x03 and 0x15, bytes 07 AA A6 A7 2B A8 54 52 52 54 07 CA C6 C7 C8 1C, decoded in Table D4-2 | TASK example; judge self-check | SKT30.1 D4.2.1, Table D4-2 | "0x07, 0xAA, 0xA6, 0xA7, 0x2B, 0xA8, 0x54, 0x52" | verified (sigrok reads it as the table does) |
+| KT30.17 | In an SWO mode the TPIU formatter is used unless bypassed (bypass passes only ITM/DWT) | role (formatted SWO is a real configuration) | SKT30.4 11.2.3, 11.3.3 | "you can enable the TPIU to bypass the formatter" | verified |
+| KT30.18 | With an ETM, the Armv7-M TPIU formats the combined ETM and ITM/DWT stream | role | SKT30.2 C1.9 | "a Trace Port Interface Unit that can format the combined output packet stream" | verified |
+
+### Decoder facts (pinned files, not external)
+
+| id | fact | used at | source |
+|---|---|---|---|
+| KT30.D1 | `arm_tpiu` takes uart DATA bytes; after FF FF FF 7F it empties its frame buffer; every 16 buffered bytes are one frame | TASK decoder | SKT30.6 `decode` |
+| KT30.D2 | It empties the buffer when the gap before a byte exceeds that byte's length (es - ss, about 8 bit periods): idle between bytes over about 6 bit periods. Trial: 5 bit periods decode, 6 do not | TASK idle limit 4 | SKT30.6; judge trials |
+| KT30.D3 | It does not know the halfword sync: FF 7F enters the buffer and misaligns later frames (trial: wrong content, a "Stream 127") unless a pause re-aligns it | TASK forbids halfword syncs | SKT30.6; judge self-check |
+| KT30.D4 | One source per instance (option `stream`, data as `0x%02x`); "Stream N" (decimal) spans are put when the ID changes away from a non-zero ID | judge `decoded` | SKT30.6 |
+| KT30.D5 | uart: 8N1 default, idle high, LSB first, warns "Frame error" on a low stop bit; break on a low frame-length | judge problems | SKT30.7 |
