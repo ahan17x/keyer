@@ -88,7 +88,73 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 
 ## Tier 2: sigrok's stacked decoders (counted separately)
 
-Not started.
+The order of catalogue.md section 6.6 (drand round 34894612). "Order" is
+tier 2's own (T1 to T60); "No." is the tier 2 pool number (6.1). The
+decode goes through the lower decoder in "Stacks on" and then the stacked
+one.
+
+| Order | No. | Decoder | Stacks on | Status | Reason | Judge | Clock | Words | Rate | Runs | Hand-ins | Tag |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| T1 | 38 | `nes_gamepad` | `spi` |  |  |  |  |  |  |  |  |  |
+| T2 | 3 | `ade77xx` | `spi` |  |  |  |  |  |  |  |  |  |
+| T3 | 19 | `ds28ea00` | `onewire_network` |  |  |  |  |  |  |  |  |  |
+| T4 | 39 | `nrf24l01` | `spi` |  |  |  |  |  |  |  |  |  |
+| T5 | 36 | `mrf24j40` | `spi` |  |  |  |  |  |  |  |  |  |
+| T6 | 52 | `sipi` | `lfast` |  |  |  |  |  |  |  |  |  |
+| T7 | 51 | `sdcard_spi` | `spi` |  |  |  |  |  |  |  |  |  |
+| T8 | 33 | `midi` | `uart` |  |  |  |  |  |  |  |  |  |
+| T9 | 43 | `ook_oregon` | `ook` |  |  |  |  |  |  |  |  |  |
+| T10 | 15 | `dmx512` | `uart` |  |  |  |  |  |  |  |  |  |
+| T11 | 31 | `max72xx` | `spi` |  |  |  |  |  |  |  |  |  |
+| T12 | 47 | `rfm12` | `spi` |  |  |  |  |  |  |  |  |  |
+| T13 | 42 | `onewire_network` | `onewire_link` |  |  |  |  |  |  |  |  |  |
+| T14 | 18 | `ds243x` | `onewire_network` |  |  |  |  |  |  |  |  |  |
+| T15 | 41 | `nunchuk` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T16 | 4 | `adf435x` | `spi` |  |  |  |  |  |  |  |  |  |
+| T17 | 55 | `st25r39xx_spi` | `spi` |  |  |  |  |  |  |  |  |  |
+| T18 | 59 | `x2444m` | `spi` |  |  |  |  |  |  |  |  |  |
+| T19 | 13 | `cc1101` | `spi` |  |  |  |  |  |  |  |  |  |
+| T20 | 45 | `pca9571` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T21 | 28 | `lm75` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T22 | 1 | `ad5626` | `spi` |  |  |  |  |  |  |  |  |  |
+| T23 | 50 | `sbus_futaba` | `uart` |  |  |  |  |  |  |  |  |  |
+| T24 | 5 | `adns5020` | `spi` |  |  |  |  |  |  |  |  |  |
+| T25 | 35 | `modbus` | `uart` |  |  |  |  |  |  |  |  |  |
+| T26 | 25 | `jtag_ejtag` | `jtag` |  |  |  |  |  |  |  |  |  |
+| T27 | 24 | `hdcp` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T28 | 27 | `lin` | `uart` |  |  |  |  |  |  |  |  |  |
+| T29 | 12 | `avr_isp` | `spi` |  |  |  |  |  |  |  |  |  |
+| T30 | 10 | `arm_tpiu` | `uart` |  |  |  |  |  |  |  |  |  |
+| T31 | 11 | `atsha204a` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T32 | 37 | `mxc6225xu` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T33 | 23 | `enc28j60` | `spi` |  |  |  |  |  |  |  |  |  |
+| T34 | 49 | `rtc8564` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T35 | 60 | `xfp` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T36 | 56 | `tca6408a` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T37 | 57 | `usb_packet` | `usb_signalling` |  |  |  |  |  |  |  |  |  |
+| T38 | 14 | `cfp` | `mdio` |  |  |  |  |  |  |  |  |  |
+| T39 | 46 | `pjon` | `pjon_link` |  |  |  |  |  |  |  |  |  |
+| T40 | 2 | `ad79x0` | `spi` |  |  |  |  |  |  |  |  |  |
+| T41 | 32 | `mcp230xx` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T42 | 20 | `edid` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T43 | 40 | `nrf905` | `spi` |  |  |  |  |  |  |  |  |  |
+| T44 | 54 | `ssi32` | `spi` |  |  |  |  |  |  |  |  |  |
+| T45 | 9 | `arm_itm` | `uart` |  |  |  |  |  |  |  |  |  |
+| T46 | 21 | `eeprom24xx` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T47 | 48 | `rgb_led_spi` | `spi` |  |  |  |  |  |  |  |  |  |
+| T48 | 26 | `jtag_stm32` | `jtag` |  |  |  |  |  |  |  |  |  |
+| T49 | 30 | `ltc26x7` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T50 | 53 | `spiflash` | `spi` |  |  |  |  |  |  |  |  |  |
+| T51 | 58 | `usb_request` | `usb_packet` |  |  |  |  |  |  |  |  |  |
+| T52 | 6 | `adxl345` | `spi` |  |  |  |  |  |  |  |  |  |
+| T53 | 29 | `ltc242x` | `spi` |  |  |  |  |  |  |  |  |  |
+| T54 | 17 | `ds2408` | `onewire_network` |  |  |  |  |  |  |  |  |  |
+| T55 | 44 | `pan1321` | `uart` |  |  |  |  |  |  |  |  |  |
+| T56 | 16 | `ds1307` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T57 | 8 | `arm_etmv3` | `uart` |  |  |  |  |  |  |  |  |  |
+| T58 | 22 | `eeprom93xx` | `microwire` |  |  |  |  |  |  |  |  |  |
+| T59 | 34 | `mlx90614` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T60 | 7 | `amulet_ascii` | `uart` |  |  |  |  |  |  |  |  |  |
 
 ## Tier 3: protocols outside sigrok, judged by an independent model
 

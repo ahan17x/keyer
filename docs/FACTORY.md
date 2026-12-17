@@ -37,15 +37,15 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-17 03:20 UTC
+Updated:  2026-12-17 06:05 UTC
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs pending the bench wiring (BENCH.md 7)
 Pool:     45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_segment on the second); prediction 34 pass
-Now:      pool done (45 of 45 pass); tier 2 (catalogue.md 6) waits for round 34894612 at 06:00 UTC
+Now:      tier 2 drawn (round 34894612, fetched 06:01:56 UTC); T1 nes_gamepad first
 Master:   864e7cb has orders 1 to 11; fw 6d56ca6 has master cafa864 merged in and orders 1 to 42,
           pushed 02:50 UTC, to fast-forward master once both sides' check is green
-Tier 2:   60 stacked decoders, pool, draw and prediction in catalogue.md 6 (F-009);
+Tier 2:   0 of 60 judged; order in catalogue.md 6.6, rows in PROTOCOLS.md; prediction 54 pass
           then outside-sigrok protocols
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
 Targets:  first five 12-19; pool attempted 12-30; 70 own firmware 01-10
