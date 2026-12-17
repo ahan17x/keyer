@@ -68,7 +68,7 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 32 | 3 | `avr_pdi` | pass |  | tools/judges/test_judge_avr_pdi.py (14 tests) | 60 and 50 MHz; RTL and bench PDI 250 kHz | 85 / 85 | PDI_CLK 1 MHz (the manual allows about 10 kHz to over 10 MHz) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 33 | 29 | `rc_encode` | pass |  | tools/judges/test_judge_rc_encode.py (12 tests) | 60 and 50 MHz (one code); 1 MHz four codes; RTL 200 kHz | 86 / 86 | oscillator period 100 us (short pulse 400 us), 205 ms frames | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 34 | 13 | `graycode` | pass |  | tools/judges/test_judge_graycode.py (10 tests) | 60 and 50 MHz | 36 / 36 | one state every 10 us (25 kHz cycles; the HEDS-5500 allows 100 kHz) | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 35 | 28 | `qi` |  |  |  |  |  |  |  |  |  |
+| 35 | 28 | `qi` | pass |  | tools/judges/test_judge_qi.py (14 tests) | 60 and 50 MHz; 1 MHz long packets and RTL | 76 / 76 | 2 kbit/s differential bi-phase (2 kHz +-4 %) | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 36 | 26 | `ook` |  |  |  |  |  |  |  |  |  |
 | 37 | 45 | `xy2-100` |  |  |  |  |  |  |  |  |  |
 | 38 | 24 | `morse` |  |  |  |  |  |  |  |  |  |

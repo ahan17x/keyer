@@ -1479,3 +1479,42 @@ Copies are in `fetch/` (PDFs with `pdftotext -layout` text beside them).
 
 Nothing on the sheet is unverified. There is no standard step rate for
 quadrature encoders: the rate is a sheet choice inside K34.5.
+
+## Order 35: `qi` (Qi in-band communication)
+
+All fetched 2026-12-16 with curl into `fetch/` (this directory). sha256 prefixes are of the
+fetched bytes. The decoder at the pinned commit was read from the local cache, not fetched.
+
+### Sources
+
+| id | document | URL | sha256 prefix | fetched |
+|---|---|---|---|---|
+| SK35.1 | Qi Specification v2.2.1, Communications Physical Layer (PDF, publish date 19 June 2025), inside the public zip of SK35.3 | https://members.wirelesspowerconsortium.com/media/2jcbch1r/qi-v221.zip (zip `eed0573a540de576`) | a6e8d5aab672888a | fetched 2026-12-16 |
+| SK35.2 | Qi Specification v2.2.1, Communications Protocol (PDF), same zip | same zip | 76dfcd081df156e4 | fetched 2026-12-16 |
+| SK35.3 | WPC "Download the Qi Specifications" page, which links the zip as "the latest publicly available Qi Specifications" (no login, no terms to accept; the zip is served directly) | https://www.wirelesspowerconsortium.com/knowledge-base/qi-specification/download-the-qi-specifications/ | 136eab9bb755d85f | fetched 2026-12-16 |
+| SK35.4 | TI BQ51013B datasheet (SLUSB62D, Qi receiver) | https://www.ti.com/lit/ds/symlink/bq51013b.pdf | 386319455323784d | fetched 2026-12-16 |
+| SK35.5 | TI bq500212A datasheet (SLUSBD6D, Qi transmitter) | https://www.ti.com/lit/ds/symlink/bq500212a.pdf | 0551a29f767ca913 | fetched 2026-12-16 |
+| SK35.6 | sigrok wiki, Protocol decoder:Qi (its spec link, wirelesspowerconsortium.com/developers/specification.html, now answers 404) | https://sigrok.org/wiki/Protocol_decoder:Qi | 8615362095b1cd14 | fetched 2026-12-16 |
+| SK35.7 | sigrok-dumps qi/gpmq8005a-nexus5 (README and .sr capture, 1 MHz, a real receiver) | https://raw.githubusercontent.com/sigrokproject/sigrok-dumps/master/qi/gpmq8005a-nexus5/ | README 2866944812520fe3, .sr 066d92c27a36b752 | fetched 2026-12-16 |
+| SK35.8 | sigrok-dumps qi/noname-samsung5 (README and .sr capture, 250 kHz) | https://raw.githubusercontent.com/sigrokproject/sigrok-dumps/master/qi/noname-samsung5/ | README 6853da23d1e9e496, .sr 934f788f1b34e333 | fetched 2026-12-16 |
+| SK35.9 | sigrok decoder `qi`, pd.py at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/qi/pd.py (local) | f81f1f50822b637f | read 2026-12-16 |
+| SK35.10 | TI bq51050B datasheet (fetched, only corroborates SK35.4; not used) | https://www.ti.com/lit/ds/symlink/bq51050b.pdf | 1727e4d15fb5f747 | fetched 2026-12-16 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K35.1 | Each bit is one full period tCLK of a clock fCLK = 2 kHz +-4% | TASK rate, judge F_TOL, HALF_S | SK35.1 sec. 2.2; SK35.4 sec. 8.3.9 agrees (0.5 ms, 2 kHz) | "This internal clock signal shall have a frequency fCLK = (2 ± 4%) kHz." | verified |
+| K35.2 | ONE: transitions at the clock's rising and falling edges; ZERO: one transition at the rising edge | TASK, judge model_edges, analyse | SK35.1 sec. 2.2 | "encode a ZERO bit using a single transition in the Power Signal" | verified; the clock's duty cycle is not given, the judge assumes 50% (centre edge at 250 us), as the real captures SK35.7/8 show (halves of 245 to 260 us) |
+| K35.3 | 11-bit byte: start ZERO, 8 data bits LSB first, odd parity, stop ONE | TASK, judge bits_of, analyse | SK35.1 sec. 2.3; SK35.4 agrees | "The start bit is a ZERO. The order of the data bits is LSB first." | verified |
+| K35.4 | Packet = preamble (11 to 25 ONEs), header, message, checksum | TASK, judge PRE_MIN/PRE_MAX | SK35.1 sec. 2.4; SK35.4, SK35.5 name the four parts | "a minimum of 11 and a maximum of 25 bits, all set to ONE" | verified |
+| K35.5 | The transmitter needs at least 4 preamble bits followed by a start bit | TASK K35.15 | SK35.1 sec. 2.4 | "detected at least 4 preamble bits that are followed by a start bit" | verified |
+| K35.6 | Message size from the header (Table 9) | TASK, judge msg_size, HEADERS | SK35.1 sec. 2.4.1, Table 9 | "0x20…0x7F 2 + (Header – 32) / 16 6 × 16 messages (size 2…7)" | verified |
+| K35.7 | Checksum C = H xor B0 xor ... xor Blast | TASK, judge checksum | SK35.1 sec. 2.4.3 (the formula is an image; read from the page rendered with pdftoppm) | "C := H ⊕ B0 ⊕ B1 ⊕ … ⊕ Blast" | verified (from the rendered page; also the decoder's calc_checksum and Checksum OK on the real captures) |
+| K35.8 | Packet end = edge at the centre of the final stop bit; after an odd number of bytes an extra edge from switching the modulator off; the modulator is off before the preamble (Figure 6) | TASK, judge analyse (end reference, line low after) | SK35.1 sec. 2.4.5, Figure 6 and footnote 1 of sec. 2.4 | "the communications signal contains an additional edge" | verified; the time of the off edge is not specified (see K35.14) |
+| K35.9 | tsilent: the next preamble starts at tsilent after the previous packet's end, minimum 6 ms, target 7 ms | TASK, judge GAP_MIN_S | SK35.2 sec. 5.2.1, Table 16 (configuration phase; Table 18 reuses it for negotiation) | "start to transmit the preamble of a next data packet at tsilent" | verified for the configuration and negotiation phases; applying it to every packet is the judge's choice |
+| K35.10 | Packets go from receiver to transmitter by load (amplitude) modulation; bit rate 2 kbps | report, role | SK35.4 sec. 8.1; SK35.5 sec. 7.3.1.4 | "Differential bi-phase encoding is used for the packets. The bit rate is 2-kbps." | verified |
+| K35.14 | The decoder reads a bit when the edge that ends it arrives; a ONE when two intervals sum to 0.75 to 1.25 bit; a ZERO for one interval in that range | TASK, judge (odd packets only; off edge at 250 us) | SK35.9 handle_transition, in_tolerance; tried on the judge's waveform: off edge 150 to 350 us decodes, 100 us and 400 us do not; an even-length packet loses its checksum byte | "return (0.75 * self.bit_width) < l < (1.25 * self.bit_width)" | verified (decoder source and runs) |
+| K35.15 | The decoder returns to idle on an interval over 1.25 bit and starts a packet on bits 1,1,1,1,0 | TASK | SK35.9 add_bit, handle_transition; tried: a quiet time of 550 us between packets fails, 750 us passes | "self.bits[-5:] == [1, 1, 1, 1, 0]" | verified (decoder source and runs) |
+| K35.16 | Decoder bugs: header 0x06 (put with a stray argument) and 0x81 (list formatted as a tuple) raise exceptions; checksum errors are annotated in the OK class | judge HEADERS (0x06 left out; 0x81 is size 8, not used) | SK35.9 process_packet | "'PCH: %d' % self.packet[1]], 'PCH')" | verified (decoder source) |
+| K35.17 | Real receivers switch the modulator off about 245 us after the final stop bit's centre and leave over 1 ms quiet between packets | TASK K35.14 (250 us) | SK35.7, SK35.8 edges | (capture data, no text) | verified (captures decoded by the pinned decoder: Control Error, Received Power, Signal Strength, Identification, Configuration, all Checksum OK) |
