@@ -1308,3 +1308,49 @@ redirect page, not the PDF; it is not used.
 | K30.12 | Header: initiator address in the high nibble, destination in the low nibble; 0xF is broadcast | TASK host interface; judge `broadcast` | SK30.1 Figure 331, 31.3.3 | "the special address 0xF is used for broadcast messages" | verified (vendor) |
 | K30.13 | The decoder's windows equal K30.3 to K30.6 (inclusive); it checks only the minimum total of an ACK bit and waits 2 x 2.05 ms after its rise; after a NACK it expects a start bit; it inverts ACK for destination 0xF; it reports a frame as "aa:bb" and "... R: ACK/NACK" | judge `decoded`, `plan_us` tail; TASK decoder notes | SK30.7 pd.py | "bit_time = timing[Pulse.ZERO]['total']['min'] * 2" | verified (read at the pinned commit; tried on the judge's waveform at the window limits) |
 | K30.14 | Arbitration runs from the start bit to the end of the initiator address; an initiator reading 0 while releasing has lost | TASK (not required: Keyer is the only initiator) | SK30.1 31.4 | "CEC line arbitration starts with the leading edge of the start bit" | verified (vendor); not judged |
+
+## Order 32: `avr_pdi` (AVR XMEGA PDI)
+
+All sources fetched with curl into `fetch/` on 2026-12-16 (text by pdftotext -layout).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SK32.1 | Atmel XMEGA AU Manual, 8331F-AVR-04/2013, chapter 32 "Program and Debug Interface" | https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-8331-8-and-16-bit-AVR-Microcontroller-XMEGA-AU_Manual.pdf | adba6ee1b1d988a6 | fetched 2026-12-16 |
+| SK32.2 | Atmel XMEGA A Manual (doc8077), PDI chapter (the manual the decoder cites) | https://ww1.microchip.com/downloads/en/DeviceDoc/doc8077.pdf | 7baeb8017da442a9 | fetched 2026-12-16 |
+| SK32.3 | Atmel AVR1612 "PDI programming driver", 8282A-AVR-11/10 (the app note the decoder cites) | https://ww1.microchip.com/downloads/en/Appnotes/doc8282.pdf | 7e3bdc52a6aa7ad1 | fetched 2026-12-16 |
+| SK32.4 | Atmel ATxmega16A4U to 128A4U datasheet, Atmel-8387H 09/2014 (electrical characteristics) | https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-8387-8-and16-bit-AVR-Microcontroller-XMEGA-A4U_Datasheet.pdf | 8089d372cdfcb13b | fetched 2026-12-16 |
+| SK32.5 | sigrok decoder `avr_pdi` at the pinned commit 71f4514, `pd.py` (local copy, ~/.cache/keyer-sigrok/71f4514/avr_pdi/) | (pinned checkout) | d73ce4934b9db5c7 | read 2026-12-16 |
+
+SK32.2 repeats the SK32.1 text for every fact below that it was checked against
+(K32.5, K32.6, K32.8, K32.12, K32.13, K32.10's little-endian rule).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| K32.1 | Two pins: PDI_CLK is the target's Reset pin, PDI_DATA a dedicated data pin; half duplex, synchronous | TASK role, pins; judge LineTarget | SK32.1 32.2, 32.3 | "uses the Reset pin for the clock input (PDI_CLK) and one other dedicated pin" | verified |
+| K32.2 | A frame is a start bit, 8 data bits, an even parity bit and two stop bits | TASK frames; judge Target, timing (stop bits) | SK32.1 32.3.3 | "one character of eight data bits, with a start bit, a parity bit, and two stop bits" | verified |
+| K32.3 | Bit order in the frame: start, data bits 0 to 7 (least significant first), parity, Sp1, Sp2; start low, stops high; IDLE is a high level | TASK frames | SK32.1 Fig. 32-4, 32.3.3 | "(IDLE) St 0 1 2 3 4 5 6 7 P Sp1 Sp2 (St/IDLE)" | verified (figure) |
+| K32.4 | Enabling starts with DATA held high longer than the external reset minimum pulse width; for the A4U that row reads 95 and 1000 ns | TASK start-up (2 us before the first rise); judge ENABLE_MIN_NS | SK32.1 32.3.1; SK32.4 Table 36-18 | "forcing the PDI_DATA line high for a period longer than the equivalent external reset" / "tEXT Minimum reset pulse width 95 1000 ns" | verified; the column of each number is unclear in the text, the judge takes the larger |
+| K32.5 | Then DATA stays high for 16 PDI_CLK cycles; the first PDI_CLK cycle starts no later than 100 us after the reset function is disabled | TASK start-up; judge IDLE_ENABLE, ENABLE_MAX_NS, LineTarget enable | SK32.1 32.3.1, SK32.2 | "keep the PDI_DATA line high for 16 PDI_CLK cycles" / "must start no later than 100µs after" | verified |
+| K32.6 | A PDI_CLK slower than about 10 kHz is inactivity and disables the PDI | TASK clock phases (at most 50 us); judge PHASE_MAX_NS | SK32.1 32.3.2, SK32.2 | "lower than approximately 10kHz, this is regarded as inactivity on the clock line" | verified |
+| K32.7 | BREAK is 12 bits of low level, IDLE 12 bits of high level, both extendable | TASK (no BREAK is sent); judge decode (BREAK is a problem) | SK32.1 32.3.3 | "The BREAK character is equal to a 12-bit length of low level." | verified |
+| K32.8 | Both sides change DATA on the falling PDI_CLK edge and sample it on the rising edge | TASK bit timing; judge timing_problems (DATA edges in the low phase), LineTarget | SK32.1 32.3.4, SK32.2, SK32.3 2.2 | "set up (changed) on the falling edge of PDI_CLK and sampled on the rising edge" | verified |
+| K32.9 | The PDI starts in RX mode waiting for a start bit; a parity or frame error puts it in ERROR until a BREAK | judge LineTarget (reports such errors) | SK32.1 32.3.4, 32.5.4 | "By default, it is in RX mode, waiting for a start bit." | verified |
+| K32.10 | Instruction byte: bits 7:5 command (LDS 0, LD 1, STS 2, ST 3, LDCS 4, REPEAT 5, STCS 6, KEY 7), bits 3:2 address size or pointer mode, 1:0 data size (byte, word, 3, 4 bytes); LDCS/STCS bits 3:0 the register; multi-byte values little-endian | TASK (instructions); judge Target, commands() | SK32.1 Fig. 32-14, 32.6.2; SK32.3 Table 2-1 | "Any register update is performed in a little-endian fashion." | verified |
+| K32.11 | RX to TX: the target inserts a guard time of IDLE bits, at least 2, default 128; CTRL (CS register 2) GUARDTIME 000..111 = 128, 64, 32, 16, 8, 4, 2, 2 | TASK turnaround; judge Target.guard, LineTarget, timing (gap of 2) | SK32.1 32.3.7, 32.7.3, Table 32-1 | "The minimum transition time between RX and TX mode is two IDLE cycles" | verified |
+| K32.12 | The programmer loses control of DATA when the target turns to TX; turning back to TX the programmer inserts at least one IDLE bit; the target inserts no guard time TX to RX | TASK turnaround; judge LineTarget (collision, missing IDLE), timing | SK32.1 32.3.7, 32.7.3; SK32.2 | "a single IDLE bit, at minimum, should be inserted before the start bit" | verified |
+| K32.13 | The NVM programming key is 0x1289AB45CDD888FF, sent with KEY (8 bytes) | judge messages(), Target (STATUS.NVMEN) | SK32.1 32.5.3, SK32.2 | "The key that will enable NVM programming is: 0x1289AB45CDD888FF" | verified |
+| K32.14 | REPEAT n runs the next instruction n + 1 times; KEY overrides the repeat counter; LDCS/STCS move one byte; STATUS bit 1 NVMEN, RESET signature 0x59 (reads back its lsb), CTRL GUARDTIME | judge Target, commands(), messages() | SK32.1 32.5.6.8, 32.7.1 to 32.7.3 | "the initial repeat counter value plus one gives the total number of times" | verified |
+| K32.15 | The maximum PDI frequency (typical characteristics, A4U) lies on a 10 to 34 MHz axis over 1.6 to 3.6 V | report (1 MHz is far below the limit) | SK32.4 Fig. 37-84 | "Figure 37-84. Maximum PDI frequency vs. VCC." | verified (a plot of typical values, no table) |
+| K32.16 | PDI_DATA has an internal pull resistor (AU manual); AVR1612 says pulled down; PDI_CLK (Reset) pulled up | report (bench pull-ups) | SK32.1 32.3; SK32.3 Table 3-1 | "PDI_DATA: PDI data input/output (internally pulled-down)" | verified |
+| K32.17 | The decoder samples DATA on each rising edge of the `reset` channel, makes a bit slot between falling edges, reads 11-bit frames (one stop bit), ignores high bits while waiting for a start bit, and needs a falling edge before its first slot | TASK (decoder notes); judge bit_slots() | SK32.5 handle_clk_edge, handle_bits | "we can read the data stream with one stop bit" | verified (code) |
+| K32.18 | The decoder's rows: "UART fields" (Data: xx, Parity error, Stop bit error, Break condition), "PDI commands" (mnemonic and items, e.g. "LDS 0x5a 0xc3") | judge decoded(), commands() | SK32.5 annotations, handle_byte | "cmd_txt_nice = ' '.join(self.cmd_insn_parts_nice)" | verified (code, and run on the judge's waveform) |
+
+Judge's own choices (no source): the target model changes DATA 100 ns after a
+falling edge; each PDI_CLK phase at least a quarter of the nominal period; DATA
+edges at least 1 cycle after the fall and 100 ns before the rise; 2 us (not
+1 us) before the first rise; the run budget. None is unverified: they are
+stated as the judge's in TASK.md.
