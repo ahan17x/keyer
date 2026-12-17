@@ -9,5 +9,7 @@
  {"run": 49718590935, "note": "s1: N = 2, 512 x 16 SRAMs (D-072), 60 MHz (5e06dc3)"},
  {"run": 49735449935, "note": "s2: N = 2, crossbar v2 (SEMANTICS 0.8), 60 MHz (a165d8c)"},
  {"run": 49736284785, "note": "N = 3, 60 MHz, SRAMs under each tile, post-GRT repair, D-076 wire length 150 um (bac2338)"},
- {"run": 49780490540, "note": "s2: N = 3, crossbar v2 (SEMANTICS 0.8), keyer-s0 placement (8e88ac5)"}
+ {"run": 49780490540, "note": "s2: N = 3, crossbar v2 (SEMANTICS 0.8), keyer-s0 placement (8e88ac5)"},
+ {"run": 49876896326, "note": "hybrid (keyer-s1): N = 3, tile 0 512 x 16, tiles 1-2 keyer-s0's 256 x 16 (84fc9e8)"},
+ {"run": 50024157234, "note": "s3s (keyer-s3): the hybrid + serializer mode 3, D-090 cap margin 60 (7e22f29)"}
 ]

@@ -1306,3 +1306,19 @@ spec-questions Q43 to Q46; the golden model and its tests were not opened.
 - **Question 2 for Ahan:** the stale head before the first push, default: unspecified, said in the next SEMANTICS revision.
 - **Merged:** master into s1h (the fw session's catalogue orders 6-11; pytest 1130 passed, 2 skipped), then s1h to master, tagged keyer-s1.
 - **Next:** s3s (check_all green with BUGS 121) to gds as the next evidence run, sharing runners only with master's gds; on 12-20 the FACTORY tally.
+
+## 2026-12-17, session 11 continued: stage 3s merged as keyer-s3
+
+- **gds 49951739578 (s3s, cbbde4f) and 49979816546 (b34caea, D-089's cap margin 40) both fail the merge rule** on one max-cap violation, tile 1's `A_DOUT[9]` (65.2 fF typical, 67.8 fF fast, against the SRAM's 64 fF). D-089 changed nothing; the second run matched the first to the picosecond.
+- **rsz_probe** (`.github/workflows/rsz_probe.yaml`, `scripts/rsz_probe.tcl`, our own): reruns `OpenROAD.RepairDesignPostGRT` on a gds run's saved state with a probe script mounted over the step's. Run 50022713100: the net's loads are two `buf_8` upsized in step 38; the global-route estimate (19.6 fF of wire) is 1.7x short of extraction; `repair_design` leaves the net at margin 40 and inserts a `buf_2` at 60 (35.1 fF). BUGS 125: the probe's first two runs.
+- **D-090:** `GRT_DESIGN_REPAIR_MAX_CAP_PCT` 60. D-090 guessed about 150 more buffers; the run added 8 (18,866 timing-repair buffers against 18,858).
+- **gds 50024157234 (s3s, 7e22f29): passes the merge rule.**
+  - Setup +9.039 / +6.915 / +2.660 ns (fast / typ / slow), hold 0 violations; slew, cap and fanout 0; LVS 0, antenna 0, routing DRC 0; 65 illegal overlaps as before.
+  - Utilisation 76.4%; gds 2 h 34; precheck and gl_test green. No other hardening run shared its runners.
+  - Magic 50057454443: 116,528 markers, all inside the three macro boxes (57,929, 29,302, 29,297).
+  - pdn_check 50057459476: 27 OBS shorts on 18 rectangles with no Metal4, 0 problems; worst IR drop VGND 0.343 mV, VPWR 0.637 mV; the broken grid refused. The run list gains it and the hybrid's 49876896326.
+- **Mutation 49979880579 on keyer_ser, keyer_pins, keyer_tile:** 888 mutants, 865 killed, 23 equivalent, 0 survivors.
+  - `tile-2ff3e14f` and `tile-d5288eec` (`fetch_ok`'s reset, from stage 1) were proved equivalent by the reset-sequence miter after BUGS 124 (prove-equivalents could not see `keyer_tile.v` mutants).
+  - The two serializer formal timeouts, `ser-dfd965b3` and `ser-8872db12`, were rerun locally with a 14,000 s timeout: both equivalent (module-level proof, 26 min each).
+- **Merged:** master (the fw session's catalogue orders 33-42: fw, tools/judges and docs, no `src/`) into s3s; pytest tools 1739 passed, 2 skipped; cocotb 100 tests, 97 pass, 3 skip. Then s3s to master, tagged keyer-s3.
+- **Next:** on 2026-12-20, read docs/FACTORY.md's tally to pick 3a, 3b or 3c (D-083), built on keyer-s3 by the same merge rule.

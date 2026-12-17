@@ -1,6 +1,6 @@
 # Handoff: state of the project and the next task
 
-Updated 2026-12-16 (Claude Code session 11, running). This is the first file a
+Updated 2026-12-17 (Claude Code session 11, running). This is the first file a
 session reads. Keep it short: what exists, what is decided, what is open,
 what to do next.
 
@@ -8,20 +8,18 @@ what to do next.
 
 ```
 Scope:    D-071, D-083, D-086 (12-16): best N = 3 feature set; hybrid is the main line
-Merged:   keyer-s1 = master: the hybrid (D-085, D-088); keyer-s2, keyer-s0 before it
+Merged:   keyer-s3 = master: hybrid + 3s (SPI master, tile 0); s1, s2, s0 before it
 s0 N = 3: 59.5->68.5% at hold repair, +3.306 ns slow, gds 2h41 (rerun on master 3h28)
 s2 N = 3: 62.0->71.2%, +3.100 ns slow, gds 4h06 (Magic 1h13), MERGED keyer-s2
-s1 N = 3: A s1 49810209715 PASSES: 63.8->75.5%, +1.792 slow, gds 4h17 (Magic 1h03);
-          B s1-b 49810215431 FAIL (hold -0.012 ns fast). 512 x 3 DROPPED (D-086 1):
-          its one combined run s1x 49882194051 FAIL, DPL-0033 overlap (7) at 1h40
-Hybrid:   s1h 49876896326 PASSES, MERGED keyer-s1: 64.3->73.8% at hold repair
-          (75.9% final), +2.409 slow / +7.166 typ / +9.192 fast, hold 0, slew,
-          cap, LVS 0, precheck, gl_test green, gds 3h07; Magic 49921973399
-          116,529 all in 3 macros; pdn_check 49921977504 27 OBS, 0.42 mV;
-          mutation of top (hybrid build): 5 killed, 1 equiv, 3 no compile, 0 left
+s1 N = 3: s1 49810209715 passed alone; 512 x 3 DROPPED (D-086 1): s1x 49882194051
+          FAIL, DPL-0033 overlap (7) at 1h40
+Hybrid:   s1h 49876896326 PASSES, MERGED keyer-s1: 75.9% final, +2.409 slow,
+          gds 3h07; Magic 49921973399 all in 3 macros; pdn 49921977504 0.42 mV
 Magic:    out of gds (D-086 2): the magic workflow on each evidence run
-Stage 3:  3s (D-087, SEMANTICS 15.8, branch s3s): check_all green, next gds;
-          12-20: FACTORY tally picks 3a/3b/3c
+Stage 3:  3s 50024157234 PASSES, MERGED keyer-s3 (D-090 cap margin 60; D-089's
+          40 did nothing): +2.660 slow / +6.915 typ / +9.039 fast, cap 0,
+          76.4%; Magic 50057454443 all in macros; pdn 50057459476 0.64 mV;
+          mutation 0 left. 12-20: FACTORY tally picks 3a/3b/3c
 Firmware: fw session (FACTORY.md, FACTORY_LOG.md); held-out draw by public beacon
 Runners:  evidence gds shares with at most one other; push master only (tags = dups)
 Blockers: none.  Flag here any passing gds job over 4.5 h
