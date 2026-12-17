@@ -364,10 +364,12 @@ def decode(vcd, stack, ann=None, timeout=600):
     if not p.stdout.strip():
         return []
     try:
-        events = json.loads(p.stdout)["traceEvents"]
+        # strict=False: sigrok-cli 0.7.2 writes newlines inside annotation
+        # texts unescaped (mxc6225xu's STATUS and DETECTION), FB-016.
+        events = json.loads(p.stdout, strict=False)["traceEvents"]
     except ValueError:
         try:
-            events = json.loads(p.stdout.rstrip().rstrip(",") + "]}")["traceEvents"]
+            events = json.loads(p.stdout.rstrip().rstrip(",") + "]}", strict=False)["traceEvents"]
         except ValueError:
             events = trace_lines(p.stdout)
     open_ = {}
@@ -384,7 +386,7 @@ def decode(vcd, stack, ann=None, timeout=600):
 
 
 _TRACE_LINE = re.compile(r'^\{"ph": "([BE])", "ts": ([-0-9.e+]+), "pid": "([^"]*)", "tid": "([^"]*)", '
-                         r'"name": "(.*)"\},?$')
+                         r'"name": "(.*)"\},?$', re.S)
 
 
 def trace_lines(text):
@@ -392,9 +394,19 @@ def trace_lines(text):
     JSON: sigrok-cli 0.7.2 writes annotation texts without escaping their
     double quotes (nrf24l01's `Reg STATUS = "0E"`), FB-010. One event per
     line; the name is everything between `"name": "` and the line's closing
-    `"}`, taken as written."""
-    out = []
+    `"}`, taken as written. A line that does not start an event continues
+    the one before it when that one is not yet a whole event (a newline
+    inside a text, FB-016)."""
+    joined = []
     for line in text.splitlines():
+        if (line.lstrip().startswith('{"ph"') or not joined
+                or not joined[-1].lstrip().startswith('{"ph"')
+                or _TRACE_LINE.match(joined[-1].strip())):
+            joined.append(line)
+        else:
+            joined[-1] += "\n" + line
+    out = []
+    for line in joined:
         m = _TRACE_LINE.match(line.strip())
         if m:
             ph, ts, pid, tid, name = m.groups()

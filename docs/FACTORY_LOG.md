@@ -505,6 +505,23 @@ blind); judging it at 256 words (the brief ties it to the 512-word core).
   hand, 10:05 UTC). The writer's own copy of the shim in its judge was
   replaced by a call to `pj.decode`.
 
+### FB-016 2026-12-17 harness: annotations with a newline in their text were dropped silently
+
+- **Symptom:** the `mxc6225xu` judge writer found that `pj.decode`
+  returned none of `mxc6225xu`'s STATUS and DETECTION annotations.
+- **Root cause:** sigrok-cli 0.7.2 writes the decoder's multi-line texts
+  into its JSON trace with raw newlines. Strict `json.loads` refuses
+  them, and the line-by-line fallback (FB-010) took each event as one
+  line, so both paths dropped those events without an error.
+- **Found by:** the T32 judge writer (12:40 UTC), which worked around it
+  with a local copy of `decode`.
+- **Fix and cover:** `decode` parses with `strict=False`; `trace_lines`
+  joins a line onto the event before it when that event is not yet whole.
+  `test_proto_judge.test_decode_keeps_texts_with_newlines` covers both
+  paths; the T32 judge now calls `pj.decode`. Every committed judge in
+  `tools/judges` was rerun with sigrok after the change: 1012 passed, 0
+  failed (13:11 UTC), so no earlier verdict depended on a dropped text.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
