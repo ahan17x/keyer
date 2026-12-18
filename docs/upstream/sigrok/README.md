@@ -22,6 +22,7 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | [atsha204a.md](atsha204a.md) | `atsha204a` | broken frame accepted (CRC never checked); crash (unknown opcode) | `atsha204a-crc.vcd`, `atsha204a-opcode.vcd` |
 | [sdcard_sd.md](sdcard_sd.md) | `sdcard_sd` | broken frame accepted (CRC7 never checked) | `sdcard_sd-cmd0-crc.vcd` |
 | [am230x.md](am230x.md) | `am230x` | broken frame shown without a warning | `am230x-good.vcd`, `am230x-bad-bit.vcd` |
+| [qi.md](qi.md) | `qi` | checksum errors in the "checksum OK" class | `qi-checksum.vcd` |
 
 Candidates not yet reproduced or not yet written: `docs/FACTORY.md`,
 Questions and Upstream.
