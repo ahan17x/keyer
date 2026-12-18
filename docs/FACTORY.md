@@ -22,7 +22,7 @@ pins     needs pins Keyer does not have                       0       0       0
 judge    the decoder cannot judge it                          0       0       0
 other    none of these (the row in PROTOCOLS.md says why)     0       0       0
 Fails                                                         0       0       0
-Passes                                                        45      43       0
+Passes                                                        45      44       0
 ```
 
 Passes with a caveat the hardware could remove (counted as passes above):
@@ -43,7 +43,7 @@ First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FP
           runs pending the bench (BENCH.md 7; F-011 c)
 Tier 1:   45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_segment on
           the second); prediction 34 pass. Fails: none
-Tier 2:   44 of 60 judged (T1 to T43), 43 pass (all on the first hand-in), 0 fail; prediction 54 pass (T44 with its judge writer)
+Tier 2:   45 of 60 judged (T1 to T44), 44 pass (all on the first hand-in), 0 fail; prediction 54 pass (T45 and T46 with their judge writers)
           (one line: commit_proto.py rewrites it. Order: catalogue.md 6.6 = PROTOCOLS.md T rows)
 Work:     F-011: a. tier 2 to T60; b. fault matrix (docs/faults.md pre-registered first);
           c. BENCH.md runs; d. docs/upstream/ drafts; e. tier 3 as filler; f. from 01-02

@@ -47,6 +47,7 @@ still cite by those numbers).
 |---|---|---|---|---|---|
 | B1 | The AD3 has 16 digital I/O, DIO 0 to 15, and 2 trigger I/O, LVCMOS 3.3 V; a pull of about 200 uA common to all DIO, selectable as pull-up, pull-down, keeper or none; input threshold 1.4 V by default; each channel has a 220 ohm series PTC and ESD diodes to GND and 3.3 V, protected from -20 V to +20 V | `docs/BENCH.md` section 7 (the catalogue's wiring on DIO 6 to 15) | SR3, section 8 | "16 Digital I/O (DIO 0-15) and 2 Trigger I/O channels"; "supplied at 3.3 V, LVCMOS3V3 standard"; "protection between -20 V and +20 V" | verified |
 | B2 | The Logic Analyzer's buffer holds up to 32 Ki samples a channel (16 Ki by default); the Pattern Generator's custom buffer up to 32 Ki samples a channel | `docs/BENCH.md` section 7 (a protocol too fast for Record mode is captured into the buffer) | SR3, section 8 | "buffer can be up to 32 Ki samples / channel (default is 16 Ki)" | verified |
+| B3 | SSD1306 I2C timing (Table 13-6, VDD 1.65 to 3.3 V, 25 C): clock cycle time tcycle at least 2.5 us (so 400 kHz is the fastest the datasheet promises); START hold and setup, STOP setup at least 0.6 us; data setup at least 100 ns; data hold for SDAIN at least 300 ns; rise and fall at most 300 ns; idle before a new transmission at least 1.3 us | `docs/BENCH.md` 8.2 (the OLED's fastest clock is reported against tcycle) | FACTS.md S41 (fetched again 2026-12-18 with plain curl, sha256 `d55f8753...` as on 2026-12-13), Table 13-6 | "tcycle Clock Cycle Time 2.5 - - us"; "tSD Data Setup Time 100 - - ns"; "tIDLE Idle Time before a new transmission can start 1.3 - - us" | verified |
 
 ## Order 1: `ir_rc6` (IR RC-6)
 
@@ -4018,3 +4019,43 @@ Not fetched:
 | KT42.16 | Extension flag 7Eh = number of extension blocks (0 here); checksum 7Fh makes the one-byte sum of all 128 bytes 00h | TASK.md "Block" bytes 126, 127; judge `edid_block()` | SKT42.3 3.8.1, 3.8.2 | "a one-byte checksum of the entire 128-byte EDID equals 00h" | verified |
 | KT42.17 | The manufacturer ID is three letters of 5 bits each ('A' = 1), first letter in bits 14-10, big-endian at 08h-09h | judge `make_message()` only (the firmware relays the two bytes and needs no encoding) | SKT42.4 (secondary); the decoder's `decode_vid` reads it the same way | "a big-endian 16-bit value made up of three 5-bit letters: 00001=A" | unverified (no primary source fetched: the E-EDID standard) |
 | KT42.18 | The meaning of the fixed detailed timing and range-limits bytes (65.00 MHz, 1024 x 768, 56-75 Hz, 30-61 kHz, 80 MHz) | TASK.md "Block" comments only; the judge checks the bytes and the decoder's own rendering of them | SKT42.4 (secondary); the decoder's `decode_detailed_timing`, `decode_descriptor` | none | unverified (E-EDID standard not fetched); TASK.md gives the bytes literally, so the firmware needs none of it |
+
+## Tier 2 order T44: `ssi32` (Bosch SSI32 messages over spi)
+
+
+No public specification of Bosch SSI32 could be found (searches on
+2026-12-17 for the protocol name with Bosch, Car Multimedia and the
+decoder's author returned nothing; the sigrok wiki has no page for the
+decoder, SKT44.4). The only primary source is the decoder itself and the
+commit that added it, written by its author at Robert Bosch Car Multimedia.
+Every protocol fact below is therefore "what the pinned decoder does":
+status `decoder` means checked against the pinned source, which is what is
+judged; whether real SSI32 devices agree is `unverified`.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT44.1 | sigrok `ssi32` decoder, pd.py, at the pinned commit (identical to ~/.cache/keyer-sigrok/71f4514/ssi32/pd.py) | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/ssi32/pd.py | aae927c795dc | fetched 2026-12-17 (fetch/pinned_ssi32_pd.py) |
+| SKT44.2 | sigrok `ssi32` decoder, `__init__.py`, pinned commit | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/ssi32/__init__.py | fa88c80f62d5 | fetched 2026-12-17 (fetch/pinned_ssi32___init__.py) |
+| SKT44.3 | sigrok `spi` decoder, pd.py, pinned commit (the layer below) | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/spi/pd.py | ef9cac509840 | fetched 2026-12-17 (fetch/pinned_spi_pd.py) |
+| SKT44.4 | sigrok wiki, "Protocol decoders" list (SSI32 listed, no page of its own: https://sigrok.org/wiki/Protocol_decoder:Ssi32 answered 404) | https://sigrok.org/wiki/Protocol_decoders | 86f8177f9933 | fetched 2026-12-17 (fetch/Protocol_decoders.html) |
+| SKT44.5 | commit 268d62bf30 "Add Bosch SSI32 protocol decoder" (GitHub API JSON: message and first version of the files) | https://api.github.com/repos/sigrokproject/libsigrokdecode/commits/268d62bf30 | 1879f648c5f9 | fetched 2026-12-17 (fetch/ssi32_add_commit.json) |
+| SKT44.6 | sigrok `spi` decoder, `__init__.py`, pinned commit | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/spi/__init__.py | 91b207f82c59 | fetched 2026-12-17 (fetch/pinned_spi___init__.py) |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT44.1 | SSI32 is a Bosch protocol carried on SPI; the decoder stacks on `spi` | TASK roles, report | SKT44.2, SKT44.5 | "decodes the Bosch SSI32 protocol" / "Add Bosch SSI32 protocol decoder." | decoder |
+| KT44.2 | A message whose first MOSI byte has bit 7 = 0 is a CTRL message of `msgsize` bytes, default 64 | TASK messages, judge MSGSIZE | SKT44.1 | "{'id': 'msgsize', 'desc': 'Message size', 'default': 64}" | decoder; 64 as the protocol's size unverified |
+| KT44.3 | A message whose first MOSI byte has bit 7 = 1 is an ACK message of 4 bytes; only byte 0 carries data, bytes 1 to 3 reserved | TASK messages, judge ACKSIZE | SKT44.1 | "Only first byte should have ACK data, other 3 bytes are reserved." | decoder; value of reserved bytes unverified (judge: 0) |
+| KT44.4 | CTRL message layout in each direction: CTRL, LUN, SIZE, CRC, then SIZE data bytes; TX row shows MOSI, RX row shows MISO, each with its own SIZE | TASK messages, judge tx_text/rx_text | SKT44.1 | "'> CTRL:0x%02x, LUN:0x%02x, SIZE:0x%02x, CRC:0x%02x%s'" | decoder |
+| KT44.5 | SIZE at most 60: the decoder takes the annotation end from `es_array[SIZE + 3]` of a 64-entry list; above 60 it raises | TASK limits, judge MAX_SIZE | SKT44.1 | "self.es_cmd = self.es_array[self.tx_size + 3]" | decoder (derived) |
+| KT44.6 | A CS# change discards a partly assembled message; one message per CS# window | TASK framing | SKT44.1 | "if ptype == 'CS-CHANGE': self.reset_data()" | decoder |
+| KT44.7 | The decoder needs both MISO and MOSI (it reads SIZE from both directions; a missing channel gives None and an exception) | role (judge plays the slave) | SKT44.1, SKT44.3 | "self.rx_size = self.miso_bytes[2]" | decoder |
+| KT44.8 | SPI framing judged: mode 0 (CPOL 0, CPHA 0: sample on the rising edge, clock idle low), MSB first, 8-bit words, CS# active low; these are the `spi` decoder's defaults | TASK lower layer | SKT44.3 | "{'id': 'cpol', 'desc': 'Clock polarity', 'default': 0," | decoder; SSI32's real SPI mode unverified |
+| KT44.9 | The CRC byte's algorithm is not defined anywhere fetched; the decoder shows the byte and checks nothing | TASK host interface (host supplies CRC), report | SKT44.1, SKT44.4 | (no text: absence) | unverified |
+| KT44.10 | No SCK rate is defined for SSI32; 100 kHz is chosen for the bench's 1 MS/s recording | TASK rate | none | (none) | unverified (a choice) |
+| KT44.11 | The `spi` layer warns "CS# was deasserted during this data word!" when CS# is high at a word's first bit | TASK, judge problems | SKT44.3 | "CS# was deasserted during this data word!" | decoder |
+| KT44.12 | With CS# used, the `spi` layer ignores SCK edges while CS# is deasserted and resets its bit counter on every CS# change | TASK framing | SKT44.6, SKT44.3 | "If CS# is supplied, data is only decoded when CS# is asserted" | decoder |
