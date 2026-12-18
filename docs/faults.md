@@ -340,7 +340,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `ade77xx` | dout | **silent** | silent | 19448 + 240 | 19448 + 240 (11 entries) | decoded differently, no error annotation: [('spi-1', 'MISO transfers', '00 02'), ('ade77xx-1', 'Reads', 'CHKSUM: 0x2')] | fail sigrok read ['Version: 0x5a', 'OPMODE: 0x4', 'AVRMS: 0x1234c7', 'CHKSUM: 0x2', 'LINECYC: 0xa55a', 'AWATT… |
 | `adf435x` | data | **silent** | silent | 14766 + 300 | 14766 + 300 (21 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '08 00 00 C9'), ('adf435x-1', 'Register writes', 'Phase: 0')] | fail word 1: sent ('08 00 80 C9', ('MOD: 25', 'Phase Adjust: Off', 'Phase: 1', 'Prescalar: 8/9', 'Register: 1… |
 | `adns5020` | sdio | **masked** | silent | 7380 + 240 | 7380 + 240 (13 entries) | sigrok's annotations are the same on both copies | pass  |
-| `adxl345` | miso | **pending** | silent | - | - | not run yet | |
+| `adxl345` | miso | **silent** | silent | 20410 + 234 | 20410 + 234 (24 entries) | decoded differently, no error annotation: [('spi-1', 'MISO transfers', '00 4B 64 79 65 72 21'), ('adxl345-1', 'Data', 'X: 0x644B')] | fail transaction 2: sent {'op': 'READ', 'mb': True, 'addr': 50, 'regs': ['DATAX0', 'DATAX1', 'DATAY0', 'DATAY… |
 | `am230x` | sda | **silent** | caught | 7468 + 54 | 7468 + 54 (58 entries) | decoded differently, no error annotation: [('am230x-1', 'Results', 'Humidity: 50.0 %'), ('am230x-1', 'Bytes', 'Byte: 0xf4')] | fail sigrok read [(b'\x01', None, None, False, False)], expected [(b'\x01\xf4\x80-\xa2', 'Humidity: 50.0 %', … |
 | `arm_itm` | swo | **silent** | silent | 26344 + 104 | 26344 + 104 (23 entries) | decoded differently, no error annotation: [('arm_itm-1', 'DWT watchpoints', 'Watchpoint 0: Read data 0xef'), ('uart-1', 'RX data', '85')] | fail sent ['1: "Keyer"', '1: 0xbeef'], sigrok read ['Watchpoint 0: Read data 0xef'] |
 | `arm_tpiu` | swo | **caught** | silent | 26796 + 260 | 26796 + 260 (47 entries) | uart-1 RX warnings: Frame error | fail ['uart-1 RX warnings: Frame error', 'uart-1 RX warnings: Frame error', "sent ['05:4b', '05:65', '22:79',… |
@@ -498,6 +498,7 @@ no warning.
 | T49 | `ltc26x7` | 55f9d4e, 03:41 | 03:42 | n/a | n/a (rule 2) |
 | T50 | `spiflash` | 41d2392, 03:59 | 04:00 | silent | silent (one PP data byte changed: 72 read as 70, no warning) |
 | T51 | `usb_request` | e9673e1, 04:08 | 04:08 | caught | caught (CRC16 ERROR) |
+| T52 | `adxl345` | 4978032, 04:18 | 04:18 | silent | silent (DATAX1 65h read as 64h: X 0x644B, no warning) |
 
 ### 6.6 The RTL
 
