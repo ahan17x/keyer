@@ -52,9 +52,9 @@ jtag-1: DR TDI: 000000000000000000000000000000001000 (0x8), 36 bits
 
 `DAPABORT = 1: DAP abort generated`, from TDI scan bit 3, with no
 warning (ABORT[31:1] are 0). A minimal fix: handle ABORT on `DR TDI`
-(like BYPASS), take ABORT[31:0] as `bits[1:33]` of the 35 M3-TAP bits
-(dropping A[3:2] and RnW at the LSB end), and compare ABORT[31:1] with
-31 zeros.
+(like BYPASS), take ABORT[31:0] from scan bits 34:3 of the 35 M3-TAP
+bits (dropping A[3:2] and RnW, scan bits 2:0), DAPABORT from scan bit 3,
+and compare ABORT[31:1] with 31 zeros.
 
 ## How we found it
 
