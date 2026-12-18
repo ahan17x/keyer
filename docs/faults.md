@@ -223,6 +223,7 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 | `usb_hid_keyboard` | `dp` + `dm` | dp uio4, dm uio5 | caught | PID check bits, CRC5/CRC16 and bit stuffing |
 | `usb_packet` | `dp` + `dm` | dp uio4, dm uio5 | caught (seen before this file: not a prediction) | PID check bits, CRC5/CRC16 and bit stuffing |
 | `usb_power_delivery` | `cc` | cc uio4 | caught | 4b5b symbols and CRC-32 |
+| `usb_request` | `dp` + `dm` | dp uio4, dm uio5 | caught | PID check bits, CRC5/CRC16 and bit stuffing |
 | `wiegand` | `d1` | d1 uio5 OD | silent (seen before this file: not a prediction) | the 26-bit format's parity is not checked by the decoder |
 | `ws2812` | `din` | din uo2 | silent | colour bits, no check (`fw/ws2812.s`; registered in section 5, be81fdf) |
 | `x2444m` | `di` | di uo7 | silent (seen before this file: not a prediction) | commands and data; no check |
@@ -428,6 +429,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `usb_hid_keyboard` | dp + dm | **caught** | caught | 51962 + 40 | 51962 + 40 (190 entries) | usb_packet-1 Packet fields: CRC16 ERROR: 0xFDDA | fail [(856050, 'CRC16 ERROR: 0xFDDA'), (866721, 'Bit stuff error')] |
 | `usb_packet` | dp + dm | **caught** | caught (seen) | 18002 + 40 | 18002 + 40 (125 entries) | usb_packet-1 Packet fields: SYNC ERROR: 00000110 | fail ["the function's packet at cycle 18082 (None): starts 168.00 bit times after the host's EOP", "the funct… |
 | `usb_power_delivery` | cc | **caught** | caught | 35608 + 100 | 35608 + 100 (190 entries) | usb_power_delivery-1 Warnings: Bad CRC f1b07629 != c3b07629 | fail ['Bad CRC f1b07629 != c3b07629', 'No EOP'] |
+| `usb_request` | dp + dm | **pending** | caught | - | - | not run yet | |
 | `wiegand` | d1 | **silent** | silent (seen) | 49828 + 200 | 49828 + 200 (8 entries) | decoded differently, no error annotation: [('wiegand-1', 'Stream states', '4 bits 0110')] | fail the panel model read [Frame(4 bits 0110)], sent 01101 |
 | `ws2812` | din | **silent** | silent | 5484 + 24 | 5484 + 24 (53 entries) | decoded differently, no error annotation: [('rgb_led_ws281x-1', 'RGB components', '01'), ('rgb_led_ws281x-1', 'RGB values', '#3e01a7')] | fail sent ['#c4125a', '#3e81a7'], sigrok read ['#c4125a', '#3e01a7'] |
 | `x2444m` | di | **silent** | silent (seen) | 6836 + 240 | 6836 + 240 (15 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', 'CB E0 DE'), ('x2444m-1', 'write', 'WRITE: 0x9 => 0xe0de')] | fail first difference at instruction 2: sent 'WRITE: 0x9 => 0xc0de', sigrok read 'WRITE: 0x9 => 0xe0de' |
