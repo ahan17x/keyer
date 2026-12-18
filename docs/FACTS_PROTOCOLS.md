@@ -4135,6 +4135,55 @@ The Adafruit PDF is Worldsemi's document (logo, footer `http://www.world-semi.co
 | KT47.10 | rgb_led_spi is meant for WS2801 strings; CLK and MOSI alone suffice. | TASK.md role and pins | SKT47.2 | "it is sufficient to have the CLK and (e.g.) MOSI SPI line available" | verified |
 | KT47.11 | A WS2801 string carries data and clock 6 m at 2 MHz. | report.md only (not a rule) | SKT47.1 p.13 | "transmitted up to 6 meters at 2MHz clock frequency" | verified |
 
+## Tier 2 order T46: `eeprom24xx` (24xx I2C EEPROM over i2c)
+
+Fetched with plain curl on 2026-12-17 into `fetch/` (text by `pdftotext -layout`
+beside each PDF). The decoder files are the pinned commit 71f4514 in
+`~/.cache/keyer-sigrok/71f4514/`, read in place.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT46.1 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021 | https://www.nxp.com/docs/en/user-guide/UM10204.pdf | dc91f00f65584e06 | fetched 2026-12-17 |
+| SKT46.2 | Microchip 24AA01/24LC01B, 1K I2C Serial EEPROM, DS21711J (2009) | https://ww1.microchip.com/downloads/en/DeviceDoc/21711J.pdf | 96b0569a51066d9e | fetched 2026-12-17 |
+| SKT46.3 | sigrok `eeprom24xx/pd.py` at 71f4514 (the judge's decoder) | pinned copy, `~/.cache/keyer-sigrok/71f4514/eeprom24xx/pd.py` | 7d258bb2002e7dba | pinned, read 2026-12-17 |
+| SKT46.4 | sigrok `eeprom24xx/lists.py` at 71f4514 (chip table) | pinned copy, `.../eeprom24xx/lists.py` | f727d559bf6968fc | pinned, read 2026-12-17 |
+| SKT46.5 | sigrok `i2c/pd.py` at 71f4514 (the lower layer) | pinned copy, `.../i2c/pd.py` | b6899137fb5b5054 | pinned, read 2026-12-17 |
+
+The eeprom24xx decoder names no reference document of its own (its
+`__init__.py` says only "industry standard 24xx series serial EEPROM
+protocol"); SKT46.2 is the datasheet of a chip that matches its `generic`
+entry (KT46.17) exactly.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT46.1 | SDA and SCL are pulled up; the free bus is both lines high; outputs are open-drain (wired AND) | TASK pins, idle rule; judge `Eeprom`, `timing_problems` (idle at reset) | SKT46.1 3.1.1 | "When the bus is free, both lines are HIGH." | verified |
+| KT46.2 | With a single controller and no device that stretches the clock, SCL may be push-pull | TASK pins (SCL OD or push-pull) | SKT46.1 3.1.1 | "SCL output can be a push-pull driver design if there are no devices" | verified |
+| KT46.3 | Standard-mode: fSCL 0 to 100 kHz; minimums tHD;STA 4.0 us, tLOW 4.7 us, tHIGH 4.0 us, tSU;STA 4.7 us, tHD;DAT 0, tSU;DAT 250 ns, tSU;STO 4.0 us, tBUF 4.7 us | TASK rate and timing; judge `F_PERIOD`, `T_*`, `timing_problems` | SKT46.1 Table 11 | "fSCL SCL clock frequency 0 100" / "tLOW LOW period of the SCL clock 4.7" | verified |
+| KT46.4 | Standard-mode data valid time and acknowledge valid time (SCL low to SDA output) are at most 3.45 us | TASK (when the EEPROM's bits appear); judge `T_VD` | SKT46.1 Table 11 | "tVD;DAT data valid time - 3.45" | verified |
+| KT46.5 | SDA is stable while SCL is high; it changes only while SCL is low | TASK timing; judge `timing_problems` | SKT46.1 3.1.3 | "The data on the SDA line must be stable during the HIGH period of the clock." | verified |
+| KT46.6 | START: SDA high to low while SCL high; STOP: SDA low to high while SCL high; repeated START (Sr) is a START inside a transfer | TASK framing; judge model and checks | SKT46.1 3.1.4 | "A LOW to HIGH transition on the SDA line while SCL is HIGH defines" (a STOP) | verified |
+| KT46.7 | Bytes are 8 bits, most significant bit first, each followed by an acknowledge bit on a ninth clock the controller generates; ACK is SDA low, NACK SDA high | TASK framing; judge model | SKT46.1 3.1.5, 3.1.6 | "Data is transferred with the Most Significant Bit (MSB) first" | verified |
+| KT46.8 | A controller-receiver ends a read with a NACK on its last byte | TASK reads | SKT46.1 3.1.6 | "A controller-receiver must signal the end of the transfer to the target transmitter." | verified |
+| KT46.9 | The first byte is the 7-bit address then the R/W bit (0 write, 1 read) | TASK control bytes A0/A1 | SKT46.1 3.1.10 | "seven bits long followed by an eighth bit which is a data direction bit" | verified |
+| KT46.10 | The 24XX01 holds 128 bytes | TASK addresses 0 to 127; judge `MEM` | SKT46.2 p.1 | "organized as one block of 128 x 8-bit memory" | verified |
+| KT46.11 | Control byte: code 1010, three block-select bits that are don't cares on the 24XX01 (A0 to A2 unused), R/W | TASK (the sheet fixes them at 000: A0/A1, address 0x50); judge `Eeprom` ACKs 1010xxx | SKT46.2 5.0 | "this is set as '1010' binary for read and write operations." | verified |
+| KT46.12 | Byte write: control byte, word address, one data byte, STOP. Page write: up to 8 data bytes; a write past the page end wraps to the start of the same page, so software must not cross a page boundary | TASK writes and the page split; judge `expect`, `Eeprom` | SKT46.2 6.1, 6.2 | "the master transmits up to 8 data bytes to the 24XX01" | verified |
+| KT46.13 | The STOP of a write starts the internal write cycle; during it the chip does not acknowledge | TASK write cycle; judge `Eeprom.busy_until` | SKT46.2 6.1, 7.0 | "during this time, the 24XX01 will not generate Acknowledge signals" | verified |
+| KT46.14 | Write cycle time (byte or page) is at most 5 ms | TASK write cycle; judge `T_WC`, `write_cycle_problems` | SKT46.2 AC table, param. 15 | "TWC Write cycle time — — 5 ms" | verified |
+| KT46.15 | Random read: write the word address, then a START after its acknowledge, the control byte with R/W = 1, one data byte, no ACK from the controller, STOP. Sequential read: the controller ACKs each byte to get the next address's byte | TASK reads; judge `expect`, `Eeprom` | SKT46.2 8.2, 8.3 | "The master will not acknowledge the transfer, but does generate a Stop condition" | verified |
+| KT46.16 | The low-voltage part (24AA01, VCC below 2.5 V) is a 100 kHz part with Standard-mode-like limits (TAA output valid at most 3500 ns) | report (why 100 kHz; the model's 3.45 us is inside this) | SKT46.2 p.1 and AC table | "100 kHz for VCC <2.5V." | verified |
+| KT46.17 | sigrok's `generic` chip: 128 bytes, 8-byte pages that wrap, 1 address byte, 3 address pins, 400 kHz | TASK decoder options; judge `STACK` | SKT46.4 | "'size': 128, 'page_size': 8," | verified (pinned source) |
+| KT46.18 | eeprom24xx warns on: a NACKed control byte, a page write longer than a page or across a page boundary, a STOP after an ACKed read byte, a repeated START where a STOP was expected after the last read byte | TASK (no ACK polling, the page split, NACK then STOP) | SKT46.3 | "'Warning: No reply from slave!'" | verified (pinned source) |
+| KT46.19 | eeprom24xx names a write of one data byte "Byte write", of more "Page write"; a read after a word address of one byte "Random access read", of more "Sequential random read"; text "<name> (addr=XX, N bytes): DD ..." | TASK judge description; judge `expect` | SKT46.3 | "self.put_data_bytes(idx + 1, 13, 'Sequential random read')" | verified (pinned source) |
+| KT46.20 | eeprom24xx reads the i2c packets only: it does not check the device address bits | report; the judge's i2c-row check and model enforce 0x50 | SKT46.3 | "The packet after START must be an ADDRESS READ or ADDRESS WRITE." | verified (pinned source) |
+| KT46.21 | The i2c decoder finds START as SDA falling while SCL is high, samples SDA on each SCL rise, STOP as SDA rising while SCL is high; addresses shown shifted (0x50) | TASK framing; judge `i2c_expect` | SKT46.5 | "Wait for a START condition (S): SCL = high, SDA = falling." | verified (pinned source) |
+
+No fact used by the sheet or the judge is unverified.
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain

@@ -9,7 +9,7 @@ a = json.loads(sys.argv[1])
 k, pid = a["order"], a["id"]
 # FACTS_PROTOCOLS: everything up to and including section "Order k"
 full = open(FULL).read()
-SPLIT = r"(?m)^(?=## (?:Order \d+|Brief item|Tier 2 order)[^\n]*\n)"
+SPLIT = r"(?m)^(?=## (?:Order \d+|Brief item|Tier 2 order|Upstream drafts)[^\n]*\n)"
 def num(t):
     m = re.match(r"## Order (\d+):", t)
     return int(m.group(1)) if m else None

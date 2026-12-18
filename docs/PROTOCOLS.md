@@ -140,7 +140,7 @@ one.
 | T43 | 40 | `nrf905` | `spi` | pass |  | tools/judges/test_judge_nrf905.py (16 tests; chip model on MISO) | 60 and 50 MHz; RTL 8 MHz | 54 / 54 | SPI mode 0, SCK 100 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T44 | 54 | `ssi32` | `spi` | pass |  | tools/judges/test_judge_ssi32.py (15 tests; slave model on MISO) | 60 and 50 MHz; RTL 8 MHz | 46 / 46 | SPI mode 0, SCK 100 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T45 | 9 | `arm_itm` | `uart` | pass |  | tools/judges/test_judge_arm_itm.py (10 tests; no line model) | 60 and 50 MHz; RTL 12 MHz | 39 / 39 | UART 115200 8N1 | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T46 | 21 | `eeprom24xx` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T46 | 21 | `eeprom24xx` | `i2c` | pass |  | tools/judges/test_judge_eeprom24xx.py (9 tests; EEPROM line model) | 60 and 50 MHz; RTL 60 MHz | 107 / 107 | I2C 97 kHz (Standard mode) | 11 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T47 | 48 | `rgb_led_spi` | `spi` | pass |  | tools/judges/test_judge_rgb_led_spi.py (14 tests; no line model) | 60 and 50 MHz; RTL 60 MHz | 30 / 30 | SCK 100 kHz | 4 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T48 | 26 | `jtag_stm32` | `jtag` |  |  |  |  |  |  |  |  |  |
 | T49 | 30 | `ltc26x7` | `i2c` |  |  |  |  |  |  |  |  |  |
