@@ -429,7 +429,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `usb_hid_keyboard` | dp + dm | **caught** | caught | 51962 + 40 | 51962 + 40 (190 entries) | usb_packet-1 Packet fields: CRC16 ERROR: 0xFDDA | fail [(856050, 'CRC16 ERROR: 0xFDDA'), (866721, 'Bit stuff error')] |
 | `usb_packet` | dp + dm | **caught** | caught (seen) | 18002 + 40 | 18002 + 40 (125 entries) | usb_packet-1 Packet fields: SYNC ERROR: 00000110 | fail ["the function's packet at cycle 18082 (None): starts 168.00 bit times after the host's EOP", "the funct… |
 | `usb_power_delivery` | cc | **caught** | caught | 35608 + 100 | 35608 + 100 (190 entries) | usb_power_delivery-1 Warnings: Bad CRC f1b07629 != c3b07629 | fail ['Bad CRC f1b07629 != c3b07629', 'No EOP'] |
-| `usb_request` | dp + dm | **pending** | caught | - | - | not run yet | |
+| `usb_request` | dp + dm | **caught** | caught | 18226 + 40 | 18226 + 40 (190 entries) | usb_packet-1 Packet fields: CRC16 ERROR: 0xE9AF | fail [Ann(start=346425.0, end=357107.0, pd='usb_packet-1', row='Packet fields', text='CRC16 ERROR: 0xE9AF')] |
 | `wiegand` | d1 | **silent** | silent (seen) | 49828 + 200 | 49828 + 200 (8 entries) | decoded differently, no error annotation: [('wiegand-1', 'Stream states', '4 bits 0110')] | fail the panel model read [Frame(4 bits 0110)], sent 01101 |
 | `ws2812` | din | **silent** | silent | 5484 + 24 | 5484 + 24 (53 entries) | decoded differently, no error annotation: [('rgb_led_ws281x-1', 'RGB components', '01'), ('rgb_led_ws281x-1', 'RGB values', '#3e01a7')] | fail sent ['#c4125a', '#3e81a7'], sigrok read ['#c4125a', '#3e01a7'] |
 | `x2444m` | di | **silent** | silent (seen) | 6836 + 240 | 6836 + 240 (15 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', 'CB E0 DE'), ('x2444m-1', 'write', 'WRITE: 0x9 => 0xe0de')] | fail first difference at instruction 2: sent 'WRITE: 0x9 => 0xc0de', sigrok read 'WRITE: 0x9 => 0xe0de' |
@@ -495,6 +495,7 @@ no warning.
 | T48 | `jtag_stm32` | fdeaf56, 03:35 | 03:35 | silent | masked (no scan sampled the flipped span: the annotations are the same; one change later, silent: a BYPASS bit read as 0) |
 | T49 | `ltc26x7` | 55f9d4e, 03:41 | 03:42 | n/a | n/a (rule 2) |
 | T50 | `spiflash` | 41d2392, 03:59 | 04:00 | silent | silent (one PP data byte changed: 72 read as 70, no warning) |
+| T51 | `usb_request` | e9673e1, 04:08 | 04:08 | caught | caught (CRC16 ERROR) |
 
 ### 6.6 The RTL
 
