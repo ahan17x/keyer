@@ -4605,6 +4605,40 @@ Copies: `fetch/DS1307.pdf`, `fetch/UM10204.pdf` (text: `fetch/ds.txt`, `fetch/um
 | KT56.13 | sigrok's i2c reads a START on SDA falling with SCL high, samples each bit on SCL rising, and reads STOP on SDA rising with SCL high. | TASK (what the judge decodes); judge STACK | SKT56.3 decode() | "Wait for a START condition (S): SCL = high, SDA = falling." | verified |
 | KT56.14 | sigrok's ds1307 decodes only address 0x68 and puts out a warning for any other; it decodes a read only after a write of the pointer and a repeated START; it prints the date and time at each STOP. | TASK (no foreign address in the decode run); judge expected(), with_foreign() kept out of decodes | SKT56.4 decode(), is_correct_chip() | "Ignoring non-DS1307 data (slave 0x%02X)" | verified |
 
+## Tier 2 order T57: `arm_etmv3` (ARM ETMv3 trace over uart)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT57.1 | ARM IHI 0014Q, Embedded Trace Macrocell Architecture Specification, ETMv1.0 to ETMv3.5 (Sept 2011), chapter 7 "ETMv3 Signal Protocol" | https://documentation-service.arm.com/static/5f90158b4966cd7c95fd5b5e | 8093a1e74509a30f | fetched 2026-12-17 (fetch/ihi0014q_etm_arch.pdf) |
+| SKT57.2 | ARM DDI 0314H, CoreSight Components Technical Reference Manual, chapter 11 "Serial Wire Output" | https://documentation-service.arm.com/static/6101719d9ebe3a7dbd3a81ad | 8a6b92ee8ba0ffb6 | fetched 2026-12-18 (fetch/coresight_components_trm.pdf) |
+| SKT57.3 | sigrok decoder `arm_etmv3/pd.py` at the pinned commit 71f4514 (its references: "ETMv3 Signal Protocol", ARM IHI0014Q, = SKT57.1) | ~/.cache/keyer-sigrok/71f4514/arm_etmv3/pd.py | f1ca4e46b555bb41 | read 2026-12-17 (pinned copy) |
+| SKT57.4 | sigrok decoder `uart/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/uart/pd.py | 67655f53162c531b | read 2026-12-17 (pinned copy) |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT57.1 | SWO UART (NRZ) encoding: idle HIGH, a 10-bit frame of a logic 0 start bit, 8 data bits and a logic 1 stop bit; LOW is logic 0. | TASK.md line format; judge `model_edges`, `check_timing`, uart stack | SKT57.2 11.11.2, Table 11-12 | "Data is sent out in packets of ten bits, with start and stop bits" | verified |
+| KT57.2 | Data bit D0 is sent first after the start bit (least significant bit first). | TASK.md; judge `model_edges` | SKT57.2 Figure 11-11 | "Start D0 D1 D2 D3 D4 D5 D6 D7 Stop" | verified |
+| KT57.3 | The SWO bit rate is TRACECLKIN divided by (prescaler + 1), a 13-bit prescaler: the rate is not fixed by the standard. 115200 baud is the judge's choice. | TASK.md rate | SKT57.2 11.5.3 | "The actual division value ... is the value of this register plus one." | verified |
+| KT57.4 | The SWO has its formatter fixed in bypass: the trace source's raw bytes are on the wire (no TPIU frames). | TASK.md role | SKT57.2 11.9 (FFCR) | "The SWO implements a configuration with the formatter in bypass" | verified |
+| KT57.5 | ETMv3 headers: branch bCxxxxxx1, A-sync b00000000, I-sync b00001000, Trigger b00001100, Exception exit b01110110, Exception entry b01111110, P-header b1xxxxxx0. | TASK.md commands 1 to 7; judge `encode` | SKT57.1 Table 7-1 | "Exception entry b01111110 None Instruction" | verified |
+| KT57.6 | A-sync: five or more 0x00 bytes followed by 0x80 (the sheet asks for exactly five). | TASK.md command 1 | SKT57.1 7.10.4 | "a sequence of five or more A-sync P-headers, b0000 0000, are output" | verified |
+| KT57.7 | Normal I-sync: header 0x08, Context ID bytes (0 here), information byte `0 Reason[1:0] J NS AltISA Hyp 1`, then the 4-byte address, least significant byte first, bit 0 = Thumb bit; the address is never compressed. | TASK.md command 2 | SKT57.1 7.10.5, Figure 7-42 | "The instruction address is always four bytes and is not compressed." | verified |
+| KT57.8 | I-sync reason codes: b00 periodic, b01 tracing enabled, b10 restarted after overflow, b11 exit from debug state. | TASK.md command 2 | SKT57.1 Table 7-21 | "b01 Tracing enabled." | verified |
+| KT57.9 | Format 1 P-header (non cycle-accurate) b1NEEEE00: 0 to 15 E atoms then 0 or 1 N atom. Any split into P-headers that unpacks to the right atoms is permitted (the sheet fixes one). | TASK.md command 4 | SKT57.1 7.3.1, Table 7-2 | "Any P-headers that unpack to the correct set of P-header atoms is permitted" | verified |
+| KT57.10 | Branch addresses are compressed against the last address output in a branch packet or an I-sync packet; only the low-order bits that changed are sent. | TASK.md command 3 | SKT57.1 7.3.5 (original scheme text) and Table 7-5 | "the last branch address that it has output in either a branch packet or an I-Sync packet" | verified |
+| KT57.11 | Alternative encoding, Thumb, no exception: 1 byte `0 A[6:1] 1` when A[31:7] unchanged; 2 bytes `1 A[6:1] 1`, `00 A[12:7]` when A[31:13] unchanged; 3 bytes up to `00 A[19:14]` (A[31:20] unchanged); 4 bytes up to `00 A[26:21]` (A[31:27] unchanged); otherwise 5 bytes, the fifth `0 C 0 1 A[31:28]`. Middle bytes are `1 A[...7 bits]`. Compression is always applied when possible. | TASK.md command 3; judge `branch_len`, `branch_bytes` | SKT57.1 Figures 7-12 to 7-16, Table 7-8 | "address compression is always applied when it is possible to do so" | verified |
+| KT57.12 | Alternative encoding with exception information: at least 2 address bytes; the final address byte has bits [7:6] = 01 (bit 6 of the fifth byte when 5 bytes); then Exception information byte 0 `C AltISA Can Exception[3:0] NS`, the only one needed when Exception[8:4] = 0. | TASK.md command 3 | SKT57.1 Figures 7-19 to 7-22, 7-25, Table 7-10 | "a final byte with bits [7:6] = b01, where bits [5:0] can hold address information" | verified |
+| KT57.13 | ARMv7-M Exception[8:0] 1 to 15: IRQ1 to IRQ7, IRQ0 (8), UsageFault, NMI, SVC (0x00B), Debug Monitor, MemManage, PendSV, SysTick (0x00F). The decoder's names for 1 to 15 match. | TASK.md command 3; judge (names read from the decoder) | SKT57.1 Table 7-11 | "b0 0000 1011 (0x00B) SVC" | verified |
+| KT57.14 | Decoder: a one-byte branch packet takes bit 6 from the packet ORed with bit 6 of the previous address (it fills from bit 6, not 7). When A[31:7] is unchanged and bit 6 goes from 1 to 0 the one-byte packet is misread; two bytes are read correctly. Checked with sigrok-cli 0.7.2: 0x080017dc then `3d` reads 0x080017fc. | TASK.md command 3 (the decoder's exception to KT57.11) | SKT57.3 `parse_branch_addr` | "addr \|= ref_addr & (0xFFFFFFFF << addr_bits)" | verified (pinned file, run) |
+| KT57.15 | Decoder: a pause of more than 16 byte lengths (about 126 bit times of idle) between two bytes drops the packet in progress. Checked: 120 bit times decode, 140 do not. | TASK.md gap rules (why) | SKT57.3 `decode` | "if ss - self.prevsample > 16 * self.byte_len:" | verified (pinned file, run) |
+| KT57.16 | Decoder: Exception[8:4] is read from the wrong bits of information byte 1 (exception 0x18 reads as IRQ0), so the judge sends only exceptions 1 to 15. | TASK.md command 3 (range); report.md | SKT57.3 `parse_exc_info` | "exc = ((excv >> 1) & 0x0F) \| ((excv >> 7) & 0x1F0)" | verified (pinned file, run) |
+| KT57.17 | Decoder: a periodic I-sync whose address differs from the PC it has tracked gives a "WARN: Unexpected PC change" annotation; it advances the PC by 2 per atom in Thumb state. The judge's periodic I-syncs carry the tracked PC. | judge `messages` | SKT57.3 `handle_i_sync`, `instructions_executed` | "WARN: Unexpected PC change 0x%08x -> 0x%08x" | verified (pinned file) |
+| KT57.18 | Decoder `uart` defaults: 8 data bits, no parity, 1 stop bit, LSB first, not inverted, sample point 50%; a low lasting a whole frame is a break. | judge decode stack | SKT57.4 options, `decode` | "{'id': 'stop_bits', 'desc': 'Stop bits', 'default': 1.0," | verified (pinned file) |
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain
