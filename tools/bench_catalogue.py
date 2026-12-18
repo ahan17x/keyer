@@ -17,7 +17,10 @@ Steps on the board:
    chip `--core K` is used, and OWN gives every pin to tile K.
 3. Start `tools/wf_capture.sh cat_ID SECONDS RATE` with the catalogue's
    workspace (`tools/wf/keyer_catalogue.dwf3work`, DIO 0 to 15), wait
-   `--lead` seconds for it to start recording, then run thread 0.
+   `--lead` seconds for it to start recording, then run thread 0. With
+   `--buffered`, `tools/wf_capture_buf.sh` instead: the AD3's buffer with
+   the rate and trigger saved in `tools/wf/keyer_catalogue_fast.dwf3work`
+   (BENCH 8.5), and thread 0 starts once the capture is armed.
 4. When the capture is exported, judge it.
 
 With `--csv FILE`, the board and the capture are skipped and FILE is
@@ -59,6 +62,7 @@ import proto_judge as pj  # noqa: E402
 BENCH_DIO = {21: 6, 22: 7, 23: 8, 4: 9, 5: 10, 6: 11, 7: 12, 11: 13, 12: 14, 13: 15}
 BENCH_CLOCK = 50_000_000
 WORKSPACE = os.path.join(ROOT, "tools", "wf", "keyer_catalogue.dwf3work")
+FAST_WORKSPACE = os.path.join(ROOT, "tools", "wf", "keyer_catalogue_fast.dwf3work")   # BENCH 8.5
 
 
 class BenchError(Exception):
@@ -171,10 +175,25 @@ def run_board(case, args, name):
         return h
 
     h = kh.run_sync(prepare())
-    env = dict(os.environ, KEYER_WF_WORKSPACE=os.environ.get("KEYER_WF_WORKSPACE", WORKSPACE))
-    cap = subprocess.Popen(["bash", os.path.join(HERE, "wf_capture.sh"), name, str(args.seconds), str(int(args.rate))],
-                           cwd=ROOT, env=env)
-    time.sleep(args.lead)
+    if args.buffered:
+        # the buffer of a saved workspace, armed on its trigger: start the
+        # firmware once the script says "armed" (tools/wf_capture_buf.sh)
+        env = dict(os.environ, KEYER_WF_WORKSPACE=os.environ.get("KEYER_WF_WORKSPACE", FAST_WORKSPACE))
+        status = os.path.join(ROOT, "captures", "wf", name + ".status")
+        cap = subprocess.Popen(["bash", os.path.join(HERE, "wf_capture_buf.sh"), name, str(args.seconds)],
+                               cwd=ROOT, env=env)
+        for _ in range(int(args.lead * 10) + 600):
+            if os.path.exists(status) and "armed" in open(status).read():
+                break
+            if cap.poll() is not None:
+                break
+            time.sleep(0.1)
+        time.sleep(0.5)
+    else:
+        env = dict(os.environ, KEYER_WF_WORKSPACE=os.environ.get("KEYER_WF_WORKSPACE", WORKSPACE))
+        cap = subprocess.Popen(["bash", os.path.join(HERE, "wf_capture.sh"), name, str(args.seconds),
+                                str(int(args.rate))], cwd=ROOT, env=env)
+        time.sleep(args.lead)
     kh.run_sync(h.run(1))
     if cap.wait() != 0:
         raise BenchError("the capture failed (captures/wf/%s.status)" % name)
@@ -194,6 +213,9 @@ def main(argv=None):
     ap.add_argument("--seconds", type=float, default=10)
     ap.add_argument("--rate", type=float, default=1_000_000)
     ap.add_argument("--lead", type=float, default=8)
+    ap.add_argument("--buffered", action="store_true",
+                    help="record into the AD3's buffer with the trigger of tools/wf/keyer_catalogue_fast.dwf3work "
+                         "(BENCH 8.5; protocols too fast for Record mode)")
     a = ap.parse_args(argv)
     clk = int(a.clock)
     try:
