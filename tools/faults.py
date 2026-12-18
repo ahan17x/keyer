@@ -101,8 +101,16 @@ def results(path=DOC):
 
 
 def judge(pid):
+    """The catalogue judge of a row, else its case in tools/fault_cases/
+    (the firmware written before the catalogue, docs/faults.md section 5)."""
     import importlib
-    return importlib.import_module("test_judge_" + pid.replace("-", "_"))
+    name = pid.replace("-", "_")
+    try:
+        return importlib.import_module("test_judge_" + name)
+    except ModuleNotFoundError as e:
+        if e.name != "test_judge_" + name:
+            raise
+        return importlib.import_module("fault_cases.case_" + name)
 
 
 def case_of(pid, asserts=True):

@@ -40,8 +40,10 @@ def test_rule_2_rows_are_not_applicable():
 
 
 def test_judges_exist_for_every_row():
+    """A catalogue judge, or a case in tools/fault_cases/ (section 5's firmware)."""
     for pid in ROWS:
-        assert os.path.exists(os.path.join(HERE, "judges", "test_judge_%s.py" % pid)), pid
+        assert (os.path.exists(os.path.join(HERE, "judges", "test_judge_%s.py" % pid))
+                or os.path.exists(os.path.join(HERE, "fault_cases", "case_%s.py" % pid))), pid
 
 
 @pytest.mark.parametrize("d", [80, 81, 1000, 60063, 60064, 60065, 200000, 3000000])
