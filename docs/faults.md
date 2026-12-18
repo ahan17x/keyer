@@ -166,6 +166,7 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 | `ir_sirc` | `ir` | ir uo5 | silent | pulse width code, no check |
 | `jtag_ejtag` | `tdi` | tdi uo7 | silent | shifted data; no check |
 | `jtag_master` | `tdi` | tdi uo5 | silent | no check (`fw/jtag_master.s`; registered in section 5, be81fdf) |
+| `jtag_stm32` | `tdi` | tdi uo7 | silent | no check on TDI (IR, DPACC/APACC request, BYPASS bits); a flipped IR bit names another instruction, which the decoder shows without a warning as far as its source reads |
 | `lfast` | `data` | data uo5 | silent | the LFAST layer carries no check |
 | `lin` | `lin` | lin uo5 | caught (seen before this file: not a prediction) | PID parity and checksum (and UART framing), which the decoders verify |
 | `lm75` | - | - | n/a | SDA is open drain and the master pulls it (rule 2) |
@@ -368,6 +369,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `ir_sirc` | ir | **caught** | silent | 36016 + 1200 | 36016 + 1200 (27 entries) | ir_sirc-1 Warnings: Error: incorrect bits count 9 | fail ['frame at 1808 us: space of 1800.0 us, not 600', 'uo5 carries 1 frames [[0, 1, 0, 1, 1, 0, 0, 0, 1, 1, … |
 | `jtag_ejtag` | tdi | **silent** | silent | 17558 + 246 | 17558 + 246 (22 entries) | decoded differently, no error annotation: [('jtag-1', 'Bitstrings (TDI)', 'DR TDI: 10000000000000001000000000000000 (0x80008000), 32 bits')] | fail sigrok read something else: / Bitstrings (TDI): 6 read, 6 expected; first difference at 2: read 'DR TDI:… |
 | `jtag_master` | tdi | **silent** | silent | 3974 + 120 | 3974 + 120 (19 entries) | decoded differently, no error annotation: [('jtag-1', 'Bitstrings (TDI)', 'DR TDI: 00010010001101000101111001111000 (0x12345e78), 32 bits')] | fail sent ['11110', '00010010001101000101011001111000'], sigrok read ['11110', '00010010001101000101111001111… |
+| `jtag_stm32` | tdi | **pending** | silent | - | - | not run yet | |
 | `lfast` | data | **silent** | silent | 588 + 12 | 588 + 12 (29 entries) | decoded differently, no error annotation: [('lfast-1', 'Fields', '7D')] | fail sent [['64 bit / 8 byte', 'Data Channel A', '1', '4B', '65', '79', '65', '72', '2E', '4C', '46', 'No LVD… |
 | `lin` | lin | **caught** | caught (seen) | 4384 + 104 | 4384 + 104 (30 entries) | lin-1 Errors: Checksum invalid | fail error or warning annotations: [Ann(start=3681080.0, end=4097760.0, pd='lin-1', row='Errors', text='Check… |
 | `lm75` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
