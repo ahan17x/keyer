@@ -708,7 +708,11 @@ async def test_lockstep_random_programs(dut):
                                             # the serializer has its own random test
                                             # (test_ser.py); its waits would stall this one
                                             "SERTX", "SERTXC", "SERRX", "SERWT", "SERI", "SERIC",
-                                            "SERTXT", "SERTXCT", "SERRXT", "SERWTT")])
+                                            "SERTXT", "SERTXCT", "SERRXT", "SERWTT")
+                          # the CRC unit (15.10) is outside SEMANTICS 17's
+                          # constraint 8, which tb.v's 0.6.1 comparison holds
+                          # this test to; test_s3a_lockstep has its random test
+                          and i.name not in I.CRC_G])
         ops = {}
         for opname, fname in ins.operands:
             if fname in ("rd", "rs", "r"):
