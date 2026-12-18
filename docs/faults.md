@@ -384,7 +384,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `qi` | qi | **silent** | caught | 12768 + 250 | 12768 + 250 (47 entries) | decoded differently, no error annotation: [('qi-1', 'Packets', 'Control Error: -10'), ('qi-1', 'Bytes', '03')] | fail packet at 0.268 ms: the line stays high after it (modulator left on) / packet at 0.268 ms: 43 edges that… |
 | `rc_encode` | dout | **silent** | silent | 20558 + 80 | 20558 + 80 (102 entries) | decoded differently, no error annotation: [('rc_encode-1', 'Bits', 'U'), ('rc_encode-1', 'Bits', 'U')] | fail frame 0 word 1 sync low at cycle 18078 lasts 2800 cycles = 140.00 alpha, should be 124 alpha (+-75 cycle… |
 | `rfm12` | sdi | **n/a** | silent | 13232 + 10 | - | the clean copy does not pass the judge: fail ['cycle 200: SDI changed 0.0 ns before SCK rose (tDS 5 ns)', 'cycle 210: SDI changed 0.0 ns before SCK r… |  |
-| `rgb_led_spi` | mosi | **pending** | silent | - | - | not run yet | |
+| `rgb_led_spi` | mosi | **silent** | silent | 54346 + 592 | 54346 + 592 (20 entries) | decoded differently, no error annotation: [('rgb_led_spi-1', 'rgb', '#ff0000')] | fail sent ['#4b6579', '#ff0080', '#017ec3'], sigrok read ['#4b6579', '#ff0000', '#017ec3'] |
 | `rtc8564` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
 | `sae_j1850_vpw` | data | **caught** | caught | 11246 + 256 | 11246 + 256 (32 entries) | sae_j1850_vpw-1 Warnings: Short data phase | fail ['active symbol at 2683.5 us is 256.0 us (64 or 128 +- 3, K42.1)'] |
 | `sbus_futaba` | sbus | **caught** | caught (seen) | 15514 + 100 | 15514 + 100 (46 entries) | sbus_futaba-1 Warnings: Invalid data | fail warning/error annotations: [(1461400.0, 'Warnings', 'Invalid data'), (1551400.0, 'RX warnings', 'Frame e… |
@@ -457,6 +457,14 @@ Tier 2 T42 to T45, predicted and pushed (6d833e3) before they ran
 stimulus packet's header into a DWT watchpoint header: the decoder shows
 "Watchpoint 0: Read data 0xef" in place of the text and the value, with
 no warning.
+
+| Order | Row | Registered | Run | Prediction | Result |
+|---|---|---|---|---|---|
+| T42 | `edid` | 6d833e3, 03:01 | 03:02 | n/a | n/a |
+| T43 | `nrf905` | 6d833e3, 03:01 | 03:02 | silent | silent |
+| T44 | `ssi32` | 6d833e3, 03:01 | 03:02 | silent | silent |
+| T45 | `arm_itm` | 6d833e3, 03:01 | 03:02 | silent | silent |
+| T47 | `rgb_led_spi` | 7ed289c, 03:11 | 03:11 | silent | silent (one colour byte changed: #ff0080 read as #ff0000) |
 
 ### 6.6 The RTL
 
