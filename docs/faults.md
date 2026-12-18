@@ -390,7 +390,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `lfast` | data | **silent** | silent | 588 + 12 | 588 + 12 (29 entries) | decoded differently, no error annotation: [('lfast-1', 'Fields', '7D')] | fail sent [['64 bit / 8 byte', 'Data Channel A', '1', '4B', '65', '79', '65', '72', '2E', '4C', '46', 'No LVD… |
 | `lin` | lin | **caught** | caught (seen) | 4384 + 104 | 4384 + 104 (30 entries) | lin-1 Errors: Checksum invalid | fail error or warning annotations: [Ann(start=3681080.0, end=4097760.0, pd='lin-1', row='Errors', text='Check… |
 | `lm75` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
-| `ltc242x` | sdo | **pending** | silent | - | - | not run yet | |
+| `ltc242x` | sdo | **silent** | silent | 67904 + 28 | 67904 + 28 (10 entries) | decoded differently, no error annotation: [('ltc242x-1', 'CH0 voltages', '1.115830V'), ('spi-1', 'MISO transfers', '2B E6 F5')] | fail sent [('CH0 voltages', '1.118760V')], sigrok read [('CH0 voltages', '1.115830V')] |
 | `ltc26x7` | - | **n/a** | n/a | - | - | SDA open drain, the DAC pulls it for every ACK (rule 2) |  |
 | `maple_bus` | - | **n/a** | n/a | - | - | both lines are open drain and the peer drives them (rule 2) |  |
 | `max72xx` | din | **silent** | silent | 5042 + 120 | 5042 + 120 (15 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '00 4B'), ('max72xx-1', 'Commands', 'No-op')] | fail sent ['Shutdown: off', 'Scan limit: 8', 'Digit 1: 4B', 'Intensity: 8'] / sigrok read ['Shutdown: off', '… |
@@ -514,6 +514,7 @@ no warning.
 | T50 | `spiflash` | 41d2392, 03:59 | 04:00 | silent | silent (one PP data byte changed: 72 read as 70, no warning) |
 | T51 | `usb_request` | e9673e1, 04:08 | 04:08 | caught | caught (CRC16 ERROR) |
 | T52 | `adxl345` | 4978032, 04:18 | 04:18 | silent | silent (DATAX1 65h read as 64h: X 0x644B, no warning) |
+| T53 | `ltc242x` | 4673393, 04:35 | 04:35 | silent | silent (CH0 1.118760V read as 1.115830V) |
 | before | `swd` | be81fdf (section 5, caught); case and silent 3674a40, 04:26 | 04:26 | silent | silent (DPIDR bit 12 flipped: 0x2ba00477, `parity` 10, no error row) |
 | before | `usb_ls_device` | be81fdf (section 5); case 4f67b95, 04:28 | 04:28 | caught | caught (usb_packet `Packets: UNKNOWN`) |
 | before | `can` | be81fdf (section 5) | not run | caught | n/a: rule 2, a receiver pulls the open-drain bus low in every ACK slot (section 5) |
