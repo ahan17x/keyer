@@ -1,6 +1,6 @@
 # Keyer semantics: the cycle-exact contract
 
-Version 0.12, 2026-12-18 (0.12: DECISIONS D-091, D-092: stage 3b, in the 512-word tile only (section 19): the Manchester receiver reads pin 11 + k and its window at odd T ends one cycle later (15.9 a, b); capture and replay group 7 is the serializer, so a received frame goes to program memory and a frame in memory goes out at the line rate (15.9 c); section 17 gains constraints 6 and 7; section 8 states the stale head before the first push (D-091 2). 0.11: DECISIONS D-083, D-087: stage 3s, serializer mode 3 is an SPI master (15.8), in the 512-word tile only (section 19). 0.10, after 0.9: DECISIONS D-083, D-085: section 19, program memory per tile: `MEM512` gives each tile 512 words (0.7) or 256 (the 0.6.1 tile of keyer-s0, exactly). 0.9: DECISIONS D-083: 0.7 and 0.8 together, stage 1 on top of keyer-s2; sections 17 and 18 unchanged, and where 18.4 says keyer-s0's pads it is read under the lineage constraint of section 17. 0.8: DECISIONS D-071 stage 2, D-073: section 18, crossbar v2: pass-through with XOR (PASS, 0x74) and internal loopback (LOOP, 0x75); front-end version 2; tiles unchanged. 0.7: DECISIONS D-071 stage 1, D-072: program memory 512 words per tile; PC, LR, `JMPR`, branch targets, IMEM_ADDR and the capture and replay bases, lengths and counts are 9 bits; the host registers keep their old bytes and gain a byte for bit 8; ISA version 4; section 17 states the lineage constraint. 0.6.1: DECISIONS D-070: 10.1 states MISO in the cycle that acts on CS_n high, for every tile and the front end. 0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
+Version 0.13, 2026-12-18 (0.13: DECISIONS D-093: stage 3a, in the 512-word tile only (section 19): a CRC unit with a programmable polynomial and eight new serializer function codes (15.10); ISA version 5; section 17 gains constraint 8. 0.12: DECISIONS D-091, D-092: stage 3b, in the 512-word tile only (section 19): the Manchester receiver reads pin 11 + k and its window at odd T ends one cycle later (15.9 a, b); capture and replay group 7 is the serializer, so a received frame goes to program memory and a frame in memory goes out at the line rate (15.9 c); section 17 gains constraints 6 and 7; section 8 states the stale head before the first push (D-091 2). 0.11: DECISIONS D-083, D-087: stage 3s, serializer mode 3 is an SPI master (15.8), in the 512-word tile only (section 19). 0.10, after 0.9: DECISIONS D-083, D-085: section 19, program memory per tile: `MEM512` gives each tile 512 words (0.7) or 256 (the 0.6.1 tile of keyer-s0, exactly). 0.9: DECISIONS D-083: 0.7 and 0.8 together, stage 1 on top of keyer-s2; sections 17 and 18 unchanged, and where 18.4 says keyer-s0's pads it is read under the lineage constraint of section 17. 0.8: DECISIONS D-071 stage 2, D-073: section 18, crossbar v2: pass-through with XOR (PASS, 0x74) and internal loopback (LOOP, 0x75); front-end version 2; tiles unchanged. 0.7: DECISIONS D-071 stage 1, D-072: program memory 512 words per tile; PC, LR, `JMPR`, branch targets, IMEM_ADDR and the capture and replay bases, lengths and counts are 9 bits; the host registers keep their old bytes and gain a byte for bit 8; ISA version 4; section 17 states the lineage constraint. 0.6.1: DECISIONS D-070: 10.1 states MISO in the cycle that acts on CS_n high, for every tile and the front end. 0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
 (`tools/keyersim.py`) and the RTL (`src/`). Where it disagrees with
 `docs/isa.md`, this document wins; `docs/isa.md` is the programmer's
 reference and is kept consistent with it. The encodings are in
@@ -436,7 +436,7 @@ the next byte is sampled after that pop.
 | PINMODE | `od_mask` |
 | IRQEN | mask |
 | PINS | `level[7:0]` (uio), `level[15:8]` (ui), firmware `uo_out` (bits 1:0 read 0), then a fourth byte of 0 (DECISIONS D-038); the four-byte pattern then repeats, sampled anew |
-| ID | 0x4B ('K'), then the ISA version (4) |
+| ID | 0x4B ('K'), then the ISA version (5 from 0.13; 4 in 0.7 to 0.12) |
 | PINOUT | `uio_out`, then `uio_oe` |
 | CR_CTRL | capture/replay status byte (section 14.8) |
 | CAP_CFG, REP_CFG | the bytes last written |
@@ -794,8 +794,9 @@ also complete when `reached(NOW(c), DEADLINE(c))`; `C <= 0` if the base
 condition held, else `C <= 1`, and the base effect (for `SERRXT` including
 the write of Z) happens only when the base condition held. `SERI` and
 `SERIC` have no timeout form. A serializer function code that the encoding
-table does not name completes with no effect. The timeout bit is ignored by
-`SERCFG` and `SERST`.
+table does not name completes with no effect (from 0.13, codes 6 to 13
+are the CRC unit's, 15.10). The timeout bit is ignored by `SERCFG`,
+`SERST` and the CRC unit's instructions.
 
 Precedence within one cycle: a committing `SERCFG` overrides every engine
 update of 15.3 to 15.6 in that cycle (and the engine's pin writes of that
@@ -1215,6 +1216,56 @@ bit 2 (`rx_valid`) nor bit 7 (`rx_ovr`).
 **Lineage.** 17 gains constraints 6 and 7 (no `SERCFG` selects mode 2
 with `rxen`; no capture or replay group 7).
 
+### 15.10 Stage 3a: the CRC unit (DECISIONS D-093)
+
+From 0.13, in a tile with 512 words only (section 19). One unit per tile,
+shared by both threads, for CRCs computed by firmware over bytes or bits
+it already holds. It is separate from the serializer's CRC registers
+(15.1): it never reads or writes `crc_m` or `crc5`, and the engine never
+reads or writes it.
+
+**State.** `crc_r[31:0]` (the register) and `crc_p[31:0]` (the
+polynomial), registered and reset to 0 by `rst_n`; a host soft reset of a
+thread, a host RUN write, `HALT`, `STOP` and `SERCFG` do not touch them.
+
+**Step.** `cstep(r, b)`: `fb = r[0] ^ b`; `r' = r >> 1` (zero fill); if
+`fb`: `r' = r' ^ crc_p`. This is 15.1's `step` with `POLY = crc_p`: the
+reflected, least-significant-bit-first form.
+
+**Instructions.** Serializer function codes 6 to 13 (`tools/keyer_isa.py`
+names them). Each completes in its slot (it never blocks), ignores the
+timeout bit, and its effect is registered at the end of the slot on the
+values during the slot (section 1).
+
+| Instruction | Effect |
+|---|---|
+| `CRCB rs` | `crc_r <=` eight steps, `cstep` with `b = rs[0]`, then `rs[1]`, and so on to `rs[7]` |
+| `CRC1 rs` | `crc_r <= cstep(crc_r, rs[0])` |
+| `CRCWL rs` | `crc_r[15:0] <= rs` |
+| `CRCWH rs` | `crc_r[31:16] <= rs` |
+| `CRCPL rs` | `crc_p[15:0] <= rs` |
+| `CRCPH rs` | `crc_p[31:16] <= rs` |
+| `CRCRL rd` | `rd <= crc_r[15:0]`; `Z <= (crc_r[15:0] = 0)` |
+| `CRCRH rd` | `rd <= crc_r[31:16]`; `Z <= (crc_r[31:16] = 0)` |
+
+C is unchanged by all eight; only `CRCRL` and `CRCRH` write Z. The
+threads execute in different cycles, so the unit is never written twice
+in one cycle.
+
+**Use** (programmer's view; nothing here adds to the rules above). For an
+N-bit CRC (N <= 32) with generator G (the polynomial without its x^N
+term) and `refl_N(x)` the N-bit bit reversal:
+- **Least significant bit first** (CRC-8 of 1-Wire, CRC-16/ARC, IEEE
+  802.3's CRC-32): `crc_p = refl_N(G)`, the initial value in bits N-1:0;
+  `CRCB` each byte; the CRC is in bits N-1:0 (apply any final XOR).
+- **Most significant bit first** (SD's CRC7 and CRC16, CAN's CRC-15,
+  FlexRay's CRC-24): the unit holds the reflection of the usual shift-left
+  register. `crc_p = refl_N(G)`, the initial value reflected; feed each
+  byte with `REV8` then `CRCB` (or each bit, in order, with `CRC1`); the
+  CRC is `refl_N` of bits N-1:0. (A shift-left register R and
+  `R' = refl_N(R)` stay mirrored step for step: `R[N-1] = R'[0]`, and
+  shifting R left is shifting R' right.)
+
 ## 16. Keyer-N: several tiles, a host front end and a pin crossbar (DECISIONS D-062)
 
 Sections 1 to 15 are unchanged. They describe one **tile**: the frozen
@@ -1356,8 +1407,10 @@ samples it (10.2), under this constraint:
 7. **No CAP_CFG write selects capture group 7 and no REP_CFG write
    selects replay group 7**: from 0.12 group 7 is the serializer (15.9 c),
    where 0.6.1 had pins 28 to 31, which do not exist.
+8. **No program uses serializer function codes 6 to 13**: from 0.13 they
+   are the CRC unit (15.10, D-093); 0.6.1 completes them with no effect.
 
-Under 1 to 7 every word address the 0.6.1 tile forms is below 256, so bit 8
+Under 1 to 8 every word address the 0.6.1 tile forms is below 256, so bit 8
 of every widened register is 0 throughout, and the two tiles' states
 correspond bit for bit.
 
@@ -1482,13 +1535,13 @@ and 2 256 words.
   depend on `M_k`. 16.4 holds with tile 0 as built: with `MEM512` bit 0
   at 1, "the frozen design" is read under section 17.
 - **How a host tells the sizes apart:** select one tile with CORESEL and
-  read two bytes of ID. Version 4 means 512 words; version 3 means 256.
+  read two bytes of ID. Version 5 (4 before 0.13) means 512 words; version 3 means 256.
 
 **Proved in `formal/`:** a tile built with 256 words is equivalent to
 keyer-s0's tile (`formal/legacy_s0/`, generated from the tagged sources by
 `make.sh --check`): the same outputs from reset for every input sequence,
 unbounded. A tile built with 512 words is the stage-1 tile with stages 3s
-(15.8, 0.11) and 3b (15.9, 0.12), so the proofs and tests of stage 1
+(15.8, 0.11), 3b (15.9, 0.12) and 3a (15.10, 0.13), so the proofs and tests of stage 1
 (section 17 under its constraint, `test_s1.py`, the 0.7 mutation run)
-apply to it, and `test_s3s.py` and `test_s3b.py` cover what the
-constraint excludes.
+apply to it, and `test_s3s.py`, `test_s3b.py` and `test_s3a.py` cover
+what the constraint excludes. Its ID reports ISA version 5 (4 before 0.13).

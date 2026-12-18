@@ -2632,3 +2632,46 @@ after the twisted-pair model; one cycle at 60 MHz is 16.7 ns. The
 receive-side tolerance 802.3 requires has no FACTS row (the standard is
 not fetched); 15.9 states what the receiver tolerates in cycles, not a
 compliance claim.
+
+## D-093 2026-12-18 Claude, under D-091 3: stage 3a specified (SEMANTICS 0.13, 15.10)
+
+D-091 puts 3a (programmable CRC) after 3b if area allows, with a
+CRC-heavy firmware moved onto it and the words saved reported. Firmware
+in `fw/` computes its CRCs a bit at a time (1-Wire CRC-8, SD's CRC7 and
+CRC16, CAN's CRC-15, FlexRay's CRC-24, USB PD's CRC-32, SIPI's
+CRC-16-CCITT), about 4 to 9 instructions a bit. SEMANTICS 0.13 15.10 adds
+a CRC unit:
+- `crc_r` and `crc_p`, 32 bits each (64 flops), reset by `rst_n` only.
+- One step is 15.1's reflected step with `POLY = crc_p`. `CRCB rs` does
+  eight in one slot (`rs[0]` first), `CRC1 rs` one; `CRCWL`/`CRCWH` and
+  `CRCPL`/`CRCPH` write the halves; `CRCRL`/`CRCRH` read them and set Z
+  (a residual check is one read and a branch).
+- The eight instructions are serializer function codes 6 to 13, the
+  largest clean space SIZING 3 found (XFER g = 6 to 15), with register
+  operands as the other serializer functions have. ISA version 5.
+- Most-significant-bit-first CRCs run on the mirror image of the usual
+  shift-left register (REV8 before `CRCB`, the result reflected once at
+  the end), so the unit needs one shift direction.
+- Lineage: constraint 8, no program uses codes 6 to 13 (0.6.1 completes
+  them with no effect).
+
+Rejected:
+- **A programmable polynomial in the serializer's `crc_m`:** it helps
+  only frames the serializer sends or receives; the firmware CRCs above
+  are on bytes the firmware handles itself (1-Wire, SD, CAN, FlexRay).
+- **Both shift directions in hardware:** a 2:1 mux on each of the eight
+  unrolled steps (256 mux cells) to save one `REV8` per byte and a
+  reflection at the end.
+- **Width and final-XOR registers:** the unit works for any N <= 32 with
+  the register right-aligned (the bits above N stay 0 when `crc_p` and
+  the initial value fit in N bits), and a final XOR is one instruction.
+- **Per-thread units:** twice the area; one thread at a time uses a CRC
+  in every firmware in `fw/`.
+- **A CRC step per cycle over several cycles (a blocking `CRCB`):** fewer
+  gates (one step instead of eight) but a new blocking rule and a busy
+  state; eight unrolled steps are about 512 gates and fit a 16.7 ns
+  cycle.
+
+Area (SIZING 2's estimate for 3a was 7,000 um^2 synthesised): the rtl
+subagent reports it; D-091 3 drops 3a if the gds does not pass the merge
+rule at its utilisation.
