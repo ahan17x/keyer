@@ -149,6 +149,7 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 | `dali` | `dali` | dali uio4 OD | silent | Manchester, no check; a half-bit flip may also be shown as a framing problem |
 | `dcf77` | `data` | data uo5 | caught (seen before this file: not a prediction) | minute, hour and date parity bits, which the decoder verifies |
 | `dmx512` | `dmx` | dmx uo5 | silent | no checksum; a start or stop bit hit gives a UART frame error |
+| `ds1307` | - | - | n/a | SDA is open drain and the controller pulls it (rule 2) |
 | `ds2408` | - | - | n/a | 1-Wire is open drain and the master pulls it (rule 2) |
 | `ds243x` | - | - | n/a | 1-Wire is open drain and the device pulls it (rule 2) |
 | `ds28ea00` | - | - | n/a | 1-Wire is open drain and the device pulls it (rule 2) |
@@ -370,6 +371,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `dali` | dali | **silent** | silent | 8532 + 500 | 8532 + 500 (23 entries) | decoded differently, no error annotation: [('dali-1', 'Raw data', 'Raw data: FE'), ('dali-1', 'Fields', 'Arc Power Level')] | fail sent ['Startbit: 1', 'Raw data: FF', 'Raw data: 05'], sigrok read ['Startbit: 1', 'Raw data: FE', 'Raw d… |
 | `dcf77` | data | **caught** | caught (seen) | 60774 + 200 | 60774 + 200 (64 entries) | dcf77-1 Fields: Minute parity: INVALID! | fail minute 0: bits differ at [28] / minute 0: fields differ: [('Minute parity: INVALID!', 'Minute parity: OK… |
 | `dmx512` | dmx | **caught** | silent | 6110 + 48 | 6110 + 48 (50 entries) | dmx512-1 Errors: Invalid frame | fail [Ann(start=473167.0, end=517167.00000000006, pd='dmx512-1', row='Errors', text='Invalid frame'), Ann(sta… |
+| `ds1307` | - | **pending** | n/a | - | - | not run yet | |
 | `ds2408` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the master pulls it (rule 2) |  |
 | `ds243x` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the device pulls it (rule 2) |  |
 | `ds28ea00` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the device pulls it (rule 2) |  |
