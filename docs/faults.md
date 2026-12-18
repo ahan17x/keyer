@@ -427,7 +427,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `st25r39xx_spi` | mosi | **silent** | silent | 14726 + 240 | 14726 + 240 (33 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '80 A5 DA'), ('st25r39xx_spi-1', 'Data', 'FIFOW: A5 DA')] | fail decoder read [('Write', 1, b'\x80'), ('Read', 63, b'\xea'), ('Cmd', 'CLRFIFO', b''), ('FIFOW', None, b'\… |
 | `st7735` | mosi | **silent** | silent | 16426 + 480 | 16426 + 480 (16 entries) | decoded differently, no error annotation: [('st7735-1', 'Fields', '01')] | fail sent C2A D00 D02 D00 D81 C2C DF8 D00, sigrok read C2A D00 D02 D00 D01 C2C DF8 D00 |
 | `stepper_motor` | step | **silent** | silent | 12742 + 120 | 12742 + 120 (13 entries) | decoded differently, no error annotation: [('stepper_motor-1', 'Speeds', '16667 steps/s')] | fail 9 rising STEP edges for 10 steps |
-| `swd` | swdio | **pending** | silent | - | - | not run yet | |
+| `swd` | swdio | **silent** | silent | 1512 + 60 | 1512 + 60 (17 entries) | decoded differently, no error annotation: [('swd-1', 'data', '0x2ba00477'), ('swd-1', 'parity', '10')] | fail [('read', 'IDCODE'), ('ack', 'OK'), ('data', '0x2ba00477'), ('parity', '10')] |
 | `swim` | - | **n/a** | n/a | - | - | SWIM is open drain and the device pulls it (rule 2) |  |
 | `t55xx` | data | **masked** | silent | 45356 + 32 | 45356 + 32 (190 entries) | sigrok's annotations are the same on both copies | pass  |
 | `tca6408a` | - | **n/a** | n/a | - | - | SDA is open drain and the expander pulls it (rule 2) |  |
@@ -505,6 +505,7 @@ no warning.
 | T50 | `spiflash` | 41d2392, 03:59 | 04:00 | silent | silent (one PP data byte changed: 72 read as 70, no warning) |
 | T51 | `usb_request` | e9673e1, 04:08 | 04:08 | caught | caught (CRC16 ERROR) |
 | T52 | `adxl345` | 4978032, 04:18 | 04:18 | silent | silent (DATAX1 65h read as 64h: X 0x644B, no warning) |
+| before | `swd` | be81fdf (section 5, caught); case and silent 3674a40, 04:26 | 04:26 | silent | silent (DPIDR bit 12 flipped: 0x2ba00477, `parity` 10, no error row) |
 
 ### 6.6 The RTL
 
