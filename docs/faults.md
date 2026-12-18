@@ -441,7 +441,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `tlc5620` | data | **silent** | silent | 17338 + 480 | 17338 + 480 (19 entries) | decoded differently, no error annotation: [('tlc5620-1', 'Voltage updates', 'Updating voltages: DACA=0.00V DACB=6.57V DACC=1.17V DACD=4.25V'), ('tlc5… | fail row Fields: 15 annotations, 15 expected; first difference at 8: read 'DAC value: 91', expected 'DAC valu… |
 | `uart` | tx | **silent** | silent (seen) | 18304 + 520 | 18304 + 520 (23 entries) | decoded differently, no error annotation: [('uart-1', 'RX data', '64')] | fail sent 4b6579657200ff, sigrok read 4b6579647200ff |
 | `usb_hid_keyboard` | dp + dm | **caught** | caught | 51962 + 40 | 51962 + 40 (190 entries) | usb_packet-1 Packet fields: CRC16 ERROR: 0xFDDA | fail [(856050, 'CRC16 ERROR: 0xFDDA'), (866721, 'Bit stuff error')] |
-| `usb_ls_device` | dp + dm | **pending** | caught | - | - | not run yet | |
+| `usb_ls_device` | dp + dm | **caught** | caught | 11566 + 40 | 11566 + 40 (162 entries) | usb_packet-1 Packets: UNKNOWN | pass  |
 | `usb_packet` | dp + dm | **caught** | caught (seen) | 18002 + 40 | 18002 + 40 (125 entries) | usb_packet-1 Packet fields: SYNC ERROR: 00000110 | fail ["the function's packet at cycle 18082 (None): starts 168.00 bit times after the host's EOP", "the funct… |
 | `usb_power_delivery` | cc | **caught** | caught | 35608 + 100 | 35608 + 100 (190 entries) | usb_power_delivery-1 Warnings: Bad CRC f1b07629 != c3b07629 | fail ['Bad CRC f1b07629 != c3b07629', 'No EOP'] |
 | `usb_request` | dp + dm | **caught** | caught | 18226 + 40 | 18226 + 40 (190 entries) | usb_packet-1 Packet fields: CRC16 ERROR: 0xE9AF | fail [Ann(start=346425.0, end=357107.0, pd='usb_packet-1', row='Packet fields', text='CRC16 ERROR: 0xE9AF')] |
@@ -513,6 +513,8 @@ no warning.
 | T51 | `usb_request` | e9673e1, 04:08 | 04:08 | caught | caught (CRC16 ERROR) |
 | T52 | `adxl345` | 4978032, 04:18 | 04:18 | silent | silent (DATAX1 65h read as 64h: X 0x644B, no warning) |
 | before | `swd` | be81fdf (section 5, caught); case and silent 3674a40, 04:26 | 04:26 | silent | silent (DPIDR bit 12 flipped: 0x2ba00477, `parity` 10, no error row) |
+| before | `usb_ls_device` | be81fdf (section 5); case 4f67b95, 04:28 | 04:28 | caught | caught (usb_packet `Packets: UNKNOWN`) |
+| before | `can` | be81fdf (section 5) | not run | caught | n/a: rule 2, a receiver pulls the open-drain bus low in every ACK slot (section 5) |
 
 ### 6.6 The RTL
 
