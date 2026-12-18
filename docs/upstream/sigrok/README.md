@@ -35,6 +35,7 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | [ltc242x.md](ltc242x.md) | `ltc242x` | a valid frame mis-decoded (the 0- code as -3.000003 V) | `ltc242x-zero.vcd` |
 | [ds2408.md](ds2408.md) | `ds2408` | valid frames mis-decoded (the first byte after F5h and after C3h not shown) | `ds2408-car.vcd`, `ds2408-ral.vcd` |
 | [pan1321.md](pan1321.md) | `pan1321` | crash (ValueError on a comma in AT+JSDA data) | `pan1321-jsda-ok.vcd`, `pan1321-jsda-comma.vcd` |
+| [ds1307.md](ds1307.md) | `ds1307` | valid frames mis-decoded (a pointer-only write as "Written date/time" with -1 fields; the read after it not decoded) | `ds1307-random-read.vcd`, `ds1307-pointer-then-read.vcd` |
 
 Checked and not drafted, because no valid frame reaches the defect
 (`docs/FACTORY_LOG.md`, worklog of 2026-12-18): `st25r39xx_spi`'s
