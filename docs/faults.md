@@ -369,7 +369,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `ir_sirc` | ir | **caught** | silent | 36016 + 1200 | 36016 + 1200 (27 entries) | ir_sirc-1 Warnings: Error: incorrect bits count 9 | fail ['frame at 1808 us: space of 1800.0 us, not 600', 'uo5 carries 1 frames [[0, 1, 0, 1, 1, 0, 0, 0, 1, 1, … |
 | `jtag_ejtag` | tdi | **silent** | silent | 17558 + 246 | 17558 + 246 (22 entries) | decoded differently, no error annotation: [('jtag-1', 'Bitstrings (TDI)', 'DR TDI: 10000000000000001000000000000000 (0x80008000), 32 bits')] | fail sigrok read something else: / Bitstrings (TDI): 6 read, 6 expected; first difference at 2: read 'DR TDI:… |
 | `jtag_master` | tdi | **silent** | silent | 3974 + 120 | 3974 + 120 (19 entries) | decoded differently, no error annotation: [('jtag-1', 'Bitstrings (TDI)', 'DR TDI: 00010010001101000101111001111000 (0x12345e78), 32 bits')] | fail sent ['11110', '00010010001101000101011001111000'], sigrok read ['11110', '00010010001101000101111001111… |
-| `jtag_stm32` | tdi | **pending** | silent | - | - | not run yet | |
+| `jtag_stm32` | tdi | **masked** | silent | 14952 + 180 | 14952 + 180 (45 entries) | sigrok's annotations are the same on both copies | pass  |
 | `lfast` | data | **silent** | silent | 588 + 12 | 588 + 12 (29 entries) | decoded differently, no error annotation: [('lfast-1', 'Fields', '7D')] | fail sent [['64 bit / 8 byte', 'Data Channel A', '1', '4B', '65', '79', '65', '72', '2E', '4C', '46', 'No LVD… |
 | `lin` | lin | **caught** | caught (seen) | 4384 + 104 | 4384 + 104 (30 entries) | lin-1 Errors: Checksum invalid | fail error or warning annotations: [Ann(start=3681080.0, end=4097760.0, pd='lin-1', row='Errors', text='Check… |
 | `lm75` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
@@ -464,6 +464,7 @@ row the flip moved to the next change of the line, then the next, up to
 | `t55xx` | 6 | masked | 45548 + 32 | sigrok's annotations are the same on both copies |
 | `t55xx` | 7 | masked | 45580 + 32 | sigrok's annotations are the same on both copies |
 | `t55xx` | 8 | masked | 45612 + 32 | sigrok's annotations are the same on both copies |
+| `jtag_stm32` | 1 | silent | 15762 + 180 | decoded differently, no error annotation: [('jtag-1', 'Bitstrings (TDI)', 'DR TDI: 10100100 (0xa4), 8 bits'), ('jtag_stm32-1', 'Items', 'BYPASS: 10100100')] |
 
 ### 6.5 Rows added after the first run
 
@@ -485,6 +486,7 @@ no warning.
 | before | `spi_master` | be81fdf (section 5); case 485a8be, 03:28 | 03:29 | silent | silent (one MOSI byte changed: 31 read as 11) |
 | before | `ws2812` | be81fdf (section 5); case 485a8be, 03:28 | 03:29 | silent | silent (one colour changed: #3e81a7 read as #3e01a7) |
 | before | `jtag_master` | be81fdf (section 5); case 485a8be, 03:28 | 03:29 | silent | silent (one DR bit changed) |
+| T48 | `jtag_stm32` | fdeaf56, 03:35 | 03:35 | silent | masked (no scan sampled the flipped span: the annotations are the same; one change later, silent: a BYPASS bit read as 0) |
 
 ### 6.6 The RTL
 
