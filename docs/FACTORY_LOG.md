@@ -766,3 +766,4 @@ same kind add less than evidence of a new kind).
 - CI, 03:17 UTC: the push of 7ed289c (with the keyer-s3 merge, so src/ changed) started gds 50215225524: cancelled (FB-004). Cancelled as superseded, to free runners for master's check and gds on 9aa4c80: every fw run still queued or running on 4f2af91, be81fdf, 8ee63bc, 6d833e3 and 702a123 (18 runs; 50078381716 had run since 2026-12-17). The runs on 7ed289c and later stand.
 - Upstream: `enc28j60` draft (unimplemented registers never warn: the table's em dash against the code's hyphen), reproduced with one VCD.
 - Upstream: `mcp230xx` draft (BANK = 1 maps IODIRB to 0Bh, not 10h; FACTS_PROTOCOLS UP1 from DS20001952C fetched again), reproduced with one VCD.
+- Upstream: `rtc8564` draft (AttributeError past register 0Fh, where the chip wraps to 00h, KT34.6; other addresses decoded as the RTC), reproduced with two VCDs.
