@@ -49,8 +49,8 @@ def pcs(m, tid=0):
 
 
 def test_ids_and_sizes():
-    # 2.4: 512 words; 10.4: ID byte 1 is the ISA version (4)
-    assert isa.ISA_VERSION == 4
+    # 2.4: 512 words; 10.4: ID byte 1 is the ISA version (5 from 0.13, 4 before)
+    assert isa.ISA_VERSION == 5
     assert IMEM_WORDS == 512 and len(Machine().imem) == 512
 
 

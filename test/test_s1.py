@@ -97,12 +97,12 @@ ACROSS_OUT = [0x10, 0x11, 0x22, 0x33, 0x02, 0x01, 0x44]
 
 @cocotb.test()
 async def test_s1_id_version(dut):
-    """ID reads 0x4B then the ISA version, 4 (SEMANTICS 10.4), period 2."""
+    """ID reads 0x4B then the ISA version, 5 (SEMANTICS 10.4; 4 before 0.13), period 2."""
     pads = await start(dut)
     lineage_off(dut)
     spi = SpiMaster(dut, pads, half=4)
-    assert isa.ISA_VERSION == 4
-    assert await spi.read(R_ID, 4) == [0x4B, 4, 0x4B, 4]
+    assert isa.ISA_VERSION == 5
+    assert await spi.read(R_ID, 4) == [0x4B, 5, 0x4B, 5]
 
 
 @cocotb.test()

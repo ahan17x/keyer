@@ -577,7 +577,7 @@ def test_keyerhost_core_option_loads_one_tile():
 
 def test_keyerhost_selftest_on_tile_1():
     m = KeyerN(2)
-    assert run(kh.selftest_all(host(m, core=1))) == isa.ISA_VERSION == 4
+    assert run(kh.selftest_all(host(m, core=1))) == isa.ISA_VERSION == 5
     assert m.tiles[0].imem == [0] * 512            # tile 0 never saw a write
     assert m.tiles[1].imem[511] == (511 * 0x1357 + 0x2468) & 0xFFFF   # the whole 512 words (ISA 4)
 

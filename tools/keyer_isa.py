@@ -22,7 +22,7 @@ Verilog header (src/keyer_isa.vh) all derive from the tables below.
 
 from collections import namedtuple
 
-ISA_VERSION = 0x04  # 4: 512-word program memory (SEMANTICS 0.7, D-072)
+ISA_VERSION = 0x05  # 5: the CRC unit (SEMANTICS 0.13 15.10, D-093); 4: 512-word program memory (0.7, D-072)
 
 # Operand kinds and the field they live in, per major.
 #   name -> (lsb, width, signed)
@@ -185,6 +185,21 @@ _add("SERRXT", 0xE, SER_SUB, (("rd", "r"),), "ZC", True, "SERRX, or deadline (C 
 _add("SERWTT", 0xE, SER_SUB, (), "C", True, "SERWT, or deadline (C = 1 on timeout)",
      fixed={"g": SER_G["SERWT"], "t": 1})
 
+# --- CRC unit (SEMANTICS 0.13 section 15.10, D-093): serializer function
+# codes 6 to 13, 512-word tile only; the timeout bit is ignored ------------
+CRC_G = {"CRCB": 6, "CRC1": 7, "CRCWL": 8, "CRCWH": 9, "CRCPL": 10, "CRCPH": 11, "CRCRL": 12, "CRCRH": 13}
+for _n, _op, _fl, _d in (
+    ("CRCB", "rs", "", "crc_r <= eight reflected steps with rs[0] .. rs[7], polynomial crc_p"),
+    ("CRC1", "rs", "", "crc_r <= one reflected step with rs[0]"),
+    ("CRCWL", "rs", "", "crc_r[15:0] = rs"),
+    ("CRCWH", "rs", "", "crc_r[31:16] = rs"),
+    ("CRCPL", "rs", "", "crc_p[15:0] = rs"),
+    ("CRCPH", "rs", "", "crc_p[31:16] = rs"),
+    ("CRCRL", "rd", "Z", "rd = crc_r[15:0]"),
+    ("CRCRH", "rd", "Z", "rd = crc_r[31:16]"),
+):
+    _add(_n, 0xE, SER_SUB, ((_op, "r"),), _fl, False, _d, fixed={"g": CRC_G[_n]})
+
 # --- misc ------------------------------------------------------------------
 _add("NOP", 0xF, 0, (), desc="nothing")
 _add("HALT", 0xF, 1, (), desc="stop this thread")
@@ -324,6 +339,9 @@ def gen_verilog_header():
     out.append("`define KEYER_SER_G_LSB %d" % glsb)
     for n, v in SER_G.items():
         out.append("`define KEYER_SERG_%-4s %d'd%d" % (n[3:], gw, v))
+    out.append("// CRC unit (SEMANTICS 0.13 15.10): serializer function codes")
+    for n, v in CRC_G.items():
+        out.append("`define KEYER_SERG_%-5s %d'd%d" % (n, gw, v))
     out.append("")
     for cn, cv in COND.items():
         out.append("`define KEYER_COND_%-4s 3'd%d" % (cn, cv))
