@@ -1,4 +1,4 @@
-# ltc26x7: an I2C general call (or any address 00h to 0Fh) hangs the decoder
+# ltc26x7: an I2C general call (or any address 00h to 0Fh) hangs the decoder; a reserved command raises
 
 Draft for Ahan to post himself (F-011 d). Reproduced on libsigrokdecode
 master `71f451443029322d57376214c330b518efd84f88` (2024-10-01, FACTS M53)
@@ -55,6 +55,28 @@ The general call ignored, or shown as a warning, and the write after it
 decoded as in the first capture. A minimal fix: in
 `handle_slave_addr()`, return (or warn) when the packed address is below
 4, i.e. when `(data & 0x70) == 0`, before `convert_ternary_str()`.
+
+## Also: a reserved command raises KeyError, and the data bytes are read as commands
+
+The datasheet calls the command and address codes it does not list
+"reserved" ("should not be used"; LTC2607 rev. A, Table 2; FACTS_PROTOCOLS UP5), so this is
+traffic a correct host never sends, but the decoder should say so
+rather than fail. `handle_cmd_addr()` indexes `commands` and `addresses`
+directly. `ltc26x7-reserved.vcd`: one write to 10h with command 0010b,
+`20 80 00`:
+
+```
+ltc26x7-1: CA2=GND CA1=GND CA0=GND
+srd: KeyError: Calling ltc26x7-1 decode() failed: 2
+srd: KeyError: Calling ltc26x7-1 decode() failed: 8
+ltc26x7-1: Write Input Register
+ltc26x7-1: DAC A
+```
+
+The state never leaves "GET CMD ADDR", so the data bytes 80h and 00h
+are taken as commands: 80h raises again and 00h is shown as a Write
+Input Register command to DAC A. Expected: a warning for the reserved
+code, and the two data bytes shown as data.
 
 ## How we found it
 
