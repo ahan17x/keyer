@@ -823,3 +823,4 @@ same kind add less than evidence of a new kind).
 - Fault matrix row T49 `ltc26x7` (registered 55f9d4e 03:41 UTC, run 03:42): n/a by rule 2, as predicted.
 - CI, 03:42 UTC: the push of 55f9d4e (a faults registration) started a run set while fdeaf56's were in progress; cancelled 55f9d4e's (docs kept) so fdeaf56's finish first. The next push tests the rest.
 - Upstream: `qi` draft extended: every even-length packet vanishes (no edge ends the last stop bit; K35.8, K35.14), PCH 06h raises TypeError, XID 81h would (hidden by the first); reproduced with three more VCDs; FACTS_PROTOCOLS UP6 from the Qi v2.2.1 zip refetched (same sha256 as SK35.1-2).
+- 03:55 UTC: the suites on the keyer-s3 merge (69a50fb) are green: pytest tools/ 2613 passed, 94 skipped (48 min, the machine shared with the hardware session's suites); cd test && make 97 pass, 0 fail, 3 skip. Master's fast-forward waits for its check on 9aa4c80 (in progress).

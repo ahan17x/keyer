@@ -56,9 +56,9 @@ Next:     judge T50; T51 writer; T52 adxl345 onward (catalogue.md 6.6); a
           fault-matrix row for each new pass (register, push, run: faults.md
           6.5); fault cases still to write: can, swd, usb_ls_device (faults.md 5)
 Master:   keyer-s3 tagged on master (9aa4c80); merged into fw (69a50fb). On the
-          merge: cd test && make 97 pass, 0 fail, 3 skip; pytest tools/ still
-          running (slow: the hardware session's suites share the machine). Then
-          fast-forward master once its check on 9aa4c80 is green (F-008, F-011 1)
+          merge: pytest tools/ 2613 passed, 94 skipped; cd test && make 97 pass,
+          0 fail, 3 skip. Fast-forward master once its check on 9aa4c80 is green
+          (F-008, F-011 1); merge again first if master moves
 Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
 Targets:  first five 12-19 (met in sim + RTL); pool attempted 12-30 (met); 70 own
