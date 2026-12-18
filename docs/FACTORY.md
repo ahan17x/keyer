@@ -38,7 +38,7 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 
 ```
 Updated:  2026-12-18 03:42 UTC (T48 committed; fault cases for spi_master, ws2812,
-          jtag_master; 22 upstream drafts)
+          jtag_master; 21 upstream drafts)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs written in BENCH.md 8.5, pending Ahan at the bench (sle44xx needs the
