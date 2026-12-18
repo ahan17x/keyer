@@ -794,3 +794,5 @@ same kind add less than evidence of a new kind).
 - CI, 03:29 UTC: cancelled the runs on 3722f41 and f9dc5e8 as superseded by 485a8be. No more pushes until 485a8be's runs finish (the queue is shared with master's check and gds).
 - Upstream: `jtag` draft (a scan through Pause-DR/IR gains one bit per pass; 8 bits A5h read as 9 bits 145h), reproduced with two VCDs; FACTS_PROTOCOLS UP2 from MD00249 refetched (same sha256 as SKT26.1). 17 drafts.
 - Upstream: `jtag_ejtag` draft (each DR scan decoded at the next Update-DR under the instruction current then: an IDCODE scan read as Control fields, the CONTROL scan not decoded). Not drafted: `arm_tpiu`'s missing halfword sync, since halfword syncs occur only in continuous mode (KT30.7) and the decoder reads SWO (UART) bytes, where a valid stream has none. 18 drafts.
+- CI, 03:32 UTC: cancelled the check, faults, test, protocols and sigrok runs on 7ed289c, superseded by 485a8be (which contains the merge).
+- Upstream: `rfm12` draft (A680h Frequency Setting raises IndexError, CED4h Synchron Pattern NameError; both power-on defaults), reproduced with three VCDs. 19 drafts.

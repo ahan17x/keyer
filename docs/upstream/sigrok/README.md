@@ -27,6 +27,7 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | [sigrok-cli-jsontrace.md](sigrok-cli-jsontrace.md) | sigrok-cli (not a decoder) | invalid JSON (quotes, newlines unescaped; FB-010, FB-016) | `nrf24l01-r-status.vcd`, `mxc6225xu-read.vcd` |
 | [jtag.md](jtag.md) | `jtag` | valid scan mis-decoded (one extra bit per Pause) | `jtag-dr8.vcd`, `jtag-dr8-pause.vcd` |
 | [jtag_ejtag.md](jtag_ejtag.md) | `jtag_ejtag` | valid scans mis-decoded (labelled one scan late, under the next instruction) | `jtag_ejtag-idcode-control.vcd` |
+| [rfm12.md](rfm12.md) | `rfm12` | crash (Frequency Setting: IndexError; Synchron Pattern: NameError) | `rfm12-config.vcd`, `rfm12-frequency.vcd`, `rfm12-synchron.vcd` |
 
 Candidates not yet reproduced or not yet written: `docs/FACTORY.md`,
 Questions and Upstream.
