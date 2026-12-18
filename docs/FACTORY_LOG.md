@@ -789,3 +789,4 @@ same kind add less than evidence of a new kind).
 - CI, 03:24 UTC: cancelled as superseded the runs on 3185ced and 552eab2 (newer commits carry the same files) and the fw pdn_check on 7ed289c (it reads gds runs; fw's gds is cancelled). Pushes are batched from here: one push per protocol or per few drafts.
 - Upstream: `qi` draft (checksum errors emitted in the checksum-OK class; class 7 never used), reproduced with one VCD.
 - Upstream: `sdcard_spi` draft (AttributeError when CMD55 is followed by a handled command other than 41, e.g. CMD0), reproduced with two VCDs.
+- Upstream: sigrok-cli draft (the JSON trace writes annotation text unescaped: quotes, newlines; FB-010, FB-016; unchanged on sigrok-cli master), reproduced with two VCDs. 16 drafts in docs/upstream/sigrok.
