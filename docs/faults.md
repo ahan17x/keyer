@@ -371,7 +371,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `dali` | dali | **silent** | silent | 8532 + 500 | 8532 + 500 (23 entries) | decoded differently, no error annotation: [('dali-1', 'Raw data', 'Raw data: FE'), ('dali-1', 'Fields', 'Arc Power Level')] | fail sent ['Startbit: 1', 'Raw data: FF', 'Raw data: 05'], sigrok read ['Startbit: 1', 'Raw data: FE', 'Raw d… |
 | `dcf77` | data | **caught** | caught (seen) | 60774 + 200 | 60774 + 200 (64 entries) | dcf77-1 Fields: Minute parity: INVALID! | fail minute 0: bits differ at [28] / minute 0: fields differ: [('Minute parity: INVALID!', 'Minute parity: OK… |
 | `dmx512` | dmx | **caught** | silent | 6110 + 48 | 6110 + 48 (50 entries) | dmx512-1 Errors: Invalid frame | fail [Ann(start=473167.0, end=517167.00000000006, pd='dmx512-1', row='Errors', text='Invalid frame'), Ann(sta… |
-| `ds1307` | - | **pending** | n/a | - | - | not run yet | |
+| `ds1307` | - | **n/a** | n/a | - | - | SDA is open drain and the controller pulls it (rule 2) |  |
 | `ds2408` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the master pulls it (rule 2) |  |
 | `ds243x` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the device pulls it (rule 2) |  |
 | `ds28ea00` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the device pulls it (rule 2) |  |
@@ -523,6 +523,7 @@ no warning.
 | T53 | `ltc242x` | 4673393, 04:35 | 04:35 | silent | silent (CH0 1.118760V read as 1.115830V) |
 | T54 | `ds2408` | 46e371f, 04:44 | 04:44 | n/a | n/a (rule 2) |
 | T55 | `pan1321` | 083183c, 04:57 | 04:57 | silent | **caught**, not as predicted: the chosen change was the start bit of the 14th character, so the receiver missed that frame and resynchronised on a data edge (`uart` Frame error twice) |
+| T56 | `ds1307` | 19bc30e, 05:05 | 05:05 | n/a | n/a (rule 2) |
 | before | `swd` | be81fdf (section 5, caught); case and silent 3674a40, 04:26 | 04:26 | silent | silent (DPIDR bit 12 flipped: 0x2ba00477, `parity` 10, no error row) |
 | before | `usb_ls_device` | be81fdf (section 5); case 4f67b95, 04:28 | 04:28 | caught | caught (usb_packet `Packets: UNKNOWN`) |
 | before | `can` | be81fdf (section 5) | not run | caught | n/a: rule 2, a receiver pulls the open-drain bus low in every ACK slot (section 5) |
