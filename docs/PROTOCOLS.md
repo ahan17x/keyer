@@ -135,7 +135,7 @@ one.
 | T38 | 14 | `cfp` | `mdio` | pass |  | tools/judges/test_judge_cfp.py (11 tests; Clause 45 timing from Clause 22 sources, unverified) | 60 and 50 MHz | 61 / 61 | MDIO, MDC 1 MHz (250 kHz in the RTL case); 4 MHz not judged | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T39 | 46 | `pjon` | `pjon_link` | pass |  | tools/judges/test_judge_pjon.py (11 tests; CRC8 and CRC32 details from the decoder) | 60 and 50 MHz; RTL 8 MHz | 179 / 179 | PJDL mode 1 (44 us bits, 116 us pads) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T40 | 2 | `ad79x0` | `spi` | pass |  | tools/judges/test_judge_ad79x0.py (13 tests; data valid 250 ns, not the datasheet's 40 ns) | 60 and 50 MHz; RTL 6 MHz | 15 / 15 | SPI mode 0, SCLK 1 MHz (20 kHz in the RTL and bench case) | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T41 | 32 | `mcp230xx` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T41 | 32 | `mcp230xx` | `i2c` | pass |  | tools/judges/test_judge_mcp230xx.py (16 tests; ACK/NACK checked by the expander model, which the decoder ignores) | 60 and 50 MHz; RTL 60 MHz | 101 / 101 | I2C Standard-mode, SCL under 100 kHz | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T42 | 20 | `edid` | `i2c` |  |  |  |  |  |  |  |  |  |
 | T43 | 40 | `nrf905` | `spi` |  |  |  |  |  |  |  |  |  |
 | T44 | 54 | `ssi32` | `spi` |  |  |  |  |  |  |  |  |  |
