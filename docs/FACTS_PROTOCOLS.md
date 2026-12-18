@@ -47,7 +47,6 @@ still cite by those numbers).
 |---|---|---|---|---|---|
 | B1 | The AD3 has 16 digital I/O, DIO 0 to 15, and 2 trigger I/O, LVCMOS 3.3 V; a pull of about 200 uA common to all DIO, selectable as pull-up, pull-down, keeper or none; input threshold 1.4 V by default; each channel has a 220 ohm series PTC and ESD diodes to GND and 3.3 V, protected from -20 V to +20 V | `docs/BENCH.md` section 7 (the catalogue's wiring on DIO 6 to 15) | SR3, section 8 | "16 Digital I/O (DIO 0-15) and 2 Trigger I/O channels"; "supplied at 3.3 V, LVCMOS3V3 standard"; "protection between -20 V and +20 V" | verified |
 | B2 | The Logic Analyzer's buffer holds up to 32 Ki samples a channel (16 Ki by default); the Pattern Generator's custom buffer up to 32 Ki samples a channel | `docs/BENCH.md` section 7 (a protocol too fast for Record mode is captured into the buffer) | SR3, section 8 | "buffer can be up to 32 Ki samples / channel (default is 16 Ki)" | verified |
-| B3 | SSD1306 I2C timing (Table 13-6, VDD 1.65 to 3.3 V, 25 C): clock cycle time tcycle at least 2.5 us (so 400 kHz is the fastest the datasheet promises); START hold and setup, STOP setup at least 0.6 us; data setup at least 100 ns; data hold for SDAIN at least 300 ns; rise and fall at most 300 ns; idle before a new transmission at least 1.3 us | `docs/BENCH.md` 8.2 (the OLED's fastest clock is reported against tcycle) | FACTS.md S41 (fetched again 2026-12-18 with plain curl, sha256 `d55f8753...` as on 2026-12-13), Table 13-6 | "tcycle Clock Cycle Time 2.5 - - us"; "tSD Data Setup Time 100 - - ns"; "tIDLE Idle Time before a new transmission can start 1.3 - - us" | verified |
 
 ## Order 1: `ir_rc6` (IR RC-6)
 
@@ -4059,3 +4058,45 @@ judged; whether real SSI32 devices agree is `unverified`.
 | KT44.10 | No SCK rate is defined for SSI32; 100 kHz is chosen for the bench's 1 MS/s recording | TASK rate | none | (none) | unverified (a choice) |
 | KT44.11 | The `spi` layer warns "CS# was deasserted during this data word!" when CS# is high at a word's first bit | TASK, judge problems | SKT44.3 | "CS# was deasserted during this data word!" | decoder |
 | KT44.12 | With CS# used, the `spi` layer ignores SCK edges while CS# is deasserted and resets its bit counter on every CS# change | TASK framing | SKT44.6, SKT44.3 | "If CS# is supplied, data is only decoded when CS# is asserted" | decoder |
+
+## Tier 2 order T45: `arm_itm` (ARM ITM software trace packets over uart)
+
+
+Fetched with plain curl on 2026-12-17 into `fetch/` (the `.txt` files there
+are `pdftotext -layout` extracts of the PDFs, made the same day).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT45.1 | ARM DDI 0403E.b, ARMv7-M Architecture Reference Manual (ID120114), ARM's own static site, Internet Archive's unmodified copy of 2019-10-24 (`fetch/ddi0403e_b_armv7m_arm.pdf`) | http://web.archive.org/web/20191024162659id_/https://static.docs.arm.com/ddi0403/e/DDI0403E_B_armv7m_arm.pdf | 2d4af213859ed465 | fetched 2026-12-17 |
+| SKT45.2 | ARM DDI 0403C_errata_v3, ARMv7-M Architecture Reference Manual, the edition the decoder names ("ARMv7-M_ARM.pdf"), a copy on a University of Michigan course page (`fetch/armv7m_arm_umich.pdf`) | https://web.eecs.umich.edu/~prabal/teaching/eecs373-f10/readings/ARMv7-M_ARM.pdf | d236cb7a01932a33 | fetched 2026-12-17 |
+| SKT45.3 | ARM DDI 0314H, CoreSight Components Technical Reference Manual, chapter 11 Serial Wire Output, ARM infocenter, Internet Archive's unmodified copy of 2017-02-02 (`fetch/ddi0314h_coresight_components_trm.pdf`) | http://web.archive.org/web/20170202232354id_/http://infocenter.arm.com/help/topic/com.arm.doc.ddi0314h/DDI0314H_coresight_components_trm.pdf | 8a6b92ee8ba0ffb6 | fetched 2026-12-17 |
+| SKT45.4 | sigrok wiki, "Protocol decoder:arm_itm" (`fetch/sigrok_wiki_arm_itm.html`) | https://sigrok.org/wiki/Protocol_decoder:Arm_itm | e4aba3f47807af4a | fetched 2026-12-17 |
+| SKT45.5 | The decoder `arm_itm/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/arm_itm/pd.py | e921d636bfe8478a | pinned copy, read 2026-12-17 |
+| SKT45.6 | The decoder `uart/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/uart/pd.py | 67655f53162c531b | pinned copy, read 2026-12-17 |
+
+The page developer.arm.com/documentation/ddi0403 serves only a script
+shell to curl; it was not used. infocenter.arm.com no longer answers; its
+archived copy was used instead (SKT45.3).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT45.1 | An Instrumentation (software source) packet has the header 0bAAAAA0SS; A[4:0] is the stimulus port number, 0 to 31. | TASK.md wire format; judge `wire()` | SKT45.1 D4.2.8, Fig. D4-11; SKT45.2 Table E-6 | "A[4:0] The port number, 0-31" | verified |
+| KT45.2 | SS = 0b01: 1-byte payload (2-byte packet); 0b10: 2 bytes (3); 0b11: 4 bytes (5); 0b00 invalid. | TASK.md; judge `SS` | SKT45.1 Table D4-4; SKT45.2 Table E-6 | "0b11 Payload[31:0] 5 bytes" | verified |
+| KT45.3 | The header byte goes first, then the payload, byte 0 = Payload[7:0] first (least significant byte first). | TASK.md; judge `wire()`, `expected()` | SKT45.1 D4.1.3, Fig. D4-11/D4-12 | "The header byte first, followed by any payload bytes." | verified |
+| KT45.4 | Each byte is sent least significant bit first. | TASK.md; judge `model_edges()`, uart option lsb-first | SKT45.1 D4.1.3 | "Each byte of the packet least significant bit (LSB) first." | verified |
+| KT45.5 | The low-speed asynchronous SWO uses NRZ encoding and works as a UART. | TASK.md role | SKT45.1 C1.10 | "A low-speed asynchronous port using NRZ encoding. This operates as a traditional UART." | verified |
+| KT45.6 | UART/NRZ SWO: ten-bit frames, logic 0 start bit, 8 data bits, logic 1 stop bit; logic 1 is HIGH; the idle state is HIGH. | TASK.md; judge `model_edges()`, `timing_problems()` | SKT45.3 11.11.2, Table 11-12, Fig. 11-11 | "Data is sent out in packets of ten bits, with start and stop bits" | verified |
+| KT45.7 | A capture device runs at the SWO rate and synchronises on each start bit (idle between frames is allowed). | TASK.md idle rules | SKT45.3 11.11.2 | "synchronize by waiting for a start bit" | verified |
+| KT45.8 | The SWO bit rate is the asynchronous reference clock divided by (prescaler + 1): no fixed standard rate. 115200 baud is this sheet's choice. | TASK.md rate | SKT45.1 C1.10.4 TPIU_ACPR | "SWO output clock = Asynchronous_Reference_Clock/(SWOSCALAR +1)" | verified (the choice of 115200 is ours) |
+| KT45.9 | Sync packets are only needed on a synchronous port and should be disabled on asynchronous ports; the firmware sends none. | TASK.md "only these frames" | SKT45.2 E.1.1 and C1.7 | "Synchronization packets should be disabled on asynchronous TPIU ports." | verified |
+| KT45.10 | arm_itm joins 1-byte software packets whose byte is in Python's string.printable into one string per port, and puts the string out only when a later software packet that is not such a character completes more than 16 byte times (the last uart byte's data-bit span, 8 bit times) after the string's last byte. A string not followed so is never shown. | TASK.md 128-bit idle before the value; judge `GAP_BITS`, self-check with gap 100 | SKT45.5 `handle_software`, `push_delayed_sw` | "Text has ended if at least 16 byte durations after previous received byte." | verified (decoder) |
+| KT45.11 | arm_itm drops a packet in progress when two consecutive bytes are more than 16 byte times apart. | TASK.md 10-bit idle limit inside a message (stricter than the decoder) | SKT45.5 `decode` | "Reset packet if there is a long pause between bytes." | verified (decoder) |
+| KT45.12 | arm_itm shows a string as `P: "text"` and a 1, 2 or 4-byte value as `P: 0x` plus the payload in lower-case hex, most significant byte first; a 1-byte printable payload is text, not a value. | TASK.md; judge `expected()`, `NONPRINT` | SKT45.5 `handle_software` | "return [2, ['%d: 0x%02x%02x' % (pid, buf[2], buf[1])]]" | verified (decoder) |
+| KT45.13 | arm_itm's options are an objdump path, objdump options and an ELF path; with the ELF path empty (the default) it loads nothing and runs no external program. | report.md; judge uses default options | SKT45.5 `load_objdump` | "if not (self.options['objdump'] and self.options['elffile']): return" | verified (decoder) |
+| KT45.14 | arm_itm takes only the uart layer's DATA items (start, stop, parity are ignored); uart reports a stop bit that is not 1 as a frame error and a low line of a frame's length as a break. | judge `decoded()` problems | SKT45.5 `decode`; SKT45.6 `get_stop_bits`, `inspect_edge` | "For now, ignore all UART packets except the actual data packets." | verified (decoder) |
+| KT45.15 | The usual convention: 8-bit stimulus writes for text, 16- or 32-bit writes for binary data. | TASK.md message shape (text, then a value) | SKT45.4 | "The usual convention is to use 8-bit writes for text data" | verified |
+| KT45.16 | Edge tolerance of 0.04 bit time and the idle limits of 10 bit times (lead, inside a message) are this sheet's choices, not from a source. | TASK.md timing | none | none | unverified (choice) |
