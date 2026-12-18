@@ -11,6 +11,7 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | Draft | Decoder | Kind | Capture |
 |---|---|---|---|
 | [pjon-truncated-frame.md](pjon-truncated-frame.md) | `pjon` | broken frame accepted | `pjon-whole.vcd`, `pjon-truncated.vcd` |
+| [edid.md](edid.md) | `edid` | valid frame mis-decoded (chromaticity); crash (256-byte read) | `edid-block0.vcd`, `edid-256.vcd` |
 
 Candidates not yet reproduced or not yet written: `docs/FACTORY.md`,
 Questions and Upstream.
