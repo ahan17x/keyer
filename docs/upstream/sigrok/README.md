@@ -20,6 +20,7 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | [mcp230xx.md](mcp230xx.md) | `mcp230xx` | valid frame mis-decoded (BANK = 1 IODIRB) | `mcp23017-bank1.vcd` |
 | [rtc8564.md](rtc8564.md) | `rtc8564` | crash (past register 0Fh); other devices decoded as the RTC | `rtc8564-past-0f.vcd`, `rtc8564-other-device.vcd` |
 | [atsha204a.md](atsha204a.md) | `atsha204a` | broken frame accepted (CRC never checked); crash (unknown opcode) | `atsha204a-crc.vcd`, `atsha204a-opcode.vcd` |
+| [sdcard_sd.md](sdcard_sd.md) | `sdcard_sd` | broken frame accepted (CRC7 never checked) | `sdcard_sd-cmd0-crc.vcd` |
 
 Candidates not yet reproduced or not yet written: `docs/FACTORY.md`,
 Questions and Upstream.
