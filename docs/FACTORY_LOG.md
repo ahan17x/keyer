@@ -762,3 +762,4 @@ same kind add less than evidence of a new kind).
 - Upstream: `ssi32` draft (TypeError without MISO; IndexError on SIZE 61), reproduced on 71f4514 with three VCDs.
 - Upstream: `pca9571` and `tca6408a` draft (FB-015: OUTPUT_LOGIC missing from the newest release, 0.5.3), reproduced with one VCD.
 - Upstream: `xfp` draft (TypeError on any non-zero AUX threshold), reproduced with two VCDs.
+- Upstream: `nrf905` draft (IndexError on a command frame with no data byte; RX_PW labelled RW_PW), reproduced with two VCDs.

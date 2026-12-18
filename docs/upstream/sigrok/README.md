@@ -15,6 +15,7 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | [ssi32.md](ssi32.md) | `ssi32` | crash (no MISO; SIZE above msgsize - 4) | `ssi32-ctrl.vcd`, `ssi32-mosi-only.vcd`, `ssi32-size61.vcd` |
 | [output-logic.md](output-logic.md) | `pca9571`, `tca6408a` | cannot start on libsigrokdecode 0.5.3 (FB-015) | `pca9571-write.vcd` |
 | [xfp.md](xfp.md) | `xfp` | crash (any non-zero AUX threshold) | `xfp-aux-zero.vcd`, `xfp-aux-set.vcd` |
+| [nrf905.md](nrf905.md) | `nrf905` | crash (command with no data byte); label RW_PW for RX_PW | `nrf905-empty-payload.vcd`, `nrf905-rx-pw.vcd` |
 
 Candidates not yet reproduced or not yet written: `docs/FACTORY.md`,
 Questions and Upstream.
