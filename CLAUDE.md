@@ -77,7 +77,7 @@ push of yours starts before you end the session.
 
 ```sh
 python3 -m pytest tools/ -q                 # assembler, ISS, firmware on the ISS (seconds)
-cd test && make                             # cocotb: host interface + lockstep (about 1 min)
+cd test && make                             # cocotb: host interface + lockstep (about 35 min)
 cd test && make 'COCOTB_TEST_FILTER=test_lockstep_uart_loopback'   # one test
 cd test && make DUMP=1                      # also writes tb.fst for a waveform viewer
 python3 tools/keyerasm.py fw/uart.s -l /tmp/uart.lst   # assemble with a listing
