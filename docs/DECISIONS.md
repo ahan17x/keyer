@@ -2525,3 +2525,110 @@ So the top chooses per tile. A `case` generate instantiates `keyer_tile u_tile` 
 - Merging with the violation: the merge rule says 0 cap.
 
 **Cost.** In the probe, about 150 more buffers than at 40%; the run reports the count and the utilisation.
+
+## D-091 2026-12-18 Ahan: Questions 1 and 2 answered; stage 3 order 3b, 3a, 3c; die art back in
+
+Ahan's message of 2026-12-18 (session 12), in his words where it decides:
+
+1. **Questions for Ahan 1 (stage 3 in the hybrid's 256-word tiles):** the
+   default is accepted. Stage 3 changes only the 512-word tile 0; tiles 1
+   and 2 stay keyer-s0's tile, proved equivalent (D-085). Firmware that
+   needs SPI mode, a CRC unit or 10BASE-T receive runs on tile 0.
+2. **Questions for Ahan 2 (the stale head of an outbox never pushed to,
+   BUGS 123):** the default is accepted. The next SEMANTICS revision says
+   in one sentence that a host read of an empty outbox before the first
+   push returns an unspecified value; no reset is added.
+3. **Stage 3 is decided now, not on 2026-12-20 (replaces D-086 4).** The
+   FACTORY tally has no failure at all (tier 1 45 of 45, tier 2 40 of 40),
+   so it cannot pick. Pick by the post instead, which names 10 Mbit
+   Ethernet as a stretch goal (FACTS C7) and says the more protocol work
+   the chip does itself, the better (C18; the post was fetched again on
+   2026-12-18 and is byte-identical to the copy of 2026-12-11, sha256
+   `44bfd723…b242`). Order: **3b** (10BASE-T receive with clock recovery,
+   tile 0 only) next, then **3a** (programmable CRC) if area allows, then
+   **3c** (stuffing select). Each under the full merge rule and the
+   lineage proof, one evidence gds at a time.
+4. **Firmware for each new feature:** a receive-and-echo test for 3b; for
+   3a, a CRC-heavy firmware moved onto it with the words saved reported.
+5. **Die art is back in (reverses D-071's cut).** Ahan may send his own
+   image by 2026-12-22. The feasibility check (layer, room, largest size
+   within density, DRC and precheck rules, the image's format and
+   resolution) is done now, from fetched Tiny Tapeout sources, and the
+   answer goes under Questions for Ahan. The art goes in as the last
+   layout step after stage 3, as its own hardening run under the full
+   merge rule, with no change to `src/*.v`. If it fails anything it is
+   dropped and the last tag ships.
+6. **RTL freeze 2027-01-03, unchanged.** A stage 3 item not through
+   lockstep by 2026-12-30 is dropped.
+7. **Pacing:** unattended as before (D-071). On "pause": let subagents
+   finish within about 15 minutes or stop them and record what they were
+   doing; commit and push only what passes; undo anything half-done; bring
+   Status and "Resume here" current on the working branch and name it;
+   stop watchers; reply starting "Safe to close".
+
+Rejected: none offered; these are Ahan's decisions. D-086 4's date
+(2026-12-20) and its rule (the tally picks) are superseded by 3.
+
+## D-092 2026-12-18 Claude, under D-091: stage 3b specified (SEMANTICS 0.12, 15.9)
+
+SIZING 5(a) found what 10BASE-T receive lacks at 60 MHz (T = 3 cycles a
+half-bit): the Manchester receiver of 15.6 already re-times on every
+mid-bit edge (so no DPLL is needed), has the 0xD5 sync hunt and the
+CRC-32 residual check, but (i) its decision window at odd T gives a
+bit-boundary edge no cycle of lateness, (ii) it reads P, which the
+transmitter drives in mode 2's idle state, while a 10BASE-T port has
+separate transmit and receive pairs, and (iii) no frame can be kept: the
+host link drains one byte per 64 cycles or more against one per 48
+arriving, and a thread has no data memory. SEMANTICS 0.12 section 15.9:
+
+- **(a) Input pin.** Mode 2 receives on pin `11 + k` (`ui[3 + k]`, the
+  pin mode 3 reads as MISO), with its own previous-level flop `rx_lr`.
+- **(b) Window.** The reload after a mid-bit edge gains `+ (T & 1)`: at
+  odd T the window ends at the first cycle past 1.5 T, so at T = 3 a
+  boundary edge may be one cycle late and a mid-bit edge one cycle early
+  (before: none late, two early). Even T is unchanged.
+- **(c) Capture and replay group 7 is the serializer.** Capture group 7
+  records each received byte as the entry `{8'h00, byte}` instead of
+  delivering it to `rx_hold`, and the end of a frame disarms it, so
+  `cap_w` is the frame's length; replay group 7 loads entries
+  `{7'b0, mark, byte}` into the transmitter's holding register whenever it
+  is empty, and flags an underrun if the transmitter runs dry while the
+  replay is active. Groups 6 and 7 were pins 24 to 31, which do not exist.
+  This reuses the capture writer, the replay prefetch, their bases,
+  lengths, counts, status bits and the `CAPC` controls: about one new
+  flop (`rx_lr`) and some muxes, against SIZING's estimate of 25 flops
+  for a separate frame writer. It also lets the host send a frame from
+  memory at the line rate, and works in modes 1 and 3 (an SPI read into
+  memory at up to 30 MHz).
+- **Lineage (17):** constraints 6 (no `SERCFG` selects mode 2 with
+  `rxen`) and 7 (no capture or replay group 7). No firmware in `fw/`
+  receives in mode 2 (eth_10bt_tx.s sets `rxen` 0).
+- **Firmware:** `fw/eth_10bt_echo.s` receives a frame into memory, checks
+  the FCS verdict, and sends it back with the preamble in front; tested on
+  the model with a 10BASE-T stimulus with one-cycle edge jitter, and in
+  lockstep on the RTL.
+
+Rejected:
+- **Sampling P on both clock edges** (SIZING 5(a) 1): half-cycle
+  resolution (8.3 ns) for a threshold at 4.5 cycles, but a negative-edge
+  flop on an asynchronous input, half-cycle paths in timing, a model that
+  steps whole cycles, and a lockstep that drives inputs once a cycle and so
+  could not test the gain. The re-centred window gives a guaranteed one
+  cycle (16.7 ns) either way with no new flop.
+- **A separate frame-to-memory writer in the serializer** (SIZING 5(a) 2):
+  about 18 more flops and a second user of the free memory cycles, and it
+  would still need a reader to send a frame back.
+- **Storing received bytes as `SERI` instructions**, so a frame is sent
+  back by calling it: it mixes data and code and needs a terminator word
+  the engine would have to write.
+- **Changing the mode-2 window or pin for every tile:** tiles 1 and 2
+  stay keyer-s0's (D-091 1).
+- **A new configuration bit to select the new window:** the eight `cfg`
+  bits are all used in mode 2, and the old window at odd T has no use
+  (no lateness at all for a boundary edge).
+
+The jitter budget: FACTS E11 (unverified) has transmit jitter of 11 ns
+after the twisted-pair model; one cycle at 60 MHz is 16.7 ns. The
+receive-side tolerance 802.3 requires has no FACTS row (the standard is
+not fetched); 15.9 states what the receiver tolerates in cycles, not a
+compliance claim.
