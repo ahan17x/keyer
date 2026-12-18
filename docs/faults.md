@@ -367,7 +367,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `ir_rc6` | ir | **silent** | silent | 125038 + 4800 | 125038 + 4800 (76 entries) | decoded differently, no error annotation: [('ir_rc6-1', 'Fields', 'Address: 4B'), ('ir_rc6-1', 'Fields', 'Data: 65')] | fail ['uo5: frame at cycle 238: data bit 3 is not bi-phase (cells [1, 1])'] |
 | `ir_sirc` | ir | **caught** | silent | 36016 + 1200 | 36016 + 1200 (27 entries) | ir_sirc-1 Warnings: Error: incorrect bits count 9 | fail ['frame at 1808 us: space of 1800.0 us, not 600', 'uo5 carries 1 frames [[0, 1, 0, 1, 1, 0, 0, 0, 1, 1, … |
 | `jtag_ejtag` | tdi | **silent** | silent | 17558 + 246 | 17558 + 246 (22 entries) | decoded differently, no error annotation: [('jtag-1', 'Bitstrings (TDI)', 'DR TDI: 10000000000000001000000000000000 (0x80008000), 32 bits')] | fail sigrok read something else: / Bitstrings (TDI): 6 read, 6 expected; first difference at 2: read 'DR TDI:… |
-| `jtag_master` | tdi | **pending** | silent | - | - | not run yet | |
+| `jtag_master` | tdi | **silent** | silent | 3974 + 120 | 3974 + 120 (19 entries) | decoded differently, no error annotation: [('jtag-1', 'Bitstrings (TDI)', 'DR TDI: 00010010001101000101111001111000 (0x12345e78), 32 bits')] | fail sent ['11110', '00010010001101000101011001111000'], sigrok read ['11110', '00010010001101000101111001111… |
 | `lfast` | data | **silent** | silent | 588 + 12 | 588 + 12 (29 entries) | decoded differently, no error annotation: [('lfast-1', 'Fields', '7D')] | fail sent [['64 bit / 8 byte', 'Data Channel A', '1', '4B', '65', '79', '65', '72', '2E', '4C', '46', 'No LVD… |
 | `lin` | lin | **caught** | caught (seen) | 4384 + 104 | 4384 + 104 (30 entries) | lin-1 Errors: Checksum invalid | fail error or warning annotations: [Ann(start=3681080.0, end=4097760.0, pd='lin-1', row='Errors', text='Check… |
 | `lm75` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
@@ -408,7 +408,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `sipi` | txp | **caught** | caught | 1462 + 12 | 1462 + 12 (31 entries) | sipi-1 Warnings: CRC mismatch | fail warning annotations: [('sipi-1', 'CRC mismatch')] |
 | `sle44xx` | - | **n/a** | n/a | - | - | I/O is open drain and the reader pulls it (rule 2) |  |
 | `spdif` | spdif | **silent** | silent (seen) | 12218 + 10 | 12218 + 10 (190 entries) | decoded differently, no error annotation: [('spdif-1', 'Info', 'S: 1')] | fail ['no transition at the start of time slot 29 at cycle 12218', 'sent 4b65/7965 7200/ffff 0001/8000, the l… |
-| `spi_master` | mosi | **pending** | silent | - | - | not run yet | |
+| `spi_master` | mosi | **silent** | silent | 628 + 30 | 628 + 30 (8 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '9A 5C 11 E7'), ('spi-1', 'MOSI data', '11')] | fail sent ['9A', '5C', '31', 'E7'], sigrok read ['9A', '5C', '11', 'E7'] |
 | `ssi32` | mosi | **silent** | silent | 43792 + 78 | 43792 + 78 (14 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '69 00 00 00'), ('spi-1', 'MOSI data', '69')] | fail TX row: sent ['> CTRL:0x29, LUN:0x5d, SIZE:0x08, CRC:0x98, DATA:0xe90ce983dad5ff0d', '> ACK:0xe9'], sigr… |
 | `st25r39xx_spi` | mosi | **silent** | silent | 14726 + 240 | 14726 + 240 (33 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '80 A5 DA'), ('st25r39xx_spi-1', 'Data', 'FIFOW: A5 DA')] | fail decoder read [('Write', 1, b'\x80'), ('Read', 63, b'\xea'), ('Cmd', 'CLRFIFO', b''), ('FIFOW', None, b'\… |
 | `st7735` | mosi | **silent** | silent | 16426 + 480 | 16426 + 480 (16 entries) | decoded differently, no error annotation: [('st7735-1', 'Fields', '01')] | fail sent C2A D00 D02 D00 D81 C2C DF8 D00, sigrok read C2A D00 D02 D00 D01 C2C DF8 D00 |
@@ -423,7 +423,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `usb_packet` | dp + dm | **caught** | caught (seen) | 18002 + 40 | 18002 + 40 (125 entries) | usb_packet-1 Packet fields: SYNC ERROR: 00000110 | fail ["the function's packet at cycle 18082 (None): starts 168.00 bit times after the host's EOP", "the funct… |
 | `usb_power_delivery` | cc | **caught** | caught | 35608 + 100 | 35608 + 100 (190 entries) | usb_power_delivery-1 Warnings: Bad CRC f1b07629 != c3b07629 | fail ['Bad CRC f1b07629 != c3b07629', 'No EOP'] |
 | `wiegand` | d1 | **silent** | silent (seen) | 49828 + 200 | 49828 + 200 (8 entries) | decoded differently, no error annotation: [('wiegand-1', 'Stream states', '4 bits 0110')] | fail the panel model read [Frame(4 bits 0110)], sent 01101 |
-| `ws2812` | din | **pending** | silent | - | - | not run yet | |
+| `ws2812` | din | **silent** | silent | 5484 + 24 | 5484 + 24 (53 entries) | decoded differently, no error annotation: [('rgb_led_ws281x-1', 'RGB components', '01'), ('rgb_led_ws281x-1', 'RGB values', '#3e01a7')] | fail sent ['#c4125a', '#3e81a7'], sigrok read ['#c4125a', '#3e01a7'] |
 | `x2444m` | di | **silent** | silent (seen) | 6836 + 240 | 6836 + 240 (15 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', 'CB E0 DE'), ('x2444m-1', 'write', 'WRITE: 0x9 => 0xe0de')] | fail first difference at instruction 2: sent 'WRITE: 0x9 => 0xc0de', sigrok read 'WRITE: 0x9 => 0xe0de' |
 | `xfp` | - | **n/a** | n/a | - | - | SDA is open drain and the host pulls it (rule 2) |  |
 | `xy2_100` | x | **caught** | caught | 4450 + 30 | 4450 + 30 (87 entries) | xy2-100-1 Warnings: Parity error | fail ['x: Parity error', 'x: parity NOK'] |
@@ -480,6 +480,9 @@ no warning.
 | T45 | `arm_itm` | 6d833e3, 03:01 | 03:02 | silent | silent |
 | T46 | `eeprom24xx` | 3722f41, 03:23 | 03:24 | n/a | n/a |
 | T47 | `rgb_led_spi` | 7ed289c, 03:11 | 03:11 | silent | silent (one colour byte changed: #ff0080 read as #ff0000) |
+| before | `spi_master` | be81fdf (section 5); case 485a8be, 03:28 | 03:29 | silent | silent (one MOSI byte changed: 31 read as 11) |
+| before | `ws2812` | be81fdf (section 5); case 485a8be, 03:28 | 03:29 | silent | silent (one colour changed: #3e81a7 read as #3e01a7) |
+| before | `jtag_master` | be81fdf (section 5); case 485a8be, 03:28 | 03:29 | silent | silent (one DR bit changed) |
 
 ### 6.6 The RTL
 

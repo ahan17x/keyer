@@ -790,3 +790,4 @@ same kind add less than evidence of a new kind).
 - Upstream: `qi` draft (checksum errors emitted in the checksum-OK class; class 7 never used), reproduced with one VCD.
 - Upstream: `sdcard_spi` draft (AttributeError when CMD55 is followed by a handled command other than 41, e.g. CMD0), reproduced with two VCDs.
 - Upstream: sigrok-cli draft (the JSON trace writes annotation text unescaped: quotes, newlines; FB-010, FB-016; unchanged on sigrok-cli master), reproduced with two VCDs. 16 drafts in docs/upstream/sigrok.
+- Fault matrix: cases for spi_master, ws2812 and jtag_master (tools/fault_cases, 485a8be 03:28 UTC), run 03:29: all three silent, as predicted in section 5 (be81fdf). CAN and SWD sit on the rig's pass-through pin uio0; SWD and USB need their other side modelled: still to write.
