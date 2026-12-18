@@ -170,6 +170,7 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 | `lfast` | `data` | data uo5 | silent | the LFAST layer carries no check |
 | `lin` | `lin` | lin uo5 | caught (seen before this file: not a prediction) | PID parity and checksum (and UART framing), which the decoders verify |
 | `lm75` | - | - | n/a | SDA is open drain and the master pulls it (rule 2) |
+| `ltc26x7` | - | - | n/a | SDA open drain, the DAC pulls it for every ACK (rule 2) |
 | `maple_bus` | - | - | n/a | both lines are open drain and the peer drives them (rule 2) |
 | `max72xx` | `din` | din uo6 | silent | register writes; no check |
 | `mcp230xx` | - | - | n/a | SDA is open drain and the expander pulls it (rule 2) |
@@ -373,6 +374,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `lfast` | data | **silent** | silent | 588 + 12 | 588 + 12 (29 entries) | decoded differently, no error annotation: [('lfast-1', 'Fields', '7D')] | fail sent [['64 bit / 8 byte', 'Data Channel A', '1', '4B', '65', '79', '65', '72', '2E', '4C', '46', 'No LVD… |
 | `lin` | lin | **caught** | caught (seen) | 4384 + 104 | 4384 + 104 (30 entries) | lin-1 Errors: Checksum invalid | fail error or warning annotations: [Ann(start=3681080.0, end=4097760.0, pd='lin-1', row='Errors', text='Check… |
 | `lm75` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
+| `ltc26x7` | - | **pending** | n/a | - | - | not run yet | |
 | `maple_bus` | - | **n/a** | n/a | - | - | both lines are open drain and the peer drives them (rule 2) |  |
 | `max72xx` | din | **silent** | silent | 5042 + 120 | 5042 + 120 (15 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '00 4B'), ('max72xx-1', 'Commands', 'No-op')] | fail sent ['Shutdown: off', 'Scan limit: 8', 'Digit 1: 4B', 'Intensity: 8'] / sigrok read ['Shutdown: off', '… |
 | `mcp230xx` | - | **n/a** | n/a | - | - | SDA is open drain and the expander pulls it (rule 2) |  |
