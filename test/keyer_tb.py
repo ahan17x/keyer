@@ -174,10 +174,11 @@ SER_STATE = ("cfg", "owner", "tx_hold", "tx_hold_c", "tx_full", "tx_state", "tx_
              "tx_n", "tx_half", "tx_bit", "tx_ones", "tx_line", "crc_m", "crc5", "rx_state", "rx_sh",
              "rx_n", "rx_ones", "rx_psym", "rx_last", "rx_cnt", "rx_w", "rx_first", "rx_hold",
              "rx_valid", "rx_end", "rx_ovr", "rx_serr", "rx_ferr", "rx_c5ok", "rx_cok", "rx_drop",
-             "rx_pend", "rx_pipe")
+             "rx_pend", "rx_pipe", "rx_lr")
 # keyer-s0's serializer (a 256-word tile of the hybrid, SEMANTICS 19) has no
-# SPI master mode (15.8 is in the 512-word tile only): no rx_pend or rx_pipe.
-SER_STATE_S0 = SER_STATE[:-2]
+# SPI master mode (15.8) and no stage 3b (15.9): those are in the 512-word
+# tile only, so no rx_pend, rx_pipe or rx_lr (BUGS 121).
+SER_STATE_S0 = SER_STATE[:-3]
 
 
 class Lockstep:
@@ -207,6 +208,12 @@ class Lockstep:
         # (tools/keyersim_s0.py) keyer-s0's host API, which takes PC writes as
         # one byte and CAP_BUF / REP_BUF as one 16-bit word.
         self.legacy = getattr(self.m, "mem_words", 512) == 256
+        self.ser_state = SER_STATE_S0 if self.legacy else SER_STATE
+        # SEMANTICS 0.12 (15.9, D-092): a model written before 0.12 has no
+        # ser.rx_lr; it is compared once the model has it. Remove this when
+        # the 0.12 model is on the branch.
+        if not hasattr(self.m.ser, "rx_lr"):
+            self.ser_state = tuple(n for n in self.ser_state if n != "rx_lr")
         self.regs_ok = True
         try:
             _ = self.core.regs[0].value
@@ -250,7 +257,7 @@ class Lockstep:
             if ival(getattr(r, name)) != getattr(cr, name):
                 self._fail("cr.%s" % name, getattr(cr, name), ival(getattr(r, name)))
         sm, sr = m.ser, self.ser
-        for name in (SER_STATE_S0 if self.legacy else SER_STATE):
+        for name in self.ser_state:
             if ival(getattr(sr, name)) != int(getattr(sm, name)):
                 self._fail("ser.%s" % name, int(getattr(sm, name)), ival(getattr(sr, name)))
         for t in (0, 1):
