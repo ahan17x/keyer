@@ -13,14 +13,22 @@ host interface `TileHost`). This module loads them beside the current
 models and adds the two things section 19 needs that the fixtures, as
 loaded by the current tree, do not give:
 
-1. **ISA version 3.** The fixtures import the shared encoding table
-   tools/keyer_isa.py, whose ISA_VERSION is 4 since 0.7; keyer-s0's table
-   said 3, and that is the only line that differs (tools/test_keyersim_hybrid.py
-   checks it against the tag). They are loaded here with a copy of the
-   table whose ISA_VERSION is 3, so ID's second byte is 3 (section 19: "ID's
-   second byte is 3"; it is how a host tells the sizes apart). The copy
-   shares every encoding table and function with tools/keyer_isa.py: there
-   is still one encoding table (CLAUDE.md).
+1. **keyer-s0's encoding table: ISA version 3, no CRC unit.** The
+   fixtures import the shared encoding table tools/keyer_isa.py, whose
+   ISA_VERSION is 5 since 0.13 (4 from 0.7) and which names, since 0.13,
+   the CRC unit's eight instructions (serializer function codes 6 to 13,
+   15.10). keyer-s0's table said 3 and had no such names: a serializer
+   function code it does not name completes with no effect (15.2 at the
+   tag), and 15.10 applies to 512-word tiles only. Those are the only
+   differences (tools/test_keyersim_hybrid.py checks the copy against the
+   tag's table, encoding by encoding). They are loaded here with a copy of
+   the table whose ISA_VERSION is 3, so ID's second byte is 3 (section 19:
+   "ID's second byte is 3"; it is how a host tells the sizes apart), and
+   whose INSTRUCTIONS and BY_NAME leave out the names of CRC_G, so codes 6
+   to 13 decode as undefined and complete with no effect but PC + 1 (2.2).
+   The copy's functions (decode, encode, disasm, ...) are today's, rebound
+   to the copy's names; every other name is shared with
+   tools/keyer_isa.py: there is still one encoding table (CLAUDE.md).
 2. **CAP_CFG, CAP_BUF and REP_BUF written together when byte 1 completes**
    (section 19; spec-questions Q17, resolution 17: "a two-byte register is
    written once, when its byte 1 completes; a transaction ending after
@@ -55,12 +63,27 @@ MEM_WORDS = 256
 _MODS = {}
 
 
+# The names keyer_isa.py gained after keyer-s0: the CRC unit (15.10, 0.13).
+LATER_NAMES = frozenset(keyer_isa.CRC_G)
+
+
 def _isa_v061():
-    """tools/keyer_isa.py as keyer-s0 had it: every name shared, ISA_VERSION 3."""
+    """tools/keyer_isa.py as keyer-s0 had it: ISA_VERSION 3, without the
+    instructions of LATER_NAMES (and without CRC_G, which names them);
+    every other name shared. The module's functions are rebound to the
+    copy's globals, so decode() searches the copy's INSTRUCTIONS."""
     m = types.ModuleType("keyer_isa_v061")
-    m.__dict__.update({k: v for k, v in vars(keyer_isa).items() if not k.startswith("__")})
+    d = m.__dict__
+    d.update({k: v for k, v in vars(keyer_isa).items() if not k.startswith("__") and k != "CRC_G"})
     m.__doc__ = keyer_isa.__doc__
     m.ISA_VERSION = ISA_VERSION
+    m.INSTRUCTIONS = tuple(i for i in keyer_isa.INSTRUCTIONS if i.name not in LATER_NAMES)
+    m.BY_NAME = {i.name: i for i in m.INSTRUCTIONS}
+    for k, v in list(d.items()):
+        if isinstance(v, types.FunctionType) and v.__globals__ is vars(keyer_isa):
+            f = types.FunctionType(v.__code__, d, v.__name__, v.__defaults__, v.__closure__)
+            f.__kwdefaults__, f.__doc__ = v.__kwdefaults__, v.__doc__
+            d[k] = f
     return m
 
 
@@ -92,6 +115,7 @@ def load():
                     sys.modules[n] = mod
         assert sim.IMEM_WORDS == MEM_WORDS and simn.Machine is sim.Machine
         assert sim.isa is isa and simn.isa is isa and isa.ISA_VERSION == ISA_VERSION
+        assert not LATER_NAMES & set(sim._EXEC)
         _MODS.update(sim=sim, simn=simn)
     return _MODS["sim"], _MODS["simn"]
 

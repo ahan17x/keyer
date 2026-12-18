@@ -5,7 +5,9 @@ Written from docs/SEMANTICS.md (the contract, version 0.7, with the
 serializer's mode 3, the SPI master of 0.11 section 15.8, and stage 3b of
 0.12 section 15.9: the Manchester receiver on pin 11 + k with its own
 previous-level register rx_lr, the odd-T window, and capture and replay
-group 7 as the serializer's byte stream) and
+group 7 as the serializer's byte stream, and stage 3a of 0.13 section
+15.10: the CRC unit, crc_r and crc_p, exposed as ser.crc_r and ser.crc_p,
+written by serializer function codes 6 to 13) and
 tools/keyer_isa.py (the encoding table) alone, independently of the RTL in
 src/ (DECISIONS D-012). Section numbers in the comments refer to
 SEMANTICS.md.
@@ -88,6 +90,7 @@ import keyer_isa as isa  # noqa: E402
 M8 = 0xFF
 M9 = 0x1FF                   # PC, LR, word addresses, capture/replay bases, lengths and counts (2.4, 14; 0.7)
 M16 = 0xFFFF
+M32 = 0xFFFFFFFF             # the CRC unit's crc_r and crc_p (15.10)
 IMEM_WORDS = 512             # program memory words (2.4; 256 before SEMANTICS 0.7)
 FIFO_DEPTH = 16
 NREGS = 8
@@ -384,21 +387,32 @@ class Serializer:
     # mode-2 input pin 11 + k. Listed in 13's u_ser row; kept out of FIELDS
     # for the same reason as FIELDS_3S.
     FIELDS_3B = ("rx_lr",)
+    # Stage 3a (15.10, from 0.13): the CRC unit's register and polynomial,
+    # 32 bits each. Not serializer state in the spec's sense (15.10: the
+    # engine never reads or writes them, SERCFG does not touch them); they
+    # live on this object only so that the lockstep harness finds them
+    # beside the rest of u_ser's state, as ser.crc_r and ser.crc_p. Kept
+    # out of FIELDS like FIELDS_3S. Only reset() (rst_n) writes them here;
+    # the CRC instructions write them in Machine._x_CRC*.
+    FIELDS_3A = ("crc_r", "crc_p")
 
     def __init__(self):
         self.reset()
 
     def reset(self):
-        """rst_n (3.1, 15, 15.8): every register 0."""
-        for name in self.FIELDS + self.FIELDS_3S + self.FIELDS_3B:
+        """rst_n (3.1, 15, 15.8, 15.10): every register 0."""
+        for name in self.FIELDS + self.FIELDS_3S + self.FIELDS_3B + self.FIELDS_3A:
             setattr(self, name, 0)
 
     def configure(self, cfg, owner):
         """A committing SERCFG (15.2): cfg and owner written, every other
         register 0 except rx_sh = 0xFF and rx_w = 1; rx_last and rx_lr are
-        not touched here (they follow 15.1 and 15.9 (a) in every cycle)."""
+        not touched here (they follow 15.1 and 15.9 (a) in every cycle).
+        crc_r and crc_p are kept (15.10: SERCFG does not touch them)."""
         rx_last, rx_lr = self.rx_last, self.rx_lr
+        crc_r, crc_p = self.crc_r, self.crc_p
         self.reset()
+        self.crc_r, self.crc_p = crc_r, crc_p
         self.cfg = cfg & M8
         self.owner = owner & 1
         self.rx_sh = M8
@@ -433,7 +447,8 @@ class Serializer:
 
     def __repr__(self):
         return "SER " + " ".join("%s=%X" % (n, getattr(self, n))
-                                 for n in self.FIELDS + self.FIELDS_3S + self.FIELDS_3B)
+                                 for n in self.FIELDS + self.FIELDS_3S + self.FIELDS_3B
+                                 + self.FIELDS_3A)
 
 
 class Machine:
@@ -2023,6 +2038,62 @@ class Machine:
     def _x_SERWTT(self, t, o):
         s = self.ser
         return self._timed(t, s.tx_state == SER_TX_IDLE and not s.tx_full, True)[0]
+
+
+    # ---- CRC unit (15.10, stage 3a) ----------------------------------------
+    # Serializer function codes 6 to 13. Each completes in its slot, ignores
+    # the timeout bit (the table's entries leave t free) and leaves C alone;
+    # only CRCRL and CRCRH write Z. The unit is read and written here, during
+    # the slot: nothing else in the cycle reads or writes it (the engine
+    # never does, and only one thread executes in a cycle), so writing it at
+    # once is the same as registering it at the end of the slot on the
+    # values during it.
+
+    def _x_CRCB(self, t, o):
+        s = self.ser
+        v = t.regs[o["rs"]]
+        r = s.crc_r
+        for i in range(8):                         # b = rs[0], then rs[1], ... rs[7]
+            r = _crc_step(r, (v >> i) & 1, s.crc_p)
+        s.crc_r = r & M32
+        return True
+
+    def _x_CRC1(self, t, o):
+        s = self.ser
+        s.crc_r = _crc_step(s.crc_r, t.regs[o["rs"]] & 1, s.crc_p) & M32
+        return True
+
+    def _x_CRCWL(self, t, o):
+        s = self.ser
+        s.crc_r = (s.crc_r & 0xFFFF0000) | (t.regs[o["rs"]] & M16)
+        return True
+
+    def _x_CRCWH(self, t, o):
+        s = self.ser
+        s.crc_r = (s.crc_r & M16) | (t.regs[o["rs"]] & M16) << 16
+        return True
+
+    def _x_CRCPL(self, t, o):
+        s = self.ser
+        s.crc_p = (s.crc_p & 0xFFFF0000) | (t.regs[o["rs"]] & M16)
+        return True
+
+    def _x_CRCPH(self, t, o):
+        s = self.ser
+        s.crc_p = (s.crc_p & M16) | (t.regs[o["rs"]] & M16) << 16
+        return True
+
+    def _x_CRCRL(self, t, o):
+        v = self.ser.crc_r & M16
+        t.regs[o["rd"]] = v
+        t.z = _zf(v)
+        return True
+
+    def _x_CRCRH(self, t, o):
+        v = (self.ser.crc_r >> 16) & M16
+        t.regs[o["rd"]] = v
+        t.z = _zf(v)
+        return True
 
 
 # Dispatch table: one handler per instruction of the encoding table. A name

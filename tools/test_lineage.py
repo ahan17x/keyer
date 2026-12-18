@@ -4,10 +4,12 @@ constraint of section 17 a 0.7 tile is cycle-identical to a 0.6.1 tile.
 The 0.6.1 models are kept as fixtures, unchanged: tools/legacy/keyersim_v061.py
 and tools/legacy/keyersim_n_v061.py are `git show multi:tools/keyersim.py`
 and `git show multi:tools/keyersim_n.py` (multi at fcacfac, the code tag
-`keyer-s0` is to carry). They import `keyer_isa` (shared: the encodings did
-not change, only ISA_VERSION, whose byte section 17 excludes) and the legacy
-Keyer-N model imports `keyersim`, which _legacy() points at the 0.6.1 copy
-while it loads.
+`keyer-s0` is to carry). They import `keyer_isa`, which _legacy() (through
+keyersim_s0.load()) points at keyer-s0's table while they load: today's
+table with ISA_VERSION 3 and without the CRC unit's eight names (15.10,
+0.13), so serializer function codes 6 to 13 complete with no effect there,
+as in 0.6.1; and the legacy Keyer-N model imports `keyersim`, which it
+points at the 0.6.1 copy.
 
 1. Every fw/*.s image (60 MHz, the default CLK_HZ), at the Machine level:
    both threads started at the firmware's entry points, random pin levels,
@@ -30,6 +32,8 @@ while it loads.
    (spec-questions Q43: section 17 does not yet exclude mode 3). So is
    firmware that uses stage 3b (SEMANTICS 0.12 15.9: mode-2 receive on pin
    11 + k, capture and replay group 7; constraints 6 and 7), STAGE3B_FW.
+   And the CRC unit (SEMANTICS 0.13 15.10, constraint 8): a CRC instruction
+   computes in 0.7 and does nothing in 0.6.1; no firmware in 1 uses one.
 """
 
 import importlib.util
@@ -46,6 +50,7 @@ import keyerasm  # noqa: E402
 import keyerhost as kh  # noqa: E402
 import keyersim  # noqa: E402
 import keyersim_n  # noqa: E402
+import keyersim_s0  # noqa: E402
 
 FW = os.path.join(HERE, "..", "fw")
 LEGACY = os.path.join(HERE, "legacy")
@@ -61,16 +66,15 @@ def _load(name, path):
 
 
 def _legacy():
-    """(keyersim 0.6.1, keyersim_n 0.6.1), loaded once."""
+    """(keyersim 0.6.1, keyersim_n 0.6.1), loaded once, with keyer-s0's
+    encoding table (keyersim_s0.load(): ISA version 3, no CRC unit). The
+    fixtures cannot load with today's table: their dispatch table has no
+    handler for the CRC unit's names (0.13)."""
     if not _LEGACY_MODS:
-        sim = _load("keyersim_v061", os.path.join(LEGACY, "keyersim_v061.py"))
-        saved = sys.modules.get("keyersim")
-        sys.modules["keyersim"] = sim          # keyersim_n_v061 does `from keyersim import ...`
-        try:
-            simn = _load("keyersim_n_v061", os.path.join(LEGACY, "keyersim_n_v061.py"))
-        finally:
-            sys.modules["keyersim"] = saved
+        sim, simn = keyersim_s0.load()
         assert sim.IMEM_WORDS == 256 and simn.Machine is sim.Machine
+        assert os.path.samefile(sim.__file__, os.path.join(LEGACY, "keyersim_v061.py"))
+        assert os.path.samefile(simn.__file__, os.path.join(LEGACY, "keyersim_n_v061.py"))
         _LEGACY_MODS.update(sim=sim, simn=simn)
     return _LEGACY_MODS["sim"], _LEGACY_MODS["simn"]
 
@@ -461,6 +465,62 @@ def test_outside_the_constraint_stage_3b_differs():
     assert old.cr.cap_w != len(frame) and old.threads[0].running      # SERRX never completes
 
 
+def _crc_words(words):
+    """Addresses of the words that decode, in today's table, as one of the
+    CRC unit's instructions (serializer function codes 6 to 13, 15.10)."""
+    return [a for a, w in enumerate(words)
+            if getattr(isa.decode(w)[0], "name", None) in isa.CRC_G]
+
+
+def test_lineage_firmware_uses_no_crc_instruction():
+    """17.8's static part: no image of 1 contains a word that decodes as a
+    CRC instruction (a .word of the same bits would be one too)."""
+    for name in LINEAGE_FW:
+        words, _ = _fw_image(name)
+        assert _crc_words(keyerasm.to_list(words, size=256)) == [], name
+
+
+def test_outside_the_constraint_crc_unit_differs():
+    """Constraint 8 (15.10, 0.13): serializer function codes 6 to 13 are
+    the CRC unit in a 0.7+ tile and complete with no effect in 0.6.1. The
+    same program computes a reflected CRC-8 (crc_p = 0x8C) of 0x01 and one
+    more bit in one and leaves r2 and Z alone in the other. The timing is
+    the same: each CRC instruction completes in its slot in both."""
+    sim, _ = _legacy()
+    src = """
+        ldi r0, 0x8C
+        crcpl r0                ; crc_p = 0x0000008C
+        ldi r1, 0x01
+        crcb r1                 ; crc_r = 0x5E
+        crc1 r1                 ; and one more step with bit 1
+        ldi r2, 0x77
+        ldi r3, 0
+        cmp r3, r3              ; Z = 1
+        crcrl r2                ; r2 = crc_r[15:0], Z = (r2 = 0) = 0
+        crcrh r4                ; r4 = 0, Z = 1
+        crcrl r5
+        halt
+"""
+    words, _, _ = keyerasm.assemble(src)
+    image = keyerasm.to_list(words, size=256)
+    assert len(_crc_words(image)) == 6
+    new, old = keyersim.Machine(trace=True), sim.Machine(trace=True)
+    for m in (new, old):
+        m.load(image)
+        m.host_run(0, True)
+        m.run(60)
+    a, b = new.threads[0], old.threads[0]
+    assert a.halted and b.halted and _trace(new) == _trace(old)
+    x = 0
+    for bit in [(0x01 >> i) & 1 for i in range(8)] + [1]:   # 15.10's cstep, rs[0] first
+        x = (x >> 1) ^ (0x8C if (x ^ bit) & 1 else 0)
+    assert x != 0
+    assert (new.ser.crc_p, new.ser.crc_r) == (0x8C, x)
+    assert (a.regs[2], a.regs[4], a.regs[5], a.z) == (x, 0, x, 0)
+    assert (b.regs[2], b.regs[4], b.regs[5], b.z) == (0x77, 0, 0, 1)
+    assert not hasattr(old.ser, "crc_r")
+
+
 def test_two_byte_read_differs_on_miso_after_the_last_byte_only():
     """Spec question Q29: a two-byte CAP_BUF read with base[7] = 1. The host
     gets the same two bytes, but the falling SCK edge after byte 1 samples
@@ -519,11 +579,13 @@ def test_outside_the_constraint_imem_data_ending_at_word_255_differs_in_the_addr
     assert b == ([0x00, 0x00], 0x2222, 0x2222)
 
 
-def test_id_version_byte_is_4_and_is_the_byte_17_excludes():
+def test_id_version_byte_is_5_and_is_the_byte_17_excludes():
+    # 17.3: the ISA version, 3 in 0.6.1, 5 now (4 from 0.7 to 0.12; 19)
     async def seq(h, chip):
         return await h.read(kh.R_ID, 4)
-    (a, _), _ = _both(1, seq)
-    assert a == [0x4B, 4, 0x4B, 4] and isa.ISA_VERSION == 4
+    (a, b), _ = _both(1, seq)
+    assert a == [0x4B, 5, 0x4B, 5] and isa.ISA_VERSION == 5
+    assert b == [0x4B, 3, 0x4B, 3]
 
 
 def test_outside_the_constraint_replay_length_0_past_word_255_differs():

@@ -78,49 +78,65 @@ def test_loading_keyer_s0_leaves_the_current_models_alone():
     # it loads them
     sim, simn = keyersim_s0.load()
     assert sys.modules["keyersim"] is keyersim and sys.modules["keyer_isa"] is isa
-    assert isa.ISA_VERSION == 4 and sim.isa.ISA_VERSION == simn.isa.ISA_VERSION == 3
-    assert sim.isa.INSTRUCTIONS is isa.INSTRUCTIONS               # one encoding table
+    assert isa.ISA_VERSION == 5 and sim.isa.ISA_VERSION == simn.isa.ISA_VERSION == 3
+    # one encoding table: the 0.6.1 copy's entries are today's entries, less
+    # the CRC unit's (15.10, a 512-word tile only)
+    assert all(i is isa.BY_NAME[i.name] for i in sim.isa.INSTRUCTIONS)
+    assert {i.name for i in isa.INSTRUCTIONS} - {i.name for i in sim.isa.INSTRUCTIONS} == set(isa.CRC_G)
+    assert not hasattr(sim.isa, "CRC_G") and simn.isa is sim.isa
     assert keyersim.IMEM_WORDS == 512 and sim.IMEM_WORDS == 256
     assert "version 0.6.1" in simn.__doc__
 
 
 def test_the_encoding_table_is_keyer_s0_s_but_for_the_version():
     """keyersim_s0 gives the 0.6.1 models today's tools/keyer_isa.py with
-    ISA_VERSION 3. That is keyer-s0's table only while nothing else in it
-    has changed since the tag: a stage that adds an encoding must give the
-    256-word tile keyer-s0's own table instead."""
+    ISA_VERSION 3 and without the names added since the tag (the CRC unit
+    of 0.13, 15.10). That copy must be keyer-s0's table: the same entries
+    and the same decoding of every 16-bit word, so codes 6 to 13 of the
+    serializer decode as undefined (no effect, 15.2 at the tag) in a
+    256-word tile. A stage that changes an existing encoding fails here."""
     try:
-        old = subprocess.run(["git", "show", "keyer-s0:tools/keyer_isa.py"], cwd=HERE,
-                             capture_output=True, text=True, check=True).stdout
+        old_src = subprocess.run(["git", "show", "keyer-s0:tools/keyer_isa.py"], cwd=HERE,
+                                 capture_output=True, text=True, check=True).stdout
     except (OSError, subprocess.CalledProcessError):
         pytest.skip("tag keyer-s0 not available (shallow clone)")
-    with open(os.path.join(HERE, "keyer_isa.py")) as f:
-        new = f.read()
-
-    def body(src):
-        return [ln for ln in src.splitlines() if not ln.startswith("ISA_VERSION = ")]
-    assert body(old) == body(new)
-    assert "ISA_VERSION = 0x03" in old.splitlines()
+    old = {"__name__": "keyer_isa_at_keyer_s0"}
+    exec(compile(old_src, "keyer-s0:tools/keyer_isa.py", "exec"), old)
+    sim, _ = keyersim_s0.load()
+    cur = sim.isa
+    assert "ISA_VERSION = 0x03" in old_src.splitlines() and cur.ISA_VERSION == old["ISA_VERSION"] == 3
+    assert tuple(cur.INSTRUCTIONS) == tuple(old["INSTRUCTIONS"])     # namedtuples: by value
+    for name in ("FIELDS", "SUB_FIELD", "ALIASES", "COND", "SER_G", "PIN_NAMES"):
+        assert getattr(cur, name) == old[name], name
+    for w in range(0x10000):
+        a, b = cur.decode(w), old["decode"](w)
+        assert (a[0] and a[0].name, a[1]) == (b[0] and b[0].name, b[1]), hex(w)
+    # and today's table differs from it in exactly the CRC unit's eight
+    names = {w: getattr(isa.decode(w)[0], "name", None) for w in range(0x10000)}
+    crc = [w for w, n in names.items() if n in isa.CRC_G]
+    assert len(crc) == 8 * 8 * 2                     # eight names, rs/rd 3 bits, timeout bit free
+    assert all(cur.decode(w) == (None, {}) for w in crc)
+    assert all(getattr(cur.decode(w)[0], "name", None) == n for w, n in names.items() if n not in isa.CRC_G)
 
 
 # ---------------------------------------------------------------- 19: telling the sizes apart
 
 @pytest.mark.parametrize("n, mask, versions", [
-    (3, HYBRID, [4, 3, 3]),
-    (3, None, [4, 4, 4]),
+    (3, HYBRID, [5, 3, 3]),
+    (3, None, [5, 5, 5]),
     (3, 0, [3, 3, 3]),
-    (3, 0b101, [4, 3, 4]),
+    (3, 0b101, [5, 3, 5]),
     (1, 0, [3]),
 ])
 def test_id_version_per_tile(n, mask, versions):
-    # 19: "select one tile with CORESEL and read two bytes of ID. Version 4
-    # means 512 words; version 3 means 256."
+    # 19: "select one tile with CORESEL and read two bytes of ID. Version 5
+    # (4 before 0.13) means 512 words; version 3 means 256."
     m = KeyerN(n, mem512=mask)
     got = []
     for k in range(n):
         h = host(m, k)
         got.append(run(h.read(kh.R_ID, 2)))
-        assert run(h.wide()) == (versions[k] == 4)
+        assert run(h.wide()) == (versions[k] == 5)
     assert got == [[keyersim_n.ID_BYTE, v] for v in versions]
 
 
@@ -504,7 +520,7 @@ def test_the_512_word_tile_is_the_current_tile():
     hyb, ref = KeyerN(3, trace=True, mem512=HYBRID), KeyerN(3, trace=True)
     a, b = _lockstep((hyb, ref), 0, _seq_512, lambda m: snapshot(m.tiles[0]))
     assert a == b
-    assert a[0] == [keyersim_n.ID_BYTE, 4, keyersim_n.ID_BYTE, 4]
+    assert a[0] == [keyersim_n.ID_BYTE, 5, keyersim_n.ID_BYTE, 5]
     assert a[1][0] == [0x5A, 0xA4]                           # LR = 0x1A4 (CALL at 0x1A3)
     assert a[2][1] == [0xF0, 1, 0xF0, 1]
     assert a[3][1][:3] == [0xC0, 7, 1]                       # CAP_BUF base 0x1C0

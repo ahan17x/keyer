@@ -359,7 +359,7 @@ def test_spi_cr_count_third_byte_and_reads_past_it():
     m.cr.cap_w, m.cr.rep_k = 0x0FF, 0x100
     assert run(h.read(kh.R_CR_COUNT, 3)) == [0xFF, 0x00, 0x02]
     assert run(h.cr_counts()) == (0x0FF, 0x100)
-    assert run(h.read(kh.R_ID, 4)) == [0x4B, 4, 0x4B, 4]
+    assert run(h.read(kh.R_ID, 4)) == [0x4B, 5, 0x4B, 5]
 
 
 # ---------------------------------------------------------------- the assembler
@@ -446,7 +446,7 @@ def test_keyerhost_9_bit_addresses_on_a_512_word_chip():
     run(h.load_program(words))
     assert m.imem == words and run(h.read_program(0, 512)) == words
     assert run(h.read_program(500, 20)) == words[500:] + words[:8]       # wraps at 512
-    assert h.isa == 4 and rec.log[0] == (kh.R_ID, [0, 0])                # one ID read, then remembered
+    assert h.isa == 5 and rec.log[0] == (kh.R_ID, [0, 0])                # one ID read, then remembered
     run(h.set_pc(0, 0x1A5))
     assert m.threads[0].pc == 0x1A5 and run(h.get_pc(0)) == 0x1A5
     assert (0x80 | kh.R_PC0, [0xA5, 0x01]) in rec.log
