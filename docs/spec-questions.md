@@ -1082,3 +1082,46 @@ no model change: `keyersim_n.TileHost` returns 0 for a read of an empty
 outbox that was never popped (`last_pop` is reset with the host
 interface), one of the values "unspecified" allows; the `Machine` API's
 `host_outbox_pop` returns `None` for an empty outbox and has no stale head.
+
+## 2026-12-17 (golden model, SEMANTICS 0.13 section 15.10: stage 3a)
+
+Written from SEMANTICS 15.10 with 12, 13, 15.1, 15.2, 17 and 19, and
+DECISIONS D-093; `src/` was not opened. Model: `tools/keyersim.py`
+(`Serializer.FIELDS_3A`, `_x_CRC*`), `tools/keyersim_s0.py` (keyer-s0's
+table without the CRC names); tests: `tools/test_iss_s3a.py`,
+`tools/test_lineage.py` (constraint 8), `tools/test_keyersim_hybrid.py`.
+
+### Q49. Section 13 does not list `crc_r` and `crc_p`
+
+15.10 adds two registers that the lockstep harness should compare, but
+13's table has no row for them, and 13's model API describes `ser` as "the
+serializer object with the attributes of section 15.1", which these are
+not (15.10: the unit is separate from the serializer's state).
+
+**Chosen in the model:** `Machine.ser.crc_r` and `Machine.ser.crc_p`
+(integers, 32 bits), beside the rest of the serializer's state, so the
+harness can compare them with the same loop as `u_ser`'s registers (the
+unit is decoded from serializer function codes, so `u_ser` is the likely
+RTL home). They are listed in `Serializer.FIELDS_3A`, outside `FIELDS`
+(the state the 0.6.1 model shares, as for `FIELDS_3S` and `FIELDS_3B`);
+`rst_n` zeroes them, `SERCFG` (`Serializer.configure`) keeps them, and
+no engine rule touches them. A 256-word tile's model (keyer-s0's) has no
+such attributes. **Proposed wording** for 13: a row "`crc_r`, `crc_p`
+(in the module that holds the unit) | `ser.crc_r`, `ser.crc_p` | the CRC
+unit (15.10; only in a 512-word tile)", and in the API paragraph "`ser`,
+the serializer object with the attributes of section 15.1 and the CRC
+unit's `crc_r` and `crc_p` (15.10)". If the RTL places the unit
+elsewhere, only the harness's RTL path changes, not the model's.
+
+### Q50. 17.3 still says the ISA version is 4
+
+17 item 3 reads "no host read takes the second byte of ID, the ISA
+version (3 before, 4 now: the one byte meant to differ ...)". 15.10's
+D-093, 19 ("Version 5 (4 before 0.13) means 512 words") and
+`tools/keyer_isa.py` (ISA_VERSION 5) say 5 from 0.13.
+
+**Chosen:** 5, the reading 19 states outright; 17.3's "4 now" is read as
+not yet updated. `tools/test_lineage.py`
+(`test_id_version_byte_is_5_and_is_the_byte_17_excludes`) checks 5 in
+the current tile and 3 in the 0.6.1 one. **Proposed wording:** "(3
+before, 5 now, 4 from 0.7 to 0.12: ...)".
