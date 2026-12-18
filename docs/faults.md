@@ -515,6 +515,9 @@ no warning.
 | before | `swd` | be81fdf (section 5, caught); case and silent 3674a40, 04:26 | 04:26 | silent | silent (DPIDR bit 12 flipped: 0x2ba00477, `parity` 10, no error row) |
 | before | `usb_ls_device` | be81fdf (section 5); case 4f67b95, 04:28 | 04:28 | caught | caught (usb_packet `Packets: UNKNOWN`) |
 | before | `can` | be81fdf (section 5) | not run | caught | n/a: rule 2, a receiver pulls the open-drain bus low in every ACK slot (section 5) |
+| before | `i2c_master` | be81fdf (section 5) | not run | n/a | n/a: rule 2, the target pulls SDA (section 5) |
+| before | `ps2_host` | be81fdf (section 5) | not run | n/a | n/a: rule 2, the device drives both lines (section 5) |
+| before | `eth_10bt_tx` | be81fdf (section 5) | not run | n/a | n/a: rule 4, 50 ns half-bits are 3 cycles at 60 MHz (section 5) |
 
 ### 6.6 The RTL
 
