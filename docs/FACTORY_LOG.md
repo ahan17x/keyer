@@ -769,3 +769,4 @@ same kind add less than evidence of a new kind).
 - Upstream: `rtc8564` draft (AttributeError past register 0Fh, where the chip wraps to 00h, KT34.6; other addresses decoded as the RTC), reproduced with two VCDs.
 - Upstream: `atsha204a` draft (CRC shown, never checked; KeyError on an unknown opcode), reproduced with two VCDs.
 - Upstream: `sdcard_sd` draft (CRC7 shown, never checked; found by the fault matrix), reproduced with one VCD.
+- Upstream: `am230x` draft (a frame broken mid-way keeps its humidity and is dropped silently; found by the fault matrix), reproduced with two VCDs.
