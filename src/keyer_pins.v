@@ -24,7 +24,9 @@
  * with ser_wout = 1 also uio_out <= ser_p / ser_n. line(s) / se0() are
  * drive 1, wout 1; the NRZI tail's release is drive 0, wout 0 (uio_out
  * unchanged); the NRZI abort's idle() is drive 0, wout 1 (J in the output
- * registers, DECISIONS D-039). It never writes an open-drain pin, so the
+ * registers, DECISIONS D-039). ser_sel ({N, P}) names the pins of the pair
+ * written: both for modes 1 and 2, one or both for the SPI master of mode 3
+ * (15.8: SCK on P, MOSI on N). It never writes an open-drain pin, so the
  * invariant uio_out & od_mask = 0 is kept.
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -51,6 +53,7 @@ module keyer_pins (
     input  wire [3:0]  rep_data,
     // serializer: write of the pair uio[2k] (P), uio[2k+1] (N)
     input  wire        ser_valid,
+    input  wire [1:0]  ser_sel,         // the pins written: bit 0 P, bit 1 N
     input  wire [1:0]  ser_k,
     input  wire        ser_drive,       // uio_oe value written to the pair
     input  wire        ser_wout,        // 1: uio_out <= ser_p / ser_n as well
@@ -108,7 +111,7 @@ module keyer_pins (
                           (rep_group == 3'd5) ? {rep_mask, 4'd0} : 8'd0;
 
     // serializer: the pair's bits, and its values repeated over the four pairs
-    wire [7:0] ser_pair = !ser_valid ? 8'd0 : (8'd3 << {ser_k, 1'b0});
+    wire [7:0] ser_pair = !ser_valid ? 8'd0 : ({6'd0, ser_sel} << {ser_k, 1'b0});
     wire [7:0] ser_v8   = {4{ser_n, ser_p}};
     reg  [7:0] ser_w;                    // the pair's push-pull pins in od_mask'
 

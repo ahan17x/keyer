@@ -1,6 +1,6 @@
 # Handoff: state of the project and the next task
 
-Updated 2026-12-16 (Claude Code session 11, running). This is the first file a
+Updated 2026-12-17 (Claude Code session 11, paused by Ahan ~14:40 UTC). This is the first file a
 session reads. Keep it short: what exists, what is decided, what is open,
 what to do next.
 
@@ -11,21 +11,126 @@ Scope:    D-071, D-083, D-086 (12-16): best N = 3 feature set; hybrid is the mai
 Merged:   keyer-s1 = master: the hybrid (D-085, D-088); keyer-s2, keyer-s0 before it
 s0 N = 3: 59.5->68.5% at hold repair, +3.306 ns slow, gds 2h41 (rerun on master 3h28)
 s2 N = 3: 62.0->71.2%, +3.100 ns slow, gds 4h06 (Magic 1h13), MERGED keyer-s2
-s1 N = 3: A s1 49810209715 PASSES: 63.8->75.5%, +1.792 slow, gds 4h17 (Magic 1h03);
-          B s1-b 49810215431 FAIL (hold -0.012 ns fast). 512 x 3 DROPPED (D-086 1):
-          its one combined run s1x 49882194051 FAIL, DPL-0033 overlap (7) at 1h40
-Hybrid:   s1h 49876896326 PASSES, MERGED keyer-s1: 64.3->73.8% at hold repair
-          (75.9% final), +2.409 slow / +7.166 typ / +9.192 fast, hold 0, slew,
-          cap, LVS 0, precheck, gl_test green, gds 3h07; Magic 49921973399
-          116,529 all in 3 macros; pdn_check 49921977504 27 OBS, 0.42 mV;
-          mutation of top (hybrid build): 5 killed, 1 equiv, 3 no compile, 0 left
+s1 N = 3: s1 49810209715 passed alone; 512 x 3 DROPPED (D-086 1): s1x 49882194051
+          FAIL, DPL-0033 overlap (7) at 1h40
+Hybrid:   s1h 49876896326 PASSES, MERGED keyer-s1: 75.9% final, +2.409 slow,
+          gds 3h07; Magic 49921973399 all in 3 macros; pdn 49921977504 0.42 mV
 Magic:    out of gds (D-086 2): the magic workflow on each evidence run
-Stage 3:  3s (D-087, SEMANTICS 15.8, branch s3s): check_all green, next gds;
-          12-20: FACTORY tally picks 3a/3b/3c
+Stage 3:  3s 50024157234 PASSES the merge rule; MERGE TO MASTER NOT DONE (see
+          "Resume here"). D-090 cap margin 60 (D-089's 40 did nothing):
+          +2.660 slow / +6.915 typ / +9.039 fast, cap 0, 76.4%, gds 2h34;
+          Magic 50057454443 all in macros; pdn 50057459476 0.64 mV;
+          mutation 0 left. 12-20: FACTORY tally picks 3a/3b/3c
 Firmware: fw session (FACTORY.md, FACTORY_LOG.md); held-out draw by public beacon
 Runners:  evidence gds shares with at most one other; push master only (tags = dups)
 Blockers: none.  Flag here any passing gds job over 4.5 h
 ```
+
+## Resume here (2026-12-17, session 11 paused by Ahan)
+
+**1. Merge s3s to master as keyer-s3.** Everything in the merge rule is met
+on gds 50024157234 (s3s at 7e22f29); only the move of master is left.
+`origin/s3s` (f570790) already contains master up to 6d56ca6 and passed
+pytest tools (1739 passed, 2 skipped) and cocotb (100 tests, 97 pass, 3
+skip) locally. master has since gained the fw session's tier 2 work (34
+commits to 0dab90f: fw, tools, test/test_catalogue.py, docs, no `src/`).
+A second merge was made and undone because its tests could not finish
+before Ahan closed the laptop. Steps, in the s3s worktree:
+   1. `git fetch origin && git merge origin/master`. One conflict, in
+      `tools/test_lineage.py`: keep both lists, master's
+      `TILE0_ONLY = ("usb_hid_keyboard.s",)` and `FW_FILES` without it,
+      then s3s's `MODE3_FW = ("spi_ser_master.s",)` and
+      `LINEAGE_FW = [f for f in FW_FILES if f not in MODE3_FW]`
+      (test_lineage then passed 94). Check
+      `git diff --name-only HEAD~1 -- src info.yaml macro` is empty.
+   2. `python3 -m pytest tools/ -q` (about 28 min; slower if the fw session
+      runs its own suite at the same time) and `cd test && make`.
+   3. `git push origin s3s`, then `git push origin s3s:master` (must be a
+      fast-forward; if master moved again, repeat from step 1).
+   4. `git tag keyer-s3 && git push origin keyer-s3`; cancel the runs the
+      tag starts:
+      `gh run list --branch keyer-s3 --json databaseId -q '.[].databaseId' | xargs -n1 gh run cancel`.
+      Let master's own gds run go (a confirmation, not evidence); read it
+      when it finishes and run magic and pdn_check on it.
+   5. Status block: keyer-s3 = master; WORKLOG entry.
+
+**2. On 2026-12-20:** the FACTORY tally picks 3a, 3b or 3c (D-086 4).
+
+**3. GitHub runs still going at the pause (2026-12-17 ~14:40 UTC):**
+- s3s at f570790 (docs and the merge of master to 6d56ca6; no gds):
+  check 50071114827, test 50071115166, protocols 50071114756,
+  sigrok 50071114718 (all must be green; they run pytest, cocotb and the
+  decoders on the merged tree), and pdn_check 50071114966 (started by the
+  run list change; re-checks every listed run and must stay green,
+  including 50024157234 and 49876896326).
+- The pause commit's own runs on s3s (HANDOFF only): check, test, docs,
+  sigrok, protocols; read them.
+- fw's check 50064968054 and master's check 50059480722 belong to the
+  firmware session; read them, and if master's is red, fix it first
+  (CLAUDE.md).
+
+## Standing instructions (resume from here; DECISIONS has the full text)
+
+A fresh session resumes from "Read CLAUDE.md and docs/HANDOFF.md, then
+continue from the Status block". CLAUDE.md's rules hold; these add to them.
+Later entries win where they differ.
+
+- **D-071 (Ahan, unattended mode).** N = 3 is the target, 60 MHz stays.
+  Never stop to ask: questions go under "Questions for Ahan" with a
+  default, and the session proceeds on the default. Stop only on a usage
+  limit, with HANDOFF current. At most two subagents at a time, Opus; on a
+  usage limit, stop and say so rather than skip a check. The Status block
+  above stays 20 lines or fewer. Do not read or borrow other entrants'
+  code. RTL freeze 2027-01-03; stage 3 items not through lockstep by
+  2026-12-30 are dropped.
+- **Merge rule (D-071, D-086), every stage, on its own branch:** setup met
+  at all three corners at 60 MHz; 0 max slew, 0 max cap; gds, precheck
+  and gl_test green; LVS 0; the `magic` workflow on that run with every
+  marker inside a macro box; `pdn_check` green on that exact run (add the
+  id to `scripts/pdn_check_runs.json`); lockstep, formal, and a mutation
+  run on the changed modules with 0 survivors after review. Each merge is
+  tagged `keyer-sN` in merge order; master stays shippable.
+- **Every hardening run** is read against the merge rule with
+  `scripts/gds_report.py <run> --dir <scratch>`, and gets `magic.yaml`
+  and `pdn_check.yaml` dispatched on it
+  (`gh workflow run magic.yaml --ref master -f run_ids='["<run>"]'`, the
+  same for pdn_check.yaml). pdn_check's "2005 problems" line is its
+  self-test on a cut grid and is expected.
+- **Runners (D-086 3):** a run used as merge evidence shares runners with
+  at most one other hardening run. Pushing a tag starts a duplicate of
+  every workflow: cancel those (`gh run list --branch keyer-sN`).
+- **D-083 (Ahan):** area is the binding constraint at N = 3; the hold
+  (0.1 ns) and setup (5 ns) repair margins do not change. Stage 3 items,
+  each its own merge: 3s first (passes; merge pending), then by D-086 4.
+  Area recovery allowed: D-076's wire length above 150 um, placement
+  density and legaliser settings, placement regions.
+- **D-086 (Ahan):** the hybrid is the main line (tile 0 at 512 words,
+  tiles 1 and 2 keyer-s0's tile, D-085). `RUN_MAGIC_DRC` 0; Magic runs as
+  its own workflow. **On 2026-12-20** read the failure tally at the top of
+  `docs/FACTORY.md`: of 3a (programmable CRC), 3b (10BASE-T receive) and
+  3c (stuffing select), the one that unlocks the most failed protocols
+  goes next, as area allows; anything else small goes to Questions with a
+  default.
+- **Two sessions (D-083 5, D-086 5).** The firmware session works on
+  branch `fw` and fast-forwards master with its own commits (fw/,
+  tools/judges, FACTORY*, FACTS_PROTOCOLS, PROTOCOLS, catalogue); it does
+  not touch `src/`, `info.yaml`, `macro/`, `src/config.json`, HANDOFF,
+  DECISIONS, BUGS, WORKLOG or FACTS, which are this session's. So master
+  moves while a stage is in flight: before moving master to a stage
+  branch, fetch, merge master into the stage branch, check that the
+  merge adds nothing under `src/`, `info.yaml` or `macro/` (then the gds
+  evidence still holds), run pytest tools and cocotb, push the branch,
+  then push it to master as a fast-forward.
+- **D-087:** stage 3s is SEMANTICS 0.11 section 15.8 (serializer mode 3,
+  SPI master, tile 0 only); spec questions Q43-Q46 resolved.
+- **D-088:** the hybrid's size switch (`MEM512`) is in the top; `MACROS`
+  and `SYNTH_PARAMETERS` in `src/config.json` may change with an entry.
+- **D-089, D-090:** `GRT_DESIGN_REPAIR_MAX_CAP_PCT` is 60 (D-090; D-089's
+  40 had no effect). Repair settings may change with a DECISIONS entry.
+  `.github/workflows/rsz_probe.yaml` (ours) reruns the post-GRT repair on
+  a finished run to see what the resizer sees on one net.
+- **Privacy (D-060):** the bought song file and its audio stay out of the
+  repo and out of anything public. Commits carry no AI attribution.
 
 ## Questions for Ahan
 

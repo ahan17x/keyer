@@ -349,7 +349,7 @@ module tb_ser_unit;
     keyer_ser u_eng (
         .clk (clk), .rst_n (rst_n), .cfg_we (e_cfg_we), .cfg_val (e_cfg_val), .cfg_tid (1'b0),
         .tx_we (e_tx_we), .tx_val (8'h00), .tx_val_c (1'b0), .rx_ack (e_rx_ack), .st_ack (e_st_ack),
-        .period (32'h0000_0008), .tm_tick ({1'b0, e_tick}), .level (e_lvl),
+        .period (32'h0000_0008), .tm_tick ({1'b0, e_tick}), .level (e_lvl), .miso_lv (4'd0),
         .pin_valid (e_pv), .pin_k (e_pk), .pin_drive (e_pd), .pin_wout (e_pw), .pin_p (e_pp), .pin_n (e_pn),
         .rd_st (e_st), .rd_rx (e_rx), .tx_full (e_full), .tx_idle (e_idle),
         .rx_valid (e_rv), .rx_end (e_re)

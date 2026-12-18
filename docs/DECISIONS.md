@@ -2429,6 +2429,44 @@ with at most one other hardening run.
 - The firmware session's earlier D-081 becomes F-001. This session's
   D-081 and D-082 (on `s1`) are the only ones.
 
+## D-087 2026-12-16 Claude, under D-083 and D-086: stage 3s specified (SEMANTICS 0.11, 15.8)
+
+D-083 put the serializer's SPI mode first in stage 3, and D-086 kept it
+there. SIZING section 5(c) sketched it: mode 3 is free, about 2 to 4 new
+flops, SCK at clk / (2 T) against the firmware master's clk/20. SEMANTICS
+15.8 states it. The choices:
+- **Pins.** SCK on P, MOSI on N, as the line pair of modes 1 and 2. MISO
+  is the input pin 11 + k (`ui[3 + k]`), so the four `k` give four
+  disjoint SPI ports and MISO costs no bidirectional pin. CS_n stays a
+  firmware pin, as SPI devices differ in how they want it.
+- **Configuration.** The bits that mean nothing in mode 3 carry its
+  settings: `stuff` is CPOL, `crc32` is CPHA, and `rxskip` is MSB-first.
+  MSB-first in hardware saves a `REV8` per byte on each side at clk/2.
+- **MISO timing.** The bit is the pad in the cycle of the tick after the
+  sampling edge's tick, two cycles later through the synchroniser of 5.2.
+  That is the last pad value before the slave's next shift edge arrives,
+  for both CPHA values. It needs only `rx_pend` and a 2-bit pipe. T = 1
+  works with a slave fast enough to meet one cycle; T = 2 leaves three.
+- **No `rx_end` in mode 3.** Firmware knows the frame's length. The
+  receive registers count bits across frames and are cleared only by
+  `SERCFG`, which keeps a late last capture in its byte at T = 1.
+- **Which tiles.** Only the 512-word tile has 3s. In the hybrid (D-083,
+  D-085) tiles 1 and 2 must stay keyer-s0's tile exactly, so stage 3
+  changes only the stage-1 tile's `keyer_ser`. With all three tiles at
+  512 words every tile would have it. This is a question for Ahan, with
+  that default.
+
+Rejected:
+- **A separate SPI block:** it duplicates the serializer's shift, hold and
+  timer plumbing, for about 20 more flops.
+- **MISO on a `uio` pin:** it uses up a bidirectional pin that a bus may
+  need.
+- **A programmable sample delay:** the rule above fits every T >= 2 with
+  no setting, and T = 1 is a documented limit.
+
+Lockstep and proofs come from the `rtl` and `golden-model` subagents
+writing from 15.8, as every stage does.
+
 ## D-088 2026-12-16 Claude, under D-085 and D-086: the hybrid's size switch is in the top; its config
 
 **Where the switch lives.** D-085 put a `MEM_WORDS` parameter in `keyer_tile`, with the 256-word tile as a generate branch inside it. The rtl subagent found that in Verilog-2005 any conditional block inside `keyer_tile` moves the 512-word body one level down the hierarchy. That would break every path that names it:
@@ -2454,3 +2492,36 @@ So the top chooses per tile. A `case` generate instantiates `keyer_tile u_tile` 
 - `test/Makefile` `MEM512` is a decimal mask, default 255. It is passed to `tb.v` with `-Ptb.MEM512` and to the tests as `KEYER_MEM512`. A gate-level run takes it from `SYNTH_PARAMETERS`.
 - `keyer_tb.Lockstep` mirrors a 256-word tile's host pulses through keyer-s0's host API, since that tile has no `pc_hi` or `buf_idx`.
 - `LockstepN` builds `KeyerN(mem512=...)`.
+
+## D-089 2026-12-16 Claude, under D-086 (the merge rule; repair settings may change with an entry): `GRT_DESIGN_REPAIR_MAX_CAP_PCT` 30 -> 40 on s3s
+
+**What happened.** gds 49951739578 (s3s, cbbde4f) met everything in the merge rule except max cap: one violation, `tile1.u_tile.u_imem.u_sram/A_DOUT[9]`, 65.18 fF against the macro's 64 fF, at the fast and typical corners (slow corner clean). Tile 1 is keyer-s0's tile, which 3s does not touch; the hybrid's own run (49876896326) and master's (49951376913), same config, had none, so this is placement. The net carries 33.6 fF of extracted wire and six loads, two of them `buf_8` from the placement repair. After the post-route repair (D-068) the check on global-route parasitics had no cap violation, so the 30% margin (target 44.8 fF) was not reached by the estimate; detailed routing then made it 65.2.
+
+**Decision.** The post-route repair's cap margin goes to 40% (target 38.4 fF), the value D-053 chose for the post-placement repair after the same kind of entry on the single-tile design. s3s is hardened again with it; that run is the merge evidence.
+
+**Rejected.**
+- Merging with the entry: the merge rule says 0 cap (D-071, D-083).
+- A shorter wire limit (`DESIGN_REPAIR_MAX_WIRE_LENGTH` 150 -> 100): it buffers every net over 100 um in both repairs, about a thousand more buffers at 76% utilisation, against one net 1.8% over.
+- Rerunning unchanged and hoping placement moves: no reason the next placement is better, and a run costs 2.5 h.
+
+**Cost.** Some more buffers on macro outputs whose global-route estimate falls between 38.4 and 44.8 fF; the run reports the count.
+
+## D-090 2026-12-17 Claude, under D-086 (repair settings may change with an entry): `GRT_DESIGN_REPAIR_MAX_CAP_PCT` 40 -> 60 on s3s, replacing D-089
+
+**What happened.** gds 49979816546 (s3s, b34caea, D-089's 40%) came out the same as 49951739578 (30%), down to the slack: setup +8.956 / +6.807 / +2.789 ns, LVS 0, precheck and gl_test green, and the same one max-cap violation, `tile1.u_tile.u_imem.u_sram/A_DOUT[9]` at 67.84 fF (fast) and 65.18 fF (typical) against 64. The post-GRT repair (step 42) printed "2 capacitance violations" instead of 1 but inserted the same 1,349 buffers in 1,279 nets; the netlist after it was unchanged.
+
+**What the probe found.** `rsz_probe` (a workflow of ours, `.github/workflows/rsz_probe.yaml` and `scripts/rsz_probe.tcl`; run 50022713100) reran `OpenROAD.RepairDesignPostGRT` on the run's own state and config, reporting the net on each corner:
+- The net's loads came from the post-CTS timing repair (step 38), which upsized two placement buffers from `buf_1` to `buf_8`; nothing after it changed the net. On global-route parasitics it carries 19.6 fF of wire and 53.9 fF in all at the fast corner; detailed routing made the wire about 33.5 fF (67.84 fF in all).
+- `repair_design -cap_margin 40` left the net as it was. `-cap_margin 60` put a `buf_2` (`max_cap34352`) in front of the two `buf_8` and two of the gates: 35.1 fF in all at the fast corner. The pass found 5 cap violations and inserted 151 buffers on top of the 40% pass.
+- So D-089's reason was wrong. The estimate (53.9 fF) was above the 30% target (44.8 fF) and the 40% target (38.4 fF); what kept the net unrepaired is how OpenROAD applies the margin, which the log does not show. I take the measured behaviour, not a formula.
+
+**Decision.** `GRT_DESIGN_REPAIR_MAX_CAP_PCT` 60. s3s is hardened again; that run is the merge evidence, if it passes. D-089's 40 is superseded.
+
+**Rejected.**
+- The post-placement margin (`DESIGN_REPAIR_MAX_CAP_PCT`, D-053): at that step the two loads were still `buf_1`; the `buf_8` come later, from the timing repair.
+- A second post-GRT repair after the post-GRT timing repair (a `substituting_steps` entry): the timing repair after step 42 did not touch the net in either run, so the existing step at 60 covers it with no change to the flow.
+- A smaller post-CTS setup margin (D-051's 5 ns, which is why the timing repair upsizes so widely): it changes every path in the design to fix one net.
+- A tighter design-wide `MAX_CAPACITANCE_CONSTRAINT`: it applies to every driver.
+- Merging with the violation: the merge rule says 0 cap.
+
+**Cost.** In the probe, about 150 more buffers than at 40%; the run reports the count and the utilisation.

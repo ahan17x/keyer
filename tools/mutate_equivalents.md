@@ -64,6 +64,8 @@ the proof in their note.
 | `host-fee88032` | `keyer_host.v`, reset of the write pulses | `cap_buf_we` resets to 1 | miter, 17 s | same, for `cap_base` and `cap_len` |
 | `top-84d630fd` | `tt_um_ahan17x_keyer.v`, `fetch_ok` | `if (!rst_n)` -> `if (1'b0)`: `fetch_ok` is not reset | miter, 16 s | `fetch_ok` is read only as `running & fetch_ok` (the core's `run_ok`); `running` is 0 in cycle 0 after any reset and can first be 1 in a cycle after a RUN write, by which time `fetch_ok` has been reloaded from the port use of the cycle before |
 | `top-30498627` | `tt_um_ahan17x_keyer.v`, `fetch_ok` | `fetch_ok` resets to 1 | miter, 17 s | same: the only cycle with the reset value is cycle 0, in which no thread is running (SEMANTICS 2.1's invalid fetch in cycle 0 is never needed by a running thread) |
+| `tile-2ff3e14f` | `keyer_tile.v`, `fetch_ok` | `if (!rst_n)` -> `if (1'b0)`: `fetch_ok` is not reset | miter, 13 s (2026-12-17) | `top-84d630fd` after `fetch_ok` moved into the tile (D-062): the same register, read the same way |
+| `tile-d5288eec` | `keyer_tile.v`, `fetch_ok` | `fetch_ok` resets to 1 | miter, 13 s (2026-12-17) | `top-30498627` after the move: the reset value exists only in cycle 0, when no thread runs |
 
 ## Full campaign of 2026-10-05, core, pin unit, capture and replay, program memory
 

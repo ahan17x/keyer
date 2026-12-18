@@ -16,6 +16,10 @@
 #   rt_nrzi/rt_manch  T1-T3: transmitter -> pads -> synchroniser -> receiver
 #                delivers the bytes, then the CRC bytes, then a good verdict.
 #                BMC (abc bmc3).
+#   spi          P1-P8 of ser_spi_props.sv: mode 3, the SPI master (15.8): the
+#                pins it writes, SCK toggles and rests at cpol, the abort, 16 SCK
+#                writes per byte, MOSI at every sampling edge, MISO from the pad
+#                into rx_hold. All inputs free. Unbounded (abc pdr).
 #   *_cover      non-vacuity traces (smtbmc z3).
 [tasks]
 stuff
@@ -28,6 +32,8 @@ stuff_cover
 crc_cover
 crc_any_cover
 rt_cover
+spi
+spi_cover
 
 [options]
 stuff: mode prove
@@ -40,6 +46,9 @@ stuff_cover: mode cover
 crc_cover: mode cover
 crc_any_cover: mode cover
 rt_cover: mode cover
+spi: mode prove
+spi_cover: mode cover
+spi: aigsmt z3
 stuff: aigsmt z3
 crc_any: aigsmt z3
 crc16: aigsmt z3
@@ -56,6 +65,7 @@ stuff_cover: depth 40
 crc_cover: depth 88
 crc_any_cover: depth 40
 rt_cover: depth 100
+spi_cover: depth 40
 
 [engines]
 stuff: abc pdr
@@ -68,6 +78,8 @@ stuff_cover: smtbmc z3
 crc_cover: smtbmc z3
 crc_any_cover: smtbmc z3
 rt_cover: smtbmc z3
+spi: abc pdr
+spi_cover: smtbmc z3
 
 [script]
 read_verilog -formal keyer_ser.v
@@ -77,6 +89,7 @@ read_verilog -formal -sv ser_stuff_props.sv
 read_verilog -formal -sv ser_crcind_props.sv
 read_verilog -formal -sv ser_crc_props.sv
 read_verilog -formal -sv ser_rt_props.sv
+read_verilog -formal -sv ser_spi_props.sv
 # CRC-16 (USB): NRZI or Manchester, stuffing on or off; CRC-32 (Ethernet):
 # either mode, no stuffing (crc_any covers CRC-32 with stuffing)
 crc16: chparam -set N 2 -set C32 0 -set MODE 0 -set STUFF 2 ser_crc_props
@@ -95,6 +108,8 @@ crc_cover: prep -top ser_crc_props
 rt_nrzi: prep -top ser_rt_props
 rt_manch: prep -top ser_rt_props
 rt_cover: prep -top ser_rt_props
+spi: prep -top ser_spi_props
+spi_cover: prep -top ser_spi_props
 
 [files]
 ../src/keyer_ser.v
@@ -103,4 +118,5 @@ ser_stuff_props.sv
 ser_crcind_props.sv
 ser_crc_props.sv
 ser_rt_props.sv
+ser_spi_props.sv
 ser_crc_ref.vh

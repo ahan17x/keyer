@@ -112,7 +112,7 @@ FORMAL = {
 # The sby tasks a mutant runs, when not all of the file's tasks (None: all).
 # formal/ser.sby's cover tasks only show the proofs are not vacuous; a
 # mutant needs only the proofs.
-FORMAL_TASKS = {"ser": ["stuff", "crc_any", "crc16", "crc32", "rt_nrzi", "rt_manch"]}
+FORMAL_TASKS = {"ser": ["stuff", "crc_any", "spi", "crc16", "crc32", "rt_nrzi", "rt_manch"]}
 
 # Signals wider than one bit that are still enables, strobes, selects or
 # resets (one-bit signals all get the stuck-at mutants).
@@ -1104,7 +1104,12 @@ def cmd_prove_equivalents(args):
         want = [i for i in args.only.split(",")]
     else:
         want = sorted(i for i, r in rows.items() if r["status"] == "survived" and i in doc)
-    mutants = {m["id"]: m for m in all_mutants(DEFAULT_FILES)}
+    # every file a campaign may mutate, not only the default list: keyer_tile.v
+    # (inside the reset miter) and the files passed to `run` by name (BUGS 124)
+    files = list(DEFAULT_FILES) + sorted({r["file"] for r in rows.values() if r.get("file")} - set(DEFAULT_FILES))
+    if "keyer_tile.v" not in files:
+        files.append("keyer_tile.v")
+    mutants = {m["id"]: m for m in all_mutants(files)}
     missing = [i for i in want if i not in mutants]
     if missing:
         print("not a mutant of the present sources (the line changed?): " + " ".join(missing))

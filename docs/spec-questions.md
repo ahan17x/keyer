@@ -944,3 +944,81 @@ it proves what D-085's "keyer_tile at MEM_WORDS 256" was to prove.
 append-only): "The top gains `MEM512`; tile k is `keyer_tile` (512 words)
 or `keyer_s0_tile` (256 words) as bit k says, both at `tileK.u_tile`.
 `keyer_tile` is unchanged." SEMANTICS 19 needs no change.
+
+## 2026-12-16 (golden model, SEMANTICS 0.11 section 15.8: serializer mode 3)
+
+Written from SEMANTICS 15 (15.1 to 15.8), 5.2, 5.3 and DECISIONS D-087;
+`src/` and `formal/` were not opened. Model: `tools/keyersim.py`
+(`_ser_spi_tx`, `_ser_spi_miso`); tests: `tools/test_ser_spi.py`.
+
+### Q43. Section 17's lineage constraint does not exclude mode 3
+
+17 says a 0.7 tile is cycle-identical to keyer-s0's tile under constraints
+1 to 4. From 0.11 a `SERCFG` with `cfg[1:0] = 3` makes the 512-word tile an
+SPI master (15.8) while keyer-s0's tile treats mode 3 as off, so a program
+inside 1 to 4 that selects mode 3 drives SCK on one and nothing on the
+other (`test_outside_the_constraint_mode_3_differs` in
+`tools/test_lineage.py`). **Chosen in the tests:** `fw/spi_ser_master.s`
+(the only firmware using mode 3) is left out of
+`test_firmware_runs_identically_on_0_6_1_and_0_7` by name (`MODE3_FW`); the
+model is unaffected. **Proposed wording**, a fifth constraint in 17: "5.
+**No `SERCFG` selects mode 3** (`rs[1:0] = 3`): 0.11 made it the SPI master
+of 15.8, which 0.6.1 treats as off." The 0.7-to-0.6.1 equivalence proof in
+`formal/` (if it covers the serializer) needs the same assumption. Section
+19's 256-word tile is keyer-s0's and has no mode 3, so 19 needs no change.
+
+### Q44. `rx_pipe`: the tick's `<= 2` and the every-cycle decrement in one cycle
+
+15.8 writes `rx_pipe <= 2` in a symbol tick with `rx_pend(c) = 1`, and
+`rx_pipe <= rx_pipe - 1` in every cycle with `rx_pipe(c) != 0`, without
+saying which wins when both apply. At T = 1 they meet at every bit: the
+tick that hands bit i + 1's `rx_pend` to the pipe is the cycle in which bit
+i's capture (`rx_pipe(c) = 1`) is taken. (At T >= 2 they never meet.)
+**Chosen in the model:** in that cycle the capture is taken (it reads
+`rx_pipe(c) = 1`) and `rx_pipe <= 2` stands. It is the only reading under
+which 15.8's "every bit sent gives exactly one capture" holds at T = 1 (the
+other loses every second bit), and in hardware it is a priority mux
+(`tick & rx_pend ? 2 : rx_pipe - (rx_pipe != 0)`). `test_ser_spi.py`
+checks it at T = 1 in all four modes (every capture time and every
+received byte). **Proposed wording** after "In every cycle in which
+`rx_pipe(c) != 0`: `rx_pipe <= rx_pipe - 1`": "(a tick's `rx_pipe <= 2` of
+the same cycle takes precedence; the capture of `rx_pipe(c) = 1` is still
+taken)".
+
+### Q45. Section 13 does not list `rx_pend` and `rx_pipe`
+
+13's `u_ser` row names the state of 15.1 only; 15.8's two new registers are
+missing, so the lockstep harness would not compare them. **Chosen in the
+model:** `ser.rx_pend` and `ser.rx_pipe` exist (reset by `rst_n` and
+`SERCFG`), but `Serializer.FIELDS`, the model's copy of 13's row, is
+unchanged; the two are in `Serializer.FIELDS_3S`. `tools/test_lineage.py`
+compares `FIELDS` with the 0.6.1 model, which has no such registers.
+**Proposed:** add `.rx_pend .rx_pipe` to 13's `u_ser` row (the RTL keeps
+those names) and `SER_STATE` in `test/keyer_tb.py`.
+
+### Q46. Editorial points in 15 after 15.8 (no behaviour question)
+
+- 15.2's `SERCFG` row says "(m is 1 or 2 there: the transmitter leaves IDLE
+  only at a symbol tick ...)"; from 0.11 m is 1, 2 or 3, and 15.1's
+  `idle(m, p, n)` lists m = 1 and 2 only (15.8 defines `idle(3, p, n)`).
+  The model writes `idle(3)` = `write(P, cpol, 1)` with `cpol` of `cfg(c)`.
+- Read literally, rule 3's "otherwise `tx_state <= TAIL`" leaves `tx_n` at
+  7, through rule 4 and in IDLE until the next start sets it to 0; rule 1
+  writes neither `tx_c` nor `tx_app`. The model does exactly that; the RTL
+  must too, as the lockstep compares `tx_n`, `tx_c` and `tx_app`.
+- 15.8's status paragraph lists bits 3, 4, 5, 6, 8 and 9 as 0 in mode 3;
+  bit 10 (`rx_drop`) is 0 as well (only a frame start of 15.5 sets it, and
+  `SERCFG` clears it).
+- "about 2 T - 1 cycles" from the shift edge on the pad to the sample: in
+  the model, a slave that changes MISO d cycles after it sees its shift
+  edge on the pad is read right for d <= 2 T - 1 and one bit late for
+  d = 2 T (`test_slave_delay_limit`: T = 1, 2 and 5), consistent with
+  "T >= 2 leaves at least three cycles".
+
+**Q43 to Q46 resolved (2026-12-16, D-087's author):** all four proposals
+adopted in SEMANTICS 0.11. Q43: constraint 5 in section 17. Q44: the
+precedence in 15.8's MISO paragraph. Q45: `rx_pend` and `rx_pipe` in 13's
+`u_ser` row. Q46: 15.2's "m is 1, 2 or 3", the "no rule writes a register
+it does not name" paragraph after 15.8's rule 4, and bit 10 among the bits
+that stay 0. The 0.7-to-0.6.1 lineage proof (`formal/lineage/`) gains
+constraint 5 as an assumption with the RTL of 3s.

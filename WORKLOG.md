@@ -1203,6 +1203,56 @@ source was not opened (the harness uses its attributes `tile_miso`,
 - **Stage 1 at N = 3:** 49792973030 failed detailed placement after the hold repair (65.6% to 75.5%). D-082 runs A (`s1`, 49810209715) and B (`s1-b`, 49810215431) are running.
 - **Next:** merge master into stage 1's passing variant for 512 x 3 with crossbar v2; prepare the hybrid in parallel.
 
+## 2026-12-16: serializer mode 3 RTL, the SPI master (SEMANTICS 0.11 section 15.8, D-087, branch s3s-rtl)
+
+RTL subagent, from SEMANTICS 15.1 to 15.8, 5.2, 5.3, 13, 17 and D-087,
+spec-questions Q43 to Q46; the golden model and its tests were not opened.
+
+- `src/keyer_ser.v`: mode 3 in the 512-word tile's engine. New registers
+  `rx_pend` and `rx_pipe` (a 2-bit shift register: a tick with `rx_pend`
+  loads 2, otherwise it shifts, so 2, 1, 0; the capture is `rx_pipe[0]`,
+  the same-cycle precedence of Q44). The start and the data-bit step are
+  shared with modes 1 and 2 (`tx_sh`, `tx_n`, `tx_half` as the SCK phase,
+  `tx_state` IDLE/DATA/TAIL); the MISO capture shares the receiver's byte
+  completion (`rx_sh`, `rx_n`, `rx_hold`, `rx_valid`, `rx_ovr`). MISO is
+  `level[14:11]` (pin 11 + k through the existing synchroniser, new port
+  `miso_lv`). Registers 15.8 does not name are not written (Q46: `tx_n`
+  stays 7 to the next start). Abort: `idle(3)` = SCK to the old cpol.
+- Pin port: new `pin_sel` / `ser_sel` ({N, P}) so a write names SCK, MOSI
+  or both; `keyer_pins` masks the pair with it (2'b11 for modes 1 and 2).
+  Order of 5.3 and od_mask' unchanged. keyer-s0's tile (formal/legacy_s0)
+  untouched.
+- Modes 0 to 2 unchanged: an abc pdr miter of the new `keyer_ser` against
+  HEAD's, every input free but no SERCFG of mode 3, proves every output
+  and every register equal from reset (pin_sel = 2'b11, rx_pend = rx_pipe
+  = 0). The area-trimmed final version is proved equal to the first
+  straightforward one in all modes (every output and register).
+- Formal: new `ser.sby spi` (`ser_spi_props.sv`, P1 to P8: pins, SCK
+  toggles, SCK at cpol when idle and after an abort, 16 SCK writes per byte,
+  MOSI at each sampling edge, MISO from the pad to rx_hold, no frame status)
+  proved by abc pdr in about 1 min, and `spi_cover`. One-line bugs in the
+  abort's SCK level, the rx_pipe precedence and MOSI's next bit each fail
+  it. `stuff` and `crc_any` now assume no SERCFG of mode 3 (their monitor
+  decodes line-coded frames). `pins.sby` drives `ser_sel` freely.
+  `tools/mutate.py` runs `spi` for keyer_ser mutants.
+- Lineage (`formal/lineage/gen.py`): A7 = SEMANTICS 17.5 (no SERCFG of
+  mode 3), helpers cfg != mode 3 and rx_pend = rx_pipe = 0, the two
+  registers 0.7-only. bmc 24 and prove pass (369 s, 124 s). Without A7 the
+  induction fails on `u_ser.rx_valid`, and tb.v's 0.6.1 comparison stops
+  fw/spi_ser_master.s at the first MOSI write (LINEAGE-MISMATCH).
+- cocotb: `make` 98, 95 passed, 3 skipped (as before); SER_STATE has
+  rx_pend and rx_pipe. test_ser passed at HEAD too (11 of 11) with the RTL
+  lacking mode 3: its random scenarios give no mode-3 traffic (0 busy
+  cycles over 10 further seeds). A lockstep run outside the repo (random
+  two-thread programs with mostly mode-3 SERCFGs, random MISO, 12 seeds x
+  20,000 cycles: about 174,000 mode-3 busy cycles, 38,000 captures, 1,600
+  bytes; fw/spi_ser_master.s at T = 1, 2, 3) passes; such a test is not in
+  the suite yet.
+- Area (IHP typ, per-module flow of synth/run_sram.ys): keyer_ser 1,063 to
+  1,203 cells (+140), 15,162 to 16,733 um2 (+1,571), flops 129 to 133
+  (rx_pend, rx_pipe, and rx_sh[0], which modes 1 and 2 never read);
+  keyer_pins +9 cells. Whole design at N = 2: 341,879 to 343,746 um2
+  (+1,867, +0.55%), 3,403 to 3,411 flops.
 ## 2026-12-16, session 11 continued (D-086: the hybrid, 512 x 3 once more, 3s)
 
 - **D-086 (Ahan):**
@@ -1256,3 +1306,20 @@ source was not opened (the harness uses its attributes `tile_miso`,
 - **Question 2 for Ahan:** the stale head before the first push, default: unspecified, said in the next SEMANTICS revision.
 - **Merged:** master into s1h (the fw session's catalogue orders 6-11; pytest 1130 passed, 2 skipped), then s1h to master, tagged keyer-s1.
 - **Next:** s3s (check_all green with BUGS 121) to gds as the next evidence run, sharing runners only with master's gds; on 12-20 the FACTORY tally.
+
+## 2026-12-17, session 11 continued: stage 3s merged as keyer-s3
+
+- **gds 49951739578 (s3s, cbbde4f) and 49979816546 (b34caea, D-089's cap margin 40) both fail the merge rule** on one max-cap violation, tile 1's `A_DOUT[9]` (65.2 fF typical, 67.8 fF fast, against the SRAM's 64 fF). D-089 changed nothing; the second run matched the first to the picosecond.
+- **rsz_probe** (`.github/workflows/rsz_probe.yaml`, `scripts/rsz_probe.tcl`, our own): reruns `OpenROAD.RepairDesignPostGRT` on a gds run's saved state with a probe script mounted over the step's. Run 50022713100: the net's loads are two `buf_8` upsized in step 38; the global-route estimate (19.6 fF of wire) is 1.7x short of extraction; `repair_design` leaves the net at margin 40 and inserts a `buf_2` at 60 (35.1 fF). BUGS 125: the probe's first two runs.
+- **D-090:** `GRT_DESIGN_REPAIR_MAX_CAP_PCT` 60. D-090 guessed about 150 more buffers; the run added 8 (18,866 timing-repair buffers against 18,858).
+- **gds 50024157234 (s3s, 7e22f29): passes the merge rule.**
+  - Setup +9.039 / +6.915 / +2.660 ns (fast / typ / slow), hold 0 violations; slew, cap and fanout 0; LVS 0, antenna 0, routing DRC 0; 65 illegal overlaps as before.
+  - Utilisation 76.4%; gds 2 h 34; precheck and gl_test green. No other hardening run shared its runners.
+  - Magic 50057454443: 116,528 markers, all inside the three macro boxes (57,929, 29,302, 29,297).
+  - pdn_check 50057459476: 27 OBS shorts on 18 rectangles with no Metal4, 0 problems; worst IR drop VGND 0.343 mV, VPWR 0.637 mV; the broken grid refused. The run list gains it and the hybrid's 49876896326.
+- **Mutation 49979880579 on keyer_ser, keyer_pins, keyer_tile:** 888 mutants, 865 killed, 23 equivalent, 0 survivors.
+  - `tile-2ff3e14f` and `tile-d5288eec` (`fetch_ok`'s reset, from stage 1) were proved equivalent by the reset-sequence miter after BUGS 124 (prove-equivalents could not see `keyer_tile.v` mutants).
+  - The two serializer formal timeouts, `ser-dfd965b3` and `ser-8872db12`, were rerun locally with a 14,000 s timeout: both equivalent (module-level proof, 26 min each).
+- **Merged:** master (the fw session's catalogue orders 33-42: fw, tools/judges and docs, no `src/`) into s3s; pytest tools 1739 passed, 2 skipped; cocotb 100 tests, 97 pass, 3 skip; pushed as f570790.
+- **Not merged to master yet.** The push of s3s to master was rejected: the fw session had pushed tier 2 (34 commits, no `src/`). A second merge of master into s3s conflicted in `tools/test_lineage.py` (both firmware exclusions kept; test_lineage 94 passed), but the full suite could not finish before Ahan paused the session (one shard at 28% after 15 min, with the fw session's suite running alongside), so the merge commit was undone, unpushed. HANDOFF "Resume here" has the exact steps.
+- **Next:** finish the keyer-s3 merge; on 2026-12-20, read docs/FACTORY.md's tally to pick 3a, 3b or 3c (D-086 4).

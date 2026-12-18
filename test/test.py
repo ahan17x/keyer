@@ -96,9 +96,12 @@ class EdgeLog:
 async def start(dut, period_ns=20):
     cocotb.start_soon(Clock(dut.clk, period_ns, unit="ns").start())
     pads = Pads(dut)
-    if hasattr(dut, "lineage_on"):          # every test starts inside SEMANTICS 17
-        dut.lineage_on.value = 1
     await reset(dut, pads)
+    # every test starts inside SEMANTICS 17; turned on only after the reset,
+    # which makes both tiles' pads equal again after a test that left the
+    # constraint (BUGS 119)
+    if hasattr(dut, "lineage_on"):
+        dut.lineage_on.value = 1
     return pads
 
 

@@ -1,6 +1,6 @@
 # Keyer semantics: the cycle-exact contract
 
-Version 0.10, 2026-12-16 (0.10, after 0.9: DECISIONS D-083, D-085: section 19, program memory per tile: `MEM512` gives each tile 512 words (0.7) or 256 (the 0.6.1 tile of keyer-s0, exactly). 0.9: DECISIONS D-083: 0.7 and 0.8 together, stage 1 on top of keyer-s2; sections 17 and 18 unchanged, and where 18.4 says keyer-s0's pads it is read under the lineage constraint of section 17. 0.8: DECISIONS D-071 stage 2, D-073: section 18, crossbar v2: pass-through with XOR (PASS, 0x74) and internal loopback (LOOP, 0x75); front-end version 2; tiles unchanged. 0.7: DECISIONS D-071 stage 1, D-072: program memory 512 words per tile; PC, LR, `JMPR`, branch targets, IMEM_ADDR and the capture and replay bases, lengths and counts are 9 bits; the host registers keep their old bytes and gain a byte for bit 8; ISA version 4; section 17 states the lineage constraint. 0.6.1: DECISIONS D-070: 10.1 states MISO in the cycle that acts on CS_n high, for every tile and the front end. 0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
+Version 0.11, 2026-12-16 (0.11: DECISIONS D-083, D-087: stage 3s, serializer mode 3 is an SPI master (15.8), in the 512-word tile only (section 19). 0.10, after 0.9: DECISIONS D-083, D-085: section 19, program memory per tile: `MEM512` gives each tile 512 words (0.7) or 256 (the 0.6.1 tile of keyer-s0, exactly). 0.9: DECISIONS D-083: 0.7 and 0.8 together, stage 1 on top of keyer-s2; sections 17 and 18 unchanged, and where 18.4 says keyer-s0's pads it is read under the lineage constraint of section 17. 0.8: DECISIONS D-071 stage 2, D-073: section 18, crossbar v2: pass-through with XOR (PASS, 0x74) and internal loopback (LOOP, 0x75); front-end version 2; tiles unchanged. 0.7: DECISIONS D-071 stage 1, D-072: program memory 512 words per tile; PC, LR, `JMPR`, branch targets, IMEM_ADDR and the capture and replay bases, lengths and counts are 9 bits; the host registers keep their old bytes and gain a byte for bit 8; ISA version 4; section 17 states the lineage constraint. 0.6.1: DECISIONS D-070: 10.1 states MISO in the cycle that acts on CS_n high, for every tile and the front end. 0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
 (`tools/keyersim.py`) and the RTL (`src/`). Where it disagrees with
 `docs/isa.md`, this document wins; `docs/isa.md` is the programmer's
 reference and is kept consistent with it. The encodings are in
@@ -547,7 +547,7 @@ exposes the matching attributes.
 | `u_cr.cap_armed .cap_trig .cap_done .cap_ovf .cap_last .cap_prev .cap_dt .cap_n .cap_w .q_count` | `cr.cap_armed` and so on, same names | capture engine state (14) |
 | `u_cr.rep_active .rep_done .rep_under .rep_k .rep_f .rep_dt .pf_count` | `cr.rep_active` and so on | replay engine state (14) |
 | `u_cr.cap_group .cap_mask .cap_tpat .cap_tmask .cap_base .cap_len .rep_group .rep_mask .rep_base .rep_len` | `cr.cap_group` and so on | configuration (14) |
-| `u_ser.cfg .owner .tx_hold .tx_hold_c .tx_full .tx_state .tx_sh .tx_c .tx_app .tx_n .tx_half .tx_bit .tx_ones .tx_line .crc_m .crc5 .rx_state .rx_sh .rx_n .rx_ones .rx_psym .rx_last .rx_cnt .rx_w .rx_first .rx_hold .rx_valid .rx_end .rx_ovr .rx_serr .rx_ferr .rx_c5ok .rx_cok .rx_drop` | `ser.cfg` and so on, same names | serializer state (15.1) |
+| `u_ser.cfg .owner .tx_hold .tx_hold_c .tx_full .tx_state .tx_sh .tx_c .tx_app .tx_n .tx_half .tx_bit .tx_ones .tx_line .crc_m .crc5 .rx_state .rx_sh .rx_n .rx_ones .rx_psym .rx_last .rx_cnt .rx_w .rx_first .rx_hold .rx_valid .rx_end .rx_ovr .rx_serr .rx_ferr .rx_c5ok .rx_cok .rx_drop .rx_pend .rx_pipe` | `ser.cfg` and so on, same names | serializer state (15.1, 15.8) |
 
 Golden model API (`tools/keyersim.py`), used by `tools/test_*.py` and
 `test/`: `Machine(trace=False)` with attributes `imem` (512 ints),
@@ -720,13 +720,15 @@ and reset to 0 by `rst_n`; a host soft reset of a thread, a host RUN write,
 ### 15.1 State and definitions
 
 Configuration `cfg[7:0]` (written by `SERCFG`): `mode = cfg[1:0]` (1 NRZI,
-2 Manchester; 0 and 3 are **off**), `stuff = cfg[2]`, `crc32 = cfg[3]`,
-`rxen = cfg[4]`, `rxskip = cfg[5]`, `k = cfg[7:6]`. `owner` (1 bit) is the
+2 Manchester, 3 SPI master (15.8, from 0.11; **off** before); 0 is
+**off**), `stuff = cfg[2]`, `crc32 = cfg[3]`, `rxen = cfg[4]`,
+`rxskip = cfg[5]`, `k = cfg[7:6]`. In mode 3 bits 2, 3 and 5 are read as
+`cpol`, `cpha` and `msb` instead (15.8). `owner` (1 bit) is the
 thread that committed the last `SERCFG`.
 
 - **Pins.** `P = 2k`, `N = 2k + 1` (pins `uio[2k]`, `uio[2k+1]`).
 - **Symbol period.** `T(c) = period[owner](c)`, the owner's timer period
-  (section 6). Cycle c is a **symbol tick** iff mode is 1 or 2,
+  (section 6). Cycle c is a **symbol tick** iff mode is 1, 2 or 3,
   `period[owner](c) != 0` and `prescale[owner](c) = 0`: the cycles at whose
   end the owner's `NOW` increments, were no `SETT` or soft reset to
   intervene. The definition uses only the registered values during c.
@@ -776,7 +778,7 @@ and their effects are registered at its end.
 
 | Instruction | Completes iff | Effect on completion |
 |---|---|---|
-| `SERCFG rs` | always | `cfg <= rs[7:0]`; `owner <= ` the executing thread; every other register of 15.1 `<= 0`, except `rx_sh <= 0xFF`, `rx_w <= 1`, and `rx_last` (15.1). If `tx_state(c) != IDLE` the `SERCFG` is an **abort** and also writes `idle(m, P, N)` with m, P and N from `cfg(c)`, the configuration it replaces (m is 1 or 2 there: the transmitter leaves IDLE only at a symbol tick, and `SERCFG` returns it to IDLE); otherwise the pin registers are not changed. |
+| `SERCFG rs` | always | `cfg <= rs[7:0]`; `owner <= ` the executing thread; every other register of 15.1 `<= 0`, except `rx_sh <= 0xFF`, `rx_w <= 1`, and `rx_last` (15.1). If `tx_state(c) != IDLE` the `SERCFG` is an **abort** and also writes `idle(m, P, N)` with m, P and N from `cfg(c)`, the configuration it replaces (m is 1, 2 or 3 there: the transmitter leaves IDLE only at a symbol tick, and `SERCFG` returns it to IDLE; `idle(3, p, n)` is in 15.8); otherwise the pin registers are not changed. |
 | `SERTX rs` | `tx_full(c) = 0` | `tx_hold <= rs[7:0]`; `tx_hold_c <= 0`; `tx_full <= 1` |
 | `SERTXC rs` | `tx_full(c) = 0` | the same with `tx_hold_c <= 1` |
 | `SERI n`, `SERIC n` | `tx_full(c) = 0` | `SERTX`, `SERTXC` with the byte n of the instruction word |
@@ -870,7 +872,9 @@ symbol periods.
 ### 15.4 Receiver: when it runs
 
 The receiver **runs** in cycle c iff mode is 1 or 2, `rxen = 1` and
-`tx_state(c) = IDLE`. In a cycle in which it does not run: `rx_state <=
+`tx_state(c) = IDLE`. In mode 3 it never runs and 15.4 to 15.6 do not
+apply at all; 15.8 alone writes the receive registers. In a cycle of
+mode 0, 1 or 2 in which it does not run: `rx_state <=
 HUNT`, `rx_sh <= 0xFF`, `rx_n <= 0`, `rx_ones <= 0`, `rx_psym <= 0`,
 `rx_cnt <= 0`, `rx_w <= 1`, `rx_first <= 0`; the other receive registers
 (`rx_hold`, `rx_valid`, `rx_end`, the error and CRC verdict flags) keep
@@ -978,6 +982,113 @@ is the receive overrun across frames: set only by a frame start that
 discards an untaken byte or frame end (15.5), cleared only by a read of the
 status word (15.2) and by `SERCFG`; a frame start does not clear it, and it
 keeps its value while the receiver does not run.
+
+### 15.8 Mode 3: SPI master (stage 3s, DECISIONS D-083, D-087)
+
+Mode 3 makes the engine an SPI master: one shift count sends a byte on
+MOSI and receives one from MISO at the same time. The engine has no chip
+select: CS_n is an ordinary pin that firmware drives. CRC, stuffing, the
+receiver of 15.4 to 15.6 and the tail of 15.3 rule 6 are not used.
+
+- **Pins.** SCK is `P = 2k` and MOSI is `N = 2k + 1` (`uio[2k]`,
+  `uio[2k+1]`), both driven. MISO is the input pin `M = 11 + k`
+  (`ui[3 + k]`; firmware pins 11 to 14).
+- **Configuration.** `cpol = cfg[2]` is SCK's idle level. `cpha = cfg[3]`:
+  with 0 the first SCK edge of a bit (the **leading** edge) is the
+  sampling edge, and with 1 the second (the **trailing** edge) is.
+  `msb = cfg[5]`: with 1 bytes go out and come in most significant bit
+  first; with 0, least significant first. `rxen = cfg[4]`: with 1
+  received bytes are kept (`rx_hold`, `rx_valid`, `rx_ovr`); with 0 they
+  are not.
+- **Bit order.** `out(sh) = msb ? sh[7] : sh[0]`, and
+  `next(sh) = msb ? {sh[6:0], 0} : {0, sh[7:1]}`.
+- **Extra state:** `rx_pend` (a sampling edge was written at the previous
+  tick) and `rx_pipe[1:0]` (a MISO capture is due 2 or 1 cycles from now).
+  Both are reset to 0 by `rst_n` and by `SERCFG`.
+
+**Transmitter, mode 3.** It acts only at a symbol tick c, on the state
+during c. Exactly the first rule that applies is carried out:
+
+1. **Start.** `tx_state = IDLE` and `tx_full = 1`:
+   - `tx_sh <= tx_hold`; `tx_full <= 0`; `tx_state <= DATA`; `tx_n <= 0`;
+     `tx_half <= 0`;
+   - if `cpha = 0`: `write(N, out(tx_hold), 1)`.
+
+   SCK is not written: it is at `cpol` from the last frame (or from
+   firmware, before the first).
+2. **Leading edge.** `tx_state = DATA` and `tx_half = 0`:
+   - `write(P, ~cpol, 1)`; `tx_half <= 1`;
+   - if `cpha = 1`: `write(N, out(tx_sh), 1)`;
+   - if `cpha = 0`: `rx_pend <= 1`.
+3. **Trailing edge.** `tx_state = DATA` and `tx_half = 1`:
+   - `write(P, cpol, 1)`; `tx_half <= 0`;
+   - if `cpha = 1`: `rx_pend <= 1`;
+   - if `tx_n = 7`, the byte is done:
+     - if `tx_full = 1`: `tx_sh <= tx_hold`; `tx_full <= 0`; `tx_n <= 0`;
+       and if `cpha = 0`, `write(N, out(tx_hold), 1)`;
+     - otherwise `tx_state <= TAIL`.
+   - Otherwise: `tx_sh <= next(tx_sh)`; `tx_n <= tx_n + 1`; and if
+     `cpha = 0`, `write(N, out(next(tx_sh)), 1)`.
+4. **End.** `tx_state = TAIL`: `tx_state <= IDLE`. No pin is written.
+
+No rule writes a register it does not name: `tx_n` stays 7 from rule 3's
+last byte through rule 4 and IDLE until the next start, and `tx_c`,
+`tx_app`, `tx_ones`, `tx_line`, `tx_bit` and `crc_m` are not written in
+mode 3 (spec-questions Q46).
+
+`SERTXC` and `SERIC` act as `SERTX` and `SERI` in mode 3: the CRC mark is
+stored and never read.
+
+**MISO.** In every symbol tick c of mode 3 with `rx_pend(c) = 1`,
+whatever rule 1 to 4 applies, `rx_pend <= 0` (unless that tick's own rule
+sets it again) and `rx_pipe <= 2`. In every cycle in which
+`rx_pipe(c) != 0`: `rx_pipe <= rx_pipe - 1` (a same-cycle tick's
+`rx_pipe <= 2` takes precedence, and the capture below is still taken;
+at T = 1 the two meet at every bit, spec-questions Q44), and if
+`rx_pipe(c) = 1` a bit `d = level(c)[M]` is taken:
+- `v = msb ? {rx_sh[6:0], d} : {d, rx_sh[7:1]}`; `rx_sh <= v`;
+- if `rx_n = 7`: `rx_n <= 0`, and if `rxen = 1`, the byte v is complete:
+  if `rx_valid(c) = 1`, `rx_ovr <= 1` and v is lost; otherwise
+  `rx_hold <= v` and `rx_valid <= 1`;
+- otherwise `rx_n <= rx_n + 1`.
+
+`rx_sh` and `rx_n` are not cleared at a frame's start (only `SERCFG`
+clears them): every bit sent gives exactly one capture, so the count stays
+byte-aligned. At T = 1 with `cpha = 1`, the last capture of a frame can
+fall after the next frame's start tick, and it still lands in the right
+byte.
+
+So bit i of a byte is the MISO pad as it was in the cycle of the symbol
+tick after the one that wrote bit i's sampling edge, since
+`level(c) = pad(c - 2)` (5.2). That is the tick that writes the next shift
+edge, so the sample is the last pad value before that edge reaches the
+pin, whichever `cpha`. The last bit's capture with `cpha = 1` falls at
+rule 4's tick, the frame's last.
+
+**Timing.**
+- An SCK half period is T cycles, so SCK is clk / (2 T): 30 MHz at T = 1
+  and 60 MHz.
+- A byte takes 16 ticks; back-to-back bytes have no gap when the next
+  `SERTX` completes before the byte's last trailing edge.
+- MISO for bit i has from the slave's shift edge on the pad to the sample,
+  about 2 T - 1 cycles, less the slave's clock-to-out and the pad round
+  trip (about 10 ns, FACTS C24, an estimate).
+- T = 1 therefore needs a slave whose clock-to-out plus the pad round trip
+  is under one cycle. T >= 2 leaves at least three cycles.
+- The engine raises no `rx_end` in mode 3: firmware knows how many bytes
+  it sent and reads as many with `SERRX`.
+
+**Abort and idle.**
+- `idle(3, p, n)` is `write(p, cpol, 1)`, with `cpol` from the
+  configuration being replaced (`cfg(c)`). MOSI is not written. An abort
+  (`SERCFG` while `tx_state != IDLE`) therefore leaves SCK at its idle
+  level.
+- Every frame ends with SCK at `cpol` (rule 3 writes it last). Firmware
+  drives SCK to `cpol` once before the first frame, and raises CS_n after
+  `SERWT` completes, which is after rule 4's tick.
+
+**Status word (15.7).** Bit 1 is `tx_state != IDLE`; bits 2 (`rx_valid`)
+and 7 (`rx_ovr`) apply; bits 3, 4, 5, 6, 8, 9 and 10 stay 0 in mode 3.
 
 ## 16. Keyer-N: several tiles, a host front end and a pin crossbar (DECISIONS D-062)
 
@@ -1112,8 +1223,10 @@ samples it (10.2), under this constraint:
    tell the two apart). PC0/PC1 and IMEM_ADDR reads need no constraint:
    their second byte is bit 8, which is 0 under 1 and 2, as 0.6.1's 0 was.
 4. **Captures record at most 255 entries** (implied by 2).
+5. **No `SERCFG` selects mode 3** (`rs[1:0] = 3`): from 0.11 it is the SPI
+   master of 15.8, which 0.6.1 treats as off (spec-questions Q43, D-087).
 
-Under 1 to 4 every word address the 0.6.1 tile forms is below 256, so bit 8
+Under 1 to 5 every word address the 0.6.1 tile forms is below 256, so bit 8
 of every widened register is 0 throughout, and the two tiles' states
 correspond bit for bit.
 
