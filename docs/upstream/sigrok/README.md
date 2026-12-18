@@ -31,6 +31,7 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | [avr_isp.md](avr_isp.md) | `avr_isp` | crash (KeyError on a vendor code other than 1Eh/00h; its own warning unreachable) | `avr_isp-sig-1e.vcd`, `avr_isp-sig-ff.vcd` |
 | [ltc26x7.md](ltc26x7.md) | `ltc26x7` | hang (general call, any address 00h-0Fh); KeyError on a reserved command | `ltc26x7-write.vcd`, `ltc26x7-general-call.vcd`, `ltc26x7-reserved.vcd` |
 | [jtag_stm32.md](jtag_stm32.md) | `jtag_stm32` | valid write mis-decoded (ABORT read from TDO, wrong bit, always warns) | `jtag_stm32-abort.vcd`, `jtag_stm32-bypass.vcd` |
+| [adxl345.md](adxl345.md) | `adxl345` | valid reads mis-decoded (an axis value from another axis's or transaction's low byte) | `adxl345-burst.vcd`, `adxl345-x0-then-y1.vcd` |
 
 Checked and not drafted, because no valid frame reaches the defect
 (`docs/FACTORY_LOG.md`, worklog of 2026-12-18): `st25r39xx_spi`'s
