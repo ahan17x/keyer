@@ -16,6 +16,7 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | [output-logic.md](output-logic.md) | `pca9571`, `tca6408a` | cannot start on libsigrokdecode 0.5.3 (FB-015) | `pca9571-write.vcd` |
 | [xfp.md](xfp.md) | `xfp` | crash (any non-zero AUX threshold) | `xfp-aux-zero.vcd`, `xfp-aux-set.vcd` |
 | [nrf905.md](nrf905.md) | `nrf905` | crash (command with no data byte); label RW_PW for RX_PW | `nrf905-empty-payload.vcd`, `nrf905-rx-pw.vcd` |
+| [enc28j60.md](enc28j60.md) | `enc28j60` | missing warning (em dash against hyphen) | `enc28j60-unimplemented.vcd` |
 
 Candidates not yet reproduced or not yet written: `docs/FACTORY.md`,
 Questions and Upstream.
