@@ -4283,6 +4283,45 @@ Nothing used by the sheet or the judge is unverified. The bench facts (pins
 of F-007, the analyser's 1 MS/s, the RTL's 3,000 cycles per second) come
 from the repository and the brief, not from outside sources.
 
+## Tier 2 order T50: `spiflash` (Macronix MX25L1605D SPI flash over spi)
+
+Fetched with plain curl into `fetch/` on 2026-12-17. Page numbers are PDF
+pages (the `pdftotext -layout` copies `fetch/mx.txt` and `fetch/w25.txt`
+were made from the PDFs for searching).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT50.1 | Macronix MX25L1605D / MX25L3205D / MX25L6405D datasheet, REV. 1.5, Apr. 29, 2009 (P/N PM1290). The decoder's own reference (`spiflash/__init__.py`: `.../$File/MX25L1605D-3205D-6405D-1.5.pdf`) did not connect (www.macronix.com port 80 refused) and the Internet Archive has no copy of that URL; this is the Archive's unmodified copy (`id_`, 2013-10-12) of the same library's MX25L1605D v1.5 file, whose pages carry all three part numbers and the same revision. | http://web.archive.org/web/20131012153959id_/http://www.macronix.com/QuickPlace/hq/PageLibrary4825740B00298A3B.nsf/h_Index/3F21BAC2E121E17848257639003A3146/$File/MX25L1605D,%203V,%2016Mb,%20v1.5.pdf | 2f3568c123158d4e | fetched 2026-12-17 |
+| SKT50.2 | Winbond W25Q80DV/DQ datasheet, revision H (a chip of the decoder's `chips` table, `winbond_w25q80dv`) | https://www.winbond.com/resource-files/w25q80dv%20dl_revh_10022015.pdf | f82eb5b993d59510 | fetched 2026-12-17 |
+| SKT50.3 | sigrok decoders `spi` and `spiflash` at the pinned commit 71f4514 (`~/.cache/keyer-sigrok/71f4514/`), read, not fetched: the decoder behaviour (stacking, annotation texts, options) | (pinned, scripts/sigrok_decoders.sh) | - | pinned |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT50.1 | The chip's SPI is mode 0 (CPOL 0, CPHA 0) or mode 3; the task uses mode 0 | TASK.md wire; judge `STACK` (cpol=0, cpha=0) | SKT50.1 p.1 | "Serial Peripheral Interface compatible -- Mode 0 and Mode 3" | verified |
+| KT50.2 | The chip latches SI (MOSI) on the SCK rising edge and shifts SO (MISO) out on the falling edge | TASK.md wire; `FlashModel` | SKT50.1 p.17 | "Input data is latched on the rising edge of Serial Clock(SCLK)" | verified |
+| KT50.3 | In mode 0 SCK is low at the falling and the rising edge of CS# | TASK.md rule T1; `timing_problems` (SCK high only inside a frame) | SKT50.2 p.11 | "the CLK signal is normally low on the falling and rising edges of /CS" | verified |
+| KT50.4 | For WREN, PP and the other write commands CS# must rise at a byte boundary, or the command is rejected | TASK.md rule T2 (whole bytes); `FlashModel`, `timing_problems` | SKT50.1 p.17 | "the CS# must go high exactly at the byte boundary" | verified |
+| KT50.5 | WREN is the one byte 06h in a CS# frame of its own; it must precede every PP (it sets WEL; PP completion clears WEL) | TASK.md sequence; `FlashModel`; `mismatch` | SKT50.1 p.9 (table 4), p.18, p.23 | "A Write Enable (WREN) instruction must execute to set the Write Enable Latch" | verified |
+| KT50.6 | PP is 02h, a 3-byte address (A23 first), then at least one data byte, then CS# high | TASK.md sequence; `FlashModel`; `mismatch` | SKT50.1 p.9, p.23 | "sending PP instruction code→ 3-byte address on SI→ at least 1-byte" | verified |
+| KT50.7 | PP data past the end of a 256-byte page wraps to the start of the same page | `messages()` keeps every message inside one page; `FlashModel` | SKT50.1 p.23 | "programmed from the start address if the same page" | verified |
+| KT50.8 | After PP's CS# rise the chip programs for tPP (typ. 1.4 ms, max 5 ms) with WIP = 1, then WIP = 0 and WEL = 0 | TASK.md (poll, do not wait a fixed time); `FlashModel` (shorter busy times, 8 to 120 us) | SKT50.1 p.23, p.32 | "WIP sets 1 during the tPP timing, and sets 0 when Page Program Cycle is completed" | verified |
+| KT50.9 | RDSR is 05h; the status byte follows and repeats while SCK runs; it can be read at any time, even while busy; bit 0 WIP, bit 1 WEL | TASK.md sequence; `FlashModel`; `decoded` | SKT50.1 p.9, p.19 | "The Read Status Register can be read at any time" | verified |
+| KT50.10 | READ is 03h and a 3-byte address; data bytes follow on SO, the address incrementing, until CS# rises | TASK.md sequence; `FlashModel` | SKT50.1 p.9, p.21 | "sending READ instruction code→ 3-byte address on SI→ data out on SO" | verified |
+| KT50.11 | While a program cycle runs the chip ignores every instruction but RDSR | TASK.md sequence; `FlashModel.errors` | SKT50.2 p.13 (SKT50.1 p.17 says memory access is "neglected") | "the device will ignore further instructions except for the Read Status Register" | verified |
+| KT50.12 | SCK for READ is 10 kHz to 33 MHz; for WREN, RDSR, PP 10 kHz to 66/86 MHz (MX25L1605D; the W25Q80DV allows D.C.) | TASK.md rate (1 MHz) and rule T4 (period at most 100 us) | SKT50.1 p.31 | "Clock Frequency for READ instructions 10KHz 33 MHz" | verified |
+| KT50.13 | SCK high time and low time are each at least 13 ns at fR | TASK.md rule T3 (far above: HALF - 1 cycles) | SKT50.1 p.31 | "fR=33MHz 13 ns" (tCH, tCL rows) | verified |
+| KT50.14 | tSLCH (CS# fall to first SCK rise) >= 5 ns; tCHSH (last SCK rise to CS# rise) >= 5 ns; tDVCH (MOSI setup) >= 2 ns; tCHDX (MOSI hold) >= 5 ns; tSHSL (CS# high between commands) >= 40 ns | TASK.md rules T3, T5, T6 (the judge asks for more, in HALF, for the 1 MS/s bench recording) | SKT50.1 p.31 | "tSHSL tCSH CS# Deselect Time 40 ns" | verified |
+| KT50.15 | The chip's SO is valid at most 8 ns (16 Mb part) after SCK falls (tCLQV) | report.md: why Keyer is the master, not the chip | SKT50.1 p.31 | "Clock Low to Output Valid ... 8 ns" | verified |
+| KT50.16 | Instruction, address and data bits go MSB first | TASK.md wire; judge `STACK` (msb-first) | SKT50.2 p.18 | "sampled on the rising edge of clock with most significant bit (MSB) first" | verified |
+| KT50.17 | Erased memory reads 1 (FFh); PP programs bits to 0 | `FlashModel` (memory starts FFh, PP ANDs) | SKT50.1 p.22, p.23 | "The Page Program (PP) instruction is for programming the memory to be "0"" | verified |
+| KT50.18 | The MX25L1605D holds 2,097,152 bytes, addresses 000000h to 1FFFFFh | `messages()` addresses; `FlashModel` | SKT50.1 p.2, p.10 | "configured as 2,097,152 x 8 internally" | verified |
+| KT50.19 | `spiflash` stacks on `spi` (inputs `spi`); it shows PP as "Page program (addr 0x..., n bytes): ..", READ as "Read data (...)", WREN and RDSR by name, the RDSR status decoded on its Bits row, and puts warnings on its Warnings row; `spi` puts "CS# was deasserted during this data word!" on its Other row | judge `decoded`, `mismatch` | SKT50.3 (`spiflash/pd.py`, `spi/pd.py`) | "self.putc([idx, ['%s (addr 0x%06x, %d bytes): %s'" | pinned decoder |
+| KT50.20 | The bench analyser records at 1 MS/s, so the bench SCK is at most 250 kHz | `rtl_case` (SCK_HZ = 250 kHz at 50 MHz) | the task brief (catalogue rule, not an outside fact) | - | brief |
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain
