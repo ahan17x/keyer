@@ -4520,6 +4520,59 @@ and analog.com refuses a plain curl. Nothing below depends on it.
 | KT54.21 | Decoder ds2408: after F5h the first byte gets no annotation; each later byte is "PIO sample: 0xNN" | TASK decoder notes; judge expected() | SKT54.4 ds2408/pd.py | "if 2 == len(self.bytes): self.ss = ss" | verified (code read and tried) |
 | KT54.22 | Decoder onewire_network: Read ROM and Match ROM take 64 bits, least significant first, shown as "ROM: 0x%016x"; Skip ROM goes straight to data; every transport byte is "Data: 0xNN" | judge expected() | SKT54.4 onewire_network/pd.py | "0xcc: ['Skip ROM'                  , 'TRANSPORT' ]," | verified |
 
+## Tier 2 order T55: `pan1321` (Panasonic PAN1321 over uart)
+
+Every source below was fetched with a plain curl on 2026-12-17 into `fetch/`.
+www.panasonic.com answers a plain curl with 403 for both PDFs the decoder's
+wiki page names, so the Internet Archive's unmodified copies (`id_` URLs) were
+used. The PAN1321 data sheet (`Panasonic_PAN1321_Datasheet.pdf`) has no PDF
+snapshot in the archive (only a "temporarily unavailable" HTML page), so it was
+not obtained; the PAN1321 User's Manual (SKT55.2) covers what was needed from it.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT55.1 | Infineon eBMU (PMB 8753/2) SPP-AT User's Manual, Rev. 5.0, 2011-09-05: the PAN13x1 AT command set | https://web.archive.org/web/20130221204720id_/http://panasonic.com/industrial/includes/pdf/Panasonic_PAN13x1_AT_Command_Set.pdf (original: https://www.panasonic.com/industrial/includes/pdf/Panasonic_PAN13x1_AT_Command_Set.pdf, 403) | 2d77ad29d1e35c1c | fetched 2026-12-17 |
+| SKT55.2 | Panasonic PAN1321-SPP (ENW89811K4CF) User's Manual, Hardware Description, Rev. 3.1, 2011-01-18 | https://web.archive.org/web/20130221220007id_/http://panasonic.com/industrial/includes/pdf/Users_Manual_PAN1321_V22.xx_Rev3.1.pdf (named in SKT55.4) | 360d69ba2d020c7e | fetched 2026-12-17 |
+| SKT55.3 | Bluetooth SIG, Specification of the Bluetooth System v5.0, Vol 4 Part A (UART Transport Layer, "H4") | https://web.archive.org/web/20220618135527id_/https://www.bluetooth.org/DocMan/handlers/DownloadDoc.ashx?doc_id=421043&_g | 7571adf6421f5817 | fetched 2026-12-17 |
+| SKT55.4 | sigrok-dumps `uart/panasonic_pan1321/README` (the decoder's reference captures) | https://raw.githubusercontent.com/sigrokproject/sigrok-dumps/master/uart/panasonic_pan1321/README | fb6f1b2caa6954ca | fetched 2026-12-17 |
+| SKT55.5 | sigrok wiki, Protocol decoder:pan1321 (oldid 10719) | https://sigrok.org/wiki/Protocol_decoder:Pan1321 | 2689b624079328b2 | fetched 2026-12-17 |
+| SKT55.6 | the pinned decoders `pan1321/pd.py` and `uart/pd.py`, libsigrokdecode at 71f4514 (`~/.cache/keyer-sigrok/71f4514/`) | local pinned copy (not fetched) | pan1321 2f622251f9ad7407, uart 67655f53162c531b | read 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT55.1 | The PAN1321's UART runs at 115200 baud by default. | TASK.md rate; judge `BAUD` | SKT55.2 §3.1.1.1 | "The default baud rate is 115200 Baud." | verified |
+| KT55.2 | At the 115200 setting the module's real rate is 115044 baud (-0.14 %). | TASK.md; judge `MODULE_BAUD` (the model's reply rate) | SKT55.2 Table 2 | "115200 115044 -0.14" | verified |
+| KT55.3 | The PAN1321 UART is H4 compatible; RTS and CTS are its hardware flow control. | TASK.md pins (flow control not wired); report.md | SKT55.2 §3.1.1 | "compatible with standard UART H4 (4-wire)" | verified |
+| KT55.4 | H4 (HCI UART transport): 8 data bits, no parity, 1 stop bit, RTS/CTS. | TASK.md framing; judge timing (stop bit) | SKT55.3 Vol 4 Part A §3, Table 3.1 | "Number of data bits: 8 ... no parity ... 1 stop bit" | verified |
+| KT55.5 | The decoder's reference capture of a PAN1321 host is 115200 baud, 8n1. | TASK.md framing | SKT55.4 | "sends the init commands at 115200 baud, with 8n1 settings" | verified |
+| KT55.6 | An AT command is `AT+<command>=<parameters separated by ','>` then carriage return, line feed. | TASK.md command; judge `command()` | SKT55.1 §4.1.1 | "AT+<command>=<parameter 1 (if required)>,<parameter 2 (if required)>" | verified |
+| KT55.7 | `AT+JSDA=<length>,<data>` sends data; length is 3 decimal characters, 001 to the MTU, e.g. `AT+JSDA=010,1234567890`. | TASK.md command; judge `command()`, `rtl_case` message | SKT55.1 §4.1, §4.2 | "length parameter (3 characters / DEC base)"; "Value range: 001 to max .MTU size" | verified |
+| KT55.8 | The module sends `ROK` at start-up (and after AT+JRES). | TASK.md sequence; judge model | SKT55.1 §4.3, §4.2 | "ROK Start up response" | verified |
+| KT55.9 | The module answers AT+JSDA with `OK` once the packet is sent; the host waits for it before the next packet. | TASK.md ordering rule; judge `timing_problems` | SKT55.1 §4.7 | "The host shall wait for the acknowledgement before sending a new packet." | verified |
+| KT55.10 | The host waits for a command to be terminated before sending a new one. | TASK.md ordering rule | SKT55.1 §4 | "The host shall wait for a command to be terminated before sending a new one." | verified |
+| KT55.11 | `ERR=-2` means the command is not allowed now, e.g. send data when not connected. | TASK.md replies; judge `replies()` | SKT55.1 §4.1.2.1.2 | "ERR = -2; Command not allowed at present execution status" | verified |
+| KT55.12 | The module does not distinguish upper and lower case (the decoder does: it needs `AT+JSDA`). | TASK.md (upper case required) | SKT55.1 §4.1; SKT55.6 | "eBMU does not distinguish between upper and lower cases." | verified |
+| KT55.13 | JSDA data may be any byte value (binary). The decoder's comment says so; the manual says all host data is ASCII. | TASK.md data; judge `messages()` | SKT55.6 pan1321/pd.py (comment); against: SKT55.1 §4.1 | "Data can be ASCII or binary values (l bytes total)." | unverified |
+| KT55.14 | The SPP MTU is at least 16 bytes (the judge's longest message). The manual says only that it is negotiated at connection. | TASK.md message length | SKT55.1 §4.2 (no value given) | "Maximum number of bytes for each packet is reported at connection confirmation" | unverified |
+| KT55.15 | The decoder reads the host's commands on channel `tx` and the module's replies on `rx`, one line per CR LF; `ROK` is "Init", `OK` is "ACK", `ERR=x` is "ERR = x", JSDA is "Send n = hex bytes"; a ',' in JSDA data makes it raise. | TASK.md judge; judge `expected_texts`, `FORBIDDEN` | SKT55.6 pan1321/pd.py | "l, d = s[s.find('=') + 1:].split(',')" | verified |
+| KT55.16 | UART lines idle high; a frame starts with a falling edge (start bit 0), LSB first by default. | TASK.md idle level | SKT55.6 uart/pd.py | "The startbit must be 0." | verified |
+| KT55.17 | Commands and responses always end with `\r\n`; default rate 115200. | TASK.md command | SKT55.5 | "Commands and responses always end with \r\n." | verified |
+
+### Judge choices (not facts)
+
+- The model sends ROK 50 us after the run starts (a real module needs longer
+  to boot; no figure was found) and each reply 100 to 300 us after the end of
+  the command's LF (the real delay is the over-the-air transmission; no figure).
+- TX bit edges within max(2 cycles, 1 % of a bit) of the nominal grid: no source
+  gives the module's receive tolerance; the module itself is 0.14 % off.
+- TX high within 10 us of the start; a command no earlier than 9 bit times
+  (115044 baud) after the start edge of the LF that ends the reply before it.
+- The third command gets `ERR=-2` (KT55.11) so a reply other than OK is seen.
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain
