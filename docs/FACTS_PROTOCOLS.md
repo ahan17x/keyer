@@ -4184,6 +4184,53 @@ entry (KT46.17) exactly.
 
 No fact used by the sheet or the judge is unverified.
 
+## Tier 2 order T48: `jtag_stm32` (STM32F10x JTAG scan chain over jtag)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT48.1 | ST RM0008 Rev 21, STM32F101xx-F107xx reference manual (chapter 31, Debug support); the decoder's own reference (CD00171190), whose old URL timed out | https://www.st.com/resource/en/reference_manual/rm0008-stm32f101xx-stm32f102xx-stm32f103xx-stm32f105xx-and-stm32f107xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf | 4c1b8ac2729c | fetched 2026-12-17 |
+| SKT48.2 | TI SSYA002C, IEEE Std 1149.1 (JTAG) Testability Primer; the `jtag` decoder's own reference | https://www.ti.com/lit/an/ssya002c/ssya002c.pdf | e8a4812e8388 | fetched 2026-12-17 |
+| SKT48.3 | Arm IHI 0031C, Arm Debug Interface Architecture Specification ADIv5.0 to ADIv5.2 (Internet Archive copy, 2020-10-09) | http://web.archive.org/web/20201009091259id_/https://static.docs.arm.com/ihi0031/c/IHI0031C_debug_interface_as.pdf | 614846b51a5c | fetched 2026-12-17 |
+| SKT48.4 | ST STM32F103x8/xB datasheet (searched for a JTAG timing table; it has none) | https://www.st.com/resource/en/datasheet/stm32f103c8.pdf | 1e54ce18e6c3 | fetched 2026-12-17 |
+| SKT48.5 | Archive copy of the decoder's Arm reference (infocenter ddi0413c Chdjibcg); it serves a Cortex-M1 TRM page instead, not used | http://web.archive.org/web/20200619033353id_/http://infocenter.arm.com/help/topic/com.arm.doc.ddi0413c/Chdjibcg.html | d9dbac159f89 | fetched 2026-12-17 |
+| SKT48.6 | sigrok decoders `jtag/pd.py` and `jtag_stm32/pd.py` at the pinned commit 71f4514 (local cache) | ~/.cache/keyer-sigrok/71f4514/ | 5fa87fb0368a / 593894c777b2 | read 2026-12-17 |
+
+The IEEE 1149.1 standard itself is sold by IEEE and was not fetched.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT48.1 | TMS and TDI are sampled on the rising edge of TCK; TDO changes on the falling edge | TASK rules 3 and 4; judge `tap_model`, `timing_faults` | SKT48.2 p. 3-5 | "TMS and TDI are sampled on the rising edge of TCK, while TDO changes" | verified |
+| KT48.2 | TAP state diagram (16 states); the value beside each transition is TMS at the rising TCK edge | TASK host interface; judge `NEXT` | SKT48.2 Figure 3-3 | "represents the signal present at TMS at the rising edge of TCK." | verified |
+| KT48.3 | The STM32F10x has two TAPs in series: boundary scan TAP (IR 5 bits) then the Cortex-M3 TAP (IR 4 bits); JTDI enters the boundary scan TAP, JTDO leaves the Cortex-M3 TAP | TASK chain; judge `Chain` | SKT48.1 31.5, Figure 363 | "two serially connected JTAG TAPs, the boundary scan TAP (IR is 5-bit wide)" | verified |
+| KT48.4 | Each IR scan is 9 bits, the unused (boundary scan) TAP gets BYPASS; in BYPASS it adds one bit to each DR scan | TASK IR and DR scans | SKT48.1 31.5 | "for each IR shift, the scan chain contains 9 bits (=5+4)" | verified |
+| KT48.5 | Cortex-M3 TAP IR codes and DR lengths: 1111 BYPASS 1 bit, 1110 IDCODE 32, 1010 DPACC 35, 1011 APACC 35, 1000 ABORT 35 | TASK commands; judge `IR_NAME`, `DR_LEN` | SKT48.1 Table 221 | table cells: "1010 DPACC [35 bits] Debug port access register" | verified |
+| KT48.6 | DPACC/APACC in: bits 34:3 DATA[31:0], 2:1 A[3:2], bit 0 RnW (1 read); out: bits 34:3 DATA, 2:0 ACK, 010 OK/FAULT, 001 WAIT | TASK message and reply formats; judge `expected` | SKT48.1 Table 221; SKT48.3 Table 3-5 | "Bit 0 = RnW = Read request (1) or write request (0)." | verified |
+| KT48.7 | DP registers by A[3:2]: 00 reserved, 01 CTRL/STAT, 10 SELECT, 11 RDBUFF | TASK (what the decoder prints); judge `DP_REG` | SKT48.1 Table 222 | "DP RDBUFF register: Used to allow the debugger to get the final result" | verified |
+| KT48.8 | Test-Logic-Reset selects the IDCODE instruction; five TCKs with TMS high reach it from any state | TASK reset rule; judge `Chain` start state, `timing_faults` | SKT48.3 5.3.2 and 3.2.3; SKT48.2 p. 3-6 | "Send at least 5 SWCLKTCK cycles with SWDIOTMS HIGH ... selects the IDCODE instruction." | verified |
+| KT48.9 | The JTAG-DP loads 0b0001 into its IR at Capture-IR; scan chains shift least significant bit first, TDI into the MSB, the LSB out on TDO | TASK bit order; judge `Chain` | SKT48.3 3.2.3, 3.3.1 | "When the DBGTAPSM goes through the Capture-IR state, 0b0001 is transferred" | verified |
+| KT48.10 | An IR's two least significant captured bits are always 01 (the boundary scan TAP's other three are device-specific; the model uses 000) | judge `Chain` (boundary scan IR capture 00001) | SKT48.2 p. 3-8 | "except for the two least-significant bits, which are always 01" | verified (the 000 is unverified) |
+| KT48.11 | The bypass register is one bit and captures 0 at Capture-DR | TASK BYPASS reply; judge `Chain`, `expected` | SKT48.3 3.4.1 | "In the Capture-DR state, a logic 0 is loaded into this register." | verified |
+| KT48.12 | DPACC/APACC Capture-DR returns the previous transaction's result with ACK; shifted out LSB first, ACK first | TASK reply; judge `Chain.capture` | SKT48.3 3.4.3 | "the first three bits of data shifted out are ACK[2:0]." | verified |
+| KT48.13 | The SWJ-DP accepts a free-running or a gated (stopped) TCK | TASK rate rule (TCK may stop low between scans) | SKT48.3 5.1.2 (SWJ-DP) | "SWJ-DP is compatible with a free-running TCK, or a gated clock" | verified |
+| KT48.14 | The STM32 has an internal pull-down on TCK and pull-ups on TMS and TDI | TASK (TCK idles low) | SKT48.1 31.4.3 | "TCK/SWCLK: Internal pull-down" | verified |
+| KT48.15 | No maximum or minimum TCK frequency for the STM32F10x is given in RM0008 or the STM32F103x8 datasheet; 100 kHz is the judge's choice | TASK rate | SKT48.1, SKT48.4 (searched) | - | unverified (no source states a TCK limit) |
+| KT48.16 | TDO is driven only in Shift-IR and Shift-DR and is high-impedance otherwise | judge `Chain.fall` (TDO reads 1 elsewhere) | IEEE 1149.1, not fetched | - | unverified |
+| KT48.17 | The TDO delay of the STM32F10x after a falling TCK edge | judge `tap_model` uses a quarter TCK period | none found (SKT48.4 has no JTAG timing table) | - | unverified |
+
+### What the decoders do (SKT48.6, read from the pinned code)
+
+| id | behaviour | consequence in TASK.md |
+|---|---|---|
+| KT48.D1 | `jtag` starts in Run-Test/Idle and walks the state diagram on rising TCK edges, reading TMS, TDI and TDO at that sample | changes of TMS/TDI away from the rising edge; reset sequence first |
+| KT48.D2 | It collects a bit on every rising edge from Shift-xR and Exit1-xR and drops the last one at Update-xR | scans go Shift, Exit1, Update: no Pause states |
+| KT48.D3 | `jtag_stm32` reads the IR as 9 bits: bits 3:0 the M3 TAP, bits 8:4 the boundary scan TAP (`BYPASS` only for 11111); a shorter IR scan raises an exception | IR scans exactly 9 bits, boundary scan bits all 1 |
+| KT48.D4 | After an IR scan it decodes one DR scan (BYPASS: TDI bits; IDCODE: TDO, needs 33 bits; DPACC/APACC: TDI then TDO, 36 bits, dropping the last bit) and then ignores DR scans until the next IR scan | one IR scan before every DR scan; DR lengths 33, 36, 8 |
+| KT48.D5 | ABORT reads TDO and warns unless TDO bits 31:1 of a 33-bit scan are 0; with the 36-bit scan the chain needs it always warns | ABORT is not used |
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain

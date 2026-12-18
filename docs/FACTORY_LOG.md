@@ -614,6 +614,22 @@ same kind add less than evidence of a new kind).
   files hold no absolute path); T49's moves when its writer finishes. No
   judge or hand-in was affected: both briefs name only their own folder.
 
+### FB-020 2026-12-18 docs/FACTORY.md: the tier 2 tally counted one judged protocol too many
+
+- **Symptom:** after T47 the status block said "47 of 60 judged (T1 to
+  T45, T47), 46 pass" and after T46 "48 of 60 judged (T1 to T47), 47
+  pass, 0 fail": judged one more than pass plus fail, though T1 to T45
+  plus T47 are 46 protocols.
+- **Root cause:** the session wrote the `pool_line` of T47's commit by
+  hand and added one to the judged count twice; T46's line was written
+  from T47's.
+- **Found by:** the session, writing T48's line (judged, pass and fail
+  did not add up); PROTOCOLS.md had 47 `pass` rows, T1 to T47.
+- **Fix and cover:** T48's line is counted from PROTOCOLS.md (48 rows
+  pass, T1 to T48). From now on the pool line is checked against
+  `grep "^| T[0-9]* |" docs/PROTOCOLS.md` before commit. Only the status
+  line was wrong; the rows and the commits' results stand.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -797,3 +813,4 @@ same kind add less than evidence of a new kind).
 - CI, 03:32 UTC: cancelled the check, faults, test, protocols and sigrok runs on 7ed289c, superseded by 485a8be (which contains the merge).
 - Upstream: `rfm12` draft (A680h Frequency Setting raises IndexError, CED4h Synchron Pattern NameError; both power-on defaults), reproduced with three VCDs. 19 drafts.
 - Upstream: `avr_isp` draft (KeyError on any vendor code but 1Eh and 00h, so its own 'not 0x1e' warning never fires; FFh, a target not answering, stops the decode), reproduced with two VCDs. 20 drafts.
+- Tier 2, T48 `jtag_stm32` (over `jtag`): pass on hand-in 1 (judged 03:32 UTC 2026-12-18, 11 of 11). 125 words, 4 simulator runs, no waiver. Keyer is the JTAG probe of an STM32F10x (boundary-scan TAP, 5-bit IR, then the Cortex-M3 JTAG-DP, 4-bit IR): TCK uo5, TMS uo6, TDI uo7, TDO ui3; TCK 100 kHz (H = CLK_HZ / 200000), every edge on the timer tick; five TMS-high clocks then Run-Test/Idle; per message one 9-bit IR scan and one DR scan (33 bits IDCODE, 36 DPACC/APACC, 8 BYPASS), no Pause; TDO bits to the outbox (4, 5 or 1 bytes). The judge (a model of the chain; random IDCODE, ACK and DATA): `jtag` then `jtag_stm32` commands, IR fields and BYPASS bits exact with no warning; outbox equal to TDO; TCK phases, TMS/TDI H/2 before each rise, the TAP path; broken copy. RTL in lockstep at 20 MHz passes (61 s; `rtl_case` has no model, TDO reads 0, so the TDO side is judged on the model only). Sources: RM0008 Rev 21 ch. 31, TI SSYA002C, Arm IHI 0031C (archive copy). Unverified: the STM32's TCK limits (KT48.15, none published; 100 kHz the judge's choice), TDO high-impedance outside shift (KT48.16), its TDO delay (KT48.17), IR capture bits 4:2 (KT48.10). Doubts: the decoder sets most scan rules (one DR scan per IR scan, 9-bit IR, no Pause); ABORT left out (the decoder warns on any 36-bit ABORT scan).
