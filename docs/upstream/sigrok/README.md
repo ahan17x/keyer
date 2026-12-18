@@ -13,6 +13,7 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | [pjon-truncated-frame.md](pjon-truncated-frame.md) | `pjon` | broken frame accepted | `pjon-whole.vcd`, `pjon-truncated.vcd` |
 | [edid.md](edid.md) | `edid` | valid frame mis-decoded (chromaticity); crash (256-byte read) | `edid-block0.vcd`, `edid-256.vcd` |
 | [ssi32.md](ssi32.md) | `ssi32` | crash (no MISO; SIZE above msgsize - 4) | `ssi32-ctrl.vcd`, `ssi32-mosi-only.vcd`, `ssi32-size61.vcd` |
+| [output-logic.md](output-logic.md) | `pca9571`, `tca6408a` | cannot start on libsigrokdecode 0.5.3 (FB-015) | `pca9571-write.vcd` |
 
 Candidates not yet reproduced or not yet written: `docs/FACTORY.md`,
 Questions and Upstream.

@@ -760,3 +760,4 @@ same kind add less than evidence of a new kind).
 - Fault matrix row T47 `rgb_led_spi` (registered 7ed289c 03:11 UTC, run 03:11): silent, as predicted.
 - Upstream: `edid` draft (green and white chromaticity drop two bits; a 256-byte read raises IndexError), reproduced on 71f4514 with two VCDs.
 - Upstream: `ssi32` draft (TypeError without MISO; IndexError on SIZE 61), reproduced on 71f4514 with three VCDs.
+- Upstream: `pca9571` and `tca6408a` draft (FB-015: OUTPUT_LOGIC missing from the newest release, 0.5.3), reproduced with one VCD.
