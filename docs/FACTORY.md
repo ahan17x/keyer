@@ -50,12 +50,16 @@ Tier 2:   57 of 60 judged (T1 to T57), 57 pass (all on the first hand-in), 0 fai
 Work:     F-011: a. tier 2 to T60; b. fault matrix (docs/faults.md pre-registered first);
           c. BENCH.md runs; d. docs/upstream/ drafts; e. tier 3 as filler; f. from 01-02
           the browser page and docs/JUDGES.md
-Running:  T57 arm_etmv3 judge writer; T58 eeprom93xx judge writer.
+Running:  T60 amulet_ascii judge writer (may finish after this session stopped:
+          check $FACTORY_WORK/t2-60-amulet_ascii/judge before reusing it).
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
-Next:     T57 and T58 writers; T59 mlx90614, T60 amulet_ascii (catalogue.md
-          6.6); a fault-matrix row for each new pass (register, push, run:
-          faults.md 6.5); faults.md section 5 is done (swd, usb_ls_device run;
-          can n/a by rule 2)
+Next:     T58 eeprom93xx (judged 05:25, 11 of 11, 80 words) and T59 mlx90614
+          (judged 05:34, 12 of 12, 79 words) passed on hand-in 1 but are NOT
+          copied in: copy fw/ and tools/judges/, keytiming, RTL run, facts,
+          commit_proto, fault row (eeprom93xx SO uio4; mlx90614 n/a rule 2:
+          the device ACKs on SDA). Then the T60 writer. Suites were running on
+          3a1452f at 05:34 (logs in the session scratchpad, lost if cleared):
+          rerun both, then fast-forward master to the tested commit.
 Master:   keyer-s3 tagged on master (9aa4c80); merged into fw (69a50fb). On the
           merge: pytest tools/ 2613 passed, 94 skipped; cd test && make 97 pass,
           0 fail, 3 skip. Fast-forward master once its check on 9aa4c80 is green
