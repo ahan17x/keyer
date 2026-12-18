@@ -414,7 +414,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `sle44xx` | - | **n/a** | n/a | - | - | I/O is open drain and the reader pulls it (rule 2) |  |
 | `spdif` | spdif | **silent** | silent (seen) | 12218 + 10 | 12218 + 10 (190 entries) | decoded differently, no error annotation: [('spdif-1', 'Info', 'S: 1')] | fail ['no transition at the start of time slot 29 at cycle 12218', 'sent 4b65/7965 7200/ffff 0001/8000, the l… |
 | `spi_master` | mosi | **silent** | silent | 628 + 30 | 628 + 30 (8 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '9A 5C 11 E7'), ('spi-1', 'MOSI data', '11')] | fail sent ['9A', '5C', '31', 'E7'], sigrok read ['9A', '5C', '11', 'E7'] |
-| `spiflash` | mosi | **pending** | silent | - | - | not run yet | |
+| `spiflash` | mosi | **silent** | silent | 4970 + 60 | 4970 + 60 (31 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '02 01 23 40 4B 65 79 65 70 21'), ('spiflash-1', 'Commands', 'Page program (ad… | fail item 1: wanted PP 0x012340 4b6579657221, got PP 0x012340 4b6579657021 |
 | `ssi32` | mosi | **silent** | silent | 43792 + 78 | 43792 + 78 (14 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '69 00 00 00'), ('spi-1', 'MOSI data', '69')] | fail TX row: sent ['> CTRL:0x29, LUN:0x5d, SIZE:0x08, CRC:0x98, DATA:0xe90ce983dad5ff0d', '> ACK:0xe9'], sigr… |
 | `st25r39xx_spi` | mosi | **silent** | silent | 14726 + 240 | 14726 + 240 (33 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '80 A5 DA'), ('st25r39xx_spi-1', 'Data', 'FIFOW: A5 DA')] | fail decoder read [('Write', 1, b'\x80'), ('Read', 63, b'\xea'), ('Cmd', 'CLRFIFO', b''), ('FIFOW', None, b'\… |
 | `st7735` | mosi | **silent** | silent | 16426 + 480 | 16426 + 480 (16 entries) | decoded differently, no error annotation: [('st7735-1', 'Fields', '01')] | fail sent C2A D00 D02 D00 D81 C2C DF8 D00, sigrok read C2A D00 D02 D00 D01 C2C DF8 D00 |
@@ -492,6 +492,7 @@ no warning.
 | before | `jtag_master` | be81fdf (section 5); case 485a8be, 03:28 | 03:29 | silent | silent (one DR bit changed) |
 | T48 | `jtag_stm32` | fdeaf56, 03:35 | 03:35 | silent | masked (no scan sampled the flipped span: the annotations are the same; one change later, silent: a BYPASS bit read as 0) |
 | T49 | `ltc26x7` | 55f9d4e, 03:41 | 03:42 | n/a | n/a (rule 2) |
+| T50 | `spiflash` | 41d2392, 03:59 | 04:00 | silent | silent (one PP data byte changed: 72 read as 70, no warning) |
 
 ### 6.6 The RTL
 
