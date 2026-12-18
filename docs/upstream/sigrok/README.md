@@ -22,7 +22,7 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | [atsha204a.md](atsha204a.md) | `atsha204a` | broken frame accepted (CRC never checked); crash (unknown opcode) | `atsha204a-crc.vcd`, `atsha204a-opcode.vcd` |
 | [sdcard_sd.md](sdcard_sd.md) | `sdcard_sd` | broken frame accepted (CRC7 never checked) | `sdcard_sd-cmd0-crc.vcd` |
 | [am230x.md](am230x.md) | `am230x` | broken frame shown without a warning | `am230x-good.vcd`, `am230x-bad-bit.vcd` |
-| [qi.md](qi.md) | `qi` | checksum errors in the "checksum OK" class | `qi-checksum.vcd` |
+| [qi.md](qi.md) | `qi` | valid packets lost (every even-length packet); crash (PCH 06h, XID 81h); checksum errors in the "checksum OK" class | `qi-checksum.vcd`, `qi-srq-then-ce.vcd`, `qi-xid-then-ce.vcd`, `qi-pch.vcd` |
 | [sdcard_spi.md](sdcard_spi.md) | `sdcard_spi` | crash (CMD55 then CMD0) | `sdcard_spi-acmd41.vcd`, `sdcard_spi-cmd55-cmd0.vcd` |
 | [sigrok-cli-jsontrace.md](sigrok-cli-jsontrace.md) | sigrok-cli (not a decoder) | invalid JSON (quotes, newlines unescaped; FB-010, FB-016) | `nrf24l01-r-status.vcd`, `mxc6225xu-read.vcd` |
 | [jtag.md](jtag.md) | `jtag` | valid scan mis-decoded (one extra bit per Pause) | `jtag-dr8.vcd`, `jtag-dr8-pause.vcd` |
