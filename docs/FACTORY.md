@@ -37,10 +37,12 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-18 02:30 UTC (F-011: T41 committed; docs/faults.md pre-registered)
+Updated:  2026-12-18 03:21 UTC (F-011: keyer-s3 merged into fw; T47 committed; fault matrix
+          results; BENCH 8 written; 12 upstream drafts)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
-          runs pending the bench (BENCH.md 7; F-011 c)
+          runs written in BENCH.md 8.5, pending Ahan at the bench (sle44xx needs the
+          reader side: Questions 3)
 Tier 1:   45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_segment on
           the second); prediction 34 pass. Fails: none
 Tier 2:   47 of 60 judged (T1 to T45, T47), 46 pass (all on the first hand-in), 0 fail; prediction 54 pass (T46 with its writer, T48 with its judge writer)
@@ -48,13 +50,15 @@ Tier 2:   47 of 60 judged (T1 to T45, T47), 46 pass (all on the first hand-in), 
 Work:     F-011: a. tier 2 to T60; b. fault matrix (docs/faults.md pre-registered first);
           c. BENCH.md runs; d. docs/upstream/ drafts; e. tier 3 as filler; f. from 01-02
           the browser page and docs/JUDGES.md
-Running:  T42 edid judge writer; T43 nrf905 blind writer (judge written).
+Running:  T46 eeprom24xx blind writer; T48 jtag_stm32 judge writer.
           FACTORY_WORK=/Users/ahanshah/keyer-factory
-Next:     judge T43's hand-in; T42's writer and T44 ssi32's judge writer; the fault
-          matrix: run tools/faults.py on every row of docs/faults.md section 4, fill
-          section 6, then tools/test_faults.py (CI) and test/test_faults.py (nightly RTL)
-Master:   0dab90f. Not moved until the hardware session tags keyer-s3 on master; then
-          merge master into fw, run the suites, fast-forward (F-008, F-011)
+Next:     judge T46; T48 writer; T49 ltc26x7 judge writer; fault-matrix rows
+          for each new protocol (register, push, run: docs/faults.md 6.5); more
+          upstream drafts (qi, jtag_ejtag, arm_tpiu, sdcard_spi; docs/upstream/sigrok);
+          fault cases for the 9 pre-catalogue firmware (faults.md 5)
+Master:   keyer-s3 tagged on master (9aa4c80); merged into fw (69a50fb). Suites
+          on the merge running; then fast-forward master once its check is green
+          (F-008, F-011 1)
 Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
 Targets:  first five 12-19 (met in sim + RTL); pool attempted 12-30 (met); 70 own
