@@ -493,6 +493,28 @@ Ahan answers):
    `fw/hdcp.s` and its judge move out of the entry and T27 is listed
    as "other".
 
+3. **`sle44xx` on the bench (2026-12-18).** Keyer is the card, so its
+   FPGA run needs the reader's side (RST, CLK and the reader's writes on
+   I/O) on the wire, and the AD3 has no script of it. **Default:** BENCH
+   8.5 lists it as not runnable yet. A later session plays the judge's
+   reader from tiles 1 and 2 (replay through crossbar v2's loopback) on
+   a three-core keyer-s3 build, and heldout.md row 3 stays "FPGA pending"
+   until then. Say if a wired-up second board or the AD3's pattern
+   generator is preferred.
+4. **Serializer mode 3 for blind writers (2026-12-18).** keyer-s3 is on
+   master with the SPI master (SEMANTICS 15.8), but the writer's manual
+   (isa.md, SERIALIZER.md, CAPTURE.md, F-002) does not describe mode 3,
+   and SEMANTICS stays out of the sandbox. **Default:** tier 2's SPI
+   protocols stay bit-banged on any tile; none uses mode 3, so none is
+   tile-0-only. If Ahan wants mode 3 shown, a session writes a manual
+   page for it from SEMANTICS 15.8 (an F- decision; the hardware
+   session's files untouched) and the remaining SPI rows get it, on tile
+   0, with the hardware tag in PROTOCOLS.md.
+5. **Where upstream reports go (2026-12-18).** `docs/upstream/sigrok/`
+   has drafts with captures. `https://sigrok.org/bugzilla/` refused plain
+   curl (403), so no draft names a tracker from a fetched page.
+   **Default:** the drafts say "Ahan chooses"; nothing is posted.
+
 Answered 2026-12-16 (FACTORY_LOG.md F-002 to F-006):
 - What the writer may read: isa.md, SERIALIZER.md and CAPTURE.md (the
   manual). SEMANTICS.md and fw/ stay out.
