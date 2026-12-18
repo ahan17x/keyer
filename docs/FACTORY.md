@@ -50,9 +50,9 @@ Tier 2:   51 of 60 judged (T1 to T51), 51 pass (all on the first hand-in), 0 fai
 Work:     F-011: a. tier 2 to T60; b. fault matrix (docs/faults.md pre-registered first);
           c. BENCH.md runs; d. docs/upstream/ drafts; e. tier 3 as filler; f. from 01-02
           the browser page and docs/JUDGES.md
-Running:  T50 spiflash blind writer; T51 usb_request judge writer.
+Running:  T52 adxl345 judge writer; T53 ltc242x judge writer.
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
-Next:     judge T50; T51 writer; T52 adxl345 onward (catalogue.md 6.6); a
+Next:     T52 and T53 writers; T54 ds2408 onward (catalogue.md 6.6); a
           fault-matrix row for each new pass (register, push, run: faults.md
           6.5); fault cases still to write: can, swd, usb_ls_device (faults.md 5)
 Master:   keyer-s3 tagged on master (9aa4c80); merged into fw (69a50fb). On the
