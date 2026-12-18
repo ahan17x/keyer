@@ -325,7 +325,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `adf435x` | data | **silent** | silent | 14766 + 300 | 14766 + 300 (21 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '08 00 00 C9'), ('adf435x-1', 'Register writes', 'Phase: 0')] | fail word 1: sent ('08 00 80 C9', ('MOD: 25', 'Phase Adjust: Off', 'Phase: 1', 'Prescalar: 8/9', 'Register: 1… |
 | `adns5020` | sdio | **masked** | silent | 7380 + 240 | 7380 + 240 (13 entries) | sigrok's annotations are the same on both copies | pass  |
 | `am230x` | sda | **silent** | caught | 7468 + 54 | 7468 + 54 (58 entries) | decoded differently, no error annotation: [('am230x-1', 'Results', 'Humidity: 50.0 %'), ('am230x-1', 'Bytes', 'Byte: 0xf4')] | fail sigrok read [(b'\x01', None, None, False, False)], expected [(b'\x01\xf4\x80-\xa2', 'Humidity: 50.0 %', … |
-| `arm_itm` | swo | **pending** | silent | - | - | not run yet | |
+| `arm_itm` | swo | **silent** | silent | 26344 + 104 | 26344 + 104 (23 entries) | decoded differently, no error annotation: [('arm_itm-1', 'DWT watchpoints', 'Watchpoint 0: Read data 0xef'), ('uart-1', 'RX data', '85')] | fail sent ['1: "Keyer"', '1: 0xbeef'], sigrok read ['Watchpoint 0: Read data 0xef'] |
 | `arm_tpiu` | swo | **caught** | silent | 26796 + 260 | 26796 + 260 (47 entries) | uart-1 RX warnings: Frame error | fail ['uart-1 RX warnings: Frame error', 'uart-1 RX warnings: Frame error', "sent ['05:4b', '05:65', '22:79',… |
 | `atsha204a` | - | **n/a** | n/a | - | - | SDA is open drain and the device pulls it (rule 2) |  |
 | `aud` | audata0 | **n/a** | n/a | - | - | too fast: unit interval 4 cycles (under 8) |  |
@@ -342,7 +342,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `ds243x` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the device pulls it (rule 2) |  |
 | `ds28ea00` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the device pulls it (rule 2) |  |
 | `dsi` | dsi | **silent** | silent | 8956 + 208 | 8956 + 208 (32 entries) | decoded differently, no error annotation: [('dsi-1', 'Fields', 'Level: 0%'), ('dsi-1', 'Raw data', 'Data: 00')] | fail sent a500ff, sigrok read a5ff |
-| `edid` | - | **pending** | n/a | - | - | not run yet | |
+| `edid` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
 | `em4100` | data | **caught** | caught | 17732 + 256 | 17732 + 256 (53 entries) | em4100-1 Fields: Column parity 4: ERROR | fail ['the transmission from 1092 us does not end with the line going high at the end of a bit', 'no mid-bit … |
 | `em4305` | data | **masked** | caught | 66994 + 24 | 66994 + 24 (190 entries) | sigrok's annotations are the same on both copies | pass  |
 | `enc28j60` | mosi | **silent** | silent | 7814 + 60 | 7814 + 60 (70 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '5F 00'), ('enc28j60-1', 'Fields', 'Data 0x00')] | fail decoded 5 commands (bank selects aside), expected 5; first difference at 1: got [('Write Control Registe… |
@@ -371,7 +371,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `mxc6225xu` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
 | `nes_gamepad` | data | **masked** | silent | 16688 + 720 | 16688 + 720 (13 entries) | sigrok's annotations are the same on both copies | pass  |
 | `nrf24l01` | mosi | **caught** | silent | 31866 + 240 | 31866 + 240 (20 entries) | nrf24l01-1 Warnings: unknown command | fail warning annotations: [('nrf24l01-1', 'Warnings', 'unknown command'), ('nrf24l01-1', 'Warnings', 'excess … |
-| `nrf905` | mosi | **pending** | silent | - | - | not run yet | |
+| `nrf905` | mosi | **silent** | silent | 2890 + 80 | 2890 + 80 (21 entries) | decoded differently, no error annotation: [('nrf905-1', 'Transmitted data', 'Write TX payload.: 0B 59 ')] | fail annotation 6: sigrok shows ('Transmitted data', 'Write TX payload.: 0B 59 '), expected ('Transmitted dat… |
 | `nunchuk` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
 | `onewire_link` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the master pulls it (rule 2) |  |
 | `onewire_network` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the device pulls it (rule 2) |  |
@@ -394,7 +394,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `sipi` | txp | **caught** | caught | 1462 + 12 | 1462 + 12 (31 entries) | sipi-1 Warnings: CRC mismatch | fail warning annotations: [('sipi-1', 'CRC mismatch')] |
 | `sle44xx` | - | **n/a** | n/a | - | - | I/O is open drain and the reader pulls it (rule 2) |  |
 | `spdif` | spdif | **silent** | silent (seen) | 12218 + 10 | 12218 + 10 (190 entries) | decoded differently, no error annotation: [('spdif-1', 'Info', 'S: 1')] | fail ['no transition at the start of time slot 29 at cycle 12218', 'sent 4b65/7965 7200/ffff 0001/8000, the l… |
-| `ssi32` | mosi | **pending** | silent | - | - | not run yet | |
+| `ssi32` | mosi | **silent** | silent | 43792 + 78 | 43792 + 78 (14 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '69 00 00 00'), ('spi-1', 'MOSI data', '69')] | fail TX row: sent ['> CTRL:0x29, LUN:0x5d, SIZE:0x08, CRC:0x98, DATA:0xe90ce983dad5ff0d', '> ACK:0xe9'], sigr… |
 | `st25r39xx_spi` | mosi | **silent** | silent | 14726 + 240 | 14726 + 240 (33 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '80 A5 DA'), ('st25r39xx_spi-1', 'Data', 'FIFOW: A5 DA')] | fail decoder read [('Write', 1, b'\x80'), ('Read', 63, b'\xea'), ('Cmd', 'CLRFIFO', b''), ('FIFOW', None, b'\… |
 | `st7735` | mosi | **silent** | silent | 16426 + 480 | 16426 + 480 (16 entries) | decoded differently, no error annotation: [('st7735-1', 'Fields', '01')] | fail sent C2A D00 D02 D00 D81 C2C DF8 D00, sigrok read C2A D00 D02 D00 D01 C2C DF8 D00 |
 | `stepper_motor` | step | **silent** | silent | 12742 + 120 | 12742 + 120 (13 entries) | decoded differently, no error annotation: [('stepper_motor-1', 'Speeds', '16667 steps/s')] | fail 9 rising STEP edges for 10 steps |
@@ -447,7 +447,16 @@ row the flip moved to the next change of the line, then the next, up to
 | `t55xx` | 7 | masked | 45580 + 32 | sigrok's annotations are the same on both copies |
 | `t55xx` | 8 | masked | 45612 + 32 | sigrok's annotations are the same on both copies |
 
-### 6.5 The RTL
+### 6.5 Rows added after the first run
+
+Tier 2 T42 to T45, predicted and pushed (6d833e3) before they ran
+(2026-12-18 03:12 UTC): all four as predicted. `edid` n/a (rule 2);
+`nrf905`, `ssi32` and `arm_itm` silent. In `arm_itm` the flip turned a
+stimulus packet's header into a DWT watchpoint header: the decoder shows
+"Watchpoint 0: Read data 0xef" in place of the text and the value, with
+no warning.
+
+### 6.6 The RTL
 
 `test/test_faults.py` replays a row's fault run into the three-tile RTL
 (`make NCORES=3`): the model's inputs of every cycle from reset, the
@@ -503,5 +512,5 @@ model on each push that touches the harness or a judge.
   the pinned decoder before a draft goes in `docs/upstream/`.
 - **2026-12-18 03:10 UTC: rows added for tier 2 T42 to T45** (`edid`,
   `nrf905`, `ssi32`, `arm_itm`) with their predictions, committed and
-  pushed before they ran. Their results go in 6.3 and 6.6; 6.1 counts
+  pushed before they ran. Their results go in 6.3 and 6.5; 6.1 counts
   the first 76 only.
