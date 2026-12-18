@@ -4134,3 +4134,12 @@ The Adafruit PDF is Worldsemi's document (logo, footer `http://www.world-semi.co
 | KT47.9 | spi without a CS# channel counts bits from the first sampled clock edge to the end of the recording; mode 0 samples on the rising edge; options cpol, cpha, bitorder, wordsize. | TASK.md decoding, rule 4; judge `STACK` | SKT47.4 | "Sample on rising clock edge" | verified (pinned code) |
 | KT47.10 | rgb_led_spi is meant for WS2801 strings; CLK and MOSI alone suffice. | TASK.md role and pins | SKT47.2 | "it is sufficient to have the CLK and (e.g.) MOSI SPI line available" | verified |
 | KT47.11 | A WS2801 string carries data and clock 6 m at 2 MHz. | report.md only (not a rule) | SKT47.1 p.13 | "transmitted up to 6 meters at 2MHz clock frequency" | verified |
+
+## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
+
+Facts the upstream drafts use beyond the rows above. Fetched with plain
+curl on 2026-12-18.
+
+| Id | Fact | Used in | Source | Quote | Status |
+|---|---|---|---|---|---|
+| UP1 | MCP23017 with IOCON.BANK = 1: port A registers at 00h to 0Ah (IOCON 05h), port B at 10h to 1Ah, IODIRB at 10h (IOCON 15h) | docs/upstream/sigrok/mcp230xx.md | SKT41.1 (fetched again 2026-12-18, the same sha256 `14159c6f…`), Table 3-4 | "TABLE 3-4: CONTROL REGISTER SUMMARY (IOCON.BANK = 1)" ... "IODIRB 10" | verified |
