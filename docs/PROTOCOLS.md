@@ -148,7 +148,7 @@ one.
 | T51 | 58 | `usb_request` | `usb_packet` | pass |  | tools/judges/test_judge_usb_request.py (15 tests; a USB host model on the pair) | 60 and 50 MHz; RTL 60 MHz | 157 / 157 | low speed, 1.5 Mbit/s (40 and 33 cycles a bit) | 5 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T52 | 6 | `adxl345` | `spi` | pass |  | tools/judges/test_judge_adxl345.py (12 tests; a mode-3 SPI master model) | 60 and 50 MHz; RTL 60 MHz | 42 / 42 | SCLK 1 MHz (RTL and bench 250 kHz) | 2 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T53 | 29 | `ltc242x` | `spi` | pass |  | tools/judges/test_judge_ltc242x.py (14 tests; no model: the part drives every line) | 60 and 50 MHz; RTL 1 MHz | 40 / 40 | SCK 38.4 kHz (internal oscillator 307.2 kHz), a frame every 67.5 ms | 9 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
-| T54 | 17 | `ds2408` | `onewire_network` |  |  |  |  |  |  |  |  |  |
+| T54 | 17 | `ds2408` | `onewire_network` | pass |  | tools/judges/test_judge_ds2408.py (9 tests; a 1-Wire master model) | 60 and 50 MHz; RTL 8 MHz | 125 / 125 | 1-Wire standard speed (AN126 timing, 70 us slots) | 1 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T55 | 44 | `pan1321` | `uart` |  |  |  |  |  |  |  |  |  |
 | T56 | 16 | `ds1307` | `i2c` |  |  |  |  |  |  |  |  |  |
 | T57 | 8 | `arm_etmv3` | `uart` |  |  |  |  |  |  |  |  |  |

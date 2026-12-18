@@ -4473,6 +4473,53 @@ interface.
 - The code 0- (SIG 0, EXR 0, 0x00000) is a valid output (KT53.26). The
   decoder prints it as -3.000003V (KT53.31), so the judge does not send it.
 
+## Tier 2 order T54: `ds2408` (Maxim DS2408 over onewire_network)
+
+All sources fetched 2026-12-17 with curl into `fetch/`. A plain curl of
+analog.com failed (HTTP/2 stream reset, no content), so each Analog Devices
+document is the Internet Archive's unmodified copy (`id_` URL) of the
+analog.com URL. The decoders are the pinned copies at commit 71f4514.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT54.1 | Maxim DS2408 data sheet, "1-Wire 8-Channel Addressable Switch" (19-5702), 39 pages | https://web.archive.org/web/20261110012637id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ds2408.pdf | a3ff6f43ff6573a3 (the PDF; the archive served it gzip-encoded, 6ffbab3055eeb5f9 as received) | 2026-12-17 |
+| SKT54.2 | Maxim AN126, "1-Wire Communication Through Software" | https://web.archive.org/web/20261214043420id_/https://www.analog.com/en/resources/technical-articles/1wire-communication-through-software.html | 57ed62be22af5f02 | 2026-12-17 |
+| SKT54.3 | Maxim AN27, "Understanding and Using Cyclic Redundancy Checks with Maxim 1-Wire and iButton Products" | https://web.archive.org/web/20260517143450id_/https://www.analog.com/en/resources/technical-articles/understanding-and-using-cyclic-redundancy-checks-with-maxim-1wire-and-ibutton-products.html | 128eee2df3b537d2 | 2026-12-17 |
+| SKT54.4 | sigrok decoders at 71f4514: `onewire_link/pd.py`, `onewire_network/pd.py`, `ds2408/pd.py` | ~/.cache/keyer-sigrok/71f4514/ | 2ee6b9501aeb015e, b548b598c0bda4e0, fe2d5c5f6bf5c74b | pinned copy, read 2026-12-17 |
+
+Not fetched: the Book of iButton Standards (AN937): no archived copy of
+https://www.analog.com/media/en/technical-documentation/tech-articles/book-of-ibutton-standards.pdf
+and analog.com refuses a plain curl. Nothing below depends on it.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT54.1 | The DS2408 family code is 0x29 | TASK ROM; judge FAMILY | SKT54.1 p.7, Figure 3 | "8-BIT FAMILY CODE (29h)" | verified |
+| KT54.2 | ROM: 8-bit family code, 48-bit serial number, 8-bit CRC of the first 56 bits | TASK ROM; judge rom_bytes | SKT54.1 p.7 | "The next 48 bits are a unique serial number." | verified |
+| KT54.3 | ROM CRC-8: X8+X5+X4+1, register cleared, family code's least significant bit first; sent true (not inverted) | TASK ROM; judge crc8 | SKT54.1 p.8 and p.27 | "The shift register bits are initialized to 0." / "received in the true (noninverted) form" | verified |
+| KT54.4 | ROM bytes on the wire: family code first, CRC last ("read, LSB first") | TASK ROM; judge rom_int | SKT54.3 | "the 8-byte ROM is read, LSB first." | verified |
+| KT54.5 | CRC-8 test vector: family 02, serial 00000001B81C gives CRC A2 | TASK ROM; judge self-check | SKT54.3 Example 2 | "A2 hex = CRC Value for [00000001B81C (Serial Number) + 02 (Family Code)]" | verified |
+| KT54.6 | Each byte goes least significant bit first | TASK line; judge bits() | SKT54.2 Example 3 | "Loop to write each bit in the byte, LS-bit first" | verified |
+| KT54.7 | ROM function commands: Read ROM 33h, Match ROM 55h, Skip ROM CCh | TASK transactions | SKT54.1 p.7, function table | "Read ROM 33h" "Match ROM 55h" "Skip ROM CCh" | verified |
+| KT54.8 | After Match ROM, a device whose ROM differs waits for a reset pulse | TASK transactions | SKT54.1 p.20 | "All slaves that do not match the 64-bit ROM sequence will wait for a reset pulse." | verified |
+| KT54.9 | Channel-Access Read F5h: PIO samples in an endless loop, an inverted CRC16 after 32 bytes, ended by a reset at any time | TASK transactions (n <= 8, so no CRC16) | SKT54.1 p.16 | "After 32 bytes of PIO pin status the DS2408 inserts an inverted CRC16" | verified |
+| KT54.10 | tRSTL (reset low) 480 to 720 us (VPUP > 4.5 V), 660 to 720 us otherwise | judge T_RSTL = 680 us | SKT54.1 p.3 | "Reset-Low Time ... 480 ... 720" (table row) | verified |
+| KT54.11 | tPDH 15 to 60 us; tPDL 60 to 240 us (VPUP > 4.5 V); master samples presence at tMSP 65 to 75 us | TASK presence; judge PDH, PDL, T_PRES_SAMPLE | SKT54.1 p.3 | "Presence-Detect High Time ... 15 ... 60" (table row) | verified |
+| KT54.12 | tW0L 60 to 120 us; tW1L 5 to 15 us; the slave samples a write 15 to 60 us after the fall (tSLS) | TASK write slots | SKT54.1 p.3 | "Write Sample Time ... (Slave Sampling) tSLS ... 15 ... 60" (table row) | verified |
+| KT54.13 | Read slot: master low tRL 5 to 15 us; a 0 from the slave is low 15 to 60 us (tSPD); master samples by tMSR = 15 us | TASK read slots; judge SPD | SKT54.1 p.3 | "Read-0 Low Time (Data From Slave) tSPD ... 15 ... 60" (table row) | verified |
+| KT54.14 | DS2408 tSLOT at least 65 us (incl. tREC); tREC at least 5 us | judge T_SLOT = 70 us | SKT54.1 p.2, p.5 | "tSLOT (incl. tREC) ... 65us" | verified |
+| KT54.15 | tRSTH at least tPDHmax + tPDLmax + tRECmin; 480 us in a mixed network | judge T_RSTH = 500 us | SKT54.1 p.24 | "tRSTH should be extended to a minimum of 480µs at standard speed" | verified |
+| KT54.16 | Every slot starts with the master pulling the line low; to send 0 the slave starts pulling low during tRL; to send 1 it does not hold the line | TASK read slots | SKT54.1 p.25 and p.26 | "when responding with a 0, the DS2408 starts pulling the data line low" | verified |
+| KT54.17 | The bus is open drain, wired-AND | TASK pins | SKT54.1 p.20 | "open drain will produce a wired-AND result" | verified |
+| KT54.18 | AN126 standard-speed master: A 6, B 64, C 60, D 10, E 9, F 55, G 0, H 480, I 70, J 410 us | judge master timing | SKT54.2 Table 2 | "A Standard 6 ... B Standard 64 ... C Standard 60" (table) | verified |
+| KT54.19 | Slave answers a reset: when the line rises it waits tPDH then pulls low for tPDL | TASK presence | SKT54.1 p.24 | "the DS2408 waits for tPDH and then transmits a Presence Pulse" | verified |
+| KT54.20 | Decoder onewire_link: low < 15 us is a 1, < 120 us a 0, >= 480 us a reset, between them an error; next fall >= 60 us after a slot's fall; a fall within 480 us of the reset's release is a warning; presence must fall within 60 us of the release (at exactly 60 us it reads "Presence: false", tried), last 60 to 240 us; under 1 MHz sampling it warns | TASK decoder notes; judge PDH upper bound excluded | SKT54.4 onewire_link/pd.py | "if time < timing['LOWR']['max'][self.overdrive]:" | verified (code read, limits tried on the judge's waveform) |
+| KT54.21 | Decoder ds2408: after F5h the first byte gets no annotation; each later byte is "PIO sample: 0xNN" | TASK decoder notes; judge expected() | SKT54.4 ds2408/pd.py | "if 2 == len(self.bytes): self.ss = ss" | verified (code read and tried) |
+| KT54.22 | Decoder onewire_network: Read ROM and Match ROM take 64 bits, least significant first, shown as "ROM: 0x%016x"; Skip ROM goes straight to data; every transport byte is "Data: 0xNN" | judge expected() | SKT54.4 onewire_network/pd.py | "0xcc: ['Skip ROM'                  , 'TRANSPORT' ]," | verified |
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain
