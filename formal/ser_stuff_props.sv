@@ -59,7 +59,8 @@ module ser_stuff_props (
     input wire [31:0] period,
     input wire [1:0]  tm_tick,
     input wire [7:0]  level,
-    input wire [3:0]  miso_lv
+    input wire [3:0]  miso_lv,
+    input wire        cap_take          // capture group 7 (15.9 c): free
 );
     reg f_init = 1'b1;
     always @(posedge clk) f_init <= 1'b0;
@@ -78,7 +79,7 @@ module ser_stuff_props (
         .pin_valid(pin_valid), .pin_k(pin_k), .pin_drive(pin_drive), .pin_wout(pin_wout),
         .pin_p(pin_p), .pin_n(pin_n),
         .rd_st(rd_st), .rd_rx(rd_rx), .tx_full(tx_full), .tx_idle(tx_idle),
-        .rx_valid(rx_valid), .rx_end(rx_end));
+        .rx_valid(rx_valid), .rx_end(rx_end), .cap_take(cap_take));
 
     wire [7:0] cfg;
     wire       owner, act, ev_bit, bit_b, ev_second, second_ok, ev_end, ev_bad, fresh;

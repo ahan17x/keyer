@@ -51,8 +51,21 @@
  * so the capture needs no mode gate. A mode-3 write names its pins on
  * pin_sel ({N, P}); every write of modes 1 and 2 has pin_sel = 2'b11.
  *
- * Register names and widths are those of SEMANTICS 13 / 15.1 / 15.8: the
- * lockstep harness reads them by name. All are reset to 0 by rst_n only.
+ * Stage 3b (15.9, DECISIONS D-092): mode 2 receives on the input pin
+ * R = 11 + k (miso_lv[k], the pin mode 3 reads as MISO) with its own
+ * previous-level flop rx_lr (rx_lr(c + 1) = level(c)[11 + k] in every cycle,
+ * not touched by SERCFG); mode 1 still reads P and rx_last. The mode-2 reload
+ * after a mid-bit edge is T + (T >> 1) - 2 + (T & 1). Capture and replay
+ * group 7 (keyer_capture) is this engine: byte_done / byte_v / frame_end
+ * report a received byte and the end of a frame from DATA, and cap_take
+ * (capture group 7 armed, no ARM landing) keeps the byte out of rx_hold,
+ * rx_valid and rx_ovr; tx_runout is the transmitter's data running out
+ * (15.3 rule 4 / 15.8 rule 3 with tx_n = 7 and tx_full = 0), the replay's
+ * group-7 underrun. A replay write of the holding register arrives on tx_we
+ * like a SERTX (the tile merges the two; they never meet in one cycle).
+ *
+ * Register names and widths are those of SEMANTICS 13 / 15.1 / 15.8 / 15.9:
+ * the lockstep harness reads them by name. All are reset to 0 by rst_n only.
  * SPDX-License-Identifier: Apache-2.0
  */
 `default_nettype none
@@ -88,7 +101,13 @@ module keyer_ser (
     output reg         tx_full,
     output wire        tx_idle,         // tx_state = IDLE
     output reg         rx_valid,
-    output reg         rx_end
+    output reg         rx_end,
+    // capture and replay group 7 (15.9 c)
+    input  wire        cap_take,        // the capture takes bytes: they do not go to rx_hold
+    output wire        byte_done,       // a byte completes (15.5 rx_n = 7 in DATA; 15.8 with rxen)
+    output wire [7:0]  byte_v,          // the byte v
+    output wire        frame_end,       // end() runs from rx_state = DATA
+    output wire        tx_runout        // the transmitter's data runs out in this cycle
 );
     localparam [1:0] TX_IDLE = 2'd0, TX_DATA = 2'd1, TX_CRC = 2'd2, TX_TAIL = 2'd3;
 
@@ -118,6 +137,7 @@ module keyer_ser (
     reg        rx_drop;
     reg        rx_pend;                 // 15.8
     reg [1:0]  rx_pipe;                 // 15.8: 0, 1 or 2 (shift register, see above)
+    reg        rx_lr;                   // 15.9 a: level of pin 11 + k in the previous cycle
 
     // ---- configuration fields ---------------------------------------------
     wire       mode_on = cfg[0] ^ cfg[1];   // mode 1 or 2
@@ -170,6 +190,7 @@ module keyer_ser (
     reg        e_do, e_b, c_do, e_s;        // emit(e_b), count(e_b), NRZI symbol
     reg [1:0]  t_sel;                       // the pins written, {N, P}
     reg        t_pend;                      // mode 3: a sampling edge is written
+    reg        t_out;                       // the data runs out (15.9 c's underrun)
     reg [7:0]  t_nx;                        // mode 3: next(tx_sh)
 
     // mode 3: out(sh) and next(sh) (15.8)
@@ -184,7 +205,7 @@ module keyer_ser (
         t_crc_we = 1'b0; t_crc = crc_m;
         t_pv = 1'b0; t_drive = 1'b1; t_pp = 1'b0; t_pn = 1'b0;
         e_do = 1'b0; e_b = 1'b0; c_do = 1'b0; e_s = 1'b0;
-        t_sel = 2'b11; t_pend = 1'b0;
+        t_sel = 2'b11; t_pend = 1'b0; t_out = 1'b0;
         // the shift of a data bit: right, or left in mode 3 with msb = 1
         t_nx = (mode3 & msb) ? {tx_sh[6:0], 1'b0} : {1'b0, tx_sh[7:1]};
         // Modes 1 and 2 (15.3) and mode 3 (15.8) share the start and the
@@ -242,6 +263,7 @@ module keyer_ser (
                         if (!mode3) begin t_c = tx_hold_c; t_app = tx_app | tx_hold_c; end
                     end else begin
                         // the data ends; tx_n stays 7 in mode 3 (15.8)
+                        t_out = 1'b1;
                         t_state = tx_app ? TX_CRC : TX_TAIL;
                         t_n = {2'b00, {3{mode3}}};
                         t_sel[1] = ~mode3;
@@ -314,13 +336,17 @@ module keyer_ser (
 
     // ---- receiver (15.4 - 15.6): next state ----------------------------------
     wire        rx_run = mode_on & rxen & tx_idle;
-    wire        edge_  = sym ^ rx_last;
+    // 15.9 a: mode 2 reads pin 11 + k against rx_lr, mode 1 P against rx_last
+    wire        d_m    = miso_lv[k];                // level(c)[11 + k]: MISO (15.8), R (15.9)
+    wire        rsym   = m1 ? sym : d_m;
+    wire        edge_  = rsym ^ (m1 ? rx_last : rx_lr);
     wire        se0    = ~sym & ~nsym;
     wire        cnt_z  = (rx_cnt == 16'd0);
     wire [15:0] t_half_p = {1'b0, T[15:1]};                 // T >> 1
     wire [15:0] t_m1     = T - 16'd1;                       // T - 1
     wire [15:0] t_2m1    = {t_m1[14:0], 1'b1};              // 2T - 1 = 2(T - 1) + 1
-    wire [15:0] t_15m2   = T + t_half_p - 16'd2;            // T + (T >> 1) - 2
+    // T + (T >> 1) - 2 + (T & 1) (15.9 b): -2 + (T & 1) is {15 ones, T[0]}
+    wire [15:0] t_15m2   = T + t_half_p + {15'h7FFF, T[0]};
     wire [7:0]  sync     = m1 ? 8'h80 : 8'hD5;
 
     reg        r_state, r_psym, r_w, r_first, r_valid, r_end;
@@ -334,7 +360,7 @@ module keyer_ser (
     reg        do_bit, bit_d, do_end;
     reg        r_fs;                       // a frame starts (15.5)
     reg [7:0]  v;
-    wire       d_m = miso_lv[k];                // level(c)[11 + k]: MISO (15.8)
+    reg        r_byte;                     // a byte completes (15.9 c)
     wire       cap = rx_pipe[0];                // rx_pipe = 1: a MISO capture (15.8)
 
     always @(*) begin
@@ -343,7 +369,7 @@ module keyer_ser (
         r_sh = rx_sh; r_hold = rx_hold; r_n = rx_n; r_ones = rx_ones; r_cnt = rx_cnt;
         r_ovr = rx_ovr; r_serr = rx_serr; r_ferr = rx_ferr; r_c5ok = rx_c5ok; r_cok = rx_cok;
         r_crc5 = crc5; r_crc_we = 1'b0; r_crc = crc_m;
-        do_bit = 1'b0; bit_d = 1'b0; do_end = 1'b0; r_fs = 1'b0;
+        do_bit = 1'b0; bit_d = 1'b0; do_end = 1'b0; r_fs = 1'b0; r_byte = 1'b0;
         v = {1'b0, rx_sh[7:1]};
         if (!rx_run) begin
             // 15.4: not running. In mode 3 15.4 does not apply: rx_sh and
@@ -367,7 +393,7 @@ module keyer_ser (
         end else begin
             // 15.6 mode 2 (Manchester)
             if (edge_ & rx_w) begin
-                r_w = 1'b0; r_cnt = t_15m2; do_bit = 1'b1; bit_d = sym;
+                r_w = 1'b0; r_cnt = t_15m2; do_bit = 1'b1; bit_d = d_m;
             end else if (!cnt_z) r_cnt = rx_cnt - 16'd1;
             else if (!rx_w) begin
                 r_w = 1'b1; r_cnt = t_2m1;
@@ -404,7 +430,9 @@ module keyer_ser (
                     end
                     if (rx_n == 3'd7) begin          // byte complete
                         r_n = 3'd0; r_first = 1'b0;
-                        if (rxen) begin
+                        // 15.9 c: a byte the capture takes does not reach rx_hold
+                        r_byte = rxen;
+                        if (rxen & ~cap_take) begin
                             if (rx_valid) r_ovr = 1'b1;
                             else begin r_hold = v; r_valid = 1'b1; end
                         end
@@ -434,6 +462,14 @@ module keyer_ser (
     wire drop_set = r_fs & ((rx_valid & rx_end) | ((rx_valid | rx_end) & ~rx_ack));
     wire st_read  = st_ack | (rx_ack & ~rx_valid);
 
+    // capture and replay group 7 (15.9 c). Not gated by a same-cycle SERCFG:
+    // it overrides the serializer's own updates, not these events (15.9 c,
+    // spec-questions Q48).
+    assign byte_done = r_byte;
+    assign byte_v    = v;
+    assign frame_end = do_end & rx_state;
+    assign tx_runout = t_out;
+
     // ---- registers -------------------------------------------------------------
     always @(posedge clk) begin
         if (!rst_n) begin
@@ -446,9 +482,10 @@ module keyer_ser (
             rx_psym <= 1'b0; rx_last <= 1'b0; rx_cnt <= 16'd0; rx_w <= 1'b0; rx_first <= 1'b0;
             rx_hold <= 8'd0; rx_valid <= 1'b0; rx_end <= 1'b0;
             rx_ovr <= 1'b0; rx_serr <= 1'b0; rx_ferr <= 1'b0; rx_c5ok <= 1'b0; rx_cok <= 1'b0;
-            rx_drop <= 1'b0; rx_pend <= 1'b0; rx_pipe <= 2'd0;
+            rx_drop <= 1'b0; rx_pend <= 1'b0; rx_pipe <= 2'd0; rx_lr <= 1'b0;
         end else begin
             rx_last <= sym;                          // every cycle, P from cfg(c) (15.1)
+            rx_lr <= d_m;                            // every cycle, 11 + k from cfg(c) (15.9 a)
             if (cfg_we) begin
                 // SERCFG: overrides every engine update of the cycle (15.2)
                 cfg <= cfg_val; owner <= cfg_tid;

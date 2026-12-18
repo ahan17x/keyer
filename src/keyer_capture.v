@@ -15,6 +15,19 @@
  * cycle is not running. The capture write has priority over the replay
  * read. The top invalidates the next fetch after any engine access.
  *
+ * Group 7 is the serializer (SEMANTICS 15.9 c, DECISIONS D-092). Capture
+ * group 7 takes the bytes the receiver completes (ser_byte, ser_v) while
+ * armed and no ARM lands (cap_take, which keeps them out of rx_hold), as
+ * entries {8'h00, byte}; the end of a frame (ser_fend) disarms it; the
+ * trigger, cap_last and cap_dt are not used. Replay group 7 loads the head
+ * {7'x, mark, byte} into the transmitter's holding register (rep_tx_we)
+ * when it is empty, no START or STOP lands, no SERCFG or SERTX-family
+ * instruction completes (ser_cfg_we, ser_tx_we) and the data does not run
+ * out (ser_runout); the deltas and 14.7's timing underrun are not used, and
+ * the data running out while active is the underrun instead. The replay's
+ * pin command still pulses (rep_valid) for group 7; the pin unit has no
+ * pins there (pins 28 to 31), so it does nothing.
+ *
  * Register names follow SEMANTICS section 13 (the lockstep harness reads
  * them by name). Everything is reset to 0 by rst_n only.
  * SPDX-License-Identifier: Apache-2.0
@@ -65,7 +78,18 @@ module keyer_capture (
     output wire        rep_valid,
     output reg  [2:0]  rep_group,
     output reg  [3:0]  rep_mask,
-    output wire [3:0]  rep_data
+    output wire [3:0]  rep_data,
+    // group 7: the serializer (15.9 c)
+    input  wire        ser_byte,         // the receiver completes a byte
+    input  wire [7:0]  ser_v,            // that byte
+    input  wire        ser_fend,         // end() from rx_state = DATA
+    input  wire        ser_tx_full,      // tx_full(c)
+    input  wire        ser_cfg_we,       // a SERCFG completes
+    input  wire        ser_tx_we,        // a SERTX, SERTXC, SERTXT, SERTXCT, SERI or SERIC completes
+    input  wire        ser_runout,       // the transmitter's data runs out
+    output wire        cap_take,         // capture group 7 takes bytes (they skip rx_hold)
+    output wire        rep_tx_we,        // replay group 7 writes the holding register
+    output wire [8:0]  rep_tx_val        // {mark, byte} of the head
 );
     // ---- configuration (section 14, read back as written) ------------------
     reg [2:0] cap_group;
@@ -129,6 +153,7 @@ module keyer_capture (
         endcase
     end
     wire [3:0] s = nib & cap_mask;
+    wire       cg7 = &cap_group;          // capture group 7: the serializer (15.9 c)
 
     // trigger (14.3): tmask = 0, or the nibble starts to match this cycle
     wire match_now  = ((nib      ^ cap_tpat) & cap_tmask) == 4'd0;
@@ -136,8 +161,13 @@ module keyer_capture (
     wire trig_now   = cap_armed & ~cap_trig & match_now & (~match_prev | (cap_tmask == 4'd0));
     // recording (14.4): a change, or an idle entry after 4095 quiet cycles
     wire rec_now    = cap_armed & cap_trig & ((s != cap_last) | (cap_dt == 12'd4095));
-    wire produce    = trig_now | rec_now;
-    wire [15:0] entry = {cap_dt & {12{cap_trig}}, s};   // delta 0 for the trigger entry
+    // group 7: no trigger and no pin recording; a received byte is the entry
+    wire pin_prod   = ~cg7 & (trig_now | rec_now);
+    assign cap_take = cap_armed & cg7 & ~arm;
+    wire byte_prod  = cap_take & ser_byte;
+    wire produce    = pin_prod | byte_prod;
+    // delta 0 for the trigger entry; {8'h00, byte} in group 7 (s is 0 there)
+    wire [15:0] entry = {cap_dt & {12{cap_trig & ~cg7}}, s} | {8'd0, ser_v & {8{cg7}}};
 
     wire q_nempty = q_count[1] | q_count[0];
     wire cap_wr   = free & q_nempty;            // write the oldest entry
@@ -152,7 +182,7 @@ module keyer_capture (
     reg [1:0] q_count_n;
     always @(*) begin
         if (arm) armed_n = (cap_len != 9'd0);    // length 0: done at once
-        else if (disarm | last | lost) armed_n = 1'b0;
+        else if (disarm | last | lost | (cap_take & ser_fend)) armed_n = 1'b0;
         else armed_n = cap_armed;
         if (arm) q_count_n = 2'd0;
         else q_count_n = q_count + {1'b0, push} - {1'b0, cap_wr};
@@ -173,13 +203,13 @@ module keyer_capture (
             cap_was_armed <= was_n;
             cap_done <= ~armed_n & (q_count_n == 2'd0) & was_n;
 
-            if (trig_now) cap_trig <= 1'b1;
+            if ((trig_now & ~cg7) | byte_prod) cap_trig <= 1'b1;
             if (lost) cap_ovf <= 1'b1;
-            if (produce) begin
-                cap_n <= cap_n_inc;
+            if (produce) cap_n <= cap_n_inc;
+            if (pin_prod) begin
                 cap_last <= s;
                 cap_dt <= 12'd1;
-            end else if (cap_armed & cap_trig) begin
+            end else if (cap_armed & cap_trig & ~cg7) begin
                 cap_dt <= cap_dt + 12'd1;
             end
             if (cap_wr) begin
@@ -207,10 +237,16 @@ module keyer_capture (
     wire [11:0] hdelta  = pf0[15:4];
     wire [11:0] target  = (hdelta == 12'd0) ? 12'd1 : hdelta;
     wire        k0      = (rep_k == 9'd0);
-    wire        apply   = rep_active & head & (k0 | (rep_dt == target));
+    wire        rg7     = &rep_group;     // replay group 7: the serializer (15.9 c)
+    // group 7: the holding register is empty, nothing else writes it in c,
+    // the data does not run out, and no START or STOP lands
+    wire        g7_ok   = ~ser_tx_full & ~ser_cfg_we & ~ser_tx_we & ~ser_runout & ~start & ~stop;
+    wire        apply   = rep_active & head & (rg7 ? g7_ok : (k0 | (rep_dt == target)));
     // underrun (14.7): the head is late, or none is present when rep_dt
-    // saturates (no entry can be applied on time any more)
-    wire        under   = rep_active & ~k0 & (head ? (rep_dt > target) : (rep_dt == 12'd4095));
+    // saturates (no entry can be applied on time any more); group 7: the
+    // transmitter's data runs out
+    wire        under   = rep_active & (rg7 ? ser_runout :
+                          (~k0 & (head ? (rep_dt > target) : (rep_dt == 12'd4095))));
     wire [8:0]  rep_k_inc = rep_k + 9'd1;
     wire        fin     = apply & (rep_k_inc == rep_n);      // the last entry
     // 14.6: fewer than two entries held or in flight, not counting the one
@@ -263,6 +299,8 @@ module keyer_capture (
 
     assign rep_valid = apply;
     assign rep_data  = pf0[3:0];
+    assign rep_tx_we  = apply & rg7;
+    assign rep_tx_val = pf0[8:0];
 
     assign status     = {1'b0, rep_under, rep_done, rep_active, cap_ovf, cap_done, cap_trig, cap_active};
     assign count      = {rep_k, cap_w};

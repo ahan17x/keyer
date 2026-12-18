@@ -157,6 +157,10 @@ module keyer_tile (
     wire [7:0]  cr_status, rep_cfg_rd;
     wire [15:0] cap_cfg_rd;
     wire [17:0] cr_count, cap_buf_rd, rep_buf_rd;
+    // group 7 is the serializer (SEMANTICS 15.9 c)
+    wire        ser_byte, ser_fend, ser_runout, cap_take, rep_tx_we;
+    wire [7:0]  ser_byte_v;
+    wire [8:0]  rep_tx_val;
 
     keyer_capture u_cr (
         .clk (clk), .rst_n (rst_n),
@@ -173,14 +177,23 @@ module keyer_tile (
         .status (cr_status), .count (cr_count),
         .cap_cfg_rd (cap_cfg_rd), .cap_buf_rd (cap_buf_rd),
         .rep_cfg_rd (rep_cfg_rd), .rep_buf_rd (rep_buf_rd),
-        .rep_valid (rep_valid), .rep_group (rep_group), .rep_mask (rep_mask), .rep_data (rep_data)
+        .rep_valid (rep_valid), .rep_group (rep_group), .rep_mask (rep_mask), .rep_data (rep_data),
+        .ser_byte (ser_byte), .ser_v (ser_byte_v), .ser_fend (ser_fend),
+        .ser_tx_full (ser_tx_full), .ser_cfg_we (ser_cfg_we), .ser_tx_we (ser_tx_we),
+        .ser_runout (ser_runout), .cap_take (cap_take),
+        .rep_tx_we (rep_tx_we), .rep_tx_val (rep_tx_val)
     );
 
     // ---- serializer (SEMANTICS 15) ---------------------------------------------
+    // The holding register is written by a SERTX-family instruction or by
+    // replay group 7 (15.9 c); the replay never writes it in a cycle in which
+    // such an instruction completes (keyer_capture), so the two share tx_we.
     keyer_ser u_ser (
         .clk (clk), .rst_n (rst_n),
         .cfg_we (ser_cfg_we), .cfg_val (ser_wdata), .cfg_tid (dbg_tid),
-        .tx_we (ser_tx_we), .tx_val (ser_wdata), .tx_val_c (ser_tx_c),
+        .tx_we (ser_tx_we | rep_tx_we),
+        .tx_val (rep_tx_we ? rep_tx_val[7:0] : ser_wdata),
+        .tx_val_c (rep_tx_we ? rep_tx_val[8] : ser_tx_c),
         .rx_ack (ser_rx_ack), .st_ack (ser_st_ack),
         .period (tm_period), .tm_tick (tm_tick),
         .level (level[7:0]), .miso_lv (level[14:11]),
@@ -188,7 +201,9 @@ module keyer_tile (
         .pin_wout (ser_pin_wout), .pin_p (ser_pin_p), .pin_n (ser_pin_n),
         .rd_st (ser_rd_st), .rd_rx (ser_rd_rx),
         .tx_full (ser_tx_full), .tx_idle (ser_tx_idle),
-        .rx_valid (ser_rx_valid), .rx_end (ser_rx_end)
+        .rx_valid (ser_rx_valid), .rx_end (ser_rx_end),
+        .cap_take (cap_take), .byte_done (ser_byte), .byte_v (ser_byte_v),
+        .frame_end (ser_fend), .tx_runout (ser_runout)
     );
 
     // ---- host interface ------------------------------------------------------

@@ -183,8 +183,11 @@ async def test_lockstep_pin_modes_and_reserved_pins(dut):
 async def test_lockstep_replay_writes_every_group(dut):
     """SEMANTICS 14.7 and 5.3: a replay entry writes exactly the masked pins
     of its group: group 0 uio0-3, group 1 uio4-7, group 4 uo18-19 (uo16, 17
-    reserved), group 5 uo20-23, groups 2 and 3 (ui) and 6 and 7 (reserved)
-    nothing. One entry per replay, threads stopped.
+    reserved), group 5 uo20-23, groups 2 and 3 (ui) and 6 (reserved) and 7
+    no pin. (From SEMANTICS 0.12 group 7 is the serializer, 15.9 c: its
+    entry goes to the holding register, which the lockstep compares; with
+    the serializer off, mode 0, it waits there and no pad changes.) One
+    entry per replay, threads stopped.
     Kills pins-b84bfce1, pins-7ffe3933, pins-3c5e28ed, pins-f742bd91,
     pins-bae6017d, pins-c6d1e425."""
     # (group, mask, pins): each is chosen so that a write to a pin outside
@@ -192,7 +195,7 @@ async def test_lockstep_replay_writes_every_group(dut):
     plan = [(0, 0x1, 0x1),        # uio0 <= 1; uio4 stays 0
             (1, 0xF, 0xE),        # uio5-7 <= 1, uio4 <= 0; uio0 stays 1
             (4, 0xF, 0xD),        # uo18, uo19 <= 1; uo16, uo17 reserved; uo20 stays 0
-            (2, 0xF, 0xE), (3, 0xF, 0xE), (6, 0xF, 0xE), (7, 0xF, 0xE),   # nothing; uio0 stays 1
+            (2, 0xF, 0xE), (3, 0xF, 0xE), (6, 0xF, 0xE), (7, 0xF, 0xE),   # no pin; uio0 stays 1
             (5, 0xF, 0x5)]        # uo20 <= 1, uo21 <= 0, uo22 <= 1, uo23 <= 0
     seen = []
 

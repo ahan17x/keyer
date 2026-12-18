@@ -50,6 +50,19 @@
 //     cap_len != 0, done at once for length 0); DISARM clears cap_armed;
 //     START latches rep_n = rep_len, or cap_w if rep_len = 0, and resets the
 //     replay (active iff rep_n != 0, done iff rep_n = 0); STOP stops it.
+// C11 Group 7 is the serializer (15.9 c, D-092); the serializer's ports
+//     (ser_byte, ser_v, ser_fend, ser_tx_full, ser_cfg_we, ser_tx_we,
+//     ser_runout) are free like every other input. Capture: it takes bytes
+//     (cap_take) iff armed, group 7 and no ARM landing; a byte it takes is
+//     the entry {8'h00, byte} (C1, C2 and C6 apply to it through f_prod);
+//     cap_last and cap_dt do not change in a group-7 cycle; a frame end
+//     while it takes bytes disarms it. Replay: the holding register is
+//     written (rep_tx_we, with {mark, byte} of the head, C6) exactly when
+//     15.9 c says, and the underrun is the data running out while active
+//     (C4 through f_under). C3, C5's deltas and C9 are pin-group
+//     properties: they are asserted while the group has not been 7 since
+//     the last ARM (capture) or START (replay); changing a group while its
+//     engine is active is undefined (14).
 
     reg f_past_valid = 1'b0;
     always @(posedge clk) f_past_valid <= 1'b1;
@@ -67,14 +80,28 @@
     wire        f_pmatch = (cap_prev & cap_tmask) == (cap_tpat & cap_tmask);
     wire        f_trig  = cap_armed && !cap_trig && (cap_tmask == 4'd0 || (f_match && !f_pmatch));
     wire        f_rec   = cap_armed && cap_trig && (f_s != cap_last || cap_dt == 12'd4095);
-    wire        f_prod  = f_trig || f_rec;
+    wire        f_cg7   = (cap_group == 3'd7);                    // 15.9 c
+    wire        f_take  = cap_armed && f_cg7 && !f_arm;
+    wire        f_prod  = f_cg7 ? (f_take && ser_byte) : (f_trig || f_rec);
+    wire        f_rg7   = (rep_group == 3'd7);
     wire        f_free  = !host_busy && !running[1 - tid];        // thread (c + 1) mod 2
     wire        f_qfull = q_count == 2'd2 && !f_free;             // no departing entry
     wire [8:0]  f_off   = mem_addr - cap_base;
     wire [11:0] f_delta = pf0[15:4];                              // the head entry
     wire [11:0] f_target = (f_delta == 12'd0) ? 12'd1 : f_delta;
-    wire        f_under = rep_active && rep_k != 9'd0 &&
-                          (pf_count != 2'd0 ? rep_dt > f_target : rep_dt == 12'd4095);
+    wire        f_under = rep_active && (f_rg7 ? ser_runout : (rep_k != 9'd0 &&
+                          (pf_count != 2'd0 ? rep_dt > f_target : rep_dt == 12'd4095)));
+    wire        f_g7app = rep_active && pf_count != 2'd0 && f_rg7 && !ser_tx_full && !ser_cfg_we &&
+                          !ser_tx_we && !ser_runout && !f_start && !f_stop;
+
+    // group 7 seen since the last ARM (capture) / START (replay), C11
+    reg f_c7, f_r7;
+    always @(posedge clk) begin
+        if (!rst_n || f_arm) f_c7 <= 1'b0; else if (f_cg7) f_c7 <= 1'b1;
+        if (!rst_n || f_start) f_r7 <= 1'b0; else if (f_rg7) f_r7 <= 1'b1;
+    end
+    wire f_cpin = !f_c7 && !f_cg7;        // a pin capture since the last ARM
+    wire f_rpin = !f_r7 && !f_rg7;        // a pin replay since the last START
 
     // CAP_BUF written since the last ARM
     reg f_dirty;
@@ -106,7 +133,7 @@
     always @(posedge clk) begin
         if (!rst_n || f_arm) f_chave <= 1'b0;
         else if (f_prod && !f_qfull && cap_n == f_cj) begin
-            f_chave <= 1'b1; f_cword <= {cap_trig ? cap_dt : 12'd0, f_s};
+            f_chave <= 1'b1; f_cword <= f_cg7 ? {8'd0, ser_v} : {cap_trig ? cap_dt : 12'd0, f_s};
         end else if (mem_we && cap_w == f_cj) f_chave <= 1'b0;
         if (!rst_n || f_start) f_rhave <= 1'b0;
         else if (rep_active && pf_fly && rep_f - 9'd1 == f_rj) begin f_rhave <= 1'b1; f_rword <= mem_rdata; end
@@ -141,15 +168,22 @@
 
         // ---- C3 / C4: replay timing and underrun -----------------------------
         if (rep_active) assert(!rep_under && rep_n != 9'd0 && rep_k < rep_n && rep_k <= rep_f && rep_f <= rep_n);
-        if (rep_active && rep_k != 9'd0)
+        if (rep_active && rep_k != 9'd0 && f_rpin)
             assert(f_el <= 13'd4095 && rep_dt == f_el[11:0]);
-        if (rep_valid && rep_k != 9'd0)
+        if (rep_valid && rep_k != 9'd0 && f_rpin)
             assert(f_el == {1'b0, f_target} && !rep_under);
         if (rep_under) assert(!rep_valid && !rep_active);
 
         // ---- C5: entry contents ------------------------------------------------
-        if (cap_armed && cap_trig) assert({1'b0, cap_dt} == f_ce && cap_dt != 12'd0);
-        if (f_prod) assert(entry == {cap_trig ? f_ce[11:0] : 12'd0, f_s});
+        if (cap_armed && cap_trig && f_cpin) assert({1'b0, cap_dt} == f_ce && cap_dt != 12'd0);
+        if (f_prod && f_cpin) assert(entry == {cap_trig ? f_ce[11:0] : 12'd0, f_s});
+
+        // ---- C11: group 7, the serializer ----------------------------------------
+        assert(cap_take == f_take);
+        if (f_prod && f_cg7) assert(entry == {8'd0, ser_v});
+        assert(rep_tx_we == f_g7app);
+        if (f_rg7) assert(rep_valid == rep_tx_we);
+        if (rep_tx_we) assert(rep_tx_val == pf0[8:0]);
 
         // ---- C6: data integrity --------------------------------------------------
         // entry j is queued exactly when it was produced with room since the
@@ -165,6 +199,7 @@
         if (rep_active && f_rhave) begin
             assert((f_rpos == 9'd0 ? pf0 : pf1) == f_rword);
             if (rep_valid && f_rpos == 9'd0) assert(rep_data == f_rword[3:0] && f_delta == f_rword[15:4]);
+            if (rep_tx_we && f_rpos == 9'd0) assert(rep_tx_val == f_rword[8:0]);
         end
 
         // ---- C7: port discipline ---------------------------------------------
@@ -174,8 +209,8 @@
         if (mem_we) assert(q_count != 2'd0);
 
         // ---- C9: no underrun while the port is free every cycle ----------------
-        if (f_allfree) assert(!rep_under);
-        if (f_allfree && rep_active && rep_k != 9'd0)
+        if (f_allfree && !f_r7) assert(!rep_under);
+        if (f_allfree && f_rpin && rep_active && rep_k != 9'd0)
             assert(pf_count != 2'd0 && rep_dt <= f_target &&
                    ({1'b0, pf_count} + {2'b00, pf_fly} == 3'd2 || rep_f == rep_n));
 
@@ -206,6 +241,10 @@
                    rep_dt == 12'd0 && pf_count == 2'd0 && !pf_fly);
         if ($past(f_stop && !f_start)) assert(!rep_active && rep_done);
         if (!$past(f_start)) assert(rep_n == $past(rep_n));
+        // C11
+        if ($past(f_cg7)) assert(cap_last == $past(cap_last) && cap_dt == $past(cap_dt));
+        if ($past(f_take && ser_fend)) assert(!cap_armed);
+        if ($past(f_take && ser_byte)) assert(cap_trig);
     end
 
     // non-vacuity (capture.sby task cover)
@@ -216,4 +255,8 @@
         cover(rep_under);
         cover(f_allfree && rep_valid && rep_k == 9'd4 && f_el == 13'd1);   // entries one cycle apart
         cover(cap_done && cap_w == 9'd3);
+        cover(f_cg7 && mem_we && cap_w == 9'd1);                  // group 7: byte 2 written
+        cover(f_cg7 && cap_done && cap_w == 9'd2 && !cap_ovf);     // a two-byte frame captured
+        cover(rep_tx_we && rep_k == 9'd2);                         // group 7: byte 3 to the transmitter
+        cover(f_rg7 && rep_under);                                 // group 7: the data ran out
     end

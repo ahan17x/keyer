@@ -84,7 +84,7 @@ module ser_crc_props #(
         .period(32'h00000001), .tm_tick(2'b01), .level(8'd0), .miso_lv(4'd0),
         .pin_valid(pin_valid), .pin_k(pin_k), .pin_drive(pin_drive), .pin_wout(pin_wout), .pin_p(pin_p), .pin_n(pin_n),
         .rd_st(rd_st), .rd_rx(rd_rx), .tx_full(tx_full), .tx_idle(tx_idle),
-        .rx_valid(rx_valid), .rx_end(rx_end),
+        .rx_valid(rx_valid), .rx_end(rx_end), .cap_take(1'b0),
         // SEMANTICS 15.1 registers, made ports by `expose` in ser.sby
         .crc_m(crc_m), .tx_state(tx_state));
 
