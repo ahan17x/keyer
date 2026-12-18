@@ -37,8 +37,8 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-18 03:21 UTC (F-011: keyer-s3 merged into fw; T47 committed; fault matrix
-          results; BENCH 8 written; 12 upstream drafts)
+Updated:  2026-12-18 03:42 UTC (T48 committed; fault cases for spi_master, ws2812,
+          jtag_master; 22 upstream drafts)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs written in BENCH.md 8.5, pending Ahan at the bench (sle44xx needs the
@@ -50,15 +50,15 @@ Tier 2:   48 of 60 judged (T1 to T48), 48 pass (all on the first hand-in), 0 fai
 Work:     F-011: a. tier 2 to T60; b. fault matrix (docs/faults.md pre-registered first);
           c. BENCH.md runs; d. docs/upstream/ drafts; e. tier 3 as filler; f. from 01-02
           the browser page and docs/JUDGES.md
-Running:  T46 eeprom24xx blind writer; T48 jtag_stm32 judge writer.
-          FACTORY_WORK=/Users/ahanshah/keyer-factory
-Next:     judge T46; T48 writer; T49 ltc26x7 judge writer; fault-matrix rows
-          for each new protocol (register, push, run: docs/faults.md 6.5); more
-          upstream drafts (qi, jtag_ejtag, arm_tpiu, sdcard_spi; docs/upstream/sigrok);
-          fault cases for the 9 pre-catalogue firmware (faults.md 5)
-Master:   keyer-s3 tagged on master (9aa4c80); merged into fw (69a50fb). Suites
-          on the merge running; then fast-forward master once its check is green
-          (F-008, F-011 1)
+Running:  T49 ltc26x7 blind writer; T50 spiflash judge writer.
+          FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
+Next:     judge T49; T50 writer; T51 usb_request onward (catalogue.md 6.6); a
+          fault-matrix row for each new pass (register, push, run: faults.md
+          6.5); fault cases still to write: can, swd, usb_ls_device (faults.md 5)
+Master:   keyer-s3 tagged on master (9aa4c80); merged into fw (69a50fb). On the
+          merge: cd test && make 97 pass, 0 fail, 3 skip; pytest tools/ still
+          running (slow: the hardware session's suites share the machine). Then
+          fast-forward master once its check on 9aa4c80 is green (F-008, F-011 1)
 Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
 Targets:  first five 12-19 (met in sim + RTL); pool attempted 12-30 (met); 70 own
