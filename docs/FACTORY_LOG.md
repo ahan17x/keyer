@@ -788,3 +788,4 @@ same kind add less than evidence of a new kind).
 - Fault matrix row T46 `eeprom24xx` (registered 3722f41 03:23 UTC, run 03:24): n/a by rule 2, as predicted.
 - CI, 03:24 UTC: cancelled as superseded the runs on 3185ced and 552eab2 (newer commits carry the same files) and the fw pdn_check on 7ed289c (it reads gds runs; fw's gds is cancelled). Pushes are batched from here: one push per protocol or per few drafts.
 - Upstream: `qi` draft (checksum errors emitted in the checksum-OK class; class 7 never used), reproduced with one VCD.
+- Upstream: `sdcard_spi` draft (AttributeError when CMD55 is followed by a handled command other than 41, e.g. CMD0), reproduced with two VCDs.

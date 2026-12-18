@@ -23,6 +23,7 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | [sdcard_sd.md](sdcard_sd.md) | `sdcard_sd` | broken frame accepted (CRC7 never checked) | `sdcard_sd-cmd0-crc.vcd` |
 | [am230x.md](am230x.md) | `am230x` | broken frame shown without a warning | `am230x-good.vcd`, `am230x-bad-bit.vcd` |
 | [qi.md](qi.md) | `qi` | checksum errors in the "checksum OK" class | `qi-checksum.vcd` |
+| [sdcard_spi.md](sdcard_spi.md) | `sdcard_spi` | crash (CMD55 then CMD0) | `sdcard_spi-acmd41.vcd`, `sdcard_spi-cmd55-cmd0.vcd` |
 
 Candidates not yet reproduced or not yet written: `docs/FACTORY.md`,
 Questions and Upstream.
