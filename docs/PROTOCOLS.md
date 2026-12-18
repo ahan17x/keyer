@@ -146,7 +146,7 @@ one.
 | T49 | 30 | `ltc26x7` | `i2c` | pass |  | tools/judges/test_judge_ltc26x7.py (10 tests; a model of the LTC2607 at 33h) | 60 and 50 MHz; RTL 60 MHz | 48 / 48 | SCL 100 kHz (Standard-mode) | 3 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T50 | 53 | `spiflash` | `spi` | pass |  | tools/judges/test_judge_spiflash.py (9 tests; a model of the MX25L1605D) | 60 and 50 MHz; RTL 60 MHz | 89 / 89 | SCK 1 MHz (also judged at 250 kHz) | 6 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T51 | 58 | `usb_request` | `usb_packet` | pass |  | tools/judges/test_judge_usb_request.py (15 tests; a USB host model on the pair) | 60 and 50 MHz; RTL 60 MHz | 157 / 157 | low speed, 1.5 Mbit/s (40 and 33 cycles a bit) | 5 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
-| T52 | 6 | `adxl345` | `spi` |  |  |  |  |  |  |  |  |  |
+| T52 | 6 | `adxl345` | `spi` | pass |  | tools/judges/test_judge_adxl345.py (12 tests; a mode-3 SPI master model) | 60 and 50 MHz; RTL 60 MHz | 42 / 42 | SCLK 1 MHz (RTL and bench 250 kHz) | 2 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T53 | 29 | `ltc242x` | `spi` |  |  |  |  |  |  |  |  |  |
 | T54 | 17 | `ds2408` | `onewire_network` |  |  |  |  |  |  |  |  |  |
 | T55 | 44 | `pan1321` | `uart` |  |  |  |  |  |  |  |  |  |

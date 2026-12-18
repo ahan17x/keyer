@@ -4366,6 +4366,54 @@ spec PDF was read as text (`pdftotext -layout`, `fetch/usb_20.txt`).
 | KT51.25 | sigrok's usb_signalling at low speed reads D+ = 1, D- = 0 as K and D+ = 0, D- = 1 as J; an SE0 over 2.5 us is annotated Reset, over 1.2 us at low speed Keep-alive | judge `STACK`, `BAD` | SKT51.3 `usb_signalling/pd.py` | `(1, 0): 'K'`, `(0, 1): 'J'`; `if se0_length > 2.5e-6: # 2.5us` | verified (pinned source) |
 | KT51.26 | sigrok's usb_request writes one annotation per finished request, `SETUP in/out: [ setup ][ data ] : handshake` or `BULK in: ...`; an IN token with no answer is closed as `timeout` when the next token starts more than half the token's length after it | judge `script` (expected texts), the probe of address 0 | SKT51.3 `usb_request/pd.py` | `'SETUP in: %s' % summary`; `int((self.es_transaction - self.ss_transaction) / 2)` | verified (pinned source); tried on the judge's model waveform |
 
+## Tier 2 order T52: `adxl345` (Analog Devices ADXL345 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT52.1 | Analog Devices, ADXL345 data sheet, Rev. G (5/2022), 36 pages | https://www.analog.com/media/en/technical-documentation/data-sheets/adxl345.pdf (a plain curl of the analog.com URL failed with an HTTP/2 INTERNAL_ERROR and no body, so the Internet Archive's unmodified copy was used: https://web.archive.org/web/20261206112850id_/https://www.analog.com/media/en/technical-documentation/data-sheets/adxl345.pdf). The archive copy came gzip-compressed; `fetch/ADXL345.pdf.gz` is the file as transferred and `fetch/ADXL345.pdf` is the decompressed PDF | pdf `87ae2212498c35a6`, gz `f58901b25125258` | fetched 2026-12-17 |
+| SKT52.2 | sigrok wiki, "Protocol decoder:spi", the `spi` decoder's page. Its only reference is Wikipedia, so it is a secondary source and no fact is taken from it. The `adxl345` decoder has no wiki page: `Protocol_decoder:Adxl345` returned 404 | https://sigrok.org/wiki/Protocol_decoder:Spi | `df2c376a0f1676e1` | fetched 2026-12-17 |
+| SKT52.3 | The pinned decoders at 71f4514: `adxl345/pd.py`, `adxl345/lists.py`, `spi/pd.py`. These are local files, not fetched. They are the decoders' own behaviour, not protocol facts | ~/.cache/keyer-sigrok/71f4514/ | pd.py `26f6e0bebe6f0b6b`, lists.py `43b93db4c84cc576`, spi/pd.py `ef9cac5098404dc1` | read 2026-12-17 |
+
+The figures of SKT52.1 (Figures 37 to 39, page 15) are vector drawings with
+no text layer. They were read from a rendering of page 15
+(`pdftoppm -f 15 -l 15`); the "quote" given for them is their label.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT52.1 | SPI timing is mode 3: CPOL = 1, CPHA = 1 | TASK.md mode; judge `STACK` (`cpol=1:cpha=1`) | SKT52.1 p. 14, Serial Communications, SPI | "the timing scheme follows clock polarity (CPOL) = 1 and clock phase (CPHA) = 1" | verified |
+| KT52.2 | SCLK idles high. Data is updated on the falling edge of SCLK and sampled on the rising edge | TASK.md timing rule; judge `schedule` (MOSI changes at SCLK falls), `miso_faults` | SKT52.1 p. 14 | "updated on the falling edge of SCLK and should be sampled on the rising edge" | verified |
+| KT52.3 | CS is driven by the master: low at the start of a transmission, high at its end. To address non-sequential registers, CS is deasserted between transmissions | TASK.md framing; judge `schedule` | SKT52.1 p. 14 | "This line must go low at the start of a transmission and high at the end" | verified |
+| KT52.4 | The SPI clock is at most 5 MHz (tSCLK at least 200 ns); the SCLK mark-space ratio is 40/60 to 60/40. No minimum clock is given | TASK.md rate; judge `SCLK_HZ` = 1 MHz, `RTL_SCLK_HZ` = 250 kHz, `test_adxl345_selfcheck_master` | SKT52.1 p. 14 and Table 10 (p. 16) | "The maximum SPI clock speed is 5 MHz with 100 pF maximum loading" | verified |
+| KT52.5 | The first byte is R/W (1 = read; the write bit is drawn as W with an overbar), then MB, then the address A5 to A0. Data follows D7 to D0, MSB first: on SDI for a write, on SDO for a read | TASK.md framing; judge `mosi_bytes`, `expected` | SKT52.1 Figures 37, 38, 39 (p. 15) and p. 14 | Figure 39 label "R/W" over SDIO bits "R/W MB A5 ... A0 D7 ... D0" | verified (figure) |
+| KT52.5a | MB must be set to read or write more than one byte in a transmission; each further 8 clocks moves to the next register, until CS is deasserted | TASK.md content; judge `transaction` (MB = 0 means one data byte), `expected` (register names) | SKT52.1 p. 14 | "causes the ADXL345 to point to the next register for a read or write" | verified |
+| KT52.6 | Register map: 0x00 DEVID (read only, 0xE5); 0x01 to 0x1C reserved, do not access; 0x1D to 0x2A, 0x2C to 0x2F, 0x31 and 0x38 read/write; 0x2B, 0x30, 0x32 to 0x37 and 0x39 read only; 0x39 is the last | judge `WRITE_RUNS`, `READ_RUNS`, `DEVID` | SKT52.1 Table 19 (p. 23) and p. 24 | "The DEVID register holds a fixed device ID code of 0xE5" | verified |
+| KT52.7 | Scale factors: THRESH_TAP, THRESH_ACT, THRESH_INACT, THRESH_FF 62.5 mg/LSB; OFSX/Y/Z 15.6 mg/LSB; DUR 625 us/LSB; Latent and Window 1.25 ms/LSB; TIME_INACT 1 s/LSB; TIME_FF 5 ms/LSB | judge `SCALE`, `value_of` (the decoder's numeric text is checked against these) | SKT52.1 pp. 24 and 25, register definitions | "The scale factor is 62.5 mg/LSB" (THRESH_ACT; the others use the same sentence) | verified |
+| KT52.8 | A value of 0 is undesirable or disables a function in THRESH_TAP, DUR, Latent, Window, THRESH_ACT, THRESH_INACT, THRESH_FF, TIME_FF; TIME_INACT = 0 interrupts at once. (The decoder warns on 0 in exactly these registers.) | judge `NONZERO` (the judge sends no 0 there) | SKT52.1 pp. 24 and 25 | "A value of 0 disables the double tap function." | verified |
+| KT52.9 | Table 10: tDELAY (CS fall to SCLK fall) and tQUIET (SCLK rise to CS rise) at least 5 ns; tCS,DIS (CS high between communications) at least 150 ns; tSETUP and tHOLD of SDI 5 ns around the SCLK rise | judge `LEAD_BITS`, `TAIL_BITS`, `GAP_BITS`, `test_adxl345_selfcheck_master`; TASK.md schedule | SKT52.1 Table 10 (p. 16) | "CS deassertion between SPI communications" (tCS,DIS, min 150 ns) | verified |
+| KT52.10 | tSDO, SCLK fall to the SDO transition, is at most 40 ns (characterised at 5 MHz, 100 pF) | TASK.md timing rule (why the judge relaxes it); judge `T_SU_NS` | SKT52.1 Table 10 (p. 16) | "SCLK falling edge to SDO/SDIO output transition" (max 40 ns) | verified |
+| KT52.11 | tS, the SCLK low pulse width, is at least 0.3 x tSCLK (60 ns at 5 MHz). With KT52.10, a master at 5 MHz sees SDO settle at least 60 - 40 = 20 ns before the SCLK rise | judge `T_SU_NS` = 20 ns; TASK.md timing rule | SKT52.1 Table 10 (p. 16) | "SCLK low pulse width (space)" (min 0.3 x tSCLK) | verified (the 20 ns is derived) |
+| KT52.12 | DATA_FORMAT (0x31) bit D6 selects 3-wire SPI when set; clear is 4-wire | judge `value` (D6 kept 0 in the content, so the session stays 4-wire) | SKT52.1 p. 14 | "Clearing the SPI bit (Bit D6) in the DATA_FORMAT register (Address 0x31) selects 4-wire mode" | verified |
+| KT52.13 | Data the ADXL345 sends during a write is to be ignored by the master | TASK.md (MISO free in content during writes and the command byte); judge `expected` (no MISO content for writes) | SKT52.1 p. 14 | "data transmitted from the ADXL345 to the master device should be ignored during writes" | verified |
+| KT52.14 | SDO is disabled (released) within tDIS = 10 ns of CS rising; it is driven only while CS is low (Figure 38). CS, SCLK, SDI and SDO have no internal pull resistors | report.md (not judged: Keyer's MISO is a uo pin and always driven) | SKT52.1 Table 10 (p. 16), Figure 38 | "CS rising edge to SDO disabled" (max 10 ns) | verified |
+
+### Pinned decoder behaviour (SKT52.3; not protocol facts)
+
+- `spi` with cpol = 1, cpha = 1 (mode 3) takes a bit on each rising SCLK
+  edge while CS is low; every CS change resets its word, and each CS rise
+  ends a transfer (the `MISO transfers` / `MOSI transfers` rows).
+- `adxl345` starts a transaction only on a CS change from 1 to 0, reads the
+  op bit (1 = READ), MB and a 6-bit address from the first MOSI byte, then
+  takes MOSI (write) or MISO (read) bytes and moves to the next register
+  after each byte whatever MB says. It needs both MISO and MOSI. It prints
+  nothing for an address past 0x39, names 0x00 to 0x1C by number, warns on
+  0 in the registers of KT52.8, and reads OFSX/Y/Z as unsigned although
+  the data sheet says twos complement (KT52.7's register text; the judge
+  compares the decoder's own unsigned reading).
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain
