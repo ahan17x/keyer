@@ -215,6 +215,7 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 | `st25r39xx_spi` | `mosi` | mosi uo6 | silent | SPI commands; no check |
 | `st7735` | `mosi` | mosi uo6 | silent | display commands and data; no check |
 | `stepper_motor` | `step` | step uo5 | silent | a step lost or added |
+| `swd` | `swdio` | swdio uio4 | silent | the flip lands in DPIDR's data, driven by the target; the decoder marks a data-parity error only with a `parity` annotation whose text is the two parity bits, which rule 6 does not count (`fw/swd.s` with SWDIO on uio4; registered in section 5, be81fdf, as caught, changed before this run after reading the decoder's annotations) |
 | `swim` | - | - | n/a | SWIM is open drain and the device pulls it (rule 2) |
 | `t55xx` | `data` | data uo5 | silent | no check on the downlink the decoder shows |
 | `tca6408a` | - | - | n/a | SDA is open drain and the expander pulls it (rule 2) |
@@ -236,8 +237,12 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 Rows whose case exists in `tools/fault_cases/` are in section 4 too, with
 the prediction registered here: `spi_master`, `ws2812`, `jtag_master`
 (2026-12-18). CAN and SWD drive uio0, one of the rig's pass-through pins
-(tools/faults.py `FLIP`), and SWD and USB need the other side modelled;
-their cases are still to be written.
+(tools/faults.py `FLIP`), and SWD and USB need the other side modelled.
+`swd` (2026-12-18) moves SWDIO to uio4 with -D and runs against
+tools/protomodels_swd.py; its section 4 prediction is silent, not the
+caught below, changed before its run once the `swd` decoder's annotations
+were read (no error row; a data-parity error is a `parity` annotation
+whose text is two digits). CAN and USB are still to be written.
 
 | Protocol | Line | Prediction | Why |
 |---|---|---|---|
@@ -422,6 +427,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `st25r39xx_spi` | mosi | **silent** | silent | 14726 + 240 | 14726 + 240 (33 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '80 A5 DA'), ('st25r39xx_spi-1', 'Data', 'FIFOW: A5 DA')] | fail decoder read [('Write', 1, b'\x80'), ('Read', 63, b'\xea'), ('Cmd', 'CLRFIFO', b''), ('FIFOW', None, b'\… |
 | `st7735` | mosi | **silent** | silent | 16426 + 480 | 16426 + 480 (16 entries) | decoded differently, no error annotation: [('st7735-1', 'Fields', '01')] | fail sent C2A D00 D02 D00 D81 C2C DF8 D00, sigrok read C2A D00 D02 D00 D01 C2C DF8 D00 |
 | `stepper_motor` | step | **silent** | silent | 12742 + 120 | 12742 + 120 (13 entries) | decoded differently, no error annotation: [('stepper_motor-1', 'Speeds', '16667 steps/s')] | fail 9 rising STEP edges for 10 steps |
+| `swd` | swdio | **pending** | silent | - | - | not run yet | |
 | `swim` | - | **n/a** | n/a | - | - | SWIM is open drain and the device pulls it (rule 2) |  |
 | `t55xx` | data | **masked** | silent | 45356 + 32 | 45356 + 32 (190 entries) | sigrok's annotations are the same on both copies | pass  |
 | `tca6408a` | - | **n/a** | n/a | - | - | SDA is open drain and the expander pulls it (rule 2) |  |
