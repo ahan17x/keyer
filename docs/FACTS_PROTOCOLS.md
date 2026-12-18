@@ -4573,6 +4573,38 @@ not obtained; the PAN1321 User's Manual (SKT55.2) covers what was needed from it
   (115044 baud) after the start edge of the LF that ends the reply before it.
 - The third command gets `ERR=-2` (KT55.11) so a reply other than OK is seen.
 
+## Tier 2 order T56: `ds1307` (Dallas DS1307 over i2c)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT56.1 | Maxim DS1307 data sheet, "64 x 8, Serial, I2C Real-Time Clock", 14 pages, last revision 3/15 | https://www.analog.com/media/en/technical-documentation/data-sheets/DS1307.pdf (the live URL gave no answer to a plain curl, an HTTP/2 stream error and then no response for two minutes; fetched as the Internet Archive's unmodified copy https://web.archive.org/web/20261204133314id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ds1307.pdf) | c81233053aa1 | fetched 2026-12-17 |
+| SKT56.2 | NXP UM10204, "I2C-bus specification and user manual", Rev. 7.0, 1 October 2021 | https://www.nxp.com/docs/en/user-guide/UM10204.pdf | dc91f00f6558 | fetched 2026-12-17 |
+| SKT56.3 | sigrok decoder `i2c`, pd.py at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/i2c/pd.py (scripts/sigrok_decoders.sh) | b6899137fb5b | pinned copy, read 2026-12-17 |
+| SKT56.4 | sigrok decoder `ds1307`, pd.py at the pinned commit 71f4514 (its docstring names no external reference) | ~/.cache/keyer-sigrok/71f4514/ds1307/pd.py | 562a3854003e | pinned copy, read 2026-12-17 |
+
+Copies: `fetch/DS1307.pdf`, `fetch/UM10204.pdf` (text: `fetch/ds.txt`, `fetch/um.txt`, pdftotext -layout).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT56.1 | The DS1307's 7-bit address is 1101000 (0x68), followed by R/W: 0 write, 1 read. | TASK roles and rules; judge ADDR, expected() | SKT56.1 p.12 | "7-bit DS1307 address, which is 1101000, followed by the direction bit (R/W)" | verified |
+| KT56.2 | The DS1307 runs in Standard mode only: SCL 0 to 100 kHz. | TASK rate; judge LOW_NS, HIGH_NS | SKT56.1 p.10, AC table | "The DS1307 operates in the standard mode (100kHz) only." | verified |
+| KT56.3 | A write: address + W, ACK, a word address that sets the register pointer, then data bytes, each acknowledged by the DS1307; the pointer increments after each byte. | TASK shapes; judge schedule() | SKT56.1 p.12, Figure 4 | "the master transmits a word address to the DS1307. This sets the register pointer" | verified |
+| KT56.4 | A read with a pointer: S, address + W, A, word address, A, Sr, address + R, A, data bytes, the last one not acknowledged, P. | TASK shapes; judge schedule() | SKT56.1 p.13, Figure 6 | "Figure 6. Data Read (Write Pointer, Then Read)—Slave Receive and Transmit" | verified |
+| KT56.5 | The controller acknowledges every byte it reads but the last, which it does not; the target then leaves SDA high so the controller can STOP. | TASK rules (NACK) | SKT56.1 p.10 | "the slave must leave the data line HIGH" | verified |
+| KT56.6 | Registers 00h to 07h hold seconds (bit 7 CH), minutes, hours (bit 6 12/24, bit 5 PM), day, date, month, year in BCD, and control; 08h to 3Fh are RAM; a multibyte access wraps from 3Fh to 00h. | TASK content; judge reg_value(), expected() | SKT56.1 p.7-8, Table 2 | "it wraps around to location 00h, the beginning of the clock space" | verified |
+| KT56.7 | START: SDA falls while SCL is high. STOP: SDA rises while SCL is high. A repeated START is functionally a START. | TASK rules; judge schedule(), Master | SKT56.2 3.1.4 | "A HIGH to LOW transition on the SDA line while SCL is HIGH" | verified |
+| KT56.8 | SDA may change only while SCL is low; it is stable during SCL high. Data are 8 bits, MSB first, each byte followed by an acknowledge clock. | TASK rules; judge check_timing() | SKT56.2 3.1.3, 3.1.5 | "can only change when the clock signal on the SCL line is LOW" | verified |
+| KT56.9 | ACK: in the ninth clock the receiver pulls SDA low and holds it low through SCL high; SDA high there is NACK. | TASK rules; judge dev (ack) | SKT56.2 3.1.6 | "the receiver can pull the SDA line LOW and it remains stable LOW" | verified |
+| KT56.10 | Bus outputs are open drain (wired AND) with pull-ups; both lines are high when the bus is free. The DS1307's SDA is open drain and its SCL is an input only. | TASK pins; judge Master (forbidden drive) | SKT56.2 3.1.1; SKT56.1 p.6 pin table | "output stages of devices connected to the bus must have an open-drain or open-collector" | verified |
+| KT56.11 | DS1307 bus timing (minimum): tLOW 4.7 us, tHIGH 4.0 us, tHD:STA 4.0 us, tSU:STA 4.7 us, tSU:STO 4.7 us, tBUF 4.7 us, tSU:DAT 250 ns, tHD:DAT 0. | TASK controller timing; judge constants | SKT56.1 p.3, AC electrical characteristics | "LOW Period of SCL Clock tLOW 4.7 µs" | verified |
+| KT56.12 | Standard mode: data valid time tVD;DAT and acknowledge valid time tVD;ACK, from SCL low to SDA output, at most 3.45 us. | TASK tolerance; judge T_VD_NS, check_timing() | SKT56.2 Table 11 and notes 10, 11 | "tVD;DAT = time for data signal from SCL LOW to SDA output" | verified |
+| KT56.13 | sigrok's i2c reads a START on SDA falling with SCL high, samples each bit on SCL rising, and reads STOP on SDA rising with SCL high. | TASK (what the judge decodes); judge STACK | SKT56.3 decode() | "Wait for a START condition (S): SCL = high, SDA = falling." | verified |
+| KT56.14 | sigrok's ds1307 decodes only address 0x68 and puts out a warning for any other; it decodes a read only after a write of the pointer and a repeated START; it prints the date and time at each STOP. | TASK (no foreign address in the decode run); judge expected(), with_foreign() kept out of decodes | SKT56.4 decode(), is_correct_chip() | "Ignoring non-DS1307 data (slave 0x%02X)" | verified |
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain

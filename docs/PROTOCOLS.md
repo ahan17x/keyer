@@ -150,7 +150,7 @@ one.
 | T53 | 29 | `ltc242x` | `spi` | pass |  | tools/judges/test_judge_ltc242x.py (14 tests; no model: the part drives every line) | 60 and 50 MHz; RTL 1 MHz | 40 / 40 | SCK 38.4 kHz (internal oscillator 307.2 kHz), a frame every 67.5 ms | 9 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T54 | 17 | `ds2408` | `onewire_network` | pass |  | tools/judges/test_judge_ds2408.py (9 tests; a 1-Wire master model) | 60 and 50 MHz; RTL 8 MHz | 125 / 125 | 1-Wire standard speed (AN126 timing, 70 us slots) | 1 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T55 | 44 | `pan1321` | `uart` | pass |  | tools/judges/test_judge_pan1321.py (9 tests; a PAN1321 module model) | 60 and 50 MHz; RTL 12 MHz | 74 / 74 | 115200 baud 8N1 (the module answers at 115044) | 3 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
-| T56 | 16 | `ds1307` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T56 | 16 | `ds1307` | `i2c` | pass |  | tools/judges/test_judge_ds1307.py (10 tests; an I2C controller model) | 60 and 50 MHz; RTL 60 MHz | 52 / 52 | I2C standard mode, 100 kHz | 5 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T57 | 8 | `arm_etmv3` | `uart` |  |  |  |  |  |  |  |  |  |
 | T58 | 22 | `eeprom93xx` | `microwire` |  |  |  |  |  |  |  |  |  |
 | T59 | 34 | `mlx90614` | `i2c` |  |  |  |  |  |  |  |  |  |
