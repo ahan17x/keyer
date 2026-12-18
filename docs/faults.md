@@ -414,7 +414,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `onewire_network` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the device pulls it (rule 2) |  |
 | `ook` | data | **silent** | silent | 5992 + 122 | 5992 + 122 (37 entries) | decoded differently, no error annotation: [('ook-1', 'Man 1111', 'E'), ('ook-1', 'Man 1111', 'E')] | fail decoder problems: [Ann(start=25432000.0, end=26408000.0, pd='ook-1', row='Man 1111', text='E'), Ann(star… |
 | `ook_oregon` | tx | **masked** | caught | 43168 + 122 | 43168 + 122 (188 entries) | sigrok's annotations are the same on both copies | pass  |
-| `pan1321` | tx | **pending** | silent | - | - | not run yet | |
+| `pan1321` | tx | **caught** | silent | 19732 + 104 | 19732 + 104 (87 entries) | uart-1 TX warnings: Frame error | fail warnings: [Ann(start=1739792.0, end=1748473.0, pd='uart-1', row='TX warnings', text='Frame error'), Ann(… |
 | `pca9571` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
 | `pjdl` | pjdl | **silent** | silent | 10206 + 176 | 10206 + 176 (19 entries) | decoded differently, no error annotation: [('pjdl-1', 'Frames', 'INIT 50 4a 4c 4c 00 ff')] | fail ["frames: sent ['INIT 50 4a 44 4c 00 ff'], sigrok read ['INIT 50 4a 4c 4c 00 ff']", 'data bytes: sent 50… |
 | `pjon` | line | **silent** | caught | 38034 + 352 | 38034 + 352 (49 entries) | decoded differently, no error annotation: [('pjdl-1', 'Frames', 'INIT 2a 32 0d 61 01 1f'), ('pjon-1', 'Relations', 'RX 42 - TX 1')] | fail frame 0: pjon read ['RX_ID 42', 'CFG - - crc32 svc_id - - tx_info -', 'LENGTH 13 (PAYLOAD 2)', 'META_CRC… |
@@ -520,6 +520,7 @@ no warning.
 | T52 | `adxl345` | 4978032, 04:18 | 04:18 | silent | silent (DATAX1 65h read as 64h: X 0x644B, no warning) |
 | T53 | `ltc242x` | 4673393, 04:35 | 04:35 | silent | silent (CH0 1.118760V read as 1.115830V) |
 | T54 | `ds2408` | 46e371f, 04:44 | 04:44 | n/a | n/a (rule 2) |
+| T55 | `pan1321` | 083183c, 04:57 | 04:57 | silent | **caught**, not as predicted: the chosen change was the start bit of the 14th character, so the receiver missed that frame and resynchronised on a data edge (`uart` Frame error twice) |
 | before | `swd` | be81fdf (section 5, caught); case and silent 3674a40, 04:26 | 04:26 | silent | silent (DPIDR bit 12 flipped: 0x2ba00477, `parity` 10, no error row) |
 | before | `usb_ls_device` | be81fdf (section 5); case 4f67b95, 04:28 | 04:28 | caught | caught (usb_packet `Packets: UNKNOWN`) |
 | before | `can` | be81fdf (section 5) | not run | caught | n/a: rule 2, a receiver pulls the open-drain bus low in every ACK slot (section 5) |
