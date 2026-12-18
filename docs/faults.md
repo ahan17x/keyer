@@ -209,6 +209,7 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 | `sle44xx` | - | - | n/a | I/O is open drain and the reader pulls it (rule 2) |
 | `spdif` | `spdif` | spdif uio4 | silent (seen before this file: not a prediction) | a biphase half-cell flip; the decoder does not report coding errors |
 | `spi_master` | `mosi` | mosi uo4 | silent | no check (`fw/spi_master.s`; registered in section 5, be81fdf) |
+| `spiflash` | `mosi` | mosi uo6 | silent | no check on MOSI (command, address, data); a flipped command bit could name another command, which the decoder may show as unknown |
 | `ssi32` | `mosi` | mosi uo6 | silent | the decoder checks no CRC |
 | `st25r39xx_spi` | `mosi` | mosi uo6 | silent | SPI commands; no check |
 | `st7735` | `mosi` | mosi uo6 | silent | display commands and data; no check |
@@ -413,6 +414,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `sle44xx` | - | **n/a** | n/a | - | - | I/O is open drain and the reader pulls it (rule 2) |  |
 | `spdif` | spdif | **silent** | silent (seen) | 12218 + 10 | 12218 + 10 (190 entries) | decoded differently, no error annotation: [('spdif-1', 'Info', 'S: 1')] | fail ['no transition at the start of time slot 29 at cycle 12218', 'sent 4b65/7965 7200/ffff 0001/8000, the l… |
 | `spi_master` | mosi | **silent** | silent | 628 + 30 | 628 + 30 (8 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '9A 5C 11 E7'), ('spi-1', 'MOSI data', '11')] | fail sent ['9A', '5C', '31', 'E7'], sigrok read ['9A', '5C', '11', 'E7'] |
+| `spiflash` | mosi | **pending** | silent | - | - | not run yet | |
 | `ssi32` | mosi | **silent** | silent | 43792 + 78 | 43792 + 78 (14 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '69 00 00 00'), ('spi-1', 'MOSI data', '69')] | fail TX row: sent ['> CTRL:0x29, LUN:0x5d, SIZE:0x08, CRC:0x98, DATA:0xe90ce983dad5ff0d', '> ACK:0xe9'], sigr… |
 | `st25r39xx_spi` | mosi | **silent** | silent | 14726 + 240 | 14726 + 240 (33 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '80 A5 DA'), ('st25r39xx_spi-1', 'Data', 'FIFOW: A5 DA')] | fail decoder read [('Write', 1, b'\x80'), ('Read', 63, b'\xea'), ('Cmd', 'CLRFIFO', b''), ('FIFOW', None, b'\… |
 | `st7735` | mosi | **silent** | silent | 16426 + 480 | 16426 + 480 (16 entries) | decoded differently, no error annotation: [('st7735-1', 'Fields', '01')] | fail sent C2A D00 D02 D00 D81 C2C DF8 D00, sigrok read C2A D00 D02 D00 D01 C2C DF8 D00 |
