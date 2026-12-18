@@ -600,6 +600,20 @@ same kind add less than evidence of a new kind).
   `nrf24l01` is caught (unknown command); `swim` is n/a by rule 2 either
   way. Covered by the faults workflow's per-row test.
 
+### FB-019 2026-12-18 harness: two judge writers worked in $TMPDIR
+
+- **Symptom:** the T48 `jtag_stm32` judge writer reported its files in
+  `/var/folders/.../T/keyer-factory/t2-48-jtag_stm32/judge/`, not in
+  `/Users/ahanshah/keyer-factory/`. T49's brief pointed there too.
+- **Root cause:** `scripts/factory/brief.py` took `FACTORY_WORK` from the
+  environment with `$TMPDIR/keyer-factory` as a default; the session ran
+  it for T48 and T49 in a shell without the variable.
+- **Found by:** the session, reading T48's report (03:27 UTC).
+- **Fix and cover:** `brief.py` has no default and stops when
+  `FACTORY_WORK` is unset. T48's folder moved to the work folder (its
+  files hold no absolute path); T49's moves when its writer finishes. No
+  judge or hand-in was affected: both briefs name only their own folder.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -772,3 +786,4 @@ same kind add less than evidence of a new kind).
 - Upstream: `am230x` draft (a frame broken mid-way keeps its humidity and is dropped silently; found by the fault matrix), reproduced with two VCDs.
 - Tier 2, T46 `eeprom24xx` (over `i2c`): pass on hand-in 1 (judged 03:21 UTC 2026-12-18, 9 of 9). 107 words, 11 simulator runs, two waived WAITS lines (inbox pop and outbox push inside a transaction). Keyer is the I2C controller of a 24XX01-class EEPROM (128 bytes, 8-byte pages, one address byte): SCL uio4, SDA uio5 open drain; host commands n, addr, data (write) and 0x80|n, addr (read); writes split at page ends, at least 5 ms from each write's STOP to the next START (no ACK polling: the decoder warns on every refused control byte); random and sequential reads with a repeated START, NACK on the last byte; read bytes to the outbox. The judge plays the EEPROM on the pins (refuses its control byte for 5 ms after a write, drives data 3.45 us after SCL falls): `i2c` and `eeprom24xx` exact with no warnings, outbox and the model's memory, Standard-mode timing (UM10204), the 5 ms wait, broken copy. RTL in lockstep at 60 MHz passes (97 s). The bench refuses the case (line model). Sources: NXP UM10204 Rev 7.0 and Microchip 24AA01/24LC01B; nothing unverified. Decoder note (judge writer): the current-address-read path is broken, so the sheet does not use it.
 - Fault matrix row T46 `eeprom24xx` (registered 3722f41 03:23 UTC, run 03:24): n/a by rule 2, as predicted.
+- CI, 03:24 UTC: cancelled as superseded the runs on 3185ced and 552eab2 (newer commits carry the same files) and the fw pdn_check on 7ed289c (it reads gds runs; fw's gds is cancelled). Pushes are batched from here: one push per protocol or per few drafts.

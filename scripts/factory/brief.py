@@ -3,7 +3,11 @@ import re, sys
 import os
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # Work folder for briefs, judges and sandboxes (outside the repo; set FACTORY_WORK).
-F = os.environ.get("FACTORY_WORK", os.path.join(os.environ.get("TMPDIR", "/tmp"), "keyer-factory"))
+# FB-019: no default. A brief built without it pointed two judge writers at
+# $TMPDIR, away from the hand-ins and sandboxes.
+F = os.environ.get("FACTORY_WORK")
+if not F:
+    sys.exit("brief.py: set FACTORY_WORK (docs/FACTORY.md, status block)")
 DEC = os.environ.get("KEYER_SIGROK_DECODERS", os.path.expanduser("~/.cache/keyer-sigrok/71f4514"))
 kind, order, pid, name = sys.argv[1:5]
 extra = sys.argv[5] if len(sys.argv) > 5 else ""
