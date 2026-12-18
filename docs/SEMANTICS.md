@@ -1187,7 +1187,13 @@ leaves the prefetch, and if `rep_k + 1 = n_rep`: `rep_active <= 0`,
 *Order within a cycle.* The capture engine's write and the replay engine's
 fetch keep 14.1's order. A replay apply and the transmitter's taking of
 the holding register cannot meet in one cycle (one needs `tx_full(c) = 0`,
-the other `tx_full(c) = 1`).
+the other `tx_full(c) = 1`). A `SERCFG` committing in c overrides the serializer's
+own updates of c (15.2) but not these events: a byte that completes in c
+is taken by the capture, an `end()` from DATA in c disarms it, and a
+run-out in c is an underrun (spec-questions Q48). An underrun and a STOP
+landing in one cycle set `rep_under`; with no apply in a cycle in which
+START or STOP lands, the head still counts towards 14.6's two-entry
+limit.
 
 **Firmware use.** A frame is received into memory and sent back by:
 - the host sets CAP_CFG and REP_CFG to group 7, CAP_BUF to the buffer
