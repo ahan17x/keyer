@@ -791,3 +791,5 @@ same kind add less than evidence of a new kind).
 - Upstream: `sdcard_spi` draft (AttributeError when CMD55 is followed by a handled command other than 41, e.g. CMD0), reproduced with two VCDs.
 - Upstream: sigrok-cli draft (the JSON trace writes annotation text unescaped: quotes, newlines; FB-010, FB-016; unchanged on sigrok-cli master), reproduced with two VCDs. 16 drafts in docs/upstream/sigrok.
 - Fault matrix: cases for spi_master, ws2812 and jtag_master (tools/fault_cases, 485a8be 03:28 UTC), run 03:29: all three silent, as predicted in section 5 (be81fdf). CAN and SWD sit on the rig's pass-through pin uio0; SWD and USB need their other side modelled: still to write.
+- CI, 03:29 UTC: cancelled the runs on 3722f41 and f9dc5e8 as superseded by 485a8be. No more pushes until 485a8be's runs finish (the queue is shared with master's check and gds).
+- Upstream: `jtag` draft (a scan through Pause-DR/IR gains one bit per pass; 8 bits A5h read as 9 bits 145h), reproduced with two VCDs; FACTS_PROTOCOLS UP2 from MD00249 refetched (same sha256 as SKT26.1). 17 drafts.

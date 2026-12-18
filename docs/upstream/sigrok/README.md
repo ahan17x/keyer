@@ -25,6 +25,7 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | [qi.md](qi.md) | `qi` | checksum errors in the "checksum OK" class | `qi-checksum.vcd` |
 | [sdcard_spi.md](sdcard_spi.md) | `sdcard_spi` | crash (CMD55 then CMD0) | `sdcard_spi-acmd41.vcd`, `sdcard_spi-cmd55-cmd0.vcd` |
 | [sigrok-cli-jsontrace.md](sigrok-cli-jsontrace.md) | sigrok-cli (not a decoder) | invalid JSON (quotes, newlines unescaped; FB-010, FB-016) | `nrf24l01-r-status.vcd`, `mxc6225xu-read.vcd` |
+| [jtag.md](jtag.md) | `jtag` | valid scan mis-decoded (one extra bit per Pause) | `jtag-dr8.vcd`, `jtag-dr8-pause.vcd` |
 
 Candidates not yet reproduced or not yet written: `docs/FACTORY.md`,
 Questions and Upstream.
