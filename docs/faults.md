@@ -374,7 +374,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `lfast` | data | **silent** | silent | 588 + 12 | 588 + 12 (29 entries) | decoded differently, no error annotation: [('lfast-1', 'Fields', '7D')] | fail sent [['64 bit / 8 byte', 'Data Channel A', '1', '4B', '65', '79', '65', '72', '2E', '4C', '46', 'No LVD… |
 | `lin` | lin | **caught** | caught (seen) | 4384 + 104 | 4384 + 104 (30 entries) | lin-1 Errors: Checksum invalid | fail error or warning annotations: [Ann(start=3681080.0, end=4097760.0, pd='lin-1', row='Errors', text='Check… |
 | `lm75` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
-| `ltc26x7` | - | **pending** | n/a | - | - | not run yet | |
+| `ltc26x7` | - | **n/a** | n/a | - | - | SDA open drain, the DAC pulls it for every ACK (rule 2) |  |
 | `maple_bus` | - | **n/a** | n/a | - | - | both lines are open drain and the peer drives them (rule 2) |  |
 | `max72xx` | din | **silent** | silent | 5042 + 120 | 5042 + 120 (15 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '00 4B'), ('max72xx-1', 'Commands', 'No-op')] | fail sent ['Shutdown: off', 'Scan limit: 8', 'Digit 1: 4B', 'Intensity: 8'] / sigrok read ['Shutdown: off', '… |
 | `mcp230xx` | - | **n/a** | n/a | - | - | SDA is open drain and the expander pulls it (rule 2) |  |
@@ -489,6 +489,7 @@ no warning.
 | before | `ws2812` | be81fdf (section 5); case 485a8be, 03:28 | 03:29 | silent | silent (one colour changed: #3e81a7 read as #3e01a7) |
 | before | `jtag_master` | be81fdf (section 5); case 485a8be, 03:28 | 03:29 | silent | silent (one DR bit changed) |
 | T48 | `jtag_stm32` | fdeaf56, 03:35 | 03:35 | silent | masked (no scan sampled the flipped span: the annotations are the same; one change later, silent: a BYPASS bit read as 0) |
+| T49 | `ltc26x7` | 55f9d4e, 03:41 | 03:42 | n/a | n/a (rule 2) |
 
 ### 6.6 The RTL
 
