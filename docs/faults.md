@@ -358,7 +358,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `adns5020` | sdio | **masked** | silent | 7380 + 240 | 7380 + 240 (13 entries) | sigrok's annotations are the same on both copies | pass  |
 | `adxl345` | miso | **silent** | silent | 20410 + 234 | 20410 + 234 (24 entries) | decoded differently, no error annotation: [('spi-1', 'MISO transfers', '00 4B 64 79 65 72 21'), ('adxl345-1', 'Data', 'X: 0x644B')] | fail transaction 2: sent {'op': 'READ', 'mb': True, 'addr': 50, 'regs': ['DATAX0', 'DATAX1', 'DATAY0', 'DATAY… |
 | `am230x` | sda | **silent** | caught | 7468 + 54 | 7468 + 54 (58 entries) | decoded differently, no error annotation: [('am230x-1', 'Results', 'Humidity: 50.0 %'), ('am230x-1', 'Bytes', 'Byte: 0xf4')] | fail sigrok read [(b'\x01', None, None, False, False)], expected [(b'\x01\xf4\x80-\xa2', 'Humidity: 50.0 %', … |
-| `arm_etmv3` | swo | **pending** | caught | - | - | not run yet | |
+| `arm_etmv3` | swo | **caught** | caught | 47946 + 520 | 47946 + 520 (49 entries) | uart-1 RX warnings: Frame error | fail warning or error annotations: [Ann(start=799084.0, end=807767.0, pd='uart-1', row='RX warnings', text='F… |
 | `arm_itm` | swo | **silent** | silent | 26344 + 104 | 26344 + 104 (23 entries) | decoded differently, no error annotation: [('arm_itm-1', 'DWT watchpoints', 'Watchpoint 0: Read data 0xef'), ('uart-1', 'RX data', '85')] | fail sent ['1: "Keyer"', '1: 0xbeef'], sigrok read ['Watchpoint 0: Read data 0xef'] |
 | `arm_tpiu` | swo | **caught** | silent | 26796 + 260 | 26796 + 260 (47 entries) | uart-1 RX warnings: Frame error | fail ['uart-1 RX warnings: Frame error', 'uart-1 RX warnings: Frame error', "sent ['05:4b', '05:65', '22:79',… |
 | `atsha204a` | - | **n/a** | n/a | - | - | SDA is open drain and the device pulls it (rule 2) |  |
@@ -526,6 +526,7 @@ no warning.
 | T54 | `ds2408` | 46e371f, 04:44 | 04:44 | n/a | n/a (rule 2) |
 | T55 | `pan1321` | 083183c, 04:57 | 04:57 | silent | **caught**, not as predicted: the chosen change was the start bit of the 14th character, so the receiver missed that frame and resynchronised on a data edge (`uart` Frame error twice) |
 | T56 | `ds1307` | 19bc30e, 05:05 | 05:05 | n/a | n/a (rule 2) |
+| T57 | `arm_etmv3` | d5f262d, 05:19 | 05:19 | caught | caught (uart Frame error: the stop bit of the first branch byte) |
 | before | `swd` | be81fdf (section 5, caught); case and silent 3674a40, 04:26 | 04:26 | silent | silent (DPIDR bit 12 flipped: 0x2ba00477, `parity` 10, no error row) |
 | before | `usb_ls_device` | be81fdf (section 5); case 4f67b95, 04:28 | 04:28 | caught | caught (usb_packet `Packets: UNKNOWN`) |
 | before | `can` | be81fdf (section 5) | not run | caught | n/a: rule 2, a receiver pulls the open-drain bus low in every ACK slot (section 5) |
