@@ -4101,3 +4101,36 @@ archived copy was used instead (SKT45.3).
 | KT45.14 | arm_itm takes only the uart layer's DATA items (start, stop, parity are ignored); uart reports a stop bit that is not 1 as a frame error and a low line of a frame's length as a break. | judge `decoded()` problems | SKT45.5 `decode`; SKT45.6 `get_stop_bits`, `inspect_edge` | "For now, ignore all UART packets except the actual data packets." | verified (decoder) |
 | KT45.15 | The usual convention: 8-bit stimulus writes for text, 16- or 32-bit writes for binary data. | TASK.md message shape (text, then a value) | SKT45.4 | "The usual convention is to use 8-bit writes for text data" | verified |
 | KT45.16 | Edge tolerance of 0.04 bit time and the idle limits of 10 bit times (lead, inside a message) are this sheet's choices, not from a source. | TASK.md timing | none | none | unverified (choice) |
+
+## Tier 2 order T47: `rgb_led_spi` (RGB LED string colours over spi, WS2801)
+
+Copies are in `fetch/`. All fetched 2026-12-17 with plain curl.
+
+### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SKT47.1 | Worldsemi, "Preliminary WS2801, 3-Channel Constant Current LED Driver With Programmable PWM Outputs", WS-Preliminary-V0.3, Nov. 2008 (Adafruit's copy; the sigrok wiki links it, and its `http://www.adafruit.com/datasheets/WS2801.pdf` link redirects to the same bytes) | https://cdn-shop.adafruit.com/datasheets/WS2801.pdf | 581c6631b3a9fbce | fetched 2026-12-17 |
+| SKT47.2 | sigrok wiki, "Protocol decoder:rgb_led_spi" (oldid 10723) | https://sigrok.org/wiki/Protocol_decoder:Rgb_led_spi | ecdf5ca75864564c | fetched 2026-12-17 |
+| SKT47.3 | libsigrokdecode `decoders/rgb_led_spi/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/rgb_led_spi/pd.py (pinned copy) | see the pinned tree | read 2026-12-17 |
+| SKT47.4 | libsigrokdecode `decoders/spi/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/spi/pd.py (pinned copy) | see the pinned tree | read 2026-12-17 |
+
+Not fetched: Worldsemi's own copy. The wiki's links (`world-semi.com/en/Driver/Lighting/WS2801/`
+and a RAR) are dead; the page URL returned 404 to a plain curl on 2026-12-17.
+The Adafruit PDF is Worldsemi's document (logo, footer `http://www.world-semi.com`).
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote (at most 15 words) | Status |
+|---|---|---|---|---|---|
+| KT47.1 | The WS2801 reads SDI into its shift register on the rising edge of CKI. | TASK.md (clock mode); judge `STACK` cpol=0 cpha=0 | SKT47.1 p.1 | "read into the shift registers at the rise edge of the external clock" | verified |
+| KT47.2 | CKI held low for more than 500 us resets the chip's status register and latches the shifted data. | TASK.md rules 1, 3, outbox; judge `LATCH_NS` | SKT47.1 p.11 | "CLK pin keeps low more than 500uS will make the WS2801 internal status register reset" | verified |
+| KT47.3 | After 24 rising edges a chip relays CKI and SDI to the next chip: each LED takes 24 bits, first LED first. | TASK.md rule 4; judge 24 rises per LED | SKT47.1 p.11 | "receives total 24 clock rising edges, the WS2801 enters relay mode" | verified |
+| KT47.4 | The 24 bits are three 8-bit words: red, green, blue, MSB first (R7 first, B0 last; Fig 10 order R7..R0 G7..G0 B7..B0). | TASK.md host interface, decoding | SKT47.1 p.11 and Fig 10 p.12 | "then is the MSB of the ROUT channel" | verified (see doubt D1 in report.md) |
+| KT47.5 | Maximum CKI frequency 25 MHz. | TASK.md facts (the chosen 100 kHz is far below) | SKT47.1 p.1 and p.2 | "Maximum input clock frequency 25MHz" | verified |
+| KT47.6 | Fig 10: CKI idles low; SDI changes at CKI's falling edges; the line is low for more than 500 us ("prepare for data transport") before the first chip's data. | TASK.md rules 1, 5 | SKT47.1 Fig 10 p.12 | "Prepare for data transport > 500us" | verified (figure) |
+| KT47.7 | The datasheet gives no setup time, hold time or minimum CKI high/low time. | TASK.md rules 2, 5 (the 5 us phase and 1 us setup are this sheet's own choices) | SKT47.1 (absent) | (none: the switching tables list only propagation and output times) | unverified: no source gives a figure |
+| KT47.8 | rgb_led_spi takes spi's MOSI DATA words, three at a time, and shows `#rrggbb` (first word red); it ignores CS# and every other packet, so it never re-aligns. | TASK.md decoding, rule 4 | SKT47.3 | "Grab the payload of three DATA packets. These hold the RGB values" | verified (pinned code) |
+| KT47.9 | spi without a CS# channel counts bits from the first sampled clock edge to the end of the recording; mode 0 samples on the rising edge; options cpol, cpha, bitorder, wordsize. | TASK.md decoding, rule 4; judge `STACK` | SKT47.4 | "Sample on rising clock edge" | verified (pinned code) |
+| KT47.10 | rgb_led_spi is meant for WS2801 strings; CLK and MOSI alone suffice. | TASK.md role and pins | SKT47.2 | "it is sufficient to have the CLK and (e.g.) MOSI SPI line available" | verified |
+| KT47.11 | A WS2801 string carries data and clock 6 m at 2 MHz. | report.md only (not a rule) | SKT47.1 p.13 | "transmitted up to 6 meters at 2MHz clock frequency" | verified |
