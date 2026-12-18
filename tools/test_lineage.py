@@ -27,7 +27,9 @@ while it loads.
    questions Q27 and Q28 in docs/spec-questions.md), and in a third:
    the serializer's mode 3 (SEMANTICS 0.11 section 15.8), which 0.6.1
    treats as off. Firmware that selects it (MODE3_FW) is left out of 1
-   (spec-questions Q43: section 17 does not yet exclude mode 3).
+   (spec-questions Q43: section 17 does not yet exclude mode 3). So is
+   firmware that uses stage 3b (SEMANTICS 0.12 15.9: mode-2 receive on pin
+   11 + k, capture and replay group 7; constraints 6 and 7), STAGE3B_FW.
 """
 
 import importlib.util
@@ -125,7 +127,10 @@ FW_FILES = sorted(f for f in os.listdir(FW) if f.endswith(".s") and f not in TIL
 # lineage (spec-questions Q43); test_outside_the_constraint_mode_3_differs.
 # A new mode-3 program not listed here fails test_firmware_runs_identically.
 MODE3_FW = ("spi_ser_master.s",)
-LINEAGE_FW = [f for f in FW_FILES if f not in MODE3_FW]
+# Firmware that uses stage 3b (15.9, from 0.12): outside constraints 6, 7;
+# test_outside_the_constraint_stage_3b_differs.
+STAGE3B_FW = ("eth_10bt_echo.s",)
+LINEAGE_FW = [f for f in FW_FILES if f not in MODE3_FW + STAGE3B_FW]
 T1_ENTRY = ("feed", "t1_init", "rx_init", "cap_demo")      # the thread-1 entry points the fw tests use
 
 
@@ -415,6 +420,45 @@ def test_outside_the_constraint_mode_3_differs():
         m.run(200)
     assert old.pin_events == [] and old.threads[0].running          # SERWT never completes
     assert len([e for e in new.pin_events if e[2] & 1]) and not new.threads[0].running
+
+
+def test_outside_the_constraint_stage_3b_differs():
+    """Stage 3b (15.9, 0.12) is outside constraints 6 and 7: with the
+    Manchester receiver on and capture group 7, a 0.7 tile records the
+    frame on pin 11 into memory; a 0.6.1 tile watches P and records
+    nothing of it."""
+    import protomodels_eth_10bt as eth
+    sim, _ = _legacy()
+    frame = eth.frame_bytes([1] * 6, [2] * 6, 0x88B5, list(range(46)))
+    halves = []
+    for byte in eth.PREAMBLE + frame:
+        for i in range(8):
+            halves += [0, 1] if (byte >> i) & 1 else [1, 0]
+    levels = [0] * 30 + [h for h in halves + [1] * 6 for _ in range(3)] + [0] * 60
+    src = """
+        ldi r1, 3
+        sett r1
+        ldi r0, 0x1A            ; mode 2, CRC-32, rxen, pair 0
+        sercfg r0
+        ldi r0, 1
+        capc r0                 ; ARM
+        serrx r0
+        halt
+"""
+    words, _, _ = keyerasm.assemble(src)
+    image = keyerasm.to_list(words, size=256)
+    new, old = keyersim.Machine(), sim.Machine()
+    for m in (new, old):
+        m.load(image)
+        m.host_cap_cfg(0x0007)
+        m.host_cap_buf(64 | (100 << 8))
+        m.host_run(0, True)
+        for v in levels:
+            m.ext_ui = v << 3
+            m.step()
+    assert new.cr.cap_w == len(frame) and not new.threads[0].running
+    assert [new.imem[64 + i] for i in range(len(frame))] == frame
+    assert old.cr.cap_w != len(frame) and old.threads[0].running      # SERRX never completes
 
 
 def test_two_byte_read_differs_on_miso_after_the_last_byte_only():
