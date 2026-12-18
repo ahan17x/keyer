@@ -37,6 +37,7 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | [pan1321.md](pan1321.md) | `pan1321` | crash (ValueError on a comma in AT+JSDA data) | `pan1321-jsda-ok.vcd`, `pan1321-jsda-comma.vcd` |
 | [ds1307.md](ds1307.md) | `ds1307` | valid frames mis-decoded (a pointer-only write as "Written date/time" with -1 fields; the read after it not decoded) | `ds1307-random-read.vcd`, `ds1307-pointer-then-read.vcd` |
 | [arm_etmv3.md](arm_etmv3.md) | `arm_etmv3` | valid frames mis-decoded (a one-byte branch keeps the old bit 6; exception 0x18 shown as IRQ0) | `etmv3-branch-1byte.vcd`, `etmv3-branch-2byte.vcd`, `etmv3-exc-08.vcd`, `etmv3-exc-18.vcd` |
+| [mlx90614.md](mlx90614.md) | `mlx90614` | a valid frame not decoded (the data sheet's read word: Sr then address read) | `mlx90614-read-word.vcd`, `mlx90614-write-form.vcd` |
 
 Checked and not drafted, because no valid frame reaches the defect
 (`docs/FACTORY_LOG.md`, worklog of 2026-12-18): `st25r39xx_spi`'s
