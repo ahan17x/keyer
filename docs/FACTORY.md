@@ -22,7 +22,7 @@ pins     needs pins Keyer does not have                       0       0       0
 judge    the decoder cannot judge it                          0       0       0
 other    none of these (the row in PROTOCOLS.md says why)     0       0       0
 Fails                                                         0       0       0
-Passes                                                        42       0       0
+Passes                                                        45      17       0
 ```
 
 Passes with a caveat the hardware could remove (counted as passes above):
@@ -37,14 +37,16 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-16 21:36 UTC
+Updated:  2026-12-17 06:05 UTC
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs pending the bench wiring (BENCH.md 7)
-Pool:     42 of 45 judged (sdq, microwire judges writing), 42 pass (40 on the first hand-in; ir_rc5 and seven_segment on the second); prediction 34 pass
-Now:      usb_power_delivery (judge writer), dali (judge writer)
-Master:   864e7cb has orders 1 to 11 (merged 20:41 UTC)
-Tier 2:   not started (stacked decoders), then outside-sigrok protocols
+Pool:     45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_segment on the second); prediction 34 pass
+Now:      tier 2 drawn (round 34894612, fetched 06:01:56 UTC); T1 nes_gamepad first
+Master:   6d56ca6 (06:14 UTC): orders 1 to 42 and the hybrid merge; orders 43 to 45, usb_hid_keyboard
+          and tier 2's draw are on fw, for the next merge
+Tier 2:   17 of 60 judged (x2444m and cc1101 judges writing), 17 pass; prediction 54 pass
+          then outside-sigrok protocols
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
 Targets:  first five 12-19; pool attempted 12-30; 70 own firmware 01-10
 Blockers: none (FPGA runs need Ahan at the bench: BENCH.md 7)
@@ -213,6 +215,21 @@ the judge writer of protocol k + 1 runs.
 > that edge for data, say so in TASK.md in plain words, with the margin the
 > firmware needs (ir_rc5, hand-in 1).
 >
+> TASK.md must tell the writer that `--check-timing` output (with no
+> -D, and at 60 and 50 MHz) may contain no LATE, UNBOUNDED or LIMIT
+> line, even a waived one: the repository's CI refuses them; waived WAITS
+> lines are allowed (seven_segment, FB-007). `_fits` refuses them too.
+>
+> Every rule TASK.md states must be one the judge checks, and one a
+> correct firmware can meet under the judge's own host pattern (for
+> example, no per-message deadline from a message's first inbox byte when
+> the judge queues several messages; sdq, FB-008). The other way round
+> too: the judge imposes no limit TASK.md does not state. A run length
+> (`cycles` in `rtl_case` and the decode runs) is such a limit: leave
+> room for the firmware to start (taking its message from the inbox
+> before the first edge) and say in TASK.md how long each run lasts
+> (ook_oregon, FB-011).
+>
 > Notes from earlier protocols: the writer does not get facts.md, so
 > TASK.md cites fact ids but must state each fact itself. Try sigrok's
 > decoder on your own waveform at the limits you give the writer (gaps,
@@ -223,12 +240,33 @@ the judge writer of protocol k + 1 runs.
 > Do not write the firmware. Do not commit. Do not edit anything in the
 > repository; write only under your work directory. Do not read other
 > competition entrants' code; fetch only primary sources and the decoder
-> at the pinned commit. Answer with a summary of `report.md`.
+> at the pinned commit. Accept no terms and create no account; skip a page
+> behind a Cloudflare or bot check, and do not change the user agent or
+> any other header to get past a refusal (403, 404 or a challenge page)
+> that a plain curl gets: use the Internet Archive's unmodified copy of
+> that URL instead, or another source (2026-12-17, T15).
+> Do not read other protocols' judges in `tools/judges/` (T16 did, for a
+> test's format). A judge that reads the pinned decoder's own files (name
+> tables) does so through `pj.decoder_source(name, file)`, which skips
+> the test when the decoders are absent, as in the `check` job (FB-014). Answer with a summary of `report.md`.
 
 The first five add: *"Also write `{J}/protomodels_{pyid}.py`, an independent
 model of the protocol's other side, written from the sources: a receiver
 that decodes the wire, or a peer that answers. The judge checks the
 firmware against it as well as against sigrok."*
+
+Tier 2 (catalogue.md section 6) adds: *"The decoder `{id}` is stacked:
+it reads the output of `{lower}`, so read that decoder too, in
+`{decoders}/{lower}/` (and the one below it where it stacks again). The
+judge decodes the recording through every layer (for example
+`["{lower}:...", "{id}"]` in `proto_judge`); the content to match is the
+stacked decoder's, and no layer may show a warning or error annotation.
+The writer writes the lower layer too (it does not see fw/), so TASK.md
+states the lower layer's facts as well (rate, framing, polarity, clock
+mode). Choose the role whose traffic `{id}` shows: usually Keyer as the
+master sending the device's commands, or as the device answering a
+master your judge models. Any checksum or CRC the protocol carries is
+computed by the firmware. Count it as tier 2 in report.md."*
 
 ### Writer
 
@@ -271,6 +309,15 @@ Ahan answers):
    **Default:** no; both stay unverified in FACTS_PROTOCOLS.md and the
    judge keeps them as written. If Ahan supplies the PDF, a session
    checks the two rows against its timing section and reruns the judge.
+   *Added 2026-12-17 07:30 UTC:* tier 2's `sdcard_spi` judge writer
+   fetched versions 4.10 and 2.00 of the simplified specification from
+   the Internet Archive's copies of the sdcard.org PDF links. No terms
+   were clicked, but those copies sidestep the page that asks for them.
+   **Default:** treat that the same as accepting: the archive copies are
+   not cited; every `sdcard_spi` fact that rests only on them is
+   re-sourced from the SanDisk SD Card Product Manual (also used) or
+   marked *unverified* before the commit. If Ahan says the archive copies
+   are fine, a session cites them.
 
 Answered 2026-12-16 (FACTORY_LOG.md F-002 to F-006):
 - What the writer may read: isa.md, SERIALIZER.md and CAPTURE.md (the

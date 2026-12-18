@@ -90,6 +90,9 @@ class Program:
 
     def __init__(self, words, lines):
         self.words = words                      # addr -> word
+        # Program counter width: 8 bits on keyer-s0's 256-word tile, 9 on a
+        # 512-word tile (keyer-s1's tile 0); a program past word 255 needs 512.
+        self.amask = 0x1FF if words and max(words) > 0xFF else 0xFF
         self.line = {}                          # addr -> source line number
         self.text = {}                          # addr -> source text
         self.code = set()                       # addresses assembled from instructions (not .word)
@@ -106,12 +109,12 @@ class Program:
             if ln.op and not ln.op.startswith("."):
                 for tok in re.findall(r"[A-Za-z_.$][\w.$]*", " ".join(ln.args)):
                     if tok in names:
-                        self.referenced.add(names[tok] & 0xFF)
+                        self.referenced.add(names[tok] & self.amask)
                         if ln.op in ("LDI", "LDW"):
-                            self.taken.add(names[tok] & 0xFF)
+                            self.taken.add(names[tok] & self.amask)
                             m = re.match(r"\s*[rR]([0-7])\s*$", ln.args[0]) if ln.args else None
                             if m:
-                                self.taken_reg.setdefault(int(m.group(1)), set()).add(names[tok] & 0xFF)
+                                self.taken_reg.setdefault(int(m.group(1)), set()).add(names[tok] & self.amask)
             for i in range(len(ln.words)):
                 a = ln.addr + i
                 self.line[a], self.text[a] = ln.no, ln.text.strip()
@@ -211,7 +214,7 @@ def step(prog, s, ret_sites=None):
     path. ret_sites: pc of a RET -> the return addresses to use when LR is
     unknown."""
     ins, ops = prog.ins(s.pc)
-    nxt = (s.pc + 1) & 0xFF
+    nxt = (s.pc + 1) & prog.amask
     if ins is None:
         return [(s.with_(pc=nxt), False)]
     n = ins.name
@@ -249,7 +252,7 @@ def step(prog, s, ret_sites=None):
         return fall(**kw)
     if n == "DJNZ":
         a = regs[ops["rd"]]
-        tgt = (s.pc + 1 + ops["off"]) & 0xFF
+        tgt = (s.pc + 1 + ops["off"]) & prog.amask
         if a is not None:
             r = (a - 1) & M16
             st = s.with_(regs=tuple(s.setreg(ops["rd"], r)))
@@ -287,7 +290,7 @@ def step(prog, s, ret_sites=None):
             return fall(z=None, c=None)
         return fall(z=int(a == ops["imm"]), c=int(a < ops["imm"]))
     if ins.major == 0x9:
-        tgt = (s.pc + 1 + ops["off"]) & 0xFF
+        tgt = (s.pc + 1 + ops["off"]) & prog.amask
         cond = {"BRA": 1, "BEQ": z, "BNE": None if z is None else 1 - z,
                 "BCS": c, "BCC": None if c is None else 1 - c}.get(n)
         if cond == 1:
@@ -296,20 +299,20 @@ def step(prog, s, ret_sites=None):
             return fall()
         return [(s.with_(pc=tgt), True), (s.with_(pc=nxt), False)]
     if ins.major == 0xA:
-        return [(s.with_(pc=(s.pc + 1 + ops["off"]) & 0xFF), True), (s.with_(pc=nxt), False)]
+        return [(s.with_(pc=(s.pc + 1 + ops["off"]) & prog.amask), True), (s.with_(pc=nxt), False)]
     if n == "JMP":
-        return [(s.with_(pc=ops["addr"] & 0xFF), True)]
+        return [(s.with_(pc=ops["addr"] & prog.amask), True)]
     if n == "CALL":
-        return [(s.with_(pc=ops["addr"] & 0xFF, lr=nxt), False)]
+        return [(s.with_(pc=ops["addr"] & prog.amask, lr=nxt), False)]
     if n == "RET":
         if s.lr is not None:
-            return [(s.with_(pc=s.lr & 0xFF), False)]
+            return [(s.with_(pc=s.lr & prog.amask), False)]
         return [(s.with_(pc=a), False) for a in sorted((ret_sites or {}).get(s.pc, ()))]
     if n == "JMPR":
         a = regs[ops["rs"]]
         if a is None:                           # the labels the program loads into this register
             return [(s.with_(pc=t), False) for t in sorted(prog.taken_reg.get(ops["rs"], prog.taken))]
-        return [(s.with_(pc=a & 0xFF), False)]
+        return [(s.with_(pc=a & prog.amask), False)]
     if n == "RDLR":
         return fall(regs=tuple(s.setreg(ops["rd"], s.lr)))
     if n == "SETT":
@@ -352,7 +355,7 @@ def return_sites(prog):
         ins, ops = prog.ins(a)
         if ins is None or ins.name != "CALL":
             continue
-        seen, todo = set(), [ops["addr"] & 0xFF]
+        seen, todo = set(), [ops["addr"] & prog.amask]
         while todo:
             pc = todo.pop()
             if pc in seen or pc not in prog.words:
@@ -360,13 +363,13 @@ def return_sites(prog):
             seen.add(pc)
             i2, _ = prog.ins(pc)
             if i2 is not None and i2.name == "RET":
-                out.setdefault(pc, set()).add((a + 1) & 0xFF)
+                out.setdefault(pc, set()).add((a + 1) & prog.amask)
                 continue
             for st, _ in step(prog, St(pc)):
                 if not (i2 is not None and i2.name == "CALL"):
                     todo.append(st.pc)
                 else:
-                    todo.append((pc + 1) & 0xFF)       # a nested call returns here
+                    todo.append((pc + 1) & prog.amask)       # a nested call returns here
     return out
 
 
@@ -379,7 +382,7 @@ def entries(prog):
     for a in prog.code:
         ins, _ = prog.ins(a)
         if ins is None or ins.name not in ("BRA", "JMP", "RET", "JMPR", "HALT"):
-            falls.add((a + 1) & 0xFF)
+            falls.add((a + 1) & prog.amask)
     out = {0} if 0 in prog.code else set()
     for a in prog.labels:
         if a in prog.code and a not in targets and a not in falls:

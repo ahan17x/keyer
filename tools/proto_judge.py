@@ -22,6 +22,7 @@ before it is committed), otherwise from fw/.
 
 import collections
 import json
+import re
 import math
 import os
 import shutil
@@ -54,6 +55,19 @@ def sigrok_ready():
     return bool(shutil.which("sigrok-cli")) and os.path.isdir(os.path.join(DECODERS, "uart"))
 
 
+def decoder_source(name, filename):
+    """The text of one file of a pinned decoder (a judge reading the
+    decoder's own name tables). Without the pinned decoders the calling
+    test is skipped, as need_sigrok skips, unless KEYER_REQUIRE_SIGROK is
+    set (FB-014: the check job has no decoders)."""
+    path = os.path.join(DECODERS, name, filename)
+    if not os.path.exists(path) and not REQUIRE:
+        import pytest
+        pytest.skip("pinned decoder file %s missing" % path)
+    with open(path) as f:
+        return f.read()
+
+
 def need_sigrok():
     """A pytest skip marker; with KEYER_REQUIRE_SIGROK set the test runs (and
     fails) instead of skipping."""
@@ -64,15 +78,17 @@ def need_sigrok():
 
 # ---------------------------------------------------------------- assembly
 
-def assemble(path, clk_hz, symbols=None):
-    """(image, symbols, words used). Refuses a program past 256 words."""
+def assemble(path, clk_hz, symbols=None, max_words=256):
+    """(image, symbols, words used). Refuses a program past max_words words:
+    256, keyer-s0's tile, unless a judge for the hybrid's 512-word tile 0
+    (keyer-s1, D-085) asks for 512."""
     with open(path) as f:
         src = f.read()
     syms = {"CLK_HZ": int(clk_hz)}
     syms.update(symbols or {})
     words, out, _ = keyerasm.assemble(src, symbols=syms)
-    if words and max(words) > 255:
-        raise ValueError("%s: program reaches word %d, past 256" % (path, max(words)))
+    if words and max(words) > max_words - 1:
+        raise ValueError("%s: program reaches word %d, past %d" % (path, max(words), max_words))
     return keyerasm.to_list(words), out, len(words)
 
 
@@ -98,9 +114,9 @@ class Rig:
     """
 
     def __init__(self, path, clk_hz=CLOCKS[0], symbols=None, threads=(0,), pullups=0xFF,
-                 host_gap=HOST_GAP):
+                 host_gap=HOST_GAP, max_words=256):
         self.clk_hz = int(clk_hz)
-        self.image, self.syms, self.words = assemble(path, clk_hz, symbols)
+        self.image, self.syms, self.words = assemble(path, clk_hz, symbols, max_words)
         m = self.m = Machine()
         m.load(self.image)
         m.ext_uio = pullups & 0xFF
@@ -257,7 +273,11 @@ def write_vcd(path, clk_hz, signals, t_end, res_ns=None):
     for n in names:
         for c, v in signals[n]:
             ev.append((int(round(c * 1e9 / clk_hz / res_ns)), n, v))
-    ev.sort()
+    # Stable on (time, signal): two changes of one signal that round to the
+    # same step keep their order, so the later (the level the line is left
+    # at) is written last. Sorting on the level as well put a 1 after a 0
+    # and lost a fall in the first step of a long recording (FB-012).
+    ev.sort(key=lambda e: (e[0], e[1]))
     path = str(path)
     with open(path, "w") as f:
         f.write("$timescale %s $end\n$scope module keyer $end\n" % unit)
@@ -298,7 +318,10 @@ def decode(vcd, stack, ann=None, timeout=600):
     try:
         events = json.loads(p.stdout)["traceEvents"]
     except ValueError:
-        events = json.loads(p.stdout.rstrip().rstrip(",") + "]}")["traceEvents"]
+        try:
+            events = json.loads(p.stdout.rstrip().rstrip(",") + "]}")["traceEvents"]
+        except ValueError:
+            events = trace_lines(p.stdout)
     open_ = {}
     out = []
     for e in events:
@@ -309,6 +332,25 @@ def decode(vcd, stack, ann=None, timeout=600):
             b = open_[k].pop(0)
             out.append(Ann(b["ts"] * 1000.0, e["ts"] * 1000.0, e["pid"], e["tid"], b["name"]))
     out.sort(key=lambda a: (a.start, a.pd, a.row))
+    return out
+
+
+_TRACE_LINE = re.compile(r'^\{"ph": "([BE])", "ts": ([-0-9.e+]+), "pid": "([^"]*)", "tid": "([^"]*)", '
+                         r'"name": "(.*)"\},?$')
+
+
+def trace_lines(text):
+    """sigrok-cli's JSON trace read line by line, for when it is not valid
+    JSON: sigrok-cli 0.7.2 writes annotation texts without escaping their
+    double quotes (nrf24l01's `Reg STATUS = "0E"`), FB-010. One event per
+    line; the name is everything between `"name": "` and the line's closing
+    `"}`, taken as written."""
+    out = []
+    for line in text.splitlines():
+        m = _TRACE_LINE.match(line.strip())
+        if m:
+            ph, ts, pid, tid, name = m.groups()
+            out.append({"ph": ph, "ts": float(ts), "pid": pid, "tid": tid, "name": name})
     return out
 
 

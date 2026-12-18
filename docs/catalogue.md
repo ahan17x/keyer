@@ -198,3 +198,252 @@ The order (section 3's five lines with this `R`):
 **The first five** (heldout.md section 3's fuller rules): `ir_rc6`, `flexray`,
 `sle44xx`, `tdm_audio`, `wiegand`. One of the eleven protocols that section 4 doubted is among them:
 `flexray` (rate). Two more come early: `swim` at 8 and `t55xx` at 10.
+
+## 6. Tier 2: the stacked decoders (written 2026-12-17, before its round)
+
+Ahan's brief: after the pool, "the second tier, counted separately:
+sigrok's stacked decoders (MIDI, DMX512, LIN, Modbus and the device
+protocols over I2C, SPI and UART)". This section fixes that tier's pool,
+draw, rules and prediction before its beacon round exists, the same way
+sections 1 to 4 did for the pool (decision F-009 in `docs/FACTORY_LOG.md`).
+Sections 1 to 5 are unchanged. Like them, this section does not change
+after the commit that adds it, except section 6.6 (the round's value and
+the order), filled in afterwards.
+
+### 6.1 The pool: 60 decoders, numbered in alphabetical order of decoder id
+
+The source is `heldout.md` section 1.3: the 63 stacked decoders at
+libsigrokdecode `71f4514`. Three are left out by `heldout.md` rule 5
+(nothing to implement): `i2cdemux` ("Demux I²C packets into per-slave-address
+streams") and `i2cfilter` ("Filter out addresses/directions in an I²C
+stream") only route another decoder's output, and `ook_vis` ("OOK
+visualisation in various formats") only redraws `ook`'s, which is order 36
+of the pool. The names are each decoder's own `longname`; the last column
+is the decoder it stacks on.
+
+| No. | Decoder | Name | Stacks on |
+|---|---|---|---|
+| 1 | `ad5626` | Analog Devices AD5626 | `spi` |
+| 2 | `ad79x0` | Analog Devices AD79x0 | `spi` |
+| 3 | `ade77xx` | Analog Devices ADE77xx | `spi` |
+| 4 | `adf435x` | Analog Devices ADF4350/1 | `spi` |
+| 5 | `adns5020` | Avago ADNS-5020 | `spi` |
+| 6 | `adxl345` | Analog Devices ADXL345 | `spi` |
+| 7 | `amulet_ascii` | Amulet LCD ASCII | `uart` |
+| 8 | `arm_etmv3` | ARM Embedded Trace Macroblock v3 | `uart` |
+| 9 | `arm_itm` | ARM Instrumentation Trace Macroblock | `uart` |
+| 10 | `arm_tpiu` | ARM Trace Port Interface Unit | `uart` |
+| 11 | `atsha204a` | Microchip ATSHA204A | `i2c` |
+| 12 | `avr_isp` | AVR In-System Programming | `spi` |
+| 13 | `cc1101` | Texas Instruments CC1101 | `spi` |
+| 14 | `cfp` | 100 Gigabit C form-factor pluggable | `mdio` |
+| 15 | `dmx512` | Digital MultipleX 512 | `uart` |
+| 16 | `ds1307` | Dallas DS1307 | `i2c` |
+| 17 | `ds2408` | Maxim DS2408 | `onewire_network` |
+| 18 | `ds243x` | Maxim DS2432/3 | `onewire_network` |
+| 19 | `ds28ea00` | Maxim DS28EA00 1-Wire digital thermometer | `onewire_network` |
+| 20 | `edid` | Extended Display Identification Data | `i2c` |
+| 21 | `eeprom24xx` | 24xx I²C EEPROM | `i2c` |
+| 22 | `eeprom93xx` | 93xx Microwire EEPROM | `microwire` |
+| 23 | `enc28j60` | Microchip ENC28J60 | `spi` |
+| 24 | `hdcp` | HDCP over HDMI | `i2c` |
+| 25 | `jtag_ejtag` | Joint Test Action Group / EJTAG (MIPS) | `jtag` |
+| 26 | `jtag_stm32` | Joint Test Action Group / ST STM32 | `jtag` |
+| 27 | `lin` | Local Interconnect Network | `uart` |
+| 28 | `lm75` | National LM75 | `i2c` |
+| 29 | `ltc242x` | Linear Technology LTC242x | `spi` |
+| 30 | `ltc26x7` | Linear Technology LTC26x7 | `i2c` |
+| 31 | `max72xx` | Maxim MAX7219/MAX7221 | `spi` |
+| 32 | `mcp230xx` | Microchip MCP230XX | `i2c` |
+| 33 | `midi` | Musical Instrument Digital Interface | `uart` |
+| 34 | `mlx90614` | Melexis MLX90614 | `i2c` |
+| 35 | `modbus` | Modbus RTU over RS232/RS485 | `uart` |
+| 36 | `mrf24j40` | Microchip MRF24J40 | `spi` |
+| 37 | `mxc6225xu` | MEMSIC MXC6225XU | `i2c` |
+| 38 | `nes_gamepad` | Nintendo Entertainment System gamepad | `spi` |
+| 39 | `nrf24l01` | Nordic Semiconductor nRF24L01(+) | `spi` |
+| 40 | `nrf905` | Nordic Semiconductor nRF905 | `spi` |
+| 41 | `nunchuk` | Nintendo Wii Nunchuk | `i2c` |
+| 42 | `onewire_network` | 1-Wire serial communication bus (network layer) | `onewire_link` |
+| 43 | `ook_oregon` | Oregon Scientific | `ook` |
+| 44 | `pan1321` | Panasonic PAN1321 | `uart` |
+| 45 | `pca9571` | NXP PCA9571 | `i2c` |
+| 46 | `pjon` | PJON | `pjon_link` |
+| 47 | `rfm12` | HopeRF RFM12 | `spi` |
+| 48 | `rgb_led_spi` | RGB LED string decoder (SPI) | `spi` |
+| 49 | `rtc8564` | Epson RTC-8564 JE/NB | `i2c` |
+| 50 | `sbus_futaba` | Futaba SBUS (Serial bus) | `uart` |
+| 51 | `sdcard_spi` | Secure Digital card (SPI mode) | `spi` |
+| 52 | `sipi` | NXP SIPI interface | `lfast` |
+| 53 | `spiflash` | SPI flash/EEPROM chips | `spi` |
+| 54 | `ssi32` | Synchronous Serial Interface (32bit) | `spi` |
+| 55 | `st25r39xx_spi` | STMicroelectronics ST25R39xx | `spi` |
+| 56 | `tca6408a` | Texas Instruments TCA6408A | `i2c` |
+| 57 | `usb_packet` | Universal Serial Bus (LS/FS) packet | `usb_signalling` |
+| 58 | `usb_request` | Universal Serial Bus (LS/FS) transaction/request | `usb_packet` |
+| 59 | `x2444m` | Xicor X2444M/P | `spi` |
+| 60 | `xfp` | 10 Gigabit Small Form Factor Pluggable Module (XFP) | `i2c` |
+
+### 6.2 The beacon and the round
+
+The same beacon and chain as section 2 (drand quicknet, chain hash
+`52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971`,
+genesis 1692803367, period 3 s), fetched and checked the same way, from
+both relays.
+
+| | |
+|---|---|
+| **Round** | **34894612** |
+| Round start | genesis + (34894612 - 1) x 3 = 1797487200 = **2026-12-17 06:00:00 UTC** |
+
+The commit that adds this section is pushed to branch `fw` at least one
+hour before that time; the workflow runs it starts record when (their ids
+go in `docs/FACTORY_LOG.md`'s worklog).
+
+### 6.3 From the value to an order
+
+As section 3, with its own prefix and range, so the two draws cannot
+share keys:
+
+```python
+import hashlib
+R = "..."   # round 34894612's randomness, 64 lowercase hex characters
+key = lambda n: hashlib.sha256(f"keyer-tier2|{R}|{n}".encode("ascii")).hexdigest()
+order = sorted(range(1, 61), key=key)   # stable: a tie keeps the smaller n first
+print(order)
+```
+
+Example with `R` = 64 zeros (not the draw): the order begins
+`[54, 31, 32, 23, 56]`.
+
+### 6.4 The rules for each tier 2 protocol
+
+Everything in the brief's rules for every protocol stands: a fresh blind
+writer per protocol with only `isa.md`, `SERIALIZER.md`, `CAPTURE.md`, the
+assembler, the simulator and a task sheet of fetched facts; a hidden judge
+it never sees; 60 and 50 MHz with no LATE, UNBOUNDED or LIMIT line; a
+deliberately broken frame must fail; up to three hand-ins; every result
+recorded. What differs:
+
+- **The decode.** The recorded pins go through the lower decoder and then
+  the stacked one (for example `uart` then `midi`), and the stacked
+  decoder's content must match, with no warning or error annotation from
+  either layer.
+- **Its own firmware.** The writer writes the lower layer too: it does not
+  see `fw/` (the tier 1 firmware included), so a `midi` writer writes its
+  own UART. A pass counts once, for the stacked decoder.
+- **Where the content comes from.** The stacked decoders decode a device's
+  commands, registers or frames. Keyer plays whichever side the judge
+  writer shows the decoder judges best (usually the master issuing the
+  device's commands, or the device answering a modelled master), with any
+  checksum or CRC the protocol carries computed by the firmware.
+- **Three-layer stacks** (`ds2408`, `ds243x`, `ds28ea00` on
+  `onewire_network` on `onewire_link`; `usb_request` on `usb_packet` on
+  `usb_signalling`) are decoded through all their layers.
+- Failure reasons come from the same list as the pool's (memory, rate,
+  crc, coding, pins, judge, other), tallied separately.
+
+### 6.5 Prediction, made before the draw
+
+**Prediction: 54 of the 60 pass on `keyer-s0`.** The pool's own
+prediction was 34 of 45; all 44 judged when this section was written
+passed, the eleven doubted ones included. This prediction is made with
+that known.
+
+Doubtful (6):
+- `usb_packet`, `usb_request`: low-speed USB from blind firmware in 256
+  words (NRZI, bit stuffing, CRC5 and CRC16, the host's or device's
+  half of a transaction).
+- `arm_etmv3`: the ETMv3 packet formats are the largest of any decoder
+  here.
+- `sdcard_spi`: CRC7 and the data block's CRC16 alongside the card's
+  command state machine in 256 words.
+- `pjon`: PJDL's timing with PJON's CRC8 and CRC32 in one core.
+- `sipi`: SIPI's frames on top of LFAST at 5 Mbit/s (not yet read: its
+  checks may need more than one core's 256 words).
+
+The other 54 are command and register traffic over UART, I2C, SPI, 1-Wire,
+JTAG, MDIO, Microwire and OOK, which the pool has shown Keyer's firmware
+can carry.
+
+### 6.6 The round's value and the order
+
+Fetched 2026-12-17 at 06:01:56 UTC from both relays with section 2's
+commands for round 34894612. The two replies hold the same round,
+signature and randomness, and SHA-256 of the signature equals the
+randomness (FACTS_PROTOCOLS R4, SR4).
+
+| | |
+|---|---|
+| Round | 34894612 |
+| Signature | `8b148810ef13ae0aef7c1b2697f662d92ba176586b7a6c5d6776da37d31315157212e98ebf47014eb9f578c83575721e` |
+| Randomness `R` | `c354d1d863050fb4fccce027effb619b2dd19219618cc40a5560df9138e6b899` |
+
+The order (section 6.3's lines with this `R`):
+
+```
+[38, 3, 19, 39, 36, 52, 51, 33, 43, 15, 31, 47, 42, 18, 41, 4, 55, 59, 13, 45, 28, 1, 50, 5, 35, 25, 24, 27, 12, 10, 11, 37, 23, 49, 60, 56, 57, 14, 46, 2, 32, 20, 40, 54, 9, 21, 48, 26, 30, 53, 58, 6, 29, 17, 44, 16, 8, 22, 34, 7]
+```
+
+| Order | No. | Decoder | Name | Stacks on |
+|---|---|---|---|---|
+| 1 | 38 | `nes_gamepad` | Nintendo Entertainment System gamepad | `spi` |
+| 2 | 3 | `ade77xx` | Analog Devices ADE77xx | `spi` |
+| 3 | 19 | `ds28ea00` | Maxim DS28EA00 1-Wire digital thermometer | `onewire_network` |
+| 4 | 39 | `nrf24l01` | Nordic Semiconductor nRF24L01(+) | `spi` |
+| 5 | 36 | `mrf24j40` | Microchip MRF24J40 | `spi` |
+| 6 | 52 | `sipi` | NXP SIPI interface | `lfast` |
+| 7 | 51 | `sdcard_spi` | Secure Digital card (SPI mode) | `spi` |
+| 8 | 33 | `midi` | Musical Instrument Digital Interface | `uart` |
+| 9 | 43 | `ook_oregon` | Oregon Scientific | `ook` |
+| 10 | 15 | `dmx512` | Digital MultipleX 512 | `uart` |
+| 11 | 31 | `max72xx` | Maxim MAX7219/MAX7221 | `spi` |
+| 12 | 47 | `rfm12` | HopeRF RFM12 | `spi` |
+| 13 | 42 | `onewire_network` | 1-Wire serial communication bus (network layer) | `onewire_link` |
+| 14 | 18 | `ds243x` | Maxim DS2432/3 | `onewire_network` |
+| 15 | 41 | `nunchuk` | Nintendo Wii Nunchuk | `i2c` |
+| 16 | 4 | `adf435x` | Analog Devices ADF4350/1 | `spi` |
+| 17 | 55 | `st25r39xx_spi` | STMicroelectronics ST25R39xx | `spi` |
+| 18 | 59 | `x2444m` | Xicor X2444M/P | `spi` |
+| 19 | 13 | `cc1101` | Texas Instruments CC1101 | `spi` |
+| 20 | 45 | `pca9571` | NXP PCA9571 | `i2c` |
+| 21 | 28 | `lm75` | National LM75 | `i2c` |
+| 22 | 1 | `ad5626` | Analog Devices AD5626 | `spi` |
+| 23 | 50 | `sbus_futaba` | Futaba SBUS (Serial bus) | `uart` |
+| 24 | 5 | `adns5020` | Avago ADNS-5020 | `spi` |
+| 25 | 35 | `modbus` | Modbus RTU over RS232/RS485 | `uart` |
+| 26 | 25 | `jtag_ejtag` | Joint Test Action Group / EJTAG (MIPS) | `jtag` |
+| 27 | 24 | `hdcp` | HDCP over HDMI | `i2c` |
+| 28 | 27 | `lin` | Local Interconnect Network | `uart` |
+| 29 | 12 | `avr_isp` | AVR In-System Programming | `spi` |
+| 30 | 10 | `arm_tpiu` | ARM Trace Port Interface Unit | `uart` |
+| 31 | 11 | `atsha204a` | Microchip ATSHA204A | `i2c` |
+| 32 | 37 | `mxc6225xu` | MEMSIC MXC6225XU | `i2c` |
+| 33 | 23 | `enc28j60` | Microchip ENC28J60 | `spi` |
+| 34 | 49 | `rtc8564` | Epson RTC-8564 JE/NB | `i2c` |
+| 35 | 60 | `xfp` | 10 Gigabit Small Form Factor Pluggable Module (XFP) | `i2c` |
+| 36 | 56 | `tca6408a` | Texas Instruments TCA6408A | `i2c` |
+| 37 | 57 | `usb_packet` | Universal Serial Bus (LS/FS) packet | `usb_signalling` |
+| 38 | 14 | `cfp` | 100 Gigabit C form-factor pluggable | `mdio` |
+| 39 | 46 | `pjon` | PJON | `pjon_link` |
+| 40 | 2 | `ad79x0` | Analog Devices AD79x0 | `spi` |
+| 41 | 32 | `mcp230xx` | Microchip MCP230XX | `i2c` |
+| 42 | 20 | `edid` | Extended Display Identification Data | `i2c` |
+| 43 | 40 | `nrf905` | Nordic Semiconductor nRF905 | `spi` |
+| 44 | 54 | `ssi32` | Synchronous Serial Interface (32bit) | `spi` |
+| 45 | 9 | `arm_itm` | ARM Instrumentation Trace Macroblock | `uart` |
+| 46 | 21 | `eeprom24xx` | 24xx I²C EEPROM | `i2c` |
+| 47 | 48 | `rgb_led_spi` | RGB LED string decoder (SPI) | `spi` |
+| 48 | 26 | `jtag_stm32` | Joint Test Action Group / ST STM32 | `jtag` |
+| 49 | 30 | `ltc26x7` | Linear Technology LTC26x7 | `i2c` |
+| 50 | 53 | `spiflash` | SPI flash/EEPROM chips | `spi` |
+| 51 | 58 | `usb_request` | Universal Serial Bus (LS/FS) transaction/request | `usb_packet` |
+| 52 | 6 | `adxl345` | Analog Devices ADXL345 | `spi` |
+| 53 | 29 | `ltc242x` | Linear Technology LTC242x | `spi` |
+| 54 | 17 | `ds2408` | Maxim DS2408 | `onewire_network` |
+| 55 | 44 | `pan1321` | Panasonic PAN1321 | `uart` |
+| 56 | 16 | `ds1307` | Dallas DS1307 | `i2c` |
+| 57 | 8 | `arm_etmv3` | ARM Embedded Trace Macroblock v3 | `uart` |
+| 58 | 22 | `eeprom93xx` | 93xx Microwire EEPROM | `microwire` |
+| 59 | 34 | `mlx90614` | Melexis MLX90614 | `i2c` |
+| 60 | 7 | `amulet_ascii` | Amulet LCD ASCII | `uart` |

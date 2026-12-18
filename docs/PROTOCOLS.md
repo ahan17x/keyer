@@ -76,13 +76,85 @@ follow heldout.md section 3 (a protocol model, an RTL run, an FPGA run).
 | 40 | 11 | `em4305` | pass |  | tools/judges/test_judge_em4305.py (12 tests) | 60 and 50 MHz; RTL 6 MHz | 113 / 113 | 125 kHz carrier, field-stop bits of 32 FC (256 us) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 41 | 19 | `lfast` | pass |  | tools/judges/test_judge_lfast.py (12 tests) | 60 and 50 MHz (RTL 60 MHz) | 89 / 89 | 5 Mbit/s (LFAST low-speed mode; 12 and 10 cycles a bit); bench needs --rate 50e6 or more | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | 42 | 30 | `sae_j1850_vpw` | pass |  | tools/judges/test_judge_sae_j1850_vpw.py (14 tests) | 60 and 50 MHz; RTL 4 MHz | 52 / 52 | 10.4 kbit/s (64 and 128 us symbols) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| 43 | 33 | `sdq` |  |  |  |  |  |  |  |  |  |
-| 44 | 22 | `microwire` |  |  |  |  |  |  |  |  |  |
-| 45 | 1 | `am230x` |  |  |  |  |  |  |  |  |  |
+| 43 | 33 | `sdq` | pass |  | tools/judges/test_judge_sdq.py (18 tests) | 60 and 50 MHz; RTL 10 MHz | 81 / 81 | 100 us bit slots (about 10 kbit/s, TI's 60 to 120 us) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 44 | 22 | `microwire` | pass |  | tools/judges/test_judge_microwire.py (12 tests) | 60 and 50 MHz (RTL 60 MHz) | 199 / 199 | SK 250 kHz (2 us phases) | 15 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| 45 | 1 | `am230x` | pass |  | tools/judges/test_judge_am230x.py (17 tests) | 60 and 50 MHz; timing also 2 MHz; RTL 2 MHz | 70 / 70 | bits of 50 us low and 27 or 70 us released (about 10 to 8 kbit/s) | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+
+## Brief item 4: the USB HID keyboard (keyer-s1's 512-word tile 0)
+
+| Protocol | Status | Judge | Clock | Words | Rate | Runs | Hand-ins | Tag |
+|---|---|---|---|---|---|---|---|---|
+| `usb_hid_keyboard` (sigrok `usb_signalling`, `usb_packet`, `usb_request`) | pass | tools/judges/test_judge_usb_hid_keyboard.py (13 tests) | 60 and 50 MHz (RTL 60 MHz) | 495 / 495 of 512 | USB low speed, 1.5 Mbit/s (40 and 33 cycles a bit) | 14 | 1 | keyer-s1 (tile 0, 512 words): ISS and RTL |
 
 ## Tier 2: sigrok's stacked decoders (counted separately)
 
-Not started.
+The order of catalogue.md section 6.6 (drand round 34894612). "Order" is
+tier 2's own (T1 to T60); "No." is the tier 2 pool number (6.1). The
+decode goes through the lower decoder in "Stacks on" and then the stacked
+one.
+
+| Order | No. | Decoder | Stacks on | Status | Reason | Judge | Clock | Words | Rate | Runs | Hand-ins | Tag |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| T1 | 38 | `nes_gamepad` | `spi` | pass |  | tools/judges/test_judge_nes_gamepad.py (10 tests) | 60 and 50 MHz | 24 / 24 | set by the console: bits down to about 2.2 us; DATA within the 4021's 320 ns | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T2 | 3 | `ade77xx` | `spi` | pass |  | tools/judges/test_judge_ade77xx.py (10 tests) | 60 and 50 MHz; RTL 24 MHz | 76 / 76 | SCLK 500 kHz (chip allows 10 MHz); DOUT within 500 ns of SCLK rise | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T3 | 19 | `ds28ea00` | `onewire_network` | pass |  | tools/judges/test_judge_ds28ea00.py (11 tests) | 60 and 50 MHz; RTL 8 MHz | 174 / 174 | 1-Wire standard speed (slots 72 to 85 us); a 0 bit pulled within 4 us | 27 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T4 | 39 | `nrf24l01` | `spi` | pass |  | tools/judges/test_judge_nrf24l01.py (10 tests) | 60 and 50 MHz | 85 / 85 | SCK 250 kHz (radio allows 10 MHz; the AD3's 1 MS/s sets it) | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T5 | 36 | `mrf24j40` | `spi` | pass |  | tools/judges/test_judge_mrf24j40.py (14 tests) | 60 and 50 MHz | 60 / 60 | SCK 250 kHz (radio allows about 10 MHz; the AD3's 1 MS/s sets it) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T6 | 52 | `sipi` | `lfast` | pass |  | tools/judges/test_judge_sipi.py (10 tests) | 60 and 50 MHz | 198 / 198 | LFAST low speed 5 Mbit/s (12 and 10 cycles a bit, edges exact); simulation only on the bench (needs 50 MS/s) | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T7 | 51 | `sdcard_spi` | `spi` | pass |  | tools/judges/test_judge_sdcard_spi.py (14 tests) | 60 and 50 MHz; RTL 24 MHz | 88 / 88 | SCK 250 kHz (cards allow 0 to 25 MHz; the AD3's 1 MS/s sets it) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T8 | 33 | `midi` | `uart` | pass |  | tools/judges/test_judge_midi.py (13 tests) | 60 and 50 MHz; RTL 4 MHz | 29 / 29 | 31250 baud 8-N-1 (MIDI's only rate) | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T9 | 43 | `ook_oregon` | `ook` | pass |  | tools/judges/test_judge_ook_oregon.py (10 tests) | 1 MHz (six messages) and 60 MHz (one); RTL 250 kHz | 123 / 123 | Oregon v2.1, 1024 bit/s Manchester OOK, each bit doubled, each message sent twice | 10 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T10 | 15 | `dmx512` | `uart` | pass |  | tools/judges/test_judge_dmx512.py (14 tests) | 60 and 50 MHz; RTL 12 MHz | 50 / 50 | 250 kbaud 8-N-2 (DMX's only rate); BREAK 176 us, MAB 16 us | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T11 | 31 | `max72xx` | `spi` | pass |  | tools/judges/test_judge_max72xx.py (10 tests) | 60 and 50 MHz; RTL 12 MHz | 23 / 23 | CLK 100 kHz (chip allows 10 MHz; the AD3's 1 MS/s sets it) | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T12 | 47 | `rfm12` | `spi` | pass |  | tools/judges/test_judge_rfm12.py (12 tests) | 60 and 50 MHz; RTL 250 kHz | 79 / 79 | SPI at slot speed (module needs 25 ns phases); radio 49.26 kbps (1.2 kbps at 250 kHz) | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T13 | 42 | `onewire_network` | `onewire_link` | pass |  | tools/judges/test_judge_onewire_network.py (19 tests) | 60 and 50 MHz; RTL 4 MHz (standard speed) | 187 / 187 | 1-Wire standard speed (slots 85 us) and overdrive (slots 11 us) | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T14 | 18 | `ds243x` | `onewire_network` | pass |  | tools/judges/test_judge_ds243x.py (16 tests) | 60 and 50 MHz; RTL 4 MHz | 130 / 130 | 1-Wire regular speed (slots 70 us) | 25 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T15 | 41 | `nunchuk` | `i2c` | pass |  | tools/judges/test_judge_nunchuk.py (12 tests) | 60 and 50 MHz | 52 / 52 | I2C Fast-mode 400 kHz (the Wii's rate); RTL and bench case at 100 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T16 | 4 | `adf435x` | `spi` | pass |  | tools/judges/test_judge_adf435x.py (10 tests) | 60 and 50 MHz | 30 / 30 | SPI write-only, CLK 200 kHz (the bench's 1 MS/s sets the margins; the datasheet allows MHz) | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T17 | 55 | `st25r39xx_spi` | `spi` | pass |  | tools/judges/test_judge_st25r39xx_spi.py (12 tests) | 60 and 50 MHz | 54 / 54 | SPI mode 1, SCLK 250 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T18 | 59 | `x2444m` | `spi` |  |  |  |  |  |  |  |  |  |
+| T19 | 13 | `cc1101` | `spi` |  |  |  |  |  |  |  |  |  |
+| T20 | 45 | `pca9571` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T21 | 28 | `lm75` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T22 | 1 | `ad5626` | `spi` |  |  |  |  |  |  |  |  |  |
+| T23 | 50 | `sbus_futaba` | `uart` |  |  |  |  |  |  |  |  |  |
+| T24 | 5 | `adns5020` | `spi` |  |  |  |  |  |  |  |  |  |
+| T25 | 35 | `modbus` | `uart` |  |  |  |  |  |  |  |  |  |
+| T26 | 25 | `jtag_ejtag` | `jtag` |  |  |  |  |  |  |  |  |  |
+| T27 | 24 | `hdcp` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T28 | 27 | `lin` | `uart` |  |  |  |  |  |  |  |  |  |
+| T29 | 12 | `avr_isp` | `spi` |  |  |  |  |  |  |  |  |  |
+| T30 | 10 | `arm_tpiu` | `uart` |  |  |  |  |  |  |  |  |  |
+| T31 | 11 | `atsha204a` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T32 | 37 | `mxc6225xu` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T33 | 23 | `enc28j60` | `spi` |  |  |  |  |  |  |  |  |  |
+| T34 | 49 | `rtc8564` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T35 | 60 | `xfp` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T36 | 56 | `tca6408a` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T37 | 57 | `usb_packet` | `usb_signalling` |  |  |  |  |  |  |  |  |  |
+| T38 | 14 | `cfp` | `mdio` |  |  |  |  |  |  |  |  |  |
+| T39 | 46 | `pjon` | `pjon_link` |  |  |  |  |  |  |  |  |  |
+| T40 | 2 | `ad79x0` | `spi` |  |  |  |  |  |  |  |  |  |
+| T41 | 32 | `mcp230xx` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T42 | 20 | `edid` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T43 | 40 | `nrf905` | `spi` |  |  |  |  |  |  |  |  |  |
+| T44 | 54 | `ssi32` | `spi` |  |  |  |  |  |  |  |  |  |
+| T45 | 9 | `arm_itm` | `uart` |  |  |  |  |  |  |  |  |  |
+| T46 | 21 | `eeprom24xx` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T47 | 48 | `rgb_led_spi` | `spi` |  |  |  |  |  |  |  |  |  |
+| T48 | 26 | `jtag_stm32` | `jtag` |  |  |  |  |  |  |  |  |  |
+| T49 | 30 | `ltc26x7` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T50 | 53 | `spiflash` | `spi` |  |  |  |  |  |  |  |  |  |
+| T51 | 58 | `usb_request` | `usb_packet` |  |  |  |  |  |  |  |  |  |
+| T52 | 6 | `adxl345` | `spi` |  |  |  |  |  |  |  |  |  |
+| T53 | 29 | `ltc242x` | `spi` |  |  |  |  |  |  |  |  |  |
+| T54 | 17 | `ds2408` | `onewire_network` |  |  |  |  |  |  |  |  |  |
+| T55 | 44 | `pan1321` | `uart` |  |  |  |  |  |  |  |  |  |
+| T56 | 16 | `ds1307` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T57 | 8 | `arm_etmv3` | `uart` |  |  |  |  |  |  |  |  |  |
+| T58 | 22 | `eeprom93xx` | `microwire` |  |  |  |  |  |  |  |  |  |
+| T59 | 34 | `mlx90614` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T60 | 7 | `amulet_ascii` | `uart` |  |  |  |  |  |  |  |  |  |
 
 ## Tier 3: protocols outside sigrok, judged by an independent model
 

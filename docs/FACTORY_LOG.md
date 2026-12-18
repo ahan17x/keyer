@@ -167,6 +167,45 @@ history, with the same id.
 Rejected: rebasing (the reasons above); squash merges (the
 one-commit-per-protocol history would be lost).
 
+### F-009 2026-12-17 Claude (firmware session): tier 2's pool, draw and prediction
+
+Tier 2 (the brief's "sigrok's stacked decoders", counted separately) gets
+the same treatment as the pool: catalogue.md section 6 fixes its pool,
+beacon round, order algorithm, rules and prediction, and is pushed at
+least an hour before the round (34894612, 2026-12-17 06:00 UTC). The pool
+is heldout.md section 1.3's 63 stacked decoders less three with nothing
+to implement (`i2cdemux`, `i2cfilter`, `ook_vis`): 60. Each writer writes
+its own lower layer, since it does not see fw/.
+
+Rejected: the order from round 34880212's value (already public, so the
+tier 2 rules would have been written knowing the order); alphabetical or
+hand-picked order (the brief's names, MIDI first, are examples of what
+the tier holds, not an order, and a chosen order lets the easy ones go
+first); counting `i2cdemux`, `i2cfilter` and `ook_vis` (they route or
+redraw another decoder's output; heldout.md rule 5 left out the
+wire-level equivalents); reusing tier 1 firmware for the lower layer (the
+writer is blind to fw/, as in the pool).
+
+### F-010 2026-12-17 Claude (firmware session): usb_hid_keyboard starts now, on keyer-s1's 512-word tile 0
+
+The brief's item 4 waits for "the 512-word core on master". Master is
+keyer-s1, the hybrid (D-085, D-088): tile 0 has 512 words, tiles 1 and 2
+keep keyer-s0's 256. So `usb_hid_keyboard.s` starts now, while tier 2
+waits for its round, under the same rules as every protocol: a blind
+writer, a hidden judge (sigrok `usb_signalling`, `usb_packet` and
+`usb_request` against a USB host model), 60 and 50 MHz with no LATE,
+UNBOUNDED or LIMIT line, an RTL run. Its limit is 512 words:
+`proto_judge.assemble` and `Rig` take `max_words` (default 256), and a
+judge's `rtl_case` may set it for `test/test_catalogue.py`. The judge
+writer may read `tools/protomodels_usb_host.py` and FACTS rows U1 to U12
+(a model and verified facts, not firmware); the writer sees neither, nor
+`fw/usb_ls_device.s`.
+
+Rejected: waiting until tier 2 is done (the brief orders tier 2 before
+tier 3, not before item 4, and both agent slots are free until 06:00
+UTC); giving the writer `fw/usb_ls_device.s` (it would no longer be
+blind); judging it at 256 words (the brief ties it to the 512-word core).
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
@@ -292,6 +331,151 @@ one-commit-per-protocol history would be lost).
   protocol's commit runs `pytest tools/test_keytiming.py -k <id>` first.
   fw is not pushed until the check passes locally.
 
+### FB-008 2026-12-17 judge: sdq's task sheet states a per-frame deadline that queued frames cannot meet
+
+- **Symptom:** the sdq writer reported that TASK.md's rule "each frame
+  must end within 1.5 ms + 1 ms per byte (W + R) of its first inbox byte"
+  cannot be met for the second and later frames when the judge queues
+  several at once: their first bytes arrive while the first frame is still
+  on the wire (its own queued test: 20.6 ms against a 13.5 ms budget).
+- **Root cause:** the judge writer's sheet wording. The judge itself only
+  ever used the sum of the per-frame budgets as the run's length
+  (`budget_us`), never a per-frame deadline, so the sheet promised a check
+  the judge does not make, and one no firmware could pass.
+- **Found by:** the blind writer, in its hand-in report (hand-in 1).
+- **Covered by:** the verdict is unaffected (the judge's checks are as
+  run: 18 passed). The committed judge's `budget_us` docstring now says
+  what it checks; no code changed. Judge-writer prompts from now on add:
+  every rule TASK.md states must be one the judge checks, and one a
+  correct firmware can meet under the judge's own host pattern.
+
+### FB-009 2026-12-17 tools/keytiming.py: addresses masked to 8 bits, so code past word 255 was analysed as the wrong code
+
+- **Symptom:** the usb_hid_keyboard writer (495 of 512 words, keyer-s1's
+  tile 0) reported that `--check-timing` masks addresses to 8 bits, so a
+  WAITD past word 255 would be checked against the code 256 words below
+  it. It avoided WAITD altogether (its reply delay is SETD plus a BDR
+  loop, checked on the simulator) and the check passed vacuously ("0 WAITD
+  checked").
+- **Root cause:** keytiming.py was written for keyer-s0's 256-word tile:
+  every next PC, branch, jump, call, return and JMPR target was taken
+  `& 0xFF`. SEMANTICS 0.7 made PC 9 bits on a 512-word tile; the
+  assembler's IMEM_WORDS became 512 but the checker kept 8 bits.
+- **Found by:** the usb_hid_keyboard blind writer, in its hand-in report.
+- **Covered by:** `Program.amask` is 0x1FF when a program reaches past word
+  255 and 0xFF otherwise (keyer-s0's tile wraps at 256, and every pool
+  program stays below it), used for every address. New
+  `tools/test_keytiming_512.py`: the same timed loop at word 0 and at word
+  300 gets the same verdict, on time and late (both tests fail with the
+  old mask). `tools/test_keytiming.py` on all of fw/: 210 passed, 1
+  skipped, unchanged. usb_hid_keyboard's verdict is unaffected (it has no
+  WAITD); its writer is not told.
+
+### FB-010 2026-12-17 tools/proto_judge.py: decode crashed on a decoder whose annotations hold a double quote
+
+- **Symptom:** the tier 2 T4 judge writer (`nrf24l01`) found that
+  `proto_judge.decode` raises on every nrf24l01 decode: the decoder's
+  annotations quote register values (`Reg STATUS = "0E"`).
+- **Root cause:** sigrok-cli 0.7.2's `--protocol-decoder-jsontrace` writes
+  each annotation text into a JSON string without escaping its double
+  quotes, so the trace is not JSON. `decode` only knew how to repair a
+  missing tail.
+- **Found by:** the T4 judge writer, while writing its judge; it read the
+  trace line by line in its own judge instead.
+- **Fix and cover:** `decode` falls back to `trace_lines`, which reads
+  sigrok-cli's one-event-per-line layout and takes each name as written,
+  when the trace is still not JSON after the tail repair. Traces that
+  parse are read as before. `tools/test_proto_judge.py`
+  `test_trace_lines_reads_unescaped_quotes`; the nrf24l01 judge's four
+  self-checks also pass with its own reader replaced by `decode`.
+
+### FB-011 2026-12-17 tier 2 `ook_oregon` judge: the RTL case's run ended before a correct firmware's second copy
+
+- **Symptom:** hand-in 1 of `ook_oregon` failed `test_ook_oregon_rtl_case`
+  at 250 kHz: "1 Oregon frames decoded for 1 messages sent twice". Its
+  decode and timing tests at 1 MHz and 60 MHz passed.
+- **Root cause:** the judge's `rtl_case` ran for the two copies, the gap,
+  8 ms of quiet and only 400 cycles more. The firmware takes about 3,300
+  cycles to unpack a message from the inbox before its first copy (13 ms
+  at 250 kHz), so the run stopped at cycle 79,792 and the second copy
+  ended at 80,131. TASK.md sets no deadline for the first copy: the judge
+  imposed a limit the sheet does not state (the class of FB-008).
+- **Found by:** the judging of hand-in 1, then a rerun of the same
+  hand-in with 20,000 more cycles, which passed.
+- **Fix and cover:** `rtl_case` allows 12,000 cycles before the first
+  copy (about 92,000 cycles at 250 kHz, under the 100,000 limit), and
+  TASK.md states that run length. Hand-in 1 was judged again unchanged
+  and passes all 10 tests; the judge's self-checks still pass (a halting
+  firmware still fails). The hand-in counts as the first; the writer was
+  told nothing. The judge-writer template already asks that every limit
+  the judge checks be in TASK.md (FB-008); this one was a run length, not
+  a check, and the template now names run lengths too.
+
+### FB-012 2026-12-17 tools/proto_judge.py: write_vcd could drop a change when two changes of one signal fell in the same time step
+
+- **Symptom:** the tier 2 T13 judge writer (`onewire_network`) found that
+  in recordings over 200 ms (written at 100 ns steps) a 1-Wire master's
+  first reset was not seen by sigrok: the fall at cycle 3, in the same
+  100 ns step as the line's initial 1, was lost.
+- **Root cause:** `write_vcd` sorted its events on (time, signal, level).
+  Two changes of one signal that round to the same step were written
+  level 0 first and level 1 last, whatever their order, so the line was
+  left at the earlier level.
+- **Found by:** the T13 judge writer, which wrote its own VCDs at 10 ns
+  to avoid it and suggested the fix.
+- **Fix and cover:** the sort is stable on (time, signal), so the later
+  change is written last. `tools/test_proto_judge.py`
+  `test_write_vcd_keeps_order_within_a_step` (fails on the old sort).
+  Every judge in `tools/judges/` passes with the fix (it changes only
+  ties). No earlier result changes: a tie of one signal within a step
+  needs two edges closer than the step, which only the reset edge at the
+  start of a long recording produced.
+
+### FB-013 2026-12-17 tier 2 `nunchuk` judge: the broken-copy test wrote into a folder it never made
+
+- **Symptom:** hand-in 1 of `nunchuk` passed 11 of 12 tests;
+  `test_nunchuk_broken` raised `FileNotFoundError` for `.../ok/w0.vcd`
+  before judging anything.
+- **Root cause:** the test made the folder for the broken copy's
+  recordings (`b`) but not the one for the correct copy's (`ok`). The
+  judge writer's self-checks use other paths, so nothing ran this line
+  before a firmware existed.
+- **Found by:** the judging of hand-in 1.
+- **Fix and cover:** the test makes `ok` first. Hand-in 1 judged again
+  unchanged: 12 of 12. With no firmware the broken-copy test still fails
+  and the self-checks pass. The hand-in counts as the first; the writer
+  was told nothing. The judge-writer template already asks for self-checks
+  that run every check on the judge's own waveform; this path needed a
+  firmware's recording, so only a real hand-in reached it.
+
+### FB-014 2026-12-17 fw's `check` red on b8ecb77: a judge read decoder files without sigrok, and the lineage test refused the 512-word firmware
+
+- **Symptom:** `check` run 49996897809 on fw b8ecb77 (pushed 07:01 UTC)
+  failed with 5 of 1814 tests: `test_judge_mrf24j40.py` timing tests
+  (3) raised `FileNotFoundError` for the pinned decoder's `lists.py`, and
+  `tools/test_lineage.py` refused `usb_hid_keyboard.s` (494 words; it
+  asserts every image fits in 256 words and runs the same on the 0.6.1
+  tile). Master was not affected: it has neither file yet.
+- **Root cause:** (1) the `check` job installs no sigrok and no pinned
+  decoders. `mrf24j40` (and `midi`, not yet pushed) read the decoder's own
+  name tables even in tests not marked `need_sigrok`. (2)
+  `usb_hid_keyboard` was written for keyer-s1's 512-word tile 0
+  (F-010), which SEMANTICS 17 places outside the lineage constraint, but
+  `test_lineage` takes every file in `fw/`. The session ran
+  `test_keytiming` and the judges before the HID commit, not the whole
+  `tools/` suite, so neither was seen before the push.
+- **Found by:** reading the `check` run's log, 09:18 UTC.
+- **Fix and cover:** `proto_judge.decoder_source` reads a pinned decoder's
+  file and skips the test when the decoders are absent (unless
+  `KEYER_REQUIRE_SIGROK`); `mrf24j40` and `midi` use it. `test_lineage`
+  keeps a `TILE0_ONLY` list for firmware made for tile 0, checked instead
+  by `test_tile0_only_firmware_fits_512_words` (more than 255 words,
+  fewer than 512). Verified: the whole `tools/` suite with
+  `KEYER_SIGROK_DECODERS=/nonexistent` (the check job's condition), 1482
+  passed, 503 skipped, 0 failed (09:38 UTC); the `mrf24j40` and `midi`
+  judges with the decoders, 27 passed; `test_lineage`, 91 passed. Rule for this session from now: before any push, the
+  whole `tools/` suite without the decoders, not just the new tests.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -387,3 +571,27 @@ one-commit-per-protocol history would be lost).
 - Order 41, `lfast`: pass on hand-in 1 (judged 02:25 UTC), against the prediction (doubted for rate). 89 words, 2 simulator runs. The doubt came from the 320 Mbit/s mode; every LFAST link starts in the low-speed mode at 5 Mbit/s (ST RM0421 chapter 51 and NXP AN5134, fetched), 12 cycles a bit at 60 MHz and 10 at 50 MHz, so the judge writer judged that mode and no rate is lowered. Keyer transmits TXP on uo5 (TXN not emitted; the decoder reads one line): sync A84B, the host's header, 1, 4, 8 or 12 payload bytes by header bits 7:5, a sleep bit 0, MSB first, NRZ, every edge on an exact bit grid (WRC in the slot after WAITD 1; 5 of 5 slots at 50 MHz). The judge's 12 tests pass: sigrok `lfast` headers and payloads exact at 60 and 50 MHz, 0 cycles off the grid (the decoder takes its bit time from the first sync bit), gaps of at least 16 bit times, broken copy, the bench sampling case. RTL in lockstep passes at 60 MHz (02:25). The bench must capture at 50 MS/s or more; whether the AD3's buffer holds that is unverified. Unverified: the Infineon facts (its manual's link is 404); AN5134 calls the last bit a stop bit 1, RM0421 and the decoder a sleep bit 0, the judge follows RM0421. 320 Mbit/s and 20 MBaud are out of reach and not claimed.
 - Order 40, `em4305`: pass on hand-in 1 (judged 02:32 UTC), against the prediction. 113 words, 7 simulator runs, no timing waivers. As in t55xx, Keyer is the reader: a logic-level 125 kHz carrier on uo5, commands sent as field stops (the decoder reads only the reader's field, never the tag's answer, so no Manchester or biphase is needed). Per host command (Login, Write Word, Disable, Protect; address; 4 data bytes) a 60 FC first field stop, then 1 = 32 FC of field, 0 = 18 FC of field and a 16 FC stop; the firmware computes the row and column parity; the field never stops while it waits for host bytes (POPNB once per FC). The judge's 12 tests pass: sigrok `em4305` commands, addresses and data exact at 60 and 50 MHz, every carrier half exact, lead-in, stops and spacing in their windows, broken copy. RTL in lockstep passes at 6 MHz (02:34; 12 of 12 slots on the tightest path there); the bench can run it at 50 MHz. Source: the EM4205/EM4305 datasheet v6.0 and EM application note 604010, from the Internet Archive's unmodified copies (EM's server timed out). Decoder finding: it loses the datasheet's 14 FC zero gap after a 1 (it needs more than 15), so the sheet asks for 16, inside the datasheet's 'up to 23'; it cannot decode 9 or more ones in a row, which the judge's data avoids. Unverified: a 0 with a gap over 14 FC lasting 18 + gap FC, and that the 4 ms lead-in and 16 ms spacing are enough.
 - Order 42, `sae_j1850_vpw`: pass on hand-in 1 (judged 02:39 UTC). 52 words, 3 simulator runs; three waived WAITS lines (POP/PUSH), no other waiver. Keyer sends J1850 VPW frames at 10.4 kbit/s on uo5 (high = active, idle 0 from reset): a 200 us SOF, the host's 4 to 11 bytes MSB first in alternating 64/128 us symbols, and a CRC-8 computed in software bit by bit as each byte is read (poly 0x1D, start 0xFF, complemented; no CRC hardware is needed at this rate); the CRC goes to the outbox; 304 us between frames. Every edge sits one slot after a WAITD on a 4 us tick, so symbols are exact. The judge's 14 tests pass: sigrok `sae_j1850_vpw` bytes exact at 60 and 50 MHz, the CRC checked three ways (the decoder does not check it), every symbol within the transmitter's 2 us, IFS at least 298 us, broken copy; the RTL case at 4 and 50 MHz. RTL in lockstep passes at 4 MHz (02:40); the bench can run it. SAE J1850 is paywalled and was not read (no terms accepted); the timing and frame facts are Motorola's S12BDLC block guide's reading of it, the CRC also AUTOSAR's; the 4x rate is not judged. Decoder findings: much looser than the standard (short 24 to 96 us), a SOF at cycle 0 is lost, a fourth byte 0x01 crashes it.
+- 2026-12-17 02:50 UTC: fw's check on 368742d passed (all five workflows green). Master had moved to cafa864 (the hardware session's hybrid, 39 commits: MEM512, keyer-s0's tile as keyer_s0_*, KeyerN mem512, BUGS 115 to 123); merged into fw as 88f4ee2 with no conflicts, src/, info.yaml and macro/ then equal to master's. Verified on the merge: pytest tools 1606 passed, 2 skipped (21 min); the RTL catalogue cases for ook, morse and spdif pass on the merged testbench; the judges and test_keytiming for the seven protocols committed after it, 117 passed. Pushed fw (6d56ca6, 51 commits); its gds and pdn_check runs cancelled at once (FB-004). Master's own check on cafa864 was still running, so master is not fast-forwarded yet (F-008).
+- Order 43, `sdq`: pass on hand-in 1 (judged 02:54 UTC). 81 words, 3 simulator runs, no timing waivers. Keyer is the SDQ host on uio4, open drain (OD first, so the line never leaves its pull-up before the first reset): per host frame (W, R, W bytes) a 600 us reset, presence sampled at 68 us, then 100 us slots from 500 us after release, writes 6 us low (1) or 75 us (0), reads a 6 us strobe sampled at 14 us; presence and read bytes to the outbox. The judge's 18 tests pass: sigrok `sdq` (bitrate 10000; at its Apple default every TI 0 reads as a Break) Break, Break, written bytes, read bytes at 60 and 50 MHz; edge timing against TI's limits; sampling instants through the outbox with slaves at the ends of the datasheet ranges and with no slave; broken copy. The judge plays a bq26100-like slave; the RTL case has no slave, so the bench can run it at 50 MHz. RTL in lockstep passes at 10 MHz (02:55). Sources: TI's bq26100, BQ2022A and bq2023 datasheets. Decoder findings: stricter than TI in three places (a 0 over 120 us reads as Break, so 60 to 110 us is asked for; a slave's 0 must stay low over 50 us; a presence pulse under 120 us is read as a bit). FB-008: the sheet stated a per-frame deadline that queued frames cannot meet; the judge only checks the sum, so the verdict stands.
+- Order 44, `microwire`: pass on hand-in 1 (judged 03:09 UTC). 199 words, 15 simulator runs, no timing waivers. Keyer is the Microwire master of a 93LC46A EEPROM (128 x 8): CS uo5, SK uo6, DI uo7, DO uio4 (input); per host message (N, A, N bytes) EWEN, N WRITEs each with a status check (a WT1 wait on DO for Ready), EWDS, one READ of the N bytes, which go to the outbox: Keyer both sends and receives. SK at 250 kHz, every phase exactly 2 us on a 1 us tick. The judge plays the EEPROM (write times 30 to 60 us, write-enable and busy rules, errors logged). Its 12 tests pass: sigrok `microwire` SI and SO bits per packet exact at 60 and 50 MHz, every edge against the datasheet and the decoder's quirks (start bit on the first SK rise, CS and SK never in the same sample, 1 us DI setup), broken copy. RTL in lockstep with the model passes at 60 MHz (03:10). The bench waits for a way to drive DO (the case needs the model). Sources: Microchip DS21749H (93AA46/93LC46/93C46) and National's AN-452. The stacked `eeprom93xx` decoder is tier 2.
+- Order 45, `am230x`, the last of the pool: pass on hand-in 1 (judged 03:16 UTC). 70 words, 4 simulator runs; one waived WAITS line, no other waiver. Keyer is the sensor (AM2302/AM2320/DHT22) on uio4, open drain first so reset makes no edge; per host reading (MODE, RH, T) it answers the host's start 30 us after its rise (80 us low, 80 us released, 40 bits MSB first, a 50 us end low) with the checksum it computes, which goes to the outbox; MODE 1 makes Keyer give the host's start signal itself, so the RTL and bench cases need no model. A 1 us tick: every interval exact at 60, 50 and 2 MHz. The judge's 17 tests pass: sigrok `am230x` (device am230x/rht) Start, Response, bytes, humidity, temperature, Checksum OK, End for seven readings at 60 and 50 MHz, the AM2320 datasheet's min/max table on every edge (narrower than the decoder), never pulling while the host holds the line, broken copy; the RTL case at 2 and 50 MHz. RTL in lockstep passes at 2 MHz (03:17). Sources: the AM2302/DHT22 datasheet the sigrok wiki links, a DHT22 datasheet copy, the AM2320 manual (Table 10). The judge writer checked its sheet against the FB-008 rule. Not judged: DHT11 (the decoder's dht11 setting only changes the display) and whether Keyer's pads take a 5 V pull-up.
+- Brief item 4, `usb_hid_keyboard`: pass on hand-in 1 (judged 04:06 UTC), on keyer-s1's 512-word tile 0 (F-010). 495 of 512 words, 14 simulator runs. Keyer is a low-speed USB HID boot keyboard on D+ uio4, D- uio5 (the serializer's pair 2, which does SYNC, NRZI, stuffing, CRCs and EOP): bus reset, endpoint 0 control transfers (GET_DESCRIPTOR of the device, configuration and the HID 1.11 E.6 report descriptor, cut to wLength; SET_ADDRESS after its status stage; SET_CONFIGURATION; SET_IDLE; GET/SET_PROTOCOL; SET_REPORT, whose LED byte goes to the outbox; GET_REPORT; STALL for the rest, DEVICE_QUALIFIER included), endpoint 1 interrupt IN boot reports from 2-byte key events in the inbox, NAK when none, DATA0/DATA1 with resends. The judge plays the host (the repository's USB host model, extended in the judge). Its 13 tests pass: sigrok's three USB layers show exactly the 23 expected transfers with no error annotation at 60 and 50 MHz, the host's own record agrees (toggles, addresses), the device's response time, bit rate, transitions and EOP width, the error scenarios (bad CRC-5 and CRC-16 ignored, a lost ACK resent), broken copy. RTL in lockstep passes at 60 MHz (04:10) with tb.v's keyer-s0 lineage comparison off (a program past word 255 leaves it; test_catalogue now does that for a case's max_words > 256). Simulation and RTL only: the bench records at 1 MS/s. Sources: HID 1.11 and HID Usage Tables 1.7 (usb.org, no agreement); USB 2.0 not fetched (its usb.org download sits behind an 'I agree' popup, not accepted), so its facts are the repository's verified FACTS rows U1 to U24 and M50; KH.29 to KH.35 (control-transfer rules from USB 2.0 chapters 8 and 9) are unverified. The judge's resets are shorter than USB's 10 ms (stated in its sheet). The judge writer reported reading about 40 lines of another protocol's judge (seven_segment's fits test) against its brief; it used nothing from it, and the blind writer's sandbox is unaffected. The writer found FB-009 (keytiming's 8-bit addresses); its firmware has no WAITD, so the verdict is unaffected.
+- 2026-12-17 04:51:19 UTC: fw pushed to 6be1854, carrying catalogue.md section 6 (tier 2's pool, round 34894612 at 06:00:00 UTC, algorithm, rules and prediction; commit 8d124ac). The push started check 49978953733, docs 49978953778, protocols 49978953767, sigrok 49978953786 and test 49978953795, all created 04:51:21 UTC: 68 minutes before the round. fw's earlier check on 6d56ca6 (49962076482) keeps running (check.yaml has no concurrency group, so a push does not cancel it).
+- 2026-12-17 06:14:16 UTC: master fast-forwarded cafa864 -> 6d56ca6 (F-008): fw's check 49962076482 on 6d56ca6 passed at 06:13 (3 h 27 min; master's own check on cafa864 took 2 h 9 min), with docs, test, protocols and sigrok green; master had not moved. Master now has the pool's orders 1 to 42 and the hybrid merge. The push changes nothing under gds's, magic's or pdn_check's trigger paths (diff cafa864..6d56ca6 over them is empty), so the hardware session's gds and magic runs on cafa864 keep running; the push started only check 49990234008, docs, protocols, sigrok and test. Orders 43 to 45, usb_hid_keyboard, FB-008, FB-009 and tier 2 are on fw (6be1854 and later), for the next merge once fw's check on them passes.
+- Tier 2, T1 `nes_gamepad` (over `spi`): pass on hand-in 1 (judged 06:20 UTC). 24 words, 5 simulator runs, no WAITD (the console sets every rate). Keyer is the controller's CD4021 shift register: LATCH ui3, CLK ui4 in, DATA uo5 out; at each latch the next inbox byte (0xFF, no button, before the first), bit 7 on DATA at once, the next bit after each CLK rise, low after the 8th; each loaded byte to the outbox. The judge models the console (NES-like timing, bench-style 4 to 20 us pulses). Its 10 tests pass: sigrok `spi` (cpol 1, cpha 0, MISO) then `nes_gamepad` button texts and bytes at 60 and 50 MHz with no warning or 'not connected', DATA within the 4021's 320 ns of each edge (8 cycles worst against 19 and 16), broken copy. RTL in lockstep passes at 60 MHz (06:20); the bench needs the console's side driven. Sources: TI CD4021B datasheet (scanned timing pages read as images), NESdev wiki pages. Unverified: KT1.10, the NES read loop's cycle counts (one of the judge's console timings). Decoder finding: its docstring names MOSI but its code reads MISO.
+- Tier 2, T2 `ade77xx` (over `spi`): pass on hand-in 1 (judged 06:24 UTC). 76 words, 5 simulator runs, no WAITD. Keyer is the ADE7758, an SPI mode 1 slave: SCLK ui3, DIN ui4, CS ui5 in, DOUT uo5 out (low where the chip would float). It sizes each access from the register table, answers reads from the inbox, computes CHKSUM (0x7E, the 1 bits of the previous read) itself, pushes every command and written byte to the outbox, and drops a command CS aborts. The judge's master: 26 accesses, every register width read and written, CHKSUM after a read and twice in a row, one abort after 3 bits. Its 10 tests pass: sigrok `spi` (mode 1) then `ade77xx` at 60 and 50 MHz, DOUT within 500 ns of each SCLK rise (6 cycles worst) and back to 0 within 1 us of CS rising, broken copy. RTL in lockstep passes at 24 MHz with SCLK 100 kHz (06:25). Source: ADE7758 datasheet Rev. E, via the Internet Archive's raw copy of the analog.com URL (analog.com did not answer curl; no bot check bypassed). No unverified facts.
+- Tier 2, T4 `nrf24l01` (over `spi`): pass on hand-in 1 (judged 06:44 UTC, before T3, whose writer is still at work). 85 words, 1 simulator run (one script, three seeds a clock), 5 WAITDs all anchored. Keyer is the radio's microcontroller, SPI mode 0 master at 250 kHz: CSN uio4, SCK uo5, MOSI uo6, CE uo7, MISO ui3, IRQ ui4. Host requests: write a register, read a register (MISO bytes to the outbox), transmit a payload (W_TX_PAYLOAD, a 12 us CE pulse, wait for IRQ, read STATUS, clear its flags, FLUSH_TX after MAX_RT, STATUS to the outbox). The judge models the nRF24L01+ (register file, STATUS on MISO, a 3-deep TX FIFO, IRQ 250 us or 1 ms after CE). Its 10 tests pass: sigrok `spi` (mode 0) then `nrf24l01` at 60 and 50 MHz, every transaction's MOSI bytes, SCK phases, CSN and CE timing, broken copy. RTL in lockstep passes at 60 MHz (06:45). Source: the nRF24L01+ product specification v1.0 via the Internet Archive's unmodified copy of Nordic's URL (nordicsemi.com answered 403, a bot check, so it was skipped). Unverified: KT4.21, the judge's radio delays (model choices; the firmware waits on IRQ with no timeout). The judge writer found FB-010.
+- Tier 2, T3 `ds28ea00` (over `onewire_network` and `onewire_link`): pass on hand-in 1 (judged 06:58 UTC). 174 words, 27 simulator runs. Keyer is the DS28EA00, a 1-Wire slave on uio4 (open drain, bench pull-up): presence 30 us after a reset for 120 us; Read ROM (33h) sends family 42h, the 6 serial bytes and their CRC-8; Match ROM (55h) compares all 64 bits and stays silent on a mismatch; Read Scratchpad (BEh) sends 8 bytes and their CRC-8. Both CRC-8s are computed by the firmware. It uses both threads: thread 0 runs the bus and keeps the ROM, thread 1 keeps the scratchpad; thread 0 hands the 64 scratchpad bits to thread 1 one at a time through the serializer's holding-register-full flag while the serializer stays off (no pin driven, checked every cycle). The judge's master runs transactions A (Read ROM, BEh), B (Match ROM own, BEh), C (Match ROM other, reads FFh). Its 11 tests pass: three sigrok layers with no warning at 60 and 50 MHz, the core's drive (presence window, 0-bit start within 4 us and release 20 to 60 us, nothing else), broken copy, rtl_case at 8 and 50 MHz. RTL in lockstep passes at 8 MHz (06:59), where 4 us is 16 instructions. Sources: DS28EA00 data sheet and Application Note 27 via the Internet Archive's unmodified copies of the analog.com URLs (analog.com did not answer curl). No unverified facts. Decoder finding: onewire_link reads a presence pulse that starts exactly 60 us after the reset as absent, though the data sheet allows it; the sheet asks for 15 to 59 us.
+- Tier 2, T5 `mrf24j40` (over `spi`): pass on hand-in 1 (judged 07:00 UTC). 60 words, 3 simulator runs, 5 WAITDs all anchored. Keyer is the radio's host, SPI mode 0 master at 250 kHz: CS uio4 (set high before it is enabled), SCK uo5, SDI uo6, SDO ui3. Host ops: short read and write (16 bits, a<<1|W), long read and write (24 bits, 0x80|a>>3, (a&7)<<5|W<<4, don't-care bits 0); read bytes to the outbox. The judge models the radio's register file on SDO. Its 14 tests pass: sigrok `spi` then `mrf24j40` at 60 and 50 MHz over 23 operations (12 random accesses, a TX frame, an RX frame) with no warning, SCK, SDI and CS timing, exact SDI bytes, broken copy. RTL in lockstep passes at 60 MHz (07:00). Source: Microchip DS39776C, fetched direct. Judge's own: the 250 kHz rate, the CS lead, gap and length limits, the 50 ns SDI setup, SDO held 0 during command bits.
+- Tier 2, T6 `sipi` (over `lfast`): pass on hand-in 1 (judged 07:29 UTC), against catalogue.md 6.5's doubt. 198 words, 8 simulator runs, 30 WAITDs all anchored. Keyer is the SIPI initiator on TXP (uo5) at LFAST's 5 Mbit/s low rate, every edge exactly on the bit grid: sync A84Bh, the LFAST header, the SIPI header (channel in code table II), address, data widened to 32 bits, a software CRC-16-CCITT (seed FFFFh) computed before the frame, end bit 0, then 17 bit times low; eight commands (read 8/16/32, write 8/16/32 with ACK, trigger with ACK, ID read). The judge needs no model. Its 10 tests pass: sigrok `lfast` then `sipi` at 60 and 50 MHz with no warning, edge timing 0 cycles off, broken copy; the CRC reproduces the manual's three worked examples. RTL in lockstep passes at 60 MHz (07:29). Sources: NXP AN5134, MPC5746R and MPC5777C reference manuals, Infineon TC27x manual (Internet Archive copies; nxp.com answered 404 to curl). Decoder findings: `sipi` expects a 12-byte Read Answer where the manual has 8 and crashes on a correct one, so Keyer cannot be judged as the target; `lfast` drops frames with a run of more than 9 equal bits from the header on (the judge avoids them) and needs 8 bit times low between frames. AN5134's '1' stop bit disagrees with both manuals (1 requests sleep); the judge follows the manuals.
+- Tier 2, T7 `sdcard_spi` (over `spi`): pass on hand-in 1 (judged 07:28 UTC), against catalogue.md 6.5's doubt (memory). 88 words, 7 simulator runs, 4 WAITDs. Keyer is the card's host, SPI mode 0 master at 250 kHz: CS uo5, SCK uo6, MOSI uo7, MISO ui3. 80 start-up clocks with CS and MOSI high; each command one CS transaction: 0x40|index, argument, CRC7<<1|1 computed as the bytes go out, 0xFF until R1 (to the outbox); a write then sends 0xFF, the 0xFE token, the block and its CRC16, pushes the data response & 0x1F and waits out busy; one trailing 0xFF before CS rises. The judge models the card (NCR 1 to 8 bytes, R1 with CRC errors flagged, data response, busy). Its 14 tests pass: sigrok `spi` then `sdcard_spi` at 60 and 50 MHz on two seeds, the CRC7 from the decoder's text and the CRC16 through the card's response, SPI timing, broken copy. RTL in lockstep passes at 24 MHz (07:29). Sources: SanDisk SD Card Product Manual v1.9 (Internet Archive copy of sandisk.com), Swissbit S-56u data sheet. The judge writer also fetched the SD simplified specification from Internet Archive copies of the sdcard.org PDFs; under FACTORY.md question 1's default they are not cited: the factory session re-sourced every fact to SanDisk and Swissbit and marked three parts unverified (the CMD17 example CRC7s, CMD8 always checked, CS high during the 74 start-up clocks). Decoder findings: it skips the byte after a command (so R1 needs NCR >= 1), handles only ACMD41 after CMD55 (any other ACMD raises), and never leaves the write state after one CMD24.
+- Tier 2, T8 `midi` (over `uart`): pass on hand-in 1 (judged 07:45 UTC). 29 words, 5 simulator runs, 3 WAITDs. Keyer is a MIDI OUT port on uo5: each inbox byte as a 31250 baud 8-N-1 frame, frames back to back on one never-restarted bit timer, with running status: a channel status byte (80-EF) equal to the last one sent is dropped; F0-F7 clear it, F8-FF leave it. The line is driven high at cycle 1 and idles a frame first. Its 13 tests pass: sigrok `uart` (exact bytes, so running status is checked) then `midi` at 60 and 50 MHz with no warning, edge timing within k x 1 % + 2 cycles, frame spacing, broken copy, rtl_case at 4 and 50 MHz. RTL in lockstep passes at 4 MHz (07:46). Sources: the MIDI Association's public message summary and electrical update CA-033 (and AMEI's copy). The Detailed Specification needs a login, which was not made. Weak: KT8.12 (repeated status may be omitted: a translated presentation and a forum reply); KT8.13 (which bytes cancel running status) is decoder-verified only.
+- Tier 2, T10 `dmx512` (over `uart`): pass on hand-in 1 (judged 08:02 UTC, before T9, whose writer is still at work). 50 words, 5 simulator runs, 9 WAITDs. Keyer is the DMX controller on uo5: mark from the first instruction, then per host message one packet: BREAK 44 bits (176 us), MAB 4 bits (16 us), the start code, N slots 8-N-2 at 250 kbaud with no mark between them, each slot value popped during the previous stop bit so a 512-slot packet streams through the 16-byte inbox; BREAK to BREAK at least 1216 us. The judge's 14 tests pass: sigrok `uart` (8N2) then `dmx512` at 60 and 50 MHz over five packets including a full 512-slot one (only uart's two frame errors inside each BREAK allowed), bit time, BREAK, MAB, inter-slot mark and BREAK-to-BREAK limits, broken copy. RTL in lockstep passes at 12 MHz (08:03). ANSI E1.11 is behind an ESTA sign-in, which was not done: every protocol figure is unverified, from Microchip AN1076, TI's Analog Applications Journal 3Q 2011, Renesas R01AN7213, Wikipedia (the decoder's own reference) and an ETC FAQ, which agree. The 1000 us and 100 us caps are the judge's own.
+- Tier 2, T9 `ook_oregon` (over `ook`): pass on hand-in 1 (judged 08:08 UTC, failed only the 250 kHz RTL case through a judge bug, FB-011; judged again unchanged 08:10, 10 of 10). 123 words, 10 simulator runs. Keyer is an Oregon Scientific v2.1 sensor on uo5 (high = RF on): 16 preamble ones, sync 0101, L nibbles LSB first, the checksum (nibble sum mod 256, computed by the firmware), each data bit sent as the halves !b b b !b, the whole message twice 10.7 or 11.2 ms apart; the checksum byte to the outbox after the second copy. With no data memory the message is kept in r0-r4 as one 80-bit chain rotated as it is sent and restored between copies. The judge's 10 tests pass: sigrok `ook` then `ook_oregon` with the decoder's Checksum OK for 1D20, EC40, 5D60 and the judge's own checksum check for three unknown IDs, at 1 MHz and 60 MHz, pulse widths within 0.5 % + 2 cycles, gaps, broken copy (Checksum BAD), rtl_case. RTL in lockstep passes at 250 kHz (08:11). Every protocol fact rests on hobbyist documents (Oregon never published the protocol) and is unverified, each confirmed against the pinned decoder. Decoder findings: 9 to 16 preamble ones only; for other v2.1 IDs it checks sum minus 10 and wraps by 255; `ook` needs about 5 ms of quiet to close a frame.
+- Tier 2, T11 `max72xx` (over `spi`): pass on hand-in 1 (judged 08:14 UTC). 23 words, 2 simulator runs, 4 WAITDs. Keyer writes a MAX7219/MAX7221's registers: CLK uo5, DIN uo6, LOAD uo7 (raised by the first instruction); each inbox (address, data) pair one 16-bit frame MSB first at 100 kHz, LOAD falling a tick before the first CLK rise and rising a tick after the last fall. The judge models the chip's shift register (latching on each LOAD rise, as a MAX7219 and a MAX7221). Its 10 tests pass: sigrok `spi` then `max72xx` at 60 and 50 MHz with no warning, the model latching exactly the words sent, CLK, DIN and LOAD timing, broken copy. RTL in lockstep passes at 12 MHz (08:14). Source: MAX7219/MAX7221 datasheet 19-4452 Rev 6 via the Internet Archive's copy of the analog.com URL (analog.com did not answer curl). No unverified facts. Decoder findings: its texts are lossy (No-op shows no data, Intensity only the low nibble, Shutdown 'off' for data 1) and its 'Digit N' is the datasheet's digit N-1.
+- Tier 2, T12 `rfm12` (over `spi`): pass on hand-in 1 (judged 08:34 UTC). 79 words, 3 simulator runs, no WAITD (every wait is a status poll). Keyer is the microcontroller of an RFM12B: nSEL uio4, SCK uo5, SDI uo6, SDO ui3, 16-bit SPI mode 0 commands; set-up (status read, 8017h, 8209h, C6xxh from the host's rate byte, 9850h), then per message 8097h, 8239h and the frame AA AA AA 2D D4 LEN payload SUM AA through B8xxh writes, each after status reads show RGIT; SUM (LEN + payload mod 256) computed by the firmware; LEN to the outbox. The judge models the module (status word, two-byte TX latch emptied at the programmed bit rate after 250 us). Its 12 tests pass: sigrok `spi` then `rfm12` at 60 and 50 MHz (exact command sequence, RGIT before every write), SPI timing, no overwrite or underrun, broken copy. RTL in lockstep passes at 250 kHz (08:35). Sources: RFM12B and RFM12 datasheets, HopeRF's RF12B programming guide, Si4421 datasheet, all via the Internet Archive's copies of the vendor URLs (HopeRF 404, Silicon Labs 403). No unverified facts. Decoder findings: `rfm12` crashes on Frequency Setting (Axxx) and Synchron Pattern (CExx), so the module stays on its power-on carrier and sync word; it pairs bytes without looking at nSEL, so the judge requires 16 clocks per nSEL low; it prints the deviation as 75 kHz where the datasheet gives 90 kHz.
+- Tier 2, T13 `onewire_network` (over `onewire_link`): pass on hand-in 1 (judged 09:00 UTC). 187 words, 5 simulator runs, no WAITD (counted DJNZ delays from CLK_HZ). Keyer is the 1-Wire bus master on uio4 (open drain): every ROM command (Read 33h, Match 55h with the CRC-8 it computes, Skip CCh, Search F0h and Conditional Search ECh as the full AN187 search, Overdrive Skip 3Ch and Overdrive Match 69h, after which the transaction runs at overdrive), then W written and R read bytes; each ROM found and each byte read to the outbox. The judge models three devices (two in alarm) and a one-device bus. Its 19 tests pass: sigrok `onewire_link` then `onewire_network` at 60 and 50 MHz with no warning, timing of Keyer's lows at both speeds, broken copy, rtl_case. RTL in lockstep passes at 4 MHz, standard speed (09:02). Sources: AN937, AN187, AN126 via the Internet Archive's copies of the analog.com URLs. No unverified facts. Decoder findings: AN126's own 480 us reset high loses the first command bit, so the sheet asks for 490 us; an overdrive slot spacing of exactly 6 us does not decode, so 7 us. The writer found TASK.md's search-rule wording narrower than AN187's code (a repeated 0 also sets the last zero) and followed AN187. The judge writer found FB-012.
+- Tier 2, T14 `ds243x` (over `onewire_network` and `onewire_link`): pass on hand-in 1 (judged 09:11 UTC). 130 words, 25 simulator runs, 10 WAITDs. Keyer is a regular-speed 1-Wire master on uio4 (open drain) for a DS2432: per message a reset (presence to the outbox), Skip, Match (CRC-8 by the firmware) or Read ROM, then a memory function command from a per-command table of bytes to send, bytes to read and the idle wait (10, 12 or 2 ms, waited 10.5, 12.5, 2.5); every byte read to the outbox. All seven DS2432 commands are covered; the Copy Scratchpad MAC (SHA-1) comes from the host, as the datasheet allows a coprocessor. The judge models one DS2432 (CRC-16s and stand-in MACs). Its 16 tests pass: three sigrok layers at 60 and 50 MHz with no warning, slot, reset and wait timing, broken copy, rtl_case at 4 and 50 MHz. RTL in lockstep passes at 4 MHz (09:12). Sources: DS2432 (Rev 9/12 and the 2005 full sheet) and DS2433 datasheets via the Internet Archive's copies of the analog.com and Maxim URLs. Unverified: CRC-16 byte order (decoder agrees), the 12 ms Compute Next Secret wait, the AAh-first end pattern, a busy device ignoring slots. Decoder findings: exactly on the datasheet limits sigrok misdecodes at 10 ns steps, so each limit is narrowed by 0.1 us; `onewire_link` needs 485 us after a reset's release; Write Scratchpad is parsed as exactly 8 bytes and Read Authenticated Page as a whole page.
+- Tier 2, T15 `nunchuk` (over `i2c`): pass on hand-in 1 (judged 09:16 UTC, 11 of 12: the broken-copy test crashed in the judge, FB-013; judged again unchanged 09:17, 12 of 12). 52 words, 3 simulator runs, no WAITD. Keyer is the Nunchuk, an I2C slave at 0x52: SDA uio4 open drain, SCL uio5 read only, never stretched; START detected as SDA falling with SCL high; ACKs 0xA4 and 0xA5 only; written bytes ACKed and pushed to the outbox; each read sends inbox bytes MSB first, SDA changing 5 to 6 cycles after each SCL fall (limit 0.9 us: 54 and 45 cycles). The judge's master runs Fast-mode traffic: the 40 00 init, six reports, writes F0 55, FB 00, 00 and transactions to 0x53 and 0x29 the slave must ignore. Its 12 tests pass: sigrok `i2c` then `nunchuk` at 60 and 50 MHz (each transaction decoded separately, since the decoder's register counter is never reset between reads), SDA timing and drive per cycle, broken copy. RTL in lockstep passes (09:17). Sources: NXP UM10204 as FACTS S8's copy (the judge writer's own fetch used a browser user agent after a 404; not relied on, and now forbidden by the template), WiiBrew and todbot (hobbyist: address, report layout, 400 kHz, the init sequences are unverified).
+- Tier 2, T16 `adf435x` (over `spi`): pass on hand-in 1 (judged 09:27 UTC, 10 of 10). 30 words, 1 simulator run. Keyer is the SPI master writing ADF4350/ADF4351 register words: CLK uo5, DATA uo6, LE uo7 (idle low, a 1-tick pulse after 32 bits); the host gives 4 bytes per word, MSB first; CLK 200 kHz (HALF = ceil(CLK_HZ/400000)). The judge decodes `spi` (cs = LE) then `adf435x`: the power-up sequence R5 to R0 and three updates, every field text compared, no warnings; per-edge timing with microsecond margins for the bench; broken copy. RTL in lockstep passes (09:42). Sources: ADF4350 and ADF4351 Rev. B datasheets, the Internet Archive's unmodified copies of the decoder's URLs (analog.com did not answer curl). Process note: the judge writer read the fits test of `tools/judges/test_judge_ook_oregon.py` to copy its fault-filter format, which its brief did not allow; it used nothing else, the writer never saw any judge, and the template now forbids it.
+- Tier 2, T17 `st25r39xx_spi` (over `spi`): pass on hand-in 1 (judged 09:33 UTC, 12 of 12). 54 words, 3 simulator runs. Keyer is the SPI master of an ST25R3916 NFC reader: SCLK uo5, MOSI uo6, BSS uo7, MISO ui3; mode 1 (CPOL 0, CPHA 1), MSB first, SCLK 250 kHz. The host gives transactions starting with the wire's mode byte (writes with a count and data, reads with a count, direct commands alone, FB/FC prefixes); bytes read go to the outbox. The judge models the chip's register spaces A, B and test, FIFO and PT_memory, decodes `spi` then `st25r39xx_spi` and compares every annotation and the outbox; per-edge timing; broken copy. RTL in lockstep passes (09:42). Source: ST DS12484 Rev 8 (fetched from st.com). Decoder bugs found at the pinned commit: mode bytes E9h-FAh and FDh-FFh raise a NameError, and a chained direct command is flagged as an excess byte; the judge sends neither and TASK.md says why.

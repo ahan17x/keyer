@@ -161,3 +161,12 @@ is in catalogue.md section 5; the first five are `ir_rc6`, `flexray`, `sle44xx`,
 | 3 | 35 | `sle44xx` | fw/sle44xx.s | tools/protomodels_sle44xx.py (the reader) | pass, 10 of 10, 60 and 50 MHz | pass (60 MHz, reader model on the pins) | pending: the bench needs the reader's side on RST, CLK and I/O (BENCH 7.3) | keyer-s2 RTL; ISS as keyer-s0 | pass (simulation, RTL); FPGA pending | draw 18:00; judged 18:43; RTL 18:51 (2026-12-16 UTC) |
 | 4 | 41 | `tdm_audio` | fw/tdm_audio.s | tools/protomodels_tdm_audio.py (receiver) | pass, 14 of 14, 60 and 50 MHz | pass (60 MHz, FS_HZ 2000) | pending (BENCH 7.1 wiring; 128 kHz bit clock at 1 MS/s) | keyer-s2 RTL; ISS as keyer-s0 | pass (simulation, RTL); FPGA pending | draw 18:00; judged 18:51; RTL 18:53 (2026-12-16 UTC) |
 | 5 | 44 | `wiegand` | fw/wiegand.s | tools/protomodels_wiegand.py (the panel) | pass, 9 of 9, 60 and 50 MHz | pass (5 MHz, 70,200 cycles) | pending (BENCH 7.1 wiring) | keyer-s2 RTL; ISS as keyer-s0 | pass (simulation, RTL); FPGA pending | draw 18:00; judged 19:12; RTL 19:13 (2026-12-16 UTC) |
+
+Orders 6 to 45 were judged by the brief's rules (blind writer, hidden
+sigrok judge, 60 and 50 MHz, an RTL run each; this section's model and
+FPGA rules apply to the first five only). Their rows are in
+`docs/PROTOCOLS.md`. **The pool: 45 of 45 pass in simulation and on the
+RTL** (43 on the first blind hand-in; `ir_rc5` and `seven_segment` on the
+second), finished 2026-12-17 03:17 UTC, on keyer-s2 RTL with the ISS as
+keyer-s0. catalogue.md section 4 predicted 34. FPGA runs are pending for
+all 45 (BENCH 7).
