@@ -796,3 +796,4 @@ same kind add less than evidence of a new kind).
 - Upstream: `jtag_ejtag` draft (each DR scan decoded at the next Update-DR under the instruction current then: an IDCODE scan read as Control fields, the CONTROL scan not decoded). Not drafted: `arm_tpiu`'s missing halfword sync, since halfword syncs occur only in continuous mode (KT30.7) and the decoder reads SWO (UART) bytes, where a valid stream has none. 18 drafts.
 - CI, 03:32 UTC: cancelled the check, faults, test, protocols and sigrok runs on 7ed289c, superseded by 485a8be (which contains the merge).
 - Upstream: `rfm12` draft (A680h Frequency Setting raises IndexError, CED4h Synchron Pattern NameError; both power-on defaults), reproduced with three VCDs. 19 drafts.
+- Upstream: `avr_isp` draft (KeyError on any vendor code but 1Eh and 00h, so its own 'not 0x1e' warning never fires; FFh, a target not answering, stops the decode), reproduced with two VCDs. 20 drafts.
