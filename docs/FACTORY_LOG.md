@@ -206,6 +206,54 @@ tier 3, not before item 4, and both agent slots are free until 06:00
 UTC); giving the writer `fw/usb_ls_device.s` (it would no longer be
 blind); judging it at 256 words (the brief ties it to the 512-word core).
 
+### F-011 2026-12-18 Ahan: the order of work after tier 1, and master waits for keyer-s3
+
+Protocol count is no longer the gap (85 judged passes plus the original
+firmware); evidence nobody else has is. The order from now on:
+
+a. Finish tier 2 (T41 `mcp230xx` to T60).
+b. The fault matrix: `docs/faults.md` is pre-registered (the rule and a
+   prediction, committed and pushed before any result). For every
+   transmit protocol in PROTOCOLS.md that the crossbar can pass through,
+   one core sends a valid frame, a second flips one chosen bit in-line
+   with crossbar v2's pass-through, a third captures. The outside decoder
+   decodes the clean copy correctly and reports or mis-decodes the
+   corrupted one; the capture shows the flip at the chosen cycle. Every
+   protocol is reported: caught, not caught (no error check covers that
+   bit), or not applicable (open drain, or too fast for the pass-through
+   latency), with the reason. Golden model in CI, one RTL run each in the
+   nightly job.
+c. Bench runs on real parts in `docs/BENCH.md`, step by step for Ahan,
+   on the wiring he has (OLED, WS2812 stick, buzzer, AD3): WS2812 timing
+   margin, the SSD1306's fastest I2C clock, capture and replay of the
+   OLED's start-up traffic, and the first five drawn protocols on the
+   FPGA decoded by the AD3 (heldout.md). Each result is recorded with the
+   hardware tag and the FPGA build.
+d. Upstream reports: each defect in an outside decoder found by the
+   judges and reproduced on the pinned decoder commit gets a short draft
+   in `docs/upstream/` with a minimal capture, for Ahan to post himself.
+e. Tier 3 (outside sigrok) only as filler when a to d wait.
+f. From 2027-01-02: a browser page (assembler and golden model in the
+   page, GitHub Pages) and `docs/JUDGES.md` (one page in the order the
+   competition post weighs things, every claim linked to its check).
+   Drafts; Ahan writes the README's first paragraph himself.
+
+Master: not fast-forwarded until the hardware session has tagged
+`keyer-s3` on master (it merges `s3s` first). Then master is merged into
+`fw`, the suites run, and master is fast-forwarded (F-008); if master
+moves in between, merge again first. From `keyer-s3`, a protocol that
+uses the new SPI mode or a later stage-3 feature runs on tile 0, and its
+PROTOCOLS.md row says so with the hardware tag.
+
+Pacing as before: unattended, questions under FACTORY.md's "Questions
+for Ahan" with the default taken. "pause" gets the safe wrap-up (agents
+finish within about 15 minutes or are stopped and recorded as
+interrupted; commit and push only what passes; status block current;
+watchers stopped; the reply starts "Safe to close").
+
+Rejected (by Ahan): carrying on with tier 3 next (more protocols of the
+same kind add less than evidence of a new kind).
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing

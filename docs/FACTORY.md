@@ -37,30 +37,28 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-17 14:25 UTC (session paused: Ahan shut the laptop; nothing interrupted)
+Updated:  2026-12-18 02:30 UTC (session resumed under F-011, Ahan's order of 12-18)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
-          runs pending the bench wiring (BENCH.md 7)
+          runs pending the bench (BENCH.md 7; F-011 c)
 Tier 1:   45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_segment on
           the second); prediction 34 pass. Fails: none
 Tier 2:   40 of 60 judged (T1 to T40), 40 pass (all on the first hand-in), 0 fail; prediction 54 pass
           (one line: commit_proto.py rewrites it. Order: catalogue.md 6.6 = PROTOCOLS.md T rows)
-Next:     1. Check the runs on fw's pushed commit and on master; if all green, fast-forward
-             master to it (F-008)
-          2. T41 mcp230xx: its judge is written (scripts/factory/pending/t2-41-mcp230xx);
-             copy it to $FACTORY_WORK/t2-41-mcp230xx/judge, build the sandbox, start a
-             fresh blind writer; at the same time start T42 edid's judge writer
-          3. Then T43 nrf905 onward in order to T60 amulet_ascii; then tier 3 (outside
-             sigrok: DShot, SENT, HDLC, ARINC 429 and similar, judged by an independent
-             model); then the bench runner (brief item 5)
-Master:   0dab90f (fast-forwarded 2026-12-17 13:04 UTC): tier 1, usb_hid_keyboard, tier 2
-          T1 to T17, FB-010 to FB-014. fw holds T18 to T40, FB-015, FB-016 and the
-          scripts/factory helpers for the next fast-forward
+Work:     F-011: a. tier 2 to T60; b. fault matrix (docs/faults.md pre-registered first);
+          c. BENCH.md runs; d. docs/upstream/ drafts; e. tier 3 as filler; f. from 01-02
+          the browser page and docs/JUDGES.md
+Running:  T41 mcp230xx blind writer (judge from scripts/factory/pending); T42 edid judge
+          writer. FACTORY_WORK=/Users/ahanshah/keyer-factory
+Next:     judge T41's hand-in; T42's writer and T43 nrf905's judge writer; meanwhile
+          docs/faults.md and the fault-matrix harness
+Master:   0dab90f. Not moved until the hardware session tags keyer-s3 on master; then
+          merge master into fw, run the suites, fast-forward (F-008, F-011)
 Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
 Targets:  first five 12-19 (met in sim + RTL); pool attempted 12-30 (met); 70 own
           firmware 01-10 (85 judged passes so far)
-Blockers: none (FPGA runs need Ahan at the bench: BENCH.md 7)
+Blockers: none (FPGA runs need Ahan at the bench)
 Resume:   "Read CLAUDE.md and docs/FACTORY.md, then continue from the status block":
           sections "Standing rules" and "Resuming" below
 ```
@@ -68,14 +66,14 @@ Resume:   "Read CLAUDE.md and docs/FACTORY.md, then continue from the status blo
 ## Standing rules (they hold for every session on this work)
 
 From the firmware session's brief and Ahan's answers (2026-12-16); the
-decisions behind them are F-001 to F-010 in `docs/FACTORY_LOG.md`.
+decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
 
 - **Scope.** Close the protocol gap with firmware only, without lowering
   what counts as a pass. Work in the worktree `.claude/worktrees/fw` on
   branch `fw`. Another session owns the hardware: never touch `src/`,
   `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
   read other entrants' code.
-- **Your files.** Decisions `F-NNN` (next F-011), bugs `FB-NNN` (next
+- **Your files.** Decisions `F-NNN` (next F-012), bugs `FB-NNN` (next
   FB-017) and the dated worklog go in `docs/FACTORY_LOG.md`. External
   facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
   CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,
@@ -83,7 +81,8 @@ decisions behind them are F-001 to F-010 in `docs/FACTORY_LOG.md`.
   wiring (F-007), `fw/` catalogue firmware, `tools/judges/`,
   `tools/proto_judge.py`, `tools/protomodels_*.py` of the first five,
   `test/test_catalogue.py`, `scripts/factory_sandbox.sh`,
-  `scripts/factory/`. Never append to `DECISIONS.md`, `BUGS.md`,
+  `scripts/factory/`, `docs/faults.md`, `docs/upstream/` and the fault
+  matrix's tools and firmware. Never append to `DECISIONS.md`, `BUGS.md`,
   `WORKLOG.md` or `FACTS.md`.
 - **Blind writing.** One fresh subagent per protocol writes the firmware.
   It reads only its sandbox: `TASK.md`, `isa.md`, `SERIALIZER.md`,
@@ -131,6 +130,27 @@ decisions behind them are F-001 to F-010 in `docs/FACTORY_LOG.md`.
   green, master has not moved and `fw` contains it; at least daily.
   Cancel any `gds` run a `fw` push starts (FB-004). Read the result of
   every run a push starts.
+- **Order of work** (F-011, Ahan 2026-12-18): a. tier 2 to T60; b. the
+  fault matrix, `docs/faults.md` pre-registered (rule and prediction
+  pushed before any result); c. the bench runs in BENCH.md; d. drafts in
+  `docs/upstream/` for defects in outside decoders reproduced on the
+  pinned commit (Ahan posts them); e. tier 3 only as filler while a to d
+  wait; f. from 2027-01-02 the browser page and `docs/JUDGES.md`
+  (drafts; the README's first paragraph is Ahan's).
+- **Master and keyer-s3** (F-011). Master is not fast-forwarded until
+  the hardware session has tagged `keyer-s3` on master. Then: merge
+  master into `fw`, run both suites, fast-forward master; if master moved
+  in between, merge again first. From `keyer-s3`, a protocol that uses
+  the new SPI mode or a later stage-3 feature runs on tile 0, and its
+  PROTOCOLS.md row says so with the hardware tag.
+- **Bench** (F-011). When Ahan says he is at the bench, walk him through
+  BENCH.md one step at a time: the wiring first (one wire at a time,
+  physical hole positions, a photo before power), then each run. Record
+  each result with the hardware tag and the FPGA build it ran on.
+- **"pause".** Let subagents finish within about 15 minutes or stop them
+  (an interrupted blind writer is recorded as interrupted, not a
+  hand-in); commit and push only what passes; bring the status block
+  fully current; stop watchers; reply starting "Safe to close".
 - **End of a session.** `python3 -m pytest tools/ -q` and `cd test && make`
   green, a dated worklog line in FACTORY_LOG, the status block current,
   everything committed and pushed.
