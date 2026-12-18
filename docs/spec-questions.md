@@ -1082,3 +1082,22 @@ no model change: `keyersim_n.TileHost` returns 0 for a read of an empty
 outbox that was never popped (`last_pop` is reset with the host
 interface), one of the values "unspecified" allows; the `Machine` API's
 `host_outbox_pop` returns `None` for an empty outbox and has no stale head.
+
+## 2026-12-17 (RTL, SEMANTICS 0.13 section 15.10: stage 3a, the CRC unit)
+
+### Q49. Section 13 does not name the CRC unit's state
+
+15.10 defines `crc_r[31:0]` and `crc_p[31:0]`, but 13's table has no row
+for them, so the lockstep harness has no RTL names or model attributes to
+compare (as Q45 was for `rx_pend` and `rx_pipe`). **Chosen in the RTL:**
+the unit is its own module, `src/keyer_crc.v`, instantiated in
+`keyer_tile` as `u_crc`; its registers are `u_crc.crc_r` and
+`u_crc.crc_p` (512-word tile only; keyer-s0's tile has no `u_crc`). The
+core decodes the eight instructions through the header's names and sends
+one write strobe per instruction; the reads (`CRCRL`, `CRCRH`) are muxed
+into the core's register write data. `test/keyer_tb.py` compares the two
+registers in a 512-word tile only when the model exposes them (as
+`m.crc.crc_r`, `m.ser.crc_r` or `m.crc_r`, function `crc_model`), a guard
+to drop once the 0.13 model is merged. **Proposed:** add a row to 13:
+"`u_crc.crc_r .crc_p` | (the model's names) | the CRC unit (15.10; only in
+a 512-word tile)".
