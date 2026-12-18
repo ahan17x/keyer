@@ -89,10 +89,13 @@ class PairLog:
 
 class LineDriver:
     """Drives the pair from outside with a list of (P, N) levels, T cycles
-    each, starting `delay` cycles after thread 0 starts; `idle` before and after. Other uio pins stay pulled up."""
+    each, starting `delay` cycles after thread 0 starts; `idle` before and after. Other uio pins stay pulled up.
+    With `rx_pin`, P's level is also driven on pin 11 + k (ui[3 + k]), the
+    Manchester receiver's input from SEMANTICS 0.12 (15.9 a)."""
 
-    def __init__(self, k, levels, T, delay, idle):
+    def __init__(self, k, levels, T, delay, idle, rx_pin=False):
         self.k, self.levels, self.T, self.delay, self.idle = k, levels, T, delay, idle
+        self.rx_pin = rx_pin
         self.c0 = None
 
     def on_cycle(self, m):
@@ -101,6 +104,9 @@ class LineDriver:
         i = -1 if self.c0 is None else (m.cycle - self.c0) // self.T
         pv, nv = self.levels[i] if 0 <= i < len(self.levels) else self.idle
         m.ext_uio = with_pair(0xFF, self.k, pv, nv)
+        if self.rx_pin:
+            b = 3 + self.k
+            m.ext_ui = (m.ext_ui & ~(1 << b) & 0xFF) | (pv << b)
 
     def done(self, m):
         return self.c0 is not None and m.cycle > self.c0 + len(self.levels) * self.T
@@ -358,7 +364,7 @@ def manchester_rx(T=4, k=3):
         ldi r0, %d
         sercfg r0
     """ % (T, MANCH | CRC32 | RXEN | pair(k)) + RX_LOOP)
-    drv = LineDriver(k, levels, T, 40, (0, 0))
+    drv = LineDriver(k, levels, T, 40, (0, 0), rx_pin=True)    # 0.12: received on pin 11 + k
 
     def check(m, got):
         res, rest = split_frames(got)
@@ -376,7 +382,9 @@ class RandomLine:
     receiver do something: stretches of noise, and frames coded for the mode
     and symbol period the engine has at that moment (read from the model, as
     a bench operator would set the generator to the device's settings),
-    sometimes cut short or corrupted."""
+    sometimes cut short or corrupted. A Manchester frame is also driven on
+    pin 11 + k (ui[3 + k]), where mode 2 receives from SEMANTICS 0.12
+    (15.9 a); ui is not touched otherwise."""
 
     def __init__(self, rng):
         self.r, self.queue, self.hold = rng, [], 0
@@ -401,13 +409,17 @@ class RandomLine:
             lv = [PN[x] for x in [J] * 3 + syms + [J] * self.r.randrange(2, 6)]
         if self.r.random() < 0.2:
             lv = lv[:self.r.randrange(1, len(lv))]
+        rb = (3 + k) if mode == 2 else None
         for pv, nv in lv:
             jit = T + (self.r.choice([-1, 1]) if self.r.random() < 0.03 else 0)
-            self.queue += [with_pair(self.r.randrange(256) if self.r.random() < 0.02 else 0xFF, k, pv, nv)] * max(1, jit)
+            self.queue += [(with_pair(self.r.randrange(256) if self.r.random() < 0.02 else 0xFF, k, pv, nv),
+                            rb, pv)] * max(1, jit)
 
     def on_cycle(self, m):
         if self.queue:
-            self.cur = self.queue.pop(0)
+            self.cur, rb, pv = self.queue.pop(0)
+            if rb is not None:
+                m.ext_ui = (m.ext_ui & ~(1 << rb) & 0xFF) | (pv << rb)
         elif self.hold:
             self.hold -= 1
         else:
