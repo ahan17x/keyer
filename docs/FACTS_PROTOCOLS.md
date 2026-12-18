@@ -4231,6 +4231,58 @@ The IEEE 1149.1 standard itself is sold by IEEE and was not fetched.
 | KT48.D4 | After an IR scan it decodes one DR scan (BYPASS: TDI bits; IDCODE: TDO, needs 33 bits; DPACC/APACC: TDI then TDO, 36 bits, dropping the last bit) and then ignores DR scans until the next IR scan | one IR scan before every DR scan; DR lengths 33, 36, 8 |
 | KT48.D5 | ABORT reads TDO and warns unless TDO bits 31:1 of a 33-bit scan are 0; with the 36-bit scan the chain needs it always warns | ABORT is not used |
 
+## Tier 2 order T49: `ltc26x7` (Linear Technology LTC2607 DAC over i2c)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT49.1 | LTC2607/LTC2617/LTC2627 datasheet, rev A (26071727fa), Linear Technology / Analog Devices | https://www.analog.com/media/en/technical-documentation/data-sheets/26071727fa.pdf (a plain curl of analog.com ended in an HTTP/2 INTERNAL_ERROR, so the Internet Archive's unmodified copy was used: https://web.archive.org/web/20261204083651id_/https://www.analog.com/media/en/technical-documentation/data-sheets/26071727fa.pdf; it came gzip-encoded and was gunzipped, the hash is of the PDF) | b23b1127ff797968 | fetched 2026-12-17 |
+| SKT49.2 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021 | https://www.nxp.com/docs/en/user-guide/UM10204.pdf | dc91f00f65584e06 | fetched 2026-12-17 |
+| SKT49.3 | sigrok decoder `ltc26x7/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/ltc26x7/pd.py (pinned copy, scripts/sigrok_decoders.sh) | 6af88ec971d3e939 | read 2026-12-17 |
+| SKT49.4 | sigrok decoder `i2c/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/i2c/pd.py | b6899137fb5b505433 | read 2026-12-17 |
+
+The ltc26x7 decoder names no reference of its own (its docstring names only
+the three chips); SKT49.1 is the chips' datasheet. The i2c decoder stacks on
+logic directly; there is no lower layer.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT49.1 | The LTC2607 is a receive-only I2C slave; it does not answer reads. | role (Keyer is the master) | SKT49.1 p.13 | "The LTC2607/LTC2617/LTC2627 are receive-only (slave) devices." | verified |
+| KT49.2 | SCL is an input on the LTC2607, so it never stretches the clock. | TASK bus; judge DAC model never drives SCL | SKT49.1 p.10 | "SCL (Pin 4): Serial Clock Input Pin." | verified |
+| KT49.3 | Write Word Protocol: START, 7-bit address + W, ACK, three data bytes each ACKed, STOP. | TASK frame; judge PULSES = 36 | SKT49.1 p.14-15 | "The master then transmits three bytes of data." | verified |
+| KT49.4 | Slave addresses: Table 1, 27 addresses set by CA2/CA1/CA0 (GND/FLOAT/VCC), and the global address 1110011 (73h). | TASK frame; judge TABLE1, GLOBAL_ADDR, DAC_ADDR 33h | SKT49.1 p.14 Table 1 | "GLOBAL ADDRESS 1 1 1 0 0 1 1" | verified |
+| KT49.5 | Commands C3-C0: 0000 write input register, 0001 update, 0011 write and update, 0100 power down, 1111 no operation; DAC address A3-A0: 0000 A, 0001 B, 1111 all; others reserved. | TASK frame; judge COMMANDS, DACS, messages() | SKT49.1 p.15 Table 2 | "Command and address codes not shown are reserved and should not be used." | verified |
+| KT49.6 | The first data byte is C3-C0 A3-A0; the next two are the 16-bit code, MSB to LSB (LTC2607: all 16 bits). | TASK frame; judge expected() | SKT49.1 p.14-15 Figure 3 | "the 16-, 14- or 12-bit input code, MSB to LSB" | verified |
+| KT49.7 | The LTC2607 ACKs by pulling SDA low at the ninth clock when the address is its own or global, and ACKs each data byte. | TASK judge; judge Ltc2607 model | SKT49.1 p.14 | "low at the 9th clock if the 7-bit slave address matches" | verified |
+| KT49.8 | It does not ACK data bytes beyond three. | judge Ltc2607 model (nbyte < 4) | SKT49.1 p.14 | "do not acknowledge the extra bytes of data" | verified |
+| KT49.9 | START: SDA high to low while SCL high; STOP: SDA low to high while SCL high; both lines high when the bus is free. | TASK bus; judge timing_faults | SKT49.2 3.1.4, 3.1.1 | "A HIGH to LOW transition on the SDA line while SCL is HIGH" | verified |
+| KT49.10 | SDA is stable while SCL is high and changes only while SCL is low. | TASK bus and timing | SKT49.2 3.1.3 | "The data on the SDA line must be stable during the HIGH period" | verified |
+| KT49.11 | Bytes are 8 bits, MSB first, each followed by an acknowledge bit. | TASK bus | SKT49.2 3.1.5 | "Data is transferred with the Most Significant Bit (MSB) first" | verified |
+| KT49.12 | After START: 7-bit address then the R/W bit, 0 = write. | TASK frame | SKT49.2 3.1.10 | "a 'zero' indicates a transmission (WRITE)" | verified |
+| KT49.13 | ACK: the transmitter releases SDA in the ninth clock, the receiver pulls it low; SDA high in that clock is a NACK. | TASK bus, host interface (outbox) | SKT49.2 3.1.6 | "the transmitter releases the SDA line during the acknowledge clock pulse" | verified |
+| KT49.14 | After a NACK the controller can generate a STOP or a repeated START (the sheet asks it to send the whole frame instead). | TASK host interface | SKT49.2 3.1.6 | "The controller can then generate either a STOP condition to abort the transfer" | verified |
+| KT49.15 | Bus devices have open-drain outputs (wired-AND) with pull-ups; SCL and SDA of the LTC2607 need a pull-up. | TASK pins (OD); judge push-pull check | SKT49.2 3.1.1; SKT49.1 p.10 | "must have an open-drain or open-collector to perform the wired-AND function" | verified |
+| KT49.16 | Standard-mode fSCL 0 to 100 kHz. | TASK rate; judge T_PERIOD 10 us | SKT49.2 Table 11 | "fSCL SCL clock frequency 0 100" | verified |
+| KT49.17 | Standard-mode tHD;STA >= 4.0 us. | judge T_HD_STA | SKT49.2 Table 11 | "tHD;STA hold time (repeated) START ... 4.0" | verified |
+| KT49.18 | Standard-mode tLOW >= 4.7 us. | judge T_LOW | SKT49.2 Table 11 | "tLOW LOW period of the SCL clock 4.7" | verified |
+| KT49.19 | Standard-mode tHIGH >= 4.0 us. | judge T_HIGH | SKT49.2 Table 11 | "tHIGH HIGH period of the SCL clock 4.0" | verified |
+| KT49.20 | Standard-mode tSU;DAT >= 250 ns; tHD;DAT >= 0 (from the SCL fall). | judge T_SU_DAT | SKT49.2 Table 11 and note [1] | "tSU;DAT data set-up time 250" | verified |
+| KT49.21 | Standard-mode tVD;DAT (SCL low to SDA output valid) <= 3.45 us. | judge T_VD_DAT | SKT49.2 Table 11 and note [10] | "tVD;DAT data valid time - 3.45" | verified |
+| KT49.22 | Standard-mode tSU;STO >= 4.0 us. | judge T_SU_STO | SKT49.2 Table 11 | "tSU;STO set-up time for STOP condition 4.0" | verified |
+| KT49.23 | Standard-mode tBUF >= 4.7 us between a STOP and a START. | judge T_BUF | SKT49.2 Table 11 | "tBUF bus free time between a STOP ... 4.7" | verified |
+| KT49.24 | A Fast-mode device on a Standard-mode bus needs tSU;DAT 250 ns. | judge T_SU_DAT | SKT49.2 Table 11 note [4] | "the requirement tSU;DAT 250 ns must then be met" | verified |
+| KT49.25 | The LTC2607's own timing is Fast-mode: fSCL 0 to 400 kHz, tLOW >= 1.3 us, tHIGH >= 0.6 us, tSU;DAT >= 100 ns, tHD;DAT 0 to 0.9 us; every Standard-mode minimum above is at least as strict. | report (why Standard-mode) | SKT49.1 p.5 Timing Characteristics | "fSCL SCL Clock Frequency l 0 400 kHz" | verified |
+| KT49.26 | The datasheet transfer function divides by 2^N; the pinned decoder divides by 2^N - 1 (FFFFh for the LTC2607) and prints '%.6fV' with vref 1.5 by default. The judge inverts the decoder's own scale. | judge decoded() | SKT49.1 p.13; SKT49.3 | "k is the decimal equivalent of the binary DAC input code, N is the resolution" | verified |
+| KT49.27 | The pinned ltc26x7 shows the slave address (CA pins or "Global address"), command, DAC and voltage, and ignores ACK/NACK; for an address byte whose bits 6:4 are 0 its ternary conversion never ends. | TASK note; judge decodes i2c alone first | SKT49.3 handle_slave_addr, convert_ternary_str | "while n: n, r = divmod(n, 3)" | verified (read in the pinned source) |
+| KT49.28 | The pinned i2c decoder samples SDA at each SCL rise, finds START/STOP as SDA edges while SCL is high, reports the address shifted (7-bit), and its only warning is "Unhandled address byte" (10-bit). | judge decoded() | SKT49.4 | "Wait for a START condition (S): SCL = high, SDA = falling." | verified (read in the pinned source) |
+
+Nothing used by the sheet or the judge is unverified. The bench facts (pins
+of F-007, the analyser's 1 MS/s, the RTL's 3,000 cycles per second) come
+from the repository and the brief, not from outside sources.
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain
