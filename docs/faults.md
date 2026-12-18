@@ -450,7 +450,7 @@ row the flip moved to the next change of the line, then the next, up to
 ### 6.5 Rows added after the first run
 
 Tier 2 T42 to T45, predicted and pushed (6d833e3) before they ran
-(2026-12-18 03:12 UTC): all four as predicted. `edid` n/a (rule 2);
+(2026-12-18 03:02 UTC): all four as predicted. `edid` n/a (rule 2);
 `nrf905`, `ssi32` and `arm_itm` silent. In `arm_itm` the flip turned a
 stimulus packet's header into a DWT watchpoint header: the decoder shows
 "Watchpoint 0: Read data 0xef" in place of the text and the value, with
@@ -510,7 +510,7 @@ model on each push that touches the harness or a judge.
   ends the link-layer frame after 6 bytes) is annotated as a frame with
   LENGTH 13 and no warning. To be reproduced with a minimal capture on
   the pinned decoder before a draft goes in `docs/upstream/`.
-- **2026-12-18 03:10 UTC: rows added for tier 2 T42 to T45** (`edid`,
+- **2026-12-18 03:01 UTC: rows added for tier 2 T42 to T45** (`edid`,
   `nrf905`, `ssi32`, `arm_itm`) with their predictions, committed and
   pushed before they ran. Their results go in 6.3 and 6.5; 6.1 counts
   the first 76 only.
