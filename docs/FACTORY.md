@@ -37,7 +37,7 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-18 02:30 UTC (session resumed under F-011, Ahan's order of 12-18)
+Updated:  2026-12-18 02:30 UTC (F-011: T41 committed; docs/faults.md pre-registered)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs pending the bench (BENCH.md 7; F-011 c)
@@ -48,10 +48,11 @@ Tier 2:   41 of 60 judged (T1 to T41), 41 pass (all on the first hand-in), 0 fai
 Work:     F-011: a. tier 2 to T60; b. fault matrix (docs/faults.md pre-registered first);
           c. BENCH.md runs; d. docs/upstream/ drafts; e. tier 3 as filler; f. from 01-02
           the browser page and docs/JUDGES.md
-Running:  T41 mcp230xx blind writer (judge from scripts/factory/pending); T42 edid judge
-          writer. FACTORY_WORK=/Users/ahanshah/keyer-factory
-Next:     judge T41's hand-in; T42's writer and T43 nrf905's judge writer; meanwhile
-          docs/faults.md and the fault-matrix harness
+Running:  T42 edid judge writer; T43 nrf905 blind writer (judge written).
+          FACTORY_WORK=/Users/ahanshah/keyer-factory
+Next:     judge T43's hand-in; T42's writer and T44 ssi32's judge writer; the fault
+          matrix: run tools/faults.py on every row of docs/faults.md section 4, fill
+          section 6, then tools/test_faults.py (CI) and test/test_faults.py (nightly RTL)
 Master:   0dab90f. Not moved until the hardware session tags keyer-s3 on master; then
           merge master into fw, run the suites, fast-forward (F-008, F-011)
 Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
