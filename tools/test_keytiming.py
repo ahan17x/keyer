@@ -285,7 +285,8 @@ def test_static_bound_covers_what_the_model_executes(name, symbols, feed):
 
 # Clocks a firmware cannot run at: it refuses to assemble there (.assert)
 # and the timing check is skipped with the reason (D-063).
-CANNOT = {("eth_10bt_tx.s", 50_000_000): "10BASE-T needs a 50 ns half-bit: 2.5 cycles at 50 MHz"}
+CANNOT = {("eth_10bt_tx.s", 50_000_000): "10BASE-T needs a 50 ns half-bit: 2.5 cycles at 50 MHz",
+          ("eth_10bt_echo.s", 50_000_000): "10BASE-T receive is written for T = 3 at 60 MHz (SEMANTICS 15.9 b)"}
 
 
 @pytest.mark.parametrize("clk", [None, 50_000_000, 60_000_000])
