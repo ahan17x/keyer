@@ -209,11 +209,6 @@ class Lockstep:
         # one byte and CAP_BUF / REP_BUF as one 16-bit word.
         self.legacy = getattr(self.m, "mem_words", 512) == 256
         self.ser_state = SER_STATE_S0 if self.legacy else SER_STATE
-        # SEMANTICS 0.12 (15.9, D-092): a model written before 0.12 has no
-        # ser.rx_lr; it is compared once the model has it. Remove this when
-        # the 0.12 model is on the branch.
-        if not hasattr(self.m.ser, "rx_lr"):
-            self.ser_state = tuple(n for n in self.ser_state if n != "rx_lr")
         self.regs_ok = True
         try:
             _ = self.core.regs[0].value
