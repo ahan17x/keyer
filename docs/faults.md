@@ -193,6 +193,7 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 | `onewire_network` | - | - | n/a | 1-Wire is open drain and the device pulls it (rule 2) |
 | `ook` | `data` | data uo5 | silent | no check |
 | `ook_oregon` | `tx` | tx uo5 | caught | the sensor checksum, which the decoder verifies |
+| `pan1321` | `tx` | tx uo5 | silent | the flip lands in the JSDA data, which has no check (a flip in the length digits would give the decoder's length-mismatch warning) |
 | `pca9571` | - | - | n/a | SDA is open drain and the master pulls it (rule 2) |
 | `pjdl` | `pjdl` | pjdl uio4 | silent | the PJDL link layer carries no check |
 | `pjon` | `line` | line uio4 | caught | CRC8 over the header and CRC8/CRC32 at the end, which the decoder verifies |
@@ -413,6 +414,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `onewire_network` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the device pulls it (rule 2) |  |
 | `ook` | data | **silent** | silent | 5992 + 122 | 5992 + 122 (37 entries) | decoded differently, no error annotation: [('ook-1', 'Man 1111', 'E'), ('ook-1', 'Man 1111', 'E')] | fail decoder problems: [Ann(start=25432000.0, end=26408000.0, pd='ook-1', row='Man 1111', text='E'), Ann(star… |
 | `ook_oregon` | tx | **masked** | caught | 43168 + 122 | 43168 + 122 (188 entries) | sigrok's annotations are the same on both copies | pass  |
+| `pan1321` | tx | **pending** | silent | - | - | not run yet | |
 | `pca9571` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
 | `pjdl` | pjdl | **silent** | silent | 10206 + 176 | 10206 + 176 (19 entries) | decoded differently, no error annotation: [('pjdl-1', 'Frames', 'INIT 50 4a 4c 4c 00 ff')] | fail ["frames: sent ['INIT 50 4a 44 4c 00 ff'], sigrok read ['INIT 50 4a 4c 4c 00 ff']", 'data bytes: sent 50… |
 | `pjon` | line | **silent** | caught | 38034 + 352 | 38034 + 352 (49 entries) | decoded differently, no error annotation: [('pjdl-1', 'Frames', 'INIT 2a 32 0d 61 01 1f'), ('pjon-1', 'Relations', 'RX 42 - TX 1')] | fail frame 0: pjon read ['RX_ID 42', 'CFG - - crc32 svc_id - - tx_info -', 'LENGTH 13 (PAYLOAD 2)', 'META_CRC… |
