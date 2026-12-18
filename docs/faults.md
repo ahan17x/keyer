@@ -345,7 +345,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `ds28ea00` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the device pulls it (rule 2) |  |
 | `dsi` | dsi | **silent** | silent | 8956 + 208 | 8956 + 208 (32 entries) | decoded differently, no error annotation: [('dsi-1', 'Fields', 'Level: 0%'), ('dsi-1', 'Raw data', 'Data: 00')] | fail sent a500ff, sigrok read a5ff |
 | `edid` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
-| `eeprom24xx` | - | **pending** | n/a | - | - | not run yet | |
+| `eeprom24xx` | - | **n/a** | n/a | - | - | SDA is open drain and the EEPROM pulls it (rule 2) |  |
 | `em4100` | data | **caught** | caught | 17732 + 256 | 17732 + 256 (53 entries) | em4100-1 Fields: Column parity 4: ERROR | fail ['the transmission from 1092 us does not end with the line going high at the end of a bit', 'no mid-bit … |
 | `em4305` | data | **masked** | caught | 66994 + 24 | 66994 + 24 (190 entries) | sigrok's annotations are the same on both copies | pass  |
 | `enc28j60` | mosi | **silent** | silent | 7814 + 60 | 7814 + 60 (70 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '5F 00'), ('enc28j60-1', 'Fields', 'Data 0x00')] | fail decoded 5 commands (bank selects aside), expected 5; first difference at 1: got [('Write Control Registe… |
@@ -466,6 +466,7 @@ no warning.
 | T43 | `nrf905` | 6d833e3, 03:01 | 03:02 | silent | silent |
 | T44 | `ssi32` | 6d833e3, 03:01 | 03:02 | silent | silent |
 | T45 | `arm_itm` | 6d833e3, 03:01 | 03:02 | silent | silent |
+| T46 | `eeprom24xx` | 3722f41, 03:23 | 03:24 | n/a | n/a |
 | T47 | `rgb_led_spi` | 7ed289c, 03:11 | 03:11 | silent | silent (one colour byte changed: #ff0080 read as #ff0000) |
 
 ### 6.6 The RTL
