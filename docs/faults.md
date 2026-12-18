@@ -134,6 +134,7 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 | `adf435x` | `data` | data uo6 | silent | register word; control bits may change the register shown |
 | `adns5020` | `sdio` | sdio uio4 | silent | register traffic; no check |
 | `am230x` | `sda` | sda uio4 OD | caught | checksum byte, which the decoder verifies |
+| `arm_itm` | `swo` | swo uo5 | silent | ITM packets over a UART without parity: a data bit changes a character; the flip lands on the first change after the middle, which is more often a data bit than a start bit |
 | `arm_tpiu` | `swo` | swo uo5 | silent | formatter frames carry no check |
 | `atsha204a` | - | - | n/a | SDA is open drain and the device pulls it (rule 2) |
 | `aud` | `audata0` | audata0 uio4 | n/a | too fast: AUDATA changes every 4 cycles (rule 4) |
@@ -150,6 +151,7 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 | `ds243x` | - | - | n/a | 1-Wire is open drain and the device pulls it (rule 2) |
 | `ds28ea00` | - | - | n/a | 1-Wire is open drain and the device pulls it (rule 2) |
 | `dsi` | `dsi` | dsi uo5 | silent | Manchester frames without a check |
+| `edid` | - | - | n/a | SDA is open drain and the master pulls it (rule 2) |
 | `em4100` | `data` | data uo5 | caught | row and column parity, which the decoder verifies |
 | `em4305` | `data` | data uo5 | caught | command parity, which the decoder verifies |
 | `enc28j60` | `mosi` | mosi uo6 | silent | SPI commands; no check |
@@ -178,6 +180,7 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 | `mxc6225xu` | - | - | n/a | SDA is open drain and the master pulls it (rule 2) |
 | `nes_gamepad` | `data` | data uo5 | silent | button bits; no check |
 | `nrf24l01` | `mosi` | mosi uo6 | silent | SPI commands; no check |
+| `nrf905` | `mosi` | mosi uo6 | silent | SPI commands and payload; no check (the decoder's two warnings cannot fire, KT43) |
 | `nunchuk` | - | - | n/a | SDA is open drain and the master pulls it (rule 2) |
 | `onewire_link` | - | - | n/a | 1-Wire is open drain and the master pulls it (rule 2) |
 | `onewire_network` | - | - | n/a | 1-Wire is open drain and the device pulls it (rule 2) |
@@ -200,6 +203,7 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 | `sipi` | `txp` | txp uo5 | caught | the SIPI frame's CRC |
 | `sle44xx` | - | - | n/a | I/O is open drain and the reader pulls it (rule 2) |
 | `spdif` | `spdif` | spdif uio4 | silent (seen before this file: not a prediction) | a biphase half-cell flip; the decoder does not report coding errors |
+| `ssi32` | `mosi` | mosi uo6 | silent | the decoder checks no CRC |
 | `st25r39xx_spi` | `mosi` | mosi uo6 | silent | SPI commands; no check |
 | `st7735` | `mosi` | mosi uo6 | silent | display commands and data; no check |
 | `stepper_motor` | `step` | step uo5 | silent | a step lost or added |
@@ -321,6 +325,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `adf435x` | data | **silent** | silent | 14766 + 300 | 14766 + 300 (21 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '08 00 00 C9'), ('adf435x-1', 'Register writes', 'Phase: 0')] | fail word 1: sent ('08 00 80 C9', ('MOD: 25', 'Phase Adjust: Off', 'Phase: 1', 'Prescalar: 8/9', 'Register: 1… |
 | `adns5020` | sdio | **masked** | silent | 7380 + 240 | 7380 + 240 (13 entries) | sigrok's annotations are the same on both copies | pass  |
 | `am230x` | sda | **silent** | caught | 7468 + 54 | 7468 + 54 (58 entries) | decoded differently, no error annotation: [('am230x-1', 'Results', 'Humidity: 50.0 %'), ('am230x-1', 'Bytes', 'Byte: 0xf4')] | fail sigrok read [(b'\x01', None, None, False, False)], expected [(b'\x01\xf4\x80-\xa2', 'Humidity: 50.0 %', … |
+| `arm_itm` | swo | **pending** | silent | - | - | not run yet | |
 | `arm_tpiu` | swo | **caught** | silent | 26796 + 260 | 26796 + 260 (47 entries) | uart-1 RX warnings: Frame error | fail ['uart-1 RX warnings: Frame error', 'uart-1 RX warnings: Frame error', "sent ['05:4b', '05:65', '22:79',… |
 | `atsha204a` | - | **n/a** | n/a | - | - | SDA is open drain and the device pulls it (rule 2) |  |
 | `aud` | audata0 | **n/a** | n/a | - | - | too fast: unit interval 4 cycles (under 8) |  |
@@ -337,6 +342,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `ds243x` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the device pulls it (rule 2) |  |
 | `ds28ea00` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the device pulls it (rule 2) |  |
 | `dsi` | dsi | **silent** | silent | 8956 + 208 | 8956 + 208 (32 entries) | decoded differently, no error annotation: [('dsi-1', 'Fields', 'Level: 0%'), ('dsi-1', 'Raw data', 'Data: 00')] | fail sent a500ff, sigrok read a5ff |
+| `edid` | - | **pending** | n/a | - | - | not run yet | |
 | `em4100` | data | **caught** | caught | 17732 + 256 | 17732 + 256 (53 entries) | em4100-1 Fields: Column parity 4: ERROR | fail ['the transmission from 1092 us does not end with the line going high at the end of a bit', 'no mid-bit … |
 | `em4305` | data | **masked** | caught | 66994 + 24 | 66994 + 24 (190 entries) | sigrok's annotations are the same on both copies | pass  |
 | `enc28j60` | mosi | **silent** | silent | 7814 + 60 | 7814 + 60 (70 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '5F 00'), ('enc28j60-1', 'Fields', 'Data 0x00')] | fail decoded 5 commands (bank selects aside), expected 5; first difference at 1: got [('Write Control Registe… |
@@ -365,6 +371,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `mxc6225xu` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
 | `nes_gamepad` | data | **masked** | silent | 16688 + 720 | 16688 + 720 (13 entries) | sigrok's annotations are the same on both copies | pass  |
 | `nrf24l01` | mosi | **caught** | silent | 31866 + 240 | 31866 + 240 (20 entries) | nrf24l01-1 Warnings: unknown command | fail warning annotations: [('nrf24l01-1', 'Warnings', 'unknown command'), ('nrf24l01-1', 'Warnings', 'excess … |
+| `nrf905` | mosi | **pending** | silent | - | - | not run yet | |
 | `nunchuk` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
 | `onewire_link` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the master pulls it (rule 2) |  |
 | `onewire_network` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the device pulls it (rule 2) |  |
@@ -387,6 +394,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `sipi` | txp | **caught** | caught | 1462 + 12 | 1462 + 12 (31 entries) | sipi-1 Warnings: CRC mismatch | fail warning annotations: [('sipi-1', 'CRC mismatch')] |
 | `sle44xx` | - | **n/a** | n/a | - | - | I/O is open drain and the reader pulls it (rule 2) |  |
 | `spdif` | spdif | **silent** | silent (seen) | 12218 + 10 | 12218 + 10 (190 entries) | decoded differently, no error annotation: [('spdif-1', 'Info', 'S: 1')] | fail ['no transition at the start of time slot 29 at cycle 12218', 'sent 4b65/7965 7200/ffff 0001/8000, the l… |
+| `ssi32` | mosi | **pending** | silent | - | - | not run yet | |
 | `st25r39xx_spi` | mosi | **silent** | silent | 14726 + 240 | 14726 + 240 (33 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '80 A5 DA'), ('st25r39xx_spi-1', 'Data', 'FIFOW: A5 DA')] | fail decoder read [('Write', 1, b'\x80'), ('Read', 63, b'\xea'), ('Cmd', 'CLRFIFO', b''), ('FIFOW', None, b'\… |
 | `st7735` | mosi | **silent** | silent | 16426 + 480 | 16426 + 480 (16 entries) | decoded differently, no error annotation: [('st7735-1', 'Fields', '01')] | fail sent C2A D00 D02 D00 D81 C2C DF8 D00, sigrok read C2A D00 D02 D00 D01 C2C DF8 D00 |
 | `stepper_motor` | step | **silent** | silent | 12742 + 120 | 12742 + 120 (13 entries) | decoded differently, no error annotation: [('stepper_motor-1', 'Speeds', '16667 steps/s')] | fail 9 rising STEP edges for 10 steps |
@@ -493,3 +501,7 @@ model on each push that touches the harness or a judge.
   ends the link-layer frame after 6 bytes) is annotated as a frame with
   LENGTH 13 and no warning. To be reproduced with a minimal capture on
   the pinned decoder before a draft goes in `docs/upstream/`.
+- **2026-12-18 03:10 UTC: rows added for tier 2 T42 to T45** (`edid`,
+  `nrf905`, `ssi32`, `arm_itm`) with their predictions, committed and
+  pushed before they ran. Their results go in 6.3 and 6.6; 6.1 counts
+  the first 76 only.

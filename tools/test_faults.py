@@ -22,6 +22,7 @@ import faults  # noqa: E402
 import proto_judge as pj  # noqa: E402
 
 OUTCOMES = {"caught", "silent", "masked", "crash", "n/a"}
+PENDING = "pending"          # a row added with its prediction, pushed, not run yet
 ROWS = faults.table()
 RESULTS = faults.results()
 
@@ -29,13 +30,13 @@ RESULTS = faults.results()
 def test_every_row_has_one_result():
     assert len(ROWS) >= 88
     assert set(RESULTS) == set(ROWS)
-    assert set(RESULTS.values()) <= OUTCOMES
+    assert set(RESULTS.values()) <= OUTCOMES | {PENDING}
 
 
 def test_rule_2_rows_are_not_applicable():
     for pid, row in ROWS.items():
         if not row.lines:
-            assert RESULTS[pid] == "n/a", pid
+            assert RESULTS[pid] in ("n/a", PENDING), pid
 
 
 def test_judges_exist_for_every_row():
@@ -71,7 +72,7 @@ def test_fault_row(pid):
         assert os.environ.get("KEYER_REQUIRE_SIGROK") != "1", "sigrok-cli or the pinned decoders are missing"
         pytest.skip("no sigrok")
     row = ROWS[pid]
-    if not row.lines:
+    if not row.lines or RESULTS[pid] == PENDING:
         return
     r = faults.run_one(pid)
     assert r.outcome == RESULTS[pid], "%s: %s, docs/faults.md records %s (%s)" % (
