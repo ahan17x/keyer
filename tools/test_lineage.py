@@ -33,7 +33,8 @@ points at the 0.6.1 copy.
    firmware that uses stage 3b (SEMANTICS 0.12 15.9: mode-2 receive on pin
    11 + k, capture and replay group 7; constraints 6 and 7), STAGE3B_FW.
    And the CRC unit (SEMANTICS 0.13 15.10, constraint 8): a CRC instruction
-   computes in 0.7 and does nothing in 0.6.1; no firmware in 1 uses one.
+   computes in 0.7 and does nothing in 0.6.1; no firmware in 1 uses one
+   (the firmware that does, STAGE3A_FW, is left out of 1).
 """
 
 import importlib.util
@@ -134,7 +135,11 @@ MODE3_FW = ("spi_ser_master.s",)
 # Firmware that uses stage 3b (15.9, from 0.12): outside constraints 6, 7;
 # test_outside_the_constraint_stage_3b_differs.
 STAGE3B_FW = ("eth_10bt_echo.s",)
-LINEAGE_FW = [f for f in FW_FILES if f not in MODE3_FW + STAGE3B_FW]
+# Firmware that uses the CRC unit (15.10, from 0.13): outside constraint 8;
+# test_outside_the_constraint_crc_unit_differs. A new one not listed here
+# fails test_lineage_firmware_uses_no_crc_instruction.
+STAGE3A_FW = ("usb_power_delivery_crc.s",)
+LINEAGE_FW = [f for f in FW_FILES if f not in MODE3_FW + STAGE3B_FW + STAGE3A_FW]
 T1_ENTRY = ("feed", "t1_init", "rx_init", "cap_demo")      # the thread-1 entry points the fw tests use
 
 

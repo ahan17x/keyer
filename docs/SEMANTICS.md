@@ -1395,7 +1395,7 @@ samples it (10.2), under this constraint:
 3. **Host reads of CAP_BUF, REP_BUF and CR_COUNT take at most two
    bytes** (their read pattern now has period 4, with bit 8 in the third
    byte), and **no host read takes the second byte of ID**, the ISA
-   version (3 before, 4 now: the one byte meant to differ, so a host can
+   version (3 before, 5 now, 4 from 0.7 to 0.12: the one byte meant to differ, so a host can
    tell the two apart). PC0/PC1 and IMEM_ADDR reads need no constraint:
    their second byte is bit 8, which is 0 under 1 and 2, as 0.6.1's 0 was.
 4. **Captures record at most 255 entries** (implied by 2).

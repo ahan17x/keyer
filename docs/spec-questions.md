@@ -1125,3 +1125,6 @@ not yet updated. `tools/test_lineage.py`
 (`test_id_version_byte_is_5_and_is_the_byte_17_excludes`) checks 5 in
 the current tile and 3 in the 0.6.1 one. **Proposed wording:** "(3
 before, 5 now, 4 from 0.7 to 0.12: ...)".
+
+**Resolved 2026-12-18:** adopted as proposed in SEMANTICS 0.13 17.3 (an
+editing slip of D-093; no behaviour changes).
