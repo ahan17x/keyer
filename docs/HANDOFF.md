@@ -14,9 +14,10 @@ Hybrid:   s1h 49876896326: 75.9%, +2.409 slow, gds 3h07 (keyer-s1)
           gds 2h34; Magic 50057454443 in macros; pdn 50057459476; mutation 0 left
 master:   confirmation gds 50211168011 running (not evidence); then magic + pdn_check
 Stage 3:  D-091: 3b (10BASE-T rx) -> 3a (CRC) if area allows -> 3c; lockstep by 12-30
-3b:       SEMANTICS 0.12 15.9, D-092 (s3b 65f6c36): mode-2 rx on pin 11+k, odd-T
-          window, capture/replay group 7 = serializer. model (s3b-model) and RTL
-          (s3b-rtl) being written by subagents; fw/eth_10bt_echo.s + its test on s3b
+3b:       SEMANTICS 0.12 15.9, D-092: lockstep passed 12-18 (test_s3b, echo fw);
+          evidence gds 50219179772 + mutation 50219254096 running (s3b 3af22d1)
+3a:       SEMANTICS 0.13 15.10, D-093 (s3a d1477b1, ISA v5 37bbbaf): model + RTL
+          subagents in s3a-model / s3a-rtl; port fw/usb_power_delivery_crc.s 254->247
 Die art:  back in (D-091 5): feasibility done, Metal4 only, ~35 x 170 um beside
           tile 0's memory (FACTS T28-T33); image by 12-22 (Questions 3); last step
 Freeze:   RTL 2027-01-03; stage 3 not through lockstep by 12-30 is dropped
@@ -27,7 +28,16 @@ Blockers: none.  Flag here any passing gds job over 4.5 h
 
 ## Resume here (2026-12-18, session 12)
 
-Done this session: master workflows read (all green at 0dab90f); master
+**Since:** 3b's model and RTL merged into s3b; `test/test_s3b.py` (random
+group-7 lockstep, the echo firmware in lockstep) passes; pytest tools on
+3af22d1 2161 passed, 1 failed (BUGS 127, fixed in b9429d4); s3b pushed:
+evidence gds 50219179772, mutation 50219254096 (keyer_ser, keyer_capture,
+keyer_tile). 3a: D-093 and SEMANTICS 0.13 (s3a d1477b1), ISA v5 (37bbbaf);
+subagents writing the model (s3a-model) and RTL (s3a-rtl); the firmware
+port `fw/usb_power_delivery_crc.s` (247 words, from 254) and its test on
+s3a, uncommitted until the model lands.
+
+Done earlier this session: master workflows read (all green at 0dab90f); master
 merged into s3s (one conflict, tools/test_lineage.py; no `src/` change),
 pytest tools 2096 passed 2 skipped, cocotb 100 tests 97 pass 3 skip;
 master fast-forwarded to s3s (9aa4c80) and tagged `keyer-s3`, the tag's
@@ -49,7 +59,15 @@ runs cancelled. D-091 records Ahan's 12-18 decisions; D-092 and SEMANTICS
    pytest, cocotb (default and `NCORES=3 MEM512=1`), the lineage proof,
    formal, then push s3b for its evidence gds (one at a time) and the
    mutation run on the changed modules.
-3. Then 3a (programmable CRC) if area allows (D-091 3), then 3c.
+   **Now:** read gds 50219179772 with gds_report.py, dispatch magic and
+   pdn_check on it, read mutation 50219254096, cocotb default and hybrid
+   on s3b; if all pass, fast-forward master to s3b, tag `keyer-s4`,
+   cancel the tag's runs.
+3. **3a** (branch `s3a`): merge s3a-model and s3a-rtl, remove the
+   keyer_tb crc guard, write `test/test_s3a.py` (random CRC programs in
+   lockstep; the PD port in lockstep), run the suites and formal; push
+   s3a for its evidence gds only after 3b's has finished. Then 3c (not yet
+   specified: draft a DECISIONS entry with a default).
 
 ## Standing instructions (resume from here; DECISIONS has the full text)
 
