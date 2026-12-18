@@ -4414,6 +4414,65 @@ no text layer. They were read from a rendering of page 15
   the data sheet says twos complement (KT52.7's register text; the judge
   compares the decoder's own unsigned reading).
 
+## Tier 2 order T53: `ltc242x` (Linear Technology LTC2421/LTC2422 over spi)
+
+### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SKT53.1 | Linear Technology LTC2421/LTC2422 data sheet, "1-/2-Channel 20-Bit uPower No Latency Delta-Sigma ADCs in MSOP-10", document 24212f (32 pages, PDF dated 2002-03-04, modified 2007-08-10). analog.com did not answer curl (HTTP/2 stream INTERNAL_ERROR on four URLs), so this is the Internet Archive's unmodified (`id_`) capture of the analog.com URL, snapshot 2022-08-12 05:42:58. The CDX index lists the same digest (SHA-1 base32 67VODFHB...) for every capture from 2018 to 2022. `fetch/LTC2421-2422.pdf`, text in `fetch/LTC2421-2422.txt` (pdftotext -layout) | https://www.analog.com/media/en/technical-documentation/data-sheets/24212f.pdf via https://web.archive.org/web/20220812054258id_/https://www.analog.com/media/en/technical-documentation/data-sheets/24212f.pdf | 8735e3a8d52f6734 | fetched 2026-12-17 |
+| SKT53.2 | sigrok `ltc242x` decoder, `ltc242x/pd.py` at the pinned libsigrokdecode commit 71f4514 (the repository's pinned copy in ~/.cache/keyer-sigrok/71f4514, not fetched again). It names no reference document. The sigrok wiki has no page for it (https://sigrok.org/wiki/Protocol_decoder:Ltc242x returned 404 on 2026-12-17). | libsigrokdecode 71f4514, decoders/ltc242x/pd.py | a04e82a42d22607d | pinned copy, read 2026-12-17 |
+| SKT53.3 | sigrok `spi` decoder, `spi/pd.py` at the same commit (the layer below `ltc242x`; `spi` reads logic directly) | libsigrokdecode 71f4514, decoders/spi/pd.py | ef9cac5098404dc1 | pinned copy, read 2026-12-17 |
+
+There is no protocol standard. The data sheet is the primary source for the
+interface.
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote (at most 15 words) | Status |
+|---|---|---|---|---|---|
+| KT53.1 | The output word is 24 bits: 4 status bits, then the 20-bit result, MSB first | TASK host interface; judge `word` | SKT53.1 p.12 | "The LTC2421/LTC2422 serial output data stream is 24 bits long." | verified |
+| KT53.2 | Bit 23 is EOC: high during a conversion, low when it is complete | TASK host interface, T4; judge T4/T7 (SDO low at rise 1) | SKT53.1 p.12 | "This bit is HIGH during the conversion and goes LOW when the conversion is complete." | verified |
+| KT53.3 | Bit 22 (LTC2422) is the channel: low for CH0, high for CH1 | TASK host interface; judge `word`, `expect` | SKT53.1 p.12 | "LOW if the last conversion was performed on CH0 and HIGH for CH1" | verified |
+| KT53.4 | Bit 21 is SIG, bit 20 is EXR, and bits 19-0 are the result, MSB first | TASK host interface | SKT53.1 p.12 | "Bits 19-0 are the 20-bit conversion result MSB first." | verified |
+| KT53.5 | The first conversion after power-up is on CH0, and the channel alternates after that | TASK host interface (channel = k & 1) | SKT53.1 p.28 | "Initially, after power-up, a conversion is performed on CH0." | verified |
+| KT53.6 | Data are shifted out on SDO on the falling edge of SCK | TASK T7 | SKT53.1 p.14 | "Each bit of data is shifted out the SDO pin on the falling edge" | verified |
+| KT53.7 | Internal SCK: data output runs from the first SCK rising edge to the 24th | TASK role, T6 | SKT53.1 p.19 | "begins on the first rising edge of SCK and ends after the 24th rising edge" | verified |
+| KT53.8 | Internal SCK: after the 24th rising edge, SDO goes high (EOC = 1) | TASK T8 | SKT53.1 p.19 | "After the 24th rising edge, SDO goes HIGH (EOC = 1)" | verified |
+| KT53.9 | Internal SCK: SCK remains high during the conversion | TASK T3, T8 | SKT53.1 p.19 | "SCK remains HIGH during the conversion." | verified |
+| KT53.10 | Autostart: during a conversion, CS is held high by an internal weak pull-up | TASK role, T2, T3 | SKT53.1 p.20 | "the CS pin is held HIGH by an internal weak pull-up" | verified |
+| KT53.11 | Autostart: when CS (discharged by 25 nA into CEXT) falls below the threshold of about 1.4 V, the device outputs data | TASK role | SKT53.1 p.20 | "the device automatically begins outputting data" | verified |
+| KT53.12 | Autostart: after the 24th rising edge, CS is pulled high and a new conversion starts | TASK T2, T8 | SKT53.1 p.20 | "CS is pulled HIGH and a new conversion is immediately started." | verified |
+| KT53.13 | SDO is high impedance while CS is high | TASK T8 (released or driven high both read high on the pulled-up pad) | SKT53.1 p.12 | "Whenever CS is HIGH, SDO remains high impedance" | verified |
+| KT53.14 | The external oscillator frequency range is 2.56 to 307.2 kHz | TASK rate; judge F_EOSC | SKT53.1 p.4, timing table | "fEOSC External Oscillator Frequency Range ● 2.56 307.2 kHz" | verified |
+| KT53.15 | With an external oscillator, the internal SCK frequency is fEOSC / 8 | TASK rate, T6; judge P_MIN | SKT53.1 p.4, timing table | "Internal SCK Frequency ... External Oscillator (Notes 10, 11) fEOSC/8 kHz" | verified |
+| KT53.16 | The internal SCK duty cycle is 45% to 55% | TASK T6; judge DUTY_MIN/MAX | SKT53.1 p.4, timing table | "DISCK Internal SCK Duty Cycle (Note 10) 45 55 %" | verified |
+| KT53.17 | With an external oscillator, the conversion time is 20510 / fEOSC ms (fEOSC in kHz) | TASK T2; judge T_CONV (67.5 ms covers fEOSC 304.2 to 307.2 kHz) | SKT53.1 p.4, timing table | "Conversion Time External Oscillator (Note 11) ● 20510/fEOSC (in kHz) ms" | verified |
+| KT53.18 | t1: CS falling to SDO low impedance is 0 to 150 ns | TASK T4 | SKT53.1 p.4, timing table | "t1 CS ↓ to SDO Low Z ● 0 150 ns" | verified |
+| KT53.19 | t2: CS rising to SDO high impedance is 0 to 150 ns | TASK T8 | SKT53.1 p.4, timing table | "t2 CS ↑ to SDO High Z ● 0 150 ns" | verified |
+| KT53.20 | t3: CS falling to SCK falling (internal SCK mode) is 0 to 150 ns | TASK T4 | SKT53.1 p.4, timing table | "t3 CS ↓ to SCK ↓ (Note 10) ● 0 150 ns" | verified |
+| KT53.21 | tKQMAX: SCK falling to SDO valid is at most 200 ns | TASK T7 | SKT53.1 p.4, timing table | "tKQMAX SCK ↓ to SDO Valid ● 200 ns" | verified |
+| KT53.22 | tKQMIN: SDO holds at least 15 ns after SCK falls (guaranteed by design) | TASK T7 | SKT53.1 p.4, timing table | "tKQMIN SDO Hold After SCK ↓ (Note 5) ● 15 ns" | verified |
+| KT53.23 | Internal SCK, 2-wire: after conversion the part sleeps at least half an SCK period, then outputs data | TASK T5; judge HALF_MIN | SKT53.1 p.19 | "remains in the sleep state a minimum amount of time (1/2 the internal SCK period)" | verified |
+| KT53.24 | Autostart is the internal SCK 2-wire mode plus the CS capacitor, so KT53.23 applies to it | TASK T5 | SKT53.1 p.20 | "This timing mode is identical to the internal serial clock, 2-wire I/O" | verified |
+| KT53.25 | After power-on reset, the converter starts a normal conversion cycle | TASK T2 (first frame from reset) | SKT53.1 p.11 | "Following the POR signal, the LTC2421/LTC2422 start a normal conversion cycle" | verified |
+| KT53.26 | Results are clamped to -0.125 VREF .. 1.125 VREF. Table 2 gives codes from (SIG 0, EXR 1, 0xE0000) at -1/8 VREF to (SIG 1, EXR 1, 0x1FFFF) at 9/8 VREF, so the 22-bit codes are 0x1E0000..0x31FFFF (0- is the separate code 0x000000) | TASK host interface; judge CODE_LO/HI, CLASSES | SKT53.1 p.13, Table 2 | "conversion result is generated for any input value from – 0.125 • VREF to 1.125 • VREF" | verified |
+| KT53.30 | `ltc242x` takes MISO bits from `spi` and puts one annotation at every CS rise (old level 0, new 1), with all bits since the last rise | TASK T9; judge (reset levels high, T1) | SKT53.2 | "if cs_old is not None and cs_old == 0 and cs_new == 1:" | verified |
+| KT53.31 | `ltc242x`: the channel is bit 22 (row "CH0 voltages" or "CH1 voltages"); voltage = -(2^21 - (word & 0x3FFFFF)) / 0xfffff x vref, printed "%.6fV"; vref defaults to 1.5 | judge `expect` | SKT53.2 | "input_voltage = -(2**21 - input_voltage)" | verified |
+| KT53.32 | `spi` samples data on the rising SCK edge in modes 0 and 3, ignores SCK while CS is deasserted, and puts a warning row "Other" | judge STACK (cpol=1, cpha=1), `decoded` | SKT53.3 | "elif mode == 3 and clk == 0: # Sample on rising clock edge" | verified |
+
+### Judge choices (not facts)
+
+- Emulating fEOSC = 307.2 kHz (KT53.14's maximum), and the SCK period window
+  of 26.042 to 26.300 us: the upper bound leaves room for the timer's
+  rounding at any clock from 12 MHz up.
+- T8's hold of 13.02 us after the 24th SCK rise. The data sheet gives no
+  time there. The decoder reads bit 0 at that rise (KT53.32), and the
+  bench analyser samples at 1 MS/s.
+- The run length of 70 ms per message, and the RTL clock of 1 MHz.
+- The code 0- (SIG 0, EXR 0, 0x00000) is a valid output (KT53.26). The
+  decoder prints it as -3.000003V (KT53.31), so the judge does not send it.
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain
