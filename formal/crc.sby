@@ -1,0 +1,21 @@
+# keyer_crc, the CRC unit (SEMANTICS 15.10, D-093). Properties K1-K4 in
+# crc_props.sv: CRCB equals a byte-at-once reference of eight reflected
+# steps with the programmable polynomial, CRC1 one step, the four half
+# writes, nothing else changes the unit. Every input free (one strobe per
+# cycle), reset in cycle 0. The properties compare one cycle with the
+# previous one, so k-induction at depth 2 is a full proof.
+[options]
+mode prove
+depth 2
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal keyer_crc.v
+read -formal crc_props.sv
+prep -top crc_props
+
+[files]
+../src/keyer_crc.v
+crc_props.sv

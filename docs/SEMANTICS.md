@@ -550,6 +550,7 @@ exposes the matching attributes.
 | `u_cr.rep_active .rep_done .rep_under .rep_k .rep_f .rep_dt .pf_count` | `cr.rep_active` and so on | replay engine state (14) |
 | `u_cr.cap_group .cap_mask .cap_tpat .cap_tmask .cap_base .cap_len .rep_group .rep_mask .rep_base .rep_len` | `cr.cap_group` and so on | configuration (14) |
 | `u_ser.cfg .owner .tx_hold .tx_hold_c .tx_full .tx_state .tx_sh .tx_c .tx_app .tx_n .tx_half .tx_bit .tx_ones .tx_line .crc_m .crc5 .rx_state .rx_sh .rx_n .rx_ones .rx_psym .rx_last .rx_cnt .rx_w .rx_first .rx_hold .rx_valid .rx_end .rx_ovr .rx_serr .rx_ferr .rx_c5ok .rx_cok .rx_drop .rx_pend .rx_pipe .rx_lr` | `ser.cfg` and so on, same names | serializer state (15.1, 15.8, 15.9; `rx_pend`, `rx_pipe` and `rx_lr` only in a 512-word tile) |
+| `u_crc.crc_r .crc_p` | `ser.crc_r`, `ser.crc_p` | the CRC unit (15.10; only in a 512-word tile) |
 
 Golden model API (`tools/keyersim.py`), used by `tools/test_*.py` and
 `test/`: `Machine(trace=False)` with attributes `imem` (512 ints),
@@ -569,7 +570,7 @@ cycle the host uses the memory port, cleared by `step()`), attribute
 `executed` (set by `step()`: whether the slot's thread executed in that
 cycle, section 2.1), `cr`, the capture/replay engine object with the
 attributes named above, and `ser`, the serializer object with the
-attributes of section 15.1 (integers). `Thread`: `tid`, `regs`,
+attributes of section 15.1 and, in a 512-word tile, the CRC unit's `crc_r` and `crc_p` (15.10) (integers). `Thread`: `tid`, `regs`,
 `pc`, `lr`, `z`, `c`, `period`, `prescale`, `now`, `deadline`, `inbox`,
 `outbox` (deques, head first), `running`, `halted`, `blocked`, `delay_left`,
 `soft_reset()`. Host effects passed through these calls between two `step()`

@@ -6,7 +6,7 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = keyer_fifo.v keyer_imem.v keyer_pins.v keyer_core.v keyer_host.v keyer_capture.v keyer_ser.v keyer_tile.v
+PROJECT_SOURCES = keyer_fifo.v keyer_imem.v keyer_pins.v keyer_core.v keyer_host.v keyer_capture.v keyer_ser.v keyer_crc.v keyer_tile.v
 # keyer-s0's tile, the 256-word tile of SEMANTICS 19 (D-085), made from the
 # tag by formal/legacy_s0/make.sh
 PROJECT_SOURCES += keyer_s0_fifo.v keyer_s0_imem.v keyer_s0_pins.v keyer_s0_core.v keyer_s0_host.v keyer_s0_capture.v keyer_s0_ser.v keyer_s0_tile.v
@@ -107,7 +107,7 @@ VERILOG_SOURCES += $(PWD)/tb.v
 TOPLEVEL = tb
 
 # List test modules to run, separated by commas and without the .py suffix:
-COCOTB_TEST_MODULES = test,test_s1,test_xbar2,test_keyer_n,test_host,test_corners,test_jtag_master,test_ws2812,test_ps2_host,test_i2c_slave,test_spi_slave,test_swd,test_ser,test_s3s,test_s3b,test_s3a,test_usb_ls_device,test_eth_10bt_tx,test_mut_host,test_mut_core
+COCOTB_TEST_MODULES = test,test_s1,test_s3a,test_xbar2,test_keyer_n,test_host,test_corners,test_jtag_master,test_ws2812,test_ps2_host,test_i2c_slave,test_spi_slave,test_swd,test_ser,test_s3s,test_s3b,test_s3a_lockstep,test_usb_ls_device,test_eth_10bt_tx,test_mut_host,test_mut_core
 
 # include cocotb's make rules to take care of the simulator setup
 # cocotb-config is taken from the repo's virtualenv when it exists

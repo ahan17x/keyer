@@ -180,6 +180,11 @@ SER_STATE = ("cfg", "owner", "tx_hold", "tx_hold_c", "tx_full", "tx_state", "tx_
 # tile only, so no rx_pend, rx_pipe or rx_lr (BUGS 121).
 SER_STATE_S0 = SER_STATE[:-3]
 
+# SEMANTICS 13, 15.10 (0.13, D-093): the CRC unit of a 512-word tile, RTL
+# u_crc.crc_r and u_crc.crc_p (keyer_crc in keyer_tile), model ser.crc_r and
+# ser.crc_p; keyer-s0's tile has none. Compared every cycle in a 512-word tile.
+CRC_STATE = ("crc_r", "crc_p")
+
 
 class Lockstep:
     """Runs the ISS one cycle per RTL cycle and compares.
@@ -209,6 +214,9 @@ class Lockstep:
         # one byte and CAP_BUF / REP_BUF as one 16-bit word.
         self.legacy = getattr(self.m, "mem_words", 512) == 256
         self.ser_state = SER_STATE_S0 if self.legacy else SER_STATE
+        # the CRC unit (15.10): 512-word tiles only
+        self.crc_m = None if self.legacy else self.m.ser
+        self.crc = None if self.legacy else u.u_crc
         self.regs_ok = True
         try:
             _ = self.core.regs[0].value
@@ -255,6 +263,11 @@ class Lockstep:
         for name in self.ser_state:
             if ival(getattr(sr, name)) != int(getattr(sm, name)):
                 self._fail("ser.%s" % name, int(getattr(sm, name)), ival(getattr(sr, name)))
+        if self.crc is not None:
+            for name in CRC_STATE:
+                if ival(getattr(self.crc, name)) != int(getattr(self.crc_m, name)):
+                    self._fail("crc.%s" % name, "%08X" % int(getattr(self.crc_m, name)),
+                               "%08X" % ival(getattr(self.crc, name)))
         for t in (0, 1):
             th = m.threads[t]
             if ival(c.pc[t]) != th.pc:

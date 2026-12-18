@@ -124,6 +124,9 @@ module keyer_tile (
     wire [15:0] ser_rd_st, ser_rd_rx;
     wire [1:0] tm_tick;
     wire [31:0] tm_period;
+    wire       crc_b_we, crc_1_we, crc_rl_we, crc_rh_we, crc_pl_we, crc_ph_we;
+    wire [15:0] crc_wdata;
+    wire [31:0] crc_r, crc_p;
 
     keyer_core u_core (
         .clk (clk), .rst_n (rst_n),
@@ -146,6 +149,8 @@ module keyer_tile (
         .ser_rx_valid (ser_rx_valid), .ser_rx_end (ser_rx_end),
         .ser_rd_st (ser_rd_st), .ser_rd_rx (ser_rd_rx),
         .tm_tick (tm_tick), .tm_period (tm_period),
+        .crc_b_we (crc_b_we), .crc_1_we (crc_1_we), .crc_rl_we (crc_rl_we), .crc_rh_we (crc_rh_we),
+        .crc_pl_we (crc_pl_we), .crc_ph_we (crc_ph_we), .crc_wdata (crc_wdata), .crc_r (crc_r),
         .dbg_retire (dbg_retire), .dbg_tid (dbg_tid), .dbg_pc (dbg_pc), .dbg_ir (dbg_ir)
     );
 
@@ -206,6 +211,16 @@ module keyer_tile (
         .frame_end (ser_fend), .tx_runout (ser_runout)
     );
 
+    // ---- CRC unit (SEMANTICS 15.10, stage 3a) -----------------------------------
+    // Written and read only by the core's CRC instructions; the serializer
+    // and the host never see it.
+    keyer_crc u_crc (
+        .clk (clk), .rst_n (rst_n),
+        .b_we (crc_b_we), .one_we (crc_1_we), .rl_we (crc_rl_we), .rh_we (crc_rh_we),
+        .pl_we (crc_pl_we), .ph_we (crc_ph_we), .wdata (crc_wdata),
+        .crc_r (crc_r), .crc_p (crc_p)
+    );
+
     // ---- host interface ------------------------------------------------------
     wire miso, irq;
     keyer_host u_host (
@@ -237,5 +252,5 @@ module keyer_tile (
 
     assign uo_out = {uo_fw[7:2], irq, miso};
 
-    wire _unused = &{ena, dbg_retire, dbg_pc, dbg_ir, host_cr_val[7:4], 1'b0};
+    wire _unused = &{ena, dbg_retire, dbg_pc, dbg_ir, host_cr_val[7:4], crc_p, 1'b0};
 endmodule

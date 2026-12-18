@@ -66,7 +66,7 @@ prove: depth $K
 smtbmc z3
 
 [script]
-read_verilog -mem2reg -Isrc keyer_fifo.v keyer_pins.v keyer_core.v keyer_host.v keyer_capture.v keyer_ser.v keyer_tile.v
+read_verilog -mem2reg -Isrc keyer_fifo.v keyer_pins.v keyer_core.v keyer_host.v keyer_capture.v keyer_ser.v keyer_crc.v keyer_tile.v
 read_verilog -mem2reg -Ilegacy keyer_s0_fifo.v keyer_s0_pins.v keyer_s0_core.v keyer_s0_host.v keyer_s0_capture.v keyer_s0_ser.v keyer_s0_tile.v
 read_verilog imem_stubs.v
 read_verilog -sv lineage_top.v
@@ -80,7 +80,7 @@ check -assert
 [files]
 src/keyer_isa.vh $SRC/keyer_isa.vh
 legacy/keyer_s0_isa.vh $ROOT/src/keyer_s0_isa.vh
-$(for f in keyer_fifo keyer_pins keyer_core keyer_host keyer_capture keyer_ser keyer_tile; do echo "$SRC/$f.v"; done)
+$(for f in keyer_fifo keyer_pins keyer_core keyer_host keyer_capture keyer_ser keyer_crc keyer_tile; do echo "$SRC/$f.v"; done)
 $(for f in fifo pins core host capture ser tile; do echo "$ROOT/src/keyer_s0_$f.v"; done)
 $ROOT/formal/lineage/imem_stubs.v
 $ROOT/formal/$B/lineage_top.v

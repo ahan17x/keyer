@@ -122,7 +122,7 @@ async def test_id_and_registers(dut):
     lineage_off(dut)                        # reads the ISA version (SEMANTICS 17.3)
     for half in (4, 8, 16):                 # SCK = clk/8 (the limit), clk/16, clk/32
         spi = SpiMaster(dut, pads, half=half)
-        assert await spi.read(R_ID, 2) == [0x4B, 0x04], half
+        assert await spi.read(R_ID, 2) == [0x4B, 0x05], half
         assert await spi.read(R_STAT, 1) == [0]
         await spi.write(R_PINMODE, [0xA5])
         assert await spi.read(R_PINMODE, 1) == [0xA5]

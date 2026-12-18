@@ -28,7 +28,7 @@ Assertions:
       same address bits 7:0, and on a write address bit 8 = 0 and the same
       data.
 
-Assumptions (the SEMANTICS 17 constraint as of D-074, D-087 and D-092, written on the 0.7
+Assumptions (the SEMANTICS 17 constraint as of D-074, D-087, D-092 and D-093, written on the 0.7
 tile; each is at most as strong as the text of 17):
   A1  17.1: no instruction completes with a next PC of 256 or more
       (pc_next[8] = 0 at every commit), and no instruction writes an LR of
@@ -72,6 +72,12 @@ tile; each is at most as strong as the text of 17):
       28 to 31 in 0.6.1). With it cap_group and rep_group never hold 7
       (helper invariants), the capture takes no byte and the replay never
       writes the transmitter's holding register.
+  A10 17.8 (D-093): no program uses serializer function codes 6 to 13, the
+      CRC unit of 15.10 (0.13), which 0.6.1 completes with no effect: no
+      thread executes an instruction the 0.7 core decodes as a CRC-unit
+      instruction (u_core.crc_ins, decoded through the header's names).
+      With it the unit's registers crc_r and crc_p, the new flops, are
+      never written and never read.
 """
 
 import os
@@ -85,7 +91,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 # at mutated copies)
 SRC = os.environ.get("LINEAGE_SRC", os.path.join(ROOT, "src"))
 NEW = [os.path.join(SRC, f) for f in ("keyer_fifo.v", "keyer_pins.v", "keyer_core.v", "keyer_host.v",
-                                      "keyer_capture.v", "keyer_ser.v", "keyer_tile.v")]
+                                      "keyer_capture.v", "keyer_ser.v", "keyer_crc.v", "keyer_tile.v")]
 OLD = ["src/keyer_s0_%s.v" % m for m in
        ("fifo", "pins", "core", "host", "capture", "ser", "tile")]
 STUBS = "formal/lineage/imem_stubs.v"
@@ -115,7 +121,9 @@ NEW_ONLY = {"u_host.pc_hi", "u_host.buf_idx",
             # SEMANTICS 15.8 (0.11): the SPI master's MISO pipe, 0 under A7
             "u_ser.rx_pend", "u_ser.rx_pipe",
             # SEMANTICS 15.9 a (0.12): mode 2's receive pin's last level, not read under A8
-            "u_ser.rx_lr"}
+            "u_ser.rx_lr",
+            # SEMANTICS 15.10 (0.13): the CRC unit, never written or read under A10
+            "u_crc.crc_r", "u_crc.crc_p"}
 
 # Helper invariants of the 0.7 tile for the induction (asserted, so proved
 # here too). They are the structural invariants formal/capture_props.sv
@@ -154,6 +162,13 @@ HELPERS = [
     "!(pn_u_ser_cfg[1:0] == 2'd2 && pn_u_ser_cfg[4])",
     "pn_u_cr_cap_group != 3'd7",
     "pn_u_cr_rep_group != 3'd7",
+    # A10 is stated on u_core.exec (the PC group's copy of the thread
+    # select); the register file and the strobes use their own copies, so
+    # the induction needs them equal and one-hot (formal S1 in keyer_core)
+    "pn_u_core_sel_pc == 2'b01 || pn_u_core_sel_pc == 2'b10",
+    "pn_u_core_sel_rf == pn_u_core_sel_pc",
+    "pn_u_core_sel_tm == pn_u_core_sel_pc",
+    "pn_u_core_sel_io == pn_u_core_sel_pc",
     "!(wcap && wrep)",
     # a pulse comes in the cycle after its byte, inside its write
     # (byte_idx has moved on to the next byte, or CS_n high has cleared it)
@@ -182,7 +197,7 @@ PWRUP = [
 # probes of the 0.7 tile for the assumptions and monitors: name -> width
 NPROBE = {
     "u_core.commit": 1, "u_core.exec": 1, "u_core.pc_next": 9, "u_core.lr_we": 1,
-    "u_core.pc_inc": 9,
+    "u_core.pc_inc": 9, "u_core.crc_ins": 1,
     "u_host.pc_we": 2, "u_host.pc_hi": 1, "u_host.pc_val": 8, "u_host.data_done": 1,
     "u_host.is_write": 1, "u_host.reg_sel": 7, "u_host.data_idx": 8, "u_host.rx_byte": 8,
     "u_host.imem_addr_q": 9, "u_host.byte_done": 1, "u_host.cmd_phase": 1,
@@ -341,6 +356,8 @@ def main():
     w("        // A9 (17.7): no CAP_CFG or REP_CFG write selects group 7")
     w("        assume(!(%s && %s[2:0] == 3'd7));" % (np["u_cr.cap_cfg_we"], np["u_cr.cap_cfg_val"]))
     w("        assume(!(%s && %s[2:0] == 3'd7));" % (np["u_cr.rep_cfg_we"], np["u_cr.rep_cfg_val"]))
+    w("        // A10 (17.8): no CRC-unit instruction (serializer function codes 6 to 13) executes")
+    w("        assume(!(%s && %s));" % (np["u_core.exec"], np["u_core.crc_ins"]))
     w("    end")
     w("")
     w("    // ---- assertions ----")
