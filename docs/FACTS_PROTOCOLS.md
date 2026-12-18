@@ -4322,6 +4322,50 @@ were made from the PDFs for searching).
 | KT50.19 | `spiflash` stacks on `spi` (inputs `spi`); it shows PP as "Page program (addr 0x..., n bytes): ..", READ as "Read data (...)", WREN and RDSR by name, the RDSR status decoded on its Bits row, and puts warnings on its Warnings row; `spi` puts "CS# was deasserted during this data word!" on its Other row | judge `decoded`, `mismatch` | SKT50.3 (`spiflash/pd.py`, `spi/pd.py`) | "self.putc([idx, ['%s (addr 0x%06x, %d bytes): %s'" | pinned decoder |
 | KT50.20 | The bench analyser records at 1 MS/s, so the bench SCK is at most 250 kHz | `rtl_case` (SCK_HZ = 250 kHz at 50 MHz) | the task brief (catalogue rule, not an outside fact) | - | brief |
 
+## Tier 2 order T51: `usb_request` (USB low-speed control transfers over usb_packet)
+
+Every source below was fetched with curl on 2026-12-17 into `fetch/`. The
+spec PDF was read as text (`pdftotext -layout`, `fetch/usb_20.txt`).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT51.1 | Universal Serial Bus Specification, Revision 2.0 (`usb_20.pdf` inside the USB-IF zip) | https://www.usb.org/sites/default/files/usb_20_20250603.zip | zip `5fe9c53c04033818`, pdf `d39698a33486c399` | fetched 2026-12-17 |
+| SKT51.2 | USB-IF white paper "Cyclic Redundancy Checks in USB" (`crcdes.pdf`) | https://www.usb.org/sites/default/files/crcdes.pdf | `e96f54d75c273121` | fetched 2026-12-17 |
+| SKT51.3 | libsigrokdecode at `71f4514430`: `decoders/usb_signalling/pd.py`, `usb_packet/pd.py`, `usb_request/pd.py` (byte-identical to the pinned copies in `~/.cache/keyer-sigrok/71f4514/`) | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514430/decoders/{usb_signalling,usb_packet,usb_request}/pd.py | `cbc8f741c57644eb`, `308303361b7f4d69`, `d0c5866266d05d85` | fetched 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT51.1 | Low-speed data rate 1.5 Mbit/s, a device's tolerance +-1.5% (1.4775 to 1.5225 Mbit/s) | TASK.md rate; judge `RATE`, `RATE_TOL`, `timing_problems` | SKT51.1 7.1.11, Table 7-10 `TLDRATE` | "(TLDRATE) is 1.50 Mb/s ±1.5% (15,000 ppm)" | verified |
+| KT51.2 | Bits go on the bus least significant first | TASK.md framing; judge `bits_of` | SKT51.1 8.1 | "Bits are sent out onto the bus least-significant bit (LSb) first" | verified |
+| KT51.3 | Low speed: J is differential 0 (D- high, D+ low), K differential 1; idle is D- high; the device's 1.5 kOhm pull-up is on D- | TASK.md pins; judge `SYM`, `PULLUPS`, host idle level | SKT51.1 Table 7-2, 7.1 | Table 7-2: "Data J state: Low-speed Differential "0""; 7.1: "a 1.5 kΩ pull-up on the D-" | verified |
+| KT51.4 | NRZI: a 1 is no change of level, a 0 a change | TASK.md framing; judge `line`, `unline` | SKT51.1 7.1.8 | "no change in level and a "0" is represented by a change in level" | verified |
+| KT51.5 | A 0 is stuffed after six consecutive ones; the SYNC's last one counts; also before the EOP | TASK.md framing; judge `line`, `unline` | SKT51.1 7.1.9 | "A zero is inserted after every six consecutive ones" | verified |
+| KT51.6 | SYNC is KJKJKJKK; EOP is SE0 for two bit times, then J for one | TASK.md framing; judge `line` | SKT51.1 7.1.10, 7.1.7.4.1 | "3 KJ pairs followed by 2 K's"; "state for two bit times followed by ... J state for one bit time" | verified |
+| KT51.7 | A low-speed transmitter's EOP SE0 lasts 1.25 to 1.50 us | TASK.md timing; judge `EOP_MIN_NS`, `EOP_MAX_NS` | SKT51.1 7.1.13.2.1, Table 7-10 `TLEOPT` | "the transmitter's SE0 for EOP width must be between 1.25 µs and 1.50 µs" | verified |
+| KT51.8 | Inter-packet delay runs from the EOP's SE0-to-J edge to the next packet's J-to-K edge | TASK.md timing; judge `timing_problems` | SKT51.1 7.1.18.1 | "measured from the SE0-to-J transition at the end of the EOP to the J-to-K transition" | verified |
+| KT51.9 | A low-speed device's source jitter, frequency tolerance included: +-95 ns to the next transition, +-150 ns for paired transitions | TASK.md timing; judge `JIT1_NS`, `JIT2_NS` | SKT51.1 Table 7-10 `TUDJ1`, `TUDJ2` | rows "To Next Transition TUDJ1 -95 95 ns", "For Paired Transitions TUDJ2 -150 150 ns" | verified. The judge measures each transition interval against the nearest whole number of nominal bit times (computed) |
+| KT51.10 | A device leaves at least 2 bit times before its answer | TASK.md timing; judge `RESP_MIN` | SKT51.1 7.1.18.1 | "A device must provide at least two bit times of inter-packet delay." | verified |
+| KT51.11 | A device with a captive cable answers in less than 7.5 bit times; a low-speed device must have a captive cable | TASK.md timing; judge `RESP_MAX` | SKT51.1 7.1.18.1, 7.1.6.1 | "(TRSPIPD2) must be less than 7.5 bit times"; "A low-speed device is required to have a captive cable." | verified. 6.5 (TRSPIPD1) is the detachable-cable figure and does not apply |
+| KT51.12 | The side expecting an answer times out between 16 and 18 bit times after the EOP | TASK.md host; judge `TIMEOUT_BITS` (the host waits 18) | SKT51.1 7.1.19.1 | "will not time out before 16 bit times but will timeout before 18" | verified |
+| KT51.13 | The host leaves at least 2 bit times of J between packets, and answers within 7.5 bit times | TASK.md host gaps; judge `Host.run` (2 to 4 and 2 to 7 bit times) | SKT51.1 7.1.18.1 | "at least two bit times of J after the SE0 of an EOP"; "host response is 7.5 bit times" | verified |
+| KT51.14 | A SETUP's data is DATA0; the function must accept it and ACK, never NAK or STALL; corrupted data gets no handshake | TASK.md SETUP rule; judge `Host.run` | SKT51.1 8.5.3, 8.4.6.4 | "A SETUP always uses a DATA0 PID"; "may not respond to a SETUP token with either STALL or NAK" | verified |
+| KT51.15 | A keep-alive is a bare low-speed EOP; a low-speed device sees at least one per frame; frames are 1.00 ms | TASK.md host; judge `KEEPALIVE_BITS` | SKT51.1 Table 7-2 note 4, 7.1.7.6, 8.4.3 | "The keep-alive is a low-speed EOP."; "at least one keep-alive"; "once every 1.00 ms" | verified |
+| KT51.16 | PID codes (PID<3:0>): OUT 0001, IN 1001, SETUP 1101, DATA0 0011, DATA1 1011, ACK 0010, NAK 1010, STALL 1110; the upper nibble is the complement | TASK.md PID table; judge `PID` | SKT51.1 8.3.1, Table 8-1 | "generated by performing a one's complement of the packet type field" | verified |
+| KT51.17 | CRC-5 (x^5+x^2+1) over ADDR and ENDP, CRC-16 (x^16+x^15+x^2+1) over the data field; registers seeded with ones, sent complemented; white-paper example: SETUP addr 15h endp Eh has CRC5 10111 | TASK.md CRCs; judge `crc5`, `crc16`, `test_usb_request_selfcheck_crc` | SKT51.1 8.3.5.1, 8.3.5.2; SKT51.2 | "seeded with an all-ones pattern"; "00101B"; "1000000000000101B"; "setup addr 15 endp e" | verified; the judge's coder reproduces the paper's SETUP, IN and both data examples bit for bit (computed) |
+| KT51.18 | A setup packet is 8 bytes: bmRequestType, bRequest, wValue, wIndex, wLength (little-endian); bmRequestType D7 = 1 is device-to-host, D6..5 = 2 is vendor | TASK.md requests; judge `setup_read` | SKT51.1 9.3, Table 9-2 | "Every Setup packet has eight bytes."; "D7: Data transfer direction"; "2 = Vendor" | verified |
+| KT51.19 | SET_ADDRESS is bmRequestType 00h, bRequest 5, wValue = the address, no data stage; the device changes address only after the status stage | TASK.md requests; judge `setup_address` | SKT51.1 9.4.6, Table 9-4 | "does not change its device address until after the Status stage" | verified |
+| KT51.20 | Control read: SETUP (DATA0), IN data stage starting with DATA1, status OUT with DATA1; no-data control: status IN with DATA1 | TASK.md requests; judge `Host.run` | SKT51.1 8.5.3, Figure 8-37 | "always uses a DATA1 PID"; Figure 8-37 "SETUP (0) IN (1) ... OUT (1)" | verified |
+| KT51.21 | A function that cannot send data answers an IN with NAK; a corrupted token gets no response | TASK.md NAK rule | SKT51.1 8.4.6.1 | "it issues a STALL or NAK handshake, respectively" | verified |
+| KT51.22 | After reset a function's address is 0 | TASK.md requests | SKT51.1 8.3.2.1 | "a function's address defaults to a value of zero" | verified |
+| KT51.23 | A low-speed control endpoint carries at most 8 bytes; a control read's data stage ends when wLength bytes have moved or a packet is short | TASK.md message length | SKT51.1 5.5.3 | "for low-speed devices, it is 8 bytes"; "transferred exactly the amount of data specified" | verified |
+| KT51.24 | A token's ADDR is 7 bits, its ENDP 4; the function decodes both | TASK.md framing; judge `token` | SKT51.1 8.3.2 | "A function needs to fully decode both address and endpoint fields." | verified |
+| KT51.25 | sigrok's usb_signalling at low speed reads D+ = 1, D- = 0 as K and D+ = 0, D- = 1 as J; an SE0 over 2.5 us is annotated Reset, over 1.2 us at low speed Keep-alive | judge `STACK`, `BAD` | SKT51.3 `usb_signalling/pd.py` | `(1, 0): 'K'`, `(0, 1): 'J'`; `if se0_length > 2.5e-6: # 2.5us` | verified (pinned source) |
+| KT51.26 | sigrok's usb_request writes one annotation per finished request, `SETUP in/out: [ setup ][ data ] : handshake` or `BULK in: ...`; an IN token with no answer is closed as `timeout` when the next token starts more than half the token's length after it | judge `script` (expected texts), the probe of address 0 | SKT51.3 `usb_request/pd.py` | `'SETUP in: %s' % summary`; `int((self.es_transaction - self.ss_transaction) / 2)` | verified (pinned source); tried on the judge's model waveform |
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain
