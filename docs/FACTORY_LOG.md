@@ -767,3 +767,4 @@ same kind add less than evidence of a new kind).
 - Upstream: `enc28j60` draft (unimplemented registers never warn: the table's em dash against the code's hyphen), reproduced with one VCD.
 - Upstream: `mcp230xx` draft (BANK = 1 maps IODIRB to 0Bh, not 10h; FACTS_PROTOCOLS UP1 from DS20001952C fetched again), reproduced with one VCD.
 - Upstream: `rtc8564` draft (AttributeError past register 0Fh, where the chip wraps to 00h, KT34.6; other addresses decoded as the RTC), reproduced with two VCDs.
+- Upstream: `atsha204a` draft (CRC shown, never checked; KeyError on an unknown opcode), reproduced with two VCDs.
