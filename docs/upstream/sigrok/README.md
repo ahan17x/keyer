@@ -34,6 +34,7 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | [adxl345.md](adxl345.md) | `adxl345` | valid reads mis-decoded (an axis value from another axis's or transaction's low byte) | `adxl345-burst.vcd`, `adxl345-x0-then-y1.vcd` |
 | [ltc242x.md](ltc242x.md) | `ltc242x` | a valid frame mis-decoded (the 0- code as -3.000003 V) | `ltc242x-zero.vcd` |
 | [ds2408.md](ds2408.md) | `ds2408` | valid frames mis-decoded (the first byte after F5h and after C3h not shown) | `ds2408-car.vcd`, `ds2408-ral.vcd` |
+| [pan1321.md](pan1321.md) | `pan1321` | crash (ValueError on a comma in AT+JSDA data) | `pan1321-jsda-ok.vcd`, `pan1321-jsda-comma.vcd` |
 
 Checked and not drafted, because no valid frame reaches the defect
 (`docs/FACTORY_LOG.md`, worklog of 2026-12-18): `st25r39xx_spi`'s
