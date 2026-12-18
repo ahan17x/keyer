@@ -3967,3 +3967,54 @@ answered the PDF's bundle URL with an HTML page, not the PDF; not used.
 | KT43.13 | A W_TX_PAYLOAD or R_RX_PAYLOAD with no data byte after the instruction makes the decoder raise IndexError (it reads byte 1) | TASK (n >= 1) | SKT43.2 dump_cmd_bytes; reproduced on a test waveform 2026-12-17 | `ss, es = cmd_bytes[1][1], 0` | verified (decoder source, run) |
 | KT43.14 | The spi decoder counts bits on clock edges only while CS# is asserted; a CS# rise in the middle of a word drops that word silently; options cpol, cpha, bitorder, wordsize, cs_polarity | TASK (whole bytes; judge counts SCK pulses itself); judge SPI options | SKT43.3 find_clk_edge, reset_decoder_state | `if self.have_cs and not self.cs_asserted(cs):` | verified (decoder source) |
 | KT43.15 | At the start of a recording the spi decoder reports the initial CS# level; CS# low from reset and then raised with no clock edge gives no nrf905 annotation | TASK (reset) | SKT43.2 set_cs_status, decode; SKT43.3 decode; run on the judge's waveform 2026-12-17 | `if len(self.mosi_bytes):` | verified (decoder source, run) |
+
+## Tier 2 order T42: `edid` (a display's DDC EEPROM over i2c)
+
+
+Every source was fetched with plain curl on 2026-12-17 into `fetch/` (no
+changed user agent or headers, no form, no login). sha256 is of the file as
+saved.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT42.1 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021 (the repository's FACTS S8, same hash) | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f65584e06` | fetched 2026-12-17 |
+| SKT42.2 | Microchip 24LC21A, 1K 2.5V Dual Mode I2C Serial EEPROM (a DDC1/DDC2 monitor-ID EEPROM), DS21160G, 2008 | <https://ww1.microchip.com/downloads/en/DeviceDoc/21160G.pdf> | `4a5566bba6deb204` | fetched 2026-12-17 |
+| SKT42.3 | VESA, Enhanced Extended Display Identification Data, Implementation Guide, Version 1.0, June 4, 2001 (a VESA document on EDID structure 1.3; not the E-EDID standard itself). The Internet Archive's unmodified copy (`id_`) of the VESA URL `http://www.vesa.org:80/public/EEDIDguideV1.pdf`, capture 2004-07-23 | <http://web.archive.org/web/20040723044454id_/http://www.vesa.org:80/public/EEDIDguideV1.pdf> | `e5d8230815e31e31` | fetched 2026-12-17 |
+| SKT42.4 | Wikipedia, "Extended Display Identification Data" (cited by the decoder's `__init__.py`; secondary, used only where marked unverified) | <https://en.wikipedia.org/wiki/Extended_display_identification_data> | `4050c552b94ed18d` | fetched 2026-12-17 |
+| SKT42.5 | Microsoft, Plug and Play ID request page (the decoder's second reference, `msdn.microsoft.com/en-us/windows/hardware/gg463195`, now redirected to learn.microsoft.com); context for the PNP ID list only, no fact taken from it | <http://msdn.microsoft.com/en-us/windows/hardware/gg463195> | `3a908fd83841cb6d` | fetched 2026-12-17 |
+| SKT42.6 | The pinned decoders `i2c` and `edid` (with `pnpids.txt`) at sigrok commit 71f4514, `~/.cache/keyer-sigrok/71f4514/` | local | - | read 2026-12-17 |
+
+Not fetched:
+- The VESA E-EDID standard (Release A) and the VESA E-DDC standard 1.2.
+  vesa.org lists both as free, but the download goes through a form
+  (`fs16.formsite.com/VESA/...`) that leads to a site needing a login. The
+  Internet Archive's index of vesa.org had no public copy of either (the
+  EDID query listed only the Implementation Guide, SKT42.3, and files behind
+  401; the DDC query returned 503 and 504 three times). Facts that would
+  come only from them are marked unverified below; the DDC slave behaviour
+  is taken from a DDC EEPROM datasheet instead (SKT42.2).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT42.1 | Standard-mode I2C limits: fSCL 0 to 100 kHz; tLOW >= 4.7 us; tHIGH >= 4.0 us; tHD;STA >= 4.0 us; tSU;STA >= 4.7 us; tSU;STO >= 4.0 us; tBUF >= 4.7 us; tSU;DAT >= 250 ns | TASK.md "Bus"; judge `T_LOW` to `T_SU_STO`, `schedule()` (the master: 5 us low, 5 us high, 5 us for every START/STOP time, 100 kHz) | SKT42.1 Table 10 | "tLOW LOW period of the SCL clock 4.7"; "fSCL SCL clock frequency 0 100" | verified |
+| KT42.2 | I2C bus rules: START is SDA falling while SCL is high, STOP is SDA rising while SCL is high; SDA changes only while SCL is low; bytes are 8 bits, most significant bit first, each followed by an acknowledge clock in which the receiver pulls SDA low (ACK) or leaves it high (NACK); a controller-receiver NACKs the last byte | TASK.md "Bus", "Each read"; judge `read_cells()`, `expected_i2c()` | SKT42.1 3.1.3, 3.1.4, 3.1.5, 3.1.6 | "A HIGH to LOW transition on the SDA line while SCL is HIGH defines"; "A controller-receiver must signal the end of the transfer to the target transmitter." | verified |
+| KT42.3 | The DDC monitor-ID EEPROM answers device code 1010000 (7-bit address 0x50): read is control byte 1010 0001, write 1010 0000. A random read writes the word address, then a (repeated) START and the read control byte; a sequential read continues while the master ACKs each byte and ends with a NACK and STOP | TASK.md "Role", "Each read"; judge `ADDR`, `read_cells()` | SKT42.2 3.1.6, 7.2, 7.3 | "device code (1010000) for the 24LC21A"; "the master issues an acknowledge as opposed to a Stop condition" | verified |
+| KT42.4 | A transmitting slave changes SDA at least 300 ns after SCL falls (an internal minimum delay bridging the undefined region of the SCL fall) | TASK.md "Timing" (300 ns); judge `HOLD_MIN`, `timing_faults()` | SKT42.2 Table 1-2 Note 2 | "must provide an internal minimum delay time to bridge the undefined region (minimum 300 ns)" | verified (a datasheet figure for the DDC EEPROM, not an I2C-bus figure: UM10204 Rev. 7 gives tHD;DAT >= 0) |
+| KT42.5 | A Standard-mode transmitter has its data (and its acknowledge) valid at most 3.45 us after SCL falls (tVD;DAT, tVD;ACK); the 24LC21A's own output valid time TAA is at most 3500 ns | TASK.md "Timing" (3.45 us); judge `VALID_MAX`, `timing_faults()` | SKT42.1 Table 10; SKT42.2 Table 1-2 | "tVD;DAT data valid time - 3.45"; "Output valid from clock TAA — 3500" | verified |
+| KT42.6 | The DDC EEPROM's SDA is an open-drain terminal pulled up by a resistor; SDA may change only while SCL is low | TASK.md "Pins" (open drain, never drive high); judge `Master` (`sda_high`) | SKT42.2 8.1 | "This pin is an open drain terminal, therefore the SDA bus requires a pull-up" | verified |
+| KT42.7 | The 24LC21A runs Standard-mode 100 kHz at 2.5 V and 400 kHz at 5 V; the judge uses 100 kHz, the rate every Standard-mode device takes | TASK.md "Bus" | SKT42.2 Features | "100 kHz (2.5V) and 400 kHz (5V) Compatibility" | verified (that DDC2B itself runs at 100 kHz would come from E-DDC: not fetched) |
+| KT42.8 | EDID header: 00h FFh FFh FFh FFh FFh FFh 00h at offsets 00h to 07h | TASK.md "Block" bytes 0 to 7; judge `HEADER` | SKT42.3 3.1.1 | "Header data must match the pattern defined in the E-EDID standard (00h, FFh," | verified |
+| KT42.9 | EDID 1.3 layout: 08h-09h manufacturer ID, 0Ah-0Bh product code (least significant byte first), 0Ch-0Fh 32-bit serial number, 10h week, 11h year; 12h-13h version and revision; 14h-18h basic display parameters; 19h-22h colour characteristics; 23h-25h established timings; 26h-35h standard timings; 36h-7Dh four 18-byte descriptors; 7Eh extension flag; 7Fh checksum | TASK.md "Message", "Block"; judge `edid_block()` | SKT42.3 2.3 Table 2.1, 2.4 Table 2.2 | "08h 10 Bytes Vendor / Product Identification"; "least significant byte (LSB) stored in first location" | verified |
+| KT42.10 | Week of manufacture 1 to 54; year of manufacture (stored as year - 1990) greater than 3 and at most the current year minus 1990 (36 in 2026) | judge `messages()` (week 1 to 53, year 10 to 36) | SKT42.3 3.2.4, 3.2.5 | "must be in the range of 1 to 54"; "greater than 3 and less than or equal to the current year minus 1990" | verified |
+| KT42.11 | Version 1 revision 3; a digital display sets bit 7 of 14h and clears bits 6 to 1; image size non-zero (except projectors); in 1.3 bit 1 of 18h (preferred timing) must be 1 and the first descriptor is then a detailed timing | TASK.md "Block" bytes 18 to 24 and 54 to 71 | SKT42.3 3.3.1, 3.3.2, 3.4.1, 3.4.2, 3.4.4, 3.7.4 | "If data structure version 1 revision 3 is used then bit 1 ... must be set" | verified |
+| KT42.12 | Bit 2 of 18h (sRGB) requires the chromaticity bytes 19h-22h to be EE 91 A3 54 4C 99 26 0F 50 54 | TASK.md "Block" bytes 24 to 34 | SKT42.3 3.4.7 | "Value EEh 91h A3h 54h 4Ch 99h 26h 0Fh 50h 54h" | verified |
+| KT42.13 | Unused standard timing pairs (26h-35h) are 01h 01h | TASK.md "Block" bytes 38 to 53 | SKT42.3 3.6.2 | "unused 2-byte pairs must contain the data 01h in each byte" | verified |
+| KT42.14 | EDID 1.3 needs a monitor range limits descriptor (tag FDh) and a monitor name descriptor (tag FCh); a non-timing descriptor starts 00h 00h 00h tag 00h; detailed timings come before other descriptors; unused descriptors must not be filler | TASK.md "Block" bytes 72 to 125 | SKT42.3 3.7.1, 3.7.3, 3.7.5, 3.7.6 | "One of the four descriptors must be a monitor name ASCII string descriptor (type FCh)." | verified |
+| KT42.15 | ASCII string descriptors (FFh, FEh, FCh) hold at most 13 characters; a shorter string is followed by 0Ah and then 20h to the end of the descriptor | TASK.md "Message" (the name), "Block" bytes 95 to 107 and 113 to 125; judge `edid_block()` | SKT42.3 3.7.7 | "must use the line feed character (0Ah) following the final string character and the space character (20h)" | verified |
+| KT42.16 | Extension flag 7Eh = number of extension blocks (0 here); checksum 7Fh makes the one-byte sum of all 128 bytes 00h | TASK.md "Block" bytes 126, 127; judge `edid_block()` | SKT42.3 3.8.1, 3.8.2 | "a one-byte checksum of the entire 128-byte EDID equals 00h" | verified |
+| KT42.17 | The manufacturer ID is three letters of 5 bits each ('A' = 1), first letter in bits 14-10, big-endian at 08h-09h | judge `make_message()` only (the firmware relays the two bytes and needs no encoding) | SKT42.4 (secondary); the decoder's `decode_vid` reads it the same way | "a big-endian 16-bit value made up of three 5-bit letters: 00001=A" | unverified (no primary source fetched: the E-EDID standard) |
+| KT42.18 | The meaning of the fixed detailed timing and range-limits bytes (65.00 MHz, 1024 x 768, 56-75 Hz, 30-61 kHz, 80 MHz) | TASK.md "Block" comments only; the judge checks the bytes and the decoder's own rendering of them | SKT42.4 (secondary); the decoder's `decode_detailed_timing`, `decode_descriptor` | none | unverified (E-EDID standard not fetched); TASK.md gives the bytes literally, so the firmware needs none of it |

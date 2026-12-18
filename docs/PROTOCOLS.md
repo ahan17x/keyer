@@ -136,7 +136,7 @@ one.
 | T39 | 46 | `pjon` | `pjon_link` | pass |  | tools/judges/test_judge_pjon.py (11 tests; CRC8 and CRC32 details from the decoder) | 60 and 50 MHz; RTL 8 MHz | 179 / 179 | PJDL mode 1 (44 us bits, 116 us pads) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T40 | 2 | `ad79x0` | `spi` | pass |  | tools/judges/test_judge_ad79x0.py (13 tests; data valid 250 ns, not the datasheet's 40 ns) | 60 and 50 MHz; RTL 6 MHz | 15 / 15 | SPI mode 0, SCLK 1 MHz (20 kHz in the RTL and bench case) | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T41 | 32 | `mcp230xx` | `i2c` | pass |  | tools/judges/test_judge_mcp230xx.py (16 tests; ACK/NACK checked by the expander model, which the decoder ignores) | 60 and 50 MHz; RTL 60 MHz | 101 / 101 | I2C Standard-mode, SCL under 100 kHz | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T42 | 20 | `edid` | `i2c` |  |  |  |  |  |  |  |  |  |
+| T42 | 20 | `edid` | `i2c` | pass |  | tools/judges/test_judge_edid.py (14 tests; graphics-card master model) | 60 and 50 MHz; RTL 10 MHz | 171 / 171 | I2C Standard mode, 100 kHz | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T43 | 40 | `nrf905` | `spi` | pass |  | tools/judges/test_judge_nrf905.py (16 tests; chip model on MISO) | 60 and 50 MHz; RTL 8 MHz | 54 / 54 | SPI mode 0, SCK 100 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T44 | 54 | `ssi32` | `spi` |  |  |  |  |  |  |  |  |  |
 | T45 | 9 | `arm_itm` | `uart` |  |  |  |  |  |  |  |  |  |
