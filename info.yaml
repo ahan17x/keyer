@@ -22,6 +22,7 @@ project:
     - "keyer_host.v"
     - "keyer_capture.v"
     - "keyer_ser.v"
+    - "keyer_crc.v"
     - "keyer_tile.v"
     - "keyer_s0_isa.vh"
     - "keyer_s0_fifo.v"

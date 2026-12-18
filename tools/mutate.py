@@ -88,7 +88,7 @@ STUB = "RM_IHPSG13_1P_512x16_c2_bm_bist.v"
 DEFAULT_FILES = ["keyer_isa.vh", "keyer_fifo.v", "keyer_imem.v", "keyer_pins.v", "keyer_core.v",
                  "keyer_host.v", "keyer_capture.v", "keyer_ser.v", "tt_um_ahan17x_keyer.v"]
 DESIGN = ["keyer_fifo.v", "keyer_imem.v", "keyer_pins.v", "keyer_core.v", "keyer_host.v",
-          "keyer_capture.v", "keyer_ser.v", "keyer_tile.v", "keyer_front.v", "keyer_xbar.v",
+          "keyer_capture.v", "keyer_ser.v", "keyer_crc.v", "keyer_tile.v", "keyer_front.v", "keyer_xbar.v",
           "tt_um_ahan17x_keyer.v"]
 TOP = "tt_um_ahan17x_keyer"
 # keyer-s0's tile (SEMANTICS 19, D-085): the hybrid's 256-word tiles and its
@@ -102,7 +102,7 @@ LEGACY = ["RM_IHPSG13_1P_256x16_c2_bm_bist.v", "keyer_s0_fifo.v", "keyer_s0_imem
 # Keyer-N files (front end, crossbar, new top) is outside both.
 TILE = "keyer_tile"
 TILE_DESIGN = ["keyer_fifo.v", "keyer_imem.v", "keyer_pins.v", "keyer_core.v", "keyer_host.v",
-               "keyer_capture.v", "keyer_ser.v", "keyer_tile.v"]
+               "keyer_capture.v", "keyer_ser.v", "keyer_crc.v", "keyer_tile.v"]
 
 # The proofs that read each file (a header mutant reaches the core's proof).
 FORMAL = {

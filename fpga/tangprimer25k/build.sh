@@ -28,7 +28,7 @@ mkdir -p build
 yosys -q -l build/synth.log -p "
   read_verilog -DKEYER_IMEM_FLOPS -I$SRC \
     $SRC/keyer_fifo.v $SRC/keyer_imem.v $SRC/keyer_pins.v $SRC/keyer_core.v \
-    $SRC/keyer_host.v $SRC/keyer_capture.v $SRC/keyer_ser.v $SRC/keyer_tile.v $SRC/keyer_front.v $SRC/keyer_xbar.v $SRC/tt_um_ahan17x_keyer.v \
+    $SRC/keyer_host.v $SRC/keyer_capture.v $SRC/keyer_ser.v $SRC/keyer_crc.v $SRC/keyer_tile.v $SRC/keyer_front.v $SRC/keyer_xbar.v $SRC/tt_um_ahan17x_keyer.v \
     keyer_uart_spi_bridge.v keyer_tangprimer25k.v
   chparam -set NCORES $NCORES tt_um_ahan17x_keyer
   hierarchy -top keyer_tangprimer25k

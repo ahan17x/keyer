@@ -104,6 +104,16 @@ module keyer_core #(
     input  wire [15:0]           ser_rd_rx,      // SERRX data: byte if rx_valid, else status
     output wire [NTHREADS-1:0]   tm_tick,        // thread t: period != 0 and prescale = 0 (15.1)
     output wire [16*NTHREADS-1:0] tm_period,     // period[t] at [16t+15:16t]
+    // CRC unit (SEMANTICS 15.10, keyer_crc): one write strobe per
+    // instruction, gated like the serializer strobes; the reads are here
+    output reg                   crc_b_we,       // CRCB rs
+    output reg                   crc_1_we,       // CRC1 rs
+    output reg                   crc_rl_we,      // CRCWL rs
+    output reg                   crc_rh_we,      // CRCWH rs
+    output reg                   crc_pl_we,      // CRCPL rs
+    output reg                   crc_ph_we,      // CRCPH rs
+    output wire [15:0]           crc_wdata,      // rs
+    input  wire [31:0]           crc_r,          // the unit's register (CRCRL, CRCRH)
     // debug / trace (unused in silicon)
     output wire        dbg_retire,
     output wire [$clog2(NTHREADS)-1:0] dbg_tid,
@@ -315,6 +325,7 @@ module keyer_core #(
     wire [15:0] ser_word = ser_g_rx ? ser_rd_rx : ser_rd_st;
     assign ser_wdata = tm_misc ? imm8 : A[7:0];
     assign ser_tx_c  = tm_misc ? (ir[11:8] == `KEYER_SERIC) : (ser_g == `KEYER_SERG_TXC);
+    assign crc_wdata = A;                                    // CRC unit: rs (15.10)
 
     // ---- execute (combinational) -------------------------------------------
     reg        done;
@@ -328,6 +339,8 @@ module keyer_core #(
     reg        is_wait, wait_base, wait_tmo;
     reg        pop_req, push_req;        // the slot owner's inbox pop / outbox push
     reg        ser_cfg_req, ser_tx_req, ser_rx_req, ser_st_req;
+    reg        crc_b_req, crc_1_req, crc_rl_req, crc_rh_req, crc_pl_req, crc_ph_req;
+    reg        crc_ins;                  // a CRC-unit instruction (formal/lineage A10 reads it)
     reg [16:0] sum;
 
     always @(*) begin
@@ -343,6 +356,8 @@ module keyer_core #(
         pop_req = 1'b0; push_req = 1'b0; outbox_wdata = A[7:0];
         cr_ctrl_we = 1'b0;
         ser_cfg_req = 1'b0; ser_tx_req = 1'b0; ser_rx_req = 1'b0; ser_st_req = 1'b0;
+        crc_b_req = 1'b0; crc_1_req = 1'b0; crc_rl_req = 1'b0; crc_rh_req = 1'b0;
+        crc_pl_req = 1'b0; crc_ph_req = 1'b0; crc_ins = 1'b0;
         sum = 17'd0;
 
         case (maj)
@@ -476,6 +491,22 @@ module keyer_core #(
                         end
                         `KEYER_SERG_ST: begin wr_en = 1'b1; ser_st_req = 1'b1; end
                         `KEYER_SERG_WT: begin is_wait = 1'b1; wait_base = ser_tx_idle & ~ser_tx_full; end
+                        // CRC unit (15.10): never blocks, ignores the T bit,
+                        // C unchanged; only the reads write Z
+                        `KEYER_SERG_CRCB:  begin crc_ins = 1'b1; crc_b_req  = 1'b1; end
+                        `KEYER_SERG_CRC1:  begin crc_ins = 1'b1; crc_1_req  = 1'b1; end
+                        `KEYER_SERG_CRCWL: begin crc_ins = 1'b1; crc_rl_req = 1'b1; end
+                        `KEYER_SERG_CRCWH: begin crc_ins = 1'b1; crc_rh_req = 1'b1; end
+                        `KEYER_SERG_CRCPL: begin crc_ins = 1'b1; crc_pl_req = 1'b1; end
+                        `KEYER_SERG_CRCPH: begin crc_ins = 1'b1; crc_ph_req = 1'b1; end
+                        `KEYER_SERG_CRCRL: begin
+                            crc_ins = 1'b1; wr_en = 1'b1; wr_val = crc_r[15:0];
+                            z_we = 1'b1; z_val = (crc_r[15:0] == 16'd0);
+                        end
+                        `KEYER_SERG_CRCRH: begin
+                            crc_ins = 1'b1; wr_en = 1'b1; wr_val = crc_r[31:16];
+                            z_we = 1'b1; z_val = (crc_r[31:16] == 16'd0);
+                        end
                         default: ;
                     endcase
                 end
@@ -534,6 +565,12 @@ module keyer_core #(
         ser_tx_we  = exec_io & ser_tx_req;
         ser_rx_ack = exec_io & ser_rx_req;
         ser_st_ack = exec_io & ser_st_req;
+        crc_b_we   = exec_io & crc_b_req;
+        crc_1_we   = exec_io & crc_1_req;
+        crc_rl_we  = exec_io & crc_rl_req;
+        crc_rh_we  = exec_io & crc_rh_req;
+        crc_pl_we  = exec_io & crc_pl_req;
+        crc_ph_we  = exec_io & crc_ph_req;
     end
 
     // FIFO strobes: one per thread, from the io copy
@@ -764,7 +801,8 @@ module keyer_core #(
         //     (A blocked timeout-form wait never writes C.)
         if (exec && !done)
             assert(!pin_valid && !cr_ctrl_we && inbox_pop == {NT{1'b0}} && outbox_push == {NT{1'b0}}
-                   && !ser_cfg_we && !ser_tx_we && !ser_rx_ack && !ser_st_ack);
+                   && !ser_cfg_we && !ser_tx_we && !ser_rx_ack && !ser_st_ack
+                   && !crc_b_we && !crc_1_we && !crc_rl_we && !crc_rh_we && !crc_pl_we && !crc_ph_we);
         if ($past(exec && !done))
             for (fr = 0; fr < 8*NT; fr = fr + 1) assert(regs[fr] == $past(regs[fr]));
         for (ft = 0; ft < NT; ft = ft + 1) begin

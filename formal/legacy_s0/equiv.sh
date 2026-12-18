@@ -78,7 +78,7 @@ for f in $OLD; do
   git -C "$ROOT" show "$REF:src/$f" > "$TMP/gold/$f" 2>"$TMP/git.err" ||
     { echo "equiv_s0: cannot read src/$f at $REF:"; cat "$TMP/git.err"; exit 2; }
 done
-NEW="keyer_fifo.v keyer_imem.v keyer_pins.v keyer_core.v keyer_host.v keyer_capture.v keyer_ser.v keyer_tile.v
+NEW="keyer_fifo.v keyer_imem.v keyer_pins.v keyer_core.v keyer_host.v keyer_capture.v keyer_ser.v keyer_crc.v keyer_tile.v
      keyer_s0_fifo.v keyer_s0_imem.v keyer_s0_pins.v keyer_s0_core.v keyer_s0_host.v keyer_s0_capture.v keyer_s0_ser.v keyer_s0_tile.v
      keyer_front.v keyer_xbar.v tt_um_ahan17x_keyer.v"
 for f in $NEW; do [ -f "$SRC/$f" ] || { echo "equiv_s0: no $SRC/$f"; exit 2; }; done

@@ -40,7 +40,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 # The miter is proved on one tile (keyer_tile, the frozen top renamed: D-062).
 FILES = ["keyer_fifo.v", "keyer_pins.v", "keyer_core.v", "keyer_host.v", "keyer_capture.v", "keyer_ser.v",
-         "keyer_tile.v"]
+         "keyer_crc.v", "keyer_tile.v"]
 N_IN = 35       # clk, rst_n, ui_in[0..7], uio_in[0..7], ena, rd[0..15]: the order of miter.aim
 
 
