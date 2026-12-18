@@ -32,5 +32,9 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | [ltc26x7.md](ltc26x7.md) | `ltc26x7` | hang (general call, any address 00h-0Fh); KeyError on a reserved command | `ltc26x7-write.vcd`, `ltc26x7-general-call.vcd`, `ltc26x7-reserved.vcd` |
 | [jtag_stm32.md](jtag_stm32.md) | `jtag_stm32` | valid write mis-decoded (ABORT read from TDO, wrong bit, always warns) | `jtag_stm32-abort.vcd`, `jtag_stm32-bypass.vcd` |
 
-Candidates not yet reproduced or not yet written: `docs/FACTORY.md`,
-Questions and Upstream.
+Checked and not drafted, because no valid frame reaches the defect
+(`docs/FACTORY_LOG.md`, worklog of 2026-12-18): `st25r39xx_spi`'s
+NameError (only on mode bytes the datasheet marks RFU), `arm_tpiu`'s
+missing halfword sync (generated only in continuous mode; the decoder
+reads SWO), `jtag_ejtag`'s exception on a FASTDATA scan under 33 bits
+(FASTDATA is 33 bits). Where to post: `docs/FACTORY.md`, Questions 5.
