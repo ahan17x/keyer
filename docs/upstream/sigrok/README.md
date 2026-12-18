@@ -29,6 +29,7 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | [jtag_ejtag.md](jtag_ejtag.md) | `jtag_ejtag` | valid scans mis-decoded (labelled one scan late, under the next instruction) | `jtag_ejtag-idcode-control.vcd` |
 | [rfm12.md](rfm12.md) | `rfm12` | crash (Frequency Setting: IndexError; Synchron Pattern: NameError) | `rfm12-config.vcd`, `rfm12-frequency.vcd`, `rfm12-synchron.vcd` |
 | [avr_isp.md](avr_isp.md) | `avr_isp` | crash (KeyError on a vendor code other than 1Eh/00h; its own warning unreachable) | `avr_isp-sig-1e.vcd`, `avr_isp-sig-ff.vcd` |
+| [ltc26x7.md](ltc26x7.md) | `ltc26x7` | hang (general call, any address 00h-0Fh) | `ltc26x7-write.vcd`, `ltc26x7-general-call.vcd` |
 
 Candidates not yet reproduced or not yet written: `docs/FACTORY.md`,
 Questions and Upstream.
