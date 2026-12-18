@@ -33,6 +33,7 @@ Each one is reproduced on the pinned libsigrokdecode commit
 | [jtag_stm32.md](jtag_stm32.md) | `jtag_stm32` | valid write mis-decoded (ABORT read from TDO, wrong bit, always warns) | `jtag_stm32-abort.vcd`, `jtag_stm32-bypass.vcd` |
 | [adxl345.md](adxl345.md) | `adxl345` | valid reads mis-decoded (an axis value from another axis's or transaction's low byte) | `adxl345-burst.vcd`, `adxl345-x0-then-y1.vcd` |
 | [ltc242x.md](ltc242x.md) | `ltc242x` | a valid frame mis-decoded (the 0- code as -3.000003 V) | `ltc242x-zero.vcd` |
+| [ds2408.md](ds2408.md) | `ds2408` | valid frames mis-decoded (the first byte after F5h and after C3h not shown) | `ds2408-car.vcd`, `ds2408-ral.vcd` |
 
 Checked and not drafted, because no valid frame reaches the defect
 (`docs/FACTORY_LOG.md`, worklog of 2026-12-18): `st25r39xx_spi`'s
