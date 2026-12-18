@@ -233,9 +233,224 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 
 ## 6. Results
 
-(Empty until the matrix runs: one line per protocol, with the flip's
-cycle and width, the capture's span, the outcome, the first differing
-annotation and the judge's verdict.)
+Run on the golden model with `tools/faults.py` on 2026-12-18: all 88 rows
+from 02:22 to 02:34 UTC (started five seconds after this file was
+committed, be81fdf), then from 02:40 the 25 rows that the two harness
+fixes of section 7 touch, again. No run was a harness or hardware fault in the
+sense of rule 7: in every row that produced a flip, tile 1 landed it
+within one cycle of the chosen start and width, and tile 2's capture
+showed the two copies differing in exactly that one span.
+
+### 6.1 Against the prediction
+
+Of the 76 counted rows:
+
+| Outcome | Predicted | Result |
+|---|---|---|
+| caught | 12 | 11 |
+| silent | 43 | 36 |
+| masked | 0 | 7 |
+| crash | 0 | 0 |
+| not applicable | 21 | 22 |
+
+59 of the 76 rows came out as predicted. The 17 that did not:
+
+- **Predicted caught, silent (4).** `am230x`: the flipped bit ended the
+  frame early; the decoder showed one byte and dropped the rest without
+  an annotation, so its checksum check never ran. `pjon`: the flip split
+  the frame in two at the link layer; the `pjon` layer annotated the
+  first 6 bytes as a frame although its LENGTH field says 13, with no
+  warning, and the remaining bytes as a frame with no annotation at all
+  (an upstream report candidate, section 7). `qi`: the packet vanished
+  from the decode, with no annotation. `sdcard_sd`: the decoder shows
+  each command's CRC7 but does not check it; the prediction misread it.
+- **Predicted silent, caught (5).** The check that caught the flip was
+  not the protocol's own but a layer's or a timing rule's: `arm_tpiu`
+  and `dmx512` (the UART layer's frame error), `cec` (invalid pulse
+  timing), `ir_sirc` (wrong bit count), `nrf24l01` (unknown command).
+- **Masked (7, none predicted).** In `microwire` the rule-3 change was SI
+  returning to idle after the frame's last SK edge, so no bit was
+  flipped that anyone samples; `adns5020`, `nes_gamepad` and `sdq` behave
+  the same (one change later each is silent, 6.4), not checked one by
+  one. `em4305` and `t55xx` (predicted caught and silent) flip their
+  line's carrier: the line is the 125 kHz field and UI is half a
+  carrier period, which the decoder does not see at any of the next 8
+  changes either. `ook_oregon` (predicted caught): UI is the shortest
+  pulse, 122 cycles; caught (Manchester error) 5 changes later.
+- **Not applicable, predicted otherwise (1).** `rfm12`: the
+  pass-through's two-cycle latency puts the copy of SDI on the SCK edge
+  (UI 10 cycles at the judge's clock), so the clean copy fails the
+  judge's 5 ns set-up check (rule 5): too fast for the pass-through.
+
+`usb_hid_keyboard` (predicted caught) is caught; its first run read "not
+applicable" through a harness fault (section 7).
+
+### 6.2 What the rows say
+
+- **Caught (11 counted, 17 with the rows run before the file):** the
+  protocol's own check (`flexray` frame CRC, `usb_packet` and
+  `usb_hid_keyboard` CRC16 or SYNC, `usb_power_delivery` and `sipi` CRC,
+  `dcf77` minute parity, `em4100` column parity, `xy2_100` parity,
+  `sbus_futaba` invalid data), or a lower layer's framing or parity or a
+  timing rule (`lin`, `arm_tpiu` and `dmx512` UART frame error, `modbus`
+  UART parity, `cec` and `sae_j1850_vpw` pulse timing, `ir_sirc` bit
+  count, `nrf24l01` unknown command).
+- **Silent (36 counted):** the decoder shows a different value and
+  nothing else. These protocols have no error check for that bit, or
+  (`am230x`, `pjon`, `qi`) have one that the corrupted frame never
+  reached.
+- **Masked (7):** the flipped span did not reach a bit the decoder
+  reads (6.1).
+- **Not applicable (22 counted):** 20 by rule 2 (a shared open-drain line
+  the other device also pulls: I2C, 1-Wire, MDIO, SWIM and others),
+  `aud` by rule 4 (UI 4 cycles), `rfm12` by rule 5 (above).
+- **Crash: none.** No decoder raised on a single flipped bit.
+
+### 6.3 Every row
+
+The flip and the capture are in cycles from tile 0's first running
+cycle; the capture column is where tile 2's recording shows the copies
+differ, and the number of entries recorded. "What sigrok showed" is the
+first annotation that differs, or the reason the row is not applicable.
+
+| Protocol | Line | Outcome | Predicted | Flip (cycle + width) | Capture (start + width) | What sigrok showed | The judge on the flipped copy |
+|---|---|---|---|---|---|---|---|
+| `ad5626` | sdin | **silent** | silent (seen) | 7068 + 240 | 7068 + 240 (15 entries) | decoded differently, no error annotation: [('ad5626-1', 'voltage', '0.604V'), ('spi-1', 'MOSI transfers', '25C')] | fail sent ['4.095V', '0.000V', '2.652V'], sigrok read ['4.095V', '0.000V', '0.604V'] |
+| `ad79x0` | sdata | **silent** | silent | 7928 + 300 | 7928 + 300 (12 entries) | decoded differently, no error annotation: [('ad79x0-1', 'Voltages', '2.236000V'), ('spi-1', 'MISO transfers', '8BC')] | fail conversion 1: sent ('Normal Mode', '2.748000V', 'Complete conversion'), sigrok read ('Normal Mode', '2.2… |
+| `ade77xx` | dout | **silent** | silent | 19448 + 240 | 19448 + 240 (11 entries) | decoded differently, no error annotation: [('spi-1', 'MISO transfers', '00 02'), ('ade77xx-1', 'Reads', 'CHKSUM: 0x2')] | fail sigrok read ['Version: 0x5a', 'OPMODE: 0x4', 'AVRMS: 0x1234c7', 'CHKSUM: 0x2', 'LINECYC: 0xa55a', 'AWATT… |
+| `adf435x` | data | **silent** | silent | 14766 + 300 | 14766 + 300 (21 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '08 00 00 C9'), ('adf435x-1', 'Register writes', 'Phase: 0')] | fail word 1: sent ('08 00 80 C9', ('MOD: 25', 'Phase Adjust: Off', 'Phase: 1', 'Prescalar: 8/9', 'Register: 1… |
+| `adns5020` | sdio | **masked** | silent | 7380 + 240 | 7380 + 240 (13 entries) | sigrok's annotations are the same on both copies | pass  |
+| `am230x` | sda | **silent** | caught | 7468 + 54 | 7468 + 54 (58 entries) | decoded differently, no error annotation: [('am230x-1', 'Results', 'Humidity: 50.0 %'), ('am230x-1', 'Bytes', 'Byte: 0xf4')] | fail sigrok read [(b'\x01', None, None, False, False)], expected [(b'\x01\xf4\x80-\xa2', 'Humidity: 50.0 %', … |
+| `arm_tpiu` | swo | **caught** | silent | 26796 + 260 | 26796 + 260 (47 entries) | uart-1 RX warnings: Frame error | fail ['uart-1 RX warnings: Frame error', 'uart-1 RX warnings: Frame error', "sent ['05:4b', '05:65', '22:79',… |
+| `atsha204a` | - | **n/a** | n/a | - | - | SDA is open drain and the device pulls it (rule 2) |  |
+| `aud` | audata0 | **n/a** | n/a | - | - | too fast: unit interval 4 cycles (under 8) |  |
+| `avr_isp` | miso | **silent** | silent | 51296 + 480 | 51296 + 480 (32 entries) | decoded differently, no error annotation: [('avr_isp-1', 'Commands', 'Part family / memory size: 0x13'), ('spi-1', 'MISO data', '13')] | fail avr_isp read 5 commands for 5; first difference at 2: read 'Part family / memory size: 0x13', sent 'Part… |
+| `avr_pdi` | - | **n/a** | n/a | - | - | DATA is open drain and the programmer pulls it (rule 2) |  |
+| `caliper` | data | **silent** | silent | 9032 + 720 | 9032 + 720 (10 entries) | decoded differently, no error annotation: [('caliper-1', 'Measurements', '-82.49mm')] | fail ["24 CLK rising edges for 1 packets; read ['102039'], sent ['103039']", "sent ['-123.45mm'], sigrok read… |
+| `cc1101` | si | **silent** | silent | 10292 + 248 | 10292 + 248 (16 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '8F 00'), ('cc1101-1', 'Data', 'Read: FREQ0 (0F) = B1')] | fail sent [('Burst write', 13, (16, 177, 59)), ('Read', 14, (177,)), ('Status read', 49, (20,)), ('Strobe', 5… |
+| `cec` | cec | **caught** | silent | 45614 + 300 | 45614 + 300 (69 entries) | cec-1 Warnings: Invalid pulse: Wrong timing | fail sigrok's cec decoder warns: ['Invalid pulse: Wrong timing', 'Expected START: BIT found', 'Expected START… |
+| `cfp` | - | **n/a** | n/a | - | - | MDIO is open drain and the host pulls it (rule 2) |  |
+| `cjtag` | tmsc | **silent** | silent | 34736 + 300 | 34736 + 300 (36 entries) | decoded differently, no error annotation: [('cjtag-1', 'Bitstrings (TDI)', 'DR TDI: 0100101 (0x25), 7 bits'), ('cjtag-1', 'Bitstrings (TDO)', 'DR TDO… | fail decoder problems: [Ann(start=411400.0, end=1131400.0, pd='cjtag-1', row='Bitstrings (TDI)', text='DR TDI… |
+| `dali` | dali | **silent** | silent | 8532 + 500 | 8532 + 500 (23 entries) | decoded differently, no error annotation: [('dali-1', 'Raw data', 'Raw data: FE'), ('dali-1', 'Fields', 'Arc Power Level')] | fail sent ['Startbit: 1', 'Raw data: FF', 'Raw data: 05'], sigrok read ['Startbit: 1', 'Raw data: FE', 'Raw d… |
+| `dcf77` | data | **caught** | caught (seen) | 60774 + 200 | 60774 + 200 (64 entries) | dcf77-1 Fields: Minute parity: INVALID! | fail minute 0: bits differ at [28] / minute 0: fields differ: [('Minute parity: INVALID!', 'Minute parity: OK… |
+| `dmx512` | dmx | **caught** | silent | 6110 + 48 | 6110 + 48 (50 entries) | dmx512-1 Errors: Invalid frame | fail [Ann(start=473167.0, end=517167.00000000006, pd='dmx512-1', row='Errors', text='Invalid frame'), Ann(sta… |
+| `ds243x` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the device pulls it (rule 2) |  |
+| `ds28ea00` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the device pulls it (rule 2) |  |
+| `dsi` | dsi | **silent** | silent | 8956 + 208 | 8956 + 208 (32 entries) | decoded differently, no error annotation: [('dsi-1', 'Fields', 'Level: 0%'), ('dsi-1', 'Raw data', 'Data: 00')] | fail sent a500ff, sigrok read a5ff |
+| `em4100` | data | **caught** | caught | 17732 + 256 | 17732 + 256 (53 entries) | em4100-1 Fields: Column parity 4: ERROR | fail ['the transmission from 1092 us does not end with the line going high at the end of a bit', 'no mid-bit … |
+| `em4305` | data | **masked** | caught | 66994 + 24 | 66994 + 24 (190 entries) | sigrok's annotations are the same on both copies | pass  |
+| `enc28j60` | mosi | **silent** | silent | 7814 + 60 | 7814 + 60 (70 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '5F 00'), ('enc28j60-1', 'Fields', 'Data 0x00')] | fail decoded 5 commands (bank selects aside), expected 5; first difference at 1: got [('Write Control Registe… |
+| `flexray` | txd | **caught** | caught (seen) | 2708 + 24 | 2708 + 24 (51 entries) | flexray-1 Fields: Frame CRC: 0x17C861 (bad) | fail receiver model read [(Frame(reserved=0, ppi=0, nf=1, sync=1, startup=0, fid=677, length=5, hcrc=1293, cy… |
+| `graycode` | a | **silent** | silent | 7224 + 600 | 7224 + 600 (10 entries) | decoded differently, no error annotation: [('graycode-1', 'Averages', '11.0 µs, 90.9 kHz'), ('graycode-1', 'Intervals', '20.0 µs, 50.0 kHz')] | fail sigrok's count row differs from the moves sent: 24 positions read, 24 expected; first difference at posi… |
+| `hdcp` | - | **n/a** | n/a | - | - | SDA is open drain and the receiver pulls it (rule 2) |  |
+| `i2s` | sd | **silent** | silent | 1218 + 24 | 1218 + 24 (6 entries) | decoded differently, no error annotation: [('i2s-1', 'right', 'Right channel: 00003fff')] | fail sent [(19301, 31077), (32768, 32767), (65535, 1)], the edges read [(19301, 31077), (32768, 16383), (6553… |
+| `ir_nec` | led | **masked** | masked (seen) | 34086 + 8 | 34086 + 8 (190 entries) | sigrok's annotations are the same on both copies | pass  |
+| `ir_rc5` | ir | **silent** | silent | 3788 + 222 | 3788 + 222 (13 entries) | decoded differently, no error annotation: [('ir_rc5-1', 'Bits', '1'), ('ir_rc5-1', 'Fields', 'Startbit1: 1')] | fail sent (S1, S2, T, A, C) [(1, 1, 1, 5, 53)], sigrok read [] |
+| `ir_rc6` | ir | **silent** | silent | 125038 + 4800 | 125038 + 4800 (76 entries) | decoded differently, no error annotation: [('ir_rc6-1', 'Fields', 'Address: 4B'), ('ir_rc6-1', 'Fields', 'Data: 65')] | fail ['uo5: frame at cycle 238: data bit 3 is not bi-phase (cells [1, 1])'] |
+| `ir_sirc` | ir | **caught** | silent | 36016 + 1200 | 36016 + 1200 (27 entries) | ir_sirc-1 Warnings: Error: incorrect bits count 9 | fail ['frame at 1808 us: space of 1800.0 us, not 600', 'uo5 carries 1 frames [[0, 1, 0, 1, 1, 0, 0, 0, 1, 1, … |
+| `jtag_ejtag` | tdi | **silent** | silent | 17558 + 246 | 17558 + 246 (22 entries) | decoded differently, no error annotation: [('jtag-1', 'Bitstrings (TDI)', 'DR TDI: 10000000000000001000000000000000 (0x80008000), 32 bits')] | fail sigrok read something else: / Bitstrings (TDI): 6 read, 6 expected; first difference at 2: read 'DR TDI:… |
+| `lfast` | data | **silent** | silent | 588 + 12 | 588 + 12 (29 entries) | decoded differently, no error annotation: [('lfast-1', 'Fields', '7D')] | fail sent [['64 bit / 8 byte', 'Data Channel A', '1', '4B', '65', '79', '65', '72', '2E', '4C', '46', 'No LVD… |
+| `lin` | lin | **caught** | caught (seen) | 4384 + 104 | 4384 + 104 (30 entries) | lin-1 Errors: Checksum invalid | fail error or warning annotations: [Ann(start=3681080.0, end=4097760.0, pd='lin-1', row='Errors', text='Check… |
+| `lm75` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
+| `maple_bus` | - | **n/a** | n/a | - | - | both lines are open drain and the peer drives them (rule 2) |  |
+| `max72xx` | din | **silent** | silent | 5042 + 120 | 5042 + 120 (15 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '00 4B'), ('max72xx-1', 'Commands', 'No-op')] | fail sent ['Shutdown: off', 'Scan limit: 8', 'Digit 1: 4B', 'Intensity: 8'] / sigrok read ['Shutdown: off', '… |
+| `mcp230xx` | - | **n/a** | n/a | - | - | SDA is open drain and the expander pulls it (rule 2) |  |
+| `mdio` | - | **n/a** | n/a | - | - | MDIO is open drain and the station pulls it (rule 2) |  |
+| `microwire` | si | **masked** | silent | 14900 + 240 | 14900 + 240 (33 entries) | sigrok's annotations are the same on both copies | pass  |
+| `midi` | midi | **silent** | silent | 4878 + 128 | 4878 + 128 (19 entries) | decoded differently, no error annotation: [('midi-1', 'Normal', 'UNHANDLED DATA: 0x90 0x3c'), ('midi-1', 'Normal', 'Channel 5: pitch bend change 0x43… | fail warning/error annotations: [('midi-1', 'Normal', 'UNHANDLED DATA: 0x90 0x3c')] / uart layer: expected 90… |
+| `miller` | data | **silent** | silent | 20374 + 150 | 20374 + 150 (49 entries) | decoded differently, no error annotation: [('miller-1', 'Bitstrings', '0110 1001 0110 100'), ('miller-1', 'Bitstrings', '0')] | fail sent ['001100100', '01101001011010011011001111001010011010100111010'], sigrok read ['001100100', '011010… |
+| `modbus` | sc | **caught** | caught (seen) | 60514 + 250 | 60514 + 250 (46 entries) | uart-1 RX data: Parity error | fail ([Ann(start=12815420.0, end=12867510.0, pd='uart-1', row='RX data', text='Parity error')], []) |
+| `morse` | key | **silent** | silent | 41786 + 1000 | 41786 + 1000 (29 entries) | decoded differently, no error annotation: [('morse-1', 'Words', 'keyee'), ('morse-1', 'Times', '0.24')] | fail 42 edges on the key line after the start; the text needs 44 (22 marks) |
+| `mrf24j40` | sdi | **silent** | silent | 13114 + 240 | 13114 + 240 (13 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '80 10 02'), ('mrf24j40-1', 'Writes', 'TX:0x0: 0x2')] | fail accesses differ at 2: sigrok read ['TX:0x0: 0x2', 'TXNCON: 0x1'], expected ['TX:0x1: 0x2', 'TXNCON: 0x1'… |
+| `mxc6225xu` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
+| `nes_gamepad` | data | **masked** | silent | 16688 + 720 | 16688 + 720 (13 entries) | sigrok's annotations are the same on both copies | pass  |
+| `nrf24l01` | mosi | **caught** | silent | 31866 + 240 | 31866 + 240 (20 entries) | nrf24l01-1 Warnings: unknown command | fail warning annotations: [('nrf24l01-1', 'Warnings', 'unknown command'), ('nrf24l01-1', 'Warnings', 'excess … |
+| `nunchuk` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
+| `onewire_link` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the master pulls it (rule 2) |  |
+| `onewire_network` | - | **n/a** | n/a | - | - | 1-Wire is open drain and the device pulls it (rule 2) |  |
+| `ook` | data | **silent** | silent | 5992 + 122 | 5992 + 122 (37 entries) | decoded differently, no error annotation: [('ook-1', 'Man 1111', 'E'), ('ook-1', 'Man 1111', 'E')] | fail decoder problems: [Ann(start=25432000.0, end=26408000.0, pd='ook-1', row='Man 1111', text='E'), Ann(star… |
+| `ook_oregon` | tx | **masked** | caught | 43168 + 122 | 43168 + 122 (188 entries) | sigrok's annotations are the same on both copies | pass  |
+| `pca9571` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
+| `pjdl` | pjdl | **silent** | silent | 10206 + 176 | 10206 + 176 (19 entries) | decoded differently, no error annotation: [('pjdl-1', 'Frames', 'INIT 50 4a 4c 4c 00 ff')] | fail ["frames: sent ['INIT 50 4a 44 4c 00 ff'], sigrok read ['INIT 50 4a 4c 4c 00 ff']", 'data bytes: sent 50… |
+| `pjon` | line | **silent** | caught | 38034 + 352 | 38034 + 352 (49 entries) | decoded differently, no error annotation: [('pjdl-1', 'Frames', 'INIT 2a 32 0d 61 01 1f'), ('pjon-1', 'Relations', 'RX 42 - TX 1')] | fail frame 0: pjon read ['RX_ID 42', 'CFG - - crc32 svc_id - - tx_info -', 'LENGTH 13 (PAYLOAD 2)', 'META_CRC… |
+| `qi` | qi | **silent** | caught | 12768 + 250 | 12768 + 250 (47 entries) | decoded differently, no error annotation: [('qi-1', 'Packets', 'Control Error: -10'), ('qi-1', 'Bytes', '03')] | fail packet at 0.268 ms: the line stays high after it (modulator left on) / packet at 0.268 ms: 43 edges that… |
+| `rc_encode` | dout | **silent** | silent | 20558 + 80 | 20558 + 80 (102 entries) | decoded differently, no error annotation: [('rc_encode-1', 'Bits', 'U'), ('rc_encode-1', 'Bits', 'U')] | fail frame 0 word 1 sync low at cycle 18078 lasts 2800 cycles = 140.00 alpha, should be 124 alpha (+-75 cycle… |
+| `rfm12` | sdi | **n/a** | silent | 13232 + 10 | - | the clean copy does not pass the judge: fail ['cycle 200: SDI changed 0.0 ns before SCK rose (tDS 5 ns)', 'cycle 210: SDI changed 0.0 ns before SCK r… |  |
+| `rtc8564` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
+| `sae_j1850_vpw` | data | **caught** | caught | 11246 + 256 | 11246 + 256 (32 entries) | sae_j1850_vpw-1 Warnings: Short data phase | fail ['active symbol at 2683.5 us is 256.0 us (64 or 128 +- 3, K42.1)'] |
+| `sbus_futaba` | sbus | **caught** | caught (seen) | 15514 + 100 | 15514 + 100 (46 entries) | sbus_futaba-1 Warnings: Invalid data | fail warning/error annotations: [(1461400.0, 'Warnings', 'Invalid data'), (1551400.0, 'RX warnings', 'Frame e… |
+| `sda2506` | d | **silent** | silent | 44884 + 34 | 44884 + 34 (29 entries) | decoded differently, no error annotation: [('sda2506-1', 'Data', 'data: B0'), ('sda2506-1', 'Commands', 'Write to 35: B0')] | fail sigrok read / [('E', 75), ('W', 75, 101), ('E', 53), ('W', 53, 176)] / sent / [('E', 75), ('W', 75, 101)… |
+| `sdcard_sd` | cmd | **silent** | caught | 39942 + 238 | 39942 + 238 (27 entries) | decoded differently, no error annotation: [('sdcard_sd-1', 'Fields', 'Argument: 0x72007f5a')] | fail ['token 1 bits: sigrok read 010000000111001000000000011111110101101011011101, sent 010000000111001000000… |
+| `sdcard_spi` | mosi | **silent** | silent | 22744 + 96 | 22744 + 96 (45 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '58 00 00 00 00 43 FF FF FF FE 4B 65 79 A5 57 96 FF FF FF FF FF FF FF'), ('sdc… | fail ["cmds[1]: sigrok read ('CMD24', 0, 33), sent ('CMD24', 512, 33)"] (decoder rows {('spi-1', 'MISO transf… |
+| `sdq` | sdq | **masked** | silent | 22556 + 60 | 22556 + 60 (48 entries) | sigrok's annotations are the same on both copies | pass  |
+| `seven_segment` | a | **silent** | silent | 15474 + 58 | 15474 + 58 (13 entries) | decoded differently, no error annotation: [('seven_segment-1', 'Decoded digits', 'i'), ('seven_segment-1', 'Decoded digits', 'b')] | fail sent 08080001020304050607090a0b0c0d0e / sigrok read  '8 8 0 1 2 3 4 5 ib6 7 9 - E H L p' / wanted       … |
+| `sipi` | txp | **caught** | caught | 1462 + 12 | 1462 + 12 (31 entries) | sipi-1 Warnings: CRC mismatch | fail warning annotations: [('sipi-1', 'CRC mismatch')] |
+| `sle44xx` | - | **n/a** | n/a | - | - | I/O is open drain and the reader pulls it (rule 2) |  |
+| `spdif` | spdif | **silent** | silent (seen) | 12218 + 10 | 12218 + 10 (190 entries) | decoded differently, no error annotation: [('spdif-1', 'Info', 'S: 1')] | fail ['no transition at the start of time slot 29 at cycle 12218', 'sent 4b65/7965 7200/ffff 0001/8000, the l… |
+| `st25r39xx_spi` | mosi | **silent** | silent | 14726 + 240 | 14726 + 240 (33 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '80 A5 DA'), ('st25r39xx_spi-1', 'Data', 'FIFOW: A5 DA')] | fail decoder read [('Write', 1, b'\x80'), ('Read', 63, b'\xea'), ('Cmd', 'CLRFIFO', b''), ('FIFOW', None, b'\… |
+| `st7735` | mosi | **silent** | silent | 16426 + 480 | 16426 + 480 (16 entries) | decoded differently, no error annotation: [('st7735-1', 'Fields', '01')] | fail sent C2A D00 D02 D00 D81 C2C DF8 D00, sigrok read C2A D00 D02 D00 D01 C2C DF8 D00 |
+| `stepper_motor` | step | **silent** | silent | 12742 + 120 | 12742 + 120 (13 entries) | decoded differently, no error annotation: [('stepper_motor-1', 'Speeds', '16667 steps/s')] | fail 9 rising STEP edges for 10 steps |
+| `swim` | - | **n/a** | n/a | - | - | SWIM is open drain and the device pulls it (rule 2) |  |
+| `t55xx` | data | **masked** | silent | 45356 + 32 | 45356 + 32 (190 entries) | sigrok's annotations are the same on both copies | pass  |
+| `tca6408a` | - | **n/a** | n/a | - | - | SDA is open drain and the expander pulls it (rule 2) |  |
+| `tdm_audio` | data | **silent** | silent | 30904 + 468 | 30904 + 468 (46 entries) | decoded differently, no error annotation: [('tdm_audio-1', 'Ch1', 'Channel 1: 0d20')] | fail the judge's receiver: data frames read [4b65,7965,7220,5444] [0d20,6175,6469,6f21]; sent [4b65,7965,7220… |
+| `tlc5620` | data | **silent** | silent | 17338 + 480 | 17338 + 480 (19 entries) | decoded differently, no error annotation: [('tlc5620-1', 'Voltage updates', 'Updating voltages: DACA=0.00V DACB=6.57V DACC=1.17V DACD=4.25V'), ('tlc5… | fail row Fields: 15 annotations, 15 expected; first difference at 8: read 'DAC value: 91', expected 'DAC valu… |
+| `uart` | tx | **silent** | silent (seen) | 18304 + 520 | 18304 + 520 (23 entries) | decoded differently, no error annotation: [('uart-1', 'RX data', '64')] | fail sent 4b6579657200ff, sigrok read 4b6579647200ff |
+| `usb_hid_keyboard` | dp + dm | **caught** | caught | 51962 + 40 | 51962 + 40 (190 entries) | usb_packet-1 Packet fields: CRC16 ERROR: 0xFDDA | fail [(856050, 'CRC16 ERROR: 0xFDDA'), (866721, 'Bit stuff error')] |
+| `usb_packet` | dp + dm | **caught** | caught (seen) | 18002 + 40 | 18002 + 40 (125 entries) | usb_packet-1 Packet fields: SYNC ERROR: 00000110 | fail ["the function's packet at cycle 18082 (None): starts 168.00 bit times after the host's EOP", "the funct… |
+| `usb_power_delivery` | cc | **caught** | caught | 35608 + 100 | 35608 + 100 (190 entries) | usb_power_delivery-1 Warnings: Bad CRC f1b07629 != c3b07629 | fail ['Bad CRC f1b07629 != c3b07629', 'No EOP'] |
+| `wiegand` | d1 | **silent** | silent (seen) | 49828 + 200 | 49828 + 200 (8 entries) | decoded differently, no error annotation: [('wiegand-1', 'Stream states', '4 bits 0110')] | fail the panel model read [Frame(4 bits 0110)], sent 01101 |
+| `x2444m` | di | **silent** | silent (seen) | 6836 + 240 | 6836 + 240 (15 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', 'CB E0 DE'), ('x2444m-1', 'write', 'WRITE: 0x9 => 0xe0de')] | fail first difference at instruction 2: sent 'WRITE: 0x9 => 0xc0de', sigrok read 'WRITE: 0x9 => 0xe0de' |
+| `xfp` | - | **n/a** | n/a | - | - | SDA is open drain and the host pulls it (rule 2) |  |
+| `xy2_100` | x | **caught** | caught | 4450 + 30 | 4450 + 30 (87 entries) | xy2-100-1 Warnings: Parity error | fail ['x: Parity error', 'x: parity NOK'] |
+
+### 6.4 Rule 3b, after the results: the masked rows one change later
+
+Not part of the pre-registration (section 7, 02:50 UTC): for each masked
+row the flip moved to the next change of the line, then the next, up to
+8, until the outcome was not masked (`tools/faults.py --sweep`).
+
+| Protocol | Places later | Outcome | Flip (cycle + width) | What sigrok showed |
+|---|---|---|---|---|
+| `adns5020` | 1 | silent | 10176 + 240 | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', 'CD 01'), ('adns5020-1', 'Writes', 'Reserved 0x4d: 0x1')] |
+| `em4305` | 1 | masked | 67018 + 24 | sigrok's annotations are the same on both copies |
+| `em4305` | 2 | masked | 67042 + 24 | sigrok's annotations are the same on both copies |
+| `em4305` | 3 | masked | 67066 + 24 | sigrok's annotations are the same on both copies |
+| `em4305` | 4 | masked | 67090 + 24 | sigrok's annotations are the same on both copies |
+| `em4305` | 5 | masked | 67114 + 24 | sigrok's annotations are the same on both copies |
+| `em4305` | 6 | masked | 67138 + 24 | sigrok's annotations are the same on both copies |
+| `em4305` | 7 | masked | 67162 + 24 | sigrok's annotations are the same on both copies |
+| `em4305` | 8 | masked | 67186 + 24 | sigrok's annotations are the same on both copies |
+| `ir_nec` | 1 | caught | 34104 + 8 | ir_nec-1 Warnings: Address# error: 0x5659 |
+| `microwire` | 1 | silent | 17298 + 240 | decoded differently, no error annotation: [] |
+| `nes_gamepad` | 1 | silent | 19328 + 720 | decoded differently, no error annotation: [('nes_gamepad-1', 'Button states', 'East'), ('spi-1', 'MISO data', 'FE')] |
+| `ook_oregon` | 1 | masked | 43412 + 122 | sigrok's annotations are the same on both copies |
+| `ook_oregon` | 2 | masked | 43656 + 122 | sigrok's annotations are the same on both copies |
+| `ook_oregon` | 3 | masked | 43900 + 122 | sigrok's annotations are the same on both copies |
+| `ook_oregon` | 4 | masked | 44144 + 122 | sigrok's annotations are the same on both copies |
+| `ook_oregon` | 5 | caught | 44388 + 122 | ook-1 Info: Not Manchester encoded or wrong preamble |
+| `sdq` | 1 | silent | 22806 + 60 | decoded differently, no error annotation: [('sdq-1', 'Bytes', 'Byte: 0x39'), ('sdq-1', 'Bytes', 'Byte: 0x80')] |
+| `t55xx` | 1 | masked | 45388 + 32 | sigrok's annotations are the same on both copies |
+| `t55xx` | 2 | masked | 45420 + 32 | sigrok's annotations are the same on both copies |
+| `t55xx` | 3 | masked | 45452 + 32 | sigrok's annotations are the same on both copies |
+| `t55xx` | 4 | masked | 45484 + 32 | sigrok's annotations are the same on both copies |
+| `t55xx` | 5 | masked | 45516 + 32 | sigrok's annotations are the same on both copies |
+| `t55xx` | 6 | masked | 45548 + 32 | sigrok's annotations are the same on both copies |
+| `t55xx` | 7 | masked | 45580 + 32 | sigrok's annotations are the same on both copies |
+| `t55xx` | 8 | masked | 45612 + 32 | sigrok's annotations are the same on both copies |
+
+### 6.5 The RTL
+
+`test/test_faults.py` replays a row's fault run into the three-tile RTL
+(`make NCORES=3`): the model's inputs of every cycle from reset, the
+RTL's pads compared with the model's in every cycle, the capture's
+read-out included. A row that matches puts the same wire in front of
+sigrok and the same capture in front of the check, so the model's
+outcome is the RTL's. First run, 2026-12-18: `wiegand`, 101,837 cycles,
+every pad equal. The nightly job (`.github/workflows/faults.yaml`) runs
+every row; `tools/test_faults.py` checks every row's outcome on the
+model on each push that touches the harness or a judge.
+
 
 ## 7. Notes
 
@@ -254,3 +469,27 @@ annotation and the judge's verdict.)
   judge's own receiver model rejected the flipped copy before sigrok ran,
   so the judge's verdict could not say what sigrok did). The bit rule,
   the thresholds and rule 2 were not changed.
+- **2026-12-18 02:40 UTC, after the first full run: two harness faults
+  fixed.** (1) A judge's line model that writes `rig.m.ext_uio` itself
+  (the USB host of `usb_hid_keyboard`, among others) wrote tile 0's copy,
+  which `KeyerN.step` overwrites every cycle, so the host never reached
+  the device and the row read "the line changes 0 times". `rig.m` is now
+  a view of the chip's pads and external levels (`faults.ChipView`). (2)
+  Two judges (`nrf24l01`, `swim`) run sigrok through their own `sigrok()`
+  function (FB-010's unescaped JSON trace), which the call-by-call pairing
+  did not hook, so `nrf24l01` read "the check runs no sigrok decoder".
+  Both entry points are hooked now. The 25 rows whose judges use `rig.m`
+  or their own `sigrok()` ran again: only `nrf24l01` (now caught) and
+  `usb_hid_keyboard` (now caught) changed. The rule, the thresholds, the
+  lines and the predictions did not change.
+- **2026-12-18 02:50 UTC: rule 3b, after the results.** The masked rows
+  were run again with the flip moved to the next changes of the line
+  (6.4). This is reported beside rule 3's outcomes, not instead of them:
+  sections 6.1 to 6.3 are rule 3's.
+- **2026-12-18 03:00 UTC: the RTL replay.** `FaultRig(io_log=True)`
+  records each cycle's inputs and pads for `test/test_faults.py`; it
+  changes nothing the model does.
+- **Upstream candidate (F-011 d):** `pjon`, a frame cut short (the flip
+  ends the link-layer frame after 6 bytes) is annotated as a frame with
+  LENGTH 13 and no warning. To be reproduced with a minimal capture on
+  the pinned decoder before a draft goes in `docs/upstream/`.

@@ -570,6 +570,36 @@ same kind add less than evidence of a new kind).
   `tools/judges` was rerun with sigrok after the change: 1012 passed, 0
   failed (13:11 UTC), so no earlier verdict depended on a dropped text.
 
+### FB-017 2026-12-18 tools/faults.py: a line model that writes `rig.m` itself never reached the chip
+
+- **Symptom:** in the first full fault-matrix run, `usb_hid_keyboard`
+  read "the line changes 0 times after start-up": the keyboard never
+  answered.
+- **Root cause:** `FaultRig.m` was tile 0 of the KeyerN. The judge's USB
+  host model drives the bus through `rig.m.ext_uio`, and `KeyerN.step`
+  copies the chip's `ext_uio` into every tile each cycle, so the host's
+  drive was overwritten before any tile saw it.
+- **Found by:** the session, checking each result that differed from the
+  pre-registered prediction (docs/faults.md 6.1).
+- **Fix and cover:** `FaultRig.m` is a `ChipView`: the chip's pads,
+  external levels and cycle count, tile 0 for the rest. The 25 rows whose
+  judges use `rig.m` ran again (only `usb_hid_keyboard` changed, to the
+  predicted "caught"); `tools/test_faults.py` (KEYER_FAULTS=1, the faults
+  workflow) runs every row against the recorded outcomes.
+
+### FB-018 2026-12-18 tools/faults.py: judges with their own sigrok reader were not paired
+
+- **Symptom:** `nrf24l01` read "the judge's check runs no sigrok
+  decoder", while its verdict on the flipped copy quoted sigrok's
+  warnings.
+- **Root cause:** the call-by-call pairing hooked `pj.decode` only; the
+  `nrf24l01` and `swim` judges run sigrok-cli through a `sigrok()` of
+  their own (FB-010's unescaped JSON trace).
+- **Found by:** the session, as FB-017.
+- **Fix and cover:** `faults.hook_sigrok` wraps both entry points. Rerun:
+  `nrf24l01` is caught (unknown command); `swim` is n/a by rule 2 either
+  way. Covered by the faults workflow's per-row test.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -722,3 +752,4 @@ same kind add less than evidence of a new kind).
 - Tier 2, T42 `edid` (over `i2c`): pass on hand-in 1 (judged 02:31 UTC 2026-12-18, 14 of 14). 171 words, 4 simulator runs, no waiver. Keyer is a display's DDC EEPROM at 0x50 (SCL uio4, never driven; SDA uio5 open drain), serving a 128-byte EDID 1.3 block: bytes 8 to 17 and a monitor name of 1 to 5 characters from one inbox message, the rest from a fixed table in code, the checksum computed. It counts SCL falls rather than checking the address and offset (TASK.md allows it); SDA changes a fixed delay after each SCL fall (37 cycles at 60 MHz, inside the judge's 300 ns to 3.45 us). The judge's master writes offset 0, repeated START, reads 128 bytes NACKing the last: `i2c` then `edid` texts exact (vendor from the decoder's pnpids.txt, Checksum OK), no warnings, the SDA timing, broken copy. RTL in lockstep at 10 MHz passes (103 s). Decoder findings: a 129th byte read crashes `edid` (IndexError in the extension branch); its green and white chromaticity texts drop two low bits. Unverified: the manufacturer-ID letter packing and the meaning of the fixed timing bytes (Wikipedia and the decoder only; the E-EDID standard is behind a login); the firmware needs neither.
 - Tier 2, T44 `ssi32` (over `spi`): pass on hand-in 1 (judged 02:44 UTC 2026-12-18, 15 of 15). 46 words, 3 simulator runs, one waived WAITS line (the mid-message pop, the host keeps the inbox topped up as TASK.md says). Keyer is the SPI master of a Bosch SSI32 slave: SCK uo5, MOSI uo6, CS# uo7, MISO ui3; mode 0 at 100 kHz; per inbox message one CS# window: an ACK (bit 7 set) as that byte and three 00, or a CTRL as CTRL, LUN, SIZE, CRC, SIZE data bytes and 00 padding to 64; every MISO byte to the outbox with PUSHNB (dropped when full: the RTL run never reads the outbox). The judge's slave answers on MISO: `spi` then `ssi32` TX and RX texts exact, timing, broken copy. RTL in lockstep at 8 MHz passes (117 s). The decoder is the only definition of SSI32 (no public specification found): the 64-byte size, the reserved and padding values, the SPI mode and the CRC algorithm are unverified; the host supplies the CRC byte and the firmware sends it unchanged (the judge writer did not invent a CRC). Decoder findings: it crashes without MISO and on a SIZE above 60.
 - Tier 2, T45 `arm_itm` (over `uart`): pass on hand-in 1 (judged 02:53 UTC 2026-12-18, 10 of 10). 39 words, 2 simulator runs, two waived WAITS lines (the inbox pops between frames). Keyer is the SWO pin of an ARM Cortex-M's ITM in UART mode: uo5 at 115200 8N1; per inbox message (port, n, n printable bytes, s, s value bytes) n 1-byte stimulus packets with header (port<<3)|1, at least 128 bit times of idle, then one value packet with header (port<<3)|SS, least significant byte first; frames 11 bit times apart. The judge (no line model; the bench can run it): `uart` then `arm_itm` texts exact (P: "text", P: 0x...), every edge within 0.04 bit of its grid, idle rules, broken copy. RTL in lockstep at 12 MHz passes (49 s). Decoder finding (judge writer): `arm_itm` shows buffered text only when a later non-text packet ends more than 16 byte times after it, so text at the end of a capture is never shown; the sheet's 128-bit idle before the value packet follows from that, not from ARM DDI 0403. Unverified: 115200 (the standard sets no rate) and the 0.04-bit and 10-bit idle limits, the sheet's own choices. Sources: ARM DDI 0403E.b and 0403C, DDI 0314H (Internet Archive and a university mirror; developer.arm.com served only a script page to curl).
+- Fault matrix (F-011 b), 2026-12-18 02:22 to 03:05 UTC: all 88 rows of docs/faults.md run on the golden model (started five seconds after the pre-registration commit be81fdf), then the 25 rows that FB-017 and FB-018 touch again. Counted rows (76): caught 11, silent 36, masked 7, crash 0, n/a 22 against the prediction 12, 43, 0, 0, 21; 59 as predicted, the 17 others explained in docs/faults.md 6.1. Rule 3b (after the results, reported beside rule 3): the masked rows one change later and on. tools/test_faults.py (every row against section 6.3 with KEYER_FAULTS=1, 12 s per row at most), .github/workflows/faults.yaml (the model job on pushes that can change an outcome; the RTL job nightly), test/test_faults.py (a row's run replayed into the three-tile RTL, pads compared every cycle): `wiegand` 101,837 cycles equal. Upstream candidate: `pjon` accepts a frame cut short.

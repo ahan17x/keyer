@@ -73,7 +73,8 @@ def table(path=DOC):
     """The pre-registered rows of docs/faults.md section "The table":
     {id: Row}. `lines` is a tuple of the rtl_case pin names flipped
     together (empty when the row is not applicable)."""
-    text = open(path).read()
+    with open(path) as f:
+        text = f.read()
     sec = text.split("\n## 4. The table", 1)[1].split("\n## ", 1)[0]
     out = {}
     for ln in sec.splitlines():
@@ -83,6 +84,19 @@ def table(path=DOC):
         pid = cells[0].strip("`")
         lines = tuple(x.strip("` ") for x in cells[1].split("+")) if cells[1] not in ("", "-") else ()
         out[pid] = Row(pid, lines, cells[2], cells[3].split(" (")[0], cells[4])
+    return out
+
+
+def results(path=DOC):
+    """The outcomes recorded in docs/faults.md section 6.3: {id: outcome}."""
+    with open(path) as f:
+        text = f.read()
+    sec = text.split("\n### 6.3 ", 1)[1].split("\n### ", 1)[0]
+    out = {}
+    for ln in sec.splitlines():
+        cells = [c.strip() for c in ln.strip().strip("|").split("|")]
+        if len(cells) >= 3 and cells[0].startswith("`"):
+            out[cells[0].strip("`")] = cells[2].strip("*")
     return out
 
 
@@ -102,13 +116,83 @@ def case_of(pid, asserts=True):
         if name not in sys.modules:
             m2 = types.ModuleType(name)
             m2.__file__ = mod.__file__
-            exec(compile(open(mod.__file__).read(), mod.__file__, "exec", optimize=1), m2.__dict__)
+            with open(mod.__file__) as f:
+                src = f.read()
+            exec(compile(src, mod.__file__, "exec", optimize=1), m2.__dict__)
             sys.modules[name] = m2
         mod = sys.modules[name]
-    return mod.rtl_case(getattr(mod, "RTL_CLK_HZ", pj.CLOCKS[0]))
+    case = mod.rtl_case(getattr(mod, "RTL_CLK_HZ", pj.CLOCKS[0]))
+    case["_module"] = mod
+    return case
+
+
+def sigrok_entries(mod):
+    """The functions through which a judge runs sigrok: pj.decode, and the
+    judge's own `sigrok(vcd, stack, timeout)` where it reads the JSON trace
+    itself (nrf24l01, swim: FB-010)."""
+    out = [(pj, "decode")]
+    if mod is not None and callable(getattr(mod, "sigrok", None)):
+        out.append((mod, "sigrok"))
+    return out
+
+
+@contextlib.contextmanager
+def hook_sigrok(mod, on_call):
+    """Wrap every sigrok entry of the judge: on_call(stack, result or
+    SigrokError) after each call; the SigrokError is raised on."""
+    saved = []
+    for owner, attr in sigrok_entries(mod):
+        real = getattr(owner, attr)
+
+        def wrapped(*a, _real=real, _own=owner is not pj, **kw):
+            if _own:
+                stack = getattr(mod, "STACK", None) or ["sigrok"]
+            else:
+                stack = kw.get("stack", a[1] if len(a) > 1 else None)
+            try:
+                anns = _real(*a, **kw)
+            except pj.SigrokError as e:
+                on_call(list(stack or []), e)
+                raise
+            on_call(list(stack or []), anns)
+            return anns
+        saved.append((owner, attr, real))
+        setattr(owner, attr, wrapped)
+    try:
+        yield
+    finally:
+        for owner, attr, real in saved:
+            setattr(owner, attr, real)
 
 
 # ---------------------------------------------------------------- the rig
+
+class ChipView:
+    """What a line model that uses rig.m directly sees: the chip's pads,
+    external levels and cycle count (KeyerN), everything else tile 0's.
+    A model writing tile 0's ext_uio would be overwritten by KeyerN.step."""
+
+    def __init__(self, k):
+        object.__setattr__(self, "_k", k)
+
+    def pad(self):
+        return self._k.pad()
+
+    @property
+    def cycle(self):
+        return self._k.cycle
+
+    def __getattr__(self, name):
+        if name in ("ext_uio", "ext_ui"):
+            return getattr(self._k, name)
+        return getattr(self._k.tiles[0], name)
+
+    def __setattr__(self, name, v):
+        if name in ("ext_uio", "ext_ui"):
+            setattr(self._k, name, v)
+        else:
+            setattr(self._k.tiles[0], name, v)
+
 
 class FaultRig:
     """What a judge's models and check() see (proto_judge.Rig's interface),
@@ -120,7 +204,7 @@ class FaultRig:
     ns = pj.Rig.ns
     cycles = pj.Rig.cycles
 
-    def __init__(self, case, lines, flip, cap):
+    def __init__(self, case, lines, flip, cap, io_log=False):
         """lines: tile 0's pins under test (1 or 2). flip, cap: tile 1's and
         tile 2's (D, W) in cycles after the source's first edge as tile 1
         observes it, W the flip width (fault_at.s); None leaves the tile
@@ -129,7 +213,7 @@ class FaultRig:
         self.clk_hz = int(case["clk_hz"])
         self.lines = list(lines)
         k = self.k = KeyerN(3)
-        self.m = k.tiles[0]
+        self.m = ChipView(k)
         k.ext_uio = 0xFF
         used_ui = {p for p in case["pins"].values() if 8 <= p < 16}
         self.src, self.wire = [], {}
@@ -143,6 +227,8 @@ class FaultRig:
                 self.wire[p] = w
                 self.src.append(w)
         self.t0 = None
+        self.io_log = io_log
+        self.io_in, self.io_out = [], []   # (cycle, ext_ui, ext_uio), (cycle, uo, uio_out, uio_oe) on change
         self.flipmask = 0
         self.models = []
         self.recording = True
@@ -217,6 +303,23 @@ class FaultRig:
 
     # stepping
     def _pre(self, k):
+        self._pre_step(k)
+        if self.io_log:
+            c = k.cycle
+            i = (k.ext_ui & 0xFF, k.ext_uio & 0xFF)
+            if not self.io_in or self.io_in[-1][1:] != i:
+                self.io_in.append((c,) + i)
+            o = tuple(k.pads())
+            if not self.io_out or self.io_out[-1][1:] != o:
+                self.io_out.append((c,) + o)
+
+    def io(self):
+        """What test/test_faults.py replays into the RTL: every cycle's
+        inputs and the pads the model shows, from the chip's cycle 0 (a
+        fresh KeyerN is the RTL right after reset), and the cycle count."""
+        return dict(ins=list(self.io_in), outs=list(self.io_out), cycles=self.k.cycle)
+
+    def _pre_step(self, k):
         """Before every step (the host transport's steps included): the
         outside wire; then, once tile 0 runs, the recording of the coming
         cycle (as test/test_catalogue.py's Recorder, before the models) and
@@ -320,7 +423,7 @@ def line_changes(edges):
     return [c for c, _ in edges[1:] if c >= SKIP]
 
 
-def choose(edges, first_edge):
+def choose(edges, first_edge, later=0):
     """docs/faults.md rule 3: the unit interval UI is the shortest gap
     between consecutive changes of the clean copy; the flip starts at the
     first change at or after the middle of the activity (and at least
@@ -333,9 +436,11 @@ def choose(edges, first_edge):
     if ui < MIN_UI:
         raise Unfit("too fast: unit interval %d cycles (under %d)" % (ui, MIN_UI))
     mid = (ch[0] + ch[-1]) / 2
-    for c in ch:
+    for i, c in enumerate(ch):
         if c >= mid and c >= first_edge + MIN_AFTER:
-            return c, ui
+            if i + later >= len(ch):
+                raise Unfit("no change %d places after the rule-3 one" % later)
+            return ch[i + later], ui
     raise Unfit("no change after the middle of the line's activity")
 
 
@@ -343,20 +448,9 @@ class Unfit(Exception):
     pass
 
 
-@contextlib.contextmanager
-def record_decodes(sink):
+def record_decodes(sink, mod=None):
     """Collect every annotation the judge's check() gets from sigrok."""
-    real = pj.decode
-
-    def wrapped(*a, **kw):
-        anns = real(*a, **kw)
-        sink.extend(anns)
-        return anns
-    pj.decode = wrapped
-    try:
-        yield
-    finally:
-        pj.decode = real
+    return hook_sigrok(mod, lambda stack, r: None if isinstance(r, Exception) else sink.extend(r))
 
 
 def errors_in(anns):
@@ -369,7 +463,7 @@ def judge_view(rig, which):
     rig.view(which)
     anns = []
     try:
-        with record_decodes(anns):
+        with record_decodes(anns, rig.case.get("_module")):
             rig.case["check"](rig)
     except AssertionError as e:
         return "fail", anns, str(e)[:400]
@@ -378,10 +472,10 @@ def judge_view(rig, which):
     return "pass", anns, ""
 
 
-Result = collections.namedtuple("Result", "id outcome detail flip ui capture")
+Result = collections.namedtuple("Result", "id outcome detail flip ui capture io", defaults=(None,))
 
 
-def run_one(pid, lines=None):
+def run_one(pid, lines=None, later=0, io_log=False):
     """Run one protocol through the matrix. Returns a Result whose outcome
     is one of docs/faults.md's: caught, silent, masked, crash, or n/a
     (Unfit's reason)."""
@@ -404,7 +498,7 @@ def run_one(pid, lines=None):
     o_c = r1.trig - r1.first_edge - dc0
     clean_edges = r1.view("clean").edges(pins[0])
     try:
-        start, ui = choose(clean_edges, r1.first_edge)
+        start, ui = choose(clean_edges, r1.first_edge, later)
     except Unfit as e:
         return Result(pid, "n/a", str(e), None, None, None)
     margin = max(64, min(4 * ui, start - r1.first_edge - o_c - 80))
@@ -413,7 +507,7 @@ def run_one(pid, lines=None):
         d = want[0] - r1.first_edge - o_b
         w = want[1] - o_w
         dc = start - margin - r1.first_edge - o_c
-        rig = FaultRig(case_of(pid), pins, flip=(d, w), cap=(dc, 16)).go()
+        rig = FaultRig(case_of(pid), pins, flip=(d, w), cap=(dc, 16), io_log=io_log).go()
         got = rig.flip_span()
         if got is not None and abs(got[0] - start) <= 1 and abs(got[1] - ui) <= 1:
             break
@@ -426,7 +520,7 @@ def run_one(pid, lines=None):
     clean = judge_view(rig, "clean")
     if clean[0] != "pass":
         return Result(pid, "n/a", "the clean copy does not pass the judge: %s %s" % (clean[0], clean[2]),
-                      got, ui, None)
+                      got, ui, None, rig.io() if io_log else None)
     verdict = judge_view(rig, "flip")
     # the same run again with the judge's asserts stripped, so that its
     # check() makes every sigrok call on both copies (rule 5)
@@ -437,7 +531,7 @@ def run_one(pid, lines=None):
     cap = capture_check(rig, got)
     outcome, detail = classify(pairs)
     detail += "; the judge on the flipped copy: %s %s" % (verdict[0], verdict[2][:160])
-    return Result(pid, outcome, detail, got, ui, cap)
+    return Result(pid, outcome, detail, got, ui, cap, rig.io() if io_log else None)
 
 
 def decode_pairs(rig):
@@ -447,24 +541,12 @@ def decode_pairs(rig):
     calls = {}
     for which in ("clean", "flip"):
         got = calls[which] = []
-        real = pj.decode
-
-        def wrapped(path, stack, ann=None, timeout=600, got=got):
-            try:
-                anns = real(path, stack, ann, timeout)
-            except pj.SigrokError as e:
-                got.append((list(stack), e))
-                raise
-            got.append((list(stack), anns))
-            return anns
-        pj.decode = wrapped
         try:
-            rig.view(which)
-            rig.case["check"](rig)
+            with hook_sigrok(rig.case.get("_module"), lambda stack, r, got=got: got.append((stack, r))):
+                rig.view(which)
+                rig.case["check"](rig)
         except Exception:               # noqa: BLE001: past a stripped assert anything may fail
             pass
-        finally:
-            pj.decode = real
     if len(calls["flip"]) < len(calls["clean"]):
         raise RuntimeError("the check made %d sigrok calls on the clean copy and %d on the flipped one"
                            % (len(calls["clean"]), len(calls["flip"])))
@@ -517,8 +599,31 @@ def capture_check(rig, span):
     return at, len(diff), len(ent)
 
 
+SWEEP = 8
+
+
+def sweep(pid, upto=SWEEP):
+    """docs/faults.md rule 3b (added after the first results, section 7):
+    for a row masked at the rule-3 bit, the flip moves to the next change of
+    the line, then the next, up to `upto` places, until the outcome is not
+    masked. Returns [(places later, Result)]."""
+    out = []
+    for k in range(1, upto + 1):
+        r = run_one(pid, later=k)
+        out.append((k, r))
+        if r.outcome != "masked":
+            break
+    return out
+
+
 def main(argv):
     rows = table()
+    if argv and argv[0] == "--sweep":
+        for pid in argv[1:]:
+            for k, r in sweep(pid):
+                print("%-20s +%d %-10s flip %s ui %s cap %s  %s" % (pid, k, r.outcome, r.flip, r.ui,
+                                                                    r.capture, r.detail), flush=True)
+        return
     ids = argv or sorted(rows)
     for pid in ids:
         row = rows.get(pid)
