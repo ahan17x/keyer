@@ -192,6 +192,7 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 | `qi` | `qi` | qi uo5 | caught | per-byte parity and the packet checksum |
 | `rc_encode` | `dout` | dout uo5 | silent | no check |
 | `rfm12` | `sdi` | sdi uo6 | silent | SPI commands; no check |
+| `rgb_led_spi` | `mosi` | mosi uo6 | silent | colour bytes; no check |
 | `rtc8564` | - | - | n/a | SDA is open drain and the master pulls it (rule 2) |
 | `sae_j1850_vpw` | `data` | data uo5 | caught | CRC-8, which the decoder verifies |
 | `sbus_futaba` | `sbus` | sbus uo5 | caught (seen before this file: not a prediction) | even parity per byte and the frame's fixed bytes |
@@ -383,6 +384,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `qi` | qi | **silent** | caught | 12768 + 250 | 12768 + 250 (47 entries) | decoded differently, no error annotation: [('qi-1', 'Packets', 'Control Error: -10'), ('qi-1', 'Bytes', '03')] | fail packet at 0.268 ms: the line stays high after it (modulator left on) / packet at 0.268 ms: 43 edges that… |
 | `rc_encode` | dout | **silent** | silent | 20558 + 80 | 20558 + 80 (102 entries) | decoded differently, no error annotation: [('rc_encode-1', 'Bits', 'U'), ('rc_encode-1', 'Bits', 'U')] | fail frame 0 word 1 sync low at cycle 18078 lasts 2800 cycles = 140.00 alpha, should be 124 alpha (+-75 cycle… |
 | `rfm12` | sdi | **n/a** | silent | 13232 + 10 | - | the clean copy does not pass the judge: fail ['cycle 200: SDI changed 0.0 ns before SCK rose (tDS 5 ns)', 'cycle 210: SDI changed 0.0 ns before SCK r… |  |
+| `rgb_led_spi` | mosi | **pending** | silent | - | - | not run yet | |
 | `rtc8564` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
 | `sae_j1850_vpw` | data | **caught** | caught | 11246 + 256 | 11246 + 256 (32 entries) | sae_j1850_vpw-1 Warnings: Short data phase | fail ['active symbol at 2683.5 us is 256.0 us (64 or 128 +- 3, K42.1)'] |
 | `sbus_futaba` | sbus | **caught** | caught (seen) | 15514 + 100 | 15514 + 100 (46 entries) | sbus_futaba-1 Warnings: Invalid data | fail warning/error annotations: [(1461400.0, 'Warnings', 'Invalid data'), (1551400.0, 'RX warnings', 'Frame e… |
@@ -513,4 +515,5 @@ model on each push that touches the harness or a judge.
 - **2026-12-18 03:01 UTC: rows added for tier 2 T42 to T45** (`edid`,
   `nrf905`, `ssi32`, `arm_itm`) with their predictions, committed and
   pushed before they ran. Their results go in 6.3 and 6.5; 6.1 counts
-  the first 76 only.
+  the first 76 only. Later rows are added the same way, one commit per
+  protocol before its run (the commit's time is the registration time).
