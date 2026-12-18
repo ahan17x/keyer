@@ -1,73 +1,55 @@
 # Handoff: state of the project and the next task
 
-Updated 2026-12-17 (Claude Code session 11, paused by Ahan ~14:40 UTC). This is the first file a
+Updated 2026-12-18 (Claude Code session 12, unattended; working branch `s3b`). This is the first file a
 session reads. Keep it short: what exists, what is decided, what is open,
 what to do next.
 
 ## Status (director: read this first; 20 lines, kept current)
 
 ```
-Scope:    D-071, D-083, D-086 (12-16): best N = 3 feature set; hybrid is the main line
-Merged:   keyer-s1 = master: the hybrid (D-085, D-088); keyer-s2, keyer-s0 before it
-s0 N = 3: 59.5->68.5% at hold repair, +3.306 ns slow, gds 2h41 (rerun on master 3h28)
-s2 N = 3: 62.0->71.2%, +3.100 ns slow, gds 4h06 (Magic 1h13), MERGED keyer-s2
-s1 N = 3: s1 49810209715 passed alone; 512 x 3 DROPPED (D-086 1): s1x 49882194051
-          FAIL, DPL-0033 overlap (7) at 1h40
-Hybrid:   s1h 49876896326 PASSES, MERGED keyer-s1: 75.9% final, +2.409 slow,
-          gds 3h07; Magic 49921973399 all in 3 macros; pdn 49921977504 0.42 mV
-Magic:    out of gds (D-086 2): the magic workflow on each evidence run
-Stage 3:  3s 50024157234 PASSES the merge rule; MERGE TO MASTER NOT DONE (see
-          "Resume here"). D-090 cap margin 60 (D-089's 40 did nothing):
-          +2.660 slow / +6.915 typ / +9.039 fast, cap 0, 76.4%, gds 2h34;
-          Magic 50057454443 all in macros; pdn 50057459476 0.64 mV;
-          mutation 0 left. 12-20: FACTORY tally picks 3a/3b/3c
-Firmware: fw session (FACTORY.md, FACTORY_LOG.md); held-out draw by public beacon
+Scope:    D-071, D-083, D-086, D-091 (12-18): best N = 3; hybrid is the main line
+Merged:   keyer-s3 = master (9aa4c80, 12-18): 3s on the hybrid; keyer-s1, s2, s0 before
+Hybrid:   s1h 49876896326: 75.9%, +2.409 slow, gds 3h07 (keyer-s1)
+3s:       50024157234 passed the merge rule: +2.660 slow, cap 0 (D-090), 76.4%,
+          gds 2h34; Magic 50057454443 in macros; pdn 50057459476; mutation 0 left
+master:   confirmation gds 50211168011 running (not evidence); then magic + pdn_check
+Stage 3:  D-091: 3b (10BASE-T rx) -> 3a (CRC) if area allows -> 3c; lockstep by 12-30
+3b:       SEMANTICS 0.12 15.9, D-092 (s3b 65f6c36): mode-2 rx on pin 11+k, odd-T
+          window, capture/replay group 7 = serializer. model (s3b-model) and RTL
+          (s3b-rtl) being written by subagents; fw/eth_10bt_echo.s + its test on s3b
+Die art:  back in (D-091 5): feasibility done, Metal4 only, ~35 x 170 um beside
+          tile 0's memory (FACTS T28-T33); image by 12-22 (Questions 3); last step
+Freeze:   RTL 2027-01-03; stage 3 not through lockstep by 12-30 is dropped
+Firmware: fw session (FACTORY*.md): tier 1 45/45, tier 2 40/40, no fails
 Runners:  evidence gds shares with at most one other; push master only (tags = dups)
 Blockers: none.  Flag here any passing gds job over 4.5 h
 ```
 
-## Resume here (2026-12-17, session 11 paused by Ahan)
+## Resume here (2026-12-18, session 12)
 
-**1. Merge s3s to master as keyer-s3.** Everything in the merge rule is met
-on gds 50024157234 (s3s at 7e22f29); only the move of master is left.
-`origin/s3s` (f570790) already contains master up to 6d56ca6 and passed
-pytest tools (1739 passed, 2 skipped) and cocotb (100 tests, 97 pass, 3
-skip) locally. master has since gained the fw session's tier 2 work (34
-commits to 0dab90f: fw, tools, test/test_catalogue.py, docs, no `src/`).
-A second merge was made and undone because its tests could not finish
-before Ahan closed the laptop. Steps, in the s3s worktree:
-   1. `git fetch origin && git merge origin/master`. One conflict, in
-      `tools/test_lineage.py`: keep both lists, master's
-      `TILE0_ONLY = ("usb_hid_keyboard.s",)` and `FW_FILES` without it,
-      then s3s's `MODE3_FW = ("spi_ser_master.s",)` and
-      `LINEAGE_FW = [f for f in FW_FILES if f not in MODE3_FW]`
-      (test_lineage then passed 94). Check
-      `git diff --name-only HEAD~1 -- src info.yaml macro` is empty.
-   2. `python3 -m pytest tools/ -q` (about 28 min; slower if the fw session
-      runs its own suite at the same time) and `cd test && make`.
-   3. `git push origin s3s`, then `git push origin s3s:master` (must be a
-      fast-forward; if master moved again, repeat from step 1).
-   4. `git tag keyer-s3 && git push origin keyer-s3`; cancel the runs the
-      tag starts:
-      `gh run list --branch keyer-s3 --json databaseId -q '.[].databaseId' | xargs -n1 gh run cancel`.
-      Let master's own gds run go (a confirmation, not evidence); read it
-      when it finishes and run magic and pdn_check on it.
-   5. Status block: keyer-s3 = master; WORKLOG entry.
+Done this session: master workflows read (all green at 0dab90f); master
+merged into s3s (one conflict, tools/test_lineage.py; no `src/` change),
+pytest tools 2096 passed 2 skipped, cocotb 100 tests 97 pass 3 skip;
+master fast-forwarded to s3s (9aa4c80) and tagged `keyer-s3`, the tag's
+runs cancelled. D-091 records Ahan's 12-18 decisions; D-092 and SEMANTICS
+0.12 specify 3b; FACTS T28-T33 the die art facts.
 
-**2. On 2026-12-20:** the FACTORY tally picks 3a, 3b or 3c (D-086 4).
-
-**3. GitHub runs still going at the pause (2026-12-17 ~14:40 UTC):**
-- s3s at f570790 (docs and the merge of master to 6d56ca6; no gds):
-  check 50071114827, test 50071115166, protocols 50071114756,
-  sigrok 50071114718 (all must be green; they run pytest, cocotb and the
-  decoders on the merged tree), and pdn_check 50071114966 (started by the
-  run list change; re-checks every listed run and must stay green,
-  including 50024157234 and 49876896326).
-- The pause commit's own runs on s3s (HANDOFF only): check, test, docs,
-  sigrok, protocols; read them.
-- fw's check 50064968054 and master's check 50059480722 belong to the
-  firmware session; read them, and if master's is red, fix it first
-  (CLAUDE.md).
+1. **Master's confirmation gds 50211168011** (9aa4c80): when it finishes,
+   `scripts/gds_report.py 50211168011 --dir <scratch>`, then
+   `gh workflow run magic.yaml --ref master -f run_ids='["50211168011"]'`
+   and the same for pdn_check.yaml; add the id to
+   `scripts/pdn_check_runs.json` on the working branch. Read master's and
+   s3s's check/test/protocols/sigrok runs for 9aa4c80 (s3s: check
+   50207162184, test 50207162340, protocols 50207162211).
+2. **Stage 3b** (branch `s3b`, worktrees `s3b-model`, `s3b-rtl`): the
+   golden-model and rtl subagents write 15.9 from the spec; then merge
+   both into s3b, write `test/test_s3b.py` (lockstep: random two-thread
+   programs with mode-2 receive at odd T, group-7 capture and replay; the
+   echo firmware in lockstep), run `tools/test_fw_eth_10bt_echo.py`,
+   pytest, cocotb (default and `NCORES=3 MEM512=1`), the lineage proof,
+   formal, then push s3b for its evidence gds (one at a time) and the
+   mutation run on the changed modules.
+3. Then 3a (programmable CRC) if area allows (D-091 3), then 3c.
 
 ## Standing instructions (resume from here; DECISIONS has the full text)
 
@@ -106,11 +88,16 @@ Later entries win where they differ.
   density and legaliser settings, placement regions.
 - **D-086 (Ahan):** the hybrid is the main line (tile 0 at 512 words,
   tiles 1 and 2 keyer-s0's tile, D-085). `RUN_MAGIC_DRC` 0; Magic runs as
-  its own workflow. **On 2026-12-20** read the failure tally at the top of
-  `docs/FACTORY.md`: of 3a (programmable CRC), 3b (10BASE-T receive) and
-  3c (stuffing select), the one that unlocks the most failed protocols
-  goes next, as area allows; anything else small goes to Questions with a
-  default.
+  its own workflow. D-086 4 (the FACTORY tally picks stage 3 on 12-20)
+  is superseded by D-091 3: 3b, then 3a if area allows, then 3c.
+- **D-091 (Ahan, 2026-12-18):** stage 3 in tile 0 only; the stale outbox
+  head is one sentence in SEMANTICS 8 (done in 0.12); die art is back in
+  as the last layout step (its own hardening run, no `src/*.v` change,
+  dropped if it fails anything); RTL freeze 2027-01-03; on "pause", the
+  safe wrap-up (subagents finish within ~15 min or are stopped and
+  recorded, push only what passes, undo half-done work, Status and
+  "Resume here" current on the working branch, watchers stopped, reply
+  "Safe to close").
 - **Two sessions (D-083 5, D-086 5).** The firmware session works on
   branch `fw` and fast-forwards master with its own commits (fw/,
   tools/judges, FACTORY*, FACTS_PROTOCOLS, PROTOCOLS, catalogue); it does
@@ -134,22 +121,25 @@ Later entries win where they differ.
 
 ## Questions for Ahan
 
-(Each with the default taken; sessions proceed on the default.)
+(Each with the default taken; sessions proceed on the default. Questions 1
+and 2 of session 11 were answered on 2026-12-18 at their defaults: D-091.)
 
-1. **Stage 3 in the hybrid's 256-word tiles (D-087).** D-085 makes tiles
-   1 and 2 keyer-s0's tile exactly, proved equivalent, so stage 3 (3s
-   first) changes only the 512-word tile 0. Default: stage 3 in tile 0
-   only; firmware that needs SPI mode, a CRC or 10BASE-T receive runs on
-   tile 0. The alternative is to drop the equivalence for tiles 1 and 2
-   and give them stage 3 too, which costs area three times and a new
-   proof.
-2. **The stale head of an outbox never pushed to (SEMANTICS 8, BUGS 123).**
-   A host read of an empty outbox returns "the stale head"; before the
-   first push that is the FIFO storage's power-up content, which the RTL
-   does not reset (X in simulation, any value on silicon). The spec is
-   silent on it. Default: the next SEMANTICS revision says so in one
-   sentence (unspecified until the first push), and no reset is added
-   (it would cost 2 x 16 x 8 resettable flops per tile).
+3. **Die art: what the image must be (D-091 5; FACTS T28 to T33).**
+   On CMOS5L art can only be on Metal4: TopMetal1 is Tiny Tapeout's power
+   grid and there is no Metal5. It goes in as a macro in a gap between the
+   power stripes, and it takes placement room from the logic under it, so
+   the place is beside tile 0's memory, where cells are sparse: about
+   35 x 170 um (x 376 to 412, y 6 to 179 on the die). Density allows far
+   more (Metal4 is at 21.9% against a 60% cap), so room is the limit.
+   **Default:** a 1-bit (black and white) PNG, portrait, at most
+   58 x 280 pixels, drawn at 0.6 um a pixel (which meets every Metal4
+   width, space and area rule), line art rather than large solid areas (no
+   solid patch wider than 50 pixels: metal wider than 30 um needs slits),
+   by 2026-12-22. Pixels that touch only at a corner are removed. The
+   top-metal power grid and fill cover it, so it shows only on a delayered
+   die (T29). It goes in after stage 3 as its own hardening run under the
+   merge rule, with no change to `src/*.v`; if it fails anything it is
+   dropped and the last tag ships. No image by 12-22: no art.
 
 ## Session 11 (2026-12-15 on): Keyer-N on branch `multi` (read this first)
 
