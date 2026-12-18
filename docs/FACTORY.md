@@ -37,7 +37,7 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-18 03:42 UTC (T48 committed; fault cases for spi_master, ws2812,
+Updated:  2026-12-18 07:32 UTC (paused)
           jtag_master; 21 upstream drafts)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
@@ -50,16 +50,20 @@ Tier 2:   57 of 60 judged (T1 to T57), 57 pass (all on the first hand-in), 0 fai
 Work:     F-011: a. tier 2 to T60; b. fault matrix (docs/faults.md pre-registered first);
           c. BENCH.md runs; d. docs/upstream/ drafts; e. tier 3 as filler; f. from 01-02
           the browser page and docs/JUDGES.md
-Running:  T60 amulet_ascii judge writer (may finish after this session stopped:
-          check $FACTORY_WORK/t2-60-amulet_ascii/judge before reusing it).
+Running:  nothing (paused 2026-12-18 07:32 UTC at Ahan's "pause").
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
-Next:     T58 eeprom93xx (judged 05:25, 11 of 11, 80 words) and T59 mlx90614
-          (judged 05:34, 12 of 12, 79 words) passed on hand-in 1 but are NOT
-          copied in: copy fw/ and tools/judges/, keytiming, RTL run, facts,
-          commit_proto, fault row (eeprom93xx SO uio4; mlx90614 n/a rule 2:
-          the device ACKs on SDA). Then the T60 writer. Suites were running on
-          3a1452f at 05:34 (logs in the session scratchpad, lost if cleared):
-          rerun both, then fast-forward master to the tested commit.
+Next:     1. T58 eeprom93xx (judged 05:25, 11 of 11, 80 words) and T59
+          mlx90614 (judged 05:34, 12 of 12, 79 words) passed on hand-in 1 in
+          $FACTORY_WORK but are NOT copied in: copy to fw/ and tools/judges/,
+          keytiming, RTL run, facts, commit_proto, fault row (eeprom93xx SO
+          uio4; mlx90614 n/a by rule 2, the device ACKs on SDA).
+          2. T60 amulet_ascii: its judge writer was interrupted (an API usage
+          limit) with only a draft test_judge_amulet_ascii.py and fetch/ in
+          its judge folder, no TASK.md: start it again from a fresh brief.
+          3. Master: suites green on 3a1452f (pytest tools/ 2794 passed, 111
+          skipped; cd test && make 97 pass, 0 fail, 3 skip); master's check
+          on 9aa4c80 green. Fast-forward master to 3a1452f (F-008) if master
+          has not moved, else merge and rerun.
 Master:   keyer-s3 tagged on master (9aa4c80); merged into fw (69a50fb). On the
           merge: pytest tools/ 2613 passed, 94 skipped; cd test && make 97 pass,
           0 fail, 3 skip. Fast-forward master once its check on 9aa4c80 is green
