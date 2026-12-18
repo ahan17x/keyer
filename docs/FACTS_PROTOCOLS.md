@@ -3934,3 +3934,36 @@ used in TASK.md and the judge, re-checked by the self-checks:
   model covers this).
 - Its BANK = 1 table puts IODIRB at 0x0B, where the datasheet (table 3-1)
   has 10h. The judge never sets BANK = 1.
+
+## Tier 2 order T43: `nrf905` (Nordic Semiconductor nRF905 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT43.1 | Nordic Semiconductor, nRF905 Product Specification, revision 1.5 (April 2008), 41 pages | https://infocenter.nordicsemi.com/pdf/nRF905_PS_v1.5.pdf answers a plain curl with 403; fetched the Internet Archive's unmodified copy http://web.archive.org/web/20230601121120id_/https://infocenter.nordicsemi.com/pdf/nRF905_PS_v1.5.pdf | 462aefe5f8b23ee0 | fetched 2026-12-17 (fetch/nRF905_PS_v1.5.pdf; text in fetch/ps.txt by pdftotext -layout) |
+| SKT43.2 | sigrok decoder `nrf905` at the pinned commit 71f4514, pd.py | ~/.cache/keyer-sigrok/71f4514/nrf905/pd.py (pinned copy) | dfc06bb39c03bef0 | read 2026-12-17 |
+| SKT43.3 | sigrok decoder `spi` at the pinned commit 71f4514, pd.py | ~/.cache/keyer-sigrok/71f4514/spi/pd.py (pinned copy) | ef9cac5098404dc1 | read 2026-12-17 |
+
+The nrf905 decoder cites no document of its own. `docs.nordicsemi.com`
+answered the PDF's bundle URL with an HTML page, not the PDF; not used.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT43.1 | Instruction bytes: W_CONFIG `0000AAAA` (AAAA = first configuration byte), R_CONFIG `0001AAAA`, W_TX_PAYLOAD 0x20, R_TX_PAYLOAD 0x21, W_TX_ADDRESS 0x22, R_TX_ADDRESS 0x23, R_RX_PAYLOAD 0x24, CHANNEL_CONFIG `1000pphc` | TASK (sequence); judge WC/WTP/RRP, expected_anns | SKT43.1 table 13 | "W_TX_PAYLOAD 0010 0000 Write TX-payload: 1 – 32 bytes." | verified |
+| KT43.2 | One instruction per CSN-low period: each starts with a CSN fall | TASK; judge transactions, model | SKT43.1 9.2 | "Every new instruction must be started by a high to low transition on CSN." | verified |
+| KT43.3 | The status register S[7:0] is shifted out on MISO in the first byte after every CSN fall, during the instruction byte; read data follows from the second byte (figure 6); a write shows only the status (figure 7) | TASK; judge model (Nrf905), model_edges | SKT43.1 table 13, figures 6, 7 | "The content of the status register (S[7:0]) is always read to MISO" | verified |
+| KT43.4 | Status register: AM is bit 7, DR is bit 5, the other bits are not used | TASK; judge STATUSES, stat_text | SKT43.1 table 20 | "AM, bit [6] not used, DR, bit [0:4] not used" | verified |
+| KT43.5 | Bytes go most significant bit first, lowest byte number first; payload reads and writes start at byte 0 | TASK; judge model, model_edges | SKT43.1 9.2, table 13 | "you read or write the MSB of the byte with the smallest byte number first." | verified |
+| KT43.6 | SPI mode 0 (SCK idle low, data sampled on the rising edge); CSN active low | TASK; judge decode options, model | SKT43.1 9.3, pin table | "The interface supports SPI mode 0." / "CSN SPI - enable SPI enable, active low" | verified |
+| KT43.7 | SPI timing: SCK DC to 10 MHz, SCK high and low at least 40 ns, MOSI setup (Tdc) and hold (Tdh) 5 ns, CSN-to-SCK (Tcc) and SCK-to-CSN (Tcch) 5 ns, CSN inactive (Tcwh) at least 500 ns, MISO valid at most 45 ns after CSN falls (Tcsd) or SCK falls (Tcd) | TASK rate and limits (the judge's limits are stricter, for the bench); judge MIN_NS, SETUP_NS, T_OUT_NS | SKT43.1 table 14 | "CSN Inactive time Tcwh 500 ns" | verified |
+| KT43.8 | Configuration byte 3 holds RX_PW[5:0], byte 4 TX_PW[5:0] (bits 7:6 unused); a width is 1 to 32 bytes | TASK (W_CONFIG 0x03, n, n); judge expected_anns | SKT43.1 tables 15, 16 | "bit[7:6] not used, RX_PW[5:0]" | verified |
+| KT43.9 | TX and RX payloads are 1 to 32 bytes | TASK (n = 1..32) | SKT43.1 table 13 | "Read RX-payload: 1 – 32 bytes. A read operation always starts at byte 0." | verified |
+| KT43.10 | Once the RX payload has been read, the chip sets DR and AM low | judge model (status 0 after R_RX_PAYLOAD) | SKT43.1 8.5 step 8 | "When all payload data is retrieved, nRF905 sets Data Ready (DR) and Address Match (AM) low" | verified |
+| KT43.11 | The configuration register is read or written only in a power-saving mode (TRX_CE low); the radio control lines are not modelled | report (doubts) | SKT43.1 9.3 | "The device must be in one of the power saving modes" | verified |
+| KT43.12 | The decoder needs CLK, MOSI, MISO and CS#; it handles a command when CS# rises: the command name from the first MOSI byte, `STAT = AM = a \| DR = d` from the first MISO byte, then per command: W_CONFIG one `CFG_REG[0xA] -> field = value` per data byte, W_TX_PAYLOAD `Write TX payload.: ` and the MOSI data bytes, R_RX_PAYLOAD `Read RX payload: ` and the MISO data bytes | TASK (what is judged); judge expected_anns | SKT43.2 process_cmd, handle_WC, dump_cmd_bytes | `cmd_name, cmd_hnd = 'CMD: R_RX_PAYLOAD (RRP)', self.handle_RRP` | verified (decoder source) |
+| KT43.13 | A W_TX_PAYLOAD or R_RX_PAYLOAD with no data byte after the instruction makes the decoder raise IndexError (it reads byte 1) | TASK (n >= 1) | SKT43.2 dump_cmd_bytes; reproduced on a test waveform 2026-12-17 | `ss, es = cmd_bytes[1][1], 0` | verified (decoder source, run) |
+| KT43.14 | The spi decoder counts bits on clock edges only while CS# is asserted; a CS# rise in the middle of a word drops that word silently; options cpol, cpha, bitorder, wordsize, cs_polarity | TASK (whole bytes; judge counts SCK pulses itself); judge SPI options | SKT43.3 find_clk_edge, reset_decoder_state | `if self.have_cs and not self.cs_asserted(cs):` | verified (decoder source) |
+| KT43.15 | At the start of a recording the spi decoder reports the initial CS# level; CS# low from reset and then raised with no clock edge gives no nrf905 annotation | TASK (reset) | SKT43.2 set_cs_status, decode; SKT43.3 decode; run on the judge's waveform 2026-12-17 | `if len(self.mosi_bytes):` | verified (decoder source, run) |
