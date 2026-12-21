@@ -22,7 +22,8 @@ master:   green at 3a1452f; keyer-s3's gds 50024157234 and confirmation
 Die art:  only if Ahan's image is in the project folder by 12-23 (none yet)
 Freeze:   RTL 2026-12-27 (D-094 4); then full mutation campaign; then the
           repo move (standing instructions; D-094 5)
-Subagents: one at a time (D-094 6). None running.
+Subagents: two at a time (D-095 1). QA bugs (origin/qa docs/QA.md):
+          none yet (no qa branch on 12-21 21:15 UTC)
 Blockers: none.  Flag here any passing gds job over 4.5 h
 ```
 
@@ -113,6 +114,24 @@ Later entries win where they differ.
   is in the project folder by **2026-12-23**. **RTL freeze 2026-12-27**;
   then the full mutation campaign on the frozen tree; then the repo move.
   Ahan's bench evening (12-25 or 12-26) does not gate the freeze.
+- **D-095 (Ahan, 2026-12-21).** Two subagents at a time to 2027-01-03.
+  **QA session** on branch `qa` (its files: docs/QA.md, QA_LOG.md,
+  NUMBERS.md; it never edits `src/` or ours). Read "Bugs for the hardware
+  session" in `git show origin/qa:docs/QA.md` at least twice a day. A bug
+  reported by 2026-12-25 23:59 UTC is fixed before the freeze under the
+  usual rules; a later one moves the freeze only if the chip would
+  misbehave in documented use (wrong pin level, hang, lost or corrupted
+  byte): say so at the top of Status with the new date; anything less goes
+  to a "Known limitations" list in the docs. Status lists every QA bug as
+  open, fixed or rejected, with the reason. **One machine, three
+  sessions:** long jobs on GitHub Actions; before a full local suite or a
+  long proof, `pgrep -fl 'pytest|vvp|yosys|sby'` and wait or use the
+  cloud; cancel `qa_*` runs that hold back an evidence gds or a mutation
+  run. Second subagent: (a) repo-move preparation (history script,
+  milestone list under Questions for Ahan, tidy layout, the four gate
+  checks as scripts, dry-run in a local scratch repo, nothing pushed),
+  then (b) the day-one kit (BoardTransport under MicroPython in CI against
+  the model; docs/DAY_ONE.md).
 - **The repo move (D-094 5): only after the freeze and its campaign.**
   1. Tidy the frozen tree: CLAUDE.md, HANDOFF, WORKLOG, PLAN,
      KICKOFF_PROMPT, FACTORY_LOG and `.claude/` stay local and are not
