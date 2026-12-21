@@ -409,7 +409,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `microwire` | si | **masked** | silent | 14900 + 240 | 14900 + 240 (33 entries) | sigrok's annotations are the same on both copies | pass  |
 | `midi` | midi | **silent** | silent | 4878 + 128 | 4878 + 128 (19 entries) | decoded differently, no error annotation: [('midi-1', 'Normal', 'UNHANDLED DATA: 0x90 0x3c'), ('midi-1', 'Normal', 'Channel 5: pitch bend change 0x43… | fail warning/error annotations: [('midi-1', 'Normal', 'UNHANDLED DATA: 0x90 0x3c')] / uart layer: expected 90… |
 | `miller` | data | **silent** | silent | 20374 + 150 | 20374 + 150 (49 entries) | decoded differently, no error annotation: [('miller-1', 'Bitstrings', '0110 1001 0110 100'), ('miller-1', 'Bitstrings', '0')] | fail sent ['001100100', '01101001011010011011001111001010011010100111010'], sigrok read ['001100100', '011010… |
-| `mlx90614` | sda | **pending** | silent | - | - | not run yet | |
+| `mlx90614` | sda | **silent** | silent | 21020 + 480 | 21020 + 480 (37 entries) | decoded differently, no error annotation: [('i2c-1', 'Address/data', 'Data write: F2'), ('mlx90614-1', 'Temperature / K', 'Temperature: 301.80 K')] | fail sent ['Temperature: 301.16 K'], mlx90614 showed ['Temperature: 301.80 K'] |
 | `modbus` | sc | **caught** | caught (seen) | 60514 + 250 | 60514 + 250 (46 entries) | uart-1 RX data: Parity error | fail ([Ann(start=12815420.0, end=12867510.0, pd='uart-1', row='RX data', text='Parity error')], []) |
 | `morse` | key | **silent** | silent | 41786 + 1000 | 41786 + 1000 (29 entries) | decoded differently, no error annotation: [('morse-1', 'Words', 'keyee'), ('morse-1', 'Times', '0.24')] | fail 42 edges on the key line after the start; the text needs 44 (22 marks) |
 | `mrf24j40` | sdi | **silent** | silent | 13114 + 240 | 13114 + 240 (13 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '80 10 02'), ('mrf24j40-1', 'Writes', 'TX:0x0: 0x2')] | fail accesses differ at 2: sigrok read ['TX:0x0: 0x2', 'TXNCON: 0x1'], expected ['TX:0x1: 0x2', 'TXNCON: 0x1'… |
@@ -532,6 +532,7 @@ no warning.
 | T56 | `ds1307` | 19bc30e, 05:05 | 05:05 | n/a | n/a (rule 2) |
 | T57 | `arm_etmv3` | d5f262d, 05:19 | 05:19 | caught | caught (uart Frame error: the stop bit of the first branch byte) |
 | T58 | `eeprom93xx` | 48fce2d, 2026-12-21 20:56 | 20:57 | silent | silent (the second word's last bit: 0x7965 read as 0x7964, no warning) |
+| T59 | `mlx90614` | 17f018d, 2026-12-21 20:59 | 20:59 | silent | silent (low byte D2h read as F2h: 301.16 K shown as 301.80 K, no warning; the PEC is not checked) |
 | before | `swd` | be81fdf (section 5, caught); case and silent 3674a40, 04:26 | 04:26 | silent | silent (DPIDR bit 12 flipped: 0x2ba00477, `parity` 10, no error row) |
 | before | `usb_ls_device` | be81fdf (section 5); case 4f67b95, 04:28 | 04:28 | caught | caught (usb_packet `Packets: UNKNOWN`) |
 | before | `can` | be81fdf (section 5) | not run | caught | n/a: rule 2, a receiver pulls the open-drain bus low in every ACK slot (section 5) |
