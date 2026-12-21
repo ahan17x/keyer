@@ -381,7 +381,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `dsi` | dsi | **silent** | silent | 8956 + 208 | 8956 + 208 (32 entries) | decoded differently, no error annotation: [('dsi-1', 'Fields', 'Level: 0%'), ('dsi-1', 'Raw data', 'Data: 00')] | fail sent a500ff, sigrok read a5ff |
 | `edid` | - | **n/a** | n/a | - | - | SDA is open drain and the master pulls it (rule 2) |  |
 | `eeprom24xx` | - | **n/a** | n/a | - | - | SDA is open drain and the EEPROM pulls it (rule 2) |  |
-| `eeprom93xx` | so | **pending** | silent | - | - | not run yet | |
+| `eeprom93xx` | so | **silent** | silent | 13118 + 240 | 13118 + 240 (23 entries) | decoded differently, no error annotation: [('eeprom93xx-1', 'Data', 'Data: 0x7964')] | fail READ 0: sent address 0xa5 words ['0x4b65', '0x7965', '0x7239', '0x33a5'], sigrok read ('0xa5', ['0x4b65', '0x7964', '0x7239', '0x33a5']) |
 | `em4100` | data | **caught** | caught | 17732 + 256 | 17732 + 256 (53 entries) | em4100-1 Fields: Column parity 4: ERROR | fail ['the transmission from 1092 us does not end with the line going high at the end of a bit', 'no mid-bit … |
 | `em4305` | data | **masked** | caught | 66994 + 24 | 66994 + 24 (190 entries) | sigrok's annotations are the same on both copies | pass  |
 | `enc28j60` | mosi | **silent** | silent | 7814 + 60 | 7814 + 60 (70 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '5F 00'), ('enc28j60-1', 'Fields', 'Data 0x00')] | fail decoded 5 commands (bank selects aside), expected 5; first difference at 1: got [('Write Control Registe… |
@@ -529,6 +529,7 @@ no warning.
 | T55 | `pan1321` | 083183c, 04:57 | 04:57 | silent | **caught**, not as predicted: the chosen change was the start bit of the 14th character, so the receiver missed that frame and resynchronised on a data edge (`uart` Frame error twice) |
 | T56 | `ds1307` | 19bc30e, 05:05 | 05:05 | n/a | n/a (rule 2) |
 | T57 | `arm_etmv3` | d5f262d, 05:19 | 05:19 | caught | caught (uart Frame error: the stop bit of the first branch byte) |
+| T58 | `eeprom93xx` | 48fce2d, 2026-12-21 20:56 | 20:57 | silent | silent (the second word's last bit: 0x7965 read as 0x7964, no warning) |
 | before | `swd` | be81fdf (section 5, caught); case and silent 3674a40, 04:26 | 04:26 | silent | silent (DPIDR bit 12 flipped: 0x2ba00477, `parity` 10, no error row) |
 | before | `usb_ls_device` | be81fdf (section 5); case 4f67b95, 04:28 | 04:28 | caught | caught (usb_packet `Packets: UNKNOWN`) |
 | before | `can` | be81fdf (section 5) | not run | caught | n/a: rule 2, a receiver pulls the open-drain bus low in every ACK slot (section 5) |
