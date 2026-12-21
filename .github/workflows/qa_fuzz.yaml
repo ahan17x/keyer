@@ -16,6 +16,9 @@
 # - schedule: effective only once this file is on the default branch.
 name: qa_fuzz
 on:
+  push:
+    paths:
+      - '.github/workflows/qa_fuzz.yaml'   # registers the workflow; QA pushes carry [skip ci]
   workflow_dispatch:
     inputs:
       minutes:
