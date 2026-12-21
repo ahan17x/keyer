@@ -1,0 +1,11 @@
+{
+ "runs": {},
+ "static": [
+  {
+   "what": "local smoke runs, 2026-12-21",
+   "candidate": "s3b 00a4941",
+   "compared": 700000,
+   "div": "1 (H1)"
+  }
+ ]
+}

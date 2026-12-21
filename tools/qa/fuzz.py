@@ -428,9 +428,10 @@ class Watch:
     SEMANTICS leaves the result open (module docstring). Installed on one
     KeyerN instance."""
 
-    def __init__(self, m, allow=KNOWN):
+    def __init__(self, m, allow=KNOWN, mask_stale=True):
         self.m = m
         self.allow = set(allow)
+        self.mask_stale = mask_stale
         self.undefined = None          # reason, from the cycle it was noted
         self.miso_mask = [False] * len(m.hosts)
         self.mask_until = 0
@@ -451,7 +452,7 @@ class Watch:
                 stale = not th.outbox
             elif reg == R_IMEM_DATA and (t.threads[0].running or t.threads[1].running):
                 w.note("IMEM_DATA read while tile %d runs" % t.k)
-            w.miso_mask[i] = stale
+            w.miso_mask[i] = stale and w.mask_stale
             return orig_read(reg, k)
 
         def start():
@@ -510,7 +511,7 @@ def compare(run, out, stim, stop_at_first=True, trace=None):
     """Step the model on the stimulus and compare its pads with the RTL's.
     Returns a dict: cycles, compared, masked, undefined, divergence (or None)."""
     m = KN.KeyerN(n=NCORES, mem512=MEM512, tile_hosts=True)
-    w = Watch(m, run.get("allow", KNOWN))
+    w = Watch(m, run.get("allow", KNOWN), run.get("mask_stale", True))
     n = len(stim) // 3
     res = {"cycles": n, "compared": 0, "masked_miso": 0, "undefined": 0, "resets": 0,
            "undefined_why": [], "divergence": None}

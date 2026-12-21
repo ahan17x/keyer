@@ -14,7 +14,7 @@ Fuzz farm: qa_fuzz workflow, 4 shards x 4 workers; running total below
 Red team:  not started
 Coverage:  not started
 NUMBERS:   not started
-Open bugs: hardware 1 (H1, low), firmware 0
+Open bugs: hardware 2 (H1 low, S1 spec), firmware 0
 ```
 
 ## Fuzz farm: running total
@@ -35,10 +35,10 @@ after `test/qa/fuzz/build.sh test/qa/fuzz/obj`; a divergence replays with
 `python3 tools/qa/fuzz.py replay FILE.json`.
 
 <!-- fuzz-total -->
-| Runs (workflow) | Candidate (src tree) | Compared cycles | Divergences |
+| Runs | Candidate (src/ tree) | Compared cycles | Divergences |
 |---|---|---|---|
-| local smoke test, 2026-12-21 | s3b 00a4941 | 0.7 M | 1 (H1) |
-| **total** | | **0.7 M** | |
+| local smoke runs, 2026-12-21 | s3b 00a4941 | 0.7 M | 1 (H1) |
+| **total** | | **700,000 cycles** | |
 <!-- /fuzz-total -->
 
 Masked or not compared (SEMANTICS leaves the result open): MISO while a
@@ -58,6 +58,7 @@ silent.
 | # | Found | What | Failing test | Severity | Smallest fix |
 |---|---|---|---|---|---|
 | H1 | 2026-12-21, fuzz farm (smoke run, seed 1) | IRQEN takes effect one cycle early. SEMANTICS 10.2: a written byte's side effect "is registered at the end of e + 4". `keyer_host.v:288` (and `keyer_s0_host.v:267`) write `irq_en <= rx_byte` at the end of e + 3, in the cycle the byte completes, where every other register goes through a pulse asserted in e + 4. So `uo[1]` rises one cycle before the spec says, after a write of IRQEN. The cocotb lockstep cannot see it: since BUGS 100, `Lockstep.sync_irq_en` copies the RTL's `irq_en` into the model every cycle. Reproducer: reset, then one write of IRQEN = 0x9A to tile 0 (inbox 0 empty, bit 4): RTL `uo[1]` = 1 in chip cycle 132, model from 133. | `python3 tools/qa/fuzz.py replay test/qa/repro/h1_irqen_e3.json` (exit 1) | low | Spec, not RTL: the 256-word tile must stay keyer-s0's tile exactly (19), and keyer-s0 has the same line, so state in SEMANTICS 10.3 that IRQEN lands at the end of e + 3 (both tile kinds), and move the model's `TileHost` (and the 0.6.1 fixture's, through `keyersim_s0.TileHost256`) to it. Then drop `irqen_e3` from `KNOWN` in `tools/qa/fuzz.py`. |
+| S1 | 2026-12-21, while setting up the farm's masks (Q-004) | The stale head of an empty outbox is not defined. SEMANTICS 8: a host outbox read of an empty outbox "return[s] the stale head", and "before the first push to an outbox the stale head is unspecified", which reads as if it were specified after one; 10.4 says "stale head and no pop when empty". Nothing says which byte that is. The RTL (`keyer_fifo.v`: `rd_data = mem[rd_ptr]`) gives the slot the next push will write, i.e. the byte pushed 16 pushes earlier, or a never-written slot; the model's `TileHost` gives the last byte popped (its docstring calls this its own choice, and the cocotb lockstep never compares a tile's MISO). Reproducer: a thread pushes 0x10..0x1F (every slot written), the host reads 17 bytes of OUTBOX0: RTL 0x10, model 0x1F for the 17th. | `python3 tools/qa/fuzz.py replay test/qa/repro/q004_stale_head.json` (exit 1; the farm masks this byte) | spec (a host that reads past LEVELS gets a byte nobody defined; no shipped firmware or tool does) | Say in SEMANTICS 8 that the byte a read of an empty outbox returns is unspecified (always, not only before the first push), and keep the farm's mask; or define it as the FIFO slot at the read pointer (the RTL) and move the model to it. |
 
 ## Bugs for the firmware session
 
