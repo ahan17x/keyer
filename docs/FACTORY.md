@@ -470,7 +470,15 @@ header changes; no other judges, no fw/) and the work folder.
 
 ## Questions for Ahan
 
-Open: none.
+Open (2026-12-21):
+
+1. **CAN and Bosch's licence.** The OpenCores CAN core's header (FACTS_PROTOCOLS
+   OC9) says that implementing that core on silicon needs a CAN protocol
+   licence from Bosch. Keyer has CAN as firmware (`fw/can.s`, D-064), not as
+   a CAN block in silicon, and it is in the entry today. This is the header's
+   statement, not a primary source; for HDCP (F-013 2) the specification
+   itself asked for a licence. Default if you say nothing: CAN stays as it is,
+   the write-up says "CAN in firmware" and makes no claim about licensing.
 
 Answered 2026-12-21 (F-013 in FACTORY_LOG.md):
 1. SD Association terms: the default stands. Ncr, Nrc and Ncc stay
