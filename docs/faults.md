@@ -184,6 +184,7 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 | `microwire` | `si` | si uo7 | silent | commands; no check |
 | `midi` | `midi` | midi uo5 | silent | no check; the message shown changes |
 | `miller` | `data` | data uo5 | silent | Miller code, no check |
+| `mlx90614` | `sda` | sda uio5 OD | silent | the judge's `rtl_case()` has no device (every byte NACKed), so only Keyer pulls SDA (rule 2 in scope); rule 3's change, located on a clean single-core run with the decoder not consulted, is bit 5 of the low data byte after Sr (D2h becomes F2h; the flip ends 2 cycles after SCL falls, so no START or STOP); the decoder does not check the PEC |
 | `modbus` | `sc` | sc uo5 | caught (seen before this file: not a prediction) | CRC-16 (and the UART's parity bit), which the decoders verify |
 | `morse` | `key` | key uo5 | silent | a dot, dash or gap changes; no check |
 | `mrf24j40` | `sdi` | sdi uo6 | silent | register traffic; no check |
@@ -408,6 +409,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `microwire` | si | **masked** | silent | 14900 + 240 | 14900 + 240 (33 entries) | sigrok's annotations are the same on both copies | pass  |
 | `midi` | midi | **silent** | silent | 4878 + 128 | 4878 + 128 (19 entries) | decoded differently, no error annotation: [('midi-1', 'Normal', 'UNHANDLED DATA: 0x90 0x3c'), ('midi-1', 'Normal', 'Channel 5: pitch bend change 0x43… | fail warning/error annotations: [('midi-1', 'Normal', 'UNHANDLED DATA: 0x90 0x3c')] / uart layer: expected 90… |
 | `miller` | data | **silent** | silent | 20374 + 150 | 20374 + 150 (49 entries) | decoded differently, no error annotation: [('miller-1', 'Bitstrings', '0110 1001 0110 100'), ('miller-1', 'Bitstrings', '0')] | fail sent ['001100100', '01101001011010011011001111001010011010100111010'], sigrok read ['001100100', '011010… |
+| `mlx90614` | sda | **pending** | silent | - | - | not run yet | |
 | `modbus` | sc | **caught** | caught (seen) | 60514 + 250 | 60514 + 250 (46 entries) | uart-1 RX data: Parity error | fail ([Ann(start=12815420.0, end=12867510.0, pd='uart-1', row='RX data', text='Parity error')], []) |
 | `morse` | key | **silent** | silent | 41786 + 1000 | 41786 + 1000 (29 entries) | decoded differently, no error annotation: [('morse-1', 'Words', 'keyee'), ('morse-1', 'Times', '0.24')] | fail 42 edges on the key line after the start; the text needs 44 (22 marks) |
 | `mrf24j40` | sdi | **silent** | silent | 13114 + 240 | 13114 + 240 (13 entries) | decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '80 10 02'), ('mrf24j40-1', 'Writes', 'TX:0x0: 0x2')] | fail accesses differ at 2: sigrok read ['TX:0x0: 0x2', 'TXNCON: 0x1'], expected ['TX:0x1: 0x2', 'TXNCON: 0x1'… |
