@@ -361,7 +361,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `adns5020` | sdio | **masked** | silent | 7380 + 240 | 7380 + 240 (13 entries) | sigrok's annotations are the same on both copies | pass  |
 | `adxl345` | miso | **silent** | silent | 20410 + 234 | 20410 + 234 (24 entries) | decoded differently, no error annotation: [('spi-1', 'MISO transfers', '00 4B 64 79 65 72 21'), ('adxl345-1', 'Data', 'X: 0x644B')] | fail transaction 2: sent {'op': 'READ', 'mb': True, 'addr': 50, 'regs': ['DATAX0', 'DATAX1', 'DATAY0', 'DATAY… |
 | `am230x` | sda | **silent** | caught | 7468 + 54 | 7468 + 54 (58 entries) | decoded differently, no error annotation: [('am230x-1', 'Results', 'Humidity: 50.0 %'), ('am230x-1', 'Bytes', 'Byte: 0xf4')] | fail sigrok read [(b'\x01', None, None, False, False)], expected [(b'\x01\xf4\x80-\xa2', 'Humidity: 50.0 %', … |
-| `amulet_ascii` | din | **pending** | silent | - | - | not run yet | |
+| `amulet_ascii` | din | **silent** | silent | 17826 + 520 | 17826 + 520 (33 entries) | decoded differently, no error annotation: [('amulet_ascii-1', 'Bits', '¤'), ('amulet_ascii-1', 'Fields', 'Value: ¤i')] | fail uart DIN: sent d73132486900, sigrok read d73132a46900 |
 | `arm_etmv3` | swo | **caught** | caught | 47946 + 520 | 47946 + 520 (49 entries) | uart-1 RX warnings: Frame error | fail warning or error annotations: [Ann(start=799084.0, end=807767.0, pd='uart-1', row='RX warnings', text='F… |
 | `arm_itm` | swo | **silent** | silent | 26344 + 104 | 26344 + 104 (23 entries) | decoded differently, no error annotation: [('arm_itm-1', 'DWT watchpoints', 'Watchpoint 0: Read data 0xef'), ('uart-1', 'RX data', '85')] | fail sent ['1: "Keyer"', '1: 0xbeef'], sigrok read ['Watchpoint 0: Read data 0xef'] |
 | `arm_tpiu` | swo | **caught** | silent | 26796 + 260 | 26796 + 260 (47 entries) | uart-1 RX warnings: Frame error | fail ['uart-1 RX warnings: Frame error', 'uart-1 RX warnings: Frame error', "sent ['05:4b', '05:65', '22:79',… |
@@ -535,6 +535,7 @@ no warning.
 | T57 | `arm_etmv3` | d5f262d, 05:19 | 05:19 | caught | caught (uart Frame error: the stop bit of the first branch byte) |
 | T58 | `eeprom93xx` | 48fce2d, 2026-12-21 20:56 | 20:57 | silent | silent (the second word's last bit: 0x7965 read as 0x7964, no warning) |
 | T59 | `mlx90614` | 17f018d, 2026-12-21 20:59 | 20:59 | silent | silent (low byte D2h read as F2h: 301.16 K shown as 301.80 K, no warning; the PEC is not checked) |
+| T60 | `amulet_ascii` | a823830, 2026-12-21 21:26 | 21:27 | silent | silent (the start bit of 'H': read as A4h, `Value: ¤i`, no warning) |
 | before | `swd` | be81fdf (section 5, caught); case and silent 3674a40, 04:26 | 04:26 | silent | silent (DPIDR bit 12 flipped: 0x2ba00477, `parity` 10, no error row) |
 | before | `usb_ls_device` | be81fdf (section 5); case 4f67b95, 04:28 | 04:28 | caught | caught (usb_packet `Packets: UNKNOWN`) |
 | before | `can` | be81fdf (section 5) | not run | caught | n/a: rule 2, a receiver pulls the open-drain bus low in every ACK slot (section 5) |
