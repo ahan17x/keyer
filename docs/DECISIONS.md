@@ -2763,3 +2763,39 @@ for H1 (it would break the 256-word tile's identity with keyer-s0 and need
 a new hardening run for no user-visible gain); defining S1 as the RTL's
 read-pointer slot (the model would have to copy an implementation detail
 of `keyer_fifo.v`, and the byte has no use).
+
+## D-097 2026-12-21 Claude, under D-095 2 and D-071 (unattended: default taken, put to Ahan): QA's H2, H3, S3, S4, S5 settled in the spec (SEMANTICS 0.12.2)
+
+QA's list as of `origin/qa` dff9348 (2026-12-21 22:13 UTC), before the
+12-25 cutoff. In every item the two tile kinds behave the same, and the
+256-word tile must stay keyer-s0's tile exactly (section 19, D-085), so
+the spec states what the chip does and the model follows:
+
+1. **H2 (low):** a read's byte index saturates at 255 (both hosts'
+   `byte_idx`), where 10.4 said the pattern repeats for ever. 10.4 says so.
+2. **H3 (medium):** a host PC write that lands in the cycle the other
+   thread commits `START` gives one slot that evaluates the old PC's word
+   with the written PC (the word for that slot is fetched during the START
+   cycle, 2.1). Section 9 and 10.3 state it, and that a host should write a
+   thread's PC only while no running thread can START it. **Put to Ahan
+   (Questions 5)** with this default. The alternative, QA's one-mux RTL
+   fix in tile 0 only, would need a new hardening run before the freeze, a
+   new lineage constraint (section 17: tile 0 would differ from 0.6.1 in
+   that race) and would make tile 0 behave unlike tiles 1 and 2; no
+   shipped host tool or firmware writes a PC while another thread can
+   START its thread.
+3. **S3 (spec):** an unselected tile reads pin 10 (CS_n) as `cs_k` = 1;
+   16.1's second bullet said "the actual pad level" of pins 8-15.
+4. **S4 (spec):** an IMEM_DATA word is read once, at e + 4 of the command
+   byte or of the previous word's high byte, both bytes from that read;
+   10.2's per-byte sampling does not apply. (The chip never returns a torn
+   word.)
+5. **S5 (spec):** CAP_CFG is written when byte 1 completes; a write that
+   ends after byte 0 changes nothing (as 0.6.1 does, which section 17
+   relies on).
+
+No `src/` change. The golden model moves for H2, H3 and S4 (golden-model
+subagent, qafix-model), and QA's replays and red-team tests are the
+regression checks. Rejected: RTL changes for any of the five (each would
+break the 256-word tile's identity with keyer-s0 or need a new hardening
+run for behaviour no documented use reaches).
