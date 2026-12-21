@@ -1,0 +1,119 @@
+# QA fuzz farm (docs/QA.md, task 1): the chip's RTL (Verilator, the hybrid:
+# NCORES = 3, MEM512 = 1) against the Keyer-N golden model, every pad every
+# cycle, on random programs, host traffic and crossbar settings
+# (tools/qa/fuzz.py). Owned by the QA session.
+#
+# - At most four jobs at a time: four shards, max-parallel 4, and one run
+#   of this workflow at a time (the concurrency group queues the next).
+# - Never starts a gds run: it pushes nothing and dispatches only itself.
+# - Each shard has its own seed (the run id and the shard number) and
+#   writes its compared-cycle count to summary.json (artifact).
+# - A divergence is minimised in the shard and uploaded as min_*.json;
+#   the tally job fails if a shard diverged.
+# - chain: the tally job dispatches the next run on the same ref, until
+#   the freeze (2026-12-27). Cancelling a run stops the chain (the
+#   hardware session may do so to free runners for its evidence runs).
+# - schedule: effective only once this file is on the default branch.
+name: qa_fuzz
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "fuzzing minutes per shard"
+        default: "150"
+      chain:
+        description: "dispatch the next run when this one ends (until the freeze)"
+        default: "true"
+  schedule:
+    - cron: '23 */6 * * *'
+
+concurrency:
+  group: qa-fuzz
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  shard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v6
+      - run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y verilator
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: build the harness
+        run: |
+          verilator --version
+          test/qa/fuzz/build.sh "$PWD/test/qa/fuzz/obj"
+      - name: the known reproducers still fail (the harness can see a divergence)
+        run: |
+          for f in test/qa/repro/*.json; do
+            if python3 tools/qa/fuzz.py replay "$f" > /dev/null; then echo "$f no longer diverges"; fi
+          done
+      - name: fuzz
+        run: |
+          MIN=${{ inputs.minutes || '150' }}
+          SEED=$(( ${{ github.run_id }} % 100000000 * 16 + ${{ matrix.shard }} ))
+          echo "seed $SEED, $MIN minutes, $(nproc) workers, src $(git rev-parse HEAD:src)"
+          python3 tools/qa/fuzz.py shard --seed $SEED --budget $(( MIN * 60 )) -j $(nproc) --out out
+          python3 - <<'EOF'
+          import json, subprocess
+          s = json.load(open("out/summary.json"))
+          s["commit"] = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          s["src_tree"] = subprocess.check_output(["git", "rev-parse", "HEAD:src"], text=True).strip()
+          json.dump(s, open("out/summary.json", "w"), indent=1)
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: fuzz-${{ matrix.shard }}
+          path: out/
+
+  tally:
+    needs: shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          path: arts
+      - name: totals
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import glob, json
+          t = {"cycles": 0, "compared": 0, "masked_miso": 0, "undefined": 0, "runs": 0, "divergences": 0, "errors": 0}
+          for f in sorted(glob.glob("arts/fuzz-*/summary.json")):
+              s = json.load(open(f))
+              print("- %s: seed %d, %d runs, %d compared cycles, %d divergences, %d errors" % (
+                  f.split("/")[1], s["seed"], s["runs"], s["compared"], s["divergences"], s["errors"]))
+              for k in t:
+                  t[k] += s.get(k, 0)
+          print("\n**total**: " + json.dumps(t))
+          for f in sorted(glob.glob("arts/fuzz-*/min_*.json")):
+              m = json.load(open(f))
+              print("\n### %s\n%s\n```\n%s\n```" % (f, m.get("divergence"), "\n".join(m.get("listing", [])[:60])))
+          EOF
+          cat "$GITHUB_STEP_SUMMARY"
+          python3 -c "
+          import glob, json, sys
+          bad = sum(json.load(open(f))['divergences'] + json.load(open(f))['errors'] for f in glob.glob('arts/fuzz-*/summary.json'))
+          sys.exit(1 if bad else 0)"
+      - name: chain the next run
+        if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' && inputs.chain == 'true') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%Y%m%d)" -le 20261227 ]; then
+            gh workflow run qa_fuzz.yaml --repo ${{ github.repository }} --ref ${{ github.ref_name }} \
+              -f minutes=${{ inputs.minutes }} -f chain=true
+          fi

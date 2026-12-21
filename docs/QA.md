@@ -1,0 +1,95 @@
+# QA: status and bug lists
+
+Owned by the QA session (branch `qa`, cut from the hardware session's
+candidate). The hardware session reads "Bugs for the hardware session",
+the firmware session "Bugs for the firmware session". Decisions and the
+worklog are in `docs/QA_LOG.md`. Nothing here edits `src/` or `fw/`.
+
+## Status
+
+```
+Candidate: s3b at 00a4941 (stage 3b, 10BASE-T rx); qa cut from it 2026-12-21
+Freeze:    2026-12-27 (this brief); bugs reported by 2026-12-25 23:59 UTC are fixed
+Fuzz farm: qa_fuzz workflow, 4 shards x 4 workers; running total below
+Red team:  not started
+Coverage:  not started
+NUMBERS:   not started
+Open bugs: hardware 1 (H1, low), firmware 0
+```
+
+## Fuzz farm: running total
+
+The chip's RTL (Verilator build of `tt_um_ahan17x_keyer`, NCORES = 3,
+MEM512 = 1, the hybrid) against `tools/keyersim_n.KeyerN(n=3, mem512=1)`
+with the model's own pin-level host interfaces, compared on every pad
+(`uo_out`, `uio_out`, `uio_oe`) in every cycle from cycle 0 of every
+reset. Random programs on all three tiles (random encodable instructions
+and raw words), random host traffic (every tile and front-end register,
+CORESEL including 0 and several tiles, OWN, PASS, LOOP, program loads and
+read-backs, FIFOs, capture and replay, soft and hard resets, half-periods
+4 to 12), random input noise on ui[7:3] and the uio pads; half the runs
+start from random flop and memory contents (Verilator
+`+verilator+rand+reset+2`) and write every memory word first.
+Command: `python3 tools/qa/fuzz.py shard --seed S --budget SECONDS --out DIR`
+after `test/qa/fuzz/build.sh test/qa/fuzz/obj`; a divergence replays with
+`python3 tools/qa/fuzz.py replay FILE.json`.
+
+<!-- fuzz-total -->
+| Runs (workflow) | Candidate (src tree) | Compared cycles | Divergences |
+|---|---|---|---|
+| local smoke test, 2026-12-21 | s3b 00a4941 | 0.7 M | 1 (H1) |
+| **total** | | **0.7 M** | |
+<!-- /fuzz-total -->
+
+Masked or not compared (SEMANTICS leaves the result open): MISO while a
+byte sampled from an empty outbox is shifted out (8, the stale head; see
+Q-004 in QA_LOG), and everything from a capture or replay configuration
+write while that engine is active to the next hard reset (14). The counts
+are in each shard's `summary.json` (`masked_miso`, `undefined`).
+
+## Bugs for the hardware session
+
+Severity: **high** the fabricated chip misbehaves in documented use;
+**medium** it misbehaves in a use the spec allows but no shipped firmware
+or host tool makes; **low** the RTL and the spec disagree where no
+documented use can tell; **spec** the spec contradicts itself or is
+silent.
+
+| # | Found | What | Failing test | Severity | Smallest fix |
+|---|---|---|---|---|---|
+| H1 | 2026-12-21, fuzz farm (smoke run, seed 1) | IRQEN takes effect one cycle early. SEMANTICS 10.2: a written byte's side effect "is registered at the end of e + 4". `keyer_host.v:288` (and `keyer_s0_host.v:267`) write `irq_en <= rx_byte` at the end of e + 3, in the cycle the byte completes, where every other register goes through a pulse asserted in e + 4. So `uo[1]` rises one cycle before the spec says, after a write of IRQEN. The cocotb lockstep cannot see it: since BUGS 100, `Lockstep.sync_irq_en` copies the RTL's `irq_en` into the model every cycle. Reproducer: reset, then one write of IRQEN = 0x9A to tile 0 (inbox 0 empty, bit 4): RTL `uo[1]` = 1 in chip cycle 132, model from 133. | `python3 tools/qa/fuzz.py replay test/qa/repro/h1_irqen_e3.json` (exit 1) | low | Spec, not RTL: the 256-word tile must stay keyer-s0's tile exactly (19), and keyer-s0 has the same line, so state in SEMANTICS 10.3 that IRQEN lands at the end of e + 3 (both tile kinds), and move the model's `TileHost` (and the 0.6.1 fixture's, through `keyersim_s0.TileHost256`) to it. Then drop `irqen_e3` from `KNOWN` in `tools/qa/fuzz.py`. |
+
+## Bugs for the firmware session
+
+| # | Found | What | Failing test | Severity | Smallest fix |
+|---|---|---|---|---|---|
+
+## Questions for Ahan
+
+Each has the default this session proceeds on.
+
+1. **Freeze date.** This brief says the chip freezes on 2026-12-27; the
+   hardware session's HANDOFF says RTL freeze 2027-01-03 (D-091). Default:
+   QA works to 2026-12-27 and reports chip bugs by 2026-12-25 23:59 UTC.
+2. **Schedule trigger.** A `schedule:` trigger only fires from the default
+   branch, and `qa_fuzz.yaml` lives on `qa`. Default: the farm keeps
+   itself going by dispatching its next run at the end of each run (until
+   the freeze), and `qa_fuzz.yaml` does not go to master unless you say
+   so.
+3. **Pushes of `qa`.** Every workflow with a bare `push:` trigger (check,
+   test, docs, sigrok, protocols) would run on each push of `qa`, check
+   for about four hours. Default: the head commit of every push of `qa`
+   carries `[skip ci]`, so a push starts nothing; QA's own workflows are
+   dispatched by hand.
+
+## Red team
+
+One fresh subagent at a time, given only SEMANTICS, isa.md and the RTL.
+A finding counts only with a test that fails on the current tree.
+
+| # | Date | Target | Result |
+|---|---|---|---|
+
+## Coverage
+
+Not started.
