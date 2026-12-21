@@ -425,6 +425,66 @@ def test_irqsrc_and_uo1():
     assert run(h.read(IRQSRC, 3)) == [0b11, 0, 0]  # "then 0"
 
 
+@pytest.mark.parametrize("mem512, words", [(0b11, 512), (0b01, 256)])
+def test_irqen_registered_at_e_plus_3(mem512, words):
+    # 10.2 (0.12.1, D-096): "Let e be the cycle of the pad rising edge of
+    # the eighth SCK pulse of a byte. [...] the register's side effect is
+    # [...] registered at the end of e + 4, so it is observable from cycle
+    # e + 5; the one exception is IRQEN, registered at the end of e + 3 and
+    # so observable (at uo[1]) from cycle e + 4." 10.3: "both tile kinds do
+    # this (section 19)". Tile 1 is selected (16.2), 512 or 256 words.
+    m = KeyerN(2, mem512=mem512)
+    assert m.tiles[1].mem_words == words
+    spi = Spi(m)
+    spi.steps(8)
+    spi.write(CORESEL, [0b10])                      # sel = tile 1 at CS_n high (16.2)
+    spi.steps(8)
+    assert m.sel == 0b10
+
+    def irq(c):                                     # uo[1] during cycle c (11, 16.2: OR of the tiles)
+        return [(p[0] >> 1) & 1 for cc, p in spi.trace if cc == c][0]
+
+    # 11: 0x9A enables bits 1, 3, 4, 7: outbox 1 non-empty, halted[1],
+    # inbox 0 empty, replay done. 3.1: after reset every FIFO is empty and
+    # halted, rep_done are 0, so only bit 4 (inbox 0 empty) is true.
+    spi.write(0x0C, [0x9A])
+    e = spi.rise8[1]                                # byte 0 is the command
+    spi.steps(4)
+    assert all(irq(c) == 0 for c in range(e - 20, e + 4)), [irq(c) for c in range(e, e + 6)]
+    assert all(irq(c) == 1 for c in range(e + 4, m.cycle)), [irq(c) for c in range(e, e + 6)]
+    assert m.tiles[1].irq_en == 0x9A and m.tiles[0].irq_en == 0
+    assert spi.read(0x0C, 1) == [0x9A]              # 10.4: IRQEN reads the mask
+
+    # Control, every other register keeps e + 4: an INBOX0 byte is pushed
+    # at the end of e + 4 (8, 10.3), so inbox 0 empty (bit 4, the only true
+    # condition) holds through e + 4 and uo[1] falls from e + 5 (11:
+    # combinational from registered state).
+    spi.write(0x06, [0x55])
+    e = spi.rise8[1]
+    spi.steps(4)
+    assert all(irq(c) == 1 for c in range(e - 20, e + 5)), [irq(c) for c in range(e, e + 7)]
+    assert all(irq(c) == 0 for c in range(e + 5, m.cycle)), [irq(c) for c in range(e, e + 7)]
+    assert list(m.tiles[1].threads[0].inbox) == [0x55]
+
+    # The same with CTRL (10.3, 11 bit 2 halted[0]): tile 1 runs a HALT
+    # from word 0; IRQEN 0x04. CTRL lands at the end of e + 4, thread 0
+    # runs from e + 5 and halts in its first even slot c >= e + 5 (2.1),
+    # so halted[0] and uo[1] are 1 from that slot + 1.
+    halt, _ = asm("halt\n")
+    spi.write(0x04, [0, 0])                         # IMEM_ADDR 0
+    spi.write(0x05, [halt[0] & 0xFF, halt[0] >> 8])
+    spi.write(0x0C, [0x04])
+    spi.steps(4)
+    assert irq(m.cycle - 1) == 0
+    spi.write(0x00, [0x01])                         # CTRL: run thread 0
+    e = spi.rise8[1]
+    s = e + 5 if (e + 5) % 2 == 0 else e + 6        # thread 0's first slot (2.1)
+    spi.steps(4)
+    assert all(irq(c) == 0 for c in range(e, s + 1))
+    assert all(irq(c) == 1 for c in range(s + 1, m.cycle))
+    assert m.tiles[1].threads[0].halted
+
+
 # ---------------------------------------------------------------- MCID and MISO (16.2, 10.1)
 
 @pytest.mark.parametrize("n", [1, 2, 5, 8])

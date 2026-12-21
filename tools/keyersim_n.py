@@ -144,7 +144,8 @@ class SpiPort:
     """The pin-level timing every host interface shares (10.1, 10.2):
     SCK, MOSI and CS_n pass two flops, so an edge on the pad in cycle e is
     acted on in cycle e + 2; a written byte's effect is asserted during
-    e + 4 (e = the eighth rising SCK edge of the byte) and lands at its end;
+    e + 4 (e = the eighth rising SCK edge of the byte) and lands at its end
+    (a tile's IRQEN at the end of e + 3 instead: IrqenAtByteEnd, 10.3);
     read byte k is sampled from the state during the cycle that acts on the
     first falling SCK edge after the last rising edge of the previous byte,
     and MISO carries its MSB from the following cycle, shifting one bit per
@@ -336,10 +337,36 @@ class FrontEnd(SpiPort):
             self.loop[k] = byte & M8
 
 
-class TileHost(SpiPort):
+class IrqenAtByteEnd:
+    """The one exception to 10.2's e + 4 (SEMANTICS 0.12.1, DECISIONS D-096,
+    BUGS 132): an IRQEN write is registered at the end of e + 3, the cycle
+    its byte completes, so the IRQ at uo[1] (section 11, combinational from
+    registered state) reflects the new mask from e + 4. Every other tile
+    register, and every front-end register (16.2), keeps e + 4.
+
+    A mixin for a tile's host interface, placed before an SpiPort subclass
+    in the bases: after SpiPort.act(c) has scheduled a byte for c + 2 (c =
+    e + 2, the cycle that acts on the eighth rising edge), an IRQEN write is
+    moved to c + 1, so its write_byte() runs in land() at the end of e + 3.
+    It is a mixin, and not a change to SpiPort, so the same lines serve
+    both tile kinds of section 19: TileHost below and
+    keyersim_s0.TileHost256, whose base is keyer-s0's TileHost in the
+    tools/legacy/ fixture (a copy of the tagged file that stays unedited;
+    its SpiPort schedules writes exactly as this file's does). 10.3 says
+    both tile kinds register IRQEN at e + 3."""
+
+    def act(self, c):
+        super().act(c)
+        self.sched = [(c + 1,) + x[1:] if x[0] == c + 2 and x[1] == "w" and x[2] == R_IRQEN else x
+                      for x in self.sched]
+
+
+class TileHost(IrqenAtByteEnd, SpiPort):
     """A tile's host interface, sections 10.1 to 10.4, for runs without the
     RTL. Effects go through the tile's host_* methods, which already define
-    when they land and what they observe (keyersim docstring).
+    when they land and what they observe (keyersim docstring). Writes land
+    at the end of e + 4 (10.2), except IRQEN at the end of e + 3
+    (IrqenAtByteEnd, 10.3).
 
     Where section 10 leaves the cycle open, this model chooses (the lockstep
     harness does not use this class, so none of it is compared with the
@@ -354,7 +381,10 @@ class TileHost(SpiPort):
       lands. CAP_BUF, REP_BUF, PC0/PC1 and IMEM_ADDR: each data byte acts
       as it lands, as the byte rules of 10.3 say (byte 0 also clears bit 8,
       a later byte sets it).
-    - OUTBOX read of an empty outbox returns the last byte popped.
+    - OUTBOX read of an empty outbox returns the last byte popped (0 if
+      none since reset). Sections 8 and 10.4 leave the byte unspecified,
+      always (DECISIONS D-091 2, D-096); this is only the model's pick, and
+      no test may compare it with the RTL.
     - Reading past the listed bytes repeats the listed pattern (10.4: the
       byte index modulo the pattern's period; 4 for CAP_BUF, REP_BUF and
       CR_COUNT, whose fourth byte is 0)."""

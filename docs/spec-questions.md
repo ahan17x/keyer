@@ -1082,3 +1082,33 @@ no model change: `keyersim_n.TileHost` returns 0 for a read of an empty
 outbox that was never popped (`last_pop` is reset with the host
 interface), one of the values "unspecified" allows; the `Machine` API's
 `host_outbox_pop` returns `None` for an empty outbox and has no stale head.
+
+## 2026-12-21 (golden model, SEMANTICS 0.12.1, D-096)
+
+### Q49. Section 19's "as they read at that tag" and the IRQEN exception
+
+10.3 (0.12.1) says IRQEN is registered at the end of e + 3 and that "both
+tile kinds do this (section 19)". Section 19's bullet for the 256-word
+tile says "Sections 1 to 15 apply as they read at that tag", and at
+`keyer-s0` 10.2 put every write, IRQEN included, at the end of e + 4
+(`git show keyer-s0:docs/SEMANTICS.md`, lines 393-394, 413). The same
+bullet also says the tile's outputs equal keyer-s0's tile's "at every
+pin, in every cycle", which D-096 says the RTL does with e + 3. The two
+sentences of 19 now point different ways at `uo[1]`, one cycle after an
+IRQEN write.
+
+**Chosen in the model:** e + 3 for both kinds (10.3 and D-096 are explicit
+and later; the hardware is one register enable, already built that way).
+`keyersim_n.IrqenAtByteEnd` is a base of both `keyersim_n.TileHost` and
+`keyersim_s0.TileHost256`; the 0.6.1 fixtures in `tools/legacy/` stay
+byte copies, and `tools/test_xbar_v2.py` puts the same mixin in front of
+its fixture's `TileHost` when it uses that chip as the reference of 18.4
+and 18.5. **Proposed wording**, in 19's 256-word bullet list: "- IRQEN is
+registered at the end of e + 3 (10.3, D-096), as keyer-s0's tile always
+did; keyer-s0's 10.2 said e + 4."
+
+`tools/test_lineage.py` and `test_a_256_word_tile_is_keyer_s0_s_tile` in
+`tools/test_keyersim_hybrid.py` still compare against the unpatched
+fixtures; neither sends an IRQEN write today, so they pass, but a future
+IRQEN write in their sequences would show the fixture's old e + 4 as a
+one-cycle difference at `uo[1]`, not a model bug.

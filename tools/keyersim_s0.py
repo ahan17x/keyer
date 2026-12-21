@@ -10,7 +10,7 @@ repo keeps keyer-s0's models unchanged as fixtures: tools/legacy/
 keyersim_v061.py (the tile, `git show keyer-s0:tools/keyersim.py`) and
 tools/legacy/keyersim_n_v061.py (its Keyer-N, with the tile's pin-level
 host interface `TileHost`). This module loads them beside the current
-models and adds the two things section 19 needs that the fixtures, as
+models and adds the three things section 19 needs that the fixtures, as
 loaded by the current tree, do not give:
 
 1. **ISA version 3.** The fixtures import the shared encoding table
@@ -29,6 +29,12 @@ loaded by the current tree, do not give:
    fixture's TileHost instead updates each half as its byte lands, a model
    choice it documents (Q26 (c)) that keyer-s0's RTL does not make.
    `TileHost256` is that TileHost with these three writes as Q17 says.
+3. **IRQEN registered at the end of e + 3** (SEMANTICS 0.12.1 10.2, 10.3,
+   DECISIONS D-096, BUGS 132: both tile kinds do it). The fixture's
+   TileHost lands it at e + 4, like every other write. `TileHost256` takes
+   the current model's `keyersim_n.IrqenAtByteEnd` as its first base, the
+   same lines that give the 512-word TileHost this timing; the fixture is
+   not edited (it is a copy of the tagged file).
 
 Everything else is the fixtures' code, unchanged: `Tile256` is the
 fixture's Keyer-N tile (keyersim_v061.Machine with its uio input from the
@@ -48,6 +54,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LEGACY = os.path.join(HERE, "legacy")
 sys.path.insert(0, HERE)
 import keyer_isa  # noqa: E402
+import keyersim_n as _kn  # noqa: E402  (the current Keyer-N model, before load() swaps any name)
 
 ISA_VERSION = 3                # keyer-s0's (SEMANTICS 17.3, 19)
 MEM_WORDS = 256
@@ -105,13 +112,15 @@ class Tile256(_simn.Tile):
     mem_words = MEM_WORDS
 
 
-class TileHost256(_simn.TileHost):
+class TileHost256(_kn.IrqenAtByteEnd, _simn.TileHost):
     """keyer-s0's tile host interface (sections 10.1 to 10.4 at 0.6.1): the
     fixture's TileHost, with CAP_CFG, CAP_BUF and REP_BUF written once, with
     {byte 1, byte 0}, at the end of e + 4 of byte 1 (Q17, section 19). A
     transaction that ends after byte 0 changes nothing; bytes 2 and up are
     ignored. Byte 0 is held until byte 1 in `held` (cleared when a
-    transaction starts; one transaction addresses one register)."""
+    transaction starts; one transaction addresses one register). IRQEN is
+    registered at the end of e + 3 (10.3, D-096), by the mixin
+    keyersim_n.IrqenAtByteEnd, as in the 512-word TileHost."""
 
     _PAIRS = {_simn.R_CAP_CFG: "host_cap_cfg", _simn.R_CAP_BUF: "host_cap_buf",
               _simn.R_REP_BUF: "host_rep_buf"}
