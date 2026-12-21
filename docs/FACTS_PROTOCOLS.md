@@ -4684,6 +4684,47 @@ Choice, not a fact: the judge applies the 2.5 V to 4.5 V columns of SKT58.2
 (a 3.3 V system) for TPD and TCZ, the looser of the published limits;
 the 4.5 V and ST figures (TPD 200 ns, TCZ 100 ns) are not used.
 
+## Tier 2 order T59: `mlx90614` (Melexis MLX90614 over i2c)
+
+Fetched with curl on 2026-12-18 into `fetch/` (the PDFs, with `pdftotext
+-layout` copies beside them). The decoder sources are the pinned files in
+`~/.cache/keyer-sigrok/71f4514/`, read the same day.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT59.1 | Melexis MLX90614 datasheet, "Datasheet Rev 021 - 02-Jun-2026", 58 pages | https://www.melexis.com/-/media/files/documents/datasheets/mlx90614-datasheet-melexis.pdf | 5baade0b66aac94e | fetched 2026-12-18 |
+| SKT59.2 | System Management Bus (SMBus) Specification Version 3.1, 19 Mar 2018 | http://smbus.org/specs/SMBus_3_1_20180319.pdf | ae22a791184fdd64 | fetched 2026-12-18 |
+| SKT59.3 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021 | https://www.nxp.com/docs/en/user-guide/UM10204.pdf | dc91f00f65584e06 | fetched 2026-12-18 |
+| SKT59.4 | sigrok decoder `mlx90614/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/mlx90614/pd.py | 324bbedfaf45466f | read 2026-12-18 (pinned copy) |
+| SKT59.5 | sigrok decoder `i2c/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/i2c/pd.py | b6899137fb5b5054 | read 2026-12-18 (pinned copy) |
+
+The decoder names no reference document. The sigrok wiki page
+`https://sigrok.org/wiki/Protocol_decoder:Mlx90614` returned 404 and was
+not used.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT59.1 | The MLX90614's SMBus clock is 10 to 100 kHz; the SMBus 100 kHz class allows the same range. | TASK.md T1; judge PERIOD_MIN | SKT59.1 table 5 and 4.1.4.3.12; SKT59.2 table 2 | "SMBus clock frequency FSMBus 10 100 kHz" | verified |
+| KT59.2 | In SMBus mode the MLX90614's SDA is an open-drain output; I2C lines have pull-ups, are both high when the bus is free, and every output is open drain (wired-AND). | TASK.md pins, E1; judge Device monitor | SKT59.1 4.1.4; SKT59.3 3.1.1 | "In SMBus mode SDA is forced to open drain NMOS I/O" / "When the bus is free, both lines are HIGH." | verified |
+| KT59.3 | The factory default slave address is 0x5A (0xB4 with the write bit). | TASK.md frame; judge ADDR | SKT59.1 table 5, figure 6 | "Slave address SA 5A hex" | verified |
+| KT59.4 | Command 0x07 reads RAM address 0x07, TOBJ1 (object temperature 1); RAM commands are 000x xxxx. | TASK.md frame; judge CMD | SKT59.1 table 14, table 15 | "TOBJ1 0x07 Yes" | verified |
+| KT59.5 | The datasheet's read word example: B4, 07, Sr, B5, D2, 3A, PEC 30; the device answers after an address byte with the read bit. | TASK.md PEC test vector; rtl_case reading 0x3AD2; report.md | SKT59.1 figure 6 | "read RAM = 0x07, result = 0x3AD2, PEC = 0x30" (figure 6 caption) | verified |
+| KT59.6 | The PEC is a CRC-8 with polynomial x^8 + x^2 + x + 1 over every byte (address, command, data) in bit order, MSB first, without the S, Sr, P and acknowledge bits. With initial value 0 and no final inversion it reproduces all three datasheet examples (PEC 0x30, 0x48, 0xE8). | TASK.md frame; judge pec() | SKT59.1 4.1.4.3.1, figures 6 to 8; SKT59.2 6.4.1.3 | "The PEC is a CRC-8 with polynomial X8+X2+X1+1." | verified (the initial value from the three examples, not stated in words) |
+| KT59.7 | SMBus 100 kHz class: tBUF >= 4.7 us, tHD:STA >= 4.0 us, tSU:STA >= 4.7 us, tSU:STO >= 4.0 us, tSU:DAT >= 250 ns, tLOW >= 4.7 us, tHIGH 4.0 to 50 us. | TASK.md T2 to T8; judge constants | SKT59.2 table 2 | "tHIGH Clock high period 4.0 50" | verified |
+| KT59.8 | SDA changes only while SCL is low, at least 300 ns after SCL falls; data is sampled on SCL's rising edge; bytes go MSB first; the receiver acknowledges by pulling SDA low in the ninth clock. | TASK.md T8, frame; judge T_HD_DAT | SKT59.1 4.1.4.3.4, 4.1.4.3.5; SKT59.3 3.1.3 | "must be changed when SCL is low (min 300ns after the falling edge" | verified |
+| KT59.9 | A temperature register holds kelvin in units of 0.02 K; the MSb of a linearised temperature is an error flag. | TASK.md host interface | SKT59.1 4.1.8.1 (Ta formula; To likewise) | "Ta [°K] = Tareg * 0.02 or 0.02°K / LSB" | verified |
+| KT59.10 | The `mlx90614` decoder waits for a repeated START, then an ADDRESS WRITE, then takes two DATA WRITE bytes (low first) and on a third DATA WRITE shows `Temperature: %3.2f K` of value*0.02 and `Temperature: %3.2f °C` of that minus 273.15; anything else in between is skipped. | TASK.md frame, "Why this frame"; judge expected() | SKT59.4 decode() | "kelvin = (self.data[0] \| (self.data[1] << 8)) * 0.02" | verified (pinned source) |
+| KT59.11 | The `i2c` decoder calls a START after an earlier START with no STOP between a repeated START, takes the R/W bit from the first address byte (1 = read), labels later bytes DATA WRITE or DATA READ by that bit, reads every bit at SCL's rising edge, and the ninth as ACK (0) or NACK (1). START is SDA falling and STOP SDA rising while SCL is high. | TASK.md frame, E2; judge expected() | SKT59.5 handle_start, handle_address_or_data, get_ack, decode | "read_bit = bool(addr_byte & 1)" | verified (pinned source) |
+| KT59.12 | The MLX90614 pulls SDA low for its acknowledge within 2.5 us of the eighth SCL fall and releases it within 1.5 us of the ninth. | TASK.md device model; judge Device | SKT59.1 4.1.4.3.12 | "will force PWM / SDA low to acknowledge the last received byte – not more than 2.5μs" | verified |
+| KT59.13 | On a NACK the master should stop and repeat the message. | report.md (Keyer does not; the judge's rule E3) | SKT59.1 4.1.4.3.1 | "In case the SD NACKs one of the bytes, the MD should stop" | verified |
+| KT59.14 | The I2C data line is stable while the clock is high; it changes only while SCL is low. | TASK.md T8, T9 | SKT59.3 3.1.3 | "The data on the SDA line must be stable during the HIGH period" | verified |
+
+No fact used is unverified.
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain
