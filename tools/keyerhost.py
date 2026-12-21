@@ -522,7 +522,9 @@ class KeyerHost:
         if hasattr(self.t, "xfer_batch"):
             res = await self.t.xfer_batch(x)
         else:
-            res = [await self.t.xfer(c, d) for c, d in x]
+            res = []
+            for c, d in x:                # no await in a comprehension: MicroPython refuses it (BUGS 140)
+                res.append(await self.t.xfer(c, d))
         return [r if op == "r" else None for (op, _, _), r in zip(ops, res)]
 
     async def reset(self):
