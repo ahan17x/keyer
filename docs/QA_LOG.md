@@ -63,6 +63,27 @@ written); the model's `TileHost` returns the last byte popped. These
 differ after any pop. Until the spec says what the stale head is, the
 farm masks MISO for such a byte.
 
+### Q-005 (2026-12-21) The farm also fuzzes the gate-level netlist, and reads past byte 255
+
+Shard 3 of the four runs the hardened netlist of the candidate's
+evidence gds run (`tt_submission/tt_um_ahan17x_keyer.v`, the PDK's cell
+models at that run's PDK commit, Icarus 13) instead of the Verilator
+RTL, at about 1,300 cycles a second against 20,000: what the netlist
+adds over the RTL (synthesis, X from uninitialised flops, the SRAM
+macro at the netlist's pins) is worth a quarter of the farm while the
+RTL shards carry the count. Gate-level runs always start with every
+memory word written (no random `xinit`: the netlist starts from X).
+Rejected: a separate gate-level workflow (a fifth job, over the limit
+of four).
+
+The generator's reads had been at most 19 bytes, and IMEM_DATA reads at
+most 40, so H2 (red team 2) was out of its reach. Now 2% of register
+reads take 256 to 299 bytes and 5% of program read-backs 256 to 699.
+H2 is a known deviation (`h2_sat` in `KNOWN`): MISO is masked from data
+byte 255 of a tile read other than IMEM_DATA, which the replay of both
+H2 reproducers shows hides exactly the deviation (582 masked cycles per
+264-byte read; the unpatched replay still exits 1).
+
 ## Worklog
 
 ### 2026-12-21
@@ -80,3 +101,18 @@ farm masks MISO for such a byte.
   minimised to one host write; reproducer
   `test/qa/repro/h1_irqen_e3.json`. After `irqen_e3` went into `KNOWN`,
   eight seeds of 80,000 cycles passed.
+- Gate-level fuzz path: `test/qa/fuzz/gl_tb.v`, `build_gl.sh`; on gds
+  run 50219179772's netlist 66,120 compared cycles (seed 11), no
+  divergence; the H1 reproducer diverges on the netlist too (chip cycle
+  132). Shard 3 of `qa_fuzz` runs it from the next dispatched run on.
+- Red team 2 (reset, host port): H2, reads past data byte 255
+  (`byte_idx` saturates in both host kinds). Confirmed: the cocotb test
+  fails, and both reproducers diverge model against RTL (the model
+  follows 10.4). Reset: nothing (Yosys flop pass, one-cycle reset from
+  all-X). Red team 3 (crossbar ownership) started.
+- Generator: rare long reads with H2 masked (Q-005). Local shard seed
+  500: 49 runs, 6,805,348 compared cycles, no divergence.
+- NUMBERS.md drafted by a subagent from s3b 00a4941 and fw bd02148: 204
+  rows, 32 stale, 12 needing a cloud run, 18 without a reproducer, nine
+  disagreements between files.
+

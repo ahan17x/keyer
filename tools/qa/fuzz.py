@@ -66,7 +66,7 @@ NCORES, MEM512 = 3, 1
 # again; a reproducer stores its own list ("allow") and replays without.
 #   irqen_e3: the RTL writes IRQEN at the end of e + 3; 10.2 says e + 4
 #             (QA H1).
-KNOWN = ("irqen_e3",)
+KNOWN = ("irqen_e3", "h2_sat")
 DEFAULT_HARNESS = os.path.join(ROOT, "test", "qa", "fuzz", "obj", "harness")
 
 # tile registers (docs/isa.md 6, SEMANTICS 10.3, 10.4)
@@ -381,7 +381,9 @@ class Gen:
         elif k < 38:
             self.rd(r.choice([R_OUTBOX0, R_OUTBOX1]), r.randrange(1, 18))
         elif k < 50:
-            self.rd(r.choice(READ_REGS), r.choice([1, 1, 2, 2, 3, 4, r.randrange(1, 20)]))
+            # rarely past data byte 255 (10.2 "any number of data bytes"; H2)
+            self.rd(r.choice(READ_REGS), r.randrange(256, 300) if r.random() < 0.02 else
+                    r.choice([1, 1, 2, 2, 3, 4, r.randrange(1, 20)]))
         elif k < 53:
             self.wr(R_PINMODE, [r.randrange(256) if r.random() < 0.5 else r.choice([0, 0xFF, 0x0F])])
         elif k < 55:
@@ -422,7 +424,8 @@ class Gen:
             self.stop_all()
             base = r.randrange(512)
             self.wr(R_IMEM_ADDR, [base & 0xFF, base >> 8])
-            self.rd(R_IMEM_DATA, r.choice([2, 4, r.randrange(1, 40)]))
+            self.rd(R_IMEM_DATA, r.choice([2, 4, r.randrange(1, 40)]) if r.random() < 0.95 else
+                    r.randrange(256, 700))
         elif k < 84.3:
             self.reset(r.randrange(3, 12))
             self.sel = 1
@@ -632,6 +635,9 @@ class Watch:
             elif reg == R_IMEM_DATA and (t.threads[0].running or t.threads[1].running):
                 w.note("IMEM_DATA read while tile %d runs" % t.k)
             w.miso_mask[i] = stale and w.mask_stale
+            if "h2_sat" in w.allow and k >= 255 and reg != R_IMEM_DATA:
+                # H2: the RTL's byte count saturates at 255 (10.4 says modulo)
+                w.miso_mask[i] = True
             return orig_read(reg, k)
 
         def start():

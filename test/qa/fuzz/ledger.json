@@ -13,6 +13,12 @@
    "dut": "gate-level netlist of gds run 50219179772 (Icarus)",
    "compared": 66120,
    "div": "0"
+  },
+  {
+   "what": "local shard seed 500, 2026-12-21 (long reads)",
+   "candidate": "s3b 00a4941",
+   "compared": 6805348,
+   "div": "0"
   }
  ]
 }

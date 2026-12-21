@@ -13,7 +13,7 @@ Freeze:    2026-12-27 (this brief); bugs reported by 2026-12-25 23:59 UTC are fi
 Fuzz farm: qa_fuzz workflow, 4 shards (3 RTL, 1 gate-level netlist); running total below
 Red team:  2 attempts (S2, H2 found); attempt 3 (crossbar ownership) running
 Coverage:  qa_coverage run 50903812089 in the cloud (Verilator line, branch, toggle)
-NUMBERS:   inventory being drafted
+NUMBERS:   drafted (docs/NUMBERS.md): 204 rows, 32 stale, 9 disagreements; cloud reproducers next
 Open bugs: hardware 4 (H1 low, H2 low, S1 spec, S2 spec), firmware 0
 ```
 
@@ -39,7 +39,8 @@ after `test/qa/fuzz/build.sh test/qa/fuzz/obj`; a divergence replays with
 |---|---|---|---|---|
 | local smoke runs, 2026-12-21 | s3b 00a4941 | RTL (Verilator) | 0.7 M | 1 (H1) |
 | local gate-level run, 2026-12-21 (seed 11) | s3b 00a4941 | gate-level netlist of gds run 50219179772 (Icarus) | 0.1 M | 0 |
-| **total** | | | **766,120 cycles** | |
+| local shard seed 500, 2026-12-21 (long reads) | s3b 00a4941 | RTL (Verilator) | 6.8 M | 0 |
+| **total** | | | **7,571,468 cycles** | |
 <!-- /fuzz-total -->
 
 Masked or not compared (SEMANTICS leaves the result open): MISO while a
