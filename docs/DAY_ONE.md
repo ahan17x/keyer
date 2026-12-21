@@ -294,7 +294,7 @@ the pins shows the same edges as the captures.
 | What you see | Likely cause | What to do |
 |---|---|---|
 | `mpremote not found` | not installed | `pip install --user mpremote` |
-| `MemoryError` when `keyerhost` is imported | the board compiles `tools/keyerhost.py` (77 KB) itself; that the board's free heap is enough is **unverified** (T50: the 64-bit unix port needs between 256 and 320 KB to compile it, the precompiled `.mpy` 96 KB) | `mpy-cross tools/keyerhost.py -o keyerhost.mpy`, `mpremote cp keyerhost.mpy :`, `mpremote reset`, then `mpremote resume exec "import keyerhost"` before step 2: later commands find the module already loaded. `mpy-cross` from the same MicroPython version as the board (T46; unverified which) |
+| `MemoryError` when `keyerhost` is imported | the board compiles `tools/keyerhost.py` (44 KB, the board half of the driver) itself; that the board's free heap is enough is **unverified** (T50: on the 64-bit unix port it needs a 157 KB heap, the precompiled `.mpy` 43 KB) | `mpy-cross tools/keyerhost.py -o keyerhost.mpy`, `mpremote cp keyerhost.mpy :`, `mpremote reset`, then `mpremote resume exec "import keyerhost"` before step 2: later commands find the module already loaded. `mpy-cross` from the same MicroPython version as the board (T46; unverified which) |
 | `AttributeError: tt_um_ahan17x_keyer` on the first command | the SDK's shuttle file has no Keyer (T49) | update the SDK, step 1 |
 | `id 0x00 version 0` or `id 0xFF version 255` | MISO stuck: the project is not selected or not clocked, or a plain `mpremote` command soft-reset the interpreter (rule 1) | `mpremote reset`, then step 2 again |
 | `selftest` fails on one tile only | that tile | report the output; the other tiles still work (`--core K`) |

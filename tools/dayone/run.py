@@ -409,6 +409,10 @@ def main(argv=None):
             c0, ops0 = chip.cycles, chip.ops
             globals()["step_" + name](s)
             print("   (%d chip cycles, %d GPIO operations)" % (chip.cycles - c0, chip.ops - ops0))
+        # the board runs only the board half of the driver; listings and
+        # decoders run on the PC (tools/keyerhost.py docstring, FACTS T50)
+        _, pcs = board.exec("import sys; print('keyerhost_pc' in sys.modules)")
+        s.check(pcs == "False", "the board imported tools/keyerhost_pc.py")
         _, mem = board.exec("import gc; gc.collect(); print(gc.mem_alloc(), gc.mem_free())")
         alloc, free = [int(x) for x in mem.split()]
         print("\nboard side heap after the steps: %d bytes in use, %d free" % (alloc, free))
