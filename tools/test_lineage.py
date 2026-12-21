@@ -124,7 +124,7 @@ FW_FILES = sorted(f for f in os.listdir(FW) if f.endswith(".s") and f not in TIL
 # Firmware that uses the serializer's mode 3 (15.8, from 0.11): outside the
 # lineage (spec-questions Q43); test_outside_the_constraint_mode_3_differs.
 # A new mode-3 program not listed here fails test_firmware_runs_identically.
-MODE3_FW = ("spi_ser_master.s", "spiflash_m3.s")     # and the F-013 4 rewrites (PROTOCOLS.md)
+MODE3_FW = ("spi_ser_master.s", "spiflash_m3.s", "sdcard_spi_m3.s")     # and the F-013 4 rewrites (PROTOCOLS.md)
 LINEAGE_FW = [f for f in FW_FILES if f not in MODE3_FW]
 T1_ENTRY = ("feed", "t1_init", "rx_init", "cap_demo")      # the thread-1 entry points the fw tests use
 

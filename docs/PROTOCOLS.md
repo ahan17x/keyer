@@ -169,7 +169,7 @@ in tier 2 above. Not counted in the tiers.
 | Base | Id | Status | Judge | Clock | Words | SCK, mode 3 (at 60 / 50 MHz) | SCK, bit-banged | Runs | Hand-ins | Tag |
 |---|---|---|---|---|---|---|---|---|---|---|
 | T50 `spiflash` | `spiflash_m3` | pass | tools/judges/test_judge_spiflash_m3.py (15 tests; the MX25L1605D model, MISO 18 ns after SCK falls) | 60 and 50 MHz; RTL 60 MHz | 65 / 65 | 15 MHz / 12.5 MHz (T = 2; T = 1 fails the MISO rule T8) | 1 MHz | 2 | 1 | keyer-s3 RTL, tile 0; ISS as keyer-s3 |
-| T7 `sdcard_spi` | `sdcard_spi_m3` | not started | | | | | 250 kHz | | | |
+| T7 `sdcard_spi` | `sdcard_spi_m3` | pass | tools/judges/test_judge_sdcard_spi_m3.py (22 tests; the card's output delay 14 ns / 50 ns, unverified, KT7m3.1) | 60 and 50 MHz; RTL 60 MHz | 100 / 100 | data 15 MHz / 12.5 MHz (T = 2, the MISO rule; identification 250 kHz, within 100 to 400 kHz) | 250 kHz | 5 | 1 | keyer-s3 RTL, tile 0; ISS as keyer-s3 |
 | T4 `nrf24l01` | `nrf24l01_m3` | not started | | | | | 250 kHz | | | |
 
 ## Tier 3: protocols outside sigrok, judged by an independent model

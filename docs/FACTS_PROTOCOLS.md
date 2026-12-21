@@ -4807,6 +4807,56 @@ places, with the pins and the limits changed as TASK.md says. New rows:
 | KT50.23 | Mode 3 pin set 2 is SCK uio4, MOSI uio5, MISO ui5; SCK = clock / (2 T); the pad round trip is about 10 ns, an estimate | TASK.md pins, rate, KT50.15/21; `PAD_NS`, `miso_delay` | SKT50.4 sections 2, 3 | "less the slave's clock-to-output time and the pad round trip (about 10 ns" | repository estimate (not an outside fact; SPI_MODE3.md calls it an estimate) |
 | KT50.24 | The bench analyser records at 1 MS/s, so the RTL and bench case runs SCK at 250 kHz | `rtl_case` | the task brief | - | brief |
 
+## Tier 2 order T7, mode 3: `sdcard_spi_m3` (SD card in SPI mode over the serializer's SPI master, F-013 4)
+
+No source was fetched in this session (brief: the SD Association's site asks for terms, which this project does
+not accept; archive copies are not cited). Every protocol fact the sheet uses is an existing row of
+`docs/FACTS_PROTOCOLS.md`, section "Tier 2 order T7: `sdcard_spi`", used as it stands, with its status:
+
+| Id | Used here at | Status (as in FACTS_PROTOCOLS) |
+|---|---|---|
+| KT7.1 | role; TASK.md first line | verified |
+| KT7.2 | TASK.md wire 2; `analyse` whole bytes | verified |
+| KT7.3 | TASK.md wire 3; `crc7`, `remainder` | verified |
+| KT7.4 | TASK.md wire 3; `token`; `selfcheck_crc` | verified for the format and CMD0; the CMD17 example CRC7s *unverified* |
+| KT7.5 | `Card` (R1 bit 3) | verified (CMD8 part *unverified*, unused) |
+| KT7.6 | TASK.md wire 4; `Card`; outbox; R1 bit 0 = idle | verified |
+| KT7.7 | TASK.md wire 5 | verified |
+| KT7.8 | TASK.md wire 5; `crc16` | verified |
+| KT7.9 | TASK.md wire 5; `Card` 0xE5/0xEB | verified |
+| KT7.10 | TASK.md wire 5; `Card` busy 1-4 bytes | verified |
+| KT7.11 | SPI mode 0; `STACK` cpol=0 cpha=0; `CardLine` | partly verified (edge read from a drawing) |
+| KT7.12 | TASK.md wire 4, 5; `Card` NCR 1-8; `analyse` NWR | verified |
+| KT7.13 | TASK.md clocks: fOD 100-400 kHz, fPP 0-25 MHz; `FOD_HZ`, `FPP_HZ` | verified |
+| KT7.14 | TASK.md wire 1; `analyse` power-up | verified for 74 clocks; CS high during them *unverified* |
+| KT7.15 | TASK.md wire 6 | verified |
+| KT7.16 | TASK.md wire 2 | verified |
+| KT7.17 | `session` commands | verified |
+| KT7.18 | decoder limits (TASK.md "What the judge does") | verified by reading and by running |
+
+### New rows
+
+#### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SKT7m3.1 | Keyer's manual page for serializer mode 3, `docs/SPI_MODE3.md` (from SEMANTICS 15.8, version 0.11) | repository file (branch `fw`) | 478f27a3a5d3f741 | read 2026-12-21 (local, not fetched) |
+| SKT7m3.2 | Keyer's golden model `tools/keyersim.py`, class `Serializer` and `Machine._ser_spi_miso`/`_ser_spi_tx` (read only for the monitor's state names) | repository file (branch `fw`) | 0afa99ab1b52478b | read 2026-12-21 (local) |
+| SKT7.5 | (existing) pinned sigrok decoders `sdcard_spi/pd.py`, `spi/pd.py` | ~/.cache/keyer-sigrok/71f4514/ | d3aeca898c6f8755, ef9cac5098404dc1 | re-read 2026-12-21, hashes match |
+
+#### Facts
+
+| Id | Fact | Used at | Source | Quote (at most 15 words) | Status |
+|---|---|---|---|---|---|
+| KT7m3.1 | The card's output delay (SCK fall to new DataOut bit): at most 14 ns in data transfer, 50 ns in identification (default speed). | TASK.md MISO timing; `TODLY_PP_NS`, `TODLY_ID_NS`; `CardLine` | none fetched (the SD Physical Layer specification's bus timing table, from memory) | (none) | *unverified*: from memory; no fetched source in the repository gives it (the SanDisk manual SKT7.3 copy was not re-read in this session) |
+| KT7m3.2 | MISO's pad round trip is about 10 ns, an estimate. | TASK.md MISO timing; `PAD_NS` | SKT7m3.1 §3 | "less the slave's clock-to-output time and the pad round trip (about 10 ns, an estimate)" | the manual's own estimate (not a measured figure) |
+| KT7m3.3 | The rule derived from KT7m3.1, KT7m3.2 and SPI mode 0 (bit valid at the rise, KT7.11): every SCK low phase before a rise inside a transaction >= D = ceil((tODLY + 10 ns) x clk). | TASK.md MISO timing; `analyse`; `probe_run` | derived | - | follows the *unverified* KT7m3.1 |
+| KT7m3.4 | Keyer takes a received bit about 2T - 1 cycles after the slave's shift edge reaches it; T >= 2 leaves at least three cycles. | TASK.md MISO timing (remark); report | SKT7m3.1 §3 | "A received bit is taken from MISO about 2 T - 1 cycles after" | verified on the golden model by the judge's probe: at T = 2 an R1 reads right for D <= 3 and wrong for D = 4 |
+| KT7m3.5 | Mode 3 configuration and pins: bits 1:0 = 3, bit 2 cpol, bit 3 cpha, bit 5 msb, bits 7:6 k; pin set 2 is SCK uio4, MOSI uio5, MISO ui5; e.g. 0xB3; status bit 1 transmitter busy; only a 512-word tile. | TASK.md pins; `SerMonitor`; `PROBE` | SKT7m3.1 §1, §2, §5 | "Example: SPI mode 0, MSB first, receive on, pin set k = 2:" | verified (manual) and run on the golden model |
+| KT7m3.6 | SCK = clock / (2 T), T the owner's `SETT` period; change `SETT` only between frames. | TASK.md rules and clocks; `period` | SKT7m3.1 §3 | "Change `SETT` only between frames (after `SERWT`), never while a byte is moving." | verified (manual) |
+| KT7m3.7 | R1 bit 0 is "in idle state"; ACMD41 starts the card's initialisation. The sheet's phase boundary (identification until the first R1 with bit 0 clear) and the card model's leaving idle at the k-th ACMD41 rest on this. | TASK.md clocks; `Card`; `analyse` boundary | SKT7.5 sdcard_spi/pd.py | "Card is %sin idle state"; "activate the card init process" | verified for the bit's meaning (decoder); the card leaving idle after one or more ACMD41 is the judge's model (the SD specification was not fetched) |
+| KT7m3.8 | The engine writes MOSI with SCK's trailing edge and the first bit one half period before the first SCK edge (cpha = 0), so MOSI changes only while SCK is low, T before the rise. | TASK.md other timing; `analyse` MOSI | SKT7m3.1 §4 | "With cpha = 0 the first bit appears on MOSI at the tick that starts the frame" | verified (manual and golden model) |
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain
