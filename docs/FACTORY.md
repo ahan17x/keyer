@@ -37,37 +37,37 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-18 07:32 UTC (paused)
-          jtag_master; 21 upstream drafts)
+Updated:  2026-12-21 22:00 UTC
+          (F-012 of 12-20 and F-013 of 12-21 in FACTORY_LOG: two agents at a time; tier 3 dropped)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs written in BENCH.md 8.6, pending Ahan at the bench (sle44xx needs the
-          reader side: Questions 3)
+          reader side: F-013 3, from tiles 1 and 2 through the loopback; not built yet)
 Tier 1:   45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_segment on
           the second); prediction 34 pass. Fails: none
 Tier 2:   60 of 60 judged (T1 to T60), 59 pass (all on the first hand-in), 1 fail (T27 hdcp: other, out of the entry, F-013); prediction 54 of 60 (catalogue.md 6.5). Tier 2 done.
           (one line: commit_proto.py rewrites it. Order: catalogue.md 6.6 = PROTOCOLS.md T rows)
-Work:     F-011: a. tier 2 to T60; b. fault matrix (docs/faults.md pre-registered first);
-          c. BENCH.md runs; d. docs/upstream/ drafts; e. tier 3 as filler; f. from 01-02
-          the browser page and docs/JUDGES.md
-Running:  nothing (paused 2026-12-18 07:32 UTC at Ahan's "pause").
+Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/bench_marathon.md,
+          60 listed, 59 predicted; runs after the bench evening, BENCH 8.10); b. docs/VIDEO.md (done);
+          c. outside cores (pre-registered, docs/outside_cores.md; Part A harness being built);
+          d. upstream top six (done); e. website draft (site/, tools/build_site.py; done as a draft);
+          f. after the hardware freeze (2026-12-27): every judge case on the gate-level netlist in the
+          cloud, sharded; after the repo move: the public round (docs/PUBLIC_ROUND.md).
+          Also: serializer mode 3 versions of three SPI masters (F-013 4): spiflash_m3 pass
+          (15 MHz vs 1 MHz); sdcard_spi_m3 judge writer running; nrf24l01_m3 next.
+Running:  sdcard_spi_m3 judge writer ($F/t2-07-sdcard_spi_m3/judge, brief $F/bT07m3.txt);
+          outside cores Part A harness agent (test/outside/, fills docs/outside_cores.md 5 Part A).
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
-Next:     1. T58 eeprom93xx (judged 05:25, 11 of 11, 80 words) and T59
-          mlx90614 (judged 05:34, 12 of 12, 79 words) passed on hand-in 1 in
-          $FACTORY_WORK but are NOT copied in: copy to fw/ and tools/judges/,
-          keytiming, RTL run, facts, commit_proto, fault row (eeprom93xx SO
-          uio4; mlx90614 n/a by rule 2, the device ACKs on SDA).
-          2. T60 amulet_ascii: its judge writer was interrupted (an API usage
-          limit) with only a draft test_judge_amulet_ascii.py and fetch/ in
-          its judge folder, no TASK.md: start it again from a fresh brief.
-          3. Master: suites green on 3a1452f (pytest tools/ 2794 passed, 111
-          skipped; cd test && make 97 pass, 0 fail, 3 skip); master's check
-          on 9aa4c80 green. Fast-forward master to 3a1452f (F-008) if master
-          has not moved, else merge and rerun.
-Master:   keyer-s3 tagged on master (9aa4c80); merged into fw (69a50fb). On the
-          merge: pytest tools/ 2613 passed, 94 skipped; cd test && make 97 pass,
-          0 fail, 3 skip. Fast-forward master once its check on 9aa4c80 is green
-          (F-008, F-011 1); merge again first if master moves
+Next:     1. Judge writer done: build the sandbox, blind writer (brief.py writer 07 sdcard_spi_m3
+          'SD card, serializer mode 3' tier2:sdcard_spi), judge, copy in, PROTOCOLS mode 3 row;
+          then nrf24l01_m3 (T4) the same way.
+          2. Part A results: check them, then Part B (faults B1 to B15 through crossbar v2);
+          fix Keyer-side bugs in fw/ (predicted: uart.s cannot report a framing error).
+          3. Ahan's own MIDI file: when he names it, `song.py plan` it and fill BENCH 8.7.
+          4. "I'm at the bench": BENCH 8.1 W0 onward, one step at a time, results in 8.9.
+          5. docs/QA.md on branch qa, when it exists: fix what it lists for fw/ and tools.
+Master:   3a1452f (Ahan fast-forwarded it 2026-12-20); fw contains it. Do not move master
+          without merging it into fw first (F-012 1).
 Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002), SPI_MODE3.md (F-013); pins from the bench set (F-007)
 Targets:  first five 12-19 (met in sim + RTL); pool attempted 12-30 (met); 70 own
