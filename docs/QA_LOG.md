@@ -174,4 +174,7 @@ Rejected: Icarus (no coverage); coverage from the cocotb lockstep alone
   agrees with the RTL). Confirmed: 1 of 4 tests fails, 3 probes pass.
 - Red team 8 (chip level): nothing; four probes pass (re-run here: 4
   of 4). Red team 9 (SEMANTICS read whole for contradictions) started.
+- Red team 9 (the spec's own consistency): S7 (START timing, 9 against
+  2.1) and S8 (ARM with length 0, 14.2 against 14.4); both tests fail
+  here (2 of 2). Its wording-only list goes in the red team table.
 
