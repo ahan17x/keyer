@@ -11,10 +11,10 @@ worklog are in `docs/QA_LOG.md`. Nothing here edits `src/` or `fw/`.
 Candidate: s3b at 00a4941 (stage 3b, 10BASE-T rx); qa cut from it 2026-12-21
 Freeze:    2026-12-27 (this brief); bugs reported by 2026-12-25 23:59 UTC are fixed
 Fuzz farm: qa_fuzz workflow, 4 shards x 4 workers; running total below
-Red team:  not started
+Red team:  1 attempt (S2 found); attempt 2 running
 Coverage:  not started
 NUMBERS:   not started
-Open bugs: hardware 2 (H1 low, S1 spec), firmware 0
+Open bugs: hardware 3 (H1 low, S1 spec, S2 spec), firmware 0
 ```
 
 ## Fuzz farm: running total
@@ -59,6 +59,7 @@ silent.
 |---|---|---|---|---|---|
 | H1 | 2026-12-21, fuzz farm (smoke run, seed 1) | IRQEN takes effect one cycle early. SEMANTICS 10.2: a written byte's side effect "is registered at the end of e + 4". `keyer_host.v:288` (and `keyer_s0_host.v:267`) write `irq_en <= rx_byte` at the end of e + 3, in the cycle the byte completes, where every other register goes through a pulse asserted in e + 4. So `uo[1]` rises one cycle before the spec says, after a write of IRQEN. The cocotb lockstep cannot see it: since BUGS 100, `Lockstep.sync_irq_en` copies the RTL's `irq_en` into the model every cycle. Reproducer: reset, then one write of IRQEN = 0x9A to tile 0 (inbox 0 empty, bit 4): RTL `uo[1]` = 1 in chip cycle 132, model from 133. | `python3 tools/qa/fuzz.py replay test/qa/repro/h1_irqen_e3.json` (exit 1) | low | Spec, not RTL: the 256-word tile must stay keyer-s0's tile exactly (19), and keyer-s0 has the same line, so state in SEMANTICS 10.3 that IRQEN lands at the end of e + 3 (both tile kinds), and move the model's `TileHost` (and the 0.6.1 fixture's, through `keyersim_s0.TileHost256`) to it. Then drop `irqen_e3` from `KNOWN` in `tools/qa/fuzz.py`. |
 | S1 | 2026-12-21, while setting up the farm's masks (Q-004) | The stale head of an empty outbox is not defined. SEMANTICS 8: a host outbox read of an empty outbox "return[s] the stale head", and "before the first push to an outbox the stale head is unspecified", which reads as if it were specified after one; 10.4 says "stale head and no pop when empty". Nothing says which byte that is. The RTL (`keyer_fifo.v`: `rd_data = mem[rd_ptr]`) gives the slot the next push will write, i.e. the byte pushed 16 pushes earlier, or a never-written slot; the model's `TileHost` gives the last byte popped (its docstring calls this its own choice, and the cocotb lockstep never compares a tile's MISO). Reproducer: a thread pushes 0x10..0x1F (every slot written), the host reads 17 bytes of OUTBOX0: RTL 0x10, model 0x1F for the 17th. | `python3 tools/qa/fuzz.py replay test/qa/repro/q004_stale_head.json` (exit 1; the farm masks this byte) | spec (a host that reads past LEVELS gets a byte nobody defined; no shipped firmware or tool does) | Say in SEMANTICS 8 that the byte a read of an empty outbox returns is unspecified (always, not only before the first push), and keep the farm's mask; or define it as the FIFO slot at the read pointer (the RTL) and move the model to it. |
+| S2 | 2026-12-21, red team 1 | SEMANTICS 16.4 contradicts 18. 16.4: "While the host never addresses registers 0x70 to 0x73, ... the pads equal those of the frozen design given the same inputs, in every cycle." A host that writes only PASS (0x74) makes the crossbar drive a uio pad (18.2: `uio_oe[p] = 1`), and LOOP (0x75) changes tile 0's inputs (18.3), without addressing 0x70 to 0x73. 18.4's first bullet states the right condition (every `pass[P][7]` and `loop[j][7]` 0). The RTL (`keyer_xbar.v:87-88`) does what 18.2 says. Also seen, no test: section 1's notation still says `IMEM[a]` for a in 0..255 (2.4: 512 words). | `make -C test/qa MODULE=test_redteam_01` (fails: after one PASS write, uio_oe/uio_out 01/01 where the frozen tile drives 00/00) | spec (documentation; the chip does what 18 says; a reader or an equivalence check built from 16.4 would be wrong) | 16.4: "registers 0x70 to 0x75", or add "and every PASS and LOOP enable bit is 0" (18.4's wording); section 1: 0..511. |
 
 ## Bugs for the firmware session
 
@@ -90,6 +91,7 @@ A finding counts only with a test that fails on the current tree.
 
 | # | Date | Target | Result |
 |---|---|---|---|
+| 1 | 2026-12-21 | open-drain pads (pin unit of both tile kinds, replay and serializer pin writes, PINMODE, the crossbar's tables, pass-through), then the crossbar, reset, the host port | **S2** (16.4 vs 18, spec). Nothing in open-drain: `uio_out & od_mask = 0` holds by construction in both pin units; the serializer's abort and tail writes match 15.1, 15.3, 15.8. Re-measured H1 independently (IRQEN at e + 4, the other writes at e + 5). Tests left, passing: `test_redteam_01_od.py` (22,000 cycles of all three tiles mixing every pin instruction with random PINMODE, OWN, PASS and inputs, checking the open-drain invariant per tile and the crossbar table at the pads every cycle; host write timing of PINMODE, OWN, PASS, inbox, FIFOCLR, CR_CTRL at e + 5). |
 
 ## Coverage
 

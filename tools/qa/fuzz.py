@@ -55,6 +55,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import keyer_isa as I  # noqa: E402
+import keyerasm  # noqa: E402
 import keyersim_n as KN  # noqa: E402
 
 NCORES, MEM512 = 3, 1
@@ -141,6 +142,7 @@ class Gen:
         self.t = 0                                    # estimated cycles so far
         self.half = 4
         self.sel = 1
+        self.ser_weight = self.rng.random() < 0.6
 
     def xfer(self, cmd, data=()):
         data = [d & 0xFF for d in data]
@@ -231,9 +233,137 @@ class Gen:
                     pc = r.randrange(words)
                     self.wr(R_PC0 + t, [pc & 0xFF, pc >> 8] if r.random() < 0.8 else [pc & 0xFF])
 
+    def ser_scenario(self):
+        """The serializer across the crossbar (15, 15.8, 15.9, 18): a
+        transmitter tile and a receiver tile on pair k with one T; NRZI on
+        the pair itself, Manchester into tile 0 through PASS and LOOP to
+        ui[3 + k] (15.9 a), mode 3 on tile 0 with MISO looped from MOSI or
+        left to the noise; sometimes capture and replay group 7 on tile 0
+        (15.9 c). Random stuffing, CRC width, rxskip, aborts, timeouts."""
+        r = self.rng
+        k = r.randrange(4)
+        P, N = 2 * k, 2 * k + 1
+        T = r.choice([1, 2, 3, 3, 4, 4, 5, 6, 8, r.randrange(1, 20)])
+        tx = r.choice([0, 0, 1, 2])
+        mode = r.choice([1, 2, 3]) if tx == 0 else r.choice([1, 2])
+        rx = r.choice([t for t in range(NCORES) if t != tx] + ([tx] if r.random() < 0.15 else []))
+        if mode == 3:
+            rx = tx
+        stuff, crc32, rxskip = r.random() < 0.5, r.random() < 0.4, r.random() < 0.2
+        cfg = mode | stuff << 2 | crc32 << 3 | 1 << 4 | rxskip << 5 | k << 6
+        cfg_rx = cfg if r.random() < 0.85 else (cfg & ~0x2C) | (r.randrange(8) << 2 & 0x2C)
+        if mode == 2 and rx != 0 and r.random() < 0.5:
+            pass                                       # a 256-word tile receives Manchester on P
+        # transmitter program
+        lines = ["    ldi r0, %d" % T, "    sett r0", "    ldi r1, %d" % cfg, "    sercfg r1"]
+        if mode == 2:
+            lines += ["    clr uio%d" % P, "    clr uio%d" % N, "    oen uio%d" % P, "    oen uio%d" % N]
+        if mode == 3:
+            cpol = (cfg >> 2) & 1
+            lines += ["    %s uio%d" % ("set" if cpol else "clr", P), "    oen uio%d" % P, "    oen uio%d" % N]
+        lines.append("loop:")
+        for _ in range(r.randrange(1, 4)):
+            nbytes = r.choice([1, 2, 3, r.randrange(1, 14)])
+            for _ in range(nbytes):
+                b = r.choice([r.randrange(256), 0xFF, 0x00, 0x80, 0x7E])
+                op = r.choice(["seri", "seri", "seric", "sertx", "sertxc"])
+                if op in ("seri", "seric"):
+                    lines.append("    %s %d" % (op, b))
+                else:
+                    lines += ["    ldi r2, %d" % b, "    %s r2" % op]
+                if r.random() < 0.03:
+                    lines.append("    sercfg r1")         # an abort mid-frame
+            if r.random() < 0.3:
+                lines += ["    setd %d" % r.randrange(1, 60), "    serwtt"]
+            else:
+                lines.append("    serwt")
+            lines += ["    serst r3", "    pushnb r3"]
+            lines.append("    setd %d" % r.randrange(1, 40))
+            lines.append("    waitd %d" % r.randrange(1, 30))
+        lines.append("    jmp loop" if r.random() < 0.8 else "    halt")
+        txp = "\n".join(lines)
+        # receiver program
+        lines = []
+        if rx != tx:
+            lines = ["    ldi r0, %d" % T, "    sett r0", "    ldi r1, %d" % cfg_rx, "    sercfg r1"]
+        lines.append("rx:")
+        if r.random() < 0.3:
+            lines += ["    setd %d" % r.randrange(1, 200), "    serrxt r5"]
+        else:
+            lines.append("    serrx r5")
+        lines.append("    pushnb r5")
+        if r.random() < 0.5:
+            lines += ["    serst r6", "    pushnb r6"]
+        if r.random() < 0.2:
+            lines += ["    ldi r7, %d" % r.choice([1, 2, 4, 8, 5]), "    capc r7"]
+        lines.append("    jmp rx")
+        rxp = "\n".join(lines)
+        try:
+            tw, _, _ = keyerasm.assemble(txp)
+            rw, _, _ = keyerasm.assemble(rxp)
+        except Exception:                               # noqa: BLE001
+            return
+        tw = keyerasm.to_list(tw, max(tw) + 1)          # {address: word} to a list
+        rw = keyerasm.to_list(rw, max(rw) + 1)
+        words = 512 if tx == 0 else 256
+        base_rx = 0 if rx != tx else len(tw) + 2
+        self.coresel(1 << tx)
+        self.load(0, tw)
+        self.coresel(1 << rx)
+        self.load(base_rx, rw)
+        if rx == tx:
+            self.wr(R_PC1, [base_rx])
+        # the crossbar: the pair to the transmitter; Manchester and MISO into ui[3 + k]
+        own = [1] * 14
+        own[P] = own[N] = 1 << tx
+        self.wr(R_OWN, own)
+        q = r.randrange(2, 8)
+        if (mode == 2 and rx == 0) or mode == 3:
+            src = P if mode == 2 else (N if r.random() < 0.7 else r.randrange(16))
+            pas = [0] * 14
+            pas[6 + q] = 0x80 | src                     # PASS byte i = 6 + q is uo[q] (pin 16 + q)
+            self.wr(R_PASS, pas)
+            lp = [0] * 5
+            lp[k] = 0x80 | q
+            self.wr(R_LOOP, lp)
+        elif r.random() < 0.5:
+            self.wr(R_PASS, [0] * 14)
+            self.wr(R_LOOP, [0] * 5)
+        # capture and replay group 7 on tile 0
+        if 0 in (tx, rx) and r.random() < 0.4:
+            self.coresel(1)
+            self.wr(R_CR_CTRL, [0x0A])
+            if rx == 0 and r.random() < 0.7:
+                self.wr(R_CAP_CFG, [7, r.randrange(256)])
+                self.wr(R_CAP_BUF, [0x40, r.randrange(1, 64), 1])
+                self.wr(R_CR_CTRL, [1])
+            if tx == 0 and r.random() < 0.7:
+                ents = [(r.random() < 0.3) << 8 | r.randrange(256) for _ in range(r.randrange(1, 24))]
+                self.wr(R_IMEM_ADDR, [0xC0, 1])
+                data = []
+                for e in ents:
+                    data += [e & 0xFF, e >> 8]
+                self.wr(R_IMEM_DATA, data)
+                self.wr(R_REP_CFG, [7])
+                self.wr(R_REP_BUF, [0xC0, len(ents), 1] if r.random() < 0.8 else [0xC0, 0, 1])
+        both = (1 << tx) | (1 << rx)
+        self.coresel(both)
+        self.wr(R_CTRL, [3 if rx == tx else 1])
+        if 0 in (tx, rx) and r.random() < 0.3:
+            self.coresel(1)
+            self.wr(R_CR_CTRL, [4])                     # replay START
+        self.gap(r.randrange(500, 30000))
+        self.coresel(1 << rx)
+        self.rd(R_OUTBOX0, r.randrange(1, 17))
+        if r.random() < 0.5:
+            self.rd(R_OUTBOX1, r.randrange(1, 17))
+
     def step(self):
         r = self.rng
         k = r.random() * 100
+        if k < 3 and self.ser_weight:
+            self.ser_scenario()
+            return
         if k < 8:
             self.coresel(r.choice([1, 2, 4, 3, 5, 6, 7, 0, r.randrange(256)]))
         elif k < 13:
