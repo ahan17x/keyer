@@ -135,6 +135,7 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 | `adns5020` | `sdio` | sdio uio4 | silent | register traffic; no check |
 | `adxl345` | `miso` | miso uo5 | silent | read data on MISO, no check; a flip outside a read's data bytes is not decoded (masked) |
 | `am230x` | `sda` | sda uio4 OD | caught | checksum byte, which the decoder verifies |
+| `amulet_ascii` | `din` | din uo5 | silent | the judge's display model answers on DOUT, which Keyer does not drive; rule 3's change, located on a clean single-core run with the decoder not consulted, is the start bit of the string's first character 'H' (48h), and the frames are 11 bit times apart, so a receiver starts on bit 0's edge one bit late and reads A4h with its stop bit on the idle line: a different character, no framing error, and the Amulet commands carry no checksum |
 | `arm_etmv3` | `swo` | swo uo5 | caught | rule 3's change falls on the stop bit of wire byte 9 (35h, the first branch byte; located on a clean single-core run, the decoder not consulted), so uart reports a frame error |
 | `arm_itm` | `swo` | swo uo5 | silent | ITM packets over a UART without parity: a data bit changes a character; the flip lands on the first change after the middle, which is more often a data bit than a start bit |
 | `arm_tpiu` | `swo` | swo uo5 | silent | formatter frames carry no check |
@@ -360,6 +361,7 @@ first annotation that differs, or the reason the row is not applicable.
 | `adns5020` | sdio | **masked** | silent | 7380 + 240 | 7380 + 240 (13 entries) | sigrok's annotations are the same on both copies | pass  |
 | `adxl345` | miso | **silent** | silent | 20410 + 234 | 20410 + 234 (24 entries) | decoded differently, no error annotation: [('spi-1', 'MISO transfers', '00 4B 64 79 65 72 21'), ('adxl345-1', 'Data', 'X: 0x644B')] | fail transaction 2: sent {'op': 'READ', 'mb': True, 'addr': 50, 'regs': ['DATAX0', 'DATAX1', 'DATAY0', 'DATAY… |
 | `am230x` | sda | **silent** | caught | 7468 + 54 | 7468 + 54 (58 entries) | decoded differently, no error annotation: [('am230x-1', 'Results', 'Humidity: 50.0 %'), ('am230x-1', 'Bytes', 'Byte: 0xf4')] | fail sigrok read [(b'\x01', None, None, False, False)], expected [(b'\x01\xf4\x80-\xa2', 'Humidity: 50.0 %', … |
+| `amulet_ascii` | din | **pending** | silent | - | - | not run yet | |
 | `arm_etmv3` | swo | **caught** | caught | 47946 + 520 | 47946 + 520 (49 entries) | uart-1 RX warnings: Frame error | fail warning or error annotations: [Ann(start=799084.0, end=807767.0, pd='uart-1', row='RX warnings', text='F… |
 | `arm_itm` | swo | **silent** | silent | 26344 + 104 | 26344 + 104 (23 entries) | decoded differently, no error annotation: [('arm_itm-1', 'DWT watchpoints', 'Watchpoint 0: Read data 0xef'), ('uart-1', 'RX data', '85')] | fail sent ['1: "Keyer"', '1: 0xbeef'], sigrok read ['Watchpoint 0: Read data 0xef'] |
 | `arm_tpiu` | swo | **caught** | silent | 26796 + 260 | 26796 + 260 (47 entries) | uart-1 RX warnings: Frame error | fail ['uart-1 RX warnings: Frame error', 'uart-1 RX warnings: Frame error', "sent ['05:4b', '05:65', '22:79',… |
