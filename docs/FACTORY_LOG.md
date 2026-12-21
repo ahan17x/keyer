@@ -254,6 +254,49 @@ watchers stopped; the reply starts "Safe to close").
 Rejected (by Ahan): carrying on with tier 3 next (more protocols of the
 same kind add less than evidence of a new kind).
 
+### F-012 2026-12-20 Ahan: tier 3 dropped; bench evening, video, website and the public round
+
+Ahan's updates (given 2026-12-20, acted on from 2026-12-21):
+
+1. Master is 3a1452f; Ahan fast-forwarded it himself. Master is not
+   moved again without merging it into `fw` first.
+2. Tier 2 is finished: T58 `eeprom93xx` and T59 `mlx90614` are copied in
+   from `$FACTORY_WORK` (RTL run, commit, fault-matrix row each), then
+   T60 `amulet_ascii` restarts with a fresh judge writer. **Tier 3 is
+   dropped** (replaces F-011 e).
+3. Bench evening on 2026-12-25 or 12-26, which doubles as the video
+   shoot. Before it, BENCH.md section 8 is one wiring step list for the
+   whole evening, in order, with the fault-injection run (one core sends,
+   one flips a bit, one captures) in it and each run marked with what is
+   worth filming. At "I'm at the bench", one step at a time, every result
+   recorded with the FPGA build and hardware tag.
+4. Song demo for the public video and website: Ahan's own melody only,
+   from a MIDI file he puts in the project folder and names. The bought
+   MIDI file and its audio stay out of the repo and anything public
+   (D-060).
+5. Upstream drafts: all 28 ranked by how clear and important the defect
+   is; the top six at the top of `docs/upstream/README.md` for Ahan to
+   read and post himself. Nothing is posted by a session.
+6. After the hardware session's RTL freeze (target 2026-12-27): every
+   protocol's judge case on the final gate-level netlist, in a cloud
+   workflow, sharded; the count reported.
+7. Website, once tier 2 is done (replaces F-011 f's browser page as the
+   first public page): GitHub Pages, sections: what Keyer is, the
+   fault-injection idea, the bench video (Ahan supplies it), the protocol
+   table, verification, and a link to the write-up (Ahan writes it).
+   Every number comes from a file in the repo, with a link. Draft only,
+   no claim beyond the evidence. It moves to the new public repo with
+   everything else after the freeze.
+8. After the repo move: one fresh public round in the new repo, rules and
+   a prediction pushed first, a future beacon round setting the order,
+   on protocols outside sigrok's catalogue. Planned now, run only once
+   the new repo exists.
+9. Budget: one subagent at a time (replaces "at most two"). "pause" as
+   before.
+
+Rejected (by Ahan): tier 3 as filler (F-011 e); using the bought MIDI
+file in anything public.
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
