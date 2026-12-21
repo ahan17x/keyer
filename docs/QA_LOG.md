@@ -158,4 +158,11 @@ Rejected: Icarus (no coverage); coverage from the cocotb lockstep alone
   now sometimes has the other thread of the transmitting tile abort
   with SERCFG at an arbitrary cycle; local shard seed 600: 61 runs,
   7,614,572 compared cycles, no divergence.
+- 22:29 UTC: qa_fuzz 50902880294 and 50903011486 and qa_coverage
+  50908410481 cancelled (the hardware session's `mutation` 50898517842
+  had been queued since 22:17; the brief allows this). Nothing of them
+  was kept: the shards uploaded only on success. Now each shard writes a
+  summary from its finished runs and uploads it even when cancelled
+  (`fuzz.py summarise`, `if: always()`). The farm is dispatched again
+  once the mutation run has runners.
 

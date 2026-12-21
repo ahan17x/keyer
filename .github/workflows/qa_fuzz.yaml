@@ -99,7 +99,15 @@ jobs:
           SEED=$(( ${{ github.run_id }} % 100000000 * 16 + ${{ matrix.shard }} ))
           echo "seed $SEED, $MIN minutes, $(nproc) workers, src $(git rev-parse HEAD:src), harness $HARNESS"
           CYC=400000; [ "${{ matrix.kind }}" = gl ] && CYC=60000
+          echo "SEED=$SEED" >> $GITHUB_ENV
           python3 tools/qa/fuzz.py shard --seed $SEED --budget $(( MIN * 60 )) -j $(nproc) --cycles $CYC --harness "$HARNESS" --out out
+      # also when the run is cancelled (the hardware session may cancel it
+      # for its evidence runs): every finished fuzz run is counted
+      - name: summary
+        if: always()
+        run: |
+          [ -d out ] || exit 0
+          python3 tools/qa/fuzz.py summarise out --seed ${SEED:-0} > /dev/null
           python3 - <<'EOF'
           import json, subprocess
           s = json.load(open("out/summary.json"))
@@ -110,7 +118,7 @@ jobs:
           json.dump(s, open("out/summary.json", "w"), indent=1)
           EOF
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
+        if: always()
         with:
           name: fuzz-${{ matrix.shard }}
           path: out/

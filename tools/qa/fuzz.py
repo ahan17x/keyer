@@ -920,12 +920,22 @@ def shard(a):
     jobs = [(a.seed, a.budget, a.out, a.harness, w, a.cycles) for w in range(a.j)]
     with mp.Pool(a.j) as p:
         p.map(_worker, jobs)
-    tot = {"seed": a.seed, "runs": 0, "cycles": 0, "compared": 0, "masked_miso": 0, "undefined": 0,
+    summarise(a.out, a.seed)
+
+
+def summarise(out, seed):
+    """summary.json from the workers' w*.jsonl (also for a shard cut short:
+    each finished run is one line)."""
+    import glob as _glob
+    tot = {"seed": seed, "runs": 0, "cycles": 0, "compared": 0, "masked_miso": 0, "undefined": 0,
            "divergences": 0, "errors": 0, "undefined_why": {}}
-    for w in range(a.j):
-        with open(os.path.join(a.out, "w%d.jsonl" % w)) as f:
+    for fn in sorted(_glob.glob(os.path.join(out, "w*.jsonl"))):
+        with open(fn) as f:
             for line in f:
-                r = json.loads(line)
+                try:
+                    r = json.loads(line)
+                except ValueError:                  # a line cut by the cancel
+                    continue
                 tot["runs"] += 1
                 for k in ("cycles", "compared", "masked_miso", "undefined"):
                     tot[k] += r.get(k, 0)
@@ -934,7 +944,7 @@ def shard(a):
                 for why in r.get("undefined_why", []):
                     key = why.split(" on tile")[0].split(" while")[0]
                     tot["undefined_why"][key] = tot["undefined_why"].get(key, 0) + 1
-    with open(os.path.join(a.out, "summary.json"), "w") as f:
+    with open(os.path.join(out, "summary.json"), "w") as f:
         json.dump(tot, f, indent=1)
     print(json.dumps(tot, indent=1))
 
@@ -953,6 +963,9 @@ def main():
     r.add_argument("file")
     r.add_argument("--harness", default=DEFAULT_HARNESS)
     r.add_argument("--context", type=int, default=0, help="print this many cycles before the divergence")
+    sm = sub.add_parser("summarise", help="summary.json from a shard directory's w*.jsonl")
+    sm.add_argument("out")
+    sm.add_argument("--seed", type=int, default=0)
     mn = sub.add_parser("minimise")
     mn.add_argument("file")
     mn.add_argument("--out", required=True)
@@ -965,6 +978,8 @@ def main():
     a = p.parse_args()
     if a.cmd == "shard":
         shard(a)
+    elif a.cmd == "summarise":
+        summarise(a.out, a.seed)
     elif a.cmd == "one":
         run = Gen(a.seed, a.cycles, gl=is_gl(a.harness)).build()
         t0 = time.time()
