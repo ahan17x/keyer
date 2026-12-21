@@ -1219,7 +1219,8 @@ by the AD3. Run them on core 0 with the catalogue's workspace (7.2).
    WaveForms GUI: open Logic with all sixteen DIO signals (as 7.2); set the
    acquisition mode to Repeated, the rate to 100 MHz and the samples to
    32 Ki; set the trigger to a falling edge on DIO 6 (FlexRay TxD, uo5),
-   with the trigger position near the left of the screen; save the
+   with the trigger position set so that 5 us of the buffer come before
+   the trigger (the marathon's prediction assumes it: 8.10); save the
    workspace as `tools/wf/keyer_catalogue_fast.dwf3work` and quit
    WaveForms. (The mode names are the WaveForms help's: Repeated, Record.
    If the GUI shows other labels, tell me what you see.) Then:
@@ -1311,3 +1312,41 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | 8.7 your melody | | | | |
 | 8.8 three cores, your melody | | | | |
 | 8.10 marathon | | | see `docs/bench_marathon.md` | no |
+
+### 8.10 Overnight: the bench marathon (F-013 a)
+
+Every transmit protocol in PROTOCOLS.md that this wiring can record, one
+after another, unattended: loaded on core 0, its judge's `rtl_case()`
+message pushed, recorded by the AD3, judged by the judge's own check, as
+8.6 does for one. The list and the prediction were registered in
+`docs/bench_marathon.md` before any run. Nothing on the bench moves:
+8.1's wiring as it is after 8.8, both USB cables in, the Dock and the AD3
+powered all night.
+
+**Before you leave it** (about 10 minutes, with the session):
+1. The photo of W0 showed the AD3's DIO 2 on the stick's DIN (J5-5),
+   DIO 0 on J5-6 and DIO 1 on the buzzer's row 25: the marathon records
+   uo2, uo3 and uo4 on those three (four protocols use them; the stick
+   may flash and the buzzer click while they run).
+2. 8.6 step 2's workspace, `tools/wf/keyer_catalogue_fast.dwf3work`
+   (100 MHz, 32 Ki, trigger DIO 6 falling, 5 us before the trigger).
+3. A second one the same way, at **10 MHz** with **100 us** of the
+   buffer before the trigger, saved as
+   `tools/wf/keyer_marathon_10m.dwf3work`; quit WaveForms.
+4. Start it, the Mac kept awake by `caffeinate`:
+   ```sh
+   caffeinate -i .venv/bin/python tools/bench_marathon.py run --serial PORT --build "BUILD" --resume
+   ```
+   It prints one line a protocol (`[3/60] ir_rc6 pass record`) and
+   appends each result to `captures/bench/marathon.jsonl` as it comes;
+   each recording stays as `captures/wf/cat_ID.csv`. A Record-mode row
+   takes its run time plus about 15 s, a buffered row about 25 s:
+   docs/bench_marathon.md gives the total. Leave the lid open.
+5. If it stops (a cable, the Mac sleeping), the same command goes on
+   from the first protocol with no result.
+
+**In the morning:** tell me, and the session reads `marathon.jsonl`,
+compares it with the prediction and writes the results into
+`docs/bench_marathon.md` and 8.9. A fail is listed with its recording;
+nothing is run again until the prediction's comparison is written.
+

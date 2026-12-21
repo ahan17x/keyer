@@ -1,0 +1,1897 @@
+{
+ "clock_hz": 50000000,
+ "record_rate": 1000000,
+ "buffers": {
+  "buffered": {
+   "rate": 100000000,
+   "workspace": "tools/wf/keyer_catalogue_fast.dwf3work",
+   "pre_us": 5.0
+  },
+  "buffered10": {
+   "rate": 10000000,
+   "workspace": "tools/wf/keyer_marathon_10m.dwf3work",
+   "pre_us": 100.0
+  }
+ },
+ "buf_samples": 32768,
+ "dio": {
+  "21": 6,
+  "22": 7,
+  "23": 8,
+  "4": 9,
+  "5": 10,
+  "6": 11,
+  "7": 12,
+  "11": 13,
+  "12": 14,
+  "13": 15,
+  "18": 2,
+  "19": 0,
+  "20": 1
+ },
+ "min_samples": 3,
+ "phase_ns": 370,
+ "rows": [
+  {
+   "id": "ad5626",
+   "fw": "ad5626.s",
+   "cycles": 29000,
+   "clk_hz": 50000000,
+   "run_s": 0.0006,
+   "inbox": 6,
+   "pins": {
+    "sclk": 21,
+    "sdin": 22,
+    "cs": 4,
+    "ldac": 5
+   },
+   "min_pulse_us": 2.0,
+   "active_us": 167.2,
+   "mode": "buffered",
+   "pre_max_us": 2.12,
+   "prediction": "pass",
+   "survey_s": 0.2
+  },
+  {
+   "id": "ad79x0",
+   "fw": "ad79x0.s",
+   "cycles": 148500,
+   "clk_hz": 50000000,
+   "run_s": 0.003,
+   "inbox": 6,
+   "pins": {
+    "cs": 11,
+    "sclk": 12,
+    "sdata": 21
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "ade77xx",
+   "fw": "ade77xx.s",
+   "cycles": 67350,
+   "clk_hz": 50000000,
+   "run_s": 0.0013,
+   "inbox": 6,
+   "pins": {
+    "sclk": 11,
+    "din": 12,
+    "cs": 13,
+    "dout": 21
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "adf435x",
+   "fw": "adf435x.s",
+   "cycles": 32500,
+   "clk_hz": 50000000,
+   "run_s": 0.0006,
+   "inbox": 12,
+   "pins": {
+    "clk": 21,
+    "data": 22,
+    "le": 23
+   },
+   "min_pulse_us": 2.48,
+   "active_us": 493.6,
+   "mode": "buffered10",
+   "pre_max_us": 2.52,
+   "prediction": "pass",
+   "survey_s": 0.1
+  },
+  {
+   "id": "adns5020",
+   "fw": "adns5020.s",
+   "cycles": 27500,
+   "clk_hz": 50000000,
+   "run_s": 0.0006,
+   "inbox": 5,
+   "pins": {
+    "sdio": 4,
+    "sclk": 5,
+    "ncs": 6
+   },
+   "min_pulse_us": 2.0,
+   "active_us": 247.2,
+   "mode": "fast",
+   "why": "shortest pulse 2.000 us, active 247 us, uo5 not used (no trigger): neither 1 MS/s Record mode nor a buffer (100 MS/s for 323 us, 10 MS/s for 3177 us)",
+   "survey_s": 0.1
+  },
+  {
+   "id": "adxl345",
+   "fw": "adxl345.s",
+   "cycles": 24700,
+   "clk_hz": 50000000,
+   "run_s": 0.0005,
+   "inbox": 7,
+   "pins": {
+    "cs": 11,
+    "sclk": 12,
+    "mosi": 13,
+    "miso": 21
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "am230x",
+   "fw": "am230x.s",
+   "cycles": 418250,
+   "clk_hz": 50000000,
+   "run_s": 0.0084,
+   "inbox": 5,
+   "pins": {
+    "sda": 4
+   },
+   "min_pulse_us": 27.0,
+   "active_us": 4922.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.8
+  },
+  {
+   "id": "amulet_ascii",
+   "fw": "amulet_ascii.s",
+   "cycles": 75000,
+   "clk_hz": 50000000,
+   "run_s": 0.0015,
+   "inbox": 5,
+   "pins": {
+    "din": 21,
+    "dout": 11
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "arm_etmv3",
+   "fw": "arm_etmv3.s",
+   "cycles": 106764,
+   "clk_hz": 50000000,
+   "run_s": 0.0021,
+   "inbox": 16,
+   "pins": {
+    "swo": 21
+   },
+   "min_pulse_us": 8.68,
+   "active_us": 1562.4,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.3
+  },
+  {
+   "id": "arm_itm",
+   "fw": "arm_itm.s",
+   "cycles": 243056,
+   "clk_hz": 50000000,
+   "run_s": 0.0049,
+   "inbox": 10,
+   "pins": {
+    "swo": 21
+   },
+   "min_pulse_us": 8.68,
+   "active_us": 2343.6,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.6
+  },
+  {
+   "id": "arm_tpiu",
+   "fw": "arm_tpiu.s",
+   "cycles": 163184,
+   "clk_hz": 50000000,
+   "run_s": 0.0033,
+   "inbox": 14,
+   "pins": {
+    "swo": 21
+   },
+   "min_pulse_us": 8.68,
+   "active_us": 1727.3,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.5
+  },
+  {
+   "id": "atsha204a",
+   "fw": "atsha204a.s",
+   "cycles": 392500,
+   "clk_hz": 50000000,
+   "run_s": 0.0078,
+   "inbox": 7,
+   "pins": {
+    "scl": 5,
+    "sda": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "aud",
+   "fw": "aud.s",
+   "cycles": 4000,
+   "clk_hz": 50000000,
+   "run_s": 0.0001,
+   "inbox": 16,
+   "pins": {
+    "audck": 21,
+    "naudsync": 22,
+    "audata0": 4,
+    "audata1": 5,
+    "audata2": 6,
+    "audata3": 7
+   },
+   "min_pulse_us": 0.04,
+   "active_us": 78.7,
+   "mode": "buffered",
+   "pre_max_us": 0.06,
+   "prediction": "pass",
+   "survey_s": 0.1
+  },
+  {
+   "id": "avr_isp",
+   "fw": "avr_isp.s",
+   "cycles": 78736,
+   "clk_hz": 50000000,
+   "run_s": 0.0016,
+   "inbox": 4,
+   "pins": {
+    "sck": 11,
+    "mosi": 12,
+    "reset": 13,
+    "miso": 21
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "avr_pdi",
+   "fw": "avr_pdi.s",
+   "cycles": 27400,
+   "clk_hz": 50000000,
+   "run_s": 0.0005,
+   "inbox": 9,
+   "pins": {
+    "clk": 21,
+    "data": 4
+   },
+   "min_pulse_us": 2.0,
+   "active_us": 542.2,
+   "mode": "buffered10",
+   "pre_max_us": 2.2,
+   "prediction": "pass",
+   "survey_s": 0.1
+  },
+  {
+   "id": "caliper",
+   "fw": "caliper.s",
+   "cycles": 23600,
+   "clk_hz": 50000000,
+   "run_s": 0.0005,
+   "inbox": 3,
+   "pins": {
+    "clk": 4,
+    "data": 5
+   },
+   "min_pulse_us": 6.0,
+   "active_us": 282.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.1
+  },
+  {
+   "id": "cc1101",
+   "fw": "cc1101.s",
+   "cycles": 26500,
+   "clk_hz": 50000000,
+   "run_s": 0.0005,
+   "inbox": 13,
+   "pins": {
+    "sclk": 21,
+    "si": 22,
+    "csn": 23,
+    "so": 11
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "cec",
+   "fw": "cec.s",
+   "cycles": 9870000,
+   "clk_hz": 50000000,
+   "run_s": 0.1974,
+   "inbox": 7,
+   "pins": {
+    "cec": 4
+   },
+   "min_pulse_us": 600.0,
+   "active_us": 144800.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 18.6
+  },
+  {
+   "id": "cfp",
+   "fw": "cfp.s",
+   "cycles": 48400,
+   "clk_hz": 50000000,
+   "run_s": 0.001,
+   "inbox": 5,
+   "pins": {
+    "mdc": 11,
+    "mdio": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "cjtag",
+   "fw": "cjtag.s",
+   "cycles": 70500,
+   "clk_hz": 50000000,
+   "run_s": 0.0014,
+   "inbox": 4,
+   "pins": {
+    "tckc": 21,
+    "tmsc": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "dali",
+   "fw": "dali.s",
+   "cycles": 1500000,
+   "clk_hz": 50000000,
+   "run_s": 0.03,
+   "inbox": 2,
+   "pins": {
+    "dali": 4
+   },
+   "min_pulse_us": 416.64,
+   "active_us": 13333.2,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 2.9
+  },
+  {
+   "id": "dcf77",
+   "fw": "dcf77.s",
+   "cycles": 3021000000,
+   "clk_hz": 50000000,
+   "run_s": 60.42,
+   "inbox": 9,
+   "pins": {
+    "data": 21
+   },
+   "mode": "long",
+   "why": "the case runs 60.4 s; the marathon's recordings are 10 s at most",
+   "survey_s": 0.0
+  },
+  {
+   "id": "dmx512",
+   "fw": "dmx512.s",
+   "cycles": 203600,
+   "clk_hz": 50000000,
+   "run_s": 0.0041,
+   "inbox": 15,
+   "pins": {
+    "dmx": 21
+   },
+   "min_pulse_us": 4.0,
+   "active_us": 744.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.5
+  },
+  {
+   "id": "ds1307",
+   "fw": "ds1307.s",
+   "cycles": 54500,
+   "clk_hz": 50000000,
+   "run_s": 0.0011,
+   "inbox": 8,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "ds2408",
+   "fw": "ds2408.s",
+   "cycles": 483000,
+   "clk_hz": 50000000,
+   "run_s": 0.0097,
+   "inbox": 10,
+   "pins": {
+    "owr": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "ds243x",
+   "fw": "ds243x.s",
+   "cycles": 1032000,
+   "clk_hz": 50000000,
+   "run_s": 0.0206,
+   "inbox": 12,
+   "pins": {
+    "owr": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "ds28ea00",
+   "fw": "ds28ea00.s",
+   "cycles": 651201,
+   "clk_hz": 50000000,
+   "run_s": 0.013,
+   "inbox": 14,
+   "pins": {
+    "owr": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "dsi",
+   "fw": "dsi.s",
+   "cycles": 20041,
+   "clk_hz": 250000,
+   "run_s": 0.0802,
+   "inbox": 3,
+   "pins": {
+    "dsi": 21
+   },
+   "min_pulse_us": 832.0,
+   "active_us": 59904.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.2
+  },
+  {
+   "id": "edid",
+   "fw": "edid.s",
+   "cycles": 601000,
+   "clk_hz": 50000000,
+   "run_s": 0.012,
+   "inbox": 16,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "eeprom24xx",
+   "fw": "eeprom24xx.s",
+   "cycles": 85000,
+   "clk_hz": 50000000,
+   "run_s": 0.0017,
+   "inbox": 7,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "eeprom93xx",
+   "fw": "eeprom93xx.s",
+   "cycles": 17700,
+   "clk_hz": 50000000,
+   "run_s": 0.0004,
+   "inbox": 8,
+   "pins": {
+    "cs": 11,
+    "sk": 12,
+    "si": 13,
+    "so": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "em4100",
+   "fw": "em4100.s",
+   "cycles": 1920000,
+   "clk_hz": 50000000,
+   "run_s": 0.0384,
+   "inbox": 5,
+   "pins": {
+    "data": 21
+   },
+   "min_pulse_us": 256.0,
+   "active_us": 33024.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 3.8
+  },
+  {
+   "id": "em4305",
+   "fw": "em4305.s",
+   "cycles": 1116000,
+   "clk_hz": 50000000,
+   "run_s": 0.0223,
+   "inbox": 5,
+   "pins": {
+    "data": 21
+   },
+   "min_pulse_us": 4.0,
+   "active_us": 22312.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 2.2
+  },
+  {
+   "id": "enc28j60",
+   "fw": "enc28j60.s",
+   "cycles": 630000,
+   "clk_hz": 50000000,
+   "run_s": 0.0126,
+   "inbox": 15,
+   "pins": {
+    "cs": 4,
+    "sck": 21,
+    "mosi": 22
+   },
+   "min_pulse_us": 5.0,
+   "active_us": 2480.6,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 1.4
+  },
+  {
+   "id": "flexray",
+   "fw": "flexray.s",
+   "cycles": 5120,
+   "clk_hz": 50000000,
+   "run_s": 0.0001,
+   "inbox": 15,
+   "pins": {
+    "txd": 21,
+    "txen": 22
+   },
+   "min_pulse_us": 0.4,
+   "active_us": 75.1,
+   "mode": "buffered",
+   "pre_max_us": 7.6,
+   "prediction": "pass",
+   "survey_s": 0.1
+  },
+  {
+   "id": "graycode",
+   "fw": "graycode.s",
+   "cycles": 15000,
+   "clk_hz": 50000000,
+   "run_s": 0.0003,
+   "inbox": 8,
+   "pins": {
+    "a": 21,
+    "b": 22
+   },
+   "min_pulse_us": 10.0,
+   "active_us": 230.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.1
+  },
+  {
+   "id": "i2s",
+   "fw": "i2s.s",
+   "cycles": 65200,
+   "clk_hz": 50000000,
+   "run_s": 0.0013,
+   "inbox": 12,
+   "pins": {
+    "sck": 21,
+    "ws": 22,
+    "sd": 23
+   },
+   "min_pulse_us": 4.0,
+   "active_us": 1296.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.2
+  },
+  {
+   "id": "ir_nec",
+   "fw": "ir_nec.s",
+   "cycles": 3905218,
+   "clk_hz": 50000000,
+   "run_s": 0.0781,
+   "inbox": 4,
+   "pins": {
+    "led": 21
+   },
+   "min_pulse_us": 8.76,
+   "active_us": 67983.6,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 7.6
+  },
+  {
+   "id": "ir_rc5",
+   "fw": "ir_rc5.s",
+   "cycles": 8622,
+   "clk_hz": 250000,
+   "run_s": 0.0345,
+   "inbox": 2,
+   "pins": {
+    "ir": 21
+   },
+   "min_pulse_us": 888.0,
+   "active_us": 23976.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.1
+  },
+  {
+   "id": "ir_rc6",
+   "fw": "ir_rc6.s",
+   "cycles": 1650000,
+   "clk_hz": 50000000,
+   "run_s": 0.033,
+   "inbox": 3,
+   "pins": {
+    "ir": 21,
+    "led": 22
+   },
+   "min_pulse_us": 9.2,
+   "active_us": 22668.5,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 3.3
+  },
+  {
+   "id": "ir_sirc",
+   "fw": "ir_sirc.s",
+   "cycles": 1870000,
+   "clk_hz": 50000000,
+   "run_s": 0.0374,
+   "inbox": 5,
+   "pins": {
+    "ir": 21,
+    "led": 22
+   },
+   "min_pulse_us": 8.32,
+   "active_us": 32400.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 3.7
+  },
+  {
+   "id": "jtag_ejtag",
+   "fw": "jtag_ejtag.s",
+   "cycles": 41500,
+   "clk_hz": 50000000,
+   "run_s": 0.0008,
+   "inbox": 16,
+   "pins": {
+    "tck": 21,
+    "tms": 22,
+    "tdi": 23,
+    "tdo": 11
+   },
+   "min_pulse_us": 2.0,
+   "active_us": 519.6,
+   "mode": "buffered10",
+   "pre_max_us": 2.0,
+   "prediction": "pass",
+   "survey_s": 0.1
+  },
+  {
+   "id": "jtag_stm32",
+   "fw": "jtag_stm32.s",
+   "cycles": 200000,
+   "clk_hz": 50000000,
+   "run_s": 0.004,
+   "inbox": 14,
+   "pins": {
+    "tck": 21,
+    "tms": 22,
+    "tdi": 23,
+    "tdo": 11
+   },
+   "min_pulse_us": 5.0,
+   "active_us": 1428.6,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.5
+  },
+  {
+   "id": "lfast",
+   "fw": "lfast.s",
+   "cycles": 1890,
+   "clk_hz": 50000000,
+   "run_s": 0.0,
+   "inbox": 9,
+   "pins": {
+    "data": 21
+   },
+   "min_pulse_us": 0.2,
+   "active_us": 16.8,
+   "mode": "buffered",
+   "pre_max_us": 0.2,
+   "prediction": "pass",
+   "survey_s": 0.1
+  },
+  {
+   "id": "lin",
+   "fw": "lin.s",
+   "cycles": 373959,
+   "clk_hz": 50000000,
+   "run_s": 0.0075,
+   "inbox": 5,
+   "pins": {
+    "lin": 21
+   },
+   "min_pulse_us": 52.08,
+   "active_us": 3908.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.9
+  },
+  {
+   "id": "lm75",
+   "fw": "lm75.s",
+   "cycles": 39250,
+   "clk_hz": 50000000,
+   "run_s": 0.0008,
+   "inbox": 4,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "ltc242x",
+   "fw": "ltc242x.s",
+   "cycles": 3500000,
+   "clk_hz": 50000000,
+   "run_s": 0.07,
+   "inbox": 3,
+   "pins": {
+    "cs": 4,
+    "sck": 5,
+    "sdo": 6
+   },
+   "min_pulse_us": 13.04,
+   "active_us": 625.9,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 6.9
+  },
+  {
+   "id": "ltc26x7",
+   "fw": "ltc26x7.s",
+   "cycles": 60000,
+   "clk_hz": 50000000,
+   "run_s": 0.0012,
+   "inbox": 8,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "min_pulse_us": 5.04,
+   "active_us": 756.4,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.2
+  },
+  {
+   "id": "maple_bus",
+   "fw": "maple_bus.s",
+   "cycles": 17742,
+   "clk_hz": 50000000,
+   "run_s": 0.0004,
+   "inbox": 12,
+   "pins": {
+    "sdcka": 4,
+    "sdckb": 5
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "max72xx",
+   "fw": "max72xx.s",
+   "cycles": 45000,
+   "clk_hz": 50000000,
+   "run_s": 0.0009,
+   "inbox": 8,
+   "pins": {
+    "clk": 21,
+    "din": 22,
+    "load": 23
+   },
+   "min_pulse_us": 5.0,
+   "active_us": 676.1,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.2
+  },
+  {
+   "id": "mcp230xx",
+   "fw": "mcp230xx.s",
+   "cycles": 60625,
+   "clk_hz": 50000000,
+   "run_s": 0.0012,
+   "inbox": 8,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "mdio",
+   "fw": "mdio.s",
+   "cycles": 53300,
+   "clk_hz": 50000000,
+   "run_s": 0.0011,
+   "inbox": 9,
+   "pins": {
+    "mdc": 11,
+    "mdio": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "microwire",
+   "fw": "microwire.s",
+   "cycles": 48100,
+   "clk_hz": 50000000,
+   "run_s": 0.001,
+   "inbox": 5,
+   "pins": {
+    "cs": 21,
+    "sk": 22,
+    "si": 23,
+    "so": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "midi",
+   "fw": "midi.s",
+   "cycles": 142400,
+   "clk_hz": 50000000,
+   "run_s": 0.0028,
+   "inbox": 7,
+   "pins": {
+    "midi": 21
+   },
+   "min_pulse_us": 32.0,
+   "active_us": 1728.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.4
+  },
+  {
+   "id": "miller",
+   "fw": "miller.s",
+   "cycles": 42006,
+   "clk_hz": 50000000,
+   "run_s": 0.0008,
+   "inbox": 8,
+   "pins": {
+    "data": 21
+   },
+   "min_pulse_us": 2.52,
+   "active_us": 575.6,
+   "mode": "buffered10",
+   "pre_max_us": 49.28,
+   "prediction": "pass",
+   "survey_s": 0.1
+  },
+  {
+   "id": "mlx90614",
+   "fw": "mlx90614.s",
+   "cycles": 85000,
+   "clk_hz": 50000000,
+   "run_s": 0.0017,
+   "inbox": 2,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "min_pulse_us": 5.0,
+   "active_us": 627.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.2
+  },
+  {
+   "id": "modbus",
+   "fw": "modbus.s",
+   "cycles": 1373697,
+   "clk_hz": 50000000,
+   "run_s": 0.0275,
+   "inbox": 5,
+   "pins": {
+    "sc": 21,
+    "cs": 11
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "morse",
+   "fw": "morse.s",
+   "cycles": 89500000,
+   "clk_hz": 50000000,
+   "run_s": 1.79,
+   "inbox": 9,
+   "pins": {
+    "key": 21
+   },
+   "min_pulse_us": 19997.12,
+   "active_us": 1579772.5,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 222.6
+  },
+  {
+   "id": "mrf24j40",
+   "fw": "mrf24j40.s",
+   "cycles": 23100,
+   "clk_hz": 50000000,
+   "run_s": 0.0005,
+   "inbox": 14,
+   "pins": {
+    "cs": 4,
+    "sck": 21,
+    "sdi": 22,
+    "sdo": 11
+   },
+   "min_pulse_us": 2.0,
+   "active_us": 344.9,
+   "mode": "buffered10",
+   "pre_max_us": 2.0,
+   "prediction": "pass",
+   "survey_s": 0.1
+  },
+  {
+   "id": "mxc6225xu",
+   "fw": "mxc6225xu.s",
+   "cycles": 49750,
+   "clk_hz": 50000000,
+   "run_s": 0.001,
+   "inbox": 3,
+   "pins": {
+    "scl": 11,
+    "sda": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "nes_gamepad",
+   "fw": "nes_gamepad.s",
+   "cycles": 26800,
+   "clk_hz": 50000000,
+   "run_s": 0.0005,
+   "inbox": 3,
+   "pins": {
+    "latch": 11,
+    "clk": 12,
+    "data": 21
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "nrf24l01",
+   "fw": "nrf24l01.s",
+   "cycles": 60000,
+   "clk_hz": 50000000,
+   "run_s": 0.0012,
+   "inbox": 13,
+   "pins": {
+    "csn": 4,
+    "sck": 21,
+    "mosi": 22,
+    "ce": 23,
+    "miso": 11,
+    "irq": 12
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "nrf905",
+   "fw": "nrf905.s",
+   "cycles": 140000,
+   "clk_hz": 50000000,
+   "run_s": 0.0028,
+   "inbox": 3,
+   "pins": {
+    "sck": 21,
+    "mosi": 22,
+    "csn": 23,
+    "miso": 11
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "nunchuk",
+   "fw": "nunchuk.s",
+   "cycles": 51000,
+   "clk_hz": 50000000,
+   "run_s": 0.001,
+   "inbox": 6,
+   "pins": {
+    "scl": 5,
+    "sda": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "onewire_link",
+   "fw": "onewire_link.s",
+   "cycles": 213500,
+   "clk_hz": 50000000,
+   "run_s": 0.0043,
+   "inbox": 5,
+   "pins": {
+    "owr": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "onewire_network",
+   "fw": "onewire_network.s",
+   "cycles": 900000,
+   "clk_hz": 50000000,
+   "run_s": 0.018,
+   "inbox": 12,
+   "pins": {
+    "owr": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "ook",
+   "fw": "ook.s",
+   "cycles": 13749,
+   "clk_hz": 250000,
+   "run_s": 0.055,
+   "inbox": 3,
+   "pins": {
+    "data": 21
+   },
+   "min_pulse_us": 488.0,
+   "active_us": 42944.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.2
+  },
+  {
+   "id": "ook_oregon",
+   "fw": "ook_oregon.s",
+   "cycles": 15890515,
+   "clk_hz": 50000000,
+   "run_s": 0.3178,
+   "inbox": 7,
+   "pins": {
+    "tx": 21
+   },
+   "min_pulse_us": 488.28,
+   "active_us": 306639.8,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 31.8
+  },
+  {
+   "id": "pan1321",
+   "fw": "pan1321.s",
+   "cycles": 383333,
+   "clk_hz": 50000000,
+   "run_s": 0.0077,
+   "inbox": 11,
+   "pins": {
+    "tx": 21,
+    "rx": 11
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "pca9571",
+   "fw": "pca9571.s",
+   "cycles": 55146,
+   "clk_hz": 50000000,
+   "run_s": 0.0011,
+   "inbox": 0,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "pjdl",
+   "fw": "pjdl.s",
+   "cycles": 257600,
+   "clk_hz": 50000000,
+   "run_s": 0.0052,
+   "inbox": 7,
+   "pins": {
+    "pjdl": 4
+   },
+   "min_pulse_us": 44.0,
+   "active_us": 3552.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.7
+  },
+  {
+   "id": "pjon",
+   "fw": "pjon.s",
+   "cycles": 481800,
+   "clk_hz": 50000000,
+   "run_s": 0.0096,
+   "inbox": 8,
+   "pins": {
+    "line": 4
+   },
+   "min_pulse_us": 44.0,
+   "active_us": 7047.9,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 1.1
+  },
+  {
+   "id": "qi",
+   "fw": "qi.s",
+   "cycles": 1562500,
+   "clk_hz": 50000000,
+   "run_s": 0.0312,
+   "inbox": 2,
+   "pins": {
+    "qi": 21
+   },
+   "min_pulse_us": 250.0,
+   "active_us": 24500.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 3.2
+  },
+  {
+   "id": "rc_encode",
+   "fw": "rc_encode.s",
+   "cycles": 10530000,
+   "clk_hz": 50000000,
+   "run_s": 0.2106,
+   "inbox": 3,
+   "pins": {
+    "dout": 21
+   },
+   "min_pulse_us": 400.0,
+   "active_us": 192400.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 21.7
+  },
+  {
+   "id": "rfm12",
+   "fw": "rfm12.s",
+   "cycles": 30146,
+   "clk_hz": 250000,
+   "run_s": 0.1206,
+   "inbox": 7,
+   "pins": {
+    "nsel": 4,
+    "sck": 21,
+    "sdi": 22,
+    "sdo": 11
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "rgb_led_spi",
+   "fw": "rgb_led_spi.s",
+   "cycles": 89000,
+   "clk_hz": 50000000,
+   "run_s": 0.0018,
+   "inbox": 10,
+   "pins": {
+    "sck": 21,
+    "mosi": 22
+   },
+   "min_pulse_us": 5.0,
+   "active_us": 715.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.3
+  },
+  {
+   "id": "rtc8564",
+   "fw": "rtc8564.s",
+   "cycles": 60686,
+   "clk_hz": 50000000,
+   "run_s": 0.0012,
+   "inbox": 3,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "sae_j1850_vpw",
+   "fw": "sae_j1850_vpw.s",
+   "cycles": 318500,
+   "clk_hz": 50000000,
+   "run_s": 0.0064,
+   "inbox": 6,
+   "pins": {
+    "data": 21
+   },
+   "min_pulse_us": 64.0,
+   "active_us": 4872.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.7
+  },
+  {
+   "id": "sbus_futaba",
+   "fw": "sbus_futaba.s",
+   "cycles": 225000,
+   "clk_hz": 50000000,
+   "run_s": 0.0045,
+   "inbox": 15,
+   "pins": {
+    "sbus": 21
+   },
+   "min_pulse_us": 10.0,
+   "active_us": 2980.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.6
+  },
+  {
+   "id": "sda2506",
+   "fw": "sda2506.s",
+   "cycles": 2470000,
+   "clk_hz": 50000000,
+   "run_s": 0.0494,
+   "inbox": 4,
+   "pins": {
+    "clk": 21,
+    "d": 4,
+    "ce": 22
+   },
+   "min_pulse_us": 5.48,
+   "active_us": 44760.5,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 5.0
+  },
+  {
+   "id": "sdcard_sd",
+   "fw": "sdcard_sd.s",
+   "cycles": 52264,
+   "clk_hz": 50000000,
+   "run_s": 0.001,
+   "inbox": 15,
+   "pins": {
+    "clk": 21,
+    "cmd": 4
+   },
+   "min_pulse_us": 2.0,
+   "active_us": 1041.3,
+   "mode": "buffered10",
+   "pre_max_us": 2.0,
+   "prediction": "pass",
+   "survey_s": 0.3
+  },
+  {
+   "id": "sdcard_spi",
+   "fw": "sdcard_spi.s",
+   "cycles": 112000,
+   "clk_hz": 50000000,
+   "run_s": 0.0022,
+   "inbox": 15,
+   "pins": {
+    "cs": 21,
+    "sck": 22,
+    "mosi": 23,
+    "miso": 11
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "sdq",
+   "fw": "sdq.s",
+   "cycles": 285000,
+   "clk_hz": 50000000,
+   "run_s": 0.0057,
+   "inbox": 5,
+   "pins": {
+    "sdq": 4
+   },
+   "min_pulse_us": 6.0,
+   "active_us": 4206.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.7
+  },
+  {
+   "id": "seven_segment",
+   "fw": "seven_segment.s",
+   "cycles": 129000,
+   "clk_hz": 50000000,
+   "run_s": 0.0026,
+   "inbox": 16,
+   "pins": {
+    "a": 21,
+    "b": 22,
+    "c": 23,
+    "d": 4,
+    "e": 5,
+    "f": 6,
+    "g": 7
+   },
+   "min_pulse_us": 0.12,
+   "active_us": 2556.3,
+   "mode": "buffered10",
+   "pre_max_us": 154.88,
+   "prediction": "fail",
+   "why": "sent 08080001020304050607090a0b0c0d0e\nsigrok read  '8 0 1 2 3 4 5 6 7 9 - E H L p'\nwanted       '8 8 0 1 2 3 4 5 6 7 9 - E H L p'",
+   "phases_ns": [
+    0,
+    33,
+    66
+   ],
+   "survey_s": 0.4
+  },
+  {
+   "id": "sipi",
+   "fw": "sipi.s",
+   "cycles": 4770,
+   "clk_hz": 50000000,
+   "run_s": 0.0001,
+   "inbox": 10,
+   "pins": {
+    "txp": 21
+   },
+   "min_pulse_us": 0.2,
+   "active_us": 24.0,
+   "mode": "buffered",
+   "pre_max_us": 0.2,
+   "prediction": "pass",
+   "survey_s": 0.1
+  },
+  {
+   "id": "sle44xx",
+   "fw": "sle44xx.s",
+   "cycles": 104777,
+   "clk_hz": 50000000,
+   "run_s": 0.0021,
+   "inbox": 8,
+   "pins": {
+    "rst": 11,
+    "clk": 12,
+    "io": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "spdif",
+   "fw": "spdif.s",
+   "cycles": 19456,
+   "clk_hz": 50000000,
+   "run_s": 0.0004,
+   "inbox": 12,
+   "pins": {
+    "spdif": 4
+   },
+   "min_pulse_us": 0.16,
+   "active_us": 387.2,
+   "mode": "fast",
+   "why": "shortest pulse 0.160 us, active 387 us, uo5 not used (no trigger): neither 1 MS/s Record mode nor a buffer (100 MS/s for 323 us, 10 MS/s for 3177 us)",
+   "survey_s": 0.1
+  },
+  {
+   "id": "spiflash",
+   "fw": "spiflash.s",
+   "cycles": 80000,
+   "clk_hz": 50000000,
+   "run_s": 0.0016,
+   "inbox": 10,
+   "pins": {
+    "cs": 4,
+    "sck": 21,
+    "mosi": 22,
+    "miso": 11
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "spiflash_m3",
+   "fw": "spiflash_m3.s",
+   "cycles": 80000,
+   "clk_hz": 50000000,
+   "run_s": 0.0016,
+   "inbox": 10,
+   "pins": {
+    "cs": 21,
+    "sck": 4,
+    "mosi": 5,
+    "miso": 13
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "ssi32",
+   "fw": "ssi32.s",
+   "cycles": 448000,
+   "clk_hz": 50000000,
+   "run_s": 0.009,
+   "inbox": 13,
+   "pins": {
+    "sck": 21,
+    "mosi": 22,
+    "miso": 11,
+    "cs": 23
+   },
+   "min_pulse_us": 5.0,
+   "active_us": 5795.2,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 1.1
+  },
+  {
+   "id": "st25r39xx_spi",
+   "fw": "st25r39xx_spi.s",
+   "cycles": 47200,
+   "clk_hz": 50000000,
+   "run_s": 0.0009,
+   "inbox": 15,
+   "pins": {
+    "sclk": 21,
+    "mosi": 22,
+    "bss": 23,
+    "miso": 11
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "st7735",
+   "fw": "st7735.s",
+   "cycles": 39400,
+   "clk_hz": 50000000,
+   "run_s": 0.0008,
+   "inbox": 10,
+   "pins": {
+    "cs": 4,
+    "clk": 21,
+    "mosi": 22,
+    "dc": 23
+   },
+   "min_pulse_us": 4.0,
+   "active_us": 546.8,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.2
+  },
+  {
+   "id": "stepper_motor",
+   "fw": "stepper_motor.s",
+   "cycles": 26500,
+   "clk_hz": 50000000,
+   "run_s": 0.0005,
+   "inbox": 12,
+   "pins": {
+    "step": 21,
+    "dir": 22
+   },
+   "min_pulse_us": 2.0,
+   "active_us": 402.0,
+   "mode": "buffered10",
+   "pre_max_us": 2.0,
+   "prediction": "pass",
+   "survey_s": 0.1
+  },
+  {
+   "id": "swim",
+   "fw": "swim.s",
+   "cycles": 349199,
+   "clk_hz": 50000000,
+   "run_s": 0.007,
+   "inbox": 2,
+   "pins": {
+    "swim": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "t55xx",
+   "fw": "t55xx.s",
+   "cycles": 566500,
+   "clk_hz": 50000000,
+   "run_s": 0.0113,
+   "inbox": 2,
+   "pins": {
+    "data": 21
+   },
+   "min_pulse_us": 4.0,
+   "active_us": 11324.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 1.2
+  },
+  {
+   "id": "tca6408a",
+   "fw": "tca6408a.s",
+   "cycles": 80000,
+   "clk_hz": 50000000,
+   "run_s": 0.0016,
+   "inbox": 5,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "tdm_audio",
+   "fw": "tdm_audio.s",
+   "cycles": 76562,
+   "clk_hz": 50000000,
+   "run_s": 0.0015,
+   "inbox": 16,
+   "pins": {
+    "bclk": 21,
+    "fsync": 22,
+    "data": 23
+   },
+   "min_pulse_us": 3.88,
+   "active_us": 1524.9,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.2
+  },
+  {
+   "id": "tlc5620",
+   "fw": "tlc5620.s",
+   "cycles": 28600,
+   "clk_hz": 50000000,
+   "run_s": 0.0006,
+   "inbox": 10,
+   "pins": {
+    "clk": 21,
+    "data": 22,
+    "load": 23,
+    "ldac": 4
+   },
+   "min_pulse_us": 4.0,
+   "active_us": 508.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.1
+  },
+  {
+   "id": "uart",
+   "fw": "uart.s",
+   "cycles": 39060,
+   "clk_hz": 50000000,
+   "run_s": 0.0008,
+   "inbox": 7,
+   "pins": {
+    "tx": 18
+   },
+   "min_pulse_us": 8.68,
+   "active_us": 583.5,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 0.1
+  },
+  {
+   "id": "usb_hid_keyboard",
+   "fw": "usb_hid_keyboard.s",
+   "cycles": 100000,
+   "clk_hz": 50000000,
+   "run_s": 0.002,
+   "inbox": 2,
+   "pins": {
+    "dp": 4,
+    "dm": 5
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "usb_packet",
+   "fw": "usb_packet.s",
+   "cycles": 55000,
+   "clk_hz": 50000000,
+   "run_s": 0.0011,
+   "inbox": 9,
+   "pins": {
+    "dp": 4,
+    "dm": 5
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "usb_power_delivery",
+   "fw": "usb_power_delivery.s",
+   "cycles": 78666,
+   "clk_hz": 50000000,
+   "run_s": 0.0016,
+   "inbox": 6,
+   "pins": {
+    "cc": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "usb_request",
+   "fw": "usb_request.s",
+   "cycles": 46533,
+   "clk_hz": 50000000,
+   "run_s": 0.0009,
+   "inbox": 8,
+   "pins": {
+    "dp": 4,
+    "dm": 5
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "wiegand",
+   "fw": "wiegand.s",
+   "cycles": 702000,
+   "clk_hz": 50000000,
+   "run_s": 0.014,
+   "inbox": 2,
+   "pins": {
+    "d0": 4,
+    "d1": 5
+   },
+   "min_pulse_us": 40.0,
+   "active_us": 8040.0,
+   "mode": "record",
+   "prediction": "pass",
+   "survey_s": 1.4
+  },
+  {
+   "id": "x2444m",
+   "fw": "x2444m.s",
+   "cycles": 23000,
+   "clk_hz": 50000000,
+   "run_s": 0.0005,
+   "inbox": 6,
+   "pins": {
+    "ce": 21,
+    "sk": 22,
+    "di": 23,
+    "do": 11
+   },
+   "min_pulse_us": 2.0,
+   "active_us": 206.2,
+   "mode": "buffered10",
+   "pre_max_us": 1.6,
+   "prediction": "pass",
+   "survey_s": 0.2
+  },
+  {
+   "id": "xfp",
+   "fw": "xfp.s",
+   "cycles": 49250,
+   "clk_hz": 50000000,
+   "run_s": 0.001,
+   "inbox": 4,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "xy2_100",
+   "fw": "xy2_100.s",
+   "cycles": 56400,
+   "clk_hz": 50000000,
+   "run_s": 0.0011,
+   "inbox": 12,
+   "pins": {
+    "clk": 4,
+    "sync": 5,
+    "x": 6,
+    "y": 7
+   },
+   "min_pulse_us": 2.0,
+   "active_us": 1122.0,
+   "mode": "fast",
+   "why": "shortest pulse 2.000 us, active 1122 us, uo5 not used (no trigger): neither 1 MS/s Record mode nor a buffer (100 MS/s for 323 us, 10 MS/s for 3177 us)",
+   "survey_s": 0.1
+  },
+  {
+   "id": "jtag_master",
+   "fw": "jtag_master.s",
+   "cycles": 20000,
+   "clk_hz": 50000000,
+   "run_s": 0.0004,
+   "inbox": 10,
+   "pins": {
+    "tck": 19,
+    "tms": 20,
+    "tdi": 21,
+    "tdo": 12
+   },
+   "min_pulse_us": 1.0,
+   "active_us": 110.0,
+   "mode": "buffered10",
+   "pre_max_us": 0.04,
+   "prediction": "pass",
+   "survey_s": 0.2
+  },
+  {
+   "id": "spi_master",
+   "fw": "spi_master.s",
+   "cycles": 6000,
+   "clk_hz": 50000000,
+   "run_s": 0.0001,
+   "inbox": 5,
+   "pins": {
+    "sck": 19,
+    "mosi": 20,
+    "cs": 21,
+    "miso": 12
+   },
+   "min_pulse_us": 0.24,
+   "active_us": 17.6,
+   "mode": "buffered",
+   "pre_max_us": 0.24,
+   "prediction": "pass",
+   "survey_s": 0.1
+  },
+  {
+   "id": "swd",
+   "fw": "swd.s",
+   "cycles": 4000,
+   "clk_hz": 50000000,
+   "run_s": 0.0001,
+   "inbox": 2,
+   "pins": {
+    "swclk": 19,
+    "swdio": 4
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "usb_ls_device",
+   "fw": "usb_ls_device.s",
+   "cycles": 60000,
+   "clk_hz": 50000000,
+   "run_s": 0.0012,
+   "inbox": 0,
+   "pins": {
+    "dp": 4,
+    "dm": 5
+   },
+   "mode": "model",
+   "why": "needs the judge's model of the other side on the wire",
+   "survey_s": 0.0
+  },
+  {
+   "id": "ws2812",
+   "fw": "ws2812.s",
+   "cycles": 10000,
+   "clk_hz": 50000000,
+   "run_s": 0.0002,
+   "inbox": 8,
+   "pins": {
+    "din": 18
+   },
+   "min_pulse_us": 0.4,
+   "active_us": 59.1,
+   "mode": "fast",
+   "why": "shortest pulse 0.400 us, active 59 us, uo5 not used (no trigger): neither 1 MS/s Record mode nor a buffer (100 MS/s for 323 us, 10 MS/s for 3177 us)",
+   "survey_s": 0.0
+  }
+ ]
+}
