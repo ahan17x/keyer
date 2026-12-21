@@ -1112,3 +1112,36 @@ did; keyer-s0's 10.2 said e + 4."
 fixtures; neither sends an IRQEN write today, so they pass, but a future
 IRQEN write in their sequences would show the fixture's old e + 4 as a
 one-cycle difference at `uo[1]`, not a model bug.
+
+## 2026-12-21 (golden model, SEMANTICS 0.12.2, D-097)
+
+### Q50. IMEM_DATA reads: which address the read at a high byte's e + 4 uses
+
+10.4 (0.12.2): "each word is read from memory once, at e + 4 of the
+command byte or of the previous word's high byte, and both its bytes come
+from that read", and "the address advances by one per word read". The
+text does not say when the address register advances, so it leaves open
+(a) whether the read at e + 4 of a high byte is of the address before or
+after the advance, and (b) whether the read made at the last high byte
+(a word that is never shifted out) also advances the address, which a
+later IMEM_ADDR read would show.
+
+**Chosen in the model** (`keyersim_n.TileReads`, both tile kinds): the
+address advances at the end of e + 4 of each high byte, as the model did
+before 0.12.2; the read in that same cycle is of address + 1, the word the
+next two bytes return; the read at the command byte is of the address. So
+a read of n words leaves the address at start + n, and the extra word read
+at the last high byte does not move it. In hardware this is the read port
+addressed by `address + 1` when the high byte's strobe is up, `address`
+otherwise; the alternative (the read itself increments the address) would
+leave start + n + 1. `test_s4_imem_data_word_read_once` checks start + 2
+after two words. **Proposed wording**, in 10.4's IMEM_DATA row: "the
+address advances at the end of e + 4 of each high byte, and the word read
+in that cycle is the one at the advanced address".
+
+Related, and taken from 10.5 as written: the host "generates" a memory
+request "only while both threads are stopped", so the model's read takes
+the port (making the next fetch invalid, 2.1) only when both threads are
+stopped during that cycle. Before 0.12.2 the model took the port at every
+low byte's sample, running threads or not. A read while a thread runs
+returns unspecified bytes (D-038), so only the fetch is observable.

@@ -485,6 +485,184 @@ def test_irqen_registered_at_e_plus_3(mem512, words):
     assert m.tiles[1].threads[0].halted
 
 
+# ---------------------------------------------------------------- SEMANTICS 0.12.2 (D-097), both tile kinds
+
+KINDS = [(0b11, 512, 4), (0b01, 256, 3)]      # (MEM512, tile 1's words, ID's second byte, section 19)
+ID_REG, PINS_REG, IMEM_ADDR_REG, IMEM_DATA_REG, CAP_CFG_REG, PC1_REG = 0x0F, 0x0D, 0x04, 0x05, 0x12, 0x03
+
+
+def _tile1(mem512, words):
+    """A two-tile chip with tile 1 selected (16.2), and its Spi driver."""
+    m = KeyerN(2, mem512=mem512)
+    assert m.tiles[1].mem_words == words
+    spi = Spi(m)
+    spi.steps(8)
+    spi.write(CORESEL, [0b10])
+    spi.steps(8)
+    assert m.sel == 0b10
+    return m, spi
+
+
+@pytest.mark.parametrize("mem512, words, ver", KINDS)
+def test_h2_read_index_saturates_at_255(mem512, words, ver):
+    # 10.4 (0.12.2): "The byte index counts the data bytes of a read from 0
+    # and saturates at 255: from data byte 255 on, every byte is the one the
+    # register gives for index 255, sampled as 10.2 says."
+    m, spi = _tile1(mem512, words)
+    # ID: 0x4B, then the ISA version, by index mod 2 (10.4, section 19); index 255 is odd
+    got = spi.read(ID_REG, 300)
+    assert got[:255] == [(0x4B, ver)[i % 2] for i in range(255)]
+    assert got[255:] == [ver] * 45
+    # PINS: level[7:0], level[15:8], uo_out, 0, by index mod 4, sampled anew;
+    # index 255 is position 3, the fourth byte, 0 (10.4, D-038). The uio pads
+    # float high (ext_uio 0xFF, every tile's uio released, 3.1), so every
+    # position-0 byte before 255 is 0xFF, and byte 256 would be one too
+    # without the saturation.
+    got = spi.read(PINS_REG, 300)
+    assert [got[i] for i in range(0, 255, 4)] == [0xFF] * 64
+    assert [got[i] for i in range(3, 255, 4)] == [0] * 63
+    assert got[255:] == [0] * 45
+
+
+@pytest.mark.parametrize("mem512, words, ver", KINDS)
+@pytest.mark.parametrize("word, delta, old", [(0, 4, False), (0, 5, True), (1, 4, False), (1, 5, True)])
+def test_s4_imem_data_word_read_once(mem512, words, ver, word, delta, old):
+    # 10.4 (0.12.2): "each word is read from memory once, at e + 4 of the
+    # command byte or of the previous word's high byte, and both its bytes
+    # come from that read". Word 0 is read during e + 4 of the command byte,
+    # word 1 during e + 4 of byte 1 (word 0's high byte). A change to the
+    # word in memory during cycle e + 4 or earlier is read; one from e + 5
+    # on (before either of its bytes is sampled: byte 2k at the cycle that
+    # acts on the falling edge after e, e + 6 with half-period 4) is not.
+    # The change is a direct write to the model's memory, standing for a
+    # capture writing it (14.4) while both threads are stopped.
+    m, spi = _tile1(mem512, words)
+    t = m.tiles[1]
+    t.imem[0x10], t.imem[0x11] = 0x1234, 0x5678
+    spi.write(IMEM_ADDR_REG, [0x10])
+    spi.steps(8)
+    probe = Spi(KeyerN(1))
+    probe.steps(8)
+    c0 = probe.m.cycle
+    probe.read(IMEM_DATA_REG, 4)
+    e = (probe.rise8[0] if word == 0 else probe.rise8[2]) - c0      # e of the command byte / byte 1
+    new = 0xABCD if word == 0 else 0x9876
+    start = m.cycle
+
+    def poke(mm):
+        if mm.cycle == start + e + delta:
+            t.imem[0x10 + word] = new
+    spi.on_cycle = poke
+    got = spi.read(IMEM_DATA_REG, 4)
+    spi.on_cycle = None
+    want = [0x1234, 0x5678]
+    if not old:
+        want[word] = new
+    assert got == [want[0] & 0xFF, want[0] >> 8, want[1] & 0xFF, want[1] >> 8]
+    # the address advanced by one per word returned (10.4): two words read
+    assert spi.read(IMEM_ADDR_REG, 1) == [0x12]
+
+
+@pytest.mark.parametrize("mem512, words, ver", KINDS)
+def test_s5_cap_cfg_written_when_byte_1_completes(mem512, words, ver):
+    # 10.3 (0.12.2): CAP_CFG is "written as a whole when byte 1 completes; a
+    # write that ends after byte 0 changes nothing" (BUGS 139's sequence)
+    m, spi = _tile1(mem512, words)
+    spi.write(CAP_CFG_REG, [0x30, 0x00])
+    spi.write(CAP_CFG_REG, [0x51])
+    assert spi.read(CAP_CFG_REG, 2) == [0x30, 0x00]
+    assert m.tiles[1].cr.cap_group == 0
+
+
+def test_s3_unselected_tile_reads_cs_n_as_1():
+    # 16.1 (0.12.2): every tile reads pin 10 (CS_n) as cs_k = CS_n | ~sel[k],
+    # "1 for ever in a tile that is not selected". Tile 0 is selected (16.2).
+    m = KeyerN(2)
+    seen = []
+    spi = Spi(m, on_cycle=lambda mm: seen.append((mm.ext_ui >> 2 & 1, [t.level() >> 10 & 1 for t in mm.tiles])))
+    spi.steps(8)                                            # past reset's synchroniser state (3.1)
+    del seen[:]
+    spi.read(ID_REG, 2)
+    spi.steps(4)
+    assert any(pad == 0 for pad, _ in seen)                 # CS_n was low on the pad
+    assert all(lv[1] == 1 for _, lv in seen)                # tile 1 never sees it low
+    assert any(lv[0] == 0 for _, lv in seen)                # tile 0 does (two cycles later, 5.2)
+
+
+H3_PROG = """
+        delay 200
+        start
+        halt
+    .org 8
+        set 18          ; A: uo[2]
+        halt
+    .org 16
+        set 19          ; B: uo[3]
+        halt
+"""
+
+
+def _h3_run(mem512, words, d):
+    """Tile 1: thread 0 runs DELAY; START; HALT, thread 1's PC is A = 8. A
+    one-byte PC1 write of B = 16 is timed to land at the end of the START
+    cycle S + d (10.2: e + 4 of its data byte; d = None: no write). Returns
+    the chip, S, and thread 1's (running, pc) during each cycle."""
+    m, spi = _tile1(mem512, words)
+    prog, _ = asm(H3_PROG)
+    m.tiles[1].load(prog[:words])                 # to_list pads to 512; a 256-word load wraps
+    spi.write(PC1_REG, [8])
+    rec = {}
+    spi.on_cycle = lambda mm: rec.__setitem__(mm.cycle, (bool(mm.tiles[1].threads[1].running), mm.tiles[1].threads[1].pc))
+    spi.write(0x00, [0x01])                         # CTRL: run thread 0
+    if d is not None:
+        probe = Spi(KeyerN(1))
+        c0 = probe.m.cycle
+        probe.write(PC1_REG, [16])
+        land = probe.rise8[1] + 4 - c0              # e + 4 of data byte 0, from CS_n low
+        s_cycle = _h3_run.start_cycle[(mem512, words)]
+        spi.step_to(s_cycle + d - land)
+        spi.write(PC1_REG, [16])
+    spi.steps(1200 - m.cycle if m.cycle < 1200 else 4)
+    starts = [c for c in sorted(rec) if rec[c][0] and not rec[c - 1][0]]
+    return m, starts[0] - 1, rec
+
+
+_h3_run.start_cycle = {}
+
+
+@pytest.mark.parametrize("mem512, words, ver", KINDS)
+def test_h3_pc_write_landing_in_the_start_cycle(mem512, words, ver):
+    # Section 9 (0.12.2): the started thread's first slot runs the word
+    # fetched during the START cycle "from PC[other] as it stands in that
+    # cycle"; a host PC write landing at the end of the START cycle is
+    # accepted (10.3: the thread is not running during it), so that slot
+    # "evaluates the word at the old PC with PC[other] equal to the written
+    # value: it completes with next = written value + 1". Thread 1 ends
+    # halted one past the HALT it reaches (9: HALT does PC + 1).
+    m, s_cycle, rec = _h3_run(mem512, words, None)        # no write: find S, the START cycle
+    _h3_run.start_cycle[(mem512, words)] = s_cycle
+    t1 = m.tiles[1]
+    assert rec[s_cycle] == (False, 8) and rec[s_cycle + 1] == (True, 8)
+    assert (t1.uo_out >> 2) & 3 == 0b01 and t1.threads[1].pc == 10      # A's word, then A + 1
+    # the race: lands at the end of S
+    m, s2, rec = _h3_run(mem512, words, 0)
+    t1 = m.tiles[1]
+    assert s2 == s_cycle
+    assert rec[s_cycle] == (False, 8) and rec[s_cycle + 1] == (True, 16)   # the write landed in S
+    assert (t1.uo_out >> 2) & 3 == 0b01                     # A's word ran (uo[2]), not B's
+    assert t1.threads[1].pc == 18 and t1.threads[1].halted  # next = 16 + 1, HALT there, PC 18
+    # control, one cycle earlier: PC is B during S, so B's word runs (uo[3])
+    m, s2, rec = _h3_run(mem512, words, -1)
+    t1 = m.tiles[1]
+    assert rec[s_cycle] == (False, 16)
+    assert (t1.uo_out >> 2) & 3 == 0b10 and t1.threads[1].pc == 18
+    # control, one cycle later: thread 1 runs during S + 1, the write is ignored (10.3)
+    m, s2, rec = _h3_run(mem512, words, 1)
+    t1 = m.tiles[1]
+    assert rec[s_cycle + 1] == (True, 8) and rec[s_cycle + 2] == (True, 9)
+    assert (t1.uo_out >> 2) & 3 == 0b01 and t1.threads[1].pc == 10
+
+
 # ---------------------------------------------------------------- MCID and MISO (16.2, 10.1)
 
 @pytest.mark.parametrize("n", [1, 2, 5, 8])
