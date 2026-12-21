@@ -70,3 +70,36 @@ def test_resume_skips_rows_with_a_result(tmp_path):
                     + json.dumps({"id": "lin", "result": "fail"}) + "\n")
     assert bm.done_ids(str(path)) == {"uart", "lin"}
     assert bm.done_ids(str(tmp_path / "none.jsonl")) == set()
+
+
+@pj.need_sigrok()
+def test_the_run_loop_with_the_board_replaced(tmp_path, monkeypatch):
+    """`run` over a two-row plan, the board run replaced by a recording made
+    from the model (what bench_catalogue.run_board would return): one
+    result a line, and --resume skips what has a result."""
+    plan = {"rows": [bm.classify("uart"), bm.classify("ir_rc5"), bm.classify("spiflash")]}
+    ppath = tmp_path / "plan.json"
+    ppath.write_text(json.dumps(plan))
+    calls = []
+
+    def fake_run_board(case, args, name):
+        pid = name[len("cat_"):]
+        calls.append((pid, args.buffered, args.seconds))
+        c = bm.case_of(pid)
+        rig = bm.golden(c)
+        edges = {p: rig.edges(p) for p in c["pins"].values()}
+        path = str(tmp_path / (name + ".csv"))
+        bm.write_csv(path, edges, int(c["cycles"]), bm.RECORD_RATE, 0, 2e6, int(c["clk_hz"]))
+        return path, [0x12]
+    monkeypatch.setattr(bm.bc, "run_board", fake_run_board)
+    res = tmp_path / "m.jsonl"
+    assert bm.main(["run", "--serial", "none", "--build", "test", "--plan", str(ppath), "--results", str(res)]) == 0
+    got = [json.loads(ln) for ln in res.read_text().splitlines()]
+    assert [(g["id"], g["result"]) for g in got] == [("uart", "pass"), ("ir_rc5", "pass")]
+    assert [c[0] for c in calls] == ["uart", "ir_rc5"] and not any(c[1] for c in calls)
+    assert all(c[2] >= 11 for c in calls)                   # 8 s before, the run, 3 s after
+    assert got[0]["outbox"] == "12" and got[0]["build"] == "test"
+    calls.clear()
+    assert bm.main(["run", "--serial", "none", "--build", "test", "--plan", str(ppath), "--results", str(res),
+                    "--resume"]) == 0
+    assert calls == [] and len(res.read_text().splitlines()) == 2
