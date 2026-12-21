@@ -1,0 +1,5 @@
+sim_build/
+results.xml
+coverage.dat
+*.fst
+__pycache__/

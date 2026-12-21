@@ -1,0 +1,85 @@
+# QA coverage (docs/QA.md, task 3): the existing cocotb suite (test/Makefile's
+# modules) run under Verilator with line, branch and toggle coverage, in the
+# three builds check_all.sh runs (NCORES=2; NCORES=3; the hybrid NCORES=3
+# MEM512=1), through test/qa/Makefile (no frozen-tile or lineage instance
+# beside the top, so only the chip's own instances are counted). The merge
+# job writes the per-module table (tools/qa/cov_report.py).
+# Dispatched by hand; QA pushes carry [skip ci]. Never starts a gds run.
+name: qa_coverage
+on:
+  push:
+    paths:
+      - '.github/workflows/qa_coverage.yaml'   # registers the workflow
+  workflow_dispatch:
+    inputs:
+      extra:
+        description: "extra test modules (comma separated, from test/ or test/qa/), run in every build"
+        default: ""
+
+concurrency:
+  group: qa-coverage
+  cancel-in-progress: false
+
+jobs:
+  suite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        build: ["2_255", "3_255", "3_1"]
+        group: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r test/requirements.txt
+      - name: OSS CAD Suite (Verilator >= 5.036 for cocotb 2)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R YosysHQ/oss-cad-suite-build --pattern 'oss-cad-suite-linux-x64-*.tgz' -O ocs.tgz
+          tar xzf ocs.tgz && rm ocs.tgz
+          oss-cad-suite/bin/verilator --version
+      - name: run the group under coverage
+        run: |
+          export PATH=$PATH:$PWD/oss-cad-suite/bin
+          set -- $(echo ${{ matrix.build }} | tr _ " ")
+          ALL=$(sed -n 's/^COCOTB_TEST_MODULES *= *//p' test/Makefile | tr ',' ' ')
+          EXTRA="${{ inputs.extra }}"
+          MODS=$(python3 -c "
+          import sys
+          mods = sys.argv[1].split() + [m for m in sys.argv[2].replace(',', ' ').split()]
+          print(','.join(m for i, m in enumerate(mods) if i % 3 == ${{ matrix.group }}))" "$ALL" "$EXTRA")
+          echo "NCORES=$1 MEM512=$2 modules: $MODS"
+          make -C test/qa SIM=verilator VCOV=1 NCORES=$1 MEM512=$2 MODULE="$MODS" > make.log 2>&1 || true
+          grep -E "\*\* test|TESTS=" make.log || tail -40 make.log
+          mkdir -p out && cp test/qa/coverage.dat out/ && cp test/qa/results.xml out/ && cp make.log out/
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: cov-${{ matrix.build }}-${{ matrix.group }}
+          path: out/
+
+  merge:
+    needs: suite
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          path: arts
+      - name: report
+        run: |
+          python3 tools/qa/cov_report.py coverage_all.md arts/cov-*/coverage.dat --json coverage_all.json --title "all three builds"
+          python3 tools/qa/cov_report.py coverage_hybrid.md arts/cov-3_1-*/coverage.dat --json coverage_hybrid.json --title "the hybrid (the chip)"
+          { echo '## tests'; for d in arts/cov-*; do echo "### $d"; grep -E "TESTS=|FAIL " $d/make.log || echo "(no summary)"; done; echo; head -40 coverage_all.md; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            coverage_*.md
+            coverage_*.json
