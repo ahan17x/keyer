@@ -4777,6 +4777,36 @@ decoder's files cite no document.
 Judge's choices (no source): bit grid tolerance T/50 (T2, T3); DIN high by cycle 64 (T1); the
 display's answer 20 to 300 us after the command; ACK on messages 2 and 7; run lengths.
 
+## Tier 2 order T50, mode 3: `spiflash_m3` (SPI flash over the serializer's SPI master, F-013 4)
+
+No new fetch. `fetch/` holds copies (cp, 2026-12-21) of the first version's
+fetched datasheet and its text (`/Users/ahanshah/keyer-factory/t2-50-spiflash/judge/fetch/`,
+fetched with plain curl on 2026-12-17); the sha256 below was checked on the copy.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT50.1 | Macronix MX25L1605D / MX25L3205D / MX25L6405D datasheet, REV. 1.5, Apr. 29, 2009 (P/N PM1290), the Internet Archive's unmodified copy (see the first version's facts.md for why not the decoder's own URL) | http://web.archive.org/web/20131012153959id_/http://www.macronix.com/QuickPlace/hq/PageLibrary4825740B00298A3B.nsf/h_Index/3F21BAC2E121E17848257639003A3146/$File/MX25L1605D,%203V,%2016Mb,%20v1.5.pdf | 2f3568c123158d4e | fetched 2026-12-17 (first version) |
+| SKT50.2 | Winbond W25Q80DV/DQ datasheet, revision H (first version; used here only through KT50.3, KT50.11, KT50.16) | https://www.winbond.com/resource-files/w25q80dv%20dl_revh_10022015.pdf | f82eb5b993d59510 | fetched 2026-12-17 (first version) |
+| SKT50.3 | sigrok decoders `spi` and `spiflash` at the pinned commit 71f4514, read, not fetched | (pinned) | - | pinned |
+| SKT50.4 | `docs/SPI_MODE3.md` (repository; the writer's manual page for mode 3) | (repository) | - | repository, not an outside source |
+
+### Facts
+
+KT50.1 to KT50.19 are the first version's rows, unchanged (its facts.md has
+their quotes); this version uses KT50.1 to KT50.16 and KT50.19 at the same
+places, with the pins and the limits changed as TASK.md says. New rows:
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT50.13 (again) | tCH and tCL >= 5.5 ns at fC = 86 MHz, >= 13 ns at fR = 33 MHz | TASK.md S; `sck_report` (13 ns in READ frames, 5.5 ns in the others) | SKT50.1 p.31 | "fc=86MHz 5.5 ... fR=33MHz 13" (tCH, tCL rows) | verified |
+| KT50.15 (again) | tCLQV, SO valid after SCK low, is at most 8 ns for the 16 Mb part (3.0-3.6 V) | TASK.md KT50.15/21, T8; `FlashModel` (`TCLQV_NS`, `miso_delay`) | SKT50.1 p.31 | "Clock Low to Output Valid ... 32Mb/ 16Mb 3.0V-3.6V 8 ns" | verified |
+| KT50.21 | tCLQX, the output hold after SCK low, is 0 ns minimum: the old bit may go at once | TASK.md KT50.15/21; `FlashModel` (the wrong bit until the new one is valid) | SKT50.1 p.31 | "tCLQX tHO Output Hold Time 0 ns" | verified |
+| KT50.22 | fC (FAST_READ, PP, SE, BE, CE, DP, RES, RDP, WREN, WRDI, RDID, RDSR, WRSR) is 10 kHz to 86 MHz at 15 pF, 66 MHz at 30 pF; the judge takes 66 MHz | TASK.md KT50.12/13/22 and S; `sck_report` (`FC_HZ`) | SKT50.1 p.31 | "fSCLK fC FAST_READ, PP, SE, BE, CE, DP, RES,RDP ... WREN, WRDI, RDID, RDSR, WRSR" | verified (the table's layout splits the list over two lines; 66 MHz is the lower of its two figures) |
+| KT50.23 | Mode 3 pin set 2 is SCK uio4, MOSI uio5, MISO ui5; SCK = clock / (2 T); the pad round trip is about 10 ns, an estimate | TASK.md pins, rate, KT50.15/21; `PAD_NS`, `miso_delay` | SKT50.4 sections 2, 3 | "less the slave's clock-to-output time and the pad round trip (about 10 ns" | repository estimate (not an outside fact; SPI_MODE3.md calls it an estimate) |
+| KT50.24 | The bench analyser records at 1 MS/s, so the RTL and bench case runs SCK at 250 kHz | `rtl_case` | the task brief | - | brief |
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain

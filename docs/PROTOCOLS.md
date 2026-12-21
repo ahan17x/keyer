@@ -156,6 +156,22 @@ one.
 | T59 | 34 | `mlx90614` | `i2c` | pass |  | tools/judges/test_judge_mlx90614.py (12 tests; an SMBus device model and monitor) | 60 and 50 MHz; RTL 60 MHz | 79 / 79 | SMBus 100 kHz class (SCL 50 to 100 kHz) | 4 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T60 | 7 | `amulet_ascii` | `uart` | pass |  | tools/judges/test_judge_amulet_ascii.py (10 tests; an Amulet display model answering on ui3) | 60 and 50 MHz; RTL 60 MHz | 75 / 75 | 115200 baud 8N1 | 4 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 
+## Serializer mode 3: three SPI masters again, on tile 0 (F-013 4)
+
+Three tier 2 SPI masters written a second time, blind, by fresh writers,
+with every SCK and MOSI edge made by the serializer's SPI master (mode 3,
+SEMANTICS 15.8; the writers' guide is `docs/SPI_MODE3.md`), in tile 0's
+512 words. Each has its own judge from a fresh judge writer, which also
+checks, from the simulator's state, that the serializer made every edge,
+and measures the SCK reached. "SCK, bit-banged" is the first version's row
+in tier 2 above. Not counted in the tiers.
+
+| Base | Id | Status | Judge | Clock | Words | SCK, mode 3 (at 60 / 50 MHz) | SCK, bit-banged | Runs | Hand-ins | Tag |
+|---|---|---|---|---|---|---|---|---|---|---|
+| T50 `spiflash` | `spiflash_m3` | pass | tools/judges/test_judge_spiflash_m3.py (15 tests; the MX25L1605D model, MISO 18 ns after SCK falls) | 60 and 50 MHz; RTL 60 MHz | 65 / 65 | 15 MHz / 12.5 MHz (T = 2; T = 1 fails the MISO rule T8) | 1 MHz | 2 | 1 | keyer-s3 RTL, tile 0; ISS as keyer-s3 |
+| T7 `sdcard_spi` | `sdcard_spi_m3` | not started | | | | | 250 kHz | | | |
+| T4 `nrf24l01` | `nrf24l01_m3` | not started | | | | | 250 kHz | | | |
+
 ## Tier 3: protocols outside sigrok, judged by an independent model
 
 Not started.
