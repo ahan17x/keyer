@@ -147,4 +147,8 @@ Rejected: Icarus (no coverage); coverage from the cocotb lockstep alone
   write inside the read window is not seen) and S5 (one-byte CAP_CFG
   write ignored; the model agrees with the RTL). Both confirmed: 2 of
   the 4 tests fail, 2 probes pass.
+- Red team 5: H3, a host PC write landing in the cycle the other thread
+  commits START runs the old PC's word once. Confirmed: the cocotb test
+  fails, and a model-against-RTL reproducer found by sweeping the
+  write's timing (gap 60 of 0 to 299) diverges (model uo[3], RTL uo[2]).
 
