@@ -134,7 +134,8 @@ def gen_program(rng, length, words=512):
 class Gen:
     """Builds the host event list of one run from a seed."""
 
-    def __init__(self, seed, cycles):
+    def __init__(self, seed, cycles, gl=False):
+        self.gl = gl
         self.rng = random.Random(seed)
         self.seed = seed
         self.target = cycles
@@ -446,10 +447,14 @@ class Gen:
         r = self.rng
         self.reset(r.randrange(3, 8))
         xinit = None
-        if r.random() < 0.5:
+        if self.gl:
+            self.init_memories()                   # Icarus starts the SRAM models at X
+        elif r.random() < 0.5:
             xinit = r.randrange(1, 1 << 30)
             self.init_memories()
         prefix = len(self.ev)
+        if self.gl:
+            xinit = "gl"
         while self.t < self.target:
             self.step()
         noise = gen_noise(r, self.t)
@@ -538,17 +543,61 @@ def render(run):
     return bytes(stim)
 
 
+def is_gl(harness):
+    return harness.endswith(".vvp") or os.path.basename(harness).startswith("gl_")
+
+
 def run_rtl(stim, xinit, harness, vcd=None):
+    if is_gl(harness):
+        return run_gl(stim, harness)
     with tempfile.TemporaryDirectory() as d:
         si, so = os.path.join(d, "stim"), os.path.join(d, "out")
         with open(si, "wb") as f:
             f.write(stim)
         args = [harness, si, so]
-        if xinit:
+        if isinstance(xinit, int) and xinit:
             args += ["+verilator+seed+%d" % xinit, "+verilator+rand+reset+2"]
         subprocess.run(args, check=True)
         with open(so, "rb") as f:
             return f.read()
+
+
+class GLOut(bytes):
+    """Pads from the gate-level harness: the bytes, with X bits as 0, and
+    `xs`, {cycle: (uo, uio_out, uio_oe) masks of the X bits}."""
+    xs = {}
+
+
+def run_gl(stim, harness):
+    """The gate-level netlist under Icarus (test/qa/fuzz/gl_tb.v)."""
+    with tempfile.TemporaryDirectory() as d:
+        si, so = os.path.join(d, "stim"), os.path.join(d, "out")
+        with open(si, "wb") as f:
+            f.write(stim)
+        subprocess.run(["vvp", "-n", harness, "+stim=" + si, "+out=" + so], check=True,
+                       stdout=subprocess.DEVNULL)
+        out = bytearray()
+        xs = {}
+        with open(so) as f:
+            for c, line in enumerate(f):
+                vals, masks = [], []
+                for h in line.split():
+                    v = m = 0
+                    for ch in h:
+                        v <<= 4
+                        m <<= 4
+                        if ch in "xXzZ":
+                            m |= 0xF
+                        else:
+                            v |= int(ch, 16)
+                    vals.append(v)
+                    masks.append(m)
+                out += bytes(vals)
+                if any(masks):
+                    xs[c] = tuple(masks)
+        r = GLOut(bytes(out))
+        r.xs = xs
+        return r
 
 
 # ---------------------------------------------------------------- model side
@@ -672,9 +721,14 @@ def compare(run, out, stim, stop_at_first=True, trace=None):
             mask = 0xFE if w.miso_masked() else 0xFF
             if mask != 0xFF:
                 res["masked_miso"] += 1
-            if (exp[0] & mask, exp[1], exp[2]) != (got[0] & mask, got[1], got[2]):
+            xm = getattr(out, "xs", {}).get(c)
+            if xm is not None and (xm[0] & mask or xm[1] or xm[2]):
+                got = tuple("X%02X" % x if x else got[i] for i, x in enumerate(xm))
+            if (exp[0] & mask, exp[1], exp[2]) != (got[0] & mask if isinstance(got[0], int) else got[0],
+                                                   got[1], got[2]):
                 d = {"cycle": c, "chip_cycle": c - seg_start,
-                     "model": ["%02X" % x for x in exp], "rtl": ["%02X" % x for x in got],
+                     "model": ["%02X" % x for x in exp],
+                     "rtl": [x if isinstance(x, str) else "%02X" % x for x in got],
                      "pads": ["uo_out", "uio_out", "uio_oe"]}
                 res["divergence"] = d
                 if stop_at_first:
@@ -757,7 +811,7 @@ def minimise(run, harness, budget_s=1800):
         nz = ddmin(run["noise"][1:], lambda L: _diverges(dict(run, noise=run["noise"][:1] + L), harness),
                    budget_s / 4)
         run = dict(run, noise=run["noise"][:1] + nz)
-    if run.get("xinit"):
+    if isinstance(run.get("xinit"), int):
         cand = dict(run, xinit=None)
         if _diverges(cand, harness):
             run = cand
@@ -809,7 +863,7 @@ def _worker(args):
     while time.time() < t_end:
         rs = seed * 1_000_000 + wid * 100_000 + i
         rng = random.Random(rs)
-        run = Gen(rs, rng.choice([cycles // 4, cycles // 2, cycles])).build()
+        run = Gen(rs, rng.choice([cycles // 4, cycles // 2, cycles]), gl=is_gl(harness)).build()
         t0 = time.time()
         try:
             res = check(run, harness)
@@ -889,7 +943,7 @@ def main():
     if a.cmd == "shard":
         shard(a)
     elif a.cmd == "one":
-        run = Gen(a.seed, a.cycles).build()
+        run = Gen(a.seed, a.cycles, gl=is_gl(a.harness)).build()
         t0 = time.time()
         res = check(run, a.harness)
         res["secs"] = round(time.time() - t0, 2)

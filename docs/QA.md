@@ -35,10 +35,11 @@ after `test/qa/fuzz/build.sh test/qa/fuzz/obj`; a divergence replays with
 `python3 tools/qa/fuzz.py replay FILE.json`.
 
 <!-- fuzz-total -->
-| Runs | Candidate (src/ tree) | Compared cycles | Divergences |
-|---|---|---|---|
-| local smoke runs, 2026-12-21 | s3b 00a4941 | 0.7 M | 1 (H1) |
-| **total** | | **700,000 cycles** | |
+| Runs | Candidate (src/ tree) | Design under test | Compared cycles | Divergences |
+|---|---|---|---|---|
+| local smoke runs, 2026-12-21 | s3b 00a4941 | RTL (Verilator) | 0.7 M | 1 (H1) |
+| local gate-level run, 2026-12-21 (seed 11) | s3b 00a4941 | gate-level netlist of gds run 50219179772 (Icarus) | 0.1 M | 0 |
+| **total** | | | **766,120 cycles** | |
 <!-- /fuzz-total -->
 
 Masked or not compared (SEMANTICS leaves the result open): MISO while a

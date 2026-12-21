@@ -77,25 +77,27 @@ def table(led):
     rows = {}
     for rid, e in sorted(led["runs"].items()):
         for s in e["shards"]:
-            key = s.get("src_tree", "?")
+            key = (s.get("src_tree", "?"), s.get("kind") or "rtl", s.get("gds_run"))
             r = rows.setdefault(key, {"runs": set(), "compared": 0, "div": 0, "shards": 0})
             r["runs"].add(rid)
             r["compared"] += s["compared"]
             r["div"] += s["divergences"]
             r["shards"] += 1
-    lines = ["<!-- fuzz-total -->", "| Runs | Candidate (src/ tree) | Compared cycles | Divergences |",
-             "|---|---|---|---|"]
+    lines = ["<!-- fuzz-total -->", "| Runs | Candidate (src/ tree) | Design under test | Compared cycles | Divergences |",
+             "|---|---|---|---|---|"]
     total = 0
     for st in led.get("static", []):
-        lines.append("| %s | %s | %.1f M | %s |" % (st["what"], st["candidate"], st["compared"] / 1e6, st["div"]))
+        lines.append("| %s | %s | %s | %.1f M | %s |" % (st["what"], st["candidate"], st.get("dut", "RTL (Verilator)"),
+                                                     st["compared"] / 1e6, st["div"]))
         total += st["compared"]
-    for tree, r in rows.items():
+    for (tree, kind, gds), r in rows.items():
         ids = sorted(r["runs"])
-        lines.append("| qa_fuzz %s (%d runs, %d shards) | %s | %.1f M | %d |" % (
+        dut = "RTL (Verilator)" if kind == "rtl" else "gate-level netlist of gds run %s (Icarus)" % gds
+        lines.append("| qa_fuzz %s (%d runs, %d shards) | %s | %s | %.2f M | %d |" % (
             ", ".join(ids) if len(ids) <= 3 else "%s ... %s" % (ids[0], ids[-1]), len(ids), r["shards"],
-            label(tree), r["compared"] / 1e6, r["div"]))
+            label(tree), dut, r["compared"] / 1e6, r["div"]))
         total += r["compared"]
-    lines.append("| **total** | | **%s cycles** | |" % ("{:,}".format(total)))
+    lines.append("| **total** | | | **%s cycles** | |" % ("{:,}".format(total)))
     lines.append("<!-- /fuzz-total -->")
     return "\n".join(lines), total
 

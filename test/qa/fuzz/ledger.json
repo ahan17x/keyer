@@ -6,6 +6,13 @@
    "candidate": "s3b 00a4941",
    "compared": 700000,
    "div": "1 (H1)"
+  },
+  {
+   "what": "local gate-level run, 2026-12-21 (seed 11)",
+   "candidate": "s3b 00a4941",
+   "dut": "gate-level netlist of gds run 50219179772 (Icarus)",
+   "compared": 66120,
+   "div": "0"
   }
  ]
 }

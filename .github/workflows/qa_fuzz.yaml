@@ -27,6 +27,9 @@ on:
       chain:
         description: "dispatch the next run when this one ends (until the freeze)"
         default: "true"
+      gds_run:
+        description: "gds run whose tt_submission netlist the gate-level shard fuzzes (the candidate's evidence run)"
+        default: "50219179772"
   schedule:
     - cron: '23 */6 * * *'
 
@@ -46,7 +49,11 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        shard: [0, 1, 2, 3]
+        include:
+          - {shard: 0, kind: rtl}
+          - {shard: 1, kind: rtl}
+          - {shard: 2, kind: rtl}
+          - {shard: 3, kind: gl}
     steps:
       - uses: actions/checkout@v6
       - run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y verilator
@@ -57,22 +64,49 @@ jobs:
         run: |
           verilator --version
           test/qa/fuzz/build.sh "$PWD/test/qa/fuzz/obj"
+          echo "HARNESS=$PWD/test/qa/fuzz/obj/harness" >> $GITHUB_ENV
+      # gate level: the hardened netlist of the candidate's evidence gds run,
+      # the PDK's cell models at that run's PDK commit, Icarus 13
+      - name: the netlist (gate-level shard)
+        if: matrix.kind == 'gl'
+        uses: actions/download-artifact@v4
+        with:
+          name: tt_submission
+          run-id: ${{ inputs.gds_run || '50219179772' }}
+          github-token: ${{ github.token }}
+          path: gl
+      - name: build the gate-level harness
+        if: matrix.kind == 'gl'
+        run: |
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+          PDKV=$(jq -r .PDK_VERSION gl/tt_submission/pdk.json)
+          mkdir -p cells
+          for f in sg13cmos5l_stdcell.v sg13cmos5l_udp.v; do
+            curl -sfL -o cells/$f "https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/$PDKV/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/$f"
+          done
+          cat gl/tt_submission/commit_id.json || true
+          test/qa/fuzz/build_gl.sh gl/tt_submission/tt_um_ahan17x_keyer.v cells "$PWD/gl_sim.vvp"
+          echo "HARNESS=$PWD/gl_sim.vvp" >> $GITHUB_ENV
       - name: the known reproducers still fail (the harness can see a divergence)
         run: |
           for f in test/qa/repro/*.json; do
-            if python3 tools/qa/fuzz.py replay "$f" > /dev/null; then echo "$f no longer diverges"; fi
+            if python3 tools/qa/fuzz.py replay "$f" --harness "$HARNESS" > /dev/null; then echo "$f no longer diverges"; fi
           done
       - name: fuzz
         run: |
           MIN=${{ inputs.minutes || '150' }}
           SEED=$(( ${{ github.run_id }} % 100000000 * 16 + ${{ matrix.shard }} ))
-          echo "seed $SEED, $MIN minutes, $(nproc) workers, src $(git rev-parse HEAD:src)"
-          python3 tools/qa/fuzz.py shard --seed $SEED --budget $(( MIN * 60 )) -j $(nproc) --out out
+          echo "seed $SEED, $MIN minutes, $(nproc) workers, src $(git rev-parse HEAD:src), harness $HARNESS"
+          CYC=400000; [ "${{ matrix.kind }}" = gl ] && CYC=60000
+          python3 tools/qa/fuzz.py shard --seed $SEED --budget $(( MIN * 60 )) -j $(nproc) --cycles $CYC --harness "$HARNESS" --out out
           python3 - <<'EOF'
           import json, subprocess
           s = json.load(open("out/summary.json"))
           s["commit"] = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
           s["src_tree"] = subprocess.check_output(["git", "rev-parse", "HEAD:src"], text=True).strip()
+          s["kind"] = "${{ matrix.kind }}"
+          s["gds_run"] = "${{ inputs.gds_run || '50219179772' }}" if s["kind"] == "gl" else None
           json.dump(s, open("out/summary.json", "w"), indent=1)
           EOF
       - uses: actions/upload-artifact@v4
@@ -118,5 +152,5 @@ jobs:
         run: |
           if [ "$(date -u +%Y%m%d)" -le 20261227 ]; then
             gh workflow run qa_fuzz.yaml --repo ${{ github.repository }} --ref ${{ github.ref_name }} \
-              -f minutes=${{ inputs.minutes }} -f chain=true
+              -f minutes=${{ inputs.minutes }} -f chain=true -f gds_run=${{ inputs.gds_run }}
           fi
