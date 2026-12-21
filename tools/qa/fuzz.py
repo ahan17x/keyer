@@ -292,9 +292,21 @@ class Gen:
             base = r.randrange(512)
             self.wr(R_IMEM_ADDR, [base & 0xFF, base >> 8])
             self.rd(R_IMEM_DATA, r.choice([2, 4, r.randrange(1, 40)]))
-        elif k < 84.4:
+        elif k < 84.3:
             self.reset(r.randrange(3, 12))
             self.sel = 1
+        elif k < 84.4:
+            self.reset(r.choice([1, 2]))             # 3.1 states no minimum length
+            self.sel = 1
+        elif k < 84.5:
+            # outside 10.1's rules: nothing is compared until a hard reset
+            # and every memory word rewritten (reset must recover the chip
+            # from whatever state the garbage left it in)
+            self.ev.append(["a", r.randrange(20, 3000), r.randrange(1 << 30)])
+            self.t += self.ev[-1][1]
+            self.reset(r.randrange(3, 12))
+            self.sel = 1
+            self.init_memories()
         elif k < 85:
             self.half = r.choice([4, 4, 4, 5, 6, 7, 8, 12])
         else:
@@ -359,6 +371,15 @@ def render(run):
     for e in events:
         if e[0] == "r":
             put(0x2, IDLE, e[1])           # rst_n low, CS_n high
+        elif e[0] == "a":
+            # garbage on SCK, MOSI and CS_n, any timing; flag bit 2: not compared
+            g = random.Random(e[2])
+            bits = IDLE
+            for _ in range(e[1]):
+                if g.random() < 0.3:
+                    bits = g.randrange(8)
+                spi.append((0x7, bits))
+            put(0x7, IDLE, 2)              # CS_n high before the reset that follows
         elif e[0] == "g":
             put(0x3, IDLE, e[1])
         else:
@@ -497,6 +518,8 @@ def compare(run, out, stim, stop_at_first=True, trace=None):
     seg_start = 0
     for c in range(n):
         f, ui, ext = stim[3 * c], stim[3 * c + 1], stim[3 * c + 2]
+        if f & 4 and f & 1:
+            w.note("host outside 10.1 (abuse segment)")
         if not f & 1:
             in_reset = True
             continue
