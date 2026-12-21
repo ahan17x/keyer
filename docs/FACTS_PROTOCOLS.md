@@ -4725,6 +4725,58 @@ not used.
 
 No fact used is unverified.
 
+## Tier 2 order T60: `amulet_ascii` (Amulet LCD ASCII over uart)
+
+All fetched 2026-12-21 with plain curl (no header changed) into `fetch/`. The sha256 prefix is of the
+file as fetched.
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKT60.1 | Amulet Technologies, Easy GUI help, "ASCII Protocol / Easy GUI Communication Protocol" (Amulet HTMLCompiler, (c) 2000-2004 Amulet Technologies, LLC), an unmodified copy hosted by MIT 6.115 | http://ee6115.mit.edu/amulet/Protocol.htm | 0c0fe6ce546fa41a | fetched 2026-12-21 |
+| SKT60.2 | Table 1 of SKT60.1 (message formats, an image) | http://ee6115.mit.edu/amulet/Images/Byte1.gif | 681a979d41409912 | fetched 2026-12-21 |
+| SKT60.3 | Amulet Technologies, "Amulet FAQs" (their own site) | https://amulettechnologies.com/amulet-faqs/ | 517fc0b3bbd3784a | fetched 2026-12-21 |
+| SKT60.4 | Amulet Technologies, Easy GUI help, "Internal RAM" (same copy as SKT60.1) | http://ee6115.mit.edu/amulet/internalRAM.htm | 3cb806cf7f05639f | fetched 2026-12-21 |
+| SKT60.5 | Texas Instruments TL16C550C asynchronous communications element, SLLS177I, revised March 2021 | https://www.ti.com/lit/ds/symlink/tl16c550c.pdf | 3ef2d68733a8599c | fetched 2026-12-21 |
+
+Not used: Amulet's application notes on mouser.lt (`tn-001-0115amuletuartoverviewreva.pdf`,
+`implementingamuletcommunication.pdf`) closed the connection to plain curl (HTTP/2 INTERNAL_ERROR,
+a bot check): skipped. The Internet Archive answered 503 "Temporarily Offline" for every Wayback and
+CDX request this session. amulettechnologies.com no longer serves its help pages (404); its FAQ says
+the protocol document ships inside GEMstudio. sigrok's wiki has no page for this decoder. The
+decoder's files cite no document.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT60.1 | 9600/19200/57600/115200 baud, no parity, 8 data bits, 1 stop bit; default 115200 | TASK rate, `BAUD`, uart options | SKT60.1 | "The default baud rate is 115,200 bps." | verified |
+| KT60.2 | The external processor may send a valid message at any time; the display is then the slave | TASK role | SKT60.1 | "it can send a valid Amulet message to the Amulet Easy GUI at any time" | verified |
+| KT60.3 | Half duplex: the slave answers only after the master has finished its message | TASK T4, `timing_problems` T4, `Display` | SKT60.1 | "half-duplex, meaning the slave should not respond until the master is done sending" | verified |
+| KT60.4 | To Set commands the display answers with the response byte and an echo; SlaveAckRsp: ACK 0xF0 only | TASK answers, `answer`, `Display` | SKT60.1 | "responds back with the corresponding response byte followed by an echo of all the bytes" | verified |
+| KT60.4b | (same row, SlaveAckRsp) | as KT60.4 | SKT60.1 | "it will only respond with an ACK (0xF0)" | verified |
+| KT60.5 | Data are sent as ASCII hex, two bytes per data byte, high nibble first | TASK wire, `command` | SKT60.1 | "two bytes must be sent out for every byte of data to be transmitted" | verified |
+| KT60.6 | Body characters: '0'-'9' and upper-case 'A'-'F' (0x41-0x46) | TASK hex, `HEX`, `Display` | SKT60.1 | "ASCII 0-9 (0x31-0x39), and A-F (0x41-0x46)" (0x31 is the page's typo for 0x30) | verified |
+| KT60.7 | Formats: D5 var hi, var lo, value hi, lo; D6 var hi, lo, MS byte hi, lo, LS byte hi, lo; D7 var hi, lo, ASCII chars, 0x00; answers E5/E6/E7 with the same bytes | TASK host interface, `command`, `answer` | SKT60.2 | "Amulet Set String Variable 0xD7 Variable Hi Nibble Variable Lo Nibble ASCII char ... 0x00" | verified |
+| KT60.8 | Response opcodes: D5 to E5, D6 to E6, D7 to E7 | TASK, `answer`, `NAMES` | SKT60.1 (Table 4) | "0xD5 0xE5 Set byte variable" | verified |
+| KT60.9 | String characters 0x20-0x7E; 199 string variables (0-198) of 18 characters plus null | TASK strings (1 to 18 chars, variable 0 to 198), `script` | SKT60.1, SKT60.4 | "199 different 18-character null terminated string variables" | verified; SKT60.1 says "199 19-character string variables": the judge uses at most 18 |
+| KT60.9b | (characters) | as KT60.9 | SKT60.1 | "More specifically, the lower ASCII range of 0x20-0x7E." | verified |
+| KT60.10 | Variable numbers 0 to 0xFF | TASK host interface, `script` | SKT60.1 | "The valid range of variables and Remote Procedure Calls is 0-0xFF." | verified |
+| KT60.11 | The display's interbyte delay is usually about 120 us | TASK display gaps 0 to 120 us, `GAP_NS` | SKT60.1 | "the interbyte delay will usually be around 120us" | verified (the 0 to 120 us spread is the judge's choice) |
+| KT60.12 | Example: D5 30 30 46 46 answered E5 30 30 46 46 | TASK, `script` (first message) | SKT60.3 | "the default is to echo the data with a reply opcode of 0xE5" | verified |
+| KT60.13 | The serial output idles at the marking (high) level | TASK line, T1 | SKT60.5 | "SOUT is set to the marking (high) level as a result of master reset." | verified |
+| KT60.14 | Bit 0 (LSB) is sent first | TASK line | SKT60.5 | "It is the first bit serially transmitted or received." | verified |
+| KT60.15 | A character is start bit, 8 data bits, stop bit | TASK T3, `timing_problems` | SKT60.5 | "(start bit, 8 data bits, stop bit)" | verified |
+| KT60.16 | The stop bit is 1 | TASK T3 | SKT60.5 | "received character didnot have a valid (set) stop bit" | verified |
+| KT60.17 | The start bit is 0 | TASK line | none fetched (sigrok `uart` pd.py: "The startbit must be 0.") | - | unverified (TASK.md says so) |
+| KT60.18 | The display does not answer an invalid message | TASK display, `Display.byte` | SKT60.1 | "If the message is not a valid Amulet message, the Amulet will not respond." | verified |
+| KT60.19 | A command byte always starts a message; it never appears in a body | `Display.byte` (restart on a command byte) | SKT60.1 | "These eight MSOM bytes ALWAYS signify the start of a message" | verified |
+| KT60.20 | The display's port is RS-232 | report.md (doubts): Keyer drives logic level, idle high | SKT60.1 | "The external processor must be capable of RS-232 serial communications." | verified; the logic-level line is the judge's choice |
+
+Judge's choices (no source): bit grid tolerance T/50 (T2, T3); DIN high by cycle 64 (T1); the
+display's answer 20 to 300 us after the command; ACK on messages 2 and 7; run lengths.
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain

@@ -154,7 +154,7 @@ one.
 | T57 | 8 | `arm_etmv3` | `uart` | pass |  | tools/judges/test_judge_arm_etmv3.py (11 tests; no model: Keyer drives the only line) | 60 and 50 MHz; RTL 60 MHz | 196 / 196 | SWO UART 115200 baud 8N1 | 1 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T58 | 22 | `eeprom93xx` | `microwire` | pass |  | tools/judges/test_judge_eeprom93xx.py (11 tests; a Microwire master model) | 60 and 50 MHz; RTL 60 MHz | 80 / 80 | Microwire READ, SK 1 MHz and jittered 0.5 to 2 us half periods | 9 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T59 | 34 | `mlx90614` | `i2c` | pass |  | tools/judges/test_judge_mlx90614.py (12 tests; an SMBus device model and monitor) | 60 and 50 MHz; RTL 60 MHz | 79 / 79 | SMBus 100 kHz class (SCL 50 to 100 kHz) | 4 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
-| T60 | 7 | `amulet_ascii` | `uart` |  |  |  |  |  |  |  |  |  |
+| T60 | 7 | `amulet_ascii` | `uart` | pass |  | tools/judges/test_judge_amulet_ascii.py (10 tests; an Amulet display model answering on ui3) | 60 and 50 MHz; RTL 60 MHz | 75 / 75 | 115200 baud 8N1 | 4 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 
 ## Tier 3: protocols outside sigrok, judged by an independent model
 

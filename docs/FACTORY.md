@@ -22,7 +22,7 @@ pins     needs pins Keyer does not have                       0       0       0
 judge    the decoder cannot judge it                          0       0       0
 other    none of these (the row in PROTOCOLS.md says why)     0       1       0
 Fails                                                         0       1       0
-Passes                                                        45      58       0
+Passes                                                        45      59       0
 ```
 
 Passes with a caveat the hardware could remove (counted as passes above):
@@ -45,7 +45,7 @@ First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FP
           reader side: Questions 3)
 Tier 1:   45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_segment on
           the second); prediction 34 pass. Fails: none
-Tier 2:   59 of 60 judged (T1 to T59), 58 pass (all on the first hand-in), 1 fail (T27 hdcp: other, out of the entry, F-013); prediction 54 of 60 (catalogue.md 6.5)
+Tier 2:   60 of 60 judged (T1 to T60), 59 pass (all on the first hand-in), 1 fail (T27 hdcp: other, out of the entry, F-013); prediction 54 of 60 (catalogue.md 6.5). Tier 2 done.
           (one line: commit_proto.py rewrites it. Order: catalogue.md 6.6 = PROTOCOLS.md T rows)
 Work:     F-011: a. tier 2 to T60; b. fault matrix (docs/faults.md pre-registered first);
           c. BENCH.md runs; d. docs/upstream/ drafts; e. tier 3 as filler; f. from 01-02
@@ -71,7 +71,7 @@ Master:   keyer-s3 tagged on master (9aa4c80); merged into fw (69a50fb). On the
 Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002), SPI_MODE3.md (F-013); pins from the bench set (F-007)
 Targets:  first five 12-19 (met in sim + RTL); pool attempted 12-30 (met); 70 own
-          firmware 01-10 (103 judged passes so far: 45 + 58)
+          firmware 01-10 (104 judged passes so far: 45 + 59)
 Blockers: none (FPGA runs need Ahan at the bench)
 Resume:   "Read CLAUDE.md and docs/FACTORY.md, then continue from the status block":
           sections "Standing rules" and "Resuming" below
