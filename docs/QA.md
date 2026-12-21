@@ -10,9 +10,9 @@ worklog are in `docs/QA_LOG.md`. Nothing here edits `src/` or `fw/`.
 ```
 Candidate: s3b at 00a4941 (stage 3b, 10BASE-T rx); qa cut from it 2026-12-21
 Freeze:    2026-12-27 (this brief); bugs reported by 2026-12-25 23:59 UTC are fixed
-Fuzz farm: qa_fuzz, 4 shards (3 RTL, 1 gate level); first cloud runs cancelled 22:29 for the mutation run, redispatched when it has runners
+Fuzz farm: qa_fuzz, 4 shards (3 RTL, 1 gate level); run 50917668983 (chained) since 22:46 UTC
 Red team:  6 attempts (S2, H2, S3, S4, S5, H3 found; 6 found nothing); 7 (256-word tiles against keyer-s0's spec) running
-Coverage:  suite only: hybrid line 82.1%, toggle 80.2%; tile 0 has 5 points open; fuzz-on-coverage job next
+Coverage:  suite only: hybrid line 82.1%, toggle 80.2%; run with the fuzz job: qa_coverage 50917673877
 NUMBERS:   drafted (docs/NUMBERS.md): 204 rows, 32 stale, 9 disagreements; cloud reproducers next
 Open bugs: hardware 8 (H3 medium, H1 low, H2 low, S1 to S5 spec), firmware 0
 ```

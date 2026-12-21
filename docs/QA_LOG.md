@@ -165,4 +165,8 @@ Rejected: Icarus (no coverage); coverage from the cocotb lockstep alone
   summary from its finished runs and uploads it even when cancelled
   (`fuzz.py summarise`, `if: always()`). The farm is dispatched again
   once the mutation run has runners.
+- 22:46 UTC: the mutation run has its 16 shards running; farm
+  re-dispatched (qa_fuzz 50917668983, 150 minutes, chained, gate-level
+  shard on gds 50219179772) and qa_coverage 50917673877 (suite plus the
+  QA modules, 60 minutes of fuzz on a coverage build).
 
