@@ -4857,6 +4857,31 @@ not accept; archive copies are not cited). Every protocol fact the sheet uses is
 | KT7m3.7 | R1 bit 0 is "in idle state"; ACMD41 starts the card's initialisation. The sheet's phase boundary (identification until the first R1 with bit 0 clear) and the card model's leaving idle at the k-th ACMD41 rest on this. | TASK.md clocks; `Card`; `analyse` boundary | SKT7.5 sdcard_spi/pd.py | "Card is %sin idle state"; "activate the card init process" | verified for the bit's meaning (decoder); the card leaving idle after one or more ACMD41 is the judge's model (the SD specification was not fetched) |
 | KT7m3.8 | The engine writes MOSI with SCK's trailing edge and the first bit one half period before the first SCK edge (cpha = 0), so MOSI changes only while SCK is low, T before the rise. | TASK.md other timing; `analyse` MOSI | SKT7m3.1 §4 | "With cpha = 0 the first bit appears on MOSI at the tick that starts the frame" | verified (manual and golden model) |
 
+## Tier 2 order T4, mode 3: `nrf24l01_m3` (nRF24L01+ over the serializer's SPI master, F-013 4)
+
+Nothing was fetched for this version (the brief: the nRF24L01+ product specification is already the
+verified source SKT4.1). The sheet and the judge use the T4 facts as they stand in
+`docs/FACTS_PROTOCOLS.md` ("Tier 2 order T4: `nrf24l01`"): KT4.1 (SCK 0 to 10 MHz), KT4.2, KT4.3,
+KT4.4, KT4.5, KT4.6 (Table 22: Tch, Tcl 40 ns; Tdc, Tdh, Tcc, Tcch 2 ns; Tcwh 50 ns; Tcsd 38 ns,
+Tcd 55 ns, Tcdz 38 ns), KT4.7 (SPI mode 0), KT4.8, KT4.9, KT4.10, KT4.11, KT4.12, KT4.13, KT4.14,
+KT4.15, KT4.16, KT4.18, KT4.19, KT4.20 and KT4.21 (the judge's IRQ delays, a model choice). The rows
+below are only what that section lacks; both quote local copies read on 2026-12-21.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT4m3.1 | Keyer repository, `docs/SPI_MODE3.md` (serializer mode 3, the writers' manual page; written from SEMANTICS 15.8, version 0.11) | REPO/docs/SPI_MODE3.md (branch `fw`) | 478f27a3a5d3f741 | read 2026-12-21 (repository file, not an outside source) |
+| SKT4.5 | sigrok decoder `spi/pd.py`, pinned commit 71f4514 (already a T4 source) | ~/.cache/keyer-sigrok/71f4514/spi/pd.py | ef9cac5098404dc1 | read 2026-12-21 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT4m3.1 | Keyer's pad round trip (SCK out through its pad, MISO back through its input pad) is about 10 ns; with Tcd 55 ns (KT4.6) the radio's new MISO bit reaches Keyer 65 ns after SCK falls, and its first bit 48 ns after CSN falls (Tcsd 38 ns + 10 ns). | TASK "Speed and the MISO rule", Timing 2 and 3; judge PAD_NS, MISO_NS, LEAD_NS, RadioPins delays | SKT4m3.1 section 3 | "the pad round trip (about 10 ns, an estimate)" | unverified (the repository's own estimate, not a measured or PDK figure) |
+| KT4m3.2 | The spi decoder takes MISO and MOSI from the same sample at which it finds SCK's edge, so a MISO change recorded at SCK's rise is read as the new bit, and one recorded a sample later as the old. The judge therefore decodes MISO from the radio model's own record (the cycle the chip sees each change), not from proto_judge.Rig's trace, which writes a model's input one cycle late: at T = 4 that trace makes sigrok read STATUS 07 for 0E. | judge `RadioPins.miso_edges`, `miso_shift_problems`; report.md | SKT4.5 (decode(), find_clk_edge()) | "(clk, miso, mosi, cs) = self.wait(wait_cond)" | verified (read; observed with the judge's own program, 2026-12-21) |
+| KT4m3.3 | Serializer mode 3 (Keyer's own spec, not an outside fact): SCK = clock / (2 T), T the owner's SETT period; pin set k = 2 is SCK uio4, MOSI uio5, MISO ui5; SERCFG bits 1:0 mode, 2 cpol, 3 cpha, 4 rxen, 5 msb, 7:6 k; SERST bit 1 transmitter busy; MISO is taken about 2 T - 1 cycles after the slave's shift edge; mode 3 exists only in a 512-word tile (tile 0). | TASK Pins, Speed, Timing 5; judge SER_CFG_WANT, SerTap, MAX_WORDS | SKT4m3.1 sections 1 to 5 | "SCK = clock / (2 T)" | repository spec (SEMANTICS 15.8 wins) |
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain
