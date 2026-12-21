@@ -235,7 +235,6 @@ def step_uart(s):
     obs = pm.UartDecoder(pin=20, period=521)           # a logic analyser on uo[4]
     s.chip.observers.append(obs.on_cycle)
     s.expect(s.pc("load fw/uart.s -D TX=20"), "loaded 37 words", "load uart.s")
-    s.expect(s.pc("pc 0 0"), "pc0 = 0x00", "pc 0")
     s.expect(s.pc("pc 1 0F"), "pc1 = 0x0F", "pc 1")
     s.expect(s.pc("run 3"), "running [1, 1]", "run 3")
     s.repl("from machine import UART, Pin")
@@ -281,8 +280,8 @@ def step_i2c(s):
     s.repl("scl = Pin(27, Pin.IN, Pin.PULL_UP); sda = Pin(28, Pin.IN, Pin.PULL_UP)")
     s.expect(s.pc("--core 0 load fw/i2c_master.s"), "loaded 139 words", "load i2c_master.s")
     s.expect(s.pc("--core 1 load fw/pca9571.s -D SCL=2 -D SDA=3"), "loaded 56 words", "load pca9571.s")
-    s.expect(s.pc("--core 0 pc 0 0"), "pc0 = 0x00", "pc 0 on tile 0")     # load leaves the PCs where they were
-    s.expect(s.pc("--core 1 pc 0 0"), "pc0 = 0x00", "pc 0 on tile 1")
+    # no `pc 0 0`: load starts both threads' PCs at 0 (BUGS 141), although
+    # the UART step left tile 0's thread 0 stopped inside uart.s
     s.expect(s.pc("own 01 01 03 03 01 01 01 01 01 01 01 01 01 01"),
              "own 01 01 03 03 01 01 01 01 01 01 01 01 01 01", "own")
     s.expect(s.pc("--core 1 run 1"), "running [1, 0]", "run tile 1")

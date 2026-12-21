@@ -133,17 +133,15 @@ receives into its outbox, at 115200 baud (divider 521 at 60 MHz).
 ```console
 $ python3 tools/keyerhost.py load fw/uart.s -D TX=20
 loaded 37 words
-$ python3 tools/keyerhost.py pc 0 0
-pc0 = 0x00
 $ python3 tools/keyerhost.py pc 1 0F
 pc1 = 0x0F
 $ python3 tools/keyerhost.py run 3
 running [1, 1]
 ```
 
-`load` stops both threads and leaves their PCs where they were, so set both
-(docs/BUGS.md 141). Then open the board's prompt with `mpremote resume repl`
-and type:
+`load` stops both threads, writes the program and sets both PCs to 0
+(docs/BUGS.md 141); `pc 1 0F` then starts thread 1 at the receiver. Open
+the board's prompt with `mpremote resume repl` and type:
 
 ```console
 >>> from machine import UART, Pin
@@ -240,10 +238,6 @@ $ python3 tools/keyerhost.py --core 0 load fw/i2c_master.s
 loaded 139 words
 $ python3 tools/keyerhost.py --core 1 load fw/pca9571.s -D SCL=2 -D SDA=3
 loaded 56 words
-$ python3 tools/keyerhost.py --core 0 pc 0 0
-pc0 = 0x00
-$ python3 tools/keyerhost.py --core 1 pc 0 0
-pc0 = 0x00
 $ python3 tools/keyerhost.py own 01 01 03 03 01 01 01 01 01 01 01 01 01 01
 own 01 01 03 03 01 01 01 01 01 01 01 01 01 01
 $ python3 tools/keyerhost.py --core 1 run 1
@@ -309,7 +303,7 @@ the pins shows the same edges as the captures.
 | A command answers for the wrong tile | an earlier `--core K` left the tile select on K | `python3 tools/keyerhost.py coresel 1` |
 | `u.read()` prints nothing (it returned `None`) | the chip's threads were not running, or `TX=20` was left out | step 4 again from `load` |
 | I2C `--core 0 pop 0` shows `FF` | SCL never rose within 25 ms (the controller's clock-stretch timeout): no pull-ups | the two `Pin(..., Pin.PULL_UP)` lines, or 4.7 kOhm resistors to 3.3 V |
-| I2C `--core 0 pop 0` shows `01 01 FF 00` | the address was not acknowledged: tile 1 not running, `own` not set, or a PC left where an earlier program stopped | step 6 again from the `load` lines |
+| I2C `--core 0 pop 0` shows `01 01 FF 00` | the address was not acknowledged: tile 1 not running, or `own` not set | step 6 again from the `load` lines |
 
 ## What the emulation does not show
 

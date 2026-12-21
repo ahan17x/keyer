@@ -1563,6 +1563,8 @@ async def command(host, argv):
     if cmd == "load":
         await host.stop()
         await host.load_program([num(a) for a in args])
+        await host.set_pc(0, 0)            # a program starts at word 0, not where the last one stopped (BUGS 141)
+        await host.set_pc(1, 0)
         return "loaded %d words" % len(args)
     if cmd == "pc":
         await host.set_pc(int(args[0]), num(args[1]))

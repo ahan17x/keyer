@@ -235,7 +235,6 @@ numbers and `--option` values are decimal. No board has run this yet
 
    ```sh
    python3 tools/keyerhost.py load fw/uart.s -D TX=20
-   python3 tools/keyerhost.py pc 0 0             # load leaves the PCs as they were
    python3 tools/keyerhost.py pc 1 0F            # thread 1 starts at rx_init
    python3 tools/keyerhost.py run 3              # both threads
    ```
@@ -294,7 +293,6 @@ numbers and `--option` values are decimal. No board has run this yet
 
    ```sh
    python3 tools/keyerhost.py load fw/i2c_master.s -D I2C_Q=30
-   python3 tools/keyerhost.py pc 0 0             # after step 3, thread 0 stopped inside uart.s
    python3 tools/keyerhost.py capture 0 C 4 C 8B 75
    python3 tools/keyerhost.py run 1
    python3 tools/keyerhost.py push 0 01 03 02 A0 10 01 03 01 A1 04 01 02 03 00
