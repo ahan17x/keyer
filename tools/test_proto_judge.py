@@ -63,3 +63,31 @@ def test_write_vcd_keeps_order_within_a_step(tmp_path):
             break
         step0.append(tok)
     assert step0[-1] == "0!", step0
+
+
+@proto_judge.need_sigrok()
+def test_output_logic_decoders_start():
+    """FB-015: pca9571 and tca6408a register srd.OUTPUT_LOGIC, which
+    libsigrokdecode 0.5.3 lacks; decode() runs them through the shim and
+    they start (an empty capture decodes to nothing, with no exception)."""
+    import os
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        vcd = proto_judge.write_vcd(os.path.join(d, "idle.vcd"), 1_000_000,
+                           {"scl": [(0, 1)], "sda": [(0, 1)]}, 100)
+        for top in proto_judge.OUTPUT_LOGIC_SHIM:
+            assert proto_judge.decode(vcd, ["i2c:scl=scl:sda=sda", top]) == []
+    assert proto_judge.decoder_dir(["i2c"]) == proto_judge.DECODERS
+
+
+def test_decode_keeps_texts_with_newlines():
+    """FB-016: sigrok-cli 0.7.2 leaves newlines inside annotation texts
+    unescaped; both the JSON path and the line path keep such events."""
+    raw = ('{"traceEvents": [\n'
+           '{"ph": "B", "ts": 1.0, "pid": "x-1", "tid": "row", "name": "STATUS\nINT: 1"},\n'
+           '{"ph": "E", "ts": 2.0, "pid": "x-1", "tid": "row", "name": "STATUS\nINT: 1"}\n'
+           ']}')
+    assert json.loads(raw, strict=False)["traceEvents"][0]["name"] == "STATUS\nINT: 1"
+    quoted = raw.replace("INT: 1", 'INT: "1"')
+    ev = proto_judge.trace_lines(quoted)
+    assert [e["name"] for e in ev] == ['STATUS\nINT: "1"'] * 2

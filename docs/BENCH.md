@@ -932,3 +932,158 @@ here when its judge exists.
 | 3 | `sle44xx`, SLE44xx memory card | reader or card; the other side drives `io` | clocked, slow. Its bench run needs the other side on the wire (the AD3's pattern generator or a second core) |
 | 4 | `tdm_audio`, TDM audio | the master: clock, frame and data, three outputs | a bit clock of at most 250 kHz on the bench (4 samples a bit) |
 | 5 | `wiegand`, Wiegand | transmitter, `d0` and `d1` outputs | 50 us pulses: Record mode at 1 MS/s |
+
+## 8. Margins, capture and replay, and the first five (firmware session, F-011 c)
+
+This section belongs to the firmware session (`docs/FACTORY.md`, F-011 in
+`docs/FACTORY_LOG.md`). It reuses the wiring of sections 1 and 7.1: the
+OLED, the WS2812 stick, the buzzer and the AD3. **No new wire.** Every
+run has been run first on the golden model (the tests named in each step).
+
+### 8.0 Before each bench session: the build
+
+Every result is recorded with the hardware tag and the FPGA build it ran
+on. Build and load the three-core bitstream as in 6.2, from a clean
+checkout, and note what it was built from:
+
+```sh
+git describe --tags --always --dirty
+```
+```sh
+NCORES=3 bash fpga/tangprimer25k/build.sh
+```
+```sh
+openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs
+```
+```sh
+.venv/bin/python tools/keyerhost.py --serial PORT mcid
+```
+You should see `tiles 3`. Below, `BUILD` is the first command's output
+with ` N=3` added, for example `keyer-s3-4-g1a2b3c4 N=3`.
+
+### 8.1 Wiring check (nothing moves)
+
+Before power, take a photo and check against section 1: OLED VCC on
+J4-1, GND on J4-3, SCL on J4-7, SDA on J4-8; the stick's DIN on J5-5 (and
+its 5 V and GND on J3-11 and J3-12); AD3 DIO 3 on J4-7 and DIO 4 on J4-8;
+the AD3's ground on J5-4. 8.4 asks you to unplug the OLED's VCC wire at
+J4-1 for two seconds and plug it back: that one wire only.
+
+### 8.2 The OLED's fastest I2C clock
+
+The SSD1306 datasheet promises 400 kHz (tcycle at least 2.5 us,
+FACTS_PROTOCOLS B3). This finds what the module on the bench really
+accepts, with its own pull-ups. Each step reloads `fw/i2c_master.s` with a
+shorter bit (I2C_Q, a third of a bit, in cycles), sends the whole start-up
+and a frame that says the step's rate, and asks you whether the display
+shows it.
+
+```sh
+.venv/bin/python tools/bench_rates.py --serial PORT --clock 50e6 --build "BUILD" oled
+```
+At each step it prints, for example, `step 4: does the display show
+exactly RATE 403 KHZ / STEP 4? [y/n]`. Look at the display and type `y`
+only if both lines are there, exactly, and nothing else. The steps go from
+94 kHz to 1471 kHz (what each puts on the wire, from the model:
+`.venv/bin/python tools/bench_rates.py table`). At the first `n`, or a
+write the display does not ACK, it repeats that step and the one before
+once more, then stops. It ends with `saved captures/bench/oled_rate.json`.
+Tell me the last step that passed and the first that failed.
+
+### 8.3 The WS2812 stick's timing margin
+
+The datasheet's high times are T0H 0.40 us and T1H 0.80 us, each within
+150 ns (FACTS O1). This finds where the stick really starts to misread.
+Each step reloads `fw/ws2812.s` with one high time moved by 40 ns and
+lights the first 4 LEDs:
+
+- first T0H goes up from 400 ns to 720 ns, with the LEDs **dim blue**
+  (almost every bit a 0: a 0 read as a 1 lights another colour);
+- then T1H goes down from 800 ns to 480 ns, with the LEDs **dim white**
+  (half the bits are 1s: a 1 read as a 0 dims or blanks an LED).
+
+```sh
+.venv/bin/python tools/bench_rates.py --serial PORT --clock 50e6 --build "BUILD" ws
+```
+At each step type `y` only if all 4 LEDs show that colour and none
+another; the other 4 LEDs keep whatever they showed before. Each sweep
+stops at its first `n`, after repeating it and the step before. It ends
+with `saved captures/bench/ws_margin.json`. Note: the stick runs at 5 V
+with a 3.3 V data line, below the datasheet's 0.7 VDD (1.1, FACTS M13), so
+the margin measured is this wiring's.
+
+### 8.4 Capture and replay: the OLED's start-up, with no firmware
+
+Tile 0 sends the OLED's start-up (init, window, a full frame with the
+text) in short writes; tile 1, running nothing, records each write with
+its capture engine. Then every core is stopped, and tile 1 replays the
+recordings on the same two pins. The display must come up the same.
+
+1. Record, and let the AD3 record the bus too:
+   ```sh
+   (bash tools/wf_capture.sh replay_rec 40 1000000 > captures/replay_rec.log 2>&1 &); sleep 8; .venv/bin/python tools/bench_replay.py --serial PORT --clock 50e6 record "REPLAYED BY KEYER"
+   ```
+   It prints one line a write (`write 12: 14 bytes, 300 entries`), then
+   `record: 89 writes, ... saved to captures/replay/oled.json`. The
+   display shows REPLAYED BY KEYER. Each write's recording has already
+   been decoded and compared with the bytes sent; any mismatch stops it.
+2. Unplug the OLED's VCC wire at J4-1, count two, plug it back. The
+   display goes dark (it has lost its settings and its picture).
+3. Replay, with the AD3 recording again:
+   ```sh
+   (bash tools/wf_capture.sh replay_rep 40 1000000 > captures/replay_rep.log 2>&1 &); sleep 8; .venv/bin/python tools/bench_replay.py --serial PORT --clock 50e6 replay
+   ```
+   It ends with `replayed 89 recordings, no underrun`. **Look at the
+   display: it should show REPLAYED BY KEYER exactly as after step 1.**
+   Tell me what it shows.
+4. sigrok reads both recordings:
+   ```sh
+   .venv/bin/python tools/bench_replay.py compare captures/wf/replay_rec.csv captures/wf/replay_rep.csv
+   ```
+   It should say `the same`: every transfer, byte and ACK equal.
+
+On the model (`tools/test_bench_replay.py`) the replay's transfers equal
+the recording's, the replay never underruns, and a recording without its
+STOP is refused.
+
+### 8.5 The first five on the FPGA (heldout.md row 5)
+
+Section 7.4 put these first; heldout.md asks for each an FPGA run decoded
+by the AD3. Run them on core 0 with the catalogue's workspace (7.2).
+
+1. **`ir_rc6`, `tdm_audio`, `wiegand`:** as 7.3, one at a time:
+   ```sh
+   .venv/bin/python tools/bench_catalogue.py ir_rc6 --serial PORT
+   ```
+   then `tdm_audio`, then `wiegand`. Each should end with `ID PASS: ...
+   decoded by sigrok, as on the RTL`.
+2. **`flexray`:** 400 ns bits need the AD3's buffer. Once, in the
+   WaveForms GUI: open Logic with all sixteen DIO signals (as 7.2); set the
+   acquisition mode to Repeated, the rate to 100 MHz and the samples to
+   32 Ki; set the trigger to a falling edge on DIO 6 (FlexRay TxD, uo5),
+   with the trigger position near the left of the screen; save the
+   workspace as `tools/wf/keyer_catalogue_fast.dwf3work` and quit
+   WaveForms. (The mode names are the WaveForms help's: Repeated, Record.
+   If the GUI shows other labels, tell me what you see.) Then:
+   ```sh
+   .venv/bin/python tools/bench_catalogue.py flexray --serial PORT --buffered --seconds 20
+   ```
+   It arms the capture, starts the firmware once the AD3 is armed, and
+   judges the buffer.
+3. **`sle44xx`:** Keyer is the card, so the reader's side (RST, CLK and its
+   writes on I/O) must be on the wire. Not runnable yet: the plan is to
+   replay the judge's reader from tiles 1 and 2 through crossbar v2's
+   loopback on the keyer-s3 build (FACTORY Questions for Ahan).
+
+### 8.6 Results
+
+| Run | Date | BUILD | Result |
+|---|---|---|---|
+| 8.2 OLED fastest I2C | | | |
+| 8.3 WS2812 T0H, T1H | | | |
+| 8.4 capture and replay | | | |
+| 8.5 ir_rc6 | | | |
+| 8.5 tdm_audio | | | |
+| 8.5 wiegand | | | |
+| 8.5 flexray | | | |
+| 8.5 sle44xx | | | not runnable yet |

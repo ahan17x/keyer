@@ -47,6 +47,7 @@ still cite by those numbers).
 |---|---|---|---|---|---|
 | B1 | The AD3 has 16 digital I/O, DIO 0 to 15, and 2 trigger I/O, LVCMOS 3.3 V; a pull of about 200 uA common to all DIO, selectable as pull-up, pull-down, keeper or none; input threshold 1.4 V by default; each channel has a 220 ohm series PTC and ESD diodes to GND and 3.3 V, protected from -20 V to +20 V | `docs/BENCH.md` section 7 (the catalogue's wiring on DIO 6 to 15) | SR3, section 8 | "16 Digital I/O (DIO 0-15) and 2 Trigger I/O channels"; "supplied at 3.3 V, LVCMOS3V3 standard"; "protection between -20 V and +20 V" | verified |
 | B2 | The Logic Analyzer's buffer holds up to 32 Ki samples a channel (16 Ki by default); the Pattern Generator's custom buffer up to 32 Ki samples a channel | `docs/BENCH.md` section 7 (a protocol too fast for Record mode is captured into the buffer) | SR3, section 8 | "buffer can be up to 32 Ki samples / channel (default is 16 Ki)" | verified |
+| B3 | SSD1306 I2C timing (Table 13-6, VDD 1.65 to 3.3 V, 25 C): clock cycle time tcycle at least 2.5 us (so 400 kHz is the fastest the datasheet promises); START hold and setup, STOP setup at least 0.6 us; data setup at least 100 ns; data hold for SDAIN at least 300 ns; rise and fall at most 300 ns; idle before a new transmission at least 1.3 us | `docs/BENCH.md` 8.2 (the OLED's fastest clock is reported against tcycle) | FACTS.md S41 (fetched again 2026-12-18 with plain curl, sha256 `d55f8753...` as on 2026-12-13), Table 13-6 | "tcycle Clock Cycle Time 2.5 - - us"; "tSD Data Setup Time 100 - - ns"; "tIDLE Idle Time before a new transmission can start 1.3 - - us" | verified |
 
 ## Order 1: `ir_rc6` (IR RC-6)
 
@@ -2804,3 +2805,1856 @@ Page numbers below are DS12484 Rev 8's.
 - D4. A register in Space B or the test space that is not in the decoder's list is a warning ("Unknown register SpaceB/Test"); the judge uses only listed ones (KT17.13, test register 01h).
 - D5. A read or write with no data byte is a "Missing data bytes" warning; the judge sends 1 to 8.
 - D6. DATA is ignored until the decoder has seen BSS high once; the recording starts with BSS low (uo pins at reset), so the firmware's first BSS rise is what arms the decoder (shown harmless on the judge's waveform).
+
+## Tier 2 order T19: `cc1101` (Texas Instruments CC1101 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT19.1 | Texas Instruments, CC1101 Low-Power Sub-1 GHz RF Transceiver, SWRS061I (98 pages); also the decoder's own reference | https://www.ti.com/lit/ds/symlink/cc1101.pdf (plain curl, HTTP 200, application/pdf) | daa14cd9b83adf92 | fetched 2026-12-17, `fetch/cc1101.pdf`, text in `fetch/cc1101.txt` (pdftotext -layout) |
+| SKT19.2 | sigrok decoder `cc1101` at the pinned commit 71f4514 (`pd.py`, `lists.py`, `__init__.py`) | ~/.cache/keyer-sigrok/71f4514/cc1101/ | pd.py c36186ae2351e577, lists.py 5e28d47aea164cf4 | read 2026-12-17 (pinned copy, not fetched) |
+| SKT19.3 | sigrok decoder `spi` at the pinned commit 71f4514 (`pd.py`) | ~/.cache/keyer-sigrok/71f4514/spi/ | ef9cac5098404dc1 | read 2026-12-17 (pinned copy, not fetched) |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT19.1 | The SPI is 4-wire (SI, SO, SCLK, CSn); the CC1101 is the slave | TASK Facts, role | SKT19.1 sec. 10, p. 29 | "4-wire SPI-compatible interface (SI, SO, SCLK and CSn) where CC1101 is the slave" | verified |
+| KT19.2 | Bytes go most significant bit first | TASK Facts; STACK bitorder | SKT19.1 sec. 10, p. 29 | "All transfers on the SPI interface are done most significant bit first." | verified |
+| KT19.3 | Header byte: R/W bit, burst bit, 6-bit address; burst runs until CSn goes high | TASK Facts; `kind_of`, `Radio.byte` | SKT19.1 sec. 10 p. 29, sec. 10.2 p. 32 | "a header byte containing a R/W bit, a burst access bit (B), and a 6-bit address" | verified |
+| KT19.4 | Data on SI is held after the positive SCLK edge (sampled there); SCLK's first edge after CSn low is positive: SPI mode 0 | TASK Facts, rule 2; STACK cpol=0 cpha=0 | SKT19.1 Table 22 and Fig. 15, p. 30 | "thd: Hold data after positive edge on SCLK" / "tsp: CSn low to positive edge on SCLK" | verified (mode 0 inferred from the figure and table; SWRS061 does not name a mode) |
+| KT19.5 | After CSn falls the master waits for SO low (CHIP_RDYn) before the first SCLK rise | TASK Facts, rule 4; `RadioPins`, `timing_problems` | SKT19.1 sec. 10 p. 29, sec. 10.1 p. 31 | "When CSn is pulled low, the MCU must wait until CC1101 SO pin goes low" | verified |
+| KT19.6 | Status byte on SO with the header and each write data byte: bit 7 CHIP_RDYn, 6:4 STATE, 3:0 FIFO_BYTES_AVAILABLE; a read's data bytes carry the contents | TASK Facts; `Radio.status`, `Radio.out` | SKT19.1 sec. 10.1 Table 23 p. 31, sec. 10.2 | "the status byte is sent on the SO pin each time a header byte or data byte is transmitted" | verified |
+| KT19.7 | fSCLK <= 10 MHz; tch, tcl >= 50 ns; tsp >= 20 ns; thd >= 20 ns; tns >= 20 ns | TASK Facts, Rate; rules 4, 5, 7 (all far above) | SKT19.1 Table 22 p. 30 | "tns: Negative edge on SCLK to CSn high. 20 ns" | verified |
+| KT19.8 | In a burst the address counter increments every byte | `Radio.byte` | SKT19.1 sec. 10.2 p. 31 | "This counter is incremented by one each new byte (every 8 clock pulses)." | verified |
+| KT19.9 | CSn low to SCLK in power-down: 150 us, the crystal start-up measured on TI's boards | TASK model, WAKE_NS | SKT19.1 Table 22 note p. 30 | "The 150 us in Table 22 is the crystal oscillator start-up time measured" | verified (crystal dependent; the model's wake time) |
+| KT19.10 | 0x30-0x3D: strobes with burst = 0, status registers with burst = 1; a strobe is one header byte | TASK Facts; `kind_of` | SKT19.1 sec. 10.2 p. 32, sec. 10.4 | "accessed by transferring a single header byte (no data is being transferred)" | verified |
+| KT19.11 | Strobe names and addresses (0x30 SRES ... 0x3D SNOP; no 0x37) | `STROBES` | SKT19.1 Table 42 p. 67 | "0x36 SIDLE Exit RX / TX, turn off frequency synthesizer" | verified |
+| KT19.12 | MARCSTATE values: IDLE 0x01, RX 0x0D, FSTXON 0x12, TX 0x13 | `MARC` | SKT19.1 sec. 29.3 p. 93 | "13 (0x0D) RX RX" | verified |
+| KT19.13 | PARTNUM reads 0x00, VERSION 0x14 | `Radio.misc`, rtl_case | SKT19.1 sec. 29.3 p. 92 | "VERSION[7:0] 20 (0x14) R Chip version number. Subject to change without notice." | verified |
+| KT19.14 | 0x3F is the FIFO: write = TX, read = RX; single or burst; the status byte counts free bytes before the byte in progress | `Radio.byte`, `Radio.status` | SKT19.1 sec. 10.5 p. 32-33 | "the status byte contains the number of bytes free before writing the byte in progress" | verified |
+| KT19.15 | 0x3E is the 8-byte PATABLE; its index counter returns to 0 when CSn is high | `Radio.pa_i` | SKT19.1 sec. 10.6 p. 33 | "set to the lowest index when CSn is high" | verified |
+| KT19.16 | SPWD, SXOFF (and SWOR) execute when CSn goes high | TASK Facts; `Radio.cs_rise` | SKT19.1 sec. 10.4 p. 32 | "the SPWD, SWOR, and the SXOFF strobes, which are executed when CSn goes high" | verified |
+| KT19.17 | SXOFF/SPWD only from IDLE; SFRX/SFTX only in IDLE (or overflow/underflow) | `_make` (SIDLE first) | SKT19.1 sec. 19.2 p. 51, Table 42 | "This can only be done from the IDLE state." | verified |
+| KT19.18 | After SRES the master waits for SO low again | TASK Facts, model | SKT19.1 sec. 10.4 p. 32 | "one will have to wait for SO to go low again before the next header byte" | verified; the duration is not given: the model's 50 us is its own choice |
+| KT19.19 | Unless the chip was in SLEEP or XOFF, SO goes low at once after CSn falls | TASK Facts, model | SKT19.1 sec. 10 p. 29 | "the SO pin will always go low immediately after taking CSn low" | verified |
+| KT19.20 | Both FIFOs are flushed in SLEEP; PATABLE keeps only index 0; TEST registers 0x29-0x2E are not preserved | `Radio.cs_fall` | SKT19.1 sec. 10.5, 10.6 p. 33, Table 43 p. 68 | "Both FIFOs are flushed when going to the SLEEP state." | verified |
+| KT19.21 | FIFO_BYTES_AVAILABLE saturates at 15; FIFOs are 64 bytes | `Radio.status` | SKT19.1 sec. 10.1 p. 31, sec. 10.5 | "When FIFO_BYTES_AVAILABLE=15, 15 or more bytes are available/free." | verified |
+| KT19.22 | SO is Hi-Z while CSn is high (Fig. 15); SO is shared with GDO1 | model: SO high while CSn high (the model's choice of idle level) | SKT19.1 Fig. 15 p. 30, sec. 11 | "GDO1 is shared with the SO pin in the SPI" | verified; the high idle level is the model's |
+| KT19.23 | Decoder: one command per CSn-low window (a byte past a single access or a strobe is "excess byte"); bytes are ignored until CSn has risen once; 0x2F has no name ("unknown register"); 0x37 is a strobe with an empty name; 0x70-0x7D raise a NameError (`pos` undefined in `parse_command`) | TASK rules 1, 3, judge's header set | SKT19.2 pd.py, lists.py | "self.warn(pos, 'excess byte')" | verified (read in the pinned copy) |
+| KT19.24 | `spi` samples on the rising edge in mode 0 and warns when CS# changes inside a word | STACK, problems | SKT19.3 pd.py | "'CS# was deasserted during this data word!'" | verified (pinned copy) |
+
+## Tier 2 order T18: `x2444m` (Xicor X2444 over spi)
+
+Every file named here is in `fetch/` beside this file.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT18.1 | Xicor X24C44 data sheet, "256 Bit Serial Nonvolatile Static RAM", 3832-1.5 2/24/99, 15 pages (`x24c44.pdf`, text `x24c44.txt`) | http://www.xicor.com:80/pdf_files/x24c44.pdf, the Internet Archive's unmodified copy http://web.archive.org/web/20040323164910id_/http://www.xicor.com:80/pdf_files/x24c44.pdf | a1d68671716e | fetched 2026-12-17 |
+| SKT18.2 | Xicor product selection guide, serial NOVRAMs (`psg_novrams_serial.pdf`) | http://web.archive.org/web/20000523015848id_/http://www.xicor.com:80/pdf_files/psg_novrams_serial.pdf | 0cc7bd1ed778 | fetched 2026-12-17 |
+| SKT18.3 | Xicor's obsolete data sheet directory, 2001 (`obsolete_index.html`): lists no X2444 | http://web.archive.org/web/20011209132017id_/http://www.xicor.com:80/pdf_files/obsolete/ | 5a0fd6b15089 | fetched 2026-12-17 |
+| SKT18.4 | sigrok decoder `x2444m`, `pd.py` at the pinned commit 71f4514 (`x2444m_pd.py`) | ~/.cache/keyer-sigrok/71f4514/x2444m/pd.py | b6fcec18403d | copied 2026-12-17 |
+| SKT18.5 | sigrok decoder `spi`, `pd.py` at 71f4514 (`spi_pd.py`) | ~/.cache/keyer-sigrok/71f4514/spi/pd.py | ef9cac509840 | copied 2026-12-17 |
+
+Not found (2026-12-17): the X2444 (NMOS) data sheet itself. renesas.com
+`/en/document/dst/x2444-datasheet`, `/en/products/x2444`, `/en/products/x24c44`
+and `/en/document/dst/x24c44-datasheet` answer 404 to a plain curl;
+`intersil.com/content/dam/Intersil/documents/x244/x2444.pdf` redirects to the
+Renesas home page; `xicor.com/pdf_files/x2444.pdf` answers with 2 bytes. The
+Internet Archive has no capture of any xicor.com or intersil.com URL
+containing "x2444" (CDX searches of `xicor.com/pdf_files/`, its `obsolete/`
+directory, `intersil.com/content/dam/Intersil/documents/x24`,
+`intersil.com/data/fn/`, `xicor.com/products/`). The decoder names no
+reference, and sigrok's wiki has no page for it (404). The X24C44 sheet
+(SKT18.1) is Xicor's own description of the X2444's CMOS successor and is
+the primary source used; facts that only the X2444 has are marked.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT18.1 | The X24C44 is the CMOS version of the X2444: 256 bits, 16 words of 16 bits | TASK 1, report | SKT18.1 p1 | "Advanced CMOS Version of Xicor's X2444" | verified (X24C44 sheet) |
+| KT18.2 | CE (chip enable) is active high; CE low resets the instruction register | TASK 3, STACK `cs_polarity=active-high`, Chip | SKT18.1 p2 | "The Chip Enable input must be HIGH to enable all read/ write operations." | verified |
+| KT18.3 | DI is clocked in on the rising edge of SK, instruction MSB first; the chip waits for a 1 (start bit) after CE rises | TASK 3, `cpol=0:cpha=0`, Chip | SKT18.1 p3 | "with data being clocked in on the rising edge of SK" | verified |
+| KT18.4 | Instruction byte 1 A3 A2 A1 A0 I2 I1 I0: WRDS 000, STO 001, 010 reserved, WRITE 011, WREN 100, RCL 101, READ 11X; A is an address or don't care | TASK 4, NovRam, messages | SKT18.1 p3 table 1 | "bits 6 through 3 are either RAM address bits (A) or don't cares" | verified |
+| KT18.5 | WRITE is followed at once by the 16-bit word (24 SK clocks); more than 24 clocks overwrite the word | TASK 4, timing (pulses per frame) | SKT18.1 p3 | "The write instruction is immediately followed by the 16-bit word to be written." | verified |
+| KT18.6 | DO is high impedance except while a READ shifts data out | TASK 5, Chip (DO idle) | SKT18.1 p2 | "It is in the high impedance state except during data output cycles" | verified |
+| KT18.7 | The write enable latch (WREN sets, WRDS resets, reset at power-up and when a store completes) must be set for RAM writes and stores | TASK 4, NovRam | SKT18.1 p3 | "This latch must be set for either writes to the RAM or store operations." | verified |
+| KT18.8 | The previous recall latch is set only by a recall (RCL or the RECALL pin), not by the power-up recall, and must be set for writes and stores; power-up recalls the EEPROM into RAM | TASK 4, NovRam | SKT18.1 p3 | "must be intentionally set by the user to enable any write or store operations" | verified |
+| KT18.9 | SK at most 1 MHz, high and low at least 400 ns each; SK is static (may stop) | TASK 3 (the sheet's 250 kHz), timing | SKT18.1 p3, p8 | "the SK clock is totally static" | verified |
+| KT18.10 | tDS (DI setup to SK rise) 400 ns, tDH (hold) 80 ns, tCES (CE setup) 800 ns, tCEH (CE hold) 350 ns, tCDS (deselect) 800 ns, all minimums | TASK 3, timing | SKT18.1 p8, p9 | "tCES Chip Enable Setup 800 ns" | verified |
+| KT18.11 | READ: the first data bit is clocked out by the falling edge of the 8th SK, later bits by SK rises; SK to DO valid at most 375 ns | TASK 5, Chip, model | SKT18.1 p4, p8, p9 | "it is internally clocked by the falling edge of the eighth SK clock" | verified |
+| KT18.12 | A recall (EEPROM to RAM) takes at most 2 us | TASK 3 (CE low 2 us) | SKT18.1 p1 | "a recall operation (E2PROM data to RAM) is completed in 2µs or less" | verified |
+| KT18.13 | A store takes at most 5 ms (tST); during it every other function is inhibited; it resets the write enable latch | TASK 3, timing, Chip, NovRam | SKT18.1 p3, p11 | "Once the store cycle is initiated, all other device functions are inhibited." | verified |
+| KT18.14 | The NMOS X2444 had a SLEEP instruction; the X24C44 dropped it and ignores it. Its code 010 (0x82) and what it does on the X2444 come from the decoder only | TASK 4, NovRam (no effect) | SKT18.1 p4; SKT18.4 | "SLEEP instruction implemented on the first generation NMOS device has been deleted" | code and effect unverified |
+| KT18.15 | Power-up: tPUR 200 us to a read, tPUW 5 ms to a write or store, after VCC is stable | TASK 6 (the judge's chip is powered before reset) | SKT18.1 p8 | "Power-up to Write or Store Operation 5 ms" | verified |
+| KT18.16 | The sheet names data bits D0 to D15 in transfer order and does not say which is most significant; the decoder shows the first data bit as bit 15 of the word | TASK 4, 5, expected() | SKT18.1 p5; SKT18.4 | "self.read_value = (self.read_value << 8) + miso" | decoder; significance unverified |
+| KT18.17 | `x2444m` treats CS high as asserted, takes the first byte after CS rises as the instruction, prints a 1-byte frame as the name and a longer one as `NAME: 0xA => 0xWWWW` at CS fall | TASK 2, 4, decoded() | SKT18.4 | "Only one digit, simple command. Else read/write." | verified (decoder) |
+| KT18.18 | `spi` samples MOSI and MISO on the SK edge of the mode (rising in mode 0) only while CS is asserted, and drops a partial word at a CS change without a warning | TASK 2, timing (pulse count) | SKT18.5 | "Reset decoder state when CS# changes (and the CS# pin is used)." | verified (decoder) |
+| KT18.19 | The X2444's own (NMOS) timing figures | TASK 3 (X24C44 figures used instead) | none fetched | - | unverified |
+| KT18.20 | In the READ figure DO repeats D0 after D15 on the 24th SK | Chip (a 25th clock is refused by the timing check anyway) | SKT18.1 p5 figure 1 | "D15 D0" | verified (figure) |
+
+## Tier 2 order T21: `lm75` (LM75 temperature sensor over i2c)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT21.1 | TI LM75B, LM75C datasheet, SNIS153D (July 2009, revised October 2015); National's LM75 line, now TI | <https://www.ti.com/lit/ds/symlink/lm75b.pdf> | `c7c30af8f5b29a41` | fetched 2026-12-17 (plain curl, 200, 1015005 bytes) |
+| SKT21.2 | TI LM75A datasheet, SNOS808P (January 2000, revised December 2014); the National document number (SNOS) of the original LM75 line | <https://www.ti.com/lit/ds/symlink/lm75a.pdf> | `f121fae6dc6336f0` | fetched 2026-12-17 (plain curl, 200, 954296 bytes) |
+| SKT21.3 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021: the repository's FACTS S8 | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f65584e06` | not fetched again (brief): FACTS S8's copy; the copy on disk with that same sha256 was read 2026-12-17 |
+| SKT21.4 | sigrok decoders `lm75` (pd.py) and `i2c` (pd.py) at the pinned commit 71f4514 | `~/.cache/keyer-sigrok/71f4514/{lm75,i2c}/pd.py` | lm75 `ec2687a07e4af8f5`, i2c `b6899137fb5b5054` | read 2026-12-17 |
+
+`https://www.ti.com/lit/ds/symlink/lm75.pdf` returned 404 to a plain curl;
+the decoder names no URL. No original National LM75 datasheet was used:
+SKT21.1 and SKT21.2 are TI's current documents for the LM75 line and agree
+on every fact below.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT21.1 | The LM75 is an I2C slave; SCL is only an input to it (it generates no clock, so it never stretches SCL); SDA is bidirectional | TASK.md role and pins; judge `Master`, `timing_faults` (SCL never driven) | SKT21.1 7.5.1; SKT21.2 same words | "operates as a slave on the I2C bus, so the SCL line is an input" | verified |
+| KT21.2 | The LM75's bus runs up to 400 kHz; minimum SCL period 2.5 us | TASK.md rate; judge `BUS`, `test_lm75_selfcheck_plan` | SKT21.1 section 3 and 6.7 t1 | "interface which operates up to 400kHz"; "t1 SCL (Clock) Period ... 2.5 µs" | verified (SKT21.2's table prints the unit of t1 as ns, a misprint against its 400 kHz text) |
+| KT21.3 | 7-bit slave address 1001 A2 A1 A0; A2..A0 = 000 gives 0x48; eight LM75s (0x48..0x4F) can share a bus | TASK.md address; judge `ADDR`, `FOREIGN` | SKT21.1 7.5.1 | "hard wired inside the LM75 and are “1001”" | verified |
+| KT21.4 | Temperature register: 16 bits, D15..D7 a 9-bit two's complement temperature, 1 LSB = 0.5 degC; D6..D0 undefined; sent MSB byte first | TASK.md host interface; judge `reading` | SKT21.1 7.6.2; SKT21.2 same | "D0–D6: Undefined. D7–D15: Temperature Data. One LSB = 0.5°C. Two's complement format." | verified |
+| KT21.5 | Range and coding examples: 125 degC = 0FAh, 25 degC = 032h, -25 degC = 1CEh, -55 degC = 192h (9-bit values) | judge `readings` (-55.0 to 125.0 degC), `rtl_case` | SKT21.1 7.5.2 table | "125°C ... 0FAh"; "−25°C ... 1CEh" | verified |
+| KT21.6 | The pointer is 0 (temperature) at power-up, and a read with the pointer already set is just the address byte followed by the data bytes; the master may end a read with ACK or NACK | TASK.md (reads only, no pointer write); judge `plan` | SKT21.1 7.6 | "At power-up the Pointer is set to “000”; the location for the Temperature Register." ; "can accept either Acknowledge or No Acknowledge from the Master" | verified |
+| KT21.7 | I2C timing, Standard-mode / Fast-mode minimums: fSCL 0..100 / 0..400 kHz; tLOW 4.7 / 1.3 us; tHIGH 4.0 / 0.6 us; tHD;STA 4.0 / 0.6 us; tSU;STO 4.0 / 0.6 us; tBUF 4.7 / 1.3 us; tSU;DAT 250 / 100 ns | judge `BUS`, `LEAD_NS`, `GAP_NS`, `test_lm75_selfcheck_plan`; TASK.md timing | SKT21.3 Table 11 | "tLOW LOW period of the SCL clock 4.7 - 1.3" | verified |
+| KT21.8 | Data valid time tVD;DAT and acknowledge valid time tVD;ACK, from SCL low to SDA output: at most 3.45 us (Standard-mode), 0.9 us (Fast-mode); data hold tHD;DAT at least 0, measured from the SCL fall | TASK.md tolerance; judge `BUS["tvd"]`, `timing_faults` | SKT21.3 Table 11 and its notes [1], [10] | "tVD;DAT = time for data signal from SCL LOW to SDA output" | verified |
+| KT21.9 | LM75: data out stable after SCL low, minimum 0 ns | TASK.md (the change comes after the fall, not with it) | SKT21.1 6.7 t3; SKT21.2 6.7 t3 | "t3 Data Out Stable after SCL Low ... 0" | verified |
+| KT21.10 | I2C framing: both lines open-drain with pull-ups, high when the bus is free; START = SDA falls while SCL high, STOP = SDA rises while SCL high; data stable while SCL high; 8 bits MSB first, each byte followed by an acknowledge bit (ninth clock, receiver pulls SDA low) | TASK.md lower layer; judge `plan` | SKT21.3 3.1.1, 3.1.4, 3.1.5 (FACTS P4) | "Data is transferred with the Most Significant Bit (MSB) first" | verified |
+| KT21.11 | The pinned `lm75` decoder never changes its register pointer (`self.reg` stays 0x00), so every data byte is decoded as the temperature register; a write shows "Warning: The temperature register is read-only!"; an address outside 0x48..0x4F shows a warning; it prints `'%d.%d' % (first byte, (second byte >> 7) * 5)`, so a negative temperature reads as 128.0 to 255.5 degC; it keeps a half-received pair across a STOP | TASK.md (reads only; what the judge compares); judge `lm75_texts`, `decoded` | SKT21.4 lm75/pd.py `reset`, `decode`, `output_temperature`, `warn_upon_invalid_slave` | "self.reg = 0x00 # Currently selected register" | verified (read in the pinned file) |
+| KT21.12 | LM75B only: SDA held low longer than tTIMEOUT (75 to 325 ms) resets its interface | not used: no judged transaction holds SDA low that long | SKT21.1 6.7 | "SDA Time Low for Reset of Serial Interface" | verified, not checked |
+
+## Tier 2 order T20: `pca9571` (NXP PCA9571 over i2c)
+
+### Sources
+
+| Id | Document | URL | sha256 | Fetched |
+|---|---|---|---|---|
+| SKT20.1 | NXP, "PCA9571: Remote 8-bit general purpose outputs for 1 MHz I2C-bus", Product data sheet Rev. 2, 21 September 2018, 30 pages (`fetch/PCA9571.pdf`) | <https://www.nxp.com/docs/en/data-sheet/PCA9571.pdf> (plain curl, HTTP 200, application/pdf, 1,711,881 bytes) | `1c7190d7…7686` | fetched 2026-12-17 |
+| SKT20.2 | sigrok libsigrokdecode decoders `pca9571` and `i2c` at the pinned commit `71f4514` (the copy in `~/.cache/keyer-sigrok/71f4514/`, fetched by `scripts/sigrok_decoders.sh`) | the pinned copy; not fetched in this session | `pca9571/pd.py` `c8884147…36f5`, `i2c/pd.py` `b6899137…a305` | read 2026-12-17 |
+| S8 (repo) | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021: the repository's own row in `docs/FACTS.md`, cited through its fact rows P4 and P5 and not fetched again (brief) | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f…` | per docs/FACTS.md |
+| SKT20.3 | The installed libsigrokdecode 0.5.3 (Homebrew `0.5.3_2`), header `include/libsigrokdecode/libsigrokdecode.h`, enum of output types | local install, `/opt/homebrew/Cellar/libsigrokdecode/0.5.3_2/` | not hashed | read 2026-12-17 |
+
+Neither pinned decoder names a reference document; the datasheet is the
+decoder's own subject.
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote (at most 15 words) | Status |
+|---|---|---|---|---|---|
+| KT20.1 | The PCA9571's 7-bit address is fixed, 0100101 (0x25); with the write bit the address byte is 0x4A, with the read bit 0x4B | TASK.md "Role"; judge `ADDR` | SKT20.1 section 7.1, Fig. 4 | "The address of the PCA9571 is 4Ah as shown in Figure 4." | verified |
+| KT20.2 | Write: the device acknowledges its address and every data byte; each byte is the new P7..P0 output value, any number of bytes, each overwriting the last | TASK.md "Behaviour"; judge `resolve`, `schedule` | SKT20.1 section 8.2 | "The number of data bytes that can be sent successively is not limited." | verified |
+| KT20.3 | Read: the device acknowledges its address and sends the port state, most significant bit (P7) first, byte after byte while the master acknowledges; the master ends with a NACK (Fig. 11 "no acknowledge from master") then STOP | TASK.md "Behaviour"; judge `schedule` | SKT20.1 section 8.3, Fig. 11 | "There is no limit to the number of bytes read" | verified |
+| KT20.4 | At power-on all ports are high: the register reads 0xFF before any write | TASK.md "Behaviour"; judge `resolve`; the decoder's own `last_write = 0xFF` | SKT20.1 section 8.1; SKT20.2 `pca9571/pd.py` | "At power-on or after reset, all ports are HIGH." | verified |
+| KT20.5 | The outputs are push-pull, so the port state read back is the value last written | TASK.md "Behaviour" (read returns the last byte written) | SKT20.1 section 1 | "consists of 8-bit push-pull outputs" | verified |
+| KT20.6 | Standard-mode timing (Table 6): fSCL 0 to 100 kHz; tLOW >= 4.7 us; tHIGH >= 4.0 us; tHD;STA >= 4.0 us; tSU;STA >= 4.7 us; tSU;STO >= 4.0 us; tBUF >= 4.7 us; tHD;DAT >= 0; tSU;DAT >= 250 ns; tVD;DAT and tVD;ACK <= 3.45 us (from SCL low to SDA valid) | TASK.md "The bus", "Timing"; judge `T_*`, `timing_problems` | SKT20.1 Table 6 and its notes [2], [3] | "tVD;DAT = minimum time for SDA data out to be valid following SCL LOW." | verified |
+| KT20.7 | The acknowledge is SDA low, driven by the receiver in the ninth clock of each byte; SDA high there is a NACK | TASK.md "The bus"; judge `schedule` | SKT20.1 Table 6 note [2]; S8 through FACTS P4 ("nine clocks per byte with the acknowledge as the ninth") | "tVD;ACK = time for Acknowledgement signal from SCL LOW to SDA (out) LOW." | verified |
+| KT20.8 | SCL is only an input on the PCA9571: the data sheet gives output currents for SDA and the P port, none for SCL, so the device never holds SCL (no clock stretching) | TASK.md "Pins"; judge `timing_problems` (SCL never driven) | SKT20.1 Table 4 (IOK, IOL rows), Table 5 (IOL row), Fig. 1 | "LOW-level output current continuous; SDA; VO = 0 V to VDD" | verified (inferred from the tables: no SCL output is specified) |
+| KT20.9 | SDA is open-drain on the device side: the PCA9571 only sinks SDA; the high level comes from the bus pull-up (UM10204's wired-AND rule, section 3.1.1, is not among the repo's quoted S8 facts and was not re-fetched) | TASK.md "Pins"; judge `timing_problems` (SDA never driven high) | SKT20.1 section 2; S8 section 3.1.1 | "1 MHz I2C-bus interface with 6 mA SDA sink capability" | verified for the device's SDA sink; the bus-wide wired-AND rule from S8 is `unverified` |
+| KT20.10 | I2C framing: START is SDA falling while SCL is high, STOP is SDA rising while SCL is high; SDA is stable while SCL is high; nine clocks per byte, acknowledge ninth; most significant bit first | TASK.md "The bus"; judge `schedule`, `content_problems` | S8 sections 3.1.3 to 3.1.6, through docs/FACTS.md P4 | "A HIGH to LOW transition on the SDA line while SCL is HIGH defines a START condition." | verified (repo row P4) |
+| KT20.11 | Standard-mode is up to 100 kbit/s; the PCA9571 also runs Fast-mode (400 kHz) and 1 MHz | TASK.md "The bus" (the judge uses Standard-mode) | S8 section 1 through docs/FACTS.md P5; SKT20.1 section 1 | "up to 100 kbit/s in the Standard-mode, up to 400 kbit/s in the Fast-mode" | verified (repo row P5) |
+| KT20.12 | A repeated START may follow a byte in place of a STOP; the device then takes the next address byte | TASK.md "Behaviour"; judge `messages` (write then Sr then read, write then Sr then write) | SKT20.1 Table 6 (tSU;STA), section 7.2.1 step 5 | "set-up time for a repeated START condition" | verified |
+| KT20.13 | The chip also answers the General Call address 0x00 (software reset with data 06h) and the Device ID address 0x7C (1111 100) | TASK.md "Not judged"; report.md | SKT20.1 section 7.2 | "Two other different addresses can be sent to the device." | verified |
+| KT20.14 | sigrok's `pca9571` warns on any slave address but 0x25 and when a read value differs from the last value written (starting from 0xFF); it shows "Outputs set: XX" and "Outputs read: XX"; it does not decode General Call or Device ID (a TODO) | TASK.md "Judging"; judge `decoded` | SKT20.2 `pca9571/pd.py` | "TODO: Other I²C functions: general call / reset address, device ID address." | verified (source read) |
+| KT20.15 | `i2c` takes SDA at each SCL rise, START/STOP only while SCL is high, MSB first, and passes ACK/NACK and STOP to `pca9571`, which resets its state on NACK and STOP | judge `decoded`; report.md | SKT20.2 `i2c/pd.py`, `pca9571/pd.py` | "Wait for a START condition (S): SCL = high, SDA = falling." | verified (source read) |
+| KT20.16 | The installed libsigrokdecode 0.5.3 has output types ANN, PYTHON, BINARY and META only; the pinned `pca9571` registers `srd.OUTPUT_LOGIC` and so cannot start on it (observed: `AttributeError: module 'sigrokdecode' has no attribute 'OUTPUT_LOGIC'`) | judge `decoder_dir` (the shim); report.md | SKT20.3; run of sigrok-cli 0.7.2, 2026-12-17 | "SRD_OUTPUT_ANN, SRD_OUTPUT_PYTHON, SRD_OUTPUT_BINARY, SRD_OUTPUT_META" | verified (observed locally) |
+
+## Tier 2 order T22: `ad5626` (Analog Devices AD5626 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT22.1 | Analog Devices, AD5626 data sheet, "5 V, 12-Bit nanoDAC, Serial Interface in MSOP and LFCSP Packages", Rev. A (20 pages). Plain curl of the analog.com URL failed (`curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR`), so the Internet Archive's unmodified copy (`id_`) of that URL was fetched: https://web.archive.org/web/20250709133024id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ad5626.pdf | https://www.analog.com/media/en/technical-documentation/data-sheets/AD5626.pdf | 31b57e495bb4 | fetched 2026-12-17 (`fetch/AD5626.pdf`) |
+| SKT22.2 | sigrok `ad5626` decoder, `pd.py` and `__init__.py`, at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/ad5626/ (pinned local copy, scripts/sigrok_decoders.sh) | pd.py b219a07beb5d | read 2026-12-17 |
+| SKT22.3 | sigrok `spi` decoder, `pd.py`, at the pinned commit 71f4514 (the layer `ad5626` stacks on; `spi` reads logic directly, no further layer) | ~/.cache/keyer-sigrok/71f4514/spi/ | pd.py ef9cac509840 | read 2026-12-17 |
+
+The `ad5626` decoder names no reference document of its own; the data sheet is its subject.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT22.1 | 12-bit natural binary code, most significant bit first | TASK.md (frame), judge `model_edges`, STACK `bitorder=msb-first` | SKT22.1 p. 1 | "Coding for the AD5626 is natural binary with the MSB loaded first." | verified |
+| KT22.2 | SDIN is clocked into the shift register on rising SCLK edges | TASK.md rules 3, 4; STACK (mode 3 samples on the rise) | SKT22.1 Table 4 | "clocked into the internal serial register on positive clock edges of the SCLK pin" | verified |
+| KT22.3 | Output 0 V to 4.095 V, 1 mV per LSB | TASK.md (what sigrok shows) | SKT22.1 Table 4 | "Fixed output voltage range of 0 V to 4.095 V with 1 mV/LSB." | verified |
+| KT22.4 | CS is an active-low chip select | TASK.md pins, STACK `cs_polarity=active-low` | SKT22.1 Table 4 | "Chip Select. Active low input." | verified |
+| KT22.5 | CS and SCLK are interchangeable inside the part: CS rising while SCLK is low advances the shift register (a false clock), so SCLK must be high before CS rises; the data sheet's own interface runs the master with CPOL = 1, CPHA = 1 (SCLK idles high), as Figure 2 also draws | TASK.md rules 1, 2, 5; STACK `cpol=1:cpha=1`; judge `timing_problems` | SKT22.1 Table 5 note 2, p. 16, Figure 2 | "SCLK must already be asserted before PC0 is taken high." / "CS and CLK are interchangeable." | verified |
+| KT22.6 | tCH and tCL at least 30 ns; tDS and tDH at least 15 ns | TASK.md rules 3, 4; judge `T_CH T_CL T_DS` | SKT22.1 Table 2 | "tCH 30 ns min Clock width high" | verified |
+| KT22.7 | tCSS (Select) at least 30 ns, tCSH (Deselect) at least 20 ns; Figure 2 draws tCSS from CS falling to the first SCLK rise and tCSH from the last SCLK rise to CS rising | TASK.md rules 2, 5; judge `T_CSS T_CSH` | SKT22.1 Table 2, Figure 2 | "tCSS 30 ns min Select" | verified (values); the reference edges are read from Figure 2's drawing, and the judge's rule (at least half an SCLK period to the first fall, a full low phase to the first rise) is stricter under either reading |
+| KT22.8 | LDAC is an active-low, asynchronous load that copies the shift register into the DAC register; tLDW at least 20 ns, tLD1 (load setup) 15 ns, tLD2 (load hold) 10 ns; Figure 2 draws tLD1 from LDAC rising to the frame's start and tLD2 from the frame's end to LDAC falling | TASK.md rule 6; judge `T_LDW T_LD1 T_LD2` | SKT22.1 Table 4, Table 2, Figure 2 | "Active low input that writes the serial register data into the DAC register." | verified (values); edges as for KT22.7 |
+| KT22.9 | Serial data must not be clocked in while LDAC is low (the DAC register is transparent then) | TASK.md rule 6 (LDAC never low while CS is low) | SKT22.1 Table 5 note 4 | "Do not clock in serial data while LD is low." | verified |
+| KT22.10 | CLR is an active-low asynchronous clear of the DAC register; not driven here (a board ties it high) | TASK.md pins | SKT22.1 Table 4 | "Active low digital input that clears the DAC register to zero" | verified |
+| KT22.11 | The interface runs up to a 20 MHz loading rate (Table 2's 30 ns + 30 ns phases allow about 16.7 MHz); the chosen 1 MHz and 250 kHz are far inside | report.md (rate) | SKT22.1 p. 1 | "3-wire serial interface, 20 MHz data loading rate" | verified |
+| KT22.12 | `spi` ignores SCLK while CS is deasserted, samples MOSI on the rising edge in mode 3, resets its bit count at every CS change, and passes bits up (BITS) only after `wordsize` bits | TASK.md (decoder options, exactly 12 clocks), STACK `wordsize=12` | SKT22.3 | "if self.bitcount != ws:" | verified |
+| KT22.13 | `ad5626` ORs every MOSI bit of one CS-low window into a number and, when CS rises, shows it divided by 1000 as `%.3fV`; a CS low window with no complete word shows `0.000V` | TASK.md (what sigrok shows, the CS reset glitch); judge `texts_for` | SKT22.2 | "self.put(self.ss, es, self.out_ann, [0, ['%.3fV' % self.data]])" | verified |
+
+## Tier 2 order T23: `sbus_futaba` (Futaba S.BUS over uart)
+
+Futaba publishes no S.BUS specification. Futaba's own documents (SKT23.6
+to SKT23.8) say what S.BUS is for and which way it runs, not its wire
+format. Every wire-format fact below comes from hobbyist reverse
+engineering (SKT23.4, SKT23.5) or from the sigrok decoder and its wiki page
+(SKT23.1, SKT23.3), which were themselves written from those hobbyist pages
+and synthetic data (the wiki says so). Those facts are `unverified`
+(no primary source), and TASK.md says so where it uses them. What the
+judge enforces about the decoder's behaviour comes from the pinned decoder
+code itself and is `verified` for that purpose.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT23.1 | sigrok `sbus_futaba` decoder, `pd.py` and `__init__.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/sbus_futaba/ (local copy, pinned) | pd.py 52faa6f8ed020c4e | read 2026-12-17 |
+| SKT23.2 | sigrok `uart` decoder `pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/uart/ (local copy, pinned) | 67655f53162c531b | read 2026-12-17 |
+| SKT23.3 | sigrok wiki, "Protocol decoder:sbus_futaba" (oldid 16336, 2022-09-18) | https://sigrok.org/wiki/Protocol_decoder:Sbus_futaba | 218dbb5eb520666b | fetched 2026-12-17 |
+| SKT23.4 | uzh-rpg rpg_quadrotor_control wiki, "SBUS Protocol" (hobbyist/academic reverse engineering; the decoder's first reference) | https://github.com/uzh-rpg/rpg_quadrotor_control/wiki/SBUS-Protocol | 9a9603e9706c42b8 | fetched 2026-12-17 |
+| SKT23.5 | U. Gartmann, "Futaba S-BUS controlled by mbed" (2012, with comments; hobbyist reverse engineering; the decoder's second reference). The live page now redirects to a GitHub org (mbed sunset); Internet Archive copy of 2022-12-09 | https://web.archive.org/web/20221209022220id_/https://os.mbed.com/users/Digixx/notebook/futaba-s-bus-controlled-by-mbed/ | 89544048d5005d4e | fetched 2026-12-17 |
+| SKT23.6 | Futaba (Hobbico) "Futaba S.Bus System" product page (the decoder's "vendor page(?)"). The live URL did not connect; Internet Archive copy of 2017-10-30 | https://web.archive.org/web/20171030072940id_/http://www.futabarc.com/sbus/index.html | dbfb5da95b34970f | fetched 2026-12-17 |
+| SKT23.7 | Futaba R7008SB receiver instruction manual (Futaba's document, hosted on a retailer's CDN) | https://cdn.shopify.com/s/files/1/1052/4162/files/r7008sb-manual.pdf | c3a5d86a4a02770c | fetched 2026-12-17 |
+| SKT23.8 | Futaba SBD-1 S.BUS decoder instruction manual (Futaba's document, hosted by a Swedish club site) | https://www.rynos.se/internt/artiklar/FPSBD1/Futaba_SBD-1_Manual.pdf | 379f72eb23d66600 | fetched 2026-12-17 |
+
+Not fetched: the decoder wiki's third reference (a blog.katastros.com post)
+did not connect and has no Internet Archive copy (404).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT23.1 | S.BUS carries control data from the receiver to servos, gyros and other S.BUS devices on one line; each device acts on its own set channel. Keyer plays the receiver's S.BUS output. | TASK.md role; report.md role | SKT23.7 | "uses data communication to transmit control signals from a receiver to a servo, gyro" | verified (Futaba manual) |
+| KT23.2 | One S.BUS line serves up to 16 (proportional) servo channels. | TASK.md role | SKT23.6 | "use one cable and one receiver to control up to 16 servos" | verified (Futaba page, archived) |
+| KT23.3 | The line is a UART at 100000 bit/s. | TASK.md rate; judge `BAUD`, uart option `baudrate=100000` | SKT23.4, SKT23.5 (and SKT23.1 docstring) | "100'000 Baud rate (this is a non standard baud rate!)" | unverified (hobbyist) |
+| KT23.4 | Character format 8E2: one start bit, 8 data bits least significant first, an even parity bit, two stop bits. | TASK.md framing; judge uart options `parity=even:stop_bits=2`, model | SKT23.4 (SKT23.5 agrees on 8E2 but says highest bit first, see note) | "1 start bit ... 8 Data bits ... 1 Even parity bit ... 2 Stop bits" | unverified (hobbyist) |
+| KT23.5 | The levels are inverted: logic 0 is the high level, so the idle line (logic 1) is low and a start bit is high. | TASK.md polarity; judge `invert_rx=yes`, model | SKT23.4, SKT23.1 docstring | "a 0 ... is encoded with a high voltage with SBUS" | unverified (hobbyist) |
+| KT23.6 | A frame is 25 bytes: header 0x0F, 22 bytes holding 16 channels of 11 bits packed least significant bit first from channel 1, a flag byte, footer 0x00. | TASK.md frame; judge `frame_bytes` | SKT23.4; SKT23.1 code (header 0x0f, 16 x 11 bits LSB first, footer 0x00) | "1 Header byte 00001111b (0x0F)" | unverified (hobbyist); the decoder's layout verified from its code |
+| KT23.7 | Flag byte: bit 0 channel 17, bit 1 channel 18, bit 2 frame lost, bit 3 failsafe, bits 7:4 zero. | TASK.md host interface and frame; judge `expected` | SKT23.4; SKT23.1 code (`flag_names`, "Unexpected MSB flags" warning) | "flag byte: [0 0 0 0 failsafe frame_lost ch18 ch17]" | unverified (hobbyist); decoder order verified from its code |
+| KT23.8 | A frame takes 3 ms to send (25 bytes x 12 bits at 10 us, bytes back to back). | TASK.md timing (bytes back to back) | SKT23.4, SKT23.3 | "is 25 bytes long an therefore ... takes 3ms to be transmitted" | unverified (hobbyist) |
+| KT23.9 | Frames repeat every 14 ms (analog mode) or 7 ms (high-speed mode). | TASK.md timing (7 ms) | SKT23.5, SKT23.3 | "send every 14ms (analog mode) or 7ms (highspeed mode)" | unverified (hobbyist) |
+| KT23.10 | Observed on a Futaba receiver: about 4 ms of silence before a frame, bytes within a frame never more than 150 us apart. | report.md (supports back-to-back bytes and the 7 ms period) | SKT23.5 (a reader's comment, 2012) | "bytes within a frame shouldn't take anything more than 150us between them" | unverified (hobbyist observation) |
+| KT23.11 | Channel values are commonly 192 to 1792 on the wire; implementations differ. Not a judge limit: the decoder's default range 0..2047 is used. | TASK.md host interface (values 0..2047) | SKT23.3, SKT23.4 | "Applications may communicate values between 192 and 1792 on the wire" | unverified (hobbyist) |
+| KT23.12 | `sbus_futaba` ends a message only at a uart IDLE or BREAK; any byte after the 25th before that IDLE, or bits left over at it, are a warning; a header other than 0x0f, a footer other than 0x00, flag bits 7:4 not 0, an invalid uart frame (parity, stop bit) are warnings. | TASK.md decode rules; judge `problems_of` | SKT23.1 code | "Either of IDLE or BREAK terminates an SBUS message." | verified (pinned code) |
+| KT23.13 | `uart` reports IDLE when the line stays at its idle level for one character time (1 + 8 + 1 + 2 = 12 bit times, 120 us) after a character's last stop bit; a start-level period that long is a BREAK. With `invert_rx=yes` a start bit is a rising edge. | TASK.md (gap between frames, no gap of 120 us inside a frame, line low before the first frame); judge run tail of 0.5 ms | SKT23.2 code | "A period of low signal (at least) that long is a break condition." | verified (pinned code) |
+| KT23.14 | S.BUS is Futaba's serial communication system for its R/C systems (Futaba's only definition in its manuals). | report.md | SKT23.8 | "S.BUS: Serial communication system for Futaba R/C system" | verified (Futaba manual) |
+
+Note on bit order (KT23.4, KT23.7): SKT23.5 writes the header as 0xF0, says
+the highest bit is sent first, and lists the flags as bit 7 ch17, bit 6 ch18,
+bit 5 frame lost, bit 4 failsafe. That is the same wire sequence as
+SKT23.4 read in the opposite bit order: 0x0F sent least significant bit
+first is 0xF0 sent most significant bit first, and its flag bits 7 to 4
+are SKT23.4's bits 0 to 3. The judge follows the decoder (SKT23.1), which
+packs least significant bit first, as SKT23.4 does.
+
+## Tier 2 order T24: `adns5020` (Avago ADNS-5020 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT24.1 | Avago, "ADNS-5020-EN Optical Mouse Sensor, Data Sheet", AV02-0365EN, 24 Oct 2011 (Internet Archive's unmodified copy, `id_`, of 2013-05-30; docs.broadcom.com/docs/AV02-0365EN and avagotech.com/docs/AV02-0365EN answer plain curl with 404) | http://web.archive.org/web/20130530161909id_/http://www.avagotech.com/cs/Satellite?blobcol=urldata&...&blobwhere=1211077020360&ssbinary=true (the target of www.avagotech.com/docs/AV02-0365EN) | 099089d9bed773e9 | fetched 2026-12-17 |
+| SKT24.2 | Avago product page "ADNS-5020-EN" (lists the data sheet as /docs/AV02-0365EN), Internet Archive `id_` copy of 2012-11-18 | http://web.archive.org/web/20121118155003id_/http://www.avagotech.com/pages/en/navigation_interface_devices/navigation_sensors/led-based_sensors/adns-5020-en/ | 494bc42a6da8d120 | fetched 2026-12-17 |
+| SKT24.3 | Avago redirect page for /docs/AV02-0365EN (names the PDF "AV02-0365EN DS ADNS-5020-EN 24Oct2011.pdf"), Internet Archive `id_` copy of 2012-11-19 | http://web.archive.org/web/20121119024912id_/http://www.avagotech.com/docs/AV02-0365EN | 396bbc1c5a22b916 | fetched 2026-12-17 |
+| SKT24.4 | sigrok decoders `adns5020` (pd.py, __init__.py) and `spi` (pd.py) at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/{adns5020,spi}/ | adns5020/pd.py c8722a6708c78648; spi/pd.py ef9cac5098404dc1 | read 2026-12-17 |
+
+Files: `fetch/ADNS-5020-EN_AV02-0365EN.pdf`, `fetch/ds.txt` (its `pdftotext -layout`),
+`fetch/av_adns5020_page.html`, `fetch/r2012.html`. Page 12 of the PDF was
+also looked at as an image (the write-operation figure).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT24.1 | Three-wire port: SCLK (from the micro-controller), SDIO (data both ways), NCS (chip select, active low). The micro-controller always initiates. | TASK pins, role | SKT24.1 p.12 | "NCS: Chip select input (active low)." | verified |
+| KT24.2 | Serial clock at most 1 MHz, 50 % duty cycle. | TASK rate (250 kHz chosen) | SKT24.1 p.9 | "Serial Port Clock Frequency fSCLK ... 1 MHz 50% duty cycle." | verified |
+| KT24.3 | A write is two bytes from the micro-controller: address (7 bits) with 1 as its MSB, then data. | TASK framing; expected annotations | SKT24.1 p.12 | "byte contains the address (seven bits) and has a "1" as its MSB" | verified |
+| KT24.4 | A read is the address byte with 0 as its MSB from the micro-controller, then a data byte the sensor drives on SDIO. | TASK framing; Sensor model | SKT24.1 p.13 | "The second byte contains the data and is driven by the ADNS-5020-EN" | verified |
+| KT24.5 | The sensor samples SDIO on rising SCLK and outputs its bits on falling SCLK; a falling edge starts each bit, so SCLK idles high (SPI mode 3); bits go MSB first (A6..A0, D7..D0 in the figures). | TASK clock mode; decoder options cpol=1 cpha=1 | SKT24.1 p.12-13 | "the falling edge of SCLK is actually the start of the next read or write command" | verified |
+| KT24.6 | Transactions should be framed by NCS; NCS raised during a transaction aborts it. | TASK framing | SKT24.1 p.12 | "all serial transactions should be framed by NCS" | verified |
+| KT24.7 | SDIO setup 120 ns before rising SCLK; hold 0.5 us minimum. | timing test (setup 120 ns; hold raised to 1 us for the 1 MS/s bench) | SKT24.1 p.10 | "tsetup-SDIO 120 ns From data valid to SCLK rising edge." | verified |
+| KT24.8 | Read: at least 4 us from the address byte's last rising SCLK to the data byte's first falling SCLK (tSRAD). | timing test; model | SKT24.1 p.10 | "SPI Read Address-Data Delay tSRAD 4 us" | verified |
+| KT24.9 | tSWW 30 us (write's last data rising to next write's last data rising), tSWR 20 us (to next read's last address rising), tSRW/tSRR 500 ns (read's last rising to next command's first falling). | timing test | SKT24.1 p.10 | "SPI Time between Write Commands tSWW 30 us" | verified |
+| KT24.10 | tNCS-SCLK 120 ns (NCS falling to first rising SCLK); tSCLK-NCS 120 ns for a read, 20 us for a write (last rising SCLK to NCS rising). | timing test (read raised to 1.96 us for the bench) | SKT24.1 p.10 | "SCLK to NCS Inactive (for write operation) tSCLK-NCS 20 us" | verified |
+| KT24.11 | Sensor side: SDIO valid at most 120 ns after falling SCLK (tDLY-SDIO); SDIO high-Z at most 500 ns after NCS rises (tNCS-SDIO). | Sensor model (uses both maxima); TASK contention window | SKT24.1 p.10 | "NCS to SDIO High-Z tNCS-SDIO 500 ns From NCS rising edge" | verified |
+| KT24.12 | Registers: 0x00 Product_ID ... 0x0d Mouse Control, 0x3a Chip_Reset, 0x3f Inv_Rev_ID, 0x63 Motion_Burst; 0x0c, 0x0e-0x39, 0x3b-0x3e, 0x40-0x62 reserved. | judge's addresses 0x00-0x63 | SKT24.1 p.16 | "0x63 Motion_Burst R 0x00" | verified |
+| KT24.13 | Writing 0x5a to 0x3a resets the chip; bit 1 (PD) of 0x0d powers it down; wake-up takes 50-55 ms (tWAKEUP). | judge never sends these | SKT24.1 p.10, p.24 | "Write 0x5a to initiate chip RESET." | verified |
+| KT24.14 | Reading 0x63 starts burst mode; the burst may be ended after Delta_X by raising NCS; NCS high at least 250 ns afterwards (tBEXIT). | a one-byte read of 0x63 is a valid ended burst; NCS high >= 1.96 us | SKT24.1 p.15 | "terminated anywhere in the sequence after the Delta_X value by bringing the NCS pin high" | verified |
+| KT24.15 | The decoder `adns5020` stacks on `spi` and reads SDIO from spi's MOSI; it pairs bytes as (command, data): writes "Name: 0x.." (hex), reads "Name: n" (decimal); register > 0x63 is shown as "Unknown"; NCS rising after one byte gives the warning "Misplaced CS#!". | judge stack and expected texts; TASK | SKT24.4 | "Use MOSI for the SDIO shared line." | verified (pinned source) |
+| KT24.16 | The data sheet fetched is the ADNS-5020-EN's (it obsoletes AV01-0327EN); that the plain ADNS-5020 the decoder names has the same serial port is not shown by any fetched source. No copy of AV01-0327EN was found on the Archive. | report.md | SKT24.1 last page | "Obsoletes AV01-0327EN" | unverified (same port as ADNS-5020) |
+
+## Tier 2 order T25: `modbus` (Modbus RTU over uart)
+
+modbus.org answered a plain `curl` of both specifications with HTTP 403
+("blocked by the Web Application Firewall policy"). Following the brief,
+no header was changed: both were taken from the Internet Archive's
+unmodified copy (`id_`) of the same modbus.org URL, found through the
+archive's availability API. No terms were shown or accepted. Copies and
+`pdftotext -layout` extracts are in `fetch/`.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT25.1 | MODBUS Application Protocol Specification V1.1b3 (April 26, 2012), 50 pages | https://web.archive.org/web/20250822202352id_/https://www.modbus.org/docs/Modbus_Application_Protocol_V1_1b3.pdf (original: https://modbus.org/docs/Modbus_Application_Protocol_V1_1b3.pdf, 403 to plain curl) | bafbf4276ff5184e | fetched 2026-12-17 |
+| SKT25.2 | MODBUS over Serial Line Specification and Implementation Guide V1.02 (Dec 20, 2006), 44 pages | https://web.archive.org/web/20250910152913id_/https://www.modbus.org/docs/Modbus_over_serial_line_V1_02.pdf (original: https://modbus.org/docs/Modbus_over_serial_line_V1_02.pdf, 403 to plain curl) | 85a91e278b26d68c | fetched 2026-12-17 |
+| SKT25.3 | sigrok `modbus` decoder, pinned commit 71f4514 (`modbus/pd.py`, `__init__.py`) | ~/.cache/keyer-sigrok/71f4514/modbus/ | pd.py 4ff7eb94405cd6dd | read 2026-12-17 |
+| SKT25.4 | sigrok `uart` decoder, pinned commit 71f4514 (`uart/pd.py`) | ~/.cache/keyer-sigrok/71f4514/uart/ | pd.py 67655f53162c531b | read 2026-12-17 |
+
+The modbus decoder's own docstring names no reference document; its
+comments point to "the Modbus specification" (SKT25.2 for the CRC and the
+3.5/1.5 character rules).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT25.1 | An RTU frame is slave address, function code, data, CRC (low, high) | TASK frame; judge `adu` | SKT25.2 p.13 fig. 12 | "Slave Address Function Code Data CRC ... CRC Low CRC Hi" | verified |
+| KT25.2 | Slave addresses are 1 to 247; 0 is broadcast | TASK; judge `make_plan` (1..247, no broadcast sent) | SKT25.2 p.7 | "Each slave must have an unique address (from 1 to 247)" | verified |
+| KT25.3 | RTU character: 1 start, 8 data LSB first, 1 parity, 1 stop (11 bits); even parity is the default | TASK; judge `char_bits`, `CHAR`, uart `parity=even` | SKT25.2 p.12 | "8 data bits, least significant bit sent first" / "The default parity mode must be even parity." | verified |
+| KT25.4 | Frames are separated by at least 3.5 character times of silence (t3.5) | TASK timing 3; judge `T35` | SKT25.2 p.13 | "message frames are separated by a silent interval of at least 3.5 character times" | verified |
+| KT25.5 | More than 1.5 character times of silence between characters makes a frame incomplete (t1.5) | TASK timing 4; judge `T15` | SKT25.2 p.13 | "If a silent interval of more than 1.5 character times occurs between two characters" | verified |
+| KT25.6 | 9600 and 19200 bit/s are required; 19200 is the default | TASK; judge `BAUD` | SKT25.2 p.20 s.3.2 | "9600 bps and 19.2 Kbps are required and 19.2 is the required default" | verified |
+| KT25.7 | A transmitter's rate is within 1% (a receiver accepts 2%) | TASK timing 2; judge `RATE_TOL` | SKT25.2 p.20 s.3.2 | "must be respected better than 1% in transmission situation" | verified |
+| KT25.8 | At 19200 and below, t1.5 and t3.5 are strict (fixed 750 us / 1.75 ms only above 19200) | TASK; judge uses 16.5 and 38.5 bit times | SKT25.2 p.13 | "these two timers must be strictly respected when the baud rate is equal or lower than 19200" | verified |
+| KT25.9 | CRC-16: preset 0xFFFF, XOR each byte into the low byte, 8 right shifts, XOR 0xA001 on a 1 shifted out | TASK; judge `crc16` | SKT25.2 p.39 (6.2.2) | "Exclusive OR the CRC register with the polynomial value 0xA001" | verified |
+| KT25.10 | The CRC's low byte is sent first, then the high byte | TASK; judge `adu` | SKT25.2 p.14 | "the low–order byte of the field is appended first, followed by the high–order byte" | verified |
+| KT25.11 | Function 03: request start address and quantity (1 to 125); response byte count 2N then registers, high byte first | TASK; judge `make_plan`, `expected_texts` | SKT25.1 p.15 s.6.3 | "For each register, the first byte contains the high order bits" | verified |
+| KT25.12 | Function 06: the normal response is an echo of the request | TASK; judge `make_plan` | SKT25.1 p.19 s.6.6 | "The normal response is an echo of the request" | verified |
+| KT25.13 | An exception response's function code is the request's + 0x80 | TASK; judge `make_plan` | SKT25.1 p.9 | "the exception function code = the request function code + 0x80" | verified |
+| KT25.14 | Exception code 01 is ILLEGAL FUNCTION (function not allowed for the server) | TASK; judge `make_plan` | SKT25.1 p.48 s.7 | "01 ILLEGAL FUNCTION The function code received in the query is not an" | verified |
+| KT25.15 | A request with a communication error (parity, CRC) gets no response | TASK; judge (bad-CRC requests) | SKT25.1 p.47 s.7 | "detects a communication error (parity, LRC, CRC, ...), no response is returned" | verified |
+| KT25.16 | A frame not addressed to the device is discarded | TASK; judge (request for another address) | SKT25.2 p.14 | "If not the frame is discarded." | verified |
+| KT25.17 | Addresses and data are big-endian | TASK | SKT25.1 p.5 s.4.2 | "MODBUS uses a 'big-Endian' representation for addresses and data items" | verified |
+| KT25.18 | CRC example: frame 02 07 gives 0x1241 (sent 41 12); 11 03 00 6B 00 03 then 76 87 is the judge's `crc16` applied to the SKT25.1 6.3 example request, not a quoted value | TASK; judge self-check of `crc16` | SKT25.2 p.39, p.41 | "Example of CRC calculation (frame 02 07)" / "if the CRC value is 1241 hex" | verified (02 07); computed (11 03 ...) |
+| KT25.19 | A slave transmits only in answer to a request | TASK timing 5 | SKT25.2 p.7 | "The slave nodes will never transmit data without receiving a request" | verified |
+| KT25.20 | After power-up a node waits t3.5 before it is idle (ready) | TASK (first request 60 bit times in) | SKT25.2 p.14 | "Transition from "Initial State" to "Idle" state needs t3.5 time-out expiration" | verified |
+| KT25.21 | The client's response time-out is left to the application | TASK timing 3 (the judge's 80 bit times) | SKT25.2 p.9 | "Value of the Response time-out is application dependant." | verified |
+| KT25.22 | Decoder: options `scchannel` (default RX), `cschannel` (default TX), `framegap` 28 bit times; a gap over framegap starts a new frame; bit length taken from the first start or stop bit | judge `STACK`, TASK | SKT25.3 pd.py `options`, `decode_adu` | "{'id': 'framegap', 'desc': 'Inter-frame bit gap', 'default': 28}" | verified |
+| KT25.23 | Decoder: a frame is closed (short-frame and "Frame contains error" marks) only when the next frame on its line starts, so the last frame is never closed | judge (content compared in full, error marks matched to the client's bad requests) | SKT25.3 pd.py `close` | "TODO: Figure out how to make this happen for last message." | verified |
+| KT25.24 | Decoder texts: server->client 03, 06 and exception responses, client->server 03, 04, 06, 16 requests ("CRC correct" / "CRC should be a b") | judge `expected_texts` | SKT25.3 pd.py `parse_*`, `check_crc` | "self.puti(byte_to_put, 'crc', 'CRC correct')" | verified (and on the judge's own waveform) |
+| KT25.25 | uart decoder: options baudrate, parity (`even`), rx/tx channels; it hunts for a falling edge, so the rise of TX after reset is not a start bit | judge `STACK`; TASK timing 1 | SKT25.4 pd.py `get_wait_cond` | "return {rxtx: 'r' if inv else 'f'}" | verified (self-check with the rise at one bit time) |
+
+Nothing used is unverified. The 80 bit-time response deadline, the 50
+bit-time quiet period, the 60 bit-time first request, the 0 to 10 bit
+silences inside requests and the 4.8 MHz RTL clock are the judge's own
+choices, not facts; TASK.md says so where it uses the deadline.
+
+## Tier 2 order T26: `jtag_ejtag` (MIPS EJTAG over jtag)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT26.1 | MIPS32 M4K Processor Core Software User's Manual, MIPS document MD00249, revision 02.03 (29 Aug 2008); chapter 8 "EJTAG Debug Support" restates the EJTAG TAP, instructions and registers | https://s3-eu-west-1.amazonaws.com/downloads-mips/documents/MD00249-2B-M4K-SUM-02.03.pdf (live: plain curl gets 301 to s3.amazonaws.com, then 403) via the Internet Archive's unmodified copy http://web.archive.org/web/20180823042057id_/... | f66899afe68c5395 | fetched 2026-12-17 |
+| SKT26.2 | EJTAG Implementation Application Note, MIPS document MD00071, revision 01.00; its Table 1 reproduces the EJTAG specification's TAP timing | https://s3-eu-west-1.amazonaws.com/downloads-mips/mips-documentation/mips_ejtag_implementation_application_note.pdf (live: 301 then 403) via http://web.archive.org/web/20250813222432id_/... | 728e92f2f2a6d290 | fetched 2026-12-17 |
+| SKT26.3 | EJTAG Specification, MIPS document MD00047 (the primary source asked for). **Not obtained.** https://www.mips.com/?do-download=ejtag-specification answers with the mips.com home page (downloads sit behind a registration form, not filled in); every archived mips.com copy (getDownload links of revisions 02.61, 02.62, 03.10; /auth/MD00047-2B-EJTAG-SPC-05.06.pdf) is a redirect to login_form or a 404; no copy under the downloads-mips S3 bucket in the Internet Archive's index. | (see left) | home page 2a7b45bcd30f67a4 | fetched 2026-12-17 |
+| SKT26.4 | sigrok decoders at the pinned commit 71f4514: `jtag_ejtag/pd.py` and `jtag/pd.py` | ~/.cache/keyer-sigrok/71f4514/ | f100de98ea369ede (jtag_ejtag), 5fa87fb036899270 (jtag) | read 2026-12-17 |
+
+IEEE 1149.1 (the JTAG standard itself) is behind a paywall and was not
+fetched; TAP facts below come from SKT26.1, which restates them. A fourth
+MIPS document (MIPS Debug Low-Level Bring-Up Guide 2.6, archived copy) came
+back truncated at 1 MiB and was not used.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT26.1 | The EJTAG TAP signals are TCK, TMS, TDI, TDO, and an optional TRST_N. | TASK pins | SKT26.1 Table 8.26 | "5-pin industry standard JTAG Test Access Port (TCK, TMS, TDI, TDO, TRST_N) interface" | verified |
+| KT26.2 | TMS and TDI are sampled on the rising edge of TCK; TDO changes on the falling edge. | TASK wire rules; Target model; judge's probe waveform | SKT26.1 8.4.2 | "TMS and TDI are sampled on the rising edge of TCK, while TDO changes" | verified |
+| KT26.3 | The TAP state machine: TMS at each rising TCK edge moves Run-Test/Idle, Select-DR/IR-Scan, Capture, Shift, Exit1, Pause, Exit2, Update, Test-Logic-Reset as in the standard diagram (e.g. Capture-DR with TMS low goes to Shift-DR, Shift-DR with TMS high to Exit1-DR). | TASK paths; Target model (`TAP_NEXT`); timing test (`tap_walk`) | SKT26.1 8.4.2.1 to 8.4.2.16 | "the controller transitions to the Shift_DR state" (Capture_DR, TMS sampled LOW) | verified |
+| KT26.4 | Test-Logic-Reset is entered by holding TMS high for at least five rising TCK edges. | TASK command 0x40 | SKT26.1 8.4.2.1 | "when the TMS input is held HIGH for at least five rising edges of TCK" | verified |
+| KT26.5 | The instruction register is 5 bits; Capture-IR (and Test-Logic-Reset) loads 00001. | TASK IR scan and its reply; Target model | SKT26.1 8.5.1 | "The Instruction register is 5 bits wide." | verified |
+| KT26.6 | Instruction codes: IDCODE 0x01, IMPCODE 0x03, ADDRESS 0x08, DATA 0x09, CONTROL 0x0A, ALL 0x0B, EJTAGBOOT 0x0C, NORMALBOOT 0x0D, FASTDATA 0x0E, TCBCONTROLA/B 0x10/0x11, TCBDATA 0x12, BYPASS 0x1F; unused codes act as BYPASS. | TASK; message generator; Target model | SKT26.1 Table 8.27, 8.4.3 | "0x0A CONTROL Select EJTAG Control register" | verified |
+| KT26.7 | IDCODE, IMPCODE, ADDRESS, DATA and the EJTAG Control register are each 32 bits. | TASK; data-scan lengths | SKT26.1 8.4.3.2 to 8.4.3.6, 8.5.2 | "The EJTAG Probe shifts 32 bits of TDI data into the EJTAG Control register" | verified |
+| KT26.8 | FASTDATA puts the Data register (32 bits) and the 1-bit Fastdata register (SPrAcc) in the path TDI, Data, Fastdata, TDO: 33 bits, SPrAcc shifted first. SPrAcc 0 shifted in requests completion of the pending access. | TASK; Target model | SKT26.1 8.4.3.10, 8.5.4, Figure 8.3 | "The width of the Fastdata register is 1 bit." | verified |
+| KT26.9 | EJTAG Control register fields: Rocc 31, Psz 30:29, Doze 22, Halt 21, PerRst 20, PRnW 19, PrAcc 18, PrRst 16, ProbEn 15, ProbTrap 14, EjtagBrk 12, DM 3 (others reserved in the M4K). | TASK; Target model | SKT26.1 Table 8.30 | "PrAcc 18 Processor Access (PA)" | verified |
+| KT26.10 | The probe ends a processor access by writing PrAcc = 0; writing 1 is ignored; not accepted while Rocc is set. | Target model | SKT26.1 Table 8.30 | "The probe's software must clear this bit to 0 to indicate the end of the PA." | verified |
+| KT26.11 | The Control register is not updated at Update-DR unless Rocc is 0 or written 0. | Target model | SKT26.1 8.5.2.4 | "not updated in the Update-DR state unless the Reset occurred (Rocc) bit 31" | verified |
+| KT26.12 | Registers shift least significant bit first (bit 0 is the first bit out). | TASK bit order | SKT26.1 8.4.3.7 (said of ALL; the same order holds for every register: Figure 8.3, Fastdata first) | "The first bit shifted out is bit 0." | verified for ALL and FASTDATA; general rule is IEEE 1149.1, **unverified** |
+| KT26.13 | TAP timing: TCK cycle at least 25 ns, high and low at least 10 ns each, TMS/TDI setup 5 ns before and hold 3 ns after rising TCK, TDO valid at most 5 ns after falling TCK. No maximum TCK period is listed. | TASK rate and limits | SKT26.2 Table 1 | "TTCKcyc TCK cycle time 25 ns" | verified (as reproduced in MD00071) |
+| KT26.14 | TCK is independent of the processor clock: the probe chooses it. That any TCK slower than the maximum is allowed (a static TAP) is IEEE 1149.1. | TASK rate (250 kHz) | SKT26.1 Table 8.26 | "the EJTAG probe can drive TCK independently of the processor clock frequency" | first part verified; "no minimum rate" **unverified** |
+| KT26.15 | Test-Logic-Reset resets the instruction register to IDCODE. (8.4.2.1 of the same manual says BYPASS is forced into the output latches; the model follows the two statements that say IDCODE.) | Target model | SKT26.1 8.4.2, 8.5.1 | "The TAP instruction register is thereby reset to IDCODE." | verified, with the conflict noted |
+| KT26.16 | IDCODE bit 0 reads 1. | Target model's IDCODE value | SKT26.1 Table 8.28 | "R 0 reserved R 1" | verified |
+| KT26.17 | IMPCODE: EJTAGver at 31:29 (2 = version 2.6), NoDMA at 14. | Target model's IMPCODE value | SKT26.1 Table 8.29 | "EJTAGver 31:29 EJTAG Version." | verified |
+| KT26.18 | The Bypass register is one bit. | Target model | SKT26.1 8.5.2.1 | "The Bypass register consists of a single scan register bit." | verified (its capture value 0 is IEEE 1149.1, **unverified**; model only) |
+| KT26.19 | TDO is 3-stated when no data is shifted out. | TASK (the judge's target holds TDO high then) | SKT26.1 Table 8.26 | "When no data is shifted out, the TDO is 3-stated." | verified |
+
+### Decoder facts (the pinned code, SKT26.4)
+
+| id | fact | used at |
+|---|---|---|
+| KT26.20 | `jtag` starts in RUN-TEST/IDLE, acts on rising TCK only, collects TDI/TDO in SHIFT and EXIT1 and drops the last bit at UPDATE: a pass through Exit1, Pause adds a bit to the scan. | TASK (no Pause; reset first) |
+| KT26.21 | `jtag` puts 'NEW STATE UPDATE-DR' before the scan's 'DR TDI'/'DR TDO', so `jtag_ejtag` names (and splits into Control fields) the previous DR scan under the instruction current at this Update-DR. | judge prediction (`expected`), report |
+| KT26.22 | `jtag_ejtag` reports "Error: length != 32" for a CONTROL Update-DR after a scan that is not 32 bits, and fails with an exception on a FASTDATA scan under 33 bits. | message generator; report |
+| KT26.23 | `jtag_ejtag` knows the codes of KT26.6 plus PCSAMPLE 0x14, TCBCONTROLC-E 0x13/0x15/0x16, FDC 0x17, and 'Free' 0x00/0x02/0x1C; other codes are shown as hex. Only IDCODE, IMPCODE, ADDRESS, DATA, CONTROL, FASTDATA select a register it names. | judge prediction |
+
+## Tier 2 order T27: `hdcp` (HDCP register traffic over i2c on the HDMI DDC)
+
+All fetched with plain curl on 2026-12-17 into `fetch/` (no form, no terms
+page, no account, default headers). The PDFs carry an "as is" notice and
+the HDCP 1.4 one states that implementing HDCP requires a DCP licence
+(KT27.29); reading them accepted nothing.
+
+### Sources
+
+| id | document | URL / path | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT27.1 | sigrok `hdcp` decoder, pinned commit 71f4514 (`pd.py`, `__init__.py`) | `~/.cache/keyer-sigrok/71f4514/hdcp/` | pd.py `91a9b1c8b8d4b16d` | pinned copy, read 2026-12-17 |
+| SKT27.2 | sigrok `i2c` decoder, pinned commit 71f4514 | `~/.cache/keyer-sigrok/71f4514/i2c/` | pd.py `b6899137fb5b5054` | pinned copy, read 2026-12-17 |
+| SKT27.3 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021 (repo FACTS S8, same hash) | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f65584e06` | fetched 2026-12-17 |
+| SKT27.4 | DCP LLC, High-bandwidth Digital Content Protection System, Revision 1.4, 8 July 2009 | <https://www.digital-cp.com/sites/default/files/specifications/HDCP%20Specification%20Rev1_4_Secure.pdf> | `493d42d09b487d1a` | fetched 2026-12-17 |
+| SKT27.5 | DCP LLC, HDCP Mapping HDCP to HDMI, Revision 2.2 (title page 13 February 2013; the decoder's own reference) | <https://www.digital-cp.com/sites/default/files/specifications/HDCP%20on%20HDMI%20Specification%20Rev2_2_Final1.pdf> | `ca22da360f3dd800` | fetched 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT27.1 | The HDCP Receiver's I2C address is 0x74 as an 8-bit address with R/W = 0 (7-bit 0x3A); it acts only as a slave | TASK pins/protocol; judge `ADDR7`, `Receiver` | SKT27.4 §2.6; SKT27.5 §2.14 | "for the primary link is 0111010x binary, or 0x74" | verified |
+| KT27.2 | Multi-byte port values are little-endian | judge `hdcp_text` (Bstatus, RxStatus) | SKT27.4 §2.6; SKT27.5 §2.14 | "Multi-byte values are stored in little-endian format." | verified |
+| KT27.3 | A read is combined format: offset written, repeated START, data read; the master NACKs the last byte, then STOP; multi-byte reads auto-increment | TASK read format; judge `i2c_texts`, `model_bus`, `Port` | SKT27.4 §2.6 Fig. 2-11; SKT27.5 §2.14 Fig. 2.21 | "followed by a repeated start condition (Sr) and the data read" | verified |
+| KT27.4 | A write is S, address W, offset, data bytes each acknowledged, P; multi-byte writes auto-increment | TASK write format; judge `i2c_texts`, `Port` | SKT27.4 §2.6 Fig. 2-12; SKT27.5 Fig. 2.22 | "the HDCP port must support multi-byte writes with auto-increment" | verified |
+| KT27.5 | HDCP 1.4 port: Bksv 0x00 (5, Rd), Ri' 0x08 (2), Pj' 0x0A (1), Aksv 0x10 (5, Wr), Ainfo 0x15 (1, Wr), An 0x18 (8, Wr), V'.H0 0x20 (4), Bcaps 0x40 (1), Bstatus 0x41 (2), KSV FIFO 0x43 | TASK scenario; judge `scenario` | SKT27.4 Table 2-2 | "0x41 Bstatus 2 Rd Refer to Table 2–4 for definitions." | verified |
+| KT27.6 | Bstatus: DEVICE_COUNT bits 6:0, DEPTH bits 10:8, HDMI_MODE bit 12 | judge `scenario`, `hdcp_text` | SKT27.4 Table 2-4 | "DEPTH 10:8 Rd Three-bit repeater cascade depth." | verified |
+| KT27.7 | The KSV FIFO holds DEVICE_COUNT x 5 bytes read in one auto-incrementing access; the offset does not move through it | judge `scenario`, `Port` | SKT27.4 Table 2-2, §2.6 | "All bytes (DEVICE_COUNT * 5) must be read in a single, auto-" | verified |
+| KT27.8 | A KSV has 20 ones and 20 zeros | judge `ksv` (Bksv, Aksv, FIFO values) | SKT27.4 Table 2-2 | "Valid KSVs contain 20 ones and 20 zeros" | verified |
+| KT27.9 | HDCP 2.2: the transmitter's I2C clock is at least 50 kHz | TASK rate; judge `PERIOD_MAX` | SKT27.5 §2.14 | "Minimum frequency to be used by the HDCP Transmitter ... must be 50kHz" | verified (the judge reads it as every clock period, rise to rise, at most 20 us) |
+| KT27.10 | Bcaps FAST = 0 means 100 kHz is the maximum rate; 400 kHz only if every device on the bus can | TASK rate (Standard-mode chosen) | SKT27.4 Table 2-2 | "When zero, 100 KHz is the maximum transfer rate supported." | verified |
+| KT27.11 | HDCP 2.2 port: HDCP2Version 0x50 (bit 2 = supports HDCP 2.2), Write_Message 0x60, RxStatus 0x70 (2 bytes: REAUTH_REQ bit 11, READY bit 10, Message_Size bits 9:0), Read_Message 0x80; 0x60 and 0x80 do not auto-increment; bytes read past the message are 0 | TASK scenario; judge `scenario`, `Port` | SKT27.5 Table 2.7, Table 2.8 | "Note, there is no auto-increment of the I2C offset address." | verified |
+| KT27.12 | Messages: AKE_Init msg_id 2 + rtx 8 + TxCaps 3 (VERSION 0x02); LC_Init msg_id 9 + rn 8; AKE_Send_Pairing_Info msg_id 8 + Ekh_km 16 | judge `scenario` | SKT27.5 §4.2.1, 4.2.6, 4.2.7 | "The HDCP Transmitter must set VERSION to 0x02" | verified |
+| KT27.13 | START: SDA falls while SCL high; STOP: SDA rises while SCL high | TASK; judge `timing_problems`, `Receiver` | SKT27.3 §3.1.4 | "A HIGH to LOW transition on the SDA line while SCL is HIGH" | verified |
+| KT27.14 | SDA is stable while SCL is high and changes only while SCL is low | TASK; judge `timing_problems` | SKT27.3 §3.1.3 | "The data on the SDA line must be stable during the HIGH period" | verified |
+| KT27.15 | Bytes are 8 bits, most significant bit first, each followed by an acknowledge clock | TASK; judge `model_bus`, `Receiver` | SKT27.3 §3.1.5 | "Data is transferred with the Most Significant Bit (MSB) first" | verified |
+| KT27.16 | ACK is SDA held low during the ninth clock, NACK is SDA high; the master makes every clock; a master-receiver NACKs to end the transfer | TASK; judge `i2c_texts`, `Receiver` | SKT27.3 §3.1.6 | "A controller-receiver must signal the end of the transfer to the target transmitter." | verified |
+| KT27.17 | Lines are pulled up; outputs are open drain (wired AND); a single controller's SCL may be push-pull if nothing stretches the clock | TASK pins; judge `Receiver` contention check | SKT27.3 §3.1.1 | "the controller's SCL output can be a push-pull driver design" | verified |
+| KT27.18 | R/W bit: 0 = write, 1 = read, after the 7-bit address | TASK; judge `i2c_texts` | SKT27.3 §3.1.10 | "a 'zero' indicates a transmission (WRITE), a 'one' indicates a request" | verified |
+| KT27.19 | Standard-mode fSCL 0 to 100 kHz | TASK rate; judge `PERIOD_MIN` | SKT27.3 Table 11 | "fSCL SCL clock frequency 0 100" | verified |
+| KT27.20 | tHD;STA >= 4.0 us (START or Sr to the first clock's fall) | TASK timing; judge `T_HD_STA` | SKT27.3 Table 11 | "tHD;STA hold time (repeated) START ... 4.0" | verified |
+| KT27.21 | tLOW >= 4.7 us | TASK; judge `T_LOW` | SKT27.3 Table 11 | "tLOW LOW period of the SCL clock 4.7" | verified |
+| KT27.22 | tHIGH >= 4.0 us | TASK; judge `T_HIGH` | SKT27.3 Table 11 | "tHIGH HIGH period of the SCL clock 4.0" | verified |
+| KT27.23 | tSU;STA >= 4.7 us (SCL high to the Sr's SDA fall) | TASK; judge `T_SU_STA` | SKT27.3 Table 11 | "tSU;STA set-up time for a repeated START condition 4.7" | verified |
+| KT27.24 | tHD;DAT >= 0 for I2C-bus devices, measured from SCL's fall (the judge asks for at least one core cycle) | TASK; judge `timing_problems` (same-cycle check) | SKT27.3 Table 11 and note [1] | "measured from the falling edge of SCL" | verified |
+| KT27.25 | tSU;DAT >= 250 ns | TASK; judge `T_SU_DAT` | SKT27.3 Table 11 | "tSU;DAT data set-up time 250" | verified |
+| KT27.26 | tSU;STO >= 4.0 us | TASK; judge `T_SU_STO` | SKT27.3 Table 11 | "tSU;STO set-up time for STOP condition 4.0" | verified |
+| KT27.27 | tBUF >= 4.7 us between a STOP and the next START | TASK; judge `T_BUF` | SKT27.3 Table 11 | "tBUF bus free time between a STOP and START condition 4.7" | verified |
+| KT27.28 | tVD;DAT and tVD;ACK <= 3.45 us (SCL low to SDA valid) | TASK; judge `T_VD_DAT` | SKT27.3 Table 11, notes [10], [11] | "tVD;DAT = time for data signal from SCL LOW to SDA output" | verified |
+| KT27.29 | Implementing the HDCP specification requires a licence from DCP LLC | report.md doubts | SKT27.4 front matter | "Implementation of this specification requires a license from the Digital Content Protection LLC." | verified |
+| KT27.30 | The `hdcp` decoder follows only address 0x3A (shifted), annotates a read only when the offset write is followed by a repeated START, starts a write's data only at offsets 0x10, 0x15, 0x18, 0x60, ends an annotation at NACK or STOP, and names offsets and msg_ids from its own tables | TASK decoder notes; judge `NAMES`, `MSG`, `hdcp_text` | SKT27.1 `pd.py` | "if databyte in (0x10, 0x15, 0x18, 0x60):" | verified (decoder source) |
+| KT27.31 | The `i2c` decoder samples SDA on SCL's rise and finds START/STOP as SDA edges while SCL is high; annotations: Start, Start repeat, Address read/write, Read/Write bit, ACK/NACK, Data read/write, Stop | judge `i2c_texts` | SKT27.2 `pd.py` | "Wait for a START condition (S): SCL = high, SDA = falling." | verified (decoder source) |
+
+## Tier 2 order T29: `avr_isp` (AVR In-System Programming over spi)
+
+Every source below was fetched with plain curl on 2026-12-17 into `fetch/`
+(no header changes, no terms accepted). The PDFs were read through
+`pdftotext -layout` (the `.txt` files beside them).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT29.1 | Atmel ATtiny25/45/85 datasheet, 2586Q-AVR-08/2013, chapter 20.5 "Serial Downloading", 21.8 "Serial Programming Characteristics" | https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-2586-AVR-8-bit-Microcontroller-ATtiny25-ATtiny45-ATtiny85_Datasheet.pdf | 0e3fa6a7d608 | fetched 2026-12-17 |
+| SKT29.2 | Atmel application note AVR910 "In-System Programming", Atmel-0943F-11/2016 | https://ww1.microchip.com/downloads/en/AppNotes/Atmel-0943-In-System-Programming_ApplicationNote_AVR910.pdf | 546f9ee37d44 | fetched 2026-12-17 |
+| SKT29.3 | Atmel ATmega328P automotive datasheet, Atmel-7810 (signature table, serial programming algorithm) | https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf | fb84858d0b12 | fetched 2026-12-17 |
+| SKT29.4 | sigrok `avr_isp` decoder at the pinned commit 71f4514: `avr_isp/pd.py`, `avr_isp/parts.py` | ~/.cache/keyer-sigrok/71f4514/avr_isp/ (scripts/sigrok_decoders.sh) | pd.py a66ea0e1ee25, parts.py 061b51fffa5c | read 2026-12-17 |
+| SKT29.5 | sigrok `spi` decoder at 71f4514: `spi/pd.py` (the layer `avr_isp` stacks on; it stacks on nothing) | ~/.cache/keyer-sigrok/71f4514/spi/ | ef9cac509840 | read 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT29.1 | Serial programming is an SPI bus (SCK in, MOSI in, MISO out) used while RESET is low. | TASK roles/pins; judge STACK (RESET as CS#) | SKT29.1 20.5 | "can be programmed using the serial SPI bus while RESET is pulled to GND" | verified |
+| KT29.2 | Power-up: RESET and SCK held at 0; otherwise RESET gets a positive pulse after SCK is 0. | judge `programmer` (session 1 at power-up, later sessions after a pulse) | SKT29.1 20.5.1 step 1 | "apply power between VCC and GND while RESET and SCK are set to “0”" | verified |
+| KT29.3 | The programmer waits at least 20 ms after RESET low before Programming Enable. The judge's programmer waits 20 us (stricter on the target). | TASK "Wire timing"; T_LEAD | SKT29.1 20.5.1 step 2; SKT29.2 3 | "Wait for at least 20 ms and enable serial programming" | verified (relaxed on the programmer's side) |
+| KT29.4 | The target clocks data in on SCK rising and clocks data out on SCK falling. | TASK; timing test; spi mode 0 | SKT29.1 20.5.1; SKT29.3 | "When reading data from the ATtiny25/45/85, data is clocked on the falling edge of SCK." | verified |
+| KT29.5 | Instructions are four bytes. Read instructions (data out in byte 4): $30 signature, $50 00 fuse low, $58 08 fuse high, $50 08 extended fuse, $58 00 lock, $A0 EEPROM, $20/$28 flash low/high. Others: $AC 53 Programming Enable, $AC 80 Chip Erase, $40/$48 load page, $4C write page. | TASK instruction list; `READS`; `session()` | SKT29.1 table 20-12; SKT29.2 3.1 | "Read Signature Byte $30 $00 0000 000aa data byte out" | verified |
+| KT29.6 | ATtiny85 signature is 0x1E 0x93 0x0B. | rtl_case; FALLBACK_PARTS | SKT29.1 20.3.1 | "ATtiny85 0x1E 0x93 0x0B" | verified |
+| KT29.7 | ATmega328P signature is 0x1E 0x95 0x0F. | FALLBACK_PARTS | SKT29.3 | "ATmega328P 0x1E 0x95 0x0F" | verified |
+| KT29.8 | SCK low and high periods must exceed 2 target CPU cycles (fck < 12 MHz): 4 us phases (125 kHz) suit a 1 MHz target. | TASK rate; T_PHASE | SKT29.1 20.5 | "Low: > 2 CPU clock cycles for fck < 12 MHz" | verified |
+| KT29.9 | SCK low to MISO valid: at most 100 ns on a real ATtiny85. The judge allows 1 us (its programmer samples MISO at the rising edge, 4 us after the fall). | TASK tolerances; T_MISO; timing test | SKT29.1 table 21-11 | "tSLIV SCK Low to MISO Valid 100 ns" | verified (relaxed, see report) |
+| KT29.10 | Each byte the target returns is the byte it received in the byte before; byte 4 of a read is the memory byte. | TASK echo rule; `miso_bytes`, `target_model` | SKT29.2 3.1 | "The data returned from the target is usually the data sent in the previous byte." | verified |
+| KT29.11 | When in sync the second byte ($53) of Programming Enable echoes while the third byte is sent; out of sync, the programmer pulses RESET high and starts again. | TASK; judge (decoder warning) | SKT29.1 20.5.1 step 3; SKT29.2 2.3 | "If the 0x53 did not echo back, give RESET a positive pulse" | verified |
+| KT29.12 | The target is in serial programming mode only while RESET is low; a Chip Erase ends only when RESET is released. | TASK RESET rule; Chip Erase last in a session | SKT29.2 2.2, 3.4.3 | "will enter the Serial Programming mode only when its reset line is active (low)" | verified |
+| KT29.13 | Bytes go MSB first on MOSI and MISO. | TASK; spi `bitorder=msb-first` | SKT29.2 3.1 | "sent on MOSI and MISO lines with the most significant bit (MSB) first" | verified |
+| KT29.14 | Vendor code $1E means Atmel ($00: locked). | session(); TASK | SKT29.2 table 3-2 | "$1E indicates manufactured by Atmel." | verified |
+| KT29.15 | Write delays (tWD_FLASH 4.5 ms, tWD_ERASE 9 ms) are the programmer's to wait; the judge's programmer does not wait them (the emulated target needs none). | report doubts | SKT29.1 table 20-11 | "tWD_FLASH 4.5 ms" | verified (not applied) |
+| KT29.16 | `avr_isp` groups every four SPI bytes into one instruction and ignores CS# (RESET) changes. | judge: sessions carry whole instructions | SKT29.4 pd.py `decode` | "# All commands consist of 4 bytes." | verified (source code) |
+| KT29.17 | `avr_isp` looks the vendor code up in a two-entry table; any other value raises KeyError (the decoder stops). | judge counts a decoder failure as a failure; TASK | SKT29.4 pd.py | "v = vendor_code[self.vendor_code]" | verified (source code) |
+| KT29.18 | `avr_isp` checks the echo: PE reply bytes 2-4 = AC 53 cmd[2]; signature replies byte 2 = $30, byte 3 = cmd[1], byte 1 = the previous signature read's byte 4 sent; Chip Erase reply AC, bit 7, cmd[2]. Signature reads must come as 0, 1, 2 in a row. | TASK; session order | SKT29.4 pd.py handlers | "if ret[1:4] != [0xac, 0x53, cmd[2]]:" | verified (source code) |
+| KT29.19 | `avr_isp` decodes $AC with bit 7 of byte 2 set as Chip Erase (so Write Fuse/Lock read as Chip Erase) and calls $F0, $C0, $C1, $C2, $38, $4D unknown (a warning): the judge sends none of these. | `session()`; report | SKT29.4 pd.py `handle_command` | "elif cmd[0] == 0xac and (cmd[1] & (1 << 7)) == (1 << 7):" | verified (source code) |
+| KT29.20 | `spi` samples MISO and MOSI on the rising SCK edge in mode 0, only while CS# is asserted, and restarts its bit count on every CS# change. | judge STACK; TASK | SKT29.5 pd.py `find_clk_edge` | "if mode == 0 and clk == 0:   # Sample on rising clock edge" | verified (source code) |
+| KT29.21 | Minimum RESET pulse width tRST is 2.5 us (VCC = 3 V); the judge's RESET pulse is 60 us or more. | T_RESET_HIGH | SKT29.1 table 21-4 | "Minimum pulse width on RESET Pin" (tRST, 2.5 µs at VCC = 3 V) | verified |
+
+Nothing used is `unverified`.
+
+## Tier 2 order T28: `lin` (LIN over uart)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT28.1 | LIN Specification Package, Revision 2.2A, LIN Consortium, 2010-12-31 (194 pages). The lin-cia.org URL is the one CiA links; plain curl got 404 there, so this is the Internet Archive's unmodified copy (snapshot 2026-10-16) | https://web.archive.org/web/20261016032300id_/https://www.lin-cia.org/fileadmin/microsites/lin-cia.org/resources/documents/LIN_2.2A.pdf | e5e1a4ad3615 | fetched 2026-12-17 |
+| SKT28.2 | CAN in Automation, "LIN Standards" page (LIN history, ISO 17987 successor) | https://www.lin-cia.org/standards/ | 8715dd2c919c | fetched 2026-12-17 |
+| SKT28.3 | Texas Instruments TLIN1029-Q1 LIN transceiver datasheet, SLLSEY5F (revised May 2022) | https://www.ti.com/lit/ds/symlink/tlin1029-q1.pdf | a240ef287c3c | fetched 2026-12-17 |
+| SKT28.4 | sigrok `lin` decoder at the pinned commit 71f4514, `lin/pd.py` (the judge) | ~/.cache/keyer-sigrok/71f4514/lin/pd.py (local pinned copy) | e0b3eaac36ad | read 2026-12-17 |
+| SKT28.5 | sigrok `uart` decoder at the pinned commit 71f4514, `uart/pd.py` (the layer below) | ~/.cache/keyer-sigrok/71f4514/uart/pd.py (local pinned copy) | 67655f53162c | read 2026-12-17 |
+
+Not fetched: ISO 17987 (paywalled, not attempted). The LIN 2.1 link on the
+CiA page returned 404. The decoder cites no references of its own.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT28.1 | LIN bit rates are 1 to 20 kbit/s; the judge uses 19200 | TASK rate; judge `BAUD` | SKT28.1 s6.3 p112 | "specified in the range of 1 to 20 kbit/s" | verified |
+| KT28.2 | A master node's bit rate is within 0.5 % of nominal | TASK tolerances; judge `TOL` | SKT28.1 Table 6.1 p113 | "Master node (deviation from nominal bit rate) FTOL_RES_MASTER <0.5%" | verified |
+| KT28.3 | Byte fields are sent least significant bit first | TASK framing | SKT28.1 s2.3.1 p29 | "The LSB of the data is sent first and the MSB last." | verified |
+| KT28.4 | Start bit is 0 (dominant), stop bit 1 (recessive) | TASK framing; judge `fields` | SKT28.1 s2.3.1 p29 | "The start bit is encoded as a bit with value zero (dominant)" | verified |
+| KT28.5 | The break is at least 13 nominal bit times dominant | TASK; judge `BREAK_BITS` | SKT28.1 s2.3.1.1 p30 | "at least 13 nominal bit times of dominant value" | verified |
+| KT28.6 | The break delimiter is at least one nominal bit time | TASK; `timing_problems` | SKT28.1 s2.3.1.1 p30 | "The break delimiter shall be at least one nominal bit time long" | verified |
+| KT28.7 | The sync field is the byte 0x55 | TASK; `expected` | SKT28.1 s2.3.1.2 p30 | "Sync is a byte field with the data value 0x55" | verified |
+| KT28.8 | PID bits 0 to 5 are the identifier, bits 6 and 7 the parity | TASK; `pid` | SKT28.1 s2.3.1.3 p31 | "bits 6 and 7 are the parity" | verified |
+| KT28.9 | P0 = ID0 xor ID1 xor ID2 xor ID4; P1 = not(ID1 xor ID3 xor ID4 xor ID5) | TASK; `pid` | SKT28.1 eq. (1), (2) p31 (read on the page image: the text layer drops the symbols) | "P0 = ID0 ⊕ ID1 ⊕ ID2 ⊕ ID4", "P1 = ¬(ID1 ⊕ ID3 ⊕ ID4 ⊕ ID5)" | verified |
+| KT28.10 | IDs 0-59 carry signals, 60 and 61 diagnostics, 62 and 63 reserved | TASK host interface; `messages` | SKT28.1 s2.3.1.3 p31 | "60 (0x3C) and 61 (0x3D) are used to carry diagnostic and configuration data" | verified |
+| KT28.11 | A frame carries 1 to 8 data bytes | TASK; `messages` | SKT28.1 s2.3.1.4 p31 | "A frame carries between one and eight bytes of data." | verified |
+| KT28.12 | The checksum is the inverted eight-bit sum with carry | TASK; `checksum` | SKT28.1 s2.3.1.5 p32 | "the inverted eight bit sum with carry over all data bytes" | verified |
+| KT28.13 | Sum with carry: subtract 255 whenever the sum reaches 256 | TASK; `checksum` | SKT28.1 s2.3.1.5 p32 | "subtract 255 every time the sum is greater or equal to 256" | verified |
+| KT28.14 | Enhanced checksum (data and PID) for LIN 2.x; IDs 60 and 61 always classic (data only) | TASK; `checksum` | SKT28.1 s2.3.1.5 p32 | "Frame identifiers 60 (0x3C) to 61 (0x3D) shall always use classic checksum." | verified |
+| KT28.15 | Worked example: 0x4A, 0x55, 0x93, 0xE5 give checksum 0xE6 | TASK; `test_lin_selfcheck_protocol` | SKT28.1 s2.8.3 p55 | "Inversion yields the final result: checksum = 0xE6." | verified |
+| KT28.16 | THeader_Nominal = 34 TBit, TResponse_Nominal = 10 (N + 1) TBit, maxima 1.4 times nominal | TASK; `timing_problems`, `run_cycles` | SKT28.1 s2.3.2 eq. (3)-(8) p32-33 | "THeader_Maximum = 1.4 * THeader_Nominal" | verified |
+| KT28.17 | Inter-byte and response spaces are non-negative | TASK; `timing_problems` | SKT28.1 s2.3.1 p29 | "Both of them must be non-negative." | verified |
+| KT28.18 | Diagnostic frames (60, 61) always carry eight data bytes | TASK; `messages` | SKT28.1 s2.3.3.4 p37 | "they always contain eight data bytes" | verified |
+| KT28.19 | A master node holds the master task and a slave task (so it may publish a response) | TASK role; report | SKT28.1 s1.1.5.1 p12 | "A master node contains the master task as well as a slave task." | verified |
+| KT28.20 | Tools and tests check TFrame_Maximum | `timing_problems` | SKT28.1 s2.3.2 p33 | "Tools and tests shall check the TFrame_Maximum." | verified |
+| KT28.21 | Transceiver TXD low is LIN dominant, TXD high recessive | TASK polarity | SKT28.3 s9.3.2 | "When TXD is low the LIN output is dominant (near ground)." | verified |
+| KT28.22 | Transceiver RXD is high for recessive, low for dominant | TASK polarity | SKT28.3 s9.3.3 | "LIN recessive (near VBattery) is represented by a high level on the RXD" | verified |
+| KT28.23 | LIN 2.2A (2010) is among the most implemented versions; ISO 17987 succeeds it | report | SKT28.2 | "it is one of the most implemented versions" | verified |
+| KT28.24 | `lin` stacks on `uart` (8N1, LSB first); option `version` 1 or 2, default 2; version 2 adds the PID to the checksum except for IDs 60 and 61 | TASK; judge `STACK` | SKT28.4 | "'id': 'version', 'desc': 'Protocol version', 'default': 2, 'values': (1, 2)" | verified (pinned code) |
+| KT28.25 | `uart` reports BREAK when the line rises after being low for at least one character time (10 bit times), timed from a falling edge it saw | TASK start-up rule | SKT28.5 `inspect_edge`, `decode` | "A period of low signal (at least) that long is a break condition." | verified (pinned code) |
+| KT28.26 | The break's low also reads as a 0x00 character with a low stop bit: `uart` emits one "Frame error" warning per break; `lin` drops that null byte | judge `decoded` | SKT28.5 `get_stop_bits`; SKT28.4 `wipe_break_null_byte` | "Upon a break condition a null byte is received which must be ignored." | verified (pinned code) |
+| KT28.27 | `uart` reports IDLE after a character time (10 bit times) of high line; `lin` ends the frame at the second IDLE or at the next break | TASK spaces and run tail; judge `SPACE_MAX`, `TAIL_BITS` | SKT28.5 `inspect_idle`; SKT28.4 `handle_uart_idle` | "if self.fsm.uart_idle_count == 2:" | verified (pinned code) |
+| KT28.28 | `lin` texts: "ID: %02X Parity: %d (ok)", "Data: 0x%02X", "Checksum: 0x%02X"; errors "Checksum invalid", "P != %d", "Error" | judge `expected`, `decoded` | SKT28.4 `handle_checksum` | "self.put(checksum[0], checksum[1], self.out_ann, [2, ['Checksum invalid']])" | verified (pinned code) |
+
+Measured on the decoder (not a source fact; the judge's own experiment,
+2026-12-17, on the judge's waveform at 60 MHz): a break of 10.2 bit times
+decodes and 9.9 does not; every in-frame space of 10.1 bit times breaks the
+frame while 9.9 decodes; a single space over 10 bit times is tolerated, two
+are not; the last frame is only annotated after about 20 bit times of idle
+line; a break that starts with no high level before it (the pin low from
+reset) is not seen.
+
+## Tier 2 order T30: `arm_tpiu` (ARM TPIU formatter over uart SWO)
+
+All fetched with plain curl on 2026-12-17 (no terms, form or account: the
+documentation-service metadata, saved beside the PDFs as `*_latest.json`,
+marks each document Non-Confidential and gives the plain PDF link). Copies
+are in `fetch/`; `fetch/text/` holds `pdftotext -layout` extractions.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT30.1 | Arm CoreSight Architecture Specification v3.0, IHI0029G, chapter D4 Trace Formatter | https://documentation-service.arm.com/static/69cd1f783fb3b839f93e313f | 80899cf5c8d2d63c | fetched 2026-12-17 |
+| SKT30.2 | ARMv7-M Architecture Reference Manual, DDI0403E.e, section C1.10 Trace Port Interface Unit | https://documentation-service.arm.com/static/606dc36485368c4c2b1bf62f | 76500176d20f897e | fetched 2026-12-17 |
+| SKT30.3 | CoreSight Components TRM, DDI0314H, section 11.11 SWO trace port | https://documentation-service.arm.com/static/6101719d9ebe3a7dbd3a81ad | 8a6b92ee8ba0ffb6 | fetched 2026-12-17 |
+| SKT30.4 | Cortex-M3 TRM r2p0, DDI0337H, chapter 11 TPIU | https://documentation-service.arm.com/static/5e8e107f88295d1e18d34714 | 27d591dbee0ca98a | fetched 2026-12-17 |
+| SKT30.5 | DDI0314H Figure 11-11 "UART encoded data sequence" (SVG) | https://documentation-service.arm.com/static/6101719d9ebe3a7dbd3a8171 | 5ad36294289f08fb | fetched 2026-12-17 |
+| SKT30.6 | sigrok `arm_tpiu/pd.py` at the pinned commit 71f4514 (local, ~/.cache/keyer-sigrok) | local pinned copy | 87af3c6797631a95 | read 2026-12-17 |
+| SKT30.7 | sigrok `uart/pd.py` at the pinned commit 71f4514 | local pinned copy | 67655f53162c531b | read 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT30.1 | A frame is 16 bytes: bytes 0, 2 .. 14 hold an ID (bit 0 = 1) or data bits 7:1 (bit 0 = 0); odd bytes 1 .. 13 are whole data bytes; byte 15 bit j is the auxiliary bit of byte 2j (data bit 0 for a data byte) | TASK formatter; judge `format_trace`, `unformat` | SKT30.1 D4.2, Table D4-1 | "The formatter protocol outputs data in 16-byte frames." | verified |
+| KT30.2 | Aux bit of an ID byte: 0 = the next byte belongs to the new ID; 1 = it belongs to the old ID, the new ID takes effect from the data byte after it | TASK; judge `format_trace`, `unformat` | SKT30.1 Table D4-1 | "1 = Byte 1 corresponds to the old ID." | verified |
+| KT30.3 | An ID in byte 14: aux bit 7 is reserved, must be 0; the new ID applies from the next frame's first data byte | TASK; judge `unformat` | SKT30.1 Table D4-1 | "If byte 14 is a new ID, this bit is reserved. It must be zero" | verified |
+| KT30.4 | After a change to a non-special ID, at least one data byte for that ID | TASK; judge `unformat` | SKT30.1 D4.2 | "at least 1 byte of data must be output for that ID." | verified |
+| KT30.5 | Frames are output least significant bit first, from bit 0 (byte 0 first) | TASK; judge | SKT30.1 D4.2 | "It is output least significant bit first, starting with bit 0." | verified |
+| KT30.6 | Full frame synchronization packet 0x7FFFFFFF, sent LSB first (bytes FF FF FF 7F), periodically between frames; cannot occur elsewhere unless ID 0x7F is used | TASK; judge `SYNC`, `parse_items` | SKT30.1 D4.2.2, Figure D4-3 | "This sequence cannot occur at any other time, if ID 0x7F has not been used." | verified |
+| KT30.7 | Halfword sync 0x7FFF (bytes FF 7F) exists only in continuous mode; a TPA must discard it | TASK (forbidden, decoder); judge self-check | SKT30.1 D4.2.3 | "They are only generated in continuous mode." | verified |
+| KT30.8 | Special IDs: 0x00 null, 0x70-0x7A reserved, 0x7B flush response, 0x7C reserved, 0x7D trigger, 0x7E reserved, 0x7F never; trace sources use 0x01-0x6F | TASK; judge `unformat`, `make_traces` | SKT30.1 D4.2.4 | "The following IDs are for special purposes and must not be used under normal operation" | verified |
+| KT30.9 | At a flush in normal or continuous mode the formatter completes the current frame with the null ID 0x00 | TASK; judge `format_trace`, `structure_problems` | SKT30.1 D4.4.2 | "the formatter must complete the frame currently being output, using the null ID encoding" | verified |
+| KT30.10 | A decompressor looks for the first synchronization packet before decompressing | TASK (sync before each trace); judge `parse_items` | SKT30.1 D4.4 note | "Look for the first synchronization packet in the protocol before starting to decompress the trace." | verified |
+| KT30.11 | The source ID must be repeated periodically so the source is known when the start is lost (Arm recommends about every ten frames) | TASK (ID in byte 0 of each trace's first frame) | SKT30.1 D4.2.6 | "the ID must be repeated periodically." | verified; the per-trace placement is this task's choice |
+| KT30.12 | The Armv7-M TPIU's asynchronous SWO port in NRZ mode is a UART | TASK line; role | SKT30.2 C1.10 | "A low-speed asynchronous port using NRZ encoding. This operates as a traditional UART." | verified |
+| KT30.13 | SWO bit clock = asynchronous reference clock / (SWOSCALER + 1): any integer divisor; no fixed standard rate | TASK rate (115200, divisor round(CLK_HZ/115200)); judge `div` | SKT30.2 C1.10.4 | "SWO output clock = Asynchronous_Reference_Clock/(SWOSCALAR +1)" | verified |
+| KT30.14 | SWO UART encoding: 10-bit packets, start bit logic 0 (LOW), D0 to D7, stop bit logic 1 (HIGH); idle HIGH | TASK line; judge `uart_edges`, `read_wire` | SKT30.3 11.11.2, Table 11-12; SKT30.5 (labels Start, D0 .. D7, Stop) | "Data is sent out in packets of ten bits, with start and stop bits" | verified |
+| KT30.15 | Cortex-M3 TPIU: with the formatter on, null ID and 0x00 data fill a started frame; full syncs follow a completed frame until new data | TASK flush (padding 0x00) | SKT30.4 11.2.2 | "the NULL ID and bytes of 0x00 data can be inserted" | verified |
+| KT30.16 | Worked example: sources 0x03 and 0x15, bytes 07 AA A6 A7 2B A8 54 52 52 54 07 CA C6 C7 C8 1C, decoded in Table D4-2 | TASK example; judge self-check | SKT30.1 D4.2.1, Table D4-2 | "0x07, 0xAA, 0xA6, 0xA7, 0x2B, 0xA8, 0x54, 0x52" | verified (sigrok reads it as the table does) |
+| KT30.17 | In an SWO mode the TPIU formatter is used unless bypassed (bypass passes only ITM/DWT) | role (formatted SWO is a real configuration) | SKT30.4 11.2.3, 11.3.3 | "you can enable the TPIU to bypass the formatter" | verified |
+| KT30.18 | With an ETM, the Armv7-M TPIU formats the combined ETM and ITM/DWT stream | role | SKT30.2 C1.9 | "a Trace Port Interface Unit that can format the combined output packet stream" | verified |
+
+### Decoder facts (pinned files, not external)
+
+| id | fact | used at | source |
+|---|---|---|---|
+| KT30.D1 | `arm_tpiu` takes uart DATA bytes; after FF FF FF 7F it empties its frame buffer; every 16 buffered bytes are one frame | TASK decoder | SKT30.6 `decode` |
+| KT30.D2 | It empties the buffer when the gap before a byte exceeds that byte's length (es - ss, about 8 bit periods): idle between bytes over about 6 bit periods. Trial: 5 bit periods decode, 6 do not | TASK idle limit 4 | SKT30.6; judge trials |
+| KT30.D3 | It does not know the halfword sync: FF 7F enters the buffer and misaligns later frames (trial: wrong content, a "Stream 127") unless a pause re-aligns it | TASK forbids halfword syncs | SKT30.6; judge self-check |
+| KT30.D4 | One source per instance (option `stream`, data as `0x%02x`); "Stream N" (decimal) spans are put when the ID changes away from a non-zero ID | judge `decoded` | SKT30.6 |
+| KT30.D5 | uart: 8N1 default, idle high, LSB first, warns "Frame error" on a low stop bit; break on a low frame-length | judge problems | SKT30.7 |
+
+## Tier 2 order T31: `atsha204a` (Microchip ATSHA204A over i2c)
+
+All fetched with plain curl on 2026-12-17 into `fetch/` (no terms, form, account or bot check on any of
+them). Quotes are at most 15 words, copied from the fetched copies (`fetch/*.txt` is `pdftotext -layout`).
+
+### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SKT31.1 | Microchip, ATSHA204A CryptoAuthentication Data Sheet, DS40002025A (2018), the full data sheet, a plain public PDF | <https://ww1.microchip.com/downloads/en/DeviceDoc/ATSHA204A-Data-Sheet-40002025A.pdf> | `1eec12ab…` | fetched 2026-12-17 |
+| SKT31.2 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021; the same file as the repository's FACTS S8 | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f…` (equals S8) | fetched 2026-12-17 |
+| SKT31.3 | Microchip CryptoAuthLib, `lib/calib/calib_command.c` (`atCRC`, `atCalcCrc`), branch `main` at commit `d0b9a77b` (2026-11-05): the manufacturer's own driver | <https://raw.githubusercontent.com/MicrochipTech/cryptoauthlib/main/lib/calib/calib_command.c> | `ad6a412d…` | fetched 2026-12-17 |
+| SKT31.4 | The pinned decoders, libsigrokdecode `71f4514` (repository FACTS M53): `atsha204a/pd.py`, `atsha204a/__init__.py`, `i2c/pd.py` | `~/.cache/keyer-sigrok/71f4514/` (made by `scripts/sigrok_decoders.sh`) | `atsha204a/pd.py` `476575ea…`, `i2c/pd.py` `b6899137…` (equals FACTS S71) | read 2026-12-17 |
+
+The decoder cites no reference document of its own.
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote | Status |
+|---|---|---|---|---|---|
+| KT31.1 | A block is count, data, CRC-16; the command count covers count, opcode, param1, param2, data and CRC | TASK step 3; judge `block`, `Msg` | SKT31.1 Table 8-1, 8.5.1 Table 8-3 | "Packet size: Includes Count, Opcode, Param1, Param2, Data and CRC." | verified |
+| KT31.2 | CRC-16, polynomial 0x8005, register starts at 0, each byte fed least significant bit first, result sent low byte first; 04 11 gives 33 43 | TASK "CRC-16"; judge `crc16`, `WAKE_BLOCK`, `test_atsha204a_selfcheck_crc` | SKT31.1 8.5.1 (polynomial), Table 5-3 (the wake block on the wire: Count 0x04, Status 0x11, CRC-16 0x33, 0x43); SKT31.3 `atCRC` (register, bit order, byte order) | "CRC-16. The CRC polynomial is 0x8005."; "uint16_t crc_register = 0;"; "crc_le[0] = (uint8_t)(crc_register & 0x00FFu);" | verified (the data sheet gives only the polynomial; the rest is the manufacturer's library, and it reproduces the data sheet's example) |
+| KT31.3 | The word address (I2C command flag) is not in the count or the CRC | TASK step 3; judge `Msg.cmd` | SKT31.1 8.5.1 Table 8-3 | "Not included in Count or CRC field." | verified |
+| KT31.4 | Param2 is sent least significant byte first | TASK host interface, step 3 | SKT31.1 4.1 | "2-byte (16-bit) integers, typically Param2 appear on the bus LSB first." | verified |
+| KT31.5 | On I2C the ATSHA204A sends and receives MSB first | TASK "Pins" | SKT31.1 4.1 | "On the I2C Interface, data is transferred to/from the ATSHA204A MSb first" | verified |
+| KT31.6 | Default I2C address byte 0xC8 (bits 7 to 1 are the address: 0x64; bit 0 is R/W) | TASK step 2; judge `ADDR` | SKT31.1 Table 2-4 (word 0x04, I2C_Address, default "C8 00 55 00"), 2.1.2.2 | "Bits 7 – 1: I2C device address" | verified |
+| KT31.7 | Wake: SDA low longer than tWLO = 60 us, then tWHI = 2.5 ms (SDA stable high) before I2C commands; a 0x00 byte at a slow enough clock is a valid wake | TASK steps 1, 2; judge `T_WLO`, `T_WHI`, the model, `timing_problems` | SKT31.1 6.1.1, Table 7-2 | "a data byte of 0x00 is transmitted at a clock rate sufficiently slow"; "SDA should be stable high for this entire duration." | verified |
+| KT31.8 | After a wake the device answers the 4-byte block with status 0x11 | TASK step 2; judge `WAKE_BLOCK` | SKT31.1 Table 8-2, 6.4 | "Indication that the ATSHA204A has received a proper Wake token." | verified |
+| KT31.9 | A busy device NACKs its address on a read; the host may instead wait the execution time once | TASK step 4; the model (`busy_until`); `timing_problems` (W) | SKT31.1 6.3, 6.2.2 | "If the ATSHA204A is busy, idle, or asleep, it will NACK the device address" | verified |
+| KT31.10 | Execution times are milliseconds: the longest maximum in Table 8-4 is 69 ms (HMAC), so W in ms (0 to 255) covers every command | TASK host interface | SKT31.1 Table 8-4 | column "Max. Exec. Time(2), ms"; the HMAC row (0x11) reads 27 typical, 69 maximum | verified |
+| KT31.11 | Status codes in 4-byte blocks: 0x00 success, 0x01 CheckMac miscompare, 0x03 parse error, 0x0F execution error, 0x11 after wake, 0xFF CRC or communications error; CRC errors are reported first | judge `STATUS`, the model (a bad command CRC is answered 04 FF ..) | SKT31.1 8.1.1 Table 8-2 | "CRC errors are always returned before any other type of error." | verified |
+| KT31.12 | Word addresses: 0x00 reset, 0x01 sleep, 0x02 idle, 0x03 command; sleep and idle are the address, that word address and a Stop | TASK host interface (E), step 5; judge `WADDR`, the model | SKT31.1 6.2.1 Table 6-2, 8.2, 8.3 | "this idle sequence consists of the proper device address followed by the value of 0x02" | verified |
+| KT31.13 | The I2C transaction example: wake, read, command, read, idle or sleep | TASK "One message" | SKT31.1 6.6 Tables 6-4, 6-5 | "Idle / Sleep" (the last host row of Table 6-5, after the command and its read) | verified |
+| KT31.14 | The ATSHA204A's SCL clock goes up to 1000 kHz, high and low at least 400 ns | TASK "Pins" | SKT31.1 Table 7-4 | "fSCK SCK Clock Frequency 1000 kHz" | verified |
+| KT31.15 | The device's data out is valid 50 to 550 ns after SCL goes low (the model uses 300 ns) | judge `T_AA`; TASK "Pins" | SKT31.1 Table 7-4 | "tAA Clock Low to Data Out Valid 50 550 ns" | verified |
+| KT31.16 | The I/O buffer holds 84 bytes, so a command count is at most 84 | TASK step 3; judge (CheckMac, count 84), the model | SKT31.1 6.4 | "any attempts to write beyond the end of the I/O buffer (84 bytes)" | verified |
+| KT31.17 | Command sizes used by the judge: Nonce 0x16 (mode 0 or 1: 20 bytes in, 32 out), Read 0x02 (4 or 32 out), MAC 0x08 (32-byte challenge, 32 out), DevRev 0x30 (4 out), Write 0x12 (4 or 32 in, status out), CheckMac 0x28 (32 + 32 + 13 in, 1 byte out: 0 match, 1 mismatch) | judge `messages` | SKT31.1 Table 8-4, Tables 8-8, 8-9 (CheckMac), 8-13, 8-14 (DevRev), 8-22, 8-23 (MAC), 8-25, 8-26 (Nonce), 8-33, 8-34 (Read), 8-40, 8-41 (Write) | "Data NumIn 20,32 Input value from system." | verified |
+| KT31.18 | A response block is 4 to 35 bytes | TASK step 4 | SKT31.1 6.4 | "read inside a block of 4 to 35 bytes." | verified |
+| KT31.19 | The data sheet gives an SCL duty cycle of 30 to 70 % | report.md (not checked) | SKT31.1 Table 7-4 | "SCK Clock Duty Cycle 30 70 %" | verified; not enforced (see report.md) |
+| KT31.20 | Standard-mode: fSCL 0 to 100 kHz; tHD;STA >= 4.0 us; tLOW >= 4.7 us; tHIGH >= 4.0 us; tSU;STA >= 4.7 us; tHD;DAT >= 0; tSU;DAT >= 250 ns; tSU;STO >= 4.0 us; tBUF >= 4.7 us | TASK "Timing"; judge `T_*`, `timing_problems`, `LIMITS` | SKT31.2 6.1 Table 11 | "tLOW LOW period of the SCL clock 4.7" | verified |
+| KT31.21 | START: SDA falls while SCL is high; STOP: SDA rises while SCL is high | TASK "Pins", "Timing"; judge `_walk`, the model | SKT31.2 3.1.4 | "A HIGH to LOW transition on the SDA line while SCL is HIGH defines a START" | verified |
+| KT31.22 | SDA is stable while SCL is high; it changes only while SCL is low | TASK "Timing"; judge `_walk` | SKT31.2 3.1.3 | "The data on the SDA line must be stable during the HIGH period of the clock." | verified |
+| KT31.23 | A byte is 8 bits, MSB first, followed by an acknowledge bit | TASK "Pins"; judge, the model | SKT31.2 3.1.5 | "Data is transferred with the Most Significant Bit (MSB) first" | verified |
+| KT31.24 | ACK is SDA low in the ninth clock; a controller-receiver NACKs the last byte | TASK steps 2, 4; judge `expected` (A and N per transfer) | SKT31.2 3.1.6 | "A controller-receiver must signal the end of the transfer to the target transmitter." | verified |
+| KT31.25 | The address is 7 bits then R/W: 0 write, 1 read | TASK step 2; judge `ADDR` | SKT31.2 3.1.10 | "a ‘zero’ indicates a transmission (WRITE), a ‘one’ indicates a request for data (READ)" | verified |
+| KT31.26 | Standard-mode sets no maximum on tLOW (Table 11 has a minimum only), and a byte transfer may pause with SCL low | TASK "Timing" | SKT31.2 Table 11, 3.1.5 | "it can hold the clock line SCL LOW to force the controller into a wait state" | verified (the quote is the target's case; the table's empty maximum is the controller's) |
+| KT31.27 | `atsha204a` shows the packet CRC (`CRC: XX YY`) and does not check it | TASK "CRC-16"; judge `decode_problems` (its own CRC check), `test_atsha204a_broken` | SKT31.4 `atsha204a/pd.py` `put_crc` | "self.puty(s, [6, ['CRC: {:02X} {:02X}'.format(s[0][2], s[1][2])]])" | verified (code) |
+| KT31.28 | `atsha204a` shows an answer's data only if the write before it had word address 3; a read STOP (even with no bytes) resets that, so a NACK-polled read loses the answer's annotations | TASK step 4 ("Do not poll"); judge `expected` (the wake block shows only its count) | SKT31.4 `atsha204a/pd.py` `decode`, `output_rx_bytes` | "self.waddr = -1" (after every read STOP) | verified (code) |
+| KT31.29 | `atsha204a` ignores a write transfer with no data bytes (its comment: wakeup) and raises on an unknown opcode, word address or zone, so the judge sends only table values | judge `messages`, `expected` | SKT31.4 `atsha204a/pd.py` `output_tx_bytes`, `put_param1` | "if len(b) < 1: # Ignore wakeup." | verified (code) |
+| KT31.30 | `i2c` waits only for SCL rises while it collects an address byte, so a START or STOP inside it is not seen: a bare SDA-low wake pulse would desynchronise it | TASK step 1 | SKT31.4 `i2c/pd.py` `decode` (repository FACTS M46) | "# Wait for a data bit: SCL = rising." | verified (code) |
+
+## Tier 2 order T32: `mxc6225xu` (MEMSIC MXC6225XU over i2c)
+
+Fetched 2026-12-17 with plain curl into `fetch/`. Quotes are held to the few
+words that carry the fact; the section or page finds the rest.
+
+**The MXC6225XU's own datasheet could not be fetched.** memsic.com no longer
+lists the part (its thermal-accelerometer pages, SKT32.5, name MXC4005XC,
+MXC6232xG, MXC6235xQ, MXC6244AU, MXC6655XA, MXC6855XU), guessed paths under
+`/userfiles/files/Datasheets/Accelerometer-Datasheets/` answer 404, and the
+Internet Archive's index of memsic.com (prefixes `/userfiles/`,
+`/data/products/`, `/data/pdfs/`, `/products/`, `/uploadfiles/`,
+`/Public/Uploads/`) holds no URL with "6225XU" in it. The decoder cites no
+URL. Two MEMSIC datasheets of the same family were fetched from the
+Archive's unmodified (`id_`) copies instead: MXC622xXC (which covers the
+MxC6225XC) and MXC6226XU. Every device fact below rests on them or on the
+decoder, and is `unverified` for the MXC6225XU itself.
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKT32.1 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021 (the repository's FACTS S8, same file) | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f…` | 2026-12-17 |
+| SKT32.2 | MEMSIC MXC622xXC datasheet, Rev A, 8/19/2011 (covers MXC6220XC to MXC6227XC, the MxC6225XC among them) | <https://web.archive.org/web/20150807052801id_/http://www.memsic.com:80/userfiles/files/Datasheets/Accelerometer-Datasheets/MXC622xXC-Rev-A_Data_Sheet.pdf> | `2a8f3432…` | 2026-12-17 |
+| SKT32.3 | MEMSIC MXC6226XU datasheet, rev 1.2 (the "DTOS") | <https://web.archive.org/web/20130612033820id_/http://www.memsic.com/userfiles/files/Datasheets/Accelerometer-Datasheets/mxc6226xu-rev-1_2.pdf> | `9f3598ac…` | 2026-12-17 |
+| SKT32.4 | sigrok decoders at the pinned commit 71f4514: `mxc6225xu/__init__.py`, `mxc6225xu/pd.py`, `i2c/pd.py` | `~/.cache/keyer-sigrok/71f4514/` (scripts/sigrok_decoders.sh) | `51ea798b…`, `953c21a4…`, `b6899137…` | read 2026-12-17 |
+| SKT32.5 | memsic.com thermal-accelerometer pages (`/thermal-accelerometer`, `-71`, `-77` to `-80`, `-88`): no MXC6225XU | <https://www.memsic.com/thermal-accelerometer> | `1d608bf9…` (index page) | 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote | status |
+|---|---|---|---|---|---|
+| KT32.1 | I2C Standard-mode: up to 100 kbit/s, fSCL 0 to 100 kHz | TASK rate; judge `T_HALF` | SKT32.1 §3.1.1, Table 11 | "up to 100 kbit/s in the Standard-mode" | verified |
+| KT32.2 | Standard-mode minima: tLOW 4.7 us, tHIGH 4.0 us, tHD;STA 4.0 us, tSU;STA 4.7 us, tSU;STO 4.0 us, tBUF 4.7 us, tSU;DAT 250 ns | TASK master timing; judge `plan()` (every figure at or above) | SKT32.1 Table 11 | "tLOW LOW period of the SCL clock 4.7" | verified |
+| KT32.3 | Standard-mode data valid time tVD;DAT and acknowledge valid time tVD;ACK at most 3.45 us, measured from SCL LOW to SDA output; data hold tHD;DAT minimum 0 | TASK timing rule; judge `T_VD`, `timing_faults` | SKT32.1 Table 11 and notes [10], [11] | "time for data signal from SCL LOW to SDA output" | verified |
+| KT32.4 | The MXC6225's address is 0x2A in 8-bit form (address byte with R/W = 0), 0x15 as a 7-bit address: the decoder says 0x2a; MEMSIC's table lists "MxC6225XC 2Ah" beside MXC6226XC 2Ch, and the MXC6226XU sheet gives that part's 7-bit address as 0010110b (0x16 = 0x2C / 2) | TASK address; judge `ADDR` | SKT32.4 `__init__.py`; SKT32.2 address table; SKT32.3 | "Its I²C slave address is 0x2a." | unverified for the MXC6225XU (verified for the MxC6225XC, SKT32.2) |
+| KT32.5 | I2C framing: START is SDA falling while SCL is high, STOP is SDA rising while SCL is high; SDA stable while SCL high; 8-bit bytes, MSB first, each followed by an acknowledge on a ninth clock (receiver pulls SDA low; SDA high is NACK); address byte = 7-bit address and R/W (0 write, 1 read) | TASK bus; judge `symbols()` | SKT32.1 §3.1.3 to §3.1.6, §3.1.10 | "A HIGH to LOW transition on the SDA line while SCL is HIGH" | verified |
+| KT32.6 | The device is a slave only: SCL is always an input (it does not stretch the clock); SDA is an input and an open-drain output | TASK pins (SCL on an input pin, SDA open drain) | SKT32.2 and SKT32.3, I2C Interface | "only operates as a slave device, the SCL pin is always an input" | unverified for the MXC6225XU (verified for the MXC622xXC and MXC6226XU) |
+| KT32.7 | Register pointer: the byte after the write address is loaded into the address counter; bytes written go to the register it points to; the counter increments after each byte written or read | TASK registers; judge reads of 1 to 3 bytes | SKT32.2, SKT32.3 I2C Interface | "The address counter is incremented after the transmission of each byte." | unverified for the MXC6225XU |
+| KT32.8 | A read: START, address with R/W = 0, register pointer, repeated START, address with R/W = 1, data from the device; the master NACKs the last byte and the slave releases SDA for the STOP | TASK traffic; judge `symbols()` | SKT32.2, SKT32.3 I2C Interface; SKT32.1 §3.1.6 | "the master repeats the START condition and re-transmits the" address | unverified for the MXC6225XU (verified as I2C, SKT32.1) |
+| KT32.9 | Registers as the decoder reads them: 0x00 XOUT, 0x01 YOUT, 0x02 STATUS, 0x03 DETECTION (write only). MEMSIC's MXC622xXC and MXC6226XU sheets put DETECTION at $04 and CHIP_ID at $08; the judge follows the decoder | TASK registers; judge `expected()` | SKT32.4 `pd.py` (`handle_reg_0x00` to `handle_reg_0x03`); SKT32.2, SKT32.3 register summary | "Note: This is a write-only register." | unverified for the MXC6225XU (the decoder's map; MEMSIC siblings differ) |
+| KT32.10 | STATUS bits: 7 INT, 6:5 SH[1:0], 4 TILT, 3:2 ORI[1:0], 1:0 OR[1:0]. DETECTION bits: 7 PD, 6 SHM, 5:4 SHTH[1:0], 3:2 SHC[1:0], 1:0 ORC[1:0] | judge `mxc_value()` | SKT32.4 `pd.py`; SKT32.2, SKT32.3 register tables | "INT SH[1] SH[0] TILT ORI[1] ORI[0] OR[1] OR[0]" | verified as the decoder's and MEMSIC's layout; unverified for the MXC6225XU |
+| KT32.11 | INT (STATUS bit 7) is cleared by a read of STATUS | TASK registers; judge `expected()` | SKT32.2, SKT32.3 STATUS | "The INT bit is cleared by a microprocessor read of the STATUS register." | unverified for the MXC6225XU |
+| KT32.12 | PD = 1 powers the device down; the judge writes DETECTION with PD = 0 only | TASK traffic | SKT32.2, SKT32.3 DETECTION | "PD = 1 powers down" | unverified for the MXC6225XU |
+| KT32.13 | What `mxc6225xu` decodes: only after START, ADDRESS WRITE, DATA WRITE (the pointer), then DATA WRITEs (a write) or START REPEAT, ADDRESS READ, DATA READs (a read); it ignores the address value and ACK/NACK; a register past 0x03 has no handler (a Python exception); DETECTION's annotation omits PD (the PD line is overwritten); STATUS and DETECTION annotations span several lines | TASK traffic (repeated START only, registers 0x00 to 0x03); judge `decode()` and `expected()` | SKT32.4 `mxc6225xu/pd.py` | "TODO: We should only handle packets to the slave(?)" | verified (read from the pinned source) |
+| KT32.14 | What `i2c` decodes: samples SDA at SCL rising; shows the 7-bit address by default (`address_format` shifted); annotation rows Bits, Address/data, Warnings | judge `decoded()` | SKT32.4 `i2c/pd.py` | "'default': 'shifted'" | verified (read from the pinned source) |
+
+## Tier 2 order T33: `enc28j60` (Microchip ENC28J60 over spi)
+
+Fetched with plain curl (no changed headers) on 2026-12-17 into `fetch/`. Text extracted with
+`pdftotext -layout` (`fetch/*.txt`); figure 16-1 read from the rendered page 82.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT33.1 | Microchip ENC28J60 Data Sheet, DS39662E (2006-2012); the URL the decoder's `__init__.py` cites | http://ww1.microchip.com/downloads/en/DeviceDoc/39662e.pdf | b52e8531a128c759 | fetched 2026-12-17 |
+| SKT33.2 | Microchip ENC28J60 Silicon Errata and Data Sheet Clarification, DS80349C (2010) | https://ww1.microchip.com/downloads/en/DeviceDoc/80349c.pdf | 85596d7b954d554e | fetched 2026-12-17 |
+| SKT33.3 | sigrok decoders `enc28j60` (`pd.py`, `lists.py`, `__init__.py`) and `spi` (`pd.py`) at the pinned commit 71f4514 (local copy `~/.cache/keyer-sigrok/71f4514/`, not fetched in this session) | libsigrokdecode, commit 71f4514 | enc28j60/pd.py 5c629fb001d87f35, lists.py 76d035ad4f17eaa6, spi/pd.py ef9cac5098404dc1 | read 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT33.1 | SPI mode 0,0 only; SCK must idle low | TASK Facts, T2; judge `STACK` (cpol 0, cpha 0), `timing_faults` | SKT33.1 4.1 | "The implementation used on this device supports SPI mode 0,0 only." | verified |
+| KT33.2 | SI clocked in on SCK rising edge, SO driven on falling edge, MSb first; CS low for the whole operation; SO high impedance otherwise | TASK Facts, MISO; judge `Enc28j60.rise/fall`, `pin_model` | SKT33.1 4.1, figs 4-1 to 4-3 | "data being clocked in on the rising edge of SCK" | verified |
+| KT33.3 | Seven instructions: RCR 000a, RBM 3Ah, WCR 010a + data, WBM 7Ah + data, BFS 100a + data, BFC 101a + data, SRC FFh | TASK Facts, Inbox; judge `inbox_bytes`, `Enc28j60.byte` | SKT33.1 table 4-1 | "A total of seven instructions are implemented on the ENC28J60." | verified |
+| KT33.4 | Control registers in four 32-byte banks chosen by ECON1 BSEL<1:0>; 1Bh-1Fh (EIE, EIR, ESTAT, ECON2, ECON1) common to all banks | TASK Facts, Inbox; judge `COMMON`, `Enc28j60.key` | SKT33.1 3.1 | "The last five locations (1Bh to 1Fh) of all banks point to a common set" | verified |
+| KT33.5 | ECON1 is at 1Fh, BSEL1:0 its bits 1:0, reset value 00h; a System Reset returns all registers to reset values (bank 0) | TASK Facts, Inbox (SRC row); judge `Enc28j60.reset`, `timing_faults` bank tracking | SKT33.1 table 3-1, register 3-1, table 3-2, 11.2 | "All registers will revert to their Reset default values." | verified |
+| KT33.6 | Reading a MAC or MII register shifts a dummy byte out first; MAC names start MA, MII names MI; per table 3-1 those are bank 2 00h-19h and bank 3 00h-05h, 0Ah (implemented, unreserved addresses) | TASK Facts, Inbox; judge `mac_mii`, `Enc28j60.next_out` | SKT33.1 4.2.1, 3.1, table 3-1 | "a dummy byte will first be shifted out on the SO pin" | verified |
+| KT33.7 | Register names and addresses of the judge's register pool; 1Ah of each bank reserved | judge `NAMES`, `WRITABLE`, `READ_ONLY` | SKT33.1 table 3-1, 3.1 | "The register at address 1Ah in each bank is reserved" | verified |
+| KT33.8 | With ECON2.AUTOINC set (reset 1000 0---), RBM and WBM advance ERDPT and EWRPT after each byte; 1FFFh wraps to 0000h | TASK Facts; judge `Enc28j60.byte`, `RESET` | SKT33.1 4.2.2, 4.2.4, table 3-2 | "it is possible to continuously read sequential bytes from the buffer memory" | verified |
+| KT33.9 | CS raised before eight bits are loaded aborts that data byte | TASK T5 | SKT33.1 4.2.3 | "If the CS line is allowed to go high before eight bits are loaded" | verified |
+| KT33.10 | BFS and BFC work only on ETH registers, not MAC, MII, PHY or buffer | TASK Facts, Inbox; judge `ETH_BITS` | SKT33.1 4.2.5, 4.2.6 | "this command cannot be used on the MAC registers, MII registers" | verified |
+| KT33.11 | SCK clock frequency DC to 20 MHz | TASK Facts, T3; judge `FSCK_MAX_HZ` | SKT33.1 table 16-6 | "Clock Frequency DC 20 MHz" | verified |
+| KT33.12 | TCSS >= 50 ns; TCSH >= 10 ns (ETH registers and buffer), >= 210 ns (MAC and MII registers), from the last SCK fall to CS rise (fig 16-1); TCSD >= 50 ns | TASK Facts, T3; judge `TCSS_NS`, `TCSH_*`, `TCSD_NS` | SKT33.1 table 16-6, fig 16-1 | "CS Hold Time 10 ... 210 ns MAC and MII registers" | verified |
+| KT33.13 | Data setup TSU >= 10 ns and hold THD >= 10 ns around the SCK rise | TASK Facts, T4; judge `TSU_NS` | SKT33.1 table 16-6 | "Data Setup Time 10" | verified |
+| KT33.14 | SO valid at most 10 ns after SCK low (TV); output disable at most 10 ns (TDIS) | TASK MISO; judge `TV_NS`, `pin_model` | SKT33.1 table 16-6 | "Output Valid from Clock Low — 10 ns" | verified |
+| KT33.15 | After the SPI Reset command, wait at least 1 ms before using the device (all silicon revisions) | TASK Facts, Inbox, T6; judge `SRC_WAIT_NS` | SKT33.2 issue 2 | "After issuing the Reset command, wait at least 1 ms in firmware" | verified |
+| KT33.16 | SPI clocks under 8 MHz make MAC register access unreliable on silicon B1 and B4 only (not B5, B7); the judge's 1 MHz and 100 kHz assume B5/B7 | report.md | SKT33.2 issue 1, table 2 | "less than 8 MHz, reading or writing to the MAC registers may be unreliable" | verified |
+| KT33.17 | Reset values used by the model: ERDPT 05FAh, ERXFCON A1h, MAMXFLH 06h, EPAUSH 10h, ECON2 80h, others of the pool 00h | judge `RESET` | SKT33.1 table 3-2 | "ERXFCON ... 1010 0001" | verified |
+| KT33.18 | EREVID reads 06h on silicon B7 | judge `RESET` | SKT33.2 table 1 | "B7 ... 0000 0110" | verified |
+| KT33.19 | CLKRDY is unaffected by resets other than power-on; MAC/MII access waits for the OST after power-on (300 us). The model is a controller powered long before the run: ESTAT reads 01h | judge `RESET` | SKT33.1 table 3-2 note 1, 2.2 | "CLKRDY resets to '0' on Power-on Reset but is unaffected on all other Resets." | verified |
+| KT33.20 | The decoder (pinned): knows the bank only after SRC or a WCR/BFS/BFC on ECON1, else "Register bank not known yet" (so an ECON1 command before the first SRC warns too); RCR must be 2 bytes, or 3 when the name starts with M; RBM/WBM byte 0 must be exactly 3Ah/7Ah; RCR and RBM read MISO, so the MISO channel is required when they occur; command spans run from CS fall to CS rise | TASK "What sigrok must show"; judge `verdict`, `commands_of`, `rtl_case` (no MISO, writes only) | SKT33.3 | "We don't know the bank we're in yet." | verified (code read) |
+
+### Model choices (not facts)
+
+- MISO while the controller is not sending (high impedance, KT33.2) is driven 0 by the model; the bench's ui3
+  has a pull-down.
+- The model applies TV as one cycle after it sees the SCK fall (10 ns rounded up at 60, 50 and 6 MHz).
+- The buffer's contents at the start are seeded random bytes (unknown after power-on, SKT33.1 11.1).
+- The model does not enforce KT33.15; the timing check does.
+
+No fact used is unverified.
+
+## Tier 2 order T34: `rtc8564` (Epson RTC-8564 over i2c)
+
+All fetched 2026-12-17 with plain curl into `fetch/` (no changed headers, no
+terms accepted). Quotes are from the text `pdftotext -layout` makes of each
+PDF.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT34.1 | Epson, Application Manual, Real Time Clock Module RTC-8564JE/NB, ETM11E-05 (marked Preliminary) | <https://download.epsondevice.com/td/pdf/app/RTC-8564JE_en.pdf> | `969f05f5…` | fetched 2026-12-17 |
+| SKT34.2 | Epson, RTC-8564JE product brief | <https://download.epsondevice.com/td/pdf/brief/RTC-8564JE_en.pdf> | `8eae4e56…` | fetched 2026-12-17 |
+| SKT34.3 | Epson, RTC-8564JE product page (links SKT34.1 and SKT34.2); `www5.epsondevice.com/en/products/rtc/rtc8564je.html` redirects here | <https://www.epsondevice.com/crystal/en/products/rtc/rtc8564je.html> | `3086a522…` | fetched 2026-12-17 |
+| SKT34.4 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021: the same file as docs/FACTS.md S8 (same sha256) | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f…` | fetched 2026-12-17 |
+| SKT34.5 | sigrok `rtc8564/pd.py` and `i2c/pd.py` at the pinned commit 71f4514 (`~/.cache/keyer-sigrok/71f4514/`). The decoder cites no datasheet URL | local, pinned | `298985e5…` (rtc8564), `b6899137…` (i2c) | read 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT34.1 | The RTC's 7-bit slave address is 1010001 (0x51): 0xA2 with the write bit, 0xA3 with the read bit | TASK.md role; judge `ADDR` | SKT34.1 13.6.5; SKT34.2 | "This RTC's slave address is [1010001]." | verified |
+| KT34.2 | A slave answers only when the received slave address matches its own | TASK.md rule 4; judge `extras()`, `check_drive` | SKT34.1 13.6.5 | "responds to this communication only when the specified slave address it has received matches" | verified |
+| KT34.3 | Register write: S, address+W, ACK, register address, ACK, data, ACK (repeated, address auto-incremented), P | TASK.md bus; judge `build` ("w") | SKT34.1 13.6.6 1) | "CPU transfers write data to the address specified at (4) above." | verified |
+| KT34.4 | Register read: S, address+W, register address, Sr (no P), address+R, then data from the RTC; the master ACKs each byte, sends "1" (NACK) after the last, then P | TASK.md bus; judge `build` ("r") | SKT34.1 13.6.6 2) | "CPU transfers RESTART condition [Sr] (in which case, CPU does not transfer a STOP" | verified |
+| KT34.5 | After the master's NACK the transmitter keeps SDA released and waits for a STOP | TASK.md bus | SKT34.1 13.6.4 2) | "the transmitter continues to release the SDA and awaits a STOP condition" | verified |
+| KT34.6 | The register address auto-increments on writes and reads; after 0Fh it goes to 00h | TASK.md outbox; judge `outbox_of`, `extras()` | SKT34.1 13.6.4 1) | "After address Fh, incrementation goes to address 0h." | verified |
+| KT34.7 | 16 registers 00h-0Fh: Control 1, Control 2, Seconds (bit 7 VL), Minutes, Hours, Days, Weekdays, Months/Century (bit 7 C), Years, four alarm registers, CLKOUT frequency, Timer control, Timer; time values in BCD | TASK.md; judge `_reg_bits` (as the decoder shows them) | SKT34.1 12.2, 13.1.3 | "The data format is BCD format." | verified |
+| KT34.8 | Bits marked x in the register table read back undefined | TASK.md (why Keyer returns the host's bytes unchanged and the judge sends any byte) | SKT34.1 12.2 note 5 | "read-only bits whose value when read is undefined" | verified |
+| KT34.9 | SCL is an input of the RTC; SDA is bidirectional and an N-channel open drain when it outputs | TASK.md pins, rule 3 | SKT34.1 3.2 | "Since the SDA pin is an N-ch open drain pin during output" | verified |
+| KT34.10 | The RTC-8564's I2C interface runs at up to 400 kHz (fSCL max 400 kHz, no minimum given) | TASK.md rate; report.md | SKT34.1 page 1 and 8.2 | "Interface type : 400kHz two-wire I2C-bus interface" | verified |
+| KT34.11 | I2C Standard-mode runs at up to 100 kbit/s (fSCL 0 to 100 kHz) | TASK.md rate; judge `PROFILES` | SKT34.4 section 1, Table 11 | "up to 100 kbit/s in the Standard-mode" | verified |
+| KT34.12 | Standard-mode minima: tLOW 4.7 us, tHIGH 4.0 us, tHD;STA 4.0 us, tSU;STA 4.7 us, tSU;STO 4.0 us, tBUF 4.7 us, tSU;DAT 250 ns, tHD;DAT 0 | TASK.md master timing; judge `PROFILES` (profile B is these minima, tHIGH raised to keep 100 kHz) | SKT34.4 Table 11 | "tLOW LOW period of the SCL clock 4.7" | verified |
+| KT34.13 | Standard-mode tVD;DAT and tVD;ACK are at most 3.45 us, measured from SCL low to SDA output | TASK.md rule 2; judge `TVD`, `check_drive` | SKT34.4 Table 11 and notes 10, 11 | "tVD;DAT = time for data signal from SCL LOW to SDA output" | verified |
+| KT34.14 | SDA may change only while SCL is low; a change while SCL is high is a START or STOP | TASK.md rule 2; judge `check_drive` | SKT34.4 3.1.3; SKT34.1 13.6.4 | "can only change when the clock signal on the SCL line is LOW" | verified |
+| KT34.15 | START: SDA falls while SCL is high. STOP: SDA rises while SCL is high. A repeated START is a START before the STOP | TASK.md bus | SKT34.1 13.6.3 | "The SDA level changes from high to low while SCL is at high level." | verified |
+| KT34.16 | Acknowledge: after the eighth clock's falling edge the transmitter releases SDA and the receiver pulls it low; it is released at the ninth clock's fall | TASK.md bus; judge `Bus.write_byte`, `Bus.read_byte` | SKT34.1 13.6.4 2) | "the receiver sets the SDA line to low (= acknowledge) level" | verified |
+| KT34.17 | The RTC-8564's data hold time tHD;DAT is at least 0 ns | TASK.md rule 2 (Keyer's change comes after the SCL fall) | SKT34.1 8.2 | "Data hold time tHD; DAT 0 ns" | verified |
+| KT34.18 | Bytes go most significant bit first, eight bits then the acknowledge | TASK.md bus | SKT34.4 3.1.5 | "Data is transferred with the Most Significant Bit (MSB) first" | verified |
+| KT34.19 | A device that does not stretch SCL meets tSU;DAT by meeting tVD | report.md (why the judge measures only tVD) | SKT34.4 Table 11 note 4 | "automatically be the case if the device does not stretch the LOW period" | verified |
+| KT34.20 | `rtc8564` decodes a read only as S, address write, register, Sr, address read; it does not check the slave address; it has handlers for registers 0x00 to 0x0F only (a byte at 0x10 raises in the decoder); its date/time line uses the last value seen of each field, -1 before any | TASK.md "what the judge does"; judge `transactions()`, `expected()` | SKT34.5 `rtc8564/pd.py` | "TODO: We should only handle packets to the RTC slave (0xa2/0xa3)." | verified (pinned code) |
+| KT34.21 | `i2c` reports ACK and NACK as annotations, not warnings; it warns only on an unhandled address byte | judge `decoded` (the ACK/NACK texts are compared) | SKT34.5 `i2c/pd.py` | "cmd = 'ACK' if value == 0 else 'NACK'" | verified (pinned code) |
+
+Not used: the bus timeout (a transaction longer than 1 s is dropped,
+SKT34.1 13.6.3; every judged transaction is under 1 ms), the STOP bit, the
+alarm and timer functions, CLKOUT and /INT. Keyer does not keep time: the
+host supplies every byte the master reads.
+
+## Tier 2 order T35: `xfp` (XFP module management over i2c)
+
+Every source was fetched with plain curl on 2026-12-17 into `fetch/`. No
+terms were accepted and no account was used.
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKT35.1 | SFF Committee INF-8077i, 10 Gigabit Small Form Factor Pluggable Module (XFP MSA), Rev 4.5, 31 Aug 2005 (`fetch/INF-8077i.pdf`) | <https://members.snia.org/document/dl/26514> (the INF-8077 link on <https://www.snia.org/technology-communities/sff/specifications?combine=8077>) | `17be5d8c…` | fetched 2026-12-17 |
+| SKT35.2 | NXP UM10204, I2C-bus specification and user manual, Rev 7.0, 1 Oct 2021 (`fetch/UM10204.pdf`); the same file as the repo's FACTS S8 | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f…` (matches S8) | fetched 2026-12-17 |
+| SKT35.3 | sigrok `xfp` decoder at the pinned commit 71f4514: `xfp/pd.py`, `xfp/__init__.py`, and the tables it imports, `common/plugtrx/mod.py` | `~/.cache/keyer-sigrok/71f4514/` | `1bdc38d2…` (pd.py), `a7bed886…` (`__init__.py`), `61a6b5e3…` (mod.py) | read 2026-12-17 |
+| SKT35.4 | sigrok `i2c` decoder at 71f4514, `i2c/pd.py` (the layer below `xfp`; it reads the logic channels, nothing below it) | `~/.cache/keyer-sigrok/71f4514/i2c/pd.py` | `b6899137…` | read 2026-12-17 |
+
+The decoder's own reference, `ftp://ftp.seagate.com/sff/INF-8077.PDF`,
+timed out (the Seagate SFF FTP site is gone); SKT35.1 is the same
+specification from SNIA, which now hosts the SFF documents.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT35.1 | The XFP management interface is a 2-wire serial bus: SCL from the host, SDA bidirectional and open-drain, with host pull-ups | TASK pins; `Bus`, `Master` | SKT35.1 4.1, 4.4 (p. 42, 45) | "This pin is open-drain or open-collector driven" | verified |
+| KT35.2 | XFP modules are slaves only; the host is the bus master and starts every transfer | TASK role; `Master` | SKT35.1 4.4 (p. 45) | "XFP transceivers operate only as slave devices." | verified |
+| KT35.3 | The module's address is 1010000x (A0h write, A1h read) | TASK; `ADDR7` | SKT35.1 4.2 (p. 43), Table 30 | "The 2-wire serial interface address of the XFP module is 1010000X (A0h)." | verified |
+| KT35.4 | The module ACKs its device address and every byte the host writes; the host ACKs each read byte except the last, which it ends with NACK and STOP | TASK rules 1, 4; `expected_i2c`, `Master._read` | SKT35.1 4.4 (p. 45), 4.5.5 (p. 49) | "acknowledged by the host for all but the final byte read" | verified |
+| KT35.5 | Table 26: fSCL 0 to 400 kHz; tLOW at least 1.3 us; tHIGH at least 0.6 us; tBUF at least 20 us between STOP and START; tHD,STA, tSU,STA, tSU,STO at least 0.6 us; data-in set-up 0.1 us, hold 0 | TASK rate; `PROFILES["fast"]` | SKT35.1 Table 26 (p. 43) | "Clock Frequency fSCL 0 400 kHz" | verified |
+| KT35.6 | SDA may change only while SCL is low; a change while SCL is high is a START (falling) or STOP (rising); words are 8 bits, MSB first | TASK rule 6; `timing_problems` | SKT35.1 4.4 (p. 45) | "Data on the SDA pin may change only during SCL low time periods." | verified |
+| KT35.7 | The module may stretch the clock (hold SCL low) for at most 500 us (T_clock_hold) | TASK rule 7; `T_CLOCK_HOLD`, `Master` | SKT35.1 Table 27 (p. 44), 4.4 | "Maximum time the XFP module may hold the SCL line low" | verified |
+| KT35.8 | The module keeps an address counter: last address accessed plus one, incremented per byte sent or received, rolling over within the 128-byte page; reading both pages takes two reads, from 0 and from 128 | TASK host pattern; `make_script` | SKT35.1 4.5.2 (p. 46-47) | "one with start address of ZERO and another with start address of 128" | verified |
+| KT35.9 | Random read: a dummy write of the device address and the memory address, then a repeated START and the read address; current-address read: only the read address | TASK; `Master._script` | SKT35.1 4.5.3, 4.5.4 (p. 47) | "A random read operation requires a "dummy" write operation" | verified |
+| KT35.10 | Byte 0 (and byte 128 of table 01h) is the identifier; an XFP uses 06h | TASK content; `make_image` | SKT35.1 5.2, Table 32 (p. 58) | "The XFP transceiver should use identifier 06h." | verified |
+| KT35.11 | Byte 127 is the table select byte, 01h (serial ID) after power-up or reset; table 01h is the serial ID | TASK content; `make_image` | SKT35.1 5.5 (p. 61), Figure 28 | "shall default on power-up or reset to 01h" | verified |
+| KT35.12 | CC_BASE, byte 191: the low 8 bits of the sum of bytes 128 to 190 | TASK rule 3; `make_image`, `XfpModel._load` | SKT35.1 5.36 (p. 92), Table 46 | "the low order 8 bits of the sum of the contents" | verified |
+| KT35.13 | CC_EXT, byte 223: the low 8 bits of the sum of bytes 192 to 222 | TASK rule 3; `make_image`, `XfpModel._load` | SKT35.1 5.43 (p. 97), Table 46 | "the sum of the contents of all the bytes from byte 192 to byte 222" | verified |
+| KT35.14 | Table 01h fields: vendor name 148-163, OUI 165-167, part number 168-183, revision 184-185 (ASCII, left-aligned, space padded), wavelength 186-187 (value/20 nm), max case temperature 190, serial number 196-211, date code 212-219 (YYMMDD in ASCII, then a 2-character lot code) | `make_image` (host content only; the firmware does not interpret it) | SKT35.1 Table 46 (p. 81-82), 5.28, 5.39, Table 55 | "left-aligned and padded on the right with ASCII spaces (20h)" | verified |
+| KT35.15 | Packet error checking (CRC-8) is off after power-up or reset until the host enables it; the judge never enables it, so no CRC-8 is sent | TASK; report | SKT35.1 4.5.1 (p. 46) | "will default to being disabled on power-up or reset" | verified |
+| KT35.16 | I2C: START is SDA falling while SCL is high, STOP SDA rising while SCL is high; data stable while SCL is high; MSB first; the ninth clock is the acknowledge | TASK; `Master`, `XfpModel` | SKT35.2 3.1.4, 3.1.5, 3.1.6 | "A HIGH to LOW transition on the SDA line while SCL is HIGH defines a START condition." | verified |
+| KT35.17 | tSU;DAT (data set-up before SCL rises): at least 250 ns in Standard-mode, 100 ns in Fast-mode | TASK rule 6; `T_SU_DAT` | SKT35.2 Table 11 | "tSU;DAT data set-up time 250 - 100 - 50 - ns" | verified |
+| KT35.18 | tVD;DAT and tVD;ACK (SCL low to SDA valid): at most 3.45 us Standard-mode, 0.9 us Fast-mode; the limit holds only when the device does not stretch; a stretching device must have data valid a set-up time before it releases SCL | TASK rule 6; `T_VD_DAT`, `timing_problems` | SKT35.2 Table 11, notes 3, 10, 11 | "If the clock stretches the SCL, the data must be valid by the set-up time" | verified |
+| KT35.19 | Standard-mode: fSCL at most 100 kHz, tLOW at least 4.7 us, tHIGH at least 4.0 us, tSU;STA 4.7 us, tHD;STA 4.0 us, tSU;STO 4.0 us, tBUF 4.7 us | TASK rate; `PROFILES["std"]`, `["rtl"]` | SKT35.2 Table 11 | "up to 100 kbit/s in the Standard-mode, up to 400 kbit/s in the Fast-mode" | verified |
+| KT35.20 | A target may hold SCL low after a byte to make the controller wait (clock stretching) | TASK rule 7; `Master` waits for SCL high | SKT35.2 3.1.5, 3.1.9 | "it can hold the clock line SCL LOW to force the controller into a wait state" | verified |
+| KT35.21 | Mod_DeSel: the module must ignore the bus unless the host holds Mod_DeSel low | report only (not modelled; the module is always selected) | SKT35.1 4.2 (p. 43) | "The module must not respond to or accept 2-wire serial bus instructions unless it is selected." | verified |
+| KT35.22 | `xfp` uses only `i2c`'s DATA READ items: it counts them from the start of the recording (no reset, addresses and written offsets ignored), decodes counts 0-127 as the lower page and 128-255 as table 01h only if byte 127 read 01h | TASK "how it is judged"; `messages`, report | SKT35.3 `decode`, `MAP_LOWER_MEMORY`, `MAP_HIGH_TABLE_1` | "if cmd != 'DATA READ': return" | verified (source read) |
+| KT35.23 | `xfp` raises a Python exception (so sigrok-cli fails) when a byte of 42-57 (AUX thresholds) is not 0 (`"%d" % name`), when an ASCII field holds a byte above 7Fh, or when the date code is not digits | `make_image` (host content kept clear of them); report | SKT35.3 `alarm_warnings`, `vendor`, `manuf_date` | "self.annotate(name, "%d" % name, value, cnt_idx + idx," | verified (source read) |
+| KT35.24 | `i2c` samples SDA at each SCL rising edge, finds START/STOP as SDA edges while SCL is high, and its only warning is "Unhandled address byte" | `decoded`; TASK | SKT35.4 `decode`, `handle_address_or_data` | "Wait for a START condition (S): SCL = high, SDA = falling." | verified (source read) |
+
+Nothing in TASK.md or the judge rests on an unverified fact.
+
+## Tier 2 order T36: `tca6408a` (TI TCA6408A over i2c)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT36.1 | Texas Instruments TCA6408A datasheet, SCPS192E (April 2009, revised January 2023), `fetch/tca6408a.pdf`, text `fetch/tca6408a.txt` | <https://www.ti.com/lit/ds/symlink/tca6408a.pdf> | `1c6030f7…` | fetched 2026-12-17 (plain curl, 200, application/pdf) |
+| SKT36.2 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021, `fetch/UM10204.pdf`, text `fetch/UM10204.txt`. Same bytes as the repo's FACTS S8 (`dc91f00f…`) | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f…` | fetched 2026-12-17 (plain curl, 200, application/pdf) |
+| SKT36.3 | libsigrokdecode at the pinned commit `71f4514430`: `decoders/tca6408a/pd.py`, `decoders/tca6408a/__init__.py`, `decoders/i2c/pd.py` (the cache `~/.cache/keyer-sigrok/71f4514/`, fetched by `scripts/sigrok_decoders.sh`; repo FACTS S71) | <https://github.com/sigrokproject/libsigrokdecode> | `1d4f5045…` (tca6408a/pd.py), `7cf43140…` (`__init__.py`), `b6899137…` (i2c/pd.py, as S71) | read 2026-12-17 from the pinned copy |
+
+The tca6408a decoder names no reference document of its own (its
+docstring names only the TI part), and the i2c decoder names none, so
+nothing else was fetched.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT36.1 | START is SDA falling while SCL is high; STOP is SDA rising while SCL is high | TASK.md "I2C"; judge `timing_problems`, `Tca6408a`, `controller_edges` | SKT36.2 3.1.4 | "A HIGH to LOW transition on the SDA line while SCL is HIGH defines a START" | verified |
+| KT36.2 | SDA is stable while SCL is high and changes only while SCL is low | TASK.md "I2C"; judge `timing_problems` | SKT36.2 3.1.3 | "can only change when the clock signal on the SCL line is LOW" | verified |
+| KT36.3 | Standard-mode carries up to 100 kbit/s; the TCA6408A supports 100 kHz and 400 kHz | TASK.md "Bus"; judge `BUS_HZ` | SKT36.2 3.1.1; SKT36.1 section 3 | "up to 100 kbit/s in the Standard-mode"; "supports both 100-kHz (Standard-mode) and 400-kHz (Fast-mode)" | verified |
+| KT36.4 | Standard-mode fSCL is 0 to 100 kHz | TASK.md "Timing"; judge `T_PERIOD` | SKT36.2 Table 11; SKT36.1 6.6 | "fSCL SCL clock frequency 0 100" | verified |
+| KT36.5 | Standard-mode tLOW at least 4.7 us, tHIGH at least 4.0 us | TASK.md "Timing"; judge `T_LOW`, `T_HIGH` | SKT36.2 Table 11; SKT36.1 6.6 (tscl 4.7, tsch 4) | "tLOW LOW period of the SCL clock 4.7"; "tHIGH HIGH period of the SCL clock 4.0" | verified |
+| KT36.6 | Standard-mode tHD;STA at least 4.0 us, tSU;STA (repeated START) at least 4.7 us | TASK.md "Timing"; judge `T_HD_STA`, `T_SU_STA` | SKT36.2 Table 11; SKT36.1 6.6 | "tHD;STA hold time (repeated) START ... 4.0"; "tSU;STA set-up time for a repeated ... 4.7" | verified |
+| KT36.7 | Standard-mode tSU;STO at least 4.0 us, tBUF (STOP to START) at least 4.7 us | TASK.md "Timing"; judge `T_SU_STO`, `T_BUF` | SKT36.2 Table 11; SKT36.1 6.6 | "tSU;STO set-up time for STOP condition 4.0"; "tBUF bus free time between a STOP 4.7" | verified |
+| KT36.8 | Standard-mode tSU;DAT at least 250 ns; tHD;DAT at least 0 for I2C-bus devices | TASK.md "Timing"; judge `T_SU_DAT`, `timing_problems` | SKT36.2 Table 11; SKT36.1 6.6 (tsds 250, tsdh 0) | "tSU;DAT data set-up time 250" | verified |
+| KT36.9 | A byte is eight bits, most significant bit first, each followed by an acknowledge bit | TASK.md "I2C"; judge `controller_edges`, `Tca6408a` | SKT36.2 3.1.5 | "Data is transferred with the Most Significant Bit (MSB) first" | verified |
+| KT36.10 | ACK: the transmitter releases SDA on the ninth clock and the receiver pulls it low; SDA high is NACK | TASK.md "I2C"; judge `Tca6408a`, `expected` | SKT36.2 3.1.6 | "When SDA remains HIGH during this ninth clock pulse, this is defined as the Not" | verified |
+| KT36.11 | A controller-receiver NACKs the last byte it reads, before STOP or a repeated START | TASK.md "Host interface"; judge `expected` ("NACK") | SKT36.2 3.1.6 item 5, 3.1.10; SKT36.1 8.5.2.2 | "A controller-receiver must signal the end of the transfer to the target transmitter." | verified |
+| KT36.12 | After START: a 7-bit address then the R/W bit, 0 write, 1 read | TASK.md "I2C"; judge `controller_edges`, `Tca6408a` | SKT36.2 3.1.10 | "a ‘zero’ indicates a transmission (WRITE), a ‘one’ indicates a request" | verified |
+| KT36.13 | Bus lines are open drain (wired-AND) with pull-ups; both lines are high when the bus is free | TASK.md "Pins and bus"; judge `Tca6408a` (drive-high check), `timing_problems` (idle at reset and end) | SKT36.2 3.1.1 | "When the bus is free, both lines are HIGH."; "must have an open-drain or open-collector" | verified. The same section allows a push-pull SCL for a single controller with no clock-stretching device; the sheet still asks for open drain on both lines |
+| KT36.14 | A register read is a write of the register number, a repeated START, the address with R/W = 1, the data byte, NACK, STOP | TASK.md "Host interface"; judge `expected`, `controller_edges` | SKT36.1 8.5.2.2, Figure 8-7; SKT36.2 3.1.10 (combined format) | "the controller will send a START condition again, followed by the target address" | verified |
+| KT36.15 | The TCA6408A's address is 010000 then the ADDR pin: 0x20 with ADDR low, 0x21 with ADDR high | TASK.md (intro, "Host interface"); judge `EXT`, `Tca6408a` | SKT36.1 8.6.1, Table 8-3 | "32 (decimal), 20 (hexadecimal)"; "33 (decimal), 21 (hexadecimal)" | verified |
+| KT36.16 | Command byte 00 Input Port (read), 01 Output Port, 02 Polarity Inversion, 03 Configuration; power-up defaults xx, FF, 00, FF | TASK.md "TCA6408A registers"; judge `Regs` | SKT36.1 8.6.2, Table 8-4 | "03 Configuration Read/write byte 1111 1111" | verified |
+| KT36.17 | The command byte is sent only in a write transmission; a read starts with a write of it | TASK.md "Host interface"; judge `expected` | SKT36.1 8.6.2, 8.6.3 | "The command byte is sent only during a write transmission." | verified |
+| KT36.18 | The Input Port reads the pin levels whether a pin is input or output; writes to it have no effect | TASK.md "TCA6408A registers"; judge `Regs.read` | SKT36.1 8.6.3 | "reflects the incoming logic levels of the pins, regardless of whether the pin" | verified |
+| KT36.19 | Polarity inversion applies to pins configured as inputs; Configuration bit 1 = input, 0 = output | judge `Regs.read` (the model's input port) | SKT36.1 8.6.3 | "allows polarity inversion of pins defined as inputs by the Configuration Register" | verified |
+| KT36.20 | The TCA6408A's SDA output (data and ACK) is valid at most 1 us after SCL falls | judge `RESP_NS` (the model answers 300 ns after SCL falls); TASK.md "Timing" | SKT36.1 6.6 (tvd(data), tvd(ack)) | "Valid data time, SCL low to SDA output valid ... 1" | verified |
+| KT36.21 | The TCA6408A does not stretch the clock | TASK.md "Pins and bus"; judge `Tca6408a` (never holds SCL) | none: SKT36.1 has no statement either way (searched for "stretch") | none | unverified: inferred from the datasheet's silence; the sheet says so |
+| KT36.22 | sigrok's `tca6408a` warns on a write or read address other than 0x20 or 0x21 after a START; it names a register only from the first data byte written after the address; it shows a read only after a command byte and a repeated START (a STOP between them, or a read with no command byte, shows nothing); a command byte above 3 makes the decoder raise an exception | TASK.md "Host interface", "How you are judged"; judge `decoded`, `expected` | SKT36.3 `tca6408a/pd.py` (`check_correct_chip`, `decode`, `handle_reg_0x%02x`) | "if addr not in (0x20, 0x21):"; "# If we see a Repeated Start here, the master wants to read." | verified (read in the pinned file, and on the judge's waveforms) |
+| KT36.23 | sigrok's `i2c` texts: Start, Start repeat, Stop, ACK, NACK, "Address write: 20", "Address read: 20", Write, Read, "Data write: XX", "Data read: XX"; the address shown shifted (7 bits) by default | judge `expected`, `decoded` | SKT36.3 `i2c/pd.py` (`proto`, option `address_format` default `shifted`) | "'ADDRESS WRITE': [7, 'Address write: {b:02X}'" | verified |
+
+## Tier 2 order T37: `usb_packet` (USB low-speed packets over usb_signalling)
+
+All fetched 2026-12-17 with plain `curl` (no terms page, no account, no
+changed headers) into `fetch/`. The zip was unpacked in its own directory
+(`fetch/usb_20_x/`); `usb_20.pdf` was read through `pdftotext -layout`.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT37.1 | Universal Serial Bus Specification, Revision 2.0 (`usb_20.pdf`, inside the USB-IF's zip) | https://www.usb.org/sites/default/files/usb_20_20250603.zip | zip `5fe9c53c04033818`, pdf `d39698a33486c399` | fetched 2026-12-17 |
+| SKT37.2 | USB-IF white paper "Cyclic Redundancy Checks in USB" (`crcdes.pdf`) | https://www.usb.org/sites/default/files/crcdes.pdf | `e96f54d75c273121` | fetched 2026-12-17 |
+| SKT37.3 | sigrok `usb_signalling` decoder at the pinned commit 71f4514 (`pd.py`) | `~/.cache/keyer-sigrok/71f4514/usb_signalling/pd.py` (scripts/sigrok_decoders.sh) | `cbc8f741c57644eb` | read 2026-12-17 |
+| SKT37.4 | sigrok `usb_packet` decoder at the pinned commit 71f4514 (`pd.py`) | `~/.cache/keyer-sigrok/71f4514/usb_packet/pd.py` | `308303361b7f4d69` | read 2026-12-17 |
+
+The decoders' own references are Wikipedia (not a primary source, not
+used) and `http://www.usb.org/developers/docs/`, whose current form is
+SKT37.1. The hashes of SKT37.1 and SKT37.2 equal those of the repository's
+FACTS S1 and S2.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT37.1 | Low-speed rate 1.5 Mbit/s, a function transmits within +-1.5% | TASK rate; judge `BIT_HZ`, `RATE_TOL` | SKT37.1 7.1.11, Table 7-10 `TLDRATE` | "(TLDRATE) is 1.50 Mb/s ±1.5% (15,000 ppm)" | verified |
+| KT37.2 | Low speed: J is differential 0 (D- high, D+ low), K is differential 1 (D+ high, D- low), SE0 both low | TASK pins; judge `LEVELS`, `sym_of` | SKT37.1 Table 7-2 | "Data J state: Low-speed Differential “0”"; "D- > VOH (min) and D+ < VOL (max)" | verified |
+| KT37.3 | A low-speed function has its pull-up on D-; the host's port pulls down (15 k); idle is D- high, D+ low | TASK pins; judge `PULLUPS`, `Bus` idle level | SKT37.1 7.1.5.1, Table 7-2 (Idle state) | "Low-speed devices are terminated ... with the pull-up resistor on the D- line" | verified |
+| KT37.4 | SYNC is KJKJKJKK (the byte 0x80 sent LSb first, NRZI from J) | TASK framing; judge `token_bits`, `data_bits` | SKT37.1 7.1.10, 8.2 | "3 KJ pairs followed by 2 K’s for a total of eight symbols" | verified |
+| KT37.5 | NRZI: a 1 is no change, a 0 is a change | TASK framing; judge `symbols`, `runs_to_bits` | SKT37.1 7.1.8 | "a “1” is represented by no change in level and a “0”" | verified |
+| KT37.6 | Bit stuffing: a 0 after six 1s, the SYNC's last 1 counted, also directly before the EOP | TASK framing; judge `symbols`, `runs_to_bits` | SKT37.1 7.1.9 | "A zero is inserted after every six consecutive ones"; "counted as the first one" | verified |
+| KT37.7 | EOP: SE0 for about two bit times, then J for one bit time | TASK framing; judge `symbols` | SKT37.1 Table 7-2 | "SE0 for approximately 2 bit times followed by a J for 1 bit time" | verified |
+| KT37.8 | Seven 1s in a row are a bit stuffing error; the packet is ignored | TASK (receive); judge `runs_to_bits` | SKT37.1 7.1.9.1 | "seven consecutive ones anywhere in the packet, then a bit stuffing error" | verified |
+| KT37.9 | Low-speed source jitter: +-25 ns between consecutive transitions, +-10 ns for paired ones, around N bit times | TASK timing; judge `JIT_NEXT_NS`, `JIT_PAIR_NS` | SKT37.1 7.1.13.1.1 | "within ±25 ns and within ±10 ns for any set of paired" | verified |
+| KT37.10 | Differential-to-SE0 transition of a low-speed function's EOP: -40 to +100 ns off the bit grid (`TLDEOP`) | TASK timing; judge `DEOP_NS` | SKT37.1 Table 7-10 | "Upstream facing port source TLDEOP ... -40 100 ns" | verified |
+| KT37.11 | A low-speed transmitter's EOP SE0 is 1.25 to 1.50 us wide | TASK timing; judge `SE0_NS` | SKT37.1 7.1.13.2.1, Table 7-10 `TLEOPT` | "the transmitter’s SE0 for EOP width must be between 1.25 µs and 1.50 µs" | verified |
+| KT37.12 | Inter-packet delay runs from the EOP's SE0-to-J to the next J-to-K; a function answers after at least 2 and at most 6.5 bit times (7.5 with a captive cable, measured at the plug); the host leaves at least 2 bit times of J and answers within 7.5 | TASK timing; judge `TURN_BITS`, `ACK_DELAY`, `HOST_GAP` | SKT37.1 7.1.18.1 | "A device must provide at least two bit times of inter-packet delay"; "(TRSPIPD1) cable is 6.5 bit times" | verified. The judge holds the function to 6.5 at its own pins (the cable-free figure) |
+| KT37.13 | A party expecting a response times out after 16 to 18 bit times; the host waits at least 18 | TASK host; judge `HOST_TIMEOUT` | SKT37.1 7.1.19.1 | "will not time out before 16 bit times but will timeout before 18" | verified |
+| KT37.14 | Bits are sent least significant bit first | TASK framing; judge `bits_of` | SKT37.1 8.1 | "Bits are sent out onto the bus least-significant bit (LSb) first" | verified |
+| KT37.15 | PID: a 4-bit type then its one's complement; OUT 0001B, IN 1001B, DATA0 0011B, DATA1 1011B, ACK 0010B, NAK 1010B (bytes E1, 69, C3, 4B, D2, 5A) | TASK packets; judge `PID` | SKT37.1 8.3.1, Table 8-1 | "The PID check field is generated by performing a one’s complement" | verified (byte values computed from the table) |
+| KT37.16 | Token: PID, ADDR (7 bits), ENDP (4 bits), CRC5; a function decodes both fields and ignores a token that does not match; an IN-only endpoint ignores OUT | TASK packets; judge `token_bits`, distractor traffic | SKT37.1 8.3.2, 8.4.1 Figure 8-5, 8.3.1 | "a mismatch on either field must cause the token to be ignored"; "an IN-only endpoint must ignore an OUT token" | verified |
+| KT37.17 | CRC5 covers ADDR and ENDP: x^5 + x^2 + 1, register seeded with ones, the result inverted | TASK packets; judge `crc5` | SKT37.1 8.3.5, 8.3.5.1 | "seeded with an all-ones pattern"; "the CRC in the generator is inverted" | verified |
+| KT37.18 | CRC16 covers the data field only: x^16 + x^15 + x^2 + 1, seeded with ones, inverted | TASK packets; judge `crc16` | SKT37.1 8.3.5.2, 8.4.4 | "1000000000000101B"; "computed over only the data field in the packet" | verified |
+| KT37.19 | Worked CRC examples (setup addr 15 endp e: 10111; in addr 70 endp 4: 01110; data0 00 01 02 03: 1111011101011110; data1 23 45 67 89: 0111000000111000), bits in the order sent | judge `test_usb_packet_selfcheck_crc` | SKT37.2 "Examples of CRC computation" | "setup addr 15 endp e"; "data1 23 45 67 89" | verified (the judge's functions reproduce all four) |
+| KT37.20 | A low-speed data payload is at most 8 bytes | TASK messages (1 to 8 bytes) | SKT37.1 8.4.4 | "The maximum data payload size allowed for low-speed devices is 8 bytes." | verified |
+| KT37.21 | A function answers an IN: no response to a corrupted token, NAK when it has no data, else a data packet; the host ACKs good data and stays silent on corrupted data | TASK role; judge `Host`, `transcript_problems` | SKT37.1 8.4.6.1 Table 8-4, 8.4.6.2 Table 8-5 | "Return no response"; "Issue NAK handshake"; "Discard data, return no response" | verified |
+| KT37.22 | The transmitter toggles DATA0/DATA1 only on a valid ACK; without one it resends the identical packet with the same PID | TASK toggle rule; judge `transcript_problems` | SKT37.1 8.6, 8.6.3, 8.6.4 | "Transmitter sequence bits toggle only when the data transmitter receives a valid ACK" | verified |
+| KT37.23 | An interrupt endpoint may use the alternating toggle with retry (the judge requires it); configuring sets the toggle to DATA0 | TASK toggle rule (first packet DATA0) | SKT37.1 5.7.5, 9.1.1.5 | "either alternating data toggle bits"; "setting the data toggle ... to the value DATA0" | verified |
+| KT37.24 | usb_signalling, low-speed option: (D+, D-) = (1, 0) is K, (0, 1) is J; SOP is J to K; samples at mid-bit from 1.5 Mbit/s and nudges its clock on transitions; SE0 then J ends a packet; an SE0 of over 2.5 us is annotated Reset, over 1.2 us outside a packet Keep-alive | TASK (decoder); judge `STACK`, `SIG_OK` | SKT37.3 `symbols`, `bitrates`, `get_bit`, `get_eop`, `handle_idle` | `'low-speed': { ... (1, 0): 'K', (0, 1): 'J'` | verified (read; the ±1.5% rate with 8 bytes of FF, 00 and 7F FE decoded cleanly in the judge writer's own trial) |
+| KT37.25 | usb_packet: SYNC must read 00000001; packet texts "IN ADDR a EP e", "DATA0 [ 12 34 ]", "ACK", "NAK"; field errors "CRC5 ERROR", "CRC16 ERROR", "SYNC ERROR" | judge `sigrok_packets`, `transcript_problems` | SKT37.4 `handle_packet` | `if sync != '00000001':` | verified (read) |
+
+## Tier 2 order T38: `cfp` (CFP module management over mdio)
+
+All fetched with plain curl on 2026-12-17 into `fetch/` (no account, no
+terms, no header changes). www.cfp-msa.org now serves an unrelated blog
+(SKT38.6); the MSA's own documents were taken from the Internet Archive's
+unmodified (`id_`) copies of their original URLs. The Archive's CDX index
+was offline; the documents page (SKT38.3) gave the URLs.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT38.1 | CFP MSA Management Interface Specification, Version 2.4 r06b, June 8 2015 | https://web.archive.org/web/20161230230740id_/http://www.cfp-msa.org/Documents/CFP_MSA_MIS_V2p4r06b.pdf | db3ba0e04b6a111c | fetched 2026-12-17 |
+| SKT38.2 | CFP MSA Hardware Specification, Revision 1.4 | https://web.archive.org/web/20180424202820id_/http://www.cfp-msa.org/Documents/CFP-MSA-HW-Spec-rev1-40.pdf | 98ec15a1cc5ac9d0 | fetched 2026-12-17 |
+| SKT38.3 | CFP MSA documents page (archived 2016-12-22), the index of SKT38.1 and SKT38.2 | https://web.archive.org/web/20161222053905id_/http://www.cfp-msa.org/documents.html | c6076b0e52e22f21 | fetched 2026-12-17 |
+| SKT38.4 | Microchip LAN8742A/LAN8742Ai datasheet DS00001989A (restates IEEE 802.3 Clause 22 MDIO frame and timing) | https://ww1.microchip.com/downloads/en/DeviceDoc/DS_LAN8742_00001989A.pdf | 6bba9e47b1297f53 | fetched 2026-12-17 |
+| SKT38.5 | TI DP83867IR/CR datasheet SNLS484J (MDIO turnaround and pull-up) | https://www.ti.com/lit/ds/symlink/dp83867ir.pdf | f990ea98eb8339ba | fetched 2026-12-17 |
+| SKT38.6 | www.cfp-msa.org home page today (not the MSA any more; no fact used) | https://www.cfp-msa.org/ | f15059ad45753e39 | fetched 2026-12-17 |
+| SKT38.7 | sigrok decoders `cfp/pd.py` and `mdio/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/{cfp,mdio}/pd.py | cfp ecc56a1241d57e13, mdio 16fafb149aec94be | read 2026-12-17 |
+
+IEEE 802.3 itself (Clause 45 and 22.2.4/22.3.4) was not fetched: it needs
+an IEEE account. Facts from it are taken from the restatements above or
+marked unverified.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT38.1 | The CFP management interface is MDIO with IEEE 802.3 Clause 45 frames. | TASK role, frame | SKT38.1 2.4 | "uses the communication data frame structure defined in IEEE 802.3 Clause 45" | verified |
+| KT38.2 | A frame is 64 bits: a 32-bit preamble of ones, then the command body. | TASK frame; judge `frame_bits` | SKT38.1 2.4; SKT38.4 Fig. 3-5 ("32 1's") | "The total bit length of each frame is 64, consisting of 32 bits preamble" | verified |
+| KT38.3 | Body fields in order: ST (2), OP (2), port address (5), device address (5), TA (2), 16-bit address/data. ST is 00. | TASK frame; judge `frame_bits` | SKT38.1 Fig. 2 | "32-bit Preamble ST OP PHYADR DEVADD TA 16-bit ADDRESS/DATA" | verified |
+| KT38.4 | OP: 00 address, 01 write, 11 read, 10 post-read-increment-address (a read). | TASK frame, outbox; judge OP_* | SKT38.1 Fig. 2 | "11 Read ... 10 Post Read Inc Add" | verified |
+| KT38.5 | Address and data fields are sent most significant bit first (D15 first). | TASK frame | SKT38.4 Fig. 3-5 (Clause 22 frame) | "A4 A3 A2 A1 A0 R4 R3 R2 R1 R0 ... D15 D14 ... D1 D0" | verified for Clause 22; for Clause 45 the decoder (SKT38.7) reads MSB first |
+| KT38.6 | MDC is driven by the host; MDIO is bidirectional, driven by host or module by direction. | TASK role | SKT38.1 2.1; SKT38.2 2.5 | "MDC is the MDIO Clock line driven by the Host" | verified |
+| KT38.7 | CFP MDC rate: up to 4 MHz, down to 100 kHz. | TASK rate; judge F_MDC, F_MDC_SHORT | SKT38.1 2.2 a; SKT38.2 2.6.3 | "up to 4 MHz while maintaining the downward compatibility to 100 kHz" | verified |
+| KT38.8 | Reads and writes both happen on the rising edge of MDC. | TASK sampling | SKT38.1 2.2 b; SKT38.4 3.5 | "Both read and write activities occurring on the rising edge of the MDC clock only." | verified |
+| KT38.9 | A CFP module supports MDIO device address 1 only. | TASK DEVAD rule; judge DEVAD | SKT38.1 2.2 c | "Supports MDIO Device Address 1 only, among 32 available addresses." | verified |
+| KT38.10 | The port address comes from 5 hardware pins PRTADR4..0 set by the host and must match the frame's port address. | TASK inbox byte 0 (replaces the pins) | SKT38.2 2.6.4, Table 2-4 | "driven by host to set the module Physical Port Address" | verified |
+| KT38.11 | The module's MDIO input needs at least 10 ns setup and hold around the MDC rising edge. | TASK host timing (the judge gives far more) | SKT38.2 2.6.3; SKT38.4 Table 5-15 | "shall support a minimal 10 ns setup and hold time" | verified |
+| KT38.12 | Data from the PHY/module is valid at most 300 ns after the MDC rising edge, and does not change before it (0 ns min). | TASK timing rule; judge T_VAL_NS, `timing_problems` | SKT38.4 Table 5-15 (IEEE 802.3 22.3.4 restated) | "MDIO (read from PHY) output valid from rising edge of MDC ... 300" | verified for Clause 22; the same limit for Clause 45 modules is unverified (SKT38.2 Fig. 2-5 names t_delay without a value) |
+| KT38.13 | MDC is aperiodic: period at least 400 ns, high and low at least 160 ns, no maximum. | TASK host timing | SKT38.4 3.5, Table 5-15 | "There is no maximum time between edges." | verified for Clause 22 |
+| KT38.14 | Read turnaround: nobody drives the first TA bit; the addressed device drives 0 in the second, then the data. Writes (and address frames) carry TA = 10 from the host. | TASK read window; judge `timing_problems` window | SKT38.5 7.4.2 | "drives the MDIO with a zero for the second bit of turnaround" | verified for Clause 22; Clause 45 the same is unverified (the mdio decoder checks exactly this) |
+| KT38.15 | MDIO has a pull-up that holds it high when idle and in turnaround. | TASK pins (open drain, pull-up) | SKT38.5 7.4.2; SKT38.2 Fig. 2-8 | "during IDLE and turnaround, pulls MDIO high" | verified |
+| KT38.16 | CFP register map: 8000-807F CFP NVR 1, 8080-80FF NVR 2, 8100-817F NVR 3, 8180-81FF NVR 4, 8400-84FF vendor NVR 1/2, 8800-88FF user NVR 1/2, 9000-9FFF vendor private, A000-A07F module VR 1, A080-A0FF MLG VR 1. | TASK what cfp shows; judge `script` | SKT38.1 Table 2 | "8000 807F RO 128 8 CFP NVR 1. Basic ID registers." | verified |
+| KT38.17 | Register 8000h is the module identifier: 0Eh CFP, 11h CFP2, 12h CFP4, 15h-FFh reserved. | TASK; judge `script` | SKT38.1 Table 23 | "8000 1 RO 7~0 Module Identifier" | verified |
+| KT38.18 | NVR registers carry data in the low 8 bits; the upper 8 bits are reserved (read as 0, 3.5). | judge `script` (NVR words < 0x100) | SKT38.1 3.2, 3.5 | "lower 8-bit of space filled with data" | verified |
+| KT38.19 | An address frame loads the MMD's address register; read and write frames use it; post-read-increment increments it after the read. | TASK (the module need not track it); judge `expected_decode` | none fetched (IEEE 802.3 45.3); SKT38.1 only names the OP; SKT38.7 implements it with one register for the whole bus | - | unverified |
+| KT38.20 | sigrok `mdio` samples MDIO at every MDC rising edge, needs at least 32 preamble ones (fewer is "SHORT PREAMBLE"), flags a TA error if TA bit 2 is not 0 (and TA bit 1 not 1 for address/write), and reports a read only for OP 1x. `cfp` annotates reads only. | TASK decoder; judge `decoded` | SKT38.7 | "if self.preamble_len < 32:" | verified (code read) |
+
+## Tier 2 order T40: `ad79x0` (Analog Devices AD7920 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT40.1 | Analog Devices, AD7910/AD7920 data sheet, Rev. C (24 pages; the PDF file has 38) | https://www.analog.com/media/en/technical-documentation/data-sheets/ad7910_7920.pdf, fetched as the Internet Archive's unmodified copy https://web.archive.org/web/20250805095513id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ad7910_7920.pdf (plain curl to analog.com: HTTP/2 stream reset, no response) | 4eeb9e00f319b30f | fetched 2026-12-17, `fetch/ad7910_7920.pdf` |
+| SKT40.2 | sigrok decoder `ad79x0`, pinned commit 71f4514, `ad79x0/pd.py` | ~/.cache/keyer-sigrok/71f4514/ad79x0/pd.py | b088c9555ebfe357 | read 2026-12-17 (the pinned copy) |
+| SKT40.3 | sigrok decoder `spi`, pinned commit 71f4514, `spi/pd.py` | ~/.cache/keyer-sigrok/71f4514/spi/pd.py | ef9cac5098404dc1 | read 2026-12-17 (the pinned copy) |
+
+The decoder names only the AD7910 and AD7920 (its `desc` and `__init__.py`), so the
+AD7911/21 and AD7912/22 data sheets were not fetched. The decoder has no other
+reference.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT40.1 | The AD7920's SDATA stream is four leading zeros, then the 12-bit result, MSB first | TASK.md (frame), judge `model_edges`, `inbox_bytes` | SKT40.1 p. 9, pin table | "four leading zeros followed by the 12 bits of conversion data" | verified |
+| KT40.2 | VDD is 2.35 V to 5.25 V | judge `VREF` (4.095 V) | SKT40.1 p. 1 | "Specified for VDD of 2.35 V to 5.25 V" | verified |
+| KT40.3 | The reference is VDD; the input range is 0 to VDD | judge `VREF`, TASK.md | SKT40.1 p. 1 | "The reference for the part is taken internally from VDD." | verified |
+| KT40.4 | AD7920: 1 LSB = VDD/4096 (the decoder divides by 4095 instead, KT40.16) | report.md (doubts) | SKT40.1 p. 14, transfer function figure | "1LSB = VDD/4096 (AD7920)" | verified |
+| KT40.5 | fSCLK 10 kHz min (the lowest at which specifications are guaranteed) to 5 MHz max | TASK.md (SCLK 1 MHz and 20 kHz), judge `SCLK_HZ`, `SLOW_SCLK_HZ` | SKT40.1 p. 6, Table 3 and note 3 | "Minimum fSCLK at which specifications are guaranteed." | verified |
+| KT40.6 | Bits are clocked out on SCLK falling edges; CS falling clocks out the first leading zero | TASK.md, judge `timing_faults` (edges 4 to 16 move SDATA) | SKT40.1 p. 9 and p. 19 | "The bits are clocked out on the falling edge of the SCLK input." | verified |
+| KT40.7 | t7, SCLK falling edge to data valid hold time: at least 10 ns (VDD <= 3.3 V), 9.5 ns, 7 ns (VDD > 3.6 V) | TASK.md, judge `DATA_MIN_NS` = 7 ns (VDD 4.095 V) | SKT40.1 p. 6, Table 3 | "SCLK to data valid hold time" | verified |
+| KT40.8 | t4, data access time after SCLK falling edge: at most 40 ns | TASK.md (why the judge allows 250 ns instead) | SKT40.1 p. 6, Table 3 | "Data access time after SCLK falling edge" (40 ns max) | verified |
+| KT40.9 | With a slow SCLK the master may read on rising edges; if CS falls with SCLK low, the first zero is read on the first rising edge | TASK.md (SPI mode 0), judge `STACK` | SKT40.1 p. 19 | "it is possible to read in data on each SCLK rising edge" | verified |
+| KT40.10 | 16 SCLKs complete an AD7920 conversion; SDATA returns to three-state on the 16th falling edge (t8 at most 36 ns) | TASK.md (SDATA back to 0), judge `timing_faults` | SKT40.1 p. 19 and Table 3 | "On the 16th SCLK falling edge, the SDATA line goes back into three-state." | verified |
+| KT40.11 | CS falling takes SDATA out of three-state | TASK.md (SDATA 0 while CS high stands in for three-state) | SKT40.1 p. 19 | "takes the bus out of three-state" | verified |
+| KT40.12 | Normal mode needs CS low until at least the 10th SCLK falling edge; CS high between the 2nd and 10th powers the part down | TASK.md (the master never does), report.md | SKT40.1 p. 16 | "CS must remain low until at least 10 SCLK falling edges have elapsed" | verified |
+| KT40.13 | t1 CS pulse width >= 10 ns, t2 CS to SCLK setup >= 10 ns, tQUIET >= 50 ns | judge `master_events` (T/2, 3 T) | SKT40.1 p. 6, Table 3 | "CS to SCLK setup time" (10 ns min) | verified |
+| KT40.14 | Throughput at most 250 kSPS | judge (50 kSPS at 1 MHz, 1 kSPS at 20 kHz) | SKT40.1 p. 1 | "Throughput rate: 250 kSPS" | verified |
+| KT40.15 | AD7910: four leading zeros, 10 bits, two trailing zeros | report.md (why Keyer plays the AD7920) | SKT40.1 p. 9 | "followed by the 10 bits of conversion data followed by two trailing zeros" | verified |
+| KT40.16 | ad79x0 has one option, `vref` (default 1.5 V), and no chip option; it shows data / 4095 * vref as '%.6fV', where data is every MISO bit of the CS-low time, MSB first | TASK.md, judge `volts`, `STACK` | SKT40.2 | "vin = (self.data / ((2**12) - 1)) * self.options['vref']" | verified (pinned code) |
+| KT40.17 | ad79x0 counts bits by time: (CS rise - first sampled bit) // (width of the last bit). 16 gives "Complete conversion", 10 to 15 "Incomplete", under 10 "Power Down Mode"; a result of 0xFFF gives "Power Up Mode" and "Invalid data" | TASK.md (no code 4095; the master's CS timing), judge `master_events`, `PROBLEM` | SKT40.2 | "nb_bits = (ss - self.ss) // self.samples_bit" | verified (pinned code) |
+| KT40.18 | spi mode 0 (cpol 0, cpha 0) samples on the rising clock edge; CS changes reset the word | judge `STACK` | SKT40.3 | "if mode == 0 and clk == 0:   # Sample on rising clock edge" | verified (pinned code) |
+
+Nothing used is unverified.
+
+## Tier 2 order T39: `pjon` (PJON packets over pjon_link, PJDL mode 1)
+
+All PJON documents were fetched with plain curl on 2026-12-17 from
+raw.githubusercontent.com at gioblu/PJON commit
+309a7fdbd2dd1b0ffac6b56cd7efb75eb7b5fad4 (the head of master that day), into
+`fetch/` (each file has a `.url` beside it). The pinned decoders were read
+from the local cache of the pinned sigrok commit 71f4514.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT39.1 | PJON protocol specification v3.2 (the version the pinned `pjon` decoder cites) | https://raw.githubusercontent.com/gioblu/PJON/309a7fdbd2dd1b0ffac6b56cd7efb75eb7b5fad4/specification/obsolete/PJON-protocol-specification-v3.2.md | e8fa8eca00e7ae0b | fetched 2026-12-17 |
+| SKT39.2 | PJON protocol specification v4.0 (current) | https://raw.githubusercontent.com/gioblu/PJON/309a7fdbd2dd1b0ffac6b56cd7efb75eb7b5fad4/specification/PJON-protocol-specification-v4.0.md | fa5c427ce1c8121e | fetched 2026-12-17 |
+| SKT39.3 | PJDL specification v4.1 (the version the pinned `pjdl` decoder cites) | https://raw.githubusercontent.com/gioblu/PJON/309a7fdbd2dd1b0ffac6b56cd7efb75eb7b5fad4/src/strategies/SoftwareBitBang/specification/obsolete/PJDL-specification-v4.1.md | 8b45d392151f1e4a | fetched 2026-12-17 |
+| SKT39.4 | PJDL specification v5.0 (current) | https://raw.githubusercontent.com/gioblu/PJON/309a7fdbd2dd1b0ffac6b56cd7efb75eb7b5fad4/src/strategies/SoftwareBitBang/specification/PJDL-specification-v5.0.md | 0eaa9b302f7d57e8 | fetched 2026-12-17 |
+| SKT39.5 | PJON acknowledge specification v2.0 | https://raw.githubusercontent.com/gioblu/PJON/309a7fdbd2dd1b0ffac6b56cd7efb75eb7b5fad4/specification/obsolete/PJON-protocol-acknowledge-specification-v2.0.md | a14497f8e0ebdb13 | fetched 2026-12-17 |
+| SKT39.6 | sigrok decoder `pjdl` (the `pjon_link` producer), pd.py at the pinned commit | ~/.cache/keyer-sigrok/71f4514/pjdl/pd.py | ec680cb78e622138 | read 2026-12-17 (pinned copy) |
+| SKT39.7 | sigrok decoder `pjon`, pd.py at the pinned commit | ~/.cache/keyer-sigrok/71f4514/pjon/pd.py | de3da572903f3c1d | read 2026-12-17 (pinned copy) |
+
+The decoders name PJDL v4.1 and PJON v3.2 (pjdl pd.py line 21, pjon pd.py
+line 21); both documents are now under `obsolete/` in the PJON repository,
+and v5.0 / v4.0 replace them.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT39.1 | A PJDL byte is a sync pad (a high pad bit, then a low data bit) and 8 data bits, LSB first; high is 1. | TASK line format; judge `_byte_segs`, `read_byte` | SKT39.3, SKT39.4 | "The following 8 data bits contain information in LSB-first (least significant bit first) order." | verified |
+| KT39.2 | Mode 1: data bit 44 us, pad bit 116 us (v4.1). Mode 1 is the decoder's default. | TASK rate; judge `DATA_US`, `PAD_US` | SKT39.3, SKT39.6 | "\| 1    \| 44                \| 116                  \| 2.636" | verified |
+| KT39.3 | v5.0 mode 1: pad 110 us, data 44 us; exclusive tolerances pad -5/+17 us, data bit nonet -5/+17 us, keep-busy bit -5/+10 us. 116 us is inside the v5.0 pad window, so one pad length serves both versions. | TASK tolerances; judge `PAD_WIN`, `NONET_TOL`, `EDGE_WIN` | SKT39.4 | "\| 1    \| -11000us +0us  \| -5us +17us  \| -5us +17us     \| -5µs +10µs" | verified |
+| KT39.4 | A receiver synchronises to the pad's falling edge; a frame starts with 3 consecutive sync pads, then the data bytes. A sync pad may follow a 0 of up to the nonet's positive tolerance. | TASK framing; judge `read_frame` | SKT39.4 | "2. Synchronize with its falling edge" | verified |
+| KT39.5 | The bus has a suggested 8 kOhm to 5 MOhm pull-down: the idle line is low. | TASK pins; judge `PULLDOWN`, `Receiver` | SKT39.3, SKT39.4 | "It is suggested to add 8kΩ-5MΩ pull-down resistor" | verified |
+| KT39.6 | Before a frame the medium must be low for one byte (512 us in mode 1) plus the latency and a random time. The sheet asks 1000 to 1500 us (its own choice inside that rule). | TASK idle; judge `IDLE_US` | SKT39.4 | "if low for a duration of one byte plus the latency and a small random time" | verified (the 1000 to 1500 us window is the sheet's choice) |
+| KT39.7 | v5.0 adds a frame preamble; its tolerance -11000/+0 us allows none, and v4.1 (the decoder's version) has none. No preamble is sent. | TASK framing | SKT39.4, SKT39.3 | "\| 1    \| -11000us +0us" | verified (reading of the tolerance table) |
+| KT39.8 | Synchronous response: the sender repeats a high 1/4 data bit (11 us in mode 1) and listens for up to twice the maximum expected latency; the receiver synchronises to the last high bit's falling edge and prepends an extra sync pad. | TASK ACK procedure; judge `exchange_segments`, `Receiver` | SKT39.3, SKT39.4 | "the sender cyclically transmits a high 1/4 data bit and consequently attempts to receive" | verified |
+| KT39.9 | v5.0 mode 1 row: keep-busy bit 11 us, latency 13 us, timeout 20 us per byte. | TASK `KB_US`, `LISTEN_US` = 2 x 13 us | SKT39.4 | "\| 1    \| 1.97kB/s - 15808Bd \| 2000m \| 11000µs      \| 110µs   \| 44µs     \| 11µs          \| 13µs" | verified |
+| KT39.10 | Response timeout = 20 us x frame length + the maximum expected latency. | TASK timeout; judge `Msg.timeout_us` | SKT39.4 | "multiplying 20µs by the length of the frame and then adding the maximum expected latency" | verified |
+| KT39.11 | The acknowledgement is the byte 6; a receiver sends nothing if it detects an error. | TASK outbox; judge `ACK`, `Receiver.check` | SKT39.1, SKT39.5 | "does not respond nothing if an error is detected" | verified |
+| KT39.12 | Header bits (bit 0 first): MODE (shared), TX INFO, ACK, ACK MODE, PORT, CRC (1 = CRC32), EXT. LENGTH, PACKET ID. | TASK host interface; judge `Msg` | SKT39.1 (v4.0 renames bit 3 MAC) | "`CRC` bit signals which CRC is used, CRC8 (value 0) or CRC32 (value 1)" | verified |
+| KT39.13 | The pjdl decoder takes a short (keep-busy) bit as a high of 11 us within max(10 %, 1.5 us): 9.5 to 12.5 us; pads 104.4 to 127.6 us; data bits are sampled at fixed times from the pad's fall. A keep-busy bit only counts after a low (the decoder's WAIT is SHORT then SYNC_PAD). | TASK keep-busy window, the 26 us lead-in | SKT39.6 | "time_tol_perc = 10" / "time_tol_abs = 1.5" | verified (decoder) |
+| KT39.14 | After a byte's bit 7 the pjdl decoder waits at most 9 x 1.5 = 13.5 us for a high bit 7 to fall; otherwise it counts the next pad from the byte's nominal end. | TASK edge window +13 us; judge `EDGE_WIN` | SKT39.6 | "self.hold_high_width = 9 * self.time_tol_abs * self.usec_width" | verified (decoder) |
+| KT39.15 | CRC8: the spec names polynomial 0x97 ("CRC8 C2", implicit +1 notation). The bit procedure (init 0, for each byte xor it in, 8 times shift right and xor 0x97 when the bit shifted out was 1) is the pinned decoder's; the spec text does not fix bit order or initial value. | TASK CRC8; judge `crc8` | SKT39.1 (polynomial), SKT39.7 (procedure) | "`CRC8 C2`, discovered by Tsonka Baicheva, is used (in implicit +1 notation)" | polynomial verified; procedure from the decoder only, unverified against the spec |
+| KT39.16 | CRC32: IEEE 802.3, bit-reversed 0xEDB88320; the decoder uses init 0xFFFFFFFF and a final xor 0xFFFFFFFF, and reads the 4 bytes most significant first. | TASK CRC32; judge `crc32` | SKT39.1 (polynomial), SKT39.7 (init, xor, byte order) | "`CRC32 IEEE 802.3` bit-reversed polynomial implicit +1 notation, or `0xedb88320`" | polynomial verified; init and xor from the decoder |
+| KT39.17 | CRC8 ends packets of up to 15 bytes (overhead included); longer packets use CRC32, which shorter ones may also use. | TASK host interface (the judge never asks CRC8 above 15 bytes) | SKT39.1 | "CRC8 is appended at the end of packets of up to 15 bytes length" | verified |
+| KT39.18 | v3.2 packet order: id, header, length, CRC8, [receiver bus id], [sender bus id, sender id], [port], data, end CRC. v4.0 inserts a hop count after the bus ids in shared mode; the pinned decoder follows v3.2, so the judge's one shared-mode packet has no hop byte. | judge `Msg`, `messages` | SKT39.1, SKT39.2, SKT39.7 | "\|ID\| HEADER \|LENGTH\|CRC8\|BUS ID\|BUS ID\|ID\|DATA\|CRC8\|" | verified (the conflict is noted in report.md) |
+| KT39.19 | The meta CRC8 covers the device id, the header and the length. | TASK CRC8 | SKT39.1 | "appended to the initial meta-data (device id, header and length)" | verified |
+| KT39.20 | Multi-byte fields go in network byte order (most significant byte first). | TASK port, CRC32 order | SKT39.1 | "the packet is entirely transmitted in network byte order" | verified |
+| KT39.21 | The length field counts every byte of the packet, overhead included (example: id, header, length, CRC8, sender id, data, CRC8 has length 7). | TASK length | SKT39.1 | "\|12\|00000010\|  7   \|    \|11\| 64 \|    \|" | verified |
+| KT39.22 | The end CRC covers every byte before it, the meta CRC included. | TASK end CRC | SKT39.7 | "data = self.frame_bytes[:-crc_bytes]" | decoder only; the spec does not say |
+| KT39.23 | Device id 0 is broadcast and is never acknowledged; the decoder also warns on an ACK request without the TX INFO bit. | TASK (the judge's ACK packets carry a sender id) | SKT39.1, SKT39.7 | "Acknowledgement is not supported therefore any broadcasted packet that requests" | verified |
+| KT39.24 | The pjdl decoder refuses a capture below 1 MS/s (the bench analyser records at 1 MS/s). | report.md bench note | SKT39.6 | "Need a samplerate of at least 1MSa/s" | verified (decoder) |
+
+## Tier 2 order T41: `mcp230xx` (Microchip MCP23017 over i2c)
+
+All sources fetched 2026-12-17 with plain curl (no header changes), into
+`fetch/`. Quotes are from `pdftotext -layout` of those copies (`fetch/txt/`).
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKT41.1 | Microchip MCP23017/MCP23S17 data sheet, DS20001952C (2005-2016) | <https://ww1.microchip.com/downloads/en/devicedoc/20001952c.pdf> | `14159c6f…` | fetched 2026-12-17 |
+| SKT41.2 | Microchip MCP23008/MCP23S08 data sheet, DS21919E (2007) | <https://ww1.microchip.com/downloads/en/DeviceDoc/21919e.pdf> | `573ae399…` | fetched 2026-12-17 |
+| SKT41.3 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021 (the repo's FACTS S8, same sha256) | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f…` | fetched 2026-12-17 |
+
+Full hashes: SKT41.1 `14159c6f5655e943e93ed1e34947e46844f114ec893f305a889898828e4055cb`,
+SKT41.2 `573ae3991f57d1291ecddab81fcb249ba8f42e538d5a693d9958417525fea5ad`,
+SKT41.3 `dc91f00f65584e06ef36e26c93bf9d91a95fb3c8a1830a9223e53caf678b36af`.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT41.1 | START is SDA falling while SCL is high; STOP is SDA rising while SCL is high | TASK Bus; judge `timing_problems`, `ExpanderBus` | SKT41.3 3.1.4 | "A HIGH to LOW transition on the SDA line while SCL is HIGH defines a START" | verified |
+| KT41.2 | SDA is stable while SCL is high and changes only while SCL is low | TASK Timing 4; judge `timing_problems` | SKT41.3 3.1.3 | "can only change when the clock signal on the SCL line is LOW" | verified |
+| KT41.3 | A byte is 8 bits, most significant bit first, each followed by an acknowledge bit | TASK Bus; judge `ExpanderBus`, `ModelRig` | SKT41.3 3.1.5 | "Each byte must be followed by an Acknowledge bit ... Most Significant Bit (MSB) first" | verified |
+| KT41.4 | ACK: the transmitter releases SDA in the 9th pulse and the receiver pulls it low; SDA high is NACK, after which the controller sends STOP or repeated START | TASK Transfers; judge `ExpanderBus` | SKT41.3 3.1.6 | "The controller can then generate either a STOP condition to abort the transfer" | verified |
+| KT41.5 | A controller-receiver signals the end of a read with NACK on the last byte | TASK Transfers; judge `expect` (acks), `ExpanderBus.log` | SKT41.3 3.1.6 item 5 | "A controller-receiver must signal the end of the transfer to the target transmitter." | verified |
+| KT41.6 | MCP23017 (and MCP23008) control byte: 0 1 0 0 A2 A1 A0 R/W; R/W = 0 write, 1 read | TASK Transfers; judge `CONTROL`, `ExpanderBus` | SKT41.1 3.3.1 fig. 3-4; SKT41.2 fig. 1-2 | "S 0 1 0 0 A2 A1 A0 R/W ACK" | verified |
+| KT41.7 | MCP23017 register addresses with IOCON.BANK = 0: 00h IODIRA ... 15h OLATB, A/B pairs, IOCON at 0Ah and 0Bh | TASK Host; judge `REG_NAMES`, `messages` | SKT41.1 table 3-1, table 3-5 | "The mapping for all registers is from 00h -15h." | verified |
+| KT41.8 | Write: S, control (W), register address, data bytes, P. Read: S, control (W), register address, Sr, control (R), data out, P | TASK Transfers; judge `ModelRig`, `expect` | SKT41.1 3.2.2.1, 3.2.2.2, figs. 3-1, 3-2 | "Sequential S OP W SR OP R DOUT .... DOUT P" | verified |
+| KT41.9 | Sequential mode (IOCON.SEQOP = 0, the default) increments the address pointer after each byte; it rolls over to 00h after the last register | judge `ExpanderBus` (`ptr`), `messages` (stays within 00h-15h) | SKT41.1 3.2.1, 3.2.2.1 | "automatically rolls over to address 00h after accessing the last register" | verified |
+| KT41.10 | Standard-mode SCL clock frequency 0 to 100 kHz | TASK Rate, Timing 2; judge `T_PERIOD` | SKT41.3 table 11 | "fSCL SCL clock frequency 0 100" | verified |
+| KT41.11 | Standard-mode tLOW at least 4.7 us, tHIGH at least 4.0 us | TASK Timing 2; judge `T_LOW`, `T_HIGH` | SKT41.3 table 11; SKT41.1 table 1-3 params 100, 101 | "tLOW LOW period of the SCL clock 4.7" | verified |
+| KT41.12 | tHD;STA at least 4.0 us (after it the first clock pulse is generated) | TASK Timing 3; judge `T_HD_STA` | SKT41.3 table 11; SKT41.1 param 91 | "After this period, the first clock pulse is generated." | verified |
+| KT41.13 | tSU;STA (repeated START) at least 4.7 us | TASK Timing 3; judge `T_SU_STA` | SKT41.3 table 11; SKT41.1 param 90 | "tSU;STA set-up time for a repeated START condition 4.7" | verified |
+| KT41.14 | tSU;STO at least 4.0 us; tBUF (STOP to START) at least 4.7 us | TASK Timing 3; judge `T_SU_STO`, `T_BUF` | SKT41.3 table 11; SKT41.1 params 92, 110 | "tBUF bus free time between a STOP and START condition 4.7" | verified |
+| KT41.15 | tSU;DAT at least 250 ns; tVD;DAT (SCL low to data valid) at most 3.45 us | TASK Timing 4; judge `T_SU_DAT`, `T_VD_DAT` | SKT41.3 table 11 | "tVD;DAT data valid time - 3.45" | verified |
+| KT41.16 | MCP23017 output valid from clock (TAA) at most 3.45 us at 100 kHz | TASK Bus (the expander's timing); judge `T_AA`, `ExpanderBus.delay` | SKT41.1 table 1-3 param 109 | "Output Valid From Clock: TAA 100 kHz mode — — 3.45 µs" | verified |
+| KT41.17 | Bus outputs are open drain (wired-AND); with a single controller and no clock stretching, SCL may be push-pull | TASK Bus; judge `ExpanderBus` conflict check | SKT41.3 3.1.1 | "the controller's SCL output can be a push-pull driver design" | verified |
+| KT41.18 | IODIRA/B reset to FFh, every other register to 00h | judge `Expander` | SKT41.1 table 3-5 | "IODIRA 00 IO7 ... IO0 1111 1111" | verified |
+| KT41.19 | GPIO reads the port; a GPIO write modifies OLAT; IPOL inverts input pins; INTF and INTCAP are read-only | judge `Expander` | SKT41.1 3.5.2, 3.5.8 to 3.5.10 | "Writing to this register modifies the Output Latch (OLAT) register." | verified |
+| KT41.20 | IOCON bit 7 BANK, bit 5 SEQOP (1 = pointer does not increment), bit 0 unimplemented, reads 0 | judge `messages` (IOCON bytes masked 5Eh), `Expander` | SKT41.1 register 3-6 | "SEQOP: Sequential Operation mode bit" | verified |
+| KT41.21 | The MCP23017 I2C interface runs at 100 kHz, 400 kHz and 1.7 MHz | report (rate choice) | SKT41.1 page 1 | "High-Speed I2C Interface (MCP23017): ... 100 kHz" | verified |
+
+No fact is `unverified`.
+
+### The pinned decoder (repository code, not an external fact)
+
+Read from `~/.cache/keyer-sigrok/71f4514/mcp230xx/pd.py` and `i2c/pd.py`;
+used in TASK.md and the judge, re-checked by the self-checks:
+
+- `mcp230xx` option `type` = MCP23008 or MCP23017 (default MCP23017). It
+  shows a write as "Write <REG>: <hh>" per data byte (first byte after the
+  control byte = register address), and a read only in the form
+  S, control (W), one register byte, Sr, control (R), data, P, as
+  "Read <REG>: <hh>". It increments the register for every byte (it
+  assumes SEQOP = 0) and tracks IOCON.BANK from IOCON writes and reads.
+- It warns "Address %02X not MCP230XX compatible" outside 0x20-0x27 and
+  "Error: Register %d not accessible" past the map; ACK/NACK are ignored.
+- A transfer that ends after the control byte (the NACK case) leaves it in
+  its data state; the next transfer's START and control byte are then
+  skipped, but its register and data bytes still decode (the self-check
+  model covers this).
+- Its BANK = 1 table puts IODIRB at 0x0B, where the datasheet (table 3-1)
+  has 10h. The judge never sets BANK = 1.
+
+## Tier 2 order T43: `nrf905` (Nordic Semiconductor nRF905 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT43.1 | Nordic Semiconductor, nRF905 Product Specification, revision 1.5 (April 2008), 41 pages | https://infocenter.nordicsemi.com/pdf/nRF905_PS_v1.5.pdf answers a plain curl with 403; fetched the Internet Archive's unmodified copy http://web.archive.org/web/20230601121120id_/https://infocenter.nordicsemi.com/pdf/nRF905_PS_v1.5.pdf | 462aefe5f8b23ee0 | fetched 2026-12-17 (fetch/nRF905_PS_v1.5.pdf; text in fetch/ps.txt by pdftotext -layout) |
+| SKT43.2 | sigrok decoder `nrf905` at the pinned commit 71f4514, pd.py | ~/.cache/keyer-sigrok/71f4514/nrf905/pd.py (pinned copy) | dfc06bb39c03bef0 | read 2026-12-17 |
+| SKT43.3 | sigrok decoder `spi` at the pinned commit 71f4514, pd.py | ~/.cache/keyer-sigrok/71f4514/spi/pd.py (pinned copy) | ef9cac5098404dc1 | read 2026-12-17 |
+
+The nrf905 decoder cites no document of its own. `docs.nordicsemi.com`
+answered the PDF's bundle URL with an HTML page, not the PDF; not used.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT43.1 | Instruction bytes: W_CONFIG `0000AAAA` (AAAA = first configuration byte), R_CONFIG `0001AAAA`, W_TX_PAYLOAD 0x20, R_TX_PAYLOAD 0x21, W_TX_ADDRESS 0x22, R_TX_ADDRESS 0x23, R_RX_PAYLOAD 0x24, CHANNEL_CONFIG `1000pphc` | TASK (sequence); judge WC/WTP/RRP, expected_anns | SKT43.1 table 13 | "W_TX_PAYLOAD 0010 0000 Write TX-payload: 1 – 32 bytes." | verified |
+| KT43.2 | One instruction per CSN-low period: each starts with a CSN fall | TASK; judge transactions, model | SKT43.1 9.2 | "Every new instruction must be started by a high to low transition on CSN." | verified |
+| KT43.3 | The status register S[7:0] is shifted out on MISO in the first byte after every CSN fall, during the instruction byte; read data follows from the second byte (figure 6); a write shows only the status (figure 7) | TASK; judge model (Nrf905), model_edges | SKT43.1 table 13, figures 6, 7 | "The content of the status register (S[7:0]) is always read to MISO" | verified |
+| KT43.4 | Status register: AM is bit 7, DR is bit 5, the other bits are not used | TASK; judge STATUSES, stat_text | SKT43.1 table 20 | "AM, bit [6] not used, DR, bit [0:4] not used" | verified |
+| KT43.5 | Bytes go most significant bit first, lowest byte number first; payload reads and writes start at byte 0 | TASK; judge model, model_edges | SKT43.1 9.2, table 13 | "you read or write the MSB of the byte with the smallest byte number first." | verified |
+| KT43.6 | SPI mode 0 (SCK idle low, data sampled on the rising edge); CSN active low | TASK; judge decode options, model | SKT43.1 9.3, pin table | "The interface supports SPI mode 0." / "CSN SPI - enable SPI enable, active low" | verified |
+| KT43.7 | SPI timing: SCK DC to 10 MHz, SCK high and low at least 40 ns, MOSI setup (Tdc) and hold (Tdh) 5 ns, CSN-to-SCK (Tcc) and SCK-to-CSN (Tcch) 5 ns, CSN inactive (Tcwh) at least 500 ns, MISO valid at most 45 ns after CSN falls (Tcsd) or SCK falls (Tcd) | TASK rate and limits (the judge's limits are stricter, for the bench); judge MIN_NS, SETUP_NS, T_OUT_NS | SKT43.1 table 14 | "CSN Inactive time Tcwh 500 ns" | verified |
+| KT43.8 | Configuration byte 3 holds RX_PW[5:0], byte 4 TX_PW[5:0] (bits 7:6 unused); a width is 1 to 32 bytes | TASK (W_CONFIG 0x03, n, n); judge expected_anns | SKT43.1 tables 15, 16 | "bit[7:6] not used, RX_PW[5:0]" | verified |
+| KT43.9 | TX and RX payloads are 1 to 32 bytes | TASK (n = 1..32) | SKT43.1 table 13 | "Read RX-payload: 1 – 32 bytes. A read operation always starts at byte 0." | verified |
+| KT43.10 | Once the RX payload has been read, the chip sets DR and AM low | judge model (status 0 after R_RX_PAYLOAD) | SKT43.1 8.5 step 8 | "When all payload data is retrieved, nRF905 sets Data Ready (DR) and Address Match (AM) low" | verified |
+| KT43.11 | The configuration register is read or written only in a power-saving mode (TRX_CE low); the radio control lines are not modelled | report (doubts) | SKT43.1 9.3 | "The device must be in one of the power saving modes" | verified |
+| KT43.12 | The decoder needs CLK, MOSI, MISO and CS#; it handles a command when CS# rises: the command name from the first MOSI byte, `STAT = AM = a \| DR = d` from the first MISO byte, then per command: W_CONFIG one `CFG_REG[0xA] -> field = value` per data byte, W_TX_PAYLOAD `Write TX payload.: ` and the MOSI data bytes, R_RX_PAYLOAD `Read RX payload: ` and the MISO data bytes | TASK (what is judged); judge expected_anns | SKT43.2 process_cmd, handle_WC, dump_cmd_bytes | `cmd_name, cmd_hnd = 'CMD: R_RX_PAYLOAD (RRP)', self.handle_RRP` | verified (decoder source) |
+| KT43.13 | A W_TX_PAYLOAD or R_RX_PAYLOAD with no data byte after the instruction makes the decoder raise IndexError (it reads byte 1) | TASK (n >= 1) | SKT43.2 dump_cmd_bytes; reproduced on a test waveform 2026-12-17 | `ss, es = cmd_bytes[1][1], 0` | verified (decoder source, run) |
+| KT43.14 | The spi decoder counts bits on clock edges only while CS# is asserted; a CS# rise in the middle of a word drops that word silently; options cpol, cpha, bitorder, wordsize, cs_polarity | TASK (whole bytes; judge counts SCK pulses itself); judge SPI options | SKT43.3 find_clk_edge, reset_decoder_state | `if self.have_cs and not self.cs_asserted(cs):` | verified (decoder source) |
+| KT43.15 | At the start of a recording the spi decoder reports the initial CS# level; CS# low from reset and then raised with no clock edge gives no nrf905 annotation | TASK (reset) | SKT43.2 set_cs_status, decode; SKT43.3 decode; run on the judge's waveform 2026-12-17 | `if len(self.mosi_bytes):` | verified (decoder source, run) |
+
+## Tier 2 order T42: `edid` (a display's DDC EEPROM over i2c)
+
+
+Every source was fetched with plain curl on 2026-12-17 into `fetch/` (no
+changed user agent or headers, no form, no login). sha256 is of the file as
+saved.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT42.1 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021 (the repository's FACTS S8, same hash) | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f65584e06` | fetched 2026-12-17 |
+| SKT42.2 | Microchip 24LC21A, 1K 2.5V Dual Mode I2C Serial EEPROM (a DDC1/DDC2 monitor-ID EEPROM), DS21160G, 2008 | <https://ww1.microchip.com/downloads/en/DeviceDoc/21160G.pdf> | `4a5566bba6deb204` | fetched 2026-12-17 |
+| SKT42.3 | VESA, Enhanced Extended Display Identification Data, Implementation Guide, Version 1.0, June 4, 2001 (a VESA document on EDID structure 1.3; not the E-EDID standard itself). The Internet Archive's unmodified copy (`id_`) of the VESA URL `http://www.vesa.org:80/public/EEDIDguideV1.pdf`, capture 2004-07-23 | <http://web.archive.org/web/20040723044454id_/http://www.vesa.org:80/public/EEDIDguideV1.pdf> | `e5d8230815e31e31` | fetched 2026-12-17 |
+| SKT42.4 | Wikipedia, "Extended Display Identification Data" (cited by the decoder's `__init__.py`; secondary, used only where marked unverified) | <https://en.wikipedia.org/wiki/Extended_display_identification_data> | `4050c552b94ed18d` | fetched 2026-12-17 |
+| SKT42.5 | Microsoft, Plug and Play ID request page (the decoder's second reference, `msdn.microsoft.com/en-us/windows/hardware/gg463195`, now redirected to learn.microsoft.com); context for the PNP ID list only, no fact taken from it | <http://msdn.microsoft.com/en-us/windows/hardware/gg463195> | `3a908fd83841cb6d` | fetched 2026-12-17 |
+| SKT42.6 | The pinned decoders `i2c` and `edid` (with `pnpids.txt`) at sigrok commit 71f4514, `~/.cache/keyer-sigrok/71f4514/` | local | - | read 2026-12-17 |
+
+Not fetched:
+- The VESA E-EDID standard (Release A) and the VESA E-DDC standard 1.2.
+  vesa.org lists both as free, but the download goes through a form
+  (`fs16.formsite.com/VESA/...`) that leads to a site needing a login. The
+  Internet Archive's index of vesa.org had no public copy of either (the
+  EDID query listed only the Implementation Guide, SKT42.3, and files behind
+  401; the DDC query returned 503 and 504 three times). Facts that would
+  come only from them are marked unverified below; the DDC slave behaviour
+  is taken from a DDC EEPROM datasheet instead (SKT42.2).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT42.1 | Standard-mode I2C limits: fSCL 0 to 100 kHz; tLOW >= 4.7 us; tHIGH >= 4.0 us; tHD;STA >= 4.0 us; tSU;STA >= 4.7 us; tSU;STO >= 4.0 us; tBUF >= 4.7 us; tSU;DAT >= 250 ns | TASK.md "Bus"; judge `T_LOW` to `T_SU_STO`, `schedule()` (the master: 5 us low, 5 us high, 5 us for every START/STOP time, 100 kHz) | SKT42.1 Table 10 | "tLOW LOW period of the SCL clock 4.7"; "fSCL SCL clock frequency 0 100" | verified |
+| KT42.2 | I2C bus rules: START is SDA falling while SCL is high, STOP is SDA rising while SCL is high; SDA changes only while SCL is low; bytes are 8 bits, most significant bit first, each followed by an acknowledge clock in which the receiver pulls SDA low (ACK) or leaves it high (NACK); a controller-receiver NACKs the last byte | TASK.md "Bus", "Each read"; judge `read_cells()`, `expected_i2c()` | SKT42.1 3.1.3, 3.1.4, 3.1.5, 3.1.6 | "A HIGH to LOW transition on the SDA line while SCL is HIGH defines"; "A controller-receiver must signal the end of the transfer to the target transmitter." | verified |
+| KT42.3 | The DDC monitor-ID EEPROM answers device code 1010000 (7-bit address 0x50): read is control byte 1010 0001, write 1010 0000. A random read writes the word address, then a (repeated) START and the read control byte; a sequential read continues while the master ACKs each byte and ends with a NACK and STOP | TASK.md "Role", "Each read"; judge `ADDR`, `read_cells()` | SKT42.2 3.1.6, 7.2, 7.3 | "device code (1010000) for the 24LC21A"; "the master issues an acknowledge as opposed to a Stop condition" | verified |
+| KT42.4 | A transmitting slave changes SDA at least 300 ns after SCL falls (an internal minimum delay bridging the undefined region of the SCL fall) | TASK.md "Timing" (300 ns); judge `HOLD_MIN`, `timing_faults()` | SKT42.2 Table 1-2 Note 2 | "must provide an internal minimum delay time to bridge the undefined region (minimum 300 ns)" | verified (a datasheet figure for the DDC EEPROM, not an I2C-bus figure: UM10204 Rev. 7 gives tHD;DAT >= 0) |
+| KT42.5 | A Standard-mode transmitter has its data (and its acknowledge) valid at most 3.45 us after SCL falls (tVD;DAT, tVD;ACK); the 24LC21A's own output valid time TAA is at most 3500 ns | TASK.md "Timing" (3.45 us); judge `VALID_MAX`, `timing_faults()` | SKT42.1 Table 10; SKT42.2 Table 1-2 | "tVD;DAT data valid time - 3.45"; "Output valid from clock TAA — 3500" | verified |
+| KT42.6 | The DDC EEPROM's SDA is an open-drain terminal pulled up by a resistor; SDA may change only while SCL is low | TASK.md "Pins" (open drain, never drive high); judge `Master` (`sda_high`) | SKT42.2 8.1 | "This pin is an open drain terminal, therefore the SDA bus requires a pull-up" | verified |
+| KT42.7 | The 24LC21A runs Standard-mode 100 kHz at 2.5 V and 400 kHz at 5 V; the judge uses 100 kHz, the rate every Standard-mode device takes | TASK.md "Bus" | SKT42.2 Features | "100 kHz (2.5V) and 400 kHz (5V) Compatibility" | verified (that DDC2B itself runs at 100 kHz would come from E-DDC: not fetched) |
+| KT42.8 | EDID header: 00h FFh FFh FFh FFh FFh FFh 00h at offsets 00h to 07h | TASK.md "Block" bytes 0 to 7; judge `HEADER` | SKT42.3 3.1.1 | "Header data must match the pattern defined in the E-EDID standard (00h, FFh," | verified |
+| KT42.9 | EDID 1.3 layout: 08h-09h manufacturer ID, 0Ah-0Bh product code (least significant byte first), 0Ch-0Fh 32-bit serial number, 10h week, 11h year; 12h-13h version and revision; 14h-18h basic display parameters; 19h-22h colour characteristics; 23h-25h established timings; 26h-35h standard timings; 36h-7Dh four 18-byte descriptors; 7Eh extension flag; 7Fh checksum | TASK.md "Message", "Block"; judge `edid_block()` | SKT42.3 2.3 Table 2.1, 2.4 Table 2.2 | "08h 10 Bytes Vendor / Product Identification"; "least significant byte (LSB) stored in first location" | verified |
+| KT42.10 | Week of manufacture 1 to 54; year of manufacture (stored as year - 1990) greater than 3 and at most the current year minus 1990 (36 in 2026) | judge `messages()` (week 1 to 53, year 10 to 36) | SKT42.3 3.2.4, 3.2.5 | "must be in the range of 1 to 54"; "greater than 3 and less than or equal to the current year minus 1990" | verified |
+| KT42.11 | Version 1 revision 3; a digital display sets bit 7 of 14h and clears bits 6 to 1; image size non-zero (except projectors); in 1.3 bit 1 of 18h (preferred timing) must be 1 and the first descriptor is then a detailed timing | TASK.md "Block" bytes 18 to 24 and 54 to 71 | SKT42.3 3.3.1, 3.3.2, 3.4.1, 3.4.2, 3.4.4, 3.7.4 | "If data structure version 1 revision 3 is used then bit 1 ... must be set" | verified |
+| KT42.12 | Bit 2 of 18h (sRGB) requires the chromaticity bytes 19h-22h to be EE 91 A3 54 4C 99 26 0F 50 54 | TASK.md "Block" bytes 24 to 34 | SKT42.3 3.4.7 | "Value EEh 91h A3h 54h 4Ch 99h 26h 0Fh 50h 54h" | verified |
+| KT42.13 | Unused standard timing pairs (26h-35h) are 01h 01h | TASK.md "Block" bytes 38 to 53 | SKT42.3 3.6.2 | "unused 2-byte pairs must contain the data 01h in each byte" | verified |
+| KT42.14 | EDID 1.3 needs a monitor range limits descriptor (tag FDh) and a monitor name descriptor (tag FCh); a non-timing descriptor starts 00h 00h 00h tag 00h; detailed timings come before other descriptors; unused descriptors must not be filler | TASK.md "Block" bytes 72 to 125 | SKT42.3 3.7.1, 3.7.3, 3.7.5, 3.7.6 | "One of the four descriptors must be a monitor name ASCII string descriptor (type FCh)." | verified |
+| KT42.15 | ASCII string descriptors (FFh, FEh, FCh) hold at most 13 characters; a shorter string is followed by 0Ah and then 20h to the end of the descriptor | TASK.md "Message" (the name), "Block" bytes 95 to 107 and 113 to 125; judge `edid_block()` | SKT42.3 3.7.7 | "must use the line feed character (0Ah) following the final string character and the space character (20h)" | verified |
+| KT42.16 | Extension flag 7Eh = number of extension blocks (0 here); checksum 7Fh makes the one-byte sum of all 128 bytes 00h | TASK.md "Block" bytes 126, 127; judge `edid_block()` | SKT42.3 3.8.1, 3.8.2 | "a one-byte checksum of the entire 128-byte EDID equals 00h" | verified |
+| KT42.17 | The manufacturer ID is three letters of 5 bits each ('A' = 1), first letter in bits 14-10, big-endian at 08h-09h | judge `make_message()` only (the firmware relays the two bytes and needs no encoding) | SKT42.4 (secondary); the decoder's `decode_vid` reads it the same way | "a big-endian 16-bit value made up of three 5-bit letters: 00001=A" | unverified (no primary source fetched: the E-EDID standard) |
+| KT42.18 | The meaning of the fixed detailed timing and range-limits bytes (65.00 MHz, 1024 x 768, 56-75 Hz, 30-61 kHz, 80 MHz) | TASK.md "Block" comments only; the judge checks the bytes and the decoder's own rendering of them | SKT42.4 (secondary); the decoder's `decode_detailed_timing`, `decode_descriptor` | none | unverified (E-EDID standard not fetched); TASK.md gives the bytes literally, so the firmware needs none of it |
+
+## Tier 2 order T44: `ssi32` (Bosch SSI32 messages over spi)
+
+
+No public specification of Bosch SSI32 could be found (searches on
+2026-12-17 for the protocol name with Bosch, Car Multimedia and the
+decoder's author returned nothing; the sigrok wiki has no page for the
+decoder, SKT44.4). The only primary source is the decoder itself and the
+commit that added it, written by its author at Robert Bosch Car Multimedia.
+Every protocol fact below is therefore "what the pinned decoder does":
+status `decoder` means checked against the pinned source, which is what is
+judged; whether real SSI32 devices agree is `unverified`.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT44.1 | sigrok `ssi32` decoder, pd.py, at the pinned commit (identical to ~/.cache/keyer-sigrok/71f4514/ssi32/pd.py) | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/ssi32/pd.py | aae927c795dc | fetched 2026-12-17 (fetch/pinned_ssi32_pd.py) |
+| SKT44.2 | sigrok `ssi32` decoder, `__init__.py`, pinned commit | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/ssi32/__init__.py | fa88c80f62d5 | fetched 2026-12-17 (fetch/pinned_ssi32___init__.py) |
+| SKT44.3 | sigrok `spi` decoder, pd.py, pinned commit (the layer below) | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/spi/pd.py | ef9cac509840 | fetched 2026-12-17 (fetch/pinned_spi_pd.py) |
+| SKT44.4 | sigrok wiki, "Protocol decoders" list (SSI32 listed, no page of its own: https://sigrok.org/wiki/Protocol_decoder:Ssi32 answered 404) | https://sigrok.org/wiki/Protocol_decoders | 86f8177f9933 | fetched 2026-12-17 (fetch/Protocol_decoders.html) |
+| SKT44.5 | commit 268d62bf30 "Add Bosch SSI32 protocol decoder" (GitHub API JSON: message and first version of the files) | https://api.github.com/repos/sigrokproject/libsigrokdecode/commits/268d62bf30 | 1879f648c5f9 | fetched 2026-12-17 (fetch/ssi32_add_commit.json) |
+| SKT44.6 | sigrok `spi` decoder, `__init__.py`, pinned commit | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/spi/__init__.py | 91b207f82c59 | fetched 2026-12-17 (fetch/pinned_spi___init__.py) |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT44.1 | SSI32 is a Bosch protocol carried on SPI; the decoder stacks on `spi` | TASK roles, report | SKT44.2, SKT44.5 | "decodes the Bosch SSI32 protocol" / "Add Bosch SSI32 protocol decoder." | decoder |
+| KT44.2 | A message whose first MOSI byte has bit 7 = 0 is a CTRL message of `msgsize` bytes, default 64 | TASK messages, judge MSGSIZE | SKT44.1 | "{'id': 'msgsize', 'desc': 'Message size', 'default': 64}" | decoder; 64 as the protocol's size unverified |
+| KT44.3 | A message whose first MOSI byte has bit 7 = 1 is an ACK message of 4 bytes; only byte 0 carries data, bytes 1 to 3 reserved | TASK messages, judge ACKSIZE | SKT44.1 | "Only first byte should have ACK data, other 3 bytes are reserved." | decoder; value of reserved bytes unverified (judge: 0) |
+| KT44.4 | CTRL message layout in each direction: CTRL, LUN, SIZE, CRC, then SIZE data bytes; TX row shows MOSI, RX row shows MISO, each with its own SIZE | TASK messages, judge tx_text/rx_text | SKT44.1 | "'> CTRL:0x%02x, LUN:0x%02x, SIZE:0x%02x, CRC:0x%02x%s'" | decoder |
+| KT44.5 | SIZE at most 60: the decoder takes the annotation end from `es_array[SIZE + 3]` of a 64-entry list; above 60 it raises | TASK limits, judge MAX_SIZE | SKT44.1 | "self.es_cmd = self.es_array[self.tx_size + 3]" | decoder (derived) |
+| KT44.6 | A CS# change discards a partly assembled message; one message per CS# window | TASK framing | SKT44.1 | "if ptype == 'CS-CHANGE': self.reset_data()" | decoder |
+| KT44.7 | The decoder needs both MISO and MOSI (it reads SIZE from both directions; a missing channel gives None and an exception) | role (judge plays the slave) | SKT44.1, SKT44.3 | "self.rx_size = self.miso_bytes[2]" | decoder |
+| KT44.8 | SPI framing judged: mode 0 (CPOL 0, CPHA 0: sample on the rising edge, clock idle low), MSB first, 8-bit words, CS# active low; these are the `spi` decoder's defaults | TASK lower layer | SKT44.3 | "{'id': 'cpol', 'desc': 'Clock polarity', 'default': 0," | decoder; SSI32's real SPI mode unverified |
+| KT44.9 | The CRC byte's algorithm is not defined anywhere fetched; the decoder shows the byte and checks nothing | TASK host interface (host supplies CRC), report | SKT44.1, SKT44.4 | (no text: absence) | unverified |
+| KT44.10 | No SCK rate is defined for SSI32; 100 kHz is chosen for the bench's 1 MS/s recording | TASK rate | none | (none) | unverified (a choice) |
+| KT44.11 | The `spi` layer warns "CS# was deasserted during this data word!" when CS# is high at a word's first bit | TASK, judge problems | SKT44.3 | "CS# was deasserted during this data word!" | decoder |
+| KT44.12 | With CS# used, the `spi` layer ignores SCK edges while CS# is deasserted and resets its bit counter on every CS# change | TASK framing | SKT44.6, SKT44.3 | "If CS# is supplied, data is only decoded when CS# is asserted" | decoder |
+
+## Tier 2 order T45: `arm_itm` (ARM ITM software trace packets over uart)
+
+
+Fetched with plain curl on 2026-12-17 into `fetch/` (the `.txt` files there
+are `pdftotext -layout` extracts of the PDFs, made the same day).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT45.1 | ARM DDI 0403E.b, ARMv7-M Architecture Reference Manual (ID120114), ARM's own static site, Internet Archive's unmodified copy of 2019-10-24 (`fetch/ddi0403e_b_armv7m_arm.pdf`) | http://web.archive.org/web/20191024162659id_/https://static.docs.arm.com/ddi0403/e/DDI0403E_B_armv7m_arm.pdf | 2d4af213859ed465 | fetched 2026-12-17 |
+| SKT45.2 | ARM DDI 0403C_errata_v3, ARMv7-M Architecture Reference Manual, the edition the decoder names ("ARMv7-M_ARM.pdf"), a copy on a University of Michigan course page (`fetch/armv7m_arm_umich.pdf`) | https://web.eecs.umich.edu/~prabal/teaching/eecs373-f10/readings/ARMv7-M_ARM.pdf | d236cb7a01932a33 | fetched 2026-12-17 |
+| SKT45.3 | ARM DDI 0314H, CoreSight Components Technical Reference Manual, chapter 11 Serial Wire Output, ARM infocenter, Internet Archive's unmodified copy of 2017-02-02 (`fetch/ddi0314h_coresight_components_trm.pdf`) | http://web.archive.org/web/20170202232354id_/http://infocenter.arm.com/help/topic/com.arm.doc.ddi0314h/DDI0314H_coresight_components_trm.pdf | 8a6b92ee8ba0ffb6 | fetched 2026-12-17 |
+| SKT45.4 | sigrok wiki, "Protocol decoder:arm_itm" (`fetch/sigrok_wiki_arm_itm.html`) | https://sigrok.org/wiki/Protocol_decoder:Arm_itm | e4aba3f47807af4a | fetched 2026-12-17 |
+| SKT45.5 | The decoder `arm_itm/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/arm_itm/pd.py | e921d636bfe8478a | pinned copy, read 2026-12-17 |
+| SKT45.6 | The decoder `uart/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/uart/pd.py | 67655f53162c531b | pinned copy, read 2026-12-17 |
+
+The page developer.arm.com/documentation/ddi0403 serves only a script
+shell to curl; it was not used. infocenter.arm.com no longer answers; its
+archived copy was used instead (SKT45.3).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT45.1 | An Instrumentation (software source) packet has the header 0bAAAAA0SS; A[4:0] is the stimulus port number, 0 to 31. | TASK.md wire format; judge `wire()` | SKT45.1 D4.2.8, Fig. D4-11; SKT45.2 Table E-6 | "A[4:0] The port number, 0-31" | verified |
+| KT45.2 | SS = 0b01: 1-byte payload (2-byte packet); 0b10: 2 bytes (3); 0b11: 4 bytes (5); 0b00 invalid. | TASK.md; judge `SS` | SKT45.1 Table D4-4; SKT45.2 Table E-6 | "0b11 Payload[31:0] 5 bytes" | verified |
+| KT45.3 | The header byte goes first, then the payload, byte 0 = Payload[7:0] first (least significant byte first). | TASK.md; judge `wire()`, `expected()` | SKT45.1 D4.1.3, Fig. D4-11/D4-12 | "The header byte first, followed by any payload bytes." | verified |
+| KT45.4 | Each byte is sent least significant bit first. | TASK.md; judge `model_edges()`, uart option lsb-first | SKT45.1 D4.1.3 | "Each byte of the packet least significant bit (LSB) first." | verified |
+| KT45.5 | The low-speed asynchronous SWO uses NRZ encoding and works as a UART. | TASK.md role | SKT45.1 C1.10 | "A low-speed asynchronous port using NRZ encoding. This operates as a traditional UART." | verified |
+| KT45.6 | UART/NRZ SWO: ten-bit frames, logic 0 start bit, 8 data bits, logic 1 stop bit; logic 1 is HIGH; the idle state is HIGH. | TASK.md; judge `model_edges()`, `timing_problems()` | SKT45.3 11.11.2, Table 11-12, Fig. 11-11 | "Data is sent out in packets of ten bits, with start and stop bits" | verified |
+| KT45.7 | A capture device runs at the SWO rate and synchronises on each start bit (idle between frames is allowed). | TASK.md idle rules | SKT45.3 11.11.2 | "synchronize by waiting for a start bit" | verified |
+| KT45.8 | The SWO bit rate is the asynchronous reference clock divided by (prescaler + 1): no fixed standard rate. 115200 baud is this sheet's choice. | TASK.md rate | SKT45.1 C1.10.4 TPIU_ACPR | "SWO output clock = Asynchronous_Reference_Clock/(SWOSCALAR +1)" | verified (the choice of 115200 is ours) |
+| KT45.9 | Sync packets are only needed on a synchronous port and should be disabled on asynchronous ports; the firmware sends none. | TASK.md "only these frames" | SKT45.2 E.1.1 and C1.7 | "Synchronization packets should be disabled on asynchronous TPIU ports." | verified |
+| KT45.10 | arm_itm joins 1-byte software packets whose byte is in Python's string.printable into one string per port, and puts the string out only when a later software packet that is not such a character completes more than 16 byte times (the last uart byte's data-bit span, 8 bit times) after the string's last byte. A string not followed so is never shown. | TASK.md 128-bit idle before the value; judge `GAP_BITS`, self-check with gap 100 | SKT45.5 `handle_software`, `push_delayed_sw` | "Text has ended if at least 16 byte durations after previous received byte." | verified (decoder) |
+| KT45.11 | arm_itm drops a packet in progress when two consecutive bytes are more than 16 byte times apart. | TASK.md 10-bit idle limit inside a message (stricter than the decoder) | SKT45.5 `decode` | "Reset packet if there is a long pause between bytes." | verified (decoder) |
+| KT45.12 | arm_itm shows a string as `P: "text"` and a 1, 2 or 4-byte value as `P: 0x` plus the payload in lower-case hex, most significant byte first; a 1-byte printable payload is text, not a value. | TASK.md; judge `expected()`, `NONPRINT` | SKT45.5 `handle_software` | "return [2, ['%d: 0x%02x%02x' % (pid, buf[2], buf[1])]]" | verified (decoder) |
+| KT45.13 | arm_itm's options are an objdump path, objdump options and an ELF path; with the ELF path empty (the default) it loads nothing and runs no external program. | report.md; judge uses default options | SKT45.5 `load_objdump` | "if not (self.options['objdump'] and self.options['elffile']): return" | verified (decoder) |
+| KT45.14 | arm_itm takes only the uart layer's DATA items (start, stop, parity are ignored); uart reports a stop bit that is not 1 as a frame error and a low line of a frame's length as a break. | judge `decoded()` problems | SKT45.5 `decode`; SKT45.6 `get_stop_bits`, `inspect_edge` | "For now, ignore all UART packets except the actual data packets." | verified (decoder) |
+| KT45.15 | The usual convention: 8-bit stimulus writes for text, 16- or 32-bit writes for binary data. | TASK.md message shape (text, then a value) | SKT45.4 | "The usual convention is to use 8-bit writes for text data" | verified |
+| KT45.16 | Edge tolerance of 0.04 bit time and the idle limits of 10 bit times (lead, inside a message) are this sheet's choices, not from a source. | TASK.md timing | none | none | unverified (choice) |
+
+## Tier 2 order T47: `rgb_led_spi` (RGB LED string colours over spi, WS2801)
+
+Copies are in `fetch/`. All fetched 2026-12-17 with plain curl.
+
+### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SKT47.1 | Worldsemi, "Preliminary WS2801, 3-Channel Constant Current LED Driver With Programmable PWM Outputs", WS-Preliminary-V0.3, Nov. 2008 (Adafruit's copy; the sigrok wiki links it, and its `http://www.adafruit.com/datasheets/WS2801.pdf` link redirects to the same bytes) | https://cdn-shop.adafruit.com/datasheets/WS2801.pdf | 581c6631b3a9fbce | fetched 2026-12-17 |
+| SKT47.2 | sigrok wiki, "Protocol decoder:rgb_led_spi" (oldid 10723) | https://sigrok.org/wiki/Protocol_decoder:Rgb_led_spi | ecdf5ca75864564c | fetched 2026-12-17 |
+| SKT47.3 | libsigrokdecode `decoders/rgb_led_spi/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/rgb_led_spi/pd.py (pinned copy) | see the pinned tree | read 2026-12-17 |
+| SKT47.4 | libsigrokdecode `decoders/spi/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/spi/pd.py (pinned copy) | see the pinned tree | read 2026-12-17 |
+
+Not fetched: Worldsemi's own copy. The wiki's links (`world-semi.com/en/Driver/Lighting/WS2801/`
+and a RAR) are dead; the page URL returned 404 to a plain curl on 2026-12-17.
+The Adafruit PDF is Worldsemi's document (logo, footer `http://www.world-semi.com`).
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote (at most 15 words) | Status |
+|---|---|---|---|---|---|
+| KT47.1 | The WS2801 reads SDI into its shift register on the rising edge of CKI. | TASK.md (clock mode); judge `STACK` cpol=0 cpha=0 | SKT47.1 p.1 | "read into the shift registers at the rise edge of the external clock" | verified |
+| KT47.2 | CKI held low for more than 500 us resets the chip's status register and latches the shifted data. | TASK.md rules 1, 3, outbox; judge `LATCH_NS` | SKT47.1 p.11 | "CLK pin keeps low more than 500uS will make the WS2801 internal status register reset" | verified |
+| KT47.3 | After 24 rising edges a chip relays CKI and SDI to the next chip: each LED takes 24 bits, first LED first. | TASK.md rule 4; judge 24 rises per LED | SKT47.1 p.11 | "receives total 24 clock rising edges, the WS2801 enters relay mode" | verified |
+| KT47.4 | The 24 bits are three 8-bit words: red, green, blue, MSB first (R7 first, B0 last; Fig 10 order R7..R0 G7..G0 B7..B0). | TASK.md host interface, decoding | SKT47.1 p.11 and Fig 10 p.12 | "then is the MSB of the ROUT channel" | verified (see doubt D1 in report.md) |
+| KT47.5 | Maximum CKI frequency 25 MHz. | TASK.md facts (the chosen 100 kHz is far below) | SKT47.1 p.1 and p.2 | "Maximum input clock frequency 25MHz" | verified |
+| KT47.6 | Fig 10: CKI idles low; SDI changes at CKI's falling edges; the line is low for more than 500 us ("prepare for data transport") before the first chip's data. | TASK.md rules 1, 5 | SKT47.1 Fig 10 p.12 | "Prepare for data transport > 500us" | verified (figure) |
+| KT47.7 | The datasheet gives no setup time, hold time or minimum CKI high/low time. | TASK.md rules 2, 5 (the 5 us phase and 1 us setup are this sheet's own choices) | SKT47.1 (absent) | (none: the switching tables list only propagation and output times) | unverified: no source gives a figure |
+| KT47.8 | rgb_led_spi takes spi's MOSI DATA words, three at a time, and shows `#rrggbb` (first word red); it ignores CS# and every other packet, so it never re-aligns. | TASK.md decoding, rule 4 | SKT47.3 | "Grab the payload of three DATA packets. These hold the RGB values" | verified (pinned code) |
+| KT47.9 | spi without a CS# channel counts bits from the first sampled clock edge to the end of the recording; mode 0 samples on the rising edge; options cpol, cpha, bitorder, wordsize. | TASK.md decoding, rule 4; judge `STACK` | SKT47.4 | "Sample on rising clock edge" | verified (pinned code) |
+| KT47.10 | rgb_led_spi is meant for WS2801 strings; CLK and MOSI alone suffice. | TASK.md role and pins | SKT47.2 | "it is sufficient to have the CLK and (e.g.) MOSI SPI line available" | verified |
+| KT47.11 | A WS2801 string carries data and clock 6 m at 2 MHz. | report.md only (not a rule) | SKT47.1 p.13 | "transmitted up to 6 meters at 2MHz clock frequency" | verified |
+
+## Tier 2 order T46: `eeprom24xx` (24xx I2C EEPROM over i2c)
+
+Fetched with plain curl on 2026-12-17 into `fetch/` (text by `pdftotext -layout`
+beside each PDF). The decoder files are the pinned commit 71f4514 in
+`~/.cache/keyer-sigrok/71f4514/`, read in place.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT46.1 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021 | https://www.nxp.com/docs/en/user-guide/UM10204.pdf | dc91f00f65584e06 | fetched 2026-12-17 |
+| SKT46.2 | Microchip 24AA01/24LC01B, 1K I2C Serial EEPROM, DS21711J (2009) | https://ww1.microchip.com/downloads/en/DeviceDoc/21711J.pdf | 96b0569a51066d9e | fetched 2026-12-17 |
+| SKT46.3 | sigrok `eeprom24xx/pd.py` at 71f4514 (the judge's decoder) | pinned copy, `~/.cache/keyer-sigrok/71f4514/eeprom24xx/pd.py` | 7d258bb2002e7dba | pinned, read 2026-12-17 |
+| SKT46.4 | sigrok `eeprom24xx/lists.py` at 71f4514 (chip table) | pinned copy, `.../eeprom24xx/lists.py` | f727d559bf6968fc | pinned, read 2026-12-17 |
+| SKT46.5 | sigrok `i2c/pd.py` at 71f4514 (the lower layer) | pinned copy, `.../i2c/pd.py` | b6899137fb5b5054 | pinned, read 2026-12-17 |
+
+The eeprom24xx decoder names no reference document of its own (its
+`__init__.py` says only "industry standard 24xx series serial EEPROM
+protocol"); SKT46.2 is the datasheet of a chip that matches its `generic`
+entry (KT46.17) exactly.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT46.1 | SDA and SCL are pulled up; the free bus is both lines high; outputs are open-drain (wired AND) | TASK pins, idle rule; judge `Eeprom`, `timing_problems` (idle at reset) | SKT46.1 3.1.1 | "When the bus is free, both lines are HIGH." | verified |
+| KT46.2 | With a single controller and no device that stretches the clock, SCL may be push-pull | TASK pins (SCL OD or push-pull) | SKT46.1 3.1.1 | "SCL output can be a push-pull driver design if there are no devices" | verified |
+| KT46.3 | Standard-mode: fSCL 0 to 100 kHz; minimums tHD;STA 4.0 us, tLOW 4.7 us, tHIGH 4.0 us, tSU;STA 4.7 us, tHD;DAT 0, tSU;DAT 250 ns, tSU;STO 4.0 us, tBUF 4.7 us | TASK rate and timing; judge `F_PERIOD`, `T_*`, `timing_problems` | SKT46.1 Table 11 | "fSCL SCL clock frequency 0 100" / "tLOW LOW period of the SCL clock 4.7" | verified |
+| KT46.4 | Standard-mode data valid time and acknowledge valid time (SCL low to SDA output) are at most 3.45 us | TASK (when the EEPROM's bits appear); judge `T_VD` | SKT46.1 Table 11 | "tVD;DAT data valid time - 3.45" | verified |
+| KT46.5 | SDA is stable while SCL is high; it changes only while SCL is low | TASK timing; judge `timing_problems` | SKT46.1 3.1.3 | "The data on the SDA line must be stable during the HIGH period of the clock." | verified |
+| KT46.6 | START: SDA high to low while SCL high; STOP: SDA low to high while SCL high; repeated START (Sr) is a START inside a transfer | TASK framing; judge model and checks | SKT46.1 3.1.4 | "A LOW to HIGH transition on the SDA line while SCL is HIGH defines" (a STOP) | verified |
+| KT46.7 | Bytes are 8 bits, most significant bit first, each followed by an acknowledge bit on a ninth clock the controller generates; ACK is SDA low, NACK SDA high | TASK framing; judge model | SKT46.1 3.1.5, 3.1.6 | "Data is transferred with the Most Significant Bit (MSB) first" | verified |
+| KT46.8 | A controller-receiver ends a read with a NACK on its last byte | TASK reads | SKT46.1 3.1.6 | "A controller-receiver must signal the end of the transfer to the target transmitter." | verified |
+| KT46.9 | The first byte is the 7-bit address then the R/W bit (0 write, 1 read) | TASK control bytes A0/A1 | SKT46.1 3.1.10 | "seven bits long followed by an eighth bit which is a data direction bit" | verified |
+| KT46.10 | The 24XX01 holds 128 bytes | TASK addresses 0 to 127; judge `MEM` | SKT46.2 p.1 | "organized as one block of 128 x 8-bit memory" | verified |
+| KT46.11 | Control byte: code 1010, three block-select bits that are don't cares on the 24XX01 (A0 to A2 unused), R/W | TASK (the sheet fixes them at 000: A0/A1, address 0x50); judge `Eeprom` ACKs 1010xxx | SKT46.2 5.0 | "this is set as '1010' binary for read and write operations." | verified |
+| KT46.12 | Byte write: control byte, word address, one data byte, STOP. Page write: up to 8 data bytes; a write past the page end wraps to the start of the same page, so software must not cross a page boundary | TASK writes and the page split; judge `expect`, `Eeprom` | SKT46.2 6.1, 6.2 | "the master transmits up to 8 data bytes to the 24XX01" | verified |
+| KT46.13 | The STOP of a write starts the internal write cycle; during it the chip does not acknowledge | TASK write cycle; judge `Eeprom.busy_until` | SKT46.2 6.1, 7.0 | "during this time, the 24XX01 will not generate Acknowledge signals" | verified |
+| KT46.14 | Write cycle time (byte or page) is at most 5 ms | TASK write cycle; judge `T_WC`, `write_cycle_problems` | SKT46.2 AC table, param. 15 | "TWC Write cycle time — — 5 ms" | verified |
+| KT46.15 | Random read: write the word address, then a START after its acknowledge, the control byte with R/W = 1, one data byte, no ACK from the controller, STOP. Sequential read: the controller ACKs each byte to get the next address's byte | TASK reads; judge `expect`, `Eeprom` | SKT46.2 8.2, 8.3 | "The master will not acknowledge the transfer, but does generate a Stop condition" | verified |
+| KT46.16 | The low-voltage part (24AA01, VCC below 2.5 V) is a 100 kHz part with Standard-mode-like limits (TAA output valid at most 3500 ns) | report (why 100 kHz; the model's 3.45 us is inside this) | SKT46.2 p.1 and AC table | "100 kHz for VCC <2.5V." | verified |
+| KT46.17 | sigrok's `generic` chip: 128 bytes, 8-byte pages that wrap, 1 address byte, 3 address pins, 400 kHz | TASK decoder options; judge `STACK` | SKT46.4 | "'size': 128, 'page_size': 8," | verified (pinned source) |
+| KT46.18 | eeprom24xx warns on: a NACKed control byte, a page write longer than a page or across a page boundary, a STOP after an ACKed read byte, a repeated START where a STOP was expected after the last read byte | TASK (no ACK polling, the page split, NACK then STOP) | SKT46.3 | "'Warning: No reply from slave!'" | verified (pinned source) |
+| KT46.19 | eeprom24xx names a write of one data byte "Byte write", of more "Page write"; a read after a word address of one byte "Random access read", of more "Sequential random read"; text "<name> (addr=XX, N bytes): DD ..." | TASK judge description; judge `expect` | SKT46.3 | "self.put_data_bytes(idx + 1, 13, 'Sequential random read')" | verified (pinned source) |
+| KT46.20 | eeprom24xx reads the i2c packets only: it does not check the device address bits | report; the judge's i2c-row check and model enforce 0x50 | SKT46.3 | "The packet after START must be an ADDRESS READ or ADDRESS WRITE." | verified (pinned source) |
+| KT46.21 | The i2c decoder finds START as SDA falling while SCL is high, samples SDA on each SCL rise, STOP as SDA rising while SCL is high; addresses shown shifted (0x50) | TASK framing; judge `i2c_expect` | SKT46.5 | "Wait for a START condition (S): SCL = high, SDA = falling." | verified (pinned source) |
+
+No fact used by the sheet or the judge is unverified.
+
+## Tier 2 order T48: `jtag_stm32` (STM32F10x JTAG scan chain over jtag)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT48.1 | ST RM0008 Rev 21, STM32F101xx-F107xx reference manual (chapter 31, Debug support); the decoder's own reference (CD00171190), whose old URL timed out | https://www.st.com/resource/en/reference_manual/rm0008-stm32f101xx-stm32f102xx-stm32f103xx-stm32f105xx-and-stm32f107xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf | 4c1b8ac2729c | fetched 2026-12-17 |
+| SKT48.2 | TI SSYA002C, IEEE Std 1149.1 (JTAG) Testability Primer; the `jtag` decoder's own reference | https://www.ti.com/lit/an/ssya002c/ssya002c.pdf | e8a4812e8388 | fetched 2026-12-17 |
+| SKT48.3 | Arm IHI 0031C, Arm Debug Interface Architecture Specification ADIv5.0 to ADIv5.2 (Internet Archive copy, 2020-10-09) | http://web.archive.org/web/20201009091259id_/https://static.docs.arm.com/ihi0031/c/IHI0031C_debug_interface_as.pdf | 614846b51a5c | fetched 2026-12-17 |
+| SKT48.4 | ST STM32F103x8/xB datasheet (searched for a JTAG timing table; it has none) | https://www.st.com/resource/en/datasheet/stm32f103c8.pdf | 1e54ce18e6c3 | fetched 2026-12-17 |
+| SKT48.5 | Archive copy of the decoder's Arm reference (infocenter ddi0413c Chdjibcg); it serves a Cortex-M1 TRM page instead, not used | http://web.archive.org/web/20200619033353id_/http://infocenter.arm.com/help/topic/com.arm.doc.ddi0413c/Chdjibcg.html | d9dbac159f89 | fetched 2026-12-17 |
+| SKT48.6 | sigrok decoders `jtag/pd.py` and `jtag_stm32/pd.py` at the pinned commit 71f4514 (local cache) | ~/.cache/keyer-sigrok/71f4514/ | 5fa87fb0368a / 593894c777b2 | read 2026-12-17 |
+
+The IEEE 1149.1 standard itself is sold by IEEE and was not fetched.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT48.1 | TMS and TDI are sampled on the rising edge of TCK; TDO changes on the falling edge | TASK rules 3 and 4; judge `tap_model`, `timing_faults` | SKT48.2 p. 3-5 | "TMS and TDI are sampled on the rising edge of TCK, while TDO changes" | verified |
+| KT48.2 | TAP state diagram (16 states); the value beside each transition is TMS at the rising TCK edge | TASK host interface; judge `NEXT` | SKT48.2 Figure 3-3 | "represents the signal present at TMS at the rising edge of TCK." | verified |
+| KT48.3 | The STM32F10x has two TAPs in series: boundary scan TAP (IR 5 bits) then the Cortex-M3 TAP (IR 4 bits); JTDI enters the boundary scan TAP, JTDO leaves the Cortex-M3 TAP | TASK chain; judge `Chain` | SKT48.1 31.5, Figure 363 | "two serially connected JTAG TAPs, the boundary scan TAP (IR is 5-bit wide)" | verified |
+| KT48.4 | Each IR scan is 9 bits, the unused (boundary scan) TAP gets BYPASS; in BYPASS it adds one bit to each DR scan | TASK IR and DR scans | SKT48.1 31.5 | "for each IR shift, the scan chain contains 9 bits (=5+4)" | verified |
+| KT48.5 | Cortex-M3 TAP IR codes and DR lengths: 1111 BYPASS 1 bit, 1110 IDCODE 32, 1010 DPACC 35, 1011 APACC 35, 1000 ABORT 35 | TASK commands; judge `IR_NAME`, `DR_LEN` | SKT48.1 Table 221 | table cells: "1010 DPACC [35 bits] Debug port access register" | verified |
+| KT48.6 | DPACC/APACC in: bits 34:3 DATA[31:0], 2:1 A[3:2], bit 0 RnW (1 read); out: bits 34:3 DATA, 2:0 ACK, 010 OK/FAULT, 001 WAIT | TASK message and reply formats; judge `expected` | SKT48.1 Table 221; SKT48.3 Table 3-5 | "Bit 0 = RnW = Read request (1) or write request (0)." | verified |
+| KT48.7 | DP registers by A[3:2]: 00 reserved, 01 CTRL/STAT, 10 SELECT, 11 RDBUFF | TASK (what the decoder prints); judge `DP_REG` | SKT48.1 Table 222 | "DP RDBUFF register: Used to allow the debugger to get the final result" | verified |
+| KT48.8 | Test-Logic-Reset selects the IDCODE instruction; five TCKs with TMS high reach it from any state | TASK reset rule; judge `Chain` start state, `timing_faults` | SKT48.3 5.3.2 and 3.2.3; SKT48.2 p. 3-6 | "Send at least 5 SWCLKTCK cycles with SWDIOTMS HIGH ... selects the IDCODE instruction." | verified |
+| KT48.9 | The JTAG-DP loads 0b0001 into its IR at Capture-IR; scan chains shift least significant bit first, TDI into the MSB, the LSB out on TDO | TASK bit order; judge `Chain` | SKT48.3 3.2.3, 3.3.1 | "When the DBGTAPSM goes through the Capture-IR state, 0b0001 is transferred" | verified |
+| KT48.10 | An IR's two least significant captured bits are always 01 (the boundary scan TAP's other three are device-specific; the model uses 000) | judge `Chain` (boundary scan IR capture 00001) | SKT48.2 p. 3-8 | "except for the two least-significant bits, which are always 01" | verified (the 000 is unverified) |
+| KT48.11 | The bypass register is one bit and captures 0 at Capture-DR | TASK BYPASS reply; judge `Chain`, `expected` | SKT48.3 3.4.1 | "In the Capture-DR state, a logic 0 is loaded into this register." | verified |
+| KT48.12 | DPACC/APACC Capture-DR returns the previous transaction's result with ACK; shifted out LSB first, ACK first | TASK reply; judge `Chain.capture` | SKT48.3 3.4.3 | "the first three bits of data shifted out are ACK[2:0]." | verified |
+| KT48.13 | The SWJ-DP accepts a free-running or a gated (stopped) TCK | TASK rate rule (TCK may stop low between scans) | SKT48.3 5.1.2 (SWJ-DP) | "SWJ-DP is compatible with a free-running TCK, or a gated clock" | verified |
+| KT48.14 | The STM32 has an internal pull-down on TCK and pull-ups on TMS and TDI | TASK (TCK idles low) | SKT48.1 31.4.3 | "TCK/SWCLK: Internal pull-down" | verified |
+| KT48.15 | No maximum or minimum TCK frequency for the STM32F10x is given in RM0008 or the STM32F103x8 datasheet; 100 kHz is the judge's choice | TASK rate | SKT48.1, SKT48.4 (searched) | - | unverified (no source states a TCK limit) |
+| KT48.16 | TDO is driven only in Shift-IR and Shift-DR and is high-impedance otherwise | judge `Chain.fall` (TDO reads 1 elsewhere) | IEEE 1149.1, not fetched | - | unverified |
+| KT48.17 | The TDO delay of the STM32F10x after a falling TCK edge | judge `tap_model` uses a quarter TCK period | none found (SKT48.4 has no JTAG timing table) | - | unverified |
+
+### What the decoders do (SKT48.6, read from the pinned code)
+
+| id | behaviour | consequence in TASK.md |
+|---|---|---|
+| KT48.D1 | `jtag` starts in Run-Test/Idle and walks the state diagram on rising TCK edges, reading TMS, TDI and TDO at that sample | changes of TMS/TDI away from the rising edge; reset sequence first |
+| KT48.D2 | It collects a bit on every rising edge from Shift-xR and Exit1-xR and drops the last one at Update-xR | scans go Shift, Exit1, Update: no Pause states |
+| KT48.D3 | `jtag_stm32` reads the IR as 9 bits: bits 3:0 the M3 TAP, bits 8:4 the boundary scan TAP (`BYPASS` only for 11111); a shorter IR scan raises an exception | IR scans exactly 9 bits, boundary scan bits all 1 |
+| KT48.D4 | After an IR scan it decodes one DR scan (BYPASS: TDI bits; IDCODE: TDO, needs 33 bits; DPACC/APACC: TDI then TDO, 36 bits, dropping the last bit) and then ignores DR scans until the next IR scan | one IR scan before every DR scan; DR lengths 33, 36, 8 |
+| KT48.D5 | ABORT reads TDO and warns unless TDO bits 31:1 of a 33-bit scan are 0; with the 36-bit scan the chain needs it always warns | ABORT is not used |
+
+## Tier 2 order T49: `ltc26x7` (Linear Technology LTC2607 DAC over i2c)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT49.1 | LTC2607/LTC2617/LTC2627 datasheet, rev A (26071727fa), Linear Technology / Analog Devices | https://www.analog.com/media/en/technical-documentation/data-sheets/26071727fa.pdf (a plain curl of analog.com ended in an HTTP/2 INTERNAL_ERROR, so the Internet Archive's unmodified copy was used: https://web.archive.org/web/20261204083651id_/https://www.analog.com/media/en/technical-documentation/data-sheets/26071727fa.pdf; it came gzip-encoded and was gunzipped, the hash is of the PDF) | b23b1127ff797968 | fetched 2026-12-17 |
+| SKT49.2 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021 | https://www.nxp.com/docs/en/user-guide/UM10204.pdf | dc91f00f65584e06 | fetched 2026-12-17 |
+| SKT49.3 | sigrok decoder `ltc26x7/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/ltc26x7/pd.py (pinned copy, scripts/sigrok_decoders.sh) | 6af88ec971d3e939 | read 2026-12-17 |
+| SKT49.4 | sigrok decoder `i2c/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/i2c/pd.py | b6899137fb5b505433 | read 2026-12-17 |
+
+The ltc26x7 decoder names no reference of its own (its docstring names only
+the three chips); SKT49.1 is the chips' datasheet. The i2c decoder stacks on
+logic directly; there is no lower layer.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT49.1 | The LTC2607 is a receive-only I2C slave; it does not answer reads. | role (Keyer is the master) | SKT49.1 p.13 | "The LTC2607/LTC2617/LTC2627 are receive-only (slave) devices." | verified |
+| KT49.2 | SCL is an input on the LTC2607, so it never stretches the clock. | TASK bus; judge DAC model never drives SCL | SKT49.1 p.10 | "SCL (Pin 4): Serial Clock Input Pin." | verified |
+| KT49.3 | Write Word Protocol: START, 7-bit address + W, ACK, three data bytes each ACKed, STOP. | TASK frame; judge PULSES = 36 | SKT49.1 p.14-15 | "The master then transmits three bytes of data." | verified |
+| KT49.4 | Slave addresses: Table 1, 27 addresses set by CA2/CA1/CA0 (GND/FLOAT/VCC), and the global address 1110011 (73h). | TASK frame; judge TABLE1, GLOBAL_ADDR, DAC_ADDR 33h | SKT49.1 p.14 Table 1 | "GLOBAL ADDRESS 1 1 1 0 0 1 1" | verified |
+| KT49.5 | Commands C3-C0: 0000 write input register, 0001 update, 0011 write and update, 0100 power down, 1111 no operation; DAC address A3-A0: 0000 A, 0001 B, 1111 all; others reserved. | TASK frame; judge COMMANDS, DACS, messages() | SKT49.1 p.15 Table 2 | "Command and address codes not shown are reserved and should not be used." | verified |
+| KT49.6 | The first data byte is C3-C0 A3-A0; the next two are the 16-bit code, MSB to LSB (LTC2607: all 16 bits). | TASK frame; judge expected() | SKT49.1 p.14-15 Figure 3 | "the 16-, 14- or 12-bit input code, MSB to LSB" | verified |
+| KT49.7 | The LTC2607 ACKs by pulling SDA low at the ninth clock when the address is its own or global, and ACKs each data byte. | TASK judge; judge Ltc2607 model | SKT49.1 p.14 | "low at the 9th clock if the 7-bit slave address matches" | verified |
+| KT49.8 | It does not ACK data bytes beyond three. | judge Ltc2607 model (nbyte < 4) | SKT49.1 p.14 | "do not acknowledge the extra bytes of data" | verified |
+| KT49.9 | START: SDA high to low while SCL high; STOP: SDA low to high while SCL high; both lines high when the bus is free. | TASK bus; judge timing_faults | SKT49.2 3.1.4, 3.1.1 | "A HIGH to LOW transition on the SDA line while SCL is HIGH" | verified |
+| KT49.10 | SDA is stable while SCL is high and changes only while SCL is low. | TASK bus and timing | SKT49.2 3.1.3 | "The data on the SDA line must be stable during the HIGH period" | verified |
+| KT49.11 | Bytes are 8 bits, MSB first, each followed by an acknowledge bit. | TASK bus | SKT49.2 3.1.5 | "Data is transferred with the Most Significant Bit (MSB) first" | verified |
+| KT49.12 | After START: 7-bit address then the R/W bit, 0 = write. | TASK frame | SKT49.2 3.1.10 | "a 'zero' indicates a transmission (WRITE)" | verified |
+| KT49.13 | ACK: the transmitter releases SDA in the ninth clock, the receiver pulls it low; SDA high in that clock is a NACK. | TASK bus, host interface (outbox) | SKT49.2 3.1.6 | "the transmitter releases the SDA line during the acknowledge clock pulse" | verified |
+| KT49.14 | After a NACK the controller can generate a STOP or a repeated START (the sheet asks it to send the whole frame instead). | TASK host interface | SKT49.2 3.1.6 | "The controller can then generate either a STOP condition to abort the transfer" | verified |
+| KT49.15 | Bus devices have open-drain outputs (wired-AND) with pull-ups; SCL and SDA of the LTC2607 need a pull-up. | TASK pins (OD); judge push-pull check | SKT49.2 3.1.1; SKT49.1 p.10 | "must have an open-drain or open-collector to perform the wired-AND function" | verified |
+| KT49.16 | Standard-mode fSCL 0 to 100 kHz. | TASK rate; judge T_PERIOD 10 us | SKT49.2 Table 11 | "fSCL SCL clock frequency 0 100" | verified |
+| KT49.17 | Standard-mode tHD;STA >= 4.0 us. | judge T_HD_STA | SKT49.2 Table 11 | "tHD;STA hold time (repeated) START ... 4.0" | verified |
+| KT49.18 | Standard-mode tLOW >= 4.7 us. | judge T_LOW | SKT49.2 Table 11 | "tLOW LOW period of the SCL clock 4.7" | verified |
+| KT49.19 | Standard-mode tHIGH >= 4.0 us. | judge T_HIGH | SKT49.2 Table 11 | "tHIGH HIGH period of the SCL clock 4.0" | verified |
+| KT49.20 | Standard-mode tSU;DAT >= 250 ns; tHD;DAT >= 0 (from the SCL fall). | judge T_SU_DAT | SKT49.2 Table 11 and note [1] | "tSU;DAT data set-up time 250" | verified |
+| KT49.21 | Standard-mode tVD;DAT (SCL low to SDA output valid) <= 3.45 us. | judge T_VD_DAT | SKT49.2 Table 11 and note [10] | "tVD;DAT data valid time - 3.45" | verified |
+| KT49.22 | Standard-mode tSU;STO >= 4.0 us. | judge T_SU_STO | SKT49.2 Table 11 | "tSU;STO set-up time for STOP condition 4.0" | verified |
+| KT49.23 | Standard-mode tBUF >= 4.7 us between a STOP and a START. | judge T_BUF | SKT49.2 Table 11 | "tBUF bus free time between a STOP ... 4.7" | verified |
+| KT49.24 | A Fast-mode device on a Standard-mode bus needs tSU;DAT 250 ns. | judge T_SU_DAT | SKT49.2 Table 11 note [4] | "the requirement tSU;DAT 250 ns must then be met" | verified |
+| KT49.25 | The LTC2607's own timing is Fast-mode: fSCL 0 to 400 kHz, tLOW >= 1.3 us, tHIGH >= 0.6 us, tSU;DAT >= 100 ns, tHD;DAT 0 to 0.9 us; every Standard-mode minimum above is at least as strict. | report (why Standard-mode) | SKT49.1 p.5 Timing Characteristics | "fSCL SCL Clock Frequency l 0 400 kHz" | verified |
+| KT49.26 | The datasheet transfer function divides by 2^N; the pinned decoder divides by 2^N - 1 (FFFFh for the LTC2607) and prints '%.6fV' with vref 1.5 by default. The judge inverts the decoder's own scale. | judge decoded() | SKT49.1 p.13; SKT49.3 | "k is the decimal equivalent of the binary DAC input code, N is the resolution" | verified |
+| KT49.27 | The pinned ltc26x7 shows the slave address (CA pins or "Global address"), command, DAC and voltage, and ignores ACK/NACK; for an address byte whose bits 6:4 are 0 its ternary conversion never ends. | TASK note; judge decodes i2c alone first | SKT49.3 handle_slave_addr, convert_ternary_str | "while n: n, r = divmod(n, 3)" | verified (read in the pinned source) |
+| KT49.28 | The pinned i2c decoder samples SDA at each SCL rise, finds START/STOP as SDA edges while SCL is high, reports the address shifted (7-bit), and its only warning is "Unhandled address byte" (10-bit). | judge decoded() | SKT49.4 | "Wait for a START condition (S): SCL = high, SDA = falling." | verified (read in the pinned source) |
+
+Nothing used by the sheet or the judge is unverified. The bench facts (pins
+of F-007, the analyser's 1 MS/s, the RTL's 3,000 cycles per second) come
+from the repository and the brief, not from outside sources.
+
+## Tier 2 order T50: `spiflash` (Macronix MX25L1605D SPI flash over spi)
+
+Fetched with plain curl into `fetch/` on 2026-12-17. Page numbers are PDF
+pages (the `pdftotext -layout` copies `fetch/mx.txt` and `fetch/w25.txt`
+were made from the PDFs for searching).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT50.1 | Macronix MX25L1605D / MX25L3205D / MX25L6405D datasheet, REV. 1.5, Apr. 29, 2009 (P/N PM1290). The decoder's own reference (`spiflash/__init__.py`: `.../$File/MX25L1605D-3205D-6405D-1.5.pdf`) did not connect (www.macronix.com port 80 refused) and the Internet Archive has no copy of that URL; this is the Archive's unmodified copy (`id_`, 2013-10-12) of the same library's MX25L1605D v1.5 file, whose pages carry all three part numbers and the same revision. | http://web.archive.org/web/20131012153959id_/http://www.macronix.com/QuickPlace/hq/PageLibrary4825740B00298A3B.nsf/h_Index/3F21BAC2E121E17848257639003A3146/$File/MX25L1605D,%203V,%2016Mb,%20v1.5.pdf | 2f3568c123158d4e | fetched 2026-12-17 |
+| SKT50.2 | Winbond W25Q80DV/DQ datasheet, revision H (a chip of the decoder's `chips` table, `winbond_w25q80dv`) | https://www.winbond.com/resource-files/w25q80dv%20dl_revh_10022015.pdf | f82eb5b993d59510 | fetched 2026-12-17 |
+| SKT50.3 | sigrok decoders `spi` and `spiflash` at the pinned commit 71f4514 (`~/.cache/keyer-sigrok/71f4514/`), read, not fetched: the decoder behaviour (stacking, annotation texts, options) | (pinned, scripts/sigrok_decoders.sh) | - | pinned |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT50.1 | The chip's SPI is mode 0 (CPOL 0, CPHA 0) or mode 3; the task uses mode 0 | TASK.md wire; judge `STACK` (cpol=0, cpha=0) | SKT50.1 p.1 | "Serial Peripheral Interface compatible -- Mode 0 and Mode 3" | verified |
+| KT50.2 | The chip latches SI (MOSI) on the SCK rising edge and shifts SO (MISO) out on the falling edge | TASK.md wire; `FlashModel` | SKT50.1 p.17 | "Input data is latched on the rising edge of Serial Clock(SCLK)" | verified |
+| KT50.3 | In mode 0 SCK is low at the falling and the rising edge of CS# | TASK.md rule T1; `timing_problems` (SCK high only inside a frame) | SKT50.2 p.11 | "the CLK signal is normally low on the falling and rising edges of /CS" | verified |
+| KT50.4 | For WREN, PP and the other write commands CS# must rise at a byte boundary, or the command is rejected | TASK.md rule T2 (whole bytes); `FlashModel`, `timing_problems` | SKT50.1 p.17 | "the CS# must go high exactly at the byte boundary" | verified |
+| KT50.5 | WREN is the one byte 06h in a CS# frame of its own; it must precede every PP (it sets WEL; PP completion clears WEL) | TASK.md sequence; `FlashModel`; `mismatch` | SKT50.1 p.9 (table 4), p.18, p.23 | "A Write Enable (WREN) instruction must execute to set the Write Enable Latch" | verified |
+| KT50.6 | PP is 02h, a 3-byte address (A23 first), then at least one data byte, then CS# high | TASK.md sequence; `FlashModel`; `mismatch` | SKT50.1 p.9, p.23 | "sending PP instruction code→ 3-byte address on SI→ at least 1-byte" | verified |
+| KT50.7 | PP data past the end of a 256-byte page wraps to the start of the same page | `messages()` keeps every message inside one page; `FlashModel` | SKT50.1 p.23 | "programmed from the start address if the same page" | verified |
+| KT50.8 | After PP's CS# rise the chip programs for tPP (typ. 1.4 ms, max 5 ms) with WIP = 1, then WIP = 0 and WEL = 0 | TASK.md (poll, do not wait a fixed time); `FlashModel` (shorter busy times, 8 to 120 us) | SKT50.1 p.23, p.32 | "WIP sets 1 during the tPP timing, and sets 0 when Page Program Cycle is completed" | verified |
+| KT50.9 | RDSR is 05h; the status byte follows and repeats while SCK runs; it can be read at any time, even while busy; bit 0 WIP, bit 1 WEL | TASK.md sequence; `FlashModel`; `decoded` | SKT50.1 p.9, p.19 | "The Read Status Register can be read at any time" | verified |
+| KT50.10 | READ is 03h and a 3-byte address; data bytes follow on SO, the address incrementing, until CS# rises | TASK.md sequence; `FlashModel` | SKT50.1 p.9, p.21 | "sending READ instruction code→ 3-byte address on SI→ data out on SO" | verified |
+| KT50.11 | While a program cycle runs the chip ignores every instruction but RDSR | TASK.md sequence; `FlashModel.errors` | SKT50.2 p.13 (SKT50.1 p.17 says memory access is "neglected") | "the device will ignore further instructions except for the Read Status Register" | verified |
+| KT50.12 | SCK for READ is 10 kHz to 33 MHz; for WREN, RDSR, PP 10 kHz to 66/86 MHz (MX25L1605D; the W25Q80DV allows D.C.) | TASK.md rate (1 MHz) and rule T4 (period at most 100 us) | SKT50.1 p.31 | "Clock Frequency for READ instructions 10KHz 33 MHz" | verified |
+| KT50.13 | SCK high time and low time are each at least 13 ns at fR | TASK.md rule T3 (far above: HALF - 1 cycles) | SKT50.1 p.31 | "fR=33MHz 13 ns" (tCH, tCL rows) | verified |
+| KT50.14 | tSLCH (CS# fall to first SCK rise) >= 5 ns; tCHSH (last SCK rise to CS# rise) >= 5 ns; tDVCH (MOSI setup) >= 2 ns; tCHDX (MOSI hold) >= 5 ns; tSHSL (CS# high between commands) >= 40 ns | TASK.md rules T3, T5, T6 (the judge asks for more, in HALF, for the 1 MS/s bench recording) | SKT50.1 p.31 | "tSHSL tCSH CS# Deselect Time 40 ns" | verified |
+| KT50.15 | The chip's SO is valid at most 8 ns (16 Mb part) after SCK falls (tCLQV) | report.md: why Keyer is the master, not the chip | SKT50.1 p.31 | "Clock Low to Output Valid ... 8 ns" | verified |
+| KT50.16 | Instruction, address and data bits go MSB first | TASK.md wire; judge `STACK` (msb-first) | SKT50.2 p.18 | "sampled on the rising edge of clock with most significant bit (MSB) first" | verified |
+| KT50.17 | Erased memory reads 1 (FFh); PP programs bits to 0 | `FlashModel` (memory starts FFh, PP ANDs) | SKT50.1 p.22, p.23 | "The Page Program (PP) instruction is for programming the memory to be "0"" | verified |
+| KT50.18 | The MX25L1605D holds 2,097,152 bytes, addresses 000000h to 1FFFFFh | `messages()` addresses; `FlashModel` | SKT50.1 p.2, p.10 | "configured as 2,097,152 x 8 internally" | verified |
+| KT50.19 | `spiflash` stacks on `spi` (inputs `spi`); it shows PP as "Page program (addr 0x..., n bytes): ..", READ as "Read data (...)", WREN and RDSR by name, the RDSR status decoded on its Bits row, and puts warnings on its Warnings row; `spi` puts "CS# was deasserted during this data word!" on its Other row | judge `decoded`, `mismatch` | SKT50.3 (`spiflash/pd.py`, `spi/pd.py`) | "self.putc([idx, ['%s (addr 0x%06x, %d bytes): %s'" | pinned decoder |
+| KT50.20 | The bench analyser records at 1 MS/s, so the bench SCK is at most 250 kHz | `rtl_case` (SCK_HZ = 250 kHz at 50 MHz) | the task brief (catalogue rule, not an outside fact) | - | brief |
+
+## Tier 2 order T51: `usb_request` (USB low-speed control transfers over usb_packet)
+
+Every source below was fetched with curl on 2026-12-17 into `fetch/`. The
+spec PDF was read as text (`pdftotext -layout`, `fetch/usb_20.txt`).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT51.1 | Universal Serial Bus Specification, Revision 2.0 (`usb_20.pdf` inside the USB-IF zip) | https://www.usb.org/sites/default/files/usb_20_20250603.zip | zip `5fe9c53c04033818`, pdf `d39698a33486c399` | fetched 2026-12-17 |
+| SKT51.2 | USB-IF white paper "Cyclic Redundancy Checks in USB" (`crcdes.pdf`) | https://www.usb.org/sites/default/files/crcdes.pdf | `e96f54d75c273121` | fetched 2026-12-17 |
+| SKT51.3 | libsigrokdecode at `71f4514430`: `decoders/usb_signalling/pd.py`, `usb_packet/pd.py`, `usb_request/pd.py` (byte-identical to the pinned copies in `~/.cache/keyer-sigrok/71f4514/`) | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514430/decoders/{usb_signalling,usb_packet,usb_request}/pd.py | `cbc8f741c57644eb`, `308303361b7f4d69`, `d0c5866266d05d85` | fetched 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT51.1 | Low-speed data rate 1.5 Mbit/s, a device's tolerance +-1.5% (1.4775 to 1.5225 Mbit/s) | TASK.md rate; judge `RATE`, `RATE_TOL`, `timing_problems` | SKT51.1 7.1.11, Table 7-10 `TLDRATE` | "(TLDRATE) is 1.50 Mb/s ±1.5% (15,000 ppm)" | verified |
+| KT51.2 | Bits go on the bus least significant first | TASK.md framing; judge `bits_of` | SKT51.1 8.1 | "Bits are sent out onto the bus least-significant bit (LSb) first" | verified |
+| KT51.3 | Low speed: J is differential 0 (D- high, D+ low), K differential 1; idle is D- high; the device's 1.5 kOhm pull-up is on D- | TASK.md pins; judge `SYM`, `PULLUPS`, host idle level | SKT51.1 Table 7-2, 7.1 | Table 7-2: "Data J state: Low-speed Differential "0""; 7.1: "a 1.5 kΩ pull-up on the D-" | verified |
+| KT51.4 | NRZI: a 1 is no change of level, a 0 a change | TASK.md framing; judge `line`, `unline` | SKT51.1 7.1.8 | "no change in level and a "0" is represented by a change in level" | verified |
+| KT51.5 | A 0 is stuffed after six consecutive ones; the SYNC's last one counts; also before the EOP | TASK.md framing; judge `line`, `unline` | SKT51.1 7.1.9 | "A zero is inserted after every six consecutive ones" | verified |
+| KT51.6 | SYNC is KJKJKJKK; EOP is SE0 for two bit times, then J for one | TASK.md framing; judge `line` | SKT51.1 7.1.10, 7.1.7.4.1 | "3 KJ pairs followed by 2 K's"; "state for two bit times followed by ... J state for one bit time" | verified |
+| KT51.7 | A low-speed transmitter's EOP SE0 lasts 1.25 to 1.50 us | TASK.md timing; judge `EOP_MIN_NS`, `EOP_MAX_NS` | SKT51.1 7.1.13.2.1, Table 7-10 `TLEOPT` | "the transmitter's SE0 for EOP width must be between 1.25 µs and 1.50 µs" | verified |
+| KT51.8 | Inter-packet delay runs from the EOP's SE0-to-J edge to the next packet's J-to-K edge | TASK.md timing; judge `timing_problems` | SKT51.1 7.1.18.1 | "measured from the SE0-to-J transition at the end of the EOP to the J-to-K transition" | verified |
+| KT51.9 | A low-speed device's source jitter, frequency tolerance included: +-95 ns to the next transition, +-150 ns for paired transitions | TASK.md timing; judge `JIT1_NS`, `JIT2_NS` | SKT51.1 Table 7-10 `TUDJ1`, `TUDJ2` | rows "To Next Transition TUDJ1 -95 95 ns", "For Paired Transitions TUDJ2 -150 150 ns" | verified. The judge measures each transition interval against the nearest whole number of nominal bit times (computed) |
+| KT51.10 | A device leaves at least 2 bit times before its answer | TASK.md timing; judge `RESP_MIN` | SKT51.1 7.1.18.1 | "A device must provide at least two bit times of inter-packet delay." | verified |
+| KT51.11 | A device with a captive cable answers in less than 7.5 bit times; a low-speed device must have a captive cable | TASK.md timing; judge `RESP_MAX` | SKT51.1 7.1.18.1, 7.1.6.1 | "(TRSPIPD2) must be less than 7.5 bit times"; "A low-speed device is required to have a captive cable." | verified. 6.5 (TRSPIPD1) is the detachable-cable figure and does not apply |
+| KT51.12 | The side expecting an answer times out between 16 and 18 bit times after the EOP | TASK.md host; judge `TIMEOUT_BITS` (the host waits 18) | SKT51.1 7.1.19.1 | "will not time out before 16 bit times but will timeout before 18" | verified |
+| KT51.13 | The host leaves at least 2 bit times of J between packets, and answers within 7.5 bit times | TASK.md host gaps; judge `Host.run` (2 to 4 and 2 to 7 bit times) | SKT51.1 7.1.18.1 | "at least two bit times of J after the SE0 of an EOP"; "host response is 7.5 bit times" | verified |
+| KT51.14 | A SETUP's data is DATA0; the function must accept it and ACK, never NAK or STALL; corrupted data gets no handshake | TASK.md SETUP rule; judge `Host.run` | SKT51.1 8.5.3, 8.4.6.4 | "A SETUP always uses a DATA0 PID"; "may not respond to a SETUP token with either STALL or NAK" | verified |
+| KT51.15 | A keep-alive is a bare low-speed EOP; a low-speed device sees at least one per frame; frames are 1.00 ms | TASK.md host; judge `KEEPALIVE_BITS` | SKT51.1 Table 7-2 note 4, 7.1.7.6, 8.4.3 | "The keep-alive is a low-speed EOP."; "at least one keep-alive"; "once every 1.00 ms" | verified |
+| KT51.16 | PID codes (PID<3:0>): OUT 0001, IN 1001, SETUP 1101, DATA0 0011, DATA1 1011, ACK 0010, NAK 1010, STALL 1110; the upper nibble is the complement | TASK.md PID table; judge `PID` | SKT51.1 8.3.1, Table 8-1 | "generated by performing a one's complement of the packet type field" | verified |
+| KT51.17 | CRC-5 (x^5+x^2+1) over ADDR and ENDP, CRC-16 (x^16+x^15+x^2+1) over the data field; registers seeded with ones, sent complemented; white-paper example: SETUP addr 15h endp Eh has CRC5 10111 | TASK.md CRCs; judge `crc5`, `crc16`, `test_usb_request_selfcheck_crc` | SKT51.1 8.3.5.1, 8.3.5.2; SKT51.2 | "seeded with an all-ones pattern"; "00101B"; "1000000000000101B"; "setup addr 15 endp e" | verified; the judge's coder reproduces the paper's SETUP, IN and both data examples bit for bit (computed) |
+| KT51.18 | A setup packet is 8 bytes: bmRequestType, bRequest, wValue, wIndex, wLength (little-endian); bmRequestType D7 = 1 is device-to-host, D6..5 = 2 is vendor | TASK.md requests; judge `setup_read` | SKT51.1 9.3, Table 9-2 | "Every Setup packet has eight bytes."; "D7: Data transfer direction"; "2 = Vendor" | verified |
+| KT51.19 | SET_ADDRESS is bmRequestType 00h, bRequest 5, wValue = the address, no data stage; the device changes address only after the status stage | TASK.md requests; judge `setup_address` | SKT51.1 9.4.6, Table 9-4 | "does not change its device address until after the Status stage" | verified |
+| KT51.20 | Control read: SETUP (DATA0), IN data stage starting with DATA1, status OUT with DATA1; no-data control: status IN with DATA1 | TASK.md requests; judge `Host.run` | SKT51.1 8.5.3, Figure 8-37 | "always uses a DATA1 PID"; Figure 8-37 "SETUP (0) IN (1) ... OUT (1)" | verified |
+| KT51.21 | A function that cannot send data answers an IN with NAK; a corrupted token gets no response | TASK.md NAK rule | SKT51.1 8.4.6.1 | "it issues a STALL or NAK handshake, respectively" | verified |
+| KT51.22 | After reset a function's address is 0 | TASK.md requests | SKT51.1 8.3.2.1 | "a function's address defaults to a value of zero" | verified |
+| KT51.23 | A low-speed control endpoint carries at most 8 bytes; a control read's data stage ends when wLength bytes have moved or a packet is short | TASK.md message length | SKT51.1 5.5.3 | "for low-speed devices, it is 8 bytes"; "transferred exactly the amount of data specified" | verified |
+| KT51.24 | A token's ADDR is 7 bits, its ENDP 4; the function decodes both | TASK.md framing; judge `token` | SKT51.1 8.3.2 | "A function needs to fully decode both address and endpoint fields." | verified |
+| KT51.25 | sigrok's usb_signalling at low speed reads D+ = 1, D- = 0 as K and D+ = 0, D- = 1 as J; an SE0 over 2.5 us is annotated Reset, over 1.2 us at low speed Keep-alive | judge `STACK`, `BAD` | SKT51.3 `usb_signalling/pd.py` | `(1, 0): 'K'`, `(0, 1): 'J'`; `if se0_length > 2.5e-6: # 2.5us` | verified (pinned source) |
+| KT51.26 | sigrok's usb_request writes one annotation per finished request, `SETUP in/out: [ setup ][ data ] : handshake` or `BULK in: ...`; an IN token with no answer is closed as `timeout` when the next token starts more than half the token's length after it | judge `script` (expected texts), the probe of address 0 | SKT51.3 `usb_request/pd.py` | `'SETUP in: %s' % summary`; `int((self.es_transaction - self.ss_transaction) / 2)` | verified (pinned source); tried on the judge's model waveform |
+
+## Tier 2 order T52: `adxl345` (Analog Devices ADXL345 over spi)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT52.1 | Analog Devices, ADXL345 data sheet, Rev. G (5/2022), 36 pages | https://www.analog.com/media/en/technical-documentation/data-sheets/adxl345.pdf (a plain curl of the analog.com URL failed with an HTTP/2 INTERNAL_ERROR and no body, so the Internet Archive's unmodified copy was used: https://web.archive.org/web/20261206112850id_/https://www.analog.com/media/en/technical-documentation/data-sheets/adxl345.pdf). The archive copy came gzip-compressed; `fetch/ADXL345.pdf.gz` is the file as transferred and `fetch/ADXL345.pdf` is the decompressed PDF | pdf `87ae2212498c35a6`, gz `f58901b25125258` | fetched 2026-12-17 |
+| SKT52.2 | sigrok wiki, "Protocol decoder:spi", the `spi` decoder's page. Its only reference is Wikipedia, so it is a secondary source and no fact is taken from it. The `adxl345` decoder has no wiki page: `Protocol_decoder:Adxl345` returned 404 | https://sigrok.org/wiki/Protocol_decoder:Spi | `df2c376a0f1676e1` | fetched 2026-12-17 |
+| SKT52.3 | The pinned decoders at 71f4514: `adxl345/pd.py`, `adxl345/lists.py`, `spi/pd.py`. These are local files, not fetched. They are the decoders' own behaviour, not protocol facts | ~/.cache/keyer-sigrok/71f4514/ | pd.py `26f6e0bebe6f0b6b`, lists.py `43b93db4c84cc576`, spi/pd.py `ef9cac5098404dc1` | read 2026-12-17 |
+
+The figures of SKT52.1 (Figures 37 to 39, page 15) are vector drawings with
+no text layer. They were read from a rendering of page 15
+(`pdftoppm -f 15 -l 15`); the "quote" given for them is their label.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT52.1 | SPI timing is mode 3: CPOL = 1, CPHA = 1 | TASK.md mode; judge `STACK` (`cpol=1:cpha=1`) | SKT52.1 p. 14, Serial Communications, SPI | "the timing scheme follows clock polarity (CPOL) = 1 and clock phase (CPHA) = 1" | verified |
+| KT52.2 | SCLK idles high. Data is updated on the falling edge of SCLK and sampled on the rising edge | TASK.md timing rule; judge `schedule` (MOSI changes at SCLK falls), `miso_faults` | SKT52.1 p. 14 | "updated on the falling edge of SCLK and should be sampled on the rising edge" | verified |
+| KT52.3 | CS is driven by the master: low at the start of a transmission, high at its end. To address non-sequential registers, CS is deasserted between transmissions | TASK.md framing; judge `schedule` | SKT52.1 p. 14 | "This line must go low at the start of a transmission and high at the end" | verified |
+| KT52.4 | The SPI clock is at most 5 MHz (tSCLK at least 200 ns); the SCLK mark-space ratio is 40/60 to 60/40. No minimum clock is given | TASK.md rate; judge `SCLK_HZ` = 1 MHz, `RTL_SCLK_HZ` = 250 kHz, `test_adxl345_selfcheck_master` | SKT52.1 p. 14 and Table 10 (p. 16) | "The maximum SPI clock speed is 5 MHz with 100 pF maximum loading" | verified |
+| KT52.5 | The first byte is R/W (1 = read; the write bit is drawn as W with an overbar), then MB, then the address A5 to A0. Data follows D7 to D0, MSB first: on SDI for a write, on SDO for a read | TASK.md framing; judge `mosi_bytes`, `expected` | SKT52.1 Figures 37, 38, 39 (p. 15) and p. 14 | Figure 39 label "R/W" over SDIO bits "R/W MB A5 ... A0 D7 ... D0" | verified (figure) |
+| KT52.5a | MB must be set to read or write more than one byte in a transmission; each further 8 clocks moves to the next register, until CS is deasserted | TASK.md content; judge `transaction` (MB = 0 means one data byte), `expected` (register names) | SKT52.1 p. 14 | "causes the ADXL345 to point to the next register for a read or write" | verified |
+| KT52.6 | Register map: 0x00 DEVID (read only, 0xE5); 0x01 to 0x1C reserved, do not access; 0x1D to 0x2A, 0x2C to 0x2F, 0x31 and 0x38 read/write; 0x2B, 0x30, 0x32 to 0x37 and 0x39 read only; 0x39 is the last | judge `WRITE_RUNS`, `READ_RUNS`, `DEVID` | SKT52.1 Table 19 (p. 23) and p. 24 | "The DEVID register holds a fixed device ID code of 0xE5" | verified |
+| KT52.7 | Scale factors: THRESH_TAP, THRESH_ACT, THRESH_INACT, THRESH_FF 62.5 mg/LSB; OFSX/Y/Z 15.6 mg/LSB; DUR 625 us/LSB; Latent and Window 1.25 ms/LSB; TIME_INACT 1 s/LSB; TIME_FF 5 ms/LSB | judge `SCALE`, `value_of` (the decoder's numeric text is checked against these) | SKT52.1 pp. 24 and 25, register definitions | "The scale factor is 62.5 mg/LSB" (THRESH_ACT; the others use the same sentence) | verified |
+| KT52.8 | A value of 0 is undesirable or disables a function in THRESH_TAP, DUR, Latent, Window, THRESH_ACT, THRESH_INACT, THRESH_FF, TIME_FF; TIME_INACT = 0 interrupts at once. (The decoder warns on 0 in exactly these registers.) | judge `NONZERO` (the judge sends no 0 there) | SKT52.1 pp. 24 and 25 | "A value of 0 disables the double tap function." | verified |
+| KT52.9 | Table 10: tDELAY (CS fall to SCLK fall) and tQUIET (SCLK rise to CS rise) at least 5 ns; tCS,DIS (CS high between communications) at least 150 ns; tSETUP and tHOLD of SDI 5 ns around the SCLK rise | judge `LEAD_BITS`, `TAIL_BITS`, `GAP_BITS`, `test_adxl345_selfcheck_master`; TASK.md schedule | SKT52.1 Table 10 (p. 16) | "CS deassertion between SPI communications" (tCS,DIS, min 150 ns) | verified |
+| KT52.10 | tSDO, SCLK fall to the SDO transition, is at most 40 ns (characterised at 5 MHz, 100 pF) | TASK.md timing rule (why the judge relaxes it); judge `T_SU_NS` | SKT52.1 Table 10 (p. 16) | "SCLK falling edge to SDO/SDIO output transition" (max 40 ns) | verified |
+| KT52.11 | tS, the SCLK low pulse width, is at least 0.3 x tSCLK (60 ns at 5 MHz). With KT52.10, a master at 5 MHz sees SDO settle at least 60 - 40 = 20 ns before the SCLK rise | judge `T_SU_NS` = 20 ns; TASK.md timing rule | SKT52.1 Table 10 (p. 16) | "SCLK low pulse width (space)" (min 0.3 x tSCLK) | verified (the 20 ns is derived) |
+| KT52.12 | DATA_FORMAT (0x31) bit D6 selects 3-wire SPI when set; clear is 4-wire | judge `value` (D6 kept 0 in the content, so the session stays 4-wire) | SKT52.1 p. 14 | "Clearing the SPI bit (Bit D6) in the DATA_FORMAT register (Address 0x31) selects 4-wire mode" | verified |
+| KT52.13 | Data the ADXL345 sends during a write is to be ignored by the master | TASK.md (MISO free in content during writes and the command byte); judge `expected` (no MISO content for writes) | SKT52.1 p. 14 | "data transmitted from the ADXL345 to the master device should be ignored during writes" | verified |
+| KT52.14 | SDO is disabled (released) within tDIS = 10 ns of CS rising; it is driven only while CS is low (Figure 38). CS, SCLK, SDI and SDO have no internal pull resistors | report.md (not judged: Keyer's MISO is a uo pin and always driven) | SKT52.1 Table 10 (p. 16), Figure 38 | "CS rising edge to SDO disabled" (max 10 ns) | verified |
+
+### Pinned decoder behaviour (SKT52.3; not protocol facts)
+
+- `spi` with cpol = 1, cpha = 1 (mode 3) takes a bit on each rising SCLK
+  edge while CS is low; every CS change resets its word, and each CS rise
+  ends a transfer (the `MISO transfers` / `MOSI transfers` rows).
+- `adxl345` starts a transaction only on a CS change from 1 to 0, reads the
+  op bit (1 = READ), MB and a 6-bit address from the first MOSI byte, then
+  takes MOSI (write) or MISO (read) bytes and moves to the next register
+  after each byte whatever MB says. It needs both MISO and MOSI. It prints
+  nothing for an address past 0x39, names 0x00 to 0x1C by number, warns on
+  0 in the registers of KT52.8, and reads OFSX/Y/Z as unsigned although
+  the data sheet says twos complement (KT52.7's register text; the judge
+  compares the decoder's own unsigned reading).
+
+## Tier 2 order T53: `ltc242x` (Linear Technology LTC2421/LTC2422 over spi)
+
+### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SKT53.1 | Linear Technology LTC2421/LTC2422 data sheet, "1-/2-Channel 20-Bit uPower No Latency Delta-Sigma ADCs in MSOP-10", document 24212f (32 pages, PDF dated 2002-03-04, modified 2007-08-10). analog.com did not answer curl (HTTP/2 stream INTERNAL_ERROR on four URLs), so this is the Internet Archive's unmodified (`id_`) capture of the analog.com URL, snapshot 2022-08-12 05:42:58. The CDX index lists the same digest (SHA-1 base32 67VODFHB...) for every capture from 2018 to 2022. `fetch/LTC2421-2422.pdf`, text in `fetch/LTC2421-2422.txt` (pdftotext -layout) | https://www.analog.com/media/en/technical-documentation/data-sheets/24212f.pdf via https://web.archive.org/web/20220812054258id_/https://www.analog.com/media/en/technical-documentation/data-sheets/24212f.pdf | 8735e3a8d52f6734 | fetched 2026-12-17 |
+| SKT53.2 | sigrok `ltc242x` decoder, `ltc242x/pd.py` at the pinned libsigrokdecode commit 71f4514 (the repository's pinned copy in ~/.cache/keyer-sigrok/71f4514, not fetched again). It names no reference document. The sigrok wiki has no page for it (https://sigrok.org/wiki/Protocol_decoder:Ltc242x returned 404 on 2026-12-17). | libsigrokdecode 71f4514, decoders/ltc242x/pd.py | a04e82a42d22607d | pinned copy, read 2026-12-17 |
+| SKT53.3 | sigrok `spi` decoder, `spi/pd.py` at the same commit (the layer below `ltc242x`; `spi` reads logic directly) | libsigrokdecode 71f4514, decoders/spi/pd.py | ef9cac5098404dc1 | pinned copy, read 2026-12-17 |
+
+There is no protocol standard. The data sheet is the primary source for the
+interface.
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote (at most 15 words) | Status |
+|---|---|---|---|---|---|
+| KT53.1 | The output word is 24 bits: 4 status bits, then the 20-bit result, MSB first | TASK host interface; judge `word` | SKT53.1 p.12 | "The LTC2421/LTC2422 serial output data stream is 24 bits long." | verified |
+| KT53.2 | Bit 23 is EOC: high during a conversion, low when it is complete | TASK host interface, T4; judge T4/T7 (SDO low at rise 1) | SKT53.1 p.12 | "This bit is HIGH during the conversion and goes LOW when the conversion is complete." | verified |
+| KT53.3 | Bit 22 (LTC2422) is the channel: low for CH0, high for CH1 | TASK host interface; judge `word`, `expect` | SKT53.1 p.12 | "LOW if the last conversion was performed on CH0 and HIGH for CH1" | verified |
+| KT53.4 | Bit 21 is SIG, bit 20 is EXR, and bits 19-0 are the result, MSB first | TASK host interface | SKT53.1 p.12 | "Bits 19-0 are the 20-bit conversion result MSB first." | verified |
+| KT53.5 | The first conversion after power-up is on CH0, and the channel alternates after that | TASK host interface (channel = k & 1) | SKT53.1 p.28 | "Initially, after power-up, a conversion is performed on CH0." | verified |
+| KT53.6 | Data are shifted out on SDO on the falling edge of SCK | TASK T7 | SKT53.1 p.14 | "Each bit of data is shifted out the SDO pin on the falling edge" | verified |
+| KT53.7 | Internal SCK: data output runs from the first SCK rising edge to the 24th | TASK role, T6 | SKT53.1 p.19 | "begins on the first rising edge of SCK and ends after the 24th rising edge" | verified |
+| KT53.8 | Internal SCK: after the 24th rising edge, SDO goes high (EOC = 1) | TASK T8 | SKT53.1 p.19 | "After the 24th rising edge, SDO goes HIGH (EOC = 1)" | verified |
+| KT53.9 | Internal SCK: SCK remains high during the conversion | TASK T3, T8 | SKT53.1 p.19 | "SCK remains HIGH during the conversion." | verified |
+| KT53.10 | Autostart: during a conversion, CS is held high by an internal weak pull-up | TASK role, T2, T3 | SKT53.1 p.20 | "the CS pin is held HIGH by an internal weak pull-up" | verified |
+| KT53.11 | Autostart: when CS (discharged by 25 nA into CEXT) falls below the threshold of about 1.4 V, the device outputs data | TASK role | SKT53.1 p.20 | "the device automatically begins outputting data" | verified |
+| KT53.12 | Autostart: after the 24th rising edge, CS is pulled high and a new conversion starts | TASK T2, T8 | SKT53.1 p.20 | "CS is pulled HIGH and a new conversion is immediately started." | verified |
+| KT53.13 | SDO is high impedance while CS is high | TASK T8 (released or driven high both read high on the pulled-up pad) | SKT53.1 p.12 | "Whenever CS is HIGH, SDO remains high impedance" | verified |
+| KT53.14 | The external oscillator frequency range is 2.56 to 307.2 kHz | TASK rate; judge F_EOSC | SKT53.1 p.4, timing table | "fEOSC External Oscillator Frequency Range ● 2.56 307.2 kHz" | verified |
+| KT53.15 | With an external oscillator, the internal SCK frequency is fEOSC / 8 | TASK rate, T6; judge P_MIN | SKT53.1 p.4, timing table | "Internal SCK Frequency ... External Oscillator (Notes 10, 11) fEOSC/8 kHz" | verified |
+| KT53.16 | The internal SCK duty cycle is 45% to 55% | TASK T6; judge DUTY_MIN/MAX | SKT53.1 p.4, timing table | "DISCK Internal SCK Duty Cycle (Note 10) 45 55 %" | verified |
+| KT53.17 | With an external oscillator, the conversion time is 20510 / fEOSC ms (fEOSC in kHz) | TASK T2; judge T_CONV (67.5 ms covers fEOSC 304.2 to 307.2 kHz) | SKT53.1 p.4, timing table | "Conversion Time External Oscillator (Note 11) ● 20510/fEOSC (in kHz) ms" | verified |
+| KT53.18 | t1: CS falling to SDO low impedance is 0 to 150 ns | TASK T4 | SKT53.1 p.4, timing table | "t1 CS ↓ to SDO Low Z ● 0 150 ns" | verified |
+| KT53.19 | t2: CS rising to SDO high impedance is 0 to 150 ns | TASK T8 | SKT53.1 p.4, timing table | "t2 CS ↑ to SDO High Z ● 0 150 ns" | verified |
+| KT53.20 | t3: CS falling to SCK falling (internal SCK mode) is 0 to 150 ns | TASK T4 | SKT53.1 p.4, timing table | "t3 CS ↓ to SCK ↓ (Note 10) ● 0 150 ns" | verified |
+| KT53.21 | tKQMAX: SCK falling to SDO valid is at most 200 ns | TASK T7 | SKT53.1 p.4, timing table | "tKQMAX SCK ↓ to SDO Valid ● 200 ns" | verified |
+| KT53.22 | tKQMIN: SDO holds at least 15 ns after SCK falls (guaranteed by design) | TASK T7 | SKT53.1 p.4, timing table | "tKQMIN SDO Hold After SCK ↓ (Note 5) ● 15 ns" | verified |
+| KT53.23 | Internal SCK, 2-wire: after conversion the part sleeps at least half an SCK period, then outputs data | TASK T5; judge HALF_MIN | SKT53.1 p.19 | "remains in the sleep state a minimum amount of time (1/2 the internal SCK period)" | verified |
+| KT53.24 | Autostart is the internal SCK 2-wire mode plus the CS capacitor, so KT53.23 applies to it | TASK T5 | SKT53.1 p.20 | "This timing mode is identical to the internal serial clock, 2-wire I/O" | verified |
+| KT53.25 | After power-on reset, the converter starts a normal conversion cycle | TASK T2 (first frame from reset) | SKT53.1 p.11 | "Following the POR signal, the LTC2421/LTC2422 start a normal conversion cycle" | verified |
+| KT53.26 | Results are clamped to -0.125 VREF .. 1.125 VREF. Table 2 gives codes from (SIG 0, EXR 1, 0xE0000) at -1/8 VREF to (SIG 1, EXR 1, 0x1FFFF) at 9/8 VREF, so the 22-bit codes are 0x1E0000..0x31FFFF (0- is the separate code 0x000000) | TASK host interface; judge CODE_LO/HI, CLASSES | SKT53.1 p.13, Table 2 | "conversion result is generated for any input value from – 0.125 • VREF to 1.125 • VREF" | verified |
+| KT53.30 | `ltc242x` takes MISO bits from `spi` and puts one annotation at every CS rise (old level 0, new 1), with all bits since the last rise | TASK T9; judge (reset levels high, T1) | SKT53.2 | "if cs_old is not None and cs_old == 0 and cs_new == 1:" | verified |
+| KT53.31 | `ltc242x`: the channel is bit 22 (row "CH0 voltages" or "CH1 voltages"); voltage = -(2^21 - (word & 0x3FFFFF)) / 0xfffff x vref, printed "%.6fV"; vref defaults to 1.5 | judge `expect` | SKT53.2 | "input_voltage = -(2**21 - input_voltage)" | verified |
+| KT53.32 | `spi` samples data on the rising SCK edge in modes 0 and 3, ignores SCK while CS is deasserted, and puts a warning row "Other" | judge STACK (cpol=1, cpha=1), `decoded` | SKT53.3 | "elif mode == 3 and clk == 0: # Sample on rising clock edge" | verified |
+
+### Judge choices (not facts)
+
+- Emulating fEOSC = 307.2 kHz (KT53.14's maximum), and the SCK period window
+  of 26.042 to 26.300 us: the upper bound leaves room for the timer's
+  rounding at any clock from 12 MHz up.
+- T8's hold of 13.02 us after the 24th SCK rise. The data sheet gives no
+  time there. The decoder reads bit 0 at that rise (KT53.32), and the
+  bench analyser samples at 1 MS/s.
+- The run length of 70 ms per message, and the RTL clock of 1 MHz.
+- The code 0- (SIG 0, EXR 0, 0x00000) is a valid output (KT53.26). The
+  decoder prints it as -3.000003V (KT53.31), so the judge does not send it.
+
+## Tier 2 order T54: `ds2408` (Maxim DS2408 over onewire_network)
+
+All sources fetched 2026-12-17 with curl into `fetch/`. A plain curl of
+analog.com failed (HTTP/2 stream reset, no content), so each Analog Devices
+document is the Internet Archive's unmodified copy (`id_` URL) of the
+analog.com URL. The decoders are the pinned copies at commit 71f4514.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT54.1 | Maxim DS2408 data sheet, "1-Wire 8-Channel Addressable Switch" (19-5702), 39 pages | https://web.archive.org/web/20261110012637id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ds2408.pdf | a3ff6f43ff6573a3 (the PDF; the archive served it gzip-encoded, 6ffbab3055eeb5f9 as received) | 2026-12-17 |
+| SKT54.2 | Maxim AN126, "1-Wire Communication Through Software" | https://web.archive.org/web/20261214043420id_/https://www.analog.com/en/resources/technical-articles/1wire-communication-through-software.html | 57ed62be22af5f02 | 2026-12-17 |
+| SKT54.3 | Maxim AN27, "Understanding and Using Cyclic Redundancy Checks with Maxim 1-Wire and iButton Products" | https://web.archive.org/web/20260517143450id_/https://www.analog.com/en/resources/technical-articles/understanding-and-using-cyclic-redundancy-checks-with-maxim-1wire-and-ibutton-products.html | 128eee2df3b537d2 | 2026-12-17 |
+| SKT54.4 | sigrok decoders at 71f4514: `onewire_link/pd.py`, `onewire_network/pd.py`, `ds2408/pd.py` | ~/.cache/keyer-sigrok/71f4514/ | 2ee6b9501aeb015e, b548b598c0bda4e0, fe2d5c5f6bf5c74b | pinned copy, read 2026-12-17 |
+
+Not fetched: the Book of iButton Standards (AN937): no archived copy of
+https://www.analog.com/media/en/technical-documentation/tech-articles/book-of-ibutton-standards.pdf
+and analog.com refuses a plain curl. Nothing below depends on it.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT54.1 | The DS2408 family code is 0x29 | TASK ROM; judge FAMILY | SKT54.1 p.7, Figure 3 | "8-BIT FAMILY CODE (29h)" | verified |
+| KT54.2 | ROM: 8-bit family code, 48-bit serial number, 8-bit CRC of the first 56 bits | TASK ROM; judge rom_bytes | SKT54.1 p.7 | "The next 48 bits are a unique serial number." | verified |
+| KT54.3 | ROM CRC-8: X8+X5+X4+1, register cleared, family code's least significant bit first; sent true (not inverted) | TASK ROM; judge crc8 | SKT54.1 p.8 and p.27 | "The shift register bits are initialized to 0." / "received in the true (noninverted) form" | verified |
+| KT54.4 | ROM bytes on the wire: family code first, CRC last ("read, LSB first") | TASK ROM; judge rom_int | SKT54.3 | "the 8-byte ROM is read, LSB first." | verified |
+| KT54.5 | CRC-8 test vector: family 02, serial 00000001B81C gives CRC A2 | TASK ROM; judge self-check | SKT54.3 Example 2 | "A2 hex = CRC Value for [00000001B81C (Serial Number) + 02 (Family Code)]" | verified |
+| KT54.6 | Each byte goes least significant bit first | TASK line; judge bits() | SKT54.2 Example 3 | "Loop to write each bit in the byte, LS-bit first" | verified |
+| KT54.7 | ROM function commands: Read ROM 33h, Match ROM 55h, Skip ROM CCh | TASK transactions | SKT54.1 p.7, function table | "Read ROM 33h" "Match ROM 55h" "Skip ROM CCh" | verified |
+| KT54.8 | After Match ROM, a device whose ROM differs waits for a reset pulse | TASK transactions | SKT54.1 p.20 | "All slaves that do not match the 64-bit ROM sequence will wait for a reset pulse." | verified |
+| KT54.9 | Channel-Access Read F5h: PIO samples in an endless loop, an inverted CRC16 after 32 bytes, ended by a reset at any time | TASK transactions (n <= 8, so no CRC16) | SKT54.1 p.16 | "After 32 bytes of PIO pin status the DS2408 inserts an inverted CRC16" | verified |
+| KT54.10 | tRSTL (reset low) 480 to 720 us (VPUP > 4.5 V), 660 to 720 us otherwise | judge T_RSTL = 680 us | SKT54.1 p.3 | "Reset-Low Time ... 480 ... 720" (table row) | verified |
+| KT54.11 | tPDH 15 to 60 us; tPDL 60 to 240 us (VPUP > 4.5 V); master samples presence at tMSP 65 to 75 us | TASK presence; judge PDH, PDL, T_PRES_SAMPLE | SKT54.1 p.3 | "Presence-Detect High Time ... 15 ... 60" (table row) | verified |
+| KT54.12 | tW0L 60 to 120 us; tW1L 5 to 15 us; the slave samples a write 15 to 60 us after the fall (tSLS) | TASK write slots | SKT54.1 p.3 | "Write Sample Time ... (Slave Sampling) tSLS ... 15 ... 60" (table row) | verified |
+| KT54.13 | Read slot: master low tRL 5 to 15 us; a 0 from the slave is low 15 to 60 us (tSPD); master samples by tMSR = 15 us | TASK read slots; judge SPD | SKT54.1 p.3 | "Read-0 Low Time (Data From Slave) tSPD ... 15 ... 60" (table row) | verified |
+| KT54.14 | DS2408 tSLOT at least 65 us (incl. tREC); tREC at least 5 us | judge T_SLOT = 70 us | SKT54.1 p.2, p.5 | "tSLOT (incl. tREC) ... 65us" | verified |
+| KT54.15 | tRSTH at least tPDHmax + tPDLmax + tRECmin; 480 us in a mixed network | judge T_RSTH = 500 us | SKT54.1 p.24 | "tRSTH should be extended to a minimum of 480µs at standard speed" | verified |
+| KT54.16 | Every slot starts with the master pulling the line low; to send 0 the slave starts pulling low during tRL; to send 1 it does not hold the line | TASK read slots | SKT54.1 p.25 and p.26 | "when responding with a 0, the DS2408 starts pulling the data line low" | verified |
+| KT54.17 | The bus is open drain, wired-AND | TASK pins | SKT54.1 p.20 | "open drain will produce a wired-AND result" | verified |
+| KT54.18 | AN126 standard-speed master: A 6, B 64, C 60, D 10, E 9, F 55, G 0, H 480, I 70, J 410 us | judge master timing | SKT54.2 Table 2 | "A Standard 6 ... B Standard 64 ... C Standard 60" (table) | verified |
+| KT54.19 | Slave answers a reset: when the line rises it waits tPDH then pulls low for tPDL | TASK presence | SKT54.1 p.24 | "the DS2408 waits for tPDH and then transmits a Presence Pulse" | verified |
+| KT54.20 | Decoder onewire_link: low < 15 us is a 1, < 120 us a 0, >= 480 us a reset, between them an error; next fall >= 60 us after a slot's fall; a fall within 480 us of the reset's release is a warning; presence must fall within 60 us of the release (at exactly 60 us it reads "Presence: false", tried), last 60 to 240 us; under 1 MHz sampling it warns | TASK decoder notes; judge PDH upper bound excluded | SKT54.4 onewire_link/pd.py | "if time < timing['LOWR']['max'][self.overdrive]:" | verified (code read, limits tried on the judge's waveform) |
+| KT54.21 | Decoder ds2408: after F5h the first byte gets no annotation; each later byte is "PIO sample: 0xNN" | TASK decoder notes; judge expected() | SKT54.4 ds2408/pd.py | "if 2 == len(self.bytes): self.ss = ss" | verified (code read and tried) |
+| KT54.22 | Decoder onewire_network: Read ROM and Match ROM take 64 bits, least significant first, shown as "ROM: 0x%016x"; Skip ROM goes straight to data; every transport byte is "Data: 0xNN" | judge expected() | SKT54.4 onewire_network/pd.py | "0xcc: ['Skip ROM'                  , 'TRANSPORT' ]," | verified |
+
+## Tier 2 order T55: `pan1321` (Panasonic PAN1321 over uart)
+
+Every source below was fetched with a plain curl on 2026-12-17 into `fetch/`.
+www.panasonic.com answers a plain curl with 403 for both PDFs the decoder's
+wiki page names, so the Internet Archive's unmodified copies (`id_` URLs) were
+used. The PAN1321 data sheet (`Panasonic_PAN1321_Datasheet.pdf`) has no PDF
+snapshot in the archive (only a "temporarily unavailable" HTML page), so it was
+not obtained; the PAN1321 User's Manual (SKT55.2) covers what was needed from it.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT55.1 | Infineon eBMU (PMB 8753/2) SPP-AT User's Manual, Rev. 5.0, 2011-09-05: the PAN13x1 AT command set | https://web.archive.org/web/20130221204720id_/http://panasonic.com/industrial/includes/pdf/Panasonic_PAN13x1_AT_Command_Set.pdf (original: https://www.panasonic.com/industrial/includes/pdf/Panasonic_PAN13x1_AT_Command_Set.pdf, 403) | 2d77ad29d1e35c1c | fetched 2026-12-17 |
+| SKT55.2 | Panasonic PAN1321-SPP (ENW89811K4CF) User's Manual, Hardware Description, Rev. 3.1, 2011-01-18 | https://web.archive.org/web/20130221220007id_/http://panasonic.com/industrial/includes/pdf/Users_Manual_PAN1321_V22.xx_Rev3.1.pdf (named in SKT55.4) | 360d69ba2d020c7e | fetched 2026-12-17 |
+| SKT55.3 | Bluetooth SIG, Specification of the Bluetooth System v5.0, Vol 4 Part A (UART Transport Layer, "H4") | https://web.archive.org/web/20220618135527id_/https://www.bluetooth.org/DocMan/handlers/DownloadDoc.ashx?doc_id=421043&_g | 7571adf6421f5817 | fetched 2026-12-17 |
+| SKT55.4 | sigrok-dumps `uart/panasonic_pan1321/README` (the decoder's reference captures) | https://raw.githubusercontent.com/sigrokproject/sigrok-dumps/master/uart/panasonic_pan1321/README | fb6f1b2caa6954ca | fetched 2026-12-17 |
+| SKT55.5 | sigrok wiki, Protocol decoder:pan1321 (oldid 10719) | https://sigrok.org/wiki/Protocol_decoder:Pan1321 | 2689b624079328b2 | fetched 2026-12-17 |
+| SKT55.6 | the pinned decoders `pan1321/pd.py` and `uart/pd.py`, libsigrokdecode at 71f4514 (`~/.cache/keyer-sigrok/71f4514/`) | local pinned copy (not fetched) | pan1321 2f622251f9ad7407, uart 67655f53162c531b | read 2026-12-17 |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT55.1 | The PAN1321's UART runs at 115200 baud by default. | TASK.md rate; judge `BAUD` | SKT55.2 §3.1.1.1 | "The default baud rate is 115200 Baud." | verified |
+| KT55.2 | At the 115200 setting the module's real rate is 115044 baud (-0.14 %). | TASK.md; judge `MODULE_BAUD` (the model's reply rate) | SKT55.2 Table 2 | "115200 115044 -0.14" | verified |
+| KT55.3 | The PAN1321 UART is H4 compatible; RTS and CTS are its hardware flow control. | TASK.md pins (flow control not wired); report.md | SKT55.2 §3.1.1 | "compatible with standard UART H4 (4-wire)" | verified |
+| KT55.4 | H4 (HCI UART transport): 8 data bits, no parity, 1 stop bit, RTS/CTS. | TASK.md framing; judge timing (stop bit) | SKT55.3 Vol 4 Part A §3, Table 3.1 | "Number of data bits: 8 ... no parity ... 1 stop bit" | verified |
+| KT55.5 | The decoder's reference capture of a PAN1321 host is 115200 baud, 8n1. | TASK.md framing | SKT55.4 | "sends the init commands at 115200 baud, with 8n1 settings" | verified |
+| KT55.6 | An AT command is `AT+<command>=<parameters separated by ','>` then carriage return, line feed. | TASK.md command; judge `command()` | SKT55.1 §4.1.1 | "AT+<command>=<parameter 1 (if required)>,<parameter 2 (if required)>" | verified |
+| KT55.7 | `AT+JSDA=<length>,<data>` sends data; length is 3 decimal characters, 001 to the MTU, e.g. `AT+JSDA=010,1234567890`. | TASK.md command; judge `command()`, `rtl_case` message | SKT55.1 §4.1, §4.2 | "length parameter (3 characters / DEC base)"; "Value range: 001 to max .MTU size" | verified |
+| KT55.8 | The module sends `ROK` at start-up (and after AT+JRES). | TASK.md sequence; judge model | SKT55.1 §4.3, §4.2 | "ROK Start up response" | verified |
+| KT55.9 | The module answers AT+JSDA with `OK` once the packet is sent; the host waits for it before the next packet. | TASK.md ordering rule; judge `timing_problems` | SKT55.1 §4.7 | "The host shall wait for the acknowledgement before sending a new packet." | verified |
+| KT55.10 | The host waits for a command to be terminated before sending a new one. | TASK.md ordering rule | SKT55.1 §4 | "The host shall wait for a command to be terminated before sending a new one." | verified |
+| KT55.11 | `ERR=-2` means the command is not allowed now, e.g. send data when not connected. | TASK.md replies; judge `replies()` | SKT55.1 §4.1.2.1.2 | "ERR = -2; Command not allowed at present execution status" | verified |
+| KT55.12 | The module does not distinguish upper and lower case (the decoder does: it needs `AT+JSDA`). | TASK.md (upper case required) | SKT55.1 §4.1; SKT55.6 | "eBMU does not distinguish between upper and lower cases." | verified |
+| KT55.13 | JSDA data may be any byte value (binary). The decoder's comment says so; the manual says all host data is ASCII. | TASK.md data; judge `messages()` | SKT55.6 pan1321/pd.py (comment); against: SKT55.1 §4.1 | "Data can be ASCII or binary values (l bytes total)." | unverified |
+| KT55.14 | The SPP MTU is at least 16 bytes (the judge's longest message). The manual says only that it is negotiated at connection. | TASK.md message length | SKT55.1 §4.2 (no value given) | "Maximum number of bytes for each packet is reported at connection confirmation" | unverified |
+| KT55.15 | The decoder reads the host's commands on channel `tx` and the module's replies on `rx`, one line per CR LF; `ROK` is "Init", `OK` is "ACK", `ERR=x` is "ERR = x", JSDA is "Send n = hex bytes"; a ',' in JSDA data makes it raise. | TASK.md judge; judge `expected_texts`, `FORBIDDEN` | SKT55.6 pan1321/pd.py | "l, d = s[s.find('=') + 1:].split(',')" | verified |
+| KT55.16 | UART lines idle high; a frame starts with a falling edge (start bit 0), LSB first by default. | TASK.md idle level | SKT55.6 uart/pd.py | "The startbit must be 0." | verified |
+| KT55.17 | Commands and responses always end with `\r\n`; default rate 115200. | TASK.md command | SKT55.5 | "Commands and responses always end with \r\n." | verified |
+
+### Judge choices (not facts)
+
+- The model sends ROK 50 us after the run starts (a real module needs longer
+  to boot; no figure was found) and each reply 100 to 300 us after the end of
+  the command's LF (the real delay is the over-the-air transmission; no figure).
+- TX bit edges within max(2 cycles, 1 % of a bit) of the nominal grid: no source
+  gives the module's receive tolerance; the module itself is 0.14 % off.
+- TX high within 10 us of the start; a command no earlier than 9 bit times
+  (115044 baud) after the start edge of the LF that ends the reply before it.
+- The third command gets `ERR=-2` (KT55.11) so a reply other than OK is seen.
+
+## Tier 2 order T56: `ds1307` (Dallas DS1307 over i2c)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT56.1 | Maxim DS1307 data sheet, "64 x 8, Serial, I2C Real-Time Clock", 14 pages, last revision 3/15 | https://www.analog.com/media/en/technical-documentation/data-sheets/DS1307.pdf (the live URL gave no answer to a plain curl, an HTTP/2 stream error and then no response for two minutes; fetched as the Internet Archive's unmodified copy https://web.archive.org/web/20261204133314id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ds1307.pdf) | c81233053aa1 | fetched 2026-12-17 |
+| SKT56.2 | NXP UM10204, "I2C-bus specification and user manual", Rev. 7.0, 1 October 2021 | https://www.nxp.com/docs/en/user-guide/UM10204.pdf | dc91f00f6558 | fetched 2026-12-17 |
+| SKT56.3 | sigrok decoder `i2c`, pd.py at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/i2c/pd.py (scripts/sigrok_decoders.sh) | b6899137fb5b | pinned copy, read 2026-12-17 |
+| SKT56.4 | sigrok decoder `ds1307`, pd.py at the pinned commit 71f4514 (its docstring names no external reference) | ~/.cache/keyer-sigrok/71f4514/ds1307/pd.py | 562a3854003e | pinned copy, read 2026-12-17 |
+
+Copies: `fetch/DS1307.pdf`, `fetch/UM10204.pdf` (text: `fetch/ds.txt`, `fetch/um.txt`, pdftotext -layout).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT56.1 | The DS1307's 7-bit address is 1101000 (0x68), followed by R/W: 0 write, 1 read. | TASK roles and rules; judge ADDR, expected() | SKT56.1 p.12 | "7-bit DS1307 address, which is 1101000, followed by the direction bit (R/W)" | verified |
+| KT56.2 | The DS1307 runs in Standard mode only: SCL 0 to 100 kHz. | TASK rate; judge LOW_NS, HIGH_NS | SKT56.1 p.10, AC table | "The DS1307 operates in the standard mode (100kHz) only." | verified |
+| KT56.3 | A write: address + W, ACK, a word address that sets the register pointer, then data bytes, each acknowledged by the DS1307; the pointer increments after each byte. | TASK shapes; judge schedule() | SKT56.1 p.12, Figure 4 | "the master transmits a word address to the DS1307. This sets the register pointer" | verified |
+| KT56.4 | A read with a pointer: S, address + W, A, word address, A, Sr, address + R, A, data bytes, the last one not acknowledged, P. | TASK shapes; judge schedule() | SKT56.1 p.13, Figure 6 | "Figure 6. Data Read (Write Pointer, Then Read)—Slave Receive and Transmit" | verified |
+| KT56.5 | The controller acknowledges every byte it reads but the last, which it does not; the target then leaves SDA high so the controller can STOP. | TASK rules (NACK) | SKT56.1 p.10 | "the slave must leave the data line HIGH" | verified |
+| KT56.6 | Registers 00h to 07h hold seconds (bit 7 CH), minutes, hours (bit 6 12/24, bit 5 PM), day, date, month, year in BCD, and control; 08h to 3Fh are RAM; a multibyte access wraps from 3Fh to 00h. | TASK content; judge reg_value(), expected() | SKT56.1 p.7-8, Table 2 | "it wraps around to location 00h, the beginning of the clock space" | verified |
+| KT56.7 | START: SDA falls while SCL is high. STOP: SDA rises while SCL is high. A repeated START is functionally a START. | TASK rules; judge schedule(), Master | SKT56.2 3.1.4 | "A HIGH to LOW transition on the SDA line while SCL is HIGH" | verified |
+| KT56.8 | SDA may change only while SCL is low; it is stable during SCL high. Data are 8 bits, MSB first, each byte followed by an acknowledge clock. | TASK rules; judge check_timing() | SKT56.2 3.1.3, 3.1.5 | "can only change when the clock signal on the SCL line is LOW" | verified |
+| KT56.9 | ACK: in the ninth clock the receiver pulls SDA low and holds it low through SCL high; SDA high there is NACK. | TASK rules; judge dev (ack) | SKT56.2 3.1.6 | "the receiver can pull the SDA line LOW and it remains stable LOW" | verified |
+| KT56.10 | Bus outputs are open drain (wired AND) with pull-ups; both lines are high when the bus is free. The DS1307's SDA is open drain and its SCL is an input only. | TASK pins; judge Master (forbidden drive) | SKT56.2 3.1.1; SKT56.1 p.6 pin table | "output stages of devices connected to the bus must have an open-drain or open-collector" | verified |
+| KT56.11 | DS1307 bus timing (minimum): tLOW 4.7 us, tHIGH 4.0 us, tHD:STA 4.0 us, tSU:STA 4.7 us, tSU:STO 4.7 us, tBUF 4.7 us, tSU:DAT 250 ns, tHD:DAT 0. | TASK controller timing; judge constants | SKT56.1 p.3, AC electrical characteristics | "LOW Period of SCL Clock tLOW 4.7 µs" | verified |
+| KT56.12 | Standard mode: data valid time tVD;DAT and acknowledge valid time tVD;ACK, from SCL low to SDA output, at most 3.45 us. | TASK tolerance; judge T_VD_NS, check_timing() | SKT56.2 Table 11 and notes 10, 11 | "tVD;DAT = time for data signal from SCL LOW to SDA output" | verified |
+| KT56.13 | sigrok's i2c reads a START on SDA falling with SCL high, samples each bit on SCL rising, and reads STOP on SDA rising with SCL high. | TASK (what the judge decodes); judge STACK | SKT56.3 decode() | "Wait for a START condition (S): SCL = high, SDA = falling." | verified |
+| KT56.14 | sigrok's ds1307 decodes only address 0x68 and puts out a warning for any other; it decodes a read only after a write of the pointer and a repeated START; it prints the date and time at each STOP. | TASK (no foreign address in the decode run); judge expected(), with_foreign() kept out of decodes | SKT56.4 decode(), is_correct_chip() | "Ignoring non-DS1307 data (slave 0x%02X)" | verified |
+
+## Tier 2 order T57: `arm_etmv3` (ARM ETMv3 trace over uart)
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT57.1 | ARM IHI 0014Q, Embedded Trace Macrocell Architecture Specification, ETMv1.0 to ETMv3.5 (Sept 2011), chapter 7 "ETMv3 Signal Protocol" | https://documentation-service.arm.com/static/5f90158b4966cd7c95fd5b5e | 8093a1e74509a30f | fetched 2026-12-17 (fetch/ihi0014q_etm_arch.pdf) |
+| SKT57.2 | ARM DDI 0314H, CoreSight Components Technical Reference Manual, chapter 11 "Serial Wire Output" | https://documentation-service.arm.com/static/6101719d9ebe3a7dbd3a81ad | 8a6b92ee8ba0ffb6 | fetched 2026-12-18 (fetch/coresight_components_trm.pdf) |
+| SKT57.3 | sigrok decoder `arm_etmv3/pd.py` at the pinned commit 71f4514 (its references: "ETMv3 Signal Protocol", ARM IHI0014Q, = SKT57.1) | ~/.cache/keyer-sigrok/71f4514/arm_etmv3/pd.py | f1ca4e46b555bb41 | read 2026-12-17 (pinned copy) |
+| SKT57.4 | sigrok decoder `uart/pd.py` at the pinned commit 71f4514 | ~/.cache/keyer-sigrok/71f4514/uart/pd.py | 67655f53162c531b | read 2026-12-17 (pinned copy) |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT57.1 | SWO UART (NRZ) encoding: idle HIGH, a 10-bit frame of a logic 0 start bit, 8 data bits and a logic 1 stop bit; LOW is logic 0. | TASK.md line format; judge `model_edges`, `check_timing`, uart stack | SKT57.2 11.11.2, Table 11-12 | "Data is sent out in packets of ten bits, with start and stop bits" | verified |
+| KT57.2 | Data bit D0 is sent first after the start bit (least significant bit first). | TASK.md; judge `model_edges` | SKT57.2 Figure 11-11 | "Start D0 D1 D2 D3 D4 D5 D6 D7 Stop" | verified |
+| KT57.3 | The SWO bit rate is TRACECLKIN divided by (prescaler + 1), a 13-bit prescaler: the rate is not fixed by the standard. 115200 baud is the judge's choice. | TASK.md rate | SKT57.2 11.5.3 | "The actual division value ... is the value of this register plus one." | verified |
+| KT57.4 | The SWO has its formatter fixed in bypass: the trace source's raw bytes are on the wire (no TPIU frames). | TASK.md role | SKT57.2 11.9 (FFCR) | "The SWO implements a configuration with the formatter in bypass" | verified |
+| KT57.5 | ETMv3 headers: branch bCxxxxxx1, A-sync b00000000, I-sync b00001000, Trigger b00001100, Exception exit b01110110, Exception entry b01111110, P-header b1xxxxxx0. | TASK.md commands 1 to 7; judge `encode` | SKT57.1 Table 7-1 | "Exception entry b01111110 None Instruction" | verified |
+| KT57.6 | A-sync: five or more 0x00 bytes followed by 0x80 (the sheet asks for exactly five). | TASK.md command 1 | SKT57.1 7.10.4 | "a sequence of five or more A-sync P-headers, b0000 0000, are output" | verified |
+| KT57.7 | Normal I-sync: header 0x08, Context ID bytes (0 here), information byte `0 Reason[1:0] J NS AltISA Hyp 1`, then the 4-byte address, least significant byte first, bit 0 = Thumb bit; the address is never compressed. | TASK.md command 2 | SKT57.1 7.10.5, Figure 7-42 | "The instruction address is always four bytes and is not compressed." | verified |
+| KT57.8 | I-sync reason codes: b00 periodic, b01 tracing enabled, b10 restarted after overflow, b11 exit from debug state. | TASK.md command 2 | SKT57.1 Table 7-21 | "b01 Tracing enabled." | verified |
+| KT57.9 | Format 1 P-header (non cycle-accurate) b1NEEEE00: 0 to 15 E atoms then 0 or 1 N atom. Any split into P-headers that unpacks to the right atoms is permitted (the sheet fixes one). | TASK.md command 4 | SKT57.1 7.3.1, Table 7-2 | "Any P-headers that unpack to the correct set of P-header atoms is permitted" | verified |
+| KT57.10 | Branch addresses are compressed against the last address output in a branch packet or an I-sync packet; only the low-order bits that changed are sent. | TASK.md command 3 | SKT57.1 7.3.5 (original scheme text) and Table 7-5 | "the last branch address that it has output in either a branch packet or an I-Sync packet" | verified |
+| KT57.11 | Alternative encoding, Thumb, no exception: 1 byte `0 A[6:1] 1` when A[31:7] unchanged; 2 bytes `1 A[6:1] 1`, `00 A[12:7]` when A[31:13] unchanged; 3 bytes up to `00 A[19:14]` (A[31:20] unchanged); 4 bytes up to `00 A[26:21]` (A[31:27] unchanged); otherwise 5 bytes, the fifth `0 C 0 1 A[31:28]`. Middle bytes are `1 A[...7 bits]`. Compression is always applied when possible. | TASK.md command 3; judge `branch_len`, `branch_bytes` | SKT57.1 Figures 7-12 to 7-16, Table 7-8 | "address compression is always applied when it is possible to do so" | verified |
+| KT57.12 | Alternative encoding with exception information: at least 2 address bytes; the final address byte has bits [7:6] = 01 (bit 6 of the fifth byte when 5 bytes); then Exception information byte 0 `C AltISA Can Exception[3:0] NS`, the only one needed when Exception[8:4] = 0. | TASK.md command 3 | SKT57.1 Figures 7-19 to 7-22, 7-25, Table 7-10 | "a final byte with bits [7:6] = b01, where bits [5:0] can hold address information" | verified |
+| KT57.13 | ARMv7-M Exception[8:0] 1 to 15: IRQ1 to IRQ7, IRQ0 (8), UsageFault, NMI, SVC (0x00B), Debug Monitor, MemManage, PendSV, SysTick (0x00F). The decoder's names for 1 to 15 match. | TASK.md command 3; judge (names read from the decoder) | SKT57.1 Table 7-11 | "b0 0000 1011 (0x00B) SVC" | verified |
+| KT57.14 | Decoder: a one-byte branch packet takes bit 6 from the packet ORed with bit 6 of the previous address (it fills from bit 6, not 7). When A[31:7] is unchanged and bit 6 goes from 1 to 0 the one-byte packet is misread; two bytes are read correctly. Checked with sigrok-cli 0.7.2: 0x080017dc then `3d` reads 0x080017fc. | TASK.md command 3 (the decoder's exception to KT57.11) | SKT57.3 `parse_branch_addr` | "addr \|= ref_addr & (0xFFFFFFFF << addr_bits)" | verified (pinned file, run) |
+| KT57.15 | Decoder: a pause of more than 16 byte lengths (about 126 bit times of idle) between two bytes drops the packet in progress. Checked: 120 bit times decode, 140 do not. | TASK.md gap rules (why) | SKT57.3 `decode` | "if ss - self.prevsample > 16 * self.byte_len:" | verified (pinned file, run) |
+| KT57.16 | Decoder: Exception[8:4] is read from the wrong bits of information byte 1 (exception 0x18 reads as IRQ0), so the judge sends only exceptions 1 to 15. | TASK.md command 3 (range); report.md | SKT57.3 `parse_exc_info` | "exc = ((excv >> 1) & 0x0F) \| ((excv >> 7) & 0x1F0)" | verified (pinned file, run) |
+| KT57.17 | Decoder: a periodic I-sync whose address differs from the PC it has tracked gives a "WARN: Unexpected PC change" annotation; it advances the PC by 2 per atom in Thumb state. The judge's periodic I-syncs carry the tracked PC. | judge `messages` | SKT57.3 `handle_i_sync`, `instructions_executed` | "WARN: Unexpected PC change 0x%08x -> 0x%08x" | verified (pinned file) |
+| KT57.18 | Decoder `uart` defaults: 8 data bits, no parity, 1 stop bit, LSB first, not inverted, sample point 50%; a low lasting a whole frame is a break. | judge decode stack | SKT57.4 options, `decode` | "{'id': 'stop_bits', 'desc': 'Stop bits', 'default': 1.0," | verified (pinned file) |
+
+## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
+
+Facts the upstream drafts use beyond the rows above. Fetched with plain
+curl on 2026-12-18.
+
+| Id | Fact | Used in | Source | Quote | Status |
+|---|---|---|---|---|---|
+| UP1 | MCP23017 with IOCON.BANK = 1: port A registers at 00h to 0Ah (IOCON 05h), port B at 10h to 1Ah, IODIRB at 10h (IOCON 15h) | docs/upstream/sigrok/mcp230xx.md | SKT41.1 (fetched again 2026-12-18, the same sha256 `14159c6f…`), Table 3-4 | "TABLE 3-4: CONTROL REGISTER SUMMARY (IOCON.BANK = 1)" ... "IODIRB 10" | verified |
+| UP2 | A TAP in Exit1-DR, Pause-DR or Exit2-DR does not shift: the selected data registers retain their state (the IR states the same). | `docs/upstream/sigrok/jtag.md` | SKT26.1 (MD00249 rev. 02.03) 8.4.2.7 to 8.4.2.9, the same copy refetched 2026-12-18 (sha256 f66899afe68c5395, as SKT26.1) | "The Pause_DR state allows the controller to temporarily halt the shifting of data through the test data register" | verified |
+| UP3 | Address 0000 000 is the general call address, which addresses every device connected to the I2C bus at once | `docs/upstream/sigrok/ltc26x7.md` | NXP UM10204 rev. 7.0 (1 October 2021) 3.1.13, https://www.nxp.com/docs/en/user-guide/UM10204.pdf, the copy the T49 judge writer fetched in this session (sha256 dc91f00f65584e06) | "The general call address is for addressing every device connected to the I2C-bus at the same time." | verified |
+| UP4 | The JTAG-DP ABORT scan chain is 35 bits written from TDI: bits 34:3 are ABORT[31:0], bits 2:0 A[3:2] and RnW; DAPABORT is ABORT bit 0 (scan bit 3); in DPv0 the debugger scans 0x000000008 | `docs/upstream/sigrok/jtag_stm32.md` | Arm IHI 0031C (ADIv5) 3.4.4 and Figure 3-8, 2.3 ABORT; SKT48.3, the copy the T48 judge writer fetched in this session (sha256 614846b51a5c) | "the debugger must scan the value 0x000000008 into this scan chain" | verified |
+| UP5 | LTC2607/LTC2617/LTC2627 command codes 0000 (write input), 0001 (update), 0011 (write and update), 0100 (power down), 1111 (no operation); address codes 0000 (DAC A), 0001 (DAC B), 1111 (all); other codes are reserved | `docs/upstream/sigrok/ltc26x7.md` | LTC2607/LTC2617/LTC2627 datasheet rev. A, Table 2, the Internet Archive copy the T49 judge writer fetched in this session (sha256 b23b1127ff797968) | "Command and address codes not shown are reserved and should not be used." | verified |
+| UP6 | Qi packet types include 06h PCH Power Control Hold-off (message 1 byte), 20h SRQ Specific Request (2 bytes) and 81h XID Extended Identification (8 bytes) | `docs/upstream/sigrok/qi.md` | Qi v2.2.1 Communications Protocol, the table of packet headers (SK35.2), refetched 2026-12-18 from the public zip (zip sha256 eed0573a540de576, PDF 76dfcd081df156e4, both as SK35.2/SK35.1) | "0x81 XID Extended Identification Status update 8" | verified |
+| UP7 | ADXL345 registers 32h-37h hold the X, Y, Z output data, DATAx0 the least significant byte and DATAx1 the most significant; a multiple-byte read of all of them is recommended, not required | `docs/upstream/sigrok/adxl345.md` | ADXL345 data sheet Rev. G (5/2022), Register 0x32 to Register 0x37; the Internet Archive copy the T52 judge writer fetched in this session (sha256 87ae2212498c35a6) | "with DATAx0 as the least significant byte and DATAx1 as the most significant byte" | verified |
+| UP8 | LTC2421/LTC2422 output at zero input: "0+/0 –" with SIG 1/0, EXR 0 and all code bits 0; the sign bit may read either way at the 0 code | `docs/upstream/sigrok/ltc242x.md` | LTC2421/LTC2422 data sheet (24212f), Table 2 "Output Data Format" and its note; the Internet Archive copy of the analog.com URL the T53 judge writer fetched in this session (sha256 8735e3a8d52f6734) | "The sign bit changes state during the 0 code." | verified |
+| UP9 | DS2408 Channel-Access Read (F5h) and Reset Activity Latches (C3h) take no address: the device sends PIO samples, or AAh, right after the command code | `docs/upstream/sigrok/ds2408.md` | DS2408 data sheet, sections Channel-Access Read [F5h] and Reset Activity Latches [C3h]; the Internet Archive copy of the analog.com URL the T54 judge writer fetched in this session (sha256 a3ff6f43ff6573a3) | "The first sampling occurs during the last (most significant) bit of the command code F5h." | verified |
+| UP10 | PAN13x1 AT+JSDA=<length>,<data>: length is 3 decimal ASCII characters (001 to the MTU), the data the bytes to send; all host data is ASCII | `docs/upstream/sigrok/pan1321.md` | Panasonic PAN13x1 AT Command Set (Infineon eBMU SPP-AT), section 4.1 and the command list table; the Internet Archive copy the T55 judge writer fetched in this session (sha256 2d77ad29d1e35c1c) | "All data exchanged between the host and eBMU is in ASCII format." | verified |
+| UP11 | DS1307 read mode: data starts at the register pointer; a read not preceded by a pointer write starts at the last pointer stored; the pointer increments after each byte | `docs/upstream/sigrok/ds1307.md` | DS1307 data sheet, Slave Transmitter Mode (Read Mode); the Internet Archive copy the T56 judge writer fetched in this session (sha256 c81233053aa1da15) | "If the register pointer is not written to before the initiation of a read mode the first address that is read is the last one stored in the register pointer." | verified |
+| UP12 | ETMv3 alternative branch encoding, Thumb: a one-byte packet `0 A[6:1] 1` when A[31:7] is unchanged; exception information byte 1 is `C 0 Hyp Exception[8:4]`, sent only for exception numbers above 15; on ARMv7-M exception 0x018 is IRQ8 | `docs/upstream/sigrok/arm_etmv3.md` | ARM IHI 0014Q, ETMv3 signal protocol (branch packet figures, exception information bytes, Table 7-11); the copy the T57 judge writer fetched from documentation-service.arm.com in this session (sha256 8093a1e74509a30f) | "If the exception number is 15 or less (b1111 or less) then the value in Exception[3:0] is used to identify the exception." | verified |
