@@ -2732,3 +2732,34 @@ D-094 stands except where this changes it.
    move.
 
 Rejected: none offered; these are Ahan's decisions.
+
+## D-096 2026-12-21 Claude, under D-095 2: QA's H1, S1 and S2 settled in the spec (SEMANTICS 0.12.1)
+
+QA's list ("Bugs for the hardware session", `origin/qa` docs/QA.md,
+read 2026-12-21 21:45 UTC) has three items, all before the 12-25 cutoff:
+
+1. **H1 (low): IRQEN takes effect one cycle before 10.2 says.** Both tile
+   kinds register `irq_en` at the end of e + 3; 10.2 puts every write's
+   effect at the end of e + 4. The 256-word tile must stay keyer-s0's tile
+   exactly (section 19, D-085) and keyer-s0 is hardened with this line, so
+   the spec moves, not the RTL: 10.2 and 10.3 say IRQEN is registered at
+   the end of e + 3. The golden model's host (`TileHost`, and the 0.6.1
+   fixture's) moves with it. A host sees the difference only as `uo[1]`
+   rising one cycle earlier after an IRQEN write.
+2. **S1 (spec): the byte an empty outbox read returns.** Section 8 said
+   "the stale head", unspecified only before the first push; the RTL
+   returns the FIFO slot at the read pointer, the model the last byte
+   popped. Settled as unspecified always, extending D-091 2 (Ahan chose
+   "unspecified" and no reset then): no shipped firmware or host tool
+   reads past LEVELS, and defining it would tie the spec to one FIFO
+   implementation for no use.
+3. **S2 (spec): 16.4's condition.** "Never addresses 0x70 to 0x73" missed
+   PASS (0x74) and LOOP (0x75) added in 0.8; now 0x70 to 0x75, with a
+   pointer to 18.4's exact condition. Section 1's `IMEM[a]` range says
+   0..511 (0..255 in the 256-word tile).
+
+No `src/` change, so no hardening run. Rejected: moving the RTL to e + 4
+for H1 (it would break the 256-word tile's identity with keyer-s0 and need
+a new hardening run for no user-visible gain); defining S1 as the RTL's
+read-pointer slot (the model would have to copy an implementation detail
+of `keyer_fifo.v`, and the byte has no use).

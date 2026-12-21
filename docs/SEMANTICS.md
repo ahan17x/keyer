@@ -1,6 +1,6 @@
 # Keyer semantics: the cycle-exact contract
 
-Version 0.12, 2026-12-18 (0.12: DECISIONS D-091, D-092: stage 3b, in the 512-word tile only (section 19): the Manchester receiver reads pin 11 + k and its window at odd T ends one cycle later (15.9 a, b); capture and replay group 7 is the serializer, so a received frame goes to program memory and a frame in memory goes out at the line rate (15.9 c); section 17 gains constraints 6 and 7; section 8 states the stale head before the first push (D-091 2). 0.11: DECISIONS D-083, D-087: stage 3s, serializer mode 3 is an SPI master (15.8), in the 512-word tile only (section 19). 0.10, after 0.9: DECISIONS D-083, D-085: section 19, program memory per tile: `MEM512` gives each tile 512 words (0.7) or 256 (the 0.6.1 tile of keyer-s0, exactly). 0.9: DECISIONS D-083: 0.7 and 0.8 together, stage 1 on top of keyer-s2; sections 17 and 18 unchanged, and where 18.4 says keyer-s0's pads it is read under the lineage constraint of section 17. 0.8: DECISIONS D-071 stage 2, D-073: section 18, crossbar v2: pass-through with XOR (PASS, 0x74) and internal loopback (LOOP, 0x75); front-end version 2; tiles unchanged. 0.7: DECISIONS D-071 stage 1, D-072: program memory 512 words per tile; PC, LR, `JMPR`, branch targets, IMEM_ADDR and the capture and replay bases, lengths and counts are 9 bits; the host registers keep their old bytes and gain a byte for bit 8; ISA version 4; section 17 states the lineage constraint. 0.6.1: DECISIONS D-070: 10.1 states MISO in the cycle that acts on CS_n high, for every tile and the front end. 0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
+Version 0.12.1, 2026-12-21 (0.12.1: DECISIONS D-096, from the QA session's H1, S1, S2: IRQEN is registered at the end of e + 3, the cycle its byte completes (10.2, 10.3), as both tile kinds always did; a host read of an empty outbox returns an unspecified byte, always (8, 10.4); 16.4's condition names 0x70 to 0x75, as 18.4 implies; section 1 says 0..511. 0.12: DECISIONS D-091, D-092: stage 3b, in the 512-word tile only (section 19): the Manchester receiver reads pin 11 + k and its window at odd T ends one cycle later (15.9 a, b); capture and replay group 7 is the serializer, so a received frame goes to program memory and a frame in memory goes out at the line rate (15.9 c); section 17 gains constraints 6 and 7; section 8 states the stale head before the first push (D-091 2). 0.11: DECISIONS D-083, D-087: stage 3s, serializer mode 3 is an SPI master (15.8), in the 512-word tile only (section 19). 0.10, after 0.9: DECISIONS D-083, D-085: section 19, program memory per tile: `MEM512` gives each tile 512 words (0.7) or 256 (the 0.6.1 tile of keyer-s0, exactly). 0.9: DECISIONS D-083: 0.7 and 0.8 together, stage 1 on top of keyer-s2; sections 17 and 18 unchanged, and where 18.4 says keyer-s0's pads it is read under the lineage constraint of section 17. 0.8: DECISIONS D-071 stage 2, D-073: section 18, crossbar v2: pass-through with XOR (PASS, 0x74) and internal loopback (LOOP, 0x75); front-end version 2; tiles unchanged. 0.7: DECISIONS D-071 stage 1, D-072: program memory 512 words per tile; PC, LR, `JMPR`, branch targets, IMEM_ADDR and the capture and replay bases, lengths and counts are 9 bits; the host registers keep their old bytes and gain a byte for bit 8; ISA version 4; section 17 states the lineage constraint. 0.6.1: DECISIONS D-070: 10.1 states MISO in the cycle that acts on CS_n high, for every tile and the front end. 0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
 (`tools/keyersim.py`) and the RTL (`src/`). Where it disagrees with
 `docs/isa.md`, this document wins; `docs/isa.md` is the programmer's
 reference and is kept consistent with it. The encodings are in
@@ -27,7 +27,7 @@ and therefore observable from cycle c + 1 on".
   `reached(a, b)` means `((a - b) mod 65536) < 32768`, i.e. the signed
   16-bit difference a - b is zero or positive.
 - **Notation.** `R[t][i]` register i of thread t; `PC[t]`, `LR[t]`, `Z[t]`,
-  `C[t]`; `IMEM[a]` for a in 0..255; `level(c)` the 24-bit synchronised pin
+  `C[t]`; `IMEM[a]` for a in 0..511 (0..255 in the 256-word tile, section 19); `level(c)` the 24-bit synchronised pin
   level vector during cycle c (section 5); `x(c)` the value of state x
   during cycle c.
 
@@ -328,9 +328,10 @@ takes one slot.
   and "empty" are the occupancy during that cycle: a same-cycle pop does not
   make room for a push, nor a same-cycle push data for a pop. This applies
   to host inbox writes (bytes are dropped) and to host outbox reads (which
-  then return the stale head). Before the first push to an outbox the
-  stale head is unspecified: the FIFO's storage is not reset (DECISIONS
-  D-091 2).
+  then pop nothing and return an unspecified byte). The byte is
+  unspecified always, not only before the first push: it need not be the
+  last byte popped or any byte pushed, and the FIFO's storage is not reset
+  (DECISIONS D-091 2, D-096).
 - A push and a pop in the same cycle both take effect (occupancy unchanged)
   provided neither is ignored; the pop returns the old head.
 - Thread-side: `POP PUSH POPNB PUSHNB POPT PUSHT` as in sections 7.3, 7.4 and
@@ -394,7 +395,9 @@ byte phase alternating for the whole transaction. Let e be the cycle of the
 pad rising edge of the eighth SCK pulse of a byte. The byte is complete in
 cycle e + 3. For a write, the register's side effect
 is asserted to the core, FIFOs or pin unit during cycle e + 4 and is
-registered at the end of e + 4, so it is observable from cycle e + 5. For a
+registered at the end of e + 4, so it is observable from cycle e + 5;
+the one exception is IRQEN, registered at the end of e + 3 and so
+observable (at `uo[1]`) from cycle e + 4 (10.3, DECISIONS D-096). For a
 read, data byte k is sampled from the state during the cycle in which the
 interface acts on the first SCK falling edge after the last rising edge of
 the previous byte (the command byte for k = 0), i.e. two cycles after that
@@ -413,7 +416,7 @@ the next byte is sampled after that pop.
 | IMEM_DATA | pairs (lo, hi) | after each pair, if both threads were stopped when the pair completed: `IMEM[address] <= {hi, lo}` then `address <= address + 1 mod 512`. A pair completed while a thread runs is dropped. |
 | INBOX0 / INBOX1 | each byte | pushed into the inbox of thread 0 / 1 (dropped if full). |
 | PINMODE | byte 0 | `od_mask <= byte`, and pins named in it are released (section 5.3). |
-| IRQEN | byte 0 | IRQ enable mask, 8 bits (section 11). |
+| IRQEN | byte 0 | IRQ enable mask, 8 bits (section 11). Registered at the end of e + 3, the cycle the byte completes, not e + 4 (10.2): both tile kinds do this (section 19). |
 | FIFOCLR | byte 0 | bit 0 inbox 0, bit 1 outbox 0, bit 2 inbox 1, bit 3 outbox 1: emptied. |
 | CR_CTRL | byte 0 | capture/replay actions (section 14.2, 14.5). |
 | CAP_CFG | bytes 0, 1 | capture group, watch mask, trigger pattern, trigger mask (section 14). |
@@ -431,7 +434,7 @@ the next byte is sampled after that pop.
 | PC0 / PC1 | `PC[t][7:0]`, then `{7'b0, PC[t][8]}` |
 | IMEM_ADDR | `address[7:0]`, then `{7'b0, address[8]}` |
 | IMEM_DATA | `IMEM[address]` low byte, high byte, then the next word, and so on; the address advances by one per word read, mod 512; valid only while both threads are stopped (otherwise the bytes returned are unspecified, DECISIONS D-038: a host must not read the memory while a thread runs) |
-| OUTBOX0 / OUTBOX1 | head of the outbox, popped after each byte (stale head and no pop when empty) |
+| OUTBOX0 / OUTBOX1 | head of the outbox, popped after each byte (an unspecified byte and no pop when empty, section 8) |
 | LEVELS | occupancy of inbox 0, outbox 0, inbox 1, outbox 1 |
 | PINMODE | `od_mask` |
 | IRQEN | mask |
@@ -1310,7 +1313,8 @@ tiles).
 
 ### 16.4 Backward compatibility
 
-While the host never addresses registers 0x70 to 0x73, `sel` = 1 and
+While the host never addresses registers 0x70 to 0x75 (from 0.8, with
+PASS and LOOP; 18.4 states the exact condition), `sel` = 1 and
 `own` = all tile 0, so tile 0 sees exactly the pads' inputs, tiles 1 to N-1
 see CS_n high and never run (`running` = 0 from reset, `IRQEN` = 0), and
 the pads equal those of the frozen design given the same inputs, in every
