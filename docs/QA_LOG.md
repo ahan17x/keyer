@@ -133,4 +133,6 @@ Rejected: Icarus (no coverage); coverage from the cocotb lockstep alone
   `default` arms); keyer-s0's modules 15 to 74% (the suite barely
   drives tiles 1 and 2). The fuzz harness gains a coverage build
   (`QA_COV_DIR`), and `qa_coverage` a fuzz job (Q-006).
-
+- Red team 3 (crossbar ownership): S3, 16.1's two bullets disagree on
+  pin 10 in an unselected tile; the RTL follows the first. Confirmed:
+  the cocotb test fails, its two controls and the two other probes pass.
