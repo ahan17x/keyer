@@ -1,0 +1,47 @@
+rm -f results.xml
+rm -f results.xml
+COCOTB_TEST_MODULES=test_redteam_04 COCOTB_TESTCASE=  COCOTB_TOPLEVEL=tb TOPLEVEL_LANG=verilog       \
+		 /opt/homebrew/bin/vvp -m /Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/cocotb/libs/libcocotbvpi_icarus.so   sim_build/qa_icarus_n3_m1/sim.vvp   
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/Python'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '/Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/cocotb/simulator.cpython-313-darwin.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:115  in initialize                      Using Python 3.13.14 interpreter at /Users/ahanshah/Desktop/loom/.venv/bin/python3.13
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1797890692
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_redteam_04.test_redteam_04_imem_read_samples_early (1/4)
+ 36520.00ns INFO     cocotb.tb                          host read requests at cycles [68, 196], capture write at 99, byte samples at 70 and 134; bytes ['ff', 'ff']
+ 36520.00ns WARNING  cocotb.regression                  test_redteam_04.test_redteam_04_imem_read_samples_early failed
+                                                        Traceback (most recent call last):
+                                                          File "/Users/ahanshah/Desktop/loom/.claude/worktrees/qa/test/qa/test_redteam_04.py", line 132, in test_redteam_04_imem_read_samples_early
+                                                            assert rx[1] == 0x00, (
+                                                            ...<5 lines>...
+                                                                "(keyer_host.v imem_rd_q)" % (B, wr[0] + 1, samp1, rx[1], rd[0]))
+                                                        AssertionError: SEMANTICS 10.2: read data byte k 'is sampled from the state during the cycle in which the interface acts on the first SCK falling edge after the last rising edge of the previous byte'; 10.4 IMEM_DATA returns 'IMEM[address] low byte, high byte' (valid while both threads are stopped). IMEM[100] is 0x000E from cycle 100 on, byte 1 is sampled in cycle 134, so the high byte must be 0x00; the chip returned 0xFF, the high byte of the word it read at cycle 68 (keyer_host.v imem_rd_q)
+                                                        assert 255 == 0
+ 36520.00ns INFO     cocotb.regression                  running test_redteam_04.test_redteam_04_cap_cfg_one_byte (2/4)
+ 52000.00ns INFO     cocotb.tb                          after a one-byte CAP_CFG write of 0x51: read back [48, 0], cap_group 0, cap_mask 3
+ 52000.00ns WARNING  cocotb.regression                  test_redteam_04.test_redteam_04_cap_cfg_one_byte failed
+                                                        Traceback (most recent call last):
+                                                          File "/Users/ahanshah/Desktop/loom/.claude/worktrees/qa/test/qa/test_redteam_04.py", line 151, in test_redteam_04_cap_cfg_one_byte
+                                                            assert got[0] == 0x51 and iv(cr.cap_group) == 1 and iv(cr.cap_mask) == 5, (
+                                                            ...<4 lines>...
+                                                                % (["%02x" % b for b in got], iv(cr.cap_group), iv(cr.cap_mask)))
+                                                        AssertionError: SEMANTICS 14: configuration registers are 'read back as written'; 10.4: CAP_CFG reads 'the bytes last written'; 10.3: CAP_CFG 'bytes 0, 1', byte 0 = cap_group (bits 2:0) and cap_mask (bits 7:4). After a one-byte write of 0x51 the read gave ['30', '00'] and the engine kept cap_group 0, cap_mask 3 (keyer_host.v pulses cap_cfg_we only at data byte 1)
+                                                        assert (48 == 81)
+ 52000.00ns INFO     cocotb.regression                  running test_redteam_04.test_redteam_04_capture_replay_wrap (3/4)
+1517400.00ns INFO     cocotb.regression                  test_redteam_04.test_redteam_04_capture_replay_wrap passed
+1517400.00ns INFO     cocotb.regression                  running test_redteam_04.test_redteam_04_replay_on_od_pins (4/4)
+1569440.00ns INFO     cocotb.regression                  test_redteam_04.test_redteam_04_replay_on_od_pins passed
+1569440.00ns INFO     cocotb.regression                  *****************************************************************************************************************
+                                                        ** TEST                                                     STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        *****************************************************************************************************************
+                                                        ** test_redteam_04.test_redteam_04_imem_read_samples_early   FAIL       36520.00           0.34     107137.20  **
+                                                        ** test_redteam_04.test_redteam_04_cap_cfg_one_byte          FAIL       15480.00           0.14     108508.22  **
+                                                        ** test_redteam_04.test_redteam_04_capture_replay_wrap       PASS     1465400.00          14.16     103478.15  **
+                                                        ** test_redteam_04.test_redteam_04_replay_on_od_pins         PASS       52040.00           0.53      97482.29  **
+                                                        *****************************************************************************************************************
+                                                        ** TESTS=4 PASS=2 FAIL=2 SKIP=0                                       1569440.00          15.18     103380.99  **
+                                                        *****************************************************************************************************************
+make: *** [results.xml] Error 2

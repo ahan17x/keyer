@@ -143,4 +143,8 @@ Rejected: Icarus (no coverage); coverage from the cocotb lockstep alone
   `protocols` 50908695029 on qa (the catalogue on the candidate's RTL,
   NUMBERS group C). Red team 4 (replay and serializer pin writes,
   stuck states, capture and replay registers) running.
+- Red team 4: S4 (IMEM_DATA word read at its request, so a capture
+  write inside the read window is not seen) and S5 (one-byte CAP_CFG
+  write ignored; the model agrees with the RTL). Both confirmed: 2 of
+  the 4 tests fail, 2 probes pass.
 
