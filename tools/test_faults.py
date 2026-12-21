@@ -40,8 +40,13 @@ def test_rule_2_rows_are_not_applicable():
 
 
 def test_judges_exist_for_every_row():
-    """A catalogue judge, or a case in tools/fault_cases/ (section 5's firmware)."""
+    """A catalogue judge, or a case in tools/fault_cases/ (section 5's firmware).
+    A row whose note says "out of the entry" (hdcp, F-013) has neither."""
+    rows = faults.table()
     for pid in ROWS:
+        if "out of the entry" in rows[pid].note:
+            assert not os.path.exists(os.path.join(HERE, "judges", "test_judge_%s.py" % pid)), pid
+            continue
         assert (os.path.exists(os.path.join(HERE, "judges", "test_judge_%s.py" % pid))
                 or os.path.exists(os.path.join(HERE, "fault_cases", "case_%s.py" % pid))), pid
 

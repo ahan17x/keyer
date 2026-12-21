@@ -100,9 +100,9 @@ sheet states, the broken copy refused, 60 and 50 MHz at 0 timing faults in
 ## 6. Prediction
 
 Written in the rules commit, per protocol of the pool: pass or fail, and
-for a fail the expected reason. The catalogue's predictions were 34 of 45
-(tier 1, 45 passed) and 59 of 60 (tier 2); the rules commit says what it
-learns from that gap.
+for a fail the expected reason. The catalogue predicted 34 of 45 (tier 1; 45 passed) and 54 of
+60 (tier 2, `docs/catalogue.md` 6.5); the rules commit says what it
+learns from those gaps.
 
 ## 7. Open choices (each with the default the rules commit takes)
 

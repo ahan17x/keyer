@@ -163,7 +163,7 @@ Pins as in each judge's `rtl_case()`; OD marks an open-drain line.
 | `enc28j60` | `mosi` | mosi uo6 | silent | SPI commands; no check |
 | `flexray` | `txd` | txd uo5 | caught (seen before this file: not a prediction) | header CRC and frame CRC, which the decoder verifies |
 | `graycode` | `a` | a uo5 | silent | a quadrature step lost or added; no check |
-| `hdcp` | - | - | n/a | SDA is open drain and the receiver pulls it (rule 2) |
+| `hdcp` | - | - | n/a | SDA is open drain and the receiver pulls it (rule 2); out of the entry since 2026-12-21 (F-013: T27 is listed as "other") |
 | `i2s` | `sd` | sd uo7 | silent | PCM samples; no check |
 | `ir_nec` | `led` | led uo5 | masked (seen before this file: not a prediction) | the line is the 38 kHz carrier: one carrier half-period inverted does not change the burst the decoder sees |
 | `ir_rc5` | `ir` | ir uo5 | silent | Manchester, no check |

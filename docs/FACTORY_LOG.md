@@ -297,6 +297,59 @@ Ahan's updates (given 2026-12-20, acted on from 2026-12-21):
 Rejected (by Ahan): tier 3 as filler (F-011 e); using the bought MIDI
 file in anything public.
 
+### F-013 2026-12-21 Ahan: two agents, the answers to the five questions, and the order after T60
+
+F-012 stands, with these changes (Ahan, 2026-12-21):
+
+- **Budget.** Double usage until 2027-01-03: two subagents at a time
+  (replaces F-012 9). Three sessions share the MacBook Air (hardware,
+  this one, and a QA session on branch `qa`): long jobs go to GitHub
+  Actions where possible, and before a full local suite the session
+  checks for another session's (`pgrep -fl 'pytest|vvp|yosys'`) and waits
+  or uses the cloud. The QA session does not edit `fw/` or this session's
+  files; a firmware or tool bug it lists for this session in `docs/QA.md`
+  on branch `qa` is fixed here and noted in this log.
+- **Questions 1 to 5** (FACTORY.md): 1 the default (Ncr, Nrc, Ncc stay
+  unverified; the archive copies are not cited). 2 HDCP out of the
+  entry: `fw/hdcp.s` and its judge removed from the tree, T27 listed as a
+  fail with reason `other` (the specification says implementing it needs
+  a licence), the tally and every count corrected. 3 the default
+  (`sle44xx`'s reader from tiles 1 and 2 through the loopback). 4 mode 3
+  shown: a manual page of this session's own from SEMANTICS 15.8 joins
+  the writers' read list (F-002 widened), and three existing SPI-master
+  protocols get a second, mode-3 version on tile 0 from fresh blind
+  writers, judged as usual, the fastest SCK reported beside the
+  bit-banged rate. 5 nothing posted.
+- **Order after T60:** a. the bench marathon tooling, ready before
+  2026-12-25: after the bench evening the bench stays wired and powered
+  overnight, and a runner loads every transmit protocol the wiring
+  allows, records it with the AD3 (buffered for fast ones; a slower clock
+  where needed, said so), decodes with sigrok, records pass or fail and
+  keeps the capture; one wiring for all of it in BENCH.md; the list and a
+  prediction pre-registered in `docs/bench_marathon.md` before the first
+  run; target 60 or more protocols on real pins. b. `docs/VIDEO.md`: the
+  shots in order (fault injection with the AD3 trace beside it, OLED
+  record and replay, LED margin sweep, three cores at once, Ahan's own
+  melody), each with its command and length. c. Outside cores, Keyer
+  under test, pre-registered in `docs/outside_cores.md` (list, rule,
+  prediction): 8 to 12 widely used open-source I2C, SPI, UART and CAN
+  cores whose licences allow it, fetched and pinned with FACTS_PROTOCOLS
+  rows, not competition entries. Part A interoperability (Keyer's RTL
+  with each core, as controller and as target where the core allows;
+  every transfer completes, data equal on both sides). Part B recovery
+  (through crossbar v2, one fault at a time: a flipped bit, a missing
+  ACK, a stretched or shortened edge; Keyer detects it where the
+  protocol allows, reports it to the host, recovers without a reset and
+  completes the next clean transfer; a hang or silent wrong result is a
+  Keyer bug, fixed in firmware or listed for the hardware session). No
+  upstream drafts for these cores; one FACTORY_LOG line if one clearly
+  misbehaves. d. the upstream ranking (done: `docs/upstream/README.md`).
+  e. the website draft. f. after the freeze the gate-level run, after the
+  repo move the public round.
+
+Rejected (by Ahan): keeping `hdcp` with a note in its row (Question 2's
+default).
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing

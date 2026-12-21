@@ -20,9 +20,9 @@ crc      needs a CRC the hardware lacks                       0       0       0
 coding   line code or clock recovery the hardware lacks       0       0       0
 pins     needs pins Keyer does not have                       0       0       0
 judge    the decoder cannot judge it                          0       0       0
-other    none of these (the row in PROTOCOLS.md says why)     0       0       0
-Fails                                                         0       0       0
-Passes                                                        45      59       0
+other    none of these (the row in PROTOCOLS.md says why)     0       1       0
+Fails                                                         0       1       0
+Passes                                                        45      58       0
 ```
 
 Passes with a caveat the hardware could remove (counted as passes above):
@@ -45,7 +45,7 @@ First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FP
           reader side: Questions 3)
 Tier 1:   45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_segment on
           the second); prediction 34 pass. Fails: none
-Tier 2:   59 of 60 judged (T1 to T59), 59 pass (all on the first hand-in), 0 fail; prediction 59 pass (T58 and T59 with their writers)
+Tier 2:   59 of 60 judged (T1 to T59), 58 pass (all on the first hand-in), 1 fail (T27 hdcp: other, out of the entry, F-013); prediction 54 of 60 (catalogue.md 6.5)
           (one line: commit_proto.py rewrites it. Order: catalogue.md 6.6 = PROTOCOLS.md T rows)
 Work:     F-011: a. tier 2 to T60; b. fault matrix (docs/faults.md pre-registered first);
           c. BENCH.md runs; d. docs/upstream/ drafts; e. tier 3 as filler; f. from 01-02
@@ -71,7 +71,7 @@ Master:   keyer-s3 tagged on master (9aa4c80); merged into fw (69a50fb). On the
 Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
 Targets:  first five 12-19 (met in sim + RTL); pool attempted 12-30 (met); 70 own
-          firmware 01-10 (85 judged passes so far)
+          firmware 01-10 (103 judged passes so far: 45 + 58)
 Blockers: none (FPGA runs need Ahan at the bench)
 Resume:   "Read CLAUDE.md and docs/FACTORY.md, then continue from the status block":
           sections "Standing rules" and "Resuming" below
@@ -469,64 +469,23 @@ header changes; no other judges, no fw/) and the work folder.
 
 ## Questions for Ahan
 
-Open (each gets the default taken; the session goes on with it until
-Ahan answers):
+Open: none.
 
-1. **SD Association terms (2026-12-17).** The SD Physical Layer
-   Simplified Specification is free but behind a terms click-through
-   whose text says downloading binds the downloader and their
-   organisation. A session does not accept terms for Ahan, so `sdcard_sd`
-   was judged from ATP's microSD datasheet, and two timings stay
-   *unverified*: the card's response 2 to 64 clocks after a command
-   (Ncr) and at least 8 clocks between tokens (Nrc, Ncc). Will Ahan
-   download Part 1 himself (or say the session may accept the terms)?
-   **Default:** no; both stay unverified in FACTS_PROTOCOLS.md and the
-   judge keeps them as written. If Ahan supplies the PDF, a session
-   checks the two rows against its timing section and reruns the judge.
-   *Added 2026-12-17 07:30 UTC:* tier 2's `sdcard_spi` judge writer
-   fetched versions 4.10 and 2.00 of the simplified specification from
-   the Internet Archive's copies of the sdcard.org PDF links. No terms
-   were clicked, but those copies sidestep the page that asks for them.
-   **Default:** treat that the same as accepting: the archive copies are
-   not cited; every `sdcard_spi` fact that rests only on them is
-   re-sourced from the SanDisk SD Card Product Manual (also used) or
-   marked *unverified* before the commit. If Ahan says the archive copies
-   are fine, a session cites them.
-2. **HDCP licence (2026-12-17).** Tier 2's `hdcp` (T27) has Keyer play
-   an HDCP transmitter's register traffic on the HDMI DDC bus: I2C
-   reads and writes of Bksv, An, Ri', AKE_Init and the rest, with every
-   value supplied by the host or the judge's receiver. No HDCP
-   cryptography runs on Keyer. The HDCP 1.4 specification (fetched from
-   digital-cp.com without terms) says in its front matter that
-   implementing it requires a licence from Digital Content Protection
-   LLC. Does shipping this firmware in the competition entry need
-   checking? **Default:** it is kept and counted, because the firmware
-   only moves host-supplied bytes over I2C in the register order the
-   decoder shows, and PROTOCOLS.md says so in T27's row. If Ahan says no,
-   `fw/hdcp.s` and its judge move out of the entry and T27 is listed
-   as "other".
-
-3. **`sle44xx` on the bench (2026-12-18).** Keyer is the card, so its
-   FPGA run needs the reader's side (RST, CLK and the reader's writes on
-   I/O) on the wire, and the AD3 has no script of it. **Default:** BENCH
-   8.5 lists it as not runnable yet. A later session plays the judge's
-   reader from tiles 1 and 2 (replay through crossbar v2's loopback) on
-   a three-core keyer-s3 build, and heldout.md row 3 stays "FPGA pending"
-   until then. Say if a wired-up second board or the AD3's pattern
-   generator is preferred.
-4. **Serializer mode 3 for blind writers (2026-12-18).** keyer-s3 is on
-   master with the SPI master (SEMANTICS 15.8), but the writer's manual
-   (isa.md, SERIALIZER.md, CAPTURE.md, F-002) does not describe mode 3,
-   and SEMANTICS stays out of the sandbox. **Default:** tier 2's SPI
-   protocols stay bit-banged on any tile; none uses mode 3, so none is
-   tile-0-only. If Ahan wants mode 3 shown, a session writes a manual
-   page for it from SEMANTICS 15.8 (an F- decision; the hardware
-   session's files untouched) and the remaining SPI rows get it, on tile
-   0, with the hardware tag in PROTOCOLS.md.
-5. **Where upstream reports go (2026-12-18).** `docs/upstream/sigrok/`
-   has drafts with captures. `https://sigrok.org/bugzilla/` refused plain
-   curl (403), so no draft names a tracker from a fetched page.
-   **Default:** the drafts say "Ahan chooses"; nothing is posted.
+Answered 2026-12-21 (F-013 in FACTORY_LOG.md):
+1. SD Association terms: the default stands. Ncr, Nrc and Ncc stay
+   *unverified*; the Internet Archive copies of the simplified
+   specification are not cited.
+2. HDCP: out of the entry. `fw/hdcp.s` and its judge are removed (kept
+   outside the repository); T27 is listed as "other" (the specification
+   says implementing it needs a licence), and every count says so.
+3. `sle44xx` on the bench: the default. The reader's side is played from
+   tiles 1 and 2 through crossbar v2's loopback on the three-core build.
+4. Serializer mode 3: shown. A manual page of the session's own, from
+   SEMANTICS 15.8, joins the writers' read list; three SPI-master
+   protocols get a second, mode-3 version on tile 0 from fresh blind
+   writers, judged as usual, with the fastest SCK beside the bit-banged
+   rate.
+5. Upstream reports: nothing is posted; Ahan chooses where and whether.
 
 Answered 2026-12-16 (FACTORY_LOG.md F-002 to F-006):
 - What the writer may read: isa.md, SERIALIZER.md and CAPTURE.md (the
