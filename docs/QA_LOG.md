@@ -136,3 +136,11 @@ Rejected: Icarus (no coverage); coverage from the cocotb lockstep alone
 - Red team 3 (crossbar ownership): S3, 16.1's two bullets disagree on
   pin 10 in an unselected tile; the RTL follows the first. Confirmed:
   the cocotb test fails, its two controls and the two other probes pass.
+- Formal covers for unreachable `default` arms (`test/qa/formal/`):
+  `keyer_pins.v:159` and `keyer_core.v:410` unreached, control reached.
+- Cloud, dispatched: `qa_coverage` 50908410481 (suite plus the red team
+  and smoke modules, plus 60 minutes of fuzz on a coverage build);
+  `protocols` 50908695029 on qa (the catalogue on the candidate's RTL,
+  NUMBERS group C). Red team 4 (replay and serializer pin writes,
+  stuck states, capture and replay registers) running.
+
