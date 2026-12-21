@@ -370,3 +370,18 @@ for the FPGA half of layer 7 (V:28).
 Formal proof times on a laptop (V11, V16) are machine-dependent; either
 re-time them on the Mac that wrote them or replace them with CI times
 from A.
+
+**Where the batch stands** (2026-12-21, 22:00 UTC). QA starts no copy
+of a run another session already has going; it reads their results into
+the rows above when they finish.
+
+| Group | Run | Branch, tree | State |
+|---|---|---|---|
+| A `check` | 50898529397 (hardware session) | s3b 00a4941 | in progress |
+| B `protocols` judges | 50904090317 (firmware session) | fw | in progress |
+| C `protocols` rtl, candidate | 50908695029 (QA, dispatched) | qa: `src/` = s3b's (tree 926914b9), judges as at s3b | queued |
+| C `protocols` rtl, fw | none yet | fw (master's RTL) | the firmware session's nightly runs it |
+| D `mutation` | 50898517842 (hardware session) | s3b | in progress |
+| E `gds` on the submission commit | none | the commit is not chosen yet | hardware session, before submission |
+| F small cocotb runs | none | | QA, after A |
+| G `fpga` | none | | no run of the workflow exists |
