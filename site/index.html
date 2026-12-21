@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyer protocol emulator</title>
+<style>
+body{font:16px/1.55 -apple-system,Helvetica,Arial,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem;color:#1d1d1f}h1{font-size:2rem;margin-bottom:.2rem}h2{margin-top:2.4rem;border-bottom:1px solid #ddd;padding-bottom:.2rem}.draft{background:#fff4d6;border:1px solid #e6c46a;padding:.5rem .8rem;border-radius:6px}table{border-collapse:collapse;font-size:.85rem;width:100%}td,th{border-bottom:1px solid #eee;padding:.2rem .4rem;text-align:left}.num{font-variant-numeric:tabular-nums}a{color:#0b5cad}.big{font-size:1.25rem}code{font-size:.9em}
+</style>
+</head>
+<body>
+<p class="draft">Draft: not published. Every number below is computed from a file in the repository and links to the line it comes from (built by <code>tools/build_site.py</code>).</p>
+<h1>Keyer</h1>
+<p class="big">Two-thread pin-oriented CPU that bit-bangs UART, SPI, I2C and more from firmware loaded over SPI.</p>
+<h2>What Keyer is</h2>
+<p>A small processor for pins, not for arithmetic: two hardware threads, a timer that paces every edge, and a serializer, built to make one chip speak many wire protocols from firmware alone. It is a Tiny Tapeout design in <a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/README.md#L6">IHP 130 nm CMOS</a>, <a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/info.yaml#L11">8x4</a> tiles, with <a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/SEMANTICS.md#L1098">three cores</a> behind one host interface and a crossbar between their pins.</p>
+<h2>Breaking a bit on purpose</h2>
+<p>One core sends a frame, a second core flips exactly one bit of it on the way out through the crossbar, and the third records the clean and the broken copy side by side. Then the protocol's own decoder (sigrok) reads both. Either it notices (<em>caught</em>), or it reads a different message and says nothing (<em>silent</em>). Over the <a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/faults.md#L357">112</a> rows of the fault matrix:</p>
+<ul>
+<li><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/faults.md#L365">21</a> caught</li>
+<li><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/faults.md#L357">55</a> silent</li>
+<li><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/faults.md#L361">9</a> masked</li>
+<li><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/faults.md#L368">27</a> n/a</li>
+</ul>
+<p>A silent row says the protocol has no check that covers that bit: the wire was wrong and nothing on it could tell. Masked: the flip changed nothing anyone samples; n/a: the line is shared by two drivers or too fast for the crossbar.</p>
+<h2>The bench video</h2>
+<p>To come: filmed on the FPGA board on the bench evening (<a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/VIDEO.md">the shot list</a>).</p>
+<h2>The protocols</h2>
+<p>Each protocol's firmware was written blind, by a writer who saw only the task sheet and the processor's manual, and judged by a hidden test that decodes the pins with sigrok. Tier 1: <a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L37">45</a> of <a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L37">45</a> pass. Tier 2 (sigrok's stacked decoders): <a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L98">59</a> of <a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L98">60</a> pass, <a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L124">1</a> out of the entry.</p>
+<details><summary>Tier 1: every row</summary>
+<table>
+<tr><th>#</th><th>Protocol</th><th>Status</th></tr>
+<tr><td class="num">1</td><td>ir_rc6</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L37">pass</a></td></tr>
+<tr><td class="num">2</td><td>flexray</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L38">pass</a></td></tr>
+<tr><td class="num">3</td><td>sle44xx</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L39">pass</a></td></tr>
+<tr><td class="num">4</td><td>tdm_audio</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L40">pass</a></td></tr>
+<tr><td class="num">5</td><td>wiegand</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L41">pass</a></td></tr>
+<tr><td class="num">6</td><td>mdio</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L42">pass</a></td></tr>
+<tr><td class="num">7</td><td>onewire_link</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L43">pass</a></td></tr>
+<tr><td class="num">8</td><td>swim</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L44">pass</a></td></tr>
+<tr><td class="num">9</td><td>tlc5620</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L45">pass</a></td></tr>
+<tr><td class="num">10</td><td>t55xx</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L46">pass</a></td></tr>
+<tr><td class="num">11</td><td>ir_nec</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L47">pass</a></td></tr>
+<tr><td class="num">12</td><td>pjdl</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L48">pass</a></td></tr>
+<tr><td class="num">13</td><td>dcf77</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L49">pass</a></td></tr>
+<tr><td class="num">14</td><td>caliper</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L50">pass</a></td></tr>
+<tr><td class="num">15</td><td>em4100</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L51">pass</a></td></tr>
+<tr><td class="num">16</td><td>spdif</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L52">pass</a></td></tr>
+<tr><td class="num">17</td><td>usb_power_delivery</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L53">pass</a></td></tr>
+<tr><td class="num">18</td><td>dali</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L54">pass</a></td></tr>
+<tr><td class="num">19</td><td>ir_rc5</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L55">pass</a></td></tr>
+<tr><td class="num">20</td><td>st7735</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L56">pass</a></td></tr>
+<tr><td class="num">21</td><td>seven_segment</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L57">pass</a></td></tr>
+<tr><td class="num">22</td><td>aud</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L58">pass</a></td></tr>
+<tr><td class="num">23</td><td>cjtag</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L59">pass</a></td></tr>
+<tr><td class="num">24</td><td>i2s</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L60">pass</a></td></tr>
+<tr><td class="num">25</td><td>ir_sirc</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L61">pass</a></td></tr>
+<tr><td class="num">26</td><td>dsi</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L62">pass</a></td></tr>
+<tr><td class="num">27</td><td>miller</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L63">pass</a></td></tr>
+<tr><td class="num">28</td><td>sda2506</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L64">pass</a></td></tr>
+<tr><td class="num">29</td><td>sdcard_sd</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L65">pass</a></td></tr>
+<tr><td class="num">30</td><td>cec</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L66">pass</a></td></tr>
+<tr><td class="num">31</td><td>maple_bus</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L67">pass</a></td></tr>
+<tr><td class="num">32</td><td>avr_pdi</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L68">pass</a></td></tr>
+<tr><td class="num">33</td><td>rc_encode</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L69">pass</a></td></tr>
+<tr><td class="num">34</td><td>graycode</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L70">pass</a></td></tr>
+<tr><td class="num">35</td><td>qi</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L71">pass</a></td></tr>
+<tr><td class="num">36</td><td>ook</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L72">pass</a></td></tr>
+<tr><td class="num">37</td><td>xy2-100</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L73">pass</a></td></tr>
+<tr><td class="num">38</td><td>morse</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L74">pass</a></td></tr>
+<tr><td class="num">39</td><td>stepper_motor</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L75">pass</a></td></tr>
+<tr><td class="num">40</td><td>em4305</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L76">pass</a></td></tr>
+<tr><td class="num">41</td><td>lfast</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L77">pass</a></td></tr>
+<tr><td class="num">42</td><td>sae_j1850_vpw</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L78">pass</a></td></tr>
+<tr><td class="num">43</td><td>sdq</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L79">pass</a></td></tr>
+<tr><td class="num">44</td><td>microwire</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L80">pass</a></td></tr>
+<tr><td class="num">45</td><td>am230x</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L81">pass</a></td></tr>
+</table>
+</details>
+<details><summary>Tier 2: every row</summary>
+<table>
+<tr><th>#</th><th>Protocol</th><th>Status</th></tr>
+<tr><td class="num">T1</td><td>nes_gamepad</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L98">pass</a></td></tr>
+<tr><td class="num">T2</td><td>ade77xx</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L99">pass</a></td></tr>
+<tr><td class="num">T3</td><td>ds28ea00</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L100">pass</a></td></tr>
+<tr><td class="num">T4</td><td>nrf24l01</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L101">pass</a></td></tr>
+<tr><td class="num">T5</td><td>mrf24j40</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L102">pass</a></td></tr>
+<tr><td class="num">T6</td><td>sipi</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L103">pass</a></td></tr>
+<tr><td class="num">T7</td><td>sdcard_spi</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L104">pass</a></td></tr>
+<tr><td class="num">T8</td><td>midi</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L105">pass</a></td></tr>
+<tr><td class="num">T9</td><td>ook_oregon</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L106">pass</a></td></tr>
+<tr><td class="num">T10</td><td>dmx512</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L107">pass</a></td></tr>
+<tr><td class="num">T11</td><td>max72xx</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L108">pass</a></td></tr>
+<tr><td class="num">T12</td><td>rfm12</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L109">pass</a></td></tr>
+<tr><td class="num">T13</td><td>onewire_network</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L110">pass</a></td></tr>
+<tr><td class="num">T14</td><td>ds243x</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L111">pass</a></td></tr>
+<tr><td class="num">T15</td><td>nunchuk</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L112">pass</a></td></tr>
+<tr><td class="num">T16</td><td>adf435x</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L113">pass</a></td></tr>
+<tr><td class="num">T17</td><td>st25r39xx_spi</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L114">pass</a></td></tr>
+<tr><td class="num">T18</td><td>x2444m</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L115">pass</a></td></tr>
+<tr><td class="num">T19</td><td>cc1101</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L116">pass</a></td></tr>
+<tr><td class="num">T20</td><td>pca9571</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L117">pass</a></td></tr>
+<tr><td class="num">T21</td><td>lm75</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L118">pass</a></td></tr>
+<tr><td class="num">T22</td><td>ad5626</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L119">pass</a></td></tr>
+<tr><td class="num">T23</td><td>sbus_futaba</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L120">pass</a></td></tr>
+<tr><td class="num">T24</td><td>adns5020</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L121">pass</a></td></tr>
+<tr><td class="num">T25</td><td>modbus</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L122">pass</a></td></tr>
+<tr><td class="num">T26</td><td>jtag_ejtag</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L123">pass</a></td></tr>
+<tr><td class="num">T27</td><td>hdcp</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L124">fail</a></td></tr>
+<tr><td class="num">T28</td><td>lin</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L125">pass</a></td></tr>
+<tr><td class="num">T29</td><td>avr_isp</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L126">pass</a></td></tr>
+<tr><td class="num">T30</td><td>arm_tpiu</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L127">pass</a></td></tr>
+<tr><td class="num">T31</td><td>atsha204a</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L128">pass</a></td></tr>
+<tr><td class="num">T32</td><td>mxc6225xu</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L129">pass</a></td></tr>
+<tr><td class="num">T33</td><td>enc28j60</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L130">pass</a></td></tr>
+<tr><td class="num">T34</td><td>rtc8564</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L131">pass</a></td></tr>
+<tr><td class="num">T35</td><td>xfp</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L132">pass</a></td></tr>
+<tr><td class="num">T36</td><td>tca6408a</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L133">pass</a></td></tr>
+<tr><td class="num">T37</td><td>usb_packet</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L134">pass</a></td></tr>
+<tr><td class="num">T38</td><td>cfp</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L135">pass</a></td></tr>
+<tr><td class="num">T39</td><td>pjon</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L136">pass</a></td></tr>
+<tr><td class="num">T40</td><td>ad79x0</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L137">pass</a></td></tr>
+<tr><td class="num">T41</td><td>mcp230xx</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L138">pass</a></td></tr>
+<tr><td class="num">T42</td><td>edid</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L139">pass</a></td></tr>
+<tr><td class="num">T43</td><td>nrf905</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L140">pass</a></td></tr>
+<tr><td class="num">T44</td><td>ssi32</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L141">pass</a></td></tr>
+<tr><td class="num">T45</td><td>arm_itm</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L142">pass</a></td></tr>
+<tr><td class="num">T46</td><td>eeprom24xx</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L143">pass</a></td></tr>
+<tr><td class="num">T47</td><td>rgb_led_spi</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L144">pass</a></td></tr>
+<tr><td class="num">T48</td><td>jtag_stm32</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L145">pass</a></td></tr>
+<tr><td class="num">T49</td><td>ltc26x7</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L146">pass</a></td></tr>
+<tr><td class="num">T50</td><td>spiflash</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L147">pass</a></td></tr>
+<tr><td class="num">T51</td><td>usb_request</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L148">pass</a></td></tr>
+<tr><td class="num">T52</td><td>adxl345</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L149">pass</a></td></tr>
+<tr><td class="num">T53</td><td>ltc242x</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L150">pass</a></td></tr>
+<tr><td class="num">T54</td><td>ds2408</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L151">pass</a></td></tr>
+<tr><td class="num">T55</td><td>pan1321</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L152">pass</a></td></tr>
+<tr><td class="num">T56</td><td>ds1307</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L153">pass</a></td></tr>
+<tr><td class="num">T57</td><td>arm_etmv3</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L154">pass</a></td></tr>
+<tr><td class="num">T58</td><td>eeprom93xx</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L155">pass</a></td></tr>
+<tr><td class="num">T59</td><td>mlx90614</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L156">pass</a></td></tr>
+<tr><td class="num">T60</td><td>amulet_ascii</td><td><a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L157">pass</a></td></tr>
+</table>
+</details>
+<p>The same SPI flash master written again, blind, for the chip's hardware SPI master (<a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/SPI_MODE3.md">serializer mode 3</a>): SCK <a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L171">15 MHz / 12.5 MHz</a>, against <a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L171">1 MHz</a> bit-banged.</p>
+<h2>Verification</h2>
+<ul>
+<li>A cycle-exact golden model and the RTL are written from one specification by sessions that cannot read each other's side, and run in lockstep: the rows of <a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/PROTOCOLS.md#L37">65</a> protocols record a pass of their judge's check on the RTL.</li>
+<li>107 hidden judges, one per protocol (<code>tools/judges/</code>).</li>
+<li>9 formal proof setups (<code>formal/</code>: capture.sby, core.sby, core_pdr.sby, enoff.sby, fifo.sby, lineage.sby, pins.sby, ser.sby, xbar.sby).</li>
+<li>Mutation testing (the full campaign of <a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/VERIFICATION.md#L29">2026-10-05</a>, on the design of that day): <a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/VERIFICATION.md#L29">2,118</a> single-line faults in the RTL, <a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/VERIFICATION.md#L29">2,021</a> killed by the tests and proofs, <a href="https://github.com/ahan17x/keyer/blob/0cd7acfd6d909d0477bf6c4152778c319b9e82a0/docs/VERIFICATION.md#L29">97</a> equivalent.</li>
+</ul>
+<h2>The write-up</h2>
+<p>To come.</p>
+</body>
+</html>
