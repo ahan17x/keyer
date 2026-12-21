@@ -129,6 +129,31 @@ Later entries win where they differ.
   recorded, push only what passes, undo half-done work, Status and
   "Resume here" current on the working branch, watchers stopped, reply
   "Safe to close").
+- **D-094 (Ahan, 2026-12-20; supersedes the dates and limits above where
+  they differ).** One subagent at a time. 3b merges as keyer-s4 once its
+  check and mutation runs pass. 3a gets **one** evidence gds: it fails the
+  merge rule, it is dropped. 3c is dropped. Die art only if Ahan's image
+  is in the project folder by **2026-12-23**. **RTL freeze 2026-12-27**;
+  then the full mutation campaign on the frozen tree; then the repo move.
+  Ahan's bench evening (12-25 or 12-26) does not gate the freeze.
+- **The repo move (D-094 5): only after the freeze and its campaign.**
+  1. Tidy the frozen tree: CLAUDE.md, HANDOFF, WORKLOG, PLAN,
+     KICKOFF_PROMPT, FACTORY_LOG and `.claude/` stay local and are not
+     tracked in the new repo; docs grouped into design, verification,
+     protocols, bench; DECISIONS, BUGS, FACTS kept (trimmed).
+  2. Ahan creates the new public repo. Its history: about 30 to 60
+     commits from real milestones, each the project as it stood then, real
+     dates, one-line messages, process files absent from every commit. Tags
+     keyer-s0 to keyer-s4 and rtl-freeze on commits whose `src/` is
+     byte-identical to the old tags.
+  3. README says plainly that the repo is a cleaned-up release of a
+     private development repo.
+  4. Gate before the old repo goes private: (a) one command shows the new
+     repo's final tree equals the tidied old tree; (b) every test, proof
+     and check passes there, those reading old tags included; (c)
+     hardening, precheck, gl_test, magic and pdn_check pass there; (d) a
+     script finds no commit hash or run id in the docs that the new repo
+     lacks. Only then does Ahan make the old repo private.
 - **Two sessions (D-083 5, D-086 5).** The firmware session works on
   branch `fw` and fast-forwards master with its own commits (fw/,
   tools/judges, FACTORY*, FACTS_PROTOCOLS, PROTOCOLS, catalogue); it does
@@ -166,11 +191,11 @@ and 2 of session 11 were answered on 2026-12-18 at their defaults: D-091.)
    58 x 280 pixels, drawn at 0.6 um a pixel (which meets every Metal4
    width, space and area rule), line art rather than large solid areas (no
    solid patch wider than 50 pixels: metal wider than 30 um needs slits),
-   by 2026-12-22. Pixels that touch only at a corner are removed. The
+   in the project folder by 2026-12-23 (D-094). Pixels that touch only at a corner are removed. The
    top-metal power grid and fill cover it, so it shows only on a delayered
    die (T29). It goes in after stage 3 as its own hardening run under the
    merge rule, with no change to `src/*.v`; if it fails anything it is
-   dropped and the last tag ships. No image by 12-22: no art.
+   dropped and the last tag ships. No image by 12-23: no art.
 
 ## Session 11 (2026-12-15 on): Keyer-N on branch `multi` (read this first)
 
