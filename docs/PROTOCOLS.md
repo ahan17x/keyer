@@ -112,46 +112,46 @@ one.
 | T15 | 41 | `nunchuk` | `i2c` | pass |  | tools/judges/test_judge_nunchuk.py (12 tests) | 60 and 50 MHz | 52 / 52 | I2C Fast-mode 400 kHz (the Wii's rate); RTL and bench case at 100 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T16 | 4 | `adf435x` | `spi` | pass |  | tools/judges/test_judge_adf435x.py (10 tests) | 60 and 50 MHz | 30 / 30 | SPI write-only, CLK 200 kHz (the bench's 1 MS/s sets the margins; the datasheet allows MHz) | 1 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T17 | 55 | `st25r39xx_spi` | `spi` | pass |  | tools/judges/test_judge_st25r39xx_spi.py (12 tests) | 60 and 50 MHz | 54 / 54 | SPI mode 1, SCLK 250 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T18 | 59 | `x2444m` | `spi` |  |  |  |  |  |  |  |  |  |
-| T19 | 13 | `cc1101` | `spi` |  |  |  |  |  |  |  |  |  |
-| T20 | 45 | `pca9571` | `i2c` |  |  |  |  |  |  |  |  |  |
-| T21 | 28 | `lm75` | `i2c` |  |  |  |  |  |  |  |  |  |
-| T22 | 1 | `ad5626` | `spi` |  |  |  |  |  |  |  |  |  |
-| T23 | 50 | `sbus_futaba` | `uart` |  |  |  |  |  |  |  |  |  |
-| T24 | 5 | `adns5020` | `spi` |  |  |  |  |  |  |  |  |  |
-| T25 | 35 | `modbus` | `uart` |  |  |  |  |  |  |  |  |  |
-| T26 | 25 | `jtag_ejtag` | `jtag` |  |  |  |  |  |  |  |  |  |
-| T27 | 24 | `hdcp` | `i2c` |  |  |  |  |  |  |  |  |  |
-| T28 | 27 | `lin` | `uart` |  |  |  |  |  |  |  |  |  |
-| T29 | 12 | `avr_isp` | `spi` |  |  |  |  |  |  |  |  |  |
-| T30 | 10 | `arm_tpiu` | `uart` |  |  |  |  |  |  |  |  |  |
-| T31 | 11 | `atsha204a` | `i2c` |  |  |  |  |  |  |  |  |  |
-| T32 | 37 | `mxc6225xu` | `i2c` |  |  |  |  |  |  |  |  |  |
-| T33 | 23 | `enc28j60` | `spi` |  |  |  |  |  |  |  |  |  |
-| T34 | 49 | `rtc8564` | `i2c` |  |  |  |  |  |  |  |  |  |
-| T35 | 60 | `xfp` | `i2c` |  |  |  |  |  |  |  |  |  |
-| T36 | 56 | `tca6408a` | `i2c` |  |  |  |  |  |  |  |  |  |
-| T37 | 57 | `usb_packet` | `usb_signalling` |  |  |  |  |  |  |  |  |  |
-| T38 | 14 | `cfp` | `mdio` |  |  |  |  |  |  |  |  |  |
-| T39 | 46 | `pjon` | `pjon_link` |  |  |  |  |  |  |  |  |  |
-| T40 | 2 | `ad79x0` | `spi` |  |  |  |  |  |  |  |  |  |
-| T41 | 32 | `mcp230xx` | `i2c` |  |  |  |  |  |  |  |  |  |
-| T42 | 20 | `edid` | `i2c` |  |  |  |  |  |  |  |  |  |
-| T43 | 40 | `nrf905` | `spi` |  |  |  |  |  |  |  |  |  |
-| T44 | 54 | `ssi32` | `spi` |  |  |  |  |  |  |  |  |  |
-| T45 | 9 | `arm_itm` | `uart` |  |  |  |  |  |  |  |  |  |
-| T46 | 21 | `eeprom24xx` | `i2c` |  |  |  |  |  |  |  |  |  |
-| T47 | 48 | `rgb_led_spi` | `spi` |  |  |  |  |  |  |  |  |  |
-| T48 | 26 | `jtag_stm32` | `jtag` |  |  |  |  |  |  |  |  |  |
-| T49 | 30 | `ltc26x7` | `i2c` |  |  |  |  |  |  |  |  |  |
-| T50 | 53 | `spiflash` | `spi` |  |  |  |  |  |  |  |  |  |
-| T51 | 58 | `usb_request` | `usb_packet` |  |  |  |  |  |  |  |  |  |
-| T52 | 6 | `adxl345` | `spi` |  |  |  |  |  |  |  |  |  |
-| T53 | 29 | `ltc242x` | `spi` |  |  |  |  |  |  |  |  |  |
-| T54 | 17 | `ds2408` | `onewire_network` |  |  |  |  |  |  |  |  |  |
-| T55 | 44 | `pan1321` | `uart` |  |  |  |  |  |  |  |  |  |
-| T56 | 16 | `ds1307` | `i2c` |  |  |  |  |  |  |  |  |  |
-| T57 | 8 | `arm_etmv3` | `uart` |  |  |  |  |  |  |  |  |  |
+| T18 | 59 | `x2444m` | `spi` | pass |  | tools/judges/test_judge_x2444m.py (13 tests) | 60 and 50 MHz | 75 / 75 | SK 250 kHz (the chip allows 1 MHz); 5 ms wait after STO | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T19 | 13 | `cc1101` | `spi` | pass |  | tools/judges/test_judge_cc1101.py (9 tests) | 60 and 50 MHz | 36 / 36 | SPI mode 0, SCLK about 238 kHz (limit 250 kHz) | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T20 | 45 | `pca9571` | `i2c` | pass |  | tools/judges/test_judge_pca9571.py (13 tests; decoder through the FB-015 shim) | 60 and 50 MHz | 56 / 56 | I2C Standard-mode, 100 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T21 | 28 | `lm75` | `i2c` | pass |  | tools/judges/test_judge_lm75.py (23 tests; temperature reads only, see log) | 60 and 50 MHz | 37 / 37 | I2C 100 kHz and 400 kHz | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T22 | 1 | `ad5626` | `spi` | pass |  | tools/judges/test_judge_ad5626.py (14 tests) | 60 and 50 MHz | 36 / 36 | SPI mode 3, SCLK 1 MHz (250 kHz in the RTL and bench case) | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T23 | 50 | `sbus_futaba` | `uart` | pass |  | tools/judges/test_judge_sbus_futaba.py (10 tests; wire facts from hobbyist sources) | 60 and 50 MHz; RTL 10 MHz | 61 / 61 | 100000 bit/s 8E2 inverted, a frame every 7 ms | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T24 | 5 | `adns5020` | `spi` | pass |  | tools/judges/test_judge_adns5020.py (10 tests) | 60 and 50 MHz | 58 / 58 | SCLK 250 kHz, SPI mode 3 on a shared SDIO line | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T25 | 35 | `modbus` | `uart` | pass |  | tools/judges/test_judge_modbus.py (15 tests) | 60 and 50 MHz; RTL 4.8 MHz | 130 / 130 | 19200 bit/s 8E1, CRC-16 in firmware | 15 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T26 | 25 | `jtag_ejtag` | `jtag` | pass |  | tools/judges/test_judge_jtag_ejtag.py (11 tests) | 60 and 50 MHz | 75 / 75 | TCK 250 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T27 | 24 | `hdcp` | `i2c` | pass |  | tools/judges/test_judge_hdcp.py (17 tests) | 60 and 50 MHz | 68 / 68 | I2C Standard-mode, about 91 kHz (50 to 100 kHz allowed) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T28 | 27 | `lin` | `uart` | pass |  | tools/judges/test_judge_lin.py (13 tests) | 60 and 50 MHz; RTL 2 MHz | 82 / 82 | 19200 bit/s | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T29 | 12 | `avr_isp` | `spi` | pass |  | tools/judges/test_judge_avr_isp.py (11 tests; MISO limit 1 us, see log) | 60 and 50 MHz | 49 / 49 | SCK 125 kHz, SPI mode 0 | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T30 | 10 | `arm_tpiu` | `uart` | pass |  | tools/judges/test_judge_arm_tpiu.py (11 tests) | 60 and 50 MHz; RTL 30 MHz | 151 / 151 | SWO UART 115200 baud 8N1 | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T31 | 11 | `atsha204a` | `i2c` | pass |  | tools/judges/test_judge_atsha204a.py (13 tests) | 60 and 50 MHz; RTL 12 MHz | 165 / 165 | I2C Standard-mode, about 95 kHz; CRC-16 in firmware | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T32 | 37 | `mxc6225xu` | `i2c` | pass |  | tools/judges/test_judge_mxc6225xu.py (10 tests; device facts mostly unverified) | 60 and 50 MHz | 82 / 82 | I2C Standard-mode, 100 kHz | 6 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T33 | 23 | `enc28j60` | `spi` | pass |  | tools/judges/test_judge_enc28j60.py (10 tests; reads judged in simulation only) | 60 and 50 MHz; RTL 6 MHz | 112 / 112 | SPI mode 0, SCK 1 MHz (100 kHz in the RTL and bench case) | 8 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T34 | 49 | `rtc8564` | `i2c` | pass |  | tools/judges/test_judge_rtc8564.py (14 tests) | 60 and 50 MHz | 62 / 62 | I2C Standard-mode, 100 kHz | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T35 | 60 | `xfp` | `i2c` | pass |  | tools/judges/test_judge_xfp.py (13 tests; map read once, in order) | 60 and 50 MHz | 90 / 90 | I2C Fast-mode 400 kHz and Standard-mode 100 kHz, with clock stretching | 6 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T36 | 56 | `tca6408a` | `i2c` | pass |  | tools/judges/test_judge_tca6408a.py (10 tests; decoder through the FB-015 shim) | 60 and 50 MHz | 83 / 83 | I2C Standard-mode, 100 kHz | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T37 | 57 | `usb_packet` | `usb_signalling` | pass |  | tools/judges/test_judge_usb_packet.py (13 tests) | 60 and 50 MHz | 124 / 124 | USB low speed, 1.5 Mbit/s | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T38 | 14 | `cfp` | `mdio` | pass |  | tools/judges/test_judge_cfp.py (11 tests; Clause 45 timing from Clause 22 sources, unverified) | 60 and 50 MHz | 61 / 61 | MDIO, MDC 1 MHz (250 kHz in the RTL case); 4 MHz not judged | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T39 | 46 | `pjon` | `pjon_link` | pass |  | tools/judges/test_judge_pjon.py (11 tests; CRC8 and CRC32 details from the decoder) | 60 and 50 MHz; RTL 8 MHz | 179 / 179 | PJDL mode 1 (44 us bits, 116 us pads) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T40 | 2 | `ad79x0` | `spi` | pass |  | tools/judges/test_judge_ad79x0.py (13 tests; data valid 250 ns, not the datasheet's 40 ns) | 60 and 50 MHz; RTL 6 MHz | 15 / 15 | SPI mode 0, SCLK 1 MHz (20 kHz in the RTL and bench case) | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T41 | 32 | `mcp230xx` | `i2c` | pass |  | tools/judges/test_judge_mcp230xx.py (16 tests; ACK/NACK checked by the expander model, which the decoder ignores) | 60 and 50 MHz; RTL 60 MHz | 101 / 101 | I2C Standard-mode, SCL under 100 kHz | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T42 | 20 | `edid` | `i2c` | pass |  | tools/judges/test_judge_edid.py (14 tests; graphics-card master model) | 60 and 50 MHz; RTL 10 MHz | 171 / 171 | I2C Standard mode, 100 kHz | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T43 | 40 | `nrf905` | `spi` | pass |  | tools/judges/test_judge_nrf905.py (16 tests; chip model on MISO) | 60 and 50 MHz; RTL 8 MHz | 54 / 54 | SPI mode 0, SCK 100 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T44 | 54 | `ssi32` | `spi` | pass |  | tools/judges/test_judge_ssi32.py (15 tests; slave model on MISO) | 60 and 50 MHz; RTL 8 MHz | 46 / 46 | SPI mode 0, SCK 100 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T45 | 9 | `arm_itm` | `uart` | pass |  | tools/judges/test_judge_arm_itm.py (10 tests; no line model) | 60 and 50 MHz; RTL 12 MHz | 39 / 39 | UART 115200 8N1 | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T46 | 21 | `eeprom24xx` | `i2c` | pass |  | tools/judges/test_judge_eeprom24xx.py (9 tests; EEPROM line model) | 60 and 50 MHz; RTL 60 MHz | 107 / 107 | I2C 97 kHz (Standard mode) | 11 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
+| T47 | 48 | `rgb_led_spi` | `spi` | pass |  | tools/judges/test_judge_rgb_led_spi.py (14 tests; no line model) | 60 and 50 MHz; RTL 60 MHz | 30 / 30 | SCK 100 kHz | 4 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
+| T48 | 26 | `jtag_stm32` | `jtag` | pass |  | tools/judges/test_judge_jtag_stm32.py (11 tests; a model of the STM32F10x scan chain) | 60 and 50 MHz; RTL 20 MHz | 125 / 125 | TCK 100 kHz | 4 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
+| T49 | 30 | `ltc26x7` | `i2c` | pass |  | tools/judges/test_judge_ltc26x7.py (10 tests; a model of the LTC2607 at 33h) | 60 and 50 MHz; RTL 60 MHz | 48 / 48 | SCL 100 kHz (Standard-mode) | 3 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
+| T50 | 53 | `spiflash` | `spi` | pass |  | tools/judges/test_judge_spiflash.py (9 tests; a model of the MX25L1605D) | 60 and 50 MHz; RTL 60 MHz | 89 / 89 | SCK 1 MHz (also judged at 250 kHz) | 6 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
+| T51 | 58 | `usb_request` | `usb_packet` | pass |  | tools/judges/test_judge_usb_request.py (15 tests; a USB host model on the pair) | 60 and 50 MHz; RTL 60 MHz | 157 / 157 | low speed, 1.5 Mbit/s (40 and 33 cycles a bit) | 5 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
+| T52 | 6 | `adxl345` | `spi` | pass |  | tools/judges/test_judge_adxl345.py (12 tests; a mode-3 SPI master model) | 60 and 50 MHz; RTL 60 MHz | 42 / 42 | SCLK 1 MHz (RTL and bench 250 kHz) | 2 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
+| T53 | 29 | `ltc242x` | `spi` | pass |  | tools/judges/test_judge_ltc242x.py (14 tests; no model: the part drives every line) | 60 and 50 MHz; RTL 1 MHz | 40 / 40 | SCK 38.4 kHz (internal oscillator 307.2 kHz), a frame every 67.5 ms | 9 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
+| T54 | 17 | `ds2408` | `onewire_network` | pass |  | tools/judges/test_judge_ds2408.py (9 tests; a 1-Wire master model) | 60 and 50 MHz; RTL 8 MHz | 125 / 125 | 1-Wire standard speed (AN126 timing, 70 us slots) | 1 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
+| T55 | 44 | `pan1321` | `uart` | pass |  | tools/judges/test_judge_pan1321.py (9 tests; a PAN1321 module model) | 60 and 50 MHz; RTL 12 MHz | 74 / 74 | 115200 baud 8N1 (the module answers at 115044) | 3 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
+| T56 | 16 | `ds1307` | `i2c` | pass |  | tools/judges/test_judge_ds1307.py (10 tests; an I2C controller model) | 60 and 50 MHz; RTL 60 MHz | 52 / 52 | I2C standard mode, 100 kHz | 5 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
+| T57 | 8 | `arm_etmv3` | `uart` | pass |  | tools/judges/test_judge_arm_etmv3.py (11 tests; no model: Keyer drives the only line) | 60 and 50 MHz; RTL 60 MHz | 196 / 196 | SWO UART 115200 baud 8N1 | 1 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T58 | 22 | `eeprom93xx` | `microwire` |  |  |  |  |  |  |  |  |  |
 | T59 | 34 | `mlx90614` | `i2c` |  |  |  |  |  |  |  |  |  |
 | T60 | 7 | `amulet_ascii` | `uart` |  |  |  |  |  |  |  |  |  |

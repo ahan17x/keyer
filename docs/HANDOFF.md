@@ -9,47 +9,78 @@ what to do next.
 ```
 Scope:    D-071, D-083, D-086, D-091 (12-18): best N = 3; hybrid is the main line
 Merged:   keyer-s3 = master (9aa4c80, 12-18): 3s on the hybrid; keyer-s1, s2, s0 before
-Hybrid:   s1h 49876896326: 75.9%, +2.409 slow, gds 3h07 (keyer-s1)
-3s:       50024157234 passed the merge rule: +2.660 slow, cap 0 (D-090), 76.4%,
-          gds 2h34; Magic 50057454443 in macros; pdn 50057459476; mutation 0 left
-master:   confirmation gds 50211168011 running (not evidence); then magic + pdn_check
+master:   all runs green at 9aa4c80; confirmation gds 50211168011 success:
+          magic + pdn_check on it NOT yet dispatched
 Stage 3:  D-091: 3b (10BASE-T rx) -> 3a (CRC) if area allows -> 3c; lockstep by 12-30
-3b:       SEMANTICS 0.12 15.9, D-092 (s3b 65f6c36): mode-2 rx on pin 11+k, odd-T
-          window, capture/replay group 7 = serializer. model (s3b-model) and RTL
-          (s3b-rtl) being written by subagents; fw/eth_10bt_echo.s + its test on s3b
-Die art:  back in (D-091 5): feasibility done, Metal4 only, ~35 x 170 um beside
-          tile 0's memory (FACTS T28-T33); image by 12-22 (Questions 3); last step
+3b:       branch s3b (pushed, b9429d4 + this docs commit). Lockstep passed; local
+          pytest + cocotb default and hybrid pass. Evidence gds 50219179772 SUCCESS
+          (not yet read with gds_report; no magic/pdn yet). RED: check 50219809368
+          (cocotb all FAIL=0 but check_all marks the steps failed: counts?) and
+          mutation 50219254096 (baseline proof `ser` timed out, shards 12, 13...)
+3a:       branch s3a LOCAL ONLY (402fb62, not pushed: a push starts a gds).
+          Model + RTL merged, lockstep passes; pytest 2243 passed 3 skipped;
+          cocotb default 106/110 (4 skip), hybrid 109/110 (1 skip). +11.4k um2
+          (Yosys). PD port fw/usb_power_delivery_crc.s 254 -> 247 words
+3c:       not specified; draft = HDLC framing on mode 1 (Resume here 5)
+Die art:  back in (D-091 5): Metal4 only, ~35 x 170 um beside tile 0's memory;
+          image by 12-22 (Questions 3); last layout step
 Freeze:   RTL 2027-01-03; stage 3 not through lockstep by 12-30 is dropped
 Firmware: fw session (FACTORY*.md): tier 1 45/45, tier 2 40/40, no fails
-Runners:  evidence gds shares with at most one other; push master only (tags = dups)
 Blockers: none.  Flag here any passing gds job over 4.5 h
 ```
 
-## Resume here (2026-12-18, session 12)
+## Resume here (2026-12-18, session 12, paused by Ahan)
 
-Done this session: master workflows read (all green at 0dab90f); master
-merged into s3s (one conflict, tools/test_lineage.py; no `src/` change),
-pytest tools 2096 passed 2 skipped, cocotb 100 tests 97 pass 3 skip;
-master fast-forwarded to s3s (9aa4c80) and tagged `keyer-s3`, the tag's
-runs cancelled. D-091 records Ahan's 12-18 decisions; D-092 and SEMANTICS
-0.12 specify 3b; FACTS T28-T33 the die art facts.
+Working branch: **`s3b`** (pushed). Stage 3a is on **`s3a`**, a local
+branch in worktree `.claude/worktrees/s3a`, committed and NOT pushed;
+it contains s3b up to 3af22d1 plus BUGS 127's fix (cherry-picked), so
+merge s3b into it before pushing. No subagent or watcher is running.
 
-1. **Master's confirmation gds 50211168011** (9aa4c80): when it finishes,
+Done since the last handoff: 3b model and RTL merged into s3b and in
+lockstep (`test/test_s3b.py`); BUGS 126 (echo firmware) and 127
+(test_keytiming list); full pytest and both cocotb suites pass locally on
+s3b (one hybrid run died silently in a CAN test with no assertion, not
+reproduced on the rerun: 101 passed, 1 skipped). On s3a: D-093 and
+SEMANTICS 0.13 (CRC unit), ISA v5; model (s3a-model) and RTL (s3a-rtl,
+`src/keyer_crc.v`, formal `crc.sby`, lineage A10) merged; Q49 resolved
+(SEMANTICS 13 row `u_crc.crc_r .crc_p` / `ser.crc_r .crc_p`), Q50
+(17.3 says 5); BUGS 128 (test.py's random programs drew CRC
+instructions and tripped tb.v's lineage check); the firmware port
+`fw/usb_power_delivery_crc.s` (order 17's judge, 22 tests, passes on
+it; 247 words from 254) and `test/test_s3a_lockstep.py`.
+
+1. **Master's confirmation gds 50211168011 (success):**
    `scripts/gds_report.py 50211168011 --dir <scratch>`, then
    `gh workflow run magic.yaml --ref master -f run_ids='["50211168011"]'`
    and the same for pdn_check.yaml; add the id to
-   `scripts/pdn_check_runs.json` on the working branch. Read master's and
-   s3s's check/test/protocols/sigrok runs for 9aa4c80 (s3s: check
-   50207162184, test 50207162340, protocols 50207162211).
-2. **Stage 3b** (branch `s3b`, worktrees `s3b-model`, `s3b-rtl`): the
-   golden-model and rtl subagents write 15.9 from the spec; then merge
-   both into s3b, write `test/test_s3b.py` (lockstep: random two-thread
-   programs with mode-2 receive at odd T, group-7 capture and replay; the
-   echo firmware in lockstep), run `tools/test_fw_eth_10bt_echo.py`,
-   pytest, cocotb (default and `NCORES=3 MEM512=1`), the lineage proof,
-   formal, then push s3b for its evidence gds (one at a time) and the
-   mutation run on the changed modules.
-3. Then 3a (programmable CRC) if area allows (D-091 3), then 3c.
+   `scripts/pdn_check_runs.json` on the working branch.
+2. **3b's red check 50219809368 (b9429d4):** every cocotb step in its log
+   shows FAIL=0 (102/99/3, 102/101/1 twice) yet check_all marks the
+   steps FAILED: read `make.log` handling in `scripts/check_all.sh` (the
+   3a RTL session also changed its test counts on s3a; compare). Fix,
+   log in BUGS, push.
+3. **3b's mutation 50219254096 (3af22d1):** failed before mutating: the
+   proof `ser` timed out on the unmutated design in several shards (BUGS
+   111 retries only a no-verdict crash). Rerun the failed shards
+   (`gh run rerun 50219254096 --failed`) or raise the baseline's timeout;
+   0 survivors after review is part of the merge rule.
+4. **3b's evidence gds 50219179772 (success):** read it with gds_report.py
+   against the merge rule, dispatch magic and pdn_check on it, add it to
+   pdn_check_runs.json. If 2-4 pass: fast-forward master to s3b, tag
+   `keyer-s4`, cancel the tag's runs, AREA.md entry.
+5. **3a (s3a):** merge s3b into it, rerun formal (crc.sby, lineage_s1.sh,
+   run_ser.sh) on the merge, push s3a for its evidence gds once 3b's
+   merge is done (one evidence run at a time), dispatch the mutation run
+   on keyer_crc.v, keyer_core.v, keyer_tile.v (keyer_crc.v is not in
+   mutate.py's default set: name it). Area +11,428 um2 against the plan's
+   7,000; drop 3a if it fails the merge rule at its utilisation.
+6. **3c:** not specified by any decision beyond "stuffing select". Draft
+   default (write as D-094 and Questions for Ahan 4): HDLC framing on
+   mode 1 selected by SERCFG rs[8] -- stuff after five ones, flags as
+   unmarked bytes sent raw, X.25 FCS-16 (poly 0x8408) or CRC-32, the tail
+   sends the closing flag, receive syncs on 0x7E and ends on the next
+   flag with a computed residual; lineage constraint 9. Needs a FACTS row
+   from a fetched RFC 1662. Only if it can pass lockstep by 12-30.
 
 ## Standing instructions (resume from here; DECISIONS has the full text)
 

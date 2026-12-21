@@ -1,0 +1,79 @@
+# The fault matrix (docs/faults.md, FACTORY_LOG F-011 b). On the golden model
+# on every push that can change an outcome: each row must give the outcome
+# docs/faults.md records. Nightly: each row's fault run replayed into the
+# three-tile RTL, pad for pad (test/test_faults.py). A new workflow, not one
+# of the template's (CLAUDE.md).
+name: faults
+on:
+  push:
+    paths:
+      - 'docs/faults.md'
+      - 'tools/faults.py'
+      - 'tools/test_faults.py'
+      - 'tools/proto_judge.py'
+      - 'tools/keyersim.py'
+      - 'tools/keyersim_n.py'
+      - 'tools/keyerhost.py'
+      - 'tools/keyerasm.py'
+      - 'tools/protomodels*.py'
+      - 'tools/judges/**'
+      - 'fw/**'
+      - 'test/test_faults.py'
+      - '.github/workflows/faults.yaml'
+  workflow_dispatch:
+  schedule:
+    - cron: '47 4 * * *'     # nightly: the RTL job
+jobs:
+  model:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install sigrok-cli
+        shell: bash
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y sigrok-cli
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pytest
+      - name: Fetch the pinned sigrok decoders
+        shell: bash
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+      - name: Every row on the golden model
+        shell: bash
+        run: |
+          KEYER_FAULTS=1 KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+            python -m pytest tools/test_faults.py -q -rxs
+
+  rtl:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install iverilog and sigrok-cli
+        shell: bash
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: Fetch the pinned sigrok decoders
+        shell: bash
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+      - name: Every row on the RTL
+        shell: bash
+        # one simulator process per row (as the protocols workflow's RTL job,
+        # FB-003); tb.v's cycle cap raised for the longer runs
+        run: |
+          cd test
+          status=0
+          for id in $(python -c "import sys; sys.path.insert(0, '../tools'); import faults; print(' '.join(p for p, r in sorted(faults.table().items()) if r.lines))"); do
+            echo "::group::$id"
+            KEYER_FAULT=$id KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+              make NCORES=3 SIM_BUILD=sim_build/faults COCOTB_RESULTS_FILE=sim_build/faults/results_$id.xml \
+                COCOTB_TEST_MODULES=test_faults PLUSARGS=+keyer_cycle_cap=50000000 || status=1
+            python -m cocotb_tools.check_results sim_build/faults/results_$id.xml || status=1
+            echo "::endgroup::"
+          done
+          exit $status

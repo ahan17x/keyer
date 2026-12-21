@@ -1,0 +1,82 @@
+"""tools/bench_replay.py: the OLED start-up recorded by one tile and replayed
+by another with no firmware running, on the golden model (BENCH 8.3).
+
+SPDX-License-Identifier: Apache-2.0
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import bench  # noqa: E402
+import bench_replay as br  # noqa: E402
+import proto_judge as pj  # noqa: E402
+
+_RUN = []
+
+
+def _run():
+    if not _RUN:
+        _RUN.append(br.run_model("KEYER", 32, limit=3, log=lambda *a: None))
+    return _RUN[0]
+
+
+def test_transactions_keep_commands_whole_and_cover_the_frame():
+    for h in (32, 64):
+        ps = br.transactions("HELLO KEYER", h)
+        cmds = [p[1:] for p in ps if p[0] == bench.CTRL_CMD]
+        data = [b for p in ps if p[0] == bench.CTRL_DATA for b in p[1:]]
+        assert all(len(p) <= br.CHUNK + 1 for p in ps)
+        flat = [b for c in cmds for b in c]
+        assert flat == bench.oled_init_cmds(h) + [0x21, 0, 127, 0x22, 0, h // 8 - 1]
+        for c in cmds:                       # every write starts on a command
+            assert br.commands(c) and sum(map(len, br.commands(c))) == len(c)
+        assert data == bench.oled_frame("HELLO KEYER", h)
+
+
+def test_record_then_replay_gives_the_same_transfers():
+    rec, rep, recs = _run()
+    assert len(rec) == 3 and rec == rep
+    assert all(t[1] == bench.OLED_ADDR and t[3] == 0 and t[5] == "stop" for t in rep)
+    assert all(len(e) < br.CAP_LEN for e in recs)
+
+
+def test_a_recording_without_its_stop_is_refused():
+    rec, rep, recs = _run()
+    p = br.transactions("KEYER", 32)[0]
+    assert br.check_entries(recs[0], bench.OLED_ADDR, p) is None
+    assert "STOP" in br.check_entries(recs[0][:-1], bench.OLED_ADDR, p)
+    assert br.check_entries(recs[0], bench.OLED_ADDR, p[:-1] + [p[-1] ^ 1]) is not None
+
+
+def _i2c_vcd(path, payload, addr=0x3C, half_ns=5000):
+    """An ideal I2C write on DIO 3 (SCL) and DIO 4 (SDA), as an AD3 VCD."""
+    import ad3_capture
+    t, scl, sda = 10_000, [(0, 1)], [(0, 1)]
+    sda.append((t, 0))                                    # START
+    t += half_ns
+    for byte in [addr << 1] + list(payload):
+        for k in range(9):
+            bit = (byte >> (7 - k)) & 1 if k < 8 else 0   # the device ACKs
+            scl.append((t, 0))
+            sda.append((t + half_ns // 2, bit))
+            scl.append((t + half_ns, 1))
+            t += 2 * half_ns
+    scl.append((t, 0))
+    sda.append((t + half_ns // 2, 0))
+    scl.append((t + half_ns, 1))
+    sda.append((t + 2 * half_ns, 1))                      # STOP
+    ad3_capture.write_vcd(path, t + 4 * half_ns, {3: scl, 4: sda})
+
+
+@pj.need_sigrok()
+def test_compare_reads_both_recordings_with_sigrok(tmp_path):
+    a, b, c = (str(tmp_path / n) for n in ("a.vcd", "b.vcd", "c.vcd"))
+    _i2c_vcd(a, [0x00, 0xAE, 0xAF])
+    _i2c_vcd(b, [0x00, 0xAE, 0xAF])
+    _i2c_vcd(c, [0x00, 0xAE, 0xAE])
+    ta, tb, same = br.compare(a, b)
+    assert same and len(ta) == 1
+    assert ta[0] == ("Address write: 3C", "Write", "ACK", "Data write: 00", "ACK", "Data write: AE", "ACK",
+                     "Data write: AF", "ACK")
+    assert not br.compare(a, c)[2]

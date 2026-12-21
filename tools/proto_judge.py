@@ -300,13 +300,61 @@ class SigrokError(Exception):
     pass
 
 
+# Pinned decoders that register srd.OUTPUT_LOGIC (their logic output of the
+# pins they drive), which libsigrokdecode 0.5.3, the library sigrok-cli 0.7.2
+# runs, does not have: the decoder cannot start (FB-015, found by the
+# pca9571 judge writer). decode() runs them from a directory where each is a
+# package whose pd.py is the pinned file itself (a symlink, unchanged) and
+# whose __init__.py supplies only that constant, as OUTPUT_PYTHON. Nothing
+# stacks above them, so their annotations are unchanged.
+OUTPUT_LOGIC_SHIM = ("pca9571", "tca6408a")
+
+_SHIM_INIT = '''# Written by tools/proto_judge.py (FB-015): libsigrokdecode 0.5.3 has no
+# OUTPUT_LOGIC; supply it as OUTPUT_PYTHON. pd.py is the pinned file.
+import sigrokdecode
+if not hasattr(sigrokdecode, "OUTPUT_LOGIC"):
+    sigrokdecode.OUTPUT_LOGIC = sigrokdecode.OUTPUT_PYTHON
+from .pd import Decoder  # noqa: E402,F401
+'''
+
+_SHIM_DIRS = {}
+
+
+def decoder_dir(stack):
+    """The decoder directory sigrok-cli is given for `stack`: DECODERS
+    itself, or (when the stack holds a decoder of OUTPUT_LOGIC_SHIM) a
+    directory of links to every pinned decoder with those few made into
+    shim packages. Made once per process and DECODERS value."""
+    names = [item.split(":")[0] for item in stack]
+    if not any(n in OUTPUT_LOGIC_SHIM for n in names):
+        return DECODERS
+    if DECODERS in _SHIM_DIRS:
+        return _SHIM_DIRS[DECODERS]
+    import atexit
+    import shutil
+    import tempfile
+    d = tempfile.mkdtemp(prefix="keyer_decoders_")
+    atexit.register(shutil.rmtree, d, True)      # removes the links, not their targets
+    for name in os.listdir(DECODERS):
+        src = os.path.join(DECODERS, name)
+        if name in OUTPUT_LOGIC_SHIM:
+            os.mkdir(os.path.join(d, name))
+            os.symlink(os.path.join(src, "pd.py"), os.path.join(d, name, "pd.py"))
+            with open(os.path.join(d, name, "__init__.py"), "w") as f:
+                f.write(_SHIM_INIT)
+        else:
+            os.symlink(src, os.path.join(d, name))
+    _SHIM_DIRS[DECODERS] = d
+    return d
+
+
 def decode(vcd, stack, ann=None, timeout=600):
     """Run sigrok-cli with the pinned decoders on a VCD. `stack` is a list of
     -P items (stacked in order, e.g. ["uart:rx=rx:baudrate=9600", "midi"]);
     `ann` an optional -A filter. Returns [Ann(start_ns, end_ns, pd, row,
     text)] sorted by start. Raises SigrokError if sigrok-cli fails or a
     decoder writes to stderr (a Python exception inside a decoder)."""
-    env = dict(os.environ, SIGROKDECODE_DIR=DECODERS)
+    env = dict(os.environ, SIGROKDECODE_DIR=decoder_dir(stack))
     cmd = ["sigrok-cli", "-i", str(vcd), "-P", ",".join(stack), "--protocol-decoder-jsontrace"]
     if ann:
         cmd += ["-A", ann]
@@ -316,10 +364,12 @@ def decode(vcd, stack, ann=None, timeout=600):
     if not p.stdout.strip():
         return []
     try:
-        events = json.loads(p.stdout)["traceEvents"]
+        # strict=False: sigrok-cli 0.7.2 writes newlines inside annotation
+        # texts unescaped (mxc6225xu's STATUS and DETECTION), FB-016.
+        events = json.loads(p.stdout, strict=False)["traceEvents"]
     except ValueError:
         try:
-            events = json.loads(p.stdout.rstrip().rstrip(",") + "]}")["traceEvents"]
+            events = json.loads(p.stdout.rstrip().rstrip(",") + "]}", strict=False)["traceEvents"]
         except ValueError:
             events = trace_lines(p.stdout)
     open_ = {}
@@ -336,7 +386,7 @@ def decode(vcd, stack, ann=None, timeout=600):
 
 
 _TRACE_LINE = re.compile(r'^\{"ph": "([BE])", "ts": ([-0-9.e+]+), "pid": "([^"]*)", "tid": "([^"]*)", '
-                         r'"name": "(.*)"\},?$')
+                         r'"name": "(.*)"\},?$', re.S)
 
 
 def trace_lines(text):
@@ -344,9 +394,19 @@ def trace_lines(text):
     JSON: sigrok-cli 0.7.2 writes annotation texts without escaping their
     double quotes (nrf24l01's `Reg STATUS = "0E"`), FB-010. One event per
     line; the name is everything between `"name": "` and the line's closing
-    `"}`, taken as written."""
-    out = []
+    `"}`, taken as written. A line that does not start an event continues
+    the one before it when that one is not yet a whole event (a newline
+    inside a text, FB-016)."""
+    joined = []
     for line in text.splitlines():
+        if (line.lstrip().startswith('{"ph"') or not joined
+                or not joined[-1].lstrip().startswith('{"ph"')
+                or _TRACE_LINE.match(joined[-1].strip())):
+            joined.append(line)
+        else:
+            joined[-1] += "\n" + line
+    out = []
+    for line in joined:
         m = _TRACE_LINE.match(line.strip())
         if m:
             ph, ts, pid, tid, name = m.groups()

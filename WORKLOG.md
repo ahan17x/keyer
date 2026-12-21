@@ -1333,3 +1333,12 @@ spec-questions Q43 to Q46; the golden model and its tests were not opened.
 - **Die art feasibility (FACTS T28-T33, by a fetch subagent):** Metal4 only on CMOS5L; the room beside tile 0's memory, about 35 x 170 um; density is no limit. Question 3 for Ahan with the default image format.
 - **Firmware:** `fw/eth_10bt_echo.s` (56 words, tile 0) and `tools/test_fw_eth_10bt_echo.py`, waiting for the 3b model to run.
 - **In flight:** golden-model subagent (s3b-model) and rtl subagent (s3b-rtl) on 15.9; master's gds 50211168011.
+
+## 2026-12-18, session 12 continued: 3b in lockstep, 3a merged locally; paused by Ahan
+
+- **Stage 3b (s3b):** model and RTL merged; `test/test_s3b.py` (random group-7 lockstep, the echo firmware in lockstep) passes. Local: pytest tools 2161 passed, 1 failed (BUGS 127, fixed in b9429d4); cocotb default 99 pass, 3 skip; hybrid 101 pass, 1 skip (a first hybrid run died silently in `test_n_can_two_tiles_lockstep` with no assertion or cycle-cap line; the test passes alone on s3b and s3s and the full rerun passed; not reproduced).
+- **3b on GitHub:** evidence gds 50219179772 success (not yet read against the merge rule); test, protocols, sigrok, docs green; check 50219809368 red (cocotb steps all FAIL=0 but marked failed); mutation 50219254096 red (baseline proof `ser` timed out).
+- **master (9aa4c80, keyer-s3):** check 50211167960 and confirmation gds 50211168011 green; magic and pdn_check on it not yet dispatched.
+- **Stage 3a (s3a, local, not pushed):** D-093, SEMANTICS 0.13; model (`ser.crc_r`, `ser.crc_p`, test_iss_s3a 53) and RTL (`src/keyer_crc.v`, +11,428 um2 Yosys, formal crc.sby and lineage A10) merged; Q49 and Q50 resolved; BUGS 128. Firmware port `fw/usb_power_delivery_crc.s`: order 17's judge (22 tests) passes on it, 247 words from 254. pytest tools 2243 passed, 3 skipped; cocotb default 106 pass, 4 skip; hybrid 109 pass, 1 skip.
+- **3c:** drafted only (HDLC framing on mode 1), in HANDOFF Resume here 6.
+- **Paused** by Ahan: no subagent or watcher running; s3b pushed with this entry; s3a committed locally.
