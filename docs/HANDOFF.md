@@ -21,11 +21,10 @@ master:   green at 3a1452f; keyer-s3's gds 50024157234 and confirmation
 3c/art:   3c dropped (D-094 2); die art only if the image is in the folder by 12-23
 Freeze:   RTL 2026-12-27 (D-094 4); then full mutation campaign; then the
           repo move (standing instructions; D-094 5)
-Subagents: two (D-095 1): golden-model on qafix-model (H1); day-one kit
-QA bugs:  (read 12-21 21:45 UTC) H1 IRQEN at e+3: spec moved, model in
-          progress (D-096, qafix); S1 empty-outbox byte: fixed, spec
-          (unspecified always); S2 16.4 wording: fixed, spec. None open
-          in src/. qafix merges after keyer-s4
+Subagents: golden-model (qafix-model: H1-H3, S4); day-one kit (dayone)
+QA bugs:  (qa dff9348, read 22:30 UTC) all spec-side, no src/ change, on
+          qafix (D-096, D-097): S1 S2 S3 S5 fixed (spec); H1 H2 H3 S4 spec
+          fixed, model in progress; H3 default put to Ahan (Q5)
 Blockers: none.  Flag here any passing gds job over 4.5 h
 ```
 
@@ -174,6 +173,21 @@ Later entries win where they differ.
   repo and out of anything public. Commits carry no AI attribution.
 
 ## Questions for Ahan
+
+5. **QA's H3: a host PC write racing `START` (D-097 2).** The started
+   thread's first slot runs the old PC's word with the new PC (both tile
+   kinds). **Default taken:** the spec states it (0.12.2 section 9) and a
+   host must not write a thread's PC while a running thread can START it.
+   The alternative, QA's one-mux RTL fix in tile 0 only, needs a new
+   hardening run before the 12-27 freeze and a new lineage constraint, and
+   tile 0 would then differ from tiles 1 and 2.
+6. **Day-one host-tool behaviour (D-095 4b).** **Defaults taken:** `load`
+   zeroes both PCs (BUGS 141: info.md's I2C step started mid-program);
+   `--core K` restores the tile select afterwards (BUGS 142); the board
+   half of keyerhost.py is split from the PC half so the board compiles
+   less (FACTS T50: memory). BUGS 140: keyerhost.py did not compile under
+   MicroPython at all (an `await` in a comprehension, since 12-14); fixed
+   on branch `dayone`.
 
 4. **The repo move (D-094 5, D-095 4a): approve the milestone list and
    nine questions.** Prepared and dry-run on the local branch `repomove`
