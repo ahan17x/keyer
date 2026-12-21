@@ -169,4 +169,7 @@ Rejected: Icarus (no coverage); coverage from the cocotb lockstep alone
   re-dispatched (qa_fuzz 50917668983, 150 minutes, chained, gate-level
   shard on gds 50219179772) and qa_coverage 50917673877 (suite plus the
   QA modules, 60 minutes of fuzz on a coverage build).
+- Red team 7 (256-word tiles against keyer-s0's spec): S6, bit 3 of the
+  CAP_CFG and REP_CFG group bytes reads 0 (both tile kinds; the model
+  agrees with the RTL). Confirmed: 1 of 4 tests fails, 3 probes pass.
 
