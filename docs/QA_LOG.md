@@ -172,4 +172,6 @@ Rejected: Icarus (no coverage); coverage from the cocotb lockstep alone
 - Red team 7 (256-word tiles against keyer-s0's spec): S6, bit 3 of the
   CAP_CFG and REP_CFG group bytes reads 0 (both tile kinds; the model
   agrees with the RTL). Confirmed: 1 of 4 tests fails, 3 probes pass.
+- Red team 8 (chip level): nothing; four probes pass (re-run here: 4
+  of 4). Red team 9 (SEMANTICS read whole for contradictions) started.
 
