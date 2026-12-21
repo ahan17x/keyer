@@ -2,6 +2,7 @@
 
 Short reports of defects found in outside decoders while judging Keyer's
 firmware (F-011 d in `docs/FACTORY_LOG.md`), for Ahan to post himself.
+`../README.md` ranks all 28 and puts six first.
 Each one is reproduced on the pinned libsigrokdecode commit
 `71f451443029322d57376214c330b518efd84f88` (FACTS M53) with sigrok-cli
 0.7.2 and has a minimal capture next to it. Run them with
