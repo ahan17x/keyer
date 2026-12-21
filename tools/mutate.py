@@ -2,8 +2,10 @@
 """Mutation testing of the Keyer RTL.
 
     python3 tools/mutate.py list   [FILE ...]
+    python3 tools/mutate.py baseline [FILE ...] [--sample N --seed S] [--only ID,...] --out BASE.json
+                                   [--baseline-timeout SECONDS]
     python3 tools/mutate.py run    [FILE ...] [-j N] [--out F.jsonl] [--resume] [--sample N --seed S]
-                                   [--shard I/N] [--only ID,...] [--timeout SECONDS]
+                                   [--shard I/N] [--only ID,...] [--timeout SECONDS] [--baseline BASE.json]
     python3 tools/mutate.py report [F.jsonl ...] [--md FILE]
     python3 tools/mutate.py prove-equivalents [F.jsonl ...] [-j N] [--only ID,...] [--timeout SECONDS] [--engine E,...]
                                    [--out F.jsonl] [--update]
@@ -15,6 +17,13 @@ first one that fails: each cocotb test of test/ on its own, and the formal
 proof of the mutated module if it has one. One line of JSON per mutant is
 appended to the output file as it finishes (id, file, line, operator, status,
 killing check, wall time), so a stopped run continues with --resume.
+`baseline` takes the unmutated design through the checks the selected
+mutants need (every shard of the selection) and writes the verdicts and times
+to a file; `run --baseline FILE` uses that file instead of its own baseline
+and refuses one that does not cover its mutants. The mutation workflow
+proves the baseline once this way and passes it to the shards (BUGS 130:
+each shard used to prove it again, and the `ser` proof at about 1,700 s
+on a runner hit the 1,800 s limit in all of them).
 
 Status:
   killed      a cocotb test reported a failure in its results.xml, or a proof
@@ -900,7 +909,10 @@ def documented_equivalents():
     return ids
 
 
-def baseline(configs, groups):
+BASELINE_TIMEOUT = 7200     # per check; the ser proof took 1,713 s on a runner (BUGS 130)
+
+
+def baseline(configs, groups, timeout=BASELINE_TIMEOUT):
     """The unmutated design through every check. Everything must pass; the
     times decide the order of the checks and the default timeout."""
     work = os.path.join(WORK, "baseline")
@@ -909,19 +921,19 @@ def baseline(configs, groups):
         prepare(work, None)
         status, out = compile_ok(work, define)
         assert status == "ok", "the unmutated design does not compile:\n" + out
-        verdict, res = cocotb(work, define, None, 3600)
+        verdict, res = cocotb(work, define, None, timeout)
         assert verdict == "pass", "the unmutated design fails the cocotb suite (%s): %s" % (define, res)
         base["tests"][define or ""] = {k: v[1] for k, v in res.items() if v[0] == "pass"}
         print("baseline%s: %d cocotb tests, %.0f s" % (" with " + define if define else "", len(base["tests"][define or ""]),
                                                       sum(base["tests"][define or ""].values())), flush=True)
     for group in groups:
         t = time.time()
-        verdict, what = formal(work, group, 1800)
-        if verdict == "error":
+        verdict, what = formal(work, group, timeout)
+        if verdict == "error" and what != "timeout":
             # no verdict at all (a tool crash: on the GitHub runner yowasp-yosys
             # processes side by side die now and then, BUGS 50, 111): once more
             print("baseline: formal %s gave no verdict (%s), running it again" % (group, what), flush=True)
-            verdict, what = formal(work, group, 1800)
+            verdict, what = formal(work, group, timeout)
         assert verdict == "pass", "the proof %s does not pass on the unmutated design: %s" % (group, what)
         base["formal"][group] = time.time() - t
         print("baseline: formal %s %.0f s" % (group, base["formal"][group]), flush=True)
@@ -1012,6 +1024,28 @@ def cmd_list(args):
     return 0
 
 
+def needs(mutants):
+    """The cocotb configurations and proof groups a set of mutants needs."""
+    configs = sorted({m["define"] for m in mutants}, key=lambda d: d or "")
+    groups = sorted({FORMAL[m["file"]] for m in mutants if m["file"] in FORMAL})
+    return configs, groups
+
+
+def covers(base, configs, groups):
+    return all((c or "") in base["tests"] for c in configs) and all(g in base["formal"] for g in groups)
+
+
+def cmd_baseline(args):
+    args.shard = None               # the baseline serves every shard
+    configs, groups = needs(select(args))
+    os.makedirs(WORK, exist_ok=True)
+    base = baseline(configs, groups, args.baseline_timeout)
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    json.dump(base, open(args.out, "w"))
+    print("baseline written to %s: configurations %s, proofs %s" % (args.out, [c or "default" for c in configs], groups), flush=True)
+    return 0
+
+
 def cmd_run(args):
     todo = select(args)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
@@ -1025,13 +1059,22 @@ def cmd_run(args):
     if not todo:
         return 0
     os.makedirs(WORK, exist_ok=True)
-    configs = sorted({m["define"] for m in todo}, key=lambda d: d or "")
-    groups = sorted({FORMAL[m["file"]] for m in todo if m["file"] in FORMAL})
+    configs, groups = needs(todo)
     bfile = os.path.join(WORK, "baseline.json")
-    base = json.load(open(bfile)) if args.reuse_baseline and os.path.exists(bfile) else None
-    if base is None or any((c or "") not in base["tests"] for c in configs) or any(g not in base["formal"] for g in groups):
-        base = baseline(configs, groups)
-        json.dump(base, open(bfile, "w"))
+    if args.baseline:
+        base = json.load(open(args.baseline))
+        if not covers(base, configs, groups):
+            print("the baseline %s does not cover these mutants (needs configurations %s, proofs %s; has %s, %s)"
+                  % (args.baseline, configs, groups, sorted(base["tests"]), sorted(base["formal"])), flush=True)
+            return 2
+        print("baseline from %s: %s" % (args.baseline, ", ".join(
+            ["%d cocotb tests%s" % (len(base["tests"][c or ""]), " with " + c if c else "") for c in configs]
+            + ["formal %s %.0f s" % (g, base["formal"][g]) for g in groups])), flush=True)
+    else:
+        base = json.load(open(bfile)) if args.reuse_baseline and os.path.exists(bfile) else None
+        if base is None or not covers(base, configs, groups):
+            base = baseline(configs, groups)
+            json.dump(base, open(bfile, "w"))
     lock, n, t0 = threading.Lock(), [0], time.time()
 
     def work(mt):
@@ -1176,13 +1219,17 @@ DEFAULT_OUT = os.path.join(WORK, "results.jsonl")
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("list", "run"):
+    for name in ("list", "baseline", "run"):
         p = sub.add_parser(name)
         p.add_argument("files", nargs="*")
         p.add_argument("--only", help="comma-separated mutant ids")
         p.add_argument("--sample", type=int, help="a random subset of this many mutants")
         p.add_argument("--seed", type=int, default=1, help="seed of --sample (default 1)")
         p.add_argument("--shard", help="I/N: every N-th mutant starting at the I-th (0-based)")
+        if name == "baseline":
+            p.add_argument("--out", required=True, help="JSON file for the baseline")
+            p.add_argument("--baseline-timeout", type=float, default=BASELINE_TIMEOUT,
+                           help="seconds per check of the unmutated design (default %d)" % BASELINE_TIMEOUT)
     p.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     p.add_argument("--out", default=DEFAULT_OUT, help="JSONL result file (default test/sim_build/mutation/results.jsonl)")
     p.add_argument("--resume", action="store_true", help="keep the results already in --out and run only the others")
@@ -1191,6 +1238,7 @@ def main(argv=None):
     p.add_argument("--keep", action="store_true", help="keep the scratch directory of every mutant")
     p.add_argument("--no-equiv", action="store_true", help="skip the Yosys equivalence check of mutants nothing kills")
     p.add_argument("--reuse-baseline", action="store_true", help="reuse the recorded run of the unmutated design")
+    p.add_argument("--baseline", help="the unmutated design's verdicts and times from `mutate.py baseline` (not run again)")
     p = sub.add_parser("report")
     p.add_argument("results", nargs="*")
     p.add_argument("--md", help="also write the report to this file")
@@ -1205,7 +1253,8 @@ def main(argv=None):
     p.add_argument("--update", action="store_true", help="rewrite the result rows with the verdicts (see the module docstring)")
     p.add_argument("--keep", action="store_true", help="keep the scratch directory of every mutant (a counterexample's is always kept)")
     args = ap.parse_args(argv)
-    return {"list": cmd_list, "run": cmd_run, "report": cmd_report, "prove-equivalents": cmd_prove_equivalents}[args.cmd](args)
+    return {"list": cmd_list, "baseline": cmd_baseline, "run": cmd_run, "report": cmd_report,
+            "prove-equivalents": cmd_prove_equivalents}[args.cmd](args)
 
 
 if __name__ == "__main__":

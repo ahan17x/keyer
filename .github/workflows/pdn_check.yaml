@@ -119,13 +119,31 @@ jobs:
           jq '.odb = "'$OUT'/broken.odb"' $OUT/ir_swapped/state_in.json > $OUT/ir_broken_state.json
           echo "final ODB: $(jq -r .odb $last/state_out.json)"
 
-      - name: OpenROAD.IRDropReport on the run as it is (informative; the waiver of D-065 is for its failure)
-        continue-on-error: true
+      # Expected to fail with PSM-0069 on VPWR only (D-065). It used to run
+      # under continue-on-error, so that expected failure printed a red
+      # "exit code 255" on a green job and any other failure passed unseen
+      # (BUGS 129). Now the step passes on the expected failure, with a
+      # notice, and fails the job on anything else.
+      - name: OpenROAD.IRDropReport on the run as it is (expected to fail with PSM-0069 only, D-065)
         run: |
+          rc=0
           docker run --rm --user $(id -u):$(id -g) -v /home/runner:/home/runner -w $PWD -e PDK_ROOT=/home/runner/.ciel $IMAGE \
             python3 -m librelane.steps run --id OpenROAD.IRDropReport -c $OUT/ir_original_config.json \
-              -i $OUT/ir_original_state.json -o $OUT/ir_original 2>&1 | tee $OUT/ir_original.log
+              -i $OUT/ir_original_state.json -o $OUT/ir_original > $OUT/ir_original.log 2>&1 || rc=$?
+          cat $OUT/ir_original.log
           grep -h "PSM-00" $OUT/ir_original.log | sort | uniq -c | sort -rn | head -20 || true
+          # the log wraps "Check connectivity failed on" and the net name onto
+          # two lines, hence -A1
+          codes=$(grep -E '\bERROR\b' $OUT/ir_original.log | grep -oE '\[[A-Z]+-[0-9]{4}\]' | sort -u | tr '\n' ' ' || true)
+          nets=$(grep -A1 'Check connectivity failed on' $OUT/ir_original.log | grep -oE '\b(VPWR|VGND)\b' | sort -u | tr '\n' ' ' || true)
+          if [ $rc -eq 0 ]; then
+            echo "::notice::IRDropReport passed on the run as it is (D-065 expected PSM-0069; the waiver is no longer needed for this run)"
+          elif [ "$codes" = "[PSM-0069] " ] && [ "$nets" = "VPWR " ]; then
+            echo "::notice::IRDropReport failed with PSM-0069 on VPWR only (exit $rc), as D-065 expects"
+          else
+            echo "::error::IRDropReport failed (exit $rc) with errors other than D-065's PSM-0069 on VPWR: ${codes:-none named}"
+            exit 1
+          fi
 
       - name: Pass 1, PSM's check of the final ODB, classified
         run: |

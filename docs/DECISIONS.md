@@ -2675,3 +2675,52 @@ Rejected:
 Area (SIZING 2's estimate for 3a was 7,000 um^2 synthesised): the rtl
 subagent reports it; D-091 3 drops 3a if the gds does not pass the merge
 rule at its utilisation.
+
+## D-094 2026-12-20 Ahan: finish 3b, one try for 3a, 3c dropped, freeze 2026-12-27, then the repo move
+
+Ahan's message of 2026-12-20 (recorded 2026-12-21, session 13), in his
+words where it decides:
+
+1. **Order of work.** Merge master (fast-forwarded by Ahan to 3a1452f,
+   the firmware session's commit, no `src/` change) into s3b and s3a
+   first. Then: record magic 50564369002; read pdn_check 50564372178 (both
+   jobs carried "exit code 255" under a green run: a PDK download is
+   rerun, a failed check blocks the merge) and make a failed job fail the
+   run; fix the mutation baseline timeout (systematic: all 15 shards of
+   50219254096 failed again on Ahan's rerun) and rerun it, 0 survivors
+   after review staying in the merge rule; fix check 50219809368's count
+   mismatch. When those pass, **merge 3b as keyer-s4.**
+2. **3a (CRC): one evidence gds only.** If it fails the merge rule, it is
+   dropped. **3c is dropped.**
+3. **Die art:** if Ahan's image is not in the project folder by
+   2026-12-23, it is dropped.
+4. **RTL freeze moves up to 2026-12-27** (from 2027-01-03, D-091 6).
+   After it: the full mutation campaign on the frozen tree, then the repo
+   move (5). Ahan's bench evening (2026-12-25 or 26) does not gate the
+   freeze.
+5. **The repo move.** Recorded now; the work starts only after the freeze.
+   - Tidy the frozen tree: the process files (CLAUDE.md, HANDOFF,
+     WORKLOG, PLAN, KICKOFF_PROMPT, FACTORY_LOG, `.claude/`) are kept
+     locally but not tracked in the new repo; docs are grouped into
+     design, verification, protocols and bench; DECISIONS, BUGS and FACTS
+     are kept (trimmed).
+   - Ahan creates a new public repo. Its history is built from real
+     milestones: about 30 to 60 commits, each the project as it stood at
+     that point, with real dates and one-line messages, and the process
+     files absent from every commit. Tags keyer-s0, keyer-s1, keyer-s2,
+     keyer-s3, keyer-s4 and rtl-freeze point at commits whose `src/` is
+     byte-identical to the old tags.
+   - The README states plainly that the repo is a cleaned-up release of a
+     private development repo.
+   - **Gate, before the old repo goes private:** (a) the new repo's final
+     tree equals the tidied old tree, checked by one command; (b) every
+     test, proof and check passes there, including those that read old
+     tags; (c) hardening, precheck, gl_test, magic and pdn_check pass
+     there; (d) a script finds no commit hash or run id in the docs that
+     does not exist in the new repo.
+   - Only after all four pass does Ahan make the old repo private.
+6. **Budget: one subagent at a time** (D-071 allowed two). On "pause",
+   the safe wrap-up of D-091 7, and the reply starts "Safe to close".
+
+Rejected: none offered; these are Ahan's decisions. D-091 6's freeze date
+and D-071's two subagents are superseded; D-091 3's 3c is dropped.

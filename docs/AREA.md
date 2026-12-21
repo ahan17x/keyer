@@ -924,3 +924,55 @@ IR drop 0.624 mV (VPWR), 0.663 mV (VGND); the cut rail refused. (The
 push-started 49830306034 failed in every job at the PDK download, "The
 read operation timed out", before any check.) **Passes the whole merge
 rule: keyer-s2 (D-084).**
+
+### Run 50024157234, 2026-12-17, commit 7e22f29 (`s3s`: stage 3s, the hybrid with serializer mode 3, SPI master in tile 0 (SEMANTICS 0.11 15.8), D-090's cap margin 60)
+
+(Logged on 2026-12-21 from `scripts/gds_report.py`; WORKLOG 2026-12-17
+has the same figures.) Jobs: `gds` success (2 h 34 min; no other
+hardening run shared its runners), `precheck` success (10 of 10),
+`viewer` and `gl_test` success. 57,183 standard cells (4,951 flops;
+18,866 timing-repair buffers) plus three SRAMs; standard cells 820,992
+um^2: **76.4%** with the macros (74.2% standard cells). Setup at 16.667
+ns: **+9.039 / +6.915 / +2.660 ns** (fast / typical / slow), hold +0.064
+/ +0.233 / +0.528 ns, no violation. Routing DRC 0, wire length 2,311,047
+um. 65 illegal overlaps; LVS 0; antenna 0. **Max slew 0, max cap 0, max
+fanout 0.** Magic 50057454443: 116,528 markers, every one inside the
+three macro boxes. `pdn_check` 50057459476: 27 shorts on 18 OBS
+rectangles with no Metal4, 0 problems; pass 2 connected, worst IR drop
+0.637 mV (VPWR), 0.343 mV (VGND); the cut rail refused. Mutation
+49979880579: 0 survivors. **Passes the whole merge rule: keyer-s3.**
+
+### Run 50211168011, 2026-12-18, commit 9aa4c80 (master = `keyer-s3`: the confirmation run of the merge)
+
+Jobs: `gds` success (3 h 20 min; it shared the runners with 3b's
+50219179772), `precheck` success (10 of 10), `viewer` and `gl_test`
+success. **Equal to 50024157234 in every figure**: 57,183 standard
+cells, 76.4%, setup +9.039 / +6.915 / +2.660 ns, hold +0.064 / +0.233 /
++0.528 ns, routing DRC 0 and wire length 2,311,047 um, 65 illegal
+overlaps, LVS 0, antenna 0, max slew, cap and fanout 0 (only the step
+times differ: detailed routing 1 h 35 against 1 h 13, with the runners
+shared). Magic 50564369002: 116,528 markers, all inside the three macro
+boxes (0 outside). `pdn_check` 50564372178: 27 shorts on 18 rectangles,
+0 problems; pass 2 connected, worst IR drop 0.637 mV (VPWR), 0.343 mV
+(VGND); the cut rail refused. (Both jobs of that pdn_check run showed an
+"exit code 255" annotation: the informative IRDropReport step failing as
+D-065 expects, under `continue-on-error`; BUGS 129.)
+
+### Run 50219179772, 2026-12-18, commit 3af22d1 (`s3b`: stage 3b, 10BASE-T Manchester receive on pin 11 + k and capture/replay group 7 (SEMANTICS 0.12 15.9, D-092))
+
+Jobs: `gds` success (**2 h 20 min**; it shared the runners with master's
+50211168011 only), `precheck` success (10 of 10), `viewer` and `gl_test`
+success. 56,839 standard cells (4,952 flops, one more than keyer-s3;
+18,617 timing-repair buffers, 249 fewer) plus three SRAMs; standard
+cells 819,046 um^2: **76.2%** with the macros (74.0% standard cells),
+1,946 um^2 less than keyer-s3 (the repair buffers vary run to run more
+than 3b adds). Setup at 16.667 ns: **+9.182 / +7.210 / +2.767 ns**
+(fast / typical / slow), hold +0.043 / +0.195 / +0.458 ns, no violation.
+Routing DRC 0 (30, 1, 0, 605, 2, 0 by iteration), wire length 2,166,767
+um. 78 illegal overlaps; LVS 0; antenna 0. **Max slew 0, max cap 0**,
+max fanout 1 (not in the merge rule). Magic 50564369002: 116,526
+markers, all inside the three macro boxes (0 outside). `pdn_check`
+50564372178: 27 shorts on 18 rectangles, 0 problems; pass 2 connected,
+worst IR drop 0.338 mV (VPWR), 0.332 mV (VGND); the cut rail refused.
+The layout part of the merge rule is met; lockstep passed (test_s3b);
+the check and mutation runs are reported with the merge (keyer-s4).
