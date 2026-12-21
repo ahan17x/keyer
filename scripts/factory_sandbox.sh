@@ -2,7 +2,8 @@
 # Build a blind writer's sandbox for one protocol (docs/FACTORY.md).
 #
 # The writer of a protocol's firmware gets only: the chip's manual
-# (docs/isa.md and the programmer guides docs/SERIALIZER.md and
+# (docs/isa.md and the programmer guides docs/SERIALIZER.md, docs/SPI_MODE3.md
+# (F-013) and
 # docs/CAPTURE.md, F-002 in docs/FACTORY_LOG.md), the assembler (keyerasm.py
 # with keyer_isa.py and keytiming.py), the simulator (keyersim.py, and
 # keyersim_n.py when the task needs a second core) and the protocol's
@@ -25,6 +26,7 @@ fi
 mkdir -p "$DIR/tools" "$DIR/work"
 cp "$ROOT/docs/isa.md" "$DIR/isa.md"
 cp "$ROOT/docs/SERIALIZER.md" "$DIR/SERIALIZER.md"
+cp "$ROOT/docs/SPI_MODE3.md" "$DIR/SPI_MODE3.md"     # F-013
 cp "$ROOT/docs/CAPTURE.md" "$DIR/CAPTURE.md"
 cp "$TASK" "$DIR/TASK.md"
 for f in keyerasm.py keyer_isa.py keytiming.py keyersim.py; do

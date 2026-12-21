@@ -69,7 +69,7 @@ Master:   keyer-s3 tagged on master (9aa4c80); merged into fw (69a50fb). On the
           0 fail, 3 skip. Fast-forward master once its check on 9aa4c80 is green
           (F-008, F-011 1); merge again first if master moves
 Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
-Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
+Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002), SPI_MODE3.md (F-013); pins from the bench set (F-007)
 Targets:  first five 12-19 (met in sim + RTL); pool attempted 12-30 (met); 70 own
           firmware 01-10 (103 judged passes so far: 45 + 58)
 Blockers: none (FPGA runs need Ahan at the bench)
@@ -99,7 +99,7 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   matrix's tools and firmware. Never append to `DECISIONS.md`, `BUGS.md`,
   `WORKLOG.md` or `FACTS.md`.
 - **Blind writing.** One fresh subagent per protocol writes the firmware.
-  It reads only its sandbox: `TASK.md`, `isa.md`, `SERIALIZER.md`,
+  It reads only its sandbox: `TASK.md`, `isa.md`, `SERIALIZER.md`, `SPI_MODE3.md` (F-013),
   `CAPTURE.md` (the chip's manual, F-002), the assembler and the
   simulator. Never `SEMANTICS.md`, `fw/`, other protocols' work, sigrok,
   decoders, judges or the network. The sandbox logs its simulator runs;
@@ -267,7 +267,7 @@ the judge writer of protocol k + 1 runs.
 > `{repo}/tools/proto_judge.py` (read all of it; an example judge is
 > `{repo}/tools/judges/test_judge_uart.py`, the reference judge for the existing UART transmitter). Do not read `{repo}/fw/` or any
 > other protocol's judge. Work in `{J}`. The firmware writer will have
-> `docs/isa.md`, `docs/SERIALIZER.md` and `docs/CAPTURE.md` (the chip's
+> `docs/isa.md`, `docs/SERIALIZER.md`, `docs/SPI_MODE3.md` and `docs/CAPTURE.md` (the chip's
 > manual: read them for what the hardware can do), the assembler, the
 > simulator and your TASK.md, nothing else.
 >
@@ -424,9 +424,10 @@ computed by the firmware. Count it as tier 2 in report.md."*
 ### Writer
 
 > You write Keyer firmware for one protocol. Everything you may read is in
-> `{S}`: `TASK.md` (the task), `isa.md` (the processor), `SERIALIZER.md`
-> and `CAPTURE.md` (the programmer guides to its serializer and capture
-> engine; where they cite other files, those are not given), and `tools/`
+> `{S}`: `TASK.md` (the task), `isa.md` (the processor), `SERIALIZER.md`,
+> `SPI_MODE3.md` and `CAPTURE.md` (the programmer guides to its serializer,
+> the serializer's SPI master mode and the capture engine; where they cite
+> other files, those are not given), and `tools/`
 > (the assembler `keyerasm.py` with its `--check-timing`, and the
 > cycle-exact simulator `keyersim.py`, class `Machine`). Read no other file
 > on this machine, use no network, and do not use sigrok. Do not look for
