@@ -133,4 +133,59 @@ any test runs.
 
 ## 5. Results
 
-None yet.
+### Part A (2026-12-21)
+
+Run with `cd test/outside && make all` (`test/outside/README.md`):
+Keyer's three-tile RTL (NCORES 3, MEM512 1, as `src/config.json`), the
+pair's firmware on tile 0 assembled for 50 MHz, the core and Keyer in one
+Verilog top, both at 50 MHz; Icarus 13, cocotb 2.1. Twenty transfers in
+each direction, all data, lengths, addresses and IDs from
+`random.Random(20261221)`. A transfer is 1 to 4 bytes (I2C: a write of
+pointer or register address plus 1 to 4 data bytes, or a read of 1 to 4
+bytes; CAN: one frame of 0 to 8 data bytes). An SPI frame is full duplex,
+so each frame counts as one write and one read. 25.6 min for all ten.
+
+| # | Pair (core / Keyer) | Result | Passed | Note |
+|---|---|---|---|---|
+| 1 | alexforencich `i2c_master` / `fw/i2c_slave.s` | pass | 20 writes, 20 reads | the target applies each write to its table as its header says; the reads return what the writes left |
+| 2 | alexforencich `i2c_slave` / `fw/i2c_master.s` | pass | 20 writes, 20 reads | every Keyer status byte 0; the core marked each write's last byte with tlast and took exactly the bytes read |
+| 3 | OpenCores I2C `i2c_master_top` / `fw/i2c_slave.s` | pass | 20 writes, 20 reads | no RxACK or AL in the core's SR |
+| 4 | Fielding `i2cSlave` / `fw/i2c_master.s` | pass | 20 writes, 20 reads | every Keyer status byte 0; the core's registers 0 to 3 match each write |
+| 5 | nandland `SPI_Master_With_Single_CS` / `fw/spi_slave.s` | pass | 20 writes, 20 reads | SCK clk / 20; see below on CS_n timing |
+| 6 | nandland `SPI_Slave` / `fw/spi_master.s` and `fw/spi_ser_master.s` | **fail** | `spi_master.s`: 20 writes, 0 reads; `spi_ser_master.s`: 20 writes, 20 reads | the core's side, below |
+| 7 | OpenCores SPI `spi_top` / `fw/spi_slave.s` | pass | 20 writes, 20 reads | SCK clk / 20 (DIVIDER 9); see below on CS_n timing |
+| 8 | alexforencich `uart` / `fw/uart.s` | pass | 20 each way, full duplex | no frame or overrun strobe from the core |
+| 9 | OpenCores 16550 `uart_top` / `fw/uart.s` | pass | 20 each way, full duplex | divisor 27; no error bit in any LSR read |
+| 10 | OpenCores CAN `can_top` / `fw/can.s` | pass | 20 frames each way, 1 arbitration | IR showed no error, RXERR and TXERR 0; Keyer's records all good |
+
+**Against the prediction: 9 of 10, not 10 of 10. The failure is on the
+core's side, not Keyer's.** Pair 6 with `fw/spi_master.s` at 1 MHz: all 20
+reads came back as the core's reply bits one bit late, with the first bit
+twice (0xE4 read as 0xF2; across a multi-byte frame the whole bit stream
+shifts). In mode 0 a slave must change MISO on SCK's falling edge so that
+the master can sample it on the rising edge. The pinned `SPI_Slave.v`
+updates its MISO bit on the rising edge (`always @(posedge w_SPI_Clk ...)`,
+while that block's closing comment says negedge). The top counted all 160 of
+the core's MISO changes at a rising edge and none at a falling edge. So a
+master that samples at the rising edge, as `fw/spi_master.s` does and mode
+0 asks, reads each bit one bit late. `fw/spi_ser_master.s` samples the last
+pad value before the falling edge (SEMANTICS 15.8), which is also legal
+for mode 0, so it reads the core correctly. Keyer's firmware is not changed
+for this. Under section 1's rule this core earns one line in
+`docs/FACTORY_LOG.md`.
+
+Observations that are not failures:
+- **CS_n timing in pairs 5 and 7.** Neither SPI master core meets two of
+  the minimums in `fw/spi_slave.s`'s header, and neither core has a
+  parameter for them. CS_n low to the first SCK rising edge was 11 cycles
+  (nandland) and 10 (OpenCores), against the header's 20. The last SCK
+  fall to CS_n high was 1 cycle with nandland, against the header's 2.
+  All 40 checks passed in each pair anyway. By the header's own timing, a
+  1-cycle CS_n hold can lose a frame's last byte in some phases, so this
+  is a margin question for Keyer's slave, not settled by these 20 frames.
+- **CAN arbitration.** Keyer's 0x015 beat the core's 0x063. The core lost
+  at ID bit 4 (ALC 0x04), received Keyer's frame and then sent its own.
+  Keyer's OUTBOX1 showed 1 for every frame and no 2.
+- **The cores were held in reset until Keyer's firmware ran.** Keyer's
+  uo2 drives 0 from reset until `fw/uart.s` sets TX high (its header says
+  so), so a UART core out of reset earlier would see a break.
