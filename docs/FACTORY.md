@@ -37,7 +37,7 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-21 22:00 UTC
+Updated:  2026-12-21 23:40 UTC
           (F-012 of 12-20 and F-013 of 12-21 in FACTORY_LOG: two agents at a time; tier 3 dropped)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
@@ -53,14 +53,11 @@ Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/
           d. upstream top six (done); e. website draft (site/, tools/build_site.py; done as a draft);
           f. after the hardware freeze (2026-12-27): every judge case on the gate-level netlist in the
           cloud, sharded; after the repo move: the public round (docs/PUBLIC_ROUND.md).
-          Also: serializer mode 3 versions of three SPI masters (F-013 4): spiflash_m3 pass
-          (15 MHz vs 1 MHz); sdcard_spi_m3 judge writer running; nrf24l01_m3 next.
-Running:  sdcard_spi_m3 judge writer ($F/t2-07-sdcard_spi_m3/judge, brief $F/bT07m3.txt);
-          outside cores Part A harness agent (test/outside/, fills docs/outside_cores.md 5 Part A).
+          Serializer mode 3 rewrites (F-013 4) done, all pass on hand-in 1, RTL too: spiflash_m3
+          15 MHz (bit-banged 1 MHz), sdcard_spi_m3 15 MHz data (250 kHz), nrf24l01_m3 7.5 MHz (250 kHz).
+Running:  outside cores Part A harness agent (test/outside/, fills docs/outside_cores.md 5 Part A).
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
-Next:     1. Judge writer done: build the sandbox, blind writer (brief.py writer 07 sdcard_spi_m3
-          'SD card, serializer mode 3' tier2:sdcard_spi), judge, copy in, PROTOCOLS mode 3 row;
-          then nrf24l01_m3 (T4) the same way.
+Next:     1. (mode 3 done)
           2. Part A results: check them, then Part B (faults B1 to B15 through crossbar v2);
           fix Keyer-side bugs in fw/ (predicted: uart.s cannot report a framing error).
           3. Ahan's own MIDI file: when he names it, `song.py plan` it and fill BENCH 8.7.
