@@ -4639,6 +4639,51 @@ Copies: `fetch/DS1307.pdf`, `fetch/UM10204.pdf` (text: `fetch/ds.txt`, `fetch/um
 | KT57.17 | Decoder: a periodic I-sync whose address differs from the PC it has tracked gives a "WARN: Unexpected PC change" annotation; it advances the PC by 2 per atom in Thumb state. The judge's periodic I-syncs carry the tracked PC. | judge `messages` | SKT57.3 `handle_i_sync`, `instructions_executed` | "WARN: Unexpected PC change 0x%08x -> 0x%08x" | verified (pinned file) |
 | KT57.18 | Decoder `uart` defaults: 8 data bits, no parity, 1 stop bit, LSB first, not inverted, sample point 50%; a low lasting a whole frame is a break. | judge decode stack | SKT57.4 options, `decode` | "{'id': 'stop_bits', 'desc': 'Stop bits', 'default': 1.0," | verified (pinned file) |
 
+## Tier 2 order T58: `eeprom93xx` (93xx Microwire EEPROM over microwire)
+
+Fetched 2026-12-18 with plain curl into `fetch/` (text extracted with
+pdftotext into `fetch/st.txt`, `fetch/mc.txt`, `fetch/ti.txt`).
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKT58.1 | STMicroelectronics DS1077 Rev 20 (Sept 2025), M93C86/76/66/56/46 MICROWIRE serial EEPROM datasheet (the decoder's named reference, "M93Cx6") | https://www.st.com/resource/en/datasheet/m93c46-w.pdf | 3432404b3a89 | 2026-12-18 |
+| SKT58.2 | Microchip DS21795E, 93AA66A/B/C, 93LC66A/B/C, 93C66A/B/C 4K Microwire compatible serial EEPROM | https://ww1.microchip.com/downloads/en/DeviceDoc/21795E.pdf | 8d1b0da9c040 | 2026-12-18 |
+| SKT58.3 | National Semiconductor AN-452, MICROWIRE Serial Interface (TI literature SNOA743) | https://www.ti.com/lit/an/snoa743/snoa743.pdf | 042b765879e4 | 2026-12-18 |
+| SKT58.4 | libsigrokdecode `decoders/eeprom93xx/pd.py` at 71f4514 (byte-identical to the pinned copy) | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/eeprom93xx/pd.py | 821b8eceeb59 | 2026-12-18 |
+| SKT58.5 | libsigrokdecode `decoders/microwire/pd.py` at 71f4514 (byte-identical to the pinned copy) | https://raw.githubusercontent.com/sigrokproject/libsigrokdecode/71f4514/decoders/microwire/pd.py | 67c27eb62dce | 2026-12-18 |
+
+Not fetched: the decoder's second reference, the Atmel AT93C56B/66B
+datasheet (Microchip's copy at
+ww1.microchip.com/downloads/en/DeviceDoc/Atmel-5193-SEEPROM-AT93C56B-66B-Datasheet.pdf
+answers 403 to plain curl; the Internet Archive has no copy). Nothing below
+rests on it.
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KT58.1 | CS high selects the device, CS low deselects it and resets its control logic | TASK role, judge `windows` | SKT58.2 3.1 | "A high level selects the device; a low level deselects the device" | verified |
+| KT58.2 | Each instruction begins with a CS rise while SK is held low | TASK master timing, judge `timeline` | SKT58.1 5 | "rising edge on Chip Select Input (S) with Serial Clock (C) being held low" | verified |
+| KT58.3 | The start bit is the first 1 on SI at an SK rise | TASK, judge `timeline` | SKT58.1 5 | "the first '1' read on Serial Data Input (D) during the rising edge" | verified |
+| KT58.4 | x16 READ on the 93C66: start bit 1, opcode 10, address A7..A0 (8 bits), data D15..D0 out | TASK, judge `ADDR_BITS`, `STACK` | SKT58.2 Table 1-3; SKT58.1 Table 4 | "READ 1 10 A7 A6 A5 A4 A3 A2 A1 A0 — D15 – D0" | verified |
+| KT58.5 | Opcode, address and data bits are clocked in on the SK rising edge; data out is clocked out on the rising edge | TASK, judge timing | SKT58.2 3.2 | "Opcodes, address and data bits are clocked in on the positive edge of CLK." | verified |
+| KT58.6 | A dummy 0 precedes the word; the word goes out most significant bit first; output changes on the SK rise | TASK, judge `timing_problems` (dummy zero) | SKT58.1 5.1 | "A dummy 0 bit is output first, followed by the 8-bit byte or 16-bit word" | verified |
+| KT58.7 | The dummy zero appears after A0 is clocked in (DO leaves High-Z under the A0 clock) | TASK, judge (dummy zero at A0's SK rise) | SKT58.2 Figure 2-7 | figure: DI "An ••• A0", DO "High-Z ... 0 Dx ••• D0" | verified (figure) |
+| KT58.8 | Sequential read: while CS stays high further words follow with no dummy zero between them | TASK, judge (1 to 4 words per READ) | SKT58.1 5.1 | "the dummy 0 bit is not output between bytes (or words)" | verified |
+| KT58.9 | TPD, SK rise to data out valid: at most 250 ns for 2.5 V <= VCC < 4.5 V (200 ns at 4.5 V and up; ST: 200 ns) | TASK, judge `TPD_NS` | SKT58.2 Table 1-2 A9 | row A9 (TPD, Data output delay time): "250 ns 2.5V VCC < 4.5V, CL = 100 pF" | verified |
+| KT58.10 | TCZ, CS low to data out High-Z: at most 200 ns for 1.8 V <= VCC < 4.5 V (100 ns at 4.5 V and up; ST tSLQZ: 100 ns) | TASK, judge `TCZ_NS` | SKT58.2 Table 1-2 A10 | row A10 (TCZ, Data output disable time): "200 ns 1.8V VCC < 4.5V, (Note 1)" | verified |
+| KT58.11 | Master limits for 2.5 V <= VCC < 5.5 V: FCLK at most 2 MHz, TCKH at least 250 ns, TCKL at least 200 ns; TCSS at least 100 ns (below 4.5 V); TCSL at least 250 ns; TDIS and TDIH at least 100 ns | TASK master timing, judge `plan` (all met with margin) | SKT58.2 Table 1-2 A1 to A8 | row A1 (FCLK, Clock frequency): "2 MHz 2.5V VCC < 5.5V" | verified |
+| KT58.12 | DO is High-Z except while reading data or showing Ready/Busy | TASK (SO released), judge drive and level checks | SKT58.2 2.0 | "The DO pin is normally held in a High-Z state except when reading data" | verified |
+| KT58.13 | Microwire: the slave takes SI on the rising edge of SK | TASK | SKT58.3 | "SI will be shifted in upon the rising edge of SK" | verified |
+| KT58.14 | sigrok's microwire takes SI at each SK rise and SO at each SK fall; the first SK rise after CS rises must carry SI = 1 (else "Start bit not high" or a status check); the last bit ends only when CS falls with SK low | TASK (what the decoder reads), judge | SKT58.5 | "Because the slave changes SO on clock rising edge we sample on the falling edge." | verified (source) |
+| KT58.15 | sigrok's eeprom93xx options addresssize (default 8) and wordsize (default 16); a READ shows "Read word", "Address: 0x....", one "Data: 0x...." per whole word, and "Not enough word bits" for a partial one | TASK, judge `STACK`, `decoded` | SKT58.4 | "{'id': 'addresssize', 'desc': 'Address size', 'default': 8}" | verified (source) |
+
+Choice, not a fact: the judge applies the 2.5 V to 4.5 V columns of SKT58.2
+(a 3.3 V system) for TPD and TCZ, the looser of the published limits;
+the 4.5 V and ST figures (TPD 200 ns, TCZ 100 ns) are not used.
+
 ## Upstream drafts (F-011 d, `docs/upstream/sigrok/`)
 
 Facts the upstream drafts use beyond the rows above. Fetched with plain

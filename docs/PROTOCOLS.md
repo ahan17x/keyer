@@ -152,7 +152,7 @@ one.
 | T55 | 44 | `pan1321` | `uart` | pass |  | tools/judges/test_judge_pan1321.py (9 tests; a PAN1321 module model) | 60 and 50 MHz; RTL 12 MHz | 74 / 74 | 115200 baud 8N1 (the module answers at 115044) | 3 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T56 | 16 | `ds1307` | `i2c` | pass |  | tools/judges/test_judge_ds1307.py (10 tests; an I2C controller model) | 60 and 50 MHz; RTL 60 MHz | 52 / 52 | I2C standard mode, 100 kHz | 5 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T57 | 8 | `arm_etmv3` | `uart` | pass |  | tools/judges/test_judge_arm_etmv3.py (11 tests; no model: Keyer drives the only line) | 60 and 50 MHz; RTL 60 MHz | 196 / 196 | SWO UART 115200 baud 8N1 | 1 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
-| T58 | 22 | `eeprom93xx` | `microwire` |  |  |  |  |  |  |  |  |  |
+| T58 | 22 | `eeprom93xx` | `microwire` | pass |  | tools/judges/test_judge_eeprom93xx.py (11 tests; a Microwire master model) | 60 and 50 MHz; RTL 60 MHz | 80 / 80 | Microwire READ, SK 1 MHz and jittered 0.5 to 2 us half periods | 9 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T59 | 34 | `mlx90614` | `i2c` |  |  |  |  |  |  |  |  |  |
 | T60 | 7 | `amulet_ascii` | `uart` |  |  |  |  |  |  |  |  |  |
 
