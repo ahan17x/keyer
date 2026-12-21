@@ -1,4 +1,4 @@
-"""Capture and replay on the bench (docs/BENCH.md 8.3): record the OLED's
+"""Capture and replay on the bench (docs/BENCH.md 8.4): record the OLED's
 start-up I2C traffic once, then replay it from the capture buffer with no
 firmware driving the bus. The display must come up the same.
 
@@ -31,7 +31,7 @@ display pulls them low too.
 The check on the bench is the display: power it off and on between record
 and replay (the SSD1306 loses its RAM and its settings), and after replay
 it shows the same text as after record. The AD3 can record both runs;
-sigrok's i2c decoder must read the same transfers from both (BENCH 8.3).
+sigrok's i2c decoder must read the same transfers from both (BENCH 8.4).
 
 model: both phases on the golden model (Keyer-N, three tiles) with an
 I2C device ACKing 0x3C on the pins and a passive decoder on the bus; the

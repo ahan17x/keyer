@@ -1,4 +1,4 @@
-"""The fault matrix on the FPGA board (docs/BENCH.md 8.6, docs/faults.md,
+"""The fault matrix on the FPGA board (docs/BENCH.md 8.5, docs/faults.md,
 FACTORY_LOG F-011 b and F-012 3): one core sends, one flips a bit, one
 captures, and the AD3 records both copies of the line for sigrok.
 
@@ -60,7 +60,7 @@ import keyerhost as kh  # noqa: E402
 import proto_judge as pj  # noqa: E402
 
 CLEAN_DIO = 3        # uio2 = J4-7 (the OLED's SCL wire, section 1): the clean copy
-FLIP_DIO = 5         # uio0 = J4-5 (DIO 5 moved off the heartbeat, BENCH 8.6): the flipped copy
+FLIP_DIO = 5         # uio0 = J4-5 (DIO 5 moved off the heartbeat, BENCH 8.1, W1): the flipped copy
 OUT = os.path.join(ROOT, "captures", "bench")
 WIRE_HOLE = {15: "J6-9 (ui7)", 14: "J6-8 (ui6)", 13: "J6-7 (ui5)", 12: "J6-6 (ui4)", 11: "J6-5 (ui3)"}
 

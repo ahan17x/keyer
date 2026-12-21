@@ -933,18 +933,39 @@ here when its judge exists.
 | 4 | `tdm_audio`, TDM audio | the master: clock, frame and data, three outputs | a bit clock of at most 250 kHz on the bench (4 samples a bit) |
 | 5 | `wiegand`, Wiegand | transmitter, `d0` and `d1` outputs | 50 us pulses: Record mode at 1 MS/s |
 
-## 8. Margins, capture and replay, and the first five (firmware session, F-011 c)
+## 8. The bench evening (firmware session; F-011 c, F-012 3)
 
-This section belongs to the firmware session (`docs/FACTORY.md`, F-011 in
-`docs/FACTORY_LOG.md`). It reuses the wiring of sections 1 and 7.1: the
-OLED, the WS2812 stick, the buzzer and the AD3. **No new wire.** Every
-run has been run first on the golden model (the tests named in each step).
+This section belongs to the firmware session (`docs/FACTORY.md`, F-011 and
+F-012 in `docs/FACTORY_LOG.md`). It is one evening, 2026-12-25 or 12-26,
+in this order, and it is also the video shoot. All the wiring is done
+first (8.1), so nothing moves between runs except the OLED's power wire
+in 8.4. Every run has been run first on the golden model (the tests named
+in each step). When you say "I'm at the bench", the session walks you
+through it one step at a time and writes each result in 8.8 with the
+hardware tag and the FPGA build.
 
-### 8.0 Before each bench session: the build
+**Filming.** Each run has a **Film** line: what is worth filming, and where
+to point the camera. Two recordings run side by side: the phone on a stand
+over the Dock (the OLED, the LED stick and the buzzer in view), and a
+screen recording of the Mac (QuickTime Player > File > New Screen
+Recording) for the terminal. Start both before a run marked for filming
+and stop them after its last line. Film nothing that plays the bought song
+(D-060): 8.7 uses your own melody only.
 
-Every result is recorded with the hardware tag and the FPGA build it ran
-on. Build and load the three-core bitstream as in 6.2, from a clean
-checkout, and note what it was built from:
+| Run | What | About | Film |
+|---|---|---|---|
+| 8.2 | the OLED's fastest I2C clock | 10 min | short: one step that passes, one that fails |
+| 8.3 | the WS2812 stick's timing margin | 15 min | yes: the LEDs as the timing moves |
+| 8.4 | capture and replay of the OLED's start-up | 10 min | **yes, the best shot**: the display dark, then back from the replay |
+| 8.5 | fault injection: one core sends, one flips a bit, one captures | 10 min | **yes**: the terminal lines, caught and silent |
+| 8.6 | the first five drawn protocols on the FPGA | 20 min | optional: the PASS lines |
+| 8.7 | your own melody on the buzzer and the stick | 10 min | **yes**: sound and lights |
+
+### 8.0 Before the evening: the build
+
+Build on the Mac before any wiring (the board does not need to be
+plugged in to build). Every result is recorded with the hardware tag and
+the FPGA build it ran on. Note what the bitstream was built from:
 
 ```sh
 git describe --tags --always --dirty
@@ -961,15 +982,58 @@ openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs
 You should see `tiles 3`. Below, `BUILD` is the first command's output
 with ` N=3` added, for example `keyer-s3-4-g1a2b3c4 N=3`.
 
-### 8.1 Wiring check (nothing moves)
+The `openFPGALoader` and `mcid` commands are run after the wiring and its
+photo (8.1, last step), when the Dock is plugged in.
 
-Before power, take a photo and check against section 1: OLED VCC on
-J4-1, GND on J4-3, SCL on J4-7, SDA on J4-8; the stick's DIN on J5-5 (and
-its 5 V and GND on J3-11 and J3-12); AD3 DIO 3 on J4-7 and DIO 4 on J4-8;
-the AD3's ground on J5-4. 8.4 asks you to unplug the OLED's VCC wire at
-J4-1 for two seconds and plug it back: that one wire only.
+### 8.1 The wiring, the whole evening, one wire at a time
 
-### 8.2 The OLED's fastest I2C clock
+Both USB cables unplugged for every step (the Dock's and the AD3's). Hole
+positions use section 0: the Dock flat, USB-C debugger port on the right;
+in each 2x6 socket the top row is pins 1, 3, 5, 7, 9, 11 and the bottom
+row 2, 4, 6, 8, 10, 12, counted from the left. J4 is the right socket, J5
+the middle, J6 the left. Do one step, say "done", and wait for the next.
+The AD3 only listens; never use its V+ or V- wires.
+
+**Starting point.** The bench as you left it on 2026-12-15 (sections 1,
+2.5 to 2.8 and 4.6's result): the OLED on J4-1, J4-3 and, through
+breadboard rows 30 and 35, J4-7 and J4-8 with AD3 DIO 3 and DIO 4; the
+stick's DIN on J5-5, its GND on J5-3, its 5 V from J3-11 through a
+breadboard row; the buzzer module's S through breadboard row 25 with J5-7
+and AD3 DIO 1, its + on J5-2 and - on J5-4; AD3 DIO 0 on J5-6; the AD3's
+ground on J5-4.
+
+| Step | Wire | From | To | Why |
+|---|---|---|---|---|
+| W0 | none | | | Send a photo of the bench as it is. The session checks it against the starting point before anything moves. |
+| W1 | AD3 DIO 5 | wherever it is (J5-12, the heartbeat, or loose) | J4-5: right socket, top row, 3rd hole from the left | uio0, the flipped copy in 8.5 |
+| W2 | a jumper | J5-8: middle socket, bottom row, 4th hole from the left (just below the buzzer's J5-7) | breadboard row 40 (an empty row, away from 25, 30 and 35) | uo5, the line every catalogue transmitter uses |
+| W3 | AD3 DIO 6 | | breadboard row 40 | records uo5 itself |
+| W4 | a jumper | breadboard row 40 | J6-9: left socket, top row, 5th hole from the left | uo5 into ui7: the crossbar's input for 8.5 |
+| W5 | AD3 DIO 7 | | J5-9: middle socket, top row, 5th | uo6 |
+| W6 | AD3 DIO 8 | | J5-10: middle socket, bottom row, 5th | uo7 |
+| W7 | AD3 DIO 9 | | J4-9: right socket, top row, 5th | uio4 |
+| W8 | AD3 DIO 10 | | J4-10: right socket, bottom row, 5th | uio5 |
+| W9 | AD3 DIO 11 | | J4-11: right socket, top row, 6th (last) | uio6 |
+| W10 | AD3 DIO 12 | | J4-12: right socket, bottom row, 6th (last) | uio7 |
+| W11 | AD3 DIO 13 | | J6-5: left socket, top row, 3rd | ui3 |
+| W12 | AD3 DIO 14 | | J6-6: left socket, bottom row, 3rd | ui4 |
+| W13 | AD3 DIO 15 | | J6-7: left socket, top row, 4th | ui5 |
+| W14 | none | | | Photo before power. The session checks every wire in it. |
+| W15 | USB | | | Plug in the Dock and the AD3; load and check the build (8.0's `openFPGALoader` and `mcid`: `tiles 3`). |
+
+After W13 all sixteen AD3 lines are in use: DIO 0 MIDI (J5-6), 1 buzzer
+(row 25), 2 the stick's DIN if section 4 left it there (no run below
+needs it), 3 and 4 the OLED's SCL and SDA (rows 30 and 35, J4-7 and
+J4-8), 5 uio0 (J4-5), 6 uo5 (row 40), 7 to 15 the bench set of 7.1. The
+jumper from uo5 to ui7 stays all evening: nothing else reads ui7, and an
+input cannot drive anything. Sections 1 and 7.1 give the same pins as
+tables. The AD3's pull setting (7.1) must not be pull-up for the `ui`
+inputs; the catalogue's workspace leaves it at none.
+
+### 8.2 Run 1: the OLED's fastest I2C clock
+
+**Film:** short. The display with one step's text, then the step where it
+stops showing it; the terminal's question and your `y` or `n`.
 
 The SSD1306 datasheet promises 400 kHz (tcycle at least 2.5 us,
 FACTS_PROTOCOLS B3). This finds what the module on the bench really
@@ -990,7 +1054,10 @@ write the display does not ACK, it repeats that step and the one before
 once more, then stops. It ends with `saved captures/bench/oled_rate.json`.
 Tell me the last step that passed and the first that failed.
 
-### 8.3 The WS2812 stick's timing margin
+### 8.3 Run 2: the WS2812 stick's timing margin
+
+**Film:** yes. The stick close up: dim blue, then dim white, as each step
+moves the timing, and the step where the colour goes wrong.
 
 The datasheet's high times are T0H 0.40 us and T1H 0.80 us, each within
 150 ns (FACTS O1). This finds where the stick really starts to misread.
@@ -1012,7 +1079,12 @@ with `saved captures/bench/ws_margin.json`. Note: the stick runs at 5 V
 with a 3.3 V data line, below the datasheet's 0.7 VDD (1.1, FACTS M13), so
 the margin measured is this wiring's.
 
-### 8.4 Capture and replay: the OLED's start-up, with no firmware
+### 8.4 Run 3: capture and replay, the OLED's start-up with no firmware
+
+**Film:** yes, the best shot of the evening. Keep the display in frame
+from step 1 to step 3: the text appears (step 1), you pull the power wire
+and the display goes dark (step 2), and it comes back with the same text
+from the replay, with no firmware running (step 3).
 
 Tile 0 sends the OLED's start-up (init, window, a full frame with the
 text) in short writes; tile 1, running nothing, records each write with
@@ -1046,7 +1118,63 @@ On the model (`tools/test_bench_replay.py`) the replay's transfers equal
 the recording's, the replay never underruns, and a recording without its
 STOP is refused.
 
-### 8.5 The first five on the FPGA (heldout.md row 5)
+### 8.5 Run 4: fault injection, one core sends, one flips a bit, one captures
+
+The fault matrix (`docs/faults.md`) on the board. Tile 0 sends a frame of a
+catalogue protocol on uo5. The jumper of W4 brings uo5 into ui7, and the
+crossbar passes it to uio0 with one bit's XOR, owned by tile 1, and to
+uio2 without (`docs/faults.md` section 1). Tile 1 inverts uio0 for one
+bit time at the place rule 3 picks; tile 2's capture engine records both
+copies. The AD3 records uo5 (DIO 6), the clean copy (DIO 3, on the OLED's
+SCL wire; the display ignores it, as no START is sent on SDA) and the
+flipped copy (DIO 5). sigrok then reads the clean copy and the flipped
+copy with the protocol's own decoder.
+
+Two protocols, both on the same wire:
+- `lin`: LIN has a checksum, so the decoder should catch the flipped bit;
+- `midi`: MIDI has no check, so the decoder should show a different
+  message and say nothing.
+
+Predictions, from the golden model at 50 MHz (`tools/bench_faults.py ID
+--model`, 2026-12-21), registered here before any board run:
+
+| Row | The flip (model, 50 MHz) | Prediction |
+|---|---|---|
+| `lin` | 2604 cycles (52.1 us, one bit) at cycle 106884, 2137.6 us after the line's first edge | caught: `lin-1 Errors: Checksum invalid` |
+| `midi` | 1600 cycles (32.0 us, one bit) at cycle 60814, 1216.2 us after the line's first edge | silent: the note-on's velocity 64h becomes E4h, so the decoder shows `UNHANDLED DATA: 0x90 0x3c` and `Channel 5: pitch bend change` in place of the note, with no warning (rule 6's words) |
+
+**Film:** yes. The terminal, from the command to its last line; the
+`board:` line is the result (caught, or silent with what the decoder
+showed instead).
+
+```sh
+.venv/bin/python tools/bench_faults.py lin --serial PORT --build "BUILD"
+```
+It prints the model's prediction, then (about 15 s: an 8 s lead and a
+10 s recording) four lines:
+- `tile 2's capture: the copies differ once, for 2604 cycles ...; equal
+  to the model's, entry for entry`;
+- `AD3: the copies differ once, for 52 us, 2138 us after the line's first
+  edge` (within a microsecond or two: the AD3 samples at 1 MS/s);
+- `board: caught (lin-1 Errors: Checksum invalid)`;
+- `as the model's prediction`, then `saved captures/bench/faults_lin.json`.
+
+Then the same for `midi`:
+```sh
+.venv/bin/python tools/bench_faults.py midi --serial PORT --build "BUILD"
+```
+expecting `board: silent (decoded differently, no error annotation: ...)`.
+
+If the capture is not equal to the model's, or the AD3 shows no flip or
+more than one, stop and tell me the lines: that is a harness or wiring
+fault (rule 7), not a result. On the model: `tools/test_bench_faults.py`
+(the board's host writes on a three-tile golden model give tile 2's
+capture equal to the plan's; a recording made from the model's pads is
+judged as the model; with KEYER_FAULTS=1 also `lin`).
+
+### 8.6 Run 5: the first five on the FPGA (heldout.md row 5)
+
+**Film:** optional; the terminal's `PASS` lines if anything.
 
 Section 7.4 put these first; heldout.md asks for each an FPGA run decoded
 by the AD3. Run them on core 0 with the catalogue's workspace (7.2).
@@ -1073,17 +1201,46 @@ by the AD3. Run them on core 0 with the catalogue's workspace (7.2).
 3. **`sle44xx`:** Keyer is the card, so the reader's side (RST, CLK and its
    writes on I/O) must be on the wire. Not runnable yet: the plan is to
    replay the judge's reader from tiles 1 and 2 through crossbar v2's
-   loopback on the keyer-s3 build (FACTORY Questions for Ahan).
+   loopback on the keyer-s3 build (FACTORY.md, Questions for Ahan 3). Skip it tonight.
 
-### 8.6 Results
+### 8.7 Run 6: your own melody (the song demo)
 
-| Run | Date | BUILD | Result |
-|---|---|---|---|
-| 8.2 OLED fastest I2C | | | |
-| 8.3 WS2812 T0H, T1H | | | |
-| 8.4 capture and replay | | | |
-| 8.5 ir_rc6 | | | |
-| 8.5 tdm_audio | | | |
-| 8.5 wiegand | | | |
-| 8.5 flexray | | | |
-| 8.5 sle44xx | | | not runnable yet |
+Your own melody only (F-012 4): the file you put in the project folder
+and name. The bought file and anything made from it stay out of the
+video and the website (D-060). Before the evening the session plans your
+file once (`song.py plan`, section 4.6) and writes the expected message
+count and length here. On the evening, as section 4.6 with your file in
+place of the song's, the AD3 recording at 250 kHz:
+
+```sh
+.venv/bin/python tools/song.py plan YOURFILE.mid --plan-out captures/song/mine_plan.json --clock 50e6
+```
+```sh
+(bash tools/wf_capture.sh mine SECONDS 250000 > captures/song/mine_capture.log 2>&1 &); sleep 8; .venv/bin/python tools/song.py play --serial PORT YOURFILE.mid --plan-out captures/song/mine_plan.json --clock 50e6
+```
+```sh
+.venv/bin/python tools/song.py check captures/wf/mine.csv --plan captures/song/mine_plan.json -o captures/song/mine_chip.mid --wav captures/song/mine_buzzer.wav
+```
+`SECONDS` is the plan's length plus 15. `play` ends with `flags: thread
+0 [0], thread 1 [0]`; the check gives every message's bytes and start bit
+against the plan.
+
+**Film:** yes. The phone close to the buzzer and the stick for the whole
+melody (the sound and the lights), with the screen recording on the
+terminal.
+
+### 8.8 Results
+
+| Run | Date | BUILD | Result | Filmed |
+|---|---|---|---|---|
+| 8.2 OLED fastest I2C | | | | |
+| 8.3 WS2812 T0H, T1H | | | | |
+| 8.4 capture and replay | | | | |
+| 8.5 fault `lin` (predicted caught) | | | | |
+| 8.5 fault `midi` (predicted silent) | | | | |
+| 8.6 ir_rc6 | | | | |
+| 8.6 tdm_audio | | | | |
+| 8.6 wiegand | | | | |
+| 8.6 flexray | | | | |
+| 8.6 sle44xx | | | not runnable yet | |
+| 8.7 your melody | | | | |

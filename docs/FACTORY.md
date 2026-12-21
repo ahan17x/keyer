@@ -41,7 +41,7 @@ Updated:  2026-12-18 07:32 UTC (paused)
           jtag_master; 21 upstream drafts)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
-          runs written in BENCH.md 8.5, pending Ahan at the bench (sle44xx needs the
+          runs written in BENCH.md 8.6, pending Ahan at the bench (sle44xx needs the
           reader side: Questions 3)
 Tier 1:   45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_segment on
           the second); prediction 34 pass. Fails: none

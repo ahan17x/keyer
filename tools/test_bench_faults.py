@@ -1,4 +1,4 @@
-"""tools/bench_faults.py without a board (docs/BENCH.md 8.6).
+"""tools/bench_faults.py without a board (docs/BENCH.md 8.5).
 
 1. The board's host sequence (bench_faults.setup) on a three-tile golden
    model through the same keyerhost transport interface the serial bridge

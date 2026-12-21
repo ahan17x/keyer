@@ -1,4 +1,4 @@
-"""Margins measured on real parts (docs/BENCH.md 8.1 and 8.2): the fastest
+"""Margins measured on real parts (docs/BENCH.md 8.2 and 8.3): the fastest
 I2C clock the bench's SSD1306 accepts, and how far the WS2812 stick's bit
 timing can move before the stick misreads.
 
