@@ -1,0 +1,130 @@
+# The bench video: the shots (F-013 b)
+
+The shots for Ahan to film at the bench evening of 2026-12-25 or 12-26
+(`docs/BENCH.md` section 8). Each shot is one run of that evening, with
+its command, what to point the camera at and how long to keep filming.
+BENCH.md has the full steps and the expected lines; this file only says
+what to film. Every shot has been run first on the golden model (the test
+named in BENCH.md for it).
+
+**Your own melody only.** Nothing filmed plays the bought song or its
+audio (D-060). Shots 4 and 5 use the MIDI file you put in the project
+folder (`YOURFILE.mid` below), planned beforehand by the session.
+
+**Two cameras, every shot.** The phone on a stand over the Dock (the OLED,
+the LED stick and the buzzer in frame), and a screen recording of the Mac
+(QuickTime Player > File > New Screen Recording) for the terminal and any
+picture beside it. Start both before the command, stop both after its
+last line. Say the shot's number aloud at the start of each take: it
+makes the edit easy.
+
+## The shots, in the order they are filmed
+
+The evening's order (BENCH.md 8.2 to 8.8) decides the filming order. The
+order for the edit is at the end.
+
+| Shot | BENCH | What | Film for |
+|---|---|---|---|
+| 1 | 8.3 | the LED margin sweep | about 8 min (the whole sweep); the edit keeps about 40 s |
+| 2 | 8.4 | the OLED record and replay | about 3 min (steps 1 to 3) |
+| 3 | 8.5 | fault injection on a live signal, the AD3 trace beside it | about 3 min |
+| 4 | 8.7 | your melody on the buzzer and the stick | the melody's length plus 20 s |
+| 5 | 8.8 | three cores at once | about 1 min |
+
+### Shot 1: the LED margin sweep (BENCH 8.3)
+
+```sh
+.venv/bin/python tools/bench_rates.py --serial PORT --clock 50e6 --build "BUILD" ws
+```
+**Camera:** the phone close on the stick (the first 4 LEDs fill the
+frame); the screen recording on the terminal, where each step prints the
+high time it is trying. **What it shows:** the LEDs stay dim blue while
+T0H grows, then turn another colour at the step where the stick misreads
+a 0 as a 1; then dim white while T1H shrinks, until a 1 is misread.
+**How long:** the whole sweep, about 8 minutes with your `y` and `n`
+answers. Keep the take going through both sweeps.
+
+### Shot 2: the OLED record and replay (BENCH 8.4)
+
+The best shot of the evening.
+```sh
+(bash tools/wf_capture.sh replay_rec 40 1000000 > captures/replay_rec.log 2>&1 &); sleep 8; .venv/bin/python tools/bench_replay.py --serial PORT --clock 50e6 record "REPLAYED BY KEYER"
+```
+then pull the OLED's VCC at J4-1, count two, plug it back, then
+```sh
+(bash tools/wf_capture.sh replay_rep 40 1000000 > captures/replay_rep.log 2>&1 &); sleep 8; .venv/bin/python tools/bench_replay.py --serial PORT --clock 50e6 replay
+```
+**Camera:** the phone on the display the whole time, your hand pulling
+the wire in frame; the screen recording on the terminal (`record: 89
+writes`, then `replayed 89 recordings, no underrun`). **What it shows:**
+the text appears, the display goes dark with the power, and the text comes
+back from the replay with no firmware running. **How long:** one take
+from the first command to the replay's last line, about 3 minutes; the
+edit keeps the dark display and its return.
+
+### Shot 3: fault injection on a live signal (BENCH 8.5)
+
+Three parts, one take each.
+
+**3a, the recorded runs** (the result):
+```sh
+.venv/bin/python tools/bench_faults.py lin --serial PORT --build "BUILD"
+```
+```sh
+.venv/bin/python tools/bench_faults.py midi --serial PORT --build "BUILD"
+```
+About 20 s each. **Camera:** the screen recording on the terminal; the
+`board:` line is the shot (`caught` for lin, `silent` for midi).
+
+**3b, the trace beside it** (no board):
+```sh
+.venv/bin/python tools/trace_svg.py captures/wf/fault_lin.csv -o captures/bench/fault_lin.svg --ch 6=uo5 --ch 3=clean --ch 5=flipped --from-edge 3 --at-us 2137.6 --span-us 600 --diff 3,5 --title "lin: tile 1 flips one bit"
+```
+```sh
+open captures/bench/fault_lin.svg
+```
+Put the picture beside the terminal of 3a (the lines still on screen)
+and record the screen for 10 s. The flipped bit is shaded red; the clean
+copy and the flipped copy differ only there.
+
+**3c, the live signal:** the WaveForms app set up once as BENCH 8.5 says
+(Logic, DIO 3, 5 and 6, Repeated, 10 MHz, 32 Ki samples, trigger on DIO 6
+falling), left open beside the terminal, then
+```sh
+.venv/bin/python tools/bench_faults.py lin --serial PORT --build "BUILD" --live 20 --every 3
+```
+**Camera:** the screen recording on both windows; the phone on the Dock
+for a few seconds (nothing moves there: the flip is inside the chip).
+**What it shows:** every 3 s the chip sends the frame again, tile 1 flips
+the same bit, the AD3's trace redraws with the two copies differing in one
+bit, and the terminal prints tile 2's own record of it. **How long:** the
+20 runs, about 1 minute. Quit WaveForms afterwards.
+
+### Shot 4: your melody (BENCH 8.7)
+
+```sh
+(bash tools/wf_capture.sh mine SECONDS 250000 > captures/song/mine_capture.log 2>&1 &); sleep 8; .venv/bin/python tools/song.py play --serial PORT YOURFILE.mid --plan-out captures/song/mine_plan.json --clock 50e6
+```
+`SECONDS` is the plan's length plus 15 (BENCH 8.7). **Camera:** the phone
+close to the buzzer and the stick, for the sound and the lights; the
+screen recording on the terminal. **How long:** from the command to
+`flags: thread 0 [0], thread 1 [0]`, the melody's length plus about 20 s.
+Keep the room quiet: the phone's microphone is the sound track.
+
+### Shot 5: three cores at once (BENCH 8.8)
+
+```sh
+(bash tools/wf_capture.sh n3_mine 45 500000 > captures/n3_mine.log 2>&1 &); sleep 8; .venv/bin/python tools/bench_multi.py n3 --serial PORT --clock 50e6 YOURFILE.mid --plan-out captures/song/n3_mine_plan.json --seconds 30
+```
+**Camera:** the phone over the whole Dock: the OLED's text (tile 0), the
+stick and the buzzer (tile 2), while tiles 0 and 1 talk CAN on a pin you
+cannot see; the screen recording on the terminal for the CAN frames and
+`n3 OK`. **How long:** about 45 s, from the command to `n3 OK`.
+
+## The order for the edit
+
+As Ahan listed them: 3 (fault injection: 3c, then 3a's two `board:`
+lines and 3b's picture), 2 (record and replay), 1 (the LED margin), 5
+(three cores at once), 4 (your melody). Every number said or shown in the
+video is one the run printed, or one in BENCH.md 8.9's results table
+after the evening.

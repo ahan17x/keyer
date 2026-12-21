@@ -109,6 +109,27 @@ def test_board_sequence_on_the_model(row):
     assert "equal to the model's" in line, line
 
 
+def test_live_mode_on_the_model(row, capsys):
+    """--live (docs/VIDEO.md shot 3): the board run twice on one chip, no
+    recording; each time tile 2's capture shows the one flip."""
+    import argparse
+    pid, _, p, _ = row
+    case = dict(faults.case_of(pid, clk_hz=CLK), id=pid)
+    k = KeyerN(3)
+    k.ext_uio = 0xFF
+    wire = {int(a): b for a, b in p["wire"].items()}
+
+    def jumper(m):
+        pad = m.pad()
+        for src, w in wire.items():
+            m.ext_ui = (m.ext_ui & ~(1 << (w - 8))) | (((pad >> src) & 1) << (w - 8))
+    t = ModelTransport(k, on_cycle=jumper)
+    a = argparse.Namespace(live=2, every=0.0, serial=None)
+    assert bf.live(case, p, a, t=t, wait=lambda: kh.run_sync(t.idle(int(case["cycles"]))))
+    out = capsys.readouterr().out
+    assert out.count("equal to the model's, entry for entry") == 2, out
+
+
 @pj.need_sigrok()
 def test_recording_is_judged_as_the_model(row, tmp_path):
     pid, rate, p, rig = row

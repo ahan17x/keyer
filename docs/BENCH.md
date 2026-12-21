@@ -941,8 +941,10 @@ in this order, and it is also the video shoot. All the wiring is done
 first (8.1), so nothing moves between runs except the OLED's power wire
 in 8.4. Every run has been run first on the golden model (the tests named
 in each step). When you say "I'm at the bench", the session walks you
-through it one step at a time and writes each result in 8.8 with the
-hardware tag and the FPGA build.
+through it one step at a time and writes each result in 8.9 with the
+hardware tag and the FPGA build. The shots and their order for the edit
+are in `docs/VIDEO.md`. After the evening the bench stays wired and
+powered for the overnight marathon (8.10).
 
 **Filming.** Each run has a **Film** line: what is worth filming, and where
 to point the camera. Two recordings run side by side: the phone on a stand
@@ -950,7 +952,7 @@ over the Dock (the OLED, the LED stick and the buzzer in view), and a
 screen recording of the Mac (QuickTime Player > File > New Screen
 Recording) for the terminal. Start both before a run marked for filming
 and stop them after its last line. Film nothing that plays the bought song
-(D-060): 8.7 uses your own melody only.
+(D-060): 8.7 and 8.8 use your own melody only.
 
 | Run | What | About | Film |
 |---|---|---|---|
@@ -960,6 +962,8 @@ and stop them after its last line. Film nothing that plays the bought song
 | 8.5 | fault injection: one core sends, one flips a bit, one captures | 10 min | **yes**: the terminal lines, caught and silent |
 | 8.6 | the first five drawn protocols on the FPGA | 20 min | optional: the PASS lines |
 | 8.7 | your own melody on the buzzer and the stick | 10 min | **yes**: sound and lights |
+| 8.8 | three cores at once: CAN between tiles 0 and 1, your melody on tile 2 | 10 min | **yes**: the OLED text, the stick and the buzzer, all from one chip |
+| 8.10 | overnight: the bench marathon, unattended | 1 to 2 h | no |
 
 ### 8.0 Before the evening: the build
 
@@ -1167,7 +1171,33 @@ expecting `board: silent (decoded differently, no error annotation: ...)`.
 
 If the capture is not equal to the model's, or the AD3 shows no flip or
 more than one, stop and tell me the lines: that is a harness or wiring
-fault (rule 7), not a result. On the model: `tools/test_bench_faults.py`
+fault (rule 7), not a result.
+
+**The trace for the film** (no board): each recording drawn as a picture,
+the flipped bit shaded red, to show beside the terminal:
+```sh
+.venv/bin/python tools/trace_svg.py captures/wf/fault_lin.csv -o captures/bench/fault_lin.svg --ch 6=uo5 --ch 3=clean --ch 5=flipped --from-edge 3 --at-us 2137.6 --span-us 600 --diff 3,5 --title "lin: tile 1 flips one bit"
+```
+```sh
+open captures/bench/fault_lin.svg
+```
+It prints `1 differing span(s) at 2137... us for 52... us`. For `midi`,
+the same with `fault_midi`, `--at-us 1216.2 --span-us 400` and its title.
+
+**The live shot** (VIDEO.md shot 3). The WaveForms app shows the copies
+as they happen while the board repeats the `lin` run. Once, in the GUI:
+open Logic with DIO 3, 5 and 6; set the mode to Repeated, the rate to
+10 MHz and the samples to 32 Ki (3.3 ms); trigger on a falling edge of
+DIO 6 with the trigger near the left; leave the app open (it holds the
+AD3, so no other run can record meanwhile). Then:
+```sh
+.venv/bin/python tools/bench_faults.py lin --serial PORT --build "BUILD" --live 20 --every 3
+```
+Each of its 20 lines, one every 3 s, is tile 2's verdict (`the copies
+differ once, for 2604 cycles ...`), and each run redraws the GUI with the
+flipped bit about two thirds of the way across. Quit WaveForms afterwards
+(later runs script it themselves). On the model: `tools/test_bench_faults.py
+test_live_mode_on_the_model`. On the model: `tools/test_bench_faults.py`
 (the board's host writes on a three-tile golden model give tile 2's
 capture equal to the plan's; a recording made from the model's pads is
 judged as the model; with KEYER_FAULTS=1 also `lin`).
@@ -1229,7 +1259,42 @@ against the plan.
 melody (the sound and the lights), with the screen recording on the
 terminal.
 
-### 8.8 Results
+### 8.8 Run 7: three cores at once, with your melody
+
+Section 6.2 on this evening's wiring, with your file in place of the
+song. Tile 0 first writes text on the OLED, then tiles 0 and 1 run
+`fw/can.s` on uio0 (wired-AND inside the chip, the FPGA's pull-up as the
+recessive level) and tile 2 plays your melody on the MIDI pin, the buzzer
+and the stick; all three start in the same cycle. Nothing moves: uio0 is
+J4-5, which W1 gave to **DIO 5** (6.2 had DIO 0 there), and the MIDI pin
+(J5-6) has DIO 0 again, so this time the recording also has the MIDI.
+
+```sh
+(bash tools/wf_capture.sh n3_mine 45 500000 > captures/n3_mine.log 2>&1 &); sleep 8; .venv/bin/python tools/bench_multi.py n3 --serial PORT --clock 50e6 YOURFILE.mid --plan-out captures/song/n3_mine_plan.json --seconds 30
+```
+It should end with `song flags: none (all on time)`, per CAN tile its
+frames and every record `ok`, and `n3 OK`, as in 6.2. The two checks of
+the recording, CAN from DIO 5:
+
+```sh
+.venv/bin/python -c "import sys; sys.path.insert(0,'tools'); import ad3_capture as a; t,s=a.read_capture('captures/wf/n3_mine.csv'); a.write_vcd('captures/wf/n3_mine.vcd', t, {5: a.signal(s,'5')})"
+sigrok-cli -i captures/wf/n3_mine.vcd -P can:can_rx=dio5:nominal_bitrate=250000:sample_point=87.5 -A can=id:data:ack-slot:warnings
+```
+You should see identifiers 0x244 and 0x245, each frame with `ACK slot:
+ACK`, and no warning (31 frames a tile if your first 30 s are as long as
+the song's were; the count is the run's own line).
+
+```sh
+.venv/bin/python tools/song.py check captures/wf/n3_mine.csv --plan captures/song/n3_mine_plan.json --midi-ch 0 --buz-ch 1
+```
+Every MIDI message and buzzer edge within a few microseconds of the plan.
+If the MIDI check complains and the buzzer's passes, rerun it with
+`--midi-ch none` and tell me.
+
+**Film:** yes. The phone over the Dock: the OLED's text, the stick and
+the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
+
+### 8.9 Results
 
 | Run | Date | BUILD | Result | Filmed |
 |---|---|---|---|---|
@@ -1244,3 +1309,5 @@ terminal.
 | 8.6 flexray | | | | |
 | 8.6 sle44xx | | | not runnable yet | |
 | 8.7 your melody | | | | |
+| 8.8 three cores, your melody | | | | |
+| 8.10 marathon | | | see `docs/bench_marathon.md` | no |

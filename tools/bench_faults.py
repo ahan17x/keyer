@@ -37,6 +37,12 @@ It writes `captures/bench/faults_ID.json` with BUILD and both outcomes.
 
 --csv: step 2 again on an existing recording (no board).
 
+--live N (with --serial): the film shot of docs/VIDEO.md. No recording
+here: the WaveForms app holds the AD3 and shows the two copies live
+(Repeated mode, trigger on DIO 6). The board run of --serial, without the
+AD3, N times, one every --every seconds; each prints tile 2's verdict
+(rule 7). The outcome from sigrok is the recorded run's (--serial alone).
+
 SPDX-License-Identifier: Apache-2.0
 """
 
@@ -255,6 +261,33 @@ def us(cycles, clk):
     return cycles * 1e6 / clk
 
 
+def live(case, p, a, t=None, wait=None):
+    """--live: the board run N times with no AD3 recording; True if every
+    capture shows the one flip. `t` and `wait` (the run's wait) for a test
+    on the model."""
+    own = t is None
+    if own:
+        t = kh.SerialTransport(a.serial, clock_hz=int(p["clk_hz"]))
+    if wait is None:
+        def wait():
+            time.sleep(max(0.2, int(case["cycles"]) / p["clk_hz"] + 0.1))
+    ok = True
+    try:
+        for i in range(a.live):
+            t0 = time.time()
+            hs = kh.run_sync(setup(t, case, p))
+            kh.run_sync(hs[0].run(1))
+            wait()
+            cok, line = capture_verdict(kh.run_sync(read_capture(hs)), p)
+            ok &= cok
+            print("%s: live %d of %d: %s" % (case.get("id", ""), i + 1, a.live, line), flush=True)
+            time.sleep(max(0.0, a.every - (time.time() - t0)))
+    finally:
+        if own:
+            t.close()
+    return ok
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("id")
@@ -267,7 +300,11 @@ def main(argv=None):
     ap.add_argument("--seconds", type=float, default=10)
     ap.add_argument("--rate", type=float, default=1_000_000)
     ap.add_argument("--lead", type=float, default=8)
+    ap.add_argument("--live", type=int, default=0, help="with --serial: N runs, no recording (the film shot)")
+    ap.add_argument("--every", type=float, default=3.0, help="with --live: seconds between runs")
     a = ap.parse_args(argv)
+    if a.live and not a.serial:
+        ap.error("--live needs --serial")
     clk = int(a.clock)
     pid = a.id
     name = "fault_" + pid.replace("-", "_")
@@ -292,6 +329,9 @@ def main(argv=None):
         res = dict(id=pid, build=a.build, clk_hz=clk, date=time.strftime("%Y-%m-%d %H:%M"),
                    model_outcome=p["outcome"])
         ok = True
+        if a.live:
+            case = dict(faults.case_of(pid, clk_hz=clk), id=pid)
+            return 0 if live(case, p, a) else 1
         if a.serial:
             case = faults.case_of(pid, clk_hz=clk)
             path, ent = run_board(case, p, a, name)
