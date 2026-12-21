@@ -151,4 +151,11 @@ Rejected: Icarus (no coverage); coverage from the cocotb lockstep alone
   commits START runs the old PC's word once. Confirmed: the cocotb test
   fails, and a model-against-RTL reproducer found by sweeping the
   write's timing (gap 60 of 0 to 299) diverges (model uo[3], RTL uo[2]).
+- Red team 6 (stage 3b, mode 3): nothing; five probes pass (re-run
+  here: 5 of 5). Its note on SERCFG meeting the MISO capture checked
+  model against RTL by a directed sweep (1,080 runs, every slot of a
+  frame, T = 1 to 3, all cpol and cpha): no divergence. The generator
+  now sometimes has the other thread of the transmitting tile abort
+  with SERCFG at an arbitrary cycle; local shard seed 600: 61 runs,
+  7,614,572 compared cycles, no divergence.
 

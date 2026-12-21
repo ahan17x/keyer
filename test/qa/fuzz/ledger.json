@@ -19,6 +19,12 @@
    "candidate": "s3b 00a4941",
    "compared": 6805348,
    "div": "0"
+  },
+  {
+   "what": "local shard seed 600, 2026-12-21 (cross-thread SERCFG)",
+   "candidate": "s3b 00a4941",
+   "compared": 7614572,
+   "div": "0"
   }
  ]
 }

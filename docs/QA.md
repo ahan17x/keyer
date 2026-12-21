@@ -11,7 +11,7 @@ worklog are in `docs/QA_LOG.md`. Nothing here edits `src/` or `fw/`.
 Candidate: s3b at 00a4941 (stage 3b, 10BASE-T rx); qa cut from it 2026-12-21
 Freeze:    2026-12-27 (this brief); bugs reported by 2026-12-25 23:59 UTC are fixed
 Fuzz farm: qa_fuzz workflow, 4 shards (3 RTL, 1 gate-level netlist); running total below
-Red team:  5 attempts (S2, H2, S3, S4, S5, H3 found); attempt 6 running
+Red team:  6 attempts (S2, H2, S3, S4, S5, H3 found; 6 found nothing)
 Coverage:  suite only: hybrid line 82.1%, toggle 80.2%; tile 0 has 5 points open; fuzz-on-coverage job next
 NUMBERS:   drafted (docs/NUMBERS.md): 204 rows, 32 stale, 9 disagreements; cloud reproducers next
 Open bugs: hardware 8 (H3 medium, H1 low, H2 low, S1 to S5 spec), firmware 0
@@ -40,7 +40,8 @@ after `test/qa/fuzz/build.sh test/qa/fuzz/obj`; a divergence replays with
 | local smoke runs, 2026-12-21 | s3b 00a4941 | RTL (Verilator) | 0.7 M | 1 (H1) |
 | local gate-level run, 2026-12-21 (seed 11) | s3b 00a4941 | gate-level netlist of gds run 50219179772 (Icarus) | 0.1 M | 0 |
 | local shard seed 500, 2026-12-21 (long reads) | s3b 00a4941 | RTL (Verilator) | 6.8 M | 0 |
-| **total** | | | **7,571,468 cycles** | |
+| local shard seed 600, 2026-12-21 (cross-thread SERCFG) | s3b 00a4941 | RTL (Verilator) | 7.6 M | 0 |
+| **total** | | | **15,186,040 cycles** | |
 <!-- /fuzz-total -->
 
 Masked or not compared (SEMANTICS leaves the result open): MISO while a
@@ -95,6 +96,12 @@ Each has the default this session proceeds on.
    run at a time); `qa_coverage`, dispatched by hand a few times before
    the freeze, runs at most three more. Say if QA as a whole should stay
    at four; then coverage runs only between fuzz runs.
+5. **Serializer wording (red team 6, no failing test).** 15.2 does not
+   name 15.8's MISO capture among the engine updates SERCFG overrides;
+   15.8 says the last cpha = 1 capture "falls at rule 4's tick" though
+   only the sample does; a replay-fed SPI frame needs RDS bit 8 clear
+   before `SERWT` means the frame is out. Default: listed in the red
+   team table only, not as bugs, since the chip and the model agree.
 
 ## Red team
 
@@ -108,6 +115,7 @@ A finding counts only with a test that fails on the current tree.
 | 3 | 2026-12-21 | the crossbar's ownership rule (OWN, 16, 18), then PASS and LOOP against it | **S3** (16.1: pin 10 in an unselected tile, spec). Nothing in the RTL: OWN, PASS, LOOP bytes land at e + 5 (front end `done2`), bytes past the register's length ignored, reads past them 0 (the front end's count saturates at 15, harmless); CORESEL copied when the front end acts on CS_n high; register resets; 0x70 to 0x77 decode in both tile hosts (read 0, writes ignored); the 16.3 and 18.2 tables including owner bit `b` with no, one and several owners; LOOP is `uo` of the same cycle, no combinational loop; `xs` 0 in cycles 0 and 1; CTRL start timing equal in both host kinds. Tests left, passing: `test_redteam_03_loop_and_coresel_timing` (LOOP at e + 5 then same-cycle; `sel` at pad rise + 3; a 16-byte OWN write and read), `test_redteam_03_own_moves_while_driving` (uio 4 driven push-pull, open-drain low and released by the three tiles while OWN steps through all eight values: pad = 16.3 table every cycle, every tile's `level[4]` = pad two cycles earlier). |
 | 4 | 2026-12-21 | open drain under replay and the serializer (14, 15, 15.8, 15.9), stuck states, memory port arbitration (10.5), capture and replay registers | **S4** (IMEM_DATA bytes read at the word's request, not per byte), **S5** (one-byte CAP_CFG write ignored), both spec. Nothing in the RTL: the pin unit's writer order (core, replay, serializer, PINMODE) and od gating, including OD and PP in the same cycle; replay's open-drain rule and group 4 and 5 masks; NRZI release writes oe only; serializer abort idle for modes 1 to 3, every mode-3 rule, tails and stuffing, receiver windows, drop rule, group-7 events; capture and replay ARM/DISARM/START/STOP precedence, length 0 and 511, overflow, prefetch, underrun, group 7; memory port host against engine in adjacent cycles; no stuck state found. Tests left, passing: `test_redteam_04_capture_replay_wrap` (capture across the end of 512 words, replay of length 0 across the wrap with its spacing, a 511-entry replay one cycle apart without underrun), `test_redteam_04_replay_on_od_pins` (replay on group 1 with PINMODE changing mid-replay: `uio_out & od_mask` = 0 and the oe rule every cycle). |
 | 5 | 2026-12-21 | the IRQ pin, IRQSRC and host-visible status (11, 16), then the core against the ISA (2 to 9, 19) | **H3** (host PC write racing `START`, RTL). Nothing else: IRQ logic and its eight sources, `uo[1]` the OR of the tiles, IRQSRC sampled then 0; STAT, CTRL, LEVELS read patterns; outbox pop at e + 4; IMEM_DATA pair dropped while running; DELAY 0 and 1 and its count on STOP, RUN = 0, soft reset; HALT, START, STOP against a host RUN write; soft reset against a same-cycle commit; WAITD, SETD, SETT, the tick rule and timeout forms; CALL and LR, JMPR on `rs[8:0]`, branch targets mod 512. Test left, passing: `test_redteam_05_irq_or_and_irqsrc` (tiles 0 and 1 started by one CTRL write; each IRQ rises one cycle after its HALT or PUSH; `uo[1]` their OR every cycle; IRQSRC 0x03 then 0x02). |
+| 6 | 2026-12-21 | stage 3b (15.9 a, b, c) and serializer mode 3, the SPI master (15.8), on tile 0; 17 constraints 6 and 7 | **Nothing.** Five probes pass (`test_redteam_06.py`): the 15.9 firmware recipe end to end at T = 3 (a 24-byte frame with CRC-32 received on pin 11 into memory through capture group 7, status 0x0050, then sent back behind the preamble by replay group 7 with the Manchester waveform exact cycle by cycle, no gap); mode 3 fed by replay group 7 with capture group 7 recording MISO in all eight cpol, cpha, msb combinations at T = 1, 2, 3 (bytes exact, SCK half-period exactly T, no gap between bytes); capture disarmed and a 4-entry buffer (the rest to `rx_hold`); group-7 underrun in modes 2 and 3; back-to-back frames, the first with a bad FCS. Wording notes, no failing test possible: (a) 15.2 says SERCFG overrides "every engine update of 15.3 to 15.6" and does not name 15.8's MISO capture, so its "an instruction and the engine never write different values to one register in one cycle" is false when SERCFG meets `rx_pipe`; the RTL lets SERCFG win. QA then swept a SERCFG from the other thread across every slot of a mode-3 frame (T = 1 to 3, all cpol and cpha, 1,080 runs, `redteam_06/sercfg_sweep.py`): model and RTL agree in every run. (b) 15.8 "the last bit's capture with cpha = 1 falls at rule 4's tick": only the pad sample does, the capture lands two cycles later, when the transmitter is idle. (c) a replay-fed SPI frame: `SERWT` right after CAPC START completes before the first apply, so "raises CS_n after SERWT" needs RDS bit 8 clear first. Worth a sentence each in 15.2 and 15.8 (Questions 5). |
 
 ## Coverage
 

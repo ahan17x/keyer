@@ -287,6 +287,11 @@ class Gen:
         lines = []
         if rx != tx:
             lines = ["    ldi r0, %d" % T, "    sett r0", "    ldi r1, %d" % cfg_rx, "    sercfg r1"]
+        if rx == tx and r.random() < 0.4:
+            # the other thread of the transmitting tile aborts with SERCFG at
+            # an arbitrary cycle, e.g. while mode 3 captures MISO (15.2, 15.8)
+            lines += ["    ldi r1, %d" % cfg] + ["    delay 255"] * r.randrange(0, 4) + \
+                     ["    delay %d" % r.randrange(256), "    sercfg r1"]
         lines.append("rx:")
         if r.random() < 0.3:
             lines += ["    setd %d" % r.randrange(1, 200), "    serrxt r5"]
