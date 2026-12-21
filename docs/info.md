@@ -225,7 +225,7 @@ numbers and `--option` values are decimal. No board has run this yet
    data than they hold, and replays a waveform on `uo[2]`/`uo[3]` while
    capturing it. Expected: `selftest passed, ISA version 4`
    (`--core 1 selftest` and `--core 2 selftest` test the 256-word tiles:
-   `ISA version 3`; then `coresel 1` selects tile 0 again, docs/DAY_ONE.md).
+   `ISA version 3`, docs/DAY_ONE.md).
 
 2. UART with the board as the other end, no wiring: the RP2350's UART1 can
    drive `ui[3]` (GP20 is UART1 TX) and listen on `uo[4]` (GP37 is UART1

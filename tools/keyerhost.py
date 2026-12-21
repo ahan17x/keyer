@@ -43,6 +43,8 @@ the MicroPython prompt) runs them on the board.
 model (pytest, no RTL). On Keyer-N (SEMANTICS 16) `KeyerHost(t, core=K)`
 or the command prefix `--core K` sends every transaction to tile K only
 (`CoreSelect` writes CORESEL before each one); without it nothing changes.
+The command prefix puts CORESEL back as it was when the command ends
+(BUGS 142); `KeyerHost(t, core=K)` leaves it on K.
 
 MicroPython-compatible: no imports beyond the standard ones at module level.
 The board transport has NOT been run on hardware yet (no chip exists); the
@@ -1537,8 +1539,18 @@ async def command(host, argv):
     if argv and argv[0] == "--core":
         if len(argv) < 3:
             raise KeyerError("--core K COMMAND ...")
-        host = KeyerHost(host.t, host.poll_idle, host.poll_limit, core=int(argv[1]))
-        argv = argv[2:]
+        # the command's transactions go to tile K only (CoreSelect writes
+        # CORESEL before each); afterwards the tile select is put back as it
+        # was, so a later command without --core goes where it went before
+        # (BUGS 142). Not after `reset` (which sets it to tile 0) or
+        # `coresel` (which sets it on purpose).
+        prev = (await host.read(R_CORESEL, 1))[0]
+        inner = KeyerHost(host.t, host.poll_idle, host.poll_limit, core=int(argv[1]))
+        try:
+            return await command(inner, argv[2:])
+        finally:
+            if argv[2] not in ("reset", "coresel"):
+                await host.write(R_CORESEL, [prev])
     cmd, args = argv[0], argv[1:]
     if cmd == "mcid":
         return "tiles %d front end version %d" % await host.mcid()

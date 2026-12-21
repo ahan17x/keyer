@@ -105,8 +105,6 @@ $ python3 tools/keyerhost.py --core 1 selftest
 selftest passed, ISA version 3
 $ python3 tools/keyerhost.py --core 2 selftest
 selftest passed, ISA version 3
-$ python3 tools/keyerhost.py coresel 1
-coresel 01
 $ python3 tools/keyerhost.py id
 id 0x4B version 4
 ```
@@ -118,9 +116,9 @@ data than they hold, and replays a waveform on `uo[2]`/`uo[3]` while
 capturing it. Nothing need be connected to the pins.
 
 `--core K` sends a command to tile K only, by writing the tile select
-(CORESEL) before each transaction, and **leaves it there**: commands
-without `--core` then go to tile K too. `coresel 1` selects tile 0 again,
-and the `id` after it shows version 4, tile 0's (docs/BUGS.md 142).
+(CORESEL) before each transaction, and puts the tile select back as it was
+when the command ends (docs/BUGS.md 142): the `id` after the two `--core`
+self-tests talks to tile 0 again and shows its version 4.
 
 ## 4. UART, both ways, with the board's own UART (10 minutes)
 
@@ -300,7 +298,7 @@ the pins shows the same edges as the captures.
 | `AttributeError: tt_um_ahan17x_keyer` on the first command | the SDK's shuttle file has no Keyer (T49) | update the SDK, step 1 |
 | `id 0x00 version 0` or `id 0xFF version 255` | MISO stuck: the project is not selected or not clocked, or a plain `mpremote` command soft-reset the interpreter (rule 1) | `mpremote reset`, then step 2 again |
 | `selftest` fails on one tile only | that tile | report the output; the other tiles still work (`--core K`) |
-| A command answers for the wrong tile | an earlier `--core K` left the tile select on K | `python3 tools/keyerhost.py coresel 1` |
+| A command answers for the wrong tile | a `coresel` command, or a `--core K coresel ...`, left the tile select elsewhere | `python3 tools/keyerhost.py coresel 1` |
 | `u.read()` prints nothing (it returned `None`) | the chip's threads were not running, or `TX=20` was left out | step 4 again from `load` |
 | I2C `--core 0 pop 0` shows `FF` | SCL never rose within 25 ms (the controller's clock-stretch timeout): no pull-ups | the two `Pin(..., Pin.PULL_UP)` lines, or 4.7 kOhm resistors to 3.3 V |
 | I2C `--core 0 pop 0` shows `01 01 FF 00` | the address was not acknowledged: tile 1 not running, or `own` not set | step 6 again from the `load` lines |

@@ -225,9 +225,8 @@ def step_selftest(s):
     s.expect(s.pc("selftest"), "selftest passed, ISA version 4", "selftest")
     s.expect(s.pc("--core 1 selftest"), "selftest passed, ISA version 3", "selftest on tile 1")
     s.expect(s.pc("--core 2 selftest"), "selftest passed, ISA version 3", "selftest on tile 2")
-    # --core K leaves CORESEL on tile K: commands without --core go there (BUGS 142)
-    s.expect(s.pc("coresel 1"), "coresel 01", "tile 0 selected again")
-    s.expect(s.pc("id"), "id 0x4B version 4", "id after coresel 1")
+    # --core K puts the tile select back afterwards (BUGS 142): this is tile 0 again
+    s.expect(s.pc("id"), "id 0x4B version 4", "id after the --core commands")
 
 
 def step_uart(s):
