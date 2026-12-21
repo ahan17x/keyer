@@ -56,6 +56,10 @@ int main(int argc, char **argv) {
     fwrite(out.data(), 1, out.size(), fo);
     fclose(fo);
     top->final();
+#if VM_COVERAGE
+    // coverage build (qa_coverage's fuzz job): points to $QA_COV_DAT
+    if (const char *p = getenv("QA_COV_DAT")) ctx->coveragep()->write(p);
+#endif
     delete top;
     delete ctx;
     return 0;

@@ -5,7 +5,8 @@ coverage.dat files (docs/QA.md, Coverage).
 Points are merged across files and instances by (file, line, column, type,
 comment): a module's point counts as covered if any instance in any build
 reached it. Only files under src/ are reported, and only points whose
-hierarchy is inside the chip (`tb.user_project`).
+hierarchy is inside the chip (`tb.user_project` in the cocotb benches,
+`TOP.tt_um_ahan17x_keyer` in the fuzz harness).
 
 Usage: cov_report.py OUT.md coverage1.dat [coverage2.dat ...] [--json OUT.json]
 OUT.md gets the per-module table and every uncovered line and branch with
@@ -39,7 +40,7 @@ def main():
     for d in a.dat:
         for kv, n in points(d):
             f = kv.get("f", "")
-            if "/src/" not in f or not kv.get("h", "").startswith("tb.user_project"):
+            if "/src/" not in f or not kv.get("h", "").startswith(("tb.user_project", "TOP.tt_um_ahan17x_keyer")):
                 continue
             key = (os.path.basename(f), int(kv["l"]), int(kv.get("n", 0)), kv["t"], kv.get("o", ""))
             if key not in merged:

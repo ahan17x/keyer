@@ -560,7 +560,19 @@ def run_rtl(stim, xinit, harness, vcd=None):
         args = [harness, si, so]
         if isinstance(xinit, int) and xinit:
             args += ["+verilator+seed+%d" % xinit, "+verilator+rand+reset+2"]
-        subprocess.run(args, check=True)
+        cov = os.environ.get("QA_COV_DIR")       # a harness built with coverage (build.sh --coverage-...)
+        env = None
+        if cov:
+            env = dict(os.environ, QA_COV_DAT=os.path.join(d, "run.dat"))
+        subprocess.run(args, check=True, env=env)
+        if cov and os.path.exists(env["QA_COV_DAT"]):
+            # fold this run's points into the worker's accumulator (counts
+            # do not matter, only whether a point was reached)
+            acc = os.path.join(cov, "acc_%d.dat" % os.getpid())
+            srcs = [acc, env["QA_COV_DAT"]] if os.path.exists(acc) else [env["QA_COV_DAT"]]
+            subprocess.run(["verilator_coverage", "--write", acc + ".new"] + srcs, check=True,
+                           stdout=subprocess.DEVNULL)
+            os.replace(acc + ".new", acc)
         with open(so, "rb") as f:
             return f.read()
 

@@ -3,7 +3,10 @@
 # three builds check_all.sh runs (NCORES=2; NCORES=3; the hybrid NCORES=3
 # MEM512=1), through test/qa/Makefile (no frozen-tile or lineage instance
 # beside the top, so only the chip's own instances are counted). The merge
-# job writes the per-module table (tools/qa/cov_report.py).
+# job writes the per-module table (tools/qa/cov_report.py). The fuzz job
+# (after the suite, so at most three jobs at a time) runs the fuzz farm's
+# generator on a coverage build of the hybrid for fuzz_minutes, with the
+# same Verilator, and the merge adds its points to the hybrid's.
 # Dispatched by hand; QA pushes carry [skip ci]. Never starts a gds run.
 name: qa_coverage
 on:
@@ -15,6 +18,9 @@ on:
       extra:
         description: "extra test modules (comma separated, from test/ or test/qa/), run in every build"
         default: ""
+      fuzz_minutes:
+        description: "minutes of the fuzz farm's generator on the coverage build of the hybrid (0: none)"
+        default: "60"
 
 concurrency:
   group: qa-coverage
@@ -63,8 +69,41 @@ jobs:
           name: cov-${{ matrix.build }}-${{ matrix.group }}
           path: out/
 
-  merge:
+  fuzz:
     needs: suite
+    if: ${{ !cancelled() && (inputs.fuzz_minutes || '60') != '0' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: OSS CAD Suite (the suite's Verilator, so the points merge)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R YosysHQ/oss-cad-suite-build --pattern 'oss-cad-suite-linux-x64-*.tgz' -O ocs.tgz
+          tar xzf ocs.tgz && rm ocs.tgz
+          oss-cad-suite/bin/verilator --version
+      - name: fuzz on a coverage build
+        run: |
+          export PATH=$PATH:$PWD/oss-cad-suite/bin
+          test/qa/fuzz/build.sh "$PWD/obj" --coverage-line --coverage-toggle
+          mkdir -p covd out
+          MIN=${{ inputs.fuzz_minutes || '60' }}
+          QA_COV_DIR=$PWD/covd python3 tools/qa/fuzz.py shard --seed $(( ${{ github.run_id }} % 100000000 * 16 + 9 )) \
+            --budget $(( MIN * 60 )) -j $(nproc) --cycles 200000 --harness "$PWD/obj/harness" --out out || true
+          verilator_coverage --write out/coverage.dat covd/acc_*.dat
+          cat out/summary.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: cov-fuzz
+          path: out/
+
+  merge:
+    needs: [suite, fuzz]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     steps:
@@ -74,8 +113,13 @@ jobs:
           path: arts
       - name: report
         run: |
-          python3 tools/qa/cov_report.py coverage_all.md arts/cov-*/coverage.dat --json coverage_all.json --title "all three builds"
-          python3 tools/qa/cov_report.py coverage_hybrid.md arts/cov-3_1-*/coverage.dat --json coverage_hybrid.json --title "the hybrid (the chip)"
+          python3 tools/qa/cov_report.py coverage_all.md arts/cov-[23]_*/coverage.dat --json coverage_all.json --title "all three builds"
+          python3 tools/qa/cov_report.py coverage_hybrid.md arts/cov-3_1-*/coverage.dat --json coverage_hybrid.json --title "the hybrid (the chip), cocotb suite"
+          if [ -f arts/cov-fuzz/coverage.dat ]; then
+            python3 tools/qa/cov_report.py coverage_hybrid_fuzz.md arts/cov-3_1-*/coverage.dat arts/cov-fuzz/coverage.dat \
+              --json coverage_hybrid_fuzz.json --title "the hybrid (the chip), cocotb suite and fuzz farm"
+            python3 tools/qa/cov_report.py coverage_fuzz.md arts/cov-fuzz/coverage.dat --json coverage_fuzz.json --title "the hybrid, fuzz farm alone"
+          fi
           { echo '## tests'; for d in arts/cov-*; do echo "### $d"; grep -E "TESTS=|FAIL " $d/make.log || echo "(no summary)"; done; echo; head -40 coverage_all.md; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:

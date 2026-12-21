@@ -84,6 +84,19 @@ byte 255 of a tile read other than IMEM_DATA, which the replay of both
 H2 reproducers shows hides exactly the deviation (582 masked cycles per
 264-byte read; the unpatched replay still exits 1).
 
+### Q-006 (2026-12-21) Coverage: the suite, then the fuzz farm's generator on a coverage build
+
+Coverage is measured by running the existing cocotb suite under
+Verilator with line and toggle coverage (`qa_coverage`), in the three
+builds `check_all.sh` runs, and, in a job after it, the farm's generator
+on a coverage build of the hybrid (same Verilator 5.055 from OSS CAD
+Suite: Verilator 5.052 here numbers its points differently, so points
+from two versions would not merge). The suite alone leaves tiles 1 and
+2 (keyer-s0's tile) mostly unvisited; the farm is what drives them.
+Rejected: Icarus (no coverage); coverage from the cocotb lockstep alone
+(the farm reaches more). The four-job limit is read as the farm's;
+`qa_coverage` runs at most three jobs, by hand and rarely (Questions 4).
+
 ## Worklog
 
 ### 2026-12-21
@@ -115,4 +128,9 @@ H2 reproducers shows hides exactly the deviation (582 masked cycles per
 - NUMBERS.md drafted by a subagent from s3b 00a4941 and fw bd02148: 204
   rows, 32 stale, 12 needing a cloud run, 18 without a reproducer, nine
   disagreements between files.
+- Coverage: `qa_coverage` 50903812089 green; suite on the hybrid line
+  82.1%, toggle 80.2%; tile 0 has 5 points open (BFNE taken, four
+  `default` arms); keyer-s0's modules 15 to 74% (the suite barely
+  drives tiles 1 and 2). The fuzz harness gains a coverage build
+  (`QA_COV_DIR`), and `qa_coverage` a fuzz job (Q-006).
 

@@ -12,7 +12,7 @@ Candidate: s3b at 00a4941 (stage 3b, 10BASE-T rx); qa cut from it 2026-12-21
 Freeze:    2026-12-27 (this brief); bugs reported by 2026-12-25 23:59 UTC are fixed
 Fuzz farm: qa_fuzz workflow, 4 shards (3 RTL, 1 gate-level netlist); running total below
 Red team:  2 attempts (S2, H2 found); attempt 3 (crossbar ownership) running
-Coverage:  qa_coverage run 50903812089 in the cloud (Verilator line, branch, toggle)
+Coverage:  suite only: hybrid line 82.1%, toggle 80.2%; tile 0 has 5 points open; fuzz-on-coverage job next
 NUMBERS:   drafted (docs/NUMBERS.md): 204 rows, 32 stale, 9 disagreements; cloud reproducers next
 Open bugs: hardware 4 (H1 low, H2 low, S1 spec, S2 spec), firmware 0
 ```
@@ -86,6 +86,11 @@ Each has the default this session proceeds on.
    for about four hours. Default: the head commit of every push of `qa`
    carries `[skip ci]`, so a push starts nothing; QA's own workflows are
    dispatched by hand.
+4. **Job limit.** The brief gives the fuzz farm at most four jobs at a
+   time. Default: that limit is the farm's (`qa_fuzz`: four shards, one
+   run at a time); `qa_coverage`, dispatched by hand a few times before
+   the freeze, runs at most three more. Say if QA as a whole should stay
+   at four; then coverage runs only between fuzz runs.
 
 ## Red team
 
@@ -99,4 +104,60 @@ A finding counts only with a test that fails on the current tree.
 
 ## Coverage
 
-Not started.
+Run `qa_coverage` 50903812089 (2026-12-21, qa at the s3b 00a4941 tree):
+the whole cocotb suite (`test/Makefile`'s 19 modules, 102 tests: none failed; 1 skipped in the hybrid and NCORES = 3, 3 in NCORES = 2)
+under Verilator 5.055 with `--coverage-line --coverage-toggle`,
+in the three builds `check_all.sh` runs (NCORES = 2; NCORES = 3; the
+hybrid). Only the chip's own instances are counted (no frozen-tile or
+lineage copy beside the top). Full lists, with every uncovered line's
+source text and every signal with an untoggled bit:
+`test/qa/coverage/coverage_hybrid.md`, `coverage_all.md`.
+
+Branches: Verilator 5.055 counts each arm of an `if`, `else` and `case`
+as its own line point (the lists label them `if`, `elsif`, `case`), so
+the line column is the branch coverage too; it writes no separate branch
+points.
+
+| Module | Line, hybrid | Toggle, hybrid | Line, all three builds | Toggle, all three builds | Uncovered lines (hybrid) |
+|---|---|---|---|---|---|
+| keyer_capture | 77/77 (100.0%) | 1080/1134 (95.2%) | 77/77 (100.0%) | 1080/1134 (95.2%) |  |
+| keyer_core | 199/203 (98.0%) | 2740/3022 (90.7%) | 199/203 (98.0%) | 2762/3022 (91.4%) | 4 |
+| keyer_fifo | 10/10 (100.0%) | 336/336 (100.0%) | 10/10 (100.0%) | 336/336 (100.0%) |  |
+| keyer_front | 70/70 (100.0%) | 958/960 (99.8%) | 70/70 (100.0%) | 958/960 (99.8%) |  |
+| keyer_host | 128/128 (100.0%) | 949/968 (98.0%) | 128/128 (100.0%) | 951/968 (98.2%) |  |
+| keyer_imem | - | 86/86 (100.0%) | - | 86/86 (100.0%) |  |
+| keyer_pins | 37/38 (97.4%) | 620/660 (93.9%) | 37/38 (97.4%) | 620/660 (93.9%) | 1 |
+| keyer_s0_capture | 31/63 (49.2%) | 240/1064 (22.6%) | 31/63 (49.2%) | 240/1064 (22.6%) | 32 |
+| keyer_s0_core | 150/203 (73.9%) | 2439/2988 (81.6%) | 150/203 (73.9%) | 2439/2988 (81.6%) | 53 |
+| keyer_s0_fifo | 10/10 (100.0%) | 150/336 (44.6%) | 10/10 (100.0%) | 150/336 (44.6%) |  |
+| keyer_s0_host | 83/121 (68.6%) | 738/974 (75.8%) | 83/121 (68.6%) | 738/974 (75.8%) | 38 |
+| keyer_s0_imem | - | 84/84 (100.0%) | - | 84/84 (100.0%) |  |
+| keyer_s0_pins | 28/38 (73.7%) | 478/656 (72.9%) | 28/38 (73.7%) | 478/656 (72.9%) | 10 |
+| keyer_s0_ser | 12/78 (15.4%) | 321/1286 (25.0%) | 12/78 (15.4%) | 321/1286 (25.0%) | 66 |
+| keyer_s0_tile | 3/3 (100.0%) | 810/1246 (65.0%) | 3/3 (100.0%) | 810/1246 (65.0%) |  |
+| keyer_ser | 94/94 (100.0%) | 1193/1380 (86.4%) | 94/94 (100.0%) | 1199/1380 (86.9%) |  |
+| keyer_tile | 3/3 (100.0%) | 1218/1292 (94.3%) | 3/3 (100.0%) | 1226/1292 (94.9%) |  |
+| keyer_xbar | 3/3 (100.0%) | 1458/1494 (97.6%) | 3/3 (100.0%) | 1472/1494 (98.5%) |  |
+| tt_um_ahan17x_keyer | - | 669/680 (98.4%) | - | 669/680 (98.4%) |  |
+| **all** | 938/1142 (82.1%) | 16567/20646 (80.2%) | 938/1142 (82.1%) | 16619/20646 (80.5%) | 204 |
+
+Reading it:
+
+- **Tile 0 (`keyer_*`, 512 words) is nearly closed:** 5 uncovered points.
+  `keyer_core.v:408` (`BFNE` taken: the arm of condition FNE never ran
+  in the suite) needs a test. `keyer_core.v:410, 482, 512` and
+  `keyer_pins.v:159` are `default: ;` arms of `case` statements; whether
+  each is unreachable (every value of the selector listed) is to be shown
+  with a formal cover that fails.
+- **Tiles 1 and 2 (`keyer_s0_*`, 256 words) are barely touched by the
+  suite** (line 15 to 74%): it tests the hybrid's tiles 1 and 2 only
+  through the IDs and a few lockstep cases, because they are keyer-s0's
+  tile, proved equivalent to it (SEMANTICS 19, `formal/legacy_s0/`). The
+  fuzz farm drives them fully (random programs, the serializer, capture
+  and replay on every tile). Next: `qa_coverage` gains a job that runs the
+  farm's generator on a coverage build of the hybrid (the same Verilator,
+  so the points merge); the remaining uncovered points then get a test or
+  a failing formal cover each.
+
+Per uncovered point (hybrid): to be filled from the run with the fuzz
+job.
