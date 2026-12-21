@@ -14,16 +14,18 @@ master:   green at 3a1452f; keyer-s3's gds 50024157234 and confirmation
 3b:       s3b (00a4941 + docs). Layout part of the merge rule MET: gds
           50219179772, magic 50564369002, pdn_check 50564372178 (AREA).
           Fixed: pdn_check (BUGS 129), mutation baseline (130), check
-          counts (131). WAITING: check 50898529397, mutation 50898517842
-          (keyer_ser/capture/tile), pdn_check push 50898529720
-3a:       s3a LOCAL (64ef9b2 = s3b merged in). Formal on the merge running
-          locally. After keyer-s4: one evidence gds (D-094 2); fails -> drop
-3c:       dropped (D-094 2)
-Die art:  only if Ahan's image is in the project folder by 12-23 (none yet)
+          counts (131); pdn_check 50898529720 green. WAITING: check
+          50898529397, mutation 50898517842 (keyer_ser/capture/tile)
+3a:       s3a LOCAL (64ef9b2 = s3b merged in). Formal on it passes (crc,
+          lineage_s1, ser 12/12). After keyer-s4: one evidence gds (D-094 2); fails -> drop
+3c/art:   3c dropped (D-094 2); die art only if the image is in the folder by 12-23
 Freeze:   RTL 2026-12-27 (D-094 4); then full mutation campaign; then the
           repo move (standing instructions; D-094 5)
-Subagents: two at a time (D-095 1). QA bugs (origin/qa docs/QA.md):
-          none yet (no qa branch on 12-21 21:15 UTC)
+Subagents: two (D-095 1): golden-model on qafix-model (H1); day-one kit
+QA bugs:  (read 12-21 21:45 UTC) H1 IRQEN at e+3: spec moved, model in
+          progress (D-096, qafix); S1 empty-outbox byte: fixed, spec
+          (unspecified always); S2 16.4 wording: fixed, spec. None open
+          in src/. qafix merges after keyer-s4
 Blockers: none.  Flag here any passing gds job over 4.5 h
 ```
 
@@ -172,6 +174,30 @@ Later entries win where they differ.
   repo and out of anything public. Commits carry no AI attribution.
 
 ## Questions for Ahan
+
+4. **The repo move (D-094 5, D-095 4a): approve the milestone list and
+   nine questions.** Prepared and dry-run on the local branch `repomove`
+   (not pushed; worktree `.claude/worktrees/agent-a94c8f74d602e01fd`,
+   files in `scripts/repo_move/`): `MILESTONES.md` (44 old commits plus
+   keyer-s4, the freeze and the tidied final tree; real dates, one-line
+   messages), `QUESTIONS.md` (Q1 to Q9 with defaults), `README.md` (the
+   runbook), `tidy.py`, `build_history.py`, `gate_a.sh` to `gate_d.py`.
+   Dry run: 45 commits, no process file in any, tags' `src/` identical to
+   the old tags, gate (a) passes; gate (d) finds 77 old commit hashes and
+   105 old run ids in the docs (the rewrite rule is Q2); no song, MIDI,
+   audio or token in any commit. **Defaults taken:** Q1 `rtl-freeze` goes
+   to the 12-27 freeze, the 12-11 one becomes `freeze-2026-12-11`; Q2
+   milestone hashes rewritten to the new ones, others to dates, the final
+   evidence runs replaced by the new repo's, older run ids to "run of
+   <date>"; Q3 QA_LOG is a process file, QA.md and NUMBERS.md go to
+   docs/verification; Q4 `docs/review-of-tt_um_loom.md` dropped from every
+   commit, commit email unchanged; Q7 the docs grouping as proposed; Q8 the
+   individual pre-registration commits are lost in the rebuilt history and
+   faults.md / heldout.md say so; Q9 the old repo is renamed `keyer-dev`
+   before the public `keyer` is created. DECISIONS, BUGS and FACTS keep
+   every entry (code cites 74 decisions, 62 bugs, 125 facts); "trimmed"
+   means process-only DECISIONS entries cut to one line. Pre-move fixes P1
+   to P6 (scripts only) are listed in the runbook.
 
 (Each with the default taken; sessions proceed on the default. Questions 1
 and 2 of session 11 were answered on 2026-12-18 at their defaults: D-091.)
