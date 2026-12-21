@@ -147,10 +147,16 @@ Reading it:
 
 - **Tile 0 (`keyer_*`, 512 words) is nearly closed:** 5 uncovered points.
   `keyer_core.v:408` (`BFNE` taken: the arm of condition FNE never ran
-  in the suite) needs a test. `keyer_core.v:410, 482, 512` and
-  `keyer_pins.v:159` are `default: ;` arms of `case` statements; whether
-  each is unreachable (every value of the selector listed) is to be shown
-  with a formal cover that fails.
+  in the suite) needs a test. Two `default: ;` arms are unreachable,
+  shown by formal covers that fail (`test/qa/formal/run_defaults.sh`,
+  `defaults.sby`: the core with every input and its initial state free,
+  so a cover unreached at step 0 is unreached in every reachable state;
+  a control cover of pin op 6 is reached): `keyer_pins.v:159` (the core
+  never sends pin op 7) and `keyer_core.v:410` (the eight BCC conditions
+  name all eight values of `ir[11:9]`). `keyer_core.v:482` (a SER
+  function 6 to 15) and `:512` (a major-F function 12 to 15) are
+  reachable: undefined encodings, which the spec says have no effect;
+  they need tests (the fuzz farm's raw words should reach them).
 - **Tiles 1 and 2 (`keyer_s0_*`, 256 words) are barely touched by the
   suite** (line 15 to 74%): it tests the hybrid's tiles 1 and 2 only
   through the IDs and a few lockstep cases, because they are keyer-s0's

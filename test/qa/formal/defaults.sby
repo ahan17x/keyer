@@ -1,0 +1,26 @@
+# QA: covers of unreachable `default` arms (defaults_props.sv), one task
+# per cover. Every task must FAIL (cover not reached); run_defaults.sh
+# runs them and checks that.
+[tasks]
+control
+pinop7
+bcc_default
+
+[options]
+mode cover
+depth 8
+
+[engines]
+smtbmc z3
+
+[script]
+read -sv -DSYNTHESIS -I. keyer_core.v
+control: read -formal -DQA_CONTROL -I. defaults_props.sv
+pinop7: read -formal -DQA_PINOP7 -I. defaults_props.sv
+bcc_default: read -formal -DQA_BCC_DEFAULT -I. defaults_props.sv
+prep -top defaults_props
+
+[files]
+../../../src/keyer_core.v
+../../../src/keyer_isa.vh
+defaults_props.sv
