@@ -287,6 +287,13 @@ def test_static_bound_covers_what_the_model_executes(name, symbols, feed):
 # and the timing check is skipped with the reason (D-063).
 CANNOT = {("eth_10bt_tx.s", 50_000_000): "10BASE-T needs a 50 ns half-bit: 2.5 cycles at 50 MHz"}
 
+# Programs with a WAITD that is late by design at every clock, with a waiver
+# that says so; nothing else in them may be late.
+LATE_BY_DESIGN = {
+    "can.s": "the error record's pad runs inside the error flag and may lengthen it: "
+             "docs/outside_cores.md B14, FACTS_PROTOCOLS OC11, test_fw_can's longest pad",
+}
+
 
 @pytest.mark.parametrize("clk", [None, 50_000_000, 60_000_000])
 @pytest.mark.parametrize("path", sorted(glob.glob(os.path.join(FW, "*.s"))))
@@ -299,6 +306,9 @@ def test_firmware_has_no_timing_fault(path, clk, capsys):
         pytest.skip(reason)
     assert keyerasm.main(argv) == 0, capsys.readouterr().out
     out = capsys.readouterr().out
+    if os.path.basename(path) in LATE_BY_DESIGN:
+        assert out.count("LATE (waived)") == 1, out
+        out = out.replace("LATE (waived)", "")
     assert "LATE" not in out and "UNBOUNDED" not in out and "LIMIT" not in out
 
 

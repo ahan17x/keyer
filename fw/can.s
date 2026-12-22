@@ -203,28 +203,36 @@ t_idle: setd  CAN_PS2           ; to the end of the intermission, catching a SOF
 e_next: waitd CAN_SP
 ; Entered between a sample point and the end of the bit that showed the
 ; error; the active error flag (six dominant bits) starts with the next bit
-; (FACTS O26). Then the bus must be recessive for 11 bits.
+; (FACTS O26). Then the bus must be recessive for 11 bits, counted from
+; the flag's end. The record is padded and flushed while the flag is on the
+; bus, and the deadlines of the six WAITDs absorb that time, so the count
+; starts where the flag ends. (Padded after the flag, the count started 2.7
+; bits late and missed the other node's retransmission: docs/outside_cores.md,
+; B14.) A pad longer than the flag lengthens it instead; every node still
+; counts from the same recessive edge. The pad calls p_rec past its SOF
+; test, to keep the longest flag (an error just after DLC = 8 is seen)
+; within the 13 dominant bits a node tolerates after starting its own.
 err:    waitd CAN_PS2
         clr   CAN               ; the flag
         cmpi  r6, RX
-        beq   e_flag
+        beq   e_rec
         set   REW               ; a transmitter: rewind for the retry
         call  adv
-e_flag: ldi   r7, 6
-e_six:  waitd CAN_BIT
-        djnz  r7, e_six
-        set   CAN
-        cmpi  r4, 0
-        beq   e_int             ; nothing recorded, or the record is complete
+e_rec:  cmpi  r4, 0
+        beq   e_flag            ; nothing recorded, or the record is complete
         cmpi  r4, 19
         bcs   e_pad
         cmp   r4, r5
         beq   e_fl
 e_pad:  ldi   r7, 0             ; pad the record with 0 bits to its full length
-        call  p_rec
-        bne   e_pad
+        call  p_r1
+        bne   e_pad             ; bound 97 (to r5 <= 34 + 64 = 98, from r4 >= 1)
 e_fl:   ori   r1, 1             ; the error mark
         call  flush
+e_flag: ldi   r7, 6
+e_six:  waitd CAN_BIT           ; timing: late by design when the pad outlasts the flag: longest 10.4 bits at 60 MHz, 12.5 at 50 (test_fw_can), under the 6 + 7 a node tolerates (FACTS_PROTOCOLS OC11)
+        djnz  r7, e_six
+        set   CAN
 e_int:  call  init
         ldi   r7, 11
         bra   e_sp
@@ -286,7 +294,7 @@ proc:   mov   r3, r2
         xori  r1, 0x32
 p_rec:  cmpi  r4, 0
         beq   p_inc             ; SOF is not recorded
-        shl   r7
+p_r1:   shl   r7                ; (entered here by the error pad, r4 >= 1)
         rcl   r0
         bcc   p_h
         mov   r7, r0            ; r0[8:1] is the previous eight bits
