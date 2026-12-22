@@ -779,6 +779,76 @@ partial SPI word, 10BASE-T: FACTS M43); and the electrical layer. The
 VCD's time is the cycle count times the meant period, so a wrong clock
 assumption in a test would be carried into the recording.
 
+## QA findings and how each was resolved
+
+A QA session (DECISIONS D-095, branch `qa`, `docs/QA.md` there) worked
+against the hardware candidate (s3b 00a4941) with a fuzz farm that runs
+the RTL of the three-tile chip against the model on every pad, a red team
+of fresh subagents given only SEMANTICS, isa.md and the RTL (a finding
+counts only with a test that fails on the tree), line and toggle coverage,
+and a fuzz of the static timing check. QA's severities: **high** the chip
+misbehaves in documented use; **medium** in a use the spec allows but no
+shipped firmware or host tool makes; **low** the RTL and the spec disagree
+where no documented use can tell; **spec** the spec contradicts itself or
+is silent. None was high.
+
+The rule for each resolution (Ahan, DECISIONS D-100 3): change the RTL when
+the chip does something a user of the documented chip would call wrong;
+change the spec when it was silent, contradicted itself, or the difference
+cannot be seen by firmware or a host. One finding went to the RTL; the
+other twelve were settled in the spec, as the RTL already behaved, in both
+tile kinds (the 256-word tiles must stay keyer-s0's tile, D-085, so an RTL
+change there needs its own proof and hardening run).
+
+| # | Severity | What it was | How it was found | Resolution | Why |
+|---|---|---|---|---|---|
+| H1 | low | A write of IRQEN took effect at the end of e + 3; SEMANTICS 10.2 put every write at e + 4, so `uo[1]` rose one cycle before the spec said. | QA's fuzz farm (smoke run, seed 1); replay `test/qa/repro/h1_irqen_e3.json`. The cocotb lockstep could not see it: since BUGS 100 it copies the RTL's `irq_en` into the model every cycle. | Spec: SEMANTICS 0.12.1, 10.2 and 10.3 say IRQEN is registered at e + 3 (D-096, BUGS 132); the model moved. | A host sees only the IRQ line one cycle sooner, which no documented use can tell; both tile kinds do it, and keyer-s0's tile is hardened with it. |
+| H2 | low | Reads longer than 255 data bytes left 10.4's repeating pattern: the byte index saturates, so ID, PINS and the others return one byte for ever. | Red team 2 (`test_redteam_02_long_read_pattern`); replays `h2_long_read*.json`. | Spec: SEMANTICS 0.12.2, 10.4 states the saturation (D-097, BUGS 135); the model follows. | No shipped tool or firmware reads that long, and 10.4 already told firmware not to rely on the pattern; both tile kinds saturate. |
+| H2a | low | 0.12.2's fix for H2 was one byte off: the interface's count includes the command byte, so the data index stops at 254, not 255 (ID data byte 255 reads 0x4B, not 0x04), and 10.4 contradicted its own PINS row. | QA, checking D-097 on `qafix` (red team 2's test still failed; the same replays). | Spec: SEMANTICS 0.12.4, 10.4 says 254 (D-100 2, BUGS 152); the model follows. | The spec contradicted itself and the RTL; as H2. |
+| H3 | medium | A host PC write landing in the cycle the other thread commits `START` was half applied: the started thread ran the word at its old PC once, then continued from the new PC + 1, so the word at the new PC never ran, with no status. | Red team 5 (`test_redteam_05_pc_write_races_start`, which first checks that START and the write land in the same cycle); replay `h3_pc_start_race.json`. | First settled in the spec as a default (0.12.2, D-097 2, BUGS 136), then reversed by Ahan: **fixed in the RTL** (D-100 1, BUGS 154). Both cores (`keyer_core.v`, `keyer_s0_core.v`) fetch at the PC as it stands after a host PC write applied in that cycle (one 2:1 mux per address bit), so all three tiles behave alike; SEMANTICS 0.14 sections 9 and 10.3 state the original rule again, 17 gains constraint 8 and 19 says the 256-word tile is keyer-s0's with this one fix, its equivalence to the tag under one stated assumption. Checks on branch `h3-rtl`: `test/test_h3.py` (the race on tile 0, both PC bytes, and on a 256-word tile, with the write one cycle earlier and later; fails on the unfixed RTL), core property F1 (`run_core_pdr.sh`), `formal/legacy_s0/fix.sh` and lineage assumption A10, each failing without the fix or the assumption. The evidence runs (`gds`, `check`, mutation on the changed modules, `pdn_check`, gate level) are pending; it is the last RTL change before the freeze. | The chip ran an instruction the host did not ask for and skipped the one it did, silently: a user of the documented chip would call that wrong. |
+| S1 | spec | Which byte a host read of an empty outbox returns: section 8 said "the stale head", unspecified only before the first push; the RTL returns the FIFO slot at the read pointer, the model the last byte popped. | QA, setting up the farm's masks; replay `q004_stale_head.json`. | Spec: SEMANTICS 0.12.1, sections 8 and 10.4: an unspecified byte, always (D-096, BUGS 133); the farm masks it. | The spec was ambiguous; no firmware or host tool reads past LEVELS, and defining the byte would tie the spec to one FIFO implementation. |
+| S2 | spec | 16.4 promised the frozen design's pads while the host never addresses 0x70 to 0x73, but PASS (0x74) and LOOP (0x75) change the pads without that; section 1 still gave `IMEM[a]` for a in 0..255. | Red team 1 (`test_redteam_01`: after one PASS write `uio_oe`/`uio_out` are 01/01 where the frozen tile drives 00/00). | Spec: SEMANTICS 0.12.1, 16.4 names 0x70 to 0x75 and points at 18.4's exact condition; section 1 says 0..511 (D-096, BUGS 134). | The spec contradicted itself (16.4 against 18); the chip does what 18 says. |
+| S3 | spec | 16.1 contradicted itself on pin 10: a tile that is not selected reads CS_n as 1 (first bullet, and the RTL), not the pad (second bullet). | Red team 3 (`test_redteam_03_unselected_tile_reads_cs_pad`). | Spec: SEMANTICS 0.12.2, 16.1's second bullet excepts pin 10; a tile that needs the pad can PASS it to a `uo` pin and LOOP it back (D-097, BUGS 137). | A contradiction; the chip follows the first bullet. |
+| S4 | spec | An IMEM_DATA word is read from memory once, at e + 4 of the command byte or of the previous word's high byte, and both its bytes come from that read; 10.2 said each byte is sampled separately. | Red team 4 (`test_redteam_04_imem_read_samples_early`: a capture writing the word inside its read window). | Spec: SEMANTICS 0.12.2, 10.4 (D-097, BUGS 138); the model follows. | 10.2's per-byte rule was written for the other registers; the chip never returns a torn word, which is the better behaviour, and only a host reading a word the capture engine writes at that moment can tell. |
+| S5 | spec | A one-byte CAP_CFG write is ignored: the register is written when byte 1 completes, which the spec did not say. | Red team 4 (`test_redteam_04_cap_cfg_one_byte`). | Spec: SEMANTICS 0.12.2, 10.3 (D-097, BUGS 139); the 512-word model then had to stop writing byte by byte (BUGS 145). | The spec was silent; the host driver always sends both bytes. |
+| S6 | spec | Bit 3 of the CAP_CFG and REP_CFG group bytes is not stored and reads 0, where 10.4 and 14 said "as written". | Red team 7 (`test_redteam_07_cfg_readback_bit3`). | Spec: SEMANTICS 0.12.3, 10.4 (D-098, BUGS 146). | The bit has no meaning; only a tool that checks its writes by reading back and sets that bit would see it. |
+| S7 | spec | Section 9 said a thread started by `START` runs "the very next cycle"; 2.1 says two cycles later when an engine used that cycle's fetch, and the RTL follows 2.1 (16.2's synchronised start had the same gap). | Red team 9 (`test_redteam_09_start_next_cycle`). | Spec: SEMANTICS 0.12.3, sections 9 and 16.2 point at 2.1 (D-098, BUGS 147). | A contradiction; 2.1 already stated the rule. |
+| S8 | spec | 14.2 said ARM clears `cap_done`; 14.4 said an ARM with `cap_len = 0` is "done at once", which the RTL does, so after a finished capture such an ARM leaves `cap_done` and its IRQ at 1. | Red team 9 (`test_redteam_09_arm_len0_clears_done`). | Spec: SEMANTICS 0.12.3, 14.2 and 14.4: ARM with length 0 gives `cap_armed` 0, `cap_done` 1 (D-098, BUGS 148). | A contradiction; the RTL follows one of the two sentences. |
+| S9 | spec | 10.3 said "further bytes ignored" for some registers only and was silent for PINMODE, IRQEN, FIFOCLR, CR_CTRL, CAP_CFG, CAP_BUF, REP_CFG and REP_BUF. | QA's coverage (two lines of `keyer_s0_host.v` never reached); the farm now sends extra bytes on 4% of writes. | Spec: SEMANTICS 0.12.4, one sentence under 10.3's table (D-100 2, BUGS 153). | The spec was silent; both hosts and the model ignore the bytes. |
+
+QA's check of the spec answers of D-096 to D-099 (`qa` with `qafix`
+merged, 2026-12-22): each red-team test rewritten to the new text passes on
+the RTL (16 of 16), and the H1 replay shows no divergence against the new
+model; red team 2's test still failed, which is H2a. For H3, QA's test
+and replay go back to the original rule: they are to fail on the unfixed
+RTL and pass on the fix (D-100 1). While following these answers the golden model's own
+subagent found three faults in the model (BUGS 145, 149, 150) and one more
+place where the spec was loose (Q51, D-099: the IMEM_DATA write condition
+is tested in the cycle the high byte completes). QA's two findings in the
+static timing check (T1, a computed jump followed only to its loaded
+labels; T2, a label fallen into not analysed as an entry) are open for the
+tool's owner; with either fixed no shipped program's verdict changes.
+
+**Wording notes** (Ahan, 2026-12-22: not bugs; the chip and the model
+agree, the text is loose; no failing test is possible). From red team 6
+(the serializer) and red team 9 (SEMANTICS and isa.md read end to end).
+None is applied to SEMANTICS 0.14 or isa.md yet (outside this docs pass);
+where the datasheet or this file said the same thing, the last column says
+so.
+
+| # | Note | Here |
+|---|---|---|
+| 1 | 15.2 says a committing `SERCFG` overrides every engine update of 15.3 to 15.6 and does not name 15.8's MISO capture, so "an instruction and the engine never write different values to one register in one cycle" is false when `SERCFG` meets `rx_pipe`; the RTL lets `SERCFG` win (QA's sweep: 1,080 runs, model and RTL agree). | |
+| 2 | 15.8: "the last bit's capture with cpha = 1 falls at rule 4's tick" holds for the pad sample only; the capture lands two cycles later, when the transmitter is idle. | |
+| 3 | A replay-fed SPI frame: `SERWT` right after `CAPC` START completes before the frame is out; the recipe needs RDS bit 8 clear first, which 15.8 does not say. | |
+| 4 | Section 4 cites "sections 7.4 and 8.3"; there is no 8.3. | |
+| 5 | isa.md 1: "Every blocking instruction has a timeout form", but `WAITD`, `DELAY`, `SERI` and `SERIC` have none. | info.md and SUBMISSION.md now say "every pin, FIFO and serializer wait" and that `WAITD` and `DELAY` end by themselves. |
+| 6 | isa.md's list of blocking instructions omits the serializer waits. | info.md lists the serializer's timeout forms. |
+| 7 | isa.md's pin table says pins 16-23 read the "driven value"; SEMANTICS 5.2 says 16 and 17 read 0 (the RTL reads 0). | info.md's pin table says firmware reads 0 on `uo[0]`, `uo[1]`. |
+| 8 | 16.1 "`ui[3..7]` reach every tile unchanged" and 16.3's input property predate LOOP (18.3 and 18.4 supersede them). | info.md's pin table names LOOP on `ui[3..7]`. |
+| 9 | 7.6 calls a soft reset a stop, where 3.2 leaves `running` unchanged. | |
+| 10 | isa.md 5a gives the pair `uio[2k]`, `uio[2k+1]` for Manchester receive; 15.9 a says pin 11 + k (tile 0). | info.md says tile 0 receives on `ui[3 + k]`. |
+
 ## What no layer covers yet
 
 - Real devices: no firmware has run against hardware and no hardware
@@ -791,6 +861,10 @@ assumption in a test would be carried into the recording.
 - The lockstep comparison trusts the mirroring of host effects; a fault in
   the harness that mirrored a wrong effect into the model consistently
   would hide the corresponding RTL fault.
+- The H3 fix (D-100) has its tests and proofs on branch `h3-rtl`; its
+  evidence runs (`gds`, `check`, mutation, `pdn_check`, gate level) are
+  pending, and the hardening figures above are those of the candidate
+  before it (run 50219179772).
 - Static timing is the flow's, at three process corners; since D-071
   setup at all three corners at 60 MHz, and no max slew or max cap
   violation, are part of the merge rule, but no on-chip clock or pad
