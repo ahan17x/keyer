@@ -56,32 +56,50 @@ DEF_10_can_oc          = -DCAN_WISHBONE_IF
 # compiled as Verilog-2005 (the last -g wins over cocotb's -g2012).
 GEN_10_can_oc          = -g2005
 
+# Part B (docs/outside_cores.md section 2, Keyer's recovery): one top and
+# one test module per pair, B_<pair> (partb.py and README.md); the core's
+# files, include paths and defines are the Part A pair's. Pair 5's B11 runs
+# with SCK at clk / 100 (HALF 50, its own build: nandland's half period is a
+# parameter), the others at Part A's rates.
+PAIRS_B = B_1_i2cm_af B_2_i2cs_af B_3_i2cm_oc B_4_i2cs_fielding B_5_spim_nandland \
+          B_5_spim_nandland_b11 B_6b_spis_nandland_ser B_7_spim_oc B_8_uart_af B_9_uart_16550 B_10_can_oc
+$(foreach p,$(PAIRS),$(eval CORE_B_$(p) = $(CORE_$(p)))$(eval INC_B_$(p) = $(INC_$(p)))$(eval DEF_B_$(p) = $(DEF_$(p)))$(eval GEN_B_$(p) = $(GEN_$(p))))
+CORE_B_5_spim_nandland_b11 = $(CORE_5_spim_nandland)
+DEF_B_5_spim_nandland_b11  = -DHALF=50
+TOP_B_5_spim_nandland_b11  = top_B_5_spim_nandland
+
 PAIR_ID := $(word 1,$(subst _, ,$(PAIR)))
 # The core first: Keyer's files and the tops set `default_nettype none,
 # which would carry into a core that relies on implicit nets (i2c_slave.v
 # declares its edge wires by assign).
-VERILOG_SOURCES = $(CORE_$(PAIR)) $(KEYER_SOURCES) $(HARNESS_$(PAIR)) $(PWD)/top_$(PAIR).v
+TOP = $(or $(TOP_$(PAIR)),top_$(PAIR))
+VERILOG_SOURCES = $(CORE_$(PAIR)) $(KEYER_SOURCES) $(HARNESS_$(PAIR)) $(PWD)/$(TOP).v
 COMPILE_ARGS += $(INC_$(PAIR)) $(DEF_$(PAIR)) $(GEN_$(PAIR))
 SIM_BUILD = sim_build/$(PAIR)
-TOPLEVEL = top_$(PAIR)
-COCOTB_TOPLEVEL = top_$(PAIR)
+TOPLEVEL = $(TOP)
+COCOTB_TOPLEVEL = $(TOP)
 COCOTB_TEST_MODULES = test_$(PAIR)
 COCOTB_RESULTS_FILE = results_$(PAIR).xml
 
 
 .DEFAULT_GOAL := sim
-.PHONY: all list
+.PHONY: all list partb
 all:
 	@fail=; for p in $(PAIRS); do $(MAKE) --no-print-directory PAIR=$$p || fail="$$fail $$p"; done; \
 	if [ -n "$$fail" ]; then echo "outside cores: failed:$$fail"; exit 1; else echo "outside cores: every pair passed"; fi
 
+partb:
+	@fail=; for p in $(PAIRS_B); do $(MAKE) --no-print-directory PAIR=$$p || fail="$$fail $$p"; done; \
+	if [ -n "$$fail" ]; then echo "outside cores Part B: failed:$$fail"; exit 1; else echo "outside cores Part B: every row passed"; fi
+
 list:
-	@echo $(PAIRS)
+	@echo Part A: $(PAIRS)
+	@echo Part B: $(PAIRS_B)
 
 # `make all` runs one make per pair from a plain environment: cocotb's
 # makefiles are read (and the virtualenv put on PATH) only in those, so a
 # pair run by `make all` is the same as one run by hand.
-ifeq ($(filter all list,$(MAKECMDGOALS)),)
+ifeq ($(filter all list partb,$(MAKECMDGOALS)),)
 export PYTHONPATH := $(PWD)/../../tools:$(PWD)/..:$(PWD):$(PYTHONPATH)
 ifneq ($(wildcard $(PWD)/../../.venv/bin),)
 export PATH := $(PWD)/../../.venv/bin:$(PATH)

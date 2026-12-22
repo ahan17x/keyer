@@ -1,4 +1,4 @@
-# Outside cores, Part A (docs/outside_cores.md)
+# Outside cores, Parts A and B (docs/outside_cores.md)
 
 Keyer's three-tile RTL (`tt_um_ahan17x_keyer`, NCORES 3, MEM512 1 as in
 `src/config.json`) and one outside core in one Verilog top per pair, both
@@ -42,6 +42,69 @@ make PAIR=8_uart_af                    # one pair
 run writes `results_<pair>.xml` (cocotb) and `results/<pair>.json` (the
 directions and transfers that passed, the error if any, notes, simulated and
 wall time).
+
+## Part B: Keyer's recovery (docs/outside_cores.md section 2, table B1 to B15)
+
+```sh
+make partb                             # every Part B pair, one after the other
+make PAIR=B_8_uart_af                  # one pair (make list: the names)
+make PAIR=B_2_i2cs_af COCOTB_TEST_FILTER=test_B7     # one row
+```
+
+One top (`top_B_<pair>.v`) and one test module (`test_B_<pair>.py`) per
+pair, one cocotb test per row, each row from a reset of Keyer and the core.
+The core's line under test enters Keyer on ui7; the crossbar passes it
+(PASS, tile 1's XOR) to uio4, which no pair's firmware uses, and the top
+wires the uio4 pad to the Keyer pin the firmware reads (for an open-drain
+line, the uio4 pad is the core's contribution to the wired-AND). Tile 1
+runs `fw/fault_at.s` with SRC = a reference pin whose first change starts
+the transfer. A row: (1) the clean run of the transfer, tile 1 acting with
+the XOR clear (it measures `fault_at.s`'s overheads and the transfer's
+edges); (2) the same transfer again with tile 1 asked for the chosen flip,
+XOR still clear (the overheads move a few cycles with the delay asked for,
+so this run gives the exact correction); (3) the same transfer with the
+XOR set: the fault, which must land within one cycle (faults.md rule 7) on
+a transfer that ran as the clean one up to the flip (each edge of the line
+within one cycle: the OpenCores I2C master moves by one against SCL between
+runs; within 10 cycles for B15, see below); (4) the next clean transfer,
+checked as in Part A. `PARTB_DRY=1 make ...` runs a control: everything
+the same but the XOR bit left clear.
+Results: `results/<pair>_<row>.json` (the fault's cycles, what Keyer and
+the core reported, hang, the next transfer, the verdict).
+
+- `partb.py`: the rig (tile 1, OWN and PASS, the event recorder, the
+  three runs, the verdict); `uart_b.py` (B1 to B3), `i2c_ctrl_b.py` (B4 to
+  B7), `i2c_tgt_b.py` (B8, B9), `spis_b.py` (B10 to B12) hold the rows;
+  `test_B_6b_*` (B13) and `test_B_10_*` (B14, B15) hold theirs.
+- B7 is made by the top, not the crossbar: `hold_scl` holds the target
+  side's SCL drive low for 26 ms. `fault_at.s`'s width is 16 bits (65,535
+  cycles, 1.3 ms at 50 MHz) and `fw/i2c_master.s`'s stretch timeout is
+  25 ms.
+- B11 runs SCK at clk / 100 (pair 5: its own build, `B_5_spim_nandland_b11`,
+  HALF 50; pair 7: DIVIDER 49): at clk / 20 the SCK low phase is 10 cycles
+  and cannot hold an extra pulse `fault_at.s` can make (22 cycles at least)
+  with Keyer's 10-cycle minimum on each side.
+- With SCK the passed line (B11) the top delays MOSI and CS_n by the
+  crossbar's two cycles, so the three keep Part A's timing; pair 5's top
+  delays CS_n by three: its master raises CS_n one cycle after the last SCK
+  fall, under `fw/spi_slave.s`'s stated minimum of 2, and at clk / 100
+  Keyer then loses a frame's last byte even in a control run.
+- B10 to B12 put the fault in byte 1 (around SCK rise 11): byte 0's bit 3
+  starts 70 cycles after CS_n falls, under `fault_at.s`'s shortest delay
+  (80). B10 and B12 last 22 cycles, `fault_at.s`'s shortest landed width,
+  against an SCK period of 20.
+- B15's window runs from 12 cycles into the core's ACK pulse to 10 cycles
+  past it: the core follows Keyer's SOF to within one time quantum (10
+  cycles), so its ACK moves by up to that between runs. B14 and B15 read
+  Keyer's outboxes every 10 bit times during the transfer (a faulted frame
+  and its retransmission are more than OUTBOX0's 16 bytes) and count the
+  core's frames on the bus.
+- A row fails when Keyer hangs, when the next clean transfer fails, when
+  Keyer does not report a fault the protocol lets it detect, or on a Keyer
+  bug the row checks for (B2: no framing-error report; B14: a
+  retransmission missed); a harness
+  failure (the flip not landing, a clean run that does not pass) is
+  reported as such.
 
 ## Files
 
