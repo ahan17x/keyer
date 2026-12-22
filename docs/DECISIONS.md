@@ -2799,3 +2799,40 @@ subagent, qafix-model), and QA's replays and red-team tests are the
 regression checks. Rejected: RTL changes for any of the five (each would
 break the 256-word tile's identity with keyer-s0 or need a new hardening
 run for behaviour no documented use reaches).
+
+## D-098 2026-12-22 Claude, under D-095 2 and D-071: QA's S6, S7, S8 and the golden model's Q49, Q50 settled in the spec (SEMANTICS 0.12.3)
+
+QA's list as of `origin/qa` 1f605b6 (2026-12-21), before the 12-25 cutoff,
+and the two questions the golden-model subagent raised while following
+0.12.1 and 0.12.2 (`docs/spec-questions.md` Q49, Q50). Each is a place
+where the spec was silent or contradicted itself and both tile kinds
+already do one thing, so, as in D-096 and D-097, the spec states it:
+
+1. **S6 (spec):** bit 3 of the CAP_CFG and REP_CFG group bytes is not
+   stored and reads 0 (10.4). BUGS 146.
+2. **S7 (spec):** section 9's "the very next cycle" after `START`, and
+   16.2's synchronised start, now point at 2.1: when an engine used the
+   START cycle's fetch, the started thread first executes two cycles later.
+   BUGS 147.
+3. **S8 (spec):** an ARM with `cap_len = 0` gives `cap_armed` 0 and
+   `cap_done` 1 at the end of its cycle (14.2, 14.4 already said "done at
+   once"); after a finished capture it does not clear `cap_done`. BUGS 148.
+4. **Q49:** section 19 said the 256-word tile follows sections 1 to 15 "as
+   they read at" keyer-s0, whose 10.2 put an IRQEN write at e + 4; 0.12.1
+   to 0.12.3 state what both tile kinds do. Section 19 now says those
+   statements hold for that tile too (they describe keyer-s0's tile as
+   built), and its read-pattern bullet names period 4 and the saturation.
+5. **Q50:** an IMEM_DATA read advances the address when each high byte
+   completes (e + 3) if both threads are stopped in that cycle; the word
+   read at that byte's e + 4 is the one at the advanced address; after n
+   words the address is start + n. Taken from the RTL (`keyer_host.v`,
+   `keyer_s0_host.v`: `imem_allowed` is both threads stopped). The model's
+   choice (Q50: advance at e + 4, read of address + 1) gives the same
+   bytes and address; the golden model is to check its condition for a
+   thread running in that cycle against the new text.
+
+No `src/` change. The model already agrees on S6 (QA: no divergence) and
+is checked on S7, S8 and Q50 by the golden-model subagent; QA's red-team
+tests 7 and 9 are the regression checks. Rejected: RTL changes (each would
+break the 256-word tile's identity with keyer-s0, D-085, for behaviour no
+shipped host tool or firmware reaches).
