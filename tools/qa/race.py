@@ -659,6 +659,42 @@ act:    SET 0
     return R.R_CTRL, False, t, a
 
 
+def _ser_prog():
+    return """
+        .org 0
+        LDI r0, 3
+        SETT r0
+        LDI r1, 0x01
+        SERCFG r1
+        DELAY {D}
+act:    SERI 0xA5
+        SERI 0x3C
+        SERWT
+        HALT
+"""
+
+
+def pair_pinmode_ser(b, k, D, g):
+    """PINMODE makes the serializer's pair open-drain mid-frame: its pin
+    writes stop taking effect (15.1, Pin writes: od_mask')."""
+    a, t = _std(b, k, _ser_prog(), D=D)
+    b.sweep_gap(g)
+    b.wr(R.R_PINMODE, [0x03])
+    _readback(b, STATE + [(R.R_PINMODE, 1)])
+    return R.R_PINMODE, False, t, a
+
+
+def pair_stop_ser(b, k, D, g):
+    """A host CTRL write stopping and soft-resetting the thread mid-frame:
+    the serializer is not touched (15: a soft reset, RUN write, HALT and
+    STOP do not touch it), so the frame continues."""
+    a, t = _std(b, k, _ser_prog(), D=D)
+    b.sweep_gap(g)
+    b.wr(R.R_CTRL, [0x04])
+    _readback(b, STATE)
+    return R.R_CTRL, False, t, a
+
+
 PAIRS = [
     # name, state, host write, firmware or engine action, tiles, builder
     ("pc_start", "PC[1]", "PC1", "START by thread 0 (H3)", (0, 1), pair_pc_start),
@@ -685,6 +721,8 @@ PAIRS = [
     ("capbuf_capture_end", "cap_base, cap_len", "CAP_BUF", "the capture's last entry", (0, 1), pair_capbuf_capture_end),
     ("run_engine_fetch", "running[0], fetch", "CTRL run", "capture write (fetch used)", (0, 1), pair_run_engine_fetch),
     ("imem_write_halt", "IMEM", "IMEM_DATA pair", "HALT (both stopped)", (0, 1), pair_imem_write_halt),
+    ("pinmode_ser", "serializer pins 0, 1", "PINMODE", "SERI frame in flight", (0, 1), pair_pinmode_ser),
+    ("stop_ser", "serializer", "CTRL stop + soft reset 0", "SERI frame in flight", (0, 1), pair_stop_ser),
     ("own_pin", "uo pin 18", "OWN", "CLR 18 in the old owner", (0,), pair_own_pin),
     ("pass_pin", "uo pin 18", "PASS", "CLR/SET 18", (0,), pair_pass_pin),
     ("loop_sample", "tile input pin 11", "LOOP", "RDC 11", (0,), pair_loop_sample),

@@ -298,3 +298,8 @@ before it dispatches the next run (`qa_fuzz.yaml`). For 9, one script
   blind spot (status bit 10 never reached a pad); fixed in fuzz.py (both
   status bytes pushed). The cloud sample waits for the farm's 4 jobs
   (the 4-job cap).
+- Race sweep (Q-008 item 3): 30 pairs, 56 pair-tiles, offsets -32..+32,
+  3,640 runs, 28.9 M compared cycles, 0 divergences. The first sweep's
+  zero was partly vacuous (11 pair-tiles had one outcome on the model);
+  the outcomes check is now part of the tool and is recorded beside the
+  table, so a zero is reported only with the evidence that the pair races.

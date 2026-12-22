@@ -1,0 +1,662 @@
+{
+ "arm_disarm/0": {
+  "outcomes": 2,
+  "changes_at": [
+   0
+  ]
+ },
+ "arm_disarm/1": {
+  "outcomes": 2,
+  "changes_at": [
+   0
+  ]
+ },
+ "arm_trigger/0": {
+  "outcomes": 3,
+  "changes_at": [
+   3,
+   7
+  ]
+ },
+ "arm_trigger/1": {
+  "outcomes": 3,
+  "changes_at": [
+   3,
+   7
+  ]
+ },
+ "capbuf_capture_end/0": {
+  "outcomes": 1,
+  "changes_at": []
+ },
+ "capbuf_capture_end/1": {
+  "outcomes": 1,
+  "changes_at": []
+ },
+ "coresel_cs/0": {
+  "outcomes": 7,
+  "changes_at": [
+   -8,
+   -6,
+   -5,
+   -1,
+   2,
+   3
+  ]
+ },
+ "fifoclr_popnb/0": {
+  "outcomes": 2,
+  "changes_at": [
+   0
+  ]
+ },
+ "fifoclr_popnb/1": {
+  "outcomes": 2,
+  "changes_at": [
+   0
+  ]
+ },
+ "fifoclr_pushnb/0": {
+  "outcomes": 2,
+  "changes_at": [
+   0
+  ]
+ },
+ "fifoclr_pushnb/1": {
+  "outcomes": 2,
+  "changes_at": [
+   0
+  ]
+ },
+ "imem_write_halt/0": {
+  "outcomes": 2,
+  "changes_at": [
+   2
+  ]
+ },
+ "imem_write_halt/1": {
+  "outcomes": 2,
+  "changes_at": [
+   2
+  ]
+ },
+ "inbox_bfe/0": {
+  "outcomes": 2,
+  "changes_at": [
+   0
+  ]
+ },
+ "inbox_bfe/1": {
+  "outcomes": 2,
+  "changes_at": [
+   0
+  ]
+ },
+ "inbox_full_popnb/0": {
+  "outcomes": 2,
+  "changes_at": [
+   1
+  ]
+ },
+ "inbox_full_popnb/1": {
+  "outcomes": 2,
+  "changes_at": [
+   1
+  ]
+ },
+ "inbox_popnb/0": {
+  "outcomes": 2,
+  "changes_at": [
+   0
+  ]
+ },
+ "inbox_popnb/1": {
+  "outcomes": 2,
+  "changes_at": [
+   0
+  ]
+ },
+ "irqen_halt/0": {
+  "outcomes": 10,
+  "changes_at": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "irqen_halt/1": {
+  "outcomes": 10,
+  "changes_at": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "irqen_push/0": {
+  "outcomes": 10,
+  "changes_at": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "irqen_push/1": {
+  "outcomes": 10,
+  "changes_at": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "loop_sample/0": {
+  "outcomes": 3,
+  "changes_at": [
+   -2,
+   4
+  ]
+ },
+ "outbox_pop_pushnb/0": {
+  "outcomes": 2,
+  "changes_at": [
+   0
+  ]
+ },
+ "outbox_pop_pushnb/1": {
+  "outcomes": 2,
+  "changes_at": [
+   0
+  ]
+ },
+ "own_pin/0": {
+  "outcomes": 10,
+  "changes_at": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "pass_pin/0": {
+  "outcomes": 17,
+  "changes_at": [
+   -8,
+   -7,
+   -6,
+   -5,
+   -4,
+   -3,
+   -2,
+   -1,
+   0,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "pc_halt/0": {
+  "outcomes": 4,
+  "changes_at": [
+   -7,
+   -6,
+   -5,
+   -4,
+   -3,
+   -2,
+   -1,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ "pc_halt/1": {
+  "outcomes": 4,
+  "changes_at": [
+   -7,
+   -6,
+   -5,
+   -4,
+   -3,
+   -2,
+   -1,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ "pc_start/0": {
+  "outcomes": 4,
+  "changes_at": [
+   0,
+   1,
+   4
+  ]
+ },
+ "pc_start/1": {
+  "outcomes": 4,
+  "changes_at": [
+   0,
+   1,
+   4
+  ]
+ },
+ "pc_stop/0": {
+  "outcomes": 4,
+  "changes_at": [
+   -7,
+   -6,
+   -5,
+   -4,
+   -3,
+   -2,
+   -1,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ "pc_stop/1": {
+  "outcomes": 4,
+  "changes_at": [
+   -7,
+   -6,
+   -5,
+   -4,
+   -3,
+   -2,
+   -1,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ "pinmode_outoe/0": {
+  "outcomes": 10,
+  "changes_at": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "pinmode_outoe/1": {
+  "outcomes": 10,
+  "changes_at": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "pinmode_pp/0": {
+  "outcomes": 9,
+  "changes_at": [
+   0,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "pinmode_pp/1": {
+  "outcomes": 9,
+  "changes_at": [
+   0,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "pinmode_set/0": {
+  "outcomes": 19,
+  "changes_at": [
+   -8,
+   -7,
+   -6,
+   -5,
+   -4,
+   -3,
+   -2,
+   -1,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "pinmode_set/1": {
+  "outcomes": 19,
+  "changes_at": [
+   -8,
+   -7,
+   -6,
+   -5,
+   -4,
+   -3,
+   -2,
+   -1,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "repstart_repstop/0": {
+  "outcomes": 14,
+  "changes_at": [
+   -8,
+   -6,
+   -4,
+   -2,
+   0,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "repstart_repstop/1": {
+  "outcomes": 4,
+  "changes_at": [
+   -8,
+   -6,
+   -2,
+   0
+  ]
+ },
+ "run_engine_fetch/0": {
+  "outcomes": 12,
+  "changes_at": [
+   -8,
+   -7,
+   -5,
+   -3,
+   -1,
+   1,
+   3,
+   4,
+   6,
+   8,
+   32
+  ]
+ },
+ "run_engine_fetch/1": {
+  "outcomes": 12,
+  "changes_at": [
+   -8,
+   -7,
+   -5,
+   -3,
+   -1,
+   1,
+   3,
+   4,
+   6,
+   8,
+   32
+  ]
+ },
+ "run_halt/0": {
+  "outcomes": 7,
+  "changes_at": [
+   0,
+   2,
+   4,
+   6,
+   8,
+   32
+  ]
+ },
+ "run_halt/1": {
+  "outcomes": 7,
+  "changes_at": [
+   0,
+   2,
+   4,
+   6,
+   8,
+   32
+  ]
+ },
+ "softreset_start/0": {
+  "outcomes": 19,
+  "changes_at": [
+   -8,
+   -7,
+   -6,
+   -5,
+   -4,
+   -3,
+   -2,
+   -1,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "softreset_start/1": {
+  "outcomes": 19,
+  "changes_at": [
+   -8,
+   -7,
+   -6,
+   -5,
+   -4,
+   -3,
+   -2,
+   -1,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "stop_delay_end/0": {
+  "outcomes": 7,
+  "changes_at": [
+   -7,
+   -6,
+   -5,
+   -4,
+   -3,
+   -2,
+   -1,
+   0,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ "stop_delay_end/1": {
+  "outcomes": 6,
+  "changes_at": [
+   -7,
+   -6,
+   -5,
+   -4,
+   -3,
+   -2,
+   -1,
+   0,
+   2
+  ]
+ },
+ "stop_start/0": {
+  "outcomes": 12,
+  "changes_at": [
+   -2,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "stop_start/1": {
+  "outcomes": 12,
+  "changes_at": [
+   -2,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "pinmode_ser/0": {
+  "outcomes": 5,
+  "changes_at": [
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "pinmode_ser/1": {
+  "outcomes": 5,
+  "changes_at": [
+   6,
+   7,
+   8,
+   32
+  ]
+ },
+ "stop_ser/0": {
+  "outcomes": 7,
+  "changes_at": [
+   -2,
+   0,
+   4,
+   5,
+   8,
+   32
+  ]
+ },
+ "stop_ser/1": {
+  "outcomes": 7,
+  "changes_at": [
+   -2,
+   0,
+   4,
+   5,
+   8,
+   32
+  ]
+ }
+}
