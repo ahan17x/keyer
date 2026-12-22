@@ -311,3 +311,17 @@ before it dispatches the next run (`qa_fuzz.yaml`). For 9, one script
   sharing the farm's concurrency group (the two never overlap).
 - Farm run 50953568879 (first on 0.12.3): 1.44e9 compared cycles, 3
   divergences, all reproduced locally, minimising; triage follows.
+- Farm run 50953568879 triaged: its 3 divergences (and a fourth that
+  the first fix exposed later in shard 0's run) are the farm's own: an
+  empty-outbox read's unspecified MISO byte looped back into the tiles
+  (LOOP q = 0), once kept across a reset in capture entries in program
+  memory. fuzz.py: the looped-bit rule (only where the two sides' bits
+  differ) and per-word program memory taint. A blanket carry across
+  reset was tried first and rejected: 34 % of cycles undefined against
+  11.9 %.
+- The first form of the looped-bit rule noted the undefined state
+  mid-cycle, after the cycle counted as compared; mutsens.py's trace
+  check caught the off-by-one (its re-check crashed); fixed.
+- Missed-mutant re-check: core-c5d1de32 and pins-bae6017d caught by the
+  new scenarios; core-eb0259aa equivalent at the pins (prescale read
+  only while period != 0, and only SETT makes period nonzero).

@@ -374,7 +374,14 @@
      "kind": "gl",
      "gds_run": "50219179772"
     }
-   ]
+   ],
+   "note": "3 divergences, none a chip bug: an empty-outbox read's unspecified MISO byte looped back into the tiles by LOOP q = 0 (18.3), once more through capture entries in program memory read after the next reset; fuzz.py now treats both as unspecified (QA.md, Fuzz farm); test/qa/repro/loop_unspecified_miso.json"
+  },
+  "50977847844": {
+   "created": "2026-12-22T05:06:10Z",
+   "conclusion": "success",
+   "commit": "eea8167affa4181c9ed209ab3ed78a861d74ee19",
+   "shards": []
   }
  },
  "static": [

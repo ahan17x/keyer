@@ -11,9 +11,12 @@ worklog are in `docs/QA_LOG.md`. Nothing here edits `src/` or `fw/`.
 Candidate: s3b at 00a4941 (stage 3b, 10BASE-T rx); qa cut from it 2026-12-21;
            qafix (SEMANTICS 0.12.3, model follows) merged into qa 2026-12-22 (f8a0a9a)
 Freeze:    2026-12-27 (this brief); bugs reported by 2026-12-25 23:59 UTC are fixed
-Fuzz farm: 2.09e9 compared cycles (target 1e9 met), all on the 0.12 model; 1 divergence (S4, settled);
-           50949692033 cancelled (0.12 model, kept: 287 M, 0 div); next run, the first on 0.12.3,
-           dispatched once the other sessions' queued runs have runners
+Fuzz farm: 3.58e9 compared cycles (target 1e9 met): 2.09e9 on the 0.12 model (1 divergence, S4,
+           settled), 1.48e9 on 0.12.3 (3 divergences, all the farm's: an unspecified MISO
+           byte looped back by LOOP, and its capture entries kept in memory across reset;
+           fuzz.py fixed). Final candidate (H3 fix): 0 of the 5e8 target, branch not yet pushed
+Mutants:   farm catches 56 of 60 sampled (95 % weighted); the 4 misses: 2 caught after
+           three generator scenarios were added, 2 equivalent at the pins
 Red team:  10 attempts (S2, H2, S3, S4, S5, H3, S6, S7, S8 found; 6, 8, 10 found nothing);
            tests rewritten to 0.12.3: 16 of 16 pass; test 2 still fails (H2a)
 Coverage:  hybrid, suite + fuzz (50917673877): line 99.1%, toggle 97.3%; of the 10 points left,
@@ -52,10 +55,10 @@ after `test/qa/fuzz/build.sh test/qa/fuzz/obj`; a divergence replays with
 | local shard seed 600, 2026-12-21 (cross-thread SERCFG) | s3b 00a4941 | RTL (Verilator) | 0.12 | 7.6 M | 0 |
 | local shard seed 700, 2026-12-22 (extra bytes on fixed-length writes) | s3b 00a4941 | RTL (Verilator) | 0.12 | 5.2 M | 0 |
 | local shard seed 710, 2026-12-22 (first run on the merged model) | s3b 00a4941 | RTL (Verilator) | 0.12.3 | 5.6 M | 0 |
-| qa_fuzz 50917668983, 50949692033 (2 runs, 6 shards) | s3b 3046847 | RTL (Verilator) | 0.12 | 2041.36 M | 1 (shard 0, seed 282703728000673: the 0.12 model's per-byte IMEM_DATA sampling (S4); agrees with the 0.12.3 model; test/qa/fuzz/found/min_282703728000673.json) |
-| qa_fuzz 50917668983, 50949692033 (2 runs, 2 shards) | s3b 3046847 | gate-level netlist of gds run 50219179772 (Icarus) | 0.12 | 26.98 M | 0 |
-| qa_fuzz 50953568879, 50976850837 (2 runs, 6 shards) | s3b 3046847 | RTL (Verilator) | 0.12.3 | 1469.67 M | 3 |
-| qa_fuzz 50953568879, 50976850837 (2 runs, 2 shards) | s3b 3046847 | gate-level netlist of gds run 50219179772 (Icarus) | 0.12.3 | 12.70 M | 0 |
+| qa_fuzz 50917668983, 50949692033 (2 runs, 6 shards) | s3b d0284f3 | RTL (Verilator) | 0.12 | 2041.36 M | 1 (shard 0, seed 282703728000673: the 0.12 model's per-byte IMEM_DATA sampling (S4); agrees with the 0.12.3 model; test/qa/fuzz/found/min_282703728000673.json) |
+| qa_fuzz 50917668983, 50949692033 (2 runs, 2 shards) | s3b d0284f3 | gate-level netlist of gds run 50219179772 (Icarus) | 0.12 | 26.98 M | 0 |
+| qa_fuzz 50953568879, 50976850837 (2 runs, 6 shards) | s3b d0284f3 | RTL (Verilator) | 0.12.3 | 1469.67 M | 3 (3 divergences, none a chip bug: an empty-outbox read's unspecified MISO byte looped back into the tiles by LOOP q = 0 (18.3), once more through capture entries in program memory read after the next reset; fuzz.py now treats both as unspecified (QA.md, Fuzz farm); test/qa/repro/loop_unspecified_miso.json) |
+| qa_fuzz 50953568879, 50976850837 (2 runs, 2 shards) | s3b d0284f3 | gate-level netlist of gds run 50219179772 (Icarus) | 0.12.3 | 12.70 M | 0 |
 | **total** | | | | **3,576,644,667 cycles** | |
 <!-- /fuzz-total -->
 
@@ -67,6 +70,31 @@ configuration write while that engine is active to the next hard reset
 IMEM_DATA (H2a; `fuzz.py` `KNOWN`). Runs on the 0.12 model also patched
 IRQEN to e + 3 (H1), which 0.12.1 settled. The counts
 are in each shard's `summary.json` (`masked_miso`, `undefined`).
+
+Two more rules, from the first farm run on the 0.12.3 model (50953568879:
+1.44e9 compared cycles, 3 divergences, none a chip bug):
+
+- **An unspecified MISO bit looped back.** An empty outbox reads an
+  unspecified byte (8, 10.4), and LOOP with q = 0 feeds MISO to every
+  tile's pin 11 + j (18.3); a capture or a thread reading that pin then
+  legitimately differs. Found as a CR_CTRL status of 0x2B against 0x21
+  after a group-2 capture triggered on the looped bits (reduced to a
+  5-instruction program, `test/qa/repro/loop_unspecified_miso.json`). The
+  farm now treats the tiles as unspecified from the first masked cycle in
+  which LOOP q = 0 is enabled and the two sides' MISO bits differ, until
+  reset.
+- **Program memory survives reset (3.1).** A word a tile or an engine
+  writes while the run is unspecified stays unspecified after the reset
+  that ends the stretch; reading it (fetch, replay fetch, host IMEM_DATA)
+  makes the run unspecified again. Found as shard 0's later divergence:
+  capture entries recorded from looped unspecified bits, read back at
+  word 23 after the next reset. A host IMEM_DATA write stores known bytes
+  and is not marked, except in an abuse segment.
+
+Cost, on a 300 s shard (seed 857102064, 46 runs): 11.9 % of cycles
+undefined (it was 24.4 % with the loop rule on every masked cycle, and
+34 % with the whole run carried across resets); all three of that run's
+full divergent runs now agree.
 
 ## Bugs for the hardware session
 
@@ -404,7 +432,7 @@ them.
 
 Run 50977847844 (qa at eea8167, src tree 926914b9, model 0.12.3): **60
 mutants, 56 caught, 4 missed: 93 % of the sample, 95 % weighted to the
-eligible population.** Cycles to the first divergence: median 597 k, 90th
+eligible population**; after the re-check below, 58 of 60 caught or equivalent. Cycles to the first divergence: median 597 k, 90th
 percentile 4.6 M, max 12.7 M; 36 caught within 1 M cycles, 54 within 10 M.
 Report: `test/qa/mutsens/cloud_50977847844.md`. Checked here: the catch
 of `core-d4c6494e` (reset stuck) replays as a divergence on the rebuilt
@@ -413,15 +441,16 @@ mutant and agrees on the unmutated design.
 | Missed | Line | Why the farm missed it | Done |
 |---|---|---|---|
 | `top-c3aabb30` | `tt_um_ahan17x_keyer.v:70` `NCORES > K` to `>=` | instantiates a fourth tile that no pad, `own` bit or MISO term reaches with NCORES = 3: equivalent at the pins (an area or netlist check sees it, the farm cannot) | none needed |
-| `core-c5d1de32` | `keyer_core.v:649`, STOP leaves `delay = 1` | shows only when firmware STOPs a thread in DELAY and STARTs it again with no host CTRL write between; random programs have STOP and START as 2 % single words | `stopstart_scenario` added |
-| `core-eb0259aa` | `keyer_core.v:601`, prescale reloaded with 1 after `SETT` with A = 0 | needs `SETT` with a zero register and a deadline read after it; a random register is rarely 0 | `timer_scenario` added (periods 0 to 3 weighted) |
-| `pins-bae6017d` | `keyer_pins.v:110`, replay group 4 drives `uo[4]` | needs a replay running on tile 0 in group 4; REP_CFG was a random byte, rarely followed by a valid START | `replay_scenario` added (groups 0 to 5, tile owns every output) |
+| `core-c5d1de32` | `keyer_core.v:649`, STOP leaves `delay = 1` | shows only when firmware STOPs a thread in DELAY and STARTs it again with no host CTRL write between; random programs have STOP and START as 2 % single words | `stopstart_scenario` added: **caught at 2.09 M cycles** on the re-check |
+| `core-eb0259aa` | `keyer_core.v:601`, prescale reloaded with 1 after `SETT` with A = 0 | needs `SETT` with a zero register and a deadline read after it; a random register is rarely 0 | `timer_scenario` added; still missed at 40.9 M cycles, and on reading the RTL **equivalent at the pins**: every read of `prescale` is gated by `period != 0` (`keyer_core.v:566`, `:595`), and `period` becomes nonzero only through `SETT`, which writes `prescale` too (`:600`); the core's own formal property (`:812`) does see it |
+| `pins-bae6017d` | `keyer_pins.v:110`, replay group 4 drives `uo[4]` | needs a replay running on tile 0 in group 4; REP_CFG was a random byte, rarely followed by a valid START | `replay_scenario` added: **caught at 1.19 M cycles** on the re-check |
 
 The earlier local trial's blind spot (status bit 10 never reached a pad)
 was fixed before this run; its mutant (`ser-22ee0534`) is caught here at
 317 k cycles. The three new scenarios (about 1 % of steps each) were
 checked on 40 runs made only of them: 2.49 M compared cycles, no
-divergence. The four missed mutants run again with the new generator
-locally (`mutsens.py sample --ids ...`; a cloud run would wait behind the
-farm in the shared concurrency group, where the farm's next chained run
-would cancel it as the older pending run).
+divergence. Re-check of the four misses with the new generator, run
+locally (`mutsens.py sample --ids ...`): 2 caught, 2 equivalent at the
+pins. **The farm catches every non-equivalent mutant of the sample: 56 of
+58.** (A cloud re-check would wait behind the farm in the shared
+concurrency group, where the farm's next chained run would cancel it.)
