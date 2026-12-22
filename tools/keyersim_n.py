@@ -433,6 +433,41 @@ class TileReads:
             super().read_done(reg, k)
 
 
+class ImemWriteAtE3:
+    """10.3's IMEM_DATA write rule in both tile kinds: "if both threads were
+    stopped when the pair completed", and a byte completes in e + 3 (10.2).
+    So the condition is the threads' state during e + 3 of the high byte;
+    the write is still asserted during e + 4 and registered at its end
+    (10.2), with the port used in e + 4 (10.5). Before this, both tile
+    kinds tested the threads during e + 4 (spec-questions Q26 (a)); they
+    differ only for a thread that stops at the end of e + 3 (HALT, or the
+    other thread's STOP): 10.3 drops that pair. Spec-questions Q51.
+
+    A mixin, before an SpiPort subclass whose pre_write() asks _pair_ok(),
+    as _TileHostBase and the tools/legacy/ fixture's TileHost both do."""
+
+    def reset(self):
+        super().reset()
+        self._pair_stopped = False
+
+    def act(self, c):
+        before = self.nbyte
+        super().act(c)
+        if self.nbyte != before and before >= 0 and before % 2 == 1 and self.cmd == 0x80 | R_IMEM_DATA:
+            self.sched.append((c + 1, "imem_w3", R_IMEM_DATA, None, 0))   # the pair completes in e + 3
+        for _, kind, _reg, _k, _b in self._due:
+            if kind == "imem_w3":
+                th = self.tile.threads
+                self._pair_stopped = not th[0].running and not th[1].running
+
+    def _pair_ok(self):
+        return self._pair_stopped
+
+    def read_done(self, reg, k):
+        if not (reg == R_IMEM_DATA and k is None and not self.is_read):
+            super().read_done(reg, k)
+
+
 class _TileHostBase(SpiPort):
     """A tile's host interface, sections 10.1 to 10.4, for runs without the
     RTL. Effects go through the tile's host_* methods, which already define
@@ -446,8 +481,9 @@ class _TileHostBase(SpiPort):
     harness does not use this class, so none of it is compared with the
     RTL):
     - IMEM_DATA write: the pair is written if both threads are stopped
-      during the cycle the write is asserted (e + 4 of the high byte), and
-      the port is busy in that cycle (10.5).
+      during e + 3 of the high byte, the cycle the pair completes (10.2,
+      10.3; ImemWriteAtE3, spec-questions Q51), and the port is busy in
+      e + 4, the cycle the write is asserted (10.5).
     - IMEM_DATA read: TileReads (which word each read fetches).
     - CAP_BUF, REP_BUF, PC0/PC1 and IMEM_ADDR: each data byte acts
       as it lands, as the byte rules of 10.3 say (byte 0 also clears bit 8,
@@ -583,7 +619,7 @@ class _TileHostBase(SpiPort):
             self.addr = (self.addr + 1) % IMEM_WORDS
 
 
-class TileHost(IrqenAtByteEnd, TileReads, _TileHostBase):
+class TileHost(IrqenAtByteEnd, ImemWriteAtE3, TileReads, _TileHostBase):
     """The 512-word tile's host interface: _TileHostBase (sections 10.1 to
     10.4, its docstring) behind the two mixins keyersim_s0.TileHost256
     shares, so their methods come before the base's in the MRO."""

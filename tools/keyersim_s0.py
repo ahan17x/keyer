@@ -156,7 +156,7 @@ class Tile256(_simn.Tile):
         return r
 
 
-class TileHost256(_kn.IrqenAtByteEnd, _kn.TileReads, _simn.TileHost):
+class TileHost256(_kn.IrqenAtByteEnd, _kn.ImemWriteAtE3, _kn.TileReads, _simn.TileHost):
     """keyer-s0's tile host interface (sections 10.1 to 10.4 at 0.6.1): the
     fixture's TileHost, with CAP_CFG, CAP_BUF and REP_BUF written once, with
     {byte 1, byte 0}, at the end of e + 4 of byte 1 (Q17, section 19). A

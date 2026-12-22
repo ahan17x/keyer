@@ -1157,3 +1157,30 @@ command byte's read likewise needs both threads stopped at its e + 3.
 Tests: `test_q50_imem_data_read_while_a_thread_runs`,
 `test_q50_imem_data_advance_needs_threads_stopped_at_e_plus_3` (512 and
 256 words; both fail on bca1184's model).
+
+## 2026-12-21 (golden model, SEMANTICS 0.12.3, D-098)
+
+### Q51. IMEM_DATA writes: the cycle "when the pair completed"
+
+10.3's IMEM_DATA row writes a pair "if both threads were stopped when the
+pair completed", and 10.2 says "The byte is complete in cycle e + 3". The
+model (both tile kinds, spec-questions Q26 (a)) tested the threads during
+e + 4, the cycle the write is asserted. 0.12.3 now states the read side
+explicitly at e + 3 ("if both threads are stopped during that cycle",
+D-098, taken from the RTL's `imem_allowed`), but the write row was not
+touched, so the write condition is left to 10.2's definition. The two
+readings differ only when a thread stops at the end of e + 3 of a high
+byte (its HALT, or the other thread's STOP): e + 3 drops the pair, e + 4
+writes it.
+
+**Chosen in the model** (reading closest to the text, 10.2's "complete in
+cycle e + 3"): the threads' state during e + 3 of the high byte;
+the write is still asserted during e + 4, with the port, and registered
+at its end (`keyersim_n.ImemWriteAtE3`, a base of `TileHost` and
+`TileHost256`). Test:
+`test_q51_imem_data_write_needs_threads_stopped_when_the_pair_completes`
+(512 and 256 words; the boundary case fails on f574de7's model). Not
+compared with the RTL (the lockstep harness does not use `TileHost`).
+**Proposed wording**, 10.3's IMEM_DATA row: "if both threads were stopped
+during the cycle the pair completed (e + 3 of the high byte, 10.2)".
+Whether the RTL does this is for a session that may read `src/`.

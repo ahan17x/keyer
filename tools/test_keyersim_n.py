@@ -893,6 +893,53 @@ def test_q50_imem_data_advance_needs_threads_stopped_at_e_plus_3(mem512, words, 
     assert addr == [0x11, 0x00]
 
 
+def _q51_write_run(mem512, words, d):
+    """As _q50_halt_run, for a one-pair IMEM_DATA write of 0xBEEF at 0x20
+    timed so that its high byte (data byte 1) completes in H + d (e + 3,
+    10.2). Returns (IMEM[0x20], IMEM_ADDR's two bytes); d = None: H."""
+    m, spi, t = _q50_setup(mem512, words, Q50_HALT)
+    t.imem[0x20] = 0x1111
+    spi.write(IMEM_ADDR_REG, [0x20])
+    run = {}
+    spi.on_cycle = lambda mm: run.__setitem__(mm.cycle, bool(mm.tiles[1].threads[0].running))
+    spi.write(CTRL_REG, [0x01])
+    if d is None:
+        spi.steps(700)
+        h = max(c for c in run if run[c])
+        assert not run[h + 1] and t.threads[0].halted
+        return h
+    probe = Spi(KeyerN(1))
+    c0 = probe.m.cycle
+    probe.write(IMEM_DATA_REG, [0xEF, 0xBE])
+    e1 = probe.rise8[2] - c0
+    h = _q51_write_run.h[(mem512, words)]
+    spi.step_to(h + d - 3 - e1)
+    spi.write(IMEM_DATA_REG, [0xEF, 0xBE])
+    assert spi.rise8[2] + 3 == h + d
+    assert run[h] and not run[h + 1]
+    spi.on_cycle = None
+    return t.imem[0x20], spi.read(IMEM_ADDR_REG, 2)
+
+
+_q51_write_run.h = {}
+
+
+@pytest.mark.parametrize("mem512, words, ver", KINDS)
+def test_q51_imem_data_write_needs_threads_stopped_when_the_pair_completes(mem512, words, ver):
+    # 10.3: "after each pair, if both threads were stopped when the pair
+    # completed: IMEM[address] <= {hi, lo} then address <= address + 1";
+    # 10.2: "The byte is complete in cycle e + 3." Thread 0 halts at the end
+    # of H. Spec-questions Q51.
+    _q51_write_run.h[(mem512, words)] = _q51_write_run(mem512, words, None)
+    # the pair completes in H + 1, both threads stopped: written, address + 1
+    assert _q51_write_run(mem512, words, 1) == (0xBEEF, [0x21, 0x00])
+    # completes in H, thread 0 running (stopped from H + 1, when the write
+    # is asserted at e + 4): dropped, the address unchanged
+    assert _q51_write_run(mem512, words, 0) == (0x1111, [0x20, 0x00])
+    # control: completes in H - 1, running in e + 3 and e + 4: dropped
+    assert _q51_write_run(mem512, words, -1) == (0x1111, [0x20, 0x00])
+
+
 # ---------------------------------------------------------------- MCID and MISO (16.2, 10.1)
 
 @pytest.mark.parametrize("n", [1, 2, 5, 8])
