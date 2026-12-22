@@ -350,8 +350,6 @@ F-012 stands, with these changes (Ahan, 2026-12-21):
 Rejected (by Ahan): keeping `hdcp` with a note in its row (Question 2's
 default).
 
-## Bugs
-
 ### F-014 2026-12-22 Ahan: runner priority, [skip ci] on docs pushes, the freeze may move
 
 From Ahan's decisions of 2026-12-22, written for the hardware session (the
@@ -369,6 +367,47 @@ that (no `src/`, SEMANTICS or those docs); these parts bind it:
   (as in outside cores Part B) are not features.
 - **Rejected:** acting on the hardware items here, because this
   session never edits `src/` or SEMANTICS.
+
+### F-015 2026-12-22 Ahan: CAN stays as firmware; Part B's bugs in the write-up; batched pushes; the order to the end
+
+From Ahan's message of 2026-12-22 (the second that day):
+
+1. **CAN (Question 1): the default.** CAN stays, described as "CAN in
+   firmware", with no claim about licensing. (Ahan adds that the
+   competition post names CAN bus as a suggested protocol; not checked
+   here, so no doc states it.)
+2. **Outside cores.** Part B's two firmware bugs and their fixes are
+   recorded plainly, found by the test, fixed, rerun, in
+   `docs/outside_cores.md` and here (FB-023, FB-024). They go in the
+   write-up as bugs the method caught in Keyer.
+3. **Runners.** Every fw push starts a `check` of hours and three
+   sessions share the runners: commits are batched, intermediate pushes
+   carry `[skip ci]`, one full set of runs per batch. The hardware
+   session's evidence runs have priority (F-014).
+4. **After each new tag on master** (the hardware session fixes QA's H3,
+   a host PC write racing START, and merges stage 3b as keyer-s4): merge
+   it into fw and rerun the whole catalogue on the RTL in the cloud.
+5. **Order:** a. bench rehearsal: every command of BENCH.md section 8
+   and the marathon against the model transport, end to end, fixing what
+   breaks, the sle44xx reader on tiles 1 and 2 included; b. concurrency
+   matrix, pre-registered in `docs/concurrency.md` (rule, draw,
+   prediction): random triples of catalogue protocols, one per core at
+   once where pins do not clash or can be moved, each judged by its own
+   judge while the other two run; on the model in CI, a sample on the RTL
+   nightly; report how many triples were possible, how many passed, and
+   any protocol whose result changes beside others; c.
+   `docs/NEW_PROTOCOL.md`: adding a protocol Keyer has never seen, on one
+   real catalogue example from task sheet to passing judge, with the blind
+   writers' numbers (hand-ins, simulator runs median and range, words);
+   d. website: every number in line with QA's `docs/NUMBERS.md` (branch
+   qa), new sections for QA's results, the mode-3 SPI table, the outside
+   cores and the fault matrix, each number linked to its file; e. after
+   the freeze the gate-level run, after the repo move the public round.
+6. **No tier 3 and no new features**: finishing, proving, presenting.
+
+Rejected (by Ahan): a licensing statement about CAN either way.
+
+## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
 
@@ -762,6 +801,51 @@ that (no `src/`, SEMANTICS or those docs); these parts bind it:
 - **Fix and cover:** the test carries `pj.need_sigrok()`; with sigrok-cli
   off the PATH the file gives 3 passed and 3 skipped, and with it 6
   passed. The `faults` workflow (model job, sigrok installed, KEYER_REQUIRE_SIGROK) now runs the file too.
+
+### FB-023 2026-12-21 fw/uart.s: a byte with a low stop bit reached the host unmarked
+
+- **Symptom:** outside cores Part B row B2 (pairs 8 and 9, alexforencich
+  `uart` and the OpenCores 16550 sending 0x55 0x55 with the second stop
+  bit inverted): Keyer's outbox held 0x55 0x55, the same as a clean
+  transfer. The host could not tell.
+- **Root cause:** `rx_frame_error` pushed the byte like any other (its
+  comment called the branch a placeholder). The outbox carries bytes
+  only and the receiving thread can push only to its own outbox, so
+  there was no other way to report.
+- **Found by:** Part B (`cd test/outside && make partb`), as its
+  pre-registered prediction said.
+- **Fix and cover:** e732328. The receive stream is marked as POSIX
+  termios marks it with PARMRK set (FACTS_PROTOCOLS OC10): a byte with a
+  low stop bit as 0xFF 0x00 byte, a data byte 0xFF as 0xFF 0xFF.
+  `keyerhost.uart_unmark` reads it back. `tools/test_fw.py`
+  `test_uart_rx_framing_error_is_marked` covers it on the golden model.
+  B1 to B3 rerun on both pairs and pass (B2's outbox 0x55 0xFF 0x00 0x55).
+  The tests that send 0xFF through `uart.s` now expect it doubled.
+
+### FB-024 2026-12-21 fw/can.s: after an error flag, the 11-bit count started late and missed a retransmission
+
+- **Symptom:** outside cores Part B row B14 (pair 10, the OpenCores CAN
+  core sending, a data bit inverted): Keyer flagged the error, but did not
+  see the core's first retransmission. It neither acknowledged nor
+  recorded that frame; it took the third copy. With another node on the
+  bus acknowledging the retransmission, Keyer would have lost the frame.
+- **Root cause:** `err` sent the six flag bits, then padded and flushed
+  the record, then called `init` (a new bit grid) and counted 11
+  recessive bits. The pad took 536 cycles (2.7 bits) here, so the count
+  ended after the retransmission's SOF, which Keyer read as a dominant
+  bit inside the 11.
+- **Found by:** Part B; not predicted.
+- **Fix and cover:** 68f224e. The pad and flush run while the flag is on
+  the bus and the six WAITDs' deadlines absorb the time, so the count
+  starts at the flag's end. A longer pad lengthens the flag instead: at
+  most 10.4 bits at 60 MHz and 12.5 at 50 MHz. That is under the 13 a
+  node tolerates (FACTS_PROTOCOLS OC11). The pad enters p_rec past its
+  SOF test. Still 256 words: a byte-wise pad did not fit the 256-word
+  tiles. The first error record equals the old firmware's in 990
+  golden-model cases. `tools/test_fw_can.py`
+  `test_error_flag_with_the_longest_pad` keeps the bound, and
+  `test_keytiming` names can.s in `LATE_BY_DESIGN`. B14, B15 and Part A
+  pair 10 rerun and pass.
 
 ## Worklog
 

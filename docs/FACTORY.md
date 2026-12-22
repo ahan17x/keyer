@@ -37,9 +37,9 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-22 02:54 UTC
-          (F-012 of 12-20, F-013 of 12-21, F-014 of 12-22 in FACTORY_LOG: two agents at a time; tier 3
-          dropped; [skip ci] on docs-only pushes; no new features)
+Updated:  2026-12-22 03:05 UTC
+          (F-012 of 12-20, F-013 of 12-21, F-014 and F-015 of 12-22 in FACTORY_LOG: two agents at a
+          time; tier 3 dropped; batched pushes, [skip ci] between; no new features)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs written in BENCH.md 8.6, pending Ahan at the bench (sle44xx with its reader
@@ -59,11 +59,12 @@ Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/
           15 MHz (bit-banged 1 MHz), sdcard_spi_m3 15 MHz data (250 kHz), nrf24l01_m3 7.5 MHz (250 kHz).
 Running:  none.
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
-Next:     1. (mode 3 done)
-          2. (outside cores done; fw/uart.s's receive stream is now PARMRK-marked: keyerhost.uart_unmark)
-          3. Ahan's own MIDI file: when he names it, `song.py plan` it and fill BENCH 8.7.
-          4. "I'm at the bench": BENCH 8.1 W0 onward, one step at a time, results in 8.9.
-          5. docs/QA.md on branch qa, when it exists: fix what it lists for fw/ and tools.
+Next:     F-015 order (Ahan 12-22): a. bench rehearsal (BENCH 8 and the marathon on the model
+          transport, sle44xx reader included); b. concurrency matrix (pre-register docs/concurrency.md);
+          c. docs/NEW_PROTOCOL.md; d. website vs QA's docs/NUMBERS.md, new sections; e. freeze and
+          repo move items. Standing: after each new tag on master, merge into fw and rerun the
+          catalogue on the RTL in the cloud. Ahan's MIDI file (BENCH 8.7) and "I'm at the bench"
+          (8.1 W0 on, results in 8.9) whenever they come. Commits batched; [skip ci] on intermediate pushes.
 Master:   3a1452f (Ahan fast-forwarded it 2026-12-20); fw contains it. Do not move master
           without merging it into fw first (F-012 1).
 Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
@@ -85,8 +86,8 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   branch `fw`. Another session owns the hardware: never touch `src/`,
   `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
   read other entrants' code.
-- **Your files.** Decisions `F-NNN` (next F-015), bugs `FB-NNN` (next
-  FB-023) and the dated worklog go in `docs/FACTORY_LOG.md`. External
+- **Your files.** Decisions `F-NNN` (next F-016), bugs `FB-NNN` (next
+  FB-025) and the dated worklog go in `docs/FACTORY_LOG.md`. External
   facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
   CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,
   `docs/catalogue.md`, `docs/heldout.md`'s rows, BENCH.md's catalogue
@@ -468,15 +469,11 @@ header changes; no other judges, no fw/) and the work folder.
 
 ## Questions for Ahan
 
-Open (2026-12-21):
+Open: none.
 
-1. **CAN and Bosch's licence.** The OpenCores CAN core's header (FACTS_PROTOCOLS
-   OC9) says that implementing that core on silicon needs a CAN protocol
-   licence from Bosch. Keyer has CAN as firmware (`fw/can.s`, D-064), not as
-   a CAN block in silicon, and it is in the entry today. This is the header's
-   statement, not a primary source; for HDCP (F-013 2) the specification
-   itself asked for a licence. Default if you say nothing: CAN stays as it is,
-   the write-up says "CAN in firmware" and makes no claim about licensing.
+Answered 2026-12-22 (F-015 in FACTORY_LOG.md):
+1. CAN and Bosch's licence: the default. CAN stays, described as "CAN in
+   firmware", with no claim about licensing.
 
 Answered 2026-12-21 (F-013 in FACTORY_LOG.md):
 1. SD Association terms: the default stands. Ncr, Nrc and Ncc stay

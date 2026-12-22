@@ -192,6 +192,16 @@ Observations that are not failures:
 
 ### Part B (2026-12-21)
 
+**In short: the test found two bugs in Keyer's firmware. Both are fixed
+and both rows were rerun; all 25 rows pass now.**
+
+| Bug | Row | Found | Fixed | Rerun |
+|---|---|---|---|---|
+| `fw/uart.s` gave a byte with a low stop bit to the host unmarked (FACTORY_LOG FB-023) | B2, pairs 8 and 9 | first run, as predicted | e732328: the stream is marked as termios PARMRK marks it | B1 to B3 pass on both pairs |
+| `fw/can.s` started its 11-bit count 2.7 bits late after an error flag and missed the core's first retransmission (FB-024) | B14, pair 10 | first run, not predicted | 68f224e: the record is padded during the flag | B14, B15, Part A pair 10 pass |
+
+The details are below.
+
 Run with `cd test/outside && make partb` (`test/outside/README.md`, Part
 B): the same tops as Part A, with the line under test taken through the
 crossbar as section 2 says. The core's drive enters on ui7. Tile 1's
