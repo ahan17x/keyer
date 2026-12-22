@@ -37,7 +37,7 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-22 09:20 UTC
+Updated:  2026-12-22 11:30 UTC
           (F-012 of 12-20, F-013 of 12-21, F-014 and F-015 of 12-22 in FACTORY_LOG: two agents at a
           time; tier 3 dropped; batched pushes, [skip ci] between; no new features)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
@@ -69,8 +69,8 @@ Next:     F-015 order (Ahan 12-22). Done: a. bench rehearsal (tools/test_bench_r
           e. freeze and repo move items. Standing: after each new tag on master, merge into fw and
           rerun the catalogue on the RTL in the cloud. Ahan's MIDI file (BENCH 8.7) and "I'm at the
           bench" (8.1 W0 on, results in 8.9) whenever they come. Commits batched; [skip ci] between.
-Master:   3a1452f (Ahan fast-forwarded it 2026-12-20); fw contains it. Do not move master
-          without merging it into fw first (F-012 1).
+Master:   d0284f3 = keyer-s4, merged into fw 2026-12-22 (cc0ae5d); the catalogue on keyer-s4's
+          RTL: 109 of 109 pass (protocols run 51026749186). Do not move master (F-012 1).
 Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002), SPI_MODE3.md (F-013); pins from the bench set (F-007)
 Targets:  first five 12-19 (met in sim + RTL); pool attempted 12-30 (met); 70 own

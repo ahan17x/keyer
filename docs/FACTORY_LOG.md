@@ -1198,3 +1198,7 @@ Rejected (by Ahan): a licensing statement about CAN either way.
   - Against the prediction: 135 possible missed (84); all pass held; none change held. The unscored ~120 was also high.
   - Results are in docs/concurrency_results.json and docs/concurrency.md 10. The nightly RTL sample starts 2026-12-23 with orders 2 and 3.
   - Session checks: `pytest tools/` 2937 passed, 127 skipped (36 min); `cd test && make` 97 passed, 3 skipped (27 min).
+- 2026-12-22: keyer-s4 (master d0284f3) merged into fw (cc0ae5d, F-015 4). The one conflict was tools/test_lineage.py: master's STAGE3B_FW (eth_10bt_echo.s) and fw's four mode-3 programs are both kept out of the lineage.
+  - Local on the merged tree: `pytest tools/` 3003 passed, 128 skipped (38 min); `cd test && make` 100 passed, 3 skipped.
+  - The whole catalogue on keyer-s4's RTL with fw's firmware: protocols run 51026749186 (dispatched on fw, rtl job 09:56 to 11:27 UTC). **109 of 109 judges' rtl_case pass**, each in lockstep with the golden model and decoded by its judge's own check.
+  - The push's gds run (51026578370) was cancelled (FB-004). The superseded check on caa89f1 was cancelled too: one set per batch.
