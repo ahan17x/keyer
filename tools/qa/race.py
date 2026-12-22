@@ -55,15 +55,30 @@ class B(F.Gen):
     def stop_all(self):
         self.wr(R.R_CTRL, [0])
 
-    def sweep_gap(self, g):
-        """The gap before the swept host write, which is the next event."""
+    key = 0                 # the swept write's data byte whose landing is the race
+
+    def sweep_gap(self, g, key=0):
+        """The gap before the swept host write, which is the next event;
+        key: its data byte that decides the race (offsets count from its
+        landing)."""
         self.gap(g)
         self.mark = len(self.ev)
+        self.key = key
 
 
 def asm(src):
     w, sym, _ = keyerasm.assemble(src)
     return w, sym
+
+
+def delays(D):
+    """DELAY D as instructions: a chain of DELAY 255 when D is larger."""
+    out = []
+    while D > 255:
+        out.append("DELAY 255")
+        D -= 255
+    out.append("DELAY %d" % D)
+    return "\n        ".join(out)
 
 
 def words_at(w, lo, hi):
@@ -80,11 +95,13 @@ def words_at(w, lo, hi):
 
 def _std(b, k, prog, pcs=(0, 0x80), run=0b01, pre=(), act="act", act_tid=0, D=D0):
     """Select tile k, load the program, set the PCs, the pre-writes, RUN."""
-    w, sym = asm(prog.replace("{D}", str(D)))
+    w, sym = asm(prog.replace("DELAY {D}", delays(D)))
     b.reset(5)
     b.gap(8)
     b.coresel(1 << k)
     b.load(0, words_at(w, 0, max(w) + 1))
+    if k:
+        b.xfer(0x80 | R.R_OWN, [1 << k] * 14)          # tile k drives every output pin
     b.wr(R.R_PC0, [pcs[0] & 0xFF, pcs[0] >> 8])
     b.wr(R.R_PC1, [pcs[1] & 0xFF, pcs[1] >> 8])
     for reg, data in pre:
@@ -455,7 +472,7 @@ act:    CAPC r1
 
 
 def _std_noreset(b, prog, pre, D, run=0b01, act_tid=0):
-    w, sym = asm(prog.replace("{D}", str(D)))
+    w, sym = asm(prog.replace("DELAY {D}", delays(D)))
     b.load(0, words_at(w, 0, max(w) + 1))
     b.wr(R.R_PC0, [0, 0])
     b.wr(R.R_PC1, [0x80, 0])
@@ -525,12 +542,12 @@ act:    CLR 18
     b.load(0, words_at(w1, 0, max(w1) + 1))
     b.wr(R.R_PC0, [0, 0])
     b.coresel(0b01)
-    w0, sym = asm(t0.replace("{D}", str(D)))
+    w0, sym = asm(t0.replace("DELAY {D}", delays(D)))
     b.load(0, words_at(w0, 0, max(w0) + 1))
     b.wr(R.R_PC0, [0, 0])
     b.coresel(0b11)
     b.wr(R.R_CTRL, [0x01])
-    b.sweep_gap(g)
+    b.sweep_gap(g, key=8)
     b.xfer(0x80 | R.R_OWN, [1] * 8 + [2, 1, 1, 1])
     b.coresel(0b01)
     _readback(b, STATE)
@@ -547,7 +564,7 @@ act:    CLR 18
         HALT
 """
     a, t = _std(b, 0, prog, D=D)
-    b.sweep_gap(g)
+    b.sweep_gap(g, key=8)
     b.xfer(0x80 | R.R_PASS, [0] * 8 + [0x80 | 11])
     _readback(b, STATE)
     return R.R_PASS, True, t, a
@@ -587,7 +604,7 @@ act:    RDC 10
 """
     b.reset(5)
     b.gap(8)
-    w, sym = asm(prog.replace("{D}", str(D)))
+    w, sym = asm(prog.replace("DELAY {D}", delays(D)))
     b.coresel(0b10)
     b.load(0, words_at(w, 0, max(w) + 1))
     b.wr(R.R_PC0, [0, 0])
@@ -608,7 +625,7 @@ act:    HALT
 """
     a, t = _std(b, k, prog, D=D)
     b.wr(R.R_IMEM_ADDR, [0x70, 0])
-    b.sweep_gap(g)
+    b.sweep_gap(g, key=1)
     b.wr(R.R_IMEM_DATA, [0x34, 0x12])
     b.gap(300)
     b.wr(R.R_CTRL, [0])
@@ -684,12 +701,12 @@ def build(pair, k, D, g):
     nth = sum(1 for x in b.ev[:b.mark] if x[0] == "x" and (x[1] & 0x7F) == wreg and (x[1] & 0x80) == (e[1] & 0x80))
     run = {"seed": 0, "xinit": None, "prefix": 0, "events": b.ev, "noise": [[0, 0, 0xFF]],
            "pair": pair[0], "tile": k, "D": D, "g": g}
-    return run, (wreg, front, tid, addr, nth, "w" if e[1] & 0x80 else "r")
+    return run, (wreg, front, tid, addr, nth, "w" if e[1] & 0x80 else "r", b.key)
 
 
 def model_times(run, info, k):
     """Step the model alone; return (land, act) cycles, either None if not seen."""
-    wreg, front, tid, addr, nth, kind = info
+    wreg, front, tid, addr, nth, kind, key = info
     stim = F.render(run)
     m = KN.KeyerN(n=F.NCORES, mem512=F.MEM512, tile_hosts=True)
     seen = {"land": None, "act": None}
@@ -700,7 +717,7 @@ def model_times(run, info, k):
         orig = h.land
 
         def land():
-            if any(x[1] == kind and x[2] == wreg and x[3] == 0 for x in h._due):
+            if any(x[1] == kind and x[2] == wreg and x[3] == key for x in h._due):
                 lands.append(m.cycle)
                 if len(lands) == nth + 1:
                     seen["land"] = m.cycle
@@ -858,6 +875,73 @@ def report(dirs, md):
     return tot
 
 
+def _signature(run, act, Wd, g):
+    """What the model's pads showed: every change of the non-MISO pads
+    (uo[7:1], uio_out, uio_oe) with its cycle while it falls within the
+    race window (up to act + Wd + 60), and after it the run-length-
+    compressed sequence of all pad states (so the bytes read back count,
+    with its cycle less the gap g, so the read-back bytes, which move with
+    the write, line up). Two offsets with different signatures ended
+    differently."""
+    stim = F.render(run)
+    m = KN.KeyerN(n=F.NCORES, mem512=F.MEM512, tile_hosts=True)
+    sig, last, in_reset = [], None, True
+    for c in range(len(stim) // 3):
+        f, ui, ext = stim[3 * c], stim[3 * c + 1], stim[3 * c + 2]
+        if not f & 1:
+            in_reset = True
+            continue
+        if in_reset:
+            m.reset()
+            in_reset = False
+        m.ext_ui, m.ext_uio = ui, ext
+        m.step()
+        st = m._last_pads
+        if st != last:
+            if m.cycle <= act + Wd + 60:
+                if last is None or (st[0] & 0xFE, st[1], st[2]) != (last[0] & 0xFE, last[1], last[2]):
+                    sig.append((m.cycle, st[0] & 0xFE, st[1], st[2]))
+            else:
+                sig.append((m.cycle - g,) + tuple(st))
+            last = st
+    return hash(tuple(sig))
+
+
+def _outcome(args):
+    name, k, D, off, g, act, Wd = args
+    pair = next(p for p in PAIRS if p[0] == name)
+    run, _ = build(pair, k, D, g)
+    return name, k, off, _signature(run, act, Wd, g)
+
+
+def outcomes(a):
+    """Model only: at which offsets does a pair's outcome change? A pair
+    whose outcome never changes across the window does not race anything
+    observable, and its sweep proves little."""
+    only = set(a.only.split(",")) if a.only else None
+    jobs = []
+    for p in PAIRS:
+        if only and p[0] not in only:
+            continue
+        for k in p[4]:
+            offs, D = plan(p, k, a.W)
+            _, act = model_times(*build(p, k, D, 4 * D + 800), k)
+            jobs += [(p[0], k, D, off, g, act, a.W) for off, g in offs if abs(off) <= a.near or abs(off) == a.W]
+    res = {}
+    with mp.Pool(a.j) as pool:
+        for name, k, off, sg in pool.imap_unordered(_outcome, jobs):
+            res.setdefault((name, k), {})[off] = sg
+    out = {}
+    for (name, k), d in sorted(res.items()):
+        offs = sorted(d)
+        changes = [o for o0, o in zip(offs, offs[1:]) if d[o0] != d[o]]
+        out["%s/%d" % (name, k)] = {"outcomes": len(set(d.values())), "changes_at": changes}
+        print("%-20s tile %d  %d outcomes  change between offsets at %s" % (name, k, len(set(d.values())), changes))
+    if a.json:
+        with open(a.json, "w") as f:
+            json.dump(out, f, indent=1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -871,6 +955,12 @@ def main():
     s.add_argument("--allow", type=lambda x: [v for v in x.split(",") if v], default=list(F.KNOWN),
                    help="model patches (fuzz.KNOWN by default); a sensitivity check adds irqen_e3")
     s.add_argument("--out", required=True)
+    o = sub.add_parser("outcomes")
+    o.add_argument("--only")
+    o.add_argument("-W", type=int, default=32)
+    o.add_argument("--near", type=int, default=8)
+    o.add_argument("-j", type=int, default=2)
+    o.add_argument("--json")
     r = sub.add_parser("report")
     r.add_argument("dirs", nargs="+")
     r.add_argument("--md")
@@ -880,6 +970,8 @@ def main():
             print("%-20s %-18s %-26s %-32s tiles %s" % (p[0], p[1], p[2], p[3], p[4]))
     elif a.cmd == "sweep":
         sweep(a)
+    elif a.cmd == "outcomes":
+        outcomes(a)
     else:
         tot = report(a.dirs, a.md)
         return 1 if tot["div"] else 0
