@@ -227,4 +227,8 @@ until s3b moves (it would keep finding settled differences, as run
   710 on the new model: 79 runs, 5.6 M cycles, no divergence.
 - The SBY status database committed by mistake under
   `test/qa/formal/defaults/` is untracked and ignored.
-
+- qa_fuzz 50949692033 (the chain's run, on the 0.12 model) cancelled
+  after 23 minutes so the farm's time goes on the 0.12.3 model; its shards
+  uploaded their summaries: 287,499,454 compared cycles, no divergence.
+  Total 2,094,274,042. The next run waits for `check` on qafix
+  (50940795955, queued) to get runners.

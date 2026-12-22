@@ -11,8 +11,9 @@ worklog are in `docs/QA_LOG.md`. Nothing here edits `src/` or `fw/`.
 Candidate: s3b at 00a4941 (stage 3b, 10BASE-T rx); qa cut from it 2026-12-21;
            qafix (SEMANTICS 0.12.3, model follows) merged into qa 2026-12-22 (f8a0a9a)
 Freeze:    2026-12-27 (this brief); bugs reported by 2026-12-25 23:59 UTC are fixed
-Fuzz farm: 1.81e9 compared cycles (target 1e9 met); 50917668983 done, 1 divergence (old model, S4);
-           50949692033 (chained, 0.12 model) running; the next run is the first on 0.12.3
+Fuzz farm: 2.09e9 compared cycles (target 1e9 met), all on the 0.12 model; 1 divergence (S4, settled);
+           50949692033 cancelled (0.12 model, kept: 287 M, 0 div); next run, the first on 0.12.3,
+           dispatched once the other sessions' queued runs have runners
 Red team:  9 attempts (S2, H2, S3, S4, S5, H3, S6, S7, S8 found; 6 and 8 found nothing);
            tests rewritten to 0.12.3: 16 of 16 pass; test 2 still fails (H2a)
 Coverage:  hybrid, suite + fuzz (50917673877): line 99.1%, toggle 97.3%; 8 points unreachable (formal), 2 now generated
@@ -46,9 +47,9 @@ after `test/qa/fuzz/build.sh test/qa/fuzz/obj`; a divergence replays with
 | local shard seed 600, 2026-12-21 (cross-thread SERCFG) | s3b 00a4941 | RTL (Verilator) | 0.12 | 7.6 M | 0 |
 | local shard seed 700, 2026-12-22 (extra bytes on fixed-length writes) | s3b 00a4941 | RTL (Verilator) | 0.12 | 5.2 M | 0 |
 | local shard seed 710, 2026-12-22 (first run on the merged model) | s3b 00a4941 | RTL (Verilator) | 0.12.3 | 5.6 M | 0 |
-| qa_fuzz 50917668983 (1 runs, 3 shards) | s3b 00a4941 | RTL (Verilator) | 0.12 | 1756.51 M | 1 (shard 0, seed 282703728000673: the 0.12 model's per-byte IMEM_DATA sampling (S4); agrees with the 0.12.3 model; test/qa/fuzz/found/min_282703728000673.json) |
-| qa_fuzz 50917668983 (1 runs, 1 shards) | s3b 00a4941 | gate-level netlist of gds run 50219179772 (Icarus) | 0.12 | 24.33 M | 0 |
-| **total** | | | | **1,806,774,588 cycles** | |
+| qa_fuzz 50917668983, 50949692033 (2 runs, 6 shards) | s3b 00a4941 | RTL (Verilator) | 0.12 | 2041.36 M | 1 (shard 0, seed 282703728000673: the 0.12 model's per-byte IMEM_DATA sampling (S4); agrees with the 0.12.3 model; test/qa/fuzz/found/min_282703728000673.json) |
+| qa_fuzz 50917668983, 50949692033 (2 runs, 2 shards) | s3b 00a4941 | gate-level netlist of gds run 50219179772 (Icarus) | 0.12 | 26.98 M | 0 |
+| **total** | | | | **2,094,274,042 cycles** | |
 <!-- /fuzz-total -->
 
 Masked or not compared (SEMANTICS leaves the result open): MISO while a
