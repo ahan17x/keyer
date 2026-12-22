@@ -161,4 +161,86 @@ counted in the draw like any other; its earlier development run is noted.
 
 ## 10. Results
 
+### 2026-12-22, before the round: what the harness does where sections 4 and 5 are silent or wrong
+
+Written while building `tools/concurrency.py` on the development set, before
+round 35041012's value existed, and pushed before 07:00 UTC. Sections 1
+to 9 were pushed in 9bc2bd4 at 03:11:14 UTC, 4 h 49 min before the round,
+as GitHub's repository activity for `refs/heads/fw` records it (`gh api
+repos/ahan17x/keyer/activity`). That push carried `[skip ci]`, so no
+workflow run records it. Nothing above is changed. Where this paragraph and sections 4 and
+5 differ, the harness follows this paragraph.
+
+1. **One clock.** A chip has one clock, and the pool's cases are judged at
+   clocks from 2 kHz (`dcf77`) to 60 MHz (each judge's `RTL_CLK_HZ`, F-005).
+   A triple runs at the **highest of its members' clocks**. Each member's
+   case is its judge's `rtl_case(that clock)`, and its solo runs are at
+   that clock too. Two new "not possible (clock)" cases:
+   - a member fails alone at that clock;
+   - the longest case is more than **8,000,000 cycles** at that clock.
+     The model runs about 30,000 cycles a second, and `dcf77`'s one
+     minute of DCF77 is 3.6e9 cycles at 60 MHz.
+
+   Over all 204,156 triples of the pool, 11.8% are over the 8,000,000-cycle
+   limit, computed from each case's cycles at its own clock scaled to the
+   triple's. That is a property of the rule, computed over every triple,
+   not a look at the draw.
+2. **Which symbols name a pin.** Some firmware name pins by number, for
+   example `.equ SCL, 4` with no pin name, so "a symbol whose value is a
+   pin name" misses them. A symbol **names a pin when an instruction uses
+   it in a pin operand**, as keyer_isa's "pin" fields define those
+   operands. Its value is the one at the case's clock and symbols. Both
+   the footprint's static part and the moves use these symbols. A pin used
+   only through an engine is named by no symbol and cannot be moved, for
+   example the serializer's MISO in the `_m3` firmware.
+3. **The solo run's ownership.** The footprint is not known before the
+   solo run, so in it the member's tile owns every uio and uo pin.
+4. **Each member's run ends with its own case.** Its recording, its
+   outbox and its line models stop at its own case's cycle count, as in
+   its solo run, even when the triple runs longer. Its firmware keeps
+   running on pins that no other member uses.
+5. **Where the draw runs.** GitHub starts a dispatched workflow only from
+   the default branch, and this session does not move master. So the
+   draw runs on the push to `fw` that sets `DRAW_R` in
+   `tools/concurrency.py` and whose message holds `[conc-draw]`. It runs
+   on 8 shards. The merged results are committed as
+   `docs/concurrency_results.json`, which the nightly RTL sample reads.
+6. **The prediction.** Section 7's prediction stands and is the one
+   scored. It did not foresee item 1. Item 1 alone is expected to make
+   about 12% of the 150 triples not possible, so the expectation, made now
+   and not scored, is about 120 possible triples, all of them passing.
+
+### Development set (R = 64 zeros)
+
+Run on 2026-12-22 from about 03:16 to 03:47 UTC with `tools/concurrency.py dev`, on this
+machine, one process (31 min of CPU for the ten). **10 of 10 possible, 10 of 10
+passed; no member changed.** Moves are physical pin for the pin the judge
+knows.
+
+| Order | Triple | Clock | Cycles | Tile 0 | Tile 1 | Tile 2 | Result |
+|---|---|---|---|---|---|---|---|
+| 1 | 38,64,82 | 60 MHz | 4,686,262 | `ir_nec` | `nrf905` (uo5 to uo2) | `sdcard_sd` (uo5 to uo3) | passed |
+| 2 | 19,66,77 | 60 MHz | 256,200 | `cfp` | `onewire_link` (uio4 to uio0) | `rgb_led_spi` | passed |
+| 3 | 18,25,96 | 20 MHz | 3,948,000 | `cec` | `ds2408` (uio4 to uio0) | `swim` (uio4 to uio1) | passed |
+| 4 | 8,55,97 | 60 MHz | 679,800 | `amulet_ascii` | `miller` (uo5 to uo2) | `t55xx` (uo5 to uo3) | passed |
+| 5 | 10,20,95 | 60 MHz | 291,667 | `arm_itm` | `cjtag` (uo5 to uo2) | `stepper_motor` (uo5 to uo3) | passed |
+| 6 | 10,29,48 | 60 MHz | 721,200 | `arm_itm` | `edid` | `ltc26x7` (uio4 to uio0, uio5 to uio1) | passed |
+| 7 | 45,50,69 | 12 MHz | 3,822,843 | `lin` | `max72xx` (uo5 to uo2) | `ook_oregon` (uo5 to uo3) | passed |
+| 8 | 31,45,77 | 60 MHz | 448,751 | `eeprom93xx` | `lin` | `rgb_led_spi` (uo5 to uo2) | passed |
+| 9 | 14,65,92 | 60 MHz | 537,600 | `avr_isp` | `nunchuk` | `ssi32` (ui3 to ui6, uo5 to uo2) | passed |
+| 10 | 1,31,42 | 60 MHz | 49,800 | `ad5626` | `eeprom93xx` (uio4 to uio0) | `jtag_ejtag` (ui3 to ui6, uo5 to uo2, uo6 to uo3) | passed |
+
+Checks of the harness itself (`tools/test_concurrency.py`):
+- A small triple whose members all send on uo5 (`flexray`, `lfast`,
+  `sipi`, 6,124 cycles at 60 MHz) passes with two moves.
+- The same three left together on uo5 (a three-way wired-AND) fail, all
+  three of them. A clash the rule missed would therefore show.
+- `sipi` moved to uo3 with its view not told fails: the judge looks at
+  uo5 and sees nothing.
+- The same small triple replayed into the three-tile RTL
+  (`test/test_concurrency.py`, `KEYER_CONC_TRIPLE=35,44,87`) has every pad
+  equal to the model's in all 61,089 cycles, from reset.
+
+### The draw
+
 (To be filled in after the round.)
