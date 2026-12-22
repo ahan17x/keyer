@@ -19,7 +19,7 @@ Red team:  10 attempts (S2, H2, S3, S4, S5, H3, S6, S7, S8 found; 6, 8, 10 found
 Coverage:  hybrid, suite + fuzz (50917673877): line 99.1%, toggle 97.3%; of the 10 points left,
            8 unreachable (failing formal covers), 2 reached by a directed run (local build)
 NUMBERS:   drafted (docs/NUMBERS.md): 204 rows, 32 stale, 9 disagreements; cloud reproducers next
-Open bugs: hardware 2 (H2a low, S9 spec); 11 settled in SEMANTICS 0.12.1-0.12.3, checked; firmware 0
+Open bugs: hardware 3 (H3 medium, RTL fix decided; H2a low; S9 spec); 10 settled in the spec; firmware 0
 ```
 
 ## Fuzz farm: running total
@@ -74,12 +74,45 @@ silent.
 
 | # | Found | What | Failing test | Severity | Smallest fix |
 |---|---|---|---|---|---|
+| H3 | 2026-12-21, red team 5; reopened 2026-12-22 by Ahan's decision | **To be fixed in the RTL, in all three tiles** (Ahan, 2026-12-22), and SEMANTICS 9 and 10.3 go back to the original rule: the started thread executes from its PC as written (0.12.2's race paragraph is withdrawn). The other ten settled items stay settled in the spec. QA's checks when the fix branch appears: `test_redteam_05_pc_write_races_start` and `test/qa/repro/h3_pc_start_race.json` restored to the original text (they then fail on the current tree, pass on the fix); the farm's RTL shards move to that branch at once. | `test_redteam_05_pc_write_races_start` in its original form (red team 5); `h3_pc_start_race.json` against a model that follows the restored text | medium | RTL: the fetch for the started thread's first slot takes the PC written in that cycle (tile 0 `keyer_core.v:225`, the s0 core `keyer_s0_core.v:222`), as QA's original row says; spec: drop 0.12.2's race paragraph from 9 and 10.3. |
 | H2a | 2026-12-22, checking D-097 on `qafix` | SEMANTICS 0.12.2's fix for H2 is off by one from the RTL, and 10.4 now contradicts itself. 10.4's paragraph: "The byte index counts the data bytes of a read from 0 and saturates at 255: from data byte 255 on, every byte is the one the register gives for index 255"; its PINS row: the pattern repeats "up to data byte 254". `keyer_host.v:114` `byte_idx` is 0 for the command byte and k + 1 for data byte k (`next_idx`, :165), and :146 stops it at 0xFF, so the data index stops at **254**: from data byte 254 on every byte is index 254's. ID: data byte 255 reads 0x4B in the RTL, 0x04 by the text (index 255 is odd). `keyer_s0_host.v` has the same lines. The model (`keyersim_n.TileReads`, `k = min(k, 255)`) follows the text, so the two diverge. | `make -C test/qa MODULE=test_redteam_02` (`test_redteam_02_long_read_pattern` fails: ID bytes 250 to 263 = 4B 04 4B 04 4B **4B** 4B ...); `python3 tools/qa/fuzz.py replay test/qa/repro/h2_long_read.json` and `..._s0.json` (exit 1 at data byte 255, model 0, RTL 1) | low (as H2) | Spec and model: 10.4 "saturates at 254: from data byte 254 on, every byte is the one the register gives for index 254" (the PINS row already says 254); `TileReads.read_byte` `k = min(k, 254)`. |
 | S9 | 2026-12-22, coverage (`keyer_s0_host.v:268`, `:272` never reached) | SEMANTICS 10.3 is silent on data bytes after the listed ones for PINMODE, IRQEN, FIFOCLR, CR_CTRL, CAP_CFG, CAP_BUF, REP_CFG and REP_BUF; it says "Further bytes ignored" only for CTRL, PC0/PC1, IMEM_ADDR (and CORESEL, 18). Both hosts ignore them (`data_idx == 0` / `== 1` guards), and the model agrees. | none fails: the farm now sends 1 to 3 extra bytes on 4% of fixed-length register writes (seed 710 on the merged model: 79 runs, 5.6 M cycles, no divergence) | spec | 10.3: one sentence under the table, "A write carrying more data bytes than its row lists ignores the further bytes." |
 
+### Wording notes for the docs pass (Ahan, 2026-12-22: not bugs)
+
+No failing test is possible: the chip and the model agree; the text is
+loose. From red team 6 (serializer, 15.2 and 15.8):
+
+1. 15.2 says SERCFG overrides "every engine update of 15.3 to 15.6" and
+   does not name 15.8's MISO capture, so its "an instruction and the
+   engine never write different values to one register in one cycle" is
+   false when SERCFG meets `rx_pipe`; the RTL lets SERCFG win (QA swept
+   it: 1,080 runs, model and RTL agree).
+2. 15.8 "the last bit's capture with cpha = 1 falls at rule 4's tick":
+   only the pad sample does; the capture lands two cycles later, when the
+   transmitter is idle.
+3. A replay-fed SPI frame: `SERWT` right after CAPC START completes
+   before the frame is out; the recipe needs RDS bit 8 clear first, which
+   15.8 does not say.
+
+From red team 9 (SEMANTICS and isa.md read whole):
+
+4. Section 4 cites "sections 7.4 and 8.3"; there is no 8.3.
+5. isa.md 1: "Every blocking instruction has a timeout form", but WAITD,
+   DELAY, SERI and SERIC have none.
+6. isa.md's list of blocking instructions omits the serializer waits.
+7. isa.md's pin table says pins 16-23 read the "driven value"; SEMANTICS
+   5.2 says 16 and 17 read 0 (the RTL reads 0).
+8. 16.1 "`ui[3..7]` reach every tile unchanged" and 16.3's input property
+   predate LOOP (18.3 and 18.4 supersede them).
+9. 7.6 calls a soft reset a stop, where 3.2 leaves `running` unchanged.
+10. isa.md 5a gives the pair `uio[2k]`, `uio[2k+1]` for Manchester
+    receive; 15.9 a says pin 11 + k.
+
 ### Settled in SEMANTICS 0.12.1 to 0.12.3 (D-096 to D-099, branch `qafix`), checked by QA
 
-Every item below was settled in the spec as the RTL behaves (no `src/`
+H3 below is reopened (Open, above): Ahan decided on 2026-12-22 to fix it
+in the RTL. Every other item below was settled in the spec as the RTL behaves (no `src/`
 change), and the model follows (qafix-model). QA's check on `qa` with
 `qafix` merged (f8a0a9a), 2026-12-22: each red-team test, rewritten to
 assert the new text, passes on the RTL (`test_redteam_01`, `03`, `04`,
@@ -111,32 +144,12 @@ exception: H2a above. The rows keep the text as reported.
 
 ## Questions for Ahan
 
-Each has the default this session proceeds on.
-
-1. **Freeze date.** This brief says the chip freezes on 2026-12-27; the
-   hardware session's HANDOFF says RTL freeze 2027-01-03 (D-091). Default:
-   QA works to 2026-12-27 and reports chip bugs by 2026-12-25 23:59 UTC.
-2. **Schedule trigger.** A `schedule:` trigger only fires from the default
-   branch, and `qa_fuzz.yaml` lives on `qa`. Default: the farm keeps
-   itself going by dispatching its next run at the end of each run (until
-   the freeze), and `qa_fuzz.yaml` does not go to master unless you say
-   so.
-3. **Pushes of `qa`.** Every workflow with a bare `push:` trigger (check,
-   test, docs, sigrok, protocols) would run on each push of `qa`, check
-   for about four hours. Default: the head commit of every push of `qa`
-   carries `[skip ci]`, so a push starts nothing; QA's own workflows are
-   dispatched by hand.
-4. **Job limit.** The brief gives the fuzz farm at most four jobs at a
-   time. Default: that limit is the farm's (`qa_fuzz`: four shards, one
-   run at a time); `qa_coverage`, dispatched by hand a few times before
-   the freeze, runs at most three more. Say if QA as a whole should stay
-   at four; then coverage runs only between fuzz runs.
-5. **Serializer wording (red team 6, no failing test).** 15.2 does not
-   name 15.8's MISO capture among the engine updates SERCFG overrides;
-   15.8 says the last cpha = 1 capture "falls at rule 4's tick" though
-   only the sample does; a replay-fed SPI frame needs RDS bit 8 clear
-   before `SERWT` means the frame is out. Default: listed in the red
-   team table only, not as bugs, since the chip and the model agree.
+None open. Answered by Ahan on 2026-12-22 (QA_LOG Q-008): questions 1 to
+4 (freeze 2026-12-27 with the 12-25 cutoff, the chained farm, `[skip ci]`
+on every push, the farm's four jobs plus coverage's three) on their
+defaults; question 5 (red team 6's serializer wording) goes to the
+hardware session as wording notes for its docs pass, with red team 9's,
+below under "Bugs for the hardware session".
 
 ## Red team
 

@@ -114,6 +114,47 @@ version of each run's model. Rejected: keeping the farm on the 0.12 model
 until s3b moves (it would keep finding settled differences, as run
 50917668983 did with S4); trusting the decision text (H2a).
 
+### Q-008 (2026-12-22) Ahan's decisions of 2026-12-22, and what QA does with them
+
+Ahan, 2026-12-22, recorded here as given:
+
+1. H3 is fixed in the RTL, in all three tiles, and SEMANTICS returns to
+   its original rule (the started thread executes from its PC as written).
+   The other ten stay as spec changes. H2a and S9 are with the hardware
+   session. Questions 1 to 4: QA's defaults. Question 5: red team 6's three
+   wording notes and red team 9's go to the hardware session as wording
+   notes for its docs pass, not as bugs.
+2. When the H3 fix branch appears: `h3_pc_start_race.json` and red team
+   5's test must agree with the restored text; the farm's RTL shards move
+   to that branch at once, the gate-level shard to its evidence netlist
+   when it exists. Target: 5 x 10^8 compared cycles on the final
+   candidate before the freeze, counted apart from the 2.09 x 10^9.
+3. Race sweep: every host-writable register against every instruction or
+   engine that touches the same state, the host write swept across every
+   cycle offset around the firmware action, model against RTL; report
+   pairs swept, cycles, divergences.
+4. Farm sensitivity: a sample of the hardware session's mutants on the
+   modules the farm exercises, each built into the harness; caught,
+   missed, cycles to catch, why for the misses.
+5. Fuzz `keyerasm --check-timing` against the golden model: a program the
+   checker passes that misses a deadline on the model is a bug for the
+   hardware session.
+6. Red team order: the H3 fix; stage 3a's CRC unit if pushed; then what
+   the race sweep points at.
+7. NUMBERS kept current; after the hardware session's docs pass, its four
+   files checked again for which stale rows are fixed.
+8. Runners: the hardware session's evidence runs, then the firmware
+   session's CI, then the farm; `[skip ci]` stays on QA pushes.
+9. After the freeze, QA's whole suite on the frozen tree is part of the
+   gate for the repo move, and runs once more in the new repo.
+
+How QA applies them: the farm table already keys rows by `src/` tree, so
+the final candidate's cycles form their own row and total (a second
+counter in the status block). For 8, a farm shard stops early when a run
+of another branch is queued, and the chain waits for the queue to clear
+before it dispatches the next run (`qa_fuzz.yaml`). For 9, one script
+(`test/qa/run_all.sh`) runs the whole QA suite.
+
 ## Worklog
 
 ### 2026-12-21
