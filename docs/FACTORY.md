@@ -37,7 +37,7 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-21 22:35 UTC
+Updated:  2026-12-22 02:54 UTC
           (F-012 of 12-20 and F-013 of 12-21 in FACTORY_LOG: two agents at a time; tier 3 dropped)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
@@ -49,17 +49,17 @@ Tier 2:   60 of 60 judged (T1 to T60), 59 pass (all on the first hand-in), 1 fai
           (one line: commit_proto.py rewrites it. Order: catalogue.md 6.6 = PROTOCOLS.md T rows)
 Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/bench_marathon.md,
           60 listed, 59 predicted; runs after the bench evening, BENCH 8.10); b. docs/VIDEO.md (done);
-          c. outside cores (pre-registered, docs/outside_cores.md; Part A harness being built);
+          c. outside cores (docs/outside_cores.md 5: Part A 9 of 10, the miss the core's; Part B
+             25 of 25 after two Keyer fixes, uart.s framing-error mark and can.s's 11-bit count; done);
           d. upstream top six (done); e. website draft (site/, tools/build_site.py; done as a draft);
           f. after the hardware freeze (2026-12-27): every judge case on the gate-level netlist in the
           cloud, sharded; after the repo move: the public round (docs/PUBLIC_ROUND.md).
           Serializer mode 3 rewrites (F-013 4) done, all pass on hand-in 1, RTL too: spiflash_m3
           15 MHz (bit-banged 1 MHz), sdcard_spi_m3 15 MHz data (250 kHz), nrf24l01_m3 7.5 MHz (250 kHz).
-Running:  outside cores Part A harness agent (test/outside/, fills docs/outside_cores.md 5 Part A).
+Running:  none.
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
 Next:     1. (mode 3 done)
-          2. Part A results: check them, then Part B (faults B1 to B15 through crossbar v2);
-          fix Keyer-side bugs in fw/ (predicted: uart.s cannot report a framing error).
+          2. (outside cores done; fw/uart.s's receive stream is now PARMRK-marked: keyerhost.uart_unmark)
           3. Ahan's own MIDI file: when he names it, `song.py plan` it and fill BENCH 8.7.
           4. "I'm at the bench": BENCH 8.1 W0 onward, one step at a time, results in 8.9.
           5. docs/QA.md on branch qa, when it exists: fix what it lists for fw/ and tools.
