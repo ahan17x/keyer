@@ -1,86 +1,64 @@
 # Handoff: state of the project and the next task
 
-Updated 2026-12-18 (Claude Code session 12, unattended; working branch `s3b`). This is the first file a
+Updated 2026-12-21 (Claude Code session 13; working branch `s3b`). This is the first file a
 session reads. Keep it short: what exists, what is decided, what is open,
 what to do next.
 
 ## Status (director: read this first; 20 lines, kept current)
 
 ```
-Scope:    D-071, D-083, D-086, D-091 (12-18): best N = 3; hybrid is the main line
-Merged:   keyer-s3 = master (9aa4c80, 12-18): 3s on the hybrid; keyer-s1, s2, s0 before
-master:   all runs green at 9aa4c80; confirmation gds 50211168011 success:
-          magic + pdn_check on it NOT yet dispatched
-Stage 3:  D-091: 3b (10BASE-T rx) -> 3a (CRC) if area allows -> 3c; lockstep by 12-30
-3b:       branch s3b (pushed, b9429d4 + this docs commit). Lockstep passed; local
-          pytest + cocotb default and hybrid pass. Evidence gds 50219179772 SUCCESS
-          (not yet read with gds_report; no magic/pdn yet). RED: check 50219809368
-          (cocotb all FAIL=0 but check_all marks the steps failed: counts?) and
-          mutation 50219254096 (baseline proof `ser` timed out, shards 12, 13...)
-3a:       branch s3a LOCAL ONLY (402fb62, not pushed: a push starts a gds).
-          Model + RTL merged, lockstep passes; pytest 2243 passed 3 skipped;
-          cocotb default 106/110 (4 skip), hybrid 109/110 (1 skip). +11.4k um2
-          (Yosys). PD port fw/usb_power_delivery_crc.s 254 -> 247 words
-3c:       not specified; draft = HDLC framing on mode 1 (Resume here 5)
-Die art:  back in (D-091 5): Metal4 only, ~35 x 170 um beside tile 0's memory;
-          image by 12-22 (Questions 3); last layout step
-Freeze:   RTL 2027-01-03; stage 3 not through lockstep by 12-30 is dropped
-Firmware: fw session (FACTORY*.md): tier 1 45/45, tier 2 40/40, no fails
-Blockers: none.  Flag here any passing gds job over 4.5 h
+Freeze:   RTL 2026-12-27 (D-094 4); moves a day at a time to 12-29 at the
+          latest if H3 has not passed (D-100 4e). Then mutation campaign,
+          then the repo move. No new features (D-100 8)
+master:   green at 3a1452f; keyer-s3 gds = confirmation 50211168011 (AREA)
+3b:       s3b. Layout part of the merge rule MET (gds 50219179772, magic
+          50564369002, pdn_check 50564372178). check 50898529397 RED on
+          test_melody's wall clock only (BUGS 151, fixed 86ed617; check
+          rerun on the push). Mutation 50898517842: 14/16 shards green
+Order:    keyer-s4 -> merge qafix, dayone -> 3a gds -> H3 on top (D-100 4)
+3a:       s3a LOCAL (64ef9b2), formal green; merged by 12-25 or dropped
+H3:       RTL fix (D-100 1), branch h3 (SEMANTICS 0.14): rtl subagent
+          (h3-rtl), golden-model subagent (H2a on qafix-model, then h3-model)
+QA bugs:  (qa 1f5f9cc, 03:05 UTC 12-22) 13: H3 OPEN (RTL fix in progress);
+          H1 H2 S4 S5 S6 S7 S8 FIXED (spec + model, qafix 1c2d938); S1 S2
+          S3 FIXED (spec); H2a S9 spec FIXED (0.12.4, 301bda7), model in
+          progress; all spec answers accepted by Ahan (D-100 2)
+Docs:     truth pass (D-100 5) waits for a free subagent slot
+Art:      dropped on 12-23 if no image (D-100 8). Blockers: none
 ```
 
-## Resume here (2026-12-18, session 12, paused by Ahan)
+## Resume here (2026-12-21, session 13)
 
-Working branch: **`s3b`** (pushed). Stage 3a is on **`s3a`**, a local
-branch in worktree `.claude/worktrees/s3a`, committed and NOT pushed;
-it contains s3b up to 3af22d1 plus BUGS 127's fix (cherry-picked), so
-merge s3b into it before pushing. No subagent or watcher is running.
+Working branch: **`s3b`** (pushed at 00a4941; later commits are docs).
+Stage 3a is on **`s3a`**, local only (a push starts a gds), with s3b
+merged in at 64ef9b2.
 
-Done since the last handoff: 3b model and RTL merged into s3b and in
-lockstep (`test/test_s3b.py`); BUGS 126 (echo firmware) and 127
-(test_keytiming list); full pytest and both cocotb suites pass locally on
-s3b (one hybrid run died silently in a CAN test with no assertion, not
-reproduced on the rerun: 101 passed, 1 skipped). On s3a: D-093 and
-SEMANTICS 0.13 (CRC unit), ISA v5; model (s3a-model) and RTL (s3a-rtl,
-`src/keyer_crc.v`, formal `crc.sby`, lineage A10) merged; Q49 resolved
-(SEMANTICS 13 row `u_crc.crc_r .crc_p` / `ser.crc_r .crc_p`), Q50
-(17.3 says 5); BUGS 128 (test.py's random programs drew CRC
-instructions and tripped tb.v's lineage check); the firmware port
-`fw/usb_power_delivery_crc.s` (order 17's judge, 22 tests, passes on
-it; 247 words from 254) and `test/test_s3a_lockstep.py`.
+Done this session: master (3a1452f) merged into s3b and s3a; magic
+50564369002 recorded (0 markers outside the macro boxes on both runs);
+pdn_check 50564372178 read: green, the 255 was the informative step's
+expected D-065 failure under `continue-on-error`, now a checked step
+(BUGS 129); AREA entries for 50024157234, 50211168011, 50219179772 and
+both added to `pdn_check_runs.json`; mutation baseline proved once in its
+own job (BUGS 130); check_all's cocotb verdicts from
+`scripts/cocotb_results.py` (BUGS 131; s3a's hard-coded 108 was also
+wrong: 110); D-094.
 
-1. **Master's confirmation gds 50211168011 (success):**
-   `scripts/gds_report.py 50211168011 --dir <scratch>`, then
-   `gh workflow run magic.yaml --ref master -f run_ids='["50211168011"]'`
-   and the same for pdn_check.yaml; add the id to
-   `scripts/pdn_check_runs.json` on the working branch.
-2. **3b's red check 50219809368 (b9429d4):** every cocotb step in its log
-   shows FAIL=0 (102/99/3, 102/101/1 twice) yet check_all marks the
-   steps FAILED: read `make.log` handling in `scripts/check_all.sh` (the
-   3a RTL session also changed its test counts on s3a; compare). Fix,
-   log in BUGS, push.
-3. **3b's mutation 50219254096 (3af22d1):** failed before mutating: the
-   proof `ser` timed out on the unmutated design in several shards (BUGS
-   111 retries only a no-verdict crash). Rerun the failed shards
-   (`gh run rerun 50219254096 --failed`) or raise the baseline's timeout;
-   0 survivors after review is part of the merge rule.
-4. **3b's evidence gds 50219179772 (success):** read it with gds_report.py
-   against the merge rule, dispatch magic and pdn_check on it, add it to
-   pdn_check_runs.json. If 2-4 pass: fast-forward master to s3b, tag
-   `keyer-s4`, cancel the tag's runs, AREA.md entry.
-5. **3a (s3a):** merge s3b into it, rerun formal (crc.sby, lineage_s1.sh,
-   run_ser.sh) on the merge, push s3a for its evidence gds once 3b's
-   merge is done (one evidence run at a time), dispatch the mutation run
-   on keyer_crc.v, keyer_core.v, keyer_tile.v (keyer_crc.v is not in
-   mutate.py's default set: name it). Area +11,428 um2 against the plan's
-   7,000; drop 3a if it fails the merge rule at its utilisation.
-6. **3c:** not specified by any decision beyond "stuffing select". Draft
-   default (write as D-094 and Questions for Ahan 4): HDLC framing on
-   mode 1 selected by SERCFG rs[8] -- stuff after five ones, flags as
-   unmarked bytes sent raw, X.25 FCS-16 (poly 0x8408) or CRC-32, the tail
-   sends the closing flag, receive syncs on 0x7E and ends on the next
-   flag with a computed residual; lineage constraint 9. Needs a FACTS row
-   from a fetched RFC 1662. Only if it can pass lockstep by 12-30.
+1. **Read check 50898529397, mutation 50898517842 and pdn_check
+   50898529720 on s3b (00a4941).** Mutation: `mutate.py report` on the
+   merged artifact; any survivor is reviewed (prove-equivalents, or a
+   directed test) until 0 remain.
+2. **If all pass: keyer-s4.** Fetch; merge master into s3b if it moved
+   (check nothing under `src/`, `info.yaml`, `macro/`), pytest tools and
+   cocotb, push s3b, push s3b to master as a fast-forward, tag
+   `keyer-s4`, push the tag, cancel the tag's runs
+   (`gh run list --branch keyer-s4`), AREA's 3b entry says "keyer-s4".
+3. **3a:** merge s3b (after keyer-s4) into s3a; the formal on the merge
+   (crc.sby, lineage_s1.sh, run_ser.sh) must pass; push s3a for its one
+   evidence gds; magic + pdn_check on it; mutation on
+   `src/keyer_crc.v src/keyer_core.v src/keyer_tile.v` (keyer_crc.v is not
+   in mutate.py's default set); merge rule or drop (D-094 2).
+4. **Die art** only if the image is in the project folder by 12-23.
+5. **Freeze 12-27**, then the full campaign, then the repo move.
 
 ## Standing instructions (resume from here; DECISIONS has the full text)
 
@@ -136,6 +114,24 @@ Later entries win where they differ.
   is in the project folder by **2026-12-23**. **RTL freeze 2026-12-27**;
   then the full mutation campaign on the frozen tree; then the repo move.
   Ahan's bench evening (12-25 or 12-26) does not gate the freeze.
+- **D-095 (Ahan, 2026-12-21).** Two subagents at a time to 2027-01-03.
+  **QA session** on branch `qa` (its files: docs/QA.md, QA_LOG.md,
+  NUMBERS.md; it never edits `src/` or ours). Read "Bugs for the hardware
+  session" in `git show origin/qa:docs/QA.md` at least twice a day. A bug
+  reported by 2026-12-25 23:59 UTC is fixed before the freeze under the
+  usual rules; a later one moves the freeze only if the chip would
+  misbehave in documented use (wrong pin level, hang, lost or corrupted
+  byte): say so at the top of Status with the new date; anything less goes
+  to a "Known limitations" list in the docs. Status lists every QA bug as
+  open, fixed or rejected, with the reason. **One machine, three
+  sessions:** long jobs on GitHub Actions; before a full local suite or a
+  long proof, `pgrep -fl 'pytest|vvp|yosys|sby'` and wait or use the
+  cloud; cancel `qa_*` runs that hold back an evidence gds or a mutation
+  run. Second subagent: (a) repo-move preparation (history script,
+  milestone list under Questions for Ahan, tidy layout, the four gate
+  checks as scripts, dry-run in a local scratch repo, nothing pushed),
+  then (b) the day-one kit (BoardTransport under MicroPython in CI against
+  the model; docs/DAY_ONE.md).
 - **The repo move (D-094 5): only after the freeze and its campaign.**
   1. Tidy the frozen tree: CLAUDE.md, HANDOFF, WORKLOG, PLAN,
      KICKOFF_PROMPT, FACTORY_LOG and `.claude/` stay local and are not
@@ -172,10 +168,118 @@ Later entries win where they differ.
   40 had no effect). Repair settings may change with a DECISIONS entry.
   `.github/workflows/rsz_probe.yaml` (ours) reruns the post-GRT repair on
   a finished run to see what the resizer sees on one net.
+- **D-100 (Ahan 12-22):** QA's H3 fixed in the RTL (both tile kinds; D-085
+  amended: tiles 1 and 2 are keyer-s0's tile plus that fix, proved under
+  one assumption); its own tag; the other QA answers accepted. **Rule for
+  later QA findings:** RTL when the chip does something a user of the
+  documented chip would call wrong; spec when it was silent,
+  contradicted itself, or the difference cannot be seen by firmware or a
+  host; say which and why. **Order:** keyer-s4, then qafix and dayone
+  into master, then 3a's one gds (merged by 12-25 or dropped), H3 on top
+  of master as it then is, the last RTL change and the freeze candidate.
+  **Runners:** our evidence runs first, then the firmware session's CI,
+  then QA's farm (cancel `qa_*` ahead of ours). `[skip ci]` on docs-only
+  pushes. No new features.
 - **Privacy (D-060):** the bought song file and its audio stay out of the
   repo and out of anything public. Commits carry no AI attribution.
 
 ## Questions for Ahan
+
+5. **QA's H3** (D-097 2): **answered 2026-12-22 (D-100 1): fixed in the
+   RTL**, in both tile kinds, its own tag; D-085 amended.
+6. **Day-one host-tool behaviour (D-095 4b).** **Defaults taken:** `load`
+   zeroes both PCs (BUGS 141: info.md's I2C step started mid-program);
+   `--core K` restores the tile select afterwards (BUGS 142); the board
+   half of keyerhost.py is split from the PC half so the board compiles
+   less (FACTS T50: memory). BUGS 140: keyerhost.py did not compile under
+   MicroPython at all (an `await` in a comprehension, since 12-14); fixed
+   on branch `dayone`.
+
+4. **The repo move (D-094 5, D-095 4a): approve the milestone list and
+   nine questions.** Prepared and dry-run on the local branch `repomove`
+   (not pushed; worktree `.claude/worktrees/agent-a94c8f74d602e01fd`,
+   files in `scripts/repo_move/`): `MILESTONES.md` (44 old commits plus
+   keyer-s4, the freeze and the tidied final tree; real dates, one-line
+   messages), `QUESTIONS.md` (Q1 to Q9 with defaults), `README.md` (the
+   runbook), `tidy.py`, `build_history.py`, `gate_a.sh` to `gate_d.py`.
+   Dry run: 45 commits, no process file in any, tags' `src/` identical to
+   the old tags, gate (a) passes; gate (d) finds 77 old commit hashes and
+   105 old run ids in the docs (the rewrite rule is Q2); no song, MIDI,
+   audio or token in any commit. **Defaults taken:** Q1 `rtl-freeze` goes
+   to the 12-27 freeze, the 12-11 one becomes `freeze-2026-12-11`; Q2
+   milestone hashes rewritten to the new ones, others to dates, the final
+   evidence runs replaced by the new repo's, older run ids to "run of
+   <date>"; Q3 QA_LOG is a process file, QA.md and NUMBERS.md go to
+   docs/verification; Q4 `docs/review-of-tt_um_loom.md` dropped from every
+   commit, commit email unchanged; Q7 the docs grouping as proposed; Q8 the
+   individual pre-registration commits are lost in the rebuilt history and
+   faults.md / heldout.md say so; Q9 the old repo is renamed `keyer-dev`
+   before the public `keyer` is created. DECISIONS, BUGS and FACTS keep
+   every entry (code cites 74 decisions, 62 bugs, 125 facts); "trimmed"
+   means process-only DECISIONS entries cut to one line. Pre-move fixes P1
+   to P6 (scripts only) are listed in the runbook.
+
+   **The milestone list (D-100 6), for approval before 12-27.** One row
+   per commit of the new repository: the old commit's tree without the
+   process files, its real author date, the message below. Rows 33 and 41
+   (made on the firmware branch, pre-registrations) join the main line as
+   merges at rows 37 and 44, so their real dates survive. Rows 45 to 49 do
+   not exist yet. **Defaults taken:** 3a, if merged, is `keyer-s5`; the H3
+   fix is the next tag (`keyer-s6`, or `keyer-s5` if 3a is dropped);
+   `rtl-freeze` goes on the H3 commit if nothing follows it (rows 47 and
+   48 then one commit with both tags).
+
+   | # | Old commit | Date | Message | Tag |
+   |---|---|---|---|---|
+   | 1 | 8616b33 | 2026-10-01 | ISA v0.1, assembler, instruction-set simulator and the first firmware (UART, SPI, I2C) with protocol-model tests (the project was named Loom) | |
+   | 2 | ad24a2d | 2026-10-01 | First RTL and the SPI host interface; cocotb runs the RTL in lockstep with the simulator | |
+   | 3 | 090f90e | 2026-10-01 | Formal proofs: FIFO, pin unit, core timer and thread properties | |
+   | 4 | a9dd6e3 | 2026-10-02 | Project renamed Keyer (D-017) | |
+   | 5 | f03f726 | 2026-10-02 | Cycle-exact contract (SEMANTICS.md) with the deadline timer; golden model rewritten from it alone (D-012, D-018) | |
+   | 6 | 6e02d4b | 2026-10-02 | Capture and replay of pin waveforms (D-020, D-024) | |
+   | 7 | 794dfac | 2026-10-03 | Gate-level test mode; first hardening run logged (D-026, D-027) | |
+   | 8 | 8dab03a | 2026-10-04 | The IHP 256 x 16 SRAM macro becomes the program memory (D-028, D-029) | |
+   | 9 | 043091d | 2026-10-04 | Registered one-hot thread select (D-030) | |
+   | 10 | 1cb0f70 | 2026-10-04 | Firmware for JTAG, WS2812, PS/2, SWD, I2C target and SPI target, each with a protocol model and lockstep tests; mutation tool; Alhambra II FPGA build | |
+   | 11 | a56aae4 | 2026-10-04 | Carry-save WAITD completion test (D-034); MISO idle level settled (D-033) | |
+   | 12 | 41c82bf | 2026-10-05 | Serializer engine with USB low-speed device and 10BASE-T transmit firmware (D-036, D-037) | |
+   | 13 | da3e126 | 2026-10-05 | First full mutation campaign: 1,445 killed, 88 equivalent, 9 survivors taken to the spec (D-038) | |
+   | 14 | 26604f8 | 2026-10-05 | SEMANTICS 0.5 host-interface rules (D-038); spec vectors for the protocol models; assembler timing check for every WAITD | |
+   | 15 | 71d8a6d | 2026-10-05 | Serializer overrun and abort rules (D-039); max-slew repair margin (D-041) | |
+   | 16 | 501d9d5 | 2026-10-06 | Max-cap repair margin 30% (D-043); program memory stays at 256 words (D-040) | |
+   | 17 | dea6e2c | 2026-11-12 | External facts audited against fetched sources (FACTS.md) | |
+   | 18 | 6ad6e52 | 2026-11-12 | CS_n timing rule in SEMANTICS 0.5.1 and the IMEM_DATA write margin in the RTL (D-047) | |
+   | 19 | b541f4d | 2026-11-13 | Last hardening run on the old flow; tile size and flow decided (D-045, D-051) | |
+   | 20 | 582263d | 2026-12-11 | 8x4 tiles on the ttihp27a flow, its power grid and one PSM waiver (D-051, D-055) | |
+   | 21 | 6e2837f | 2026-12-11 | First RTL freeze (D-056) | freeze-2026-12-11 |
+   | 22 | 1bdf511 | 2026-12-11 | sigrok decoders check the recorded wire traffic (verification layer 10); tapmelody | |
+   | 23 | 664d1e5 | 2026-12-13 | The frozen chip brought up on the Tang Primer 25K FPGA for the demo (D-057) | |
+   | 24 | 297fc80 | 2026-12-14 | Full-song demo in simulation: MIDI and buzzer from two threads (D-058) | |
+   | 25 | 5678b8d | 2026-12-15 | Song demo on the board; the song files stay out of git (D-059, D-060) | |
+   | 26 | 6a01ee6 | 2026-12-15 | Tiny Tapeout's official power grid, stripes extended over the SRAM (D-061) | |
+   | 27 | e6fb28c | 2026-12-15 | Keyer-N: tiles behind a host front end and a pin crossbar, in lockstep (D-062) | |
+   | 28 | 7a5e906 | 2026-12-15 | CAN 2.0A node and two-tile exchanges; every firmware takes its clock at load time, 60 MHz first (D-063, D-064) | |
+   | 29 | 20f4d20 | 2026-12-15 | pdn_check, the power-grid connectivity evidence (D-067); SRAM placement for slew and cap (D-068) | |
+   | 30 | 8b5c18d | 2026-12-15 | Staged hardware growth with a merge rule per stage (D-071); held-out protocol test pre-registered | |
+   | 31 | bac2338 | 2026-12-16 | Three tiles with each SRAM under its tile and wire-length repair (D-068, D-076) | |
+   | 32 | a2ca062 | 2026-12-16 | keyer-s0: three tiles at 60 MHz pass the merge rule (D-080) | keyer-s0 |
+   | 33 | 9fc5365 | 2026-12-16 | Protocol catalogue pre-registered before drand round 34880212 was published (firmware branch, cut from keyer-s0) | |
+   | 34 | 52d857b | 2026-12-16 | keyer-s2: crossbar v2 on three tiles (D-084) | keyer-s2 |
+   | 35 | 26cf789 | 2026-12-16 | Stage 1 (512-word program memory, SEMANTICS 0.7) joined with crossbar v2 | |
+   | 36 | 0b5cdba | 2026-12-16 | Hybrid RTL: tile 0 with 512 words, tiles 1 and 2 proved equal to keyer-s0's tile (D-085) | |
+   | 37 | cafa864 | 2026-12-16 | keyer-s1: the hybrid passes the merge rule (D-086, D-088) | keyer-s1 |
+   | 38 | f570790 | 2026-12-17 | Serializer mode 3, the SPI master, passes the merge rule (D-087, D-090) | |
+   | 39 | 9aa4c80 | 2026-12-17 | keyer-s3: the hybrid with the serializer SPI master; protocol catalogue tier 2 | keyer-s3 |
+   | 40 | 65f6c36 | 2026-12-17 | Stage 3 order (D-091); stage 3b specified, SEMANTICS 0.12 (D-092) | |
+   | 41 | be81fdf | 2026-12-17 | Fault matrix pre-registered: the rule, the line flipped and a prediction per protocol (firmware branch) | |
+   | 42 | 3af22d1 | 2026-12-17 | Stage 3b: 10BASE-T receive through capture group 7, in lockstep | |
+   | 43 | dba5226 | 2026-12-18 | Stage 3b's evidence hardening run passes | |
+   | 44 | 16f6f71 | 2026-12-21 | Protocol catalogue tier 2 (T46 to T57) and the fault matrix merged into stage 3b | |
+   | 45 | KEYER_S4 | (when tagged) | keyer-s4: stage 3b passes the merge rule (D-094) | keyer-s4 |
+   | 46 | KEYER_S5 | (if 3a merges by 12-25) | keyer-s5: stage 3a, the serializer CRC unit, passes the merge rule (D-093, D-094) | keyer-s5 |
+   | 47 | KEYER_H3 | (when tagged) | A host PC write that lands in the START cycle takes effect, in all three tiles (D-100) | keyer-s6 (keyer-s5 if 3a is dropped) |
+   | 48 | RTL_FREEZE | 2026-12-27 to 12-29 | RTL freeze (D-094, D-100) | rtl-freeze |
+   | 49 | FINAL | (after the freeze) | Release layout: docs grouped by topic, development process files removed | |
 
 (Each with the default taken; sessions proceed on the default. Questions 1
 and 2 of session 11 were answered on 2026-12-18 at their defaults: D-091.)

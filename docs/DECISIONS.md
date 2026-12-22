@@ -2724,3 +2724,54 @@ words where it decides:
 
 Rejected: none offered; these are Ahan's decisions. D-091 6's freeze date
 and D-071's two subagents are superseded; D-091 3's 3c is dropped.
+
+## D-095 2026-12-21 Ahan: two subagents; a QA session; one machine for three sessions; repo-move preparation and a day-one kit
+
+Ahan's message of 2026-12-21 (session 13), in his words where it decides.
+D-094 stands except where this changes it.
+
+1. **Budget: two subagents at a time** until 2027-01-03 (double usage;
+   replaces D-094 6's one).
+2. **A QA session** starts 2026-12-21 on branch `qa`, with its own files
+   `docs/QA.md`, `docs/QA_LOG.md` and `docs/NUMBERS.md`. It never edits
+   `src/` or this session's files. It hunts bugs in this session's current
+   candidate (the branch named in the Status block) with coverage, a cloud
+   fuzz farm of three-core lockstep, and fresh red-team agents. Confirmed
+   chip or spec bugs are listed under "Bugs for the hardware session" in
+   `docs/QA.md` on `qa`, each with a failing test.
+   - This session reads that list at least twice a day
+     (`git fetch; git show origin/qa:docs/QA.md`).
+   - A bug reported by **2026-12-25 23:59 UTC** is fixed before the freeze
+     under the usual rules (SEMANTICS, model and RTL apart, lockstep,
+     lineage, merge rule).
+   - A bug reported later moves the freeze only if the fabricated chip
+     would misbehave in documented use (a wrong pin level, a hang, a lost
+     or corrupted byte); then the top of Status says so, with the new
+     date. Anything less goes into a "Known limitations" list in the docs.
+   - The Status block lists every QA bug as open, fixed or rejected, with
+     the reason.
+3. **One machine, three sessions.** Long jobs go to GitHub Actions where a
+   workflow exists. Before a full local suite or a long formal run, check
+   whether another session's is running (`pgrep -fl 'pytest|vvp|yosys|sby'`)
+   and wait, or use the cloud. QA's cloud jobs are named `qa_*` and capped
+   at four at a time; if an evidence gds or a mutation run is queued behind
+   them, cancel them.
+4. **The second subagent, in this order:**
+   a. **Repo-move preparation**, so that 2026-12-27 to 12-29 is only
+      execution: the script that builds the milestone history; the list of
+      milestones with real dates and one-line messages, under Questions for
+      Ahan for his approval; the tidy-tree layout; the four gate checks of
+      D-094 5 as runnable scripts. Dry-run everything into a local scratch
+      repo. Nothing new is pushed to GitHub for it yet.
+   b. **Day-one kit**, before the freeze if time allows, otherwise after
+      it: the demo-board path of `tools/keyerhost.py` (`BoardTransport`)
+      run under MicroPython in CI against the chip model (load, selftest,
+      one UART and one I2C demo), and `docs/DAY_ONE.md`: what a judge with
+      the fabricated chip on a Tiny Tapeout demo board types in the first
+      hour and what they should see.
+5. Unchanged: rerun the mutation with the new baseline; keyer-s4 when the
+   whole merge rule is met; one evidence gds for 3a; 3c dropped; die art by
+   2026-12-23; RTL freeze 2026-12-27, then the full campaign and the repo
+   move.
+
+Rejected: none offered; these are Ahan's decisions.
