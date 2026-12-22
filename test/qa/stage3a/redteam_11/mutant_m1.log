@@ -1,0 +1,28 @@
+rm -f results.xml
+rm -f results.xml
+COCOTB_TEST_MODULES=test_redteam_11 COCOTB_TESTCASE= COCOTB_TEST_FILTER=test_crcb_random COCOTB_TOPLEVEL=tb TOPLEVEL_LANG=verilog       \
+		 /opt/homebrew/bin/vvp -m /Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/cocotb/libs/libcocotbvpi_icarus.so   sim_build/qa_icarus_n3_m1/sim.vvp   
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/Python'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '/Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/cocotb/simulator.cpython-313-darwin.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:115  in initialize                      Using Python 3.13.14 interpreter at /Users/ahanshah/Desktop/loom/.venv/bin/python3.13
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1797929469
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_redteam_11.test_crcb_random (1/1)
+                                                            CRCB (15.10 table): "crc_r <= eight steps, cstep with b = rs[0], then
+117820.00ns WARNING  cocotb.regression                  test_redteam_11.test_crcb_random failed
+                                                        Traceback (most recent call last):
+                                                          File "/private/tmp/claude-501/s/377215027530/scratchpad/mut/m1/test/qa/test_redteam_11.py", line 399, in test_crcb_random
+                                                            assert got == exp, "poly %08x init %08x data %s: got %08x expected %08x" % (p, r0, data, got, exp)
+                                                        AssertionError: poly edb88320 init 375ed186 data [44, 40, 245, 36, 161, 143, 38, 191, 242, 153, 185, 101]: got 121484b7 expected 29135390
+                                                        assert 303334583 == 689132432
+117820.00ns INFO     cocotb.regression                  ******************************************************************************************
+                                                        ** TEST                              STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        ******************************************************************************************
+                                                        ** test_redteam_11.test_crcb_random   FAIL      117820.00           3.78      31189.65  **
+                                                        ******************************************************************************************
+                                                        ** TESTS=1 PASS=0 FAIL=1 SKIP=0                 117820.00           3.78      31180.13  **
+                                                        ******************************************************************************************
+make: *** [results.xml] Error 1

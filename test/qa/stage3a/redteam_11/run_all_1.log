@@ -1,0 +1,87 @@
+rm -f results.xml
+rm -f results.xml
+COCOTB_TEST_MODULES=test_redteam_11 COCOTB_TESTCASE=  COCOTB_TOPLEVEL=tb TOPLEVEL_LANG=verilog       \
+		 /opt/homebrew/bin/vvp -m /Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/cocotb/libs/libcocotbvpi_icarus.so   sim_build/qa_icarus_n3_m1/sim.vvp   
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/Python'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '/Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/cocotb/simulator.cpython-313-darwin.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:115  in initialize                      Using Python 3.13.14 interpreter at /Users/ahanshah/Desktop/loom/.venv/bin/python3.13
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1797929119
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_redteam_11.test_crcb_random (1/17)
+                                                            CRCB (15.10 table): "crc_r <= eight steps, cstep with b = rs[0], then
+1177660.00ns INFO     cocotb.regression                  test_redteam_11.test_crcb_random passed
+1177660.00ns INFO     cocotb.regression                  running test_redteam_11.test_crc1_uses_bit0_only (2/17)
+                                                            CRC1 rs (15.10): "crc_r <= cstep(crc_r, rs[0])": only bit 0 of rs.
+1544770.00ns INFO     cocotb.regression                  test_redteam_11.test_crc1_uses_bit0_only passed
+1544770.00ns INFO     cocotb.regression                  running test_redteam_11.test_halves_independent (3/17)
+                                                            CRCWL/CRCWH write crc_r[15:0]/[31:16] only; CRCPL/CRCPH crc_p's halves
+1782920.00ns INFO     cocotb.regression                  test_redteam_11.test_halves_independent passed
+1782920.00ns INFO     cocotb.regression                  running test_redteam_11.test_z_flag_rules (4/17)
+                                                            15.10: "CRCRL rd: rd <= crc_r[15:0]; Z <= (crc_r[15:0] = 0)", CRCRH
+2228430.00ns INFO     cocotb.regression                  test_redteam_11.test_z_flag_rules passed
+2228430.00ns INFO     cocotb.regression                  running test_redteam_11.test_c_flag_unchanged (5/17)
+                                                            15.10: "C is unchanged by all eight", for the plain encodings and the
+3665940.00ns INFO     cocotb.regression                  test_redteam_11.test_c_flag_unchanged passed
+3665940.00ns INFO     cocotb.regression                  running test_redteam_11.test_timeout_bit_ignored (6/17)
+                                                            15.10 / 15.2: the CRC unit's instructions ignore the timeout bit:
+3806810.00ns INFO     cocotb.regression                  test_redteam_11.test_timeout_bit_ignored passed
+3806810.00ns INFO     cocotb.regression                  running test_redteam_11.test_one_slot_each (7/17)
+                                                            15.10: "Each completes in its slot (it never blocks)". Sixteen CRC
+3909280.01ns INFO     cocotb.regression                  test_redteam_11.test_one_slot_each passed
+3909280.01ns INFO     cocotb.regression                  running test_redteam_11.test_adjacent_slots (8/17)
+                                                            15.10: one unit "shared by both threads"; "its effect is registered at
+4302310.01ns INFO     cocotb.regression                  test_redteam_11.test_adjacent_slots passed
+4302310.01ns INFO     cocotb.regression                  running test_redteam_11.test_untouched_by_thread_ctl (9/17)
+                                                            15.10 State: "a host soft reset of a thread, a host RUN write, HALT,
+4751960.01ns INFO     cocotb.regression                  test_redteam_11.test_untouched_by_thread_ctl passed
+4751960.01ns INFO     cocotb.regression                  running test_redteam_11.test_soft_reset_same_cycle (10/17)
+                                                            3.2: a soft reset in the cycle of a committing instruction: "the reset
+4874160.01ns INFO     cocotb.tb                          CRC writes in soft-reset cycles: 22 of 3369 writes
+4874160.01ns INFO     cocotb.regression                  test_redteam_11.test_soft_reset_same_cycle passed
+4874160.01ns INFO     cocotb.regression                  running test_redteam_11.test_rst_n_clears (11/17)
+                                                            15.10 State: crc_r and crc_p are "registered and reset to 0 by rst_n".
+5041680.01ns INFO     cocotb.regression                  test_redteam_11.test_rst_n_clears passed
+5041680.01ns INFO     cocotb.regression                  running test_redteam_11.test_serializer_separate (12/17)
+                                                            15.10: the unit "is separate from the serializer's CRC registers
+5517530.01ns INFO     cocotb.regression                  test_redteam_11.test_serializer_separate passed
+5517530.01ns INFO     cocotb.regression                  running test_redteam_11.test_codes_14_15_no_effect (13/17)
+                                                            15.2: "A serializer function code that the encoding table does not
+5807840.01ns INFO     cocotb.regression                  test_redteam_11.test_codes_14_15_no_effect passed
+5807840.01ns INFO     cocotb.regression                  running test_redteam_11.test_tile256_no_unit (14/17)
+                                                            Section 19: a 256-word tile is keyer-s0's tile exactly, and 0.6.1
+6082470.01ns INFO     cocotb.regression                  test_redteam_11.test_tile256_no_unit passed
+6082470.01ns INFO     cocotb.regression                  running test_redteam_11.test_id_versions (15/17)
+                                                            10.4 / 19: ID reads 0x4B then the ISA version, 5 from 0.13 in a
+6093740.01ns INFO     cocotb.regression                  test_redteam_11.test_id_versions passed
+6093740.01ns INFO     cocotb.regression                  running test_redteam_11.test_use_msb_first (16/17)
+                                                            15.10 "Use", most significant bit first: crc_p = refl_N(G), the
+6762610.01ns INFO     cocotb.regression                  test_redteam_11.test_use_msb_first passed
+6762610.01ns INFO     cocotb.regression                  running test_redteam_11.test_use_lsb_first (17/17)
+                                                            15.10 "Use", least significant bit first: crc_p = refl_N(G), the
+7128440.02ns INFO     cocotb.regression                  test_redteam_11.test_use_lsb_first passed
+7128440.02ns INFO     cocotb.regression                  ******************************************************************************************************
+                                                        ** TEST                                          STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        ******************************************************************************************************
+                                                        ** test_redteam_11.test_crcb_random               PASS     1177660.00          44.53      26449.03  **
+                                                        ** test_redteam_11.test_crc1_uses_bit0_only       PASS      367110.00           9.61      38217.20  **
+                                                        ** test_redteam_11.test_halves_independent        PASS      238150.00           8.41      28332.87  **
+                                                        ** test_redteam_11.test_z_flag_rules              PASS      445510.00          11.52      38677.29  **
+                                                        ** test_redteam_11.test_c_flag_unchanged          PASS     1437510.00          54.03      26607.95  **
+                                                        ** test_redteam_11.test_timeout_bit_ignored       PASS      140870.00           4.02      35075.57  **
+                                                        ** test_redteam_11.test_one_slot_each             PASS      102470.00           2.95      34767.97  **
+                                                        ** test_redteam_11.test_adjacent_slots            PASS      393030.00          10.51      37378.26  **
+                                                        ** test_redteam_11.test_untouched_by_thread_ctl   PASS      449650.00          11.36      39566.61  **
+                                                        ** test_redteam_11.test_soft_reset_same_cycle     PASS      122200.00           4.67      26159.88  **
+                                                        ** test_redteam_11.test_rst_n_clears              PASS      167520.00           4.73      35448.45  **
+                                                        ** test_redteam_11.test_serializer_separate       PASS      475850.00          12.40      38373.76  **
+                                                        ** test_redteam_11.test_codes_14_15_no_effect     PASS      290310.00           8.24      35219.66  **
+                                                        ** test_redteam_11.test_tile256_no_unit           PASS      274630.00           8.69      31611.28  **
+                                                        ** test_redteam_11.test_id_versions               PASS       11270.00           0.28      39871.70  **
+                                                        ** test_redteam_11.test_use_msb_first             PASS      668870.00          30.25      22114.04  **
+                                                        ** test_redteam_11.test_use_lsb_first             PASS      365830.00          15.32      23872.58  **
+                                                        ******************************************************************************************************
+                                                        ** TESTS=17 PASS=17 FAIL=0 SKIP=0                          7128440.02         241.52      29515.00  **
+                                                        ******************************************************************************************************

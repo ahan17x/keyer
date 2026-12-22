@@ -18,7 +18,8 @@ Fuzz farm: 3.58e9 compared cycles (target 1e9 met): 2.09e9 on the 0.12 model (1 
            farm dispatched on it once the hardware session's queued evidence jobs have runners
 Mutants:   farm catches 56 of 60 sampled (95 % weighted); the 4 misses: 2 caught after
            three generator scenarios were added, 2 equivalent at the pins
-Red team:  10 attempts (S2, H2, S3, S4, S5, H3, S6, S7, S8 found; 6, 8, 10 found nothing);
+Red team:  11 attempts (S2, H2, S3, S4, S5, H3, S6, S7, S8 found; 6, 8, 10, 11 (3a CRC) found
+           nothing); 12 (the H3 fix on h3) running;
            tests rewritten to 0.12.3: 16 of 16 pass; test 2's long read, moved to 0.12.4
            (D-100 put H2a in the spec), passes too
 Coverage:  hybrid, suite + fuzz (50917673877): line 99.1%, toggle 97.3%; of the 10 points left,
@@ -149,6 +150,19 @@ From red team 9 (SEMANTICS and isa.md read whole):
 10. isa.md 5a gives the pair `uio[2k]`, `uio[2k+1]` for Manchester
     receive; 15.9 a says pin 11 + k.
 
+Red team 11's (stage 3a, the CRC unit, SEMANTICS 0.13 on `s3a`; for when 3a
+merges):
+
+11. isa.md has no rows for serializer function codes 6 to 13 and still says
+    "function codes 6 to 15 free" (line 371), against 15.2 and 15.10.
+12. Section 4: Z "is written by the instructions marked Z in `docs/isa.md`";
+    CRCRL and CRCRH are not in isa.md, so only 15.10 says they write Z.
+13. Section 12's per-instruction summary does not list the eight CRC
+    instructions.
+14. 15.10 gives the codes as 6 to 13 and names the eight instructions in
+    an order that matches `tools/keyer_isa.py` (CRCB = 6 ... CRCRH = 13),
+    but does not pair code and name itself.
+
 ### Settled in SEMANTICS 0.12.1 to 0.12.3 (D-096 to D-099, branch `qafix`), checked by QA
 
 H3 below is reopened (Open, above): Ahan decided on 2026-12-22 to fix it
@@ -212,6 +226,7 @@ A finding counts only with a test that fails on the current tree.
 | 8 | 2026-12-21 | the chip as a whole: open-drain buses shared by several tiles (16.3, 18), `ena`, reset at awkward times, several tiles selected, CORESEL 0, IRQSRC with three tiles | **Nothing.** Four probes pass (`test_redteam_08.py`): `od_bus_stretch` (uio 0 held low open-drain by tile 1, driven push-pull by tile 2, waited on by tile 0: pad = 16.3 table every cycle, tile 0's `SET` at the earliest slot 5.2 and 7.2 allow after the release); `ena_ignored` (`ena` toggled at random gives the same pads every cycle as `ena` held 1; the spec defines nothing for `ena`, the RTL drops it in `_unused`); `reset_mid_activity` (reset during pin traffic on all tiles, an armed capture, PASS and LOOP on, mid IMEM_DATA pair: every pad 0 or released from the second reset cycle, every register at its reset value after, program memory kept); `multi_select_and_irqsrc` (writes with CORESEL 7 reach all tiles, reads OR, CORESEL 0 reaches none, IRQSRC 7, 5, 0, 7, `uo[1]` their OR). Noted, not counted: reset is synchronous, so the pads keep their values in the first cycle of `rst_n` low (3.1 read as taking effect at that edge). |
 | 9 | 2026-12-21 | SEMANTICS and isa.md read end to end for statements that cannot both hold | **S7** (9 against 2.1, START timing), **S8** (14.2 against 14.4, ARM with length 0), both spec; the RTL follows one sentence of each. Wording only, no behavioural difference (one line each, for whoever edits the spec): 4 cites "sections 7.4 and 8.3" (no 8.3); isa.md 1 "Every blocking instruction has a timeout form" (WAITD, DELAY, SERI, SERIC have none) and its list of blocking instructions omits the serializer waits; isa.md's pin table says pins 16-23 read the "driven value" where SEMANTICS 5.2 says 16 and 17 read 0 (the RTL reads 0); 16.1 "`ui[3..7]` reach every tile unchanged" and 16.3's input property predate LOOP (18.3, 18.4 supersede them); 7.6 calls a soft reset a stop where 3.2 leaves `running` unchanged; isa.md 5a still gives the pair `uio[2k]`, `uio[2k+1]` for Manchester receive (15.9 a: pin 11 + k). Elsewhere consistent: crossbar, front end, pin unit order and open-drain rules, host register layouts, 15.8 and 15.9 cycle claims, the worked examples of 6.3 and 15.3. |
 | 10 | 2026-12-22 | open-drain pads with the crossbar under 0.12.3 (5.3, 16.1-16.3, 18.2-18.4), recovery without a hard reset | nothing. `test_redteam_10_crossbar_model`: all three tiles run firmware on both threads (~34,000 cycles; uio 3 toggling OD/PP, OUTB/OUTOE on every uio pin, uo 18-23 from looped inputs, outbox pushes) while the host makes 40 random OWN, PASS, LOOP, PINMODE, IRQEN, CORESEL and read operations; every cycle the pads, MISO, IRQ, each tile's inputs and levels are checked against a checker written from the spec, with `uio_out & od_mask == 0` in every tile and every uio pad driven high passed or owned push-pull. A mutant checker (synchroniser read at c - 1) gives 22,965 mismatches, so the checker is live. `test_redteam_10_sync_start_tile_kinds`: one program in tile 0 (512 words) and tiles 1 and 2 (keyer-s0), started and stopped with all three selected, gives identical pads in every cycle (16.2, 19). Read and ruled out: shared and unowned pass-through, XOR on an OD-owned pin, LOOP combinational paths, the front end's byte saturation at 15, write order within a cycle, recovery of every reached state over the host port. Re-run here: 2 of 2 pass. |
+| 11 | 2026-12-22 | stage 3a's CRC unit (15.10, D-093) on `s3a` (SEMANTICS 0.13), tile 0, and its absence in tiles 1 and 2 | **Nothing in the RTL.** 18 probes pass (`test/qa/stage3a/test_redteam_11.py`, kept apart because `qa`'s RTL, h3, has no CRC unit yet): CRCB and CRC1 against a bit-by-bit step written from 15.10 (random polynomials, 0xFFFFFFFF, 0x80000001, 1), half writes, Z and C rules, the timeout bit, one slot each (also with the serializer's holding register full), both threads in adjacent slots, state kept through SERCFG, HALT, START, STOP, host RUN and soft reset (also in the same cycle), cleared by rst_n, the serializer's own CRC-16 frame unchanged cycle by cycle, the engines running beside it, codes 14 and 15, codes 6 to 13 a no-op in the 256-word tiles, ID 5 / 3 / 3, and 15.10's "Use" recipes against a shift-left CRC. A per-cycle monitor checks that crc_r and crc_p change only where 15.10 says. Four deliberate one-line bugs in a scratch copy of src/ were each caught (`redteam_11/mutant_m*.log`). Four wording notes (11 to 14 above). |
 
 ## Coverage
 
