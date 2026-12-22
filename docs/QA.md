@@ -451,6 +451,7 @@ was fixed before this run; its mutant (`ser-22ee0534`) is caught here at
 checked on 40 runs made only of them: 2.49 M compared cycles, no
 divergence. Re-check of the four misses with the new generator, run
 locally (`mutsens.py sample --ids ...`): 2 caught, 2 equivalent at the
-pins. **The farm catches every non-equivalent mutant of the sample: 56 of
-58.** (A cloud re-check would wait behind the farm in the shared
+pins. **The farm, with the three new scenarios, catches every
+non-equivalent mutant of the sample: 58 of 58** (56 in the cloud run,
+2 more on the re-check). (A cloud re-check would wait behind the farm in the shared
 concurrency group, where the farm's next chained run would cancel it.)
