@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyer playground</title>
+<style>
+body{font:16px/1.5 -apple-system,Helvetica,Arial,sans-serif;max-width:64rem;margin:2rem auto;padding:0 1rem;color:#1d1d1f}
+h1{font-size:1.9rem;margin-bottom:.2rem}
+.draft{background:#fff4d6;border:1px solid #e6c46a;padding:.5rem .8rem;border-radius:6px;font-size:.9rem}
+.controls{display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;margin:1.2rem 0 .6rem}
+.controls label{font-size:.95rem}
+select,input[type=text],button{font:inherit;font-size:.95rem;padding:.25rem .45rem}
+button{border:1px solid #0b5cad;background:#0b5cad;color:#fff;border-radius:5px;cursor:pointer}
+button.quiet{background:#fff;color:#0b5cad}
+button:disabled{opacity:.5;cursor:default}
+#status{color:#555;font-size:.9rem;min-height:1.4em}
+textarea{width:100%;height:16rem;font:12.5px/1.35 ui-monospace,Menlo,monospace;box-sizing:border-box;border:1px solid #ccc;border-radius:5px;padding:.4rem}
+details{margin:.6rem 0}
+summary{cursor:pointer;color:#0b5cad}
+#wave{width:100%;overflow-x:auto;border:1px solid #eee;border-radius:6px;margin-top:.6rem}
+#wave svg{display:block}
+.bytes{font:13px/1.6 ui-monospace,Menlo,monospace;word-break:break-all}
+.diff{background:#ffd6d6;color:#a00000;font-weight:600;border-radius:3px;padding:0 2px}
+.verdict{font-size:1.1rem;font-weight:600;margin:.8rem 0;padding:.5rem .8rem;border-radius:6px}
+.caught{background:#e3f6e5;color:#14632a}
+.silent{background:#fdeaea;color:#8a1c1c}
+.plain{background:#f1f3f6;color:#333}
+.views{margin-top:.8rem;display:flex;gap:.5rem}
+[hidden]{display:none !important}
+pre{font-size:12.5px;background:#f7f7f9;padding:.6rem;border-radius:6px;overflow-x:auto}
+a{color:#0b5cad}
+</style>
+</head>
+<body>
+<p class="draft">Draft: not published. This page runs Keyer's own assembler and golden model,
+<code>tools/keyerasm.py</code> and <code>tools/keyersim_n.py</code>, unchanged, in your browser through
+Pyodide. The files are copies of the repository's, made by <code>tools/playground.py build</code>;
+<code>tools/test_quickstart.py</code> checks that this page's results equal the command line's.</p>
+<h1>Keyer playground</h1>
+<p>Keyer is a chip with three small cores. It speaks a wire protocol from firmware; it sits
+between two devices and flips a chosen bit in the signal passing through; and it records a
+waveform and replays it. This page shows the first two. Pick a program from the catalogue, or
+edit it, and run it on a model of the chip. With <b>Flip one bit</b>, a second core inverts one
+bit of the live signal as it passes through the chip's crossbar, and you see what the other end
+makes of it. The command line does the same: <code>python3 tools/quickstart.py flip</code>.</p>
+
+<div class="controls">
+  <label>Program <select id="prog"></select></label>
+  <label id="textlabel">Text <input type="text" id="text" maxlength="16" size="18"></label>
+  <label id="bitlabel">Bit <select id="bit">
+    <option value="stop">stop bit</option><option value="start">start bit</option>
+    <option value="0">data 0</option><option value="1">data 1</option><option value="2">data 2</option>
+    <option value="3">data 3</option><option value="4">data 4</option><option value="5">data 5</option>
+    <option value="6">data 6</option><option value="7">data 7</option></select></label>
+  <label><input type="checkbox" id="flip"> Flip one bit</label>
+  <button id="run" disabled>Run</button>
+</div>
+<div id="status">Loading Python (Pyodide, about 10 MB the first time)...</div>
+<p id="about"></p>
+
+<div id="verdict"></div>
+<div id="bytesout"></div>
+<div class="views" id="views" hidden>
+  <button class="quiet" id="vall">Whole run</button>
+  <button class="quiet" id="vflip">Around the flip</button>
+</div>
+<div id="wave"></div>
+<details id="reportbox" hidden><summary>The command line's report</summary><pre id="report"></pre></details>
+
+<details><summary>The program (edit it, then Run)</summary>
+<p style="font-size:.9rem">Assembly for one Keyer core (<a href="https://github.com/ahan17x/keyer/blob/fw/docs/isa.md">the instruction set</a>).
+The edited text replaces the catalogue's firmware on core 0; clock, symbols and the host's message stay the catalogue's.</p>
+<textarea id="src" spellcheck="false"></textarea>
+<button class="quiet" id="reset">Back to the catalogue's program</button>
+</details>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+<script>
+// Pyodide (pinned: docs/FACTS_PROTOCOLS.md PG1) runs on this page. It gets the
+// repository's own files (files.json, copied by tools/playground.py build) in
+// /keyer, runs glue.py, and answers each Run with glue's handle().
+const $ = (id) => document.getElementById(id);
+let cat = [], catText = "", last = null, view = "all", py = null;
+
+async function boot() {
+  py = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/" });
+  const files = await (await fetch("files.json")).json();
+  for (const rel of files) {
+    const text = await (await fetch("py/" + rel)).text();
+    py.FS.mkdirTree("/keyer/" + rel.split("/").slice(0, -1).join("/"));
+    py.FS.writeFile("/keyer/" + rel, text);
+  }
+  py.runPython(await (await fetch("glue.py")).text());
+  $("status").textContent = "Ready (Python " + py.version + " in the browser).";
+  $("run").disabled = false;
+}
+
+function runPython(request) {
+  try {
+    return JSON.parse(py.globals.get("handle")(JSON.stringify(request), catText));
+  } catch (err) {
+    return { error: String(err) };
+  }
+}
+
+fetch("catalogue.json").then(r => r.text()).then(t => {
+  catText = t;
+  cat = JSON.parse(t);
+  const sel = $("prog");
+  const uart = cat.find(e => e.id === "uart");
+  for (const e of [uart].concat(cat.filter(e => e.id !== "uart"))) {
+    const o = document.createElement("option");
+    o.value = e.id;
+    o.textContent = e.id === "uart" ? "uart: three cores, send, flip, receive" : e.id;
+    sel.appendChild(o);
+  }
+  $("text").value = "Hello Keyer!";
+  pick();
+  boot().catch(err => { $("status").textContent = "Could not load Python: " + err; });
+});
+
+function entry() { return cat.find(e => e.id === $("prog").value); }
+
+function pick() {
+  const e = entry();
+  const isUart = e.id === "uart";
+  $("textlabel").hidden = $("bitlabel").hidden = !isUart;
+  $("src").value = e.source;
+  $("about").innerHTML = isUart
+    ? "Core 0 runs the catalogue's <code>fw/uart.s</code> and sends the text. Core 1 runs <code>fw/fault_at.s</code> " +
+      "and, with the flip on, inverts one bit of the middle byte on its way through the crossbar. Core 2 runs " +
+      "<code>uart.s</code>'s receiver on that copy and reports to the host what it got."
+    : "<b>" + e.id + "</b>: " + e.title.replace(/&/g, "&amp;").replace(/</g, "&lt;") + ". " +
+      "Core 0 runs <code>fw/" + e.fw + "</code> with its judge's message at " + (e.clk_hz / 1e6) + " MHz. " +
+      "With the flip on, core 1 inverts one unit interval of the line <b>" + e.line + "</b> where the " +
+      "<a href=\"https://github.com/ahan17x/keyer/blob/fw/docs/faults.md\">fault matrix</a>'s rule puts it.";
+  $("verdict").innerHTML = ""; $("bytesout").innerHTML = ""; $("wave").innerHTML = "";
+  $("views").hidden = true; $("reportbox").hidden = true;
+}
+$("prog").onchange = pick;
+$("reset").onclick = () => { $("src").value = entry().source; };
+
+$("run").onclick = () => {
+  const e = entry();
+  const src = $("src").value;
+  $("run").disabled = true;
+  $("status").textContent = "Running on the model (the page waits until it is done)...";
+  const request = { id: e.id, flip: $("flip").checked, source: src === e.source ? null : src,
+                    text: e.id === "uart" ? $("text").value : null, bit: $("bit").value };
+  // let the status line paint before the model holds the page
+  requestAnimationFrame(() => setTimeout(() => {
+    const r = runPython(request);
+    $("run").disabled = false;
+    show(r);
+  }, 20));
+};
+
+const hex = (b) => b.toString(16).toUpperCase().padStart(2, "0");
+const chr = (b) => (b >= 32 && b < 127) ? String.fromCharCode(b) : "\\x" + hex(b).toLowerCase();
+
+function byteRow(label, bytes, ref, asText, errors) {
+  if (bytes === null || bytes === undefined) return "";
+  const bad = new Set(errors || []);
+  const cells = bytes.map((b, i) => {
+    const t = asText ? chr(b) : hex(b);
+    return ((ref && ref[i] !== b) || bad.has(i)) ? "<span class=diff>" + t + "</span>" : t;
+  });
+  const note = bad.size ? " <span style='font-size:.85rem;color:#a00000'>framing error at byte " +
+    [...bad].join(", ") + "</span>" : "";
+  return "<div><b>" + label + "</b> <span class=bytes>" + cells.join(asText ? "" : " ") + "</span>" + note + "</div>";
+}
+
+function show(r) {
+  last = r;
+  if (r.error) {
+    $("status").textContent = "Error: " + r.error;
+    return;
+  }
+  $("status").textContent = r.cycles.toLocaleString() + " cycles at " + (r.clk_hz / 1e6) + " MHz, " +
+    r.runs + " model run" + (r.runs > 1 ? "s" : "") + ", " + r.seconds + " s.";
+  let v = "", b = "";
+  if (r.kind === "quickstart") {
+    const errs = r.received_errors;
+    if (r.flip) {
+      v = r.caught ? "<div class='verdict caught'>Caught: core 2's receiver reported the corrupted byte (" + errs.join(", ") + ") to the host.</div>"
+        : "<div class='verdict silent'>Silent: the byte changed and nothing reported it. 8N1 has no check on its data bits; flip the stop bit to see it caught.</div>";
+    } else {
+      v = "<div class='verdict plain'>The line decodes to the text, and core 2 received it unchanged.</div>";
+    }
+    b += byteRow("Clean copy:", r.decoded_clean, null, true);
+    b += byteRow("Flipped copy:", r.decoded_flipped, r.decoded_clean, true, r.flipped_errors);
+    b += byteRow("Core 2 received:", r.received, r.decoded_clean, true, r.received_errors);
+    $("report").textContent = r.report;
+    $("reportbox").hidden = false;
+  } else {
+    const link = "<a href='https://github.com/ahan17x/keyer/blob/fw/docs/faults.md'>the fault matrix</a>";
+    if (r.flip) {
+      v = "<div class='verdict " + (r.outcome === "caught" ? "caught" : r.outcome === "silent" ? "silent" : "plain") +
+        "'>Core 1 flipped " + r.flip.line + " (" + r.flip.pin + ") for " + r.flip.width + " cycles at cycle " +
+        r.flip.start.toLocaleString() + ". This protocol's judge, decoding with sigrok, calls this flip <i>" +
+        r.outcome + "</i> in " + link + ".</div>";
+    }
+    if (r.decoded_clean) {
+      b += byteRow("Decoded (" + r.decoder.kind.toUpperCase() + "), clean:", r.decoded_clean, null, false);
+      if (r.decoded_flipped) b += byteRow("Decoded, flipped:", r.decoded_flipped, r.decoded_clean, false);
+    } else {
+      b += "<div style='font-size:.9rem;color:#555'>No decoder for this protocol in the page; in CI its judge decodes it with sigrok.</div>";
+    }
+    $("reportbox").hidden = true;
+  }
+  $("verdict").innerHTML = v;
+  $("bytesout").innerHTML = b;
+  $("views").hidden = !r.flip;
+  view = r.flip ? "flip" : "all";
+  draw();
+}
+$("vall").onclick = () => { view = "all"; draw(); };
+$("vflip").onclick = () => { view = "flip"; draw(); };
+
+function draw() {
+  const r = last;
+  if (!r || r.error) return;
+  let c0 = 0, c1 = r.cycles;
+  if (view === "flip" && r.flip) {
+    const w = r.flip.width;
+    c0 = Math.max(0, r.flip.start - 14 * w);
+    c1 = Math.min(r.cycles, r.flip.start + 16 * w);
+  }
+  const W = Math.max(900, $("wave").clientWidth - 2), left = 230, rowH = 34, H = r.signals.length * rowH + 30;
+  const x = (c) => left + (c - c0) / (c1 - c0) * (W - left - 10);
+  let s = "<svg xmlns='http://www.w3.org/2000/svg' width='" + W + "' height='" + H + "' font-family='-apple-system,Helvetica,Arial' font-size='12'>";
+  if (r.flip) {
+    const a = x(Math.max(c0, r.flip.start)), z = x(Math.min(c1, r.flip.start + r.flip.width));
+    if (z > a) s += "<rect x='" + a + "' y='0' width='" + Math.max(1, z - a) + "' height='" + (H - 24) + "' fill='#ffe0e0'/>";
+  }
+  r.signals.forEach((sig, i) => {
+    const y0 = 8 + i * rowH, hi = y0 + 4, lo = y0 + 24;
+    s += "<text x='4' y='" + (y0 + 18) + "' fill='#333'>" + sig.name.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</text>";
+    const pts = [];
+    let v = sig.wave.length ? sig.wave[0][1] : 0;
+    for (const [c, val] of sig.wave) { if (c <= c0) v = val; }
+    pts.push([x(c0), v ? hi : lo]);
+    for (const [c, val] of sig.wave) {
+      if (c <= c0) continue;
+      if (c >= c1) break;
+      pts.push([x(c), v ? hi : lo]); v = val; pts.push([x(c), v ? hi : lo]);
+    }
+    pts.push([x(c1), v ? hi : lo]);
+    const color = /flipped|XOR/.test(sig.name) ? "#c0392b" : "#0b5cad";
+    s += "<polyline fill='none' stroke='" + color + "' stroke-width='1.3' points='" + pts.map(p => p[0].toFixed(1) + "," + p[1]).join(" ") + "'/>";
+  });
+  const us = (c) => (c * 1e6 / r.clk_hz);
+  const yA = H - 8;
+  for (let k = 0; k <= 5; k++) {
+    const c = c0 + (c1 - c0) * k / 5;
+    s += "<text x='" + (x(c) - (k === 5 ? 50 : 0)) + "' y='" + yA + "' fill='#777'>" + us(c).toFixed(us(c1 - c0) < 50 ? 2 : 1) + " µs</text>";
+  }
+  s += "</svg>";
+  $("wave").innerHTML = s;
+}
+window.onresize = () => draw();
+</script>
+</body>
+</html>

@@ -44,3 +44,6 @@ formal/enoff/
 formal/enoff_*/
 formal/lineage/status.sqlite
 tools/judges/sck.json
+site/playground/py/
+site/playground/catalogue.json
+site/playground/files.json
