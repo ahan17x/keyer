@@ -57,9 +57,9 @@ after `test/qa/fuzz/build.sh test/qa/fuzz/obj`; a divergence replays with
 | local shard seed 710, 2026-12-22 (first run on the merged model) | s3b 00a4941 | RTL (Verilator) | 0.12.3 | 5.6 M | 0 |
 | qa_fuzz 50917668983, 50949692033 (2 runs, 6 shards) | s3b d0284f3 | RTL (Verilator) | 0.12 | 2041.36 M | 1 (shard 0, seed 282703728000673: the 0.12 model's per-byte IMEM_DATA sampling (S4); agrees with the 0.12.3 model; test/qa/fuzz/found/min_282703728000673.json) |
 | qa_fuzz 50917668983, 50949692033 (2 runs, 2 shards) | s3b d0284f3 | gate-level netlist of gds run 50219179772 (Icarus) | 0.12 | 26.98 M | 0 |
-| qa_fuzz 50953568879, 50976850837 (2 runs, 6 shards) | s3b d0284f3 | RTL (Verilator) | 0.12.3 | 1469.67 M | 3 (3 divergences, none a chip bug: an empty-outbox read's unspecified MISO byte looped back into the tiles by LOOP q = 0 (18.3), once more through capture entries in program memory read after the next reset; fuzz.py now treats both as unspecified (QA.md, Fuzz farm); test/qa/repro/loop_unspecified_miso.json) |
-| qa_fuzz 50953568879, 50976850837 (2 runs, 2 shards) | s3b d0284f3 | gate-level netlist of gds run 50219179772 (Icarus) | 0.12.3 | 12.70 M | 0 |
-| **total** | | | | **3,576,644,667 cycles** | |
+| qa_fuzz 50953568879 ... 51006923072 (4 runs, 12 shards) | s3b d0284f3 | RTL (Verilator) | 0.12.3 | 3183.93 M | 6 (3 divergences, none a chip bug: an empty-outbox read's unspecified MISO byte looped back into the tiles by LOOP q = 0 (18.3), once more through capture entries in program memory read after the next reset; fuzz.py now treats both as unspecified (QA.md, Fuzz farm); test/qa/repro/loop_unspecified_miso.json) |
+| qa_fuzz 50953568879 ... 51006923072 (4 runs, 4 shards) | s3b d0284f3 | gate-level netlist of gds run 50219179772 (Icarus) | 0.12.3 | 30.16 M | 0 |
+| **total** | | | | **5,308,357,838 cycles** | |
 <!-- /fuzz-total -->
 
 Masked or not compared (SEMANTICS leaves the result open): MISO while a
