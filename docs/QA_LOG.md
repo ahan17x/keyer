@@ -352,3 +352,10 @@ before it dispatches the next run (`qa_fuzz.yaml`). For 9, one script
 - 2026-12-22: red team 12 (the H3 fix): nothing in the RTL, 13 probes pass on qa; three planted broken fixes caught; S10 (PC byte 1 to a 256-word tile, spec, low) and wording notes 15, 16 to the hardware session.
 - 2026-12-22 09:19 UTC: farm dispatched on cand_ref=h3 (run 51020681027, chained) once no other branch's job was waiting; its gate-level shard is on the old netlist (50219179772) until h3's evidence gds finishes, and does not count toward the final candidate's 5e8.
 - 2026-12-22: test/qa/run_all.sh, first full run (qa 780f1bb, h3's RTL): PASS in 9 minutes; started after the firmware session's cocotb run finished.
+- 2026-12-22 ~14:00 UTC: h3's evidence gds (51012864700, h3 384d9a0, src 11695fed) passed (gds,
+  precheck, gl_test). Farm runs 51020681027 and 51030030212 tallied; 51054416131 (chained, gate
+  level still on the old netlist) cancelled so the next run takes the new netlist, and its
+  flushed 45 M counted. Final candidate h3: 868,797,835 compared cycles at RTL, 0 divergences:
+  Ahan's 5e8 target met. ledger final_candidate.gds_run = 51012864700, so only gate-level shards
+  on h3's own netlist count from here. Total 6,188,529,593. Next run dispatches with
+  gds_run=51012864700 once no other branch's job is waiting (s3a's gds was queued).
