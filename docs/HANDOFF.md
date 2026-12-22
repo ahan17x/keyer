@@ -7,26 +7,24 @@ what to do next.
 ## Status (director: read this first; 20 lines, kept current)
 
 ```
-Scope:    D-094 (Ahan 12-20): 3b -> keyer-s4; 3a one gds try; 3c dropped
-Merged:   keyer-s3 = master's src (9aa4c80); master 3a1452f (fw, no src/)
+Freeze:   RTL 2026-12-27 (D-094 4); moves a day at a time to 12-29 at the
+          latest if H3 has not passed (D-100 4e). Then mutation campaign,
+          then the repo move. No new features (D-100 8)
 master:   green at 3a1452f; keyer-s3 gds = confirmation 50211168011 (AREA)
-3b:       s3b (00a4941 + docs). Layout part of the merge rule MET: gds
-          50219179772, magic 50564369002, pdn_check 50564372178 (AREA).
-          Fixed: pdn_check (BUGS 129), mutation baseline (130), check
-          counts (131); pdn_check 50898529720 green. WAITING: check
-          50898529397, mutation 50898517842 (keyer_ser/capture/tile)
-3a:       s3a LOCAL (64ef9b2 = s3b merged in). Formal on it passes (crc,
-          lineage_s1, ser 12/12). After keyer-s4: one evidence gds (D-094 2); fails -> drop
-3c/art:   3c dropped (D-094 2); die art only if the image is in the folder by 12-23
-Freeze:   RTL 2026-12-27 (D-094 4); then full mutation campaign; then the
-          repo move (standing instructions; D-094 5)
-Subagents: golden-model (qafix-model: 0.12.3 S6-S8, Q50); dayone done (local)
-QA bugs:  (qa 1f605b6, read 00:30 UTC 12-22) 11, all spec-side, no src/:
-          H1 H2 H3 S4 S5 spec + model FIXED (qafix bca1184; BUGS 145 model
-          CAP_CFG); S1 S2 S3 FIXED (spec); S6 S7 S8 spec FIXED (D-098,
-          qafix c3a852f), model check running; H3 default put to Ahan (Q5);
-          none rejected. qafix pushed: test/check/protocols runs pending
-Blockers: none.  Flag here any passing gds job over 4.5 h
+3b:       s3b. Layout part of the merge rule MET (gds 50219179772, magic
+          50564369002, pdn_check 50564372178). check 50898529397 RED on
+          test_melody's wall clock only (BUGS 151, fixed 86ed617; check
+          rerun on the push). Mutation 50898517842: 14/16 shards green
+Order:    keyer-s4 -> merge qafix, dayone -> 3a gds -> H3 on top (D-100 4)
+3a:       s3a LOCAL (64ef9b2), formal green; merged by 12-25 or dropped
+H3:       RTL fix (D-100 1), branch h3 (SEMANTICS 0.14): rtl subagent
+          (h3-rtl), golden-model subagent (H2a on qafix-model, then h3-model)
+QA bugs:  (qa 1f5f9cc, 03:05 UTC 12-22) 13: H3 OPEN (RTL fix in progress);
+          H1 H2 S4 S5 S6 S7 S8 FIXED (spec + model, qafix 1c2d938); S1 S2
+          S3 FIXED (spec); H2a S9 spec FIXED (0.12.4, 301bda7), model in
+          progress; all spec answers accepted by Ahan (D-100 2)
+Docs:     truth pass (D-100 5) waits for a free subagent slot
+Art:      dropped on 12-23 if no image (D-100 8). Blockers: none
 ```
 
 ## Resume here (2026-12-21, session 13)
@@ -170,18 +168,25 @@ Later entries win where they differ.
   40 had no effect). Repair settings may change with a DECISIONS entry.
   `.github/workflows/rsz_probe.yaml` (ours) reruns the post-GRT repair on
   a finished run to see what the resizer sees on one net.
+- **D-100 (Ahan 12-22):** QA's H3 fixed in the RTL (both tile kinds; D-085
+  amended: tiles 1 and 2 are keyer-s0's tile plus that fix, proved under
+  one assumption); its own tag; the other QA answers accepted. **Rule for
+  later QA findings:** RTL when the chip does something a user of the
+  documented chip would call wrong; spec when it was silent,
+  contradicted itself, or the difference cannot be seen by firmware or a
+  host; say which and why. **Order:** keyer-s4, then qafix and dayone
+  into master, then 3a's one gds (merged by 12-25 or dropped), H3 on top
+  of master as it then is, the last RTL change and the freeze candidate.
+  **Runners:** our evidence runs first, then the firmware session's CI,
+  then QA's farm (cancel `qa_*` ahead of ours). `[skip ci]` on docs-only
+  pushes. No new features.
 - **Privacy (D-060):** the bought song file and its audio stay out of the
   repo and out of anything public. Commits carry no AI attribution.
 
 ## Questions for Ahan
 
-5. **QA's H3: a host PC write racing `START` (D-097 2).** The started
-   thread's first slot runs the old PC's word with the new PC (both tile
-   kinds). **Default taken:** the spec states it (0.12.2 section 9) and a
-   host must not write a thread's PC while a running thread can START it.
-   The alternative, QA's one-mux RTL fix in tile 0 only, needs a new
-   hardening run before the 12-27 freeze and a new lineage constraint, and
-   tile 0 would then differ from tiles 1 and 2.
+5. **QA's H3** (D-097 2): **answered 2026-12-22 (D-100 1): fixed in the
+   RTL**, in both tile kinds, its own tag; D-085 amended.
 6. **Day-one host-tool behaviour (D-095 4b).** **Defaults taken:** `load`
    zeroes both PCs (BUGS 141: info.md's I2C step started mid-program);
    `--core K` restores the tile select afterwards (BUGS 142); the board
@@ -213,6 +218,68 @@ Later entries win where they differ.
    every entry (code cites 74 decisions, 62 bugs, 125 facts); "trimmed"
    means process-only DECISIONS entries cut to one line. Pre-move fixes P1
    to P6 (scripts only) are listed in the runbook.
+
+   **The milestone list (D-100 6), for approval before 12-27.** One row
+   per commit of the new repository: the old commit's tree without the
+   process files, its real author date, the message below. Rows 33 and 41
+   (made on the firmware branch, pre-registrations) join the main line as
+   merges at rows 37 and 44, so their real dates survive. Rows 45 to 49 do
+   not exist yet. **Defaults taken:** 3a, if merged, is `keyer-s5`; the H3
+   fix is the next tag (`keyer-s6`, or `keyer-s5` if 3a is dropped);
+   `rtl-freeze` goes on the H3 commit if nothing follows it (rows 47 and
+   48 then one commit with both tags).
+
+   | # | Old commit | Date | Message | Tag |
+   |---|---|---|---|---|
+   | 1 | 8616b33 | 2026-10-01 | ISA v0.1, assembler, instruction-set simulator and the first firmware (UART, SPI, I2C) with protocol-model tests (the project was named Loom) | |
+   | 2 | ad24a2d | 2026-10-01 | First RTL and the SPI host interface; cocotb runs the RTL in lockstep with the simulator | |
+   | 3 | 090f90e | 2026-10-01 | Formal proofs: FIFO, pin unit, core timer and thread properties | |
+   | 4 | a9dd6e3 | 2026-10-02 | Project renamed Keyer (D-017) | |
+   | 5 | f03f726 | 2026-10-02 | Cycle-exact contract (SEMANTICS.md) with the deadline timer; golden model rewritten from it alone (D-012, D-018) | |
+   | 6 | 6e02d4b | 2026-10-02 | Capture and replay of pin waveforms (D-020, D-024) | |
+   | 7 | 794dfac | 2026-10-03 | Gate-level test mode; first hardening run logged (D-026, D-027) | |
+   | 8 | 8dab03a | 2026-10-04 | The IHP 256 x 16 SRAM macro becomes the program memory (D-028, D-029) | |
+   | 9 | 043091d | 2026-10-04 | Registered one-hot thread select (D-030) | |
+   | 10 | 1cb0f70 | 2026-10-04 | Firmware for JTAG, WS2812, PS/2, SWD, I2C target and SPI target, each with a protocol model and lockstep tests; mutation tool; Alhambra II FPGA build | |
+   | 11 | a56aae4 | 2026-10-04 | Carry-save WAITD completion test (D-034); MISO idle level settled (D-033) | |
+   | 12 | 41c82bf | 2026-10-05 | Serializer engine with USB low-speed device and 10BASE-T transmit firmware (D-036, D-037) | |
+   | 13 | da3e126 | 2026-10-05 | First full mutation campaign: 1,445 killed, 88 equivalent, 9 survivors taken to the spec (D-038) | |
+   | 14 | 26604f8 | 2026-10-05 | SEMANTICS 0.5 host-interface rules (D-038); spec vectors for the protocol models; assembler timing check for every WAITD | |
+   | 15 | 71d8a6d | 2026-10-05 | Serializer overrun and abort rules (D-039); max-slew repair margin (D-041) | |
+   | 16 | 501d9d5 | 2026-10-06 | Max-cap repair margin 30% (D-043); program memory stays at 256 words (D-040) | |
+   | 17 | dea6e2c | 2026-11-12 | External facts audited against fetched sources (FACTS.md) | |
+   | 18 | 6ad6e52 | 2026-11-12 | CS_n timing rule in SEMANTICS 0.5.1 and the IMEM_DATA write margin in the RTL (D-047) | |
+   | 19 | b541f4d | 2026-11-13 | Last hardening run on the old flow; tile size and flow decided (D-045, D-051) | |
+   | 20 | 582263d | 2026-12-11 | 8x4 tiles on the ttihp27a flow, its power grid and one PSM waiver (D-051, D-055) | |
+   | 21 | 6e2837f | 2026-12-11 | First RTL freeze (D-056) | freeze-2026-12-11 |
+   | 22 | 1bdf511 | 2026-12-11 | sigrok decoders check the recorded wire traffic (verification layer 10); tapmelody | |
+   | 23 | 664d1e5 | 2026-12-13 | The frozen chip brought up on the Tang Primer 25K FPGA for the demo (D-057) | |
+   | 24 | 297fc80 | 2026-12-14 | Full-song demo in simulation: MIDI and buzzer from two threads (D-058) | |
+   | 25 | 5678b8d | 2026-12-15 | Song demo on the board; the song files stay out of git (D-059, D-060) | |
+   | 26 | 6a01ee6 | 2026-12-15 | Tiny Tapeout's official power grid, stripes extended over the SRAM (D-061) | |
+   | 27 | e6fb28c | 2026-12-15 | Keyer-N: tiles behind a host front end and a pin crossbar, in lockstep (D-062) | |
+   | 28 | 7a5e906 | 2026-12-15 | CAN 2.0A node and two-tile exchanges; every firmware takes its clock at load time, 60 MHz first (D-063, D-064) | |
+   | 29 | 20f4d20 | 2026-12-15 | pdn_check, the power-grid connectivity evidence (D-067); SRAM placement for slew and cap (D-068) | |
+   | 30 | 8b5c18d | 2026-12-15 | Staged hardware growth with a merge rule per stage (D-071); held-out protocol test pre-registered | |
+   | 31 | bac2338 | 2026-12-16 | Three tiles with each SRAM under its tile and wire-length repair (D-068, D-076) | |
+   | 32 | a2ca062 | 2026-12-16 | keyer-s0: three tiles at 60 MHz pass the merge rule (D-080) | keyer-s0 |
+   | 33 | 9fc5365 | 2026-12-16 | Protocol catalogue pre-registered before drand round 34880212 was published (firmware branch, cut from keyer-s0) | |
+   | 34 | 52d857b | 2026-12-16 | keyer-s2: crossbar v2 on three tiles (D-084) | keyer-s2 |
+   | 35 | 26cf789 | 2026-12-16 | Stage 1 (512-word program memory, SEMANTICS 0.7) joined with crossbar v2 | |
+   | 36 | 0b5cdba | 2026-12-16 | Hybrid RTL: tile 0 with 512 words, tiles 1 and 2 proved equal to keyer-s0's tile (D-085) | |
+   | 37 | cafa864 | 2026-12-16 | keyer-s1: the hybrid passes the merge rule (D-086, D-088) | keyer-s1 |
+   | 38 | f570790 | 2026-12-17 | Serializer mode 3, the SPI master, passes the merge rule (D-087, D-090) | |
+   | 39 | 9aa4c80 | 2026-12-17 | keyer-s3: the hybrid with the serializer SPI master; protocol catalogue tier 2 | keyer-s3 |
+   | 40 | 65f6c36 | 2026-12-17 | Stage 3 order (D-091); stage 3b specified, SEMANTICS 0.12 (D-092) | |
+   | 41 | be81fdf | 2026-12-17 | Fault matrix pre-registered: the rule, the line flipped and a prediction per protocol (firmware branch) | |
+   | 42 | 3af22d1 | 2026-12-17 | Stage 3b: 10BASE-T receive through capture group 7, in lockstep | |
+   | 43 | dba5226 | 2026-12-18 | Stage 3b's evidence hardening run passes | |
+   | 44 | 16f6f71 | 2026-12-21 | Protocol catalogue tier 2 (T46 to T57) and the fault matrix merged into stage 3b | |
+   | 45 | KEYER_S4 | (when tagged) | keyer-s4: stage 3b passes the merge rule (D-094) | keyer-s4 |
+   | 46 | KEYER_S5 | (if 3a merges by 12-25) | keyer-s5: stage 3a, the serializer CRC unit, passes the merge rule (D-093, D-094) | keyer-s5 |
+   | 47 | KEYER_H3 | (when tagged) | A host PC write that lands in the START cycle takes effect, in all three tiles (D-100) | keyer-s6 (keyer-s5 if 3a is dropped) |
+   | 48 | RTL_FREEZE | 2026-12-27 to 12-29 | RTL freeze (D-094, D-100) | rtl-freeze |
+   | 49 | FINAL | (after the freeze) | Release layout: docs grouped by topic, development process files removed | |
 
 (Each with the default taken; sessions proceed on the default. Questions 1
 and 2 of session 11 were answered on 2026-12-18 at their defaults: D-091.)
