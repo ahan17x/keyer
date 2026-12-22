@@ -489,6 +489,7 @@ def test_irqen_registered_at_e_plus_3(mem512, words):
 
 KINDS = [(0b11, 512, 4), (0b01, 256, 3)]      # (MEM512, tile 1's words, ID's second byte, section 19)
 ID_REG, PINS_REG, IMEM_ADDR_REG, IMEM_DATA_REG, CAP_CFG_REG, PC1_REG = 0x0F, 0x0D, 0x04, 0x05, 0x12, 0x03
+CAP_BUF_REG = 0x13
 
 
 def _tile1(mem512, words):
@@ -504,24 +505,88 @@ def _tile1(mem512, words):
 
 
 @pytest.mark.parametrize("mem512, words, ver", KINDS)
-def test_h2_read_index_saturates_at_255(mem512, words, ver):
-    # 10.4 (0.12.2): "The byte index counts the data bytes of a read from 0
-    # and saturates at 255: from data byte 255 on, every byte is the one the
-    # register gives for index 255, sampled as 10.2 says."
+def test_h2_read_index_saturates_at_254(mem512, words, ver):
+    # 10.4 (0.12.4, D-100, BUGS 152): "The byte index counts the data bytes
+    # of a read from 0 and saturates at 254: from data byte 254 on, every
+    # byte is the one the register gives for index 254, sampled as 10.2
+    # says." (0.12.2 said 255; the model gave index 255 for data byte 255.)
     m, spi = _tile1(mem512, words)
-    # ID: 0x4B, then the ISA version, by index mod 2 (10.4, section 19); index 255 is odd
+    # ID: 0x4B, then the ISA version, by index mod 2 (10.4, section 19);
+    # index 254 is even, so data bytes 250..263 are 4B v 4B v 4B 4B 4B ...
+    # (QA's H2a). Data byte 255 is 0x4B, where the 255 reading gives v.
     got = spi.read(ID_REG, 300)
-    assert got[:255] == [(0x4B, ver)[i % 2] for i in range(255)]
-    assert got[255:] == [ver] * 45
-    # PINS: level[7:0], level[15:8], uo_out, 0, by index mod 4, sampled anew;
-    # index 255 is position 3, the fourth byte, 0 (10.4, D-038). The uio pads
-    # float high (ext_uio 0xFF, every tile's uio released, 3.1), so every
-    # position-0 byte before 255 is 0xFF, and byte 256 would be one too
-    # without the saturation.
+    assert got[:254] == [(0x4B, ver)[i % 2] for i in range(254)]
+    assert got[250:264] == [0x4B, ver, 0x4B, ver] + [0x4B] * 10
+    assert got[255] == 0x4B
+    assert got[254:] == [0x4B] * 46
+    # PINS: level[7:0], level[15:8], uo_out & 0xFC, 0, by index mod 4,
+    # sampled anew. The uio pads float high (ext_uio 0xFF, every tile's uio
+    # released, 3.1), so every position-0 byte is 0xFF; index 254 is
+    # position 2, so from data byte 254 on every byte is position 2's (uo
+    # with the tile idle), and byte 256 would be 0xFF without saturation.
     got = spi.read(PINS_REG, 300)
-    assert [got[i] for i in range(0, 255, 4)] == [0xFF] * 64
-    assert [got[i] for i in range(3, 255, 4)] == [0] * 63
-    assert got[255:] == [0] * 45
+    assert [got[i] for i in range(0, 254, 4)] == [0xFF] * 64
+    assert [got[i] for i in range(3, 254, 4)] == [0] * 63
+    assert got[254:] == [got[250]] * 46
+    assert got[250] == m.tiles[1].uo_out & 0xFC
+
+
+def test_h2_read_index_saturates_at_254_cap_buf():
+    # 512-word tile (CAP_BUF reads have period 4 there, 10.4; the 256-word
+    # tile's have period 2, section 19 constraint 3): base 0x1A5, length
+    # 0x103 read A5 03 03 00 by index mod 4. Index 254 is position 2,
+    # {len[8], base[8]} = 3; index 255 would be position 3, 0.
+    m, spi = _tile1(0b11, 512)
+    spi.write(CAP_BUF_REG, [0xA5, 0x03, 0x03])
+    spi.steps(8)
+    got = spi.read(CAP_BUF_REG, 260)
+    assert got[:254] == [(0xA5, 0x03, 0x03, 0x00)[i % 4] for i in range(254)]
+    assert got[254:] == [0x03] * 6
+
+
+def _host_state(t):
+    """The state a host write to PINMODE, IRQEN, FIFOCLR or the capture and
+    replay registers can change, of tile t."""
+    cr = {k: (list(v) if hasattr(v, "__iter__") else v) for k, v in vars(t.cr).items()}
+    return (t.od_mask, t.irq_en, t.uio_oe, t.uio_out,
+            [(list(th.inbox), list(th.outbox)) for th in t.threads], cr)
+
+
+# (register, the bytes its row lists, further bytes that would change the
+# state if applied as any byte of the row); CAP_BUF and REP_BUF take three
+# bytes in the 512-word tile and two in the 256-word tile (section 19)
+S9_ROWS = [(0x0B, [0x0F], [0xF0, 0xAA]),            # PINMODE
+           (0x0C, [0x12], [0x9A, 0xFF]),            # IRQEN
+           (0x0E, [0x01], [0x04, 0x0F]),            # FIFOCLR
+           (0x11, [0x02], [0x01, 0x05]),            # CR_CTRL: DISARM; ARM, ARM + START
+           (0x12, [0x12, 0x34], [0x56, 0x78]),      # CAP_CFG
+           (0x13, [0x21, 0x07, 0x00], [0x44, 0x09, 0x03]),   # CAP_BUF
+           (0x14, [0x21], [0x53, 0xF6]),            # REP_CFG
+           (0x15, [0x31, 0x05, 0x00], [0x66, 0x0B, 0x03])]   # REP_BUF
+
+
+@pytest.mark.parametrize("mem512, words, ver", KINDS)
+@pytest.mark.parametrize("reg, listed, extra", S9_ROWS)
+def test_s9_further_write_bytes_ignored(mem512, words, ver, reg, listed, extra):
+    # 10.3 (0.12.4, D-100, BUGS 153): "A write carrying more data bytes
+    # than its row lists ignores the further bytes." Three chips, the same
+    # but for one transaction: the listed bytes; the listed bytes and the
+    # further ones; and, as a control that the further bytes are not
+    # inert, the further bytes as a write of their own. Inboxes 0 and 1
+    # hold a byte each so FIFOCLR has something to clear.
+    if words == 256 and reg in (0x13, 0x15):
+        listed, extra = listed[:2], extra[:2] + [0x01]      # 0.6.1's CAP_BUF / REP_BUF: bytes 0, 1
+    states = []
+    for data in (listed, listed + extra, extra):
+        m, spi = _tile1(mem512, words)
+        spi.write(0x06, [0x11])
+        spi.write(0x08, [0x22])
+        spi.steps(8)
+        spi.write(reg, data)
+        spi.steps(8)
+        states.append(_host_state(m.tiles[1]))
+    assert states[1] == states[0]
+    assert states[2] != states[0]
 
 
 @pytest.mark.parametrize("mem512, words, ver", KINDS)

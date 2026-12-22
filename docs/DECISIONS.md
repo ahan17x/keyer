@@ -2848,3 +2848,56 @@ as D-098 5 for reads. 10.3 now says e + 3, and the model follows
 (qafix-model 2bc1dc9, BUGS 150). Rejected: e + 4 in the spec (an RTL
 change in the 256-word tile, which must stay keyer-s0's, D-085). The two
 differ only when a thread stops at the end of e + 3 of the high byte.
+
+## D-100 2026-12-22 Ahan: H3 fixed in the RTL; the other QA answers accepted; a rule for later findings; order to the freeze; docs truth pass
+
+1. **H3 (a host PC write racing START) is fixed in the RTL**, not the
+   spec: the chip runs one instruction at the old PC and skips the one at
+   the new PC, which a user would call wrong. D-097 2's default is
+   reversed.
+   - SEMANTICS: a started thread executes from its PC as written,
+     including a host write that lands in the START cycle; the 0.12.x
+     text describing the race goes. The model returns to that rule.
+   - RTL: the smallest change that makes the rule true, in
+     `keyer_core.v` and in the keyer-s0 copy, so all three tiles behave
+     the same. **This amends D-085:** tiles 1 and 2 are keyer-s0's tile
+     plus this one fix, and the equivalence proof against tag `keyer-s0`
+     takes one stated assumption: no host PC write lands in the cycle the
+     other thread commits START on that thread.
+   - The usual rules: model and RTL apart, lockstep, formal, lineage with
+     the constraint stated, mutation on the changed modules (the s0 core
+     included, no longer byte-identical), one evidence gds, magic,
+     pdn_check, gl_test; its own tag. QA's `h3_pc_start_race.json` and red
+     team 5's test pass against the restored text.
+2. **The other ten** (H1, H2, S1 to S8): the spec answers (D-096 to D-099)
+   are accepted. H2a (the index saturates at 254) and S9 (further write
+   bytes ignored) are fixed in the spec (0.12.4) and H2a in the model.
+3. **Rule for later QA findings:** change the RTL when the chip does
+   something a user of the documented chip would call wrong; change the
+   spec when it was silent, contradicted itself, or the difference cannot
+   be seen by firmware or a host. Each resolution says which and why.
+4. **Order:** (a) merge keyer-s4 when its check and mutation are green,
+   then qafix and dayone; (b) start 3a's one evidence gds right after and
+   build the H3 fix meanwhile; (c) the H3 fix goes on top of master as it
+   then is (keyer-s4, or keyer-s4 plus 3a); it is the last RTL change and
+   its evidence gds is the freeze candidate; (d) 3a is merged by
+   2026-12-25 or dropped, and H3 has priority over it for runners and
+   attention; (e) freeze 2026-12-27; if H3 has not passed by then the
+   freeze moves a day at a time, to 12-29 at the latest, stated at the top
+   of Status.
+5. **Docs truth pass** (second subagent): README.md, docs/info.md (the
+   Tiny Tapeout datasheet, rewritten for today's chip), docs/VERIFICATION.md
+   and docs/SUBMISSION.md brought in line with the chip as it is, every
+   number from a reproducer in QA's docs/NUMBERS.md; VERIFICATION gains a
+   table "QA findings and how each was resolved" (H1 to H3, H2a, S1 to
+   S9), with QA's wording notes. Docs branch, no `src/` change.
+6. The repo-move milestone list goes under Questions for Ahan now (docs
+   only), for approval before 12-27.
+7. **Runners:** this session's evidence runs (gds, mutation, check on a
+   merge candidate) first, then the firmware session's CI, then QA's farm;
+   cancel `qa_*` runs that ours queue behind. `[skip ci]` on docs-only
+   pushes.
+8. No new features from here. Die art is dropped on 12-23 if no image has
+   arrived.
+
+Rejected (by Ahan): H3 as a spec statement (D-097 2's default).
