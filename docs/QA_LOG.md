@@ -337,3 +337,14 @@ before it dispatches the next run (`qa_fuzz.yaml`). For 9, one script
   would bring back S6 to S8 and H2a as false divergences; D-100 puts the
   H3 fix on top of master, with or without 3a, and that is what the farm
   fuzzes next.
+- 2026-12-22: h3 pushed (the H3 fix, SEMANTICS 0.14). Merged into qa
+  ([skip ci] head, so no gds), harness rebuilt: six reproducers agree;
+  the H3 reproducer diverges with the 0.14 model on the pre-fix harness
+  (it still discriminates); red team 5 back on the restored rule, 2 of 2
+  pass. Red team 12 started on the fix (h3 scratch checkout, spec and
+  RTL only). Full race sweep re-running on the h3 harness. Farm on
+  cand_ref=h3 waits for the hardware session's queued jobs to get
+  runners (others_waiting.py), then dispatches; its gate-level shard uses
+  the old netlist until h3's evidence gds (51012864700) finishes, and the
+  tally's new final-candidate line counts only h3's RTL shards and its
+  own netlist's shards toward the 5e8 target.

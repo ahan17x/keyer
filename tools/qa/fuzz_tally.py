@@ -122,6 +122,23 @@ def table(led):
             ("%s (src %s)" % (cref, tree[:8])) if cref else label(tree), dut, spec, r["compared"] / 1e6, div))
         total += r["compared"]
     lines.append("| **total** | | | | **%s cycles** | |" % ("{:,}".format(total)))
+    fc = led.get("final_candidate")
+    if fc:
+        # Q-008 item 2: the final candidate's own count, apart from the total
+        # above (which includes it): RTL shards on its src/ tree, and
+        # gate-level shards on its own evidence netlist only.
+        n, d = 0, 0
+        for e in led["runs"].values():
+            for s in e["shards"]:
+                if s.get("src_tree") != fc["src_tree"]:
+                    continue
+                if (s.get("kind") or "rtl") == "gl" and str(s.get("gds_run")) != str(fc.get("gds_run")):
+                    continue
+                n += s["compared"]
+                d += s["divergences"]
+        lines.append("| **final candidate** %s (src %s; gate level: %s) | | | | **%s of %s cycles** | %d |" % (
+            fc["ref"], fc["src_tree"][:8], ("its gds run %s only" % fc["gds_run"]) if fc.get("gds_run") else "none until its evidence gds", "{:,}".format(n),
+            "{:,}".format(int(fc["target"])), d))
     lines.append("<!-- /fuzz-total -->")
     return "\n".join(lines), total
 

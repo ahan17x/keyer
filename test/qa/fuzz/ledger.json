@@ -639,5 +639,12 @@
    "div": 0,
    "spec": "0.12.3"
   }
- ]
+ ],
+ "final_candidate": {
+  "ref": "h3",
+  "src_tree": "11695feda6336796986922f7c42e50831f0c31d0",
+  "gds_run": null,
+  "target": 500000000.0,
+  "why": "Q-008 item 2 (Ahan 2026-12-22): 5e8 compared cycles on the final candidate before the freeze, counted apart"
+ }
 }
