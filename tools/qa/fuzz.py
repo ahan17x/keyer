@@ -64,9 +64,13 @@ NCORES, MEM512 = 3, 1
 # without it. While a fix is pending the farm runs with the model patched
 # to the RTL's behaviour, so the same divergence is not found again and
 # again; a reproducer stores its own list ("allow") and replays without.
-#   irqen_e3: the RTL writes IRQEN at the end of e + 3; 10.2 says e + 4
-#             (QA H1).
-KNOWN = ("irqen_e3", "h2_sat")
+#   irqen_e3: the RTL writes IRQEN at the end of e + 3; 10.2 said e + 4
+#             (QA H1). Settled in SEMANTICS 0.12.1 (D-096) and the model
+#             since; kept only so old reproducers replay as they did.
+#   h2_sat:   MISO of read data bytes 255 on (not IMEM_DATA) is not
+#             compared: the RTL repeats index 254's byte, SEMANTICS 0.12.2
+#             and the model index 255's (QA H2a; H2 before 0.12.2).
+KNOWN = ("h2_sat",)
 DEFAULT_HARNESS = os.path.join(ROOT, "test", "qa", "fuzz", "obj", "harness")
 
 # tile registers (docs/isa.md 6, SEMANTICS 10.3, 10.4)
