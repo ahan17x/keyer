@@ -8,7 +8,7 @@ what to film. Every shot has been run first on the golden model (the test
 named in BENCH.md for it).
 
 **Your own melody only.** Nothing filmed plays the bought song or its
-audio (D-060). Shots 4 and 5 use the MIDI file you put in the project
+audio (D-060). Shots 5 and 6 use the MIDI file you put in the project
 folder (`YOURFILE.mid` below), planned beforehand by the session.
 
 **Two cameras, every shot.** The phone on a stand over the Dock (the OLED,
@@ -28,8 +28,9 @@ order for the edit is at the end.
 | 1 | 8.3 | the LED margin sweep | about 8 min (the whole sweep); the edit keeps about 40 s |
 | 2 | 8.4 | the OLED record and replay | about 3 min (steps 1 to 3) |
 | 3 | 8.5 | fault injection on a live signal, the AD3 trace beside it | about 3 min |
-| 4 | 8.7 | your melody on the buzzer and the stick | the melody's length plus 20 s |
-| 5 | 8.8 | three cores at once | about 1 min |
+| 4 | 8.5 | the flipped bit you can see: one LED changes colour (**the first shot of the edit**) | about 30 s |
+| 5 | 8.7 | your melody on the buzzer and the stick | the melody's length plus 20 s |
+| 6 | 8.8 | three cores at once | about 1 min |
 
 ### Shot 1: the LED margin sweep (BENCH 8.3)
 
@@ -100,7 +101,28 @@ the same bit, the AD3's trace redraws with the two copies differing in one
 bit, and the terminal prints tile 2's own record of it. **How long:** the
 20 runs, about 1 minute. Quit WaveForms afterwards.
 
-### Shot 4: your melody (BENCH 8.7)
+### Shot 4: the flipped bit you can see (BENCH 8.5, the LED version)
+
+The first shot of the edit (F-016 3). Filmed right after shot 3, once the
+stick's DIN wire has moved to J4-6 (BENCH 8.5, the LED version, step 1)
+and the check run of its step 2 has passed.
+```sh
+.venv/bin/python tools/bench_faults.py --ws2812 --serial PORT --build "BUILD" --live 12 --every 2
+```
+**Camera:** the phone close on the stick, the first 4 LEDs filling the
+frame (LEDs 4 to 7 stay dark or as they were; leave them out of frame if
+you can). The screen recording on the terminal, with the AD3's trace
+beside it if it fits (BENCH 8.5 says how to set WaveForms up for it).
+**What it shows:** every 2 s the chip sends the same frame, four LEDs dim
+blue. On every second frame a second core inverts the line for 0.4 us, in
+the middle of one bit, and a third core records it: LED 2 (the third from
+the DIN end) turns red, then back to blue on the next frame. The terminal
+prints, per frame, the copies equal or differing once for 20 cycles, and
+`LED 2 changes from #000008 dim blue to #800008 red`. **How long:** the
+12 frames, about 30 s with the start; the edit keeps two or three blinks.
+Then put the wire back (BENCH 8.5 step 4).
+
+### Shot 5: your melody (BENCH 8.7)
 
 ```sh
 (bash tools/wf_capture.sh mine SECONDS 250000 > captures/song/mine_capture.log 2>&1 &); sleep 8; .venv/bin/python tools/song.py play --serial PORT YOURFILE.mid --plan-out captures/song/mine_plan.json --clock 50e6
@@ -111,7 +133,7 @@ screen recording on the terminal. **How long:** from the command to
 `flags: thread 0 [0], thread 1 [0]`, the melody's length plus about 20 s.
 Keep the room quiet: the phone's microphone is the sound track.
 
-### Shot 5: three cores at once (BENCH 8.8)
+### Shot 6: three cores at once (BENCH 8.8)
 
 ```sh
 (bash tools/wf_capture.sh n3_mine 45 500000 > captures/n3_mine.log 2>&1 &); sleep 8; .venv/bin/python tools/bench_multi.py n3 --serial PORT --clock 50e6 YOURFILE.mid --plan-out captures/song/n3_mine_plan.json --seconds 30
@@ -123,8 +145,9 @@ cannot see; the screen recording on the terminal for the CAN frames and
 
 ## The order for the edit
 
-As Ahan listed them: 3 (fault injection: 3c, then 3a's two `board:`
-lines and 3b's picture), 2 (record and replay), 1 (the LED margin), 5
-(three cores at once), 4 (your melody). Every number said or shown in the
+4 first (the flipped bit you can see, F-016 3), then as Ahan listed
+them before: 3 (fault injection: 3c, then 3a's two `board:` lines and
+3b's picture), 2 (record and replay), 1 (the LED margin), 6 (three cores
+at once), 5 (your melody). Every number said or shown in the
 video is one the run printed, or one in BENCH.md 8.9's results table
 after the evening.

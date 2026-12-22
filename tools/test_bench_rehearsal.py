@@ -23,7 +23,9 @@ OLED is an I2C target at 0x3C on uio2/uio3 (protomodels.I2cSlaveModel,
 which ACKs) with a small SSD1306 on top (its commands, horizontal
 addressing, 128x64 RAM, lost at a power cycle) that also checks the SCL
 period against FACTS_PROTOCOLS B3 (tcycle at least 2.5 us); the stick is
-protomodels_ws2812.Ws2812Chain on uo2 with the datasheet windows; the
+protomodels_ws2812.Ws2812Chain on uo2 with the datasheet windows (on uio1
+from L1 to L2 of 8.5's LED version, a fresh one at each move, the display
+power-cycled with it: both cables come out); the
 uio pads have pull-ups (the FPGA's weak pull-ups), the ui pads read 0. The
 "eye" that answers 8.2's and 8.3's questions looks at those models: the
 display shows a step when the RAM equals the step's frame and no SCL
@@ -171,6 +173,8 @@ REHEARSED = {
     "fault_midi": ("8.5", r'bench_faults\.py midi --serial PORT --build "BUILD"$'),
     "trace": ("8.5", r"tools/trace_svg\.py captures/wf/fault_lin\.csv "),
     "live": ("8.5", r'bench_faults\.py lin .* --live \d+ --every \d+$'),
+    "ws_led": ("8.5", r'bench_faults\.py --ws2812 --serial PORT --build "BUILD"$'),
+    "ws_live": ("8.5", r'bench_faults\.py --ws2812 --serial PORT --build "BUILD" --live \d+ --every \d+$'),
     "catalogue": ("8.6", r"bench_catalogue\.py ir_rc6 --serial PORT$"),
     "flexray": ("8.6", r"bench_catalogue\.py flexray --serial PORT --buffered"),
     "sle44xx": ("8.6", r"bench_sle44xx\.py --serial PORT$"),
@@ -951,6 +955,43 @@ def test_8_5_fault_injection(ev):
     finally:
         ev.vt.cap_s = SLEEP_CAP_S
     assert out.count("equal to the model's, entry for entry") == 2, out
+
+
+def _move_stick(ev, pin):
+    """L1 and L2 of BENCH 8.5's LED version: both USB cables out, the
+    stick's DIN wire to `pin`'s hole, cables back in. The stick and the
+    OLED lose power (a fresh chain; the display dark)."""
+    ev.stick = ws.Ws2812Chain(pin=pin, **ws.cycles_from_ns(1e9 / CLK))
+    ev.oled.power_cycle()
+
+
+@pytest.mark.timeout(900)
+def test_8_5_led_version(ev):
+    """The stick's DIN on uio1 (J4-6): a clean frame and a flipped one, then
+    the film's twelve; the stick shows LED 2 red on every flipped frame and
+    nothing else changes. Then the wire goes back to uo2 (J5-5)."""
+    clean = [(0, 0, 8)] * 4
+    flipped = [(0, 0, 8), (0, 0, 8), (0, 0x80, 8), (0, 0, 8)]
+    _move_stick(ev, 1)                                          # L1: J5-5 -> J4-6
+    try:
+        out = run(ev, "ws_led")
+        has(out, "ws2812: model, the stick's timing errors: none",
+            "frame 1 of 2, clean: tile 2's capture: the copies are equal; equal to the model's, entry for entry",
+            "frame 2 of 2, flipped: tile 2's capture: the copies differ once, for 20 cycles, in frame bit 56",
+            "that bit is high 40 cycles (0.80 us), then low 22 (0.44 us)",
+            "LED 2 changes from #000008 dim blue to #800008 red", "board: every frame as the model's",
+            "saved captures/bench/ws_flip.json")
+        assert [[tuple(x) for x in f] for f in ev.stick.pixels if f] == [clean, flipped]
+        n = len(ev.stick.pixels)
+        out = run(ev, "ws_live")
+        assert out.count("equal to the model's, entry for entry") == 12, out
+        frames = [[tuple(x) for x in f] for f in ev.stick.pixels[n:] if f]
+        assert frames == [clean, flipped] * 6, frames
+        # the stick's errors: one pair a command, from its chip reset (the
+        # line on the pull-up until the crossbar drives it: one long high, one bit)
+        assert [e[0] for e in ev.stick.errors] == ["high time", "partial pixel"] * 2, ev.stick.errors
+    finally:
+        _move_stick(ev, 18)                                     # L2: back to J5-5
 
 
 @pytest.mark.timeout(600)

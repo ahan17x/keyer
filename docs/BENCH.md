@@ -939,8 +939,9 @@ This section belongs to the firmware session (`docs/FACTORY.md`, F-011 and
 F-012 in `docs/FACTORY_LOG.md`). It is one evening, 2026-12-25 or 12-26,
 in this order, and it is also the video shoot. All the wiring is done
 first (8.1), so nothing moves between runs except the OLED's power wire
-in 8.4. Every run has been run first on the golden model (the tests named
-in each step). When you say "I'm at the bench", the session walks you
+in 8.4 and the stick's DIN wire in 8.5's LED version (out and back).
+Every run has been run first on the golden model (the tests named in each
+step). When you say "I'm at the bench", the session walks you
 through it one step at a time and writes each result in 8.9 with the
 hardware tag and the FPGA build. The shots and their order for the edit
 are in `docs/VIDEO.md`. After the evening the bench stays wired and
@@ -959,7 +960,7 @@ and stop them after its last line. Film nothing that plays the bought song
 | 8.2 | the OLED's fastest I2C clock | 10 min | short: one step that passes, one that fails |
 | 8.3 | the WS2812 stick's timing margin | 15 min | yes: the LEDs as the timing moves |
 | 8.4 | capture and replay of the OLED's start-up | 10 min | **yes, the best shot**: the display dark, then back from the replay |
-| 8.5 | fault injection: one core sends, one flips a bit, one captures | 10 min | **yes**: the terminal lines, caught and silent |
+| 8.5 | fault injection: one core sends, one flips a bit, one captures; then the LED version | 20 min | **yes**: the terminal lines, caught and silent; the LED version is **the first shot of the edit** |
 | 8.6 | the first five drawn protocols on the FPGA | 20 min | optional: the PASS lines |
 | 8.7 | your own melody on the buzzer and the stick | 10 min | **yes**: sound and lights |
 | 8.8 | three cores at once: CAN between tiles 0 and 1, your melody on tile 2 | 10 min | **yes**: the OLED text, the stick and the buzzer, all from one chip |
@@ -1026,13 +1027,15 @@ ground on J5-4.
 | W15 | USB | | | Plug in the Dock and the AD3; load and check the build (8.0's `openFPGALoader` and `mcid`: `tiles 3`). |
 
 After W13 all sixteen AD3 lines are in use: DIO 0 MIDI (J5-6), 1 buzzer
-(row 25), 2 the stick's DIN if section 4 left it there (no run below
-needs it), 3 and 4 the OLED's SCL and SDA (rows 30 and 35, J4-7 and
+(row 25), 2 the stick's DIN if section 4 left it there (8.10 records
+uo2 on it), 3 and 4 the OLED's SCL and SDA (rows 30 and 35, J4-7 and
 J4-8), 5 uio0 (J4-5), 6 uo5 (row 40), 7 to 15 the bench set of 7.1. The
 jumper from uo5 to ui7 stays all evening: nothing else reads ui7, and an
-input cannot drive anything. Sections 1 and 7.1 give the same pins as
-tables. The AD3's pull setting (7.1) must not be pull-up for the `ui`
-inputs; the catalogue's workspace leaves it at none.
+input cannot drive anything. J4-6 (uio1, right socket, bottom row, 3rd)
+stays empty: 8.5's LED version puts the stick's DIN there for a few
+minutes (L1 and L2). Sections 1 and 7.1 give the same pins as tables.
+The AD3's pull setting (7.1) must not be pull-up for the `ui` inputs; the
+catalogue's workspace leaves it at none.
 
 **The catalogue's workspace, after W15.** 8.5, 8.6, 8.8 and 8.10 record
 all sixteen lines with `tools/wf/keyer_catalogue.dwf3work` (7.2), which is
@@ -1210,6 +1213,84 @@ test_live_mode_on_the_model`. On the model: `tools/test_bench_faults.py`
 capture equal to the plan's; a recording made from the model's pads is
 judged as the model; with KEYER_FAULTS=1 also `lin`).
 
+**The LED version: a flipped bit you can see** (F-016 3; VIDEO.md shot
+4, the first shot of the edit). The same three cores, but the line is the
+LED stick's data, so the flipped bit is a colour. Tile 0 runs
+`fw/ws2812.s` on uo5 (the jumper of W2 and W4 takes it to ui7) and sends
+4 LEDs, each dim blue (green 0, red 0, blue 8). The crossbar passes the
+line to uio1, where the stick's DIN goes for this run, and to uio0 (AD3
+DIO 5), both with tile 1's XOR, and to uio2 without. On every second
+frame tile 1 inverts the line for 0.40 us, starting exactly where frame
+bit 56 falls: LED 2's red top bit leaves tile 0 as a 0 (high 0.40 us) and
+reaches the stick as a 1 (high 0.80 us). LED 2 turns red (red 128); the
+other three stay dim blue. Tile 2 records the three copies of every frame.
+The tool reads them with the WS2812B model of
+`tools/protomodels_ws2812.py` and compares them with the model's capture,
+entry for entry. LEDs 4 to 7 get no data and keep what they showed.
+
+Predictions, from the golden model at 50 MHz (`tools/bench_faults.py
+--ws2812 --model`, 2026-12-22), registered here before any board run:
+the flip starts 3492 cycles (69.8 us) after the frame's first rise and
+lasts 20 cycles; on the stick's copy bit 56 is high 40 cycles (0.80 us),
+then low 22 (0.44 us), inside the datasheet's windows (FACTS O1, as
+`tools/protomodels_ws2812.py` has them); the clean frame
+reads 4 x `#000008`, the flipped one `#000008 #000008 #800008 #000008`.
+A flip one slot (2 cycles) early or late would read as 97 bits with timing
+errors, so a frame equal to the model's also shows the flip landed exactly.
+
+1. **Wire L1.** Quit WaveForms. Both USB cables out. Move the stick's
+   DIN wire from J5-5 (middle socket, top row, 3rd hole from the left) to
+   J4-6 (right socket, bottom row, 3rd hole from the left, just below
+   DIO 5 in J4-5). If AD3 DIO 2 rides on that wire, it goes with it.
+   Nothing else moves. Send a photo, then plug both
+   cables back in and load and check the build (8.0's `openFPGALoader`
+   and `mcid`: `tiles 3`).
+2. One clean frame, then one flipped frame, 3 s apart:
+   ```sh
+   .venv/bin/python tools/bench_faults.py --ws2812 --serial PORT --build "BUILD"
+   ```
+   It prints the model's prediction, then two lines a frame: tile 2's
+   verdict and the colours the stick's copy carried.
+   - Frame 1, clean: `the copies are equal; equal to the model's, entry
+     for entry (192 entries)`, `every LED as sent`. The stick: four LEDs
+     dim blue.
+   - Frame 2, flipped: `the copies differ once, for 20 cycles, in frame
+     bit 56`, `that bit is high 40 cycles (0.80 us), then low 22 (0.44
+     us)`, `equal to the model's, entry for entry (193 entries)` and
+     `LED 2 changes from #000008 dim blue to #800008 red`. The stick: LED
+     2 (the third from the DIN end) red, the others dim blue.
+
+   It ends with `board: every frame as the model's` and `saved
+   captures/bench/ws_flip.json`. Tell me what the stick shows.
+3. The film. Clean and flipped frames in turn, one every 2 s, 12 frames:
+   LED 2 blinks between dim blue and red six times, about 24 s.
+   ```sh
+   .venv/bin/python tools/bench_faults.py --ws2812 --serial PORT --build "BUILD" --live 12 --every 2
+   ```
+   Each frame prints the same two lines as in step 2.
+4. **Wire L2.** Both USB cables out. Move the stick's DIN wire back from
+   J4-6 to J5-5. Plug both back in, and load and check the build as in
+   step 1. 8.7 and 8.8 need the stick on uo2.
+
+If a frame is not as the model's, stop and tell me the lines: that is a
+harness or wiring fault (rule 7), not a result. Each command resets the
+chip once, at its start: the stick's line then sits high on the FPGA's
+pull-up until the crossbar drives it, and the first frame sets the four
+LEDs whatever that did. No frame after it resets the chip.
+
+**Film:** yes, the first shot of the edit. The phone close on the stick
+(the first 4 LEDs fill the frame) for all of step 3; the screen recording
+on the terminal. If the AD3's trace fits beside the terminal: before step
+3, open WaveForms > Logic with DIO 3, 5 and 6, mode Repeated, rate
+100 MHz, samples 32 Ki (328 us), trigger on a rising edge of DIO 6 near
+the left, and zoom to the first 130 us. On every second frame DIO 5 has
+one pulse twice as wide as DIO 3's, 69.8 us after the first rise. Quit
+WaveForms before step 4.
+
+On the model: `tools/test_bench_faults.py`, the `test_ws2812_` tests (one
+LED changes, by one bit; no flip, no change; a flip one slot off is
+refused; the `--live` run on a model wired as L1 leaves it).
+
 ### 8.6 Run 5: the first five on the FPGA (heldout.md row 5)
 
 **Film:** optional; the terminal's `PASS` lines if anything.
@@ -1357,6 +1438,7 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | 8.4 capture and replay | | | | |
 | 8.5 fault `lin` (predicted caught) | | | | |
 | 8.5 fault `midi` (predicted silent) | | | | |
+| 8.5 LED version (predicted: LED 2 red on every flipped frame, the rest dim blue) | | | | |
 | 8.6 ir_rc6 | | | | |
 | 8.6 tdm_audio | | | | |
 | 8.6 wiegand | | | | |

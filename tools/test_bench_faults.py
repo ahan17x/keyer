@@ -185,3 +185,99 @@ def test_refuses_rows_the_bench_cannot_run():
         bf.plan("ds1307", CLK)            # n/a in docs/faults.md (rule 2)
     with pytest.raises(bf.BenchError):
         bf.plan("usb_request", CLK)       # a pair, and a model of the host
+
+
+# ---------------------------------------------------------------- the LED version (BENCH 8.5, F-016 3)
+
+@pytest.fixture(scope="module")
+def ws_plan():
+    return bf.ws_plan(CLK)
+
+
+def _bits(pixels):
+    return [(v >> (7 - i)) & 1 for px in pixels for v in px for i in range(8)]
+
+
+def test_ws2812_exactly_one_led_changes(ws_plan):
+    """The stick (protomodels_ws2812 on uio1, the datasheet's windows)
+    reads the clean frame as sent and the flipped one with one LED changed,
+    by one bit: LED 2's red top bit, dim blue to red; no timing error."""
+    p = ws_plan
+    clean, flipped = [[tuple(x) for x in f] for f in p["stick_frames"]]
+    assert clean == [bf.WS_GRB] * bf.WS_LEDS
+    assert [i for i, (a, b) in enumerate(zip(clean, flipped)) if a != b] == [bf.WS_LED]
+    assert flipped[bf.WS_LED] == (0, 0x80, 8)
+    assert [i for i, (a, b) in enumerate(zip(_bits(clean), _bits(flipped))) if a != b] == [p["bit"]] == [56]
+    assert not p["stick_errors"] and p["status"] == [0, 0]
+    sym = p["symbols"]
+    assert p["flip"] == [56 * sym["WS_BIT"] + sym["WS_T0H"], sym["WS_T1H"] - sym["WS_T0H"]] == [3492, 20]
+    ok, lines, stick = bf.ws_verdict(p["capture_flip"], p, True)
+    assert ok and stick == flipped, lines
+    assert "high 40 cycles (0.80 us), then low 22 (0.44 us)" in lines[1], lines
+
+
+def _ws_chip(p):
+    t, stick, k = bf.ws_model_rig(CLK)
+    hs = kh.run_sync(bf.ws_setup(t, p))
+    stick.listening = True
+    return t, stick, hs
+
+
+def test_ws2812_negative_control(ws_plan):
+    """No flip: tile 1 left halted, the copies are equal and every LED is
+    as sent; that capture judged as a flipped frame is refused."""
+    p = ws_plan
+    t, stick, hs = _ws_chip(p)
+    st, ent = kh.run_sync(bf.ws_send(hs, p, False))
+    kh.run_sync(t.idle(stick.reset + 10))
+    ok, lines, got = bf.ws_verdict(ent, p, False)
+    assert ok and st == 0 and lines[0] == "the copies are equal", lines
+    assert [[tuple(x) for x in f] for f in stick.pixels] == [[bf.WS_GRB] * bf.WS_LEDS] == [got]
+    assert not stick.errors
+    assert not bf.ws_verdict(ent, p, True)[0]
+
+
+@pytest.mark.parametrize("off", [-2, 2])
+def test_ws2812_a_flip_one_slot_off_is_refused(ws_plan, off):
+    """Tile 1 acts in its thread's slots, every second cycle: its flip one
+    slot early or late leaves a two-cycle pulse or gap beside the clean
+    copy's fall, the stick reads timing errors and 97 bits, and the verdict
+    refuses the frame. The planned flip lands on that fall exactly, as the
+    board must (its capture equal to the model's)."""
+    p = ws_plan
+    t, stick, hs = _ws_chip(p)
+    d, w = p["flip_arg"]
+    st, ent = kh.run_sync(bf.ws_send(hs, p, True, (d + off, w)))
+    kh.run_sync(t.idle(stick.reset + 10))
+    ok, lines, _ = bf.ws_verdict(ent, p, True)
+    assert not ok, lines
+    assert ("partial pixel", 97) in [(e[0], e[2]) for e in stick.errors], stick.errors
+
+
+def test_ws2812_live_on_the_model(ws_plan, monkeypatch, tmp_path, capsys):
+    """--ws2812 --serial ... --live 4 (docs/VIDEO.md's first shot) on a
+    model port wired as BENCH 8.5's LED version: clean and flipped frames
+    in turn, each equal to the plan's capture, and the stick shows them."""
+    sticks = []
+
+    def port(clk):
+        t, stick, _ = bf.ws_model_rig(clk)
+        stick.listening = True
+        sticks.append(stick)
+        t.close = lambda: None
+        return t
+    monkeypatch.setattr(bf, "ws_plan", lambda clk, led: ws_plan)
+    monkeypatch.setattr(bf, "OUT", str(tmp_path))
+    kh.register_model_port("ws_test", port)
+    try:
+        rc = bf.main(["--ws2812", "--serial", "model:ws_test", "--build", "test", "--live", "4", "--every", "0"])
+    finally:
+        kh.register_model_port("ws_test", None)
+    out = capsys.readouterr().out
+    assert rc == 0, out
+    assert out.count("equal to the model's, entry for entry") == 4, out
+    assert out.count("LED 2 changes from #000008 dim blue to #800008 red") == 2 + 1, out   # the model's line too
+    clean, flipped = [bf.WS_GRB] * 4, [bf.WS_GRB] * 2 + [(0, 0x80, 8), bf.WS_GRB]
+    # frame 0: the pull-up's high before the crossbar drives uio1 (one bit, then the latch)
+    assert [[tuple(x) for x in f] for f in sticks[0].pixels] == [[], clean, flipped, clean, flipped]
+    assert [e[0] for e in sticks[0].errors] == ["high time", "partial pixel"]
