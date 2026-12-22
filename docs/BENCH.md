@@ -929,7 +929,7 @@ here when its judge exists.
 |---|---|---|---|
 | 1 | `ir_rc6`, IR RC-6 (the demodulated line) | transmitter, one output | 444 us units: Record mode at 1 MS/s |
 | 2 | `flexray`, FlexRay | transmitter, one output | 2.5 Mbit/s, 400 ns bits: too fast for Record mode. It needs the buffer at 25 MS/s or more (32 Ki samples, B2), or it is simulation-only. Section 4 of the catalogue doubted it on rate |
-| 3 | `sle44xx`, SLE44xx memory card | reader or card; the other side drives `io` | clocked, slow. Its bench run needs the other side on the wire (the AD3's pattern generator or a second core) |
+| 3 | `sle44xx`, SLE44xx memory card | reader or card; the other side drives `io` | clocked, slow. Its bench run needs the other side on the wire: the reader runs on a second core (8.6 item 3) |
 | 4 | `tdm_audio`, TDM audio | the master: clock, frame and data, three outputs | a bit clock of at most 250 kHz on the bench (4 samples a bit) |
 | 5 | `wiegand`, Wiegand | transmitter, `d0` and `d1` outputs | 50 us pulses: Record mode at 1 MS/s |
 
@@ -1207,7 +1207,8 @@ judged as the model; with KEYER_FAULTS=1 also `lin`).
 **Film:** optional; the terminal's `PASS` lines if anything.
 
 Section 7.4 put these first; heldout.md asks for each an FPGA run decoded
-by the AD3. Run them on core 0 with the catalogue's workspace (7.2).
+by the AD3. Run them on core 0 with the catalogue's workspace (7.2);
+`sle44xx` uses cores 0 and 1 (item 3).
 
 1. **`ir_rc6`, `tdm_audio`, `wiegand`:** as 7.3, one at a time:
    ```sh
@@ -1229,10 +1230,51 @@ by the AD3. Run them on core 0 with the catalogue's workspace (7.2).
    ```
    It arms the capture, starts the firmware once the AD3 is armed, and
    judges the buffer.
-3. **`sle44xx`:** Keyer is the card, so the reader's side (RST, CLK and its
-   writes on I/O) must be on the wire. Not runnable yet: the plan is to
-   replay the judge's reader from tiles 1 and 2 through crossbar v2's
-   loopback on the keyer-s3 build (FACTORY.md, Questions for Ahan 3). Skip it tonight.
+3. **`sle44xx`:** Keyer is the card on core 0 (`fw/sle44xx.s`, the
+   catalogue firmware) and also the card reader, on core 1
+   (`fw/sle44xx_reader.s`, F-013 3). Core 1 drives RST on uo6 and CLK on
+   uo7; the crossbar loops them back into every core as ui3 and ui4 (LOOP,
+   SEMANTICS 18.3), where the card reads them. Both cores own uio4, the
+   I/O line, open drain: the pad is low when either pulls it, and the
+   FPGA's weak pull-up makes the high. Nothing outside the chip drives a
+   line and no wire moves. The AD3 records the three lines on 8.1's wires:
+
+   | Line | Keyer pin | AD3 | Dock hole (8.1) |
+   |---|---|---|---|
+   | RST | uo6 = pin 22 | DIO 7 | J5-9 (W5) |
+   | CLK | uo7 = pin 23 | DIO 8 | J5-10 (W6) |
+   | I/O | uio4 = pin 4 | DIO 9 | J4-9 (W7) |
+
+   DIO 13 and 14 (the ui3 and ui4 pads) stay flat: the cores read the
+   looped lines, not those pads. The uo5 to ui7 jumper is not used. The
+   catalogue workspace's pull setting stays at none (7.1): a pull-down on
+   DIO 9 would fight uio4's weak pull-up.
+   ```sh
+   .venv/bin/python tools/bench_sle44xx.py --serial PORT
+   ```
+   It builds both programs for 50 MHz, loads them (the card's inbox gets
+   the ATR A2 13 10 91 and the 4 bytes `Kyr` 5A, the reader's the command
+   30 FC 00 and the count 4), sets OWN and LOOP, starts the 10 s recording
+   at 1 MS/s, waits 8 s and starts both cores in the same cycle. The
+   exchange itself takes 2.1 ms: a reset with the ATR, then "read main
+   memory" at address FC and 4 bytes back, CLK at 50 kHz, the judge's
+   `rtl_case` script and timing. The runner then reads both outboxes and
+   runs the judge's own check on the recording (its line decoder, then
+   sigrok's `sle44xx`). About 30 s in all. A pass ends with:
+   ```
+   outbox tile 0: 30 fc 00
+   outbox tile 1: a2 13 10 91 4b 79 72 5a 00
+   sle44xx_loop PASS: REPO/captures/wf/cat_sle44xx_loop.csv decoded by sigrok, as on the RTL; the outboxes are right
+   ```
+   Core 0's outbox is the command the card received; core 1's is the ATR
+   and the 4 bytes the reader read, then a status byte, 00 when I/O was
+   released wherever it should be. `--csv captures/wf/cat_sle44xx_loop.csv`
+   judges the recording again without the board. Run first on the model
+   (`tools/test_sle44xx_loop.py`, which also judges a CSV made from it)
+   and on the three-core RTL in lockstep (`test/test_sle44xx_loop.py`).
+   If it fails, send the terminal's lines; the most likely cause on the
+   board is a slow rise of I/O through the weak pull-up (the STOP needs
+   I/O high within 6.5 us of its release, a data bit within 10 us).
 
 ### 8.7 Run 6: your own melody (the song demo)
 
@@ -1308,7 +1350,7 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | 8.6 tdm_audio | | | | |
 | 8.6 wiegand | | | | |
 | 8.6 flexray | | | | |
-| 8.6 sle44xx | | | not runnable yet | |
+| 8.6 sle44xx (reader on core 1) | | | pending | |
 | 8.7 your melody | | | | |
 | 8.8 three cores, your melody | | | | |
 | 8.10 marathon | | | see `docs/bench_marathon.md` | no |

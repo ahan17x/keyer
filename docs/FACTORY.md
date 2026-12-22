@@ -41,8 +41,8 @@ Updated:  2026-12-21 22:35 UTC
           (F-012 of 12-20 and F-013 of 12-21 in FACTORY_LOG: two agents at a time; tier 3 dropped)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
-          runs written in BENCH.md 8.6, pending Ahan at the bench (sle44xx needs the
-          reader side: F-013 3, from tiles 1 and 2 through the loopback; not built yet)
+          runs written in BENCH.md 8.6, pending Ahan at the bench (sle44xx with its reader
+          on core 1 through LOOP, F-013 3: fw/sle44xx_reader.s, tools/bench_sle44xx.py)
 Tier 1:   45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_segment on
           the second); prediction 34 pass. Fails: none
 Tier 2:   60 of 60 judged (T1 to T60), 59 pass (all on the first hand-in), 1 fail (T27 hdcp: other, out of the entry, F-013); prediction 54 of 60 (catalogue.md 6.5). Tier 2 done.
