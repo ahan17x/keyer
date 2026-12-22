@@ -22,6 +22,10 @@
 #   tools/legacy/, docs/SEMANTICS.md) are fuzzed, QA's tools staying as on
 #   qa; empty: qa's own. Passed on by the chain.
 # - schedule: effective only once this file is on the default branch.
+# - mode mutsens (Q-008 item 4): the jobs ms_sample, ms_shard, ms_report run
+#   tools/qa/mutsens.py instead of the farm (shard and tally skip); one
+#   concurrency group with the farm, so the two never overlap (4-job cap):
+#   gh workflow run qa_fuzz.yaml --ref qa -f mode=mutsens -f chain=false -f ms_n=60
 name: qa_fuzz
 on:
   push:
@@ -41,6 +45,21 @@ on:
       cand_ref:
         description: "branch or tag whose src/ and model are fuzzed (empty: qa's own)"
         default: ""
+      mode:
+        description: "fuzz (the farm) or mutsens (farm sensitivity to sampled mutants, Q-008 item 4)"
+        default: "fuzz"
+      ms_n:
+        description: "mutsens: mutants in the sample"
+        default: "60"
+      ms_seed:
+        description: "mutsens: sample seed"
+        default: "1"
+      ms_budget_secs:
+        description: "mutsens: seconds of simulation per mutant (after its build)"
+        default: "600"
+      ms_budget_cycles:
+        description: "mutsens: cycles of the farm's generator per mutant (the fixed seed list)"
+        default: "50000000"
   schedule:
     - cron: '23 */6 * * *'
 
@@ -54,6 +73,7 @@ permissions:
 
 jobs:
   shard:
+    if: ${{ inputs.mode != 'mutsens' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     strategy:
@@ -159,7 +179,7 @@ jobs:
 
   tally:
     needs: shard
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && inputs.mode != 'mutsens' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -200,3 +220,99 @@ jobs:
             gh workflow run qa_fuzz.yaml --repo ${{ github.repository }} --ref ${{ github.ref_name }} \
               -f minutes=${{ inputs.minutes }} -f chain=true -f gds_run=${{ inputs.gds_run }} -f cand_ref="${{ inputs.cand_ref }}"
           fi
+
+  # ---- mode mutsens (jobs of qa_mutsens.yaml, which GitHub has not registered:
+  # a [skip ci] push does not register a new workflow file) ----
+  ms_sample:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'mutsens' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: sample
+        run: |
+          mkdir -p out
+          python3 tools/qa/mutsens.py sample --n ${{ inputs.ms_n }} --seed ${{ inputs.ms_seed }} --out out/list.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mutsens-list
+          path: out/list.json
+
+  ms_shard:
+    needs: ms_sample
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v6
+      - run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y verilator
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: mutsens-list
+          path: in
+      - name: expectation cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/mutsens_cache
+          # one file per run seed, so a cache of a smaller budget is a prefix of a larger one
+          key: mutsens-exp-${{ hashFiles('src/*', 'tools/keyer*.py', 'tools/legacy/*', 'tools/qa/fuzz.py', 'test/qa/fuzz/harness.cpp', 'test/qa/fuzz/build.sh') }}-${{ inputs.ms_budget_cycles }}
+          restore-keys: mutsens-exp-${{ hashFiles('src/*', 'tools/keyer*.py', 'tools/legacy/*', 'tools/qa/fuzz.py', 'test/qa/fuzz/harness.cpp', 'test/qa/fuzz/build.sh') }}-
+      - name: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          verilator --version
+          mkdir -p out
+          # stop starting mutants 25 minutes before the job's limit
+          python3 tools/qa/mutsens.py run --list in/list.json --shard ${{ matrix.shard }}/3 \
+            --budget-cycles ${{ inputs.ms_budget_cycles }} --budget-secs ${{ inputs.ms_budget_secs }} \
+            -j $(nproc) --build-jobs $(nproc) --out out/results_${{ matrix.shard }}.jsonl \
+            --work "$RUNNER_TEMP/mutsens_work" --cache "$RUNNER_TEMP/mutsens_cache" \
+            --stop-after $(( (350 - 25) * 60 )) \
+            --yield-cmd "python3 tools/qa/others_waiting.py --repo ${{ github.repository }} --own ${{ github.ref_name }}" --yield-every 300
+      - name: src/ untouched
+        if: always()
+        run: |
+          git status --porcelain -- src/
+          test -z "$(git status --porcelain -- src/)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutsens-${{ matrix.shard }}
+          path: out/
+
+  ms_report:
+    needs: ms_shard
+    if: ${{ !cancelled() && inputs.mode == 'mutsens' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          path: arts
+      - name: report
+        run: |
+          mkdir -p out
+          cp arts/mutsens-list/list.json out/
+          cat arts/mutsens-*/results_*.jsonl > out/results.jsonl
+          mkdir -p out/catches
+          cp arts/mutsens-*/catches/*.json out/catches/ 2>/dev/null || true
+          python3 tools/qa/mutsens.py report out/results.jsonl --list out/list.json --md out/report.md > /dev/null
+          cat out/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mutsens-report
+          path: out/
