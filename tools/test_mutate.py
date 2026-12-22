@@ -374,3 +374,35 @@ def test_report_names_mutants_without_a_result(tmp_path, capsys):
     part = tmp_path / "part.jsonl"
     part.write_text("".join(json.dumps(r) + "\n" for r in rows if r["id"] in {m["id"] for m in sample}))
     assert M.main(["report", str(part), "--expected", "--files", "src/keyer_fifo.v", "--sample", "5", "--seed", "3"]) == 0
+
+
+def test_a_line_that_starts_with_a_macro_is_logic(tmp_path):
+    """BUGS 158: every line whose first character was a backtick was skipped
+    as a compiler directive, and with them the cores' instruction case items
+    (`KEYER_ADD: begin sum = ... + ...; end`), 92 lines in each core. A case
+    item is logic and is mutated; a directive is not."""
+    text = """`default_nettype none
+`timescale 1ns/1ps
+`include "keyer_isa.vh"
+module m (input wire [3:0] op, input wire [7:0] a, input wire [7:0] b, output reg [7:0] y);
+    always @(*) begin
+        case (op)
+            `KEYER_ADD: y = a + b;
+            `KEYER_AND, `KEYER_OR: begin y = a & 8'd1; end
+            default: y = 8'd0;
+        endcase
+    end
+endmodule
+"""
+    p = tmp_path / "m.v"
+    p.write_text(text)
+    ms = M.mutants_of(str(p), {})
+    got = {(m["line"], m["op"], m["before"].strip(), m["after"]) for m in ms}
+    assert (7, "op", "+", "-") in got
+    assert (8, "op", "&", "|") in got and (8, "const", "8'd1", "8'd0") in got
+    assert not {m["line"] for m in ms} & {1, 2, 3}
+    # the real cores: their ADD lines
+    for f, mac in (("keyer_core.v", "`KEYER_ADD:"), ("keyer_s0_core.v", "`KEYER_S0_ADD:")):
+        src = open(os.path.join(M.SRC, f)).read().split("\n")
+        n = 1 + [i for i, l in enumerate(src) if l.strip().startswith(mac)][0]
+        assert any(m["line"] == n and m["op"] == "op" and m["before"] == "+" for m in M.all_mutants([f])), f

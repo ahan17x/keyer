@@ -199,6 +199,9 @@ TOKEN = re.compile(r"""
 """, re.X)
 
 DECL = {"input", "output", "inout", "wire", "reg", "integer", "genvar", "parameter", "localparam"}
+DIRECTIVES = {"include", "default_nettype", "timescale", "undef", "undefineall", "resetall", "celldefine",
+              "endcelldefine", "line", "pragma", "ifdef", "ifndef", "elsif", "else", "endif", "unconnected_drive",
+              "nounconnected_drive", "begin_keywords", "end_keywords"}
 OPERAND_END = {"id", "num", "lit", "macro"}
 SWAPS = {
     "+": ["-"], "-": ["+"], "&": ["|"], "|": ["&"], "^": ["|"], "&&": ["||"], "||": ["&&"],
@@ -370,9 +373,10 @@ def mutants_of(path, ports):
         if skip or not line.strip():
             continue
         stripped = line.strip()
-        if stripped.startswith("`"):
-            if not stripped.startswith("`define"):
-                continue
+        # a compiler directive is not logic; a line that starts with a macro
+        # is (a case label such as `KEYER_ADD: ..., BUGS 158)
+        if re.match(r"`(\w+)", stripped) and re.match(r"`(\w+)", stripped).group(1) in DIRECTIVES:
+            continue
         toks = [t for t in tokenize(line) if t.kind != "attr"]
         if not toks:
             continue
