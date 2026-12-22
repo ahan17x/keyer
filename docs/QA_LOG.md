@@ -241,4 +241,7 @@ until s3b moves (it would keep finding settled differences, as run
   on. Commit d45f0c9's message says the workflow parses as YAML; the
   check in that command had failed to run (no `yaml` module in that
   Python) and was run after the commit: PyYAML and Ruby both parse it.
+- Red team 10 (open-drain pads with the crossbar under 0.12.3, recovery
+  without a hard reset): nothing. Two probes, both passing here (2 of 2);
+  its spec checker is shown live by a mutant (22,965 mismatches).
 
