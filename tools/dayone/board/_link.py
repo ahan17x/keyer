@@ -65,7 +65,15 @@ def flush():
             n = 0
         data = data[n:]
     if hasattr(_up, "flush"):
-        _up.flush()
+        try:
+            _up.flush()
+        except OSError:
+            # MicroPython's unix port on Linux refused flush() on the pipe
+            # with EINVAL (dayone run 51013446158; macOS accepts it). The
+            # bytes still arrive: every step's transcript matches
+            # docs/DAY_ONE.md on Linux with this. CPython's buffered flush
+            # does not raise here.
+            pass
 
 
 def _read(n):
