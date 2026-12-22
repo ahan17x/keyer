@@ -350,3 +350,4 @@ before it dispatches the next run (`qa_fuzz.yaml`). For 9, one script
   own netlist's shards toward the 5e8 target.
 - 2026-12-22: race sweep re-run on h3: 3,640 runs, 28.9 M compared cycles, 0 divergences; thread-control pairs still vary in outcome on 0.14.
 - 2026-12-22: red team 12 (the H3 fix): nothing in the RTL, 13 probes pass on qa; three planted broken fixes caught; S10 (PC byte 1 to a 256-word tile, spec, low) and wording notes 15, 16 to the hardware session.
+- 2026-12-22 09:19 UTC: farm dispatched on cand_ref=h3 (run 51020681027, chained) once no other branch's job was waiting; its gate-level shard is on the old netlist (50219179772) until h3's evidence gds finishes, and does not count toward the final candidate's 5e8.
