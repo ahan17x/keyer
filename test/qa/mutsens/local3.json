@@ -1,0 +1,64 @@
+{
+ "meta": {
+  "n": 3,
+  "seed": 1,
+  "mutants_total": 2259,
+  "eligible": 2174,
+  "excluded": {
+   "equivalents_md": 40,
+   "proved_equivalent": 42,
+   "define": 3
+  },
+  "files": [
+   "keyer_isa.vh",
+   "keyer_fifo.v",
+   "keyer_imem.v",
+   "keyer_pins.v",
+   "keyer_core.v",
+   "keyer_host.v",
+   "keyer_capture.v",
+   "keyer_ser.v",
+   "tt_um_ahan17x_keyer.v"
+  ],
+  "commit": "d418c627008b7da43ac619b293b7ddc1c648e3a0",
+  "src_tree": "926914b9edf6c52f08b321039b02002c3ea76f50"
+ },
+ "mutants": [
+  {
+   "id": "core-db7e5311",
+   "file": "keyer_core.v",
+   "line": 492,
+   "col": 25,
+   "op": "cond",
+   "before": "dly_cur == 8'd0",
+   "after": "!(dly_cur == 8'd0)",
+   "define": null,
+   "text": "                    if (!(dly_cur == 8'd0)) begin",
+   "weight": 39.0
+  },
+  {
+   "id": "fifo-7f947882",
+   "file": "keyer_fifo.v",
+   "line": 41,
+   "col": 45,
+   "op": "const",
+   "before": "1'b1",
+   "after": "1'b0",
+   "define": null,
+   "text": "            if (do_push) wr_ptr <= wr_ptr + 1'b0;",
+   "weight": 2.0
+  },
+  {
+   "id": "ser-06d2d4df",
+   "file": "keyer_ser.v",
+   "line": 161,
+   "col": 49,
+   "op": "const",
+   "before": "32'h0000A001",
+   "after": "32'h0000A000",
+   "define": null,
+   "text": "    wire [31:0] poly_m = crc32 ? 32'hEDB88320 : 32'h0000A000;",
+   "weight": 217.0
+  }
+ ]
+}

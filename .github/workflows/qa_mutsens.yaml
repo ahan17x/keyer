@@ -1,0 +1,136 @@
+# QA: mutation sensitivity of the fuzz farm (tools/qa/mutsens.py). A
+# stratified sample of the hardware session's mutants (tools/mutate.py),
+# each built into the farm's Verilator harness from a scratch copy of src/
+# and run on the farm's generator with one fixed list of run seeds until
+# the pads diverge or the budget runs out. Owned by the QA session.
+#
+# - workflow_dispatch only: no push trigger, no schedule.
+# - At most three jobs at a time (three shards, max-parallel 3) and one run
+#   of this workflow at a time (concurrency group).
+# - Never writes src/ of the checkout (mutate.prepare copies it into
+#   $RUNNER_TEMP; the last step of each shard checks `git status src/`),
+#   pushes nothing and dispatches nothing, so it never starts a gds run.
+# - Yields like qa_fuzz (QA_LOG Q-008): every 5 minutes each shard asks
+#   tools/qa/others_waiting.py whether another branch's job waits for a
+#   runner, and starts no further mutant if so (the report lists the
+#   mutants not run).
+# - The model's expectations for the seed list (the bulk of the cost) are
+#   kept in actions/cache, keyed by src/, the model and the farm.
+name: qa_mutsens
+on:
+  workflow_dispatch:
+    inputs:
+      n:
+        description: "mutants in the sample"
+        default: "60"
+      seed:
+        description: "sample seed"
+        default: "1"
+      budget_secs:
+        description: "seconds of simulation per mutant (after its build)"
+        default: "600"
+      budget_cycles:
+        description: "cycles of the farm's generator per mutant (the fixed seed list)"
+        default: "50000000"
+
+concurrency:
+  group: qa-mutsens
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  sample:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: sample
+        run: |
+          mkdir -p out
+          python3 tools/qa/mutsens.py sample --n ${{ inputs.n }} --seed ${{ inputs.seed }} --out out/list.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mutsens-list
+          path: out/list.json
+
+  shard:
+    needs: sample
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v6
+      - run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y verilator
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: mutsens-list
+          path: in
+      - name: expectation cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/mutsens_cache
+          # one file per run seed, so a cache of a smaller budget is a prefix of a larger one
+          key: mutsens-exp-${{ hashFiles('src/*', 'tools/keyer*.py', 'tools/legacy/*', 'tools/qa/fuzz.py', 'test/qa/fuzz/harness.cpp', 'test/qa/fuzz/build.sh') }}-${{ inputs.budget_cycles }}
+          restore-keys: mutsens-exp-${{ hashFiles('src/*', 'tools/keyer*.py', 'tools/legacy/*', 'tools/qa/fuzz.py', 'test/qa/fuzz/harness.cpp', 'test/qa/fuzz/build.sh') }}-
+      - name: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          verilator --version
+          mkdir -p out
+          # stop starting mutants 25 minutes before the job's limit
+          python3 tools/qa/mutsens.py run --list in/list.json --shard ${{ matrix.shard }}/3 \
+            --budget-cycles ${{ inputs.budget_cycles }} --budget-secs ${{ inputs.budget_secs }} \
+            -j $(nproc) --build-jobs $(nproc) --out out/results_${{ matrix.shard }}.jsonl \
+            --work "$RUNNER_TEMP/mutsens_work" --cache "$RUNNER_TEMP/mutsens_cache" \
+            --stop-after $(( (350 - 25) * 60 )) \
+            --yield-cmd "python3 tools/qa/others_waiting.py --repo ${{ github.repository }} --own ${{ github.ref_name }}" --yield-every 300
+      - name: src/ untouched
+        if: always()
+        run: |
+          git status --porcelain -- src/
+          test -z "$(git status --porcelain -- src/)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutsens-${{ matrix.shard }}
+          path: out/
+
+  report:
+    needs: shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          path: arts
+      - name: report
+        run: |
+          mkdir -p out
+          cp arts/mutsens-list/list.json out/
+          cat arts/mutsens-*/results_*.jsonl > out/results.jsonl
+          mkdir -p out/catches
+          cp arts/mutsens-*/catches/*.json out/catches/ 2>/dev/null || true
+          python3 tools/qa/mutsens.py report out/results.jsonl --list out/list.json --md out/report.md > /dev/null
+          cat out/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mutsens-report
+          path: out/

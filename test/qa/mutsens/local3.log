@@ -1,0 +1,5 @@
+3 mutants, 10 run seeds (1000000 to 1000009, 2100000 target cycles)
+{"meta": true, "shard": null, "mutants": 3, "run_seed": 1, "run_cycles": 400000, "budget_cycles": 2000000, "budget_secs": 300.0, "seeds": 10, "seed_compared": 2172017, "baseline_diverged": [], "orig_build_secs": 2.5, "expectation_wall_secs": 77.5, "model_cpu_secs": 137.4, "jobs": 2, "commit": "d418c627008b7da43ac619b293b7ddc1c648e3a0", "src_tree": "926914b9edf6c52f08b321039b02002c3ea76f50"}
+core-db7e5311      keyer_core.v              492 cond  caught           847,440 cycles    8.6 s
+fifo-7f947882      keyer_fifo.v               41 const caught           293,622 cycles    5.2 s
+ser-06d2d4df       keyer_ser.v               161 const caught           995,428 cycles    9.0 s

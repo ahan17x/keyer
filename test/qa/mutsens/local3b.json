@@ -1,0 +1,64 @@
+{
+ "meta": {
+  "n": 3,
+  "seed": 1,
+  "mutants_total": 2259,
+  "eligible": 2174,
+  "excluded": {
+   "equivalents_md": 40,
+   "proved_equivalent": 42,
+   "define": 3
+  },
+  "files": [
+   "keyer_isa.vh",
+   "keyer_fifo.v",
+   "keyer_imem.v",
+   "keyer_pins.v",
+   "keyer_core.v",
+   "keyer_host.v",
+   "keyer_capture.v",
+   "keyer_ser.v",
+   "tt_um_ahan17x_keyer.v"
+  ],
+  "commit": "d418c627008b7da43ac619b293b7ddc1c648e3a0",
+  "src_tree": "926914b9edf6c52f08b321039b02002c3ea76f50"
+ },
+ "mutants": [
+  {
+   "id": "ser-e45a0202",
+   "file": "keyer_ser.v",
+   "line": 488,
+   "col": 22,
+   "op": "stuck",
+   "before": "d_m",
+   "after": "1'b1",
+   "define": null,
+   "text": "            rx_lr <= 1'b1;                            // every cycle, 11 + k from cfg(c) (15.9 a)",
+   "weight": 203.0
+  },
+  {
+   "id": "ser-22ee0534",
+   "file": "keyer_ser.v",
+   "line": 500,
+   "col": 28,
+   "op": "const",
+   "before": "1'b0",
+   "after": "1'b1",
+   "define": null,
+   "text": "                rx_drop <= 1'b1; rx_pend <= 1'b0; rx_pipe <= 2'd0;",
+   "weight": 217.0
+  },
+  {
+   "id": "isa-daa7e8ac",
+   "file": "keyer_isa.vh",
+   "line": 81,
+   "col": 23,
+   "op": "const",
+   "before": "4'd10",
+   "after": "4'd11",
+   "define": null,
+   "text": "`define KEYER_INW     4'd11  // major E: rd = level[15:0]",
+   "weight": 95.0
+  }
+ ]
+}

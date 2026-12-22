@@ -290,7 +290,7 @@ class Gen:
                 lines += ["    setd %d" % r.randrange(1, 60), "    serwtt"]
             else:
                 lines.append("    serwt")
-            lines += ["    serst r3", "    pushnb r3"]
+            lines += ["    serst r3", "    pushnb r3", "    swap r3", "    pushnb r3"]   # both bytes of the status (bit 10 rx_drop)
             lines.append("    setd %d" % r.randrange(1, 40))
             lines.append("    waitd %d" % r.randrange(1, 30))
         lines.append("    jmp loop" if r.random() < 0.8 else "    halt")
@@ -311,7 +311,9 @@ class Gen:
             lines.append("    serrx r5")
         lines.append("    pushnb r5")
         if r.random() < 0.5:
-            lines += ["    serst r6", "    pushnb r6"]
+            lines += ["    swap r5", "    pushnb r5"]         # a frame end's status word: its high byte too
+        if r.random() < 0.5:
+            lines += ["    serst r6", "    pushnb r6", "    swap r6", "    pushnb r6"]
         if r.random() < 0.2:
             lines += ["    ldi r7, %d" % r.choice([1, 2, 4, 8, 5]), "    capc r7"]
         lines.append("    jmp rx")
