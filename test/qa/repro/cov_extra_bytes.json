@@ -123,5 +123,6 @@
    255
   ]
  ],
- "finding": "QA coverage: data bytes after byte 0 of FIFOCLR and REP_CFG, on tiles 1 and 2 (keyer_s0_host.v:268, :272) and tile 0 (S9)"
+ "finding": "QA coverage: data bytes after byte 0 of FIFOCLR and REP_CFG, on tiles 1 and 2 (keyer_s0_host.v:268, :272) and tile 0 (S9)",
+ "expect": "agree"
 }

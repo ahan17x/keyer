@@ -3,3 +3,4 @@ results.xml
 coverage.dat
 *.fst
 __pycache__/
+run_all_out/
