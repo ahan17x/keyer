@@ -568,7 +568,7 @@ def test_keyerhost_core_option_loads_one_tile():
     assert out == "loaded 2 words"
     assert m.tiles[1].imem[:2] == [0x1234, 0x5678]
     assert m.tiles[0].imem[:2] == [0, 0]
-    assert m.sel == 0b10                           # CoreSelect left tile 1 selected
+    assert m.sel == 0b01                           # --core puts the tile select back (BUGS 142)
     assert run(kh.command(h, ["mcid"])) == "tiles 2 front end version 2"
     assert run(kh.command(h, ["coresel", "1"])) == "coresel 01"
     assert run(kh.command(h, ["irqsrc"])) == "irqsrc 00"
