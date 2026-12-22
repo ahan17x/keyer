@@ -2836,3 +2836,15 @@ is checked on S7, S8 and Q50 by the golden-model subagent; QA's red-team
 tests 7 and 9 are the regression checks. Rejected: RTL changes (each would
 break the 256-word tile's identity with keyer-s0, D-085, for behaviour no
 shipped host tool or firmware reaches).
+
+## D-099 2026-12-22 Claude, under D-071: the IMEM_DATA write condition is tested at e + 3 (spec question Q51)
+
+10.3 wrote an IMEM_DATA pair "if both threads were stopped when the pair
+completed"; 10.2 says a byte completes in e + 3, and the model had tested
+the threads at e + 4 (Q26 (a)). Both hosts in the RTL (`keyer_host.v`,
+`keyer_s0_host.v`) raise the write in the cycle the high byte completes,
+gated by `imem_allowed` (both threads stopped) in that cycle, the same rule
+as D-098 5 for reads. 10.3 now says e + 3, and the model follows
+(qafix-model 2bc1dc9, BUGS 150). Rejected: e + 4 in the spec (an RTL
+change in the 256-word tile, which must stay keyer-s0's, D-085). The two
+differ only when a thread stops at the end of e + 3 of the high byte.
