@@ -19,7 +19,8 @@ Red team:  10 attempts (S2, H2, S3, S4, S5, H3, S6, S7, S8 found; 6, 8, 10 found
 Coverage:  hybrid, suite + fuzz (50917673877): line 99.1%, toggle 97.3%; of the 10 points left,
            8 unreachable (failing formal covers), 2 reached by a directed run (local build)
 NUMBERS:   drafted (docs/NUMBERS.md): 204 rows, 32 stale, 9 disagreements; cloud reproducers next
-Open bugs: hardware 3 (H3 medium, RTL fix decided; H2a low; S9 spec); 10 settled in the spec; firmware 0
+Open bugs: hardware 5 (H3 medium, RTL fix decided; H2a low; S9 spec; T1, T2 low: --check-timing);
+           10 settled in the spec; firmware 0
 ```
 
 ## Fuzz farm: running total
@@ -77,6 +78,8 @@ silent.
 | H3 | 2026-12-21, red team 5; reopened 2026-12-22 by Ahan's decision | **To be fixed in the RTL, in all three tiles** (Ahan, 2026-12-22), and SEMANTICS 9 and 10.3 go back to the original rule: the started thread executes from its PC as written (0.12.2's race paragraph is withdrawn). The other ten settled items stay settled in the spec. QA's checks when the fix branch appears: `test_redteam_05_pc_write_races_start` and `test/qa/repro/h3_pc_start_race.json` restored to the original text (they then fail on the current tree, pass on the fix); the farm's RTL shards move to that branch at once. | `test_redteam_05_pc_write_races_start` in its original form (red team 5); `h3_pc_start_race.json` against a model that follows the restored text | medium | RTL: the fetch for the started thread's first slot takes the PC written in that cycle (tile 0 `keyer_core.v:225`, the s0 core `keyer_s0_core.v:222`), as QA's original row says; spec: drop 0.12.2's race paragraph from 9 and 10.3. |
 | H2a | 2026-12-22, checking D-097 on `qafix` | SEMANTICS 0.12.2's fix for H2 is off by one from the RTL, and 10.4 now contradicts itself. 10.4's paragraph: "The byte index counts the data bytes of a read from 0 and saturates at 255: from data byte 255 on, every byte is the one the register gives for index 255"; its PINS row: the pattern repeats "up to data byte 254". `keyer_host.v:114` `byte_idx` is 0 for the command byte and k + 1 for data byte k (`next_idx`, :165), and :146 stops it at 0xFF, so the data index stops at **254**: from data byte 254 on every byte is index 254's. ID: data byte 255 reads 0x4B in the RTL, 0x04 by the text (index 255 is odd). `keyer_s0_host.v` has the same lines. The model (`keyersim_n.TileReads`, `k = min(k, 255)`) follows the text, so the two diverge. | `make -C test/qa MODULE=test_redteam_02` (`test_redteam_02_long_read_pattern` fails: ID bytes 250 to 263 = 4B 04 4B 04 4B **4B** 4B ...); `python3 tools/qa/fuzz.py replay test/qa/repro/h2_long_read.json` and `..._s0.json` (exit 1 at data byte 255, model 0, RTL 1) | low (as H2) | Spec and model: 10.4 "saturates at 254: from data byte 254 on, every byte is the one the register gives for index 254" (the PINS row already says 254); `TileReads.read_byte` `k = min(k, 254)`. |
 | S9 | 2026-12-22, coverage (`keyer_s0_host.v:268`, `:272` never reached) | SEMANTICS 10.3 is silent on data bytes after the listed ones for PINMODE, IRQEN, FIFOCLR, CR_CTRL, CAP_CFG, CAP_BUF, REP_CFG and REP_BUF; it says "Further bytes ignored" only for CTRL, PC0/PC1, IMEM_ADDR (and CORESEL, 18). Both hosts ignore them (`data_idx == 0` / `== 1` guards), and the model agrees. | none fails: the farm now sends 1 to 3 extra bytes on 4% of fixed-length register writes (seed 710 on the merged model: 79 runs, 5.6 M cycles, no divergence) | spec | 10.3: one sentence under the table, "A write carrying more data bytes than its row lists ignores the further bytes." |
+| T1 | 2026-12-22, timing-checker fuzz (Q-008 item 5) | `keyerasm --check-timing` passes a program that misses a deadline on the model: a computed jump `ldi r5, tab; add r5, r6; jmpr r5`. With the register unknown, `tools/keytiming.py:314` follows `JMPR` only to the labels loaded into it, so `tab+1`, `tab+2`, ... are never explored and their paths to a `WAITD` are not counted. Reproducer: the checker counts 9 slots, the model runs 28 against a budget of 20, late at cycle 3758. Shipped firmware: `seven_segment.s` has such a table (`jtab`); 30 of its (anchor, `WAITD`) pairs were never checked, and with every table entry followed (a scratch patch, not committed) all 30 are on time (9 slots), so no shipped verdict changes (`morse.s`'s chain is entered at most at its label, which is its longest path). | `python3 tools/qa/timing_fuzz.py replay test/qa/timing/bug_5029.s` (class BUG); `python3 -m pytest test/qa/timing` (`test_saved_bug_is_fixed[bug_5029.s]`, strict xfail while open) | low (a tool, not the chip; no shipped firmware affected) | `keytiming.py:314`: for an unknown register, the targets are every code address from a loaded label up to the next label (or say in the checker's limits, `:62`, that a computed jump is checked only at its base and require a `; timing:` reason). |
+| T2 | 2026-12-22, timing-checker fuzz | `--check-timing` passes a program whose thread 1 starts at a label thread 0 falls into: `entries()` (`keytiming.py:376-389`) drops any label a previous instruction can fall into, so it is not analysed as an entry, and `constants()` (`:393`) then gives it thread 0's register values at that point. In the reproducer thread 0 sets r3 before falling into `t1`; thread 1 starts there with r3 = 0, the branch over `delay 20` that the checker pruned is taken, and the `WAITD` is late at cycle 53 (24 slots against the checker's 3, budget 7). Shipped firmware: 14 files have unreferenced labels that are fallen into (for example `usb_ls_device.s` `busrst`, `in_tok`, `setup`; `eth_10bt_tx.s` `pre`, `hdr`); with all of them treated as entries no verdict changes. | `python3 tools/qa/timing_fuzz.py replay test/qa/timing/bug_6019.s` (class BUG); `test_saved_bug_is_fixed[bug_6019.s]` (strict xfail while open) | low (a tool; no shipped firmware affected) | `entries()`: keep every unreferenced label as an entry even when fallen into (the analysis of each entry starts from an unknown state, `St(e)`), or take the entry points from a directive (`.entry t1`) and refuse a host-set PC that is not one. |
 
 ### Wording notes for the docs pass (Ahan, 2026-12-22: not bugs)
 
@@ -243,3 +246,36 @@ toggle gaps left are mostly constant bits: configuration and timer words
 whose upper bits no program sets (`tid16`, `lvl32`, the serializer's
 `poly_m` and `init_m`), `ena` (tied high), and the two unused bits of the
 group bytes (S6).
+
+## Timing checker against the model (Q-008 item 5)
+
+`tools/qa/timing_fuzz.py` generates random programs with `SETT`, `SETD`,
+`WAITD`, `DELAY`, branches over known and unknown registers, loops with
+`DJNZ`, `CALL`/`RET`, and a second thread, then runs each through
+`keyerasm --check-timing` and on the golden model. The oracle is the
+checker's own definition of on time: a `WAITD` first evaluated in cycle c
+is late iff its target was already reached at the thread's previous slot.
+Every observed anchor-to-`WAITD` slot count is also checked against the
+checker's count for that pair. A program the checker passes (exit 0) that
+is late on the model is a BUG (Ahan: a bug for the hardware session).
+
+| Run | Programs | Checker passes | Agree (pass) | Agree (fail) | Checker pessimistic | Late, accepted by its rules (MARGIN, `SETD 0`/`WAITD 1`, "period?") | BUG |
+|---|---|---|---|---|---|---|---|
+| default generator, seeds 1000 to 3999 | 3,000 | 1,458 | 1,286 | 1,019 | 523 (WAITS 334, LATE 128, UNBOUNDED 26, mixed 35) | 172 | **0** |
+| `--jtab` (computed jump tables) | 200 | | | | | | 8 (T1) |
+| `--fallentry` (a thread entry fallen into) | 200 | | | | | | 30 (T2) |
+
+- Tight cases: 759 passing programs at 0 slack at their tightest `WAITD`,
+  103 at -1 (MARGIN); 507 of them ran their worst path at exactly 0 slack
+  (57,884 evaluations), none late.
+- The checker's constant folding (`keytiming.step`) agrees with the model
+  on 100,000 random single instructions.
+- The LATE verdicts the model did not reproduce are all odd k·P, where
+  the unlucky tick phase did not come up: pessimism, as designed.
+- Shipped firmware: neither hole changes a verdict (T1: 30 unchecked pairs
+  in `seven_segment.s`, all on time when checked; T2: 14 files with
+  fallen-into labels, no change). Checked on qa's `fw/` (scratch patches
+  of the checker, not committed).
+- `python3 -m pytest test/qa/timing` (about 15 s): the batch and the
+  folding test pass; the two reproducers are strict expected failures
+  while T1 and T2 are open.

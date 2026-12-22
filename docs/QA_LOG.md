@@ -286,3 +286,15 @@ before it dispatches the next run (`qa_fuzz.yaml`). For 9, one script
   without a hard reset): nothing. Two probes, both passing here (2 of 2);
   its spec checker is shown live by a mutant (22,965 mismatches).
 
+- Timing-checker fuzz (Q-008 item 5), by a subagent, results checked
+  here: 3,000 programs, 0 BUG inside the checker's rules; two holes
+  outside them (T1 computed jumps, T2 thread entries fallen into), both
+  reproduced here (checker exit 0, model late). Measured against shipped
+  firmware with scratch patches of `keytiming.py` (not committed: not
+  QA's file): no verdict changes. The reproducer tests are strict xfail
+  so `run_all.sh` stays green and an XPASS flags the fix.
+- Mutant sensitivity tool (Q-008 item 4), by a subagent: 6 mutants
+  locally at 2 M cycles, 3 caught, 3 missed. One miss was a generator
+  blind spot (status bit 10 never reached a pad); fixed in fuzz.py (both
+  status bytes pushed). The cloud sample waits for the farm's 4 jobs
+  (the 4-job cap).
