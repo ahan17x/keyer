@@ -407,6 +407,49 @@ From Ahan's message of 2026-12-22 (the second that day):
 
 Rejected (by Ahan): a licensing statement about CAN either way.
 
+### F-016 2026-12-22 Ahan: show what Keyer does, and let a judge try it
+
+From Ahan's message of 2026-12-22 (the third that day), as F-017 words its
+goal. The goal for the rest of the project: a judge understands in one
+minute what Keyer does, and can try it. Keyer speaks a protocol from
+firmware, sits between two devices and flips a chosen bit in the signal
+passing through, and records a waveform and replays it, on three cores.
+No new protocols.
+
+1. **Quickstart.** One command, under a minute, with Python alone. It
+   assembles one catalogue program, runs it on the model, prints the
+   decoded bytes and writes a waveform file. A second command runs the
+   same program with the crossbar flipping one bit and shows the receiver
+   catching it. A test keeps both working.
+2. **Browser playground on the site.** Static files, nothing run on a
+   server. It runs the
+   repo's own keyerasm and keyersim through Pyodide, with no rewrite. Pick
+   a catalogue program or type one, run it, and see the pin waveform and
+   the decoded bytes; a switch turns on the crossbar's bit flip. A test
+   checks that the playground's output equals the command line's for the
+   same program.
+3. **BENCH 8.5, fault injection on a real device**, if the wiring allows
+   it: the WS2812 strip's data passes through the crossbar, and one
+   flipped bit changes one LED's colour. Rehearsed on the model. It is
+   the first shot of the edit in `docs/VIDEO.md`, and the rest of BENCH 8
+   keeps passing.
+4. **`--check-timing`.** When the hardware session fixes it (QA's T1 and
+   T2), run it over every program in `fw/`, fix and re-judge any that now
+   fail, and record the counts.
+5. **Unchanged:**
+   - rerun the catalogue on each new tag;
+   - after the freeze, every judge case on the frozen gate-level netlist;
+   - the website's numbers come from NUMBERS.md;
+   - batched pushes with `[skip ci]`;
+   - the status block kept current.
+
+   The CRC unit (3a) is dropped, so there is no keyer-s5 for it. The
+   next tag is the H3 fix and the freeze.
+
+Items 1 to 3 are presentation of what exists, not new features (F-015 6).
+
+### F-017 2026-12-22 Ahan: Published pages describe Keyer on its own terms
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
