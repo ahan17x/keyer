@@ -14,10 +14,10 @@ master:   integ (f60e6ef+) fast-forwarded on check 51012040872 green;
           master check 51011337720, gds 51011337558 green (keyer-s4)
 3a:       DROPPED (D-101 2): check 51012175450 failed, Verilator UNOPTFLAT
           on keyer_crc.v:37. No more runs on s3a
-H3:       h3 384d9a0: gds 51012864700 green, check 51012864666 green;
-          gl_test green; pdn_check 51153302734, magic 51153295665
-          green. Mutation 51012965098: 63 survived, 20 no result; killing
-          tests (h3-kill), then rerun the 83 with --only; then tag keyer-s5
+H3:       h3 c42992b (src = 384d9a0): gds 51012864700, magic 51153295665,
+          pdn_check 51153302734, gl_test green. Survivors of 51012965098
+          killed by test_mut_tiles (BUGS 161); rerun of the 83 with --only:
+          mutation 51169572527, check 51169538899 run. Then tag keyer-s5
 QA bugs:  (qa e0184d6, 19:50 UTC 12-22) gate PASS on h3's RTL; farm 868.8 M
           cycles on h3, 0 divergences. H3 FIXED on h3; H1 H2 H2a S1-S9
           FIXED; S10 FIXED (spec 0.14.1); T1 T2 FIXED (keytiming, D-103)
