@@ -837,17 +837,19 @@ def compare(run, out, stim, stop_at_first=True, trace=None):
             w.mask_until = 0
         exp = m._last_pads
         got = (out[3 * c], out[3 * c + 1], out[3 * c + 2])
+        # An unspecified MISO bit looped back into the tiles (LOOP q = 0,
+        # 18.3) makes everything the tiles do with it unspecified too, until
+        # reset (farm run 50953568879). Decided before this cycle is
+        # classified, so the cycle itself counts as undefined.
+        if w.undefined is None and w.miso_masked() and \
+                any(l & KN.LOOP_EN and (l & KN.LOOP_Q) == 0 for l in m.fe.loop):
+            w.note("an unspecified MISO bit looped back into the tiles (LOOP q = 0, 18.3)")
         if w.undefined is not None:
             res["undefined"] += 1
         else:
             mask = 0xFE if w.miso_masked() else 0xFF
             if mask != 0xFF:
                 res["masked_miso"] += 1
-                # An unspecified MISO bit looped back into the tiles (LOOP
-                # q = 0, 18.3) makes everything the tiles do with it
-                # unspecified too, until reset (farm run 50953568879).
-                if any(l & KN.LOOP_EN and (l & KN.LOOP_Q) == 0 for l in m.fe.loop):
-                    w.note("an unspecified MISO bit looped back into the tiles (LOOP q = 0, 18.3)")
             xm = getattr(out, "xs", {}).get(c)
             if xm is not None and (xm[0] & mask or xm[1] or xm[2]):
                 got = tuple("X%02X" % x if x else got[i] for i, x in enumerate(xm))
