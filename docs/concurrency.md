@@ -1,0 +1,164 @@
+# Concurrency matrix: three catalogue protocols on one chip at once (F-015 b)
+
+Pre-registered: this file, up to section 9, is committed and pushed
+before any triple of the draw is run and before the round's value exists.
+Section 10 is filled in afterwards and nothing above it changes. A
+correction to the rule after the push is a new dated paragraph in section
+10, never an edit above it.
+
+## 1. The question
+
+Keyer-N has three tiles. They share only the pads, through the crossbar
+(SEMANTICS 16.3), and the host front end. Each catalogue protocol was
+judged alone, on one tile. Does each still pass its own judge when two
+others run beside it on the same chip, in the same cycles? If a protocol
+passes alone and fails beside others, that is the finding.
+
+## 2. The pool
+
+Every judge in `tools/judges/` whose row in `docs/PROTOCOLS.md` reads
+`pass`, at the commit that adds this file: **108 judges** (tiers 1 and 2,
+and the three serializer-mode-3 versions). The UART reference judge
+(`test_judge_uart.py`) is not a catalogue protocol and is left out. Pool
+number n (1 to 108) is the judge's name (`test_judge_NAME.py` without
+prefix and suffix) in sorted order, as Python's `sorted()` orders the
+names.
+
+## 3. The draw
+
+The beacon, its checks and the relays are those of `docs/catalogue.md`
+section 2 (drand quicknet, FACTS R1 to R3).
+
+| | |
+|---|---|
+| **Round** | **35041012** |
+| Round start | genesis 1692803367 + (35041012 - 1) x 3 = 1797926400 = **2026-12-22 08:00:00 UTC** |
+
+The push that adds this file is made at least one hour before the round
+starts. Its time is recorded in section 10 from GitHub's record of the
+push. Both relays must return the same randomness and signature, and
+SHA-256 of the signature must equal the randomness.
+
+`R` is the round's randomness as 64 lowercase hex characters. Each triple
+of pool numbers a < b < c gets the key SHA-256 of the ASCII string
+`keyer-concurrency|R|a,b,c` (decimal, no spaces or padding). The draw is
+the **150 triples with the smallest keys**, compared as lowercase hex
+digests and taken in that order.
+
+```python
+import hashlib, itertools
+R = "..."   # the round's randomness
+key = lambda t: hashlib.sha256(("keyer-concurrency|%s|%d,%d,%d" % ((R,) + t)).encode("ascii")).hexdigest()
+draw = sorted(itertools.combinations(range(1, 109), 3), key=key)[:150]
+```
+
+## 4. Placing a triple
+
+Pins use isa.md's pin space: uio k is k, ui k is 8 + k, uo k is 16 + k.
+The host interface pins (ui0 to ui2, uo0, uo1) belong to no protocol.
+
+**Footprint.** A protocol's footprint on a tile is the union of:
+- the pins its judge's `rtl_case` names in `pins`;
+- the pins its firmware's `.equ` lines name (a symbol whose value is a
+  pin name);
+- every uo pin whose level changes, and every uio pin whose output enable
+  is set, at any cycle of its solo run;
+- every ui or uio pin whose outside level the case's models change in its
+  solo run.
+
+**Solo run.** The protocol alone on a three-tile golden model
+(`tools/keyersim_n.KeyerN(3)`) on the given tile, the other tiles idle. Its
+output pins are owned by its tile (OWN, exclusive) and its case runs as
+the catalogue runs it: `rtl_case` at its own clock (the judge's
+`RTL_CLK_HZ`, else 60 MHz), the inbox fed as `proto_judge.Rig` feeds it,
+`check()` on what it records. Its judge sees pins through a view that maps
+any moved pin back to the pin the judge knows.
+
+**Tiles.** A protocol whose firmware needs more than 256 words, or tile
+0's serializer mode 3, goes to tile 0. That is 4 of the 108:
+`usb_hid_keyboard`, `nrf24l01_m3`, `sdcard_spi_m3` and `spiflash_m3`. The
+other members fill the remaining tiles in pool-number order. A triple
+with two members that need tile 0 is **not possible (tile 0)**.
+
+**Moves.** Members are taken in tile order 0, 1, 2. Tile 0's member keeps
+its pins. A later member keeps its pins if its footprint does not meet the
+footprints of the members already placed. Otherwise each pin p where they
+meet must be moved:
+- The member's firmware must name p with `.equ` symbols. Every symbol
+  equal to p is given, through the assembler's predefined symbols (`-D`,
+  which win over `.equ`), the lowest pin of the same kind (uo2 to uo7, ui3
+  to ui7, uio0 to uio7) that is in no member's footprint, its own
+  included.
+- The judge's view maps the new pin back to p.
+- The member's solo run on its tile with the moves must pass its judge.
+
+If any of these fails, the triple is **not possible (pins)**. Footprints
+are then recomputed from the moved solo run.
+
+## 5. The run
+
+All three firmware are loaded, OWN is set (each tile owns its members'
+output pins, exclusively), and each inbox is fed. The three tiles are
+started in the same cycle by one CTRL write with all three selected
+(SEMANTICS 16.2). The run lasts until the longest case's cycle count,
+counted from that start. Each member's judge then runs its own `check()`
+on its own view, as in the solo run. Each member's models see the chip's
+pads through the same view.
+
+A triple **passes** when all three members pass. A member **changes** when
+its result in the triple differs from its solo run with the same tile and
+moves.
+
+## 6. What is reported
+
+- How many of the 150 triples were possible, with the reasons for the
+  others (tile 0, pins).
+- How many possible triples passed.
+- Every member that changed: the protocol, the triple, the tile, the
+  moves, and what its judge said.
+- Each protocol's appearances, moved or not, and its results.
+- The development triples (section 9), separately.
+
+## 7. The prediction
+
+Made on 2026-12-22 before any run. It was made after a static look at the
+pool, not at any result: 108 of the 109 judged firmware name every pin by
+`.equ` alone (`sae_j1850_vpw` also uses a pin literal), and 4 need tile 0.
+
+- **Possible: 135 of 150** (90%). The misses come from pins fixed by an
+  engine (capture or replay groups, the serializer's pin set) that `.equ`
+  cannot move, from inputs that clash, and from the rare triple with two
+  tile-0 protocols.
+- **Passed: every possible triple.** The tiles share nothing but the
+  pads, and the pads are kept apart.
+- **Members that change: none.**
+- **RTL sample (section 8): the RTL's pads equal the model's in every
+  cycle** of every sampled triple.
+
+The prediction is wrong if a possible triple fails, or if any member
+changes. Those are the results worth reporting, not hiding.
+
+## 8. Where it runs
+
+- **The model, in CI:** `tools/concurrency.py` and
+  `tools/test_concurrency.py`, in a workflow of its own
+  (`.github/workflows/concurrency.yaml`), sharded, sigrok installed as in
+  the `faults` workflow. It runs on demand and when its own files change;
+  F-015 3 holds the runners.
+- **The RTL, nightly:** two possible triples a night, taken in draw order,
+  are replayed into the three-tile RTL with every input of every cycle.
+  The RTL's pads are compared with the model's in every cycle, as
+  `test/test_faults.py` does for the fault matrix. A sampled triple passes
+  when no pad differs.
+
+## 9. Development
+
+The harness is built and checked before the round on triples drawn with
+`R` = 64 zeros (the development set). The 10 smallest keys under that `R`
+are run while the harness is built, and their results are reported in
+section 10, apart from the draw. If one of them is also drawn, it is
+counted in the draw like any other; its earlier development run is noted.
+
+## 10. Results
+
+(To be filled in after the round.)
