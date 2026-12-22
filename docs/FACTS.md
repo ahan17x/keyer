@@ -278,8 +278,8 @@ the standard-cell liberty was fetched from the PDK's `dev` branch (S16).
 
 | # | Fact | Used at | Source | Source wording | Status |
 |---|---|---|---|---|---|
-| G1 | A job may run for 6 hours | `.github/workflows/mutation.yaml:7-9` ("far inside the 6 h limit"; `timeout-minutes: 300`), DECISIONS D-031 | S17, "Job execution time"; also S18 ("GitHub Actions' 6-hour limit") | "Each job in a workflow can run for up to 6 hours of execution time." | verified |
-| G2 | A matrix may generate 256 jobs; the Free plan runs 20 standard jobs at once | `.github/workflows/mutation.yaml:31-33` (16 shards) | S17, "Job Matrix" and the concurrency table | "256 jobs / workflow run"; Free: "20" total concurrent jobs | verified (16 is inside both) |
+| G1 | A job may run for 6 hours | `.github/workflows/mutation.yaml:7-9` ("an hour of the 6 h job limit"; `timeout-minutes: 300`), DECISIONS D-031 | S17, "Job execution time"; also S18 ("GitHub Actions' 6-hour limit") | "Each job in a workflow can run for up to 6 hours of execution time." | verified |
+| G2 | A matrix may generate 256 jobs; the Free plan runs 20 standard jobs at once | `.github/workflows/mutation.yaml` (the shard matrix, 16 shards) | S17, "Job Matrix" and the concurrency table | "256 jobs / workflow run"; Free: "20" total concurrent jobs | verified (16 is inside both) |
 | G3 | Artifacts of a run are kept 90 days | HANDOFF ("one download per run") | GitHub REST API, artifacts of run 37549369058 | `expires_at: 2027-01-04T23:57:28Z` for a run of 2026-10-06 | verified (90 days, computed). The October runs' logs are gone on 2027-01-04, the planned submission day: AREA.md already holds their numbers |
 | G4 | "the account has an egress limit" | `docs/HANDOFF.md` (task 1 of session 7) | none found: S17 lists storage and compute, no download limit | none | unverified (HANDOFF now says so). `GDS_logs` is 147 MB compressed, about 1 GB unpacked |
 
