@@ -94,6 +94,7 @@ def row(request):
     return pid, rate, p, r.rig
 
 
+@pj.need_sigrok()                   # the outcome is sigrok's (the check workflow has none: FB-022)
 def test_plan_matches_the_matrix_harness(row):
     pid, _, p, rig = row
     assert p["outcome"] == "caught", p["detail"]

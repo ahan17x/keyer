@@ -726,6 +726,25 @@ default).
   `grep "^| T[0-9]* |" docs/PROTOCOLS.md` before commit. Only the status
   line was wrong; the rows and the commits' results stand.
 
+### FB-022 2026-12-21 tools/test_bench_faults.py: red `check` on fw (needs sigrok, which the check runner lacks)
+
+- **Symptom:** `check` on d7d10ec (run 50911924780) failed:
+  `test_plan_matches_the_matrix_harness[sipi]` asserted outcome "caught"
+  and got "n/a" ("the judge's check runs no sigrok decoder"). 2022 other
+  tests passed. Every other workflow on that commit passed.
+- **Root cause:** the test came in with bd02148 (docs/VIDEO.md and the
+  live mode). The plan's outcome is the pinned sigrok decoders' verdict,
+  and the `check` runner has no sigrok-cli (the `sigrok` workflow does).
+  The two other sigrok-dependent tests in the file carried
+  `pj.need_sigrok()`; this one did not. Locally sigrok is installed, so
+  it passed.
+- **Found by:** reading the runs of the d7d10ec push (22:47 UTC; the
+  check takes 2.5 h, so it was read late). Master (3a1452f) predates
+  bd02148 and is not affected.
+- **Fix and cover:** the test carries `pj.need_sigrok()`; with sigrok-cli
+  off the PATH the file gives 3 passed and 3 skipped, and with it 6
+  passed. The `faults` workflow (model job, sigrok installed, KEYER_REQUIRE_SIGROK) now runs the file too.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory

@@ -10,6 +10,8 @@ on:
       - 'docs/faults.md'
       - 'tools/faults.py'
       - 'tools/test_faults.py'
+      - 'tools/bench_faults.py'
+      - 'tools/test_bench_faults.py'
       - 'tools/proto_judge.py'
       - 'tools/keyersim.py'
       - 'tools/keyersim_n.py'
@@ -43,7 +45,7 @@ jobs:
         shell: bash
         run: |
           KEYER_FAULTS=1 KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
-            python -m pytest tools/test_faults.py -q -rxs
+            python -m pytest tools/test_faults.py tools/test_bench_faults.py -q -rxs
 
   rtl:
     if: github.event_name != 'push'
