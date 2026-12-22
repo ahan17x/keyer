@@ -94,6 +94,10 @@ jobs:
           MIN=${{ inputs.fuzz_minutes || '60' }}
           QA_COV_DIR=$PWD/covd python3 tools/qa/fuzz.py shard --seed $(( ${{ github.run_id }} % 100000000 * 16 + 9 )) \
             --budget $(( MIN * 60 )) -j $(nproc) --cycles 200000 --harness "$PWD/obj/harness" --out out || true
+          # directed runs for points the generator reaches only rarely (docs/QA.md, Coverage)
+          for f in test/qa/repro/cov_*.json; do
+            QA_COV_DIR=$PWD/covd python3 tools/qa/fuzz.py replay "$f" --harness "$PWD/obj/harness" || true
+          done
           verilator_coverage --write out/coverage.dat covd/acc_*.dat
           cat out/summary.json
       - uses: actions/upload-artifact@v4
