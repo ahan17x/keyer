@@ -2974,3 +2974,31 @@ Rejected (by Ahan): retrying 3a; waiting for 12-27 to freeze once H3
 has passed.
 
 ## D-102 2026-12-22 Ahan: Published docs describe Keyer on its own terms; credits for reused work stay
+
+## D-103 2026-12-22 Claude, under D-101 4 and D-071: what keytiming's T1 and T2 rules mean exactly
+
+- **Thread entries (T2, BUGS 163):** word 0 and every label no
+  instruction refers to, fallen into or not. Each is analysed on its own
+  from an unknown state (registers, flags, LR, timer period), and an
+  anchor's verdict is the worst over the entries that reach it. One merged
+  state was rejected: it loses the period word 0 sets, so a late `WAITD`
+  would read `period?` instead of a fault.
+- **Computed jumps (T1, BUGS 162):** a second analysis proves the values a
+  `JMPR` register can hold from every entry (`ANDI` masks, `CMPI` and a
+  branch, an `RDLR`-saved LR returning to its own callers). The jump is
+  bounded when that set has at most 256 values and each one is an
+  instruction of the program. Otherwise it is a fault, which a `; timing:`
+  reason on the `JMPR` line waives. QA's "up to the next label" bound was
+  rejected because it misses QA's own reproducer, where the late path
+  starts two words past a label.
+- **State cap:** after 256 states at one address, registers seen with more
+  than 16 values there become unknown, and loop counters stay known.
+  `usb_power_delivery.s` passed the 400,000-state limit without it.
+- **Firmware:** three programs now fail with a `JMPR` fault and go to the
+  firmware session: `i2c_slave.s:194`, `usb_hid_keyboard.s:372`, and
+  `usb_ls_device.s:217` and `:320`. They are marked xfail in
+  `tools/test_keytiming.py` `PENDING`; each row goes when its file gets a
+  `; timing:` reason or a fix. QA had found no verdict change with its
+  scratch patches; with these rules there are ten changed runs over 379.
+
+Rejected: QA's next-label bound (above).
