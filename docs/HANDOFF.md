@@ -172,6 +172,30 @@ Later entries win where they differ.
 
 ## Questions for Ahan
 
+7. **What remains about other repositories in the new history (D-102 3),
+   for your look.** `scripts/repo_move/gate_entries.py` (run by gate (d))
+   searched every file of every commit of a scratch build of the new
+   history (47 commits, from h3 a7f5d3d, redactions applied by
+   `redact.py`): no comparison wording is left ("other entry", "other
+   entrant", "public entries", "competitor", "parallel entry", "sibling
+   entry", "a friend's entry", "no entry has", "entrants' code"). Only
+   these credits name another repository, each with its licence:
+   - **thomasgilbert481/tt_um_loom (Apache-2.0):** D-025 (the 512 x 16
+     macro recipe and `pdn_cfg.tcl`), D-028 (the sign-off corner, from its
+     `docs/tt_cmos5l_facts.md`), D-040 (the recipe), D-055 ("after
+     tt_um_loom"); the head of `docs/AREA.md` (the block dimensions from its
+     research notes); `macro/RM_IHPSG13_1P_256x16_c2_bm_bist/README.md`;
+     `src/config.json`'s source note; `src/pdn_cfg.tcl`'s header.
+   - **AKLN0401/Nuntius (Apache-2.0):** D-051 (the 5.0 ns margins and
+     timing-driven placement; credited), D-055 (the IR-drop setting) and
+     the `t84-pdn` branch note; AREA's run row 48846928408 and its
+     `t84-margin` lines; FACTS S28, S31 (technical sources) and T21;
+     `src/config.json`'s `t84-margin` note.
+   Left as written in `src/` (frozen) and `macro/` (gds input): "sibling"
+   there means the 512 x 16 macro or, in one `src/config.json` comment,
+   "the sibling's run" (tt_um_loom's); both stay. D-071's "Why" keeps the
+   post's reasons; D-013 is one line. **Default taken:** this list ships.
+
 5. **QA's H3** (D-097 2): **answered 2026-12-22 (D-100 1): fixed in the
    RTL**, in both tile kinds, its own tag; D-085 amended.
 6. **Day-one host-tool behaviour (D-095 4b).** **Defaults taken:** `load`

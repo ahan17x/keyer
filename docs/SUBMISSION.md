@@ -62,8 +62,8 @@ setting), as 16-bit entries in program-memory words the program does not
 use; an edge is never lost silently. A replay drives a recorded or
 host-written waveform back on the pins with the recorded timing, cycle for
 cycle, through the normal pin rules, so open-drain pins stay safe. Both
-engines use the program memory only in the slots of a thread that is not
-running, so the firmware under test keeps its exact timing while it is
+engines use the program memory in the slots of a thread that is not
+running, and in no others, so the firmware under test keeps its exact timing while it is
 being recorded. The host driver reads a capture back, prints it as a timing
 listing and decodes it with the protocol models the project already uses
 to judge its firmware: UART, SPI, I2C, low-speed USB and 10BASE-T
@@ -134,14 +134,14 @@ that reproduces its numbers; the counts below are those of s3b 00a4941
   driver to the contract instruction by instruction, and run the firmware
   and its judges.
 - The firmware written before the protocol catalogue runs against models
-  of its peers that know only the protocol (385 cases in 13 files); the
+  of its peers that know the protocol and nothing of the firmware (385 cases in 13 files); the
   USB and Ethernet models are themselves checked against published CRC
   values, a published Ethernet frame and USB packets built by hand. Each
   catalogue protocol has a hidden test (judge); the 104 judged on the
   candidate's RTL all passed there too (`protocols` run 50908695029).
 - 102 cocotb tests in 19 modules run the RTL in lockstep with the model,
   through the pads with the real host driver, and with the protocol models
-  attached; 35 of them, those that need only the pads, also pass on the
+  attached; 35 of them, those that read nothing but the pads, also pass on the
   hardened gate-level netlist.
 - A gap in the lockstep itself, found and closed (BUGS 100): until
   December 2026 no lockstep test compared the interrupt output. The host
@@ -193,7 +193,7 @@ that reproduces its numbers; the counts below are those of s3b 00a4941
   modules (D-071). The last run (50219179772) reports no slew, capacitance
   or routing entry at any corner.
 - An adversarial QA session (D-095): a fuzz farm running the RTL against
-  the model on every pad, a red team given only the contract and the RTL,
+  the model on every pad, a red team given the contract and the RTL and nothing else,
   line and toggle coverage, and a fuzz of the static timing check. Against
   the chip and its contract it reported 13 findings; one (H3: a host PC
   write landing in the cycle one thread STARTs the other) was fixed in the
@@ -243,14 +243,14 @@ The design was built with Claude (Anthropic) in two roles. Ahan Shah set the goa
   side (`.claude/agents/`, `CLAUDE.md`). They run in lockstep every cycle;
   a disagreement is a bug in one of them or a hole in the contract (BUGS
   8, 12 to 15).
-- **Protocol models that know only the protocol** judge the firmware, and
+- **Protocol models that know the protocol, not the firmware,** judge the firmware, and
   the external facts they rest on are listed with their sources and a
   status in `docs/FACTS.md`; where a primary source could not be fetched
   the row and the file that uses it say "unverified".
 - **Checks that do not depend on trusting the author**: formal proofs,
   equivalence and lineage proofs, mutation testing of the test suite,
   three-corner static timing on every hardening run, and a QA session
-  whose only job was to break the chip and the contract (D-095). Every bug any of
+  whose one job was to break the chip and the contract (D-095). Every bug any of
   them found, including bugs in the tests and the tools, is a row in
   `docs/BUGS.md`.
 - `CLAUDE.md` is the standing instruction file the sessions worked under;

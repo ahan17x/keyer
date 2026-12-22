@@ -2972,3 +2972,5 @@ Rejected (by Ahan): H3 as a spec statement (D-097 2's default).
 
 Rejected (by Ahan): retrying 3a; waiting for 12-27 to freeze once H3
 has passed.
+
+## D-102 2026-12-22 Ahan: Published docs describe Keyer on its own terms; credits for reused work stay
