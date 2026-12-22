@@ -176,6 +176,7 @@ module keyer_core #(
     reg [8:0]  pc_cur, lr_cur;           // PC, LR of the slot owner
     reg [7:0]  dly_cur;                  // DELAY count of the slot owner
     reg [8:0]  pc_oth;                   // PC of the other thread (next fetch)
+    reg        fetch_hw;                 // a host PC write for it is applied this cycle (10.3)
     reg        z_cur, c_cur, run_oth;
     reg [7:0]  in_head;
     reg        in_empty, in_full, out_full, out_empty;
@@ -198,7 +199,7 @@ module keyer_core #(
 
     always @(*) begin
         pc_cur = 9'd0; lr_cur = 9'd0; dly_cur = 8'd0; pc_oth = 9'd0;
-        z_cur = 1'b0; c_cur = 1'b0; run_oth = 1'b0;
+        z_cur = 1'b0; c_cur = 1'b0; run_oth = 1'b0; fetch_hw = 1'b0;
         for (sp = 0; sp < NT; sp = sp + 1) begin
             pc_cur  = pc_cur  | (pc[sp]    & {9{sel_pc[sp]}});
             lr_cur  = lr_cur  | (lr[sp]    & {9{sel_pc[sp]}});
@@ -207,6 +208,7 @@ module keyer_core #(
             z_cur   = z_cur   | (fz[sp] & sel_pc[sp]);
             c_cur   = c_cur   | (fc[sp] & sel_pc[sp]);
             run_oth = run_oth | (running[sp] & osel_pc[sp]);
+            fetch_hw = fetch_hw | (host_pc_we[sp] & ~running[sp] & osel_pc[sp]);
         end
     end
 
@@ -222,7 +224,14 @@ module keyer_core #(
         end
     end
 
-    assign fetch_addr = pc_oth;
+    // The fetch serves the thread that owns the next slot, at its PC as it
+    // stands after this cycle's host PC write (10.3: applied only while that
+    // thread is not running), so a thread that START starts in this cycle
+    // executes the word at the written PC (9, DECISIONS D-100). One 2:1 mux
+    // per bit after pc_oth; the selects are from flops.
+    wire fetch_lo = fetch_hw & ~host_pc_hi;
+    assign fetch_addr = {fetch_hw ? (host_pc_hi & host_pc_val[0]) : pc_oth[8],
+                         fetch_lo ? host_pc_val : pc_oth[7:0]};
     assign pc0_out    = pc[0];
     assign pc1_out    = pc[1];
 
@@ -855,6 +864,10 @@ module keyer_core #(
         // P7. Only the executing thread's slot can commit, and a blocked
         //     thread's PC does not move.
         if ($past(exec && !done)) assert(pc[$past(tid)] == $past(pc_cur));
+        // F1. The word a running thread is given was fetched at its PC as it
+        //     now stands (2.1), host PC writes and START in the fetch cycle
+        //     included (9, 10.3, DECISIONS D-100).
+        if (running[tid]) assert($past(fetch_addr) == pc[tid]);
     end
 `endif
 endmodule

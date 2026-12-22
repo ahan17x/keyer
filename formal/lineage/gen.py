@@ -2,8 +2,9 @@
 """Generates the SEMANTICS 17 lineage miter (formal/lineage_s1.sh).
 
 Two tiles on the same inputs: `n`, the 0.7 tile (src/), and `o`, the 0.6.1
-tile (src/keyer_s0_*: keyer-s0's tile, identifiers renamed keyer_s0_*, made
-by formal/legacy_s0/make.sh). Both program
+tile as tagged (keyer-s0's tile, identifiers renamed keyer_s0_*, written by
+`formal/legacy_s0/make.sh --tag` into LINEAGE_OLD; not src/keyer_s0_*,
+which carry D-100's fix). Both program
 memories are replaced by one shared 512-word memory (lineage/imem_stubs.v
 and the miter's smem): the 0.7 tile addresses it with 9 bits, the 0.6.1
 tile with {0, 8 bits}, so words 0 to 255 are the same words for both and
@@ -25,8 +26,11 @@ Assertions:
       tile, zero-extended (state correspondence: the induction invariant),
       with the exceptions listed in EXCEPT;
   P3  the two memory ports do the same thing: the same write enable, the
-      same address bits 7:0, and on a write address bit 8 = 0 and the same
-      data.
+      same address bits 7:0 (except where the 0.7 tile's D-100 fix
+      redirects a fetch, fetch_hw), and on a write address bit 8 = 0 and
+      the same data. The read data registers are equal unless the last
+      read was at 256 or more (rpoison) or such a redirected fetch
+      (fpois); after a redirected fetch no thread executes.
 
 Assumptions (the SEMANTICS 17 constraint as of D-074, D-087 and D-092, written on the 0.7
 tile; each is at most as strong as the text of 17):
@@ -72,6 +76,13 @@ tile; each is at most as strong as the text of 17):
       28 to 31 in 0.6.1). With it cap_group and rep_group never hold 7
       (helper invariants), the capture takes no byte and the replay never
       writes the transmitter's holding register.
+  A10 17.8 (D-100): no host PC write (keyer_host pc_we, byte 0 or byte 1)
+      is asserted in a cycle in which the executing thread commits START on
+      that thread (the core's own condition, xo_pc[t] & do_start). With it
+      a fetch the 0.7 tile's fix redirects (a host PC write for the next
+      slot's thread, not running) is never executed: that thread is still
+      not running in the next cycle. LINEAGE_NOA10=1 leaves it out (the
+      lineage_s1.sh selftest shows the proof then fails).
 """
 
 import os
@@ -86,7 +97,9 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 SRC = os.environ.get("LINEAGE_SRC", os.path.join(ROOT, "src"))
 NEW = [os.path.join(SRC, f) for f in ("keyer_fifo.v", "keyer_pins.v", "keyer_core.v", "keyer_host.v",
                                       "keyer_capture.v", "keyer_ser.v", "keyer_tile.v")]
-OLD = ["src/keyer_s0_%s.v" % m for m in
+# LINEAGE_OLD: keyer-s0's tile as tagged, renamed (make.sh --tag)
+OLD_DIR = os.environ.get("LINEAGE_OLD", os.path.join(ROOT, "src"))
+OLD = [os.path.join(OLD_DIR, "keyer_s0_%s.v" % m) for m in
        ("fifo", "pins", "core", "host", "capture", "ser", "tile")]
 STUBS = "formal/lineage/imem_stubs.v"
 
@@ -155,6 +168,17 @@ HELPERS = [
     "pn_u_cr_cap_group != 3'd7",
     "pn_u_cr_rep_group != 3'd7",
     "!(wcap && wrep)",
+    # A10 (D-100): a host PC write and a CTRL write are different registers'
+    # pulses, and the thread-select copies agree (keyer_core's S1)
+    "!(pn_u_host_run_we && pn_u_host_pc_we != 2'd0)",
+    "pn_u_core_sel_pc == 2'b01 || pn_u_core_sel_pc == 2'b10",
+    "pn_u_core_sel_rf == pn_u_core_sel_pc && pn_u_core_sel_tm == pn_u_core_sel_pc && "
+    "pn_u_core_sel_io == pn_u_core_sel_pc",
+    # a redirected fetch is a fetch: no host or replay read in flight after it
+    "!fpois || (!pn_u_host_imem_re_d && !pn_u_cr_pf_fly)",
+    # no host or replay read is requested in a cycle that writes the memory
+    # (a write holds the read data, and with it a difference fpois marks)
+    "!(q_u_imem_p_we && (pn_u_host_imem_re || q_u_cr_mem_re))",
     # a pulse comes in the cycle after its byte, inside its write
     # (byte_idx has moved on to the next byte, or CS_n high has cleared it)
     "!pn_u_host_cap_buf_we || (pn_u_host_is_write && pn_u_host_reg_sel == 7'h13 && "
@@ -194,6 +218,7 @@ NPROBE = {
     "u_imem.p_we": 1, "u_imem.p_addr": 9, "u_imem.p_wdata": 16, "fetch_ok": 1,
     "u_ser.cfg_we": 1, "u_ser.cfg_val": 8, "u_ser.rx_pend": 1, "u_ser.rx_pipe": 2,
     "u_cr.cap_cfg_we": 1, "u_cr.cap_cfg_val": 16, "u_cr.rep_cfg_we": 1, "u_cr.rep_cfg_val": 8,
+    "u_core.fetch_hw": 1, "u_core.do_start": 1, "u_core.xo_pc": 2,
 }
 OPROBE = {"u_imem.p_we": 1, "u_imem.p_addr": 8, "u_imem.p_wdata": 16}
 
@@ -230,7 +255,7 @@ def main():
     os.makedirs(BUILD, exist_ok=True)
     YOSYS = yosys()
     nf = dict(flops(NEW, SRC, "keyer_tile"))
-    of = dict(flops(OLD, "src", "keyer_s0_tile"))
+    of = dict(flops(OLD, OLD_DIR, "keyer_s0_tile"))
     missing = sorted(set(of) - set(nf))
     extra = sorted(set(nf) - set(of) - NEW_ONLY)
     if missing or extra:
@@ -275,12 +300,13 @@ def main():
     w("    always @(*) if (!f_past_valid) assume(!rst_n);                 // A5")
     w("    // the miter's own registers start at 0 (an induction step may start")
     w("    // from a state with f_past_valid = 0; this ties it to the initial state)")
-    w("    always @(*) if (!f_past_valid) assert(!wcap && !wrep && !poison && !fl && !rpoison);")
+    w("    always @(*) if (!f_past_valid) assert(!wcap && !wrep && !poison && !fl && !rpoison && !fpois);")
     w("")
     w("    // ---- shared program memory (one-cycle registered read, A_REN = ~we) ----")
     w("    reg [15:0] smem [0:511];")
     w("    reg [15:0] rq_n, rq_o;")
     w("    reg        rpoison = 1'b0;   // the last read: 0.7 at 256 or more, 0.6.1 elsewhere")
+    w("    reg        fpois = 1'b0;     // the last read: a fetch the 0.7 fix redirected (D-100)")
     w("    assign n_rdata = rq_n;")
     w("    assign o_rdata = rq_o;")
     w("    always @(posedge clk) begin")
@@ -288,6 +314,7 @@ def main():
     w("        if (!%s) rq_n <= smem[%s];" % (np["u_imem.p_we"], np["u_imem.p_addr"]))
     w("        if (!%s) rq_o <= smem[{1'b0, %s}];" % (op["u_imem.p_we"], op["u_imem.p_addr"]))
     w("        if (!%s) rpoison <= %s[8];" % (np["u_imem.p_we"], np["u_imem.p_addr"]))
+    w("        if (!%s) fpois <= (%s[7:0] != %s);" % (np["u_imem.p_we"], np["u_imem.p_addr"], op["u_imem.p_addr"]))
     w("    end")
     w("")
     w("    // ---- monitors ----")
@@ -341,6 +368,13 @@ def main():
     w("        // A9 (17.7): no CAP_CFG or REP_CFG write selects group 7")
     w("        assume(!(%s && %s[2:0] == 3'd7));" % (np["u_cr.cap_cfg_we"], np["u_cr.cap_cfg_val"]))
     w("        assume(!(%s && %s[2:0] == 3'd7));" % (np["u_cr.rep_cfg_we"], np["u_cr.rep_cfg_val"]))
+    if os.environ.get("LINEAGE_NOA10") == "1":
+        w("        // A10 left out (LINEAGE_NOA10=1)")
+    else:
+        w("        // A10 (17.8, D-100): no host PC write lands in the cycle the other")
+        w("        // thread commits START on that thread")
+        w("        assume(!(%s && (%s & %s) != 2'd0));" % (np["u_core.do_start"], np["u_core.xo_pc"],
+                                                         np["u_host.pc_we"]))
     w("    end")
     w("")
     w("    // ---- assertions ----")
@@ -350,10 +384,11 @@ def main():
     w("        assert(n_uio_out == o_uio_out);")
     w("        assert(n_uio_oe == o_uio_oe);")
     w("        assert(%s == %s);                                     // P3" % (np["u_imem.p_we"], op["u_imem.p_we"]))
-    w("        assert(%s[7:0] == %s);" % (np["u_imem.p_addr"], op["u_imem.p_addr"]))
+    w("        assert(%s[7:0] == %s || %s);" % (np["u_imem.p_addr"], op["u_imem.p_addr"], np["u_core.fetch_hw"]))
     w("        if (%s) assert(!%s[8] && %s == %s);" % (
         np["u_imem.p_we"], np["u_imem.p_addr"], np["u_imem.p_wdata"], op["u_imem.p_wdata"]))
-    w("        assert(rpoison || rq_n == rq_o);")
+    w("        assert(rpoison || fpois || rq_n == rq_o);")
+    w("        if (fpois) assert(!%s);    // a redirected fetch is not executed (A10)" % np["u_core.exec"])
     w("        if (rpoison) assert(!%s);    // a read at 256+ was the host's: no fetch next" % np["fetch_ok"])
     w("    end")
     # P2, and in the first cycle the same relation as an assumption: both

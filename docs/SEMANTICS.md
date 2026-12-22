@@ -1,6 +1,6 @@
 # Keyer semantics: the cycle-exact contract
 
-Version 0.12.4, 2026-12-22 (0.12.4: DECISIONS D-100, from the QA session's H2a and S9: a read's data byte index saturates at 254, not 255 (10.4); a write's data bytes past those its row lists are ignored, for every register (10.3). 0.12.3, with D-099's wording of the IMEM_DATA write condition in 10.3: DECISIONS D-098, from the QA session's S6, S7, S8 and the golden model's Q49, Q50, all stating what both tile kinds do: bit 3 of the CAP_CFG and REP_CFG group bytes reads 0 (10.4); a thread started by `START` first executes two cycles later when an engine used the START cycle's fetch, as 2.1 says (9, 16.2); an ARM with `cap_len = 0` leaves `cap_done` set (14.2, 14.4); the IMEM_DATA address after n words read is start + n (10.4); section 19 says which later statements hold for the 256-word tile. 0.12.2: DECISIONS D-097, from the QA session's H2, H3, S3, S4, S5, all stating what both tile kinds do: a read's byte index saturates at 255 (10.4); a PC write landing in the cycle the other thread STARTs that thread gives one slot that runs the old word at the new PC (9, 10.3); an unselected tile reads pin 10 as 1 (16.1); an IMEM_DATA word is read once, before its low byte (10.4); CAP_CFG is written only when byte 1 completes (10.3). 0.12.1: DECISIONS D-096, from the QA session's H1, S1, S2: IRQEN is registered at the end of e + 3, the cycle its byte completes (10.2, 10.3), as both tile kinds always did; a host read of an empty outbox returns an unspecified byte, always (8, 10.4); 16.4's condition names 0x70 to 0x75, as 18.4 implies; section 1 says 0..511. 0.12: DECISIONS D-091, D-092: stage 3b, in the 512-word tile only (section 19): the Manchester receiver reads pin 11 + k and its window at odd T ends one cycle later (15.9 a, b); capture and replay group 7 is the serializer, so a received frame goes to program memory and a frame in memory goes out at the line rate (15.9 c); section 17 gains constraints 6 and 7; section 8 states the stale head before the first push (D-091 2). 0.11: DECISIONS D-083, D-087: stage 3s, serializer mode 3 is an SPI master (15.8), in the 512-word tile only (section 19). 0.10, after 0.9: DECISIONS D-083, D-085: section 19, program memory per tile: `MEM512` gives each tile 512 words (0.7) or 256 (the 0.6.1 tile of keyer-s0, exactly). 0.9: DECISIONS D-083: 0.7 and 0.8 together, stage 1 on top of keyer-s2; sections 17 and 18 unchanged, and where 18.4 says keyer-s0's pads it is read under the lineage constraint of section 17. 0.8: DECISIONS D-071 stage 2, D-073: section 18, crossbar v2: pass-through with XOR (PASS, 0x74) and internal loopback (LOOP, 0x75); front-end version 2; tiles unchanged. 0.7: DECISIONS D-071 stage 1, D-072: program memory 512 words per tile; PC, LR, `JMPR`, branch targets, IMEM_ADDR and the capture and replay bases, lengths and counts are 9 bits; the host registers keep their old bytes and gain a byte for bit 8; ISA version 4; section 17 states the lineage constraint. 0.6.1: DECISIONS D-070: 10.1 states MISO in the cycle that acts on CS_n high, for every tile and the front end. 0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
+Version 0.14, 2026-12-22 (0.14: DECISIONS D-100, QA's H3 fixed in the chip: a started thread executes from its PC as written, including a host PC write that lands in the START cycle (9, 10.3), in both tile kinds; section 17 gains constraint 8 and section 19's 256-word tile is keyer-s0's with that one fix. Numbered after 0.13, stage 3a's version on its own branch. 0.12.4, 2026-12-22 (0.12.4: DECISIONS D-100, from the QA session's H2a and S9: a read's data byte index saturates at 254, not 255 (10.4); a write's data bytes past those its row lists are ignored, for every register (10.3). 0.12.3, with D-099's wording of the IMEM_DATA write condition in 10.3: DECISIONS D-098, from the QA session's S6, S7, S8 and the golden model's Q49, Q50, all stating what both tile kinds do: bit 3 of the CAP_CFG and REP_CFG group bytes reads 0 (10.4); a thread started by `START` first executes two cycles later when an engine used the START cycle's fetch, as 2.1 says (9, 16.2); an ARM with `cap_len = 0` leaves `cap_done` set (14.2, 14.4); the IMEM_DATA address after n words read is start + n (10.4); section 19 says which later statements hold for the 256-word tile. 0.12.2: DECISIONS D-097, from the QA session's H2, H3, S3, S4, S5, all stating what both tile kinds do: a read's byte index saturates at 255 (10.4); a PC write landing in the cycle the other thread STARTs that thread gives one slot that runs the old word at the new PC (9, 10.3); an unselected tile reads pin 10 as 1 (16.1); an IMEM_DATA word is read once, before its low byte (10.4); CAP_CFG is written only when byte 1 completes (10.3). 0.12.1: DECISIONS D-096, from the QA session's H1, S1, S2: IRQEN is registered at the end of e + 3, the cycle its byte completes (10.2, 10.3), as both tile kinds always did; a host read of an empty outbox returns an unspecified byte, always (8, 10.4); 16.4's condition names 0x70 to 0x75, as 18.4 implies; section 1 says 0..511. 0.12: DECISIONS D-091, D-092: stage 3b, in the 512-word tile only (section 19): the Manchester receiver reads pin 11 + k and its window at odd T ends one cycle later (15.9 a, b); capture and replay group 7 is the serializer, so a received frame goes to program memory and a frame in memory goes out at the line rate (15.9 c); section 17 gains constraints 6 and 7; section 8 states the stale head before the first push (D-091 2). 0.11: DECISIONS D-083, D-087: stage 3s, serializer mode 3 is an SPI master (15.8), in the 512-word tile only (section 19). 0.10, after 0.9: DECISIONS D-083, D-085: section 19, program memory per tile: `MEM512` gives each tile 512 words (0.7) or 256 (the 0.6.1 tile of keyer-s0, exactly). 0.9: DECISIONS D-083: 0.7 and 0.8 together, stage 1 on top of keyer-s2; sections 17 and 18 unchanged, and where 18.4 says keyer-s0's pads it is read under the lineage constraint of section 17. 0.8: DECISIONS D-071 stage 2, D-073: section 18, crossbar v2: pass-through with XOR (PASS, 0x74) and internal loopback (LOOP, 0x75); front-end version 2; tiles unchanged. 0.7: DECISIONS D-071 stage 1, D-072: program memory 512 words per tile; PC, LR, `JMPR`, branch targets, IMEM_ADDR and the capture and replay bases, lengths and counts are 9 bits; the host registers keep their old bytes and gain a byte for bit 8; ISA version 4; section 17 states the lineage constraint. 0.6.1: DECISIONS D-070: 10.1 states MISO in the cycle that acts on CS_n high, for every tile and the front end. 0.6: DECISIONS D-062: section 16, Keyer-N, several copies of the frozen design behind a host front end and a pin crossbar; sections 1 to 15 unchanged and apply to each tile. 0.5.1: DECISIONS D-047: SCK must be low when CS_n rises. 0.5: DECISIONS D-038 and D-039: MISO is 0 except while a read data byte is shifted out, CS_n is high across the release of reset, the fourth byte of a PINS read is 0; the serializer gains `rx_drop` (status bit 10) and a `SERCFG` that aborts a frame returns the pair to idle. 0.4: section 15 added: the serializer; ISA version 3. 0.3.1: 10.1 states the idle level of MISO. 0.3: section 14, capture and replay). This document is the reference for the golden model
 (`tools/keyersim.py`) and the RTL (`src/`). Where it disagrees with
 `docs/isa.md`, this document wins; `docs/isa.md` is the programmer's
 reference and is kept consistent with it. The encodings are in
@@ -348,16 +348,12 @@ takes one slot.
 - `START`: `running[other] <= 1`, `halted[other] <= 0` at the end of the slot.
   The other thread executes from `PC[other]` at its next slot (the very next
   cycle; if an engine used the START cycle's fetch, its slot after that,
-  two cycles later, 2.1; DECISIONS D-098). The word it executes there is fetched during the START slot
-  (2.1), from `PC[other]` as it stands in that cycle. So a host PC write
-  for the other thread that lands at the end of the START cycle (10.3: it
-  is accepted, the thread is not yet running) gives one slot that
-  evaluates the word at the **old** PC with `PC[other]` equal to the
-  **written** value: it completes with `next` = written value + 1, or the
-  target it names, computed from the written value. The word at the
-  written address is not executed in that slot. Both tile kinds do this
-  (DECISIONS D-097); a host should write a thread's PC only while no
-  running thread can START it.
+  two cycles later, 2.1; DECISIONS D-098), from `PC[other]` as it stands
+  in that slot (2.1). This includes a host PC write for the other thread
+  that lands at the end of the START cycle (10.3: it is accepted, the
+  thread is not yet running): the thread's first slot executes the word
+  at the **written** PC (DECISIONS D-100; 0.12.2 and 0.12.3 described the
+  chip before that fix, which executed the old PC's word once).
 - `STOP`: `running[other] <= 0`; the other thread's `DELAY` count is cleared.
   Its `PC` stays where it is.
 - `HALT`: `running[self] <= 0`, `halted[self] <= 1`, `PC <= PC + 1`.
@@ -421,7 +417,7 @@ the next byte is sampled after that pop.
 | Register | Data byte(s) | Effect, at the end of the cycle in which it is asserted |
 |---|---|---|
 | CTRL | byte 0 | bits 1:0: `running[t] <= bit t` (1 also clears `halted[t]`, 0 also clears `DELAY[t]`), for both threads; bits 3:2: soft reset of thread t (section 3.2). Further bytes ignored. |
-| PC0 / PC1 | bytes 0, 1 | byte 0: `PC[t] <= {0, byte}`; byte 1: `PC[t][8] <= bit 0` (bits 7:1 ignored); each only if thread t is not running during that cycle, else ignored (a write that lands in the cycle the other thread commits `START`: section 9). Further bytes ignored. |
+| PC0 / PC1 | bytes 0, 1 | byte 0: `PC[t] <= {0, byte}`; byte 1: `PC[t][8] <= bit 0` (bits 7:1 ignored); each only if thread t is not running during that cycle, else ignored (a write that lands in the cycle the other thread commits `START` on thread t is applied, and t's first slot executes the word at the written PC: section 9, DECISIONS D-100). Further bytes ignored. |
 | IMEM_ADDR | bytes 0, 1 | byte 0: address `<= {0, byte}`; byte 1: `address[8] <= bit 0` (bits 7:1 ignored). Further bytes ignored. |
 | IMEM_DATA | pairs (lo, hi) | after each pair, if both threads were stopped during the cycle its high byte completed (e + 3; DECISIONS D-099): `IMEM[address] <= {hi, lo}` then `address <= address + 1 mod 512`. A pair completed while a thread runs is dropped. |
 | INBOX0 / INBOX1 | each byte | pushed into the inbox of thread 0 / 1 (dropped if full). |
@@ -1384,8 +1380,12 @@ samples it (10.2), under this constraint:
 7. **No CAP_CFG write selects capture group 7 and no REP_CFG write
    selects replay group 7**: from 0.12 group 7 is the serializer (15.9 c),
    where 0.6.1 had pins 28 to 31, which do not exist.
+8. **No host PC write lands in the cycle the other thread commits `START`
+   on that thread**: from 0.14 the started thread executes the word at
+   the written PC (section 9, DECISIONS D-100); 0.6.1 executed the word at
+   the old PC in that slot.
 
-Under 1 to 7 every word address the 0.6.1 tile forms is below 256, so bit 8
+Under 1 to 8 every word address the 0.6.1 tile forms is below 256, so bit 8
 of every widened register is 0 throughout, and the two tiles' states
 correspond bit for bit.
 
@@ -1497,7 +1497,10 @@ and 2 256 words.
 - **A tile with 512 words** is a tile of this document: sections 1 to 15
   as 0.7 widened them (D-072). Section 17 relates it to 0.6.1.
 - **A tile with 256 words** is a tile of version 0.6.1, the tile of tag
-  `keyer-s0`, exactly. Sections 1 to 15 apply as they read at that tag:
+  `keyer-s0`, with one fix (DECISIONS D-100, amending D-085): a host PC
+  write that lands in the cycle the other thread commits `START` on that
+  thread takes effect for its first slot (section 9). Sections 1 to 15
+  apply as they read at that tag, with that fix:
   - 8-bit PC, LR and word addresses, wrapping mod 256;
   - `JMPR` takes `rs[7:0]`;
   - the host registers have 0.6.1's bytes, so CAP_BUF and REP_BUF take two bytes, written together when byte 1 completes;
@@ -1508,13 +1511,15 @@ and 2 256 words.
   Where 0.12.1 to 0.12.3 state what "both tile kinds" do (DECISIONS D-096,
   D-097, D-098: IRQEN at e + 3, the saturating byte index, the one read per
   IMEM_DATA word, CAP_CFG written on byte 1, pin 10 in an unselected tile,
-  bit 3 of the group bytes, an ARM with length 0, the START race), that
+  bit 3 of the group bytes, an ARM with length 0), that
   statement holds for this tile too: it describes keyer-s0's tile as built,
   where keyer-s0's text said otherwise (keyer-s0's 10.2 put an IRQEN write
   at e + 4).
 
-  No constraint applies. The tile's outputs equal those of keyer-s0's tile
-  at every pin, in every cycle, for every input, MISO included.
+  The tile's outputs equal those of keyer-s0's tile at every pin, in
+  every cycle, MISO included, for every input in which no host PC write
+  lands in the cycle the other thread commits `START` on that thread (the
+  one assumption, D-100).
 - **Sections 16 and 18 are unchanged.** The front end and crossbar do not
   depend on `M_k`. 16.4 holds with tile 0 as built: with `MEM512` bit 0
   at 1, "the frozen design" is read under section 17.
@@ -1523,8 +1528,8 @@ and 2 256 words.
 
 **Proved in `formal/`:** a tile built with 256 words is equivalent to
 keyer-s0's tile (`formal/legacy_s0/`, generated from the tagged sources by
-`make.sh --check`): the same outputs from reset for every input sequence,
-unbounded. A tile built with 512 words is the stage-1 tile with stages 3s
+`make.sh --check`): the same outputs from reset for every input sequence
+under D-100's one assumption, unbounded. A tile built with 512 words is the stage-1 tile with stages 3s
 (15.8, 0.11) and 3b (15.9, 0.12), so the proofs and tests of stage 1
 (section 17 under its constraint, `test_s1.py`, the 0.7 mutation run)
 apply to it, and `test_s3s.py` and `test_s3b.py` cover what the

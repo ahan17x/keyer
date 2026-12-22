@@ -114,7 +114,10 @@ module tb ();
   // SEMANTICS 17 (D-072): under the lineage constraint a 0.7 tile is
   // cycle-identical at its pads to the 0.6.1 tile. keyer_s0_tile is the
   // 0.6.1 tile (src/keyer_s0_*, made by formal/legacy_s0/make.sh from tag
-  // keyer-s0 with the identifiers renamed; the 256 x 16 SRAM model). It runs
+  // keyer-s0 with the identifiers renamed; the 256 x 16 SRAM model) with
+  // D-100's one fix, which the 0.7 tile has too, so a host PC write in the
+  // START cycle (constraint 8 of section 17) is inside this comparison;
+  // formal/lineage_s1.sh compares with the tag itself. It runs
   // on the same pins as `frozen` (the 0.7 tile, above; needs COMPAT) with
   // its own pad model, and the first cycle the two tiles' pads differ stops
   // the run. Comparing the two tiles, not the top, keeps the check

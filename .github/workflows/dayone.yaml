@@ -1,0 +1,118 @@
+# The day-one kit (DECISIONS D-095 4b, docs/DAY_ONE.md): the demo board's
+# path of tools/keyerhost.py (BoardTransport) run under MicroPython against
+# the chip model. tools/dayone/run.py starts the MicroPython unix port on
+# tools/dayone/board/repl.py, whose `machine`, `time` and `ttboard` are
+# stand-ins wired to the three-tile model (tools/dayone/chip.py), and plays
+# the judge's first hour: id, selftest, a UART demo both ways, the chip's
+# capture of its own UART decoded on the PC, an I2C controller and target
+# on two tiles. Every output is compared with what docs/DAY_ONE.md shows.
+#
+# MicroPython is built from its official source at v1.29.0, the newest
+# release (docs/FACTS.md T47); the tag is checked against its commit
+# because tags can move. The board's own MicroPython is the SDK release's
+# build of MicroPython's default branch (T46), so this is the nearest
+# pinned version, not the same one.
+#
+# A new workflow, not one of the template's (CLAUDE.md). It touches nothing
+# under src/ and starts no hardening.
+name: dayone
+on:
+  push:
+    paths:
+      - 'tools/keyerhost.py'
+      - 'tools/keyersim*.py'
+      - 'tools/keyerasm.py'
+      - 'tools/keyer_isa.py'
+      - 'tools/protomodels.py'
+      - 'tools/dayone/**'
+      - 'tools/test_dayone.py'
+      - 'fw/uart.s'
+      - 'fw/i2c_master.s'
+      - 'fw/pca9571.s'
+      - 'docs/DAY_ONE.md'
+      - '.github/workflows/dayone.yaml'
+  workflow_dispatch:
+
+env:
+  MICROPYTHON_TAG: v1.29.0
+  MICROPYTHON_COMMIT: 0fd6c573ea815774668bbb16b8e197c8822368b2
+
+jobs:
+  dayone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Cache the MicroPython build
+        id: mpcache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/micropython-bin
+          key: micropython-unix-${{ env.MICROPYTHON_COMMIT }}-ubuntu-24.04
+
+      - name: Build the MicroPython unix port
+        if: steps.mpcache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f
+          sudo apt-get update && sudo apt-get install -y build-essential pkg-config libffi-dev
+          git clone --depth 1 --branch "$MICROPYTHON_TAG" https://github.com/micropython/micropython.git "$RUNNER_TEMP/micropython"
+          cd "$RUNNER_TEMP/micropython"
+          test "$(git rev-parse HEAD)" = "$MICROPYTHON_COMMIT" || { echo "tag $MICROPYTHON_TAG is not $MICROPYTHON_COMMIT"; exit 1; }
+          make -C mpy-cross -j"$(nproc)"
+          make -C ports/unix submodules
+          make -C ports/unix -j"$(nproc)"
+          mkdir -p "$RUNNER_TEMP/micropython-bin"
+          cp ports/unix/build-standard/micropython mpy-cross/build/mpy-cross "$RUNNER_TEMP/micropython-bin/"
+
+      - name: Versions
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/micropython-bin/micropython" -c "import sys; print(sys.implementation, sys.version)"
+          "$RUNNER_TEMP/micropython-bin/mpy-cross" --version
+
+      - name: Install Python packages
+        shell: bash
+        run: pip install -r test/requirements.txt
+
+      # the kit's own tests: the MicroPython lint of keyerhost.py, the
+      # emulated board's checks, the boot step (fails instead of skipping
+      # without MicroPython)
+      - name: tools/test_dayone.py
+        shell: bash
+        run: |
+          KEYER_REQUIRE_MICROPYTHON=1 MICROPY="$RUNNER_TEMP/micropython-bin/micropython" \
+            python -m pytest -q tools/test_dayone.py
+
+      - name: The judge's first hour, emulated
+        shell: bash
+        run: |
+          mkdir -p dayone_out
+          python tools/dayone/run.py --micropython "$RUNNER_TEMP/micropython-bin/micropython" \
+            --transcript dayone_out/transcript.txt | tee dayone_out/run.txt
+
+      # the same at the chip's SPI limit (SCK halves of 4 core clocks)
+      - name: At the chip's SPI limit
+        shell: bash
+        run: |
+          python tools/dayone/run.py --micropython "$RUNNER_TEMP/micropython-bin/micropython" \
+            --op-cycles 2 | tee dayone_out/run_op2.txt
+
+      # docs/DAY_ONE.md quotes the transcript: it must still be what runs
+      - name: docs/DAY_ONE.md matches the transcript
+        shell: bash
+        run: python tools/dayone/run.py --check-doc docs/DAY_ONE.md --transcript-in dayone_out/transcript.txt
+
+      - name: Upload the transcript
+        if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dayone
+          path: dayone_out
