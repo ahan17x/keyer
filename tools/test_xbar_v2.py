@@ -38,11 +38,18 @@ UO_OUT = (18, 20, 23)               # uo2, uo4, uo7 (firmware pins 16 + q)
 
 @functools.lru_cache(maxsize=None)
 def legacy():
-    """The 0.6.1 model, loaded from its file (tools/legacy has no package)."""
+    """The 0.6.1 model, loaded from its file (tools/legacy has no package).
+    Its tile host interface lands an IRQEN write at the end of e + 4, like
+    every other write; SEMANTICS 0.12.1 (10.2, 10.3, D-096, BUGS 132) says
+    every tile kind registers it at the end of e + 3, so section 16's chip,
+    the reference of 18.4 and 18.5, does too. The file stays a byte copy;
+    its KeyerN builds `TileHost` by name, which is rebound here to the
+    fixture's class behind the current model's IrqenAtByteEnd."""
     path = os.path.join(TOOLS, "legacy", "keyersim_n_v061_xbar2.py")
     spec = importlib.util.spec_from_file_location("keyersim_n_v061_xbar2", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    mod.TileHost = type("TileHost", (kn.IrqenAtByteEnd, mod.TileHost), {})
     return mod
 
 

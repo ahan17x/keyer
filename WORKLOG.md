@@ -1342,3 +1342,15 @@ spec-questions Q43 to Q46; the golden model and its tests were not opened.
 - **Stage 3a (s3a, local, not pushed):** D-093, SEMANTICS 0.13; model (`ser.crc_r`, `ser.crc_p`, test_iss_s3a 53) and RTL (`src/keyer_crc.v`, +11,428 um2 Yosys, formal crc.sby and lineage A10) merged; Q49 and Q50 resolved; BUGS 128. Firmware port `fw/usb_power_delivery_crc.s`: order 17's judge (22 tests) passes on it, 247 words from 254. pytest tools 2243 passed, 3 skipped; cocotb default 106 pass, 4 skip; hybrid 109 pass, 1 skip.
 - **3c:** drafted only (HDLC framing on mode 1), in HANDOFF Resume here 6.
 - **Paused** by Ahan: no subagent or watcher running; s3b pushed with this entry; s3a committed locally.
+
+## 2026-12-21, session 13: Ahan's 2026-12-20 updates (D-094); 3b's red runs fixed
+
+- **Master workflows at 3a1452f:** all green (check, test, docs, protocols, sigrok, faults; magic 50564369002 and pdn_check 50564372178 by dispatch). Local master fast-forwarded to it.
+- **Merged** master into s3b (no `src/`, `info.yaml`, `macro/` change) and s3b into s3a (twice; conflicts in BUGS, DECISIONS and check_all.sh, both sides kept).
+- **magic 50564369002:** 116,528 markers on master's 50211168011 and 116,526 on 3b's 50219179772, all inside the three macro boxes.
+- **pdn_check 50564372178:** both jobs pass 1 at 0 problems, pass 2 connected at 0 problems, the cut rail refused. The "exit code 255" in each job was the informative IRDropReport step failing with PSM-0069 on VPWR, as D-065 expects, under `continue-on-error`. No job had failed, so the run's success was right; but the step hid any other failure too. BUGS 129: the step now checks that its failure is exactly that and fails the job otherwise (checked on all 13 jobs of 50211167904 and on three altered logs).
+- **AREA:** keyer-s3's own evidence run 50024157234 had never been logged; it and master's confirmation 50211168011 are equal in every figure. 3b's 50219179772: setup +9.182 / +7.210 / +2.767 ns, 76.2%, slew and cap 0, LVS 0, precheck 10/10, gl_test green: the layout part of the merge rule is met.
+- **Mutation (BUGS 130):** the baseline `ser` proof took 1,713 s on a runner against a fixed 1,800 s limit, so 15 of 16 shards failed twice. `mutate.py baseline` now proves the unmutated design once (7,200 s per check) in its own job; the shards read the file (`run --baseline`, refused if it does not cover the shard). Rerun: 50898517842.
+- **Check (BUGS 131):** the cocotb steps compared with a hard-coded 100 against 102 tests. `scripts/cocotb_results.py` derives the expected tests from the test files and names what is missing, extra, failed or skipped. s3a's hard-coded 108 was wrong as well (110 tests).
+- **D-094** recorded: keyer-s4 after the runs; one gds for 3a; 3c dropped; die art by 12-23; freeze 12-27; the repo move and its gate (also in HANDOFF's standing instructions).
+- **In flight:** check 50898529397, mutation 50898517842, pdn_check 50898529720 on s3b 00a4941; the tools suite on s3b and 3a's formal on s3a, locally.

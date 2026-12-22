@@ -2632,3 +2632,219 @@ after the twisted-pair model; one cycle at 60 MHz is 16.7 ns. The
 receive-side tolerance 802.3 requires has no FACTS row (the standard is
 not fetched); 15.9 states what the receiver tolerates in cycles, not a
 compliance claim.
+
+## D-094 2026-12-20 Ahan: finish 3b, one try for 3a, 3c dropped, freeze 2026-12-27, then the repo move
+
+Ahan's message of 2026-12-20 (recorded 2026-12-21, session 13), in his
+words where it decides:
+
+1. **Order of work.** Merge master (fast-forwarded by Ahan to 3a1452f,
+   the firmware session's commit, no `src/` change) into s3b and s3a
+   first. Then: record magic 50564369002; read pdn_check 50564372178 (both
+   jobs carried "exit code 255" under a green run: a PDK download is
+   rerun, a failed check blocks the merge) and make a failed job fail the
+   run; fix the mutation baseline timeout (systematic: all 15 shards of
+   50219254096 failed again on Ahan's rerun) and rerun it, 0 survivors
+   after review staying in the merge rule; fix check 50219809368's count
+   mismatch. When those pass, **merge 3b as keyer-s4.**
+2. **3a (CRC): one evidence gds only.** If it fails the merge rule, it is
+   dropped. **3c is dropped.**
+3. **Die art:** if Ahan's image is not in the project folder by
+   2026-12-23, it is dropped.
+4. **RTL freeze moves up to 2026-12-27** (from 2027-01-03, D-091 6).
+   After it: the full mutation campaign on the frozen tree, then the repo
+   move (5). Ahan's bench evening (2026-12-25 or 26) does not gate the
+   freeze.
+5. **The repo move.** Recorded now; the work starts only after the freeze.
+   - Tidy the frozen tree: the process files (CLAUDE.md, HANDOFF,
+     WORKLOG, PLAN, KICKOFF_PROMPT, FACTORY_LOG, `.claude/`) are kept
+     locally but not tracked in the new repo; docs are grouped into
+     design, verification, protocols and bench; DECISIONS, BUGS and FACTS
+     are kept (trimmed).
+   - Ahan creates a new public repo. Its history is built from real
+     milestones: about 30 to 60 commits, each the project as it stood at
+     that point, with real dates and one-line messages, and the process
+     files absent from every commit. Tags keyer-s0, keyer-s1, keyer-s2,
+     keyer-s3, keyer-s4 and rtl-freeze point at commits whose `src/` is
+     byte-identical to the old tags.
+   - The README states plainly that the repo is a cleaned-up release of a
+     private development repo.
+   - **Gate, before the old repo goes private:** (a) the new repo's final
+     tree equals the tidied old tree, checked by one command; (b) every
+     test, proof and check passes there, including those that read old
+     tags; (c) hardening, precheck, gl_test, magic and pdn_check pass
+     there; (d) a script finds no commit hash or run id in the docs that
+     does not exist in the new repo.
+   - Only after all four pass does Ahan make the old repo private.
+6. **Budget: one subagent at a time** (D-071 allowed two). On "pause",
+   the safe wrap-up of D-091 7, and the reply starts "Safe to close".
+
+Rejected: none offered; these are Ahan's decisions. D-091 6's freeze date
+and D-071's two subagents are superseded; D-091 3's 3c is dropped.
+
+## D-095 2026-12-21 Ahan: two subagents; a QA session; one machine for three sessions; repo-move preparation and a day-one kit
+
+Ahan's message of 2026-12-21 (session 13), in his words where it decides.
+D-094 stands except where this changes it.
+
+1. **Budget: two subagents at a time** until 2027-01-03 (double usage;
+   replaces D-094 6's one).
+2. **A QA session** starts 2026-12-21 on branch `qa`, with its own files
+   `docs/QA.md`, `docs/QA_LOG.md` and `docs/NUMBERS.md`. It never edits
+   `src/` or this session's files. It hunts bugs in this session's current
+   candidate (the branch named in the Status block) with coverage, a cloud
+   fuzz farm of three-core lockstep, and fresh red-team agents. Confirmed
+   chip or spec bugs are listed under "Bugs for the hardware session" in
+   `docs/QA.md` on `qa`, each with a failing test.
+   - This session reads that list at least twice a day
+     (`git fetch; git show origin/qa:docs/QA.md`).
+   - A bug reported by **2026-12-25 23:59 UTC** is fixed before the freeze
+     under the usual rules (SEMANTICS, model and RTL apart, lockstep,
+     lineage, merge rule).
+   - A bug reported later moves the freeze only if the fabricated chip
+     would misbehave in documented use (a wrong pin level, a hang, a lost
+     or corrupted byte); then the top of Status says so, with the new
+     date. Anything less goes into a "Known limitations" list in the docs.
+   - The Status block lists every QA bug as open, fixed or rejected, with
+     the reason.
+3. **One machine, three sessions.** Long jobs go to GitHub Actions where a
+   workflow exists. Before a full local suite or a long formal run, check
+   whether another session's is running (`pgrep -fl 'pytest|vvp|yosys|sby'`)
+   and wait, or use the cloud. QA's cloud jobs are named `qa_*` and capped
+   at four at a time; if an evidence gds or a mutation run is queued behind
+   them, cancel them.
+4. **The second subagent, in this order:**
+   a. **Repo-move preparation**, so that 2026-12-27 to 12-29 is only
+      execution: the script that builds the milestone history; the list of
+      milestones with real dates and one-line messages, under Questions for
+      Ahan for his approval; the tidy-tree layout; the four gate checks of
+      D-094 5 as runnable scripts. Dry-run everything into a local scratch
+      repo. Nothing new is pushed to GitHub for it yet.
+   b. **Day-one kit**, before the freeze if time allows, otherwise after
+      it: the demo-board path of `tools/keyerhost.py` (`BoardTransport`)
+      run under MicroPython in CI against the chip model (load, selftest,
+      one UART and one I2C demo), and `docs/DAY_ONE.md`: what a judge with
+      the fabricated chip on a Tiny Tapeout demo board types in the first
+      hour and what they should see.
+5. Unchanged: rerun the mutation with the new baseline; keyer-s4 when the
+   whole merge rule is met; one evidence gds for 3a; 3c dropped; die art by
+   2026-12-23; RTL freeze 2026-12-27, then the full campaign and the repo
+   move.
+
+Rejected: none offered; these are Ahan's decisions.
+
+## D-096 2026-12-21 Claude, under D-095 2: QA's H1, S1 and S2 settled in the spec (SEMANTICS 0.12.1)
+
+QA's list ("Bugs for the hardware session", `origin/qa` docs/QA.md,
+read 2026-12-21 21:45 UTC) has three items, all before the 12-25 cutoff:
+
+1. **H1 (low): IRQEN takes effect one cycle before 10.2 says.** Both tile
+   kinds register `irq_en` at the end of e + 3; 10.2 puts every write's
+   effect at the end of e + 4. The 256-word tile must stay keyer-s0's tile
+   exactly (section 19, D-085) and keyer-s0 is hardened with this line, so
+   the spec moves, not the RTL: 10.2 and 10.3 say IRQEN is registered at
+   the end of e + 3. The golden model's host (`TileHost`, and the 0.6.1
+   fixture's) moves with it. A host sees the difference only as `uo[1]`
+   rising one cycle earlier after an IRQEN write.
+2. **S1 (spec): the byte an empty outbox read returns.** Section 8 said
+   "the stale head", unspecified only before the first push; the RTL
+   returns the FIFO slot at the read pointer, the model the last byte
+   popped. Settled as unspecified always, extending D-091 2 (Ahan chose
+   "unspecified" and no reset then): no shipped firmware or host tool
+   reads past LEVELS, and defining it would tie the spec to one FIFO
+   implementation for no use.
+3. **S2 (spec): 16.4's condition.** "Never addresses 0x70 to 0x73" missed
+   PASS (0x74) and LOOP (0x75) added in 0.8; now 0x70 to 0x75, with a
+   pointer to 18.4's exact condition. Section 1's `IMEM[a]` range says
+   0..511 (0..255 in the 256-word tile).
+
+No `src/` change, so no hardening run. Rejected: moving the RTL to e + 4
+for H1 (it would break the 256-word tile's identity with keyer-s0 and need
+a new hardening run for no user-visible gain); defining S1 as the RTL's
+read-pointer slot (the model would have to copy an implementation detail
+of `keyer_fifo.v`, and the byte has no use).
+
+## D-097 2026-12-21 Claude, under D-095 2 and D-071 (unattended: default taken, put to Ahan): QA's H2, H3, S3, S4, S5 settled in the spec (SEMANTICS 0.12.2)
+
+QA's list as of `origin/qa` dff9348 (2026-12-21 22:13 UTC), before the
+12-25 cutoff. In every item the two tile kinds behave the same, and the
+256-word tile must stay keyer-s0's tile exactly (section 19, D-085), so
+the spec states what the chip does and the model follows:
+
+1. **H2 (low):** a read's byte index saturates at 255 (both hosts'
+   `byte_idx`), where 10.4 said the pattern repeats for ever. 10.4 says so.
+2. **H3 (medium):** a host PC write that lands in the cycle the other
+   thread commits `START` gives one slot that evaluates the old PC's word
+   with the written PC (the word for that slot is fetched during the START
+   cycle, 2.1). Section 9 and 10.3 state it, and that a host should write a
+   thread's PC only while no running thread can START it. **Put to Ahan
+   (Questions 5)** with this default. The alternative, QA's one-mux RTL
+   fix in tile 0 only, would need a new hardening run before the freeze, a
+   new lineage constraint (section 17: tile 0 would differ from 0.6.1 in
+   that race) and would make tile 0 behave unlike tiles 1 and 2; no
+   shipped host tool or firmware writes a PC while another thread can
+   START its thread.
+3. **S3 (spec):** an unselected tile reads pin 10 (CS_n) as `cs_k` = 1;
+   16.1's second bullet said "the actual pad level" of pins 8-15.
+4. **S4 (spec):** an IMEM_DATA word is read once, at e + 4 of the command
+   byte or of the previous word's high byte, both bytes from that read;
+   10.2's per-byte sampling does not apply. (The chip never returns a torn
+   word.)
+5. **S5 (spec):** CAP_CFG is written when byte 1 completes; a write that
+   ends after byte 0 changes nothing (as 0.6.1 does, which section 17
+   relies on).
+
+No `src/` change. The golden model moves for H2, H3 and S4 (golden-model
+subagent, qafix-model), and QA's replays and red-team tests are the
+regression checks. Rejected: RTL changes for any of the five (each would
+break the 256-word tile's identity with keyer-s0 or need a new hardening
+run for behaviour no documented use reaches).
+
+## D-098 2026-12-22 Claude, under D-095 2 and D-071: QA's S6, S7, S8 and the golden model's Q49, Q50 settled in the spec (SEMANTICS 0.12.3)
+
+QA's list as of `origin/qa` 1f605b6 (2026-12-21), before the 12-25 cutoff,
+and the two questions the golden-model subagent raised while following
+0.12.1 and 0.12.2 (`docs/spec-questions.md` Q49, Q50). Each is a place
+where the spec was silent or contradicted itself and both tile kinds
+already do one thing, so, as in D-096 and D-097, the spec states it:
+
+1. **S6 (spec):** bit 3 of the CAP_CFG and REP_CFG group bytes is not
+   stored and reads 0 (10.4). BUGS 146.
+2. **S7 (spec):** section 9's "the very next cycle" after `START`, and
+   16.2's synchronised start, now point at 2.1: when an engine used the
+   START cycle's fetch, the started thread first executes two cycles later.
+   BUGS 147.
+3. **S8 (spec):** an ARM with `cap_len = 0` gives `cap_armed` 0 and
+   `cap_done` 1 at the end of its cycle (14.2, 14.4 already said "done at
+   once"); after a finished capture it does not clear `cap_done`. BUGS 148.
+4. **Q49:** section 19 said the 256-word tile follows sections 1 to 15 "as
+   they read at" keyer-s0, whose 10.2 put an IRQEN write at e + 4; 0.12.1
+   to 0.12.3 state what both tile kinds do. Section 19 now says those
+   statements hold for that tile too (they describe keyer-s0's tile as
+   built), and its read-pattern bullet names period 4 and the saturation.
+5. **Q50:** an IMEM_DATA read advances the address when each high byte
+   completes (e + 3) if both threads are stopped in that cycle; the word
+   read at that byte's e + 4 is the one at the advanced address; after n
+   words the address is start + n. Taken from the RTL (`keyer_host.v`,
+   `keyer_s0_host.v`: `imem_allowed` is both threads stopped). The model's
+   choice (Q50: advance at e + 4, read of address + 1) gives the same
+   bytes and address; the golden model is to check its condition for a
+   thread running in that cycle against the new text.
+
+No `src/` change. The model already agrees on S6 (QA: no divergence) and
+is checked on S7, S8 and Q50 by the golden-model subagent; QA's red-team
+tests 7 and 9 are the regression checks. Rejected: RTL changes (each would
+break the 256-word tile's identity with keyer-s0, D-085, for behaviour no
+shipped host tool or firmware reaches).
+
+## D-099 2026-12-22 Claude, under D-071: the IMEM_DATA write condition is tested at e + 3 (spec question Q51)
+
+10.3 wrote an IMEM_DATA pair "if both threads were stopped when the pair
+completed"; 10.2 says a byte completes in e + 3, and the model had tested
+the threads at e + 4 (Q26 (a)). Both hosts in the RTL (`keyer_host.v`,
+`keyer_s0_host.v`) raise the write in the cycle the high byte completes,
+gated by `imem_allowed` (both threads stopped) in that cycle, the same rule
+as D-098 5 for reads. 10.3 now says e + 3, and the model follows
+(qafix-model 2bc1dc9, BUGS 150). Rejected: e + 4 in the spec (an RTL
+change in the 256-word tile, which must stay keyer-s0's, D-085). The two
+differ only when a thread stops at the end of e + 3 of the high byte.
