@@ -976,3 +976,19 @@ markers, all inside the three macro boxes (0 outside). `pdn_check`
 worst IR drop 0.338 mV (VPWR), 0.332 mV (VGND); the cut rail refused.
 The layout part of the merge rule is met; lockstep passed (test_s3b);
 merged as **keyer-s4** (d0284f3, 2026-12-22; src identical to 3af22d1): check 50982962385 green, mutation 50898517842 0 survivors after review (1,159 mutants, 1,138 killed, 21 equivalent).
+
+### Run 51012864700, 2026-12-22, commit 384d9a0 (`h3`: QA's H3 fixed in the RTL, a host PC write landing in the START cycle (SEMANTICS 0.14, D-100); the freeze candidate)
+
+Jobs: `gds` success (**2 h 30 min**), `precheck` success (10 of 10),
+`viewer` and `gl_test` success. 56,862 standard cells (4,952 flops, as
+keyer-s4; 18,634 timing-repair buffers) plus three SRAMs; standard cells
+815,458 um^2: **75.9%** with the macros (73.7% standard cells). Setup at
+16.667 ns: **+9.517 / +7.617 / +2.079 ns** (fast / typical / slow), hold
++0.053 / +0.223 / +0.498 ns, no violation. Routing DRC 0 (132, 30, 20,
+0, 0 by iteration), wire length 2,114,672 um. 68 illegal overlaps; LVS
+0; antenna 0. **Max slew 0, max cap 0**, max fanout 0. Magic
+51153295665: 116,527 markers, all inside the three macro boxes (0
+outside). `pdn_check` 51153302734: 27 shorts on 18 rectangles, 0
+problems; pass 2 connected, worst IR drop 0.467 mV (VPWR), 0.421 mV
+(VGND); the cut rail refused (2,005 problems). The layout part of the
+merge rule is met (`scripts/gds_report.py 51012864700`).
