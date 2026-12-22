@@ -376,6 +376,32 @@ def test_report_names_mutants_without_a_result(tmp_path, capsys):
     assert M.main(["report", str(part), "--expected", "--files", "src/keyer_fifo.v", "--sample", "5", "--seed", "3"]) == 0
 
 
+def test_an_only_run_is_sharded_and_reported_as_selected(tmp_path, capsys):
+    """BUGS 164: `run --only ... --shard I/N` returned every named mutant to
+    every shard (each would have run N times), and `report --expected` had
+    no --only, so an --only run's report named every other mutant of the
+    files as missing. --only now selects and --shard slices that; report
+    --expected --only expects exactly the ids named."""
+    ms = M.all_mutants(["keyer_fifo.v"])
+    only = ",".join(m["id"] for m in ms[3:10])
+    ns = dict(files=["keyer_fifo.v"], only=only, sample=None, seed=1)
+    shards = [M.select(M.argparse.Namespace(shard="%d/3" % i, **ns)) for i in range(3)]
+    got = [m["id"] for s in shards for m in s]
+    assert sorted(got) == sorted(only.split(",")) and len(got) == 7          # each once, in some shard
+    assert all(shards)
+    rows = [{"id": m["id"], "file": m["file"], "line": m["line"], "op": m["op"], "before": m["before"],
+             "after": m["after"] or "(removed)", "status": "killed", "killed_by": "t", "note": "", "seconds": 1}
+            for m in ms[3:10]]
+    res = tmp_path / "only.jsonl"
+    res.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert M.main(["report", str(res), "--expected", "--files", "src/keyer_fifo.v", "--only", only]) == 0
+    assert "0 of the selection's mutants have no result." in capsys.readouterr().out
+    res.write_text("".join(json.dumps(r) + "\n" for r in rows[1:]))
+    assert M.main(["report", str(res), "--expected", "--files", "src/keyer_fifo.v", "--only", only]) == 1
+    out = capsys.readouterr().out
+    assert "1 of the selection's mutants have no result:" in out and ms[3]["id"] in out
+
+
 def test_a_line_that_starts_with_a_macro_is_logic(tmp_path):
     """BUGS 158: every line whose first character was a backtick was skipped
     as a compiler directive, and with them the cores' instruction case items
