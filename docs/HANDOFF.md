@@ -1,6 +1,6 @@
 # Handoff: state of the project and the next task
 
-Updated 2026-12-21 (Claude Code session 13; working branch `s3b`). This is the first file a
+Updated 2026-12-22 (Claude Code session 13; branches `integ`, `s3a`, `h3`). This is the first file a
 session reads. Keep it short: what exists, what is decided, what is open,
 what to do next.
 
@@ -10,20 +10,20 @@ what to do next.
 Freeze:   RTL 2026-12-27 (D-094 4); moves a day at a time to 12-29 at the
           latest if H3 has not passed (D-100 4e). Then mutation campaign,
           then the repo move. No new features (D-100 8)
-master:   green at 3a1452f; keyer-s3 gds = confirmation 50211168011 (AREA)
-3b:       s3b. Layout part of the merge rule MET (gds 50219179772, magic
-          50564369002, pdn_check 50564372178). check 50898529397 RED on
-          test_melody's wall clock only (BUGS 151, fixed 86ed617; check
-          rerun on the push). Mutation 50898517842: 14/16 shards green
-Order:    keyer-s4 -> merge qafix, dayone -> 3a gds -> H3 on top (D-100 4)
-3a:       s3a LOCAL (64ef9b2), formal green; merged by 12-25 or dropped
-H3:       RTL fix (D-100 1), branch h3 (SEMANTICS 0.14): rtl subagent
-          (h3-rtl), golden-model subagent (H2a on qafix-model, then h3-model)
-QA bugs:  (qa 1f5f9cc, 03:05 UTC 12-22) 13: H3 OPEN (RTL fix in progress);
-          H1 H2 S4 S5 S6 S7 S8 FIXED (spec + model, qafix 1c2d938); S1 S2
-          S3 FIXED (spec); H2a S9 spec FIXED (0.12.4, 301bda7), model in
-          progress; all spec answers accepted by Ahan (D-100 2)
-Docs:     truth pass (D-100 5) waits for a free subagent slot
+master:   keyer-s4 = d0284f3 (3b: gds 50219179772, check 50982962385,
+          mutation 50898517842 0 survivors); master gds 51011337558 runs
+integ:    qafix + dayone + docstruth on master, no src/; check 51012040872
+          runs; fast-forward master to it when green
+3a:       s3a pushed d9fb973 (master merged, src as 64ef9b2's formal):
+          evidence gds 51012175389 runs; then magic, pdn_check, mutation
+          on crc/core/tile. Merged by 12-25 or dropped (D-100 4d)
+H3:       h3 pushed 384d9a0 (on integ): lockstep 3 builds green, QA's 5
+          replays agree; gds 51012864700, mutation 51012965098 (both
+          cores, 1,320 mutants) run. If 3a merges first, master goes into
+          h3 and one more gds is the freeze candidate
+QA bugs:  (qa eea8167, 05:16 UTC 12-22) 13: H3 FIXED on h3, not merged;
+          QA's red team 5 still asserts 0.12.2 (passes with 0.14's line);
+          H1 H2 H2a S4-S9 FIXED (spec + model); S1 S2 S3 FIXED (spec)
 Art:      dropped on 12-23 if no image (D-100 8). Blockers: none
 ```
 
@@ -43,20 +43,18 @@ own job (BUGS 130); check_all's cocotb verdicts from
 `scripts/cocotb_results.py` (BUGS 131; s3a's hard-coded 108 was also
 wrong: 110); D-094.
 
-1. **Read check 50898529397, mutation 50898517842 and pdn_check
-   50898529720 on s3b (00a4941).** Mutation: `mutate.py report` on the
-   merged artifact; any survivor is reviewed (prove-equivalents, or a
-   directed test) until 0 remain.
-2. **If all pass: keyer-s4.** Fetch; merge master into s3b if it moved
-   (check nothing under `src/`, `info.yaml`, `macro/`), pytest tools and
-   cocotb, push s3b, push s3b to master as a fast-forward, tag
-   `keyer-s4`, push the tag, cancel the tag's runs
-   (`gh run list --branch keyer-s4`), AREA's 3b entry says "keyer-s4".
-3. **3a:** merge s3b (after keyer-s4) into s3a; the formal on the merge
-   (crc.sby, lineage_s1.sh, run_ser.sh) must pass; push s3a for its one
-   evidence gds; magic + pdn_check on it; mutation on
-   `src/keyer_crc.v src/keyer_core.v src/keyer_tile.v` (keyer_crc.v is not
-   in mutate.py's default set); merge rule or drop (D-094 2).
+1. **integ:** when check 51012040872 is green, push integ to master as a
+   fast-forward (it adds nothing under `src/`, `info.yaml`, `macro/`).
+2. **3a:** read gds 51012175389 with gds_report; magic and pdn_check on
+   it (add the run to `pdn_check_runs.json`); mutation on
+   `src/keyer_crc.v src/keyer_core.v src/keyer_tile.v`; merge rule or
+   drop by 12-25 (D-100 4d). If it merges: master into h3, and one more
+   gds on h3 is the freeze candidate.
+3. **H3:** read gds 51012864700 and mutation 51012965098 (`report
+   --expected`, BUGS 157); magic, pdn_check, gl_test; 0 survivors after
+   review; merge to master as the last RTL change, tag (keyer-s5, or
+   keyer-s6 after 3a), then `rtl-freeze` (D-100 4c, 4e). QA updates red
+   team 5's expectation to 0.14 (it passes with that one line changed).
 4. **Die art** only if the image is in the project folder by 12-23.
 5. **Freeze 12-27**, then the full campaign, then the repo move.
 
