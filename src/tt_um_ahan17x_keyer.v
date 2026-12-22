@@ -7,11 +7,13 @@
  * selected and owns every output and PASS and LOOP are 0, so the pads are
  * those of the single-core design (16.4).
  *
- * Program memory per tile (SEMANTICS 19, D-085): bit k of MEM512 gives tile
- * k 512 words (keyer_tile, the 0.7 tile) when 1 and 256 words when 0: then
- * the tile is keyer-s0's tile exactly, keyer_s0_tile (src/keyer_s0_*, made
- * from tag keyer-s0 by formal/legacy_s0/make.sh, proved equivalent to it by
- * formal/legacy_s0/equiv.sh). The two have the same ports.
+ * Program memory per tile (SEMANTICS 19, D-085, D-100): bit k of MEM512
+ * gives tile k 512 words (keyer_tile, the 0.7 tile) when 1 and 256 words
+ * when 0: then the tile is keyer-s0's tile with D-100's one fix,
+ * keyer_s0_tile (src/keyer_s0_*, made from tag keyer-s0 by
+ * formal/legacy_s0/make.sh, proved equivalent to it by
+ * formal/legacy_s0/equiv.sh and, under D-100's one assumption, fix.sh). The
+ * two have the same ports.
  *
  * Pins:
  *   ui[0]  SCK   (host SPI)      uo[0]  MISO (host SPI)
