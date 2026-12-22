@@ -243,4 +243,24 @@ Checks of the harness itself (`tools/test_concurrency.py`):
 
 ### The draw
 
-(To be filled in after the round.)
+Round 35041012 of drand's quicknet chain (52db9ba7…e971), due 2026-12-22
+08:00:00 UTC, was fetched at 08:00:14 UTC from both relays (section 2, by way of `docs/catalogue.md` section 2),
+`api.drand.sh` and `drand.cloudflare.com`. The two answers are identical, and
+in each the randomness is sha256 of the signature:
+
+- signature `ae97607980986da7596ecac302d948dc1c58cc26640ca27404717a1dd306df8d3a77a1d3c3eaba309e0e8b1b4390aab0`
+- randomness **R = `4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247`**
+
+GitHub's activity record for `fw` gives the pushes before the round:
+the pre-registration (9bc2bd4) at 03:11:14 UTC and the amendment (ed8a0a3) at
+03:49:40 UTC, 4 h 49 min and 4 h 10 min before it. Nothing in the rule, the
+pool or the prediction changed after the round.
+
+`tools/concurrency.py draw R 150` gives the 150 triples; the first five are
+34,44,89 (`enc28j60`, `lfast`, `spdif`), 5,52,98 (`adns5020`, `mdio`,
+`tca6408a`), 4,27,33 (`adf435x`, `ds28ea00`, `em4305`), 8,36,66
+(`amulet_ascii`, `graycode`, `onewire_link`) and 1,13,80 (`ad5626`, `aud`,
+`sbus_futaba`). `DRAW_R` in `tools/concurrency.py` holds R, and the push that
+set it ran the draw on the model in CI (workflow `concurrency`, 8 shards).
+
+(Results to be filled in when the run ends.)
