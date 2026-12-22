@@ -909,6 +909,32 @@ Rejected (by Ahan): a licensing statement about CAN either way.
     `test_every_command_is_rehearsed_or_listed` fails on any section 8
     command that is neither rehearsed nor listed with a reason.
 
+### FB-028 2026-12-22 concurrency workflow: the draw's first run judged nothing and passed
+
+- **Symptom:** the `[conc-draw]` push (9a61b6a, run 51005944156) ended
+  green in about a minute. Every one of the 150 triples had status
+  `error` with "No module named 'pytest'", and the report printed
+  "Possible: 0" without failing.
+- **Root cause:**
+  - The `model` job installed sigrok but not pytest. The judges import
+    pytest, and the `harness` job, which does install it, was the only
+    place the harness had run in CI.
+  - `tools/concurrency.py run` returned 0 whatever its triples' status,
+    and `report` did not count errors, so neither the shards nor the
+    report could fail.
+- **Found by:** reading the run: the shards' time did not fit the
+  development set's 3 minutes a triple.
+- **Fix and cover:**
+  - The `model` job installs pytest. One drawn triple (order 13) passed
+    in a fresh venv that holds only pytest.
+  - `run` returns 1 when any triple errors, and `report` prints "HARNESS
+    ERRORS" and returns 1. The shards upload their results even when they
+    fail.
+  - `tools/test_concurrency.py`'s
+    `test_a_triple_the_harness_cannot_run_fails_the_shard`.
+  - The draw (R fixed by the round) was run again on the fix's push. No
+    triple was judged in the first run, so nothing was discarded.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory

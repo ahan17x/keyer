@@ -89,6 +89,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - run: pip install pytest            # the judges import it (FB-028)
       - name: Fetch the pinned sigrok decoders
         shell: bash
         run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
@@ -101,6 +102,7 @@ jobs:
           KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" \
             python -u tools/concurrency.py $what --shard ${{ matrix.shard }}/${{ needs.plan.outputs.n }} -o conc_${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: conc-${{ matrix.shard }}
           path: conc_${{ matrix.shard }}.json

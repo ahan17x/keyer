@@ -87,3 +87,16 @@ def test_a_triple_with_its_clash_left_in_fails():
         members.append(mb)
     results = cc.run_chip(members)
     assert not all(ok for ok, _ in results), results
+
+
+def test_a_triple_the_harness_cannot_run_fails_the_shard(tmp_path, monkeypatch):
+    # FB-028: in the first draw run every triple errored (the judges'
+    # import of pytest) and the shards and the report still passed.
+    def broken(t, *a, **k):
+        raise ImportError("No module named 'pytest'")
+    monkeypatch.setattr(cc, "run_triple", broken)
+    monkeypatch.setattr(pj, "sigrok_ready", lambda: True)
+    out = tmp_path / "s.json"
+    assert cc.main(["run", cc.ZEROS, "--only", "1", "-o", str(out)]) == 1
+    assert cc.main(["report", str(out)]) == 1
+    assert "HARNESS ERRORS: 1" in cc.report([str(out)])

@@ -263,4 +263,9 @@ pool or the prediction changed after the round.
 `sbus_futaba`). `DRAW_R` in `tools/concurrency.py` holds R, and the push that
 set it ran the draw on the model in CI (workflow `concurrency`, 8 shards).
 
+That first run (9a61b6a, run 51005944156) judged nothing. Its model job had
+no pytest, which the judges import, so all 150 triples stopped with a
+harness error, and the shards still passed (FACTORY_LOG FB-028). The fix's
+push ran the same 150 triples again; R and the rule are unchanged.
+
 (Results to be filled in when the run ends.)

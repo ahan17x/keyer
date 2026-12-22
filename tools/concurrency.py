@@ -538,6 +538,9 @@ def report(paths):
         if r["status"] == "not possible":
             why[r["why"]] = why.get(r["why"], 0) + 1
     lines.append("Not possible: " + ", ".join("%s %d" % kv for kv in sorted(why.items())))
+    err = sum(r["status"] == "error" for r in rs)
+    if err:
+        lines.append("HARNESS ERRORS: %d triples were not judged (FB-028); the count above is not a result." % err)
     lines.append("")
     lines.append("| Order | Triple | Members (tile) | Clock | Result | Detail |")
     lines.append("|---|---|---|---|---|---|")
@@ -581,8 +584,9 @@ def main(argv=None):
             print(i, t, "+".join(pool()[x - 1] for x in t))
         return 0
     if a.cmd == "report":
-        print(report(a.files))
-        return 0
+        text = report(a.files)
+        print(text)
+        return 1 if "HARNESS ERRORS" in text else 0
     if not pj.sigrok_ready():
         print("sigrok-cli and the pinned decoders are needed (the judges' checks decode with them)")
         return 2
@@ -603,7 +607,9 @@ def main(argv=None):
         out.append(r)
         with open(a.out, "w") as f:
             json.dump(out, f, indent=1)
-    return 0
+    # A triple the harness could not run is not a result: the shard fails so
+    # that it shows (FB-028: every triple errored and the shards passed).
+    return 1 if any(r["status"] == "error" for r in out) else 0
 
 
 if __name__ == "__main__":
