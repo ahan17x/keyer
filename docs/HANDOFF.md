@@ -182,13 +182,13 @@ Later entries win where they differ.
    these credits name another repository, each with its licence:
    - **thomasgilbert481/tt_um_loom (Apache-2.0):** D-025 (the 512 x 16
      macro recipe and `pdn_cfg.tcl`), D-028 (the sign-off corner, from its
-     `docs/tt_cmos5l_facts.md`), D-040 (the recipe), D-055 ("after
+     `docs/tt_cmos5l_facts.md`), D-040 (the recipe), D-061 ("after
      tt_um_loom"); the head of `docs/AREA.md` (the block dimensions from its
      research notes); `macro/RM_IHPSG13_1P_256x16_c2_bm_bist/README.md`;
      `src/config.json`'s source note; `src/pdn_cfg.tcl`'s header.
    - **AKLN0401/Nuntius (Apache-2.0):** D-051 (the 5.0 ns margins and
-     timing-driven placement; credited), D-055 (the IR-drop setting) and
-     the `t84-pdn` branch note; AREA's run row 48846928408 and its
+     timing-driven placement; credited), D-055 (the IR-drop setting and the
+     `t84-pdn` branch note); AREA's run row 48846928408 and its
      `t84-margin` lines; FACTS S28, S31 (technical sources) and T21;
      `src/config.json`'s `t84-margin` note.
    Left as written in `src/` (frozen) and `macro/` (gds input): "sibling"
