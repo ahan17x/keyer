@@ -29,10 +29,14 @@ loaded by the current tree, do not give:
    fixture's TileHost instead updates each half as its byte lands, a model
    choice it documents (Q26 (c)) that keyer-s0's RTL does not make.
    `TileHost256` is that TileHost with these three writes as Q17 says.
-3. **0.12.2's read rules and START fetch** (D-097): `TileHost256` also
-   takes `keyersim_n.TileReads` (10.4: the read byte index saturates at
-   255; an IMEM_DATA word is read once), and `Tile256` wraps the fixture's
-   step() for section 9's START fetch (its docstring).
+3. **0.12.2's and 0.12.3's read rules and START fetch** (D-097, D-098):
+   `TileHost256` also takes `keyersim_n.TileReads` (10.4: the read byte
+   index saturates at 255; an IMEM_DATA word is read once; its address
+   advances at a high byte's e + 3 only while both threads are stopped,
+   replacing the fixture's advance at e + 4), and `Tile256` wraps the
+   fixture's step() for section 9's START fetch (its docstring). 0.12.3's
+   S6, S7 and S8 (group byte bit 3, START after an engine used the fetch,
+   ARM with cap_len 0) the fixture already does.
 4. **IRQEN registered at the end of e + 3** (SEMANTICS 0.12.1 10.2, 10.3,
    DECISIONS D-096, BUGS 132: both tile kinds do it). The fixture's
    TileHost lands it at e + 4, like every other write. `TileHost256` takes

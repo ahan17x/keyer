@@ -362,46 +362,58 @@ class IrqenAtByteEnd:
 
 
 class TileReads:
-    """Two read rules both tile kinds share (SEMANTICS 0.12.2 10.4, DECISIONS
-    D-097) that keyer-s0's TileHost in the tools/legacy/ fixture does not
-    have. A mixin, before an SpiPort subclass in the bases, for the reason
-    IrqenAtByteEnd is one: the same lines serve TileHost and
-    keyersim_s0.TileHost256.
+    """Two read rules both tile kinds share (SEMANTICS 0.12.2 and 0.12.3
+    10.4, DECISIONS D-097, D-098) that keyer-s0's TileHost in the
+    tools/legacy/ fixture does not have. A mixin, before an SpiPort subclass
+    in the bases, for the reason IrqenAtByteEnd is one: the same lines serve
+    TileHost and keyersim_s0.TileHost256.
 
     - **The read byte index saturates at 255** (BUGS 135): from data byte
       255 on, every byte is the one the register gives for index 255,
       sampled as 10.2 says. IMEM_DATA and OUTBOX0 / OUTBOX1 advance on
       their own and keep the true index.
     - **An IMEM_DATA word is read once** (BUGS 138), at e + 4 of the command
-      byte (the first word, at the address) or of the previous word's high
-      byte, and both its bytes are shifted out from that read. In e + 4 of
-      a high byte the address advances at the end of the cycle (as before:
-      "by one per word read"), so that read is of address + 1, the word
-      the next two bytes return; the address after a read of n words is
-      the start + n (the word read at the last high byte is not returned
-      and does not move the address again). Model choice where 10.4 is
-      not explicit: spec-questions Q50. The read uses the memory port in
-      that cycle (10.5) only if both threads are stopped during it, as
-      10.5 says the host generates requests only then; while a thread
-      runs the bytes are unspecified (D-038) and the model returns the
-      word read without taking the port."""
+      byte (the first word) or of the previous word's high byte, and both
+      its bytes are shifted out from that read (10.4, D-097).
+    - **When the IMEM_DATA address advances** (10.4 as 0.12.3 states it,
+      D-098, settling spec-questions Q50): a byte completes in e + 3 (10.2).
+      If both threads are stopped during the e + 3 of a high byte, the
+      address advances at the end of that cycle and the word at the
+      advanced address is read at e + 4; if a thread runs during it, the
+      address does not advance and no read is made. The command byte's
+      read likewise is made at its e + 4 only if both threads are stopped
+      during its e + 3 (no advance there). A read made uses the memory port
+      in its cycle (10.5; both threads are still stopped then: nothing can
+      start a thread at the end of e + 3 inside a transaction). Without a
+      read the word shifted out is the last one read: the bytes are
+      unspecified then (10.4, D-038), and this is only the model's pick.
+      So n words read with the threads stopped leave the address at
+      start + n; the word read at the last high byte is never shifted out
+      and does not move it again."""
 
     def reset(self):
         super().reset()
         self.word_q = 0
+        self._imem_adv = False
 
     def act(self, c):
         before = self.nbyte
         super().act(c)
-        if before < 0 and self.nbyte == 0 and self.cmd == R_IMEM_DATA:   # an IMEM_DATA read's command byte
-            self.sched.append((c + 2, "r", R_IMEM_DATA, None, 0))
-        for _, kind, reg, k, _b in self._due:
-            if kind == "r" and reg == R_IMEM_DATA and (k is None or k % 2 == 1):
-                m = self.tile
-                addr = self.addr if k is None else (self.addr + 1) % m.mem_words
+        if self.nbyte != before and self.cmd == R_IMEM_DATA:
+            # an IMEM_DATA read's command byte (before = -1) or a high byte
+            # (data byte `before`, odd) was acted on in c = e + 2: it is
+            # complete in c + 1 = e + 3 (10.2)
+            if before < 0 or before % 2 == 1:
+                self.sched.append((c + 1, "imem_e3", R_IMEM_DATA, before < 0, 0))
+        m = self.tile
+        for _, kind, reg, first, _b in self._due:
+            if kind == "imem_e3":                              # e + 3
                 if not m.threads[0].running and not m.threads[1].running:
-                    m.host_port_busy = True
-                self.word_q = m.imem[addr] & 0xFFFF
+                    self._imem_adv = not first                 # a high byte: the address advances at the end of e + 3
+                    self.sched.append((c + 1, "imem_rd", R_IMEM_DATA, None, 0))
+            elif kind == "imem_rd":                            # e + 4: the read, at the address as it stands now
+                m.host_port_busy = True
+                self.word_q = m.imem[self.addr % m.mem_words] & 0xFFFF
 
     def read_byte(self, reg, k):
         if reg == R_IMEM_DATA:
@@ -411,7 +423,13 @@ class TileReads:
         return super().read_byte(reg, k)
 
     def read_done(self, reg, k):
-        if k is not None:
+        """End of the cycle. IMEM_DATA's data-byte events (e + 4) do
+        nothing here: the base classes' advance at e + 4 is replaced by the
+        one at the end of e + 3 (above)."""
+        if self._imem_adv:
+            self._imem_adv = False
+            self.addr = (self.addr + 1) % self.tile.mem_words
+        if reg != R_IMEM_DATA:
             super().read_done(reg, k)
 
 

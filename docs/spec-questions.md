@@ -1145,3 +1145,15 @@ the port (making the next fetch invalid, 2.1) only when both threads are
 stopped during that cycle. Before 0.12.2 the model took the port at every
 low byte's sample, running threads or not. A read while a thread runs
 returns unspecified bytes (D-038), so only the fetch is observable.
+
+**Settled** by SEMANTICS 0.12.3 (D-098): the address advances at the end of
+each high byte's e + 3, and only if both threads are stopped during that
+cycle; the read at e + 4 is of the address as it then stands. The model
+follows it (`keyersim_n.TileReads`, both tile kinds): same bytes and final
+address as the choice above with the threads stopped; with a thread
+running during a high byte's e + 3 the address no longer advances and no
+read is made (the choice above advanced it at every high byte). The
+command byte's read likewise needs both threads stopped at its e + 3.
+Tests: `test_q50_imem_data_read_while_a_thread_runs`,
+`test_q50_imem_data_advance_needs_threads_stopped_at_e_plus_3` (512 and
+256 words; both fail on bca1184's model).

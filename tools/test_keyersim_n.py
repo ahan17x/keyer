@@ -663,6 +663,236 @@ def test_h3_pc_write_landing_in_the_start_cycle(mem512, words, ver):
     assert (t1.uo_out >> 2) & 3 == 0b01 and t1.threads[1].pc == 10
 
 
+# ---------------------------------------------------------------- SEMANTICS 0.12.3 (D-098), both tile kinds
+
+CTRL_REG, IRQEN_REG, CR_CTRL_REG, CAP_BUF_REG, REP_CFG_REG = 0x00, 0x0C, 0x11, 0x13, 0x14
+
+
+def _during(spi, m, k=1):
+    """Record, before every step, the state during that cycle: tile k's
+    cap_armed, cap_done and the chip's uo[1] (the IRQ, section 11)."""
+    rec = {}
+
+    def on(mm):
+        cr = mm.tiles[k].cr
+        rec[mm.cycle] = (cr.cap_armed, cr.cap_done, mm.pads()[0] >> 1 & 1)
+    spi.on_cycle = on
+    return rec
+
+
+@pytest.mark.parametrize("mem512, words, ver", KINDS)
+def test_s6_group_byte_bit_3_reads_0(mem512, words, ver):
+    # 10.4 (0.12.3): CAP_CFG and REP_CFG read back "the bytes last written,
+    # except bit 3 of the group byte (CAP_CFG byte 0, REP_CFG byte 0), which
+    # is not stored and reads 0". CAP_CFG byte 1 keeps all 8 bits.
+    m, spi = _tile1(mem512, words)
+    spi.write(CAP_CFG_REG, [0xFF, 0xFF])
+    spi.write(REP_CFG_REG, [0xFF])
+    assert spi.read(CAP_CFG_REG, 2) == [0xF7, 0xFF]
+    assert spi.read(REP_CFG_REG, 1) == [0xF7]
+    # control: the other bits are stored (bit 3 0 written, every other bit varies)
+    spi.write(CAP_CFG_REG, [0x05, 0x3C])
+    spi.write(REP_CFG_REG, [0xA2])
+    assert spi.read(CAP_CFG_REG, 2) == [0x05, 0x3C]
+    assert spi.read(REP_CFG_REG, 1) == [0xA2]
+    spi.write(CAP_CFG_REG, [0x08, 0x08])                # bit 3 alone: group byte 0, byte 1 keeps it
+    spi.write(REP_CFG_REG, [0x08])
+    assert spi.read(CAP_CFG_REG, 2) == [0x00, 0x08]
+    assert spi.read(REP_CFG_REG, 1) == [0x00]
+
+
+S7_PROG = """
+        ldi   r1, {arm}
+        delay 40
+        capc  r1        ; ARM (r1 = 1) or nothing (r1 = 0)
+        start           ; thread 1
+        halt
+    .org 8
+        nop
+        halt
+"""
+
+
+def _s7_run(mem512, words, arm):
+    """Tile 1, threads stopped, capture group 0 with trigger mask 0 and
+    cap_len 4 at base 0x40. Thread 0 runs CAPC r1; START; HALT. Returns
+    the START cycle S, the first cycle thread 1 executes, and cap_w after
+    each cycle."""
+    m, spi = _tile1(mem512, words)
+    t = m.tiles[1]
+    prog, _ = asm(S7_PROG.format(arm=arm))
+    t.load(prog[:words])
+    spi.write(CAP_CFG_REG, [0x00, 0x00])
+    spi.write(CAP_BUF_REG, [0x40, 4, 0])
+    spi.write(PC1_REG, [8])
+    log = []
+    step = t.step
+
+    def logged():
+        c, tid, pc = t.cycle, t.cycle & 1, t.threads[t.cycle & 1].pc
+        r = step()
+        log.append((c, tid, pc, t.executed, t.cr.cap_w))
+        return r
+    t.step = logged
+    spi.write(CTRL_REG, [0x01])
+    spi.steps(300)
+    s = [c for c, tid, pc, ex, _ in log if tid == 0 and ex and pc == 3]      # START at word 3
+    f = [c for c, tid, pc, ex, _ in log if tid == 1 and ex]
+    assert len(s) == 1 and f
+    cap_w = {c: w for c, _, _, _, w in log}
+    return s[0], f[0], cap_w, t
+
+
+@pytest.mark.parametrize("mem512, words, ver", KINDS)
+def test_s7_start_after_an_engine_used_the_fetch(mem512, words, ver):
+    # Section 9 (0.12.3) with 2.1: START's other thread "executes from
+    # PC[other] at its next slot (the very next cycle; if an engine used the
+    # START cycle's fetch, its slot after that, two cycles later, 2.1)".
+    # Thread 0 commits CAPC (ARM) at slot S - 2: ARM lands at its end (14.2);
+    # S - 1 triggers (trigger mask 0, 14.3) and queues the entry {0, s}; S is
+    # free (14.1: thread 1, the owner of S + 1, is not running during S) and
+    # the capture writes the entry then, so the fetch for S + 1 is invalid.
+    s, f, cap_w, t = _s7_run(mem512, words, 1)
+    assert cap_w[s - 1] == 0 and cap_w[s] == 1              # the engine wrote memory in S
+    assert f == s + 3                                       # two cycles later than S + 1
+    assert t.threads[1].halted and t.threads[1].pc == 10    # NOP, HALT ran
+    # control: no capture, the very next cycle
+    s0, f0, cap_w0, t0 = _s7_run(mem512, words, 0)
+    assert s0 == s and cap_w0[s0] == 0
+    assert f0 == s0 + 1
+    assert t0.threads[1].halted and t0.threads[1].pc == 10
+
+
+@pytest.mark.parametrize("mem512, words, ver", KINDS)
+def test_s8_arm_with_cap_len_0(mem512, words, ver):
+    # 14.2 (0.12.3): at the end of the ARM cycle, "with cap_len = 0:
+    # cap_armed <= 0 and cap_done <= 1"; 14.4: "ARM clears it, except an ARM
+    # with cap_len = 0, after which it is 1". ARM from a CR_CTRL write lands
+    # at the end of e + 4 (10.2); IRQ bit 6 is cap_done (14.8, 11), so uo[1]
+    # is 1 from e + 5 with IRQEN = 0x40.
+    m, spi = _tile1(mem512, words)
+    spi.write(IRQEN_REG, [0x40])
+    spi.write(CAP_CFG_REG, [0x00, 0x00])                # group 0, trigger mask 0
+    spi.write(CAP_BUF_REG, [0x40, 0, 0])                # cap_len 0
+    rec = _during(spi, m)
+    spi.write(CR_CTRL_REG, [0x01])                      # ARM
+    e = spi.rise8[1]
+    assert rec[e + 4] == (0, 0, 0)                      # never armed before: done 0, IRQ 0
+    assert rec[e + 5] == (0, 1, 1)                      # done at once
+    assert all(rec[c] == (0, 1, 1) for c in rec if c >= e + 5)
+    assert spi.read(CR_CTRL_REG, 1) == [0x04]           # 14.8: done, not active
+    # control: ARM with cap_len 1 clears cap_done; the capture records one
+    # entry (trigger at e + 5, written at e + 6, the port free) and is done
+    # again at the end of e + 6
+    spi.write(CAP_BUF_REG, [0x40, 1, 0])
+    rec = _during(spi, m)
+    spi.write(CR_CTRL_REG, [0x01])
+    e = spi.rise8[1]
+    assert rec[e + 4] == (0, 1, 1)
+    assert rec[e + 5] == (1, 0, 0) and rec[e + 6] == (0, 0, 0) and rec[e + 7] == (0, 1, 1)
+    # after that finished capture, an ARM with cap_len 0 does not clear
+    # cap_done: the IRQ stays 1 in every cycle
+    spi.write(CAP_BUF_REG, [0x40, 0, 0])
+    rec = _during(spi, m)
+    spi.write(CR_CTRL_REG, [0x01])
+    e = spi.rise8[1]
+    assert e + 6 in rec and all(rec[c] == (0, 1, 1) for c in rec)
+    assert spi.read(CR_CTRL_REG, 1) == [0x04]
+    spi.on_cycle = None
+
+
+Q50_SPIN = """
+    top: jmp top
+"""
+Q50_HALT = """
+        delay 250
+        halt
+"""
+Q50_WORDS = {0x10: 0x1234, 0x11: 0x5678, 0x12: 0x9ABC, 0x13: 0xDEF0}
+
+
+def _q50_setup(mem512, words, prog):
+    m, spi = _tile1(mem512, words)
+    t = m.tiles[1]
+    if prog is not None:
+        p, _ = asm(prog)
+        t.load(p[:words])
+    for a, w in Q50_WORDS.items():
+        t.imem[a] = w
+    spi.write(IMEM_ADDR_REG, [0x10])
+    return m, spi, t
+
+
+@pytest.mark.parametrize("mem512, words, ver", KINDS)
+def test_q50_imem_data_read_while_a_thread_runs(mem512, words, ver):
+    # 10.4 (0.12.3): "a high byte that completes while a thread runs neither
+    # advances the address nor starts a read". Thread 0 spins through two
+    # words read (bytes unspecified, D-038); stopped afterwards, IMEM_ADDR
+    # still reads the start address.
+    m, spi, t = _q50_setup(mem512, words, Q50_SPIN)
+    spi.write(CTRL_REG, [0x01])
+    assert t.threads[0].running
+    spi.read(IMEM_DATA_REG, 4)
+    spi.write(CTRL_REG, [0x00])
+    assert not t.threads[0].running
+    assert spi.read(IMEM_ADDR_REG, 2) == [0x10, 0x00]
+    # control: the same read with both threads stopped returns the words and
+    # leaves start + 2 (10.4: "after n words read with the threads stopped
+    # the address is start + n")
+    m, spi, t = _q50_setup(mem512, words, None)
+    assert spi.read(IMEM_DATA_REG, 4) == [0x34, 0x12, 0x78, 0x56]
+    assert spi.read(IMEM_ADDR_REG, 2) == [0x12, 0x00]
+
+
+def _q50_halt_run(mem512, words, d):
+    """Thread 0 runs DELAY 250; HALT: H is the HALT cycle, the last cycle it
+    runs. d = None: find H. Otherwise read two IMEM_DATA words timed so
+    that data byte 1 (word 0's high byte) completes in H + d (its e + 3,
+    10.2), then return (bytes, IMEM_ADDR's two bytes)."""
+    m, spi, t = _q50_setup(mem512, words, Q50_HALT)
+    run = {}
+    spi.on_cycle = lambda mm: run.__setitem__(mm.cycle, bool(mm.tiles[1].threads[0].running))
+    spi.write(CTRL_REG, [0x01])
+    if d is None:
+        spi.steps(700)
+        h = max(c for c in run if run[c])
+        assert not run[h + 1] and t.threads[0].halted
+        return h
+    probe = Spi(KeyerN(1))
+    c0 = probe.m.cycle
+    probe.read(IMEM_DATA_REG, 4)
+    e1 = probe.rise8[2] - c0                            # e of data byte 1, from CS_n low
+    h = _q50_halt_run.h[(mem512, words)]
+    spi.step_to(h + d - 3 - e1)
+    got = spi.read(IMEM_DATA_REG, 4)
+    assert spi.rise8[2] + 3 == h + d
+    assert run[h] and not run[h + 1]
+    spi.on_cycle = None
+    return got, spi.read(IMEM_ADDR_REG, 2)
+
+
+_q50_halt_run.h = {}
+
+
+@pytest.mark.parametrize("mem512, words, ver", KINDS)
+def test_q50_imem_data_advance_needs_threads_stopped_at_e_plus_3(mem512, words, ver):
+    # 10.4 (0.12.3): the address advances "at the end of the cycle each high
+    # byte completes (e + 3), if both threads are stopped during that
+    # cycle, so the word read at that byte's e + 4 is the one at the
+    # advanced address". Thread 0 halts at the end of H. Word 0's bytes are
+    # unspecified (the command byte completed while it ran) and not checked.
+    _q50_halt_run.h[(mem512, words)] = _q50_halt_run(mem512, words, None)
+    # byte 1 completes in H + 1, both threads stopped: advance to 0x11, read
+    # 0x11 at e + 4 (bytes 2, 3); byte 3 then advances to 0x12
+    got, addr = _q50_halt_run(mem512, words, 1)
+    assert got[2:] == [0x78, 0x56]
+    assert addr == [0x12, 0x00]
+    # byte 1 completes in H, thread 0 running during it (stopped from H + 1,
+    # e + 4): no advance and no read; byte 3, stopped, advances to 0x11
+    got, addr = _q50_halt_run(mem512, words, 0)
+    assert addr == [0x11, 0x00]
+
+
 # ---------------------------------------------------------------- MCID and MISO (16.2, 10.1)
 
 @pytest.mark.parametrize("n", [1, 2, 5, 8])
