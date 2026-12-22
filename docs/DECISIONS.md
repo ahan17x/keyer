@@ -2732,3 +2732,172 @@ D-094 stands except where this changes it.
    move.
 
 Rejected: none offered; these are Ahan's decisions.
+
+## D-096 2026-12-21 Claude, under D-095 2: QA's H1, S1 and S2 settled in the spec (SEMANTICS 0.12.1)
+
+QA's list ("Bugs for the hardware session", `origin/qa` docs/QA.md,
+read 2026-12-21 21:45 UTC) has three items, all before the 12-25 cutoff:
+
+1. **H1 (low): IRQEN takes effect one cycle before 10.2 says.** Both tile
+   kinds register `irq_en` at the end of e + 3; 10.2 puts every write's
+   effect at the end of e + 4. The 256-word tile must stay keyer-s0's tile
+   exactly (section 19, D-085) and keyer-s0 is hardened with this line, so
+   the spec moves, not the RTL: 10.2 and 10.3 say IRQEN is registered at
+   the end of e + 3. The golden model's host (`TileHost`, and the 0.6.1
+   fixture's) moves with it. A host sees the difference only as `uo[1]`
+   rising one cycle earlier after an IRQEN write.
+2. **S1 (spec): the byte an empty outbox read returns.** Section 8 said
+   "the stale head", unspecified only before the first push; the RTL
+   returns the FIFO slot at the read pointer, the model the last byte
+   popped. Settled as unspecified always, extending D-091 2 (Ahan chose
+   "unspecified" and no reset then): no shipped firmware or host tool
+   reads past LEVELS, and defining it would tie the spec to one FIFO
+   implementation for no use.
+3. **S2 (spec): 16.4's condition.** "Never addresses 0x70 to 0x73" missed
+   PASS (0x74) and LOOP (0x75) added in 0.8; now 0x70 to 0x75, with a
+   pointer to 18.4's exact condition. Section 1's `IMEM[a]` range says
+   0..511 (0..255 in the 256-word tile).
+
+No `src/` change, so no hardening run. Rejected: moving the RTL to e + 4
+for H1 (it would break the 256-word tile's identity with keyer-s0 and need
+a new hardening run for no user-visible gain); defining S1 as the RTL's
+read-pointer slot (the model would have to copy an implementation detail
+of `keyer_fifo.v`, and the byte has no use).
+
+## D-097 2026-12-21 Claude, under D-095 2 and D-071 (unattended: default taken, put to Ahan): QA's H2, H3, S3, S4, S5 settled in the spec (SEMANTICS 0.12.2)
+
+QA's list as of `origin/qa` dff9348 (2026-12-21 22:13 UTC), before the
+12-25 cutoff. In every item the two tile kinds behave the same, and the
+256-word tile must stay keyer-s0's tile exactly (section 19, D-085), so
+the spec states what the chip does and the model follows:
+
+1. **H2 (low):** a read's byte index saturates at 255 (both hosts'
+   `byte_idx`), where 10.4 said the pattern repeats for ever. 10.4 says so.
+2. **H3 (medium):** a host PC write that lands in the cycle the other
+   thread commits `START` gives one slot that evaluates the old PC's word
+   with the written PC (the word for that slot is fetched during the START
+   cycle, 2.1). Section 9 and 10.3 state it, and that a host should write a
+   thread's PC only while no running thread can START it. **Put to Ahan
+   (Questions 5)** with this default. The alternative, QA's one-mux RTL
+   fix in tile 0 only, would need a new hardening run before the freeze, a
+   new lineage constraint (section 17: tile 0 would differ from 0.6.1 in
+   that race) and would make tile 0 behave unlike tiles 1 and 2; no
+   shipped host tool or firmware writes a PC while another thread can
+   START its thread.
+3. **S3 (spec):** an unselected tile reads pin 10 (CS_n) as `cs_k` = 1;
+   16.1's second bullet said "the actual pad level" of pins 8-15.
+4. **S4 (spec):** an IMEM_DATA word is read once, at e + 4 of the command
+   byte or of the previous word's high byte, both bytes from that read;
+   10.2's per-byte sampling does not apply. (The chip never returns a torn
+   word.)
+5. **S5 (spec):** CAP_CFG is written when byte 1 completes; a write that
+   ends after byte 0 changes nothing (as 0.6.1 does, which section 17
+   relies on).
+
+No `src/` change. The golden model moves for H2, H3 and S4 (golden-model
+subagent, qafix-model), and QA's replays and red-team tests are the
+regression checks. Rejected: RTL changes for any of the five (each would
+break the 256-word tile's identity with keyer-s0 or need a new hardening
+run for behaviour no documented use reaches).
+
+## D-098 2026-12-22 Claude, under D-095 2 and D-071: QA's S6, S7, S8 and the golden model's Q49, Q50 settled in the spec (SEMANTICS 0.12.3)
+
+QA's list as of `origin/qa` 1f605b6 (2026-12-21), before the 12-25 cutoff,
+and the two questions the golden-model subagent raised while following
+0.12.1 and 0.12.2 (`docs/spec-questions.md` Q49, Q50). Each is a place
+where the spec was silent or contradicted itself and both tile kinds
+already do one thing, so, as in D-096 and D-097, the spec states it:
+
+1. **S6 (spec):** bit 3 of the CAP_CFG and REP_CFG group bytes is not
+   stored and reads 0 (10.4). BUGS 146.
+2. **S7 (spec):** section 9's "the very next cycle" after `START`, and
+   16.2's synchronised start, now point at 2.1: when an engine used the
+   START cycle's fetch, the started thread first executes two cycles later.
+   BUGS 147.
+3. **S8 (spec):** an ARM with `cap_len = 0` gives `cap_armed` 0 and
+   `cap_done` 1 at the end of its cycle (14.2, 14.4 already said "done at
+   once"); after a finished capture it does not clear `cap_done`. BUGS 148.
+4. **Q49:** section 19 said the 256-word tile follows sections 1 to 15 "as
+   they read at" keyer-s0, whose 10.2 put an IRQEN write at e + 4; 0.12.1
+   to 0.12.3 state what both tile kinds do. Section 19 now says those
+   statements hold for that tile too (they describe keyer-s0's tile as
+   built), and its read-pattern bullet names period 4 and the saturation.
+5. **Q50:** an IMEM_DATA read advances the address when each high byte
+   completes (e + 3) if both threads are stopped in that cycle; the word
+   read at that byte's e + 4 is the one at the advanced address; after n
+   words the address is start + n. Taken from the RTL (`keyer_host.v`,
+   `keyer_s0_host.v`: `imem_allowed` is both threads stopped). The model's
+   choice (Q50: advance at e + 4, read of address + 1) gives the same
+   bytes and address; the golden model is to check its condition for a
+   thread running in that cycle against the new text.
+
+No `src/` change. The model already agrees on S6 (QA: no divergence) and
+is checked on S7, S8 and Q50 by the golden-model subagent; QA's red-team
+tests 7 and 9 are the regression checks. Rejected: RTL changes (each would
+break the 256-word tile's identity with keyer-s0, D-085, for behaviour no
+shipped host tool or firmware reaches).
+
+## D-099 2026-12-22 Claude, under D-071: the IMEM_DATA write condition is tested at e + 3 (spec question Q51)
+
+10.3 wrote an IMEM_DATA pair "if both threads were stopped when the pair
+completed"; 10.2 says a byte completes in e + 3, and the model had tested
+the threads at e + 4 (Q26 (a)). Both hosts in the RTL (`keyer_host.v`,
+`keyer_s0_host.v`) raise the write in the cycle the high byte completes,
+gated by `imem_allowed` (both threads stopped) in that cycle, the same rule
+as D-098 5 for reads. 10.3 now says e + 3, and the model follows
+(qafix-model 2bc1dc9, BUGS 150). Rejected: e + 4 in the spec (an RTL
+change in the 256-word tile, which must stay keyer-s0's, D-085). The two
+differ only when a thread stops at the end of e + 3 of the high byte.
+
+## D-100 2026-12-22 Ahan: H3 fixed in the RTL; the other QA answers accepted; a rule for later findings; order to the freeze; docs truth pass
+
+1. **H3 (a host PC write racing START) is fixed in the RTL**, not the
+   spec: the chip runs one instruction at the old PC and skips the one at
+   the new PC, which a user would call wrong. D-097 2's default is
+   reversed.
+   - SEMANTICS: a started thread executes from its PC as written,
+     including a host write that lands in the START cycle; the 0.12.x
+     text describing the race goes. The model returns to that rule.
+   - RTL: the smallest change that makes the rule true, in
+     `keyer_core.v` and in the keyer-s0 copy, so all three tiles behave
+     the same. **This amends D-085:** tiles 1 and 2 are keyer-s0's tile
+     plus this one fix, and the equivalence proof against tag `keyer-s0`
+     takes one stated assumption: no host PC write lands in the cycle the
+     other thread commits START on that thread.
+   - The usual rules: model and RTL apart, lockstep, formal, lineage with
+     the constraint stated, mutation on the changed modules (the s0 core
+     included, no longer byte-identical), one evidence gds, magic,
+     pdn_check, gl_test; its own tag. QA's `h3_pc_start_race.json` and red
+     team 5's test pass against the restored text.
+2. **The other ten** (H1, H2, S1 to S8): the spec answers (D-096 to D-099)
+   are accepted. H2a (the index saturates at 254) and S9 (further write
+   bytes ignored) are fixed in the spec (0.12.4) and H2a in the model.
+3. **Rule for later QA findings:** change the RTL when the chip does
+   something a user of the documented chip would call wrong; change the
+   spec when it was silent, contradicted itself, or the difference cannot
+   be seen by firmware or a host. Each resolution says which and why.
+4. **Order:** (a) merge keyer-s4 when its check and mutation are green,
+   then qafix and dayone; (b) start 3a's one evidence gds right after and
+   build the H3 fix meanwhile; (c) the H3 fix goes on top of master as it
+   then is (keyer-s4, or keyer-s4 plus 3a); it is the last RTL change and
+   its evidence gds is the freeze candidate; (d) 3a is merged by
+   2026-12-25 or dropped, and H3 has priority over it for runners and
+   attention; (e) freeze 2026-12-27; if H3 has not passed by then the
+   freeze moves a day at a time, to 12-29 at the latest, stated at the top
+   of Status.
+5. **Docs truth pass** (second subagent): README.md, docs/info.md (the
+   Tiny Tapeout datasheet, rewritten for today's chip), docs/VERIFICATION.md
+   and docs/SUBMISSION.md brought in line with the chip as it is, every
+   number from a reproducer in QA's docs/NUMBERS.md; VERIFICATION gains a
+   table "QA findings and how each was resolved" (H1 to H3, H2a, S1 to
+   S9), with QA's wording notes. Docs branch, no `src/` change.
+6. The repo-move milestone list goes under Questions for Ahan now (docs
+   only), for approval before 12-27.
+7. **Runners:** this session's evidence runs (gds, mutation, check on a
+   merge candidate) first, then the firmware session's CI, then QA's farm;
+   cancel `qa_*` runs that ours queue behind. `[skip ci]` on docs-only
+   pushes.
+8. No new features from here. Die art is dropped on 12-23 if no image has
+   arrived.
+
+Rejected (by Ahan): H3 as a spec statement (D-097 2's default).

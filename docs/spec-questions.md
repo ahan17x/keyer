@@ -1082,3 +1082,105 @@ no model change: `keyersim_n.TileHost` returns 0 for a read of an empty
 outbox that was never popped (`last_pop` is reset with the host
 interface), one of the values "unspecified" allows; the `Machine` API's
 `host_outbox_pop` returns `None` for an empty outbox and has no stale head.
+
+## 2026-12-21 (golden model, SEMANTICS 0.12.1, D-096)
+
+### Q49. Section 19's "as they read at that tag" and the IRQEN exception
+
+10.3 (0.12.1) says IRQEN is registered at the end of e + 3 and that "both
+tile kinds do this (section 19)". Section 19's bullet for the 256-word
+tile says "Sections 1 to 15 apply as they read at that tag", and at
+`keyer-s0` 10.2 put every write, IRQEN included, at the end of e + 4
+(`git show keyer-s0:docs/SEMANTICS.md`, lines 393-394, 413). The same
+bullet also says the tile's outputs equal keyer-s0's tile's "at every
+pin, in every cycle", which D-096 says the RTL does with e + 3. The two
+sentences of 19 now point different ways at `uo[1]`, one cycle after an
+IRQEN write.
+
+**Chosen in the model:** e + 3 for both kinds (10.3 and D-096 are explicit
+and later; the hardware is one register enable, already built that way).
+`keyersim_n.IrqenAtByteEnd` is a base of both `keyersim_n.TileHost` and
+`keyersim_s0.TileHost256`; the 0.6.1 fixtures in `tools/legacy/` stay
+byte copies, and `tools/test_xbar_v2.py` puts the same mixin in front of
+its fixture's `TileHost` when it uses that chip as the reference of 18.4
+and 18.5. **Proposed wording**, in 19's 256-word bullet list: "- IRQEN is
+registered at the end of e + 3 (10.3, D-096), as keyer-s0's tile always
+did; keyer-s0's 10.2 said e + 4."
+
+`tools/test_lineage.py` and `test_a_256_word_tile_is_keyer_s0_s_tile` in
+`tools/test_keyersim_hybrid.py` still compare against the unpatched
+fixtures; neither sends an IRQEN write today, so they pass, but a future
+IRQEN write in their sequences would show the fixture's old e + 4 as a
+one-cycle difference at `uo[1]`, not a model bug.
+
+## 2026-12-21 (golden model, SEMANTICS 0.12.2, D-097)
+
+### Q50. IMEM_DATA reads: which address the read at a high byte's e + 4 uses
+
+10.4 (0.12.2): "each word is read from memory once, at e + 4 of the
+command byte or of the previous word's high byte, and both its bytes come
+from that read", and "the address advances by one per word read". The
+text does not say when the address register advances, so it leaves open
+(a) whether the read at e + 4 of a high byte is of the address before or
+after the advance, and (b) whether the read made at the last high byte
+(a word that is never shifted out) also advances the address, which a
+later IMEM_ADDR read would show.
+
+**Chosen in the model** (`keyersim_n.TileReads`, both tile kinds): the
+address advances at the end of e + 4 of each high byte, as the model did
+before 0.12.2; the read in that same cycle is of address + 1, the word the
+next two bytes return; the read at the command byte is of the address. So
+a read of n words leaves the address at start + n, and the extra word read
+at the last high byte does not move it. In hardware this is the read port
+addressed by `address + 1` when the high byte's strobe is up, `address`
+otherwise; the alternative (the read itself increments the address) would
+leave start + n + 1. `test_s4_imem_data_word_read_once` checks start + 2
+after two words. **Proposed wording**, in 10.4's IMEM_DATA row: "the
+address advances at the end of e + 4 of each high byte, and the word read
+in that cycle is the one at the advanced address".
+
+Related, and taken from 10.5 as written: the host "generates" a memory
+request "only while both threads are stopped", so the model's read takes
+the port (making the next fetch invalid, 2.1) only when both threads are
+stopped during that cycle. Before 0.12.2 the model took the port at every
+low byte's sample, running threads or not. A read while a thread runs
+returns unspecified bytes (D-038), so only the fetch is observable.
+
+**Settled** by SEMANTICS 0.12.3 (D-098): the address advances at the end of
+each high byte's e + 3, and only if both threads are stopped during that
+cycle; the read at e + 4 is of the address as it then stands. The model
+follows it (`keyersim_n.TileReads`, both tile kinds): same bytes and final
+address as the choice above with the threads stopped; with a thread
+running during a high byte's e + 3 the address no longer advances and no
+read is made (the choice above advanced it at every high byte). The
+command byte's read likewise needs both threads stopped at its e + 3.
+Tests: `test_q50_imem_data_read_while_a_thread_runs`,
+`test_q50_imem_data_advance_needs_threads_stopped_at_e_plus_3` (512 and
+256 words; both fail on bca1184's model).
+
+## 2026-12-21 (golden model, SEMANTICS 0.12.3, D-098)
+
+### Q51. IMEM_DATA writes: the cycle "when the pair completed"
+
+10.3's IMEM_DATA row writes a pair "if both threads were stopped when the
+pair completed", and 10.2 says "The byte is complete in cycle e + 3". The
+model (both tile kinds, spec-questions Q26 (a)) tested the threads during
+e + 4, the cycle the write is asserted. 0.12.3 now states the read side
+explicitly at e + 3 ("if both threads are stopped during that cycle",
+D-098, taken from the RTL's `imem_allowed`), but the write row was not
+touched, so the write condition is left to 10.2's definition. The two
+readings differ only when a thread stops at the end of e + 3 of a high
+byte (its HALT, or the other thread's STOP): e + 3 drops the pair, e + 4
+writes it.
+
+**Chosen in the model** (reading closest to the text, 10.2's "complete in
+cycle e + 3"): the threads' state during e + 3 of the high byte;
+the write is still asserted during e + 4, with the port, and registered
+at its end (`keyersim_n.ImemWriteAtE3`, a base of `TileHost` and
+`TileHost256`). Test:
+`test_q51_imem_data_write_needs_threads_stopped_when_the_pair_completes`
+(512 and 256 words; the boundary case fails on f574de7's model). Not
+compared with the RTL (the lockstep harness does not use `TileHost`).
+**Proposed wording**, 10.3's IMEM_DATA row: "if both threads were stopped
+during the cycle the pair completed (e + 3 of the high byte, 10.2)".
+Whether the RTL does this is for a session that may read `src/`.

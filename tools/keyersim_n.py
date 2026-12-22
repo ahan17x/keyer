@@ -144,7 +144,8 @@ class SpiPort:
     """The pin-level timing every host interface shares (10.1, 10.2):
     SCK, MOSI and CS_n pass two flops, so an edge on the pad in cycle e is
     acted on in cycle e + 2; a written byte's effect is asserted during
-    e + 4 (e = the eighth rising SCK edge of the byte) and lands at its end;
+    e + 4 (e = the eighth rising SCK edge of the byte) and lands at its end
+    (a tile's IRQEN at the end of e + 3 instead: IrqenAtByteEnd, 10.3);
     read byte k is sampled from the state during the cycle that acts on the
     first falling SCK edge after the last rising edge of the previous byte,
     and MISO carries its MSB from the following cycle, shifting one bit per
@@ -336,28 +337,168 @@ class FrontEnd(SpiPort):
             self.loop[k] = byte & M8
 
 
-class TileHost(SpiPort):
+class IrqenAtByteEnd:
+    """The one exception to 10.2's e + 4 (SEMANTICS 0.12.1, DECISIONS D-096,
+    BUGS 132): an IRQEN write is registered at the end of e + 3, the cycle
+    its byte completes, so the IRQ at uo[1] (section 11, combinational from
+    registered state) reflects the new mask from e + 4. Every other tile
+    register, and every front-end register (16.2), keeps e + 4.
+
+    A mixin for a tile's host interface, placed before an SpiPort subclass
+    in the bases: after SpiPort.act(c) has scheduled a byte for c + 2 (c =
+    e + 2, the cycle that acts on the eighth rising edge), an IRQEN write is
+    moved to c + 1, so its write_byte() runs in land() at the end of e + 3.
+    It is a mixin, and not a change to SpiPort, so the same lines serve
+    both tile kinds of section 19: TileHost below and
+    keyersim_s0.TileHost256, whose base is keyer-s0's TileHost in the
+    tools/legacy/ fixture (a copy of the tagged file that stays unedited;
+    its SpiPort schedules writes exactly as this file's does). 10.3 says
+    both tile kinds register IRQEN at e + 3."""
+
+    def act(self, c):
+        super().act(c)
+        self.sched = [(c + 1,) + x[1:] if x[0] == c + 2 and x[1] == "w" and x[2] == R_IRQEN else x
+                      for x in self.sched]
+
+
+class TileReads:
+    """Two read rules both tile kinds share (SEMANTICS 0.12.2 to 0.12.4
+    10.4, DECISIONS D-097, D-098, D-100) that keyer-s0's TileHost in the
+    tools/legacy/ fixture does not have. A mixin, before an SpiPort subclass
+    in the bases, for the reason IrqenAtByteEnd is one: the same lines serve
+    TileHost and keyersim_s0.TileHost256.
+
+    - **The read byte index saturates at 254** (BUGS 135, 152; 10.4 as
+      0.12.4 states it, D-100): from data byte 254 on, every byte is the
+      one the register gives for index 254, sampled as 10.2 says (the
+      interface's count includes the command byte and stops at 255).
+      IMEM_DATA and OUTBOX0 / OUTBOX1 advance on their own and keep the
+      true index.
+    - **An IMEM_DATA word is read once** (BUGS 138), at e + 4 of the command
+      byte (the first word) or of the previous word's high byte, and both
+      its bytes are shifted out from that read (10.4, D-097).
+    - **When the IMEM_DATA address advances** (10.4 as 0.12.3 states it,
+      D-098, settling spec-questions Q50): a byte completes in e + 3 (10.2).
+      If both threads are stopped during the e + 3 of a high byte, the
+      address advances at the end of that cycle and the word at the
+      advanced address is read at e + 4; if a thread runs during it, the
+      address does not advance and no read is made. The command byte's
+      read likewise is made at its e + 4 only if both threads are stopped
+      during its e + 3 (no advance there). A read made uses the memory port
+      in its cycle (10.5; both threads are still stopped then: nothing can
+      start a thread at the end of e + 3 inside a transaction). Without a
+      read the word shifted out is the last one read: the bytes are
+      unspecified then (10.4, D-038), and this is only the model's pick.
+      So n words read with the threads stopped leave the address at
+      start + n; the word read at the last high byte is never shifted out
+      and does not move it again."""
+
+    def reset(self):
+        super().reset()
+        self.word_q = 0
+        self._imem_adv = False
+
+    def act(self, c):
+        before = self.nbyte
+        super().act(c)
+        if self.nbyte != before and self.cmd == R_IMEM_DATA:
+            # an IMEM_DATA read's command byte (before = -1) or a high byte
+            # (data byte `before`, odd) was acted on in c = e + 2: it is
+            # complete in c + 1 = e + 3 (10.2)
+            if before < 0 or before % 2 == 1:
+                self.sched.append((c + 1, "imem_e3", R_IMEM_DATA, before < 0, 0))
+        m = self.tile
+        for _, kind, reg, first, _b in self._due:
+            if kind == "imem_e3":                              # e + 3
+                if not m.threads[0].running and not m.threads[1].running:
+                    self._imem_adv = not first                 # a high byte: the address advances at the end of e + 3
+                    self.sched.append((c + 1, "imem_rd", R_IMEM_DATA, None, 0))
+            elif kind == "imem_rd":                            # e + 4: the read, at the address as it stands now
+                m.host_port_busy = True
+                self.word_q = m.imem[self.addr % m.mem_words] & 0xFFFF
+
+    def read_byte(self, reg, k):
+        if reg == R_IMEM_DATA:
+            return (self.word_q & M8, self.word_q >> 8)[k % 2]
+        if reg not in (R_OUTBOX0, R_OUTBOX1):
+            k = min(k, 254)
+        return super().read_byte(reg, k)
+
+    def read_done(self, reg, k):
+        """End of the cycle. IMEM_DATA's data-byte events (e + 4) do
+        nothing here: the base classes' advance at e + 4 is replaced by the
+        one at the end of e + 3 (above)."""
+        if self._imem_adv:
+            self._imem_adv = False
+            self.addr = (self.addr + 1) % self.tile.mem_words
+        if reg != R_IMEM_DATA:
+            super().read_done(reg, k)
+
+
+class ImemWriteAtE3:
+    """10.3's IMEM_DATA write rule in both tile kinds: "if both threads were
+    stopped when the pair completed", and a byte completes in e + 3 (10.2).
+    So the condition is the threads' state during e + 3 of the high byte;
+    the write is still asserted during e + 4 and registered at its end
+    (10.2), with the port used in e + 4 (10.5). Before this, both tile
+    kinds tested the threads during e + 4 (spec-questions Q26 (a)); they
+    differ only for a thread that stops at the end of e + 3 (HALT, or the
+    other thread's STOP): 10.3 drops that pair. Spec-questions Q51.
+
+    A mixin, before an SpiPort subclass whose pre_write() asks _pair_ok(),
+    as _TileHostBase and the tools/legacy/ fixture's TileHost both do."""
+
+    def reset(self):
+        super().reset()
+        self._pair_stopped = False
+
+    def act(self, c):
+        before = self.nbyte
+        super().act(c)
+        if self.nbyte != before and before >= 0 and before % 2 == 1 and self.cmd == 0x80 | R_IMEM_DATA:
+            self.sched.append((c + 1, "imem_w3", R_IMEM_DATA, None, 0))   # the pair completes in e + 3
+        for _, kind, _reg, _k, _b in self._due:
+            if kind == "imem_w3":
+                th = self.tile.threads
+                self._pair_stopped = not th[0].running and not th[1].running
+
+    def _pair_ok(self):
+        return self._pair_stopped
+
+    def read_done(self, reg, k):
+        if not (reg == R_IMEM_DATA and k is None and not self.is_read):
+            super().read_done(reg, k)
+
+
+class _TileHostBase(SpiPort):
     """A tile's host interface, sections 10.1 to 10.4, for runs without the
     RTL. Effects go through the tile's host_* methods, which already define
-    when they land and what they observe (keyersim docstring).
+    when they land and what they observe (keyersim docstring). Writes land
+    at the end of e + 4 (10.2), except IRQEN at the end of e + 3
+    (IrqenAtByteEnd, 10.3). Reads index bytes as 10.4 says, saturating at
+    254 (D-100), and read each IMEM_DATA word once (TileReads, 10.4).
+    CAP_CFG is written as a whole when byte 1 lands (10.3, D-097, BUGS
+    139; Q17).
 
     Where section 10 leaves the cycle open, this model chooses (the lockstep
     harness does not use this class, so none of it is compared with the
     RTL):
     - IMEM_DATA write: the pair is written if both threads are stopped
-      during the cycle the write is asserted (e + 4 of the high byte), and
-      the port is busy in that cycle (10.5).
-    - IMEM_DATA read: the word is read, and the port is busy, in the cycle
-      that samples its low byte; the address advances at the end of e + 4
-      of the high byte, like an outbox pop.
-    - CAP_CFG: each data byte updates its half of the 16-bit value as it
-      lands. CAP_BUF, REP_BUF, PC0/PC1 and IMEM_ADDR: each data byte acts
+      during e + 3 of the high byte, the cycle the pair completes (10.2,
+      10.3; ImemWriteAtE3, spec-questions Q51), and the port is busy in
+      e + 4, the cycle the write is asserted (10.5).
+    - IMEM_DATA read: TileReads (which word each read fetches).
+    - CAP_BUF, REP_BUF, PC0/PC1 and IMEM_ADDR: each data byte acts
       as it lands, as the byte rules of 10.3 say (byte 0 also clears bit 8,
       a later byte sets it).
-    - OUTBOX read of an empty outbox returns the last byte popped.
+    - OUTBOX read of an empty outbox returns the last byte popped (0 if
+      none since reset). Sections 8 and 10.4 leave the byte unspecified,
+      always (DECISIONS D-091 2, D-096); this is only the model's pick, and
+      no test may compare it with the RTL.
     - Reading past the listed bytes repeats the listed pattern (10.4: the
-      byte index modulo the pattern's period; 4 for CAP_BUF, REP_BUF and
-      CR_COUNT, whose fourth byte is 0)."""
+      byte index, saturated at 254 by TileReads, modulo the pattern's
+      period; 4 for CAP_BUF, REP_BUF and CR_COUNT, whose fourth byte is
+      0)."""
 
     def __init__(self, tile):
         self.tile = tile
@@ -367,12 +508,13 @@ class TileHost(SpiPort):
         SpiPort.reset(self)
         self.addr = 0
         self.lo = 0
-        self.rd_word = 0
         self.last_pop = [0, 0]
         self._we = False
+        self.cfg_lo = 0
 
     def start(self):
         self.lo = 0
+        self.cfg_lo = 0
 
     def read_byte(self, reg, k):
         m = self.tile
@@ -387,12 +529,6 @@ class TileHost(SpiPort):
             return (pc & M8, (pc >> 8) & 1)[k % 2]
         if reg == R_IMEM_ADDR:
             return (self.addr & M8, (self.addr >> 8) & 1)[k % 2]
-        if reg == R_IMEM_DATA:
-            if k % 2 == 0:
-                self.rd_word = m.imem[self.addr] & 0xFFFF
-                m.host_port_busy = True
-                return self.rd_word & M8
-            return self.rd_word >> 8
         if reg in (R_OUTBOX0, R_OUTBOX1):
             t = th[(reg - R_OUTBOX0) // 2]
             return t.outbox[0] if t.outbox else self.last_pop[t.tid]
@@ -436,7 +572,6 @@ class TileHost(SpiPort):
 
     def write_byte(self, reg, k, b):
         m = self.tile
-        cr = m.cr
         if reg == R_CTRL and k == 0:
             for t in (0, 1):
                 m.host_run(t, bool(b >> t & 1))
@@ -465,10 +600,10 @@ class TileHost(SpiPort):
             m.host_fifo_clear(b)
         elif reg == R_CR_CTRL and k == 0:
             m.host_cr_ctrl(b)
-        elif reg == R_CAP_CFG and k < 2:
-            w = cr.cap_group | cr.cap_mask << 4 | cr.cap_tpat << 8 | cr.cap_tmask << 12
-            w = (w & 0xFF00) | b if k == 0 else (w & 0x00FF) | b << 8
-            m.host_cap_cfg(w)
+        elif reg == R_CAP_CFG and k == 0:
+            self.cfg_lo = b & M8                                 # held until byte 1 (10.3)
+        elif reg == R_CAP_CFG and k == 1:
+            m.host_cap_cfg(self.cfg_lo | (b & M8) << 8)          # written as a whole
         elif reg == R_CAP_BUF:
             m.host_cap_buf_byte(k, b)
         elif reg == R_REP_CFG and k == 0:
@@ -485,6 +620,12 @@ class TileHost(SpiPort):
                 self.last_pop[tid] = v
         elif reg == R_IMEM_DATA and k % 2 == 1:
             self.addr = (self.addr + 1) % IMEM_WORDS
+
+
+class TileHost(IrqenAtByteEnd, ImemWriteAtE3, TileReads, _TileHostBase):
+    """The 512-word tile's host interface: _TileHostBase (sections 10.1 to
+    10.4, its docstring) behind the two mixins keyersim_s0.TileHost256
+    shares, so their methods come before the base's in the MRO."""
 
 
 # ---------------------------------------------------------------- the chip

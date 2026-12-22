@@ -70,6 +70,14 @@ the host interface (keyersim_n.TileHost). Under the lineage constraint of
 section 17 this model gives the same traces as the 0.6.1 one (kept in
 tools/legacy/ for tools/test_lineage.py).
 
+START and a host PC write (9, 10.3; 0.12.2, D-097). The word a started
+thread executes at its first slot is the one fetched during the START
+cycle (2.1), from its PC as it stood then. Machine latches that word when
+START commits and evaluates it at the next slot with the thread's PC as it
+is then, so a host_set_pc / host_pc_byte landing after the START step gives
+the old word at the new PC (next = new PC + 1, or a target computed from
+it). Every other slot evaluates IMEM[PC], which is the same word.
+
 Cycle 0. SEMANTICS 2.1 makes the fetch for cycle 0 invalid. In silicon no
 thread runs during cycle 0, so that rule cannot be observed. The model
 treats host calls made before the first step as landing at the end of a
@@ -473,6 +481,7 @@ class Machine:
         self.host_port_busy = False  # set by the caller before a step in whose cycle the host uses the port
         self.executed = False        # whether the slot's thread executed in the last step (2.1)
         self._port_used_prev = False # port used in the previous cycle: the fetch for this one is invalid
+        self._start_fetch = None     # (tid, word): the word fetched during a START cycle for the started thread (9)
         self._cr_ctl = 0             # CR_CTRL action bits of the cycle just stepped (CAPC and host)
         self._cap_w_seen = 0         # cap_w during the cycle just stepped (sampled by START, 14.5)
         self._pad1 = 0               # pad(c - 1), pins 0-15
@@ -750,9 +759,13 @@ class Machine:
         done = True
         sett_thread = None
         executed = bool(t.running) and fetch_valid
+        start_fetch, self._start_fetch = self._start_fetch, None
         if executed:
             pc = t.pc & M9
-            word = self.imem[pc] & M16
+            if start_fetch is not None and start_fetch[0] == t.tid:
+                word = start_fetch[1]          # 9: fetched during the START cycle, from PC as it stood then
+            else:
+                word = self.imem[pc] & M16
             ins, ops = decode(word)
             self._pc = pc
             self._level = level
@@ -1945,6 +1958,13 @@ class Machine:
         u = self._other(t)
         u.running = True
         u.halted = False
+        # 9 (0.12.2, D-097): the word u executes at its next slot is fetched
+        # during this cycle from PC[u] as it stands now (2.1). A host PC write
+        # landing at the end of this cycle (accepted: u is not running during
+        # it) changes PC[u] but not that word, so u's first slot evaluates the
+        # old PC's word with the written PC. Without the race the latched word
+        # is IMEM[PC[u]] anyway (nothing writes PC[u] or that word in between).
+        self._start_fetch = (u.tid, self.imem[u.pc & M9] & M16)
         return True
 
     def _x_STOP(self, t, o):

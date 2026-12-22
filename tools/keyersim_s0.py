@@ -10,7 +10,7 @@ repo keeps keyer-s0's models unchanged as fixtures: tools/legacy/
 keyersim_v061.py (the tile, `git show keyer-s0:tools/keyersim.py`) and
 tools/legacy/keyersim_n_v061.py (its Keyer-N, with the tile's pin-level
 host interface `TileHost`). This module loads them beside the current
-models and adds the two things section 19 needs that the fixtures, as
+models and adds the four things section 19 needs that the fixtures, as
 loaded by the current tree, do not give:
 
 1. **ISA version 3.** The fixtures import the shared encoding table
@@ -29,6 +29,20 @@ loaded by the current tree, do not give:
    fixture's TileHost instead updates each half as its byte lands, a model
    choice it documents (Q26 (c)) that keyer-s0's RTL does not make.
    `TileHost256` is that TileHost with these three writes as Q17 says.
+3. **0.12.2's and 0.12.3's read rules and START fetch** (D-097, D-098):
+   `TileHost256` also takes `keyersim_n.TileReads` (10.4: the read byte
+   index saturates at 254, D-100; an IMEM_DATA word is read once; its address
+   advances at a high byte's e + 3 only while both threads are stopped,
+   replacing the fixture's advance at e + 4), and `Tile256` wraps the
+   fixture's step() for section 9's START fetch (its docstring). 0.12.3's
+   S6, S7 and S8 (group byte bit 3, START after an engine used the fetch,
+   ARM with cap_len 0) the fixture already does.
+4. **IRQEN registered at the end of e + 3** (SEMANTICS 0.12.1 10.2, 10.3,
+   DECISIONS D-096, BUGS 132: both tile kinds do it). The fixture's
+   TileHost lands it at e + 4, like every other write. `TileHost256` takes
+   the current model's `keyersim_n.IrqenAtByteEnd` as its first base, the
+   same lines that give the 512-word TileHost this timing; the fixture is
+   not edited (it is a copy of the tagged file).
 
 Everything else is the fixtures' code, unchanged: `Tile256` is the
 fixture's Keyer-N tile (keyersim_v061.Machine with its uio input from the
@@ -48,6 +62,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LEGACY = os.path.join(HERE, "legacy")
 sys.path.insert(0, HERE)
 import keyer_isa  # noqa: E402
+import keyersim_n as _kn  # noqa: E402  (the current Keyer-N model, before load() swaps any name)
 
 ISA_VERSION = 3                # keyer-s0's (SEMANTICS 17.3, 19)
 MEM_WORDS = 256
@@ -101,27 +116,67 @@ Machine = _sim.Machine
 
 
 class Tile256(_simn.Tile):
-    """A 256-word tile of Keyer-N (SEMANTICS 19): keyer-s0's tile."""
+    """A 256-word tile of Keyer-N (SEMANTICS 19): keyer-s0's tile, with
+    section 9's START fetch (0.12.2, D-097, BUGS 136): the word a started
+    thread executes at its first slot is the one fetched during the START
+    cycle, from its PC as it stood then, so a host PC write landing at the
+    end of the START cycle gives one slot that evaluates the old PC's word
+    with the written PC. keyersim.Machine does this inside step(); the
+    fixture's Machine is not edited, so step() here wraps it: when START
+    is about to commit it notes IMEM[PC[other]] as it is during the cycle,
+    and at the next step it puts that word at the slot thread's PC for the
+    duration of the step (nothing else touches that word in that cycle:
+    the host uses the port only while both threads are stopped and the
+    engines only when the next slot's thread is not running, 2.1, 14.1)."""
     mem_words = MEM_WORDS
 
+    def reset(self):
+        super().reset()
+        self._start_fetch = None
 
-class TileHost256(_simn.TileHost):
+    def step(self):
+        c = self.cycle
+        t, o = self.threads[c & 1], self.threads[(c + 1) & 1]
+        start_fetch, self._start_fetch = getattr(self, "_start_fetch", None), None
+        o_word = self.imem[o.pc & 0xFF] & 0xFFFF            # the fetch for o, during c (2.1)
+        swap = None
+        if start_fetch is not None and start_fetch[0] == t.tid:
+            pc = t.pc & 0xFF
+            swap = (pc, self.imem[pc])
+            self.imem[pc] = start_fetch[1]
+        ins, _ = _sim.decode(self.imem[t.pc & 0xFF] & 0xFFFF)
+        starts = bool(t.running) and not self._port_used_prev and ins is not None and ins.name == "START"
+        try:
+            r = super().step()
+        finally:
+            if swap is not None:
+                self.imem[swap[0]] = swap[1]
+        if starts and self.executed:
+            self._start_fetch = (o.tid, o_word)
+        return r
+
+
+class TileHost256(_kn.IrqenAtByteEnd, _kn.ImemWriteAtE3, _kn.TileReads, _simn.TileHost):
     """keyer-s0's tile host interface (sections 10.1 to 10.4 at 0.6.1): the
     fixture's TileHost, with CAP_CFG, CAP_BUF and REP_BUF written once, with
     {byte 1, byte 0}, at the end of e + 4 of byte 1 (Q17, section 19). A
     transaction that ends after byte 0 changes nothing; bytes 2 and up are
     ignored. Byte 0 is held until byte 1 in `held` (cleared when a
-    transaction starts; one transaction addresses one register)."""
+    transaction starts; one transaction addresses one register). IRQEN is
+    registered at the end of e + 3 (10.3, D-096), by the mixin
+    keyersim_n.IrqenAtByteEnd, and reads follow 10.4 of 0.12.2 (byte index
+    saturating at 254 (D-100), one memory read per IMEM_DATA word, D-097), by
+    keyersim_n.TileReads, as in the 512-word TileHost."""
 
     _PAIRS = {_simn.R_CAP_CFG: "host_cap_cfg", _simn.R_CAP_BUF: "host_cap_buf",
               _simn.R_REP_BUF: "host_rep_buf"}
 
     def reset(self):
-        _simn.TileHost.reset(self)
+        super().reset()
         self.held = 0
 
     def start(self):
-        _simn.TileHost.start(self)
+        super().start()
         self.held = 0
 
     def write_byte(self, reg, k, b):
