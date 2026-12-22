@@ -421,5 +421,7 @@ The earlier local trial's blind spot (status bit 10 never reached a pad)
 was fixed before this run; its mutant (`ser-22ee0534`) is caught here at
 317 k cycles. The three new scenarios (about 1 % of steps each) were
 checked on 40 runs made only of them: 2.49 M compared cycles, no
-divergence. The three missed mutants run again with the new generator as
-`-f mode=mutsens -f ms_ids=...`, queued behind the farm.
+divergence. The four missed mutants run again with the new generator
+locally (`mutsens.py sample --ids ...`; a cloud run would wait behind the
+farm in the shared concurrency group, where the farm's next chained run
+would cancel it as the older pending run).
