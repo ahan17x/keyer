@@ -16,7 +16,8 @@ Fuzz farm: 2.09e9 compared cycles (target 1e9 met), all on the 0.12 model; 1 div
            dispatched once the other sessions' queued runs have runners
 Red team:  9 attempts (S2, H2, S3, S4, S5, H3, S6, S7, S8 found; 6 and 8 found nothing);
            tests rewritten to 0.12.3: 16 of 16 pass; test 2 still fails (H2a)
-Coverage:  hybrid, suite + fuzz (50917673877): line 99.1%, toggle 97.3%; 8 points unreachable (formal), 2 now generated
+Coverage:  hybrid, suite + fuzz (50917673877): line 99.1%, toggle 97.3%; of the 10 points left,
+           8 unreachable (failing formal covers), 2 reached by a directed run (local build)
 NUMBERS:   drafted (docs/NUMBERS.md): 204 rows, 32 stale, 9 disagreements; cloud reproducers next
 Open bugs: hardware 2 (H2a low, S9 spec); 11 settled in SEMANTICS 0.12.1-0.12.3, checked; firmware 0
 ```
@@ -210,7 +211,7 @@ be reached:
 | `keyer_pins.v:159` | `default` of `case (cmd_op)` | unreachable: the core never sends pin op 7, from any state and any word. Cover `pinop7` fails (control `control`, pin op 6, is reached) |
 | `keyer_s0_core.v:406`, `:478`, `:508` | the same three defaults in the 256-word core | unreachable, as above. Covers `s0_bcc_default`, `s0_xfer_default`, `s0_maj_default` fail |
 | `keyer_s0_pins.v:156` | `default` of `case (cmd_op)` | unreachable. Cover `s0_pinop7` fails (control `s0_control` is reached) |
-| `keyer_s0_host.v:268`, `:272` | the `else` arms of FIFOCLR and REP_CFG (data bytes after byte 0) | reachable: no test wrote more data bytes than a register lists. The generator now does, on 4% of fixed-length register writes (`fuzz.py` `Gen.FIXED_LEN`); the next `qa_coverage` run shows them reached. The spec is silent there: S9 |
+| `keyer_s0_host.v:268`, `:272` | the `else` arms of FIFOCLR and REP_CFG (data bytes after byte 0) | reachable: no test wrote more data bytes than a register lists. Reached by `test/qa/repro/cov_extra_bytes.json` (over-long FIFOCLR and REP_CFG writes to tiles 1 and 2, then tile 0; replayed 2026-12-22 on a local coverage build of the harness: the two `else` points hit 4 and 2 times in the s0 hosts, once each in tile 0's; model and RTL agree, 1,712 cycles compared). `qa_coverage`'s fuzz job now replays `test/qa/repro/cov_*.json`, and the generator sends extra bytes on 4% of fixed-length register writes (`fuzz.py` `Gen.FIXED_LEN`). The spec is silent there: S9 |
 
 The covers: `test/qa/formal/run_defaults.sh` (`defaults.sby`, ten tasks;
 `defaults_props.sv` wraps `keyer_core`, `defaults_s0_props.sv`

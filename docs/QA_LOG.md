@@ -232,3 +232,13 @@ until s3b moves (it would keep finding settled differences, as run
   uploaded their summaries: 287,499,454 compared cycles, no divergence.
   Total 2,094,274,042. The next run waits for `check` on qafix
   (50940795955, queued) to get runners.
+- New farm run qa_fuzz 50953568879 (qa 02abf61, the 0.12.3 model,
+  chained) started 02:24 UTC once nothing of the other sessions was
+  queued.
+- `keyer_s0_host.v:268` and `:272` reached by a directed run
+  (`test/qa/repro/cov_extra_bytes.json`) on a local coverage build;
+  `qa_coverage`'s fuzz job replays `test/qa/repro/cov_*.json` from now
+  on. Commit d45f0c9's message says the workflow parses as YAML; the
+  check in that command had failed to run (no `yaml` module in that
+  Python) and was run after the commit: PyYAML and Ruby both parse it.
+
