@@ -111,11 +111,11 @@ What has not been done, plainly:
 - **The current chip has not run on an FPGA.** The demo ran on a Tang
   Primer 25K with the single-tile chip frozen on 2026-12-11, not with the
   three-tile chip. The Alhambra II build is synthesis and post-synthesis
-  simulation only, and was never run on a board.
+  simulation, and was never run on a board.
 - **Tiles 1 and 2 are the older tile.** They have 256 words, instruction
   set version 3, and no SPI master mode or 10BASE-T receive.
-- **Gate-level simulation covers part of the suite.** It runs only the
-  tests that do not read RTL internals: **[re-count]** of the cocotb
+- **Gate-level simulation covers part of the suite.** It runs the
+  tests that do not read RTL internals, and no others: **[re-count]** of the cocotb
   tests. <!-- N:V17 -->
 - **Untested at the limit.** The host SPI clock is specified up to clk/8,
   but no test runs it at exactly clk/8. <!-- N:I14 -->
