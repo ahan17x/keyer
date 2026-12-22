@@ -362,16 +362,18 @@ class IrqenAtByteEnd:
 
 
 class TileReads:
-    """Two read rules both tile kinds share (SEMANTICS 0.12.2 and 0.12.3
-    10.4, DECISIONS D-097, D-098) that keyer-s0's TileHost in the
+    """Two read rules both tile kinds share (SEMANTICS 0.12.2 to 0.12.4
+    10.4, DECISIONS D-097, D-098, D-100) that keyer-s0's TileHost in the
     tools/legacy/ fixture does not have. A mixin, before an SpiPort subclass
     in the bases, for the reason IrqenAtByteEnd is one: the same lines serve
     TileHost and keyersim_s0.TileHost256.
 
-    - **The read byte index saturates at 255** (BUGS 135): from data byte
-      255 on, every byte is the one the register gives for index 255,
-      sampled as 10.2 says. IMEM_DATA and OUTBOX0 / OUTBOX1 advance on
-      their own and keep the true index.
+    - **The read byte index saturates at 254** (BUGS 135, 152; 10.4 as
+      0.12.4 states it, D-100): from data byte 254 on, every byte is the
+      one the register gives for index 254, sampled as 10.2 says (the
+      interface's count includes the command byte and stops at 255).
+      IMEM_DATA and OUTBOX0 / OUTBOX1 advance on their own and keep the
+      true index.
     - **An IMEM_DATA word is read once** (BUGS 138), at e + 4 of the command
       byte (the first word) or of the previous word's high byte, and both
       its bytes are shifted out from that read (10.4, D-097).
@@ -419,7 +421,7 @@ class TileReads:
         if reg == R_IMEM_DATA:
             return (self.word_q & M8, self.word_q >> 8)[k % 2]
         if reg not in (R_OUTBOX0, R_OUTBOX1):
-            k = min(k, 255)
+            k = min(k, 254)
         return super().read_byte(reg, k)
 
     def read_done(self, reg, k):
@@ -474,8 +476,9 @@ class _TileHostBase(SpiPort):
     when they land and what they observe (keyersim docstring). Writes land
     at the end of e + 4 (10.2), except IRQEN at the end of e + 3
     (IrqenAtByteEnd, 10.3). Reads index bytes as 10.4 says, saturating at
-    255, and read each IMEM_DATA word once (TileReads, 10.4). CAP_CFG is
-    written as a whole when byte 1 lands (10.3, D-097, BUGS 139; Q17).
+    254 (D-100), and read each IMEM_DATA word once (TileReads, 10.4).
+    CAP_CFG is written as a whole when byte 1 lands (10.3, D-097, BUGS
+    139; Q17).
 
     Where section 10 leaves the cycle open, this model chooses (the lockstep
     harness does not use this class, so none of it is compared with the
@@ -493,7 +496,7 @@ class _TileHostBase(SpiPort):
       always (DECISIONS D-091 2, D-096); this is only the model's pick, and
       no test may compare it with the RTL.
     - Reading past the listed bytes repeats the listed pattern (10.4: the
-      byte index, saturated at 255 by TileReads, modulo the pattern's
+      byte index, saturated at 254 by TileReads, modulo the pattern's
       period; 4 for CAP_BUF, REP_BUF and CR_COUNT, whose fourth byte is
       0)."""
 

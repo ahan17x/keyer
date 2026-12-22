@@ -31,7 +31,7 @@ loaded by the current tree, do not give:
    `TileHost256` is that TileHost with these three writes as Q17 says.
 3. **0.12.2's and 0.12.3's read rules and START fetch** (D-097, D-098):
    `TileHost256` also takes `keyersim_n.TileReads` (10.4: the read byte
-   index saturates at 255; an IMEM_DATA word is read once; its address
+   index saturates at 254, D-100; an IMEM_DATA word is read once; its address
    advances at a high byte's e + 3 only while both threads are stopped,
    replacing the fixture's advance at e + 4), and `Tile256` wraps the
    fixture's step() for section 9's START fetch (its docstring). 0.12.3's
@@ -165,7 +165,7 @@ class TileHost256(_kn.IrqenAtByteEnd, _kn.ImemWriteAtE3, _kn.TileReads, _simn.Ti
     transaction starts; one transaction addresses one register). IRQEN is
     registered at the end of e + 3 (10.3, D-096), by the mixin
     keyersim_n.IrqenAtByteEnd, and reads follow 10.4 of 0.12.2 (byte index
-    saturating at 255, one memory read per IMEM_DATA word, D-097), by
+    saturating at 254 (D-100), one memory read per IMEM_DATA word, D-097), by
     keyersim_n.TileReads, as in the 512-word TileHost."""
 
     _PAIRS = {_simn.R_CAP_CFG: "host_cap_cfg", _simn.R_CAP_BUF: "host_cap_buf",
