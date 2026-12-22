@@ -26,7 +26,8 @@ Coverage:  hybrid, suite + fuzz (50917673877): line 99.1%, toggle 97.3%; of the 
 Races:     30 pairs, 56 pair-tiles, every offset -32..+32: 3,640 runs, 28.9 M cycles, 0 divergences
            (54 of 56 pair-tiles change outcome in the window: the zero means something)
 Timing:    --check-timing fuzz, 3,000 programs: 0 BUG in its rules; T1, T2 outside them
-NUMBERS:   drafted (docs/NUMBERS.md): 204 rows, 32 stale, 9 disagreements; cloud reproducers next
+NUMBERS:   204 rows; after the docs truth pass (h3 384d9a0) all 32 stale rows and 9 disagreements
+           fixed as of s3b 00a4941; 4 counts already moved on h3, re-count on the frozen tree
 Open bugs: hardware 3 (H3 medium, fixed on h3: QA's checks pass, red team 12 running; T1, T2 low);
            12 settled in the spec (H2a and S9 in 0.12.4, D-100); firmware 0
 ```

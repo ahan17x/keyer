@@ -307,6 +307,62 @@ confirmed; `hdcp` is out of the entry and checked from s3b's copy.
 
 ---
 
+
+## Re-check after the hardware session's docs truth pass (Q-008 item 7)
+
+Read 2026-12-22 from `origin/h3` at 384d9a0 (`docstruth` merged through
+`integ`; `git show`, no checkout): `README.md`, `docs/info.md`,
+`docs/VERIFICATION.md`, `docs/SUBMISSION.md`. The four files now say
+which commit their counts are from: s3b 00a4941, the commit this file's
+rows were confirmed on, and hardening run 50219179772.
+
+**Every one of the 32 stale rows and the nine disagreements is fixed**
+against the values this file gives for s3b 00a4941, with five kept on
+purpose as dated history next to today's figure:
+
+| Rows | Now in the text | Verdict |
+|---|---|---|
+| R5, R7, D4 | README: CAN in the list, the rest by `docs/PROTOCOLS.md`; `fw/` listed by role; every file takes `CLK_HZ`, 60 MHz unless set | fixed |
+| I4, D1, S2 | info:23 512 / 256 words; SUBMISSION:41-44 the same, three SRAM macros | fixed |
+| I23, D7 | info:296-301 selftest per tile: ISA version 4 on tile 0, 3 on tiles 1 and 2 (red team 2 reads the same IDs) | fixed |
+| I28, D6 | info:438 "between 90 and 100 kHz at its default `I2C_Q`" (the test's bounds) | fixed |
+| D8 | info:60 "adds six SPI registers", 0x70 to 0x75 listed | fixed |
+| D2 | README, info and SUBMISSION: 60 MHz; VERIFICATION:721-722 keeps 50 MHz (48 for USB) as the clock the sigrok tests record at, which is what the tests do | fixed |
+| V1, V2 | state 2026-12-22; `check` about four hours (3 h 52 min, 4 h 01 min; pytest 41 min) | fixed |
+| V3, V35 | 2,972 cases in `tools/`; 394 in `test_keytiming.py` | fixed (s3b) |
+| V4, V6 | 385 cases in 13 files; per-program table uart 6 ... jtag_master 89 | fixed (s3b) |
+| V8 | 102 cocotb tests in 19 modules | fixed (s3b) |
+| V9 | 21 source files | fixed (also on h3) |
+| V15 | 355 s and 105 s (`check` 50249006939); A10 added for D-100 | fixed |
+| V17 | 35 passed, 67 skipped, 0 failed (run 50219179772) | fixed |
+| V18, V20 | today's pdn_check (27 shorts on 18 OBS rectangles, 0.338 / 0.332 mV); the 2-macro figures kept as history; `test_pdn_check.py` (18) | fixed |
+| V23, V32, D9, S12 | mutation figures labelled as the campaign on master 7c6629b (2026-12-11, before 8x4); "50 documented rows (the file has 53 rows today)" | fixed (as history) |
+| V28 | `test_mut_host.py` 10 tests today | fixed |
+| V34 | 6 of 7; 8 of 14; 15 of 80 at 60 MHz, the 50 and 48 MHz figures as history | fixed |
+| V36 | 12 recordings and one synthetic line, 14 cases, 24 checks | fixed |
+| S1, D5 | run 50219179772 throughout; the freeze candidate's run to replace it | fixed |
+| S3, S6, S7 | 56,839 cells + three macros, 76.2 %; merge rule a clean run at 60 MHz; no slew, cap or routing entry | fixed |
+| S4 | 60 MHz, setup met at all three corners (+9.182 / +7.210 / +2.767 ns), hold met | fixed (slacks as AREA.md records them; not re-read from the run log here) |
+| S5, D3 | "Ten layers of checks" | fixed |
+| S8 | BUGS "153 rows, ids 1 to 154 with no 128: 10 in the RTL" | fixed when written; 156 rows on h3 |
+| S9 | D-001 to D-100 | fixed |
+
+The QA paragraph (SUBMISSION:195-204) checks against docs/QA.md: 13
+findings against the chip and contract (H1, H2, H2a, H3, S1 to S9), H3
+fixed in the RTL and twelve settled in the contract; T1 and T2 in the
+timing checker, with no verdict changed on the shipped firmware (QA.md,
+"Timing checker against the model").
+
+**Moved already on the freeze candidate** (h3 384d9a0, counted today the
+same way as the rows above): cocotb **106 tests in 20 modules** (V8 says
+102 in 19); `pytest --collect-only tools/` **3,034** (V3 says 2,972);
+`docs/BUGS.md` **156 rows** (S8 says 153); `tools/mutate_equivalents.md`
+**55 rows** (V32 says 53); source files 21 (unchanged). The texts say
+their counts are those of s3b 00a4941, so none of these is wrong as
+written, but a write-up that states them for the submitted chip needs them
+counted again on the freeze commit, with the hardening figures of h3's own
+evidence run. That re-count is this file's next pass, on the frozen tree.
+
 ## Disagreements between files
 
 | # | Fact | What each file says | Today | Note |
