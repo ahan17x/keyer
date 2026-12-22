@@ -161,3 +161,87 @@ async def test_s3b_fw_eth_10bt_echo(dut):
     out = list(ls.m.threads[0].outbox)
     dut._log.info("echo: %d cycles, outbox %s, entries %d, applies %d" % (ls.cycle, out, st.entries, st.applies))
     assert out == [1] and st.entries == len(frame) and st.applies == len(frame) and st.unders == 0
+
+
+class G7Held:
+    """Counts the cycles in which replay group 7 had a head and an empty
+    holding register, no START or STOP, and applied nothing because thread
+    0 completed the instruction at `addr` (SEMANTICS 15.9 c: the head is
+    applied only if no SERCFG or SERTX-family instruction completes in c).
+    Reads the model only."""
+
+    def __init__(self, addr):
+        self.addr, self.hits, self.prev = addr, 0, None
+
+    def on_cycle(self, m):
+        cr = m.cr
+        if self.prev is not None:
+            ready, k, pc = self.prev
+            if ready and pc == self.addr and m.threads[0].pc != pc and cr.rep_active and cr.rep_k == k:
+                self.hits += 1
+        self.prev = (bool(cr.rep_active and cr.rep_group == 7 and cr.pf and not m.ser.tx_full),
+                     cr.rep_k, m.threads[0].pc)
+
+
+G7_ENTRIES = [0x0A5, 0x15A, 0x033, 0x1F0]     # {7'b0, m, byte}: marks on entries 1 and 3
+G7_BASE = 0x80
+
+
+@cocotb.test(skip=GL)
+async def test_s3b_group7_apply_held_by_sertx_and_sercfg(dut):
+    """SEMANTICS 15.9 (c): a group-7 head is applied iff tx_full(c) = 0, no
+    SERCFG or SERTX-family instruction completes in c and the data does not
+    run out. Thread 0 alone (so every even cycle is free for a fetch, 14.1)
+    STARTs a replay of four entries, and:
+    - at once: 0 to 2 NOPs later it completes a SERTX, a SERI or a SERCFG
+      with the holding register empty (with 0 before the first head is
+      held, with 1 or 2 in a cycle in which a head would be applied);
+    - blocked: two SERIs before the START keep the holding register full,
+      so the head waits and the SERTX or SERI after the START blocks; when
+      the transmitter takes the byte both see tx_full = 0 in the next
+      cycle; with T = 1 that cycle is thread 0's slot and the instruction
+      wins, with T = 2 to 4 it is not and the replay applies first.
+    The RTL is compared with the model every cycle (tx_hold, tx_full,
+    rep_k ...), and G7Held asserts that the instruction did complete in a
+    cycle in which the head would otherwise have been applied, for each
+    instruction and both shapes.
+    Kills tile-afb2e253 and tile-d4e5e28c (the capture engine's ser_tx_we,
+    ser_cfg_we inputs tied to 0: the replay writes the holding register in
+    the same cycle, and the instruction's byte or configuration is lost)."""
+    cases = [(insn, "", nops, 1) for insn in ("sertx r4", "seri 0x77", "sercfg r2") for nops in range(3)]
+    cases += [(insn, "seri 0x11\n seri 0x22", 0, T) for insn in ("sertx r4", "seri 0x77") for T in (1, 2, 3, 4)]
+    hits = {}
+    for insn, pre, nops, T in cases:
+        src = """
+                ldi   r1, %d
+                sett  r1
+                ldi   r2, 0x01      ; NRZI, pair 0, receiver off
+                sercfg r2
+                ldi   r3, 4         ; CAPC START
+                ldi   r4, 0xC3
+                %s
+                capc  r3
+                %s
+        hit:    %s
+        end:    jmp   end
+        """ % (T, pre, "\n".join(["nop"] * nops), insn)
+        words, syms = asm(src)
+        words = words[:syms["end"] + 1]
+        assert len(words) <= G7_BASE
+        probe = G7Held(syms["hit"])
+
+        async def setup(spi):
+            lineage_off(dut)
+            await spi.write_entries(G7_BASE, G7_ENTRIES)
+            await spi.rep_config(7, 0, G7_BASE, len(G7_ENTRIES))
+
+        ls, _ = await lockstep_firmware(dut, words, 100 + 40 * T * len(G7_ENTRIES), models=[probe],
+                                        after_load=setup, run_after=True)
+        cr = ls.m.cr
+        assert cr.rep_done and not cr.rep_active and not cr.rep_under and cr.rep_k == len(G7_ENTRIES), \
+            (insn, pre, nops, T, cr.rep_k, cr.rep_under)
+        kind = (insn.split()[0], "blocked" if pre else "at once")
+        hits[kind] = hits.get(kind, 0) + probe.hits
+        dut._log.info("%-10s %-8s nops %d T %d: held %d" % (insn, kind[1], nops, T, probe.hits))
+    want = [("sertx", "at once"), ("seri", "at once"), ("sercfg", "at once"), ("sertx", "blocked"), ("seri", "blocked")]
+    assert all(hits.get(k, 0) > 0 for k in want), hits

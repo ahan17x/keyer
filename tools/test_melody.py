@@ -259,7 +259,7 @@ def test_play_streams_in_time():
     import keyerhost as kh
     plan = melody.compile_notes(TINY, lead_s=0.02)
     host = ModelHost()
-    flags = kh.run_sync(melody.play(host, plan))
+    flags = kh.run_sync(melody.play(host, plan, clock=lambda: host.m.cycle / plan["clock_hz"]))
     assert flags == {0: [0], 1: [0]}
     assert host.u.bytes == [b for m in plan["midi"] for b in m["bytes"]]
 
