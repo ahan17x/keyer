@@ -37,9 +37,10 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-22 11:30 UTC
-          (F-012 of 12-20, F-013 of 12-21, F-014 and F-015 of 12-22 in FACTORY_LOG: two agents at a
-          time; tier 3 dropped; batched pushes, [skip ci] between; no new features)
+Updated:  2026-12-22 (evening)
+          (F-012 of 12-20, F-013 of 12-21, F-014 to F-017 of 12-22 in FACTORY_LOG: two agents at a
+          time; tier 3 dropped; batched pushes, [skip ci] between; no new protocols; published pages
+          describe Keyer on its own terms, with no comparison to other entries, F-017)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs written in BENCH.md 8.6, pending Ahan at the bench (sle44xx with its reader
@@ -59,7 +60,14 @@ Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/
           15 MHz (bit-banged 1 MHz), sdcard_spi_m3 15 MHz data (250 kHz), nrf24l01_m3 7.5 MHz (250 kHz).
 Running:  nothing of this session's (concurrency nightly RTL from 2026-12-23, cron 06:17 UTC).
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
-Next:     F-015 order (Ahan 12-22). Done: a. bench rehearsal (tools/test_bench_rehearsal.py,
+Now:      F-016 (Ahan 12-22). Done: 1. quickstart (tools/quickstart.py run | flip); 2. browser
+          playground (site/playground/, tools/playground.py build, then serve site/); both kept by
+          tools/test_quickstart.py and playground.yaml; 3. BENCH 8.5 LED version (rehearsed on the
+          model, VIDEO.md shot 4 first in the edit; on the board at the bench). Waiting: 4. when the
+          hardware session fixes --check-timing (QA T1, T2), run it over every fw/ program, fix and
+          re-judge failures, record counts. 5. standing (catalogue on each new tag; next tag is the
+          H3 fix and the freeze; gate-level after the freeze).
+Earlier:  F-015 order (Ahan 12-22). Done: a. bench rehearsal (tools/test_bench_rehearsal.py,
           KEYER_REHEARSAL=1: all of BENCH 8 passes on the model; FB-026, FB-027 fixed; Ahan must save
           tools/wf/keyer_catalogue.dwf3work once, 8.1); c. docs/NEW_PROTOCOL.md; d. website vs QA's
           NUMBERS.md; b. concurrency matrix (docs/concurrency.md 10, round 35041012): 150 drawn,
@@ -91,7 +99,7 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
   read other entrants' code.
 - **Your files.** Decisions `F-NNN` (next F-018), bugs `FB-NNN` (next
-  FB-029) and the dated worklog go in `docs/FACTORY_LOG.md`. External
+  FB-032) and the dated worklog go in `docs/FACTORY_LOG.md`. External
   facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
   CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,
   `docs/catalogue.md`, `docs/heldout.md`'s rows, BENCH.md's catalogue

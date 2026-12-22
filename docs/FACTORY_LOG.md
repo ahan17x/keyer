@@ -978,6 +978,45 @@ Items 1 to 3 are presentation of what exists, not new features (F-015 6).
   - The draw (R fixed by the round) was run again on the fix's push. No
     triple was judged in the first run, so nothing was discarded.
 
+### FB-029 2026-12-22 BENCH 8.1: AD3 DIO 2 said to be unused, but 8.10 records on it
+
+- **Symptom:** 8.1 said the AD3's DIO 2 on the stick's DIN was needed by
+  "no run below". 8.10's marathon records uo2 on DIO 2.
+- **Root cause:** the 8.1 text was not updated when 8.10 started using
+  DIO 2.
+- **Found by:** the BENCH 8.5 LED agent, reading 8.1 against 8.10 while
+  planning which wire to move.
+- **Fix and cover:** 8.1 now says "(8.10 records uo2 on it)". Nothing tests
+  the text beyond this edit.
+
+### FB-030 2026-12-22 bench_faults.py --ws2812 (draft): a frame pushed to a running ws2812.s would underrun on the board
+
+- **Symptom:** none on the model. The agent's first draft pushed each
+  frame's bytes to tile 0 while `fw/ws2812.s` ran. Over the 115,200-baud
+  bridge a byte arrives every 87 us; the stick needs one every 10 us, so
+  every frame would have been cut short on the board.
+- **Root cause:** the model's host interface delivers a push at once, so
+  the race cannot show there.
+- **Found by:** the agent, timing the bridge against the WS2812 bit rate
+  before writing the board path. Never committed.
+- **Fix and cover:** tile 0 is stopped at its wait for a frame, the frame
+  is pushed whole, then tile 0 runs. The rehearsal counts the bridge's
+  round trips (137 and 707 for the two LED commands). On the board, the
+  check run of BENCH 8.5's LED version (step 2) will show it.
+
+### FB-031 2026-12-22 tools/quickstart.py (draft): the flip landed on byte 5, not 6
+
+- **Symptom:** `quickstart.py flip` flipped the stop bit of byte 5.
+- **Root cause:** the flip was placed at an absolute cycle measured in
+  the probe run. The flip run sets up the host differently, so its TX
+  started at a different cycle.
+- **Found by:** the first run of the draft (the report named the wrong
+  character). Never committed.
+- **Fix and cover:** every time is taken relative to that run's first TX
+  edge. `tools/test_quickstart.py` `test_flip_of_the_stop_bit_is_caught`
+  checks the byte, the bit and the width, and that it takes exactly two
+  model runs.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -1245,3 +1284,9 @@ Items 1 to 3 are presentation of what exists, not new features (F-015 6).
   - Local on the merged tree: `pytest tools/` 3003 passed, 128 skipped (38 min); `cd test && make` 100 passed, 3 skipped.
   - The whole catalogue on keyer-s4's RTL with fw's firmware: protocols run 51026749186 (dispatched on fw, rtl job 09:56 to 11:27 UTC). **109 of 109 judges' rtl_case pass**, each in lockstep with the golden model and decoded by its judge's own check.
   - The push's gds run (51026578370) was cancelled (FB-004). The superseded check on caa89f1 was cancelled too: one set per batch.
+- 2026-12-22: F-016 items 1 to 3 and F-017.
+  - **Quickstart** (`tools/quickstart.py`): `run` (core 0 sends "Hello Keyer!" over UART; decoded, VCD written, 2.5 s) and `flip` (core 1 flips the stop bit of byte 6 through the crossbar; core 2's receiver reports the framing error; 6 s). A data bit flipped instead reads "k" with no error, and the report says SILENT.
+  - **Playground** (`site/playground/`, `tools/playground.py`): the repository's keyerasm and keyersim in Pyodide 314.0.8 (FACTS_PROTOCOLS PG1), 27 catalogue programs, editor, flip switch, waveform and bytes. Its copies are build outputs (`playground.py build`), not committed; a deploy of the site must run that first. Checked in the browser pane (uart and st7735 flips).
+  - `tools/test_quickstart.py`, 11 tests: both commands under `-I -S` in under a minute; sigrok agrees with the VCD and with the page's decoders; Pyodide under Deno (`tools/playground_pyodide.mjs`) equals `playground.py run --json` for 6 requests, one typed. New workflow `playground.yaml` (Deno and sigrok required).
+  - **BENCH 8.5, the LED version** (agent): `bench_faults.py --ws2812` sends 4 dim-blue LEDs from `ws2812.s` on uo5, through the jumper to ui7; the crossbar passes it to uio1 (the stick, DIN moved from J5-5 to J4-6 for this run and back after) and uio0 with tile 1's XOR, and to uio2 clean. Tile 1 lengthens frame bit 56's high from 0.40 to 0.80 us, so LED 2 goes from #000008 to #800008; tile 2's capture shows one 20-cycle span and one bit; a flip one slot off is refused. 5 tests in test_bench_faults, one in the rehearsal; the full rehearsal passed (17 in 17 min). VIDEO.md shot 4, the first of the edit; the other shots renumbered. FB-029 to FB-031.
+  - **F-017:** comparisons with other entries removed from F-016's goal line, the playground's comments and page; the site's three "only"s reworded. The agent changed one comment in test_bench_rehearsal.py.
