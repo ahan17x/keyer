@@ -24,7 +24,8 @@ Red team:  11 attempts (S2, H2, S3, S4, S5, H3, S6, S7, S8 found; 6, 8, 10, 11 (
            (D-100 put H2a in the spec), passes too
 Coverage:  hybrid, suite + fuzz (50917673877): line 99.1%, toggle 97.3%; of the 10 points left,
            8 unreachable (failing formal covers), 2 reached by a directed run (local build)
-Races:     30 pairs, 56 pair-tiles, every offset -32..+32: 3,640 runs, 28.9 M cycles, 0 divergences
+Races:     30 pairs, 56 pair-tiles, every offset -32..+32: 3,640 runs, 28.9 M cycles, 0 divergences;
+           again on h3 (the H3 fix, 0.14 model): 3,640 runs, 28.9 M cycles, 0 divergences
            (54 of 56 pair-tiles change outcome in the window: the zero means something)
 Timing:    --check-timing fuzz, 3,000 programs: 0 BUG in its rules; T1, T2 outside them
 NUMBERS:   204 rows; after the docs truth pass (h3 384d9a0) all 32 stale rows and 9 disagreements
@@ -441,6 +442,16 @@ on two cores), `python3 tools/qa/race.py outcomes -j 2`.
 | loop_sample | tile input pin 11 | LOOP | RDC 11 | 0 (512 words) | -32..+32 | 65 | 277,030 | 0 | 0 | 3 (-2, +4) |
 | coresel_cs | cs_k of tile 1 | CORESEL | RDC 10 in tile 1 | 0 (512 words) | -32..+32 | 65 | 286,260 | 0 | 0 | 7 (-8, -6, -5, -1, +2, +3) |
 | **total** | | | | 56 pair-tiles | | 3640 | 28,935,616 | | 0 | 54 of 56 change |
+
+**On the H3 fix** (h3, src 11695fed, SEMANTICS 0.14; Verilator harness
+rebuilt on qa after the merge of h3): the whole sweep again, 3,640 runs,
+28,935,616 compared cycles, **0 divergences**
+(`test/qa/race/h3/sweep.md`). The fix changes the fetch address, which
+the thread-control and engine pairs depend on; on the 0.14 model they
+still change outcome inside the window: `pc_start` 3 outcomes in both
+tile kinds (changes at offsets 1 and 4), `pc_halt` and `pc_stop` 4,
+`stop_start` 12, `run_engine_fetch` 12, `softreset_start` 19
+(`race.py outcomes`).
 
 ## Farm sensitivity to mutants (Q-008 item 4)
 
