@@ -895,7 +895,8 @@ def _worker(args):
     t_end = time.time() + budget
     log = open(os.path.join(out, "w%d.jsonl" % wid), "a")
     i = 0
-    while time.time() < t_end:
+    stop = os.path.join(out, "YIELD")
+    while time.time() < t_end and not os.path.exists(stop):
         rs = seed * 1_000_000 + wid * 100_000 + i
         rng = random.Random(rs)
         run = Gen(rs, rng.choice([cycles // 4, cycles // 2, cycles]), gl=is_gl(harness)).build()
@@ -927,8 +928,24 @@ def _worker(args):
     log.close()
 
 
+def _yield_watch(cmd, every, out):
+    """Write out/YIELD (the workers stop before their next run) once `cmd`
+    exits 0: another session's run is waiting for runners (QA_LOG Q-008)."""
+    import threading
+
+    def loop():
+        while not os.path.exists(os.path.join(out, "YIELD")):
+            time.sleep(every)
+            if subprocess.call(cmd, shell=True) == 0:
+                with open(os.path.join(out, "YIELD"), "w") as f:
+                    f.write(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()) + "\n")
+    threading.Thread(target=loop, daemon=True).start()
+
+
 def shard(a):
     os.makedirs(a.out, exist_ok=True)
+    if a.yield_cmd:
+        _yield_watch(a.yield_cmd, a.yield_every, a.out)
     jobs = [(a.seed, a.budget, a.out, a.harness, w, a.cycles) for w in range(a.j)]
     with mp.Pool(a.j) as p:
         p.map(_worker, jobs)
@@ -956,6 +973,10 @@ def summarise(out, seed):
                 for why in r.get("undefined_why", []):
                     key = why.split(" on tile")[0].split(" while")[0]
                     tot["undefined_why"][key] = tot["undefined_why"].get(key, 0) + 1
+    y = os.path.join(out, "YIELD")
+    if os.path.exists(y):
+        with open(y) as f:
+            tot["yielded_at"] = f.read().strip()
     with open(os.path.join(out, "summary.json"), "w") as f:
         json.dump(tot, f, indent=1)
     print(json.dumps(tot, indent=1))
@@ -971,6 +992,8 @@ def main():
     s.add_argument("-j", type=int, default=os.cpu_count() or 1)
     s.add_argument("--cycles", type=int, default=400_000)
     s.add_argument("--harness", default=DEFAULT_HARNESS)
+    s.add_argument("--yield-cmd", help="shell command checked every --yield-every s; exit 0 stops the shard")
+    s.add_argument("--yield-every", type=float, default=300)
     r = sub.add_parser("replay")
     r.add_argument("file")
     r.add_argument("--harness", default=DEFAULT_HARNESS)

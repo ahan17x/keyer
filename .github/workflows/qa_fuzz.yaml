@@ -13,6 +13,14 @@
 # - chain: the tally job dispatches the next run on the same ref, until
 #   the freeze (2026-12-27). Cancelling a run stops the chain (the
 #   hardware session may do so to free runners for its evidence runs).
+# - Yields (QA_LOG Q-008: the hardware session's evidence runs, then the
+#   firmware session's CI, then the farm): every 5 minutes each shard asks
+#   tools/qa/others_waiting.py whether a run of another branch has a job
+#   waiting for a runner, and stops after its current fuzz run if so; the
+#   chain waits (up to 60 minutes) for no such job before it dispatches.
+# - cand_ref: a branch or tag whose src/ and model (tools/keyer*.py,
+#   tools/legacy/, docs/SEMANTICS.md) are fuzzed, QA's tools staying as on
+#   qa; empty: qa's own. Passed on by the chain.
 # - schedule: effective only once this file is on the default branch.
 name: qa_fuzz
 on:
@@ -30,6 +38,9 @@ on:
       gds_run:
         description: "gds run whose tt_submission netlist the gate-level shard fuzzes (the candidate's evidence run)"
         default: "50219179772"
+      cand_ref:
+        description: "branch or tag whose src/ and model are fuzzed (empty: qa's own)"
+        default: ""
   schedule:
     - cron: '23 */6 * * *'
 
@@ -56,6 +67,22 @@ jobs:
           - {shard: 3, kind: gl}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: the candidate's src/ and model
+        run: |
+          REF="${{ inputs.cand_ref }}"
+          if [ -n "$REF" ]; then
+            git fetch -q origin "$REF" || git fetch -q origin "refs/tags/$REF:refs/tags/$REF"
+            C=$(git rev-parse FETCH_HEAD)
+            git checkout "$C" -- src docs/SEMANTICS.md
+            for f in $(git ls-tree --name-only "$C" tools/ | grep -E '^tools/(keyer[a-z0-9_]*\.py|legacy)$'); do git checkout "$C" -- "$f"; done
+          else
+            C=$(git rev-parse HEAD)
+          fi
+          echo "CAND_COMMIT=$C" >> $GITHUB_ENV
+          echo "CAND_SRC=$(git rev-parse $C:src)" >> $GITHUB_ENV
+          echo "candidate $REF $C src $(git rev-parse $C:src); $(grep -m1 '^Version' docs/SEMANTICS.md | cut -c1-40)"
       - run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y verilator
       - uses: actions/setup-python@v6
         with:
@@ -94,13 +121,16 @@ jobs:
             if python3 tools/qa/fuzz.py replay "$f" --harness "$HARNESS" > /dev/null; then echo "$f no longer diverges"; fi
           done
       - name: fuzz
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           MIN=${{ inputs.minutes || '150' }}
           SEED=$(( ${{ github.run_id }} % 100000000 * 16 + ${{ matrix.shard }} ))
-          echo "seed $SEED, $MIN minutes, $(nproc) workers, src $(git rev-parse HEAD:src), harness $HARNESS"
+          echo "seed $SEED, $MIN minutes, $(nproc) workers, src $CAND_SRC, harness $HARNESS"
           CYC=400000; [ "${{ matrix.kind }}" = gl ] && CYC=60000
           echo "SEED=$SEED" >> $GITHUB_ENV
-          python3 tools/qa/fuzz.py shard --seed $SEED --budget $(( MIN * 60 )) -j $(nproc) --cycles $CYC --harness "$HARNESS" --out out
+          python3 tools/qa/fuzz.py shard --seed $SEED --budget $(( MIN * 60 )) -j $(nproc) --cycles $CYC --harness "$HARNESS" --out out \
+            --yield-cmd "python3 tools/qa/others_waiting.py --repo ${{ github.repository }} --own ${{ github.ref_name }}" --yield-every 300
       # also when the run is cancelled (the hardware session may cancel it
       # for its evidence runs): every finished fuzz run is counted
       - name: summary
@@ -111,8 +141,12 @@ jobs:
           python3 - <<'EOF'
           import json, subprocess
           s = json.load(open("out/summary.json"))
+          import os
           s["commit"] = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-          s["src_tree"] = subprocess.check_output(["git", "rev-parse", "HEAD:src"], text=True).strip()
+          s["cand_ref"] = "${{ inputs.cand_ref }}"
+          s["cand_commit"] = os.environ.get("CAND_COMMIT", s["commit"])
+          s["src_tree"] = os.environ.get("CAND_SRC") or subprocess.check_output(["git", "rev-parse", "HEAD:src"], text=True).strip()
+          s["spec"] = next((l.split()[1].rstrip(",") for l in open("docs/SEMANTICS.md") if l.startswith("Version ")), "?")
           s["kind"] = "${{ matrix.kind }}"
           s["gds_run"] = "${{ inputs.gds_run || '50219179772' }}" if s["kind"] == "gl" else None
           json.dump(s, open("out/summary.json", "w"), indent=1)
@@ -159,6 +193,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$(date -u +%Y%m%d)" -le 20261227 ]; then
+            for i in $(seq 12); do
+              python3 tools/qa/others_waiting.py --repo ${{ github.repository }} --own ${{ github.ref_name }} -v || break
+              sleep 300
+            done
             gh workflow run qa_fuzz.yaml --repo ${{ github.repository }} --ref ${{ github.ref_name }} \
-              -f minutes=${{ inputs.minutes }} -f chain=true -f gds_run=${{ inputs.gds_run }}
+              -f minutes=${{ inputs.minutes }} -f chain=true -f gds_run=${{ inputs.gds_run }} -f cand_ref="${{ inputs.cand_ref }}"
           fi

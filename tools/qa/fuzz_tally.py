@@ -97,7 +97,7 @@ def table(led):
     for rid, e in sorted(led["runs"].items()):
         for s in e["shards"]:
             key = (s.get("src_tree", "?"), s.get("kind") or "rtl", s.get("gds_run"),
-                   spec_version(s.get("commit") or e.get("commit")))
+                   s.get("spec") or spec_version(s.get("commit") or e.get("commit")), s.get("cand_ref") or "")
             r = rows.setdefault(key, {"runs": set(), "compared": 0, "div": 0, "shards": 0, "notes": []})
             if e.get("note") and e["note"] not in r["notes"]:
                 r["notes"].append(e["note"])
@@ -113,13 +113,13 @@ def table(led):
         lines.append("| %s | %s | %s | %s | %.1f M | %s |" % (st["what"], st["candidate"], st.get("dut", "RTL (Verilator)"),
                                                           st.get("spec", "0.12"), st["compared"] / 1e6, st["div"]))
         total += st["compared"]
-    for (tree, kind, gds, spec), r in rows.items():
+    for (tree, kind, gds, spec, cref), r in rows.items():
         ids = sorted(r["runs"])
         dut = "RTL (Verilator)" if kind == "rtl" else "gate-level netlist of gds run %s (Icarus)" % gds
         div = "%d" % r["div"] + (" (%s)" % "; ".join(r["notes"]) if r["div"] and r["notes"] else "")
         lines.append("| qa_fuzz %s (%d runs, %d shards) | %s | %s | %s | %.2f M | %s |" % (
             ", ".join(ids) if len(ids) <= 3 else "%s ... %s" % (ids[0], ids[-1]), len(ids), r["shards"],
-            label(tree), dut, spec, r["compared"] / 1e6, div))
+            ("%s (src %s)" % (cref, tree[:8])) if cref else label(tree), dut, spec, r["compared"] / 1e6, div))
         total += r["compared"]
     lines.append("| **total** | | | | **%s cycles** | |" % ("{:,}".format(total)))
     lines.append("<!-- /fuzz-total -->")
