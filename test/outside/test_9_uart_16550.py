@@ -93,9 +93,11 @@ async def test_uart_16550(dut):
                     await ClockCycles(dut.clk, 200)
                     waited += 200
             cs = cocotb.start_soon(core_side())
-            got = await host.pop(1, len(c2k), wait=True)
+            # fw/uart.s marks its stream (termios PARMRK): a data byte 0xFF arrives as 0xFF 0xFF
+            want = [b for x in c2k for b in ([x, x] if x == 0xFF else [x])]
+            got = await host.pop(1, len(want), wait=True)
             await cs
-            assert got == c2k, "transfer %d core->Keyer: sent %s, Keyer got %s" % (i, c2k, got)
+            assert got == want, "transfer %d core->Keyer: sent %s, Keyer got %s" % (i, c2k, got)
             rec.ok("core->Keyer")
             assert u.rx[base:] == k2c, "transfer %d Keyer->core: sent %s, core got %s" % (i, k2c, u.rx[base:])
             rec.ok("Keyer->core")

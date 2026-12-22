@@ -8,6 +8,11 @@
 ; docs/FACTS.md P2. CLK_HZ and BAUD are set at load time (keyerasm -D,
 ; DECISIONS D-063).
 ; RX samples each bit 1.5 periods after the start edge, then every period.
+; The receive stream is marked as POSIX termios marks it with PARMRK set
+; (docs/FACTS_PROTOCOLS.md OC10): a byte whose stop bit is low arrives as
+; 0xFF 0x00 byte, a data byte 0xFF as 0xFF 0xFF, every other byte as
+; itself. tools/keyerhost.py uart_unmark() reads it back. Before 2026-12-21
+; a framing error was not reported at all (docs/outside_cores.md, B2).
 ;
 ; Note on pins: push-pull outputs drive 0 after reset, so an active-low
 ; signal (a chip select, for instance) should live on a uio pin with an
@@ -59,9 +64,16 @@ rx_bit:
         swap  r0
         rdc   RX                ; stop bit should be 1
         bcc   rx_frame_error
+        cmpi  r0, 0xFF
+        bne   rx_push
+        push  r0                ; a data byte 0xFF goes out as 0xFF 0xFF
+rx_push:
         push  r0
         bra   rx_loop
 rx_frame_error:
-        ori   r0, 0             ; (placeholder: a framing-error counter could go here)
-        push  r0                ; still deliver the byte
+        ldi   r4, 0xFF          ; a low stop bit: 0xFF 0x00, then the byte
+        push  r4
+        ldi   r4, 0
+        push  r4
+        push  r0
         bra   rx_loop

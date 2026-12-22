@@ -101,6 +101,31 @@ WIDE_ISA = 4            # the first ISA version with 9-bit addresses
 CR_ARM, CR_DISARM, CR_START, CR_STOP = 1, 2, 4, 8
 
 
+def uart_unmark(stream):
+    """Read fw/uart.s's receive stream, which is marked as termios PARMRK
+    marks it: 0xFF 0xFF is a data byte 0xFF, 0xFF 0x00 b a byte b whose stop
+    bit was low. Returns (bytes, errors), errors the indexes into bytes of
+    the bytes received with a framing error. A trailing incomplete mark is
+    left out (read the outbox again for the rest)."""
+    out, errors, i, s = [], [], 0, list(stream)
+    while i < len(s):
+        if s[i] != 0xFF:
+            out.append(s[i])
+            i += 1
+        elif i + 1 < len(s) and s[i + 1] == 0xFF:
+            out.append(0xFF)
+            i += 2
+        elif i + 2 < len(s) and s[i + 1] == 0x00:
+            errors.append(len(out))
+            out.append(s[i + 2])
+            i += 3
+        elif i + 1 < len(s) and s[i + 1] not in (0x00, 0xFF):
+            raise ValueError("uart_unmark: 0xFF then 0x%02X at %d" % (s[i + 1], i))
+        else:
+            break
+    return out, errors
+
+
 class KeyerError(Exception):
     pass
 
