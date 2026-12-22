@@ -15,7 +15,7 @@
 // Symbols are written J (P low, N high), K (P high, N low), S (SE0, both
 // driven low), R (both released).
 // Continuous checks, every cycle of every phase: rx_last(c + 1) =
-// level(c)[P] (15.1); a cycle in which the receiver does not run is
+// level(c)[P] (15.1); rx_lr(c + 1) = level(c)[11 + k] (15.9 a); a cycle in which the receiver does not run is
 // followed by its hunt values (15.4); the open-drain invariant.
 // Phases 7, 9 and 10: a SERCFG that aborts a frame returns the old pair to
 // idle (15.1, 15.2, DECISIONS D-039); one with the transmitter IDLE writes
@@ -93,7 +93,7 @@ module tb_ser_unit;
 
     // continuous checks use the previous cycle's values
     reg        p_valid = 1'b0;
-    reg        p_lvlP, p_run, p_cfg_we;
+    reg        p_lvlP, p_lvlR, p_run, p_cfg_we;
     wire [7:0] s_cfg = dut.u_ser.cfg;
     wire       s_run = (s_cfg[0] ^ s_cfg[1]) & s_cfg[4] & (dut.u_ser.tx_state == 2'd0);
 
@@ -124,6 +124,7 @@ module tb_ser_unit;
         if ((dut.u_pins.od_mask & dut.u_pins.uio_out) != 8'd0) fail_msg("open-drain invariant", cyc, 0);
         if (p_valid) begin
             if (dut.u_ser.rx_last !== p_lvlP) fail_msg("rx_last(c+1) != level(c)[P]", cyc, 0);
+            if (dut.u_ser.rx_lr !== p_lvlR) fail_msg("rx_lr(c+1) != level(c)[11 + k]", cyc, 0);
             if (!p_run || p_cfg_we) begin
                 if (dut.u_ser.rx_state !== 1'b0 || dut.u_ser.rx_sh !== 8'hFF || dut.u_ser.rx_n !== 3'd0 ||
                     dut.u_ser.rx_ones !== 3'd0 || dut.u_ser.rx_psym !== 1'b0 || dut.u_ser.rx_cnt !== 16'd0 ||
@@ -133,6 +134,7 @@ module tb_ser_unit;
         end
         p_valid  = 1'b1;
         p_lvlP   = dut.level[{s_cfg[7:6], 1'b0}];
+        p_lvlR   = dut.level[5'd11 + {3'd0, s_cfg[7:6]}];
         p_run    = s_run;
         p_cfg_we = dut.u_ser.cfg_we;
     end
@@ -320,7 +322,31 @@ module tb_ser_unit;
                 c = ch(s, len, j);
                 uio_ext[2*k]   = (c == "K");
                 uio_ext[2*k+1] = (c == "J");
+                // P also on pin 11 + k (ui[3 + k]): the Manchester receiver
+                // reads that pin from SEMANTICS 0.12 (15.9 a); NRZI reads P
+                ui_in[3 + k]   = (c == "K");
                 repeat (T) @(negedge clk);
+            end
+        end
+    endtask
+
+    // Manchester half-bits with the bit-boundary edges one cycle late: symbol
+    // j (half-bits, pairs from j = 0) lasts T - 1 cycles if j is even (a first
+    // half) and T + 1 if odd, so mid-bit edges are 2 T apart and every
+    // boundary edge comes T + 1 cycles after the mid-bit edge before it.
+    task drive_manch_late;
+        input [8*400-1:0] s;
+        input integer len, T;
+        input [1:0] k;
+        integer j;
+        reg [7:0] c;
+        begin
+            for (j = 0; j < len; j = j + 1) begin
+                c = ch(s, len, j);
+                uio_ext[2*k]   = (c == "K");
+                uio_ext[2*k+1] = (c == "J");
+                ui_in[3 + k]   = (c == "K");
+                repeat (j % 2 ? T + 1 : T - 1) @(negedge clk);
             end
         end
     endtask
@@ -352,7 +378,7 @@ module tb_ser_unit;
         .period (32'h0000_0008), .tm_tick ({1'b0, e_tick}), .level (e_lvl), .miso_lv (4'd0),
         .pin_valid (e_pv), .pin_k (e_pk), .pin_drive (e_pd), .pin_wout (e_pw), .pin_p (e_pp), .pin_n (e_pn),
         .rd_st (e_st), .rd_rx (e_rx), .tx_full (e_full), .tx_idle (e_idle),
-        .rx_valid (e_rv), .rx_end (e_re)
+        .rx_valid (e_rv), .rx_end (e_re), .cap_take (1'b0)
     );
     integer e_nfs = 0;                   // frame starts seen
     always @(posedge clk) begin
@@ -526,6 +552,7 @@ module tb_ser_unit;
         if (npush != 18) fail_msg("push count", npush, 18);
 
         // ======== phase 5: Manchester receive =============================================
+        // (on pin 11, ui[3], from 0.12: drive_line puts P's level there too)
         $display("phase 5: Manchester receive, CRC-32, SERRXT");
         uio_ext = 8'hFC;                               // idle: P and N low
         start_phase("p5_manch_rx.hex", 2'd0);
@@ -745,6 +772,17 @@ module tb_ser_unit;
         e_drive(FRAME_00, 23);                         // K: SERRX at the start takes J's byte: not set
         e_check(11, 1'b0, 1'b1, 1'b1, 16);
         if (e_fs_ack !== 1'b0) fail_msg("u_eng: SERRX at K's start not made", 0, 0);
+
+        // ======== phase 13: Manchester receive at odd T, boundary edges late ==============
+        $display("phase 13: Manchester receive at T = 3 on pin 11, every boundary edge one cycle late (15.9 b)");
+        uio_ext = 8'hFC;
+        start_phase("p13_manch_odd.hex", 2'd0);
+        host_write(8'h00, 8'h01, 8'h00, 1);           // RUN0
+        repeat (100) @(negedge clk);
+        drive_manch_late(LINE_H, 183, 3, 2'd0);
+        wait_marker(400);
+        expect_pushes({8'h31, 8'h32, 8'h33, 8'h34, 8'hA3, 8'hE0, 8'hE3, 8'h9B, 8'h50, 8'h00}, 10, 0);
+        if (npush != 10) fail_msg("push count", npush, 10);
 
         if (errors == 0) $display("SER_UNIT PASS");
         else $display("SER_UNIT FAIL (%0d errors)", errors);

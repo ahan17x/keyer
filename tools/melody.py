@@ -287,9 +287,11 @@ def events(stream, tid):
 
 # ---- streaming ----------------------------------------------------------------------
 
-async def play(host, plan, log=print):
+async def play(host, plan, log=print, clock=time.time):
     """Load, prefill both inboxes, start both threads in one CTRL write, and
-    keep both inboxes topped up. Returns the flags the threads pushed."""
+    keep both inboxes topped up. Returns the flags the threads pushed.
+    `clock` gives seconds for the final wait (the chip's time when the chip
+    is simulated, as song.play takes it)."""
     from bench import _program
     words, syms = _program("melody.s", plan["clock_hz"])
     await host.reset()
@@ -318,8 +320,8 @@ async def play(host, plan, log=print):
             await top_up(tid, PIPE - lv[2 * tid])
             if lv[1 + 2 * tid]:
                 flags[tid] += await host.read(_outbox(tid), lv[1 + 2 * tid])
-    deadline = time.time() + plan["midi"][-1]["cycle"] / plan["clock_hz"] + 5
-    while not (0 in flags[0] and 0 in flags[1]) and time.time() < deadline:
+    deadline = clock() + plan["midi"][-1]["cycle"] / plan["clock_hz"] + 5
+    while not (0 in flags[0] and 0 in flags[1]) and clock() < deadline:
         lv = await host.levels()
         for tid in (0, 1):
             if lv[1 + 2 * tid]:

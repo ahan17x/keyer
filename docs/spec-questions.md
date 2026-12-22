@@ -1022,3 +1022,63 @@ precedence in 15.8's MISO paragraph. Q45: `rx_pend` and `rx_pipe` in 13's
 it does not name" paragraph after 15.8's rule 4, and bit 10 among the bits
 that stay 0. The 0.7-to-0.6.1 lineage proof (`formal/lineage/`) gains
 constraint 5 as an assumption with the RTL of 3s.
+
+## 2026-12-18 (golden model, SEMANTICS 0.12 section 15.9: stage 3b)
+
+Written from SEMANTICS 15.9 with 14, 15.1 to 15.8 and 19, and DECISIONS
+D-092; `src/` and `formal/` were not opened. Model: `tools/keyersim.py`
+(`_cap7_takes`, `_cap7_byte`, `_ser_runs_out`, the group-7 branch of
+`_cr_cycle`, `_ser_cycle`); tests: `tools/test_iss_s3b.py`.
+
+### Q48. A committing `SERCFG` and 15.9 (c)'s three serializer events
+
+15.2 says a committing `SERCFG` "overrides every engine update of 15.3 to
+15.6 in that cycle". 15.9 (c) hangs three things outside the serializer
+on the serializer's rules: a **byte completes** ("the receiver's rule
+takes a whole byte", 15.5 or 15.8) and a group-7 capture takes it; `end()`
+from DATA disarms the capture; the transmitter's data **runs out** ("15.3
+rule 4 with `tx_n = 7` and `tx_full = 0`, or 15.8 rule 3 ...") and a
+group-7 replay underruns. The text does not say whether a same-cycle
+`SERCFG` suppresses these three, as it suppresses the serializer's own
+register and pin updates. (15.9 does exclude `SERCFG` from the replay's
+apply, explicitly.)
+
+**Chosen in the model:** it does not. The rules still apply in that cycle
+(the receiver's state during c is in DATA with `rx_n = 7`, and so on);
+only their writes to serializer registers and pins are overridden, as
+15.2 says, while the capture's entry, `cap_trig`, `cap_n`, the queue, the
+disarm, and `rep_under`/`rep_active`/`rep_done` are capture and replay
+state (section 14), which 15.2 does not mention. In hardware this is the
+version without a gate: the byte-done, frame-end and run-out strobes are
+decoded from the serializer's state and the tick, and need no
+`sercfg_commit` term. The model evaluates the engine's rules on a scratch
+copy in a `SERCFG` cycle for this. `test_q48_*` in
+`tools/test_iss_s3b.py` pin this reading: the byte is taken (the receiver
+restarts in HUNT, so the rest of the frame is lost), the capture disarms
+(and `rx_end`/`rx_cok` stay 0, from `SERCFG`), the replay underruns.
+**Proposed wording**, at the end of 15.9 (c)'s "Order within a cycle":
+"A `SERCFG` committing in c overrides the serializer's own updates of c
+(15.2) but not these events: a byte that completes in c is taken by the
+capture, an `end()` from DATA in c disarms it, and a run-out in c is an
+underrun." (If the other reading is preferred, the three tests flip and
+the model drops the scratch evaluation.)
+
+Two consequences of the text as written, recorded so the RTL does the
+same (no change proposed):
+
+- An underrun and a STOP landing in the same cycle: only START is
+  excluded, so `rep_under <= 1` (with `rep_active <= 0`, `rep_done <= 1`
+  from both). `test_underrun_and_a_host_start_or_stop_in_the_same_cycle`.
+  The exclusion of START changes nothing visible: START itself writes
+  `rep_under <= 0`, `rep_active`, `rep_done`.
+- With no apply in a cycle where START or STOP lands, 14.6's "not
+  counting an entry applied in cycle c" does not apply either: the head
+  still counts towards the two-entry limit, so the fetch of that cycle can
+  be suppressed (it is, in the model, when the prefetch was full).
+  `test_no_apply_when_a_host_start_or_stop_lands[8]` checks `rep_f`.
+
+**Section 8's new sentence** (the stale head before the first push) needs
+no model change: `keyersim_n.TileHost` returns 0 for a read of an empty
+outbox that was never popped (`last_pop` is reset with the host
+interface), one of the values "unspecified" allows; the `Machine` API's
+`host_outbox_pop` returns `None` for an empty outbox and has no stale head.

@@ -2,7 +2,10 @@
 """Keyer golden model: a cycle-exact behavioural model of the Keyer core.
 
 Written from docs/SEMANTICS.md (the contract, version 0.7, with the
-serializer's mode 3, the SPI master of 0.11 section 15.8) and
+serializer's mode 3, the SPI master of 0.11 section 15.8, and stage 3b of
+0.12 section 15.9: the Manchester receiver on pin 11 + k with its own
+previous-level register rx_lr, the odd-T window, and capture and replay
+group 7 as the serializer's byte stream) and
 tools/keyer_isa.py (the encoding table) alone, independently of the RTL in
 src/ (DECISIONS D-012). Section numbers in the comments refer to
 SEMANTICS.md.
@@ -377,26 +380,31 @@ class Serializer:
     # u_ser list of section 13 and the state the 0.6.1 model shares
     # (tools/test_lineage.py); docs/spec-questions.md Q45.
     FIELDS_3S = ("rx_pend", "rx_pipe")
+    # Stage 3b's extra state (15.9 (a), from 0.12): the previous level of the
+    # mode-2 input pin 11 + k. Listed in 13's u_ser row; kept out of FIELDS
+    # for the same reason as FIELDS_3S.
+    FIELDS_3B = ("rx_lr",)
 
     def __init__(self):
         self.reset()
 
     def reset(self):
         """rst_n (3.1, 15, 15.8): every register 0."""
-        for name in self.FIELDS + self.FIELDS_3S:
+        for name in self.FIELDS + self.FIELDS_3S + self.FIELDS_3B:
             setattr(self, name, 0)
 
     def configure(self, cfg, owner):
         """A committing SERCFG (15.2): cfg and owner written, every other
-        register 0 except rx_sh = 0xFF and rx_w = 1; rx_last is not touched
-        here (it follows 15.1 in every cycle)."""
-        rx_last = self.rx_last
+        register 0 except rx_sh = 0xFF and rx_w = 1; rx_last and rx_lr are
+        not touched here (they follow 15.1 and 15.9 (a) in every cycle)."""
+        rx_last, rx_lr = self.rx_last, self.rx_lr
         self.reset()
         self.cfg = cfg & M8
         self.owner = owner & 1
         self.rx_sh = M8
         self.rx_w = 1
         self.rx_last = rx_last
+        self.rx_lr = rx_lr
 
     def snapshot(self):
         """A copy of the state, read as the state during the cycle."""
@@ -424,7 +432,8 @@ class Serializer:
                 | self.rx_drop << 10)
 
     def __repr__(self):
-        return "SER " + " ".join("%s=%X" % (n, getattr(self, n)) for n in self.FIELDS + self.FIELDS_3S)
+        return "SER " + " ".join("%s=%X" % (n, getattr(self, n))
+                                 for n in self.FIELDS + self.FIELDS_3S + self.FIELDS_3B)
 
 
 class Machine:
@@ -455,6 +464,12 @@ class Machine:
         self.cr.reset()
         self.ser.reset()
         self._ser_cmd = None         # the serializer effect of the instruction of this cycle (15.2)
+        self._ser_quiet = False      # evaluating the serializer's rules with no effect but 15.9 (c)'s (Q48)
+        self._cap_armed_c = 0        # cap_armed during the cycle being stepped (15.9 (c))
+        self._rep_ser = None         # (byte, mark) a group-7 replay apply loads into tx_hold this cycle
+        self._rep7 = None            # what a host START/STOP after the step must undo of a group-7 apply
+        self._rep_undo = (0, 0)      # (tx_hold, tx_hold_c) before that apply
+        self._cap7 = None            # (v, rx_valid(c)) of a byte a group-7 capture took this cycle
         self.host_port_busy = False  # set by the caller before a step in whose cycle the host uses the port
         self.executed = False        # whether the slot's thread executed in the last step (2.1)
         self._port_used_prev = False # port used in the previous cycle: the fetch for this one is invalid
@@ -610,7 +625,32 @@ class Machine:
         START, bit 3 STOP. Lands at the end of the cycle just stepped,
         together with a CAPC committed in it (ARM over DISARM, START over
         STOP); START samples cap_w as it was during that cycle."""
-        self._cr_ctl |= byte & 0xF
+        bits = byte & 0xF
+        cr = self.cr
+        s = self.ser
+        if self._rep7 is not None and bits & (CR_START | CR_STOP):
+            # 15.9 (c): no group-7 apply in a cycle where START or STOP lands
+            k, dt, fetch_needed_room, port_without_fetch = self._rep7
+            self._rep7 = None
+            tx_hold, tx_hold_c = self._rep_undo
+            s.tx_hold, s.tx_hold_c, s.tx_full = tx_hold, tx_hold_c, 0
+            cr.rep_k = k
+            cr.rep_dt = min(dt + 1, ENTRY_DT_MAX)
+            if fetch_needed_room:                # 14.6: the head still counted, so no fetch
+                cr.rep_f = (cr.rep_f - 1) & M9
+                cr.pf_inflight = 0
+                self._port_used_prev = port_without_fetch
+        if self._cap7 is not None and bits & CR_ARM:
+            # 15.9 (c): with an ARM landing the capture does not take the byte;
+            # it goes to the receive register by 15.5 / 15.8
+            v, rx_valid_c = self._cap7
+            self._cap7 = None
+            if rx_valid_c:
+                s.rx_ovr = 1
+            else:
+                s.rx_hold = v
+                s.rx_valid = 1
+        self._cr_ctl |= bits
         self._cr_control()
 
     def host_cap_cfg(self, word):
@@ -699,6 +739,10 @@ class Machine:
         self._cr_ctl = 0
         self._cap_w_seen = self.cr.cap_w
         self._ser_cmd = None
+        self._cap_armed_c = self.cr.cap_armed
+        self._rep_ser = None
+        self._rep7 = None
+        self._cap7 = None
         ser_t = th[self.ser.owner]
         ser_per, ser_pre = ser_t.period, ser_t.prescale              # T(c), prescale[owner](c) (15.1)
 
@@ -732,7 +776,7 @@ class Machine:
 
         # 3. capture and replay engines (14), after the core's pin command
         free = not host_busy and not run_seen[(c + 1) & 1]              # 14.1
-        engine_used = self._cr_cycle(level, free)
+        engine_used = self._cr_cycle(level, free, ser_per, ser_pre, host_busy)
         # serializer (15): its pin writes come after the core's and the replay engine's (5.3)
         self._ser_cycle(level, ser_per, ser_pre)
         self._cr_control()                                             # CAPC actions of this cycle
@@ -759,11 +803,19 @@ class Machine:
 
     # ------------------------------------------------------------ capture and replay (14)
 
-    def _cr_cycle(self, level, free):
+    def _cr_cycle(self, level, free, tper, tpre, host_busy):
         """One cycle of the capture and replay engines on the state during
         this cycle (14.1, 14.3, 14.4, 14.6, 14.7). Called after the core's
         instruction, so a replay apply lands after the core's pin command.
-        Returns whether an engine used the memory port."""
+        Returns whether an engine used the memory port.
+
+        Group 7 (15.9 (c)): the capture records no pins here (its entries
+        are the serializer's bytes, produced in _cap7_byte() while the
+        serializer runs, after this cycle's memory write); the replay
+        loads its head into the transmitter's holding register instead of
+        applying pins (merged at the end of _ser_cycle(), so the
+        transmitter reads tx_full as it was during c). tper and tpre are
+        the owner's period and prescale during c (15.1's symbol tick)."""
         cr = self.cr
         used = False
 
@@ -773,7 +825,7 @@ class Machine:
         s = nib & cr.cap_mask
         q_seen = len(cr.queue)
         entry = None
-        if cr.cap_armed:
+        if cr.cap_armed and g != 7:              # group 7: no trigger, no pin recording (15.9 (c))
             if not cr.cap_trig:
                 tm = cr.cap_tmask
                 want = cr.cap_tpat & tm
@@ -815,12 +867,33 @@ class Machine:
         # ---- replay: apply (14.7) and fetch (14.6)
         arriving = cr.pf_inflight                # word fetched in c - 1, held from the end of c
         fetched = None
+        rep7 = None
         if cr.rep_active:
             pf_seen = len(cr.pf)
             k = cr.rep_k
             dt = cr.rep_dt
             applied = 0
-            if cr.pf:
+            if cr.rep_group == 7:
+                # 15.9 (c): no deltas, no timing underrun; the head goes to the
+                # transmitter's holding register when it is empty
+                ctl = self._cr_ctl                       # CAPC actions of this cycle
+                runout = self._ser_runs_out(tper, tpre)
+                if runout and not ctl & CR_START:        # underrun, group 7
+                    cr.rep_under = 1
+                    cr.rep_active = 0
+                    cr.rep_done = 1
+                cmd = self._ser_cmd
+                if (cr.pf and not ctl & (CR_START | CR_STOP) and not self.ser.tx_full
+                        and not runout and not (cmd is not None and cmd[0] in (_SER_CFG, _SER_TX))):
+                    head = cr.pf.popleft()
+                    self._rep_ser = (head & M8, (head >> 8) & 1)   # bits 15:9 ignored
+                    applied = 1
+                    cr.rep_k = (k + 1) & M9
+                    if ((k + 1) & M9) == cr.rep_n:
+                        cr.rep_active = 0
+                        cr.rep_done = 1
+                    rep7 = [k, dt, False]
+            elif cr.pf:
                 head = cr.pf[0]
                 target = max(head >> 4, 1)
                 if k == 0 or dt == target:
@@ -846,7 +919,13 @@ class Machine:
             if free and not used and cr.rep_f < cr.rep_n and pf_seen - applied + arriving < PREFETCH_DEPTH:
                 fetched = self.imem[(cr.rep_base + cr.rep_f) & M9] & M16
                 cr.rep_f = (cr.rep_f + 1) & M9
+                if rep7 is not None and pf_seen + arriving >= PREFETCH_DEPTH:
+                    rep7[2] = True                       # this fetch needed the apply's room
                 used = True
+        if rep7 is not None:
+            # a host START or STOP landing in this cycle (host_cr_ctrl() after the
+            # step) means there was no apply (15.9 (c)): what to undo
+            self._rep7 = (rep7[0], rep7[1], rep7[2], host_busy or (used and fetched is None))
         if arriving:
             cr.pf.append(cr.pf_word)
         if fetched is None:
@@ -855,6 +934,51 @@ class Machine:
             cr.pf_inflight = 1
             cr.pf_word = fetched
         return used
+
+    def _ser_runs_out(self, tper, tpre):
+        """15.9 (c): whether the transmitter's data runs out in this cycle:
+        the symbol tick's rule is 15.3 rule 4 (or 15.8 rule 3) with tx_n = 7
+        and tx_full = 0. Read on the state during c. A same-cycle SERCFG
+        does not change it (spec-questions Q48)."""
+        s = self.ser
+        mode = s.cfg & 3
+        if mode == 0 or tper == 0 or tpre != 0:   # not a symbol tick (15.1)
+            return False
+        if s.tx_state != SER_TX_DATA or s.tx_n != 7 or s.tx_full:
+            return False
+        if mode == 3:
+            return bool(s.tx_half)                # rule 3, the trailing edge
+        if mode == 2 and s.tx_half:               # rule 1 comes first
+            return False
+        return not ((s.cfg >> 2) & 1 and s.tx_ones == 6)   # rule 3, a stuffed bit, comes first
+
+    def _cap7_takes(self):
+        """15.9 (c): the capture takes bytes in this cycle: cap_armed(c),
+        group 7, and no ARM landing in c. A CAPC ARM of this cycle is in
+        self._cr_ctl already; a host ARM written after the step is handled
+        by host_cr_ctrl()."""
+        return bool(self._cap_armed_c and self.cr.cap_group == 7 and not self._cr_ctl & CR_ARM)
+
+    def _cap7_byte(self, v, rx_valid_c):
+        """15.9 (c): a byte v completes. If the capture takes bytes, the entry
+        {8'h00, v} is produced (14.4's rules) with cap_trig <= 1, and True is
+        returned: the byte does not go to rx_hold."""
+        if not self._cap7_takes():
+            return False
+        cr = self.cr
+        cr.cap_trig = 1
+        n = (cr.cap_n + 1) & M9
+        cr.cap_n = n
+        if len(cr.queue) >= QUEUE_DEPTH:          # this cycle's write, if any, has left the queue
+            cr.cap_ovf = 1
+            cr.cap_armed = 0
+        else:
+            cr.queue.append(v & M8)
+        if n == cr.cap_len:
+            cr.cap_armed = 0
+        if not self._ser_quiet:
+            self._cap7 = (v & M8, rx_valid_c)
+        return True
 
     def _rep_apply(self, pins):
         """Apply a replay entry's pins: pinwrite(4 rep_group + i, pins[i]) for
@@ -915,7 +1039,7 @@ class Machine:
         after the core's pin command and the replay engine (5.3), so
         self.od_mask is od_mask'."""
         bit = 1 << p
-        if self.od_mask & bit:
+        if self._ser_quiet or self.od_mask & bit:
             return
         if v:
             self.uio_out |= bit
@@ -941,15 +1065,27 @@ class Machine:
         prescale[owner](c), sampled before the core's instruction. Called
         after the core's instruction and the replay engine, so the engine's
         pin writes come third in the order of 5.3; the instruction's own
-        serializer effects (self._ser_cmd) are merged last, with SERCFG
-        overriding everything the engine would do (15.2)."""
+        serializer effects (self._ser_cmd) and a group-7 replay apply
+        (self._rep_ser, 15.9 (c)) are merged last, with SERCFG overriding
+        everything the engine would do (15.2)."""
         s = self.ser
         cmd = self._ser_cmd
         self._ser_cmd = None
         cfg = s.cfg
-        p = 2 * ((cfg >> 6) & 3)
+        k = (cfg >> 6) & 3
+        p = 2 * k
         lvl_p = (level >> p) & 1
+        lvl_r = (level >> (11 + k)) & 1            # 15.9 (a): pin R = 11 + k, k from cfg(c)
         if cmd is not None and cmd[0] == _SER_CFG:
+            # The engine's rules are still evaluated, on a scratch copy and with
+            # no pin write, for what 15.9 (c) makes of them outside the
+            # serializer: a byte a group-7 capture takes, an end() that disarms
+            # it (spec-questions Q48). Every serializer update is overridden.
+            self._ser_quiet = True
+            try:
+                self._ser_engine(s.snapshot(), level, tper, tpre, cfg, p, None)
+            finally:
+                self._ser_quiet = False
             abort = s.tx_state != SER_TX_IDLE      # tx_state(c)
             s.configure(cmd[1], cmd[2])            # overrides every engine update and its pin writes
             if abort:
@@ -965,12 +1101,34 @@ class Machine:
                     self._ser_write(p, 0, 1)
                     self._ser_write(p + 1, 0, 1)
             s.rx_last = lvl_p                      # 15.1: in every cycle
+            s.rx_lr = lvl_r                        # 15.9 (a): in every cycle
             return
         kind = cmd[0] if cmd is not None else None
         if kind == _SER_RXE or kind == _SER_ST:
             # a read of the status word clears rx_drop (15.2). Applied before the
             # engine, so a frame start that sets it in this cycle wins.
             s.rx_drop = 0
+        self._ser_engine(s, level, tper, tpre, cfg, p, kind)
+        s.rx_last = lvl_p
+        s.rx_lr = lvl_r
+        if self._rep_ser is not None:              # 15.9 (c): tx_full(c) = 0, no SERTX in c
+            self._rep_undo = (s.tx_hold, s.tx_hold_c)
+            s.tx_hold, s.tx_hold_c = self._rep_ser
+            s.tx_full = 1
+        if cmd is not None:
+            if kind == _SER_TX:                    # tx_full(c) = 0: the engine did not take it
+                s.tx_hold = cmd[1]
+                s.tx_hold_c = cmd[2]
+                s.tx_full = 1
+            elif kind == _SER_RXB:
+                s.rx_valid = 0
+            elif kind == _SER_RXE:
+                s.rx_end = 0                       # rx_drop: cleared above, before the engine
+
+    def _ser_engine(self, s, level, tper, tpre, cfg, p, kind):
+        """The engine's rules of one cycle (15.3 to 15.6, 15.8) on the state
+        during c (read from a snapshot), writing s. `kind` is the kind of the
+        instruction's serializer effect in c (rx_drop, 15.5)."""
         mode = cfg & 3
         if mode == 1 or mode == 2:
             o = s.snapshot()                       # the state during c (rx_drop is not read)
@@ -988,17 +1146,6 @@ class Machine:
                 self._ser_spi_tx(o, s, cfg, p)
         else:
             self._ser_rx_hold(s)                   # off: no ticks, the receiver does not run
-        s.rx_last = lvl_p
-        if cmd is not None:
-            kind = cmd[0]
-            if kind == _SER_TX:                    # tx_full(c) = 0: the engine did not take it
-                s.tx_hold = cmd[1]
-                s.tx_hold_c = cmd[2]
-                s.tx_full = 1
-            elif kind == _SER_RXB:
-                s.rx_valid = 0
-            elif kind == _SER_RXE:
-                s.rx_end = 0                       # rx_drop: cleared above, before the engine
 
     @staticmethod
     def _ser_rx_hold(s):
@@ -1016,9 +1163,14 @@ class Machine:
         """15.6: clock recovery and decoding; reads o (the state during c),
         writes s. `taken` is the kind of the instruction's serializer
         effect in c: _SER_RXB if a completing SERRX takes the byte,
-        _SER_RXE if it takes the frame end (15.5, rx_drop)."""
-        sym = (level >> p) & 1
-        edge = sym != o.rx_last
+        _SER_RXE if it takes the frame end (15.5, rx_drop). Mode 1 reads
+        P and rx_last; mode 2 reads R = 11 + k and rx_lr (15.9 (a))."""
+        if mode == 1:
+            sym = (level >> p) & 1
+            edge = sym != o.rx_last
+        else:
+            sym = (level >> (11 + ((cfg >> 6) & 3))) & 1
+            edge = sym != o.rx_lr
         if mode == 1:
             if edge:
                 s.rx_cnt = tper >> 1
@@ -1035,7 +1187,7 @@ class Machine:
         else:
             if edge and o.rx_w:                    # mid-bit transition
                 s.rx_w = 0
-                s.rx_cnt = (tper + (tper >> 1) - 2) & M16
+                s.rx_cnt = (tper + (tper >> 1) - 2 + (tper & 1)) & M16    # + (T & 1): 15.9 (b)
                 self._ser_bit(o, s, sym, mode, cfg, taken)
             elif o.rx_cnt != 0:
                 s.rx_cnt = (o.rx_cnt - 1) & M16
@@ -1045,8 +1197,7 @@ class Machine:
             else:                                  # idle
                 self._ser_end(o, s, cfg)
 
-    @staticmethod
-    def _ser_bit(o, s, d, mode, cfg, taken):
+    def _ser_bit(self, o, s, d, mode, cfg, taken):
         """bit(d), section 15.5."""
         stuff = (cfg >> 2) & 1
         in_data = o.rx_state == SER_RX_DATA
@@ -1085,7 +1236,9 @@ class Machine:
         if o.rx_n == 7:                            # byte complete
             s.rx_n = 0
             s.rx_first = 0
-            if o.rx_valid:
+            if self._cap7_byte(v, o.rx_valid):     # 15.9 (c): taken by a group-7 capture
+                pass
+            elif o.rx_valid:
                 s.rx_ovr = 1                       # the byte is lost
             else:
                 s.rx_hold = v
@@ -1093,10 +1246,12 @@ class Machine:
         else:
             s.rx_n = o.rx_n + 1
 
-    @staticmethod
-    def _ser_end(o, s, cfg):
-        """end(), section 15.5."""
+    def _ser_end(self, o, s, cfg):
+        """end(), section 15.5; from DATA it disarms a group-7 capture that
+        takes bytes in this cycle (15.9 (c))."""
         if o.rx_state == SER_RX_DATA:
+            if self._cap7_takes():
+                self.cr.cap_armed = 0
             s.rx_end = 1
             s.rx_ferr = int(o.rx_n != 0)
             s.rx_c5ok = int(o.crc5 == SER_CRC5_RES)
@@ -1193,7 +1348,7 @@ class Machine:
                 self._ser_line(p, 0)                   # J
             elif n == 3:
                 for q in (p, p + 1):                   # release; uio_out is not written
-                    if not (self.od_mask >> q) & 1:
+                    if not self._ser_quiet and not (self.od_mask >> q) & 1:
                         self.uio_oe &= ~(1 << q) & M8
                 done = True
         else:
@@ -1226,7 +1381,9 @@ class Machine:
         if o.rx_n == 7:
             s.rx_n = 0
             if (cfg >> 4) & 1:                             # rxen: the byte is kept
-                if o.rx_valid:
+                if self._cap7_byte(v, o.rx_valid):         # 15.9 (c): taken by a group-7 capture
+                    pass
+                elif o.rx_valid:
                     s.rx_ovr = 1                           # v is lost
                 else:
                     s.rx_hold = v

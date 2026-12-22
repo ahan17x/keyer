@@ -28,7 +28,7 @@ Assertions:
       same address bits 7:0, and on a write address bit 8 = 0 and the same
       data.
 
-Assumptions (the SEMANTICS 17 constraint as of D-074 and D-087, written on the 0.7
+Assumptions (the SEMANTICS 17 constraint as of D-074, D-087 and D-092, written on the 0.7
 tile; each is at most as strong as the text of 17):
   A1  17.1: no instruction completes with a next PC of 256 or more
       (pc_next[8] = 0 at every commit), and no instruction writes an LR of
@@ -62,6 +62,16 @@ tile; each is at most as strong as the text of 17):
       master of 15.8 that 0.6.1 treats as off. With it the 0.7 tile's cfg
       never holds mode 3 and its mode-3 registers rx_pend and rx_pipe stay 0
       (helper invariants below).
+  A8  17.6 (D-092): no SERCFG selects mode 2 with the receiver on
+      (rs[1:0] = 2 and rs[4] = 1): from 0.12 the Manchester receiver reads
+      pin 11 + k against rx_lr and re-centres its window at odd T (15.9 a,
+      b). With it the 0.7 receiver never runs in mode 2, so rx_lr, the one
+      new flop, is never read.
+  A9  17.7 (D-092): no CAP_CFG write selects capture group 7 and no REP_CFG
+      write selects replay group 7 (15.9 c: group 7 is the serializer, pins
+      28 to 31 in 0.6.1). With it cap_group and rep_group never hold 7
+      (helper invariants), the capture takes no byte and the replay never
+      writes the transmitter's holding register.
 """
 
 import os
@@ -103,7 +113,9 @@ EXCEPT = {
 # flops of the 0.7 tile alone (no 0.6.1 counterpart)
 NEW_ONLY = {"u_host.pc_hi", "u_host.buf_idx",
             # SEMANTICS 15.8 (0.11): the SPI master's MISO pipe, 0 under A7
-            "u_ser.rx_pend", "u_ser.rx_pipe"}
+            "u_ser.rx_pend", "u_ser.rx_pipe",
+            # SEMANTICS 15.9 a (0.12): mode 2's receive pin's last level, not read under A8
+            "u_ser.rx_lr"}
 
 # Helper invariants of the 0.7 tile for the induction (asserted, so proved
 # here too). They are the structural invariants formal/capture_props.sv
@@ -138,6 +150,10 @@ HELPERS = [
     # A7: the serializer never holds mode 3, so its mode-3 registers stay 0
     "pn_u_ser_cfg[1:0] != 2'd3",
     "!q_u_ser_rx_pend && q_u_ser_rx_pipe == 2'd0",
+    # A8, A9: no mode-2 receiver, no group 7
+    "!(pn_u_ser_cfg[1:0] == 2'd2 && pn_u_ser_cfg[4])",
+    "pn_u_cr_cap_group != 3'd7",
+    "pn_u_cr_rep_group != 3'd7",
     "!(wcap && wrep)",
     # a pulse comes in the cycle after its byte, inside its write
     # (byte_idx has moved on to the next byte, or CS_n high has cleared it)
@@ -157,6 +173,12 @@ HELPERS = [
     "(pn_u_host_byte_idx == 8'd3 && pn_u_host_rep_buf_we && q_u_host_buf_idx == 2'd1)))",
 ]
 
+# A9 on the 0.7 tile's power-up state (see main)
+PWRUP = [
+    "pn_u_cr_cap_group != 3'd7",
+    "pn_u_cr_rep_group != 3'd7",
+]
+
 # probes of the 0.7 tile for the assumptions and monitors: name -> width
 NPROBE = {
     "u_core.commit": 1, "u_core.exec": 1, "u_core.pc_next": 9, "u_core.lr_we": 1,
@@ -171,6 +193,7 @@ NPROBE = {
     "u_cr.mem_we": 1, "u_cr.mem_re": 1, "u_cr.mem_addr": 9, "u_cr.cap_n": 9,
     "u_imem.p_we": 1, "u_imem.p_addr": 9, "u_imem.p_wdata": 16, "fetch_ok": 1,
     "u_ser.cfg_we": 1, "u_ser.cfg_val": 8, "u_ser.rx_pend": 1, "u_ser.rx_pipe": 2,
+    "u_cr.cap_cfg_we": 1, "u_cr.cap_cfg_val": 16, "u_cr.rep_cfg_we": 1, "u_cr.rep_cfg_val": 8,
 }
 OPROBE = {"u_imem.p_we": 1, "u_imem.p_addr": 8, "u_imem.p_wdata": 16}
 
@@ -312,6 +335,12 @@ def main():
     w("        assume(!%s[8]);" % np["u_cr.cap_n"])
     w("        // A7 (17.5): no SERCFG selects mode 3")
     w("        assume(!(%s && %s[1:0] == 2'd3));" % (np["u_ser.cfg_we"], np["u_ser.cfg_val"]))
+    w("        // A8 (17.6): no SERCFG selects mode 2 with rxen")
+    w("        assume(!(%s && %s[1:0] == 2'd2 && %s[4]));" % (np["u_ser.cfg_we"], np["u_ser.cfg_val"],
+                                                          np["u_ser.cfg_val"]))
+    w("        // A9 (17.7): no CAP_CFG or REP_CFG write selects group 7")
+    w("        assume(!(%s && %s[2:0] == 3'd7));" % (np["u_cr.cap_cfg_we"], np["u_cr.cap_cfg_val"]))
+    w("        assume(!(%s && %s[2:0] == 3'd7));" % (np["u_cr.rep_cfg_we"], np["u_cr.rep_cfg_val"]))
     w("    end")
     w("")
     w("    // ---- assertions ----")
@@ -341,6 +370,13 @@ def main():
             rel.append(("%s == {%d'd0, %s}" % (pn, wn - wo, po), name))
     w("    always @(*) if (!f_past_valid) begin                           // power-up state")
     w("        assume(rq_n == rq_o);")
+    # A9 in the power-up state too: these registers are cleared by the
+    # reset of cycle 0 (A5), so their power-up value acts only during cycle 0,
+    # where a group of 7 changes the replay's apply and so its memory read
+    # (keyer_capture's rep_rd), and the read data of cycle 1 (rq_n) would
+    # differ from 0.6.1's though nothing uses it.
+    for e in PWRUP:
+        w("        assume(%s);" % e)
     for e, name in rel:
         w("        assume(%s);   // %s" % (e, name))
     w("    end")

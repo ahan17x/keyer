@@ -2525,3 +2525,210 @@ So the top chooses per tile. A `case` generate instantiates `keyer_tile u_tile` 
 - Merging with the violation: the merge rule says 0 cap.
 
 **Cost.** In the probe, about 150 more buffers than at 40%; the run reports the count and the utilisation.
+
+## D-091 2026-12-18 Ahan: Questions 1 and 2 answered; stage 3 order 3b, 3a, 3c; die art back in
+
+Ahan's message of 2026-12-18 (session 12), in his words where it decides:
+
+1. **Questions for Ahan 1 (stage 3 in the hybrid's 256-word tiles):** the
+   default is accepted. Stage 3 changes only the 512-word tile 0; tiles 1
+   and 2 stay keyer-s0's tile, proved equivalent (D-085). Firmware that
+   needs SPI mode, a CRC unit or 10BASE-T receive runs on tile 0.
+2. **Questions for Ahan 2 (the stale head of an outbox never pushed to,
+   BUGS 123):** the default is accepted. The next SEMANTICS revision says
+   in one sentence that a host read of an empty outbox before the first
+   push returns an unspecified value; no reset is added.
+3. **Stage 3 is decided now, not on 2026-12-20 (replaces D-086 4).** The
+   FACTORY tally has no failure at all (tier 1 45 of 45, tier 2 40 of 40),
+   so it cannot pick. Pick by the post instead, which names 10 Mbit
+   Ethernet as a stretch goal (FACTS C7) and says the more protocol work
+   the chip does itself, the better (C18; the post was fetched again on
+   2026-12-18 and is byte-identical to the copy of 2026-12-11, sha256
+   `44bfd723…b242`). Order: **3b** (10BASE-T receive with clock recovery,
+   tile 0 only) next, then **3a** (programmable CRC) if area allows, then
+   **3c** (stuffing select). Each under the full merge rule and the
+   lineage proof, one evidence gds at a time.
+4. **Firmware for each new feature:** a receive-and-echo test for 3b; for
+   3a, a CRC-heavy firmware moved onto it with the words saved reported.
+5. **Die art is back in (reverses D-071's cut).** Ahan may send his own
+   image by 2026-12-22. The feasibility check (layer, room, largest size
+   within density, DRC and precheck rules, the image's format and
+   resolution) is done now, from fetched Tiny Tapeout sources, and the
+   answer goes under Questions for Ahan. The art goes in as the last
+   layout step after stage 3, as its own hardening run under the full
+   merge rule, with no change to `src/*.v`. If it fails anything it is
+   dropped and the last tag ships.
+6. **RTL freeze 2027-01-03, unchanged.** A stage 3 item not through
+   lockstep by 2026-12-30 is dropped.
+7. **Pacing:** unattended as before (D-071). On "pause": let subagents
+   finish within about 15 minutes or stop them and record what they were
+   doing; commit and push only what passes; undo anything half-done; bring
+   Status and "Resume here" current on the working branch and name it;
+   stop watchers; reply starting "Safe to close".
+
+Rejected: none offered; these are Ahan's decisions. D-086 4's date
+(2026-12-20) and its rule (the tally picks) are superseded by 3.
+
+## D-092 2026-12-18 Claude, under D-091: stage 3b specified (SEMANTICS 0.12, 15.9)
+
+SIZING 5(a) found what 10BASE-T receive lacks at 60 MHz (T = 3 cycles a
+half-bit): the Manchester receiver of 15.6 already re-times on every
+mid-bit edge (so no DPLL is needed), has the 0xD5 sync hunt and the
+CRC-32 residual check, but (i) its decision window at odd T gives a
+bit-boundary edge no cycle of lateness, (ii) it reads P, which the
+transmitter drives in mode 2's idle state, while a 10BASE-T port has
+separate transmit and receive pairs, and (iii) no frame can be kept: the
+host link drains one byte per 64 cycles or more against one per 48
+arriving, and a thread has no data memory. SEMANTICS 0.12 section 15.9:
+
+- **(a) Input pin.** Mode 2 receives on pin `11 + k` (`ui[3 + k]`, the
+  pin mode 3 reads as MISO), with its own previous-level flop `rx_lr`.
+- **(b) Window.** The reload after a mid-bit edge gains `+ (T & 1)`: at
+  odd T the window ends at the first cycle past 1.5 T, so at T = 3 a
+  boundary edge may be one cycle late and a mid-bit edge one cycle early
+  (before: none late, two early). Even T is unchanged.
+- **(c) Capture and replay group 7 is the serializer.** Capture group 7
+  records each received byte as the entry `{8'h00, byte}` instead of
+  delivering it to `rx_hold`, and the end of a frame disarms it, so
+  `cap_w` is the frame's length; replay group 7 loads entries
+  `{7'b0, mark, byte}` into the transmitter's holding register whenever it
+  is empty, and flags an underrun if the transmitter runs dry while the
+  replay is active. Groups 6 and 7 were pins 24 to 31, which do not exist.
+  This reuses the capture writer, the replay prefetch, their bases,
+  lengths, counts, status bits and the `CAPC` controls: about one new
+  flop (`rx_lr`) and some muxes, against SIZING's estimate of 25 flops
+  for a separate frame writer. It also lets the host send a frame from
+  memory at the line rate, and works in modes 1 and 3 (an SPI read into
+  memory at up to 30 MHz).
+- **Lineage (17):** constraints 6 (no `SERCFG` selects mode 2 with
+  `rxen`) and 7 (no capture or replay group 7). No firmware in `fw/`
+  receives in mode 2 (eth_10bt_tx.s sets `rxen` 0).
+- **Firmware:** `fw/eth_10bt_echo.s` receives a frame into memory, checks
+  the FCS verdict, and sends it back with the preamble in front; tested on
+  the model with a 10BASE-T stimulus with one-cycle edge jitter, and in
+  lockstep on the RTL.
+
+Rejected:
+- **Sampling P on both clock edges** (SIZING 5(a) 1): half-cycle
+  resolution (8.3 ns) for a threshold at 4.5 cycles, but a negative-edge
+  flop on an asynchronous input, half-cycle paths in timing, a model that
+  steps whole cycles, and a lockstep that drives inputs once a cycle and so
+  could not test the gain. The re-centred window gives a guaranteed one
+  cycle (16.7 ns) either way with no new flop.
+- **A separate frame-to-memory writer in the serializer** (SIZING 5(a) 2):
+  about 18 more flops and a second user of the free memory cycles, and it
+  would still need a reader to send a frame back.
+- **Storing received bytes as `SERI` instructions**, so a frame is sent
+  back by calling it: it mixes data and code and needs a terminator word
+  the engine would have to write.
+- **Changing the mode-2 window or pin for every tile:** tiles 1 and 2
+  stay keyer-s0's (D-091 1).
+- **A new configuration bit to select the new window:** the eight `cfg`
+  bits are all used in mode 2, and the old window at odd T has no use
+  (no lateness at all for a boundary edge).
+
+The jitter budget: FACTS E11 (unverified) has transmit jitter of 11 ns
+after the twisted-pair model; one cycle at 60 MHz is 16.7 ns. The
+receive-side tolerance 802.3 requires has no FACTS row (the standard is
+not fetched); 15.9 states what the receiver tolerates in cycles, not a
+compliance claim.
+
+## D-094 2026-12-20 Ahan: finish 3b, one try for 3a, 3c dropped, freeze 2026-12-27, then the repo move
+
+Ahan's message of 2026-12-20 (recorded 2026-12-21, session 13), in his
+words where it decides:
+
+1. **Order of work.** Merge master (fast-forwarded by Ahan to 3a1452f,
+   the firmware session's commit, no `src/` change) into s3b and s3a
+   first. Then: record magic 50564369002; read pdn_check 50564372178 (both
+   jobs carried "exit code 255" under a green run: a PDK download is
+   rerun, a failed check blocks the merge) and make a failed job fail the
+   run; fix the mutation baseline timeout (systematic: all 15 shards of
+   50219254096 failed again on Ahan's rerun) and rerun it, 0 survivors
+   after review staying in the merge rule; fix check 50219809368's count
+   mismatch. When those pass, **merge 3b as keyer-s4.**
+2. **3a (CRC): one evidence gds only.** If it fails the merge rule, it is
+   dropped. **3c is dropped.**
+3. **Die art:** if Ahan's image is not in the project folder by
+   2026-12-23, it is dropped.
+4. **RTL freeze moves up to 2026-12-27** (from 2027-01-03, D-091 6).
+   After it: the full mutation campaign on the frozen tree, then the repo
+   move (5). Ahan's bench evening (2026-12-25 or 26) does not gate the
+   freeze.
+5. **The repo move.** Recorded now; the work starts only after the freeze.
+   - Tidy the frozen tree: the process files (CLAUDE.md, HANDOFF,
+     WORKLOG, PLAN, KICKOFF_PROMPT, FACTORY_LOG, `.claude/`) are kept
+     locally but not tracked in the new repo; docs are grouped into
+     design, verification, protocols and bench; DECISIONS, BUGS and FACTS
+     are kept (trimmed).
+   - Ahan creates a new public repo. Its history is built from real
+     milestones: about 30 to 60 commits, each the project as it stood at
+     that point, with real dates and one-line messages, and the process
+     files absent from every commit. Tags keyer-s0, keyer-s1, keyer-s2,
+     keyer-s3, keyer-s4 and rtl-freeze point at commits whose `src/` is
+     byte-identical to the old tags.
+   - The README states plainly that the repo is a cleaned-up release of a
+     private development repo.
+   - **Gate, before the old repo goes private:** (a) the new repo's final
+     tree equals the tidied old tree, checked by one command; (b) every
+     test, proof and check passes there, including those that read old
+     tags; (c) hardening, precheck, gl_test, magic and pdn_check pass
+     there; (d) a script finds no commit hash or run id in the docs that
+     does not exist in the new repo.
+   - Only after all four pass does Ahan make the old repo private.
+6. **Budget: one subagent at a time** (D-071 allowed two). On "pause",
+   the safe wrap-up of D-091 7, and the reply starts "Safe to close".
+
+Rejected: none offered; these are Ahan's decisions. D-091 6's freeze date
+and D-071's two subagents are superseded; D-091 3's 3c is dropped.
+
+## D-095 2026-12-21 Ahan: two subagents; a QA session; one machine for three sessions; repo-move preparation and a day-one kit
+
+Ahan's message of 2026-12-21 (session 13), in his words where it decides.
+D-094 stands except where this changes it.
+
+1. **Budget: two subagents at a time** until 2027-01-03 (double usage;
+   replaces D-094 6's one).
+2. **A QA session** starts 2026-12-21 on branch `qa`, with its own files
+   `docs/QA.md`, `docs/QA_LOG.md` and `docs/NUMBERS.md`. It never edits
+   `src/` or this session's files. It hunts bugs in this session's current
+   candidate (the branch named in the Status block) with coverage, a cloud
+   fuzz farm of three-core lockstep, and fresh red-team agents. Confirmed
+   chip or spec bugs are listed under "Bugs for the hardware session" in
+   `docs/QA.md` on `qa`, each with a failing test.
+   - This session reads that list at least twice a day
+     (`git fetch; git show origin/qa:docs/QA.md`).
+   - A bug reported by **2026-12-25 23:59 UTC** is fixed before the freeze
+     under the usual rules (SEMANTICS, model and RTL apart, lockstep,
+     lineage, merge rule).
+   - A bug reported later moves the freeze only if the fabricated chip
+     would misbehave in documented use (a wrong pin level, a hang, a lost
+     or corrupted byte); then the top of Status says so, with the new
+     date. Anything less goes into a "Known limitations" list in the docs.
+   - The Status block lists every QA bug as open, fixed or rejected, with
+     the reason.
+3. **One machine, three sessions.** Long jobs go to GitHub Actions where a
+   workflow exists. Before a full local suite or a long formal run, check
+   whether another session's is running (`pgrep -fl 'pytest|vvp|yosys|sby'`)
+   and wait, or use the cloud. QA's cloud jobs are named `qa_*` and capped
+   at four at a time; if an evidence gds or a mutation run is queued behind
+   them, cancel them.
+4. **The second subagent, in this order:**
+   a. **Repo-move preparation**, so that 2026-12-27 to 12-29 is only
+      execution: the script that builds the milestone history; the list of
+      milestones with real dates and one-line messages, under Questions for
+      Ahan for his approval; the tidy-tree layout; the four gate checks of
+      D-094 5 as runnable scripts. Dry-run everything into a local scratch
+      repo. Nothing new is pushed to GitHub for it yet.
+   b. **Day-one kit**, before the freeze if time allows, otherwise after
+      it: the demo-board path of `tools/keyerhost.py` (`BoardTransport`)
+      run under MicroPython in CI against the chip model (load, selftest,
+      one UART and one I2C demo), and `docs/DAY_ONE.md`: what a judge with
+      the fabricated chip on a Tiny Tapeout demo board types in the first
+      hour and what they should see.
+5. Unchanged: rerun the mutation with the new baseline; keyer-s4 when the
+   whole merge rule is met; one evidence gds for 3a; 3c dropped; die art by
+   2026-12-23; RTL freeze 2026-12-27, then the full campaign and the repo
+   move.
+
+Rejected: none offered; these are Ahan's decisions.

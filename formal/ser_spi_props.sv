@@ -41,9 +41,15 @@
 //     from the last SERCFG. Two cycles after that tick, a byte's last bit
 //     is captured: with rxen = 1, the next cycle rx_valid is 1 and SERRX
 //     returns the byte (if rx_valid was 0), or rx_ovr (status bit 7) is 1
-//     (if it was 1). With rxen = 0, rx_valid never rises.
+//     (if it was 1). With rxen = 0, rx_valid never rises. While the capture
+//     takes bytes (cap_take, 15.9 c) a completed byte does neither.
 // P8  Mode 3 raises no frame status: rx_end, rx_state = DATA and the bits
 //     5, 6, 8, 9, 10 of the status word stay 0 in mode 3.
+// P9  Capture group 7 (15.9 c, D-092), cap_take free in every cycle: in
+//     mode 3 byte_done is 1 exactly in the cycle a byte's last bit is
+//     captured with rxen = 1, byte_v is then the byte of P7's reference,
+//     frame_end stays 0; if cap_take is 1 in that cycle the byte reaches
+//     neither rx_hold (a valid byte stays), rx_valid nor rx_ovr.
 `default_nettype none
 module ser_spi_props (
     input wire        clk,
@@ -59,7 +65,8 @@ module ser_spi_props (
     input wire [31:0] period,
     input wire [1:0]  tm_tick,
     input wire [7:0]  level,
-    input wire [3:0]  miso_pad
+    input wire [3:0]  miso_pad,
+    input wire        cap_take
 );
     reg f_init = 1'b1;
     always @(posedge clk) f_init <= 1'b0;
@@ -76,6 +83,8 @@ module ser_spi_props (
     wire        pin_valid, pin_drive, pin_wout, pin_p, pin_n, tx_full, tx_idle, rx_valid, rx_end;
     wire [1:0]  pin_k, pin_sel;
     wire [15:0] rd_st, rd_rx;
+    wire        byte_done, frame_end, tx_runout;
+    wire [7:0]  byte_v;
     keyer_ser dut (
         .clk(clk), .rst_n(rst_n), .cfg_we(cfg_we), .cfg_val(cfg_val), .cfg_tid(cfg_tid),
         .tx_we(tx_we), .tx_val(tx_val), .tx_val_c(tx_val_c), .rx_ack(rx_ack), .st_ack(st_ack),
@@ -83,7 +92,9 @@ module ser_spi_props (
         .pin_valid(pin_valid), .pin_sel(pin_sel), .pin_k(pin_k), .pin_drive(pin_drive),
         .pin_wout(pin_wout), .pin_p(pin_p), .pin_n(pin_n),
         .rd_st(rd_st), .rd_rx(rd_rx), .tx_full(tx_full), .tx_idle(tx_idle),
-        .rx_valid(rx_valid), .rx_end(rx_end));
+        .rx_valid(rx_valid), .rx_end(rx_end),
+        .cap_take(cap_take), .byte_done(byte_done), .byte_v(byte_v), .frame_end(frame_end),
+        .tx_runout(tx_runout));
 
     // ---- the configuration, from the SERCFG strobe -------------------------
     reg  [7:0] f_cfg;
@@ -186,9 +197,12 @@ module ser_spi_props (
             end
         end
     reg f_cap, f_cap_v, f_cap_en;   // the capture cycle was the last cycle; rx_valid then; rxen
+    reg f_cap_tk, f_cap_ack, f_cap_ovr;   // and cap_take, SERRX, rx_ovr then
+    reg [7:0] f_cap_rx;                   // and rd_rx's byte then
     always @(posedge clk) begin
         f_cap <= rst_n && !cfg_we && f_due == 2'd1;
         f_cap_v <= rx_valid; f_cap_en <= rxen;
+        f_cap_tk <= cap_take; f_cap_ack <= rx_ack; f_cap_ovr <= rd_st[7]; f_cap_rx <= rd_rx[7:0];
     end
 
     always @(*) if (!f_init && rst_n) begin
@@ -219,9 +233,19 @@ module ser_spi_props (
     // P7: rx_valid rises in mode 3 only through a capture, and the capture
     // delivers the reference byte
     always @(*) if (live && m3 && !f_cfgq) begin
-        if (!f_validq && rx_valid) assert(f_cap && f_cap_en && rd_rx[7:0] == f_rbyte);
-        if (f_cap && f_cap_en && !f_cap_v) assert(rx_valid && rd_rx == {8'd0, f_rbyte});
-        if (f_cap && f_cap_en && f_cap_v) assert(rd_st[7]);
+        if (!f_validq && rx_valid) assert(f_cap && f_cap_en && !f_cap_tk && rd_rx[7:0] == f_rbyte);
+        if (f_cap && f_cap_en && !f_cap_tk && !f_cap_v) assert(rx_valid && rd_rx == {8'd0, f_rbyte});
+        if (f_cap && f_cap_en && !f_cap_tk && f_cap_v) assert(rd_st[7]);
+        // P9: a byte the capture takes leaves rx_hold, rx_valid and rx_ovr alone
+        if (f_cap && f_cap_tk)
+            assert(rd_st[7] == f_cap_ovr && rx_valid == (f_cap_v && !f_cap_ack) &&
+                   (!rx_valid || rd_rx[7:0] == f_cap_rx));
+    end
+    // P9: the byte reported to the capture (15.9 c)
+    always @(*) if (live && m3) begin
+        assert(byte_done == (rxen && f_due == 2'd1));
+        if (byte_done) assert(byte_v == f_rbyte);
+        assert(!frame_end);
     end
 
     // non-vacuity (task spi_cover)
@@ -231,5 +255,6 @@ module ser_spi_props (
         cover(m3 && took && !f_first);                             // a second byte taken
         cover(m3 && ended && cpol);                                // a frame ends, cpol 1
         cover(abort3 && f_known && sck != cpol);                   // an abort mid-bit
+        cover(m3 && f_cap && f_cap_en && f_cap_tk);                // a byte taken by the capture
     end
 endmodule

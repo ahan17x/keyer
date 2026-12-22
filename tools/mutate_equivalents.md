@@ -100,3 +100,17 @@ the proof in their note.
 | `host-5fe456e3` | `keyer_host.v`, reset of the read register | `imem_re_d` resets to 1 | reason only (miter: no verdict and no counterexample; session 8 tried abc's variants, PDR to 3,600 s and `scorr -F 2`) | same: `imem_rd_q` takes the memory's output register in cycle 0 instead of holding 0 |
 
 | `top-4f74ea35` | `tt_um_ahan17x_keyer.v`, the default of `MEM512` | `8'hFF` -> `8'hFE` | reason only (a parameter default, outside the miter's one-tile model) | the default is never used: every instance sets the parameter, the chip through `SYNTH_PARAMETERS` (`MEM512=1`, D-088) and simulation through `tb.v` (`-Ptb.MEM512`); gate-level simulation reads the netlist synthesised with `MEM512=1`. Its one recorded kill (2026-12-16) was `test_corners.test_thread1_fifos_from_the_host` failing on its own, which it did for the unmutated design too (BUGS 123) |
+
+## Mutation 50898517842 on s3b (2026-12-21): `keyer_ser`, `keyer_capture`, `keyer_tile`
+
+Stage 1 (7d197b5, D-072) widened `cap_n` and `cap_w` to 9 bits on the
+line that also resets the queue words, so `capture-be43e3f6` and
+`capture-914a9451` came back under new ids. Stage 3b's group 7 pushes
+through the same two slots with the same rule (`push` lands at
+`q_count - cap_wr`), so the reasons of those rows stand. The mutants also
+passed every cocotb test and C1-C10 of `formal/capture.sby` in the run.
+
+| Id | Where | Mutation | Proof | Why it is equivalent |
+|---|---|---|---|
+| `capture-a847da02` | `keyer_capture.v:198`, capture reset | `q0` resets to `16'd1` | miter, 24 s (2026-12-21, pdr) | as `capture-be43e3f6`: `q0` reaches only `mem_wdata`, which the memory takes only with `mem_we` (`cap_wr` needs a non-empty queue; the tile's write data mux gives the host's word when the host writes), and a slot is always written before it is counted: a push into an empty queue, or into a queue of one whose head leaves in that cycle, writes `q0`, and `q0 <= q1` copies only a held `q1` |
+| `capture-9daf9b76` | `keyer_capture.v:198`, capture reset | `q1` resets to `16'd1` | miter, 24 s (2026-12-21, pdr) | as `capture-914a9451`: `q1` is read only by `q0 <= q1` on a write, which matters only with two entries queued, and the second entry is always pushed into `q1` (queue of one, no write in that cycle; with two queued a push needs the write, and lands in `q1` again) |

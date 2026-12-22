@@ -142,8 +142,8 @@ SEMANTICS section 13 lists).
 | `fifo.sby` | occupancy bookkeeping (k-induction); first-in first-out data order (BMC to depth 20, `DATA_CHECK`) | z3, about 45 s |
 | `pins.sby` | an open-drain pin is never driven high; `uo[1:0]` untouched; synchroniser latency exactly two cycles; edge history exactly two cycles | z3, 1 s |
 | `run_core_pdr.sh` | timer T1 to T8, control P3 to P7, thread select S1 and D1; on `waitd-csa` also T9 (a thread that executes and does not complete changes no register, flag or LR and sends nothing out) and P8 (START and STOP act on the other thread only) | abc PDR, 5 to 9 s |
-| `capture.sby` | C1 to C10 (overflow never silent, writes inside the buffer, replay timing exact for every delta, data integrity, port discipline) and six covers | z3, 1 s |
-| `ser.sby` | the stuffer never emits seven consecutive ones, in either mode, and an NRZI frame that starts from J never holds the line for seven symbol ticks (all inputs free); `crc_m` equals an independent bit-serial reference throughout a frame of any length and the appended bits are its complement; known answers for a symbolic 2-byte message under CRC-16 and CRC-32; a transmitter instance through the pin synchroniser into a receiver instance delivers the sync-framed byte, the CRC bytes and a good verdict (NRZI with stuffing at T = 4, Manchester at T = 2; one message byte); mode 3, the SPI master (15.8), all inputs free: SCK toggles at each write, rests at cpol when idle and after an abort, 16 SCK writes per byte, MOSI carries each bit at its sampling edge, each received bit is the MISO pad at the tick after its sampling edge's tick and the byte reaches rx_hold | abc pdr (unbounded) for stuffing, CRC and mode 3, abc bmc3 to depth 88 to 200 for the rest, z3 covers; about 2 min |
+| `capture.sby` | C1 to C11 (overflow never silent, writes inside the buffer, replay timing exact for every delta, data integrity, port discipline; C11 group 7, the serializer, of SEMANTICS 15.9 c) and ten covers | z3, 1 s |
+| `ser.sby` | the stuffer never emits seven consecutive ones, in either mode, and an NRZI frame that starts from J never holds the line for seven symbol ticks (all inputs free); `crc_m` equals an independent bit-serial reference throughout a frame of any length and the appended bits are its complement; known answers for a symbolic 2-byte message under CRC-16 and CRC-32; a transmitter instance through the pin synchroniser into a receiver instance delivers the sync-framed byte, the CRC bytes and a good verdict (NRZI with stuffing at T = 4, Manchester at T = 2, received on pin 11 + k from 0.12; one message byte); mode 3, the SPI master (15.8), all inputs free: SCK toggles at each write, rests at cpol when idle and after an abort, 16 SCK writes per byte, MOSI carries each bit at its sampling edge, each received bit is the MISO pad at the tick after its sampling edge's tick and the byte reaches rx_hold | abc pdr (unbounded) for stuffing, CRC and mode 3, abc bmc3 to depth 88 to 200 for the rest, z3 covers; about 2 min |
 
 Found: the saturated-counter underrun rule of the replay engine (spec
 question Q16, resolved into SEMANTICS 14.7). The layer's own
@@ -185,8 +185,8 @@ ID's second byte; MISO compared only where the host samples it.
 
 `formal/lineage_s1.sh` runs the 0.7 `keyer_tile` beside the 0.6.1 tile of
 `keyer-s0` (`src/keyer_s0_*`, made from the tag by `formal/legacy_s0/make.sh`)
-on the same inputs, with the constraint as assumptions A1 to A6
-(`formal/lineage/gen.py`), and proves that every pad is equal in every
+on the same inputs, with the constraint as assumptions A1 to A9
+(`formal/lineage/gen.py`; A7 to A9 are 17's constraints 5 to 7, D-087, D-092), and proves that every pad is equal in every
 cycle (MISO at the host's sampling cycles), that each of the 0.6.1 tile's
 228 flops equals its 0.7 namesake (zero-extended, 9 stated exceptions),
 and that the two program-memory ports act alike on one shared 512-word

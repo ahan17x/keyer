@@ -8,6 +8,11 @@
 // the second engine's level input; the other six pins carry arbitrary
 // levels. The second engine receives, and its consumer takes every byte
 // and the frame end in the cycle they appear (an always-ready SERRX).
+// From SEMANTICS 0.12 (15.9 a) the Manchester receiver reads the input pin
+// 11 + k, not P: the transmitter's P pad also reaches input pin 11 + k
+// (ui[3 + k], as a 10BASE-T receive pair would through its comparator),
+// through the same synchroniser, and the other three input pins carry
+// arbitrary levels. The NRZI receiver reads P as before.
 //
 // Frame: the sync byte (0x80 NRZI, 0xD5 Manchester), unmarked, then an
 // arbitrary message of N bytes (free, fixed for the run), marked, except
@@ -57,6 +62,7 @@ module ser_rt_props #(
     (* anyconst *) reg          st_free;
     (* anyconst *) reg [15:0]   phase;
     (* anyseq *)   reg [7:0]    other;      // the other six pads
+    (* anyseq *)   reg [3:0]    other_r;    // the other three input pins 11 to 14
     always @(*) assume(phase < T);
     // with one message byte and rxskip it would be unmarked and the frame
     // would carry no CRC at all (15.3): that case is not a CRC round trip
@@ -99,7 +105,8 @@ module ser_rt_props #(
         .period(period), .tm_tick(tm_tick), .level(8'd0), .miso_lv(4'd0),
         .pin_valid(a_pv), .pin_k(a_k), .pin_drive(a_drive), .pin_wout(a_wout), .pin_p(a_p), .pin_n(a_n),
         .rd_st(a_st), .rd_rx(a_rx), .tx_full(a_full), .tx_idle(a_idle),
-        .rx_valid(a_rv), .rx_end(a_re), .crc_m(a_crc), .tx_state(a_state), .crc5(a_crc5));
+        .rx_valid(a_rv), .rx_end(a_re), .crc_m(a_crc), .tx_state(a_state), .crc5(a_crc5),
+        .cap_take(1'b0));
 
     // pads of the pair (5.3: registered, on the pad from the next cycle)
     reg f_out_p, f_out_n, f_oe_p, f_oe_n;
@@ -114,11 +121,16 @@ module ser_rt_props #(
     wire [7:0] pair = 8'd3 << {kk, 1'b0};
     wire [7:0] pad  = (other & ~pair) | ({4{pad_n, pad_p}} & pair);
 
+    // input pins 11 to 14: P's pad on 11 + k (15.9 a)
+    wire [3:0] rpair = 4'd1 << kk;
+    wire [3:0] rpad  = (other_r & ~rpair) | ({4{pad_p}} & rpair);
+
     // synchroniser (5.2)
     reg [7:0] f_s1, f_s2;
+    reg [3:0] f_r1, f_r2;
     always @(posedge clk)
-        if (!rst_n) begin f_s1 <= 8'd0; f_s2 <= 8'd0; end
-        else begin f_s1 <= pad; f_s2 <= f_s1; end
+        if (!rst_n) begin f_s1 <= 8'd0; f_s2 <= 8'd0; f_r1 <= 4'd0; f_r2 <= 4'd0; end
+        else begin f_s1 <= pad; f_s2 <= f_s1; f_r1 <= rpad; f_r2 <= f_r1; end
 
     // the receiver and its always-ready consumer
     wire        b_pv, b_drive, b_wout, b_p, b_n, b_full, b_idle, b_rv, b_re;
@@ -130,10 +142,11 @@ module ser_rt_props #(
     keyer_ser rx (
         .clk(clk), .rst_n(rst_n), .cfg_we(cfg_we), .cfg_val(cfg_val), .cfg_tid(1'b0),
         .tx_we(1'b0), .tx_val(8'd0), .tx_val_c(1'b0), .rx_ack(ack), .st_ack(1'b0),
-        .period(period), .tm_tick(tm_tick), .level(f_s2), .miso_lv(4'd0),
+        .period(period), .tm_tick(tm_tick), .level(f_s2), .miso_lv(f_r2),
         .pin_valid(b_pv), .pin_k(b_k), .pin_drive(b_drive), .pin_wout(b_wout), .pin_p(b_p), .pin_n(b_n),
         .rd_st(b_st), .rd_rx(b_rx), .tx_full(b_full), .tx_idle(b_idle),
-        .rx_valid(b_rv), .rx_end(b_re), .crc_m(b_crc), .tx_state(b_state), .crc5(b_crc5));
+        .rx_valid(b_rv), .rx_end(b_re), .crc_m(b_crc), .tx_state(b_state), .crc5(b_crc5),
+        .cap_take(1'b0));
 
     // ---- reference ----------------------------------------------------------------
     // CRC over the marked message bytes: all of them, or all but the first

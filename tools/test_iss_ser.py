@@ -691,12 +691,18 @@ def test_manchester_receive_crc32_and_idle_timeout(T):
     halves = manchester_halves(lsb_bits(PREAMBLE + payload + fcs))
     c0 = 50
 
-    def ext(c):
+    def pv_at(c):
         i = (c - c0) // T
-        pv = 0 if i < 0 else halves[min(i, len(halves) - 1)]   # the line then stays put
+        return 0 if i < 0 else halves[min(i, len(halves) - 1)]   # the line then stays put
+
+    def ext(c):
+        pv = pv_at(c)
         return with_pair(0xFF, k, pv, 1 - pv)
+
+    def ui(c):                                 # 0.12 (15.9 a): mode 2 receives on pin 11 + k = ui[3 + k]
+        return pv_at(c) << (3 + k)
     m, _ = boot(rx_firmware(T, MANCH | CRC32 | RXEN | pair(k)))
-    recs = run(m, c0 + len(halves) * T + 20 * T, ext=ext, ser=True)
+    recs = run(m, c0 + len(halves) * T + 20 * T, ext=ext, ui=ui, ser=True)
     got = split_frames(outbox(m))
     assert len(got) == 1
     body, st = got[0]
@@ -755,6 +761,9 @@ def test_tx_rx_round_trip_two_machines(mode, stuff):
     mask = 3 << (2 * k)
     for _ in range(3000):
         b.ext_uio = (0xFF & ~mask) | (a.pad() & mask)
+        # 0.12 (15.9 a): the Manchester receiver reads pin 11 + k (ui[3 + k]),
+        # wired here to the transmitter's P
+        b.ext_ui = ((a.pad() >> (2 * k)) & 1) << (3 + k)
         a.step()
         run(b, 1)
     got = split_frames(outbox(b))

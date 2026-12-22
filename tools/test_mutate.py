@@ -216,3 +216,40 @@ def test_miter_fallback_uses_the_engines_own_reduction():
         assert script.startswith(red + "; print_stats"), (engine, red)
         assert "scorr" in red, engine
     assert M.miter_reduction("scorr2") == "scorr -F 2"
+
+
+def test_a_shared_baseline_must_cover_the_shard(tmp_path, monkeypatch, capsys):
+    """BUGS 130: the workflow proves the unmutated design once (`baseline`)
+    and passes the file to every shard (`run --baseline`). A file that lacks
+    a configuration or a proof a shard's mutants need is refused before any
+    mutant runs, not silently proved again or skipped."""
+    files = ["keyer_ser.v", "keyer_capture.v", "keyer_tile.v"]
+    configs, groups = M.needs(M.all_mutants(files))
+    assert groups == ["capture", "ser"] and configs == [None]
+    full = {"tests": {"": {"test_x.test_y": 1.0}}, "formal": {"capture": 36.0, "ser": 1713.0}}
+    assert M.covers(full, configs, groups)
+    assert not M.covers({"tests": full["tests"], "formal": {"capture": 36.0}}, configs, groups)
+    assert not M.covers({"tests": {}, "formal": full["formal"]}, configs, groups)
+    # run with a file that lacks the ser proof: refused, nothing run, no baseline of its own
+    bad = tmp_path / "base.json"
+    bad.write_text('{"tests": {"": {}}, "formal": {"capture": 36.0}}')
+    monkeypatch.setattr(M, "WORK", str(tmp_path / "work"))
+    monkeypatch.setattr(M, "baseline", lambda *a, **k: pytest.fail("ran its own baseline"))
+    monkeypatch.setattr(M, "run_one", lambda *a, **k: pytest.fail("ran a mutant"))
+    out = tmp_path / "r.jsonl"
+    assert M.main(["run"] + ["src/" + f for f in files] + ["--shard", "0/16", "--baseline", str(bad), "--out", str(out)]) == 2
+    assert "does not cover" in capsys.readouterr().out
+    assert out.read_text() == ""
+    # a file that covers them: used as it is, and the mutants run
+    good = tmp_path / "good.json"
+    good.write_text('{"tests": {"": {"test_x.test_y": 1.0}}, "formal": {"capture": 36.0, "ser": 1713.0}}')
+    seen = []
+
+    def fake_run_one(mt, args, base):
+        seen.append(base["formal"]["ser"])
+        return {"id": mt["id"], "status": "killed", "killed_by": "x", "seconds": 0, "note": ""}
+    monkeypatch.setattr(M, "run_one", fake_run_one)
+    assert M.main(["run"] + ["src/" + f for f in files] + ["--shard", "0/64", "--baseline", str(good),
+                                                           "-j", "1", "--out", str(out)]) == 0
+    assert seen and set(seen) == {1713.0}
+    assert len(out.read_text().splitlines()) == len(seen)

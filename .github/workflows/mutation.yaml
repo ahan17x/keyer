@@ -9,6 +9,11 @@
 # about 45 minutes on a runner half as fast, far inside the 6 h limit.
 # The input can lower the count for a quick look (`sample`) or restrict the
 # run to some files.
+#
+# The unmutated design is taken through its checks once, in the `baseline`
+# job, and the shards read that result (BUGS 130: every shard used to prove
+# it again, and the `ser` proof, about 1,700 s on a runner after stage 3b,
+# timed out at 1,800 s in all fifteen shards of run 50219254096 twice).
 name: mutation
 on:
   workflow_dispatch:
@@ -24,7 +29,28 @@ on:
         default: ""
 
 jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v6
+      - run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y iverilog yosys
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pytest cocotb yowasp-yosys z3-solver
+      - name: the unmutated design through every check the selection needs
+        run: |
+          SAMPLE=""
+          if [ "${{ inputs.sample }}" != "0" ]; then SAMPLE="--sample ${{ inputs.sample }} --seed ${{ inputs.seed }}"; fi
+          python3 tools/mutate.py baseline ${{ inputs.files }} $SAMPLE --out baseline.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baseline
+          path: baseline.json
+
   shard:
+    needs: baseline
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     strategy:
@@ -38,12 +64,15 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install pytest cocotb yowasp-yosys z3-solver
+      - uses: actions/download-artifact@v4
+        with:
+          name: baseline
       - name: run the shard
         run: |
           SAMPLE=""
           if [ "${{ inputs.sample }}" != "0" ]; then SAMPLE="--sample ${{ inputs.sample }} --seed ${{ inputs.seed }}"; fi
           python3 tools/mutate.py run ${{ inputs.files }} $SAMPLE --shard ${{ matrix.shard }}/16 \
-            -j 4 --out mutation-${{ matrix.shard }}.jsonl
+            -j 4 --baseline baseline.json --out mutation-${{ matrix.shard }}.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
