@@ -1,8 +1,9 @@
 #!/bin/bash
-# SEMANTICS 17 (D-072, D-074): the 0.7 tile (src/) against the 0.6.1 tile
-# (src/keyer_s0_*, tag keyer-s0 renamed by formal/legacy_s0/make.sh) on the
-# same inputs, under the lineage constraint written as assumptions on the
-# 0.7 tile.
+# SEMANTICS 17 (D-072, D-074, D-100): the 0.7 tile (src/) against the 0.6.1
+# tile (tag keyer-s0 as tagged, renamed by `formal/legacy_s0/make.sh --tag`
+# into the build directory; src/keyer_s0_* carry D-100's fix and are not
+# 0.6.1) on the same inputs, under the lineage constraint written as
+# assumptions on the 0.7 tile.
 # formal/lineage/gen.py builds the miter and states what is assumed and
 # asserted (pads, state correspondence of every flop, memory ports).
 #
@@ -13,8 +14,10 @@
 #        correspondence as the invariant, an unbounded proof
 # selftest: the prove task on two mutated copies of the 0.7 sources, each a
 #        difference inside the constraint (RDLR returns bit 9 set; PC0's
-#        second read byte is 1); each must FAIL, which shows the assumptions
-#        do not make the proof vacuous.
+#        second read byte is 1), and on the sources as they are without
+#        constraint 8 (LINEAGE_NOA10=1, D-100); each must FAIL, which shows
+#        the assumptions do not make the proof vacuous and constraint 8 is
+#        needed.
 # Prints one verdict line per task, "LINEAGE <task> PASS|FAIL|UNPROVEN|ERROR"
 # (FAIL: a trace from reset; UNPROVEN: an induction counterexample), and
 # exits non-zero unless every task run passed. Needs yowasp-sby (or sby),
@@ -45,11 +48,15 @@ if [ "$WHAT" = selftest ]; then
     else echo "LINEAGE selftest $mod: expected FAIL, got: $(echo "$out" | grep '^LINEAGE')"; status=1; fi
     rm -rf "$M"
   done
+  out=$(LINEAGE_NOA10=1 "$SELF" prove 2>&1)
+  if echo "$out" | grep -qE "^LINEAGE prove (FAIL|UNPROVEN)"; then echo "LINEAGE selftest no-constraint-8 FAIL as expected: $(echo "$out" | grep -m1 -o 'failed assertion.*')"
+  else echo "LINEAGE selftest no-constraint-8: expected FAIL, got: $(echo "$out" | grep '^LINEAGE')"; status=1; fi
   exit $status
 fi
 rm -rf "$B" && mkdir -p "$B"
-LINEAGE_SRC="$SRC" python3 lineage/gen.py "$ROOT/formal/$B" || exit 2
-legacy_s0/make.sh --check >/dev/null 2>&1 || echo "lineage: note: src/keyer_s0_* differ from tag keyer-s0 (or the tag is absent)"
+OLD=$ROOT/formal/$B/legacy
+legacy_s0/make.sh --tag "$OLD" >/dev/null || { echo "lineage: cannot write tag keyer-s0's tile (git fetch origin tag keyer-s0)"; exit 2; }
+LINEAGE_SRC="$SRC" LINEAGE_OLD="$OLD" python3 lineage/gen.py "$ROOT/formal/$B" || exit 2
 
 cat > "$B/lineage.sby" <<SBY
 [tasks]
@@ -79,9 +86,9 @@ check -assert
 
 [files]
 src/keyer_isa.vh $SRC/keyer_isa.vh
-legacy/keyer_s0_isa.vh $ROOT/src/keyer_s0_isa.vh
+legacy/keyer_s0_isa.vh $OLD/keyer_s0_isa.vh
 $(for f in keyer_fifo keyer_pins keyer_core keyer_host keyer_capture keyer_ser keyer_tile; do echo "$SRC/$f.v"; done)
-$(for f in fifo pins core host capture ser tile; do echo "$ROOT/src/keyer_s0_$f.v"; done)
+$(for f in fifo pins core host capture ser tile; do echo "$OLD/keyer_s0_$f.v"; done)
 $ROOT/formal/lineage/imem_stubs.v
 $ROOT/formal/$B/lineage_top.v
 $ROOT/formal/$B/connect.ys
