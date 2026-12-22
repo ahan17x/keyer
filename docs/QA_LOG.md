@@ -325,3 +325,15 @@ before it dispatches the next run (`qa_fuzz.yaml`). For 9, one script
 - Missed-mutant re-check: core-c5d1de32 and pins-bae6017d caught by the
   new scenarios; core-eb0259aa equivalent at the pins (prescale read
   only while period != 0, and only SETT makes period nonzero).
+- 2026-12-22: merged qafix (SEMANTICS 0.12.4, D-100) into qa. H2a and S9
+  settled in the spec: `h2_long_read.json` and `h2_long_read_s0.json`
+  now agree with no masking (expect agree), red team 2's long read is
+  rewritten to "saturates at 254" and passes on the RTL, its line leaves
+  expected_failures.txt, and fuzz.py's KNOWN is empty (h2_sat stays for
+  old runs' allow lists). Open hardware bugs: H3, T1, T2.
+- 2026-12-22: s3a pushed (SEMANTICS 0.13, the CRC unit, D-093); red team
+  11 started on it (spec and RTL only, in a scratch checkout of s3a).
+  The farm does not run on s3a: s3a has not merged qafix, so its model
+  would bring back S6 to S8 and H2a as false divergences; D-100 puts the
+  H3 fix on top of master, with or without 3a, and that is what the farm
+  fuzzes next.

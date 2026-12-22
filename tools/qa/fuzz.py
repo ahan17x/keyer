@@ -70,7 +70,7 @@ NCORES, MEM512 = 3, 1
 #   h2_sat:   MISO of read data bytes 255 on (not IMEM_DATA) is not
 #             compared: the RTL repeats index 254's byte, SEMANTICS 0.12.2
 #             and the model index 255's (QA H2a; H2 before 0.12.2).
-KNOWN = ("h2_sat",)
+KNOWN = ()      # h2_sat settled by SEMANTICS 0.12.4 (D-100); kept for old runs' "allow"
 DEFAULT_HARNESS = os.path.join(ROOT, "test", "qa", "fuzz", "obj", "harness")
 
 # tile registers (docs/isa.md 6, SEMANTICS 10.3, 10.4)
