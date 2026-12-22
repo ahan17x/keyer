@@ -116,7 +116,9 @@ def test_the_real_sources():
 
 
 @pytest.mark.skipif(shutil.which("yosys") is None, reason="yosys not installed")
-@pytest.mark.timeout(900)  # 80-100 s on a developer machine; over 300 s once on a GitHub runner (BUGS 110)
+# 80-100 s on a developer machine; over 300 s once on a GitHub runner (BUGS 110); with the three
+# keyer_s0_core.v controls 298 s on a shared developer machine (2026-12-22)
+@pytest.mark.timeout(900)
 def test_equivalence_step_controls(tmp_path, monkeypatch):
     """Real faults must not be proven equivalent; rewrites that change
     nothing must be, at the module level and (for a fault on an output the
@@ -138,6 +140,13 @@ def test_equivalence_step_controls(tmp_path, monkeypatch):
     assert verdict(variant("wire fetch_lo = fetch_hw & ~host_pc_hi;", "wire fetch_lo = ~(~fetch_hw | host_pc_hi);")) == "module"
     assert verdict(variant("assign dbg_retire = commit;", "assign dbg_retire = ~commit;")) == "top"
     assert verdict(variant(".A_DLY      (1'b1),", ".A_DLY      (1'b0),", file="keyer_imem.v")) is None
+    # the 256-word tile's core (keyer_s0_core.v): a real fault, a rewrite, and
+    # an output keyer_s0_tile leaves unused (the top level is that tile)
+    s0 = "keyer_s0_core.v"
+    assert verdict(variant("wire exec_io = |x_io;", "wire exec_io = &x_io;", file=s0)) is None
+    assert verdict(variant("assign fetch_addr = fetch_hw ? host_pc_val : pc_oth;",
+                           "assign fetch_addr = ~fetch_hw ? pc_oth : host_pc_val;", file=s0)) == "module"
+    assert verdict(variant("assign dbg_retire = commit;", "assign dbg_retire = ~commit;", file=s0)) == "top"
 
 
 @pytest.mark.skipif(shutil.which("yosys") is None or shutil.which("yosys-abc") is None, reason="yosys or yosys-abc not installed")
@@ -225,7 +234,7 @@ def test_a_shared_baseline_must_cover_the_shard(tmp_path, monkeypatch, capsys):
     mutant runs, not silently proved again or skipped."""
     files = ["keyer_ser.v", "keyer_capture.v", "keyer_tile.v"]
     configs, groups = M.needs(M.all_mutants(files))
-    assert groups == ["capture", "ser"] and configs == [None]
+    assert groups == ["capture", "ser"] and configs == [""]          # "": the default build (config_of)
     full = {"tests": {"": {"test_x.test_y": 1.0}}, "formal": {"capture": 36.0, "ser": 1713.0}}
     assert M.covers(full, configs, groups)
     assert not M.covers({"tests": full["tests"], "formal": {"capture": 36.0}}, configs, groups)
@@ -253,3 +262,86 @@ def test_a_shared_baseline_must_cover_the_shard(tmp_path, monkeypatch, capsys):
                                                            "-j", "1", "--out", str(out)]) == 0
     assert seen and set(seen) == {1713.0}
     assert len(out.read_text().splitlines()) == len(seen)
+
+
+def test_the_s0_core_runs_in_the_hybrid_with_the_d100_proof():
+    """D-100: keyer_s0_core.v (the 256-word tile's core, keyer-s0's with the
+    fix) is mutated, in the hybrid chip's cocotb build (test/Makefile
+    NCORES=3 MEM512=1, where tiles 1 and 2 are keyer_s0_tile and test_h3's
+    256-word case runs) and against formal/legacy_s0/fix.sh. The other
+    keyer_s0_* files are keyer-s0's text and are refused. Every other file
+    keeps its configuration, so its baseline key and its mutants are as before."""
+    ms = M.all_mutants(["src/keyer_s0_core.v"])
+    assert len(ms) > 400 and all(m["id"].startswith("s0_core-") for m in ms)
+    assert {M.config_of(m) for m in ms} == {M.HYBRID} and {m["define"] for m in ms} == {None}
+    assert M.needs(ms) == ([M.HYBRID], ["s0_fix"])
+    # the fix itself is mutated (d100.patch's lines)
+    fix = [m for m in ms if "fetch_hw" in m["before"] or "fetch_hw" in m["after"]]
+    assert {m["op"] for m in fix} >= {"stuck", "cond"}
+    for f in M.NOT_MUTATED:
+        with pytest.raises(SystemExit, match="not mutated"):
+            M.all_mutants([f])
+    assert "keyer_s0_core.v" in M.LEGACY             # still compiled with every mutant
+    # the default files: configurations as before (the define, or none)
+    rest = M.all_mutants(M.DEFAULT_FILES)
+    assert {M.config_of(m) for m in rest} == {"", "KEYER_IMEM_FLOPS"}
+    assert all(M.config_of(m) == (m["define"] or "") for m in rest)
+    assert M.needs(rest)[0] == ["", "KEYER_IMEM_FLOPS"]
+    # together: both configurations' tests and both proofs
+    assert M.needs(M.all_mutants(["keyer_core.v", "keyer_s0_core.v"])) == (["", M.HYBRID], ["core", "s0_fix"])
+
+
+def test_cocotb_command_per_configuration(tmp_path):
+    """The hybrid configuration's make variables go on test/Makefile's command
+    line (it builds the top with them, and test_h3 reads KEYER_MEM512); a
+    define goes in COMPILE_ARGS as before; the default build gets neither."""
+    w = str(tmp_path)
+    cmd, env = M.cocotb_cmd(w, M.HYBRID, "test_h3.test_h3_tile1_256_pc_write_in_start_cycle")
+    assert "NCORES=3" in cmd and "MEM512=1" in cmd and "COMPILE_ARGS" not in env
+    assert "COCOTB_TEST_MODULES=test_h3" in cmd and "SIM_BUILD=" + os.path.join(w, "sim_build") in cmd
+    cmd, env = M.cocotb_cmd(w, "KEYER_IMEM_FLOPS", None)
+    assert env["COMPILE_ARGS"] == "-DKEYER_IMEM_FLOPS" and not any(c.startswith(("NCORES", "MEM512")) for c in cmd)
+    cmd, env = M.cocotb_cmd(w, "", None)
+    assert "COMPILE_ARGS" not in env and not any(c.startswith(("NCORES", "MEM512")) for c in cmd)
+
+
+def test_fix_verdicts():
+    """formal/legacy_s0/fix.sh's lines as the s0_fix group reads them: a FAIL
+    (a trace from reset, BMC or the induction's base case) is a kill; an
+    UNPROVEN induction step is not (it is noted, as the ser proof's
+    UNKNOWN); a missing line or ERROR is an error, never a kill."""
+    ok = "FIX bmc PASS (70 s; bmc depth 20, induction k 1)\n"
+    assert M.fix_verdict([ok, "FIX prove PASS (44 s; bmc depth 20, induction k 1)\n"]) == ("pass", "")
+    assert M.fix_verdict(["assert failed\nFIX bmc FAIL (9 s; bmc depth 20, induction k 1)\n"])[0] == "fail"
+    assert M.fix_verdict([ok, "FIX prove FAIL (5 s)\n"])[0] == "fail"
+    assert M.fix_verdict([ok, "FIX prove UNPROVEN (50 s)\n"])[0] == "inconclusive"
+    assert M.fix_verdict([ok, "FIX prove ERROR (1 s)\n"])[0] == "error"
+    assert M.fix_verdict(["fix: no tag keyer-s0 in this checkout\n"])[0] == "error"
+    assert M.fix_verdict([ok])[0] == "pass"                  # bmc alone, before prove runs
+
+
+def _have_tag():
+    import subprocess
+    return subprocess.run(["git", "-C", M.ROOT, "rev-parse", "-q", "--verify", "keyer-s0^{commit}"],
+                          capture_output=True).returncode == 0
+
+
+@pytest.mark.skipif(not any(shutil.which(t, path=M.env_with_venv()["PATH"]) for t in ("yowasp-sby", "sby")) or not _have_tag(),
+                    reason="sby or the tag keyer-s0 missing")
+@pytest.mark.timeout(900)  # about 10 s on a developer machine (the BMC fails in its first steps)
+def test_s0_fix_group_kills_a_reset_value(tmp_path, monkeypatch):
+    """The s0_fix group in a mutant's scratch copy (prepare): fix.sh reads the
+    copy's src/ and builds beside it. A mutant of keyer_s0_core.v that resets
+    one DEADLINE to 1 gets a trace from reset (P2, every flop equal), so a
+    kill; the unmutated design's pass is the baseline's check."""
+    monkeypatch.setattr(M, "WORK", str(tmp_path))
+    src = open(os.path.join(M.SRC, "keyer_s0_core.v")).read().split("\n")
+    reset = "period[tt] <= 16'd0; prescale[tt] <= 16'd0; now[tt] <= 16'd0; deadline[tt] <= 16'd0;"
+    line = 1 + min(i for i, l in enumerate(src) if l.strip() == reset)        # the reset branch's copy
+    mt = [m for m in M.all_mutants(["keyer_s0_core.v"]) if m["line"] == line and m["op"] == "const"]
+    mt = max(mt, key=lambda m: m["col"])                                       # DEADLINE's, the last on the line
+    assert mt["text"].strip() == reset.replace("deadline[tt] <= 16'd0", "deadline[tt] <= 16'd1")
+    work = os.path.join(str(tmp_path), "w")
+    M.prepare(work, mt)
+    assert M.formal(work, "s0_fix", 800) == ("fail", "formal:s0_fix")
+    assert os.path.isdir(os.path.join(work, "formal", "legacy_s0", "build"))  # built in the copy

@@ -62,6 +62,14 @@ Mutation operators (all confined to one source line):
           assignment to a one-bit or enable-like signal, and on every
           enable-like input port connection of an instance
 
+Configurations: a mutant's cocotb tests run in test/Makefile's default
+build (NCORES=2, every tile 512 words), with KEYER_IMEM_FLOPS for the flop
+memory's lines, and a keyer_s0_core.v mutant in the hybrid chip
+(NCORES=3 MEM512=1, D-085), whose tiles 1 and 2 are keyer_s0_tile; its
+proof is formal/legacy_s0/fix.sh (D-100). The other keyer_s0_* files are
+keyer-s0's tile renamed and are not mutated (LEGACY). The reset-sequence
+miter is built on keyer_tile and skips a keyer_s0_core.v mutant.
+
 Not mutated: comments, `ifdef FORMAL blocks (the properties, not the design),
 `ifndef SYNTHESIS blocks (simulation-only initialisation), declarations up
 to their `=`, index and range expressions inside [ ], `for` headers and
@@ -101,13 +109,22 @@ DESIGN = ["keyer_fifo.v", "keyer_imem.v", "keyer_pins.v", "keyer_core.v", "keyer
           "tt_um_ahan17x_keyer.v"]
 TOP = "tt_um_ahan17x_keyer"
 # keyer-s0's tile (SEMANTICS 19, D-085, D-100): the hybrid's 256-word tiles
-# and its macro's port stub. Copies of tag keyer-s0 with D-100's one fix,
-# proved equal to it under D-100's assumption (formal/legacy_s0), so not
-# mutated here (D-100 asks for a mutation run on keyer_s0_core.v, which is
-# not yet in this list); compiled with every mutant because a
-# mutant of the top's MEM512 or of its tile case can select them (BUGS 122).
+# and its macro's port stub. Copies of tag keyer-s0, renamed, keyer_s0_core.v
+# with D-100's fix (formal/legacy_s0/make.sh --check holds them to that byte
+# for byte), compiled with every mutant because
+# a mutant of the top's MEM512 or of its tile case can select them (BUGS 122).
+# Only keyer_s0_core.v is mutated (S0_MUTATED): it carries D-100's fix, so it
+# is no longer the tag's file, and D-100 asks for a mutation run on it. The
+# others, and keyer_s0_isa.vh, are the tag's text renamed and are refused.
 LEGACY = ["RM_IHPSG13_1P_256x16_c2_bm_bist.v", "keyer_s0_fifo.v", "keyer_s0_imem.v", "keyer_s0_pins.v",
           "keyer_s0_core.v", "keyer_s0_host.v", "keyer_s0_capture.v", "keyer_s0_ser.v", "keyer_s0_tile.v"]
+S0_MUTATED = ["keyer_s0_core.v"]
+NOT_MUTATED = sorted((set(LEGACY) | {"keyer_s0_isa.vh"}) - set(S0_MUTATED))
+# The 256-word tile, for the top-level equivalence check of a keyer_s0_core.v
+# mutant (as TILE_DESIGN for the 512-word tile; its memory is the stand-in).
+S0_TILE = "keyer_s0_tile"
+S0_TILE_DESIGN = ["keyer_s0_fifo.v", "keyer_s0_pins.v", "keyer_s0_core.v", "keyer_s0_host.v",
+                  "keyer_s0_capture.v", "keyer_s0_ser.v", "keyer_s0_tile.v"]
 # The equivalence and reset miters are proved on one tile, the frozen top
 # renamed (D-062): its files are the ones they read. A mutant in the
 # Keyer-N files (front end, crossbar, new top) is outside both.
@@ -116,14 +133,50 @@ TILE_DESIGN = ["keyer_fifo.v", "keyer_imem.v", "keyer_pins.v", "keyer_core.v", "
                "keyer_capture.v", "keyer_ser.v", "keyer_tile.v"]
 
 # The proofs that read each file (a header mutant reaches the core's proof).
+# keyer_s0_core.v: formal/legacy_s0/fix.sh (group s0_fix), the 256-word tile
+# against keyer-s0's tile as tagged under D-100's one assumption, every pad
+# and every flop. Its two tasks: bmc (depth 20 from reset: a FAIL is a trace,
+# a kill) and prove (k-induction: a FAIL of its base case is a trace, an
+# UNPROVEN induction step is not, and is noted as the ser proof's UNKNOWN
+# is). formal/legacy_s0/equiv.sh is not a killer: its verdict is Yosys
+# equiv_induct's, which never gives a trace (an unproven point is not a
+# counterexample), and its reference is the tag with d100.patch, the fix's
+# own text. formal/lineage_s1.sh does not read src/keyer_s0_* (it compares
+# the 0.7 tile with the tag).
 FORMAL = {
     "keyer_fifo.v": "fifo", "keyer_pins.v": "pins", "keyer_core.v": "core",
     "keyer_capture.v": "capture", "keyer_isa.vh": "core", "keyer_ser.v": "ser",
+    "keyer_s0_core.v": "s0_fix",
 }
 # The sby tasks a mutant runs, when not all of the file's tasks (None: all).
 # formal/ser.sby's cover tasks only show the proofs are not vacuous; a
 # mutant needs only the proofs.
-FORMAL_TASKS = {"ser": ["stuff", "crc_any", "spi", "crc16", "crc32", "rt_nrzi", "rt_manch"]}
+FORMAL_TASKS = {"ser": ["stuff", "crc_any", "spi", "crc16", "crc32", "rt_nrzi", "rt_manch"],
+                "s0_fix": ["bmc", "prove"]}
+
+# The cocotb configuration a mutant runs in, the key of the baseline's tests:
+# "" is test/Makefile's default build (NCORES=2, every tile 512 words), a
+# define name (KEYER_IMEM_FLOPS) is that build with the define, and make
+# variables (NAME=value ...) are passed to test/Makefile. A keyer_s0_core.v
+# mutant runs in the hybrid chip (SEMANTICS 19, D-085), whose tiles 1 and 2
+# are keyer_s0_tile: there test_h3's 256-word case and every test that
+# reaches tile 1 or 2 see it, and tb.v's lineage tile (keyer_s0_tile beside
+# the 0.7 tile, LINEAGE) as in every build.
+HYBRID = "NCORES=3 MEM512=1"
+CONFIG = {"keyer_s0_core.v": HYBRID}
+
+
+def config_of(mt):
+    return CONFIG.get(mt["file"]) or mt.get("define") or ""
+
+
+def config_define(config):
+    """The define a configuration compiles with (None for make variables)."""
+    return config if config and "=" not in config else None
+
+
+def config_label(config):
+    return config or "default"
 
 # Signals wider than one bit that are still enables, strobes, selects or
 # resets (one-bit signals all get the stuck-at mutants).
@@ -453,6 +506,10 @@ def mutants_of(path, ports):
 def all_mutants(files):
     paths = [os.path.join(SRC, f) for f in DESIGN + ["keyer_isa.vh"]]
     ports = port_table([p for p in paths if p.endswith(".v")])
+    refused = sorted({os.path.basename(f) for f in files} & set(NOT_MUTATED))
+    if refused:
+        raise SystemExit("not mutated (keyer-s0's tile as tagged; only %s is): %s"
+                         % (", ".join(S0_MUTATED), " ".join(refused)))
     res = []
     for f in files:
         res += mutants_of(os.path.join(SRC, os.path.basename(f)), ports)
@@ -511,6 +568,13 @@ def prepare(work, mt):
     for f in os.listdir(fdir):
         if f.endswith((".sby", ".sv", ".vh", ".sh")):
             shutil.copy(os.path.join(fdir, f), os.path.join(work, "formal", f))
+    # formal/legacy_s0/fix.sh (group s0_fix) reads src/ and writes its build
+    # directory relative to itself: in the copy, the mutant's src/ and a
+    # build of its own. The tag keyer-s0 it reads is the repository's
+    # (formal() passes GIT_DIR).
+    os.makedirs(os.path.join(work, "formal", "legacy_s0"))
+    for f in ("fix.sh", "fix_gen.py", "make.sh", "d100.patch"):
+        shutil.copy(os.path.join(fdir, "legacy_s0", f), os.path.join(work, "formal", "legacy_s0", f))
 
 
 def compile_ok(work, define):
@@ -540,21 +604,34 @@ def read_results(path):
     return res
 
 
-def cocotb(work, define, test, timeout):
-    """Run the cocotb suite (test None) or one test ('module.name'). Returns
-    (verdict, detail): pass / fail (a test reported a failure) / error."""
+def cocotb_cmd(work, config, test):
+    """The make command line and environment of one cocotb run in a
+    configuration (config_of): its make variables on the command line, its
+    define in COMPILE_ARGS."""
     xml = os.path.join(work, "results.xml")
-    if os.path.exists(xml):
-        os.remove(xml)
     cmd = ["make", "SRC_DIR=" + os.path.join(work, "src"), "SIM_BUILD=" + os.path.join(work, "sim_build"),
            "COCOTB_RESULTS_FILE=" + xml]
+    if config and "=" in config:
+        cmd += config.split()
     if test:
         module, name = test.split(".")
         # cocotb's Makefile puts the filter on a shell command line unquoted; $$ is make's $
         cmd += ["COCOTB_TEST_MODULES=" + module, "COCOTB_TEST_FILTER='%s$$'" % name]
     env = env_with_venv()
+    define = config_define(config)
     if define:
         env["COMPILE_ARGS"] = "-D" + define
+    return cmd, env
+
+
+def cocotb(work, config, test, timeout):
+    """Run the cocotb suite (test None) or one test ('module.name') in a
+    configuration (config_of). Returns (verdict, detail): pass / fail (a test
+    reported a failure) / error."""
+    xml = os.path.join(work, "results.xml")
+    if os.path.exists(xml):
+        os.remove(xml)
+    cmd, env = cocotb_cmd(work, config, test)
     status, out = run_cmd(cmd, os.path.join(ROOT, "test"), timeout, env=env)
     if status in ("timeout", "signal"):
         return "error", status
@@ -570,9 +647,45 @@ def cocotb(work, define, test, timeout):
     return ("pass", res) if ran else ("error", "no test ran")
 
 
+def fix_verdict(outputs):
+    """The s0_fix group's verdict from fix.sh's output of each task run, in
+    order: fail (a FAIL line: a trace from reset), inconclusive (an
+    induction step that does not close, UNPROVEN, and no FAIL), pass (every
+    task PASS), else error."""
+    done = []
+    for out in outputs:
+        done += re.findall(r"^FIX (\w+) (PASS|FAIL|UNPROVEN|ERROR)\b", out, re.M)
+    verdicts = [v for _, v in done]
+    if "FAIL" in verdicts:
+        return "fail", "formal:s0_fix"
+    if "ERROR" in verdicts or len(done) != len(outputs):
+        return "error", "proof did not run: " + " ".join("%s %s" % d for d in done) + (
+            "" if done else (outputs[-1].strip()[-120:] if outputs else ""))
+    if "UNPROVEN" in verdicts:
+        return "inconclusive", "induction did not close"
+    return "pass", ""
+
+
 def formal(work, group, timeout):
     """pass / fail (a counterexample) / error."""
     fdir = os.path.join(work, "formal")
+    if group == "s0_fix":
+        # one task at a time, bmc first: a trace from it ends the check. The
+        # tag keyer-s0 is read from this repository wherever the copy is.
+        env = env_with_venv()
+        gd = subprocess.run(["git", "-C", ROOT, "rev-parse", "--absolute-git-dir"], capture_output=True, text=True)
+        if gd.returncode == 0:
+            env["GIT_DIR"] = gd.stdout.strip()
+        t0, outs = time.time(), []
+        for task in FORMAL_TASKS["s0_fix"]:
+            status, out = run_cmd(["bash", "./legacy_s0/fix.sh", task], fdir, timeout - (time.time() - t0), env=env)
+            if status in ("timeout", "signal"):
+                return "error", status
+            outs.append(out)
+            verdict, detail = fix_verdict(outs)
+            if verdict in ("fail", "error"):
+                return verdict, detail
+        return fix_verdict(outs)
     if group == "core":
         status, out = run_cmd(["sh", "./run_core_pdr.sh"], fdir, timeout)
         if status in ("timeout", "signal"):
@@ -667,6 +780,9 @@ def yosys_equiv(work, mt, timeout=600):
         return None
     standin = os.path.join(work, "imem_standin.v")
     open(standin, "w").write(IMEM_STANDIN)
+    s0_standin = os.path.join(work, "imem_standin_s0.v")
+    if mt["file"] in S0_MUTATED:
+        open(s0_standin, "w").write(IMEM_STANDIN.replace("module keyer_imem ", "module keyer_s0_imem "))
     attempts = []
     if mt["file"].endswith(".v") and mt["file"] not in (TOP + ".v", TILE + ".v"):
         defs = "-D" + mt["define"] if mt["define"] else ""
@@ -674,8 +790,11 @@ def yosys_equiv(work, mt, timeout=600):
     if mt["file"] != "keyer_imem.v" and (mt["file"] in TILE_DESIGN or not mt["file"].endswith(".v")):
         rest = [f for f in TILE_DESIGN if f != "keyer_imem.v"]
         attempts.append(("top", TILE, rest, rest, ""))
+    elif mt["file"] in S0_MUTATED:
+        # the 256-word tile (its memory the stand-in, renamed)
+        attempts.append(("top", S0_TILE, S0_TILE_DESIGN, S0_TILE_DESIGN, ""))
     for level, top, gold_names, gate_names, defs in attempts:
-        extra = " " + standin if level == "top" else ""
+        extra = " " + (s0_standin if top == S0_TILE else standin) if level == "top" else ""
         script = EQUIV_YS.format(defs=defs, gold=gold, gate=gate, top=top,
                                  gold_files=" ".join(os.path.join(gold, f) for f in gold_names) + extra,
                                  gate_files=" ".join(os.path.join(gate, f) for f in gate_names) + extra)
@@ -919,15 +1038,15 @@ def baseline(configs, groups, timeout=BASELINE_TIMEOUT):
     times decide the order of the checks and the default timeout."""
     work = os.path.join(WORK, "baseline")
     base = {"tests": {}, "formal": {}}
-    for define in configs:
+    for config in configs:
         prepare(work, None)
-        status, out = compile_ok(work, define)
+        status, out = compile_ok(work, config_define(config))
         assert status == "ok", "the unmutated design does not compile:\n" + out
-        verdict, res = cocotb(work, define, None, timeout)
-        assert verdict == "pass", "the unmutated design fails the cocotb suite (%s): %s" % (define, res)
-        base["tests"][define or ""] = {k: v[1] for k, v in res.items() if v[0] == "pass"}
-        print("baseline%s: %d cocotb tests, %.0f s" % (" with " + define if define else "", len(base["tests"][define or ""]),
-                                                      sum(base["tests"][define or ""].values())), flush=True)
+        verdict, res = cocotb(work, config, None, timeout)
+        assert verdict == "pass", "the unmutated design fails the cocotb suite (%s): %s" % (config_label(config), res)
+        base["tests"][config] = {k: v[1] for k, v in res.items() if v[0] == "pass"}
+        print("baseline%s: %d cocotb tests, %.0f s" % (" with " + config if config else "", len(base["tests"][config]),
+                                                      sum(base["tests"][config].values())), flush=True)
     for group in groups:
         t = time.time()
         verdict, what = formal(work, group, timeout)
@@ -948,7 +1067,8 @@ def run_one(mt, args, base):
     rec = dict(id=mt["id"], file=mt["file"], line=mt["line"], op=mt["op"], before=mt["before"].strip(),
                after=mt["after"] or "(removed)", status="error", killed_by="", note="")
     t0 = time.time()
-    tests = base["tests"][mt["define"] or ""]
+    config = config_of(mt)
+    tests = base["tests"][config]
     checks = [(sec, "cocotb", name) for name, sec in tests.items()]
     group = FORMAL.get(mt["file"])
     if group:
@@ -967,7 +1087,7 @@ def run_one(mt, args, base):
             if left <= 0:
                 rec["note"] = "timeout after %d s" % limit
                 return rec
-            verdict, detail = cocotb(work, mt["define"], name, left) if kind == "cocotb" else formal(work, name, left)
+            verdict, detail = cocotb(work, config, name, left) if kind == "cocotb" else formal(work, name, left)
             if verdict == "fail":
                 rec["status"], rec["killed_by"] = "killed", (name if kind == "cocotb" else "formal:" + name)
                 return rec
@@ -1022,19 +1142,19 @@ def cmd_list(args):
     for mt in select(args):
         print("%-18s %s:%d:%d  %-5s  %s  ->  %s%s" % (mt["id"], mt["file"], mt["line"], mt["col"], mt["op"],
                                                     mt["before"].strip() or "(nothing)", mt["after"] or "(removed)",
-                                                    "  [%s]" % mt["define"] if mt["define"] else ""))
+                                                    "  [%s]" % config_of(mt) if config_of(mt) else ""))
     return 0
 
 
 def needs(mutants):
-    """The cocotb configurations and proof groups a set of mutants needs."""
-    configs = sorted({m["define"] for m in mutants}, key=lambda d: d or "")
+    """The cocotb configurations (config_of) and proof groups a set of mutants needs."""
+    configs = sorted({config_of(m) for m in mutants})
     groups = sorted({FORMAL[m["file"]] for m in mutants if m["file"] in FORMAL})
     return configs, groups
 
 
 def covers(base, configs, groups):
-    return all((c or "") in base["tests"] for c in configs) and all(g in base["formal"] for g in groups)
+    return all(c in base["tests"] for c in configs) and all(g in base["formal"] for g in groups)
 
 
 def cmd_baseline(args):
@@ -1044,7 +1164,7 @@ def cmd_baseline(args):
     base = baseline(configs, groups, args.baseline_timeout)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     json.dump(base, open(args.out, "w"))
-    print("baseline written to %s: configurations %s, proofs %s" % (args.out, [c or "default" for c in configs], groups), flush=True)
+    print("baseline written to %s: configurations %s, proofs %s" % (args.out, [config_label(c) for c in configs], groups), flush=True)
     return 0
 
 
@@ -1070,7 +1190,7 @@ def cmd_run(args):
                   % (args.baseline, configs, groups, sorted(base["tests"]), sorted(base["formal"])), flush=True)
             return 2
         print("baseline from %s: %s" % (args.baseline, ", ".join(
-            ["%d cocotb tests%s" % (len(base["tests"][c or ""]), " with " + c if c else "") for c in configs]
+            ["%d cocotb tests%s" % (len(base["tests"][c]), " with " + c if c else "") for c in configs]
             + ["formal %s %.0f s" % (g, base["formal"][g]) for g in groups])), flush=True)
     else:
         base = json.load(open(bfile)) if args.reuse_baseline and os.path.exists(bfile) else None
