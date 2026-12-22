@@ -15,13 +15,15 @@ master:   integ (f60e6ef+) fast-forwarded on check 51012040872 green;
 3a:       DROPPED (D-101 2): check 51012175450 failed, Verilator UNOPTFLAT
           on keyer_crc.v:37. No more runs on s3a
 H3:       h3 384d9a0: gds 51012864700 green, check 51012864666 green;
-          mutation 51012965098 cancelled: 3 shards timed out (20 mutants
-          no result), 63 survived (7 core, 56 s0_core: untested NEG,
-          BFNE, INB, INW, s0 reset lines). Killing tests, then a rerun of
-          the 83 with --only. Then magic, pdn_check, gl_test, tag keyer-s5
+          gl_test green; pdn_check 51153302734 green; magic 51153295665
+          runs. Mutation 51012965098: 63 survived, 20 no result; killing
+          tests (h3-kill), then rerun the 83 with --only; then tag keyer-s5
 QA bugs:  (qa e0184d6, 19:50 UTC 12-22) gate PASS on h3's RTL; farm 868.8 M
           cycles on h3, 0 divergences. H3 FIXED on h3; H1 H2 H2a S1-S9
-          FIXED; T1 T2 (keytiming) and S10 (spec) OPEN, fixing (D-101 4)
+          FIXED; S10 FIXED (spec 0.14.1); T1 T2 FIXED (keytiming, D-103)
+Firmware: --check-timing now faults JMPR in i2c_slave.s:194,
+          usb_hid_keyboard.s:372, usb_ls_device.s:217,320 (xfail PENDING
+          in test_keytiming.py): add `; timing:` reasons (D-103)
 Art:      dropped unless an image is in the folder by end of 12-23
 ```
 
