@@ -721,6 +721,36 @@ def run_gl(stim, harness):
 
 # ---------------------------------------------------------------- model side
 
+class _TaintMem(list):
+    """A tile's program memory that remembers the words written while the
+    run is unspecified. Program memory survives rst_n (3.1), so such a word
+    is still unspecified after the reset that ends the stretch; reading it
+    (a fetch, a replay fetch, a host IMEM_DATA read) makes the run
+    unspecified again (farm run 50953568879, shard 0: capture entries
+    recorded from a looped-back unspecified MISO bit, read after the next
+    reset). A defined write clears the mark."""
+
+    def __init__(self, words, watch, k):
+        super().__init__(words)
+        self.w, self.k, self.tainted = watch, k, set()
+
+    def __setitem__(self, i, v):
+        w = self.w
+        # a host IMEM_DATA write stores the bytes the host sent: defined,
+        # unless the host itself is outside 10.1 (an abuse segment)
+        host_ok = w.host_writing and not (w.undefined and w.undefined[1].startswith("host outside"))
+        if w.undefined is not None and not host_ok:
+            self.tainted.add(i)
+        else:
+            self.tainted.discard(i)
+        super().__setitem__(i, v)
+
+    def __getitem__(self, i):
+        if self.tainted and i in self.tainted and self.w.undefined is None:
+            self.w.note("tile %d reads word %d, written while the run was unspecified (3.1)" % (self.k, i))
+        return super().__getitem__(i)
+
+
 class Watch:
     """Hooks on the model's host interfaces and tiles that note where
     SEMANTICS leaves the result open (module docstring). Installed on one
@@ -731,6 +761,7 @@ class Watch:
         self.allow = set(allow)
         self.mask_stale = mask_stale
         self.undefined = None          # reason, from the cycle it was noted
+        self.host_writing = False      # inside a host register write (program memory taint)
         self.miso_mask = [False] * len(m.hosts)
         self.mask_until = 0
         for i, h in enumerate(m.hosts):
@@ -768,6 +799,16 @@ class Watch:
 
         h.read_byte, h.start, h.end = read_byte, start, end
 
+        orig_write = h.write_byte
+
+        def write_byte(reg, k, b):
+            w.host_writing = True
+            try:
+                return orig_write(reg, k, b)
+            finally:
+                w.host_writing = False
+        h.write_byte = write_byte
+
         if "irqen_e3" in self.allow:
             orig_land = h.land
 
@@ -782,6 +823,7 @@ class Watch:
     def _wrap_tile(self, t):
         w = self
         cr = t.cr
+        t.imem = _TaintMem(t.imem, w, t.k)
 
         def guard(name, engine):
             orig = getattr(t, name, None)
@@ -841,7 +883,11 @@ def compare(run, out, stim, stop_at_first=True, trace=None):
         # 18.3) makes everything the tiles do with it unspecified too, until
         # reset (farm run 50953568879). Decided before this cycle is
         # classified, so the cycle itself counts as undefined.
-        if w.undefined is None and w.miso_masked() and \
+        # Only a bit that differs matters: the tiles receive uo[0] as it is
+        # on each side, so where the two sides' MISO agree the looped value
+        # is the same.
+        if w.undefined is None and w.miso_masked() and isinstance(got[0], int) and \
+                (exp[0] ^ got[0]) & 1 and \
                 any(l & KN.LOOP_EN and (l & KN.LOOP_Q) == 0 for l in m.fe.loop):
             w.note("an unspecified MISO bit looped back into the tiles (LOOP q = 0, 18.3)")
         if w.undefined is not None:
