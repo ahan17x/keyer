@@ -37,7 +37,7 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-22 04:40 UTC
+Updated:  2026-12-22 09:20 UTC
           (F-012 of 12-20, F-013 of 12-21, F-014 and F-015 of 12-22 in FACTORY_LOG: two agents at a
           time; tier 3 dropped; batched pushes, [skip ci] between; no new features)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
@@ -57,16 +57,15 @@ Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/
           cloud, sharded; after the repo move: the public round (docs/PUBLIC_ROUND.md).
           Serializer mode 3 rewrites (F-013 4) done, all pass on hand-in 1, RTL too: spiflash_m3
           15 MHz (bit-banged 1 MHz), sdcard_spi_m3 15 MHz data (250 kHz), nrf24l01_m3 7.5 MHz (250 kHz).
-Running:  the fetch of drand round 35041012 (08:00 UTC) for the concurrency draw.
+Running:  nothing of this session's (concurrency nightly RTL from 2026-12-23, cron 06:17 UTC).
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
 Next:     F-015 order (Ahan 12-22). Done: a. bench rehearsal (tools/test_bench_rehearsal.py,
           KEYER_REHEARSAL=1: all of BENCH 8 passes on the model; FB-026, FB-027 fixed; Ahan must save
           tools/wf/keyer_catalogue.dwf3work once, 8.1); c. docs/NEW_PROTOCOL.md; d. website vs QA's
-          NUMBERS.md. b. concurrency matrix: pre-registered (9bc2bd4) and amended (ed8a0a3) before
-          round 35041012; development set 10 of 10. Then: fetch the round from both relays, set
-          DRAW_R in tools/concurrency.py, write the value into docs/concurrency.md 10, and push with
-          [conc-draw] (the batch's one full CI set, 8 shards); merge the shards' results into
-          docs/concurrency_results.json and section 10, report possible, passed and changed.
+          NUMBERS.md; b. concurrency matrix (docs/concurrency.md 10, round 35041012): 150 drawn,
+          84 possible, 84 passed, none changed (prediction 135 possible missed; all pass and none
+          change held); FB-028 fixed on the way. Nightly: two possible triples a night on the RTL;
+          add each night's result to section 10 "On the RTL".
           e. freeze and repo move items. Standing: after each new tag on master, merge into fw and
           rerun the catalogue on the RTL in the cloud. Ahan's MIDI file (BENCH 8.7) and "I'm at the
           bench" (8.1 W0 on, results in 8.9) whenever they come. Commits batched; [skip ci] between.

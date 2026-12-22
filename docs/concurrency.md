@@ -268,4 +268,73 @@ no pytest, which the judges import, so all 150 triples stopped with a
 harness error, and the shards still passed (FACTORY_LOG FB-028). The fix's
 push ran the same 150 triples again; R and the rule are unchanged.
 
-(Results to be filled in when the run ends.)
+### Results
+
+Run 51006681510 on caa89f1, 8 shards on the golden model, 2026-12-22
+08:05 to 09:09 UTC. Every triple's record is in
+`docs/concurrency_results.json`; `tools/concurrency.py report
+docs/concurrency_results.json` prints the full table.
+
+| | Triples |
+|---|---|
+| Drawn | 150 |
+| **Possible** | **84** |
+| **Passed** (all three members) | **84** |
+| Failed | 0 |
+| Not possible: pins | 31 |
+| Not possible: clock | 35 |
+
+- **Members.** The 84 possible triples are 252 member runs of 94 different
+  protocols. All 252 passed in the triple and all 252 passed alone at the
+  triple's clock.
+- **Changed.** **No member's result changed** when two others ran beside
+  it.
+- **Moves.** Every possible triple needed at least one move, 193 moves in
+  all. Each was judged on the moved pin through its view.
+- **Clocks.** 76 of the 84 ran at 60 MHz; the others at 24, 20, 10 and
+  8 MHz. The longest was 4,686,262 cycles.
+
+Why the 66 were not possible:
+
+| Reason | Triples | Members that caused it |
+|---|---|---|
+| Pins: a clashing pin is not named by a symbol, so it cannot move | 23 | `spdif` 5, `seven_segment` 5, `aud` 3, `sae_j1850_vpw` 3, `usb_power_delivery` 3, `usb_packet` 2, `ltc242x` 1, `usb_request` 1 |
+| Pins: no free pin of the same kind | 6 | `tdm_audio`, `x2444m`, `ir_sirc`, `st7735`, `t55xx`, `nes_gamepad` |
+| Pins: the moved member fails alone | 2 | `xy2_100` (uio4 to uio0), `usb_power_delivery` (uio4 to uio0) |
+| Clock: the longest case is past 8,000,000 cycles | 17 | `ook_oregon` 6, `morse` 5, `dcf77` 4, `rc_encode` 2 |
+| Clock: a member's case exists only at 250 kHz | 18 | `ook` 7, `rfm12` 6, `dsi` 4, `ir_rc5` 1 |
+
+The last row is how the harness applied amendment item 1. These four
+judges' `rtl_case` builds its case at the judge's `RTL_CLK_HZ` of 250 kHz
+whatever clock it is given. So at a triple's higher clock the member has no
+case, and the triple counts as not possible (clock). The report's text for
+them, "rtl_case takes no clock", is loose wording for this. The 11.8%
+estimate of item 6 counted only the cycle limit and did not foresee these
+18.
+
+### Against the prediction
+
+| Section 7 | Predicted | Result | |
+|---|---|---|---|
+| Possible | 135 of 150 | **84** | missed |
+| Passed, of the possible | all | **84 of 84** | held |
+| Members whose result changes | none | **none** | held |
+
+The amendment's unscored expectation of about 120 possible was also too
+high.
+
+The count missed because the prediction assumed that most clashes could be
+moved and that only the cycle limit would rule triples out. In fact:
+- 23 triples clash on a pin that firmware names directly, not through a
+  symbol, so the rule cannot move it;
+- 18 meet a judge whose RTL case exists only at 250 kHz.
+
+What the prediction was about held: when three protocols share the chip,
+no protocol's result changes. That covers 84 triples, 252 member runs and
+94 protocols.
+
+### On the RTL
+
+From 2026-12-23 the `concurrency` workflow's nightly job replays two
+possible triples a night, in draw order, into the three-tile RTL, pad for
+pad (`test/test_concurrency.py`). Its results are added here as they come.

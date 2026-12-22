@@ -1191,3 +1191,10 @@ Rejected (by Ahan): a licensing statement about CAN either way.
   - Marathon on the model: 59 of the 60 rows ran (`morse`, 89.5 M cycles, did not) and 58 passed. The fail is `seven_segment`, as predicted.
   - Checks: 156 passed and 13 skipped across the bench tests, test_song, test_melody, test_sle44xx_loop, test_keyerhost and test_fw_can.
   - Still for the board: the bridge's speed, WaveForms itself (saving the three workspaces, real Record lengths, the buffered trigger), Ahan's eye on the display and stick, and the pull-up rise times.
+- 2026-12-22: concurrency draw (F-015 b). Round 35041012 was fetched at 08:00:14 UTC from api.drand.sh and drand.cloudflare.com: the two are identical, and the randomness is sha256 of the signature. DRAW_R was pushed with [conc-draw] (9a61b6a).
+  - The first run judged nothing: the model job had no pytest, and the shards passed anyway (FB-028). Fixed, and rerun on caa89f1 (run 51006681510, 8 shards, 08:05 to 09:09 UTC). The superseded full set on 9a61b6a was cancelled.
+  - Result: of 150 triples, 84 were possible, and 84 passed with all three members. 252 member runs of 94 protocols; **none changed** beside the others; 193 moves.
+  - Not possible: pins 31 (23 a clashing pin the firmware names directly, 6 no free pin, 2 a moved member failing alone: xy2_100 and usb_power_delivery) and clock 35 (17 over 8,000,000 cycles; 18 because ook, rfm12, dsi and ir_rc5 build their case only at 250 kHz).
+  - Against the prediction: 135 possible missed (84); all pass held; none change held. The unscored ~120 was also high.
+  - Results are in docs/concurrency_results.json and docs/concurrency.md 10. The nightly RTL sample starts 2026-12-23 with orders 2 and 3.
+  - Session checks: `pytest tools/` 2937 passed, 127 skipped (36 min); `cd test && make` 97 passed, 3 skipped (27 min).
