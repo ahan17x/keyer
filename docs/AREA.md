@@ -975,4 +975,4 @@ markers, all inside the three macro boxes (0 outside). `pdn_check`
 50564372178: 27 shorts on 18 rectangles, 0 problems; pass 2 connected,
 worst IR drop 0.338 mV (VPWR), 0.332 mV (VGND); the cut rail refused.
 The layout part of the merge rule is met; lockstep passed (test_s3b);
-the check and mutation runs are reported with the merge (keyer-s4).
+merged as **keyer-s4** (d0284f3, 2026-12-22; src identical to 3af22d1): check 50982962385 green, mutation 50898517842 0 survivors after review (1,159 mutants, 1,138 killed, 21 equivalent).
