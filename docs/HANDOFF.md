@@ -9,8 +9,7 @@ what to do next.
 ```
 Scope:    D-094 (Ahan 12-20): 3b -> keyer-s4; 3a one gds try; 3c dropped
 Merged:   keyer-s3 = master's src (9aa4c80); master 3a1452f (fw, no src/)
-master:   green at 3a1452f; keyer-s3's gds 50024157234 and confirmation
-          50211168011 equal in every figure; magic + pdn_check green (AREA)
+master:   green at 3a1452f; keyer-s3 gds = confirmation 50211168011 (AREA)
 3b:       s3b (00a4941 + docs). Layout part of the merge rule MET: gds
           50219179772, magic 50564369002, pdn_check 50564372178 (AREA).
           Fixed: pdn_check (BUGS 129), mutation baseline (130), check
@@ -21,10 +20,12 @@ master:   green at 3a1452f; keyer-s3's gds 50024157234 and confirmation
 3c/art:   3c dropped (D-094 2); die art only if the image is in the folder by 12-23
 Freeze:   RTL 2026-12-27 (D-094 4); then full mutation campaign; then the
           repo move (standing instructions; D-094 5)
-Subagents: golden-model (qafix-model: H1-H3, S4); day-one kit (dayone)
-QA bugs:  (qa dff9348, read 22:30 UTC) all spec-side, no src/ change, on
-          qafix (D-096, D-097): S1 S2 S3 S5 fixed (spec); H1 H2 H3 S4 spec
-          fixed, model in progress; H3 default put to Ahan (Q5)
+Subagents: golden-model (qafix-model: 0.12.3 S6-S8, Q50); dayone done (local)
+QA bugs:  (qa 1f605b6, read 00:30 UTC 12-22) 11, all spec-side, no src/:
+          H1 H2 H3 S4 S5 spec + model FIXED (qafix bca1184; BUGS 145 model
+          CAP_CFG); S1 S2 S3 FIXED (spec); S6 S7 S8 spec FIXED (D-098,
+          qafix c3a852f), model check running; H3 default put to Ahan (Q5);
+          none rejected. qafix pushed: test/check/protocols runs pending
 Blockers: none.  Flag here any passing gds job over 4.5 h
 ```
 
