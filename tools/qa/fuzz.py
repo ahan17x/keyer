@@ -158,7 +158,15 @@ class Gen:
         self.ev.append(["r", n])
         self.t += n
 
+    # registers with a fixed number of data bytes (SEMANTICS 10.3); a write
+    # to one sometimes carries 1 to 3 further bytes (QA coverage: the
+    # `data_idx != 0` arms of the host's write decode)
+    FIXED_LEN = (R_CTRL, R_PC0, R_PC1, R_IMEM_ADDR, R_PINMODE, R_IRQEN, R_FIFOCLR,
+                 R_CR_CTRL, R_CAP_CFG, R_CAP_BUF, R_REP_CFG, R_REP_BUF)
+
     def wr(self, reg, data):
+        if reg in self.FIXED_LEN and self.rng.random() < 0.04:
+            data = list(data) + [self.rng.randrange(256) for _ in range(self.rng.randrange(1, 4))]
         self.xfer(0x80 | reg, data)
 
     def rd(self, reg, n):

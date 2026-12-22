@@ -15,7 +15,7 @@ module defaults_props (
     input wire cap_active, input wire rep_active,
     input wire ser_tx_full, input wire ser_tx_idle, input wire ser_rx_valid, input wire ser_rx_end,
     input wire [15:0] ser_rd_st, input wire [15:0] ser_rd_rx,
-    input wire [2:0] cond
+    input wire [2:0] cond, input wire [3:0] f, input wire [3:0] maj
 );
     wire pin_valid; wire [2:0] pin_op;
     keyer_core #(.NTHREADS(2)) dut (
@@ -49,6 +49,21 @@ module defaults_props (
         cover (cond != `KEYER_COND_RA && cond != `KEYER_COND_EQ && cond != `KEYER_COND_NE &&
                cond != `KEYER_COND_CS && cond != `KEYER_COND_CC && cond != `KEYER_COND_FE &&
                cond != `KEYER_COND_FNE && cond != `KEYER_COND_DR);
+`endif
+        // keyer_core.v:482 (`default` of the XFER function case, ir[8:5]):
+        // the sixteen functions name all sixteen values
+`ifdef QA_XFER_DEFAULT
+        cover (f != `KEYER_PUSH && f != `KEYER_POP && f != `KEYER_RDS && f != `KEYER_RDCYC &&
+               f != `KEYER_SETT && f != `KEYER_RDT && f != `KEYER_PUSHNB && f != `KEYER_POPNB &&
+               f != `KEYER_OUTB && f != `KEYER_INB && f != `KEYER_INW && f != `KEYER_OUTOE &&
+               f != `KEYER_RDLR && f != `KEYER_JMPR && f != `KEYER_CAPC && f != `KEYER_SER);
+`endif
+        // keyer_core.v:512 (`default` of the major case): sixteen majors
+`ifdef QA_MAJ_DEFAULT
+        cover (maj != `KEYER_MAJ_ALU2 && maj != `KEYER_MAJ_ALU1 && maj != `KEYER_MAJ_ADDI && maj != `KEYER_MAJ_ANDI &&
+               maj != `KEYER_MAJ_ORI && maj != `KEYER_MAJ_XORI && maj != `KEYER_MAJ_LDI && maj != `KEYER_MAJ_LDIH &&
+               maj != `KEYER_MAJ_CMPI && maj != `KEYER_MAJ_BCC && maj != `KEYER_MAJ_BPIN && maj != `KEYER_MAJ_JMP &&
+               maj != `KEYER_MAJ_PIN && maj != `KEYER_MAJ_PINR && maj != `KEYER_MAJ_XFER && maj != `KEYER_MAJ_MISC);
 `endif
     end
 endmodule

@@ -1,10 +1,18 @@
-# QA: covers of unreachable `default` arms (defaults_props.sv), one task
-# per cover. Every task must FAIL (cover not reached); run_defaults.sh
+# QA: covers of unreachable `default` arms (defaults_props.sv for tile 0,
+# defaults_s0_props.sv for the keyer-s0 tiles), one task per cover. Every
+# task but the two controls must FAIL (cover not reached); run_defaults.sh
 # runs them and checks that.
 [tasks]
-control
-pinop7
-bcc_default
+control: core
+pinop7: core
+bcc_default: core
+xfer_default: core
+maj_default: core
+s0_control: s0
+s0_pinop7: s0
+s0_bcc_default: s0
+s0_xfer_default: s0
+s0_maj_default: s0
 
 [options]
 mode cover
@@ -14,13 +22,25 @@ depth 8
 smtbmc z3
 
 [script]
-read -sv -DSYNTHESIS -I. keyer_core.v
+core: read -sv -DSYNTHESIS -I. keyer_core.v
+s0: read -sv -DSYNTHESIS -I. keyer_s0_core.v
 control: read -formal -DQA_CONTROL -I. defaults_props.sv
 pinop7: read -formal -DQA_PINOP7 -I. defaults_props.sv
 bcc_default: read -formal -DQA_BCC_DEFAULT -I. defaults_props.sv
-prep -top defaults_props
+xfer_default: read -formal -DQA_XFER_DEFAULT -I. defaults_props.sv
+maj_default: read -formal -DQA_MAJ_DEFAULT -I. defaults_props.sv
+s0_control: read -formal -DQA_S0_CONTROL -I. defaults_s0_props.sv
+s0_pinop7: read -formal -DQA_S0_PINOP7 -I. defaults_s0_props.sv
+s0_bcc_default: read -formal -DQA_S0_BCC_DEFAULT -I. defaults_s0_props.sv
+s0_xfer_default: read -formal -DQA_S0_XFER_DEFAULT -I. defaults_s0_props.sv
+s0_maj_default: read -formal -DQA_S0_MAJ_DEFAULT -I. defaults_s0_props.sv
+core: prep -top defaults_props
+s0: prep -top defaults_s0_props
 
 [files]
 ../../../src/keyer_core.v
 ../../../src/keyer_isa.vh
+../../../src/keyer_s0_core.v
+../../../src/keyer_s0_isa.vh
 defaults_props.sv
+defaults_s0_props.sv

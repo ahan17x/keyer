@@ -41,7 +41,9 @@ after `test/qa/fuzz/build.sh test/qa/fuzz/obj`; a divergence replays with
 | local gate-level run, 2026-12-21 (seed 11) | s3b 00a4941 | gate-level netlist of gds run 50219179772 (Icarus) | 0.1 M | 0 |
 | local shard seed 500, 2026-12-21 (long reads) | s3b 00a4941 | RTL (Verilator) | 6.8 M | 0 |
 | local shard seed 600, 2026-12-21 (cross-thread SERCFG) | s3b 00a4941 | RTL (Verilator) | 7.6 M | 0 |
-| **total** | | | **15,186,040 cycles** | |
+| qa_fuzz 50917668983 (1 runs, 3 shards) | s3b 00a4941 | RTL (Verilator) | 1756.51 M | 1 |
+| qa_fuzz 50917668983 (1 runs, 1 shards) | s3b 00a4941 | gate-level netlist of gds run 50219179772 (Icarus) | 24.33 M | 0 |
+| **total** | | | **1,796,025,381 cycles** | |
 <!-- /fuzz-total -->
 
 Masked or not compared (SEMANTICS leaves the result open): MISO while a
