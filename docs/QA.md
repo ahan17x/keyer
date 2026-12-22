@@ -52,9 +52,11 @@ after `test/qa/fuzz/build.sh test/qa/fuzz/obj`; a divergence replays with
 | local shard seed 600, 2026-12-21 (cross-thread SERCFG) | s3b 00a4941 | RTL (Verilator) | 0.12 | 7.6 M | 0 |
 | local shard seed 700, 2026-12-22 (extra bytes on fixed-length writes) | s3b 00a4941 | RTL (Verilator) | 0.12 | 5.2 M | 0 |
 | local shard seed 710, 2026-12-22 (first run on the merged model) | s3b 00a4941 | RTL (Verilator) | 0.12.3 | 5.6 M | 0 |
-| qa_fuzz 50917668983, 50949692033 (2 runs, 6 shards) | s3b 00a4941 | RTL (Verilator) | 0.12 | 2041.36 M | 1 (shard 0, seed 282703728000673: the 0.12 model's per-byte IMEM_DATA sampling (S4); agrees with the 0.12.3 model; test/qa/fuzz/found/min_282703728000673.json) |
-| qa_fuzz 50917668983, 50949692033 (2 runs, 2 shards) | s3b 00a4941 | gate-level netlist of gds run 50219179772 (Icarus) | 0.12 | 26.98 M | 0 |
-| **total** | | | | **2,094,274,042 cycles** | |
+| qa_fuzz 50917668983, 50949692033 (2 runs, 6 shards) | s3b 3046847 | RTL (Verilator) | 0.12 | 2041.36 M | 1 (shard 0, seed 282703728000673: the 0.12 model's per-byte IMEM_DATA sampling (S4); agrees with the 0.12.3 model; test/qa/fuzz/found/min_282703728000673.json) |
+| qa_fuzz 50917668983, 50949692033 (2 runs, 2 shards) | s3b 3046847 | gate-level netlist of gds run 50219179772 (Icarus) | 0.12 | 26.98 M | 0 |
+| qa_fuzz 50953568879, 50976850837 (2 runs, 6 shards) | s3b 3046847 | RTL (Verilator) | 0.12.3 | 1469.67 M | 3 |
+| qa_fuzz 50953568879, 50976850837 (2 runs, 2 shards) | s3b 3046847 | gate-level netlist of gds run 50219179772 (Icarus) | 0.12.3 | 12.70 M | 0 |
+| **total** | | | | **3,576,644,667 cycles** | |
 <!-- /fuzz-total -->
 
 Masked or not compared (SEMANTICS leaves the result open): MISO while a
@@ -388,3 +390,36 @@ on two cores), `python3 tools/qa/race.py outcomes -j 2`.
 | loop_sample | tile input pin 11 | LOOP | RDC 11 | 0 (512 words) | -32..+32 | 65 | 277,030 | 0 | 0 | 3 (-2, +4) |
 | coresel_cs | cs_k of tile 1 | CORESEL | RDC 10 in tile 1 | 0 (512 words) | -32..+32 | 65 | 286,260 | 0 | 0 | 7 (-8, -6, -5, -1, +2, +3) |
 | **total** | | | | 56 pair-tiles | | 3640 | 28,935,616 | | 0 | 54 of 56 change |
+
+## Farm sensitivity to mutants (Q-008 item 4)
+
+`tools/qa/mutsens.py`, run as `qa_fuzz.yaml -f mode=mutsens`: a stratified
+sample of the hardware session's mutants (`tools/mutate.py`'s list, less
+the equivalents it records and the 3 under `KEYER_IMEM_FLOPS`; 2,174
+eligible), each built into the farm's harness and fuzzed with the farm's
+own generator on a fixed seed list until the pads diverge or 50 M cycles;
+every catch is re-checked with `fuzz.check`. The mutated files are tile 0's
+(the 512-word tile); tiles 1 and 2 are keyer-s0's files and carry none of
+them.
+
+Run 50977847844 (qa at eea8167, src tree 926914b9, model 0.12.3): **60
+mutants, 56 caught, 4 missed: 93 % of the sample, 95 % weighted to the
+eligible population.** Cycles to the first divergence: median 597 k, 90th
+percentile 4.6 M, max 12.7 M; 36 caught within 1 M cycles, 54 within 10 M.
+Report: `test/qa/mutsens/cloud_50977847844.md`. Checked here: the catch
+of `core-d4c6494e` (reset stuck) replays as a divergence on the rebuilt
+mutant and agrees on the unmutated design.
+
+| Missed | Line | Why the farm missed it | Done |
+|---|---|---|---|
+| `top-c3aabb30` | `tt_um_ahan17x_keyer.v:70` `NCORES > K` to `>=` | instantiates a fourth tile that no pad, `own` bit or MISO term reaches with NCORES = 3: equivalent at the pins (an area or netlist check sees it, the farm cannot) | none needed |
+| `core-c5d1de32` | `keyer_core.v:649`, STOP leaves `delay = 1` | shows only when firmware STOPs a thread in DELAY and STARTs it again with no host CTRL write between; random programs have STOP and START as 2 % single words | `stopstart_scenario` added |
+| `core-eb0259aa` | `keyer_core.v:601`, prescale reloaded with 1 after `SETT` with A = 0 | needs `SETT` with a zero register and a deadline read after it; a random register is rarely 0 | `timer_scenario` added (periods 0 to 3 weighted) |
+| `pins-bae6017d` | `keyer_pins.v:110`, replay group 4 drives `uo[4]` | needs a replay running on tile 0 in group 4; REP_CFG was a random byte, rarely followed by a valid START | `replay_scenario` added (groups 0 to 5, tile owns every output) |
+
+The earlier local trial's blind spot (status bit 10 never reached a pad)
+was fixed before this run; its mutant (`ser-22ee0534`) is caught here at
+317 k cycles. The three new scenarios (about 1 % of steps each) were
+checked on 40 runs made only of them: 2.49 M compared cycles, no
+divergence. The three missed mutants run again with the new generator as
+`-f mode=mutsens -f ms_ids=...`, queued behind the farm.

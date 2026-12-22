@@ -193,6 +193,188 @@
      "gds_run": "50219179772"
     }
    ]
+  },
+  "50976850837": {
+   "created": "2026-12-22T04:59:37Z",
+   "conclusion": "cancelled",
+   "commit": "758cd9d595de6fae92ffdb49a7262bf36cbd6b36",
+   "shards": [
+    {
+     "seed": 1229613392,
+     "runs": 55,
+     "cycles": 12185641,
+     "compared": 11509926,
+     "masked_miso": 356158,
+     "undefined": 675171,
+     "divergences": 0,
+     "errors": 0,
+     "undefined_why": {
+      "host_cap_buf": 1,
+      "host outside 10.1 (abuse segment)": 8,
+      "host_rep_buf": 1,
+      "host_cap_cfg": 2
+     },
+     "commit": "758cd9d595de6fae92ffdb49a7262bf36cbd6b36",
+     "cand_ref": "",
+     "cand_commit": "758cd9d595de6fae92ffdb49a7262bf36cbd6b36",
+     "src_tree": "926914b9edf6c52f08b321039b02002c3ea76f50",
+     "spec": "0.12.3",
+     "kind": "rtl",
+     "gds_run": null
+    },
+    {
+     "seed": 1229613393,
+     "runs": 82,
+     "cycles": 18768000,
+     "compared": 18173804,
+     "masked_miso": 549419,
+     "undefined": 593525,
+     "divergences": 0,
+     "errors": 0,
+     "undefined_why": {
+      "host_cap_buf": 3,
+      "host outside 10.1 (abuse segment)": 11,
+      "host_cap_cfg": 2,
+      "host_rep_buf": 1
+     },
+     "commit": "758cd9d595de6fae92ffdb49a7262bf36cbd6b36",
+     "cand_ref": "",
+     "cand_commit": "758cd9d595de6fae92ffdb49a7262bf36cbd6b36",
+     "src_tree": "926914b9edf6c52f08b321039b02002c3ea76f50",
+     "spec": "0.12.3",
+     "kind": "rtl",
+     "gds_run": null
+    },
+    {
+     "seed": 1229613394,
+     "runs": 33,
+     "cycles": 8744459,
+     "compared": 8739176,
+     "masked_miso": 304705,
+     "undefined": 4986,
+     "divergences": 0,
+     "errors": 0,
+     "undefined_why": {
+      "host outside 10.1 (abuse segment)": 3
+     },
+     "commit": "758cd9d595de6fae92ffdb49a7262bf36cbd6b36",
+     "cand_ref": "",
+     "cand_commit": "758cd9d595de6fae92ffdb49a7262bf36cbd6b36",
+     "src_tree": "926914b9edf6c52f08b321039b02002c3ea76f50",
+     "spec": "0.12.3",
+     "kind": "rtl",
+     "gds_run": null
+    },
+    {
+     "seed": 1229613395,
+     "runs": 4,
+     "cycles": 264498,
+     "compared": 264480,
+     "masked_miso": 0,
+     "undefined": 0,
+     "divergences": 0,
+     "errors": 0,
+     "undefined_why": {},
+     "commit": "758cd9d595de6fae92ffdb49a7262bf36cbd6b36",
+     "cand_ref": "",
+     "cand_commit": "758cd9d595de6fae92ffdb49a7262bf36cbd6b36",
+     "src_tree": "926914b9edf6c52f08b321039b02002c3ea76f50",
+     "spec": "0.12.3",
+     "kind": "gl",
+     "gds_run": "50219179772"
+    }
+   ]
+  },
+  "50953568879": {
+   "created": "2026-12-22T02:24:04Z",
+   "conclusion": "failure",
+   "commit": "02abf6134138fb8836277312ba6efaf50314afae",
+   "shards": [
+    {
+     "seed": 857102064,
+     "runs": 2025,
+     "cycles": 499085028,
+     "compared": 480546638,
+     "masked_miso": 15145243,
+     "undefined": 18391456,
+     "divergences": 1,
+     "errors": 0,
+     "undefined_why": {
+      "host outside 10.1 (abuse segment)": 258,
+      "host_cap_buf_byte": 35,
+      "host_rep_cfg": 26,
+      "host_cap_cfg": 69,
+      "host_cap_buf": 20,
+      "host_rep_buf": 7,
+      "host_rep_buf_byte": 15
+     },
+     "commit": "02abf6134138fb8836277312ba6efaf50314afae",
+     "src_tree": "926914b9edf6c52f08b321039b02002c3ea76f50",
+     "kind": "rtl",
+     "gds_run": null
+    },
+    {
+     "seed": 857102065,
+     "runs": 2526,
+     "cycles": 621877518,
+     "compared": 604089922,
+     "masked_miso": 18665318,
+     "undefined": 17585526,
+     "divergences": 1,
+     "errors": 0,
+     "undefined_why": {
+      "host outside 10.1 (abuse segment)": 359,
+      "host_cap_cfg": 56,
+      "host_rep_buf": 20,
+      "host_cap_buf": 23,
+      "host_cap_buf_byte": 42,
+      "host_rep_cfg": 34,
+      "host_rep_buf_byte": 15
+     },
+     "commit": "02abf6134138fb8836277312ba6efaf50314afae",
+     "src_tree": "926914b9edf6c52f08b321039b02002c3ea76f50",
+     "kind": "rtl",
+     "gds_run": null
+    },
+    {
+     "seed": 857102066,
+     "runs": 1471,
+     "cycles": 358528240,
+     "compared": 346614263,
+     "masked_miso": 10915650,
+     "undefined": 11665732,
+     "divergences": 1,
+     "errors": 0,
+     "undefined_why": {
+      "host_cap_cfg": 35,
+      "host outside 10.1 (abuse segment)": 169,
+      "host_cap_buf": 12,
+      "host_rep_buf_byte": 7,
+      "host_rep_buf": 10,
+      "host_cap_buf_byte": 21,
+      "host_rep_cfg": 16
+     },
+     "commit": "02abf6134138fb8836277312ba6efaf50314afae",
+     "src_tree": "926914b9edf6c52f08b321039b02002c3ea76f50",
+     "kind": "rtl",
+     "gds_run": null
+    },
+    {
+     "seed": 857102067,
+     "runs": 188,
+     "cycles": 12433339,
+     "compared": 12432416,
+     "masked_miso": 0,
+     "undefined": 0,
+     "divergences": 0,
+     "errors": 0,
+     "undefined_why": {},
+     "commit": "02abf6134138fb8836277312ba6efaf50314afae",
+     "src_tree": "926914b9edf6c52f08b321039b02002c3ea76f50",
+     "kind": "gl",
+     "gds_run": "50219179772"
+    }
+   ]
   }
  },
  "static": [

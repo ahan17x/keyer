@@ -51,6 +51,9 @@ on:
       ms_n:
         description: "mutsens: mutants in the sample"
         default: "60"
+      ms_ids:
+        description: "mutsens: these mutant ids (comma-separated) instead of a sample"
+        default: ""
       ms_seed:
         description: "mutsens: sample seed"
         default: "1"
@@ -235,7 +238,7 @@ jobs:
       - name: sample
         run: |
           mkdir -p out
-          python3 tools/qa/mutsens.py sample --n ${{ inputs.ms_n }} --seed ${{ inputs.ms_seed }} --out out/list.json | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/qa/mutsens.py sample --n ${{ inputs.ms_n }} --seed ${{ inputs.ms_seed }} ${{ inputs.ms_ids != '' && format('--ids {0}', inputs.ms_ids) || '' }} --out out/list.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: mutsens-list

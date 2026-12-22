@@ -378,11 +378,96 @@ class Gen:
         if r.random() < 0.5:
             self.rd(R_OUTBOX1, r.randrange(1, 17))
 
+    def _asm_load(self, src, base=0):
+        w, _, _ = keyerasm.assemble(src)
+        lo, hi = min(w), max(w)
+        self.load(lo, [w.get(a, 0) for a in range(lo, hi + 1)])
+
+    def stopstart_scenario(self):
+        """Thread 0 STOPs and STARTs thread 1 while thread 1 sits in DELAY
+        and toggles a pin (9: STOP clears DELAY; START resumes at PC):
+        found by the mutant run (Q-008 item 4: core-c5d1de32 missed)."""
+        r = self.rng
+        t = r.choice([0, 1, 2])
+        self.coresel(1 << t)
+        pin = r.choice([18, 19, 20, 21])
+        src = ["    .org 0"]
+        for _ in range(r.randrange(1, 5)):
+            src += ["    delay %d" % r.randrange(0, 40), "    stop" if r.random() < 0.8 else "    nop",
+                    "    delay %d" % r.randrange(0, 40), "    start"]
+        src += ["    halt", "    .org 0x80", "l1:"]
+        src += ["    delay %d" % r.randrange(1, 30), "    set %d" % pin,
+                "    delay %d" % r.randrange(0, 6), "    clr %d" % pin, "    jmp l1"]
+        self._asm_load("\n".join(src))
+        self.wr(R_PC0, [0, 0])
+        self.wr(R_PC1, [0x80, 0])
+        self.wr(R_CTRL, [3])
+        self.gap(r.randrange(200, 2000))
+        self.rd(R_STAT, 1)
+        self.rd(R_PC1, 2)
+
+    def timer_scenario(self):
+        """SETT with small periods, 0 included, then WAITD / SETD edges on a
+        pin (11: NOW, DEADLINE): found by the mutant run (core-eb0259aa,
+        prescale after SETT with A = 0, missed)."""
+        r = self.rng
+        t = r.choice([0, 0, 1, 2])
+        self.coresel(1 << t)
+        pin = r.choice([18, 19, 20, 21])
+        src = ["    .org 0"]
+        for _ in range(r.randrange(1, 4)):
+            src += ["    ldi r0, %d" % r.choice([0, 0, 1, 2, 3, r.randrange(256)]), "    sett r0"]
+            for _ in range(r.randrange(1, 5)):
+                src += [r.choice(["    waitd %d" % r.randrange(0, 8), "    setd %d" % r.randrange(0, 8)]),
+                        "    set %d" % pin, "    waitd %d" % r.randrange(0, 4), "    clr %d" % pin]
+        src += ["    halt"]
+        self._asm_load("\n".join(src))
+        self.wr(R_PC0, [0, 0])
+        self.wr(R_CTRL, [1])
+        self.gap(r.randrange(100, 1500))
+
+    def replay_scenario(self):
+        """Replay in every group, 0 to 5, with random masks, on a tile that
+        owns every output (14.5 to 14.7, 18): found by the mutant run
+        (pins-bae6017d, group 4's uo mask, missed)."""
+        r = self.rng
+        t = r.choice([0, 0, 1, 2])
+        words = 512 if t == 0 else 256
+        self.coresel(1 << t)
+        self.wr(R_CR_CTRL, [0x0A])
+        self.wr(R_OWN, [1 << t] * 14)
+        base = r.randrange(words - 32)
+        ents = [(r.random() < 0.1) << 8 | r.randrange(1, 16) << 4 | r.randrange(16)
+                for _ in range(r.randrange(1, 24))]
+        self.wr(R_IMEM_ADDR, [base & 0xFF, base >> 8])
+        data = []
+        for e in ents:
+            data += [e & 0xFF, e >> 8]
+        self.wr(R_IMEM_DATA, data)
+        group = r.choice([0, 1, 2, 3, 4, 4, 5, 5, r.randrange(8)])
+        self.wr(R_REP_CFG, [group | r.randrange(16) << 4])
+        self.wr(R_REP_BUF, [base & 0xFF, len(ents), base >> 8])
+        if r.random() < 0.5:
+            self.wr(R_PINMODE, [r.randrange(256)])
+        self.wr(R_CR_CTRL, [0x04])
+        self.gap(r.randrange(50, 800))
+        self.rd(R_CR_CTRL, 1)
+        self.rd(R_CR_COUNT, 3)
+
     def step(self):
         r = self.rng
         k = r.random() * 100
         if k < 3 and self.ser_weight:
             self.ser_scenario()
+            return
+        if 97 <= k < 98:
+            self.stopstart_scenario()
+            return
+        if 98 <= k < 99:
+            self.timer_scenario()
+            return
+        if 99 <= k:
+            self.replay_scenario()
             return
         if k < 8:
             self.coresel(r.choice([1, 2, 4, 3, 5, 6, 7, 0, r.randrange(256)]))

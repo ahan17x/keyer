@@ -303,3 +303,11 @@ before it dispatches the next run (`qa_fuzz.yaml`). For 9, one script
   zero was partly vacuous (11 pair-tiles had one outcome on the model);
   the outcomes check is now part of the tool and is recorded beside the
   table, so a zero is reported only with the evidence that the pair races.
+- Mutant sensitivity run 50977847844: 56 of 60 caught (95 % weighted),
+  median 597 k cycles. One miss equivalent at the pins (an unused fourth
+  tile); three were generator blind spots, now covered by three directed
+  scenarios. qa_mutsens.yaml was never registered by GitHub (a [skip ci]
+  push does not), so its jobs moved into qa_fuzz.yaml behind mode=mutsens,
+  sharing the farm's concurrency group (the two never overlap).
+- Farm run 50953568879 (first on 0.12.3): 1.44e9 compared cycles, 3
+  divergences, all reproduced locally, minimising; triage follows.
