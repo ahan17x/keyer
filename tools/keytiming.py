@@ -33,9 +33,11 @@ constants are tracked through `LDI LDIH MOV` and arithmetic on known
 values (so a `DJNZ` on a register loaded with a constant runs exactly that
 many times), `CALL`/`RET` are followed through the link register (a `RET`
 with an unknown link register returns to every call site of the routines
-it belongs to), `JMPR rs` on a known register is followed and otherwise
-goes to every label the program loads into `rs` with `LDI` or `LDW` (into
-any register, if it loads none into `rs`). A loop that the check cannot bound makes every `WAITD` behind it
+it belongs to), and `JMPR rs` on a known register is followed (computed
+jumps below). Too many states at one address in one segment (more than
+PC_STATES): a register that has shown more than PC_VALUES values there is
+taken as unknown there, so data the check can see does not multiply the
+paths, while a loop count (few values) stays known. A loop that the check cannot bound makes every `WAITD` behind it
 UNBOUNDED, unless the branch that closes it carries a bound:
 
     djnz  r3, again         ; bound 8
@@ -52,8 +54,38 @@ and the timer period are unknown (a label thread 0 falls into does not get
 thread 0's values), and every anchor is checked from every entry that
 reaches it; the report shows the worst. So a label that is only a name in
 the middle of a thread's code is checked as a thread entry too: from it,
-a `WAITD` whose period was set before the label shows `period?`. Refer to
-the label (or turn it into a comment) where that is not meant.
+a `WAITD` whose period was set before the label shows `period?`, and a
+`JMPR` that depends on a register set before it is not bounded (below).
+Refer to the label (or turn it into a comment) where that is not meant.
+
+Computed jumps (BUGS 162). Where the register of a `JMPR rs` is not a
+known constant on the path, its targets are the values a second analysis
+proves `rs` can hold there, over every path from every entry: per register
+a set of at most SET_LIMIT values, or a range; exact on sets through the
+ALU, `ADDI ANDI ORI XORI LDI LDIH MOV`, an `ANDI` mask bounds a register,
+a `CMPI r, n` narrows r on the two edges of the `BCS BCC BEQ BNE` that
+follows (until the flags or r change), and the state is kept apart per
+value of LR and of the registers that hold a value `RDLR` read, so a
+routine that saves LR with `RDLR`, calls others and returns with
+`JMPR` returns to its own callers. So `ldi r5, tab; add r5, r6; jmpr r5`
+with r6 masked to 0..3 goes to tab, tab + 1, tab + 2 and tab + 3, every
+entry of the table. The targets are bounded when, from every entry, `rs`
+holds one of at most SET_LIMIT values there and each (its low 8 or 9 bits,
+as the `JMPR` takes them) is an instruction of the program. Otherwise the
+`JMPR` is a fault of its own, reported with the entry from which `rs` is
+not bounded:
+
+    JMPR               line 9 (jmpr r5): computed jump, targets not bounded
+                         from the entry address 0 (line 2): r5 may hold any value
+                         followed to: line 10
+
+and the check follows it to the targets the other entries prove and to
+the labels the program loads into `rs` (`LDI`, `LDW`), which may not be
+all of them. A target in program memory the program does not fill (a
+table the host loads) is not bounded either: the check cannot see what
+runs there. `; timing: reason` on the `JMPR` line waives the fault (the
+reason says why the targets followed are the ones that matter); the report
+still prints it, marked `waived`.
 
 Waits. A blocking instruction on the path (a pin wait, `PUSH`, `POP`, a
 serializer wait, with or without timeout) is counted as one slot, as if it
@@ -77,11 +109,14 @@ thread started at an address that is not an entry (an unlabelled word, or
 a label the program refers to).
 
 Exit status of `keyerasm.py --check-timing`: 1 if any `WAITD` is LATE,
-UNBOUNDED or WAITS without a waiver, else 0.
+UNBOUNDED or WAITS, or any `JMPR` is not bounded, without a waiver, or a
+segment has more than NODE_LIMIT states (LIMIT); else 0.
 
 SPDX-License-Identifier: Apache-2.0
 """
 
+import heapq
+import itertools
 import os
 import re
 import sys
@@ -91,6 +126,8 @@ import keyer_isa as isa  # noqa: E402
 
 M16 = 0xFFFF
 NODE_LIMIT = 400000
+PC_STATES = 256     # distinct states at one address in one segment before its busiest registers are forgotten
+PC_VALUES = 16      # ... those that showed more values than this there
 
 _BOUND = re.compile(r"[;#]\s*.*?\bbound\s+(\d+)\b", re.I)
 _WAIVE = re.compile(r"[;#]\s*.*?\btiming:\s*(\S.*)$", re.I)
@@ -142,6 +179,8 @@ class Program:
                 if m:
                     self.waive[last] = m.group(1).strip()
         self.dec = {a: isa.decode(w) for a, w in words.items()}
+        self.jtargets = {}                      # pc of a JMPR -> the addresses it can reach (values())
+        self.jfault = {}                        # pc of a JMPR -> why its targets are not bounded
 
     def ins(self, pc):
         return self.dec.get(pc, (None, {}))
@@ -323,8 +362,15 @@ def step(prog, s, ret_sites=None):
         return [(s.with_(pc=a), False) for a in sorted((ret_sites or {}).get(s.pc, ()))]
     if n == "JMPR":
         a = regs[ops["rs"]]
-        if a is None:                           # the labels the program loads into this register
-            return [(s.with_(pc=t), False) for t in sorted(prog.taken_reg.get(ops["rs"], prog.taken))]
+        if a is None:
+            # every value values() proves the register can hold here (where it
+            # cannot bound them, a fault, see jumps(), also the labels the
+            # program loads into this register); before jumps() has run, those
+            # labels only, as the check did before BUGS 162
+            t = prog.jtargets.get(s.pc)
+            if t is None:
+                t = sorted(prog.taken_reg.get(ops["rs"], prog.taken))
+            return [(s.with_(pc=x), False) for x in t]
         return [(s.with_(pc=a & prog.amask), False)]
     if n == "RDLR":
         return fall(regs=tuple(s.setreg(ops["rd"], s.lr)))
@@ -421,6 +467,342 @@ def constants(prog, rets, starts=None):
     return at
 
 
+# ---------------------------------------------------------------- computed jumps
+
+# Values a register can hold, for the targets of `JMPR`: a frozenset of at
+# most SET_LIMIT values, else a range (lo, hi) of 16-bit values; TOP is any.
+# An operation on two sets is done value by value up to PAIR_LIMIT pairs.
+SET_LIMIT = 256
+PAIR_LIMIT = 4096
+TOP = (0, M16)
+WIDEN = 16          # a register's value at an address that grows more often than this becomes TOP
+
+
+def _norm(v):
+    if isinstance(v, tuple):
+        lo, hi = v
+        return frozenset(range(lo, hi + 1)) if hi - lo < SET_LIMIT else v
+    return v if len(v) <= SET_LIMIT else (min(v), max(v))
+
+
+def _rng(v):
+    return v if isinstance(v, tuple) else (min(v), max(v))
+
+
+def _join(a, b):
+    if a == b:
+        return a
+    if isinstance(a, frozenset) and isinstance(b, frozenset):
+        return _norm(a | b)
+    (alo, ahi), (blo, bhi) = _rng(a), _rng(b)
+    return (min(alo, blo), max(ahi, bhi))
+
+
+def _bits(x):
+    return (1 << x.bit_length()) - 1
+
+
+def _pairs(f, a, b, cs=(0,)):
+    """f over every pair of values of two sets (and carry in cs), or None
+    when there are too many pairs or f does not model the operation."""
+    if not (isinstance(a, frozenset) and isinstance(b, frozenset)) or len(a) * len(b) * len(cs) > PAIR_LIMIT:
+        return None
+    out = set()
+    for x in a:
+        for y in b:
+            for c in cs:
+                r = f(x, y, c)
+                if r is None:
+                    return None
+                out.add(r & M16)
+    return _norm(frozenset(out))
+
+
+def _vstep(prog, pc, v, lr):
+    """The register values after the instruction at pc executes on values v
+    (8 registers) with LR = lr (None: unknown)."""
+    ins, ops = prog.ins(pc)
+    if ins is None:
+        return v
+    n, v = ins.name, list(v)
+    rd = ops.get("rd")
+    if n == "RDLR":
+        v[rd] = TOP if lr is None else frozenset([lr])
+        return tuple(v)
+    if not any(o == "rd" for o, _ in ins.operands) or n in ("CMP", "TST"):
+        return tuple(v)
+    a = v[rd]
+    res = None
+    if ins.major == 0x0:
+        b = v[ops["rs"]]
+        cs = (0, 1) if n in ("ADC", "SBC") else (0,)
+        res = _pairs(lambda x, y, c: (_alu2(n, x, y, c) or (None,))[0], a, b, cs)
+        if res is None:
+            (alo, ahi), (blo, bhi) = _rng(a), _rng(b)
+            k = 1 if n in ("ADC", "SBC") else 0
+            if n == "MOV":
+                res = b
+            elif n in ("ADD", "ADC") and ahi + bhi + k <= M16:
+                res = (alo + blo, ahi + bhi + k)
+            elif n in ("SUB", "SBC") and alo - bhi - k >= 0:
+                res = (alo - bhi - k, ahi - blo)
+            elif n == "AND":
+                res = (0, min(ahi, bhi))
+            elif n in ("OR", "XOR"):
+                res = (0, _bits(max(ahi, bhi)))
+    elif n == "DJNZ":
+        res = _pairs(lambda x, y, c: x - 1, a, frozenset([0]))
+        if res is None and _rng(a)[0] > 0:
+            res = (_rng(a)[0] - 1, _rng(a)[1] - 1)
+    elif ins.major == 0x1:
+        cs = (0, 1) if n in ("RCL", "RCR") else (0,)
+        res = _pairs(lambda x, y, c: (_alu1(n, x, c) or (None,))[0], a, frozenset([0]), cs)
+        if res is None:
+            lo, hi = _rng(a)
+            if n == "SHR":
+                res = (lo >> 1, hi >> 1)
+            elif n == "SHL" and hi << 1 <= M16:
+                res = (lo << 1, hi << 1)
+            elif n == "INC" and hi < M16:
+                res = (lo + 1, hi + 1)
+            elif n == "DEC" and lo > 0:
+                res = (lo - 1, hi - 1)
+            elif n == "NOT":
+                res = (M16 - hi, M16 - lo)
+    elif n in ("ADDI", "ANDI", "ORI", "XORI", "LDIH"):
+        imm = ops["imm"]
+        f = {"ADDI": lambda x, y, c: x + (imm & M16), "ANDI": lambda x, y, c: x & imm,
+             "ORI": lambda x, y, c: x | imm, "XORI": lambda x, y, c: x ^ imm,
+             "LDIH": lambda x, y, c: (imm << 8) | (x & 0xFF)}[n]
+        res = _pairs(f, a, frozenset([0]))
+        if res is None:
+            lo, hi = _rng(a)
+            d = ((imm + 0x8000) & M16) - 0x8000
+            if n == "ADDI" and 0 <= lo + d and hi + d <= M16:
+                res = (lo + d, hi + d)
+            elif n == "ANDI":
+                res = (0, min(hi, imm))
+            elif n in ("ORI", "XORI"):
+                res = (0, _bits(max(hi, imm)))
+            elif n == "LDIH":
+                res = ((imm << 8) | (lo & 0xFF), (imm << 8) | (hi & 0xFF)) if lo >> 8 == hi >> 8 \
+                    else (imm << 8, (imm << 8) | 0xFF)
+    elif n == "LDI":
+        res = frozenset([ops["imm"]])
+    v[rd] = TOP if res is None else _norm(res)
+    return tuple(v)
+
+
+def _meetv(v, lo, hi):
+    """v restricted to lo..hi, or None if that leaves no value."""
+    if isinstance(v, frozenset):
+        r = frozenset(x for x in v if lo <= x <= hi)
+        return r or None
+    lo, hi = max(lo, v[0]), min(hi, v[1])
+    return _norm((lo, hi)) if lo <= hi else None
+
+
+def _refine(n, cmp, taken, v):
+    """After `CMPI r, imm` (cmp = (r, imm); C = r < imm, Z = r == imm), the
+    values of r on the taken or not-taken edge of branch n; None: the edge
+    cannot be followed."""
+    r, imm = cmp
+    x = v[r]
+    if n in ("BCS", "BCC"):
+        below = (n == "BCS") == taken
+        x = _meetv(x, 0, imm - 1) if below else _meetv(x, imm, M16)
+    elif n in ("BEQ", "BNE"):
+        if (n == "BEQ") == taken:
+            x = _meetv(x, imm, imm)
+        elif isinstance(x, frozenset):
+            x = frozenset(x - {imm}) or None
+    if x is None:
+        return None
+    v = list(v)
+    v[r] = x
+    return tuple(v)
+
+
+def _vtargets(prog, pc, val):
+    """The addresses a JMPR at pc can reach with register values val, or
+    (None, why) when the check cannot bound them."""
+    if not isinstance(val, frozenset):
+        lo, hi = _rng(val)
+        return None, ("may hold any value" if val == TOP else "may hold any value from %d to %d" % (lo, hi))
+    t = sorted({x & prog.amask for x in val})
+    bad = [x for x in t if x not in prog.code]
+    if bad:
+        return None, "may jump to address %d, which is not an instruction of the program" % bad[0]
+    return t, None
+
+
+def _live(prog, rets):
+    """Per address: whether a RET or RDLR may read LR before a CALL sets it,
+    and the registers a JMPR may read (directly or through MOVs) before
+    they are written. ({address: bool}, {address: set of registers})."""
+    succ = {}
+    for pc in prog.code:
+        succ[pc] = [st.pc for st, _ in step(prog, St(pc), rets)]
+    lr = {pc: False for pc in prog.code}
+    regs = {pc: set() for pc in prog.code}
+    changed = True
+    while changed:
+        changed = False
+        for pc in sorted(prog.code, reverse=True):
+            ins, ops = prog.ins(pc)
+            n = ins.name if ins is not None else None
+            after_lr = any(lr.get(q, False) for q in succ[pc])
+            after = set().union(*(regs.get(q, set()) for q in succ[pc])) if succ[pc] else set()
+            if n in ("RET", "RDLR"):
+                l = True
+            elif n == "CALL":
+                l = False
+            else:
+                l = after_lr
+            r = set(after)
+            if ins is not None and any(o == "rd" for o, _ in ins.operands) and n not in ("CMP", "TST"):
+                r.discard(ops["rd"])
+                if n == "MOV" and ops["rd"] in after:
+                    r.add(ops["rs"])
+            if n == "JMPR":
+                r.add(ops["rs"])
+            if l != lr[pc] or r != regs[pc]:
+                lr[pc], regs[pc] = l, r
+                changed = True
+    return lr, regs
+
+
+def values(prog, rets, starts=None):
+    """The values each register can hold at each address, over every path
+    from every entry with all registers and LR unknown. The state at an
+    address is kept apart per context: the value of LR (a CALL sets it to
+    its return address, RDLR reads it) and of the registers that hold a
+    value RDLR read (or a MOV copied from one), so a routine that saves LR
+    with RDLR, calls others and returns with JMPR returns to its own
+    callers only. A register compared with CMPI is narrowed on the two
+    edges of the branch on C or Z that follows. At a JMPR, the values of
+    its register are its targets. Returns {pc of a JMPR: (targets or None,
+    why)}."""
+    live, live_regs = _live(prog, rets)
+    at, todo, queued, grown, tick = {}, [], set(), {}, itertools.count(1000)
+    for e in sorted(entries(prog) if starts is None else starts):
+        k = (e, None, (None,) * 8)
+        at[k] = ((TOP,) * 8, None)
+        heapq.heappush(todo, (e, len(queued), k))
+        queued.add(k)
+    jumps = {}
+    while todo:
+        key = heapq.heappop(todo)[2]           # lowest address first: fewer passes round a loop
+        queued.discard(key)
+        pc, lr, sv = key
+        if pc not in prog.words:
+            continue
+        v, cmp = at[key]
+        ins, ops = prog.ins(pc)
+        n = ins.name if ins is not None else None
+        out = _vstep(prog, pc, v, lr)
+        rd = ops.get("rd") if ins is not None and any(o == "rd" for o, _ in ins.operands) else None
+        if rd is not None and n not in ("CMP", "TST"):
+            sv = list(sv)
+            sv[rd] = lr if n == "RDLR" else sv[ops["rs"]] if n == "MOV" else None
+            sv = tuple(sv)
+        # a compare that later branches can use: CMPI, until the flags or its register change
+        if n == "CMPI":
+            ncmp = (ops["rs"], ops["imm"])
+        elif ins is not None and (ins.flags or ins.name in ("CALL", "RET", "JMPR")) \
+                or (cmp is not None and rd == cmp[0] and n not in ("CMP", "TST")):
+            ncmp = None
+        else:
+            ncmp = cmp
+        succ = []                               # (pc, lr, values)
+        if n == "JMPR":
+            t, why = _vtargets(prog, pc, v[ops["rs"]])
+            succ = [(x, lr, out) for x in (t if t is not None else sorted(prog.taken_reg.get(ops["rs"], prog.taken)))]
+            t0, why0 = jumps.get(pc, ((), None))    # over all contexts
+            jumps[pc] = (sorted(set(t) | set(t0)), None) if t is not None and t0 is not None else \
+                (None, why if t is None else why0)
+        elif n == "RET":
+            succ = [(x, lr, out) for x in ([lr] if lr is not None else sorted(rets.get(pc, ())))]
+        elif n == "CALL":
+            succ = [(ops["addr"] & prog.amask, (pc + 1) & prog.amask, out)]
+        elif n == "DJNZ":
+            r, x = ops["rd"], out[ops["rd"]]
+            tk = x if not isinstance(x, frozenset) else (frozenset(x - {0}) or None)
+            if tk is not None:
+                succ.append(((pc + 1 + ops["off"]) & prog.amask, lr, out[:r] + (tk,) + out[r + 1:]))
+            if not isinstance(x, frozenset) or 0 in x:
+                succ.append(((pc + 1) & prog.amask, lr, out[:r] + (frozenset([0]),) + out[r + 1:]))
+        else:
+            tgt = (pc + 1 + ops["off"]) & prog.amask if ins is not None and ins.major == 0x9 else None
+            for st, taken in step(prog, St(pc, lr=lr), rets):
+                w = out
+                if cmp is not None and n in ("BCS", "BCC", "BEQ", "BNE") and tgt != (pc + 1) & prog.amask:
+                    w = _refine(n, cmp, taken, out)
+                    if w is None:
+                        continue
+                succ.append((st.pc, lr, w))
+        for q, qlr, w in succ:
+            # an LR no RET or RDLR reads, a saved one no JMPR reads: not kept apart
+            lv = live_regs.get(q, ())
+            k = (q, qlr if live.get(q) else None, tuple(x if r in lv else None for r, x in enumerate(sv)))
+            old = at.get(k)
+            if old is None:
+                at[k] = (w, ncmp)
+                if k not in queued:
+                    heapq.heappush(todo, (q, next(tick), k))
+                    queued.add(k)
+                continue
+            regs = []
+            for r, (x, y) in enumerate(zip(old[0], w)):
+                j = _join(x, y)
+                if j != x:
+                    # a value that keeps growing (a counter in a loop) becomes TOP
+                    grown[(k, r)] = grown.get((k, r), 0) + 1
+                    if isinstance(x, tuple) or grown[(k, r)] > WIDEN:
+                        j = TOP
+                regs.append(j)
+            new = (tuple(regs), old[1] if old[1] == ncmp else None)
+            if new != old:
+                at[k] = new
+                if k not in queued:
+                    heapq.heappush(todo, (q, next(tick), k))
+                    queued.add(k)
+    return jumps
+
+
+def jumps(prog):
+    """Find the targets of every JMPR (prog.jtargets) and the JMPRs whose
+    targets cannot be bounded from some entry (prog.jfault); return the RET
+    sites to use. Each entry is analysed on its own, so the report can name
+    the entry that leaves the register unknown. An unbounded JMPR is
+    followed to the targets the other entries prove and to the labels the
+    program loads into its register."""
+    rets, last = return_sites(prog), None
+    for _ in range(8):
+        good, bad = {}, {}
+        for e in sorted(entries(prog)):
+            for pc, (t, why) in values(prog, rets, [e]).items():
+                if t is None:
+                    bad.setdefault(pc, []).append((e, why))
+                else:
+                    good.setdefault(pc, set()).update(t)
+        prog.jtargets, prog.jfault = {}, {}
+        for pc in set(good) | set(bad):
+            t = set(good.get(pc, ()))
+            if pc in bad:
+                t |= prog.taken_reg.get(prog.ins(pc)[1]["rs"], prog.taken)
+                prog.jfault[pc] = bad[pc]
+            prog.jtargets[pc] = tuple(sorted(t))
+        # a routine may reach a RET only through a JMPR, and which registers
+        # hold a saved LR worth keeping apart depends on where JMPRs go: again
+        # until neither changes
+        again = return_sites(prog)
+        if again == rets and prog.jtargets == last:
+            break
+        rets, last = again, dict(prog.jtargets)
+    return rets
+
+
 # ---------------------------------------------------------------- segments
 
 class Result:
@@ -437,6 +819,7 @@ def _explore(prog, start, rets):
     deadline instruction. Returns (nodes, edges, terminals): edges[i] = list
     of (j, slots, wait_pc or None); terminals[i] = (waitd pc, period)."""
     index, nodes, edges, term = {start.key(): 0}, [start], [[]], {}
+    per_pc, busy = {start.pc: [start]}, {}  # address -> its states; -> the values each register showed
     todo = [0]
     while todo:
         i = todo.pop()
@@ -461,9 +844,24 @@ def _explore(prog, start, rets):
                 st = st.with_(cnt=tuple(sorted(cnt.items())))
             k = st.key()
             j = index.get(k)
+            if j is None and len(per_pc.get(st.pc, ())) >= PC_STATES:
+                # too many states at this address (data the check can see):
+                # a register that has shown more than PC_VALUES values here
+                # is not known here from now on (a loop count shows few)
+                seen = busy.get(st.pc)
+                if seen is None:
+                    seen = busy[st.pc] = [{x.regs[r] for x in per_pc[st.pc]} for r in range(8)]
+                st = st.with_(regs=tuple(None if len(seen[r]) > PC_VALUES else x for r, x in enumerate(st.regs)))
+                k = st.key()
+                j = index.get(k)
             if j is None:
                 if len(nodes) >= NODE_LIMIT:
                     return None
+                if st.pc in busy:
+                    for r, x in enumerate(st.regs):
+                        busy[st.pc][r].add(x)
+                else:
+                    per_pc.setdefault(st.pc, []).append(st)
                 j = index[k] = len(nodes)
                 nodes.append(st)
                 edges.append([])
@@ -571,7 +969,7 @@ def _path(prog, nodes, best, key, limit=400):
 def analyse(words, lines):
     """All (anchor, WAITD) results of a program, worst first per WAITD."""
     prog = Program(words, lines)
-    rets = return_sites(prog)
+    rets = jumps(prog)
     # each entry on its own, from an unknown state: a meet over all of them
     # would lose the timer period an entry set and pass a late WAITD as
     # `period?`
@@ -651,6 +1049,21 @@ def report(prog, results, verbose=False, name=""):
     def where(pc):
         return "line %d (%s)" % (prog.line.get(pc, 0), " ".join(prog.text.get(pc, "?").split(";")[0].split()))
 
+    def entry(pc):
+        return "%s (line %d)" % (prog.labels.get(pc, "address %d" % pc), prog.line.get(pc, 0))
+
+    for pc in sorted(prog.jfault):
+        waiver = prog.waive.get(pc)
+        if not waiver:
+            faults += 1
+        r = prog.ins(pc)[1]["rs"]
+        lines.append("  %-18s %s: computed jump, targets not bounded" % ("JMPR" + (" (waived)" if waiver else ""), where(pc)))
+        for e, why in prog.jfault[pc]:
+            lines.append("  %-18s   from the entry %s: r%d %s" % ("", entry(e), r, why))
+        lines.append("  %-18s   followed to: %s" % ("", " ".join("line %d" % prog.line.get(t, 0) for t in prog.jtargets[pc])
+                                                       or "nothing"))
+        if waiver:
+            lines.append("  %-18s   waiver: %s" % ("", waiver))
     shown = worst(results)
     for r in shown:
         if r.waitd is None:
@@ -694,4 +1107,7 @@ def report(prog, results, verbose=False, name=""):
             lines.append("  %-18s   path (source lines): %s" % ("", " ".join(str(x) for x in ls)))
     n = len([r for r in shown if r.waitd is not None])
     head = "%s%d WAITD checked, %d fault%s" % (name + ": " if name else "", n, faults, "" if faults == 1 else "s")
+    if prog.jtargets:
+        head += " (%d computed jump%s, %d not bounded)" % (len(prog.jtargets), "" if len(prog.jtargets) == 1 else "s",
+                                                         len(prog.jfault))
     return "\n".join([head] + lines), faults
