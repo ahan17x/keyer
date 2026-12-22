@@ -79,6 +79,11 @@ Earlier:  F-015 order (Ahan 12-22). Done: a. bench rehearsal (tools/test_bench_r
           bench" (8.1 W0 on, results in 8.9) whenever they come. Commits batched; [skip ci] between.
 Master:   d0284f3 = keyer-s4, merged into fw 2026-12-22 (cc0ae5d); the catalogue on keyer-s4's
           RTL: 109 of 109 pass (protocols run 51026749186). Do not move master (F-012 1).
+          origin/master is now b44613b (D-101, not a tag; not merged). At the next tag's merge:
+          tools/keyerhost.py conflicts (master moved the PC side to keyerhost_pc.py; fw added
+          uart_unmark, register_model_port, open_serial), and playground.FILES must add
+          keyerhost_pc.py if keyerhost imports it. D-101 plans the keytiming T1/T2 fix and a list
+          of fw/ programs that then fail, for this session (F-016 4).
 Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002), SPI_MODE3.md (F-013); pins from the bench set (F-007)
 Targets:  first five 12-19 (met in sim + RTL); pool attempted 12-30 (met); 70 own
