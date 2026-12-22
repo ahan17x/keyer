@@ -576,7 +576,9 @@ def _spi_wave(cmd, data, half=4):
 def _random_traffic(rng, n, v2):
     """A list of transactions. v2: also PASS and LOOP with every enable 0,
     and MCID reads of any length (18.4); else neither 0x74 nor 0x75, and
-    MCID reads of at most one byte (18.5)."""
+    MCID reads of at most one byte (18.5). No PC0 / PC1 writes, so no
+    write lands in a START cycle (section 17 constraint 8, section 19's
+    assumption, D-100)."""
     ops = []
     for _ in range(rng.randrange(40, 60)):
         r = rng.random()

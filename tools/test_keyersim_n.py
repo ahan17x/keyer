@@ -697,29 +697,33 @@ _h3_run.start_cycle = {}
 
 @pytest.mark.parametrize("mem512, words, ver", KINDS)
 def test_h3_pc_write_landing_in_the_start_cycle(mem512, words, ver):
-    # Section 9 (0.12.2): the started thread's first slot runs the word
-    # fetched during the START cycle "from PC[other] as it stands in that
-    # cycle"; a host PC write landing at the end of the START cycle is
-    # accepted (10.3: the thread is not running during it), so that slot
-    # "evaluates the word at the old PC with PC[other] equal to the written
-    # value: it completes with next = written value + 1". Thread 1 ends
-    # halted one past the HALT it reaches (9: HALT does PC + 1).
+    # Section 9 (0.14, D-100): the started thread executes "from PC[other]
+    # as it stands in that slot. This includes a host PC write for the other
+    # thread that lands at the end of the START cycle (10.3: it is accepted,
+    # the thread is not yet running): the thread's first slot executes the
+    # word at the written PC". 0.12.2 and 0.12.3 described the chip before
+    # the fix: A's word at PC B. Section 19: the 256-word tile has the same
+    # fix. Thread 1 ends halted one past the HALT it reaches (9: HALT does
+    # PC + 1); its slots are S + 1, S + 3 (2.1: one per two cycles).
     m, s_cycle, rec = _h3_run(mem512, words, None)        # no write: find S, the START cycle
     _h3_run.start_cycle[(mem512, words)] = s_cycle
     t1 = m.tiles[1]
     assert rec[s_cycle] == (False, 8) and rec[s_cycle + 1] == (True, 8)
     assert (t1.uo_out >> 2) & 3 == 0b01 and t1.threads[1].pc == 10      # A's word, then A + 1
-    # the race: lands at the end of S
+    # the write lands at the end of S: thread 1's first slot (S + 1) runs B's
+    # word (uo[3], not A's uo[2]), then B + 1 (the HALT) at S + 3
     m, s2, rec = _h3_run(mem512, words, 0)
     t1 = m.tiles[1]
     assert s2 == s_cycle
     assert rec[s_cycle] == (False, 8) and rec[s_cycle + 1] == (True, 16)   # the write landed in S
-    assert (t1.uo_out >> 2) & 3 == 0b01                     # A's word ran (uo[2]), not B's
-    assert t1.threads[1].pc == 18 and t1.threads[1].halted  # next = 16 + 1, HALT there, PC 18
-    # control, one cycle earlier: PC is B during S, so B's word runs (uo[3])
+    assert rec[s_cycle + 2] == (True, 17) and rec[s_cycle + 3] == (True, 17)
+    assert rec[s_cycle + 4] == (False, 18)                  # B + 1's HALT at S + 3
+    assert (t1.uo_out >> 2) & 3 == 0b10                     # B's word ran (uo[3]), A's did not
+    assert t1.threads[1].pc == 18 and t1.threads[1].halted
+    # control, one cycle earlier: PC is B during S, so B's word runs, the same
     m, s2, rec = _h3_run(mem512, words, -1)
     t1 = m.tiles[1]
-    assert rec[s_cycle] == (False, 16)
+    assert rec[s_cycle] == (False, 16) and rec[s_cycle + 2] == (True, 17)
     assert (t1.uo_out >> 2) & 3 == 0b10 and t1.threads[1].pc == 18
     # control, one cycle later: thread 1 runs during S + 1, the write is ignored (10.3)
     m, s2, rec = _h3_run(mem512, words, 1)

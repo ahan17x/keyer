@@ -15,7 +15,11 @@ while it loads.
    thread 1, and, where the program leaves room, a capture and a replay in
    words below 256. The full state of both models is compared after every
    cycle, the trace and the pin events at the end. The test also checks it
-   stays inside the constraint (no PC or LR of 256 or more in the 0.7 model).
+   stays inside the constraint (no PC or LR of 256 or more in the 0.7 model;
+   constraint 8, from 0.14: the PC write does not land in a cycle in which
+   thread 0 STARTs thread 1. The fixture's model already runs the written
+   PC's word there, as 0.14 says: D-100's fix makes keyer-s0's RTL, not its
+   model, differ).
 2. Host sequences at the pin level, through keyerhost on Keyer-N
    (keyersim_n.ModelTransport) with one and two tiles: program loads and
    read-backs, PC writes and reads, FIFOs, capture and replay through the
@@ -171,6 +175,7 @@ def _drive(rng, models, cycles, pc1, capture_room):
             ui, uio = rng.randrange(256), rng.randrange(256)
             for m in models:
                 m.ext_ui, m.ext_uio = ui, uio
+        t1_ran = new.threads[1].running
         for m in models:
             m.step()
         # host effects of the cycle just stepped, identical on both
@@ -186,6 +191,11 @@ def _drive(rng, models, cycles, pc1, capture_room):
             for m in models:
                 m.host_run(1, False)
         if pc1 is not None and i == stop_at + 3:
+            # constraint 8 (0.14, D-100): the write does not land in a cycle
+            # in which thread 0 commits START on thread 1. Both models run
+            # the written PC's word there (the 0.6.1 fixture always did, 9),
+            # so they would agree anyway; keyer-s0's RTL would not.
+            assert t1_ran or not new.threads[1].running, "constraint 8: START in the PC write's cycle"
             assert len({m.host_set_pc(1, pc1) for m in models}) == 1
             for m in models:
                 m.threads[1].soft_reset()

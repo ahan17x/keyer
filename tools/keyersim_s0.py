@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """The 256-word tile of SEMANTICS 19 (version 0.10, DECISIONS D-083,
-D-085): keyer-s0's tile, for the tiles of a Keyer-N model whose `MEM512`
+D-085, as 0.14 and D-100 amend it): keyer-s0's tile, for the tiles of a Keyer-N model whose `MEM512`
 bit is 0 (keyersim_n.KeyerN(mem512=...)).
 
 Written from docs/SEMANTICS.md section 19 alone, independently of the RTL
 in src/ (DECISIONS D-012). Section 19: a tile with 256 words "is a tile of
-version 0.6.1, the tile of tag keyer-s0, exactly", with no constraint. The
-repo keeps keyer-s0's models unchanged as fixtures: tools/legacy/
+version 0.6.1, the tile of tag keyer-s0, with one fix" (0.14, D-100: a
+host PC write landing in the START cycle takes effect for the started
+thread's first slot, section 9), equivalent to keyer-s0's tile for every
+input without such a write. The repo keeps keyer-s0's models unchanged as fixtures: tools/legacy/
 keyersim_v061.py (the tile, `git show keyer-s0:tools/keyersim.py`) and
 tools/legacy/keyersim_n_v061.py (its Keyer-N, with the tile's pin-level
 host interface `TileHost`). This module loads them beside the current
@@ -29,14 +31,15 @@ loaded by the current tree, do not give:
    fixture's TileHost instead updates each half as its byte lands, a model
    choice it documents (Q26 (c)) that keyer-s0's RTL does not make.
    `TileHost256` is that TileHost with these three writes as Q17 says.
-3. **0.12.2's and 0.12.3's read rules and START fetch** (D-097, D-098):
+3. **0.12.2's to 0.12.4's read rules** (D-097, D-098, D-100):
    `TileHost256` also takes `keyersim_n.TileReads` (10.4: the read byte
    index saturates at 254, D-100; an IMEM_DATA word is read once; its address
    advances at a high byte's e + 3 only while both threads are stopped,
-   replacing the fixture's advance at e + 4), and `Tile256` wraps the
-   fixture's step() for section 9's START fetch (its docstring). 0.12.3's
-   S6, S7 and S8 (group byte bit 3, START after an engine used the fetch,
-   ARM with cap_len 0) the fixture already does.
+   replacing the fixture's advance at e + 4). 0.12.3's S6, S7 and S8
+   (group byte bit 3, START after an engine used the fetch, ARM with
+   cap_len 0) the fixture already does, and so does 0.14's one fix to
+   keyer-s0's tile (section 9, D-100: a host PC write landing in the START
+   cycle runs the written PC's word; `Tile256`'s docstring).
 4. **IRQEN registered at the end of e + 3** (SEMANTICS 0.12.1 10.2, 10.3,
    DECISIONS D-096, BUGS 132: both tile kinds do it). The fixture's
    TileHost lands it at e + 4, like every other write. `TileHost256` takes
@@ -117,43 +120,14 @@ Machine = _sim.Machine
 
 class Tile256(_simn.Tile):
     """A 256-word tile of Keyer-N (SEMANTICS 19): keyer-s0's tile, with
-    section 9's START fetch (0.12.2, D-097, BUGS 136): the word a started
-    thread executes at its first slot is the one fetched during the START
-    cycle, from its PC as it stood then, so a host PC write landing at the
-    end of the START cycle gives one slot that evaluates the old PC's word
-    with the written PC. keyersim.Machine does this inside step(); the
-    fixture's Machine is not edited, so step() here wraps it: when START
-    is about to commit it notes IMEM[PC[other]] as it is during the cycle,
-    and at the next step it puts that word at the slot thread's PC for the
-    duration of the step (nothing else touches that word in that cycle:
-    the host uses the port only while both threads are stopped and the
-    engines only when the next slot's thread is not running, 2.1, 14.1)."""
+    D-100's one fix (section 9, 0.14): a started thread executes the word
+    at its PC as it stands in its first slot, so a host PC write landing at
+    the end of the START cycle runs the written PC's word. The fixture's
+    Machine already does that (it evaluates IMEM[PC] at every slot: the fix
+    makes keyer-s0's RTL do what its model did), so this is the fixture's
+    tile unchanged. 0.12.2 and 0.12.3 wrapped step() here to give the old
+    PC's word in that slot (D-097); that wrapper is gone."""
     mem_words = MEM_WORDS
-
-    def reset(self):
-        super().reset()
-        self._start_fetch = None
-
-    def step(self):
-        c = self.cycle
-        t, o = self.threads[c & 1], self.threads[(c + 1) & 1]
-        start_fetch, self._start_fetch = getattr(self, "_start_fetch", None), None
-        o_word = self.imem[o.pc & 0xFF] & 0xFFFF            # the fetch for o, during c (2.1)
-        swap = None
-        if start_fetch is not None and start_fetch[0] == t.tid:
-            pc = t.pc & 0xFF
-            swap = (pc, self.imem[pc])
-            self.imem[pc] = start_fetch[1]
-        ins, _ = _sim.decode(self.imem[t.pc & 0xFF] & 0xFFFF)
-        starts = bool(t.running) and not self._port_used_prev and ins is not None and ins.name == "START"
-        try:
-            r = super().step()
-        finally:
-            if swap is not None:
-                self.imem[swap[0]] = swap[1]
-        if starts and self.executed:
-            self._start_fetch = (o.tid, o_word)
-        return r
 
 
 class TileHost256(_kn.IrqenAtByteEnd, _kn.ImemWriteAtE3, _kn.TileReads, _simn.TileHost):

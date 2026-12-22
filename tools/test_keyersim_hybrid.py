@@ -367,7 +367,10 @@ def _fw(name):
 
 
 async def _seq_256(h, chip):
-    """Everything a host does to one tile, with no constraint (19): OWN of
+    """Everything a host does to one tile, under 19's one assumption (0.14,
+    D-100: no host PC write lands in a cycle in which the other thread
+    commits START on that thread; every PC write here is made with both
+    threads stopped, so none can): OWN of
     the outputs to the tile, a program that wraps every way, PCs, FIFOs,
     pins, a capture and a replay through two-byte CAP_BUF and REP_BUF
     writes, and reads past every pattern (ID two bytes, CAP_BUF, REP_BUF,
@@ -431,8 +434,11 @@ def _lockstep(chips, core, seq, compare):
 
 @pytest.mark.parametrize("core", [1, 2])
 def test_a_256_word_tile_is_keyer_s0_s_tile(core):
-    """19: "The tile's outputs equal those of keyer-s0's tile at every pin,
-    in every cycle, for every input, MISO included." The same host sequence
+    """19 (0.14): "The tile's outputs equal those of keyer-s0's tile at
+    every pin, in every cycle, MISO included, for every input in which no
+    host PC write lands in the cycle the other thread commits START on
+    that thread" (_seq_256 meets it; keyer-s0's model already runs the
+    written PC's word there, D-100's fix being to keyer-s0's RTL). The same host sequence
     on the hybrid and on keyer-s0's Keyer-N model (tools/legacy/
     keyersim_n_v061.py, ISA version 3): every byte read, the pads in every
     cycle (MISO included), the tile's state in every cycle and its trace."""
