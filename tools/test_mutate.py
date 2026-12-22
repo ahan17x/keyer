@@ -135,7 +135,7 @@ def test_equivalence_step_controls(tmp_path, monkeypatch):
         return M.yosys_equiv(work, mt)
 
     assert verdict(variant("wire exec_io = |x_io;", "wire exec_io = &x_io;")) is None
-    assert verdict(variant("assign fetch_addr = pc_oth;", "assign fetch_addr = pc_oth | 8'd0;")) == "module"
+    assert verdict(variant("wire fetch_lo = fetch_hw & ~host_pc_hi;", "wire fetch_lo = ~(~fetch_hw | host_pc_hi);")) == "module"
     assert verdict(variant("assign dbg_retire = commit;", "assign dbg_retire = ~commit;")) == "top"
     assert verdict(variant(".A_DLY      (1'b1),", ".A_DLY      (1'b0),", file="keyer_imem.v")) is None
 

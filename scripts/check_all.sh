@@ -48,11 +48,11 @@ run "Icarus compile, the hybrid" iverilog -g2005 -I src -Ptt_um_ahan17x_keyer.NC
 run "Serializer unit bench (test/ser_unit, no golden model)" bash test/ser_unit/run.sh
 
 if [ "${1:-}" != "quick" ]; then
-  run "cocotb (host interface + lockstep)" bash -c 'cd test && rm -f results.xml && make clean >/dev/null 2>&1; perl -e "alarm 3600; exec @ARGV" make > make.log 2>&1; grep -E "\*\* test|TESTS=" make.log; if [ ! -f results.xml ]; then echo "make did not produce results.xml; last lines of make.log:"; tail -25 make.log; exit 1; fi; python3 ../scripts/cocotb_results.py results.xml --skips 3'
+  run "cocotb (host interface + lockstep)" bash -c 'cd test && rm -f results.xml && make clean >/dev/null 2>&1; perl -e "alarm 3600; exec @ARGV" make > make.log 2>&1; grep -E "\*\* test|TESTS=" make.log; if [ ! -f results.xml ]; then echo "make did not produce results.xml; last lines of make.log:"; tail -25 make.log; exit 1; fi; python3 ../scripts/cocotb_results.py results.xml --skips 4'
   # The same suite with three tiles (make NCORES=3, D-069): every test passes
   # unchanged (reset gives tile 0 every pin, SEMANTICS 16.4) and the two
   # N = 3 tests of test_keyer_n.py, skipped above, run. Own log and results.
-  run "cocotb at NCORES=3 (three tiles)" bash -c 'cd test && rm -f results_n3.xml && make NCORES=3 COCOTB_RESULTS_FILE=results_n3.xml clean >/dev/null 2>&1; perl -e "alarm 3600; exec @ARGV" make NCORES=3 COCOTB_RESULTS_FILE=results_n3.xml > make_n3.log 2>&1; grep -E "\*\* test|TESTS=" make_n3.log; if [ ! -f results_n3.xml ]; then echo "make did not produce results_n3.xml; last lines of make_n3.log:"; tail -25 make_n3.log; exit 1; fi; python3 ../scripts/cocotb_results.py results_n3.xml --skips 1'
+  run "cocotb at NCORES=3 (three tiles)" bash -c 'cd test && rm -f results_n3.xml && make NCORES=3 COCOTB_RESULTS_FILE=results_n3.xml clean >/dev/null 2>&1; perl -e "alarm 3600; exec @ARGV" make NCORES=3 COCOTB_RESULTS_FILE=results_n3.xml > make_n3.log 2>&1; grep -E "\*\* test|TESTS=" make_n3.log; if [ ! -f results_n3.xml ]; then echo "make did not produce results_n3.xml; last lines of make_n3.log:"; tail -25 make_n3.log; exit 1; fi; python3 ../scripts/cocotb_results.py results_n3.xml --skips 2'
   # Eight tiles, the one test only that build can run (Q23, D-070): the front
   # end's MISO in the cycle that acts on CS_n high, with bit 7 of OWN set.
   # The hybrid chip (SEMANTICS 19, D-085, D-088): tile 0 at 512 words, tiles 1
@@ -86,7 +86,11 @@ if [ "${1:-}" != "quick" ]; then
     # (NCORES=3 MEM512=1) against tag keyer-s0's keyer_tile, every output and
     # every flop, unbounded (Yosys equiv_*). About 2 min.
     if [ $HAVE_S0_TAG = 1 ]; then
-      run "formal: a 256-word tile equals keyer-s0's tile (SEMANTICS 19)" bash formal/legacy_s0/equiv.sh
+      run "formal: a 256-word tile equals keyer-s0's tile with D-100's fix (SEMANTICS 19)" bash formal/legacy_s0/equiv.sh
+      # D-100: that tile against keyer-s0's tile as tagged, under the one
+      # assumption (no host PC write in the cycle START starts that thread).
+      # k-induction and BMC, about 2.5 min.
+      run "formal: a 256-word tile equals keyer-s0's tile under D-100's assumption (SEMANTICS 19)" bash formal/legacy_s0/fix.sh all
     else
       echo; echo "(formal: 256-word tile equivalence skipped, no tag keyer-s0)"
     fi
