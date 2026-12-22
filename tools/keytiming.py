@@ -44,6 +44,17 @@ UNBOUNDED, unless the branch that closes it carries a bound:
 `; bound N` on a branch line: the branch is taken at most N times between
 two deadline instructions (for a conditional branch: N times in a row).
 
+Entries (BUGS 163). A thread can start at word 0 and at every label no
+instruction of the program refers to, whether or not the instruction
+before it falls into it: the host can set PC0 / PC1 to any of them. Each
+entry is analysed on its own, from a state where every register, flag, LR
+and the timer period are unknown (a label thread 0 falls into does not get
+thread 0's values), and every anchor is checked from every entry that
+reaches it; the report shows the worst. So a label that is only a name in
+the middle of a thread's code is checked as a thread entry too: from it,
+a `WAITD` whose period was set before the label shows `period?`. Refer to
+the label (or turn it into a comment) where that is not meant.
+
 Waits. A blocking instruction on the path (a pin wait, `PUSH`, `POP`, a
 serializer wait, with or without timeout) is counted as one slot, as if it
 completed at once, and the report names it: the time from the anchor then
@@ -61,7 +72,9 @@ one (fw/spi_master.s at SPI_HALF = 10, BUGS 55).
 
 Not modelled: the other thread (it has its own slots), a slot lost when a
 thread is started in a cycle the capture or replay engine uses its fetch
-(SEMANTICS 2.1), and the values of registers the check cannot see.
+(SEMANTICS 2.1), the values of registers the check cannot see, and a
+thread started at an address that is not an entry (an unlabelled word, or
+a label the program refers to).
 
 Exit status of `keyerasm.py --check-timing`: 1 if any `WAITD` is LATE,
 UNBOUNDED or WAITS without a waiver, else 0.
@@ -374,28 +387,25 @@ def return_sites(prog):
 
 
 def entries(prog):
-    """Address 0 and every label no instruction of the program refers to
-    (the entry points a host sets with PC0 / PC1)."""
-    targets = prog.referenced
-    # an address the previous instruction can fall into is not an entry
-    falls = set()
-    for a in prog.code:
-        ins, _ = prog.ins(a)
-        if ins is None or ins.name not in ("BRA", "JMP", "RET", "JMPR", "HALT"):
-            falls.add((a + 1) & prog.amask)
+    """Address 0 and every label no instruction of the program refers to:
+    the addresses a host may start a thread at with PC0 / PC1. A label the
+    previous instruction falls into is an entry too (BUGS 163): the host can
+    start a thread there, with registers the code before it never set."""
     out = {0} if 0 in prog.code else set()
     for a in prog.labels:
-        if a in prog.code and a not in targets and a not in falls:
+        if a in prog.code and a not in prog.referenced:
             out.add(a)
     return out
 
 
-def constants(prog, rets):
-    """Forward constant propagation from the entry points: the state that
-    holds whenever control is at an address (None where it varies)."""
+def constants(prog, rets, starts=None):
+    """Forward constant propagation from the entry points `starts` (default:
+    all of them), each with every register, flag, LR and the timer period
+    unknown: the state that holds whenever control is at an address (None
+    where it varies)."""
     at = {}
     todo = []
-    for e in sorted(entries(prog)):
+    for e in sorted(entries(prog) if starts is None else starts):
         at[e] = St(e)
         todo.append(e)
     while todo:
@@ -562,14 +572,20 @@ def analyse(words, lines):
     """All (anchor, WAITD) results of a program, worst first per WAITD."""
     prog = Program(words, lines)
     rets = return_sites(prog)
-    at = constants(prog, rets)
+    # each entry on its own, from an unknown state: a meet over all of them
+    # would lose the timer period an entry set and pass a late WAITD as
+    # `period?`
+    ats = [constants(prog, rets, [e]) for e in sorted(entries(prog))]
     results = []
     for a in sorted(prog.code):
         ins, ops = prog.ins(a)
         if ins is None or ins.name not in ANCHORS:
             continue
-        base = at.get(a) or St(a)
-        for start, _ in step(prog, base.with_(cnt=()), rets):
+        bases = {}
+        for at in ats:
+            if a in at:
+                bases.setdefault(at[a].key(), at[a])
+        for start, _ in [x for base in (list(bases.values()) or [St(a)]) for x in step(prog, base.with_(cnt=()), rets)]:
             g = _explore(prog, start, rets)
             if g is None:
                 results.append(Result(a, None, None, None, None, frozenset(), a, []))
