@@ -193,7 +193,7 @@ Observations that are not failures:
 ### Part B (2026-12-21)
 
 **In short: the test found two bugs in Keyer's firmware. Both are fixed
-and both rows were rerun; all 25 rows pass now.**
+and both rows were rerun; all 27 rows pass now.**
 
 | Bug | Row | Found | Fixed | Rerun |
 |---|---|---|---|---|
@@ -223,7 +223,7 @@ Each row is one cocotb test from reset, in four runs of the same transfer:
 4. The next clean transfer, checked as in Part A.
 
 The tests report every cycle relative to the reference pin's first change.
-30.6 min for all of Part B (11 builds, 25 rows).
+30.6 min for all of Part B (11 builds, 27 rows: B1 to B12 on two pairs each, B13 to B15 on one).
 
 | Row | Pair | Fault (start, length in cycles) | What the core saw | What Keyer reported | Hung | Next clean | Result |
 |---|---|---|---|---|---|---|---|
@@ -323,7 +323,7 @@ the firmware since; the fixes and the reruns follow the two entries.
   did not fit. Rerun: B14 and B15 pass. In B14 the core's first
   retransmission is now acknowledged and recorded good: two frames on
   the bus, none missed, the error record and then the good frame.
-- **After the fixes: 25 of 25 rows pass.** Part A's pairs 8, 9 and 10
+- **After the fixes: 27 of 27 rows pass (the first run: 24 of 27).** Part A's pairs 8, 9 and 10
   were run again with the fixed firmware and pass (their UART checks now
   expect a data byte 0xFF doubled).
 

@@ -847,6 +847,23 @@ Rejected (by Ahan): a licensing statement about CAN either way.
   `test_keytiming` names can.s in `LATE_BY_DESIGN`. B14, B15 and Part A
   pair 10 rerun and pass.
 
+### FB-025 2026-12-22 docs/outside_cores.md: Part B counted 25 rows where its table has 27
+
+- **Symptom:** outside_cores.md said "23 of 25" on the first run and "25
+  of 25" after the fixes, and FACTORY.md and the Part B worklog line
+  repeated it. The table lists 27 rows: B1 to B12 on two pairs each,
+  B13 to B15 on one. `test/outside/test_B_*.py` hold 27 cocotb tests.
+- **Root cause:** the agent's summary counted the rows wrongly, and the
+  count went into the docs without being checked against the table.
+- **Found by:** the website draft's builder (tools/build_site.py), which
+  counts the rows from the table, while its numbers were checked against
+  QA's docs/NUMBERS.md (F-015 5 d).
+- **Fix and cover:** outside_cores.md and the FACTORY.md status now say 27
+  rows, 24 of 27 on the first run (B2 on pairs 8 and 9, and B14) and 27
+  of 27 after the fixes. The worklog line of 2026-12-22 is left as
+  written; this entry corrects it. The site's test
+  (tools/test_build_site.py) computes the count from the table.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory

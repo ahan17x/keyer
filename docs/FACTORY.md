@@ -51,7 +51,7 @@ Tier 2:   60 of 60 judged (T1 to T60), 59 pass (all on the first hand-in), 1 fai
 Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/bench_marathon.md,
           60 listed, 59 predicted; runs after the bench evening, BENCH 8.10); b. docs/VIDEO.md (done);
           c. outside cores (docs/outside_cores.md 5: Part A 9 of 10, the miss the core's; Part B
-             25 of 25 after two Keyer fixes, uart.s framing-error mark and can.s's 11-bit count; done);
+             27 of 27 after two Keyer fixes (24 of 27 first), uart.s framing-error mark and can.s's 11-bit count; done);
           d. upstream top six (done); e. website draft (site/, tools/build_site.py; done as a draft);
           f. after the hardware freeze (2026-12-27, or a day at a time to 12-29 if H3 is late, F-014): every judge case on the gate-level netlist in the
           cloud, sharded; after the repo move: the public round (docs/PUBLIC_ROUND.md).
@@ -87,7 +87,7 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
   read other entrants' code.
 - **Your files.** Decisions `F-NNN` (next F-016), bugs `FB-NNN` (next
-  FB-025) and the dated worklog go in `docs/FACTORY_LOG.md`. External
+  FB-026) and the dated worklog go in `docs/FACTORY_LOG.md`. External
   facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
   CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,
   `docs/catalogue.md`, `docs/heldout.md`'s rows, BENCH.md's catalogue
