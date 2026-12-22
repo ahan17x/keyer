@@ -11,6 +11,17 @@ loads a program over SPI; the threads bit-bang UART, SPI, I2C, JTAG, SWD,
 PS/2, WS2812, and with the serializer engine low-speed USB and 10BASE-T transmit (and whatever else fits the timing) on the chip's 24 pins with cycle-exact timing. See [docs/info.md](docs/info.md)
 for the overview and [docs/isa.md](docs/isa.md) for the instruction set.
 
+**Try it in one minute, with Python alone** (nothing to install; the
+repository's own assembler and golden model):
+
+```sh
+python3 tools/quickstart.py        # one core sends a line of UART; the bytes are decoded, a waveform is written
+python3 tools/quickstart.py flip   # a second core flips one bit as it passes through; a third core receives it and reports the error
+```
+
+The same runs in a browser in [`site/playground/`](site/playground/)
+(`python3 tools/playground.py build`, then serve `site/`).
+
 **What the competition asks for, and where it is** (the post's FAQ, "What
 do I submit?"; [docs/FACTS.md](docs/FACTS.md) C5):
 

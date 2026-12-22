@@ -112,6 +112,9 @@ def test_every_link_points_to_a_line_that_exists():
         if href.startswith("#"):
             assert ('id="%s"' % href[1:]) in page(), href
             continue
+        if href == "playground/":          # the site's own playground page (F-016 2)
+            assert os.path.isfile(os.path.join(ROOT, "site", "playground", "index.html"))
+            continue
         if href.startswith(QA_BASE):
             n_qa += 1
             rel, _, frag = href[len(QA_BASE):].partition("#")

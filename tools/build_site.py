@@ -418,13 +418,20 @@ def build(base, qa_base=None, qa_rev=QA_COMMIT):
       "covers that bit: the wire was wrong and nothing on it could tell. The results are in "
       "<a href=\"#faults\">the fault matrix</a> below.</p>\n")
 
+    w("<h2>Try it</h2>\n<p><a href=\"playground/\">The playground</a> runs the repository's own "
+      "assembler and golden model in the browser: pick a catalogue program, run it, and flip one bit of "
+      "its signal as it passes through the crossbar. On the command line, with Python alone: "
+      "<code>python3 tools/quickstart.py</code> sends a line of UART from one core, and "
+      "<code>python3 tools/quickstart.py flip</code> has a second core flip its stop bit and a third "
+      "core catch it (<a href=\"%stools/quickstart.py\">tools/quickstart.py</a>).</p>\n" % base)
+
     w("<h2>The bench video</h2>\n<p>To come: filmed on the FPGA board on the bench evening "
       "(<a href=\"%sdocs/VIDEO.md\">the shot list</a>).</p>\n" % base)
 
     # ---------------------------------------------------------------- protocols
     w("<h2>The protocols</h2>\n")
-    w("<p>Each protocol's firmware was written blind, by a writer who saw only the task sheet and the "
-      "processor's manual, and judged by a hidden test that decodes the pins with sigrok. "
+    w("<p>Each protocol's firmware was written blind, by a writer who saw the task sheet and the "
+      "processor's manual and nothing else, and judged by a hidden test that decodes the pins with sigrok. "
       "Tier 1: %s of %s pass. Tier 2 (sigrok's stacked decoders): %s of %s pass, %s out of the entry.</p>\n"
       % (L(v["t1_pass"]), L(v["t1_n"]), L(v["t2_pass"]), L(v["t2_n"]), L(v["t2_fail"])))
     w("<p>QA has confirmed %s of the %s passes (the two tiers and the USB keyboard) from a completed CI "
@@ -587,8 +594,8 @@ def build(base, qa_base=None, qa_rev=QA_COMMIT):
       % (L(v["qa_cov_run"]), L(c["line"]), L(c["toggle"]), L(c["line_suite"]), L(c["toggle_suite"]),
          L(c["left"]), L(v["qa_cov_unreach"]), L(v["qa_cov_directed"])))
     w("<h3>Red team</h3>\n")
-    w("<p>%s rounds, each a fresh agent given only the specification and the RTL. A finding counts "
-      "only with a test that fails. Found: %s. Nothing found in "
+    w("<p>%s rounds, each a fresh agent given the specification and the RTL and nothing else. A "
+      "finding counts when it comes with a test that fails. Found: %s. Nothing found in "
       "rounds %s. The red-team tests, rewritten to the settled specification: %s pass; %s.</p>\n"
       % (L(v["qa_rt_n"]), L(v["qa_rt_found"], ", ".join(v["qa_rt_found"].value)),
          L(v["qa_rt_nothing"], ", ".join(v["qa_rt_nothing"].value)), L(v["qa_rt_tests"]), L(v["qa_rt_open"])))
