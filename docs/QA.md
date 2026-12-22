@@ -8,13 +8,16 @@ worklog are in `docs/QA_LOG.md`. Nothing here edits `src/` or `fw/`.
 ## Status
 
 ```
-Candidate: s3b at 00a4941 (stage 3b, 10BASE-T rx); qa cut from it 2026-12-21
+Candidate: s3b at 00a4941 (stage 3b, 10BASE-T rx); qa cut from it 2026-12-21;
+           qafix (SEMANTICS 0.12.3, model follows) merged into qa 2026-12-22 (f8a0a9a)
 Freeze:    2026-12-27 (this brief); bugs reported by 2026-12-25 23:59 UTC are fixed
-Fuzz farm: qa_fuzz, 4 shards (3 RTL, 1 gate level); run 50917668983 (chained) since 22:46 UTC
-Red team:  9 attempts (S2, H2, S3, S4, S5, H3, S6, S7, S8 found; 6 and 8 found nothing)
-Coverage:  suite only: hybrid line 82.1%, toggle 80.2%; run with the fuzz job: qa_coverage 50917673877
+Fuzz farm: 1.81e9 compared cycles (target 1e9 met); 50917668983 done, 1 divergence (old model, S4);
+           50949692033 (chained, 0.12 model) running; the next run is the first on 0.12.3
+Red team:  9 attempts (S2, H2, S3, S4, S5, H3, S6, S7, S8 found; 6 and 8 found nothing);
+           tests rewritten to 0.12.3: 16 of 16 pass; test 2 still fails (H2a)
+Coverage:  hybrid, suite + fuzz (50917673877): line 99.1%, toggle 97.3%; 8 points unreachable (formal), 2 now generated
 NUMBERS:   drafted (docs/NUMBERS.md): 204 rows, 32 stale, 9 disagreements; cloud reproducers next
-Open bugs: hardware 11 (H3 medium, H1 low, H2 low, S1 to S8 spec), firmware 0
+Open bugs: hardware 2 (H2a low, S9 spec); 11 settled in SEMANTICS 0.12.1-0.12.3, checked; firmware 0
 ```
 
 ## Fuzz farm: running total
@@ -35,21 +38,26 @@ after `test/qa/fuzz/build.sh test/qa/fuzz/obj`; a divergence replays with
 `python3 tools/qa/fuzz.py replay FILE.json`.
 
 <!-- fuzz-total -->
-| Runs | Candidate (src/ tree) | Design under test | Compared cycles | Divergences |
-|---|---|---|---|---|
-| local smoke runs, 2026-12-21 | s3b 00a4941 | RTL (Verilator) | 0.7 M | 1 (H1) |
-| local gate-level run, 2026-12-21 (seed 11) | s3b 00a4941 | gate-level netlist of gds run 50219179772 (Icarus) | 0.1 M | 0 |
-| local shard seed 500, 2026-12-21 (long reads) | s3b 00a4941 | RTL (Verilator) | 6.8 M | 0 |
-| local shard seed 600, 2026-12-21 (cross-thread SERCFG) | s3b 00a4941 | RTL (Verilator) | 7.6 M | 0 |
-| qa_fuzz 50917668983 (1 runs, 3 shards) | s3b 00a4941 | RTL (Verilator) | 1756.51 M | 1 |
-| qa_fuzz 50917668983 (1 runs, 1 shards) | s3b 00a4941 | gate-level netlist of gds run 50219179772 (Icarus) | 24.33 M | 0 |
-| **total** | | | **1,796,025,381 cycles** | |
+| Runs | Candidate (src/ tree) | Design under test | Model (SEMANTICS) | Compared cycles | Divergences |
+|---|---|---|---|---|---|
+| local smoke runs, 2026-12-21 | s3b 00a4941 | RTL (Verilator) | 0.12 | 0.7 M | 1 (H1) |
+| local gate-level run, 2026-12-21 (seed 11) | s3b 00a4941 | gate-level netlist of gds run 50219179772 (Icarus) | 0.12 | 0.1 M | 0 |
+| local shard seed 500, 2026-12-21 (long reads) | s3b 00a4941 | RTL (Verilator) | 0.12 | 6.8 M | 0 |
+| local shard seed 600, 2026-12-21 (cross-thread SERCFG) | s3b 00a4941 | RTL (Verilator) | 0.12 | 7.6 M | 0 |
+| local shard seed 700, 2026-12-22 (extra bytes on fixed-length writes) | s3b 00a4941 | RTL (Verilator) | 0.12 | 5.2 M | 0 |
+| local shard seed 710, 2026-12-22 (first run on the merged model) | s3b 00a4941 | RTL (Verilator) | 0.12.3 | 5.6 M | 0 |
+| qa_fuzz 50917668983 (1 runs, 3 shards) | s3b 00a4941 | RTL (Verilator) | 0.12 | 1756.51 M | 1 (shard 0, seed 282703728000673: the 0.12 model's per-byte IMEM_DATA sampling (S4); agrees with the 0.12.3 model; test/qa/fuzz/found/min_282703728000673.json) |
+| qa_fuzz 50917668983 (1 runs, 1 shards) | s3b 00a4941 | gate-level netlist of gds run 50219179772 (Icarus) | 0.12 | 24.33 M | 0 |
+| **total** | | | | **1,806,774,588 cycles** | |
 <!-- /fuzz-total -->
 
 Masked or not compared (SEMANTICS leaves the result open): MISO while a
-byte sampled from an empty outbox is shifted out (8, the stale head; see
-Q-004 in QA_LOG), and everything from a capture or replay configuration
-write while that engine is active to the next hard reset (14). The counts
+byte sampled from an empty outbox is shifted out (8: unspecified, always,
+from 0.12.1; see Q-004 in QA_LOG), and everything from a capture or replay
+configuration write while that engine is active to the next hard reset
+(14). Masked for an open bug: MISO of read data bytes 255 on, other than
+IMEM_DATA (H2a; `fuzz.py` `KNOWN`). Runs on the 0.12 model also patched
+IRQEN to e + 3 (H1), which 0.12.1 settled. The counts
 are in each shard's `summary.json` (`masked_miso`, `undefined`).
 
 ## Bugs for the hardware session
@@ -60,7 +68,27 @@ or host tool makes; **low** the RTL and the spec disagree where no
 documented use can tell; **spec** the spec contradicts itself or is
 silent.
 
+### Open
+
 | # | Found | What | Failing test | Severity | Smallest fix |
+|---|---|---|---|---|---|
+| H2a | 2026-12-22, checking D-097 on `qafix` | SEMANTICS 0.12.2's fix for H2 is off by one from the RTL, and 10.4 now contradicts itself. 10.4's paragraph: "The byte index counts the data bytes of a read from 0 and saturates at 255: from data byte 255 on, every byte is the one the register gives for index 255"; its PINS row: the pattern repeats "up to data byte 254". `keyer_host.v:114` `byte_idx` is 0 for the command byte and k + 1 for data byte k (`next_idx`, :165), and :146 stops it at 0xFF, so the data index stops at **254**: from data byte 254 on every byte is index 254's. ID: data byte 255 reads 0x4B in the RTL, 0x04 by the text (index 255 is odd). `keyer_s0_host.v` has the same lines. The model (`keyersim_n.TileReads`, `k = min(k, 255)`) follows the text, so the two diverge. | `make -C test/qa MODULE=test_redteam_02` (`test_redteam_02_long_read_pattern` fails: ID bytes 250 to 263 = 4B 04 4B 04 4B **4B** 4B ...); `python3 tools/qa/fuzz.py replay test/qa/repro/h2_long_read.json` and `..._s0.json` (exit 1 at data byte 255, model 0, RTL 1) | low (as H2) | Spec and model: 10.4 "saturates at 254: from data byte 254 on, every byte is the one the register gives for index 254" (the PINS row already says 254); `TileReads.read_byte` `k = min(k, 254)`. |
+| S9 | 2026-12-22, coverage (`keyer_s0_host.v:268`, `:272` never reached) | SEMANTICS 10.3 is silent on data bytes after the listed ones for PINMODE, IRQEN, FIFOCLR, CR_CTRL, CAP_CFG, CAP_BUF, REP_CFG and REP_BUF; it says "Further bytes ignored" only for CTRL, PC0/PC1, IMEM_ADDR (and CORESEL, 18). Both hosts ignore them (`data_idx == 0` / `== 1` guards), and the model agrees. | none fails: the farm now sends 1 to 3 extra bytes on 4% of fixed-length register writes (seed 710 on the merged model: 79 runs, 5.6 M cycles, no divergence) | spec | 10.3: one sentence under the table, "A write carrying more data bytes than its row lists ignores the further bytes." |
+
+### Settled in SEMANTICS 0.12.1 to 0.12.3 (D-096 to D-099, branch `qafix`), checked by QA
+
+Every item below was settled in the spec as the RTL behaves (no `src/`
+change), and the model follows (qafix-model). QA's check on `qa` with
+`qafix` merged (f8a0a9a), 2026-12-22: each red-team test, rewritten to
+assert the new text, passes on the RTL (`test_redteam_01`, `03`, `04`,
+`05`, `07`, `09`: 16 tests, 16 pass); `h1_irqen_e3.json` and
+`h3_pc_start_race.json` replay with no divergence against the new model;
+`q004_stale_head.json` is retired (S1: the byte is unspecified always, and
+the farm masks it); the farm's divergence of run 50917668983 (seed
+282703728000673) does not reproduce on the new model. H2's text is the
+exception: H2a above. The rows keep the text as reported.
+
+| # | Found | What | Failing test (then) | Severity | Smallest fix (then) |
 |---|---|---|---|---|---|
 | H1 | 2026-12-21, fuzz farm (smoke run, seed 1) | IRQEN takes effect one cycle early. SEMANTICS 10.2: a written byte's side effect "is registered at the end of e + 4". `keyer_host.v:288` (and `keyer_s0_host.v:267`) write `irq_en <= rx_byte` at the end of e + 3, in the cycle the byte completes, where every other register goes through a pulse asserted in e + 4. So `uo[1]` rises one cycle before the spec says, after a write of IRQEN. The cocotb lockstep cannot see it: since BUGS 100, `Lockstep.sync_irq_en` copies the RTL's `irq_en` into the model every cycle. Reproducer: reset, then one write of IRQEN = 0x9A to tile 0 (inbox 0 empty, bit 4): RTL `uo[1]` = 1 in chip cycle 132, model from 133. | `python3 tools/qa/fuzz.py replay test/qa/repro/h1_irqen_e3.json` (exit 1) | low | Spec, not RTL: the 256-word tile must stay keyer-s0's tile exactly (19), and keyer-s0 has the same line, so state in SEMANTICS 10.3 that IRQEN lands at the end of e + 3 (both tile kinds), and move the model's `TileHost` (and the 0.6.1 fixture's, through `keyersim_s0.TileHost256`) to it. Then drop `irqen_e3` from `KNOWN` in `tools/qa/fuzz.py`. |
 | H3 | 2026-12-21, red team 5 | A host PC write that lands in the cycle the other thread commits `START` is half applied: the started thread runs the word at its old PC once, then continues from new PC + 1, so the word at the new PC never runs. SEMANTICS 2.1: "During cycle c the memory port presents IMEM[PC[t](c)] for the thread t = c mod 2"; 9, `START`: "The other thread executes from PC[other] at its next slot (the very next cycle)"; 10.3: a PC write is applied "only if thread t is not running during that cycle" (it is not: the write is accepted). `keyer_core.v:225` (`fetch_addr = pc_oth`) fetches with the PC as it stands in the START cycle, and `:656` applies the host write at the end of that cycle. Same structure in `keyer_s0_core.v:222, 651`. The model follows the spec. Reproducer: thread 0 `DELAY 100; START; HALT`, thread 1 at 0x40 (`SET 18`), host writes PC1 = 0x50 (`SET 19`) timed to land in the START cycle: RTL drives uo[2], the model uo[3]. | `make -C test/qa MODULE=test_redteam_05` (`test_redteam_05_pc_write_races_start` fails; it checks first that START commits and the PC write lands in the same cycle, e + 4); `python3 tools/qa/fuzz.py replay test/qa/repro/h3_pc_start_race.json` (exit 1) | medium (silent: one wrong instruction runs and the intended one is skipped, with no status; needs a host retargeting a stopped thread while firmware may START it, a use the spec allows; no shipped host tool is known to do it) | RTL, tile 0: `fetch_addr` takes the incoming host PC when a write to the thread that runs next is applied that cycle (`(\|(host_pc_we & osel_pc & ~running)) ? (host_pc_hi ? {host_pc_val[0], pc_oth[7:0]} : {1'b0, host_pc_val}) : pc_oth`), one mux on the fetch path; the same in `keyer_s0_core.v` would break the 256-word tiles' equivalence to keyer-s0 (19), so for them state the behaviour in 9 or 10.3 with a DECISIONS entry. Or spec only, for both tile kinds: a PC write landing in the START cycle of that thread takes effect after one instruction from the old PC. |
@@ -127,66 +155,75 @@ A finding counts only with a test that fails on the current tree.
 
 ## Coverage
 
-Run `qa_coverage` 50903812089 (2026-12-21, qa at the s3b 00a4941 tree):
-the whole cocotb suite (`test/Makefile`'s 19 modules, 102 tests: none failed; 1 skipped in the hybrid and NCORES = 3, 3 in NCORES = 2)
-under Verilator 5.055 with `--coverage-line --coverage-toggle`,
-in the three builds `check_all.sh` runs (NCORES = 2; NCORES = 3; the
-hybrid). Only the chip's own instances are counted (no frozen-tile or
-lineage copy beside the top). Full lists, with every uncovered line's
-source text and every signal with an untoggled bit:
-`test/qa/coverage/coverage_hybrid.md`, `coverage_all.md`.
+Run `qa_coverage` 50917673877 (2026-12-21/22, qa at the s3b 00a4941 tree,
+Verilator 5.055 with `--coverage-line --coverage-toggle`): the whole
+cocotb suite (`test/Makefile`'s 19 modules, 102 tests, none failed) in the
+three builds `check_all.sh` runs (NCORES = 2; NCORES = 3; the hybrid), and
+a 60-minute fuzz shard on a coverage build of the hybrid (`fuzz` job: the
+farm's generator, the harness, the same Verilator, so the points merge).
+Only the chip's own instances are counted. Full lists, with every
+uncovered line's source text and every signal with an untoggled bit:
+`test/qa/coverage/coverage_hybrid.md` (suite), `coverage_hybrid_fuzz.md`
+(suite + fuzz), `coverage_fuzz.md` (fuzz alone), `coverage_all.md` (suite,
+all three builds: line 946/1142, 82.8%; toggle 80.9%). The first run,
+50903812089 (suite only), gave 938/1142 on the hybrid.
 
 Branches: Verilator 5.055 counts each arm of an `if`, `else` and `case`
 as its own line point (the lists label them `if`, `elsif`, `case`), so
 the line column is the branch coverage too; it writes no separate branch
 points.
 
-| Module | Line, hybrid | Toggle, hybrid | Line, all three builds | Toggle, all three builds | Uncovered lines (hybrid) |
+The chip (hybrid):
+
+| Module | Line, suite | Toggle, suite | Line, suite + fuzz | Toggle, suite + fuzz | Uncovered lines (suite + fuzz) |
 |---|---|---|---|---|---|
-| keyer_capture | 77/77 (100.0%) | 1080/1134 (95.2%) | 77/77 (100.0%) | 1080/1134 (95.2%) |  |
-| keyer_core | 199/203 (98.0%) | 2740/3022 (90.7%) | 199/203 (98.0%) | 2762/3022 (91.4%) | 4 |
+| keyer_capture | 77/77 (100.0%) | 1086/1134 (95.8%) | 77/77 (100.0%) | 1128/1134 (99.5%) |  |
+| keyer_core | 199/203 (98.0%) | 2740/3022 (90.7%) | 200/203 (98.5%) | 2906/3022 (96.2%) | 3 |
 | keyer_fifo | 10/10 (100.0%) | 336/336 (100.0%) | 10/10 (100.0%) | 336/336 (100.0%) |  |
-| keyer_front | 70/70 (100.0%) | 958/960 (99.8%) | 70/70 (100.0%) | 958/960 (99.8%) |  |
-| keyer_host | 128/128 (100.0%) | 949/968 (98.0%) | 128/128 (100.0%) | 951/968 (98.2%) |  |
+| keyer_front | 70/70 (100.0%) | 959/960 (99.9%) | 70/70 (100.0%) | 960/960 (100.0%) |  |
+| keyer_host | 128/128 (100.0%) | 952/968 (98.3%) | 128/128 (100.0%) | 962/968 (99.4%) |  |
 | keyer_imem | - | 86/86 (100.0%) | - | 86/86 (100.0%) |  |
-| keyer_pins | 37/38 (97.4%) | 620/660 (93.9%) | 37/38 (97.4%) | 620/660 (93.9%) | 1 |
-| keyer_s0_capture | 31/63 (49.2%) | 240/1064 (22.6%) | 31/63 (49.2%) | 240/1064 (22.6%) | 32 |
-| keyer_s0_core | 150/203 (73.9%) | 2439/2988 (81.6%) | 150/203 (73.9%) | 2439/2988 (81.6%) | 53 |
-| keyer_s0_fifo | 10/10 (100.0%) | 150/336 (44.6%) | 10/10 (100.0%) | 150/336 (44.6%) |  |
-| keyer_s0_host | 83/121 (68.6%) | 738/974 (75.8%) | 83/121 (68.6%) | 738/974 (75.8%) | 38 |
+| keyer_pins | 37/38 (97.4%) | 622/660 (94.2%) | 37/38 (97.4%) | 646/660 (97.9%) | 1 |
+| keyer_s0_capture | 31/63 (49.2%) | 240/1064 (22.6%) | 63/63 (100.0%) | 1058/1064 (99.4%) |  |
+| keyer_s0_core | 151/203 (74.4%) | 2443/2988 (81.8%) | 200/203 (98.5%) | 2872/2988 (96.1%) | 3 |
+| keyer_s0_fifo | 10/10 (100.0%) | 150/336 (44.6%) | 10/10 (100.0%) | 336/336 (100.0%) |  |
+| keyer_s0_host | 87/121 (71.9%) | 751/974 (77.1%) | 119/121 (98.3%) | 968/974 (99.4%) | 2 |
 | keyer_s0_imem | - | 84/84 (100.0%) | - | 84/84 (100.0%) |  |
-| keyer_s0_pins | 28/38 (73.7%) | 478/656 (72.9%) | 28/38 (73.7%) | 478/656 (72.9%) | 10 |
-| keyer_s0_ser | 12/78 (15.4%) | 321/1286 (25.0%) | 12/78 (15.4%) | 321/1286 (25.0%) | 66 |
-| keyer_s0_tile | 3/3 (100.0%) | 810/1246 (65.0%) | 3/3 (100.0%) | 810/1246 (65.0%) |  |
-| keyer_ser | 94/94 (100.0%) | 1193/1380 (86.4%) | 94/94 (100.0%) | 1199/1380 (86.9%) |  |
-| keyer_tile | 3/3 (100.0%) | 1218/1292 (94.3%) | 3/3 (100.0%) | 1226/1292 (94.9%) |  |
-| keyer_xbar | 3/3 (100.0%) | 1458/1494 (97.6%) | 3/3 (100.0%) | 1472/1494 (98.5%) |  |
-| tt_um_ahan17x_keyer | - | 669/680 (98.4%) | - | 669/680 (98.4%) |  |
-| **all** | 938/1142 (82.1%) | 16567/20646 (80.2%) | 938/1142 (82.1%) | 16619/20646 (80.5%) | 204 |
+| keyer_s0_pins | 31/38 (81.6%) | 490/656 (74.7%) | 37/38 (97.4%) | 642/656 (97.9%) | 1 |
+| keyer_s0_ser | 12/78 (15.4%) | 321/1286 (25.0%) | 78/78 (100.0%) | 1173/1286 (91.2%) |  |
+| keyer_s0_tile | 3/3 (100.0%) | 820/1246 (65.8%) | 3/3 (100.0%) | 1219/1246 (97.8%) |  |
+| keyer_ser | 94/94 (100.0%) | 1193/1380 (86.4%) | 94/94 (100.0%) | 1267/1380 (91.8%) |  |
+| keyer_tile | 3/3 (100.0%) | 1221/1292 (94.5%) | 3/3 (100.0%) | 1265/1292 (97.9%) |  |
+| keyer_xbar | 3/3 (100.0%) | 1490/1494 (99.7%) | 3/3 (100.0%) | 1494/1494 (100.0%) |  |
+| tt_um_ahan17x_keyer | - | 677/680 (99.6%) | - | 679/680 (99.9%) |  |
+| **all** | 946/1142 (82.8%) | 16661/20646 (80.7%) | 1132/1142 (99.1%) | 20081/20646 (97.3%) | 10 |
 
-Reading it:
+Every uncovered point, with a test that reaches it or the reason it cannot
+be reached:
 
-- **Tile 0 (`keyer_*`, 512 words) is nearly closed:** 5 uncovered points.
-  `keyer_core.v:408` (`BFNE` taken: the arm of condition FNE never ran
-  in the suite) needs a test. Two `default: ;` arms are unreachable,
-  shown by formal covers that fail (`test/qa/formal/run_defaults.sh`,
-  `defaults.sby`: the core with every input and its initial state free,
-  so a cover unreached at step 0 is unreached in every reachable state;
-  a control cover of pin op 6 is reached): `keyer_pins.v:159` (the core
-  never sends pin op 7) and `keyer_core.v:410` (the eight BCC conditions
-  name all eight values of `ir[11:9]`). `keyer_core.v:482` (a SER
-  function 6 to 15) and `:512` (a major-F function 12 to 15) are
-  reachable: undefined encodings, which the spec says have no effect;
-  they need tests (the fuzz farm's raw words should reach them).
-- **Tiles 1 and 2 (`keyer_s0_*`, 256 words) are barely touched by the
-  suite** (line 15 to 74%): it tests the hybrid's tiles 1 and 2 only
-  through the IDs and a few lockstep cases, because they are keyer-s0's
-  tile, proved equivalent to it (SEMANTICS 19, `formal/legacy_s0/`). The
-  fuzz farm drives them fully (random programs, the serializer, capture
-  and replay on every tile). Next: `qa_coverage` gains a job that runs the
-  farm's generator on a coverage build of the hybrid (the same Verilator,
-  so the points merge); the remaining uncovered points then get a test or
-  a failing formal cover each.
+| Point | What | Reached by, or why not |
+|---|---|---|
+| `keyer_core.v:410` | `default` of the BCC condition case | unreachable: the eight `KEYER_COND_*` name all eight values of `ir[11:9]`. Formal cover `bcc_default` fails |
+| `keyer_core.v:482` | `default` of the XFER function case | unreachable: sixteen functions name all sixteen values of `ir[8:5]`. Cover `xfer_default` fails |
+| `keyer_core.v:512` | `default` of the major case | unreachable: sixteen majors. Cover `maj_default` fails |
+| `keyer_pins.v:159` | `default` of `case (cmd_op)` | unreachable: the core never sends pin op 7, from any state and any word. Cover `pinop7` fails (control `control`, pin op 6, is reached) |
+| `keyer_s0_core.v:406`, `:478`, `:508` | the same three defaults in the 256-word core | unreachable, as above. Covers `s0_bcc_default`, `s0_xfer_default`, `s0_maj_default` fail |
+| `keyer_s0_pins.v:156` | `default` of `case (cmd_op)` | unreachable. Cover `s0_pinop7` fails (control `s0_control` is reached) |
+| `keyer_s0_host.v:268`, `:272` | the `else` arms of FIFOCLR and REP_CFG (data bytes after byte 0) | reachable: no test wrote more data bytes than a register lists. The generator now does, on 4% of fixed-length register writes (`fuzz.py` `Gen.FIXED_LEN`); the next `qa_coverage` run shows them reached. The spec is silent there: S9 |
 
-Per uncovered point (hybrid): to be filled from the run with the fuzz
-job.
+The covers: `test/qa/formal/run_defaults.sh` (`defaults.sby`, ten tasks;
+`defaults_props.sv` wraps `keyer_core`, `defaults_s0_props.sv`
+`keyer_s0_core`, each with every input and its initial state free, so a
+cover unreached at step 0 is unreached in every reachable state). Run
+2026-12-22: both controls PASS (reached), all eight others FAIL
+(unreached), as expected.
+
+Reading it: the suite alone leaves the 256-word tiles at 15 to 74% line
+(it drives tiles 1 and 2 only through the IDs and a few lockstep cases,
+because they are keyer-s0's tile, proved equivalent to it, SEMANTICS 19);
+the fuzz farm drives them to 97 to 100%. `keyer_core.v:408` (`BFNE`
+taken), the one point the suite missed in tile 0, the farm reaches. The
+toggle gaps left are mostly constant bits: configuration and timer words
+whose upper bits no program sets (`tid16`, `lvl32`, the serializer's
+`poly_m` and `init_m`), `ena` (tied high), and the two unused bits of the
+group bytes (S6).

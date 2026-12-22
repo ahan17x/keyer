@@ -4,26 +4,26 @@ From: cov-2_255-0, cov-2_255-1, cov-2_255-2, cov-3_1-0, cov-3_1-1, cov-3_1-2, co
 
 | Module | Line | Branch | Toggle (bit transitions) |
 |---|---|---|---|
-| keyer_capture | 77/77 (100.0%) | - | 1080/1134 (95.2%) |
+| keyer_capture | 77/77 (100.0%) | - | 1086/1134 (95.8%) |
 | keyer_core | 199/203 (98.0%) | - | 2762/3022 (91.4%) |
 | keyer_fifo | 10/10 (100.0%) | - | 336/336 (100.0%) |
-| keyer_front | 70/70 (100.0%) | - | 958/960 (99.8%) |
-| keyer_host | 128/128 (100.0%) | - | 951/968 (98.2%) |
+| keyer_front | 70/70 (100.0%) | - | 959/960 (99.9%) |
+| keyer_host | 128/128 (100.0%) | - | 954/968 (98.6%) |
 | keyer_imem | - | - | 86/86 (100.0%) |
-| keyer_pins | 37/38 (97.4%) | - | 620/660 (93.9%) |
+| keyer_pins | 37/38 (97.4%) | - | 622/660 (94.2%) |
 | keyer_s0_capture | 31/63 (49.2%) | - | 240/1064 (22.6%) |
-| keyer_s0_core | 150/203 (73.9%) | - | 2439/2988 (81.6%) |
+| keyer_s0_core | 151/203 (74.4%) | - | 2443/2988 (81.8%) |
 | keyer_s0_fifo | 10/10 (100.0%) | - | 150/336 (44.6%) |
-| keyer_s0_host | 83/121 (68.6%) | - | 738/974 (75.8%) |
+| keyer_s0_host | 87/121 (71.9%) | - | 751/974 (77.1%) |
 | keyer_s0_imem | - | - | 84/84 (100.0%) |
-| keyer_s0_pins | 28/38 (73.7%) | - | 478/656 (72.9%) |
+| keyer_s0_pins | 31/38 (81.6%) | - | 490/656 (74.7%) |
 | keyer_s0_ser | 12/78 (15.4%) | - | 321/1286 (25.0%) |
-| keyer_s0_tile | 3/3 (100.0%) | - | 810/1246 (65.0%) |
+| keyer_s0_tile | 3/3 (100.0%) | - | 820/1246 (65.8%) |
 | keyer_ser | 94/94 (100.0%) | - | 1199/1380 (86.9%) |
-| keyer_tile | 3/3 (100.0%) | - | 1226/1292 (94.9%) |
-| keyer_xbar | 3/3 (100.0%) | - | 1472/1494 (98.5%) |
-| tt_um_ahan17x_keyer | - | - | 669/680 (98.4%) |
-| **all** | 938/1142 (82.1%) | - | 16619/20646 (80.5%) |
+| keyer_tile | 3/3 (100.0%) | - | 1229/1292 (95.1%) |
+| keyer_xbar | 3/3 (100.0%) | - | 1493/1494 (99.9%) |
+| tt_um_ahan17x_keyer | - | - | 677/680 (99.6%) |
+| **all** | 946/1142 (82.8%) | - | 16702/20646 (80.9%) |
 
 ## Uncovered lines and branches
 
@@ -93,7 +93,6 @@ From: cov-2_255-0, cov-2_255-1, cov-2_255-2, cov-3_1-0, cov-3_1-1, cov-3_1-2, co
 - `keyer_s0_core.v:405` line if: ``KEYER_S0_COND_DR:  if (tm_reached) pc_next = pc_rel8;`
 - `keyer_s0_core.v:406` line case: `default: ;`
 - `keyer_s0_core.v:420` line case: ``KEYER_S0_OEF:  begin pin_valid = 1'b1; pin_op = 3'd2; end`
-- `keyer_s0_core.v:422` line case: ``KEYER_S0_PP:   begin pin_valid = 1'b1; pin_op = 3'd4; end`
 - `keyer_s0_core.v:429` line case: ``KEYER_S0_TSTP: begin z_we = 1'b1; z_val = ~lv; end`
 - `keyer_s0_core.v:430` line case: `default: ;`
 - `keyer_s0_core.v:437` line case: `default: ;`
@@ -132,7 +131,6 @@ From: cov-2_255-0, cov-2_255-1, cov-2_255-2, cov-3_1-0, cov-3_1-1, cov-3_1-2, co
 ### keyer_s0_host
 
 - `keyer_s0_host.v:166` line case: `R_STAT:    rd_byte = {2'd0, blocked, halted, running};`
-- `keyer_s0_host.v:168` line case: `R_PC0:       rd_byte = byte_idx[0] ? pc0 : 8'd0;`
 - `keyer_s0_host.v:182` line case: `R_PINS: case (byte_idx[1:0])`
 - `keyer_s0_host.v:183` line case: `2'd1: rd_byte = level[7:0];`
 - `keyer_s0_host.v:184` line case: `2'd2: rd_byte = level[15:8];`
@@ -146,9 +144,6 @@ From: cov-2_255-0, cov-2_255-1, cov-2_255-2, cov-3_1-0, cov-3_1-1, cov-3_1-2, co
 - `keyer_s0_host.v:194` line case: `R_REP_BUF:  rd_byte = byte_idx[0] ? rep_buf_rd[7:0] : rep_buf_rd[15:8];`
 - `keyer_s0_host.v:195` line case: `R_CR_COUNT: rd_byte = byte_idx[0] ? cr_count[7:0] : cr_count[15:8];`
 - `keyer_s0_host.v:257` line else: `R_CTRL: if (data_idx == 8'd0) begin`
-- `keyer_s0_host.v:260` line case: `R_PC0: if (data_idx == 8'd0) pc_we[0] <= 1'b1;`
-- `keyer_s0_host.v:260` line if: `R_PC0: if (data_idx == 8'd0) pc_we[0] <= 1'b1;`
-- `keyer_s0_host.v:260` line else: `R_PC0: if (data_idx == 8'd0) pc_we[0] <= 1'b1;`
 - `keyer_s0_host.v:266` line else: `R_PINMODE: if (data_idx == 8'd0) pinmode_we <= 1'b1;`
 - `keyer_s0_host.v:267` line else: `R_IRQEN:   if (data_idx == 8'd0) irq_en <= rx_byte;`
 - `keyer_s0_host.v:268` line case: `R_FIFOCLR: if (data_idx == 8'd0) fifo_clr <= rx_byte[3:0];`
@@ -173,13 +168,10 @@ From: cov-2_255-0, cov-2_255-1, cov-2_255-2, cov-3_1-0, cov-3_1-1, cov-3_1-2, co
 ### keyer_s0_pins
 
 - `keyer_s0_pins.v:133` line else: `end else if (pin_is_uo && (uo_allowed & uo_bit) != 8'd0) begin`
-- `keyer_s0_pins.v:137` line else: `OP_OEN: if ((pin_bit & ~od_mask) != 8'd0) n_uio_oe = uio_oe | pin_bit;`
 - `keyer_s0_pins.v:138` line case: `OP_OEF: if ((pin_bit & ~od_mask) != 8'd0) n_uio_oe = uio_oe & ~pin_bit;`
 - `keyer_s0_pins.v:138` line if: `OP_OEF: if ((pin_bit & ~od_mask) != 8'd0) n_uio_oe = uio_oe & ~pin_bit;`
 - `keyer_s0_pins.v:138` line else: `OP_OEF: if ((pin_bit & ~od_mask) != 8'd0) n_uio_oe = uio_oe & ~pin_bit;`
 - `keyer_s0_pins.v:139` line else: `OP_OD: if (pin_bit != 8'd0) begin`
-- `keyer_s0_pins.v:144` line case: `OP_PP: if (pin_bit != 8'd0) n_od = od_mask & ~pin_bit;`
-- `keyer_s0_pins.v:144` line if: `OP_PP: if (pin_bit != 8'd0) n_od = od_mask & ~pin_bit;`
 - `keyer_s0_pins.v:144` line else: `OP_PP: if (pin_bit != 8'd0) n_od = od_mask & ~pin_bit;`
 - `keyer_s0_pins.v:156` line case: `default: ;`
 
@@ -254,19 +246,19 @@ From: cov-2_255-0, cov-2_255-1, cov-2_255-2, cov-3_1-0, cov-3_1-1, cov-3_1-2, co
 
 ## Signals with an untoggled bit
 
-- **keyer_capture**: cap_cfg_rd[] (2); hdelta[] (6); level[] (4); pf0[] (6); pf1[] (6); q1[] (14); rep_buf_rd[] (3); rep_cfg_rd[] (2); rep_len[] (3); status[] (2); target[] (6)
+- **keyer_capture**: cap_cfg_rd[] (2); hdelta[] (6); level[] (4); pf0[] (6); pf1[] (6); q1[] (14); rep_cfg_rd[] (2); status[] (2); target[] (6)
 - **keyer_core**: deadline[][] (16); delay[][] (16); inbox_full[] (2); level2[] (4); level[] (4); lr[][] (2); lvl232[] (20); lvl32[] (20); now[][] (12); outbox_full[] (2); period[][] (16); prescale[][] (12); rds_word[] (14); regs[][] (4); ser_rd_rx[] (10); ser_rd_st[] (10); ser_word[] (10); tid16[] (30); tm_base[] (6); tm_cpa[] (2); tm_cs_c[] (3); tm_cs_s[] (2); tm_cs_x[] (2); tm_cs_y[] (3); tm_cs_z[] (8); tm_dl[] (6); tm_now[] (2); tm_period[] (16); tm_sum[] (6)
-- **keyer_front**: irq[] (2)
-- **keyer_host**: cap_cfg_rd[] (2); cr_status[] (2); inbox1_count[] (2); outbox1_count[] (2); rep_buf_rd[] (3); rep_cfg_rd[] (2); uo_out[] (4)
-- **keyer_pins**: level2[] (4); level[] (4); n_uo[] (4); rep_uio[] (2); rep_uo[] (4); uo_allowed[] (10); uo_d1[] (4); uo_d2[] (4); uo_out[] (4)
+- **keyer_front**: irq[] (1)
+- **keyer_host**: cap_cfg_rd[] (2); cr_status[] (2); inbox1_count[] (2); outbox1_count[] (2); rep_cfg_rd[] (2); uo_out[] (4)
+- **keyer_pins**: level2[] (4); level[] (4); n_uo[] (4); rep_uo[] (4); uo_allowed[] (10); uo_d1[] (4); uo_d2[] (4); uo_out[] (4)
 - **keyer_s0_capture**: apply (2); arm (2); armed_n (2); cap_active (2); cap_armed (2); cap_base[] (16); cap_buf_rd[] (32); cap_buf_we (2); cap_cfg_rd[] (32); cap_cfg_we (2); cap_done (2); cap_dt[] (24); cap_group[] (6); cap_last[] (8); cap_len[] (16); cap_mask[] (8); cap_n[] (16); cap_n_inc[] (15); cap_ovf (2); cap_tmask[] (8); cap_tpat[] (8); cap_trig (2); cap_w[] (16); cap_was_armed (2); cap_wr (2); core_ctrl_we (2); count[] (32); disarm (2); entry[] (32); fin (2); hdelta[] (24); head (2); host_ctrl_we (2); k0 (1); last (2); level[] (4); lost (2); match_now (1); match_prev (1); mem_addr[] (16); mem_re (2); mem_wdata[] (32); mem_we (2); n_rep[] (16); pf0[] (32); pf1[] (32); pf_count[] (4); pf_fly (2); pf_occ[] (4); produce (2); push (2); q0[] (32); q1[] (32); q_count[] (4); q_count_n[] (4); q_full (2); q_nempty (2); rec_now (2); rep_active (2); rep_base[] (16); rep_buf_rd[] (32); rep_buf_we (2); rep_cfg_rd[] (16); rep_cfg_we (2); rep_data[] (8); rep_done (2); rep_dt[] (24); rep_f[] (16); rep_group[] (6); rep_k[] (16); rep_k_inc[] (15); rep_keep (2); rep_len[] (16); rep_mask[] (8); rep_n[] (16); rep_rd (2); rep_under (2); rep_valid (2); s[] (8); start (2); status[] (16); stop (2); target[] (23); trig_now (2); under (2); was_n (2)
-- **keyer_s0_core**: cap_active (2); cr_ctrl_we (2); deadline[][] (30); delay[][] (32); delay_dec (2); delay_load (2); dly_cur[] (16); do_start (2); do_stop (2); halted[] (2); host_pc_we[] (2); host_rst[] (4); in_full (2); in_head[] (2); inbox_full[] (4); inbox_rdata[] (8); level2[] (4); level[] (4); lvl232[] (20); lvl32[] (20); now[][] (22); out_full (2); outbox_full[] (4); period[][] (28); prescale[][] (12); rds_word[] (22); regs[][] (56); rep_active (2); rf_thr[] (16); ser_cfg_req (2); ser_cfg_we (2); ser_rd_rx[] (32); ser_rd_st[] (32); ser_rx_ack (2); ser_rx_end (2); ser_rx_req (2); ser_rx_valid (2); ser_st_ack (2); ser_st_req (2); ser_tx_full (2); ser_tx_idle (1); ser_tx_req (2); ser_tx_we (2); ser_word[] (32); tid16[] (30); tm_base[] (6); tm_cpa[] (2); tm_cs_c[] (3); tm_cs_s[] (2); tm_cs_x[] (2); tm_cs_y[] (3); tm_cs_z[] (10); tm_dl[] (6); tm_k[] (4); tm_now[] (2); tm_period[] (28); tm_sum[] (6)
+- **keyer_s0_core**: cap_active (2); cr_ctrl_we (2); deadline[][] (30); delay[][] (32); delay_dec (2); delay_load (2); dly_cur[] (16); do_start (2); do_stop (2); host_rst[] (4); in_full (2); in_head[] (2); inbox_full[] (4); inbox_rdata[] (8); level2[] (4); level[] (4); lvl232[] (20); lvl32[] (20); now[][] (22); out_full (2); outbox_full[] (4); period[][] (28); prescale[][] (12); rds_word[] (22); regs[][] (56); rep_active (2); rf_thr[] (16); ser_cfg_req (2); ser_cfg_we (2); ser_rd_rx[] (32); ser_rd_st[] (32); ser_rx_ack (2); ser_rx_end (2); ser_rx_req (2); ser_rx_valid (2); ser_st_ack (2); ser_st_req (2); ser_tx_full (2); ser_tx_idle (1); ser_tx_req (2); ser_tx_we (2); ser_word[] (32); tid16[] (30); tm_base[] (6); tm_cpa[] (2); tm_cs_c[] (3); tm_cs_s[] (2); tm_cs_x[] (2); tm_cs_y[] (3); tm_cs_z[] (10); tm_dl[] (6); tm_k[] (4); tm_now[] (2); tm_period[] (28); tm_sum[] (6)
 - **keyer_s0_fifo**: clear (2); count[] (2); full (2); mem[][] (180)
-- **keyer_s0_host**: cap_buf_rd[] (32); cap_buf_we (2); cap_cfg_rd[] (32); cap_cfg_we (2); cr_count[] (32); cr_ctrl_we (2); cr_status[] (16); fifo_clr[] (8); halted[] (2); imem_rd_q[] (8); inbox0_count[] (2); inbox1_count[] (2); irq_cond[] (6); irq_en[] (14); od_mask[] (6); outbox0_count[] (4); outbox1_count[] (2); outbox1_rdata[] (2); pc_we[] (2); rep_buf_rd[] (32); rep_buf_we (2); rep_cfg_rd[] (16); rep_cfg_we (2); rst_pulse[] (4); uo_out[] (4)
-- **keyer_s0_pins**: level2[] (4); level[] (4); n_od[] (6); n_uo[] (4); od_mask[] (6); rep_d8[] (16); rep_data[] (8); rep_group[] (6); rep_mask[] (8); rep_uio[] (16); rep_uo[] (16); rep_valid (2); ser_drive (1); ser_k[] (4); ser_n (2); ser_p (2); ser_pair[] (16); ser_v8[] (16); ser_valid (2); ser_w[] (16); ser_wout (1); uo_allowed[] (10); uo_d1[] (4); uo_d2[] (4); uo_out[] (4)
+- **keyer_s0_host**: cap_buf_rd[] (32); cap_buf_we (2); cap_cfg_rd[] (32); cap_cfg_we (2); cr_count[] (32); cr_ctrl_we (2); cr_status[] (16); fifo_clr[] (8); imem_rd_q[] (8); inbox0_count[] (2); inbox1_count[] (2); irq_cond[] (4); irq_en[] (13); outbox0_count[] (4); outbox1_count[] (2); outbox1_rdata[] (2); rep_buf_rd[] (32); rep_buf_we (2); rep_cfg_rd[] (16); rep_cfg_we (2); rst_pulse[] (4); uo_out[] (4)
+- **keyer_s0_pins**: level2[] (4); level[] (4); n_uo[] (4); rep_d8[] (16); rep_data[] (8); rep_group[] (6); rep_mask[] (8); rep_uio[] (16); rep_uo[] (16); rep_valid (2); ser_drive (1); ser_k[] (4); ser_n (2); ser_p (2); ser_pair[] (16); ser_v8[] (16); ser_valid (2); ser_w[] (16); ser_wout (1); uo_allowed[] (10); uo_d1[] (4); uo_d2[] (4); uo_out[] (4)
 - **keyer_s0_ser**: T[] (10); bit_d (2); c_do (2); cfg[] (16); cfg_we (2); cnt_z (1); crc32 (2); crc5[] (10); crc5_sh[] (10); crc_m[] (64); crc_m_sh[] (64); do_bit (2); do_end (2); drop_set (2); e_b (2); e_do (2); e_s (2); init_m[] (48); k[] (4); m1 (2); mode_on (2); owner (2); period[] (28); pin_drive (1); pin_k[] (4); pin_n (2); pin_p (2); pin_valid (2); pin_wout (1); poly_m[] (61); r_c5ok (2); r_cnt[] (32); r_cok (2); r_crc5[] (10); r_crc[] (64); r_crc_we (2); r_end (2); r_ferr (2); r_first (2); r_fs (2); r_hold[] (16); r_n[] (6); r_ones[] (6); r_ovr (2); r_psym (2); r_serr (2); r_sh[] (8); r_state (2); r_valid (2); r_w (1); rd_rx[] (32); rd_st[] (32); res_m[] (60); rx_ack (2); rx_c5ok (2); rx_cnt[] (32); rx_cok (2); rx_drop (2); rx_end (2); rx_ferr (2); rx_first (2); rx_hold[] (16); rx_n[] (6); rx_ones[] (6); rx_ovr (2); rx_psym (2); rx_run (2); rx_serr (2); rx_state (2); rx_valid (2); rxen (2); rxskip (2); st_ack (2); st_read (2); stuff (2); sync[] (11); t_2m1[] (2); t_app (2); t_bit (2); t_c (2); t_crc[] (64); t_crc_we (2); t_drive (1); t_half (2); t_half_p[] (10); t_line (2); t_m1[] (1); t_n[] (10); t_ones[] (6); t_pn (2); t_pp (2); t_pv (2); t_sh[] (16); t_state[] (4); t_take (2); tick (2); tx_app (2); tx_bit (2); tx_c (2); tx_full (2); tx_half (2); tx_hold[] (16); tx_hold_c (2); tx_idle (1); tx_line (2); tx_n[] (10); tx_ones[] (6); tx_sh[] (16); tx_state[] (4); tx_we (2); v[] (2); w_last[] (6)
-- **keyer_s0_tile**: cap_active (2); cap_buf_rd[] (32); cap_buf_we (2); cap_cfg_rd[] (32); cap_cfg_we (2); core_cr_we (2); cr_access (2); cr_count[] (32); cr_mem_addr[] (16); cr_mem_re (2); cr_mem_wdata[] (32); cr_mem_we (2); cr_status[] (16); ena (1); fifo_clr[] (8); halted[] (2); host_cr_we (2); inbox_count[][] (4); inbox_full[] (4); inbox_rdata[][] (8); level2[] (4); level[] (4); od_mask[] (6); outbox_count[][] (6); outbox_full[] (4); outbox_rdata[][] (2); pc_we[] (2); rep_active (2); rep_buf_rd[] (32); rep_buf_we (2); rep_cfg_rd[] (16); rep_cfg_we (2); rep_data[] (8); rep_group[] (6); rep_mask[] (8); rep_valid (2); rst_pulse[] (4); ser_cfg_we (2); ser_pin_drive (1); ser_pin_k[] (4); ser_pin_n (2); ser_pin_p (2); ser_pin_valid (2); ser_pin_wout (1); ser_rd_rx[] (32); ser_rd_st[] (32); ser_rx_ack (2); ser_rx_end (2); ser_rx_valid (2); ser_st_ack (2); ser_tx_full (2); ser_tx_idle (1); ser_tx_we (2); tm_period[] (28); uo_fw[] (4)
+- **keyer_s0_tile**: cap_active (2); cap_buf_rd[] (32); cap_buf_we (2); cap_cfg_rd[] (32); cap_cfg_we (2); core_cr_we (2); cr_access (2); cr_count[] (32); cr_mem_addr[] (16); cr_mem_re (2); cr_mem_wdata[] (32); cr_mem_we (2); cr_status[] (16); ena (1); fifo_clr[] (8); host_cr_we (2); inbox_count[][] (4); inbox_full[] (4); inbox_rdata[][] (8); level2[] (4); level[] (4); outbox_count[][] (6); outbox_full[] (4); outbox_rdata[][] (2); rep_active (2); rep_buf_rd[] (32); rep_buf_we (2); rep_cfg_rd[] (16); rep_cfg_we (2); rep_data[] (8); rep_group[] (6); rep_mask[] (8); rep_valid (2); rst_pulse[] (4); ser_cfg_we (2); ser_pin_drive (1); ser_pin_k[] (4); ser_pin_n (2); ser_pin_p (2); ser_pin_valid (2); ser_pin_wout (1); ser_rd_rx[] (32); ser_rd_st[] (32); ser_rx_ack (2); ser_rx_end (2); ser_rx_valid (2); ser_st_ack (2); ser_tx_full (2); ser_tx_idle (1); ser_tx_we (2); tm_period[] (28); uo_fw[] (4)
 - **keyer_ser**: T[] (4); crc5_sh[] (2); crc_m_sh[] (2); init_m[] (16); period[] (16); poly_m[] (33); r_cnt[] (22); rd_rx[] (10); rd_st[] (10); res_m[] (26); rx_cnt[] (22); sync[] (7); t_2m1[] (1); t_half_p[] (6); w_last[] (4)
-- **keyer_tile**: cap_cfg_rd[] (2); cr_status[] (2); ena (1); inbox_count[][] (2); inbox_full[] (2); level2[] (4); level[] (4); outbox_count[][] (2); outbox_full[] (2); rep_buf_rd[] (3); rep_cfg_rd[] (2); ser_rd_rx[] (10); ser_rd_st[] (10); tm_period[] (16); uo_fw[] (4)
-- **keyer_xbar**: bidir[].b (2); bidir[].multi (2); bidir[].out[] (6); out_p[] (2); outs[].multi (2); uio_out_t[] (6); uo_t[] (2)
-- **tt_um_ahan17x_keyer**: ena (1); irq[] (2); uio_out_t[] (6); uo_t[] (2)
+- **keyer_tile**: cap_cfg_rd[] (2); cr_status[] (2); ena (1); inbox_count[][] (2); inbox_full[] (2); level2[] (4); level[] (4); outbox_count[][] (2); outbox_full[] (2); rep_cfg_rd[] (2); ser_rd_rx[] (10); ser_rd_st[] (10); tm_period[] (16); uo_fw[] (4)
+- **keyer_xbar**: uo_t[] (1)
+- **tt_um_ahan17x_keyer**: ena (1); irq[] (1); uo_t[] (1)

@@ -97,6 +97,23 @@ Rejected: Icarus (no coverage); coverage from the cocotb lockstep alone
 (the farm reaches more). The four-job limit is read as the farm's;
 `qa_coverage` runs at most three jobs, by hand and rarely (Questions 4).
 
+### Q-007 (2026-12-22) qa follows the hardware session's spec answers (qafix); a settled item is checked, not trusted
+
+The hardware session answered QA's list on `qafix` (D-096 to D-099,
+SEMANTICS 0.12.1 to 0.12.3): every item settled in the spec as the RTL
+behaves, the model moved to follow. The farm's reference is the model, so
+qa merges `qafix` (no `src/` change, so no hardening run) and the farm
+compares against the new model from the next chained run; the patch for
+H1 is dropped (the model does it; applying it again would move IRQEN to
+e + 2), the mask for H2 stays while H2a is open. Each settled item is
+checked rather than taken on the decision's word: its red-team test is
+rewritten to assert the new text and must pass on the RTL, and its
+reproducer must replay clean on the new model. That check found H2a (the
+new text is one byte off the RTL). The farm table carries the SEMANTICS
+version of each run's model. Rejected: keeping the farm on the 0.12 model
+until s3b moves (it would keep finding settled differences, as run
+50917668983 did with S4); trusting the decision text (H2a).
+
 ## Worklog
 
 ### 2026-12-21
@@ -177,4 +194,37 @@ Rejected: Icarus (no coverage); coverage from the cocotb lockstep alone
 - Red team 9 (the spec's own consistency): S7 (START timing, 9 against
   2.1) and S8 (ARM with length 0, 14.2 against 14.4); both tests fail
   here (2 of 2). Its wording-only list goes in the red team table.
+
+### 2026-12-22
+
+- qa_fuzz 50917668983 done: 4 shards, 7,695 runs, 1,780,839,341 compared
+  cycles (3 RTL shards 1,756.5 M, gate level 24.3 M), 1 divergence; the
+  chain dispatched 50949692033. The shard had not minimised it (found in
+  its last 10 minutes); minimised here to 4 host events (a long IMEM_DATA
+  read while the replay engine runs, then CR_COUNT): the 0.12 model's
+  per-byte IMEM_DATA sampling used the memory port in other cycles, so
+  the replay engine's `rep_k` differed. It agrees with the 0.12.3 model
+  (S4 settled): not a chip bug. Saved as
+  `test/qa/fuzz/found/min_282703728000673.json`. Target of 10^9 compared
+  cycles met.
+- qa_coverage 50917673877 done (suite plus 60 minutes of fuzz): hybrid
+  line 1132/1142 (99.1%), toggle 97.3%. Ten points left: eight `default`
+  arms, each shown unreachable by a formal cover that fails
+  (`run_defaults.sh`, ten tasks, two controls reached), and two `else`
+  arms in `keyer_s0_host.v` (extra data bytes to FIFOCLR and REP_CFG),
+  which no test sent. The generator now sends 1 to 3 extra bytes on 4% of
+  fixed-length register writes (local seed 700: 66 runs, 5.2 M cycles, no
+  divergence); the spec says nothing there (S9).
+- protocols 50908695029 (dispatched on qa, s3b's `src/`): `rtl` 104 of
+  104 catalogue cases pass, `judges` 1,321 passed. NUMBERS PG7 and
+  group C updated.
+- `qafix` found (D-096 to D-099): all eleven items settled in the spec.
+  Merged into qa (f8a0a9a, Q-007). Checked: H1 and H3 reproducers replay
+  clean on the new model; the six red-team modules with failing tests,
+  rewritten to the new text, pass (16 of 16); H2's new text fails: H2a
+  (the RTL's data index stops at 254, the text says 255, and 10.4's PINS
+  row already says 254). Farm `KNOWN` is now only `h2_sat`; local seed
+  710 on the new model: 79 runs, 5.6 M cycles, no divergence.
+- The SBY status database committed by mistake under
+  `test/qa/formal/defaults/` is untracked and ignored.
 

@@ -3,7 +3,8 @@
 the IRQ pin on the hybrid chip (NCORES = 3, MEM512 = 1). Written from
 docs/SEMANTICS.md, docs/isa.md and src/ only.
 
-test_redteam_05_pc_write_races_start (fails on the tree of 2026-12-21):
+test_redteam_05_pc_write_races_start (passes against SEMANTICS 0.12.2,
+  D-097, which states H3 as the RTL does; failed against 0.12, as below):
 SEMANTICS 2.1: "During cycle c the memory port presents IMEM[PC[t](c)] for
 the thread t = c mod 2, fetched in cycle c - 1"; 9: START "The other thread
 executes from PC[other] at its next slot (the very next cycle)"; 10.3: a PC
@@ -125,14 +126,15 @@ async def test_redteam_05_pc_write_races_start(dut):
         "executes from PC[1] = 0x%03x at e + 5; got tid %d exec %d pc_cur 0x%03x" \
         % (sym["new"], x["tid"], x["exec"], x["pc_cur"])
     uo = iv(dut.uo_out)
-    assert x["ir"] == words[sym["new"]] and (uo >> 2) & 3 == 0b10, (
-        "SEMANTICS 2.1: 'During cycle c the memory port presents IMEM[PC[t](c)] for the thread "
-        "t = c mod 2'; 9: START 'The other thread executes from PC[other] at its next slot (the "
-        "very next cycle)'. Thread 1 executes at e + 5 with PC[1] = 0x%03x, so its instruction is "
-        "IMEM[0x%03x] = 0x%04x (SET 19); the core executed 0x%04x (IMEM[0x%03x], SET 18, the word "
-        "at the PC before the write, keyer_core.v fetch_addr = pc_oth) and the pads show "
-        "uo[3:2] = %d%d, expected 10"
-        % (sym["new"], sym["new"], words[sym["new"]], x["ir"], sym["old"], (uo >> 3) & 1, (uo >> 2) & 1))
+    nxt = [s["pc_cur"] for s in samples[e + 6:] if s["tid"] == 1 and s["exec"]][:1]
+    assert x["ir"] == words[sym["old"]] and (uo >> 2) & 3 == 0b01 and nxt == [sym["new"] + 1], (
+        "SEMANTICS 9 (0.12.2, D-097): a PC write landing at the end of the START cycle 'gives one "
+        "slot that evaluates the word at the old PC with PC[other] equal to the written value: it "
+        "completes with next = written value + 1'. Thread 1 at e + 5: PC[1] = 0x%03x, word 0x%04x "
+        "(expected IMEM[0x%03x] = 0x%04x, SET 18); uo[3:2] = %d%d (expected 01); thread 1's next "
+        "PC %s (expected 0x%03x)"
+        % (x["pc_cur"], x["ir"], sym["old"], words[sym["old"]], (uo >> 3) & 1, (uo >> 2) & 1,
+           ["0x%03x" % p for p in nxt], sym["new"] + 1))
 
 
 R_CORESEL, R_IRQSRC = 0x70, 0x71

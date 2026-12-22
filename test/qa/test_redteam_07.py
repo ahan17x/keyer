@@ -4,7 +4,8 @@ chip (NCORES = 3, MEM512 = 1). The spec for them is keyer-s0's SEMANTICS and
 isa.md (`git show keyer-s0:docs/SEMANTICS.md`), read through the current
 SEMANTICS 16, 18 and 19. Written from those documents and src/ only.
 
-test_redteam_07_cfg_readback_bit3 (fails on the tree of 2026-12-21):
+test_redteam_07_cfg_readback_bit3 (passes against SEMANTICS 0.12.3, D-098,
+  which settled S6; failed against keyer-s0's text, as below):
 keyer-s0 SEMANTICS 10.4 says a read of CAP_CFG, CAP_BUF, REP_CFG, REP_BUF
 returns "the bytes last written", and section 14 calls the configuration
 registers "read back as written". keyer_s0_capture.v stores no bit 3 of
@@ -87,18 +88,18 @@ async def test_redteam_07_cfg_readback_bit3(dut):
     got = await spi.read(R_CAP_CFG, 2)
     dut._log.info("CAP_CFG written A9 5C, read %s; cap_group %d cap_mask %x",
                   ["%02X" % b for b in got], iv(t1.u_cr.cap_group), iv(t1.u_cr.cap_mask))
-    if got != [0xA9, 0x5C]:
-        bad.append("CAP_CFG written [A9, 5C] read back [%s]" % ", ".join("%02X" % b for b in got))
+    if got != [0xA1, 0x5C]:
+        bad.append("CAP_CFG written [A9, 5C] (expected A1 5C) read back [%s]" % ", ".join("%02X" % b for b in got))
     # REP_CFG = mask 0110, bit 3 set, group 0
     await spi.write(R_REP_CFG, [0x68])
     got = await spi.read(R_REP_CFG, 1)
     dut._log.info("REP_CFG written 68, read %s", ["%02X" % b for b in got])
-    if got != [0x68]:
-        bad.append("REP_CFG written [68] read back [%s]" % ", ".join("%02X" % b for b in got))
+    if got != [0x60]:
+        bad.append("REP_CFG written [68] (expected 60) read back [%s]" % ", ".join("%02X" % b for b in got))
     assert not bad, (
-        "keyer-s0 SEMANTICS 10.4 (Reads): 'CAP_CFG, CAP_BUF, REP_CFG, REP_BUF | the bytes last "
-        "written'; section 14: 'Configuration (host registers, section 10.3; read back as written)'. "
-        "Tile 1 (keyer_s0_capture.v cap_cfg_rd / rep_cfg_rd force bit 3 of the group byte to 0): "
+        "SEMANTICS 10.4 (0.12.3, D-098): CAP_CFG, REP_CFG read 'the bytes last written, except bit "
+        "3 of the group byte ..., which is not stored and reads 0', for the 256-word tile too "
+        "(section 19). Tile 1: "
         + "; ".join(bad))
 
 

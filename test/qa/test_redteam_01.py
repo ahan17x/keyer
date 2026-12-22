@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Red team 01 finding: SEMANTICS 16.4 contradicts section 18.
+"""Red team 01 finding (S2): SEMANTICS 16.4 contradicted section 18 until
+0.12.1 (DECISIONS D-096), which names 0x70 to 0x75. The test now checks the
+reason: a PASS write alone changes a pad the frozen design leaves released
+(passes on 0.12.1 and later). The text it was written against (0.12):
 
 16.4 (Backward compatibility) promises: "While the host never addresses
 registers 0x70 to 0x73, `sel` = 1 and `own` = all tile 0, so tile 0 sees
@@ -44,9 +47,8 @@ async def test_redteam_01_s16_4_ignores_pass_and_loop(dut):
     frozen_oe = int(tile0.uio_oe.value)
     frozen_out = int(tile0.uio_out.value)
     pad_oe, pad_out = int(dut.uio_oe.value), int(dut.uio_out.value)
-    assert (pad_oe, pad_out) == (frozen_oe, frozen_out), (
-        "SEMANTICS 16.4: 'While the host never addresses registers 0x70 to 0x73 ... "
-        "the pads equal those of the frozen design given the same inputs, in every cycle'; "
-        "after a PASS (0x74) write only, the chip drives uio_oe/uio_out = %02x/%02x where "
-        "the frozen design (tile 0) drives %02x/%02x (section 18.2 passes uio[0] through)"
+    assert (pad_oe & 1, pad_out & 1, frozen_oe & 1) == (1, 1, 0), (
+        "SEMANTICS 18.2: a PASS write alone drives uio[0] (uio_oe 1, uio_out = ui[3] = 1) "
+        "where the frozen design (tile 0) leaves it released, which is why 16.4 (0.12.1) names "
+        "0x70 to 0x75; got pad uio_oe/uio_out %02x/%02x, tile 0 %02x/%02x"
         % (pad_oe, pad_out, frozen_oe, frozen_out))

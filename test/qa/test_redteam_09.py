@@ -3,7 +3,8 @@
 chip (NCORES = 3, MEM512 = 1). Written from docs/SEMANTICS.md, docs/isa.md
 and src/ only. Firmware: redteam_09/start.s (keyerasm.py -o start.hex).
 
-test_redteam_09_start_next_cycle (fails on the tree of 2026-12-21):
+test_redteam_09_start_next_cycle (passes against SEMANTICS 0.12.3, D-098,
+  which settled S7; failed against 0.12, as below):
   SEMANTICS 9 says START's other thread "executes from PC[other] at its next
   slot (the very next cycle)"; 2.1 says a thread started at the end of a
   cycle in which a capture or replay engine used its fetch "first executes
@@ -13,7 +14,8 @@ test_redteam_09_start_next_cycle (fails on the tree of 2026-12-21):
   stopped thread 1). Thread 1's SET 19 then reaches the pad 5 cycles after
   SET 18's, not 3 (the control run without capture gives 3).
 
-test_redteam_09_arm_len0_clears_done (fails on the tree of 2026-12-21):
+test_redteam_09_arm_len0_clears_done (passes against 0.12.3, D-098, which
+  settled S8; failed against 0.12, as below):
   SEMANTICS 14.2: "At the end of the cycle in which ARM lands:
   cap_armed <= 1, ..., cap_done <= 0"; 14.4: "cap_done <= 1 at the end of
   any cycle after which cap_armed = 0, the queue is empty and
@@ -134,14 +136,11 @@ async def test_redteam_09_start_next_cycle(dut):
     start_row = rows[i + 1]
     dut._log.info("capture armed: uo[3] rises %d cycles after uo[2]; engine write in the START "
                   "cycle: %d", gap1, start_row["mem_we"])
-    assert gap1 == 3, (
-        "SEMANTICS 9: 'START: running[other] <= 1, halted[other] <= 0 at the end of the slot. "
-        "The other thread executes from PC[other] at its next slot (the very next cycle).' "
-        "versus SEMANTICS 2.1: 'the only way a running thread loses a slot is to be started "
-        "(host RUN or START) at the end of a cycle in which an engine used its fetch: it then "
-        "first executes two cycles later.' Tile 0, thread 0 SET 18 at s, START at s + 2 with "
-        "capture group 4 armed (engine write in the START cycle: mem_we = %d): thread 1's "
-        "first instruction (SET 19) is on the pad %d cycles after SET 18's, not 3 "
+    assert start_row["mem_we"] == 1 and gap1 == 5, (
+        "SEMANTICS 9 (0.12.3, D-098): the other thread executes at its next slot, 'if an engine "
+        "used the START cycle's fetch, its slot after that, two cycles later, 2.1'. Tile 0, thread "
+        "0 SET 18 at s, START at s + 2 with capture group 4 armed (engine write in the START "
+        "cycle: mem_we = %d): thread 1's SET 19 is on the pad %d cycles after SET 18's, expected 5 "
         "(control without capture: %d)" % (start_row["mem_we"], gap1, gap0))
 
 
@@ -174,13 +173,9 @@ async def test_redteam_09_arm_len0_clears_done(dut):
     after = mon.rows[k + 1]
     st = (await spi.read(R_CR_CTRL, 1))[0]
     dut._log.info("CR_CTRL after the ARM with cap_len 0: 0x%02X", st)
-    assert after["cap_done"] == 0 and not (after["uo"] & 0x02), (
-        "SEMANTICS 14.2: 'At the end of the cycle in which ARM lands: cap_armed <= 1, "
-        "cap_trig <= 0, cap_done <= 0, ...' and 14.4: 'cap_done <= 1 at the end of any cycle "
-        "after which cap_armed = 0, the queue is empty and cap_was_armed = 1; ARM clears it' "
-        "versus 14.4: 'If cap_len = 0, ARM produces no entries: the engine is done at once.' "
-        "Tile 0, ARM (host CR_CTRL) with cap_len = 0 after a finished capture, IRQEN = 0x40: in "
-        "the cycle after the ARM cycle cap_armed = %d, cap_done = %d and the IRQ pad is %d; "
-        "ARM never clears cap_done (keyer_capture.v: armed_n = (cap_len != 0) and cap_done <= "
-        "~armed_n & ... & was_n in the ARM cycle)"
+    assert after["cap_armed"] == 0 and after["cap_done"] == 1 and (after["uo"] & 0x02), (
+        "SEMANTICS 14.2 (0.12.3, D-098): ARM sets 'cap_done <= 0 (with cap_len = 0: cap_armed <= "
+        "0 and cap_done <= 1 instead, 14.4)'. Tile 0, ARM with cap_len = 0 after a finished "
+        "capture, IRQEN = 0x40: in the cycle after the ARM cycle cap_armed = %d, cap_done = %d, "
+        "IRQ pad %d (expected 0, 1, 1)"
         % (after["cap_armed"], after["cap_done"], (after["uo"] >> 1) & 1))

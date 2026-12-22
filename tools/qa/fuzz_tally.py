@@ -73,31 +73,55 @@ def label(src_tree):
     return "src " + src_tree[:8]
 
 
+_spec_cache = {}
+
+
+def spec_version(commit):
+    """The SEMANTICS version the model of that commit follows (its first
+    "Version x.y.z" line)."""
+    if commit not in _spec_cache:
+        v = "?"
+        try:
+            for line in sh("git", "show", commit + ":docs/SEMANTICS.md").splitlines()[:12]:
+                if line.startswith("Version "):
+                    v = line.split()[1].rstrip(",")
+                    break
+        except subprocess.CalledProcessError:
+            pass
+        _spec_cache[commit] = v
+    return _spec_cache[commit]
+
+
 def table(led):
     rows = {}
     for rid, e in sorted(led["runs"].items()):
         for s in e["shards"]:
-            key = (s.get("src_tree", "?"), s.get("kind") or "rtl", s.get("gds_run"))
-            r = rows.setdefault(key, {"runs": set(), "compared": 0, "div": 0, "shards": 0})
+            key = (s.get("src_tree", "?"), s.get("kind") or "rtl", s.get("gds_run"),
+                   spec_version(s.get("commit") or e.get("commit")))
+            r = rows.setdefault(key, {"runs": set(), "compared": 0, "div": 0, "shards": 0, "notes": []})
+            if e.get("note") and e["note"] not in r["notes"]:
+                r["notes"].append(e["note"])
             r["runs"].add(rid)
             r["compared"] += s["compared"]
             r["div"] += s["divergences"]
             r["shards"] += 1
-    lines = ["<!-- fuzz-total -->", "| Runs | Candidate (src/ tree) | Design under test | Compared cycles | Divergences |",
-             "|---|---|---|---|---|"]
+    lines = ["<!-- fuzz-total -->",
+             "| Runs | Candidate (src/ tree) | Design under test | Model (SEMANTICS) | Compared cycles | Divergences |",
+             "|---|---|---|---|---|---|"]
     total = 0
     for st in led.get("static", []):
-        lines.append("| %s | %s | %s | %.1f M | %s |" % (st["what"], st["candidate"], st.get("dut", "RTL (Verilator)"),
-                                                     st["compared"] / 1e6, st["div"]))
+        lines.append("| %s | %s | %s | %s | %.1f M | %s |" % (st["what"], st["candidate"], st.get("dut", "RTL (Verilator)"),
+                                                          st.get("spec", "0.12"), st["compared"] / 1e6, st["div"]))
         total += st["compared"]
-    for (tree, kind, gds), r in rows.items():
+    for (tree, kind, gds, spec), r in rows.items():
         ids = sorted(r["runs"])
         dut = "RTL (Verilator)" if kind == "rtl" else "gate-level netlist of gds run %s (Icarus)" % gds
-        lines.append("| qa_fuzz %s (%d runs, %d shards) | %s | %s | %.2f M | %d |" % (
+        div = "%d" % r["div"] + (" (%s)" % "; ".join(r["notes"]) if r["div"] and r["notes"] else "")
+        lines.append("| qa_fuzz %s (%d runs, %d shards) | %s | %s | %s | %.2f M | %s |" % (
             ", ".join(ids) if len(ids) <= 3 else "%s ... %s" % (ids[0], ids[-1]), len(ids), r["shards"],
-            label(tree), dut, r["compared"] / 1e6, r["div"]))
+            label(tree), dut, spec, r["compared"] / 1e6, div))
         total += r["compared"]
-    lines.append("| **total** | | | **%s cycles** | |" % ("{:,}".format(total)))
+    lines.append("| **total** | | | | **%s cycles** | |" % ("{:,}".format(total)))
     lines.append("<!-- /fuzz-total -->")
     return "\n".join(lines), total
 

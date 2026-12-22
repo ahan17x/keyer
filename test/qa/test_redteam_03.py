@@ -3,7 +3,8 @@
 (NCORES = 3, MEM512 = 1). Written from docs/SEMANTICS.md, docs/isa.md and
 src/ only.
 
-test_redteam_03_unselected_tile_reads_cs_pad (fails on the tree of
+test_redteam_03_unselected_tile_reads_cs_pad (passes against SEMANTICS
+  0.12.2, which settled S3 as the RTL does (D-097); it failed against 0.12, the text below; tree of
 2026-12-21): SEMANTICS 16.1 says, first, that tile k's CS_n input ui[2] is
 "cs_k = CS_n | ~sel[k]", and then "So every tile reads the actual pad level
 of the bidirectional pins 0-7 and the input pins 8-15, with the timing of
@@ -141,14 +142,13 @@ async def test_redteam_03_unselected_tile_reads_cs_pad(dut):
     ui_t = s[ev["csfall"] + 12][2]
     msgs = []
     for k, seen in ((0, t0_cs), (1, t1_cs)):
-        if 0 not in seen:
+        if 0 in seen:
             msgs.append(
-                "tile %d (not selected, sel = 0b100) read pin 10 as 1 in all %d cycles in which "
-                "the CS_n pad was low (its ui[2] input: %d) -- SEMANTICS 16.1: 'So every tile "
-                "reads the actual pad level of the bidirectional pins 0-7 and the input pins "
-                "8-15, with the timing of section 5.2', against 16.1's first bullet: "
-                "'its CS_n input ui[2] is cs_k = CS_n | ~sel[k]'"
-                % (k, len(low), (ui_t >> (8 * k + 2)) & 1))
+                "tile %d (not selected, sel = 0b100) read pin 10 as 0 in %d of the %d cycles in "
+                "which the CS_n pad was low (its ui[2] input: %d) -- SEMANTICS 16.1 (0.12.2, "
+                "D-097): every tile reads the input pins 8-15 'except pin 10 (CS_n), which a tile "
+                "reads as cs_k: 1 for ever in a tile that is not selected'"
+                % (k, seen.count(0), len(low), (ui_t >> (8 * k + 2)) & 1))
     assert not msgs, " / ".join(msgs)
 
 

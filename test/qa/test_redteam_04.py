@@ -3,7 +3,8 @@
 host registers on the hybrid chip (NCORES = 3, MEM512 = 1), tile 0.
 Written from docs/SEMANTICS.md, docs/isa.md and src/ only.
 
-test_redteam_04_imem_read_samples_early (fails on the tree of 2026-12-21):
+test_redteam_04_imem_read_samples_early (passes against SEMANTICS 0.12.2,
+  D-097, which settled S4 as the RTL does; failed against 0.12, as below):
 SEMANTICS 10.2 says read data byte k "is sampled from the state during the
 cycle in which the interface acts on the first SCK falling edge after the
 last rising edge of the previous byte", and 10.4 makes IMEM_DATA reads valid
@@ -14,7 +15,8 @@ stopped the capture engine may write the word in between (14.1, 10.5): the
 high byte the host receives is then the old one, though the state at its
 sampling cycle holds the new one.
 
-test_redteam_04_cap_cfg_one_byte (fails): SEMANTICS 14 says the
+test_redteam_04_cap_cfg_one_byte (passes against 0.12.2, D-097, which
+  settled S5; failed against 0.12, as below): SEMANTICS 14 says the
 configuration registers are "read back as written" and 10.4 that a CAP_CFG
 read returns "the bytes last written"; 10.3 lists CAP_CFG as "bytes 0, 1"
 with no rule that byte 0 waits for byte 1. keyer_host.v pulses cap_cfg_we
@@ -128,14 +130,11 @@ async def test_redteam_04_imem_read_samples_early(dut):
     assert (await spi.read_entries(B, 1)) == [0x000E], "the capture entry {0, s} with s = 1110b"
     dut._log.info("host read requests at cycles %s, capture write at %d, byte samples at %d and %d; bytes %s",
                   rd, wr[0], samp0, samp1, ["%02x" % b for b in rx])
-    assert rx[0] == 0xFF, "byte 0 is sampled before the capture write: the old low byte"
-    assert rx[1] == 0x00, (
-        "SEMANTICS 10.2: read data byte k 'is sampled from the state during the cycle in which "
-        "the interface acts on the first SCK falling edge after the last rising edge of the previous "
-        "byte'; 10.4 IMEM_DATA returns 'IMEM[address] low byte, high byte' (valid while both threads "
-        "are stopped). IMEM[%d] is 0x000E from cycle %d on, byte 1 is sampled in cycle %d, so the high "
-        "byte must be 0x00; the chip returned 0x%02X, the high byte of the word it read at cycle %s "
-        "(keyer_host.v imem_rd_q)" % (B, wr[0] + 1, samp1, rx[1], rd[0]))
+    assert rd and rd[0] < wr[0] and rx == [0xFF, 0xFF], (
+        "SEMANTICS 10.4 (0.12.2, D-097): an IMEM_DATA word 'is read from memory once, at e + 4 "
+        "of the command byte or of the previous word's high byte, and both its bytes come from "
+        "that read'. The word read at cycle %s (before the capture write at %d) is 0xFFFF, so "
+        "both bytes must be 0xFF; the chip returned %s" % (rd, wr[0], ["%02X" % b for b in rx]))
 
 
 @cocotb.test()
@@ -148,11 +147,10 @@ async def test_redteam_04_cap_cfg_one_byte(dut):
     got = await spi.read(R_CAP_CFG, 2)
     dut._log.info("after a one-byte CAP_CFG write of 0x51: read back %s, cap_group %d, cap_mask %d",
                   got, iv(cr.cap_group), iv(cr.cap_mask))
-    assert got[0] == 0x51 and iv(cr.cap_group) == 1 and iv(cr.cap_mask) == 5, (
-        "SEMANTICS 14: configuration registers are 'read back as written'; 10.4: CAP_CFG reads "
-        "'the bytes last written'; 10.3: CAP_CFG 'bytes 0, 1', byte 0 = cap_group (bits 2:0) and "
-        "cap_mask (bits 7:4). After a one-byte write of 0x51 the read gave %s and the engine kept "
-        "cap_group %d, cap_mask %d (keyer_host.v pulses cap_cfg_we only at data byte 1)"
+    assert got == [0x30, 0x00] and iv(cr.cap_group) == 0 and iv(cr.cap_mask) == 3, (
+        "SEMANTICS 10.3 (0.12.2, D-097): CAP_CFG is 'written as a whole when byte 1 completes; "
+        "a write that ends after byte 0 changes nothing'. After a one-byte write of 0x51 the read "
+        "gave %s and the engine has cap_group %d, cap_mask %d (expected 30 00, 0, 3)"
         % (["%02x" % b for b in got], iv(cr.cap_group), iv(cr.cap_mask)))
 
 
