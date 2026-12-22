@@ -30,6 +30,9 @@ Races:     30 pairs, 56 pair-tiles, every offset -32..+32: 3,640 runs, 28.9 M cy
 Timing:    --check-timing fuzz, 3,000 programs: 0 BUG in its rules; T1, T2 outside them
 NUMBERS:   204 rows; after the docs truth pass (h3 384d9a0) all 32 stale rows and 9 disagreements
            fixed as of s3b 00a4941; 4 counts already moved on h3, re-count on the frozen tree
+Gate:      test/qa/run_all.sh, first full run 2026-12-22 on qa 780f1bb (h3's RTL, 0.14): PASS in 9 min
+           (14 cocotb modules, 42 tests, 0 unexpected failures; 6 reproducers as expected; 10 formal
+           covers as expected; timing pytest 2 passed, 2 xfailed (T1, T2); smoke shard 26.3 M, 0 div)
 Open bugs: hardware 4 (H3 medium, fixed on h3: red team 12 and the race sweep clean, farm 5e8 to go;
            T1, T2 low: --check-timing; S10 spec, low);
            12 settled in the spec (H2a and S9 in 0.12.4, D-100); firmware 0
