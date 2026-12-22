@@ -38,7 +38,8 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 
 ```
 Updated:  2026-12-22 02:54 UTC
-          (F-012 of 12-20 and F-013 of 12-21 in FACTORY_LOG: two agents at a time; tier 3 dropped)
+          (F-012 of 12-20, F-013 of 12-21, F-014 of 12-22 in FACTORY_LOG: two agents at a time; tier 3
+          dropped; [skip ci] on docs-only pushes; no new features)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
           runs written in BENCH.md 8.6, pending Ahan at the bench (sle44xx with its reader
@@ -52,7 +53,7 @@ Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/
           c. outside cores (docs/outside_cores.md 5: Part A 9 of 10, the miss the core's; Part B
              25 of 25 after two Keyer fixes, uart.s framing-error mark and can.s's 11-bit count; done);
           d. upstream top six (done); e. website draft (site/, tools/build_site.py; done as a draft);
-          f. after the hardware freeze (2026-12-27): every judge case on the gate-level netlist in the
+          f. after the hardware freeze (2026-12-27, or a day at a time to 12-29 if H3 is late, F-014): every judge case on the gate-level netlist in the
           cloud, sharded; after the repo move: the public round (docs/PUBLIC_ROUND.md).
           Serializer mode 3 rewrites (F-013 4) done, all pass on hand-in 1, RTL too: spiflash_m3
           15 MHz (bit-banged 1 MHz), sdcard_spi_m3 15 MHz data (250 kHz), nrf24l01_m3 7.5 MHz (250 kHz).
@@ -84,8 +85,8 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   branch `fw`. Another session owns the hardware: never touch `src/`,
   `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
   read other entrants' code.
-- **Your files.** Decisions `F-NNN` (next F-012), bugs `FB-NNN` (next
-  FB-021) and the dated worklog go in `docs/FACTORY_LOG.md`. External
+- **Your files.** Decisions `F-NNN` (next F-015), bugs `FB-NNN` (next
+  FB-023) and the dated worklog go in `docs/FACTORY_LOG.md`. External
   facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
   CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,
   `docs/catalogue.md`, `docs/heldout.md`'s rows, BENCH.md's catalogue

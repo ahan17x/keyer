@@ -352,6 +352,24 @@ default).
 
 ## Bugs
 
+### F-014 2026-12-22 Ahan: runner priority, [skip ci] on docs pushes, the freeze may move
+
+From Ahan's decisions of 2026-12-22, written for the hardware session (the
+H3 RTL fix, the merges, the docs truth pass). This session does none of
+that (no `src/`, SEMANTICS or those docs); these parts bind it:
+
+- **Runners.** The hardware session's evidence runs (gds, mutation, check
+  on a merge candidate) come first, then this session's CI, then QA's
+  farm. Docs-only pushes from `fw` carry `[skip ci]` in the commit message.
+- **Freeze.** Still 2026-12-27, but it moves a day at a time, to 12-29 at
+  the latest, if the H3 fix has not passed by then. F-013 f (every judge
+  case on the final gate-level netlist) waits for the freeze as announced in
+  the hardware session's status, not for the date.
+- **No new features** from here. Fixes to firmware bugs that tests find
+  (as in outside cores Part B) are not features.
+- **Rejected:** acting on the hardware items here, because this
+  session never edits `src/` or SEMANTICS.
+
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
 
 - **Symptom:** a JSONDecodeError from `decode()` on a recording with no
