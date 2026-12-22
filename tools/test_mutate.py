@@ -4,6 +4,7 @@ controls for the Yosys equivalence step (a checker that called a real fault
 Run: python3 -m pytest tools/test_mutate.py -q
 """
 
+import json
 import os
 import shutil
 import sys
@@ -345,3 +346,31 @@ def test_s0_fix_group_kills_a_reset_value(tmp_path, monkeypatch):
     M.prepare(work, mt)
     assert M.formal(work, "s0_fix", 800) == ("fail", "formal:s0_fix")
     assert os.path.isdir(os.path.join(work, "formal", "legacy_s0", "build"))  # built in the copy
+
+
+def test_report_names_mutants_without_a_result(tmp_path, capsys):
+    """BUGS 157: a shard stopped by the job's time limit leaves the mutants
+    it had not finished without a row, and the merged report counted only
+    the rows (run 50898517842: 1,157 of 1,159, reported as 0 errors). With
+    --expected and the selection `run` was given, they are named and the
+    report fails; with every row present it passes."""
+    ms = M.all_mutants(["keyer_fifo.v"])
+    rows = [{"id": m["id"], "file": m["file"], "line": m["line"], "op": m["op"], "before": m["before"],
+             "after": m["after"] or "(removed)", "status": "killed", "killed_by": "t", "note": "", "seconds": 1}
+            for m in ms]
+    full, cut = tmp_path / "full.jsonl", tmp_path / "cut.jsonl"
+    full.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    cut.write_text("".join(json.dumps(r) + "\n" for r in rows[2:]))
+    assert M.main(["report", str(full), "--expected", "--files", "src/keyer_fifo.v"]) == 0
+    assert "0 of the selection's mutants have no result." in capsys.readouterr().out
+    assert M.main(["report", str(cut)]) == 0                     # without --expected: as before
+    capsys.readouterr()
+    assert M.main(["report", str(cut), "--expected", "--files", "src/keyer_fifo.v"]) == 1
+    out = capsys.readouterr().out
+    assert "2 of the selection's mutants have no result:" in out
+    assert ms[0]["id"] in out and ms[1]["id"] in out and ms[2]["id"] not in out.split("have no result")[1]
+    # a sample: only the sampled mutants are expected
+    sample = M.select(M.argparse.Namespace(files=["keyer_fifo.v"], only=None, sample=5, seed=3, shard=None))
+    part = tmp_path / "part.jsonl"
+    part.write_text("".join(json.dumps(r) + "\n" for r in rows if r["id"] in {m["id"] for m in sample}))
+    assert M.main(["report", str(part), "--expected", "--files", "src/keyer_fifo.v", "--sample", "5", "--seed", "3"]) == 0

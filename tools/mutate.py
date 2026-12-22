@@ -6,7 +6,7 @@
                                    [--baseline-timeout SECONDS]
     python3 tools/mutate.py run    [FILE ...] [-j N] [--out F.jsonl] [--resume] [--sample N --seed S]
                                    [--shard I/N] [--only ID,...] [--timeout SECONDS] [--baseline BASE.json]
-    python3 tools/mutate.py report [F.jsonl ...] [--md FILE]
+    python3 tools/mutate.py report [F.jsonl ...] [--md FILE] [--expected [--files FILE ...] [--sample N --seed S]]
     python3 tools/mutate.py prove-equivalents [F.jsonl ...] [-j N] [--only ID,...] [--timeout SECONDS] [--engine E,...]
                                    [--out F.jsonl] [--update]
 
@@ -37,7 +37,9 @@ Status:
               top), or tools/mutate_equivalents.md lists the id with a reason.
   survived    no check failed and it is not known to be equivalent.
 `report` merges result files, prints the score (killed / (killed + survived)),
-the survivors and the errors, and exits non-zero while any of either remain.
+the survivors and the errors, and exits non-zero while any of either remain;
+with --expected and the selection `run` was given, it also names every
+mutant of the selection that has no result, and exits non-zero if any.
 `prove-equivalents` takes the mutants that only tools/mutate_equivalents.md
 vouches for (status survived in the result files, id in the table) and tries
 the reset-sequence miter on each (reset_miter below): a proof that the
@@ -1254,11 +1256,23 @@ def cmd_report(args):
         out += ["", "| Status | Id | Where | Mutation | Note |", "|---|---|---|---|---|"]
         out += ["| %s | `%s` | `%s:%d` | `%s` -> `%s` | %s |" % (r["status"], r["id"], r["file"], r["line"], r["before"].replace("|", "\\|"),
                                                               r["after"].replace("|", "\\|"), r["note"]) for r in left]
+    missing = []
+    if args.expected:
+        # the selection the shards were given: a mutant with no row was never
+        # finished (a shard stopped by the job's time limit, BUGS 157)
+        args.only = args.shard = None
+        have = {r["id"] for r in rows}
+        missing = [m for m in select(args) if m["id"] not in have]
+        out += ["", "%d of the selection's mutants have no result%s" % (len(missing), ":" if missing else ".")]
+        if missing:
+            out += ["", "| Id | Where | Mutation |", "|---|---|---|"]
+            out += ["| `%s` | `%s:%d` | `%s` -> `%s` |" % (m["id"], m["file"], m["line"], m["before"].strip().replace("|", "\\|"),
+                                                       (m["after"] or "(removed)").replace("|", "\\|")) for m in missing]
     text = "\n".join(out) + "\n"
     print(text)
     if args.md:
         open(args.md, "w").write(text)
-    return 1 if left else 0
+    return 1 if left or missing else 0
 
 
 def cmd_prove_equivalents(args):
@@ -1364,6 +1378,11 @@ def main(argv=None):
     p = sub.add_parser("report")
     p.add_argument("results", nargs="*")
     p.add_argument("--md", help="also write the report to this file")
+    p.add_argument("--expected", action="store_true",
+                   help="name the mutants of the selection (--files, --sample, --seed) that have no result")
+    p.add_argument("--files", nargs="*", default=[], help="with --expected: the files given to `run` (default: all)")
+    p.add_argument("--sample", type=int, help="with --expected: the sample given to `run`")
+    p.add_argument("--seed", type=int, default=1, help="with --expected: the seed given to `run` (default 1)")
     p = sub.add_parser("prove-equivalents")
     p.add_argument("results", nargs="*", help="result files (default test/sim_build/mutation/results.jsonl)")
     p.add_argument("--only", help="comma-separated mutant ids (default: every documented equivalent with status survived)")
