@@ -550,8 +550,8 @@ Run both from one shell:
 
 The Keyer bitstream is lost when the Dock loses power. If `id` times
 out, load it again (2.2).
-`play` prints its progress every 10 % and ends with `flags: thread 0 [0],
-thread 1 [0]`. An 0xE0 means a MIDI message went out late, whole, one tick
+`play` prints its progress every 10 % and ends with `flags: none (all on
+time)`. An 0xE0 means a MIDI message went out late, whole, one tick
 after it arrived. The check shows which one. An 0xE1 means a buzzer
 segment was late.
 
@@ -1034,6 +1034,14 @@ input cannot drive anything. Sections 1 and 7.1 give the same pins as
 tables. The AD3's pull setting (7.1) must not be pull-up for the `ui`
 inputs; the catalogue's workspace leaves it at none.
 
+**The catalogue's workspace, after W15.** 8.5, 8.6, 8.8 and 8.10 record
+all sixteen lines with `tools/wf/keyer_catalogue.dwf3work` (7.2), which is
+not in the repo yet (only `keyer_bench.dwf3work`, DIO 0 to 4, is). With
+the AD3 plugged in: open WaveForms > Logic, Add > Signal for each of
+DIO 0 to DIO 15 with the default names and no interpreter, File > Save
+Workspace As `tools/wf/keyer_catalogue.dwf3work`, and quit WaveForms.
+Without it the first recording of 8.5 stops with `no workspace`.
+
 ### 8.2 Run 1: the OLED's fastest I2C clock
 
 **Film:** short. The display with one step's text, then the step where it
@@ -1294,8 +1302,8 @@ place of the song's, the AD3 recording at 250 kHz:
 ```sh
 .venv/bin/python tools/song.py check captures/wf/mine.csv --plan captures/song/mine_plan.json -o captures/song/mine_chip.mid --wav captures/song/mine_buzzer.wav
 ```
-`SECONDS` is the plan's length plus 15. `play` ends with `flags: thread
-0 [0], thread 1 [0]`; the check gives every message's bytes and start bit
+`SECONDS` is the plan's length plus 15. `play` ends with `flags: none
+(all on time)`; the check gives every message's bytes and start bit
 against the plan.
 
 **Film:** yes. The phone close to the buzzer and the stick for the whole
@@ -1311,9 +1319,12 @@ recessive level) and tile 2 plays your melody on the MIDI pin, the buzzer
 and the stick; all three start in the same cycle. Nothing moves: uio0 is
 J4-5, which W1 gave to **DIO 5** (6.2 had DIO 0 there), and the MIDI pin
 (J5-6) has DIO 0 again, so this time the recording also has the MIDI.
+The recording uses the catalogue's workspace (8.1, all sixteen lines):
+the bench workspace that `wf_capture.sh` opens by default records DIO 0
+to 4 only, and the CAN check reads DIO 5.
 
 ```sh
-(bash tools/wf_capture.sh n3_mine 45 500000 > captures/n3_mine.log 2>&1 &); sleep 8; .venv/bin/python tools/bench_multi.py n3 --serial PORT --clock 50e6 YOURFILE.mid --plan-out captures/song/n3_mine_plan.json --seconds 30
+(KEYER_WF_WORKSPACE=$PWD/tools/wf/keyer_catalogue.dwf3work bash tools/wf_capture.sh n3_mine 45 500000 > captures/n3_mine.log 2>&1 &); sleep 8; .venv/bin/python tools/bench_multi.py n3 --serial PORT --clock 50e6 YOURFILE.mid --plan-out captures/song/n3_mine_plan.json --seconds 30
 ```
 It should end with `song flags: none (all on time)`, per CAN tile its
 frames and every record `ok`, and `n3 OK`, as in 6.2. The two checks of

@@ -1095,7 +1095,7 @@ def main(argv=None):
         return 1 if late else 0
     if a.cmd == "play":
         import keyerhost as kh
-        host = kh.KeyerHost(kh.SerialTransport(a.serial, clock_hz=plan["clock_hz"]), poll_limit=200000)
+        host = kh.KeyerHost(kh.open_serial(a.serial, plan["clock_hz"]), poll_limit=200000)
         flags = kh.run_sync(play(host, plan))
         bad = {t: [hex(x) for x in fl if x] for t, fl in flags.items()}
         print("flags: %s" % ("none (all on time)" if not any(bad.values()) else bad))

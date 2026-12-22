@@ -117,7 +117,7 @@ def main(argv=None):
                     help="the chip's clock, Hz (default %(default)s; the Tang Primer build: 50000000)")
     a = ap.parse_args(argv)
     frames = [[(0x244, b"\x01\x02\x03")], [(0x245, b"\xAA")]]
-    t = keyerhost.SerialTransport(a.serial, clock_hz=a.clk)
+    t = keyerhost.open_serial(a.serial, a.clk)
     try:
         got = keyerhost.run_sync(pair(t, frames, a.clk))
     finally:

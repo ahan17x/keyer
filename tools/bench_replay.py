@@ -293,7 +293,7 @@ def main(argv=None):
     if not a.serial:
         ap.error("--serial is needed on the board")
     clk = int(a.clock)
-    t = kh.SerialTransport(a.serial, clock_hz=clk)
+    t = kh.open_serial(a.serial, clk)
     fe = kh.KeyerHost(t, poll_limit=200000)
     h0, h1 = kh.KeyerHost(t, core=0, poll_limit=200000), kh.KeyerHost(t, core=1, poll_limit=200000)
     n, fev = kh.run_sync(fe.mcid())

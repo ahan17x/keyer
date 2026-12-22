@@ -483,6 +483,30 @@ class SerialTransport(BridgeTransport):
         self.ser.close()
 
 
+_MODEL_PORTS = {}       # name -> factory(clock_hz): transports a rehearsal registers
+
+
+def register_model_port(name, factory):
+    """Make `open_serial("model:NAME", clock_hz)` return factory(clock_hz),
+    a transport on a golden model (tools/test_bench_rehearsal.py rehearses
+    the bench commands this way); factory None removes it."""
+    if factory is None:
+        _MODEL_PORTS.pop(name, None)
+    else:
+        _MODEL_PORTS[name] = factory
+
+
+def open_serial(port, clock_hz=CLOCK_HZ):
+    """The transport behind `--serial PORT`: SerialTransport(port) for a
+    real port; for a port named model:NAME, the transport registered under
+    NAME (register_model_port). The bench tools open the chip with this."""
+    if port.startswith("model:"):
+        if port[6:] not in _MODEL_PORTS:
+            raise KeyerError("no model registered as %r" % port)
+        return _MODEL_PORTS[port[6:]](clock_hz)
+    return SerialTransport(port, clock_hz=clock_hz)
+
+
 # ---- the driver ----------------------------------------------------------------
 
 class CoreSelect:
@@ -1692,7 +1716,7 @@ def _pc_main(argv, call=None):
         # the FPGA build: the commands run here, over the bridge on the serial port
         try:
             if not link:
-                link.append(SerialTransport(serial_port))
+                link.append(open_serial(serial_port))
             out, st = run_sync(command(KeyerHost(link[0]), av)), 0
         except ImportError:
             out, st = "pyserial not found: pip install pyserial", 1

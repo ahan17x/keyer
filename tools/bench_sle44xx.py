@@ -196,7 +196,7 @@ def outbox_problems(got, case):
 
 
 def run_board(case, args):
-    t = kh.SerialTransport(args.serial, clock_hz=int(args.clock))
+    t = kh.open_serial(args.serial, int(args.clock))
     try:
         kh.run_sync(kh.KeyerHost(t).reset())
         kh.run_sync(load(t, case))

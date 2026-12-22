@@ -157,7 +157,7 @@ def run_board(case, args, name):
     with open(fw) as f:
         words, _, _ = keyerasm.assemble(f.read(), symbols=sym)
     image = keyerasm.to_list(words, size=max(words) + 1)
-    t = kh.SerialTransport(args.serial, clock_hz=int(args.clock))
+    t = kh.open_serial(args.serial, int(args.clock))
     host = kh.KeyerHost(t)
 
     async def prepare():

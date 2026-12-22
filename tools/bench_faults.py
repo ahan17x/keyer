@@ -28,7 +28,8 @@ the catalogue's workspace, DIO 3 = uio2 the clean copy, DIO 5 = uio0 the
 flipped copy), tile 0 started once the recording runs. Then:
 1. tile 2's capture is read through the host: the two copies must differ
    in exactly one span, the flip's width (rule 7); it is also compared with
-   the model's capture, entry for entry;
+   the model's capture, entry for entry (the board's goes on with idle
+   entries until it is read);
 2. the recording: the judge's check() must pass with the line taken from
    DIO 3 (rule 5), and every sigrok call it makes is repeated with the line
    taken from DIO 5, from the judge compiled without its asserts (rule 6);
@@ -163,16 +164,24 @@ def capture_verdict(ent, p):
         return False, "tile 2's capture shows no flip (%d entries)" % len(ent)
     if diff != list(range(diff[0], diff[0] + len(diff))):
         return False, "tile 2's capture shows the copies differing in more than one span"
-    same = [list(e) for e in ent] == p["capture"]
+    # the model drains its capture when its run ends; the board's is read
+    # seconds later, so it goes on with idle entries (the last level, 4095
+    # cycles each): the model's entries but its last (cut short there) must
+    # start it, and nothing but the last level may follow
+    m = p["capture"]
+    got = [list(e) for e in ent]
+    rest = got[len(m) - 1:]
+    same = got[:len(m) - 1] == m[:-1] and bool(rest) and all(e[1] == m[-1][1] for e in rest)
     ok = abs(len(diff) - p["ui"]) <= 1
     return ok, ("tile 2's capture: the copies differ once, for %d cycles (the flip asked for %d), "
                 "%d entries; %s" % (len(diff), p["ui"], len(ent),
-                                    "equal to the model's, entry for entry" if same else
-                                    "NOT equal to the model's capture (%d entries)" % len(p["capture"])))
+                                    "equal to the model's, entry for entry (its %d, then idle to the read)"
+                                    % len(m) if same else
+                                    "NOT equal to the model's capture (%d entries)" % len(m)))
 
 
 def run_board(case, p, args, name):
-    t = kh.SerialTransport(args.serial, clock_hz=int(p["clk_hz"]))
+    t = kh.open_serial(args.serial, int(p["clk_hz"]))
     hs = kh.run_sync(setup(t, case, p))
     env = dict(os.environ, KEYER_WF_WORKSPACE=os.environ.get("KEYER_WF_WORKSPACE", bc.WORKSPACE))
     cap = subprocess.Popen(["bash", os.path.join(HERE, "wf_capture.sh"), name, str(args.seconds),
@@ -267,7 +276,7 @@ def live(case, p, a, t=None, wait=None):
     on the model."""
     own = t is None
     if own:
-        t = kh.SerialTransport(a.serial, clock_hz=int(p["clk_hz"]))
+        t = kh.open_serial(a.serial, int(p["clk_hz"]))
     if wait is None:
         def wait():
             time.sleep(max(0.2, int(case["cycles"]) / p["clk_hz"] + 0.1))

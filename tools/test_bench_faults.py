@@ -110,6 +110,26 @@ def test_board_sequence_on_the_model(row):
     assert "equal to the model's" in line, line
 
 
+def test_a_capture_read_late_is_still_equal(row):
+    """The board reads tile 2's capture seconds after the run, so idle
+    entries at the last level follow the model's (FB-026); a changed
+    entry or a different level after the run is still NOT equal."""
+    pid, _, p, _ = row
+    ent = [tuple(e) for e in board_on_model(pid, p)]
+    m = p["capture"]
+    last = m[-1][1]
+    late = ent + [(4095, last)] * 14
+    ok, line = bf.capture_verdict(late, p)
+    assert ok and "equal to the model's" in line and "NOT" not in line, line
+    bad = list(late)
+    bad[-1] = (4095, last ^ 0b0101)      # both copies of the line change: still one differing span
+    assert "NOT equal" in bf.capture_verdict(bad, p)[1]
+    bad = list(late)
+    i = len(m) // 2
+    bad[i] = (bad[i][0] + 1, bad[i][1])
+    assert "NOT equal" in bf.capture_verdict(bad, p)[1]
+
+
 def test_live_mode_on_the_model(row, capsys):
     """--live (docs/VIDEO.md shot 3): the board run twice on one chip, no
     recording; each time tile 2's capture shows the one flip."""

@@ -864,6 +864,51 @@ Rejected (by Ahan): a licensing statement about CAN either way.
   written; this entry corrects it. The site's test
   (tools/test_build_site.py) computes the count from the table.
 
+### FB-026 2026-12-22 tools/bench_faults.py: the board's capture would never equal the model's
+
+- **Symptom:** in the bench rehearsal (F-015 a), BENCH 8.5's `bench_faults
+  lin` on the model, with the capture read the way the board reads it,
+  printed "NOT equal to the model's capture" (96 entries against 82). The
+  exit status was right, but the line would have been wrong at the
+  bench every time.
+- **Root cause:** the model reads tile 2's capture the moment the run
+  ends. The board reads it seconds later, so the capture runs on with idle
+  entries (4095 cycles each, at the last level). `capture_verdict`
+  compared the two lists whole.
+- **Found by:** the rehearsal (`tools/test_bench_rehearsal.py`, its
+  board-like wait). `test_board_sequence_on_the_model` stopped exactly at
+  the case's length, so it never saw this.
+- **Fix and cover:** the board's entries must start with the model's
+  (all but the model's last entry, which the read cuts short), and only
+  entries at that last level may follow.
+  `test_a_capture_read_late_is_still_equal` adds 14 idle entries and
+  expects "equal". A changed level after the run, or a changed entry
+  inside it, must still say "NOT equal".
+
+### FB-027 2026-12-22 docs/BENCH.md section 8: a workspace never saved, and one recording on the wrong one
+
+- **Symptom:**
+  - 8.5, 8.6, 8.8 and 8.10 record with
+    `tools/wf/keyer_catalogue.dwf3work`. That file is not in the repo,
+    and section 8 never said to make it, so the first 8.5 recording would
+    have stopped with "no workspace".
+  - 8.8's capture used `wf_capture.sh`'s default workspace (DIO 0 to 4)
+    while its CAN check reads DIO 5, so the check would have failed.
+  - 4.6 and 8.7 gave `play`'s last line as `flags: thread 0 [0], thread 1
+    [0]`, but it prints `flags: none (all on time)`.
+- **Root cause:** the commands were written and tested one tool at a time
+  and were never run in the evening's order.
+- **Found by:** the rehearsal (F-015 a), which runs section 8's own
+  command lines in order on the model. Its AD3 stand-in refuses a
+  workspace that is neither in the repo nor saved by an earlier step.
+- **Fix and cover:**
+  - 8.1 now says how to save the catalogue's workspace.
+  - 8.8's command sets `KEYER_WF_WORKSPACE` to the catalogue's workspace.
+  - `play`'s last line is corrected in 4.6 and 8.7.
+  - `tools/test_bench_rehearsal.py`'s
+    `test_every_command_is_rehearsed_or_listed` fails on any section 8
+    command that is neither rehearsed nor listed with a reason.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -1113,3 +1158,10 @@ Rejected (by Ahan): a licensing statement about CAN either way.
 - 2026-12-22: concurrency matrix (F-015 b) pre-registered in docs/concurrency.md 1 to 9 (9bc2bd4, pushed 03:11:14 UTC by GitHub's repository activity, [skip ci]): pool of 108 judges, 150 triples from drand quicknet round 35041012 (08:00:00 UTC), placement and move rule, prediction 135 possible, all passing, none changing. Harness tools/concurrency.py, tools/test_concurrency.py, test/test_concurrency.py (RTL replay) and .github/workflows/concurrency.yaml. Amendment in section 10 before the round (ed8a0a3, pushed 03:49 UTC): one clock per triple, the highest of its members' (cases run 2 kHz to 60 MHz), with an 8,000,000-cycle limit (11.8% of all 204,156 triples over it); a pin is named by a symbol an instruction uses as a pin operand (`.equ SCL, 4` has no pin name); the solo run owns every pin; each member's recording stops at its own case's end; the draw runs on a [conc-draw] push (dispatch needs the workflow on master). Development set (R = 0): 10 of 10 possible and passed, none changed, 31 min. Negative controls: the small triple with its uo5 clash left in fails all three judges; a wrong-pin view fails. RTL: flexray+lfast+sipi replayed, every pad equal in 61,089 cycles.
 - 2026-12-22: docs/NEW_PROTOCOL.md (F-015 c): the method walked through on T58 eeprom93xx; the blind writers' table from PROTOCOLS.md's 108 pass rows (106 on hand-in 1, 2 on hand-in 2; runs median 4, 1 to 62; words median 75.5, 15 to 495).
 - 2026-12-22: website draft (F-015 d), by an agent: numbers in line with QA's docs/NUMBERS.md at qa 7030c4f (the RTL count 65 replaced by PG7's 101 catalogue rows on master's RTL and 104 of 104 on the candidate's; 109 judges by PG5's 106 plus the three mode-3; the mutation score dropped as stale, V23 and D9), new sections for QA's results, the mode-3 SPI table, the outside cores and the fault matrix; test_build_site 14 passed and now fetches the qa commit in CI's shallow clone instead of skipping. FB-025 (Part B has 27 rows, not 25) found by it. Disagreements it listed for others: PROTOCOLS.md T58 to T60's Tag says RTL where QA's PG7 has no CI run yet (the copy-in runs were local); QA has not yet inventoried the mode-3 table, faults.md or outside_cores.md.
+- 2026-12-22: bench rehearsal (F-015 a), by an agent. `tools/test_bench_rehearsal.py` runs BENCH 8.0 to 8.10 as written on one KeyerN(3) wired as 8.1 leaves it: the uo5 to ui7 jumper, an SSD1306 on I2C, the WS2812 stick, and an AD3 stand-in that writes WaveForms CSVs. `PORT` is `model:evening`, through the new `keyerhost.open_serial`, which the bench tools now use; a real port is unchanged.
+  - Coverage: every command is rehearsed except `git describe`, `build.sh`, `openFPGALoader` and `open` (each listed with the reason). The sle44xx reader on tiles 1 and 2 passes.
+  - Run: `KEYER_REHEARSAL=1` gives 16 passed in 28 min. The quick checks run in the suite.
+  - Found: FB-026 (bench_faults' capture comparison) and FB-027 (the missing catalogue workspace step, 8.8's workspace, `play`'s last line).
+  - Marathon on the model: 59 of the 60 rows ran (`morse`, 89.5 M cycles, did not) and 58 passed. The fail is `seven_segment`, as predicted.
+  - Checks: 156 passed and 13 skipped across the bench tests, test_song, test_melody, test_sle44xx_loop, test_keyerhost and test_fw_can.
+  - Still for the board: the bridge's speed, WaveForms itself (saving the three workspaces, real Record lengths, the buffered trigger), Ahan's eye on the display and stick, and the pull-up rise times.
