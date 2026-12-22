@@ -7,56 +7,45 @@ what to do next.
 ## Status (director: read this first; 20 lines, kept current)
 
 ```
-Freeze:   RTL 2026-12-27 (D-094 4); moves a day at a time to 12-29 at the
-          latest if H3 has not passed (D-100 4e). Then mutation campaign,
-          then the repo move. No new features (D-100 8)
-master:   keyer-s4 = d0284f3 (3b: gds 50219179772, check 50982962385,
-          mutation 50898517842 0 survivors); master gds 51011337558 runs
-integ:    qafix + dayone + docstruth on master, no src/; check 51012040872
-          runs; fast-forward master to it when green
-3a:       s3a pushed d9fb973 (master merged, src as 64ef9b2's formal):
-          evidence gds 51012175389 runs; then magic, pdn_check, mutation
-          on crc/core/tile. Merged by 12-25 or dropped (D-100 4d)
-H3:       h3 pushed 384d9a0 (on integ): lockstep 3 builds green, QA's 5
-          replays agree; gds 51012864700, mutation 51012965098 (both
-          cores, 1,320 mutants) run. If 3a merges first, master goes into
-          h3 and one more gds is the freeze candidate
-QA bugs:  (qa eea8167, 05:16 UTC 12-22) 13: H3 FIXED on h3, not merged;
-          QA's red team 5 still asserts 0.12.2 (passes with 0.14's line);
-          H1 H2 H2a S4-S9 FIXED (spec + model); S1 S2 S3 FIXED (spec)
-Art:      dropped on 12-23 if no image (D-100 8). Blockers: none
+Freeze:   EARLY (D-101 3): the H3 commit, once mutation 51012965098 has 0
+          survivors after review and QA's gate passes. Frozen commit: NOT YET
+          (written here when tagged). No new features
+master:   integ (f60e6ef+) fast-forwarded on check 51012040872 green;
+          master check 51011337720, gds 51011337558 green (keyer-s4)
+3a:       DROPPED (D-101 2): check 51012175450 failed, Verilator UNOPTFLAT
+          on keyer_crc.v:37. No more runs on s3a
+H3:       h3 384d9a0: gds 51012864700 green, check 51012864666 green;
+          mutation 51012965098 cancelled: 3 shards timed out (20 mutants
+          no result), 63 survived (7 core, 56 s0_core: untested NEG,
+          BFNE, INB, INW, s0 reset lines). Killing tests, then a rerun of
+          the 83 with --only. Then magic, pdn_check, gl_test, tag keyer-s5
+QA bugs:  (qa e0184d6, 19:50 UTC 12-22) gate PASS on h3's RTL; farm 868.8 M
+          cycles on h3, 0 divergences. H3 FIXED on h3; H1 H2 H2a S1-S9
+          FIXED; T1 T2 (keytiming) and S10 (spec) OPEN, fixing (D-101 4)
+Art:      dropped unless an image is in the folder by end of 12-23
 ```
 
-## Resume here (2026-12-21, session 13)
+## Resume here (2026-12-22, session 13; D-101)
 
-Working branch: **`s3b`** (pushed at 00a4941; later commits are docs).
-Stage 3a is on **`s3a`**, local only (a push starts a gds), with s3b
-merged in at 64ef9b2.
+Working branch: **`h3`** (the freeze candidate; master is integ). Read
+runs with `gh run view <id>` one id at a time; no background watcher
+loops (BUGS 160).
 
-Done this session: master (3a1452f) merged into s3b and s3a; magic
-50564369002 recorded (0 markers outside the macro boxes on both runs);
-pdn_check 50564372178 read: green, the 255 was the informative step's
-expected D-065 failure under `continue-on-error`, now a checked step
-(BUGS 129); AREA entries for 50024157234, 50211168011, 50219179772 and
-both added to `pdn_check_runs.json`; mutation baseline proved once in its
-own job (BUGS 130); check_all's cocotb verdicts from
-`scripts/cocotb_results.py` (BUGS 131; s3a's hard-coded 108 was also
-wrong: 110); D-094.
-
-1. **integ:** when check 51012040872 is green, push integ to master as a
-   fast-forward (it adds nothing under `src/`, `info.yaml`, `macro/`).
-2. **3a:** read gds 51012175389 with gds_report; magic and pdn_check on
-   it (add the run to `pdn_check_runs.json`); mutation on
-   `src/keyer_crc.v src/keyer_core.v src/keyer_tile.v`; merge rule or
-   drop by 12-25 (D-100 4d). If it merges: master into h3, and one more
-   gds on h3 is the freeze candidate.
-3. **H3:** read gds 51012864700 and mutation 51012965098 (`report
-   --expected`, BUGS 157); magic, pdn_check, gl_test; 0 survivors after
-   review; merge to master as the last RTL change, tag (keyer-s5, or
-   keyer-s6 after 3a), then `rtl-freeze` (D-100 4c, 4e). QA updates red
-   team 5's expectation to 0.14 (it passes with that one line changed).
-4. **Die art** only if the image is in the project folder by 12-23.
-5. **Freeze 12-27**, then the full campaign, then the repo move.
+1. **H3 mutation review:** kill the 63 survivors of 51012965098 with
+   tests (no `src/` change) or prove them equivalent
+   (`tools/mutate.py prove-equivalents`, rows in
+   `tools/mutate_equivalents.md`); rerun the 63 and the 20 without a
+   result on GitHub with `--only`. 0 survivors after review.
+2. **H3 evidence:** magic and pdn_check on gds 51012864700 (add it to
+   `scripts/pdn_check_runs.json`), gl_test; QA's gate on the commit.
+3. **Freeze:** merge h3 into master, tag `keyer-s5` and `rtl-freeze`,
+   write the frozen commit in Status; then the full mutation campaign
+   (name `src/keyer_s0_core.v` explicitly).
+4. **Tools and spec only (D-101 4):** keytiming T1 and T2 with QA's
+   reproducers; run it over `fw/`; S10's sentence in SEMANTICS.
+5. **README** for the new repo (D-101 5), on the frozen tree.
+6. **Repo move** dry run to the four gates; stop and give Ahan the
+   steps; only on a day he is home (D-101 6).
 
 ## Standing instructions (resume from here; DECISIONS has the full text)
 
