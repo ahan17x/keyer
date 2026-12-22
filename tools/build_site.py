@@ -42,9 +42,28 @@ def git(*a):
     return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
 
 
+_FETCHED = []
+
+
+def fetch_all():
+    """Once per process: every branch of origin with its history, for a
+    clone that lacks a commit the page reads (CI's shallow checkout; a
+    short hash quoted in NUMBERS.md cannot be fetched by itself)."""
+    if _FETCHED:
+        return
+    _FETCHED.append(1)
+    shallow = git("rev-parse", "--is-shallow-repository") == "true"
+    subprocess.run(["git", "fetch", "-q"] + (["--unshallow"] if shallow else []) +
+                   ["origin", "+refs/heads/*:refs/remotes/origin/*"],
+                   cwd=ROOT, capture_output=True, timeout=600)
+
+
 def git_show(rev, rel):
     """A file's text at a commit, unstripped (so line numbers hold)."""
     r = subprocess.run(["git", "show", "%s:%s" % (rev, rel)], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode and not _FETCHED:
+        fetch_all()
+        r = subprocess.run(["git", "show", "%s:%s" % (rev, rel)], cwd=ROOT, capture_output=True, text=True)
     if r.returncode:
         raise SystemExit("build_site.py: cannot read %s at %s (git fetch origin qa?): %s"
                          % (rel, rev, r.stderr.strip()))

@@ -4,8 +4,9 @@ the numbers it shows equal their sources, read again here independently:
 docs/faults.md, docs/outside_cores.md, docs/PROTOCOLS.md on this branch, and
 docs/QA.md and docs/NUMBERS.md on branch qa at build_site.QA_COMMIT.
 
-The qa commit is read with `git show`; a clone without it (CI's shallow
-checkout) skips these tests: `git fetch origin qa` to run them.
+The qa commit is read with `git show`. A clone without it (CI's shallow
+checkout) fetches that one commit from origin first; only if that fails
+are the tests skipped.
 
 SPDX-License-Identifier: Apache-2.0
 """
@@ -31,9 +32,17 @@ BASE = "https://example.invalid/blob/HEAD/"
 QA_BASE = "https://example.invalid/blob/QA/"
 QA = ks.QA_COMMIT
 
-pytestmark = pytest.mark.skipif(
-    subprocess.run(["git", "cat-file", "-e", QA + "^{commit}"], cwd=ROOT, capture_output=True).returncode != 0,
-    reason="qa commit %s not in this clone (git fetch origin qa)" % QA[:7])
+def _have_qa():
+    def have():
+        return subprocess.run(["git", "cat-file", "-e", QA + "^{commit}"], cwd=ROOT,
+                              capture_output=True).returncode == 0
+    if not have():
+        ks.fetch_all()
+    return have()
+
+
+pytestmark = pytest.mark.skipif(not _have_qa(),
+                                reason="qa commit %s not in this clone and not fetched" % QA[:7])
 
 
 @functools.lru_cache(maxsize=None)
