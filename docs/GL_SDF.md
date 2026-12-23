@@ -121,4 +121,20 @@ without delays.
 
 ## 8. Result
 
-Not yet run.
+**The push.** GitHub's activity record for `fw`: 0cfc668, the commit that
+adds sections 1 to 7, pushed 2026-12-23 05:59:17 UTC, 3 h 0 min 43 s
+before the round's start (09:00:00 UTC).
+
+**The round.** Round 35071012, fetched 2026-12-23 09:00:30 UTC with plain
+curl from `api.drand.sh` and `drand.cloudflare.com`. The two answers are
+identical, and SHA-256 of the signature equals the randomness:
+
+- signature `8743e73f53a3317ca932377a8a973136fae1084ee4ab0c99de4f6a29b815b402810e140ac75436a668e25502c8a19bc4`
+- randomness **R = `d566d3c11c3015a0cea7c1ce2a0aa70b22836ecd1f2137918e78fffa2a396e44`**
+
+**The draw** (section 3, `tools/gl_catalogue.py` `sdf_draw(R)`), in key
+order: am230x, max72xx, ook, ds243x, nes_gamepad, ad5626, wiegand, spdif,
+swim, x2444m, miller, sda2506. All twelve passed the plain gate-level run
+(`docs/GATELEVEL.md`).
+
+The 36 cases: not yet run (the harness of section 4 is being finished).

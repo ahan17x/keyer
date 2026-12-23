@@ -115,3 +115,27 @@ def test_sdf_draw_is_the_registered_rule():
     for c in gc.SDF_CORNERS:
         assert c in doc
 
+
+
+def test_gatelevel_page_lists_every_judge_once():
+    """docs/GATELEVEL.md: one row per judge of the pool, each a pass, and
+    the count line agrees (the run's own result, gl_catalogue 51260621552)."""
+    with open(os.path.join(ROOT, "docs", "GATELEVEL.md")) as f:
+        doc = f.read()
+    rows = re.findall(r"^\| ([a-z0-9_]+) \| (pass|fail) \|", doc, re.M)
+    assert sorted(j for j, _ in rows) == sorted(gc.judges())
+    assert all(r == "pass" for _, r in rows)
+    assert "**%d run, %d passed, 0 failed**" % (len(rows), len(rows)) in doc
+
+
+def test_sdf_draw_recorded_is_the_rule_applied_to_the_round():
+    """docs/GL_SDF.md section 8: the randomness is SHA-256 of the
+    signature, and the twelve names are sdf_draw(R) in order."""
+    import hashlib
+    with open(os.path.join(ROOT, "docs", "GL_SDF.md")) as f:
+        doc = f.read()
+    sig = re.search(r"signature `([0-9a-f]{96})`", doc).group(1)
+    R = re.search(r"R = `([0-9a-f]{64})`", doc).group(1)
+    assert hashlib.sha256(bytes.fromhex(sig)).hexdigest() == R
+    drawn = re.search(r"in key\norder: ([a-z0-9_, \n]+)\. All", doc).group(1)
+    assert [x.strip() for x in drawn.replace("\n", " ").split(",")] == gc.sdf_draw(R)

@@ -37,7 +37,7 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-23 (morning)
+Updated:  2026-12-23 (10:00 UTC)
           (F-012 of 12-20, F-013 of 12-21, F-014 to F-018 of 12-22, F-019 of 12-23 in FACTORY_LOG: two agents at a
           time; tier 3 dropped; batched pushes, [skip ci] between; no new protocols; published pages
           describe Keyer on its own terms, with no comparison to other entries, F-017)
@@ -58,13 +58,13 @@ Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/
           cloud, sharded; after the repo move: the public round (docs/PUBLIC_ROUND.md).
           Serializer mode 3 rewrites (F-013 4) done, all pass on hand-in 1, RTL too: spiflash_m3
           15 MHz (bit-banged 1 MHz), sdcard_spi_m3 15 MHz data (250 kHz), nrf24l01_m3 7.5 MHz (250 kHz).
-Running:  check, test, protocols, faults, sigrok, docs, playground and gl_catalogue on 954f9e9;
-          protocols 51247394990 (the catalogue on the frozen RTL); two agents (the SDF harness;
-          the bench with real peers); concurrency nightly RTL, cron 06:17 UTC.
+Running:  two agents (the SDF harness; the bench with real peers), resumed after the usage
+          limit; concurrency nightly RTL, cron 06:17 UTC.
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
 Now:      F-019 (Ahan 12-23), in order: 1. the gate-level catalogue on the frozen netlist
-          (gl_catalogue 51260621552, 16 shards, queued) and the SDF subset (docs/GL_SDF.md,
-          pre-registered 05:59 UTC for drand round 35071012 at 09:00 UTC; harness: agent);
+          done: 109 of 109 (docs/GATELEVEL.md; the RTL catalogue on the frozen tree 109 of
+          109); the SDF subset (docs/GL_SDF.md: drawn from round 35071012, 12 judges x 3
+          corners, harness: agent, not yet run);
           2. the bench 12-25/26 with real peers: USB keyboard into the Mac, the OLED, the
           stick and the buzzer judged by sigrok, 10BASE-T answered (no); USB=1 bitstream
           built (fpga/tangprimer25k/build.sh); BENCH 8.0b, 8.11 to 8.13: agent;
