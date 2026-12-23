@@ -17,9 +17,9 @@ Campaign: rtl-freeze, 3,111 mutants, all read. Clean: s0_core, ser+pins,
           :48 (1), top:97 xbar rst_n (1), top:72 (3 do not compile).
           Rerun 51324891520: ser-dfd965b3, ser-8872db12 (shard timeouts),
           capture-9daf9b76 (proof did not run)
-D-104:    (1) netlist = RTL: PROVED locally (15,312 points, all flops
-          paired, 5 planted bugs caught; D-105); lec 51326949360 on GitHub.
-          (2) gate level + SDF (glcov) building. Survivors: branch mutrev
+D-104:    (1) netlist = RTL PROVED locally (D-105); lec 51326949360. (2)
+          109/111 tests on the netlist, SDF 13 tests x 3 corners pass
+          locally (D-106); gl_full 51327918358, check 51327908964 on master
 QA:       please re-count the README's [re-count] rows (branch readme) on
           rtl-freeze into NUMBERS.md. QA bugs all FIXED (H1-H3, S1-S10,
           T1 T2); gate PASS, farm 868.8 M cycles 0 divergences (e0184d6)
