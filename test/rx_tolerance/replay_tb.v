@@ -1,6 +1,6 @@
 /*
- * Receive-tolerance harness (docs/RX_TOLERANCE.md). From the design review,
- * docs/REVIEW.md part 3b on branch `review`
+ * Receive-tolerance harness (docs/RX_TOLERANCE.md). From an independent design
+ * review of the frozen chip, 2026-12-23
  * (review/p3/b_clock_recovery/tb/replay_tb.v, commit db6833f), unchanged
  * below this paragraph.
  *

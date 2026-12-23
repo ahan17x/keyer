@@ -6,7 +6,7 @@
 # and, when Icarus is installed, the replay benches tools/test_rx_tolerance.py
 # uses to check the Verilator results against Icarus.
 # Adapted from the design review's review/p3/b_clock_recovery/build.sh
-# (branch `review`, docs/REVIEW.md part 3b), which read the files from tag
+# (an independent design review of the frozen chip, 2026-12-23), which read the files from tag
 # keyer-s5; src/ equals that tag for these four files.
 # Usage: sh test/rx_tolerance/build.sh OUT   (OUT is created; nothing is
 # written inside the repository)

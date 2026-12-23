@@ -173,7 +173,12 @@ flag, when firmware starts the transmitter.
   goes to the program memory left free by the firmware, one word a byte:
   up to 454 bytes next to the 58-word echo program, so a full-size
   1518-byte frame does not fit. At 60 MHz a link pulse is 67 ns, short of
-  the nominal 100 ns (`fw/eth_10bt_tx.s`).
+  the nominal 100 ns (`fw/eth_10bt_tx.s`). The receiver re-times on every
+  mid-bit edge, so it takes a transmitter clock +20 % / -25 % off and needs
+  no accurate clock of its own, but it takes edges only up to 16.5 ns off
+  from one to the next, which may fall short of 802.3's receiver figure
+  (`docs/RX_TOLERANCE.md`). The NRZI receiver takes a low-speed USB
+  transmitter +6.8 % / -6.9 % off (USB 2.0 allows a device 1.5 %).
 - Tile 0 only, mode 3 is an SPI master (15.8): SCK on `uio[2k]`, MOSI on
   `uio[2k+1]`, MISO on `ui[3 + k]`, any SPI mode, either bit order; one
   byte goes out and one comes in per 16 ticks, and SCK is clk / (2 T) for

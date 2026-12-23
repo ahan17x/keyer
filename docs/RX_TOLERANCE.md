@@ -8,9 +8,9 @@ how far its edges can move, before a frame is lost, measured on the chip's
 own RTL as it is frozen, and sets each figure next to what the standard
 asks.
 
-The measurement and its harness come from the design review
-(`docs/REVIEW.md` part 3b, on branch `review`). They are in this repository
-as a test, so that every figure below is reproduced on every change to
+The measurement and its harness come from an independent design review of
+the frozen chip (2026-12-23), made in a separate session. They are in this
+repository as a test, so that every figure below is reproduced on every change to
 `src/`:
 
 ```sh
@@ -44,8 +44,8 @@ only those two points for each row, with the review's frame counts and
 seed (20261223). Run on 2026-12-23 (macOS, Verilator 5.052, Icarus 13): 98 rows (66 on tile 0,
 and the 32 USB rows again on tiles 1 and 2), every one with the review's
 boundary, and at every first-failing point the same number of failed
-frames as the review's tables for tile 0 (`results/frozen_*.tsv` on
-branch `review`). The harness here is the review's, not a near copy.
+frames as the review's tables for tile 0. The harness here is the
+review's, not a near copy.
 
 To run one point by hand:
 
@@ -97,8 +97,8 @@ Two edges each moved 8.5 ns the opposite way are 17 ns off.
   127 ns apart where 100 ns is nominal, 27 ns either way. On that reading
   **the receiver does not meet it**: it loses frames once two edges are 17
   ns off. The limit is the 3 samples per half bit at 60 MHz, not missing
-  clock recovery; the review found no small change that closes it
-  (`docs/REVIEW.md` 3b, step 2, on branch `review`).
+  clock recovery; the review sized a filtered-phase receiver and found it
+  does not close this either (and the chip is frozen).
 
 ## Low-speed USB receive (tiles 0, 1 and 2)
 

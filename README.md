@@ -166,6 +166,12 @@ what it prints.
   the RTL against the model for 9.17 billion cycles with 0 divergences
   and ran a red team against the contract; how each of its findings was
   resolved is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+- **Receive tolerance.** In simulation of the frozen RTL, the low-speed
+  USB receiver keeps every packet with the transmitter's clock up to
+  +6.8 % / -6.9 % off, where USB 2.0 asks a low-speed device to transmit
+  within 1.5 %, and the 10BASE-T receiver with it +20 % / -25 % off
+  ([docs/RX_TOLERANCE.md](docs/RX_TOLERANCE.md); the `rx_tolerance`
+  workflow reproduces every figure).
 
 ## Limitations
 
@@ -207,6 +213,11 @@ What has not been done, plainly:
   checked at Standard mode's 100 kHz: it runs faster in its tests, but no
   test checks Fast mode's (400 kHz) timing figures; each program's rate is
   in [docs/info.md](docs/info.md), "Firmware in `fw/`".
+- **10BASE-T receive jitter.** The receiver takes edges up to 16.5 ns
+  off from one to the next. IEEE 802.3's receiver figure (13.5 ns; the
+  standard could not be fetched, so it is unverified) is met if it applies
+  to the time between two edges and not if it applies to each edge, as one
+  test suite reads it ([docs/RX_TOLERANCE.md](docs/RX_TOLERANCE.md)).
 - **CAN.** The CAN node runs at 250 kbit/s and has no error counters,
   bus-off, remote or overload frames, and no resynchronisation inside a
   frame.

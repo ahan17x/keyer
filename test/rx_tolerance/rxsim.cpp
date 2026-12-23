@@ -1,7 +1,7 @@
 // Receive-tolerance harness for the serializer engine (docs/RX_TOLERANCE.md).
 //
-// Source: written by the design review, docs/REVIEW.md part 3b on branch
-// `review` (review/p3/b_clock_recovery/tb/rxsim.cpp, commit db6833f). Brought
+// Source: written by an independent design review of the frozen chip,
+// 2026-12-23 (review/p3/b_clock_recovery/tb/rxsim.cpp, commit db6833f). Brought
 // into test/rx_tolerance/ unchanged except for two things, both so that the
 // same seed gives the same frames with any C++ library and CPU:
 //   - the uniform and Gaussian draws are written out here (canon(), Gauss)

@@ -1,7 +1,7 @@
 """Clock offset and jitter tolerance of the serializer's receivers, on the
 chip's own RTL (src/, frozen): every boundary the design review measured.
 
-Source: the design review, docs/REVIEW.md part 3b on branch `review`
+Source: an independent design review of the frozen chip, 2026-12-23
 (harness review/p3/b_clock_recovery/, tables results/frozen_*.tsv, seed
 20261223). The harness is in test/rx_tolerance/ (rxsim.cpp: a transmitter
 with its own bit clock, a random start phase per frame and displaced edges,

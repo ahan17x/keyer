@@ -964,8 +964,8 @@ assumption in a test would be carried into the recording.
 How far the transmitter's bit rate and edges can be off before the
 receivers lose a frame, on the RTL in `src/` (`docs/RX_TOLERANCE.md` has
 the figures, the standards' figures they are set against, and a command
-for each). The harness (`test/rx_tolerance/`) is the design review's
-(`docs/REVIEW.md` part 3b on branch `review`): a Verilator bench that
+for each). The harness (`test/rx_tolerance/`) is the one an independent design review of the
+frozen chip wrote (2026-12-23): a Verilator bench that
 samples a continuous-time line once a chip cycle into the real input
 synchroniser and serializer. `tools/test_rx_tolerance.py` checks, for each
 boundary the review measured, that no frame fails at the last value and at
