@@ -21,6 +21,22 @@ FREQ=${FREQ:-50}
 NCORES=${NCORES:-2}   # tiles (the top's parameter, D-062); NCORES=3 for the three-core bench (D-069)
 mkdir -p build
 
+# USB=1: the USB keyboard run (docs/BENCH.md 8.12). The same design with the
+# FPGA's weak pull-ups off on J4-9 and J4-10 (uio4 = D+, uio5 = D-): a
+# low-speed device idles with D- high through an external 1.5 kohm and D+
+# low (docs/FACTS.md U14), and a pull-up on D+ would hold it up. The
+# constraint file is generated from tangprimer25k.cst, so the pins stay
+# defined in one place; the bitstream is build/keyer_usb.fs.
+CST=tangprimer25k.cst
+OUT=keyer
+if [ "${USB:-0}" = 1 ]; then
+  sed -E '/^IO_PORT "j4\[(4|5)\]"/s/PULL_MODE=UP/PULL_MODE=NONE/' tangprimer25k.cst > build/tangprimer25k_usb.cst
+  [ "$(grep -c '^IO_PORT "j4\[[45]\]".*PULL_MODE=NONE' build/tangprimer25k_usb.cst)" = 2 ] ||
+    { echo "USB=1: the pull-ups of j4[4] and j4[5] were not found in tangprimer25k.cst"; exit 1; }
+  CST=build/tangprimer25k_usb.cst
+  OUT=keyer_usb
+fi
+
 # The design sources are the ASIC's, unchanged; KEYER_IMEM_FLOPS selects the
 # behavioural program memory, which maps to block RAM. The four 16-entry
 # FIFOs are put in block RAM too (ram_style, set here: Yosys would choose
@@ -37,12 +53,12 @@ yosys -q -l build/synth.log -p "
   tee -o build/stat.txt stat"
 
 nextpnr-himbaechel --json build/keyer.json --write build/keyer_pnr.json \
-  --device GW5A-LV25MG121NES --vopt cst=tangprimer25k.cst --vopt sspi_as_gpio \
+  --device GW5A-LV25MG121NES --vopt cst="$CST" --vopt sspi_as_gpio \
   --freq "$FREQ" --seed "${SEED:-1}" --report build/report.json -l build/pnr.log -q
 
 # J6 pins 7 and 9 (H8, G7) are also the slave-SPI configuration pins; as in
 # Apicula's own Primer 25K recipe, they and the CPU pins are released as GPIO
-gowin_pack --sspi_as_gpio --cpu_as_gpio -d GW5A-25A -o build/keyer.fs build/keyer_pnr.json
+gowin_pack --sspi_as_gpio --cpu_as_gpio -d GW5A-25A -o "build/$OUT.fs" build/keyer_pnr.json
 
 python3 - "$FREQ" <<'PY'
 import json, re, sys
@@ -60,4 +76,4 @@ for k in sorted(u):
 for clk, f in r["fmax"].items():
     print("Timing:    %s: %.1f MHz achieved, %.1f MHz required (nextpnr)" % (clk, f["achieved"], f["constraint"]))
 PY
-echo "Bitstream: fpga/tangprimer25k/build/keyer.fs"
+echo "Bitstream: fpga/tangprimer25k/build/$OUT.fs"
