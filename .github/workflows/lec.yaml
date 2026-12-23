@@ -111,7 +111,7 @@ jobs:
       - name: Equivalence check
         run: |
           set +e
-          LEC_RTL_ROOT=rtl bash formal/lec/run.sh lec_out/netlist.v 2>&1 | tee lec_out/lec.txt
+          LEC_WORK=$PWD/lec_work LEC_RTL_ROOT=rtl bash formal/lec/run.sh lec_out/netlist.v 2>&1 | tee lec_out/lec.txt
           rc=${PIPESTATUS[0]}
           want=$(python3 -I formal/lec/plant.py --expect "${{ matrix.case }}")
           echo "case ${{ matrix.case }}: exit $rc, expected $want"

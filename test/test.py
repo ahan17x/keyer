@@ -11,13 +11,12 @@ import os
 import random
 
 import cocotb
-from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, ReadOnly, RisingEdge
 
 import keyerasm
 import protomodels as pm
 import sigrok_dump
-from keyer_tb import (Lockstep, Pads, SpiMaster, reset, R_CTRL, R_ID, R_IMEM_ADDR,
+from keyer_tb import (PADS_ONLY, Lockstep, Pads, clock, SpiMaster, reset, R_CTRL, R_ID, R_IMEM_ADDR,
                      R_IMEM_DATA, R_INBOX0, R_LEVELS, R_OUTBOX0, R_PINMODE, R_PINS,
                      R_STAT, R_PINOUT, R_PC0, R_PC1, R_IRQEN, R_CR_CTRL, R_CAP_CFG,
                      R_CAP_BUF, R_REP_CFG, R_REP_BUF, R_CR_COUNT)
@@ -94,7 +93,7 @@ class EdgeLog:
 
 
 async def start(dut, period_ns=20):
-    cocotb.start_soon(Clock(dut.clk, period_ns, unit="ns").start())
+    clock(dut, period_ns)
     pads = Pads(dut)
     await reset(dut, pads)
     # every test starts inside SEMANTICS 17; turned on only after the reset,
@@ -385,10 +384,12 @@ async def lockstep_firmware(dut, words, cycles, models=(), run_mask=0b01, pc1=0,
         await ls.run(500)
     await ls.run(cycles)
     assert ls.retired > 0
+    if PADS_ONLY:
+        await ls.audit(half)                # the end state, at the pads
     return ls, spi
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_alu_and_branches(dut):
     words, _ = asm("""
         ldw  r0, 0x1234
@@ -439,7 +440,7 @@ async def test_lockstep_alu_and_branches(dut):
     assert ls.retired >= 45 and not ls.m.threads[0].running
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_pins_timer_delay(dut):
     words, syms = asm("""
         ldi  r1, 7
@@ -504,7 +505,7 @@ async def test_lockstep_pins_timer_delay(dut):
     assert all(t.halted for t in ls.m.threads), [t.pc for t in ls.m.threads]
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_uart_loopback(dut):
     P = 40
     words, syms = fw("uart.s", {"BAUD_DIV": P})
@@ -526,7 +527,7 @@ async def test_lockstep_uart_loopback(dut):
                 meant=dict(tx=data, **sigrok_dump.host_spi(spi)))
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_spi_master(dut):
     words, _ = fw("spi_master.s", {"SPI_HALF": 12})
     frames = [[0x9F], [0x03, 0x00, 0x10, 0xAA]]
@@ -544,7 +545,7 @@ async def test_lockstep_spi_master(dut):
                 meant={"mosi": sum(frames, []), "miso": [0xEF, 0x40, 0x18, 0x11, 0x22]})
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_i2c_master(dut):
     Q = 30
     words, _ = fw("i2c_master.s", {"I2C_Q": Q})
@@ -572,7 +573,7 @@ async def test_lockstep_i2c_master(dut):
                                "Sr", "AR 50", "ACK", "DR 5C", "NACK", "P"]})
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_i2c_timeout(dut):
     """Stuck SCL: the slave never releases the clock after its ACK. The WRITE
     and the following STOP must each end with status 0xFF and the thread must
@@ -589,7 +590,7 @@ async def test_lockstep_i2c_timeout(dut):
     assert int(dut.uio_oe.value) & 0x0C == 0
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_capture_replay_demo(dut):
     """fw/capture_demo.s on thread 1 captures thread 0's I2C transaction
     (trigger: START condition), then replays it on the same pins. The slave
@@ -635,7 +636,7 @@ async def test_lockstep_capture_replay_demo(dut):
     assert all(((e & 0xF) & ~0xC) == 0 for e in entries)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_replay_host_waveform_and_loopback_capture(dut):
     """Both threads stopped: the host writes a waveform and replays it on
     uo2/uo3 (group 4); uo2 is wired to ui3 externally and a capture on group 2
@@ -689,7 +690,7 @@ async def test_lockstep_replay_host_waveform_and_loopback_capture(dut):
     assert got == exp_rec, (got, exp_rec)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_random_programs(dut):
     """Constrained-random instruction streams, both threads, random pin wiggling."""
     import keyer_isa as I

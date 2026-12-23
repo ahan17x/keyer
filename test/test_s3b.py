@@ -94,7 +94,7 @@ def _setup(dut, base=BUF, length=96, rep_len=0):
     return f
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_s3b_random_group7_lockstep(dut):
     """Random stage-3b programs, frames on pin 11 + k, 8000 cycles per seed.
     Seeds 1 to 4 run thread 0 alone: the memory port is free only in a
@@ -147,7 +147,7 @@ class FrameIn:
         m.ext_ui = (m.ext_ui & ~8) | (v << 3)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_s3b_fw_eth_10bt_echo(dut):
     """fw/eth_10bt_echo.s: a 64-byte frame on pin 11 with jitter is captured,
     checked and sent back on uio0/uio1, the RTL equal to the model throughout."""
@@ -187,7 +187,7 @@ G7_ENTRIES = [0x0A5, 0x15A, 0x033, 0x1F0]     # {7'b0, m, byte}: marks on entrie
 G7_BASE = 0x80
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_s3b_group7_apply_held_by_sertx_and_sercfg(dut):
     """SEMANTICS 15.9 (c): a group-7 head is applied iff tx_full(c) = 0, no
     SERCFG or SERTX-family instruction completes in c and the data does not

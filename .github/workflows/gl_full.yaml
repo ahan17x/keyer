@@ -1,0 +1,305 @@
+# The whole cocotb suite on a finished gds run's netlist, and a subset of
+# it in timing simulation with that layout's delays at three corners
+# (D-104 item 2). Our own workflow, not from the template. Started by hand
+# only: it takes a few runner-hours.
+#
+# Zero delay (`gl` jobs): `GATES=yes make`, as the template's gl_test job,
+# split into shards by test/gl_shards.py (every decorated test of the
+# Makefile's modules, weighed by its RTL cycles). At gate level the tests
+# run on the pads only (keyer_tb.PadLockstep: the chip model checks all 24
+# output pads every cycle; nothing inside the netlist is read).
+#
+# Timing (`delays`, then `timing` jobs): the layout's SDF of each corner
+# (GDS_logs, runs/wokwi/final/sdf; FACTS V5) is written into the netlist
+# by test/sdf_delays.py as delayed assignments (Icarus's $sdf_annotate is
+# too slow for this flat netlist, FACTS V3) and simulated with the test
+# clock at 60 MHz (16.666 ns) and the DUT clocked a fraction of a period
+# later (tb.v GL_TIMING). fast: each SDF triple's min, the smallest arc
+# per output (hold side); typ: typ, the largest arc; slow: max, the
+# largest arc. No timing check runs (Icarus 13 has none, FACTS V1): a late
+# or early path shows as a pad mismatch. The subset covers tile 0 (512
+# words) and tiles 1 and 2 (256 words, keyer_s0), the crossbar, the
+# serializer, capture and replay, and the host interface (docs/
+# VERIFICATION.md section 7b lists what each test covers).
+#
+# Estimate (D-104 2): the RTL suite is 3.3 M cycles. On a developer Mac
+# the pads-only lockstep ran about 1,400 cycles/s on the zero-delay
+# netlist (test_xbar2, test_h3, test_mut_tiles and test_keyer_n: 2,378 s)
+# and 60 to 90 cycles/s on a delay netlist (slow corner: tile0 646 s,
+# ser_xbar 1,113 s, tiles 303 s, n3 2,304 s); the freeze's gl_test ran
+# about a third as fast on a runner. So about 2 runner-hours zero delay
+# (12 shards of 10 to 30 min) and, per corner, timing jobs of 15 min to
+# 2 h (n3 the longest). timeout-minutes leave about 3x that, inside the
+# 6 h job limit (FACTS G1).
+name: gl_full
+
+on:
+  workflow_dispatch:
+    inputs:
+      gds_run:
+        description: "gds run id whose netlist and SDF are tested"
+        required: true
+      shards:
+        description: "Shards of the zero-delay suite"
+        default: "12"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: plan
+        run: |
+          python3 test/gl_shards.py --list | wc -l
+          echo "matrix=$(python3 test/gl_shards.py --shards ${{ github.event.inputs.shards }})" >> $GITHUB_OUTPUT
+
+  delays:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download the gds run's netlist
+        uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          run-id: ${{ github.event.inputs.gds_run }}
+          github-token: ${{ github.token }}
+
+      - name: Download the gds run's logs (the SDF files)
+        uses: actions/download-artifact@v8
+        with:
+          name: GDS_logs
+          run-id: ${{ github.event.inputs.gds_run }}
+          github-token: ${{ github.token }}
+          path: gds_logs
+
+      - name: Set up environment variables
+        working-directory: tt_submission
+        run: |
+          cat << __EOF >> $GITHUB_ENV
+          PDK=$(jq -r '.PDK' pdk.json)
+          PDK_ROOT=/home/runner/pdk
+          PDK_VERSION=$(jq -r '.PDK_VERSION' pdk.json)
+          __EOF
+
+      - name: Install ${{ env.PDK }} PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+
+      - name: Write the delay netlists
+        run: |
+          final=gds_logs/runs/wokwi/final
+          nl=$final/nl/tt_um_ahan17x_keyer.nl.v
+          # the SDF belongs to this netlist: it must be the one tt_submission holds
+          cmp $nl tt_submission/tt_um_ahan17x_keyer.v
+          cells="$PDK_ROOT/$PDK/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_stdcell.v"
+          for m in macro/*/RM_IHPSG13_1P_*_c2_bm_bist.v; do cells="$cells $m"; done
+          mkdir -p gl_timing
+          for c in fast:nom_fast_1p32V_m40C:min:min typ:nom_typ_1p20V_25C:typ:max slow:nom_slow_1p08V_125C:max:max; do
+            IFS=: read name corner pick merge <<< "$c"
+            echo "== $name ($corner, --pick $pick --merge $merge)" | tee -a gl_timing/paths.txt
+            python3 test/sdf_delays.py $nl $final/sdf/$corner/tt_um_ahan17x_keyer__$corner.sdf \
+              gl_timing/$name.v --pick $pick --merge $merge --cells $cells | tee -a gl_timing/paths.txt
+          done
+          cat gl_timing/paths.txt >> $GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gl_timing_netlists
+          path: gl_timing/
+
+  gl:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download the gds run's netlist
+        uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          run-id: ${{ github.event.inputs.gds_run }}
+          github-token: ${{ github.token }}
+
+      - name: Set up environment variables
+        working-directory: tt_submission
+        run: |
+          cat << __EOF >> $GITHUB_ENV
+          PDK=$(jq -r '.PDK' pdk.json)
+          PDK_ROOT=/home/runner/pdk
+          PDK_VERSION=$(jq -r '.PDK_VERSION' pdk.json)
+          __EOF
+
+      - name: Install ${{ env.PDK }} PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - run: pip install -r test/requirements.txt
+
+      - name: Install iverilog
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+
+      - name: Run shard ${{ matrix.shard }} (${{ matrix.kcycles }} k RTL cycles)
+        env:
+          MODULES: ${{ matrix.modules }}
+          FILTER: ${{ matrix.filter }}
+        run: |
+          echo "netlist from gds run ${{ github.event.inputs.gds_run }}, testbench at $GITHUB_SHA"
+          cp tt_submission/*.v test/gate_level_netlist.v
+          cd test
+          GATES=yes make COCOTB_TEST_MODULES="$MODULES" COCOTB_TEST_FILTER="\"$FILTER\"" \
+            COCOTB_RESULTS_FILE=$PWD/gl_${{ matrix.shard }}.xml
+          python3 gl_report.py gl_${{ matrix.shard }}.xml
+
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gl_results_${{ matrix.shard }}
+          path: test/gl_${{ matrix.shard }}.xml
+
+  timing:
+    needs: delays
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        corner: [fast, typ, slow]
+        group:
+          # tile 0 (512 words): both threads, UART pins, the SRAM through the
+          # host and the fetch, the program counter wrap; capture and replay
+          - name: tile0
+            modules: test,test_s1,test_mut_core
+            filter: '^(test\.test_lockstep_uart_loopback|test_s1\.test_s1_id_version|test_s1\.test_s1_wrap_511_to_0|test\.test_lockstep_replay_host_waveform_and_loopback_capture|test_mut_core\.test_lockstep_capture_groups_and_idle_entries)\Z'
+          # the serializer (Manchester out, NRZI in) and the crossbar
+          - name: ser_xbar
+            modules: test_ser,test_xbar2
+            filter: '^(test_ser\.test_lockstep_ser_manchester_tx|test_ser\.test_lockstep_ser_nrzi_rx|test_xbar2\.test_x2_pass_latency_two_every_pin_every_source|test_xbar2\.test_x2_random_lockstep)\Z'
+          # tiles 1 and 2 (256 words, keyer_s0) with tile 0: one program on
+          # all three at once (ALU, flags, branches, timer; INB, INW and the
+          # pin levels), and the host's PC write racing START on tile 1
+          - name: tiles
+            modules: test_mut_tiles,test_h3
+            filter: '^(test_mut_tiles\.test_every_tile_alu_flags_branches_status|test_mut_tiles\.test_every_tile_inb_inw_levels|test_h3\.test_h3_tile1_256_pc_write_in_start_cycle)\Z'
+          # the three tiles at once on the shared pins: CAN between tiles 0
+          # and 2 with UART on tile 1 (145 k cycles: 38 min at slow on a
+          # developer Mac, about 2 h on a runner)
+          - name: n3
+            modules: test_keyer_n
+            filter: '^(test_keyer_n\.test_n3_can_tiles_0_2_uart_tile_1)\Z'
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download the gds run's pdk.json
+        uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          run-id: ${{ github.event.inputs.gds_run }}
+          github-token: ${{ github.token }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: gl_timing_netlists
+          path: gl_timing
+
+      - name: Set up environment variables
+        working-directory: tt_submission
+        run: |
+          cat << __EOF >> $GITHUB_ENV
+          PDK=$(jq -r '.PDK' pdk.json)
+          PDK_ROOT=/home/runner/pdk
+          PDK_VERSION=$(jq -r '.PDK_VERSION' pdk.json)
+          __EOF
+
+      - name: Install ${{ env.PDK }} PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - run: pip install -r test/requirements.txt
+
+      - name: Install iverilog
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+
+      - name: Run ${{ matrix.group.name }} at ${{ matrix.corner }}
+        env:
+          MODULES: ${{ matrix.group.modules }}
+          FILTER: ${{ matrix.group.filter }}
+        run: |
+          cd test
+          out=timing_${{ matrix.corner }}_${{ matrix.group.name }}.xml
+          GATES=yes make GL_TIMING=${{ matrix.corner }} GL_NETLIST=$GITHUB_WORKSPACE/gl_timing/${{ matrix.corner }}.v \
+            COCOTB_TEST_MODULES="$MODULES" COCOTB_TEST_FILTER="\"$FILTER\"" COCOTB_RESULTS_FILE=$PWD/$out
+          python3 gl_report.py $out
+
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: timing_results_${{ matrix.corner }}_${{ matrix.group.name }}
+          path: test/timing_*.xml
+
+  report:
+    needs: [gl, timing]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "*_results_*"
+          path: results
+          merge-multiple: true
+      - name: Counts
+        run: |
+          status=0
+          {
+            echo "## Zero delay, gds run ${{ github.event.inputs.gds_run }}"
+            echo '```'
+            # --expect-all: every test test/gl_shards.py finds has exactly one result
+            python3 test/gl_report.py --expect-all results/gl_*.xml || echo "FAILED" > failed
+            echo '```'
+            for c in fast typ slow; do
+              echo "## Timing, $c corner, 60 MHz"
+              echo '```'
+              python3 test/gl_report.py results/timing_${c}_*.xml || echo "FAILED" > failed
+              echo '```'
+            done
+          } > summary.md
+          cat summary.md | tee -a $GITHUB_STEP_SUMMARY
+          [ ! -e failed ]
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gl_full_results
+          path: results/

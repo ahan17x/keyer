@@ -41,7 +41,7 @@ def target(**kw):
     return SwdTargetModel(swclk=19, swdio=0, dpidr=DPIDR, setup=HALF - 5, hold=8, min_high=HALF, min_low=HALF, **kw)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_swd_connect_dpidr_write_read(dut):
     """Connect from the dormant state, read DPIDR, write CTRL/STAT, read it back."""
     tg = target()
@@ -59,7 +59,7 @@ async def test_lockstep_swd_connect_dpidr_write_read(dut):
         "R DP 0", "OK", "%08X" % DPIDR, "W DP 4", "OK", "%08X" % value, "R DP 4", "OK", "%08X" % value]})
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_swd_wait_parity_error_and_silence(dut):
     """A WAIT response (no data phase), a read whose parity bit is wrong
     (reported), a request with bad parity (no answer: 7), and after IDLE a

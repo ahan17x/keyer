@@ -402,7 +402,7 @@ async def _lockstep_host(dut, body):
     return ls, spi
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_replay_fetches_against_host_and_thread_start(dut):
     """SEMANTICS 2.1, 10.5, 14.1, in lockstep with the model: a replay of
     255 entries one cycle apart fetches in every free cycle. (1) The host

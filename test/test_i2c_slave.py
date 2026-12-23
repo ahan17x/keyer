@@ -75,7 +75,7 @@ async def bus(dut, data, script, budget, marks=()):
     return master, sda, spi, syms
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_i2c_slave(dut):
     """Pointer write, repeated START, read across the wrap, current-address
     read, another device's address, data bytes handed to the host, a STOP in
@@ -118,7 +118,7 @@ async def test_lockstep_i2c_slave(dut):
         "i2c_after_header5": ["S", "AR 50", "ACK", "DR A7", "NACK", "P"]})
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_i2c_slave_timeouts(dut):
     """A master that dies with SCL low during the slave's ACK, and one that
     dies with SCL high while the slave sends a 0: both times the slave lets
