@@ -3053,3 +3053,30 @@ Rejected (by Ahan): any hardware change after the freeze.
 - **When it runs:** after every successful `gds` (workflow `lec`, from
   master), and by hand (`gds_run` input) on the run that is submitted, as
   part of the pre-submission checks.
+
+## D-106 2026-12-23 Claude, under D-104 2 and D-071: how the suite runs on the netlist, and the timing simulation
+
+- **Pads-only lockstep at gate level.** The netlist has no RTL names, so a
+  lockstep test there compares all 24 output pads with the pin-level chip
+  model every cycle, and at the end of each firmware test reads CTRL,
+  STAT, both PCs, LEVELS and PINOUT over SPI under the same comparison
+  (`test/keyer_tb.py` `PadLockstep`; `make KEYER_PADS_ONLY=1` runs it on
+  RTL). This sees less than RTL lockstep: registers, flags and FIFO
+  contents never brought to a pad are not compared. RTL runs keep the
+  internal comparison, so nothing is checked less than before. 109 of
+  111 tests run on the netlist; `test_x2_loop_every_j_and_q` (reads tile
+  inputs no pad shows) and `test_n8_miso_in_the_cycle_that_acts_on_csn_high`
+  (an eight-tile build) cannot. Rejected: probing netlist nets by name
+  (hardening renames and merges them; D-105's pairing is the place for
+  that).
+- **Timing simulation.** Icarus's `$sdf_annotate` cannot read this
+  netlist's SDF (FACTS V3), so `test/sdf_delays.py` writes the layout's
+  SDF cell and wire delays into the netlist as delays, per corner (fast
+  min, typical typ, slow max). Icarus runs no timing checks, so a late
+  path shows as a wrong pad value. The clock reaching the flops is a
+  delayed copy of the test clock, the delay chosen per corner to give
+  input and output pad paths equal margin; the simulation cannot apply
+  the constraints' 3.333 ns pad budgets on both sides at once. Thirteen
+  tests per corner cover tile 0, tiles 1-2, the crossbar, the serializer
+  and capture/replay. Rejected: a commercial simulator (none available);
+  the whole suite with delays (days of runner time).
