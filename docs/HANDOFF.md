@@ -9,44 +9,43 @@ what to do next.
 ```
 Freeze:   FROZEN 2026-12-23: keyer-s5 = rtl-freeze = ff7279b (src 11695fed
           = gds 51012864700's). No hardware changes (D-104, D-108)
-master:   2e6e047. On 4969f4d test, poison, protocols, sigrok, docs green;
-          check 51370147161 running. BUGS 189 (program memory left by an
-          earlier test) fixed; the poison workflow guards it
-Campaign: 3,111 mutants: 0 survived after review (3 invalid, D-107);
-          rerun 51324891520 (ser-dfd965b3, ser-8872db12, capture-9daf9b76)
+master:   bc21cf6 (frontpage merged 8770408). On 8770408 green: test,
+          poison, protocols, sigrok, docs, faults, dayone, latency,
+          playground, rx_tolerance (first run); check running
+Campaign: 3,111 default + s0 core: 2,997 killed, 59 proved equivalent,
+          52 on a reason, 3 invalid, 0 survived (rerun 51324891520 and
+          ser-dfd965b3 proved locally, 2,624 s). tile/front/xbar (367,
+          run before on equal files) rerun on rtl-freeze: 51423160652
 D-104:    (1) lec 51331690151 PASS (2) gl_full 51370192306: 109/109 pass,
-          2 not run (D-106), SDF 13 of 13 at each corner (3) frontpage
-          1988bc6: all filled but mutation; not yet on master (4) repo move
-          tooling on local branch repomove b5d2dde
-D-108:    review's 41 findings checked: fixed on frontpage, or listed for
-          the firmware session below; receive tolerance is a test (109
-          cases, workflow rx_tolerance) with FACTS U25, U26; 802.3 could
-          not be fetched (E1, E15 unverified); on one reading the 10BASE-T
-          receiver misses 802.3's jitter figure (README Limitations)
+          2 not run, SDF 13 of 13 at each corner (3) on master: all
+          filled but mutation (4) dry run on bc21cf6: gates a, d, b
+          (history) PASS; repomove 7c43ad7, local
+D-108:    done on master: findings fixed or listed below; receive
+          tolerance test (FACTS U25, U26; 802.3 unfetchable, E1/E15
+          unverified; 10BASE-T jitter limit in README Limitations)
 QA:       open bugs none; farm 9.17e9 on frozen src, 0 div (qa a3bea97)
 Firmware: "For the firmware session (D-108)" below: quickstart at 60 MHz
 ```
 
 ## Resume here (2026-12-23, session 13; D-101, D-104, D-108)
 
-Working branches: **`frontpage`** (pushed; the front page, ahead of
-master) and **`master`** (frozen `src/`). Read runs with `gh run view <id>`
+Working branch: **`master`** (frozen `src/`; frontpage merged). Read runs with `gh run view <id>`
 one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 
-1. **Mutation rerun 51324891520:** read it with `tools/mutate.py report
-   --expected ... --only`; then fill `[pending: mutation]` on frontpage
-   (README twice, EVIDENCE, SUBMISSION) and VERIFICATION layer 8, and
-   evidence_runs.tsv on repomove (the campaign's four runs and the rerun,
-   and gl_full 51370192306).
-2. **Merge frontpage into master** (no `[skip ci]`: the first
-   `rx_tolerance` run on GitHub, Ubuntu's Verilator 5.020, comes with it);
-   read every workflow it starts.
-3. **Repo move** (D-101 6, branch `repomove`, local): final dry run on
-   master (`--keyer-s4 d0284f3 --rtl-freeze ff7279b`), rewrite_refs, gates
-   a, b's history checks and d; update the runbook (tidy now corrects
-   info.yaml's description, D-108 1). Stop there and give Ahan the steps;
-   only on a day he is home. Never create, rename or change visibility of
-   repos.
+1. **Mutation on tile/front/xbar, run 51423160652** (rtl-freeze): read it
+   with `tools/mutate.py report`. With the 3,111 (the `mutation-merged`
+   artifacts of 51237659057, 51237673114, 51237686716, 51237699989 and
+   rerun 51324891520, later rows winning by id, plus `ser-dfd965b3`
+   equivalent from the local run) write `docs/mutation_full.jsonl`; fill `[pending: mutation]`
+   (README twice, EVIDENCE, SUBMISSION) and VERIFICATION layer 8 and
+   section 8 (52 equivalents rest on a reason, not a proof: say so), and
+   add the rerun and this run to evidence_runs.tsv on repomove.
+2. Read master's check on 8770408 (and every run the fill starts).
+3. **Repo move** (D-101 6, branch `repomove`, local, 7c43ad7): the dry
+   run passed on bc21cf6 (runbook "Dry run, 2026-12-23 (second)"); run it
+   once more on the commit with the mutation fill, then stop and give Ahan
+   the steps; only on a day he is home. Never create, rename or change
+   visibility of repos.
 4. **Firmware session:** the items below.
 
 ### For the firmware session (D-108; the review's findings in its files)
