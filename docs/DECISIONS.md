@@ -3002,3 +3002,35 @@ has passed.
   scratch patches; with these rules there are ten changed runs over 379.
 
 Rejected: QA's next-label bound (above).
+
+## D-104 2026-12-23 Ahan: evidence and presentation on the frozen chip
+
+The chip stays frozen at `keyer-s5`; no hardware changes. In this order,
+once the full mutation campaign is read:
+
+1. **Netlist equals RTL.** A formal equivalence check proves the hardened
+   gate-level netlist of the freeze's layout run (51012864700) equivalent
+   to the frozen RTL, the SRAM macros as black boxes and every flop
+   paired. A few bugs planted in the netlist show that the check catches
+   them. A workflow reruns it after any gds.
+2. **Gate-level coverage.** Today 35 of 102 cocotb tests run on the
+   netlist. The whole suite runs on it, and the tests that cannot are
+   named with the reason. Timing simulation with the layout's SDF at the
+   three corners runs for a subset covering each tile, the crossbar, the
+   serializer and capture. The counts are reported.
+3. **One front page,** as part of the repo-move tidy. One branch holds
+   everything a judge needs: the README, the docs, and the quickstart,
+   site and playground from `fw`. The README states the headline numbers
+   at the top; no placeholders except Ahan's two marked sections; every
+   `[re-count]` replaced with QA's recounted value. The contradictions are
+   fixed: documents saying no board has run the design while BENCH.md
+   records runs; the README's "No CRC hardware" against the serializer's
+   CRC-5/16/32; isa.md's "draft, not yet frozen" heading. Internal ids
+   (D-, F-, BUGS numbers, stage names) stay out of the README, info.md and
+   the pages a judge reads first. A new page, `docs/EVIDENCE.md`, lists
+   each claim, its number, and the command or workflow that checks it.
+4. **Then the repo move** as already approved (D-101 6).
+
+Heavy runs on GitHub; small pushed steps; HANDOFF's status current.
+
+Rejected (by Ahan): any hardware change after the freeze.
