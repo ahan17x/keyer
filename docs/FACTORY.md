@@ -37,8 +37,8 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-23 (10:00 UTC)
-          (F-012 of 12-20, F-013 of 12-21, F-014 to F-018 of 12-22, F-019 of 12-23 in FACTORY_LOG: two agents at a
+Updated:  2026-12-23 (20:00 UTC)
+          (F-012 of 12-20, F-013 of 12-21, F-014 to F-018 of 12-22, F-019 and F-020 of 12-23 in FACTORY_LOG: two agents at a
           time; tier 3 dropped; batched pushes, [skip ci] between; no new protocols; published pages
           describe Keyer on its own terms, with no comparison to other entries, F-017)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
@@ -58,13 +58,16 @@ Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/
           cloud, sharded; after the repo move: the public round (docs/PUBLIC_ROUND.md).
           Serializer mode 3 rewrites (F-013 4) done, all pass on hand-in 1, RTL too: spiflash_m3
           15 MHz (bit-banged 1 MHz), sdcard_spi_m3 15 MHz data (250 kHz), nrf24l01_m3 7.5 MHz (250 kHz).
-Running:  two agents (the SDF harness; the bench with real peers), resumed after the usage
-          limit; concurrency nightly RTL, cron 06:17 UTC.
+Running:  gl_sdf on GitHub (the checks, then the 36 drawn cases); concurrency nightly RTL,
+          cron 06:17 UTC. No agents.
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
 Now:      F-019 (Ahan 12-23), in order: 1. the gate-level catalogue on the frozen netlist
           done: 109 of 109 (docs/GATELEVEL.md; the RTL catalogue on the frozen tree 109 of
           109); the SDF subset (docs/GL_SDF.md: drawn from round 35071012, 12 judges x 3
-          corners, harness: agent, not yet run);
+          corners): harness committed; the registered 10 ns control passed (FB-036, the SRAM's
+          delay is not simulated), replaced by the measured 7.5 ns (F-020), plus a check with
+          the SRAM's delay added (16.667 ns passes, 10 ns fails); the 36 cases running on
+          GitHub; report them in GL_SDF.md 8 by judge and corner;
           2. the bench 12-25/26 with real peers: USB keyboard into the Mac, the OLED, the
           stick and the buzzer judged by sigrok, 10BASE-T answered (no); USB=1 bitstream
           built (fpga/tangprimer25k/build.sh); BENCH 8.0b, 8.11 to 8.13: agent;
@@ -80,8 +83,8 @@ Earlier:  F-015 order (Ahan 12-22). Done: a. bench rehearsal (tools/test_bench_r
           e. freeze and repo move items. Standing: after each new tag on master, merge into fw and
           rerun the catalogue on the RTL in the cloud. Ahan's MIDI file (BENCH 8.7) and "I'm at the
           bench" (8.1 W0 on, results in 8.9) whenever they come. Commits batched; [skip ci] between.
-Master:   rtl-freeze = keyer-s5 = ff7279b (frozen 12-23, D-101 3), master at 2fed34b, merged
-          into fw (a551a3c). Do not move master (F-012 1).
+Master:   rtl-freeze = keyer-s5 = ff7279b (frozen 12-23, D-101 3), merged into fw (a551a3c);
+          master at 82ec210 (docs and front page, no new tag since keyer-s5). Do not move master (F-012 1).
 Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002), SPI_MODE3.md (F-013); pins from the bench set (F-007)
 Targets:  first five 12-19 (met in sim + RTL); pool attempted 12-30 (met); 70 own
@@ -101,7 +104,7 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   branch `fw`. Another session owns the hardware: never touch `src/`,
   `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
   read other entrants' code.
-- **Your files.** Decisions `F-NNN` (next F-020), bugs `FB-NNN` (next
+- **Your files.** Decisions `F-NNN` (next F-021), bugs `FB-NNN` (next
   FB-038) and the dated worklog go in `docs/FACTORY_LOG.md`. External
   facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
   CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,

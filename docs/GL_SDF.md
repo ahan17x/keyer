@@ -137,4 +137,71 @@ order: am230x, max72xx, ook, ds243x, nes_gamepad, ad5626, wiegand, spdif,
 swim, x2444m, miller, sda2506. All twelve passed the plain gate-level run
 (`docs/GATELEVEL.md`).
 
-The 36 cases: not yet run (the harness of section 4 is being finished).
+**What the timing simulation leaves out: the SRAM's delay.** The timing
+simulation does not include the SRAM's clock-to-output delay. The three
+program-memory SRAMs are simulated with their vendored behavioural model,
+whose output changes at the clock edge with no delay; Icarus aborts on
+the SDF's SRAM entries, so the harness removes them
+(docs/GL_SDF_HARNESS.md section 4). That delay is 6.39 ns (the 512 x 16
+of tile 0) and 5.12 ns (the 256 x 16 of tiles 1 and 2) at the slow corner,
+3.82 and 3.05 ns typical, 2.35 and 1.88 ns fast: the largest `IOPATH
+A_CLK A_DOUT` of each macro in the run's own SDF, which static timing
+analysis computed from the macro's .lib at that corner (the 512 x 16's
+slow .lib table spans 6.14 to 6.56 ns). Static timing analysis covers it. The run's
+slow-corner setup report (`58-openroad-stapostpnr/nom_slow_1p08V_125C/max.rpt`)
+includes it: all 1000 paths listed start at an SRAM (458 at tile 0's, 301
+at tile 2's, 241 at tile 1's), and the worst, from tile 0's SRAM, has its
+data arrival at 15.404 ns, including 6.657 ns through the SRAM (the .lib
+value with the analysis's 5% late derating), against a required time of
+17.483 ns: slack +2.079 ns (section 1). A pass here shows the standard
+cells' and wires' delays; the SRAM's is shown by the timing analysis, not
+by this simulation.
+
+**The registered negative control passed (FB-036).** Section 4's control,
+ir_rc5 at the slow corner with a 10 ns clock, passed: 14,622 cycles
+compared at the pads, the sigrok check and the readback as at 16.667 ns.
+It was meant to fail. The 10 ns was chosen below the 14.588 ns critical
+path of the timing analysis, but that path, like every one of the 1000
+listed, starts at an SRAM, and without the SRAM's delay those paths are
+about 6.3 ns shorter. The choice of 10 ns was an error in this
+pre-registration (FB-036); sections 1 to 7 are unchanged.
+
+**The replacement control (F-020): a period measured to fail.** Ahan
+decided to use a period at which the same case is measured to fail. ir_rc5
+at the slow corner, one simulator process from reset at each period, on
+2026-12-23 on this Mac (`test/test_gl_sdf.py` `test_sdf_sweep`):
+
+| Period | Result |
+|---|---|
+| 10.0 ns | passed (the registered control) |
+| 9.5 ns | passed |
+| 9.0 ns | passed |
+| 8.5 ns | passed |
+| 8.0 ns | passed |
+| 7.5 ns | failed: cycle 5483, uo5 (pin 21) model 0, design 1 |
+| 7.0 ns | failed: cycle 5483, uo5 (pin 21) model 0, design 1 |
+
+The replacement control: **7.5 ns**, the longest period measured to fail.
+The workflow runs it at the slow corner and requires the comparison to
+fail before any drawn case runs (`tools/gl_sdf.py` `CONTROL_CLK_PS`). The
+drawn cases still run at 16.667 ns, without the SRAM's delay, as section 4
+says.
+
+**The SRAM's delay added: the 10 ns control rerun.** As a separate check
+(F-020), a build of the harness with the SRAM's clock-to-output delay
+added (`test/Makefile` `SDF_SRAM=1`: a copy of the SRAM model whose output
+follows the clock edge by the delays above, 6.387 and 5.123 ns at the slow
+corner, taken from the same SDF by `tools/gl_sdf.py sram-model`) ran
+ir_rc5 at the slow corner on 2026-12-23 on this Mac:
+
+| Period | Result |
+|---|---|
+| 16.667 ns | passed, 14,622 cycles |
+| 10.0 ns | failed: cycle 4849, uo5 (pin 21) model 1, design 0 |
+
+With the SRAM's delay in, the registered 10 ns control fails, as section 4
+expected. The workflow repeats this check on GitHub and requires the same
+two outcomes. This build is only for that check; the 36 cases do not use
+it.
+
+The 36 cases: not yet run.

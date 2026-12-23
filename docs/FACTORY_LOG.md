@@ -508,6 +508,18 @@ Heavy runs on GitHub, [skip ci] between pushes, the status block
 current. Item 3 was done on 2026-12-22 and 23 before this message
 (worklog); this order supersedes F-015 3 on run priority.
 
+### F-020 2026-12-23 Ahan: the SDF negative control (FB-036)
+
+From Ahan's message of 2026-12-23, answering FB-036. Record that the
+pre-registered 10 ns control passed and why (the SRAM's access time is
+not simulated), then use a failing period found by measurement as the
+replacement control. Say plainly in the docs that the timing simulation
+does not include the SRAM's delay and that static timing analysis covers
+it. If it is cheap, add the SRAM's clock-to-output delay from its .lib at
+each corner and rerun the 10 ns control. Rejected: running the 36 cases
+with no control. The record goes in docs/GL_SDF.md section 8; sections 1
+to 7 stay as pushed.
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
@@ -1148,9 +1160,18 @@ current. Item 3 was done on 2026-12-22 and 23 before this message
   those paths are about 9.1 ns, under 10 ns.
 - **Found by:** the SDF harness agent, running the control before any
   drawn case.
-- **Fix:** not made. Sections 1 to 7 are frozen; the choice is Ahan's.
-  The workflow refuses to run a drawn case until the control fails.
-  The delays-present check passed at all three corners.
+- **Fix (F-020):** the control is now a period measured to fail, 7.5 ns
+  (the slow-corner sweep passed down to 8.0 ns and failed at 7.5 and 7.0
+  ns), recorded in GL_SDF.md section 8 with the reason; sections 1 to 7
+  unchanged. GL_SDF.md section 8 and GL_SDF_HARNESS.md now say plainly
+  that the timing simulation does not include the SRAM's delay and that
+  static timing analysis covers it. A second check adds the SRAM's
+  clock-to-output delay from the SDF (test/Makefile SDF_SRAM=1): with
+  it, the case passes at 16.667 ns and fails at 10 ns. The workflow runs
+  both checks before any drawn case.
+- **Correction:** the 1000 paths start at all three SRAMs (458 at tile
+  0's, 301 at tile 2's, 241 at tile 1's), not all at tile 0's as written
+  above.
 
 ### FB-037 2026-12-23 test/Makefile: with GNU make 3.81, cocotb builds with the system Python unless .venv/bin is on PATH
 
@@ -1447,3 +1468,4 @@ current. Item 3 was done on 2026-12-22 and 23 before this message
 - 2026-12-23 (morning): F-019. The batch pushed at 954f9e9 with [gl-catalogue]: the gate-level catalogue (16 shards on gds 51012864700's netlist) and one full set of runs, queued behind the hardware session's mutation runs. docs/GL_SDF.md pre-registers the SDF subset: pool the 109 judges with an rtl_case(), the 12 with the smallest SHA-256("keyer-gl-sdf|R|id") for drand quicknet round 35071012 (09:00 UTC), each at the fast, typical and slow SDF of the same gds run (from its GDS_logs artifact, `final/sdf/`), clock 16.667 ns, prediction 36 of 36 (positive setup and hold slack at all three corners, docs/AREA.md); pushed 05:59:17 UTC (GitHub's activity record), 3 h before the round. The harness (agent) is built before the round's value is used. Bench (F-019 2): the USB keyboard runs fw/usb_hid_keyboard.s unchanged at 50 MHz (D+ uio4 = J4-9, D- uio5 = J4-10); the bench bitstream has the FPGA's weak pull-ups on all of J4, which would hold D+ up, so `USB=1` in build.sh builds the same design with those two off (checked in the placed design; 64.6 MHz at 50 required). 10BASE-T to a real network card is not possible by the 26th: Keyer runs at the Dock's 50 MHz, where 10BASE-T cannot be sent (2.5 cycles a half-bit), and a 40 or 60 MHz bitstream has never been built; receive also needs a comparator, and the Mac has no Ethernet port. The BENCH sections, tools and rehearsal: agent. FB-035 (latency.yaml missed by the [skip ci] batch). Its fix's commit message quoted the literal skip tag, so that push started nothing.
 - 2026-12-23 (09:50 UTC): **The gate-level catalogue on the frozen netlist: 109 of 109 judges passed** (gl_catalogue 51260621552, 16 shards, both negative controls caught, the RTL pads job passed); docs/GATELEVEL.md lists them by protocol. **The catalogue on the frozen RTL: 109 of 109** (protocols 51247394990). Every run of the batch push 954f9e9 is green (check, test, docs, protocols, faults, sigrok, playground, gl_catalogue). The SDF draw: round 35071012 from both relays, identical, R = SHA-256 of the signature; drawn am230x, max72xx, ook, ds243x, nes_gamepad, ad5626, wiegand, spdif, swim, x2444m, miller, sda2506 (GL_SDF.md 8). Both agents (the SDF harness; the bench with real peers) stopped at the usage limit with their work uncommitted in the worktree; they are resumed, and nothing of theirs is kept until it is checked.
 - 2026-12-23: F-019 2 (agent, resumed after the usage limit; checked here): BENCH 8.0b, 8.11 to 8.13 and their runners, committed. Rehearsed on the model: 8.11 and 8.12 each pass end to end with a Mac stand-in (tools/protomodels_usb_mac.py: the usb_hid_keyboard judge's host plus SET_REPORT and an ioreg imitation); 18 judge tests, each judge also shown recordings it must refuse. The brief had two flaws the agent fixed: a buffer armed before a key push only ever holds a NAKed poll, so each capture try holds a Left Shift report in the inbox; and waiting for Enter after the click into TextEdit would type it there, so Enter comes first, then 5 s to click. Rechecked here: 68 passed, 17 skipped; one word changed (F-017). Open for Ahan: which hub and breakout (pins or sockets), the Mac's input source, J4-4 free. Unverified and marked: the ioreg property names, SET_REPORT on Caps Lock, the Keyboard Setup Assistant, the Mac's poll interval.
+- 2026-12-23 (evening): F-020 (Ahan, answering FB-036). The SDF harness (agent, checked here) committed at 11fc494: `make GATES=yes SDF=<corner>` annotates one corner's SDF without the SRAM entries Icarus aborts on, applies inputs 3.334 ns after the edge (the run's SDC input delay) and compares pads from copies taken at the next edge; plain builds unchanged. Delays present at all three corners (uo0 1036-1116 / 1490-1610 / 2280-2470 ps). The registered 10 ns control passed because the simulation has no SRAM delay; a slow-corner sweep (one process, annotated once) passed at 9.5 to 8.0 ns and failed at 7.5 and 7.0 ns (cycle 5483, uo5), so the control is now 7.5 ns, recorded in GL_SDF.md 8 with sections 1 to 7 unchanged. GL_SDF.md 8 and GL_SDF_HARNESS.md say plainly that the timing simulation does not include the SRAM's delay and that STA covers it (slow max.rpt: all 1000 paths start at an SRAM, 6.657 ns through it with the 5% derate, slack +2.079 ns). Cheap, so done: `SDF_SRAM=1` adds the SRAM's clock-to-output delay from the same SDF (slow 6.387 / 5.123 ns, the .lib evaluated by STA without derate); with it ir_rc5 passes at 16.667 ns and fails at 10 ns (cycle 4849, uo5). The workflow runs both checks before the drawn cases. FB-036 corrected: the 1000 paths start at all three SRAMs, not only tile 0's. Verified: test_gl_sdf + test_gl_catalogue 24 passed; the sweep and SRAM runs on this Mac (load 3 to 6, annotation 915 s). Pushed with [gl-sdf] and [latency].
