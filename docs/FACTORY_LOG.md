@@ -1043,6 +1043,25 @@ From Ahan's message of 2026-12-22. No hardware change.
   checks the byte, the bit and the width, and that it takes exactly two
   model runs.
 
+### FB-032 2026-12-23 proto_judge: a judge's check passed unseen when sigrok was required but missing
+
+- **Symptom:** none seen in a run. 107 judges begin their check with
+  `if not pj.sigrok_ready(): return`. With KEYER_REQUIRE_SIGROK set and
+  sigrok-cli or the pinned decoders missing, every such check returned
+  at once and the test passed. That covers the cocotb catalogue
+  (test/test_catalogue.py, the protocols workflow's rtl job) and any
+  pytest run that calls a check directly. The `need_sigrok` marker made
+  the decorated tests fail, as REQUIRE means, but not the checks.
+- **Root cause:** REQUIRE was applied in the skip marker and in
+  `decoder_source`, not in `sigrok_ready()`, which the checks call.
+- **Found by:** the gate-level catalogue agent (F-012 6), reading why
+  its own module had to assert sigrok up front.
+- **Fix and cover:** `sigrok_ready()` raises SigrokError when REQUIRE is
+  set and sigrok is missing. `tools/test_proto_judge.py`
+  `test_required_sigrok_missing_fails_instead_of_passing`. CI installs
+  sigrok and fetches the decoders, and the fetch fails loudly, so no
+  recorded pass is in doubt.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory

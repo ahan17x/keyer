@@ -91,3 +91,15 @@ def test_decode_keeps_texts_with_newlines():
     quoted = raw.replace("INT: 1", 'INT: "1"')
     ev = proto_judge.trace_lines(quoted)
     assert [e["name"] for e in ev] == ['STATUS\nINT: "1"'] * 2
+
+
+def test_required_sigrok_missing_fails_instead_of_passing(monkeypatch, tmp_path):
+    """FB-032: a judge's check returns early when sigrok_ready() is False;
+    with KEYER_REQUIRE_SIGROK set, missing decoders must fail the run."""
+    import pytest
+    monkeypatch.setattr(proto_judge, "DECODERS", str(tmp_path / "none"))
+    monkeypatch.setattr(proto_judge, "REQUIRE", True)
+    with pytest.raises(proto_judge.SigrokError):
+        proto_judge.sigrok_ready()
+    monkeypatch.setattr(proto_judge, "REQUIRE", False)
+    assert proto_judge.sigrok_ready() is False
