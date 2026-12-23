@@ -1,0 +1,136 @@
+# Formal equivalence of a gds run's hardened netlist with the RTL it was
+# built from (D-104 1; formal/lec/README.md). Our own workflow, not from the
+# template. It reads the run's tt_submission artifact (the netlist and
+# pdk.json, as gl_rerun.yaml does) and changes nothing in the run.
+#
+# After every successful gds run, and by hand for any run id. Job `lec`
+# proves the netlist equivalent to src/ at the commit in the artifact's
+# commit_id.json (formal/lec/run.sh), in one matrix job per case: case
+# `netlist` is the run's own netlist, which must pass; every other case is
+# a planted bug of formal/lec/plant.py made from that netlist, which must
+# fail (and the control mutant `commute` must pass). The cases run in parallel;
+# each takes about 15 minutes with native Yosys (more under yowasp-yosys,
+# the WebAssembly build installed here), inside the 240-minute limit.
+name: lec
+
+on:
+  workflow_run:
+    workflows: [gds]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      gds_run:
+        description: "gds run id whose tt_submission netlist is checked"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  setup:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.ids.outputs.run }}
+      cases: ${{ steps.ids.outputs.cases }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ids
+        run: |
+          run='${{ github.event.inputs.gds_run || github.event.workflow_run.id }}'
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "cases=$(python3 -I formal/lec/plant.py --ids)" >> "$GITHUB_OUTPUT"
+          echo "gds run $run"
+
+  lec:
+    needs: setup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        # "netlist" is the run's own netlist; every other case is a planted
+        # bug (formal/lec/plant.py --ids), checked the same way
+        case: ${{ fromJSON(needs.setup.outputs.cases) }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ needs.setup.outputs.run }}
+    steps:
+      # this check from the commit that started the workflow
+      - uses: actions/checkout@v4
+
+      - name: Download the gds run's netlist
+        uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          run-id: ${{ needs.setup.outputs.run }}
+          github-token: ${{ github.token }}
+
+      - name: The netlist's commit
+        id: rtl
+        run: |
+          sha=$(jq -r .commit tt_submission/commit_id.json)
+          run_sha=$(gh api repos/${{ github.repository }}/actions/runs/$RUN -q .head_sha)
+          echo "netlist from gds run $RUN: commit_id.json $sha, run head $run_sha"
+          test "$sha" = "$run_sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          cat tt_submission/pdk.json
+
+      # the RTL the netlist was hardened from, beside this checkout
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.rtl.outputs.sha }}
+          path: rtl
+
+      - name: Tools
+        run: |
+          pip install -q 'yowasp-yosys==0.71.0.0.post1285'
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ./iverilog_13.0-1_amd64.deb time
+          yowasp-yosys -V
+          iverilog -V 2>&1 | sed -n 1p
+
+      - name: Netlist under check
+        run: |
+          mkdir -p lec_out
+          if [ "${{ matrix.case }}" = netlist ]; then
+            cp tt_submission/tt_um_ahan17x_keyer.v lec_out/netlist.v
+          else
+            python3 -I formal/lec/plant.py tt_submission/tt_um_ahan17x_keyer.v lec_out/mutants | tee lec_out/plant.txt
+            cp lec_out/mutants/${{ matrix.case }}.v lec_out/netlist.v
+            diff tt_submission/tt_um_ahan17x_keyer.v lec_out/netlist.v || true
+          fi
+          cp tt_submission/pdk.json lec_out/
+
+      - name: Equivalence check
+        run: |
+          set +e
+          LEC_RTL_ROOT=rtl bash formal/lec/run.sh lec_out/netlist.v 2>&1 | tee lec_out/lec.txt
+          rc=${PIPESTATUS[0]}
+          want=$(python3 -I formal/lec/plant.py --expect "${{ matrix.case }}")
+          echo "case ${{ matrix.case }}: exit $rc, expected $want"
+          case "$want:$rc" in
+            pass:0|fail:1) echo "as expected" ;;
+            *) echo "NOT as expected"; exit 1 ;;
+          esac
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### lec, gds run $RUN (${{ steps.rtl.outputs.sha }}), case ${{ matrix.case }}"
+            grep -E "^plant|^${{ matrix.case }}:" lec_out/plant.txt 2>/dev/null || true
+            if [ -f lec_out/lec.txt ]; then echo '```'; grep -v '^  ' lec_out/lec.txt | tail -40; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lec_${{ needs.setup.outputs.run }}_${{ matrix.case }}
+          path: lec_out/*.txt
