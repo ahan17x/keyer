@@ -62,7 +62,8 @@ Running:  protocols 51247394990 (the catalogue on the frozen RTL); two agents (F
           gate-level runner); concurrency nightly RTL from 2026-12-23, cron 06:17 UTC.
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
 Now:      F-018 (Ahan 12-22): 1. docs/LATENCY.md done (measured on the RTL, test/test_latency.py,
-          latency.yaml); 2. the MIDI version of the bench flip (agent, BENCH 8 and VIDEO.md).
+          latency.yaml); 2. the MIDI version done on the model (bench_faults.py --midi,
+          BENCH 8.5, VIDEO.md shot 5; on the board at the bench).
           Standing first: rtl-freeze (keyer-s5) merged 12-23; catalogue on its RTL dispatched
           (protocols 51247394990); F-016 4 done (387 runs: 385 pass, 2 cannot, 0 pending; the
           JMPR reasons kept by test_jmpr_waivers); the gate-level catalogue (F-012 6) being built
@@ -100,7 +101,7 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
   read other entrants' code.
 - **Your files.** Decisions `F-NNN` (next F-019), bugs `FB-NNN` (next
-  FB-033) and the dated worklog go in `docs/FACTORY_LOG.md`. External
+  FB-035) and the dated worklog go in `docs/FACTORY_LOG.md`. External
   facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
   CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,
   `docs/catalogue.md`, `docs/heldout.md`'s rows, BENCH.md's catalogue

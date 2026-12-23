@@ -1062,6 +1062,28 @@ From Ahan's message of 2026-12-22. No hardware change.
   sigrok and fetches the decoders, and the fetch fails loudly, so no
   recorded pass is in doubt.
 
+### FB-033 2026-12-23 bench_faults.py --midi (draft): run B timed from the LED frame, 2 cycles off
+
+- **Symptom:** the first trial raised "first start bit at plan cycle
+  200015, the plan's at 200013".
+- **Root cause:** the flip's reference was taken from the LED frame's
+  edge instead of from the MIDI line's first edge.
+- **Found by:** the start-bit check in the draft's first run. Never
+  committed.
+- **Fix and cover:** `midi_first_edge` simulates song.s's first edge.
+  The start-bit check in `midi_model` and test_bench_faults' MIDI tests
+  (a flip one slot off is refused) cover it.
+
+### FB-034 2026-12-23 bench_faults.py --midi (draft): the prediction cache's hash overwrote the note's key
+
+- **Symptom:** the first MIDI rehearsal run failed with a TypeError.
+- **Root cause:** the cache hash was saved under the field `key`, the
+  name already used for the note's key number.
+- **Found by:** the rehearsal (test_bench_rehearsal) on its first run.
+  Never committed.
+- **Fix and cover:** the field is `cache_key`. The rehearsal's
+  `test_8_5_midi_version` runs the cached path.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -1341,3 +1363,5 @@ From Ahan's message of 2026-12-22. No hardware change.
   - **F-016 4 done:** --check-timing over every fw/ program (129, at the source clock, 50 and 60 MHz): 387 runs, 385 pass, 2 cannot by design (10BASE-T at 50 MHz), 0 pending. The four JMPR faults D-103 left to this session carry `; timing:` reasons. tools/test_jmpr_waivers.py records every target the programs' own tests take on the model and checks each is in the reason's set: all 64 table entries, 18 descriptor targets, all 4 handlers, all 7 packet starts. Assembled words unchanged; re-judged: 697 passed, 2 skipped.
   - **F-018 1 done:** docs/LATENCY.md. test/test_latency.py on the RTL (NCORES=3): 4 x 10,000 runs, random input phase, every run at the SEMANTICS cycle to the picosecond, 158 s. Pass-through 2 cycles (1.0001 to 1.9999 clocks, 16.7 to 33.3 ns at 60 MHz), the same with the flip on; the WTR/SET answer 5 or 6 cycles on either thread (4.0001 to 5.9999 clocks, 66.7 to 100 ns). tools/test_latency.py (7) keeps the page equal to docs/latency_results.json; new workflow latency.yaml reruns the RTL and compares.
   - Agents running: F-018 2 (the MIDI version of the bench flip) and F-012 6 (the gate-level catalogue runner and its sharded workflow, on gds 51012864700's netlist).
+- 2026-12-23: F-018 2 (agent), the MIDI version of the bench flip. `bench_faults.py --midi`: tile 0 plays the melody with song.s at `-D MIDI=21` (uo5, so no wire moves); the crossbar passes ui7 to uio0 with tile 1's XOR and to uio2 unchanged; tile 1 inverts bit 0 of the first Note-On's key for one 32 us bit cell; tile 2 captures both copies. On the model, one key changes by one and nothing else does, on the pads, in the capture (equal to the model's entry for entry), in sigrok and in song.py's decoder. A flip one slot off is refused. `--delay N` measures uo5 to uio2 and uio0 with the AD3 at 100 MS/s (the rate and the DIO skew are unverified, not in FACTS); the prediction is 2 clocks, 40 ns at 50 MHz. The buzzer plays the plan's top line, not the MIDI line, so the change is shown in the decoded MIDI and is not heard; hearing it would need a MIDI receiver in firmware (not written, F-016). Tile 1's delay reaches 0.306 s at 50 MHz, so this run's plan uses a 0.05 s lead-in. BENCH 8.5 has a new paragraph (predictions before any board run), VIDEO.md a new shot 5 (the LED shot 4 stays first in the edit). Verified: test_bench_faults, test_bench_rehearsal, test_song 50 passed, 15 skipped; full rehearsal 18 passed in 19 min 38 s. FB-033, FB-034. My brief said song.s's MIDI pin is uo4; it is uo3 (uo4 is the buzzer). The agent corrected it.
+- 2026-12-23: F-012 6 (agent), the gate-level catalogue runner: test/test_catalogue_pads.py and gl_catalogue.yaml (committed bc95aa5), checked at RTL; FB-032 found on the way. For the hardware session: gl_rerun.yaml unpacks tt_submission over the checkout, so `src/`, `docs/` and `info.yaml` are the gds run's copies and only `test/` and `tools/` are this commit's (the agent's reading, not changed here).
