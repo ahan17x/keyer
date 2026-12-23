@@ -1,0 +1,61 @@
+== keyer_core, sketch AB, 200 trials per kind and mode, seed 1
+part 1: 4658 trials finished (1366 waited at least one slot, 3292 did not), 142 never due (timer off); 0 errors
+part 2: fastest timer-paced forms (cycles; the clock is 60 MHz in the chip)
+  clock, unrolled, WAITD 1 ; SET ; WAITD 1 ; CLR: timer period 4 cycles, 8..8 cycles between edges (240 words)
+  clock, unrolled, SETW ; CLRW: timer period 2 cycles, 4..4 cycles between edges (240 words)
+  clock, loop, WAITD 1 ; SET ; WAITD 1 ; CLR ; DJNZ: timer period 5 cycles, 10..10 cycles between edges (6 words)
+  clock, loop, SETW ; CLRW ; DJNZ: timer period 3 cycles, 6..6 cycles between edges (4 words)
+  adf435x bit loop today (8 words): timer period 8 cycles, 16..16 cycles between edges (9 words)
+  adf435x bit loop with SETW / CLRW (6 words): timer period 6 cycles, 12..12 cycles between edges (7 words)
+  data bit, unrolled, SHL ; WAITD 1 ; WRC: timer period 6 cycles, 6..6 cycles between edges (240 words)
+  data bit, loop, SHL ; WAITD 1 ; WRC ; DJNZ: timer period 8 cycles, 8..8 cycles between edges (5 words)
+  data bit, unrolled, SHL ; WRCW: timer period 4 cycles, 4..4 cycles between edges (240 words)
+  data bit, loop, SHL ; WRCW ; DJNZ: timer period 6 cycles, 6..6 cycles between edges (4 words)
+  data bit, unrolled, SHLOW: timer period 2 cycles, 2..2 cycles between edges (250 words)
+  data bit, loop, SHLOW ; DJNZ: timer period 4 cycles, 4..4 cycles between edges (3 words)
+PASS
+review/p3/e_top2/tb/tb_top2.v:425: $finish called at 3059500000 (1ps)
+== keyer_core, sketch A, 200 trials per kind and mode, seed 1
+part 1: 1527 trials finished (759 waited at least one slot, 768 did not), 73 never due (timer off); 0 errors
+part 2: fastest timer-paced forms (cycles; the clock is 60 MHz in the chip)
+  clock, unrolled, WAITD 1 ; SET ; WAITD 1 ; CLR: timer period 4 cycles, 8..8 cycles between edges (240 words)
+  clock, unrolled, SETW ; CLRW: timer period 2 cycles, 4..4 cycles between edges (240 words)
+  clock, loop, WAITD 1 ; SET ; WAITD 1 ; CLR ; DJNZ: timer period 5 cycles, 10..10 cycles between edges (6 words)
+  clock, loop, SETW ; CLRW ; DJNZ: timer period 3 cycles, 6..6 cycles between edges (4 words)
+  adf435x bit loop today (8 words): timer period 8 cycles, 16..16 cycles between edges (9 words)
+  adf435x bit loop with SETW / CLRW (6 words): timer period 6 cycles, 12..12 cycles between edges (7 words)
+  data bit, unrolled, SHL ; WAITD 1 ; WRC: timer period 6 cycles, 6..6 cycles between edges (240 words)
+  data bit, loop, SHL ; WAITD 1 ; WRC ; DJNZ: timer period 8 cycles, 8..8 cycles between edges (5 words)
+  data bit, unrolled, SHL ; WRCW: timer period 4 cycles, 4..4 cycles between edges (240 words)
+  data bit, loop, SHL ; WRCW ; DJNZ: timer period 6 cycles, 6..6 cycles between edges (4 words)
+PASS
+review/p3/e_top2/tb/tb_top2.v:425: $finish called at 1364350000 (1ps)
+== keyer_core, sketch B, 200 trials per kind and mode, seed 1
+part 1: 3123 trials finished (641 waited at least one slot, 2482 did not), 77 never due (timer off); 0 errors
+part 2: fastest timer-paced forms (cycles; the clock is 60 MHz in the chip)
+  clock, unrolled, WAITD 1 ; SET ; WAITD 1 ; CLR: timer period 4 cycles, 8..8 cycles between edges (240 words)
+  clock, loop, WAITD 1 ; SET ; WAITD 1 ; CLR ; DJNZ: timer period 5 cycles, 10..10 cycles between edges (6 words)
+  adf435x bit loop today (8 words): timer period 8 cycles, 16..16 cycles between edges (9 words)
+  data bit, unrolled, SHL ; WAITD 1 ; WRC: timer period 6 cycles, 6..6 cycles between edges (240 words)
+  data bit, loop, SHL ; WAITD 1 ; WRC ; DJNZ: timer period 8 cycles, 8..8 cycles between edges (5 words)
+  data bit, unrolled, SHLOW: timer period 2 cycles, 2..2 cycles between edges (250 words)
+  data bit, loop, SHLOW ; DJNZ: timer period 4 cycles, 4..4 cycles between edges (3 words)
+PASS
+review/p3/e_top2/tb/tb_top2.v:425: $finish called at 1917900000 (1ps)
+== keyer_s0_core, sketch AB, 200 trials per kind and mode, seed 2
+part 1: 4643 trials finished (1392 waited at least one slot, 3251 did not), 157 never due (timer off); 0 errors
+part 2: fastest timer-paced forms (cycles; the clock is 60 MHz in the chip)
+  clock, unrolled, WAITD 1 ; SET ; WAITD 1 ; CLR: timer period 4 cycles, 8..8 cycles between edges (240 words)
+  clock, unrolled, SETW ; CLRW: timer period 2 cycles, 4..4 cycles between edges (240 words)
+  clock, loop, WAITD 1 ; SET ; WAITD 1 ; CLR ; DJNZ: timer period 5 cycles, 10..10 cycles between edges (6 words)
+  clock, loop, SETW ; CLRW ; DJNZ: timer period 3 cycles, 6..6 cycles between edges (4 words)
+  adf435x bit loop today (8 words): timer period 8 cycles, 16..16 cycles between edges (9 words)
+  adf435x bit loop with SETW / CLRW (6 words): timer period 6 cycles, 12..12 cycles between edges (7 words)
+  data bit, unrolled, SHL ; WAITD 1 ; WRC: timer period 6 cycles, 6..6 cycles between edges (240 words)
+  data bit, loop, SHL ; WAITD 1 ; WRC ; DJNZ: timer period 8 cycles, 8..8 cycles between edges (5 words)
+  data bit, unrolled, SHL ; WRCW: timer period 4 cycles, 4..4 cycles between edges (240 words)
+  data bit, loop, SHL ; WRCW ; DJNZ: timer period 6 cycles, 6..6 cycles between edges (4 words)
+  data bit, unrolled, SHLOW: timer period 2 cycles, 2..2 cycles between edges (250 words)
+  data bit, loop, SHLOW ; DJNZ: timer period 4 cycles, 4..4 cycles between edges (3 words)
+PASS
+review/p3/e_top2/tb/tb_top2.v:425: $finish called at 3132560000 (1ps)

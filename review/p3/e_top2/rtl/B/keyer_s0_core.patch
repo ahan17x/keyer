@@ -1,0 +1,91 @@
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -45,6 +45,7 @@
+  */
+ `default_nettype none
+ `include "keyer_s0_isa.vh"
++`include "keyer_s0_isa_top2.vh"
+ 
+ module keyer_s0_core #(
+     parameter NTHREADS = 2
+@@ -290,8 +291,13 @@
+     wire        tm_misc    = (maj == `KEYER_S0_MAJ_MISC);
+     wire        tm_setd    = tm_misc & (ir[11:8] == `KEYER_S0_SETD);
+     wire [15:0] tm_base    = tm_setd ? tm_now : tm_dl;
+-    wire [15:0] tm_sum     = tm_base + {8'd0, imm8};
+-    wire [7:0]  tm_k       = tm_misc ? imm8 : 8'd0;
++    // REVIEW sketch, tick-timed forms of the pin shifts: k = 1. Only SETD, WAITD
++    // and the tick-timed forms write DEADLINE, so the addend needs the major alone;
++    // in major PINR nothing but a tick-timed form reads tm_reached, so K = 1 there.
++    wire        tm_pinr    = (maj == `KEYER_S0_MAJ_PINR);
++    wire [7:0]  tm_addend  = tm_misc ? imm8 : 8'd1;
++    wire [15:0] tm_sum     = tm_base + {8'd0, tm_addend};
++    wire [7:0]  tm_k       = tm_misc ? imm8 : {7'd0, tm_pinr};
+     wire [15:0] tm_cs_x    = tm_now;
+     wire [15:0] tm_cs_y    = ~tm_dl;
+     wire [15:0] tm_cs_z    = ~{8'd0, tm_k};
+@@ -329,6 +335,7 @@
+     reg        do_sett, dl_we, do_halt, do_start, do_stop;
+     reg        delay_load, delay_dec;
+     reg        is_wait, wait_base, wait_tmo;
++    reg        tw;                       // REVIEW sketch: a tick-timed form
+     reg        pop_req, push_req;        // the slot owner's inbox pop / outbox push
+     reg        ser_cfg_req, ser_tx_req, ser_rx_req, ser_st_req;
+     reg [16:0] sum;
+@@ -342,6 +349,7 @@
+         do_sett = 1'b0; dl_we = 1'b0; do_halt = 1'b0; do_start = 1'b0; do_stop = 1'b0;
+         delay_load = 1'b0; delay_dec = 1'b0;
+         is_wait = 1'b0; wait_base = 1'b0; wait_tmo = 1'b0;
++        tw = 1'b0;
+         pin_valid = 1'b0; pin_op = 3'd0; pin_pin = pin; pin_data = 8'd0;
+         pop_req = 1'b0; push_req = 1'b0; outbox_wdata = A[7:0];
+         cr_ctrl_we = 1'b0;
+@@ -441,6 +449,30 @@
+             case (ir[8:6])
+                 `KEYER_S0_OUTR: begin pin_valid = 1'b1; pin_op = 3'd0; pin_data = {7'd0, A[0]}; end
+                 `KEYER_S0_INR:  begin wr_en = 1'b1; wr_val = {15'd0, lv}; z_we = 1'b1; z_val = ~lv; end
++                // REVIEW sketch, pin shifts: SHL / SHR with the bit shifted out also written
++                // to the pin; RCL / RCR with the pin level in place of C as the bit shifted in
++                `KEYER_S0_SHLO: begin
++                    wr_en = 1'b1; wr_val = {A[14:0], 1'b0}; z_we = 1'b1; z_val = (wr_val == 16'd0);
++                    c_we = 1'b1; c_val = A[15];
++                    pin_valid = 1'b1; pin_op = 3'd0; pin_data = {7'd0, A[15]};
++                    tw = ir[`KEYER_S0_PINR_WBIT];
++                end
++                `KEYER_S0_SHRO: begin
++                    wr_en = 1'b1; wr_val = {1'b0, A[15:1]}; z_we = 1'b1; z_val = (wr_val == 16'd0);
++                    c_we = 1'b1; c_val = A[0];
++                    pin_valid = 1'b1; pin_op = 3'd0; pin_data = {7'd0, A[0]};
++                    tw = ir[`KEYER_S0_PINR_WBIT];
++                end
++                `KEYER_S0_SHLI: begin
++                    wr_en = 1'b1; wr_val = {A[14:0], lv}; z_we = 1'b1; z_val = (wr_val == 16'd0);
++                    c_we = 1'b1; c_val = A[15];
++                    tw = ir[`KEYER_S0_PINR_WBIT];
++                end
++                `KEYER_S0_SHRI: begin
++                    wr_en = 1'b1; wr_val = {lv, A[15:1]}; z_we = 1'b1; z_val = (wr_val == 16'd0);
++                    c_we = 1'b1; c_val = A[0];
++                    tw = ir[`KEYER_S0_PINR_WBIT];
++                end
+                 default: ;
+             endcase
+         end
+@@ -522,6 +554,17 @@
+         if (is_wait) begin
+             done = wait_base | (wait_tmo & tm_reached);
+             c_we = wait_tmo; c_val = ~wait_base;
++        end
++
++        // REVIEW sketch. A tick-timed form completes iff reached(NOW, DEADLINE + k),
++        // as WAITD k does (6.2); then DEADLINE <= DEADLINE + k and its effects
++        // happen in that slot. Blocked, nothing is written (2.2): the pin strobe,
++        // and the register and Z writes, whose enables use "executes" (D1 below),
++        // are gated here; C and the PC are written on "commits" already.
++        if (tw) begin
++            done = tm_reached; dl_we = 1'b1;
++            pin_valid = pin_valid & tm_reached;
++            wr_en = wr_en & tm_reached; z_we = z_we & tm_reached;
+         end
+ 
+         // nothing leaves the core unless the thread really executes this cycle

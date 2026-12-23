@@ -1,6 +1,6 @@
 # Independent review of Keyer at `keyer-s5`
 
-Started 2026-12-23 by a fresh reviewer session on branch `review`. The chip
+Written 2026-12-23 by a fresh reviewer session on branch `review`. The chip
 is frozen at tag `keyer-s5` (= `rtl-freeze` = ff7279b; `src/` identical to
 gds run 51012864700's). This review changes nothing in it: it measures and
 proposes. Every claim carries a command that reproduces it; the scripts and
@@ -8,12 +8,68 @@ scratch RTL are under `review/` (`review/README.md` says how to set `LIB`
 and `RUN`). This file is generated: `python3 review/assemble.py` builds it
 from `review/top.md` and the `SECTION.md` of each part.
 
-Status: **in progress.** Parts 2 and 4 are in; parts 1 and 3 are still
-being measured, and the one-page answer below is written last.
-
 ## If there were one more layout run
 
-*(the one-page answer; written last)*
+D-101 says no new features, and nothing below argues with that: this is the
+answer to "if". The frozen layout has 815,458 um^2 of standard cells at
+75.9% utilisation and +2.079 ns of setup slack at the slow corner; area is
+the binding constraint (D-083). Areas are Yosys figures by the repository's
+recipe (frozen chip 497,326 um^2; the layout is 1.64 times that), share of
+the 1,208,170 um^2 core in brackets. **No layout was run for any of this.**
+
+In this order, stopping wherever the time runs out:
+
+| # | Change | Area | Evidence | Risk |
+|---|---|---|---|---|
+| 1 | **Share the core datapath** in both cores: one ALU adder, one zero detect, one PC-relative adder. No spec, ISA or model change. | **-9,858 um^2** (-0.82%); -10,484 and -11,333 under two other mappings | proven equivalent to the frozen cores, 605 of 605 and 597 of 597 points (1.5) | one more mux level on worst paths 1 to 3: est. +0.3 to +0.6 ns of their +2.08 to +2.5 ns |
+| 2 | **Tick-timed pin writes** `SETW CLRW WRCW OUTRW`, all three tiles, in bits of existing encodings that no program sets | +1,339 um^2 (+0.11%), 0 flops | `WAITD k` then a pin write is the commonest fusable pair in the firmware: 361 words in 71 of 129 programs, 195 of them in bit loops (2.1, 2.6); with the encodings unused the cores are proven unchanged (3e) | the pin strobe now waits for the `WAITD` compare: est. +2.5 to +3.0 ns slack |
+| 3 | **Pin shifts** `SHLO SHRO SHLI SHRI`, with timed forms, on top of 2 | +866 um^2 more (+0.07%), 0 flops | 183 more words; a timed data bit goes from 3 slots to 1: 30 Mbit/s unrolled and 15 in a loop against 10 and 7.5 today (3e) | ten times item 2's gates; 30 of the 183 sites need the loop re-cut, not a textual swap |
+| 4 | **Direct pass-through** on `uo[2]` and `uo[3]`: PASS bit 4 (stored, unused today) selects the raw `ui` pad | +240 um^2 (+0.02%), 0 flops | pad to pad 1.6 to 3.3 ns typ inside the block against 19.7 to 37.0 ns today, 16.7 ns of which is sampling jitter; the run's SDC already allows it, about +4.3 ns slack; proven equal to the frozen crossbar with the bit off, 80 of 80 (3d) | that Tiny Tapeout accepts a combinational path through a project is unverified: fetch it into FACTS first. Outputs no longer all change on a clock edge |
+| 5 | **Hardware-timed flip** in the crossbar: after N edges on a pin, invert the passed pins for M clocks (8-bit N and M, one shot) | +3,125 um^2 (+0.26%), 27 flops | the flip lands 1 clock after the Nth edge on a one-clock grid; firmware manages e + 5 or e + 6 on a two-cycle grid (3c). No program in `fw/` asks for it: it is here because flips are the README's headline | bench only, no proof yet; about one session |
+
+Items 1 to 5 together: **-4,288 um^2**, so the run needs no area found
+elsewhere. Items 2 and 3 cost about 3 session-days and 16 CI hours to
+verify under the merge rule (spec, `keyer_isa.py`, model, `keytiming.py`
+anchors, lineage, mutation); no firmware has to be ported.
+
+In the same commit, at no area: `info.yaml:6` still says "Two-thread
+pin-oriented CPU" (frozen file), and `docs/info.md`, which becomes the
+datasheet, claims CAN "error counters and bus-off" (`fw/can.s` lists both as
+not implemented) and that pass-through inversion NACKs an I2C byte
+(`docs/faults.md` says pass-through cannot sit in-line on I2C). Part 4 has
+41 such findings; the README draft's "No CRC hardware" is also wrong (the
+serializer has CRC-5, CRC-16 and CRC-32).
+
+What I would leave out, and why:
+
+- **The CRC unit (3a).** +11,333 um^2 (+0.94%) and it becomes the worst
+  path: its own layout run closed at +1.24 ns against +2.08. The lint fix
+  is done and proven (64 of 64), but the one port that exists saved 7
+  firmware words; the ceiling is 359.
+- **Clock recovery (3b).** There is no gap to close: the receivers re-time on
+  every edge and take +200,000 / -250,000 ppm (10BASE-T) and +-68,000 ppm
+  (low-speed USB, 15,000 asked). What is missing is a FACTS row for the
+  802.3 receiver jitter figure, which costs no area.
+- **512 words in tiles 1 and 2.** +17,183 um^2 of macro per tile, and the
+  512-word macro's 6.66 ns clock-to-output (5.3 ns for the 256) starts every
+  one of the 1,000 worst paths. Three programs are within 2% of 256 words
+  (2.3); a program-memory read (`LDM`, 2.6, not sized) would help them more.
+- **The FIFO `mem2reg` attribute.** Proven, removes 48 flops, but its sign
+  depends on the mapping (-8,469 to +4,380 um^2). One run of the layout
+  flow's synthesis step settles it; until then it is not counted.
+
+The largest numbers found are not in the chip at all, and are a decision
+for Ahan, not a change I would slip into the one run: **6,120 hold cells,
+99,533 um^2 (12.2% of standard-cell area)**, 4,684 of them on a flop's own
+enable loop, where launch and capture are the same clock pin; they exist
+because the flow's 0.25 ns clock uncertainty is applied to hold. With
+5,142 tie cells (37,319 um^2; 5,006 of them on flops' unused asynchronous
+reset pins) that is 16.8% of the standard-cell area (1.2). No idea here makes any path faster:
+the limit is the SRAM's access time plus distance, not logic depth (1.4).
+
+Not done: no layout, lockstep, golden-model or mutation run on any sketch;
+standards' receiver figures in 3b are from memory; `WORKLOG.md` and
+`docs/HANDOFF.md` are left to the hardware session.
 
 ## 1. Area and timing in the RTL
 
@@ -853,6 +909,41 @@ ns reply against 40 ns, which is a core reply, not a passed signal.
 
 ## 3. Candidate additions, sized without a layout run
 
+Five candidates, each with a spec note, an RTL sketch under `review/p3/`,
+Yosys area by the repository's recipe (`synth/run_sram.ys`'s commands, typ
+liberty), a pre-layout timing estimate (ABC, logic only, no wires) and the
+cost to verify. No layout was run for any of them. Shares are of the
+1,208,170 um^2 core; the frozen chip is 497,326 um^2 by the same recipe and
+815,458 um^2 of standard cells in layout run 51012864700 (1.64 times).
+
+| | Candidate | Yosys area | Share of core | Worst path (slow, pre-layout) | Checked here | To verify | Verdict |
+|---|---|---|---|---|---|---|---|
+| 3a | CRC unit of `s3a`, `chain` restructured | +11,333 um^2, +64 flops (tile 0) | 0.94% | tile 8.80 -> 10.72 ns, becomes the worst path; `s3a`'s own layout: slack +1.24 ns against +2.08 | proven equal to `s3a`'s unit, 64 of 64; lint clean | rebase (8 conflicts, none in `src/`), suite, one gds; no mutation run has covered it | not worth the slack: 7 firmware words measured, 359 at most |
+| 3b | Filtered phase for the Manchester receiver | +1,335 um^2, +7 flops | 0.11% | 6.00 -> 6.42 ns in the serializer (mapping noise) | 720 simulated logs equal with the filter off | 2 to 3 session-days, 45 to 50 runner-hours | do not add: there is no offset gap, and it buys random jitter only |
+| 3c | Hardware-timed flip in the crossbar | +3,125 um^2 (8/8 bits, one shot) to +8,784 (16/16 with delay) | 0.26% to 0.73% | front end 2.83 -> 4.43 ns, far from the worst | bench, 8,675 cycle checks; no proof | about one session, one gds | sound and small; no firmware asks for it |
+| 3d | Direct pass-through, no synchroniser | +240 um^2 (`uo[2]`, `uo[3]`) to +1,790 (14 outputs), 0 flops | 0.02% to 0.15% | pad to pad 1.6 to 3.3 ns typ in the block, against 19.7 to 37.0 ns today | proven equal to keyer-s5's crossbar with the bit off, 80 of 80; bench | about two days, one gds; no SDC change needed | cheap; one unverified fact first (below) |
+| 3e A | Tick-timed pin writes, three tiles | +1,339 um^2, 0 flops | 0.11% | pin-strobe path 3.69 -> 4.19 ns, not the worst | proven equal with the new encodings unused, 605 of 605 and 597 of 597; bench | about 2 session-days | first addition: 361 words in 71 programs |
+| 3e B | Pin shifts, on top of A | +866 um^2 more (A + B 2,205), 0 flops | 0.18% for both | as A (4.40 ns for A + B) | as A | about 1 more session-day; CI about 16 hours for both | second: 183 more words, timed bit from 3 slots to 1 |
+
+Three things the sizing found that the brief or part 2 did not expect:
+
+- **3b: the receivers already recover the clock.** Both re-time on every line
+  edge. Measured on the frozen RTL, 10BASE-T receive takes +200,000 /
+  -250,000 ppm of offset and low-speed USB +68,000 / -69,000 ppm (15,000
+  asked, FACTS U1). The one open point is 10BASE-T edge jitter (16.5 ns
+  between consecutive edges tolerated), and the standard's receiver figure
+  is not in FACTS: +-13.5 ns here is **unverified, from memory**.
+- **3d: the flow already allows it.** Run 51012864700's SDC gives a pad-to-pad
+  path 9.75 ns and the estimate leaves about +4.3 ns at the slow corner. That
+  Tiny Tapeout's top level accepts a combinational path through a project is
+  **unverified (no FACTS row)** and must be fetched before building it.
+- **3e corrects part 2's `TOP2.md`** on three points: 30 of B's 183 sites are
+  not a textual replacement (`WAITD ; WRC ; SHL` writes the old carry); a
+  software clock goes from clock/8 to clock/4 only unrolled (clock/10 to
+  clock/6 in a `DJNZ` loop); and the timed forms act in the completing slot,
+  one slot earlier against the tick, so a port must re-check its sampling
+  point.
+
 ### 3a. The CRC unit (branch s3a) with `chain` restructured
 
 | | cells | flops | area, um^2 | share of the 1,208,170 um^2 core |
@@ -1527,7 +1618,386 @@ the slower edge for "max" and the faster for "min". The formal proof of the
 direct path itself (as opposed to its absence when off) was not written; the
 bench stands in for it here.
 
-*(pending: `review/p3/e_top2/SECTION.md`)*
+### 3e. The top two additions from part 2: tick-timed pin writes and pin shifts
+
+Sized without a layout run. **A** = tick-timed pin writes `SETW CLRW WRCW p, k`
+(k = 1..4) and `OUTRW p, rs`; **B** = pin shifts `SHLO SHRO p, r`, `SHLI SHRI
+r, p`, each with a wait-one-tick form (`…W`). What they are and the firmware
+evidence: `review/p2/TOP2.md` (A: 361 words in 71 programs; B: 183 more words,
+265 alone; 99 of the 129 programs have a site for A or B). Sketches:
+`review/p3/e_top2/rtl/{A,B,AB}/`, both cores, generated by `mk_rtl.py`. The
+chip is not changed.
+
+| | A | B | A + B |
+|---|---|---|---|
+| RTL change, each core (lines added; patch in `rtl/*/keyer_core.patch`) | +26 | +43 | +53 |
+| New flops | 0 | 0 | 0 |
+| Logic gates before mapping, per tile (frozen tile 0: 11,768) | +26 | +245 | +267 |
+| Yosys area, tile-0 core (frozen 4,112 cells, 470 flops, 57,560.86 um^2) | +86 cells, **+704 um^2** (+1.2%) | +58 cells, **+1,025 um^2** (+1.8%) | +28 cells, **+732 um^2** (+1.3%) |
+| Yosys area, core of tiles 1 and 2 (frozen 4,084 cells, 466 flops, 56,990.42 um^2) | +7 cells, +318 um^2 | -16 cells, +480 um^2 | +55 cells, +736 um^2 |
+| Tile 0 only: share of the 1,208,170 um^2 core / of the layout's 815,458 um^2 of cells | 0.058% / 0.086% | 0.085% / 0.126% | 0.061% / 0.090% |
+| All three tiles: um^2 and the same two shares | **1,339**: 0.111% / 0.164% | **1,984**: 0.164% / 0.243% | **2,205**: 0.183% / 0.270% |
+| Plausible layout cost, all three tiles (x1.0 to x1.64, see Area) | 1.3k to 2.2k um^2 | 2.0k to 3.3k um^2 | 2.2k to 3.6k um^2: 75.9% -> 76.1 to 76.2% |
+| Equivalent to the frozen core when no instruction word is a new encoding | 605 of 605 points (tile 0), 597 of 597 (tiles 1, 2) | 605 of 605, 597 of 597 | 605 of 605, 597 of 597 |
+| Testbench (random trials finished / never due with the timer off / errors) | 1,527 / 73 / 0 | 3,123 / 77 / 0 | 4,658 / 142 / 0 (tile 0), 4,643 / 157 / 0 (tiles 1, 2) |
+| Worst path of tile 0, pre-layout, slow corner (frozen 4.48 ns) | 4.52 ns | 4.49 ns | 4.52 ns |
+| Path instruction word -> pin drive registers, same conditions (frozen 3.69 ns, 22 cells) | 4.19 ns, 29 cells | 4.16 ns, 25 cells | 4.40 ns, 28 cells |
+| Firmware words saved (TOP2.md) | 361 | 265 alone | 544 |
+| Yosys um^2 per word saved, all three tiles | 3.7 | 7.5 | 4.1 |
+| Cost to verify (session-days / CI wall hours), all three tiles | 2 / about 16 | 2.5 / about 16 | 3 / about 16 |
+
+Every area figure is smaller than the synthesis noise around it (Area, below):
+read them as "about 0.3k to 1k um^2 per core for either, about 2k um^2 for both
+in all three tiles".
+
+```sh
+export LIB=<ihp-sg13cmos5l>/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib
+export RUN=<directory of scripts/gds_report.py 51012864700 --dir>     # only for MAP=layout
+export T=<scratch dir>          # optional; LOCK=<dir> serialises the yosys runs
+python3 review/p3/e_top2/mk_rtl.py                 # regenerates rtl/{A,B,AB} from keyer-s5; lists the lines added
+for v in A B AB; do for c in keyer_core keyer_s0_core; do
+  verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-UNUSEDSIGNAL -I$T/src_frozen -Ireview/p3/e_top2/rtl/$v \
+    review/p3/e_top2/rtl/$v/$c.v --top-module $c; done; done          # scripts/check_all.sh's flags: no warning
+bash review/p3/e_top2/area.sh                      # the eight "cells, flops, area" lines
+```
+
+The output of every command of this section, as run for it, is in
+`review/p3/e_top2/results/`.
+
+#### Spec notes
+
+Written in `docs/SEMANTICS.md`'s terms (version 0.14.1). Field names: major C
+is `1100 ffff t kk ppppp`, major D is `1101 rrr fff w ppppp`.
+
+**A. Tick-timed pin writes.**
+
+- `SET`, `CLR` or `WRC` with t = 1 is `SETW p, k`, `CLRW p, k`, `WRCW p, k`
+  with k = 1 + kk (1..4). `OUTR` with w = 1 is `OUTRW p, rs`, k = 1.
+- At slot c: `target = DEADLINE(c) + k`. It completes iff `reached(NOW(c),
+  target)`; then `DEADLINE <= target` and `pinwrite(p, v)` (5.3), v = 1, 0,
+  `C(c)` or `rs(c)[0]`, both registered at the end of c. Otherwise it blocks
+  (7.1): no state changes, `blocked[t]` is 1, and it is evaluated again at
+  c + 2. Flags unchanged.
+- With t = 0 the kk field is ignored, as today (the sketch does this; TOP2.md
+  left it open). The T bit stays meaningless for `OEN OEF OD PP RDC TSTP`.
+  7.4's sentence "The T bit has no meaning for any other instruction of the PIN
+  and XFER majors" has to name the three writes as the exception.
+- Timer disabled (6.2's last consequence): there is no k = 0, so the
+  instruction blocks unless the frozen `NOW` has already reached `DEADLINE +
+  k`; after reset or `SETT 0` it blocks until the timer is enabled. (The
+  testbench's "never due" trials, 73 in A's run: no pin command, no state
+  change, `blocked` set.)
+- A soft reset in the completing cycle (3.2): `DEADLINE` is 0, the pin write
+  stands, as for any committed instruction. Host RUN = 0 or `STOP` while it
+  blocks: nothing has happened; it is evaluated again when restarted (2.3).
+- Pin unit (5.3): unchanged. The write is the core's one pin command, first in
+  the cycle's order, before the replay engine, the serializer and PINMODE; only
+  the command's valid now depends on the timer. Capture sees the pad change as
+  it sees any `SET`. The serializer's tick (15.1) does not read `DEADLINE`.
+- Timing to state: with `WAITD k ; SET p` the write is registered at the end of
+  the slot after the wait completes, with `SETW p, k` at the end of the
+  completing slot: one slot (two cycles) earlier against the tick (measured).
+
+**B. Pin shifts.** Sub-opcodes 2 to 5 of major D; r is both source and
+destination.
+
+| | w = 0, at slot c | equals |
+|---|---|---|
+| `SHLO p, r` | `v = r[15]`; `r <= r << 1`; `C <= v`; `Z <=` (new r = 0); `pinwrite(p, v)` | `SHL r ; WRC p` |
+| `SHRO p, r` | `v = r[0]`; `r <= r >> 1`; `C <= v`; Z; `pinwrite(p, v)` | `SHR r ; WRC p` |
+| `SHLI r, p` | `r <= {r[14:0], level(c)[p]}`; `C <= r[15]`; Z | `RDC p ; RCL r` |
+| `SHRI r, p` | `r <= {level(c)[p], r[15:1]}`; `C <= r[0]`; Z | `RDC p ; RCR r` |
+
+- w = 1 (`SHLOW SHROW SHLIW SHRIW`): completes iff `reached(NOW(c),
+  DEADLINE(c) + 1)`; then `DEADLINE <= DEADLINE + 1` and the row above happens
+  in that slot, with `level(c)` of the completing slot; blocked, nothing
+  changes. `INR` ignores w, as today.
+- Pins 8 to 17 and 24 to 31: the write is ignored and the register and flags
+  still change; a read of 24 to 31 shifts in 0 (5.1, 5.2).
+- Timing to state (TOP2.md states it for A only): `SHLOW` writes the pin in
+  the completing slot. Against `SHL r ; WAITD 1 ; WRC p` that is one slot
+  earlier when the wait blocks (the normal case) and two when the deadline was
+  already reached; `SHLIW` samples the pin one slot earlier than `WAITD 1 ; RDC
+  p`. A port has to re-check its sampling point.
+
+**What TOP2.md got wrong or left open.**
+
+1. "A port is a textual replacement" holds for three of B's four shapes. The
+   30 sites of `WAITD k ; WRC p ; SHL|SHR r` write the *old* C and then shift;
+   `SHLOW` shifts and writes the new bit. Those loops have to be re-cut
+   (TOP2's own lfast example does it by keeping a `WRCW` in front), so they
+   are ports with a changed first and last iteration, not replacements.
+2. The rates are right, with one qualifier. Measured on the sketch (below):
+   software clock `clock / 8 -> clock / 4` unrolled, but `clock / 10 -> clock /
+   6` in a `DJNZ` loop; a timed data bit `6 -> 2` cycles unrolled and `8 -> 4`
+   in a loop, as TOP2.md says.
+3. "No new state" is right: the flop lists of frozen and sketch are equal by
+   name (the equivalence script refuses otherwise), 470 and 466 flops.
+4. Which tiles. TOP2.md does not say. Stage-3 additions went into tile 0 only
+   (D-091), but those were modes a program selects; A and B are instructions 99
+   of the 129 programs would use, and a ported program would then not run on
+   tiles 1 and 2. Tile 0 only is cheaper to verify and worth little; the sizes
+   above therefore give both. In all three tiles the 256-word tile stops being
+   "keyer-s0's tile with D-100's one fix" (section 19) and becomes that plus one
+   more patch under one more constraint, as D-100 did.
+5. The lineage constraint, exactly (section 17, constraint 9; proved below): no
+   executed word is major C with bit 7 set and sub-opcode 0, 1 or 10 (A), major
+   D with sub-opcode 0 and bit 5 set (A), or major D with sub-opcode 2 to 5
+   (B). `review/p2/encoding_space.py` finds no such word in the 129 programs.
+   `tools/keyer_isa.py`'s `decode` accepts `SET` with t = 1 as `SET` today, so
+   the disassembler changes too; the ISA version byte (4, and 3 in tiles 1 and
+   2) has to move, which 17's constraint 3 already allows for.
+
+#### RTL sketch
+
+No new module, no new flop, no new port. In each core (`rtl/AB/keyer_core.patch`):
+
+- the timer datapath's two uses of the immediate take k instead when the
+  major is PIN or PINR: the `DEADLINE` addend (`tm_sum`) and the K of the
+  carry-save completion test (`tm_k`, D-034's path). K is decoded from the
+  major and "is a pin wait" only: in major PINR nothing else reads the
+  comparator, and in major PIN only the timeout forms of the waits do (K = 0);
+- one flag `tw` set by the new forms; where it is set, `done = tm_reached`,
+  `dl_we = 1`, and the pin strobe (and, for B, the register and Z write
+  enables, which use "executes" and not "commits": formal D1) are gated by
+  `tm_reached`;
+- B: four case items in major PINR.
+
+The new names are in `rtl/*/keyer_isa_top2.vh` only because this is a sketch;
+in the chip they are rows of `tools/keyer_isa.py`. The `ifdef FORMAL` block is
+left as frozen: its T4 and T5 would have to name the new forms.
+
+#### Checks
+
+**(i) Equivalence under "no program uses".** Method of `formal/equiv_core.sh`
+(same flops by name, `$equiv` on every output and flop bit, `equiv_simple`,
+`equiv_induct`). The constraint is applied to both sides by replacing the one
+line `wire [15:0] ir = imem_rdata;`: an excluded word becomes `NOP`.
+
+| Run | Result |
+|---|---|
+| A, B, AB against keyer-s5's `keyer_core`, constraint = that sketch's encodings | 605 of 605 proven, each |
+| A, B, AB against keyer-s5's `keyer_s0_core` | 597 of 597 proven, each |
+| AB, no constraint (control) | 310 of 605: not equivalent |
+| AB, only A's encodings excluded (control) | 310 of 605: not equivalent |
+| AB, constraint only on words a thread executes (`exec`) | 604 of 605; the one open point is `pin_data[0]`, which the pin unit reads only under `pin_valid` |
+
+So the constraint in section 17 can speak of executed words, as its other
+rows do: a new encoding that is fetched and not executed (a stopped thread's
+PC, a word the replay engine reads) changes nothing but an unused data bit.
+
+```sh
+for c in keyer_core keyer_s0_core; do for v in A B AB; do bash review/p3/e_top2/equiv.sh $v $c new; done; done
+bash review/p3/e_top2/equiv.sh AB keyer_core none; bash review/p3/e_top2/equiv.sh AB keyer_core A
+EQUIV_SHOW=12 bash review/p3/e_top2/equiv.sh AB keyer_core exec
+```
+
+**(ii) Testbench** (`tb/tb_top2.v`, Icarus): three rigs of core + frozen pin
+unit + memory on the same clock and pads: the sketch running the new
+instruction, the sketch running the sequence it replaces, the frozen core
+running that sequence. 200 trials per instruction form and timer mode, random
+registers, flags, pin modes, pads, thread, pin 0 to 31, k, timer period and
+phase (`NOW` near the wrap one time in three), deadline reached or not. It
+checks, in every trial: the new instruction completes in exactly the slot the
+rule names and changes nothing in a slot it blocks in; after both have
+halted, all 16 registers, Z, C, LR, `DEADLINE`, `NOW`, period, prescale and
+the four drive registers are equal and the PCs differ by the words saved; the
+pin command and the end come the expected slots earlier; and the sketch and
+the frozen core agree in every cycle on the old sequence.
+
+| Form | Replaces | Slots earlier (pin write, and end of sequence) |
+|---|---|---|
+| `SETW CLRW WRCW p, k`, `OUTRW p, rs` | `WAITD k ; SET/CLR/WRC/OUTR` | 1, always |
+| `SHLO SHRO` | `SHL/SHR r ; WRC p` | 1 |
+| `SHLI SHRI` | `RDC p ; RCL/RCR r` | 1 |
+| `SHLOW SHROW` | `SHL/SHR r ; WAITD 1 ; WRC p` | 1 if it had to wait, 2 if the deadline was already reached |
+| `SHLIW SHRIW` | `WAITD 1 ; RDC p ; RCL/RCR r` | 2 |
+
+Results: sketch AB on tile 0's core 4,658 trials finished (1,366 waited at
+least one slot, 3,292 did not) and 142 never due, 0 errors; A 1,527 + 73; B
+3,123 + 77; AB on the core of tiles 1 and 2 (seed 2) 4,643 + 157; all PASS.
+The testbench fails on each of five one-line faults put into the sketch
+(`tb_selftest.sh`: 87 to 9,810 errors each).
+
+Rates, measured by the same testbench (smallest timer period at which the
+thread still keeps up, and the resulting distance between edges, in clock
+cycles; 60 MHz):
+
+| Shape | Today | With A | With B |
+|---|---|---|---|
+| Clock, unrolled (`WAITD 1 ; SET ; WAITD 1 ; CLR` / `SETW ; CLRW`) | 8 (7.5 MHz) | 4 (15 MHz) | |
+| Clock in a `DJNZ` loop | 10 | 6 | |
+| `fw/adf435x.s` bit loop (8 words / 6 words) | 16 per bit (3.75 Mbit/s) | 12 (5 Mbit/s) | |
+| Timed data bit, unrolled (`SHL ; WAITD 1 ; WRC` / `SHL ; WRCW` / `SHLOW`) | 6 | 4 | 2 (30 Mbit/s) |
+| Timed data bit in a `DJNZ` loop | 8 | 6 | 4 (15 Mbit/s) |
+
+```sh
+for v in AB A B; do bash review/p3/e_top2/run_tb.sh $v keyer_core 200 1; done
+bash review/p3/e_top2/run_tb.sh AB keyer_s0_core 200 2
+bash review/p3/e_top2/tb_selftest.sh               # the five faults: all detected
+```
+
+Not done: no assembler, no golden model, no lockstep; the instruction words in
+the testbench are built by hand from the encodings above. `tools/keyersim*.py`
+was not opened.
+
+#### Area
+
+`area.sh` is `synth/core_only.ys`'s command list on each core. The same
+sketch costs +704 um^2 in one core and +318 in the other, and A + B costs less
+than B alone in tile 0: the deltas are inside ABC's mapping noise. Three more
+samples per variant from the tile-level timing runs below (area after ABC's
+buffering and sizing; tile 0 / tile 1):
+
+| um^2 added per tile | A | B | A + B |
+|---|---|---|---|
+| The repo's recipe, core alone (the figure asked for) | +704 / +318 | +1,025 / +480 | +732 / +736 |
+| Recipe + buffering and sizing, whole tile, typ | +37 / +609 | +169 / +7 | +175 / +2,332 |
+| The same, slow liberty | +839 / +677 | +783 / +332 | +571 / +1,412 |
+| The layout flow's own ABC script (delay-oriented), typ | +1,219 / +2,801 | +5,138 / +916 | +354 / +4,883 |
+| The same, slow liberty | +1,334 / +2,621 | +4,968 / +1,294 | +279 / +4,575 |
+
+The only noise-free figure is the gate count before mapping: +26 (A), +245
+(B), +267 (A + B) on 11,768 per tile, the same in both tile kinds to within
+one gate (A: +27 in tiles 1 and 2). In the layout, 18,634 repair buffers sit on
+38,228 other cells and the cell area is 1.64 times Yosys's (815,458 against
+497,326 um^2, `review/p1/SECTION.md`), so the recipe's 2,205 um^2 for A + B in
+three tiles would be 2.2k to 3.6k um^2 (0.18 to 0.30% of the core area). That
+is the size of the layout's own variation: stage 3b added logic and its run
+came out 1,946 um^2 smaller than keyer-s3's ("the repair buffers vary run to
+run more than 3b adds", docs/AREA.md, run 50219179772), and the delay-oriented
+rows above show the mapping alone moving a tile by up to 5k um^2.
+So: not measurable short of a layout run, and not a threat to the 75.9%
+utilisation (keyer-s3 passed at 76.4%).
+
+#### Timing
+
+Pre-layout, logic only (no wires, clock tree, clock-to-Q, setup or repair
+buffers). `timing.sh` synthesises a whole tile (SRAM black-boxed) and `sta.py`,
+a small NLDM timing analysis written for this (it agrees with ABC's `stime -p`
+within 3% on each of the 32 netlists), gives the longest path to every end point.
+Numbers below: the layout flow's own ABC script (`MAP=layout`), slow liberty,
+tile 0, paths from the instruction word, where all 1,000 of the layout's worst
+setup paths start. ns (cells on the path).
+
+| End point | Frozen | A | B | A + B | Layout slack today (slow, 16.667 ns) |
+|---|---|---|---|---|---|
+| Core registers (the worst) | 4.42 (29) | 4.52 (26) | 4.41 (29) | 4.47 (31) | +2.079 |
+| Z | 4.39 (26) | 4.39 (24) | 4.22 (27) | 4.32 (26) | +2.467 |
+| PC | 4.33 (29) | 4.07 (29) | 4.16 (27) | 4.19 (29) | +2.576 |
+| `DEADLINE` | 4.30 (29) | 4.14 (29) | 4.19 (27) | 4.29 (26) | +2.666 |
+| `blocked` | 4.13 (28) | 3.75 (26) | 3.92 (26) | 3.57 (25) | +3.510 |
+| **Pin drive registers** (`uio_out`, `uio_oe`, `uo_out`) | **3.69 (22)** | **4.19 (29)** | **4.16 (25)** | **4.40 (28)** | +3.704 |
+| Worst, any start point | 4.48 | 4.52 | 4.49 | 4.52 | +2.079 |
+
+- **The block's worst path does not move**: 4.48 ns to 4.49..4.52 ns (+0.2 to
+  +1.0%), inside the mapping noise (unaffected end points move by up to 14%
+  between the columns). Typ corner: 2.83 -> 2.87 / 2.81 / 2.82 ns. Tiles 1 and
+  2: 4.58 -> 4.51 / 4.40 / 4.46 ns.
+- **The one path that changes is the pin write.** Its strobe now waits for the
+  `WAITD` comparator: 3.69 -> 4.2..4.4 ns in tile 0 (+0.5 to +0.7 ns, 83% of the
+  worst path -> 93 to 99%) and 3.34 -> 4.49 ns for A in tiles 1 and 2 (99.7% of
+  that netlist's worst). With the recipe's area-oriented mapping the same path
+  goes 3.66 -> 5.1..5.4 ns against a worst of 5.6..6.0 ns. Over the 24 sketch
+  netlists (3 sketches, 2 tile kinds, 2 corners, 2 mappings) it is 86 to 99.7%
+  of the worst path, against 64 to 84% frozen: never the worst, but in the
+  group just behind it.
+- B's own worry, the comparator reaching the 256 register-file enables through
+  `wr_en`, does not show: the register path is 4.42 -> 4.41 (B), 4.47 (A + B).
+  (`RDT` already brings the comparator's result to the register file's data.)
+- Calibration against the layout: the end points that today sit at 93 to 99% of
+  the worst pre-layout delay (Z, PC, `DEADLINE`, `blocked`) closed at +2.47 to
+  +3.51 ns. Expect the pin-register paths, today +3.70 ns, at about +2.5 to
+  +3.0 ns, and no worse than a tie with the worst (+2.08 ns). The margin at the
+  slow corner stays above 2 ns; hold is untouched (no new flop, the changed
+  paths only get longer). The relation between pre-layout delay and layout
+  slack is loose (25 repair buffers and 4.9 ns of the worst path are wire
+  repair), so this is an estimate, not a bound.
+- If it ever mattered: only `OP_WRITE` depends on the timer, so the pin unit
+  can compute the written and unwritten next values and select late.
+
+```sh
+MAP=layout bash review/p3/e_top2/timing.sh keyer_tile keyer_s0_tile   # 16 netlists, the layout flow's ABC script
+bash review/p3/e_top2/timing.sh keyer_tile keyer_s0_tile              # 16 more, the recipe's mapping
+python3 review/p3/e_top2/timesum.py $T keyer_tile slow _lm            # the table above; also: typ, keyer_s0_tile, '' for the recipe
+python3 review/p1/layout_paths.py max nom_slow_1p08V_125C 12          # the layout slack column (review/p1)
+```
+
+#### Cost to verify
+
+From the project's own record: stage 3a (a new unit, three instructions, one
+lineage constraint) was specified, modelled, written, proved and merged
+locally in one session-day (WORKLOG 2026-12-18), +327 lines in `src/`,
+`formal/` and `tools/keyer_isa.py`; D-100's fix (one mux, both cores) took one
+session-day plus half a day for 63 mutation survivors that were test gaps;
+`check` takes about 4 h on a runner, an evidence `gds` 2 h 20 to 3 h 20, a
+mutation run on the two cores 16 shards of up to 300 minutes.
+
+| Step | What changes | A | B |
+|---|---|---|---|
+| Spec | SEMANTICS 5.3, 6.2, 7.4, 7.5 (A); 12 (rows); 17 constraint 9; 19 if all tiles; `docs/isa.md`; a DECISIONS entry; version 0.15, ISA version 5 | 0.25 d | 0.25 d |
+| Encoding table | `tools/keyer_isa.py`: 4 rows with a fixed t / w and a k operand stored as k - 1 (a new operand kind) for A, 8 rows for B; `decode`; both headers regenerated | small | small |
+| Assembler, disassembler | derived from the table; the k - 1 operand; their tests | with the table | with the table |
+| Golden model | independent rewrite by the golden-model subagent, both tile kinds if all tiles | 0.25 d | 0.25 d |
+| `tools/keytiming.py` | `ANCHORS = ("SETT", "SETD", "WAITD")` gains instructions that are anchor and pin event at once: the largest tool change; 394 pytest cases today (VERIFICATION) | 0.5 d | shares A's |
+| Directed ISS tests | 3a had 53; here on time, late, k, timer off, wrap, soft reset in the completing cycle, stop while blocked, pin classes, open-drain | about 30 | about 40 |
+| Lockstep (cocotb) | a directed file per addition; `test_lockstep_random_programs` must keep the new words out of any comparison against the keyer-s0 netlist | 0.25 d | 0.25 d |
+| Lineage | `formal/lineage/gen.py` assumption A11 = constraint 9 and its selftest; all tiles: a second patch in `formal/legacy_s0/` and the assumption in `fix.sh` | 0.25 d | shares A's |
+| Core formal | T1, T4, T5 name the new forms (exact completion rule, who may write `DEADLINE`); T9 and D1 hold as they are; `run_core_pdr.sh` | 0.25 d | shares A's |
+| Mutation | `keyer_core.v` (and `keyer_s0_core.v`): every new case item is a mutant; the last run's survivors were all untested case items, so expect a round of directed tests on every tile | 0.5 d + 1 run | 0.5 d + 1 run |
+| Layout evidence | one `gds` + precheck + gl_test, Magic, `pdn_check` under the merge rule; then the confirmation run on master | 2 runs | same runs |
+
+Totals: A alone about 2 session-days, B alone about 2.5, both together about
+3 (they share the wait logic, the lineage constraint, the formal properties and
+the runs); tile 0 only saves about a quarter of a day (no `legacy_s0` patch).
+CI, wall time: `check` twice (8 h), `gds` twice (5 to 6.5 h), mutation once
+(5 h, up to 80 runner-hours), Magic and `pdn_check`: about 16 hours with
+nothing failing. Firmware: nothing has to be ported, the old encodings are
+untouched (proved). If ported, 71 programs have a site for A, 71 for B, 99 for
+either; each port moves its edges by one slot against the tick and has to pass
+its judge and `--check-timing` again.
+
+```sh
+python3 review/p2/idioms.py             # the site counts; 71 / 71 / 99 from review/p2/idioms_by_program.csv
+git diff --stat keyer-s4 origin/s3a -- src formal tools/keyer_isa.py     # 3a's footprint
+```
+
+#### Verdict
+
+**A, tick-timed pin writes: worth having if there is another layout run, in all
+three tiles.** About 1.3k um^2 by the recipe for three tiles (2k in a layout,
+0.2% of the cells), 3.7 um^2 per firmware word saved, no flop, and it is the
+commonest two-word sequence in the catalogue. It takes one slot out of every
+timed edge: a timer-paced clock goes from clock / 8 to clock / 4 unrolled and
+from clock / 10 to clock / 6 in a loop, and adf435x's bit from 16 cycles to
+12. The risk is timing, not area: the pin strobe now hangs on the `WAITD`
+comparator, the path D-034 was made for, and moves from 83% to 93..99% of the
+worst path before layout. It should close with more than 2 ns in hand, but
+only a `gds` run shows it, and it does nothing for the three programs at the
+memory limit.
+
+**B, pin shifts: second, and only on top of A.** About 2k um^2 by the recipe
+for three tiles alone, 0.9k more than A when added to it (2,205 against
+1,339), for 183 more words: 4.7 um^2 per word on top of A, 7.5 alone. It is what
+takes a timed data bit from three slots to one (30 Mbit/s unrolled, 15 Mbit/s
+in a loop, against 10 and 7.5 today), which is the only one of the two that
+opens a new rate class. It adds ten times the gates of A (245 against 26), four
+sub-opcodes of the six left in major D, twice the directed tests, and 30 of its
+183 sites are loop rewrites, not replacements. The main risk is verification
+time before the deadline, not silicon.
+
+#### C, `LDM rd, rs` (rough, not synthesised)
+
+Not sketched: no time after A and B. From the structure in TOP2.md: two flops
+(a pending bit per thread), one more source on the tile's memory-address mux
+(9 bits, on the path into the SRAM address, +3.88 ns slack in `review/p1/SECTION.md`'s reading of the layout), one
+more source on the register write data (16 bits, the SRAM output, which is
+already the worst path's start), and a new row in 2.1's fetch-validity rule.
+My estimate is 100 to 200 cells, 1.5k to 3k um^2 in tile 0, the smallest of the
+three in gates and the largest to verify: it is the only one that touches the
+memory port, needs the capture and replay engines and the host port in its
+tests, and a formal property that the other thread's fetch is never displaced.
+An estimate from reading, with no script behind it.
 
 ## 4. Reading as a judge
 

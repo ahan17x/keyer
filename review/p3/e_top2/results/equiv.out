@@ -1,0 +1,25 @@
+keyer_core keyer-s5 vs sketch A, mask new: 42 state signals matched by name; proven 605 of 605 (output and flop bits), 7 s incl. lock wait
+EQUIVALENT
+keyer_core keyer-s5 vs sketch B, mask new: 42 state signals matched by name; proven 605 of 605 (output and flop bits), 7 s incl. lock wait
+EQUIVALENT
+keyer_core keyer-s5 vs sketch AB, mask new: 42 state signals matched by name; proven 605 of 605 (output and flop bits), 7 s incl. lock wait
+EQUIVALENT
+keyer_core keyer-s5 vs sketch AB, mask none: 42 state signals matched by name; proven 310 of 605 (output and flop bits), 12 s incl. lock wait
+NOT EQUIVALENT; unproven points:
+Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$3391: \deadline[1]_gold [15] \deadline[1]_gate [15]
+Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$3390: \deadline[1]_gold [14] \deadline[1]_gate [14]
+Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$3389: \deadline[1]_gold [13] \deadline[1]_gate [13]
+keyer_core keyer-s5 vs sketch AB, mask A: 42 state signals matched by name; proven 310 of 605 (output and flop bits), 12 s incl. lock wait
+NOT EQUIVALENT; unproven points:
+Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$3405: \deadline[1]_gold [15] \deadline[1]_gate [15]
+Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$3404: \deadline[1]_gold [14] \deadline[1]_gate [14]
+Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$3403: \deadline[1]_gold [13] \deadline[1]_gate [13]
+keyer_s0_core keyer-s5 vs sketch A, mask new: 42 state signals matched by name; proven 597 of 597 (output and flop bits), 7 s incl. lock wait
+EQUIVALENT
+keyer_s0_core keyer-s5 vs sketch B, mask new: 42 state signals matched by name; proven 597 of 597 (output and flop bits), 7 s incl. lock wait
+EQUIVALENT
+keyer_s0_core keyer-s5 vs sketch AB, mask new: 42 state signals matched by name; proven 597 of 597 (output and flop bits), 8 s incl. lock wait
+EQUIVALENT
+keyer_core keyer-s5 vs sketch AB, mask exec: 42 state signals matched by name; proven 604 of 605 (output and flop bits), 8 s incl. lock wait
+NOT EQUIVALENT; unproven points:
+Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$2847: \pin_data_gold [0] \pin_data_gate [0]

@@ -1,0 +1,8 @@
+keyer_core     frozen  cells   4112  flops   470  area    57560.86 um^2
+keyer_core     A       cells   4198  flops   470  area    58265.00 um^2
+keyer_core     B       cells   4170  flops   470  area    58585.35 um^2
+keyer_core     AB      cells   4140  flops   470  area    58293.01 um^2
+keyer_s0_core  frozen  cells   4084  flops   466  area    56990.42 um^2
+keyer_s0_core  A       cells   4091  flops   466  area    57308.01 um^2
+keyer_s0_core  B       cells   4068  flops   466  area    57470.29 um^2
+keyer_s0_core  AB      cells   4139  flops   466  area    57726.80 um^2

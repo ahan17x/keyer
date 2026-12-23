@@ -1,0 +1,16 @@
+keyer_tile frozen typ_lm: 12519 cells 191311.3 um^2; ABC stime -p 2866.82 ps; sta.py worst end point: u_core.regs[2][15] 2827 ps; from the instruction word u_core.regs[2][15] 2827 ps; gates before mapping 11768
+keyer_tile frozen slow_lm: 12584 cells 192040.7 um^2; ABC stime -p 4608.58 ps; sta.py worst end point: u_core.regs[4][15] 4478 ps; from the instruction word u_core.regs[2][15] 4424 ps; gates before mapping 11768
+keyer_tile A typ_lm: 12545 cells 192530.6 um^2; ABC stime -p 2812.96 ps; sta.py worst end point: u_core.regs[1][15] 2866 ps; from the instruction word u_core.regs[1][15] 2866 ps; gates before mapping 11794
+keyer_tile A slow_lm: 12614 cells 193374.3 um^2; ABC stime -p 4475.82 ps; sta.py worst end point: u_core.regs[1][15] 4522 ps; from the instruction word u_core.regs[1][15] 4522 ps; gates before mapping 11794
+keyer_tile B typ_lm: 12652 cells 196449.7 um^2; ABC stime -p 2858.80 ps; sta.py worst end point: u_core.regs[0][14] 2810 ps; from the instruction word u_core.regs[0][14] 2780 ps; gates before mapping 12013
+keyer_tile B slow_lm: 12731 cells 197008.6 um^2; ABC stime -p 4503.53 ps; sta.py worst end point: u_core.regs[0][14] 4487 ps; from the instruction word u_core.regs[0][14] 4408 ps; gates before mapping 12013
+keyer_tile AB typ_lm: 12692 cells 191665.0 um^2; ABC stime -p 2837.72 ps; sta.py worst end point: u_core.regs[0][15] 2818 ps; from the instruction word u_core.regs[0][15] 2809 ps; gates before mapping 12035
+keyer_tile AB slow_lm: 12737 cells 192320.0 um^2; ABC stime -p 4548.52 ps; sta.py worst end point: u_core.regs[0][15] 4519 ps; from the instruction word u_core.regs[3][8] 4468 ps; gates before mapping 12035
+keyer_s0_tile frozen typ_lm: 12053 cells 185008.2 um^2; ABC stime -p 3000.23 ps; sta.py worst end point: u_core.regs[0][15] 2928 ps; from the instruction word u_core.regs[0][15] 2906 ps; gates before mapping 11200
+keyer_s0_tile frozen slow_lm: 12114 cells 185661.4 um^2; ABC stime -p 4709.70 ps; sta.py worst end point: u_core.regs[0][15] 4577 ps; from the instruction word u_core.regs[0][15] 4546 ps; gates before mapping 11200
+keyer_s0_tile A typ_lm: 12032 cells 187808.8 um^2; ABC stime -p 2944.67 ps; sta.py worst end point: u_core.regs[0][15] 2886 ps; from the instruction word u_core.regs[0][15] 2886 ps; gates before mapping 11227
+keyer_s0_tile A slow_lm: 12102 cells 188282.4 um^2; ABC stime -p 4610.73 ps; sta.py worst end point: u_core.regs[0][15] 4505 ps; from the instruction word u_core.regs[0][15] 4505 ps; gates before mapping 11227
+keyer_s0_tile B typ_lm: 12175 cells 185924.5 um^2; ABC stime -p 2818.98 ps; sta.py worst end point: u_core.regs[1][15] 2809 ps; from the instruction word u_core.regs[1][15] 2740 ps; gates before mapping 11445
+keyer_s0_tile B slow_lm: 12223 cells 186955.1 um^2; ABC stime -p 4461.05 ps; sta.py worst end point: u_core.regs[1][15] 4395 ps; from the instruction word u_core.regs[1][15] 4336 ps; gates before mapping 11445
+keyer_s0_tile AB typ_lm: 12403 cells 189891.4 um^2; ABC stime -p 2835.56 ps; sta.py worst end point: u_core.regs[0][13] 2795 ps; from the instruction word u_core.regs[3][10] 2763 ps; gates before mapping 11467
+keyer_s0_tile AB slow_lm: 12452 cells 190236.2 um^2; ABC stime -p 4529.51 ps; sta.py worst end point: u_core.regs[0][13] 4457 ps; from the instruction word u_core.regs[3][10] 4384 ps; gates before mapping 11467

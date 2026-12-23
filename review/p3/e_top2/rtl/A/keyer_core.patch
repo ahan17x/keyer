@@ -1,0 +1,96 @@
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -45,6 +45,7 @@
+  */
+ `default_nettype none
+ `include "keyer_isa.vh"
++`include "keyer_isa_top2.vh"
+ 
+ module keyer_core #(
+     parameter NTHREADS = 2
+@@ -296,8 +297,23 @@
+     wire        tm_misc    = (maj == `KEYER_MAJ_MISC);
+     wire        tm_setd    = tm_misc & (ir[11:8] == `KEYER_SETD);
+     wire [15:0] tm_base    = tm_setd ? tm_now : tm_dl;
+-    wire [15:0] tm_sum     = tm_base + {8'd0, imm8};
+-    wire [7:0]  tm_k       = tm_misc ? imm8 : 8'd0;
++    // REVIEW sketch, tick-timed forms. tw_k is their k: 1 + the K field in major PIN
++    // (SETW CLRW WRCW), 1 in major PINR. Only SETD, WAITD and the tick-timed forms
++    // write DEADLINE, so the addend needs the major alone. tm_k, the K of the
++    // completion test: in major PINR nothing but a tick-timed form reads tm_reached;
++    // in major PIN only the timeout forms of the pin waits (K = 0) and the
++    // tick-timed writes (K = k) do. So the decode in front of the compressor is
++    // the major and "is a pin wait", not the whole sub-opcode and the T bit.
++    wire        tm_pinr    = (maj == `KEYER_MAJ_PINR);
++    wire        tm_pin     = (maj == `KEYER_MAJ_PIN);
++    wire        tm_pinwt   = (ir[11:8] == `KEYER_WT0) | (ir[11:8] == `KEYER_WT1) |
++                             (ir[11:8] == `KEYER_WTR) | (ir[11:8] == `KEYER_WTF);
++    wire [2:0]  tw_k       = tm_pinr ? 3'd1
++                                     : {1'b0, ir[`KEYER_PIN_K_MSB:`KEYER_PIN_K_LSB]} + 3'd1;
++    wire [7:0]  tm_addend  = tm_misc ? imm8 : {5'd0, tw_k};
++    wire [15:0] tm_sum     = tm_base + {8'd0, tm_addend};
++    wire [7:0]  tm_k       = tm_misc ? imm8
++                           : (tm_pinr | (tm_pin & ~tm_pinwt)) ? {5'd0, tw_k} : 8'd0;
+     wire [15:0] tm_cs_x    = tm_now;
+     wire [15:0] tm_cs_y    = ~tm_dl;
+     wire [15:0] tm_cs_z    = ~{8'd0, tm_k};
+@@ -335,6 +351,7 @@
+     reg        do_sett, dl_we, do_halt, do_start, do_stop;
+     reg        delay_load, delay_dec;
+     reg        is_wait, wait_base, wait_tmo;
++    reg        tw;                       // REVIEW sketch: a tick-timed form
+     reg        pop_req, push_req;        // the slot owner's inbox pop / outbox push
+     reg        ser_cfg_req, ser_tx_req, ser_rx_req, ser_st_req;
+     reg [16:0] sum;
+@@ -348,6 +365,7 @@
+         do_sett = 1'b0; dl_we = 1'b0; do_halt = 1'b0; do_start = 1'b0; do_stop = 1'b0;
+         delay_load = 1'b0; delay_dec = 1'b0;
+         is_wait = 1'b0; wait_base = 1'b0; wait_tmo = 1'b0;
++        tw = 1'b0;
+         pin_valid = 1'b0; pin_op = 3'd0; pin_pin = pin; pin_data = 8'd0;
+         pop_req = 1'b0; push_req = 1'b0; outbox_wdata = A[7:0];
+         cr_ctrl_we = 1'b0;
+@@ -427,8 +445,8 @@
+         `KEYER_MAJ_PIN: begin
+             wait_tmo = ir[`KEYER_PIN_TBIT];
+             case (ir[11:8])
+-                `KEYER_SET:  begin pin_valid = 1'b1; pin_op = 3'd0; pin_data = 8'd1; end
+-                `KEYER_CLR:  begin pin_valid = 1'b1; pin_op = 3'd0; pin_data = 8'd0; end
++                `KEYER_SET:  begin pin_valid = 1'b1; pin_op = 3'd0; pin_data = 8'd1; tw = ir[`KEYER_PIN_TBIT]; end
++                `KEYER_CLR:  begin pin_valid = 1'b1; pin_op = 3'd0; pin_data = 8'd0; tw = ir[`KEYER_PIN_TBIT]; end
+                 `KEYER_OEN:  begin pin_valid = 1'b1; pin_op = 3'd1; end
+                 `KEYER_OEF:  begin pin_valid = 1'b1; pin_op = 3'd2; end
+                 `KEYER_OD:   begin pin_valid = 1'b1; pin_op = 3'd3; end
+@@ -437,7 +455,7 @@
+                 `KEYER_WT1:  begin is_wait = 1'b1; wait_base = lv; end
+                 `KEYER_WTR:  begin is_wait = 1'b1; wait_base = lv & ~lv2; end
+                 `KEYER_WTF:  begin is_wait = 1'b1; wait_base = ~lv & lv2; end
+-                `KEYER_WRC:  begin pin_valid = 1'b1; pin_op = 3'd0; pin_data = {7'd0, C}; end
++                `KEYER_WRC:  begin pin_valid = 1'b1; pin_op = 3'd0; pin_data = {7'd0, C}; tw = ir[`KEYER_PIN_TBIT]; end
+                 `KEYER_RDC:  begin c_we = 1'b1; c_val = lv; end
+                 `KEYER_TSTP: begin z_we = 1'b1; z_val = ~lv; end
+                 default: ;
+@@ -445,7 +463,7 @@
+         end
+         `KEYER_MAJ_PINR: begin
+             case (ir[8:6])
+-                `KEYER_OUTR: begin pin_valid = 1'b1; pin_op = 3'd0; pin_data = {7'd0, A[0]}; end
++                `KEYER_OUTR: begin pin_valid = 1'b1; pin_op = 3'd0; pin_data = {7'd0, A[0]}; tw = ir[`KEYER_PINR_WBIT]; end
+                 `KEYER_INR:  begin wr_en = 1'b1; wr_val = {15'd0, lv}; z_we = 1'b1; z_val = ~lv; end
+                 default: ;
+             endcase
+@@ -528,6 +546,14 @@
+         if (is_wait) begin
+             done = wait_base | (wait_tmo & tm_reached);
+             c_we = wait_tmo; c_val = ~wait_base;
++        end
++
++        // REVIEW sketch. A tick-timed pin write completes iff reached(NOW,
++        // DEADLINE + k), as WAITD k does (6.2); then DEADLINE <= DEADLINE + k and
++        // the pin is written in that slot. Blocked, nothing leaves the core (2.2).
++        if (tw) begin
++            done = tm_reached; dl_we = 1'b1;
++            pin_valid = pin_valid & tm_reached;
+         end
+ 
+         // nothing leaves the core unless the thread really executes this cycle

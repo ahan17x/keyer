@@ -1,0 +1,5 @@
+m1: detected, 20 errors shown, FAIL: 9810 errors (the pin is written from a blocked slot)
+m2: detected, 20 errors shown, FAIL: 6573 errors (register and Z written from a blocked slot)
+m3: detected, 25 errors shown, FAIL: 862 errors (k is one too large in major PIN)
+m4: detected, 20 errors shown, FAIL: 87 errors (SHLI shifts C in, not the pin)
+m5: detected, 22 errors shown, FAIL: 944 errors (the W bit of major PINR is ignored)
