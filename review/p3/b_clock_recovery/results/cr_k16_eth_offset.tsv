@@ -1,0 +1,5 @@
+# rxsim_cr_k16, seed 20261223; columns: row, option, last value with no failure, first value with a failure, frames per point, failures at each grid point (value:count)
+eth64 +ppm	--ppm	10000	15000	2000	15000:2000 20000:2000 25000:2000 30000:2000
+eth64 -ppm	--ppm	-10000	-15000	2000	-15000:1997 -20000:1999 -25000:2000 -30000:2000
+eth1518 +ppm	--ppm	10000	15000	100	15000:100 20000:100 25000:100 30000:100
+eth1518 -ppm	--ppm	-10000	-15000	100	-15000:100 -20000:100 -25000:100 -30000:100

@@ -1,0 +1,12 @@
+frozen:
+keyer_ser  cells 1197  flops 134  area 16705.48 um^2  typ 3.838 ns  slow 6.002 ns
+keyer_s0_ser  cells 1063  flops 129  area 15162.26 um^2  typ 3.719 ns  slow 5.767 ns
+sketch (FK, FW):
+(1, 1) keyer_ser_cr  cells 1303  flops 141  area 18028.41 um^2  typ 4.273 ns  slow 6.645 ns
+(4, 4) keyer_ser_cr  cells 1308  flops 141  area 18004.90 um^2  typ 3.438 ns  slow 5.365 ns
+(8, 1) keyer_ser_cr  cells 1305  flops 141  area 18042.81 um^2  typ 3.173 ns  slow 4.996 ns
+(16, 1) keyer_ser_cr  cells 1299  flops 141  area 18040.96 um^2  typ 4.134 ns  slow 6.415 ns
+worst path, typical corner (start, end):
+ser: Start-point = pi111 (\rx_cnt [0]).  End-point = po98 ($auto$rtlil.cc:3444:MuxGate$8289). 
+cr_8_1: Start-point = pi36 (\rx_cnt [1]).  End-point = po156 ($auto$rtlil.cc:3444:MuxGate$8843). 
+cr_16_1: Start-point = pi35 (\rx_cnt [1]).  End-point = po156 ($auto$rtlil.cc:3444:MuxGate$8843). 

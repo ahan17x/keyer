@@ -1,0 +1,135 @@
+--- keyer-s5:src/keyer_ser.v
++++ review/p3/b_clock_recovery/rtl/keyer_ser_cr.v
+@@ -64,13 +64,28 @@
+  * group-7 underrun. A replay write of the holding register arrives on tx_we
+  * like a SERTX (the tile merges the two; they never meet in one cycle).
+  *
++ * REVIEW SKETCH (review/p3/b_clock_recovery, not part of the chip): the
++ * Manchester receiver keeps its window on a filtered phase instead of on the
++ * last mid-bit edge. The window (rx_w = 1) is split by the new flop rx_l into
++ * the cycles before the expected one (rx_l = 0, rx_cnt != 0), the expected
++ * cycle (rx_l = 0, rx_cnt = 0) and the cycles after it (rx_l = 1). A mid-bit
++ * edge before or after the expected cycle is counted in rx_fd (side) and
++ * rx_fm (count); until FK of one side have come, less FW for every edge on
++ * time or on the other side, the reload is one cycle longer (early edge) or
++ * shorter (late edge), so the next expected cycle stays where it was. FK = 1
++ * is the frozen receiver (every edge is followed). An edge in the idle state (rx_l = 1, rx_cnt = 0)
++ * re-times the receiver as before and clears the filter.
++ *
+  * Register names and widths are those of SEMANTICS 13 / 15.1 / 15.8 / 15.9:
+  * the lockstep harness reads them by name. All are reset to 0 by rst_n only.
+  * SPDX-License-Identifier: Apache-2.0
+  */
+ `default_nettype none
+ 
+-module keyer_ser (
++module keyer_ser_cr #(
++    parameter [4:0] FK = 5'd16,         // edges of one side before the phase moves (2 to 16)
++    parameter [3:0] FW = 4'd1           // what an edge on time or on the other side takes off
++) (
+     input  wire        clk,
+     input  wire        rst_n,
+     // instructions committed by the executing thread, one-cycle strobes
+@@ -138,6 +153,9 @@
+     reg        rx_pend;                 // 15.8
+     reg [1:0]  rx_pipe;                 // 15.8: 0, 1 or 2 (shift register, see above)
+     reg        rx_lr;                   // 15.9 a: level of pin 11 + k in the previous cycle
++    reg        rx_l;                    // sketch: the window is past the expected cycle
++    reg        rx_fd;                   // sketch: side of the edges counted (1: late)
++    reg [3:0]  rx_fm;                   // sketch: how many (0 to FK - 1)
+ 
+     // ---- configuration fields ---------------------------------------------
+     wire       mode_on = cfg[0] ^ cfg[1];   // mode 1 or 2
+@@ -344,15 +362,29 @@
+     wire        cnt_z  = (rx_cnt == 16'd0);
+     wire [15:0] t_half_p = {1'b0, T[15:1]};                 // T >> 1
+     wire [15:0] t_m1     = T - 16'd1;                       // T - 1
+-    wire [15:0] t_2m1    = {t_m1[14:0], 1'b1};              // 2T - 1 = 2(T - 1) + 1
+-    // T + (T >> 1) - 2 + (T & 1) (15.9 b): -2 + (T & 1) is {15 ones, T[0]}
+-    wire [15:0] t_15m2   = T + t_half_p + {15'h7FFF, T[0]};
++    // sketch: a mid-bit edge by where it falls in the window
++    wire        e_early  = ~rx_l & ~cnt_z;
++    wire        e_late   = rx_l & ~cnt_z;
++    wire        e_side   = e_early | e_late;                // not on time, not from idle
++    wire        f_same   = (rx_fm == 4'd0) | (rx_fd == e_late);
++    wire [4:0]  fm_inc   = {1'b0, rx_fm} + 5'd1;
++    wire [3:0]  fm_dec   = (rx_fm > FW) ? rx_fm - FW : 4'd0;
++    wire        f_shift  = e_side & f_same & (fm_inc == FK);
++    wire        f_hold   = edge_ & rx_w & e_side & ~f_shift;  // keep the expected cycle
++    // T + (T >> 1) - 2 + (T & 1) (15.9 b): -2 + (T & 1) is {15 ones, T[0]};
++    // one more for a held early edge ({16{~T[0]}}), one less for a held
++    // late edge ({14 ones, T[0], ~T[0]})
++    wire [15:0] t_adj    = !f_hold ? {15'h7FFF, T[0]} :
++                           e_early ? {16{~T[0]}} : {14'h3FFF, T[0], ~T[0]};
++    wire [15:0] t_15m2   = T + t_half_p + t_adj;
+     wire [7:0]  sync     = m1 ? 8'h80 : 8'hD5;
+ 
+     reg        r_state, r_psym, r_w, r_first, r_valid, r_end;
+     reg [7:0]  r_sh, r_hold;
+     reg [2:0]  r_n, r_ones;
+     reg [15:0] r_cnt;
++    reg        r_l, r_fd;
++    reg [3:0]  r_fm;
+     reg        r_ovr, r_serr, r_ferr, r_c5ok, r_cok;
+     reg [4:0]  r_crc5;
+     reg        r_crc_we;
+@@ -367,6 +399,7 @@
+         r_state = rx_state; r_psym = rx_psym; r_w = rx_w; r_first = rx_first;
+         r_valid = rx_valid; r_end = rx_end;
+         r_sh = rx_sh; r_hold = rx_hold; r_n = rx_n; r_ones = rx_ones; r_cnt = rx_cnt;
++        r_l = rx_l; r_fd = rx_fd; r_fm = rx_fm;
+         r_ovr = rx_ovr; r_serr = rx_serr; r_ferr = rx_ferr; r_c5ok = rx_c5ok; r_cok = rx_cok;
+         r_crc5 = crc5; r_crc_we = 1'b0; r_crc = crc_m;
+         do_bit = 1'b0; bit_d = 1'b0; do_end = 1'b0; r_fs = 1'b0; r_byte = 1'b0;
+@@ -377,6 +410,7 @@
+             // the values below, so writing them again changes nothing.
+             r_state = 1'b0; r_ones = 3'd0; r_psym = 1'b0;
+             r_cnt = 16'd0; r_w = 1'b1; r_first = 1'b0;
++            r_l = 1'b1; r_fd = 1'b0; r_fm = 4'd0;       // sketch: the idle state
+             if (!mode3) begin r_sh = 8'hFF; r_n = 3'd0; end
+         end else if (m1) begin
+             // 15.6 mode 1 (NRZI)
+@@ -393,10 +427,17 @@
+         end else begin
+             // 15.6 mode 2 (Manchester)
+             if (edge_ & rx_w) begin
+-                r_w = 1'b0; r_cnt = t_15m2; do_bit = 1'b1; bit_d = d_m;
++                r_w = 1'b0; r_l = 1'b0; r_cnt = t_15m2; do_bit = 1'b1; bit_d = d_m;
++                if (!e_side | !f_same) r_fm = (rx_l & cnt_z) ? 4'd0 : fm_dec;
++                else if (f_shift) r_fm = 4'd0;
++                else begin r_fm = fm_inc[3:0]; r_fd = e_late; end
+             end else if (!cnt_z) r_cnt = rx_cnt - 16'd1;
+             else if (!rx_w) begin
+-                r_w = 1'b1; r_cnt = t_2m1;
++                // the window opens T >> 1 cycles before the expected cycle
++                r_w = 1'b1; r_l = 1'b0; r_cnt = t_half_p;
++            end else if (!rx_l) begin
++                // the expected cycle passes; the window stays open as long as before
++                r_l = 1'b1; r_cnt = t_15m2;
+             end else do_end = 1'b1;
+         end
+ 
+@@ -483,6 +524,7 @@
+             rx_hold <= 8'd0; rx_valid <= 1'b0; rx_end <= 1'b0;
+             rx_ovr <= 1'b0; rx_serr <= 1'b0; rx_ferr <= 1'b0; rx_c5ok <= 1'b0; rx_cok <= 1'b0;
+             rx_drop <= 1'b0; rx_pend <= 1'b0; rx_pipe <= 2'd0; rx_lr <= 1'b0;
++            rx_l <= 1'b0; rx_fd <= 1'b0; rx_fm <= 4'd0;
+         end else begin
+             rx_last <= sym;                          // every cycle, P from cfg(c) (15.1)
+             rx_lr <= d_m;                            // every cycle, 11 + k from cfg(c) (15.9 a)
+@@ -498,6 +540,7 @@
+                 rx_hold <= 8'd0; rx_valid <= 1'b0; rx_end <= 1'b0;
+                 rx_ovr <= 1'b0; rx_serr <= 1'b0; rx_ferr <= 1'b0; rx_c5ok <= 1'b0; rx_cok <= 1'b0;
+                 rx_drop <= 1'b0; rx_pend <= 1'b0; rx_pipe <= 2'd0;
++                rx_l <= 1'b1; rx_fd <= 1'b0; rx_fm <= 4'd0;
+             end else begin
+                 // holding register: SERTX completes only when tx_full = 0, the
+                 // transmitter takes it only when tx_full = 1 (15.2)
+@@ -511,6 +554,7 @@
+                 crc5 <= r_crc5;
+                 rx_state <= r_state; rx_sh <= r_sh; rx_n <= r_n; rx_ones <= r_ones;
+                 rx_psym <= r_psym; rx_cnt <= r_cnt; rx_w <= r_w; rx_first <= r_first;
++                rx_l <= r_l; rx_fd <= r_fd; rx_fm <= r_fm;
+                 rx_hold <= r_hold;
+                 // SERRX clears the flag it took; never the one the engine sets
+                 // in the same cycle (15.2)

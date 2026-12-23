@@ -1,0 +1,9 @@
+# rxsim_frozen, seed 20261223; columns: row, option, last value with no failure, first value with a failure, frames per point, failures at each grid point (value:count)
+data8 random +ppm	--ppm	68000	69000	2000	69000:81 70000:325 71000:574 72000:779
+data8 random -ppm	--ppm	-69000	-70000	2000	-70000:89 -71000:436 -72000:711 -73000:917
+data8 all-ones +ppm	--ppm	68000	69000	2000	69000:1518 70000:2000 71000:2000 72000:2000
+data8 all-ones -ppm	--ppm	-69000	-70000	2000	-70000:1755 -71000:2000 -72000:2000 -73000:2000
+token +ppm	--ppm	68000	69000	2000	69000:19 70000:92 71000:158 72000:223
+token -ppm	--ppm	-69000	-70000	2000	-70000:23 -71000:114 -72000:197 -73000:273
+handshake +ppm	--ppm	98000	99000	2000	99000:10 100000:130
+handshake -ppm	--ppm	-95000	-96000	2000	-96000:163 -97000:321 -98000:486 -99000:630
