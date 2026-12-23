@@ -168,7 +168,7 @@ flag, when firmware starts the transmitter.
   is not: the line coding and framing of 10BASE-T, simulated against this
   repository's own model of 802.3, with most of the 802.3 figures that
   model uses not yet checked against the standard (`docs/FACTS.md`, rows
-  E1 to E14). The comparator on the receive pair and the line driver and
+  E1 to E15). The comparator on the receive pair and the line driver and
   magnetics on the transmit pair are outside the chip. A received frame
   goes to the program memory left free by the firmware, one word a byte:
   up to 454 bytes next to the 58-word echo program, so a full-size

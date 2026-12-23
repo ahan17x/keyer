@@ -77,7 +77,7 @@ for IHP's 130 nm CMOS5L process through Tiny Tapeout, in 8x4 tiles.
   external comparator, into program memory (up to 454 bytes beside the
   echo program, so not a full 1518-byte frame) and can send a frame from
   memory at the line rate. This is simulated against the repository's own
-  model of 802.3, most of whose figures are not yet checked against the
+  model of 802.3, 12 of whose 15 figures are not yet checked against the
   standard ([docs/info.md](docs/info.md), "Serializer").
 - **60 MHz.** The chip is hardened at 60 MHz, and 60 MHz is the default
   clock of every firmware source.
@@ -141,7 +141,7 @@ what it prints.
   from the protocol's primary documents by a separate session that writes
   no firmware, and the session that wrote the firmware never saw it. Tier 1 is 45 wire protocols:
   every decoder of sigrok (an open-source protocol decoder suite) that
-  reads logic lines and meets six stated rules, such as at most 8 pins and
+  reads logic lines and meets six stated rules, such as no more than 8 pins and
   a rate the chip can reach; 23 were left out, each with its reason
   ([docs/heldout.md](docs/heldout.md)). All 45 pass, and so does the USB
   HID keyboard. Tier 2 is sigrok's stacked decoders: 60 device and
@@ -208,7 +208,7 @@ What has not been done, plainly:
   was built and then dropped before the freeze, because its lint check
   failed. The CRCs of other protocols (CAN's CRC-15, for example) are
   computed by the firmware.
-- **Rates.** The bit-banged SPI master and slave are mode 0 only (core
+- **Rates.** The bit-banged SPI master and slave are mode 0 (core
   0's serializer is an SPI master in any mode), and the I2C controller is
   checked at Standard mode's 100 kHz: it runs faster in its tests, but no
   test checks Fast mode's (400 kHz) timing figures; each program's rate is
@@ -273,10 +273,8 @@ which is the `mutation` workflow on GitHub.
 macros, are adapted from Ken Pettit's
 [ihp-um-janestreet-prism](https://github.com/kdp1965/ihp-um-janestreet-prism)
 (Apache-2.0); their headers say so. The block dimensions used before the
-first hardening run came from published notes in
-[thomasgilbert481/tt_um_loom](https://github.com/thomasgilbert481/tt_um_loom)
-(Apache-2.0), and every hardening run confirmed them
-([docs/AREA.md](docs/AREA.md)). The protocol decoders the tests use are
+first hardening run came from published notes (Apache-2.0) credited in
+[docs/AREA.md](docs/AREA.md), and every hardening run confirmed them. The protocol decoders the tests use are
 sigrok's libsigrokdecode.
 
 ## License
