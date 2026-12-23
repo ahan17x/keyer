@@ -39,6 +39,15 @@ KEYER_CATALOGUE lists the judges (all with rtl_case() when unset) and
 KEYER_CATALOGUE_AGREE=1 adds, at RTL only, test_agree_<judge>: the RTL
 lockstep of test_catalogue.py and then this mode in one simulator process,
 whose recordings must be equal from t0 to the end, cycle for cycle.
+
+KEYER_CLK_PS sets the clock period in ps (20 ns when unset).
+
+With SDF timing (test/Makefile SDF=<corner>, which sets KEYER_SDF and a
+16.667 ns period; docs/GL_SDF_HARNESS.md) the inputs are written at the
+rising edge as always and tb.v applies them 3.334 ns later; the pads of
+cycle k are compared from tb.v's copy taken at the rising edge that ends
+the cycle (sdf_uo, sdf_uio_out, sdf_uio_oe), one step after the model's
+pads of that cycle are computed. Everything else is the same.
 """
 
 import glob
@@ -59,6 +68,8 @@ N = int(os.environ.get("KEYER_NCORES", "2"))            # tiles in the build (te
 MEM512 = int(os.environ.get("KEYER_MEM512", "255"))     # per-tile memory (SEMANTICS 19)
 CONTROL_JUDGE = "ir_rc5"                                # the controls' case: the shortest run
 CONTROL_AT = 100                                        # wrong_pad: firmware cycle of the flip
+CLK_PS = os.environ.get("KEYER_CLK_PS")                 # clock period in ps; 20 ns when unset
+SDF = os.environ.get("KEYER_SDF", "")                   # the SDF corner (test/Makefile SDF=)
 
 
 def pin_names(name, diff):
@@ -141,19 +152,31 @@ class PadLockstep:
         self.undefined = {0: 0, 1: 0}       # cycles uo[0] / uo[1] were X or Z in the design
         self.force_ui = None
         self.tamper = None
+        self.pending = None                 # SDF: (cycle, expected pads, ui_in, uio_ext) not yet compared
 
     @staticmethod
     def _bits(sig):
         s = str(sig.value)
         return [s[7 - b] for b in range(8)]           # [bit 0 .. bit 7], '0', '1', 'x', 'z'
 
-    def _check(self):
-        exp = self.chip.pads()
-        if self.tamper is not None:
-            exp = self.tamper(self.cycle, exp)
+    def _check(self, sampled=None):
+        """Compare the design's pads with the model's. With `sampled` (the
+        SDF build: (cycle, expected, ui_in, uio_ext) of the cycle that just
+        ended) the design's pads are tb.v's copies from that rising edge."""
+        if sampled is None:
+            cycle = self.cycle
+            exp = self.chip.pads()
+            if self.tamper is not None:
+                exp = self.tamper(self.cycle, exp)
+            sigs = {n: getattr(self.dut, n) for n in ("uo_out", "uio_out", "uio_oe")}
+            ui, uio = self.dut.ui_in.value, self.dut.uio_ext.value
+        else:
+            cycle, exp, ui, uio = sampled
+            sigs = {"uo_out": self.dut.sdf_uo, "uio_out": self.dut.sdf_uio_out,
+                    "uio_oe": self.dut.sdf_uio_oe}
         diffs, got = [], {}
         for name, e, lo in (("uo_out", exp[0], 0), ("uio_out", exp[1], 0), ("uio_oe", exp[2], 0)):
-            bits = self._bits(getattr(self.dut, name))
+            bits = self._bits(sigs[name])
             got[name] = "".join(reversed(bits))
             bad = 0
             for b in range(8):
@@ -170,12 +193,14 @@ class PadLockstep:
             pins = [p for name, _, bad in diffs for p in pin_names(name, bad)]
             raise AssertionError(
                 "cycle %d: pads differ from the model at %s; %s; ui_in %s uio_ext %s" % (
-                    self.cycle, ", ".join(pins),
+                    cycle, ", ".join(pins),
                     ", ".join("%s model=%s design=%s" % (n, "{:08b}".format(e), got[n])
                               for n, e, _ in diffs),
-                    self.dut.ui_in.value, self.dut.uio_ext.value))
+                    ui, uio))
 
     async def run(self, cycles):
+        if SDF:
+            return await self._run_sdf(cycles)
         dut, chip = self.dut, self.chip
         for _ in range(cycles):
             # 1. the models set this cycle's external levels from the model's pads
@@ -195,6 +220,42 @@ class PadLockstep:
             await RisingEdge(dut.clk)
             self.cycle += 1
 
+    async def _run_sdf(self, cycles):
+        """run() in the SDF build: the inputs exactly as run() takes them
+        (written at the rising edge that starts cycle k, read back in that
+        edge's ReadOnly phase, after every writer); the pads of cycle k
+        compared at the next edge's ReadOnly phase, from tb.v's copies taken
+        at that edge. finish() compares the last cycle."""
+        dut, chip = self.dut, self.chip
+        for _ in range(cycles):
+            for mod in self.models:
+                mod.on_cycle(self.view)
+            self.pads.set_fw_inputs(chip.ext_ui, chip.ext_uio)
+            await ReadOnly()
+            if self.pending is not None:
+                self._check(self.pending)
+                self.pending = None
+            chip.ext_ui = ival(dut.ui_in)
+            chip.ext_uio = ival(dut.uio_ext)
+            if self.force_ui is not None:
+                mask, value = self.force_ui
+                chip.ext_ui = (chip.ext_ui & ~mask & 0xFF) | (value & mask)
+            exp = chip.pads()
+            if self.tamper is not None:
+                exp = self.tamper(self.cycle, exp)
+            self.pending = (self.cycle, exp, dut.ui_in.value, dut.uio_ext.value)
+            chip.step()
+            await RisingEdge(dut.clk)
+            self.cycle += 1
+
+    async def finish(self):
+        """SDF build: compare the last cycle run() stepped (its pads were
+        copied at the rising edge run() ended on). Nothing to do otherwise."""
+        if self.pending is not None:
+            await ReadOnly()
+            self._check(self.pending)
+            self.pending = None
+
     async def host(self, coro, step=200):
         """Run the comparison while a host coroutine drives SPI."""
         task = cocotb.start_soon(coro)
@@ -207,7 +268,12 @@ async def _start(dut, clock=True):
     """test.py's start(); clock=False for a second run in the same test (the
     clock is already running)."""
     if clock:
-        cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
+        if CLK_PS is None:
+            cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
+        else:
+            ps = int(CLK_PS)                # an odd period: the high half is the shorter
+            cocotb.start_soon(Clock(dut.clk, ps, unit="ps",
+                                    period_high=ps // 2 if ps % 2 else None).start())
     pads = Pads(dut)
     await reset(dut, pads)
     if hasattr(dut, "lineage_on"):          # RTL only (tb.v, SEMANTICS 17)
@@ -286,6 +352,7 @@ async def run_pads_case(dut, modname, clock=True, control=None, log=None, notes=
     async def readback():
         return [await spi.drain_outbox(t) for t in (0, 1)]
     got = await ls.host(readback())
+    await ls.finish()
     assert still or got == want, "outboxes read over SPI %s, the model's %s" % (got, want)
     if log is not None:
         log.info("%s: %d cycles compared at the pads with readback (t0 %d, %d pad changes recorded "

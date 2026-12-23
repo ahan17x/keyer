@@ -48,3 +48,4 @@ site/playground/py/
 site/playground/catalogue.json
 site/playground/files.json
 formal/legacy_s0/build*/
+test/sdf/

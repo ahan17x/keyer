@@ -32,7 +32,90 @@ module tb ();
   wire [7:0] uio_out;
   wire [7:0] uio_oe;
 
-  assign uio_in = (uio_oe & uio_out) | (~uio_oe & uio_ext);
+`ifdef SDF
+  // The SDF build (test/Makefile SDF=<corner>, docs/GL_SDF_HARNESS.md). The
+  // test writes ui_in, uio_ext, rst_n and ena at a rising clock edge, as in
+  // every other build; the netlist gets them SDF_IN_DELAY later, the input
+  // delay of the run's SDC (set_input_delay 3.3334 on every input), and
+  // samples them at the next rising edge, the same edge as in the other
+  // builds. The pads are sampled at each rising edge into sdf_uo,
+  // sdf_uio_out and sdf_uio_oe (the values before the edge: every path
+  // from clk to a pad has a delay), and the test compares those.
+  `define SDF_IN_DELAY 3.334
+  `define TB_UI      sdf_ui
+  `define TB_UIO_EXT sdf_uio_ext
+  `define TB_ENA     sdf_ena
+  `define TB_RST_N   sdf_rst_n
+  reg [7:0] sdf_ui, sdf_uio_ext;
+  reg sdf_ena, sdf_rst_n;
+  reg sdf_applied = 1'b0;
+  always @(posedge clk) begin
+    #(`SDF_IN_DELAY);
+    sdf_ui = ui_in;
+    sdf_uio_ext = uio_ext;
+    sdf_ena = ena;
+    sdf_rst_n = rst_n;
+    sdf_applied = 1'b1;
+  end
+  always @(negedge clk) sdf_applied = 1'b0;
+  // The test may change an input only at a rising edge, before it is
+  // applied: anywhere else the netlist would see it a cycle late.
+  always @(ui_in or uio_ext or ena or rst_n)
+    if ($realtime > 0 && (sdf_applied || clk !== 1'b1)) begin
+      $display("SDF-INPUT t=%0t: an input changed away from a rising clock edge", $realtime);
+      $fatal(1, "the SDF build applies inputs %0.3f ns after the rising edge they are written at", `SDF_IN_DELAY);
+    end
+  reg [7:0] sdf_uo, sdf_uio_out, sdf_uio_oe;
+  always @(posedge clk) begin
+    sdf_uo <= uo_out;
+    sdf_uio_out <= uio_out;
+    sdf_uio_oe <= uio_oe;
+  end
+  // Clock to pad: for each pad bit {uio_oe, uio_out, uo_out} (bit 0 = uo0),
+  // the fewest and most ps from the last rising edge to a 0/1 change, and
+  // the number of changes, from the first edge with the netlist's rst_n
+  // high (test/test_gl_sdf.py reads them).
+  wire [23:0] sdf_pads = {uio_oe, uio_out, uo_out};
+  reg [24*32-1:0] sdf_dmin, sdf_dmax, sdf_nchg;
+  realtime sdf_rise = 0.0;
+  reg sdf_measure = 1'b0;
+  initial begin
+    sdf_dmin = {24{32'hFFFFFFFF}};
+    sdf_dmax = 0;
+    sdf_nchg = 0;
+  end
+  always @(posedge clk) begin
+    sdf_rise = $realtime;
+    if (sdf_rst_n === 1'b1) sdf_measure = 1'b1;
+  end
+  genvar sdf_i;
+  generate
+    for (sdf_i = 0; sdf_i < 24; sdf_i = sdf_i + 1) begin : sdf_pad
+      reg prev = 1'bx;
+      integer d;
+      always @(sdf_pads[sdf_i]) begin
+        if (sdf_measure && (prev === 1'b0 || prev === 1'b1) &&
+            (sdf_pads[sdf_i] === 1'b0 || sdf_pads[sdf_i] === 1'b1)) begin
+          d = $rtoi(($realtime - sdf_rise) * 1000.0 + 0.5);
+          if (d < sdf_dmin[sdf_i*32 +: 32]) sdf_dmin[sdf_i*32 +: 32] = d;
+          if (d > sdf_dmax[sdf_i*32 +: 32]) sdf_dmax[sdf_i*32 +: 32] = d;
+          sdf_nchg[sdf_i*32 +: 32] = sdf_nchg[sdf_i*32 +: 32] + 1;
+        end
+        prev = sdf_pads[sdf_i];
+      end
+    end
+  endgenerate
+  // One corner's file, filtered by tools/gl_sdf.py (test/Makefile), on the
+  // netlist at time zero.
+  initial $sdf_annotate(`SDF_FILE, user_project);
+`else
+  `define TB_UI      ui_in
+  `define TB_UIO_EXT uio_ext
+  `define TB_ENA     ena
+  `define TB_RST_N   rst_n
+`endif
+
+  assign uio_in = (uio_oe & uio_out) | (~uio_oe & `TB_UIO_EXT);
 
   // The IHP flow's gate-level netlist (tt_submission/*.v) has no power ports,
   // so power pins are connected only when USE_POWER_PINS is defined.
@@ -50,14 +133,14 @@ module tb ();
       .VPWR   (VPWR),
       .VGND   (VGND),
 `endif
-      .ui_in  (ui_in),
+      .ui_in  (`TB_UI),
       .uo_out (uo_out),
       .uio_in (uio_in),
       .uio_out(uio_out),
       .uio_oe (uio_oe),
-      .ena    (ena),
+      .ena    (`TB_ENA),
       .clk    (clk),
-      .rst_n  (rst_n)
+      .rst_n  (`TB_RST_N)
   );
 
   // Cycle cap (BUGS 98): every test starts with a reset, so a test that

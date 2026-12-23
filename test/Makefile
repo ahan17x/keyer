@@ -87,6 +87,39 @@ VERILOG_SOURCES += $(MACRO_MODELS)
 # this gets copied in by the GDS action workflow
 VERILOG_SOURCES += $(PWD)/gate_level_netlist.v
 
+# With SDF timing (docs/GL_SDF.md, docs/GL_SDF_HARNESS.md): `make GATES=yes
+# SDF=nom_typ_1p20V_25C` (or nom_fast_1p32V_m40C, nom_slow_1p08V_125C)
+# compiles the netlist with Icarus's specify paths and interconnect delays
+# on and annotates that corner's file at time zero (tb.v, `ifdef SDF). The
+# file is SDF_DIR/<corner>/tt_um_ahan17x_keyer__<corner>.sdf, the gds run's
+# runs/wokwi/final/sdf/ tree; tools/gl_sdf.py filter copies it into the
+# build directory without the SRAM entries, on which Icarus aborts. Each
+# corner has its own build directory. The clock period is 16.667 ns
+# (KEYER_CLK_PS, read by test_catalogue_pads.py) unless set.
+ifneq ($(SDF),)
+SIM_BUILD				= sim_build/gl_sdf_$(SDF)
+SDF_DIR         ?= $(PWD)/sdf
+SDF_SRC          = $(SDF_DIR)/$(SDF)/tt_um_ahan17x_keyer__$(SDF).sdf
+SDF_FILTERED     = $(abspath $(SIM_BUILD))/keyer_$(SDF).sdf
+COMPILE_ARGS    += -gspecify -ginterconnect -DSDF -DSDF_FILE=\"$(SDF_FILTERED)\"
+CUSTOM_SIM_DEPS += $(SDF_FILTERED)
+export KEYER_SDF := $(SDF)
+KEYER_CLK_PS    ?= 16667
+export KEYER_CLK_PS
+# SDF_SRAM=1 (with SDF) adds what the SDF build leaves out: the SRAM's
+# clock-to-output delay at the corner, from the SRAM entries of the same
+# file (tools/gl_sdf.py sram-model), in a copy of the SRAM core model in
+# the build directory. Only for the check of docs/GL_SDF.md section 8; the
+# drawn cases run without it.
+ifneq ($(SDF_SRAM),)
+SIM_BUILD        = sim_build/gl_sdf_$(SDF)_sram
+SDF_SRAM_CORE    = $(abspath $(SIM_BUILD))/sram_core_$(SDF).v
+export KEYER_SDF_SRAM := $(SDF_SRAM)
+VERILOG_SOURCES := $(patsubst $(MACRO_DIR)/RM_IHPSG13_1P_core_behavioral_bm_bist.v,$(SDF_SRAM_CORE),$(VERILOG_SOURCES))
+CUSTOM_SIM_DEPS += $(SDF_SRAM_CORE)
+endif
+endif
+
 endif
 
 # Allow sharing configuration between design and testbench via `include`:
@@ -127,3 +160,16 @@ include $(shell $(COCOTB_CONFIG) --makefiles)/Makefile.sim
 .PHONY: keyer_all
 keyer_all: sim
 	@$(PYTHON_BIN) -c "import re; p='$(COCOTB_RESULTS_FILE)'; s=open(p).read(); open(p,'w').write(s if '<failure' in s else re.sub(' failures=.0.', '', s))"
+
+# The SDF build's filtered file (above): the corner's file without the SRAM
+# entries, written into the build directory.
+ifeq ($(GATES),yes)
+ifneq ($(SDF),)
+$(SDF_FILTERED): $(SDF_SRC) $(PWD)/../tools/gl_sdf.py | $(SIM_BUILD)
+	$(PYTHON_BIN) $(PWD)/../tools/gl_sdf.py filter $< $@
+ifneq ($(SDF_SRAM),)
+$(SDF_SRAM_CORE): $(SDF_SRC) $(MACRO_DIR)/RM_IHPSG13_1P_core_behavioral_bm_bist.v $(PWD)/../tools/gl_sdf.py | $(SIM_BUILD)
+	$(PYTHON_BIN) $(PWD)/../tools/gl_sdf.py sram-model $(SDF_SRC) $(MACRO_DIR)/RM_IHPSG13_1P_core_behavioral_bm_bist.v $@
+endif
+endif
+endif
