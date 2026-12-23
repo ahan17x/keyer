@@ -588,7 +588,7 @@ def main(argv=None):
     if plan["late"]:
         return 1
     text = (a.text.replace("\\n", "\n") if a.text else (OLED_N3 if a.cmd == "n3" else OLED_N2))
-    t = CountingTransport(kh.SerialTransport(a.serial, clock_hz=clk))
+    t = CountingTransport(kh.open_serial(a.serial, clk))
     try:
         run = run_n3 if a.cmd == "n3" else run_n2
         res = kh.run_sync(run(t, plan, oled=bench.oled_stream(text)))

@@ -130,7 +130,7 @@ FW_FILES = sorted(f for f in os.listdir(FW) if f.endswith(".s") and f not in TIL
 # Firmware that uses the serializer's mode 3 (15.8, from 0.11): outside the
 # lineage (spec-questions Q43); test_outside_the_constraint_mode_3_differs.
 # A new mode-3 program not listed here fails test_firmware_runs_identically.
-MODE3_FW = ("spi_ser_master.s",)
+MODE3_FW = ("spi_ser_master.s", "spiflash_m3.s", "sdcard_spi_m3.s", "nrf24l01_m3.s")     # and the F-013 4 rewrites (PROTOCOLS.md)
 # Firmware that uses stage 3b (15.9, from 0.12): outside constraints 6, 7;
 # test_outside_the_constraint_stage_3b_differs.
 STAGE3B_FW = ("eth_10bt_echo.s",)

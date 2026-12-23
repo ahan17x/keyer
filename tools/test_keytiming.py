@@ -288,20 +288,22 @@ def test_static_bound_covers_what_the_model_executes(name, symbols, feed):
 CANNOT = {("eth_10bt_tx.s", 50_000_000): "10BASE-T needs a 50 ns half-bit: 2.5 cycles at 50 MHz",
           ("eth_10bt_echo.s", 50_000_000): "10BASE-T receive is written for T = 3 at 60 MHz (SEMANTICS 15.9 b)"}
 
+# Programs with a WAITD that is late by design at every clock, with a waiver
+# that says so; nothing else in them may be late.
+LATE_BY_DESIGN = {
+    "can.s": "the error record's pad runs inside the error flag and may lengthen it: "
+             "docs/outside_cores.md B14, FACTS_PROTOCOLS OC11, test_fw_can's longest pad",
+}
+
 
 # Programs that fail since BUGS 162 and 163 (computed jumps whose targets
 # the check cannot bound; every unreferenced label an entry), until the
 # firmware session changes them: the JMPR lines expected to fail, and
 # nothing else. A program that changes fails here: update or remove its row.
 PENDING = {
-    # the table at TABLE (128..255) is loaded by the host, outside the program;
-    # and from the entry got_addr, r1 is not known
-    "i2c_slave.s": ["line 194 (jmpr r3)"],
-    # the descriptor pointer r5 grows by 8 bytes per packet
-    "usb_hid_keyboard.s": ["line 372 (jmpr r5)"],
-    # r6 (the IN handler) is not known from the entries in_tok and setup;
-    # the descriptor pointer r5 grows by 16 per packet
-    "usb_ls_device.s": ["line 217 (jmpr r6)", "line 320 (jmpr r5)"],
+    # emptied 2026-12-22 by the firmware session (F-016 4): i2c_slave.s:194,
+    # usb_hid_keyboard.s:372 and usb_ls_device.s:217, :320 carry `; timing:`
+    # reasons that tools/test_jmpr_waivers.py keeps true
 }
 
 
@@ -328,6 +330,9 @@ def test_firmware_has_no_timing_fault(path, clk, capsys):
         _pending(os.path.basename(path), rc, capsys.readouterr().out)
     assert rc == 0, capsys.readouterr().out
     out = capsys.readouterr().out
+    if os.path.basename(path) in LATE_BY_DESIGN:
+        assert out.count("LATE (waived)") == 1, out
+        out = out.replace("LATE (waived)", "")
     assert "LATE" not in out and "UNBOUNDED" not in out and "LIMIT" not in out
 
 

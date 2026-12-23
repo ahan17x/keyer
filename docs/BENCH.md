@@ -550,8 +550,8 @@ Run both from one shell:
 
 The Keyer bitstream is lost when the Dock loses power. If `id` times
 out, load it again (2.2).
-`play` prints its progress every 10 % and ends with `flags: thread 0 [0],
-thread 1 [0]`. An 0xE0 means a MIDI message went out late, whole, one tick
+`play` prints its progress every 10 % and ends with `flags: none (all on
+time)`. An 0xE0 means a MIDI message went out late, whole, one tick
 after it arrived. The check shows which one. An 0xE1 means a buzzer
 segment was late.
 
@@ -929,22 +929,52 @@ here when its judge exists.
 |---|---|---|---|
 | 1 | `ir_rc6`, IR RC-6 (the demodulated line) | transmitter, one output | 444 us units: Record mode at 1 MS/s |
 | 2 | `flexray`, FlexRay | transmitter, one output | 2.5 Mbit/s, 400 ns bits: too fast for Record mode. It needs the buffer at 25 MS/s or more (32 Ki samples, B2), or it is simulation-only. Section 4 of the catalogue doubted it on rate |
-| 3 | `sle44xx`, SLE44xx memory card | reader or card; the other side drives `io` | clocked, slow. Its bench run needs the other side on the wire (the AD3's pattern generator or a second core) |
+| 3 | `sle44xx`, SLE44xx memory card | reader or card; the other side drives `io` | clocked, slow. Its bench run needs the other side on the wire: the reader runs on a second core (8.6 item 3) |
 | 4 | `tdm_audio`, TDM audio | the master: clock, frame and data, three outputs | a bit clock of at most 250 kHz on the bench (4 samples a bit) |
 | 5 | `wiegand`, Wiegand | transmitter, `d0` and `d1` outputs | 50 us pulses: Record mode at 1 MS/s |
 
-## 8. Margins, capture and replay, and the first five (firmware session, F-011 c)
+## 8. The bench evening (firmware session; F-011 c, F-012 3)
 
-This section belongs to the firmware session (`docs/FACTORY.md`, F-011 in
-`docs/FACTORY_LOG.md`). It reuses the wiring of sections 1 and 7.1: the
-OLED, the WS2812 stick, the buzzer and the AD3. **No new wire.** Every
-run has been run first on the golden model (the tests named in each step).
+This section belongs to the firmware session (`docs/FACTORY.md`, F-011 and
+F-012 in `docs/FACTORY_LOG.md`). It is one evening, 2026-12-25 or 12-26,
+in this order, and it is also the video shoot. All the wiring is done
+first (8.1), so nothing moves between runs except the OLED's power wire
+in 8.4, the stick's DIN wire in 8.5's LED version (out and back), and AD3
+DIO 9 and DIO 10 for the USB keyboard in 8.12 (moved to the breadboard,
+then back before 8.10). What must be on the desk is listed in 8.0b.
+Every run has been run first on the golden model (the tests named in each
+step). When you say "I'm at the bench", the session walks you
+through it one step at a time and writes each result in 8.9 with the
+hardware tag and the FPGA build. The shots and their order for the edit
+are in `docs/VIDEO.md`. After the evening the bench stays wired and
+powered for the overnight marathon (8.10).
 
-### 8.0 Before each bench session: the build
+**Filming.** Each run has a **Film** line: what is worth filming, and where
+to point the camera. Two recordings run side by side: the phone on a stand
+over the Dock (the OLED, the LED stick and the buzzer in view), and a
+screen recording of the Mac (QuickTime Player > File > New Screen
+Recording) for the terminal. Start both before a run marked for filming
+and stop them after its last line. Film nothing that plays the bought song
+(D-060): 8.7 and 8.8 use your own melody only.
 
-Every result is recorded with the hardware tag and the FPGA build it ran
-on. Build and load the three-core bitstream as in 6.2, from a clean
-checkout, and note what it was built from:
+| Run | What | About | Film |
+|---|---|---|---|
+| 8.2 | the OLED's fastest I2C clock | 10 min | short: one step that passes, one that fails |
+| 8.3 | the WS2812 stick's timing margin | 15 min | yes: the LEDs as the timing moves |
+| 8.4 | capture and replay of the OLED's start-up | 10 min | **yes, the best shot**: the display dark, then back from the replay |
+| 8.5 | fault injection: one core sends, one flips a bit, one captures; then the LED version and the MIDI version | 30 min and your melody's length | **yes**: the terminal lines, caught and silent; the LED version is **the first shot of the edit**; the MIDI version's changed note |
+| 8.6 | the first five drawn protocols on the FPGA | 20 min | optional: the PASS lines |
+| 8.7 | your own melody on the buzzer and the stick | 10 min | **yes**: sound and lights |
+| 8.8 | three cores at once: CAN between tiles 0 and 1, your melody on tile 2 | 10 min | **yes**: the OLED text, the stick and the buzzer, all from one chip |
+| 8.11 | the real devices from three tiles at once: text on the OLED, a frame on the stick, a tone on the buzzer, each judged by sigrok | 10 min | **yes**: the three at once |
+| 8.12 | Keyer as a USB keyboard on the Mac, through a hub; then the wires back | 40 min with the wiring | **yes**: TextEdit filling with text nobody types, Caps Lock both ways |
+| 8.10 | overnight: the bench marathon, unattended | 1 to 2 h | no |
+
+### 8.0 Before the evening: the build
+
+Build on the Mac before any wiring (the board does not need to be
+plugged in to build). Every result is recorded with the hardware tag and
+the FPGA build it ran on. Note what the bitstream was built from:
 
 ```sh
 git describe --tags --always --dirty
@@ -952,6 +982,14 @@ git describe --tags --always --dirty
 ```sh
 NCORES=3 bash fpga/tangprimer25k/build.sh
 ```
+```sh
+USB=1 NCORES=3 bash fpga/tangprimer25k/build.sh
+```
+The second build is for 8.12 only: the same three-core design with the
+FPGA's weak pull-ups off on J4-9 and J4-10 (uio4 = D+, uio5 = D-), written
+to `fpga/tangprimer25k/build/keyer_usb.fs` next to `keyer.fs`. Its
+`Timing:` line must say at least 50 MHz achieved (64.6 MHz when it was
+built for commit 328f8e0, about 3.5 minutes).
 ```sh
 openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs
 ```
@@ -961,15 +999,110 @@ openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs
 You should see `tiles 3`. Below, `BUILD` is the first command's output
 with ` N=3` added, for example `keyer-s3-4-g1a2b3c4 N=3`.
 
-### 8.1 Wiring check (nothing moves)
+The `openFPGALoader` and `mcid` commands are run after the wiring and its
+photo (8.1, last step), when the Dock is plugged in.
 
-Before power, take a photo and check against section 1: OLED VCC on
-J4-1, GND on J4-3, SCL on J4-7, SDA on J4-8; the stick's DIN on J5-5 (and
-its 5 V and GND on J3-11 and J3-12); AD3 DIO 3 on J4-7 and DIO 4 on J4-8;
-the AD3's ground on J5-4. 8.4 asks you to unplug the OLED's VCC wire at
-J4-1 for two seconds and plug it back: that one wire only.
+### 8.0b Before the evening: what must be on the desk
 
-### 8.2 The OLED's fastest I2C clock
+Tick each box before 8.1. Everything under "already on the bench" is what
+8.1's starting point and its W-steps use; only 8.12 (the USB keyboard)
+needs anything new. Nothing new is needed for 8.11.
+
+Already on the bench:
+
+- [ ] the Mac, with the repo, its `.venv`, WaveForms and sigrok's
+      decoders, as for section 7
+- [ ] the Tang Primer 25K Dock and its USB-C cable (the Mac's first port)
+- [ ] the AD3, its flywire leads and its USB cable (with whatever adapter
+      takes it into the Mac now)
+- [ ] the SSD1306 OLED module, on J4 (8.1's starting point)
+- [ ] the WS2812 stick, DIN on J5-5, 5 V from J3-11 through a breadboard row
+- [ ] the buzzer module, S through breadboard row 25
+- [ ] the breadboard (rows 25, 30, 35 and 40 in use after 8.1)
+- [ ] the two jumpers of W2 and W4
+- [ ] the phone and its stand, for filming
+
+New, for 8.12 only:
+
+- [ ] **a USB hub** with a USB-C plug for the Mac's second port, at least
+      one USB-A port for the breakout, and a port the AD3's cable fits
+      (the AD3 moves onto the hub for 8.12). Data ports, not charge-only
+      ones. Whether the AD3 gets enough power through a hub is not known
+      here: if WaveForms does not find it through the hub, say so.
+- [ ] **a USB-A male breakout**: a USB-A plug on a small board, its pins
+      labelled VBUS (or 5V), D-, D+ and GND. A plug, not a socket: it goes
+      into the hub. Without one, an old USB-A cable cut open works only
+      once each of its wires has been matched to its contact with a
+      multimeter's continuity test: the repo has no fact on the plug's
+      contact order or on wire colours, so the session cannot tell you
+      which wire is which. The breakout is the safer choice.
+- [ ] **one 1.5 kohm resistor**: the low-speed pull-up on D- (FACTS U14).
+- [ ] **six jumpers**: three male-to-male (U2, U4 and U5 below: Dock
+      socket to breadboard) and three for the breakout's D+, D- and GND
+      (U7 to U9): female-to-male if the breakout has header pins. Tell me
+      what its pins are before the evening.
+- [ ] **a piece of tape** (electrical or masking) to cover the breakout's
+      VBUS pin.
+
+### 8.1 The wiring, the whole evening, one wire at a time
+
+Both USB cables unplugged for every step (the Dock's and the AD3's). Hole
+positions use section 0: the Dock flat, USB-C debugger port on the right;
+in each 2x6 socket the top row is pins 1, 3, 5, 7, 9, 11 and the bottom
+row 2, 4, 6, 8, 10, 12, counted from the left. J4 is the right socket, J5
+the middle, J6 the left. Do one step, say "done", and wait for the next.
+The AD3 only listens; never use its V+ or V- wires.
+
+**Starting point.** The bench as you left it on 2026-12-15 (sections 1,
+2.5 to 2.8 and 4.6's result): the OLED on J4-1, J4-3 and, through
+breadboard rows 30 and 35, J4-7 and J4-8 with AD3 DIO 3 and DIO 4; the
+stick's DIN on J5-5, its GND on J5-3, its 5 V from J3-11 through a
+breadboard row; the buzzer module's S through breadboard row 25 with J5-7
+and AD3 DIO 1, its + on J5-2 and - on J5-4; AD3 DIO 0 on J5-6; the AD3's
+ground on J5-4.
+
+| Step | Wire | From | To | Why |
+|---|---|---|---|---|
+| W0 | none | | | Send a photo of the bench as it is. The session checks it against the starting point before anything moves. |
+| W1 | AD3 DIO 5 | wherever it is (J5-12, the heartbeat, or loose) | J4-5: right socket, top row, 3rd hole from the left | uio0, the flipped copy in 8.5 |
+| W2 | a jumper | J5-8: middle socket, bottom row, 4th hole from the left (just below the buzzer's J5-7) | breadboard row 40 (an empty row, away from 25, 30 and 35) | uo5, the line every catalogue transmitter uses |
+| W3 | AD3 DIO 6 | | breadboard row 40 | records uo5 itself |
+| W4 | a jumper | breadboard row 40 | J6-9: left socket, top row, 5th hole from the left | uo5 into ui7: the crossbar's input for 8.5 |
+| W5 | AD3 DIO 7 | | J5-9: middle socket, top row, 5th | uo6 |
+| W6 | AD3 DIO 8 | | J5-10: middle socket, bottom row, 5th | uo7 |
+| W7 | AD3 DIO 9 | | J4-9: right socket, top row, 5th | uio4 |
+| W8 | AD3 DIO 10 | | J4-10: right socket, bottom row, 5th | uio5 |
+| W9 | AD3 DIO 11 | | J4-11: right socket, top row, 6th (last) | uio6 |
+| W10 | AD3 DIO 12 | | J4-12: right socket, bottom row, 6th (last) | uio7 |
+| W11 | AD3 DIO 13 | | J6-5: left socket, top row, 3rd | ui3 |
+| W12 | AD3 DIO 14 | | J6-6: left socket, bottom row, 3rd | ui4 |
+| W13 | AD3 DIO 15 | | J6-7: left socket, top row, 4th | ui5 |
+| W14 | none | | | Photo before power. The session checks every wire in it. |
+| W15 | USB | | | Plug in the Dock and the AD3; load and check the build (8.0's `openFPGALoader` and `mcid`: `tiles 3`). |
+
+After W13 all sixteen AD3 lines are in use: DIO 0 MIDI (J5-6), 1 buzzer
+(row 25), 2 the stick's DIN if section 4 left it there (8.10 records
+uo2 on it), 3 and 4 the OLED's SCL and SDA (rows 30 and 35, J4-7 and
+J4-8), 5 uio0 (J4-5), 6 uo5 (row 40), 7 to 15 the bench set of 7.1. The
+jumper from uo5 to ui7 stays all evening: nothing else reads ui7, and an
+input cannot drive anything. J4-6 (uio1, right socket, bottom row, 3rd)
+stays empty: 8.5's LED version puts the stick's DIN there for a few
+minutes (L1 and L2). Sections 1 and 7.1 give the same pins as tables.
+The AD3's pull setting (7.1) must not be pull-up for the `ui` inputs; the
+catalogue's workspace leaves it at none.
+
+**The catalogue's workspace, after W15.** 8.5, 8.6, 8.8 and 8.10 record
+all sixteen lines with `tools/wf/keyer_catalogue.dwf3work` (7.2), which is
+not in the repo yet (only `keyer_bench.dwf3work`, DIO 0 to 4, is). With
+the AD3 plugged in: open WaveForms > Logic, Add > Signal for each of
+DIO 0 to DIO 15 with the default names and no interpreter, File > Save
+Workspace As `tools/wf/keyer_catalogue.dwf3work`, and quit WaveForms.
+Without it the first recording of 8.5 stops with `no workspace`.
+
+### 8.2 Run 1: the OLED's fastest I2C clock
+
+**Film:** short. The display with one step's text, then the step where it
+stops showing it; the terminal's question and your `y` or `n`.
 
 The SSD1306 datasheet promises 400 kHz (tcycle at least 2.5 us,
 FACTS_PROTOCOLS B3). This finds what the module on the bench really
@@ -990,7 +1123,10 @@ write the display does not ACK, it repeats that step and the one before
 once more, then stops. It ends with `saved captures/bench/oled_rate.json`.
 Tell me the last step that passed and the first that failed.
 
-### 8.3 The WS2812 stick's timing margin
+### 8.3 Run 2: the WS2812 stick's timing margin
+
+**Film:** yes. The stick close up: dim blue, then dim white, as each step
+moves the timing, and the step where the colour goes wrong.
 
 The datasheet's high times are T0H 0.40 us and T1H 0.80 us, each within
 150 ns (FACTS O1). This finds where the stick really starts to misread.
@@ -1012,7 +1148,12 @@ with `saved captures/bench/ws_margin.json`. Note: the stick runs at 5 V
 with a 3.3 V data line, below the datasheet's 0.7 VDD (1.1, FACTS M13), so
 the margin measured is this wiring's.
 
-### 8.4 Capture and replay: the OLED's start-up, with no firmware
+### 8.4 Run 3: capture and replay, the OLED's start-up with no firmware
+
+**Film:** yes, the best shot of the evening. Keep the display in frame
+from step 1 to step 3: the text appears (step 1), you pull the power wire
+and the display goes dark (step 2), and it comes back with the same text
+from the replay, with no firmware running (step 3).
 
 Tile 0 sends the OLED's start-up (init, window, a full frame with the
 text) in short writes; tile 1, running nothing, records each write with
@@ -1046,10 +1187,330 @@ On the model (`tools/test_bench_replay.py`) the replay's transfers equal
 the recording's, the replay never underruns, and a recording without its
 STOP is refused.
 
-### 8.5 The first five on the FPGA (heldout.md row 5)
+### 8.5 Run 4: fault injection, one core sends, one flips a bit, one captures
+
+The fault matrix (`docs/faults.md`) on the board. Tile 0 sends a frame of a
+catalogue protocol on uo5. The jumper of W4 brings uo5 into ui7, and the
+crossbar passes it to uio0 with one bit's XOR, owned by tile 1, and to
+uio2 without (`docs/faults.md` section 1). Tile 1 inverts uio0 for one
+bit time at the place rule 3 picks; tile 2's capture engine records both
+copies. The AD3 records uo5 (DIO 6), the clean copy (DIO 3, on the OLED's
+SCL wire; the display ignores it, as no START is sent on SDA) and the
+flipped copy (DIO 5). sigrok then reads the clean copy and the flipped
+copy with the protocol's own decoder.
+
+Two protocols, both on the same wire:
+- `lin`: LIN has a checksum, so the decoder should catch the flipped bit;
+- `midi`: MIDI has no check, so the decoder should show a different
+  message and say nothing.
+
+Predictions, from the golden model at 50 MHz (`tools/bench_faults.py ID
+--model`, 2026-12-21), registered here before any board run:
+
+| Row | The flip (model, 50 MHz) | Prediction |
+|---|---|---|
+| `lin` | 2604 cycles (52.1 us, one bit) at cycle 106884, 2137.6 us after the line's first edge | caught: `lin-1 Errors: Checksum invalid` |
+| `midi` | 1600 cycles (32.0 us, one bit) at cycle 60814, 1216.2 us after the line's first edge | silent: the note-on's velocity 64h becomes E4h, so the decoder shows `UNHANDLED DATA: 0x90 0x3c` and `Channel 5: pitch bend change` in place of the note, with no warning (rule 6's words) |
+
+**Film:** yes. The terminal, from the command to its last line; the
+`board:` line is the result (caught, or silent with what the decoder
+showed instead).
+
+```sh
+.venv/bin/python tools/bench_faults.py lin --serial PORT --build "BUILD"
+```
+It prints the model's prediction, then (about 15 s: an 8 s lead and a
+10 s recording) four lines:
+- `tile 2's capture: the copies differ once, for 2604 cycles ...; equal
+  to the model's, entry for entry`;
+- `AD3: the copies differ once, for 52 us, 2138 us after the line's first
+  edge` (within a microsecond or two: the AD3 samples at 1 MS/s);
+- `board: caught (lin-1 Errors: Checksum invalid)`;
+- `as the model's prediction`, then `saved captures/bench/faults_lin.json`.
+
+Then the same for `midi`:
+```sh
+.venv/bin/python tools/bench_faults.py midi --serial PORT --build "BUILD"
+```
+expecting `board: silent (decoded differently, no error annotation: ...)`.
+
+If the capture is not equal to the model's, or the AD3 shows no flip or
+more than one, stop and tell me the lines: that is a harness or wiring
+fault (rule 7), not a result.
+
+**The trace for the film** (no board): each recording drawn as a picture,
+the flipped bit shaded red, to show beside the terminal:
+```sh
+.venv/bin/python tools/trace_svg.py captures/wf/fault_lin.csv -o captures/bench/fault_lin.svg --ch 6=uo5 --ch 3=clean --ch 5=flipped --from-edge 3 --at-us 2137.6 --span-us 600 --diff 3,5 --title "lin: tile 1 flips one bit"
+```
+```sh
+open captures/bench/fault_lin.svg
+```
+It prints `1 differing span(s) at 2137... us for 52... us`. For `midi`,
+the same with `fault_midi`, `--at-us 1216.2 --span-us 400` and its title.
+
+**The live shot** (VIDEO.md shot 3). The WaveForms app shows the copies
+as they happen while the board repeats the `lin` run. Once, in the GUI:
+open Logic with DIO 3, 5 and 6; set the mode to Repeated, the rate to
+10 MHz and the samples to 32 Ki (3.3 ms); trigger on a falling edge of
+DIO 6 with the trigger near the left; leave the app open (it holds the
+AD3, so no other run can record meanwhile). Then:
+```sh
+.venv/bin/python tools/bench_faults.py lin --serial PORT --build "BUILD" --live 20 --every 3
+```
+Each of its 20 lines, one every 3 s, is tile 2's verdict (`the copies
+differ once, for 2604 cycles ...`), and each run redraws the GUI with the
+flipped bit about two thirds of the way across. Quit WaveForms afterwards
+(later runs script it themselves). On the model: `tools/test_bench_faults.py
+test_live_mode_on_the_model`. On the model: `tools/test_bench_faults.py`
+(the board's host writes on a three-tile golden model give tile 2's
+capture equal to the plan's; a recording made from the model's pads is
+judged as the model; with KEYER_FAULTS=1 also `lin`).
+
+**The LED version: a flipped bit you can see** (F-016 3; VIDEO.md shot
+4, the first shot of the edit). The same three cores, but the line is the
+LED stick's data, so the flipped bit is a colour. Tile 0 runs
+`fw/ws2812.s` on uo5 (the jumper of W2 and W4 takes it to ui7) and sends
+4 LEDs, each dim blue (green 0, red 0, blue 8). The crossbar passes the
+line to uio1, where the stick's DIN goes for this run, and to uio0 (AD3
+DIO 5), both with tile 1's XOR, and to uio2 without. On every second
+frame tile 1 inverts the line for 0.40 us, starting exactly where frame
+bit 56 falls: LED 2's red top bit leaves tile 0 as a 0 (high 0.40 us) and
+reaches the stick as a 1 (high 0.80 us). LED 2 turns red (red 128); the
+other three stay dim blue. Tile 2 records the three copies of every frame.
+The tool reads them with the WS2812B model of
+`tools/protomodels_ws2812.py` and compares them with the model's capture,
+entry for entry. LEDs 4 to 7 get no data and keep what they showed.
+
+Predictions, from the golden model at 50 MHz (`tools/bench_faults.py
+--ws2812 --model`, 2026-12-22), registered here before any board run:
+the flip starts 3492 cycles (69.8 us) after the frame's first rise and
+lasts 20 cycles; on the stick's copy bit 56 is high 40 cycles (0.80 us),
+then low 22 (0.44 us), inside the datasheet's windows (FACTS O1, as
+`tools/protomodels_ws2812.py` has them); the clean frame
+reads 4 x `#000008`, the flipped one `#000008 #000008 #800008 #000008`.
+A flip one slot (2 cycles) early or late would read as 97 bits with timing
+errors, so a frame equal to the model's also shows the flip landed exactly.
+
+1. **Wire L1.** Quit WaveForms. Both USB cables out. Move the stick's
+   DIN wire from J5-5 (middle socket, top row, 3rd hole from the left) to
+   J4-6 (right socket, bottom row, 3rd hole from the left, just below
+   DIO 5 in J4-5). If AD3 DIO 2 rides on that wire, it goes with it.
+   Nothing else moves. Send a photo, then plug both
+   cables back in and load and check the build (8.0's `openFPGALoader`
+   and `mcid`: `tiles 3`).
+2. One clean frame, then one flipped frame, 3 s apart:
+   ```sh
+   .venv/bin/python tools/bench_faults.py --ws2812 --serial PORT --build "BUILD"
+   ```
+   It prints the model's prediction, then two lines a frame: tile 2's
+   verdict and the colours the stick's copy carried.
+   - Frame 1, clean: `the copies are equal; equal to the model's, entry
+     for entry (192 entries)`, `every LED as sent`. The stick: four LEDs
+     dim blue.
+   - Frame 2, flipped: `the copies differ once, for 20 cycles, in frame
+     bit 56`, `that bit is high 40 cycles (0.80 us), then low 22 (0.44
+     us)`, `equal to the model's, entry for entry (193 entries)` and
+     `LED 2 changes from #000008 dim blue to #800008 red`. The stick: LED
+     2 (the third from the DIN end) red, the others dim blue.
+
+   It ends with `board: every frame as the model's` and `saved
+   captures/bench/ws_flip.json`. Tell me what the stick shows.
+3. The film. Clean and flipped frames in turn, one every 2 s, 12 frames:
+   LED 2 blinks between dim blue and red six times, about 24 s.
+   ```sh
+   .venv/bin/python tools/bench_faults.py --ws2812 --serial PORT --build "BUILD" --live 12 --every 2
+   ```
+   Each frame prints the same two lines as in step 2.
+4. **Wire L2.** Both USB cables out. Move the stick's DIN wire back from
+   J4-6 to J5-5. Plug both back in, and load and check the build as in
+   step 1. 8.7 and 8.8 need the stick on uo2.
+
+If a frame is not as the model's, stop and tell me the lines: that is a
+harness or wiring fault (rule 7), not a result. Each command resets the
+chip once, at its start: the stick's line then sits high on the FPGA's
+pull-up until the crossbar drives it, and the first frame sets the four
+LEDs whatever that did. No frame after it resets the chip.
+
+**Film:** yes, the first shot of the edit. The phone close on the stick
+(the first 4 LEDs fill the frame) for all of step 3; the screen recording
+on the terminal. If the AD3's trace fits beside the terminal: before step
+3, open WaveForms > Logic with DIO 3, 5 and 6, mode Repeated, rate
+100 MHz, samples 32 Ki (328 us), trigger on a rising edge of DIO 6 near
+the left, and zoom to the first 130 us. On every second frame DIO 5 has
+one pulse twice as wide as DIO 3's, 69.8 us after the first rise. Quit
+WaveForms before step 4.
+
+On the model: `tools/test_bench_faults.py`, the `test_ws2812_` tests (one
+LED changes, by one bit; no flip, no change; a flip one slot off is
+refused; the `--live` run on a model wired as L1 leaves it).
+
+**The MIDI version: your melody, one note changed in flight** (F-018 2;
+VIDEO.md shot 5). The same three cores, with your melody. Tile 0 plays it
+with `fw/song.s` as 8.7 does (the buzzer and the stick play its top line),
+but sends its MIDI on uo5 in place of uo3 (`MIDI=21`, a symbol override;
+the file is unchanged), so the jumper of W2 and W4 takes it to ui7 and AD3
+DIO 6 records it. The crossbar passes ui7 to uio0 (DIO 5) with tile 1's
+XOR and to uio2 (DIO 3, the OLED's SCL wire; the display ignores it, as no
+START is sent on SDA) without. Tile 1 inverts uio0 for exactly one bit
+time (32 us), the cell of bit 0 of the key byte of your melody's first
+Note-On, so on the flipped copy that note's key is one higher (or one
+lower, if the bit was 1) and no other byte changes. Tile 2's capture
+engine records both copies from four bit times before that message. **No
+wire moves**: the stick's DIN must be back on J5-5 (step 4, L2). DIO 0
+(uo3) stays flat for this run.
+
+Why that bit. A MIDI data byte has bit 7 at 0; setting it would make the
+byte a status byte, another message, and the messages after it would read
+differently too. Bits 0 to 6 give a key from 0 to 127; bit 0 moves it by
+one, to the next note up or down, and leaves the channel, the velocity
+and the Note-Off as they were (so a synth playing the flipped copy would
+hold the changed note: its Note-Off names the original key). Why the
+first Note-On: tiles 1 and 2 count from the line's first edge (song.s
+raising the MIDI pin as it starts), and fault_at.s's timer reaches 15.3 M
+cycles, 0.306 s at 50 MHz. So this run's plan starts your melody at its
+first message (any silence before it left out) after a 0.05 s lead-in,
+not 8.7's 0.5 s; `--note N` picks a later Note-On if it starts within
+that reach.
+
+Why you do not hear the change. The buzzer plays the top line from the
+plan on song.s's thread 1, not from the MIDI line, so it plays your
+melody as written; the changed note is in the MIDI, which the AD3 records
+and sigrok and song.py decode. Hearing it would need firmware the repo
+does not have: a MIDI receiver (a 31,250 baud UART reading uio0's pad,
+running status, Note-On and Note-Off) that plays the received key on the
+buzzer from a table of half-periods, on a tile that owns uo4, with
+song.s's thread 1 moved off the buzzer.
+
+Predictions, registered here before any board run. What does not depend
+on your file (the golden model at 50 MHz on a made-up melody,
+`tools/test_bench_faults.py`, 2026-12-23): tile 1's flip is 1600 cycles
+(32.0 us) and covers exactly that bit's cell on uio0, so the copies
+differ once, for one bit time; tile 2's capture shows that span and is
+equal to the model's, entry for entry (64 entries); sigrok's `midi`
+decoder (on `uart` at 31,250 baud) reads every message on the flipped
+copy as on the clean copy except that Note-On, whose `note =` is one more
+or one less, with the same channel and velocity and no warning; song.py's
+decoder reads the whole melody as the plan on DIO 3, and on DIO 5 as the
+plan with that one key changed. Your file's own numbers come from the
+model: the session runs `tools/bench_faults.py --midi YOURFILE.mid
+--model` before the evening (about two minutes; the board command then
+reuses it) and writes them here:
+
+| Your file, from `--model` | |
+|---|---|
+| the Note-On changed: message number, bytes, sigrok's text | (before the evening) |
+| its key and the new key, sigrok's text | |
+| the flip: microseconds after uo5's first edge | |
+
+**The delay through the crossbar.** By SEMANTICS 18.1 and 18.2 a level
+that appears on ui7 in cycle e appears on uio0 and uio2 in cycle e + 2.
+Here ui7's level is uo5's, which a flop of the chip's own clock drives:
+it changes a fixed time after a clock edge, so (if the round trip out of
+the FPGA's uo5 pad, through the jumper and in at J6-9 takes less than one
+clock, less the first synchroniser flop's setup time) the first flop
+takes it at the next edge and every edge of uio2 and uio0 comes exactly
+**2 clocks after uo5's: 40 ns at 50 MHz**, plus the difference between
+the two output pads' own delays, the same at every edge. (docs/LATENCY.md's
+1 to 2 clocks is for an input edge that can fall anywhere in the clock
+period; this one always falls at the same point.) A round trip longer
+than that gives 3 clocks, 60 ns. Measuring it needs the AD3 at 100 MS/s
+(10 ns a sample; Record mode's 1 MS/s, FACTS M15, has 1000 ns steps):
+the workspace of 8.6 step 2, 32 Ki samples, trigger on DIO 6 falling, 5
+us before the trigger, which holds the first byte on the wire (323 us
+after its start bit). The 100 MS/s rate is that workspace's; the AD3's
+highest Logic rate and the skew between its DIO inputs are not in
+docs/FACTS.md (unverified). Each reading is the delay rounded to the 10
+ns grid, and the AD3's clock is not the board's, so the rounding changes
+from edge to edge. Prediction: every edge pair reads 30, 40 or 50 ns, all
+within one sample (10 ns) of each other and of 40 ns; their mean is the
+delay itself, 40 ns plus the pads' difference. The tool pairs every edge
+of DIO 6 (uo5, row 40: the jumper, the input pad's node) with the next
+edge of DIO 3 (uio2) and of DIO 5 (uio0) in the same direction, within
+200 ns, over four buffers, and prints the count, the mean (also in
+clocks), the range, every reading, and the rising and falling edges'
+means apart.
+
+1. Check that the stick's DIN is back on J5-5 and WaveForms is not
+   running. Nothing else to do: no wire moves.
+2. The melody, one note changed, recorded whole (Record mode, 250 kHz,
+   the catalogue's workspace, the melody's length plus 13 s):
+   ```sh
+   .venv/bin/python tools/bench_faults.py --midi YOURFILE.mid --serial PORT --build "BUILD"
+   ```
+   It prints the model's prediction, plays the melody (the buzzer and the
+   stick as in 8.7; the OLED stays dark), then:
+   - `song flags: none (all on time)`;
+   - `tile 2's capture: the copies differ once, for 1600 cycles (32.0
+     us), ... equal to the model's, entry for entry (64 entries)`;
+   - `AD3: the copies differ once, for 32.0 us, ... us after uo5's first
+     edge (model: 32.0 us at ... us)`, within a sample (4 us at 250 kHz);
+   - `the whole melody (song.py's decoder): DIO 3 as the plan (N of N
+     messages); DIO 5 differs once: message M, ... in place of ..., and
+     every other message as the plan`;
+   - `sigrok (uart, midi) reads ... messages on each copy; they differ in
+     message M and no other` (it reads up to 20 ms past the changed
+     message), then `clean copy:` and `flipped copy:` with sigrok's two
+     texts of that Note-On, for example `Channel 1: note on
+     (note = 72 'C5', velocity = 90)` and `... (note = 73 'C#5', ...)`;
+   - `board: one note changed (message M, key K became K'), nothing else;
+     as the model's` and `saved captures/bench/midi_flip.json`.
+
+   Tell me the `clean copy` and `flipped copy` lines.
+3. Both copies read whole by song.py's check against the plan (as 8.7),
+   each written as a .mid. The clean copy ends with `OK`:
+   ```sh
+   .venv/bin/python tools/song.py check captures/wf/flip_song.csv --plan captures/song/flip_plan.json --midi-ch 3 -o captures/song/flip_clean.mid
+   ```
+   The flipped copy ends with `NOT OK`, as predicted: its `first
+   mismatch` is the changed message (`'want': [144, K, V], 'got': [144,
+   K', V]` for a Note-On on channel 1), every message before it as the
+   plan:
+   ```sh
+   .venv/bin/python tools/song.py check captures/wf/flip_song.csv --plan captures/song/flip_plan.json --midi-ch 5 -o captures/song/flip_changed.mid
+   ```
+4. The delay. Once, in the WaveForms GUI, unless 8.6 step 2's workspace
+   is already saved: open Logic with all sixteen DIO signals (as 7.2);
+   set the acquisition mode to Repeated, the rate to 100 MHz and the
+   samples to 32 Ki; set the trigger to a falling edge on DIO 6, with the
+   trigger position set so that 5 us of the buffer come before the
+   trigger; save the workspace as `tools/wf/keyer_catalogue_fast.dwf3work`
+   and quit WaveForms. Then four buffers, about 20 s each:
+   ```sh
+   .venv/bin/python tools/bench_faults.py --midi YOURFILE.mid --serial PORT --build "BUILD" --delay 4
+   ```
+   Each run resets the chip, sets the crossbar with no flip, arms the AD3
+   and starts the melody; it prints that buffer's readings (`run 1 of 4
+   ...: DIO 6 -> DIO 3: 40 40 50 ...`). Then one line a copy, `uo5 ->
+   uio2 (DIO 3, clean): N edges (... rising, ... falling), mean ... ns
+   (... clocks), ... to ... ns; ...`, and `as predicted: 2 cycles (40
+   ns), within one sample` (or `NOT as predicted`), `saved
+   captures/bench/midi_delay.json`. Tell me the two `uo5 ->` lines.
+
+If a line of step 2 is not as the model's, stop and tell me the lines:
+that is a harness or wiring fault (rule 7), not a result. A delay of 60
+ns at every edge is a result (the round trip takes more than a clock);
+readings spread over more than one sample are not as predicted: tell me.
+
+**Film:** yes (VIDEO.md shot 5). The screen recording on the terminal for
+step 2, from the command to its `board:` line: the `clean copy` and
+`flipped copy` lines are the shot. The phone over the Dock while the
+melody plays (the buzzer and the stick; the change is not heard).
+
+On the model: `tools/test_bench_faults.py`, the `test_midi_` tests (one
+note changes, by one key; no flip, no change; a flip one slot off is
+refused, though the decoders read the same changed note; the recording
+and the delay read from the model's pads, and a delay one cycle longer
+refused); `tools/test_bench_rehearsal.py` runs the commands above as
+written, on a made-up melody.
+
+### 8.6 Run 5: the first five on the FPGA (heldout.md row 5)
+
+**Film:** optional; the terminal's `PASS` lines if anything.
 
 Section 7.4 put these first; heldout.md asks for each an FPGA run decoded
-by the AD3. Run them on core 0 with the catalogue's workspace (7.2).
+by the AD3. Run them on core 0 with the catalogue's workspace (7.2);
+`sle44xx` uses cores 0 and 1 (item 3).
 
 1. **`ir_rc6`, `tdm_audio`, `wiegand`:** as 7.3, one at a time:
    ```sh
@@ -1058,10 +1519,12 @@ by the AD3. Run them on core 0 with the catalogue's workspace (7.2).
    then `tdm_audio`, then `wiegand`. Each should end with `ID PASS: ...
    decoded by sigrok, as on the RTL`.
 2. **`flexray`:** 400 ns bits need the AD3's buffer. Once, in the
-   WaveForms GUI: open Logic with all sixteen DIO signals (as 7.2); set the
+   WaveForms GUI (already done if 8.5's MIDI version saved it: then go
+   on to the command): open Logic with all sixteen DIO signals (as 7.2); set the
    acquisition mode to Repeated, the rate to 100 MHz and the samples to
    32 Ki; set the trigger to a falling edge on DIO 6 (FlexRay TxD, uo5),
-   with the trigger position near the left of the screen; save the
+   with the trigger position set so that 5 us of the buffer come before
+   the trigger (the marathon's prediction assumes it: 8.10); save the
    workspace as `tools/wf/keyer_catalogue_fast.dwf3work` and quit
    WaveForms. (The mode names are the WaveForms help's: Repeated, Record.
    If the GUI shows other labels, tell me what you see.) Then:
@@ -1070,20 +1533,445 @@ by the AD3. Run them on core 0 with the catalogue's workspace (7.2).
    ```
    It arms the capture, starts the firmware once the AD3 is armed, and
    judges the buffer.
-3. **`sle44xx`:** Keyer is the card, so the reader's side (RST, CLK and its
-   writes on I/O) must be on the wire. Not runnable yet: the plan is to
-   replay the judge's reader from tiles 1 and 2 through crossbar v2's
-   loopback on the keyer-s3 build (FACTORY Questions for Ahan).
+3. **`sle44xx`:** Keyer is the card on core 0 (`fw/sle44xx.s`, the
+   catalogue firmware) and also the card reader, on core 1
+   (`fw/sle44xx_reader.s`, F-013 3). Core 1 drives RST on uo6 and CLK on
+   uo7; the crossbar loops them back into every core as ui3 and ui4 (LOOP,
+   SEMANTICS 18.3), where the card reads them. Both cores own uio4, the
+   I/O line, open drain: the pad is low when either pulls it, and the
+   FPGA's weak pull-up makes the high. Nothing outside the chip drives a
+   line and no wire moves. The AD3 records the three lines on 8.1's wires:
 
-### 8.6 Results
+   | Line | Keyer pin | AD3 | Dock hole (8.1) |
+   |---|---|---|---|
+   | RST | uo6 = pin 22 | DIO 7 | J5-9 (W5) |
+   | CLK | uo7 = pin 23 | DIO 8 | J5-10 (W6) |
+   | I/O | uio4 = pin 4 | DIO 9 | J4-9 (W7) |
 
-| Run | Date | BUILD | Result |
-|---|---|---|---|
-| 8.2 OLED fastest I2C | | | |
-| 8.3 WS2812 T0H, T1H | | | |
-| 8.4 capture and replay | | | |
-| 8.5 ir_rc6 | | | |
-| 8.5 tdm_audio | | | |
-| 8.5 wiegand | | | |
-| 8.5 flexray | | | |
-| 8.5 sle44xx | | | not runnable yet |
+   DIO 13 and 14 (the ui3 and ui4 pads) stay flat: the cores read the
+   looped lines, not those pads. The uo5 to ui7 jumper is not used. The
+   catalogue workspace's pull setting stays at none (7.1): a pull-down on
+   DIO 9 would fight uio4's weak pull-up.
+   ```sh
+   .venv/bin/python tools/bench_sle44xx.py --serial PORT
+   ```
+   It builds both programs for 50 MHz, loads them (the card's inbox gets
+   the ATR A2 13 10 91 and the 4 bytes `Kyr` 5A, the reader's the command
+   30 FC 00 and the count 4), sets OWN and LOOP, starts the 10 s recording
+   at 1 MS/s, waits 8 s and starts both cores in the same cycle. The
+   exchange itself takes 2.1 ms: a reset with the ATR, then "read main
+   memory" at address FC and 4 bytes back, CLK at 50 kHz, the judge's
+   `rtl_case` script and timing. The runner then reads both outboxes and
+   runs the judge's own check on the recording (its line decoder, then
+   sigrok's `sle44xx`). About 30 s in all. A pass ends with:
+   ```
+   outbox tile 0: 30 fc 00
+   outbox tile 1: a2 13 10 91 4b 79 72 5a 00
+   sle44xx_loop PASS: REPO/captures/wf/cat_sle44xx_loop.csv decoded by sigrok, as on the RTL; the outboxes are right
+   ```
+   Core 0's outbox is the command the card received; core 1's is the ATR
+   and the 4 bytes the reader read, then a status byte, 00 when I/O was
+   released wherever it should be. `--csv captures/wf/cat_sle44xx_loop.csv`
+   judges the recording again without the board. Run first on the model
+   (`tools/test_sle44xx_loop.py`, which also judges a CSV made from it)
+   and on the three-core RTL in lockstep (`test/test_sle44xx_loop.py`).
+   If it fails, send the terminal's lines; the most likely cause on the
+   board is a slow rise of I/O through the weak pull-up (the STOP needs
+   I/O high within 6.5 us of its release, a data bit within 10 us).
+
+### 8.7 Run 6: your own melody (the song demo)
+
+Your own melody only (F-012 4): the file you put in the project folder
+and name. The bought file and anything made from it stay out of the
+video and the website (D-060). Before the evening the session plans your
+file once (`song.py plan`, section 4.6) and writes the expected message
+count and length here. On the evening, as section 4.6 with your file in
+place of the song's, the AD3 recording at 250 kHz:
+
+```sh
+.venv/bin/python tools/song.py plan YOURFILE.mid --plan-out captures/song/mine_plan.json --clock 50e6
+```
+```sh
+(bash tools/wf_capture.sh mine SECONDS 250000 > captures/song/mine_capture.log 2>&1 &); sleep 8; .venv/bin/python tools/song.py play --serial PORT YOURFILE.mid --plan-out captures/song/mine_plan.json --clock 50e6
+```
+```sh
+.venv/bin/python tools/song.py check captures/wf/mine.csv --plan captures/song/mine_plan.json -o captures/song/mine_chip.mid --wav captures/song/mine_buzzer.wav
+```
+`SECONDS` is the plan's length plus 15. `play` ends with `flags: none
+(all on time)`; the check gives every message's bytes and start bit
+against the plan.
+
+**Film:** yes. The phone close to the buzzer and the stick for the whole
+melody (the sound and the lights), with the screen recording on the
+terminal.
+
+### 8.8 Run 7: three cores at once, with your melody
+
+Section 6.2 on this evening's wiring, with your file in place of the
+song. Tile 0 first writes text on the OLED, then tiles 0 and 1 run
+`fw/can.s` on uio0 (wired-AND inside the chip, the FPGA's pull-up as the
+recessive level) and tile 2 plays your melody on the MIDI pin, the buzzer
+and the stick; all three start in the same cycle. Nothing moves: uio0 is
+J4-5, which W1 gave to **DIO 5** (6.2 had DIO 0 there), and the MIDI pin
+(J5-6) has DIO 0 again, so this time the recording also has the MIDI.
+The recording uses the catalogue's workspace (8.1, all sixteen lines):
+the bench workspace that `wf_capture.sh` opens by default records DIO 0
+to 4 only, and the CAN check reads DIO 5.
+
+```sh
+(KEYER_WF_WORKSPACE=$PWD/tools/wf/keyer_catalogue.dwf3work bash tools/wf_capture.sh n3_mine 45 500000 > captures/n3_mine.log 2>&1 &); sleep 8; .venv/bin/python tools/bench_multi.py n3 --serial PORT --clock 50e6 YOURFILE.mid --plan-out captures/song/n3_mine_plan.json --seconds 30
+```
+It should end with `song flags: none (all on time)`, per CAN tile its
+frames and every record `ok`, and `n3 OK`, as in 6.2. The two checks of
+the recording, CAN from DIO 5:
+
+```sh
+.venv/bin/python -c "import sys; sys.path.insert(0,'tools'); import ad3_capture as a; t,s=a.read_capture('captures/wf/n3_mine.csv'); a.write_vcd('captures/wf/n3_mine.vcd', t, {5: a.signal(s,'5')})"
+sigrok-cli -i captures/wf/n3_mine.vcd -P can:can_rx=dio5:nominal_bitrate=250000:sample_point=87.5 -A can=id:data:ack-slot:warnings
+```
+You should see identifiers 0x244 and 0x245, each frame with `ACK slot:
+ACK`, and no warning (31 frames a tile if your first 30 s are as long as
+the song's were; the count is the run's own line).
+
+```sh
+.venv/bin/python tools/song.py check captures/wf/n3_mine.csv --plan captures/song/n3_mine_plan.json --midi-ch 0 --buz-ch 1
+```
+Every MIDI message and buzzer edge within a few microseconds of the plan.
+If the MIDI check complains and the buzzer's passes, rerun it with
+`--midi-ch none` and tell me.
+
+**Film:** yes. The phone over the Dock: the OLED's text, the stick and
+the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
+
+### 8.9 Results
+
+| Run | Date | BUILD | Result | Filmed |
+|---|---|---|---|---|
+| 8.2 OLED fastest I2C | | | | |
+| 8.3 WS2812 T0H, T1H | | | | |
+| 8.4 capture and replay | | | | |
+| 8.5 fault `lin` (predicted caught) | | | | |
+| 8.5 fault `midi` (predicted silent) | | | | |
+| 8.5 LED version (predicted: LED 2 red on every flipped frame, the rest dim blue) | | | | |
+| 8.5 MIDI version (predicted: the first Note-On's key one higher or lower on uio0, nothing else changed) | | | | |
+| 8.5 MIDI version, the delay uo5 to uio2 and uio0 (predicted: 2 clocks, 40 ns, every edge within one 10 ns sample) | | | | |
+| 8.6 ir_rc6 | | | | |
+| 8.6 tdm_audio | | | | |
+| 8.6 wiegand | | | | |
+| 8.6 flexray | | | | |
+| 8.6 sle44xx (reader on core 1) | | | pending | |
+| 8.7 your melody | | | | |
+| 8.8 three cores, your melody | | | | |
+| 8.11 OLED, stick and buzzer from three tiles at once (predicted: every I2C byte ACKed by the display; the four colours sent; 440.001 Hz) | | | | |
+| 8.12 USB keyboard: listed by macOS (predicted: idVendor 4617, idProduct 1) | | | | |
+| 8.12 USB keyboard: TextEdit (predicted: `keyer types this KEYER done`) | | | | |
+| 8.12 USB keyboard: Caps Lock's SET_REPORT (predicted: outbox 02, then 00; unverified) | | | | |
+| 8.12 USB keyboard: the capture (predicted: IN, Keyer's DATA with the held Left Shift report, the Mac's ACK) | | | | |
+| 8.10 marathon | | | see `docs/bench_marathon.md` | no |
+
+### 8.10 Overnight: the bench marathon (F-013 a)
+
+Every transmit protocol in PROTOCOLS.md that this wiring can record, one
+after another, unattended: loaded on core 0, its judge's `rtl_case()`
+message pushed, recorded by the AD3, judged by the judge's own check, as
+8.6 does for one. The list and the prediction were registered in
+`docs/bench_marathon.md` before any run. Nothing on the bench moves:
+8.1's wiring as it is after 8.8 (and after 8.12's V-steps, which put it
+back), `keyer.fs` loaded, both USB cables in, the Dock and the AD3
+powered all night.
+
+**Before you leave it** (about 10 minutes, with the session):
+1. The photo of W0 showed the AD3's DIO 2 on the stick's DIN (J5-5),
+   DIO 0 on J5-6 and DIO 1 on the buzzer's row 25: the marathon records
+   uo2, uo3 and uo4 on those three (four protocols use them; the stick
+   may flash and the buzzer click while they run).
+2. 8.6 step 2's workspace, `tools/wf/keyer_catalogue_fast.dwf3work`
+   (100 MHz, 32 Ki, trigger DIO 6 falling, 5 us before the trigger).
+3. A second one the same way, at **10 MHz** with **100 us** of the
+   buffer before the trigger, saved as
+   `tools/wf/keyer_marathon_10m.dwf3work`; quit WaveForms.
+4. Start it, the Mac kept awake by `caffeinate`:
+   ```sh
+   caffeinate -i .venv/bin/python tools/bench_marathon.py run --serial PORT --build "BUILD" --resume
+   ```
+   It prints one line a protocol (`[3/60] ir_rc6 pass record`) and
+   appends each result to `captures/bench/marathon.jsonl` as it comes;
+   each recording stays as `captures/wf/cat_ID.csv`. A Record-mode row
+   takes its run time plus about 15 s, a buffered row about 25 s:
+   docs/bench_marathon.md gives the total. Leave the lid open.
+5. If it stops (a cable, the Mac sleeping), the same command goes on
+   from the first protocol with no result.
+
+**In the morning:** tell me, and the session reads `marathon.jsonl`,
+compares it with the prediction and writes the results into
+`docs/bench_marathon.md` and 8.9. A fail is listed with its recording;
+nothing is run again until the prediction's comparison is written.
+
+### 8.11 Run 8: the real devices from three tiles at once (F-019 2b)
+
+On the evening this comes after 8.8 and before 8.12; 8.10 starts after
+both. The bench's three outside devices, each driven by its own tile of
+the three-core build, all at once, each judged from an AD3 recording by
+sigrok. Nothing moves: 8.1's wiring, `keyer.fs` loaded. The firmware is
+the repo's, unchanged, and each passes `keyerasm --check-timing` at 50 MHz:
+
+| Tile | Firmware | Device | Pin | AD3 |
+|---|---|---|---|---|
+| 0 | `fw/i2c_master.s` | the OLED: four lines of text (`bench.py`'s start-up, window and frame) | uio2 SCL, uio3 SDA | DIO 3, DIO 4 |
+| 1 | `fw/ws2812.s` | the stick: one frame, dim red, dim green, dim blue, dim white | uo2 | DIO 2 |
+| 2 | `fw/melody.s`, thread 1 | the buzzer: 440 Hz (440.001 at 50 MHz) for 1.5 s | uo4 | DIO 1 |
+
+1. Once, in the WaveForms GUI: open Logic with all sixteen DIO signals
+   (as 7.2); set the acquisition mode to Repeated, the rate to 25 MHz and
+   the samples to 32 Ki; set the trigger to a rising edge on DIO 2 (the
+   stick's DIN, uo2), with the trigger position set so that 10 us of the
+   buffer come before the trigger; Save Workspace As
+   `tools/wf/keyer_stick.dwf3work` and quit WaveForms. If 25 MHz is not
+   offered, take the nearest rate above it and tell me (the judge needs at
+   least 10 MS/s).
+2. Then:
+   ```sh
+   .venv/bin/python tools/bench_devices.py --serial PORT --build "BUILD"
+   ```
+   It runs twice, about 30 s each, because the AD3 records one way at a
+   time. Each run resets the chip, gives uio2 and uio3 to tile 0, uo2 to
+   tile 1 and uo4 to tile 2, loads the three programs, fills the stick's
+   and the tone's inboxes, starts all three tiles in one round trip and
+   feeds the OLED's bytes as tile 0 takes them. Run 1 is a Record-mode
+   recording at 1 MS/s with the catalogue's workspace (8.1); run 2 is the
+   buffer of step 1, triggered by the stick's first bit. You should see
+   the text `KEYER X3 / OLED TILE 0 / STICK TILE 1 / BUZZER TILE 2` on the
+   OLED, the stick light red, green, blue and white, and hear the tone,
+   once a run. The lines:
+   ```
+   tile 0 (OLED): 10 writes, status 00 00 00 00 00 00 00 00 00 00
+   tile 1 (stick): one frame of 4 LEDs, status 00
+   tile 2 (buzzer): 440.001 Hz for 1.50 s, status 00
+   i2c (sigrok on DIO 3, 4): 10 transfers, ... data bytes to 3C, as sent; every address and byte ACKed (... ACKs, by the display), no NACK, no warning
+   buzzer (sigrok pwm on DIO 1): ... periods (the tone has 660), mean 2272.72 us = 440.0.. Hz (sent 440.001 Hz, ...), each within ... us of 2272.72 us
+   at once: I2C active ... ms, the stick's frame ... ms, the buzzer ... ms (from the first edge of the three): the frame and the tone each overlap the I2C traffic
+   stick (sigrok rgb_led_ws281x on DIO 2, 25 MS/s buffer): #080000 #000800 #000008 #040404; sent #080000 #000800 #000008 #040404: as sent, no warning
+   devices OK
+   saved bench_results/devices/ (commit it: git add bench_results)
+   ```
+   **Predictions** (written 2026-12-23, before the run): every I2C
+   address and data byte ACKed, and the ACK is the display's own: the
+   firmware releases SDA for the ACK bit, so with no display there the
+   pull-ups read NACK; the stick's four colours as sent; the tone's
+   frequency within 0.1 % of 440.001 Hz, each period within two samples
+   (2 us); the stick's frame and the tone each overlapping the I2C
+   traffic in time. The stick's frame (about 0.12 ms) ends before the
+   tone's first edge, half a period after tile 2 starts, so those two do
+   not overlap each other.
+
+   Neither the stick nor the buzzer answers on a wire. The recordings show
+   what Keyer sent them; that the real stick lit those colours and the
+   real buzzer sounded is on the video, not in a recording. The OLED's
+   ACKs are the one electrical answer from a real device here.
+
+   `--judge bench_results/devices` judges the committed files again
+   without the board. If a line is not as predicted, stop and send the
+   lines.
+3. The session commits the run's files in `bench_results/devices/`
+   (the terminal's log, the verdict, sigrok's annotations, the Record
+   recording as an edge-only VCD, which holds every sample, and the buffer
+   as a gzipped CSV). A run made again moves the earlier one to
+   `bench_results/devices.attempt1` (and on), and every attempt is
+   committed:
+   ```sh
+   git add bench_results
+   ```
+
+**Film:** yes (VIDEO.md shot 8). The phone over the Dock for run 1: the
+OLED filling, the stick's four colours and the buzzer's tone at once;
+the screen recording on the terminal until `devices OK`.
+
+On the model: `tools/test_bench_peers.py` (each judge on a recording
+made from a model, and refusing a NACK, a wrong colour and a wrong
+frequency); `tools/test_bench_rehearsal.py`'s `test_8_11_real_devices`
+runs the command as written with `--height 32 --tone-seconds 0.02`.
+
+### 8.12 Run 9: Keyer as a USB keyboard on the Mac (F-019 2a)
+
+After 8.11 (and after 8.6 and 8.8, which use J4-9 directly), before 8.10.
+Tile 0 runs `fw/usb_hid_keyboard.s`, unchanged, built for 50 MHz: a bit
+is 33 cycles, 1.5152 Mbit/s, 1.01 % fast, inside the 1.5 % of FACTS U1
+(`--check-timing` at 50 MHz passes, with the file's one waiver, the JMPR
+at line 372). The Mac is the USB host, through a hub. D+ is uio4 (J4-9),
+D- is uio5 (J4-10); AD3 DIO 9 and DIO 10 record them from the breadboard.
+
+**Never connect the USB 5 V (VBUS) to anything.** The Dock has its own
+USB-C cable for power. Only D+, D- and GND go from the breakout to the
+bench; the breakout's VBUS pin is covered with tape and touches nothing.
+The 1.5 kohm pull-up on D- goes to the Dock's 3.3 V (J4-2), never to 5 V.
+That 3.3 V suits the pull-up, and that the FPGA's 3.3 V outputs suit the
+Mac's low-speed receiver, are not in FACTS (unverified): the run is the
+test.
+
+**Wiring.** Everything unplugged: the Dock's cable, the AD3's cable, and
+the breakout in nothing. One step at a time, "done" after each.
+
+| Step | Wire | From | To | Why |
+|---|---|---|---|---|
+| U1 | AD3 DIO 9 | J4-9 (W7) | breadboard row 45 (an empty row) | records D+ |
+| U2 | a male-to-male jumper | J4-9: right socket, top row, 5th hole from the left | breadboard row 45 | uio4 = D+ |
+| U3 | AD3 DIO 10 | J4-10 (W8) | breadboard row 50 | records D- |
+| U4 | a male-to-male jumper | J4-10: right socket, bottom row, 5th hole | breadboard row 50 | uio5 = D- |
+| U5 | a male-to-male jumper | J4-2: right socket, bottom row, 1st hole (+3V3) | breadboard row 55 | the pull-up's supply |
+| U6 | the 1.5 kohm resistor | breadboard row 55 | breadboard row 50 | the pull-up on D- (FACTS U14) |
+| U7 | a jumper | the breakout's D+ pin | breadboard row 45 | D+ |
+| U8 | a jumper | the breakout's D- pin | breadboard row 50 | D- |
+| U9 | a jumper | the breakout's GND pin | J4-4: right socket, bottom row, 2nd hole (GND); if a wire is already in it, stop and tell me | the common ground |
+| U10 | tape | over the breakout's VBUS pin | | nothing connects to it |
+| U11 | none | | | Photo before power. The session checks every wire, and that nothing touches VBUS. |
+| U12 | USB | | | The Dock's cable into the Mac's first port; the hub into the second; the AD3's cable into the hub. The breakout stays out. |
+
+Then load the USB build (into the FPGA's memory: lost at power-off, so
+after the wiring):
+
+```sh
+openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer_usb.fs
+```
+
+Once, in the WaveForms GUI (the AD3 now on the hub): open Logic with all
+sixteen DIO signals (as 7.2), the pull setting at none (a pull on DIO 9
+or 10 would load D+ or D-); set the acquisition mode to Repeated, the
+rate to 25 MHz and the samples to 32 Ki (1.31 ms); set the trigger to a
+rising edge on DIO 9 (D+), with the trigger position set so that 10 us of
+the buffer come before the trigger; Save Workspace As
+`tools/wf/keyer_usb.dwf3work` and quit WaveForms. If WaveForms does not
+find the AD3 through the hub, stop and tell me.
+
+**The run.** One command; it asks for each step and waits for Enter:
+
+```sh
+.venv/bin/python tools/bench_usb.py --serial PORT --build "BUILD"
+```
+
+1. It resets the chip, checks `MCID` (3 tiles), gives every pin to tile
+   0, loads the firmware and starts it: `tile 0 runs
+   fw/usb_hid_keyboard.s at 50 MHz: ... words, BITP 33 cycles = 1.5152
+   Mbit/s (+1.01 %; FACTS U1 allows 1.5 %)`.
+2. `Now plug the USB breakout into the hub`: plug it in, press Enter. It
+   reads `ioreg -p IOUSB -l -w0` once a second for up to 20 s. Predicted:
+   `macOS lists Keyer after N s: idVendor 4617, idProduct 1, USB Address
+   N`. Only that device's block of `ioreg` is kept (`ioreg.txt`). The
+   property names it looks for (`idVendor`, `idProduct`, `USB Address`)
+   are from memory, not FACTS: if it says it is not listed and the
+   System Information app shows a device with vendor ID 0x1209, tell me.
+3. macOS may open a "Keyboard Setup Assistant" window for a new keyboard
+   (unverified): close it. Open TextEdit with a new, empty document.
+   Press Enter in the terminal, then click into the TextEdit window
+   within 5 s and leave the keyboard and mouse alone. Keyer types `keyer
+   types this `, presses Caps Lock, types `keyer`, presses Caps Lock
+   again, types ` done` and Return. Predicted in TextEdit: `keyer types
+   this KEYER done` and a new line (a U.S. or ABC input source assumed:
+   the HID tables say the keys are "typically remapped for other
+   languages in the host system", FACTS_PROTOCOLS BU.2). Predicted in the
+   terminal (unverified: that macOS sends a boot keyboard its Caps Lock
+   light is not in FACTS): `Caps Lock 1: outbox 02: bit 1 set, as
+   predicted` and `Caps Lock 2: outbox 00: bit 1 clear, as predicted`
+   (the LED byte of SET_REPORT, bit 1 Caps Lock, FACTS_PROTOCOLS KH.18).
+4. It asks whether TextEdit shows exactly that text: click back into the
+   terminal and answer y or n.
+5. The capture. Press Enter and keep your hands off the keyboard; each
+   try takes about 25 s (WaveForms starting). The trigger is the first
+   rising D+ after the AD3 is armed, which is the Mac's next poll of
+   Keyer's endpoint; Keyer only answers a poll with data when a report
+   is waiting, so during each try it holds Left Shift (a report of `02
+   00 00 00 00 00 00 00`, nothing typed) and releases it after. A try
+   passes when sigrok (`usb_signalling` low speed, `usb_packet`,
+   `usb_request`) reads, at the trigger: the Mac's `IN` to Keyer's
+   address, endpoint 1, with a good CRC5; Keyer's `DATA0` or `DATA1`
+   carrying that report, with a good CRC16; the Mac's `ACK`; Keyer's
+   answer 2 to 7.5 bit times after the IN (FACTS U8, U9) and the Mac's
+   ACK within 7.5 (U10); the address the same as `ioreg`'s. Up to ten
+   tries, each reported (`try 1: PASS IN ADDR ... EP 1 (CRC5: ...),
+   Keyer's DATA0 [ 02 00 00 00 00 00 00 00 ] (CRC16: ...), the Mac's
+   ACK; ...`); a failed try says why (`NAK`, no ACK, another report) and
+   another is made.
+6. It ends `usb OK: listed yes; TextEdit as predicted; Caps Lock as
+   predicted; capture try 1` and `saved bench_results/usb_keyboard/`,
+   then `V0: unplug the USB breakout from the hub now`. Do that first.
+
+`--judge bench_results/usb_keyboard` judges the committed buffers again
+without the board. The session commits the run's files in
+`bench_results/usb_keyboard/` (the terminal's log, the verdict with the
+predictions beside the results, `ioreg.txt`, and each try's buffer,
+status and sigrok annotations), and any earlier attempt's, moved to
+`usb_keyboard.attempt1` and on:
+
+```sh
+git add bench_results
+```
+
+**Back to 8.1's wiring.** 8.10 needs AD3 DIO 9 and DIO 10 on J4-9 and
+J4-10 directly: 21 of its 60 rows use uio4 or uio5 (ad5626, am230x, aud,
+avr_pdi, caliper, cec, dali, enc28j60, ltc242x, ltc26x7, mlx90614,
+mrf24j40, pjdl, pjon, sda2506, sdcard_sd, sdq, seven_segment, st7735,
+tlc5620, wiegand), and the FPGA's pull-ups on J4-9 and J4-10, which
+`keyer_usb.fs` turns off, are back only with `keyer.fs`. One step at a
+time, everything unplugged:
+
+| Step | What |
+|---|---|
+| V0 | The breakout out of the hub (the run's last line) |
+| V1 | Unplug the Dock's cable and the hub from the Mac |
+| V2 | The breakout's GND jumper out of J4-4 (U9) |
+| V3 | The breakout's D- jumper out of row 50 (U8) |
+| V4 | The breakout's D+ jumper out of row 45 (U7) |
+| V5 | The resistor out of rows 55 and 50 (U6) |
+| V6 | The jumper from J4-2 to row 55 out (U5) |
+| V7 | The jumper from J4-10 to row 50 out (U4) |
+| V8 | AD3 DIO 10 from row 50 back into J4-10: right socket, bottom row, 5th hole (W8) |
+| V9 | The jumper from J4-9 to row 45 out (U2) |
+| V10 | AD3 DIO 9 from row 45 back into J4-9: right socket, top row, 5th hole (W7) |
+| V11 | Photo before power: the bench as W14's photo |
+| V12 | The Dock's cable into the Mac's first port, the AD3's cable back as before (into the Mac's second port), then load `keyer.fs`: |
+
+```sh
+openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs
+```
+
+**Film:** yes (VIDEO.md shot 9). The screen recording on TextEdit and
+the terminal from step 3 to the second Caps Lock line: text appearing
+that nobody types, `KEYER` in capitals, then lower case again; the phone
+on the Dock and the breakout in the hub, the Mac's keyboard untouched in
+the frame.
+
+On the model: `tools/test_bench_peers.py` (the capture's judge on
+buffers made from the usb_hid_keyboard judge's host and device models:
+IN, DATA and ACK pass; a NAK, a missing ACK, another report, another
+address, too slow a rate and one inverted bit time are refused; the
+Mac's stand-in types and answers Caps Lock against the judge's device
+model); `tools/test_bench_rehearsal.py`'s `test_8_12_usb_keyboard` runs
+the command as written on the golden model, the Mac a stand-in
+(`tools/protomodels_usb_mac.py`, the judge's host with polling, typing
+and SET_REPORT), the texts shortened.
+
+### 8.13 10BASE-T to a real network card: not by the 26th
+
+Not possible on this bench by 2026-12-26, for reasons the repo already
+holds:
+
+1. The Dock runs from its 50 MHz clock, and 10BASE-T cannot be sent at
+   50 MHz: a half-bit is 50 ns, 2.5 cycles (`fw/eth_10bt_tx.s`'s header;
+   `tools/test_keytiming.py` lists `eth_10bt_tx.s` at 50 MHz as CANNOT;
+   FACTS E14: 20, 40 or 60 MHz).
+2. A 40 or 60 MHz clock on the Dock needs the FPGA's PLL in
+   `fpga/tangprimer25k/`, which has never been built, timed or run.
+3. Receiving needs a comparator on the receive pair
+   (`fw/eth_10bt_echo.s`: RX is ui3, "the output of an external
+   comparator"); the bench has none.
+4. The Mac has only USB-C ports, so the network card would be a USB
+   Ethernet adapter, which is not on the desk.
+5. The 802.3 figures the firmware and its model use are unverified
+   (FACTS E1 to E7, E9 to E11): nothing is wired to a real card until
+   they are.
+
+What it would take later, each part with FACTS rows written from a
+fetched source before it is bought: a clock the firmware can use (the
+PLL in the build, then built, timed and run on the bench); the analogue
+parts between the FPGA's pins and an RJ45 socket, transmit and receive
+(the repo has no facts on them yet), and the receive comparator; a USB
+Ethernet adapter for the Mac; and the 802.3 figures above verified.

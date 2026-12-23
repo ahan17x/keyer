@@ -26,6 +26,31 @@ from keyerhost import (BitBangSPI, CLOCK_HZ, KeyerError, KeyerHost, KeyerTimeout
                        RESET_GUARD, USAGE, _options, command, run_sync)
 
 
+def uart_unmark(stream):
+    """Read fw/uart.s's receive stream, which is marked as termios PARMRK
+    marks it: 0xFF 0xFF is a data byte 0xFF, 0xFF 0x00 b a byte b whose stop
+    bit was low. Returns (bytes, errors), errors the indexes into bytes of
+    the bytes received with a framing error. A trailing incomplete mark is
+    left out (read the outbox again for the rest)."""
+    out, errors, i, s = [], [], 0, list(stream)
+    while i < len(s):
+        if s[i] != 0xFF:
+            out.append(s[i])
+            i += 1
+        elif i + 1 < len(s) and s[i + 1] == 0xFF:
+            out.append(0xFF)
+            i += 2
+        elif i + 2 < len(s) and s[i + 1] == 0x00:
+            errors.append(len(out))
+            out.append(s[i + 2])
+            i += 3
+        elif i + 1 < len(s) and s[i + 1] not in (0x00, 0xFF):
+            raise ValueError("uart_unmark: 0xFF then 0x%02X at %d" % (s[i + 1], i))
+        else:
+            break
+    return out, errors
+
+
 class SimTransport:
     """The cocotb testbench (test/tb.v): SCK, MOSI, CS_n are ui_in[0..2],
     MISO is uo_out[0]. `pads` is test/keyer_tb.py's Pads, which owns ui_in so
@@ -221,6 +246,30 @@ class SerialTransport(BridgeTransport):
 # the PC, which decodes; see _pc_main).
 
 IDLE_DELTA = 4095
+
+
+_MODEL_PORTS = {}       # name -> factory(clock_hz): transports a rehearsal registers
+
+
+def register_model_port(name, factory):
+    """Make `open_serial("model:NAME", clock_hz)` return factory(clock_hz),
+    a transport on a golden model (tools/test_bench_rehearsal.py rehearses
+    the bench commands this way); factory None removes it."""
+    if factory is None:
+        _MODEL_PORTS.pop(name, None)
+    else:
+        _MODEL_PORTS[name] = factory
+
+
+def open_serial(port, clock_hz=CLOCK_HZ):
+    """The transport behind `--serial PORT`: SerialTransport(port) for a
+    real port; for a port named model:NAME, the transport registered under
+    NAME (register_model_port). The bench tools open the chip with this."""
+    if port.startswith("model:"):
+        if port[6:] not in _MODEL_PORTS:
+            raise KeyerError("no model registered as %r" % port)
+        return _MODEL_PORTS[port[6:]](clock_hz)
+    return SerialTransport(port, clock_hz=clock_hz)
 
 
 def entries_from_wave(levels):
@@ -740,7 +789,7 @@ def _pc_main(argv, call=None):
         # the FPGA build: the commands run here, over the bridge on the serial port
         try:
             if not link:
-                link.append(SerialTransport(serial_port))
+                link.append(open_serial(serial_port))
             out, st = run_sync(command(KeyerHost(link[0]), av)), 0
         except ImportError:
             out, st = "pyserial not found: pip install pyserial", 1

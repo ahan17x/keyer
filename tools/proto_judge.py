@@ -51,8 +51,16 @@ def fw_path(name):
 
 
 def sigrok_ready():
-    """sigrok-cli and the pinned decoders are both present."""
-    return bool(shutil.which("sigrok-cli")) and os.path.isdir(os.path.join(DECODERS, "uart"))
+    """sigrok-cli and the pinned decoders are both present. With
+    KEYER_REQUIRE_SIGROK set and either missing, raises SigrokError instead
+    of returning False: the judges' checks return early when this is False,
+    so a run that requires sigrok would otherwise pass every check unseen
+    (FB-032)."""
+    ok = bool(shutil.which("sigrok-cli")) and os.path.isdir(os.path.join(DECODERS, "uart"))
+    if not ok and REQUIRE:
+        raise SigrokError("KEYER_REQUIRE_SIGROK is set but sigrok-cli or the pinned decoders (%s) "
+                          "are missing" % DECODERS)
+    return ok
 
 
 def decoder_source(name, filename):

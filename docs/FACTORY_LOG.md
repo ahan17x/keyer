@@ -254,6 +254,260 @@ watchers stopped; the reply starts "Safe to close").
 Rejected (by Ahan): carrying on with tier 3 next (more protocols of the
 same kind add less than evidence of a new kind).
 
+### F-012 2026-12-20 Ahan: tier 3 dropped; bench evening, video, website and the public round
+
+Ahan's updates (given 2026-12-20, acted on from 2026-12-21):
+
+1. Master is 3a1452f; Ahan fast-forwarded it himself. Master is not
+   moved again without merging it into `fw` first.
+2. Tier 2 is finished: T58 `eeprom93xx` and T59 `mlx90614` are copied in
+   from `$FACTORY_WORK` (RTL run, commit, fault-matrix row each), then
+   T60 `amulet_ascii` restarts with a fresh judge writer. **Tier 3 is
+   dropped** (replaces F-011 e).
+3. Bench evening on 2026-12-25 or 12-26, which doubles as the video
+   shoot. Before it, BENCH.md section 8 is one wiring step list for the
+   whole evening, in order, with the fault-injection run (one core sends,
+   one flips a bit, one captures) in it and each run marked with what is
+   worth filming. At "I'm at the bench", one step at a time, every result
+   recorded with the FPGA build and hardware tag.
+4. Song demo for the public video and website: Ahan's own melody only,
+   from a MIDI file he puts in the project folder and names. The bought
+   MIDI file and its audio stay out of the repo and anything public
+   (D-060).
+5. Upstream drafts: all 28 ranked by how clear and important the defect
+   is; the top six at the top of `docs/upstream/README.md` for Ahan to
+   read and post himself. Nothing is posted by a session.
+6. After the hardware session's RTL freeze (target 2026-12-27): every
+   protocol's judge case on the final gate-level netlist, in a cloud
+   workflow, sharded; the count reported.
+7. Website, once tier 2 is done (replaces F-011 f's browser page as the
+   first public page): GitHub Pages, sections: what Keyer is, the
+   fault-injection idea, the bench video (Ahan supplies it), the protocol
+   table, verification, and a link to the write-up (Ahan writes it).
+   Every number comes from a file in the repo, with a link. Draft only,
+   no claim beyond the evidence. It moves to the new public repo with
+   everything else after the freeze.
+8. After the repo move: one fresh public round in the new repo, rules and
+   a prediction pushed first, a future beacon round setting the order,
+   on protocols outside sigrok's catalogue. Planned now, run only once
+   the new repo exists.
+9. Budget: one subagent at a time (replaces "at most two"). "pause" as
+   before.
+
+Rejected (by Ahan): tier 3 as filler (F-011 e); using the bought MIDI
+file in anything public.
+
+### F-013 2026-12-21 Ahan: two agents, the answers to the five questions, and the order after T60
+
+F-012 stands, with these changes (Ahan, 2026-12-21):
+
+- **Budget.** Double usage until 2027-01-03: two subagents at a time
+  (replaces F-012 9). Three sessions share the MacBook Air (hardware,
+  this one, and a QA session on branch `qa`): long jobs go to GitHub
+  Actions where possible, and before a full local suite the session
+  checks for another session's (`pgrep -fl 'pytest|vvp|yosys'`) and waits
+  or uses the cloud. The QA session does not edit `fw/` or this session's
+  files; a firmware or tool bug it lists for this session in `docs/QA.md`
+  on branch `qa` is fixed here and noted in this log.
+- **Questions 1 to 5** (FACTORY.md): 1 the default (Ncr, Nrc, Ncc stay
+  unverified; the archive copies are not cited). 2 HDCP out of the
+  entry: `fw/hdcp.s` and its judge removed from the tree, T27 listed as a
+  fail with reason `other` (the specification says implementing it needs
+  a licence), the tally and every count corrected. 3 the default
+  (`sle44xx`'s reader from tiles 1 and 2 through the loopback). 4 mode 3
+  shown: a manual page of this session's own from SEMANTICS 15.8 joins
+  the writers' read list (F-002 widened), and three existing SPI-master
+  protocols get a second, mode-3 version on tile 0 from fresh blind
+  writers, judged as usual, the fastest SCK reported beside the
+  bit-banged rate. 5 nothing posted.
+- **Order after T60:** a. the bench marathon tooling, ready before
+  2026-12-25: after the bench evening the bench stays wired and powered
+  overnight, and a runner loads every transmit protocol the wiring
+  allows, records it with the AD3 (buffered for fast ones; a slower clock
+  where needed, said so), decodes with sigrok, records pass or fail and
+  keeps the capture; one wiring for all of it in BENCH.md; the list and a
+  prediction pre-registered in `docs/bench_marathon.md` before the first
+  run; target 60 or more protocols on real pins. b. `docs/VIDEO.md`: the
+  shots in order (fault injection with the AD3 trace beside it, OLED
+  record and replay, LED margin sweep, three cores at once, Ahan's own
+  melody), each with its command and length. c. Outside cores, Keyer
+  under test, pre-registered in `docs/outside_cores.md` (list, rule,
+  prediction): 8 to 12 widely used open-source I2C, SPI, UART and CAN
+  cores whose licences allow it, fetched and pinned with FACTS_PROTOCOLS
+  rows, not competition entries. Part A interoperability (Keyer's RTL
+  with each core, as controller and as target where the core allows;
+  every transfer completes, data equal on both sides). Part B recovery
+  (through crossbar v2, one fault at a time: a flipped bit, a missing
+  ACK, a stretched or shortened edge; Keyer detects it where the
+  protocol allows, reports it to the host, recovers without a reset and
+  completes the next clean transfer; a hang or silent wrong result is a
+  Keyer bug, fixed in firmware or listed for the hardware session). No
+  upstream drafts for these cores; one FACTORY_LOG line if one clearly
+  misbehaves. d. the upstream ranking (done: `docs/upstream/README.md`).
+  e. the website draft. f. after the freeze the gate-level run, after the
+  repo move the public round.
+
+Rejected (by Ahan): keeping `hdcp` with a note in its row (Question 2's
+default).
+
+### F-014 2026-12-22 Ahan: runner priority, [skip ci] on docs pushes, the freeze may move
+
+From Ahan's decisions of 2026-12-22, written for the hardware session (the
+H3 RTL fix, the merges, the docs truth pass). This session does none of
+that (no `src/`, SEMANTICS or those docs); these parts bind it:
+
+- **Runners.** The hardware session's evidence runs (gds, mutation, check
+  on a merge candidate) come first, then this session's CI, then QA's
+  farm. Docs-only pushes from `fw` carry `[skip ci]` in the commit message.
+- **Freeze.** Still 2026-12-27, but it moves a day at a time, to 12-29 at
+  the latest, if the H3 fix has not passed by then. F-013 f (every judge
+  case on the final gate-level netlist) waits for the freeze as announced in
+  the hardware session's status, not for the date.
+- **No new features** from here. Fixes to firmware bugs that tests find
+  (as in outside cores Part B) are not features.
+- **Rejected:** acting on the hardware items here, because this
+  session never edits `src/` or SEMANTICS.
+
+### F-015 2026-12-22 Ahan: CAN stays as firmware; Part B's bugs in the write-up; batched pushes; the order to the end
+
+From Ahan's message of 2026-12-22 (the second that day):
+
+1. **CAN (Question 1): the default.** CAN stays, described as "CAN in
+   firmware", with no claim about licensing. (Ahan adds that the
+   competition post names CAN bus as a suggested protocol; not checked
+   here, so no doc states it.)
+2. **Outside cores.** Part B's two firmware bugs and their fixes are
+   recorded plainly, found by the test, fixed, rerun, in
+   `docs/outside_cores.md` and here (FB-023, FB-024). They go in the
+   write-up as bugs the method caught in Keyer.
+3. **Runners.** Every fw push starts a `check` of hours and three
+   sessions share the runners: commits are batched, intermediate pushes
+   carry `[skip ci]`, one full set of runs per batch. The hardware
+   session's evidence runs have priority (F-014).
+4. **After each new tag on master** (the hardware session fixes QA's H3,
+   a host PC write racing START, and merges stage 3b as keyer-s4): merge
+   it into fw and rerun the whole catalogue on the RTL in the cloud.
+5. **Order:** a. bench rehearsal: every command of BENCH.md section 8
+   and the marathon against the model transport, end to end, fixing what
+   breaks, the sle44xx reader on tiles 1 and 2 included; b. concurrency
+   matrix, pre-registered in `docs/concurrency.md` (rule, draw,
+   prediction): random triples of catalogue protocols, one per core at
+   once where pins do not clash or can be moved, each judged by its own
+   judge while the other two run; on the model in CI, a sample on the RTL
+   nightly; report how many triples were possible, how many passed, and
+   any protocol whose result changes beside others; c.
+   `docs/NEW_PROTOCOL.md`: adding a protocol Keyer has never seen, on one
+   real catalogue example from task sheet to passing judge, with the blind
+   writers' numbers (hand-ins, simulator runs median and range, words);
+   d. website: every number in line with QA's `docs/NUMBERS.md` (branch
+   qa), new sections for QA's results, the mode-3 SPI table, the outside
+   cores and the fault matrix, each number linked to its file; e. after
+   the freeze the gate-level run, after the repo move the public round.
+6. **No tier 3 and no new features**: finishing, proving, presenting.
+
+Rejected (by Ahan): a licensing statement about CAN either way.
+
+### F-016 2026-12-22 Ahan: show what Keyer does, and let a judge try it
+
+From Ahan's message of 2026-12-22 (the third that day), as F-017 words its
+goal. The goal for the rest of the project: a judge understands in one
+minute what Keyer does, and can try it. Keyer speaks a protocol from
+firmware, sits between two devices and flips a chosen bit in the signal
+passing through, and records a waveform and replays it, on three cores.
+No new protocols.
+
+1. **Quickstart.** One command, under a minute, with Python alone. It
+   assembles one catalogue program, runs it on the model, prints the
+   decoded bytes and writes a waveform file. A second command runs the
+   same program with the crossbar flipping one bit and shows the receiver
+   catching it. A test keeps both working.
+2. **Browser playground on the site.** Static files, nothing run on a
+   server. It runs the
+   repo's own keyerasm and keyersim through Pyodide, with no rewrite. Pick
+   a catalogue program or type one, run it, and see the pin waveform and
+   the decoded bytes; a switch turns on the crossbar's bit flip. A test
+   checks that the playground's output equals the command line's for the
+   same program.
+3. **BENCH 8.5, fault injection on a real device**, if the wiring allows
+   it: the WS2812 strip's data passes through the crossbar, and one
+   flipped bit changes one LED's colour. Rehearsed on the model. It is
+   the first shot of the edit in `docs/VIDEO.md`, and the rest of BENCH 8
+   keeps passing.
+4. **`--check-timing`.** When the hardware session fixes it (QA's T1 and
+   T2), run it over every program in `fw/`, fix and re-judge any that now
+   fail, and record the counts.
+5. **Unchanged:**
+   - rerun the catalogue on each new tag;
+   - after the freeze, every judge case on the frozen gate-level netlist;
+   - the website's numbers come from NUMBERS.md;
+   - batched pushes with `[skip ci]`;
+   - the status block kept current.
+
+   The CRC unit (3a) is dropped, so there is no keyer-s5 for it. The
+   next tag is the H3 fix and the freeze.
+
+Items 1 to 3 are presentation of what exists, not new features (F-015 6).
+
+### F-017 2026-12-22 Ahan: Published pages describe Keyer on its own terms
+
+### F-018 2026-12-22 Ahan: measure and document Keyer's latency; a MIDI version of the bench flip
+
+From Ahan's message of 2026-12-22. No hardware change.
+
+1. **docs/LATENCY.md**, one page. From SEMANTICS and measured on the RTL,
+   in clocks and in nanoseconds at 60 MHz:
+   - pad to pad through the crossbar's pass-through, with and without a
+     bit flip;
+   - pad edge to pad response for the shortest firmware that waits for an
+     edge and answers it, on each thread;
+   - the run-to-run variation of each over at least 10,000 runs with
+     random input phase.
+   It states plainly what the synchroniser adds and what the pads add
+   that simulation does not show. Tests keep every number true.
+2. **A MIDI version for the bench**, if the wiring and the programs allow
+   it: one core sends Ahan's melody as MIDI, the signal passes through the
+   crossbar, and one chosen bit of one note is flipped in flight so that
+   the note changes. Rehearse it on the model. Add the bench steps to
+   BENCH 8 with an Analog Discovery measurement of input-to-output delay,
+   and add the shot to VIDEO.md. The melody file stays out of the repo as
+   before (D-060).
+3. Standing duties come first: the catalogue on each new tag, F-016
+   item 4, the gate-level runs after the freeze, the bench. Small pushed
+   steps with [skip ci], the status block current. Nothing published
+   compares Keyer with other entries or says "fastest" (F-017).
+
+### F-019 2026-12-23 Ahan: priorities after the freeze
+
+From Ahan's message of 2026-12-23. keyer-s5 and rtl-freeze are on master:
+the chip is frozen. Priorities, in this order:
+
+1. Every judge case on the frozen gate-level netlist, sharded on GitHub,
+   with passes reported by protocol. Then a subset drawn with a
+   pre-registered drand round, run with SDF timing at the three corners.
+2. The bench on 25 or 26 December, on the three-core build, with real
+   peers that are not Keyer or its own models. Today: the exact wiring
+   and a list of every part Ahan must have on the desk, for:
+   a. Keyer as a low-speed USB keyboard plugged into Ahan's Mac (USB-C
+      ports only): the cable or breakout, the pull-up, the pins, what he
+      should see, and the capture to commit. Through a USB hub, and the
+      USB 5 V line never connected to the board's pins.
+   b. Each real outside device he owns (the OLED, the LED strip, the
+      buzzer), driven by the three-core build, with a logic-analyser
+      capture judged by sigrok.
+   c. Whether a 10BASE-T link to a real network card is possible with
+      parts he can get by the 26th: if yes, the list; if not, say so.
+   Raw logs and captures are committed, and VIDEO.md is updated.
+3. F-016 item 4 (check-timing), then the latency page and the MIDI shot.
+4. The site and the playground are published once the repo move puts
+   them on the single branch.
+5. The protocol language and compiler come last, and only if time
+   remains before its cut-off.
+
+No new protocols. Nothing published compares Keyer with other entries.
+Heavy runs on GitHub, [skip ci] between pushes, the status block
+current. Item 3 was done on 2026-12-22 and 23 before this message
+(worklog); this order supersedes F-015 3 on run priority.
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
@@ -630,6 +884,285 @@ same kind add less than evidence of a new kind).
   `grep "^| T[0-9]* |" docs/PROTOCOLS.md` before commit. Only the status
   line was wrong; the rows and the commits' results stand.
 
+### FB-022 2026-12-21 tools/test_bench_faults.py: red `check` on fw (needs sigrok, which the check runner lacks)
+
+- **Symptom:** `check` on d7d10ec (run 50911924780) failed:
+  `test_plan_matches_the_matrix_harness[sipi]` asserted outcome "caught"
+  and got "n/a" ("the judge's check runs no sigrok decoder"). 2022 other
+  tests passed. Every other workflow on that commit passed.
+- **Root cause:** the test came in with bd02148 (docs/VIDEO.md and the
+  live mode). The plan's outcome is the pinned sigrok decoders' verdict,
+  and the `check` runner has no sigrok-cli (the `sigrok` workflow does).
+  The two other sigrok-dependent tests in the file carried
+  `pj.need_sigrok()`; this one did not. Locally sigrok is installed, so
+  it passed.
+- **Found by:** reading the runs of the d7d10ec push (22:47 UTC; the
+  check takes 2.5 h, so it was read late). Master (3a1452f) predates
+  bd02148 and is not affected.
+- **Fix and cover:** the test carries `pj.need_sigrok()`; with sigrok-cli
+  off the PATH the file gives 3 passed and 3 skipped, and with it 6
+  passed. The `faults` workflow (model job, sigrok installed, KEYER_REQUIRE_SIGROK) now runs the file too.
+
+### FB-023 2026-12-21 fw/uart.s: a byte with a low stop bit reached the host unmarked
+
+- **Symptom:** outside cores Part B row B2 (pairs 8 and 9, alexforencich
+  `uart` and the OpenCores 16550 sending 0x55 0x55 with the second stop
+  bit inverted): Keyer's outbox held 0x55 0x55, the same as a clean
+  transfer. The host could not tell.
+- **Root cause:** `rx_frame_error` pushed the byte like any other (its
+  comment called the branch a placeholder). The outbox carries bytes
+  only and the receiving thread can push only to its own outbox, so
+  there was no other way to report.
+- **Found by:** Part B (`cd test/outside && make partb`), as its
+  pre-registered prediction said.
+- **Fix and cover:** e732328. The receive stream is marked as POSIX
+  termios marks it with PARMRK set (FACTS_PROTOCOLS OC10): a byte with a
+  low stop bit as 0xFF 0x00 byte, a data byte 0xFF as 0xFF 0xFF.
+  `keyerhost.uart_unmark` reads it back. `tools/test_fw.py`
+  `test_uart_rx_framing_error_is_marked` covers it on the golden model.
+  B1 to B3 rerun on both pairs and pass (B2's outbox 0x55 0xFF 0x00 0x55).
+  The tests that send 0xFF through `uart.s` now expect it doubled.
+
+### FB-024 2026-12-21 fw/can.s: after an error flag, the 11-bit count started late and missed a retransmission
+
+- **Symptom:** outside cores Part B row B14 (pair 10, the OpenCores CAN
+  core sending, a data bit inverted): Keyer flagged the error, but did not
+  see the core's first retransmission. It neither acknowledged nor
+  recorded that frame; it took the third copy. With another node on the
+  bus acknowledging the retransmission, Keyer would have lost the frame.
+- **Root cause:** `err` sent the six flag bits, then padded and flushed
+  the record, then called `init` (a new bit grid) and counted 11
+  recessive bits. The pad took 536 cycles (2.7 bits) here, so the count
+  ended after the retransmission's SOF, which Keyer read as a dominant
+  bit inside the 11.
+- **Found by:** Part B; not predicted.
+- **Fix and cover:** 68f224e. The pad and flush run while the flag is on
+  the bus and the six WAITDs' deadlines absorb the time, so the count
+  starts at the flag's end. A longer pad lengthens the flag instead: at
+  most 10.4 bits at 60 MHz and 12.5 at 50 MHz. That is under the 13 a
+  node tolerates (FACTS_PROTOCOLS OC11). The pad enters p_rec past its
+  SOF test. Still 256 words: a byte-wise pad did not fit the 256-word
+  tiles. The first error record equals the old firmware's in 990
+  golden-model cases. `tools/test_fw_can.py`
+  `test_error_flag_with_the_longest_pad` keeps the bound, and
+  `test_keytiming` names can.s in `LATE_BY_DESIGN`. B14, B15 and Part A
+  pair 10 rerun and pass.
+
+### FB-025 2026-12-22 docs/outside_cores.md: Part B counted 25 rows where its table has 27
+
+- **Symptom:** outside_cores.md said "23 of 25" on the first run and "25
+  of 25" after the fixes, and FACTORY.md and the Part B worklog line
+  repeated it. The table lists 27 rows: B1 to B12 on two pairs each,
+  B13 to B15 on one. `test/outside/test_B_*.py` hold 27 cocotb tests.
+- **Root cause:** the agent's summary counted the rows wrongly, and the
+  count went into the docs without being checked against the table.
+- **Found by:** the website draft's builder (tools/build_site.py), which
+  counts the rows from the table, while its numbers were checked against
+  QA's docs/NUMBERS.md (F-015 5 d).
+- **Fix and cover:** outside_cores.md and the FACTORY.md status now say 27
+  rows, 24 of 27 on the first run (B2 on pairs 8 and 9, and B14) and 27
+  of 27 after the fixes. The worklog line of 2026-12-22 is left as
+  written; this entry corrects it. The site's test
+  (tools/test_build_site.py) computes the count from the table.
+
+### FB-026 2026-12-22 tools/bench_faults.py: the board's capture would never equal the model's
+
+- **Symptom:** in the bench rehearsal (F-015 a), BENCH 8.5's `bench_faults
+  lin` on the model, with the capture read the way the board reads it,
+  printed "NOT equal to the model's capture" (96 entries against 82). The
+  exit status was right, but the line would have been wrong at the
+  bench every time.
+- **Root cause:** the model reads tile 2's capture the moment the run
+  ends. The board reads it seconds later, so the capture runs on with idle
+  entries (4095 cycles each, at the last level). `capture_verdict`
+  compared the two lists whole.
+- **Found by:** the rehearsal (`tools/test_bench_rehearsal.py`, its
+  board-like wait). `test_board_sequence_on_the_model` stopped exactly at
+  the case's length, so it never saw this.
+- **Fix and cover:** the board's entries must start with the model's
+  (all but the model's last entry, which the read cuts short), and only
+  entries at that last level may follow.
+  `test_a_capture_read_late_is_still_equal` adds 14 idle entries and
+  expects "equal". A changed level after the run, or a changed entry
+  inside it, must still say "NOT equal".
+
+### FB-027 2026-12-22 docs/BENCH.md section 8: a workspace never saved, and one recording on the wrong one
+
+- **Symptom:**
+  - 8.5, 8.6, 8.8 and 8.10 record with
+    `tools/wf/keyer_catalogue.dwf3work`. That file is not in the repo,
+    and section 8 never said to make it, so the first 8.5 recording would
+    have stopped with "no workspace".
+  - 8.8's capture used `wf_capture.sh`'s default workspace (DIO 0 to 4)
+    while its CAN check reads DIO 5, so the check would have failed.
+  - 4.6 and 8.7 gave `play`'s last line as `flags: thread 0 [0], thread 1
+    [0]`, but it prints `flags: none (all on time)`.
+- **Root cause:** the commands were written and tested one tool at a time
+  and were never run in the evening's order.
+- **Found by:** the rehearsal (F-015 a), which runs section 8's own
+  command lines in order on the model. Its AD3 stand-in refuses a
+  workspace that is neither in the repo nor saved by an earlier step.
+- **Fix and cover:**
+  - 8.1 now says how to save the catalogue's workspace.
+  - 8.8's command sets `KEYER_WF_WORKSPACE` to the catalogue's workspace.
+  - `play`'s last line is corrected in 4.6 and 8.7.
+  - `tools/test_bench_rehearsal.py`'s
+    `test_every_command_is_rehearsed_or_listed` fails on any section 8
+    command that is neither rehearsed nor listed with a reason.
+
+### FB-028 2026-12-22 concurrency workflow: the draw's first run judged nothing and passed
+
+- **Symptom:** the `[conc-draw]` push (9a61b6a, run 51005944156) ended
+  green in about a minute. Every one of the 150 triples had status
+  `error` with "No module named 'pytest'", and the report printed
+  "Possible: 0" without failing.
+- **Root cause:**
+  - The `model` job installed sigrok but not pytest. The judges import
+    pytest, and the `harness` job, which does install it, was the only
+    place the harness had run in CI.
+  - `tools/concurrency.py run` returned 0 whatever its triples' status,
+    and `report` did not count errors, so neither the shards nor the
+    report could fail.
+- **Found by:** reading the run: the shards' time did not fit the
+  development set's 3 minutes a triple.
+- **Fix and cover:**
+  - The `model` job installs pytest. One drawn triple (order 13) passed
+    in a fresh venv that holds only pytest.
+  - `run` returns 1 when any triple errors, and `report` prints "HARNESS
+    ERRORS" and returns 1. The shards upload their results even when they
+    fail.
+  - `tools/test_concurrency.py`'s
+    `test_a_triple_the_harness_cannot_run_fails_the_shard`.
+  - The draw (R fixed by the round) was run again on the fix's push. No
+    triple was judged in the first run, so nothing was discarded.
+
+### FB-029 2026-12-22 BENCH 8.1: AD3 DIO 2 said to be unused, but 8.10 records on it
+
+- **Symptom:** 8.1 said the AD3's DIO 2 on the stick's DIN was needed by
+  "no run below". 8.10's marathon records uo2 on DIO 2.
+- **Root cause:** the 8.1 text was not updated when 8.10 started using
+  DIO 2.
+- **Found by:** the BENCH 8.5 LED agent, reading 8.1 against 8.10 while
+  planning which wire to move.
+- **Fix and cover:** 8.1 now says "(8.10 records uo2 on it)". Nothing tests
+  the text beyond this edit.
+
+### FB-030 2026-12-22 bench_faults.py --ws2812 (draft): a frame pushed to a running ws2812.s would underrun on the board
+
+- **Symptom:** none on the model. The agent's first draft pushed each
+  frame's bytes to tile 0 while `fw/ws2812.s` ran. Over the 115,200-baud
+  bridge a byte arrives every 87 us; the stick needs one every 10 us, so
+  every frame would have been cut short on the board.
+- **Root cause:** the model's host interface delivers a push at once, so
+  the race cannot show there.
+- **Found by:** the agent, timing the bridge against the WS2812 bit rate
+  before writing the board path. Never committed.
+- **Fix and cover:** tile 0 is stopped at its wait for a frame, the frame
+  is pushed whole, then tile 0 runs. The rehearsal counts the bridge's
+  round trips (137 and 707 for the two LED commands). On the board, the
+  check run of BENCH 8.5's LED version (step 2) will show it.
+
+### FB-031 2026-12-22 tools/quickstart.py (draft): the flip landed on byte 5, not 6
+
+- **Symptom:** `quickstart.py flip` flipped the stop bit of byte 5.
+- **Root cause:** the flip was placed at an absolute cycle measured in
+  the probe run. The flip run sets up the host differently, so its TX
+  started at a different cycle.
+- **Found by:** the first run of the draft (the report named the wrong
+  character). Never committed.
+- **Fix and cover:** every time is taken relative to that run's first TX
+  edge. `tools/test_quickstart.py` `test_flip_of_the_stop_bit_is_caught`
+  checks the byte, the bit and the width, and that it takes exactly two
+  model runs.
+
+### FB-032 2026-12-23 proto_judge: a judge's check passed unseen when sigrok was required but missing
+
+- **Symptom:** none seen in a run. 107 judges begin their check with
+  `if not pj.sigrok_ready(): return`. With KEYER_REQUIRE_SIGROK set and
+  sigrok-cli or the pinned decoders missing, every such check returned
+  at once and the test passed. That covers the cocotb catalogue
+  (test/test_catalogue.py, the protocols workflow's rtl job) and any
+  pytest run that calls a check directly. The `need_sigrok` marker made
+  the decorated tests fail, as REQUIRE means, but not the checks.
+- **Root cause:** REQUIRE was applied in the skip marker and in
+  `decoder_source`, not in `sigrok_ready()`, which the checks call.
+- **Found by:** the gate-level catalogue agent (F-012 6), reading why
+  its own module had to assert sigrok up front.
+- **Fix and cover:** `sigrok_ready()` raises SigrokError when REQUIRE is
+  set and sigrok is missing. `tools/test_proto_judge.py`
+  `test_required_sigrok_missing_fails_instead_of_passing`. CI installs
+  sigrok and fetches the decoders, and the fetch fails loudly, so no
+  recorded pass is in doubt.
+
+### FB-033 2026-12-23 bench_faults.py --midi (draft): run B timed from the LED frame, 2 cycles off
+
+- **Symptom:** the first trial raised "first start bit at plan cycle
+  200015, the plan's at 200013".
+- **Root cause:** the flip's reference was taken from the LED frame's
+  edge instead of from the MIDI line's first edge.
+- **Found by:** the start-bit check in the draft's first run. Never
+  committed.
+- **Fix and cover:** `midi_first_edge` simulates song.s's first edge.
+  The start-bit check in `midi_model` and test_bench_faults' MIDI tests
+  (a flip one slot off is refused) cover it.
+
+### FB-034 2026-12-23 bench_faults.py --midi (draft): the prediction cache's hash overwrote the note's key
+
+- **Symptom:** the first MIDI rehearsal run failed with a TypeError.
+- **Root cause:** the cache hash was saved under the field `key`, the
+  name already used for the note's key number.
+- **Found by:** the rehearsal (test_bench_rehearsal) on its first run.
+  Never committed.
+- **Fix and cover:** the field is `cache_key`. The rehearsal's
+  `test_8_5_midi_version` runs the cached path.
+
+### FB-035 2026-12-23 latency.yaml never ran: a `paths:` filter sees only the last push of a [skip ci] batch
+
+- **Symptom:** the batch pushed at 954f9e9 started check, test, docs,
+  protocols, faults, sigrok, playground and gl_catalogue, but not latency,
+  although the batch added every file latency.yaml watches.
+- **Root cause:** GitHub matches `on.push.paths` against the files changed
+  by the push being handled. The latency files were in an earlier push of
+  the batch, whose head carried [skip ci]; the batch's last push changed
+  none of them. Batching with [skip ci] (F-015 3) and path filters do not
+  mix.
+- **Found by:** reading the run list of the batch's last push.
+- **Fix and cover:** latency.yaml runs on every push; a first job compares
+  the push with the one before (`git diff`) against the same paths, and a
+  head commit message holding [latency] runs it regardless. Rule for the
+  batches: the last push of a batch carries the tag of every tagged
+  workflow (latency, gl-catalogue, gl-sdf) whose files the batch changed.
+  The template's workflows are not ours to edit (CLAUDE.md).
+
+### FB-036 2026-12-23 GL_SDF.md 4: the pre-registered negative control cannot fail
+
+- **Symptom:** the control (slow corner, 10 ns clock) passed: ir_rc5,
+  14,622 cycles compared, readback right, where section 4 requires a
+  failure.
+- **Root cause (orchestrator's, in the pre-registration):** the 10 ns
+  was chosen below the slow corner's critical path as STA reports it,
+  14.588 ns. Every one of the 1000 paths in the run's slow `max.rpt`
+  starts at `tile0.u_tile.u_imem.u_sram`, whose 6.3 ns clock-to-data
+  delay is in the SDF but not in the simulation (the SRAM model is
+  behavioural, and its SDF entries are dropped, section 4). Without it
+  those paths are about 9.1 ns, under 10 ns.
+- **Found by:** the SDF harness agent, running the control before any
+  drawn case.
+- **Fix:** not made. Sections 1 to 7 are frozen; the choice is Ahan's.
+  The workflow refuses to run a drawn case until the control fails.
+  The delays-present check passed at all three corners.
+
+### FB-037 2026-12-23 test/Makefile: with GNU make 3.81, cocotb builds with the system Python unless .venv/bin is on PATH
+
+- **Symptom:** `cd test && make` on this Mac used Python 3.9.
+- **Root cause:** `$(shell ...)` in make 3.81 does not see the PATH the
+  Makefile exports, so the venv the Makefile selects is not the one
+  cocotb's makefiles find.
+- **Found by:** the SDF harness agent.
+- **Cover:** none yet; run with `PATH=$PWD/../.venv/bin:$PATH`. Not fixed
+  here: test/Makefile's template part is shared with the hardware
+  session.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -854,3 +1387,63 @@ same kind add less than evidence of a new kind).
 - T58 `eeprom93xx` judge writer measured pin-edge latency with a two-instruction wait loop in its scratchpad (a probe, not protocol firmware; not kept), as T51's did; TASK.md passes the figure (up to 8 cycles) to the writer.
 - Tier 2, T57 `arm_etmv3` (over `uart`): pass on hand-in 1 (judged 05:17 UTC 2026-12-18, 11 of 11). 196 words, 1 simulator run logged, no waiver. Keyer is an ETMv3 trace source in Thumb state on a Serial Wire Output in UART mode (uo5, 115200 8N1, the formatter in bypass): host commands (A-sync, I-sync with a reason, branch with an optional exception 1 to 15, E/N atom counts, trigger, exception entry and exit) become raw ETMv3 packets: P-headers split as the sheet fixes, branch addresses compressed against the last branch or I-sync address in the alternative encoding (two bytes when bit 6 falls, for the decoder), the command byte to the outbox after its last stop bit. The judge: `uart` then `arm_etmv3` texts exact (Trace info, Code flow, Program counters) with no warning, the wire bytes exact (so compression is enforced), bit and gap timing, outbox; broken copy. RTL in lockstep at 60 MHz passes (96 s). Sources: ARM IHI 0014Q (ETMv1.0 to v3.5) and DDI 0314H (CoreSight components: SWO), from documentation-service.arm.com. Unverified: none. Doubts: 115200 is a choice (the SWO rate is any divisor); exceptions limited to 1 to 15 and the bit-6 rule both come from decoder defects (docs/upstream/sigrok/arm_etmv3.md); the bench needs 1 MS/s capture of 115200 baud (8.7 samples a bit, the judge's self-check decodes it).
 - Fault matrix row T57 `arm_etmv3` (registered d5f262d 05:19 UTC, run 05:19): caught, as predicted (the flip on wire byte 9's stop bit; uart Frame error). From T57 on, a UART row's prediction is made after locating rule 3's change on a clean single-core run (the decoder not consulted), after T55's miss.
+- Master, 05:20 UTC: check on 9aa4c80 succeeded (master's gds on 9aa4c80 still running, the hardware session's). fw contains master; fw since 9aa4c80 touches no src/, info.yaml or macro/. Running pytest tools/ and cd test && make on 3a1452f; master is fast-forwarded to 3a1452f once both pass (F-008).
+- Upstream: `mlx90614` draft (the data sheet's read word, Sr then address read, is never decoded; only the same bytes after an address write are), two VCDs; FACTS_PROTOCOLS UP13 (the T59 judge writer's data sheet copy). 28 drafts.
+- 05:34 UTC: usage limit reached; stopping. T58 eeprom93xx (11 of 11) and T59 mlx90614 (12 of 12) passed on hand-in 1 in $FACTORY_WORK but are not copied in. Master not yet fast-forwarded: the suites on 3a1452f had not finished. The T60 judge writer was still running. Upstream drafts: 28.
+- 2026-12-18 07:32 UTC, pause (Ahan): suites on 3a1452f green (pytest tools/ 2794 passed, 111 skipped, 48 min; cd test && make 97 pass, 0 fail, 3 skip). Master not fast-forwarded (left for the next session, per the pause). T60 amulet_ascii judge writer interrupted by an API usage limit: a draft judge and fetch/ only, not a hand-in or a finished judge. T58 and T59 passed on hand-in 1 but are not copied in. No subagents or background jobs running. Tier 2: 57 committed passes; fault matrix rows through T57; 28 upstream drafts.
+- Tier 2, T58 `eeprom93xx` (over `microwire`): pass on hand-in 1 (judged 05:25 UTC 2026-12-18, 11 of 11; copied in 2026-12-21 and re-judged in tools/judges/, 11 of 11). 80 words, 9 simulator runs, no waiver, 0 WAITD. Keyer is a 93C66 in x16 organisation (8 address bits) as the Microwire slave: CS ui3, SK ui4, SI ui5 in, SO uio4 (push-pull from the SK rise that takes A0 until CS falls, released otherwise); READ only (start bit, 10, A7..A0), a dummy 0 then 16-bit words in sequential read, each word the next two inbox bytes (high first) whatever the address, a word not clocked out kept for the next READ; the address of each READ to the outbox. The judge (a master model): `microwire` then `eeprom93xx` texts exact with no warning, SO changes within TPD 250 ns of an SK rise and released within TCZ 200 ns of CS falling (93LC66 2.5 to 4.5 V column), output enable on the golden model, outbox; broken copy. RTL in lockstep at 60 MHz passes (14 s). Sources: ST M93Cx6 DS1077 Rev 20, Microchip DS21795E, National AN-452 (TI SNOA743). Unverified: none. Doubts: no WRITE, ERASE or status (no RAM); TCZ at 50 MHz has about 2 cycles of margin; the bench cannot run it (it needs the master model on ui3 to ui5).
+- Fault matrix row T58 `eeprom93xx` (registered and pushed 48fce2d 20:56 UTC 2026-12-21, run 20:57): silent, as predicted (SO's flip at cycle 13118 for 240 cycles, the second word's last bit: 0x7965 read as 0x7964, no warning; the capture shows the flip at the same cycle and width).
+- Tier 2, T59 `mlx90614` (over `i2c`): pass on hand-in 1 (judged 05:34 UTC 2026-12-18, 12 of 12; copied in 2026-12-21 and re-judged in tools/judges/, 12 of 12). 79 words, 4 simulator runs, no waiver. Keyer is the SMBus master reading an MLX90614 at 5Ah: SCL uio4, SDA uio5, both open drain; per host reading (two bytes, low first) it sends S B4 07 Sr B4 L H PEC P, the PEC a CRC-8 (polynomial 07h, initial 0) over B4 07 B4 L H computed by the firmware; SDA released in every ACK slot and never read (the whole transaction is sent whatever the ACK). The frame is the data sheet's read word with the second address byte a write, because the pinned decoder shows only master writes after Sr (docs/upstream/sigrok/mlx90614.md); no real MLX90614 sends it. The judge (a device that ACKs 5Ah, and a monitor): `i2c` then `mlx90614` K and degree C texts exact with no warning, the i2c Address/data sequence with ACKs and PEC, SMBus 100 kHz T1 to T9 and the 300 ns hold, no high drive and no SDA drive in an ACK slot; broken copy. RTL in lockstep at 60 MHz passes (50 s; the case has no device, every byte NACKed, so the bench can run it). Sources: the MLX90614 data sheet Rev 021, SMBus 3.1, UM10204 Rev 7.0. Unverified: none (the PEC's initial 0 and no final inversion rest on the data sheet's three examples). Doubts: the judged frame is not a real device transaction.
+- Fault matrix row T59 `mlx90614` (registered and pushed 17f018d 20:59 UTC 2026-12-21, run 20:59): silent, as predicted (SDA's flip at 21020 for 480 cycles, bit 5 of the low byte: D2h read as F2h, 301.16 K shown as 301.80 K, no warning). In scope, not the n/a the paused status block expected: the judge's rtl_case() has no device, so only Keyer pulls SDA (rule 2 is about that run). The change was located on a clean single-core run before the prediction (the flip ends 2 cycles after an SCL fall, so it makes no START or STOP).
+- 2026-12-21: T60 `amulet_ascii` restarted with a fresh judge writer (the interrupted one's folder set aside unread as t2-60-amulet_ascii.interrupted-2026-12-18 in $FACTORY_WORK). Finished: Keyer as the host of an Amulet Easy GUI display, sending Set byte, word and string variable commands (D5, D6, D7, ASCII hex) at 115200 8N1 on uo5 and copying the display's echo or ACK (F0) from ui3 to the outbox; the judge models the display. Self-checks 2 pass, 8 firmware tests fail for want of the firmware, as the brief requires. Sources: Amulet's ASCII Protocol and Internal RAM help pages (an unmodified copy at MIT 6.115; Amulet no longer serves them), Amulet's FAQ (the D5 to E5 echo example), TI SLLS177I. Unverified: KT60.17 (the start bit is 0). The decoder decodes only the Set commands and their answers cleanly (Get commands end early; several commands raise): an upstream candidate. Writer started.
+- 2026-12-21: T60 amulet_ascii pass on the first blind hand-in (fresh judge writer, F-012 2; 4 writer runs, 75 words): judge 10 passed, keytiming 3 passed, RTL lockstep at 60 MHz PASS (53 s). Tier 2 is done: 60 judged, 59 pass, 1 out of the entry (hdcp, F-013).
+- 2026-12-21: mode-3 rewrites (F-013 4): spiflash_m3 judge written by a fresh judge writer ($F/t2-50-spiflash_m3/judge; 4 self-checks pass, 11 firmware tests wait for the firmware; SCK_HZ at least 10 MHz, the MISO rule T8 makes T >= 2 at 60 MHz, so 15 MHz expected); blind writer started with SPI_MODE3.md in the sandbox. The judge writer saw the golden model take MISO correctly whenever the bit is valid within 2T cycles of SCK's fall; SEMANTICS 15.8 and SPI_MODE3.md both say "about 2 T - 1 cycles", so no change here; noted for the hardware session.
+- 2026-12-21: spiflash_m3 (T50 again with serializer mode 3, F-013 4) pass on the first blind hand-in (2 writer runs, 65 words): judge 15 passed (mode, SCK, timing T0 to T8, broken copy, self-checks); SCK 15 MHz at 60 MHz and 12.5 MHz at 50 MHz against the bit-banged 1 MHz; keytiming 3 passed; RTL lockstep at 60 MHz PASS (64 s, SCK 250 kHz). PROTOCOLS.md gains the mode 3 table; the judge's sck.json is ignored by git.
+- 2026-12-21: website draft (F-012 7, F-013 e): tools/build_site.py writes site/index.html from the repo's own files (info.yaml, README, SEMANTICS, PROTOCOLS, faults.md 6.3, VERIFICATION); every number links to its line at the commit built from; the video and the write-up say "to come". Not published; no Pages workflow until the repo move.
+- 2026-12-21: docs/QA.md on origin/qa (3729bd7) read: no bugs listed for the firmware session.
+- 2026-12-21: FB-021 (orchestrator): the first sdcard_spi_m3 blind writer was launched with the literal text "$(cat wT07m3.txt)" as its prompt (the Agent tool does no shell expansion), so it never saw the brief; stopped within a minute, recorded as interrupted, nothing of it kept (sandbox work/ and runs.log checked empty). Relaunched with the brief's text. Covered by: briefs are pasted, never referenced by a shell expression.
+- 2026-12-21: sdcard_spi_m3 judge writer done ($F/t2-07-sdcard_spi_m3/judge; 9 self-checks pass, firmware tests fail for want of the file). SCK_INIT_HZ 100 to 400 kHz, SCK_HZ 5 to 25 MHz, MISO rule D = ceil((tODLY + 10 ns) x clock) with tODLY 14 ns / 50 ns unverified (from memory; F-013 1: the SD timings stay unverified). Observation: proto_judge.Rig records a model's input change one cycle after the chip sees it, so at T = D sigrok would read the old MISO bit; this judge records MISO from its card model instead (rtl_case at 250 kHz is unaffected). A harness note, not changed now. Blind writer started (the second launch: FB-021).
+- 2026-12-21: sdcard_spi_m3 (T7 again with serializer mode 3, F-013 4) pass on the first blind hand-in (5 writer runs, 100 words of 512): judge 22 passed (decode at 60 and 50 MHz with no warning, outbox, the serializer made every SCK and MOSI edge, clocks per phase, MISO rule, broken copy, self-checks); data SCK 15 MHz at 60 MHz and 12.5 MHz at 50 MHz (T = 2), identification 250 kHz, against the bit-banged 250 kHz; keytiming and lineage pass; RTL lockstep at 60 MHz PASS (43 s, both clocks 250 kHz). The card's output delay (14 / 50 ns) is unverified (KT7m3.1, F-013 1).
+- 2026-12-21: nrf24l01_m3 judge writer done ($F/t2-04-nrf24l01_m3/judge; 6 self-checks pass, 10 firmware tests wait for the file): SCK <= 10 MHz, Tch/Tcl >= 40 ns, MISO rule low phase >= Tcd 55 ns + 10 ns pad, so T = 4 expected (7.5 / 6.25 MHz); the Rig's one-cycle MISO recording confirmed at T = 4 (sigrok on the rig's trace reads STATUS 07 for 0E), so its decode takes MISO from the radio model, checked equal to the rig's trace shifted one cycle. Blind writer started.
+- 2026-12-21: nrf24l01_m3 (T4 again with serializer mode 3, F-013 4) pass on the first blind hand-in (5 writer runs, 86 words): judge 16 passed (decode at 60 and 50 MHz, the serializer made every SCK and MOSI edge, SCK and the MISO rule, KT4.6 and CE timing, broken copy, self-checks); SCK 7.5 MHz at 60 MHz and 6.25 MHz at 50 MHz (T = 4) against the bit-banged 250 kHz; keytiming and lineage pass; RTL lockstep at 60 MHz PASS (82 s, SCK 250 kHz). The three F-013 4 rewrites are done: spiflash 1 MHz -> 15 MHz, sdcard_spi 250 kHz -> 15 MHz (data), nrf24l01 250 kHz -> 7.5 MHz. Writer's notes (not checked by the judge): blocking PUSH with CSN low on a read, no IRQ timeout, n = 0 not range-checked.
+- 2026-12-21: outside cores Part A (docs/outside_cores.md 5): 9 of 10 pass against the predicted 10. Pair 6 fails on the core's side: nandland SPI_Slave (pinned) updates MISO on SCK's rising edge in mode 0 (Verilog/source/SPI_Slave.v line 153, `always @(posedge w_SPI_Clk ...)`, whose closing comment says negedge), so a master sampling at the rise, as fw/spi_master.s does, reads each bit one late; fw/spi_ser_master.s samples before the fall and reads it right. Reproduced here (6a fails 20 of 40 checks, 6b passes). Harness by an agent in test/outside/ (25.6 min for all ten). Noted for Part B: the SPI master cores give 10 to 11 cycles of CS_n set-up and 1 of hold where fw/spi_slave.s's header asks 20 and 2, and passed anyway.
+- 2026-12-21: sle44xx on the bench (F-013 3), by an agent: fw/sle44xx_reader.s (91 words, tile 1, thread 0; tile 2 not needed) plays rtl_case's reader: RST uo6 and CLK uo7 looped to ui3 and ui4 (LOOP 86h 87h), I/O uio4 owned by tiles 0 and 1 (wired-AND, high through the FPGA's weak pull-up); tools/bench_sle44xx.py sets up the board, records DIO 7, 8, 9 (8.1's wires W5 to W7, no new wire) and runs the judge's own check through a pin wrapper. Verified: tools/test_sle44xx_loop.py 7 passed (judge's check and sigrok on the model's pads; a CSV in the AD3's format passes, one flipped ATR bit fails); test/test_sle44xx_loop.py on the three-tile RTL in lockstep passes at 12 MHz (76 s) and 50 MHz (193 s). Open: I/O's rise through the weak pull-up on the board is not measured (the STOP needs it within 6.5 us). BENCH 8.6 item 3 is now a step.
+- 2026-12-22: outside cores Part B (docs/outside_cores.md 5), by an agent: 15 fault rows on 25 pair rows through crossbar v2 (`cd test/outside && make partb`, 30.6 min). First run 23 of 25, both misses Keyer bugs, no hang and no reset anywhere: B2 (fw/uart.s gave a byte with a low stop bit to the host unmarked, as predicted) and B14 (fw/can.s padded and flushed the record after the error flag, so its 11-bit count started 2.7 bits late and missed the core's first retransmission; not predicted). Both fixed here: uart.s marks its receive stream as termios PARMRK does (0xFF 0x00 byte; 0xFF as 0xFF 0xFF; FACTS_PROTOCOLS OC10, POSIX chapter 11 fetched with curl), keyerhost.uart_unmark reads it; can.s pads and flushes during the flag (still 256 words: a byte-wise pad did not fit), entering p_rec past its SOF test; golden model: the first error record equals the old firmware's in 990 cases (raw bits 1 to 99, five frames, 60 and 50 MHz), longest flag 10.4 bits at 60 MHz and 12.5 at 50, under the 13 a node tolerates (FACTS_PROTOCOLS OC11, Bosch CAN 2.0 fetched again, sha matches S80); test_fw_can test_error_flag_with_the_longest_pad; the e_six WAITD carries a late waiver and test_keytiming lists can.s in LATE_BY_DESIGN. Reruns: B1 to B3 on pairs 8 and 9, B14 and B15 on pair 10 pass (25 of 25); Part A pairs 8, 9, 10 pass. Tests expecting 0xFF through uart.s updated (test_fw, test_fw_xbar_v2, test/test.py's two loopbacks); test_fw gains test_uart_rx_framing_error_is_marked. FB-022: test_bench_faults needed sigrok in the check workflow. Session checks: tools suite (the 7 failures of the first full run were the uart tests updated after it started, and can.s's timing check, now allowed by name) and `cd test && make` 97 passed, 3 skipped.
+- 2026-12-22: concurrency matrix (F-015 b) pre-registered in docs/concurrency.md 1 to 9 (9bc2bd4, pushed 03:11:14 UTC by GitHub's repository activity, [skip ci]): pool of 108 judges, 150 triples from drand quicknet round 35041012 (08:00:00 UTC), placement and move rule, prediction 135 possible, all passing, none changing. Harness tools/concurrency.py, tools/test_concurrency.py, test/test_concurrency.py (RTL replay) and .github/workflows/concurrency.yaml. Amendment in section 10 before the round (ed8a0a3, pushed 03:49 UTC): one clock per triple, the highest of its members' (cases run 2 kHz to 60 MHz), with an 8,000,000-cycle limit (11.8% of all 204,156 triples over it); a pin is named by a symbol an instruction uses as a pin operand (`.equ SCL, 4` has no pin name); the solo run owns every pin; each member's recording stops at its own case's end; the draw runs on a [conc-draw] push (dispatch needs the workflow on master). Development set (R = 0): 10 of 10 possible and passed, none changed, 31 min. Negative controls: the small triple with its uo5 clash left in fails all three judges; a wrong-pin view fails. RTL: flexray+lfast+sipi replayed, every pad equal in 61,089 cycles.
+- 2026-12-22: docs/NEW_PROTOCOL.md (F-015 c): the method walked through on T58 eeprom93xx; the blind writers' table from PROTOCOLS.md's 108 pass rows (106 on hand-in 1, 2 on hand-in 2; runs median 4, 1 to 62; words median 75.5, 15 to 495).
+- 2026-12-22: website draft (F-015 d), by an agent: numbers in line with QA's docs/NUMBERS.md at qa 7030c4f (the RTL count 65 replaced by PG7's 101 catalogue rows on master's RTL and 104 of 104 on the candidate's; 109 judges by PG5's 106 plus the three mode-3; the mutation score dropped as stale, V23 and D9), new sections for QA's results, the mode-3 SPI table, the outside cores and the fault matrix; test_build_site 14 passed and now fetches the qa commit in CI's shallow clone instead of skipping. FB-025 (Part B has 27 rows, not 25) found by it. Disagreements it listed for others: PROTOCOLS.md T58 to T60's Tag says RTL where QA's PG7 has no CI run yet (the copy-in runs were local); QA has not yet inventoried the mode-3 table, faults.md or outside_cores.md.
+- 2026-12-22: bench rehearsal (F-015 a), by an agent. `tools/test_bench_rehearsal.py` runs BENCH 8.0 to 8.10 as written on one KeyerN(3) wired as 8.1 leaves it: the uo5 to ui7 jumper, an SSD1306 on I2C, the WS2812 stick, and an AD3 stand-in that writes WaveForms CSVs. `PORT` is `model:evening`, through the new `keyerhost.open_serial`, which the bench tools now use; a real port is unchanged.
+  - Coverage: every command is rehearsed except `git describe`, `build.sh`, `openFPGALoader` and `open` (each listed with the reason). The sle44xx reader on tiles 1 and 2 passes.
+  - Run: `KEYER_REHEARSAL=1` gives 16 passed in 28 min. The quick checks run in the suite.
+  - Found: FB-026 (bench_faults' capture comparison) and FB-027 (the missing catalogue workspace step, 8.8's workspace, `play`'s last line).
+  - Marathon on the model: 59 of the 60 rows ran (`morse`, 89.5 M cycles, did not) and 58 passed. The fail is `seven_segment`, as predicted.
+  - Checks: 156 passed and 13 skipped across the bench tests, test_song, test_melody, test_sle44xx_loop, test_keyerhost and test_fw_can.
+  - Still for the board: the bridge's speed, WaveForms itself (saving the three workspaces, real Record lengths, the buffered trigger), Ahan's eye on the display and stick, and the pull-up rise times.
+- 2026-12-22: concurrency draw (F-015 b). Round 35041012 was fetched at 08:00:14 UTC from api.drand.sh and drand.cloudflare.com: the two are identical, and the randomness is sha256 of the signature. DRAW_R was pushed with [conc-draw] (9a61b6a).
+  - The first run judged nothing: the model job had no pytest, and the shards passed anyway (FB-028). Fixed, and rerun on caa89f1 (run 51006681510, 8 shards, 08:05 to 09:09 UTC). The superseded full set on 9a61b6a was cancelled.
+  - Result: of 150 triples, 84 were possible, and 84 passed with all three members. 252 member runs of 94 protocols; **none changed** beside the others; 193 moves.
+  - Not possible: pins 31 (23 a clashing pin the firmware names directly, 6 no free pin, 2 a moved member failing alone: xy2_100 and usb_power_delivery) and clock 35 (17 over 8,000,000 cycles; 18 because ook, rfm12, dsi and ir_rc5 build their case only at 250 kHz).
+  - Against the prediction: 135 possible missed (84); all pass held; none change held. The unscored ~120 was also high.
+  - Results are in docs/concurrency_results.json and docs/concurrency.md 10. The nightly RTL sample starts 2026-12-23 with orders 2 and 3.
+  - Session checks: `pytest tools/` 2937 passed, 127 skipped (36 min); `cd test && make` 97 passed, 3 skipped (27 min).
+- 2026-12-22: keyer-s4 (master d0284f3) merged into fw (cc0ae5d, F-015 4). The one conflict was tools/test_lineage.py: master's STAGE3B_FW (eth_10bt_echo.s) and fw's four mode-3 programs are both kept out of the lineage.
+  - Local on the merged tree: `pytest tools/` 3003 passed, 128 skipped (38 min); `cd test && make` 100 passed, 3 skipped.
+  - The whole catalogue on keyer-s4's RTL with fw's firmware: protocols run 51026749186 (dispatched on fw, rtl job 09:56 to 11:27 UTC). **109 of 109 judges' rtl_case pass**, each in lockstep with the golden model and decoded by its judge's own check.
+  - The push's gds run (51026578370) was cancelled (FB-004). The superseded check on caa89f1 was cancelled too: one set per batch.
+- 2026-12-22: F-016 items 1 to 3 and F-017.
+  - **Quickstart** (`tools/quickstart.py`): `run` (core 0 sends "Hello Keyer!" over UART; decoded, VCD written, 2.5 s) and `flip` (core 1 flips the stop bit of byte 6 through the crossbar; core 2's receiver reports the framing error; 6 s). A data bit flipped instead reads "k" with no error, and the report says SILENT.
+  - **Playground** (`site/playground/`, `tools/playground.py`): the repository's keyerasm and keyersim in Pyodide 314.0.8 (FACTS_PROTOCOLS PG1), 27 catalogue programs, editor, flip switch, waveform and bytes. Its copies are build outputs (`playground.py build`), not committed; a deploy of the site must run that first. Checked in the browser pane (uart and st7735 flips).
+  - `tools/test_quickstart.py`, 11 tests: both commands under `-I -S` in under a minute; sigrok agrees with the VCD and with the page's decoders; Pyodide under Deno (`tools/playground_pyodide.mjs`) equals `playground.py run --json` for 6 requests, one typed. New workflow `playground.yaml` (Deno and sigrok required).
+  - **BENCH 8.5, the LED version** (agent): `bench_faults.py --ws2812` sends 4 dim-blue LEDs from `ws2812.s` on uo5, through the jumper to ui7; the crossbar passes it to uio1 (the stick, DIN moved from J5-5 to J4-6 for this run and back after) and uio0 with tile 1's XOR, and to uio2 clean. Tile 1 lengthens frame bit 56's high from 0.40 to 0.80 us, so LED 2 goes from #000008 to #800008; tile 2's capture shows one 20-cycle span and one bit; a flip one slot off is refused. 5 tests in test_bench_faults, one in the rehearsal; the full rehearsal passed (17 in 17 min). VIDEO.md shot 4, the first of the edit; the other shots renumbered. FB-029 to FB-031.
+  - **F-017:** comparisons with other entries removed from F-016's goal line, the playground's comments and page; the site's three "only"s reworded. The agent changed one comment in test_bench_rehearsal.py.
+  - Pushed bf35e2c (the batch's one full set): check 51168294949 success (pytest tools/ 2143 passed, 1005 skipped without sigrok; cocotb 100/3 skipped, NCORES=3 102/1, hybrid 102/1, NCORES=8 1/1; formal all pass), playground 51168295100 success (test_quickstart 11 passed, none skipped: Deno and sigrok required), protocols, test, docs, faults, sigrok all success. No gds run (no src/ change). The local full suites were left to check: another session was running pytest and yosys on the Mac.
+- 2026-12-22/23: F-018 and the standing duties.
+  - **rtl-freeze merged** (keyer-s5 = ff7279b, master to 2fed34b; a551a3c). The keyerhost.py conflict was resolved by moving fw's uart_unmark, register_model_port and open_serial (and _pc_main's open_serial call) into keyerhost_pc.py, master's PC half, re-exported by keyerhost's __getattr__; the playground's file list adds keyerhost_pc.py. Checked: quickstart and playground (Pyodide included), bench, keyerhost, fw, dayone tests 83 passed, 14 skipped. The local full suite was stopped at 13% with no failure (the Mac loaded by two agents and other sessions); the batch's push runs check instead. Catalogue on the frozen RTL: protocols 51247394990 dispatched (queued behind the hardware session's mutation runs).
+  - **F-016 4 done:** --check-timing over every fw/ program (129, at the source clock, 50 and 60 MHz): 387 runs, 385 pass, 2 cannot by design (10BASE-T at 50 MHz), 0 pending. The four JMPR faults D-103 left to this session carry `; timing:` reasons. tools/test_jmpr_waivers.py records every target the programs' own tests take on the model and checks each is in the reason's set: all 64 table entries, 18 descriptor targets, all 4 handlers, all 7 packet starts. Assembled words unchanged; re-judged: 697 passed, 2 skipped.
+  - **F-018 1 done:** docs/LATENCY.md. test/test_latency.py on the RTL (NCORES=3): 4 x 10,000 runs, random input phase, every run at the SEMANTICS cycle to the picosecond, 158 s. Pass-through 2 cycles (1.0001 to 1.9999 clocks, 16.7 to 33.3 ns at 60 MHz), the same with the flip on; the WTR/SET answer 5 or 6 cycles on either thread (4.0001 to 5.9999 clocks, 66.7 to 100 ns). tools/test_latency.py (7) keeps the page equal to docs/latency_results.json; new workflow latency.yaml reruns the RTL and compares.
+  - Agents running: F-018 2 (the MIDI version of the bench flip) and F-012 6 (the gate-level catalogue runner and its sharded workflow, on gds 51012864700's netlist).
+- 2026-12-23: F-018 2 (agent), the MIDI version of the bench flip. `bench_faults.py --midi`: tile 0 plays the melody with song.s at `-D MIDI=21` (uo5, so no wire moves); the crossbar passes ui7 to uio0 with tile 1's XOR and to uio2 unchanged; tile 1 inverts bit 0 of the first Note-On's key for one 32 us bit cell; tile 2 captures both copies. On the model, one key changes by one and nothing else does, on the pads, in the capture (equal to the model's entry for entry), in sigrok and in song.py's decoder. A flip one slot off is refused. `--delay N` measures uo5 to uio2 and uio0 with the AD3 at 100 MS/s (the rate and the DIO skew are unverified, not in FACTS); the prediction is 2 clocks, 40 ns at 50 MHz. The buzzer plays the plan's top line, not the MIDI line, so the change is shown in the decoded MIDI and is not heard; hearing it would need a MIDI receiver in firmware (not written, F-016). Tile 1's delay reaches 0.306 s at 50 MHz, so this run's plan uses a 0.05 s lead-in. BENCH 8.5 has a new paragraph (predictions before any board run), VIDEO.md a new shot 5 (the LED shot 4 stays first in the edit). Verified: test_bench_faults, test_bench_rehearsal, test_song 50 passed, 15 skipped; full rehearsal 18 passed in 19 min 38 s. FB-033, FB-034. My brief said song.s's MIDI pin is uo4; it is uo3 (uo4 is the buzzer). The agent corrected it.
+- 2026-12-23: F-012 6 (agent), the gate-level catalogue runner: test/test_catalogue_pads.py and gl_catalogue.yaml (committed bc95aa5), checked at RTL; FB-032 found on the way. For the hardware session: gl_rerun.yaml unpacks tt_submission over the checkout, so `src/`, `docs/` and `info.yaml` are the gds run's copies and only `test/` and `tools/` are this commit's (the agent's reading, not changed here).
+- 2026-12-23 (morning): F-019. The batch pushed at 954f9e9 with [gl-catalogue]: the gate-level catalogue (16 shards on gds 51012864700's netlist) and one full set of runs, queued behind the hardware session's mutation runs. docs/GL_SDF.md pre-registers the SDF subset: pool the 109 judges with an rtl_case(), the 12 with the smallest SHA-256("keyer-gl-sdf|R|id") for drand quicknet round 35071012 (09:00 UTC), each at the fast, typical and slow SDF of the same gds run (from its GDS_logs artifact, `final/sdf/`), clock 16.667 ns, prediction 36 of 36 (positive setup and hold slack at all three corners, docs/AREA.md); pushed 05:59:17 UTC (GitHub's activity record), 3 h before the round. The harness (agent) is built before the round's value is used. Bench (F-019 2): the USB keyboard runs fw/usb_hid_keyboard.s unchanged at 50 MHz (D+ uio4 = J4-9, D- uio5 = J4-10); the bench bitstream has the FPGA's weak pull-ups on all of J4, which would hold D+ up, so `USB=1` in build.sh builds the same design with those two off (checked in the placed design; 64.6 MHz at 50 required). 10BASE-T to a real network card is not possible by the 26th: Keyer runs at the Dock's 50 MHz, where 10BASE-T cannot be sent (2.5 cycles a half-bit), and a 40 or 60 MHz bitstream has never been built; receive also needs a comparator, and the Mac has no Ethernet port. The BENCH sections, tools and rehearsal: agent. FB-035 (latency.yaml missed by the [skip ci] batch). Its fix's commit message quoted the literal skip tag, so that push started nothing.
+- 2026-12-23 (09:50 UTC): **The gate-level catalogue on the frozen netlist: 109 of 109 judges passed** (gl_catalogue 51260621552, 16 shards, both negative controls caught, the RTL pads job passed); docs/GATELEVEL.md lists them by protocol. **The catalogue on the frozen RTL: 109 of 109** (protocols 51247394990). Every run of the batch push 954f9e9 is green (check, test, docs, protocols, faults, sigrok, playground, gl_catalogue). The SDF draw: round 35071012 from both relays, identical, R = SHA-256 of the signature; drawn am230x, max72xx, ook, ds243x, nes_gamepad, ad5626, wiegand, spdif, swim, x2444m, miller, sda2506 (GL_SDF.md 8). Both agents (the SDF harness; the bench with real peers) stopped at the usage limit with their work uncommitted in the worktree; they are resumed, and nothing of theirs is kept until it is checked.
+- 2026-12-23: F-019 2 (agent, resumed after the usage limit; checked here): BENCH 8.0b, 8.11 to 8.13 and their runners, committed. Rehearsed on the model: 8.11 and 8.12 each pass end to end with a Mac stand-in (tools/protomodels_usb_mac.py: the usb_hid_keyboard judge's host plus SET_REPORT and an ioreg imitation); 18 judge tests, each judge also shown recordings it must refuse. The brief had two flaws the agent fixed: a buffer armed before a key push only ever holds a NAKed poll, so each capture try holds a Left Shift report in the inbox; and waiting for Enter after the click into TextEdit would type it there, so Enter comes first, then 5 s to click. Rechecked here: 68 passed, 17 skipped; one word changed (F-017). Open for Ahan: which hub and breakout (pins or sockets), the Mac's input source, J4-4 free. Unverified and marked: the ioreg property names, SET_REPORT on Caps Lock, the Keyboard Setup Assistant, the Mac's poll interval.

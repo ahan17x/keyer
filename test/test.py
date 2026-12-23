@@ -304,7 +304,8 @@ async def test_pads_uart_loopback(dut):
     await run_pads(dut, pads, view, [Wire()], until=task.done)
     await run_pads(dut, pads, view, [Wire()], cycles=P * 14 * len(data) + 1500)
     got = await spi.drain_outbox(1)
-    assert got == data, got
+    # fw/uart.s's receive stream is marked (termios PARMRK): 0xFF arrives as 0xFF 0xFF
+    assert got == [b for x in data for b in ([x, x] if x == 0xFF else [x])], got
     assert (await spi.levels())[0] == 0
 
 
@@ -522,7 +523,8 @@ async def test_lockstep_uart_loopback(dut):
                                       models=[Wire()], run_mask=0b11,
                                       pc1=syms["rx_init"], inbox0=data)
     got = await spi.drain_outbox(1)
-    assert got == data, got
+    # fw/uart.s's receive stream is marked (termios PARMRK): 0xFF arrives as 0xFF 0xFF
+    assert got == [b for x in data for b in ([x, x] if x == 0xFF else [x])], got
     dump.finish(params={"baud_div": P, "host_half": spi.half},
                 meant=dict(tx=data, **sigrok_dump.host_spi(spi)))
 

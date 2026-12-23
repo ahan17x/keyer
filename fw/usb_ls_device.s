@@ -214,7 +214,7 @@ in_tok: cmpi  r0, 0x80
         beq   hs_nak            ; endpoint 1: nothing to report
         cmpi  r0, 0
         bne   idle
-        jmpr  r6                ; the IN handler of the current state
+        jmpr  r6                ; timing: the IN handler of the current state: r6 is only ever hs_nak, hs_stall, in_data or in_sin, the four targets checked (tools/test_jmpr_waivers.py)
 tok_so: cmpi  r0, 0
         bne   idle
         cmpi  r2, P_OUT
@@ -317,7 +317,7 @@ in_data:
         sertx r4
         cmpi  r0, 0
         beq   zlp
-        jmpr  r5
+        jmpr  r5                ; timing: the next packet's first pair, dev or cfg + 16 per ACKed packet, inside the tables; in_sin's r5 never gets here (r3 = 0) (tools/test_jmpr_waivers.py)
 zlp:    seri  0                 ; the CRC-16 of no bytes
         seri  0
         jmp   pkt_done

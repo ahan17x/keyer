@@ -59,7 +59,18 @@ cycle-exact contract the RTL and the model were both written from.
 
 ## How to try it
 
-In simulation, with Python 3, Icarus Verilog and cocotb:
+**In one minute, with Python alone** (nothing to install; the
+repository's own assembler and golden model):
+
+```sh
+python3 tools/quickstart.py        # one core sends a line of UART; the bytes are decoded, a waveform is written
+python3 tools/quickstart.py flip   # a second core flips one bit as it passes through; a third core receives it and reports the error
+```
+
+The same runs in a browser in [`site/playground/`](site/playground/)
+(`python3 tools/playground.py build`, then serve `site/`).
+
+With the full toolchain, in simulation (Python 3, Icarus Verilog and cocotb):
 
 ```sh
 pip install cocotb pytest
