@@ -36,6 +36,23 @@ gives the command or workflow that checks each one):
 - **Mutation testing:** [pending: mutation] of the frozen RTL's 3,111
   mutants killed or proved equivalent.
 
+**The timing theorem.** In each core, whatever the program and whatever
+the pins and the host do, a thread acts in its own clock slot and no other, every
+instruction finishes in that slot except a short list of waits, each wait
+finishes in the first slot its condition holds (`WAITD` exactly when its
+deadline is reached), and nothing holds a thread back but those waits, the
+other thread's `STOP`, the host stopping or resetting it, and the loss of
+the first slot after a start; so the program and the cycles in which its
+waits' conditions come true fix the cycle of every pin change it makes. Each part of this is
+machine-proved for every program and every depth on both tile kinds
+(`python3 formal/timing/run.py`; `run.py --bugs` shows 11 planted bugs
+caught); the step from the parts to the theorem is a written argument, and
+values, the crossbar, the serializer's own pin timing, the SRAM macro and
+silicon are not covered by it ([docs/PROOFS.md](docs/PROOFS.md)). As a
+demonstration of the method, three programs (`midi`, `tca6408a`,
+`microwire`) are proved never to reach a `WAITD` late, for every input,
+when the host starts them once.
+
 ## Keyer in one minute
 
 Keyer is an entry for the [Jane Street protocol emulator ASIC
@@ -160,7 +177,9 @@ what it prints.
   core's timer, control rules and thread select, capture and replay, the
   serializer and the crossbar, and prove cores 1 and 2 equal to the core
   they were taken from; the core's datapath, the host interface and the
-  top level have no formal proofs and rest on the lockstep tests. The hardened netlist is proved equivalent to the RTL (15,312 of
+  top level have no formal proofs and rest on the lockstep tests. The
+  timing theorem above is proved in its parts on both tile kinds
+  ([docs/PROOFS.md](docs/PROOFS.md)). The hardened netlist is proved equivalent to the RTL (15,312 of
   15,312 points). Mutation testing measures the suite itself
   ([pending: mutation] on the frozen RTL). A separate QA session fuzzed
   the RTL against the model for 9.17 billion cycles with 0 divergences

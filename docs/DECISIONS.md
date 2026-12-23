@@ -3132,3 +3132,36 @@ A separate review session read the frozen chip and the documents
 Rejected (by Ahan): merging the `review` branch; adopting any of the
 review's hardware candidates (parts 1, 3 and the one-more-layout-run
 list).
+
+## D-109 2026-12-23 Ahan: the timing theorem on the submission branch
+
+A separate session proved Keyer's timing theorem on the frozen RTL (branch
+`proof`, cut from `keyer-s5`; nothing under `src/`, `info.yaml` or `macro/`
+changed): `formal/timing/` and `docs/PROOFS.md`.
+
+1. `formal/timing/` and `docs/PROOFS.md` come onto the submission branch
+   (master) as part of the front-page work. `python3 formal/timing/run.py`
+   and `run.py --bugs` are rerun by this session and the results recorded.
+2. A workflow reruns both on every push that touches `src/` or `formal/`.
+3. The README and `docs/EVIDENCE.md` state the result in two or three
+   plain sentences near the top, with the command, and say exactly what
+   PROOFS.md says about its limits: each part is machine-proved for every
+   program and every depth on both tile kinds; the step from the parts to
+   the theorem is a written argument; values, the crossbar, the
+   serializer's own pin timing, the SRAM macro and silicon are not
+   covered by it.
+4. The per-program trial is mentioned only as it is: three programs proved
+   never late for every input, as a demonstration of the method. No claim
+   about the rest of the catalogue.
+5. No hardware change. The chip stays `keyer-s5`.
+
+Taken by this session (no question): the workflow proves the pushed
+commit's `src/` (`REF=HEAD`), which is the tag's while the chip is frozen;
+`trial.sh` reads `fw/` of the checkout (the three programs equal c622f4d's)
+instead of a branch `fw` the new repository will not have; PROOFS.md's
+progress table and its notes about branches and the hardware session's
+files are reworded for a reader of the submission, its results and limits
+unchanged.
+
+Ruled out by points 4 and 5: any claim about the catalogue beyond the
+three trial programs; a hardware change.

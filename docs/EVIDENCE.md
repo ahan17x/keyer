@@ -11,6 +11,22 @@ Workflows are in [`.github/workflows/`](../.github/workflows/). A
 workflow "by hand" is started from the Actions tab or with
 `gh workflow run NAME.yaml -f INPUT=VALUE`.
 
+## The timing theorem
+
+What [PROOFS.md](PROOFS.md) proves, and where it stops: each part of the
+theorem (slots, the commit rule of the waits, `WAITD`'s exactness, the
+short list of what can hold a thread, pins change when written) is machine-proved for
+every program and every depth on both tile kinds; the step from the parts
+to the theorem is a written argument in PROOFS.md, read by a person;
+values, the crossbar, the serializer's own pin timing, the SRAM macro and
+silicon are not covered by it.
+
+| Claim | Value | How to check it | Recorded in |
+|---|---|---|---|
+| The theorem's parts, on the frozen RTL | 14 of 14 tasks proved for every depth (both core kinds, both tiles, both pin units; PDR, and k-induction for `DELAY`), about 70 s | `python3 formal/timing/run.py` (needs `yosys`, `yosys-abc`, `yosys-smtbmc`, `z3`); the `timing_proof` workflow, on every push that touches `src/` or `formal/` | [PROOFS.md](PROOFS.md), "The proofs" |
+| The proofs can fail | 11 planted bugs, each on both tile kinds: 24 runs, every one a counterexample, about 100 s | `python3 formal/timing/run.py --bugs` (`--list` shows the edits); the same workflow | [PROOFS.md](PROOFS.md), "Planted bugs" |
+| Per-program trial, a demonstration of the method | 3 programs (`midi`, `tca6408a`, `microwire`) proved never to reach a `WAITD` late, for every input, when the host starts them once; nothing is claimed for the rest of `fw/` | `bash formal/timing/trial.sh` | [PROOFS.md](PROOFS.md), last section |
+
 ## The chip
 
 | Claim | Value | How to check it | Recorded in |
