@@ -8,42 +8,68 @@ what to do next.
 
 ```
 Freeze:   FROZEN 2026-12-23: keyer-s5 = rtl-freeze = ff7279b (src 11695fed
-          = gds 51012864700's). QA and firmware test this tree. No hardware
-          changes (D-104). The 12-11 freeze is tag freeze-2026-12-11
-master:   check, test, protocols, faults green on ff7279b; H3 mutation
-          0 survivors after review; tag runs cancelled as duplicates
-Campaign: rtl-freeze, 3,111 mutants: 0 survived after review (12 more
-          equivalents, 3 invalid, D-107; BUGS 176-177 tool fixes). Rerun
-          51324891520 (ser-dfd965b3, ser-8872db12, capture-9daf9b76) runs
-D-104:    (1) lec 51331690151 PASS: 15,312/15,312, planted bugs fail (D-105)
-          (2) gl_full 51331694891: 109/111 pass, SDF 13 x 3 pass; the 2
-          D-106 exclusions ran anyway (filter overrides skip, BUGS 186);
-          rerun 51353047701. (3) frontpage: lec and farm filled, 2 pending
-          (4) repo move: subagent on P1-P5 and the Q2 rewrite (premove)
+          = gds 51012864700's). No hardware changes (D-104, D-108)
+master:   2e6e047. On 4969f4d test, poison, protocols, sigrok, docs green;
+          check 51370147161 running. BUGS 189 (program memory left by an
+          earlier test) fixed; the poison workflow guards it
+Campaign: 3,111 mutants: 0 survived after review (3 invalid, D-107);
+          rerun 51324891520 (ser-dfd965b3, ser-8872db12, capture-9daf9b76)
+D-104:    (1) lec 51331690151 PASS (2) gl_full 51370192306: 109/109 pass,
+          2 not run (D-106), SDF 13 of 13 at each corner (3) frontpage
+          1988bc6: all filled but mutation; not yet on master (4) repo move
+          tooling on local branch repomove b5d2dde
+D-108:    review's 41 findings checked: fixed on frontpage, or listed for
+          the firmware session below; receive tolerance is a test (109
+          cases, workflow rx_tolerance) with FACTS U25, U26; 802.3 could
+          not be fetched (E1, E15 unverified); on one reading the 10BASE-T
+          receiver misses 802.3's jitter figure (README Limitations)
 QA:       open bugs none; farm 9.17e9 on frozen src, 0 div (qa a3bea97)
-Firmware: --check-timing faults JMPR in i2c_slave.s:194, usb_hid_keyboard
-          .s:372, usb_ls_device.s:217,320: add `; timing:` reasons (D-103)
-3a:       DROPPED (D-101 2). Art: dropped unless an image by end of 12-23
+Firmware: "For the firmware session (D-108)" below: quickstart at 60 MHz
 ```
 
-## Resume here (2026-12-23, session 13; D-101)
+## Resume here (2026-12-23, session 13; D-101, D-104, D-108)
 
-Working branch: **`master`** (frozen at `rtl-freeze`; `h3` is the same
-commit). Read runs with `gh run view <id>` one id at a time; watchers list
-ids literally and keep stderr (BUGS 160).
+Working branches: **`frontpage`** (pushed; the front page, ahead of
+master) and **`master`** (frozen `src/`). Read runs with `gh run view <id>`
+one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 
-1. **Full mutation campaign:** read the four runs in Status with
-   `tools/mutate.py report --expected`; kill survivors with tests or prove
-   them equivalent (no `src/` change); rerun any no-result ids with the
-   `only` input. Record in AREA/VERIFICATION.
-2. **README** (D-101 5): merge branch `readme` into master; ask QA for the
-   NUMBERS re-count on rtl-freeze and replace the nine `[re-count]` marks.
-3. **Repo move** (D-101 6, branch `repomove`, local): dry run with
-   `--keyer-s4 d0284f3 --rtl-freeze ff7279b` to the four gates; the docs'
-   old "rtl-freeze" mentions become "the first freeze (2026-12-11, tag
-   `freeze-2026-12-11`)" (Q1). Stop there and give Ahan the steps; only on
-   a day he is home. Never create, rename or change visibility of repos.
-4. **Firmware session:** the three JMPR faults in Status.
+1. **Mutation rerun 51324891520:** read it with `tools/mutate.py report
+   --expected ... --only`; then fill `[pending: mutation]` on frontpage
+   (README twice, EVIDENCE, SUBMISSION) and VERIFICATION layer 8, and
+   evidence_runs.tsv on repomove (the campaign's four runs and the rerun,
+   and gl_full 51370192306).
+2. **Merge frontpage into master** (no `[skip ci]`: the first
+   `rx_tolerance` run on GitHub, Ubuntu's Verilator 5.020, comes with it);
+   read every workflow it starts.
+3. **Repo move** (D-101 6, branch `repomove`, local): final dry run on
+   master (`--keyer-s4 d0284f3 --rtl-freeze ff7279b`), rewrite_refs, gates
+   a, b's history checks and d; update the runbook (tidy now corrects
+   info.yaml's description, D-108 1). Stop there and give Ahan the steps;
+   only on a day he is home. Never create, rename or change visibility of
+   repos.
+4. **Firmware session:** the items below.
+
+### For the firmware session (D-108; the review's findings in its files)
+
+Checked against the chip on 2026-12-23; each is right.
+
+- `tools/quickstart.py flip --clock 60e6` exits 2 ("tile 1 did not land
+  the flip at (39703, 521) (got (39704, 522))"): at 60 MHz the bit period
+  is 521 cycles, odd, and a thread acts every 2 cycles, so the flip lands
+  one cycle late; the script demands an exact match. Accept a flip within
+  one slot of the bit, default to 60 MHz (or say why 12 MHz), and add a
+  60 MHz case to `tools/test_quickstart.py`. The README now says the
+  quickstart runs the model at 12 MHz; change that line when this lands.
+- The quickstart writes `keyer_quickstart*.vcd` into the current
+  directory; `.gitignore` now covers the repository root, but a temp
+  directory or a `--vcd` option is cleaner.
+- `docs/PROTOCOLS.md` does not list eight files of `fw/` (`bitflip`,
+  `capture_demo`, `eth_10bt_echo`, `fault_at`, `i2c_meddle`, `melody`,
+  `song`, `spi_ser_master`); info.md now says the others are demos and
+  engine examples. PROTOCOLS.md's head also uses internal ids (F-004,
+  F-005, F-013, FACTORY_LOG.md, a process file) on a page the README
+  links: say it in words (D-104 3).
+- `--clock 60e6 --baud 9600` ran over two minutes with no progress line.
 
 ## Standing instructions (resume from here; DECISIONS has the full text)
 
@@ -169,6 +195,13 @@ Later entries win where they differ.
   repo and out of anything public. Commits carry no AI attribution.
 
 ## Questions for Ahan
+
+10. **info.yaml's description in the new repository (D-108 1).** The text
+   is mine. **Default taken:** "Three two-thread pin-oriented CPUs that
+   bit-bang UART, SPI, I2C and more from firmware loaded over SPI, with a
+   pin crossbar, capture and replay" (`scripts/repo_move/tidy.py`,
+   `INFO_DESCRIPTION`), the only change to info.yaml; the new repository's
+   own `gds` run checks it.
 
 9. **Repo move: the evidence commit and the new docs' places.** (a) The
    new repository cannot show the old runs (D-101 6), so the dry run marks
