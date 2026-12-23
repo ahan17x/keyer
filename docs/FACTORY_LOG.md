@@ -1116,6 +1116,24 @@ current. Item 3 was done on 2026-12-22 and 23 before this message
 - **Fix and cover:** the field is `cache_key`. The rehearsal's
   `test_8_5_midi_version` runs the cached path.
 
+### FB-035 2026-12-23 latency.yaml never ran: a `paths:` filter sees only the last push of a [skip ci] batch
+
+- **Symptom:** the batch pushed at 954f9e9 started check, test, docs,
+  protocols, faults, sigrok, playground and gl_catalogue, but not latency,
+  although the batch added every file latency.yaml watches.
+- **Root cause:** GitHub matches `on.push.paths` against the files changed
+  by the push being handled. The latency files were in an earlier push of
+  the batch, whose head carried [skip ci]; the batch's last push changed
+  none of them. Batching with [skip ci] (F-015 3) and path filters do not
+  mix.
+- **Found by:** reading the run list of the batch's last push.
+- **Fix and cover:** latency.yaml runs on every push; a first job compares
+  the push with the one before (`git diff`) against the same paths, and a
+  head commit message holding [latency] runs it regardless. Rule for the
+  batches: the last push of a batch carries the tag of every tagged
+  workflow (latency, gl-catalogue, gl-sdf) whose files the batch changed.
+  The template's workflows are not ours to edit (CLAUDE.md).
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
