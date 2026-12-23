@@ -14,7 +14,7 @@ sessions that cannot read each other's side (CLAUDE.md, "Independence");
 everything below compares one of them, or both, with the contract or with
 each other.
 
-`bash scripts/check_all.sh` runs layers 1 to 6 and, through pytest, layer 9
+`bash scripts/check_all.sh` runs layers 1 to 6 and, through pytest, layers 9 and 11
 (about four hours on a GitHub runner: the `check` workflow took 3 h 52 min
 in run 50249006939 on s3b and 4 h 01 min in run 50564377851 on master; its
 pytest step alone 41 min). Layers 7 and 8 run on GitHub. Layer 10 runs on
@@ -35,6 +35,7 @@ GitHub (the `sigrok` workflow) and wherever sigrok-cli is installed.
 | 8 | Mutation | the test suite and the proofs against single-line faults in the RTL | the last full campaign, on master 7c6629b (2026-12-11, the single-tile design before the 8x4 merge): 2,118 mutants, 2,021 killed, 97 equivalent (73 proved, 24 on a written reason; one row had exposed an RTL fault, fixed by D-047); since then each merged stage on the modules it changed. Today's RTL has 2,259 mutants in the default files plus 367 in `keyer_tile.v`, `keyer_front.v` and `keyer_xbar.v` (`python3 tools/mutate.py list`); its campaign is part of the freeze evidence (D-100) | the `mutation` workflow; `python3 tools/mutate.py run --only ID,... -j 4`; `python3 tools/mutate.py prove-equivalents docs/mutation_full.jsonl` |
 | 9 | Static firmware timing | every `WAITD` of every program against the slots the program can spend before it, on all paths | 38 `WAITD` sites in the 12 programs of 2026-10-05; all 124 `fw/*.s` of the firmware branch at 60 and 50 MHz with no timing fault (QA, NUMBERS PG2; `eth_10bt_tx.s` refuses 50 MHz by design) | `python3 tools/keyerasm.py fw/NAME.s --check-timing` |
 | 10 | sigrok decode | the waveforms at the pads, read by sigrok's own protocol decoders, against what the test or the firmware meant to send | 12 recordings and one line the script makes, 14 cases, 24 checks (`sigrok` run 50898529605): UART, the host SPI, SPI master and slave, I2C master and slave, I2C and CAN between two tiles, JTAG, SWD, PS/2, WS2812, USB low speed, and MIDI on a line the script makes; 10BASE-T has no sigrok decoder | `KEYER_SIGROK_DIR=$PWD/sigrok_out make -C test`; `bash scripts/sigrok_decoders.sh DIR`; `python3 scripts/sigrok_check.py sigrok_out --decoders DIR` |
+| 11 | Receive tolerance | the frozen serializer's two receivers (10BASE-T on tile 0, low-speed USB on tiles 0, 1 and 2) against a line whose transmitter clock is offset by a set ppm and whose edges are moved, in continuous time; the review's measured boundaries (`docs/RX_TOLERANCE.md`) | 98 boundary rows, two points each, the review's frame counts and seed; 11 cases replayed in Icarus with identical logs; about 20 s | `python3 -m pytest tools/test_rx_tolerance.py -q` |
 
 ### 1. Lint and compile
 
@@ -953,6 +954,24 @@ not decode (host-to-device PS/2, a STOP inside an I2C address byte, a
 partial SPI word, 10BASE-T: FACTS M43); and the electrical layer. The
 VCD's time is the cycle count times the meant period, so a wrong clock
 assumption in a test would be carried into the recording.
+
+### 11. Receive tolerance
+
+How far the transmitter's bit rate and edges can be off before the
+receivers lose a frame, on the RTL in `src/` (`docs/RX_TOLERANCE.md` has
+the figures, the standards' figures they are set against, and a command
+for each). The harness (`test/rx_tolerance/`) is the design review's
+(`docs/REVIEW.md` part 3b on branch `review`): a Verilator bench that
+samples a continuous-time line once a chip cycle into the real input
+synchroniser and serializer. `tools/test_rx_tolerance.py` checks, for each
+boundary the review measured, that no frame fails at the last value and at
+least one fails at the next; Icarus replays 11 of the line signals and
+must log the same bytes in the same cycles. Workflow `rx_tolerance`.
+
+Would miss: anything analogue (comparator, metastability, D+/D- skew,
+noise); a loss rate below about one frame in 60 for 1518-byte frames;
+whether the standards' 10BASE-T figures are right (IEEE 802.3 could not be
+fetched: FACTS E1, E15 are unverified).
 
 ## QA findings and how each was resolved
 
