@@ -49,7 +49,7 @@ def quiet(ls, syms, dut):
     assert int(dut.uio_out.value) & 0x03 == 0          # open-drain: never driven high
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_ps2_host(dut):
     """A command with its answer, scan codes (one equal to the escape), a
     parity error, a frame abandoned half way and the good frame after it, and
@@ -103,7 +103,7 @@ async def test_lockstep_ps2_host(dut):
         "device_frames_2": ["5A"]})
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_ps2_host_full_outbox(dut):
     """The host does not read: the outbox fills, the firmware inhibits the
     device (CLK held low) with the seventeenth byte in hand, and every byte

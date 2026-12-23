@@ -75,7 +75,7 @@ async def usb(dut, script, limit=150000, dump=None):
     return host, rec, spi, dev, cfg, ls
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_usb_enumerate_to_address(dut):
     """Reset, GET_DESCRIPTOR(device, 64) at address 0, reset, SET_ADDRESS(5),
     GET_DESCRIPTOR(device, 18) at address 5."""
@@ -108,7 +108,7 @@ async def test_lockstep_usb_enumerate_to_address(dut):
                                                      "line": ["RESET", "RESET"]})
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_usb_error_paths(dut):
     """IN before any SETUP (NAK); a token with a bad CRC-5 and one for
     another address (ignored); GET_DESCRIPTOR(configuration, 9) whose SETUP

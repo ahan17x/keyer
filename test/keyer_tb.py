@@ -1,11 +1,38 @@
 """cocotb helpers for the Keyer testbench: pad driver, SPI host master, and the
 lockstep harness that runs the Python ISS cycle by cycle against the RTL.
+
+Two lockstep harnesses. `Lockstep` (RTL) compares the ISS with the RTL's
+internal registers every cycle. On the gate-level netlist those do not
+exist (GATES=yes), and there `Lockstep(...)` gives a `PadLockstep`: the
+pin-level chip model (tools/keyersim_n.KeyerN, its own SPI host interface
+per tile) runs on the same pads and every pad is compared every cycle. The
+RTL run keeps the internal comparison; `make KEYER_PADS_ONLY=1` runs the
+pads-only harness on the RTL too (how it was checked against the RTL).
 """
 
+import os
+
 import cocotb
+from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, ReadOnly, RisingEdge
 
 import keyersim
+import keyersim_n
+
+# GATES=yes: the gate-level netlist (test/Makefile). PADS_ONLY: the tests
+# may look at the pads only, never at an RTL signal inside the top; true at
+# gate level, and on the RTL with KEYER_PADS_ONLY=1 (test/Makefile).
+GATES = os.environ.get("GATES") == "yes"
+PADS_ONLY = GATES or os.environ.get("KEYER_PADS_ONLY") == "1"
+
+
+def clock(dut, period_ns=20):
+    """The test clock on tb.clk: period_ns (20 ns, 50 MHz, unless a test
+    asks otherwise), or KEYER_CLK_PS picoseconds when it is set (the timing
+    simulation: 16666 ps, the chip's 60 MHz, test/Makefile GL_TIMING)."""
+    ps = os.environ.get("KEYER_CLK_PS")
+    clk = Clock(dut.clk, int(ps), unit="ps") if ps else Clock(dut.clk, period_ns, unit="ns")
+    return cocotb.start_soon(clk.start())
 
 R_CTRL, R_STAT, R_PC0, R_PC1, R_IMEM_ADDR, R_IMEM_DATA = 0, 1, 2, 3, 4, 5
 R_INBOX0, R_OUTBOX0, R_INBOX1, R_OUTBOX1, R_LEVELS, R_PINMODE = 6, 7, 8, 9, 10, 11
@@ -190,7 +217,16 @@ class Lockstep:
     resets, IRQEN) is mirrored into the ISS on the same cycle, so the two
     machines see identical inputs. Protocol models (tools/protomodels.py) run against
     the ISS, and their external pin levels are applied to the RTL pads.
+
+    With PADS_ONLY (gate level) the constructor returns a PadLockstep
+    instead, which has the same interface for the tests (m, models, pads,
+    cycle, retired, run).
     """
+
+    def __new__(cls, *args, **kwargs):
+        if PADS_ONLY and cls is Lockstep:
+            return PadLockstep(*args, **kwargs)
+        return super().__new__(cls)
 
     def __init__(self, dut, pads, models=(), check_regs=True, tile=0, m=None):
         self.dut, self.pads, self.models = dut, pads, list(models)
@@ -398,3 +434,214 @@ class Lockstep:
         if s["cr_ctrl_we"]:
             m.host_cr_ctrl(s["cr_ctrl_val"])
 
+
+
+# ---------------------------------------------------------------- pads only (gate level)
+
+class ChipView:
+    """A protocol model's machine on the pin-level chip model: pad(),
+    cycle, ext_ui and ext_uio (read and written) and uio_oe / uio_out are
+    the chip's pads; every other attribute (threads, cr, ser, imem,
+    host_inbox_push, ...) is the watched tile's model, read and written."""
+
+    def __init__(self, chip, tile):
+        object.__setattr__(self, "chip", chip)
+        object.__setattr__(self, "tile", tile)
+
+    def pad(self):
+        return self.chip.pad()
+
+    @property
+    def cycle(self):
+        return self.chip.cycle
+
+    @property
+    def uio_oe(self):
+        return self.chip.pad_uio_oe
+
+    @property
+    def uio_out(self):
+        return self.chip.pad_uio_out
+
+    def __getattr__(self, name):
+        if name in ("ext_ui", "ext_uio"):
+            return getattr(self.chip, name)
+        return getattr(self.tile, name)
+
+    def __setattr__(self, name, value):
+        setattr(self.chip if name in ("ext_ui", "ext_uio") else self.tile, name, value)
+
+
+class _TileCount:
+    """lsn.ls[k] of a pads-only LockstepN: the tile's model and its count of
+    retired instructions."""
+
+    def __init__(self, m):
+        self.m, self.retired = m, 0
+
+
+class PadLockstep:
+    """The lockstep harness at the pads (gate level, or KEYER_PADS_ONLY=1).
+
+    The Keyer-N golden model (tools/keyersim_n.KeyerN) with its pin-level
+    host interface per tile (tile_hosts=True; the front end is pin level
+    anyway) is built with the build's NCORES and MEM512 (test/Makefile
+    exports them; a gate-level run takes the chip's from src/config.json).
+    Every cycle, in the read-only phase: the model takes the pads' inputs
+    (ui_in with SCK, MOSI, CS_n, and the external uio level), the DUT's
+    uo_out, uio_out and uio_oe are compared with the model's, all 24 bits,
+    then the model steps. Nothing inside the DUT is read.
+
+    MISO (uo[0]) is not compared in two cases, both counted: (a) the DUT
+    shows X there (an outbox read past its last push before the FIFO slot
+    was ever written: silicon shows a stale value, BUGS 123; SpiMaster
+    fails if a host ever samples an X); (b) the byte being shifted out is
+    one SEMANTICS 8 and 10.4 leave unspecified, where the model only picks
+    a value (keyersim_n._TileHostBase): an OUTBOX read of an empty outbox
+    (D-091 2, D-096), and an IMEM_DATA read while a thread of the tile runs
+    (no word is read then, 10.4, D-038). Every other pad bit must be 0 or
+    1 and equal to the model's in every cycle.
+
+    Same interface as Lockstep for the tests: m (the watched tile's model,
+    a keyersim.Machine), models (run against a ChipView each cycle), pads,
+    cycle, retired (instructions the watched tile retired), mismatches and
+    run(cycles, until). For test_keyer_n: model (the chip), ls[k] (each
+    tile's m and retired), on_cycle (callables(self) before each cycle),
+    level_log and miso_x."""
+
+    def __init__(self, dut, pads, models=(), check_regs=True, tile=0, m=None, n=None, mem512=None):
+        assert m is None, "PadLockstep builds its own chip model"
+        self.dut, self.pads, self.models = dut, pads, list(models)
+        n = int(os.environ.get("KEYER_NCORES", "2")) if n is None else n
+        mem512 = int(os.environ.get("KEYER_MEM512", "255")) if mem512 is None else mem512
+        self.chip = self.model = keyersim_n.KeyerN(n=n, tile_hosts=True, mem512=mem512)
+        self.n, self.tile = n, tile
+        self.m = self.chip.tiles[tile]
+        self.view = ChipView(self.chip, self.m)
+        self.ls = [_TileCount(t) for t in self.chip.tiles]
+        self.cycle = 0
+        self.retired = 0
+        self.mismatches = []
+        self.on_cycle = []
+        self.level_log = []
+        self.miso_x = 0             # cycles with MISO X on the DUT, not compared
+        self.miso_unspec = 0        # cycles shifting out an unspecified byte, not compared
+        self.ui_hist = []
+        for h in self.chip.hosts:
+            self._hook_host(h)
+
+    @staticmethod
+    def _hook_host(h):
+        """Mark the read bytes whose value SEMANTICS leaves open (class
+        docstring (b)); the model's own behaviour is unchanged."""
+        read_byte, start, end, act = h.read_byte, h.start, h.end, h.act
+        h.pl_unspec = h.pl_txn_unspec = False
+
+        def pl_read_byte(reg, k):
+            if reg in (R_OUTBOX0, R_OUTBOX1):
+                h.pl_unspec = not h.tile.threads[(reg - R_OUTBOX0) // 2].outbox
+            else:
+                h.pl_unspec = False
+            return read_byte(reg, k)
+
+        def pl_start():
+            h.pl_unspec = h.pl_txn_unspec = False
+            start()
+
+        def pl_end():
+            h.pl_unspec = h.pl_txn_unspec = False
+            end()
+
+        def pl_act(c):
+            act(c)
+            if (h.in_txn and h.cmd == R_IMEM_DATA
+                    and (h.tile.threads[0].running or h.tile.threads[1].running)):
+                h.pl_txn_unspec = True
+
+        h.read_byte, h.start, h.end, h.act = pl_read_byte, pl_start, pl_end, pl_act
+
+    def _fail(self, what, exp, got):
+        msg = "cycle %d: %s: model=%s DUT=%s (ui_in SCK/MOSI/CS_n, recent: %s)" % (
+            self.cycle, what, exp, got, self.ui_hist[-24:])
+        self.mismatches.append(msg)
+        raise AssertionError(msg)
+
+    def _check_pads(self):
+        dut = self.dut
+        uo, out, oe = self.chip.pads()
+        for name, exp, sig in (("uio_oe", oe, dut.uio_oe), ("uio_out", out, dut.uio_out)):
+            got = ival(sig)
+            if got != exp:
+                self._fail(name, "%02X" % exp, sig.value)
+        s = str(dut.uo_out.value)
+        try:
+            hi = int(s[:7], 2)
+        except ValueError:
+            self._fail("uo_out[7:1]", "%02X" % uo, s)
+        if hi != uo >> 1:
+            self._fail("uo_out[7:1]", "%02X" % uo, s)
+        if s[7] not in "01":
+            self.miso_x += 1
+        elif any(h.pl_unspec or h.pl_txn_unspec for h in self.chip.hosts):
+            self.miso_unspec += 1
+        elif int(s[7]) != uo & 1:
+            self._fail("uo_out[0] (MISO)", uo & 1, s)
+
+    def step_in_readonly(self):
+        """The model's part of one cycle; call in the read-only phase."""
+        dut, chip = self.dut, self.chip
+        chip.ext_ui = ival(dut.ui_in)
+        chip.ext_uio = ival(dut.uio_ext)
+        self.ui_hist.append(chip.ext_ui & 7)
+        if len(self.ui_hist) > 64:
+            del self.ui_hist[:32]
+        self._check_pads()
+        lvl = chip.uio_level()
+        if not self.level_log or self.level_log[-1][1] != lvl:
+            self.level_log.append((self.cycle, lvl))
+        done = chip.step()
+        for k, t in enumerate(chip.tiles):
+            if t.executed and done[k]:
+                self.ls[k].retired += 1
+        self.retired = self.ls[self.tile].retired
+
+    async def run(self, cycles, until=None):
+        """Run `cycles` cycles (or until until(self) is true). Call right after reset()."""
+        for _ in range(cycles):
+            for mod in self.models:
+                mod.on_cycle(self.view)
+            if self.models:
+                self.pads.set_fw_inputs(self.chip.ext_ui, self.chip.ext_uio)
+            for f in self.on_cycle:         # LockstepN's: they set the pads themselves
+                f(self)
+            await ReadOnly()
+            self.step_in_readonly()
+            await RisingEdge(self.dut.clk)
+            self.cycle += 1
+            if until and until(self):
+                return
+
+    AUDIT = ((R_CTRL, 1), (R_STAT, 1), (R_PC0, 2), (R_PC1, 2), (R_LEVELS, 4), (R_PINOUT, 2))
+
+    async def audit(self, half=4):
+        """Read, over SPI and under this comparison, the host registers of
+        tile 0 that a read leaves unchanged (SEMANTICS 10: CTRL, STAT, both
+        PCs, LEVELS, PINOUT): the end state a pads-only run can see (which
+        threads run, halted or blocked, where they stopped, the FIFO
+        levels, the pins). Registers r0-r7 have no pad and no host register:
+        a test whose results stay in them checks less at the pads than at
+        the RTL. Fails if MISO is X during these reads (that a read of these
+        registers returns X is a fault, not case (a) above)."""
+        spi = SpiMaster(self.dut, self.pads, half=half)
+        x0 = self.miso_x
+        got = []
+
+        async def host():
+            for reg, n in self.AUDIT:
+                got.append(await spi.read(reg, n))
+        task = cocotb.start_soon(host())
+        while not task.done():
+            await self.run(50)
+        if self.miso_x != x0:
+            self._fail("MISO X in the end-of-test audit", "0 or 1", "%d X cycles" % (self.miso_x - x0))
+        return got

@@ -27,9 +27,14 @@ model (keyersim_n, which implements 0.8):
               input. Both compare every pad, every tile's ui_in and every
               tile's state with the model every cycle (test_keyer_n.LockstepN).
 
-The tests reading a tile's ports (the owner's bit, the tiles' ui_in) or
-the model run in the RTL build only; the register and latency tests read
-the pads alone and also run at gate level. The two that use tile 1 are
+At gate level (and with KEYER_PADS_ONLY=1) nothing inside the top is
+read: the two lockstep tests compare every pad with the model every cycle
+(keyer_tb.PadLockstep), and the owner test takes the tiles' output bits
+from the model, which a PadLockstep runs beside it on the same pads, so
+its rules are checked on the DUT's pads against the model's tile outputs.
+The loop test reads every tile's ui_in while the tiles are idle; no pad
+shows a tile's input then, so it runs on the RTL only (LOOP at the pads:
+the bit-flip and random lockstep tests). The three that use tile 1 are
 skipped in a one-tile build (make NCORES=1).
 """
 import os
@@ -37,16 +42,15 @@ import random
 import sys
 
 import cocotb
-from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, ReadOnly, RisingEdge
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 import keyerasm  # noqa: E402
 import protomodels as pm  # noqa: E402
-from keyer_tb import Pads, SpiMaster, ival, reset, R_INBOX0, R_IRQEN, R_PINMODE  # noqa: E402
+from keyer_tb import (PADS_ONLY, PadLockstep, Pads, SpiMaster, clock, ival, reset,  # noqa: E402
+                      R_INBOX0, R_IRQEN, R_PINMODE)
 from test_keyer_n import LockstepN, with_host  # noqa: E402
 
-GL = os.environ.get("GATES") == "yes"
 N = int(os.environ.get("KEYER_NCORES", "2"))
 FW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fw")
 R_CORESEL, R_OWN, R_MCID, R_PASS, R_LOOP = 0x70, 0x72, 0x73, 0x74, 0x75
@@ -66,7 +70,7 @@ def lb(q, en=True):
 
 
 async def start(dut, seed):
-    cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
+    clock(dut)
     if hasattr(dut, "compat_on"):        # the host addresses the front end
         dut.compat_on.value = 0
     pads = Pads(dut)
@@ -97,7 +101,7 @@ async def window(dut, n, drive=None, probes=()):
         row = dict(ui=ival(dut.ui_in), uio=ival(dut.uio_in), uo=ival(dut.uo_out),
                    out=ival(dut.uio_out), oe=ival(dut.uio_oe))
         for name, sig in probes:
-            row[name] = ival(sig)
+            row[name] = sig() if callable(sig) else ival(sig)
         rows.append(row)
     await RisingEdge(dut.clk)
     return rows
@@ -250,7 +254,7 @@ TOGGLE = """
 """
 
 
-@cocotb.test(skip=GL or N < 2)
+@cocotb.test(skip=N < 2)
 async def test_x2_xor_owner_shared_unowned(dut):
     """18.2 cycle by cycle while tiles 0 and 1 toggle every output: an
     exclusive pin with XOR shows xs[src] XOR its owner's bit and uio_oe = 1
@@ -258,6 +262,13 @@ async def test_x2_xor_owner_shared_unowned(dut):
     shows xs[src]; another tile's bit never shows; an unowned pin shows
     xs[src]; a shared pin (uio7, uo6) ignores PASS: 16.3's wired-AND."""
     pads, spi, rnd = await start(dut, 3)
+    if PADS_ONLY:
+        # the model on the same pads from cycle 0, every pad compared every
+        # cycle; snap[c] = each tile's (uo_out, uio_out, uio_oe) during c
+        lsp, snap = PadLockstep(dut, pads), {}
+        lsp.on_cycle.append(lambda l: snap.__setitem__(
+            l.cycle, [(t.uo_out, t.uio_out, t.uio_oe) for t in l.model.tiles]))
+        cocotb.start_soon(lsp.run(10 ** 9))
     for k, (seed, step) in enumerate(((0x00, 1), (0x5A, 3))):
         await spi.write(R_CORESEL, [1 << k])
         w, _ = words(TOGGLE, {"SEED": seed, "STEP": step})
@@ -275,8 +286,13 @@ async def test_x2_xor_owner_shared_unowned(dut):
     await spi.write(R_PASS, cfg)
     probes = []
     for k in (0, 1):
-        t = tile(dut, k)
-        probes += [("uo%d" % k, t.uo_out), ("out%d" % k, t.uio_out), ("oe%d" % k, t.uio_oe)]
+        if PADS_ONLY:                             # the model's tile k, as it is during the cycle
+            probes += [("uo%d" % k, lambda k=k: snap[lsp.cycle][k][0]),
+                       ("out%d" % k, lambda k=k: snap[lsp.cycle][k][1]),
+                       ("oe%d" % k, lambda k=k: snap[lsp.cycle][k][2])]
+        else:
+            t = tile(dut, k)
+            probes += [("uo%d" % k, t.uo_out), ("out%d" % k, t.uio_out), ("oe%d" % k, t.uio_oe)]
     rows = await window(dut, 300, lambda c: pads.set_fw_inputs(rnd.randrange(256), rnd.randrange(256)),
                         probes)
     flips = [0] * 14
@@ -308,7 +324,18 @@ async def test_x2_xor_owner_shared_unowned(dut):
 
 # ------------------------------------------------------------------ loop
 
-@cocotb.test(skip=GL)
+LOOP_REASON = ("reads every tile's ui_in while the tiles are idle: no pad shows a tile's input "
+               "(LOOP at the pads: test_x2_uart_bitflip_loop_lockstep, test_x2_random_lockstep)")
+
+
+def rtl_only(f):
+    t = cocotb.test(skip=PADS_ONLY)(f)
+    if hasattr(cocotb, "skipif"):
+        t = cocotb.skipif(PADS_ONLY, reason=LOOP_REASON)(t)
+    return t
+
+
+@rtl_only
 async def test_x2_loop_every_j_and_q(dut):
     """18.3: with loop[j] enabled every tile's ui[3 + j] is uo[q] of the same
     cycle, for every j = 0..4 and q = 0..7; ui[0..2] always the pads (CS_n
@@ -355,7 +382,7 @@ async def test_x2_loop_every_j_and_q(dut):
 
 # ------------------------------------------------------------------ lockstep
 
-@cocotb.test(skip=GL or N < 2)
+@cocotb.test(skip=N < 2)
 async def test_x2_uart_bitflip_loop_lockstep(dut):
     """D-071 stage 2 (d) on the RTL, in lockstep with the model every cycle:
     fw/uart.s on tile 0 sends on uio0 (open-drain); PASS passes uio0 to uo3
@@ -363,7 +390,7 @@ async def test_x2_uart_bitflip_loop_lockstep(dut):
     bit 5 of the second frame; LOOP feeds uo3 to ui3, tile 0's RX, whose
     pad is held at 0. Tile 0 receives its own stream with that bit flipped,
     and uo3 = xs[uio0] XOR tile 1's uo3 in every cycle."""
-    cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
+    clock(dut)
     if hasattr(dut, "compat_on"):
         dut.compat_on.value = 0
     pads = Pads(dut)
@@ -439,7 +466,7 @@ RANDOM_FW = """
 """
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_x2_random_lockstep(dut):
     """Random OWN, PASS and LOOP (enables, XOR, sources, q, unused bits)
     written while every tile runs firmware that drives every output and

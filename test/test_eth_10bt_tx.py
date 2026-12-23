@@ -60,7 +60,7 @@ async def stage(ls, spi, blk):
         await ls.run(100)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_eth_pulses_and_frame(dut):
     """Two link pulses, a frame staged by the host, two more link pulses."""
     ls, spi, rx = await eth(dut)
@@ -84,7 +84,7 @@ async def test_lockstep_eth_pulses_and_frame(dut):
     assert ls.cycle < 150000
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_eth_two_frames(dut):
     """Two frames with different staged payloads; the second block is staged
     while the first frame is on the wire (as soon as LEVELS shows the first

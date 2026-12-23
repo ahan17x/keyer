@@ -48,7 +48,7 @@ def on_grid(tap):
             and all(b - a == HALF for a, b in zip(r, f)))
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_jtag_reset_idcode_bypass(dut):
     """TAP reset from Pause-IR, IDCODE read, an IR scan selecting BYPASS and a
     13-bit DR scan through it: RTL and golden model agree every cycle, the
@@ -80,7 +80,7 @@ async def test_lockstep_jtag_reset_idcode_bypass(dut):
         [["%s TDI %d %X" % (r, n, i), "%s TDO %d %X" % (r, n, o)] for r, n, i, o in scans], [])})
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_jtag_slow_host(dut):
     """The host delivers the second and third data byte of a 20-bit DR scan
     late: the thread waits on POP in the middle of the scan with TCK low and

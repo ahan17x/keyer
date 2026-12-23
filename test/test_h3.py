@@ -26,6 +26,11 @@ e + 4 = s + d (10.2), for
 Each run also checks, on the core's own signals, that START commits and the
 PC write is asserted d cycles apart (d = 0: in the same cycle), as QA's red
 team 5 does; those probes are a check on the set-up, not on the result.
+At gate level (and with KEYER_PADS_ONLY=1) there are no such signals: the
+Keyer-N model runs on the same pads from the reset (keyer_tb.PadLockstep,
+every pad compared every cycle) and the set-up check reads the model's
+START commit and PC write instead; the result is read at the pads as on
+the RTL.
 
 Tile kinds (section 19): tile 0 (512 words, every build), its PC byte-1
 race too (PC1 byte 1 sets bit 8: B = 0x106, `SET 20`, while byte 0 alone
@@ -37,17 +42,15 @@ The lockstep tests are untouched: the golden model is changed separately
 import os
 
 import cocotb
-from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, ReadOnly, RisingEdge
 
 import keyerasm
-from keyer_tb import Pads, SpiMaster, reset, ival, R_CTRL, R_PC1
-from test import GL
+from keyer_tb import PADS_ONLY, PadLockstep, Pads, SpiMaster, clock, reset, ival, R_CTRL, R_PC1
 
 N = int(os.environ.get("KEYER_NCORES", "2"))
 MEM512 = int(os.environ.get("KEYER_MEM512", "255"))
 R_CORESEL, R_OWN = 0x70, 0x72
-HYB_SKIP = GL or N < 2 or (MEM512 >> 1) & 1 == 1
+HYB_SKIP = N < 2 or (MEM512 >> 1) & 1 == 1
 HYB_REASON = "needs tile 1 built with 256 words (make NCORES=3 MEM512=1); this build has MEM512 = %d" % MEM512
 
 SRC = """
@@ -89,6 +92,38 @@ def wave(cmd, data, half=4, gap=4):
 IDLE = (0, 0, 1, None)
 
 
+class ModelProbe(PadLockstep):
+    """The pads-only stand-in for the core and host probes: a PadLockstep
+    that also records, for each cycle c, what the probes give on the RTL:
+    CYC, the slot's thread, whether the tile committed, the word it
+    executed, and the threads whose PC a host write asserted in c (bit t),
+    all from the model."""
+
+    def __init__(self, dut, pads, tile):
+        PadLockstep.__init__(self, dut, pads, tile=tile)
+        self.rec = {}
+        self._pcw = 0
+        t = self.m
+        for name in ("host_pc_byte", "host_set_pc"):      # 512-word tile, 256-word tile
+            orig = getattr(t, name, None)
+            if orig is not None:
+                def noted(tid, *a, _orig=orig):
+                    self._pcw |= 1 << tid
+                    return _orig(tid, *a)
+                setattr(t, name, noted)
+
+    def step_in_readonly(self):
+        t, c = self.m, self.chip.cycle
+        tid = c & 1
+        th = t.threads[tid]
+        ir = t.imem[th.pc % len(t.imem)]
+        cyc, before = t.cyc, self.retired
+        self._pcw = 0
+        PadLockstep.step_in_readonly(self)
+        self.rec[c] = dict(cyc=cyc, tid=tid, commit=int(self.retired != before),
+                           ir=ir if t.executed else -1, pc_we=self._pcw)
+
+
 async def setup(dut, tile, words, lineage):
     """Reset, select the tile (and give it pins 18 to 20), load the program
     (segments (base, words)), PC1 = A. Returns the pads and the tile's core
@@ -115,16 +150,50 @@ async def setup(dut, tile, words, lineage):
     return pads, t.u_core, t.u_host
 
 
+async def setup_pads(dut, tile, words):
+    """setup() at the pads: the same reset and transactions with a
+    ModelProbe following from the reset. Returns (pads, probe, None)."""
+    pads = Pads(dut)
+    await reset(dut, pads)
+    probe = ModelProbe(dut, pads, tile)
+
+    async def host():
+        spi = SpiMaster(dut, pads, half=4)
+        if tile != 0:
+            await spi.write(R_CORESEL, [1 << tile])
+            own = [0b001] * 14
+            own[8] = own[9] = own[10] = 1 << tile
+            await spi.write(R_OWN, own)
+        for base, seg in words:
+            await spi.load_program(seg, base=base)
+        await spi.set_pc(1, A)
+        await ClockCycles(dut.clk, 8)
+
+    task = cocotb.start_soon(host())
+    await probe.run(10 ** 6, until=lambda _: task.done())
+    return pads, probe, None
+
+
 async def drive(dut, pads, core, host, seq, tail):
     """Drive seq cycle by cycle (index i = the cycle the values are on the
     pads), then `tail` idle cycles. Returns per-cycle samples."""
     out = []
+    probe = core if isinstance(core, ModelProbe) else None
+    if probe is not None:                           # the cycle setup_pads() ended in
+        await ReadOnly()
+        probe.step_in_readonly()
     for i, (sck, mosi, csn, _) in enumerate(seq + [IDLE] * tail):
         await RisingEdge(dut.clk)
         pads.set_spi(sck, mosi, csn)
         await ReadOnly()
-        out.append(dict(cyc=ival(core.cyc), tid=ival(core.tid), commit=ival(core.commit),
-                        ir=ival(core.ir), pc_we=ival(host.pc_we), uo=ival(dut.uo_out)))
+        if probe is not None:
+            probe.cycle += 1
+            c = probe.chip.cycle
+            probe.step_in_readonly()                # compares every pad with the model
+            out.append(dict(probe.rec[c], uo=ival(dut.uo_out)))
+        else:
+            out.append(dict(cyc=ival(core.cyc), tid=ival(core.tid), commit=ival(core.commit),
+                            ir=ival(core.ir), pc_we=ival(host.pc_we), uo=ival(dut.uo_out)))
     await RisingEdge(dut.clk)                       # out of the read-only phase
     return out
 
@@ -141,7 +210,7 @@ def pins_seen(samples):
 
 
 async def race(dut, tile, byte1=False):
-    cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
+    clock(dut)
     if hasattr(dut, "compat_on") and tile != 0:
         dut.compat_on.value = 0                     # the host addresses the front end (16.4)
     w, sym, _ = keyerasm.assemble(SRC_HI if byte1 else SRC)
@@ -156,8 +225,13 @@ async def race(dut, tile, byte1=False):
     e = next(i for i, s in enumerate(pcw) if s[3] == ("rise", last, 7))
     a_pin, b_pin = (19, 20) if byte1 else (18, 19)
 
+    async def set_up():
+        if PADS_ONLY:
+            return await setup_pads(dut, tile, words)
+        return await setup(dut, tile, words, not byte1)
+
     # calibration: CTRL RUN = 01 and no PC write
-    pads, core, host = await setup(dut, tile, words, not byte1)
+    pads, core, host = await set_up()
     cal = await drive(dut, pads, core, host, ctrl, 400)
     k = next(i for i, s in enumerate(cal) if (s["uo"] >> 2) & 1)
     s_start = k - 2
@@ -168,7 +242,7 @@ async def race(dut, tile, byte1=False):
     for d in (0, -1, 1):
         gap = s_start + d - (len(ctrl) + e + 4)
         assert gap >= 4, "DELAY too short for the PC write (gap %d)" % gap
-        pads, core, host = await setup(dut, tile, words, not byte1)
+        pads, core, host = await set_up()
         seq = ctrl + [IDLE] * gap + pcw
         run = await drive(dut, pads, core, host, seq, 200)
         assert run[0]["cyc"] == cyc0, "the run starts at cycle %d, the calibration at %d" % (run[0]["cyc"], cyc0)
@@ -187,7 +261,7 @@ async def race(dut, tile, byte1=False):
                                                  sorted(want), sorted(seen)))
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_h3_tile0_pc_write_in_start_cycle(dut):
     """Tile 0 (512 words): a PC1 byte-0 write in the START cycle takes effect
     for thread 1's first slot; one cycle earlier too; one cycle later is
@@ -195,7 +269,7 @@ async def test_h3_tile0_pc_write_in_start_cycle(dut):
     await race(dut, 0)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_h3_tile0_pc_byte1_in_start_cycle(dut):
     """Tile 0 (512 words): PC1 byte 1 (bit 8) in the START cycle takes effect
     for thread 1's first slot (word 0x150, not 0x050); controls as above."""
