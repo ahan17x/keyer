@@ -7,7 +7,8 @@ read the frozen RTL from the tag.
 ## Progress
 
 Updated and pushed after every step. To resume, start at the first step that
-is not "done".
+is not "done". Every step is done: the task stops here, and per-program
+proofs are not started.
 
 | Step | State | Where |
 |---|---|---|
@@ -15,9 +16,9 @@ is not "done".
 | 2. Properties and runner: `formal/timing/` | done | `core_props.sv`, `tile_props.sv`, `pins_props.sv`, `sram_free.v`, `run.py` |
 | 3. Prove each part, both tile kinds | done: every part proved for every depth, none bounded | "The proofs" |
 | 4. Plant a bug per part, show the proof fails | done: 11 bugs, each on both tile kinds, every one caught | "Planted bugs" |
-| 5. Final timings from one clean run of every task; finish this file | running | |
-| 6. Per-program WAITD lateness: method, trial on three programs, estimate | done (two PDR/bounded figures of the third program still running) | last section; `formal/timing/prog.py`, `trial.sh` |
-| 7. Push; print theorem, results, estimate | to do | |
+| 5. Final timings from one clean run of every task; finish this file | done | "The proofs" |
+| 6. Per-program WAITD lateness: method, trial on three programs, estimate | done | last section; `formal/timing/prog.py`, `trial.sh` |
+| 7. Push; print theorem, results, estimate | done | |
 
 Defaults taken (the task was run hands-off; each is a choice made without
 asking):
@@ -46,6 +47,12 @@ asking):
 6. `WORKLOG.md` and `docs/HANDOFF.md` are not touched: they belong to the
    hardware session's branch, and this branch is not meant to be merged
    over them.
+7. For the last section the catalogue is `fw/` as it stands on branch `fw`
+   (origin/fw at c622f4d, 129 programs), read with `git show`; the tag's
+   own `fw/` is an older copy of it. The branch itself is not touched.
+8. "Late" for a `WAITD` is defined in the last section; the task did not
+   define it. It agrees with `tools/keytiming.py` on the two control
+   programs.
 
 ## The theorem in plain words
 
@@ -219,11 +226,11 @@ repo runs it (`scripts/check_all.sh` runs `run_core_pdr.sh`, which names
 | Task | Module | Part | Properties | Old or new | Engine | Result | Time (build + engine) |
 |---|---|---|---|---|---|---|---|
 | `core_old` | `keyer_core` | S, C, W, H | S1, P6 (slot rotation); P3, P7 (PC); T1 (`WAITD`, pin waits, `PUSH`/`POP` rules); T2-T5, T7 (timer, deadline); T8, T9 (a blocked instruction changes nothing); P4, P5, P8 (start, `START`/`STOP` targets); D1; F1 (fetch address) | old | PDR | proved | 0.7 + 6.2 s |
-| `s0core_old` | `keyer_s0_core` | S, C, W, H | the same block | old text, first run | PDR | proved | 0.6 + 4.3 s |
-| `core_S`, `s0core_S` | both cores | S | executes iff owner running and fetch valid; no strobe without execution; FIFO strobes are the owner's; `cyc` + 1; registers, LR and `blocked` change only as stated | new | PDR | proved | 0.7 + 7.8 s, 0.7 + 7.5 s |
-| `core_C`, `s0core_C` | both cores | C, H3 | `done` equals the table of C for every word, in every cycle; a word not on the list completes; PC holds when blocked and moves only on a commit or a host write to a stopped thread | new for the serializer waits, `SERI`/`SERIC`, `DELAY` and "everything else completes"; restates T1 for the rest | PDR | proved | 1.0 + 6.7 s, 0.7 + 5.1 s |
-| `core_D`, `s0core_D` | both cores | C (`DELAY`) | `DELAY n` completes at the (n + 1)-th slot, against a reference counter that does not read the core's | new | k-induction, k = 6 | proved | 0.3 + 3.5 s, 0.3 + 3.8 s |
-| `core_H`, `s0core_H` | both cores | H1 | `running` falls only by `HALT`, `STOP`, host RUN = 0; and those do stop it | new (P4 old covers the rise) | PDR | proved | 0.7 + 5.7 s, 1.3 + 4.4 s |
+| `s0core_old` | `keyer_s0_core` | S, C, W, H | the same block | old text, first run | PDR | proved | 0.6 + 4.2 s |
+| `core_S`, `s0core_S` | both cores | S | executes iff owner running and fetch valid; no strobe without execution; FIFO strobes are the owner's; `cyc` + 1; registers, LR and `blocked` change only as stated | new | PDR | proved | 1.3 + 8.0 s, 0.7 + 7.7 s |
+| `core_C`, `s0core_C` | both cores | C, H3 | `done` equals the table of C for every word, in every cycle; a word not on the list completes; PC holds when blocked and moves only on a commit or a host write to a stopped thread | new for the serializer waits, `SERI`/`SERIC`, `DELAY` and "everything else completes"; restates T1 for the rest | PDR | proved | 0.7 + 6.6 s, 1.1 + 5.0 s |
+| `core_D`, `s0core_D` | both cores | C (`DELAY`) | `DELAY n` completes at the (n + 1)-th slot, against a reference counter that does not read the core's | new | k-induction, k = 6 | proved | 0.3 + 3.4 s, 0.3 + 3.8 s |
+| `core_H`, `s0core_H` | both cores | H1 | `running` falls only by `HALT`, `STOP`, host RUN = 0; and those do stop it | new (P4 old covers the rise) | PDR | proved | 0.7 + 6.1 s, 0.7 + 4.3 s |
 | `tile_F`, `s0tile_F` | both tiles, real host, capture, replay, serializer; free memory | H2 | a thread running in c - 1 and c executes at its slot c; the fetch is invalid exactly after a host or engine access; an engine access never takes a running thread's fetch | new | PDR | proved | 1.0 + 0.1 s, 0.9 + 0.1 s |
 | `pins_P`, `s0pins_P` | both pin units | P | drive registers change only when one of the four ports writes | new | PDR | proved | 0.1 + 0.1 s each |
 
@@ -233,8 +240,9 @@ used PDR, which proved it but took 598 s; the invariant that ties the
 reference counter to the core's count is arithmetic, which PDR finds
 slowly and induction checks at once. The task now uses k-induction.
 
-(Times are from the first runs on this Mac, an Apple-silicon laptop shared
-with three other sessions; step 5 replaces them with one clean run.)
+Times are from one clean run of all 14 tasks on this Mac (65 s in all, one
+core): the first figure is Yosys building the model, the second the
+engine.
 
 ## Planted bugs
 
@@ -242,26 +250,35 @@ with three other sessions; step 5 replaces them with one clean run.)
 the frozen file and runs the task that must catch it, on both tile kinds.
 `python3 formal/timing/run.py --list` shows the exact edits.
 
-Every one is caught on both tile kinds (24 runs, each a counterexample):
+Every one is caught on both tile kinds: 24 runs, each a counterexample, 87 s
+in all. A bug run looks for the counterexample by bounded model checking
+first (abc `bmc3`), since that is what is wanted from it; the `DELAY` tasks
+use their k-induction base case.
 
-| Bug | Planted in | What it does | Part | Task that fails | Counterexample (512-word, 256-word tile) |
+| Bug | Planted in | What it does | Part | Task that fails | Counterexample, cycle (both tile kinds) |
 |---|---|---|---|---|---|
-| `slot_regs` | core | the register file's write enable forgets the slot owner | S | `core_S` | frame 6, frame 40 |
-| `slot_strobe` | core | a pin command leaves the core in a slot whose owner does not execute | S | `core_S` | frame 1, frame 1 |
-| `commit_serwt` | core | `SERWT` ignores a full holding register | C | `core_C` | frame 1, frame 1 |
-| `commit_setc` | core | `SETC`, not on the list, blocks while the outbox is full | C | `core_C` | frame 1, frame 1 |
-| `delay_long` | core | `DELAY n` occupies n + 2 slots | C (`DELAY`) | `core_D` | cycle 3, cycle 3 |
-| `delay_stop` | core | `STOP` leaves the stopped thread's DELAY count | C (`DELAY`) | `core_D` | cycle 4, cycle 4 |
-| `waitd_early` | core | `WAITD k` completes when DEADLINE, not DEADLINE + k, is reached | W | `core_old` and `core_C` | frame 3 and frame 1, on both |
-| `stop_softreset` | core | a host soft reset also stops the thread | H1 | `core_H` | frame 4, frame 4 |
-| `fetch_engine` | capture | capture and replay take the memory port from a running thread | H2 | `tile_F` | frame 91, frame 137 |
-| `fetch_host` | tile | the host reads and writes program memory while a thread runs | H2 | `tile_F` | frame 53, frame 55 |
-| `pins_glitch` | pin unit | an output register follows an input pad with no write | P | `pins_P` | frame 5, frame 5 |
+| `slot_regs` | core | the register file's write enable forgets the slot owner | S | `core_S` | 4 |
+| `slot_strobe` | core | a pin command leaves the core in a slot whose owner does not execute | S | `core_S` | 1 |
+| `commit_serwt` | core | `SERWT` ignores a full holding register | C | `core_C` | 1 |
+| `commit_setc` | core | `SETC`, not on the list, blocks while the outbox is full | C | `core_C` | 1 |
+| `delay_long` | core | `DELAY n` occupies n + 2 slots | C (`DELAY`) | `core_D` | 3 |
+| `delay_stop` | core | `STOP` leaves the stopped thread's DELAY count | C (`DELAY`) | `core_D` | 4 |
+| `waitd_early` | core | `WAITD k` completes when DEADLINE, not DEADLINE + k, is reached | W | `core_old` and `core_C` | 3 and 1 |
+| `stop_softreset` | core | a host soft reset also stops the thread | H1 | `core_H` | 4 |
+| `fetch_engine` | capture | capture and replay take the memory port from a running thread | H2 | `tile_F` | 87 |
+| `fetch_host` | tile | the host reads and writes program memory while a thread runs | H2 | `tile_F` | 53 |
+| `pins_glitch` | pin unit | an output register follows an input pad with no write | P | `pins_P` | 5 |
 
-The two `tile_F` counterexamples are 53 to 137 cycles long because the
+The two `tile_F` counterexamples are 53 and 87 cycles long because the
 host has to shift a whole command in over SPI before it can start a thread
 or touch the memory: the proof is exercising the real host interface, not
 passing for lack of reachable behaviour.
+
+One thing learned on the way: with `fetch_host` planted in the 256-word
+tile, PDR found the counterexample in 1 s on one run and had not found it
+after 8 minutes on another (the property file had gained one assertion in
+between). PDR's time to a counterexample is not dependable; the bounded
+check finds the same one in 0.9 s.
 
 ## Proving each program in `fw/` never reaches a `WAITD` late
 
@@ -297,17 +314,17 @@ c622f4d; abc on one core of the shared Mac, 300 s limit per attempt):
 
 | Program | Words | `WAITD`s | Plain k-induction (period only) | With invariants | PDR | Bounded check |
 |---|---|---|---|---|---|---|
-| `midi` | 29 | 3 | **proved**, inductive at k = 12, 2.7 s | not needed | no verdict in 300 s | 83 cycles in 300 s |
-| `tca6408a` | 83 | 19 | not inductive up to k = 55 in 300 s | **proved**, k = 24, 64.6 s, with 2 invariants: thread 1 never runs; r7 holds the period on words 4 to 0x52 | no verdict in 300 s | 90 cycles in 300 s |
-| `microwire` | 199 | 20 | not inductive up to k = 52 in 300 s | **proved** at the third attempt, k = 18, 47.2 s, with 4 invariants: thread 1 never runs; LR is 0 or one of 12 return addresses; inside `shift8` and inside `build` it is one of that routine's own (the second attempt, with 2 invariants, was not inductive up to k = 40) | @MWPDR@ | @MWBMC@ |
+| `midi` | 29 | 3 | **proved**, inductive at k = 12, 2.8 s | not needed | no verdict in 300 s | 83 cycles in 300 s |
+| `tca6408a` | 83 | 19 | not inductive at any k up to 54 (300 s) | **proved**, k = 24, 44.1 s, with 2 invariants: thread 1 never runs; r7 holds the period on words 4 to 0x52 | no verdict in 300 s | 90 cycles in 300 s |
+| `microwire` | 199 | 20 | not inductive at any k up to 51 (300 s) | **proved** at the third attempt, k = 18, 43.1 s, with 4 invariants: thread 1 never runs; LR is 0 or one of 12 return addresses; inside `shift8` and inside `build` it is one of that routine's own (the second attempt, with 2 invariants, was not inductive up to k = 40) | no verdict in 300 s | 70 cycles in 300 s |
 
 Two control programs check that the tool can say no: a two-instruction loop
 on a 4-cycle period with `WAITD 1` (2 slots allowed) is proved on time in
-0.9 s; with one `NOP` more it is late, and the base case finds it in frame
-19 (2.8 s). The static checker gives the same two verdicts.
+1.1 s; with one `NOP` more it is late, and the base case finds it in frame
+19 (2.7 s). The static checker gives the same two verdicts.
 
-What the trial shows. All three are proved for every depth, each in about
-a minute or less, but only the smallest without help. The help is
+What the trial shows. All three are proved for every depth, each in under
+a minute, but only the smallest without help. The help is
 mechanical: every invariant above is a fact `keytiming.py`'s own analysis
 already computes (register constants per address, return addresses per
 routine), so a generator could write them, and because the solver proves
@@ -327,13 +344,13 @@ solver run):
 | No `WAITD` at all | 26 | nothing to prove |
 | Every `WAITD` on time, constant period, no waiver | 61 | yes in principle; see below |
 | Period not a constant in the program (`period?`) | 6 | only for an assumed smallest period |
-| At least one `WAITD` waived: a pin, FIFO or serializer wait lies on its path (35), or it is late by design (`can`) | 36 | no: for those `WAITD`s "never late" is false without a promise about the outside world; their other `WAITD`s could be proven one by one |
+| At least one `WAITD` waived: a pin, FIFO or serializer wait lies on its path (34 programs), it is late by design (`can`), or a computed jump before it is not bounded (1) | 36 | no: for those `WAITD`s "never late" is false without a promise about the outside world; their other `WAITD`s could be proven one by one |
 
 Of the 61: 54 keep every path to 16 slots or fewer; 45 have none of the
 features the trial did not exercise (more than one period: 8; `START` or
 `STOP`: 3; data words or `.org`: 4; `JMPR`: 3; a loop with no deadline
-instruction on a worst path: 1); 29 also use thread 1, which the tool
-supports (`--pc1`, `--run`) but the trial did not try. My estimate is that
+instruction on a worst path: 1); about 29 also use thread 1, which the
+tool supports (`--pc1`, `--run`) but the trial did not try. My estimate is that
 **about 45 of the 61 would be fully proven** (40 to 54) once the invariant
 generator exists, which is perhaps a week of work on top of `prog.py`; with
 no generator, by plain induction as for `midi`, perhaps 15 to 25. Counting

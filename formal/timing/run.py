@@ -4,6 +4,7 @@
     python3 formal/timing/run.py                 # every task
     python3 formal/timing/run.py core_C tile_F   # some tasks
     python3 formal/timing/run.py --bug NAME      # plant bug NAME, run the tasks it must break
+                                                 # (bounded check for the counterexample, then PDR)
     python3 formal/timing/run.py --bugs          # every planted bug
     python3 formal/timing/run.py --list
 
@@ -293,6 +294,16 @@ def run_task(name, spec, base, bug=None):
     ands = (m.group(1) or m.group(2)) if m else "?"
     ff = re.search(r"\$_?[dD][fF][fF]\w*\s+(\d+)|(\d+)\s+\$_?[fF][fF]_?", stat)
     t0 = time.time()
+    if bug:
+        # a planted bug: look for the counterexample first, by bounded model
+        # checking (PDR finds it too, but its run time varies from 1 s to minutes)
+        r = sh(["yosys-abc", "-c", "read_aiger %s; fold; strash; print_stats; bmc3 -F 300 -T 120" % aig])
+        open(os.path.join(d, "bmc.log"), "w").write(r.stdout)
+        m = re.search(r"Output (\d+) of miter .* was asserted in frame (\d+)", r.stdout)
+        if m:
+            lat = re.search(r"lat\s*=\s*(\d+)", r.stdout)
+            return "FAIL", tb, time.time() - t0, "%s latches, %s ANDs; BMC: counterexample in frame %s" % (
+                lat.group(1) if lat else "?", ands, m.group(2))
     r = sh(["yosys-abc", "-c", "read_aiger %s; fold; strash; print_stats; pdr -T %d" % (aig, TMO)])
     te = time.time() - t0
     open(os.path.join(d, "pdr.log"), "w").write(r.stdout)
