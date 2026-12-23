@@ -179,7 +179,47 @@ class SpiMaster:
         await self.load_program(entries, base=base)
 
 
+# KEYER_POISON_IMEM=1 (RTL only, a check of the suite, BUGS 189): at the
+# first reset of each test every word of every tile's program memory is set
+# to 0xFFFF in the DUT alone. Program memory survives reset (SEMANTICS 3.1)
+# and the models start each test with zeros, so a test that passes only
+# because an earlier test in the same simulator left certain words behind
+# fails here in any order. Later resets in the same test leave memory alone.
+POISON_IMEM = os.environ.get("KEYER_POISON_IMEM") == "1"
+_poisoned_for = [None]
+
+
+def _poison_imem(dut):
+    import cocotb.regression as _r
+    test = getattr(getattr(_r, "_manager_inst", None), "_test", None)
+    key = getattr(test, "fullname", None)
+    if key is None or _poisoned_for[0] == key:
+        return
+    _poisoned_for[0] = key
+    assert not GATES, "KEYER_POISON_IMEM reaches into the RTL hierarchy"
+    # the DUT's tiles, and the reference tiles tb.v runs beside it (frozen
+    # under COMPAT, s0 under LINEAGE) so that their pad checks still agree
+    tiles = []
+    while True:
+        try:
+            tiles.append(getattr(dut.user_project, "tile%d" % len(tiles)).u_tile)
+        except AttributeError:
+            break
+    assert tiles, "no tile found to poison"
+    for name in ("frozen", "s0"):
+        try:
+            tiles.append(getattr(dut, name))
+        except AttributeError:
+            pass
+    for t in tiles:
+        mem = t.u_imem.u_sram.i_SRAM_1P_behavioral_bm_bist.memory
+        for i in range(len(mem)):
+            mem[i].value = 0xFFFF
+
+
 async def reset(dut, pads, cycles=5):
+    if POISON_IMEM:
+        _poison_imem(dut)
     dut.ena.value = 1
     dut.rst_n.value = 0
     pads.flush()

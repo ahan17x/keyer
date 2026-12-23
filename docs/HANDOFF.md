@@ -15,11 +15,12 @@ master:   check, test, protocols, faults green on ff7279b; H3 mutation
 Campaign: rtl-freeze, 3,111 mutants: 0 survived after review (12 more
           equivalents, 3 invalid, D-107; BUGS 176-177 tool fixes). Rerun
           51324891520 (ser-dfd965b3, ser-8872db12, capture-9daf9b76) runs
-D-104:    (1) netlist = RTL proved locally (D-105); (2) 109/111 on netlist,
-          SDF 13 x 3 pass locally (D-106); reruns after BUGS 184-185: lec
-          51331690151, gl_full 51331694891. (3) branch frontpage pushed
-QA:       re-count done (qa 18831a8), in README on frontpage; 3 values
-          pending (mutation, gate level, netlist run). QA bugs all FIXED
+D-104:    (1) lec 51331690151 PASS: 15,312/15,312, planted bugs fail (D-105)
+          (2) gl_full 51331694891: 109/111 pass, SDF 13 x 3 pass; the 2
+          D-106 exclusions ran anyway (filter overrides skip, BUGS 186);
+          rerun 51353047701. (3) frontpage: lec and farm filled, 2 pending
+          (4) repo move: subagent on P1-P5 and the Q2 rewrite (premove)
+QA:       open bugs none; farm 9.17e9 on frozen src, 0 div (qa a3bea97)
 Firmware: --check-timing faults JMPR in i2c_slave.s:194, usb_hid_keyboard
           .s:372, usb_ls_device.s:217,320: add `; timing:` reasons (D-103)
 3a:       DROPPED (D-101 2). Art: dropped unless an image by end of 12-23
@@ -168,6 +169,18 @@ Later entries win where they differ.
   repo and out of anything public. Commits carry no AI attribution.
 
 ## Questions for Ahan
+
+9. **Repo move: the evidence commit and the new docs' places.** (a) The
+   new repository cannot show the old runs (D-101 6), so the dry run marks
+   the final evidence (gds, precheck, gl_test, Magic, pdn_check, lec,
+   gl_full, mutation) as `{{run:KEY}}` and fills them with the new repo's
+   own run ids after gate (c). That fill is a commit after row 47, which
+   MILESTONES does not have. **Default taken:** a row 48, "Evidence: the
+   run ids of this repository's runs on the frozen commit", author Ahan
+   Shah, dated the day of the fill. (b) The 14 docs added since 12-21 were
+   placed by the session (`scripts/repo_move/README.md` lists them:
+   EVIDENCE at the top, GATELEVEL and GL_SDF in verification, and so on).
+   **Default taken:** as placed.
 
 8. **Mutants that do not compile (D-107).** Three mutants of the top's
    tile-generate guard (`top-1d19c585`, `top-b7a01afc`, `top-c3aabb30`)

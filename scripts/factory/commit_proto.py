@@ -49,10 +49,15 @@ if a.get("tier", 1) == 1 and k <= 5:
     row = "| %d | %s | `%s` | %s | %s | %s | %s | %s | %s | %s | %s |" % (k, m.group(1), pid, h["fw"], h["model"], h["sigrok"], h["rtl"], h["fpga"], a["tag"], h["result"], h["time"])
     s = s[:m.start()] + row + s[m.end():]
     open(p, "w").write(s)
-# FACTORY_LOG worklog line
-p = REPO + "/docs/FACTORY_LOG.md"; s = open(p).read()
-s = s.rstrip("\n") + "\n" + a["log"].rstrip("\n") + "\n"
-open(p, "w").write(s)
+# FACTORY_LOG worklog line. FACTORY_LOG.md is a development process file,
+# not in the public repository (repo move Q3, P5): skipped when absent.
+p = REPO + "/docs/FACTORY_LOG.md"
+if os.path.exists(p):
+    s = open(p).read()
+    s = s.rstrip("\n") + "\n" + a["log"].rstrip("\n") + "\n"
+    open(p, "w").write(s)
+else:
+    print("docs/FACTORY_LOG.md absent: log line skipped")
 # FACTORY tally: passes +1 in tier 1
 p = REPO + "/docs/FACTORY.md"; s = open(p).read()
 def bump(s, label, col):
@@ -69,11 +74,13 @@ if a["status"] == "pass":
 elif a["status"] == "fail":
     s = bump(s, a["reason"] + " ", tier)
     s = bump(s, "Fails", tier)
-if tier == 2:
-    m = re.search(r"^Tier 2:.*$", s, re.M)
-    s = s[:m.start()] + "Tier 2:   %s" % a["pool_line"] + s[m.end():]
+# The status block's pool line. The public repository's FACTORY.md has no
+# status block (repo move Q3): skipped when the line is absent.
+label = "Tier 2:" if tier == 2 else "Pool:"
+m = re.search(r"^%s.*$" % re.escape(label), s, re.M)
+if m:
+    s = s[:m.start()] + "%-10s%s" % (label, a["pool_line"]) + s[m.end():]
 else:
-    m = re.search(r"^Pool:.*$", s, re.M)
-    s = s[:m.start()] + "Pool:     %s" % a["pool_line"] + s[m.end():]
+    print("FACTORY.md has no '%s' status line: skipped" % label)
 open(p, "w").write(s)
 print("ok", pid)
