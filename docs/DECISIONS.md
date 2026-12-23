@@ -3054,7 +3054,7 @@ Rejected (by Ahan): any hardware change after the freeze.
   master), and by hand (`gds_run` input) on the run that is submitted, as
   part of the pre-submission checks.
 
-## D-106 2026-12-23 Claude, under D-031 and D-104: a mutant whose design does not compile is `invalid` when a table says why
+## D-107 2026-12-23 Claude, under D-031 and D-104: a mutant whose design does not compile is `invalid` when a table says why
 
 D-031 counts a mutant that does not compile as an `error`, never killed,
 and the report fails while any error remains. The freeze campaign has
