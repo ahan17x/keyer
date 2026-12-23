@@ -12,10 +12,11 @@ Freeze:   FROZEN 2026-12-23: keyer-s5 = rtl-freeze = ff7279b (src 11695fed
           changes (D-104). The 12-11 freeze is tag freeze-2026-12-11
 master:   check, test, protocols, faults green on ff7279b; H3 mutation
           0 survivors after review; tag runs cancelled as duplicates
-Campaign: rtl-freeze, 3,111 mutants. s0_core 51237673114: 656, 0 survived,
-          14 equivalent. host+capture 51237699989: 10 survived (host reset
-          lines 252-257, new since 12-11), 1 error (capture-9daf9b76, the
-          proof did not run): review next. 51237659057, 51237686716 run
+Campaign: rtl-freeze, 3,111 mutants, all read. Clean: s0_core, ser+pins,
+          core, isa, fifo. To review: host 252-257 (10 survived), imem
+          :48 (1), top:97 xbar rst_n (1), top:72 (3 do not compile).
+          Rerun 51324891520: ser-dfd965b3, ser-8872db12 (shard timeouts),
+          capture-9daf9b76 (proof did not run)
 D-104:    after the campaign, in order: (1) netlist = RTL formal check
           (branch lec), (2) full gate-level suite + SDF at 3 corners
           (glcov), both built locally now; (3) front page + EVIDENCE.md
