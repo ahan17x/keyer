@@ -17,12 +17,11 @@ Campaign: rtl-freeze, 3,111 mutants, all read. Clean: s0_core, ser+pins,
           :48 (1), top:97 xbar rst_n (1), top:72 (3 do not compile).
           Rerun 51324891520: ser-dfd965b3, ser-8872db12 (shard timeouts),
           capture-9daf9b76 (proof did not run)
-D-104:    (1) netlist = RTL PROVED locally (D-105); lec 51326949360. (2)
-          109/111 tests on the netlist, SDF 13 tests x 3 corners pass
-          locally (D-106); gl_full 51327918358, check 51327908964 on master
-QA:       please re-count the README's [re-count] rows (branch readme) on
-          rtl-freeze into NUMBERS.md. QA bugs all FIXED (H1-H3, S1-S10,
-          T1 T2); gate PASS, farm 868.8 M cycles 0 divergences (e0184d6)
+D-104:    (1) netlist = RTL proved locally (D-105); (2) 109/111 on netlist,
+          SDF 13 x 3 pass locally (D-106); reruns after BUGS 184-185: lec
+          51331690151, gl_full 51331694891. (3) branch frontpage pushed
+QA:       re-count done (qa 18831a8), in README on frontpage; 3 values
+          pending (mutation, gate level, netlist run). QA bugs all FIXED
 Firmware: --check-timing faults JMPR in i2c_slave.s:194, usb_hid_keyboard
           .s:372, usb_ls_device.s:217,320: add `; timing:` reasons (D-103)
 3a:       DROPPED (D-101 2). Art: dropped unless an image by end of 12-23
