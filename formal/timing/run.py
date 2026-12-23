@@ -193,8 +193,14 @@ def build(name, spec, d, bug=None, engine="pdr"):
         reads.append("read_verilog -sv %s/%spins.v" % (d, pre))
         reads.append("read_verilog -formal -sv %s%s/pins_props.sv" % (s0, d))
         top = "timing_pins"
-    # sby's model scripts (design.ys, design_prep.ys, then design_aiger.ys for
-    # the abc engine or design_smt2.ys for the smtbmc engine), in one run
+    path = os.path.join(d, "model.ys")
+    open(path, "w").write(model_script(reads, top, d, engine))
+    return path
+
+
+def model_script(reads, top, d, engine="pdr"):
+    """sby's model scripts (design.ys, design_prep.ys, then design_aiger.ys for
+    the abc engine or design_smt2.ys for the smtbmc engine), as one script."""
     script = "\n".join(reads) + """
 prep -top %s
 hierarchy -smtcheck
@@ -241,9 +247,7 @@ opt_clean
 tee -o %s/stat.txt stat
 write_aiger -I -B -zinit -no-startoffset -map %s/design.aim %s/design.aig
 """ % (d, d, d)
-    path = os.path.join(d, "model.ys")
-    open(path, "w").write(script)
-    return path
+    return script
 
 
 def kind_proof(d):

@@ -16,15 +16,15 @@
 //      it executes. The host and the capture and replay engines can take
 //      the memory port only from a thread that was not running, so the one
 //      slot a thread can lose is its first after a start.
-//   F2. The fetch is invalid only after a cycle in which the host or an
-//      engine used the port (or after reset).
+//   F2. The fetch is invalid exactly after a cycle in which the host or an
+//      engine used the port (and in the cycle after a reset).
     reg       q_pv = 1'b0;
     reg [1:0] q_run_d;
     always @(posedge clk) begin q_pv <= 1'b1; q_run_d <= running; end
     always @(*) if (!q_pv) assume(!rst_n);
     always @(posedge clk) if (q_pv && $past(rst_n) && rst_n) begin
         if (running[dbg_tid] && q_run_d[dbg_tid]) assert(fetch_ok);                 // F1
-        if (!fetch_ok) assert($past(host_access) || $past(cr_access));              // F2
+        assert(fetch_ok == !($past(host_access) || $past(cr_access)));              // F2
         // the engines never use the port in a cycle whose fetch serves a
         // running thread, and the host never while a thread runs (10.5, 14.1)
         if ($past(cr_access))   assert(!$past(running[~dbg_tid]));

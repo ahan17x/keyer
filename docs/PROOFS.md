@@ -15,8 +15,8 @@ is not "done".
 | 2. Properties and runner: `formal/timing/` | done | `core_props.sv`, `tile_props.sv`, `pins_props.sv`, `sram_free.v`, `run.py` |
 | 3. Prove each part, both tile kinds | done: every part proved for every depth, none bounded | "The proofs" |
 | 4. Plant a bug per part, show the proof fails | done: 11 bugs, each on both tile kinds, every one caught | "Planted bugs" |
-| 5. Final timings from one clean run of every task; finish this file | to do | |
-| 6. Per-program WAITD lateness: method, trial on three programs, estimate | to do | last section |
+| 5. Final timings from one clean run of every task; finish this file | running | |
+| 6. Per-program WAITD lateness: method, trial on three programs, estimate | done (two PDR/bounded figures of the third program still running) | last section; `formal/timing/prog.py`, `trial.sh` |
 | 7. Push; print theorem, results, estimate | to do | |
 
 Defaults taken (the task was run hands-off; each is a choice made without
@@ -96,7 +96,7 @@ not execute, the core sends no pin command, no FIFO pop or push, no
 serializer strobe and no capture-control strobe. The registers of a thread
 change only at the end of a slot in which that thread completes an
 instruction; its PC only then or by a host PC write while it is not
-running; its LR only then or by the host's soft reset.
+running; its LR and flags only then or by the host's soft reset.
 
 **C (the commit rule).** If thread t executes the word w at slot c, the
 instruction completes at c unless w is one of the waits below, and a wait
@@ -135,9 +135,10 @@ holds, never earlier and never later.
    t's bit 0. It rises only by a host RUN write with t's bit 1 or the other
    thread's `START`.
 2. If t is running during cycle c - 1 and during its slot c, the fetch at c
-   is valid: t executes. The host and the capture and replay engines take
-   the memory port only in a cycle whose fetch would serve a thread that is
-   not running, so the only slot a thread can lose is the first one after
+   is valid: t executes. The fetch at c is invalid exactly when the host or
+   the capture or replay engine used the memory port in c - 1, and they
+   take the port only in a cycle whose fetch would serve a thread that is
+   not running; so the only slot a thread can lose is the first one after
    it is started.
 3. Whether the executed instruction completes depends on nothing but the
    word w(c) and the quantities named in the table of C: thread t's own
@@ -223,7 +224,7 @@ repo runs it (`scripts/check_all.sh` runs `run_core_pdr.sh`, which names
 | `core_C`, `s0core_C` | both cores | C, H3 | `done` equals the table of C for every word, in every cycle; a word not on the list completes; PC holds when blocked and moves only on a commit or a host write to a stopped thread | new for the serializer waits, `SERI`/`SERIC`, `DELAY` and "everything else completes"; restates T1 for the rest | PDR | proved | 1.0 + 6.7 s, 0.7 + 5.1 s |
 | `core_D`, `s0core_D` | both cores | C (`DELAY`) | `DELAY n` completes at the (n + 1)-th slot, against a reference counter that does not read the core's | new | k-induction, k = 6 | proved | 0.3 + 3.5 s, 0.3 + 3.8 s |
 | `core_H`, `s0core_H` | both cores | H1 | `running` falls only by `HALT`, `STOP`, host RUN = 0; and those do stop it | new (P4 old covers the rise) | PDR | proved | 0.7 + 5.7 s, 1.3 + 4.4 s |
-| `tile_F`, `s0tile_F` | both tiles, real host, capture, replay, serializer; free memory | H2 | a thread running in c - 1 and c executes at its slot c; the fetch is invalid only after a host or engine access; an engine access never takes a running thread's fetch | new | PDR | proved | 1.0 + 0.1 s, 0.9 + 0.1 s |
+| `tile_F`, `s0tile_F` | both tiles, real host, capture, replay, serializer; free memory | H2 | a thread running in c - 1 and c executes at its slot c; the fetch is invalid exactly after a host or engine access; an engine access never takes a running thread's fetch | new | PDR | proved | 1.0 + 0.1 s, 0.9 + 0.1 s |
 | `pins_P`, `s0pins_P` | both pin units | P | drive registers change only when one of the four ports writes | new | PDR | proved | 0.1 + 0.1 s each |
 
 No part needed strengthening beyond the invariants written with it, and no
@@ -264,4 +265,81 @@ passing for lack of reachable behaviour.
 
 ## Proving each program in `fw/` never reaches a `WAITD` late
 
-(Step 6.)
+Not started, as instructed; this is the assessment and a trial.
+
+**What "late" means.** A `WAITD k` is late if, at the first slot in which
+its thread executes it, the deadline had already been reached at the
+thread's previous slot: it completes at once, and the edge it was to time
+comes later than the tick grid says. Arriving in the very slot the deadline
+is reached is on time.
+
+**How.** The theorem turns lateness into a property of the program text:
+every instruction between two deadline instructions costs exactly one slot
+(S, C), and the timer counts clock cycles on its own (W).
+`tools/keytiming.py` (`keyerasm.py --check-timing`) already counts slots
+that way, but it is 1,113 lines of Python whose answer is trusted, not
+checked. A proof puts the question to the frozen RTL instead:
+`formal/timing/prog.py` builds the frozen `keyer_core` with the assembled
+program in a ROM behind the one-cycle read, a host that writes RUN once and
+is then silent, and the pin levels, FIFO flags and serializer flags free in
+every cycle, and asks for "no first evaluation of a `WAITD` is late" for
+every depth. k-induction is the engine that works, and for a reason that
+fits these programs: any window of k cycles that ends in a `WAITD` contains
+the deadline instruction before it, if k is a little more than twice the
+longest path between the two, so the timer arithmetic never has to be
+carried across the window. What the window cannot carry is whatever was
+set long before: the timer period, a register that holds it, a return
+address. Those have to be handed to the solver as invariants, which it
+proves with the property (it does not assume them).
+
+**Trial** (`bash formal/timing/trial.sh`; programs from branch `fw` at
+c622f4d; abc on one core of the shared Mac, 300 s limit per attempt):
+
+| Program | Words | `WAITD`s | Plain k-induction (period only) | With invariants | PDR | Bounded check |
+|---|---|---|---|---|---|---|
+| `midi` | 29 | 3 | **proved**, inductive at k = 12, 2.7 s | not needed | no verdict in 300 s | 83 cycles in 300 s |
+| `tca6408a` | 83 | 19 | not inductive up to k = 55 in 300 s | **proved**, k = 24, 64.6 s, with 2 invariants: thread 1 never runs; r7 holds the period on words 4 to 0x52 | no verdict in 300 s | 90 cycles in 300 s |
+| `microwire` | 199 | 20 | not inductive up to k = 52 in 300 s | **proved** at the third attempt, k = 18, 47.2 s, with 4 invariants: thread 1 never runs; LR is 0 or one of 12 return addresses; inside `shift8` and inside `build` it is one of that routine's own (the second attempt, with 2 invariants, was not inductive up to k = 40) | @MWPDR@ | @MWBMC@ |
+
+Two control programs check that the tool can say no: a two-instruction loop
+on a 4-cycle period with `WAITD 1` (2 slots allowed) is proved on time in
+0.9 s; with one `NOP` more it is late, and the base case finds it in frame
+19 (2.8 s). The static checker gives the same two verdicts.
+
+What the trial shows. All three are proved for every depth, each in about
+a minute or less, but only the smallest without help. The help is
+mechanical: every invariant above is a fact `keytiming.py`'s own analysis
+already computes (register constants per address, return addresses per
+routine), so a generator could write them, and because the solver proves
+them a wrong one costs a failed proof, not a wrong result. PDR is no use
+here (it has to discover the timer arithmetic), and the bounded check
+is worse than it looks: 83 cycles is less than one tick of `midi`'s
+1,920-cycle period. The solver's cost rises steeply with k (frame 23 of
+`tca6408a` alone took 45 s), so the method wants the longest path between
+two deadline instructions to stay under about 16 slots.
+
+**Estimate.** The catalogue on branch `fw` has 129 programs. Classified by
+the static checker's verdicts (`keyerasm.py --check-timing` on each; no
+solver run):
+
+| Class | Programs | Can it be fully proven? |
+|---|---|---|
+| No `WAITD` at all | 26 | nothing to prove |
+| Every `WAITD` on time, constant period, no waiver | 61 | yes in principle; see below |
+| Period not a constant in the program (`period?`) | 6 | only for an assumed smallest period |
+| At least one `WAITD` waived: a pin, FIFO or serializer wait lies on its path (35), or it is late by design (`can`) | 36 | no: for those `WAITD`s "never late" is false without a promise about the outside world; their other `WAITD`s could be proven one by one |
+
+Of the 61: 54 keep every path to 16 slots or fewer; 45 have none of the
+features the trial did not exercise (more than one period: 8; `START` or
+`STOP`: 3; data words or `.org`: 4; `JMPR`: 3; a loop with no deadline
+instruction on a worst path: 1); 29 also use thread 1, which the tool
+supports (`--pc1`, `--run`) but the trial did not try. My estimate is that
+**about 45 of the 61 would be fully proven** (40 to 54) once the invariant
+generator exists, which is perhaps a week of work on top of `prog.py`; with
+no generator, by plain induction as for `midi`, perhaps 15 to 25. Counting
+the 26 programs with no `WAITD`, that is about 70 of 129 never late for
+every input, 6 more for a stated smallest period, and 36 that can only be
+proven with assumptions about their partner device or host. Every such
+proof would hold for a host that starts the program once and then leaves
+RUN, the PCs and the soft reset alone: a stop and restart in mid-program
+makes the next `WAITD` late by design (H1, W).
