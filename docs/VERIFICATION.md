@@ -30,7 +30,7 @@ GitHub (the `sigrok` workflow) and wherever sigrok-cli is installed.
 | 4 | Lockstep and host tests | the RTL against the golden model, every cycle from reset, all three tiles, with all host traffic mirrored; the host interface through the pads; the serializer unit bench without the model | 102 cocotb tests in 19 modules (`test` run 50898529728: 99 passed, 3 skipped); `test/ser_unit` | `cd test && make`; `bash test/ser_unit/run.sh` |
 | 5 | Formal | the RTL against properties stated from SEMANTICS, for all inputs | FIFO, pin unit, core (timer, control, thread select), capture and replay, serializer (stuffing, CRC, round trip, SPI master), crossbar (pass-through, sharing, non-interference) | `cd formal && yowasp-sby -f pins.sby && yowasp-sby -f fifo.sby && ./run_core_pdr.sh && yowasp-sby -f capture.sby && yowasp-sby --yosys yowasp-yosys -f ser.sby`; `yowasp-sby -f xbar.sby` |
 | 6 | Equivalence | a restructured core against the core it replaces | every flop input and output bit | `bash formal/equiv_core.sh GIT_REF` |
-| 7 | Gate level | the hardened netlist (and the FPGA netlist) against the pads-only tests | the tests that do not read RTL internals: 35 passed, 67 skipped, 0 failed of 102 in the `gl_test` job of `gds` run 50219179772 | `gl_test` job of the `gds` workflow; `bash fpga/alhambra2/sim.sh` |
+| 7 | Gate level | the hardened netlist (and the FPGA netlist) against the whole suite at the pads (lockstep included: the chip model checks all 24 output pads every cycle); a subset with the layout's delays at three corners and 60 MHz (7b) | until the freeze, the pads-only tests: 35 passed, 71 skipped of 106 (`gl_test`, `gds` run 51012864700). Now 109 of the 111 tests run on the netlist, 2 skip with a reason (section 7); the counts of the whole suite and of the timing subset come from `gl_full` on that run (pending: not dispatched yet) | `gl_test` job of the `gds` workflow; `.github/workflows/gl_full.yaml` (input `gds_run`); `bash fpga/alhambra2/sim.sh` |
 | 8 | Mutation | the test suite and the proofs against single-line faults in the RTL | the last full campaign, on master 7c6629b (2026-12-11, the single-tile design before the 8x4 merge): 2,118 mutants, 2,021 killed, 97 equivalent (73 proved, 24 on a written reason; one row had exposed an RTL fault, fixed by D-047); since then each merged stage on the modules it changed. Today's RTL has 2,259 mutants in the default files plus 367 in `keyer_tile.v`, `keyer_front.v` and `keyer_xbar.v` (`python3 tools/mutate.py list`); its campaign is part of the freeze evidence (D-100) | the `mutation` workflow; `python3 tools/mutate.py run --only ID,... -j 4`; `python3 tools/mutate.py prove-equivalents docs/mutation_full.jsonl` |
 | 9 | Static firmware timing | every `WAITD` of every program against the slots the program can spend before it, on all paths | 38 `WAITD` sites in the 12 programs of 2026-10-05; all 124 `fw/*.s` of the firmware branch at 60 and 50 MHz with no timing fault (QA, NUMBERS PG2; `eth_10bt_tx.s` refuses 50 MHz by design) | `python3 tools/keyerasm.py fw/NAME.s --check-timing` |
 | 10 | sigrok decode | the waveforms at the pads, read by sigrok's own protocol decoders, against what the test or the firmware meant to send | 12 recordings and one line the script makes, 14 cases, 24 checks (`sigrok` run 50898529605): UART, the host SPI, SPI master and slave, I2C master and slave, I2C and CAN between two tiles, JTAG, SWD, PS/2, WS2812, USB low speed, and MIDI on a line the script makes; 10BASE-T has no sigrok decoder | `KEYER_SIGROK_DIR=$PWD/sigrok_out make -C test`; `bash scripts/sigrok_decoders.sh DIR`; `python3 scripts/sigrok_check.py sigrok_out --decoders DIR` |
@@ -305,6 +305,101 @@ Found: two faults of the test configuration on the first run (a missing
 primitive file, power pins the netlist does not have; docs/AREA.md), none
 in the design. Would miss: timing (STA covers it, docs/AREA.md); anything
 the pads-only tests do not do.
+
+**The whole suite on the netlist (D-104 2, 2026-12-23).** Until the
+freeze, 71 of the 106 tests skipped at gate level: every lockstep test
+compares the RTL's internal state with the model, and nothing inside the
+netlist has those names. Now `keyer_tb.Lockstep` (and `test_keyer_n.
+LockstepN`) become `keyer_tb.PadLockstep` at gate level (and on the RTL
+with `make KEYER_PADS_ONLY=1`): the chip model `keyersim_n.KeyerN` with
+its pin-level host interface per tile, built with the chip's NCORES and
+MEM512, takes the pads' inputs and must show the netlist's `uo_out`,
+`uio_out` and `uio_oe` in every cycle, all 24 bits (MISO is not compared
+in the two cases SEMANTICS leaves open, an outbox read past its last push
+and an IMEM_DATA read while a thread runs; both counted). At the end of
+every `lockstep_firmware` test it reads tile 0's CTRL, STAT, both PCs,
+LEVELS and PINOUT over SPI under the same comparison (`PadLockstep.audit`):
+which threads run, halted or are blocked, where they stopped. What the
+pads cannot show is lost at gate level and kept at RTL: the registers
+r0-r7, flags, FIFO contents not read, the RTL's internal signals. The
+RTL run is unchanged (it still compares the internal state).
+
+| Test | Runs at gate level | Reason |
+|---|---|---|
+| 109 of the 111 tests in `test/Makefile`'s modules | yes | the lockstep ones through `PadLockstep`; `test_x2_xor_owner_shared_unowned` reads each tile's pads from the model instead of from inside the top; `test_h3`'s race tests find the cycle of the race from the model's commits; `test_program_memory_macro_static_inputs` reads the pins of all three SRAM instances of the netlist |
+| `test_xbar2.test_x2_loop_every_j_and_q` | no | it reads every tile's `ui_in` while the tiles are idle: no pad shows a tile's input. LOOP is covered at the pads by `test_x2_uart_bitflip_loop_lockstep` and `test_x2_random_lockstep` |
+| `test_keyer_n.test_n8_miso_in_the_cycle_that_acts_on_csn_high` | no | it needs an eight-tile build (`make NCORES=8`); the netlist is the three-tile chip |
+
+Checks kept at RTL only, inside tests that run at gate level: the program
+memory words read from the RTL memory array (`test_imem_write_read`,
+`test_s1_imem_data_streaming`, which also read the words back over SPI)
+and `test_s1_buf_registers_byte_2`'s look at the capture unit's state.
+`test_catalogue` and `test_faults` are not in the Makefile's modules
+(other workflows run them) and still skip at gate level.
+
+Shown locally on the freeze's netlist (zero delay; the cell models of the
+PDK at `pdk.json`'s version, Icarus 13.0): `test_lockstep_alu_and_branches`
+and the macro test pass; `test_xbar2`, `test_h3`, `test_mut_tiles` and
+`test_keyer_n` (20 tests): 18 passed and the 2 above skipped, in 2,378 s. A model pad flipped in one cycle fails
+the run at that cycle, and a model PC one word off fails the audit
+(scratch tests, not kept). The whole suite through the same pads-only
+harness on the hybrid RTL (`make KEYER_PADS_ONLY=1 NCORES=3 MEM512=1`):
+109 passed, the 2 above skipped (after BUGS 172). The count on the netlist
+is `gl_full`'s (below).
+
+**7b. Timing simulation with the layout's delays (D-104 2).** The
+layout's SDF files (LibreLane, one per corner at nominal parasitics:
+`nom_fast_1p32V_m40C`, `nom_typ_1p20V_25C`, `nom_slow_1p08V_125C`; FACTS
+V5) are written into the netlist by `test/sdf_delays.py` as delayed
+assignments, one per cell output (its IOPATH delay; arcs to one output
+merged: the largest at slow and typical, the smallest at fast) and one per
+cell input pin (its INTERCONNECT delay). Icarus's own `$sdf_annotate`
+could not be used: it had read an eighth of one SDF after 20 minutes on
+this flat netlist and then aborted (FACTS V3). The test clock is 16.666 ns
+(60 MHz, the chip's; the SDC's is 16.667 ns, FACTS V6). The tests drive
+and read the pads at the test clock's edge, so the DUT is clocked on the
+test clock delayed by a fraction of the period, which gives input-pad
+paths that fraction and output-pad paths the rest; the script times its
+own delays and picks the split that leaves both the same margin. Its path
+report on the freeze's layout (ns; register times relative to the
+register's own clock pin):
+
+| Corner (SDF value, arc merge) | Clock pad to registers | Input pad to register | Register to output pad | Register to register, longest / shortest | DUT clock delay, pad margin |
+|---|---|---|---|---|---|
+| slow (max, largest) | 1.249 to 1.479 | 7.341 | 8.469 | 14.413 / 0.931 | 7.769, 0.428 |
+| typ (typ, largest) | 0.784 to 0.996 | 4.495 | 5.278 | 8.662 / 0.554 | 7.942, 3.447 |
+| fast (min, smallest) | 0.531 to 0.707 | 2.730 | 3.232 | 5.009 / 0.269 | 8.082, 5.352 |
+
+They agree with signoff STA (FACTS V7): 16.667 - 0.25 uncertainty - 2.079
+slack = 14.34 ns of setup path at slow against 14.41 here (merging arcs is
+pessimistic); hold slack 0.053 ns at fast against a shortest path of 0.27
+ns (STA adds the hold time and the uncertainty). The output pad paths at
+slow, 8.47 ns, are longer than half the period: the input and output
+delays of the SDC (3.33 ns each) leave 13.33 ns for either, and the
+simulation can give both only 16.67 ns together, which is why the split
+is chosen per corner.
+
+No timing check runs (Icarus 13 has none, FACTS V1): a path that misses
+the clock shows as a wrong value at a pad in the cycle-by-cycle comparison.
+With every delay of the slow corner scaled by 1.5 and by 2,
+`test_lockstep_alu_and_branches` fails at cycle 37,627 (MISO, in the end-of-test
+audit); at 1.25 it passed before the audit existed. The subset
+(`gl_full.yaml`, job `timing`, each corner):
+
+| Group | Tests | What it covers |
+|---|---|---|
+| tile0 | `test_lockstep_uart_loopback`, `test_s1_id_version`, `test_s1_wrap_511_to_0`, `test_lockstep_replay_host_waveform_and_loopback_capture`, `test_lockstep_capture_groups_and_idle_entries` | tile 0 (512 words): both threads, UART on the pins, the SRAM written over SPI and fetched, the PC wrap at 511; the host interface; capture and replay |
+| ser_xbar | `test_lockstep_ser_manchester_tx`, `test_lockstep_ser_nrzi_rx`, `test_x2_pass_latency_two_every_pin_every_source`, `test_x2_random_lockstep` | the serializer out and in; the crossbar: every pin from every source, and random configurations under traffic |
+| tiles | `test_every_tile_alu_flags_branches_status`, `test_every_tile_inb_inw_levels`, `test_h3_tile1_256_pc_write_in_start_cycle` | tiles 1 and 2 (256 words, keyer_s0) with tile 0: one program on all three at once (ALU, flags, branches, the timer; INB, INW and the pin levels), and a host PC write racing START on tile 1. |
+| n3 | `test_n3_can_tiles_0_2_uart_tile_1` | the three tiles at once on the shared pins: CAN between tiles 0 and 2 (wired-AND) with UART on tile 1; 145 k cycles, its own job (38 min at slow on this Mac) |
+
+Locally (this Mac): `test_lockstep_alu_and_branches` passes at all three
+corners; the whole subset, 13 tests, passes at each corner: 13 of 13 at
+fast, typ and slow (the n3 test 38 min at slow). The counts per
+corner on GitHub come from `gl_full` (pending). Would still miss:
+anything outside the subset at speed, and timing checks inside a cell
+(setup and hold windows are not modelled: only the path delays are; STA
+covers both, docs/AREA.md).
 
 **Power-grid connectivity: `pdn_check` (D-067).** The post's FAQ asks,
 after an SRAM power-grid fix, for LVS to match and for "the IR-drop report
