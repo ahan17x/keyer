@@ -201,7 +201,7 @@ def test_stale_mutation_score_is_left_out():
     p = page()
     for stale in ("2,118", "2,021", "97 equivalent"):
         assert stale not in p
-    linked(facts()["mut_status"], "NUMBERS.md V23")
+    linked(facts()["mut_status"], "QA's inventory of figures")
 
 
 def test_numbers_tally():
@@ -301,7 +301,7 @@ def test_outside_cores_equal_outside_cores_md():
     for c, bug in zip(bugs, v["ob_bugs"]):
         assert bug["bug"].value == c[0].replace("`", "")
         assert bug["rerun"].value == c[4]
-        linked(bug["bug"])
+        linked(bug["bug"], ks.plain(bug["bug"].value))
         linked(bug["rerun"])
     assert "The method caught 2 bugs in Keyer." in page()
     assert "licen" not in page().lower()
@@ -316,24 +316,28 @@ def test_compared_cycles_equal_qa_md():
     assert v["qa_cycles"].value == int(re.search(r"\*\*([\d,]+) cycles\*\*", tot).group(1).replace(",", ""))
     on_line(v["qa_cycles"], "{:,}".format(v["qa_cycles"].value))
     linked(v["qa_cycles"])
+    # the frozen chip's line: its cycles and its divergences (none)
+    fr = [split(ln) for ln in lines if ln.startswith("| **final candidate**")][0]
+    assert ks.FROZEN_SRC in fr[0]
+    assert v["qa_frozen_cycles"].value == int(re.search(r"\*\*([\d,]+) of", fr[4]).group(1).replace(",", ""))
+    assert v["qa_frozen_div"].value == int(fr[5]) == 0
+    linked(v["qa_frozen_cycles"])
+    linked(v["qa_frozen_div"])
     # the rows add up to the total, within their rounding (0.05 M each)
     rows = [split(ln) for n, ln in between(lines, r"^<!-- fuzz-total -->", r"^<!-- /fuzz-total -->")
             if ln.startswith("| ") and not ln.startswith("| Runs") and not ln.startswith("| **")]
     assert len(rows) == len(v["qa_fuzz"])
     mcyc = [float(c[4].rstrip(" M")) for c in rows]
     assert abs(sum(mcyc) * 1e6 - v["qa_cycles"].value) <= 0.05e6 * len(rows)
+    # the frozen chip's rows (its src/ tree; gate level on its own layout run only) add up to its line
+    frozen = [float(c[4].rstrip(" M")) for c in rows
+              if ks.FROZEN_SRC in c[1] and "50219179772" not in c[2]]
+    assert abs(sum(frozen) * 1e6 - v["qa_frozen_cycles"].value) <= 0.05e6 * len(frozen)
+    assert all(int(c[5].split(" (")[0]) == 0 for c in rows if ks.FROZEN_SRC in c[1])
     for r in v["qa_fuzz"]:
         linked(r["cycles"])
         linked(r["div"])
-    # every divergence in the table is on the page, with the row that settles it
-    divs = sum(int(r["div"].value) for r in v["qa_fuzz"])
-    assert divs == len(v["qa_divs"]) == 2
-    settled = between(lines, r"^### Settled in SEMANTICS", r"^## ")
-    for d in v["qa_divs"]:
-        linked(d["id"])
-        assert d["settled"] is not None
-        assert any(n == d["settled"].n and ln.startswith("| %s |" % d["id"].value) for n, ln in settled)
-        linked(d["settled"], "QA.md")
+    linked(v["qa_fuzz_heading"])
 
 
 def test_coverage_equals_qa_md():
@@ -361,19 +365,36 @@ def test_red_team_equals_qa_md():
     v = facts()
     rows = [(n, split(ln)) for n, ln in between(lines, r"^## Red team", r"^## (?!Red)") if re.match(r"^\| \d+ \|", ln)]
     assert v["qa_rt_n"].value == len(rows) == len(v["qa_rt_rows"])
-    found = []
-    nothing = []
-    for n, c in rows:
+    found, nothing = [], []
+    for (n, c), r in zip(rows, v["qa_rt_rows"]):
         ids = re.findall(r"\*\*([HS]\d+[a-z]?)\*\*", c[3])
+        assert r["found"] == len(ids) and r["cell"].n == n
         found += ids
         if not ids:
             assert c[3].lower().lstrip("*").startswith("nothing")
             nothing.append(c[0])
-    assert sorted(found) == sorted(v["qa_rt_found"].value)
-    assert nothing == v["qa_rt_nothing"].value
+    assert nothing == v["qa_rt_nothing"]
+    assert v["qa_rt_findings"] == len(found)
+    # the status block lists the same findings
+    status = " ".join(lines[:45])
+    listed = re.search(r"Red team:\s+\d+ attempts \(([^;]+) found;", status).group(1)
+    assert sorted(found) == sorted(s.strip() for s in listed.split(","))
     linked(v["qa_rt_n"])
-    linked(v["qa_rt_found"], ", ".join(v["qa_rt_found"].value))
+    linked(v["qa_rt_tests"])
     for r in v["qa_rt_rows"]:
-        linked(r["found"])
-    for k in ("qa_rt_tests", "qa_rt_open", "qa_open_hw", "qa_open_hw_list", "qa_open_fw", "qa_settled"):
+        linked(r["cell"], ("%d finding%s" % (r["found"], "" if r["found"] == 1 else "s")) if r["found"] else "nothing")
+    # open bugs as the status block states them
+    assert re.search(r"^Open bugs: none\.", "\n".join(lines), re.M)
+    m = re.search(r"(\d+) settled in the spec .*; firmware (\d+)\n", "\n".join(lines))
+    assert (v["qa_settled"].value, v["qa_open_fw"].value) == (int(m.group(1)), int(m.group(2)))
+    for k in ("qa_open", "qa_settled", "qa_open_fw"):
         linked(v[k])
+
+
+def test_no_internal_ids_on_the_page():
+    """The page is one a reader sees first: no decision, factory, bug-ledger
+    or QA finding ids, and no internal stage names (they stay in the files it
+    links to)."""
+    text = html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<style.*?</style>", "", page(), flags=re.S)))
+    bad = re.findall(r"\b(?:D-\d{3}|FB?-\d{3}|BUGS \d+|[HS]\d{1,2}[a-z]?|s[0-9][a-z]?|keyer-s\d|stage \d[a-z]?|V\d{1,2})\b", text)
+    assert not bad, bad

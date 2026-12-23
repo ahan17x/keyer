@@ -34,8 +34,18 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
-# The qa commit read for the page (2026-12-22): docs/QA.md, docs/NUMBERS.md.
-QA_COMMIT = "7030c4f50ce7fb7c5659bcefe5e339d7966b51a1"
+# The qa commit read for the page (2026-12-23, QA on the frozen tree): docs/QA.md, docs/NUMBERS.md.
+QA_COMMIT = "18831a8c6738523a9729f917ae6c91d684b50db3"
+
+# The frozen chip's src/ tree, as QA's fuzz table names it.
+FROZEN_SRC = "11695fed"
+
+
+def plain(s):
+    """A cell of a repo file as the page shows it: without the project's
+    internal ledger ids (the linked line still carries them)."""
+    s = re.sub(r" \((?:FACTORY_LOG )?FB?-\d+[^)]*\)", "", s)
+    return s
 
 
 def git(*a):
@@ -188,7 +198,7 @@ def gather(qa_rev=QA_COMMIT):
     v["desc"] = re.search(r'description:\s*"(.*)"', info.text).group(1)
     n = info.line_of(r"^\s*tiles:")
     v["tiles"] = Fact(info, n, re.search(r'"(.*)"', info.lines[n - 1]).group(1))
-    v["process"] = Fact(readme, readme.line_of(r"IHP 130 nm"), "IHP 130 nm CMOS")
+    v["process"] = Fact(readme, readme.line_of(r"IHP(?:'s)? 130 nm"), "IHP 130 nm CMOS")
     v["cores"] = Fact(sem, sem.line_of(r"the chip has N = 3"), "three cores")
 
     # -- QA's NUMBERS.md: what it read, its tally, the rows the page follows
@@ -307,24 +317,14 @@ def gather(qa_rev=QA_COMMIT):
     # -- QA's results (docs/QA.md on qa)
     tot_n, m = qa.match(r"^\| \*\*total\*\* \|.*\*\*([\d,]+) cycles\*\*")
     v["qa_cycles"] = Fact(qa, tot_n, num(m.group(1)))
+    fr_n, m = qa.match(r"^\| \*\*final candidate\*\*.*\*\*([\d,]+) of [\d,]+ cycles\*\* \| (\d+) \|")
+    v["qa_frozen_cycles"] = Fact(qa, fr_n, num(m.group(1)))
+    v["qa_frozen_div"] = Fact(qa, fr_n, num(m.group(2)))
     fuzz = tables(qa.section("## Fuzz farm: running total"))[0]
-    v["qa_fuzz"] = [dict(runs=Fact(qa, n, c[0]), dut=Fact(qa, n, c[2]), model=Fact(qa, n, c[3]),
-                         cycles=Fact(qa, n, c[4]), div=Fact(qa, n, c[5].split(" (")[0]))
+    v["qa_fuzz"] = [dict(runs=Fact(qa, n, c[0]), frozen=FROZEN_SRC in c[1], dut=Fact(qa, n, c[2]),
+                         model=Fact(qa, n, c[3]), cycles=Fact(qa, n, c[4]), div=Fact(qa, n, c[5].split(" (")[0]))
                     for n, c in fuzz if not c[0].startswith("**")]
-    # each divergence the runs found, and the row of QA's table of items settled in the spec
-    sn = qa.line_of(r"^### Settled in SEMANTICS")
-    settled = {}
-    for n, c in table_rows([(i + 1, ln) for i, ln in enumerate(qa.lines) if i >= sn]):
-        settled[c[0]] = Fact(qa, n, c[0])
-    v["qa_divs"] = []
-    for n, c in fuzz:
-        if c[0].startswith("**") or c[5] == "0":
-            continue
-        ids = re.findall(r"\(([HS]\d+[a-z]?)\)", c[5])
-        if num(c[5].split(" (")[0]) != 1 or len(ids) != 1:
-            raise SystemExit("build_site.py: QA.md line %d: expected one divergence with its id" % n)
-        v["qa_divs"].append(dict(id=Fact(qa, n, ids[0]), runs=Fact(qa, n, uncode(c[0])),
-                                 settled=settled.get(ids[0])))
+    v["qa_fuzz_heading"] = Fact(qa, qa.line_of(r"^## Fuzz farm: running total$"), "QA.md")
     cov = tables(qa.section("## Coverage"))[0]
     n, c = [r for r in cov if r[1][0] == "**all**"][0]
     v["qa_cov"] = dict(line_suite=Fact(qa, n, c[1]), toggle_suite=Fact(qa, n, c[2]),
@@ -334,24 +334,24 @@ def gather(qa_rev=QA_COMMIT):
     n, m = qa.match(r"^\s+(\d+) unreachable \(failing formal covers\), (\d+) reached by a directed run")
     v["qa_cov_unreach"] = Fact(qa, n, num(m.group(1)))
     v["qa_cov_directed"] = Fact(qa, n, num(m.group(2)))
-    n, m = qa.match(r"^Red team:\s+(\d+) attempts \(([^;]+?) found; ([\d, ]+?) found nothing\)")
+    n, m = qa.match(r"^Red team:\s+(\d+) attempts")
     v["qa_rt_n"] = Fact(qa, n, num(m.group(1)))
-    v["qa_rt_found"] = Fact(qa, n, [s.strip() for s in m.group(2).split(",")])
-    v["qa_rt_nothing"] = Fact(qa, n, [s.strip() for s in m.group(3).split(",")])
-    n, m = qa.match(r"^\s+tests rewritten to [\d.]+: (\d+) of (\d+) pass; test (\d+) still fails \((\w+)\)")
+    n, m = qa.match(r"^\s+tests rewritten to [\d.]+: (\d+) of (\d+) pass;")
     v["qa_rt_tests"] = Fact(qa, n, "%s of %s" % (m.group(1), m.group(2)))
-    v["qa_rt_open"] = Fact(qa, n, "test %s still fails (%s)" % (m.group(3), m.group(4)))
     rt = table_rows(qa.section("## Red team"))
     v["qa_rt_rows"] = []
     for n, c in rt:
         ids = re.findall(r"\*\*([HS]\d+[a-z]?)\*\*", c[3])
-        v["qa_rt_rows"].append(dict(n=Fact(qa, n, c[0]), date=Fact(qa, n, c[1]), target=Fact(qa, n, c[2]),
-                                    found=Fact(qa, n, ", ".join(ids) if ids else "nothing")))
-    n, m = qa.match(r"^Open bugs: hardware (\d+) \((.*?)\); (\d+) settled in the spec; firmware (\d+)")
-    v["qa_open_hw"] = Fact(qa, n, num(m.group(1)))
-    v["qa_open_hw_list"] = Fact(qa, n, m.group(2))
-    v["qa_settled"] = Fact(qa, n, num(m.group(3)))
-    v["qa_open_fw"] = Fact(qa, n, num(m.group(4)))
+        v["qa_rt_rows"].append(dict(n=Fact(qa, n, c[0]), date=Fact(qa, n, c[1]), found=len(ids),
+                                    cell=Fact(qa, n, c[3])))
+    v["qa_rt_found"] = len([r for r in v["qa_rt_rows"] if r["found"]])
+    v["qa_rt_findings"] = sum(r["found"] for r in v["qa_rt_rows"])
+    v["qa_rt_nothing"] = [r["n"].value for r in v["qa_rt_rows"] if not r["found"]]
+    n, m = qa.match(r"^Open bugs: (none)\.")
+    v["qa_open"] = Fact(qa, n, m.group(1))
+    n, m = qa.match(r"^\s+(\d+) settled in the spec .*; firmware (\d+)$")
+    v["qa_settled"] = Fact(qa, n, num(m.group(1)))
+    v["qa_open_fw"] = Fact(qa, n, num(m.group(2)))
     return v
 
 
@@ -540,7 +540,7 @@ def build(base, qa_base=None, qa_rev=QA_COMMIT):
       % len(v["ob_bugs"]))
     for b in v["ob_bugs"]:
         w("<li>%s. Row %s, found on the %s. Fixed in %s. Rerun: %s.</li>\n"
-          % (L(b["bug"]), html.escape(b["row"].value), html.escape(b["found"].value),
+          % (L(b["bug"], plain(b["bug"].value)), html.escape(b["row"].value), html.escape(b["found"].value),
              html.escape(uncode(b["fixed"].value)), L(b["rerun"])))
     w("</ul>\n")
     w(inventory_note(outside.rel))
@@ -563,29 +563,26 @@ def build(base, qa_base=None, qa_rev=QA_COMMIT):
     w("<li>%s formal proof setups (<code>formal/</code>: %s).</li>\n" % (len(sby), html.escape(", ".join(sby))))
     w("<li>Mutation testing: the last full campaign ran on the design before the 8x4 merge, so QA marks "
       "its score stale for the submitted design (%s). No score is given here until the campaign on "
-      "the submitted RTL has finished.</li>\n" % L(v["mut_status"], "NUMBERS.md V23"))
+      "the submitted RTL has finished.</li>\n" % L(v["mut_status"], "QA's inventory of figures"))
     w("</ul>\n")
 
     # ---------------------------------------------------------------- QA
     c = v["qa_cov"]
     w("<h2>QA results</h2>\n")
-    w("<p>A separate QA session tests the candidate chip with its own tools, from the specification "
+    w("<p>A separate QA session tested the chip with its own tools, from the specification "
       "(branch <code>qa</code>). The figures below are QA's, as its files state them.</p>\n")
     w("<h3>Compared cycles</h3>\n")
-    divs = []
-    for d in v["qa_divs"]:
-        st = (", settled in the specification (%s)" % L(d["settled"], "QA.md")) if d["settled"] else \
-            ", not settled"
-        divs.append("%s in %s%s" % (L(d["id"]), html.escape(d["runs"].value), st))
     w("<p>Random programs on all three tiles and random host traffic, with the RTL (in some runs the "
-      "gate-level netlist) and the golden model compared on every pad in every cycle: %s cycles in all. "
-      "Divergences: %s.</p>\n" % (L(v["qa_cycles"]), "; ".join(divs) if divs else "none"))
-    w("<details><summary>Every run</summary>\n<table>\n<tr><th>Runs</th><th>Design under test</th>"
+      "gate-level netlist) and the golden model compared on every pad in every cycle. On the frozen "
+      "chip: %s cycles, %s divergences. Over every candidate since 2026-12-21: %s cycles; how each "
+      "divergence on an earlier candidate was settled is in %s.</p>\n"
+      % (L(v["qa_frozen_cycles"]), L(v["qa_frozen_div"]), L(v["qa_cycles"]), L(v["qa_fuzz_heading"])))
+    w("<details><summary>Every run</summary>\n<table>\n<tr><th>Runs</th><th>Chip</th><th>Design under test</th>"
       "<th>Model</th><th>Compared cycles</th><th>Divergences</th></tr>\n")
     for r in v["qa_fuzz"]:
-        w("<tr><td>%s</td><td>%s</td><td>%s</td><td class=\"num\">%s</td><td>%s</td></tr>\n"
-          % (html.escape(uncode(r["runs"].value)), html.escape(r["dut"].value), html.escape(r["model"].value),
-             L(r["cycles"]), L(r["div"])))
+        w("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td class=\"num\">%s</td><td>%s</td></tr>\n"
+          % (html.escape(uncode(r["runs"].value)), "frozen" if r["frozen"] else "earlier candidate",
+             html.escape(r["dut"].value), html.escape(r["model"].value), L(r["cycles"]), L(r["div"])))
     w("</table>\n</details>\n")
     w("<h3>Coverage</h3>\n")
     w("<p>Of the chip's RTL, the test suite and the fuzz farm together (CI run %s): line %s, toggle %s. "
@@ -595,20 +592,19 @@ def build(base, qa_base=None, qa_rev=QA_COMMIT):
          L(c["left"]), L(v["qa_cov_unreach"]), L(v["qa_cov_directed"])))
     w("<h3>Red team</h3>\n")
     w("<p>%s rounds, each a fresh agent given the specification and the RTL and nothing else. A "
-      "finding counts when it comes with a test that fails. Found: %s. Nothing found in "
-      "rounds %s. The red-team tests, rewritten to the settled specification: %s pass; %s.</p>\n"
-      % (L(v["qa_rt_n"]), L(v["qa_rt_found"], ", ".join(v["qa_rt_found"].value)),
-         L(v["qa_rt_nothing"], ", ".join(v["qa_rt_nothing"].value)), L(v["qa_rt_tests"]), L(v["qa_rt_open"])))
-    w("<details><summary>Every round</summary>\n<table>\n<tr><th>#</th><th>Date</th><th>Target</th>"
-      "<th>Found</th></tr>\n")
+      "finding counts when it comes with a test that fails. %d rounds found something (%d findings in "
+      "all); rounds %s found nothing. The red-team tests, rewritten to the settled specification: "
+      "%s pass.</p>\n"
+      % (L(v["qa_rt_n"]), v["qa_rt_found"], v["qa_rt_findings"], ", ".join(v["qa_rt_nothing"]),
+         L(v["qa_rt_tests"])))
+    w("<details><summary>Every round</summary>\n<table>\n<tr><th>#</th><th>Date</th><th>Result</th></tr>\n")
     for r in v["qa_rt_rows"]:
-        w("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>\n"
-          % (html.escape(r["n"].value), html.escape(r["date"].value), html.escape(uncode(r["target"].value)),
-             L(r["found"])))
+        res = ("%d finding%s" % (r["found"], "" if r["found"] == 1 else "s")) if r["found"] else "nothing"
+        w("<tr><td>%s</td><td>%s</td><td>%s</td></tr>\n"
+          % (html.escape(r["n"].value), html.escape(r["date"].value), L(r["cell"], res)))
     w("</table>\n</details>\n")
-    w("<p>Open bugs: %s for the hardware (%s); %s for the firmware. %s more were settled in the "
-      "specification.</p>\n"
-      % (L(v["qa_open_hw"]), L(v["qa_open_hw_list"]), L(v["qa_open_fw"]), L(v["qa_settled"])))
+    w("<p>Open bugs: %s. %s were settled in the specification; open bugs in the firmware: %s.</p>\n"
+      % (L(v["qa_open"]), L(v["qa_settled"]), L(v["qa_open_fw"])))
     t = v["qa_tally"]
     w("<h3>The numbers for the write-up</h3>\n")
     w("<p>QA lists every figure the write-up may state, each with a way to reproduce it: %s rows, %s "
