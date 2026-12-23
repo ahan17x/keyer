@@ -73,10 +73,20 @@ endif
 else
 
 # Gate level simulation:
-SIM_BUILD				= sim_build/gl
+SIM_BUILD				= sim_build/gl$(if $(GL_TIMING),_timing_$(GL_TIMING))
 COMPILE_ARGS    += -DGL_TEST
 COMPILE_ARGS    += -DFUNCTIONAL
 COMPILE_ARGS    += -DSIM
+# Timing simulation (D-104 2): GATES=yes GL_TIMING=<corner> GL_NETLIST=<the
+# netlist test/sdf_delays.py wrote with that corner's SDF delays>. tb.v
+# then clocks the DUT on the test clock delayed by the netlist's
+# KEYER_DUT_CLK_DELAY (its comment says why), and the test clock is
+# KEYER_CLK_PS, 16666 ps (60 MHz) unless set (sdf_delays.py --period-ps).
+ifneq ($(GL_TIMING),)
+COMPILE_ARGS    += -DGL_TIMING
+KEYER_CLK_PS    ?= 16666
+export KEYER_CLK_PS
+endif
 VERILOG_SOURCES += $(PDK_ROOT)/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/verilog/sg13cmos5l_io.v
 VERILOG_SOURCES += $(PDK_ROOT)/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_stdcell.v
 # the cell models instantiate primitives (ihp_mux2, ...) defined here; the
@@ -84,8 +94,10 @@ VERILOG_SOURCES += $(PDK_ROOT)/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilo
 VERILOG_SOURCES += $(PDK_ROOT)/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_udp.v
 VERILOG_SOURCES += $(MACRO_MODELS)
 
-# this gets copied in by the GDS action workflow
-VERILOG_SOURCES += $(PWD)/gate_level_netlist.v
+# this gets copied in by the GDS action workflow (a timing run passes the
+# netlist test/sdf_delays.py wrote as GL_NETLIST)
+GL_NETLIST      ?= $(PWD)/gate_level_netlist.v
+VERILOG_SOURCES += $(GL_NETLIST)
 
 endif
 
