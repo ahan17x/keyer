@@ -12,11 +12,9 @@ Freeze:   FROZEN 2026-12-23: keyer-s5 = rtl-freeze = ff7279b (src 11695fed
           changes (D-104). The 12-11 freeze is tag freeze-2026-12-11
 master:   check, test, protocols, faults green on ff7279b; H3 mutation
           0 survivors after review; tag runs cancelled as duplicates
-Campaign: rtl-freeze, 3,111 mutants, all read. Clean: s0_core, ser+pins,
-          core, isa, fifo. To review: host 252-257 (10 survived), imem
-          :48 (1), top:97 xbar rst_n (1), top:72 (3 do not compile).
-          Rerun 51324891520: ser-dfd965b3, ser-8872db12 (shard timeouts),
-          capture-9daf9b76 (proof did not run)
+Campaign: rtl-freeze, 3,111 mutants: 0 survived after review (12 more
+          equivalents, 3 invalid, D-107; BUGS 176-177 tool fixes). Rerun
+          51324891520 (ser-dfd965b3, ser-8872db12, capture-9daf9b76) runs
 D-104:    (1) netlist = RTL proved locally (D-105); (2) 109/111 on netlist,
           SDF 13 x 3 pass locally (D-106); reruns after BUGS 184-185: lec
           51331690151, gl_full 51331694891. (3) branch frontpage pushed
@@ -170,6 +168,15 @@ Later entries win where they differ.
   repo and out of anything public. Commits carry no AI attribution.
 
 ## Questions for Ahan
+
+8. **Mutants that do not compile (D-107).** Three mutants of the top's
+   tile-generate guard (`top-1d19c585`, `top-b7a01afc`, `top-c3aabb30`)
+   build a tile slot past NCORES whose ports fall outside the buses;
+   Icarus and Verilator reject them at every NCORES below 8. **Default
+   taken:** a new status `invalid`, outside the score, only for an id in
+   `tools/mutate_invalid.md` with the compiler's message, and a test fails
+   if a listed mutant ever compiles. The alternative is to count them as
+   errors, which leaves the campaign at 3 errors forever.
 
 7. **What remains about other repositories in the new history (D-102 3),
    for your look.** `scripts/repo_move/gate_entries.py` (run by gate (d))
