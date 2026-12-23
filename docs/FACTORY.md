@@ -37,8 +37,8 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-22 (evening)
-          (F-012 of 12-20, F-013 of 12-21, F-014 to F-017 of 12-22 in FACTORY_LOG: two agents at a
+Updated:  2026-12-23 (early)
+          (F-012 of 12-20, F-013 of 12-21, F-014 to F-018 of 12-22 in FACTORY_LOG: two agents at a
           time; tier 3 dropped; batched pushes, [skip ci] between; no new protocols; published pages
           describe Keyer on its own terms, with no comparison to other entries, F-017)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
@@ -58,15 +58,16 @@ Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/
           cloud, sharded; after the repo move: the public round (docs/PUBLIC_ROUND.md).
           Serializer mode 3 rewrites (F-013 4) done, all pass on hand-in 1, RTL too: spiflash_m3
           15 MHz (bit-banged 1 MHz), sdcard_spi_m3 15 MHz data (250 kHz), nrf24l01_m3 7.5 MHz (250 kHz).
-Running:  nothing of this session's (concurrency nightly RTL from 2026-12-23, cron 06:17 UTC).
+Running:  protocols 51247394990 (the catalogue on the frozen RTL); two agents (F-018 2 MIDI, F-012 6
+          gate-level runner); concurrency nightly RTL from 2026-12-23, cron 06:17 UTC.
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
-Now:      F-016 (Ahan 12-22). Done: 1. quickstart (tools/quickstart.py run | flip); 2. browser
-          playground (site/playground/, tools/playground.py build, then serve site/); both kept by
-          tools/test_quickstart.py and playground.yaml; 3. BENCH 8.5 LED version (rehearsed on the
-          model, VIDEO.md shot 4 first in the edit; on the board at the bench). Waiting: 4. when the
-          hardware session fixes --check-timing (QA T1, T2), run it over every fw/ program, fix and
-          re-judge failures, record counts. 5. standing (catalogue on each new tag; next tag is the
-          H3 fix and the freeze; gate-level after the freeze).
+Now:      F-018 (Ahan 12-22): 1. docs/LATENCY.md done (measured on the RTL, test/test_latency.py,
+          latency.yaml); 2. the MIDI version of the bench flip (agent, BENCH 8 and VIDEO.md).
+          Standing first: rtl-freeze (keyer-s5) merged 12-23; catalogue on its RTL dispatched
+          (protocols 51247394990); F-016 4 done (387 runs: 385 pass, 2 cannot, 0 pending; the
+          JMPR reasons kept by test_jmpr_waivers); the gate-level catalogue (F-012 6) being built
+          (agent; gds 51012864700's netlist); the bench when Ahan says.
+          F-016 1 to 3 done (quickstart, playground, BENCH 8.5 LED version).
 Earlier:  F-015 order (Ahan 12-22). Done: a. bench rehearsal (tools/test_bench_rehearsal.py,
           KEYER_REHEARSAL=1: all of BENCH 8 passes on the model; FB-026, FB-027 fixed; Ahan must save
           tools/wf/keyer_catalogue.dwf3work once, 8.1); c. docs/NEW_PROTOCOL.md; d. website vs QA's
@@ -77,13 +78,8 @@ Earlier:  F-015 order (Ahan 12-22). Done: a. bench rehearsal (tools/test_bench_r
           e. freeze and repo move items. Standing: after each new tag on master, merge into fw and
           rerun the catalogue on the RTL in the cloud. Ahan's MIDI file (BENCH 8.7) and "I'm at the
           bench" (8.1 W0 on, results in 8.9) whenever they come. Commits batched; [skip ci] between.
-Master:   d0284f3 = keyer-s4, merged into fw 2026-12-22 (cc0ae5d); the catalogue on keyer-s4's
-          RTL: 109 of 109 pass (protocols run 51026749186). Do not move master (F-012 1).
-          origin/master is now b44613b (D-101, not a tag; not merged). At the next tag's merge:
-          tools/keyerhost.py conflicts (master moved the PC side to keyerhost_pc.py; fw added
-          uart_unmark, register_model_port, open_serial), and playground.FILES must add
-          keyerhost_pc.py if keyerhost imports it. D-101 plans the keytiming T1/T2 fix and a list
-          of fw/ programs that then fail, for this session (F-016 4).
+Master:   rtl-freeze = keyer-s5 = ff7279b (frozen 12-23, D-101 3), master at 2fed34b, merged
+          into fw (a551a3c). Do not move master (F-012 1).
 Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002), SPI_MODE3.md (F-013); pins from the bench set (F-007)
 Targets:  first five 12-19 (met in sim + RTL); pool attempted 12-30 (met); 70 own
