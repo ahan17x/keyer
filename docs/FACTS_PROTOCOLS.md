@@ -4932,3 +4932,16 @@ rows pin the release it loads. Both were fetched with curl on 2026-12-22.
 | Id | Fact | Used in | Source | Quote | Status |
 |---|---|---|---|---|---|
 | PG1 | Pyodide 314.0.8 (npm `pyodide`, published 2026-11-13, then the `latest` tag) is under the Mozilla Public License 2.0. Its browser loader is served at `https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js` (sha256 d4e1e0f06c29162e...), and it reports version "314.0.8" | `site/playground/index.html`, `tools/playground_pyodide.mjs` (`npm:pyodide@314.0.8`), `tools/test_quickstart.py` (asserts the version) | https://registry.npmjs.org/pyodide/314.0.8 and the jsdelivr URL above, fetched with curl 2026-12-22 | `"version":"314.0.8"` ... `"license":"MPL-2.0"` | verified |
+
+## The bench's USB keyboard (F-019 2a, `docs/BENCH.md` 8.12)
+
+`tools/bench_usb.py` types text on the Mac through `fw/usb_hid_keyboard.s`;
+these rows give the key codes it sends. Source: the HID Usage Tables 1.5,
+https://usb.org/sites/default/files/hut1_5.pdf (sha256 f4ead217b01134f8...),
+fetched with curl on 2026-12-23, read as text with `pdftotext -layout`.
+KH.26 (HUT 1.7) already covers 0x04 and the modifiers.
+
+| Id | Fact | Used in | Source | Quote | Status |
+|---|---|---|---|---|---|
+| BU.1 | Keyboard/Keypad page 0x07: 0x04 to 0x1D are a to z, 0x1E to 0x26 are 1 to 9, 0x27 is 0, 0x28 Return, 0x2C Spacebar, 0x2D "-", 0x37 ".", 0x39 Caps Lock, 0xE1 Left Shift, 0xE5 Right Shift | `tools/bench_usb.py` (`KEYS`, `CAPS`, `LSHIFT`), `tools/protomodels_usb_mac.py` (`char_of`, `SHIFTS`), `tools/test_bench_peers.py` (`test_usb_key_events`) | HUT 1.5 section 10, Keyboard/Keypad Page (0x07) | "04 Keyboard a and A"; "1D Keyboard z and Z"; "1E Keyboard 1 and !"; "27 Keyboard 0 and )"; "28 Keyboard Return (ENTER)"; "2C Keyboard Spacebar"; "2D Keyboard - and (underscore)"; "37 Keyboard . and >"; "39 Keyboard Caps Lock"; "E1 Keyboard LeftShift"; "E5 Keyboard RightShift" | verified |
+| BU.2 | The characters these keys give depend on the host's layout; Caps Lock is sent as an ordinary key, not a locking one | `docs/BENCH.md` 8.12 (the U.S. or ABC input source assumed), `tools/bench_usb.py` (Caps Lock pressed and released) | HUT 1.5 section 10, the page's footnotes 2 and 6 | "Typically remapped for other languages in the host system."; "Implemented as a non-locking key; sent as member of an array." | verified (that macOS's U.S. layout maps them as their names say is unverified) |

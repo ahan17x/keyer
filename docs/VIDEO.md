@@ -20,8 +20,8 @@ makes the edit easy.
 
 ## The shots, in the order they are filmed
 
-The evening's order (BENCH.md 8.2 to 8.8) decides the filming order. The
-order for the edit is at the end.
+The evening's order (BENCH.md 8.2 to 8.8, then 8.11 and 8.12) decides the
+filming order. The order for the edit is at the end.
 
 | Shot | BENCH | What | Film for |
 |---|---|---|---|
@@ -32,6 +32,8 @@ order for the edit is at the end.
 | 5 | 8.5 | your melody as MIDI, one note changed in flight | the melody's length plus about 40 s |
 | 6 | 8.7 | your melody on the buzzer and the stick | the melody's length plus 20 s |
 | 7 | 8.8 | three cores at once | about 1 min |
+| 8 | 8.11 | the real devices from three tiles at once: the OLED's text, the stick's colours, the buzzer's tone | about 1 min |
+| 9 | 8.12 | Keyer types on the Mac as a USB keyboard; Caps Lock both ways | about 2 min |
 
 ### Shot 1: the LED margin sweep (BENCH 8.3)
 
@@ -166,6 +168,38 @@ stick and the buzzer (tile 2), while tiles 0 and 1 talk CAN on a pin you
 cannot see; the screen recording on the terminal for the CAN frames and
 `n3 OK`. **How long:** about 45 s, from the command to `n3 OK`.
 
+### Shot 8: the real devices, three tiles at once (BENCH 8.11)
+
+```sh
+.venv/bin/python tools/bench_devices.py --serial PORT --build "BUILD"
+```
+**Camera:** the phone over the whole Dock for run 1 of the two: the
+OLED's four lines (tile 0), the stick's four colours, red, green, blue,
+white (tile 1), and the buzzer's 1.5 s tone (tile 2), all starting
+together; the screen recording on the terminal until `devices OK`.
+**What it shows:** one chip driving three different outside devices with
+three different protocols at once. The stick and the buzzer answer
+nothing on a wire, so this take is their evidence: keep the colours in
+focus and the room quiet for the tone. **How long:** the two runs, about
+1 minute; the edit keeps run 1's few seconds and the `devices OK` line.
+
+### Shot 9: Keyer as a USB keyboard on the Mac (BENCH 8.12)
+
+```sh
+.venv/bin/python tools/bench_usb.py --serial PORT --build "BUILD"
+```
+Filmed once the U-steps are done, the USB bitstream is loaded and the
+command is waiting for the breakout. **Camera:** the screen recording on
+TextEdit beside the terminal, from plugging the breakout in to the second
+Caps Lock line; the phone on the Dock, the breakout in the hub and the
+Mac's keyboard, hands off. **What it shows:** macOS lists Keyer (the
+terminal's `macOS lists Keyer` line), then text appears in TextEdit that
+nobody types, the middle word in capitals after Keyer presses Caps Lock,
+and the terminal prints the Caps Lock light byte the Mac sent back (`02`,
+then `00`). **How long:** about 2 minutes; the edit keeps the text
+appearing and the two Caps Lock lines. The capture tries after it need
+no filming.
+
 ## The order for the edit
 
 4 first (the flipped bit you can see, F-016 3), then as Ahan listed
@@ -173,6 +207,9 @@ them before: 3 (fault injection: 3c, then 3a's two `board:` lines and
 3b's picture), 2 (record and replay), 1 (the LED margin), 7 (three cores
 at once), 6 (your melody). Shot 5 (one note of your melody changed) is
 new (F-018 2): proposed right after 3, as the same fault injection on
-your melody; Ahan places it. Every number said or shown in the
+your melody; Ahan places it. Shots 8 and 9 are new (F-019 2): proposed
+right after 7, 8 first (three outside devices from one chip, after three
+cores at once), then 9 (the Mac takes Keyer for a keyboard) to close the
+bench part; Ahan places them. Every number said or shown in the
 video is one the run printed, or one in BENCH.md 8.9's results table
 after the evening.

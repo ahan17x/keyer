@@ -47,7 +47,10 @@ DIO lines are BENCH 8.1's: 0 uo3 (MIDI), 1 uo4 (buzzer), 2 uo2 (stick), 3
 and 4 uio2 and uio3 (OLED), 5 uio0, 6 uo5, 7 to 15 the bench set of 7.1.
 Record mode samples at the asked rate from a phase of 370 ns; the buffered
 mode is the workspace's (bench_marathon.BUFFERS: 100 MS/s with 5 us, or
-10 MS/s with 100 us, before the first fall of DIO 6), 32 Ki samples.
+10 MS/s with 100 us, before the first fall of DIO 6; bench_devices' and
+bench_usb's WORKSPACES, 8.11 and 8.12: 25 MS/s with 10 us before the
+first rise of DIO 2 or DIO 9), 32 Ki samples, and a buffered capture ends
+by itself once its buffer is full, as the real script does.
 Everything is written under a temporary "shadow repo" (symlinks to tools,
 fw, docs and .venv; its own captures/ with song/ and wf/, as the bench
 Mac's checkout has them); the tools' ROOT and output paths are pointed at
@@ -78,6 +81,18 @@ running), so real time is scaled; every scaling:
   line, run with ir_rc6's line and the id replaced.
 - 8.7 and 8.8: song.plan_file's lead-in is 30 ms, not 0.5 s; the melody
   is three 32 ms notes and a program change.
+- 8.11: `--height 32 --tone-seconds 0.02` (a 128x32 frame, a 20 ms
+  tone).
+- 8.12: the texts `ab `, `cd` and ` e` (`--text1`, `--text2`,
+  `--text3`). The Mac is a stand-in (protomodels_usb_mac.MacHost, the
+  usb_hid_keyboard judge's host): it enumerates when 8.12 says the
+  breakout is plugged in, polls endpoint 1 every 0.25 ms (a Mac's
+  interval is not in FACTS; the endpoint asks for 10 ms), types what the
+  reports say and answers Caps Lock with SET_REPORT; `ioreg` is its
+  imitation of the listing, and the "eye" that answers whether TextEdit
+  shows the text reads what the stand-in typed. The pads are as U1 to
+  U12 leave them (uio4 low with no pull-up, uio5 on the 1.5 kohm) and go
+  back to the pull-ups after.
 - 8.10: a sample of four plan rows (record, buffered, buffered10 and
   seven_segment, the predicted fail) through a copy of the plan holding
   only them; KEYER_REHEARSAL_ALL=1 runs the whole plan (docs/
@@ -128,15 +143,18 @@ for _p in (HERE, os.path.join(HERE, "judges")):
 
 import bench  # noqa: E402
 import bench_catalogue as bc  # noqa: E402
+import bench_devices as bdev  # noqa: E402
 import bench_faults as bf  # noqa: E402
 import bench_marathon as bmara  # noqa: E402
 import bench_multi as bmulti  # noqa: E402
 import bench_rates as brates  # noqa: E402
 import bench_replay as brep  # noqa: E402
 import bench_sle44xx as bs  # noqa: E402
+import bench_usb as busb  # noqa: E402
 import keyerhost as kh  # noqa: E402
 import proto_judge as pj  # noqa: E402
 import protomodels as pm  # noqa: E402
+import protomodels_usb_mac as umac  # noqa: E402
 import protomodels_ws2812 as ws  # noqa: E402
 import song  # noqa: E402
 import trace_svg  # noqa: E402
@@ -192,6 +210,8 @@ REHEARSED = {
     "n3_can": ("8.8", r"^sigrok-cli -i captures/wf/n3_mine\.vcd"),
     "n3_check": ("8.8", r"song\.py check captures/wf/n3_mine\.csv"),
     "marathon": ("8.10", r"bench_marathon\.py run --serial PORT"),
+    "devices": ("8.11", r'bench_devices\.py --serial PORT --build "BUILD"$'),
+    "usb": ("8.12", r'bench_usb\.py --serial PORT --build "BUILD"$'),
 }
 NOT_REHEARSED = [
     ("8.0", r"^git describe", "names the commit the bitstream is built from; the rehearsal's BUILD is a label"),
@@ -199,6 +219,11 @@ NOT_REHEARSED = [
     ("8.0", r"^openFPGALoader", "loads the Dock: hardware only"),
     ("8.5", r"^open captures/bench/fault_lin\.svg", "opens the picture in macOS's viewer; the rehearsal checks "
                                                      "the file trace_svg wrote"),
+    ("8.11", r"^git add bench_results$", "stages the run's files for the session's commit; the rehearsal "
+                                         "checks the files under its shadow repo"),
+    ("8.12", r"^openFPGALoader", "loads the Dock (keyer_usb.fs before, keyer.fs after): hardware only; the "
+                                 "rehearsal sets the pads as U1 to U8 leave them"),
+    ("8.12", r"^git add bench_results$", "stages the run's files for the session's commit"),
 ]
 
 
@@ -420,6 +445,12 @@ class Workspace:
         self.path, self.name = path, os.path.basename(path)
         self.buffer = next(((r, pre) for _, (r, w, pre) in bmara.BUFFERS.items()
                             if os.path.basename(w) == self.name), None)
+        self.trig = (DIO_PAD[6], "fall")             # 8.6's and 8.10's buffers: DIO 6 falling
+        new = dict(bdev.WORKSPACES, **busb.WORKSPACES).get(self.name)
+        if new:                                       # 8.11's and 8.12's: what the doc tells Ahan to set
+            assert new["samples"] == BUF_SAMPLES, new
+            self.buffer = (new["rate"], new["pre_us"])
+            self.trig = (DIO_PAD[new["trig_dio"]], new["edge"])
         if os.path.exists(path):
             with open(path, "rb") as f:
                 raw = f.read()
@@ -463,8 +494,9 @@ class Capture:
             if self.ws.buffer is None:
                 raise AssertionError("the rehearsal knows no buffer setting for %s" % self.ws.name)
             self.rate, self.pre_us = self.ws.buffer
-            self.lines.append("mode Repeated, %d samples at %d Hz, trigger DIO 6 fall (%s)"
-                              % (BUF_SAMPLES, self.rate, self.ws.source))
+            dio = next(d for d, b in DIO_PAD.items() if b == self.ws.trig[0])
+            self.lines.append("mode Repeated, %d samples at %d Hz, trigger DIO %d %s (%s)"
+                              % (BUF_SAMPLES, self.rate, dio, self.ws.trig[1], self.ws.source))
             self.lines.append("armed")
         else:
             self.rate = float(rate)
@@ -472,6 +504,7 @@ class Capture:
                                                                          self.ws.source))
         self.c0 = ev.cycles
         self.v0 = ev.vt.time()
+        self._scan = 1
         ev.start_recording()
         self.tail = ev.ad3_tail
         ev.ad3_tail = None
@@ -485,7 +518,32 @@ class Capture:
             with open(self.log, "w") as f:
                 f.write("\n".join(self.lines) + "\n")
 
+    def _trigger(self):
+        """The cycle of the workspace's trigger edge after the start, or None."""
+        bit, edge = self.ws.trig
+        want = 1 if edge == "rise" else 0
+        rec = self.ev.rec
+        for i in range(max(1, self._scan), len(rec)):
+            c, p = rec[i]
+            if c >= self.c0 and (rec[i - 1][1] >> bit) & 1 != want and (p >> bit) & 1 == want:
+                return c
+        self._scan = len(rec)
+        return None
+
+    def _window(self, trig):
+        t0 = trig - int(round(self.pre_us * 1e-6 * CLK))
+        return t0, t0 + int(math.ceil(BUF_SAMPLES * CLK / self.rate))
+
     def poll(self):
+        """A buffered capture ends by itself once its buffer is full (the
+        trigger and the samples after it) or its SECONDS are over, as the
+        real script does."""
+        if self.returncode is None and self.buffered:
+            trig = self._trigger()
+            if trig is not None and self.ev.cycles >= self._window(trig)[1]:
+                self.finish()
+            elif trig is None and self.ev.vt.time() - self.v0 > self.seconds:
+                self.finish()
         return self.returncode
 
     def wait(self):
@@ -513,17 +571,14 @@ class Capture:
             c1 = max(self.c0, c1 - int(over * CLK))
             self.lines.append("note: SECONDS ran out %.3f s (virtual) before the command ended" % over)
         if self.buffered:
-            rec = ev.rec
-            trig = next((c for (c, p), (_, q) in zip(rec[1:], rec) if c >= self.c0 and (q >> 21) & 1
-                         and not (p >> 21) & 1), None)
+            trig = self._trigger()
             if trig is None:
                 self.lines.append("error no trigger within %g s" % self.seconds)
                 self.returncode = 1
                 ev.stop_recording()
                 self._flush()
                 return 1
-            t0 = trig - int(round(self.pre_us * 1e-6 * CLK))
-            t1 = t0 + int(math.ceil(BUF_SAMPLES * CLK / self.rate))
+            t0, t1 = self._window(trig)
             if ev.cycles < t1:
                 ev.run(t1 - ev.cycles)
             n = write_csv(self.csv, ev.rec, t0, self.rate, self.ws.channels, BUF_SAMPLES, -self.pre_us * 1e-6,
@@ -603,6 +658,8 @@ class Evening:
         self.link = [0, 0]                 # round trips and request bytes, as the bridge would carry them
         self.eye_log = []
         self.eye = None
+        self.extras = []                   # more parts on the bench: f(evening) every cycle (8.12's Mac)
+        self.mac = None
         self._port = ModelPort(self, CLK)
 
     # -- the chip, every cycle
@@ -617,6 +674,8 @@ class Evening:
         v._pad = ((out & oe) | (m.ext_uio & ~oe)) & 0xFF | hi
         self.oled.on_cycle(v)
         self.stick.on_cycle(v)
+        for x in self.extras:
+            x(self)
         pad = ((out & oe) | (m.ext_uio & ~oe)) & 0xFF | hi            # with the devices' drive
         b = (pad >> 21) & 1                                   # the jumper: uo5 into ui7 (W4)
         if (m.ext_ui >> 7) & 1 != b:
@@ -769,15 +828,18 @@ def ev(tmp_path_factory):
     cap = os.path.join(root, "captures")
     mp.setattr(brates, "OUT_DIR", os.path.join(cap, "bench"))
     mp.setattr(brep, "DEFAULT_OUT", os.path.join(cap, "replay", "oled.json"))
-    for mod in (bc, bf, bs, bmara):
+    for mod in (bc, bf, bs, bmara, bdev, busb):
         mp.setattr(mod, "ROOT", root)
     mp.setattr(bf, "OUT", os.path.join(cap, "bench"))
     mp.setattr(bmara, "RESULTS", os.path.join(cap, "bench", "marathon.jsonl"))
     fake = FakeSubprocess(e)
-    for mod in (bc, bf, bs):
+    for mod in (bc, bf, bs, bdev, busb):
         mp.setattr(mod, "subprocess", fake)
-    for mod in (bc, bf, bs, bmara):
+    for mod in (bc, bf, bs, bmara, bdev, busb):
         mp.setattr(mod, "time", e.vt)
+    mp.setattr(busb, "ioreg_text", lambda: e.mac.ioreg() if e.mac else "")
+    for fn in ("record_run", "stick_run"):
+        mp.setattr(bdev, fn, _tail_board(getattr(bdev, fn), lambda *a, **k: 0))
     mp.setattr(song, "play", functools.partial(song.play, clock=e.vt.time))
     mp.setattr(song, "plan_file", functools.partial(song.plan_file, lead_s=SONG_LEAD_S))
     mp.setattr(bmulti, "run_n3", functools.partial(bmulti.run_n3, clock=e.vt.time))
@@ -1099,6 +1161,90 @@ def test_8_8_three_cores(ev):
     assert "arning" not in out, out
     out = run(ev, "n3_check")
     assert out.rstrip().endswith("OK") and "NOT OK" not in out, out
+
+
+DEVICES_ARGS = ["--height", "32", "--tone-seconds", "0.02"]
+USB_TEXTS = ["--text1", "ab ", "--text2", "cd", "--text3", " e"]
+
+
+@pytest.mark.timeout(1500)
+@pj.need_sigrok()
+def test_8_11_real_devices(ev):
+    """The OLED, the stick and the buzzer from three tiles at once, nothing
+    rewired from 8.1: the display shows the text, the stick the frame, the
+    recordings judged by sigrok, the committed files written. The display
+    (the rehearsal's SSD1306 on I2cSlaveModel) ACKs as the real one should;
+    the stick and the buzzer answer nothing on a wire, as on the bench."""
+    n = len(ev.stick.pixels)
+    out = run(ev, "devices", argv_edit=lambda a: a + DEVICES_ARGS, scaling=" ".join(DEVICES_ARGS))
+    has(out, "run 1 of 2: Record mode", "tile 0 (OLED): 6 writes, status 00 00 00 00 00 00",
+        "tile 1 (stick): one frame of 4 LEDs, status 00", "tile 2 (buzzer): 440.001 Hz for 0.02 s, status 00",
+        "every address and byte ACKed", "buzzer (sigrok pwm on DIO 1): ",
+        "the frame and the tone each overlap the I2C traffic",
+        "stick (sigrok rgb_led_ws281x on DIO 2, 25 MS/s buffer): #080000 #000800 #000008 #040404; sent "
+        "#080000 #000800 #000008 #040404: as sent, no warning", "devices OK", "saved bench_results/devices/")
+    text = bdev.TEXT
+    frame = bench.oled_frame(text, 32)
+    ev.oled.sync()
+    assert ev.oled.on and ev.oled.ram[:512] == frame, "the display does not show the 8.11 text"
+    frames = [[tuple(x) for x in f] for f in ev.stick.pixels[n:] if f]
+    want = [(g, r, b) for g, r, b in bdev.FRAME_GRB]
+    assert frames and all(f[:4] == want for f in frames), frames
+    d = os.path.join(ev.root, "bench_results", "devices")
+    for f in ("terminal.log", "verdict.json", "i2c.sigrok.txt", "pwm.sigrok.txt", "ws281x.sigrok.txt",
+              "devices_rec.vcd.gz", "devices_stick.csv.gz", "devices_rec.status", "devices_stick.status"):
+        assert os.path.exists(os.path.join(d, f)), f
+    with open(os.path.join(d, "verdict.json")) as f:
+        assert json.load(f)["ok"] is True
+    rc = bdev.main(["--judge", d] + DEVICES_ARGS)                     # again, from the committed files
+    assert rc == 0
+
+
+@pytest.mark.timeout(1800)
+@pj.need_sigrok()
+def test_8_12_usb_keyboard(ev):
+    """Keyer as a low-speed keyboard, the Mac a stand-in (protomodels_usb_mac:
+    the usb_hid_keyboard judge's host, enumerating, polling endpoint 1,
+    typing, answering Caps Lock with SET_REPORT), wired as U1 to U8 leave
+    the pads: the FPGA's pull-ups off on uio4 and uio5 (keyer_usb.fs), the
+    1.5 kohm to 3.3 V on D- (uio5 reads 1 when nobody drives), D+ pulled
+    down by the host. Then V1 to V8 and keyer.fs: the pull-ups back."""
+    mac = umac.MacHost(CLK)
+    view = umac.PadView(ev)
+    ev.m.ext_uio = (ev.m.ext_uio & ~0x30) | 0x20
+    ev.mac = mac
+    hook = lambda e: mac.on_cycle(view)                                  # noqa: E731
+    ev.extras.append(hook)
+    want = "ab CD e\n"
+
+    def eye(q):
+        if "plug the usb breakout into the hub" in q.lower():
+            mac.attach()
+        if "Does the TextEdit window show exactly" in q:
+            return mac.typed() == want
+        return True
+    ev.eye = eye
+    try:
+        out = run(ev, "usb", argv_edit=lambda a: a + USB_TEXTS, scaling=" ".join(USB_TEXTS))
+    finally:
+        ev.eye = None
+        ev.extras.remove(hook)
+        ev.mac = None
+        ev.m.ext_uio |= 0x30
+    has(out, "BITP 33 cycles = 1.5152 Mbit/s (+1.01 %", "macOS lists Keyer after ", "USB Address 42",
+        "Caps Lock 1: outbox 02: bit 1 set, as predicted", "Caps Lock 2: outbox 00: bit 1 clear, as predicted",
+        "TextEdit: as predicted", "try 1: PASS IN ADDR 42 EP 1 (CRC5: ",
+        "[ 02 00 00 00 00 00 00 00 ] (CRC16: ", "the Mac's ACK", "usb OK", "saved bench_results/usb_keyboard/")
+    assert mac.typed() == want and [x for x, _ in mac.set_reports] == [0x02, 0x00]
+    assert not [x for x in mac.errors if x[0] in ("toggle", "handshake", "control", "contention")], mac.errors[:5]
+    d = os.path.join(ev.root, "bench_results", "usb_keyboard")
+    for f in ("terminal.log", "verdict.json", "ioreg.txt", "usb_try01.csv.gz", "usb_try01.status",
+              "usb_try01.sigrok.txt"):
+        assert os.path.exists(os.path.join(d, f)), f
+    with open(os.path.join(d, "ioreg.txt")) as f:
+        block = f.read()
+    assert '"idVendor" = 4617' in block and "OtherDevice" not in block
+    assert busb.main(["--judge", d]) == 0
 
 
 @pj.need_sigrok()

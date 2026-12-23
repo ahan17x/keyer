@@ -939,7 +939,9 @@ This section belongs to the firmware session (`docs/FACTORY.md`, F-011 and
 F-012 in `docs/FACTORY_LOG.md`). It is one evening, 2026-12-25 or 12-26,
 in this order, and it is also the video shoot. All the wiring is done
 first (8.1), so nothing moves between runs except the OLED's power wire
-in 8.4 and the stick's DIN wire in 8.5's LED version (out and back).
+in 8.4, the stick's DIN wire in 8.5's LED version (out and back), and AD3
+DIO 9 and DIO 10 for the USB keyboard in 8.12 (moved to the breadboard,
+then back before 8.10). What must be on the desk is listed in 8.0b.
 Every run has been run first on the golden model (the tests named in each
 step). When you say "I'm at the bench", the session walks you
 through it one step at a time and writes each result in 8.9 with the
@@ -964,6 +966,8 @@ and stop them after its last line. Film nothing that plays the bought song
 | 8.6 | the first five drawn protocols on the FPGA | 20 min | optional: the PASS lines |
 | 8.7 | your own melody on the buzzer and the stick | 10 min | **yes**: sound and lights |
 | 8.8 | three cores at once: CAN between tiles 0 and 1, your melody on tile 2 | 10 min | **yes**: the OLED text, the stick and the buzzer, all from one chip |
+| 8.11 | the real devices from three tiles at once: text on the OLED, a frame on the stick, a tone on the buzzer, each judged by sigrok | 10 min | **yes**: the three at once |
+| 8.12 | Keyer as a USB keyboard on the Mac, through a hub; then the wires back | 40 min with the wiring | **yes**: TextEdit filling with text nobody types, Caps Lock both ways |
 | 8.10 | overnight: the bench marathon, unattended | 1 to 2 h | no |
 
 ### 8.0 Before the evening: the build
@@ -979,6 +983,14 @@ git describe --tags --always --dirty
 NCORES=3 bash fpga/tangprimer25k/build.sh
 ```
 ```sh
+USB=1 NCORES=3 bash fpga/tangprimer25k/build.sh
+```
+The second build is for 8.12 only: the same three-core design with the
+FPGA's weak pull-ups off on J4-9 and J4-10 (uio4 = D+, uio5 = D-), written
+to `fpga/tangprimer25k/build/keyer_usb.fs` next to `keyer.fs`. Its
+`Timing:` line must say at least 50 MHz achieved (64.6 MHz when it was
+built for commit 328f8e0, about 3.5 minutes).
+```sh
 openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs
 ```
 ```sh
@@ -989,6 +1001,48 @@ with ` N=3` added, for example `keyer-s3-4-g1a2b3c4 N=3`.
 
 The `openFPGALoader` and `mcid` commands are run after the wiring and its
 photo (8.1, last step), when the Dock is plugged in.
+
+### 8.0b Before the evening: what must be on the desk
+
+Tick each box before 8.1. Everything under "already on the bench" is what
+8.1's starting point and its W-steps use; only 8.12 (the USB keyboard)
+needs anything new. Nothing new is needed for 8.11.
+
+Already on the bench:
+
+- [ ] the Mac, with the repo, its `.venv`, WaveForms and sigrok's
+      decoders, as for section 7
+- [ ] the Tang Primer 25K Dock and its USB-C cable (the Mac's first port)
+- [ ] the AD3, its flywire leads and its USB cable (with whatever adapter
+      takes it into the Mac now)
+- [ ] the SSD1306 OLED module, on J4 (8.1's starting point)
+- [ ] the WS2812 stick, DIN on J5-5, 5 V from J3-11 through a breadboard row
+- [ ] the buzzer module, S through breadboard row 25
+- [ ] the breadboard (rows 25, 30, 35 and 40 in use after 8.1)
+- [ ] the two jumpers of W2 and W4
+- [ ] the phone and its stand, for filming
+
+New, for 8.12 only:
+
+- [ ] **a USB hub** with a USB-C plug for the Mac's second port, at least
+      one USB-A port for the breakout, and a port the AD3's cable fits
+      (the AD3 moves onto the hub for 8.12). Data ports, not charge-only
+      ones. Whether the AD3 gets enough power through a hub is not known
+      here: if WaveForms does not find it through the hub, say so.
+- [ ] **a USB-A male breakout**: a USB-A plug on a small board, its pins
+      labelled VBUS (or 5V), D-, D+ and GND. A plug, not a socket: it goes
+      into the hub. Without one, an old USB-A cable cut open works only
+      once each of its wires has been matched to its contact with a
+      multimeter's continuity test: the repo has no fact on the plug's
+      contact order or on wire colours, so the session cannot tell you
+      which wire is which. The breakout is the safer choice.
+- [ ] **one 1.5 kohm resistor**: the low-speed pull-up on D- (FACTS U14).
+- [ ] **six jumpers**: three male-to-male (U2, U4 and U5 below: Dock
+      socket to breadboard) and three for the breakout's D+, D- and GND
+      (U7 to U9): female-to-male if the breakout has header pins. Tell me
+      what its pins are before the evening.
+- [ ] **a piece of tape** (electrical or masking) to cover the breakout's
+      VBUS pin.
 
 ### 8.1 The wiring, the whole evening, one wire at a time
 
@@ -1608,6 +1662,11 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | 8.6 sle44xx (reader on core 1) | | | pending | |
 | 8.7 your melody | | | | |
 | 8.8 three cores, your melody | | | | |
+| 8.11 OLED, stick and buzzer from three tiles at once (predicted: every I2C byte ACKed by the display; the four colours sent; 440.001 Hz) | | | | |
+| 8.12 USB keyboard: listed by macOS (predicted: idVendor 4617, idProduct 1) | | | | |
+| 8.12 USB keyboard: TextEdit (predicted: `keyer types this KEYER done`) | | | | |
+| 8.12 USB keyboard: Caps Lock's SET_REPORT (predicted: outbox 02, then 00; unverified) | | | | |
+| 8.12 USB keyboard: the capture (predicted: IN, Keyer's DATA with the held Left Shift report, the Mac's ACK) | | | | |
 | 8.10 marathon | | | see `docs/bench_marathon.md` | no |
 
 ### 8.10 Overnight: the bench marathon (F-013 a)
@@ -1617,7 +1676,8 @@ after another, unattended: loaded on core 0, its judge's `rtl_case()`
 message pushed, recorded by the AD3, judged by the judge's own check, as
 8.6 does for one. The list and the prediction were registered in
 `docs/bench_marathon.md` before any run. Nothing on the bench moves:
-8.1's wiring as it is after 8.8, both USB cables in, the Dock and the AD3
+8.1's wiring as it is after 8.8 (and after 8.12's V-steps, which put it
+back), `keyer.fs` loaded, both USB cables in, the Dock and the AD3
 powered all night.
 
 **Before you leave it** (about 10 minutes, with the session):
@@ -1647,3 +1707,271 @@ compares it with the prediction and writes the results into
 `docs/bench_marathon.md` and 8.9. A fail is listed with its recording;
 nothing is run again until the prediction's comparison is written.
 
+### 8.11 Run 8: the real devices from three tiles at once (F-019 2b)
+
+On the evening this comes after 8.8 and before 8.12; 8.10 starts after
+both. The bench's three outside devices, each driven by its own tile of
+the three-core build, all at once, each judged from an AD3 recording by
+sigrok. Nothing moves: 8.1's wiring, `keyer.fs` loaded. The firmware is
+the repo's, unchanged, and each passes `keyerasm --check-timing` at 50 MHz:
+
+| Tile | Firmware | Device | Pin | AD3 |
+|---|---|---|---|---|
+| 0 | `fw/i2c_master.s` | the OLED: four lines of text (`bench.py`'s start-up, window and frame) | uio2 SCL, uio3 SDA | DIO 3, DIO 4 |
+| 1 | `fw/ws2812.s` | the stick: one frame, dim red, dim green, dim blue, dim white | uo2 | DIO 2 |
+| 2 | `fw/melody.s`, thread 1 | the buzzer: 440 Hz (440.001 at 50 MHz) for 1.5 s | uo4 | DIO 1 |
+
+1. Once, in the WaveForms GUI: open Logic with all sixteen DIO signals
+   (as 7.2); set the acquisition mode to Repeated, the rate to 25 MHz and
+   the samples to 32 Ki; set the trigger to a rising edge on DIO 2 (the
+   stick's DIN, uo2), with the trigger position set so that 10 us of the
+   buffer come before the trigger; Save Workspace As
+   `tools/wf/keyer_stick.dwf3work` and quit WaveForms. If 25 MHz is not
+   offered, take the nearest rate above it and tell me (the judge needs at
+   least 10 MS/s).
+2. Then:
+   ```sh
+   .venv/bin/python tools/bench_devices.py --serial PORT --build "BUILD"
+   ```
+   It runs twice, about 30 s each, because the AD3 records one way at a
+   time. Each run resets the chip, gives uio2 and uio3 to tile 0, uo2 to
+   tile 1 and uo4 to tile 2, loads the three programs, fills the stick's
+   and the tone's inboxes, starts all three tiles in one round trip and
+   feeds the OLED's bytes as tile 0 takes them. Run 1 is a Record-mode
+   recording at 1 MS/s with the catalogue's workspace (8.1); run 2 is the
+   buffer of step 1, triggered by the stick's first bit. You should see
+   the text `KEYER X3 / OLED TILE 0 / STICK TILE 1 / BUZZER TILE 2` on the
+   OLED, the stick light red, green, blue and white, and hear the tone,
+   once a run. The lines:
+   ```
+   tile 0 (OLED): 10 writes, status 00 00 00 00 00 00 00 00 00 00
+   tile 1 (stick): one frame of 4 LEDs, status 00
+   tile 2 (buzzer): 440.001 Hz for 1.50 s, status 00
+   i2c (sigrok on DIO 3, 4): 10 transfers, ... data bytes to 3C, as sent; every address and byte ACKed (... ACKs, by the display), no NACK, no warning
+   buzzer (sigrok pwm on DIO 1): ... periods (the tone has 660), mean 2272.72 us = 440.0.. Hz (sent 440.001 Hz, ...), each within ... us of 2272.72 us
+   at once: I2C active ... ms, the stick's frame ... ms, the buzzer ... ms (from the first edge of the three): the frame and the tone each overlap the I2C traffic
+   stick (sigrok rgb_led_ws281x on DIO 2, 25 MS/s buffer): #080000 #000800 #000008 #040404; sent #080000 #000800 #000008 #040404: as sent, no warning
+   devices OK
+   saved bench_results/devices/ (commit it: git add bench_results)
+   ```
+   **Predictions** (written 2026-12-23, before the run): every I2C
+   address and data byte ACKed, and the ACK is the display's own: the
+   firmware releases SDA for the ACK bit, so with no display there the
+   pull-ups read NACK; the stick's four colours as sent; the tone's
+   frequency within 0.1 % of 440.001 Hz, each period within two samples
+   (2 us); the stick's frame and the tone each overlapping the I2C
+   traffic in time. The stick's frame (about 0.12 ms) ends before the
+   tone's first edge, half a period after tile 2 starts, so those two do
+   not overlap each other.
+
+   Neither the stick nor the buzzer answers on a wire. The recordings show
+   what Keyer sent them; that the real stick lit those colours and the
+   real buzzer sounded is on the video, not in a recording. The OLED's
+   ACKs are the one electrical answer from a real device here.
+
+   `--judge bench_results/devices` judges the committed files again
+   without the board. If a line is not as predicted, stop and send the
+   lines.
+3. The session commits the run's files in `bench_results/devices/`
+   (the terminal's log, the verdict, sigrok's annotations, the Record
+   recording as an edge-only VCD, which holds every sample, and the buffer
+   as a gzipped CSV). A run made again moves the earlier one to
+   `bench_results/devices.attempt1` (and on), and every attempt is
+   committed:
+   ```sh
+   git add bench_results
+   ```
+
+**Film:** yes (VIDEO.md shot 8). The phone over the Dock for run 1: the
+OLED filling, the stick's four colours and the buzzer's tone at once;
+the screen recording on the terminal until `devices OK`.
+
+On the model: `tools/test_bench_peers.py` (each judge on a recording
+made from a model, and refusing a NACK, a wrong colour and a wrong
+frequency); `tools/test_bench_rehearsal.py`'s `test_8_11_real_devices`
+runs the command as written with `--height 32 --tone-seconds 0.02`.
+
+### 8.12 Run 9: Keyer as a USB keyboard on the Mac (F-019 2a)
+
+After 8.11 (and after 8.6 and 8.8, which use J4-9 directly), before 8.10.
+Tile 0 runs `fw/usb_hid_keyboard.s`, unchanged, built for 50 MHz: a bit
+is 33 cycles, 1.5152 Mbit/s, 1.01 % fast, inside the 1.5 % of FACTS U1
+(`--check-timing` at 50 MHz passes, with the file's one waiver, the JMPR
+at line 372). The Mac is the USB host, through a hub. D+ is uio4 (J4-9),
+D- is uio5 (J4-10); AD3 DIO 9 and DIO 10 record them from the breadboard.
+
+**Never connect the USB 5 V (VBUS) to anything.** The Dock has its own
+USB-C cable for power. Only D+, D- and GND go from the breakout to the
+bench; the breakout's VBUS pin is covered with tape and touches nothing.
+The 1.5 kohm pull-up on D- goes to the Dock's 3.3 V (J4-2), never to 5 V.
+That 3.3 V suits the pull-up, and that the FPGA's 3.3 V outputs suit the
+Mac's low-speed receiver, are not in FACTS (unverified): the run is the
+test.
+
+**Wiring.** Everything unplugged: the Dock's cable, the AD3's cable, and
+the breakout in nothing. One step at a time, "done" after each.
+
+| Step | Wire | From | To | Why |
+|---|---|---|---|---|
+| U1 | AD3 DIO 9 | J4-9 (W7) | breadboard row 45 (an empty row) | records D+ |
+| U2 | a male-to-male jumper | J4-9: right socket, top row, 5th hole from the left | breadboard row 45 | uio4 = D+ |
+| U3 | AD3 DIO 10 | J4-10 (W8) | breadboard row 50 | records D- |
+| U4 | a male-to-male jumper | J4-10: right socket, bottom row, 5th hole | breadboard row 50 | uio5 = D- |
+| U5 | a male-to-male jumper | J4-2: right socket, bottom row, 1st hole (+3V3) | breadboard row 55 | the pull-up's supply |
+| U6 | the 1.5 kohm resistor | breadboard row 55 | breadboard row 50 | the pull-up on D- (FACTS U14) |
+| U7 | a jumper | the breakout's D+ pin | breadboard row 45 | D+ |
+| U8 | a jumper | the breakout's D- pin | breadboard row 50 | D- |
+| U9 | a jumper | the breakout's GND pin | J4-4: right socket, bottom row, 2nd hole (GND); if a wire is already in it, stop and tell me | the common ground |
+| U10 | tape | over the breakout's VBUS pin | | nothing connects to it |
+| U11 | none | | | Photo before power. The session checks every wire, and that nothing touches VBUS. |
+| U12 | USB | | | The Dock's cable into the Mac's first port; the hub into the second; the AD3's cable into the hub. The breakout stays out. |
+
+Then load the USB build (into the FPGA's memory: lost at power-off, so
+after the wiring):
+
+```sh
+openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer_usb.fs
+```
+
+Once, in the WaveForms GUI (the AD3 now on the hub): open Logic with all
+sixteen DIO signals (as 7.2), the pull setting at none (a pull on DIO 9
+or 10 would load D+ or D-); set the acquisition mode to Repeated, the
+rate to 25 MHz and the samples to 32 Ki (1.31 ms); set the trigger to a
+rising edge on DIO 9 (D+), with the trigger position set so that 10 us of
+the buffer come before the trigger; Save Workspace As
+`tools/wf/keyer_usb.dwf3work` and quit WaveForms. If WaveForms does not
+find the AD3 through the hub, stop and tell me.
+
+**The run.** One command; it asks for each step and waits for Enter:
+
+```sh
+.venv/bin/python tools/bench_usb.py --serial PORT --build "BUILD"
+```
+
+1. It resets the chip, checks `MCID` (3 tiles), gives every pin to tile
+   0, loads the firmware and starts it: `tile 0 runs
+   fw/usb_hid_keyboard.s at 50 MHz: ... words, BITP 33 cycles = 1.5152
+   Mbit/s (+1.01 %; FACTS U1 allows 1.5 %)`.
+2. `Now plug the USB breakout into the hub`: plug it in, press Enter. It
+   reads `ioreg -p IOUSB -l -w0` once a second for up to 20 s. Predicted:
+   `macOS lists Keyer after N s: idVendor 4617, idProduct 1, USB Address
+   N`. Only that device's block of `ioreg` is kept (`ioreg.txt`). The
+   property names it looks for (`idVendor`, `idProduct`, `USB Address`)
+   are from memory, not FACTS: if it says it is not listed and the
+   System Information app shows a device with vendor ID 0x1209, tell me.
+3. macOS may open a "Keyboard Setup Assistant" window for a new keyboard
+   (unverified): close it. Open TextEdit with a new, empty document.
+   Press Enter in the terminal, then click into the TextEdit window
+   within 5 s and leave the keyboard and mouse alone. Keyer types `keyer
+   types this `, presses Caps Lock, types `keyer`, presses Caps Lock
+   again, types ` done` and Return. Predicted in TextEdit: `keyer types
+   this KEYER done` and a new line (a U.S. or ABC input source assumed:
+   the HID tables say the keys are "typically remapped for other
+   languages in the host system", FACTS_PROTOCOLS BU.2). Predicted in the
+   terminal (unverified: that macOS sends a boot keyboard its Caps Lock
+   light is not in FACTS): `Caps Lock 1: outbox 02: bit 1 set, as
+   predicted` and `Caps Lock 2: outbox 00: bit 1 clear, as predicted`
+   (the LED byte of SET_REPORT, bit 1 Caps Lock, FACTS_PROTOCOLS KH.18).
+4. It asks whether TextEdit shows exactly that text: click back into the
+   terminal and answer y or n.
+5. The capture. Press Enter and keep your hands off the keyboard; each
+   try takes about 25 s (WaveForms starting). The trigger is the first
+   rising D+ after the AD3 is armed, which is the Mac's next poll of
+   Keyer's endpoint; Keyer only answers a poll with data when a report
+   is waiting, so during each try it holds Left Shift (a report of `02
+   00 00 00 00 00 00 00`, nothing typed) and releases it after. A try
+   passes when sigrok (`usb_signalling` low speed, `usb_packet`,
+   `usb_request`) reads, at the trigger: the Mac's `IN` to Keyer's
+   address, endpoint 1, with a good CRC5; Keyer's `DATA0` or `DATA1`
+   carrying that report, with a good CRC16; the Mac's `ACK`; Keyer's
+   answer 2 to 7.5 bit times after the IN (FACTS U8, U9) and the Mac's
+   ACK within 7.5 (U10); the address the same as `ioreg`'s. Up to ten
+   tries, each reported (`try 1: PASS IN ADDR ... EP 1 (CRC5: ...),
+   Keyer's DATA0 [ 02 00 00 00 00 00 00 00 ] (CRC16: ...), the Mac's
+   ACK; ...`); a failed try says why (`NAK`, no ACK, another report) and
+   another is made.
+6. It ends `usb OK: listed yes; TextEdit as predicted; Caps Lock as
+   predicted; capture try 1` and `saved bench_results/usb_keyboard/`,
+   then `V0: unplug the USB breakout from the hub now`. Do that first.
+
+`--judge bench_results/usb_keyboard` judges the committed buffers again
+without the board. The session commits the run's files in
+`bench_results/usb_keyboard/` (the terminal's log, the verdict with the
+predictions beside the results, `ioreg.txt`, and each try's buffer,
+status and sigrok annotations), and any earlier attempt's, moved to
+`usb_keyboard.attempt1` and on:
+
+```sh
+git add bench_results
+```
+
+**Back to 8.1's wiring.** 8.10 needs AD3 DIO 9 and DIO 10 on J4-9 and
+J4-10 directly: 21 of its 60 rows use uio4 or uio5 (ad5626, am230x, aud,
+avr_pdi, caliper, cec, dali, enc28j60, ltc242x, ltc26x7, mlx90614,
+mrf24j40, pjdl, pjon, sda2506, sdcard_sd, sdq, seven_segment, st7735,
+tlc5620, wiegand), and the FPGA's pull-ups on J4-9 and J4-10, which
+`keyer_usb.fs` turns off, are back only with `keyer.fs`. One step at a
+time, everything unplugged:
+
+| Step | What |
+|---|---|
+| V0 | The breakout out of the hub (the run's last line) |
+| V1 | Unplug the Dock's cable and the hub from the Mac |
+| V2 | The breakout's GND jumper out of J4-4 (U9) |
+| V3 | The breakout's D- jumper out of row 50 (U8) |
+| V4 | The breakout's D+ jumper out of row 45 (U7) |
+| V5 | The resistor out of rows 55 and 50 (U6) |
+| V6 | The jumper from J4-2 to row 55 out (U5) |
+| V7 | The jumper from J4-10 to row 50 out (U4) |
+| V8 | AD3 DIO 10 from row 50 back into J4-10: right socket, bottom row, 5th hole (W8) |
+| V9 | The jumper from J4-9 to row 45 out (U2) |
+| V10 | AD3 DIO 9 from row 45 back into J4-9: right socket, top row, 5th hole (W7) |
+| V11 | Photo before power: the bench as W14's photo |
+| V12 | The Dock's cable into the Mac's first port, the AD3's cable back as before (into the Mac's second port), then load `keyer.fs`: |
+
+```sh
+openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs
+```
+
+**Film:** yes (VIDEO.md shot 9). The screen recording on TextEdit and
+the terminal from step 3 to the second Caps Lock line: text appearing
+that nobody types, `KEYER` in capitals, then lower case again; the phone
+on the Dock and the breakout in the hub, the Mac's keyboard untouched in
+the frame.
+
+On the model: `tools/test_bench_peers.py` (the capture's judge on
+buffers made from the usb_hid_keyboard judge's host and device models:
+IN, DATA and ACK pass; a NAK, a missing ACK, another report, another
+address, too slow a rate and one inverted bit time are refused; the
+Mac's stand-in types and answers Caps Lock against the judge's device
+model); `tools/test_bench_rehearsal.py`'s `test_8_12_usb_keyboard` runs
+the command as written on the golden model, the Mac a stand-in
+(`tools/protomodels_usb_mac.py`, the judge's host with polling, typing
+and SET_REPORT), the texts shortened.
+
+### 8.13 10BASE-T to a real network card: not by the 26th
+
+Not possible on this bench by 2026-12-26, for reasons the repo already
+holds:
+
+1. The Dock runs from its 50 MHz clock, and 10BASE-T cannot be sent at
+   50 MHz: a half-bit is 50 ns, 2.5 cycles (`fw/eth_10bt_tx.s`'s header;
+   `tools/test_keytiming.py` lists `eth_10bt_tx.s` at 50 MHz as CANNOT;
+   FACTS E14: 20, 40 or 60 MHz).
+2. A 40 or 60 MHz clock on the Dock needs the FPGA's PLL in
+   `fpga/tangprimer25k/`, which has never been built, timed or run.
+3. Receiving needs a comparator on the receive pair
+   (`fw/eth_10bt_echo.s`: RX is ui3, "the output of an external
+   comparator"); the bench has none.
+4. The Mac has only USB-C ports, so the network card would be a USB
+   Ethernet adapter, which is not on the desk.
+5. The 802.3 figures the firmware and its model use are unverified
+   (FACTS E1 to E7, E9 to E11): nothing is wired to a real card until
+   they are.
+
+What it would take later, each part with FACTS rows written from a
+fetched source before it is bought: a clock the firmware can use (the
+PLL in the build, then built, timed and run on the bench); the analogue
+parts between the FPGA's pins and an RJ45 socket, transmit and receive
+(the repo has no facts on them yet), and the receive comparator; a USB
+Ethernet adapter for the Mac; and the 802.3 figures above verified.
