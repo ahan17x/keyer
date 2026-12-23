@@ -466,3 +466,56 @@ endmodule
         n = 1 + [i for i, l in enumerate(src) if l.strip().startswith(mac)][0]
         assert any(m["line"] == n and m["op"] == "op" and m["before"] == "+" for m in M.all_mutants([f])), f
 
+
+def test_report_counts_documented_compile_failures_as_invalid(tmp_path, monkeypatch, capsys):
+    """An `error` row that does not compile and whose id tools/mutate_invalid.md
+    lists is `invalid`: outside the score and not a remaining error, so a
+    campaign whose only errors are listed passes. The same id with another
+    kind of error (a timeout), and an unlisted compile failure, stay errors
+    (BUGS 122: a compile failure can be the tool's own defect)."""
+    ms = M.all_mutants(["keyer_fifo.v"])[:4]
+    doc = tmp_path / "invalid.md"
+    doc.write_text("| Id | Where | Mutation | Message | Why |\n|---|---|---|---|---|\n"
+                   "| `%s` | x | y | z | w |\n| `%s` | x | y | z | w |\n" % (ms[0]["id"], ms[1]["id"]))
+    monkeypatch.setattr(M, "INVALID_DOC", str(doc))
+
+    def row(m, status, note=""):
+        return {"id": m["id"], "file": m["file"], "line": m["line"], "op": m["op"], "before": m["before"],
+                "after": m["after"] or "(removed)", "status": status, "killed_by": "", "note": note, "seconds": 1}
+
+    res = tmp_path / "r.jsonl"
+    rows = [row(ms[0], "error", "does not compile: x.v:1: error: ..."), row(ms[2], "killed"), row(ms[3], "killed")]
+    res.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert M.main(["report", str(res)]) == 0
+    out = capsys.readouterr().out
+    assert "| **all** | **3** | **2** | **0** | **0** | **1** | **0** | **100.0%** |" in out, out
+    assert "Invalid (the design does not compile; tools/mutate_invalid.md): `%s`." % ms[0]["id"] in out
+    rows[0] = row(ms[0], "error", "timeout after 300 s")                     # listed, but not a compile failure
+    res.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert M.main(["report", str(res)]) == 1
+    assert "| error | `%s`" % ms[0]["id"] in capsys.readouterr().out
+    rows[0] = row(ms[2], "error", "does not compile: x.v:1: error: ...")     # not listed
+    res.write_text("".join(json.dumps(r) + "\n" for r in rows[:1] + [row(ms[3], "killed")]))
+    assert M.main(["report", str(res)]) == 1
+    capsys.readouterr()
+
+
+@pytest.mark.skipif(shutil.which("iverilog") is None, reason="iverilog not installed")
+def test_documented_invalid_mutants_do_not_compile(tmp_path, monkeypatch):
+    """Every mutant tools/mutate_invalid.md lists is a mutant of the present
+    sources and is refused by the campaign's compile check; the unmutated
+    design compiles. A row that no longer applies fails here."""
+    monkeypatch.setattr(M, "WORK", str(tmp_path))
+    ids = M.documented_invalid()
+    assert ids, "tools/mutate_invalid.md lists no mutant"
+    files = sorted({f for f in M.DESIGN if f not in M.NOT_MUTATED})
+    mutants = {m["id"]: m for m in M.all_mutants(files)}
+    work = os.path.join(str(tmp_path), "w")
+    M.prepare(work, None)
+    assert M.compile_ok(work, None)[0] == "ok"
+    for i in ids:
+        assert i in mutants, "%s is not a mutant of the present sources (the line changed?)" % i
+        M.prepare(work, mutants[i])
+        status, out = M.compile_ok(work, mutants[i]["define"])
+        assert status == "fail" and "error" in out, (i, status, out[:300])
+

@@ -3053,3 +3053,26 @@ Rejected (by Ahan): any hardware change after the freeze.
 - **When it runs:** after every successful `gds` (workflow `lec`, from
   master), and by hand (`gds_run` input) on the run that is submitted, as
   part of the pre-submission checks.
+
+## D-106 2026-12-23 Claude, under D-031 and D-104: a mutant whose design does not compile is `invalid` when a table says why
+
+D-031 counts a mutant that does not compile as an `error`, never killed,
+and the report fails while any error remains. The freeze campaign has
+three such mutants that are not the tool's fault: the three mutations of
+the tile-generate guard `(NCORES > K)` (`top-1d19c585`, `top-b7a01afc`,
+`top-c3aabb30`) generate a tile slot K >= NCORES wired to part-selects
+outside the tile buses, which Icarus refuses and Verilator `-Wall` fails
+(`SELRANGE`) for every NCORES below 8, the chip's 3 included. They are a
+design outside the project's Verilog subset, not a fault a test could
+see. So `tools/mutate.py report` counts an `error` row as `invalid` when
+its note begins "does not compile" and `tools/mutate_invalid.md` lists its
+id with the compiler's message and the reason; `invalid` is outside the
+score (neither killed nor survived) and is not a remaining error. A
+listed mutant that compiles, or fails for any other reason, stays an
+error, and `tools/test_mutate.py` compiles every listed mutant and fails
+if one compiles. In the same change the report fails when a mutant a
+check killed is listed as equivalent or invalid (BUGS 177). Rejected:
+counting every compile failure as invalid without review (BUGS 122 was a
+compile failure caused by the tool); counting them as killed (D-031);
+removing the guard line from mutation (the `MEM512[K]` half of the same
+line gives a mutant a test kills, `top-bed9e412`).

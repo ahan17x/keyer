@@ -36,6 +36,11 @@ Status:
               input equal to the original's (module level, then the flattened
               top), or tools/mutate_equivalents.md lists the id with a reason.
   survived    no check failed and it is not known to be equivalent.
+  invalid     (report only) an `error` row whose mutant does not compile and
+              whose id tools/mutate_invalid.md lists with the compiler's
+              message and the reason the design is invalid (not a defect of
+              the compile check, as BUGS 122 was). Neither killed nor
+              survived: outside the score, and not a remaining error.
 `report` merges result files, prints the score (killed / (killed + survived)),
 the survivors and the errors, and exits non-zero while any of either remain;
 with --expected and the selection `run` was given (--files with --sample
@@ -104,6 +109,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 WORK = os.path.join(ROOT, "test", "sim_build", "mutation")
 EQUIV_DOC = os.path.join(ROOT, "tools", "mutate_equivalents.md")
+INVALID_DOC = os.path.join(ROOT, "tools", "mutate_invalid.md")
 STUB = "RM_IHPSG13_1P_512x16_c2_bm_bist.v"
 DEFAULT_FILES = ["keyer_isa.vh", "keyer_fifo.v", "keyer_imem.v", "keyer_pins.v", "keyer_core.v",
                  "keyer_host.v", "keyer_capture.v", "keyer_ser.v", "tt_um_ahan17x_keyer.v"]
@@ -1040,14 +1046,24 @@ def reset_miter(work, mt, timeout=1800, engine="pdr"):
     return "unknown", "no verdict: " + res.strip()[-120:]
 
 
-def documented_equivalents():
+def documented_ids(path):
+    """{id: last column} of the table rows of a markdown file whose first
+    column is a mutant id."""
     ids = {}
-    if os.path.exists(EQUIV_DOC):
-        for line in open(EQUIV_DOC):
+    if os.path.exists(path):
+        for line in open(path):
             m = re.match(r"\|\s*`?([a-z0-9_]+-[0-9a-f]{8})`?\s*\|", line)
             if m:
                 ids[m.group(1)] = line.split("|")[-2].strip()
     return ids
+
+
+def documented_equivalents():
+    return documented_ids(EQUIV_DOC)
+
+
+def documented_invalid():
+    return documented_ids(INVALID_DOC)
 
 
 BASELINE_TIMEOUT = 7200     # per check; the ser proof took 1,713 s on a runner (BUGS 130)
@@ -1240,18 +1256,23 @@ def cmd_run(args):
 def cmd_report(args):
     rows = list(read_jsonl(args.results or [DEFAULT_OUT]).values())
     doc = documented_equivalents()
+    bad = documented_invalid()
     for r in rows:
         if r["status"] == "survived" and r["id"] in doc:
             r["status"], r["note"] = "equivalent", "tools/mutate_equivalents.md"
+        # only a compile failure can be invalid: a listed mutant that now
+        # compiles, or failed for another reason, is still an error
+        if r["status"] == "error" and r["id"] in bad and r["note"].startswith("does not compile"):
+            r["status"], r["note"] = "invalid", "tools/mutate_invalid.md; " + r["note"]
     rows.sort(key=lambda r: (r["file"], r["line"], r["id"]))
 
     def stat(sel):
-        c = {k: sum(r["status"] == k for r in sel) for k in ("killed", "survived", "equivalent", "error")}
+        c = {k: sum(r["status"] == k for r in sel) for k in ("killed", "survived", "equivalent", "invalid", "error")}
         denom = c["killed"] + c["survived"]
-        return [len(sel), c["killed"], c["survived"], c["equivalent"], c["error"],
+        return [len(sel), c["killed"], c["survived"], c["equivalent"], c["invalid"], c["error"],
                 "%.1f%%" % (100.0 * c["killed"] / denom) if denom else "n/a"]
 
-    out = ["| File | Mutants | Killed | Survived | Equivalent | Error | Score |", "|---|---|---|---|---|---|---|"]
+    out = ["| File | Mutants | Killed | Survived | Equivalent | Invalid | Error | Score |", "|---|---|---|---|---|---|---|---|"]
     for fn in sorted({r["file"] for r in rows}):
         out.append("| `%s` | %s |" % (fn, " | ".join(str(x) for x in stat([r for r in rows if r["file"] == fn]))))
     out.append("| **all** | %s |" % " | ".join("**%s**" % x for x in stat(rows)))
@@ -1261,7 +1282,10 @@ def cmd_report(args):
                  ("reset-sequence miter", "reset-sequence miter"), ("tools/mutate_equivalents.md", "written reason only"))
         parts = ["%d %s" % (sum(k in r["note"] for r in eq), label) for k, label in kinds]
         out += ["", "Equivalent: " + ", ".join(parts) + "."]
-    out += ["", "| Operator | Mutants | Killed | Survived | Equivalent | Error | Score |", "|---|---|---|---|---|---|---|"]
+    inv = [r for r in rows if r["status"] == "invalid"]
+    if inv:
+        out += ["", "Invalid (the design does not compile; tools/mutate_invalid.md): %s." % ", ".join("`%s`" % r["id"] for r in inv)]
+    out += ["", "| Operator | Mutants | Killed | Survived | Equivalent | Invalid | Error | Score |", "|---|---|---|---|---|---|---|---|"]
     for op in ("op", "neg", "const", "cond", "stuck"):
         out.append("| %s | %s |" % (op, " | ".join(str(x) for x in stat([r for r in rows if r["op"] == op]))))
     by = {}
