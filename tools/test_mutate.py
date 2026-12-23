@@ -325,6 +325,16 @@ def test_the_s0_core_runs_in_the_hybrid_with_the_d100_proof():
     assert M.needs(M.all_mutants(["keyer_core.v", "keyer_s0_core.v"])) == (["", M.HYBRID], ["core", "s0_fix"])
 
 
+def test_front_end_and_crossbar_run_in_the_chip_build():
+    """BUGS 190: keyer_front.v and keyer_xbar.v mutants are judged in the
+    hybrid chip's build (NCORES=3 MEM512=1), where test_keyer_n's three-tile
+    tests run; keyer_tile.v and the top keep the default build."""
+    ms = M.all_mutants(["keyer_front.v", "keyer_xbar.v"])
+    assert len(ms) > 250 and {M.config_of(m) for m in ms} == {M.HYBRID}
+    assert M.needs(ms)[0] == [M.HYBRID]
+    assert {M.config_of(m) for m in M.all_mutants(["keyer_tile.v", "tt_um_ahan17x_keyer.v"])} == {""}
+
+
 def test_cocotb_command_per_configuration(tmp_path):
     """The hybrid configuration's make variables go on test/Makefile's command
     line (it builds the top with them, and test_h3 reads KEYER_MEM512); a

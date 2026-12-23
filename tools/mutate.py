@@ -171,9 +171,13 @@ FORMAL_TASKS = {"ser": ["stuff", "crc_any", "spi", "crc16", "crc32", "rt_nrzi", 
 # mutant runs in the hybrid chip (SEMANTICS 19, D-085), whose tiles 1 and 2
 # are keyer_s0_tile: there test_h3's 256-word case and every test that
 # reaches tile 1 or 2 see it, and tb.v's lineage tile (keyer_s0_tile beside
-# the 0.7 tile, LINEAGE) as in every build.
+# the 0.7 tile, LINEAGE) as in every build. keyer_front.v and keyer_xbar.v
+# mutants run there too (BUGS 190): the front end's and the crossbar's
+# three-tile tests (test_keyer_n's n3 tests: CORESEL and IRQSRC read over
+# two bytes, three owners) are skipped in the two-tile default build, so a
+# fault they would catch survived there; the hybrid is the chip's own build.
 HYBRID = "NCORES=3 MEM512=1"
-CONFIG = {"keyer_s0_core.v": HYBRID}
+CONFIG = {"keyer_s0_core.v": HYBRID, "keyer_front.v": HYBRID, "keyer_xbar.v": HYBRID}
 
 
 def config_of(mt):
