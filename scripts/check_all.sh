@@ -67,12 +67,18 @@ if [ "${1:-}" != "quick" ]; then
     run "formal: pins" bash -c 'cd formal && rm -rf pins && out=$(yowasp-sby -f pins.sby 2>&1); echo "$out" | grep -E "DONE"; echo "$out" | grep -q "DONE (PASS"'
     run "formal: fifo" bash -c 'cd formal && rm -rf fifo_prove fifo_bmc && out=$(yowasp-sby -f fifo.sby 2>&1); echo "$out" | grep -E "DONE"; [ "$(echo "$out" | grep -c "DONE (PASS")" -eq 2 ] || exit 1; grep -q DATA_CHECK fifo_bmc/model/design.ys || { echo "DATA_CHECK define did not reach the BMC model (vacuous proof)"; exit 1; }'
     run "formal: core (abc pdr)" bash -c 'cd formal && ./run_core_pdr.sh'
-    # keyer_core against a git reference (default master): proves that a core
-    # refactor changes no state, flop input or output. EQUIV_REF=<ref> picks
-    # another reference, EQUIV_REF=none skips the step (a branch that changes
-    # the core's behaviour on purpose). A checkout without the reference (a
-    # shallow CI clone of a branch) skips it with a message.
-    EQUIV_REF=${EQUIV_REF:-master}
+    # keyer_core against a git reference (default tag rtl-freeze, the frozen
+    # core; QUESTIONS P2: master would be the commit under test in the public
+    # repository, a vacuous proof): proves that a core refactor changes no
+    # state, flop input or output. EQUIV_REF=<ref> picks another reference,
+    # EQUIV_REF=none skips the step (a branch that changes the core's
+    # behaviour on purpose). The tag is fetched like keyer-s0 when absent (a
+    # shallow CI clone); a checkout without the reference skips it with a
+    # message.
+    EQUIV_REF=${EQUIV_REF:-rtl-freeze}
+    if [ "$EQUIV_REF" = rtl-freeze ] && ! git rev-parse -q --verify "rtl-freeze^{commit}" >/dev/null; then
+      git fetch -q --depth=1 origin refs/tags/rtl-freeze:refs/tags/rtl-freeze 2>/dev/null || true
+    fi
     if [ "$EQUIV_REF" = none ]; then
       echo; echo "(formal: core equivalence skipped, EQUIV_REF=none)"
     elif git rev-parse -q --verify "$EQUIV_REF^{commit}" >/dev/null; then
