@@ -13,8 +13,9 @@ master:   frontpage (8770408) and proof (D-109) merged; all 11 runs of
           8770408 green, rx_tolerance's first run included
 Campaign: 3,111 default + s0 core: 2,997 killed, 59 proved equivalent,
           52 on a reason, 3 invalid, 0 survived (rerun 51324891520 and
-          ser-dfd965b3 proved locally, 2,624 s). tile/front/xbar (367,
-          run before on equal files) rerun on rtl-freeze: 51423160652
+          ser-dfd965b3 proved locally). tile/front/xbar on rtl-freeze
+          (51423160652): 29 survive in front and xbar, BUGS 190; rerun in
+          the chip build 51449484427; then a test or a row for each left
 D-104:    (1) lec 51331690151 PASS (2) gl_full 51370192306: 109/109 pass,
           2 not run, SDF 13 of 13 at each corner (3) on master: all
           filled but mutation (4) dry run on bc21cf6: gates a, d, b
@@ -33,8 +34,11 @@ Firmware: "For the firmware session (D-108)" below: quickstart at 60 MHz
 Working branch: **`master`** (frozen `src/`; frontpage merged). Read runs with `gh run view <id>`
 one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 
-1. **Mutation on tile/front/xbar, run 51423160652** (rtl-freeze): read it
-   with `tools/mutate.py report`. With the 3,111 (the `mutation-merged`
+1. **Mutation: the 29 front and xbar survivors** of 51423160652 (BUGS
+   190) rerun in the hybrid build, run 51449484427: read it; each that
+   still survives gets a cocotb test or a reasoned row in
+   tools/mutate_equivalents.md. The other 338 of 51423160652 stand (tile
+   97: 91 killed, 6 equivalent). With the 3,111 (the `mutation-merged`
    artifacts of 51237659057, 51237673114, 51237686716, 51237699989 and
    rerun 51324891520, later rows winning by id, plus `ser-dfd965b3`
    equivalent from the local run) write `docs/mutation_full.jsonl`; fill `[pending: mutation]`
