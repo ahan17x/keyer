@@ -1,0 +1,57 @@
+# docs/RX_TOLERANCE.md's figures: tools/test_rx_tolerance.py builds the
+# receive-tolerance harness (test/rx_tolerance/, Verilator) around the chip's
+# own files in src/ and checks every clock-offset and jitter boundary the
+# design review measured (the last value with no failed frame, the first
+# with one), then has Icarus replay a few of the same line signals and log
+# the same result. About a minute. A new workflow, not one of the template's.
+#
+# When it runs: a push that changes one of PATHS below since the push
+# before it, or whose head commit message holds [rx_tolerance], or by hand.
+# Not a `paths:` filter, for the reason latency.yaml gives (GitHub reads
+# that from the last push alone).
+name: rx_tolerance
+on:
+  push:
+  workflow_dispatch:
+env:
+  PATHS: '^(src/|test/rx_tolerance/|tools/test_rx_tolerance\.py$|\.github/workflows/rx_tolerance\.yaml$)'
+jobs:
+  changed:
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.c.outputs.run }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: c
+        shell: bash
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          run=false
+          if [ "$GITHUB_EVENT_NAME" != push ] || [[ "$MSG" == *"[rx_tolerance]"* ]]; then run=true
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -Eq "$PATHS" && run=true
+          else run=true
+          fi
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
+  rx_tolerance:
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Verilator and Icarus
+        shell: bash
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y verilator iverilog
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pytest
+      - name: Offset and jitter boundaries of the receivers, and the Icarus replay
+        shell: bash
+        run: |
+          verilator --version; iverilog -V 2>&1 | head -1
+          KEYER_RXTOL_REQUIRE=1 python -m pytest tools/test_rx_tolerance.py -v -rxs
