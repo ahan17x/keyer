@@ -1,24 +1,23 @@
 # Handoff: state of the project and the next task
 
-Updated 2026-12-22 (Claude Code session 13; branches `integ`, `s3a`, `h3`). This is the first file a
+Updated 2026-12-23 (Claude Code session 13; master frozen at `rtl-freeze`). This is the first file a
 session reads. Keep it short: what exists, what is decided, what is open,
 what to do next.
 
 ## Status (director: read this first; 20 lines, kept current)
 
 ```
-Freeze:   EARLY (D-101 3): the H3 commit, once mutation 51012965098 has 0
-          survivors after review and QA's gate passes. Frozen commit: NOT YET
-          (written here when tagged). No new features
-master:   integ (f60e6ef+) fast-forwarded on check 51012040872 green;
-          master check 51011337720, gds 51011337558 green (keyer-s4)
-3a:       DROPPED (D-101 2): check 51012175450 failed, Verilator UNOPTFLAT
-          on keyer_crc.v:37. No more runs on s3a
-H3:       h3 ff7279b (src = 384d9a0): gds 51012864700, magic 51153295665,
-          pdn_check 51153302734, gl_test green. Mutation rerun 51169572527
-          of the 83: 82 killed, 1 equivalent (top level), 0 survived.
-          protocols 51169539046 failed (BUGS 167, fixed in ff7279b); check,
-          test, protocols, faults on ff7279b run. Then the freeze
+Freeze:   FROZEN 2026-12-23 (D-101 3): tags keyer-s5 and rtl-freeze on
+          ff7279b (src 11695fed = gds 51012864700's). QA and firmware
+          test this tree. Nothing under src/, info.yaml, macro/ changes.
+          The 12-11 freeze is tag freeze-2026-12-11 (Q1). No new features
+master:   0c9ea9e (h3 fast-forwarded); check 51201942231, test, protocols,
+          faults green on ff7279b; mutation 51012965098 + 51169572527:
+          0 survivors after review. Tag runs cancelled (duplicates)
+Campaign: full mutation on rtl-freeze, 3,111 mutants in 4 runs:
+          51237659057 core+isa+fifo+imem+top, 51237673114 s0_core,
+          51237686716 ser+pins, 51237699989 host+capture
+3a:       DROPPED (D-101 2): check 51012175450 failed (UNOPTFLAT)
 QA bugs:  (qa e0184d6, 19:50 UTC 12-22) gate PASS on h3's RTL; farm 868.8 M
           cycles on h3, 0 divergences. H3 FIXED on h3; H1 H2 H2a S1-S9
           FIXED; S10 FIXED (spec 0.14.1); T1 T2 FIXED (keytiming, D-103)
@@ -28,27 +27,24 @@ Firmware: --check-timing now faults JMPR in i2c_slave.s:194,
 Art:      dropped unless an image is in the folder by end of 12-23
 ```
 
-## Resume here (2026-12-22, session 13; D-101)
+## Resume here (2026-12-23, session 13; D-101)
 
-Working branch: **`h3`** (the freeze candidate; master is integ). Read
-runs with `gh run view <id>` one id at a time; no background watcher
-loops (BUGS 160).
+Working branch: **`master`** (frozen at `rtl-freeze`; `h3` is the same
+commit). Read runs with `gh run view <id>` one id at a time; watchers list
+ids literally and keep stderr (BUGS 160).
 
-1. **H3 mutation review:** kill the 63 survivors of 51012965098 with
-   tests (no `src/` change) or prove them equivalent
-   (`tools/mutate.py prove-equivalents`, rows in
-   `tools/mutate_equivalents.md`); rerun the 63 and the 20 without a
-   result on GitHub with `--only`. 0 survivors after review.
-2. **H3 evidence:** magic and pdn_check on gds 51012864700 (add it to
-   `scripts/pdn_check_runs.json`), gl_test; QA's gate on the commit.
-3. **Freeze:** merge h3 into master, tag `keyer-s5` and `rtl-freeze`,
-   write the frozen commit in Status; then the full mutation campaign
-   (name `src/keyer_s0_core.v` explicitly).
-4. **Tools and spec only (D-101 4):** keytiming T1 and T2 with QA's
-   reproducers; run it over `fw/`; S10's sentence in SEMANTICS.
-5. **README** for the new repo (D-101 5), on the frozen tree.
-6. **Repo move** dry run to the four gates; stop and give Ahan the
-   steps; only on a day he is home (D-101 6).
+1. **Full mutation campaign:** read the four runs in Status with
+   `tools/mutate.py report --expected`; kill survivors with tests or prove
+   them equivalent (no `src/` change); rerun any no-result ids with the
+   `only` input. Record in AREA/VERIFICATION.
+2. **README** (D-101 5): merge branch `readme` into master; ask QA for the
+   NUMBERS re-count on rtl-freeze and replace the nine `[re-count]` marks.
+3. **Repo move** (D-101 6, branch `repomove`, local): dry run with
+   `--keyer-s4 d0284f3 --rtl-freeze ff7279b` to the four gates; the docs'
+   old "rtl-freeze" mentions become "the first freeze (2026-12-11, tag
+   `freeze-2026-12-11`)" (Q1). Stop there and give Ahan the steps; only on
+   a day he is home. Never create, rename or change visibility of repos.
+4. **Firmware session:** the three JMPR faults in Status.
 
 ## Standing instructions (resume from here; DECISIONS has the full text)
 
