@@ -801,6 +801,14 @@ def test_usb_hid_keyboard_fits(clk_hz):
         cmd += ["-D", "CLK_HZ=%d" % clk_hz]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
     out = (r.stdout + r.stderr).strip()
+    jmpr = [ln.split(":")[0].replace("JMPR", "", 1).strip()
+            for ln in out.splitlines() if ln.startswith("  JMPR  ")]
+    if r.returncode == 1 and jmpr == ["line 372 (jmpr r5)"]:
+        # BUGS 162 and 167: the stricter checker (D-103) cannot bound the
+        # descriptor pointer; the firmware session adds a `; timing:` reason.
+        # Kept in step with PENDING in tools/test_keytiming.py.
+        assert "LATE  " not in out and "UNBOUNDED" not in out and "LIMIT" not in out, out
+        pytest.xfail("BUGS 167: JMPR line 372 not bounded (the firmware session)")
     assert r.returncode == 0, out
     assert not FAULT_LINE.search(out), out
 

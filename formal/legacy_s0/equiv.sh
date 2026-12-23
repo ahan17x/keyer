@@ -1,11 +1,15 @@
 #!/bin/bash
-# SEMANTICS 19 (D-085): a tile built with 256 words is keyer-s0's tile.
+# SEMANTICS 19 (D-085, D-100): a tile built with 256 words is keyer-s0's
+# tile with D-100's one fix.
 #
 #   formal/legacy_s0/equiv.sh [SRC_DIR]     prove (SRC_DIR default: src/)
-#   formal/legacy_s0/equiv.sh selftest      three deliberate changes must FAIL
+#   formal/legacy_s0/equiv.sh selftest      four deliberate changes must FAIL
 #
 # gold: keyer_tile and its modules as they are at tag keyer-s0 (git show
-#       keyer-s0:src/..., not renamed), in a Yosys session of their own.
+#       keyer-s0:src/..., not renamed), with formal/legacy_s0/d100.patch
+#       applied to keyer_core.v (the fetch address mux of DECISIONS D-100,
+#       the patch make.sh applies to keyer_s0_core.v), in a Yosys session
+#       of their own.
 # gate: the tile the top builds for a 256-word tile. SRC_DIR's sources
 #       (the 0.7 tile, the keyer_s0_* copies, front end, crossbar, top) are
 #       elaborated as tt_um_ahan17x_keyer with NCORES = 3 and MEM512 = 1,
@@ -28,6 +32,11 @@
 # sequence: every pin (uo_out, uio_out, uio_oe; MISO and ID included) in
 # every cycle.
 #
+# This step is exact: no assumption. The tag's tile itself is related to
+# the patched one by formal/legacy_s0/fix.sh, under D-100's one assumption
+# (no host PC write lands in the cycle the other thread commits START on
+# that thread); together the two give SEMANTICS 19's statement.
+#
 # Prints "proven P of T" and "EQUIVALENT", exits non-zero otherwise.
 # Needs git (the tag keyer-s0) and yosys (or yowasp-yosys). EQUIV_KEEP=1
 # keeps the work directory.
@@ -47,8 +56,10 @@ if [ "${1:-}" = selftest ]; then
   #   core: JMPR takes rs[6:0] (a one-bit change in keyer-s0's core)
   #   host: ID's second byte (the ISA version) 4 instead of keyer-s0's 3
   #   top:  a 256-word tile built as keyer_tile (the 0.7 tile)
+  #   fix:  the D-100 fetch mux taken out again (keyer-s0's core as tagged)
   status=0
   for m in "keyer_s0_core.v:s/(KEYER_S0_JMPR:\\s*pc_next = )A\\[7:0\\];/\${1}{1'b0, A[6:0]};/" \
+           "keyer_s0_core.v:s/assign fetch_addr = fetch_hw \\? host_pc_val : pc_oth;/assign fetch_addr = pc_oth;/" \
            "keyer_s0_isa.vh:s/(define KEYER_S0_ISA_VERSION\\s+)8'd3/\${1}8'd4/" \
            "tt_um_ahan17x_keyer.v:s/keyer_s0_tile u_tile/keyer_tile u_tile/"; do
     f=${m%%:*}; expr=${m#*:}
@@ -78,6 +89,11 @@ for f in $OLD; do
   git -C "$ROOT" show "$REF:src/$f" > "$TMP/gold/$f" 2>"$TMP/git.err" ||
     { echo "equiv_s0: cannot read src/$f at $REF:"; cat "$TMP/git.err"; exit 2; }
 done
+# D-100: the gold is the tag with the one fix (the patch names no keyer_
+# identifier, so it applies before the rename as well as after it)
+patch -s -o "$TMP/gold/keyer_core.v.p" "$TMP/gold/keyer_core.v" < "$HERE/d100.patch" ||
+  { echo "equiv_s0: $HERE/d100.patch does not apply to $REF:src/keyer_core.v"; exit 2; }
+mv "$TMP/gold/keyer_core.v.p" "$TMP/gold/keyer_core.v"
 NEW="keyer_fifo.v keyer_imem.v keyer_pins.v keyer_core.v keyer_host.v keyer_capture.v keyer_ser.v keyer_tile.v
      keyer_s0_fifo.v keyer_s0_imem.v keyer_s0_pins.v keyer_s0_core.v keyer_s0_host.v keyer_s0_capture.v keyer_s0_ser.v keyer_s0_tile.v
      keyer_front.v keyer_xbar.v tt_um_ahan17x_keyer.v"
@@ -169,7 +185,7 @@ if [ -z "$total" ] || [ -z "$proven" ]; then
   tail -20 "$TMP/equiv.log"
   exit 2
 fi
-echo "keyer_tile at $REF vs the 256-word tile of $SRC (NCORES 3, MEM512 1): $nstate state signals matched by name ($nmem of them the SRAM's words)"
+echo "keyer_tile at $REF with d100.patch vs the 256-word tile of $SRC (NCORES 3, MEM512 1): $nstate state signals matched by name ($nmem of them the SRAM's words)"
 echo "proven $proven of $total (equivalence points: output and flop bits), ${secs} s"
 if [ "$proven" != "$total" ] || [ "$total" -eq 0 ] || [ $rc -ne 0 ]; then
   echo "UNPROVEN points:"

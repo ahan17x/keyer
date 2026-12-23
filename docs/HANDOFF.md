@@ -1,64 +1,50 @@
 # Handoff: state of the project and the next task
 
-Updated 2026-12-21 (Claude Code session 13; working branch `s3b`). This is the first file a
+Updated 2026-12-23 (Claude Code session 13; master frozen at `rtl-freeze`). This is the first file a
 session reads. Keep it short: what exists, what is decided, what is open,
 what to do next.
 
 ## Status (director: read this first; 20 lines, kept current)
 
 ```
-Freeze:   RTL 2026-12-27 (D-094 4); moves a day at a time to 12-29 at the
-          latest if H3 has not passed (D-100 4e). Then mutation campaign,
-          then the repo move. No new features (D-100 8)
-master:   green at 3a1452f; keyer-s3 gds = confirmation 50211168011 (AREA)
-3b:       s3b. Layout part of the merge rule MET (gds 50219179772, magic
-          50564369002, pdn_check 50564372178). check 50898529397 RED on
-          test_melody's wall clock only (BUGS 151, fixed 86ed617; check
-          rerun on the push). Mutation 50898517842: 14/16 shards green
-Order:    keyer-s4 -> merge qafix, dayone -> 3a gds -> H3 on top (D-100 4)
-3a:       s3a LOCAL (64ef9b2), formal green; merged by 12-25 or dropped
-H3:       RTL fix (D-100 1), branch h3 (SEMANTICS 0.14): rtl subagent
-          (h3-rtl), golden-model subagent (H2a on qafix-model, then h3-model)
-QA bugs:  (qa 1f5f9cc, 03:05 UTC 12-22) 13: H3 OPEN (RTL fix in progress);
-          H1 H2 S4 S5 S6 S7 S8 FIXED (spec + model, qafix 1c2d938); S1 S2
-          S3 FIXED (spec); H2a S9 spec FIXED (0.12.4, 301bda7), model in
-          progress; all spec answers accepted by Ahan (D-100 2)
-Docs:     truth pass (D-100 5) waits for a free subagent slot
-Art:      dropped on 12-23 if no image (D-100 8). Blockers: none
+Freeze:   FROZEN 2026-12-23 (D-101 3): tags keyer-s5 and rtl-freeze on
+          ff7279b (src 11695fed = gds 51012864700's). QA and firmware
+          test this tree. Nothing under src/, info.yaml, macro/ changes.
+          The 12-11 freeze is tag freeze-2026-12-11 (Q1). No new features
+master:   0c9ea9e (h3 fast-forwarded); check 51201942231, test, protocols,
+          faults green on ff7279b; mutation 51012965098 + 51169572527:
+          0 survivors after review. Tag runs cancelled (duplicates)
+Campaign: full mutation on rtl-freeze, 3,111 mutants in 4 runs:
+          51237659057 core+isa+fifo+imem+top, 51237673114 s0_core,
+          51237686716 ser+pins, 51237699989 host+capture
+3a:       DROPPED (D-101 2): check 51012175450 failed (UNOPTFLAT)
+QA bugs:  (qa e0184d6, 19:50 UTC 12-22) gate PASS on h3's RTL; farm 868.8 M
+          cycles on h3, 0 divergences. H3 FIXED on h3; H1 H2 H2a S1-S9
+          FIXED; S10 FIXED (spec 0.14.1); T1 T2 FIXED (keytiming, D-103)
+Firmware: --check-timing now faults JMPR in i2c_slave.s:194,
+          usb_hid_keyboard.s:372, usb_ls_device.s:217,320 (xfail PENDING
+          in test_keytiming.py): add `; timing:` reasons (D-103)
+Art:      dropped unless an image is in the folder by end of 12-23
 ```
 
-## Resume here (2026-12-21, session 13)
+## Resume here (2026-12-23, session 13; D-101)
 
-Working branch: **`s3b`** (pushed at 00a4941; later commits are docs).
-Stage 3a is on **`s3a`**, local only (a push starts a gds), with s3b
-merged in at 64ef9b2.
+Working branch: **`master`** (frozen at `rtl-freeze`; `h3` is the same
+commit). Read runs with `gh run view <id>` one id at a time; watchers list
+ids literally and keep stderr (BUGS 160).
 
-Done this session: master (3a1452f) merged into s3b and s3a; magic
-50564369002 recorded (0 markers outside the macro boxes on both runs);
-pdn_check 50564372178 read: green, the 255 was the informative step's
-expected D-065 failure under `continue-on-error`, now a checked step
-(BUGS 129); AREA entries for 50024157234, 50211168011, 50219179772 and
-both added to `pdn_check_runs.json`; mutation baseline proved once in its
-own job (BUGS 130); check_all's cocotb verdicts from
-`scripts/cocotb_results.py` (BUGS 131; s3a's hard-coded 108 was also
-wrong: 110); D-094.
-
-1. **Read check 50898529397, mutation 50898517842 and pdn_check
-   50898529720 on s3b (00a4941).** Mutation: `mutate.py report` on the
-   merged artifact; any survivor is reviewed (prove-equivalents, or a
-   directed test) until 0 remain.
-2. **If all pass: keyer-s4.** Fetch; merge master into s3b if it moved
-   (check nothing under `src/`, `info.yaml`, `macro/`), pytest tools and
-   cocotb, push s3b, push s3b to master as a fast-forward, tag
-   `keyer-s4`, push the tag, cancel the tag's runs
-   (`gh run list --branch keyer-s4`), AREA's 3b entry says "keyer-s4".
-3. **3a:** merge s3b (after keyer-s4) into s3a; the formal on the merge
-   (crc.sby, lineage_s1.sh, run_ser.sh) must pass; push s3a for its one
-   evidence gds; magic + pdn_check on it; mutation on
-   `src/keyer_crc.v src/keyer_core.v src/keyer_tile.v` (keyer_crc.v is not
-   in mutate.py's default set); merge rule or drop (D-094 2).
-4. **Die art** only if the image is in the project folder by 12-23.
-5. **Freeze 12-27**, then the full campaign, then the repo move.
+1. **Full mutation campaign:** read the four runs in Status with
+   `tools/mutate.py report --expected`; kill survivors with tests or prove
+   them equivalent (no `src/` change); rerun any no-result ids with the
+   `only` input. Record in AREA/VERIFICATION.
+2. **README** (D-101 5): merge branch `readme` into master; ask QA for the
+   NUMBERS re-count on rtl-freeze and replace the nine `[re-count]` marks.
+3. **Repo move** (D-101 6, branch `repomove`, local): dry run with
+   `--keyer-s4 d0284f3 --rtl-freeze ff7279b` to the four gates; the docs'
+   old "rtl-freeze" mentions become "the first freeze (2026-12-11, tag
+   `freeze-2026-12-11`)" (Q1). Stop there and give Ahan the steps; only on
+   a day he is home. Never create, rename or change visibility of repos.
+4. **Firmware session:** the three JMPR faults in Status.
 
 ## Standing instructions (resume from here; DECISIONS has the full text)
 
@@ -184,6 +170,30 @@ Later entries win where they differ.
   repo and out of anything public. Commits carry no AI attribution.
 
 ## Questions for Ahan
+
+7. **What remains about other repositories in the new history (D-102 3),
+   for your look.** `scripts/repo_move/gate_entries.py` (run by gate (d))
+   searched every file of every commit of a scratch build of the new
+   history (47 commits, from h3 a7f5d3d, redactions applied by
+   `redact.py`): no comparison wording is left ("other entry", "other
+   entrant", "public entries", "competitor", "parallel entry", "sibling
+   entry", "a friend's entry", "no entry has", "entrants' code"). Only
+   these credits name another repository, each with its licence:
+   - **thomasgilbert481/tt_um_loom (Apache-2.0):** D-025 (the 512 x 16
+     macro recipe and `pdn_cfg.tcl`), D-028 (the sign-off corner, from its
+     `docs/tt_cmos5l_facts.md`), D-040 (the recipe), D-061 ("after
+     tt_um_loom"); the head of `docs/AREA.md` (the block dimensions from its
+     research notes); `macro/RM_IHPSG13_1P_256x16_c2_bm_bist/README.md`;
+     `src/config.json`'s source note; `src/pdn_cfg.tcl`'s header.
+   - **AKLN0401/Nuntius (Apache-2.0):** D-051 (the 5.0 ns margins and
+     timing-driven placement; credited), D-055 (the IR-drop setting and the
+     `t84-pdn` branch note); AREA's run row 48846928408 and its
+     `t84-margin` lines; FACTS S28, S31 (technical sources) and T21;
+     `src/config.json`'s `t84-margin` note.
+   Left as written in `src/` (frozen) and `macro/` (gds input): "sibling"
+   there means the 512 x 16 macro or, in one `src/config.json` comment,
+   "the sibling's run" (tt_um_loom's); both stay. D-071's "Why" keeps the
+   post's reasons; D-013 is one line. **Default taken:** this list ships.
 
 5. **QA's H3** (D-097 2): **answered 2026-12-22 (D-100 1): fixed in the
    RTL**, in both tile kinds, its own tag; D-085 amended.

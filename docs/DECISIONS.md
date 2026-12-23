@@ -2732,3 +2732,273 @@ D-094 stands except where this changes it.
    move.
 
 Rejected: none offered; these are Ahan's decisions.
+
+## D-096 2026-12-21 Claude, under D-095 2: QA's H1, S1 and S2 settled in the spec (SEMANTICS 0.12.1)
+
+QA's list ("Bugs for the hardware session", `origin/qa` docs/QA.md,
+read 2026-12-21 21:45 UTC) has three items, all before the 12-25 cutoff:
+
+1. **H1 (low): IRQEN takes effect one cycle before 10.2 says.** Both tile
+   kinds register `irq_en` at the end of e + 3; 10.2 puts every write's
+   effect at the end of e + 4. The 256-word tile must stay keyer-s0's tile
+   exactly (section 19, D-085) and keyer-s0 is hardened with this line, so
+   the spec moves, not the RTL: 10.2 and 10.3 say IRQEN is registered at
+   the end of e + 3. The golden model's host (`TileHost`, and the 0.6.1
+   fixture's) moves with it. A host sees the difference only as `uo[1]`
+   rising one cycle earlier after an IRQEN write.
+2. **S1 (spec): the byte an empty outbox read returns.** Section 8 said
+   "the stale head", unspecified only before the first push; the RTL
+   returns the FIFO slot at the read pointer, the model the last byte
+   popped. Settled as unspecified always, extending D-091 2 (Ahan chose
+   "unspecified" and no reset then): no shipped firmware or host tool
+   reads past LEVELS, and defining it would tie the spec to one FIFO
+   implementation for no use.
+3. **S2 (spec): 16.4's condition.** "Never addresses 0x70 to 0x73" missed
+   PASS (0x74) and LOOP (0x75) added in 0.8; now 0x70 to 0x75, with a
+   pointer to 18.4's exact condition. Section 1's `IMEM[a]` range says
+   0..511 (0..255 in the 256-word tile).
+
+No `src/` change, so no hardening run. Rejected: moving the RTL to e + 4
+for H1 (it would break the 256-word tile's identity with keyer-s0 and need
+a new hardening run for no user-visible gain); defining S1 as the RTL's
+read-pointer slot (the model would have to copy an implementation detail
+of `keyer_fifo.v`, and the byte has no use).
+
+## D-097 2026-12-21 Claude, under D-095 2 and D-071 (unattended: default taken, put to Ahan): QA's H2, H3, S3, S4, S5 settled in the spec (SEMANTICS 0.12.2)
+
+QA's list as of `origin/qa` dff9348 (2026-12-21 22:13 UTC), before the
+12-25 cutoff. In every item the two tile kinds behave the same, and the
+256-word tile must stay keyer-s0's tile exactly (section 19, D-085), so
+the spec states what the chip does and the model follows:
+
+1. **H2 (low):** a read's byte index saturates at 255 (both hosts'
+   `byte_idx`), where 10.4 said the pattern repeats for ever. 10.4 says so.
+2. **H3 (medium):** a host PC write that lands in the cycle the other
+   thread commits `START` gives one slot that evaluates the old PC's word
+   with the written PC (the word for that slot is fetched during the START
+   cycle, 2.1). Section 9 and 10.3 state it, and that a host should write a
+   thread's PC only while no running thread can START it. **Put to Ahan
+   (Questions 5)** with this default. The alternative, QA's one-mux RTL
+   fix in tile 0 only, would need a new hardening run before the freeze, a
+   new lineage constraint (section 17: tile 0 would differ from 0.6.1 in
+   that race) and would make tile 0 behave unlike tiles 1 and 2; no
+   shipped host tool or firmware writes a PC while another thread can
+   START its thread.
+3. **S3 (spec):** an unselected tile reads pin 10 (CS_n) as `cs_k` = 1;
+   16.1's second bullet said "the actual pad level" of pins 8-15.
+4. **S4 (spec):** an IMEM_DATA word is read once, at e + 4 of the command
+   byte or of the previous word's high byte, both bytes from that read;
+   10.2's per-byte sampling does not apply. (The chip never returns a torn
+   word.)
+5. **S5 (spec):** CAP_CFG is written when byte 1 completes; a write that
+   ends after byte 0 changes nothing (as 0.6.1 does, which section 17
+   relies on).
+
+No `src/` change. The golden model moves for H2, H3 and S4 (golden-model
+subagent, qafix-model), and QA's replays and red-team tests are the
+regression checks. Rejected: RTL changes for any of the five (each would
+break the 256-word tile's identity with keyer-s0 or need a new hardening
+run for behaviour no documented use reaches).
+
+## D-098 2026-12-22 Claude, under D-095 2 and D-071: QA's S6, S7, S8 and the golden model's Q49, Q50 settled in the spec (SEMANTICS 0.12.3)
+
+QA's list as of `origin/qa` 1f605b6 (2026-12-21), before the 12-25 cutoff,
+and the two questions the golden-model subagent raised while following
+0.12.1 and 0.12.2 (`docs/spec-questions.md` Q49, Q50). Each is a place
+where the spec was silent or contradicted itself and both tile kinds
+already do one thing, so, as in D-096 and D-097, the spec states it:
+
+1. **S6 (spec):** bit 3 of the CAP_CFG and REP_CFG group bytes is not
+   stored and reads 0 (10.4). BUGS 146.
+2. **S7 (spec):** section 9's "the very next cycle" after `START`, and
+   16.2's synchronised start, now point at 2.1: when an engine used the
+   START cycle's fetch, the started thread first executes two cycles later.
+   BUGS 147.
+3. **S8 (spec):** an ARM with `cap_len = 0` gives `cap_armed` 0 and
+   `cap_done` 1 at the end of its cycle (14.2, 14.4 already said "done at
+   once"); after a finished capture it does not clear `cap_done`. BUGS 148.
+4. **Q49:** section 19 said the 256-word tile follows sections 1 to 15 "as
+   they read at" keyer-s0, whose 10.2 put an IRQEN write at e + 4; 0.12.1
+   to 0.12.3 state what both tile kinds do. Section 19 now says those
+   statements hold for that tile too (they describe keyer-s0's tile as
+   built), and its read-pattern bullet names period 4 and the saturation.
+5. **Q50:** an IMEM_DATA read advances the address when each high byte
+   completes (e + 3) if both threads are stopped in that cycle; the word
+   read at that byte's e + 4 is the one at the advanced address; after n
+   words the address is start + n. Taken from the RTL (`keyer_host.v`,
+   `keyer_s0_host.v`: `imem_allowed` is both threads stopped). The model's
+   choice (Q50: advance at e + 4, read of address + 1) gives the same
+   bytes and address; the golden model is to check its condition for a
+   thread running in that cycle against the new text.
+
+No `src/` change. The model already agrees on S6 (QA: no divergence) and
+is checked on S7, S8 and Q50 by the golden-model subagent; QA's red-team
+tests 7 and 9 are the regression checks. Rejected: RTL changes (each would
+break the 256-word tile's identity with keyer-s0, D-085, for behaviour no
+shipped host tool or firmware reaches).
+
+## D-099 2026-12-22 Claude, under D-071: the IMEM_DATA write condition is tested at e + 3 (spec question Q51)
+
+10.3 wrote an IMEM_DATA pair "if both threads were stopped when the pair
+completed"; 10.2 says a byte completes in e + 3, and the model had tested
+the threads at e + 4 (Q26 (a)). Both hosts in the RTL (`keyer_host.v`,
+`keyer_s0_host.v`) raise the write in the cycle the high byte completes,
+gated by `imem_allowed` (both threads stopped) in that cycle, the same rule
+as D-098 5 for reads. 10.3 now says e + 3, and the model follows
+(qafix-model 2bc1dc9, BUGS 150). Rejected: e + 4 in the spec (an RTL
+change in the 256-word tile, which must stay keyer-s0's, D-085). The two
+differ only when a thread stops at the end of e + 3 of the high byte.
+
+## D-100 2026-12-22 Ahan: H3 fixed in the RTL; the other QA answers accepted; a rule for later findings; order to the freeze; docs truth pass
+
+1. **H3 (a host PC write racing START) is fixed in the RTL**, not the
+   spec: the chip runs one instruction at the old PC and skips the one at
+   the new PC, which a user would call wrong. D-097 2's default is
+   reversed.
+   - SEMANTICS: a started thread executes from its PC as written,
+     including a host write that lands in the START cycle; the 0.12.x
+     text describing the race goes. The model returns to that rule.
+   - RTL: the smallest change that makes the rule true, in
+     `keyer_core.v` and in the keyer-s0 copy, so all three tiles behave
+     the same. **This amends D-085:** tiles 1 and 2 are keyer-s0's tile
+     plus this one fix, and the equivalence proof against tag `keyer-s0`
+     takes one stated assumption: no host PC write lands in the cycle the
+     other thread commits START on that thread.
+   - The usual rules: model and RTL apart, lockstep, formal, lineage with
+     the constraint stated, mutation on the changed modules (the s0 core
+     included, no longer byte-identical), one evidence gds, magic,
+     pdn_check, gl_test; its own tag. QA's `h3_pc_start_race.json` and red
+     team 5's test pass against the restored text.
+2. **The other ten** (H1, H2, S1 to S8): the spec answers (D-096 to D-099)
+   are accepted. H2a (the index saturates at 254) and S9 (further write
+   bytes ignored) are fixed in the spec (0.12.4) and H2a in the model.
+3. **Rule for later QA findings:** change the RTL when the chip does
+   something a user of the documented chip would call wrong; change the
+   spec when it was silent, contradicted itself, or the difference cannot
+   be seen by firmware or a host. Each resolution says which and why.
+4. **Order:** (a) merge keyer-s4 when its check and mutation are green,
+   then qafix and dayone; (b) start 3a's one evidence gds right after and
+   build the H3 fix meanwhile; (c) the H3 fix goes on top of master as it
+   then is (keyer-s4, or keyer-s4 plus 3a); it is the last RTL change and
+   its evidence gds is the freeze candidate; (d) 3a is merged by
+   2026-12-25 or dropped, and H3 has priority over it for runners and
+   attention; (e) freeze 2026-12-27; if H3 has not passed by then the
+   freeze moves a day at a time, to 12-29 at the latest, stated at the top
+   of Status.
+5. **Docs truth pass** (second subagent): README.md, docs/info.md (the
+   Tiny Tapeout datasheet, rewritten for today's chip), docs/VERIFICATION.md
+   and docs/SUBMISSION.md brought in line with the chip as it is, every
+   number from a reproducer in QA's docs/NUMBERS.md; VERIFICATION gains a
+   table "QA findings and how each was resolved" (H1 to H3, H2a, S1 to
+   S9), with QA's wording notes. Docs branch, no `src/` change.
+6. The repo-move milestone list goes under Questions for Ahan now (docs
+   only), for approval before 12-27.
+7. **Runners:** this session's evidence runs (gds, mutation, check on a
+   merge candidate) first, then the firmware session's CI, then QA's farm;
+   cancel `qa_*` runs that ours queue behind. `[skip ci]` on docs-only
+   pushes.
+8. No new features from here. Die art is dropped on 12-23 if no image has
+   arrived.
+
+Rejected (by Ahan): H3 as a spec statement (D-097 2's default).
+
+## D-101 2026-12-22 Ahan: the watcher, 3a dropped, an early freeze on H3, keytiming T1 and T2, the README, the repo move approved
+
+1. **The silent watcher.** The background watcher on eight runs never
+   fired in over 10 hours. The eight runs are read directly with
+   `gh run view`, the results go in HANDOFF, and the cause goes in BUGS
+   (row 160: zsh passed the eight ids to `gh` as one argument, `gh`
+   answered 404, and `2>/dev/null` hid it). That pattern is not reused.
+   Results as read at 19:42 UTC:
+   - integ check 51012040872: success;
+   - 3a gds 51012175389: success;
+   - 3a check 51012175450: failure;
+   - master check 51011337720 and gds 51011337558: success;
+   - h3 gds 51012864700 and check 51012864666: success;
+   - h3 mutation 51012965098: cancelled. Shards 1, 6 and 15 stopped at
+     300 minutes, leaving 20 mutants without a result, and 63 of 1,300
+     survived (7 in keyer_core.v, 56 in keyer_s0_core.v).
+2. **3a (the CRC unit) is dropped.** Its check 51012175450 failed at
+   `scripts/check_all.sh`, step "Verilator lint": `-Wall` reports
+   UNOPTFLAT (circular combinational logic) on `keyer_crc.v:37` `chain`,
+   in the default and the hybrid build. No retry and no further runs on
+   s3a. D-100 4d's alternative (merge by 12-25) does not happen, and no
+   tag is used for it.
+3. **Early freeze.**
+   - If integ's check 51012040872 is green, master fast-forwards to integ.
+   - The freeze is then the H3 commit as soon as its mutation run
+     (51012965098) has 0 survivors after review and QA's gate passes on
+     it. It does not wait for 12-27.
+   - Tag it, write the frozen commit in HANDOFF's status block so QA and
+     the firmware session test that tree, then run the full mutation
+     campaign.
+   - No new features. Die art is dropped unless an image is in the
+     project folder by the end of 12-23.
+4. **Before the repo move, tools and spec only (no `src/`):**
+   - Fix QA's T1 and T2 in `tools/keytiming.py`, with QA's reproducers as
+     tests:
+     - T1: follow every table entry a computed jump can reach, and fail
+       the program where the targets cannot be bounded;
+     - T2: every address a thread can start at is an entry with unknown
+       registers.
+   - Run the checker over every program in `fw/` and list any that now
+     fail, for the firmware session.
+   - S10: one sentence in SEMANTICS that a host may send PC byte 1 to a
+     256-word tile and the tile ignores it.
+5. **README**, on the frozen tree, for the new repo. Everything below the
+   first paragraph is rewritten for a judge's first screen:
+   - "Keyer in one minute": three cores, the crossbar with pass-through
+     and bit flips, capture and replay, the serializer and its fast SPI
+     mode, 10BASE-T receive, 60 MHz, utilisation;
+   - then how to try it, the results, and a Limitations section that
+     says plainly what has not been done.
+   - Every number comes from NUMBERS.md.
+   - Marked placeholders for the first paragraph and for the account of
+     how the project was made, including AI use: Ahan writes both.
+6. **Repo move approved.** The milestone list and the defaults for Q1 to
+   Q9 are approved, with these changes and conditions:
+   - Row 46 is dropped (no keyer-s5 for 3a), and the H3 fix is keyer-s5.
+   - Near the top, the new README says "This repository is a cleaned-up
+     release of a private development repository."
+   - Commit dates, authors and messages are exactly what MILESTONES.md
+     says.
+   - Nothing in the new repo claims evidence that only the old repo can
+     show.
+   - Claude does not create the new repo, rename the old one or change
+     visibility. It stops when the four gates pass and gives Ahan the
+     steps.
+   - The move happens only on a day Ahan is home: through 12-29, or 01-01
+     to 01-03.
+
+Rejected (by Ahan): retrying 3a; waiting for 12-27 to freeze once H3
+has passed.
+
+## D-102 2026-12-22 Ahan: Published docs describe Keyer on its own terms; credits for reused work stay
+
+## D-103 2026-12-22 Claude, under D-101 4 and D-071: what keytiming's T1 and T2 rules mean exactly
+
+- **Thread entries (T2, BUGS 163):** word 0 and every label no
+  instruction refers to, fallen into or not. Each is analysed on its own
+  from an unknown state (registers, flags, LR, timer period), and an
+  anchor's verdict is the worst over the entries that reach it. One merged
+  state was rejected: it loses the period word 0 sets, so a late `WAITD`
+  would read `period?` instead of a fault.
+- **Computed jumps (T1, BUGS 162):** a second analysis proves the values a
+  `JMPR` register can hold from every entry (`ANDI` masks, `CMPI` and a
+  branch, an `RDLR`-saved LR returning to its own callers). The jump is
+  bounded when that set has at most 256 values and each one is an
+  instruction of the program. Otherwise it is a fault, which a `; timing:`
+  reason on the `JMPR` line waives. QA's "up to the next label" bound was
+  rejected because it misses QA's own reproducer, where the late path
+  starts two words past a label.
+- **State cap:** after 256 states at one address, registers seen with more
+  than 16 values there become unknown, and loop counters stay known.
+  `usb_power_delivery.s` passed the 400,000-state limit without it.
+- **Firmware:** three programs now fail with a `JMPR` fault and go to the
+  firmware session: `i2c_slave.s:194`, `usb_hid_keyboard.s:372`, and
+  `usb_ls_device.s:217` and `:320`. They are marked xfail in
+  `tools/test_keytiming.py` `PENDING`; each row goes when its file gets a
+  `; timing:` reason or a fix. QA had found no verdict change with its
+  scratch patches; with these rules there are ten changed runs over 379.
+
+Rejected: QA's next-label bound (above).

@@ -55,7 +55,7 @@ SITE = os.path.join(REPO, "site", "playground")
 CATALOGUE = os.path.join(SITE, "catalogue.json")
 # What the page loads into Pyodide's file system, in the repository's layout.
 FILES = ["tools/keyer_isa.py", "tools/keyerasm.py", "tools/keyersim.py", "tools/keyersim_n.py",
-         "tools/keyerhost.py", "tools/proto_judge.py", "tools/faults.py", "tools/quickstart.py",
+         "tools/keyerhost.py", "tools/keyerhost_pc.py", "tools/proto_judge.py", "tools/faults.py", "tools/quickstart.py",
          "tools/playground.py", "fw/fault_at.s"]
 MAX_CYCLES = 110_000          # about 10 s a run in a browser (Pyodide 314.0.8: some 15,000 cycles/s)
 OVERHEAD = (26, 6)            # fault_at.s on the rig: its delay's and width's excess (corrected if off)

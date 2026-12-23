@@ -70,6 +70,14 @@ the host interface (keyersim_n.TileHost). Under the lineage constraint of
 section 17 this model gives the same traces as the 0.6.1 one (kept in
 tools/legacy/ for tools/test_lineage.py).
 
+START and a host PC write (9, 10.3; 0.14, D-100). A started thread
+executes from its PC as it stands in its slot, IMEM[PC], like every other
+slot: a host_set_pc / host_pc_byte landing at the end of the START cycle
+(accepted: the thread is not running during it) gives the word at the
+written PC. 0.12.2 and 0.12.3 (D-097) had the first slot evaluate the
+word fetched during the START cycle, from the old PC; D-100 fixed that
+in the chip, and this model no longer latches it.
+
 Cycle 0. SEMANTICS 2.1 makes the fetch for cycle 0 invalid. In silicon no
 thread runs during cycle 0, so that rule cannot be observed. The model
 treats host calls made before the first step as landing at the end of a
@@ -752,7 +760,7 @@ class Machine:
         executed = bool(t.running) and fetch_valid
         if executed:
             pc = t.pc & M9
-            word = self.imem[pc] & M16
+            word = self.imem[pc] & M16         # 9 (0.14): from PC as it stands in the slot, START or not
             ins, ops = decode(word)
             self._pc = pc
             self._level = level

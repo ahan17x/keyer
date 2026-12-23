@@ -4,11 +4,26 @@
 # mutant; the last job merges them, prints the score and lists the survivors
 # and the errors in the run summary.
 #
-# Shards: about 1,500 mutants at roughly 50 s each on a developer machine
-# with 4 workers (measured on a 150-mutant sample); 16 shards put each job at
-# about 45 minutes on a runner half as fast, far inside the 6 h limit.
-# The input can lower the count for a quick look (`sample`) or restrict the
-# run to some files.
+# Shards: 16, each with 4 workers and timeout-minutes 300, which leaves an
+# hour of the 6 h job limit (docs/FACTS.md G1) for the upload. Measured: run
+# 50898517842 (keyer_ser, keyer_capture, keyer_tile; 1,159 mutants; the
+# default cocotb suite 1,819 s on a runner) averaged 302 s of checks per
+# mutant; its shards took 44 min to 2 h 38 min, except 12 and 13, stopped at
+# 300 minutes with one ser mutant each unfinished (ser-8872db12,
+# ser-dfd965b3): the report now names what a stopped shard left (BUGS 157).
+# D-100's run, files "src/keyer_core.v src/keyer_s0_core.v" (664 + 656
+# mutants, BUGS 158): keyer_core.v in the default build with the core
+# proof; keyer_s0_core.v in the hybrid build (NCORES=3 MEM512=1, 104 tests,
+# 2,061 s on a developer machine) with formal/legacy_s0/fix.sh (about 100 s),
+# so the baseline job runs both suites (about 70 to 80 min). Estimate from
+# the per-mutant times of runs 48822072125 and 50898517842 scaled to these
+# suites: about 30 runner-hours, shards of 1.5 to 3 h, about 4 h in all.
+# The input can lower the count for a quick look (`sample`), restrict the
+# run to some files, or rerun given mutants (`only`, ids of those files:
+# the survivors and the unfinished of an earlier run). `only` reaches the
+# baseline (only the configurations and proofs those ids need), each
+# shard (its slice of the ids) and the report, whose --expected then
+# expects those ids and no others (BUGS 164).
 #
 # The unmutated design is taken through its checks once, in the `baseline`
 # job, and the shards read that result (BUGS 130: every shard used to prove
@@ -25,7 +40,10 @@ on:
         description: "Seed of the sample"
         default: "1"
       files:
-        description: "Files to mutate (space separated, empty = all of src/)"
+        description: "Files to mutate (space separated; empty = tools/mutate.py's DEFAULT_FILES, which leave out keyer_s0_core.v, keyer_tile.v, keyer_front.v and keyer_xbar.v)"
+        default: ""
+      only:
+        description: "Run only these mutant ids of the files (comma separated, no spaces; empty = all). Overrides sample"
         default: ""
 
 jobs:
@@ -34,6 +52,10 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v6
+      # keyer_s0_core.v's proof (formal/legacy_s0/fix.sh, group s0_fix) reads
+      # tag keyer-s0, which a shallow checkout does not have. Without it that
+      # proof's baseline fails and names the tag; other files do not need it.
+      - run: git fetch -q --depth=1 origin refs/tags/keyer-s0:refs/tags/keyer-s0 || echo "tag keyer-s0 not fetched"
       - run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y iverilog yosys
       - uses: actions/setup-python@v6
         with:
@@ -41,9 +63,10 @@ jobs:
       - run: pip install pytest cocotb yowasp-yosys z3-solver
       - name: the unmutated design through every check the selection needs
         run: |
-          SAMPLE=""
-          if [ "${{ inputs.sample }}" != "0" ]; then SAMPLE="--sample ${{ inputs.sample }} --seed ${{ inputs.seed }}"; fi
-          python3 tools/mutate.py baseline ${{ inputs.files }} $SAMPLE --out baseline.json
+          SEL=""
+          if [ "${{ inputs.sample }}" != "0" ]; then SEL="--sample ${{ inputs.sample }} --seed ${{ inputs.seed }}"; fi
+          if [ -n "${{ inputs.only }}" ]; then SEL="--only ${{ inputs.only }}"; fi
+          python3 tools/mutate.py baseline ${{ inputs.files }} $SEL --out baseline.json
       - uses: actions/upload-artifact@v4
         with:
           name: baseline
@@ -59,6 +82,10 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@v6
+      # keyer_s0_core.v's proof (formal/legacy_s0/fix.sh, group s0_fix) reads
+      # tag keyer-s0, which a shallow checkout does not have. Without it that
+      # proof's baseline fails and names the tag; other files do not need it.
+      - run: git fetch -q --depth=1 origin refs/tags/keyer-s0:refs/tags/keyer-s0 || echo "tag keyer-s0 not fetched"
       - run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y iverilog yosys
       - uses: actions/setup-python@v6
         with:
@@ -69,9 +96,10 @@ jobs:
           name: baseline
       - name: run the shard
         run: |
-          SAMPLE=""
-          if [ "${{ inputs.sample }}" != "0" ]; then SAMPLE="--sample ${{ inputs.sample }} --seed ${{ inputs.seed }}"; fi
-          python3 tools/mutate.py run ${{ inputs.files }} $SAMPLE --shard ${{ matrix.shard }}/16 \
+          SEL=""
+          if [ "${{ inputs.sample }}" != "0" ]; then SEL="--sample ${{ inputs.sample }} --seed ${{ inputs.seed }}"; fi
+          if [ -n "${{ inputs.only }}" ]; then SEL="--only ${{ inputs.only }}"; fi
+          python3 tools/mutate.py run ${{ inputs.files }} $SEL --shard ${{ matrix.shard }}/16 \
             -j 4 --baseline baseline.json --out mutation-${{ matrix.shard }}.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
@@ -93,7 +121,12 @@ jobs:
       - name: merge, score, survivors
         run: |
           cat results/mutation-*.jsonl > mutation.jsonl
-          python3 tools/mutate.py report mutation.jsonl --md mutation.md || true
+          # --expected: every mutant of the selection without a result (a
+          # shard stopped by the job's time limit) is named (BUGS 157)
+          SEL=""
+          if [ "${{ inputs.sample }}" != "0" ]; then SEL="--sample ${{ inputs.sample }} --seed ${{ inputs.seed }}"; fi
+          if [ -n "${{ inputs.only }}" ]; then SEL="--only ${{ inputs.only }}"; fi
+          python3 tools/mutate.py report mutation.jsonl --md mutation.md --expected --files ${{ inputs.files }} $SEL || true
           cat mutation.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:

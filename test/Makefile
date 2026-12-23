@@ -7,8 +7,8 @@ FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
 PROJECT_SOURCES = keyer_fifo.v keyer_imem.v keyer_pins.v keyer_core.v keyer_host.v keyer_capture.v keyer_ser.v keyer_tile.v
-# keyer-s0's tile, the 256-word tile of SEMANTICS 19 (D-085), made from the
-# tag by formal/legacy_s0/make.sh
+# keyer-s0's tile, the 256-word tile of SEMANTICS 19 (D-085, D-100), made
+# from the tag by formal/legacy_s0/make.sh
 PROJECT_SOURCES += keyer_s0_fifo.v keyer_s0_imem.v keyer_s0_pins.v keyer_s0_core.v keyer_s0_host.v keyer_s0_capture.v keyer_s0_ser.v keyer_s0_tile.v
 PROJECT_SOURCES += keyer_front.v keyer_xbar.v tt_um_ahan17x_keyer.v
 # The vendored simulation model of the SRAM program memory (D-025), needed for
@@ -62,7 +62,7 @@ VERILOG_SOURCES += $(MACRO_MODELS)
 # The 0.6.1 tile runs beside that tile and must match it while a test stays
 # inside the lineage constraint (tb.v, SEMANTICS 17, D-072). It is
 # keyer_s0_tile, from src/keyer_s0_* (keyer-s0's tile with the identifiers
-# renamed keyer_s0_*, already in PROJECT_SOURCES), with the 256 x 16 model
+# renamed keyer_s0_* and D-100's fix, already in PROJECT_SOURCES), with the 256 x 16 model
 # as its program memory, as the top's 256-word tiles have. LINEAGE=0 leaves
 # it out.
 LINEAGE ?= 1
@@ -107,7 +107,7 @@ VERILOG_SOURCES += $(PWD)/tb.v
 TOPLEVEL = tb
 
 # List test modules to run, separated by commas and without the .py suffix:
-COCOTB_TEST_MODULES = test,test_s1,test_xbar2,test_keyer_n,test_host,test_corners,test_jtag_master,test_ws2812,test_ps2_host,test_i2c_slave,test_spi_slave,test_swd,test_ser,test_s3s,test_s3b,test_usb_ls_device,test_eth_10bt_tx,test_mut_host,test_mut_core
+COCOTB_TEST_MODULES = test,test_s1,test_xbar2,test_keyer_n,test_host,test_corners,test_jtag_master,test_ws2812,test_ps2_host,test_i2c_slave,test_spi_slave,test_swd,test_ser,test_s3s,test_s3b,test_usb_ls_device,test_eth_10bt_tx,test_mut_host,test_mut_core,test_h3,test_mut_tiles
 
 # include cocotb's make rules to take care of the simulator setup
 # cocotb-config is taken from the repo's virtualenv when it exists
