@@ -71,7 +71,9 @@ running), so real time is scaled; every scaling:
   (124 cycles a period, under tcycle, so not shown); the full sweep's first
   steps take minutes each here.
 - 8.4: `record` gets `--height 32` (a 128x32 frame: 46 writes, not 89).
-- 8.5: `--live 20 --every 3` runs as `--live 2 --every 3`.
+- 8.5: `--live 20 --every 3` runs as `--live 2 --every 3`. The MIDI
+  version: bench_faults.MIDI_LEAD_S is 30 ms, not 50 ms; the melody is
+  8.7's; `--delay 4` runs as `--delay 1`.
 - 8.6: tdm_audio and wiegand, which the doc names in prose after ir_rc6's
   line, run with ir_rc6's line and the id replaced.
 - 8.7 and 8.8: song.plan_file's lead-in is 30 ms, not 0.5 s; the melody
@@ -175,6 +177,10 @@ REHEARSED = {
     "live": ("8.5", r'bench_faults\.py lin .* --live \d+ --every \d+$'),
     "ws_led": ("8.5", r'bench_faults\.py --ws2812 --serial PORT --build "BUILD"$'),
     "ws_live": ("8.5", r'bench_faults\.py --ws2812 --serial PORT --build "BUILD" --live \d+ --every \d+$'),
+    "midi_flip": ("8.5", r'bench_faults\.py --midi YOURFILE\.mid --serial PORT --build "BUILD"$'),
+    "midi_clean": ("8.5", r"song\.py check captures/wf/flip_song\.csv .*--midi-ch 3 "),
+    "midi_changed": ("8.5", r"song\.py check captures/wf/flip_song\.csv .*--midi-ch 5 "),
+    "midi_delay": ("8.5", r'bench_faults\.py --midi YOURFILE\.mid --serial PORT --build "BUILD" --delay \d+$'),
     "catalogue": ("8.6", r"bench_catalogue\.py ir_rc6 --serial PORT$"),
     "flexray": ("8.6", r"bench_catalogue\.py flexray --serial PORT --buffered"),
     "sle44xx": ("8.6", r"bench_sle44xx\.py --serial PORT$"),
@@ -781,6 +787,10 @@ def ev(tmp_path_factory):
     mp.setattr(bf, "run_board", _tail_board(bf.run_board, lambda case, p, args, name:
                                             case["cycles"] * p["clk_hz"] / case["clk_hz"]))
     mp.setattr(bs, "run_board", _tail_board(bs.run_board, lambda case, args: case["cycles"]))
+    mp.setattr(bf, "MIDI_LEAD_S", SONG_LEAD_S)
+    mp.setattr(bf, "midi_board", _tail_board(bf.midi_board, lambda t, p, plan, a, *r: 0))
+    mp.setattr(bf, "midi_delay_once", _tail_board(bf.midi_delay_once, lambda t, plan, a, name:
+                                                  plan["midi"][0]["cycle"] + 20_000))
     mp.setattr(builtins, "input", e.answer)
     mp.delenv("KEYER_WF_WORKSPACE", raising=False)
     mp.chdir(root)
@@ -992,6 +1002,39 @@ def test_8_5_led_version(ev):
         assert [e[0] for e in ev.stick.errors] == ["high time", "partial pixel"] * 2, ev.stick.errors
     finally:
         _move_stick(ev, 18)                                     # L2: back to J5-5
+
+
+@pytest.mark.timeout(1500)
+@pj.need_sigrok()
+def test_8_5_midi_version(ev):
+    """The MIDI version: the made-up melody, its first Note-On's key (72)
+    flipped in flight to 73 and nothing else; both copies read whole by
+    song.py's check; then the delay, 2 cycles at every edge. No wire moves
+    (the stick is back on uo2 after L2)."""
+    _melody(os.path.join(ev.root, "mine.mid"))
+    sc = "MIDI_LEAD_S %g s, a 0.096 s melody" % SONG_LEAD_S
+    out = run(ev, "midi_flip", extra={"YOURFILE.mid": "mine.mid"}, scaling=sc)
+    has(out, "model: the copies differ once, for 1600 cycles, exactly that bit's cell",
+        "song flags: none (all on time)",
+        "tile 2's capture: the copies differ once, for 1600 cycles (32.0 us)",
+        "equal to the model's, entry for entry (64 entries)", "AD3: the copies differ once, for 32",
+        "DIO 3 as the plan (7 of 7 messages); DIO 5 differs once: message 1, 90 49 5A in place of 90 48 5A",
+        "they differ in message 1 and no other",
+        "clean copy:   Channel 1: note on (note = 72 'C5', velocity = 90)",
+        "flipped copy: Channel 1: note on (note = 73 'C#5', velocity = 90)",
+        "board: one note changed (message 1, key 72 became 73), nothing else; as the model's",
+        "saved captures/bench/midi_flip.json")
+    out = run(ev, "midi_clean")
+    assert out.rstrip().endswith("OK") and "NOT OK" not in out, out
+    out = run(ev, "midi_changed", expect=1)
+    has(out, "'index': 1, 'want': [144, 72, 90], 'got': [144, 73, 90]")
+    assert out.rstrip().endswith("NOT OK"), out
+    for f in ("flip_clean.mid", "flip_changed.mid"):
+        assert os.path.exists(os.path.join(ev.root, "captures", "song", f))
+    out = run(ev, "midi_delay", extra={"YOURFILE.mid": "mine.mid"},
+              argv_edit=lambda a: [("1" if x == "4" else x) for x in a], scaling="--delay 1; " + sc)
+    has(out, "uo5 -> uio2 (DIO 3, clean): ", "uo5 -> uio0 (DIO 5): ", "mean 40.0 ns (2.00 clocks)",
+        "as predicted: 2 cycles (40 ns), within one sample", "saved captures/bench/midi_delay.json")
 
 
 @pytest.mark.timeout(600)

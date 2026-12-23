@@ -8,7 +8,7 @@ what to film. Every shot has been run first on the golden model (the test
 named in BENCH.md for it).
 
 **Your own melody only.** Nothing filmed plays the bought song or its
-audio (D-060). Shots 5 and 6 use the MIDI file you put in the project
+audio (D-060). Shots 5, 6 and 7 use the MIDI file you put in the project
 folder (`YOURFILE.mid` below), planned beforehand by the session.
 
 **Two cameras, every shot.** The phone on a stand over the Dock (the OLED,
@@ -29,8 +29,9 @@ order for the edit is at the end.
 | 2 | 8.4 | the OLED record and replay | about 3 min (steps 1 to 3) |
 | 3 | 8.5 | fault injection on a live signal, the AD3 trace beside it | about 3 min |
 | 4 | 8.5 | the flipped bit you can see: one LED changes colour (**the first shot of the edit**) | about 30 s |
-| 5 | 8.7 | your melody on the buzzer and the stick | the melody's length plus 20 s |
-| 6 | 8.8 | three cores at once | about 1 min |
+| 5 | 8.5 | your melody as MIDI, one note changed in flight | the melody's length plus about 40 s |
+| 6 | 8.7 | your melody on the buzzer and the stick | the melody's length plus 20 s |
+| 7 | 8.8 | three cores at once | about 1 min |
 
 ### Shot 1: the LED margin sweep (BENCH 8.3)
 
@@ -122,7 +123,29 @@ prints, per frame, the copies equal or differing once for 20 cycles, and
 12 frames, about 30 s with the start; the edit keeps two or three blinks.
 Then put the wire back (BENCH 8.5 step 4).
 
-### Shot 5: your melody (BENCH 8.7)
+### Shot 5: your melody as MIDI, one note changed in flight (BENCH 8.5, the MIDI version)
+
+Filmed after shot 4, once the stick's DIN wire is back on J5-5 (BENCH 8.5
+step 4); no wire moves for it.
+```sh
+.venv/bin/python tools/bench_faults.py --midi YOURFILE.mid --serial PORT --build "BUILD"
+```
+**Camera:** the screen recording on the terminal, the whole run; the
+phone over the Dock while the melody plays (the buzzer and the stick).
+**What it shows:** one core sends your melody as MIDI; the line passes
+through the chip's crossbar to two pins, and a second core inverts one
+bit on one of them for 32 us: the key of the melody's first note. A third
+core records both copies. The terminal prints what sigrok reads on each
+copy, the same note with two different keys (`clean copy: ... note = 72
+...`, `flipped copy: ... note = 73 ...` for a C5), and `one note changed
+..., nothing else`. The buzzer plays the melody as written (it plays from
+the plan, not from the MIDI line), so the change is seen in the
+terminal, not heard. **How long:** from the command to `saved
+captures/bench/midi_flip.json`: the melody's length plus about 40 s (the
+model's prediction is reused from the session's run before the
+evening). The edit keeps the two `copy` lines and the `board:` line.
+
+### Shot 6: your melody (BENCH 8.7)
 
 ```sh
 (bash tools/wf_capture.sh mine SECONDS 250000 > captures/song/mine_capture.log 2>&1 &); sleep 8; .venv/bin/python tools/song.py play --serial PORT YOURFILE.mid --plan-out captures/song/mine_plan.json --clock 50e6
@@ -133,7 +156,7 @@ screen recording on the terminal. **How long:** from the command to
 `flags: thread 0 [0], thread 1 [0]`, the melody's length plus about 20 s.
 Keep the room quiet: the phone's microphone is the sound track.
 
-### Shot 6: three cores at once (BENCH 8.8)
+### Shot 7: three cores at once (BENCH 8.8)
 
 ```sh
 (bash tools/wf_capture.sh n3_mine 45 500000 > captures/n3_mine.log 2>&1 &); sleep 8; .venv/bin/python tools/bench_multi.py n3 --serial PORT --clock 50e6 YOURFILE.mid --plan-out captures/song/n3_mine_plan.json --seconds 30
@@ -147,7 +170,9 @@ cannot see; the screen recording on the terminal for the CAN frames and
 
 4 first (the flipped bit you can see, F-016 3), then as Ahan listed
 them before: 3 (fault injection: 3c, then 3a's two `board:` lines and
-3b's picture), 2 (record and replay), 1 (the LED margin), 6 (three cores
-at once), 5 (your melody). Every number said or shown in the
+3b's picture), 2 (record and replay), 1 (the LED margin), 7 (three cores
+at once), 6 (your melody). Shot 5 (one note of your melody changed) is
+new (F-018 2): proposed right after 3, as the same fault injection on
+your melody; Ahan places it. Every number said or shown in the
 video is one the run printed, or one in BENCH.md 8.9's results table
 after the evening.

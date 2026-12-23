@@ -960,7 +960,7 @@ and stop them after its last line. Film nothing that plays the bought song
 | 8.2 | the OLED's fastest I2C clock | 10 min | short: one step that passes, one that fails |
 | 8.3 | the WS2812 stick's timing margin | 15 min | yes: the LEDs as the timing moves |
 | 8.4 | capture and replay of the OLED's start-up | 10 min | **yes, the best shot**: the display dark, then back from the replay |
-| 8.5 | fault injection: one core sends, one flips a bit, one captures; then the LED version | 20 min | **yes**: the terminal lines, caught and silent; the LED version is **the first shot of the edit** |
+| 8.5 | fault injection: one core sends, one flips a bit, one captures; then the LED version and the MIDI version | 30 min and your melody's length | **yes**: the terminal lines, caught and silent; the LED version is **the first shot of the edit**; the MIDI version's changed note |
 | 8.6 | the first five drawn protocols on the FPGA | 20 min | optional: the PASS lines |
 | 8.7 | your own melody on the buzzer and the stick | 10 min | **yes**: sound and lights |
 | 8.8 | three cores at once: CAN between tiles 0 and 1, your melody on tile 2 | 10 min | **yes**: the OLED text, the stick and the buzzer, all from one chip |
@@ -1291,6 +1291,165 @@ On the model: `tools/test_bench_faults.py`, the `test_ws2812_` tests (one
 LED changes, by one bit; no flip, no change; a flip one slot off is
 refused; the `--live` run on a model wired as L1 leaves it).
 
+**The MIDI version: your melody, one note changed in flight** (F-018 2;
+VIDEO.md shot 5). The same three cores, with your melody. Tile 0 plays it
+with `fw/song.s` as 8.7 does (the buzzer and the stick play its top line),
+but sends its MIDI on uo5 in place of uo3 (`MIDI=21`, a symbol override;
+the file is unchanged), so the jumper of W2 and W4 takes it to ui7 and AD3
+DIO 6 records it. The crossbar passes ui7 to uio0 (DIO 5) with tile 1's
+XOR and to uio2 (DIO 3, the OLED's SCL wire; the display ignores it, as no
+START is sent on SDA) without. Tile 1 inverts uio0 for exactly one bit
+time (32 us), the cell of bit 0 of the key byte of your melody's first
+Note-On, so on the flipped copy that note's key is one higher (or one
+lower, if the bit was 1) and no other byte changes. Tile 2's capture
+engine records both copies from four bit times before that message. **No
+wire moves**: the stick's DIN must be back on J5-5 (step 4, L2). DIO 0
+(uo3) stays flat for this run.
+
+Why that bit. A MIDI data byte has bit 7 at 0; setting it would make the
+byte a status byte, another message, and the messages after it would read
+differently too. Bits 0 to 6 give a key from 0 to 127; bit 0 moves it by
+one, to the next note up or down, and leaves the channel, the velocity
+and the Note-Off as they were (so a synth playing the flipped copy would
+hold the changed note: its Note-Off names the original key). Why the
+first Note-On: tiles 1 and 2 count from the line's first edge (song.s
+raising the MIDI pin as it starts), and fault_at.s's timer reaches 15.3 M
+cycles, 0.306 s at 50 MHz. So this run's plan starts your melody at its
+first message (any silence before it left out) after a 0.05 s lead-in,
+not 8.7's 0.5 s; `--note N` picks a later Note-On if it starts within
+that reach.
+
+Why you do not hear the change. The buzzer plays the top line from the
+plan on song.s's thread 1, not from the MIDI line, so it plays your
+melody as written; the changed note is in the MIDI, which the AD3 records
+and sigrok and song.py decode. Hearing it would need firmware the repo
+does not have: a MIDI receiver (a 31,250 baud UART reading uio0's pad,
+running status, Note-On and Note-Off) that plays the received key on the
+buzzer from a table of half-periods, on a tile that owns uo4, with
+song.s's thread 1 moved off the buzzer.
+
+Predictions, registered here before any board run. What does not depend
+on your file (the golden model at 50 MHz on a made-up melody,
+`tools/test_bench_faults.py`, 2026-12-23): tile 1's flip is 1600 cycles
+(32.0 us) and covers exactly that bit's cell on uio0, so the copies
+differ once, for one bit time; tile 2's capture shows that span and is
+equal to the model's, entry for entry (64 entries); sigrok's `midi`
+decoder (on `uart` at 31,250 baud) reads every message on the flipped
+copy as on the clean copy except that Note-On, whose `note =` is one more
+or one less, with the same channel and velocity and no warning; song.py's
+decoder reads the whole melody as the plan on DIO 3, and on DIO 5 as the
+plan with that one key changed. Your file's own numbers come from the
+model: the session runs `tools/bench_faults.py --midi YOURFILE.mid
+--model` before the evening (about two minutes; the board command then
+reuses it) and writes them here:
+
+| Your file, from `--model` | |
+|---|---|
+| the Note-On changed: message number, bytes, sigrok's text | (before the evening) |
+| its key and the new key, sigrok's text | |
+| the flip: microseconds after uo5's first edge | |
+
+**The delay through the crossbar.** By SEMANTICS 18.1 and 18.2 a level
+that appears on ui7 in cycle e appears on uio0 and uio2 in cycle e + 2.
+Here ui7's level is uo5's, which a flop of the chip's own clock drives:
+it changes a fixed time after a clock edge, so (if the round trip out of
+the FPGA's uo5 pad, through the jumper and in at J6-9 takes less than one
+clock, less the first synchroniser flop's setup time) the first flop
+takes it at the next edge and every edge of uio2 and uio0 comes exactly
+**2 clocks after uo5's: 40 ns at 50 MHz**, plus the difference between
+the two output pads' own delays, the same at every edge. (docs/LATENCY.md's
+1 to 2 clocks is for an input edge that can fall anywhere in the clock
+period; this one always falls at the same point.) A round trip longer
+than that gives 3 clocks, 60 ns. Measuring it needs the AD3 at 100 MS/s
+(10 ns a sample; Record mode's 1 MS/s, FACTS M15, has 1000 ns steps):
+the workspace of 8.6 step 2, 32 Ki samples, trigger on DIO 6 falling, 5
+us before the trigger, which holds the first byte on the wire (323 us
+after its start bit). The 100 MS/s rate is that workspace's; the AD3's
+highest Logic rate and the skew between its DIO inputs are not in
+docs/FACTS.md (unverified). Each reading is the delay rounded to the 10
+ns grid, and the AD3's clock is not the board's, so the rounding changes
+from edge to edge. Prediction: every edge pair reads 30, 40 or 50 ns, all
+within one sample (10 ns) of each other and of 40 ns; their mean is the
+delay itself, 40 ns plus the pads' difference. The tool pairs every edge
+of DIO 6 (uo5, row 40: the jumper, the input pad's node) with the next
+edge of DIO 3 (uio2) and of DIO 5 (uio0) in the same direction, within
+200 ns, over four buffers, and prints the count, the mean (also in
+clocks), the range, every reading, and the rising and falling edges'
+means apart.
+
+1. Check that the stick's DIN is back on J5-5 and WaveForms is not
+   running. Nothing else to do: no wire moves.
+2. The melody, one note changed, recorded whole (Record mode, 250 kHz,
+   the catalogue's workspace, the melody's length plus 13 s):
+   ```sh
+   .venv/bin/python tools/bench_faults.py --midi YOURFILE.mid --serial PORT --build "BUILD"
+   ```
+   It prints the model's prediction, plays the melody (the buzzer and the
+   stick as in 8.7; the OLED stays dark), then:
+   - `song flags: none (all on time)`;
+   - `tile 2's capture: the copies differ once, for 1600 cycles (32.0
+     us), ... equal to the model's, entry for entry (64 entries)`;
+   - `AD3: the copies differ once, for 32.0 us, ... us after uo5's first
+     edge (model: 32.0 us at ... us)`, within a sample (4 us at 250 kHz);
+   - `the whole melody (song.py's decoder): DIO 3 as the plan (N of N
+     messages); DIO 5 differs once: message M, ... in place of ..., and
+     every other message as the plan`;
+   - `sigrok (uart, midi) reads ... messages on each copy; they differ in
+     message M and no other` (it reads up to 20 ms past the changed
+     message), then `clean copy:` and `flipped copy:` with sigrok's two
+     texts of that Note-On, for example `Channel 1: note on
+     (note = 72 'C5', velocity = 90)` and `... (note = 73 'C#5', ...)`;
+   - `board: one note changed (message M, key K became K'), nothing else;
+     as the model's` and `saved captures/bench/midi_flip.json`.
+
+   Tell me the `clean copy` and `flipped copy` lines.
+3. Both copies read whole by song.py's check against the plan (as 8.7),
+   each written as a .mid. The clean copy ends with `OK`:
+   ```sh
+   .venv/bin/python tools/song.py check captures/wf/flip_song.csv --plan captures/song/flip_plan.json --midi-ch 3 -o captures/song/flip_clean.mid
+   ```
+   The flipped copy ends with `NOT OK`, as predicted: its `first
+   mismatch` is the changed message (`'want': [144, K, V], 'got': [144,
+   K', V]` for a Note-On on channel 1), every message before it as the
+   plan:
+   ```sh
+   .venv/bin/python tools/song.py check captures/wf/flip_song.csv --plan captures/song/flip_plan.json --midi-ch 5 -o captures/song/flip_changed.mid
+   ```
+4. The delay. Once, in the WaveForms GUI, unless 8.6 step 2's workspace
+   is already saved: open Logic with all sixteen DIO signals (as 7.2);
+   set the acquisition mode to Repeated, the rate to 100 MHz and the
+   samples to 32 Ki; set the trigger to a falling edge on DIO 6, with the
+   trigger position set so that 5 us of the buffer come before the
+   trigger; save the workspace as `tools/wf/keyer_catalogue_fast.dwf3work`
+   and quit WaveForms. Then four buffers, about 20 s each:
+   ```sh
+   .venv/bin/python tools/bench_faults.py --midi YOURFILE.mid --serial PORT --build "BUILD" --delay 4
+   ```
+   Each run resets the chip, sets the crossbar with no flip, arms the AD3
+   and starts the melody; it prints that buffer's readings (`run 1 of 4
+   ...: DIO 6 -> DIO 3: 40 40 50 ...`). Then one line a copy, `uo5 ->
+   uio2 (DIO 3, clean): N edges (... rising, ... falling), mean ... ns
+   (... clocks), ... to ... ns; ...`, and `as predicted: 2 cycles (40
+   ns), within one sample` (or `NOT as predicted`), `saved
+   captures/bench/midi_delay.json`. Tell me the two `uo5 ->` lines.
+
+If a line of step 2 is not as the model's, stop and tell me the lines:
+that is a harness or wiring fault (rule 7), not a result. A delay of 60
+ns at every edge is a result (the round trip takes more than a clock);
+readings spread over more than one sample are not as predicted: tell me.
+
+**Film:** yes (VIDEO.md shot 5). The screen recording on the terminal for
+step 2, from the command to its `board:` line: the `clean copy` and
+`flipped copy` lines are the shot. The phone over the Dock while the
+melody plays (the buzzer and the stick; the change is not heard).
+
+On the model: `tools/test_bench_faults.py`, the `test_midi_` tests (one
+note changes, by one key; no flip, no change; a flip one slot off is
+refused, though the decoders read the same changed note; the recording
+and the delay read from the model's pads, and a delay one cycle longer
+refused); `tools/test_bench_rehearsal.py` runs the commands above as
+written, on a made-up melody.
+
 ### 8.6 Run 5: the first five on the FPGA (heldout.md row 5)
 
 **Film:** optional; the terminal's `PASS` lines if anything.
@@ -1306,7 +1465,8 @@ by the AD3. Run them on core 0 with the catalogue's workspace (7.2);
    then `tdm_audio`, then `wiegand`. Each should end with `ID PASS: ...
    decoded by sigrok, as on the RTL`.
 2. **`flexray`:** 400 ns bits need the AD3's buffer. Once, in the
-   WaveForms GUI: open Logic with all sixteen DIO signals (as 7.2); set the
+   WaveForms GUI (already done if 8.5's MIDI version saved it: then go
+   on to the command): open Logic with all sixteen DIO signals (as 7.2); set the
    acquisition mode to Repeated, the rate to 100 MHz and the samples to
    32 Ki; set the trigger to a falling edge on DIO 6 (FlexRay TxD, uo5),
    with the trigger position set so that 5 us of the buffer come before
@@ -1439,6 +1599,8 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | 8.5 fault `lin` (predicted caught) | | | | |
 | 8.5 fault `midi` (predicted silent) | | | | |
 | 8.5 LED version (predicted: LED 2 red on every flipped frame, the rest dim blue) | | | | |
+| 8.5 MIDI version (predicted: the first Note-On's key one higher or lower on uio0, nothing else changed) | | | | |
+| 8.5 MIDI version, the delay uo5 to uio2 and uio0 (predicted: 2 clocks, 40 ns, every edge within one 10 ns sample) | | | | |
 | 8.6 ir_rc6 | | | | |
 | 8.6 tdm_audio | | | | |
 | 8.6 wiegand | | | | |
