@@ -27,8 +27,10 @@ Races:     30 pairs, 56 pair-tiles, every offset -32..+32: 3,640 runs, 28.9 M cy
            (54 of 56 pair-tiles change outcome in the window: the zero means something)
 Timing:    --check-timing fuzz, 3,000 programs: 0 BUG in its rules; T1, T2 outside them, fixed at the
            freeze (BUGS 162, 163); 1,800 fresh programs on the fixed checker: 0 BUG
-NUMBERS:   re-counted on rtl-freeze (2026-12-23): 8 of the README's 9 [re-count] marks have values;
-           mutation waits on the campaign; D10: HDCP pass on master, removed on fw (licence)
+NUMBERS:   re-counted on rtl-freeze (2026-12-23), section "Re-count on the frozen tree": the README has
+           8 [re-count] marks (its 9th match is the legend line): 7 have values, mutation waits on
+           the campaign; D10: HDCP pass on master, removed on fw (licence); D-104 2's "35 of 102"
+           is 35 of 106 in run 51012864700, and the frozen tree has 111 tests
 Gate:      PASS on the frozen tree: test/qa/run_all.sh --full on qa b09b924 (= rtl-freeze ff7279b plus
            QA's files), 2026-12-23 04:42-04:57 UTC: 13 cocotb modules, 45 tests, 0 unexpected failures;
            6 reproducers agree; 10 formal covers as expected; timing pytest 4 passed; smoke shard

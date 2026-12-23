@@ -373,7 +373,8 @@ figures from run 51012864700. That run was on h3 384d9a0, whose `src/`,
 `info.yaml` and `macro/` equal ff7279b's (the 384d9a0..ff7279b diff is
 `tools/keytiming.py`, `test/Makefile`, tests and docs).
 
-**The README's nine `[re-count]` marks** (branch `readme` at fde73b6):
+**The README's `[re-count]` marks** (branch `readme` at fde73b6: eight marks; the ninth
+occurrence of the string is the legend at README:13):
 
 | README mark | Rows | Value on rtl-freeze | Reproducer | Status |
 |---|---|---|---|---|
@@ -384,7 +385,7 @@ figures from run 51012864700. That run was on h3 384d9a0, whose `src/`,
 | Verification: "lockstep from reset on all three tiles (**[re-count]** tests)" | V8 | **111 cocotb tests in 21 modules** (default build: 107 passed, 4 skipped; at NCORES=3: 109 passed, 2 skipped; the hybrid NCORES=3 MEM512=1 build: 110 passed, 1 skipped; 0 failed in each) | `COCOTB_TEST_MODULES` in `test/Makefile:110`; `check` 51201942231 and `test` 51201942239 on ff7279b | confirmed |
 | Verification: "Mutation testing ... (**[re-count]** on the frozen RTL)" | V23 | **Not yet counted:** the full campaign on rtl-freeze (3,111 mutants in runs 51237659057, 51237673114, 51237686716, 51237699989) is running | `tools/mutate.py report --expected` on the four runs | needs run (the hardware session's campaign) |
 | "A separate QA session fuzzed the RTL against the model for **[re-count]** cycles" | Q1 (new) | On the frozen `src/` tree: **7.75 billion** compared cycles (7,667.9 M at RTL; 86.8 M on the gate-level netlist of run 51012864700), 0 divergences. Over every candidate since 2026-12-21: 13.07 billion. Both still grow while the farm runs; the write-up should state a date | `python3 tools/qa/fuzz_tally.py` (its "final candidate" line and total; `test/qa/fuzz/ledger.json`) | confirmed (as of 2026-12-23 04:30 UTC) |
-| Limitations: "**[re-count]** of the cocotb tests" at gate level | V17 | **35 of 106** passed at gate level (the 71 others read RTL internals and skip), in run 51012864700. The frozen tree has 111 tests: the 5 added since 384d9a0 are not in that run | job `gl_test` 157607108023 | confirmed for the run; say "35 of the 106 tests the evidence run had" or re-run gl_test on ff7279b |
+| Limitations: "**[re-count]** of the cocotb tests" at gate level | V17 | **35 of 106** passed at gate level (the 71 others read RTL internals and skip), in run 51012864700. The frozen tree has 111 tests: the 5 added since 384d9a0 are not in that run | job `gl_test` 157607108023 | confirmed for the run; say "35 of the 106 tests the evidence run had" or re-run gl_test on ff7279b. D-104 2 ("Today 35 of 102 cocotb tests run on the netlist") takes 102 from s3b's count: the evidence run had 106, the frozen tree has 111 |
 
 **The other counts that moved since s3b**, on ff7279b: `pytest tools/` in
 `check` 51201942231: **2,095 passed, 939 skipped, 13 xfailed** (3,047; V3

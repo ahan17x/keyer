@@ -376,3 +376,9 @@ before it dispatches the next run (`qa_fuzz.yaml`). For 9, one script
   formal covers as expected; timing 4 passed; smoke shard 200 runs, 24,983,380 compared cycles, 0
   divergences; race sweep 3,640 runs, 28,935,616 cycles, 0 divergences. This is the QA condition
   of D-101 3; it runs again in the new repo (Q-008 item 9).
+- 2026-12-23 09:55 UTC: farm run 51290386285 on cand_ref=rtl-freeze (gate level on 51012864700)
+  started 08:48 when no other branch's job was waiting. HANDOFF (34cc3d9) asks QA for the README
+  re-count: already in NUMBERS (b09b924). Corrected the mark count (8 marks; the legend line is the
+  ninth match: 7 valued, mutation pending) and noted D-104 2's "35 of 102" (106 in the evidence
+  run, 111 on the frozen tree). Mutation campaign: 2 of 4 runs finished (51237673114,
+  51237699989); V23 waits for the other two and the hardware session's review.
