@@ -1,24 +1,22 @@
 # Keyer: the timing theorem and its proofs
 
-Branch `proof`, cut from tag `keyer-s5` (ff7279b, the frozen chip). Nothing
-under `src/`, `info.yaml` or `macro/` is changed on this branch: the proofs
-read the frozen RTL from the tag.
+The proofs read the frozen RTL, tag `keyer-s5` (the chip; nothing under
+`src/`, `info.yaml` or `macro/` was changed to prove it), and run in CI on
+every push that touches `src/` or `formal/` (workflow `timing_proof`).
+They were written by a separate session that changes neither the RTL nor
+the model. The figures below are from its own clean run; the rerun before
+the merge is under "Rerun, 2026-12-23".
 
-## Progress
+## How it was done
 
-Updated and pushed after every step. To resume, start at the first step that
-is not "done". Every step is done: the task stops here, and per-program
-proofs are not started.
-
-| Step | State | Where |
-|---|---|---|
-| 1. Branch `proof` from keyer-s5; read `formal/` and SEMANTICS; fix the method | done | "Defaults taken" below |
-| 2. Properties and runner: `formal/timing/` | done | `core_props.sv`, `tile_props.sv`, `pins_props.sv`, `sram_free.v`, `run.py` |
-| 3. Prove each part, both tile kinds | done: every part proved for every depth, none bounded | "The proofs" |
-| 4. Plant a bug per part, show the proof fails | done: 11 bugs, each on both tile kinds, every one caught | "Planted bugs" |
-| 5. Final timings from one clean run of every task; finish this file | done | "The proofs" |
-| 6. Per-program WAITD lateness: method, trial on three programs, estimate | done | last section; `formal/timing/prog.py`, `trial.sh` |
-| 7. Push; print theorem, results, estimate | done | |
+The work, in order: read `formal/` and SEMANTICS and fix the method; write
+the properties and the runner (`formal/timing/`: `core_props.sv`,
+`tile_props.sv`, `pins_props.sv`, `sram_free.v`, `run.py`); prove each
+part on both tile kinds, every part for every depth, none bounded; plant a
+bug per part and show the proof fails (11 bugs, each on both tile kinds,
+every one caught); one clean timed run of every task; then the
+per-program trial of the last section (`formal/timing/prog.py`,
+`trial.sh`).
 
 Defaults taken (the task was run hands-off; each is a choice made without
 asking):
@@ -44,13 +42,10 @@ asking):
    generates (copied from a `yowasp-sby -f core_pdr.sby` run), not by
    `yowasp-sby` itself: on this Mac today `yowasp-yosys` was killed by the
    system at start (return code 137).
-6. `WORKLOG.md` and `docs/HANDOFF.md` are not touched: they belong to the
-   hardware session's branch, and this branch is not meant to be merged
-   over them.
-7. For the last section the catalogue is `fw/` as it stands on branch `fw`
-   (origin/fw at c622f4d, 129 programs), read with `git show`; the tag's
-   own `fw/` is an older copy of it. The branch itself is not touched.
-8. "Late" for a `WAITD` is defined in the last section; the task did not
+6. For the last section the catalogue is `fw/` as it stood on c622f4d
+   (129 programs); the tag's own `fw/` is an older copy of it. The three
+   trial programs are the same in this repository's `fw/`.
+7. "Late" for a `WAITD` is defined in the last section; the task did not
    define it. It agrees with `tools/keytiming.py` on the two control
    programs.
 
@@ -209,6 +204,18 @@ a thread changes at the end of exactly that slot.
 - **Silicon.** Setup and hold (the layout's timing reports), clock and
   reset quality, metastability at the input synchronisers.
 
+## Rerun, 2026-12-23
+
+Before the merge onto the submission branch, on this Mac (Yosys 0.71
+native, `yosys-abc`, `yosys-smtbmc`, z3), from the merged tree:
+`python3 formal/timing/run.py`: 14 of 14 tasks PASS, every one "proved for
+every depth", 70 s; `run.py --bugs`: 24 runs, every one a counterexample in
+the frame of the table below ("planted bugs: every one is caught"), 98 s;
+`bash formal/timing/trial.sh`: the two controls on time (k = 8) and late
+(frame 19), `midi` proved at k = 12 (2.6 s), `tca6408a` at k = 24 (46.1 s),
+`microwire` at k = 18 (44.9 s). Every verdict, depth and frame is the
+one recorded below.
+
 ## The proofs
 
 One command runs everything: `python3 formal/timing/run.py` (needs `yosys`,
@@ -282,7 +289,8 @@ check finds the same one in 0.9 s.
 
 ## Proving each program in `fw/` never reaches a `WAITD` late
 
-Not started, as instructed; this is the assessment and a trial.
+Not done for the catalogue: this is the assessment and a trial on three
+programs, to show the method. It claims nothing about the other programs.
 
 **What "late" means.** A `WAITD k` is late if, at the first slot in which
 its thread executes it, the deadline had already been reached at the
@@ -309,7 +317,7 @@ set long before: the timer period, a register that holds it, a return
 address. Those have to be handed to the solver as invariants, which it
 proves with the property (it does not assume them).
 
-**Trial** (`bash formal/timing/trial.sh`; programs from branch `fw` at
+**Trial** (`bash formal/timing/trial.sh`; programs from `fw/`, as at
 c622f4d; abc on one core of the shared Mac, 300 s limit per attempt):
 
 | Program | Words | `WAITD`s | Plain k-induction (period only) | With invariants | PDR | Bounded check |
@@ -335,7 +343,7 @@ is worse than it looks: 83 cycles is less than one tick of `midi`'s
 `tca6408a` alone took 45 s), so the method wants the longest path between
 two deadline instructions to stay under about 16 slots.
 
-**Estimate.** The catalogue on branch `fw` has 129 programs. Classified by
+**Estimate.** The catalogue at c622f4d has 129 programs. Classified by
 the static checker's verdicts (`keyerasm.py --check-timing` on each; no
 solver run):
 

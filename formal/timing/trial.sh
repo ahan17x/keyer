@@ -1,13 +1,14 @@
 #!/bin/bash
 # The per-program trial of docs/PROOFS.md (last section): two control
 # programs and three programs of the catalogue, "no WAITD is reached late"
-# on the frozen core. Programs are read from FWREF (default origin/fw).
+# on the frozen core. Programs are read from FWREF (default HEAD: fw/ of
+# this checkout; the trial was first run on c622f4d, the same three files).
 #   bash formal/timing/trial.sh            # k-induction only (about 2 min)
 #   ONLY=kind,pdr,bmc TMO=300 bash formal/timing/trial.sh    # all three engines
 #   PLAIN=1 bash formal/timing/trial.sh    # without the hand-written invariants
 set -e
 cd "$(dirname "$0")/../.."
-FWREF=${FWREF:-origin/fw}
+FWREF=${FWREF:-HEAD}
 ONLY=${ONLY:-kind}
 T=$(mktemp -d)
 for p in midi tca6408a microwire; do git show "$FWREF:fw/$p.s" > "$T/$p.s"; done
