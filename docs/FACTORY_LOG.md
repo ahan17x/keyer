@@ -1134,6 +1134,35 @@ current. Item 3 was done on 2026-12-22 and 23 before this message
   workflow (latency, gl-catalogue, gl-sdf) whose files the batch changed.
   The template's workflows are not ours to edit (CLAUDE.md).
 
+### FB-036 2026-12-23 GL_SDF.md 4: the pre-registered negative control cannot fail
+
+- **Symptom:** the control (slow corner, 10 ns clock) passed: ir_rc5,
+  14,622 cycles compared, readback right, where section 4 requires a
+  failure.
+- **Root cause (orchestrator's, in the pre-registration):** the 10 ns
+  was chosen below the slow corner's critical path as STA reports it,
+  14.588 ns. Every one of the 1000 paths in the run's slow `max.rpt`
+  starts at `tile0.u_tile.u_imem.u_sram`, whose 6.3 ns clock-to-data
+  delay is in the SDF but not in the simulation (the SRAM model is
+  behavioural, and its SDF entries are dropped, section 4). Without it
+  those paths are about 9.1 ns, under 10 ns.
+- **Found by:** the SDF harness agent, running the control before any
+  drawn case.
+- **Fix:** not made. Sections 1 to 7 are frozen; the choice is Ahan's.
+  The workflow refuses to run a drawn case until the control fails.
+  The delays-present check passed at all three corners.
+
+### FB-037 2026-12-23 test/Makefile: with GNU make 3.81, cocotb builds with the system Python unless .venv/bin is on PATH
+
+- **Symptom:** `cd test && make` on this Mac used Python 3.9.
+- **Root cause:** `$(shell ...)` in make 3.81 does not see the PATH the
+  Makefile exports, so the venv the Makefile selects is not the one
+  cocotb's makefiles find.
+- **Found by:** the SDF harness agent.
+- **Cover:** none yet; run with `PATH=$PWD/../.venv/bin:$PATH`. Not fixed
+  here: test/Makefile's template part is shared with the hardware
+  session.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
