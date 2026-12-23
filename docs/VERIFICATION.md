@@ -667,18 +667,28 @@ a test may never have taken.
 How it bounds a path: register constants and the Z and C flags are tracked
 where they are known, so a `DJNZ` on a constant runs exactly that many
 times and a branch on a known flag goes one way; `CALL`/`RET` follow the
-link register; `JMPR` goes to the labels the program loads into that
-register; `DELAY n` costs 1 + n slots. A loop it cannot bound needs
+link register; `DELAY n` costs 1 + n slots. A loop it cannot bound needs
 `; bound N` on the branch that closes it. A blocking instruction between
 the anchor and the `WAITD` is counted as one slot and named in the report
 (the time then depends on an outside event); it is a fault until the
 `WAITD` line says why it is intended (`; timing: reason`).
 
+Entries: word 0 and every label no instruction refers to, fallen into or
+not (the host can start a thread at any of them), each analysed on its own
+with every register, LR and the timer period unknown (BUGS 163). A
+`JMPR` on a register that is not a known constant goes to every value a
+second analysis proves the register can hold there (a jump table:
+every entry, not only the label loaded; BUGS 162); where it cannot bound
+them to instructions of the program, from some entry, the `JMPR` is a
+fault of its own until its line carries `; timing: reason`. The rules are
+in tools/keytiming.py's docstring.
+
 Statuses: `ok`; `LATE` (more slots than the distance); `MARGIN` (after a
 `SETD`, on time or not depending on the tick phase); `UNBOUNDED`; `WAITS`;
 `period?` (the period is not a visible constant: the report gives the
-smallest period for which the path is on time). Exit status 1 on `LATE`,
-`UNBOUNDED` or an unwaived `WAITS`.
+smallest period for which the path is on time); `JMPR` (a computed jump
+whose targets are not bounded). Exit status 1 on `LATE`, `UNBOUNDED`,
+`LIMIT`, or an unwaived `WAITS` or `JMPR`.
 
 Result on the twelve programs (default parameters), 2026-10-05: 38 `WAITD`
 sites, none late, none unbounded, no annotation needed for a loop. Three

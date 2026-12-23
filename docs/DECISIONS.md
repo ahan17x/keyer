@@ -2901,3 +2901,104 @@ differ only when a thread stops at the end of e + 3 of the high byte.
    arrived.
 
 Rejected (by Ahan): H3 as a spec statement (D-097 2's default).
+
+## D-101 2026-12-22 Ahan: the watcher, 3a dropped, an early freeze on H3, keytiming T1 and T2, the README, the repo move approved
+
+1. **The silent watcher.** The background watcher on eight runs never
+   fired in over 10 hours. The eight runs are read directly with
+   `gh run view`, the results go in HANDOFF, and the cause goes in BUGS
+   (row 160: zsh passed the eight ids to `gh` as one argument, `gh`
+   answered 404, and `2>/dev/null` hid it). That pattern is not reused.
+   Results as read at 19:42 UTC:
+   - integ check 51012040872: success;
+   - 3a gds 51012175389: success;
+   - 3a check 51012175450: failure;
+   - master check 51011337720 and gds 51011337558: success;
+   - h3 gds 51012864700 and check 51012864666: success;
+   - h3 mutation 51012965098: cancelled. Shards 1, 6 and 15 stopped at
+     300 minutes, leaving 20 mutants without a result, and 63 of 1,300
+     survived (7 in keyer_core.v, 56 in keyer_s0_core.v).
+2. **3a (the CRC unit) is dropped.** Its check 51012175450 failed at
+   `scripts/check_all.sh`, step "Verilator lint": `-Wall` reports
+   UNOPTFLAT (circular combinational logic) on `keyer_crc.v:37` `chain`,
+   in the default and the hybrid build. No retry and no further runs on
+   s3a. D-100 4d's alternative (merge by 12-25) does not happen, and no
+   tag is used for it.
+3. **Early freeze.**
+   - If integ's check 51012040872 is green, master fast-forwards to integ.
+   - The freeze is then the H3 commit as soon as its mutation run
+     (51012965098) has 0 survivors after review and QA's gate passes on
+     it. It does not wait for 12-27.
+   - Tag it, write the frozen commit in HANDOFF's status block so QA and
+     the firmware session test that tree, then run the full mutation
+     campaign.
+   - No new features. Die art is dropped unless an image is in the
+     project folder by the end of 12-23.
+4. **Before the repo move, tools and spec only (no `src/`):**
+   - Fix QA's T1 and T2 in `tools/keytiming.py`, with QA's reproducers as
+     tests:
+     - T1: follow every table entry a computed jump can reach, and fail
+       the program where the targets cannot be bounded;
+     - T2: every address a thread can start at is an entry with unknown
+       registers.
+   - Run the checker over every program in `fw/` and list any that now
+     fail, for the firmware session.
+   - S10: one sentence in SEMANTICS that a host may send PC byte 1 to a
+     256-word tile and the tile ignores it.
+5. **README**, on the frozen tree, for the new repo. Everything below the
+   first paragraph is rewritten for a judge's first screen:
+   - "Keyer in one minute": three cores, the crossbar with pass-through
+     and bit flips, capture and replay, the serializer and its fast SPI
+     mode, 10BASE-T receive, 60 MHz, utilisation;
+   - then how to try it, the results, and a Limitations section that
+     says plainly what has not been done.
+   - Every number comes from NUMBERS.md.
+   - Marked placeholders for the first paragraph and for the account of
+     how the project was made, including AI use: Ahan writes both.
+6. **Repo move approved.** The milestone list and the defaults for Q1 to
+   Q9 are approved, with these changes and conditions:
+   - Row 46 is dropped (no keyer-s5 for 3a), and the H3 fix is keyer-s5.
+   - Near the top, the new README says "This repository is a cleaned-up
+     release of a private development repository."
+   - Commit dates, authors and messages are exactly what MILESTONES.md
+     says.
+   - Nothing in the new repo claims evidence that only the old repo can
+     show.
+   - Claude does not create the new repo, rename the old one or change
+     visibility. It stops when the four gates pass and gives Ahan the
+     steps.
+   - The move happens only on a day Ahan is home: through 12-29, or 01-01
+     to 01-03.
+
+Rejected (by Ahan): retrying 3a; waiting for 12-27 to freeze once H3
+has passed.
+
+## D-102 2026-12-22 Ahan: Published docs describe Keyer on its own terms; credits for reused work stay
+
+## D-103 2026-12-22 Claude, under D-101 4 and D-071: what keytiming's T1 and T2 rules mean exactly
+
+- **Thread entries (T2, BUGS 163):** word 0 and every label no
+  instruction refers to, fallen into or not. Each is analysed on its own
+  from an unknown state (registers, flags, LR, timer period), and an
+  anchor's verdict is the worst over the entries that reach it. One merged
+  state was rejected: it loses the period word 0 sets, so a late `WAITD`
+  would read `period?` instead of a fault.
+- **Computed jumps (T1, BUGS 162):** a second analysis proves the values a
+  `JMPR` register can hold from every entry (`ANDI` masks, `CMPI` and a
+  branch, an `RDLR`-saved LR returning to its own callers). The jump is
+  bounded when that set has at most 256 values and each one is an
+  instruction of the program. Otherwise it is a fault, which a `; timing:`
+  reason on the `JMPR` line waives. QA's "up to the next label" bound was
+  rejected because it misses QA's own reproducer, where the late path
+  starts two words past a label.
+- **State cap:** after 256 states at one address, registers seen with more
+  than 16 values there become unknown, and loop counters stay known.
+  `usb_power_delivery.s` passed the 400,000-state limit without it.
+- **Firmware:** three programs now fail with a `JMPR` fault and go to the
+  firmware session: `i2c_slave.s:194`, `usb_hid_keyboard.s:372`, and
+  `usb_ls_device.s:217` and `:320`. They are marked xfail in
+  `tools/test_keytiming.py` `PENDING`; each row goes when its file gets a
+  `; timing:` reason or a fix. QA had found no verdict change with its
+  scratch patches; with these rules there are ten changed runs over 379.
+
+Rejected: QA's next-label bound (above).

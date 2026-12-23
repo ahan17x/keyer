@@ -115,12 +115,19 @@ class BoardProcess:
 
     def exec(self, src):
         """Run Python source on the board side; returns (status, output)."""
-        self.p.stdin.write((repr(src) + "\n").encode())
-        self.p.stdin.flush()
         timer = threading.Timer(self.timeout, self.p.kill)
         timer.start()
         try:
+            self.p.stdin.write((repr(src) + "\n").encode())
+            self.p.stdin.flush()
             status = self.chip.serve(self.up, self.down)
+        except OSError as e:            # BrokenPipeError: the board side is gone
+            try:
+                rc = self.p.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                rc = None
+            raise RuntimeError("the MicroPython side ended (exit status %s, %s) while running %r; its output:\n%s"
+                               % (rc, e, src[:200], self._drain())) from e
         finally:
             timer.cancel()
         out = []

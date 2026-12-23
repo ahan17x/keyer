@@ -6,7 +6,7 @@
                                    [--baseline-timeout SECONDS]
     python3 tools/mutate.py run    [FILE ...] [-j N] [--out F.jsonl] [--resume] [--sample N --seed S]
                                    [--shard I/N] [--only ID,...] [--timeout SECONDS] [--baseline BASE.json]
-    python3 tools/mutate.py report [F.jsonl ...] [--md FILE] [--expected [--files FILE ...] [--sample N --seed S]]
+    python3 tools/mutate.py report [F.jsonl ...] [--md FILE] [--expected [--files FILE ...] [--sample N --seed S | --only ID,...]]
     python3 tools/mutate.py prove-equivalents [F.jsonl ...] [-j N] [--only ID,...] [--timeout SECONDS] [--engine E,...]
                                    [--out F.jsonl] [--update]
 
@@ -38,8 +38,9 @@ Status:
   survived    no check failed and it is not known to be equivalent.
 `report` merges result files, prints the score (killed / (killed + survived)),
 the survivors and the errors, and exits non-zero while any of either remain;
-with --expected and the selection `run` was given, it also names every
-mutant of the selection that has no result, and exits non-zero if any.
+with --expected and the selection `run` was given (--files with --sample
+or --only), it also names every mutant of the selection that has no
+result, and exits non-zero if any. --only selects before --shard slices.
 `prove-equivalents` takes the mutants that only tools/mutate_equivalents.md
 vouches for (status survived in the result files, id in the table) and tries
 the reset-sequence miter on each (reset_miter below): a proof that the
@@ -1131,11 +1132,15 @@ def read_jsonl(paths):
 
 
 def select(args):
+    """The mutants of the files (default DEFAULT_FILES): those named by
+    --only, else a --sample, else all; then --shard's slice of them. --only
+    is sharded like any selection (BUGS 164: it used to return the whole
+    list to every shard, so a sharded --only run ran each mutant 16 times)."""
     mutants = all_mutants(args.files or DEFAULT_FILES)
     if args.only:
         want = set(args.only.split(","))
-        return [m for m in mutants if m["id"] in want]
-    if args.sample:
+        mutants = [m for m in mutants if m["id"] in want]
+    elif args.sample:
         mutants = sorted(random.Random(args.seed).sample(mutants, min(args.sample, len(mutants))),
                          key=lambda m: (m["file"], m["line"], m["col"]))
     if args.shard:
@@ -1263,8 +1268,9 @@ def cmd_report(args):
     missing = []
     if args.expected:
         # the selection the shards were given: a mutant with no row was never
-        # finished (a shard stopped by the job's time limit, BUGS 157)
-        args.only = args.shard = None
+        # finished (a shard stopped by the job's time limit, BUGS 157); with
+        # --only, the ids named and no others (BUGS 164)
+        args.shard = None
         have = {r["id"] for r in rows}
         missing = [m for m in select(args) if m["id"] not in have]
         out += ["", "%d of the selection's mutants have no result%s" % (len(missing), ":" if missing else ".")]
@@ -1385,6 +1391,7 @@ def main(argv=None):
     p.add_argument("--expected", action="store_true",
                    help="name the mutants of the selection (--files, --sample, --seed) that have no result")
     p.add_argument("--files", nargs="*", default=[], help="with --expected: the files given to `run` (default: all)")
+    p.add_argument("--only", help="with --expected: the ids given to `run` (comma-separated; --sample is then ignored)")
     p.add_argument("--sample", type=int, help="with --expected: the sample given to `run`")
     p.add_argument("--seed", type=int, default=1, help="with --expected: the seed given to `run` (default 1)")
     p = sub.add_parser("prove-equivalents")

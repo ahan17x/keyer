@@ -289,6 +289,31 @@ CANNOT = {("eth_10bt_tx.s", 50_000_000): "10BASE-T needs a 50 ns half-bit: 2.5 c
           ("eth_10bt_echo.s", 50_000_000): "10BASE-T receive is written for T = 3 at 60 MHz (SEMANTICS 15.9 b)"}
 
 
+# Programs that fail since BUGS 162 and 163 (computed jumps whose targets
+# the check cannot bound; every unreferenced label an entry), until the
+# firmware session changes them: the JMPR lines expected to fail, and
+# nothing else. A program that changes fails here: update or remove its row.
+PENDING = {
+    # the table at TABLE (128..255) is loaded by the host, outside the program;
+    # and from the entry got_addr, r1 is not known
+    "i2c_slave.s": ["line 194 (jmpr r3)"],
+    # the descriptor pointer r5 grows by 8 bytes per packet
+    "usb_hid_keyboard.s": ["line 372 (jmpr r5)"],
+    # r6 (the IN handler) is not known from the entries in_tok and setup;
+    # the descriptor pointer r5 grows by 16 per packet
+    "usb_ls_device.s": ["line 217 (jmpr r6)", "line 320 (jmpr r5)"],
+}
+
+
+def _pending(name, rc, out):
+    """For a PENDING program: exactly its JMPR faults, then xfail."""
+    faults = sorted(ln.split(":")[0].replace("JMPR", "", 1).strip()
+                    for ln in out.splitlines() if ln.startswith("  JMPR  "))
+    assert rc == 1 and faults == PENDING[name], out
+    assert "LATE  " not in out and "UNBOUNDED" not in out and "LIMIT" not in out, out
+    pytest.xfail("BUGS 162/163: JMPR targets not bounded, %s (the firmware session)" % ", ".join(faults))
+
+
 @pytest.mark.parametrize("clk", [None, 50_000_000, 60_000_000])
 @pytest.mark.parametrize("path", sorted(glob.glob(os.path.join(FW, "*.s"))))
 def test_firmware_has_no_timing_fault(path, clk, capsys):
@@ -298,7 +323,10 @@ def test_firmware_has_no_timing_fault(path, clk, capsys):
     if reason:
         assert keyerasm.main(argv) == 1
         pytest.skip(reason)
-    assert keyerasm.main(argv) == 0, capsys.readouterr().out
+    rc = keyerasm.main(argv)
+    if os.path.basename(path) in PENDING:
+        _pending(os.path.basename(path), rc, capsys.readouterr().out)
+    assert rc == 0, capsys.readouterr().out
     out = capsys.readouterr().out
     assert "LATE" not in out and "UNBOUNDED" not in out and "LIMIT" not in out
 
@@ -326,7 +354,10 @@ def test_firmware_has_no_timing_fault_at_its_smallest_divider(name, symbols, lat
     argv = [os.path.join(FW, name), "--check-timing"]
     for k, v in symbols.items():
         argv += ["-D", "%s=%d" % (k, v)]
-    assert keyerasm.main(argv) == 0, capsys.readouterr().out
+    rc = keyerasm.main(argv)
+    if name in PENDING:
+        _pending(name, rc, capsys.readouterr().out)
+    assert rc == 0, capsys.readouterr().out
     out = capsys.readouterr().out
     assert "UNBOUNDED" not in out and "LIMIT" not in out
     assert ("LATE (waived)" in out) == late and "LATE  " not in out.replace("LATE (waived)", ""), out
