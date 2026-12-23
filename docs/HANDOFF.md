@@ -9,9 +9,8 @@ what to do next.
 ```
 Freeze:   FROZEN 2026-12-23: keyer-s5 = rtl-freeze = ff7279b (src 11695fed
           = gds 51012864700's). No hardware changes (D-104, D-108)
-master:   bc21cf6 (frontpage merged 8770408). On 8770408 green: test,
-          poison, protocols, sigrok, docs, faults, dayone, latency,
-          playground, rx_tolerance (first run); check running
+master:   frontpage (8770408) and proof (D-109) merged; all 11 runs of
+          8770408 green, rx_tolerance's first run included
 Campaign: 3,111 default + s0 core: 2,997 killed, 59 proved equivalent,
           52 on a reason, 3 invalid, 0 survived (rerun 51324891520 and
           ser-dfd965b3 proved locally, 2,624 s). tile/front/xbar (367,
@@ -20,6 +19,8 @@ D-104:    (1) lec 51331690151 PASS (2) gl_full 51370192306: 109/109 pass,
           2 not run, SDF 13 of 13 at each corner (3) on master: all
           filled but mutation (4) dry run on bc21cf6: gates a, d, b
           (history) PASS; repomove 7c43ad7, local
+D-109:    timing theorem on master (formal/timing, PROOFS.md): 14/14
+          proved, 11 bugs caught (24 runs); workflow timing_proof
 D-108:    done on master: findings fixed or listed below; receive
           tolerance test (FACTS U25, U26; 802.3 unfetchable, E1/E15
           unverified; 10BASE-T jitter limit in README Limitations)
@@ -40,7 +41,9 @@ one id at a time; watchers list ids literally and keep stderr (BUGS 160).
    (README twice, EVIDENCE, SUBMISSION) and VERIFICATION layer 8 and
    section 8 (52 equivalents rest on a reason, not a proof: say so), and
    add the rerun and this run to evidence_runs.tsv on repomove.
-2. Read master's check on 8770408 (and every run the fill starts).
+2. Read the runs of the D-109 push (timing_proof's first run on GitHub:
+   if the OSS CAD Suite step or a tool version fails it, fix the workflow,
+   not the proofs) and of the mutation fill.
 3. **Repo move** (D-101 6, branch `repomove`, local, 7c43ad7): the dry
    run passed on bc21cf6 (runbook "Dry run, 2026-12-23 (second)"); run it
    once more on the commit with the mutation fill, then stop and give Ahan
