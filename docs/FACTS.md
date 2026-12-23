@@ -105,8 +105,9 @@ the commit that added this file.
 
 **Not reachable.** IEEE Std 802.3 (any revision): IEEE Xplore returns an
 empty response without a signed-in account, and the IEEE GET programme
-needs one. IEEE Std 1149.1 (JTAG): paid. The IBM PS/2 hardware interface
-technical reference: no primary copy found. The SMBus specification:
+needs one. Tried again 2026-12-23 (E1): the old `getieee802` addresses
+answer HTTP 403, the Xplore GET listing HTTP 418. IEEE Std 1149.1 (JTAG):
+paid. The IBM PS/2 hardware interface technical reference: no primary copy found. The SMBus specification:
 `smbus.org` did not answer. Every row that rests on one of these is
 `unverified` below and in the file that uses it.
 
@@ -114,7 +115,7 @@ technical reference: no primary copy found. The SMBus specification:
 
 | # | Fact | Used at | Source | Source wording | Status |
 |---|---|---|---|---|---|
-| U1 | Bit rate 1.5 Mbit/s, a low-speed function's tolerance is 1.5% | `tools/protomodels_usb_host.py:91-92` (`BIT_RATE`, `RATE_TOL`), `fw/usb_ls_device.s:114` (`BITT` = 48 MHz / 1.5 Mbit/s) | S1 7.1.11; Table 7-10 `TLDRATE` 1.4775 to 1.5225 Mb/s | "(TLDRATE) is 1.50 Mb/s ±1.5% (15,000 ppm)" | verified |
+| U1 | Bit rate 1.5 Mbit/s, a low-speed function's tolerance is 1.5% | `docs/RX_TOLERANCE.md` (the requirement the receivers' offset figures are set against), `tools/protomodels_usb_host.py:91-92` (`BIT_RATE`, `RATE_TOL`), `fw/usb_ls_device.s:114` (`BITT` = 48 MHz / 1.5 Mbit/s) | S1 7.1.11; Table 7-10 `TLDRATE` 1.4775 to 1.5225 Mb/s | "(TLDRATE) is 1.50 Mb/s ±1.5% (15,000 ppm)" | verified; S1 fetched again 2026-12-23 (same zip and pdf sha256) and the row re-read in 7.1.11 and Table 7-10 |
 | U2 | SYNC is KJKJKJKK: eight symbols | `docs/SEMANTICS.md:843`, `:887` (receiver starts on the eight decoded bits `0x80`), `docs/SERIALIZER.md:63`, `tools/protomodels_usb_host.py:19`, `tools/test_protomodels.py:137` | S1 7.1.10 | "3 KJ pairs followed by 2 K's for a total of eight symbols" | verified |
 | U3 | **A hub may not shorten a low-/full-speed SYNC.** The allowance to drop SYNC bits is for high speed only; at low/full speed a hub may change the width of the first bit by under 5 ns and must keep the first edge | `docs/SEMANTICS.md:887` (all eight bits required), HANDOFF task 3 of session 7 | S1 7.1.10 (the sentence follows "The SYNC pattern used for high-speed transmission … 32 symbols"); 7.1.7.4.1; 11.7.2.2; 8.2 | 7.1.10: "Hubs are allowed to drop up to 4 bits from the start" (high speed). 7.1.7.4.1: "first bit of SOP … to less than ± 5 ns". 11.7.2.2: "the initial edge of the SYNC field is preserved" | verified. **No change**: the receiver's rule is not a spec bug. 8.2's "Received SYNC fields may be shorter as described in Chapter 7" points at the high-speed text; Chapter 7 describes no shortening at low or full speed |
 | U4 | NRZI: a 0 is a transition, a 1 is none; bits least significant first | `docs/SEMANTICS.md:835-838` (`emit`), `tools/protomodels_usb_host.py:18` | S1 7.1.8 | "no change in level and a "0" is represented by a change in level" | verified |
@@ -138,6 +139,8 @@ technical reference: no primary copy found. The SMBus specification:
 | U22 | VID 0x1209, PID 0x0001 is pid.codes' test PID | `fw/usb_ls_device.s:10-11` | S7 | "This PID is reserved for use in private testing." | verified. S7 also says it must not be used on anything redistributed: the firmware header already says to change both |
 | U23 | SET_ADDRESS takes effect after the status stage | `fw/usb_ls_device.s:20-22` | S1 9.4.6 | "does not change its device address until after the Status stage" | verified |
 | U24 | Source jitter of a low-speed function: 95 ns to the next transition | `tools/protomodels_usb_host.py:254` (`jitter_ns` = 25) | S1 Table 7-10 (`TUDJ1` -95 to 95 ns; `TDDJ1` -25 to 25 ns is the downstream port's) | Table 7-10 rows `TUDJ1`, `TDDJ1` | verified. **Annotated**: the model's 25 ns is the downstream-port figure and is stricter than what a device is allowed; the firmware's edges are on the clock grid, so it passes either |
+| U25 | Hosts and hubs transmit at any speed within 0.05% (500 ppm); a low-speed-only function must receive from any compliant low-speed source | `docs/RX_TOLERANCE.md` (what a device's receiver must take) | S1 7.1.11 (fetched 2026-12-23) | "For hosts, hubs, and high-speed capable functions, the required data-rate accuracy when transmitting at any speed is ±0.05% (500 ppm)"; "Low-speed only functions must be able to receive data from any compliant low-speed source" | verified (2026-12-23) |
+| U26 | Low-speed receiver jitter, Table 7-10: a device's (upstream facing) port must receive with TDJR1 -75 to 75 ns to the next transition and TDJR2 -45 to 45 ns for paired transitions; a host's or hub's (downstream facing) port with TUJR1 -152 to 152 ns and TUJR2 -200 to 200 ns. Figure 7-51 measures them on the interval between transitions, against the receiver's own bit period. Table 7-5 builds them from the source's driver jitter, its frequency tolerance over the longest run between transitions, and the hubs ("Jitter Spec" 71.0 / 44.0 ns downstream, "Jitter Specification" 152.0 / 199.0 ns upstream) | `docs/RX_TOLERANCE.md`, `tools/test_rx_tolerance.py` (the `--alt` and `--pair` rows) | S1 Table 7-10 ("Upstream facing port differential Receiver Jitter", "Downstream facing port Differential Receiver Jitter", Note 8, Figure 7-51), Table 7-5, 7.1.15.1 (fetched 2026-12-23) | Table 7-10 rows `TDJR1` -75 75, `TDJR2` -45 45, `TUJR1` -152 152, `TUJR2` -200 200 ns; Figure 7-51: "N * TPERIOD + TxJR1", "N * TPERIOD + TxJR2", "TPERIOD is the data rate of the receiver" | verified (2026-12-23) |
 
 ## 2. 10BASE-T and Ethernet
 
@@ -146,7 +149,7 @@ IEEE 802.3 could not be fetched, so every row that cites a clause is
 
 | # | Fact | Used at | Source | Wording relied on | Status |
 |---|---|---|---|---|---|
-| E1 | 10 Mbit/s, tolerance 0.01% (100 ppm) | `tools/protomodels_eth_10bt.py:55-56` (`rate_ppm`), `fw/eth_10bt_tx.s:12-15` | IEEE 802.3 7.3.2 / 14.3.1.2 (not fetched) | S4 part 3: "A 10BASE-T network works at 10Mbps" (rate only) | unverified (the tolerance is from memory) |
+| E1 | 10 Mbit/s, tolerance 0.01% (100 ppm) | `docs/RX_TOLERANCE.md` (the requirement the Manchester receiver's offset figure is set against, marked unverified there), `tools/test_rx_tolerance.py` (jitter rows at +-200 ppm: this row plus as much again for the chip's clock), `tools/protomodels_eth_10bt.py:55-56` (`rate_ppm`), `fw/eth_10bt_tx.s:12-15` | IEEE 802.3 7.3.2 / 14.3.1.2 (not fetched; tried again 2026-12-23: `standards.ieee.org/getieee802/download/802.3-2008_section1.pdf` and the 2005 and 2012 addresses redirect to the GET programme page and answer HTTP 403 (Cloudflare block); the IEEE Xplore GET programme listing answers HTTP 418 to curl and to WebFetch; a web search found no fetched source that states the tolerance) | S4 part 3: "A 10BASE-T network works at 10Mbps" (rate only) | unverified (the tolerance is from memory) |
 | E2 | Manchester: the first half of the bit cell is the complement of the bit, the second half the bit | `docs/SEMANTICS.md:836-837` (`line(~b)` then `line(b)`), `:920-922` (a rising mid-bit edge is a 1), `tools/protomodels_eth_10bt.py:43-45` | IEEE 802.3 7.3.1.1 (not fetched) | S4 part 3: "A logical '1' is sent as a low bit followed by a high bit." | unverified (S4 agrees) |
 | E3 | Link test pulse every 16 ms, give or take 8 ms, counted from the last pulse or from the start of idle | `fw/eth_10bt_tx.s:17-24`, `:115-116`, `tools/protomodels_eth_10bt.py:30-36` (`lp_interval_ms`), `docs/info.md:132` | IEEE 802.3 14.2.1.1 (not fetched) | S5 test 14.1.1: "followed by a 16 ms [±] 8 ms period of silence and a link test pulse" (the sign is a glyph the text extraction lost) | unverified (S5, which cites 802.3-2008 14.2.1.1, agrees) |
 | E4 | Link pulse: nominally 100 ns, positive; a receiver accepts 0.6 to 2.0 bit times | `fw/eth_10bt_tx.s:19-20`, `tools/protomodels_eth_10bt.py:24-29` (`lp_width_ns` = 60 to 200) | IEEE 802.3 14.3.1.2.1 Figure 14-12, 14.3.1.3.2 (not fetched) | S5 test 14.2.4 uses "a pulse width of 0.6 BT" as its narrow case | unverified (the 2.0 bit-time upper limit is from memory) |
@@ -160,6 +163,7 @@ IEEE 802.3 could not be fetched, so every row that cites a clause is
 | E12 | EtherType 0x88B5 is a local experimental EtherType | `fw/eth_10bt_tx.s:30` | S6 | "88B5 IEEE 802.1 Working Group Local Experimental EtherType 1 as defined in IEEE Std 802." | verified |
 | E13 | A MAC address with bit 0x02 of its first byte set is locally administered | `fw/eth_10bt_tx.s:29` (source `02:4b:45:59:45:52`) | IEEE Std 802 (not fetched); S20 section 2.1 | S20 describes the "Local bit" of the first octet | unverified (S20 is secondary) |
 | E14 | Clock choice: a half-bit is 50 ns, so the core clock must be a multiple of 20 MHz: 20, 40 or 60 MHz (the firmware's link pulse rules out more) | `fw/eth_10bt_tx.s:16-26` (`.assert`), `docs/info.md:86-87`, `docs/SERIALIZER.md:183-188` | follows from E1 | 1 / (2 x 10 Mbit/s) = 50 ns; 50 MHz gives 2.5 cycles, 60 MHz 3 | computed (60 MHz added 2026-12-15, D-063) |
+| E15 | 10BASE-T receiver jitter: a station accepts packets with up to 13.5 ns of jitter; S5 reads that as zero crossings 73 to 127 ns apart for wide pulses and 23 to 77 ns for narrow ones, i.e. 27 ns either way on the interval between two crossings | `docs/RX_TOLERANCE.md` (marked unverified there, with both readings) | IEEE 802.3 14.3.1.3.1 (not fetched: the attempts of E1, 2026-12-23); S5 test 14.2.2 "RD Circuit Signal Acceptance", which cites 802.3-2008 14.3.1.3.1 (S5 fetched again 2026-12-23, same sha256) | S5: "accept packets with a maximum jitter allowance of 13.5 ns"; "wide pulses may have 73 ns to 127 ns between zero crossings and narrow pulses may have 23 ns to 77 ns" | unverified (S5 is secondary; S5 also says "This test is not currently performed") |
 
 ## 3. UART, SPI mode 0, I2C
 
@@ -459,3 +463,15 @@ report afterwards), C21 (several macros allowed), C22 (the 6-hour job
 limit and the custom GDS action), C23 (no 8x4 change that forces a
 re-harden), C24 (I/O estimates). C3 and C4 refreshed with the area and
 judging wording.
+
+## 2026-12-23: the receivers' tolerance (docs/RX_TOLERANCE.md)
+
+S1 fetched again (`usb_20_20250603.zip`, the same sha256 as S1's row, and
+the same `usb_20.pdf`) and read with pdftotext: U1 re-read; U25 (a host
+transmits within 500 ppm) and U26 (Table 7-10's low-speed receiver jitter
+rows, with Figure 7-51 and Table 7-5) are new and verified. S5 fetched again
+(same sha256): E15 (the 10BASE-T receiver's 13.5 ns) is new and
+unverified, from S5's test 14.2.2. IEEE 802.3 itself was tried again and
+is still not reachable (E1 names the addresses and the answers), so E1
+and E15 stay unverified, and `docs/RX_TOLERANCE.md` says so next to each
+figure that uses them.
