@@ -1,0 +1,20 @@
+unit N=8 M=8 D=0 bits, SHADOW=1: keyer_flip  cells 258  flops 43  area 4134.75 um^2  typ 1.305 ns  slow 2.043 ns
+unit N=16 M=8 D=0 bits, SHADOW=1: keyer_flip  cells 351  flops 59  area 5637.11 um^2  typ 1.872 ns  slow 2.894 ns
+unit N=16 M=16 D=0 bits, SHADOW=1: keyer_flip  cells 442  flops 75  area 7044.56 um^2  typ 1.328 ns  slow 2.084 ns
+unit N=16 M=16 D=8 bits, SHADOW=1: keyer_flip  cells 498  flops 83  area 7903.19 um^2  typ 1.391 ns  slow 2.181 ns
+unit N=16 M=16 D=16 bits, SHADOW=1: keyer_flip  cells 547  flops 91  area 8607.44 um^2  typ 1.338 ns  slow 2.095 ns
+unit N=8 M=8 D=0 bits, SHADOW=0: keyer_flip  cells 155  flops 27  area 2641.46 um^2  typ 1.267 ns  slow 2.002 ns
+unit N=16 M=8 D=0 bits, SHADOW=0: keyer_flip  cells 201  flops 35  area 3434.36 um^2  typ 1.298 ns  slow 2.049 ns
+unit N=16 M=16 D=0 bits, SHADOW=0: keyer_flip  cells 266  flops 43  area 4321.60 um^2  typ 1.106 ns  slow 1.744 ns
+front+xbar, frozen:            p3_fx_frozen  cells 1603  flops 268  area 26833.01 um^2  typ 1.866 ns  slow 2.833 ns
+front+xbar+flip N=8 M=8 D=0 SHADOW=1: p3_fx_flip  cells 1888  flops 311  area 31245.71 um^2  typ 3.008 ns  slow 4.649 ns
+front+xbar+flip N=16 M=16 D=0 SHADOW=1: p3_fx_flip  cells 2058  flops 343  area 34134.84 um^2  typ 2.886 ns  slow 4.431 ns
+front+xbar+flip N=16 M=16 D=16 SHADOW=1: p3_fx_flip  cells 2164  flops 359  area 35617.28 um^2  typ 3.014 ns  slow 4.633 ns
+front+xbar+flip N=8 M=8 D=0 SHADOW=0: p3_fx_flip  cells 1804  flops 295  area 29958.47 um^2  typ 2.346 ns  slow 3.608 ns
+front+xbar+flip N=16 M=16 D=0 SHADOW=0: p3_fx_flip  cells 1885  flops 311  area 31401.90 um^2  typ 2.125 ns  slow 3.258 ns
+cone -> pads, frozen:          p3_fx_frozen  typ 0.620 ns  slow 0.982 ns
+cone -> pads, with flip 16/16: p3_fx_flip  typ 0.600 ns  slow 0.940 ns
+fx_frozen slow: Start-point = pi163 (\u_front.byte_idx [0]).  End-point = po25 ($auto$rtlil.cc:3444:MuxGate$5924). levels 5
+fx_flip_2201 slow: Start-point = pi185 (\u_front.byte_idx [0]).  End-point = po278 ($auto$rtlil.cc:3444:MuxGate$6916). levels 10
+cone_pads_frozen slow: Start-point = pi12 (\pass.q [16]).  End-point = po15 (\uio_out [2]). levels 6
+cone_pads_flip slow: Start-point = pi165 (\u_xbar.u_flip.st.q [0]).  End-point = po21 (\uo_out [4]). levels 6

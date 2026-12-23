@@ -1,0 +1,30 @@
+merge base d0284f34cca4a96fd5dce6e4c08787d6eda936a1 (keyer-s4); keyer-s5 is 66 commits ahead of it, origin/s3a 17
+== git apply of s3a's src/ diff on keyer-s5:
+Checking patch src/keyer_core.v...
+Hunk #2 succeeded at 334 (offset 9 lines).
+Hunk #3 succeeded at 348 (offset 9 lines).
+Hunk #4 succeeded at 365 (offset 9 lines).
+Hunk #5 succeeded at 500 (offset 9 lines).
+Hunk #6 succeeded at 574 (offset 9 lines).
+Hunk #7 succeeded at 810 (offset 9 lines).
+Checking patch src/keyer_crc.v...
+Checking patch src/keyer_isa.vh...
+Checking patch src/keyer_tile.v...
+Applied patch src/keyer_core.v cleanly.
+Applied patch src/keyer_crc.v cleanly.
+Applied patch src/keyer_isa.vh cleanly.
+Applied patch src/keyer_tile.v cleanly.
+== src/ changes on the keyer-s5 side since the merge base:
+ src/keyer_core.v          | 17 +++++++++++++++--
+ src/keyer_s0_core.v       | 11 +++++++++--
+ src/tt_um_ahan17x_keyer.v | 12 +++++++-----
+ 3 files changed, 31 insertions(+), 9 deletions(-)
+== files a merge of origin/s3a into keyer-s5 conflicts in (git merge-tree):
+.gitignore
+docs/SEMANTICS.md
+docs/spec-questions.md
+formal/README.md
+formal/legacy_s0/equiv.sh
+formal/lineage/gen.py
+formal/lineage_s1.sh
+test/Makefile

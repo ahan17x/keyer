@@ -1,0 +1,11 @@
+s3a gds 51012175389 (job 157490962917), after STAPostPNR:
+  nom_fast_1p32V_m40C  │ 161.7529 │
+  nom_slow_1p08V_125C  │ 64.8407  │
+  nom_typ_1p20V_25C    │ 104.8220 │
+  last DPL utilisation: DPL-0009] Utilization: 76.7%
+frozen design, gds 51012864700:
+  │ nom_fast_1p32V_m40C  │ 171.0402 │
+  │ nom_slow_1p08V_125C  │ 68.5475  │
+  │ nom_typ_1p20V_25C    │ 110.4936 │
+  last DPL utilisation: DPL-0009] Utilization: 75.9%
+slack = 16.667 ns - 1000 / MHz

@@ -1,0 +1,49 @@
+Verilator 5.052 2026-09-05 rev vUNKNOWN-built20260905
+== s3a: default build
+exit=0
+== s3a: hybrid (NCORES=3 MEM512=1)
+exit=0
+== s3a: default build, -O0
+-Info: Command Line disabled gate optimization with -fno-gate.  This may cause ordering problems.
+%Warning-UNOPTFLAT: src/keyer_crc.v:42:25: Signal unoptimizable: Circular combinational logic: 'tt_um_ahan17x_keyer.tile0.u_tile.u_crc.g_step[0].r'
+                                         : ... note: In instance 'tt_um_ahan17x_keyer.tile0.u_tile.u_crc'
+   42 |             wire [31:0] r  = chain[32*i +: 32];
+      |                         ^
+                    ... For warning description see https://verilator.org/warn/UNOPTFLAT?v=5.052
+                    ... Use "/* verilator lint_off UNOPTFLAT */" and lint_on around source to disable this message.
+                    src/keyer_crc.v:42:25:      Example path: tt_um_ahan17x_keyer.tile0.u_tile.u_crc.g_step[0].r
+                    src/keyer_crc.v:43:28:      Example path: ASSIGNW
+                    src/keyer_crc.v:43:25:      Example path: tt_um_ahan17x_keyer.tile0.u_tile.u_crc.g_step[0].fb
+                    src/keyer_crc.v:44:42:      Example path: ASSIGNW
+                    src/keyer_crc.v:37:21:      Example path: tt_um_ahan17x_keyer.tile0.u_tile.u_crc.chain
+                    src/keyer_crc.v:42:28:      Example path: ASSIGNW
+                    src/keyer_crc.v:42:25:      Example path: tt_um_ahan17x_keyer.tile0.u_tile.u_crc.g_step[0].r
+%Error: Exiting due to 1 warning(s)
+exit=1
+== s3a: hybrid, -O0
+-Info: Command Line disabled gate optimization with -fno-gate.  This may cause ordering problems.
+%Warning-UNOPTFLAT: src/keyer_crc.v:42:25: Signal unoptimizable: Circular combinational logic: 'tt_um_ahan17x_keyer.tile0.u_tile.u_crc.g_step[0].r'
+                                         : ... note: In instance 'tt_um_ahan17x_keyer.tile0.u_tile.u_crc'
+   42 |             wire [31:0] r  = chain[32*i +: 32];
+      |                         ^
+                    ... For warning description see https://verilator.org/warn/UNOPTFLAT?v=5.052
+                    ... Use "/* verilator lint_off UNOPTFLAT */" and lint_on around source to disable this message.
+                    src/keyer_crc.v:42:25:      Example path: tt_um_ahan17x_keyer.tile0.u_tile.u_crc.g_step[0].r
+                    src/keyer_crc.v:43:28:      Example path: ASSIGNW
+                    src/keyer_crc.v:43:25:      Example path: tt_um_ahan17x_keyer.tile0.u_tile.u_crc.g_step[0].fb
+                    src/keyer_crc.v:44:42:      Example path: ASSIGNW
+                    src/keyer_crc.v:37:21:      Example path: tt_um_ahan17x_keyer.tile0.u_tile.u_crc.chain
+                    src/keyer_crc.v:42:28:      Example path: ASSIGNW
+                    src/keyer_crc.v:42:25:      Example path: tt_um_ahan17x_keyer.tile0.u_tile.u_crc.g_step[0].r
+%Error: Exiting due to 1 warning(s)
+exit=1
+== fix: default build
+exit=0
+== fix: hybrid (NCORES=3 MEM512=1)
+exit=0
+== fix: default build, -O0
+-Info: Command Line disabled gate optimization with -fno-gate.  This may cause ordering problems.
+exit=0
+== fix: hybrid, -O0
+-Info: Command Line disabled gate optimization with -fno-gate.  This may cause ordering problems.
+exit=0

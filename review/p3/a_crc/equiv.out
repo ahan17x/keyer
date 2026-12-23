@@ -1,0 +1,19 @@
+keyer_crc at origin/s3a vs review/p3/a_crc/rtl/keyer_crc.v: 2 state signals matched by name
+proven 64 of 64 (equivalence points: output and flop bits), 0 s, yosys exit 0
+EQUIVALENT
+rc=0
+--- negative control (steps 4 and 5 take each other's data bit)
+keyer_crc at origin/s3a vs /private/tmp/claude-501/s/409676611481/scratchpad/p3acd/keyer_crc_bad.v: 2 state signals matched by name
+proven 32 of 64 (equivalence points: output and flop bits), 0 s, yosys exit 1
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$186: \crc_r_gold [31] \crc_r_gate [31]
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$185: \crc_r_gold [30] \crc_r_gate [30]
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$184: \crc_r_gold [29] \crc_r_gate [29]
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$183: \crc_r_gold [28] \crc_r_gate [28]
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$182: \crc_r_gold [27] \crc_r_gate [27]
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$181: \crc_r_gold [26] \crc_r_gate [26]
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$180: \crc_r_gold [25] \crc_r_gate [25]
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$179: \crc_r_gold [24] \crc_r_gate [24]
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$178: \crc_r_gold [23] \crc_r_gate [23]
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$177: \crc_r_gold [22] \crc_r_gate [22]
+NOT EQUIVALENT
+rc=1

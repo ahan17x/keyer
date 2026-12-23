@@ -1,0 +1,6 @@
+tb_direct DSRC=8 DMASK=3fff: 60000 checks, 158832 direct-output checks, 0 mismatches: PASS
+review/p3/d_direct_pass/tb_direct.v:106: $finish called at 333370865 (1ps)
+tb_direct DSRC=16 DMASK=3fff: 60000 checks, 323280 direct-output checks, 0 mismatches: PASS
+review/p3/d_direct_pass/tb_direct.v:106: $finish called at 333370865 (1ps)
+tb_direct DSRC=8 DMASK=0300: 60000 checks, 24000 direct-output checks, 0 mismatches: PASS
+review/p3/d_direct_pass/tb_direct.v:106: $finish called at 333370865 (1ps)

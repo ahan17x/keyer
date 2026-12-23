@@ -1,0 +1,10 @@
+keyer_xbar keyer-s5 vs sketch, B4OFF=1: 2 state signals; proven 80 of 80; yosys exit 0
+EQUIVALENT
+rc=0
+keyer_xbar keyer-s5 vs sketch, B4OFF=0: 2 state signals; proven 66 of 80; yosys exit 1
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$939: \uio_out_gold [7] \uio_out_gate [7]
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$938: \uio_out_gold [6] \uio_out_gate [6]
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$937: \uio_out_gold [5] \uio_out_gate [5]
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$936: \uio_out_gold [4] \uio_out_gate [4]
+NOT EQUIVALENT
+rc=1

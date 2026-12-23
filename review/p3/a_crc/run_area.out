@@ -1,0 +1,23 @@
+unit, origin/s3a:   keyer_crc  cells 835  flops 64  area 10983.43 um^2  typ 5.101 ns  slow 7.852 ns
+unit, restructured: keyer_crc  cells 835  flops 64  area 10983.43 um^2  typ 5.101 ns  slow 7.852 ns
+tile, keyer-s5:     keyer_tile  cells 9847  flops 1621  area 162287.00 um^2  typ 5.662 ns  slow 8.797 ns
+tile, s5+3a+fix:    keyer_tile  cells 10667  flops 1685  area 173620.43 um^2  typ 6.908 ns  slow 10.717 ns
+tile, merge base:   keyer_tile  cells 9777  flops 1621  area 161712.97 um^2  typ 5.406 ns  slow 8.414 ns
+tile, origin/s3a:   keyer_tile  cells 10704  flops 1685  area 174055.01 um^2  typ 7.039 ns  slow 10.931 ns
+cone -> u_crc.crc_r.d (s5+3a+fix): keyer_tile  typ 6.191 ns  slow 9.542 ns
+cone -> u_core.regs*.d (keyer-s5): keyer_tile  typ 3.756 ns  slow 5.878 ns
+cone -> u_core.regs*.d (s5+3a+fix): keyer_tile  typ 3.951 ns  slow 6.177 ns
+tile_s5 typ: Start-point = pi141 (\u_core.ir [10]).  End-point = po21 ($auto$rtlil.cc:3444:MuxGate$41184). levels 25
+tile_s5 slow: Start-point = pi141 (\u_core.ir [10]).  End-point = po21 ($auto$rtlil.cc:3444:MuxGate$41184). levels 25
+tile_reb typ: Start-point = pi87 (\u_core.ir [9]).  End-point = po1588 ($auto$rtlil.cc:3444:MuxGate$38585). levels 23
+tile_reb slow: Start-point = pi87 (\u_core.ir [9]).  End-point = po1588 ($auto$rtlil.cc:3444:MuxGate$38585). levels 23
+cone_crc typ: Start-point = pi13 (\dbg_ir [10]).  End-point = po5 (\u_crc.crc_r.d [14]). levels 21
+cone_crc slow: Start-point = pi13 (\dbg_ir [10]).  End-point = po5 (\u_crc.crc_r.d [14]). levels 21
+cone_regs_s5 typ: Start-point = pi340 (\dbg_ir [6]).  End-point = po35 (\u_core.regs[0].d [15]). levels 25
+cone_regs_s5 slow: Start-point = pi340 (\dbg_ir [6]).  End-point = po35 (\u_core.regs[0].d [15]). levels 25
+cone_regs_reb typ: Start-point = pi340 (\dbg_ir [6]).  End-point = po64 (\u_core.regs[0].d [15]). levels 25
+cone_regs_reb slow: Start-point = pi340 (\dbg_ir [6]).  End-point = po64 (\u_core.regs[0].d [15]). levels 25
+unit, STEPS=8:      keyer_crc_steps  cells 835  flops 64  area 10983.43 um^2  typ 5.101 ns  slow 7.852 ns
+unit, STEPS=4:      keyer_crc_steps  cells 572  flops 64  area 8158.41 um^2  typ 2.957 ns  slow 4.558 ns
+unit, STEPS=2:      keyer_crc_steps  cells 457  flops 64  area 6921.14 um^2  typ 2.158 ns  slow 3.349 ns
+unit, STEPS=1:      keyer_crc_steps  cells 325  flops 64  area 5610.73 um^2  typ 1.627 ns  slow 2.491 ns

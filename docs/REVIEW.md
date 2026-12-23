@@ -17,7 +17,246 @@ being measured, and the one-page answer below is written last.
 
 ## 1. Area and timing in the RTL
 
-*(pending: `review/p1/SECTION.md`)*
+Everything below is measured on `src/` at tag `keyer-s5` (ff7279b; the files
+in the layout run's `GDS_logs/src/` are byte-identical to it) and on the
+artifacts of layout run 51012864700. Nothing under `src/` was changed: every
+idea lives in `review/p1/rtl/<idea>/` as a copy of the frozen module.
+
+Set-up for every command in this section (from the repository root):
+
+```sh
+export LIB=<ihp-pdk>/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib
+export RUN=<directory holding run 51012864700>      # python3 scripts/gds_report.py 51012864700 --dir "$RUN"
+export P1TMP=/tmp/p1                                 # scratch; results quoted below are files in it
+# optional: export LOCK=<dir>   one yosys at a time on a shared machine (mkdir mutex)
+```
+
+Tools: Yosys 0.71, ABC as built into it, Python 3.9. A whole-chip synthesis
+takes 7 s, a module equivalence proof 1 to 10 s.
+
+### 1.1 Baseline
+
+`synth/run_sram.ys` is stale for this chip: it reads only the 512 x 16 macro
+and the nine 0.7 modules and elaborates the top with its RTL defaults
+(`NCORES = 2`, `MEM512 = 8'hFF`: two 512-word tiles). The chip is
+`NCORES = 3`, `MEM512 = 1` (`src/config.json` `SYNTH_PARAMETERS`): tile 0 is
+`keyer_tile`, tiles 1 and 2 are `keyer_s0_tile`, 19 source files
+(`info.yaml`). `docs/AREA.md`'s synthesis table stops on 2026-10-03 (single
+tile, 141,004 um^2); it has no Yosys row for any three-tile tree, so there is
+no repository number to compare the baseline with. `review/p1/synth_chip.sh`
+is `run_sram.ys`'s recipe, verbatim, with the right file list and parameters
+and both macros black-boxed.
+
+```sh
+review/p1/synth_chip.sh flat      # proc; flatten; opt -full; memory -nomap; opt; memory_map; opt -full; techmap; opt -fast; dfflibmap; abc -liberty
+review/p1/synth_chip.sh synth     # the same mapping after yosys' `synth -flatten` (second opinion)
+python3 review/p1/layout_synth.py $P1TMP/chip_flat.json
+```
+
+| Netlist | Std cells | Flops | Area (um^2) |
+|---|---|---|---|
+| Local, `run_sram.ys` recipe, flat (**the baseline of this section**) | 30,023 | 4,946 | **497,326** |
+| Local, `synth -flatten` front end, same mapping | 30,066 | 4,952 | 496,114 |
+| Layout run, step 06 synthesis, logic and flops only | 32,270 | 4,952 | 526,827 |
+| Layout run, step 06 synthesis, as reported (`stat.rpt`) | 49,987 | 4,952 | 677,119 |
+| Layout run, final (`metrics.csv`) | 56,862 | 4,952 | 815,458 |
+
+The layout flow's own synthesis adds to the logic 12,575 buffers (112,974
+um^2; ABC `buffer -c -N 10` of its `DELAY_4` script) and 5,142 tie cells
+(37,319 um^2); the resizer later removes all but 7 of those buffers and puts
+in its own (1.2). Its logic is 11% larger than the local one (284,234 against
+255,027 um^2) because it maps for delay. The flop lists agree by name except
+for two synthesis artefacts: the local flat recipe keeps `tx_state` binary
+(2 flops per serializer) where the layout flow's `fsm` pass makes it one-hot
+(4), which is the whole difference of 6; and **both** carry 48 flops that are
+not in the RTL, a copy of the low four bits of every FIFO's read pointer
+made by Yosys' `memory_dff` (anonymous `_00000_` to `_00047_` in the layout
+netlist; idea 1 below removes them).
+
+### 1.2 Area by module
+
+Two views. Kept hierarchy (`synth_chip.sh hier`, every module mapped alone)
+sums to 512,268 um^2 and 5,106 flops, 3.0% over the flat total: flattening
+merges 160 flops that have the same D input in several modules (below), and
+1.4% is logic simplified across module boundaries. The table therefore uses
+the flat netlist, attributed cell by cell, which sums to the flat total
+exactly: a flop belongs to the register that owns its Q net; a combinational
+cell belongs to the instance whose flops it feeds, and the 3.4% that feed
+several instances are charged to the instance holding most of their source
+flops.
+
+```sh
+review/p1/synth_chip.sh hier
+python3 review/p1/flopdiff.py $P1TMP/chip_flat.json $P1TMP/chip_hier.json   # the 160 merged flops; writes chip_flat.flops
+python3 review/p1/attrib.py $P1TMP/chip_flat.json                            # every table of 1.2 and 1.3
+```
+
+| Module (instances) | Flops | Flop area | Logic | Total (um^2) | Share | Alone, kept hierarchy (um^2 each) |
+|---|---|---|---|---|---|---|
+| `u_core` (3) | 1,402 | 68,682 | 108,101 | 176,783 | 35.5% | 58,321 (`keyer_core`), 56,800 (`keyer_s0_core`) |
+| FIFOs (12: 4 per tile) | 1,704 | 83,477 | 35,270 | 118,747 | 23.9% | 11,643 |
+| `u_cr` capture/replay (3) | 618 | 30,275 | 23,860 | 54,136 | 10.9% | 19,662 / 18,728 |
+| `u_host` (3) | 369 | 18,077 | 28,564 | 46,641 | 9.4% | 12,884 / 12,210 |
+| `u_ser` (3) | 392 | 19,204 | 27,391 | 46,595 | 9.4% | 16,705 / 15,162 |
+| `u_pins` (3) | 211 | 10,337 | 14,348 | 24,685 | 5.0% | 10,079 / 9,766 |
+| `u_front` (1) | 235 | 11,512 | 8,237 | 19,750 | 4.0% | 19,810 |
+| `u_imem` glue: address and data muxes in front of the SRAMs (3) | 0 | 0 | 6,198 | 6,198 | 1.2% | (in `keyer_tile`: 898 / 693) |
+| pad outputs, `u_xbar`, tile glue | 15 | 735 | 3,056 | 3,791 | 0.8% | 7,458 (`keyer_xbar`) |
+| **Total** | **4,946** | **242,299** | **255,027** | **497,326** | | 512,268 |
+
+Tile 0 (512 words) is 164,738 um^2 and each keyer-s0 tile 154,6xx (6% less);
+the three tiles are 95% of the total. The host's logic includes the 16:1 read
+muxes of the two outbox FIFOs (they feed `tx_shift`), and the crossbar's
+pad muxes are counted under "pad outputs".
+
+The 160 flops merged by flattening are the same pad synchronised several
+times: every tile's `u_pins` samples the same `uio_in` and (except CS_n) the
+same `ui_in` through `sync1`, `sync2`, `lvl_d1`, `lvl_d2`, the crossbar's
+`xs1`/`xs` sample them again, and four SPI slaves (three hosts and the front
+end) each synchronise SCK and MOSI. Synthesis already shares them (the
+layout has them once too), so there is nothing left to save there; the cost
+is that one flop then feeds three tiles across the die.
+
+**The layout netlist** (`final/nl`, fill excluded) by what each cell is for:
+
+```sh
+python3 review/p1/layout_cells.py
+python3 review/p1/layout_hold.py
+```
+
+| Class (instance-name prefix) | Cells | Area (um^2) | Share of 815,458 |
+|---|---|---|---|
+| logic from synthesis (`_N_`) | 27,318 | 289,921 | 35.6% |
+| flops | 4,952 | 242,593 | 29.7% |
+| **hold-repair cells** (`hold*`, 6,075 of them `dlygate4sd3_1`) | 6,120 | 99,533 | **12.2%** |
+| repair buffers `place*` (setup repair after placement and CTS) | 6,861 | 65,318 | 8.0% |
+| repair buffers `wire*` (long-wire repair, `DESIGN_REPAIR_MAX_WIRE_LENGTH` 150) | 4,212 | 44,567 | 5.5% |
+| **tie cells** (5,006 `tiehi`, 136 `tielo`) | 5,142 | 37,319 | **4.6%** |
+| clock tree (`clkbuf*`, `clkload*`, `delaybuf*`) | 803 | 21,729 | 2.7% |
+| repair buffers `rebuffer*`, `max_length*`, `fanout*`, `max_cap*`, `input*` | 1,441 | 14,343 | 1.8% |
+| buffers left from synthesis, antenna diodes | 13 | 84 | 0.0% |
+| **Total** (the 18,634 "timing-repair buffers" are the hold and repair rows: 223,759 um^2, 27.4%) | 56,862 | 815,403 | |
+
+Where the 18,634 went:
+
+- **6,120 hold cells.** 4,684 of them (76,488 um^2, 9.4% of the standard-cell
+  area) sit directly behind a flop output on that flop's own feedback path
+  (Q, enable mux, back to D): all 1,536 FIFO storage bits, all 768
+  register-file bits, 111 of the 112 PASS bits, the timers, `crc_m`. On such a
+  path the launching and the capturing clock pin are the same pin. At the
+  fast corner the path is 0.16 ns long (clock-to-Q 0.11 ns and two gates);
+  the check asks for 0.23 ns (0.25 ns of clock uncertainty, the common clock
+  path credited in full, flop hold time -0.02 ns), so each fails by about
+  0.07 ns before any repair margin is added (measured on the 582 such paths
+  in `min.rpt`: -0.073 to -0.059 ns with the hold cell's delay taken out)
+  and gets one 16.3 um^2 delay cell (`RSZ-0046 Found 4911 endpoints with
+  hold violations`, `RSZ-0032 Inserted 6097 hold buffers`, step 38). This
+  is a flow setting, not RTL: `resolved.sdc` has `set_clock_uncertainty
+  0.2500 clk`, LibreLane's default, applied to hold as to setup. D-082
+  weighed and kept the 0.1 ns hold *margin* and D-083 froze it; these cells
+  would be there at a margin of zero. With no hold uncertainty the same
+  paths would pass the 0.1 ns margin with 0.08 ns to spare.
+- **5,006 `tiehi`.** The library's only flops have an asynchronous reset pin
+  (`dfrbpq_1`); the RTL resets synchronously (CLAUDE.md), so every flop's
+  `RESET_B` is tied high through its own tie cell (`RSZ-0042 Inserted 5006
+  tie sg13cmos5l_tiehi instances`, step 33) and the reset is a gate in front
+  of D.
+- **12,514 setup, slew and wire buffers** (124,228 um^2). The two timing
+  repairs run with a 5 ns setup margin (D-051): they see 1,116 and 1,310
+  violating endpoints at a period where sign-off has none, and both end with
+  `RSZ-0062 Unable to repair all setup violations`.
+
+A stored bit that is written under an enable (FIFO, register file, timers,
+configuration) therefore costs, in this layout, flop 49.0 + tie 7.3 + hold
+cell 16.3 + enable mux about 18 = about 90 um^2, of which the flop is 54%.
+
+### 1.3 The ten largest contributors
+
+From the flat baseline (`attrib.py`, table "designer-level groups"; the
+groups partition the 497,326 um^2). "Logic" is what feeds only that group.
+
+| # | What | Flops | Area (um^2) | Share |
+|---|---|---|---|---|
+| 1 | FIFO storage: 12 FIFOs x 16 bytes, the flops and their write-enable muxes | 1,536 | 104,303 | 21.0% |
+| 2 | Register files: 3 tiles x 2 threads x 8 x 16 bits, flops and write enables | 768 | 52,139 | 10.5% |
+| 3 | Core execute datapath: register read (AND-OR over threads, two 8:1 muxes), ALU adders, result mux, flag logic | 0 | 50,630 | 10.2% |
+| 4 | Timers: `period`, `prescale`, `now`, `deadline`, 64 bits per thread | 384 | 34,300 | 6.9% |
+| 5 | Capture/replay configuration, counters and control (`cap_*`, `rep_*`: eight 9-bit registers, two 12-bit delta counters, per tile) | 426 | 34,177 | 6.9% |
+| 6 | Host SPI: receive shifter, write decode, IMEM port registers (`imem_rd_q`, `imem_addr_q`, `wdata_q`, `irq_en`) | 342 | 26,095 | 5.2% |
+| 7 | Serializer: shifters, state and flags other than 8a and 8b | 231 | 21,196 | 4.3% |
+| 8 | Host SPI read-back: the 23-register read mux in front of `tx_shift`, including both outbox FIFOs' 16:1 read muxes | 27 | 19,418 | 3.9% |
+| 9 | PC, LR, the three branch-target adders and the fetch-address mux | 100 | 19,317 | 3.9% |
+| 10 | Logic between modules (instruction decode into pins, FIFOs, serializer; data buses) | 0 | 16,968 | 3.4% |
+
+Next: core flags, DELAY, `cyc`, run state (15,646); capture/replay queue and
+prefetch `q0 q1 pf0 pf1` (15,596); front-end PASS/OWN/LOOP/SEL registers
+(14,129); pin drive registers and command decode (13,543); FIFO pointers and
+the 48 read-pointer copies (11,523); serializer receive bit timer `rx_cnt`
+with its four reload values (8a: 11,441, of which 48 flops are 2,351);
+serializer CRC registers (8b: 11,089).
+
+### 1.4 The ten worst timing paths of run 51012864700
+
+```sh
+python3 review/p1/layout_paths.py max nom_slow_1p08V_125C 10   # setup, slow corner
+python3 review/p1/layout_paths.py min nom_fast_1p32V_m40C 6    # hold, fast corner
+```
+
+`58-openroad-stapostpnr/nom_slow_1p08V_125C/max.rpt` holds the 1,000 worst
+setup paths (slack +2.079 to +4.336 ns at 16.667 ns; minimum period 14.59 ns,
+68.5 MHz). **All 1,000 start at an SRAM's `A_DOUT`**: the instruction word.
+The macro's clock-to-output is 6.66 ns at the slow corner for the 512 x 16
+(tile 0) and 5.2 to 5.35 ns for the 256 x 16, 40% and 32% of the period,
+before any logic. 673 of the 1,000 end in the register files, and tile 0
+(the slower macro) holds the worst of every group. Ten distinct paths,
+duplicates over tiles and bits folded, worst of each:
+
+| # | Slack (ns) | Start | End (paths in the 1,000; tiles) | Logic cells, delay | Added buffers, delay | What it is in the RTL |
+|---|---|---|---|---|---|---|
+| 1 | +2.079 | tile 0 SRAM `A_DOUT[11]` | `u_core.regs[*][15]` (673; 256 / 192 / 225) | 12, 2.39 ns | 25, 4.93 ns | register select `ir[11:9]` -> `A` read (4 gates) -> 10 buffers -> result bit 15 (6 gates) -> 6 buffers -> the D mux of every register: few gates, two crossings of the register file |
+| 2 | +2.467 | SRAM `A_DOUT[7]` | `u_core.fz` (6) | 17, 4.34 ns | 12, 2.58 ns | operand (`B` read or immediate) -> adder carry chain -> `wr_val == 0` -> Z flag |
+| 3 | +2.508 | SRAM `A_DOUT[7]` | `u_core.fc` (6) | 17, 3.50 ns | 20, 3.39 ns | same adder, carry out and the wait-form `c_val` mux -> C flag |
+| 4 | +2.576 | SRAM `A_DOUT[11]` | `u_core.pc[0]` (21) | 17, 3.59 ns | 20, 3.39 ns | `A` read -> `a_dec` -> DJNZ's `wr_val != 0` -> `pc_next` mux (read off the gate sequence: its first six gates are path 7's) |
+| 5 | +2.625 | SRAM `A_DOUT[11]` | `u_core.pc[1]` (22) | 17, 3.96 ns | 18, 2.98 ns | as 4, thread 1 |
+| 6 | +2.666 | SRAM `A_DOUT[3]` | `u_core.deadline` (96) | 13, 3.17 ns | 18, 3.55 ns | pin index `ir[4:0]` -> level mux (two `mux4` levels) -> wait base -> `done` -> `c_tm & dl_we`. Structural only: a pin wait never writes DEADLINE (`dl_we` is WAITD / SETD) |
+| 7 | +3.257 | SRAM `A_DOUT[11]` | `u_core.prescale` (22, tile 0) | 10, 1.96 ns | 32, 4.35 ns | SETT: `A` read -> `a_dec` -> prescale load |
+| 8 | +3.314 | SRAM `A_DOUT[3]` | `u_core.delay` (30) | 12, 2.58 ns | 18, 3.50 ns | as 6 into the DELAY counter's clear on `done` |
+| 9 | +3.371 | SRAM `A_DOUT[11]` | `u_cr.cap_n`, `q0`, `q1`, `cap_done`, `q_count` (44, tile 0) | 11-12, 2.0-2.2 ns | 24-26, 3.9-4.2 ns | CAPC decode -> `core_ctrl_we` -> `arm` -> capture counters and queue |
+| 10 | +3.510 | SRAM `A_DOUT[3]` | `u_core.blocked` (4) | 11, 2.42 ns | 18, 3.49 ns | wait condition -> `~done` |
+
+After them: `ir` into the pin unit's `uio_oe` / `uio_out` (+3.70, 23
+paths), into the SRAM address (the next fetch: +3.88, 5), into FIFO storage
+(+4.14, 18). No path that starts at a flop is among the 1,000. On the worst
+path the logic is 2.4 ns and the added buffers 4.9 ns: the limit is the
+macro's access time plus distance (the register file and the FIFOs are
+spread over each tile), not logic depth.
+
+Hold, fast corner (`min.rpt`, 1,000 paths, +0.053 to +0.188 ns, all met):
+the worst are in tile 0's replay prefetch (`pf_count` -> `pf0`, +0.053),
+`q_count` -> itself, `rx_sh` -> `rx_hold`; 613 of the 1,000 are a flop's
+path to itself and 582 of those pass through a hold cell (mean 0.24 ns).
+
+The 5 ns of `PL_RESIZER_SETUP_SLACK_MARGIN` / `GRT_RESIZER_SETUP_SLACK_MARGIN`
+(D-051, from another entry's measurements that placement estimates run 2.4
+to 4.6 ns optimistic; kept by D-082 and frozen by D-083 item 2) is why the repair steps report over a
+thousand violating endpoints on a design that signs off with +2.08 ns: they
+are asked for 16.667 - 5 = 11.7 ns on estimated parasitics. The margin buys
+the +2.08 ns and costs the `place*` / `rebuffer*` buffers and the upsizing
+(1,567 and 1,656 instances resized up in steps 38 and 45).
+
+**Pre-layout estimate, for the ideas below.** `review/p1/timing.sh` maps the
+flat chip as the baseline does and finishes as the layout flow's ABC script
+does (`buffer -c -N 10; upsize; dnsize; stime -p`). It finds the same
+critical path as the layout, tile 0's `ir[11]` to `regs[*][15]`: 4.28 ns
+(typ), 6.69 ns (slow), 47 gates of which 23 buffers. The layout's figure for
+that path's logic and buffers is 7.31 ns (slow), so the estimate is 0.91 of
+sign-off for this path; no wires, no clock-to-output, no setup. Two runs
+that differ only in a module off the path move it by up to 2% (ABC's
+structural choices), so differences under about 0.15 ns are noise.
+
+```sh
+review/p1/timing.sh            # typ and slow; prints start, end, gates
+```
 
 ## 2. What the firmware says the hardware lacks
 
@@ -824,7 +1063,209 @@ delay can name. Whether any protocol in the catalogue needs that is part
 2's question; the two "too fast" rows of the fault matrix are the only
 evidence in the repo.
 
-*(pending: `review/p3/d_direct_pass/SECTION.md`)*
+### 3d. Direct pass-through with no synchroniser
+
+**Answer: the flow's I/O constraints allow it, with no change to the SDC or to
+`src/config.json`.** A pad-to-pad path is timed as input delay + path + output
+delay against one clock period; it has 9.75 ns and needs about 5.4 ns in the
+slow corner. It costs 240 to 1,790 um^2 and no flops.
+
+| Pin-to-pin delay, inside the block (pad pin to pad pin) | fast 1.32 V -40 C | typ 1.20 V 25 C | slow 1.08 V 125 C |
+|---|---|---|---|
+| **Direct, estimate** (source `ui[0..7]`, any of the 14 outputs): fastest pair .. slowest pair | 1.0 .. 2.1 ns | **1.6 .. 3.3 ns** | 2.5 .. 5.2 ns |
+| its parts in the layout of run 51012864700: pad -> first synchroniser flop | 0.11 .. 0.63 | 0.16 .. 0.98 | 0.26 .. 1.56 |
+| second synchroniser flop -> pad (16:1 mux, XOR, pass mux, buffers, wire) | 0.81 .. 1.69 | 1.23 .. 2.61 | 1.97 .. 4.13 |
+| allowance for the one added 2:1 mux | 0.10 | 0.16 | 0.25 |
+| **Today** (PASS, two flops): 1 to 2 clock periods + clock-to-pad (2.1-2.5 / 3.0-3.7 / 4.7-5.8 ns) | 18.7 .. 35.8 ns | **19.7 .. 37.0 ns** | 21.4 .. 39.1 ns |
+| of which sampling jitter (one 60 MHz period) | 16.7 ns | 16.7 ns | 16.7 ns |
+
+On the board both rows get the same addition for the Tiny Tapeout multiplexer
+and the pads, which FACTS C24 gives as "about 10 ns round trip through the
+pads and mux" (Tiny Tapeout's FAQ; an estimate by its own words, no CMOS5L
+silicon measured). Direct is then about **12 to 13 ns typical (11 to 15 ns
+over the corners, taking the 10 ns as fixed)**, against 30 to 47 ns today.
+
+The direct figures are an estimate from the frozen layout's own extracted
+delays, not a layout result: the path reuses today's input buffers and today's
+output logic, and a new placement will differ. The placer would have no reason
+to make the path short (4 ns of slack, below). Per-pair figures for all 8 x 14
+pairs and the three corners are in `sdf_trace.out`; `ui[3]`->`uo[2]` and
+`ui[4]`->`uo[3]` differ by 0.03 ns (typ), any `ui[3..7]` pair by at most
+0.6 ns typ and 1.0 ns slow.
+
+| Build of the sketch (front end + crossbar, NCORES = 3; frozen: 1,603 cells, 268 flops, 26,833 um^2) | cells | flops | um^2 | share of the 1,208,170 um^2 core |
+|---|---|---|---|---|
+| source any `ui` pad, bypass on `uo[2]` and `uo[3]` only | +43 | 0 | **+240** | 0.02% |
+| source any `ui` pad, bypass on `uo[2..7]` | +114 | 0 | **+1,000** | 0.08% |
+| source any `ui` pad, bypass on all 14 outputs | +204 | 0 | **+1,790** | 0.15% |
+| source any of the 16 input pads, all 14 outputs (not recommended, see loops) | +190 | 0 | +3,099 | 0.26% |
+
+| Timing | typ | slow |
+|---|---|---|
+| ABC, no wires: logic ending at the pads, frozen -> with the bypass (6 -> 8 cells) | 0.62 -> 0.68 ns | 0.98 -> 1.07 ns |
+| the same logic in the layout (second flop -> pad, table above) | 1.2 .. 2.6 ns | 2.0 .. 4.1 ns |
+| flow's budget for a pad-to-pad path: 16.667 - 0.25 - 3.3334 - 3.3334 | 9.75 ns | 9.75 ns |
+| direct estimate with the flow's 5% late derate -> slack | 3.4 -> +6.3 ns | 5.4 -> **+4.3 ns** |
+| for scale: the chip's worst path, same run (SRAM -> flop) | +7.62 ns slack | +2.08 ns slack |
+
+The ABC figure is 2 to 4 times below the layout's for the same logic (buffers
+and wire across the 8x4 block), so the layout-based estimate is the one to
+use. The worst path of the front end + crossbar moves 2.83 -> 3.09 ns slow in
+ABC; it starts at `u_front.byte_idx`, is not the pad path, and is far from the
+tile's 8.80 ns (3a).
+
+**Reproduce.**
+
+```sh
+export LIB=.../sg13cmos5l_stdcell_typ_1p20V_25C.lib
+export RUN=.../run51012864700/GDS_logs/runs/wokwi        # the gds run's artifact, unpacked
+python3 -I review/p3/d_direct_pass/sdf_trace.py $RUN     # delays above, from the three post-layout SDF files (3 s)
+python3 -I review/p3/d_direct_pass/lib_io.py $RUN        # clock-to-pad and input setup/hold from the run's block .lib
+python3 review/p3/d_direct_pass/mk_rtl.py                # rtl/keyer_xbar.v from keyer-s5 by exact replacement
+bash review/p3/d_direct_pass/equiv_off.sh 1              # PASS bit 4 = 0: proven 80 of 80, EQUIVALENT to keyer-s5
+bash review/p3/d_direct_pass/equiv_off.sh 0              # control, bit 4 free: 66 of 80, NOT EQUIVALENT (the 14 pads)
+bash review/p3/d_direct_pass/run_tb.sh                   # bench, 3 builds: 180,000 checks, 506,112 on direct outputs, 0 mismatches
+bash review/p3/d_direct_pass/run_area.sh /tmp/p3d        # area and ABC timing (7 builds, about 2 minutes)
+verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-UNUSEDSIGNAL review/p3/d_direct_pass/rtl/keyer_xbar.v \
+    --top-module keyer_xbar                              # clean; also -GDIRECT_SRC=16, -GDIRECT_MASK=14'h3F00, -GNCORES=3
+grep -n 'set_input_delay\|set_output_delay\|create_clock\|uncertainty\|derate\|false_path\|max_delay' \
+    $RUN/58-openroad-stapostpnr/nom_slow_1p08V_125C/resolved.sdc
+```
+
+Outputs as run on 2026-12-23: `sdf_trace.out`, `lib_io.out`, `equiv_off.out`,
+`run_tb.out`, `run_area.out`.
+
+#### What the flow applied to the pins (run 51012864700)
+
+- `resolved.sdc` (the same file in each corner directory of
+  `58-openroad-stapostpnr/`): line 9 clock 16.667 ns, line 11 uncertainty
+  0.25 ns, lines 13-30 `set_input_delay 3.3334 -clock clk -add_delay` on
+  `ena`, `rst_n`, every `ui_in` and `uio_in`, lines 31-54 `set_output_delay
+  3.3334` on every `uio_oe`, `uio_out`, `uo_out`, lines 58-81 a 6 fF load on
+  each output, lines 101-102 derates 0.95 / 1.05. No `set_false_path`,
+  `set_max_delay` or `set_min_delay` anywhere (0 matches).
+- `resolved.json`: `IO_DELAY_CONSTRAINT` 20 (percent of the period, line 72),
+  `PNR_SDC_FILE` and `SIGNOFF_SDC_FILE` null (lines 369-370), so the SDC is
+  LibreLane's `base.sdc` (`FALLBACK_SDC`, line 200). `src/config.json` names
+  no SDC.
+- So a combinational pad-to-pad path needs no exception: the tool times it as
+  3.33 ns (outside, before the pin) + the path + 3.33 ns (outside, after the
+  pin) within 16.667 - 0.25 ns. Hold is met by construction (arrival at least
+  3.33 ns after the edge against a requirement 3.08 ns before it), so the
+  flow adds no hold buffers to it. The frozen chip has no such path: the
+  block `.lib` the run wrote has only arcs against `clk` on its pins (17
+  setup, 17 hold, 24 clock-to-output), and the 1,000 paths of `max.rpt` end
+  at flops (995) or the tile 0 SRAM (5).
+- The precheck's nine checks (FACTS T6) are layout checks; none is about
+  timing.
+- Not verified: that Tiny Tapeout's own top-level timing accepts a
+  combinational path through a project. **Unverified (from memory, no FACTS
+  row):** purely combinational projects are common on Tiny Tapeout shuttles.
+  This wants a FACTS row from the Tiny Tapeout documentation before it is
+  built.
+
+#### Spec note
+
+- **Control.** Bit 4 of a PASS byte (0x74; stored today, unused, 18.2):
+  `direct`. With `en` = 1, the pin not shared, `direct` = 1 and `src` in 8-15
+  (a `ui` pad), the output is `pad[src] XOR b` instead of `xs[src] XOR b`:
+  the level on the source pad now, not two cycles ago. With `direct` = 1 and
+  `src` in 0-7 (a `uio` pad) the synchronised path is used, as if `direct`
+  were 0. Reset value 0, so a host that never sets the bit sees keyer-s5
+  (proven: `equiv_off.sh 1`). No new register, no new flop.
+- **Why `ui` sources only.** `ui` pads are inputs, so no setting of PASS can
+  close a combinational loop on the chip. With `uio` sources a pad passed
+  directly to itself, or two pads passed to each other, is a loop through the
+  pad cells; with XOR set it is a ring oscillator. Today the same setting is
+  harmless (two flops in the loop). The build with all 16 sources is sized
+  above for completeness and is not recommended. LOOP (18.3) is unaffected:
+  a looped tile input follows the direct `uo` pin (the bench checks it) and
+  goes into the tile's own two-flop synchroniser (`keyer_pins.v`), and a PASS
+  source is always a pad, never a looped value.
+- **Asynchronous by design.** The output moves when the pad moves, at any
+  time in the clock period, and at any clock frequency including a stopped
+  clock once PASS is written. Pulses shorter than a clock, which the
+  synchroniser drops or stretches today, pass as they are. Nothing samples
+  the direct path, so it has no metastability; the synchronisers still sample
+  the same pads for firmware (`level`, edges, capture), unchanged.
+- **XOR and the flip unit (3c).** `b` (the owner's output bit) and 3c's `hf`
+  are clocked; the data no longer is. A flip still works, and there is no
+  metastability in an XOR, but its edges sit on the clock grid while the data
+  edges do not, so each end of a flip window can leave a sliver up to one
+  clock wide (16.7 ns), and the unit sees an edge two cycles after it has
+  left the direct output. A flip aligned to a bit therefore needs the
+  synchronised path (`direct` = 0); on a direct pin an XOR is good for
+  inverting a line for whole bits or for good.
+- **Changing PASS while the source moves.** The PASS byte is a register, so
+  the select changes at a clock edge; switching a pin between the owner's
+  value, the synchronised copy and the direct copy can make one extra edge
+  when the three differ (the two copies differ for up to two cycles after
+  every source edge). Rule for firmware and host: write PASS while the source
+  is idle. The same holds today for `en` and `src`.
+- **What it buys.** (a) Latency 12-13 ns instead of 30-47 ns on the board
+  (C24's estimate included), and no 16.7 ns sampling jitter. At 12 Mb/s
+  (83.3 ns a bit) that jitter is 20% of a bit on every edge today. (b)
+  Signals faster than the sampling allows: a 25 MHz clock comes out today
+  with half-periods of 16.7 or 33.3 ns, and anything above 30 MHz aliases;
+  the direct path passes both up to the pads' limit, which Tiny Tapeout
+  estimates at about 66 MHz (FACTS T4, C24). (c) What it does not buy: `uio`
+  sources, so bidirectional lines (I2C SDA) stay on the synchronised path.
+
+#### RTL sketch
+
+`rtl/keyer_xbar.v` (written by `mk_rtl.py` from `git show
+keyer-s5:src/keyer_xbar.v`; the whole change is 2 parameters and 4 lines per
+output loop):
+
+```verilog
+wire dsel = pb[4] & DIRECT_MASK[p] & ((DIRECT_SRC == 16) | pb[3]);
+wire dv   = (DIRECT_SRC == 16) ? pads[pb[3:0]] : ui_in[pb[2:0]];
+wire sv   = dsel ? dv : xs[pb[3:0]];            // direct or two flops late
+assign uio_out[p] = thru ? sv ^ b : ~multi & |(o & out);
+```
+
+`DIRECT_MASK` picks the outputs that get the bypass (the area table's three
+rows), `DIRECT_SRC` the sources. `rtl/p3_xbar_wrap.v` is the harness of the
+equivalence check; `tb_direct.v` drives the sketch and keyer-s5's crossbar
+with the same random stimulus, moves the pads twice inside each clock period
+and checks every output 0.1 ns later.
+
+#### Cost to verify
+
+| Item | Work | Size |
+|---|---|---|
+| Spec | SEMANTICS 18.2 (bit 4, `ui` sources only, the asynchronous statement; its sentence "two cycles of latency, no more and no less" becomes conditional), 18.4 second bullet (`xs[src] XOR b` gains the direct case), a DECISIONS entry, `docs/info.md`, host tool flag | half a day |
+| Model | `tools/keyersim.py` is cycle-based: a direct pin is `pad(c)` instead of `pad(c - 2)` when pads move on clock edges, which is all lockstep can see | small; by the model's own subagent (CLAUDE.md independence rule) |
+| Formal | `formal/xbar.sby` (tasks N = 2, 3, 8): one more case in the reference of `xbar_props.sv`; the keyer-s0 equality (18.4 first bullet) holds as is, since `en` = 0 there; plus `equiv_off.sh` as a regression that bit 4 = 0 is keyer-s5 | hours; the proofs run in seconds to minutes |
+| Simulation | `test_xbar2.py` (latency 2 for every pin pair) gains latency 0 for direct pairs; a bench that moves pads between clock edges (`tb_direct.v` here is the start), since cocotb lockstep samples on the clock | a day |
+| Gate level | `gl_test` as today (functional). A pad-to-pad delay is not visible there; it comes from the layout run's STA | none new |
+| Timing sign-off | Read the pad-to-pad paths in the new run's `max.rpt` / block `.lib` (they will be the first combinational arcs on the pins) and record min/typ/max in `docs/AREA.md`; a small script in a new workflow file, not an edit of the template's jobs | hours |
+| Layout | one `gds` run (about 4 hours on GitHub), precheck 9/9 | one run |
+
+**What would have to be decided.**
+
+1. Whether to constrain the path. Without a `set_max_delay` the delay is
+   whatever the placer leaves (it has about 4 ns of slack to spend); the
+   estimate above assumes it spends none beyond today's nets. A bound needs a
+   project SDC (`PNR_SDC_FILE`, `SIGNOFF_SDC_FILE`), which is an edit of
+   `src/config.json` that CLAUDE.md forbids (only `CLOCK_PERIOD` and
+   `PL_TARGET_DENSITY_PCT` may change). Recommendation: do not; take the
+   base SDC, measure the result, document the measured delay.
+2. Whether "every output changes on a clock edge" may stop being true of the
+   chip. Every proof, the model and the lockstep tests rest on it today; the
+   direct path is the one exception and is off at reset.
+3. How many outputs. Two (`uo[2]`, `uo[3]`: one differential pair or clock +
+   data) cost 240 um^2; all 14 cost 1,790 um^2. At 75.9% utilisation the
+   small build is the one to ask for.
+
+**Caveats.** No layout was run: the delay is an estimate from the frozen
+run's SDF (extracted wires, three corners) with a 2:1 mux added, scaled 0.40 /
+0.62 / 1.00 across corners as the measured paths scale. The 10 ns outside the
+block is Tiny Tapeout's estimate, one figure, no corners. The pad-side duty
+cycle distortion (rise against fall) was not separated; `sdf_trace.py` takes
+the slower edge for "max" and the faster for "min". The formal proof of the
+direct path itself (as opposed to its absence when off) was not written; the
+bench stands in for it here.
 
 *(pending: `review/p3/e_top2/SECTION.md`)*
 

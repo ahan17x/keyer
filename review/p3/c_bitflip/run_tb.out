@@ -1,0 +1,51 @@
+== NB=2 MB=2 DB=0 SHADOW=1
+T1 rising, one shot: N=3 M=5 D=0: Nth edge on the copy in cycle c=38; flipped copy differs from the clean copy in 5 cycles, c+1 .. c+5; busy=0
+T2 falling, M=1: N=1 M=1 D=0: Nth edge on the copy in cycle c=89; flipped copy differs from the clean copy in 1 cycles, c+1 .. c+1; busy=0
+T3 both edges, 15 MHz: N=10 M=2 D=0: Nth edge on the copy in cycle c=140; flipped copy differs from the clean copy in 2 cycles, c+1 .. c+2; busy=0
+T4 rising, 30 MHz: N=7 M=3 D=0: Nth edge on the copy in cycle c=199; flipped copy differs from the clean copy in 3 cycles, c+1 .. c+3; busy=0
+T6 re-armed by FLIPC: N=2 M=6 D=0: Nth edge on the copy in cycle c=312; flipped copy differs from the clean copy in 6 cycles, c+1 .. c+6; busy=0
+T7 REPEAT (the last of many): N=4 M=2 D=0: Nth edge on the copy in cycle c=752; flipped copy differs from the clean copy in 20 cycles, c-359 .. c+2; busy=1
+T8 a long flip, before ARM=0: N=1 M=200 D=0: Nth edge on the copy in cycle c=772; flipped copy differs from the clean copy in 50 cycles, c+1 .. c+50; busy=1
+T8: after ARM=0 the copies differ in 0 cycles; busy=0
+T9 trigger pin 14: N=40 M=100 D=0: Nth edge on the copy in cycle c=1034; flipped copy differs from the clean copy in 100 cycles, c+1 .. c+100; busy=0
+checks 2060, mismatches 0 (NB=2 MB=2 DB=0 SHADOW=1)
+PASS
+tb_flip.v:198: $finish called at 34465288 (1ps)
+== NB=1 MB=1 DB=0 SHADOW=1
+T1 rising, one shot: N=3 M=5 D=0: Nth edge on the copy in cycle c=32; flipped copy differs from the clean copy in 5 cycles, c+1 .. c+5; busy=0
+T2 falling, M=1: N=1 M=1 D=0: Nth edge on the copy in cycle c=83; flipped copy differs from the clean copy in 1 cycles, c+1 .. c+1; busy=0
+T3 both edges, 15 MHz: N=10 M=2 D=0: Nth edge on the copy in cycle c=134; flipped copy differs from the clean copy in 2 cycles, c+1 .. c+2; busy=0
+T4 rising, 30 MHz: N=7 M=3 D=0: Nth edge on the copy in cycle c=191; flipped copy differs from the clean copy in 3 cycles, c+1 .. c+3; busy=0
+T6 re-armed by FLIPC: N=2 M=6 D=0: Nth edge on the copy in cycle c=302; flipped copy differs from the clean copy in 6 cycles, c+1 .. c+6; busy=0
+T7 REPEAT (the last of many): N=4 M=2 D=0: Nth edge on the copy in cycle c=742; flipped copy differs from the clean copy in 20 cycles, c-359 .. c+2; busy=1
+T8 a long flip, before ARM=0: N=1 M=200 D=0: Nth edge on the copy in cycle c=752; flipped copy differs from the clean copy in 56 cycles, c+1 .. c+56; busy=1
+T8: after ARM=0 the copies differ in 0 cycles; busy=0
+T9 trigger pin 14: N=40 M=100 D=0: Nth edge on the copy in cycle c=1005; flipped copy differs from the clean copy in 100 cycles, c+1 .. c+100; busy=0
+T10 N=0 is 256: N=0 M=2 D=0: Nth edge on the copy in cycle c=2311; flipped copy differs from the clean copy in 2 cycles, c+1 .. c+2; busy=0
+checks 2647, mismatches 0 (NB=1 MB=1 DB=0 SHADOW=1)
+PASS
+tb_flip.v:198: $finish called at 44248230 (1ps)
+== NB=2 MB=2 DB=2 SHADOW=1
+T1 rising, one shot: N=3 M=5 D=0: Nth edge on the copy in cycle c=38; flipped copy differs from the clean copy in 5 cycles, c+1 .. c+5; busy=0
+T2 falling, M=1: N=1 M=1 D=0: Nth edge on the copy in cycle c=95; flipped copy differs from the clean copy in 1 cycles, c+1 .. c+1; busy=0
+T3 both edges, 15 MHz: N=10 M=2 D=0: Nth edge on the copy in cycle c=146; flipped copy differs from the clean copy in 2 cycles, c+1 .. c+2; busy=0
+T4 rising, 30 MHz: N=7 M=3 D=0: Nth edge on the copy in cycle c=208; flipped copy differs from the clean copy in 3 cycles, c+1 .. c+3; busy=0
+T5 delay: N=2 M=4 D=7: Nth edge on the copy in cycle c=252; flipped copy differs from the clean copy in 4 cycles, c+8 .. c+11; busy=0
+T5b delay 300: N=2 M=4 D=300: Nth edge on the copy in cycle c=322; flipped copy differs from the clean copy in 4 cycles, c+301 .. c+304; busy=0
+T6 re-armed by FLIPC: N=2 M=6 D=0: Nth edge on the copy in cycle c=792; flipped copy differs from the clean copy in 6 cycles, c+1 .. c+6; busy=0
+T7 REPEAT (the last of many): N=4 M=2 D=0: Nth edge on the copy in cycle c=1242; flipped copy differs from the clean copy in 19 cycles, c-359 .. c+1; busy=1
+T8 a long flip, before ARM=0: N=1 M=200 D=0: Nth edge on the copy in cycle c=1252; flipped copy differs from the clean copy in 58 cycles, c+1 .. c+58; busy=1
+T8: after ARM=0 the copies differ in 0 cycles; busy=0
+T9 trigger pin 14: N=40 M=100 D=0: Nth edge on the copy in cycle c=1492; flipped copy differs from the clean copy in 100 cycles, c+1 .. c+100; busy=0
+checks 2550, mismatches 0 (NB=2 MB=2 DB=2 SHADOW=1)
+PASS
+tb_flip.v:198: $finish called at 42631628 (1ps)
+== NB=2 MB=1 DB=0 SHADOW=0
+T1 rising, one shot: N=3 M=5 D=0: Nth edge on the copy in cycle c=38; flipped copy differs from the clean copy in 5 cycles, c+1 .. c+5; busy=0
+T2 falling, M=1: N=1 M=1 D=0: Nth edge on the copy in cycle c=89; flipped copy differs from the clean copy in 1 cycles, c+1 .. c+1; busy=0
+T3 both edges, 15 MHz: N=10 M=2 D=0: Nth edge on the copy in cycle c=138; flipped copy differs from the clean copy in 2 cycles, c+1 .. c+2; busy=0
+T4 rising, 30 MHz: N=7 M=3 D=0: Nth edge on the copy in cycle c=196; flipped copy differs from the clean copy in 3 cycles, c+1 .. c+3; busy=0
+T9 trigger pin 14: N=40 M=100 D=0: Nth edge on the copy in cycle c=380; flipped copy differs from the clean copy in 100 cycles, c+1 .. c+100; busy=0
+checks 1418, mismatches 0 (NB=2 MB=1 DB=0 SHADOW=0)
+PASS
+tb_flip.v:198: $finish called at 23765716 (1ps)

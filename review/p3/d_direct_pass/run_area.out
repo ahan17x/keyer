@@ -1,0 +1,9 @@
+front+xbar, frozen:                         p3_fx_frozen  cells 1603  flops 268  area 26833.01 um^2  typ 1.866 ns  slow 2.833 ns
+bypass from ui pads, all 14 outputs:        p3_fx_frozen  cells 1807  flops 268  area 28623.33 um^2  typ 2.040 ns  slow 3.093 ns
+bypass from ui pads, uo[2..7] only:         p3_fx_frozen  cells 1717  flops 268  area 27833.05 um^2  typ 2.035 ns  slow 3.087 ns
+bypass from ui pads, uo[2] and uo[3] only:  p3_fx_frozen  cells 1646  flops 268  area 27072.59 um^2  typ 2.006 ns  slow 3.041 ns
+bypass from any input pad, all 14 outputs:  p3_fx_frozen  cells 1793  flops 268  area 29931.59 um^2  typ 2.028 ns  slow 3.076 ns
+cone -> pads, frozen:                       p3_fx_frozen  typ 0.620 ns  slow 0.982 ns
+cone -> pads, bypass from ui, all outputs:  p3_fx_frozen  typ 0.678 ns  slow 1.074 ns
+cone_frozen slow: Start-point = pi12 (\pass.q [16]).  End-point = po15 (\uio_out [2]). levels 6
+cone_d8_all slow: Start-point = pi13 (\pass.q [40]).  End-point = po10 (\uio_out [5]). levels 8
