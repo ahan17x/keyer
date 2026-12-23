@@ -27,8 +27,8 @@ gives the command or workflow that checks each one):
   compared the frozen RTL (and, for 86.8 million of them, its gate-level
   netlist) with the model (as of 2026-12-23).
 - **Netlist equals RTL:** the hardened netlist is proved equivalent to the
-  RTL, 15,312 of 15,312 points (run locally; the `lec` workflow on GitHub:
-  [pending: netlist-equivalence]).
+  RTL, 15,312 of 15,312 points, every flop paired (locally and in the
+  `lec` workflow, which reruns it after every layout run).
 - **Gate level:** [pending: gate-level] of the 111 tests pass on the
   hardened netlist (109 can run there, two cannot); 13 tests with the
   layout's delays pass at each of the three corners (locally; on GitHub:
