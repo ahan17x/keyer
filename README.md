@@ -7,35 +7,54 @@
 
 This repository is a cleaned-up release of a private development repository.
 
-<!--
-Every number in this file comes from a row of docs/NUMBERS.md (QA's
-inventory, one reproducer per number), named in a comment beside it.
-"[re-count]" marks a number that NUMBERS.md has for an earlier commit
-and that QA re-counts on the frozen tree (rtl-freeze) before this file is
-final: replace each one with the re-counted value and remove the marker.
-D-101 5.
--->
+**In numbers** (the frozen chip; [docs/EVIDENCE.md](docs/EVIDENCE.md)
+gives the command or workflow that checks each one):
+
+- **Three cores, 24 pins, 60 MHz**, in 8x4 Tiny Tapeout tiles of IHP's
+  130 nm CMOS5L process.
+- **Timing met at all three corners at 60 MHz:** setup slack +9.517 /
+  +7.617 / +2.079 ns (fast / typical / slow), hold +0.053 / +0.223 /
+  +0.498 ns. **75.9 %** of the block used (56,862 standard cells and three
+  SRAM macros). LVS, routing DRC and antenna errors 0; no slew,
+  capacitance or fanout violation; Tiny Tapeout's precheck passes all ten
+  checks.
+- **105 protocols pass hidden tests** written from the protocol, not from
+  the firmware: 45 of 45 in tier 1, the USB HID keyboard, and 59 of 60 in
+  tier 2.
+- **111 cocotb tests** run the RTL in lockstep with an independently
+  written golden model, every cycle from reset, on all three tiles.
+- **7.75 billion fuzzed cycles, 0 divergences:** a separate QA session
+  compared the frozen RTL (and, for 86.8 million of them, its gate-level
+  netlist) with the model (as of 2026-12-23).
+- **Netlist equals RTL:** the hardened netlist is proved equivalent to the
+  RTL, 15,312 of 15,312 points (run locally; the `lec` workflow on GitHub:
+  [pending: netlist-equivalence]).
+- **Gate level:** [pending: gate-level] of the 111 tests pass on the
+  hardened netlist (109 can run there, two cannot); 13 tests with the
+  layout's delays pass at each of the three corners (locally; on GitHub:
+  [pending: gate-level]).
+- **Mutation testing:** [pending: mutation] of the frozen RTL's 3,111
+  mutants killed or proved equivalent.
 
 ## Keyer in one minute
 
 Keyer is an entry for the [Jane Street protocol emulator ASIC
 competition](https://blog.janestreet.com/protocol-emulator-asic-competition/),
 for IHP's 130 nm CMOS5L process through Tiny Tapeout, in 8x4 tiles.
-<!-- N:R1, R2 -->
 
 - **Three cores.** The chip is three small processors (tiles), each with
   two hardware threads, a 16-bit datapath, eight registers a thread and 98
-  instructions in one 16-bit format. <!-- N:I6, R3, I2, I1 --> Every
+  instructions in one 16-bit format. Every
   instruction takes exactly one slot of its thread, with no stalls, caches
   or interrupts, so a program's timing can be read off its listing. A host
   loads programs over SPI. UART, SPI, I2C, CAN, JTAG, SWD and the rest are
-  firmware on the chip's 24 pins. <!-- N:R4 --> Tile 0 has 512 words of
-  program memory; tiles 1 and 2 have 256, and are the tile of tag
-  `keyer-s0` with one fix. <!-- N:I4 (fixed, see "Re-check") -->
+  firmware on the chip's 24 pins. Tile 0 has 512 words of
+  program memory; tiles 1 and 2 have 256, and are the tile of the first
+  three-tile design (git tag `keyer-s0`, 2026-12-16) with one fix.
 - **A pin crossbar with pass-through and bit flips.** The host gives each
   output pin to one tile, to several (a wired-AND bus) or to none.
   Pass-through sends any input pin to an output pin with exactly two
-  clocks of latency. <!-- N:I8 --> The owning tile can invert chosen bits
+  clocks of latency. The owning tile can invert chosen bits
   on the way, so the chip can sit in the middle of a link and flip a UART
   bit or NACK an I2C byte. Outputs can also be looped back as inputs.
 - **Capture and replay.** Each tile can record its pins as timestamped
@@ -43,15 +62,14 @@ for IHP's 130 nm CMOS5L process through Tiny Tapeout, in 8x4 tiles.
   small logic analyser and waveform generator.
 - **A serializer** in each tile does the bit level of low-speed USB (NRZI,
   40 clocks a bit at 60 MHz) and 10BASE-T (Manchester, 3 clocks a
-  half-bit). <!-- N:I12, I13 --> On tile 0 it is also a fast SPI master
-  (serializer mode 3).
+  half-bit), with their CRCs (CRC-5, CRC-16 and CRC-32) in hardware. On
+  tile 0 it is also a fast SPI master (serializer mode 3).
 - **10BASE-T receive.** Tile 0 receives a 10BASE-T frame through a
   comparator into program memory and can send a frame from memory at the
   line rate.
 - **60 MHz.** The chip is hardened at 60 MHz, and 60 MHz is the default
-  clock of every firmware source. <!-- N:I21 -->
-- **Utilisation.** **[re-count]**% of the 8x4 block. <!-- N:S3 (76.2% on
-  s3b's run 50219179772; re-count on the frozen tree's evidence run) -->
+  clock of every firmware source.
+- **Utilisation.** 75.9 % of the 8x4 block.
 
 [docs/info.md](docs/info.md) is the datasheet. [docs/isa.md](docs/isa.md)
 is the instruction set. [docs/SEMANTICS.md](docs/SEMANTICS.md) is the
@@ -93,56 +111,72 @@ checks that DAY_ONE.md still matches what it prints.
 
 ## Results
 
-- **Hardening.** The frozen commit's evidence run meets setup and hold at
-  all three corners at 60 MHz, with no slew, capacitance or routing
-  violation, and passes Tiny Tapeout's precheck, LVS and the gate-level
-  tests. **[re-count]** <!-- N:S3, S4, S7, V22, V17 (s3b's run 50219179772;
-  re-count on the frozen tree's run) -->
-- **Protocols.** **[re-count]** protocols pass hidden tests (judges)
+- **Hardening.** The frozen chip's layout meets setup and hold at all
+  three corners at 60 MHz (setup slack +9.517 / +7.617 / +2.079 ns, hold
+  +0.053 / +0.223 / +0.498 ns), with no slew, capacitance, fanout or
+  routing violation, LVS and antenna errors 0, and passes all ten of Tiny
+  Tapeout's precheck checks; its gate-level test job passed (35 tests run
+  through the pads alone, 71 skipped, 0 failed, of the 106 that run had).
+  [docs/AREA.md](docs/AREA.md) has every hardening run.
+- **Protocols.** 105 protocols pass hidden tests (judges)
   written from the protocol, not from the firmware: the 45 of the
-  pre-registered tier 1 pool, the USB HID keyboard, and **[re-count]** of
-  tier 2. <!-- N:PG5, PG6, PG7 --> The full list is
+  pre-registered tier 1 pool, the USB HID keyboard, and 59 of the 60 of
+  tier 2. The full list is
   [docs/PROTOCOLS.md](docs/PROTOCOLS.md).
 - **Verification.** The golden model and the RTL were written from the
   contract independently. cocotb runs them in lockstep from reset on all
-  three tiles (**[re-count]** tests). <!-- N:V8 --> Formal proofs cover
+  three tiles (111 tests). Formal proofs cover
   the FIFO, the pin unit, the core, capture and replay, the serializer and
-  the crossbar, and relate tiles 1 and 2 to tag `keyer-s0`. <!-- N:V10 -->
-  Mutation testing measures the suite itself (**[re-count]** on the frozen
-  RTL). <!-- N:V23 (re-count) --> A separate QA session fuzzed the RTL
-  against the model for **[re-count]** cycles and ran a red team against
-  the contract; how each of its findings was resolved is in
-  [docs/VERIFICATION.md](docs/VERIFICATION.md).
+  the crossbar, and prove tiles 1 and 2 equal to the tile they were taken
+  from. The hardened netlist is proved equivalent to the RTL (15,312 of
+  15,312 points). Mutation testing measures the suite itself
+  ([pending: mutation] on the frozen RTL). A separate QA session fuzzed
+  the RTL against the model for 7.75 billion cycles with 0 divergences
+  and ran a red team against the contract; how each of its findings was
+  resolved is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Limitations
 
 What has not been done, plainly:
 
 - **No silicon yet.** Nothing here has run on a fabricated chip.
-- **The current chip has not run on an FPGA.** The demo ran on a Tang
-  Primer 25K with the single-tile chip frozen on 2026-12-11, not with the
-  three-tile chip. The Alhambra II build is synthesis and post-synthesis
-  simulation, and was never run on a board.
+- **The current chip has not run on an FPGA.** An FPGA build ran on a
+  Tang Primer 25K board on 2026-12-14 and 2026-12-15: the single-tile chip
+  frozen on 2026-12-11 (bring-up, self-test, an OLED, LEDs, a buzzer and a
+  full song, recorded and checked; [docs/BENCH.md](docs/BENCH.md) sections
+  2 and 4). The three-tile chip has been built for that board, and its
+  bench runs are written but not yet done. The Alhambra II build is
+  synthesis and post-synthesis simulation, and was never run on a board.
 - **Tiles 1 and 2 are the older tile.** They have 256 words, instruction
   set version 3, and no SPI master mode or 10BASE-T receive.
-- **Gate-level simulation covers part of the suite.** It runs the
-  tests that do not read RTL internals, and no others: **[re-count]** of the cocotb
-  tests. <!-- N:V17 -->
+- **Gate-level simulation is new.** Before the freeze the gate-level job
+  ran 35 of the 106 tests (those that need nothing but the pads). The whole
+  suite now runs on the netlist through the pads ([pending: gate-level]
+  of the 111 tests pass; two cannot run there, for the reasons in
+  [docs/VERIFICATION.md](docs/VERIFICATION.md) section 7), and there the pads
+  are compared, not the registers inside.
 - **Untested at the limit.** The host SPI clock is specified up to clk/8,
-  but no test runs it at exactly clk/8. <!-- N:I14 -->
-- **Proof with one assumption.** The proof that tiles 1 and 2 equal tag
-  `keyer-s0`'s tile, with one fix, assumes that no host PC write lands in
-  the cycle the other thread starts that thread (DECISIONS D-100).
-- **One protocol failed.** HDCP failed its hidden tier 2 test and was
-  withdrawn. <!-- N:PG5, PG10 -->
-- **No CRC hardware.** A serializer CRC unit was built and then dropped
-  before the freeze, because its lint check failed (DECISIONS D-101).
-  CRCs are left to the firmware.
+  but no test runs it at exactly clk/8.
+- **Proof with one assumption.** The proof that tiles 1 and 2 equal the
+  earlier tile, with one fix, assumes that no host PC write lands in
+  the cycle the other thread starts that thread
+  ([docs/VERIFICATION.md](docs/VERIFICATION.md) section 6c).
+- **One protocol withdrawn.** HDCP passed its hidden tier 2 test and was
+  then taken out of the entry, because its specification says
+  implementing it requires a licence; tier 2 counts it as a fail.
+- **No general CRC unit.** The serializer computes CRC-5, CRC-16 and
+  CRC-32 in hardware for USB and Ethernet frames
+  ([docs/SERIALIZER.md](docs/SERIALIZER.md)). A separate, general CRC unit
+  was built and then dropped before the freeze, because its lint check
+  failed. The CRCs of other protocols (CAN's CRC-15, for example) are
+  computed by the firmware.
 - **Power-grid evidence is our own.** The power grid over the SRAM macros
-  needs one waiver of a Tiny Tapeout check (DECISIONS D-055). Its
+  needs one waiver of a Tiny Tapeout check. Its
   connectivity is shown by this repository's `pdn_check`, not by the
   flow. Magic DRC runs outside the hardening job, and every marker it
-  reports lies inside an SRAM macro's box (DECISIONS D-086).
+  reports lies inside an SRAM macro's box
+  ([docs/VERIFICATION.md](docs/VERIFICATION.md) section 7, "Power-grid
+  connectivity"; [docs/AREA.md](docs/AREA.md)).
 
 ## How it was made
 
@@ -162,6 +196,7 @@ were used. -->
 | Assembler with example programs | [`tools/keyerasm.py`](tools/keyerasm.py), the programs in [`fw/`](fw/), the host driver [`tools/keyerhost.py`](tools/keyerhost.py) |
 | Write-up of the verification approach | [docs/VERIFICATION.md](docs/VERIFICATION.md) |
 | How AI tools were used | [How it was made](#how-it-was-made), and [docs/SUBMISSION.md](docs/SUBMISSION.md) |
+| The check behind each number in this file | [docs/EVIDENCE.md](docs/EVIDENCE.md) |
 
 ## Layout
 
