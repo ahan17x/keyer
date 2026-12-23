@@ -8,15 +8,12 @@ worklog are in `docs/QA_LOG.md`. Nothing here edits `src/` or `fw/`.
 ## Status
 
 ```
-Candidate: s3b at 00a4941 (stage 3b, 10BASE-T rx); qa cut from it 2026-12-21;
-           qafix (SEMANTICS 0.12.3, model follows) merged into qa 2026-12-22 (f8a0a9a)
-Freeze:    2026-12-27 (this brief); bugs reported by 2026-12-25 23:59 UTC are fixed
-Fuzz farm: 6.19e9 compared cycles (target 1e9 met): 2.07e9 on the 0.12 model (1 divergence, S4,
-           settled), 3.21e9 on 0.12.3 (3 divergences, all the farm's: an unspecified MISO
-           byte looped back by LOOP, and its capture entries kept in memory across reset;
-           fuzz.py fixed), 0.88e9 on h3 (0.14, 0 divergences). Final candidate (h3, src
-           11695fed): 868.8 M of the 5e8 target, met 2026-12-22, 0 divergences (RTL); gate
-           level now on h3's own evidence netlist (gds run 51012864700, passed)
+Candidate: FROZEN: rtl-freeze = keyer-s5 = ff7279b (D-101 3), src 11695fed (the H3 fix), SEMANTICS
+           0.14.1, evidence gds 51012864700; master merged into qa 2026-12-23 (cb89617)
+Freeze:    2026-12-23 (D-101 3: early, on H3); QA's gate on the frozen tree is one of its conditions
+Fuzz farm: 13.07e9 compared cycles over every candidate (target 1e9 met); on the frozen src tree
+           7.75e9 (7,667.9 M RTL, 86.8 M gate level on its own netlist), 0 divergences (Ahan's 5e8
+           met 2026-12-22). Earlier: 4 divergences, all settled or the farm's own (S4; looped MISO)
 Mutants:   farm catches 56 of 60 sampled (95 % weighted); the 4 misses: 2 caught after
            three generator scenarios were added, 2 equivalent at the pins
 Red team:  12 attempts (S2, H2, S3, S4, S5, H3, S6, S7, S8, S10 found; 6, 8, 10, 11 (3a CRC) and
@@ -28,14 +25,14 @@ Coverage:  hybrid, suite + fuzz (50917673877): line 99.1%, toggle 97.3%; of the 
 Races:     30 pairs, 56 pair-tiles, every offset -32..+32: 3,640 runs, 28.9 M cycles, 0 divergences;
            again on h3 (the H3 fix, 0.14 model): 3,640 runs, 28.9 M cycles, 0 divergences
            (54 of 56 pair-tiles change outcome in the window: the zero means something)
-Timing:    --check-timing fuzz, 3,000 programs: 0 BUG in its rules; T1, T2 outside them
-NUMBERS:   204 rows; after the docs truth pass (h3 384d9a0) all 32 stale rows and 9 disagreements
-           fixed as of s3b 00a4941; 4 counts already moved on h3, re-count on the frozen tree
+Timing:    --check-timing fuzz, 3,000 programs: 0 BUG in its rules; T1, T2 outside them, fixed at the
+           freeze (BUGS 162, 163); 1,800 fresh programs on the fixed checker: 0 BUG
+NUMBERS:   re-counted on rtl-freeze (2026-12-23): 8 of the README's 9 [re-count] marks have values;
+           mutation waits on the campaign; D10: HDCP pass on master, removed on fw (licence)
 Gate:      test/qa/run_all.sh, first full run 2026-12-22 on qa 780f1bb (h3's RTL, 0.14): PASS in 9 min
            (13 cocotb modules, 45 tests, 0 unexpected failures; 6 reproducers as expected; 10 formal
            covers as expected; timing pytest 2 passed, 2 xfailed (T1, T2); smoke shard 26.3 M, 0 div)
-Open bugs: hardware 4 (H3 medium, fixed on h3: red team 12, the race sweep and the farm's 5e8 clean;
-           T1, T2 low: --check-timing; S10 spec, low);
+Open bugs: none. Fixed at the freeze: H3 (RTL), T1, T2 (keytiming), S10 (spec 0.14.1);
            12 settled in the spec (H2a and S9 in 0.12.4, D-100); firmware 0
 ```
 
@@ -69,10 +66,13 @@ after `test/qa/fuzz/build.sh test/qa/fuzz/obj`; a divergence replays with
 | qa_fuzz 50917668983, 50949692033 (2 runs, 2 shards) | s3b d0284f3 | gate-level netlist of gds run 50219179772 (Icarus) | 0.12 | 26.98 M | 0 |
 | qa_fuzz 50953568879 ... 51006923072 (4 runs, 12 shards) | s3b d0284f3 | RTL (Verilator) | 0.12.3 | 3183.93 M | 6 (3 divergences, none a chip bug: an empty-outbox read's unspecified MISO byte looped back into the tiles by LOOP q = 0 (18.3), once more through capture entries in program memory read after the next reset; fuzz.py now treats both as unspecified (QA.md, Fuzz farm); test/qa/repro/loop_unspecified_miso.json; 3 divergences, all the looped-MISO family of run 50953568879 (this run predates the fuzz.py fix); all three agree on replay with fuzz.py at b679a42) |
 | qa_fuzz 50953568879 ... 51006923072 (4 runs, 4 shards) | s3b d0284f3 | gate-level netlist of gds run 50219179772 (Icarus) | 0.12.3 | 30.16 M | 0 |
-| qa_fuzz 51020681027, 51030030212, 51054416131 (3 runs, 9 shards) | h3 (src 11695fed) | RTL (Verilator) | 0.14 | 868.80 M | 0 |
+| qa_fuzz 51020681027 ... 51147455390 (6 runs, 18 shards) | h3 (src 11695fed) | RTL (Verilator) | 0.14 | 5160.58 M | 0 |
 | qa_fuzz 51020681027, 51030030212, 51054416131 (3 runs, 3 shards) | h3 (src 11695fed) | gate-level netlist of gds run 50219179772 (Icarus) | 0.14 | 11.37 M | 0 |
-| **total** | | | | **6,188,529,593 cycles** | |
-| **final candidate** h3 (src 11695fed; gate level: its gds run 51012864700 only) | | | | **868,797,835 of 500,000,000 cycles** | 0 |
+| qa_fuzz 51075532505, 51112938564, 51147455390 (3 runs, 3 shards) | h3 (src 11695fed) | gate-level netlist of gds run 51012864700 (Icarus) | 0.14 | 54.10 M | 0 |
+| qa_fuzz 51180127646, 51209213712, 51234852550 (3 runs, 9 shards) | h3 (src 11695fed) | RTL (Verilator) | 0.14.1 | 2507.31 M | 0 |
+| qa_fuzz 51180127646, 51209213712, 51234852550 (3 runs, 3 shards) | h3 (src 11695fed) | gate-level netlist of gds run 51012864700 (Icarus) | 0.14.1 | 32.74 M | 0 |
+| **total** | | | | **13,074,453,533 cycles** | |
+| **final candidate** rtl-freeze (src 11695fed; gate level: its gds run 51012864700 only) | | | | **7,754,721,775 of 500,000,000 cycles** | 0 |
 <!-- /fuzz-total -->
 
 Masked or not compared (SEMANTICS leaves the result open): MISO while a
@@ -120,6 +120,24 @@ documented use can tell; **spec** the spec contradicts itself or is
 silent.
 
 ### Open
+
+None at rtl-freeze (ff7279b).
+
+### Fixed at rtl-freeze (ff7279b), checked by QA
+
+QA's checks on `qa` with master merged (cb89617; `src/` 11695fed, SEMANTICS 0.14.1):
+- **H3** (RTL): red team 5's race test on the restored rule and red team 12 (13 probes) pass;
+  `h3_pc_start_race.json` agrees, and diverges on the pre-fix RTL; the race sweep on the fixed RTL
+  had 0 divergences; the farm compared 7.75e9 cycles on this `src/` tree, 0 divergences.
+- **T1, T2** (`tools/keytiming.py`, BUGS 162, 163, D-103): both reproducers (`bug_5029.s`,
+  `bug_6019.s`) now fail the check as they should; they left the strict-xfail list, and
+  `test/qa/timing` passes 4 of 4. `timing_fuzz.py run` on fresh seeds 90000, 91000 (`--jtab`)
+  and 92000 (`--fallentry`), 600 programs each: no BUG.
+- **S10** (spec): SEMANTICS 0.14.1 section 19 says a host may send PC byte 1 to a 256-word
+  tile and the tile ignores it; red team 12's `test_rt12_bypass_matrix` checks exactly that
+  on tiles 1 and 2 and passes.
+
+The rows keep the text as reported.
 
 | # | Found | What | Failing test | Severity | Smallest fix |
 |---|---|---|---|---|---|
@@ -186,7 +204,7 @@ Red team 12's (the H3 fix, SEMANTICS 0.14 on `h3`):
 
 ### Settled in SEMANTICS 0.12.1 to 0.12.3 (D-096 to D-099, branch `qafix`), checked by QA
 
-H3 below is reopened (Open, above): Ahan decided on 2026-12-22 to fix it
+H3 below was reopened and then fixed in the RTL (Fixed at rtl-freeze, above): Ahan decided on 2026-12-22 to fix it
 in the RTL. Every other item below was settled in the spec as the RTL behaves (no `src/`
 change), and the model follows (qafix-model). QA's check on `qa` with
 `qafix` merged (f8a0a9a), 2026-12-22: each red-team test, rewritten to

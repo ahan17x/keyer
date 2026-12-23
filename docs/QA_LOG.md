@@ -359,3 +359,14 @@ before it dispatches the next run (`qa_fuzz.yaml`). For 9, one script
   Ahan's 5e8 target met. ledger final_candidate.gds_run = 51012864700, so only gate-level shards
   on h3's own netlist count from here. Total 6,188,529,593. Next run dispatches with
   gds_run=51012864700 once no other branch's job is waiting (s3a's gds was queued).
+- 2026-12-23 04:30 UTC: master frozen at rtl-freeze = keyer-s5 = ff7279b (D-101 3; src 11695fed,
+  the tree farmed as h3). master merged into qa (cb89617): qa now differs from ff7279b only in
+  QA's files and master's later HANDOFF and WORKLOG. Master's workflows all green. T1 and T2 fixed
+  by the hardware session (BUGS 162, 163): QA's two strict xfails XPASSed as designed and left the
+  list; 1,800 fresh timing-fuzz programs: no BUG. S10 settled in 0.14.1. Queued farm run
+  51234852550 cancelled (it would have gone ahead of the firmware session's queued protocols run;
+  its flushed 609 M counted). Final candidate renamed rtl-freeze: 7.75e9 compared cycles, 0
+  divergences. NUMBERS re-counted on rtl-freeze for the README's nine [re-count] marks (eight
+  have values; mutation waits for the hardware session's campaign); new D10 (HDCP: pass on
+  master, removed on fw for its licence). Gate (run_all.sh --full) queued behind another
+  session's local pytest and cocotb.

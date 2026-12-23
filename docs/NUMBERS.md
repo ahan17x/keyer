@@ -363,6 +363,48 @@ written, but a write-up that states them for the submitted chip needs them
 counted again on the freeze commit, with the hardening figures of h3's own
 evidence run. That re-count is this file's next pass, on the frozen tree.
 
+## Re-count on the frozen tree (rtl-freeze)
+
+Counted 2026-12-23 on `rtl-freeze` = `keyer-s5` = ff7279b (D-101 3; `src/`
+tree 11695fed), with `git show` and the logs of the runs named. ff7279b's
+own tag runs were cancelled as duplicates (HANDOFF), so the CI figures
+come from the runs on the same commit pushed as `h3`, and the hardening
+figures from run 51012864700. That run was on h3 384d9a0, whose `src/`,
+`info.yaml` and `macro/` equal ff7279b's (the 384d9a0..ff7279b diff is
+`tools/keytiming.py`, `test/Makefile`, tests and docs).
+
+**The README's nine `[re-count]` marks** (branch `readme` at fde73b6):
+
+| README mark | Rows | Value on rtl-freeze | Reproducer | Status |
+|---|---|---|---|---|
+| "Utilisation. **[re-count]**% of the 8x4 block" | S3 | **75.9 %** (standard cells 73.7 %); 56,862 standard cells (4,952 sequential, 18,634 timing-repair buffers) and 3 SRAM macros | `python3 scripts/gds_report.py 51012864700 --dir SCRATCH` (downloads the run's artifacts); the gds job log's last `DPL-0009 Utilization: 75.9%` | confirmed |
+| Results, Hardening: "... and the gate-level tests. **[re-count]**" | S3, S4, S7, V22, V17 | 60 MHz; setup **+9.517 / +7.617 / +2.079 ns** (fast / typical / slow), hold +0.053 / +0.223 / +0.498 ns, 0 violations at every corner; max slew 0, max cap 0, max fanout 0; routing DRC 0; LVS 0; antenna 0; precheck: all ten checks pass; gate level `TESTS=106 PASS=35 FAIL=0 SKIP=71` | gds_report.py as above; gds job log ("Check for LVS errors clear.", "No setup / hold / max slew / max cap violations found"); job `gl_test` 157607108023 | confirmed |
+| Protocols: "**[re-count]** protocols pass hidden tests" | PG5 | **At ff7279b: 103** = 45 tier 1 + `usb_hid_keyboard` + 57 tier 2, 0 fails (FACTORY.md tally; 104 judge files = those + the UART reference judge). **On fw 62c083c (today): 105** = 45 + 1 + 59, and 1 fail (`hdcp`, see D10) | `git show REF:docs/FACTORY.md` (tally); `git ls-tree --name-only REF tools/judges/ \| grep -c 'test_judge_.*\.py$'` | confirmed for each ref; **which one ships is open (D10)** |
+| "... and **[re-count]** of tier 2" | PG5 | **57** at ff7279b; **59 of 60** on fw 62c083c | as above | as above |
+| Verification: "lockstep from reset on all three tiles (**[re-count]** tests)" | V8 | **111 cocotb tests in 21 modules** (default build: 107 passed, 4 skipped; at NCORES=3: 109 passed, 2 skipped; the hybrid NCORES=3 MEM512=1 build: 110 passed, 1 skipped; 0 failed in each) | `COCOTB_TEST_MODULES` in `test/Makefile:110`; `check` 51201942231 and `test` 51201942239 on ff7279b | confirmed |
+| Verification: "Mutation testing ... (**[re-count]** on the frozen RTL)" | V23 | **Not yet counted:** the full campaign on rtl-freeze (3,111 mutants in runs 51237659057, 51237673114, 51237686716, 51237699989) is running | `tools/mutate.py report --expected` on the four runs | needs run (the hardware session's campaign) |
+| "A separate QA session fuzzed the RTL against the model for **[re-count]** cycles" | Q1 (new) | On the frozen `src/` tree: **7.75 billion** compared cycles (7,667.9 M at RTL; 86.8 M on the gate-level netlist of run 51012864700), 0 divergences. Over every candidate since 2026-12-21: 13.07 billion. Both still grow while the farm runs; the write-up should state a date | `python3 tools/qa/fuzz_tally.py` (its "final candidate" line and total; `test/qa/fuzz/ledger.json`) | confirmed (as of 2026-12-23 04:30 UTC) |
+| Limitations: "**[re-count]** of the cocotb tests" at gate level | V17 | **35 of 106** passed at gate level (the 71 others read RTL internals and skip), in run 51012864700. The frozen tree has 111 tests: the 5 added since 384d9a0 are not in that run | job `gl_test` 157607108023 | confirmed for the run; say "35 of the 106 tests the evidence run had" or re-run gl_test on ff7279b |
+
+**The other counts that moved since s3b**, on ff7279b: `pytest tools/` in
+`check` 51201942231: **2,095 passed, 939 skipped, 13 xfailed** (3,047; V3
+says 2,972 on s3b); `docs/BUGS.md` **163 rows, ids to 167** (S8 says 153);
+`tools/mutate_equivalents.md` **55 rows** (V32 says 53); source files
+**21** (unchanged). The protocols `judges` job of run 51201942342 on
+ff7279b: **1,318 passed, 3 xfailed** (PG6); its `rtl` job was skipped (a
+push), so the catalogue on the frozen RTL waits for master's nightly
+`protocols` run (PG7).
+
+**Formal on ff7279b** (`check` 51201942231, V10): every step passes:
+pins, FIFO (prove and bmc), core (abc pdr, "Property proved"), crossbar
+N = 2, 3, 8, lineage 0.7 against 0.6.1 (bmc and prove), the 256-word tile
+equal to keyer-s0's with D-100's fix (5,724 of 5,724 points), the same
+under D-100's assumption (bmc and prove), crossbar v2 with every enable 0
+and its lineage (N = 2, 3, 8), capture and replay (prove and cover), and
+twelve serializer tasks. One step printed "core equivalence skipped, no
+git ref 'master' in this checkout": that run was a push to `h3`. The same
+`src/` is now on master, so the next `check` on master runs it.
+
 ## Disagreements between files
 
 | # | Fact | What each file says | Today | Note |
@@ -376,6 +418,7 @@ evidence run. That re-count is this file's next pass, on the frozen tree.
 | D7 | ISA version shown by the self-test | info:226 "ISA version 3" | `src/keyer_isa.vh`: 4 | |
 | D8 | number of front-end registers | info:38 "adds four SPI registers" vs info:40-49, which lists six (0x70 to 0x75) | six | wording inside one file |
 | D9 | mutation figures vs the RTL they describe | VERIFICATION:29, 546-575 and SUBMISSION:132-138, 171-172 present 2,118 / 2,021 / 97 as the suite's score | `docs/mutation_full.jsonl` is the campaign on master 7c6629b (2026-12-11, before 8x4); s3b's RTL has 2,259 mutants in the default files (+367 in tile/front/xbar) | the campaign on s3b (50898517842) is running |
+| D10 | HDCP and the protocol count | ff7279b (master, the frozen tree): PROTOCOLS T27 `hdcp` **pass**, judge `tools/judges/test_judge_hdcp.py` present, FACTORY tier 2 57 pass, 0 fail; fw 62c083c: `hdcp` **fail** ("other": the specification says implementing it needs a licence from Digital Content Protection LLC, so the firmware and judge are out of the entry), judge removed, 59 pass, 1 fail; README (readme fde73b6) Limitations: "HDCP failed" | depends on which fw commit the new repo takes | the README's protocol counts and its HDCP line must come from the same commit; on master today the README's HDCP line is wrong, and the licence reason means master's HDCP files may need to leave before the repo move (the firmware session's and Ahan's call, not QA's) |
 
 ## Needs a cloud run
 
