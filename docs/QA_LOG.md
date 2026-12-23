@@ -370,3 +370,9 @@ before it dispatches the next run (`qa_fuzz.yaml`). For 9, one script
   have values; mutation waits for the hardware session's campaign); new D10 (HDCP: pass on
   master, removed on fw for its licence). Gate (run_all.sh --full) queued behind another
   session's local pytest and cocotb.
+- 2026-12-23 04:42-04:57 UTC: QA's gate on the frozen tree, test/qa/run_all.sh --full on qa b09b924
+  (rtl-freeze ff7279b plus QA's files), started after the other session's local pytest and cocotb
+  had exited: PASS. 13 cocotb modules, 45 tests, 0 unexpected failures; 6 reproducers agree; 10
+  formal covers as expected; timing 4 passed; smoke shard 200 runs, 24,983,380 compared cycles, 0
+  divergences; race sweep 3,640 runs, 28,935,616 cycles, 0 divergences. This is the QA condition
+  of D-101 3; it runs again in the new repo (Q-008 item 9).

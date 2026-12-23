@@ -29,9 +29,11 @@ Timing:    --check-timing fuzz, 3,000 programs: 0 BUG in its rules; T1, T2 outsi
            freeze (BUGS 162, 163); 1,800 fresh programs on the fixed checker: 0 BUG
 NUMBERS:   re-counted on rtl-freeze (2026-12-23): 8 of the README's 9 [re-count] marks have values;
            mutation waits on the campaign; D10: HDCP pass on master, removed on fw (licence)
-Gate:      test/qa/run_all.sh, first full run 2026-12-22 on qa 780f1bb (h3's RTL, 0.14): PASS in 9 min
-           (13 cocotb modules, 45 tests, 0 unexpected failures; 6 reproducers as expected; 10 formal
-           covers as expected; timing pytest 2 passed, 2 xfailed (T1, T2); smoke shard 26.3 M, 0 div)
+Gate:      PASS on the frozen tree: test/qa/run_all.sh --full on qa b09b924 (= rtl-freeze ff7279b plus
+           QA's files), 2026-12-23 04:42-04:57 UTC: 13 cocotb modules, 45 tests, 0 unexpected failures;
+           6 reproducers agree; 10 formal covers as expected; timing pytest 4 passed; smoke shard
+           200 runs, 25.0 M cycles, 0 div; race sweep 3,640 runs, 28.9 M cycles, 0 div.
+           (First run 2026-12-22 on qa 780f1bb, h3's RTL: PASS.) It runs again in the new repo
 Open bugs: none. Fixed at the freeze: H3 (RTL), T1, T2 (keytiming), S10 (spec 0.14.1);
            12 settled in the spec (H2a and S9 in 0.12.4, D-100); firmware 0
 ```
