@@ -191,7 +191,7 @@ tx_bit:
         clr   SCL               ; ACK: stretch while fetching the next byte
         bra   tx_byte
 tab:
-        jmpr  r3                ; -> LDI r0, byte / RET
+        jmpr  r3                ; timing: -> LDI r0, byte / RET at TABLE + 2 * (pointer & (TABLE_BYTES - 1)), the host-loaded table; this program has no WAITD (tools/test_jmpr_waivers.py)
 
 got_ptr:
         andi  r0, TABLE_BYTES - 1

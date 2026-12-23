@@ -301,14 +301,9 @@ LATE_BY_DESIGN = {
 # firmware session changes them: the JMPR lines expected to fail, and
 # nothing else. A program that changes fails here: update or remove its row.
 PENDING = {
-    # the table at TABLE (128..255) is loaded by the host, outside the program;
-    # and from the entry got_addr, r1 is not known
-    "i2c_slave.s": ["line 194 (jmpr r3)"],
-    # the descriptor pointer r5 grows by 8 bytes per packet
-    "usb_hid_keyboard.s": ["line 372 (jmpr r5)"],
-    # r6 (the IN handler) is not known from the entries in_tok and setup;
-    # the descriptor pointer r5 grows by 16 per packet
-    "usb_ls_device.s": ["line 217 (jmpr r6)", "line 320 (jmpr r5)"],
+    # emptied 2026-12-22 by the firmware session (F-016 4): i2c_slave.s:194,
+    # usb_hid_keyboard.s:372 and usb_ls_device.s:217, :320 carry `; timing:`
+    # reasons that tools/test_jmpr_waivers.py keeps true
 }
 
 
