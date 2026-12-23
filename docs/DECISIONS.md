@@ -3034,3 +3034,22 @@ once the full mutation campaign is read:
 Heavy runs on GitHub; small pushed steps; HANDOFF's status current.
 
 Rejected (by Ahan): any hardware change after the freeze.
+
+## D-105 2026-12-23 Claude, under D-104 1 and D-071: how the netlist equivalence check (`formal/lec/`) reads the two designs
+
+- **Gold side:** Yosys's own reading of `src/` (`proc`, `fsm`, memory
+  mapping, techmap) with the chip's parameters is trusted. The one
+  transformation synthesis made that the gold side must copy, the
+  serializer's one-hot `tx_state` recoding, is proved separately on the
+  whole RTL (step 2b). Rejected: a second, independent RTL front end; no
+  free one reads this Verilog subset at this size.
+- **RTL `x`** (a register a branch leaves unassigned) is a don't-care, as
+  synthesis read it (`equiv_simple -undef`); inputs are forced defined.
+- **The 160 flops synthesis merged** (pad synchronizers sampling the same
+  pad at the same depth) are proved to load the same next value as the
+  flop they were merged into, not to be equal before the first clock edge
+  after reset; none has a reset and none drives an output before it has
+  been clocked.
+- **When it runs:** after every successful `gds` (workflow `lec`, from
+  master), and by hand (`gds_run` input) on the run that is submitted, as
+  part of the pre-submission checks.

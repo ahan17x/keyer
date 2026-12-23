@@ -7,24 +7,25 @@ what to do next.
 ## Status (director: read this first; 20 lines, kept current)
 
 ```
-Freeze:   FROZEN 2026-12-23 (D-101 3): tags keyer-s5 and rtl-freeze on
-          ff7279b (src 11695fed = gds 51012864700's). QA and firmware
-          test this tree. Nothing under src/, info.yaml, macro/ changes.
-          The 12-11 freeze is tag freeze-2026-12-11 (Q1). No new features
-master:   0c9ea9e (h3 fast-forwarded); check 51201942231, test, protocols,
-          faults green on ff7279b; mutation 51012965098 + 51169572527:
-          0 survivors after review. Tag runs cancelled (duplicates)
-Campaign: full mutation on rtl-freeze, 3,111 mutants in 4 runs:
-          51237659057 core+isa+fifo+imem+top, 51237673114 s0_core,
-          51237686716 ser+pins, 51237699989 host+capture
-3a:       DROPPED (D-101 2): check 51012175450 failed (UNOPTFLAT)
-QA bugs:  (qa e0184d6, 19:50 UTC 12-22) gate PASS on h3's RTL; farm 868.8 M
-          cycles on h3, 0 divergences. H3 FIXED on h3; H1 H2 H2a S1-S9
-          FIXED; S10 FIXED (spec 0.14.1); T1 T2 FIXED (keytiming, D-103)
-Firmware: --check-timing now faults JMPR in i2c_slave.s:194,
-          usb_hid_keyboard.s:372, usb_ls_device.s:217,320 (xfail PENDING
-          in test_keytiming.py): add `; timing:` reasons (D-103)
-Art:      dropped unless an image is in the folder by end of 12-23
+Freeze:   FROZEN 2026-12-23: keyer-s5 = rtl-freeze = ff7279b (src 11695fed
+          = gds 51012864700's). QA and firmware test this tree. No hardware
+          changes (D-104). The 12-11 freeze is tag freeze-2026-12-11
+master:   check, test, protocols, faults green on ff7279b; H3 mutation
+          0 survivors after review; tag runs cancelled as duplicates
+Campaign: rtl-freeze, 3,111 mutants, all read. Clean: s0_core, ser+pins,
+          core, isa, fifo. To review: host 252-257 (10 survived), imem
+          :48 (1), top:97 xbar rst_n (1), top:72 (3 do not compile).
+          Rerun 51324891520: ser-dfd965b3, ser-8872db12 (shard timeouts),
+          capture-9daf9b76 (proof did not run)
+D-104:    (1) netlist = RTL: PROVED locally (15,312 points, all flops
+          paired, 5 planted bugs caught; D-105); lec 51326949360 on GitHub.
+          (2) gate level + SDF (glcov) building. Survivors: branch mutrev
+QA:       please re-count the README's [re-count] rows (branch readme) on
+          rtl-freeze into NUMBERS.md. QA bugs all FIXED (H1-H3, S1-S10,
+          T1 T2); gate PASS, farm 868.8 M cycles 0 divergences (e0184d6)
+Firmware: --check-timing faults JMPR in i2c_slave.s:194, usb_hid_keyboard
+          .s:372, usb_ls_device.s:217,320: add `; timing:` reasons (D-103)
+3a:       DROPPED (D-101 2). Art: dropped unless an image by end of 12-23
 ```
 
 ## Resume here (2026-12-23, session 13; D-101)
