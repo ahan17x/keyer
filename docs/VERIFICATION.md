@@ -2,15 +2,16 @@
 
 What is checked, by which layer, what each layer has found so far (rows of
 `docs/BUGS.md`), what each would miss on its own, and the command that
-reproduces every number. Companion to `docs/AREA.md`. State: 2026-12-22,
-the chip as it will be frozen (three tiles, SEMANTICS 0.14). Counts are
-those of s3b 00a4941 (2026-12-21) unless a line says otherwise; the QA
+reproduces every number. Companion to `docs/AREA.md`. State: 2026-12-23,
+the frozen chip (three tiles, SEMANTICS 0.14.1, git tag `keyer-s5`). The
+counts in the table of layers are those of this tree (2026-12-23) unless a
+line says otherwise; the QA
 session's `docs/NUMBERS.md` (branch `qa`) gives the reproducer of each.
 Sections that record a campaign or a result of an earlier date say so.
 
 The reference is `docs/SEMANTICS.md`, the cycle-exact contract. The golden
 model (`tools/keyersim.py`) and the RTL (`src/`) are written from it by
-sessions that cannot read each other's side (CLAUDE.md, "Independence");
+sessions that cannot read each other's side;
 everything below compares one of them, or both, with the contract or with
 each other.
 
@@ -25,15 +26,15 @@ GitHub (the `sigrok` workflow) and wherever sigrok-cli is installed.
 | # | Layer | What it compares | Size | Command |
 |---|---|---|---|---|
 | 1 | Lint and compile | the RTL against the language rules | Verilator `-Wall`, Icarus `-g2005`, header freshness | `bash scripts/check_all.sh quick` |
-| 2 | Model tests | the golden model (one tile, `keyersim.py`; the three-tile chip, `keyersim_n.py`), the assembler, the encoding table and the host driver against SEMANTICS and isa.md | 2,972 pytest cases collected in `tools/` (the 104 judge files of `tools/judges/` included), of which 394 on the timing check of layer 9, 10 on the mutation tool and 385 counted in layer 3 | `python3 -m pytest tools/ -q` (`--collect-only` for the count) |
-| 3 | Protocol models | every firmware program against a model of its peer that knows only the protocol; each catalogue protocol (`docs/PROTOCOLS.md`) against its hidden test (judge) | 385 pytest cases in 13 files for the programs before the catalogue; 10 cases of published and hand-built vectors against the USB and Ethernet models; the 104 judged catalogue protocols also passed on s3b's RTL (`protocols` run 50908695029, job `rtl`) | `python3 -m pytest tools/test_fw.py tools/test_fw_*.py tools/test_protomodels.py -q`; `python3 -m pytest tools/judges -q` |
-| 4 | Lockstep and host tests | the RTL against the golden model, every cycle from reset, all three tiles, with all host traffic mirrored; the host interface through the pads; the serializer unit bench without the model | 102 cocotb tests in 19 modules (`test` run 50898529728: 99 passed, 3 skipped); `test/ser_unit` | `cd test && make`; `bash test/ser_unit/run.sh` |
+| 2 | Model tests | the golden model (one tile, `keyersim.py`; the three-tile chip, `keyersim_n.py`), the assembler, the encoding table and the host driver against SEMANTICS and isa.md | 3,289 pytest cases collected in `tools/` (the 109 judge files of `tools/judges/`, 1,390 cases, included), of which 426 on the timing check of layer 9, 21 on the mutation tool and 388 counted in layer 3 | `python3 -m pytest tools/ -q` (`--collect-only` for the count) |
+| 3 | Protocol models | every firmware program against a model of its peer that knows only the protocol; each catalogue protocol (`docs/PROTOCOLS.md`) against its hidden test (judge) | 388 pytest cases in 13 files for the programs before the catalogue; 10 cases of published and hand-built vectors against the USB and Ethernet models; the 104 judged catalogue protocols also passed on s3b's RTL (`protocols` run 50908695029, job `rtl`) | `python3 -m pytest tools/test_fw.py tools/test_fw_*.py tools/test_protomodels.py -q`; `python3 -m pytest tools/judges -q` |
+| 4 | Lockstep and host tests | the RTL against the golden model, every cycle from reset, all three tiles, with all host traffic mirrored; the host interface through the pads; the serializer unit bench without the model | 111 cocotb tests in 21 modules (`test` run 51370147465 on master 4969f4d: 107 passed, 4 skipped, 0 failed; the chip's own build, `make NCORES=3 MEM512=1`: 110 and 1); `test/ser_unit` | `cd test && make`; `bash test/ser_unit/run.sh` |
 | 5 | Formal | the RTL against properties stated from SEMANTICS, for all inputs | FIFO, pin unit, core (timer, control, thread select), capture and replay, serializer (stuffing, CRC, round trip, SPI master), crossbar (pass-through, sharing, non-interference) | `cd formal && yowasp-sby -f pins.sby && yowasp-sby -f fifo.sby && ./run_core_pdr.sh && yowasp-sby -f capture.sby && yowasp-sby --yosys yowasp-yosys -f ser.sby`; `yowasp-sby -f xbar.sby` |
 | 6 | Equivalence | a restructured core against the core it replaces | every flop input and output bit | `bash formal/equiv_core.sh GIT_REF` |
 | 6d | Netlist equivalence | the hardened gate-level netlist of a `gds` run against the RTL it was built from, the SRAM macros black boxes (D-104 1) | the freeze's netlist (`gds` run 51012864700): 4,952 of 4,952 netlist flops paired with RTL flops (4,904 by name, 48 by function), the RTL's other 160 flops proved duplicates synthesis merged; 15,312 of 15,312 points proved (every flop's data, clock and reset, 272 macro pin bits, 24 output bits, 160 merge obligations), FSM recoding proved separately; 5 planted bugs fail, a sixth (equivalent) edit passes. On GitHub the same counts (`lec` run 51331690151, 2026-12-23) | `bash formal/lec/run.sh NETLIST`; the `lec` workflow after every `gds` run |
-| 7 | Gate level | the hardened netlist (and the FPGA netlist) against the whole suite at the pads (lockstep included: the chip model checks all 24 output pads every cycle); a subset with the layout's delays at three corners and 60 MHz (7b) | until the freeze, the pads-only tests: 35 passed, 71 skipped of 106 (`gl_test`, `gds` run 51012864700). Now 109 of the 111 tests run on the netlist, 2 skip with a reason (section 7); the counts of the whole suite and of the timing subset come from `gl_full` on that run (pending: not dispatched yet) | `gl_test` job of the `gds` workflow; `.github/workflows/gl_full.yaml` (input `gds_run`); `bash fpga/alhambra2/sim.sh` |
+| 7 | Gate level | the hardened netlist (and the FPGA netlist) against the whole suite at the pads (lockstep included: the chip model checks all 24 output pads every cycle); a subset with the layout's delays at three corners and 60 MHz (7b) | until the freeze, the pads-only tests: 35 passed, 71 skipped of 106 (`gl_test`, `gds` run 51012864700). Now 109 of the 111 tests run on the netlist and all 109 pass, 2 cannot run there (reasons in section 7); with the layout's delays 13 of 13 pass at each of the three corners (`gl_full` run 51370192306 on that `gds` run) | `gl_test` job of the `gds` workflow; `.github/workflows/gl_full.yaml` (input `gds_run`); `bash fpga/alhambra2/sim.sh` |
 | 8 | Mutation | the test suite and the proofs against single-line faults in the RTL | the last full campaign, on master 7c6629b (2026-12-11, the single-tile design before the 8x4 merge): 2,118 mutants, 2,021 killed, 97 equivalent (73 proved, 24 on a written reason; one row had exposed an RTL fault, fixed by D-047); since then each merged stage on the modules it changed. Today's RTL has 2,259 mutants in the default files plus 367 in `keyer_tile.v`, `keyer_front.v` and `keyer_xbar.v` (`python3 tools/mutate.py list`); its campaign is part of the freeze evidence (D-100) | the `mutation` workflow; `python3 tools/mutate.py run --only ID,... -j 4`; `python3 tools/mutate.py prove-equivalents docs/mutation_full.jsonl` |
-| 9 | Static firmware timing | every `WAITD` of every program against the slots the program can spend before it, on all paths | 38 `WAITD` sites in the 12 programs of 2026-10-05; all 124 `fw/*.s` of the firmware branch at 60 and 50 MHz with no timing fault (QA, NUMBERS PG2; `eth_10bt_tx.s` refuses 50 MHz by design) | `python3 tools/keyerasm.py fw/NAME.s --check-timing` |
+| 9 | Static firmware timing | every `WAITD` of every program against the slots the program can spend before it, on all paths | 38 `WAITD` sites in the 12 programs of 2026-10-05; today all 129 `fw/*.s` pass at 60 MHz with no timing fault, where 77 waits in 38 programs that the check cannot bound (a computed jump, a wait on the host or the peer) carry a written reason (`; timing:`) in place of a bound; QA's count on the firmware branch, 124 programs at 60 and 50 MHz (NUMBERS PG2; `eth_10bt_tx.s` refuses 50 MHz by design) | `python3 tools/keyerasm.py fw/NAME.s --check-timing` |
 | 10 | sigrok decode | the waveforms at the pads, read by sigrok's own protocol decoders, against what the test or the firmware meant to send | 12 recordings and one line the script makes, 14 cases, 24 checks (`sigrok` run 50898529605): UART, the host SPI, SPI master and slave, I2C master and slave, I2C and CAN between two tiles, JTAG, SWD, PS/2, WS2812, USB low speed, and MIDI on a line the script makes; 10BASE-T has no sigrok decoder | `KEYER_SIGROK_DIR=$PWD/sigrok_out make -C test`; `bash scripts/sigrok_decoders.sh DIR`; `python3 scripts/sigrok_check.py sigrok_out --decoders DIR` |
 
 ### 1. Lint and compile
@@ -465,8 +466,9 @@ audit); at 1.25 it passed before the audit existed. The subset
 
 Locally (this Mac): `test_lockstep_alu_and_branches` passes at all three
 corners; the whole subset, 13 tests, passes at each corner: 13 of 13 at
-fast, typ and slow (the n3 test 38 min at slow). The counts per
-corner on GitHub come from `gl_full` (pending). Would still miss:
+fast, typ and slow (the n3 test 38 min at slow). On GitHub, `gl_full`
+run 51370192306 on `gds` run 51012864700: 13 of 13 at each corner. Would
+still miss:
 anything outside the subset at speed, and timing checks inside a cell
 (setup and hold windows are not modelled: only the path delays are; STA
 covers both, docs/AREA.md).
@@ -502,10 +504,12 @@ substitute; the evidence is:
      instances use a LEF copy without exactly those rectangles: must say
      "All shapes on net VPWR are connected" and the same for VGND;
   3. its own test: one VPWR rail cut off from the grid must fail pass 2.
-  For the three-tile layout (`pdn_check` run 50564372178 on `gds` run
-  50219179772): 27 shorts on 18 OBS rectangles, 0 problems; both nets
-  connected; worst IR drop 0.338 mV (VPWR), 0.332 mV (VGND); the cut rail
-  refused. (The first run, 49663652464 at N = 2, gave 18 shorts, nine per
+  For the frozen chip's layout (`pdn_check` run 51153302734 on `gds` run
+  51012864700): 27 shorts on 18 OBS rectangles, 0 problems; both nets
+  connected; worst IR drop 0.467 mV (VPWR), 0.421 mV (VGND); the cut rail
+  refused. On the candidate before it (`pdn_check` run 50564372178 on
+  `gds` run 50219179772) the counts were the same, at 0.338 and 0.332 mV.
+  (The first run, 49663652464 at N = 2, gave 18 shorts, nine per
   macro.) Local tests: `tools/test_pdn_check.py` (18).
 - **LVS 0** on every merged run (docs/AREA.md).
 
@@ -1042,9 +1046,7 @@ so.
   would hide the corresponding RTL fault.
 - The H3 fix (D-100) is in the frozen chip; its layout run is `gds`
   51012864700 (`gds`, precheck, `gl_test` green; Magic 51153295665 and
-  `pdn_check` 51153302734 as the merge rule asks; `docs/AREA.md`). Some
-  figures above are still those of the candidate before it (run
-  50219179772), as the head of this file says.
+  `pdn_check` 51153302734 as the merge rule asks; `docs/AREA.md`).
 - Static timing is the flow's, at three process corners; since D-071
   setup at all three corners at 60 MHz, and no max slew or max cap
   violation, are part of the merge rule, but no on-chip clock or pad
