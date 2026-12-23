@@ -1,0 +1,28 @@
+idiom,what,programs,matches,words,becomes_words_each,words_saved,in_bit_loops,single_instruction
+timed_pin_write,WAITD k ; SET|CLR|WRC|OUTR p: change a pin on the tick,88,495,990,1,495,241,write-at-tick: pin op with a `wait one tick first` form
+timed_pin_write_k1,... of which WAITD 1,66,281,562,1,281,155,as above with k = 1 only
+timed_pin_write_enc,"... of which fit the proposed encoding (2.6 A): SET|CLR|WRC with k = 1..4, OUTR with k = 1",71,361,722,1,361,195,"SETW/CLRW/WRCW p, k and OUTRW"
+shift_then_timed_wrc,SHL|SHR r ; WAITD k ; WRC p: next data bit out on the tick,20,52,156,1,104,27,"shift-out: C = top/bottom bit of r, pin = C, on the tick"
+timed_wrc_then_shift,"WAITD k ; WRC p ; SHL|SHR r (same idiom, other phase)",10,30,90,1,60,14,shift-out
+shift_wrc,SHL|SHR r ; WRC p (no wait between),28,39,78,1,39,32,"shift-out, untimed form"
+sample_shift_in,RDC p ; RCL|RCR r: sample a pin into a register,41,62,124,1,62,50,"shift-in: r = {r, pin} or {pin, r}"
+clock_pulse,SET p ; CLR p or CLR p ; SET p on one pin: a one-slot pulse,3,42,84,1,42,5,pulse/toggle a pin
+ldw,"LDI r,lo ; LDIH r,hi: a 16-bit constant (the assembler's LDW)",105,293,586,2,0,16,none: 16 bits do not fit a 16-bit word
+ldw_sett,LDW r ; SETT r: timer period from a constant,64,73,219,3,0,2,none (a 16-bit period)
+ldi_sett,LDI r ; SETT r: timer period below 256,15,17,34,1,17,2,SETT with an 8-bit immediate
+cmpi_branch,"CMPI r,# ; BEQ|BNE|BCS|BCC: compare with a constant and branch",97,412,824,2,0,68,none: 3 + 8 + 8 bits do not fit beside a major opcode
+cmpi0_branch,"... of which CMPI r,0 (a zero test)",43,74,148,1,74,23,branch on register zero / non-zero
+andi_branch,"ANDI r,# ; BEQ|BNE: test bits (destroying r) and branch",41,72,144,2,0,15,"none in 16 bits; a TSTI r,# would only save the copy before it"
+mov_andi,"MOV a,b ; ANDI a,#: copy and mask a field",50,99,198,2,0,13,none
+mov_swap,"MOV a,b ; SWAP a: take the other byte of a 16-bit register",35,72,144,1,72,8,"move-swapped (MOVS a,b)"
+swap_andi255,"SWAP r ; ANDI r,255: high byte to a clean low byte",16,29,58,1,29,7,shift right by 8
+pop_word,"POP a ; POP b ; SWAP b ; OR a,b (or SWAP first): a 16-bit value from the inbox",22,38,152,1,114,3,"POPW (two pops: a two-slot blocking instruction), or POP into the high byte (POPH) for 4 -> 2"
+pop_swap,POP r ; SWAP r: a popped byte to the high half (MSB-first send),38,66,132,1,66,12,POPH: pop into bits 15:8
+ldi_call,"LDI r,# ; CALL: a constant byte to a send routine",41,196,392,2,0,26,"none (a table read would replace runs of these, see ldw_call)"
+ldw_call,LDI r ; LDIH r ; CALL: a 16-bit constant to a send routine (data tables as code),7,73,219,1,146,0,"a program-memory read (one word of data per item, sent from a loop)"
+multibit_shift,the same SHL|SHR on one register 2 or more times in a row,31,54,169,1,115,7,"shift by n (SHLI/SHRI r,n)"
+multiword_shift,SHL|SHR|RCL|RCR r ; RCL|RCR r' ...: a shift across 2 or more registers,31,73,221,-,0,55,none (wider registers)
+carry_to_reg,"LDI r,0 ; RCL r: the carry into a register",4,5,10,1,5,3,MOVC r
+setd_wait_bcs,SETD k ; (pin wait or POP/SERRX with timeout) ; BCS: a wait with a timeout branch,15,31,93,3,0,14,none (three fields)
+dec_bne,DEC r ; BNE back: a counted loop not written with DJNZ,13,20,40,1,20,10,DJNZ exists; its 5-bit offset (-16..+15) or the flags stop it here
+nop_delay,NOP or DELAY words (padding),17,69,69,1,0,23,-

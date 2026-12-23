@@ -1,0 +1,16 @@
+program,first_line,last_line,calls,bytes,words_now,data_words,saved_with_LDM
+arm_tpiu.s,73,82,4,6,10,3,0
+edid.s,67,134,20,77,97,39,50
+edid.s,143,157,5,18,23,9,6
+eth_10bt_echo.s,108,116,0,9,9,5,0
+eth_10bt_tx.s,184,205,0,22,22,11,3
+ir_nec.s,77,82,2,6,8,3,0
+ir_rc6.s,93,104,4,8,12,4,0
+mlx90614.s,67,73,3,7,10,4,0
+ook.s,60,65,2,6,8,3,0
+pan1321.s,62,79,9,9,18,5,5
+rfm12.s,60,65,3,5,8,3,0
+usb_hid_keyboard.s,112,128,9,12,21,6,7
+usb_hid_keyboard.s,133,166,17,30,47,15,24
+usb_hid_keyboard.s,171,234,32,59,91,30,53
+usb_ls_device.s,327,412,43,43,86,22,56

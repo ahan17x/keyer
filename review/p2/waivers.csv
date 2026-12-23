@@ -1,0 +1,82 @@
+program,line,instruction,verdict,cause,waits_at,reason,unwaived_faults_in_program
+am230x.s,111,waitd IDLE_T,WAITS (waived),host_pop+host_push,81 pop r0; 82 pop r1; 83 pop r4; 88 pop r2; 89 pop r4; 155 push r5,the POPs (and the PUSH) wait for the host's bytes; the bytes are queued long before,0
+arm_itm.s,79,waitd GAP,WAITS (waived),host_pop,78 pop r3,idle before the value packet (KT45.10); the pop above has a byte waiting,0
+arm_itm.s,103,waitd 1,WAITS (waived),host_pop,74 pop r0; 89 pop r0,a pop of the next byte comes between frames; the host keeps the inbox ahead,0
+avr_pdi.s,155,waitd 1,WAITS (waived),host_push,141 push r1,the push before this waits only while the host has not read the outbox,0
+can.s,233,e_six: waitd CAN_BIT,LATE (waived),none,,"late by design when the pad outlasts the flag: longest 10.4 bits at 60 MHz, 12.5 at 50 (test_fw_can), under the 6 + 7 a node tolerates (FACTS_PROTOCOLS OC11)",0
+cec.s,71,waitd 255,WAITS (waived),host_pop+host_push,69 next: pop r6; 70 pop r0; 100 done: push r6; 104 push r5; 107 pop r5,the host supplies the frame; pops wait for it,0
+cec.s,112,bit: waitd T_TAIL,WAITS (waived),host_pop,98 pop r0,a block's byte is popped from the host before its first bit,0
+dcf77.s,170,s59: waitd 200,WAITS (waived),host_pop,99 get: pop r0; 100 pop r5; 103 pop r5; 107 pop r5; 111 pop r5; 115 pop r5; 118 pop r5; 121 pop r5; 124 pop r5,"the POPs wait only for the rest of a message whose first byte was in the inbox (the host sends the 9 bytes together); at 2 kHz this wait is late, but the grid catches up before mark 0",0
+dsi.s,45,WAITD 0,WAITS (waived),host_pop,43 next: POPT r0,"POPT gives up at this same deadline, so the wait before it never makes this start late",0
+eeprom24xx.s,142,waitd 1,WAITS (waived),host_push,123 push r0,after a read the last byte is pushed to the outbox before this; the host drains it,0
+eeprom24xx.s,156,waitd 1,WAITS (waived),host_pop,85 pop r0,the write path pops the next data byte from the inbox before this; the host keeps it ahead of the bus,0
+eeprom24xx.s,178,waitd 1,WAITS (waived),host_push,123 push r0,the read path pushes the last byte to the outbox before this; the host drains it,0
+flexray.s,104,waitd IDLE_BITS,WAITS (waived),host_push,103 push r6,only the PUSH may block (outbox full); a late end only lengthens the idle,0
+flexray.s,117,waitd 1,WAITS (waived),host_pop,77 pop r0; 113 pop r0,a POP above may block only if the host stops feeding a frame,0
+i2c_slave.s,194,jmpr r3,JMPR (waived),jmpr,,"-> LDI r0, byte / RET at TABLE + 2 * (pointer & (TABLE_BYTES - 1)), the host-loaded table; this program has no WAITD (tools/test_jmpr_waivers.py)",0
+ir_nec.s,102,tw: waitd 1,ok,unused here,,late only below about 3 MHz; the loop catches up in a few ticks,0
+ir_nec.s,121,sw: waitd 1,ok,unused here,,the first ticks of a space may be late below about 5 MHz; the loop catches up long before the burst,0
+ir_sirc.s,104,frame: waitd LEAD - 1,WAITS (waived),host_pop,80 got: pop r1; 81 pop r2; 82 pop r3; 86 pop r4,the host's message bytes are already queued (POP waits only if not),0
+jtag_ejtag.s,137,cyc: waitd 2,WAITS (waived),host_pop+host_push,90 pop r0; 105 push r1; 107 pop r0; 115 push r1,"a POP of the next TDI byte or a PUSH of a TDO byte may wait in the high phase; that only lengthens it, and SETT restarts the grid after the fall",0
+lfast.s,83,WAITD 1,WAITS (waived),host_pop,80 POP r1,"the POP above finds the byte waiting (host feeds 64 cycles a byte, line uses 80 or 96); an empty inbox here breaks the frame anyway",0
+lfast.s,144,WAITD 15,WAITS (waived),host_push,143 PUSH r3,PUSH blocks only if the host leaves the outbox full; the gap only grows,0
+ltc26x7.s,90,waitd 1,WAITS (waived),host_push,89 push r7,"tBUF; the PUSH may wait on a full outbox, which only lengthens the bus-free time",0
+maple_bus.s,114,waitd GAPK,WAITS (waived),host_pop,108 pop r1,"POP waits for the host, which queued the responses at the start",0
+maple_bus.s,146,pair: waitd K0,WAITS (waived),host_pop,159 pop r1,"POP waits for the host, which refills the inbox faster than the wire empties it",0
+mcp230xx.s,132,waitd 1,WAITS (waived),host_pop+host_push,73 push r5; 106 pop r3,"after a POP or PUSH that does not block (inbox queued, outbox drained)",0
+mcp230xx.s,150,waitd 1,ok,unused here,,after a PUSH that does not block (outbox drained),0
+mcp230xx.s,166,waitd 1,WAITS (waived),host_push,165 push r3,after a PUSH that does not block (outbox drained),0
+melody.s,121,waitd 1,WAITS (waived),host_pop,96 pop r7; 99 pop r2; 100 pop r4; 105 pop r3; 106 pop r4; 107 pop r6,waits on the host's next event (the pops above); late is reported by the RDT check (0xE0),0
+melody.s,145,waitd 1,WAITS (waived),host_pop,96 pop r7; 99 pop r2; 100 pop r4; 143 pop r5,waits on the host's next event (the pops above),0
+melody.s,179,waitd 1,WAITS (waived),host_pop,157 pop r6; 158 pop r3; 159 pop r0; 160 pop r4,"the pops above take bytes of the event already popped from, which the host pushes whole (tools/melody.py, events)",0
+melody.s,183,waitd WS_K2,ok,unused here,,"at most 10 slots of bookkeeping, 13 allowed",0
+melody.s,216,bfe t1_under,not reported,unused here,,not taken when the host keeps up,0
+miller.s,113,waitd RT,WAITS (waived),host_pop,79 byte: pop r0; 91 short: pop r0,a POP before a data byte waits only if the host lets the inbox run dry mid-frame,0
+modbus.s,106,waitd RSP,WAITS (waived),pin,96 wt0t RX,waits for the request to end (silence after its last stop bit),0
+modbus.s,178,waitd 2,WAITS (waived),host_pop,133 f3l: pop r0,the stop bit's end; a POP before the call may wait for the host,0
+ook_oregon.s,152,waitd GAP,WAITS (waived),host_push,150 push r7,PUSH waits only on a full outbox; a later gap is still above the 10 ms minimum,0
+pjdl.s,110,waitd BIT_US,WAITS (waived),host_pop,104 pop r2,the host has the frame's bytes waiting (TASK idle rule); a late byte only stretches this bit,0
+pjon.s,102,gap: waitd GAPCH,WAITS (waived),host_pop+host_push,69 msg: pop r4; 70 pop r6; 71 pop r5; 216 done: push r0,"the gap counts from the end of the exchange; the report push and the pops of n, id and header wait for the host",0
+pjon.s,242,bits: waitd PAD,WAITS (waived),host_pop,133 pop r0,the payload byte is popped in this pad; the host keeps the inbox filled,0
+ps2_host.s,118,waitd PS2_INH_TICKS,WAITS (waived),host_pop,114 pop r0,"the POP above cannot block, BFE has just seen a byte in the inbox",0
+qi.s,112,waitd 1,WAITS (waived),host_pop,122 pop r4,the POP of the next message byte before it; the host keeps the inbox filled,0
+qi.s,132,waitd GAP,WAITS (waived),host_push,131 push r5,PUSH waits only if the host left the outbox full,0
+rgb_led_spi.s,75,waitd 1,WAITS (waived),host_pop,86 pop r4,"the host keeps the inbox ahead of the line (one byte per 64 cycles, a byte is sent in 16 half periods)",0
+sae_j1850_vpw.s,57,waitd T_IFS,WAITS (waived),host_pop+host_push,56 frame: pop r5; 89 push r0,waits for the host's next message; IFS from the last edge,0
+sae_j1850_vpw.s,63,waitd T_SOF - T_SHORT,WAITS (waived),host_pop,94 pop r1,the message bytes are already in the inbox,0
+sae_j1850_vpw.s,64,pair: waitd T_SHORT,WAITS (waived),host_pop,94 pop r1,the message bytes are already in the inbox,0
+sbus_futaba.s,97,waitd 1,WAITS (waived),host_pop,127 pop r1; 128 pop r0,pop in loadch takes a byte the host queued ahead,0
+sbus_futaba.s,106,waitd 1,WAITS (waived),host_pop,127 pop r1; 128 pop r0,pop in loadch takes a byte the host queued ahead,0
+seven_segment.s,110,waitd 0,WAITS (waived),host_pop,74 popt r0,slot start; POPT/POP wait for the host's byte,0
+seven_segment.s,124,waitd 0,WAITS (waived),host_pop,74 popt r0,slot start; POPT/POP wait for the host's byte,0
+seven_segment.s,138,waitd 0,WAITS (waived),host_pop,74 popt r0,slot start; POPT/POP wait for the host's byte,0
+seven_segment.s,150,waitd 0,WAITS (waived),host_pop,74 popt r0,slot start; POPT/POP wait for the host's byte,0
+seven_segment.s,164,waitd 0,WAITS (waived),host_pop,74 popt r0,slot start; POPT/POP wait for the host's byte,0
+seven_segment.s,176,waitd 0,WAITS (waived),host_pop,74 popt r0,slot start; POPT/POP wait for the host's byte,0
+seven_segment.s,188,waitd 0,WAITS (waived),host_pop,74 popt r0,slot start; POPT/POP wait for the host's byte,0
+seven_segment.s,199,waitd 0,WAITS (waived),host_pop,74 popt r0,slot start; POPT/POP wait for the host's byte,0
+seven_segment.s,212,waitd 0,WAITS (waived),host_pop,74 popt r0,slot start; POPT/POP wait for the host's byte,0
+seven_segment.s,229,waitd 0,WAITS (waived),host_pop,74 popt r0,slot start; POPT/POP wait for the host's byte,0
+seven_segment.s,243,waitd 0,WAITS (waived),host_pop,74 popt r0,slot start; POPT/POP wait for the host's byte,0
+seven_segment.s,251,waitd 0,WAITS (waived),host_pop,74 popt r0,slot start; POPT/POP wait for the host's byte,0
+seven_segment.s,262,waitd 0,WAITS (waived),host_pop,74 popt r0,slot start; POPT/POP wait for the host's byte,0
+seven_segment.s,276,waitd 0,WAITS (waived),host_pop,74 popt r0,slot start; POPT/POP wait for the host's byte,0
+seven_segment.s,284,waitd 0,WAITS (waived),host_pop,74 popt r0,slot start; POPT/POP wait for the host's byte,0
+seven_segment.s,295,waitd 0,WAITS (waived),host_pop,74 popt r0,slot start; POPT/POP wait for the host's byte,0
+song.s,124,waitd 1,ok,unused here,,only when late (0xE0 pushed),0
+song.s,132,waitd 1,WAITS (waived),host_pop,91 pop r7; 97 pop r4; 103 pop r0; 107 pop r4; 111 pop r6,waits on the host's next event (the pops above); late is reported by the RDT check (0xE0),0
+song.s,154,waitd 1,WAITS (waived),host_pop,91 pop r7; 97 pop r4,waits on the host's next event (the pops above),0
+song.s,169,bfe t1_under,not reported,unused here,,not taken when the host keeps up,0
+song.s,227,waitd WS_K2,ok,unused here,,"at most 10 slots of bookkeeping, 13 allowed",0
+spi_master.s,57,waitd 1,WAITS (waived),host_push,54 push r4,PUSH blocks only while the host leaves the outbox full; SCK is low then and CSN just rises later. At SPI_HALF 10 and 11 this wait is always one slot late (header): CSN rises 12 cycles after SCK fell,0
+ssi32.s,106,waitd 1,WAITS (waived),host_pop,100 pop r0,"the host keeps the inbox topped up, so the pop does not wait",0
+swim.s,189,WAITD 0,WAITS (waived),host_pop,165 POP r4,"the host's ack edge (or our ack of @L), POP, PUSH",0
+swim.s,221,WAITD 0,period?,unused here,,set by rx after the host's last edge,0
+t55xx.s,83,WAITD SGAP,WAITS (waived),host_pop,79 POP r3; 115 POP r4,POP of N and the first data byte (already in the inbox),0
+t55xx.s,91,WAITD WGAP,WAITS (waived),host_pop,115 POP r4,POP of the next data byte (already in the inbox),0
+tlc5620.s,114,waitd 1,WAITS (waived),host_push,105 echo: push r1,waits on PUSH (outbox full only if the host does not drain it); the RDT check above sends a late path to SETT,0
+usb_hid_keyboard.s,372,jmpr r5,JMPR (waived),jmpr,,"r0 bytes from r5 on, ends at cdone; r5 is a d_* table start or the return after a call send2 in those tables (cdone's RDLR); this program has no WAITD (tools/test_jmpr_waivers.py)",0
+usb_ls_device.s,217,jmpr r6,JMPR (waived),jmpr,,"the IN handler of the current state: r6 is only ever hs_nak, hs_stall, in_data or in_sin, the four targets checked (tools/test_jmpr_waivers.py)",0
+usb_ls_device.s,320,jmpr r5,JMPR (waived),jmpr,,"the next packet's first pair, dev or cfg + 16 per ACKed packet, inside the tables; in_sin's r5 never gets here (r3 = 0) (tools/test_jmpr_waivers.py)",0
+usb_power_delivery.s,233,fail: waitd 0,WAITS (waived),pin,142 wt1t CC; 143 wt0t CC; 241 wt0t CC; 244 gbr: wt1t CC,waits for the 1.0 ms report time by design (the receive loops before it wait on the partner),0
+ws2812.s,106,waitd WS_K2,WAITS (waived),host_pop,100 popt r0,"the POPT at ws_byte cannot block, its deadline has passed",0

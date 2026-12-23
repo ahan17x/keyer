@@ -1,0 +1,145 @@
+file,from,to,class,note
+# Hand-checked override table for review/p2/classify.py (firmware at origin/fw c622f4d).
+# Lines are source lines of fw/<file>, inclusive. A word whose source line falls in a
+# range gets the class; every other word is classified by its opcode (classify.py).
+# Tagged: only instructions that exist for the check value (update routine, calls to
+# it, preset, polynomial constants, argument moves made only for the call, residue
+# compare). Sending or receiving the check bytes themselves is left to the opcode rule.
+# classes: crc | checksum (additive / XOR sums) | parity | bitrev
+atsha204a.s,106,107,crc,preset and call (count byte)
+atsha204a.s,110,110,crc,call per command byte
+atsha204a.s,136,136,crc,preset for the response
+atsha204a.s,140,151,crc,compare the two received CRC bytes; call for the others
+atsha204a.s,249,259,crc,crcupd: CRC-16 0x8005 one byte (REV8 + 8 SHL steps)
+can.s,118,121,crc,CRC_RG(14) to the bit to send
+can.s,155,158,crc,CRC fix-up after a stuff error path (XOR 0x4599 by bytes)
+can.s,288,294,crc,CRC-15 one bit per bus bit inside proc
+ds2408.s,67,69,crc,preset; family code into the CRC
+ds2408.s,71,72,crc,byte into the CRC
+ds2408.s,76,77,crc,byte into the CRC
+ds2408.s,79,80,crc,byte into the CRC
+ds2408.s,84,85,crc,byte into the CRC
+ds2408.s,87,88,crc,byte into the CRC
+ds2408.s,92,93,crc,byte into the CRC
+ds2408.s,202,214,crc,crc8: Dallas CRC-8 one byte
+ds243x.s,99,99,crc,preset
+ds243x.s,102,102,crc,call per ROM byte
+ds243x.s,215,225,crc,crc8: Dallas CRC-8 one byte
+ds28ea00.s,163,171,crc,ROM CRC-8 over 7 bytes (thread 0)
+ds28ea00.s,228,235,crc,crc16/crc8: 16 or 8 reflected steps
+ds28ea00.s,252,260,crc,scratchpad CRC-8 over 8 bytes (thread 1)
+flexray.s,60,60,crc,polynomial low byte
+flexray.s,65,65,crc,polynomial bits 23:8
+flexray.s,71,72,crc,CRC-24 initial value
+flexray.s,88,89,crc,save the CRC before sending it (the send routine keeps stepping it)
+flexray.s,119,119,crc,byte into crc[23:16]
+flexray.s,123,127,crc,CRC-24 step 1 of 8 inside the BSS
+flexray.s,131,135,crc,CRC-24 steps 2 to 8 inside the bit loop
+mlx90614.s,60,60,crc,polynomial 0x07 aligned
+mlx90614.s,67,77,crc,PEC over five bytes (three of them constants)
+mlx90614.s,133,142,crc,crc8: SMBus PEC one byte
+modbus.s,64,64,crc,preset 0xFFFF
+modbus.s,75,83,crc,receive: sample again for the CRC and one reflected step per bit
+modbus.s,100,101,crc,residue 0 test
+modbus.s,107,107,crc,preset for the response
+modbus.s,183,184,crc,transmit: bit into the CRC (the BCC also serves the parity)
+modbus.s,186,191,crc,transmit: one reflected step per bit (XOR 0xA001 by bytes)
+modbus.s,185,185,parity,running parity
+modbus.s,108,108,parity,parity accumulator cleared
+modbus.s,196,196,parity,parity bit to C
+onewire_network.s,120,120,crc,preset
+onewire_network.s,123,123,crc,call per ROM byte
+onewire_network.s,285,291,crc,crc8: Dallas CRC-8 one byte
+pjon.s,80,89,crc,meta CRC-8 over three bytes
+pjon.s,92,100,crc,end CRC preset: CRC-8 0 or CRC-32 0xFFFFFFFF
+pjon.s,114,114,crc,call
+pjon.s,118,118,crc,call
+pjon.s,124,124,crc,call
+pjon.s,130,130,crc,call
+pjon.s,134,134,crc,call per payload byte
+pjon.s,139,143,crc,CRC-32 or CRC-8 choice and final complement
+pjon.s,221,238,crc,crc: one byte of CRC-8 0x97 or CRC-32 0xEDB88320 (32-bit register in two words)
+sae_j1850_vpw.s,61,61,crc,preset 0xFF
+sae_j1850_vpw.s,80,81,crc,one's complement of the CRC to send
+sae_j1850_vpw.s,86,87,crc,one's complement for the host
+sae_j1850_vpw.s,96,101,crc,getbyte: CRC-8 0x1D one byte (8 SHL steps)
+sdcard_sd.s,63,63,crc,preset
+sdcard_sd.s,70,70,crc,call
+sdcard_sd.s,73,73,crc,call
+sdcard_sd.s,77,77,crc,call
+sdcard_sd.s,80,80,crc,call
+sdcard_sd.s,84,84,crc,call
+sdcard_sd.s,163,171,crc,crcb: CRC7 one byte
+sdcard_spi.s,69,70,crc,CRC7 preset and polynomial
+sdcard_spi.s,100,101,crc,CRC16 preset and polynomial
+sdcard_spi.s,129,138,crc,crcx: one byte of CRC7 or CRC16 (falls into xfer)
+sdcard_spi_m3.s,109,110,crc,CRC7 preset and polynomial
+sdcard_spi_m3.s,142,143,crc,CRC16 preset and polynomial
+sdcard_spi_m3.s,185,191,crc,txcrc: one byte of CRC7 or CRC16 while the serializer sends it
+sipi.s,96,109,crc,write frame: seed; polynomial; five words into the CRC
+sipi.s,126,136,crc,read frame: seed; polynomial; three words; keep the CRC
+sipi.s,147,153,crc,trigger frame: seed; polynomial; one word; keep the CRC
+sipi.s,178,184,crc,crcw: CRC-16 0x1021 one 16-bit word (16 SHL steps)
+usb_power_delivery.s,73,75,crc,CRC-32 preset 0xFFFFFFFF
+usb_power_delivery.s,89,89,crc,call
+usb_power_delivery.s,99,99,crc,call
+usb_power_delivery.s,104,104,crc,call per data byte
+usb_power_delivery.s,106,107,crc,final complement
+usb_power_delivery.s,204,212,crc,receive: CRC-32 of the two header bytes
+usb_power_delivery.s,259,273,crc,crcb: CRC-32 0xEDB88320 one byte (32-bit register in two words; XOR by bytes)
+ade77xx.s,68,68,checksum,preset
+ade77xx.s,126,126,checksum,ones counter cleared
+ade77xx.s,137,137,checksum,count the ones shifted out
+ade77xx.s,140,140,checksum,keep the count
+am230x.s,84,85,checksum,sum of the four data bytes
+am230x.s,90,91,checksum,sum
+am230x.s,94,94,checksum,mod 256
+lin.s,104,107,checksum,classic or enhanced start value
+lin.s,125,125,checksum,add each data byte
+lin.s,131,141,checksum,fold the carries twice and invert
+maple_bus.s,109,109,checksum,XOR checksum start
+maple_bus.s,160,160,checksum,XOR each byte
+ook_oregon.s,91,97,checksum,nibble sum while rotating the message
+qi.s,68,68,checksum,XOR checksum start
+qi.s,123,123,checksum,XOR each byte
+rfm12.s,77,77,checksum,SUM = LEN
+rfm12.s,92,92,checksum,add each byte
+rfm12.s,96,96,checksum,mod 256
+edid.s,159,159,checksum,negate the sum
+edid.s,196,199,checksum,add the byte sent to the sum
+avr_pdi.s,96,96,parity,accumulator cleared
+avr_pdi.s,99,99,parity,XOR each data bit
+avr_pdi.s,103,103,parity,parity bit to C
+dcf77.s,138,160,parity,three even parity bits over masked fields
+dcf77.s,193,207,parity,fold: parity of a 16-bit word by shifts and XORs
+em4100.s,70,70,parity,column parity: XOR of the bytes (one of five; the others share a line with the POP)
+em4100.s,72,82,parity,column parity: fold the nibbles and align
+em4100.s,98,98,parity,row parity cleared
+em4100.s,105,105,parity,row parity to C
+em4100.s,126,126,parity,row parity update
+em4305.s,97,100,parity,column parity word
+lin.s,84,94,parity,PID parity bits P0 and P1
+miller.s,81,81,parity,odd parity start
+miller.s,83,83,parity,XOR each bit
+ps2_host.s,116,116,parity,odd parity start
+ps2_host.s,129,129,parity,parity bit to C
+ps2_host.s,165,167,parity,received parity check
+qi.s,100,106,parity,count the ones of the byte: odd parity bit
+sbus_futaba.s,91,91,parity,accumulator cleared
+sbus_futaba.s,95,95,parity,XOR each data bit
+sbus_futaba.s,105,105,parity,parity bit inverted for the line
+spdif.s,144,144,parity,XOR the sample's cells
+spdif.s,146,157,parity,fold to one bit and merge into the tail byte
+swd.s,147,147,parity,accumulator cleared
+swd.s,153,153,parity,accumulator cleared
+swd.s,160,162,parity,parity bit to send
+swd.s,175,178,parity,received parity check
+swim.s,169,183,parity,parity of the byte by shifts and XORs
+swim.s,217,218,parity,received parity check
+xy2_100.s,85,86,parity,parity counters start
+xy2_100.s,112,112,parity,count X ones
+xy2_100.s,117,117,parity,count Y ones
+atsha204a.s,250,250,bitrev,REV8 to turn the LSB-first CRC into SHL steps (inside crcupd; counted as bitrev)
+i2c_slave.s,179,179,bitrev,REV8 so OUTR can send MSB first from bit 0
+spiflash.s,165,165,bitrev,REV8 before sending
+spiflash.s,178,179,bitrev,SWAP and REV8 after receiving

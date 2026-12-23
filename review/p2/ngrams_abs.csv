@@ -1,0 +1,2634 @@
+n,ngram,programs,occurrences,nonoverlap,words,saved_if_one_word,clean,clean_saved,in_loop,loop_executions,example
+2,"LDI rA,# ; LDIH rA,#",105,293,293,586,293,293,293,43,129,ad5626.s:67
+2,WAITD # ; SET pA,75,215,215,430,215,213,213,116,612,ad5626.s:90
+2,"LDI rA,# ; CALL >",47,225,225,450,225,196,196,108,207,amulet_ascii.s:93
+2,"CMPI rA,# ; BEQ >",65,190,190,380,190,190,190,146,184,adns5020.s:84
+2,WAITD # ; CLR pA,73,189,189,378,189,189,189,105,581,ad5626.s:86
+2,"CALL > ; LDI rA,#",39,191,191,382,191,178,178,47,92,amulet_ascii.s:64
+3,WAITD # ; SET pA ; WAITD #,35,100,84,252,168,81,162,32,153,ad5626.s:93
+3,"CALL > ; LDI rA,# ; LDIH rA,#",10,76,76,228,152,75,150,4,42,arm_tpiu.s:140
+3,"LDI rA,# ; LDIH rA,# ; CALL >",8,74,74,222,148,73,146,1,1,edid.s:90
+3,"LDI rA,# ; LDIH rA,# ; SETT rA",65,74,74,222,148,73,146,7,7,ad5626.s:67
+2,"CALL > ; MOV rA,rB",46,142,142,284,142,139,139,58,136,amulet_ascii.s:80
+2,"LDI rA,# ; LDI rB,#",70,174,150,300,150,132,132,78,78,ade77xx.s:67
+2,"CMPI rA,# ; BNE >",55,123,123,246,123,123,123,109,386,ade77xx.s:127
+2,SET pA ; WAITD #,43,121,121,242,121,120,120,43,211,ad5626.s:94
+6,"LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL >",3,39,24,144,120,24,120,0,0,mlx90614.s:68
+3,WAITD # ; CLR pA ; WAITD #,28,63,58,174,116,56,112,23,67,ad5626.s:95
+3,"LDI rA,# ; LDIH rA,# ; LDI rB,#",27,71,57,171,114,56,112,11,14,amulet_ascii.s:129
+4,"CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ >",20,57,37,148,111,37,111,28,28,arm_etmv3.s:58
+2,"MOV rA,rB ; CALL >",35,112,112,224,112,110,110,46,75,amulet_ascii.s:63
+5,"LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL >",3,42,27,135,108,27,108,0,0,mlx90614.s:68
+4,WAITD # ; SET pA ; WAITD # ; CLR pA,17,36,36,144,108,35,105,16,94,adf435x.s:87
+6,"LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,#",2,35,21,126,105,21,105,0,0,mlx90614.s:68
+3,"LDIH rA,# ; CALL > ; LDI rA,#",4,53,53,159,106,52,104,0,0,edid.s:100
+3,"CMPI rA,# ; BEQ > ; CMPI rA,#",25,78,52,156,104,52,104,38,38,arm_etmv3.s:58
+5,"CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,#",4,42,26,130,104,26,104,0,0,edid.s:99
+5,"LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,#",4,41,26,130,104,25,100,0,0,edid.s:100
+6,"CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,#",4,34,20,120,100,20,100,0,0,edid.s:99
+2,"MOV rA,rB ; ANDI rA,#",50,99,99,198,99,99,99,65,72,ade77xx.s:85
+3,"CALL > ; LDI rA,# ; CALL >",18,65,53,159,106,49,98,16,16,arm_tpiu.s:74
+2,"BEQ > ; CMPI rA,#",30,96,96,192,96,95,95,67,81,arm_etmv3.s:59
+4,"CALL > ; LDI rA,# ; LDIH rA,# ; CALL >",4,50,31,124,93,31,93,0,0,edid.s:99
+3,SET pA ; WAITD # ; CLR pA,19,46,46,138,92,46,92,18,105,adf435x.s:88
+4,"LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,#",4,50,31,124,93,30,90,0,0,edid.s:100
+6,"CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ >",11,32,18,108,90,18,90,13,13,arm_etmv3.s:58
+7,"CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL >",3,33,15,105,90,15,90,0,0,mlx90614.s:69
+3,SHL rA ; WAITD # ; WRC pA,14,48,48,144,96,44,88,20,106,dsi.s:56
+5,"CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,#",14,38,22,110,88,22,88,17,17,arm_etmv3.s:58
+3,"CALL > ; MOV rA,rB ; CALL >",21,58,45,135,90,43,86,16,37,arm_etmv3.s:108
+4,"LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,#",4,44,29,116,87,28,84,0,0,edid.s:100
+7,"LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,#",2,33,14,98,84,14,84,0,0,mlx90614.s:68
+8,"CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,#",1,30,12,96,84,12,84,0,0,usb_hid_keyboard.s:136
+8,"LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,#",2,28,12,96,84,12,84,0,0,mlx90614.s:68
+8,"LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL >",2,28,12,96,84,12,84,0,0,mlx90614.s:68
+2,SETT rA ; WAITD #,52,87,87,174,87,82,82,32,102,ad5626.s:68
+3,"BEQ > ; CMPI rA,# ; BEQ >",22,62,42,126,84,41,82,31,31,arm_etmv3.s:59
+4,"BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,#",14,40,27,108,81,26,78,18,18,arm_etmv3.s:59
+4,WAITD # ; CLR pA ; WAITD # ; SET pA,15,27,27,108,81,26,78,10,26,ad5626.s:95
+2,CLR pA ; WAITD #,38,83,83,166,83,77,77,34,85,ad5626.s:96
+2,"LDIH rA,# ; CALL >",8,78,78,156,78,77,77,1,1,edid.s:90
+4,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDIH rB,#",13,37,26,104,78,25,75,1,1,bitflip.s:37
+2,"LDIH rA,# ; LDI rB,#",32,77,77,154,77,75,75,16,19,amulet_ascii.s:129
+4,"POP rA ; POP rB ; SWAP rB ; OR rA,rB",16,25,25,100,75,25,75,15,15,arm_etmv3.s:235
+2,"LDIH rA,# ; SETT rA",65,74,74,148,74,73,73,7,7,ad5626.s:67
+4,"LDI rA,# ; LDIH rA,# ; SETT rA ; WAITD #",27,27,27,108,81,24,72,3,3,ad5626.s:67
+2,CALL > ; CALL >,31,90,79,158,79,72,72,29,76,amulet_ascii.s:94
+2,"MOV rA,rB ; SWAP rA",35,72,72,144,72,72,72,32,53,adns5020.s:88
+7,"LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,#",2,28,12,84,72,12,72,0,0,mlx90614.s:68
+2,WAITD # ; WRC pA,30,71,71,142,71,71,71,37,227,amulet_ascii.s:119
+2,POP rA ; POP rB,55,95,76,152,76,70,70,36,36,ad5626.s:73
+6,CALL > ; SERIC # ; CALL > ; SERIC # ; CALL > ; SERIC #,1,40,14,84,70,14,70,0,0,usb_ls_device.s:328
+6,SERIC # ; CALL > ; SERIC # ; CALL > ; SERIC # ; CALL >,1,41,14,84,70,14,70,0,0,usb_ls_device.s:327
+8,CALL > ; SERIC # ; CALL > ; SERIC # ; CALL > ; SERIC # ; CALL > ; SERIC #,1,39,10,80,70,10,70,0,0,usb_ls_device.s:328
+8,SERIC # ; CALL > ; SERIC # ; CALL > ; SERIC # ; CALL > ; SERIC # ; CALL >,1,40,10,80,70,10,70,0,0,usb_ls_device.s:327
+5,"BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ >",11,33,18,90,72,17,68,12,12,arm_etmv3.s:59
+2,POP rA ; SWAP rA,41,69,69,138,69,66,66,38,61,ade77xx.s:131
+4,CALL > ; SERIC # ; CALL > ; SERIC #,1,41,21,84,63,21,63,0,0,usb_ls_device.s:328
+4,SERIC # ; CALL > ; SERIC # ; CALL >,1,42,21,84,63,21,63,0,0,usb_ls_device.s:327
+3,"POP rA ; SWAP rA ; OR rB,rA",19,31,31,93,62,31,62,21,31,arm_etmv3.s:236
+2,"CALL > ; DJNZ rA,>",39,62,62,124,62,61,61,62,273,amulet_ascii.s:83
+2,"LDI rA,# ; BRA >",29,61,61,122,61,61,61,44,44,ade77xx.s:116
+5,WAITD # ; SET pA ; WAITD # ; SET pB ; WAITD #,7,16,16,80,64,15,60,4,18,atsha204a.s:189
+4,WAITD # ; SET pA ; WAITD # ; SET pB,9,21,21,84,63,20,60,4,18,atsha204a.s:189
+7,CALL > ; SERIC # ; CALL > ; SERIC # ; CALL > ; SERIC # ; CALL >,1,40,10,70,60,10,60,0,0,usb_ls_device.s:328
+7,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDIH rB,# ; CALL > ; LDI rC,# ; LDIH rC,#",1,10,10,70,60,10,60,0,0,edid.s:89
+7,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDIH rB,# ; LDI rC,# ; LDIH rC,# ; CALL >",1,10,10,70,60,10,60,0,0,edid.s:88
+7,"LDIH rA,# ; LDI rB,# ; LDIH rB,# ; LDI rC,# ; LDIH rC,# ; CALL > ; LDI rA,#",1,10,10,70,60,10,60,0,0,edid.s:88
+7,SERIC # ; CALL > ; SERIC # ; CALL > ; SERIC # ; CALL > ; SERIC #,1,40,10,70,60,10,60,0,0,usb_ls_device.s:327
+3,CLR pA ; WAITD # ; SET pA,18,31,31,93,62,29,58,13,29,ad5626.s:96
+2,"CMPI rA,# ; BCS >",26,58,58,116,58,58,58,27,78,ade77xx.s:93
+4,"CALL > ; LDI rA,# ; LDIH rA,# ; LDI rB,#",3,20,20,80,60,19,57,2,2,edid.s:69
+3,POP rA ; POP rB ; SWAP rB,18,28,28,84,56,28,56,15,15,arm_etmv3.s:235
+5,CALL > ; SERIC # ; CALL > ; SERIC # ; CALL >,1,41,14,70,56,14,56,0,0,usb_ls_device.s:328
+5,SERIC # ; CALL > ; SERIC # ; CALL > ; SERIC #,1,41,14,70,56,14,56,0,0,usb_ls_device.s:327
+2,"CLR pA ; LDI rA,#",42,60,60,120,60,55,55,17,17,ade77xx.s:66
+6,SHL rA ; WAITD # ; WRC pA ; SHL rA ; WAITD # ; WRC pA,2,21,12,72,60,11,55,3,3,lfast.s:82
+6,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDIH rB,# ; LDI rC,# ; LDIH rC,#",2,11,11,66,55,11,55,0,0,edid.s:88
+7,"CALL > ; LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDIH rB,# ; LDI rC,# ; LDIH rC,#",1,10,10,70,60,9,54,0,0,edid.s:87
+3,"LDI rA,# ; CALL > ; LDI rA,#",12,34,29,87,58,27,54,8,8,arm_etmv3.s:84
+4,CLR pA ; WAITD # ; SET pA ; WAITD #,10,19,19,76,57,18,54,2,9,ad5626.s:96
+4,"MOV rA,rB ; CALL > ; MOV rA,rC ; CALL >",11,29,19,76,57,18,54,7,7,ds28ea00.s:123
+2,"SWAP rA ; OR rB,rA",32,53,53,106,53,53,53,28,52,arm_etmv3.s:237
+3,"LDI rA,# ; CALL > ; CALL >",16,30,30,90,60,26,52,9,9,amulet_ascii.s:93
+3,WRC pA ; WAITD # ; SET pB,26,28,28,84,56,26,52,23,242,ad5626.s:89
+5,WAITD # ; WRC pA ; SHL rA ; WAITD # ; WRC pA,4,23,14,70,56,13,52,5,25,dsi.s:57
+3,WAITD # ; WRC pA ; SHL rA,6,27,27,81,54,26,52,10,47,dsi.s:57
+4,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; CALL >",6,17,17,68,51,17,51,7,10,ds2408.s:125
+2,SHL rA ; WAITD #,16,54,54,108,54,50,50,23,124,dsi.s:56
+3,"LDIH rA,# ; LDI rB,# ; LDIH rB,#",13,37,26,78,52,25,50,1,1,bitflip.s:37
+3,"BEQ > ; CMPI rA,# ; BNE >",15,25,25,75,50,25,50,17,31,arm_etmv3.s:189
+3,"WAITD # ; CLR pA ; DJNZ rA,>",21,25,25,75,50,25,50,25,207,adf435x.s:83
+6,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDIH rB,# ; CALL > ; LDI rC,#",1,10,10,60,50,10,50,0,0,edid.s:89
+6,"LDIH rA,# ; LDI rB,# ; LDIH rB,# ; CALL > ; LDI rC,# ; LDIH rC,#",1,10,10,60,50,10,50,0,0,edid.s:89
+6,"LDIH rA,# ; LDI rB,# ; LDIH rB,# ; LDI rC,# ; LDIH rC,# ; CALL >",1,10,10,60,50,10,50,0,0,edid.s:88
+8,"CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ >",5,19,7,56,49,7,49,4,4,arm_etmv3.s:58
+8,SHL rA ; WAITD # ; WRC pA ; SHL rA ; WAITD # ; WRC pA ; SHL rA ; WAITD #,2,18,7,56,49,7,49,2,2,lfast.s:82
+8,WAITD # ; WRC pA ; SHL rA ; WAITD # ; WRC pA ; SHL rA ; WAITD # ; WRC pA,2,18,7,56,49,7,49,2,2,lfast.s:83
+8,"XORI rA,# ; XORI rA,# ; XORI rA,# ; XORI rA,# ; XORI rA,# ; XORI rA,# ; XORI rA,# ; XORI rA,#",1,50,7,56,49,7,49,0,0,morse.s:137
+5,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDIH rB,# ; LDI rC,#",5,14,14,70,56,12,48,1,1,edid.s:88
+3,"LDIH rA,# ; SETT rA ; WAITD #",27,27,27,81,54,24,48,3,3,ad5626.s:67
+5,SHL rA ; WAITD # ; WRC pA ; SHL rA ; WAITD #,3,22,13,65,52,12,48,4,7,lfast.s:82
+5,WAITD # ; CLR pA ; WAITD # ; SET pA ; WAITD #,9,18,13,65,52,12,48,2,9,ad5626.s:95
+4,SET pA ; WAITD # ; CLR pA ; WAITD #,7,17,17,68,51,16,48,5,19,cjtag.s:70
+3,"MOV rA,rB ; SWAP rA ; ANDI rA,#",12,24,24,72,48,24,48,11,25,arm_tpiu.s:67
+7,"XORI rA,# ; XORI rA,# ; XORI rA,# ; XORI rA,# ; XORI rA,# ; XORI rA,# ; XORI rA,#",1,51,8,56,48,8,48,0,0,morse.s:137
+2,RDC pA ; RCL rA,28,47,47,94,47,47,47,38,255,ade77xx.s:81
+3,WRC pA ; SHL rA ; WAITD #,5,24,24,72,48,23,46,8,31,dsi.s:58
+3,"MOV rA,rB ; ANDI rA,# ; BEQ >",16,23,23,69,46,23,46,15,15,adns5020.s:65
+3,"SET pA ; LDI rA,# ; LDIH rA,#",19,23,23,69,46,23,46,1,1,ad5626.s:66
+4,"LDI rA,# ; CALL > ; LDI rA,# ; CALL >",10,22,17,68,51,15,45,8,8,arm_tpiu.s:73
+6,"BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,#",6,22,10,60,50,9,45,5,5,arm_etmv3.s:59
+6,"CALL > ; LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDIH rB,# ; LDI rC,#",1,10,10,60,50,9,45,0,0,edid.s:87
+6,WAITD # ; WRC pA ; SHL rA ; WAITD # ; WRC pA ; SHL rA,2,19,10,60,50,9,45,2,2,lfast.s:83
+4,"CALL > ; LDI rA,# ; CALL > ; LDI rA,#",7,20,16,64,48,15,45,5,5,arm_tpiu.s:74
+4,SET pA ; WAITD # ; SET pB ; WAITD #,7,16,16,64,48,15,45,4,18,atsha204a.s:190
+6,"MOV rA,rB ; CALL > ; MOV rA,rC ; CALL > ; MOV rA,rD ; CALL >",6,14,9,54,45,9,45,2,2,ds28ea00.s:123
+6,"XORI rA,# ; XORI rA,# ; XORI rA,# ; XORI rA,# ; XORI rA,# ; XORI rA,#",1,52,9,54,45,9,45,0,0,morse.s:137
+5,WAITD # ; SET pA ; WAITD # ; CLR pA ; WAITD #,6,16,13,65,52,11,44,3,8,cjtag.s:69
+3,SET pA ; WAITD # ; SET pB,10,23,23,69,46,22,44,4,18,atsha204a.s:190
+5,"CALL > ; MOV rA,rB ; CALL > ; MOV rA,rC ; CALL >",7,19,11,55,44,11,44,2,2,ds28ea00.s:124
+5,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDIH rB,# ; CALL >",1,11,11,55,44,11,44,0,0,edid.s:89
+5,"LDIH rA,# ; LDI rB,# ; LDIH rB,# ; LDI rC,# ; LDIH rC,#",2,11,11,55,44,11,44,0,0,edid.s:88
+5,"XORI rA,# ; XORI rA,# ; XORI rA,# ; XORI rA,# ; XORI rA,#",1,53,11,55,44,11,44,0,0,morse.s:137
+2,SERIC # ; CALL >,1,43,43,86,43,43,43,0,0,usb_ls_device.s:327
+2,"SWAP rA ; LDI rB,#",34,43,43,86,43,43,43,23,25,ade77xx.s:132
+7,"BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ >",6,20,8,56,48,7,42,4,4,arm_etmv3.s:59
+4,WAITD # ; WRC pA ; SHL rA ; WAITD #,5,24,15,60,45,14,42,6,29,dsi.s:57
+2,CALL > ; SERIC #,1,42,42,84,42,42,42,0,0,usb_ls_device.s:328
+3,CALL > ; SERIC # ; CALL >,1,42,21,63,42,21,42,0,0,usb_ls_device.s:328
+3,SERIC # ; CALL > ; SERIC #,1,42,21,63,42,21,42,0,0,usb_ls_device.s:327
+4,"CMPI rA,# ; BEQ > ; CMPI rA,# ; BNE >",11,14,14,56,42,14,42,12,12,ds2408.s:119
+4,"XORI rA,# ; XORI rA,# ; XORI rA,# ; XORI rA,#",1,54,14,56,42,14,42,0,0,morse.s:137
+7,"CALL > ; MOV rA,rB ; CALL > ; MOV rA,rC ; CALL > ; MOV rA,rD ; CALL >",5,8,7,49,42,7,42,2,2,ds28ea00.s:124
+7,"CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,#",5,21,7,49,42,7,42,4,4,arm_etmv3.s:58
+7,"LDI rA,# ; LDIH rA,# ; CALL > ; LDI rB,# ; LDIH rB,# ; LDI rC,# ; LDIH rC,#",1,7,7,49,42,7,42,0,0,edid.s:90
+7,"LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; CALL >",1,7,7,49,42,7,42,0,0,usb_hid_keyboard.s:112
+7,"LDIH rA,# ; CALL > ; LDI rB,# ; LDIH rB,# ; LDI rC,# ; LDIH rC,# ; LDI rA,#",1,7,7,49,42,7,42,0,0,edid.s:90
+7,"LDIH rA,# ; LDI rB,# ; LDIH rB,# ; CALL > ; LDI rC,# ; LDIH rC,# ; LDI rA,#",1,7,7,49,42,7,42,0,0,edid.s:89
+7,SHL rA ; WAITD # ; WRC pA ; SHL rA ; WAITD # ; WRC pA ; SHL rA,2,19,7,49,42,7,42,2,2,lfast.s:82
+7,WAITD # ; WRC pA ; SHL rA ; WAITD # ; WRC pA ; SHL rA ; WAITD #,2,18,7,49,42,7,42,2,2,lfast.s:83
+7,WRC pA ; SHL rA ; WAITD # ; WRC pA ; SHL rA ; WAITD # ; WRC pA,2,18,7,49,42,7,42,2,2,lfast.s:84
+8,"BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,#",5,15,6,48,42,6,42,4,4,arm_etmv3.s:59
+8,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDIH rB,# ; LDI rC,# ; LDIH rC,# ; CALL > ; LDI rA,#",1,10,6,48,42,6,42,0,0,edid.s:88
+8,"LDIH rA,# ; LDI rB,# ; LDIH rB,# ; LDI rC,# ; LDIH rC,# ; CALL > ; LDI rA,# ; LDIH rA,#",1,10,6,48,42,6,42,0,0,edid.s:88
+8,"POP rA ; POP rB ; SWAP rB ; OR rA,rB ; POP rC ; POP rB ; SWAP rB ; OR rC,rB",6,6,6,48,42,6,42,3,3,arm_etmv3.s:235
+2,CALL > ; BRA >,25,41,41,82,41,41,41,39,39,arm_etmv3.s:219
+2,"CMPI rA,# ; BCC >",27,41,41,82,41,41,41,25,32,ade77xx.s:89
+2,"LDI rA,# ; CMPI rB,#",34,53,53,106,53,40,40,42,52,ade77xx.s:126
+3,"LDI rA,# ; CALL > ; LDI rB,#",12,25,24,72,48,20,40,4,35,arm_tpiu.s:79
+3,"MOV rA,rB ; LDI rC,# ; CALL >",12,24,24,72,48,20,40,12,12,ds2408.s:149
+2,"MOV rA,rB ; LDI rC,#",26,45,45,90,45,40,40,24,24,cec.s:74
+6,WRC pA ; SHL rA ; WAITD # ; WRC pA ; SHL rA ; WAITD #,2,18,9,54,45,8,40,2,2,lfast.s:84
+3,"DJNZ rA,> ; WAITD # ; SET pA",20,22,22,66,44,20,40,0,0,ad5626.s:92
+5,"CALL > ; LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDIH rB,#",1,11,11,55,44,10,40,0,0,edid.s:87
+2,"DJNZ rA,> ; RET",33,40,40,80,40,40,40,0,0,arm_etmv3.s:249
+2,SHL rA ; SHL rA,22,63,40,80,40,40,40,7,7,ad5626.s:78
+3,"MOV rA,rB ; CALL > ; MOV rA,rC",12,31,20,60,40,20,40,8,8,can.s:102
+5,"LDI rA,# ; LDIH rA,# ; CALL > ; LDI rB,# ; LDIH rB,#",1,10,10,50,40,10,40,0,0,edid.s:90
+5,"LDIH rA,# ; LDI rB,# ; LDIH rB,# ; CALL > ; LDI rC,#",1,10,10,50,40,10,40,0,0,edid.s:89
+5,"POP rA ; POP rB ; SWAP rB ; OR rA,rB ; POP rC",10,11,10,50,40,10,40,6,6,arm_etmv3.s:235
+2,"BNE > ; LDI rA,#",22,42,42,84,42,39,39,17,17,arm_etmv3.s:160
+2,WRC pA ; WAITD #,38,42,42,84,42,39,39,31,293,ad5626.s:89
+4,"CALL > ; MOV rA,rB ; CALL > ; MOV rA,rC",8,21,14,56,42,13,39,4,4,can.s:101
+4,WRC pA ; SHL rA ; WAITD # ; WRC pA,4,23,14,56,42,13,39,5,25,dsi.s:58
+2,"DJNZ rA,> ; WAITD #",34,41,41,82,41,39,39,2,18,ad5626.s:92
+2,CLR pA ; SET pA,1,39,39,78,39,39,39,39,41,aud.s:104
+2,DEC rA ; BEQ >,21,39,39,78,39,39,39,36,53,amulet_ascii.s:99
+4,"SET pA ; LDI rA,# ; LDIH rA,# ; SETT rA",13,13,13,52,39,13,39,0,0,ad5626.s:66
+3,"LDI rA,# ; LDI rB,# ; LDI rC,#",18,31,23,69,46,19,38,14,14,avr_isp.s:61
+3,"LDI rA,# ; CALL > ; MOV rB,rC",13,22,22,66,44,19,38,9,9,arm_tpiu.s:64
+2,"SET pA ; LDI rA,#",33,40,40,80,40,38,38,10,10,ad5626.s:66
+3,"CMPI rA,# ; BNE > ; LDI rB,#",13,20,20,60,40,19,38,11,11,arm_tpiu.s:70
+2,POP rA ; CALL >,25,38,38,76,38,38,38,31,50,amulet_ascii.s:90
+3,"XORI rA,# ; XORI rA,# ; XORI rA,#",1,55,19,57,38,19,38,0,0,morse.s:137
+2,SHL rA ; RCL rB,15,38,38,76,38,37,37,17,150,adf435x.s:75
+3,"LDI rA,# ; CMPI rB,# ; BEQ >",19,22,22,66,44,18,36,18,28,am230x.s:97
+4,"LDIH rA,# ; LDI rB,# ; LDIH rB,# ; LDI rC,#",5,14,14,56,42,12,36,1,1,edid.s:88
+4,SHL rA ; WAITD # ; WRC pA ; SHL rA,3,24,14,56,42,12,36,4,7,lfast.s:64
+5,WRC pA ; SHL rA ; WAITD # ; WRC pA ; SHL rA,2,19,10,50,40,9,36,2,2,lfast.s:84
+3,"LDIH rA,# ; LDI rB,# ; CALL >",8,19,19,57,38,18,36,8,11,ds2408.s:125
+2,"ANDI rA,# ; BEQ >",20,36,36,72,36,36,36,27,48,adns5020.s:66
+2,"ANDI rA,# ; BNE >",26,36,36,72,36,36,36,29,29,adxl345.s:83
+2,"SWAP rA ; ANDI rA,#",20,36,36,72,36,36,36,18,32,amulet_ascii.s:139
+3,SHL rA ; SHL rA ; SHL rA,18,33,18,54,36,18,36,3,3,ad5626.s:78
+4,"POP rA ; SWAP rA ; POP rB ; OR rA,rB",5,12,12,48,36,12,36,1,1,adf435x.s:65
+5,"LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; CALL >",1,9,9,45,36,9,36,0,0,usb_hid_keyboard.s:114
+5,"MOV rA,rB ; CALL > ; MOV rA,rC ; CALL > ; MOV rA,rD",6,15,9,45,36,9,36,2,2,ds28ea00.s:123
+5,"SET pA ; LDI rA,# ; LDIH rA,# ; SETT rA ; WAITD #",9,9,9,45,36,9,36,0,0,ad5626.s:66
+7,"POP rA ; POP rB ; SWAP rB ; OR rA,rB ; POP rC ; POP rB ; SWAP rB",6,6,6,42,36,6,36,3,3,arm_etmv3.s:235
+7,"POP rA ; SWAP rA ; OR rB,rA ; POP rC ; POP rA ; SWAP rA ; OR rC,rA",6,6,6,42,36,6,36,3,3,arm_etmv3.s:236
+7,WAITD # ; SET pA ; WAITD # ; CLR pA ; WAITD # ; SET pA ; WAITD #,2,9,6,42,36,6,36,0,0,maple_bus.s:121
+2,"LDI rA,# ; WAITD #",39,71,71,142,71,35,35,27,27,adns5020.s:75
+8,"CALL > ; LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDIH rB,# ; LDI rC,# ; LDIH rC,# ; CALL >",1,10,6,48,42,5,35,0,0,edid.s:87
+8,WRC pA ; SHL rA ; WAITD # ; WRC pA ; SHL rA ; WAITD # ; WRC pA ; SHL rA,2,16,6,48,42,5,35,1,1,lfast.s:84
+2,SHR rA ; SHR rA,15,52,35,70,35,35,35,9,9,amulet_ascii.s:76
+6,"CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; CALL >",1,8,7,42,35,7,35,0,0,usb_hid_keyboard.s:113
+6,"CALL > ; MOV rA,rB ; CALL > ; MOV rA,rC ; CALL > ; MOV rA,rD",5,9,7,42,35,7,35,2,2,ds28ea00.s:124
+6,"LDI rA,# ; LDIH rA,# ; CALL > ; LDI rB,# ; LDIH rB,# ; LDI rC,#",1,7,7,42,35,7,35,0,0,edid.s:90
+6,"LDIH rA,# ; CALL > ; LDI rB,# ; LDIH rB,# ; LDI rC,# ; LDIH rC,#",1,7,7,42,35,7,35,0,0,edid.s:90
+8,CLR pA ; WAITD # ; SET pA ; WAITD # ; CLR pA ; WAITD # ; SET pA ; WAITD #,2,8,5,40,35,5,35,0,0,maple_bus.s:120
+8,"LDI rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL >",2,5,5,40,35,5,35,0,0,rfm12.s:60
+8,"LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL >",1,5,5,40,35,5,35,0,0,usb_hid_keyboard.s:133
+8,"LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; CALL >",1,5,5,40,35,5,35,0,0,usb_hid_keyboard.s:112
+8,"LDIH rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,#",1,5,5,40,35,5,35,0,0,usb_hid_keyboard.s:133
+8,"POP rA ; SWAP rA ; POP rB ; OR rA,rB ; POP rC ; SWAP rC ; POP rB ; OR rC,rB",4,6,5,40,35,5,35,0,0,adf435x.s:65
+8,WAITD # ; CLR pA ; WAITD # ; SET pA ; WAITD # ; CLR pA ; WAITD # ; SET pA,2,8,5,40,35,5,35,0,0,maple_bus.s:119
+3,"LDI rA,# ; LDI rB,# ; CALL >",17,28,28,84,56,17,34,7,7,arm_etmv3.s:80
+3,"LDI rA,# ; LDI rB,# ; LDIH rB,#",15,20,20,60,40,17,34,4,4,arm_etmv3.s:157
+2,"CALL > ; CMPI rA,#",26,38,38,76,38,34,34,28,326,arm_tpiu.s:157
+3,"CALL > ; MOV rA,rB ; LDI rC,#",11,19,19,57,38,17,34,8,8,ds2408.s:151
+3,POP rA ; POP rB ; POP rC,16,23,19,57,38,17,34,8,8,am230x.s:81
+2,"POP rA ; MOV rB,rA",27,36,36,72,36,34,34,16,16,adns5020.s:64
+3,"RDC pA ; RCL rA ; DJNZ rB,>",10,18,18,54,36,17,34,18,151,ade77xx.s:81
+3,SHL rA ; RCL rB ; RCL rC,9,18,18,54,36,17,34,7,87,am230x.s:136
+3,"CALL > ; MOV rA,rB ; SWAP rA",9,17,17,51,34,17,34,9,16,arm_etmv3.s:105
+3,"POP rA ; CALL > ; DJNZ rB,>0",14,17,17,51,34,17,34,17,24,amulet_ascii.s:90
+3,RCR rA ; RCR rB ; RCR rC,8,32,17,51,34,17,34,16,114,cjtag.s:129
+4,"DJNZ rA,> ; WAITD # ; SET pA ; WAITD #",12,13,13,52,39,11,33,0,0,ad5626.s:92
+4,SHL rA ; WRC pA ; WAITD # ; SET pB,12,13,13,52,39,11,33,12,86,ad5626.s:88
+4,"CALL > ; MOV rA,rB ; LDI rC,# ; CALL >",7,14,12,48,36,11,33,5,5,ds2408.s:151
+4,WAITD # ; CLR pA ; WAITD # ; CLR pB,8,12,12,48,36,11,33,4,4,atsha204a.s:179
+2,CLR pA ; CLR pB,18,39,33,66,33,33,33,7,7,adf435x.s:60
+4,"CALL > ; LDI rA,# ; CALL > ; CALL >",8,11,11,44,33,11,33,2,2,atsha204a.s:78
+4,"LDI rA,# ; LDIH rA,# ; CALL > ; LDI rB,#",1,11,11,44,33,11,33,0,0,edid.s:90
+4,"LDIH rA,# ; LDI rB,# ; LDIH rB,# ; CALL >",1,11,11,44,33,11,33,0,0,edid.s:89
+4,OUTB rA ; CLR pA ; SET pA ; OUTB rB,1,11,11,44,33,11,33,11,11,aud.s:155
+4,"POP rA ; SWAP rA ; OR rB,rA ; POP rC",10,11,11,44,33,11,33,7,7,arm_etmv3.s:236
+4,RCR rA ; RCR rB ; RCR rC ; RCR rD,6,15,11,44,33,11,33,10,80,cjtag.s:129
+4,RDC pA ; RCL rA ; WAITD # ; CLR pB,11,11,11,44,33,11,33,11,74,atsha204a.s:226
+4,SHR rA ; RCR rB ; RCR rC ; RCR rD,6,11,11,44,33,11,33,11,95,cjtag.s:203
+4,SHR rA ; SHR rA ; SHR rA ; SHR rA,11,13,11,44,33,11,33,4,4,amulet_ascii.s:76
+3,"CALL > ; CMPI rA,# ; BEQ >",15,18,18,54,36,16,32,13,27,arm_tpiu.s:157
+3,SETT rA ; WAITD # ; SET pA,14,18,18,54,36,16,32,8,8,avr_pdi.s:58
+5,WRC pA ; WAITD # ; SET pB ; WAITD # ; CLR pB,8,9,9,45,36,8,32,7,35,atsha204a.s:203
+3,"CLR pA ; LDI rA,# ; LDIH rA,#",16,17,17,51,34,16,32,2,2,adf435x.s:62
+2,SHL rA ; WRC pA,26,33,33,66,33,32,32,32,200,ad5626.s:88
+3,"CALL > ; MOV rA,rB ; ANDI rA,#",14,16,16,48,32,16,32,10,10,amulet_ascii.s:80
+3,"MOV rA,rB ; ANDI rA,# ; BNE >",12,16,16,48,32,16,32,14,14,adxl345.s:82
+3,SERRXT rA ; BCS > ; BEQ >,4,16,16,48,32,16,32,11,15,eth_10bt_echo.s:83
+5,"WAITD # ; SET pA ; WAITD # ; CLR pA ; DJNZ rA,>",7,8,8,40,32,8,32,8,51,atsha204a.s:204
+2,BEQ > ; POP rA,24,39,39,78,39,31,31,31,44,cec.s:97
+3,"LDI rA,# ; CMPI rB,# ; BNE >",15,24,24,72,48,15,30,20,20,ade77xx.s:126
+4,"LDI rA,# ; LDIH rA,# ; SETT rA ; LDI rB,#",12,12,12,48,36,10,30,1,1,avr_pdi.s:61
+4,SHL rA ; RCL rB ; RCL rC ; RCL rD,4,11,11,44,33,10,30,2,9,can.s:372
+4,WRC pA ; WAITD # ; SET pB ; WAITD #,10,11,11,44,33,10,30,8,44,atsha204a.s:203
+3,"LDI rA,# ; WAITD # ; SETT rB",2,15,15,45,30,15,30,1,1,seven_segment.s:109
+3,"OD pA ; LDI rA,# ; LDIH rA,#",15,15,15,45,30,15,30,0,0,am230x.s:76
+3,RCL rA ; WAITD # ; CLR pA,14,15,15,45,30,15,30,15,138,adf435x.s:82
+3,SHR rA ; SHR rA ; SHR rA,12,28,15,45,30,15,30,4,4,amulet_ascii.s:76
+3,WAITD # ; CLR pA ; RET,10,15,15,45,30,15,30,0,0,atsha204a.s:181
+4,"LDIH rA,# ; CALL > ; LDI rB,# ; LDIH rB,#",1,10,10,40,30,10,30,0,0,edid.s:90
+4,SHL rA ; SHL rA ; SHL rA ; SHL rA,10,15,10,40,30,10,30,1,1,ad5626.s:78
+6,"CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL >",1,6,6,36,30,6,30,0,0,usb_hid_keyboard.s:124
+6,"LDI rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,#",2,6,6,36,30,6,30,0,0,rfm12.s:60
+6,"POP rA ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,#",6,6,6,36,30,6,30,4,4,arm_etmv3.s:57
+6,"POP rA ; POP rB ; SWAP rB ; OR rA,rB ; POP rC ; POP rB",6,6,6,36,30,6,30,3,3,arm_etmv3.s:235
+6,"POP rA ; SWAP rA ; OR rB,rA ; POP rC ; POP rA ; SWAP rA",6,6,6,36,30,6,30,3,3,arm_etmv3.s:236
+6,SET pA ; WAITD # ; CLR pA ; WAITD # ; SET pA ; WAITD #,2,9,6,36,30,6,30,0,0,maple_bus.s:122
+6,"SWAP rA ; OR rB,rA ; POP rC ; POP rA ; SWAP rA ; OR rC,rA",6,6,6,36,30,6,30,3,3,arm_etmv3.s:237
+6,WAITD # ; CLR pA ; WAITD # ; SET pB ; WAITD # ; SET pA,5,6,6,36,30,6,30,1,1,atsha204a.s:187
+6,WAITD # ; SET pA ; WAITD # ; CLR pA ; WAITD # ; SET pA,2,9,6,36,30,6,30,0,0,maple_bus.s:121
+7,"CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,#",1,5,5,35,30,5,30,0,0,usb_hid_keyboard.s:134
+7,CLR pA ; WAITD # ; SET pA ; WAITD # ; CLR pA ; WAITD # ; SET pA,2,8,5,35,30,5,30,0,0,maple_bus.s:120
+7,"LDI rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,#",2,5,5,35,30,5,30,0,0,rfm12.s:60
+7,"LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; LDIH rA,#",1,5,5,35,30,5,30,0,0,usb_hid_keyboard.s:133
+7,"LDI rA,# ; LDIH rA,# ; DJNZ rA,>2 ; SET pA ; LDI rA,# ; LDIH rA,# ; DJNZ rA,>6",1,5,5,35,30,5,30,0,0,onewire_network.s:239
+7,"LDIH rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL >",1,5,5,35,30,5,30,0,0,usb_hid_keyboard.s:133
+7,"POP rA ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ >",5,5,5,35,30,5,30,3,3,arm_etmv3.s:57
+7,"POP rA ; SWAP rA ; POP rB ; OR rA,rB ; POP rC ; SWAP rC ; POP rB",4,6,5,35,30,5,30,0,0,adf435x.s:65
+7,"SWAP rA ; POP rB ; OR rA,rB ; POP rC ; SWAP rC ; POP rB ; OR rC,rB",4,6,5,35,30,5,30,0,0,adf435x.s:66
+7,WAITD # ; CLR pA ; WAITD # ; SET pA ; WAITD # ; CLR pA ; WAITD #,2,8,5,35,30,5,30,0,0,maple_bus.s:119
+7,WAITD # ; CLR pA ; WAITD # ; SET pB ; WAITD # ; SET pA ; WAITD #,4,5,5,35,30,5,30,1,1,atsha204a.s:187
+7,WAITD # ; SET pA ; WAITD # ; RDC pB ; RCL rA ; WAITD # ; CLR pA,5,5,5,35,30,5,30,5,33,atsha204a.s:223
+2,"WRC pA ; DJNZ rA,>",24,29,29,58,29,29,29,29,283,ad79x0.s:57
+5,"CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; CALL >",6,13,8,40,32,7,28,4,4,arm_tpiu.s:74
+2,"POP rA ; LDI rB,#",24,30,30,60,30,28,28,19,26,cjtag.s:106
+3,CLR pA ; WAITD # ; CLR pB,9,15,15,45,30,14,28,5,5,atsha204a.s:180
+3,DEC rA ; BEQ > ; POP rB,7,15,15,45,30,14,28,15,18,cec.s:96
+3,SETT rA ; WAITD # ; CLR pA,11,15,15,45,30,14,28,8,64,ad5626.s:84
+2,"CLR pA ; DJNZ rA,>",24,28,28,56,28,28,28,28,235,adf435x.s:84
+2,RCR rA ; RCR rB,8,49,28,56,28,28,28,26,194,cjtag.s:129
+2,"XORI rA,# ; XORI rA,#",1,56,28,56,28,28,28,0,0,morse.s:137
+3,POP rA ; SWAP rA ; POP rB,7,14,14,42,28,14,28,1,1,adf435x.s:65
+5,"CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; LDIH rA,#",2,7,7,35,28,7,28,0,0,edid.s:77
+5,"CALL > ; LDI rA,# ; LDIH rA,# ; LDI rB,# ; CALL >",3,8,7,35,28,7,28,1,1,edid.s:69
+5,CLR pA ; SET pA ; OUTB rA ; SWAP rA ; OUTB rA,1,7,7,35,28,7,28,7,7,aud.s:156
+5,CLR pA ; WAITD # ; SET pB ; WAITD # ; SET pA,6,7,7,35,28,7,28,1,1,atsha204a.s:188
+5,"LDI rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL >",2,7,7,35,28,7,28,0,0,rfm12.s:60
+5,"LDIH rA,# ; CALL > ; LDI rB,# ; LDIH rB,# ; LDI rC,#",1,7,7,35,28,7,28,0,0,edid.s:90
+5,OUTB rA ; CLR pA ; SET pA ; OUTB rB ; SWAP rB,1,7,7,35,28,7,28,7,7,aud.s:155
+5,OUTB rA ; SWAP rA ; OUTB rA ; CLR pA ; SET pA,1,7,7,35,28,7,28,7,7,aud.s:158
+5,"POP rA ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ >",7,7,7,35,28,7,28,5,5,arm_etmv3.s:57
+5,"RDC pA ; RCL rA ; WAITD # ; CLR pB ; DJNZ rB,>",7,7,7,35,28,7,28,7,56,eeprom24xx.s:183
+5,SET pA ; OUTB rA ; SWAP rA ; OUTB rA ; CLR pA,1,7,7,35,28,7,28,7,7,aud.s:157
+5,SWAP rA ; OUTB rA ; CLR pA ; SET pA ; OUTB rB,1,7,7,35,28,7,28,7,7,aud.s:159
+8,"CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,#",1,4,4,32,28,4,28,0,0,usb_hid_keyboard.s:134
+8,"CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; LDIH rA,#",1,4,4,32,28,4,28,0,0,usb_hid_keyboard.s:146
+8,CLR pA ; SET pA ; OUTB rA ; SWAP rA ; OUTB rA ; CLR pA ; SET pA ; OUTB rB,1,7,4,32,28,4,28,4,4,aud.s:156
+8,"LDI rA,# ; LDIH rA,# ; CALL > ; LDI rB,# ; LDIH rB,# ; LDI rC,# ; LDIH rC,# ; LDI rA,#",1,7,4,32,28,4,28,0,0,edid.s:90
+8,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDIH rB,# ; CALL > ; LDI rC,# ; LDIH rC,# ; LDI rA,#",1,7,4,32,28,4,28,0,0,edid.s:89
+8,"LDIH rA,# ; CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,#",1,4,4,32,28,4,28,0,0,usb_hid_keyboard.s:145
+8,"LDIH rA,# ; CALL > ; LDI rB,# ; LDIH rB,# ; LDI rC,# ; LDIH rC,# ; LDI rA,# ; LDIH rA,#",1,7,4,32,28,4,28,0,0,edid.s:90
+8,"LDIH rA,# ; LDI rB,# ; LDIH rB,# ; CALL > ; LDI rC,# ; LDIH rC,# ; LDI rA,# ; LDIH rA,#",1,7,4,32,28,4,28,0,0,edid.s:89
+8,"MOV rA,rB ; CALL > ; MOV rA,rC ; CALL > ; MOV rA,rD ; CALL > ; MOV rA,rE ; CALL >",3,5,4,32,28,4,28,2,2,ds28ea00.s:123
+8,OUTB rA ; CLR pA ; SET pA ; OUTB rB ; SWAP rB ; OUTB rB ; CLR pA ; SET pA,1,7,4,32,28,4,28,4,4,aud.s:155
+8,"POP rA ; SWAP rA ; LDI rB,# ; SHL rA ; WTR pA ; DELAY # ; WRC pB ; DJNZ rB,>3",1,4,4,32,28,4,28,4,4,i2s.s:81
+8,SETT rA ; WAITD # ; SET pA ; SETT rB ; SETD # ; WT1T pA ; BCS > ; SETT rA,1,4,4,32,28,4,28,2,2,i2c_master.s:63
+8,SHL rA ; RCL rB ; RCL rC ; RCL rD ; SHL rA ; RCL rB ; RCL rC ; RCL rD,1,7,4,32,28,4,28,0,0,microwire.s:283
+8,"WAITD # ; CLR pA ; LDI rA,# ; SHR rB ; WAITD # ; WRC pA ; DJNZ rA,>3 ; WAITD #",4,4,4,32,28,4,28,1,1,amulet_ascii.s:115
+8,WAITD # ; SET pA ; SETT rA ; SETD # ; WT1T pA ; BCS > ; SETT rB ; WAITD #,1,4,4,32,28,4,28,2,2,i2c_master.s:64
+4,"WAITD # ; CLR pA ; DJNZ rA,> ; WAITD #",8,10,10,40,30,9,27,0,0,adf435x.s:83
+2,WRC pA ; SHL rA,7,28,28,56,28,27,27,11,63,dsi.s:58
+2,SHR rA ; RCR rB,15,27,27,54,27,27,27,27,230,arm_etmv3.s:247
+4,"CALL > ; MOV rA,rB ; SWAP rA ; ANDI rA,#",5,9,9,36,27,9,27,5,12,arm_tpiu.s:107
+4,"LDIH rA,# ; CALL > ; LDI rA,# ; CALL >",1,9,9,36,27,9,27,0,0,usb_hid_keyboard.s:114
+4,"RCL rA ; WAITD # ; CLR pA ; DJNZ rB,>",9,9,9,36,27,9,27,9,96,adf435x.s:82
+4,"SET pA ; WAITD # ; CLR pA ; DJNZ rA,>",8,9,9,36,27,9,27,9,82,atsha204a.s:205
+3,"CALL > ; LDI rA,# ; LDI rB,#",12,16,16,48,32,13,26,7,7,amulet_ascii.s:64
+3,SHL rA ; WRC pA ; WAITD #,14,15,15,45,30,13,26,14,110,ad5626.s:88
+2,"MOV rA,rB ; SHR rA",15,26,26,52,26,26,26,14,28,amulet_ascii.s:75
+3,"CALL > ; CALL > ; MOV rA,rB",8,13,13,39,26,13,26,7,42,arm_etmv3.s:99
+3,"CMPI rA,# ; BNE > ; CMPI rB,#",6,14,13,39,26,13,26,6,6,can.s:146
+3,"LDI rA,# ; LDIH rA,# ; DJNZ rA,>2",1,13,13,39,26,13,26,0,0,onewire_network.s:98
+3,RCL rA ; RCL rB ; RCL rC,4,15,13,39,26,13,26,3,10,can.s:373
+3,"SWAP rA ; POP rB ; OR rA,rB",6,13,13,39,26,13,26,2,2,adf435x.s:66
+3,WAITD # ; SET pA ; BRA >,7,13,13,39,26,13,26,12,12,dcf77.s:172
+3,WAITD # ; SET pA ; SHL rA,10,13,13,39,26,13,26,13,88,adf435x.s:79
+3,WAITD # ; WRC pA ; WAITD #,13,13,13,39,26,13,26,8,52,atsha204a.s:238
+6,WAITD # ; CLR pA ; WAITD # ; SET pA ; WAITD # ; CLR pA,3,9,6,36,30,5,25,0,0,em4305.s:176
+6,"WRC pA ; WAITD # ; SET pB ; WAITD # ; CLR pB ; DJNZ rA,>",6,6,6,36,30,5,25,6,34,atsha204a.s:203
+2,SETD # ; WAITD #,20,27,27,54,27,25,25,18,55,arm_tpiu.s:218
+2,"SETT rA ; LDI rB,#",25,27,27,54,27,25,25,9,25,atsha204a.s:219
+2,"BNE > ; MOV rA,rB",20,26,26,52,26,25,25,13,29,ade77xx.s:128
+2,WAITD # ; RDC pA,24,26,26,52,26,25,25,21,164,amulet_ascii.s:134
+2,SWAP rA ; PUSH rA,15,25,25,50,25,25,25,17,24,cfp.s:93
+6,"CALL > ; LDI rA,# ; LDIH rA,# ; LDI rB,# ; CALL > ; LDI rA,#",1,5,5,30,25,5,25,0,0,edid.s:69
+6,CLR pA ; WAITD # ; SET pA ; WAITD # ; CLR pA ; WAITD #,2,8,5,30,25,5,25,0,0,maple_bus.s:120
+6,CLR pA ; WAITD # ; SET pB ; WAITD # ; SET pA ; WAITD #,4,5,5,30,25,5,25,1,1,atsha204a.s:188
+6,"CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BNE >",5,5,5,30,25,5,25,5,5,ds2408.s:117
+6,"LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,#",1,6,5,30,25,5,25,0,0,usb_hid_keyboard.s:133
+6,"LDI rA,# ; LDIH rA,# ; DJNZ rA,>2 ; SET pA ; LDI rA,# ; LDIH rA,#",1,5,5,30,25,5,25,0,0,onewire_network.s:239
+6,"LDI rA,# ; WAITD # ; SETT rB ; OUTB rA ; SET pA ; SET pB",1,5,5,30,25,5,25,0,0,seven_segment.s:123
+6,"LDIH rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; LDIH rA,#",1,5,5,30,25,5,25,0,0,usb_hid_keyboard.s:133
+6,"LDIH rA,# ; DJNZ rA,>1 ; SET pA ; LDI rA,# ; LDIH rA,# ; DJNZ rA,>5",1,5,5,30,25,5,25,0,0,onewire_network.s:239
+6,"POP rA ; OR rB,rA ; POP rC ; SWAP rC ; POP rA ; OR rC,rA",4,6,5,30,25,5,25,0,0,adf435x.s:67
+6,"POP rA ; SWAP rA ; POP rB ; OR rA,rB ; POP rC ; SWAP rC",4,6,5,30,25,5,25,0,0,adf435x.s:65
+6,SET pA ; WAITD # ; RDC pB ; RCL rA ; WAITD # ; CLR pA,5,5,5,30,25,5,25,5,33,atsha204a.s:224
+6,"SETD # ; SERRXT rA ; BCS > ; BEQ > ; CMPI rA,# ; BNE >",3,5,5,30,25,5,25,2,2,usb_ls_device.s:180
+6,"SHL rA ; WRC pA ; WT1 pB ; WT0 pB ; DJNZ rB,>0 ; SET pA",5,5,5,30,25,5,25,0,0,ds1307.s:83
+6,"SWAP rA ; POP rB ; OR rA,rB ; POP rC ; SWAP rC ; POP rB",4,6,5,30,25,5,25,0,0,adf435x.s:66
+6,WAITD # ; SET pA ; WAITD # ; RDC pB ; RCL rA ; WAITD #,5,5,5,30,25,5,25,5,33,atsha204a.s:223
+6,WAITD # ; SET pA ; WAITD # ; SET pB ; WAITD # ; CLR pB,5,5,5,30,25,5,25,0,0,atsha204a.s:209
+5,"CALL > ; MOV rA,rB ; LDI rC,# ; CALL > ; CALL >",5,8,8,40,32,6,24,1,1,ds2408.s:157
+3,"CLR pA ; LDI rA,# ; CALL >",6,14,14,42,28,12,24,4,4,eeprom24xx.s:113
+3,"LDI rA,# ; CALL > ; MOV rA,rB",10,13,13,39,26,12,24,3,3,atsha204a.s:102
+2,PUSH rA ; BRA >,18,24,24,48,24,24,24,23,23,adns5020.s:124
+2,"SWAP rA ; OR rA,rB",19,24,24,48,24,24,24,12,12,ad5626.s:76
+3,OUTB rA ; CLR pA ; SET pA,1,12,12,36,24,12,24,12,12,aud.s:155
+3,RDC pA ; RCL rA ; WAITD #,12,12,12,36,24,12,24,12,90,atsha204a.s:226
+3,SETD # ; WT1T pA ; BCS >,6,12,12,36,24,12,24,11,48,dali.s:86
+3,"SWAP rA ; OR rB,rA ; POP rC",10,12,12,36,24,12,24,8,8,arm_etmv3.s:237
+3,WAITD # ; SET pA ; SETT rA,4,12,12,36,24,12,24,10,153,cc1101.s:73
+4,"LDI rA,# ; CALL > ; LDI rA,# ; LDIH rA,#",3,8,8,32,24,8,24,0,0,edid.s:79
+4,"LDI rA,# ; CALL > ; MOV rA,rB ; CALL >",6,8,8,32,24,8,24,1,1,eeprom24xx.s:79
+4,"LDI rA,# ; LDIH rA,# ; SETT rA ; LDI rA,#",7,8,8,32,24,8,24,0,0,cjtag.s:122
+4,"MOV rA,rB ; SHR rA ; SHR rA ; SHR rA",7,8,8,32,24,8,24,2,2,amulet_ascii.s:75
+4,"OD pA ; OD pB ; LDI rA,# ; LDIH rA,#",8,8,8,32,24,8,24,0,0,atsha204a.s:67
+5,"LDI rA,# ; CALL > ; MOV rB,rC ; LDI rA,# ; CALL >",3,8,6,30,24,6,24,4,4,ds2408.s:150
+5,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; CALL > ; LDI rA,#",2,7,6,30,24,6,24,0,0,edid.s:67
+5,"LDI rA,# ; SHL rB ; BCC >4 ; XOR rB,rC ; DJNZ rA,>1",6,6,6,30,24,6,24,0,0,atsha204a.s:254
+5,"LDIH rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,#",1,6,6,30,24,6,24,0,0,usb_hid_keyboard.s:133
+5,"MOV rA,rB ; SHR rA ; SHR rA ; SHR rA ; SHR rA",6,6,6,30,24,6,24,2,2,amulet_ascii.s:75
+5,"OR rA,rB ; POP rC ; POP rB ; SWAP rB ; OR rC,rB",6,6,6,30,24,6,24,3,3,arm_etmv3.s:238
+5,"POP rA ; SWAP rA ; OR rB,rA ; POP rC ; POP rA",6,6,6,30,24,6,24,3,3,arm_etmv3.s:236
+5,"POP rA ; SWAP rA ; POP rB ; OR rA,rB ; POP rC",4,7,6,30,24,6,24,0,0,adf435x.s:65
+5,SET pA ; WAITD # ; CLR pA ; WAITD # ; SET pA,2,9,6,30,24,6,24,0,0,maple_bus.s:122
+5,SHR rA ; RCR rB ; RCR rC ; RCR rD ; RCR rE,3,6,6,30,24,6,24,6,69,ds28ea00.s:246
+5,"SWAP rA ; OR rB,rA ; POP rC ; POP rA ; SWAP rA",6,6,6,30,24,6,24,3,3,arm_etmv3.s:237
+5,WAITD # ; CLR pA ; WAITD # ; SET pB ; WAITD #,5,6,6,30,24,6,24,1,1,atsha204a.s:187
+5,WAITD # ; SET pA ; WAITD # ; CLR pA ; RET,4,6,6,30,24,6,24,0,0,atsha204a.s:211
+5,WAITD # ; SETT rA ; OUTB rB ; SET pA ; SET pB,1,6,6,30,24,6,24,0,0,seven_segment.s:124
+7,"CALL > ; LDI rA,# ; LDIH rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,#",1,5,4,28,24,4,24,0,0,usb_hid_keyboard.s:146
+7,"CLR pA ; LDI rA,# ; SHR rB ; WAITD # ; WRC pA ; DJNZ rA,>2 ; WAITD #",4,4,4,28,24,4,24,1,1,amulet_ascii.s:116
+7,CLR pA ; SET pA ; OUTB rA ; SWAP rA ; OUTB rA ; CLR pA ; SET pA,1,7,4,28,24,4,24,4,4,aud.s:156
+7,"MOV rA,rB ; CALL > ; MOV rA,rC ; CALL > ; MOV rA,rD ; CALL > ; MOV rA,rE",3,6,4,28,24,4,24,2,2,ds28ea00.s:123
+7,OUTB rA ; CLR pA ; SET pA ; OUTB rB ; SWAP rB ; OUTB rB ; CLR pA,1,7,4,28,24,4,24,4,4,aud.s:155
+7,RCL rA ; RCL rB ; RCL rC ; SHL rD ; RCL rA ; RCL rB ; RCL rC,1,7,4,28,24,4,24,0,0,microwire.s:284
+7,SET pA ; OUTB rA ; SWAP rA ; OUTB rA ; CLR pA ; SET pA ; OUTB rB,1,7,4,28,24,4,24,4,4,aud.s:157
+7,SET pA ; SET pB ; OUTB rA ; WAITD # ; OUTB rB ; CLR pB ; CLR pA,1,4,4,28,24,4,24,0,0,seven_segment.s:127
+7,SET pA ; SETT rA ; SETD # ; WT1T pA ; BCS > ; SETT rB ; WAITD #,1,4,4,28,24,4,24,2,2,i2c_master.s:65
+7,SETT rA ; WAITD # ; SET pA ; SETT rB ; SETD # ; WT1T pA ; BCS >,1,4,4,28,24,4,24,4,4,i2c_master.s:63
+7,SHL rA ; RCL rB ; RCL rC ; RCL rD ; SHL rA ; RCL rB ; RCL rC,1,7,4,28,24,4,24,0,0,microwire.s:283
+7,"SHL rA ; WRC pA ; WT1 pB ; WT0 pB ; DJNZ rB,>0 ; SET pA ; WT1 pB",4,4,4,28,24,4,24,0,0,ds1307.s:83
+7,"SWAP rA ; LDI rB,# ; SHL rA ; WTR pA ; DELAY # ; WRC pB ; DJNZ rB,>2",1,4,4,28,24,4,24,4,4,i2s.s:82
+7,"WAITD # ; CLR pA ; LDI rA,# ; SHR rB ; WAITD # ; WRC pA ; DJNZ rA,>3",4,4,4,28,24,4,24,1,1,amulet_ascii.s:115
+7,"WAITD # ; CLR pA ; SHL rA ; WRC pB ; WAITD # ; SET pA ; DJNZ rB,>0",3,4,4,28,24,4,24,4,36,ad5626.s:86
+7,WAITD # ; SET pA ; SETT rA ; SETD # ; WT1T pA ; BCS > ; SETT rB,1,4,4,28,24,4,24,2,2,i2c_master.s:64
+7,"WRC pA ; WAITD # ; SET pB ; WAITD # ; CLR pB ; DJNZ rA,> ; WAITD #",4,4,4,28,24,4,24,0,0,atsha204a.s:203
+2,CALL > ; POP rA,22,37,37,74,37,23,23,15,15,arm_etmv3.s:91
+2,CALL > ; PUSH rA,17,26,26,52,26,23,23,18,35,amulet_ascii.s:95
+2,"RCL rA ; DJNZ rB,>",16,24,24,48,24,23,23,24,204,ade77xx.s:82
+2,DEC rA ; BNE >,15,23,23,46,23,23,23,23,51,arm_tpiu.s:174
+2,OUTB rA ; CLR pA,2,23,23,46,23,23,23,14,14,aud.s:155
+2,POPNB rA ; BCC >,10,23,23,46,23,23,23,23,23,eeprom93xx.s:168
+2,"WAITD # ; DJNZ rA,>0",15,23,23,46,23,23,23,23,103,atsha204a.s:128
+3,"CMPI rA,# ; BEQ > ; POP rB",14,16,16,48,32,11,22,10,20,ds243x.s:149
+2,"BEQ > ; LDI rA,#",20,30,30,60,30,22,22,21,42,amulet_ascii.s:68
+3,"BNE > ; LDI rA,# ; LDI rB,#",8,13,13,39,26,11,22,7,7,arm_etmv3.s:160
+3,"MOV rA,rB ; CALL > ; CALL >",8,13,13,39,26,11,22,7,28,arm_tpiu.s:99
+3,"WAITD # ; CLR pA ; LDI rA,#",10,13,13,39,26,11,22,2,2,amulet_ascii.s:115
+2,"POP rA ; CMPI rA,#",21,24,24,48,24,22,22,18,18,arm_etmv3.s:57
+3,"CLR pA ; DJNZ rA,> ; WAITD #",10,12,12,36,24,11,22,0,0,adf435x.s:84
+2,"BEQ > ; MOV rA,rB",18,23,23,46,23,22,22,14,21,adns5020.s:85
+2,"ANDI rA,# ; CMPI rA,#",14,22,22,44,22,22,22,17,17,ade77xx.s:86
+2,"DJNZ rA,> ; LDI rB,#",16,22,22,44,22,22,22,2,2,amulet_ascii.s:92
+2,"OR rA,rB ; POP rC",16,22,22,44,22,22,22,8,8,adf435x.s:68
+2,SERRXT rA ; BCS >,4,22,22,44,22,22,22,22,26,eth_10bt_echo.s:83
+2,SETC ; CALL >,7,22,22,44,22,22,22,22,300,avr_pdi.s:65
+2,"WAITD # ; OUTR pA,rA",11,22,22,44,22,22,22,11,18,can.s:174
+3,"CALL > ; CMP rA,rB ; BNE >",3,11,11,33,22,11,22,11,11,ds2408.s:127
+3,CLR pA ; SET pA ; OUTB rA,1,11,11,33,22,11,22,11,11,aud.s:156
+3,"LDI rA,# ; LDI rB,# ; BRA >",7,11,11,33,22,11,22,9,9,can.s:183
+3,"LDIH rA,# ; CALL > ; LDI rB,#",1,11,11,33,22,11,22,0,0,edid.s:90
+3,"MOV rA,rB ; ANDI rA,# ; CMPI rA,#",7,11,11,33,22,11,22,7,7,ade77xx.s:85
+3,"MOV rA,rB ; SHR rA ; SHR rA",7,11,11,33,22,11,22,3,3,amulet_ascii.s:75
+3,PUSH rA ; SWAP rA ; PUSH rA,5,11,11,33,22,11,22,7,7,cfp.s:94
+3,SET pA ; SETT rA ; WAITD #,6,11,11,33,22,11,22,6,62,cc1101.s:59
+3,SHR rA ; RCR rB ; RCR rC,6,11,11,33,22,11,22,11,95,cjtag.s:203
+4,"MOV rA,rB ; LDI rC,# ; CALL > ; CALL >",6,9,9,36,27,7,21,2,2,ds2408.s:158
+4,"CALL > ; MOV rA,rB ; CALL > ; CALL >",5,8,8,32,24,7,21,5,19,arm_tpiu.s:117
+4,CLR pA ; WAITD # ; SET pB ; WAITD #,7,8,8,32,24,7,21,1,1,atsha204a.s:188
+2,"BNE > ; CMPI rA,#",9,21,21,42,21,21,21,10,10,avr_pdi.s:108
+2,CALL > ; JMP >,13,21,21,42,21,21,21,4,11,arm_tpiu.s:171
+2,RCL rA ; RCL rB,9,34,21,42,21,21,21,8,88,am230x.s:137
+2,SET pA ; SET pB,8,25,21,42,21,21,21,6,6,ad5626.s:62
+4,"CLR pA ; LDI rA,# ; LDIH rA,# ; SETT rA",7,7,7,28,21,7,21,0,0,cjtag.s:60
+4,CLR pA ; SET pA ; OUTB rA ; SWAP rA,1,7,7,28,21,7,21,7,7,aud.s:156
+4,"LDI rA,# ; CALL > ; LDI rB,# ; LDIH rB,#",3,7,7,28,21,7,21,1,32,edid.s:68
+4,"LDI rA,# ; CALL > ; MOV rB,rC ; LDI rA,#",4,9,7,28,21,7,21,5,5,ds2408.s:150
+4,"LDI rA,# ; WAITD # ; SETT rB ; OUTB rA",1,7,7,28,21,7,21,0,0,seven_segment.s:123
+4,"LDIH rA,# ; LDI rB,# ; CALL > ; LDI rA,#",2,7,7,28,21,7,21,0,0,edid.s:67
+4,"OD pA ; LDI rA,# ; LDIH rA,# ; SETT rA",7,7,7,28,21,7,21,0,0,am230x.s:76
+4,OUTB rA ; SWAP rA ; OUTB rA ; CLR pA,1,7,7,28,21,7,21,7,7,aud.s:158
+4,"POP rA ; CMPI rA,# ; BEQ > ; CMPI rA,#",7,7,7,28,21,7,21,5,5,arm_etmv3.s:57
+4,RCL rA ; RCL rB ; RCL rC ; SHL rD,1,7,7,28,21,7,21,0,0,microwire.s:284
+4,RCL rA ; RCL rB ; SHL rC ; RCL rD,1,7,7,28,21,7,21,0,0,microwire.s:285
+4,RCL rA ; SHL rB ; RCL rC ; RCL rD,1,7,7,28,21,7,21,0,0,microwire.s:286
+4,SET pA ; OUTB rA ; SWAP rA ; OUTB rA,1,7,7,28,21,7,21,7,7,aud.s:157
+4,SET pA ; WAITD # ; CLR pA ; RET,4,7,7,28,21,7,21,0,0,atsha204a.s:212
+4,SHL rA ; WAITD # ; WRC pA ; WAITD #,7,7,7,28,21,7,21,6,36,lfast.s:136
+4,SWAP rA ; OUTB rA ; CLR pA ; SET pA,1,7,7,28,21,7,21,7,7,aud.s:159
+4,"SWAP rA ; POP rB ; OR rA,rB ; POP rC",4,7,7,28,21,7,21,0,0,adf435x.s:66
+4,WAITD # ; SET pA ; WAITD # ; CLR pB,6,7,7,28,21,7,21,2,2,ad5626.s:93
+4,WAITD # ; SET pA ; WAITD # ; RDC pB,6,7,7,28,21,7,21,6,42,atsha204a.s:223
+4,WAITD # ; SET pA ; WAITD # ; RET,6,7,7,28,21,7,21,0,0,amulet_ascii.s:122
+4,"WTR pA ; RDC pB ; RCL rA ; DJNZ rB,>0",3,7,7,28,21,7,21,7,61,cfp.s:75
+8,"BCS > ; POP rA ; OR rB,rA ; CMPI rC,# ; BCS > ; POP rD ; SWAP rD ; CMPI rC,#",1,3,3,24,21,3,21,0,0,wiegand.s:77
+8,"BEQ > ; POP rA ; SWAP rA ; OR rB,rA ; DEC rC ; BEQ > ; POP rD ; DEC rC",1,3,3,24,21,3,21,3,3,usb_packet.s:88
+8,"BEQ > ; SWAP rA ; SERTXC rA ; DEC rB ; BEQ > ; MOV rA,rC ; SERTXC rA ; DEC rB",1,3,3,24,21,3,21,3,3,usb_packet.s:149
+8,"CLR pA ; DJNZ rA,> ; WAITD # ; SET pB ; WAITD # ; SET pA ; WAITD # ; CLR pA",3,3,3,24,21,3,21,0,0,atsha204a.s:207
+8,"CLR pA ; LDI rA,# ; SHR rB ; WAITD # ; WRC pA ; DJNZ rA,>2 ; WAITD # ; SET pA",3,3,3,24,21,3,21,1,1,amulet_ascii.s:116
+8,"CMPI rA,# ; BCS > ; POP rB ; OR rC,rB ; CMPI rA,# ; BCS > ; POP rD ; SWAP rD",1,3,3,24,21,3,21,0,0,wiegand.s:76
+8,"DEC rA ; BEQ > ; POP rB ; SWAP rB ; OR rC,rB ; DEC rA ; BEQ > ; POP rD",1,3,3,24,21,3,21,3,3,usb_packet.s:87
+8,"DEC rA ; BEQ > ; SWAP rB ; SERTXC rB ; DEC rA ; BEQ > ; MOV rB,rC ; SERTXC rB",1,3,3,24,21,3,21,3,3,usb_packet.s:148
+8,"DJNZ rA,> ; WAITD # ; SET pA ; WAITD # ; SET pB ; WAITD # ; CLR pB ; RET",3,3,3,24,21,3,21,0,0,atsha204a.s:208
+8,"LDI rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; CALL >",2,7,3,24,21,3,21,3,3,arm_tpiu.s:73
+8,"LDI rA,# ; LDIH rA,# ; DJNZ rA,>2 ; SET pA ; LDI rA,# ; LDIH rA,# ; DJNZ rA,>6 ; RET",1,3,3,24,21,3,21,0,0,onewire_network.s:248
+8,"LDI rA,# ; SHL rB ; WRC pA ; WT1 pB ; WT0 pB ; DJNZ rA,>1 ; SET pA ; WT1 pB",3,3,3,24,21,3,21,2,2,ds1307.s:82
+8,"LDI rA,# ; WAITD # ; CLR pA ; SHL rB ; WRC pB ; WAITD # ; SET pA ; DJNZ rA,>1",2,3,3,24,21,3,21,2,2,adns5020.s:75
+8,"MOV rA,rB ; CALL > ; MOV rA,rC ; CALL > ; MOV rA,rD ; CALL > ; WAITD # ; CLR pA",3,3,3,24,21,3,21,0,0,flexray.s:90
+8,"MOV rA,rB ; SERTXC rA ; DEC rC ; BEQ > ; SWAP rA ; SERTXC rA ; DEC rC ; BEQ >",1,3,3,24,21,3,21,3,3,usb_packet.s:146
+8,"OR rA,rB ; CMPI rC,# ; BCS > ; POP rD ; SWAP rD ; CMPI rC,# ; BCS > ; POP rB",1,3,3,24,21,3,21,0,0,wiegand.s:79
+8,"OR rA,rB ; DEC rC ; BEQ > ; POP rD ; DEC rC ; BEQ > ; POP rB ; SWAP rB",1,3,3,24,21,3,21,3,3,usb_packet.s:91
+8,OUTB rA ; SWAP rA ; OUTB rA ; CLR pA ; SET pA ; OUTB rB ; SWAP rB ; OUTB rB,1,4,3,24,21,3,21,3,3,aud.s:158
+8,"POP rA ; DEC rB ; BEQ > ; POP rC ; SWAP rC ; OR rA,rC ; DEC rB ; BEQ >",1,3,3,24,21,3,21,3,3,usb_packet.s:86
+8,"POP rA ; OR rB,rA ; CMPI rC,# ; BCS > ; POP rD ; SWAP rD ; CMPI rC,# ; BCS >",1,3,3,24,21,3,21,0,0,wiegand.s:78
+8,"POP rA ; SWAP rA ; CMPI rB,# ; BCS > ; POP rC ; OR rA,rC ; CMPI rB,# ; BCS >",1,3,3,24,21,3,21,0,0,wiegand.s:74
+8,"POP rA ; SWAP rA ; OR rB,rA ; DEC rC ; BEQ > ; POP rD ; DEC rC ; BEQ >",1,3,3,24,21,3,21,3,3,usb_packet.s:89
+8,RCL rA ; RCL rB ; RCL rC ; SHL rD ; RCL rA ; RCL rB ; RCL rC ; SHL rD,1,6,3,24,21,3,21,0,0,microwire.s:284
+8,RCL rA ; RCL rB ; SHL rC ; RCL rD ; RCL rA ; RCL rB ; SHL rC ; RCL rD,1,6,3,24,21,3,21,0,0,microwire.s:285
+8,RCL rA ; SHL rB ; RCL rC ; RCL rD ; RCL rA ; SHL rB ; RCL rC ; RCL rD,1,6,3,24,21,3,21,0,0,microwire.s:286
+8,"SERTXC rA ; DEC rB ; BEQ > ; MOV rA,rC ; SERTXC rA ; DEC rB ; BEQ > ; SWAP rA",1,3,3,24,21,3,21,3,3,usb_packet.s:151
+8,"SERTXC rA ; DEC rB ; BEQ > ; SWAP rA ; SERTXC rA ; DEC rB ; BEQ > ; MOV rA,rC",1,3,3,24,21,3,21,3,3,usb_packet.s:147
+8,SET pA ; OUTB rA ; SWAP rA ; OUTB rA ; CLR pA ; SET pA ; OUTB rB ; SWAP rB,1,4,3,24,21,3,21,3,3,aud.s:157
+8,"SET pA ; WAITD # ; CLR pA ; DJNZ rA,> ; WAITD # ; SET pB ; WAITD # ; SET pA",3,3,3,24,21,3,21,0,0,atsha204a.s:205
+8,SET pA ; WAITD # ; CLR pA ; WAITD # ; SET pA ; WAITD # ; CLR pA ; WAITD #,2,6,3,24,21,3,21,0,0,maple_bus.s:122
+8,"SET pA ; WAITD # ; RDC pB ; RCL rA ; WAITD # ; CLR pA ; DJNZ rB,> ; WAITD #",3,3,3,24,21,3,21,0,0,eeprom24xx.s:181
+8,"SWAP rA ; CMPI rB,# ; BCS > ; POP rC ; OR rA,rC ; CMPI rB,# ; BCS > ; POP rD",1,3,3,24,21,3,21,0,0,wiegand.s:75
+8,"SWAP rA ; LDI rB,# ; SHL rA ; WRC pA ; WT1 pB ; WT0 pB ; DJNZ rB,>2 ; SET pA",3,3,3,24,21,3,21,2,2,ds1307.s:81
+8,"SWAP rA ; OR rB,rA ; DEC rC ; BEQ > ; POP rD ; DEC rC ; BEQ > ; POP rA",1,3,3,24,21,3,21,3,3,usb_packet.s:90
+8,SWAP rA ; OUTB rA ; CLR pA ; SET pA ; OUTB rB ; SWAP rB ; OUTB rB ; CLR pA,1,4,3,24,21,3,21,3,3,aud.s:159
+8,"SWAP rA ; SERTXC rA ; DEC rB ; BEQ > ; MOV rA,rC ; SERTXC rA ; DEC rB ; BEQ >",1,3,3,24,21,3,21,3,3,usb_packet.s:150
+8,"WAITD # ; CLR pA ; DJNZ rA,> ; WAITD # ; SET pB ; WAITD # ; SET pA ; WAITD #",3,3,3,24,21,3,21,0,0,atsha204a.s:206
+8,"WAITD # ; CLR pA ; SHL rA ; WRC pB ; WAITD # ; SET pA ; DJNZ rB,>0 ; WAITD #",3,3,3,24,21,3,21,0,0,ad5626.s:86
+8,"WAITD # ; SET pA ; SHL rA ; WAITD # ; WRC pA ; WAITD # ; CLR pA ; DJNZ rB,>0",3,3,3,24,21,3,21,3,10,melody.s:183
+8,"WAITD # ; SET pA ; WAITD # ; CLR pA ; DJNZ rA,> ; WAITD # ; SET pB ; WAITD #",3,3,3,24,21,3,21,0,0,atsha204a.s:204
+8,WAITD # ; SET pA ; WAITD # ; CLR pA ; WAITD # ; SET pA ; WAITD # ; CLR pA,2,6,3,24,21,3,21,0,0,maple_bus.s:121
+8,"WRC pA ; WAITD # ; SET pB ; WAITD # ; CLR pB ; DJNZ rA,> ; WAITD # ; SET pA",3,3,3,24,21,3,21,0,0,atsha204a.s:203
+3,"CMPI rA,# ; BEQ > ; LDI rB,#",11,13,13,39,26,10,20,10,24,amulet_ascii.s:67
+6,SHL rA ; WRC pA ; WAITD # ; SET pB ; WAITD # ; CLR pB,5,5,5,30,25,4,20,5,26,atsha204a.s:202
+6,"WAITD # ; SET pA ; WAITD # ; CLR pA ; DJNZ rA,> ; WAITD #",5,5,5,30,25,4,20,0,0,atsha204a.s:204
+3,"LDIH rA,# ; SETT rA ; LDI rB,#",12,12,12,36,24,10,20,1,1,avr_pdi.s:61
+3,"POP rA ; CMPI rA,# ; BEQ >",11,12,12,36,24,10,20,8,8,arm_etmv3.s:57
+5,CLR pA ; WAITD # ; SET pA ; WAITD # ; CLR pA,3,9,6,30,24,5,20,0,0,em4305.s:177
+2,"DJNZ rA,> ; CALL >",13,23,23,46,23,20,20,0,0,atsha204a.s:95
+3,"LDI rA,# ; CALL > ; POP rB",6,11,11,33,22,10,20,6,6,dcf77.s:105
+3,"LDI rA,# ; WAITD # ; DJNZ rA,>1",9,11,11,33,22,10,20,6,6,caliper.s:73
+3,"POP rA ; SWAP rA ; LDI rB,#",7,11,11,33,22,10,20,9,11,ade77xx.s:131
+3,SETD # ; WAITD # ; CLR pA,9,11,11,33,22,10,20,7,7,dmx512.s:90
+3,WAITD # ; CLR pA ; SHL rA,9,11,11,33,22,10,20,10,50,ad5626.s:86
+2,"MOV rA,rB ; SHL rA",11,21,21,42,21,20,20,8,15,arm_etmv3.s:126
+2,"WAITD # ; DJNZ rA,>",14,21,21,42,21,20,20,21,115,am230x.s:143
+2,"ANDI rA,# ; CALL >",12,20,20,40,20,20,20,5,5,amulet_ascii.s:82
+2,BCS > ; BEQ >,8,20,20,40,20,20,20,14,18,eth_10bt_echo.s:84
+2,CALL > ; SWAP rA,10,20,20,40,20,20,20,10,11,atsha204a.s:132
+2,"POP rA ; OR rB,rA",9,20,20,40,20,20,20,3,3,adf435x.s:67
+2,"RCR rA ; DJNZ rB,>",17,20,20,40,20,20,20,20,223,amulet_ascii.s:136
+2,SERI # ; SERI #,7,28,20,40,20,20,20,19,19,eth_10bt_echo.s:108
+2,SET pA ; BRA >,13,20,20,40,20,20,20,19,19,aud.s:115
+2,SET pA ; OUTB rA,2,20,20,40,20,20,20,11,11,aud.s:157
+3,CALL > ; CALL > ; CALL >,5,17,10,30,20,10,20,2,2,rfm12.s:79
+3,"CALL > ; CMPI rA,# ; BNE >",8,10,10,30,20,10,20,7,261,dcf77.s:126
+3,"MOV rA,rB ; ANDI rA,# ; CALL >",9,10,10,30,20,10,20,3,3,amulet_ascii.s:81
+3,"MOV rA,rB ; SWAP rA ; CALL >",4,10,10,30,20,10,20,3,3,arm_etmv3.s:106
+3,"WAITD # ; WRC pA ; DJNZ rA,>",10,10,10,30,20,10,20,10,79,amulet_ascii.s:119
+3,"WRC pA ; DJNZ rA,> ; WAITD #",10,10,10,30,20,10,20,0,0,amulet_ascii.s:120
+5,"BEQ > ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BNE >",5,5,5,25,20,5,20,5,5,ds2408.s:118
+5,"DJNZ rA,>0 ; SET pA ; LDI rA,# ; LDIH rA,# ; DJNZ rA,>4",1,5,5,25,20,5,20,0,0,onewire_network.s:240
+5,"LDI rA,# ; CALL > ; LDI rA,# ; CALL > ; CALL >",4,5,5,25,20,5,20,2,2,cjtag.s:124
+5,"LDI rA,# ; LDIH rA,# ; DJNZ rA,>2 ; SET pA ; LDI rA,#",1,5,5,25,20,5,20,0,0,onewire_network.s:239
+5,"LDI rA,# ; SHR rB ; WAITD # ; WRC pA ; DJNZ rA,>1",5,5,5,25,20,5,20,1,1,amulet_ascii.s:117
+5,"LDI rA,# ; WAITD # ; SETT rB ; OUTB rA ; SET pA",1,5,5,25,20,5,20,0,0,seven_segment.s:123
+5,"LDI rA,# ; WTR pA ; RDC pB ; RCL rB ; DJNZ rA,>1",3,5,5,25,20,5,20,5,5,cfp.s:87
+5,"LDIH rA,# ; DJNZ rA,>1 ; SET pA ; LDI rA,# ; LDIH rA,#",1,5,5,25,20,5,20,0,0,onewire_network.s:239
+5,"OR rA,rB ; POP rC ; SWAP rC ; POP rB ; OR rC,rB",4,6,5,25,20,5,20,0,0,adf435x.s:68
+5,POP rA ; DEC rB ; BEQ > ; POP rC ; SWAP rC,2,5,5,25,20,5,20,5,8,onewire_link.s:60
+5,"POP rA ; OR rB,rA ; POP rC ; SWAP rC ; POP rA",4,6,5,25,20,5,20,0,0,adf435x.s:67
+5,"RCL rA ; WAITD # ; CLR pA ; DJNZ rB,> ; WAITD #",5,5,5,25,20,5,20,0,0,adf435x.s:82
+5,"SERRXT rA ; BCS > ; BEQ > ; CMPI rA,# ; BNE >",3,5,5,25,20,5,20,2,2,usb_ls_device.s:181
+5,SET pA ; OUTB rA ; WAITD # ; OUTB rB ; CLR pA,1,5,5,25,20,5,20,0,0,seven_segment.s:128
+5,SET pA ; SET pB ; WAITD # ; CLR pB ; CLR pA,1,5,5,25,20,5,20,0,0,seven_segment.s:154
+5,SET pA ; WAITD # ; RDC pB ; RCL rA ; WAITD #,5,5,5,25,20,5,20,5,33,atsha204a.s:224
+5,SET pA ; WAITD # ; SET pB ; WAITD # ; CLR pB,5,5,5,25,20,5,20,0,0,atsha204a.s:210
+5,"SETD # ; SERRXT rA ; BCS > ; BEQ > ; CMPI rA,#",3,5,5,25,20,5,20,2,2,usb_ls_device.s:180
+5,SHL rA ; SHL rA ; SHL rA ; SHL rA ; SHL rA,5,5,5,25,20,5,20,1,1,arm_etmv3.s:93
+5,"SHL rA ; WRC pA ; WT1 pB ; WT0 pB ; DJNZ rB,>0",5,5,5,25,20,5,20,5,40,ds1307.s:83
+5,"SWAP rA ; POP rB ; OR rA,rB ; POP rC ; SWAP rC",4,6,5,25,20,5,20,0,0,adf435x.s:66
+5,WAITD # ; RDC pA ; RCL rA ; WAITD # ; CLR pB,5,5,5,25,20,5,20,5,33,atsha204a.s:225
+5,WAITD # ; SET pA ; WAITD # ; CLR pB ; WAITD #,5,5,5,25,20,5,20,2,2,ad5626.s:93
+5,WAITD # ; SET pA ; WAITD # ; RDC pB ; RCL rA,5,5,5,25,20,5,20,5,33,atsha204a.s:223
+5,WAITD # ; WRC pA ; WAITD # ; SET pB ; WAITD #,5,5,5,25,20,5,20,2,17,atsha204a.s:238
+5,"WRC pA ; WT1 pB ; WT0 pB ; DJNZ rA,> ; SET pA",5,5,5,25,20,5,20,0,0,ds1307.s:84
+6,BEQ > ; POP rA ; DEC rB ; BEQ > ; POP rC ; SWAP rC,2,4,4,24,20,4,20,4,7,onewire_link.s:59
+6,"BNE > ; LDI rA,# ; LDIH rA,# ; LDI rB,# ; CALL > ; CMP rC,rD",1,4,4,24,20,4,20,0,0,ds2408.s:122
+6,"CLR pA ; LDI rA,# ; SHR rB ; WAITD # ; WRC pA ; DJNZ rA,>2",4,4,4,24,20,4,20,1,1,amulet_ascii.s:116
+6,CLR pA ; SET pA ; OUTB rA ; SWAP rA ; OUTB rA ; CLR pA,1,7,4,24,20,4,20,4,4,aud.s:156
+6,"CLR pA ; SHL rA ; WRC pB ; WAITD # ; SET pA ; DJNZ rB,>",3,4,4,24,20,4,20,4,36,ad5626.s:87
+6,"LDI rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; CALL >",2,9,4,24,20,4,20,4,4,arm_tpiu.s:73
+6,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; CALL > ; CMP rC,rD ; BNE >",1,4,4,24,20,4,20,4,4,ds2408.s:125
+6,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; CALL > ; LDI rA,# ; LDIH rA,#",2,5,4,24,20,4,20,0,0,edid.s:67
+6,"LDI rA,# ; SHL rB ; WTR pA ; DELAY # ; WRC pB ; DJNZ rA,>1",1,4,4,24,20,4,20,4,4,i2s.s:83
+6,"LDI rA,# ; SHR rB ; WAITD # ; WRC pA ; DJNZ rA,>1 ; WAITD #",4,4,4,24,20,4,20,1,1,amulet_ascii.s:117
+6,OUTB rA ; CLR pA ; SET pA ; OUTB rB ; SWAP rB ; OUTB rB,1,7,4,24,20,4,20,4,4,aud.s:155
+6,OUTB rA ; SWAP rA ; OUTB rA ; CLR pA ; SET pA ; OUTB rB,1,7,4,24,20,4,20,4,4,aud.s:158
+6,"POP rA ; DEC rB ; BEQ > ; POP rC ; SWAP rC ; OR rA,rC",2,4,4,24,20,4,20,4,7,onewire_link.s:60
+6,RCL rA ; RCL rB ; RCL rC ; SHL rD ; RCL rA ; RCL rB,1,7,4,24,20,4,20,0,0,microwire.s:284
+6,RCL rA ; RCL rB ; SHL rC ; RCL rD ; RCL rA ; RCL rB,1,7,4,24,20,4,20,0,0,microwire.s:285
+6,"RDC pA ; RCL rA ; WAITD # ; CLR pB ; DJNZ rB,> ; WAITD #",4,4,4,24,20,4,20,0,0,eeprom24xx.s:183
+6,SET pA ; OUTB rA ; SWAP rA ; OUTB rA ; CLR pA ; SET pA,1,7,4,24,20,4,20,4,4,aud.s:157
+6,SET pA ; OUTB rA ; WAITD # ; OUTB rB ; CLR pA ; CLR pB,1,4,4,24,20,4,20,0,0,seven_segment.s:128
+6,SET pA ; SET pB ; OUTB rA ; WAITD # ; OUTB rB ; CLR pB,1,4,4,24,20,4,20,0,0,seven_segment.s:127
+6,SET pA ; SETT rA ; SETD # ; WT1T pA ; BCS > ; SETT rB,1,4,4,24,20,4,20,2,2,i2c_master.s:65
+6,SETT rA ; SETD # ; WT1T pA ; BCS > ; SETT rB ; WAITD #,1,4,4,24,20,4,20,2,2,i2c_master.s:66
+6,SETT rA ; WAITD # ; SET pA ; SETT rB ; SETD # ; WT1T pA,1,4,4,24,20,4,20,4,4,i2c_master.s:63
+6,SHL rA ; RCL rB ; RCL rC ; RCL rD ; SHL rA ; RCL rB,1,7,4,24,20,4,20,0,0,microwire.s:283
+6,SHR rA ; RCR rB ; RCR rC ; RCR rD ; RCR rE ; RCR rF,1,4,4,24,20,4,20,4,4,ook_oregon.s:67
+6,"WAITD # ; CLR pA ; DJNZ rA,> ; WAITD # ; SET pB ; WAITD #",4,4,4,24,20,4,20,0,0,adf435x.s:83
+6,WAITD # ; CLR pA ; SHL rA ; WRC pB ; WAITD # ; SET pA,3,4,4,24,20,4,20,4,36,ad5626.s:86
+6,WAITD # ; SET pA ; SETT rA ; SETD # ; WT1T pA ; BCS >,1,4,4,24,20,4,20,4,4,i2c_master.s:64
+6,WAITD # ; SET pA ; WAITD # ; CLR pB ; WAITD # ; CLR pA,4,4,4,24,20,4,20,2,2,eeprom24xx.s:108
+6,WAITD # ; SET pA ; WAITD # ; SET pB ; WAITD # ; CLR pA,4,4,4,24,20,4,20,1,1,eeprom24xx.s:106
+6,"WRC pA ; WT1 pB ; WT0 pB ; DJNZ rA,> ; SET pA ; WT1 pB",4,4,4,24,20,4,20,0,0,ds1307.s:84
+6,WTF pA ; RDC pB ; RCL rA ; WTF pB ; RDC pA ; RCL rA,1,7,4,24,20,4,20,0,0,maple_bus.s:189
+6,"XOR rA,rB ; LDI rC,# ; SHL rA ; BCC >5 ; XOR rA,rD ; DJNZ rC,>2",4,4,4,24,20,4,20,0,0,mlx90614.s:134
+2,WT1 pA ; WT0 pA,7,20,20,40,20,19,19,15,50,ds1307.s:67
+2,WAITD # ; SETT rA,4,19,19,38,19,19,19,2,2,bitflip.s:53
+3,SETD # ; SERRXT rA ; BCS >,4,11,11,33,22,9,18,11,11,eth_10bt_echo.s:82
+4,"CALL > ; CMPI rA,# ; BEQ > ; CMPI rA,#",7,7,7,28,21,6,18,6,6,can.s:220
+4,"LDI rA,# ; LDI rB,# ; LDI rC,# ; LDI rD,#",6,8,7,28,21,6,18,6,6,avr_isp.s:61
+4,SETD # ; SERRXT rA ; BCS > ; BEQ >,4,7,7,28,21,6,18,4,4,eth_10bt_echo.s:82
+3,"LDI rA,# ; CALL > ; BRA >",8,10,10,30,20,9,18,10,10,cjtag.s:135
+2,"OD pA ; LDI rA,#",19,19,19,38,19,18,18,0,0,am230x.s:76
+2,"OEN pA ; LDI rA,#",16,19,19,38,19,18,18,4,4,adns5020.s:74
+2,WAITD # ; RET,15,19,19,38,19,18,18,1,1,amulet_ascii.s:124
+2,"MOV rA,rB ; BRA >",10,18,18,36,18,18,18,16,18,ade77xx.s:129
+2,PUSH rA ; JMP >,16,18,18,36,18,18,18,1,1,am230x.s:155
+2,RCL rA ; WAITD #,16,18,18,36,18,18,18,17,155,adf435x.s:82
+2,SET pA ; SETT rA,6,18,18,36,18,18,18,13,156,cc1101.s:59
+2,"SHL rA ; LDI rB,#",15,18,18,36,18,18,18,9,11,ad5626.s:81
+2,SHR rA ; CALL >,13,18,18,36,18,18,18,17,92,amulet_ascii.s:79
+3,"BNE > ; LDI rA,# ; LDIH rA,#",4,9,9,27,18,9,18,2,2,arm_etmv3.s:167
+3,"CALL > ; CALL > ; LDI rA,#",6,9,9,27,18,9,18,0,0,atsha204a.s:80
+3,"CALL > ; DJNZ rA,> ; CALL >",7,9,9,27,18,9,18,0,0,atsha204a.s:94
+3,"CALL > ; PUSH rA ; DJNZ rB,>",6,9,9,27,18,9,18,9,23,ds243x.s:94
+3,"DJNZ rA,> ; LDI rB,# ; CALL >",7,9,9,27,18,9,18,1,1,amulet_ascii.s:92
+3,"LDI rA,# ; SERCFG rA ; LDI rB,#",9,9,9,27,18,9,18,1,1,eth_10bt_echo.s:77
+3,"OD pA ; OD pB ; LDI rA,#",9,9,9,27,18,9,18,0,0,atsha204a.s:67
+3,"POP rA ; MOV rB,rA ; CALL >",4,9,9,27,18,9,18,2,2,amulet_ascii.s:62
+3,"RCR rA ; WAITD # ; DJNZ rB,>",6,9,9,27,18,9,18,9,64,melody.s:125
+3,SET pA ; WAITD # ; CLR pB,7,9,9,27,18,9,18,2,2,ad5626.s:94
+3,"SETT rA ; LDI rB,# ; LDI rC,#",9,9,9,27,18,9,18,4,4,can.s:249
+3,WAITD # ; SET pA ; RDC pB,9,9,9,27,18,9,18,7,35,adns5020.s:110
+3,WTF pA ; RDC pB ; RCL rA,2,9,9,27,18,9,18,1,8,ade77xx.s:146
+3,WTR pA ; RDC pB ; RCL rA,3,9,9,27,18,9,18,9,63,cfp.s:69
+4,"CALL > ; LDI rA,# ; CALL > ; MOV rA,rB",4,6,6,24,18,6,18,1,1,atsha204a.s:101
+4,"CALL > ; MOV rA,rB ; ANDI rA,# ; CALL >",6,6,6,24,18,6,18,3,3,amulet_ascii.s:80
+4,"CMPI rA,# ; BNE > ; CMPI rB,# ; BNE >",4,6,6,24,18,6,18,3,3,can.s:169
+4,"LDI rA,# ; SHR rB ; CALL > ; DJNZ rA,>1",4,6,6,24,18,6,18,1,8,cjtag.s:95
+4,"LDI rA,# ; WAITD # ; SETT rB ; SET pA",1,6,6,24,18,6,18,0,0,seven_segment.s:109
+4,"MOV rA,rB ; SWAP rA ; ANDI rA,# ; CALL >",5,6,6,24,18,6,18,1,1,atsha204a.s:116
+4,"OR rA,rB ; POP rC ; POP rB ; SWAP rB",6,6,6,24,18,6,18,3,3,arm_etmv3.s:238
+4,"OR rA,rB ; POP rC ; SWAP rC ; POP rB",4,6,6,24,18,6,18,0,0,adf435x.s:68
+4,"POP rA ; CALL > ; DJNZ rB,>0 ; CALL >",5,6,6,24,18,6,18,0,0,eeprom24xx.s:85
+4,"POP rA ; OR rB,rA ; POP rC ; SWAP rC",4,6,6,24,18,6,18,0,0,adf435x.s:67
+4,SET pA ; WAITD # ; CLR pB ; WAITD #,6,6,6,24,18,6,18,2,2,ad5626.s:94
+4,"SETT rA ; LDI rA,# ; SERCFG rA ; LDI rB,#",6,6,6,24,18,6,18,0,0,spdif.s:67
+4,SETT rA ; OUTB rB ; SET pA ; SET pB,1,6,6,24,18,6,18,0,0,seven_segment.s:125
+4,SETT rA ; SETD # ; WT1T pA ; BCS >,3,6,6,24,18,6,18,6,6,dali.s:85
+4,SETT rA ; WAITD # ; CLR pA ; WAITD #,5,6,6,24,18,6,18,2,2,atsha204a.s:178
+4,"SHL rA ; BCC >3 ; XOR rA,rB ; DJNZ rC,>0",6,6,6,24,18,6,18,6,56,atsha204a.s:255
+4,"SHL rA ; SHL rA ; SHL rA ; LDI rB,#",6,6,6,24,18,6,18,0,0,ad5626.s:79
+4,SHL rA ; WTR pA ; DELAY # ; WRC pB,1,6,6,24,18,6,18,6,32,i2s.s:84
+4,"SHR rA ; WAITD # ; WRC pA ; DJNZ rB,>0",6,6,6,24,18,6,18,6,52,amulet_ascii.s:118
+4,"SWAP rA ; OR rB,rA ; POP rC ; POP rA",6,6,6,24,18,6,18,3,3,arm_etmv3.s:237
+4,WAITD # ; CLR pA ; WAITD # ; SET pB,5,6,6,24,18,6,18,1,1,atsha204a.s:187
+4,WAITD # ; RDC pA ; RCL rA ; WAITD #,6,6,6,24,18,6,18,6,49,atsha204a.s:225
+4,WAITD # ; SET pA ; SHL rA ; WAITD #,5,6,6,24,18,6,18,6,28,max72xx.s:64
+4,WAITD # ; SETT rA ; OUTB rB ; SET pA,1,6,6,24,18,6,18,0,0,seven_segment.s:124
+4,"WAITD # ; WRC pA ; DJNZ rA,> ; WAITD #",6,6,6,24,18,6,18,0,0,amulet_ascii.s:119
+4,WAITD # ; WRC pA ; WAITD # ; SET pB,6,6,6,24,18,6,18,3,26,atsha204a.s:238
+4,"WRC pA ; WAITD # ; SET pB ; DJNZ rA,>",5,6,6,24,18,6,18,6,69,ad5626.s:89
+7,"BCS > ; POP rA ; OR rB,rA ; CMPI rC,# ; BCS > ; POP rD ; SWAP rD",1,3,3,21,18,3,18,0,0,wiegand.s:77
+7,"BEQ > ; POP rA ; DEC rB ; BEQ > ; POP rC ; SWAP rC ; OR rA,rC",2,3,3,21,18,3,18,3,6,onewire_link.s:59
+7,"BEQ > ; POP rA ; SWAP rA ; OR rB,rA ; DEC rC ; BEQ > ; POP rD",1,3,3,21,18,3,18,3,3,usb_packet.s:88
+7,"BEQ > ; SWAP rA ; SERTXC rA ; DEC rB ; BEQ > ; MOV rA,rC ; SERTXC rA",1,3,3,21,18,3,18,3,3,usb_packet.s:149
+7,"CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; CALL >",2,7,3,21,18,3,18,3,3,arm_tpiu.s:74
+7,"CALL > ; LDI rA,# ; LDIH rA,# ; LDI rB,# ; CALL > ; LDI rA,# ; LDIH rA,#",1,3,3,21,18,3,18,0,0,edid.s:69
+7,"CALL > ; MOV rA,rB ; CALL > ; MOV rA,rC ; CALL > ; WAITD # ; CLR pA",3,3,3,21,18,3,18,0,0,flexray.s:91
+7,"CLR pA ; DJNZ rA,> ; WAITD # ; SET pB ; WAITD # ; SET pA ; WAITD #",3,3,3,21,18,3,18,0,0,atsha204a.s:207
+7,"CLR pA ; SHL rA ; WRC pB ; WAITD # ; SET pA ; DJNZ rB,> ; WAITD #",3,3,3,21,18,3,18,0,0,ad5626.s:87
+7,"CMPI rA,# ; BCS > ; POP rB ; OR rC,rB ; CMPI rA,# ; BCS > ; POP rD",1,3,3,21,18,3,18,0,0,wiegand.s:76
+7,"CMPI rA,# ; BCS > ; POP rB ; SWAP rB ; CMPI rA,# ; BCS > ; POP rC",1,3,3,21,18,3,18,0,0,wiegand.s:80
+7,"DEC rA ; BEQ > ; MOV rB,rC ; SERTXC rB ; DEC rA ; BEQ > ; SWAP rB",1,3,3,21,18,3,18,3,3,usb_packet.s:152
+7,DEC rA ; BEQ > ; POP rB ; DEC rA ; BEQ > ; POP rC ; SWAP rC,1,3,3,21,18,3,18,3,3,usb_packet.s:92
+7,"DEC rA ; BEQ > ; POP rB ; SWAP rB ; OR rC,rB ; DEC rA ; BEQ >",1,3,3,21,18,3,18,3,3,usb_packet.s:87
+7,"DEC rA ; BEQ > ; SWAP rB ; SERTXC rB ; DEC rA ; BEQ > ; MOV rB,rC",1,3,3,21,18,3,18,3,3,usb_packet.s:148
+7,"DJNZ rA,> ; WAITD # ; SET pA ; WAITD # ; SET pB ; WAITD # ; CLR pB",3,3,3,21,18,3,18,0,0,atsha204a.s:208
+7,"LDI rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,#",2,7,3,21,18,3,18,3,3,arm_tpiu.s:73
+7,"LDI rA,# ; LDIH rA,# ; SETT rA ; LDI rA,# ; SERCFG rA ; LDI rB,# ; LDI rC,#",3,3,3,21,18,3,18,0,0,spdif.s:66
+7,"LDI rA,# ; SHL rB ; WRC pA ; WT1 pB ; WT0 pB ; DJNZ rA,>1 ; SET pA",3,3,3,21,18,3,18,2,2,ds1307.s:82
+7,"LDI rA,# ; SHR rB ; WAITD # ; WRC pA ; DJNZ rA,>1 ; WAITD # ; SET pA",3,3,3,21,18,3,18,1,1,amulet_ascii.s:117
+7,"LDIH rA,# ; DJNZ rA,>1 ; SET pA ; LDI rA,# ; LDIH rA,# ; DJNZ rA,>5 ; RET",1,3,3,21,18,3,18,0,0,onewire_network.s:248
+7,"MOV rA,rB ; CALL > ; MOV rA,rC ; CALL > ; MOV rA,rD ; CALL > ; MOV rE,rF",2,3,3,21,18,3,18,0,0,sipi.s:130
+7,"MOV rA,rB ; CALL > ; MOV rA,rC ; CALL > ; MOV rA,rD ; CALL > ; WAITD #",3,3,3,21,18,3,18,0,0,flexray.s:90
+7,"MOV rA,rB ; SERTXC rA ; DEC rC ; BEQ > ; SWAP rA ; SERTXC rA ; DEC rC",1,3,3,21,18,3,18,3,3,usb_packet.s:146
+7,"MOV rA,rB ; SHR rA ; RCR rC ; RCR rD ; RCR rE ; RCR rF ; RCR rB",1,3,3,21,18,3,18,3,3,ook_oregon.s:98
+7,"OR rA,rB ; CMPI rC,# ; BCS > ; POP rD ; SWAP rD ; CMPI rC,# ; BCS >",1,3,3,21,18,3,18,0,0,wiegand.s:79
+7,"OR rA,rB ; DEC rC ; BEQ > ; POP rD ; DEC rC ; BEQ > ; POP rB",1,3,3,21,18,3,18,3,3,usb_packet.s:91
+7,OUTB rA ; SET pA ; SET pB ; WAITD # ; CLR pB ; CLR pA ; OUTB rB,1,3,3,21,18,3,18,0,0,seven_segment.s:153
+7,OUTB rA ; SWAP rA ; OUTB rA ; CLR pA ; SET pA ; OUTB rB ; SWAP rB,1,4,3,21,18,3,18,3,3,aud.s:158
+7,"POP rA ; DEC rB ; BEQ > ; POP rC ; SWAP rC ; OR rA,rC ; DEC rB",1,3,3,21,18,3,18,3,3,usb_packet.s:86
+7,"POP rA ; OR rB,rA ; CMPI rC,# ; BCS > ; POP rD ; SWAP rD ; CMPI rC,#",1,3,3,21,18,3,18,0,0,wiegand.s:78
+7,"POP rA ; SWAP rA ; CMPI rB,# ; BCS > ; POP rC ; OR rA,rC ; CMPI rB,#",1,3,3,21,18,3,18,0,0,wiegand.s:74
+7,"POP rA ; SWAP rA ; OR rB,rA ; DEC rC ; BEQ > ; POP rD ; DEC rC",1,3,3,21,18,3,18,3,3,usb_packet.s:89
+7,RCL rA ; RCL rB ; SHL rC ; RCL rD ; RCL rA ; RCL rB ; SHL rC,1,6,3,21,18,3,18,0,0,microwire.s:285
+7,RCL rA ; SHL rB ; RCL rC ; RCL rD ; RCL rA ; SHL rB ; RCL rC,1,6,3,21,18,3,18,0,0,microwire.s:286
+7,"SERTXC rA ; DEC rB ; BEQ > ; MOV rA,rC ; SERTXC rA ; DEC rB ; BEQ >",1,3,3,21,18,3,18,3,3,usb_packet.s:151
+7,SERTXC rA ; DEC rB ; BEQ > ; SWAP rA ; SERTXC rA ; DEC rB ; BEQ >,1,3,3,21,18,3,18,3,3,usb_packet.s:147
+7,"SET pA ; SHL rA ; WAITD # ; WRC pA ; WAITD # ; CLR pA ; DJNZ rB,>",3,3,3,21,18,3,18,3,10,melody.s:184
+7,"SET pA ; WAITD # ; CLR pA ; DJNZ rA,> ; WAITD # ; SET pB ; WAITD #",3,3,3,21,18,3,18,0,0,atsha204a.s:205
+7,SET pA ; WAITD # ; CLR pA ; WAITD # ; SET pA ; WAITD # ; CLR pA,2,6,3,21,18,3,18,0,0,maple_bus.s:122
+7,"SET pA ; WAITD # ; RDC pB ; RCL rA ; WAITD # ; CLR pA ; DJNZ rB,>",3,3,3,21,18,3,18,3,24,eeprom24xx.s:181
+7,"SHL rA ; WAITD # ; WRC pA ; MOV rB,rC ; SHL rA ; WAITD # ; WRC pA",1,5,3,21,18,3,18,0,0,sipi.s:229
+7,"SWAP rA ; CMPI rB,# ; BCS > ; POP rC ; OR rA,rC ; CMPI rB,# ; BCS >",1,3,3,21,18,3,18,0,0,wiegand.s:75
+7,"SWAP rA ; LDI rB,# ; SHL rA ; WRC pA ; WT1 pB ; WT0 pB ; DJNZ rB,>2",3,3,3,21,18,3,18,2,2,ds1307.s:81
+7,"SWAP rA ; OR rB,rA ; DEC rC ; BEQ > ; POP rD ; DEC rC ; BEQ >",1,3,3,21,18,3,18,3,3,usb_packet.s:90
+7,SWAP rA ; OUTB rA ; CLR pA ; SET pA ; OUTB rB ; SWAP rB ; OUTB rB,1,4,3,21,18,3,18,3,3,aud.s:159
+7,"SWAP rA ; SERTXC rA ; DEC rB ; BEQ > ; MOV rA,rC ; SERTXC rA ; DEC rB",1,3,3,21,18,3,18,3,3,usb_packet.s:150
+7,"SWAP rA ; XOR rB,rA ; LDI rC,# ; SHL rB ; BCC >6 ; XOR rB,rD ; DJNZ rC,>3",3,3,3,21,18,3,18,0,0,sae_j1850_vpw.s:95
+7,"WAITD # ; CLR pA ; DJNZ rA,> ; WAITD # ; SET pB ; WAITD # ; SET pA",3,3,3,21,18,3,18,0,0,atsha204a.s:206
+7,"WAITD # ; RDC pA ; RCL rA ; WAITD # ; CLR pB ; DJNZ rB,> ; WAITD #",3,3,3,21,18,3,18,0,0,eeprom24xx.s:182
+7,WAITD # ; SET pA ; SHL rA ; WAITD # ; WRC pA ; WAITD # ; CLR pA,3,3,3,21,18,3,18,3,10,melody.s:183
+7,"WAITD # ; SET pA ; WAITD # ; CLR pA ; DJNZ rA,> ; WAITD # ; SET pB",3,3,3,21,18,3,18,0,0,atsha204a.s:204
+7,WAITD # ; SET pA ; WAITD # ; SET pB ; WAITD # ; CLR pB ; RET,3,3,3,21,18,3,18,0,0,atsha204a.s:209
+2,WAITD # ; WAITD #,18,38,30,60,30,17,17,12,22,am230x.s:111
+2,"CMP rA,rB ; BNE >",8,17,17,34,17,17,17,17,17,cfp.s:79
+2,"LDI rA,# ; SERCFG rA",11,17,17,34,17,17,17,7,7,eth_10bt_echo.s:77
+2,"LDI rA,# ; SETT rA",15,17,17,34,17,17,17,4,4,can.s:248
+2,SWAP rA ; POP rB,9,17,17,34,17,17,17,2,2,adf435x.s:66
+2,WAITD # ; BRA >,13,17,17,34,17,17,17,15,15,adns5020.s:99
+3,"LDI rA,# ; LDI rB,# ; CMPI rC,#",7,15,15,45,30,8,16,12,12,amulet_ascii.s:65
+3,SHR rA ; WAITD # ; WRC pA,10,11,11,33,22,8,16,7,53,amulet_ascii.s:118
+3,"WAITD # ; SET pA ; LDI rA,#",9,10,10,30,20,8,16,3,3,avr_pdi.s:59
+5,"SET pA ; WAITD # ; CLR pA ; DJNZ rA,> ; WAITD #",5,5,5,25,20,4,16,0,0,atsha204a.s:205
+5,SHL rA ; WRC pA ; WAITD # ; SET pB ; WAITD #,5,5,5,25,20,4,16,5,26,atsha204a.s:202
+5,WAITD # ; CLR pA ; SHL rA ; WRC pB ; WAITD #,4,5,5,25,20,4,16,5,37,ad5626.s:86
+5,WAITD # ; CLR pA ; WAITD # ; CLR pB ; WAITD #,4,5,5,25,20,4,16,1,1,maple_bus.s:117
+2,CALL > ; WAITD #,14,18,18,36,18,16,16,7,7,can.s:78
+2,"LDI rA,# ; PUSH rA",10,18,18,36,18,16,16,11,11,dali.s:106
+3,"CMPI rA,# ; BCS > ; LDI rB,#",8,9,9,27,18,8,16,3,3,ade77xx.s:114
+3,"CMPI rA,# ; BNE >3 ; LDI rB,#",8,9,9,27,18,8,16,8,15,arm_itm.s:81
+3,"POP rA ; MOV rB,rA ; ANDI rB,#",9,9,9,27,18,8,16,6,6,adns5020.s:64
+3,WAITD # ; CLR pA ; SETT rA,4,9,9,27,18,8,16,8,135,cc1101.s:78
+3,"WAITD # ; SET pA ; DJNZ rA,>",8,9,9,27,18,8,16,9,81,ad5626.s:90
+2,CLR pA ; RET,11,16,16,32,16,16,16,1,1,atsha204a.s:182
+2,SET pA ; CLR pB,8,16,16,32,16,16,16,10,10,aud.s:138
+2,SETD # ; WT1T pA,9,16,16,32,16,16,16,15,52,dali.s:86
+2,SHR rA ; BCC >,8,16,16,32,16,16,16,16,48,ds2408.s:208
+2,WAITD # ; JMP >,16,16,16,32,16,16,16,0,0,ad5626.s:99
+3,"ANDI rA,# ; CMPI rA,# ; BEQ >",6,8,8,24,16,8,16,7,7,arm_tpiu.s:182
+3,"BNE > ; CMPI rA,# ; BEQ >",4,8,8,24,16,8,16,3,3,enc28j60.s:109
+3,CLR pA ; SET pA ; NOP,1,8,8,24,16,8,16,8,10,aud.s:104
+3,"CMPI rA,# ; BCC > ; CMPI rA,#",6,11,8,24,16,8,16,5,5,ade77xx.s:89
+3,"CMPI rA,# ; BCS > ; POP rB",2,8,8,24,16,8,16,0,0,sda2506.s:58
+3,"CMPI rA,# ; BEQ > ; BRA >",7,8,8,24,16,8,16,6,6,nrf24l01.s:77
+3,"LDIH rA,# ; SETT rA ; LDI rA,#",7,8,8,24,16,8,16,0,0,cjtag.s:122
+3,"MOV rA,rB ; SHL rA ; SHL rA",6,8,8,24,16,8,16,0,0,arm_etmv3.s:126
+3,"MOV rA,rB ; SWAP rA ; LDI rC,#",8,8,8,24,16,8,16,3,3,adns5020.s:88
+3,RCL rA ; RCL rB ; SHL rC,2,8,8,24,16,8,16,0,0,microwire.s:285
+3,RCL rA ; SHL rB ; RCL rC,2,8,8,24,16,8,16,0,0,microwire.s:286
+3,SET pA ; WAITD # ; RDC pB,7,8,8,24,16,8,16,7,50,atsha204a.s:224
+3,WAITD # ; SETT rA ; OUTB rB,1,8,8,24,16,8,16,0,0,seven_segment.s:124
+3,"WAITD # ; WRC pA ; MOV rA,rB",2,8,8,24,16,8,16,1,1,lfast.s:72
+3,"XORI rA,# ; WAITD # ; OUTR pA,rA",5,8,8,24,16,8,16,5,12,miller.s:124
+5,BEQ > ; POP rA ; DEC rB ; BEQ > ; POP rC,2,4,4,20,16,4,16,4,7,onewire_link.s:59
+5,"BNE > ; LDI rA,# ; LDIH rA,# ; LDI rB,# ; CALL >",1,4,4,20,16,4,16,0,0,ds2408.s:122
+5,"CALL > ; LDI rA,# ; CALL > ; MOV rA,rB ; CALL >",3,4,4,20,16,4,16,1,1,eeprom24xx.s:78
+5,"CLR pA ; DJNZ rA,> ; WAITD # ; SET pB ; WAITD #",4,4,4,20,16,4,16,0,0,adf435x.s:84
+5,CLR pA ; SHL rA ; WRC pB ; WAITD # ; SET pA,3,4,4,20,16,4,16,4,36,ad5626.s:87
+5,"CMPI rA,# ; BEQ > ; CMPI rA,# ; BNE > ; LDI rB,#",3,4,4,20,16,4,16,1,1,ds2408.s:119
+5,"CMPI rA,# ; BEQ >5 ; CMPI rA,# ; BEQ > ; BRA >",4,4,4,20,16,4,16,3,3,nrf24l01.s:75
+5,"DEC rA ; BEQ > ; POP rB ; SWAP rB ; OR rC,rB",2,4,4,20,16,4,16,4,7,onewire_link.s:61
+5,"LDI rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,#",2,9,4,20,16,4,16,4,4,arm_tpiu.s:73
+5,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; CALL > ; CMP rC,rD",1,4,4,20,16,4,16,4,4,ds2408.s:125
+5,"LDI rA,# ; LDIH rA,# ; SETT rA ; LDI rA,# ; SERCFG rA",4,4,4,20,16,4,16,0,0,nrf24l01_m3.s:94
+5,"LDI rA,# ; LDIH rA,# ; SETT rA ; LDI rB,# ; LDI rC,#",4,4,4,20,16,4,16,0,0,ds2408.s:63
+5,"LDI rA,# ; SUB rA,rB ; BEQ >5 ; CALL > ; DJNZ rA,>3",3,4,4,20,16,4,16,1,1,microwire.s:92
+5,"LDIH rA,# ; LDI rB,# ; CALL > ; CMP rC,rD ; BNE >",1,4,4,20,16,4,16,4,4,ds2408.s:125
+5,"LDIH rA,# ; LDI rB,# ; CALL > ; LDI rA,# ; LDIH rA,#",2,5,4,20,16,4,16,0,0,edid.s:67
+5,"MOV rA,rB ; CALL > ; MOV rA,rB ; SWAP rA ; CALL >",2,4,4,20,16,4,16,3,3,arm_etmv3.s:109
+5,"MOV rA,rB ; SERTXC rA ; DEC rC ; BEQ > ; SWAP rA",1,4,4,20,16,4,16,4,4,usb_packet.s:146
+5,OUTB rA ; WAITD # ; OUTB rB ; CLR pA ; CLR pB,1,4,4,20,16,4,16,0,0,seven_segment.s:129
+5,"POP rA ; CALL > ; DJNZ rB,>0 ; MOV rA,rC ; SWAP rA",2,4,4,20,16,4,16,0,0,sdcard_spi.s:77
+5,"POP rA ; SWAP rA ; CMPI rB,# ; BCS > ; POP rC",1,4,4,20,16,4,16,0,0,wiegand.s:74
+5,RCL rA ; RCL rB ; RCL rC ; SHL rD ; RCL rA,1,7,4,20,16,4,16,0,0,microwire.s:284
+5,RCL rA ; RCL rB ; SHL rC ; RCL rD ; RCL rA,1,7,4,20,16,4,16,0,0,microwire.s:285
+5,RCL rA ; SHL rB ; RCL rC ; RCL rD ; RCL rA,1,7,4,20,16,4,16,0,0,microwire.s:286
+5,RCR rA ; RCR rB ; RCR rC ; RCR rD ; RCR rE,1,4,4,20,16,4,16,4,4,ook_oregon.s:68
+5,RDC pA ; RCL rA ; WTF pA ; RDC pB ; RCL rA,1,7,4,20,16,4,16,0,0,maple_bus.s:190
+5,SET pA ; SET pB ; OUTB rA ; WAITD # ; OUTB rB,1,4,4,20,16,4,16,0,0,seven_segment.s:127
+5,SET pA ; SETT rA ; SETD # ; WT1T pA ; BCS >,1,4,4,20,16,4,16,4,4,i2c_master.s:65
+5,SET pA ; WAITD # ; CLR pB ; WAITD # ; CLR pA,4,4,4,20,16,4,16,2,2,eeprom24xx.s:109
+5,SET pA ; WAITD # ; SET pB ; WAITD # ; CLR pA,4,4,4,20,16,4,16,1,1,eeprom24xx.s:107
+5,SETD # ; WT1T pA ; BCS > ; SETT rA ; WAITD #,1,4,4,20,16,4,16,2,2,i2c_master.s:67
+5,SETT rA ; SETD # ; WT1T pA ; BCS > ; SETT rB,1,4,4,20,16,4,16,2,2,i2c_master.s:66
+5,SETT rA ; WAITD # ; SET pA ; SETT rB ; SETD #,1,4,4,20,16,4,16,4,4,i2c_master.s:63
+5,SHL rA ; RCL rB ; RCL rC ; RCL rD ; SHL rA,1,7,4,20,16,4,16,0,0,microwire.s:283
+5,SHL rA ; WAITD # ; WRC pA ; WAITD # ; CLR pA,4,4,4,20,16,4,16,3,10,lfast.s:136
+5,"SHL rA ; WRC pA ; WAITD # ; SET pB ; DJNZ rB,>",3,4,4,20,16,4,16,4,36,ad5626.s:88
+5,"SHL rA ; WTR pA ; DELAY # ; WRC pB ; DJNZ rB,>0",1,4,4,20,16,4,16,4,30,i2s.s:84
+5,"SHR rA ; WAITD # ; WRC pA ; DJNZ rB,>0 ; WAITD #",4,4,4,20,16,4,16,0,0,amulet_ascii.s:118
+5,"WAITD # ; CLR pA ; DJNZ rA,> ; WAITD # ; SET pB",4,4,4,20,16,4,16,0,0,adf435x.s:83
+5,WAITD # ; SET pA ; SETT rA ; SETD # ; WT1T pA,1,4,4,20,16,4,16,4,4,i2c_master.s:64
+5,"WAITD # ; WRC pA ; DJNZ rA,> ; WAITD # ; SET pA",4,4,4,20,16,4,16,0,0,amulet_ascii.s:119
+5,"WT1 pA ; WT0 pA ; DJNZ rA,> ; SET pB ; WT1 pA",4,4,4,20,16,4,16,0,0,ds1307.s:85
+5,WTF pA ; RDC pB ; RCL rA ; WTF pB ; RDC pA,1,7,4,20,16,4,16,0,0,maple_bus.s:189
+2,"DJNZ rA,> ; SET pA",17,20,20,40,20,15,15,1,1,aud.s:137
+6,"LDI rA,# ; CMPI rB,# ; BEQ > ; CMPI rB,# ; BEQ > ; CMPI rB,#",4,4,4,24,20,3,15,4,4,avr_isp.s:93
+2,"MOV rA,rB ; MOV rC,rD",13,23,18,36,18,15,15,5,5,arm_etmv3.s:101
+4,"CALL > ; LDI rA,# ; CALL > ; LDI rB,#",5,7,6,24,18,5,15,2,2,arm_tpiu.s:78
+4,"CALL > ; LDI rA,# ; LDI rB,# ; CALL >",3,7,6,24,18,5,15,0,0,ir_rc6.s:95
+4,CALL > ; WAITD # ; CLR pA ; WAITD #,5,6,6,24,18,5,15,1,1,flexray.s:95
+4,"CMPI rA,# ; BNE > ; LDI rB,# ; LDI rC,#",2,6,6,24,18,5,15,6,6,ds243x.s:90
+4,"SERRXT rA ; BCS > ; BEQ > ; CMPI rA,#",3,6,6,24,18,5,15,2,2,usb_ls_device.s:164
+4,WAITD # ; CLR pA ; SHL rA ; WRC pB,5,6,6,24,18,5,15,6,38,ad5626.s:86
+2,"BCC > ; LDI rA,#",16,17,17,34,17,15,15,9,47,ade77xx.s:123
+2,CLR pA ; SETT rA,9,16,16,32,16,15,15,13,140,ad5626.s:83
+2,"ANDI rA,# ; LDI rB,#",12,15,15,30,15,15,15,13,13,avr_isp.s:109
+2,"ANDI rA,# ; ORI rA,#",14,15,15,30,15,15,15,7,7,arm_etmv3.s:206
+2,PUSH rA ; SWAP rA,5,15,15,30,15,15,15,11,11,cfp.s:94
+2,RCL rA ; SHL rB,4,15,15,30,15,15,15,2,9,microwire.s:190
+2,RDC pA ; RCR rA,14,15,15,30,15,15,15,15,122,amulet_ascii.s:135
+2,SWAP rA ; CALL >,6,15,15,30,15,15,15,7,8,arm_etmv3.s:107
+4,"BCS > ; BEQ > ; CMPI rA,# ; BNE >",3,5,5,20,15,5,15,2,2,usb_ls_device.s:182
+4,"BEQ > ; CMPI rA,# ; BNE > ; LDI rB,#",4,5,5,20,15,5,15,1,1,ds2408.s:120
+4,"CALL > ; CALL > ; LDI rA,# ; CALL >",4,5,5,20,15,5,15,0,0,atsha204a.s:96
+4,"CALL > ; DJNZ rA,> ; LDI rB,# ; CALL >",5,5,5,20,15,5,15,0,0,amulet_ascii.s:91
+4,"CALL > ; MOV rA,rB ; SWAP rA ; CALL >",2,5,5,20,15,5,15,3,3,arm_etmv3.s:105
+4,CLR pA ; CLR pB ; OUTB rA ; JMP >,1,5,5,20,15,5,15,0,0,seven_segment.s:132
+4,"CLR pA ; DJNZ rA,> ; WAITD # ; SET pB",5,5,5,20,15,5,15,0,0,adf435x.s:84
+4,"CMPI rA,# ; BCS > ; CMPI rA,# ; BCS >",3,7,5,20,15,5,15,0,0,ade77xx.s:93
+4,"CMPI rA,# ; BNE > ; CMPI rB,# ; BEQ >",3,5,5,20,15,5,15,2,2,enc28j60.s:108
+4,DEC rA ; BEQ > ; POP rB ; SWAP rB,2,5,5,20,15,5,15,5,8,onewire_link.s:61
+4,"DJNZ rA,>0 ; SET pA ; LDI rA,# ; LDIH rA,#",1,5,5,20,15,5,15,0,0,onewire_network.s:240
+4,"LDI rA,# ; CALL > ; CALL > ; CALL >",3,5,5,20,15,5,15,0,0,rfm12.s:78
+4,"LDI rA,# ; CALL > ; PUSH rA ; DJNZ rB,>0",2,5,5,20,15,5,15,5,19,ds243x.s:93
+4,"LDI rA,# ; LDIH rA,# ; DJNZ rA,>2 ; RET",1,5,5,20,15,5,15,0,0,onewire_network.s:245
+4,"LDI rA,# ; LDIH rA,# ; DJNZ rA,>2 ; SET pA",1,5,5,20,15,5,15,0,0,onewire_network.s:239
+4,"LDI rA,# ; LDIH rA,# ; SETT rA ; CLR pA",5,5,5,20,15,5,15,2,2,adns5020.s:71
+4,"LDIH rA,# ; DJNZ rA,>1 ; SET pA ; LDI rA,#",1,5,5,20,15,5,15,0,0,onewire_network.s:239
+4,"MOV rA,rB ; SHL rC ; WAITD # ; WRC pA",1,5,5,20,15,5,15,0,0,sipi.s:232
+4,"MOV rA,rB ; SWAP rA ; ANDI rA,# ; CMPI rA,#",3,5,5,20,15,5,15,4,4,arm_tpiu.s:67
+4,OUTB rA ; WAITD # ; OUTB rB ; CLR pA,1,5,5,20,15,5,15,0,0,seven_segment.s:129
+4,POP rA ; DEC rB ; BEQ > ; POP rC,2,5,5,20,15,5,15,5,8,onewire_link.s:60
+4,SERI # ; SERI # ; SERI # ; SERI #,3,11,5,20,15,5,15,5,5,eth_10bt_echo.s:108
+4,"SET pA ; LDI rA,# ; LDIH rA,# ; DJNZ rA,>3",1,5,5,20,15,5,15,0,0,onewire_network.s:241
+4,"SET pA ; OEN pA ; LDI rA,# ; LDIH rA,#",5,5,5,20,15,5,15,0,0,caliper.s:54
+4,SET pA ; OUTB rA ; WAITD # ; OUTB rB,1,5,5,20,15,5,15,0,0,seven_segment.s:128
+4,SET pA ; SET pB ; WAITD # ; CLR pB,1,5,5,20,15,5,15,0,0,seven_segment.s:154
+4,SET pA ; WAITD # ; CLR pA ; CLR pB,1,5,5,20,15,5,15,0,0,seven_segment.s:155
+4,SET pA ; WAITD # ; RDC pB ; RCL rA,5,5,5,20,15,5,15,5,33,atsha204a.s:224
+4,"SHL rA ; WAITD # ; WRC pA ; MOV rB,rC",1,5,5,20,15,5,15,0,0,sipi.s:229
+4,SHL rA ; WRC pA ; WT1 pB ; WT0 pB,5,5,5,20,15,5,15,5,40,ds1307.s:83
+4,"WAITD # ; CLR pA ; DJNZ rA,> ; RET",5,5,5,20,15,5,15,0,0,ir_rc6.s:145
+4,WAITD # ; SET pA ; SETT rA ; WAITD #,4,5,5,20,15,5,15,3,59,cc1101.s:91
+4,"WAITD # ; WRC pA ; MOV rA,rB ; SHL rC",1,5,5,20,15,5,15,0,0,sipi.s:230
+4,"WRC pA ; DJNZ rA,> ; WAITD # ; SET pA",5,5,5,20,15,5,15,0,0,amulet_ascii.s:120
+4,"WRC pA ; MOV rA,rB ; SHL rC ; WAITD #",1,5,5,20,15,5,15,0,0,sipi.s:231
+4,"WRC pA ; WT1 pB ; WT0 pB ; DJNZ rA,>",5,5,5,20,15,5,15,5,40,ds1307.s:84
+4,"WT1 pA ; WT0 pA ; DJNZ rA,> ; SET pB",5,5,5,20,15,5,15,0,0,ds1307.s:85
+6,BCC >2 ; WAITD # ; SHR rA ; BCC >5 ; WAITD # ; SHR rA,1,5,3,18,15,3,15,3,3,stepper_motor.s:112
+6,"BCS > ; POP rA ; OR rB,rA ; CMPI rC,# ; BCS > ; POP rD",1,3,3,18,15,3,15,0,0,wiegand.s:77
+6,"BCS > ; POP rA ; SWAP rA ; CMPI rB,# ; BCS > ; POP rC",1,3,3,18,15,3,15,0,0,wiegand.s:81
+6,"BEQ > ; MOV rA,rB ; SERTXC rA ; DEC rC ; BEQ > ; SWAP rA",1,3,3,18,15,3,15,3,3,usb_packet.s:153
+6,"BEQ > ; POP rA ; SWAP rA ; OR rB,rA ; DEC rC ; BEQ >",1,3,3,18,15,3,15,3,3,usb_packet.s:88
+6,"BEQ > ; SWAP rA ; SERTXC rA ; DEC rB ; BEQ > ; MOV rA,rC",1,3,3,18,15,3,15,3,3,usb_packet.s:149
+6,"CALL > ; CMP rA,rB ; BNE > ; LDI rC,# ; LDIH rC,# ; LDI rD,#",1,3,3,18,15,3,15,0,0,ds2408.s:127
+6,"CALL > ; LDI rA,# ; CALL > ; LDI rA,# ; CALL > ; LDI rA,#",2,7,3,18,15,3,15,3,3,arm_tpiu.s:74
+6,"CALL > ; MOV rA,rB ; CALL > ; MOV rA,rC ; CALL > ; MOV rD,rE",2,3,3,18,15,3,15,0,0,sipi.s:131
+6,"CALL > ; MOV rA,rB ; CALL > ; MOV rA,rC ; CALL > ; WAITD #",3,3,3,18,15,3,15,0,0,flexray.s:91
+6,"CALL > ; MOV rA,rB ; LDI rC,# ; CALL > ; CALL > ; CALL >",2,3,3,18,15,3,15,0,0,rfm12.s:76
+6,"CLR pA ; DJNZ rA,> ; WAITD # ; SET pB ; WAITD # ; SET pA",3,3,3,18,15,3,15,0,0,atsha204a.s:207
+6,"CMP rA,rB ; BNE > ; LDI rC,# ; LDIH rC,# ; LDI rD,# ; CALL >",1,3,3,18,15,3,15,0,0,ds2408.s:128
+6,"CMPI rA,# ; BCS > ; POP rB ; OR rC,rB ; CMPI rA,# ; BCS >",1,3,3,18,15,3,15,0,0,wiegand.s:76
+6,"CMPI rA,# ; BCS > ; POP rB ; SWAP rB ; CMPI rA,# ; BCS >",1,3,3,18,15,3,15,0,0,wiegand.s:80
+6,"DEC rA ; BEQ > ; MOV rB,rC ; SERTXC rB ; DEC rA ; BEQ >",1,3,3,18,15,3,15,3,3,usb_packet.s:152
+6,DEC rA ; BEQ > ; POP rB ; DEC rA ; BEQ > ; POP rC,1,3,3,18,15,3,15,3,3,usb_packet.s:92
+6,"DEC rA ; BEQ > ; POP rB ; SWAP rB ; OR rC,rB ; DEC rA",1,3,3,18,15,3,15,3,3,usb_packet.s:87
+6,DEC rA ; BEQ > ; SWAP rB ; SERTXC rB ; DEC rA ; BEQ >,1,3,3,18,15,3,15,3,3,usb_packet.s:148
+6,"DJNZ rA,> ; WAITD # ; SET pA ; WAITD # ; SET pB ; WAITD #",3,3,3,18,15,3,15,0,0,atsha204a.s:208
+6,"DJNZ rA,>0 ; SET pA ; LDI rA,# ; LDIH rA,# ; DJNZ rA,>4 ; RET",1,3,3,18,15,3,15,0,0,onewire_network.s:249
+6,"LDI rA,# ; CALL > ; CMP rB,rC ; BNE > ; LDI rD,# ; LDIH rD,#",1,3,3,18,15,3,15,0,0,ds2408.s:126
+6,"LDI rA,# ; CALL > ; LDI rB,# ; LDIH rB,# ; LDI rC,# ; LDIH rC,#",1,3,3,18,15,3,15,0,0,edid.s:86
+6,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDIH rB,# ; MOV rC,rD ; CALL >",1,3,3,18,15,3,15,0,0,sipi.s:96
+6,"LDI rA,# ; LDIH rA,# ; SETT rA ; LDI rA,# ; LDI rB,# ; CALL >",2,3,3,18,15,3,15,0,0,ir_rc6.s:91
+6,"LDI rA,# ; LDIH rA,# ; SETT rA ; LDI rA,# ; SERCFG rA ; LDI rB,#",3,3,3,18,15,3,15,0,0,spdif.s:66
+6,"LDI rA,# ; SHL rB ; BCC >4 ; XOR rB,rC ; DJNZ rA,>1 ; RET",3,3,3,18,15,3,15,0,0,atsha204a.s:254
+6,"LDI rA,# ; SHL rB ; WRC pA ; WT1 pB ; WT0 pB ; DJNZ rA,>1",3,3,3,18,15,3,15,2,2,ds1307.s:82
+6,"LDI rA,# ; WAITD # ; SETT rB ; SET pA ; SET pB ; OUTB rA",1,3,3,18,15,3,15,0,0,seven_segment.s:109
+6,"LDIH rA,# ; LDI rB,# ; CALL > ; CMP rC,rD ; BNE > ; LDI rA,#",1,3,3,18,15,3,15,0,0,ds2408.s:125
+6,"LDIH rA,# ; SETT rA ; LDI rA,# ; SERCFG rA ; LDI rB,# ; LDI rC,#",3,3,3,18,15,3,15,0,0,spdif.s:66
+6,"MOV rA,rB ; CALL > ; MOV rA,rC ; CALL > ; WAITD # ; CLR pA",3,3,3,18,15,3,15,0,0,flexray.s:92
+6,"MOV rA,rB ; LDI rC,# ; CALL > ; MOV rA,rD ; LDI rC,# ; CALL >",2,4,3,18,15,3,15,3,3,ds2408.s:149
+6,"MOV rA,rB ; SERTXC rA ; DEC rC ; BEQ > ; SWAP rA ; SERTXC rA",1,3,3,18,15,3,15,3,3,usb_packet.s:146
+6,"MOV rA,rB ; SHR rA ; RCR rC ; RCR rD ; RCR rE ; RCR rF",1,3,3,18,15,3,15,3,3,ook_oregon.s:98
+6,"MOV rA,rB ; SHR rA ; SHR rA ; SHR rA ; SHR rA ; XOR rB,rA",3,3,3,18,15,3,15,1,1,dcf77.s:196
+6,"OD pA ; LDI rA,# ; LDIH rA,# ; SETT rA ; LDI rB,# ; LDI rC,#",3,3,3,18,15,3,15,0,0,ds2408.s:62
+6,"OR rA,rB ; CMPI rC,# ; BCS > ; POP rD ; SWAP rD ; CMPI rC,#",1,3,3,18,15,3,15,0,0,wiegand.s:79
+6,"OR rA,rB ; DEC rC ; BEQ > ; POP rD ; DEC rC ; BEQ >",1,3,3,18,15,3,15,3,3,usb_packet.s:91
+6,OUTB rA ; SET pA ; SET pB ; WAITD # ; CLR pB ; CLR pA,1,3,3,18,15,3,15,0,0,seven_segment.s:153
+6,"POP rA ; OR rB,rA ; CMPI rC,# ; BCS > ; POP rD ; SWAP rD",1,3,3,18,15,3,15,0,0,wiegand.s:78
+6,"POP rA ; SWAP rA ; CMPI rB,# ; BCS > ; POP rC ; OR rA,rC",1,3,3,18,15,3,15,0,0,wiegand.s:74
+6,"POP rA ; SWAP rA ; OR rB,rA ; DEC rC ; BEQ > ; POP rD",1,3,3,18,15,3,15,3,3,usb_packet.s:89
+6,PUSH rA ; SWAP rA ; PUSH rA ; PUSH rB ; SWAP rB ; PUSH rB,3,3,3,18,15,3,15,1,1,jtag_stm32.s:135
+6,RCL rA ; SHL rB ; RCL rC ; RCL rD ; RCL rA ; SHL rB,1,6,3,18,15,3,15,0,0,microwire.s:286
+6,RCL rA ; WTF pA ; RDC pB ; RCL rA ; WTF pB ; RDC pA,1,6,3,18,15,3,15,0,0,maple_bus.s:191
+6,RDC pA ; RCL rA ; WTF pA ; RDC pB ; RCL rA ; WTF pB,1,6,3,18,15,3,15,0,0,maple_bus.s:190
+6,"SERTXC rA ; DEC rB ; BEQ > ; MOV rA,rC ; SERTXC rA ; DEC rB",1,3,3,18,15,3,15,3,3,usb_packet.s:151
+6,SERTXC rA ; DEC rB ; BEQ > ; SWAP rA ; SERTXC rA ; DEC rB,1,3,3,18,15,3,15,3,3,usb_packet.s:147
+6,SET pA ; SET pB ; WAITD # ; CLR pB ; CLR pA ; OUTB rA,1,3,3,18,15,3,15,0,0,seven_segment.s:154
+6,SET pA ; SHL rA ; WAITD # ; WRC pA ; WAITD # ; CLR pA,3,3,3,18,15,3,15,3,10,melody.s:184
+6,"SET pA ; WAITD # ; CLR pA ; DJNZ rA,> ; WAITD # ; SET pB",3,3,3,18,15,3,15,0,0,atsha204a.s:205
+6,SET pA ; WAITD # ; SET pB ; WAITD # ; CLR pB ; RET,3,3,3,18,15,3,15,0,0,atsha204a.s:210
+6,"SHL rA ; WAITD # ; WRC pA ; MOV rB,rC ; SHL rA ; WAITD #",1,5,3,18,15,3,15,0,0,sipi.s:229
+6,"SHL rA ; WAITD # ; WRC pA ; WAITD # ; CLR pA ; DJNZ rB,>",3,3,3,18,15,3,15,3,10,melody.s:185
+6,"SHL rA ; WRC pA ; WAITD # ; SET pB ; DJNZ rB,> ; WAITD #",3,3,3,18,15,3,15,0,0,ad5626.s:88
+6,SHR rA ; BCC >3 ; WAITD # ; SHR rA ; BCC >6 ; WAITD #,1,5,3,18,15,3,15,3,3,stepper_motor.s:111
+6,"SHR rA ; RCR rB ; RCR rC ; RCR rD ; DJNZ rE,>0 ; RET",3,3,3,18,15,3,15,0,0,cjtag.s:203
+6,"SHR rA ; WAITD # ; WRC pA ; DJNZ rB,>0 ; WAITD # ; SET pA",3,3,3,18,15,3,15,0,0,amulet_ascii.s:118
+6,"SWAP rA ; CMPI rB,# ; BCS > ; POP rC ; OR rA,rC ; CMPI rB,#",1,3,3,18,15,3,15,0,0,wiegand.s:75
+6,"SWAP rA ; OR rB,rA ; DEC rC ; BEQ > ; POP rD ; DEC rC",1,3,3,18,15,3,15,3,3,usb_packet.s:90
+6,SWAP rA ; OUTB rA ; CLR pA ; SET pA ; OUTB rB ; SWAP rB,1,4,3,18,15,3,15,3,3,aud.s:159
+6,"SWAP rA ; SERTXC rA ; DEC rB ; BEQ > ; MOV rA,rC ; SERTXC rA",1,3,3,18,15,3,15,3,3,usb_packet.s:150
+6,WAITD # ; CLR pA ; WAITD # ; SET pA ; WAITD # ; SET pB,2,3,3,18,15,3,15,0,0,flexray.s:96
+6,"WAITD # ; RDC pA ; RCL rA ; WAITD # ; CLR pB ; DJNZ rB,>",3,3,3,18,15,3,15,3,24,eeprom24xx.s:182
+6,WAITD # ; SET pA ; RDC pB ; RCL rA ; WAITD # ; CLR pA,3,3,3,18,15,3,15,3,17,mrf24j40.s:112
+6,WAITD # ; SET pA ; SHL rA ; RCL rB ; WAITD # ; CLR pA,3,3,3,18,15,3,15,3,56,adf435x.s:79
+6,WAITD # ; SET pA ; SHL rA ; WAITD # ; WRC pA ; WAITD #,3,3,3,18,15,3,15,3,10,melody.s:183
+6,WAITD # ; SETT rA ; OUTB rB ; SET pA ; SET pB ; OUTB rC,1,3,3,18,15,3,15,0,0,seven_segment.s:124
+6,"WAITD # ; WRC pA ; DJNZ rA,> ; WAITD # ; SET pA ; WAITD #",3,3,3,18,15,3,15,0,0,amulet_ascii.s:119
+6,"WAITD # ; WRC pA ; MOV rA,rB ; SHL rC ; WAITD # ; WRC pA",1,5,3,18,15,3,15,0,0,sipi.s:230
+6,"WAITD # ; WRC pA ; SHL rA ; WAITD # ; WRC pA ; DJNZ rB,>",3,3,3,18,15,3,15,3,23,dsi.s:57
+6,WAITD # ; WRC pA ; WAITD # ; SET pB ; WAITD # ; CLR pB,3,3,3,18,15,3,15,1,8,atsha204a.s:238
+3,"LDI rA,# ; WAITD # ; CLR pA",10,14,14,42,28,7,14,9,9,adns5020.s:75
+3,"LDI rA,# ; LDI rB,# ; WAITD #",11,12,12,36,24,7,14,6,6,eeprom24xx.s:175
+8,SET pA ; WAITD # ; SET pB ; WAITD # ; RDC pA ; RCL rA ; WAITD # ; CLR pB,3,3,3,24,21,2,14,2,16,atsha204a.s:222
+8,WAITD # ; SET pA ; WAITD # ; SET pB ; WAITD # ; RDC pA ; RCL rA ; WAITD #,3,3,3,24,21,2,14,2,16,atsha204a.s:221
+3,CLR pA ; WAITD # ; SET pB,8,9,9,27,18,7,14,2,2,atsha204a.s:188
+2,"BCC > ; CMPI rA,#",10,17,17,34,17,14,14,9,9,ade77xx.s:90
+2,CALL > ; CLR pA,12,16,16,32,16,14,14,9,9,can.s:95
+2,"WAITD # ; LDI rA,#",14,16,16,32,16,14,14,9,9,adns5020.s:105
+3,"ANDI rA,# ; CALL > ; CALL >",6,8,8,24,16,7,14,2,2,atsha204a.s:118
+3,"CALL > ; DJNZ rA,> ; MOV rB,rC",6,8,8,24,16,7,14,0,0,atsha204a.s:111
+3,"CALL > ; POP rA ; MOV rB,rA",5,8,8,24,16,7,14,1,1,ds2408.s:69
+3,"CLR pA ; LDI rA,# ; LDI rB,#",8,8,8,24,16,7,14,4,4,ade77xx.s:66
+3,CLR pA ; SETT rA ; WAITD #,4,8,8,24,16,7,14,6,6,ad5626.s:83
+3,WAITD # ; RDC pA ; RCR rA,8,8,8,24,16,7,14,8,65,amulet_ascii.s:134
+3,WAITD # ; SET pA ; RET,7,8,8,24,16,7,14,0,0,enc28j60.s:184
+2,"BCS > ; CMPI rA,#",9,15,15,30,15,14,14,4,4,ade77xx.s:94
+2,CALL > ; DEC rA,13,15,15,30,15,14,14,14,21,arm_etmv3.s:211
+2,CLR pA ; BRA >,13,14,14,28,14,14,14,13,13,am230x.s:145
+2,"DJNZ rA,> ; BRA >",12,14,14,28,14,14,14,0,0,ad79x0.s:58
+2,OD pA ; OD pB,14,14,14,28,14,14,14,0,0,atsha204a.s:67
+2,WAITD # ; NOP,4,14,14,28,14,14,14,8,18,am230x.s:115
+3,"ANDI rA,# ; CMPI rA,# ; BNE >",6,7,7,21,14,7,14,7,7,arm_tpiu.s:69
+3,"ANDI rA,# ; SHL rA ; SHL rA",6,7,7,21,14,7,14,1,1,arm_itm.s:63
+3,"BNE > ; CMPI rA,# ; BNE >",5,7,7,21,14,7,14,3,3,can.s:170
+3,"BNE > ; MOV rA,rB ; ANDI rA,#",6,7,7,21,14,7,14,3,3,arm_etmv3.s:174
+3,CALL > ; DEC rA ; BNE >,7,7,7,21,14,7,14,7,7,avr_pdi.s:106
+3,"CALL > ; DJNZ rA,> ; JMP >",7,7,7,21,14,7,14,0,0,arm_itm.s:90
+3,"CALL > ; DJNZ rA,> ; LDI rB,#",6,7,7,21,14,7,14,0,0,amulet_ascii.s:91
+3,CLR pA ; CLR pB ; OUTB rA,1,7,7,21,14,7,14,0,0,seven_segment.s:132
+3,"CMPI rA,# ; BNE > ; MOV rB,rC",6,7,7,21,14,7,14,6,22,ade77xx.s:127
+3,"LDIH rA,# ; SHL rA ; LDI rB,#",4,7,7,21,14,7,14,6,8,arm_itm.s:98
+3,"MOV rA,rB ; ANDI rA,# ; ORI rA,#",6,7,7,21,14,7,14,3,3,arm_etmv3.s:205
+3,"MOV rA,rB ; CALL > ; MOV rC,rD",5,7,7,21,14,7,14,1,1,arm_tpiu.s:178
+3,"OEN pA ; LDI rA,# ; LDIH rA,#",7,7,7,21,14,7,14,0,0,caliper.s:55
+3,"OR rA,rB ; POP rC ; POP rB",7,7,7,21,14,7,14,3,3,am230x.s:87
+3,OUTB rA ; SET pA ; SET pB,1,7,7,21,14,7,14,0,0,seven_segment.s:126
+3,OUTB rA ; SWAP rA ; OUTB rA,1,7,7,21,14,7,14,7,7,aud.s:158
+3,OUTB rA ; WAITD # ; OUTB rB,1,7,7,21,14,7,14,0,0,seven_segment.s:129
+3,"POP rA ; OR rB,rA ; POP rC",4,7,7,21,14,7,14,0,0,adf435x.s:67
+3,"POP rA ; SWAP rB ; OR rB,rA",6,7,7,21,14,7,14,5,5,cfp.s:103
+3,RCL rA ; WTF pA ; RDC pB,1,7,7,21,14,7,14,0,0,maple_bus.s:191
+3,RDC pA ; RCL rA ; WTF pA,1,7,7,21,14,7,14,0,0,maple_bus.s:190
+3,SERTXC rA ; DEC rB ; BEQ >,1,7,7,21,14,7,14,7,7,usb_packet.s:147
+3,SET pA ; OUTB rA ; SWAP rA,1,7,7,21,14,7,14,7,7,aud.s:157
+3,SET pA ; WAITD # ; RET,6,7,7,21,14,7,14,0,0,amulet_ascii.s:123
+3,SETT rA ; CLR pA ; WAITD #,6,7,7,21,14,7,14,4,11,dali.s:65
+3,"SETT rA ; LDI rA,# ; SERCFG rA",7,7,7,21,14,7,14,0,0,nrf24l01_m3.s:95
+3,SETT rA ; SETD # ; WT1T pA,4,7,7,21,14,7,14,7,7,dali.s:85
+3,"SHR rA ; CALL > ; DJNZ rB,>0",5,7,7,21,14,7,14,7,59,cjtag.s:96
+3,"SHR rA ; SHR rA ; XOR rB,rA",4,7,7,21,14,7,14,2,2,dcf77.s:199
+3,"SWAP rA ; ANDI rA,# ; CMPI rA,#",4,7,7,21,14,7,14,6,6,arm_tpiu.s:68
+3,SWAP rA ; OUTB rA ; CLR pA,1,7,7,21,14,7,14,7,7,aud.s:159
+3,WAITD # ; CLR pA ; CLR pB,2,7,7,21,14,7,14,0,0,ltc26x7.s:82
+3,"WAITD # ; CLR pA ; MOV rA,rB",5,7,7,21,14,7,14,7,7,cec.s:72
+3,"WAITD # ; OUTR pA,rA ; XORI rA,#",3,7,7,21,14,7,14,3,3,ook.s:82
+3,WAITD # ; RDC pA ; RCL rA,7,7,7,21,14,7,14,7,50,atsha204a.s:225
+3,WAITD # ; SERI # ; SERI #,3,7,7,21,14,7,14,7,7,eth_10bt_echo.s:107
+3,WAITD # ; SETT rA ; SET pA,1,7,7,21,14,7,14,0,0,seven_segment.s:110
+3,WT1 pA ; WT0 pA ; SET pB,5,7,7,21,14,7,14,5,5,ds1307.s:67
+2,"DJNZ rA,> ; MOV rB,rC",14,17,17,34,17,13,13,0,0,ade77xx.s:139
+2,RCR rA ; WAITD #,9,15,15,30,15,13,13,15,107,caliper.s:66
+2,"BCS > ; LDI rA,#",13,14,14,28,14,13,13,7,7,ade77xx.s:115
+2,BNE > ; CALL >,8,14,14,28,14,13,13,0,0,ds28ea00.s:109
+2,"LDI rA,# ; JMP >",7,14,14,28,14,13,13,2,2,arm_etmv3.s:86
+2,"CLR pA ; MOV rA,rB",11,13,13,26,13,13,13,11,11,cec.s:73
+2,DELAY # ; CLR pA,4,13,13,26,13,13,13,13,13,i2s.s:130
+2,"LDIH rA,# ; DJNZ rA,>1",1,13,13,26,13,13,13,0,0,onewire_network.s:98
+2,"PUSH rA ; DJNZ rB,>",10,13,13,26,13,13,13,13,27,ade77xx.s:150
+2,"RDS rA ; ANDI rA,#",9,13,13,26,13,13,13,9,9,aud.s:78
+2,SET pA ; NOP,5,13,13,26,13,13,13,11,27,aud.s:95
+2,SET pA ; SHL rA,10,13,13,26,13,13,13,13,88,adf435x.s:80
+2,SETT rA ; SET pA,7,13,13,26,13,13,13,2,2,arm_itm.s:56
+2,"SHR rA ; XOR rB,rA",4,13,13,26,13,13,13,3,3,dcf77.s:200
+2,SWAP rA ; SHL rA,10,13,13,26,13,13,13,9,9,adxl345.s:107
+2,"LDI rA,# ; MOV rB,rC",18,22,22,44,22,12,12,11,11,arm_etmv3.s:165
+5,"LDI rA,# ; LDIH rA,# ; SETT rA ; WAITD # ; SET pA",5,5,5,25,20,3,12,0,0,avr_pdi.s:57
+2,BEQ > ; CALL >,17,19,19,38,19,12,12,12,19,amulet_ascii.s:100
+4,"LDI rA,# ; LDI rB,# ; CMPI rC,# ; BEQ >",5,6,6,24,18,4,12,5,5,amulet_ascii.s:65
+4,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDI rC,#",5,6,6,24,18,4,12,3,3,ir_nec.s:78
+7,"LDI rA,# ; CMPI rB,# ; BEQ > ; CMPI rB,# ; BEQ > ; CMPI rB,# ; BEQ >",3,3,3,21,18,2,12,3,3,avr_isp.s:93
+7,SET pA ; WAITD # ; SET pB ; WAITD # ; RDC pA ; RCL rA ; WAITD #,3,3,3,21,18,2,12,2,16,atsha204a.s:222
+7,"SHL rA ; WRC pA ; WAITD # ; SET pB ; WAITD # ; CLR pB ; DJNZ rB,>",3,3,3,21,18,2,12,3,17,atsha204a.s:202
+7,WAITD # ; SET pA ; WAITD # ; SET pB ; WAITD # ; RDC pA ; RCL rA,3,3,3,21,18,2,12,2,16,atsha204a.s:221
+2,"LDI rA,# ; SETT rB",15,16,16,32,16,12,12,4,4,adf435x.s:73
+2,"SET pA ; MOV rA,rB",7,16,16,32,16,12,12,6,6,aud.s:225
+3,"LDI rA,# ; CALL > ; CMPI rB,#",6,8,8,24,16,6,12,7,7,dcf77.s:125
+3,"LDIH rA,# ; LDI rB,# ; LDI rC,#",7,8,8,24,16,6,12,4,4,ir_nec.s:78
+5,"CALL > ; MOV rA,rB ; ANDI rA,# ; CALL > ; CALL >",4,4,4,20,16,3,12,2,2,flexray.s:79
+5,"LDI rA,# ; CMPI rB,# ; BEQ > ; CMPI rB,# ; BEQ >",4,4,4,20,16,3,12,4,4,avr_isp.s:93
+5,WT1 pA ; WT0 pA ; SET pB ; CALL > ; CLR pB,3,4,4,20,16,3,12,4,4,ds1307.s:67
+4,"BNE > ; SETD # ; ANDI rA,# ; BEQ >",2,5,5,20,15,4,12,2,2,usb_hid_keyboard.s:320
+4,"CALL > ; POP rA ; MOV rB,rA ; CALL >",3,5,5,20,15,4,12,1,1,ds2408.s:69
+4,CLR pA ; SHL rA ; WRC pB ; WAITD #,4,5,5,20,15,4,12,5,37,ad5626.s:87
+4,CLR pA ; WAITD # ; CLR pB ; WAITD #,4,5,5,20,15,4,12,1,1,maple_bus.s:118
+4,"LDI rA,# ; CMPI rB,# ; BEQ > ; CMPI rB,#",5,5,5,20,15,4,12,4,4,avr_isp.s:93
+4,WAITD # ; NOP ; CLR pA ; WAITD #,3,5,5,20,15,4,12,3,3,am230x.s:115
+2,"BNE >2 ; LDI rA,#",12,14,14,28,14,12,12,11,18,arm_etmv3.s:191
+2,"DJNZ rA,> ; SWAP rB",12,14,14,28,14,12,12,1,1,avr_pdi.s:137
+3,"BCS > ; BEQ > ; CMPI rA,#",4,7,7,21,14,6,12,3,3,mdio.s:130
+3,"CALL > ; LDI rA,# ; JMP >",1,7,7,21,14,6,12,0,0,arm_etmv3.s:85
+3,CALL > ; WAITD # ; CLR pA,6,7,7,21,14,6,12,1,1,flexray.s:95
+3,"LDI rA,# ; MOV rB,rC ; ANDI rB,#",6,7,7,21,14,6,12,5,5,cec.s:75
+3,"POP rA ; CALL > ; LDI rB,#",6,7,7,21,14,6,12,3,3,ds243x.s:80
+3,"POP rA ; POP rB ; LDI rC,#",7,7,7,21,14,6,12,4,4,ds2408.s:169
+3,SETD # ; WAITD # ; SET pA,5,7,7,21,14,6,12,6,21,dcf77.s:131
+2,"DJNZ rA,> ; LDI rA,#",12,13,13,26,13,12,12,1,1,cjtag.s:74
+2,SET pA ; RET,12,13,13,26,13,12,12,0,0,enc28j60.s:185
+2,"BCC > ; MOV rA,rB",10,12,12,24,12,12,12,9,16,atsha204a.s:141
+2,BCS > ; POP rA,6,12,12,24,12,12,12,2,16,cjtag.s:112
+2,"BP0 pA,> ; BRA >",7,12,12,24,12,12,12,4,4,can.s:131
+2,"DJNZ rA,> ; JMP >",12,12,12,24,12,12,12,0,0,ade77xx.s:151
+2,SETT rA ; CLR pA,10,12,12,24,12,12,12,5,12,adns5020.s:72
+2,"SETT rA ; LDI rA,#",11,12,12,24,12,12,12,0,0,cjtag.s:123
+2,"WRC pA ; MOV rA,rB",5,12,12,24,12,12,12,5,7,lfast.s:73
+2,WT1T pA ; BCS >,6,12,12,24,12,12,12,11,48,dali.s:87
+2,"XORI rA,# ; SWAP rA",5,12,12,24,12,12,12,12,61,can.s:156
+3,BCC >2 ; WAITD # ; SHR rA,1,6,6,18,12,6,12,6,6,stepper_motor.s:112
+3,"BCC >2 ; XOR rA,rB ; DJNZ rC,>",6,6,6,18,12,6,12,6,56,atsha204a.s:256
+3,"BCS > ; CMPI rA,# ; BCS >",4,8,6,18,12,6,12,0,0,ade77xx.s:94
+3,"BNE > ; MOV rA,rB ; SWAP rA",5,6,6,18,12,6,12,3,3,ir_sirc.s:128
+3,CALL > ; POPNB rA ; BCC >0,1,6,6,18,12,6,12,6,6,em4305.s:71
+3,CLR pA ; CLR pB ; CLR pC,5,6,6,18,12,6,12,0,0,adf435x.s:60
+3,CLR pA ; OUTB rA ; JMP >,1,6,6,18,12,6,12,0,0,seven_segment.s:133
+3,"CMPI rA,# ; BCS > ; CMPI rA,#",4,9,6,18,12,6,12,0,0,ade77xx.s:93
+3,"DJNZ rA,> ; CALL > ; BRA >",4,6,6,18,12,6,12,0,0,melody.s:146
+3,"LDI rA,# ; CALL > ; PUSH rA",3,6,6,18,12,6,12,6,20,ds243x.s:93
+3,"OR rA,rB ; POP rC ; SWAP rC",4,6,6,18,12,6,12,0,0,adf435x.s:68
+3,"POP rA ; POP rB ; ANDI rA,#",5,6,6,18,12,6,12,3,3,ad5626.s:73
+3,"RCR rA ; DJNZ rB,> ; SWAP rA",6,6,6,18,12,6,12,0,0,avr_pdi.s:136
+3,"RDC pA ; RCR rA ; DJNZ rB,>",5,6,6,18,12,6,12,6,56,amulet_ascii.s:135
+3,SERI # ; SERI # ; SERI #,4,15,6,18,12,6,12,6,6,eth_10bt_echo.s:108
+3,SET pA ; SET pB ; OUTB rA,1,6,6,18,12,6,12,0,0,seven_segment.s:112
+3,SET pA ; SHL rA ; WAITD #,5,6,6,18,12,6,12,6,28,max72xx.s:65
+3,SETC ; CALL > ; BRA >,2,6,6,18,12,6,12,6,6,avr_pdi.s:73
+3,SETT rA ; OUTB rB ; SET pA,1,6,6,18,12,6,12,0,0,seven_segment.s:125
+3,"SHL rA ; BCC >3 ; XOR rA,rB",6,6,6,18,12,6,12,6,56,atsha204a.s:255
+3,"SHL rA ; SHL rA ; LDI rB,#",6,6,6,18,12,6,12,0,0,ad5626.s:80
+3,SHL rA ; WTR pA ; DELAY #,1,6,6,18,12,6,12,6,32,i2s.s:84
+3,SHR rA ; BCC >3 ; WAITD #,1,6,6,18,12,6,12,6,6,stepper_motor.s:111
+3,"SWAP rA ; ANDI rA,# ; CALL >",5,6,6,18,12,6,12,1,1,atsha204a.s:117
+3,SWAP rA ; PUSH rA ; PUSH rB,5,6,6,18,12,6,12,3,3,jtag_stm32.s:136
+3,"SWAP rA ; XORI rA,# ; SWAP rA",3,6,6,18,12,6,12,6,27,can.s:155
+3,WAITD # ; CLR pA ; WRC pB,5,6,6,18,12,6,12,4,64,avr_pdi.s:155
+3,WAITD # ; NOP ; SET pA,2,6,6,18,12,6,12,3,3,am230x.s:122
+3,WAITD # ; WAITD # ; WAITD #,5,11,6,18,12,6,12,1,1,am230x.s:111
+3,WTR pA ; DELAY # ; WRC pB,1,6,6,18,12,6,12,6,32,i2s.s:85
+3,"XORI rA,# ; SWAP rA ; XORI rA,#",3,6,6,18,12,6,12,6,27,can.s:156
+4,"ADDI rA,# ; ADDI rA,# ; ADDI rA,# ; ADDI rA,#",1,13,4,16,12,4,12,0,0,usb_power_delivery.s:311
+4,"BEQ > ; CMPI rA,# ; BNE > ; CMPI rB,#",3,4,4,16,12,4,12,1,1,enc28j60.s:107
+4,BEQ > ; POP rA ; DEC rB ; BEQ >,2,4,4,16,12,4,12,4,7,onewire_link.s:59
+4,"BEQ > ; POP rA ; SWAP rA ; OR rB,rA",2,4,4,16,12,4,12,4,7,onewire_link.s:62
+4,"BEQ >4 ; CMPI rA,# ; BEQ > ; BRA >",4,4,4,16,12,4,12,3,3,nrf24l01.s:76
+4,"BNE > ; CMPI rA,# ; BEQ > ; CMPI rA,#",4,4,4,16,12,4,12,1,1,enc28j60.s:109
+4,"BNE > ; LDI rA,# ; LDIH rA,# ; LDI rB,#",1,4,4,16,12,4,12,0,0,ds2408.s:122
+4,CALL > ; CALL > ; CALL > ; CALL >,1,9,4,16,12,4,12,0,0,sipi.s:111
+4,"CALL > ; CALL > ; MOV rA,rB ; JMP >",1,4,4,16,12,4,12,4,32,arm_tpiu.s:100
+4,"CALL > ; DJNZ rA,> ; CMPI rB,# ; CALL >",2,4,4,16,12,4,12,0,0,cec.s:89
+4,"CALL > ; DJNZ rA,> ; MOV rB,rC ; SWAP rB",2,4,4,16,12,4,12,0,0,sdcard_spi.s:78
+4,"CALL > ; LDI rA,# ; LDIH rA,# ; SETT rA",3,4,4,16,12,4,12,0,0,atsha204a.s:81
+4,"CALL > ; MOV rA,rB ; ANDI rA,# ; BEQ >",4,4,4,16,12,4,12,3,3,arm_etmv3.s:226
+4,"CALL > ; MOV rA,rB ; CALL > ; MOV rA,rB",3,4,4,16,12,4,12,2,2,arm_etmv3.s:108
+4,"CALL > ; MOV rA,rB ; CALL > ; MOV rC,rB",2,4,4,16,12,4,12,0,0,rfm12.s:85
+4,"CALL > ; MOV rA,rB ; CALL > ; WAITD #",4,4,4,16,12,4,12,0,0,eeprom24xx.s:103
+4,"CALL > ; POP rA ; CALL > ; DJNZ rB,>1",3,4,4,16,12,4,12,3,3,arm_itm.s:86
+4,CALL > ; WAITD # ; SET pA ; WAITD #,4,4,4,16,12,4,12,1,1,eeprom24xx.s:105
+4,"CLR pA ; LDI rA,# ; CALL > ; MOV rA,rB",3,4,4,16,12,4,12,1,1,nrf24l01.s:131
+4,"CLR pA ; WAITD # ; CLR pB ; MOV rA,rB",2,4,4,16,12,4,12,4,4,mcp230xx.s:63
+4,"LDI rA,# ; CALL > ; CMP rB,rC ; BNE >",1,4,4,16,12,4,12,4,4,ds2408.s:126
+4,"LDI rA,# ; CALL > ; LDI rA,# ; JMP >",1,4,4,16,12,4,12,0,0,arm_etmv3.s:84
+4,"LDI rA,# ; CALL > ; LDI rB,# ; LDI rC,#",3,4,4,16,12,4,12,2,2,arm_tpiu.s:79
+4,"LDI rA,# ; CMPI rB,# ; BEQ > ; LDI rC,#",4,4,4,16,12,4,12,4,4,amulet_ascii.s:66
+4,"LDI rA,# ; LDIH rA,# ; SETT rA ; SET pA",4,4,4,16,12,4,12,1,1,arm_itm.s:55
+4,"LDI rA,# ; LDIH rA,# ; TST rB,rA ; BNE >",1,4,4,16,12,4,12,0,0,arm_etmv3.s:158
+4,"LDI rA,# ; MOV rB,rC ; ANDI rB,# ; BEQ >",3,4,4,16,12,4,12,2,2,eth_10bt_echo.s:102
+4,"LDI rA,# ; SERCFG rA ; LDI rB,# ; LDI rC,#",4,4,4,16,12,4,12,0,0,sdcard_spi_m3.s:98
+4,"LDI rA,# ; WAITD # ; DJNZ rA,>1 ; WAITD #",3,4,4,16,12,4,12,2,2,caliper.s:73
+4,"LDIH rA,# ; LDI rB,# ; CALL > ; CMP rC,rD",1,4,4,16,12,4,12,4,4,ds2408.s:125
+4,"LDIH rA,# ; SETT rA ; LDI rA,# ; SERCFG rA",4,4,4,16,12,4,12,0,0,nrf24l01_m3.s:94
+4,"LDIH rA,# ; SETT rA ; LDI rB,# ; LDI rC,#",4,4,4,16,12,4,12,0,0,ds2408.s:63
+4,"LDIH rA,# ; SHL rA ; LDI rB,# ; RCR rA",2,4,4,16,12,4,12,4,6,melody.s:131
+4,"MOV rA,rB ; AND rA,rC ; LDI rD,# ; BRA >",2,4,4,16,12,4,12,4,4,melody.s:193
+4,"MOV rA,rB ; ANDI rA,# ; CMPI rA,# ; BNE >",3,4,4,16,12,4,12,4,4,ds1307.s:58
+4,"MOV rA,rB ; CALL > ; MOV rA,rB ; SWAP rA",2,4,4,16,12,4,12,3,3,arm_etmv3.s:109
+4,"MOV rA,rB ; SERTXC rA ; DEC rC ; BEQ >",1,4,4,16,12,4,12,4,4,usb_packet.s:146
+4,"POP rA ; CALL > ; CALL > ; DJNZ rB,>0",4,4,4,16,12,4,12,4,16,atsha204a.s:109
+4,"POP rA ; CALL > ; DJNZ rB,>0 ; MOV rA,rC",2,4,4,16,12,4,12,0,0,sdcard_spi.s:77
+4,POP rA ; POP rB ; POP rC ; POP rD,4,4,4,16,12,4,12,0,0,ltc26x7.s:63
+4,POP rA ; POP rB ; POP rC ; SWAP rC,4,4,4,16,12,4,12,2,2,atsha204a.s:71
+4,"POP rA ; POP rB ; SWAP rA ; OR rA,rB",4,4,4,16,12,4,12,2,2,cfp.s:102
+4,"POP rA ; SWAP rA ; CMPI rB,# ; BCS >",1,4,4,16,12,4,12,0,0,wiegand.s:74
+4,"POP rA ; SWAP rA ; OR rB,rA ; DEC rC",2,4,4,16,12,4,12,4,7,onewire_link.s:63
+4,POPNB rA ; BCC > ; POPNB rB ; BCC >,4,6,4,16,12,4,12,2,2,eeprom93xx.s:168
+4,PUSH rA ; SWAP rA ; PUSH rA ; SWAP rA,1,4,4,16,12,4,12,4,4,onewire_network.s:198
+4,RCL rA ; WTF pA ; RDC pB ; RCL rA,1,7,4,16,12,4,12,0,0,maple_bus.s:191
+4,"RCR rA ; RCR rB ; RCR rC ; DJNZ rD,>",4,4,4,16,12,4,12,4,81,cjtag.s:204
+4,"RDC pA ; RCL rA ; DJNZ rB,> ; PUSH rA",2,4,4,16,12,4,12,0,0,ade77xx.s:147
+4,RDC pA ; RCL rA ; WTF pA ; RDC pB,1,7,4,16,12,4,12,0,0,maple_bus.s:190
+4,SERIC # ; SERIC # ; SERIC # ; SERIC #,2,13,4,16,12,4,12,3,3,eth_10bt_tx.s:192
+4,SERRX rA ; BEQ > ; SERRX rB ; BEQ >,3,4,4,16,12,4,12,1,1,usb_hid_keyboard.s:312
+4,SERRXT rA ; BCS > ; BEQ > ; PUSHNB rA,1,4,4,16,12,4,12,4,8,usb_request.s:105
+4,SERTXC rA ; DEC rB ; BEQ > ; SWAP rA,1,4,4,16,12,4,12,4,4,usb_packet.s:147
+4,SET pA ; SET pB ; OUTB rA ; WAITD #,1,4,4,16,12,4,12,0,0,seven_segment.s:127
+4,SET pA ; SETT rA ; SETD # ; WT1T pA,1,4,4,16,12,4,12,4,4,i2c_master.s:65
+4,"SETD # ; WT1T pA ; BCS > ; DJNZ rA,>",3,4,4,16,12,4,12,4,41,ds2408.s:194
+4,SETD # ; WT1T pA ; BCS > ; SETT rA,1,4,4,16,12,4,12,2,2,i2c_master.s:67
+4,SETT rA ; WAITD # ; CLR pA ; SETT rA,2,5,4,16,12,4,12,4,60,i2c_master.s:70
+4,SETT rA ; WAITD # ; SET pA ; SETT rB,1,4,4,16,12,4,12,4,4,i2c_master.s:63
+4,"SHL rA ; WAITD # ; WRC pA ; DJNZ rB,>",4,4,4,16,12,4,12,4,27,dsi.s:59
+4,"SHR rA ; SHR rA ; XOR rB,rA ; MOV rA,rB",2,4,4,16,12,4,12,2,2,dcf77.s:199
+4,"SHR rA ; XOR rB,rA ; MOV rA,rB ; SHR rA",2,4,4,16,12,4,12,2,2,dcf77.s:200
+4,"SUB rA,rB ; BEQ >4 ; CALL > ; DJNZ rA,>2",3,4,4,16,12,4,12,1,1,microwire.s:93
+4,"SWAP rA ; CMPI rB,# ; BCS > ; POP rC",1,4,4,16,12,4,12,0,0,wiegand.s:75
+4,SWAP rA ; SHL rA ; SHL rA ; SHL rA,4,4,4,16,12,4,12,1,1,dcf77.s:141
+4,WAITD # ; CLR pA ; CLR pB ; OUTB rA,1,4,4,16,12,4,12,0,0,seven_segment.s:156
+4,"WAITD # ; CLR pA ; SETT rA ; DJNZ rB,>",2,4,4,16,12,4,12,4,131,cc1101.s:78
+4,"WAITD # ; CLR pA ; WAITD # ; DJNZ rA,>",3,4,4,16,12,4,12,4,18,atsha204a.s:228
+4,WAITD # ; OUTB rA ; CLR pA ; CLR pB,1,4,4,16,12,4,12,0,0,seven_segment.s:130
+4,WAITD # ; SET pA ; RDC pB ; RCL rA,4,4,4,16,12,4,12,4,25,adns5020.s:110
+4,WAITD # ; SET pA ; SETT rA ; SETD #,1,4,4,16,12,4,12,4,4,i2c_master.s:64
+4,WAITD # ; SET pA ; WAITD # ; JMP >,4,4,4,16,12,4,12,0,0,ad5626.s:97
+4,WAITD # ; SETT rA ; SET pA ; SET pB,1,4,4,16,12,4,12,0,0,seven_segment.s:110
+4,WAITD # ; WRC pA ; WAITD # ; CLR pA,4,4,4,16,12,4,12,3,10,lfast.s:137
+4,"WT0 pA ; DJNZ rA,> ; SET pB ; WT1 pA",4,4,4,16,12,4,12,0,0,ds1307.s:86
+4,"WT1 pA ; RDC pB ; RCL rA ; DJNZ rB,>",2,4,4,16,12,4,12,4,32,adxl345.s:77
+4,WT1T pA ; BCS > ; SETT rA ; WAITD #,1,4,4,16,12,4,12,2,2,i2c_master.s:68
+4,WTF pA ; RDC pB ; RCL rA ; WTF pB,1,7,4,16,12,4,12,0,0,maple_bus.s:189
+4,"WTR pA ; DELAY # ; WRC pB ; DJNZ rA,>",1,4,4,16,12,4,12,4,30,i2s.s:85
+4,"XOR rA,rB ; CALL > ; XOR rA,rC ; CALL >",1,6,4,16,12,4,12,4,4,ds28ea00.s:164
+4,"XORI rA,# ; SWAP rA ; XORI rA,# ; SWAP rA",2,4,4,16,12,4,12,4,25,modbus.s:80
+5,"ADDI rA,# ; ADDI rA,# ; ADDI rA,# ; ADDI rA,# ; ADDI rA,#",1,12,3,15,12,3,12,0,0,usb_power_delivery.s:311
+5,"ANDI rA,# ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ >",3,3,3,15,12,3,12,3,3,ds2408.s:116
+5,BCC >2 ; WAITD # ; SHR rA ; BCC >5 ; WAITD #,1,5,3,15,12,3,12,3,3,stepper_motor.s:112
+5,BCS > ; BEQ > ; SERRXT rA ; BCS > ; BNE >,1,3,3,15,12,3,12,2,2,usb_request.s:127
+5,"BCS > ; POP rA ; OR rB,rA ; CMPI rC,# ; BCS >",1,3,3,15,12,3,12,0,0,wiegand.s:77
+5,"BCS > ; POP rA ; SWAP rA ; CMPI rB,# ; BCS >",1,3,3,15,12,3,12,0,0,wiegand.s:81
+5,"BEQ > ; MOV rA,rB ; SERTXC rA ; DEC rC ; BEQ >",1,3,3,15,12,3,12,3,3,usb_packet.s:153
+5,"BEQ > ; POP rA ; SWAP rA ; OR rB,rA ; DEC rC",1,3,3,15,12,3,12,3,3,usb_packet.s:88
+5,BEQ > ; SWAP rA ; SERTXC rA ; DEC rB ; BEQ >,1,3,3,15,12,3,12,3,3,usb_packet.s:149
+5,"BNE >4 ; LDI rA,# ; LDI rB,# ; LDI rC,# ; CMPI rD,#",1,3,3,15,12,3,12,3,3,ds243x.s:128
+5,"CALL > ; CALL > ; LDI rA,# ; CALL > ; LDI rA,#",3,3,3,15,12,3,12,0,0,atsha204a.s:96
+5,"CALL > ; CALL > ; LDI rA,# ; LDIH rA,# ; SETT rA",2,3,3,15,12,3,12,0,0,atsha204a.s:80
+5,"CALL > ; CMP rA,rB ; BNE > ; LDI rC,# ; LDIH rC,#",1,3,3,15,12,3,12,0,0,ds2408.s:127
+5,"CALL > ; CMPI rA,# ; BEQ > ; CMPI rA,# ; BEQ >",3,3,3,15,12,3,12,2,2,mxc6225xu.s:72
+5,"CALL > ; LDI rA,# ; CALL > ; CALL > ; LDI rB,#",3,3,3,15,12,3,12,0,0,atsha204a.s:78
+5,"CALL > ; MOV rA,rB ; CALL > ; MOV rA,rB ; SWAP rA",2,3,3,15,12,3,12,2,2,arm_etmv3.s:108
+5,"CALL > ; MOV rA,rB ; CALL > ; WAITD # ; CLR pA",3,3,3,15,12,3,12,0,0,flexray.s:93
+5,"CALL > ; MOV rA,rB ; SWAP rA ; ANDI rA,# ; CALL >",2,3,3,15,12,3,12,0,0,atsha204a.s:115
+5,"CALL > ; MOV rA,rB ; SWAP rA ; ANDI rA,# ; CMPI rA,#",2,3,3,15,12,3,12,3,3,arm_tpiu.s:179
+5,"CALL > ; MOV rA,rB ; SWAP rA ; CALL > ; MOV rA,rC",2,3,3,15,12,3,12,2,2,arm_etmv3.s:105
+5,"CALL > ; POP rA ; MOV rB,rA ; CALL > ; SWAP rA",1,3,3,15,12,3,12,0,0,ds2408.s:69
+5,"CLR pA ; CLR pB ; OEN pA ; OEN pB ; LDI rA,#",3,3,3,15,12,3,12,0,0,eth_10bt_echo.s:68
+5,"CLR pA ; LDI rA,# ; CALL > ; MOV rA,rB ; CALL >",2,3,3,15,12,3,12,0,0,nrf905.s:72
+5,CLR pA ; WAITD # ; SET pA ; WAITD # ; SET pB,2,3,3,15,12,3,12,0,0,flexray.s:97
+5,"CMP rA,rB ; BNE > ; LDI rC,# ; LDIH rC,# ; LDI rD,#",1,3,3,15,12,3,12,0,0,ds2408.s:128
+5,"CMPI rA,# ; BCS > ; CMPI rA,# ; BCS > ; CMPI rA,#",2,3,3,15,12,3,12,0,0,ade77xx.s:93
+5,"CMPI rA,# ; BCS > ; POP rB ; OR rC,rB ; CMPI rA,#",1,3,3,15,12,3,12,0,0,wiegand.s:76
+5,"CMPI rA,# ; BCS > ; POP rB ; SWAP rB ; CMPI rA,#",1,3,3,15,12,3,12,0,0,wiegand.s:80
+5,"CMPI rA,# ; BEQ > ; CMPI rA,# ; BNE > ; CMPI rB,#",3,3,3,15,12,3,12,1,1,enc28j60.s:106
+5,"CMPI rA,# ; BNE > ; PUSH rB ; SWAP rB ; PUSH rB",3,3,3,15,12,3,12,0,0,modbus.s:162
+5,"CMPI rA,# ; BNE >5 ; LDI rB,# ; LDI rC,# ; LDI rD,#",1,3,3,15,12,3,12,3,3,ds243x.s:127
+5,"DEC rA ; BEQ > ; MOV rB,rC ; SERTXC rB ; DEC rA",1,3,3,15,12,3,12,3,3,usb_packet.s:152
+5,DEC rA ; BEQ > ; POP rB ; DEC rA ; BEQ >,1,3,3,15,12,3,12,3,3,usb_packet.s:92
+5,DEC rA ; BEQ > ; SWAP rB ; SERTXC rB ; DEC rA,1,3,3,15,12,3,12,3,3,usb_packet.s:148
+5,"DJNZ rA,> ; WAITD # ; SET pA ; WAITD # ; SET pB",3,3,3,15,12,3,12,0,0,atsha204a.s:208
+5,"LDI rA,# ; CALL > ; CALL > ; CALL > ; CALL >",1,3,3,15,12,3,12,0,0,sipi.s:110
+5,"LDI rA,# ; CALL > ; CMP rB,rC ; BNE > ; LDI rD,#",1,3,3,15,12,3,12,0,0,ds2408.s:126
+5,"LDI rA,# ; CALL > ; LDI rB,# ; LDI rA,# ; CALL >",2,3,3,15,12,3,12,0,0,ir_rc6.s:94
+5,"LDI rA,# ; CALL > ; LDI rB,# ; LDIH rB,# ; LDI rC,#",1,3,3,15,12,3,12,0,0,edid.s:86
+5,"LDI rA,# ; CALL > ; SHR rB ; WRC pA ; DJNZ rA,>1",1,3,3,15,12,3,12,3,3,sle44xx.s:104
+5,"LDI rA,# ; LDI rB,# ; LDIH rB,# ; TST rC,rB ; BNE >",1,3,3,15,12,3,12,0,0,arm_etmv3.s:157
+5,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDIH rB,# ; MOV rC,rD",1,3,3,15,12,3,12,0,0,sipi.s:96
+5,"LDI rA,# ; LDIH rA,# ; SETT rA ; LDI rA,# ; LDI rB,#",2,3,3,15,12,3,12,0,0,ir_rc6.s:91
+5,"LDI rA,# ; LDIH rA,# ; TST rB,rA ; BNE > ; LDI rC,#",1,3,3,15,12,3,12,0,0,arm_etmv3.s:158
+5,"LDI rA,# ; OUTB rB ; CLR pA ; SET pA ; OUTB rC",1,3,3,15,12,3,12,3,3,aud.s:254
+5,"LDI rA,# ; SETT rA ; LDI rA,# ; SERCFG rA ; LDI rB,#",3,3,3,15,12,3,12,0,0,usb_hid_keyboard.s:85
+5,"LDI rA,# ; WAITD # ; SETT rB ; SET pA ; OUTB rA",1,3,3,15,12,3,12,0,0,seven_segment.s:137
+5,"LDI rA,# ; WAITD # ; SETT rB ; SET pA ; SET pB",1,3,3,15,12,3,12,0,0,seven_segment.s:109
+5,"LDIH rA,# ; LDI rB,# ; LDIH rB,# ; MOV rC,rD ; CALL >",1,3,3,15,12,3,12,0,0,sipi.s:97
+5,"LDIH rA,# ; SETT rA ; LDI rA,# ; LDI rB,# ; CALL >",2,3,3,15,12,3,12,0,0,ir_rc6.s:91
+5,"LDIH rA,# ; SETT rA ; LDI rA,# ; SERCFG rA ; LDI rB,#",3,3,3,15,12,3,12,0,0,spdif.s:66
+5,"MOV rA,rB ; CALL > ; MOV rA,rC ; CALL > ; MOV rD,rE",2,3,3,15,12,3,12,0,0,sipi.s:132
+5,"MOV rA,rB ; CALL > ; MOV rA,rC ; CALL > ; WAITD #",3,3,3,15,12,3,12,0,0,flexray.s:92
+5,"MOV rA,rB ; LDI rC,# ; CALL > ; CALL > ; CALL >",2,3,3,15,12,3,12,0,0,rfm12.s:77
+5,"MOV rA,rB ; LDI rC,# ; CALL > ; MOV rA,rD ; LDI rC,#",2,4,3,15,12,3,12,3,3,ds2408.s:149
+5,"MOV rA,rB ; SHR rA ; RCR rC ; RCR rD ; RCR rE",1,3,3,15,12,3,12,3,3,ook_oregon.s:98
+5,"MOV rA,rB ; SWAP rA ; ANDI rA,# ; CALL > ; CALL >",2,3,3,15,12,3,12,0,0,atsha204a.s:116
+5,"OD pA ; LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDIH rB,#",3,3,3,15,12,3,12,0,0,dali.s:54
+5,"OD pA ; LDI rA,# ; LDIH rA,# ; SETT rA ; LDI rB,#",3,3,3,15,12,3,12,0,0,ds2408.s:62
+5,"OR rA,rB ; CMPI rC,# ; BCS > ; POP rD ; SWAP rD",1,3,3,15,12,3,12,0,0,wiegand.s:79
+5,"OR rA,rB ; DEC rC ; BEQ > ; POP rD ; DEC rC",1,3,3,15,12,3,12,3,3,usb_packet.s:91
+5,"OR rA,rB ; SHL rA ; SHL rA ; SHL rA ; SHL rA",3,3,3,15,12,3,12,1,1,ad5626.s:77
+5,OUTB rA ; SET pA ; SET pB ; WAITD # ; CLR pB,1,3,3,15,12,3,12,0,0,seven_segment.s:153
+5,"POP rA ; CALL > ; CALL > ; DJNZ rB,>0 ; MOV rA,rC",3,3,3,15,12,3,12,0,0,atsha204a.s:109
+5,"POP rA ; OR rB,rA ; CMPI rC,# ; BCS > ; POP rD",1,3,3,15,12,3,12,0,0,wiegand.s:78
+5,"POP rA ; POP rB ; POP rC ; SWAP rC ; OR rB,rC",3,3,3,15,12,3,12,2,2,atsha204a.s:71
+5,"POP rA ; SWAP rA ; OR rB,rA ; DEC rC ; BEQ >",1,3,3,15,12,3,12,3,3,usb_packet.s:89
+5,POPNB rA ; BCS >5 ; SETC ; CALL > ; BRA >0,1,3,3,15,12,3,12,3,3,avr_pdi.s:71
+5,PUSH rA ; SWAP rA ; PUSH rA ; PUSH rB ; SWAP rB,3,3,3,15,12,3,12,1,1,jtag_stm32.s:135
+5,RCL rA ; WTF pA ; RDC pB ; RCL rA ; WTF pB,1,6,3,15,12,3,12,0,0,maple_bus.s:191
+5,"RCR rA ; RCR rB ; RCR rC ; DJNZ rD,> ; RET",3,3,3,15,12,3,12,0,0,cjtag.s:204
+5,SERIC # ; SERIC # ; SERIC # ; SERIC # ; SERIC #,2,11,3,15,12,3,12,2,2,eth_10bt_tx.s:192
+5,"SERTXC rA ; DEC rB ; BEQ > ; MOV rA,rC ; SERTXC rA",1,3,3,15,12,3,12,3,3,usb_packet.s:151
+5,SERTXC rA ; DEC rB ; BEQ > ; SWAP rA ; SERTXC rA,1,3,3,15,12,3,12,3,3,usb_packet.s:147
+5,SERWT ; SETD # ; SERRXT rA ; BCS > ; BEQ >,3,3,3,15,12,3,12,2,2,usb_ls_device.s:179
+5,"SET pA ; LDI rA,# ; LDIH rA,# ; DJNZ rA,>3 ; RET",1,3,3,15,12,3,12,0,0,onewire_network.s:250
+5,"SET pA ; LDI rA,# ; LDIH rA,# ; SETT rA ; LDI rB,#",3,3,3,15,12,3,12,0,0,avr_pdi.s:60
+5,SET pA ; RDC pB ; RCL rA ; WAITD # ; CLR pA,3,3,3,15,12,3,12,3,17,mrf24j40.s:113
+5,SET pA ; SHL rA ; RCL rB ; WAITD # ; CLR pA,3,3,3,15,12,3,12,3,56,adf435x.s:80
+5,SET pA ; SHL rA ; WAITD # ; WRC pA ; WAITD #,3,3,3,15,12,3,12,3,10,melody.s:184
+5,SET pA ; WAITD # ; CLR pA ; CLR pB ; OUTB rA,1,3,3,15,12,3,12,0,0,seven_segment.s:155
+5,"SETT rA ; LDI rA,# ; SERCFG rA ; LDI rB,# ; LDI rC,#",3,3,3,15,12,3,12,0,0,spdif.s:67
+5,SETT rA ; OUTB rB ; SET pA ; SET pB ; OUTB rC,1,3,3,15,12,3,12,0,0,seven_segment.s:125
+5,SETT rA ; WAITD # ; CLR pA ; WAITD # ; CLR pB,3,3,3,15,12,3,12,1,1,atsha204a.s:178
+5,SETT rA ; WAITD # ; SET pA ; SETT rA ; WAITD #,3,3,3,15,12,3,12,1,1,cc1101.s:90
+5,"SHL rA ; BCC >3 ; XOR rA,rB ; DJNZ rC,>0 ; RET",3,3,3,15,12,3,12,0,0,atsha204a.s:255
+5,"SHL rA ; SHL rA ; SHL rA ; LDI rB,# ; LDIH rB,#",3,3,3,15,12,3,12,0,0,cjtag.s:119
+5,"SHL rA ; SHL rA ; SHL rA ; SHL rA ; ORI rA,#",3,3,3,15,12,3,12,0,0,arm_etmv3.s:94
+5,"SHL rA ; WAITD # ; WRC pA ; MOV rB,rC ; SHL rA",1,5,3,15,12,3,12,0,0,sipi.s:229
+5,SHL rA ; WAITD # ; WRC pA ; WAITD # ; SET pB,3,3,3,15,12,3,12,3,26,mcp230xx.s:131
+5,SHR rA ; BCC >3 ; WAITD # ; SHR rA ; BCC >,1,6,3,15,12,3,12,3,3,stepper_motor.s:111
+5,"SHR rA ; RCR rB ; RCR rC ; RCR rD ; DJNZ rE,>0",3,3,3,15,12,3,12,3,17,cjtag.s:203
+5,"SHR rA ; SHR rA ; SHR rA ; SHR rA ; XOR rB,rA",3,3,3,15,12,3,12,1,1,dcf77.s:197
+5,"SWAP rA ; CMPI rB,# ; BCS > ; POP rC ; OR rA,rC",1,3,3,15,12,3,12,0,0,wiegand.s:75
+5,"SWAP rA ; MOV rB,rA ; ANDI rA,# ; XOR rB,rA ; OR rC,rB",1,3,3,15,12,3,12,0,0,ook.s:94
+5,"SWAP rA ; OR rB,rA ; DEC rC ; BEQ > ; POP rD",1,3,3,15,12,3,12,3,3,usb_packet.s:90
+5,SWAP rA ; PUSH rA ; PUSH rB ; SWAP rB ; PUSH rB,3,3,3,15,12,3,12,1,1,jtag_stm32.s:136
+5,"SWAP rA ; SERTXC rA ; DEC rB ; BEQ > ; MOV rA,rC",1,3,3,15,12,3,12,3,3,usb_packet.s:150
+5,"WAITD # ; CLR pA ; WAITD # ; CLR pB ; LDI rA,#",2,3,3,15,12,3,12,0,0,eeprom24xx.s:110
+5,"WAITD # ; CLR pA ; WAITD # ; CLR pB ; MOV rA,rB",2,3,3,15,12,3,12,3,3,mcp230xx.s:62
+5,WAITD # ; CLR pA ; WAITD # ; SET pA ; BRA >,2,3,3,15,12,3,12,3,3,rc_encode.s:70
+5,"WAITD # ; OUTR pA,rA ; WAITD # ; SET pB ; WAITD #",3,3,3,15,12,3,12,0,0,cjtag.s:187
+5,WAITD # ; SET pA ; RDC pB ; RCL rA ; WAITD #,3,3,3,15,12,3,12,3,17,mrf24j40.s:112
+5,WAITD # ; SET pA ; SHL rA ; RCL rB ; WAITD #,3,3,3,15,12,3,12,3,56,adf435x.s:79
+5,WAITD # ; SET pA ; SHL rA ; WAITD # ; CLR pA,2,3,3,15,12,3,12,3,18,max72xx.s:64
+5,WAITD # ; SET pA ; SHL rA ; WAITD # ; WRC pA,3,3,3,15,12,3,12,3,10,melody.s:183
+5,WAITD # ; SETT rA ; SET pA ; SET pB ; OUTB rB,1,3,3,15,12,3,12,0,0,seven_segment.s:110
+5,"WAITD # ; WRC pA ; MOV rA,rB ; SHL rC ; WAITD #",1,5,3,15,12,3,12,0,0,sipi.s:230
+5,"WAITD # ; WRC pA ; WAITD # ; CLR pA ; DJNZ rA,>",3,3,3,15,12,3,12,3,10,melody.s:186
+5,"WRC pA ; DJNZ rA,> ; WAITD # ; SET pA ; WAITD #",3,3,3,15,12,3,12,0,0,amulet_ascii.s:120
+5,"WRC pA ; MOV rA,rB ; SHL rC ; WAITD # ; WRC pA",1,5,3,15,12,3,12,0,0,sipi.s:231
+5,"WRC pA ; SHL rA ; WAITD # ; WRC pA ; DJNZ rB,>",3,3,3,15,12,3,12,3,23,dsi.s:58
+5,"WRC pA ; WAITD # ; SET pB ; DJNZ rA,> ; WAITD #",3,3,3,15,12,3,12,0,0,ad5626.s:89
+5,"WT1 pA ; RDC pB ; RCL rA ; DJNZ rB,> ; PUSH rA",1,3,3,15,12,3,12,0,0,adxl345.s:77
+2,"DJNZ rA,> ; CMPI rB,#",10,15,15,30,15,11,11,0,0,adns5020.s:83
+2,SET pA ; CALL >,9,15,15,30,15,11,11,13,13,can.s:151
+2,"ORI rA,# ; CALL >",8,14,14,28,14,11,11,7,7,arm_etmv3.s:98
+2,CLR pA ; SHL rA,10,12,12,24,12,11,11,11,51,ad5626.s:87
+2,"BP0 pA,> ; BP0 pB,>0",6,11,11,22,11,11,11,11,11,can.s:91
+2,"CALL > ; CMP rA,rB",3,11,11,22,11,11,11,11,11,ds2408.s:127
+2,CLC ; CALL >,8,11,11,22,11,11,11,5,7,avr_pdi.s:94
+2,SERRX rA ; BEQ >,3,11,11,22,11,11,11,11,11,usb_hid_keyboard.s:259
+2,SHL rA ; BCC >,9,11,11,22,11,11,11,9,66,atsha204a.s:255
+2,WTR pA ; RDC pB,3,11,11,22,11,11,11,11,65,cfp.s:69
+3,"CALL > ; POP rA ; LDI rB,#",5,8,8,24,16,5,10,4,4,cjtag.s:103
+3,"POP rA ; LDI rB,# ; CALL >",5,8,8,24,16,5,10,6,6,cjtag.s:106
+6,"CMPI rA,# ; BCC > ; CMPI rA,# ; BCC > ; CMPI rA,# ; BCS >",3,3,3,18,15,2,10,1,1,ade77xx.s:89
+6,"LDI rA,# ; CALL > ; MOV rB,rC ; LDI rA,# ; CALL > ; CALL >",2,3,3,18,15,2,10,1,1,ds2408.s:156
+6,"MOV rA,rB ; CALL > ; MOV rC,rD ; LDI rA,# ; CALL > ; CALL >",2,3,3,18,15,2,10,0,0,sipi.s:134
+6,SET pA ; WAITD # ; SET pB ; WAITD # ; RDC pA ; RCL rA,3,3,3,18,15,2,10,2,16,atsha204a.s:222
+6,WAITD # ; NOP ; CLR pA ; WAITD # ; NOP ; SET pA,2,3,3,18,15,2,10,2,2,am230x.s:125
+6,WAITD # ; SET pA ; WAITD # ; CLR pA ; WAITD # ; CLR pB,3,3,3,18,15,2,10,1,1,maple_bus.s:169
+6,WAITD # ; SET pA ; WAITD # ; SET pB ; WAITD # ; RDC pA,3,3,3,18,15,2,10,2,16,atsha204a.s:221
+3,"LDI rA,# ; CALL > ; PUSH rB",6,7,7,21,14,5,10,4,4,atsha204a.s:90
+3,"LDI rA,# ; SETT rB ; SHL rC",7,7,7,21,14,5,10,1,1,adf435x.s:73
+3,"MOV rA,rB ; LDI rC,# ; LDI rD,#",6,7,7,21,14,5,10,3,3,ir_rc6.s:105
+3,"ORI rA,# ; CALL > ; LDI rB,#",5,7,7,21,14,5,10,5,5,can.s:230
+3,"SETT rA ; LDI rB,# ; WAITD #",7,7,7,21,14,5,10,2,2,atsha204a.s:219
+3,WAITD # ; NOP ; CLR pA,3,7,7,21,14,5,10,4,14,am230x.s:115
+2,CALL > ; SET pA,5,12,12,24,12,10,10,2,2,i2c_slave.s:135
+2,SETD # ; SERRXT rA,4,12,12,24,12,10,10,12,12,eth_10bt_echo.s:82
+3,"CALL > ; DJNZ rA,> ; CMPI rB,#",4,6,6,18,12,5,10,0,0,amulet_ascii.s:83
+3,"CALL > ; SET pA ; MOV rA,rB",1,6,6,18,12,5,10,0,0,pjon.s:115
+3,CLR pA ; SHL rA ; WRC pB,5,6,6,18,12,5,10,6,38,ad5626.s:87
+3,"CMPI rA,# ; BCC > ; LDI rB,#",6,6,6,18,12,5,10,2,2,ade77xx.s:122
+3,"CMPI rA,# ; BNE > ; CALL >",6,6,6,18,12,5,10,0,0,ds28ea00.s:108
+3,SHL rA ; WRC pA ; WT1 pB,6,6,6,18,12,5,10,6,48,adxl345.s:114
+3,WAITD # ; SET pA ; CALL >,5,6,6,18,12,5,10,5,5,can.s:150
+2,SETT rA ; SETD #,8,11,11,22,11,10,10,8,8,dali.s:85
+2,"XORI rA,# ; WAITD #",7,11,11,22,11,10,10,6,13,em4305.s:175
+2,"ANDI rA,# ; MOV rB,rA",10,10,10,20,10,10,10,4,4,ade77xx.s:84
+2,"ANDI rA,# ; SWAP rA",9,10,10,20,10,10,10,6,6,ad5626.s:75
+2,BEQ > ; BRA >,9,10,10,20,10,10,10,8,8,avr_pdi.s:112
+2,CLR pA ; OUTB rA,1,10,10,20,10,10,10,0,0,seven_segment.s:117
+2,"MOV rA,rB ; MOV rB,rC",8,13,10,20,10,10,10,7,12,arm_etmv3.s:204
+2,"OR rA,rB ; CALL >",8,10,10,20,10,10,10,0,0,arm_etmv3.s:225
+2,OUTB rA ; SET pA,1,10,10,20,10,10,10,0,0,seven_segment.s:114
+2,POP rA ; CLR pA,9,10,10,20,10,10,10,3,3,cc1101.s:64
+2,"POP rA ; MOV rB,rC",10,10,10,20,10,10,10,3,3,am230x.s:83
+2,PUSH rA ; PUSH rB,9,10,10,20,10,10,10,6,6,dali.s:107
+2,SET pA ; OEN pA,9,10,10,20,10,10,10,0,0,caliper.s:52
+2,SHL rA ; WTR pA,5,10,10,20,10,10,10,10,79,ade77xx.s:134
+2,WAITD # ; OUTB rA,3,10,10,20,10,10,10,0,0,fault_at.s:77
+2,WAITD # ; PUSH rA,10,10,10,20,10,10,10,2,2,lfast.s:142
+2,WAITD # ; SERI #,4,10,10,20,10,10,10,8,8,eth_10bt_echo.s:107
+2,"XOR rA,rB ; CALL >",2,10,10,20,10,10,10,10,10,dcf77.s:150
+3,"ADDI rA,# ; ADDI rA,# ; ADDI rA,#",1,14,5,15,10,5,10,0,0,usb_power_delivery.s:311
+3,BCS > ; BEQ > ; SERRXT rA,1,5,5,15,10,5,10,3,3,usb_request.s:124
+3,BCS > ; WAITD # ; SET pA,4,5,5,15,10,5,10,2,2,cec.s:114
+3,BEQ > ; POP rA ; DEC rB,3,5,5,15,10,5,10,5,8,onewire_link.s:59
+3,BEQ > ; POP rA ; SWAP rA,2,5,5,15,10,5,10,5,8,onewire_link.s:62
+3,BEQ > ; SERRXT rA ; BCS >,1,5,5,15,10,5,10,3,3,usb_request.s:125
+3,"BEQ >3 ; CALL > ; DJNZ rA,>1",4,5,5,15,10,5,10,1,1,flexray.s:85
+3,"CALL > ; CALL > ; DJNZ rA,>",5,5,5,15,10,5,10,5,17,atsha204a.s:110
+3,"CALL > ; CMPI rA,# ; BCS >",4,5,5,15,10,5,10,5,35,mcp230xx.s:75
+3,"CALL > ; RCR rA ; DJNZ rB,>0",3,5,5,15,10,5,10,5,49,jtag_stm32.s:192
+3,"CALL > ; SWAP rA ; OR rB,rA",3,5,5,15,10,5,10,1,1,ds2408.s:80
+3,CALL > ; WAITD # ; SET pA,5,5,5,15,10,5,10,2,2,eeprom24xx.s:105
+3,"CLC ; CALL > ; LDI rA,#",4,5,5,15,10,5,10,1,1,avr_pdi.s:94
+3,"CLR pA ; CLR pB ; LDI rA,#",5,5,5,15,10,5,10,0,0,adf435x.s:61
+3,"CLR pA ; DJNZ rA,> ; RET",5,5,5,15,10,5,10,0,0,ir_rc6.s:146
+3,"CLR pA ; WAITD # ; DJNZ rA,>",4,5,5,15,10,5,10,5,19,atsha204a.s:229
+3,"CMPI rA,# ; BCS > ; BRA >",3,5,5,15,10,5,10,1,1,ade77xx.s:97
+3,"CMPI rA,# ; BNE > ; MOV rA,rB",5,5,5,15,10,5,10,1,1,microwire.s:113
+3,"DELAY # ; WRC pA ; DJNZ rA,>",2,5,5,15,10,5,10,5,39,edid.s:205
+3,"DJNZ rA,>0 ; SET pA ; LDI rA,#",1,5,5,15,10,5,10,0,0,onewire_network.s:240
+3,"LDI rA,# ; LDIH rA,# ; MOV rB,rC",3,5,5,15,10,5,10,1,1,sdcard_spi.s:70
+3,"LDI rA,# ; SERCFG rA ; CLR pA",1,5,5,15,10,5,10,5,5,nrf24l01_m3.s:116
+3,"LDIH rA,# ; DJNZ rA,>1 ; RET",1,5,5,15,10,5,10,0,0,onewire_network.s:245
+3,"LDIH rA,# ; DJNZ rA,>1 ; SET pA",1,5,5,15,10,5,10,0,0,onewire_network.s:239
+3,"LDIH rA,# ; SETT rA ; CLR pA",5,5,5,15,10,5,10,2,2,adns5020.s:71
+3,"MOV rA,rB ; CALL > ; MOV rA,rB",3,5,5,15,10,5,10,3,3,arm_etmv3.s:109
+3,"MOV rA,rB ; CALL > ; MOV rC,rB",3,5,5,15,10,5,10,1,1,modbus.s:109
+3,"MOV rA,rB ; SHL rC ; WAITD #",1,5,5,15,10,5,10,0,0,sipi.s:232
+3,"MOV rA,rB ; SHR rA ; RCR rC",2,5,5,15,10,5,10,5,19,arm_tpiu.s:124
+3,"MOV rA,rB ; SWAP rA ; PUSH rA",5,5,5,15,10,5,10,4,11,mdio.s:125
+3,OUTB rA ; CLR pA ; CLR pB,1,5,5,15,10,5,10,0,0,seven_segment.s:118
+3,POP rA ; CALL > ; CALL >,5,5,5,15,10,5,10,5,17,atsha204a.s:109
+3,"POP rA ; CMPI rA,# ; BCC >",4,5,5,15,10,5,10,4,4,eeprom24xx.s:61
+3,POP rA ; DEC rB ; BEQ >,2,5,5,15,10,5,10,5,8,onewire_link.s:60
+3,"POP rA ; LDI rB,# ; LDI rC,#",5,5,5,15,10,5,10,2,2,jtag_ejtag.s:66
+3,POP rA ; POP rB ; CLR pA,5,5,5,15,10,5,10,1,1,cc1101.s:63
+3,POP rA ; POP rB ; SWAP rA,5,5,5,15,10,5,10,2,2,cfp.s:102
+3,"RDS rA ; ANDI rA,# ; BNE >",5,5,5,15,10,5,10,2,2,aud.s:78
+3,SERIC # ; SERIC # ; SERIC #,2,15,5,15,10,5,10,4,4,eth_10bt_tx.s:192
+3,"SET pA ; CLR pB ; LDI rA,#",4,5,5,15,10,5,10,2,2,aud.s:252
+3,SET pA ; CLR pB ; SET pB,1,5,5,15,10,5,10,5,5,aud.s:138
+3,SET pA ; NOP ; NOP,2,5,5,15,10,5,10,4,4,aud.s:95
+3,"SET pA ; OEN pA ; LDI rA,#",5,5,5,15,10,5,10,0,0,caliper.s:54
+3,SET pA ; OUTB rA ; WAITD #,1,5,5,15,10,5,10,0,0,seven_segment.s:128
+3,SET pA ; SET pB ; WAITD #,1,5,5,15,10,5,10,0,0,seven_segment.s:154
+3,SET pA ; WAITD # ; NOP,4,5,5,15,10,5,10,3,13,am230x.s:124
+3,"SETD # ; ANDI rA,# ; BEQ >",2,5,5,15,10,5,10,4,4,usb_hid_keyboard.s:321
+3,SETT rA ; WAITD # ; RET,4,5,5,15,10,5,10,1,1,i2c_master.s:191
+3,SHR rA ; SHR rB ; RCR rA,2,5,5,15,10,5,10,5,17,spdif.s:130
+3,"SWAP rA ; OR rB,rA ; DEC rC",3,5,5,15,10,5,10,5,15,onewire_link.s:64
+3,"SWAP rA ; OR rB,rA ; POP rA",4,5,5,15,10,5,10,1,1,dcf77.s:101
+3,SWAP rA ; PUSH rA ; SWAP rA,2,5,5,15,10,5,10,5,5,cfp.s:93
+3,WAITD # ; OUTB rA ; CLR pA,1,5,5,15,10,5,10,0,0,seven_segment.s:130
+3,"WAITD # ; OUTR pA,rA ; WAITD #",5,5,5,15,10,5,10,2,2,can.s:174
+3,"WRC pA ; MOV rA,rB ; SHL rC",1,5,5,15,10,5,10,0,0,sipi.s:231
+3,WRC pA ; WT1 pB ; WT0 pB,5,5,5,15,10,5,10,5,40,ds1307.s:84
+3,"WT0 pA ; BP0 pB,> ; BP0 pA,>1",1,5,5,15,10,5,10,5,27,eeprom93xx.s:106
+3,"WT0 pA ; DJNZ rA,> ; SET pB",5,5,5,15,10,5,10,0,0,ds1307.s:86
+3,"WT1 pA ; WT0 pA ; DJNZ rA,>",5,5,5,15,10,5,10,5,40,ds1307.s:85
+3,"XOR rA,rB ; MOV rB,rA ; SHR rB",2,5,5,15,10,5,10,2,2,dcf77.s:195
+4,"CMPI rA,# ; BEQ > ; LDI rB,# ; CALL >",3,5,5,20,15,3,9,4,18,arm_tpiu.s:158
+4,"DJNZ rA,> ; LDI rB,# ; CALL > ; CALL >",5,5,5,20,15,3,9,0,0,amulet_ascii.s:92
+4,"LDI rA,# ; CALL > ; LDI rB,# ; CALL >",3,6,5,20,15,3,9,0,0,atsha204a.s:88
+4,"LDIH rA,# ; SETT rA ; WAITD # ; SET pA",5,5,5,20,15,3,9,0,0,avr_pdi.s:57
+2,SHR rA ; WAITD #,12,13,13,26,13,9,9,8,54,amulet_ascii.s:118
+4,"CALL > ; CLR pA ; LDI rA,# ; CALL >",2,4,4,16,12,3,9,0,0,nrf905.s:79
+4,CLR pA ; WAITD # ; NOP ; SET pA,2,4,4,16,12,3,9,2,2,am230x.s:128
+4,"CMPI rA,# ; BCC > ; CMPI rA,# ; BCS >",3,4,4,16,12,3,9,1,1,ade77xx.s:91
+4,"LDI rA,# ; CMPI rB,# ; BNE >4 ; LDI rA,#",4,4,4,16,12,3,9,4,4,ds243x.s:120
+4,"LDI rA,# ; LDI rB,# ; LDIH rB,# ; SETT rB",4,4,4,16,12,3,9,0,0,ltc242x.s:70
+4,"MOV rA,rB ; ANDI rA,# ; CALL > ; CALL >",4,4,4,16,12,3,9,2,2,flexray.s:80
+4,WT0 pA ; SET pB ; CALL > ; CLR pB,3,4,4,16,12,3,9,4,4,ds1307.s:68
+4,WT1 pA ; WT0 pA ; SET pB ; CALL >,3,4,4,16,12,3,9,4,4,ds1307.s:67
+2,POP rA ; SWAP rB,10,11,11,22,11,9,9,6,6,adns5020.s:68
+2,BNE > ; WAITD #,9,10,10,20,10,9,9,1,1,modbus.s:91
+2,CALL > ; RCR rA,6,10,10,20,10,9,9,8,59,avr_pdi.s:135
+2,CLR pA ; CALL >,7,10,10,20,10,9,9,7,7,can.s:355
+2,"ANDI rA,# ; SHL rA",8,9,9,18,9,9,9,1,1,arm_itm.s:63
+2,BNE > ; BRA >,6,9,9,18,9,9,9,1,1,ds2408.s:144
+2,BNE > ; JMP >,9,9,9,18,9,9,9,0,0,can.s:138
+2,"CALL > ; XOR rA,rB",4,9,9,18,9,9,9,9,9,cec.s:93
+2,OUTB rA ; JMP >,2,9,9,18,9,9,9,0,0,ltc242x.s:109
+2,"SERCFG rA ; LDI rB,#",9,9,9,18,9,9,9,1,1,eth_10bt_echo.s:78
+2,SERIC # ; SERIC #,2,17,9,18,9,9,9,7,7,eth_10bt_tx.s:192
+2,SET pA ; RDC pB,9,9,9,18,9,9,9,7,35,adns5020.s:111
+2,WTF pA ; RDC pB,2,9,9,18,9,9,9,1,8,ade77xx.s:146
+2,"XOR rA,rB ; LDI rC,#",9,9,9,18,9,9,9,0,0,arm_etmv3.s:156
+4,"ANDI rA,# ; CALL > ; LDI rA,# ; CALL >",3,3,3,12,9,3,9,0,0,rfm12.s:96
+4,"ANDI rA,# ; CMPI rA,# ; BEQ > ; CMPI rA,#",3,3,3,12,9,3,9,3,3,ds2408.s:116
+4,"ANDI rA,# ; SHL rA ; SHL rA ; SHL rA",3,3,3,12,9,3,9,0,0,arm_itm.s:63
+4,"BCC > ; XORI rA,# ; SWAP rA ; XORI rA,#",2,3,3,12,9,3,9,3,17,modbus.s:79
+4,BCC >2 ; WAITD # ; SHR rA ; BCC >,1,6,3,12,9,3,9,3,3,stepper_motor.s:112
+4,"BCC >2 ; XOR rA,rB ; DJNZ rC,> ; RET",3,3,3,12,9,3,9,0,0,atsha204a.s:256
+4,BCS > ; BEQ > ; SERRXT rA ; BCS >,1,5,3,12,9,3,9,2,2,usb_request.s:124
+4,"BCS > ; CMPI rA,# ; BCS > ; CMPI rA,#",2,3,3,12,9,3,9,0,0,ade77xx.s:94
+4,"BCS > ; POP rA ; OR rB,rA ; CMPI rC,#",1,3,3,12,9,3,9,0,0,wiegand.s:77
+4,"BCS > ; POP rA ; SWAP rA ; CMPI rB,#",1,3,3,12,9,3,9,0,0,wiegand.s:81
+4,BCS >4 ; SETC ; CALL > ; BRA >,1,3,3,12,9,3,9,3,3,avr_pdi.s:72
+4,"BEQ > ; MOV rA,rB ; SERTXC rA ; DEC rC",1,3,3,12,9,3,9,3,3,usb_packet.s:153
+4,BEQ > ; SERRXT rA ; BCS > ; BNE >,1,3,3,12,9,3,9,2,2,usb_request.s:128
+4,BEQ > ; SWAP rA ; SERTXC rA ; DEC rB,1,3,3,12,9,3,9,3,3,usb_packet.s:149
+4,"BNE > ; LDI rA,# ; LDI rB,# ; LDIH rB,#",2,3,3,12,9,3,9,0,0,arm_etmv3.s:160
+4,BNE > ; PUSH rA ; SWAP rA ; PUSH rA,3,3,3,12,9,3,9,0,0,modbus.s:163
+4,"BNE >4 ; LDI rA,# ; LDI rB,# ; LDI rC,#",1,3,3,12,9,3,9,3,3,ds243x.s:128
+4,"CALL > ; CALL > ; DJNZ rA,> ; MOV rB,rC",3,3,3,12,9,3,9,0,0,atsha204a.s:110
+4,"CALL > ; CALL > ; LDI rA,# ; LDIH rA,#",2,3,3,12,9,3,9,0,0,atsha204a.s:80
+4,"CALL > ; CALL > ; MOV rA,rB ; ANDI rA,#",2,3,3,12,9,3,9,2,2,nrf24l01.s:127
+4,"CALL > ; CALL > ; SET pA ; MOV rA,rB",1,3,3,12,9,3,9,0,0,pjon.s:114
+4,"CALL > ; CMP rA,rB ; BNE > ; LDI rC,#",1,3,3,12,9,3,9,0,0,ds2408.s:127
+4,"CALL > ; CMPI rA,# ; BEQ > ; LDI rB,#",2,3,3,12,9,3,9,2,16,arm_tpiu.s:157
+4,"CALL > ; DJNZ rA,> ; CLC ; CALL >",3,3,3,12,9,3,9,0,0,cjtag.s:79
+4,"CALL > ; DJNZ rA,> ; SHR rB ; CALL >",3,3,3,12,9,3,9,0,0,avr_pdi.s:101
+4,"CALL > ; MOV rA,rB ; ANDI rA,# ; CMPI rA,#",3,3,3,12,9,3,9,3,3,ds1307.s:57
+4,"CALL > ; MOV rA,rB ; CALL > ; MOV rC,rD",2,3,3,12,9,3,9,0,0,sipi.s:133
+4,"CALL > ; PUSH rA ; DJNZ rB,> ; CALL >",3,3,3,12,9,3,9,0,0,eeprom24xx.s:122
+4,"CALL > ; SET pA ; MOV rA,rB ; SWAP rA",1,3,3,12,9,3,9,0,0,pjon.s:119
+4,"CALL > ; SHR rA ; WRC pA ; DJNZ rB,>0",1,3,3,12,9,3,9,3,38,sle44xx.s:105
+4,CLR pA ; CLR pB ; OEN pA ; OEN pB,3,3,3,12,9,3,9,0,0,eth_10bt_echo.s:68
+4,"CLR pA ; LDI rA,# ; CALL > ; CALL >",2,3,3,12,9,3,9,2,2,nrf24l01.s:125
+4,"CLR pA ; LDI rA,# ; LDI rB,# ; LDIH rB,#",3,3,3,12,9,3,9,1,1,melody.s:91
+4,"CLR pA ; OEN pB ; OEN pA ; LDI rA,#",3,3,3,12,9,3,9,0,0,eth_10bt_echo.s:69
+4,CLR pA ; SET pA ; NOP ; BRA >,1,3,3,12,9,3,9,3,3,aud.s:104
+4,CLR pA ; SET pA ; NOP ; NOP,1,3,3,12,9,3,9,3,3,aud.s:151
+4,"CLR pA ; WAITD # ; CLR pB ; LDI rA,#",2,3,3,12,9,3,9,0,0,eeprom24xx.s:111
+4,CLR pA ; WAITD # ; CLR pB ; RET,3,3,3,12,9,3,9,0,0,atsha204a.s:180
+4,CLR pA ; WAITD # ; SET pA ; BRA >,2,3,3,12,9,3,9,3,3,rc_encode.s:71
+4,"CMP rA,rB ; BNE > ; LDI rC,# ; LDIH rC,#",1,3,3,12,9,3,9,0,0,ds2408.s:128
+4,"CMPI rA,# ; BCC > ; CMPI rA,# ; BCC >",3,3,3,12,9,3,9,1,1,ade77xx.s:89
+4,"CMPI rA,# ; BCS > ; POP rB ; OR rC,rB",1,3,3,12,9,3,9,0,0,wiegand.s:76
+4,"CMPI rA,# ; BCS > ; POP rB ; SWAP rB",1,3,3,12,9,3,9,0,0,wiegand.s:80
+4,"CMPI rA,# ; BEQ > ; LDI rB,# ; LDI rC,#",3,3,3,12,9,3,9,3,3,amulet_ascii.s:67
+4,"CMPI rA,# ; BEQ >4 ; CMPI rA,# ; BNE >",3,3,3,12,9,3,9,3,3,onewire_network.s:109
+4,"CMPI rA,# ; BNE > ; LDI rB,# ; CMPI rC,#",3,3,3,12,9,3,9,3,3,avr_isp.s:91
+4,"CMPI rA,# ; BNE > ; LDI rB,# ; LDIH rB,#",3,3,3,12,9,3,9,0,0,ds2408.s:121
+4,"CMPI rA,# ; BNE > ; PUSH rB ; SWAP rB",3,3,3,12,9,3,9,0,0,modbus.s:162
+4,"CMPI rA,# ; BNE >3 ; LDI rB,# ; CALL >",3,3,3,12,9,3,9,3,10,eeprom24xx.s:118
+4,"DEC rA ; BEQ > ; MOV rB,rC ; SERTXC rB",1,3,3,12,9,3,9,3,3,usb_packet.s:152
+4,DEC rA ; BEQ > ; POP rB ; DEC rA,1,3,3,12,9,3,9,3,3,usb_packet.s:92
+4,DEC rA ; BEQ > ; SWAP rB ; SERTXC rB,1,3,3,12,9,3,9,3,3,usb_packet.s:148
+4,"LDI rA,# ; CALL > ; CALL > ; JMP >",2,3,3,12,9,3,9,0,0,jtag_ejtag.s:119
+4,"LDI rA,# ; CALL > ; CALL > ; LDI rB,#",3,3,3,12,9,3,9,0,0,atsha204a.s:79
+4,"LDI rA,# ; CALL > ; CMPI rB,# ; BEQ >",3,3,3,12,9,3,9,2,2,jtag_master.s:103
+4,"LDI rA,# ; CALL > ; LDI rB,# ; LDI rA,#",2,3,3,12,9,3,9,0,0,ir_rc6.s:94
+4,"LDI rA,# ; CALL > ; PUSH rB ; DJNZ rC,>0",3,3,3,12,9,3,9,3,3,nrf24l01.s:102
+4,"LDI rA,# ; CALL > ; RCR rB ; DJNZ rA,>1",1,3,3,12,9,3,9,1,1,sle44xx_reader.s:103
+4,"LDI rA,# ; CMPI rB,# ; BEQ > ; POP rA",3,3,3,12,9,3,9,3,13,onewire_link.s:57
+4,"LDI rA,# ; LDI rB,# ; CALL > ; DJNZ rA,>1",3,3,3,12,9,3,9,0,0,arm_etmv3.s:80
+4,"LDI rA,# ; LDI rB,# ; LDIH rB,# ; TST rC,rB",1,3,3,12,9,3,9,0,0,arm_etmv3.s:157
+4,"LDI rA,# ; LDI rB,# ; WAITD # ; SETT rC",2,3,3,12,9,3,9,1,1,seven_segment.s:210
+4,"LDI rA,# ; LDIH rA,# ; MOV rB,rC ; CALL >",1,3,3,12,9,3,9,0,0,sipi.s:98
+4,"LDI rA,# ; OUTB rB ; CLR pA ; SET pA",1,3,3,12,9,3,9,3,3,aud.s:254
+4,"LDI rA,# ; SERCFG rA ; CLR pA ; SERI #",1,3,3,12,9,3,9,3,3,nrf24l01_m3.s:148
+4,"LDI rA,# ; SET pA ; CLR pB ; SET pB",1,3,3,12,9,3,9,3,3,aud.s:149
+4,"LDI rA,# ; SETC ; CALL > ; DJNZ rA,>1",3,3,3,12,9,3,9,1,1,avr_pdi.s:63
+4,"LDI rA,# ; SETT rA ; LDI rA,# ; SERCFG rA",3,3,3,12,9,3,9,0,0,usb_hid_keyboard.s:85
+4,"LDIH rA,# ; LDI rB,# ; LDIH rB,# ; MOV rC,rD",1,3,3,12,9,3,9,0,0,sipi.s:97
+4,"LDIH rA,# ; SETT rA ; LDI rA,# ; LDI rB,#",2,3,3,12,9,3,9,0,0,ir_rc6.s:91
+4,"LDIH rA,# ; TST rB,rA ; BNE > ; LDI rC,#",1,3,3,12,9,3,9,0,0,arm_etmv3.s:158
+4,"MOV rA,rB ; ANDI rA,# ; BNE > ; JMP >",3,3,3,12,9,3,9,0,0,ir_sirc.s:135
+4,"MOV rA,rB ; ANDI rA,# ; BNE > ; MOV rA,rB",3,3,3,12,9,3,9,3,3,ir_sirc.s:126
+4,"MOV rA,rB ; ANDI rA,# ; CMPI rA,# ; BCC >",3,3,3,12,9,3,9,0,0,ade77xx.s:85
+4,"MOV rA,rB ; ANDI rA,# ; CMPI rA,# ; BEQ >",2,3,3,12,9,3,9,2,2,st25r39xx_spi.s:77
+4,"MOV rA,rB ; ANDI rA,# ; SHL rA ; SHL rA",2,3,3,12,9,3,9,1,1,ir_rc5.s:61
+4,"MOV rA,rB ; ANDI rB,# ; XOR rA,rB ; OR rC,rA",1,3,3,12,9,3,9,0,0,ook.s:95
+4,"MOV rA,rB ; CALL > ; CMP rA,rC ; BNE >",1,3,3,12,9,3,9,3,3,usb_power_delivery.s:173
+4,"MOV rA,rB ; CALL > ; WAITD # ; CLR pA",3,3,3,12,9,3,9,0,0,flexray.s:94
+4,"MOV rA,rB ; LDI rC,# ; CALL > ; MOV rA,rD",2,4,3,12,9,3,9,3,3,ds2408.s:149
+4,"MOV rA,rB ; MOV rC,rD ; SWAP rC ; ANDI rC,#",3,3,3,12,9,3,9,1,1,ir_sirc.s:109
+4,"MOV rA,rB ; SHR rA ; RCR rC ; RCR rD",1,3,3,12,9,3,9,3,3,ook_oregon.s:98
+4,"MOV rA,rB ; SWAP rA ; ANDI rA,# ; MOV rC,rA",3,3,3,12,9,3,9,0,0,microwire.s:159
+4,"MOV rA,rB ; SWAP rA ; CALL > ; MOV rA,rC",2,3,3,12,9,3,9,2,2,arm_etmv3.s:106
+4,"OD pA ; LDI rA,# ; LDIH rA,# ; LDI rB,#",3,3,3,12,9,3,9,0,0,dali.s:54
+4,"OEN pA ; LDI rA,# ; LDIH rA,# ; SETT rA",3,3,3,12,9,3,9,0,0,nrf24l01_m3.s:93
+4,"OR rA,rB ; CMPI rC,# ; BCS > ; POP rD",1,3,3,12,9,3,9,0,0,wiegand.s:79
+4,"OR rA,rB ; DEC rC ; BEQ > ; POP rD",1,3,3,12,9,3,9,3,3,usb_packet.s:91
+4,"OR rA,rB ; SHL rA ; SHL rA ; SHL rA",3,3,3,12,9,3,9,1,1,ad5626.s:77
+4,OUTB rA ; CLR pA ; CLR pB ; JMP >,1,3,3,12,9,3,9,0,0,seven_segment.s:118
+4,OUTB rA ; SET pA ; SET pB ; OUTB rB,1,3,3,12,9,3,9,0,0,seven_segment.s:126
+4,OUTB rA ; SET pA ; SET pB ; WAITD #,1,3,3,12,9,3,9,0,0,seven_segment.s:153
+4,"OUTR pA,rA ; WAITD # ; SET pB ; WAITD #",3,3,3,12,9,3,9,0,0,cjtag.s:188
+4,"POP rA ; CALL > ; LDI rB,# ; CALL >",2,3,3,12,9,3,9,0,0,eeprom24xx.s:100
+4,"POP rA ; CMPI rA,# ; BCC > ; POP rB",2,3,3,12,9,3,9,2,2,eeprom24xx.s:61
+4,"POP rA ; CMPI rA,# ; BEQ >0 ; CLR pA",3,3,3,12,9,3,9,0,0,nrf905.s:67
+4,"POP rA ; LDI rB,# ; LDIH rB,# ; SETT rB",3,3,3,12,9,3,9,2,2,mcp230xx.s:59
+4,"POP rA ; MOV rB,rA ; CALL > ; SWAP rA",1,3,3,12,9,3,9,0,0,ds2408.s:70
+4,"POP rA ; OR rB,rA ; CMPI rC,# ; BCS >",1,3,3,12,9,3,9,0,0,wiegand.s:78
+4,"POP rA ; POP rB ; POP rC ; LDI rD,#",3,3,3,12,9,3,9,1,1,ir_sirc.s:80
+4,POPNB rA ; BCS > ; SETC ; CALL >,1,3,3,12,9,3,9,3,3,avr_pdi.s:71
+4,PUSH rA ; PUSH rB ; SWAP rB ; PUSH rB,3,3,3,12,9,3,9,1,1,jtag_stm32.s:137
+4,PUSH rA ; SWAP rA ; PUSH rA ; PUSH rB,3,4,3,12,9,3,9,1,1,jtag_stm32.s:135
+4,PUSH rA ; SWAP rA ; PUSH rB ; SWAP rB,1,3,3,12,9,3,9,3,3,onewire_network.s:200
+4,"RCR rA ; RCR rB ; DJNZ rC,> ; RET",3,3,3,12,9,3,9,0,0,cjtag.s:205
+4,RCR rA ; RCR rB ; RCR rC ; WAITD #,2,3,3,12,9,3,9,3,17,dcf77.s:75
+4,"SERTXC rA ; DEC rB ; BEQ > ; MOV rA,rC",1,3,3,12,9,3,9,3,3,usb_packet.s:151
+4,SERWT ; SETD # ; SERRXT rA ; BCS >,3,3,3,12,9,3,9,3,3,usb_ls_device.s:179
+4,"SET pA ; LDI rA,# ; LDIH rA,# ; LDI rB,#",3,3,3,12,9,3,9,0,0,flexray.s:59
+4,SET pA ; OEN pA ; CLR pB ; CLR pC,3,3,3,12,9,3,9,0,0,rfm12.s:55
+4,SET pA ; RDC pB ; RCL rA ; WAITD #,3,3,3,12,9,3,9,3,17,mrf24j40.s:113
+4,SET pA ; SETT rA ; WAITD # ; CLR pA,2,3,3,12,9,3,9,3,59,nrf24l01.s:120
+4,SET pA ; SHL rA ; RCL rB ; WAITD #,3,3,3,12,9,3,9,3,56,adf435x.s:80
+4,SET pA ; SHL rA ; WAITD # ; CLR pA,2,3,3,12,9,3,9,3,18,max72xx.s:65
+4,SET pA ; SHL rA ; WAITD # ; WRC pA,3,3,3,12,9,3,9,3,10,melody.s:184
+4,"SETD # ; WAITD # ; CLR pA ; LDI rA,#",3,3,3,12,9,3,9,1,1,dmx512.s:98
+4,"SETT rA ; LDI rA,# ; LDI rB,# ; CALL >",2,3,3,12,9,3,9,0,0,ir_rc6.s:92
+4,SETT rA ; SET pA ; SET pB ; OUTB rB,1,3,3,12,9,3,9,0,0,seven_segment.s:111
+4,SETT rA ; WAITD # ; SET pA ; SETT rA,3,3,3,12,9,3,9,1,1,cc1101.s:90
+4,"SHL rA ; LDI rB,# ; LDIH rB,# ; SETT rB",3,3,3,12,9,3,9,0,0,cjtag.s:121
+4,SHL rA ; RCL rB ; SHL rA ; RCL rB,1,5,3,12,9,3,9,0,0,microwire.s:189
+4,SHL rA ; RCL rB ; WAITD # ; CLR pA,3,3,3,12,9,3,9,3,56,adf435x.s:81
+4,"SHL rA ; SHL rA ; LDI rB,# ; LDIH rB,#",3,3,3,12,9,3,9,0,0,cjtag.s:120
+4,"SHL rA ; SHL rA ; SHL rA ; OR rB,rA",3,3,3,12,9,3,9,1,1,dcf77.s:142
+4,"SHL rA ; SHL rA ; SHL rA ; ORI rA,#",3,3,3,12,9,3,9,0,0,arm_etmv3.s:95
+4,SHR rA ; BCC >3 ; WAITD # ; SHR rA,1,6,3,12,9,3,9,3,3,stepper_motor.s:111
+4,"SHR rA ; CALL > ; CMPI rA,# ; BNE >0",2,3,3,12,9,3,9,3,3,onewire_network.s:159
+4,"SHR rA ; SHR rA ; SHR rA ; XOR rB,rA",3,3,3,12,9,3,9,1,1,dcf77.s:198
+4,"SWAP rA ; ANDI rA,# ; CALL > ; CALL >",2,3,3,12,9,3,9,0,0,atsha204a.s:117
+4,"SWAP rA ; ANDI rA,# ; CMPI rA,# ; BEQ >",3,3,3,12,9,3,9,3,3,arm_tpiu.s:181
+4,"SWAP rA ; ANDI rA,# ; CMPI rA,# ; BNE >",3,3,3,12,9,3,9,3,3,arm_tpiu.s:68
+4,"SWAP rA ; MOV rB,rA ; ANDI rA,# ; XOR rB,rA",1,3,3,12,9,3,9,0,0,ook.s:94
+4,"SWAP rA ; OR rB,rA ; DEC rC ; BEQ >",1,3,3,12,9,3,9,3,3,usb_packet.s:90
+4,SWAP rA ; PUSH rA ; PUSH rB ; SWAP rB,3,3,3,12,9,3,9,1,1,jtag_stm32.s:136
+4,SWAP rA ; PUSH rA ; SWAP rA ; PUSH rB,1,3,3,12,9,3,9,3,3,onewire_network.s:199
+4,SWAP rA ; PUSH rB ; SWAP rB ; PUSH rB,1,3,3,12,9,3,9,3,3,onewire_network.s:201
+4,SWAP rA ; SERTXC rA ; DEC rB ; BEQ >,1,3,3,12,9,3,9,3,3,usb_packet.s:150
+4,"WAITD # ; CLC ; CALL > ; LDI rA,#",3,3,3,12,9,3,9,0,0,cjtag.s:63
+4,WAITD # ; CLR pA ; BEQ > ; WRC pB,1,3,3,12,9,3,9,3,3,microwire.s:219
+4,"WAITD # ; CLR pA ; MOV rA,rB ; ANDI rA,#",2,3,3,12,9,3,9,3,3,mcp230xx.s:64
+4,WAITD # ; CLR pA ; SHL rA ; RCL rB,2,3,3,12,9,3,9,2,2,flexray.s:121
+4,WAITD # ; CLR pA ; WAITD # ; PUSH rA,3,3,3,12,9,3,9,0,0,lfast.s:140
+4,"WAITD # ; OUTR pA,rA ; WAITD # ; SET pB",3,3,3,12,9,3,9,0,0,cjtag.s:187
+4,"WAITD # ; RDC pA ; RCR rA ; DJNZ rB,>0",3,3,3,12,9,3,9,3,24,amulet_ascii.s:134
+4,"WAITD # ; SET pA ; DJNZ rA,> ; WAITD #",3,3,3,12,9,3,9,0,0,ad5626.s:90
+4,WAITD # ; SET pA ; NOP ; RDC pB,3,3,3,12,9,3,9,2,16,enc28j60.s:198
+4,WAITD # ; SET pA ; RDC pB ; RCR rA,3,3,3,12,9,3,9,3,10,jtag_master.s:161
+4,WAITD # ; SET pA ; SHL rA ; RCL rB,3,3,3,12,9,3,9,3,56,adf435x.s:79
+4,WAITD # ; SET pA ; WRC pB ; WAITD #,1,3,3,12,9,3,9,0,0,microwire.s:210
+4,WAITD # ; SETT rA ; SET pA ; OUTB rB,1,3,3,12,9,3,9,0,0,seven_segment.s:138
+4,WAITD # ; SHL rA ; WRC pA ; WAITD #,3,3,3,12,9,3,9,3,32,atsha204a.s:201
+4,WAITD # ; WAITD # ; WAITD # ; WAITD #,2,5,3,12,9,3,9,0,0,am230x.s:111
+4,"WAITD # ; WRC pA ; MOV rA,rB ; SHL rA",1,3,3,12,9,3,9,1,1,lfast.s:72
+4,"WAITD # ; WRC pA ; SHR rA ; DJNZ rB,>0",3,3,3,12,9,3,9,3,26,arm_etmv3.s:260
+4,"WRC pA ; DJNZ rA,> ; WAITD # ; SET pB",3,3,3,12,9,3,9,0,0,ltc242x.s:104
+4,"WRC pA ; RCR rA ; WAITD # ; DJNZ rB,>0",3,3,3,12,9,3,9,3,28,melody.s:124
+4,"WRC pA ; WAITD # ; CLR pA ; DJNZ rA,>",3,3,3,12,9,3,9,3,10,melody.s:187
+4,"XOR rA,rB ; MOV rB,rA ; SHR rB ; SHR rB",2,3,3,12,9,3,9,1,1,dcf77.s:195
+3,WAITD # ; WAITD # ; SET pA,8,10,10,30,20,4,8,5,5,ds243x.s:203
+3,"BEQ > ; LDI rA,# ; CALL >",7,9,9,27,18,4,8,5,19,arm_tpiu.s:159
+2,BCC > ; CALL >,9,12,12,24,12,8,8,3,3,em4305.s:78
+3,"SETT rA ; WAITD # ; LDI rB,#",5,6,6,18,12,4,8,2,2,arm_tpiu.s:60
+5,"BCC > ; CMPI rA,# ; BCC > ; CMPI rA,# ; BCS >",3,3,3,15,12,2,8,1,1,ade77xx.s:90
+5,"CALL > ; DJNZ rA,> ; LDI rB,# ; CALL > ; CALL >",3,3,3,15,12,2,8,0,0,amulet_ascii.s:91
+5,"CMPI rA,# ; BCC > ; CMPI rA,# ; BCC > ; CMPI rA,#",3,3,3,15,12,2,8,1,1,ade77xx.s:89
+5,"LDI rA,# ; LDIH rA,# ; SETT rA ; WAITD # ; LDI rB,#",3,3,3,15,12,2,8,0,0,arm_tpiu.s:59
+5,"LDIH rA,# ; SHL rA ; LDI rB,# ; RCR rA ; WAITD #",2,3,3,15,12,2,8,3,5,melody.s:131
+5,"MOV rA,rB ; CALL > ; MOV rC,rD ; LDI rA,# ; CALL >",2,3,3,15,12,2,8,0,0,sipi.s:134
+5,NOP ; CLR pA ; WAITD # ; NOP ; SET pA,2,3,3,15,12,2,8,2,2,am230x.s:126
+5,RCR rA ; RCR rB ; RCR rC ; DEC rD ; BNE >,2,3,3,15,12,2,8,3,10,modbus.s:87
+5,"SERRX rA ; BNE > ; SETD # ; ANDI rA,# ; BEQ >",1,3,3,15,12,2,8,0,0,usb_hid_keyboard.s:319
+5,SET pA ; WAITD # ; CLR pA ; WAITD # ; CLR pB,3,3,3,15,12,2,8,1,1,maple_bus.s:170
+5,SET pA ; WAITD # ; SET pB ; WAITD # ; RDC pA,3,3,3,15,12,2,8,2,16,atsha204a.s:222
+5,SETD # ; WAITD # ; SET pA ; WAITD # ; CLR pA,3,3,3,15,12,2,8,2,2,dcf77.s:131
+5,WAITD # ; NOP ; CLR pA ; WAITD # ; NOP,2,3,3,15,12,2,8,2,2,am230x.s:125
+5,"WT0 pA ; WT1 pA ; RDC pB ; RCL rA ; DJNZ rB,>0",2,3,3,15,12,2,8,3,24,adxl345.s:76
+2,"ADDI rA,# ; ADDI rA,#",3,17,10,20,10,8,8,0,0,amulet_ascii.s:109
+3,"BNE > ; SETD # ; ANDI rA,#",2,5,5,15,10,4,8,2,2,usb_hid_keyboard.s:320
+3,CALL > ; DEC rA ; BEQ >,4,5,5,15,10,4,8,4,11,arm_etmv3.s:211
+3,"CMPI rA,# ; BEQ > ; CALL >",5,5,5,15,10,4,8,5,12,arm_tpiu.s:105
+3,"CMPI rA,# ; BEQ > ; MOV rB,rC",5,5,5,15,10,4,8,2,9,adns5020.s:84
+3,DEC rA ; BNE > ; WAITD #,5,5,5,15,10,4,8,0,0,modbus.s:90
+3,"DJNZ rA,> ; CMPI rB,# ; BNE >",5,5,5,15,10,4,8,0,0,amulet_ascii.s:84
+3,"DJNZ rA,> ; MOV rB,rC ; SWAP rB",3,5,5,15,10,4,8,0,0,microwire.s:97
+3,"DJNZ rA,> ; SWAP rB ; PUSH rB",3,5,5,15,10,4,8,1,1,jtag_ejtag.s:103
+3,"DJNZ rA,> ; WAITD # ; CLR pA",5,5,5,15,10,4,8,1,17,dsi.s:62
+3,"LDI rA,# ; PUSHNB rA ; BRA >",4,5,5,15,10,4,8,5,5,can.s:360
+3,NOP ; CLR pA ; WAITD #,3,5,5,15,10,4,8,3,3,am230x.s:116
+3,"OUTR pA,rA ; WAITD # ; SET pB",5,5,5,15,10,4,8,1,8,cjtag.s:188
+3,"POP rA ; LDI rB,# ; LDIH rB,#",5,5,5,15,10,4,8,2,2,mcp230xx.s:59
+3,"POP rA ; MOV rB,rA ; SWAP rB",4,5,5,15,10,4,8,2,2,nes_gamepad.s:77
+3,WAITD # ; CLR pA ; SHR rA,5,5,5,15,10,4,8,4,4,midi.s:79
+3,WT0 pA ; WT1 pA ; RDC pB,4,5,5,15,10,4,8,5,40,adxl345.s:76
+2,BCS > ; WAITD #,8,9,9,18,9,8,8,6,6,am230x.s:142
+2,BNE > ; CLR pA,8,9,9,18,9,8,8,1,1,ds1307.s:61
+2,"DJNZ rA,> ; PUSH rB",7,9,9,18,9,8,8,0,0,ade77xx.s:149
+2,"OUTR pA,rA ; WAITD #",9,9,9,18,9,8,8,4,11,can.s:175
+2,POP rA ; SETT rB,9,9,9,18,9,8,8,6,6,caliper.s:62
+2,"SET pA ; DJNZ rA,>",8,9,9,18,9,8,8,9,81,ad5626.s:91
+2,"BP1 pA,> ; BP0 pB,>0",4,8,8,16,8,8,8,8,8,ade77xx.s:77
+2,"CALL > ; ANDI rA,#",7,8,8,16,8,8,8,5,5,atsha204a.s:168
+2,"CALL > ; DJNZ rA,>0",7,8,8,16,8,8,8,8,48,edid.s:181
+2,CLR pA ; JMP >,2,8,8,16,8,8,8,0,0,adf435x.s:90
+2,CLR pA ; OEN pA,5,8,8,16,8,8,8,1,1,cjtag.s:58
+2,CLR pA ; SERI #,2,8,8,16,8,8,8,5,5,nrf24l01_m3.s:150
+2,"CMP rA,rB ; BEQ >",7,8,8,16,8,8,8,6,6,arm_tpiu.s:201
+2,"DJNZ rA,> ; DEC rB",7,8,8,16,8,8,8,0,0,dcf77.s:71
+2,SET pA ; SETD #,7,8,8,16,8,8,8,6,21,dali.s:79
+2,SETT rA ; OUTB rB,1,8,8,16,8,8,8,0,0,seven_segment.s:125
+2,"SHR rA ; DJNZ rB,>",7,8,8,16,8,8,8,7,37,arm_etmv3.s:262
+2,"SWAP rA ; XORI rA,#",3,8,8,16,8,8,8,8,29,can.s:155
+2,WT0 pA ; SET pB,6,8,8,16,8,8,8,5,5,ds1307.s:68
+2,WT1 pA ; RDC pB,5,8,8,16,8,8,8,7,49,adxl345.s:77
+2,"XOR rA,rB ; ANDI rA,#",8,8,8,16,8,8,8,2,2,atsha204a.s:146
+3,"AND rA,rB ; LDI rC,# ; BRA >",2,4,4,12,8,4,8,4,4,melody.s:194
+3,"ANDI rA,# ; BEQ > ; CMPI rA,#",2,4,4,12,8,4,8,3,17,arm_tpiu.s:86
+3,"ANDI rA,# ; BNE > ; MOV rA,rB",3,4,4,12,8,4,8,4,4,ir_sirc.s:127
+3,"ANDI rA,# ; CALL > ; MOV rA,rB",4,4,4,12,8,4,8,1,1,atsha204a.s:114
+3,"BCC > ; CMPI rA,# ; BNE >",4,4,4,12,8,4,8,3,3,em4305.s:73
+3,BCC > ; POPNB rA ; BCC >,4,6,4,12,8,4,8,2,2,eeprom93xx.s:169
+3,BCS > ; BEQ > ; PUSHNB rA,1,4,4,12,8,4,8,4,8,usb_request.s:106
+3,BCS > ; POP rA ; SWAP rA,2,4,4,12,8,4,8,1,8,sdq.s:76
+3,BCS > ; SETC ; CALL >,2,4,4,12,8,4,8,4,4,avr_pdi.s:72
+3,BCS > ; SETT rA ; WAITD #,1,4,4,12,8,4,8,2,2,i2c_master.s:69
+3,"BEQ > ; MOV rA,rB ; ANDI rA,#",4,4,4,12,8,4,8,1,1,arm_etmv3.s:177
+3,BEQ > ; SERRX rA ; BEQ >,3,6,4,12,8,4,8,1,1,usb_hid_keyboard.s:313
+3,BEQ >3 ; POP rA ; BRA >,3,4,4,12,8,4,8,4,4,cec.s:97
+3,"BNE > ; CALL > ; CMP rA,rB",1,4,4,12,8,4,8,0,0,ds28ea00.s:109
+3,"BNE > ; LDI rA,# ; CMPI rB,#",4,4,4,12,8,4,8,4,4,avr_isp.s:92
+3,"CALL > ; CALL > ; ANDI rA,#",4,4,4,12,8,4,8,3,3,atsha204a.s:167
+3,CALL > ; CALL > ; JMP >,3,4,4,12,8,4,8,0,0,enc28j60.s:131
+3,"CALL > ; MOV rA,rB ; JMP >",1,4,4,12,8,4,8,4,32,arm_tpiu.s:101
+3,"CALL > ; SWAP rA ; ANDI rA,#",3,4,4,12,8,4,8,3,3,atsha204a.s:132
+3,"CALL > ; XOR rA,rB ; CALL >",1,6,4,12,8,4,8,4,4,ds28ea00.s:165
+3,CLR pA ; CLR pB ; JMP >,1,4,4,12,8,4,8,0,0,seven_segment.s:119
+3,CLR pA ; CLR pB ; SET pB,1,4,4,12,8,4,8,4,4,aud.s:112
+3,"CLR pA ; MOV rA,rB ; CALL >",4,4,4,12,8,4,8,2,2,ltc26x7.s:71
+3,"CLR pA ; OEN pA ; LDI rA,#",3,4,4,12,8,4,8,1,1,pjon.s:64
+3,CLR pA ; OUTB rA ; CLR pB,1,4,4,12,8,4,8,0,0,seven_segment.s:117
+3,CLR pA ; SET pA ; SWAP rA,1,4,4,12,8,4,8,4,4,aud.s:181
+3,"CLR pA ; SETT rA ; DJNZ rB,>",2,4,4,12,8,4,8,4,131,cc1101.s:79
+3,CLR pA ; SHL rA ; RCL rB,3,4,4,12,8,4,8,3,3,am230x.s:135
+3,CLR pA ; WAITD # ; WAITD #,4,4,4,12,8,4,8,2,2,am230x.s:117
+3,"CMPI rA,# ; BCC > ; CALL >",4,4,4,12,8,4,8,1,1,i2c_slave.s:166
+3,"CMPI rA,# ; BEQ > ; CLR pA",4,4,4,12,8,4,8,1,1,nrf905.s:68
+3,"CMPI rA,# ; BEQ > ; DEC rA",4,4,4,12,8,4,8,1,1,arm_tpiu.s:190
+3,"CMPI rA,# ; BEQ > ; JMP >",4,4,4,12,8,4,8,0,0,arm_etmv3.s:70
+3,"CMPI rA,# ; BNE > ; ANDI rB,#",4,4,4,12,8,4,8,2,2,sle44xx.s:176
+3,"CMPI rA,# ; BNE > ; POP rB",4,4,4,12,8,4,8,2,2,amulet_ascii.s:85
+3,"CMPI rA,# ; BNE > ; PUSH rB",4,4,4,12,8,4,8,0,0,adns5020.s:122
+3,"DEC rA ; BEQ > ; MOV rB,rC",2,4,4,12,8,4,8,4,4,arm_etmv3.s:215
+3,DEC rA ; BEQ > ; SWAP rB,1,4,4,12,8,4,8,4,4,usb_packet.s:148
+3,"DJNZ rA,> ; ANDI rB,# ; RET",4,4,4,12,8,4,8,0,0,atsha204a.s:231
+3,"DJNZ rA,> ; CALL > ; JMP >",3,4,4,12,8,4,8,0,0,eeprom24xx.s:124
+3,"DJNZ rA,> ; CMPI rB,# ; CALL >",2,4,4,12,8,4,8,0,0,cec.s:90
+3,"DJNZ rA,> ; DEC rB ; BEQ >",4,4,4,12,8,4,8,0,0,dcf77.s:71
+3,"DJNZ rA,> ; SET pA ; WT1 pB",4,4,4,12,8,4,8,0,0,ds1307.s:87
+3,"LDI rA,# ; CALL > ; CMP rB,rC",1,4,4,12,8,4,8,4,4,ds2408.s:126
+3,"LDI rA,# ; CALL > ; JMP >",4,4,4,12,8,4,8,1,8,arm_tpiu.s:170
+3,"LDI rA,# ; CMPI rB,# ; BCS >",4,4,4,12,8,4,8,2,2,graycode.s:54
+3,"LDI rA,# ; LDIH rA,# ; AND rA,rB",1,4,4,12,8,4,8,4,4,dcf77.s:138
+3,"LDI rA,# ; LDIH rA,# ; TST rB,rA",1,4,4,12,8,4,8,0,0,arm_etmv3.s:158
+3,"LDI rA,# ; PUSH rA ; HALT",2,4,4,12,8,4,8,1,1,melody.s:151
+3,"LDI rA,# ; SETT rA ; LDI rA,#",4,4,4,12,8,4,8,0,0,spiflash.s:166
+3,"LDI rA,# ; SUB rA,rB ; BEQ >",3,4,4,12,8,4,8,1,1,microwire.s:92
+3,"LDIH rA,# ; SETT rA ; SET pA",4,4,4,12,8,4,8,1,1,arm_itm.s:55
+3,"LDIH rA,# ; TST rB,rA ; BNE >",1,4,4,12,8,4,8,0,0,arm_etmv3.s:158
+3,"MOV rA,rB ; AND rA,rC ; LDI rD,#",2,4,4,12,8,4,8,4,4,melody.s:193
+3,"MOV rA,rB ; ANDI rA,# ; SHL rA",3,4,4,12,8,4,8,1,1,ir_rc5.s:61
+3,"MOV rA,rB ; CALL > ; CMPI rC,#",4,4,4,12,8,4,8,2,2,enc28j60.s:102
+3,"MOV rA,rB ; CALL > ; SWAP rB",2,4,4,12,8,4,8,0,0,ds2408.s:71
+3,"MOV rA,rB ; CALL > ; WAITD #",4,4,4,12,8,4,8,0,0,eeprom24xx.s:104
+3,"MOV rA,rB ; CMPI rC,# ; BEQ >",4,4,4,12,8,4,8,4,11,arm_tpiu.s:96
+3,"MOV rA,rB ; ORI rA,# ; CALL >",3,4,4,12,8,4,8,3,3,arm_etmv3.s:103
+3,"MOV rA,rB ; SERTXC rA ; DEC rC",1,4,4,12,8,4,8,4,4,usb_packet.s:146
+3,"MOV rA,rB ; SWAP rA ; OR rC,rA",4,4,4,12,8,4,8,0,0,microwire.s:99
+3,"MOV rA,rB ; SWAP rA ; SHL rA",3,4,4,12,8,4,8,3,3,em4305.s:113
+3,"POP rA ; LDI rB,# ; CMPI rC,#",3,4,4,12,8,4,8,3,3,ir_sirc.s:82
+3,"POP rA ; POP rB ; MOV rC,rA",4,4,4,12,8,4,8,1,1,am230x.s:82
+3,"POP rA ; SWAP rA ; CMPI rB,#",1,4,4,12,8,4,8,0,0,wiegand.s:74
+3,POPNB rA ; BCC > ; POPNB rB,4,6,4,12,8,4,8,2,2,eeprom93xx.s:168
+3,PUSH rA ; DEC rB ; BNE >,4,4,4,12,8,4,8,4,4,avr_pdi.s:141
+3,"PUSH rA ; DJNZ rB,> ; CALL >",4,4,4,12,8,4,8,0,0,eeprom24xx.s:123
+3,PUSH rA ; WAITD # ; JMP >,4,4,4,12,8,4,8,0,0,flexray.s:103
+3,"RCL rA ; DJNZ rB,> ; PUSH rA",2,4,4,12,8,4,8,0,0,ade77xx.s:148
+3,"RCR rA ; DJNZ rB,> ; RET",4,4,4,12,8,4,8,0,0,arm_etmv3.s:248
+3,"RCR rA ; RCR rB ; DJNZ rC,>",4,4,4,12,8,4,8,4,81,cjtag.s:205
+3,RDC pA ; RCR rA ; WAITD #,4,4,4,12,8,4,8,4,32,pan1321.s:127
+3,"RDS rA ; ANDI rA,# ; BNE >0",3,4,4,12,8,4,8,4,4,capture_demo.s:34
+3,"SERCFG rA ; LDI rB,# ; LDI rC,#",4,4,4,12,8,4,8,0,0,sdcard_spi_m3.s:99
+3,SERRX rA ; BEQ > ; SERRX rB,3,5,4,12,8,4,8,1,1,usb_hid_keyboard.s:312
+3,SET pA ; CLR pB ; CLR pC,3,4,4,12,8,4,8,2,2,nrf24l01_m3.s:88
+3,"SET pA ; LDI rA,# ; LDI rB,#",3,4,4,12,8,4,8,4,4,aud.s:147
+3,SET pA ; OUTB rA ; SET pB,1,4,4,12,8,4,8,0,0,seven_segment.s:113
+3,SET pA ; RDC pB ; RCL rA,4,4,4,12,8,4,8,4,25,adns5020.s:111
+3,SET pA ; SET pB ; SET pC,2,4,4,12,8,4,8,2,2,seven_segment.s:201
+3,SET pA ; SETT rA ; SETD #,1,4,4,12,8,4,8,4,4,i2c_master.s:65
+3,SET pA ; WAITD # ; JMP >,4,4,4,12,8,4,8,0,0,ad5626.s:98
+3,SETT rA ; SET pA ; SET pB,1,4,4,12,8,4,8,0,0,seven_segment.s:111
+3,"SHL rA ; LDI rB,# ; LDIH rB,#",4,4,4,12,8,4,8,0,0,cjtag.s:121
+3,"SHL rA ; LDI rB,# ; RCR rA",2,4,4,12,8,4,8,4,6,melody.s:132
+3,SHL rA ; RCL rB ; WAITD #,3,4,4,12,8,4,8,3,56,adf435x.s:81
+3,"SHL rA ; SHL rA ; OR rB,rA",3,4,4,12,8,4,8,2,2,dcf77.s:143
+3,"SHL rA ; SHL rA ; ORI rA,#",3,4,4,12,8,4,8,0,0,arm_etmv3.s:96
+3,SHL rA ; WAITD # ; CLR pA,2,4,4,12,8,4,8,3,18,max72xx.s:59
+3,"SHR rA ; DJNZ rB,> ; RET",4,4,4,12,8,4,8,0,0,arm_etmv3.s:262
+3,SHR rA ; RCR rB ; BCC >,4,4,4,12,8,4,8,4,49,ir_nec.s:83
+3,"SHR rA ; XOR rB,rA ; MOV rA,rB",2,4,4,12,8,4,8,2,2,dcf77.s:200
+3,"SWAP rA ; ANDI rA,# ; MOV rB,rA",4,4,4,12,8,4,8,1,1,microwire.s:160
+3,"SWAP rA ; ANDI rA,# ; SWAP rA",3,4,4,12,8,4,8,2,2,atsha204a.s:133
+3,"SWAP rA ; CALL > ; MOV rA,rB",3,4,4,12,8,4,8,3,3,arm_etmv3.s:107
+3,"SWAP rA ; CMPI rB,# ; BCS >",1,4,4,12,8,4,8,0,0,wiegand.s:75
+3,"SWAP rA ; LDI rB,# ; SETT rC",4,4,4,12,8,4,8,1,1,nrf905.s:116
+3,"SWAP rA ; OR rB,rA ; CALL >",4,4,4,12,8,4,8,0,0,atsha204a.s:74
+3,SWAP rA ; SHL rA ; SHL rA,4,4,4,12,8,4,8,1,1,dcf77.s:141
+3,SWAP rA ; SHL rA ; WRC pA,4,4,4,12,8,4,8,4,4,adxl345.s:107
+3,SWAP rA ; SHR rA ; SHR rA,4,4,4,12,8,4,8,0,0,em4305.s:108
+3,"WAITD # ; DJNZ rA,>0 ; WAITD #",3,4,4,12,8,4,8,0,0,caliper.s:74
+3,WAITD # ; PUSH rA ; JMP >,4,4,4,12,8,4,8,0,0,ook.s:76
+3,WAITD # ; RDC pA ; WAITD #,3,4,4,12,8,4,8,2,17,ds243x.s:188
+3,WAITD # ; SET pA ; SET pB,1,4,4,12,8,4,8,4,4,xy2_100.s:76
+3,WAITD # ; SHL rA ; WRC pA,3,4,4,12,8,4,8,4,48,atsha204a.s:201
+3,WAITD # ; WRC pA ; SHR rA,4,4,4,12,8,4,8,3,26,arm_etmv3.s:260
+3,WRC pA ; WAITD # ; CLR pA,4,4,4,12,8,4,8,3,10,lfast.s:138
+3,WT1 pA ; RDC pB ; RCL rA,2,4,4,12,8,4,8,4,32,adxl345.s:77
+3,WT1 pA ; SETD # ; WAITD #,3,4,4,12,8,4,8,3,3,ds2408.s:106
+3,"WT1T pA ; BCS > ; DJNZ rA,>",3,4,4,12,8,4,8,4,41,ds2408.s:195
+3,WT1T pA ; BCS > ; SETT rA,1,4,4,12,8,4,8,2,2,i2c_master.s:68
+3,"XOR rA,rB ; CALL > ; XOR rA,rC",1,6,4,12,8,4,8,4,4,ds28ea00.s:164
+2,"OR rA,rB ; LDI rC,#",10,11,11,22,11,7,7,5,5,adf435x.s:72
+2,BEQ > ; WAITD #,7,10,10,20,10,7,7,7,7,atsha204a.s:127
+2,NOP ; CLR pA,5,10,10,20,10,7,7,7,19,am230x.s:116
+2,BEQ > ; SERRX rA,4,9,9,18,9,7,7,3,3,usb_hid_keyboard.s:276
+2,BNE > ; SETD #,4,8,8,16,8,7,7,4,4,dcf77.s:128
+2,"ORI rA,# ; SWAP rA",7,8,8,16,8,7,7,4,4,arm_etmv3.s:199
+2,RCR rA ; CALL >,4,8,8,16,8,7,7,7,49,arm_tpiu.s:93
+2,SET pA ; SWAP rA,5,8,8,16,8,7,7,6,6,aud.s:182
+2,"ANDI rA,# ; RET",7,7,7,14,7,7,7,1,1,amulet_ascii.s:140
+2,BCC >2 ; WAITD #,2,7,7,14,7,7,7,7,7,sae_j1850_vpw.s:67
+2,BCS > ; BNE >,3,7,7,14,7,7,7,6,6,can.s:312
+2,BCS > ; BRA >,5,7,7,14,7,7,7,2,2,ade77xx.s:98
+2,BCS > ; SETT rA,4,7,7,14,7,7,7,3,3,dali.s:84
+2,"BP1 pA,> ; BP1 pB,>0",3,7,7,14,7,7,7,7,7,ade77xx.s:79
+2,CALL > ; BCS >,6,7,7,14,7,7,7,6,6,atsha204a.s:153
+2,DELAY # ; WRC pA,2,7,7,14,7,7,7,7,41,edid.s:205
+2,"LDI rA,# ; SUB rA,rB",6,7,7,14,7,7,7,4,4,can.s:327
+2,"LDIH rA,# ; SHL rA",4,7,7,14,7,7,7,6,8,arm_itm.s:98
+2,"MOV rA,rB ; ADDI rA,#",5,7,7,14,7,7,7,5,5,amulet_ascii.s:88
+2,"MOV rA,rB ; XOR rA,rC",6,7,7,14,7,7,7,3,17,arm_etmv3.s:153
+2,NOP ; BRA >,2,7,7,14,7,7,7,6,6,aud.s:97
+2,NOP ; NOP,3,8,7,14,7,7,7,5,5,aud.s:91
+2,NOP ; SET pA,3,7,7,14,7,7,7,3,3,am230x.s:123
+2,"OR rA,rB ; MOV rC,rA",6,7,7,14,7,7,7,2,2,arm_etmv3.s:203
+2,"OR rA,rB ; SWAP rC",6,7,7,14,7,7,7,1,1,em4305.s:102
+2,OUTB rA ; SWAP rA,1,7,7,14,7,7,7,7,7,aud.s:158
+2,OUTB rA ; WAITD #,1,7,7,14,7,7,7,0,0,seven_segment.s:129
+2,"OUTR pA,rA ; XORI rA,#",3,7,7,14,7,7,7,3,3,ook.s:83
+2,"POP rA ; ANDI rB,#",6,7,7,14,7,7,7,3,3,ad5626.s:74
+2,POP rA ; DEC rB,4,7,7,14,7,7,7,7,17,onewire_link.s:60
+2,RCL rA ; WTF pA,1,7,7,14,7,7,7,0,0,maple_bus.s:191
+2,SERRX rA ; BNE >,3,7,7,14,7,7,7,5,5,usb_hid_keyboard.s:319
+2,SERTXC rA ; DEC rB,1,7,7,14,7,7,7,7,7,usb_packet.s:147
+2,SETT rA ; BRA >,6,7,7,14,7,7,7,5,5,cc1101.s:87
+2,"SHL rA ; ORI rA,#",6,7,7,14,7,7,7,2,9,arm_etmv3.s:97
+2,SHR rA ; SHR rB,4,7,7,14,7,7,7,7,33,ds2408.s:207
+2,SHR rA ; WRC pA,3,7,7,14,7,7,7,7,42,arm_tpiu.s:223
+2,"SWAP rA ; ORI rA,#",7,7,7,14,7,7,7,3,14,can.s:339
+2,SWAP rA ; OUTB rA,1,7,7,14,7,7,7,7,7,aud.s:159
+2,SWAP rA ; PUSHNB rA,4,7,7,14,7,7,7,5,5,can.s:262
+2,WTR pA ; DELAY #,1,7,7,14,7,7,7,7,33,i2s.s:85
+2,"XOR rA,rB ; SHR rB",4,7,7,14,7,7,7,3,19,avr_pdi.s:99
+2,"LDI rA,# ; SHL rB",36,42,42,84,42,6,6,21,32,ad79x0.s:54
+3,"LDI rA,# ; WAITD # ; SET pA",13,14,14,42,28,3,6,4,4,atsha204a.s:220
+4,"LDI rA,# ; LDI rB,# ; CMPI rC,# ; BNE >",3,7,7,28,21,2,6,6,6,ds243x.s:115
+4,"LDI rA,# ; WAITD # ; CLR pA ; SHL rB",6,7,7,28,21,2,6,4,4,adns5020.s:75
+3,CALL > ; POP rA ; CALL >,8,10,10,30,20,3,6,5,5,arm_itm.s:73
+4,"LDI rA,# ; LDI rB,# ; LDI rC,# ; CMPI rD,#",2,6,6,24,18,2,6,5,5,ds243x.s:114
+3,CLR pA ; POP rA ; POP rB,7,7,7,21,14,3,6,1,1,bitflip.s:39
+3,POPNB rA ; BCC > ; CALL >,4,7,7,21,14,3,6,2,2,em4305.s:77
+2,CLR pA ; POP rA,12,12,12,24,12,6,6,3,3,bitflip.s:39
+4,"CALL > ; LDI rA,# ; CALL > ; CMPI rB,#",4,4,4,16,12,2,6,3,3,jtag_master.s:102
+4,SET pA ; WAITD # ; NOP ; CLR pA,3,4,4,16,12,2,6,2,12,am230x.s:124
+4,"SWAP rA ; LDI rB,# ; SETT rC ; SHL rA",4,4,4,16,12,2,6,1,1,nrf905.s:116
+3,CALL > ; CALL > ; CLR pA,4,5,5,15,10,3,6,2,2,mxc6225xu.s:91
+4,"BCC > ; CMPI rA,# ; BCC > ; CMPI rA,#",3,3,3,12,9,2,6,1,1,ade77xx.s:90
+4,"CALL > ; MOV rA,rB ; LDI rC,# ; LDI rD,#",3,3,3,12,9,2,6,0,0,ir_rc6.s:104
+4,"CALL > ; POP rA ; LDI rB,# ; CALL >",2,5,3,12,9,2,6,2,2,cjtag.s:103
+4,"CMPI rA,# ; BEQ > ; POP rB ; POP rC",3,3,3,12,9,2,6,2,2,melody.s:103
+4,"CMPI rA,# ; BNE > ; LDI rA,# ; LDI rB,#",3,3,3,12,9,2,6,1,1,can.s:357
+4,"LDI rA,# ; CALL > ; CALL > ; SWAP rB",2,3,3,12,9,2,6,1,1,ds2408.s:159
+4,"LDI rA,# ; CMPI rB,# ; BEQ > ; POP rC",2,3,3,12,9,2,6,3,3,ds243x.s:147
+4,"LDI rA,# ; CMPI rB,# ; BNE > ; LDI rA,#",3,3,3,12,9,2,6,2,2,ds243x.s:126
+4,"LDI rA,# ; LDI rB,# ; CALL > ; LDI rC,#",2,3,3,12,9,2,6,1,1,ir_nec.s:79
+4,"LDI rA,# ; LDI rB,# ; CALL > ; MOV rC,rD",3,3,3,12,9,2,6,0,0,arm_tpiu.s:62
+4,"LDI rA,# ; LDI rB,# ; LDI rC,# ; LDIH rC,#",3,3,3,12,9,2,6,1,1,graycode.s:45
+4,"LDIH rA,# ; SETT rA ; WAITD # ; LDI rB,#",3,3,3,12,9,2,6,0,0,arm_tpiu.s:59
+4,"MOV rA,rB ; ANDI rA,# ; BEQ >4 ; LDI rC,#",2,3,3,12,9,2,6,1,1,arm_etmv3.s:178
+4,"MOV rA,rB ; CALL > ; MOV rC,rD ; LDI rA,#",2,3,3,12,9,2,6,0,0,sipi.s:134
+4,"MOV rA,rB ; SWAP rA ; PUSH rA ; CALL >",3,3,3,12,9,2,6,3,10,microwire.s:170
+4,NOP ; CLR pA ; WAITD # ; NOP,2,3,3,12,9,2,6,2,2,am230x.s:126
+4,"POP rA ; POP rB ; POP rC ; MOV rD,rA",3,3,3,12,9,2,6,2,2,mxc6225xu.s:81
+4,"PUSH rA ; CALL > ; DJNZ rB,> ; JMP >",3,3,3,12,9,2,6,0,0,cjtag.s:152
+4,RCL rA ; WRC pA ; WAITD # ; SET pB,3,3,3,12,9,2,6,2,56,adf435x.s:76
+4,RCR rA ; RCR rB ; DEC rC ; BNE >,2,3,3,12,9,2,6,3,10,modbus.s:88
+4,RCR rA ; RCR rB ; RCR rC ; DEC rD,2,3,3,12,9,2,6,3,10,modbus.s:87
+4,"SERRX rA ; BNE > ; SETD # ; ANDI rA,#",1,3,3,12,9,2,6,0,0,usb_hid_keyboard.s:319
+4,"SET pA ; WAITD # ; CLR pB ; LDI rA,#",3,3,3,12,9,2,6,0,0,mlx90614.s:94
+4,SETD # ; WAITD # ; SET pA ; WAITD #,3,3,3,12,9,2,6,2,2,dcf77.s:131
+4,SETT rA ; WAITD # ; SET pA ; WAITD #,3,3,3,12,9,2,6,0,0,i2s.s:149
+4,"SHL rA ; LDI rB,# ; RCR rA ; WAITD #",2,3,3,12,9,2,6,3,5,melody.s:132
+4,SHL rA ; WAITD # ; WRC pA ; SHL rB,3,3,3,12,9,2,6,2,22,dsi.s:56
+4,"WAITD # ; CLR pA ; LDI rA,# ; LDIH rA,#",3,3,3,12,9,2,6,1,1,dcf77.s:134
+4,WAITD # ; CLR pA ; WRC pB ; WAITD #,3,3,3,12,9,2,6,1,24,avr_pdi.s:155
+4,WAITD # ; WAITD # ; SET pA ; WAITD #,3,3,3,12,9,2,6,2,2,ds243x.s:203
+4,WT0 pA ; WT1 pA ; RDC pB ; RCL rA,2,3,3,12,9,2,6,3,24,adxl345.s:76
+3,"ANDI rA,# ; BEQ > ; WAITD #",3,4,4,12,8,3,6,2,2,atsha204a.s:126
+3,"ANDI rA,# ; BEQ >3 ; LDI rB,#",3,4,4,12,8,3,6,2,2,arm_etmv3.s:179
+3,"BCC > ; CMPI rA,# ; BCC >",4,4,4,12,8,3,6,2,2,ade77xx.s:90
+3,"BCC > ; CMPI rA,# ; BCS >",3,4,4,12,8,3,6,1,1,ade77xx.s:92
+3,"BCC > ; CMPI rA,# ; BEQ >",4,4,4,12,8,3,6,2,2,em4305.s:90
+3,"BNE >2 ; LDI rA,# ; CMPI rB,#",3,4,4,12,8,3,6,4,4,ds243x.s:122
+3,CALL > ; CALL > ; SET pA,1,4,4,12,8,3,6,0,0,pjon.s:114
+3,"CALL > ; CLR pA ; LDI rA,#",2,4,4,12,8,3,6,0,0,nrf905.s:79
+3,CLR pA ; WAITD # ; NOP,2,4,4,12,8,3,6,2,2,am230x.s:128
+3,"CMPI rA,# ; BCC > ; POP rB",3,4,4,12,8,3,6,2,2,eeprom24xx.s:62
+3,DEC rA ; BEQ > ; CALL >,4,4,4,12,8,3,6,3,3,amulet_ascii.s:99
+3,"MOV rA,rB ; MOV rC,rD ; SWAP rC",4,4,4,12,8,3,6,1,1,ir_sirc.s:109
+3,RCL rA ; WRC pA ; WAITD #,4,4,4,12,8,3,6,3,57,adf435x.s:76
+3,SERCFG rA ; CLR pA ; SERI #,2,4,4,12,8,3,6,3,3,nrf24l01_m3.s:149
+3,SERRX rA ; BNE > ; SETD #,2,4,4,12,8,3,6,1,1,usb_hid_keyboard.s:319
+3,SET pA ; CALL > ; CLR pA,3,4,4,12,8,3,6,4,4,ds1307.s:69
+3,"SET pA ; CMPI rA,# ; BEQ >",4,4,4,12,8,3,6,3,3,em4305.s:160
+3,"SET pA ; MOV rA,rB ; CALL >",2,4,4,12,8,3,6,1,1,pjon.s:112
+3,WT0 pA ; SET pB ; CALL >,3,4,4,12,8,3,6,4,4,ds1307.s:68
+2,"BEQ >2 ; LDI rA,#",5,7,7,14,7,6,6,4,4,amulet_ascii.s:72
+2,CALL > ; POPNB rA,2,7,7,14,7,6,6,7,7,avr_pdi.s:78
+2,"DJNZ rA,> ; CLR pA",6,7,7,14,7,6,6,0,0,am230x.s:144
+2,"LDI rA,# ; PUSHNB rA",4,7,7,14,7,6,6,7,7,can.s:360
+2,"MOV rA,rB ; MOV rC,rB",6,7,7,14,7,6,6,1,1,lin.s:72
+2,WAITD # ; SETD #,6,7,7,14,7,6,6,6,13,dali.s:92
+2,WRC pA ; WT1 pB,7,7,7,14,7,6,6,7,56,adxl345.s:115
+2,"ADDI rA,# ; BRA >",5,6,6,12,6,6,6,3,3,arm_etmv3.s:124
+2,"ANDI rA,# ; MOV rB,rC",6,6,6,12,6,6,6,2,2,arm_etmv3.s:222
+2,"ANDI rA,# ; XOR rB,rA",4,6,6,12,6,6,6,2,9,dcf77.s:149
+2,BCC > ; POPNB rA,4,6,6,12,6,6,6,3,3,eeprom93xx.s:169
+2,"BCC > ; XORI rA,#",3,6,6,12,6,6,6,6,20,i2c_slave.s:162
+2,"BCC >2 ; XOR rA,rB",6,6,6,12,6,6,6,6,56,atsha204a.s:256
+2,BEQ > ; CLR pA,6,6,6,12,6,6,6,3,3,nrf24l01.s:140
+2,BEQ > ; SWAP rA,3,6,6,12,6,6,6,4,4,jtag_stm32.s:82
+2,"BNE > ; ANDI rA,#",6,6,6,12,6,6,6,3,3,can.s:313
+2,BNE > ; PUSH rA,6,6,6,12,6,6,6,0,0,adns5020.s:123
+2,"BP0 pA,> ; BP0 pB,>",6,6,6,12,6,6,6,3,3,ds1307.s:109
+2,"BP0 pA,> ; LDI rA,#",6,6,6,12,6,6,6,0,0,can.s:167
+2,CALL > ; SHR rA,4,6,6,12,6,6,6,6,48,jtag_ejtag.s:99
+2,CLR pA ; SET pB,6,6,6,12,6,6,6,2,2,aud.s:94
+2,CLR pA ; WRC pB,5,6,6,12,6,6,6,4,64,avr_pdi.s:156
+2,"CMPI rA,# ; CALL >",3,6,6,12,6,6,6,4,10,atsha204a.s:93
+2,"DJNZ rA,> ; ANDI rB,#",6,6,6,12,6,6,6,0,0,ade77xx.s:83
+2,"DJNZ rA,> ; JMPR rB",4,6,6,12,6,6,6,0,0,edid.s:176
+2,"LDI rA,# ; CAPC rA",3,6,6,12,6,6,6,2,2,capture_demo.s:26
+2,"LDI rA,# ; RCR rB",3,6,6,12,6,6,6,5,7,melody.s:118
+2,"MOV rA,rB ; BEQ >",4,6,6,12,6,6,6,3,3,arm_etmv3.s:130
+2,"MOV rA,rB ; CMPI rC,#",6,6,6,12,6,6,6,4,11,arm_tpiu.s:96
+2,OEN pA ; SET pB,6,6,6,12,6,6,6,0,0,ad5626.s:65
+2,"ORI rA,# ; POP rB",6,6,6,12,6,6,6,3,3,arm_tpiu.s:199
+2,"POP rA ; XOR rB,rA",3,6,6,12,6,6,6,2,2,em4100.s:60
+2,"PUSH rA ; CMPI rB,#",5,6,6,12,6,6,6,5,8,atsha204a.s:92
+2,"PUSH rA ; LDI rB,#",6,6,6,12,6,6,6,3,3,ir_rc6.s:112
+2,RCR rA ; BCC >,4,6,6,12,6,6,6,6,51,ir_nec.s:84
+2,RDC pA ; WAITD #,5,6,6,12,6,6,6,3,25,ds243x.s:189
+2,SET pA ; WT1 pB,6,6,6,12,6,6,6,3,3,ds1307.s:88
+2,SHL rA ; CALL >,5,6,6,12,6,6,6,6,29,arm_tpiu.s:127
+2,"SHL rA ; OR rB,rA",4,6,6,12,6,6,6,3,3,dcf77.s:144
+2,"SWAP rA ; MOV rB,rA",4,6,6,12,6,6,6,3,3,arm_tpiu.s:177
+2,SWAP rA ; SERTXC rA,2,6,6,12,6,6,6,5,5,usb_hid_keyboard.s:305
+2,"SWAP rA ; XOR rB,rA",6,6,6,12,6,6,6,1,1,atsha204a.s:251
+2,"XOR rA,rB ; MOV rB,rA",3,6,6,12,6,6,6,2,2,dcf77.s:195
+3,"ANDI rA,# ; BEQ > ; POP rB",3,3,3,9,6,3,6,2,2,pjdl.s:77
+3,"ANDI rA,# ; BNE > ; CLR pA",3,3,3,9,6,3,6,0,0,pjon.s:176
+3,"ANDI rA,# ; BNE > ; JMP >",3,3,3,9,6,3,6,0,0,ir_sirc.s:136
+3,"ANDI rA,# ; BNE > ; LDI rB,#",3,3,3,9,6,3,6,1,1,capture_demo.s:35
+3,"ANDI rA,# ; CALL > ; LDI rA,#",3,3,3,9,6,3,6,0,0,rfm12.s:96
+3,"ANDI rA,# ; CMPI rA,# ; BCC >",3,3,3,9,6,3,6,0,0,ade77xx.s:86
+3,"ANDI rA,# ; CMPI rA,# ; BCS >",3,3,3,9,6,3,6,2,2,can.s:314
+3,"ANDI rA,# ; MOV rB,rC ; SWAP rB",3,3,3,9,6,3,6,0,0,arm_etmv3.s:222
+3,"ANDI rA,# ; ORI rA,# ; SWAP rA",3,3,3,9,6,3,6,1,1,ir_rc5.s:58
+3,"ANDI rA,# ; SWAP rA ; OR rA,rB",3,3,3,9,6,3,6,2,2,ad5626.s:75
+3,"ANDI rA,# ; XOR rB,rA ; OR rC,rB",1,3,3,9,6,3,6,0,0,ook.s:96
+3,"BCC > ; LDI rA,# ; LDIH rA,#",2,3,3,9,6,3,6,1,8,onewire_network.s:238
+3,"BCC > ; MOV rA,rB ; SHR rA",2,3,3,9,6,3,6,3,3,can.s:299
+3,"BCC > ; XORI rA,# ; SWAP rA",2,3,3,9,6,3,6,3,17,modbus.s:79
+3,"BCC >2 ; XORI rA,# ; DJNZ rB,>",3,3,3,9,6,3,6,3,21,ds28ea00.s:232
+3,"BCS > ; POP rA ; OR rB,rA",1,3,3,9,6,3,6,0,0,wiegand.s:77
+3,"BEQ > ; CMPI rA,# ; BCS >",2,3,3,9,6,3,6,3,3,can.s:108
+3,"BEQ > ; LDI rA,# ; LDI rB,#",3,3,3,9,6,3,6,3,3,amulet_ascii.s:68
+3,"BEQ > ; LDI rA,# ; LDIH rA,#",3,3,3,9,6,3,6,0,0,pjon.s:96
+3,"BEQ > ; MOV rA,rB ; SERTXC rA",1,3,3,9,6,3,6,3,3,usb_packet.s:153
+3,BEQ > ; SWAP rA ; SERTXC rA,1,3,3,9,6,3,6,3,3,usb_packet.s:149
+3,"BEQ >2 ; LDI rA,# ; CALL >",1,3,3,9,6,3,6,1,1,usb_hid_keyboard.s:367
+3,BEQ >3 ; CALL > ; BRA >,3,3,3,9,6,3,6,3,3,can.s:342
+3,"BEQ >3 ; CMPI rA,# ; BNE >",3,3,3,9,6,3,6,3,3,onewire_network.s:110
+3,"BNE > ; CMPI rA,# ; BCC >",3,3,3,9,6,3,6,3,3,can.s:147
+3,"BNE > ; LDI rA,# ; MOV rB,rC",2,3,3,9,6,3,6,1,1,arm_etmv3.s:164
+3,"BNE > ; ORI rA,# ; CMPI rA,#",1,3,3,9,6,3,6,0,0,usb_ls_device.s:207
+3,BNE > ; PUSH rA ; SWAP rA,3,3,3,9,6,3,6,0,0,modbus.s:163
+3,BNE > ; WAITD # ; CLR pA,3,3,3,9,6,3,6,1,1,ook.s:72
+3,"BNE >2 ; LDI rA,# ; CALL >",3,3,3,9,6,3,6,3,10,eeprom24xx.s:119
+3,"BP0 pA,> ; BP1 pB,> ; BRA >0",3,3,3,9,6,3,6,3,3,ds1307.s:105
+3,"BP0 pA,> ; RDC pB ; RCL rA",2,3,3,9,6,3,6,0,0,avr_isp.s:71
+3,"BP0 pA,>3 ; BP0 pB,> ; BRA >0",3,3,3,9,6,3,6,3,3,ds1307.s:109
+3,"BP1 pA,>3 ; BP0 pB,>0 ; BRA >",2,3,3,9,6,3,6,0,0,sle44xx.s:88
+3,"CALL > ; ANDI rA,# ; PUSH rA",3,3,3,9,6,3,6,1,1,atsha204a.s:168
+3,CALL > ; CALL > ; BRA >,2,3,3,9,6,3,6,1,1,pan1321.s:98
+3,"CALL > ; CLR pA ; MOV rA,rB",3,3,3,9,6,3,6,3,3,mxc6225xu.s:92
+3,"CALL > ; DJNZ rA,> ; CLC",3,3,3,9,6,3,6,0,0,cjtag.s:79
+3,"CALL > ; DJNZ rA,> ; LDI rA,#",3,3,3,9,6,3,6,0,0,em4305.s:145
+3,"CALL > ; DJNZ rA,> ; SHR rB",3,3,3,9,6,3,6,0,0,avr_pdi.s:101
+3,"CALL > ; MOV rA,rB ; LDI rB,#",3,3,3,9,6,3,6,1,1,jtag_ejtag.s:79
+3,"CALL > ; MOV rA,rB ; MOV rB,rC",2,3,3,9,6,3,6,1,1,edid.s:173
+3,"CALL > ; POP rA ; OR rB,rA",2,3,3,9,6,3,6,1,1,microwire.s:88
+3,CALL > ; PUSH rA ; DEC rB,3,3,3,9,6,3,6,3,3,avr_pdi.s:140
+3,CALL > ; PUSH rA ; JMP >,3,3,3,9,6,3,6,0,0,enc28j60.s:121
+3,CALL > ; SETC ; CALL >,2,4,3,9,6,3,6,3,3,avr_pdi.s:104
+3,CALL > ; SHR rA ; WRC pA,1,3,3,9,6,3,6,3,38,sle44xx.s:105
+3,CALL > ; SWAP rA ; CALL >,3,3,3,9,6,3,6,2,3,edid.s:171
+3,CLC ; RCR rA ; CALL >,1,3,3,9,6,3,6,3,24,arm_tpiu.s:92
+3,CLR pA ; BEQ > ; WRC pB,1,3,3,9,6,3,6,3,3,microwire.s:220
+3,CLR pA ; CLR pB ; OEN pA,3,3,3,9,6,3,6,0,0,eth_10bt_echo.s:68
+3,"CLR pA ; MOV rA,rB ; ANDI rA,#",2,3,3,9,6,3,6,3,3,mcp230xx.s:65
+3,CLR pA ; OEN pB ; OEN pA,3,3,3,9,6,3,6,0,0,eth_10bt_echo.s:69
+3,"CLR pA ; SET pA ; LDI rA,#",1,3,3,9,6,3,6,3,3,aud.s:124
+3,CLR pA ; WAITD # ; PUSH rA,3,3,3,9,6,3,6,0,0,lfast.s:141
+3,"CLR pA ; WT0 pB ; LDI rA,#",3,3,3,9,6,3,6,3,3,ade77xx.s:71
+3,"CMP rA,rB ; BNE > ; CALL >",1,3,3,9,6,3,6,0,0,ds28ea00.s:111
+3,"CMP rA,rB ; BNE > ; LDI rC,#",1,3,3,9,6,3,6,0,0,ds2408.s:128
+3,"CMPI rA,# ; BEQ > ; MOV rB,rA",3,3,3,9,6,3,6,2,2,miller.s:76
+3,"CMPI rA,# ; BEQ > ; SET pA",2,3,3,9,6,3,6,2,2,can.s:190
+3,"CMPI rA,# ; BEQ >3 ; LDI rB,#",3,3,3,9,6,3,6,2,2,amulet_ascii.s:71
+3,"CMPI rA,# ; BNE > ; CLR pA",3,3,3,9,6,3,6,1,1,ds1307.s:60
+3,"CMPI rA,# ; BNE > ; WAITD #",3,3,3,9,6,3,6,1,1,ook_oregon.s:140
+3,"DEC rA ; BEQ > ; LDI rB,#",3,3,3,9,6,3,6,2,9,arm_tpiu.s:162
+3,DEC rA ; BNE > ; BRA >,2,3,3,9,6,3,6,0,0,modbus.s:135
+3,DEC rA ; BNE > ; CALL >,2,3,3,9,6,3,6,0,0,enc28j60.s:155
+3,"DJNZ rA,> ; CLC ; CALL >",3,3,3,9,6,3,6,0,0,cjtag.s:80
+3,"DJNZ rA,> ; LDI rB,# ; LDIH rB,#",3,3,3,9,6,3,6,0,0,miller.s:71
+3,"DJNZ rA,> ; SHR rB ; CALL >",3,3,3,9,6,3,6,0,0,avr_pdi.s:102
+3,"DJNZ rA,> ; WAITD # ; RET",3,3,3,9,6,3,6,0,0,nrf24l01.s:166
+3,"LDI rA,# ; CALL > ; DJNZ rB,>0",3,3,3,9,6,3,6,3,18,arm_etmv3.s:81
+3,"LDI rA,# ; CMPI rB,# ; BCC >",3,3,3,9,6,3,6,2,2,lin.s:104
+3,"LDI rA,# ; OUTB rB ; CLR pA",1,3,3,9,6,3,6,3,3,aud.s:254
+3,"LDI rA,# ; PUSH rA ; BRA >",2,3,3,9,6,3,6,2,2,i2c_master.s:117
+3,"LDI rA,# ; SET pA ; CLR pB",1,3,3,9,6,3,6,3,3,aud.s:149
+3,"LDI rA,# ; SETT rA ; LDI rB,#",3,3,3,9,6,3,6,1,1,can.s:248
+3,"LDI rA,# ; SETT rA ; WAITD #",3,3,3,9,6,3,6,1,1,maple_bus.s:115
+3,"LDIH rA,# ; MOV rB,rC ; CALL >",1,3,3,9,6,3,6,0,0,sipi.s:99
+3,"MOV rA,rB ; ANDI rA,# ; LDI rC,#",2,3,3,9,6,3,6,3,3,eeprom24xx.s:69
+3,"MOV rA,rB ; ANDI rA,# ; MOV rC,rB",3,3,3,9,6,3,6,2,2,microwire.s:133
+3,"MOV rA,rB ; ANDI rA,# ; XOR rC,rA",3,3,3,9,6,3,6,2,9,dcf77.s:148
+3,"MOV rA,rB ; ANDI rB,# ; XOR rA,rB",1,3,3,9,6,3,6,0,0,ook.s:95
+3,"MOV rA,rB ; CALL > ; CMP rA,rC",1,3,3,9,6,3,6,3,3,usb_power_delivery.s:173
+3,"MOV rA,rB ; CALL > ; LDI rC,#",3,3,3,9,6,3,6,3,3,amulet_ascii.s:63
+3,"MOV rA,rB ; MOV rB,rC ; LDI rD,#",2,3,3,9,6,3,6,1,1,jtag_stm32.s:99
+3,"MOV rA,rB ; MOV rB,rC ; MOV rC,rD",2,3,3,9,6,3,6,3,6,aud.s:226
+3,"MOV rA,rB ; MOV rC,rD ; CALL >",3,3,3,9,6,3,6,0,0,flexray.s:89
+3,"MOV rA,rB ; MOV rC,rD ; MOV rE,rB",2,4,3,9,6,3,6,0,0,arm_etmv3.s:101
+3,"MOV rA,rB ; NOT rA ; LDI rC,#",3,3,3,9,6,3,6,2,2,dsi.s:53
+3,"MOV rA,rB ; SWAP rA ; OR rA,rC",2,3,3,9,6,3,6,2,2,arm_etmv3.s:223
+3,NOP ; DELAY # ; CLR pA,1,3,3,9,6,3,6,3,3,xy2_100.s:93
+3,OEN pA ; CLR pB ; CLR pC,3,3,3,9,6,3,6,0,0,rfm12.s:56
+3,"OEN pA ; OEN pB ; LDI rA,#",3,3,3,9,6,3,6,0,0,eth_10bt_echo.s:70
+3,"OR rA,rB ; CMPI rC,# ; BCS >",1,3,3,9,6,3,6,0,0,wiegand.s:79
+3,"OR rA,rB ; DEC rC ; BEQ >",1,3,3,9,6,3,6,3,3,usb_packet.s:91
+3,"OR rA,rB ; LDI rB,# ; LDIH rB,#",2,3,3,9,6,3,6,2,2,dcf77.s:145
+3,"OR rA,rB ; POP rC ; POP rD",3,3,3,9,6,3,6,2,2,fault_at.s:47
+3,"OR rA,rB ; SHL rA ; SHL rA",3,3,3,9,6,3,6,1,1,ad5626.s:77
+3,OUTB rA ; CLR pA ; JMP >,1,3,3,9,6,3,6,0,0,seven_segment.s:145
+3,"OUTR pA,rA ; XORI rA,# ; WAITD #",2,3,3,9,6,3,6,1,1,ook.s:83
+3,POP rA ; CLR pA ; CALL >,2,3,3,9,6,3,6,2,2,nrf24l01.s:85
+3,"POP rA ; CLR pA ; LDI rB,#",3,3,3,9,6,3,6,1,1,sdcard_spi.s:67
+3,"POP rA ; CMPI rA,# ; BCS >",3,3,3,9,6,3,6,2,2,morse.s:81
+3,"POP rA ; CMPI rA,# ; BEQ >0",3,3,3,9,6,3,6,3,3,nrf905.s:67
+3,"POP rA ; MOV rB,rA ; LDI rC,#",3,3,3,9,6,3,6,0,0,onewire_link.s:51
+3,"POP rA ; MOV rB,rC ; ANDI rB,#",3,3,3,9,6,3,6,2,2,enc28j60.s:81
+3,"POP rA ; OR rB,rA ; CMPI rC,#",1,3,3,9,6,3,6,0,0,wiegand.s:78
+3,"POP rA ; SERTX rA ; DJNZ rB,>0",2,3,3,9,6,3,6,3,3,nrf24l01_m3.s:121
+3,"POP rA ; SETT rB ; LDI rC,#",3,3,3,9,6,3,6,1,1,caliper.s:62
+3,POPNB rA ; BCS > ; SETC,1,3,3,9,6,3,6,3,3,avr_pdi.s:71
+3,PUSH rA ; PUSH rB ; BRA >,3,3,3,9,6,3,6,3,3,dali.s:107
+3,PUSH rA ; PUSH rB ; SWAP rB,3,3,3,9,6,3,6,1,1,jtag_stm32.s:137
+3,PUSH rA ; SWAP rA ; PUSH rB,1,3,3,9,6,3,6,3,3,onewire_network.s:200
+3,PUSHNB rA ; SWAP rA ; PUSHNB rA,2,3,3,9,6,3,6,1,1,can.s:264
+3,"RCL rA ; DJNZ rB,> ; ANDI rA,#",3,3,3,9,6,3,6,0,0,ade77xx.s:82
+3,RCL rA ; SHL rB ; RCL rA,1,5,3,9,6,3,6,0,0,microwire.s:190
+3,"RCR rA ; DJNZ rB,> ; WAITD #",3,3,3,9,6,3,6,0,0,amulet_ascii.s:136
+3,RCR rA ; RCR rB ; WAITD #,2,3,3,9,6,3,6,3,17,dcf77.s:76
+3,RCR rA ; SHR rA ; SHR rB,1,3,3,9,6,3,6,3,12,spdif.s:132
+3,RCR rA ; WAITD # ; CLR pA,3,3,3,9,6,3,6,3,40,caliper.s:66
+3,RDC pA ; WAITD # ; CLR pB,3,3,3,9,6,3,6,2,17,enc28j60.s:201
+3,SERI # ; SERI # ; CALL >,2,3,3,9,6,3,6,3,3,spdif.s:102
+3,SERRXT rA ; BCS > ; BNE >,1,3,3,9,6,3,6,2,2,usb_request.s:129
+3,SERWT ; SETD # ; SERRXT rA,3,3,3,9,6,3,6,3,3,usb_ls_device.s:179
+3,SET pA ; DELAY # ; CLR pA,2,3,3,9,6,3,6,3,3,ir_sirc.s:145
+3,"SET pA ; DJNZ rA,> ; WAITD #",3,3,3,9,6,3,6,0,0,ad5626.s:91
+3,"SET pA ; MOV rA,rB ; SWAP rA",1,3,3,9,6,3,6,0,0,pjon.s:120
+3,SET pA ; NOP ; BRA >,1,3,3,9,6,3,6,3,3,aud.s:105
+3,SET pA ; NOP ; RDC pB,3,3,3,9,6,3,6,2,16,enc28j60.s:199
+3,SET pA ; OEN pA ; CLR pB,3,3,3,9,6,3,6,0,0,rfm12.s:55
+3,SET pA ; RDC pB ; RCR rA,3,3,3,9,6,3,6,3,10,jtag_master.s:162
+3,"SET pA ; SET pB ; LDI rA,#",3,3,3,9,6,3,6,1,1,flexray.s:58
+3,SET pA ; SHL rA ; RCL rB,3,3,3,9,6,3,6,3,56,adf435x.s:80
+3,SET pA ; WRC pB ; WAITD #,1,3,3,9,6,3,6,0,0,microwire.s:211
+3,"SETC ; CALL > ; DJNZ rA,>0",3,3,3,9,6,3,6,3,43,avr_pdi.s:65
+3,SETD # ; WT1T pA ; BCC >,3,3,3,9,6,3,6,3,3,ds2408.s:100
+3,SETD # ; WTFT pA ; BCS >,3,3,3,9,6,3,6,2,2,dali.s:82
+3,"SETT rA ; LDI rA,# ; LDI rB,#",2,3,3,9,6,3,6,0,0,ir_rc6.s:92
+3,SETT rA ; SET pA ; OUTB rB,1,3,3,9,6,3,6,0,0,seven_segment.s:139
+3,SETT rA ; WAITD # ; BRA >,2,3,3,9,6,3,6,2,2,am230x.s:105
+3,SETT rA ; WAITD # ; JMP >,3,3,3,9,6,3,6,0,0,cc1101.s:93
+3,SETT rA ; WAITD # ; RDC pA,3,3,3,9,6,3,6,2,9,i2c_master.s:203
+3,SHL rA ; RCL rB ; BCC >,2,3,3,9,6,3,6,2,2,can.s:297
+3,SHL rA ; RCL rB ; SHL rA,1,5,3,9,6,3,6,0,0,microwire.s:189
+3,"SHL rA ; SHL rA ; ADDI rA,#",2,3,3,9,6,3,6,1,1,can.s:319
+3,SHL rA ; WTR pA ; WRC pB,3,3,3,9,6,3,6,3,31,ade77xx.s:134
+3,"SHR rA ; CALL > ; CMPI rA,#",2,3,3,9,6,3,6,3,3,onewire_network.s:159
+3,"SHR rA ; CALL > ; DJNZ rB,>",3,3,3,9,6,3,6,3,26,avr_pdi.s:100
+3,SHR rA ; RCR rB ; SHR rB,1,3,3,9,6,3,6,3,12,spdif.s:131
+3,"SHR rA ; SHR rA ; ANDI rA,#",3,3,3,9,6,3,6,0,0,jtag_stm32.s:115
+3,"SHR rA ; WRC pA ; DJNZ rB,>",1,3,3,9,6,3,6,3,38,sle44xx.s:106
+3,"SHR rA ; XOR rB,rA ; ANDI rB,#",3,3,3,9,6,3,6,0,0,dcf77.s:207
+3,"SWAP rA ; LDI rB,# ; LDI rC,#",3,3,3,9,6,3,6,1,1,mlx90614.s:66
+3,"SWAP rA ; LDI rB,# ; LDIH rB,#",3,3,3,9,6,3,6,2,2,adns5020.s:70
+3,"SWAP rA ; MOV rB,rA ; ANDI rA,#",1,3,3,9,6,3,6,0,0,ook.s:94
+3,"SWAP rA ; OR rA,rB ; SHL rA",3,3,3,9,6,3,6,1,1,ad5626.s:76
+3,"SWAP rA ; OR rA,rB ; SWAP rC",3,3,3,9,6,3,6,1,1,ltc242x.s:86
+3,SWAP rA ; PUSH rA ; BRA >,3,3,3,9,6,3,6,3,3,cfp.s:95
+3,SWAP rA ; PUSH rA ; JMP >,2,3,3,9,6,3,6,0,0,jtag_stm32.s:139
+3,SWAP rA ; PUSH rB ; SWAP rB,1,3,3,9,6,3,6,3,3,onewire_network.s:201
+3,SWAP rA ; PUSHNB rA ; PUSHNB rB,3,3,3,9,6,3,6,2,2,can.s:262
+3,SWAP rA ; SERTXC rA ; DEC rB,1,3,3,9,6,3,6,3,3,usb_packet.s:150
+3,"SWAP rA ; XOR rB,rA ; LDI rC,#",3,3,3,9,6,3,6,0,0,sae_j1850_vpw.s:95
+3,"TST rA,rB ; BNE > ; LDI rC,#",1,3,3,9,6,3,6,0,0,arm_etmv3.s:159
+3,"WAITD # ; BP1 pA,>3 ; ORI rA,#",1,3,3,9,6,3,6,0,0,sle44xx_reader.s:111
+3,WAITD # ; CLC ; CALL >,3,3,3,9,6,3,6,0,0,cjtag.s:63
+3,WAITD # ; CLR pA ; BEQ >,1,3,3,9,6,3,6,3,3,microwire.s:219
+3,WAITD # ; CLR pA ; BRA >,3,3,3,9,6,3,6,3,3,dcf77.s:85
+3,WAITD # ; CLR pA ; CALL >,2,3,3,9,6,3,6,2,2,microwire.s:152
+3,WAITD # ; CLR pA ; SET pB,3,3,3,9,6,3,6,2,2,ir_sirc.s:143
+3,"WAITD # ; CMPI rA,# ; BNE >",3,3,3,9,6,3,6,2,2,fault_at.s:72
+3,WAITD # ; OUTB rA ; JMP >,2,3,3,9,6,3,6,0,0,ltc242x.s:108
+3,WAITD # ; SET pA ; JMP >,3,3,3,9,6,3,6,0,0,em4100.s:116
+3,WAITD # ; SET pA ; NOP,3,3,3,9,6,3,6,2,16,enc28j60.s:198
+3,WAITD # ; SET pA ; WRC pB,1,3,3,9,6,3,6,0,0,microwire.s:210
+3,WAITD # ; WRC pA ; RET,3,3,3,9,6,3,6,0,0,em4100.s:131
+3,"WRC pA ; MOV rA,rB ; SHL rA",1,3,3,9,6,3,6,1,1,lfast.s:73
+3,WRC pA ; RCR rA ; WAITD #,3,3,3,9,6,3,6,3,28,melody.s:124
+3,"WRC pA ; SHR rA ; DJNZ rB,>",3,3,3,9,6,3,6,3,26,arm_etmv3.s:261
+3,WT0 pA ; SET pB ; RET,3,3,3,9,6,3,6,0,0,lm75.s:105
+3,WT1 pA ; RDC pB ; BCS >,2,3,3,9,6,3,6,2,16,ds1307.s:101
+2,"LDI rA,# ; WTR pA",5,13,13,26,13,5,5,12,12,cfp.s:67
+2,"SETT rA ; MOV rB,rC",8,8,8,16,8,5,5,5,5,arm_itm.s:69
+2,SETT rA ; SHL rB,8,8,8,16,8,5,5,1,1,adf435x.s:74
+2,BEQ > ; DEC rA,7,7,7,14,7,5,5,2,2,amulet_ascii.s:98
+2,"BP1 pA,> ; BP1 pB,>",6,7,7,14,7,5,5,3,3,aud.s:110
+2,"SET pA ; CMPI rA,#",6,7,7,14,7,5,5,6,6,adns5020.s:121
+2,"ANDI rA,# ; PUSH rA",6,6,6,12,6,5,5,2,2,atsha204a.s:169
+2,"BNE > ; ORI rA,#",3,6,6,12,6,5,5,2,2,can.s:229
+2,BNE > ; RET,4,6,6,12,6,5,5,0,0,arm_tpiu.s:225
+2,CLR pA ; WT1 pB,5,6,6,12,6,5,5,3,3,ad79x0.s:45
+2,"MOV rA,rB ; JMP >",3,6,6,12,6,5,5,4,32,ade77xx.s:140
+2,PUSH rA ; DEC rB,6,6,6,12,6,5,5,6,6,avr_pdi.s:141
+2,SERCFG rA ; CLR pA,2,6,6,12,6,5,5,5,5,nrf24l01_m3.s:117
+2,WT0 pA ; WT1 pA,5,6,6,12,6,5,5,5,40,adxl345.s:76
+2,"AND rA,rB ; LDI rC,#",3,5,5,10,5,5,5,5,5,dcf77.s:156
+2,BCC > ; SWAP rA,5,5,5,10,5,5,5,2,2,can.s:290
+2,"BCC >2 ; XORI rA,#",5,5,5,10,5,5,5,5,37,ds2408.s:209
+2,"BCS > ; MOV rA,rB",5,5,5,10,5,5,5,3,3,can.s:117
+2,BEQ > ; PUSHNB rA,2,5,5,10,5,5,5,4,8,usb_hid_keyboard.s:468
+2,BEQ > ; SERRXT rA,1,5,5,10,5,5,5,3,3,usb_request.s:125
+2,BNE > ; POP rA,5,5,5,10,5,5,5,3,3,amulet_ascii.s:86
+2,"BP1 pA,> ; BRA >",5,5,5,10,5,5,5,4,4,ds1307.s:106
+2,CLR pA ; WT0 pB,5,5,5,10,5,5,5,4,4,ade77xx.s:71
+2,"CMP rA,rB ; BCS >",5,5,5,10,5,5,5,5,12,can.s:116
+2,DEC rA ; BRA >,4,5,5,10,5,5,5,5,5,bitflip.s:49
+2,"DJNZ rA,>0 ; RET",1,5,5,10,5,5,5,0,0,onewire_network.s:246
+2,"DJNZ rA,>0 ; SET pA",1,5,5,10,5,5,5,0,0,onewire_network.s:240
+2,"INC rA ; ANDI rA,#",4,5,5,10,5,5,5,4,4,avr_isp.s:108
+2,"LDI rA,# ; OUTB rA",5,5,5,10,5,5,5,0,0,aud.s:83
+2,"LDI rA,# ; RCL rA",4,5,5,10,5,5,5,3,3,can.s:120
+2,"LDIH rA,# ; MOV rB,rC",3,5,5,10,5,5,5,1,1,sdcard_spi.s:70
+2,"MOV rA,rB ; LDI rB,#",5,5,5,10,5,5,5,2,5,jtag_ejtag.s:80
+2,"MOV rA,rB ; NOT rA",4,5,5,10,5,5,5,4,4,dali.s:63
+2,"MOV rA,rB ; ORI rA,#",4,5,5,10,5,5,5,4,4,arm_etmv3.s:103
+2,"MOV rA,rB ; SHL rC",1,5,5,10,5,5,5,0,0,sipi.s:232
+2,"NOT rA ; LDI rB,#",5,5,5,10,5,5,5,2,2,dsi.s:54
+2,OEN pA ; CLR pB,5,5,5,10,5,5,5,0,0,cjtag.s:59
+2,OEN pA ; OEN pB,5,5,5,10,5,5,5,0,0,ad5626.s:64
+2,"OR rA,rB ; DEC rC",3,5,5,10,5,5,5,5,15,onewire_link.s:65
+2,"OR rA,rB ; POP rB",4,5,5,10,5,5,5,1,1,dcf77.s:102
+2,"ORI rA,# ; LDI rB,#",5,5,5,10,5,5,5,3,3,dcf77.s:104
+2,POP rA ; BRA >,3,5,5,10,5,5,5,5,5,cec.s:98
+2,POP rA ; SERTX rA,3,5,5,10,5,5,5,5,5,nrf24l01_m3.s:121
+2,POPNB rA ; BCS >,3,5,5,10,5,5,5,4,4,avr_pdi.s:71
+2,PUSH rA ; WAITD #,5,5,5,10,5,5,5,0,0,flexray.s:103
+2,PUSHNB rA ; BRA >,4,5,5,10,5,5,5,5,5,can.s:361
+2,"PUSHNB rA ; LDI rB,#",5,5,5,10,5,5,5,4,4,em4305.s:154
+2,RCL rA ; RET,4,5,5,10,5,5,5,0,0,can.s:378
+2,RDC pA ; BCC >,5,5,5,10,5,5,5,4,11,i2c_slave.s:122
+2,RDC pA ; BCS >,4,5,5,10,5,5,5,3,17,ds1307.s:102
+2,SERI # ; SERRX rA,2,5,5,10,5,5,5,4,4,nrf24l01_m3.s:138
+2,SERI # ; SERTX rA,3,5,5,10,5,5,5,1,1,spiflash_m3.s:107
+2,SERRX rA ; PUSH rA,3,5,5,10,5,5,5,4,4,nrf24l01_m3.s:139
+2,SERTX rA ; SERRX rB,3,5,5,10,5,5,5,2,2,nrf24l01_m3.s:135
+2,SET pA ; DELAY #,4,5,5,10,5,5,5,4,11,ir_sirc.s:145
+2,"SETD # ; ANDI rA,#",2,5,5,10,5,5,5,4,4,usb_hid_keyboard.s:321
+2,"SWAP rA ; MOV rB,rC",5,5,5,10,5,5,5,1,1,arm_etmv3.s:200
+2,SWAP rA ; SHR rA,5,5,5,10,5,5,5,0,0,em4305.s:108
+2,WAITD # ; CALL >,4,5,5,10,5,5,5,2,2,atsha204a.s:86
+2,"WAITD # ; CMPI rA,#",5,5,5,10,5,5,5,4,4,can.s:176
+2,WRC pA ; BRA >,3,5,5,10,5,5,5,5,5,avr_isp.s:78
+2,"WT0 pA ; DJNZ rA,>",5,5,5,10,5,5,5,5,40,ds1307.s:86
+2,"WTF pA ; BP0 pB,>0",5,5,5,10,5,5,5,5,5,ds1307.s:52
+2,WTFT pA ; BCS >,3,5,5,10,5,5,5,4,13,dali.s:83
+2,WTR pA ; WTR pA,2,7,5,10,5,5,5,5,5,cfp.s:68
+2,"LDI rA,# ; POP rB",20,20,20,40,20,4,4,11,11,amulet_ascii.s:73
+5,"LDI rA,# ; LDI rB,# ; CMPI rC,# ; BNE > ; LDI rD,#",1,4,4,20,16,1,4,4,4,ds243x.s:115
+5,"LDI rA,# ; LDI rB,# ; LDI rC,# ; CMPI rD,# ; BNE >",1,4,4,20,16,1,4,4,4,ds243x.s:114
+3,"SWAP rA ; LDI rB,# ; WAITD #",7,7,7,21,14,2,4,3,3,adns5020.s:89
+5,"CALL > ; LDI rA,# ; CALL > ; LDI rB,# ; CALL >",3,3,3,15,12,1,4,0,0,atsha204a.s:87
+5,"LDI rA,# ; LDI rB,# ; LDIH rB,# ; LDI rC,# ; LDIH rC,#",3,3,3,15,12,1,4,0,0,eth_10bt_echo.s:74
+5,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; LDI rC,# ; CALL >",3,3,3,15,12,1,4,1,1,ir_nec.s:78
+5,"LDI rA,# ; LDIH rA,# ; SETT rA ; POP rB ; MOV rC,rB",3,3,3,15,12,1,4,0,0,maple_bus.s:106
+5,"SWAP rA ; LDI rB,# ; SETT rC ; SHL rA ; WRC pA",3,3,3,15,12,1,4,1,1,nrf905.s:116
+3,"DJNZ rA,> ; CMPI rB,# ; BEQ >",4,5,5,15,10,2,4,0,0,adns5020.s:83
+3,CALL > ; CALL > ; POP rA,4,4,4,12,8,2,4,0,0,atsha204a.s:107
+3,CALL > ; CALL > ; SWAP rA,3,4,4,12,8,2,4,2,2,ds2408.s:160
+3,"CALL > ; MOV rA,rB ; MOV rC,rD",4,4,4,12,8,2,4,0,0,arm_etmv3.s:100
+3,"CMPI rA,# ; BEQ > ; WAITD #",4,4,4,12,8,2,4,3,3,dmx512.s:116
+3,"CMPI rA,# ; BNE > ; LDI rA,#",4,4,4,12,8,2,4,1,1,can.s:357
+3,"DJNZ rA,> ; SETT rB ; WAITD #",4,4,4,12,8,2,4,0,0,dali.s:103
+3,"LDI rA,# ; RCR rB ; WAITD #",2,4,4,12,8,2,4,4,6,melody.s:118
+3,"MOV rA,rB ; LDI rC,# ; MOV rD,rE",4,4,4,12,8,2,4,2,2,cec.s:74
+3,"WAITD # ; DJNZ rA,>0 ; SET pA",4,4,4,12,8,2,4,0,0,can.s:233
+2,"BP0 pA,> ; BP1 pB,>",6,6,6,12,6,4,4,4,4,ade77xx.s:78
+2,"SWAP rA ; CMPI rB,#",2,6,6,12,6,4,4,2,9,modbus.s:83
+3,"ANDI rA,# ; ORI rA,# ; CALL >",3,3,3,9,6,2,4,1,1,miller.s:92
+3,"ANDI rA,# ; PUSH rA ; JMP >",3,3,3,9,6,2,4,0,0,atsha204a.s:169
+3,"BCS > ; LDI rA,# ; CALL >",3,3,3,9,6,2,4,1,1,arm_etmv3.s:121
+3,BEQ > ; POP rA ; POP rB,3,3,3,9,6,2,4,2,2,melody.s:104
+3,BNE > ; POP rA ; POP rB,3,3,3,9,6,2,4,2,2,ds2408.s:168
+3,"CALL > ; DJNZ rA,> ; SET pA",3,3,3,9,6,2,4,0,0,i2c_slave.s:186
+3,CLR pA ; WRC pB ; WAITD #,3,3,3,9,6,2,4,1,24,avr_pdi.s:156
+3,CLR pA ; WT1 pB ; WT0 pB,2,3,3,9,6,2,4,2,2,pca9571.s:109
+3,"CMPI rA,# ; BEQ > ; SETT rB",3,3,3,9,6,2,4,2,2,bitflip.s:45
+3,"DJNZ rA,> ; MOV rB,rC ; ANDI rB,#",3,3,3,9,6,2,4,0,0,atsha204a.s:112
+3,"DJNZ rA,> ; SET pA ; MOV rB,rC",2,3,3,9,6,2,4,0,0,can.s:345
+3,"LDI rA,# ; CALL > ; DJNZ rB,>",3,3,3,9,6,2,4,3,6,ds2408.s:172
+3,"LDI rA,# ; LDI rB,# ; WTR pA",3,3,3,9,6,2,4,2,2,cfp.s:66
+3,"MOV rA,rB ; CALL > ; POP rC",2,3,3,9,6,2,4,0,0,ds2408.s:76
+3,"POP rA ; POP rB ; MOV rC,rD",3,3,3,9,6,2,4,2,2,mxc6225xu.s:82
+3,"POP rA ; XOR rB,rA ; SWAP rA",2,3,3,9,6,2,4,1,1,em4100.s:63
+3,"POPNB rA ; BCC > ; CMPI rA,#",2,3,3,9,6,2,4,2,2,em4305.s:72
+3,"PUSH rA ; CALL > ; DJNZ rB,>",3,3,3,9,6,2,4,3,17,cjtag.s:152
+3,RCR rA ; DEC rB ; BNE >,2,3,3,9,6,2,4,3,10,modbus.s:89
+3,RCR rA ; RCR rB ; DEC rC,2,3,3,9,6,2,4,3,10,modbus.s:88
+3,"SET pA ; CALL > ; LDI rA,#",1,3,3,9,6,2,4,3,3,can.s:151
+3,"SETT rA ; SWAP rB ; LDI rC,#",3,3,3,9,6,2,4,0,0,atsha204a.s:198
+3,SETT rA ; WAITD # ; WAITD #,3,3,3,9,6,2,4,0,0,amulet_ascii.s:132
+3,SHL rA ; RCL rB ; WRC pA,2,3,3,9,6,2,4,2,2,adf435x.s:75
+3,"SHL rA ; SHL rA ; MOV rB,rA",3,3,3,9,6,2,4,0,0,arm_itm.s:65
+3,"SHR rA ; DJNZ rB,>0 ; SWAP rA",3,3,3,9,6,2,4,0,0,jtag_ejtag.s:112
+3,"SHR rA ; LDI rB,# ; SETT rC",2,3,3,9,6,2,4,0,0,ds243x.s:182
+3,SWAP rA ; CLR pA ; SET pA,1,3,3,9,6,2,4,3,3,aud.s:180
+3,"SWAP rA ; LDI rB,# ; CALL >",3,3,3,9,6,2,4,0,0,atsha204a.s:135
+3,"SWAP rA ; OR rA,rB ; ANDI rC,#",3,3,3,9,6,2,4,1,1,am230x.s:92
+3,SWAP rA ; PUSH rA ; CALL >,3,3,3,9,6,2,4,3,10,microwire.s:171
+3,"WAITD # ; LDI rA,# ; LDIH rA,#",3,3,3,9,6,2,4,1,1,flexray.s:63
+3,"WAITD # ; LDI rA,# ; PUSH rA",2,3,3,9,6,2,4,3,3,dali.s:105
+3,WAITD # ; SET pA ; DEC rA,3,3,3,9,6,2,4,3,3,onewire_link.s:107
+3,"XORI rA,# ; CMPI rB,# ; BEQ >",2,3,3,9,6,2,4,2,2,can.s:294
+2,CALL > ; SETC,3,5,5,10,5,4,4,5,5,avr_pdi.s:104
+2,CLR pA ; SHR rA,5,5,5,10,5,4,4,4,4,midi.s:80
+2,"LDI rA,# ; SET pA",3,5,5,10,5,4,4,4,4,aud.s:149
+2,"OR rA,rB ; ANDI rC,#",4,5,5,10,5,4,4,3,3,am230x.s:93
+2,"OR rA,rB ; LDI rB,#",3,5,5,10,5,4,4,2,2,dcf77.s:145
+2,RCL rA ; WRC pA,4,5,5,10,5,4,4,4,58,adf435x.s:76
+2,SETC ; RCR rA,3,5,5,10,5,4,4,3,17,arm_tpiu.s:115
+2,"WAITD # ; MOV rA,rB",5,5,5,10,5,4,4,4,4,arm_itm.s:79
+2,WT0 pA ; SETT rA,5,5,5,10,5,4,4,3,3,amulet_ascii.s:131
+2,"ADD rA,rB ; CALL >",4,4,4,8,4,4,4,4,4,i2c_slave.s:177
+2,"ANDI rA,# ; ADD rA,rA",3,4,4,8,4,4,4,4,4,aud.s:207
+2,BCC > ; WAITD #,4,4,4,8,4,4,4,3,3,can.s:149
+2,"BCS > ; DJNZ rA,>",3,4,4,8,4,4,4,4,41,ds2408.s:196
+2,BCS > ; SETC,2,4,4,8,4,4,4,4,4,avr_pdi.s:72
+2,BEQ > ; JMP >,4,4,4,8,4,4,4,0,0,arm_etmv3.s:71
+2,"BP0 pA,> ; BP1 pB,>0",4,4,4,8,4,4,4,4,4,i2c_slave.s:125
+2,CALL > ; BNE >,2,4,4,8,4,4,4,4,4,can.s:82
+2,CALL > ; JMPR rA,4,4,4,8,4,4,4,1,1,i2c_master.s:164
+2,CLR pA ; BEQ >,2,4,4,8,4,4,4,4,4,microwire.s:220
+2,CLR pA ; OEN pB,4,4,4,8,4,4,4,1,1,adns5020.s:73
+2,CLR pA ; PUSH rA,4,4,4,8,4,4,4,2,18,ds1307.s:71
+2,"DJNZ rA,> ; DJNZ rB,>",4,4,4,8,4,4,4,1,1,ade77xx.s:138
+2,"DJNZ rA,> ; XORI rB,#",4,4,4,8,4,4,4,0,0,melody.s:190
+2,"INC rA ; CMPI rA,#",4,4,4,8,4,4,4,3,3,can.s:310
+2,"LDI rA,# ; ADD rA,rB",4,4,4,8,4,4,4,3,3,i2c_slave.s:175
+2,"LDI rA,# ; CLR pA",4,4,4,8,4,4,4,2,2,ad5626.s:82
+2,"LDIH rA,# ; AND rA,rB",1,4,4,8,4,4,4,4,4,dcf77.s:138
+2,"LDIH rA,# ; TST rB,rA",1,4,4,8,4,4,4,0,0,arm_etmv3.s:158
+2,"MOV rA,rB ; AND rA,rC",2,4,4,8,4,4,4,4,4,melody.s:193
+2,"MOV rA,rB ; LDIH rA,#",4,4,4,8,4,4,4,3,3,melody.s:114
+2,"MOV rA,rB ; SERTXC rA",1,4,4,8,4,4,4,4,4,usb_packet.s:146
+2,"NOT rA ; MOV rB,rA",3,4,4,8,4,4,4,1,1,morse.s:79
+2,"OEF pA ; LDI rA,#",4,4,4,8,4,4,4,2,2,eeprom93xx.s:83
+2,"OR rA,rB ; CMPI rC,#",2,4,4,8,4,4,4,1,1,melody.s:102
+2,"OR rA,rB ; RET",4,4,4,8,4,4,4,0,0,arm_etmv3.s:242
+2,"OR rA,rB ; SHL rA",4,4,4,8,4,4,4,2,2,ad5626.s:77
+2,"ORI rA,# ; XORI rA,#",1,4,4,8,4,4,4,3,3,usb_hid_keyboard.s:263
+2,"POP rA ; ANDI rA,#",3,4,4,8,4,4,4,2,2,cfp.s:53
+2,"POP rA ; LDIH rA,#",4,4,4,8,4,4,4,3,3,miller.s:79
+2,"POP rA ; ORI rA,#",4,4,4,8,4,4,4,3,3,dcf77.s:103
+2,POP rA ; SETD #,4,4,4,8,4,4,4,2,2,dmx512.s:89
+2,POPNB rA ; SWAP rA,4,4,4,8,4,4,4,4,4,nunchuk.s:133
+2,"PUSH rA ; CMPI rA,#",4,4,4,8,4,4,4,3,3,ade77xx.s:121
+2,PUSH rA ; HALT,2,4,4,8,4,4,4,1,1,melody.s:152
+2,"PUSH rA ; MOV rB,rC",4,4,4,8,4,4,4,3,3,mcp230xx.s:73
+2,PUSH rA ; SETT rB,3,4,4,8,4,4,4,1,17,ps2_host.s:187
+2,"RCL rA ; LDI rB,#",4,4,4,8,4,4,4,3,3,ltc242x.s:95
+2,SERI # ; CALL >,3,4,4,8,4,4,4,4,4,nrf24l01_m3.s:183
+2,SERRXT rA ; SERRXT rB,1,6,4,8,4,4,4,4,4,usb_ls_device.s:198
+2,"SERTXC rA ; DJNZ rB,>",3,4,4,8,4,4,4,4,4,eth_10bt_tx.s:209
+2,SERWT ; CALL >,1,4,4,8,4,4,4,1,1,spiflash_m3.s:102
+2,SERWT ; SETD #,4,4,4,8,4,4,4,4,4,eth_10bt_tx.s:221
+2,"SETT rA ; DJNZ rB,>",2,4,4,8,4,4,4,4,131,cc1101.s:80
+2,"SHR rA ; ANDI rA,#",4,4,4,8,4,4,4,1,1,jtag_stm32.s:116
+2,"SHR rA ; DJNZ rB,>0",4,4,4,8,4,4,4,4,20,jtag_ejtag.s:112
+2,"SUB rA,rB ; BEQ >",3,4,4,8,4,4,4,1,1,microwire.s:93
+2,"SWAP rA ; CMPI rA,#",3,4,4,8,4,4,4,4,4,aud.s:237
+2,"TST rA,rB ; BNE >",1,4,4,8,4,4,4,0,0,arm_etmv3.s:159
+2,WAITD # ; CLC,4,4,4,8,4,4,4,0,0,arm_tpiu.s:219
+2,WAITD # ; OEF pA,3,4,4,8,4,4,4,3,3,adns5020.s:103
+2,WAITD # ; PUSHNB rA,4,4,4,8,4,4,4,1,1,arm_etmv3.s:75
+2,WAITD # ; SHL rA,3,4,4,8,4,4,4,4,48,atsha204a.s:201
+2,WRC pA ; SET pB,4,4,4,8,4,4,4,4,36,i2s.s:100
+2,WRC pA ; SHR rA,4,4,4,8,4,4,4,3,26,arm_etmv3.s:261
+2,WT0 pA ; BRA >,4,4,4,8,4,4,4,4,4,ds1307.s:91
+2,WT1 pA ; SETD #,3,4,4,8,4,4,4,3,3,ds2408.s:106
+2,WTF pA ; SET pB,2,4,4,8,4,4,4,4,4,i2c_meddle.s:37
+2,WTF pA ; SETT rA,4,4,4,8,4,4,4,3,10,onewire_link.s:89
+2,"WTR pA ; BP1 pB,>",2,4,4,8,4,4,4,4,4,can.s:350
+2,"XOR rA,rB ; LDI rB,#",4,4,4,8,4,4,4,1,8,atsha204a.s:252
+2,"XORI rA,# ; BRA >",3,4,4,8,4,4,4,4,4,spdif.s:92
+4,"LDI rA,# ; LDIH rA,# ; SETT rA ; POP rB",8,8,8,32,24,1,3,0,0,am230x.s:77
+4,"LDI rA,# ; LDI rB,# ; WAITD # ; SET pA",5,5,5,20,15,1,3,2,2,eeprom24xx.s:175
+4,"LDI rA,# ; CMPI rB,# ; BNE > ; LDI rC,#",1,4,4,16,12,1,3,4,4,ds243x.s:116
+4,"LDI rA,# ; LDI rB,# ; LDIH rB,# ; LDI rC,#",4,4,4,16,12,1,3,1,1,eth_10bt_echo.s:74
+4,WAITD # ; CLR pA ; SHR rA ; WAITD #,4,4,4,16,12,1,3,3,3,midi.s:79
+2,"LDI rA,# ; WT0 pA",9,10,10,20,10,3,3,7,7,adxl345.s:74
+2,OD pA ; POP rA,9,9,9,18,9,3,3,0,0,cfp.s:52
+2,SET pA ; POP rA,9,9,9,18,9,3,3,3,3,adns5020.s:61
+4,CLR pA ; CLR pB ; POP rA ; POP rB,3,3,3,12,9,1,3,0,0,ir_rc6.s:77
+4,"CMPI rA,# ; BEQ > ; SETT rB ; WAITD #",3,3,3,12,9,1,3,2,2,bitflip.s:45
+4,"LDI rA,# ; LDI rB,# ; MOV rC,rD ; ANDI rC,#",3,3,3,12,9,1,3,2,2,pjon.s:92
+4,"LDI rA,# ; SETT rB ; SHL rC ; WAITD #",3,3,3,12,9,1,3,0,0,lfast.s:62
+4,"LDI rA,# ; SETT rB ; SHL rC ; WRC pA",3,3,3,12,9,1,3,1,1,nrf905.s:117
+4,"LDIH rA,# ; LDI rB,# ; LDI rC,# ; CALL >",3,3,3,12,9,1,3,1,1,ir_nec.s:78
+4,"LDIH rA,# ; SETT rA ; POP rB ; MOV rC,rB",3,3,3,12,9,1,3,0,0,maple_bus.s:106
+4,"SET pA ; LDI rA,# ; WAITD # ; CLR pA",2,3,3,12,9,1,3,0,0,pjdl.s:84
+4,"SWAP rA ; LDI rB,# ; WAITD # ; CLR pA",3,3,3,12,9,1,3,2,2,adns5020.s:89
+4,"WAITD # ; CLR pA ; LDI rA,# ; CALL >",2,3,3,12,9,1,3,0,0,eeprom24xx.s:112
+2,"DJNZ rA,> ; MOV rA,rB",6,7,7,14,7,3,3,0,0,eth_10bt_tx.s:210
+2,BFE > ; POP rA,5,6,6,12,6,3,3,2,2,eeprom93xx.s:95
+2,BEQ > ; SHL rA,4,5,5,10,5,3,3,2,2,arm_tpiu.s:197
+2,BEQ > ; SHR rA,5,5,5,10,5,3,3,3,3,can.s:282
+2,BNE > ; SERRX rA,3,5,5,10,5,3,3,3,3,spi_ser_master.s:54
+2,"BP1 pA,> ; WAITD #",3,5,5,10,5,3,3,4,29,can.s:133
+2,"LDI rA,# ; SETD #",5,5,5,10,5,3,3,2,2,arm_etmv3.s:257
+2,"MOV rA,rB ; WAITD #",5,5,5,10,5,3,3,2,2,melody.s:233
+2,"OR rA,rB ; DJNZ rC,>",5,5,5,10,5,3,3,5,26,cjtag.s:116
+2,PUSH rA ; CALL >,5,5,5,10,5,3,3,5,19,cjtag.s:152
+2,"RDLR rA ; LDI rB,#",5,5,5,10,5,3,3,1,1,i2c_master.s:168
+2,"WT0 pA ; LDI rA,#",5,5,5,10,5,3,3,5,5,ade77xx.s:72
+2,BCC > ; POP rA,3,4,4,8,4,3,3,2,2,eeprom24xx.s:63
+2,BEQ > ; SETT rA,4,4,4,8,4,3,3,2,2,bitflip.s:46
+2,"DJNZ rA,> ; SERWT",4,4,4,8,4,3,3,1,1,eth_10bt_tx.s:220
+2,"LDI rA,# ; RET",4,4,4,8,4,3,3,1,1,can.s:254
+2,"MOV rA,rB ; MOV rC,rA",4,4,4,8,4,3,3,4,4,arm_tpiu.s:66
+2,POP rA ; WAITD #,4,4,4,8,4,3,3,3,3,arm_itm.s:78
+2,"SERI # ; LDI rA,#",4,4,4,8,4,3,3,2,2,eth_10bt_echo.s:115
+2,SET pA ; PUSH rA,4,4,4,8,4,3,3,2,2,am230x.s:154
+2,WAITD # ; OEN pA,3,4,4,8,4,3,3,1,1,cjtag.s:160
+2,WTR pA ; WRC pB,4,4,4,8,4,3,3,4,32,ade77xx.s:135
+2,"ADC rA,rB ; DJNZ rC,>",3,3,3,6,3,3,3,3,17,ade77xx.s:137
+2,"ANDI rA,# ; ADD rA,rB",2,3,3,6,3,3,3,1,1,lin.s:134
+2,"ANDI rA,# ; SHR rA",3,3,3,6,3,3,3,1,1,ds243x.s:181
+2,"ANDI rA,# ; XOR rA,rB",3,3,3,6,3,3,3,1,1,edid.s:197
+2,"BCC >2 ; LDI rA,#",3,3,3,6,3,3,3,2,2,ds243x.s:83
+2,"BCC >2 ; MOV rA,rB",3,3,3,6,3,3,3,2,2,eeprom24xx.s:74
+2,BCS > ; CLR pA,3,3,3,6,3,3,3,1,1,i2c_slave.s:190
+2,"BCS > ; CMP rA,rB",3,3,3,6,3,3,3,3,3,can.s:224
+2,"BEQ > ; ORI rA,#",2,3,3,6,3,3,3,3,3,atsha204a.s:148
+2,BEQ > ; SET pA,2,3,3,6,3,3,3,2,2,can.s:191
+2,BEQ > ; WRC pA,1,3,3,6,3,3,3,3,3,microwire.s:221
+2,"BEQ >2 ; ORI rA,#",1,3,3,6,3,3,3,0,0,arm_etmv3.s:131
+2,BNE > ; SERRXT rA,2,3,3,6,3,3,3,2,2,usb_ls_device.s:227
+2,BNE >2 ; POP rA,3,3,3,6,3,3,3,2,2,ds243x.s:155
+2,"BP0 pA,> ; RDC pB",2,3,3,6,3,3,3,0,0,avr_isp.s:71
+2,"BP0 pA,> ; WAITD #",2,3,3,6,3,3,3,3,67,sdcard_sd.s:112
+2,"BP1 pA,> ; CLR pB",1,3,3,6,3,3,3,3,3,aud.s:103
+2,"BP1 pA,>2 ; ORI rA,#",1,3,3,6,3,3,3,0,0,sle44xx_reader.s:112
+2,CALL > ; BCC >,2,3,3,6,3,3,3,3,234,avr_pdi.s:126
+2,CALL > ; BEQ >,2,3,3,6,3,3,3,3,3,avr_pdi.s:111
+2,CALL > ; INC rA,3,3,3,6,3,3,3,3,3,i2c_slave.s:168
+2,"CALL > ; ORI rA,#",3,3,3,6,3,3,3,0,0,mlx90614.s:77
+2,CLC ; RCR rA,1,3,3,6,3,3,3,3,24,arm_tpiu.s:92
+2,"CLR pA ; ANDI rA,#",3,3,3,6,3,3,3,3,3,ds1307.s:62
+2,CLR pA ; BCC >,2,3,3,6,3,3,3,1,1,onewire_network.s:237
+2,CLR pA ; POPNB rA,2,3,3,6,3,3,3,3,3,rc_encode.s:117
+2,CLR pA ; RCL rA,3,3,3,6,3,3,3,3,17,enc28j60.s:203
+2,CLR pA ; SETD #,3,3,3,6,3,3,3,2,2,ds28ea00.s:98
+2,DEC rA ; POP rB,2,3,3,6,3,3,3,0,0,arm_tpiu.s:192
+2,DELAY # ; SET pA,3,3,3,6,3,3,3,3,3,i2s.s:134
+2,"DJNZ rA,> ; CLC",3,3,3,6,3,3,3,0,0,cjtag.s:80
+2,"DJNZ rA,> ; POP rB",2,3,3,6,3,3,3,0,0,arm_itm.s:76
+2,"DJNZ rA,> ; SHL rB",2,3,3,6,3,3,3,0,0,i2s.s:96
+2,"DJNZ rA,> ; SHR rB",3,3,3,6,3,3,3,0,0,avr_pdi.s:102
+2,"DJNZ rA,> ; WTF pA",2,3,3,6,3,3,3,0,0,maple_bus.s:100
+2,"DJNZ rA,> ; XOR rB,rC",3,3,3,6,3,3,3,0,0,mdio.s:103
+2,"DJNZ rA,>2 ; BRA >",3,3,3,6,3,3,3,2,2,jtag_stm32.s:189
+2,INC rA ; BRA >,2,3,3,6,3,3,3,3,3,eeprom93xx.s:99
+2,INC rA ; CALL >,3,3,3,6,3,3,3,2,2,i2c_slave.s:199
+2,"LDI rA,# ; ADDI rB,#",2,3,3,6,3,3,3,3,3,ir_sirc.s:115
+2,"LDI rA,# ; OUTB rB",1,3,3,6,3,3,3,3,3,aud.s:254
+2,"LDI rA,# ; OUTOE rA",3,3,3,6,3,3,3,0,0,aud.s:85
+2,"LDIH rA,# ; RET",2,3,3,6,3,3,3,0,0,arm_tpiu.s:204
+2,"MOV rA,rA ; BEQ >",2,3,3,6,3,3,3,2,2,flexray.s:84
+2,"MOV rA,rB ; ADD rA,rC",3,3,3,6,3,3,3,2,16,am230x.s:84
+2,"MOV rA,rB ; ANDI rB,#",1,3,3,6,3,3,3,0,0,ook.s:95
+2,"MOV rA,rB ; DJNZ rC,>",3,3,3,6,3,3,3,3,4,edid.s:175
+2,"MOV rA,rB ; OR rA,rC",3,3,3,6,3,3,3,1,1,lin.s:101
+2,"MOV rA,rB ; SWAP rB",3,3,3,6,3,3,3,1,1,edid.s:136
+2,"MOV rA,rB ; XORI rC,#",3,3,3,6,3,3,3,2,2,qi.s:110
+2,NOP ; DELAY #,1,3,3,6,3,3,3,3,3,xy2_100.s:93
+2,NOP ; RDC pA,3,3,3,6,3,3,3,2,16,enc28j60.s:200
+2,NOT rA ; NOT rB,2,3,3,6,3,3,3,0,0,pjon.s:142
+2,OEF pA ; SET pA,3,3,3,6,3,3,3,2,2,adns5020.s:120
+2,"OR rA,rB ; MOV rB,rC",3,3,3,6,3,3,3,1,1,ir_sirc.s:91
+2,"OR rA,rB ; SWAP rA",3,3,3,6,3,3,3,0,0,lin.s:97
+2,"ORI rA,# ; BRA >",2,3,3,6,3,3,3,3,3,atsha204a.s:149
+2,"ORI rA,# ; CMPI rA,#",1,3,3,6,3,3,3,3,3,usb_ls_device.s:208
+2,"ORI rA,# ; MOV rB,rC",3,3,3,6,3,3,3,1,1,arm_etmv3.s:129
+2,"OUTR pA,rA ; DJNZ rB,>",3,3,3,6,3,3,3,3,3,melody.s:238
+2,"OUTR pA,rA ; SHR rA",3,3,3,6,3,3,3,3,10,i2c_slave.s:184
+2,"POP rA ; DJNZ rB,>0",3,3,3,6,3,3,3,3,3,mcp230xx.s:119
+2,POPT rA ; BCS >,3,3,3,6,3,3,3,2,2,dsi.s:43
+2,PUSHNB rA ; PUSHNB rB,3,3,3,6,3,3,3,2,2,can.s:263
+2,PUSHNB rA ; SWAP rA,2,3,3,6,3,3,3,1,1,can.s:264
+2,RCL rA ; BCC >,2,3,3,6,3,3,3,2,2,can.s:298
+2,RCL rA ; CALL >,2,3,3,6,3,3,3,3,17,em4100.s:102
+2,"RCR rA ; LDI rB,#",2,3,3,6,3,3,3,2,2,cjtag.s:132
+2,RCR rA ; SETD #,3,3,3,6,3,3,3,3,25,ds2408.s:193
+2,RCR rA ; SHR rA,1,3,3,6,3,3,3,3,12,spdif.s:132
+2,SERRX rA ; BNE >0,3,3,3,6,3,3,3,3,3,usb_hid_keyboard.s:277
+2,"SERTX rA ; DJNZ rB,>",2,3,3,6,3,3,3,3,3,nrf24l01_m3.s:122
+2,SERWT ; SET pA,3,3,3,6,3,3,3,2,2,nrf24l01_m3.s:191
+2,SET pA ; CLR pA,3,3,3,6,3,3,3,2,17,aud.s:93
+2,SET pA ; JMP >,3,3,3,6,3,3,3,0,0,em4100.s:117
+2,SET pA ; OEN pB,3,3,3,6,3,3,3,0,0,ad5626.s:63
+2,SET pA ; WRC pB,1,3,3,6,3,3,3,0,0,microwire.s:211
+2,SETD # ; BRA >,3,3,3,6,3,3,3,3,3,dsi.s:65
+2,SETD # ; CALL >,2,3,3,6,3,3,3,3,3,jtag_master.s:101
+2,"SETD # ; MOV rA,rB",3,3,3,6,3,3,3,1,1,sbus_futaba.s:76
+2,SETD # ; WT0T pA,3,3,3,6,3,3,3,3,3,can.s:195
+2,SETD # ; WTFT pA,3,3,3,6,3,3,3,2,2,dali.s:82
+2,"SHL rA ; ADD rA,rB",3,3,3,6,3,3,3,2,2,dmx512.s:77
+2,"SHL rA ; ADDI rA,#",2,3,3,6,3,3,3,1,1,can.s:320
+2,"SHL rA ; DJNZ rB,>",3,3,3,6,3,3,3,3,24,flexray.s:136
+2,SHL rA ; WTF pA,3,3,3,6,3,3,3,3,33,ad79x0.s:55
+2,SHR rA ; BRA >,3,3,3,6,3,3,3,2,2,jtag_master.s:165
+2,"SHR rA ; LDI rB,#",2,3,3,6,3,3,3,0,0,ds243x.s:182
+2,"SUB rA,rB ; BRA >",3,3,3,6,3,3,3,1,1,eth_10bt_tx.s:175
+2,"SWAP rA ; ANDI rB,#",3,3,3,6,3,3,3,1,1,aud.s:206
+2,SWAP rA ; PUSH rB,1,3,3,6,3,3,3,3,3,onewire_network.s:201
+2,"WAITD # ; BP0 pA,>",1,3,3,6,3,3,3,3,13,can.s:166
+2,"WAITD # ; BP1 pA,>",1,3,3,6,3,3,3,0,0,sle44xx_reader.s:111
+2,WAITD # ; DEC rA,2,3,3,6,3,3,3,3,3,bitflip.s:48
+2,"WRC pA ; ADC rA,rB",3,3,3,6,3,3,3,3,10,ade77xx.s:136
+2,"WRC pA ; CMPI rA,#",3,3,3,6,3,3,3,3,3,avr_isp.s:89
+2,"WRC pA ; LDI rA,#",2,3,3,6,3,3,3,3,3,adxl345.s:109
+2,WRC pA ; RCR rA,3,3,3,6,3,3,3,3,28,melody.s:124
+2,WRC pA ; RET,3,3,3,6,3,3,3,0,0,em4100.s:132
+2,WT0 pA ; CALL >,3,3,3,6,3,3,3,3,3,mxc6225xu.s:71
+2,WT1T pA ; BCC >,3,3,3,6,3,3,3,3,3,ds2408.s:101
+2,WTF pA ; CLR pB,1,3,3,6,3,3,3,3,3,nunchuk.s:100
+2,WTR pA ; CLR pB,3,3,3,6,3,3,3,3,3,cfp.s:100
+2,"WTR pA ; DJNZ rA,>0",2,3,3,6,3,3,3,3,49,cfp.s:118
+2,"XOR rA,rB ; OR rC,rA",1,3,3,6,3,3,3,0,0,ook.s:97
+2,"XORI rA,# ; BEQ >",3,3,3,6,3,3,3,3,3,can.s:107
+2,"XORI rA,# ; MOV rB,rC",2,3,3,6,3,3,3,1,1,ir_rc6.s:131
+3,"LDI rA,# ; LDIH rA,# ; POP rB",19,19,19,57,38,1,2,1,1,adf435x.s:63
+2,"LDI rA,# ; SHR rB",21,33,33,66,33,2,2,10,20,amulet_ascii.s:117
+2,WAITD # ; POP rA,16,16,16,32,16,2,2,1,1,ad5626.s:69
+3,"LDIH rA,# ; SETT rA ; POP rB",8,8,8,24,16,1,2,0,0,am230x.s:77
+3,WAITD # ; POP rA ; POP rB,8,8,8,24,16,1,2,1,1,ad5626.s:69
+3,"LDI rA,# ; SHL rB ; BCC >",7,7,7,21,14,1,2,0,0,atsha204a.s:254
+2,SETT rA ; POP rB,12,12,12,24,12,2,2,2,2,am230x.s:78
+3,"CLR pA ; LDI rA,# ; SHR rB",6,6,6,18,12,1,2,1,1,amulet_ascii.s:116
+3,"LDI rA,# ; SHL rB ; RCL rC",5,6,6,18,12,1,2,2,11,em4100.s:99
+3,CLR pA ; CLR pB ; POP rA,5,5,5,15,10,1,2,0,0,ir_rc6.s:77
+3,"LDI rA,# ; LDI rB,# ; MOV rC,rD",5,5,5,15,10,1,2,3,3,arm_etmv3.s:192
+3,"LDI rA,# ; POP rB ; MOV rC,rB",5,5,5,15,10,1,2,1,1,amulet_ascii.s:73
+3,"XORI rA,# ; DJNZ rB,> ; RET",5,5,5,15,10,1,2,0,0,ds243x.s:223
+2,"XOR rA,rB ; DJNZ rC,>",8,8,8,16,8,2,2,8,61,atsha204a.s:257
+3,CLR pA ; SHR rA ; WAITD #,4,4,4,12,8,1,2,3,3,midi.s:80
+3,"LDI rA,# ; SHR rB ; BCC >",4,4,4,12,8,1,2,1,1,ds28ea00.s:230
+3,OD pA ; POP rA ; POP rB,4,4,4,12,8,1,2,0,0,ltc26x7.s:60
+3,"SET pA ; LDI rA,# ; WAITD #",3,4,4,12,8,1,2,1,1,dali.s:68
+3,"SET pA ; POP rA ; MOV rB,rA",4,4,4,12,8,1,2,1,1,adns5020.s:61
+3,"XOR rA,rB ; DJNZ rC,> ; RET",4,4,4,12,8,1,2,0,0,atsha204a.s:257
+2,"LDI rA,# ; SETC",6,7,7,14,7,2,2,5,12,arm_tpiu.s:135
+2,"MOV rA,rB ; POP rC",7,7,7,14,7,2,2,2,2,arm_etmv3.s:185
+2,"WT0 pA ; BP0 pB,>",3,7,7,14,7,2,2,7,29,eeprom93xx.s:106
+3,BEQ > ; SETT rA ; WAITD #,3,3,3,9,6,1,2,2,2,bitflip.s:46
+3,"CALL > ; LDI rA,# ; CMPI rB,#",3,3,3,9,6,1,2,2,9,eeprom24xx.s:115
+3,CALL > ; PUSH rA ; BRA >,3,3,3,9,6,1,2,3,3,amulet_ascii.s:101
+3,"CMPI rA,# ; BEQ > ; SHL rB",2,3,3,9,6,1,2,1,1,can.s:295
+3,"DJNZ rA,> ; CLR pA ; WAITD #",3,3,3,9,6,1,2,0,0,am230x.s:149
+3,"LDI rA,# ; CALL > ; POP rA",3,3,3,9,6,1,2,1,1,arm_etmv3.s:90
+3,"LDI rA,# ; MOV rB,rC ; MOV rD,rE",3,3,3,9,6,1,2,1,1,arm_etmv3.s:181
+3,"LDI rA,# ; POP rB ; LDI rC,#",3,3,3,9,6,1,2,2,2,ds28ea00.s:156
+3,"LDI rA,# ; SETT rB ; WAITD #",3,3,3,9,6,1,2,2,2,dali.s:89
+3,"MOV rA,rB ; CALL > ; POP rA",3,3,3,9,6,1,2,2,2,arm_itm.s:72
+3,"SETT rA ; POP rB ; MOV rC,rB",3,3,3,9,6,1,2,0,0,maple_bus.s:107
+3,SETT rA ; SHL rB ; WAITD #,3,3,3,9,6,1,2,0,0,lfast.s:63
+3,SETT rA ; SHL rB ; WRC pA,3,3,3,9,6,1,2,1,1,nrf905.s:118
+3,"WAITD # ; SET pA ; CMPI rA,#",2,3,3,9,6,1,2,2,2,em4305.s:159
+3,WAITD # ; WAITD # ; CLR pA,3,3,3,9,6,1,2,3,3,can.s:203
+3,WT0 pA ; SHL rA ; WRC pB,3,3,3,9,6,1,2,3,10,adxl345.s:113
+2,"BP1 pA,> ; BP0 pB,>",2,4,4,8,4,2,2,1,8,mxc6225xu.s:69
+2,"DJNZ rA,> ; SETT rB",4,4,4,8,4,2,2,0,0,dali.s:103
+2,"DJNZ rA,> ; WRC pA",2,4,4,8,4,2,2,0,0,melody.s:122
+2,"LDI rA,# ; DJNZ rB,>",4,4,4,8,4,2,2,4,20,cjtag.s:133
+2,"LDI rA,# ; SERI #",2,4,4,8,4,2,2,1,1,spdif.s:72
+2,"OR rA,rB ; MOV rC,rD",4,4,4,8,4,2,2,0,0,em4305.s:112
+2,"SHL rA ; MOV rB,rA",4,4,4,8,4,2,2,1,1,arm_itm.s:66
+2,"XORI rA,# ; LDI rB,#",4,4,4,8,4,2,2,2,2,aud.s:191
+2,"ADD rA,rB ; POP rC",3,3,3,6,3,2,2,3,3,eeprom24xx.s:83
+2,"ADDI rA,# ; LDI rB,#",3,3,3,6,3,2,2,0,0,amulet_ascii.s:110
+2,BNE > ; SWAP rA,3,3,3,6,3,2,2,0,0,arm_tpiu.s:175
+2,CALL > ; WT1 pA,2,3,3,6,3,2,2,1,1,lm75.s:84
+2,"CLR pA ; CMPI rA,#",3,3,3,6,3,2,2,3,3,can.s:216
+2,DEC rA ; CALL >,3,3,3,6,3,2,2,3,3,atsha204a.s:155
+2,"DJNZ rA,> ; POPNB rB",3,3,3,6,3,2,2,1,1,eeprom93xx.s:165
+2,"DJNZ rA,> ; SETD #",2,3,3,6,3,2,2,1,1,jtag_master.s:142
+2,"LDI rA,# ; CLC",2,3,3,6,3,2,2,2,16,arm_tpiu.s:154
+2,"LDI rA,# ; NOP",2,3,3,6,3,2,2,3,3,aud.s:132
+2,"LDI rA,# ; SWAP rB",2,3,3,6,3,2,2,3,3,ssi32.s:74
+2,"OR rA,rB ; WAITD #",2,3,3,6,3,2,2,2,2,miller.s:112
+2,"ORI rA,# ; CMPI rB,#",2,3,3,6,3,2,2,1,1,arm_etmv3.s:196
+2,"ORI rA,# ; SHL rA",2,3,3,6,3,2,2,3,14,can.s:340
+2,"POP rA ; CMPI rB,#",3,3,3,6,3,2,2,1,1,arm_etmv3.s:119
+2,"PUSH rA ; LDI rA,#",3,3,3,6,3,2,2,2,2,jtag_ejtag.s:105
+2,PUSHNB rA ; WAITD #,3,3,3,6,3,2,2,1,1,ir_rc5.s:81
+2,RCR rA ; DEC rB,2,3,3,6,3,2,2,3,10,modbus.s:89
+2,"RDLR rA ; MOV rB,rC",3,3,3,6,3,2,2,2,2,i2c_master.s:156
+2,SET pA ; DEC rA,3,3,3,6,3,2,2,3,3,onewire_link.s:108
+2,SETT rA ; RDC pA,3,3,3,6,3,2,2,3,26,cc1101.s:75
+2,SETT rA ; SWAP rB,3,3,3,6,3,2,2,0,0,atsha204a.s:198
+2,SWAP rA ; CLR pA,1,3,3,6,3,2,2,3,3,aud.s:180
+2,"WTF pA ; CMPI rA,#",3,3,3,6,3,2,2,2,2,bitflip.s:44
+2,"XOR rA,rB ; SHR rC",3,3,3,6,3,2,2,2,16,ds2408.s:206
+2,"XOR rA,rB ; SWAP rB",2,3,3,6,3,2,2,1,1,em4100.s:64
+2,"XORI rA,# ; ANDI rA,#",3,3,3,6,3,2,2,2,9,lin.s:93
+2,"XORI rA,# ; CMPI rB,#",2,3,3,6,3,2,2,2,2,can.s:294
+2,"LDIH rA,# ; POP rB",19,19,19,38,19,1,1,1,1,adf435x.s:63
+2,WAITD # ; SHR rA,2,7,7,14,7,1,1,7,7,arm_tpiu.s:222
+2,"LDI rA,# ; WT1 pA",5,6,6,12,6,1,1,2,2,ade77xx.s:68
+2,"XORI rA,# ; DJNZ rB,>",6,6,6,12,6,1,1,6,38,ds243x.s:223
+2,"LDI rA,# ; WTF pA",5,5,5,10,5,1,1,1,1,ade77xx.s:145
+2,"ADDI rA,# ; CALL >",4,4,4,8,4,1,1,2,2,ir_sirc.s:121
+2,"BP0 pA,> ; CALL >",4,4,4,8,4,1,1,0,0,can.s:92
+2,"ADDI rA,# ; CMPI rA,#",3,3,3,6,3,1,1,1,1,morse.s:127
+2,"BCS > ; ANDI rA,#",3,3,3,6,3,1,1,1,1,morse.s:83
+2,"BEQ > ; BP0 pA,>",3,3,3,6,3,1,1,3,3,can.s:130
+2,"LDI rA,# ; BFE >",3,3,3,6,3,1,1,1,1,melody.s:214
+2,SWAP rA ; WAITD #,3,3,3,6,3,1,1,1,1,flexray.s:115
+2,WT0 pA ; SHL rA,3,3,3,6,3,1,1,3,10,adxl345.s:113
+5,"LDI rA,# ; LDIH rA,# ; SETT rA ; WAITD # ; POP rB",10,10,10,50,40,0,0,0,0,ad5626.s:67
+6,"SET pA ; LDI rA,# ; LDIH rA,# ; SETT rA ; WAITD # ; POP rB",8,8,8,48,40,0,0,0,0,ad5626.s:66
+4,"LDIH rA,# ; SETT rA ; WAITD # ; POP rB",10,10,10,40,30,0,0,0,0,ad5626.s:67
+3,"SWAP rA ; LDI rB,# ; SHL rA",11,14,14,42,28,0,0,11,13,ade77xx.s:132
+3,SETT rA ; WAITD # ; POP rB,12,12,12,36,24,0,0,1,1,ad5626.s:68
+4,"LDI rA,# ; LDIH rA,# ; POP rB ; POP rC",8,8,8,32,24,0,0,0,0,atsha204a.s:69
+7,"POP rA ; SWAP rA ; LDI rB,# ; SHL rA ; WTR pA ; DELAY # ; WRC pB",1,4,4,28,24,0,0,4,4,i2s.s:81
+7,"SET pA ; LDI rA,# ; LDIH rA,# ; SETT rA ; WAITD # ; POP rB ; POP rC",4,4,4,28,24,0,0,0,0,ad5626.s:66
+4,"LDI rA,# ; WAITD # ; SET pA ; WAITD #",6,7,7,28,21,0,0,1,1,atsha204a.s:220
+4,"POP rA ; SWAP rA ; LDI rB,# ; SHL rA",4,7,7,28,21,0,0,7,9,ade77xx.s:131
+8,"LDI rA,# ; WAITD # ; SET pA ; WAITD # ; SET pB ; WAITD # ; RDC pA ; RCL rB",3,3,3,24,21,0,0,0,0,atsha204a.s:220
+3,"LDI rA,# ; SHR rB ; RCR rC",7,10,10,30,20,0,0,3,6,arm_etmv3.s:246
+5,"CLR pA ; LDI rA,# ; SHR rB ; WAITD # ; WRC pA",5,5,5,25,20,0,0,1,1,amulet_ascii.s:116
+5,"POP rA ; SWAP rA ; LDI rB,# ; SHL rA ; WTR pA",2,5,5,25,20,0,0,5,7,ade77xx.s:131
+6,"LDI rA,# ; LDIH rA,# ; SETT rA ; WAITD # ; POP rB ; POP rC",4,4,4,24,20,0,0,0,0,ad5626.s:67
+6,"LDI rA,# ; WAITD # ; CLR pA ; SHL rB ; WRC pB ; WAITD #",3,4,4,24,20,0,0,3,3,adns5020.s:75
+6,"POP rA ; SWAP rA ; LDI rB,# ; SHL rA ; WTR pA ; DELAY #",1,4,4,24,20,0,0,4,4,i2s.s:81
+6,"SWAP rA ; LDI rB,# ; SHL rA ; WTR pA ; DELAY # ; WRC pB",1,4,4,24,20,0,0,4,4,i2s.s:82
+6,"WAITD # ; CLR pA ; LDI rA,# ; SHR rB ; WAITD # ; WRC pA",4,4,4,24,20,0,0,1,1,amulet_ascii.s:115
+4,"LDI rA,# ; SHL rB ; BCC >4 ; XOR rB,rC",6,6,6,24,18,0,0,0,0,atsha204a.s:254
+4,"LDI rA,# ; SHR rB ; WAITD # ; WRC pA",6,6,6,24,18,0,0,1,1,amulet_ascii.s:117
+4,SETT rA ; WAITD # ; POP rB ; POP rC,6,6,6,24,18,0,0,1,1,ad5626.s:68
+4,"SWAP rA ; LDI rB,# ; SHL rA ; WRC pA",6,6,6,24,18,0,0,4,4,cc1101.s:69
+7,"LDI rA,# ; WAITD # ; CLR pA ; SHL rB ; WRC pB ; WAITD # ; SET pA",2,3,3,21,18,0,0,2,2,adns5020.s:75
+7,"LDI rA,# ; WAITD # ; SET pA ; WAITD # ; SET pB ; WAITD # ; RDC pA",3,3,3,21,18,0,0,0,0,atsha204a.s:220
+7,"SWAP rA ; LDI rB,# ; WAITD # ; CLR pA ; SHL rA ; WRC pB ; WAITD #",3,3,3,21,18,0,0,2,2,adns5020.s:89
+7,WAITD # ; SET pA ; WRC pB ; WAITD # ; WAITD # ; SET pC ; SHL rA,1,3,3,21,18,0,0,0,0,microwire.s:210
+3,"LDIH rA,# ; POP rB ; POP rC",8,8,8,24,16,0,0,0,0,atsha204a.s:69
+5,"LDI rA,# ; SHL rB ; WTR pA ; DELAY # ; WRC pB",1,4,4,20,16,0,0,4,4,i2s.s:83
+5,"LDI rA,# ; SHR rB ; RCR rC ; RCR rD ; RCR rE",3,4,4,20,16,0,0,1,1,cjtag.s:202
+5,"LDI rA,# ; WAITD # ; CLR pA ; SHL rB ; WRC pB",3,4,4,20,16,0,0,3,3,adns5020.s:75
+5,"LDIH rA,# ; SETT rA ; WAITD # ; POP rB ; POP rC",4,4,4,20,16,0,0,0,0,ad5626.s:67
+5,"OD pA ; OD pB ; LDI rA,# ; LDIH rA,# ; POP rB",4,4,4,20,16,0,0,0,0,atsha204a.s:67
+5,"SWAP rA ; LDI rB,# ; SHL rA ; WTR pA ; DELAY #",1,4,4,20,16,0,0,4,4,i2s.s:82
+5,"WAITD # ; CLR pA ; LDI rA,# ; SHR rB ; WAITD #",4,4,4,20,16,0,0,1,1,amulet_ascii.s:115
+5,"XOR rA,rB ; LDI rC,# ; SHL rA ; BCC >5 ; XOR rA,rD",4,4,4,20,16,0,0,0,0,mlx90614.s:134
+4,"CLR pA ; LDI rA,# ; SHR rB ; WAITD #",5,5,5,20,15,0,0,1,1,amulet_ascii.s:116
+4,"LDI rA,# ; SHL rB ; RCL rC ; RCL rD",4,5,5,20,15,0,0,2,11,em4100.s:99
+4,"LDI rA,# ; WTR pA ; RDC pB ; RCL rB",3,5,5,20,15,0,0,5,5,cfp.s:87
+4,"SWAP rA ; LDI rB,# ; SHL rA ; WTR pA",2,5,5,20,15,0,0,5,7,ade77xx.s:132
+4,"WAITD # ; CLR pA ; LDI rA,# ; SHR rB",5,5,5,20,15,0,0,1,1,amulet_ascii.s:115
+6,"LDI rA,# ; LDIH rA,# ; SETT rA ; WAITD # ; POP rB ; CMPI rB,#",3,3,3,18,15,0,0,0,0,arm_etmv3.s:53
+6,"LDI rA,# ; WAITD # ; SET pA ; WAITD # ; CLR pA ; WAITD #",2,3,3,18,15,0,0,0,0,cjtag.s:68
+6,"LDI rA,# ; WAITD # ; SET pA ; WAITD # ; SET pB ; WAITD #",3,3,3,18,15,0,0,0,0,atsha204a.s:220
+6,"OD pA ; OD pB ; LDI rA,# ; LDIH rA,# ; POP rB ; POP rC",3,3,3,18,15,0,0,0,0,atsha204a.s:67
+6,SET pA ; WRC pB ; WAITD # ; WAITD # ; SET pC ; SHL rA,1,3,3,18,15,0,0,0,0,microwire.s:211
+6,"SWAP rA ; LDI rB,# ; SETT rC ; SHL rA ; WRC pA ; WAITD #",3,3,3,18,15,0,0,1,1,nrf905.s:116
+6,"SWAP rA ; LDI rB,# ; SHL rA ; WRC pA ; WT1 pB ; WT0 pB",3,3,3,18,15,0,0,2,2,ds1307.s:81
+6,"SWAP rA ; LDI rB,# ; WAITD # ; CLR pA ; SHL rA ; WRC pB",3,3,3,18,15,0,0,2,2,adns5020.s:89
+6,"SWAP rA ; XOR rB,rA ; LDI rC,# ; SHL rB ; BCC >6 ; XOR rB,rD",3,3,3,18,15,0,0,0,0,sae_j1850_vpw.s:95
+6,WAITD # ; SET pA ; WRC pB ; WAITD # ; WAITD # ; SET pC,1,3,3,18,15,0,0,0,0,microwire.s:210
+6,WAITD # ; SHR rA ; BCC >4 ; WAITD # ; SHR rA ; BCC >,1,5,3,18,15,0,0,3,3,stepper_motor.s:113
+3,"LDI rA,# ; SHL rB ; WRC pA",7,7,7,21,14,0,0,4,4,cc1101.s:70
+3,"LDI rA,# ; SHL rB ; WTR pA",4,7,7,21,14,0,0,7,9,ade77xx.s:133
+3,"LDI rA,# ; SHR rB ; CALL >",4,6,6,18,12,0,0,1,8,cjtag.s:95
+3,"LDI rA,# ; SHR rB ; WAITD #",6,6,6,18,12,0,0,1,1,amulet_ascii.s:117
+3,WAITD # ; SHR rA ; BCC >,1,6,6,18,12,0,0,6,6,stepper_motor.s:113
+4,"LDI rA,# ; SHL rB ; WAITD # ; WRC pA",4,4,4,16,12,0,0,2,2,dsi.s:55
+4,"LDI rA,# ; SHL rB ; WTR pA ; DELAY #",1,4,4,16,12,0,0,4,4,i2s.s:83
+4,"LDI rA,# ; SHR rB ; RCR rC ; RCR rD",3,4,4,16,12,0,0,1,1,cjtag.s:202
+4,"LDI rA,# ; SUB rA,rB ; BEQ > ; CALL >",3,4,4,16,12,0,0,1,1,microwire.s:92
+4,"LDI rA,# ; WT0 pA ; WT1 pA ; RDC pB",4,4,4,16,12,0,0,2,2,adxl345.s:74
+4,"OD pA ; LDI rA,# ; LDIH rA,# ; POP rB",4,4,4,16,12,0,0,0,0,atsha204a.s:68
+4,WAITD # ; WAITD # ; SET pA ; SHL rA,2,4,4,16,12,0,0,1,1,microwire.s:213
+4,WRC pA ; WAITD # ; WAITD # ; SET pB,2,4,4,16,12,0,0,1,1,microwire.s:212
+4,"XOR rA,rB ; LDI rC,# ; SHL rA ; BCC >",4,4,4,16,12,0,0,0,0,mlx90614.s:134
+5,"CLR pA ; LDI rA,# ; LDIH rA,# ; SETT rA ; POP rB",3,3,3,15,12,0,0,0,0,ook.s:40
+5,"LDI rA,# ; CMPI rB,# ; BNE > ; LDI rC,# ; LDI rD,#",1,3,3,15,12,0,0,3,3,ds243x.s:131
+5,"LDI rA,# ; LDI rB,# ; WAITD # ; SET pA ; WAITD #",3,3,3,15,12,0,0,1,1,eeprom24xx.s:175
+5,"LDI rA,# ; LDI rB,# ; WT0 pA ; WT1 pA ; RDC pB",3,3,3,15,12,0,0,1,1,ds1307.s:98
+5,"LDI rA,# ; LDIH rA,# ; POP rB ; SWAP rB ; POP rC",3,3,3,15,12,0,0,0,0,adf435x.s:63
+5,"LDI rA,# ; LDIH rA,# ; SETT rA ; POP rB ; POP rC",3,3,3,15,12,0,0,0,0,am230x.s:77
+5,"LDI rA,# ; SETT rB ; SHL rC ; WRC pA ; WAITD #",3,3,3,15,12,0,0,1,1,nrf905.s:117
+5,"LDI rA,# ; SHL rB ; WRC pA ; WAITD # ; SET pB",3,3,3,15,12,0,0,1,1,cc1101.s:70
+5,"LDI rA,# ; SHL rB ; WRC pA ; WT1 pB ; WT0 pB",3,3,3,15,12,0,0,2,2,ds1307.s:82
+5,"LDI rA,# ; WAITD # ; CLR pA ; WAITD # ; SET pA",3,3,3,15,12,0,0,2,2,adns5020.s:106
+5,"LDI rA,# ; WAITD # ; SET pA ; WAITD # ; CLR pA",2,3,3,15,12,0,0,0,0,cjtag.s:68
+5,"LDI rA,# ; WAITD # ; SET pA ; WAITD # ; SET pB",3,3,3,15,12,0,0,0,0,atsha204a.s:220
+5,"LDI rA,# ; WAITD # ; SHL rB ; WRC pA ; WAITD #",3,3,3,15,12,0,0,1,1,atsha204a.s:200
+5,"LDIH rA,# ; SETT rA ; WAITD # ; POP rB ; CMPI rB,#",3,3,3,15,12,0,0,0,0,arm_etmv3.s:53
+5,"OD pA ; LDI rA,# ; LDIH rA,# ; POP rB ; POP rC",3,3,3,15,12,0,0,0,0,atsha204a.s:68
+5,"SET pA ; OEN pA ; LDI rA,# ; LDIH rA,# ; POP rB",3,3,3,15,12,0,0,0,0,caliper.s:54
+5,SET pA ; WRC pB ; WAITD # ; WAITD # ; SET pC,1,3,3,15,12,0,0,0,0,microwire.s:211
+5,"SWAP rA ; LDI rB,# ; SHL rA ; WRC pA ; WT1 pB",3,3,3,15,12,0,0,2,2,ds1307.s:81
+5,"SWAP rA ; LDI rB,# ; WAITD # ; CLR pA ; SHL rA",3,3,3,15,12,0,0,2,2,adns5020.s:89
+5,"SWAP rA ; XOR rB,rA ; LDI rC,# ; SHL rB ; BCC >",3,3,3,15,12,0,0,0,0,sae_j1850_vpw.s:95
+5,WAITD # ; CLR pA ; SHR rA ; WAITD # ; WRC pA,3,3,3,15,12,0,0,2,2,midi.s:79
+5,WAITD # ; SET pA ; WRC pB ; WAITD # ; WAITD #,1,3,3,15,12,0,0,0,0,microwire.s:210
+5,WAITD # ; SHR rA ; BCC >4 ; WAITD # ; SHR rA,1,5,3,15,12,0,0,3,3,stepper_motor.s:113
+5,WRC pA ; WAITD # ; WAITD # ; SET pB ; SHL rA,1,3,3,15,12,0,0,0,0,microwire.s:212
+3,"CALL > ; LDI rA,# ; POP rB",5,5,5,15,10,0,0,2,2,ds28ea00.s:155
+3,"LDI rA,# ; CALL > ; RCR rB",2,5,5,15,10,0,0,1,1,sle44xx_reader.s:103
+3,"LDI rA,# ; LDI rB,# ; WT0 pA",4,5,5,15,10,0,0,3,3,ds1307.s:98
+3,"LDI rA,# ; SETC ; CALL >",4,5,5,15,10,0,0,3,3,avr_pdi.s:63
+3,"LDI rA,# ; WTR pA ; RDC pB",3,5,5,15,10,0,0,5,5,cfp.s:87
+3,"XOR rA,rB ; LDI rC,# ; SHL rA",5,5,5,15,10,0,0,0,0,mlx90614.s:134
+4,"BEQ > ; LDI rA,# ; CALL > ; PUSH rA",2,3,3,12,9,0,0,1,1,ds243x.s:158
+4,"CLR pA ; LDI rA,# ; LDIH rA,# ; POP rB",3,3,3,12,9,0,0,0,0,adf435x.s:62
+4,CLR pA ; SHR rA ; WAITD # ; WRC pA,3,3,3,12,9,0,0,2,2,midi.s:80
+4,"LDI rA,# ; CALL > ; SHR rB ; WRC pA",1,3,3,12,9,0,0,3,3,sle44xx.s:104
+4,"LDI rA,# ; LDI rB,# ; LDIH rB,# ; POP rC",3,3,3,12,9,0,0,1,1,graycode.s:46
+4,"LDI rA,# ; LDI rB,# ; SHL rC ; RCL rD",3,3,3,12,9,0,0,2,11,em4100.s:98
+4,"LDI rA,# ; LDI rB,# ; WT0 pA ; WT1 pA",3,3,3,12,9,0,0,1,1,ds1307.s:98
+4,"LDI rA,# ; LDIH rA,# ; LDI rB,# ; POP rC",3,3,3,12,9,0,0,0,0,enc28j60.s:68
+4,"LDI rA,# ; LDIH rA,# ; POP rB ; SWAP rB",3,3,3,12,9,0,0,0,0,adf435x.s:63
+4,"LDI rA,# ; SHL rB ; WRC pA ; WAITD #",3,3,3,12,9,0,0,1,1,cc1101.s:70
+4,"LDI rA,# ; SHL rB ; WRC pA ; WT1 pB",3,3,3,12,9,0,0,2,2,ds1307.s:82
+4,"LDI rA,# ; SHL rB ; WTR pA ; WRC pB",3,3,3,12,9,0,0,3,5,ade77xx.s:133
+4,"LDI rA,# ; WAITD # ; CLR pA ; WAITD #",3,3,3,12,9,0,0,2,2,adns5020.s:106
+4,"LDI rA,# ; WAITD # ; SHL rB ; WRC pA",3,3,3,12,9,0,0,1,1,atsha204a.s:200
+4,"LDIH rA,# ; POP rB ; SWAP rB ; POP rC",3,3,3,12,9,0,0,0,0,adf435x.s:63
+4,"LDIH rA,# ; SETT rA ; POP rB ; POP rC",3,3,3,12,9,0,0,0,0,am230x.s:77
+4,"OEN pA ; LDI rA,# ; LDIH rA,# ; POP rB",3,3,3,12,9,0,0,0,0,caliper.s:55
+4,SET pA ; WRC pB ; WAITD # ; WAITD #,1,3,3,12,9,0,0,0,0,microwire.s:211
+4,SETT rA ; POP rB ; POP rC ; POP rD,3,3,3,12,9,0,0,0,0,am230x.s:78
+4,SETT rA ; SHL rB ; WRC pA ; WAITD #,3,3,3,12,9,0,0,1,1,nrf905.s:118
+4,"SETT rA ; WAITD # ; POP rB ; CMPI rB,#",3,3,3,12,9,0,0,0,0,arm_etmv3.s:54
+4,"SWAP rA ; XOR rB,rA ; LDI rC,# ; SHL rB",3,3,3,12,9,0,0,0,0,sae_j1850_vpw.s:95
+4,"WAITD # ; POP rA ; POP rB ; ANDI rA,#",3,3,3,12,9,0,0,0,0,ad5626.s:69
+4,"WAITD # ; SET pA ; LDI rA,# ; WAITD #",2,3,3,12,9,0,0,1,1,dali.s:67
+4,WAITD # ; SHR rA ; BCC >4 ; WAITD #,1,5,3,12,9,0,0,3,3,stepper_motor.s:113
+4,WT0 pA ; SHL rA ; WRC pB ; WT1 pA,3,3,3,12,9,0,0,3,10,adxl345.s:113
+3,BCC > ; CALL > ; POPNB rA,1,4,4,12,8,0,0,0,0,em4305.s:78
+3,"CALL > ; LDI rA,# ; WAITD #",3,4,4,12,8,0,0,2,2,can.s:231
+3,"LDI rA,# ; CALL > ; SHR rB",2,4,4,12,8,0,0,4,11,jtag_ejtag.s:98
+3,"LDI rA,# ; LDI rB,# ; SHR rC",4,4,4,12,8,0,0,1,1,em4305.s:138
+3,"LDI rA,# ; POP rB ; CALL >",4,4,4,12,8,0,0,3,3,ds243x.s:100
+3,"LDI rA,# ; SHL rB ; WAITD #",4,4,4,12,8,0,0,2,2,dsi.s:55
+3,"LDI rA,# ; WT0 pA ; WT1 pA",4,4,4,12,8,0,0,2,2,adxl345.s:74
+3,SETT rA ; POP rB ; POP rC,4,4,4,12,8,0,0,0,0,am230x.s:78
+3,"SUB rA,rB ; BEQ > ; CALL >",3,4,4,12,8,0,0,1,1,microwire.s:93
+3,"WAITD # ; POP rA ; CMPI rA,#",4,4,4,12,8,0,0,0,0,arm_etmv3.s:55
+3,WRC pA ; WAITD # ; WAITD #,2,4,4,12,8,0,0,1,1,microwire.s:212
+3,BEQ > ; POP rA ; CALL >,3,3,3,9,6,0,0,2,2,ds243x.s:150
+3,CALL > ; CALL > ; PUSH rA,3,3,3,9,6,0,0,2,2,amulet_ascii.s:94
+3,"LDI rA,# ; BP1 pA,> ; BP0 pB,>1",3,3,3,9,6,0,0,1,1,ade77xx.s:75
+3,"LDI rA,# ; LDI rB,# ; POP rC",3,3,3,9,6,0,0,2,2,ds243x.s:99
+3,"LDI rA,# ; LDI rB,# ; SHL rC",3,3,3,9,6,0,0,2,11,em4100.s:98
+3,"LDI rA,# ; LDI rB,# ; WT1 pA",3,3,3,9,6,0,0,1,1,ade77xx.s:67
+3,"LDI rA,# ; SHL rB ; WTF pA",3,3,3,9,6,0,0,2,2,ad79x0.s:54
+3,"LDI rA,# ; WAITD # ; RDC pA",3,3,3,9,6,0,0,2,2,pan1321.s:125
+3,"LDI rA,# ; WAITD # ; SHL rB",3,3,3,9,6,0,0,1,1,atsha204a.s:200
+3,"LDI rA,# ; WAITD # ; WAITD #",3,3,3,9,6,0,0,2,2,can.s:239
+3,"LDIH rA,# ; LDI rB,# ; POP rC",3,3,3,9,6,0,0,0,0,enc28j60.s:68
+3,"LDIH rA,# ; POP rB ; SWAP rB",3,3,3,9,6,0,0,0,0,adf435x.s:63
+3,OD pA ; OD pB ; POP rA,3,3,3,9,6,0,0,0,0,eeprom24xx.s:57
+3,"OD pA ; WTF pA ; BP0 pB,>1",3,3,3,9,6,0,0,0,0,ds1307.s:49
+3,POP rA ; POP rB ; CALL >,3,3,3,9,6,0,0,2,2,rc_encode.s:58
+3,WAITD # ; WAITD # ; RDC pA,3,3,3,9,6,0,0,1,1,amulet_ascii.s:133
+2,"LDI rA,# ; BP1 pA,>",5,5,5,10,5,0,0,4,4,ade77xx.s:75
+2,"RCL rA ; BP0 pA,>",3,5,5,10,5,0,0,5,39,ds1307.s:104
+2,"LDI rA,# ; RDLR rB",3,3,3,6,3,0,0,1,1,edid.s:169
+2,"LDIH rA,# ; SHR rA",2,3,3,6,3,0,0,3,3,onewire_network.s:158
+2,OD pA ; WTF pA,3,3,3,6,3,0,0,0,0,ds1307.s:49
