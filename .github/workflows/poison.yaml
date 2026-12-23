@@ -1,0 +1,46 @@
+# The cocotb suite with every program memory poisoned (BUGS 189): at the
+# first reset of each test, test/keyer_tb.py sets every word of every tile's
+# program memory (and of the reference tiles tb.v runs beside the top) to
+# 0xFFFF. Program memory survives reset, and the models start each test with
+# zeros, so a test that passes only because an earlier test in the same
+# simulator left words behind fails here, in any order the gate-level
+# shards (gl_full) may put it. The hybrid chip's build, pads only, as at gate
+# level. A new workflow, not one of the template's.
+name: poison
+on:
+  push:
+    paths:
+      - "src/**"
+      - "test/**"
+      - ".github/workflows/poison.yaml"
+  workflow_dispatch:
+jobs:
+  poison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      # the same Icarus as the `test` workflow (Ubuntu's package)
+      - name: Install iverilog
+        shell: bash
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        shell: bash
+        run: pip install -r test/requirements.txt
+
+      - name: Run the suite with program memory poisoned
+        run: |
+          cd test
+          make clean
+          KEYER_POISON_IMEM=1 make NCORES=3 MEM512=1 KEYER_PADS_ONLY=1 COCOTB_RESULTS_FILE=$PWD/poison.xml
+          python3 gl_report.py poison.xml

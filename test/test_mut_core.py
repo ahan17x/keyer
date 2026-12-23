@@ -424,6 +424,10 @@ async def test_lockstep_capture_queue_while_the_port_is_busy(dut):
     capture-d42d84e3 (ARM leaves the old capture's state) and
     capture-1d332f5d (ARM leaves the queue)."""
     words, _ = asm("spin: bra spin")
+    # the buffer 0x80-0x87 and 0x88 known: a read of entries also reads the
+    # word after them, whose first bit is on MISO as CS_n rises (SEMANTICS
+    # 10.1, 10.4), and memory survives reset (BUGS 189)
+    words = words + [0] * (0x89 - len(words))
     ui = UiDriver(0x1)
     seen = {}
 

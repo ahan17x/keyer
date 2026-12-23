@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="cocotb tests"><testsuite name="test_host" errors="0" failures="0" skipped="0" tests="1" time="16.663" timestamp="2026-12-23T15:05:19.498263+00:00" hostname="Ahans-MacBook-Air-7.local"><testcase classname="test_host" name="test_host_capture_replay_demo" time="16.663"><properties><property name="cocotb" value="True" /><property name="random_seed" value="1798038302" /><property name="file" value="/Users/ahanshah/Desktop/loom/.claude/worktrees/glfix/test/test_host.py" /><property name="line" value="83" /><property name="sim_time_unit" value="ns" /><property name="sim_time_start" value="0.0" /><property name="sim_time_stop" value="970200.0" /><property name="sim_time_duration" value="970200.0" /><property name="sim_time_ratio" value="58224.028501998335" /></properties></testcase></testsuite><testsuite name="test_mut_core" errors="0" failures="1" skipped="0" tests="1" time="0.981" timestamp="2026-12-23T15:05:20.481990+00:00" hostname="Ahans-MacBook-Air-7.local"><testcase classname="test_mut_core" name="test_lockstep_capture_queue_while_the_port_is_busy" time="0.981"><failure message="cycle 2721: uo_out[0] (MISO): model=0 DUT=00000001 (ui_in SCK/MOSI/CS_n, recent: [1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0])" type="AssertionError">Traceback (most recent call last):
+  File "/Users/ahanshah/Desktop/loom/.claude/worktrees/glfix/test/test_mut_core.py", line 454, in test_lockstep_capture_queue_while_the_port_is_busy
+    ls, spi = await lockstep_firmware(dut, words, 50, models=[ui], run_mask=0b11, after_load=host)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ahanshah/Desktop/loom/.claude/worktrees/glfix/test/test_mut_core.py", line 52, in lockstep_firmware
+    await ls.run(100)
+  File "/Users/ahanshah/Desktop/loom/.claude/worktrees/glfix/test/keyer_tb.py", line 618, in run
+    self.step_in_readonly()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Users/ahanshah/Desktop/loom/.claude/worktrees/glfix/test/keyer_tb.py", line 598, in step_in_readonly
+    self._check_pads()
+    ~~~~~~~~~~~~~~~~^^
+  File "/Users/ahanshah/Desktop/loom/.claude/worktrees/glfix/test/keyer_tb.py", line 588, in _check_pads
+    self._fail("uo_out[0] (MISO)", uo &amp; 1, s)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ahanshah/Desktop/loom/.claude/worktrees/glfix/test/keyer_tb.py", line 567, in _fail
+    raise AssertionError(msg)
+AssertionError: cycle 2721: uo_out[0] (MISO): model=0 DUT=00000001 (ui_in SCK/MOSI/CS_n, recent: [1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0])
+</failure><properties><property name="cocotb" value="True" /><property name="random_seed" value="1798038302" /><property name="file" value="/Users/ahanshah/Desktop/loom/.claude/worktrees/glfix/test/test_mut_core.py" /><property name="line" value="415" /><property name="sim_time_unit" value="ns" /><property name="sim_time_start" value="970200.001" /><property name="sim_time_stop" value="1024740.001" /><property name="sim_time_duration" value="54540.0" /><property name="sim_time_ratio" value="55604.55617857161" /></properties><system-err>Test failed with COCOTB_RANDOM_SEED=1798038302
+</system-err></testcase></testsuite></testsuites>

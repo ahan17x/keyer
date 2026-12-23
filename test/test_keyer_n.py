@@ -490,7 +490,10 @@ async def test_n3_front_end_lockstep(dut):
         assert await spi.read(R_CORESEL, 2) == [0b001, 0]
         await spi.write(R_CORESEL, [0b111])
         assert await spi.read(R_CORESEL, 2) == [0b111, 0]
-        await spi.write_entries(0xF0, [0, 0, 0, 0])      # all three tiles
+        # all three tiles; 0xF4 too: reading 0xF0-0xF3 also reads 0xF4, whose
+        # first bit is on MISO as CS_n rises (SEMANTICS 10.1, 10.4), and memory
+        # survives reset, so it must not be left to an earlier test (BUGS 189)
+        await spi.write_entries(0xF0, [0] * 5)
         for k in range(3):                               # each tile alone
             await spi.write(R_CORESEL, [1 << k])
             await spi.write_entries(0xF0, [0x1111 * (k + 1)])
