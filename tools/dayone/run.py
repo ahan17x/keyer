@@ -240,7 +240,7 @@ def step_uart(s):
     """docs/info.md "How to test" step 2."""
     obs = pm.UartDecoder(pin=20, period=521)           # a logic analyser on uo[4]
     s.chip.observers.append(obs.on_cycle)
-    s.expect(s.pc("load fw/uart.s -D TX=20"), "loaded 37 words", "load uart.s")
+    s.expect(s.pc("load fw/uart.s -D TX=20"), "loaded 43 words", "load uart.s")
     s.expect(s.pc("pc 1 0F"), "pc1 = 0x0F", "pc 1")
     s.expect(s.pc("run 3"), "running [1, 1]", "run 3")
     s.repl("from machine import UART, Pin")

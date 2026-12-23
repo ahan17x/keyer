@@ -121,7 +121,7 @@ one.
 | T24 | 5 | `adns5020` | `spi` | pass |  | tools/judges/test_judge_adns5020.py (10 tests) | 60 and 50 MHz | 58 / 58 | SCLK 250 kHz, SPI mode 3 on a shared SDIO line | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T25 | 35 | `modbus` | `uart` | pass |  | tools/judges/test_judge_modbus.py (15 tests) | 60 and 50 MHz; RTL 4.8 MHz | 130 / 130 | 19200 bit/s 8E1, CRC-16 in firmware | 15 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T26 | 25 | `jtag_ejtag` | `jtag` | pass |  | tools/judges/test_judge_jtag_ejtag.py (11 tests) | 60 and 50 MHz | 75 / 75 | TCK 250 kHz | 3 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
-| T27 | 24 | `hdcp` | `i2c` | pass |  | tools/judges/test_judge_hdcp.py (17 tests) | 60 and 50 MHz | 68 / 68 | I2C Standard-mode, about 91 kHz (50 to 100 kHz allowed) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
+| T27 | 24 | `hdcp` | `i2c` | fail | other: the HDCP specification says implementing it requires a licence from Digital Content Protection LLC, so the firmware and judge are out of the entry (F-013; it had passed 17 of 17 on hand-in 1) | (removed, F-013) | 60 and 50 MHz | 68 / 68 | I2C Standard-mode, about 91 kHz (50 to 100 kHz allowed) | 7 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T28 | 27 | `lin` | `uart` | pass |  | tools/judges/test_judge_lin.py (13 tests) | 60 and 50 MHz; RTL 2 MHz | 82 / 82 | 19200 bit/s | 2 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T29 | 12 | `avr_isp` | `spi` | pass |  | tools/judges/test_judge_avr_isp.py (11 tests; MISO limit 1 us, see log) | 60 and 50 MHz | 49 / 49 | SCK 125 kHz, SPI mode 0 | 4 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
 | T30 | 10 | `arm_tpiu` | `uart` | pass |  | tools/judges/test_judge_arm_tpiu.py (11 tests) | 60 and 50 MHz; RTL 30 MHz | 151 / 151 | SWO UART 115200 baud 8N1 | 5 | 1 | keyer-s2 RTL; ISS as keyer-s0 |
@@ -152,9 +152,25 @@ one.
 | T55 | 44 | `pan1321` | `uart` | pass |  | tools/judges/test_judge_pan1321.py (9 tests; a PAN1321 module model) | 60 and 50 MHz; RTL 12 MHz | 74 / 74 | 115200 baud 8N1 (the module answers at 115044) | 3 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T56 | 16 | `ds1307` | `i2c` | pass |  | tools/judges/test_judge_ds1307.py (10 tests; an I2C controller model) | 60 and 50 MHz; RTL 60 MHz | 52 / 52 | I2C standard mode, 100 kHz | 5 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
 | T57 | 8 | `arm_etmv3` | `uart` | pass |  | tools/judges/test_judge_arm_etmv3.py (11 tests; no model: Keyer drives the only line) | 60 and 50 MHz; RTL 60 MHz | 196 / 196 | SWO UART 115200 baud 8N1 | 1 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
-| T58 | 22 | `eeprom93xx` | `microwire` |  |  |  |  |  |  |  |  |  |
-| T59 | 34 | `mlx90614` | `i2c` |  |  |  |  |  |  |  |  |  |
-| T60 | 7 | `amulet_ascii` | `uart` |  |  |  |  |  |  |  |  |  |
+| T58 | 22 | `eeprom93xx` | `microwire` | pass |  | tools/judges/test_judge_eeprom93xx.py (11 tests; a Microwire master model) | 60 and 50 MHz; RTL 60 MHz | 80 / 80 | Microwire READ, SK 1 MHz and jittered 0.5 to 2 us half periods | 9 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
+| T59 | 34 | `mlx90614` | `i2c` | pass |  | tools/judges/test_judge_mlx90614.py (12 tests; an SMBus device model and monitor) | 60 and 50 MHz; RTL 60 MHz | 79 / 79 | SMBus 100 kHz class (SCL 50 to 100 kHz) | 4 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
+| T60 | 7 | `amulet_ascii` | `uart` | pass |  | tools/judges/test_judge_amulet_ascii.py (10 tests; an Amulet display model answering on ui3) | 60 and 50 MHz; RTL 60 MHz | 75 / 75 | 115200 baud 8N1 | 4 | 1 | keyer-s3 RTL; ISS as keyer-s0 |
+
+## Serializer mode 3: three SPI masters again, on tile 0 (F-013 4)
+
+Three tier 2 SPI masters written a second time, blind, by fresh writers,
+with every SCK and MOSI edge made by the serializer's SPI master (mode 3,
+SEMANTICS 15.8; the writers' guide is `docs/SPI_MODE3.md`), in tile 0's
+512 words. Each has its own judge from a fresh judge writer, which also
+checks, from the simulator's state, that the serializer made every edge,
+and measures the SCK reached. "SCK, bit-banged" is the first version's row
+in tier 2 above. Not counted in the tiers.
+
+| Base | Id | Status | Judge | Clock | Words | SCK, mode 3 (at 60 / 50 MHz) | SCK, bit-banged | Runs | Hand-ins | Tag |
+|---|---|---|---|---|---|---|---|---|---|---|
+| T50 `spiflash` | `spiflash_m3` | pass | tools/judges/test_judge_spiflash_m3.py (15 tests; the MX25L1605D model, MISO 18 ns after SCK falls) | 60 and 50 MHz; RTL 60 MHz | 65 / 65 | 15 MHz / 12.5 MHz (T = 2; T = 1 fails the MISO rule T8) | 1 MHz | 2 | 1 | keyer-s3 RTL, tile 0; ISS as keyer-s3 |
+| T7 `sdcard_spi` | `sdcard_spi_m3` | pass | tools/judges/test_judge_sdcard_spi_m3.py (22 tests; the card's output delay 14 ns / 50 ns, unverified, KT7m3.1) | 60 and 50 MHz; RTL 60 MHz | 100 / 100 | data 15 MHz / 12.5 MHz (T = 2, the MISO rule; identification 250 kHz, within 100 to 400 kHz) | 250 kHz | 5 | 1 | keyer-s3 RTL, tile 0; ISS as keyer-s3 |
+| T4 `nrf24l01` | `nrf24l01_m3` | pass | tools/judges/test_judge_nrf24l01_m3.py (16 tests; the radio model, MISO Tcd 55 ns + 10 ns pad after SCK falls) | 60 and 50 MHz; RTL 60 MHz | 86 / 86 | 7.5 MHz / 6.25 MHz (T = 4, the MISO rule; the radio allows 10 MHz) | 250 kHz | 5 | 1 | keyer-s3 RTL, tile 0; ISS as keyer-s3 |
 
 ## Tier 3: protocols outside sigrok, judged by an independent model
 

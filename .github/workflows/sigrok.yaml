@@ -1,7 +1,7 @@
 # Verification layer 10 (docs/VERIFICATION.md): the cocotb suite records the
 # pads of the protocol tests (test/sigrok_dump.py), and sigrok's own decoders
 # read them back (scripts/sigrok_check.py, cases in test/sigrok_cases.json).
-# A new workflow, not one of the template's (CLAUDE.md).
+# A new workflow, not one of the template's.
 name: sigrok
 on: [push, workflow_dispatch]
 jobs:

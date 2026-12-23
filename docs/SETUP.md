@@ -114,21 +114,18 @@ cd <repo>
 claude
 ```
 
-`CLAUDE.md` is read automatically at the start of every session and points at
-`docs/HANDOFF.md`, which carries the project state between sessions. The
-kickoff prompt for the first session is in `docs/KICKOFF_PROMPT.md`.
-`claude --continue` resumes the last session in this directory; `/compact`
-summarises a long session (CLAUDE.md has compact instructions).
-
-Subagents in `.claude/agents/` enforce that whoever writes the golden model
-cannot read the RTL and vice versa. Ask for them by name ("use the
-golden-model subagent to ..."). Check `/permissions` once to confirm the
-deny rules took effect.
+In the development repository a `CLAUDE.md` instruction file, read at the
+start of every session, pointed at a handoff file that carried the project
+state between sessions, and subagents enforced that whoever wrote the golden
+model could not read the RTL and vice versa. Those files are process files
+and are not part of this release; a new project would write its own.
+`claude --continue` resumes the last session in a directory; `/compact`
+summarises a long session.
 
 ## 5. Session habits that worked for the parallel entry
 
 - Start every session by reading the handoff, not by re-explaining in chat.
-- One topic per session; end green; log the session in `WORKLOG.md`.
+- One topic per session; end green; log each session in a running worklog.
 - Every bug in `docs/BUGS.md`, every decision in `docs/DECISIONS.md`.
 - Hardware changes are expensive (hours of hardening); batch them.
 

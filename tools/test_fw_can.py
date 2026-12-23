@@ -259,6 +259,53 @@ def test_ack_error_retries():
     assert recs and all(r["error"] for r in recs)
 
 
+class _Glitch:
+    """A model node that pulls the wire low between cycles a and b."""
+
+    def __init__(self):
+        self.a = self.b = -1
+
+    def on_cycle(self, cycle, level):
+        return 0 if self.a <= cycle < self.b else 1
+
+
+@pytest.mark.parametrize("clk,k", [(60_000_000, 14), (50_000_000, 12)])
+def test_error_flag_with_the_longest_pad(clk, k):
+    """docs/outside_cores.md B14: the record is padded while the error flag
+    is on the wire, so the 11-bit count starts at the flag's end. The worst
+    case (a sweep of every bit of 8-byte frames, 2026-12-22): a bit error
+    just after DLC 8 is seen, 80 bits to pad, here at raw bit k. The flag
+    may outlast six bits, but not the 13 dominant bits another node
+    tolerates (FACTS_PROTOCOLS OC11); the record is the padded one."""
+    bus = Bus(clk_hz=clk, n_fw=1, models=[_Glitch()])
+    bus.send(0, 0x0AA, b"\xFF" * 8)
+    bus.start()
+    bus.run(3000)
+    m = bus.nodes[0]
+
+    def keyer_low():
+        return (m.uio_oe & 1) and not (m.uio_out & 1)
+    while not keyer_low():
+        bus.run(1)
+    sof = bus.cycle
+    g = bus.models[0]
+    g.a, g.b = sof + k * bus.bit + bus.bit // 4, sof + k * bus.bit + 3 * bus.bit // 4
+    runs, start = [], None
+    for _ in range(40 * bus.bit):
+        bus.run(1)
+        if keyer_low():
+            start = bus.cycle if start is None else start
+        elif start is not None:
+            runs.append((start, bus.cycle - start))
+            start = None
+    flag = max(d for a, d in runs if a > g.a) / bus.bit
+    assert 6 <= flag < 13, flag
+    assert flag > 9, "the case no longer pads the most: sweep again (%.2f bits)" % flag
+    r = bus.records(0, complete=False)[0]
+    assert r["error"] and r["dlc"] == 8 and len(r["bits"]) == 97 and r["pad"] == 0
+    assert bus.tx[0][:1] == [2]
+
+
 def test_random_frames_between_cores():
     rng = random.Random(7)
     bus = Bus()

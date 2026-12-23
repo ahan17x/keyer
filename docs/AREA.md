@@ -5,8 +5,8 @@ Numbers from Yosys against the IHP CMOS5L typical liberty
 in `synth/` (`run.ys` from `synth.ys`, `run_sram_lib.ys` from `run_sram.ys`,
 `core_only.ys` with NTHREADS substituted). Area is standard-cell area before
 placement. Budget: the 8x4 block core is 1,208,170 um^2 (D-045; 6x4 until
-2026-12-11, core 902,417 um^2). The merged design uses 21.3% of it (run
-48881681070).
+2026-12-11, core 902,417 um^2). The frozen chip uses 75.9% of it (run
+51012864700, 2026-12-22).
 Hardening results from the GitHub `gds` workflow are appended below.
 
 The block's dimensions used before the first hardening run (6x4 block

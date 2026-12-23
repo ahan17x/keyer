@@ -1,0 +1,6608 @@
+[
+ {
+  "triple": [
+   34,
+   44,
+   89
+  ],
+  "pids": [
+   "enc28j60",
+   "lfast",
+   "spdif"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 756000,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "spdif: pin uio4 is not named by a .equ symbol",
+  "order": 1,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   5,
+   52,
+   98
+  ],
+  "pids": [
+   "adns5020",
+   "mdio",
+   "tca6408a"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 96000,
+  "members": [
+   {
+    "pid": "adns5020",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5",
+     "uio6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "mdio",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0",
+     "ui3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "tca6408a",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio1",
+     "uio5": "uio2"
+    },
+    "footprint": [
+     "uio1",
+     "uio2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 31.5,
+  "order": 2,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   4,
+   27,
+   33
+  ],
+  "pids": [
+   "adf435x",
+   "ds28ea00",
+   "em4305"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1339200,
+  "members": [
+   {
+    "pid": "adf435x",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ds28ea00",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "em4305",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 243.5,
+  "order": 3,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   8,
+   36,
+   66
+  ],
+  "pids": [
+   "amulet_ascii",
+   "graycode",
+   "onewire_link"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 256200,
+  "members": [
+   {
+    "pid": "amulet_ascii",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "graycode",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "onewire_link",
+    "tile": 2,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 52.4,
+  "order": 4,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   1,
+   13,
+   80
+  ],
+  "pids": [
+   "ad5626",
+   "aud",
+   "sbus_futaba"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 270000,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "aud: pin uio5 is not named by a .equ symbol",
+  "order": 5,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   14,
+   72,
+   89
+  ],
+  "pids": [
+   "avr_isp",
+   "pjdl",
+   "spdif"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 309120,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "spdif: pin uio4 is not named by a .equ symbol",
+  "order": 6,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   3,
+   42,
+   68
+  ],
+  "pids": [
+   "ade77xx",
+   "jtag_ejtag",
+   "ook"
+  ],
+  "clk_hz": 60000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "ook: rtl_case takes no clock",
+  "order": 7,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   45,
+   58,
+   78
+  ],
+  "pids": [
+   "lin",
+   "morse",
+   "rtc8564"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 107400000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 107400000 cycles at 60000000 Hz, past 8000000",
+  "order": 8,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   4,
+   65,
+   75
+  ],
+  "pids": [
+   "adf435x",
+   "nunchuk",
+   "rc_encode"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 12636000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 12636000 cycles at 60000000 Hz, past 8000000",
+  "order": 9,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   1,
+   89,
+   94
+  ],
+  "pids": [
+   "ad5626",
+   "spdif",
+   "st7735"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 47080,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "spdif: pin uio4 is not named by a .equ symbol",
+  "order": 10,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   8,
+   13,
+   97
+  ],
+  "pids": [
+   "amulet_ascii",
+   "aud",
+   "t55xx"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 679800,
+  "members": [
+   {
+    "pid": "amulet_ascii",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "aud",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uio4",
+     "uio5",
+     "uio6",
+     "uio7",
+     "uo2",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "t55xx",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo3"
+    },
+    "footprint": [
+     "uo3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 108.5,
+  "order": 11,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   36,
+   67,
+   84
+  ],
+  "pids": [
+   "graycode",
+   "onewire_network",
+   "sdcard_spi_m3"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1080000,
+  "members": [
+   {
+    "pid": "sdcard_spi_m3",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5",
+     "ui5",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "graycode",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "onewire_network",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 259.5,
+  "order": 12,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   77,
+   78,
+   92
+  ],
+  "pids": [
+   "rgb_led_spi",
+   "rtc8564",
+   "ssi32"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 537600,
+  "members": [
+   {
+    "pid": "rgb_led_spi",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "rtc8564",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ssi32",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo2",
+     "uo6": "uo3"
+    },
+    "footprint": [
+     "ui3",
+     "uo2",
+     "uo3",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 81.5,
+  "order": 13,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   48,
+   55,
+   71
+  ],
+  "pids": [
+   "ltc26x7",
+   "miller",
+   "pca9571"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 72000,
+  "members": [
+   {
+    "pid": "ltc26x7",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "miller",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "pca9571",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0",
+     "uio5": "uio1"
+    },
+    "footprint": [
+     "uio0",
+     "uio1"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 19.4,
+  "order": 14,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   44,
+   61,
+   93
+  ],
+  "pids": [
+   "lfast",
+   "nes_gamepad",
+   "st25r39xx_spi"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 56640,
+  "members": [
+   {
+    "pid": "lfast",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "nes_gamepad",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui3",
+     "ui4",
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "st25r39xx_spi",
+    "tile": 2,
+    "moves": {
+     "ui3": "ui5",
+     "uo5": "uo3"
+    },
+    "footprint": [
+     "ui5",
+     "uo3",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 15.7,
+  "order": 15,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   42,
+   52,
+   76
+  ],
+  "pids": [
+   "jtag_ejtag",
+   "mdio",
+   "rfm12"
+  ],
+  "clk_hz": 60000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "rfm12: rtl_case takes no clock",
+  "order": 16,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   22,
+   44,
+   71
+  ],
+  "pids": [
+   "dcf77",
+   "lfast",
+   "pca9571"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 3625200000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 3625200000 cycles at 60000000 Hz, past 8000000",
+  "order": 17,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   67,
+   92,
+   99
+  ],
+  "pids": [
+   "onewire_network",
+   "ssi32",
+   "tdm_audio"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1080000,
+  "members": [
+   {
+    "pid": "onewire_network",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ssi32",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "tdm_audio",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo2",
+     "uo6": "uo3",
+     "uo7": "uo4"
+    },
+    "footprint": [
+     "uo2",
+     "uo3",
+     "uo4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 152.9,
+  "order": 18,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   10,
+   11,
+   14
+  ],
+  "pids": [
+   "arm_itm",
+   "arm_tpiu",
+   "avr_isp"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 291667,
+  "members": [
+   {
+    "pid": "arm_itm",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "arm_tpiu",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "avr_isp",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo3"
+    },
+    "footprint": [
+     "ui3",
+     "ui4",
+     "ui5",
+     "uo3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 61.2,
+  "order": 19,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   42,
+   47,
+   59
+  ],
+  "pids": [
+   "jtag_ejtag",
+   "ltc242x",
+   "mrf24j40"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 4200000,
+  "members": [
+   {
+    "pid": "jtag_ejtag",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ltc242x",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5",
+     "uio6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "mrf24j40",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0",
+     "ui3": "ui4",
+     "uo5": "uo2",
+     "uo6": "uo3"
+    },
+    "footprint": [
+     "uio0",
+     "ui4",
+     "uo2",
+     "uo3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 606.5,
+  "order": 20,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   54,
+   60,
+   81
+  ],
+  "pids": [
+   "midi",
+   "mxc6225xu",
+   "sda2506"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 2964000,
+  "members": [
+   {
+    "pid": "midi",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "mxc6225xu",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "ui3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "sda2506",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uio0",
+     "uo2",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 384.5,
+  "order": 21,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   12,
+   33,
+   100
+  ],
+  "pids": [
+   "atsha204a",
+   "em4305",
+   "tlc5620"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1339200,
+  "members": [
+   {
+    "pid": "atsha204a",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "em4305",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "tlc5620",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uio0",
+     "uo2",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 181.3,
+  "order": 22,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   6,
+   34,
+   49
+  ],
+  "pids": [
+   "adxl345",
+   "enc28j60",
+   "maple_bus"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 756000,
+  "members": [
+   {
+    "pid": "adxl345",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "ui4",
+     "ui5",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "enc28j60",
+    "tile": 1,
+    "moves": {
+     "ui3": "ui6",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uio4",
+     "ui6",
+     "uo2",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "maple_bus",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 104.5,
+  "order": 23,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   28,
+   80,
+   101
+  ],
+  "pids": [
+   "dsi",
+   "sbus_futaba",
+   "usb_hid_keyboard"
+  ],
+  "clk_hz": 60000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "dsi: rtl_case takes no clock",
+  "order": 24,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   8,
+   23,
+   73
+  ],
+  "pids": [
+   "amulet_ascii",
+   "dmx512",
+   "pjon"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 578160,
+  "members": [
+   {
+    "pid": "amulet_ascii",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "dmx512",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "pjon",
+    "tile": 2,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 78.2,
+  "order": 25,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   15,
+   61,
+   83
+  ],
+  "pids": [
+   "avr_pdi",
+   "nes_gamepad",
+   "sdcard_spi"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 134400,
+  "members": [
+   {
+    "pid": "avr_pdi",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "nes_gamepad",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui3",
+     "ui4",
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "sdcard_spi",
+    "tile": 2,
+    "moves": {
+     "ui3": "ui5",
+     "uo5": "uo3"
+    },
+    "footprint": [
+     "ui5",
+     "uo3",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 37.5,
+  "order": 26,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   33,
+   67,
+   89
+  ],
+  "pids": [
+   "em4305",
+   "onewire_network",
+   "spdif"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1339200,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "spdif: pin uio4 is not named by a .equ symbol",
+  "order": 27,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   79,
+   92,
+   103
+  ],
+  "pids": [
+   "sae_j1850_vpw",
+   "ssi32",
+   "usb_power_delivery"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 537600,
+  "members": [
+   {
+    "pid": "sae_j1850_vpw",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ssi32",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui3",
+     "uo2",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "usb_power_delivery",
+    "tile": 2,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 169.1,
+  "order": 28,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   4,
+   40,
+   65
+  ],
+  "pids": [
+   "adf435x",
+   "ir_rc6",
+   "nunchuk"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1980000,
+  "members": [
+   {
+    "pid": "adf435x",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ir_rc6",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2",
+     "uo6": "uo3"
+    },
+    "footprint": [
+     "uo2",
+     "uo3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "nunchuk",
+    "tile": 2,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 261.4,
+  "order": 29,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   31,
+   86,
+   95
+  ],
+  "pids": [
+   "eeprom93xx",
+   "seven_segment",
+   "stepper_motor"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 154800,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "seven_segment: pin uio4 is not named by a .equ symbol",
+  "order": 30,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   67,
+   82,
+   100
+  ],
+  "pids": [
+   "onewire_network",
+   "sdcard_sd",
+   "tlc5620"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1080000,
+  "members": [
+   {
+    "pid": "onewire_network",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "sdcard_sd",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "tlc5620",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio1",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uio1",
+     "uo2",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 105.6,
+  "order": 31,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   25,
+   57,
+   84
+  ],
+  "pids": [
+   "ds2408",
+   "modbus",
+   "sdcard_spi_m3"
+  ],
+  "clk_hz": 24000000,
+  "cycles": 659375,
+  "members": [
+   {
+    "pid": "sdcard_spi_m3",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5",
+     "ui5",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ds2408",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "modbus",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui3",
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 117.7,
+  "order": 32,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   1,
+   91,
+   95
+  ],
+  "pids": [
+   "ad5626",
+   "spiflash_m3",
+   "stepper_motor"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 96000,
+  "members": [
+   {
+    "pid": "spiflash_m3",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5",
+     "ui5",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ad5626",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0",
+     "uio5": "uio1",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uio0",
+     "uio1",
+     "uo2",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "stepper_motor",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo3",
+     "uo6": "uo4"
+    },
+    "footprint": [
+     "uo3",
+     "uo4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 22.4,
+  "order": 33,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   51,
+   54,
+   58
+  ],
+  "pids": [
+   "mcp230xx",
+   "midi",
+   "morse"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 107400000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 107400000 cycles at 60000000 Hz, past 8000000",
+  "order": 34,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   2,
+   85,
+   86
+  ],
+  "pids": [
+   "ad79x0",
+   "sdq",
+   "seven_segment"
+  ],
+  "clk_hz": 12000000,
+  "cycles": 68400,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "seven_segment: pin uio4 is not named by a .equ symbol",
+  "order": 35,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   99,
+   105,
+   107
+  ],
+  "pids": [
+   "tdm_audio",
+   "wiegand",
+   "xfp"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 842400,
+  "members": [
+   {
+    "pid": "tdm_audio",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "wiegand",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "xfp",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0",
+     "uio5": "uio1"
+    },
+    "footprint": [
+     "uio0",
+     "uio1"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 137.5,
+  "order": 36,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   47,
+   86,
+   99
+  ],
+  "pids": [
+   "ltc242x",
+   "seven_segment",
+   "tdm_audio"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 4200000,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "seven_segment: pin uio4 is not named by a .equ symbol",
+  "order": 37,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   34,
+   68,
+   91
+  ],
+  "pids": [
+   "enc28j60",
+   "ook",
+   "spiflash_m3"
+  ],
+  "clk_hz": 60000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "ook: rtl_case takes no clock",
+  "order": 38,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   59,
+   69,
+   77
+  ],
+  "pids": [
+   "mrf24j40",
+   "ook_oregon",
+   "rgb_led_spi"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 19066218,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 19066218 cycles at 60000000 Hz, past 8000000",
+  "order": 39,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   38,
+   62,
+   99
+  ],
+  "pids": [
+   "ir_nec",
+   "nrf24l01",
+   "tdm_audio"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 4686262,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "tdm_audio: no free uo pin for uo7",
+  "order": 40,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   2,
+   61,
+   70
+  ],
+  "pids": [
+   "ad79x0",
+   "nes_gamepad",
+   "pan1321"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 460000,
+  "members": [
+   {
+    "pid": "ad79x0",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "ui4",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "nes_gamepad",
+    "tile": 1,
+    "moves": {
+     "ui3": "ui5",
+     "ui4": "ui6",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui5",
+     "ui6",
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "pan1321",
+    "tile": 2,
+    "moves": {
+     "ui3": "ui7",
+     "uo5": "uo3"
+    },
+    "footprint": [
+     "ui7",
+     "uo3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 74.4,
+  "order": 41,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   9,
+   42,
+   58
+  ],
+  "pids": [
+   "arm_etmv3",
+   "jtag_ejtag",
+   "morse"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 107400000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 107400000 cycles at 60000000 Hz, past 8000000",
+  "order": 42,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   20,
+   36,
+   100
+  ],
+  "pids": [
+   "cjtag",
+   "graycode",
+   "tlc5620"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 84200,
+  "members": [
+   {
+    "pid": "cjtag",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "graycode",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "tlc5620",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0",
+     "uo5": "uo3",
+     "uo6": "uo4"
+    },
+    "footprint": [
+     "uio0",
+     "uo3",
+     "uo4",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 20.2,
+  "order": 43,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   36,
+   99,
+   106
+  ],
+  "pids": [
+   "graycode",
+   "tdm_audio",
+   "x2444m"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 91875,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "x2444m: no free uo pin for uo6",
+  "order": 44,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   24,
+   64,
+   65
+  ],
+  "pids": [
+   "ds1307",
+   "nrf905",
+   "nunchuk"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 168000,
+  "members": [
+   {
+    "pid": "ds1307",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "nrf905",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "nunchuk",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0",
+     "uio5": "uio1"
+    },
+    "footprint": [
+     "uio0",
+     "uio1"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 28.5,
+  "order": 45,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   64,
+   89,
+   99
+  ],
+  "pids": [
+   "nrf905",
+   "spdif",
+   "tdm_audio"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 168000,
+  "members": [
+   {
+    "pid": "nrf905",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "spdif",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "tdm_audio",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo2",
+     "uo6": "uo3",
+     "uo7": "uo4"
+    },
+    "footprint": [
+     "uo2",
+     "uo3",
+     "uo4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 38.0,
+  "order": 46,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   55,
+   67,
+   79
+  ],
+  "pids": [
+   "miller",
+   "onewire_network",
+   "sae_j1850_vpw"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1080000,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "sae_j1850_vpw: pin uo5 is not named by a .equ symbol",
+  "order": 47,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   6,
+   30,
+   83
+  ],
+  "pids": [
+   "adxl345",
+   "eeprom24xx",
+   "sdcard_spi"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 134400,
+  "members": [
+   {
+    "pid": "adxl345",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "ui4",
+     "ui5",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "eeprom24xx",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "sdcard_spi",
+    "tile": 2,
+    "moves": {
+     "ui3": "ui6",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui6",
+     "uo2",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 36.5,
+  "order": 48,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   11,
+   27,
+   69
+  ],
+  "pids": [
+   "arm_tpiu",
+   "ds28ea00",
+   "ook_oregon"
+  ],
+  "clk_hz": 30000000,
+  "cycles": 9539109,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 9539109 cycles at 30000000 Hz, past 8000000",
+  "order": 49,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   54,
+   60,
+   108
+  ],
+  "pids": [
+   "midi",
+   "mxc6225xu",
+   "xy2_100"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 170880,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "xy2_100 moved uio4->uio0 fails alone: AssertionError: no frames on CLK (uio4)",
+  "order": 50,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   52,
+   68,
+   102
+  ],
+  "pids": [
+   "mdio",
+   "ook",
+   "usb_packet"
+  ],
+  "clk_hz": 60000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "ook: rtl_case takes no clock",
+  "order": 51,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   17,
+   36,
+   41
+  ],
+  "pids": [
+   "cc1101",
+   "graycode",
+   "ir_sirc"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 2244000,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "ir_sirc: no free uo pin for uo6",
+  "order": 52,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   9,
+   24,
+   96
+  ],
+  "pids": [
+   "arm_etmv3",
+   "ds1307",
+   "swim"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 418839,
+  "members": [
+   {
+    "pid": "arm_etmv3",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ds1307",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "swim",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 69.0,
+  "order": 53,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   32,
+   56,
+   106
+  ],
+  "pids": [
+   "em4100",
+   "mlx90614",
+   "x2444m"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 2304000,
+  "members": [
+   {
+    "pid": "em4100",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "mlx90614",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "x2444m",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui3",
+     "uo2",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 223.7,
+  "order": 54,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   11,
+   13,
+   78
+  ],
+  "pids": [
+   "arm_tpiu",
+   "aud",
+   "rtc8564"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 195896,
+  "members": [
+   {
+    "pid": "arm_tpiu",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "aud",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uio4",
+     "uio5",
+     "uio6",
+     "uio7",
+     "uo2",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "rtc8564",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0",
+     "uio5": "uio1"
+    },
+    "footprint": [
+     "uio0",
+     "uio1"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 29.6,
+  "order": 55,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   21,
+   52,
+   86
+  ],
+  "pids": [
+   "dali",
+   "mdio",
+   "seven_segment"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1800000,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "seven_segment: pin uio4 is not named by a .equ symbol",
+  "order": 56,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   6,
+   75,
+   76
+  ],
+  "pids": [
+   "adxl345",
+   "rc_encode",
+   "rfm12"
+  ],
+  "clk_hz": 60000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "rfm12: rtl_case takes no clock",
+  "order": 57,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   16,
+   21,
+   75
+  ],
+  "pids": [
+   "caliper",
+   "dali",
+   "rc_encode"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 12636000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 12636000 cycles at 60000000 Hz, past 8000000",
+  "order": 58,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   38,
+   96,
+   107
+  ],
+  "pids": [
+   "ir_nec",
+   "swim",
+   "xfp"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 4686262,
+  "members": [
+   {
+    "pid": "ir_nec",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "swim",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "xfp",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 441.2,
+  "order": 59,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   28,
+   37,
+   52
+  ],
+  "pids": [
+   "dsi",
+   "i2s",
+   "mdio"
+  ],
+  "clk_hz": 60000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "dsi: rtl_case takes no clock",
+  "order": 60,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   15,
+   91,
+   99
+  ],
+  "pids": [
+   "avr_pdi",
+   "spiflash_m3",
+   "tdm_audio"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 96000,
+  "members": [
+   {
+    "pid": "spiflash_m3",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5",
+     "ui5",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "avr_pdi",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uio0",
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "tdm_audio",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo3"
+    },
+    "footprint": [
+     "uo3",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 31.1,
+  "order": 61,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   37,
+   38,
+   94
+  ],
+  "pids": [
+   "i2s",
+   "ir_nec",
+   "st7735"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 4686262,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "st7735: no free uo pin for uo7",
+  "order": 62,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   17,
+   25,
+   105
+  ],
+  "pids": [
+   "cc1101",
+   "ds2408",
+   "wiegand"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 842400,
+  "members": [
+   {
+    "pid": "cc1101",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ds2408",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "wiegand",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 143.3,
+  "order": 63,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   65,
+   70,
+   76
+  ],
+  "pids": [
+   "nunchuk",
+   "pan1321",
+   "rfm12"
+  ],
+  "clk_hz": 60000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "rfm12: rtl_case takes no clock",
+  "order": 64,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   1,
+   45,
+   50
+  ],
+  "pids": [
+   "ad5626",
+   "lin",
+   "max72xx"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 448751,
+  "members": [
+   {
+    "pid": "ad5626",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5",
+     "uo5",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "lin",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "max72xx",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo3",
+     "uo6": "uo4"
+    },
+    "footprint": [
+     "uo3",
+     "uo4",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 67.6,
+  "order": 65,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   8,
+   99,
+   105
+  ],
+  "pids": [
+   "amulet_ascii",
+   "tdm_audio",
+   "wiegand"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 842400,
+  "members": [
+   {
+    "pid": "amulet_ascii",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "tdm_audio",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "wiegand",
+    "tile": 2,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 95.9,
+  "order": 66,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   35,
+   76,
+   88
+  ],
+  "pids": [
+   "flexray",
+   "rfm12",
+   "sle44xx"
+  ],
+  "clk_hz": 60000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "rfm12: rtl_case takes no clock",
+  "order": 67,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   11,
+   33,
+   76
+  ],
+  "pids": [
+   "arm_tpiu",
+   "em4305",
+   "rfm12"
+  ],
+  "clk_hz": 30000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "rfm12: rtl_case takes no clock",
+  "order": 68,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   1,
+   64,
+   69
+  ],
+  "pids": [
+   "ad5626",
+   "nrf905",
+   "ook_oregon"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 19066218,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 19066218 cycles at 60000000 Hz, past 8000000",
+  "order": 69,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   4,
+   43,
+   97
+  ],
+  "pids": [
+   "adf435x",
+   "jtag_stm32",
+   "t55xx"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 679800,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "t55xx: no free uo pin for uo5",
+  "order": 70,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   18,
+   29,
+   85
+  ],
+  "pids": [
+   "cec",
+   "edid",
+   "sdq"
+  ],
+  "clk_hz": 10000000,
+  "cycles": 1974000,
+  "members": [
+   {
+    "pid": "cec",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "edid",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "sdq",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio1"
+    },
+    "footprint": [
+     "uio1"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 172.1,
+  "order": 71,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   6,
+   17,
+   56
+  ],
+  "pids": [
+   "adxl345",
+   "cc1101",
+   "mlx90614"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 102000,
+  "members": [
+   {
+    "pid": "adxl345",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "ui4",
+     "ui5",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "cc1101",
+    "tile": 1,
+    "moves": {
+     "ui3": "ui6",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui6",
+     "uo2",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "mlx90614",
+    "tile": 2,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 16.3,
+  "order": 72,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   3,
+   9,
+   63
+  ],
+  "pids": [
+   "ade77xx",
+   "arm_etmv3",
+   "nrf24l01_m3"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 128166,
+  "members": [
+   {
+    "pid": "nrf24l01_m3",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5",
+     "ui4",
+     "ui5",
+     "uo5",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ade77xx",
+    "tile": 1,
+    "moves": {
+     "ui4": "ui6",
+     "ui5": "ui7",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui3",
+     "ui6",
+     "ui7",
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "arm_etmv3",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo3"
+    },
+    "footprint": [
+     "uo3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 37.2,
+  "order": 73,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   42,
+   88,
+   94
+  ],
+  "pids": [
+   "jtag_ejtag",
+   "sle44xx",
+   "st7735"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 125533,
+  "members": [
+   {
+    "pid": "jtag_ejtag",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "sle44xx",
+    "tile": 1,
+    "moves": {
+     "ui3": "ui5"
+    },
+    "footprint": [
+     "uio4",
+     "ui4",
+     "ui5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "st7735",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0",
+     "uo5": "uo2",
+     "uo6": "uo3",
+     "uo7": "uo4"
+    },
+    "footprint": [
+     "uio0",
+     "uo2",
+     "uo3",
+     "uo4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 30.2,
+  "order": 74,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   8,
+   52,
+   86
+  ],
+  "pids": [
+   "amulet_ascii",
+   "mdio",
+   "seven_segment"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 154800,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "seven_segment: pin uio4 is not named by a .equ symbol",
+  "order": 75,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   31,
+   41,
+   91
+  ],
+  "pids": [
+   "eeprom93xx",
+   "ir_sirc",
+   "spiflash_m3"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 2244000,
+  "members": [
+   {
+    "pid": "spiflash_m3",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5",
+     "ui5",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "eeprom93xx",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0",
+     "ui5": "ui6"
+    },
+    "footprint": [
+     "uio0",
+     "ui3",
+     "ui4",
+     "ui6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ir_sirc",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 335.4,
+  "order": 76,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   8,
+   31,
+   61
+  ],
+  "pids": [
+   "amulet_ascii",
+   "eeprom93xx",
+   "nes_gamepad"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 90000,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "nes_gamepad: no free ui pin for ui4",
+  "order": 77,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   64,
+   79,
+   91
+  ],
+  "pids": [
+   "nrf905",
+   "sae_j1850_vpw",
+   "spiflash_m3"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 382200,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "sae_j1850_vpw: pin uo5 is not named by a .equ symbol",
+  "order": 78,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   15,
+   35,
+   77
+  ],
+  "pids": [
+   "avr_pdi",
+   "flexray",
+   "rgb_led_spi"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 106800,
+  "members": [
+   {
+    "pid": "avr_pdi",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "flexray",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "rgb_led_spi",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo3",
+     "uo6": "uo4"
+    },
+    "footprint": [
+     "uo3",
+     "uo4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 20.2,
+  "order": 79,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   41,
+   52,
+   94
+  ],
+  "pids": [
+   "ir_sirc",
+   "mdio",
+   "st7735"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 2244000,
+  "members": [
+   {
+    "pid": "ir_sirc",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "mdio",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "ui3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "st7735",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0",
+     "uo5": "uo2",
+     "uo6": "uo3"
+    },
+    "footprint": [
+     "uio0",
+     "uo2",
+     "uo3",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 200.0,
+  "order": 80,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   46,
+   59,
+   103
+  ],
+  "pids": [
+   "lm75",
+   "mrf24j40",
+   "usb_power_delivery"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 94400,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "usb_power_delivery: pin uio5 is not named by a .equ symbol",
+  "order": 81,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   37,
+   48,
+   96
+  ],
+  "pids": [
+   "i2s",
+   "ltc26x7",
+   "swim"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 418839,
+  "members": [
+   {
+    "pid": "i2s",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ltc26x7",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "swim",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 68.5,
+  "order": 82,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   12,
+   20,
+   49
+  ],
+  "pids": [
+   "atsha204a",
+   "cjtag",
+   "maple_bus"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 471000,
+  "members": [
+   {
+    "pid": "atsha204a",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "cjtag",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "maple_bus",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio1",
+     "uio5": "uio2"
+    },
+    "footprint": [
+     "uio1",
+     "uio2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 82.2,
+  "order": 83,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   35,
+   55,
+   69
+  ],
+  "pids": [
+   "flexray",
+   "miller",
+   "ook_oregon"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 19066218,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 19066218 cycles at 60000000 Hz, past 8000000",
+  "order": 84,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   13,
+   40,
+   57
+  ],
+  "pids": [
+   "aud",
+   "ir_rc6",
+   "modbus"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1980000,
+  "members": [
+   {
+    "pid": "aud",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5",
+     "uio6",
+     "uio7",
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ir_rc6",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2",
+     "uo6": "uo3"
+    },
+    "footprint": [
+     "uo2",
+     "uo3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "modbus",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo4"
+    },
+    "footprint": [
+     "ui3",
+     "uo4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 269.5,
+  "order": 85,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   27,
+   40,
+   98
+  ],
+  "pids": [
+   "ds28ea00",
+   "ir_rc6",
+   "tca6408a"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1980000,
+  "members": [
+   {
+    "pid": "ds28ea00",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ir_rc6",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uo5",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "tca6408a",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 247.8,
+  "order": 86,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   9,
+   50,
+   85
+  ],
+  "pids": [
+   "arm_etmv3",
+   "max72xx",
+   "sdq"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 342000,
+  "members": [
+   {
+    "pid": "arm_etmv3",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "max72xx",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "sdq",
+    "tile": 2,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 43.7,
+  "order": 87,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   12,
+   13,
+   43
+  ],
+  "pids": [
+   "atsha204a",
+   "aud",
+   "jtag_stm32"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 471000,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "aud: pin uio5 is not named by a .equ symbol",
+  "order": 88,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   20,
+   50,
+   69
+  ],
+  "pids": [
+   "cjtag",
+   "max72xx",
+   "ook_oregon"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 19066218,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 19066218 cycles at 60000000 Hz, past 8000000",
+  "order": 89,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   5,
+   12,
+   58
+  ],
+  "pids": [
+   "adns5020",
+   "atsha204a",
+   "morse"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 107400000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 107400000 cycles at 60000000 Hz, past 8000000",
+  "order": 90,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   52,
+   88,
+   96
+  ],
+  "pids": [
+   "mdio",
+   "sle44xx",
+   "swim"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 418839,
+  "members": [
+   {
+    "pid": "mdio",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "ui3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "sle44xx",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0",
+     "ui3": "ui5"
+    },
+    "footprint": [
+     "uio0",
+     "ui4",
+     "ui5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "swim",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio1"
+    },
+    "footprint": [
+     "uio1"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 80.1,
+  "order": 91,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   8,
+   84,
+   102
+  ],
+  "pids": [
+   "amulet_ascii",
+   "sdcard_spi_m3",
+   "usb_packet"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 134400,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "usb_packet: pin uio4 is not named by a .equ symbol",
+  "order": 92,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   2,
+   61,
+   95
+  ],
+  "pids": [
+   "ad79x0",
+   "nes_gamepad",
+   "stepper_motor"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 178200,
+  "members": [
+   {
+    "pid": "ad79x0",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "ui4",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "nes_gamepad",
+    "tile": 1,
+    "moves": {
+     "ui3": "ui5",
+     "ui4": "ui6",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui5",
+     "ui6",
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "stepper_motor",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo3"
+    },
+    "footprint": [
+     "uo3",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 22.9,
+  "order": 93,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   28,
+   31,
+   70
+  ],
+  "pids": [
+   "dsi",
+   "eeprom93xx",
+   "pan1321"
+  ],
+  "clk_hz": 60000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "dsi: rtl_case takes no clock",
+  "order": 94,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   45,
+   49,
+   96
+  ],
+  "pids": [
+   "lin",
+   "maple_bus",
+   "swim"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 448751,
+  "members": [
+   {
+    "pid": "lin",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "maple_bus",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "swim",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 84.7,
+  "order": 95,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   38,
+   45,
+   88
+  ],
+  "pids": [
+   "ir_nec",
+   "lin",
+   "sle44xx"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 4686262,
+  "members": [
+   {
+    "pid": "ir_nec",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "lin",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "sle44xx",
+    "tile": 2,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "ui3",
+     "ui4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 233.6,
+  "order": 96,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   27,
+   77,
+   87
+  ],
+  "pids": [
+   "ds28ea00",
+   "rgb_led_spi",
+   "sipi"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 781441,
+  "members": [
+   {
+    "pid": "ds28ea00",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "rgb_led_spi",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uo5",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "sipi",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 75.7,
+  "order": 97,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   25,
+   48,
+   106
+  ],
+  "pids": [
+   "ds2408",
+   "ltc26x7",
+   "x2444m"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 579600,
+  "members": [
+   {
+    "pid": "ds2408",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ltc26x7",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "x2444m",
+    "tile": 2,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 61.4,
+  "order": 98,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   46,
+   90,
+   106
+  ],
+  "pids": [
+   "lm75",
+   "spiflash",
+   "x2444m"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 47100,
+  "members": [
+   {
+    "pid": "lm75",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "spiflash",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0",
+     "ui3",
+     "uo5",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "x2444m",
+    "tile": 2,
+    "moves": {
+     "ui3": "ui4",
+     "uo5": "uo2",
+     "uo6": "uo3"
+    },
+    "footprint": [
+     "ui4",
+     "uo2",
+     "uo3",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 16.9,
+  "order": 99,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   1,
+   65,
+   76
+  ],
+  "pids": [
+   "ad5626",
+   "nunchuk",
+   "rfm12"
+  ],
+  "clk_hz": 60000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "rfm12: rtl_case takes no clock",
+  "order": 100,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   67,
+   71,
+   85
+  ],
+  "pids": [
+   "onewire_network",
+   "pca9571",
+   "sdq"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1080000,
+  "members": [
+   {
+    "pid": "onewire_network",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "pca9571",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "sdq",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio1"
+    },
+    "footprint": [
+     "uio1"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 130.4,
+  "order": 101,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   15,
+   42,
+   103
+  ],
+  "pids": [
+   "avr_pdi",
+   "jtag_ejtag",
+   "usb_power_delivery"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 94400,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "usb_power_delivery moved uio4->uio0 fails alone: AssertionError: sent 82162cb10413 and its GoodCRC, sigrok read []",
+  "order": 102,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   17,
+   38,
+   49
+  ],
+  "pids": [
+   "cc1101",
+   "ir_nec",
+   "maple_bus"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 4686262,
+  "members": [
+   {
+    "pid": "cc1101",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ir_nec",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "maple_bus",
+    "tile": 2,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 599.9,
+  "order": 103,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   37,
+   65,
+   103
+  ],
+  "pids": [
+   "i2s",
+   "nunchuk",
+   "usb_power_delivery"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 94400,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "usb_power_delivery: pin uio5 is not named by a .equ symbol",
+  "order": 104,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   12,
+   64,
+   103
+  ],
+  "pids": [
+   "atsha204a",
+   "nrf905",
+   "usb_power_delivery"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 471000,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "usb_power_delivery: pin uio5 is not named by a .equ symbol",
+  "order": 105,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   64,
+   83,
+   96
+  ],
+  "pids": [
+   "nrf905",
+   "sdcard_spi",
+   "swim"
+  ],
+  "clk_hz": 24000000,
+  "cycles": 168135,
+  "members": [
+   {
+    "pid": "nrf905",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "sdcard_spi",
+    "tile": 1,
+    "moves": {
+     "ui3": "ui4",
+     "uo5": "uo2",
+     "uo6": "uo3",
+     "uo7": "uo4"
+    },
+    "footprint": [
+     "ui4",
+     "uo2",
+     "uo3",
+     "uo4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "swim",
+    "tile": 2,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 36.5,
+  "order": 106,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   21,
+   43,
+   70
+  ],
+  "pids": [
+   "dali",
+   "jtag_stm32",
+   "pan1321"
+  ],
+  "clk_hz": 20000000,
+  "cycles": 600000,
+  "members": [
+   {
+    "pid": "dali",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "jtag_stm32",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "pan1321",
+    "tile": 2,
+    "moves": {
+     "ui3": "ui4",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui4",
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 80.7,
+  "order": 107,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   9,
+   22,
+   41
+  ],
+  "pids": [
+   "arm_etmv3",
+   "dcf77",
+   "ir_sirc"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 3625200000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 3625200000 cycles at 60000000 Hz, past 8000000",
+  "order": 108,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   22,
+   23,
+   32
+  ],
+  "pids": [
+   "dcf77",
+   "dmx512",
+   "em4100"
+  ],
+  "clk_hz": 12000000,
+  "cycles": 725040000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 725040000 cycles at 12000000 Hz, past 8000000",
+  "order": 109,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   13,
+   24,
+   53
+  ],
+  "pids": [
+   "aud",
+   "ds1307",
+   "microwire"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 65400,
+  "members": [
+   {
+    "pid": "aud",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5",
+     "uio6",
+     "uio7",
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ds1307",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0",
+     "uio5": "uio1"
+    },
+    "footprint": [
+     "uio0",
+     "uio1"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "microwire",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio2",
+     "uo5": "uo2",
+     "uo6": "uo3",
+     "uo7": "uo4"
+    },
+    "footprint": [
+     "uio2",
+     "uo2",
+     "uo3",
+     "uo4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 27.8,
+  "order": 110,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   65,
+   67,
+   69
+  ],
+  "pids": [
+   "nunchuk",
+   "onewire_network",
+   "ook_oregon"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 19066218,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 19066218 cycles at 60000000 Hz, past 8000000",
+  "order": 111,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   42,
+   46,
+   47
+  ],
+  "pids": [
+   "jtag_ejtag",
+   "lm75",
+   "ltc242x"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 4200000,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "ltc242x: pin uio4 is not named by a .equ symbol",
+  "order": 112,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   42,
+   49,
+   60
+  ],
+  "pids": [
+   "jtag_ejtag",
+   "maple_bus",
+   "mxc6225xu"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 59700,
+  "members": [
+   {
+    "pid": "jtag_ejtag",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "maple_bus",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "mxc6225xu",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0",
+     "ui3": "ui4"
+    },
+    "footprint": [
+     "uio0",
+     "ui4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 15.6,
+  "order": 113,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   12,
+   55,
+   68
+  ],
+  "pids": [
+   "atsha204a",
+   "miller",
+   "ook"
+  ],
+  "clk_hz": 60000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "ook: rtl_case takes no clock",
+  "order": 114,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   26,
+   33,
+   80
+  ],
+  "pids": [
+   "ds243x",
+   "em4305",
+   "sbus_futaba"
+  ],
+  "clk_hz": 10000000,
+  "cycles": 223200,
+  "members": [
+   {
+    "pid": "ds243x",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "em4305",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "sbus_futaba",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 41.8,
+  "order": 115,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   12,
+   22,
+   61
+  ],
+  "pids": [
+   "atsha204a",
+   "dcf77",
+   "nes_gamepad"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 3625200000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 3625200000 cycles at 60000000 Hz, past 8000000",
+  "order": 116,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   11,
+   56,
+   64
+  ],
+  "pids": [
+   "arm_tpiu",
+   "mlx90614",
+   "nrf905"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 195896,
+  "members": [
+   {
+    "pid": "arm_tpiu",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "mlx90614",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "nrf905",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui3",
+     "uo2",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 50.8,
+  "order": 117,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   54,
+   64,
+   91
+  ],
+  "pids": [
+   "midi",
+   "nrf905",
+   "spiflash_m3"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 170880,
+  "members": [
+   {
+    "pid": "spiflash_m3",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5",
+     "ui5",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "midi",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "nrf905",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo3"
+    },
+    "footprint": [
+     "ui3",
+     "uo3",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 61.0,
+  "order": 118,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   5,
+   94,
+   100
+  ],
+  "pids": [
+   "adns5020",
+   "st7735",
+   "tlc5620"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 47080,
+  "members": [
+   {
+    "pid": "adns5020",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5",
+     "uio6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "st7735",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0",
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "tlc5620",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio1",
+     "uo5": "uo2",
+     "uo6": "uo3",
+     "uo7": "uo4"
+    },
+    "footprint": [
+     "uio1",
+     "uo2",
+     "uo3",
+     "uo4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 11.9,
+  "order": 119,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   32,
+   68,
+   107
+  ],
+  "pids": [
+   "em4100",
+   "ook",
+   "xfp"
+  ],
+  "clk_hz": 60000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "ook: rtl_case takes no clock",
+  "order": 120,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   11,
+   57,
+   68
+  ],
+  "pids": [
+   "arm_tpiu",
+   "modbus",
+   "ook"
+  ],
+  "clk_hz": 30000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "ook: rtl_case takes no clock",
+  "order": 121,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   7,
+   27,
+   105
+  ],
+  "pids": [
+   "am230x",
+   "ds28ea00",
+   "wiegand"
+  ],
+  "clk_hz": 8000000,
+  "cycles": 112320,
+  "members": [
+   {
+    "pid": "am230x",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ds28ea00",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "wiegand",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio1"
+    },
+    "footprint": [
+     "uio1",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 34.9,
+  "order": 122,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   13,
+   21,
+   101
+  ],
+  "pids": [
+   "aud",
+   "dali",
+   "usb_hid_keyboard"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1800000,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "aud: pin uio5 is not named by a .equ symbol",
+  "order": 123,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   32,
+   56,
+   89
+  ],
+  "pids": [
+   "em4100",
+   "mlx90614",
+   "spdif"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 2304000,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "spdif: pin uio4 is not named by a .equ symbol",
+  "order": 124,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   64,
+   79,
+   100
+  ],
+  "pids": [
+   "nrf905",
+   "sae_j1850_vpw",
+   "tlc5620"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 382200,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "sae_j1850_vpw: pin uo5 is not named by a .equ symbol",
+  "order": 125,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   54,
+   78,
+   104
+  ],
+  "pids": [
+   "midi",
+   "rtc8564",
+   "usb_request"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 170880,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "usb_request: pin uio4 is not named by a .equ symbol",
+  "order": 126,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   20,
+   25,
+   68
+  ],
+  "pids": [
+   "cjtag",
+   "ds2408",
+   "ook"
+  ],
+  "clk_hz": 60000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "ook: rtl_case takes no clock",
+  "order": 127,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   38,
+   72,
+   95
+  ],
+  "pids": [
+   "ir_nec",
+   "pjdl",
+   "stepper_motor"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 4686262,
+  "members": [
+   {
+    "pid": "ir_nec",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "pjdl",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "stepper_motor",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 207.8,
+  "order": 128,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   32,
+   65,
+   81
+  ],
+  "pids": [
+   "em4100",
+   "nunchuk",
+   "sda2506"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 2964000,
+  "members": [
+   {
+    "pid": "em4100",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "nunchuk",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "sda2506",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uio0",
+     "uo2",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 510.0,
+  "order": 129,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   73,
+   95,
+   101
+  ],
+  "pids": [
+   "pjon",
+   "stepper_motor",
+   "usb_hid_keyboard"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 578160,
+  "members": [
+   {
+    "pid": "usb_hid_keyboard",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "pjon",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "stepper_motor",
+    "tile": 2,
+    "moves": {},
+    "footprint": [
+     "uo5",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 99.3,
+  "order": 130,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   77,
+   85,
+   95
+  ],
+  "pids": [
+   "rgb_led_spi",
+   "sdq",
+   "stepper_motor"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 342000,
+  "members": [
+   {
+    "pid": "rgb_led_spi",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "sdq",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "stepper_motor",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo2",
+     "uo6": "uo3"
+    },
+    "footprint": [
+     "uo2",
+     "uo3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 43.9,
+  "order": 131,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   19,
+   77,
+   106
+  ],
+  "pids": [
+   "cfp",
+   "rgb_led_spi",
+   "x2444m"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 106800,
+  "members": [
+   {
+    "pid": "cfp",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "ui3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "rgb_led_spi",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uo5",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "x2444m",
+    "tile": 2,
+    "moves": {
+     "ui3": "ui4",
+     "uo5": "uo2",
+     "uo6": "uo3"
+    },
+    "footprint": [
+     "ui4",
+     "uo2",
+     "uo3",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 26.2,
+  "order": 132,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   44,
+   95,
+   98
+  ],
+  "pids": [
+   "lfast",
+   "stepper_motor",
+   "tca6408a"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 96000,
+  "members": [
+   {
+    "pid": "lfast",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "stepper_motor",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "tca6408a",
+    "tile": 2,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 17.3,
+  "order": 133,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   24,
+   70,
+   84
+  ],
+  "pids": [
+   "ds1307",
+   "pan1321",
+   "sdcard_spi_m3"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 460000,
+  "members": [
+   {
+    "pid": "sdcard_spi_m3",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5",
+     "ui5",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ds1307",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0",
+     "uio5": "uio1"
+    },
+    "footprint": [
+     "uio0",
+     "uio1"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "pan1321",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui3",
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 83.3,
+  "order": 134,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   42,
+   57,
+   105
+  ],
+  "pids": [
+   "jtag_ejtag",
+   "modbus",
+   "wiegand"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1648437,
+  "members": [
+   {
+    "pid": "jtag_ejtag",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "modbus",
+    "tile": 1,
+    "moves": {
+     "ui3": "ui4",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui4",
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "wiegand",
+    "tile": 2,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 233.8,
+  "order": 135,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   2,
+   3,
+   33
+  ],
+  "pids": [
+   "ad79x0",
+   "ade77xx",
+   "em4305"
+  ],
+  "clk_hz": 24000000,
+  "cycles": 535680,
+  "members": [
+   {
+    "pid": "ad79x0",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "ui4",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ade77xx",
+    "tile": 1,
+    "moves": {
+     "ui3": "ui6",
+     "ui4": "ui7",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui5",
+     "ui6",
+     "ui7",
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "em4305",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo3"
+    },
+    "footprint": [
+     "uo3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 76.8,
+  "order": 136,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   28,
+   65,
+   108
+  ],
+  "pids": [
+   "dsi",
+   "nunchuk",
+   "xy2_100"
+  ],
+  "clk_hz": 60000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "dsi: rtl_case takes no clock",
+  "order": 137,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   19,
+   45,
+   74
+  ],
+  "pids": [
+   "cfp",
+   "lin",
+   "qi"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1875000,
+  "members": [
+   {
+    "pid": "cfp",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "ui3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "lin",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "qi",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 284.7,
+  "order": 138,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   25,
+   56,
+   59
+  ],
+  "pids": [
+   "ds2408",
+   "mlx90614",
+   "mrf24j40"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 579600,
+  "members": [
+   {
+    "pid": "ds2408",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "mlx90614",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "mrf24j40",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio1"
+    },
+    "footprint": [
+     "uio1",
+     "ui3",
+     "uo5",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 69.7,
+  "order": 139,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   33,
+   56,
+   61
+  ],
+  "pids": [
+   "em4305",
+   "mlx90614",
+   "nes_gamepad"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1339200,
+  "members": [
+   {
+    "pid": "em4305",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "mlx90614",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "nes_gamepad",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui3",
+     "ui4",
+     "uo2"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 187.8,
+  "order": 140,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   2,
+   51,
+   58
+  ],
+  "pids": [
+   "ad79x0",
+   "mcp230xx",
+   "morse"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 107400000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "the longest case is 107400000 cycles at 60000000 Hz, past 8000000",
+  "order": 141,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   41,
+   54,
+   84
+  ],
+  "pids": [
+   "ir_sirc",
+   "midi",
+   "sdcard_spi_m3"
+  ],
+  "clk_hz": 24000000,
+  "cycles": 897600,
+  "members": [
+   {
+    "pid": "sdcard_spi_m3",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5",
+     "ui5",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ir_sirc",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uo2",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "midi",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo3"
+    },
+    "footprint": [
+     "uo3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 141.4,
+  "order": 142,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   52,
+   53,
+   84
+  ],
+  "pids": [
+   "mdio",
+   "microwire",
+   "sdcard_spi_m3"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 134400,
+  "members": [
+   {
+    "pid": "sdcard_spi_m3",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5",
+     "ui5",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "mdio",
+    "tile": 1,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0",
+     "ui3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "microwire",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio1",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "uio1",
+     "uo2",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 37.7,
+  "order": 143,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   4,
+   41,
+   65
+  ],
+  "pids": [
+   "adf435x",
+   "ir_sirc",
+   "nunchuk"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 2244000,
+  "members": [
+   {
+    "pid": "adf435x",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ir_sirc",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2",
+     "uo6": "uo3"
+    },
+    "footprint": [
+     "uo2",
+     "uo3"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "nunchuk",
+    "tile": 2,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 302.4,
+  "order": 144,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   14,
+   17,
+   40
+  ],
+  "pids": [
+   "avr_isp",
+   "cc1101",
+   "ir_rc6"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1980000,
+  "members": [
+   {
+    "pid": "avr_isp",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "ui4",
+     "ui5",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "cc1101",
+    "tile": 1,
+    "moves": {
+     "ui3": "ui6",
+     "uo5": "uo2"
+    },
+    "footprint": [
+     "ui6",
+     "uo2",
+     "uo6",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "ir_rc6",
+    "tile": 2,
+    "moves": {
+     "uo5": "uo3",
+     "uo6": "uo4"
+    },
+    "footprint": [
+     "uo3",
+     "uo4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 268.3,
+  "order": 145,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   39,
+   65,
+   76
+  ],
+  "pids": [
+   "ir_rc5",
+   "nunchuk",
+   "rfm12"
+  ],
+  "clk_hz": 60000000,
+  "status": "not possible",
+  "why": "clock",
+  "detail": "ir_rc5: rtl_case takes no clock",
+  "order": 146,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   25,
+   35,
+   51
+  ],
+  "pids": [
+   "ds2408",
+   "flexray",
+   "mcp230xx"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 579600,
+  "members": [
+   {
+    "pid": "ds2408",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uio4"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "flexray",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uo5",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "mcp230xx",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 41.1,
+  "order": 147,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   17,
+   67,
+   102
+  ],
+  "pids": [
+   "cc1101",
+   "onewire_network",
+   "usb_packet"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 1080000,
+  "status": "not possible",
+  "why": "pins",
+  "detail": "usb_packet: pin uio4 is not named by a .equ symbol",
+  "order": 148,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   36,
+   37,
+   98
+  ],
+  "pids": [
+   "graycode",
+   "i2s",
+   "tca6408a"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 96000,
+  "members": [
+   {
+    "pid": "graycode",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "uo5",
+     "uo6"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "i2s",
+    "tile": 1,
+    "moves": {
+     "uo5": "uo2",
+     "uo6": "uo3"
+    },
+    "footprint": [
+     "uo2",
+     "uo3",
+     "uo7"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "tca6408a",
+    "tile": 2,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 9.4,
+  "order": 149,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ },
+ {
+  "triple": [
+   2,
+   56,
+   72
+  ],
+  "pids": [
+   "ad79x0",
+   "mlx90614",
+   "pjdl"
+  ],
+  "clk_hz": 60000000,
+  "cycles": 309120,
+  "members": [
+   {
+    "pid": "ad79x0",
+    "tile": 0,
+    "moves": {},
+    "footprint": [
+     "ui3",
+     "ui4",
+     "uo5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "mlx90614",
+    "tile": 1,
+    "moves": {},
+    "footprint": [
+     "uio4",
+     "uio5"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   },
+   {
+    "pid": "pjdl",
+    "tile": 2,
+    "moves": {
+     "uio4": "uio0"
+    },
+    "footprint": [
+     "uio0"
+    ],
+    "passed": true,
+    "message": "",
+    "solo_passed": true,
+    "changed": false
+   }
+  ],
+  "status": "passed",
+  "seconds": 57.0,
+  "order": 150,
+  "R": "4ec16474f9252c39e347f1aa49f1bb60f337ddac9849b4b619a19a2385157247"
+ }
+]

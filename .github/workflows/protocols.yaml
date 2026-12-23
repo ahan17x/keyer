@@ -1,6 +1,6 @@
 # The protocol catalogue's judges (docs/FACTORY.md, F-001): every test in
 # tools/judges/ with sigrok-cli and the pinned decoders, so no sigrok test
-# can skip. A new workflow, not one of the template's (CLAUDE.md).
+# can skip. A new workflow, not one of the template's.
 name: protocols
 on:
   push:
@@ -49,7 +49,7 @@ jobs:
       - name: The catalogue on the RTL
         shell: bash
         # one simulator process per protocol, so that one case's end cannot
-        # take the next case with it (FB-003 in docs/FACTORY_LOG.md)
+        # take the next case with it
         run: |
           cd test
           status=0

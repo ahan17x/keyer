@@ -1,26 +1,53 @@
-# Keyer ISA, version 0.3 (draft, not yet frozen)
+# Keyer instruction set: ISA version 4 (tile 0) and 3 (tiles 1 and 2)
 
-Keyer is a two-thread, 16-bit, pin-oriented processor. This document is the
-programmer's reference. The cycle-exact contract between the instruction-set
+The instruction set of the chip as built and frozen. A host reads a
+tile's version from the second byte of its ID register (section 6).
+
+Keyer has three cores, called **tiles**: each is a two-thread, 16-bit,
+pin-oriented processor with its own program memory. (A tile here is one of
+the chip's cores, not a unit of Tiny Tapeout area.) This document is the
+programmer's reference for one tile; section 6a adds the host front end
+that reaches all three. The cycle-exact contract between the instruction-set
 simulator (ISS) and the RTL is `docs/SEMANTICS.md`, which wins where the two
 disagree. The encoding table in `tools/keyer_isa.py` is the single source of
 truth for opcodes; `src/keyer_isa.vh` is generated from it.
+
+### What differs between the tiles
+
+| | Tile 0 | Tiles 1 and 2 |
+|---|---|---|
+| ISA version (ID byte 1) | 4 | 3 |
+| Program memory | 512 words | 256 words |
+| PC, LR, word addresses | 9 bits, wrap mod 512 | 8 bits, wrap mod 256 |
+| `JMP`, `CALL` target; `JMPR` | bits 8:0; `PC = rs[8:0]` | bits 7:0; `PC = rs[7:0]` |
+| PC0/PC1, IMEM_ADDR (host) | two bytes (byte 1 bit 0 is bit 8) | one byte; a byte 1 is ignored |
+| CAP_BUF, REP_BUF, CR_COUNT (host) | three bytes (bit 8 of base, length and counts) | two bytes |
+| Serializer | modes 1 (NRZI), 2 (Manchester), 3 (SPI master); Manchester receive on `ui[3 + k]`; capture and replay group 7 is the serializer | modes 1 and 2; Manchester receive on the transmit pair; no group 7 |
+
+Everything else in this document holds for every tile. The cycle-exact
+statement of the 256-word tile is `docs/SEMANTICS.md` section 19.
 
 ## 1. Machine model
 
 - Two hardware threads, T0 and T1. The core alternates: T0 executes on even
   core clock cycles, T1 on odd. Each thread therefore runs one instruction per
   two core clocks. One such opportunity is called a **slot**.
-- Every instruction completes in exactly one slot, except the **blocking**
-  instructions (`WT0 WT1 WTR WTF POP PUSH`, their timeout forms, `WAITD` and
-  `DELAY`), which hold the thread at the same PC, re-evaluating every slot,
-  until their condition is met.
-  There are no stalls, caches or interrupts. Taken branches cost nothing extra.
+- Every instruction completes in exactly one slot, except the 24
+  **blocking** instructions: the pin and FIFO waits (`WT0 WT1 WTR WTF POP
+  PUSH`), the serializer transfers (`SERTX SERTXC SERI SERIC SERRX
+  SERWT`), the timeout forms of both, and `WAITD`, which hold the thread at
+  the same PC, re-evaluating every slot, until their condition is met; and
+  `DELAY n`, which occupies 1 + n slots.
+  There are no caches or interrupts, and nothing else delays a thread, with
+  one exception: a thread started in a cycle whose instruction fetch the
+  capture or replay engine used first executes two cycles later
+  (`docs/SEMANTICS.md` 2.1). Taken branches cost nothing extra.
 - Per thread: eight 16-bit registers `r0`-`r7`, program counter `PC`, link
   register `LR`, flags `Z` and `C`, a tick timer with `NOW` and `DEADLINE`
   registers, an **inbox** FIFO (host to thread, 8-bit) and an **outbox** FIFO
   (thread to host, 8-bit).
-- Shared: 512 x 16-bit program memory (`IMEM`, 256 before ISA version 4), the 24-pin space, a 16-bit
+- Shared by the two threads of a tile: the program memory (`IMEM`, 512 x
+  16 bits on tile 0, 256 x 16 on tiles 1 and 2), the 24-pin space, a 16-bit
   free-running cycle counter `CYC`, and the per-pin mode (push-pull or
   open-drain) for the bidirectional pins.
 - Reset: all registers 0, flags 0, both threads stopped with PC = 0, timers
@@ -68,10 +95,12 @@ disables the timer (`NOW` is frozen).
   in one instruction.
 - "Deadline reached" means `NOW - DEADLINE`, as a signed 16-bit value, is
   zero or positive. `RDT rd` reads that difference, `BDR` branches on it and
-  status bit 4 reports it. Every blocking instruction has a **timeout form**
-  (`WT0T WT1T WTRT WTFT POPT PUSHT`) that also completes when the deadline is
+  status bit 4 reports it. Every pin and FIFO wait has a **timeout form**
+  (`WT0T WT1T WTRT WTFT POPT PUSHT`), and so do four serializer transfers
+  (`SERTXT SERTXCT SERRXT SERWTT`): it also completes when the deadline is
   reached and reports `C = 0` on success, `C = 1` on timeout; the usual
-  pattern is `SETD k`, the timed wait, then `BCS handler`.
+  pattern is `SETD k`, the timed wait, then `BCS handler`. `WAITD` and
+  `DELAY` end by themselves; `SERI` and `SERIC` have no timeout form.
 
 Exact cycle rules and a worked example: `docs/SEMANTICS.md` section 6.
 
@@ -207,7 +236,8 @@ The assembler accepts `LDW rd, imm16` and expands it to `LDI` + `LDIH`.
 
 Branch offsets are in words relative to the following instruction; the
 assembler computes them from labels. `Bcc` reaches -128..+127, `BPn` reaches
--32..+31. `JMP`/`CALL` take an 11-bit absolute address (512 words used, bits 10:9 ignored; ISA version 4).
+-32..+31. `JMP`/`CALL` take an 11-bit absolute address (bits 10:9 ignored; on tiles 1
+and 2 bit 8 too).
 Flags are not modified by branches. `BP0`/`BP1` observe the synchronised pin
 level.
 
@@ -256,7 +286,7 @@ level.
 | 10 | `INW rd` | rd = {level[15:8], level[7:0]} (ui then uio) | Z | 1 |
 | 11 | `OUTOE rs` | PP-mode pins: uio_oe[i] = rs[i] | - | 1 |
 | 12 | `RDLR rd` | rd = LR (save the return address before a nested CALL) | - | 1 |
-| 13 | `JMPR rs` | PC = rs[8:0] (return through a saved LR, or a jump table) | - | 1 |
+| 13 | `JMPR rs` | PC = rs[8:0] (rs[7:0] on tiles 1 and 2; return through a saved LR, or a jump table) | - | 1 |
 | 14 | `CAPC rs` | capture/replay control: rs[0] arm capture, rs[1] disarm, rs[2] start replay, rs[3] stop replay (docs/CAPTURE.md) | - | 1 |
 | 15, g=0 | `SERCFG rs` | serializer configuration = rs[7:0], engine reset, this thread's timer sets the symbol period (docs/SERIALIZER.md) | - | 1 |
 | 15, g=1 | `SERTX rs` | queue rs[7:0] for transmission, not in the CRC | - | blocking (holding register full) |
@@ -272,7 +302,7 @@ level.
 |---|---|---|---|
 | 0 | `NOP` | nothing | 1 |
 | 1 | `HALT` | thread stops; `halted` status set; host may restart | 1 |
-| 2 | `RET` | PC = LR | 1 |
+| 2 | `RET` (alias `JR`) | PC = LR | 1 |
 | 3 | `WAITD k` | block until NOW has reached DEADLINE + k, then DEADLINE += k (k = 0..255) | blocking |
 | 4 | `DELAY n` | occupy 1 + n slots (n = 0..255) | 1 + n |
 | 5 | `SETC` | C = 1 | 1 |
@@ -287,8 +317,10 @@ level.
 
 UART transmit at B baud with core clock F: `period = F / B` (for 115200 at
 60 MHz, 521; error 0.03%). `SETT` once per byte, then per bit: `WRC tx` then
-`WAITD 1`. The bit edge lands on the timer tick regardless of how many
-instructions prepared the next bit.
+`WAITD 1`. The bit edge lands on the thread's first slot at or after the
+timer tick, regardless of how many instructions prepared the next bit: within
+one cycle of the tick. With an odd period the bits are one cycle short and
+one cycle long in turn (520 and 522 cycles for 521), the period on average.
 
 UART receive: `WTF rx` (start bit), `SETT` with 1.5 bit periods, `WAITD 1`,
 then `SETT` with 1 period and sample 8 times with `RDC rx` + `RCR r0` +
@@ -299,9 +331,12 @@ and `BCS handler`: gives up after 25 ticks (25 ms at 60 MHz) if the slave never
 releases the clock. `fw/i2c_master.s` does this around every clock-stretch
 wait.
 
-Fastest software bit rate per thread is one bit every two slots (`WRC` +
-`WAITD 1`), i.e. F / 4 = 15 Mbit/s at 60 MHz, with the edge timing set by the
-timer rather than the loop.
+The fastest software bit rate per thread, with the edge timing set by the
+timer rather than the loop: a loop that shifts each bit into C (`SHR`,
+`WRC`, `WAITD 1`, `DJNZ`) takes four slots a bit, F / 8 = 7.5 Mbit/s at
+60 MHz; unrolled (`SHR`, `WRC`, `WAITD 1` per bit) three slots, F / 6 =
+10 Mbit/s. `keyerasm.py --check-timing` accepts both at those periods and
+rejects anything faster. The serializer (section 5a) is faster.
 
 ## 5a. The serializer
 
@@ -335,10 +370,10 @@ during the byte following the command.
 |---|---|---|---|
 | 0x00 | CTRL | bit0 RUN0, bit1 RUN1, bit2 RST0, bit3 RST1 (RSTn clears thread n's timer, flags, LR and FIFOs; PC unchanged) | RUN bits |
 | 0x01 | STAT | - | bit0 RUN0, bit1 RUN1, bit2 HALTED0, bit3 HALTED1, bit4 BLOCKED0, bit5 BLOCKED1 |
-| 0x02 | PC0 | byte 0: PC[7:0] (and PC[8] = 0), byte 1 bit 0: PC[8]; accepted only while T0 stopped | 2 bytes: PC[7:0], PC[8] |
+| 0x02 | PC0 | byte 0: PC[7:0] (and PC[8] = 0), byte 1 bit 0: PC[8] (tiles 1 and 2: byte 0 only); accepted only while T0 stopped | 2 bytes: PC[7:0], PC[8] |
 | 0x03 | PC1 | same for T1 | |
 | 0x04 | IMEM_ADDR | byte 0: address[7:0] (and address[8] = 0), byte 1 bit 0: address[8] | 2 bytes: address[7:0], address[8] |
-| 0x05 | IMEM_DATA | stream of 16-bit words, address auto-increments mod 512; accepted only while both threads are stopped | stream, same rule |
+| 0x05 | IMEM_DATA | stream of 16-bit words, address auto-increments mod 512 (256 on tiles 1 and 2); accepted only while both threads are stopped | stream, same rule |
 | 0x06 | INBOX0 | stream of bytes into T0's inbox | - |
 | 0x07 | OUTBOX0 | - | stream of bytes from T0's outbox (one pop per byte clocked out) |
 | 0x08 | INBOX1 | stream into T1's inbox | - |
@@ -352,21 +387,35 @@ during the byte following the command.
 | 0x10 | PINOUT | - | 2 bytes: uio_out, uio_oe |
 | 0x11 | CR_CTRL | bit0 ARM capture, bit1 DISARM, bit2 START replay, bit3 STOP replay (actions) | status: bit0 capture active, bit1 triggered, bit2 capture done, bit3 overflow, bit4 replay active, bit5 replay done, bit6 underrun |
 | 0x12 | CAP_CFG | byte 0: bits 2:0 pin group (4g..4g+3), bits 7:4 watch mask; byte 1: bits 3:0 trigger pattern, bits 7:4 trigger mask (0 = trigger at once) | same |
-| 0x13 | CAP_BUF | byte 0 base[7:0], byte 1 length[7:0] in entries (0 = none), byte 2: bit 0 base[8], bit 1 length[8]; bytes 0 and 1 clear the bit 8 they own | 3 bytes as written |
+| 0x13 | CAP_BUF | byte 0 base[7:0], byte 1 length[7:0] in entries (0 = none), byte 2: bit 0 base[8], bit 1 length[8]; bytes 0 and 1 clear the bit 8 they own (tiles 1 and 2: bytes 0 and 1, written together when byte 1 completes) | 3 bytes as written (tiles 1 and 2: 2) |
 | 0x14 | REP_CFG | bits 2:0 pin group, bits 7:4 drive mask | same |
 | 0x15 | REP_BUF | as CAP_BUF (length 0 = the last capture's count) | 3 bytes as written |
 | 0x16 | CR_COUNT | - | 3 bytes: recorded[7:0], applied[7:0], bit 0 recorded[8], bit 1 applied[8] |
 
 IRQ (`uo[1]`) is the OR of the enabled conditions.
 
+## 6a. Host front end: tile select and the pin crossbar
+
+Six more registers belong to the front end in front of the three tiles,
+not to a tile (a tile ignores writes to them and reads them as 0). The
+exact rules are `docs/SEMANTICS.md` sections 16.2, 16.3 and 18.
+
+| Reg | Name | Write | Read |
+|---|---|---|---|
+| 0x70 | CORESEL | byte 0, bits 2:0: which tiles the following transactions reach (bit k = tile k), from the end of this transaction; several at once take the same writes, and a CTRL write starts their threads in the same cycle. After reset 1 (tile 0) | the value, then 0 |
+| 0x71 | IRQSRC | ignored | bit k = tile k's IRQ, then 0 |
+| 0x72 | OWN | data byte i (i = 0..13) gives output pin `pin(i)` to the tiles in bits 2:0: one tile, several (a wired-AND bus) or none. After reset tile 0 owns every pin | the 14 bytes, then 0 |
+| 0x73 | MCID | ignored | number of tiles (3), front-end version (2), then 0 |
+| 0x74 | PASS | data byte i sets pass-through for output pin `pin(i)`: bit 7 enable, bit 6 let the owning tile invert bits, bits 3:0 the source input pin (0-15) | the 14 bytes, then 0 |
+| 0x75 | LOOP | data byte j (j = 0..4): bit 7 enable, bits 2:0 q: every tile reads output `uo[q]` as input `ui[3 + j]` in place of the pad | the 5 bytes, then 0 |
+
+`pin(i)` is `uio[i]` (firmware pin i) for i = 0..7 and `uo[i - 6]`
+(firmware pin 10 + i) for i = 8..13. A passed-through pin shows the source
+pad's level two cycles later, re-sampled on the chip clock, driven push-pull
+(a `uio` pin is driven whatever its mode), in one direction, inverted while
+the owning tile drives its own output bit to 1; a pin owned by several
+tiles is never passed through. PASS and LOOP are 0 after reset.
+
 Capture and replay (entries `{delta[11:0], pins[3:0]}` in program memory,
 trigger, overflow and underrun rules): `docs/CAPTURE.md` and
 `docs/SEMANTICS.md` section 14.
-
-## 7. Open questions before freezing v1.0
-
-- (Settled in ISA version 4, D-072: 512 words of IMEM.)
-- Whether `DELAY` should count core cycles instead of slots.
-- A `WTA mask` (wait for any change on a pin mask) instruction for the capture feature.
-- XFER sub-opcode 15 now holds the serializer (function codes 6 to 15 free); MISC sub-opcodes 12 to 15 are free.
-- Side-set style "write pin and wait" fusion, if the UART/SPI loops turn out to need it.

@@ -1,0 +1,166 @@
+# The concurrency matrix (docs/concurrency.md): three
+# catalogue protocols on the three tiles at once, each judged by its own
+# judge. A new workflow, not one of the template's.
+#   push:      the harness's own tests (tools/test_concurrency.py), minutes;
+#              a push whose head commit message holds [conc-draw] also runs
+#              the draw for DRAW_R (tools/concurrency.py) on the golden
+#              model, sharded, and the report (workflow_dispatch needs the
+#              workflow on the default branch, which this session does not
+#              move)
+#   dispatch:  the same for an R given by hand, once this file is on master
+#   nightly:   two possible triples of the draw replayed into the three-tile
+#              RTL, pad for pad (test/test_concurrency.py), taken in draw
+#              order, two further each night
+name: concurrency
+on:
+  push:
+    paths:
+      - 'tools/concurrency.py'
+      - 'tools/test_concurrency.py'
+      - 'test/test_concurrency.py'
+      - '.github/workflows/concurrency.yaml'
+  workflow_dispatch:
+    inputs:
+      R:
+        description: "the round's randomness (64 hex), or dev for the development set"
+        required: true
+      shards:
+        description: 'number of shards'
+        default: '8'
+  schedule:
+    - cron: '17 6 * * *'
+jobs:
+  harness:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install sigrok-cli
+        shell: bash
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y sigrok-cli
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pytest
+      - name: Fetch the pinned sigrok decoders
+        shell: bash
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+      - name: The harness's tests
+        shell: bash
+        run: |
+          KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+            python -m pytest tools/test_concurrency.py -q -rxs
+
+  plan:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[conc-draw]'))
+    runs-on: ubuntu-24.04
+    outputs:
+      shards: ${{ steps.s.outputs.shards }}
+      n: ${{ steps.s.outputs.n }}
+      R: ${{ steps.s.outputs.R }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: s
+        shell: bash
+        env:
+          R_IN: ${{ inputs.R }}
+          N_IN: ${{ inputs.shards }}
+        run: |
+          R=${R_IN:-$(python3 -c "import sys; sys.path.insert(0, 'tools'); import concurrency as cc; print(cc.DRAW_R or '')")}
+          [ -n "$R" ] || { echo "no R: DRAW_R is not set"; exit 1; }
+          N=${N_IN:-8}
+          echo "R=$R" >> "$GITHUB_OUTPUT"
+          echo "n=$N" >> "$GITHUB_OUTPUT"
+          echo "shards=$(python3 -c "import json; print(json.dumps(list(range($N))))")" >> "$GITHUB_OUTPUT"
+
+  model:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install sigrok-cli
+        shell: bash
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y sigrok-cli
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pytest            # the judges import it (FB-028)
+      - name: Fetch the pinned sigrok decoders
+        shell: bash
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+      - name: The shard's triples
+        shell: bash
+        env:
+          R: ${{ needs.plan.outputs.R }}
+        run: |
+          if [ "$R" = dev ]; then what=dev; else what="run $R"; fi
+          KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" \
+            python -u tools/concurrency.py $what --shard ${{ matrix.shard }}/${{ needs.plan.outputs.n }} -o conc_${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conc-${{ matrix.shard }}
+          path: conc_${{ matrix.shard }}.json
+
+  report:
+    needs: model
+    if: always() && needs.model.result != 'skipped'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: conc-*
+          merge-multiple: true
+          path: results
+      - name: The tables of docs/concurrency.md section 10
+        shell: bash
+        run: |
+          python3 tools/concurrency.py report results/conc_*.json | tee "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: conc-all
+          path: results
+
+  rtl:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install iverilog and sigrok-cli
+        shell: bash
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: Fetch the pinned sigrok decoders
+        shell: bash
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+      - name: Tonight's two triples on the RTL
+        shell: bash
+        # DRAW_R in tools/concurrency.py is the round's randomness once it is
+        # known (docs/concurrency.md section 10); until then nothing runs.
+        # The possible triples are listed by tools/concurrency.py possible,
+        # from the model results committed in docs/concurrency_results.json.
+        run: |
+          cd test
+          orders=$(python -c "import sys; sys.path.insert(0, '../tools'); import concurrency as cc; print(' '.join(map(str, cc.tonight())))")
+          [ -n "$orders" ] || { echo "no draw yet"; exit 0; }
+          R=$(python -c "import sys; sys.path.insert(0, '../tools'); import concurrency as cc; print(cc.DRAW_R)")
+          status=0
+          for o in $orders; do
+            echo "::group::triple $o"
+            KEYER_CONC_R=$R KEYER_CONC_ORDER=$o KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+              make NCORES=3 SIM_BUILD=sim_build/conc COCOTB_RESULTS_FILE=sim_build/conc/results_$o.xml \
+                COCOTB_TEST_MODULES=test_concurrency PLUSARGS=+keyer_cycle_cap=50000000 || status=1
+            python -m cocotb_tools.check_results sim_build/conc/results_$o.xml || status=1
+            echo "::endgroup::"
+          done
+          exit $status

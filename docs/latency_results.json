@@ -1,0 +1,48 @@
+{
+ "pass": {
+  "cycles": {
+   "2": 10000
+  },
+  "delay_max_clk": 1.9996,
+  "delay_mean_clk": 1.4948,
+  "delay_min_clk": 1.0002,
+  "delay_sd_clk": 0.2868,
+  "period_ps": 16666,
+  "runs": 10000
+ },
+ "pass_flip": {
+  "cycles": {
+   "2": 10000
+  },
+  "delay_max_clk": 1.9999,
+  "delay_mean_clk": 1.5001,
+  "delay_min_clk": 1.0001,
+  "delay_sd_clk": 0.287,
+  "period_ps": 16666,
+  "runs": 10000
+ },
+ "respond_t0": {
+  "cycles": {
+   "5": 4993,
+   "6": 5007
+  },
+  "delay_max_clk": 5.9999,
+  "delay_mean_clk": 5.0025,
+  "delay_min_clk": 4.0001,
+  "delay_sd_clk": 0.5783,
+  "period_ps": 16666,
+  "runs": 10000
+ },
+ "respond_t1": {
+  "cycles": {
+   "5": 5005,
+   "6": 4995
+  },
+  "delay_max_clk": 5.9999,
+  "delay_mean_clk": 5.0025,
+  "delay_min_clk": 4.0001,
+  "delay_sd_clk": 0.5821,
+  "period_ps": 16666,
+  "runs": 10000
+ }
+}

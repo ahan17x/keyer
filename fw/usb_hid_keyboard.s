@@ -369,7 +369,7 @@ in0c:   ldi   r0, 0x4B
 in0p:   call  txstart
         mov   r0, r2
         beq   zlp
-        jmpr  r5                                  ; r0 bytes from r5 on; ends at cdone
+        jmpr  r5                                  ; timing: r0 bytes from r5 on, ends at cdone; r5 is a d_* table start or the return after a call send2 in those tables (cdone's RDLR); this program has no WAITD (tools/test_jmpr_waivers.py)
 
 ; ---------------------------------------------------------------- IN to endpoint 1: the boot report
 in1:    mov   r0, r7

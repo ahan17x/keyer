@@ -1,4 +1,4 @@
-"""Margins measured on real parts (docs/BENCH.md 8.1 and 8.2): the fastest
+"""Margins measured on real parts (docs/BENCH.md 8.2 and 8.3): the fastest
 I2C clock the bench's SSD1306 accepts, and how far the WS2812 stick's bit
 timing can move before the stick misreads.
 
@@ -263,7 +263,7 @@ def main(argv=None):
     if not a.serial or not a.build:
         ap.error("--serial and --build are needed on the board")
     import keyerhost as kh
-    host = kh.KeyerHost(kh.SerialTransport(a.serial, clock_hz=clk), poll_limit=200000)
+    host = kh.KeyerHost(kh.open_serial(a.serial, clk), poll_limit=200000)
     res = run_oled(host, clk) if a.what == "oled" else run_ws(host, clk)
     print("saved %s" % save("oled_rate" if a.what == "oled" else "ws_margin", clk, a.build, res))
     return 0

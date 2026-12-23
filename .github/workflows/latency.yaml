@@ -1,0 +1,70 @@
+# docs/LATENCY.md's numbers: test/test_latency.py on
+# the RTL, 10,000 runs a measurement with random input phase, every run
+# checked against SEMANTICS to the picosecond; its summary must equal
+# docs/latency_results.json (fixed seeds), and tools/test_latency.py checks
+# the page against that file. About 15 minutes. A new workflow, not one of
+# the template's.
+#
+# When it runs: a push that changes one of PATHS below since the push
+# before it, or whose head commit message holds [latency], or by hand. Not
+# a `paths:` filter: GitHub reads that from the last push alone, and a
+# batch of [skip ci] pushes ending in one without it would skip this run
+# even though the batch changed these files; the
+# batch's last push then carries [latency].
+name: latency
+on:
+  push:
+  workflow_dispatch:
+env:
+  PATHS: '^(src/|test/test_latency\.py$|test/keyer_tb\.py$|test/tb\.v$|test/Makefile$|tools/test_latency\.py$|docs/LATENCY\.md$|docs/latency_results\.json$|\.github/workflows/latency\.yaml$)'
+jobs:
+  changed:
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.c.outputs.run }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: c
+        shell: bash
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          run=false
+          if [ "$GITHUB_EVENT_NAME" != push ] || [[ "$MSG" == *"[latency]"* ]]; then run=true
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -Eq "$PATHS" && run=true
+          else run=true
+          fi
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
+  latency:
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install iverilog
+        shell: bash
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt pytest
+      - name: The latency measurements on the RTL
+        shell: bash
+        run: |
+          cd test
+          KEYER_LATENCY_OUT="$RUNNER_TEMP/latency.json" \
+            make SIM_BUILD=sim_build/latency COCOTB_RESULTS_FILE=sim_build/latency/results.xml COCOTB_TEST_MODULES=test_latency
+          python -m cocotb_tools.check_results sim_build/latency/results.xml
+      - name: The summary equals docs/latency_results.json, and the page agrees
+        shell: bash
+        run: |
+          KEYER_LATENCY_MEASURED="$RUNNER_TEMP/latency.json" python -m pytest tools/test_latency.py -q -rxs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: latency
+          path: ${{ runner.temp }}/latency.json

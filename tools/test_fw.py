@@ -12,6 +12,7 @@ import keyer_isa  # noqa: E402
 import keyerasm  # noqa: E402
 import protomodels as pm  # noqa: E402
 from keyersim import Machine  # noqa: E402
+import keyerhost as kh  # noqa: E402
 
 FW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fw")
 
@@ -91,7 +92,29 @@ def test_uart_rx_with_baud_error():
             if b is None:
                 break
             got.append(b)
-        assert got == data, (err, got)
+        assert kh.uart_unmark(got) == (data, []), (err, got)   # 0xFF arrives as 0xFF 0xFF
+
+
+def test_uart_rx_framing_error_is_marked():
+    """A byte whose stop bit is low arrives as 0xFF 0x00 byte, a data byte
+    0xFF as 0xFF 0xFF (termios PARMRK, docs/FACTS_PROTOCOLS.md OC10); the
+    receiver goes on with the next byte (docs/outside_cores.md, B2)."""
+    P = 60
+    words, syms = load_fw("uart.s", {"BAUD_DIV": P})
+    data = [0x41, 0x55, 0xFF, 0x00, 0x7E]
+    m = Machine()
+    m.load(words)
+    m.host_set_pc(1, syms["rx_init"])
+    m.host_run(1, True)
+    stim = pm.UartStimulus(ui_bit=3, period=P, data=data, start=20, gap=3)
+    stop1 = 20 + 1 * 13 * P + 9 * P          # byte 1's stop bit: low
+    stim.wave[stop1:stop1 + P] = [0] * P
+    run(m, stim.done_at + 100, [stim])
+    got = []
+    while (b := m.host_outbox_pop(1)) is not None:
+        got.append(b)
+    assert got == [0x41, 0xFF, 0x00, 0x55, 0xFF, 0xFF, 0x00, 0x7E], [hex(b) for b in got]
+    assert kh.uart_unmark(got) == (data, [1])
 
 
 def test_uart_full_duplex_loopback():
@@ -114,9 +137,12 @@ def test_uart_full_duplex_loopback():
 
     run(m, P * 14 * len(data) + 500, [Wire()])
     got = []
-    while m.threads[1].outbox:
-        got.append(m.host_outbox_pop(1))
-    assert got == data
+    for _ in range(2):              # 0xFF arrives as 0xFF 0xFF: 17 bytes, one more than the outbox holds
+        while m.threads[1].outbox:
+            got.append(m.host_outbox_pop(1))
+        run(m, 100, [Wire()])
+    assert got == data + [0xFF]
+    assert kh.uart_unmark(got) == (data, [])
 
 
 # ---------------------------------------------------------------- SPI

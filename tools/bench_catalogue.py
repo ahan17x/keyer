@@ -20,7 +20,7 @@ Steps on the board:
    `--lead` seconds for it to start recording, then run thread 0. With
    `--buffered`, `tools/wf_capture_buf.sh` instead: the AD3's buffer with
    the rate and trigger saved in `tools/wf/keyer_catalogue_fast.dwf3work`
-   (BENCH 8.5), and thread 0 starts once the capture is armed.
+   (BENCH 8.6), and thread 0 starts once the capture is armed.
 4. When the capture is exported, judge it.
 
 With `--csv FILE`, the board and the capture are skipped and FILE is
@@ -62,7 +62,7 @@ import proto_judge as pj  # noqa: E402
 BENCH_DIO = {21: 6, 22: 7, 23: 8, 4: 9, 5: 10, 6: 11, 7: 12, 11: 13, 12: 14, 13: 15}
 BENCH_CLOCK = 50_000_000
 WORKSPACE = os.path.join(ROOT, "tools", "wf", "keyer_catalogue.dwf3work")
-FAST_WORKSPACE = os.path.join(ROOT, "tools", "wf", "keyer_catalogue_fast.dwf3work")   # BENCH 8.5
+FAST_WORKSPACE = os.path.join(ROOT, "tools", "wf", "keyer_catalogue_fast.dwf3work")   # BENCH 8.6
 
 
 class BenchError(Exception):
@@ -157,7 +157,7 @@ def run_board(case, args, name):
     with open(fw) as f:
         words, _, _ = keyerasm.assemble(f.read(), symbols=sym)
     image = keyerasm.to_list(words, size=max(words) + 1)
-    t = kh.SerialTransport(args.serial, clock_hz=int(args.clock))
+    t = kh.open_serial(args.serial, int(args.clock))
     host = kh.KeyerHost(t)
 
     async def prepare():
@@ -215,7 +215,7 @@ def main(argv=None):
     ap.add_argument("--lead", type=float, default=8)
     ap.add_argument("--buffered", action="store_true",
                     help="record into the AD3's buffer with the trigger of tools/wf/keyer_catalogue_fast.dwf3work "
-                         "(BENCH 8.5; protocols too fast for Record mode)")
+                         "(BENCH 8.6; protocols too fast for Record mode)")
     a = ap.parse_args(argv)
     clk = int(a.clock)
     try:
