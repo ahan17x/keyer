@@ -49,10 +49,15 @@ if a.get("tier", 1) == 1 and k <= 5:
     row = "| %d | %s | `%s` | %s | %s | %s | %s | %s | %s | %s | %s |" % (k, m.group(1), pid, h["fw"], h["model"], h["sigrok"], h["rtl"], h["fpga"], a["tag"], h["result"], h["time"])
     s = s[:m.start()] + row + s[m.end():]
     open(p, "w").write(s)
-# FACTORY_LOG worklog line
-p = REPO + "/docs/FACTORY_LOG.md"; s = open(p).read()
-s = s.rstrip("\n") + "\n" + a["log"].rstrip("\n") + "\n"
-open(p, "w").write(s)
+# FACTORY_LOG worklog line. FACTORY_LOG.md is a development process file,
+# not in the public repository (repo move Q3, P5): skipped when absent.
+p = REPO + "/docs/FACTORY_LOG.md"
+if os.path.exists(p):
+    s = open(p).read()
+    s = s.rstrip("\n") + "\n" + a["log"].rstrip("\n") + "\n"
+    open(p, "w").write(s)
+else:
+    print("docs/FACTORY_LOG.md absent: log line skipped")
 # FACTORY tally: passes +1 in tier 1
 p = REPO + "/docs/FACTORY.md"; s = open(p).read()
 def bump(s, label, col):
