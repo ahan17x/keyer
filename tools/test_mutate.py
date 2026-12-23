@@ -116,6 +116,34 @@ def test_the_real_sources():
     assert {m["define"] for m in imem} == {None, "KEYER_IMEM_FLOPS"}
 
 
+# keyer_tile.v's program memory address mux (one line)
+ADDR_MUX = "(host_access ? host_imem_addr : cr_access ? cr_mem_addr : fetch_addr),"
+
+
+def test_memory_stand_ins_are_as_wide_as_the_memories():
+    """BUGS 176: the program memory stand-ins of the top-level equivalence
+    check and the reset-sequence miter (and the replay of its
+    counterexamples) had an 8-bit address after the tile's memory grew to
+    512 words (D-072), so address bit 8 was compared by neither, and a
+    fault there was proved equivalent. Every stand-in's port widths must
+    be the real module's."""
+    import re
+    import miter_cex as X
+
+    def widths(text, module):
+        body = re.search(r"module\s+%s\s*\((.*?)\);" % module, text, re.S).group(1)
+        return {m.group(2): m.group(1) or "" for m in
+                re.finditer(r"(?:input|output)\s+wire\s*(\[[^\]]*\])?\s*(\w+)", body)}
+
+    real = widths(open(os.path.join(M.SRC, "keyer_imem.v")).read(), "keyer_imem")
+    real_s0 = widths(open(os.path.join(M.SRC, "keyer_s0_imem.v")).read(), "keyer_s0_imem")
+    assert real["addr"] == "[8:0]" and real_s0["addr"] == "[7:0]", (real, real_s0)
+    for text in (M.IMEM_STANDIN, M.RESET_STANDIN, X.BENCH):
+        assert widths(text, "keyer_imem") == real, text
+    assert widths(M.S0_IMEM_STANDIN, "keyer_s0_imem") == real_s0
+    assert "wire [8:0] g_addr, m_addr;" in M.RESET_WRAP
+
+
 @pytest.mark.skipif(shutil.which("yosys") is None, reason="yosys not installed")
 # 80-100 s on a developer machine; over 300 s once on a GitHub runner (BUGS 110); with the three
 # keyer_s0_core.v controls 298 s on a shared developer machine (2026-12-22)
@@ -140,6 +168,9 @@ def test_equivalence_step_controls(tmp_path, monkeypatch):
     assert verdict(variant("wire exec_io = |x_io;", "wire exec_io = &x_io;")) is None
     assert verdict(variant("wire fetch_lo = fetch_hw & ~host_pc_hi;", "wire fetch_lo = ~(~fetch_hw | host_pc_hi);")) == "module"
     assert verdict(variant("assign dbg_retire = commit;", "assign dbg_retire = ~commit;")) == "top"
+    # a fault only in bit 8 of the program memory address (BUGS 176: the
+    # 8-bit stand-in dropped it and this was "equivalent" at the top level)
+    assert verdict(variant(ADDR_MUX, "(9'h100 ^ %s)," % ADDR_MUX[:-1], file="keyer_tile.v")) is None
     assert verdict(variant(".A_DLY      (1'b1),", ".A_DLY      (1'b0),", file="keyer_imem.v")) is None
     # the 256-word tile's core (keyer_s0_core.v): a real fault, a rewrite, and
     # an output keyer_s0_tile leaves unused (the top level is that tile)
@@ -175,6 +206,8 @@ def test_reset_miter_controls(tmp_path, monkeypatch):
     assert v == "cex", (v, detail)                     # MISO high after reset (SEMANTICS 10.1)
     v, detail = verdict(variant("assign dbg_retire = commit;", "assign dbg_retire = ~commit;"))
     assert v == "proved", (v, detail)
+    v, detail = verdict(variant(ADDR_MUX, "(9'h100 ^ %s)," % ADDR_MUX[:-1], file="keyer_tile.v"))
+    assert v == "cex", (v, detail)                     # address bit 8 is compared (BUGS 176)
     v, detail = verdict(variant(".A_DLY      (1'b1),", ".A_DLY      (1'b0),", file="keyer_imem.v"))
     assert v == "skipped", (v, detail)
     # every other abc engine on the same two controls: the fault is refuted
@@ -432,3 +465,4 @@ endmodule
         src = open(os.path.join(M.SRC, f)).read().split("\n")
         n = 1 + [i for i, l in enumerate(src) if l.strip().startswith(mac)][0]
         assert any(m["line"] == n and m["op"] == "op" and m["before"] == "+" for m in M.all_mutants([f])), f
+

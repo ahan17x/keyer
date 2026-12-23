@@ -764,9 +764,21 @@ equiv_status -assert
 # is a function of that register. The two sides' registers are matched by
 # name, so the proof obligation is "the memory sees the same inputs in every
 # cycle and its read data is used the same way", whatever a real memory does.
+# The address is as wide as the tile's memory: 9 bits for keyer_imem (512
+# words, SEMANTICS 0.7), 8 for keyer_s0_imem (256). A narrower stand-in port
+# drops the top bits of the address, and a fault in them was proved
+# equivalent (BUGS 176).
 IMEM_STANDIN = """
-module keyer_imem (input wire clk, input wire we, input wire [7:0] addr,
+module keyer_imem (input wire clk, input wire we, input wire [8:0] addr,
                    input wire [15:0] wdata, output wire [15:0] rdata);
+    reg [25:0] seen;
+    always @(posedge clk) seen <= {we, addr, wdata};
+    assign rdata = seen[15:0] ^ {seen[23:16], seen[23:16]} ^ {{8{seen[24]}}, {8{seen[25]}}};
+endmodule
+"""
+S0_IMEM_STANDIN = """
+module keyer_s0_imem (input wire clk, input wire we, input wire [7:0] addr,
+                      input wire [15:0] wdata, output wire [15:0] rdata);
     reg [24:0] seen;
     always @(posedge clk) seen <= {we, addr, wdata};
     assign rdata = seen[15:0] ^ {seen[23:16], seen[23:16]} ^ {16{seen[24]}};
@@ -789,7 +801,7 @@ def yosys_equiv(work, mt, timeout=600):
     open(standin, "w").write(IMEM_STANDIN)
     s0_standin = os.path.join(work, "imem_standin_s0.v")
     if mt["file"] in S0_MUTATED:
-        open(s0_standin, "w").write(IMEM_STANDIN.replace("module keyer_imem ", "module keyer_s0_imem "))
+        open(s0_standin, "w").write(S0_IMEM_STANDIN)
     attempts = []
     if mt["file"].endswith(".v") and mt["file"] not in (TOP + ".v", TILE + ".v"):
         defs = "-D" + mt["define"] if mt["define"] else ""
@@ -841,7 +853,7 @@ RESET_STANDIN = """`default_nettype none
 module keyer_imem (
     input  wire        clk,
     input  wire        we,
-    input  wire [7:0]  addr,
+    input  wire [8:0]  addr,
     input  wire [15:0] wdata,
     output wire [15:0] rdata
 );
@@ -852,7 +864,8 @@ endmodule
 
 RESET_WRAP = r"""module eqwrap(input wire clk, input wire rst_n, input wire ena, input wire [7:0] ui_in, input wire [7:0] uio_in,
               input wire [15:0] rd);
-    wire [7:0] g_uo, m_uo, g_uio_out, m_uio_out, g_uio_oe, m_uio_oe, g_addr, m_addr;
+    wire [7:0] g_uo, m_uo, g_uio_out, m_uio_out, g_uio_oe, m_uio_oe;
+    wire [8:0] g_addr, m_addr;      // 512 words (SEMANTICS 0.7); all 9 bits compared (BUGS 176)
     wire g_we, m_we;
     wire [15:0] g_wd, m_wd;
     gold g(.clk(clk), .rst_n(rst_n), .ena(ena), .ui_in(ui_in), .uio_in(uio_in), .u_imem_rdata(rd),
