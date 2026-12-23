@@ -1,0 +1,48 @@
+# docs/LATENCY.md's numbers (FACTORY_LOG F-018 1): test/test_latency.py on
+# the RTL, 10,000 runs a measurement with random input phase, every run
+# checked against SEMANTICS to the picosecond; its summary must equal
+# docs/latency_results.json (fixed seeds), and tools/test_latency.py checks
+# the page against that file. About 15 minutes. A new workflow, not one of
+# the template's (CLAUDE.md).
+name: latency
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'test/test_latency.py'
+      - 'test/keyer_tb.py'
+      - 'test/tb.v'
+      - 'test/Makefile'
+      - 'tools/test_latency.py'
+      - 'docs/LATENCY.md'
+      - 'docs/latency_results.json'
+      - '.github/workflows/latency.yaml'
+  workflow_dispatch:
+jobs:
+  latency:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install iverilog
+        shell: bash
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt pytest
+      - name: The latency measurements on the RTL
+        shell: bash
+        run: |
+          cd test
+          KEYER_LATENCY_OUT="$RUNNER_TEMP/latency.json" \
+            make SIM_BUILD=sim_build/latency COCOTB_RESULTS_FILE=sim_build/latency/results.xml COCOTB_TEST_MODULES=test_latency
+          python -m cocotb_tools.check_results sim_build/latency/results.xml
+      - name: The summary equals docs/latency_results.json, and the page agrees
+        shell: bash
+        run: |
+          KEYER_LATENCY_MEASURED="$RUNNER_TEMP/latency.json" python -m pytest tools/test_latency.py -q -rxs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: latency
+          path: ${{ runner.temp }}/latency.json
