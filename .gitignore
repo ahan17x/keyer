@@ -44,3 +44,5 @@ formal/enoff/
 formal/enoff_*/
 formal/lineage/status.sqlite
 formal/legacy_s0/build*/
+test/*.xml
+!test/*/**/*.xml
