@@ -7,7 +7,9 @@ Prints one line per test (module, test, passed / failed / skipped, the skip
 reason, simulated cycles at the clock the file says) and the totals. With
 --expect-modules every module in test/Makefile's COCOTB_TEST_MODULES must
 appear in the files; with --expect-all every test test/gl_shards.py finds
-must have exactly one result (a shard list that leaves a test out fails).
+must have exactly one result (a shard list that leaves a test out fails),
+except the tests gl_shards.NOT_AT_GATE_LEVEL names, which are listed with
+their reason and must have none.
 Exits 1 if a test failed, a file has no test, or one of those is missing.
 """
 import os
@@ -73,10 +75,23 @@ def main(argv):
         import gl_shards
         want = gl_shards.tests()
         got = ["%s.%s" % (r[0], r[1]) for r in rows]
+        out = gl_shards.NOT_AT_GATE_LEVEL
+        for t in sorted(out):
+            print("not run  %-81s %s" % (t, out[t]))
+        ran = sorted(set(got) & set(out))
+        if ran:
+            print("listed as not run at gate level but has a result: %s" % ", ".join(ran))
+            bad = True
+        unknown = sorted(set(out) - set(want))
+        if unknown:
+            print("listed as not run at gate level but not in the suite: %s" % ", ".join(unknown))
+            bad = True
+        want = [t for t in want if t not in out]
         missing = sorted(set(want) - set(got))
         extra = sorted(set(got) - set(want))
         twice = sorted({t for t in got if got.count(t) > 1})
-        print("suite: %d tests (test/gl_shards.py); results: %d" % (len(want), len(got)))
+        print("suite: %d tests (test/gl_shards.py), %d run at gate level; results: %d"
+              % (len(want) + len(out), len(want), len(got)))
         for what, ts in (("no result", missing), ("not in the suite", extra), ("more than one result", twice)):
             if ts:
                 print("%s: %s" % (what, ", ".join(ts)))
