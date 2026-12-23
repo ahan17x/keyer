@@ -450,6 +450,32 @@ Items 1 to 3 are presentation of what exists, not new features (F-015 6).
 
 ### F-017 2026-12-22 Ahan: Published pages describe Keyer on its own terms
 
+### F-018 2026-12-22 Ahan: measure and document Keyer's latency; a MIDI version of the bench flip
+
+From Ahan's message of 2026-12-22. No hardware change.
+
+1. **docs/LATENCY.md**, one page. From SEMANTICS and measured on the RTL,
+   in clocks and in nanoseconds at 60 MHz:
+   - pad to pad through the crossbar's pass-through, with and without a
+     bit flip;
+   - pad edge to pad response for the shortest firmware that waits for an
+     edge and answers it, on each thread;
+   - the run-to-run variation of each over at least 10,000 runs with
+     random input phase.
+   It states plainly what the synchroniser adds and what the pads add
+   that simulation does not show. Tests keep every number true.
+2. **A MIDI version for the bench**, if the wiring and the programs allow
+   it: one core sends Ahan's melody as MIDI, the signal passes through the
+   crossbar, and one chosen bit of one note is flipped in flight so that
+   the note changes. Rehearse it on the model. Add the bench steps to
+   BENCH 8 with an Analog Discovery measurement of input-to-output delay,
+   and add the shot to VIDEO.md. The melody file stays out of the repo as
+   before (D-060).
+3. Standing duties come first: the catalogue on each new tag, F-016
+   item 4, the gate-level runs after the freeze, the bench. Small pushed
+   steps with [skip ci], the status block current. Nothing published
+   compares Keyer with other entries or says "fastest" (F-017).
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
