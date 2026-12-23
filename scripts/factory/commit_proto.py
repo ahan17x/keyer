@@ -74,11 +74,13 @@ if a["status"] == "pass":
 elif a["status"] == "fail":
     s = bump(s, a["reason"] + " ", tier)
     s = bump(s, "Fails", tier)
-if tier == 2:
-    m = re.search(r"^Tier 2:.*$", s, re.M)
-    s = s[:m.start()] + "Tier 2:   %s" % a["pool_line"] + s[m.end():]
+# The status block's pool line. The public repository's FACTORY.md has no
+# status block (repo move Q3): skipped when the line is absent.
+label = "Tier 2:" if tier == 2 else "Pool:"
+m = re.search(r"^%s.*$" % re.escape(label), s, re.M)
+if m:
+    s = s[:m.start()] + "%-10s%s" % (label, a["pool_line"]) + s[m.end():]
 else:
-    m = re.search(r"^Pool:.*$", s, re.M)
-    s = s[:m.start()] + "Pool:     %s" % a["pool_line"] + s[m.end():]
+    print("FACTORY.md has no '%s' status line: skipped" % label)
 open(p, "w").write(s)
 print("ok", pid)

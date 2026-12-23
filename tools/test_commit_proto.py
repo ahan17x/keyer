@@ -20,14 +20,14 @@ ARG = {"order": 7, "id": "foo", "status": "pass", "judge": "j1", "clock": "60 MH
        "pool_line": "new pool line", "log": "- 2026-12-23 foo passed"}
 
 
-def make_repo(tmp_path, with_log):
+def make_repo(tmp_path, with_log, status=True):
     (tmp_path / "scripts" / "factory").mkdir(parents=True)
     shutil.copy(SCRIPT, tmp_path / "scripts" / "factory" / "commit_proto.py")
     d = tmp_path / "docs"
     d.mkdir()
     (d / "FACTS_PROTOCOLS.md").write_text("# Facts\n\n## Order 7: foo\n\nbody\n")
     (d / "PROTOCOLS.md").write_text("| # | n | id |\n| 7 | 12 | `foo` | old row |\n")
-    (d / "FACTORY.md").write_text("Passes   0 0 0\nFails    0 0 0\nPool:     old\n")
+    (d / "FACTORY.md").write_text("Passes   0 0 0\nFails    0 0 0\n" + ("Pool:     old\n" if status else ""))
     if with_log:
         (d / "FACTORY_LOG.md").write_text("# Log\n")
     return d
@@ -52,3 +52,12 @@ def test_commit_proto_fills_docs(tmp_path, with_log):
     else:
         assert not (d / "FACTORY_LOG.md").exists()
         assert "FACTORY_LOG.md absent" in r.stdout
+
+
+def test_commit_proto_without_status_block(tmp_path):
+    """Q3: the public FACTORY.md has no status block (no Pool: line)."""
+    d = make_repo(tmp_path, with_log=False, status=False)
+    r = run(tmp_path)
+    assert r.returncode == 0, r.stderr
+    assert (d / "FACTORY.md").read_text() == "Passes   1 0 0\nFails    0 0 0\n"
+    assert "no 'Pool:' status line" in r.stdout
