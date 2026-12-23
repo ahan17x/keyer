@@ -1,0 +1,267 @@
+# Keyer: the timing theorem and its proofs
+
+Branch `proof`, cut from tag `keyer-s5` (ff7279b, the frozen chip). Nothing
+under `src/`, `info.yaml` or `macro/` is changed on this branch: the proofs
+read the frozen RTL from the tag.
+
+## Progress
+
+Updated and pushed after every step. To resume, start at the first step that
+is not "done".
+
+| Step | State | Where |
+|---|---|---|
+| 1. Branch `proof` from keyer-s5; read `formal/` and SEMANTICS; fix the method | done | "Defaults taken" below |
+| 2. Properties and runner: `formal/timing/` | done | `core_props.sv`, `tile_props.sv`, `pins_props.sv`, `sram_free.v`, `run.py` |
+| 3. Prove each part, both tile kinds | done: every part proved for every depth, none bounded | "The proofs" |
+| 4. Plant a bug per part, show the proof fails | done: 11 bugs, each on both tile kinds, every one caught | "Planted bugs" |
+| 5. Final timings from one clean run of every task; finish this file | to do | |
+| 6. Per-program WAITD lateness: method, trial on three programs, estimate | to do | last section |
+| 7. Push; print theorem, results, estimate | to do | |
+
+Defaults taken (the task was run hands-off; each is a choice made without
+asking):
+
+1. The theorem is stated for one tile, at the tile's own pin registers.
+   The chip has three tiles (one `keyer_tile`, two `keyer_s0_tile`); the
+   crossbar and front end between tile pins and pads have their own proofs
+   (`formal/xbar.sby`, `enoff.sby`, `lineage.sby`) and are not proved again.
+2. "The program text" is taken as the word the program memory returns at
+   each fetch. In every proof that word is a free input, a new arbitrary
+   value in every cycle, so the result holds for every program and also for
+   a memory whose contents change (capture writes into the same memory).
+3. The frozen RTL is read with `git show keyer-s5:src/...`. Where a property
+   needs a module's internal signals, the proof uses a copy that differs
+   from the frozen file by one `` `include `` line before its final
+   `endmodule` (the runner checks that removing the line gives back the
+   frozen text). The included files only add wires, registers that nothing
+   but the assertions reads, and assertions.
+4. Engine: abc's PDR where it finishes in seconds; k-induction (k = 6, the
+   depth `formal/core.sby` uses) for the DELAY part, where PDR needed 598 s
+   on `keyer_core` and k-induction needs 4 s.
+5. The models are built by native Yosys 0.71 with the script that sby
+   generates (copied from a `yowasp-sby -f core_pdr.sby` run), not by
+   `yowasp-sby` itself: on this Mac today `yowasp-yosys` was killed by the
+   system at start (return code 137).
+6. `WORKLOG.md` and `docs/HANDOFF.md` are not touched: they belong to the
+   hardware session's branch, and this branch is not meant to be merged
+   over them.
+
+## The theorem in plain words
+
+Take one tile, any program, any behaviour of the pins and of the host.
+
+- Time is cut into clock cycles, and the cycles belong to the two threads
+  in turn: thread 0 has the even cycles, thread 1 the odd ones. A thread
+  does something only in a cycle of its own (a "slot"), and in each slot it
+  looks at exactly one instruction, the one at its program counter.
+- That instruction finishes in the same slot, unless it is one of a short
+  list of instructions that are allowed to wait. Each of those waits for
+  one stated thing and finishes in the first slot in which that thing is
+  true: a deadline on the thread's timer, a pin level or edge, room in a
+  FIFO or a word in one, the serializer being ready, or a count of slots.
+- `WAITD` is the one that sets the rhythm: it finishes in exactly the first
+  slot of its thread in which the timer has reached the deadline, and the
+  timer counts clock cycles on its own, whatever the threads do.
+- Nothing else can hold a thread back. The other thread can only start or
+  stop it by an instruction of its own. The host can only stop it, reset
+  it, or (while it is stopped) move its program counter or rewrite the
+  program. Capture, replay and the serializer cannot delay it at all,
+  except that a thread can lose the very first slot after it is started.
+- A pin driven by a thread changes at the end of the slot in which the
+  thread's pin instruction finishes, and at no other time.
+
+So if you know the program and the cycle in which each waited-for thing
+happens, you know the cycle of every pin change the program makes. There
+is no hidden state (no cache, no pipeline, no arbitration between the
+threads) that could move it.
+
+## The theorem exactly
+
+Notation, per tile. Cycles are numbered by the core's counter `cyc`, which
+is 0 in the cycle after reset is released. `t = c mod 2` is the owner of
+cycle c. `w(c)` is the word on the program memory's read port during c.
+Thread t **executes** at c, and its instruction **completes** (commits) at
+c, as defined in SEMANTICS 2.1 and 2.2. `reached(a, b)` is "a - b, as a
+signed 16-bit number, is not negative" (SEMANTICS 6.2).
+
+**Theorem.** For `keyer_tile` and for `keyer_s0_tile`, for every sequence of
+values of `w`, of the tile's input pins and of the host's SPI pins, in
+every cycle c after the reset:
+
+**S (slots).** `cyc` increases by one every cycle. Thread t executes at c if
+and only if `t = c mod 2`, `running[t]` is 1 during c and the fetch is
+valid during c; no other thread executes at c. In a cycle whose owner does
+not execute, the core sends no pin command, no FIFO pop or push, no
+serializer strobe and no capture-control strobe. The registers of a thread
+change only at the end of a slot in which that thread completes an
+instruction; its PC only then or by a host PC write while it is not
+running; its LR only then or by the host's soft reset.
+
+**C (the commit rule).** If thread t executes the word w at slot c, the
+instruction completes at c unless w is one of the waits below, and a wait
+completes at c if and only if its condition holds during c:
+
+| Wait | Completes at slot c if and only if |
+|---|---|
+| `WAITD k` | reached(NOW[t], DEADLINE[t] + k) |
+| `WT0 p` / `WT1 p` | pin p's synchronised level is 0 / 1 |
+| `WTR p` / `WTF p` | pin p's level is 1 and was 0 two cycles earlier (`level2`) / is 0 and was 1 |
+| `PUSH` / `POP` | thread t's outbox is not full / its inbox is not empty |
+| `SERTX`, `SERTXC`, `SERI n`, `SERIC n` | the serializer's holding register is not full |
+| `SERRX` | the serializer has a received unit, or its frame has ended |
+| `SERWT` | the serializer is idle and its holding register is not full |
+| the timeout forms `WT0T WT1T WTRT WTFT PUSHT POPT SERTXT SERTXCT SERRXT SERWTT` | the condition of the base form holds, or reached(NOW[t], DEADLINE[t]) |
+| `DELAY n` | it is the (n + 1)-th consecutive slot in which t executes this `DELAY` |
+
+Every other word, undefined encodings included, completes in the slot in
+which it is executed. An instruction that executes and does not complete
+leaves the thread's PC, registers, flags and LR as they were and sends
+nothing out of the core; it is executed again at the thread's next slot.
+
+**W (`WAITD` is exact).** NOW[t] changes only by +1, in the cycle after the
+thread's prescaler reaches 0 (every `period` clock cycles, counted in every
+cycle whether or not any thread runs), or to 0 by the thread's own `SETT`
+or the host's soft reset. DEADLINE[t] changes only by the thread's own
+`SETD`, `SETT`, a completed `WAITD k` (by exactly + k) or the soft reset.
+Together with C and H: a thread that stays running completes `WAITD k` in
+exactly the first of its slots in which reached(NOW[t], DEADLINE[t] + k)
+holds, never earlier and never later.
+
+**H (nothing else holds a thread).**
+
+1. `running[t]` falls only at the end of a cycle in which t completes
+   `HALT`, the other thread completes `STOP`, or the host writes RUN with
+   t's bit 0. It rises only by a host RUN write with t's bit 1 or the other
+   thread's `START`.
+2. If t is running during cycle c - 1 and during its slot c, the fetch at c
+   is valid: t executes. The host and the capture and replay engines take
+   the memory port only in a cycle whose fetch would serve a thread that is
+   not running, so the only slot a thread can lose is the first one after
+   it is started.
+3. Whether the executed instruction completes depends on nothing but the
+   word w(c) and the quantities named in the table of C: thread t's own
+   NOW, DEADLINE and DELAY count, the two synchronised pin levels, thread
+   t's own FIFO flags and the three serializer flags.
+
+So the complete list of what can change when a thread's instructions
+execute is: the waits of C; `HALT`; the other thread's `START` and `STOP`;
+the host's RUN write, soft reset (which zeroes NOW, DEADLINE, the timer
+period, the DELAY count, LR and the flags), PC write to a stopped thread
+and program-memory write while both threads are stopped; and the loss of
+the first slot after a start.
+
+**P (pins).** A tile's drive registers `uio_out`, `uio_oe`, `uo_out` and its
+open-drain mask change only at the end of a cycle in which one of four
+ports writes: the core's pin command, the replay engine, the serializer,
+the host's PINMODE write. With S and C, the core's pin command is sent only
+in a slot in which the owner completes an instruction, so a pin written by
+a thread changes at the end of exactly that slot.
+
+## What is assumed
+
+- Reset (`rst_n` low) in the first cycle of every trace; after that `rst_n`
+  is free (a later reset is allowed; the properties are checked in cycles
+  where reset is not asserted in this cycle or the one before).
+- One clock; every register in the proof is clocked by its rising edge.
+  The proofs are on the RTL as Yosys reads it, not on the gate-level
+  netlist or the layout.
+- Nothing else. In the core tasks every input of the core is free in every
+  cycle: the instruction word, fetch validity, pin levels, FIFO flags,
+  serializer flags and all host strobes. In the tile tasks every pin of
+  the tile is free, the host interface, capture and replay, serializer,
+  FIFOs and pin unit are the frozen modules, and the program memory's read
+  data is free.
+
+## What is not covered
+
+- **Values.** The theorem is about when, not what: that `ADD` adds, or which
+  level a pin command writes, is the business of the lockstep tests and
+  the other proofs in `formal/`.
+- **The cycle in which a waited-for thing becomes true.** When a pin level
+  changes is up to the outside world (plus the two-cycle synchroniser,
+  `formal/pins.sby`); when a FIFO has room is up to the host or the other
+  thread (`formal/fifo.sby`); when the serializer is ready follows from its
+  bit clock (`formal/ser.sby`). The theorem says the thread reacts in the
+  first slot after, not when that is.
+- **Pin changes not made by a thread.** The serializer and the replay
+  engine write pins on their own timing. P proves only that nothing else
+  does; their timing is in `formal/ser.sby` and `formal/capture.sby`.
+- **The path from tile pins to pads**: crossbar and front end
+  (`formal/xbar.sby`, `enoff.sby`, `lineage.sby`), and the top level's
+  wiring of the three tiles.
+- **The memory.** The SRAM macro is not modelled; its read data is free.
+  That "the word during c is the word stored at PC" needs the macro's
+  one-cycle read, which is the vendor's model and the gate-level tests.
+  The core's own F1 proves the address it presented was its PC.
+- **Liveness.** That a wait ever ends is not claimed.
+- **The step from the parts to the theorem.** Each part is machine-proved;
+  that the parts add up to the theorem is the argument written in this
+  file, read by a person.
+- **Silicon.** Setup and hold (the layout's timing reports), clock and
+  reset quality, metastability at the input synchronisers.
+
+## The proofs
+
+One command runs everything: `python3 formal/timing/run.py` (needs `yosys`,
+`yosys-abc`, `yosys-smtbmc` and `z3` on the path; no other tool). One task:
+`python3 formal/timing/run.py core_C`. A task passes only with an
+unbounded verdict: PDR's "Property proved", or k-induction's base case and
+step both passing.
+
+"Old" means the property is in the frozen core's own `` `ifdef FORMAL ``
+block, which `formal/core.sby` and `formal/run_core_pdr.sh` prove on
+`keyer_core`. `keyer_s0_core` carries the same block, but no script in the
+repo runs it (`scripts/check_all.sh` runs `run_core_pdr.sh`, which names
+`keyer_core` only); `s0core_old` is its first run.
+
+| Task | Module | Part | Properties | Old or new | Engine | Result | Time (build + engine) |
+|---|---|---|---|---|---|---|---|
+| `core_old` | `keyer_core` | S, C, W, H | S1, P6 (slot rotation); P3, P7 (PC); T1 (`WAITD`, pin waits, `PUSH`/`POP` rules); T2-T5, T7 (timer, deadline); T8, T9 (a blocked instruction changes nothing); P4, P5, P8 (start, `START`/`STOP` targets); D1; F1 (fetch address) | old | PDR | proved | 0.7 + 6.2 s |
+| `s0core_old` | `keyer_s0_core` | S, C, W, H | the same block | old text, first run | PDR | proved | 0.6 + 4.3 s |
+| `core_S`, `s0core_S` | both cores | S | executes iff owner running and fetch valid; no strobe without execution; FIFO strobes are the owner's; `cyc` + 1; registers, LR and `blocked` change only as stated | new | PDR | proved | 0.7 + 7.8 s, 0.7 + 7.5 s |
+| `core_C`, `s0core_C` | both cores | C, H3 | `done` equals the table of C for every word, in every cycle; a word not on the list completes; PC holds when blocked and moves only on a commit or a host write to a stopped thread | new for the serializer waits, `SERI`/`SERIC`, `DELAY` and "everything else completes"; restates T1 for the rest | PDR | proved | 1.0 + 6.7 s, 0.7 + 5.1 s |
+| `core_D`, `s0core_D` | both cores | C (`DELAY`) | `DELAY n` completes at the (n + 1)-th slot, against a reference counter that does not read the core's | new | k-induction, k = 6 | proved | 0.3 + 3.5 s, 0.3 + 3.8 s |
+| `core_H`, `s0core_H` | both cores | H1 | `running` falls only by `HALT`, `STOP`, host RUN = 0; and those do stop it | new (P4 old covers the rise) | PDR | proved | 0.7 + 5.7 s, 1.3 + 4.4 s |
+| `tile_F`, `s0tile_F` | both tiles, real host, capture, replay, serializer; free memory | H2 | a thread running in c - 1 and c executes at its slot c; the fetch is invalid only after a host or engine access; an engine access never takes a running thread's fetch | new | PDR | proved | 1.0 + 0.1 s, 0.9 + 0.1 s |
+| `pins_P`, `s0pins_P` | both pin units | P | drive registers change only when one of the four ports writes | new | PDR | proved | 0.1 + 0.1 s each |
+
+No part needed strengthening beyond the invariants written with it, and no
+part is recorded as bounded. One engine note: the first run of `core_D`
+used PDR, which proved it but took 598 s; the invariant that ties the
+reference counter to the core's count is arithmetic, which PDR finds
+slowly and induction checks at once. The task now uses k-induction.
+
+(Times are from the first runs on this Mac, an Apple-silicon laptop shared
+with three other sessions; step 5 replaces them with one clean run.)
+
+## Planted bugs
+
+`python3 formal/timing/run.py --bugs` plants each bug in a scratch copy of
+the frozen file and runs the task that must catch it, on both tile kinds.
+`python3 formal/timing/run.py --list` shows the exact edits.
+
+Every one is caught on both tile kinds (24 runs, each a counterexample):
+
+| Bug | Planted in | What it does | Part | Task that fails | Counterexample (512-word, 256-word tile) |
+|---|---|---|---|---|---|
+| `slot_regs` | core | the register file's write enable forgets the slot owner | S | `core_S` | frame 6, frame 40 |
+| `slot_strobe` | core | a pin command leaves the core in a slot whose owner does not execute | S | `core_S` | frame 1, frame 1 |
+| `commit_serwt` | core | `SERWT` ignores a full holding register | C | `core_C` | frame 1, frame 1 |
+| `commit_setc` | core | `SETC`, not on the list, blocks while the outbox is full | C | `core_C` | frame 1, frame 1 |
+| `delay_long` | core | `DELAY n` occupies n + 2 slots | C (`DELAY`) | `core_D` | cycle 3, cycle 3 |
+| `delay_stop` | core | `STOP` leaves the stopped thread's DELAY count | C (`DELAY`) | `core_D` | cycle 4, cycle 4 |
+| `waitd_early` | core | `WAITD k` completes when DEADLINE, not DEADLINE + k, is reached | W | `core_old` and `core_C` | frame 3 and frame 1, on both |
+| `stop_softreset` | core | a host soft reset also stops the thread | H1 | `core_H` | frame 4, frame 4 |
+| `fetch_engine` | capture | capture and replay take the memory port from a running thread | H2 | `tile_F` | frame 91, frame 137 |
+| `fetch_host` | tile | the host reads and writes program memory while a thread runs | H2 | `tile_F` | frame 53, frame 55 |
+| `pins_glitch` | pin unit | an output register follows an input pad with no write | P | `pins_P` | frame 5, frame 5 |
+
+The two `tile_F` counterexamples are 53 to 137 cycles long because the
+host has to shift a whole command in over SPI before it can start a thread
+or touch the memory: the proof is exercising the real host interface, not
+passing for lack of reachable behaviour.
+
+## Proving each program in `fw/` never reaches a `WAITD` late
+
+(Step 6.)
