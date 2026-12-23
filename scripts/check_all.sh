@@ -99,9 +99,15 @@ if [ "${1:-}" != "quick" ]; then
     # of 0x73-0x75), the host unconstrained. abc pdr, about 1.5 min in all.
     run "formal: crossbar v2 with every enable 0 equals keyer-s0 (N = 2, 3, 8)" bash -c 'cd formal && ./run_pdr.sh enoff.sby n2 n3 n8'
     # SEMANTICS 18.5: front end + crossbar against keyer-s0's copies in
-    # formal/legacy_s0_xbar/ (byte-identical to src/ at 41acda6; compared
-    # when that commit is in the checkout). abc pdr, about 3 min in all.
-    run "formal: crossbar v2 lineage to keyer-s0 (N = 2, 3, 8)" bash -c 'cd formal && if git rev-parse -q --verify 41acda67^{commit} >/dev/null; then for f in keyer_front.v keyer_xbar.v; do git show 41acda67:src/$f | cmp -s - legacy_s0_xbar/$f || { echo "legacy_s0_xbar/$f differs from src/$f at 41acda6"; exit 1; }; done; fi; ./run_pdr.sh lineage.sby n2 n3 n8'
+    # formal/legacy_s0_xbar/, byte-identical to tag keyer-s0's src/ (fetched
+    # above; a milestone, so the comparison also runs in the public
+    # repository, QUESTIONS P1). abc pdr, about 3 min in all.
+    if [ $HAVE_S0_TAG = 1 ]; then
+      run "formal: legacy_s0_xbar/ equals tag keyer-s0's front end and crossbar" bash -c 'for f in keyer_front.v keyer_xbar.v; do git show keyer-s0:src/$f | cmp -s - formal/legacy_s0_xbar/$f || { echo "formal/legacy_s0_xbar/$f differs from keyer-s0:src/$f"; exit 1; }; done; echo ok'
+    else
+      echo; echo "(formal: legacy_s0_xbar/ comparison skipped, no tag keyer-s0)"
+    fi
+    run "formal: crossbar v2 lineage to keyer-s0 (N = 2, 3, 8)" bash -c 'cd formal && ./run_pdr.sh lineage.sby n2 n3 n8'
     run "formal: capture and replay (prove + cover)" bash -c 'cd formal && rm -rf capture_prove capture_cover && out=$(yowasp-sby -f capture.sby 2>&1); echo "$out" | grep -E "DONE"; [ "$(echo "$out" | grep -c "DONE (PASS")" -eq 2 ]'
     # twelve tasks: stuff, crc_any, spi (pdr), crc16, crc32, rt_nrzi, rt_manch (bmc), five covers
     run "formal: serializer (stuffing, CRC, round trip, SPI master; prove + bmc + cover)" bash -c 'cd formal && out=$(./run_ser.sh 2>&1); echo "$out"; [ "$(echo "$out" | grep -c "^SER [a-z0-9_]* PASS$")" -eq 12 ]'
