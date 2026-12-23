@@ -3102,3 +3102,33 @@ counting every compile failure as invalid without review (BUGS 122 was a
 compile failure caused by the tool); counting them as killed (D-031);
 removing the guard line from mutation (the `MEM512[K]` half of the same
 line gives a mutant a test kills, `top-bed9e412`).
+
+## D-108 2026-12-23 Ahan: the independent review's findings on the front page
+
+A separate review session read the frozen chip and the documents
+(`docs/REVIEW.md` on branch `review`, not merged).
+
+1. Part 4 lists 41 findings in the README draft, `docs/info.md`,
+   `docs/isa.md` and the quickstart. Each is checked against the chip and
+   every one that is right is fixed, as part of the front-page work
+   (D-104 3). Named: `info.yaml`'s description still says a two-thread
+   CPU; info.md claims CAN error counters and bus-off that `fw/can.s`
+   lists as not implemented; info.md says pass-through inversion can NACK
+   an I2C byte while `docs/faults.md` says pass-through cannot sit in-line
+   on I2C; the README draft says "No CRC hardware" though the serializer
+   has CRC-5, CRC-16 and CRC-32. A wrong claim is removed, not softened.
+   Findings in the firmware session's files go in HANDOFF for that
+   session. `info.yaml`'s description text is corrected in the new
+   repository before its layout run: text only, with nothing else in
+   `info.yaml`, `src/` or `macro/` changed.
+2. Part 3b measured how much clock offset the serializer's receivers
+   tolerate. It becomes evidence: a test that reproduces each figure on
+   the frozen RTL, and the standards' requirements fetched into FACTS
+   with their sources, not from memory. If the figures hold, one line
+   goes in the README's results.
+3. No hardware change is adopted from the review. The chip stays
+   `keyer-s5`.
+
+Rejected (by Ahan): merging the `review` branch; adopting any of the
+review's hardware candidates (parts 1, 3 and the one-more-layout-run
+list).
