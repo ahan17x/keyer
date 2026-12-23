@@ -382,3 +382,11 @@ before it dispatches the next run (`qa_fuzz.yaml`). For 9, one script
   ninth match: 7 valued, mutation pending) and noted D-104 2's "35 of 102" (106 in the evidence
   run, 111 on the frozen tree). Mutation campaign: 2 of 4 runs finished (51237673114,
   51237699989); V23 waits for the other two and the hardware session's review.
+- 2026-12-23 12:20 UTC: the full mutation campaign's ten new host survivors (run 51237699989,
+  keyer_host.v reset lines 252, 254, 257) through the farm: qa_fuzz 51323795740 (mutsens,
+  ms_ids; chained farm run 51319882628 cancelled to let it run, its flushed 191 M counted):
+  missed 10 of 10 at 47.2 M cycles each. Read against the RTL: all ten are reset values of
+  strobes or holding registers that either write the reset value once or are only read
+  alongside a strobe that sets them. Written up for the hardware session's review (QA.md, Farm
+  sensitivity). Campaign: ser+pins 51237686716 was cancelled at 11:42 UTC, so V23 still waits.
+  Farm on the frozen src: 9.17e9 compared cycles, 0 divergences. Farm restarts on rtl-freeze.

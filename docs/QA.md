@@ -11,11 +11,13 @@ worklog are in `docs/QA_LOG.md`. Nothing here edits `src/` or `fw/`.
 Candidate: FROZEN: rtl-freeze = keyer-s5 = ff7279b (D-101 3), src 11695fed (the H3 fix), SEMANTICS
            0.14.1, evidence gds 51012864700; master merged into qa 2026-12-23 (cb89617)
 Freeze:    2026-12-23 (D-101 3: early, on H3); QA's gate on the frozen tree is one of its conditions
-Fuzz farm: 13.07e9 compared cycles over every candidate (target 1e9 met); on the frozen src tree
-           7.75e9 (7,667.9 M RTL, 86.8 M gate level on its own netlist), 0 divergences (Ahan's 5e8
+Fuzz farm: 14.49e9 compared cycles over every candidate (target 1e9 met); on the frozen src tree
+           9.17e9 (9,064.1 M RTL, 106.8 M gate level on its own netlist), 0 divergences (Ahan's 5e8
            met 2026-12-22). Earlier: 4 divergences, all settled or the farm's own (S4; looped MISO)
 Mutants:   farm catches 56 of 60 sampled (95 % weighted); the 4 misses: 2 caught after
-           three generator scenarios were added, 2 equivalent at the pins
+           three generator scenarios were added, 2 equivalent at the pins. The full campaign's 10
+           new host survivors (51237699989): farm misses all 10 at 47.2 M cycles each; QA reads
+           all 10 as equivalent (reset values only; reasons in "Farm sensitivity")
 Red team:  12 attempts (S2, H2, S3, S4, S5, H3, S6, S7, S8, S10 found; 6, 8, 10, 11 (3a CRC) and
            12 (the H3 fix) found nothing in the RTL);
            tests rewritten to 0.12.3: 16 of 16 pass; test 2's long read, moved to 0.12.4
@@ -75,8 +77,10 @@ after `test/qa/fuzz/build.sh test/qa/fuzz/obj`; a divergence replays with
 | qa_fuzz 51075532505, 51112938564, 51147455390 (3 runs, 3 shards) | h3 (src 11695fed) | gate-level netlist of gds run 51012864700 (Icarus) | 0.14 | 54.10 M | 0 |
 | qa_fuzz 51180127646, 51209213712, 51234852550 (3 runs, 9 shards) | h3 (src 11695fed) | RTL (Verilator) | 0.14.1 | 2507.31 M | 0 |
 | qa_fuzz 51180127646, 51209213712, 51234852550 (3 runs, 3 shards) | h3 (src 11695fed) | gate-level netlist of gds run 51012864700 (Icarus) | 0.14.1 | 32.74 M | 0 |
-| **total** | | | | **13,074,453,533 cycles** | |
-| **final candidate** rtl-freeze (src 11695fed; gate level: its gds run 51012864700 only) | | | | **7,754,721,775 of 500,000,000 cycles** | 0 |
+| qa_fuzz 51290386285, 51319882628 (2 runs, 6 shards) | rtl-freeze (src 11695fed) | RTL (Verilator) | 0.14.1 | 1396.21 M | 0 |
+| qa_fuzz 51290386285, 51319882628 (2 runs, 2 shards) | rtl-freeze (src 11695fed) | gate-level netlist of gds run 51012864700 (Icarus) | 0.14.1 | 19.97 M | 0 |
+| **total** | | | | **14,490,633,747 cycles** | |
+| **final candidate** rtl-freeze (src 11695fed; gate level: its gds run 51012864700 only) | | | | **9,170,901,989 of 500,000,000 cycles** | 0 |
 <!-- /fuzz-total -->
 
 Masked or not compared (SEMANTICS leaves the result open): MISO while a
@@ -532,3 +536,35 @@ pins. **The farm, with the three new scenarios, catches every
 non-equivalent mutant of the sample: 58 of 58** (56 in the cloud run,
 2 more on the re-check). (A cloud re-check would wait behind the farm in the shared
 concurrency group, where the farm's next chained run would cancel it.)
+
+### The full campaign's ten new host survivors (rtl-freeze, run 51237699989)
+
+For the hardware session's review (HANDOFF: "10 survived (host reset lines
+252-257, new since 12-11)"). The campaign's other survivors in that run are
+already in `tools/mutate_equivalents.md`. QA ran the ten through the farm
+in `qa_fuzz` run 51323795740 (mode mutsens, `ms_ids`, `src/` 11695fed): 198
+run seeds per mutant, 47,200,910 compared cycles each, the unmutated design
+agreeing with the model on every seed. **The farm missed all ten.** That is
+evidence, not proof. Every farm run starts from a hard reset and compares
+from cycle 0, so each mutant's first cycle after reset was exercised 198
+times. Report and results: `test/qa/mutsens/campaign_host_survivors_51323795740.*`.
+The RTL says why none of them can show (`src/keyer_host.v`, reset branch
+251-257; the strobes are set at 275-304):
+
+| Mutant | Reset value mutated | Why it cannot reach a pad |
+|---|---|---|
+| `host-22b5c8d5` | `run_we` 1 | one run-bits write after reset with `run_val` = 00: both threads stay stopped, as reset left them |
+| `host-10f29c80` | `run_val` 01 | read only with `run_we`, which is 0 after reset and is set together with `run_val` (`:275`) |
+| `host-a5bc710a` | `rst_pulse` 01 | one soft reset of thread 0 in the cycle after the hard reset: the thread is already in its reset state |
+| `host-071ac845` | `pc_we` 01 | one write of PC0 <= {`pc_hi`, `wdata_q`} = 0 (both reset to 0), its reset value; the H3 fetch bypass (`fetch_hw`) fetches word 0, as reset does |
+| `host-63c4ca61` | `pc_hi` 1 | read only with `pc_we`, and set in the same cycle as every `pc_we` (`:278`, `:279`) |
+| `host-d81089a2` | `imem_re` 1 | one program-memory read of word 0 into `imem_rd_q` while no thread runs; a host IMEM_DATA read issues its own `imem_re` first (`:301`, `:304`), and `imem_rd_q`'s own reset value is already documented as equivalent (`host-07c66559`) |
+| `host-43363609` | `imem_lo` 1 | written at byte 0 of every IMEM_DATA and CAP_CFG write (`:272`) before `imem_we` or `cap_cfg_we` can read it |
+| `host-e9389d44` | `rep_cfg_we` 1 | one REP_CFG write of `wdata_q` = 0: `rep_group`, `rep_mask` <= 0, their reset values (`keyer_capture.v:115`; the s0 capture `:83`) |
+| `host-21b26bcf` | `rep_buf_we` 1 | one REP_BUF write with `buf_idx` = 0 of `wdata_q` = 0: `rep_base` <= 0, its reset value (`keyer_capture.v:116`-`:119`; the s0 capture `:84` also sets `rep_len` <= 0, its reset value) |
+| `host-d5b69466` | `buf_idx` 1 | read only with `cap_buf_we` or `rep_buf_we`, which set it in the same cycle (`:292`, `:294`) |
+
+QA's view: all ten are equivalent at the pins. It is the hardware
+session's call whether each one goes into `mutate_equivalents.md` with a
+written reason or a miter proof. None of them is a gap in the suite.
+
