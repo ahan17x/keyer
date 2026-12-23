@@ -23,8 +23,8 @@ gives the command or workflow that checks each one):
   tier 2.
 - **111 cocotb tests** run the RTL in lockstep with an independently
   written golden model, every cycle from reset, on all three tiles.
-- **7.75 billion fuzzed cycles, 0 divergences:** a separate QA session
-  compared the frozen RTL (and, for 86.8 million of them, its gate-level
+- **9.17 billion fuzzed cycles, 0 divergences:** a separate QA session
+  compared the frozen RTL (and, for 106.8 million of them, its gate-level
   netlist) with the model (as of 2026-12-23).
 - **Netlist equals RTL:** the hardened netlist is proved equivalent to the
   RTL, 15,312 of 15,312 points, every flop paired (locally and in the
@@ -131,7 +131,7 @@ checks that DAY_ONE.md still matches what it prints.
   from. The hardened netlist is proved equivalent to the RTL (15,312 of
   15,312 points). Mutation testing measures the suite itself
   ([pending: mutation] on the frozen RTL). A separate QA session fuzzed
-  the RTL against the model for 7.75 billion cycles with 0 divergences
+  the RTL against the model for 9.17 billion cycles with 0 divergences
   and ran a red team against the contract; how each of its findings was
   resolved is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
