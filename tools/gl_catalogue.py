@@ -21,6 +21,8 @@ with an rtl_case() run through the pads on the netlist
 
 import argparse
 import glob
+import hashlib
+import re
 import importlib
 import json
 import math
@@ -45,6 +47,24 @@ def judges():
             if "def rtl_case" in f.read():
                 out.append(os.path.basename(path)[len("test_judge_"):-3])
     return out
+
+
+# The SDF subset (docs/GL_SDF.md, pre-registered before its drand round).
+SDF_ROUND = 35071012
+SDF_DRAW = 12
+SDF_CORNERS = ("nom_fast_1p32V_m40C", "nom_typ_1p20V_25C", "nom_slow_1p08V_125C")
+
+
+def sdf_key(R, jid):
+    return hashlib.sha256(("keyer-gl-sdf|%s|%s" % (R, jid)).encode("ascii")).hexdigest()
+
+
+def sdf_draw(R, pool=None, n=SDF_DRAW):
+    """The n judges of the pool with the smallest keys, in key order
+    (docs/GL_SDF.md section 3)."""
+    if not re.fullmatch(r"[0-9a-f]{64}", R):
+        raise ValueError("R must be 64 lowercase hex characters")
+    return sorted(judges() if pool is None else pool, key=lambda j: sdf_key(R, j))[:n]
 
 
 def spi_cycles(nbytes):

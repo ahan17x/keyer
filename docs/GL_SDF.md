@@ -1,0 +1,124 @@
+# The catalogue with SDF timing at three corners: a pre-registered subset
+
+FACTORY_LOG F-019 item 1. This page fixes the pool, the beacon round, the
+draw, the harness, the pass rule and the prediction before the round's
+value exists and before any case of the subset has run with SDF. Sections
+1 to 7 are not changed after the push that adds them. The result is
+appended in section 8, below a line that gives the push time from
+GitHub's record.
+
+## 1. What is tested
+
+The frozen chip: `rtl-freeze` = `keyer-s5` = ff7279b. The netlist is the
+`tt_submission` artifact of gds run **51012864700**, whose
+`commit_id.json` names 384d9a0, source tree 11695fe, the same tree as
+`rtl-freeze` (FACTORY_LOG, F-012 6 worklog). The delays are the three SDF
+files the same run wrote, from the `GDS_logs` artifact:
+
+| Corner | File (under `runs/wokwi/final/sdf/`) | Setup / hold slack at 16.667 ns (docs/AREA.md, run 51012864700) |
+|---|---|---|
+| fast, 1.32 V, -40 C | `nom_fast_1p32V_m40C/tt_um_ahan17x_keyer__nom_fast_1p32V_m40C.sdf` | +9.517 / +0.053 ns |
+| typical, 1.20 V, 25 C | `nom_typ_1p20V_25C/tt_um_ahan17x_keyer__nom_typ_1p20V_25C.sdf` | +7.617 / +0.223 ns |
+| slow, 1.08 V, 125 C | `nom_slow_1p08V_125C/tt_um_ahan17x_keyer__nom_slow_1p08V_125C.sdf` | +2.079 / +0.498 ns |
+
+Each SDF file holds triples (min:typ:max); the run uses the typical value
+of each, Icarus's default.
+
+## 2. The pool
+
+Every judge in `tools/judges/` with an `rtl_case()`, the pool of the
+full gate-level catalogue (`tools/gl_catalogue.py` `judges()`): **109
+judges** at the commit that adds this page, uart included. A judge's id
+is its file name without `test_judge_` and `.py`.
+
+## 3. The draw
+
+The beacon, its checks and the relays are those of `docs/catalogue.md`
+section 2 (drand quicknet, FACTS_PROTOCOLS R1 to R3).
+
+| | |
+|---|---|
+| **Round** | **35071012** |
+| Round start | genesis 1692803367 + (35071012 - 1) x 3 = 1798016400 = **2026-12-23 09:00:00 UTC** |
+
+The push that adds this page is made at least one hour before the round
+starts; its time is recorded in section 8 from GitHub's record of the
+push. Both relays must return the same randomness and signature, and
+SHA-256 of the signature must equal the randomness.
+
+`R` is the round's randomness as 64 lowercase hex characters. Each judge
+id gets the key SHA-256 of the ASCII string `keyer-gl-sdf|R|id`. The draw
+is the **12 judges with the smallest keys**, compared as lowercase hex
+digests, in that order (`tools/gl_catalogue.py` `sdf_draw`, kept equal to
+this rule by `tools/test_gl_catalogue.py`).
+
+```python
+import hashlib
+R = "..."   # the round's randomness
+draw = sorted(pool, key=lambda j: hashlib.sha256(("keyer-gl-sdf|%s|%s" % (R, j)).encode("ascii")).hexdigest())[:12]
+```
+
+Each drawn judge runs at each of the three corners: **36 cases**.
+
+## 4. The harness
+
+The case is the judge's own `rtl_case()` (at `RTL_CLK_HZ` where the
+judge sets one, else 60 MHz: that number sets only how many cycles the
+wire timing takes, as in the RTL run), through the pads only, as the full gate-level catalogue runs it
+(`test/test_catalogue_pads.py`): the Keyer-N golden model with its own
+pin-level host interfaces is compared with the netlist's pads, the
+judge's line models act on the pads, the judge's own sigrok check runs on
+the recording, and the outboxes are read back over SPI at the end.
+
+With SDF, the simulated clock period is **16.667 ns** for every case
+(60 MHz, the period the slack of section 1 is for; the plain gate-level
+run uses 20 ns). The netlist is compiled with Icarus 13's specify paths on and
+the corner's file is annotated onto the design at time zero. The
+testbench changes inputs and samples outputs at points of the clock
+period that the harness states and checks before the round's value is
+used: an input does not change within the cells' setup or hold window of
+the clock edge that samples it, and an output is sampled after the
+corner's slowest clock-to-pad delay. Where these points differ from the
+plain gate-level run, the harness says so on its own page.
+
+Before any drawn case runs, the harness shows that the delays are
+applied (both checks run at each of the three corners):
+
+- **Delays present:** a pad's delay from the rising clock edge is
+  measured on the netlist; it is greater than zero, and fast < typical <
+  slow.
+- **Negative control:** a case run at the slow corner with a clock period
+  shorter than the slow corner's critical path (16.667 - 2.079 = 14.588
+  ns; the control uses 10 ns) must fail the comparison.
+
+Icarus applies path and interconnect delays; it does not evaluate the
+cells' timing checks (`$setuphold`, `$width`). A setup or hold violation
+shows only as a wrong value where it changes what a flop captures. The
+SRAM macros' simulation model is behavioural, with no specify block, so
+the SDF entries of the three SRAM instances are not applied.
+
+## 5. Pass rule
+
+A case passes when every pad comparison holds, the judge's check passes,
+and the readback equals the model's: the same rule as the plain
+gate-level run. A case that does not finish inside its job's time limit
+is reported as not run, not as a pass or a fail. No case is rerun with
+changed settings; a failure is reported as it is, then investigated.
+
+## 6. Prediction
+
+All 36 cases pass. Reason: at 16.667 ns the setup slack is positive at
+all three corners and the hold slack is positive at all three (section
+1), and every case runs at that period.
+
+## 7. What a pass does not show
+
+The pads' own delays and the board are outside the netlist (docs/
+LATENCY.md). Timing checks are not evaluated (section 4). The SRAM
+macros' delays are not applied (section 4). Twelve judges are a sample
+of 109; the full gate-level catalogue (`gl_catalogue.yaml`) runs all 109
+without delays.
+
+## 8. Result
+
+Not yet run.

@@ -97,3 +97,21 @@ def test_the_workflow_runs_the_plan_each_judge_alone_and_the_count():
     assert re.search(r"for id in \$\{JUDGES//,/ \}; do", wf)
     assert 'default: "51012864700"' in wf and 'default: "16"' in wf
     assert "needs: [plan, shard, rtl]" in wf and "if: always()" in wf
+
+
+def test_sdf_draw_is_the_registered_rule():
+    """docs/GL_SDF.md section 3: the 12 judges with the smallest
+    SHA-256("keyer-gl-sdf|R|id"), from the 109-judge pool."""
+    import hashlib
+    pool = gc.judges()
+    assert len(pool) == 109
+    R = "0" * 64
+    want = sorted(pool, key=lambda j: hashlib.sha256(
+        ("keyer-gl-sdf|%s|%s" % (R, j)).encode("ascii")).hexdigest())[:12]
+    assert gc.sdf_draw(R) == want and len(set(want)) == 12
+    with open(os.path.join(ROOT, "docs", "GL_SDF.md")) as f:
+        doc = f.read()
+    assert "**%d**" % gc.SDF_ROUND in doc and "keyer-gl-sdf|R|" in doc
+    for c in gc.SDF_CORNERS:
+        assert c in doc
+
