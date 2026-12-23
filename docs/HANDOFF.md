@@ -170,6 +170,18 @@ Later entries win where they differ.
 
 ## Questions for Ahan
 
+9. **Repo move: the evidence commit and the new docs' places.** (a) The
+   new repository cannot show the old runs (D-101 6), so the dry run marks
+   the final evidence (gds, precheck, gl_test, Magic, pdn_check, lec,
+   gl_full, mutation) as `{{run:KEY}}` and fills them with the new repo's
+   own run ids after gate (c). That fill is a commit after row 47, which
+   MILESTONES does not have. **Default taken:** a row 48, "Evidence: the
+   run ids of this repository's runs on the frozen commit", author Ahan
+   Shah, dated the day of the fill. (b) The 14 docs added since 12-21 were
+   placed by the session (`scripts/repo_move/README.md` lists them:
+   EVIDENCE at the top, GATELEVEL and GL_SDF in verification, and so on).
+   **Default taken:** as placed.
+
 8. **Mutants that do not compile (D-107).** Three mutants of the top's
    tile-generate guard (`top-1d19c585`, `top-b7a01afc`, `top-c3aabb30`)
    build a tile slot past NCORES whose ports fall outside the buses;
