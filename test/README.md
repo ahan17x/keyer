@@ -34,6 +34,24 @@ Then run:
 make -B GATES=yes
 ```
 
+The protocol catalogue through the pads only (`test_catalogue_pads.py`: the
+Keyer-N golden model compared with the design's pads every cycle, no
+internal signals), which runs on the RTL and on the netlist; the
+`gl_catalogue` workflow runs every judge this way on a gds run's netlist.
+On the RTL, in the chip's configuration, for some judges and the two
+negative controls:
+
+```sh
+make NCORES=3 MEM512=1 SIM_BUILD=sim_build/catalogue_pads_n3_m1 \
+     COCOTB_RESULTS_FILE=sim_build/catalogue_pads_n3_m1/results.xml \
+     COCOTB_TEST_MODULES=test_catalogue_pads KEYER_CATALOGUE=uart,dali,control
+```
+
+`KEYER_CATALOGUE_AGREE=1` also runs each judge in `test_catalogue.py`'s RTL
+lockstep in the same process and requires the two recordings to be equal.
+With `GATES=yes` (and `SIM_BUILD=sim_build/gl_catalogue`) the same command
+runs on `gate_level_netlist.v`.
+
 If you wish to save the waveform in VCD format instead of FST format, edit tb.v to use `$dumpfile("tb.vcd");` and then run:
 
 ```sh

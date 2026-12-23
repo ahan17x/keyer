@@ -1,0 +1,226 @@
+# The protocol catalogue on the gate-level netlist (FACTORY_LOG F-012 item
+# 6): every judge in tools/judges/ with an rtl_case() run through the pads
+# on a gds run's netlist (test/test_catalogue_pads.py: the Keyer-N golden
+# model with its own pin-level host interfaces compared with the netlist's
+# pads every cycle, the judge's line models on the model's pads, the
+# judge's own sigrok check), one simulator process per judge (FB-003).
+# Our own workflow, not one of the template's (CLAUDE.md). Started by hand.
+#
+# Jobs: `plan` splits the judges into shards of about equal cycles
+# (tools/gl_catalogue.py plan); each `shard` downloads the gds run's
+# tt_submission netlist and installs the PDK and Icarus 13 as gl_rerun.yaml
+# does, and sigrok-cli and the pinned decoders as protocols.yaml does; `rtl`
+# runs the same mode on the RTL of this commit (the chip's NCORES=3
+# MEM512=1) for three judges, each also against test_catalogue.py's RTL
+# lockstep (the recordings must be equal), and the two negative controls;
+# `count` (after all of them) prints the count: judges run, passed, failed,
+# with the names (tools/gl_catalogue.py summary).
+#
+# Sizing. Gate-level speed, from gds run 51012864700's gl_test job:
+# test_imem_write_read, 84,358 cycles in 162 s, 1.9 ms a cycle (the pads-only
+# tests about 2.1 ms). The plan uses 3.0 ms a cycle for the busier netlist of
+# a running firmware. The plan's cycles of a judge, less the readback,
+# are within 1 % of the cycles protocols.yaml's nightly RTL job (run
+# 51032925645) simulated for it; the 109 judges are about 8.3 million
+# cycles, so 16 shards of about 0.52 million cycles, about 26 min each at
+# 3.0 ms, the longest judge (ir_rc6, 0.37 million cycles) about 18 min.
+# timeout-minutes 240 leaves 9 times the estimate and is inside the 6 h job
+# limit; 16 shards and the two other jobs are inside the matrix and
+# concurrency limits (docs/FACTS.md G1, G2).
+#
+# Started by hand, or by a push whose head commit message holds
+# [gl-catalogue] (the defaults then: gds run 51012864700, 16 shards). A
+# workflow that is not on the default branch cannot be dispatched by hand,
+# and this one is on fw until the repo move.
+name: gl_catalogue
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      gds_run:
+        description: "gds run id whose tt_submission netlist is tested (51012864700: src 11695fe, rtl-freeze = keyer-s5)"
+        required: true
+        default: "51012864700"
+      shards:
+        description: "number of shards"
+        required: true
+        default: "16"
+
+jobs:
+  plan:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[gl-catalogue]')
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: Shards
+        id: plan
+        run: python tools/gl_catalogue.py plan --shards ${{ github.event.inputs.shards || '16' }} --github
+
+  shard:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: shard ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Download the gds run's netlist
+        uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          path: gds
+          run-id: ${{ github.event.inputs.gds_run || '51012864700' }}
+          github-token: ${{ github.token }}
+
+      - name: Netlist provenance
+        run: |
+          echo "netlist from gds run ${{ github.event.inputs.gds_run || '51012864700' }}, testbench and model at $GITHUB_SHA"
+          cat gds/tt_submission/commit_id.json
+          jq -c '.SYNTH_PARAMETERS' gds/tt_submission/resolved.json
+          ls -l gds/tt_submission/*.v
+
+      - name: Set up environment variables
+        working-directory: gds/tt_submission
+        run: |
+          cat << __EOF >> $GITHUB_ENV
+          PDK=$(jq -r '.PDK' pdk.json)
+          PDK_ROOT=/home/runner/pdk
+          PDK_VERSION=$(jq -r '.PDK_VERSION' pdk.json)
+          __EOF
+
+      - name: Install ${{ env.PDK }} PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - run: pip install -r test/requirements.txt
+
+      - name: Install iverilog and sigrok-cli
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb sigrok-cli
+
+      - name: Fetch the pinned sigrok decoders
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+
+      - name: The judges of this shard at gate level
+        env:
+          JUDGES: ${{ matrix.judges }}
+        run: |
+          echo "shard ${{ matrix.shard }}: about ${{ matrix.cycles }} cycles: $JUDGES"
+          cp gds/tt_submission/*.v test/gate_level_netlist.v
+          cd test
+          mkdir -p sim_build/gl_catalogue logs
+          status=0
+          for id in ${JUDGES//,/ }; do
+            echo "::group::$id"
+            start=$(date +%s)
+            KEYER_CATALOGUE=$id KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+              GATES=yes make SIM_BUILD=sim_build/gl_catalogue COCOTB_RESULTS_FILE=sim_build/gl_catalogue/results_$id.xml \
+              COCOTB_TEST_MODULES=test_catalogue_pads > logs/$id.log 2>&1 || status=1
+            tail -n 40 logs/$id.log
+            python -m cocotb_tools.check_results sim_build/gl_catalogue/results_$id.xml || status=1
+            echo "$id: $(( $(date +%s) - start )) s"
+            echo "::endgroup::"
+          done
+          exit $status
+
+      - name: Upload the shard's results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gl_catalogue_shard_${{ matrix.shard }}
+          path: |
+            test/sim_build/gl_catalogue/results_*.xml
+            test/logs/*.log
+
+  # The mode on the RTL of this commit, in the chip's configuration: three
+  # judges (one with no line model, one I2C with a slave model, one on the
+  # 512-word tile's serializer past word 255), each also against the RTL
+  # lockstep, and the two negative controls.
+  rtl:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[gl-catalogue]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: Install iverilog and sigrok-cli
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb sigrok-cli
+      - name: Fetch the pinned sigrok decoders
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+      - name: The pads mode on the RTL
+        run: |
+          cd test
+          B=sim_build/catalogue_pads_n3_m1
+          status=0
+          for id in uart lm75 sdcard_spi_m3 control; do
+            echo "::group::$id"
+            KEYER_CATALOGUE=$id KEYER_CATALOGUE_AGREE=1 KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+              make NCORES=3 MEM512=1 SIM_BUILD=$B COCOTB_RESULTS_FILE=$B/results_$id.xml \
+              COCOTB_TEST_MODULES=test_catalogue_pads || status=1
+            python -m cocotb_tools.check_results $B/results_$id.xml || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gl_catalogue_rtl
+          path: test/sim_build/catalogue_pads_n3_m1/results_*.xml
+
+  count:
+    needs: [plan, shard, rtl]
+    if: always() && needs.plan.result != 'skipped'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: Download every shard's results
+        # a shard that uploaded nothing leaves its judges without a result,
+        # which the count reports as failed
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: gl_catalogue_shard_*
+          path: results
+          merge-multiple: true
+      - name: The count
+        run: |
+          echo "netlist from gds run ${{ github.event.inputs.gds_run || '51012864700' }}"
+          status=0
+          python tools/gl_catalogue.py summary results || status=1
+          echo "the pads mode on the RTL (job rtl): ${{ needs.rtl.result }}"
+          test "${{ needs.rtl.result }}" = success || status=1
+          exit $status
