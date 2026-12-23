@@ -130,7 +130,7 @@ receives into its outbox, at 115200 baud (divider 521 at 60 MHz).
 
 ```console
 $ python3 tools/keyerhost.py load fw/uart.s -D TX=20
-loaded 37 words
+loaded 43 words
 $ python3 tools/keyerhost.py pc 1 0F
 pc1 = 0x0F
 $ python3 tools/keyerhost.py run 3

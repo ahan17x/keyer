@@ -192,7 +192,7 @@ datasheet uses, and those that show the engines:
 
 | File | What it does | Pins |
 |---|---|---|
-| `uart.s` | full-duplex 8N1 UART, one thread per direction, 37 words | TX `uo[2]`, RX `ui[3]` |
+| `uart.s` | full-duplex 8N1 UART, one thread per direction, 43 words | TX `uo[2]`, RX `ui[3]` |
 | `spi_master.s` | SPI master, mode 0, frames from the host | SCK `uo[3]`, MOSI `uo[4]`, CS_n `uo[5]`, MISO `ui[4]` |
 | `i2c_master.s` | I2C controller: start, repeated start, stop, write with ACK check, read, clock stretching with a 25 ms timeout; 139 words | SCL `uio[2]`, SDA `uio[3]` (open-drain) |
 | `pca9571.s` | I2C target: an NXP PCA9571 output expander (address 0x25, one register) | SCL, SDA set with `-D SCL=`, `-D SDA=` |
@@ -318,7 +318,7 @@ sets both PCs to 0; thread 1 starts at the receiver, word 0x0F:
 
 ```console
 $ python3 tools/keyerhost.py load fw/uart.s -D TX=20
-loaded 37 words
+loaded 43 words
 $ python3 tools/keyerhost.py pc 1 0F
 pc1 = 0x0F
 $ python3 tools/keyerhost.py run 3
