@@ -12,7 +12,7 @@ of sections 1 to 3 here.
 
 Competition facts (deadline, what to submit, how entries are judged) are
 rows C1 to C25 of `docs/FACTS.md`, each with the date its source was
-fetched; fetch the post again before submitting (CLAUDE.md). Questions go
+fetched; fetch the post again before submitting. Questions go
 to asic-competition@janestreet.com. The design is 8x4 tiles on the
 template's `ttihp27a` flow (DECISIONS D-045, D-051, D-055).
 
@@ -243,7 +243,7 @@ The design was built with Claude (Anthropic) in two roles. Ahan Shah set the goa
 - **Two implementations that could not read each other.** The golden model
   (`tools/keyersim.py`) and the RTL (`src/`) were written from the
   contract by separate agent sessions, each barred from opening the other
-  side (`.claude/agents/`, `CLAUDE.md`). They run in lockstep every cycle;
+  side (each agent's tool permissions denied it the other side's files). They run in lockstep every cycle;
   a disagreement is a bug in one of them or a hole in the contract (BUGS
   8, 12 to 15).
 - **Protocol models that know the protocol, not the firmware,** judge the firmware, and
@@ -256,8 +256,9 @@ The design was built with Claude (Anthropic) in two roles. Ahan Shah set the goa
   whose one job was to break the chip and the contract (D-095). Every bug any of
   them found, including bugs in the tests and the tools, is a row in
   `docs/BUGS.md`.
-- `CLAUDE.md` is the standing instruction file the sessions worked under;
-  `WORKLOG.md` is the running log of what each session did and verified.
+- The sessions worked under a standing instruction file and kept a
+  running log of what each did and verified; both are process files of the
+  private development repository and are not part of this release.
 
 No fabricated chip exists yet, and the three-tile chip has not run on a
 board (an FPGA build of the earlier single-tile chip ran on a Tang Primer

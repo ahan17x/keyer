@@ -1,10 +1,10 @@
-# The protocol catalogue on the gate-level netlist (FACTORY_LOG F-012 item
-# 6): every judge in tools/judges/ with an rtl_case() run through the pads
+# The protocol catalogue on the gate-level netlist: every judge in
+# tools/judges/ with an rtl_case() run through the pads
 # on a gds run's netlist (test/test_catalogue_pads.py: the Keyer-N golden
 # model with its own pin-level host interfaces compared with the netlist's
 # pads every cycle, the judge's line models on the model's pads, the
 # judge's own sigrok check), one simulator process per judge (FB-003).
-# Our own workflow, not one of the template's (CLAUDE.md). Started by hand.
+# Our own workflow, not one of the template's. Started by hand.
 #
 # Jobs: `plan` splits the judges into shards of about equal cycles
 # (tools/gl_catalogue.py plan); each `shard` downloads the gds run's

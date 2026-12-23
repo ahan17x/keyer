@@ -13,7 +13,7 @@
 # build of MicroPython's default branch (T46), so this is the nearest
 # pinned version, not the same one.
 #
-# A new workflow, not one of the template's (CLAUDE.md). It touches nothing
+# A new workflow, not one of the template's. It touches nothing
 # under src/ and starts no hardening.
 name: dayone
 on:

@@ -1,6 +1,6 @@
-# The concurrency matrix (docs/concurrency.md, FACTORY_LOG F-015 b): three
+# The concurrency matrix (docs/concurrency.md): three
 # catalogue protocols on the three tiles at once, each judged by its own
-# judge. A new workflow, not one of the template's (CLAUDE.md).
+# judge. A new workflow, not one of the template's.
 #   push:      the harness's own tests (tools/test_concurrency.py), minutes;
 #              a push whose head commit message holds [conc-draw] also runs
 #              the draw for DRAW_R (tools/concurrency.py) on the golden

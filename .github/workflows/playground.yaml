@@ -1,8 +1,8 @@
-# The quickstart and the browser playground (FACTORY_LOG F-016 1 and 2):
+# The quickstart and the browser playground:
 # tools/test_quickstart.py with Deno and sigrok present, so that neither the
 # check that the playground in Pyodide equals the command line nor the
 # decoders' check against sigrok can skip. Minutes. A new workflow, not one
-# of the template's (CLAUDE.md).
+# of the template's.
 name: playground
 on:
   push:

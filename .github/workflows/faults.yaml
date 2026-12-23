@@ -1,8 +1,8 @@
-# The fault matrix (docs/faults.md, FACTORY_LOG F-011 b). On the golden model
+# The fault matrix (docs/faults.md). On the golden model
 # on every push that can change an outcome: each row must give the outcome
 # docs/faults.md records. Nightly: each row's fault run replayed into the
 # three-tile RTL, pad for pad (test/test_faults.py). A new workflow, not one
-# of the template's (CLAUDE.md).
+# of the template's.
 name: faults
 on:
   push:
