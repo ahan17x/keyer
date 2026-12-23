@@ -15,6 +15,12 @@ lightest shard. A shard is {"shard": k, "modules": "a,b", "filter":
 and COCOTB_TEST_FILTER (a regex searched in "module.test"; \\Z, not $,
 because cocotb's Makefile.inc puts the filter unquoted in a shell command
 and make would expand a $: pass it as COCOTB_TEST_FILTER='"<filter>"').
+
+A filter puts cocotb (2.1, regression.py) in TESTCASE mode, which runs a
+test even when its decorator says skip. So the tests that skip at gate
+level (NOT_AT_GATE_LEVEL, D-106) are left out of every shard here, and
+test/gl_report.py --expect-all lists them as not run, with the reason,
+instead of as missing.
 """
 import argparse
 import json
@@ -94,6 +100,16 @@ KCYCLES = {
 }
 DEFAULT_K = 10
 
+# the tests whose skip guard is true in the gate-level build (D-106), with
+# the reason the test gives; anything else that skips there must be added
+NOT_AT_GATE_LEVEL = {
+    "test_xbar2.test_x2_loop_every_j_and_q":
+        "reads every tile's ui_in while the tiles are idle; no pad shows it "
+        "(LOOP is checked at the pads by test_x2_uart_bitflip_loop_lockstep and test_x2_random_lockstep)",
+    "test_keyer_n.test_n8_miso_in_the_cycle_that_acts_on_csn_high":
+        "needs an eight-tile build (make NCORES=8); the netlist has three tiles",
+}
+
 
 def modules():
     text = open(os.path.join(HERE, "Makefile")).read()
@@ -113,7 +129,8 @@ def tests():
 
 def shards(n):
     bins = [[0, []] for _ in range(n)]
-    for t in sorted(tests(), key=lambda t: -KCYCLES.get(t, DEFAULT_K)):
+    run = [t for t in tests() if t not in NOT_AT_GATE_LEVEL]
+    for t in sorted(run, key=lambda t: -KCYCLES.get(t, DEFAULT_K)):
         b = min(bins, key=lambda b: b[0])
         b[0] += KCYCLES.get(t, DEFAULT_K)
         b[1].append(t)

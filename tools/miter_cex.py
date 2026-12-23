@@ -115,7 +115,7 @@ def aig_replay(aig, frames):
 
 BENCH = """`timescale 1ns/1ps
 `default_nettype none
-module keyer_imem(input wire clk, input wire we, input wire [7:0] addr, input wire [15:0] wdata,
+module keyer_imem(input wire clk, input wire we, input wire [8:0] addr, input wire [15:0] wdata,
                   output wire [15:0] rdata);
     assign rdata = tb.rd;
     wire _unused = &{clk, we, addr, wdata};

@@ -36,8 +36,14 @@ Status:
               input equal to the original's (module level, then the flattened
               top), or tools/mutate_equivalents.md lists the id with a reason.
   survived    no check failed and it is not known to be equivalent.
+  invalid     (report only) an `error` row whose mutant does not compile and
+              whose id tools/mutate_invalid.md lists with the compiler's
+              message and the reason the design is invalid (not a defect of
+              the compile check, as BUGS 122 was). Neither killed nor
+              survived: outside the score, and not a remaining error.
 `report` merges result files, prints the score (killed / (killed + survived)),
-the survivors and the errors, and exits non-zero while any of either remain;
+the survivors and the errors, and exits non-zero while any of either remain
+or a mutant a check killed is listed as equivalent or invalid (BUGS 177);
 with --expected and the selection `run` was given (--files with --sample
 or --only), it also names every mutant of the selection that has no
 result, and exits non-zero if any. --only selects before --shard slices.
@@ -104,6 +110,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 WORK = os.path.join(ROOT, "test", "sim_build", "mutation")
 EQUIV_DOC = os.path.join(ROOT, "tools", "mutate_equivalents.md")
+INVALID_DOC = os.path.join(ROOT, "tools", "mutate_invalid.md")
 STUB = "RM_IHPSG13_1P_512x16_c2_bm_bist.v"
 DEFAULT_FILES = ["keyer_isa.vh", "keyer_fifo.v", "keyer_imem.v", "keyer_pins.v", "keyer_core.v",
                  "keyer_host.v", "keyer_capture.v", "keyer_ser.v", "tt_um_ahan17x_keyer.v"]
@@ -764,9 +771,21 @@ equiv_status -assert
 # is a function of that register. The two sides' registers are matched by
 # name, so the proof obligation is "the memory sees the same inputs in every
 # cycle and its read data is used the same way", whatever a real memory does.
+# The address is as wide as the tile's memory: 9 bits for keyer_imem (512
+# words, SEMANTICS 0.7), 8 for keyer_s0_imem (256). A narrower stand-in port
+# drops the top bits of the address, and a fault in them was proved
+# equivalent (BUGS 176).
 IMEM_STANDIN = """
-module keyer_imem (input wire clk, input wire we, input wire [7:0] addr,
+module keyer_imem (input wire clk, input wire we, input wire [8:0] addr,
                    input wire [15:0] wdata, output wire [15:0] rdata);
+    reg [25:0] seen;
+    always @(posedge clk) seen <= {we, addr, wdata};
+    assign rdata = seen[15:0] ^ {seen[23:16], seen[23:16]} ^ {{8{seen[24]}}, {8{seen[25]}}};
+endmodule
+"""
+S0_IMEM_STANDIN = """
+module keyer_s0_imem (input wire clk, input wire we, input wire [7:0] addr,
+                      input wire [15:0] wdata, output wire [15:0] rdata);
     reg [24:0] seen;
     always @(posedge clk) seen <= {we, addr, wdata};
     assign rdata = seen[15:0] ^ {seen[23:16], seen[23:16]} ^ {16{seen[24]}};
@@ -789,7 +808,7 @@ def yosys_equiv(work, mt, timeout=600):
     open(standin, "w").write(IMEM_STANDIN)
     s0_standin = os.path.join(work, "imem_standin_s0.v")
     if mt["file"] in S0_MUTATED:
-        open(s0_standin, "w").write(IMEM_STANDIN.replace("module keyer_imem ", "module keyer_s0_imem "))
+        open(s0_standin, "w").write(S0_IMEM_STANDIN)
     attempts = []
     if mt["file"].endswith(".v") and mt["file"] not in (TOP + ".v", TILE + ".v"):
         defs = "-D" + mt["define"] if mt["define"] else ""
@@ -841,7 +860,7 @@ RESET_STANDIN = """`default_nettype none
 module keyer_imem (
     input  wire        clk,
     input  wire        we,
-    input  wire [7:0]  addr,
+    input  wire [8:0]  addr,
     input  wire [15:0] wdata,
     output wire [15:0] rdata
 );
@@ -852,7 +871,8 @@ endmodule
 
 RESET_WRAP = r"""module eqwrap(input wire clk, input wire rst_n, input wire ena, input wire [7:0] ui_in, input wire [7:0] uio_in,
               input wire [15:0] rd);
-    wire [7:0] g_uo, m_uo, g_uio_out, m_uio_out, g_uio_oe, m_uio_oe, g_addr, m_addr;
+    wire [7:0] g_uo, m_uo, g_uio_out, m_uio_out, g_uio_oe, m_uio_oe;
+    wire [8:0] g_addr, m_addr;      // 512 words (SEMANTICS 0.7); all 9 bits compared (BUGS 176)
     wire g_we, m_we;
     wire [15:0] g_wd, m_wd;
     gold g(.clk(clk), .rst_n(rst_n), .ena(ena), .ui_in(ui_in), .uio_in(uio_in), .u_imem_rdata(rd),
@@ -1027,14 +1047,24 @@ def reset_miter(work, mt, timeout=1800, engine="pdr"):
     return "unknown", "no verdict: " + res.strip()[-120:]
 
 
-def documented_equivalents():
+def documented_ids(path):
+    """{id: last column} of the table rows of a markdown file whose first
+    column is a mutant id."""
     ids = {}
-    if os.path.exists(EQUIV_DOC):
-        for line in open(EQUIV_DOC):
+    if os.path.exists(path):
+        for line in open(path):
             m = re.match(r"\|\s*`?([a-z0-9_]+-[0-9a-f]{8})`?\s*\|", line)
             if m:
                 ids[m.group(1)] = line.split("|")[-2].strip()
     return ids
+
+
+def documented_equivalents():
+    return documented_ids(EQUIV_DOC)
+
+
+def documented_invalid():
+    return documented_ids(INVALID_DOC)
 
 
 BASELINE_TIMEOUT = 7200     # per check; the ser proof took 1,713 s on a runner (BUGS 130)
@@ -1227,18 +1257,29 @@ def cmd_run(args):
 def cmd_report(args):
     rows = list(read_jsonl(args.results or [DEFAULT_OUT]).values())
     doc = documented_equivalents()
+    bad = documented_invalid()
+    # a mutant a check kills cannot be equivalent or invalid: either the row
+    # is stale or the kill is (BUGS 177: an id moves to another copy of the
+    # same line text when the line it named is edited, so a row written for
+    # one mutant came to name a real fault; BUGS 123: a kill by a test that
+    # fails on its own)
+    stale = [r for r in rows if r["status"] == "killed" and (r["id"] in doc or r["id"] in bad)]
     for r in rows:
         if r["status"] == "survived" and r["id"] in doc:
             r["status"], r["note"] = "equivalent", "tools/mutate_equivalents.md"
+        # only a compile failure can be invalid: a listed mutant that now
+        # compiles, or failed for another reason, is still an error
+        if r["status"] == "error" and r["id"] in bad and r["note"].startswith("does not compile"):
+            r["status"], r["note"] = "invalid", "tools/mutate_invalid.md; " + r["note"]
     rows.sort(key=lambda r: (r["file"], r["line"], r["id"]))
 
     def stat(sel):
-        c = {k: sum(r["status"] == k for r in sel) for k in ("killed", "survived", "equivalent", "error")}
+        c = {k: sum(r["status"] == k for r in sel) for k in ("killed", "survived", "equivalent", "invalid", "error")}
         denom = c["killed"] + c["survived"]
-        return [len(sel), c["killed"], c["survived"], c["equivalent"], c["error"],
+        return [len(sel), c["killed"], c["survived"], c["equivalent"], c["invalid"], c["error"],
                 "%.1f%%" % (100.0 * c["killed"] / denom) if denom else "n/a"]
 
-    out = ["| File | Mutants | Killed | Survived | Equivalent | Error | Score |", "|---|---|---|---|---|---|---|"]
+    out = ["| File | Mutants | Killed | Survived | Equivalent | Invalid | Error | Score |", "|---|---|---|---|---|---|---|---|"]
     for fn in sorted({r["file"] for r in rows}):
         out.append("| `%s` | %s |" % (fn, " | ".join(str(x) for x in stat([r for r in rows if r["file"] == fn]))))
     out.append("| **all** | %s |" % " | ".join("**%s**" % x for x in stat(rows)))
@@ -1248,7 +1289,10 @@ def cmd_report(args):
                  ("reset-sequence miter", "reset-sequence miter"), ("tools/mutate_equivalents.md", "written reason only"))
         parts = ["%d %s" % (sum(k in r["note"] for r in eq), label) for k, label in kinds]
         out += ["", "Equivalent: " + ", ".join(parts) + "."]
-    out += ["", "| Operator | Mutants | Killed | Survived | Equivalent | Error | Score |", "|---|---|---|---|---|---|---|"]
+    inv = [r for r in rows if r["status"] == "invalid"]
+    if inv:
+        out += ["", "Invalid (the design does not compile; tools/mutate_invalid.md): %s." % ", ".join("`%s`" % r["id"] for r in inv)]
+    out += ["", "| Operator | Mutants | Killed | Survived | Equivalent | Invalid | Error | Score |", "|---|---|---|---|---|---|---|---|"]
     for op in ("op", "neg", "const", "cond", "stuck"):
         out.append("| %s | %s |" % (op, " | ".join(str(x) for x in stat([r for r in rows if r["op"] == op]))))
     by = {}
@@ -1265,6 +1309,11 @@ def cmd_report(args):
         out += ["", "| Status | Id | Where | Mutation | Note |", "|---|---|---|---|---|"]
         out += ["| %s | `%s` | `%s:%d` | `%s` -> `%s` | %s |" % (r["status"], r["id"], r["file"], r["line"], r["before"].replace("|", "\\|"),
                                                               r["after"].replace("|", "\\|"), r["note"]) for r in left]
+    if stale:
+        out += ["", "Killed, but listed in tools/mutate_equivalents.md or tools/mutate_invalid.md (judge the row or the kill):",
+                "", "| Id | Where | Mutation | Killed by |", "|---|---|---|---|"]
+        out += ["| `%s` | `%s:%d` | `%s` -> `%s` | `%s` |" % (r["id"], r["file"], r["line"], r["before"].replace("|", "\\|"),
+                                                       r["after"].replace("|", "\\|"), r["killed_by"]) for r in stale]
     missing = []
     if args.expected:
         # the selection the shards were given: a mutant with no row was never
@@ -1282,7 +1331,7 @@ def cmd_report(args):
     print(text)
     if args.md:
         open(args.md, "w").write(text)
-    return 1 if left or missing else 0
+    return 1 if left or missing or stale else 0
 
 
 def cmd_prove_equivalents(args):
