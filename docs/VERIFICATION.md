@@ -30,6 +30,7 @@ GitHub (the `sigrok` workflow) and wherever sigrok-cli is installed.
 | 4 | Lockstep and host tests | the RTL against the golden model, every cycle from reset, all three tiles, with all host traffic mirrored; the host interface through the pads; the serializer unit bench without the model | 102 cocotb tests in 19 modules (`test` run 50898529728: 99 passed, 3 skipped); `test/ser_unit` | `cd test && make`; `bash test/ser_unit/run.sh` |
 | 5 | Formal | the RTL against properties stated from SEMANTICS, for all inputs | FIFO, pin unit, core (timer, control, thread select), capture and replay, serializer (stuffing, CRC, round trip, SPI master), crossbar (pass-through, sharing, non-interference) | `cd formal && yowasp-sby -f pins.sby && yowasp-sby -f fifo.sby && ./run_core_pdr.sh && yowasp-sby -f capture.sby && yowasp-sby --yosys yowasp-yosys -f ser.sby`; `yowasp-sby -f xbar.sby` |
 | 6 | Equivalence | a restructured core against the core it replaces | every flop input and output bit | `bash formal/equiv_core.sh GIT_REF` |
+| 6d | Netlist equivalence | the hardened gate-level netlist of a `gds` run against the RTL it was built from, the SRAM macros black boxes (D-104 1) | the freeze's netlist (`gds` run 51012864700): 4,952 of 4,952 netlist flops paired with RTL flops (4,904 by name, 48 by function), the RTL's other 160 flops proved duplicates synthesis merged; 15,312 of 15,312 points proved (every flop's data, clock and reset, 272 macro pin bits, 24 output bits, 160 merge obligations), FSM recoding proved separately; 5 planted bugs fail, a sixth (equivalent) edit passes | `bash formal/lec/run.sh NETLIST`; the `lec` workflow after every `gds` run |
 | 7 | Gate level | the hardened netlist (and the FPGA netlist) against the pads-only tests | the tests that do not read RTL internals: 35 passed, 67 skipped, 0 failed of 102 in the `gl_test` job of `gds` run 50219179772 | `gl_test` job of the `gds` workflow; `bash fpga/alhambra2/sim.sh` |
 | 8 | Mutation | the test suite and the proofs against single-line faults in the RTL | the last full campaign, on master 7c6629b (2026-12-11, the single-tile design before the 8x4 merge): 2,118 mutants, 2,021 killed, 97 equivalent (73 proved, 24 on a written reason; one row had exposed an RTL fault, fixed by D-047); since then each merged stage on the modules it changed. Today's RTL has 2,259 mutants in the default files plus 367 in `keyer_tile.v`, `keyer_front.v` and `keyer_xbar.v` (`python3 tools/mutate.py list`); its campaign is part of the freeze evidence (D-100) | the `mutation` workflow; `python3 tools/mutate.py run --only ID,... -j 4`; `python3 tools/mutate.py prove-equivalents docs/mutation_full.jsonl` |
 | 9 | Static firmware timing | every `WAITD` of every program against the slots the program can spend before it, on all paths | 38 `WAITD` sites in the 12 programs of 2026-10-05; all 124 `fw/*.s` of the firmware branch at 60 and 50 MHz with no timing fault (QA, NUMBERS PG2; `eth_10bt_tx.s` refuses 50 MHz by design) | `python3 tools/keyerasm.py fw/NAME.s --check-timing` |
@@ -289,6 +290,71 @@ is the evidence (D-100).
 
 Found: QA's red team 7 read tiles 1 and 2 against keyer-s0's own spec and
 found only S6 (below). Would miss: anything outside the tile.
+
+### 6d. Netlist equivalence (D-104 1)
+
+`formal/lec/run.sh NETLIST` proves with Yosys that a `gds` run's netlist
+(`tt_submission/tt_um_ahan17x_keyer.v`) does what the RTL says, with the
+SRAM macros as black boxes on both sides (method: `formal/lec/README.md`).
+The netlist is read with standard-cell models that `formal/lec/cells.py`
+makes from the PDK's own simulation models at the run's PDK commit
+(FACTS S93, I11-I13), each compared with the PDK's model in Icarus first
+(52 cell types, 0 differences). Every netlist flop is paired with an RTL
+flop: by any RTL name of the net it drives, or (the 48 read-address
+registers Yosys adds to the FIFO memories, which have no name in either
+netlist) by simulated next-state function. RTL flops left over must be a
+constant or a duplicate of a paired flop, and that is then a proof
+obligation. Both designs are cut at flops and macro pins and every cut
+point is proved equal: from paired states the netlist loads every flop
+with the RTL's next value, clocks it from `clk` on the rising edge, never
+resets it asynchronously (each `RESET_B` is a tie-high), and drives the
+same values into the macros and onto the pads. The RTL's `x` (variables
+a branch leaves unassigned) is a don't care, as synthesis read it.
+Synthesis recoded the serializer's 2-bit `tx_state` one-hot in each tile;
+the gold side gets the same recoding and step 2b proves it on the whole
+RTL by induction (`equiv_make -encfile`, 8,966 points).
+
+On the freeze's netlist (`gds` run 51012864700, commit 384d9a0, whose
+`src/` is `rtl-freeze`), run locally with Yosys 0.71 on 2026-12-23:
+4,952 of 4,952 netlist flops paired (4,904 by name, 48 by function); the
+RTL has 5,112 after Yosys's own mapping, and its other 160 are pad
+synchronizers that synthesis merged because another flop samples the same
+pad the same number of cycles deep: tiles 1 and 2's `level`, `level2`,
+`u_pins.sync1`, `u_pins.lvl_d1` and `u_host` `sck_s`, `mosi_s`, `mosi_q`
+(into tile 0's), five in tile 0 (its host interface's SPI synchronizers
+and its pin unit's, into each other), the crossbar's `xs`, `xs1` and the
+front end's `sck_s`, `mosi_s`. Each is proved to load the same value as
+the flop it was merged into; no flop was removed as a constant. 15,312 of 15,312 points proved: EQUIVALENT. Runtime 1,415 s on this Mac with another session's simulation running (FSM proof 414 s, equivalence 966 s, the rest 35 s), peak memory 1.75 GB (the FSM proof; the equivalence 1.36 GB).
+
+Planted bugs (`formal/lec/plant.py`, the first instance in file order that
+matches each rule, so the same netlist always gives the same mutants),
+each checked with the same script (locally, three at a time, about 27
+minutes each; these runs had a later `equiv_struct` pass, since dropped as
+it only merged points already proved, so their counts are out of 10,310
+merged points rather than 15,312):
+
+| Mutant | Edit | Result |
+|---|---|---|
+| `invert` | tile 1: an inverter reading `u_core.prescale[1][4]` becomes a buffer | fails: 106 points unproven (`d:tile1.u_tile.u_core.now[1][...]` and others) |
+| `swap` | the inputs A1 and B1 of an `a21oi_1` swapped (a crossbar gate that reads tile 2's pin level) | fails: 13 (`uo_out[2]`, pins 11-14's synchronizers in every tile) |
+| `reset` | tile 0: the flop of `u_core.sel_io[0]` gets `rst_n` on its asynchronous reset instead of its tie-high | fails: 1 (`r:tile0.u_tile.u_core.sel_io[0]`) |
+| `reroute` | crossbar: a `mux4` select moved from `pass[72]` to `pass[73]` | fails: 13 (`uo_out[3]`, pins 11-14's synchronizers) |
+| `cut` | tile 1's SRAM: `A_ADDR[3]` cut from its driver | fails: 1 (`m:tile1.u_tile.u_imem.u_sram:A_ADDR[3]`) |
+| `commute` | control: the two inputs of a `nand2_1` swapped (equivalent) | passes: all points proved |
+
+The `lec` workflow (`.github/workflows/lec.yaml`) runs the check and the
+mutants, one job each, after every successful `gds` run (`workflow_run`,
+FACTS G5) and by hand with a run id; it reads the netlist from the run's
+`tt_submission` artifact and the RTL at the commit in its
+`commit_id.json`, which must equal the run's head commit. It has not run
+on GitHub yet (it starts once merged to master).
+
+Found: no difference between the netlist and the RTL. Would miss: the
+macros' insides; anything the cell models get wrong in the same way the
+PDK's do (the comparison is against the PDK's own models); layout against
+netlist (LVS, in the flow); timing; a fault in Yosys's own semantics
+shared by both sides (both are read by Yosys); behaviour before the first
+clock edge after reset for the 160 merged flops.
 
 ### 7. Gate level
 
