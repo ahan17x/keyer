@@ -150,11 +150,13 @@ async def setup(dut, tile, words, lineage):
     return pads, t.u_core, t.u_host
 
 
-async def setup_pads(dut, tile, words):
+async def setup_pads(dut, tile, words, lineage):
     """setup() at the pads: the same reset and transactions with a
     ModelProbe following from the reset. Returns (pads, probe, None)."""
     pads = Pads(dut)
     await reset(dut, pads)
+    if hasattr(dut, "lineage_on"):              # RTL with KEYER_PADS_ONLY=1: as setup()
+        dut.lineage_on.value = int(lineage)
     probe = ModelProbe(dut, pads, tile)
 
     async def host():
@@ -227,7 +229,7 @@ async def race(dut, tile, byte1=False):
 
     async def set_up():
         if PADS_ONLY:
-            return await setup_pads(dut, tile, words)
+            return await setup_pads(dut, tile, words, not byte1)
         return await setup(dut, tile, words, not byte1)
 
     # calibration: CTRL RUN = 01 and no PC write
