@@ -42,7 +42,8 @@ Status:
               the compile check, as BUGS 122 was). Neither killed nor
               survived: outside the score, and not a remaining error.
 `report` merges result files, prints the score (killed / (killed + survived)),
-the survivors and the errors, and exits non-zero while any of either remain;
+the survivors and the errors, and exits non-zero while any of either remain
+or a mutant a check killed is listed as equivalent or invalid (BUGS 177);
 with --expected and the selection `run` was given (--files with --sample
 or --only), it also names every mutant of the selection that has no
 result, and exits non-zero if any. --only selects before --shard slices.
@@ -1257,6 +1258,12 @@ def cmd_report(args):
     rows = list(read_jsonl(args.results or [DEFAULT_OUT]).values())
     doc = documented_equivalents()
     bad = documented_invalid()
+    # a mutant a check kills cannot be equivalent or invalid: either the row
+    # is stale or the kill is (BUGS 177: an id moves to another copy of the
+    # same line text when the line it named is edited, so a row written for
+    # one mutant came to name a real fault; BUGS 123: a kill by a test that
+    # fails on its own)
+    stale = [r for r in rows if r["status"] == "killed" and (r["id"] in doc or r["id"] in bad)]
     for r in rows:
         if r["status"] == "survived" and r["id"] in doc:
             r["status"], r["note"] = "equivalent", "tools/mutate_equivalents.md"
@@ -1302,6 +1309,11 @@ def cmd_report(args):
         out += ["", "| Status | Id | Where | Mutation | Note |", "|---|---|---|---|---|"]
         out += ["| %s | `%s` | `%s:%d` | `%s` -> `%s` | %s |" % (r["status"], r["id"], r["file"], r["line"], r["before"].replace("|", "\\|"),
                                                               r["after"].replace("|", "\\|"), r["note"]) for r in left]
+    if stale:
+        out += ["", "Killed, but listed in tools/mutate_equivalents.md or tools/mutate_invalid.md (judge the row or the kill):",
+                "", "| Id | Where | Mutation | Killed by |", "|---|---|---|---|"]
+        out += ["| `%s` | `%s:%d` | `%s` -> `%s` | `%s` |" % (r["id"], r["file"], r["line"], r["before"].replace("|", "\\|"),
+                                                       r["after"].replace("|", "\\|"), r["killed_by"]) for r in stale]
     missing = []
     if args.expected:
         # the selection the shards were given: a mutant with no row was never
@@ -1319,7 +1331,7 @@ def cmd_report(args):
     print(text)
     if args.md:
         open(args.md, "w").write(text)
-    return 1 if left or missing else 0
+    return 1 if left or missing or stale else 0
 
 
 def cmd_prove_equivalents(args):

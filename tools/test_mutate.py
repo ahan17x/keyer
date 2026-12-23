@@ -519,3 +519,39 @@ def test_documented_invalid_mutants_do_not_compile(tmp_path, monkeypatch):
         status, out = M.compile_ok(work, mutants[i]["define"])
         assert status == "fail" and "error" in out, (i, status, out[:300])
 
+
+def test_report_fails_on_a_documented_mutant_that_was_killed(tmp_path, monkeypatch, capsys):
+    """BUGS 177: a mutant id is a hash of its line's text and of which copy of
+    that text it is; when the reset line of keyer_host.v gained `buf_idx`
+    (2be68ff), the ids of tools/mutate_equivalents.md's `rep_cfg_we` and
+    `rep_buf_we` reset rows passed to the identical clearing line of the
+    else branch, a real fault (killed by test_capture_registers), and the
+    rows would have called it equivalent had that test stopped killing it.
+    A listed id whose row is killed now makes the report fail; a listed
+    survivor is equivalent as before."""
+    ms = M.all_mutants(["keyer_fifo.v"])[:3]
+    eq, inv = tmp_path / "eq.md", tmp_path / "inv.md"
+    eq.write_text("| Id | a | b | c | d |\n|---|---|---|---|---|\n| `%s` | x | y | z | w |\n| `%s` | x | y | z | w |\n"
+                  % (ms[0]["id"], ms[1]["id"]))
+    inv.write_text("")
+    monkeypatch.setattr(M, "EQUIV_DOC", str(eq))
+    monkeypatch.setattr(M, "INVALID_DOC", str(inv))
+
+    def row(m, status, by=""):
+        return {"id": m["id"], "file": m["file"], "line": m["line"], "op": m["op"], "before": m["before"],
+                "after": m["after"] or "(removed)", "status": status, "killed_by": by, "note": "", "seconds": 1}
+
+    res = tmp_path / "r.jsonl"
+    res.write_text("".join(json.dumps(r) + "\n" for r in [row(ms[0], "survived"), row(ms[1], "survived"),
+                                                          row(ms[2], "killed", "test.t")]))
+    assert M.main(["report", str(res)]) == 0
+    assert "Killed, but listed" not in capsys.readouterr().out
+    res.write_text("".join(json.dumps(r) + "\n" for r in [row(ms[0], "survived"), row(ms[1], "killed", "test.t"),
+                                                          row(ms[2], "killed", "test.t")]))
+    assert M.main(["report", str(res)]) == 1
+    out = capsys.readouterr().out
+    assert "Killed, but listed" in out and "| `%s` |" % ms[1]["id"] in out.split("Killed, but listed")[1]
+    inv.write_text("| `%s` | x | y | z | w |\n" % ms[2]["id"])                   # the invalid table too
+    monkeypatch.setattr(M, "EQUIV_DOC", str(tmp_path / "none.md"))
+    assert M.main(["report", str(res)]) == 1
+    assert "| `%s` |" % ms[2]["id"] in capsys.readouterr().out.split("Killed, but listed")[1]
