@@ -363,9 +363,13 @@ and the vendored macro model and runs the tests that need only the pads
 (host interface, the driver's self-tests, UART loopback, capture and
 replay demo); the lockstep tests skip. `fpga/alhambra2/sim.sh` does the
 same on the Yosys iCE40 netlist, where the program memory and the four
-FIFOs are block RAMs. That is the whole of the FPGA result: synthesis, place
-and route, and this simulation; the bitstream has not run on a board
-(D-035).
+FIFOs are block RAMs. For the Alhambra II (iCE40) build that is the whole
+result: synthesis, place and route, and this simulation; that bitstream
+has not run on a board (D-035). The Tang Primer 25K build
+(`fpga/tangprimer25k`) has: the single-tile chip frozen on 2026-12-11
+ran there on 2026-12-14 and 2026-12-15 (`docs/BENCH.md` sections 2 and
+4); the three-tile chip is built for it and its bench runs are not yet
+done (BENCH section 8).
 
 Found: two faults of the test configuration on the first run (a missing
 primitive file, power pins the netlist does not have; docs/AREA.md), none
@@ -1022,20 +1026,25 @@ so.
 
 ## What no layer covers yet
 
-- Real devices: no firmware has run against hardware and no hardware
-  bring-up is planned (D-035). The FPGA build (`fpga/alhambra2/`) is a
-  synthesis and post-synthesis-simulation result only: it has never been
-  programmed into a board. Every protocol claim rests on the protocol
-  models of layer 3.
+- Real devices: no fabricated chip exists, and the three-tile chip has
+  not run on a board. The FPGA build of the earlier single-tile chip
+  (frozen on 2026-12-11) ran on a Tang Primer 25K on 2026-12-14 and
+  2026-12-15 with real peers (self-test, an OLED, LEDs, a buzzer, a song
+  recorded and checked; `docs/BENCH.md` sections 2 and 4); the three-tile
+  chip's bench runs are written and not yet done (BENCH section 8). The
+  Alhambra II build (`fpga/alhambra2/`) is a synthesis and
+  post-synthesis-simulation result only. Every protocol claim rests on the
+  protocol models of layer 3.
 - The host interface and the top level have no formal properties; they
   rely on layers 4, 7 and 8.
 - The lockstep comparison trusts the mirroring of host effects; a fault in
   the harness that mirrored a wrong effect into the model consistently
   would hide the corresponding RTL fault.
-- The H3 fix (D-100) has its tests and proofs on branch `h3-rtl`; its
-  evidence runs (`gds`, `check`, mutation, `pdn_check`, gate level) are
-  pending, and the hardening figures above are those of the candidate
-  before it (run 50219179772).
+- The H3 fix (D-100) is in the frozen chip; its layout run is `gds`
+  51012864700 (`gds`, precheck, `gl_test` green; Magic 51153295665 and
+  `pdn_check` 51153302734 as the merge rule asks; `docs/AREA.md`). Some
+  figures above are still those of the candidate before it (run
+  50219179772), as the head of this file says.
 - Static timing is the flow's, at three process corners; since D-071
   setup at all three corners at 60 MHz, and no max slew or max cap
   violation, are part of the merge rule, but no on-chip clock or pad

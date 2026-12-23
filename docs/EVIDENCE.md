@@ -5,7 +5,7 @@ command or GitHub workflow that produces it. "The freeze's layout run" is
 `gds` run 51012864700 (2026-12-22): its `src/`, `info.yaml` and `macro/`
 are those of the frozen chip (git tag `rtl-freeze`, 2026-12-22). Run ids
 are those of this repository's GitHub Actions. Where a value is still
-being produced it reads `[pending: ...]`.
+being produced the table says pending, and what it waits for.
 
 Workflows are in [`.github/workflows/`](../.github/workflows/). A
 workflow "by hand" is started from the Actions tab or with

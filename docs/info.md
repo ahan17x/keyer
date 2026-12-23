@@ -27,8 +27,8 @@ contract; section numbers below are its own)
 | Manchester receive | on input pin `ui[3 + k]` (a 10BASE-T receive pair through a comparator) | on the transmit pair |
 | Capture and replay group 7: received bytes to memory, memory to the transmitter | yes | no |
 
-Tiles 1 and 2 are the tile of tag `keyer-s0` with one fix (section 19,
-DECISIONS D-085, D-100); tile 0 is the same tile widened to 512 words,
+Tiles 1 and 2 are the tile of the first three-tile design (git tag
+`keyer-s0`) with one fix (section 19); tile 0 is the same tile widened to 512 words,
 with the SPI master (15.8) and 10BASE-T receive (15.9). Everything below
 holds for all three tiles unless it says otherwise. A host tells them
 apart by the ID register's second byte.
@@ -47,7 +47,7 @@ apart by the ID register's second byte.
 - Each thread has a 16-byte inbox and a 16-byte outbox to the host.
 - A stopped thread is started by the host (CTRL) or by the other thread
   (`START`) and executes from its PC as written, also when a host PC write
-  lands in the very cycle the other thread starts it (section 9, D-100).
+  lands in the very cycle the other thread starts it (section 9).
 - Bidirectional pins have a per-pin open-drain mode in which the pad can
   never be driven high (proved formally), which makes I2C and similar buses
   safe by construction.
@@ -226,9 +226,11 @@ instruction slots that can precede it on any path and compares them with
 the deadline (`keyerasm.py --check-timing`). The FIFO, the pin unit, the
 core's timer and control rules, the capture and replay engines, the
 serializer and the crossbar carry formal proofs; the 256-word tiles are
-proved equivalent to keyer-s0's tile (with D-100's fix, under one stated
+proved equivalent to that earlier tile (with its one fix, under one stated
 assumption) and tile 0 to it under a stated constraint (section 17). The
-host-interface and pads-only tests also run on the gate-level netlist, and
+hardened netlist is proved equivalent to the RTL, 109 of the 111 cocotb
+tests also run on the gate-level netlist (comparing every output pad with
+the chip model each cycle), and
 the test suite itself is measured by mutation testing. A separate QA
 session ran a model-against-RTL fuzz farm and a red team against the spec;
 `docs/VERIFICATION.md` has the layers, what each found, how each QA finding
@@ -256,8 +258,10 @@ sends one command to tile K and puts the tile select back afterwards.
 Words, bytes, addresses and masks on the command line are hex; thread
 numbers and `--option` values are decimal.
 
-**Where the outputs come from.** No board has run the chip yet (DECISIONS
-D-035). The outputs below are those of `python3 tools/dayone/run.py`:
+**Where the outputs come from.** No fabricated chip exists yet, and the
+three-tile chip has not yet run on a board. (An FPGA build of the earlier
+single-tile chip, frozen on 2026-12-11, ran on a Tang Primer 25K on
+2026-12-14 and 2026-12-15: `docs/BENCH.md` sections 2 and 4.) The outputs below are those of `python3 tools/dayone/run.py`:
 the board half of `keyerhost.py` running in MicroPython, its pins wired to
 the three-tile chip model, and the PC half as on a PC. `python3
 tools/dayone/run.py --check-doc docs/info.md` checks every console block
@@ -265,8 +269,7 @@ of this file against what runs, as the `dayone` workflow does for
 `docs/DAY_ONE.md`.
 
 **The clock.** The chip is hardened at 60 MHz. The board driver
-(`keyerhost.CLOCK_HZ`) and every firmware's `CLK_HZ` default to it
-(DECISIONS D-063, D-066). Every firmware takes its timing from that one
+(`keyerhost.CLOCK_HZ`) and every firmware's `CLK_HZ` default to it. Every firmware takes its timing from that one
 symbol, set when it is loaded, so the same file runs at another clock: to
 run at 50 MHz, build with `-D CLK_HZ=50000000` and clock the project at 50
 MHz too (`BoardTransport(clock_hz=50000000)`; `--clock 50000000` for a

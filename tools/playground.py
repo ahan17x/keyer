@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The browser playground's engine (site/playground/, FACTORY_LOG F-016 2).
+"""The browser playground's engine (site/playground/).
 
 The page runs this file, unchanged, in the browser through Pyodide, together
 with the repository's own assembler and golden model (the files listed in

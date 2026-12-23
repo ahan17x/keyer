@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keyer in one minute, with Python alone (FACTORY_LOG F-016 1).
+"""Keyer in one minute, with Python alone.
 
     python3 tools/quickstart.py            speak: one core sends a line of UART
     python3 tools/quickstart.py flip       corrupt it live: a second core flips

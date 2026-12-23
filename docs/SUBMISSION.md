@@ -210,8 +210,11 @@ sequential equivalence proof, by the lineage comparison, by counting flops
 and by the QA red team; the rest in the contract, the firmware, the models,
 the tests, the harness and the flow), and every design decision is an
 appended, numbered entry in `docs/DECISIONS.md` with the alternatives
-rejected. No board has run the design yet; every protocol claim rests on
-the protocol models.
+rejected. No fabricated chip exists yet, and the three-tile chip has not
+run on a board: an FPGA build of the earlier single-tile chip (frozen on
+2026-12-11) ran on a Tang Primer 25K on 2026-12-14 and 2026-12-15
+(`docs/BENCH.md` sections 2 and 4). Every protocol claim rests on the
+protocol models.
 
 ## 4. Short form (for the Tiny Tapeout `info.yaml` description and a form field of one paragraph)
 
@@ -256,5 +259,7 @@ The design was built with Claude (Anthropic) in two roles. Ahan Shah set the goa
 - `CLAUDE.md` is the standing instruction file the sessions worked under;
   `WORKLOG.md` is the running log of what each session did and verified.
 
-No board has run the design (D-035); every protocol claim rests on the
-models, and section 3 says so.
+No fabricated chip exists yet, and the three-tile chip has not run on a
+board (an FPGA build of the earlier single-tile chip ran on a Tang Primer
+25K on 2026-12-14 and 2026-12-15, `docs/BENCH.md` sections 2 and 4);
+every protocol claim rests on the models, and section 3 says so.

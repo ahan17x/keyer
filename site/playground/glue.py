@@ -1,4 +1,4 @@
-# The playground's own Python glue (FACTORY_LOG F-016 2); everything else it runs is the repository's.
+# The playground's own Python glue; everything else it runs is the repository's.
 # site/playground/index.html runs it in Pyodide, after copying the files of
 # files.json into /keyer in the repository's layout, and calls handle() for
 # every run. tools/test_quickstart.py runs this same file in the same

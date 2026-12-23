@@ -1,4 +1,4 @@
-# Keyer ISA, version 0.3 (draft, not yet frozen)
+# Keyer ISA, version 0.3 (frozen with the RTL on 2026-12-23)
 
 Keyer is a two-thread, 16-bit, pin-oriented processor. This document is the
 programmer's reference. The cycle-exact contract between the instruction-set
