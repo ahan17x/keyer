@@ -34,10 +34,12 @@ def test_constant_folding_matches_the_model():
     assert tf.fold(7, 20000) == []
 
 
-# Open bugs (docs/QA.md, Hardware bugs, Open: T1 and T2). While open the
-# test is a strict expected failure, so test/qa/run_all.sh stays green and
-# flags the fix (XPASS fails under strict): then remove the name here.
-OPEN = {"bug_5029.s": "T1", "bug_6019.s": "T2"}
+# Open bugs (docs/QA.md, Hardware bugs, Open). While open the test is a
+# strict expected failure, so test/qa/run_all.sh stays green and flags the
+# fix (XPASS fails under strict): then remove the name here. T1
+# (bug_5029.s) and T2 (bug_6019.s) were fixed by BUGS 162 and 163 (D-103)
+# and pass at rtl-freeze.
+OPEN = {}
 
 
 def _param(p):
