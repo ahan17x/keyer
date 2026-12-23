@@ -41,6 +41,8 @@ elif command -v yowasp-yosys >/dev/null 2>&1; then YOSYS=yowasp-yosys
 else echo "lec: no yosys or yowasp-yosys on PATH"; exit 2
 fi
 if [ -n "${LEC_WORK:-}" ]; then W=$LEC_WORK; mkdir -p "$W"
+# yowasp-yosys (WebAssembly) reaches only the current directory, not /tmp
+elif [ "$YOSYS" = yowasp-yosys ]; then W=$(mktemp -d "$PWD/.lec.XXXXXX") || exit 2; trap 'rm -rf "$W"' EXIT
 else W=$(mktemp -d "${TMPDIR:-/tmp}/lec.XXXXXX") || exit 2; trap 'rm -rf "$W"' EXIT
 fi
 T0=$(date +%s)

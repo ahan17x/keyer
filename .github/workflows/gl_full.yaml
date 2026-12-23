@@ -67,7 +67,6 @@ jobs:
           name: tt_submission
           run-id: ${{ github.event.inputs.gds_run }}
           github-token: ${{ github.token }}
-          path: tt_submission
 
       - name: Download the gds run's logs (the SDF files)
         uses: actions/download-artifact@v8
@@ -132,7 +131,6 @@ jobs:
           name: tt_submission
           run-id: ${{ github.event.inputs.gds_run }}
           github-token: ${{ github.token }}
-          path: tt_submission
 
       - name: Set up environment variables
         working-directory: tt_submission
@@ -220,7 +218,6 @@ jobs:
           name: tt_submission
           run-id: ${{ github.event.inputs.gds_run }}
           github-token: ${{ github.token }}
-          path: tt_submission
 
       - uses: actions/download-artifact@v8
         with:
