@@ -476,6 +476,38 @@ From Ahan's message of 2026-12-22. No hardware change.
    steps with [skip ci], the status block current. Nothing published
    compares Keyer with other entries or says "fastest" (F-017).
 
+### F-019 2026-12-23 Ahan: priorities after the freeze
+
+From Ahan's message of 2026-12-23. keyer-s5 and rtl-freeze are on master:
+the chip is frozen. Priorities, in this order:
+
+1. Every judge case on the frozen gate-level netlist, sharded on GitHub,
+   with passes reported by protocol. Then a subset drawn with a
+   pre-registered drand round, run with SDF timing at the three corners.
+2. The bench on 25 or 26 December, on the three-core build, with real
+   peers that are not Keyer or its own models. Today: the exact wiring
+   and a list of every part Ahan must have on the desk, for:
+   a. Keyer as a low-speed USB keyboard plugged into Ahan's Mac (USB-C
+      ports only): the cable or breakout, the pull-up, the pins, what he
+      should see, and the capture to commit. Through a USB hub, and the
+      USB 5 V line never connected to the board's pins.
+   b. Each real outside device he owns (the OLED, the LED strip, the
+      buzzer), driven by the three-core build, with a logic-analyser
+      capture judged by sigrok.
+   c. Whether a 10BASE-T link to a real network card is possible with
+      parts he can get by the 26th: if yes, the list; if not, say so.
+   Raw logs and captures are committed, and VIDEO.md is updated.
+3. F-016 item 4 (check-timing), then the latency page and the MIDI shot.
+4. The site and the playground are published once the repo move puts
+   them on the single branch.
+5. The protocol language and compiler come last, and only if time
+   remains before its cut-off.
+
+No new protocols. Nothing published compares Keyer with other entries.
+Heavy runs on GitHub, [skip ci] between pushes, the status block
+current. Item 3 was done on 2026-12-22 and 23 before this message
+(worklog); this order supersedes F-015 3 on run priority.
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
