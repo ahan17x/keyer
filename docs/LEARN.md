@@ -13,7 +13,7 @@ Branch `learn`, cut from master e1bffc6 on 2026-12-24. Nothing under
 | 3. Rig: speaker on tile 1, tile 0's capture engine as listener, the check on tile 2 (`tools/learn_rig.py`) | **done** on the golden model (`python3 -m pytest tools/test_learn_rig.py`, 16 tests); a fast single-tile check for development only (`check --quick`, `tools/learn_regress.py`), refused in the run |
 | 4. Case files for the drawn and the development protocols (`tools/learn_cases/`) | **done**: all 58 protocols of the pool have an accepted case file (on this Mac). The 20 drawn ones, 12 held-out and 11 kept-back development ones are on branch `learn-cases` until the learner is frozen; they are accepted again on GitHub before the run (`[learn-accept]`) |
 | 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | **done, frozen**: SHA-256 in section 10. Two blind designs, the first carried forward and extended by six family subagents, merged; 222 learner tests; development material 127 of 137; last check on the 11 kept-back protocols 7 of 11 (default 27) |
-| 6. The 20, run once; results in section 11 | **running**: the rehearsal on the 38 development protocols (run 51609188523) gave the same results as this Mac, with one pipeline fault fixed (log, 15:30 and 19:50); the run of the 20 started at 19:52 UTC from commit ff7dcd7 (run 51655991321) |
+| 6. The 20, run once; results in section 11 | **running**: the rehearsal on the 38 development protocols (run 51609188523) gave the same results as this Mac, with one pipeline fault fixed (log, 15:30 and 19:50); the run of the 20 started at 19:49 UTC from commit ff7dcd7 (run 51655991321) |
 | 7. Controls: shuffled labels, wrong program | built and run on development protocols: shuffled labels declined on all; wrong program not testable where a program has no literal POP, so the changed-message control was added (10a) |
 | 8. The same runs replayed into the RTL on GitHub | **done** and run on GitHub on all 27 development protocols (51571695668): record, learn with no checkout, no network and an empty environment, check, RTL replay. One replay differed on MISO in four cycles no host samples: a fault of the replay test (default 25), fixed in dbdb70b |
 | 9. Bench version | **done** on the model: steps in `docs/LEARN_BENCH.md` (the style of BENCH section 8), tool `tools/bench_learn.py`; with the frozen learner `bench_learn.py model --jitter 2 --seed model` passes (a 7E2 line at 12,345 baud from a source on its own clock, 2 cycles of jitter: learned in 46 words, sigrok read 6 of 6 fresh messages from the sampler and from tile 0's capture). For the bench on 25 or 26 December |
@@ -789,7 +789,7 @@ Log:
   reads the file's definitions; it makes no recording and runs no
   judge or learner): only mrf24j40 fails. The rest of the rehearsal
   runs on; mrf24j40 is not in its results.
-- 19:50 UTC: the rehearsal (run 51609188523, commit e9fa705, the frozen
+- 19:47 UTC: the rehearsal (run 51609188523, commit e9fa705, the frozen
   learner on the 38 development protocols, run by the run's own jobs
   with `-R dev`) finished in 1 h 54 min. 31 of 37 recorded protocols
   passed, as on this Mac: 25 of 27 of the open and held-out ones (ltc26x7
