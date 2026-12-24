@@ -9,11 +9,32 @@ subset, with SDF at three corners, is pre-registered in `docs/GL_SDF.md`.
 |---|---|
 | Netlist | `tt_submission` of gds run 51012864700: commit 384d9a0, source tree 11695fe, the tree of `rtl-freeze` = `keyer-s5` = ff7279b |
 | Run | gl_catalogue 51260621552 on fw 954f9e9, 2026-12-23: 16 shards, one simulator process per judge |
-| Harness | `test/test_catalogue_pads.py`: the Keyer-N golden model with its own pin-level host interfaces compared with the netlist's pads every cycle; the judge's line models on the pads; the judge's own sigrok check; the outboxes read back over SPI at the end |
+| Harness | `test/test_catalogue_pads.py`: the Keyer-N golden model with its own pin-level host interfaces compared with the netlist's pads every cycle (in this run MISO and IRQ only where the netlist showed 0 or 1; IRQ in every cycle since red team 15, below); the judge's line models and its own sigrok check on the model's pads, which equal the netlist's on every bit compared; the outboxes read back over SPI at the end |
 | Count | **109 run, 109 passed, 0 failed** |
-| Negative controls | 2 of 2 failed the comparison as required (a wrong expected pad; the model's MOSI forced during RUN) |
+| Negative controls | 2 of 2 failed the comparison as required (a wrong expected pad; the model's MOSI forced during RUN). Both change the model's side only: they show the comparator reacts, not that a wrong netlist fails. The netlist-side control (below) was added after this run |
 | The same mode on the RTL | job `rtl` of the same run: passed (uart, lm75, sdcard_spi_m3, each also equal to the RTL lockstep, and the controls) |
 | The RTL catalogue on the frozen tree | protocols 51247394990 (dispatched on fw 62c083c): 109 of 109 passed |
+
+**Checks changed after red team 15 (D-110 items 3 and 4).** QA's red
+team 15 (P3 in `docs/QA.md` on branch `qa`) found that the harness
+skipped IRQ (uo_out[1]) wherever the netlist showed X or Z, so a floating
+IRQ pad passed every judge and both controls (G3); that both controls
+change only the model's side (G4); and that the harness kept a 20 ns
+clock under `GL_TIMING` (G6). Now:
+
+- IRQ is compared in every cycle like the other pads, and an X or Z there
+  is a mismatch. MISO keeps its rule: compared where the netlist shows 0
+  or 1, and the host fails on any MISO bit it samples as X. Run
+  51260621552 ran under the old rule, but IRQ was undefined in 0 cycles of
+  all 109 of its logs, so its count is the same under the new one.
+- The workflow's job `netlist_control` plants a fault in the gds run's
+  netlist (`test/gl_controls.py plant ... irq_float`: the IRQ pad's buffer
+  disconnected, QA's plant moved to the netlist) and the `ir_rc5` judge
+  must fail at the IRQ pad (`gl_controls.py expect-fail`: a pass, a run
+  that did not happen or a failure of another kind fails the job); `count`
+  fails unless it succeeded.
+- The clock is `keyer_tb.clock()`: 20 ns, or `KEYER_CLK_PS` (16.666 ns)
+  under `GL_TIMING`, as in the other suites.
 
 What this does not show: delays (zero-delay models; see `docs/GL_SDF.md`),
 the pads and the board (`docs/LATENCY.md`), and anything a judge's case

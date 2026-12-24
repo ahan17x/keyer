@@ -138,3 +138,28 @@ swim, x2444m, miller, sda2506. All twelve passed the plain gate-level run
 (`docs/GATELEVEL.md`).
 
 The 36 cases: not yet run (the harness of section 4 is being finished).
+
+**Checks changed before any case ran (red team 15; D-110 items 3 and 4).**
+QA's red team 15 (P3 in `docs/QA.md` on branch `qa`) found gaps in the
+checks section 4 relies on. Each was fixed before any of the 36 cases ran:
+
+- The clock. `test/test_catalogue_pads.py` ran at 20 ns even under
+  `GL_TIMING`. It now takes `KEYER_CLK_PS`, 16.666 ns under `GL_TIMING`,
+  as the other suites do (G6).
+- IRQ. The harness compared IRQ only where the netlist showed 0 or 1. It
+  now compares IRQ in every cycle, and an X or Z there is a mismatch (G3).
+- "Delays present" as section 4 states it (one pad's delay above zero,
+  fast < typical < slow) also holds for an SDF that has lost every flop's
+  clock-to-Q delay (QA's plant S2). The delays are written into the
+  netlist by `test/sdf_delays.py`, because Icarus's `$sdf_annotate`
+  aborted on this netlist (FACTS V3). That script now fails unless every
+  IOPATH entry of the SDF matches a netlist cell output and every output
+  of a cell with an input gets one (G2). On run 51012864700's three SDFs:
+  51,737 IOPATH entries matched, 25 on clkload outputs the netlist leaves
+  unconnected, none unmatched. `gl_full` runs S2 as a control that must
+  fail this check, and its delays job now fails when the script does
+  (G1).
+- A netlist-side negative control. `gl_full` and `gl_catalogue` now run
+  planted netlist faults (`test/gl_controls.py`) that must fail at the
+  pads (G4). Section 4's own control, the slow corner at 10 ns, is
+  unchanged.
