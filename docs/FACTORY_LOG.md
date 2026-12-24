@@ -553,6 +553,19 @@ F-019's "no new protocols" stands for everything else. Rejected: judging
 with this project's own models (tools/protomodels_eth_10bt.py,
 tools/protomodels_usb_host.py), which is what this replaces.
 
+### F-022 2026-12-24 Ahan: F-021 item 3 kept
+
+Ahan's answer to FACTORY.md question 1 of 2026-12-24: "Keep item 3".
+Item 3 of F-021 was conditional on items 1 and 2 passing; item 2 fails at
+the standard's +-13.5 ns jitter (FB-039). The ARP and ping responder
+(`fw/eth_10bt_arp_ping.s`) and its judges stay, at 4 ns of jitter, below
+the 9 ns up to which the RTL received every frame (peers_eth
+51524977155). docs/PEERS.md keeps item 2's failure beside item 3 and
+claims no conformance.
+
+Rejected: dropping item 3 (removing the responder and its judges), which
+the question offered as "stop".
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
@@ -1591,3 +1604,4 @@ tools/protomodels_usb_host.py), which is what this replaces.
 - 2026-12-24: F-021. Item 1, 10BASE-T transmit: an outside judge (agent; tools/peers_eth.py, its own Manchester decoder and encoder, pcap writer and TShark wrapper from published sources, never the firmware or our models) passes on the RTL at 64, 118, 221 and 1474 bytes, every frame good in TShark and equal to the frame scapy builds; the 802.3 maximum of 1518 cannot be reached with eth_10bt_tx.s's host interface (1474). Item 2, receive (eth_10bt_echo.s): nominal, +100 ppm, bad FCS (status 2) and over-long (status 3) pass; the captured words read back over SPI and the echo both equal the frame sent; at the standard's 13.5 ns jitter frames are lost (FB-039, frozen receiver; first loss at 9 ns). Item 4, USB (agent): TinyUSB 0.21.0's own enumeration over usbhostslave 2.2's Verilog packet layer, fetched at pinned commits, enumerates usb_hid_keyboard.s on the RTL to "success = 1" and reads the staged key; four planted faults fail with the host's own errors. Item 3 (question for Ahan with the default taken, FACTORY.md): the responder's task sheet (agent) found a 56-byte ping impossible on this chip (no memory loads; replay goes outside the CRC: fail reason crc, then memory) and asks for ARP and pings of 0 to 8 data bytes; the blind writer's hand-in 1 (493 words, 11 simulator runs, two threads that signal through uo2 to uo7) passes the hidden judge, 19 of 19 on the golden model (scapy's answers() and checksums, TShark's FCS) and test_net_ppm_plus on the RTL; moved to fw/ and tools/judges/. Pushed with [peers-eth], [peers-usb], then [peers-net].
 - 2026-12-24 (07:45 UTC): F-021 done; docs/PEERS.md written from the GitHub runs. peers_eth 51524977155 (146f58e): transmit 5 of 5 and receive 7 of 7 pass on the RTL and on gds 51012864700's netlist; the three tests at the standard's 13.5 ns jitter fail on both (FB-039); the RTL sweeps receive every frame to 9 ns, lose the first at 10 ns and all from 16 ns. peers_usb 51525101426 (efe0935): enumeration to "success = 1" and the key report on the RTL (177 s) and at gate level (891 s); the four faults fail as required. peers_net 51528023907 (9e78a7c): judge, 5 RTL cases and the Linux TAP run pass, the TAP fault run failed (FB-040: the flipped field was one the Linux judge does not check); fixed, and peers_net 51535344469 (e786171) is green, every job. peers_eth's count now requires the FB-039 tests to fail. Question 1 for Ahan (item 3 while item 2 fails at the jitter limit) is open, with the default taken.
 - 2026-12-24: runs of ccef37d: test, docs, protocols, sigrok, latency green; peers_eth 51538658980's count green (36 of 36 as expected) but the run red from the six FB-039 jobs, so those jobs now carry continue-on-error; check still running.
+- 2026-12-24: Ahan kept F-021 item 3 (F-022); the open question is closed.

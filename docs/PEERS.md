@@ -170,7 +170,7 @@ Judges:
 | tap fault | the same, with one bit of every reply flipped on its way to the TAP | pass: no replies |
 
 Jitter is 4 ns in these runs, not 13.5 ns, because of item 2's result
-(FACTORY.md, question 1 for Ahan).
+(FACTORY.md question 1, answered by Ahan: keep item 3, F-022).
 
 Linux's own output in the normal run:
 

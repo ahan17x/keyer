@@ -37,7 +37,7 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-24 (11:02 UTC)
+Updated:  2026-12-24 (13:52 UTC)
           (F-012 of 12-20, F-013 of 12-21, F-014 to F-018 of 12-22, F-019 and F-020 of 12-23, F-021 of 12-24 in FACTORY_LOG: two agents at a
           time; tier 3 dropped; batched pushes, [skip ci] between; no new protocols; published pages
           describe Keyer on its own terms, with no comparison to other entries, F-017)
@@ -67,7 +67,7 @@ Now:      F-021 (Ahan 12-24), done, docs/PEERS.md: 1. transmit passes (TShark, F
           and -s 8 3 of 3, no 56-byte reply by design (no memory loads; replay outside the CRC);
           4. TinyUSB 0.21.0 over usbhostslave 2.2 enumerates usb_hid_keyboard.s to success and
           reads the key, RTL and gate level; planted faults fail every outside judge (FB-040
-          fixed one). Open: question 1 below (item 3 with item 2 failing at the jitter limit).
+          fixed one). Item 3 kept (F-022).
 Next:     F-019 (Ahan 12-23), in order (item 2, the bench, first): 1. the gate-level catalogue on the frozen netlist
           done: 109 of 109 (docs/GATELEVEL.md; the RTL catalogue on the frozen tree 109 of
           109); the SDF subset (docs/GL_SDF.md: drawn from round 35071012, 12 judges x 3
@@ -111,7 +111,7 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   branch `fw`. Another session owns the hardware: never touch `src/`,
   `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
   read other entrants' code.
-- **Your files.** Decisions `F-NNN` (next F-022), bugs `FB-NNN` (next
+- **Your files.** Decisions `F-NNN` (next F-023), bugs `FB-NNN` (next
   FB-041) and the dated worklog go in `docs/FACTORY_LOG.md`. External
   facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
   CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,
@@ -494,14 +494,13 @@ header changes; no other judges, no fw/) and the work folder.
 
 ## Questions for Ahan
 
-Open:
-1. (2026-12-24, F-021 item 3) Item 3 was "if 1 and 2 pass". Transmit
-   passes. Receive passes at nominal timing and at +100 ppm, but fails at
-   the standard's +-13.5 ns jitter (FB-039; frozen receiver, losses from
-   9 ns). Default taken: the responder, already written blind, is judged
-   at jitter the receiver tolerates (4 ns, under the 8 ns where every
-   frame passed), and PEERS.md states item 2's failure beside it and
-   claims no conformance. Answer "stop" to drop item 3.
+Open: none.
+
+Answered 2026-12-24 (F-022 in FACTORY_LOG.md):
+1. F-021 item 3 while item 2 fails at the jitter limit: keep it, as the
+   default took it. The responder stays, judged at 4 ns of jitter (every
+   frame is received up to 9 ns on GitHub), and PEERS.md states item 2's
+   failure beside it and claims no conformance.
 
 Answered 2026-12-22 (F-015 in FACTORY_LOG.md):
 1. CAN and Bosch's licence: the default. CAN stays, described as "CAN in
