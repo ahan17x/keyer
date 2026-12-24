@@ -510,3 +510,8 @@ How QA applies them (defaults taken, no questions):
   `sdf_delays.py ... | tee` cannot fail the step (G1 holds). Large downloads left out of
   test/qa/redteam_15/ (fetch from gds run 51012864700). Findings P2 (red team 14) and P3 in
   QA.md under the hardware session.
+- 2026-12-24: Q-009 item 4, red team 16 (docs/LATENCY.md on the RTL) done. Every number
+  reproduces on NCORES=3 MEM512=1 with QA's own SPI-programmed testbench and a 7 ps sweep; the
+  table's statistics reproduce exactly from the harness's seeds. Findings F4-F7 (firmware,
+  low): the answer loop misses edges closer than 4 high / 6 low cycles (QA re-ran it), the
+  setup/hold wording, BENCH 8.5's scope, and the latency workflow's configuration.
