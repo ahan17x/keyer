@@ -3,6 +3,7 @@
 (.github/workflows/gl_full.yaml, D-104 2).
 
     python3 test/gl_shards.py --shards N      # the matrix, as JSON, on stdout
+    python3 test/gl_shards.py --timing        # the timing jobs' groups, as JSON
     python3 test/gl_shards.py --list          # every test, one per line
 
 The tests are every `async def` with a decorator in the modules of
@@ -21,6 +22,12 @@ test even when its decorator says skip. So the tests that skip at gate
 level (NOT_AT_GATE_LEVEL, D-106) are left out of every shard here, and
 test/gl_report.py --expect-all lists them as not run, with the reason,
 instead of as missing.
+
+TIMING_GROUPS is the subset gl_full runs with the layout's delays, one job
+per group and corner (docs/VERIFICATION.md 7b), in the same form; gl_full's
+`timing` matrix and test/gl_report.py --expect-timing both read it, so a
+test renamed or dropped from a group fails the report instead of leaving
+the group one test short (red team 15 G5).
 """
 import argparse
 import json
@@ -110,6 +117,45 @@ NOT_AT_GATE_LEVEL = {
         "needs an eight-tile build (make NCORES=8); the netlist has three tiles",
 }
 
+# gl_full's timing subset (D-104 2; docs/VERIFICATION.md 7b): group name ->
+# the tests it runs; results file timing_<corner>_<group>.xml
+TIMING_GROUPS = {
+    # tile 0 (512 words): both threads, UART pins, the SRAM through the
+    # host and the fetch, the program counter wrap; capture and replay
+    "tile0": ["test.test_lockstep_uart_loopback",
+              "test_s1.test_s1_id_version",
+              "test_s1.test_s1_wrap_511_to_0",
+              "test.test_lockstep_replay_host_waveform_and_loopback_capture",
+              "test_mut_core.test_lockstep_capture_groups_and_idle_entries"],
+    # the serializer (Manchester out, NRZI in) and the crossbar
+    "ser_xbar": ["test_ser.test_lockstep_ser_manchester_tx",
+                 "test_ser.test_lockstep_ser_nrzi_rx",
+                 "test_xbar2.test_x2_pass_latency_two_every_pin_every_source",
+                 "test_xbar2.test_x2_random_lockstep"],
+    # tiles 1 and 2 (256 words, keyer_s0) with tile 0: one program on all
+    # three at once (ALU, flags, branches, timer; INB, INW and the pin
+    # levels), and the host's PC write racing START on tile 1
+    "tiles": ["test_mut_tiles.test_every_tile_alu_flags_branches_status",
+              "test_mut_tiles.test_every_tile_inb_inw_levels",
+              "test_h3.test_h3_tile1_256_pc_write_in_start_cycle"],
+    # the three tiles at once on the shared pins: CAN between tiles 0 and 2
+    # with UART on tile 1 (145 k cycles: 38 min at slow on a developer Mac,
+    # about 2 h on a runner)
+    "n3": ["test_keyer_n.test_n3_can_tiles_0_2_uart_tile_1"],
+}
+TIMING_CORNERS = ("fast", "typ", "slow")
+
+
+def filter_for(ts):
+    """COCOTB_TEST_FILTER for exactly the tests ts ("module.test")."""
+    return "^(%s)\\Z" % "|".join(re.escape(t) for t in sorted(ts))
+
+
+def timing_groups():
+    """gl_full's timing matrix: [{"name", "modules", "filter"}]."""
+    return [{"name": g, "modules": ",".join(dict.fromkeys(t.split(".")[0] for t in ts)),
+             "filter": filter_for(ts)} for g, ts in TIMING_GROUPS.items()]
+
 
 def modules():
     text = open(os.path.join(HERE, "Makefile")).read()
@@ -138,7 +184,7 @@ def shards(n):
     for k, (w, ts) in enumerate(sorted(bins, key=lambda b: -b[0])):
         mods = sorted({t.split(".")[0] for t in ts})
         out.append({"shard": k, "modules": ",".join(mods), "kcycles": w,
-                    "filter": "^(%s)\\Z" % "|".join(re.escape(t) for t in sorted(ts))})
+                    "filter": filter_for(ts)})
     return out
 
 
@@ -146,9 +192,12 @@ def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--shards", type=int)
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--timing", action="store_true")
     a = ap.parse_args(argv)
     if a.list:
         print("\n".join(tests()))
+    elif a.timing:
+        print(json.dumps(timing_groups()))
     else:
         print(json.dumps(shards(a.shards)))
     return 0

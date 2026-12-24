@@ -48,12 +48,14 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      timing: ${{ steps.plan.outputs.timing }}
     steps:
       - uses: actions/checkout@v6
       - id: plan
         run: |
           python3 test/gl_shards.py --list | wc -l
           echo "matrix=$(python3 test/gl_shards.py --shards ${{ github.event.inputs.shards }})" >> $GITHUB_OUTPUT
+          echo "timing=$(python3 test/gl_shards.py --timing)" >> $GITHUB_OUTPUT
 
   delays:
     runs-on: ubuntu-24.04
@@ -180,35 +182,22 @@ jobs:
           path: test/gl_${{ matrix.shard }}.xml
 
   timing:
-    needs: delays
+    needs: [plan, delays]
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     strategy:
       fail-fast: false
       matrix:
         corner: [fast, typ, slow]
-        group:
-          # tile 0 (512 words): both threads, UART pins, the SRAM through the
-          # host and the fetch, the program counter wrap; capture and replay
-          - name: tile0
-            modules: test,test_s1,test_mut_core
-            filter: '^(test\.test_lockstep_uart_loopback|test_s1\.test_s1_id_version|test_s1\.test_s1_wrap_511_to_0|test\.test_lockstep_replay_host_waveform_and_loopback_capture|test_mut_core\.test_lockstep_capture_groups_and_idle_entries)\Z'
-          # the serializer (Manchester out, NRZI in) and the crossbar
-          - name: ser_xbar
-            modules: test_ser,test_xbar2
-            filter: '^(test_ser\.test_lockstep_ser_manchester_tx|test_ser\.test_lockstep_ser_nrzi_rx|test_xbar2\.test_x2_pass_latency_two_every_pin_every_source|test_xbar2\.test_x2_random_lockstep)\Z'
-          # tiles 1 and 2 (256 words, keyer_s0) with tile 0: one program on
-          # all three at once (ALU, flags, branches, timer; INB, INW and the
-          # pin levels), and the host's PC write racing START on tile 1
-          - name: tiles
-            modules: test_mut_tiles,test_h3
-            filter: '^(test_mut_tiles\.test_every_tile_alu_flags_branches_status|test_mut_tiles\.test_every_tile_inb_inw_levels|test_h3\.test_h3_tile1_256_pc_write_in_start_cycle)\Z'
-          # the three tiles at once on the shared pins: CAN between tiles 0
-          # and 2 with UART on tile 1 (145 k cycles: 38 min at slow on a
-          # developer Mac, about 2 h on a runner)
-          - name: n3
-            modules: test_keyer_n
-            filter: '^(test_keyer_n\.test_n3_can_tiles_0_2_uart_tile_1)\Z'
+        # test/gl_shards.py TIMING_GROUPS: tile0 (tile 0, 512 words: both
+        # threads, UART pins, the SRAM through the host and the fetch, the
+        # PC wrap; capture and replay), ser_xbar (the serializer and the
+        # crossbar), tiles (tiles 1 and 2, keyer_s0, with tile 0; the host's
+        # PC write racing START on tile 1), n3 (the three tiles at once on
+        # the shared pins, 145 k cycles, about 2 h on a runner). The report
+        # checks every group has its file with exactly its tests
+        # (gl_report.py --expect-timing, red team 15 G5).
+        group: ${{ fromJSON(needs.plan.outputs.timing) }}
     steps:
       - uses: actions/checkout@v6
 
@@ -293,7 +282,8 @@ jobs:
             for c in fast typ slow; do
               echo "## Timing, $c corner, 60 MHz"
               echo '```'
-              python3 test/gl_report.py results/timing_${c}_*.xml || echo "FAILED" > failed
+              # --expect-timing: every group of gl_shards.TIMING_GROUPS has its file, with exactly its tests
+              python3 test/gl_report.py --expect-timing $c results/timing_${c}_*.xml || echo "FAILED" > failed
               echo '```'
             done
           } > summary.md
