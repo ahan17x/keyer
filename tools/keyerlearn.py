@@ -223,11 +223,15 @@ def pad_edges(events, pads, end):
     return out
 
 
-def compare(rec, sim, slack=0):
+def compare(rec, sim, slack=0, wobble=0, quiet=0):
     """A recording against a simulated run: (same, worst deviation in cycles,
     text of the first difference). Changes in the last cycles of the window
-    are not compared (the capture stops there)."""
+    are not compared (the capture stops there). With wobble, a message may
+    begin that much earlier or later than the program's: the comparison is
+    taken up again after every quiet stretch of at least `quiet` cycles."""
     worst = 0
+    pairs = []
+    slack += wobble * len(rec.msgs)
     for ch, (a, b) in enumerate(zip(rec.edges, sim)):
         lim = rec.end - 8
         if not rec.complete:
@@ -238,14 +242,21 @@ def compare(rec, sim, slack=0):
             if x[1] != y[1]:
                 return False, worst, "channel %d change %d: recorded to %d at %d, the program to %d at %d" % (
                     ch, i, x[1], x[0], y[1], y[0])
-            d = abs(x[0] - y[0])
-            worst = max(worst, d)
+            pairs.append((x[0], y[0]))
         if len(b) < len(a):
             return False, worst, "channel %d: %d changes recorded, the program makes %d (next recorded at %d)" % (
                 ch, len(a), len(b), a[len(b)][0])
         if len(b) > len(a) and b[len(a)][0] <= lim - slack:
             return False, worst, "channel %d: %d changes recorded, the program makes more (the next at %d)" % (
                 ch, len(a), b[len(a)][0])
+    pairs.sort()
+    off = 0
+    prev = None
+    for x, y in pairs:
+        if wobble and (prev is None or x - prev >= quiet) and abs(y - x - off) <= 2 * wobble:
+            off = y - x
+        worst = max(worst, abs(y - x - off))
+        prev = x
     return True, worst, ""
 
 
@@ -408,6 +419,8 @@ def build_grid(case, singles, aff, jitter=0):
 
 JITTER = 2
 GRID_JITTER = 4         # changes this close in different recordings may be one change that wobbles
+MAX_WOBBLE = 256        # cycles by which the start of a message may differ between recordings of one wave
+MAX_SKEW = 16           # cycles a pin may be written late because others change in the same cycle
 MAX_START_LATE = 32     # cycles a program may start behind the recordings (it says so)
 
 
@@ -1022,7 +1035,7 @@ def explain(rows, msgs, aff, units, nbytes, depth=0):
 
 
 def explain_one(rows, msgs, aff, units, nbytes):
-    for h in (h_parity, h_xor_bytes, h_crc, h_sum, h_sum1c):
+    for h in (h_parity, h_xor_bytes, h_crc, h_sum_terms, h_sum, h_sum1c):
         fd = h(rows, msgs, aff, units, nbytes)
         if fd is not None:
             return fd
@@ -1139,20 +1152,26 @@ def h_sum1c(rows, msgs, aff, units, nbytes):
                     v |= ((g["vec"] >> k) & 1) << bits[r]
                 V.append(v ^ (255 if comp else 0))
             base = msgs[0]
-            S = []
+            sure, maybe = [], []
             for i in range(nbytes):
                 d = [(V[k] - V[0] - (m[i] - base[i])) % 255 == 0 for k, m in enumerate(msgs)
                      if [j for j in range(nbytes) if m[j] != base[j]] == [i]]
                 if d and all(d):
-                    S.append(i)
-            if not S:
-                continue
-            c0 = (V[0] - sum(base[i] for i in S)) % 255
+                    sure.append(i)
+                elif not d:
+                    maybe.append(i)             # no recording differs from the first in this byte alone
+            inv = None
+            for S in ([sorted(sure + maybe)] if maybe else []) + [sure]:
+                if not S:
+                    continue
+                c0 = (V[0] - sum(base[i] for i in S)) % 255
 
-            def value(m, S=S, c0=c0, comp=comp):
-                return fold(c0 + sum(m[i] for i in S)) ^ (255 if comp else 0)
+                def value(m, S=S, c0=c0, comp=comp):
+                    return fold(c0 + sum(m[i] for i in S)) ^ (255 if comp else 0)
 
-            inv = check_value(rows, msgs, value, bits)
+                inv = check_value(rows, msgs, value, bits)
+                if inv == [0] * 8:
+                    break
             if inv != [0] * 8:
                 continue
             code = "mov {U}, {A}\n" + "mov r7, {U}\nswap r7\nandi r7, 255\nandi {U}, 255\nadd {U}, r7\n" * 2
@@ -1208,6 +1227,9 @@ def learn_model(case, model, singles, aff, log):
             q = min(qs)
             gaps = [g + (model.events[q]["t"] - model.events[qq]["t"]) for qq, g in zip(qs, gaps)]
             gap = max(sorted(set(gaps)), key=gaps.count)
+            if case.get("wobble"):
+                gap = sorted(gaps)[len(gaps) // 2]
+                gap -= gap % 2
             if max(gaps) - min(gaps) > tol:
                 log("the gap between messages varies: %s" % sorted(set(gaps)))
     if q is None:
@@ -1230,6 +1252,7 @@ def learn_model(case, model, singles, aff, log):
             for u in units:
                 u.started = False
             opts["gap"] = gap
+            opts["skew"] = 0
             init_nodes, frame_nodes = linearise(case, model, units, fields, q, opts)
             init_nodes = compress(init_nodes, snap=opts["snap"])
             frame_nodes = compress(frame_nodes, snap=opts["snap"])
@@ -1258,9 +1281,11 @@ def learn_model(case, model, singles, aff, log):
                 errors.append(str(e))
             log("attempt %s: %s" % (opts["name"], e))
             continue
-        ok, worst, why = verify(case, words, notes, max(2, tol) + opts["snap"])
+        notes["quiet"] = max(1, (gap or 0) - 2 * case.get("wobble", 0))
+        ok, worst, why = verify(case, words, notes, max(2, tol, opts.get("skew", 0)) + opts["snap"])
         log("attempt %s: %d words, %s" % (opts["name"], len(words), "reproduces the recordings (worst %d)" % worst if ok else why))
         if ok:
+            notes["skew"] = opts.get("skew", 0)
             return dict(model=model, units=units, fields=fields, q=q, gap=gap, guessed_gap=guessed_gap, text=text, words=len(words),
                         worst=worst, notes=notes, sites=sites, aff=aff, singles=singles, multis=multis)
         if why not in errors:
@@ -1292,9 +1317,9 @@ def linearise(case, model, units, fields, q, opts):
     first_on = {}
     for i, e in enumerate(ev):
         first_on.setdefault(e["ch"], i)
-    for ch in range(nch):
-        if pads[ch] < 8 and ch in first_on:
-            chain("od %d" % pads[ch], (), 0, first_on[ch])
+    # pin modes are set once, before anything else: OD also releases the pin
+    setup = [dict(k="f", text="od %d" % pads[ch], ready=0, deadline=0, slots=1, words=1)
+             for ch in range(nch) if pads[ch] < 8 and ch in first_on]
     lvlreg = {}
     fix = {}
     chan_free = [0] * nch
@@ -1360,6 +1385,79 @@ def linearise(case, model, units, fields, q, opts):
                 for text, slots in fd["on_bit"](u, A, fd):
                     chain(text, (A, u.reg), u.ready, i, slots)
 
+    packs = {}      # hold register -> the halves in use; with "pack" a register keeps two bytes
+
+    dirty = set()
+
+    def clean(R):
+        if R in dirty:
+            dirty.discard(R)
+            return ["andi %s, 255" % R]
+        return []
+
+    def keep(b, i, why, src=None, ready=None):
+        """Keep message byte b for later: from register src, or from the inbox."""
+        ready = q if ready is None else ready
+        hooks = []
+        if src is None:
+            for fd in fields:
+                if fd["wants_byte"](b) and fd["left"] > 0:
+                    hooks.append(fd)
+        R = None
+        if opts.get("pack"):
+            R = next((r for r in sorted(packs) if packs[r] == {0}), None)
+        if R is not None and src is None and hooks:
+            texts = []
+            for fd in hooks:
+                A = fd_reg(fd, i)
+                texts += [t.replace("{P}", fd["preg"] or "") for t, _ in fd["on_byte"](b, "r6", A)]
+            if any("{" in t for t in texts):
+                R = None
+            else:
+                text = "\n".join(["pop r6"] + texts + ["swap r6"] + clean(R) + ["or %s, r6" % R])
+                chain(text, (R, "inbox") + tuple(fd["reg"] for fd in hooks), ready, i)
+                packs[R].add(1)
+                hold[b] = (R, 1)
+                return
+        if R is not None:
+            text = "\n".join(["pop r6" if src is None else "mov r6, %s" % src, "swap r6"] + clean(R) + ["or %s, r6" % R])
+            chain(text, (R, "inbox") if src is None else (R, src), ready, i)
+            packs[R].add(1)
+            hold[b] = (R, 1)
+            return
+        R = regs.get("message byte %d, %s" % (b, why))
+        packs[R] = {0}
+        hold[b] = (R, 0)
+        if src is None:
+            chain("pop %s" % R, (R, "inbox"), ready, i)
+            byte_hooks(b, R, i)
+        else:
+            chain("mov %s, %s" % (R, src), (R, src), ready, i)
+
+    def kept(b, dst, ready, i, last):
+        """Bring a kept byte to register dst; give its place back after the last use."""
+        R, half = hold[b]
+        if half:
+            text = "mov %s, %s\nswap %s\nandi %s, 255" % (dst, R, dst, dst)
+        elif opts.get("pack"):
+            text = "mov %s, %s\nandi %s, 255" % (dst, R, dst)
+        else:
+            text = "mov %s, %s" % (dst, R)
+        ready = chain(text, (dst, R), ready, i)
+        if last:
+            unkeep(b, i)
+        return ready
+
+    def unkeep(b, i):
+        R, half = hold.pop(b)
+        packs[R].discard(half)
+        if not packs[R]:
+            del packs[R]
+            dirty.discard(R)
+            regs.put(R)
+        elif half:
+            dirty.add(R)
+
     def pop_through(byte, i, into=None):
         """Take the message's bytes from the inbox up to `byte`; that one
         goes to `into` when given. Bytes that are sent later are kept."""
@@ -1372,14 +1470,11 @@ def linearise(case, model, units, fields, q, opts):
                 ready = chain("pop %s" % into, (into, "inbox"), max(q, regfree.get(into, 0)), i)
                 byte_hooks(b, into, i)
                 if len(uses) > 1:
-                    hold[b] = regs.get("message byte %d, used again later" % b)
-                    chain("mov %s, %s" % (hold[b], into), (hold[b], into), ready, i)
+                    keep(b, i, "used again later", into, ready)
             elif uses or any(fd["wants_byte"](b) and fd["left"] > 0 for fd in fields):
-                hold[b] = regs.get("message byte %d, sent later" % b)
-                chain("pop %s" % hold[b], (hold[b], "inbox"), q, i)
-                byte_hooks(b, hold[b], i)
+                keep(b, i, "sent later")
                 if not uses:
-                    regs.put(hold.pop(b))
+                    unkeep(b, i)
             else:
                 chain("pop r7", ("r7", "inbox"), q, i)
         return ready
@@ -1395,9 +1490,7 @@ def linearise(case, model, units, fields, q, opts):
             if got is not None:
                 ready = got
             else:
-                ready = chain("mov %s, %s" % (u.reg, hold[byte]), (u.reg, hold[byte]), ready, i)
-                if by_byte[byte][-1] is u:
-                    regs.put(hold.pop(byte))
+                ready = kept(byte, u.reg, ready, i, by_byte[byte][-1] is u)
             width = 8
         else:
             fd = u.src[1]
@@ -1510,16 +1603,22 @@ def linearise(case, model, units, fields, q, opts):
         chan_free[ch] = i + 1
         t = e["t"]
         if timed and t <= timed[-1]["t"]:
-            # two pins at once: one thread writes one pin per slot, so the second is one slot late
-            t = timed[-1]["t"] + 2
-            if t - e["t"] > 2:
-                raise Decline("three or more pins change in the same cycle (%d): one thread writes one pin per slot" % e["t"])
+            # pins that change at once: one thread writes one pin per slot, so they are written
+            # one after the other, with a slot between when the register has to be worked on
             a, b = ev[i - 1]["site"], e["site"]
-            if (a is not None and b is not None and a.unit is b.unit and a.inv != b.inv and timed[-1]["t"] == e["t"]
+            related = a is not None and b is not None and a.unit is b.unit
+            if (related and a.gi == b.gi and a.inv != b.inv and timed[-1]["t"] == e["t"] == ev[i - 1]["t"]
                     and (len(timed) < 2 or timed[-2]["t"] < e["t"] - 4)):
                 # the same bit, upright on one pin and inverted on the other: the register is
                 # turned over in the slot between, so one write is a slot early and one a slot late
                 timed[-1]["t"] -= 2
+                t = e["t"] + 2
+            else:
+                t = timed[-1]["t"] + (4 if related and (a.gi != b.gi or a.inv != b.inv) else 2)
+            opts["skew"] = max(opts.get("skew", 0), t - e["t"], 2)
+            if t - e["t"] > MAX_SKEW:
+                raise Decline("several pins change in the same cycle (%d) and one thread writes one pin per slot: "
+                              "written one after the other the last would be %d cycles late" % (e["t"], t - e["t"]))
         if node is not None:
             node["t"] = t
             timed.append(node)
@@ -1531,7 +1630,7 @@ def linearise(case, model, units, fields, q, opts):
     caps = []
     for g in range(n + 1):
         if g == 0:
-            caps.append((ev[0]["t"] - RIG_OFF) // 2 - timed[0].get("lead", 0) if n else 0)
+            caps.append((ev[0]["t"] - RIG_OFF) // 2 - timed[0].get("lead", 0) - len(setup) if n else 0)
         elif g == n:
             caps.append(1 << 40)
         else:
@@ -1564,7 +1663,7 @@ def linearise(case, model, units, fields, q, opts):
                 used += f["slots"]
             else:
                 break
-    init_nodes, frame_nodes = [], []
+    init_nodes, frame_nodes = list(setup), []
     for g in range(n + 1):
         dst = init_nodes if g < q else frame_nodes
         dst += gaps[g]
@@ -1987,43 +2086,66 @@ def learn(case, log):
         log("some single-message recordings are incomplete and were left out")
     aff = Affine([r.msgs[0] for r in singles])
     errors = []
-    for name, build in model_variants(case, singles, aff):
-        try:
-            model = build()
-            model.name = name
-            log("reading: %s; %d events, %d recordings, %d spare checks per fit" % (
-                name, len(model.events), len(singles), aff.checks))
-            return learn_model(case, model, singles, aff, log)
-        except Decline as e:
-            log("reading '%s' given up: %s" % (name, e))
-            if str(e) not in errors:
-                errors.append(str(e))
-    raise Decline("; or, read another way: ".join(errors))
+    plans = [(case, singles, "")]
+    # the same wave, begun a little earlier or later from message to message (time the device
+    # takes to think before it sends): the recordings are laid on each other by their first change
+    t0 = [first_change(r) for r in singles]
+    if None not in t0 and 0 < max(t0) - min(t0) <= MAX_WOBBLE:
+        ref = sorted(t0)[len(t0) // 2]
+        moved = []
+        for r in recs:
+            f = first_change(r)
+            moved.append(r if f is None else shifted(r, f - ref))
+        case2 = dict(case, recs=moved, wobble=max(t0) - min(t0), wobble_at=(min(t0), ref, max(t0)))
+        plans.append((case2, [r for r in moved if len(r.msgs) == 1 and r.complete],
+                      ", recordings laid on each other by their first change"))
+    for cs, sg, how in plans:
+        for name, build in model_variants(cs, sg, aff):
+            far = 0
+            name += how
+            try:
+                tick()
+                model = build()
+                model.name = name
+                far = 1
+                log("reading: %s; %d events, %d recordings, %d spare checks per fit" % (
+                    name, len(model.events), len(sg), aff.checks))
+                return learn_model(cs, model, sg, aff, log)
+            except Decline as e:
+                log("reading '%s' given up: %s" % (name, e))
+                if str(e) not in [x for _, x in errors]:
+                    errors.append((far, str(e)))
+    # the reading that got furthest first
+    errors.sort(key=lambda x: -x[0])
+    raise Decline("; or, read another way: ".join(x for _, x in errors[:3]))
 
 
 def attempts():
     out = []
     for snap in (0, 2):
         for alt in (False, True):
-            for pool, depth in ((["r4", "r5"], 3), (["r4", "r5", "r3"], 2), (["r4", "r5", "r3", "r2"], 1)):
+            for pool, depth, pack in ((["r4", "r5"], 3, 0), (["r4", "r5", "r3"], 2, 0), (["r4", "r5", "r3", "r2"], 1, 0),
+                                      (["r4", "r5", "r3"], 2, 1), (["r4", "r5", "r3", "r2"], 1, 1)):
                 for reserve in (2, 1, 0):
-                    out.append(dict(name="reserve %d, %d data registers%s%s" % (
-                        reserve, len(pool), ", check fields byte by byte" if alt else "",
+                    out.append(dict(name="reserve %d, %d data registers%s%s%s" % (
+                        reserve, len(pool), ", two kept bytes to a register" if pack else "",
+                        ", check fields byte by byte" if alt else "",
                         ", repeats up to %d cycles off their period folded" % snap if snap else ""),
-                        pool=pool, depth=depth, reserve=reserve, alt=alt, snap=snap))
+                        pool=pool, depth=depth, reserve=reserve, alt=alt, snap=snap, pack=pack))
     return out
 
 
 def verify(case, words, notes, limit=2):
     worst = 0
     late = notes.get("start_late", 0)
+    wobble = case.get("wobble", 0)
     for r in case["recs"]:
         tick()
         inbox = [b for m in r.msgs for b in m]
         sim = pad_edges(simulate(words, inbox, r.end + 16), case["pads"], r.end + 16)
         if late:
             sim = [[(t - late, v) for t, v in e] for e in sim]
-        ok, w, why = compare(r, sim)
+        ok, w, why = compare(r, sim, 0, wobble, notes.get("quiet", 0))
         if not ok:
             return False, worst, "message %s: %s" % (" ".join(bytes(m).hex() for m in r.msgs), why)
         worst = max(worst, w)
@@ -2224,6 +2346,14 @@ def describe(case, res):
     L.append("The program (%d of %d words) was run on the chip's simulator with every recorded message list: all %d "
              "recordings are reproduced change for change, the largest difference in time being %d cycle(s)." % (
                  res["words"], MAX_WORDS, len(case["recs"]), res["worst"]))
+    if case.get("wobble"):
+        a, ref, b = case["wobble_at"]
+        L.append("The device does not begin every message at the same time: the first change came %d to %d cycles after "
+                 "the start, depending on the message (time it takes to prepare, it seems). The recordings were laid on "
+                 "each other by their first change, and the program always takes %d cycles." % (a, b, ref))
+    if notes.get("skew"):
+        L.append("Pins that the device changes in the same cycle are written one after the other, up to %d cycles apart "
+                 "(one thread of the chip writes one pin per slot)." % notes["skew"])
     if notes.get("start_late"):
         L.append("The program's first change comes %d cycles later after reset than the device's (its setup does "
                  "not fit in the time the device takes)." % notes["start_late"])
@@ -2708,6 +2838,7 @@ def learn_continuous(case, model, singles, aff, log, P):
                 for u in units:
                     u.started = False
                 opts["gap"] = None
+                opts["skew"] = 0
                 init_nodes, frame_nodes = linearise(case, m2, units, fields, q, opts)
                 init_nodes = compress(init_nodes, snap=opts["snap"])
                 frame_nodes = compress(frame_nodes, snap=opts["snap"])
@@ -2731,9 +2862,10 @@ def learn_continuous(case, model, singles, aff, log, P):
                     errors.append(str(e))
                 log("attempt %s: %s" % (opts["name"], e))
                 continue
-            ok, worst, why = verify(case, words, notes, max(2, tol) + opts["snap"])
+            ok, worst, why = verify(case, words, notes, max(2, tol, opts.get("skew", 0)) + opts["snap"])
             log("attempt %s: %d words, %s" % (opts["name"], len(words), "reproduces the recordings (worst %d)" % worst if ok else why))
             if ok:
+                notes["skew"] = opts.get("skew", 0)
                 return dict(model=m2, units=units, fields=fields, q=q, gap=None, text=text, words=len(words),
                             worst=worst, notes=notes, sites=sites, aff=aff, singles=singles,
                             multis=[r for r in case["recs"] if len(r.msgs) > 1], cont=dict(P=P, idle=idle))
@@ -2743,6 +2875,117 @@ def learn_continuous(case, model, singles, aff, log, P):
                 break                      # the wrong place for the message's start: try the next
     raise Decline("the device never stops (it repeats every %d cycles) and no program reproduced the recordings: %s" % (
         P, "; ".join(errors) or "no place for the start of a message fits"))
+
+
+def h_sum_terms(rows, msgs, aff, units, nbytes):
+    """An arithmetic sum of equal pieces of the message (bytes, half bytes):
+    the lowest bit of a sum is the XOR of the lowest bits of what is summed,
+    so the row that carries it tells which pieces are in the sum. Any bit of
+    the field may be sent inverted."""
+    w = len(rows)
+    if not 2 <= w <= 16:
+        return None
+    M = 1 << w
+    nbits = 8 * nbytes
+    R = len(msgs)
+    full = (1 << R) - 1
+    for bits in mappings(w):
+        low = rows[bits.index(0)]
+        if low["mask"] is None or not low["mask"]:
+            continue
+        pos = [p for p in range(nbits) if (low["mask"] >> p) & 1]
+        g = 8
+        for p in pos:
+            while p % g:
+                g //= 2
+        if g < 4:
+            continue
+        piece = lambda m, p: (m[p // 8] >> (p % 8)) & (2 ** g - 1)
+        # pieces whose lowest bit never changed alone may be in the sum too
+        maybe = [p for p in range(0, nbits, g) if p not in pos and p in aff.free
+                 and any(piece(m, p) != piece(msgs[0], p) for m in msgs)]
+        if len(maybe) > 10:
+            continue
+        vec = [0] * w
+        for r, row in enumerate(rows):
+            vec[bits[r]] = row["vec"]
+        for combo in range(1 << len(maybe)):
+            tick()
+            terms = sorted(pos + [p for i, p in enumerate(maybe) if (combo >> i) & 1])
+            T = [sum(piece(m, p) for p in terms) for m in msgs]
+            for sign in (1, -1):
+                # bit by bit: with the lower bits of the constant known, the carries into bit j are
+                # known, and bit j of the field must be the sum's bit or its complement throughout
+                found = None
+                stack = [(0, 0, [])]
+                while stack and found is None:
+                    j, c0, inv = stack.pop()
+                    if j == w:
+                        found = (c0, inv)
+                        break
+                    x = 0
+                    for k in range(R):
+                        x |= (((c0 + sign * T[k]) >> j) & 1) << k
+                    d = x ^ vec[j]
+                    if d == 0:
+                        stack.append((j + 1, c0 | (1 << j), inv + [1]))
+                        stack.append((j + 1, c0, inv + [0]))
+                    elif d == full:
+                        stack.append((j + 1, c0, inv + [1]))
+                        stack.append((j + 1, c0 | (1 << j), inv + [0]))
+                if found is None:
+                    continue
+                c0, invb = found
+                comp = 0
+                if all(invb):
+                    comp, invb = 1, [0] * w
+
+                def value(m, c0=c0, terms=terms, sign=sign, comp=comp, M=M, piece=piece):
+                    return ((c0 + sign * sum(piece(m, p) for p in terms)) % M) ^ (M - 1 if comp else 0)
+
+                inv = check_value(rows, msgs, value, bits)
+                if inv is None:
+                    continue
+                what = "message bytes %s" % _span(sorted({p // 8 for p in terms})) if g == 8 else \
+                    "the half bytes " + ", ".join("%s of byte %d" % ("low" if p % 8 == 0 else "high", p // 8) for p in terms)
+                op = "add" if sign == 1 else "sub"
+
+                def on_byte(b, reg, A, terms=terms, g=g, op=op):
+                    code = []
+                    for p in terms:
+                        if p // 8 != b:
+                            continue
+                        if g == 8:
+                            code.append("%s %s, %s" % (op, A, reg))
+                        elif p % 8 == 0:
+                            code += ["mov r7, %s" % reg, "andi r7, 15", "%s %s, r7" % (op, A)]
+                        else:
+                            code += ["mov r7, %s" % reg] + ["shr r7"] * 4 + ["andi r7, 15", "%s %s, r7" % (op, A)]
+                    return [("\n".join(code), len(code))]
+
+                return dict(kind="sum", width=w, bits=bits, inv=inv, value=value, needs=sorted({p // 8 for p in terms}),
+                            text="the arithmetic sum, modulo %d, of %d %s %s%s%s" % (
+                                M, c0, "and" if sign == 1 else "less", what, ", complemented" if comp else "",
+                                "; bit(s) %s of it sent inverted" % ", ".join(str(bits[r]) for r in range(w) if inv[r]) if any(inv) else ""),
+                            init=lambda A, c0=c0: [("ldi %s, %d" % (A, c0) if c0 < 256 else "ldw %s, %d" % (A, c0), 1 if c0 < 256 else 2)],
+                            wants_byte=lambda b, terms=terms: any(p // 8 == b for p in terms),
+                            on_byte=on_byte,
+                            wants_bit=lambda u: False,
+                            finish=lambda ureg, A, fd, comp=comp: [("mov %s, %s" % (ureg, A), 1)] + ([("not %s" % ureg, 1)] if comp else []))
+    return None
+
+
+def first_change(r):
+    return min([e[0][0] for e in r.edges if e] or [None], key=lambda t: (t is None, t))
+
+
+def shifted(r, d):
+    """A recording moved d cycles earlier."""
+    x = Rec()
+    x.msgs, x.complete, x.init = r.msgs, r.complete, r.init
+    x.edges = [[(t - d, v) for t, v in e] for e in r.edges]
+    x.end = r.end - d
+    return x
 
 
 def main(argv):

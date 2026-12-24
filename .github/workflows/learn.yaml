@@ -1,9 +1,12 @@
 # The learning test (docs/LEARN.md): Keyer learns a wire format from its
 # own capture engine's recordings. A new workflow, not one of the template's.
-# It runs only for a push to the branch `learn` whose head commit message
-# holds one of
-#   [learn-run]   the 20 drawn protocols, once (LEARN.md 7)
-#   [learn-dev]   the development protocols that have a case file
+# It runs only for a push whose head commit message STARTS with one of
+#   [learn-run]     the 20 drawn protocols, once (LEARN.md 7); branch learn
+#                   only, refused if docs/learn_run.json exists (the run has
+#                   been made), if the learner's SHA-256 is not in LEARN.md,
+#                   or if a drawn protocol has no case file
+#   [learn-dev]     the development protocols that have a case file
+#   [learn-accept]  no learner: `accept` for every case file in the checkout
 # (workflow_dispatch needs the workflow on the default branch, which this
 # session does not move).
 #
@@ -21,10 +24,10 @@
 name: learn
 on:
   push:
-    branches: [learn]
+    branches: [learn, learn-cases]
 jobs:
   plan:
-    if: contains(github.event.head_commit.message, '[learn-run]') || contains(github.event.head_commit.message, '[learn-dev]')
+    if: startsWith(github.event.head_commit.message, '[learn-run]') || startsWith(github.event.head_commit.message, '[learn-dev]') || startsWith(github.event.head_commit.message, '[learn-accept]')
     runs-on: ubuntu-24.04
     outputs:
       ids: ${{ steps.s.outputs.ids }}
@@ -42,18 +45,61 @@ jobs:
           MSG: ${{ github.event.head_commit.message }}
         run: |
           case "$MSG" in
-            *"[learn-run]"*) what=run; R=$(python3 -c "import sys; sys.path.insert(0, 'tools'); import learn_pool as lp; print(lp.DRAW_R)") ;;
+            "[learn-run]"*) what=run; R=$(python3 -c "import sys; sys.path.insert(0, 'tools'); import learn_pool as lp; print(lp.DRAW_R)") ;;
+            "[learn-accept]"*) what=all; R=dev ;;
             *) what=dev; R=dev ;;
           esac
           [ -n "$R" ] || { echo "no draw yet"; exit 1; }
+          if [ "$what" = run ]; then
+            [ "$GITHUB_REF_NAME" = learn ] || { echo "the run is made on the branch learn"; exit 1; }
+            [ ! -e docs/learn_run.json ] || { echo "docs/learn_run.json exists: the run of the 20 has been made, and is made once"; exit 1; }
+            sha=$(sha256sum tools/keyerlearn.py | cut -d' ' -f1)
+            grep -q "$sha" docs/LEARN.md || { echo "the learner's SHA-256 ($sha) is not in docs/LEARN.md: freeze it first"; exit 1; }
+            for i in $(python3 tools/learn_rig.py ids run | tr -d '[],"'); do
+              [ -e "tools/learn_cases/$i.py" ] || { echo "no case file for $i"; exit 1; }
+            done
+          fi
           echo "what=$what" >> "$GITHUB_OUTPUT"
           echo "R=$R" >> "$GITHUB_OUTPUT"
           echo "ids=$(python3 tools/learn_rig.py ids $what)" >> "$GITHUB_OUTPUT"
-          echo "learner sha256: $(sha256sum tools/keyerlearn.py)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -e tools/keyerlearn.py ]; then echo "learner sha256: $(sha256sum tools/keyerlearn.py)" | tee -a "$GITHUB_STEP_SUMMARY"; fi
           python3 tools/learn_rig.py ids $what | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # [learn-accept]: every case file against its judge, here (LEARN.md 6). No
+  # learner, no recording kept.
+  accept:
+    needs: plan
+    if: needs.plan.outputs.what == 'all'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(needs.plan.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install sigrok-cli
+        shell: bash
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y sigrok-cli
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pytest
+      - name: Fetch the pinned sigrok decoders
+        shell: bash
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+      - name: accept
+        shell: bash
+        run: |
+          set -o pipefail
+          KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+            python -u tools/learn_rig.py accept ${{ matrix.id }} | cut -c1-220 | tee accept.txt
+          tail -1 accept.txt | grep -qx accepted
+          echo "${{ matrix.id }}: accepted" >> "$GITHUB_STEP_SUMMARY"
 
   record:
     needs: plan
+    if: needs.plan.outputs.what != 'all'
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     strategy:
@@ -73,7 +119,7 @@ jobs:
           KEYER_LEARN_RUN: '1'
         run: |
           mkdir -p work io
-          python -u tools/learn_rig.py record ${{ matrix.id }} -R "$R" --case $(( ${{ strategy.job-index }} + 1 )) -o work/recordings.json --io io
+          python -u tools/learn_rig.py record ${{ matrix.id }} -R "$R" -o work/recordings.json --io io
           python tools/learn_rig.py shuffle work/recordings.json -o work/recordings_shuffled.json
           cp tools/keyerlearn.py tools/keyerasm.py tools/keyer_isa.py tools/keyersim.py work/
           if grep -il "${{ matrix.id }}" work/recordings.json work/recordings_shuffled.json; then echo "::warning::the recordings file holds the protocol's id as text"; fi
@@ -83,13 +129,15 @@ jobs:
           name: rec-${{ matrix.id }}
           path: work
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: iorec-${{ matrix.id }}
           path: io
+          if-no-files-found: ignore
 
   learn:
     needs: [plan, record]
-    if: always() && needs.plan.result == 'success'
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.what != 'all'
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     strategy:
@@ -98,7 +146,12 @@ jobs:
         id: ${{ fromJSON(needs.plan.outputs.ids) }}
     steps:
       # No checkout: the job's directory holds the artifact's six files and
-      # nothing of the repository.
+      # nothing of the repository. The learner runs with the runner image's
+      # own Python (/usr/bin/python3, 3.12 on ubuntu-24.04), in isolated mode,
+      # with an empty environment, in a new directory that holds only the
+      # learner, the chip's three tools and the recordings file, in a network
+      # namespace with no interface, for at most 3600 s. A learner stopped by
+      # the limit has not learned, whatever it left.
       - uses: actions/download-artifact@v4
         with:
           name: rec-${{ matrix.id }}
@@ -106,28 +159,29 @@ jobs:
       - name: What the learner is given
         shell: bash
         run: |
-          cd w && ls -la && sha256sum *
-          test "$(ls | sort | tr '\n' ' ')" = "keyer_isa.py keyerasm.py keyerlearn.py keyersim.py recordings.json recordings_shuffled.json "
+          cd w && ls -la && sha256sum * && /usr/bin/python3 --version
+          test "$(ls | LC_ALL=C sort | tr '\n' ' ')" = "keyer_isa.py keyerasm.py keyerlearn.py keyersim.py recordings.json recordings_shuffled.json "
           test ! -e "$GITHUB_WORKSPACE/.git" && test ! -e "$GITHUB_WORKSPACE/tools" && test ! -e "$GITHUB_WORKSPACE/fw"
       - name: The learner
         shell: bash
         run: |
-          cd w
-          mkdir run && cp keyerlearn.py keyerasm.py keyer_isa.py keyersim.py recordings.json run/
-          (cd run && timeout 3600 python3 -I keyerlearn.py recordings.json out > log.txt 2>&1) || echo "exit $?"
-          tail -5 run/log.txt || true
-          mkdir -p out && cp -r run/out/. out/ 2>/dev/null || true
-          cp run/log.txt out/log.txt
-          cat out/result.json || true
-      - name: The learner on the shuffled labels (LEARN.md 8)
-        shell: bash
-        run: |
-          cd w
-          mkdir runs && cp keyerlearn.py keyerasm.py keyer_isa.py keyersim.py runs/ && cp recordings_shuffled.json runs/recordings.json
-          (cd runs && timeout 3600 python3 -I keyerlearn.py recordings.json out > log.txt 2>&1) || echo "exit $?"
-          mkdir -p out_shuffled && cp -r runs/out/. out_shuffled/ 2>/dev/null || true
-          cp runs/log.txt out_shuffled/log.txt
-          cat out_shuffled/result.json || true
+          one() {   # one <recordings file> <output directory>
+            d=$(mktemp -d /tmp/keyerlearn.XXXXXX)
+            cp w/keyerlearn.py w/keyerasm.py w/keyer_isa.py w/keyersim.py "$d/" && cp "$1" "$d/recordings.json"
+            chmod -R a+rwX "$d"
+            ( cd "$d" && sudo unshare --net -- sudo -u "$(id -un)" env -i PATH=/usr/bin:/bin HOME="$d" LC_ALL=C.UTF-8 \
+                timeout 3600 /usr/bin/python3 -I keyerlearn.py recordings.json out > log.txt 2>&1; echo "exit $?" >> log.txt )
+            tail -4 "$d/log.txt"
+            mkdir -p "$2" && cp -r "$d/out/." "$2/" 2>/dev/null || true
+            cp "$d/log.txt" "$2/log.txt"
+            cat "$2/result.json" 2>/dev/null || true
+            sudo rm -rf "$d"
+          }
+          # the namespace really has no network (a failure here stops the job before the learner runs)
+          sudo unshare --net -- sudo -u "$(id -un)" /usr/bin/python3 -I -c "import socket; s = socket.socket(); s.settimeout(3); import sys; sys.exit(0 if s.connect_ex(('140.82.112.3', 443)) else 1)"
+          one w/recordings.json w/out
+          echo "--- the shuffled labels (LEARN.md 8)"
+          one w/recordings_shuffled.json w/out_shuffled
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -138,7 +192,7 @@ jobs:
 
   check:
     needs: [plan, learn]
-    if: always() && needs.plan.result == 'success'
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.what != 'all'
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     strategy:
@@ -169,6 +223,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
+          set -o pipefail
           KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
             python -u tools/learn_rig.py accept ${{ matrix.id }} | cut -c1-200 | tee accept.txt
           tail -1 accept.txt | grep -qx accepted
@@ -181,7 +236,7 @@ jobs:
           mkdir -p io
           KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
             python -u tools/learn_rig.py verdict ${{ matrix.id }} -R "$R" --learned learned --recordings rec/recordings.json \
-              --case $(( ${{ strategy.job-index }} + 1 )) --io io -o result-${{ matrix.id }}.json
+              --accept-file accept.txt --learner-file rec/keyerlearn.py --io io -o result-${{ matrix.id }}.json
           touch io/.keep
       - uses: actions/upload-artifact@v4
         with:
@@ -195,7 +250,7 @@ jobs:
 
   rtl:
     needs: [plan, check]
-    if: always() && needs.plan.result == 'success'
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.what != 'all'
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     strategy:
@@ -237,7 +292,7 @@ jobs:
 
   report:
     needs: [plan, check, rtl]
-    if: always() && needs.plan.result == 'success'
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.what != 'all'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -258,7 +313,9 @@ jobs:
       - name: The table of LEARN.md 11
         shell: bash
         run: |
-          python3 tools/learn_rig.py report results/*.json | tee table.md >> "$GITHUB_STEP_SUMMARY"
+          shopt -s nullglob
+          mkdir -p results
+          python3 tools/learn_rig.py report --ids '${{ needs.plan.outputs.ids }}' results/*.json | tee table.md >> "$GITHUB_STEP_SUMMARY"
           cat table.md
       - uses: actions/upload-artifact@v4
         with:
