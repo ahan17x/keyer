@@ -1326,17 +1326,20 @@ def learn_model(case, model, singles, aff, log):
     # from a frame's first change to the next frame's, on the timeline where every length is the short one
     period = None if gap is None else model.events[-1]["t"] - model.events[q]["t"] + gap
     loose, snaps = self_check_tolerance(model)
-    found = None
-    for opts in attempts(snaps):
-        if found is not None and opts.get("share"):
-            break
+    cands = []
+    with_k = const_units(case, model, units, q)
+    for opts in with_variants(attempts(snaps)):
+        if opts.get("consts") and with_k is None:
+            continue
+        m_, units_ = with_k if opts.get("consts") else (model, units)
         try:
             tick()
-            for u in units:
+            renumber(m_, units_)
+            for u in units_:
                 u.started = False
             opts["gap"] = gap
             opts["skew"] = 0
-            init_nodes, frame_nodes = linearise(case, model, units, fields, q, opts)
+            init_nodes, frame_nodes = linearise(case, m_, units_, fields, q, opts)
             init_nodes = compress(init_nodes, snap=opts["snap"])
             frame_nodes = compress(frame_nodes, snap=opts["snap"])
             if opts.get("share"):
@@ -1362,32 +1365,30 @@ def learn_model(case, model, singles, aff, log):
             if len(words) > MAX_WORDS:
                 raise Late("the program has %d words, the tile holds %d" % (len(words), MAX_WORDS))
             tick()
+            cands.append((len(words), len(cands), opts, text, words, notes))
         except Late as e:
             if str(e) not in errors:
                 errors.append(str(e))
             log("attempt %s: %s" % (opts["name"], e))
+        if not opts.get("last", True):
             continue
-        notes["quiet"] = max(1, (gap or 0) - 2 * case.get("wobble", 0))
-        limit = max(max(2, tol, opts.get("skew", 0)) + opts["snap"], loose)
-        ok, worst, why = verify(case, words, notes, limit)
-        log("attempt %s: %d words, %s" % (opts["name"], len(words), "reproduces the recordings (worst %d)" % worst if ok else why))
-        if ok:
-            notes["skew"] = opts.get("skew", 0)
-            notes["limit"] = limit
-            res = dict(model=model, units=units, fields=fields, q=q, gap=gap, guessed_gap=guessed_gap, text=text, words=len(words),
-                       worst=worst, notes=notes, sites=sites, aff=aff, singles=singles, multis=multis)
-            # an arrangement is tried with the means that make a program smaller and then without:
-            # the smaller of the two programs is kept
-            if opts.get("share"):
-                found = res
-                continue
-            if found is None or res["words"] < found["words"]:
-                found = res
-            break
-        if why not in errors:
-            errors.append(why)
-    if found is not None:
-        return found
+        renumber(model, units)
+        # an arrangement is written with the means that make a program smaller and without: the
+        # smallest program that reproduces the recordings is taken
+        cands.sort(key=lambda x: x[:2])
+        for _, _, opts, text, words, notes in cands:
+            notes["quiet"] = max(1, (gap or 0) - 2 * case.get("wobble", 0))
+            limit = max(max(2, tol, opts.get("skew", 0)) + opts["snap"], loose)
+            ok, worst, why = verify(case, words, notes, limit)
+            log("attempt %s: %d words, %s" % (opts["name"], len(words), "reproduces the recordings (worst %d)" % worst if ok else why))
+            if ok:
+                notes["skew"] = opts.get("skew", 0)
+                notes["limit"] = limit
+                return dict(model=model, units=units, fields=fields, q=q, gap=gap, guessed_gap=guessed_gap, text=text, words=len(words),
+                            worst=worst, notes=notes, sites=sites, aff=aff, singles=singles, multis=multis)
+            if why not in errors:
+                errors.append(why)
+        cands = []
     raise Decline("no program reproduced the recordings: " + "; ".join(errors))
 
 
@@ -1596,6 +1597,9 @@ def linearise(case, model, units, fields, q, opts):
             else:
                 ready = kept(byte, u.reg, ready, i, by_byte[byte][-1] is u)
             width = 8
+        elif u.src[0] == "k":
+            ready = chain(("ldi %s, %d" if u.src[1] < 256 else "ldw %s, %d") % (u.reg, u.src[1]), (u.reg,), ready, i)
+            width = u.src[2]
         else:
             fd = u.src[1]
             need = fd.get("needs") or [0]
@@ -2319,8 +2323,20 @@ def attempts(snaps=(0, 2)):
                         ", check fields byte by byte" if alt else "",
                         ", repeats up to %d cycles off their period folded" % snap if snap else ""),
                         pool=pool, depth=depth, reserve=reserve, alt=alt, snap=snap, pack=pack))
-    # every arrangement first with the means that make a program smaller, then as it was
-    return [o for x in out for o in (dict(x, name=x["name"] + ", repeated stretches written once", share=True, late=True), x)]
+    return out
+
+
+def with_variants(arrangements):
+    """Every arrangement first with the means that make a program smaller,
+    then as it is. `last` marks the last of an arrangement's variants."""
+    out = []
+    for x in arrangements:
+        out.append(dict(x, name=x["name"] + ", work placed late, repeated stretches written once, fixed bytes sent as data bytes are",
+                        share=True, late=True, consts=True, last=False))
+        out.append(dict(x, name=x["name"] + ", work placed late, repeated stretches written once", share=True, late=True, last=False))
+        out.append(dict(x, name=x["name"] + ", work placed late", late=True, last=False))
+        out.append(dict(x, last=True))
+    return out
 
 
 def verify(case, words, notes, limit=2):
@@ -2665,7 +2681,10 @@ def emit_fixing(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes=No
     loop's first or last round written out straight."""
     for _ in range(80 + count_calls(frame_nodes)):
         try:
-            return emit_program(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes)
+            got = emit_program(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes)
+            if tidy_subs(frame_nodes):
+                continue
+            return got
         except Late as e:
             done = False
             u = getattr(e, "unroll", None)
@@ -2689,6 +2708,274 @@ def emit_fixing(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes=No
             if not done:
                 raise
     raise Late("no arrangement of the loops fits")
+
+# ---------------------------------------------------------------- code: fixed bytes sent the way data bytes are
+
+def renumber(model, units):
+    """Sites and units know their events by index: set them for this model."""
+    for i, e in enumerate(model.events):
+        for s in [e["dsite"]] + [x for x, _ in e.get("more", ())] + [e.get("csite"), e["site"]]:
+            if s is not None:
+                s.ev = i
+    for u in units:
+        _number(u)
+
+
+def const_units(case, model, units, q):
+    """Where the wave between two fixed changes looks as it does around a
+    data byte (the same changes of the other pins at the same times, and
+    the data pin changing only where a data bit would be written), the
+    fixed levels are taken as the bits of a fixed byte: the program loads
+    it and sends it with the operations of a data byte, also where the
+    level stays (a write of the level a pin has changes nothing). The
+    stretch is then the same as a data byte's and one loop, or one shared
+    stretch, serves both. Returns (model, units) with those units added,
+    or None when there is none. The model given is not changed."""
+    ev = model.events
+    n = len(ev)
+    owner = {}
+    for u in units:
+        for g in u.groups:
+            for s in g:
+                owner[s.ev] = u
+
+    def plain(e):
+        return e["w"] == "c" and e["dsite"] is None and not e.get("more") and e.get("csite") is None
+
+    templates = []
+    for u in units:
+        if any(len(g) != 1 or g[0].role != "L" for g in u.groups) or len(u.groups) < 2:
+            continue
+        a = u.first - 1
+        if a < 0 or not plain(ev[a]) or a in owner:
+            continue
+        A = ev[a]
+        ch = ev[u.first]["ch"]
+        ents = []
+        for i in range(a + 1, u.lastev + 1):
+            e = ev[i]
+            if plain(e) and e["ch"] != ch:
+                ents.append((e["t"] - A["t"], e["ch"], e["v"]))
+            elif e["w"] == "L" and owner.get(i) is u and e["ch"] == ch and e["dsite"] is None:
+                ents.append((e["t"] - A["t"], ch, None))
+            else:
+                ents = None
+                break
+        if not ents:
+            continue
+        tail = None
+        if u.lastev + 1 < n:
+            e = ev[u.lastev + 1]
+            if plain(e) and e["ch"] == ch:
+                tail = (e["t"] - A["t"], e["v"])
+        T = (A["ch"], A["v"], ch, tuple(ents), tail)
+        if T not in templates:
+            templates.append(T)
+    templates.sort(key=lambda T: -sum(1 for x in T[3] if x[2] is None))
+    # the level of every channel before each event, where it is fixed
+    before = []
+    lv = list(model.init)
+    for e in ev:
+        before.append(list(lv))
+        lv[e["ch"]] = e["v"] if plain(e) else None
+    before.append(list(lv))
+    repl, extra, found_units = {}, [], []
+    busy = [(ev[u.first]["t"], ev[u.lastev]["t"]) for u in units]
+    i = max(q, 0)
+    while i < n:
+        hit = None
+        A = ev[i]
+        if plain(A) and i not in owner:
+            for ach, av, ch, ents, tail in templates:
+                if (A["ch"], A["v"]) != (ach, av):
+                    continue
+                want = dict(((dt, c), v) for dt, c, v in ents)
+                tend = A["t"] + ents[-1][0]
+                seen = {}
+                j = i + 1
+                while j < n and ev[j]["t"] <= tend:
+                    e = ev[j]
+                    key = (e["t"] - A["t"], e["ch"])
+                    if j in owner or not plain(e) or key not in want or want[key] not in (None, e["v"]):
+                        seen = None
+                        break
+                    seen[key] = j
+                    j += 1
+                if seen is None or any(v is not None and (dt, c) not in seen for dt, c, v in ents):
+                    continue
+                level = before[i + 1][ch]
+                bits = []
+                for dt, c, v in ents:
+                    if v is None:
+                        k = seen.get((dt, c))
+                        if k is not None:
+                            level = ev[k]["v"]
+                        bits.append(level)
+                if None in bits or not any(v is None and (dt, c) in seen for dt, c, v in ents):
+                    continue
+                hit = (ch, ents, tail, seen, bits, j)
+                break
+        if hit is None:
+            i += 1
+            continue
+        ch, ents, tail, seen, bits, j = hit
+        u = Unit()
+        u.src = ("k", sum(b << k for k, b in enumerate(bits)), len(bits))
+        u.bits = list(range(len(bits)))
+        for dt, c, v in ents:
+            if v is not None:
+                continue
+            s = Site("L", None, 0)
+            u.groups.append([s])
+            e = dict(t=A["t"] + dt, ch=ch, w="L", v=None, site=s, dsite=None, extra=0)
+            if (dt, c) in seen:
+                repl[seen[(dt, c)]] = e
+            else:
+                extra.append(e)
+        if tail is not None and bits[-1] == tail[1]:
+            # the fixed change that follows a data byte, written here too although the level stays
+            k = j
+            while k < n and ev[k]["t"] < A["t"] + tail[0] and ev[k]["ch"] != ch:
+                k += 1
+            if k == n or (ev[k]["ch"] != ch and ev[k]["t"] >= A["t"] + tail[0]) or (k < n and ev[k]["t"] > A["t"] + tail[0]):
+                if not (k < n and ev[k]["ch"] == ch and ev[k]["t"] <= A["t"] + tail[0]):
+                    extra.append(dict(t=A["t"] + tail[0], ch=ch, w="c", v=tail[1], site=None, dsite=None, extra=0))
+        found_units.append(u)
+        busy.append((A["t"] + ents[0][0], A["t"] + ents[-1][0]))
+        i = j
+    const_chains(ev, units, owner, plain, before, q, repl, extra, found_units, busy)
+    if not found_units:
+        return None
+    extra.sort(key=lambda e: (e["t"], e["ch"]))
+    events = []
+    p = 0
+    for i, e in enumerate(ev):
+        while p < len(extra) and (extra[p]["t"], extra[p]["ch"]) < (e["t"], e["ch"]):
+            events.append(extra[p])
+            p += 1
+        events.append(repl.get(i, e))
+    events += extra[p:]
+    m2 = Model()
+    m2.__dict__.update(model.__dict__)
+    m2.events = events
+    return m2, list(units) + found_units
+
+
+def const_chains(ev, units, owner, plain, before, q, repl, extra, found_units, busy):
+    """const_units' second pass, for fixed bits that are no whole byte: the
+    step from one data bit to the next (its length and what the other pins
+    do in it) is taken from the data bytes; a run of such steps in which
+    the data pin has fixed levels becomes a unit of fixed bits."""
+    n = len(ev)
+    count = {}
+    for u in units:
+        if any(len(g) != 1 or g[0].role != "L" for g in u.groups):
+            continue
+        for g1, g2 in zip(u.groups, u.groups[1:]):
+            a, b = g1[0].ev, g2[0].ev
+            ch = ev[a]["ch"]
+            if ev[b]["ch"] != ch or ev[b]["t"] <= ev[a]["t"]:
+                continue
+            mid = ev[a + 1:b]
+            if any(not plain(e) or e["ch"] == ch for e in mid):
+                continue
+            key = (ch, ev[b]["t"] - ev[a]["t"], tuple((e["t"] - ev[a]["t"], e["ch"], e["v"]) for e in mid))
+            count[key] = count.get(key, 0) + 1
+    if not count:
+        return
+    (ch, P, others), k = max(count.items(), key=lambda x: x[1])
+    if k < 2:
+        return
+    others = set(others)
+    times = [e["t"] for e in ev]
+    tq = ev[q]["t"] if q < n else 0
+
+    def index_at(t):
+        lo, hi = 0, n
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if times[mid] <= t:
+                lo = mid + 1
+            else:
+                hi = mid
+        return lo               # the first event after t
+
+    def free(j):
+        return plain(ev[j]) and j not in owner and j not in repl
+
+    def cell_ok(c):
+        """Is (c, c + P] one step: the other pins do what they do in a data bit's, the data pin nothing before its end?"""
+        if any(a < c + P and c <= b for a, b in busy) or c < tq:
+            return False
+        got = 0
+        for j in range(index_at(c), index_at(c + P)):
+            e = ev[j]
+            if not free(j):
+                return False
+            if e["ch"] == ch:
+                if e["t"] != c + P:
+                    return False
+            elif (e["t"] - c, e["ch"], e["v"]) in others:
+                got += 1
+            else:
+                return False
+        return got == len(others)
+
+    def real(c):
+        for j in range(index_at(c - 1), index_at(c)):
+            if ev[j]["ch"] == ch and free(j):
+                return j
+        return None
+
+    i = q
+    while i < n:
+        e = ev[i]
+        if e["ch"] != ch or not free(i) or any(a <= e["t"] <= b for a, b in busy):
+            i += 1
+            continue
+        cells = [e["t"]]
+        while cell_ok(cells[-1]) and len(cells) < 4096:
+            cells.append(cells[-1] + P)
+            # steps that nothing shows (no other pin moves in them) count only up to a change of the data pin
+            if not others and real(cells[-1]) is None and not any(real(cells[-1] + k * P) is not None for k in range(1, 17)):
+                break
+        while len(cells) > 1 and real(cells[-1]) is None and (not others or not cell_ok(cells[-1])):
+            cells.pop()
+        nreal = sum(1 for c in cells if real(c) is not None)
+        level = before[i][ch]
+        while others and level is not None and cell_ok(cells[0] - P) and real(cells[0] - P) is None and not any(
+                ev[j]["ch"] == ch for j in range(index_at(cells[0] - P), i)):
+            cells.insert(0, cells[0] - P)
+        if nreal < (2 if others else 3) or len(cells) < 4:
+            i += 1
+            continue
+        bits = []
+        for c in cells:
+            j = real(c)
+            if j is not None:
+                level = ev[j]["v"]
+            bits.append(level)
+        if None in bits:
+            i += 1
+            continue
+        for a in range(0, len(cells), 16):
+            u = Unit()
+            part = bits[a:a + 16]
+            u.src = ("k", sum(b << k for k, b in enumerate(part)), len(part))
+            u.bits = list(range(len(part)))
+            for c in cells[a:a + 16]:
+                s = Site("L", None, 0)
+                u.groups.append([s])
+                x = dict(t=c, ch=ch, w="L", v=None, site=s, dsite=None, extra=0)
+                j = real(c)
+                if j is not None:
+                    repl[j] = x
+                else:
+                    extra.append(x)
+            found_units.append(u)
+        busy.append((cells[0], cells[-1]))
+        i += 1
+
 
 # ---------------------------------------------------------------- code: a stretch that comes more than once is written once
 
@@ -2718,6 +3005,67 @@ def first_call(nodes):
         if nd["k"] == "w":
             break
     return []
+
+
+def tidy_subs(nodes):
+    """A shared stretch that is called from too few places to pay for its
+    call and return words (the others were written out in place) is written
+    out everywhere. True if one was found."""
+    live = {}
+
+    def walk(lst):
+        for nd in lst:
+            if nd["k"] == "loop":
+                walk(nd["body"])
+            elif nd["k"] == "call":
+                x = live.setdefault(nd["sub"]["name"], [nd["sub"], 0])
+                if not call_inline(nd):
+                    x[1] += 1
+                if "seen" not in nd["sub"] or nd["sub"]["seen"] is not live:
+                    nd["sub"]["seen"] = live
+                    walk(nd["sub"]["body"])
+
+    walk(nodes)
+    for sub, k in live.values():
+        if not sub.get("inline") and (k - 1) * (sum(est_words(x) for x in sub["body"]) - 1) - k - 1 - 2 * sub["outer"] <= 0:
+            sub["inline"] = True
+            return True
+    return False
+
+
+def slack_for_call(lst, a, w, need):
+    """Is there room for a call before nodes a..a+w-1 of a list and for the
+    return after them? Judged from the times of the pin writes around;
+    where a loop is the neighbour it is taken to be so."""
+    seg = lst[a:a + w]
+    tw = [j for j in range(a, a + w) if lst[j].get("t") is not None]
+
+    def free(i, j, lead):
+        # slots free between the writes of nodes i and j (both timed "w" nodes)
+        x, y = lst[i], lst[j]
+        return ((y["t"] - x["t"]) // 2 - (x.get("slots", 1) - x.get("lead", 0)) - y.get("lead", 0) - lead
+                - sum(nd["slots"] for nd in lst[i + 1:j] if nd["k"] == "f"))
+
+    def before(j):
+        return next((i for i in range(j - 1, -1, -1) if lst[i]["k"] != "f"), None)
+
+    def after(j):
+        return next((i for i in range(j + 1, len(lst)) if lst[i]["k"] != "f"), None)
+
+    if not tw:
+        i, j = before(a), after(a + w - 1)
+        if i is None or j is None or lst[i]["k"] != "w" or lst[j]["k"] != "w":
+            return True
+        return free(i, j, 0) >= need + 1
+    if any(nd["k"] != "f" and nd.get("t") is None for nd in seg):
+        return True
+    i = before(tw[0])
+    if i is not None and lst[i]["k"] == "w" and lst[tw[0]]["k"] == "w" and free(i, tw[0], 0) < need:
+        return False
+    j = after(tw[-1])
+    if j is not None and lst[j]["k"] == "w" and lst[tw[-1]]["k"] == "w" and free(tw[-1], j, 0) < 1:
+        return False
+    return True
 
 
 def node_shape(nd, t0):
@@ -2816,7 +3164,7 @@ def share(lists, snap=0, maxw=48):
                     taken = []
                     for o in cls:
                         li, a = occ[o]
-                        clash = False
+                        clash = not slack_for_call(L[li][0], a, w, 1 + outer)
                         for lj, b in taken:
                             if li == lj and abs(a - b) < w:
                                 clash = True
@@ -3303,7 +3651,7 @@ def learn_continuous(case, model, singles, aff, log, P):
                 t = inodes[-1]["t"] + 2
             inodes.append(dict(k="w", t=t, text=("set %d" if e["v"] else "clr %d") % case["pads"][e["ch"]], words=1))
         log("the device never stops: one period is %d cycles; a message starts at change %d" % (P, q))
-        for opts in attempts():
+        for opts in with_variants(attempts()):
             try:
                 tick()
                 for u in units:
