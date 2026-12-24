@@ -10,13 +10,13 @@ Branch `learn`, cut from master e1bffc6 on 2026-12-24. Nothing under
 |---|---|
 | 1. Pre-registration: pool, round, pass rule, prediction (sections 1 to 9) | **done**, pushed before the round |
 | 2. The draw (section 10) | **done**: round 35095612 fetched 05:30:25 UTC, the 20 are in section 10 |
-| 3. Rig: speaker on tile 1, tile 0's capture engine as listener, the check on tile 2 (`tools/learn_rig.py`) | **done** on the golden model (`python3 -m pytest tools/test_learn_rig.py`, 11 passed); the RTL replay is step 8 |
+| 3. Rig: speaker on tile 1, tile 0's capture engine as listener, the check on tile 2 (`tools/learn_rig.py`) | **done** on the golden model (`python3 -m pytest tools/test_learn_rig.py`, 16 tests); a fast single-tile check for development only (`check --quick`, `tools/learn_regress.py`), refused in the run |
 | 4. Case files for the drawn and the development protocols (`tools/learn_cases/`) | **done**: all 58 protocols of the pool have an accepted case file (on this Mac). The 20 drawn ones, 12 held-out and 11 kept-back development ones are on branch `learn-cases` until the learner is frozen; they are accepted again on GitHub before the run (`[learn-accept]`) |
-| 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | two designs were written blind to each other and scored on 12 held-out development protocols: 5 of 12 and 3 of 12, the second's three among the first's five; the first is carried forward (log, 07:20). Now: six subagents extend it in parallel, one per family of wire format and one on program size (default 22), on 27 development protocols; then merge, a last check on the 11 kept-back protocols, a development run on GitHub, freeze. The file on this branch is a development state, not the frozen learner |
-| 6. The 20, run once; results in section 11 | not started |
-| 7. Controls: shuffled labels, wrong program | not started |
-| 8. The same runs replayed into the RTL on GitHub | harness **done** and run once on GitHub on seven development protocols (record, learn with no checkout, check, RTL replay); an independent review of the harness found 17 points, fixed in 84f40c1 (section 10a); a second development run is checking the fixes |
-| 9. Bench version | written and rehearsed on the model, on branch `learn-bench` (`tools/bench_learn.py`, `docs/LEARN_BENCH.md`); the learner cannot yet take the bench's recordings at the bench's rate (a source with its own clock), which the learner's writers now have as a requirement |
+| 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | two blind designs scored on 12 held-out development protocols (5 and 3 of 12); the first carried forward, then extended by six family subagents (branches `learn-f1` to `learn-f6`). Five families merged on `learn-int` (pushed): 197 learner tests pass, regression 110 of 118 on development material. The program-size branch's merge (`learn-m`) was left unfinished by its writer at a usage limit and is being completed now. Then: last check on the 11 kept-back protocols, freeze |
+| 6. The 20, run once; results in section 11 | not started; the learner is not frozen yet |
+| 7. Controls: shuffled labels, wrong program | built and run on development protocols: shuffled labels declined on all; wrong program not testable where a program has no literal POP, so the changed-message control was added (10a) |
+| 8. The same runs replayed into the RTL on GitHub | **done** and run on GitHub on all 27 development protocols (51571695668): record, learn with no checkout, no network and an empty environment, check, RTL replay. One replay differed on MISO in four cycles no host samples: a fault of the replay test (default 25), fixed in dbdb70b |
+| 9. Bench version | written and rehearsed on the model, branch `learn-bench`; with the serial family's learner (merged on `learn-int`) the rehearsal passes at the bench's own rate with 2 cycles of jitter, sigrok reading every fresh message. Joins this branch with the frozen learner |
 | 10. Playground box | written, on branch `learn-play` (`tools/playground_learn.py`; opened in a browser by its writer); joins this branch with the final learner |
 
 To resume after a stop: read this table, then the last entry of section
@@ -492,6 +492,18 @@ is listed here.
       `replay` now zeroes every tile's memory before each run
       (checked: the two files that reproduced it now replay equal, no
       cycle with MISO undefined).
+26. The model. Until 13:30 UTC on 24 December this session and every
+    subagent of it ran on Claude Fable 5.2. Its usage limit for that
+    model was then reached (it resets on 27 December), and Ahan switched
+    the session to Claude Opus 5.5; from then on this session and its
+    subagents run on Opus 5.5, at most two subagents at a time. What
+    each model did: the pre-registration, the draw, the rig, both
+    learner designs, the case files, the six families of the learner,
+    the bench and the playground box and five of the six merges were
+    written on Fable; the completion of the program-size merge, the
+    last check, the freeze, the run of the 20 and the results onward
+    are done on Opus. The learner's design does not depend on the
+    model; the experiment's blindness rules apply unchanged.
 
 Log:
 
@@ -624,3 +636,14 @@ Log:
   fault of the replay test, not of the chip or the model (default 25,
   second row). `test/test_learn.py` now zeroes every tile's memory
   before each run.
+- 13:30 UTC: the program-size subagent stopped at the session's usage
+  limit for Claude Fable 5.2 in the middle of its merge; the session
+  continues on Claude Opus 5.5 (default 26).
+- 13:56 UTC: all unpushed work pushed: branches `learn-int` (the
+  five-family merge), `learn-m` (the unfinished program-size merge,
+  committed as left and marked unverified), `learn-f1` to `learn-f6`,
+  and the leftover files of the worktrees of `learn-b`, `learn-bench`
+  and `learn-play` (copies of committed files and a snapshot of the
+  first design). Every head carries `[skip ci]`; no workflow started.
+- 13:55 UTC: regression of the five-family merge with fresh
+  recordings: 110 of 118, nothing worse than the four-family merge.
