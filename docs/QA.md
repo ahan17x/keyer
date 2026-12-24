@@ -10,7 +10,7 @@ worklog are in `docs/QA_LOG.md`. Nothing here edits `src/` or `fw/`.
 ```
 Now:       Q-009 (Ahan 12-23, QA_LOG): 1 sigrok drafts against upstream (VERIFIED.md), 2 nandland
            SPI_Slave claim, 3 clean-machine CI + three readers, 4 red team (timing proofs, LEC,
-           gate-level/SDF controls, LATENCY numbers, playground), 5 NUMBERS. Progress: started
+           gate-level/SDF controls, LATENCY numbers, playground), 5 NUMBERS. Progress: item 2 done (claim's symptom holds; its cause is half right: F1)
 Candidate: FROZEN: rtl-freeze = keyer-s5 = ff7279b (D-101 3), src 11695fed (the H3 fix), SEMANTICS
            0.14.1, evidence gds 51012864700; master merged into qa 2026-12-23 (cb89617)
 Freeze:    2026-12-23 (D-101 3: early, on H3); QA's gate on the frozen tree is one of its conditions
@@ -42,7 +42,7 @@ Gate:      PASS on the frozen tree: test/qa/run_all.sh --full on qa b09b924 (= r
            200 runs, 25.0 M cycles, 0 div; race sweep 3,640 runs, 28.9 M cycles, 0 div.
            (First run 2026-12-22 on qa 780f1bb, h3's RTL: PASS.) It runs again in the new repo
 Open bugs: none. Fixed at the freeze: H3 (RTL), T1, T2 (keytiming), S10 (spec 0.14.1);
-           12 settled in the spec (H2a and S9 in 0.12.4, D-100); firmware 0
+           12 settled in the spec (H2a and S9 in 0.12.4, D-100); firmware 1 (F1 low: outside_cores.md names the wrong cause for nandland SPI_Slave)
 ```
 
 ## Fuzz farm: running total
@@ -249,6 +249,61 @@ reported.
 
 | # | Found | What | Failing test | Severity | Smallest fix |
 |---|---|---|---|---|---|
+| F1 | 2026-12-24, Q-009 item 2 | `docs/outside_cores.md` (pair 6) gives the wrong cause for nandland `SPI_Slave`'s mode-0 miss. The symptom is exactly as written (E4h read as F2h; checked independently on the core's current master, e12af34). But in simulation the one-bit-late read comes from the TX bit counter restarting at 7 (`SPI_Slave.v:158`) while the preload already drives bit 7, not from the rising edge (`:154`): the block on negedge still reads F2h, and a restart at 6 alone reads right. The rising edge is a separate hold-time hazard in hardware. Modes 1 and 2 fail the same way; mode 3 reads right; `w_CPOL` is unused. See "Outside core: nandland's SPI_Slave" | `test/qa/outside/nandland_spi_slave/run.sh` | low (a doc's explanation of an outside core; no Keyer change) | name the counter as the cause seen in simulation and the edge as a hardware hazard; say modes 1 and 2 fail too; the same in `docs/FACTORY_LOG.md`'s line for this core, and in any upstream report |
+
+## Outside core: nandland's SPI_Slave (Q-009 item 2)
+
+The claim (`docs/outside_cores.md`, pair 6, under "Against the prediction"):
+the core's MISO is wrong in mode 0 because it "updates its MISO bit on the
+rising edge", so a rising-edge master "reads each bit one bit late", with
+the first bit twice (0xE4 read as 0xF2), the whole bit stream shifting across a
+multi-byte frame, and a master that samples just before the falling edge
+(`fw/spi_ser_master.s`) reading correctly.
+
+QA's check: `test/qa/outside/nandland_spi_slave/run.sh` (QA's own Icarus
+tests, not the firmware session's harness; about 5 s). It fetches the
+project's current master, which on 2026-12-24 is e12af34, the commit the
+claim pinned (no change since 2022-01-31).
+
+**The symptom holds exactly as written.**
+- In mode 0, a master that samples MISO just before each rising edge reads
+  0xE4 as **0xF2**.
+- Over a two-byte frame of A5h A5h it reads **D2h D2h**: bit 7 is sent
+  twice, and the first byte's bit 0 becomes the second byte's bit 7.
+- A master that samples just before each falling edge reads E4h and A5h
+  A5h correctly.
+- Every MISO change inside a frame is at a rising SCK edge (15 of 15).
+- The block's closing comment says negedge (`SPI_Slave.v:170`), and the
+  core's own header says that with CPHA = 0 the "out" side changes on the
+  trailing edge (`:63`).
+
+**The cause, as written, is half right.** In a zero-delay simulation the
+one-bit-late read does not come from the edge. It comes from the TX bit
+counter:
+- On CS_n high the counter restarts at 7 (`:158`), while the preload
+  (`:192`) already drives bit 7 until the first edge. That first edge then
+  loads bit 7 again.
+- Moving the MISO block to negedge, as the comment says (`:154`), still
+  reads F2h in mode 0.
+- Restarting the counter at 6 alone gives the right byte in modes 0, 1 and
+  2.
+
+The rising edge is a second, separate defect, which only matters in
+hardware. The core changes MISO at the edge the master samples on, so
+whether the master sees the old or the new bit depends on hold time. No
+zero-delay simulation shows that.
+
+**The defect is also wider than written.**
+- Modes 1 and 2 read F2h 72h as well.
+- Mode 3 reads correctly.
+- `w_CPOL` is computed (`:60`) and never used; the clock is chosen from
+  CPHA alone (`:69`).
+- The project's own testbench (`Verilog/sim/SPI_Slave_TB.sv`) runs mode 1
+  only, in loopback through nandland's separate SPI_Master, and checks
+  nothing.
+
+For the firmware session (the owner of `docs/outside_cores.md`): finding
+F1 below. Nothing was posted.
 
 ## Questions for Ahan
 

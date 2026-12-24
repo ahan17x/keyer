@@ -454,3 +454,12 @@ How QA applies them (defaults taken, no questions):
   alongside a strobe that sets them. Written up for the hardware session's review (QA.md, Farm
   sensitivity). Campaign: ser+pins 51237686716 was cancelled at 11:42 UTC, so V23 still waits.
   Farm on the frozen src: 9.17e9 compared cycles, 0 divergences. Farm restarts on rtl-freeze.
+- 2026-12-24: Q-009 item 2, nandland SPI_Slave. The project's current master is e12af34, the
+  pinned commit. QA's own Icarus tests (test/qa/outside/nandland_spi_slave/run.sh): the
+  claim's symptom holds exactly (E4h read as F2h at rising edges; A5h A5h as D2h D2h; correct
+  before falling edges; 15 of 15 MISO changes at rising edges). Its cause is half right: in
+  simulation the TX bit counter's restart at 7, with bit 7 preloaded, makes the read late;
+  the negedge variant still fails and a restart at 6 alone passes in modes 0 to 2. Modes 1
+  and 2 fail too, mode 3 passes, w_CPOL is unused. Finding F1 for the firmware session.
+- 2026-12-24: two subagents started: sigrok drafts (the six ranked first) against current
+  upstream, and red team 13 (formal/timing, plant bugs of its own).
