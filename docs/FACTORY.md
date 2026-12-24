@@ -37,7 +37,7 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-24 (01:20 UTC)
+Updated:  2026-12-24 (02:10 UTC)
           (F-012 of 12-20, F-013 of 12-21, F-014 to F-018 of 12-22, F-019 and F-020 of 12-23 in FACTORY_LOG: two agents at a
           time; tier 3 dropped; batched pushes, [skip ci] between; no new protocols; published pages
           describe Keyer on its own terms, with no comparison to other entries, F-017)
@@ -58,10 +58,16 @@ Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/
           cloud, sharded; after the repo move: the public round (docs/PUBLIC_ROUND.md).
           Serializer mode 3 rewrites (F-013 4) done, all pass on hand-in 1, RTL too: spiflash_m3
           15 MHz (bit-banged 1 MHz), sdcard_spi_m3 15 MHz data (250 kHz), nrf24l01_m3 7.5 MHz (250 kHz).
-Running:  check on the push after 6d7dedb (FB-038); concurrency nightly RTL,
-          cron 06:17 UTC. No agents.
+Running:  check on 3b6c795 (FB-038). Agents (F-021, up to four): Ethernet outside judge
+          (peers/eth), USB outside host model (peers/usb), responder task sheet (peers/net).
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
-Now:      F-019 (Ahan 12-23), in order: 1. the gate-level catalogue on the frozen netlist
+Now:      F-021 (Ahan 12-24): USB and Ethernet judged by outside software on the frozen
+          chip: 1. 10BASE-T transmit, own decoder, pcap, tshark (FCS good, 64 to 1474 bytes);
+          2. receive, scapy frames, own encoder, ppm and jitter, bad FCS reported; 3. if 1 and 2
+          pass, an ARP and ping responder judged by scapy and Linux (TAP); 4. an outside
+          low-speed USB host model, enumeration step by step; 5. docs/PEERS.md with planted
+          faults. Bench 12-25/26 comes first if anything conflicts.
+          Now:      F-019 (Ahan 12-23), in order: 1. the gate-level catalogue on the frozen netlist
           done: 109 of 109 (docs/GATELEVEL.md; the RTL catalogue on the frozen tree 109 of
           109); the SDF subset (docs/GL_SDF.md: drawn from round 35071012, 12 judges x 3
           corners): 36 of 36 passed (gl_sdf 51424814245, GL_SDF.md 8); the registered
@@ -104,7 +110,7 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   branch `fw`. Another session owns the hardware: never touch `src/`,
   `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
   read other entrants' code.
-- **Your files.** Decisions `F-NNN` (next F-021), bugs `FB-NNN` (next
+- **Your files.** Decisions `F-NNN` (next F-022), bugs `FB-NNN` (next
   FB-039) and the dated worklog go in `docs/FACTORY_LOG.md`. External
   facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
   CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,

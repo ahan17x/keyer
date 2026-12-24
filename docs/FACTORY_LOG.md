@@ -520,6 +520,39 @@ each corner and rerun the 10 ns control. Rejected: running the 36 cases
 with no control. The record goes in docs/GL_SDF.md section 8; sections 1
 to 7 stay as pushed.
 
+### F-021 2026-12-24 Ahan: USB and Ethernet judged by outside software
+
+From Ahan's message of 2026-12-24. Run hands-off, with up to four agents
+at a time (this replaces the two-agent pace for this work); heavy runs on
+GitHub, not the Mac. Goal: USB and Ethernet judged by software this
+project did not write, on the frozen chip in simulation.
+
+1. Ethernet transmit: a Manchester decoder written apart from the
+   firmware decodes Keyer's 10BASE-T output into a pcap file; tshark
+   dissects it, and every frame must parse with a correct FCS, at frame
+   sizes from the minimum to the maximum.
+2. Ethernet receive: frames built with scapy, encoded by an encoder
+   written apart from the firmware, fed to Keyer's receive pin with a
+   clock offset and jitter inside the standard's limits; the bytes Keyer
+   hands the host are compared. Frames with a bad FCS must be reported
+   as bad.
+3. If 1 and 2 pass: a small responder, so that an outside network stack
+   talks to Keyer over the simulated wire: an ARP request answered and a
+   ping echoed, judged by the outside stack's own tools. Said plainly to
+   be simulation, not a real cable.
+4. USB: an open-source low-speed USB host model this project did not
+   write, connected to Keyer's USB device firmware in simulation; how far
+   enumeration gets, step by step, with the model's name and version.
+5. docs/PEERS.md: what was judged by what, the commands, the results and
+   the limits, with planted faults to show each outside judge can fail.
+
+No comparisons with other entries. [skip ci] between pushes, status block
+current. The bench on 25 or 26 December comes first if anything
+conflicts. Item 3 is new firmware that Ahan asked for here; F-016's and
+F-019's "no new protocols" stands for everything else. Rejected: judging
+with this project's own models (tools/protomodels_eth_10bt.py,
+tools/protomodels_usb_host.py), which is what this replaces.
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
