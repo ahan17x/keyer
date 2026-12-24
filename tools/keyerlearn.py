@@ -2231,6 +2231,9 @@ def learn(case, log):
                     errors.append((far, why))
                 if time.time() - _T0[0] > BUDGET:
                     break
+    why = stuffing_seen(case, singles, aff)
+    if why:
+        raise Decline(why)
     # the reading that got furthest first
     errors.sort(key=lambda x: -x[0])
     raise Decline("; or, read another way: ".join(x for _, x in errors[:3]))
@@ -3748,6 +3751,125 @@ def fit_blocks(model, R, aff):
         new.append(dict(t=f["t"], ch=f["ch"], w="S", v=None, site=sites[0], rsites=sites[1:], dsite=None, extra=0, var=var))
     new.sort(key=lambda e: (e["t"], e["ch"]))
     ev[:] = new
+
+
+# ---------------------------------------------------------------- bit stuffing: seen and named, not sent
+
+STUFF_RUNS = (3, 4, 5, 6, 7, 8)
+STUFF_TAIL = 12          # at most this many bit times at the end of a message are a mark that may break the rule
+
+
+def _destuff(sym, n, which, carry):
+    """sym without the symbol that follows every run of n equal symbols
+    (which: only runs of that symbol; None: of either, and carry says
+    whether the symbol taken out starts the next run). (the rest, how
+    many were taken out); None when a run is followed by the same symbol
+    again, which the rule forbids."""
+    out, run, prev, took, i = [], 0, None, 0, 0
+    while i < len(sym):
+        x = sym[i]
+        i += 1
+        out.append(x)
+        if which is None:
+            run = run + 1 if x == prev else 1
+            prev = x
+        else:
+            run = run + 1 if x == which else 0
+        if run == n and i < len(sym):
+            if sym[i] == x:
+                return None
+            took += 1
+            if which is None and carry:
+                run, prev = 1, sym[i]
+            else:
+                run, prev = 0, None
+            i += 1
+    return out, took
+
+
+def stuffing_seen(case, singles, aff):
+    """Called when no reading holds. Looks for bit stuffing: a pin whose
+    changes are whole bit times apart, where after every run of N equal
+    bits (levels, or changes and rests) the next bit is always the other
+    one, and where the bits follow the message once those are taken out
+    although they do not as recorded. Returns the reason to decline with,
+    or None. Nothing is sent: the program would have to count equal bits
+    while it sends and make the message longer by what it puts in."""
+    R = len(singles)
+    full = (1 << R) - 1
+    best = None
+    for ch in range(len(case["pads"])):
+        gaps = [b[0] - a[0] for r in singles for a, b in zip(r.edges[ch], r.edges[ch][1:])]
+        if len(gaps) < 4 * R:
+            continue
+        # the bit time: the shortest distance between changes that is common (a tenth of all), all
+        # but a few distances (a pin set up before the first message) being whole multiples of it
+        per = None
+        for m in sorted(set(gaps)):
+            if m >= 8 and 10 * sum(1 for d in gaps if 10 * abs(d - m) <= m) >= len(gaps):
+                per = sorted(float(d) / max(1, int(round(float(d) / m))) for d in gaps)[len(gaps) // 2]
+                break
+        if per is None or 10 * sum(1 for d in gaps if abs(d - round(d / per) * per) > per / 4) > len(gaps):
+            continue
+        lev, tog = [], []
+        for r in singles:
+            e = r.edges[ch]
+            a, b = [], []
+            for k, (t, v) in enumerate(e):
+                n = int(round((e[k + 1][0] - t) / per)) if k + 1 < len(e) else 1
+                a += [v] * n
+                b += [1] + [0] * (n - 1)
+            lev.append(a)
+            tog.append(b)
+
+        def score(seqs, fill):
+            L = max(len(x) for x in seqs)
+            var = fit = 0
+            for j in range(L):
+                vec = 0
+                for r, x in enumerate(seqs):
+                    vec |= (x[j] if j < len(x) else (x[-1] if fill is None else fill)) << r
+                if vec not in (0, full):
+                    var += 1
+                    fit += aff.solve(vec) is not None
+            return var, fit
+
+        for dom, seqs, fill in (("L", lev, None), ("T", tog, 0)):
+            raw = score(seqs, fill)
+            for n in STUFF_RUNS:
+                for which, carry in ((1, 0), (0, 0), (None, 1), (None, 0)):
+                    for tail in range(STUFF_TAIL + 1):
+                        got = [_destuff(x[:len(x) - tail], n, which, carry) for x in seqs]
+                        if None in got:
+                            continue
+                        if not any(g[1] for g in got):
+                            break
+                        var, fit = score([g[0] + x[len(x) - tail:] for g, x in zip(got, seqs)], fill)
+                        if (fit >= 8 and 4 * fit >= 3 * var and fit > raw[1] and var - fit < raw[0] - raw[1]
+                                and aff.checks >= 8):
+                            key = (fit - (var - fit), -tail, -n)
+                            if best is None or key > best[0]:
+                                best = (key, ch, per, dom, n, which, carry, tail, var, fit, raw,
+                                        sum(1 for g in got if g[1]))
+                        break
+    if best is None:
+        return None
+    _, ch, per, dom, n, which, carry, tail, var, fit, raw, seen = best
+    if dom == "L":
+        rule = ("after %d equal levels in a row the next level is always the other one" % n if which is None
+                else "after %d bit times %s in a row the next is always %s" % (
+                    n, "high" if which else "low", "low" if which else "high"))
+    else:
+        rule = ("after %d equal bits in a row (a bit being a change of the line or none) the next is always the other "
+                "kind" % n if which is None
+                else "after %d bit times without a change the line always changes" % n if which == 0
+                else "after %d changes one bit time apart the line always rests one bit time" % n)
+    return ("the positions of the bits move with the data in the way bit stuffing does: on %s a bit takes %d cycles, and "
+            "%s%s (seen in %d of %d recordings). With those bits taken out %d of the %d places that vary follow the "
+            "message (%d of %d as recorded). Not sent: the program would have to count equal bits while it sends and "
+            "make the message longer by every bit it puts in, and this learner writes no program of that kind" % (
+                pad_name(case["pads"][ch]), int(round(per)), rule,
+                " (the last %d bit times of a message apart)" % tail if tail else "", seen, R, fit, var, raw[1], raw[0]))
 
 
 def find_continuous(model, singles):
