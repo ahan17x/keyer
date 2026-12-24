@@ -38,13 +38,22 @@ Pairing, in this order (each step is reported with its count):
      then fails.
   3. what synthesis removed: a gold flop left over is accepted only as
      - constant: with its output at c, its data input is c on all 256
-       states; its output is replaced by c and k:NAME = its data input
-       must then equal c (proved), or
-     - duplicate of a paired gold flop F: same simulated data input; its
+       states, and it has no asynchronous reset to the other value; its
+       output is replaced by c and k:NAME = its data input must then
+       equal c (proved), or
+     - duplicate of a paired gold flop F: same simulated data input and
+       the same clock and reset (nets, polarities, reset value); its
        output is replaced by F's and k:NAME = its data input must equal
        the gate flop paired with F's data input (proved).
-     Both hold from the first clock edge after reset: synthesis
-     (opt_dff, opt_merge) removed such flops for that reason.
+     Both hold once the flop has been loaded (the first clock edge after
+     reset, for a flop with a reset): synthesis (opt_dff, opt_merge)
+     removed such flops for that reason.
+Before pairing, each side is refused (exit 1, "REJECTED (multiply driven
+net)" or "REJECTED (undriven net)") if a bit has two drivers (two cell
+outputs, or a cell output on an input port) or a bit some cell or output
+port reads has none: the proof sees one driver per bit and reads an
+undriven bit as x, a don't care (QA red team 14; run.sh's Yosys `check`
+refuses the same first).
 Any flop of either side left after step 3 fails the check (exit 1), as
 does a macro instance missing on one side, or a flop type other than a
 plain D flop with optional asynchronous set/reset.
@@ -91,6 +100,20 @@ class Design:
         self.macros = {}     # cell name -> cell
         self.bad = []
         self.driver = {}     # bit -> (cell name, output port)
+        self.inputs = {}
+        for p, d in self.m["ports"].items():
+            if d["direction"] == "input":
+                for i, b in enumerate(d["bits"]):
+                    self.inputs[b] = f"{p}[{i}]"
+        multi = defaultdict(list)    # bit -> every driver beyond the first
+
+        def drive(b, who):
+            if isinstance(b, str):
+                return
+            if b in self.driver or b in self.inputs:
+                multi[b].append(who)
+            else:
+                self.driver[b] = who
         for cn, c in self.cells.items():
             t = c["type"]
             conn = c["connections"]
@@ -108,9 +131,9 @@ class Design:
                               r=conn["R"][0])
                 ff.update(q=conn["Q"][0], d=conn["D"][0], c=conn["C"][0])
                 self.ffs[cn] = ff
-                self.driver[conn["Q"][0]] = (cn, "Q")
+                drive(conn["Q"][0], (cn, "Q"))
             elif t.startswith("$_"):
-                self.driver[conn["Y"][0]] = (cn, "Y")
+                drive(conn["Y"][0], (cn, "Y"))
             elif t.startswith("$"):
                 self.bad.append(f"{side}: cell {cn} has coarse type {t} (techmap missed it)")
             else:
@@ -118,12 +141,32 @@ class Design:
                 for p, bits in conn.items():
                     if c["port_directions"][p] == "output":
                         for i, b in enumerate(bits):
-                            self.driver[b] = (cn, f"{p}[{i}]")
-        self.inputs = {}
+                            drive(b, (cn, f"{p}[{i}]"))
+        # Structure (QA red team 14, docs/QA.md P2): the proof sees one
+        # driver per bit and reads an undriven bit as x, a don't care, so a
+        # short (two outputs on one net) or a net with no driver would pass.
+        for b in sorted(multi):
+            first = ("input port " + self.inputs[b]) if b in self.inputs else \
+                "{} {}".format(*self.driver[b])
+            others = ", ".join(f"{cn} {p}" for cn, p in multi[b])
+            self.bad.append(f"REJECTED (multiply driven net): {side}: {self.label(b)} is driven "
+                            f"by {first} and by {others}")
+        used = set()
+        for cn, c in self.cells.items():
+            for p, bits in c["connections"].items():
+                dirn = c.get("port_directions", {}).get(p)
+                if dirn == "input" or (dirn is None and p not in ("Y", "Q")):
+                    used.update(b for b in bits if not isinstance(b, str))
         for p, d in self.m["ports"].items():
-            if d["direction"] == "input":
-                for i, b in enumerate(d["bits"]):
-                    self.inputs[b] = f"{p}[{i}]"
+            if d["direction"] != "input":
+                used.update(b for b in d["bits"] if not isinstance(b, str))
+        for b in sorted(used - set(self.driver) - set(self.inputs)):
+            self.bad.append(f"REJECTED (undriven net): {side}: {self.label(b)} is used but "
+                            "has no driver (the proof would read it as x, a don't care)")
+
+    def label(self, b):
+        nm = sorted(self.names.get(b, ()), key=lambda s: (s.count("."), len(s), s))
+        return f"net {', '.join(nm[:3])}" if nm else f"bit {b}"
 
     def eval(self, bits, src):
         """Values (NSIG-bit ints) of the given bits; src maps source bits
@@ -305,6 +348,9 @@ def main(argv):
     const = lambda c: MASK if c else 0
     dval = lambda v, b: (MASK if b == "1" else 0) if isinstance(b, str) else v[b]
 
+    def ctl(ff):
+        return (ff["c"], ff["clkpol"], ff["r"], ff["rpol"], ff["rval"])
+
     def base():
         """random sources, with the removals found so far applied"""
         s = sources(gold, gold_key, lambda cn: rnd(rng))
@@ -326,7 +372,11 @@ def main(argv):
         for g in sorted(canon):
             pd.setdefault(dval(v, gold.ffs[g]["d"]), []).append(g)
         for g in ug:
-            cands = pd.get(dval(v, gold.ffs[g]["d"]))
+            # a duplicate must also be clocked and reset as the flop it
+            # duplicates (same nets, polarities and reset value): its k:
+            # obligation compares only the data input (QA red team 14, gap 5)
+            cands = [f for f in pd.get(dval(v, gold.ffs[g]["d"]), ())
+                     if ctl(gold.ffs[f]) == ctl(gold.ffs[g])]
             if cands:
                 removed_dup[g] = cands[0]
                 progress = True
@@ -334,7 +384,7 @@ def main(argv):
         # flop's data input equals its constant while all of them hold theirs)
         for c in (0, 1):
             cand = {g for g in gold.ffs if g not in canon and g not in removed_const
-                    and g not in removed_dup}
+                    and g not in removed_dup and gold.ffs[g]["rval"] in (None, c)}
             while cand:
                 s = base()
                 for g in cand:
@@ -478,7 +528,7 @@ def cut(d, key, obligations, gate_of, path):
                 continue
             nb = newbit()
             defd[b] = nb
-            cells[f"lec_def_{nb}"] = {
+            cells[f"lec_def_{d.side}_{nb}"] = {
                 "type": "$eqx",
                 "parameters": {"A_SIGNED": "0" * 32, "B_SIGNED": "0" * 32,
                                "A_WIDTH": one, "B_WIDTH": one, "Y_WIDTH": one},

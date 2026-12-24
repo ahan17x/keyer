@@ -14,18 +14,30 @@
 # SYNTH_PARAMETERS from src/config.json, `SYNTHESIS defined by Yosys); gate
 # is the netlist with the cell models formal/lec/cells.py makes. The SRAM
 # macros are black boxes on both sides. Steps:
-#   1. cells.py models and their Icarus check against the PDK's (check_cells.py)
+#   0. rtl_check.py refuses RTL the proof cannot speak for: simulation-only
+#      or synthesis-only code, level-sensitive event lists, hot comments,
+#      unmodelled config.json keys and macros
+#   1. cells.py models (refusing a netlist that defines its own modules)
+#      and their Icarus check against the PDK's (check_cells.py)
 #   2. Yosys flattens both sides to single-bit gates and flops (gold also
 #      gets Yosys's FSM recoding and memory mapping, as synthesis did);
+#      the netlist file must define only the top, and Yosys's `check` must
+#      find no net with two drivers, no used net without one, no loop;
 #      2b proves that FSM recoding on the RTL (equiv_induct, -encfile)
 #   3. lec.py pairs every flop and cuts both sides at flops and macros
+#      (and checks the drivers again)
 #   4. Yosys proves every cut point equal (equiv_make, equiv_simple -undef,
 #      equiv_status -assert)
-# Prints the counts and EQUIVALENT, or what differs; exit 0 if equivalent,
-# 1 on any difference or unpaired flop, 2 on a tool or setup error.
+# Prints the counts and EQUIVALENT, or what differs; a design a structural
+# check refuses prints "REJECTED (<class>): ..." lines. Exit 0 if
+# equivalent, 1 on a refusal, any difference or unpaired flop, 2 on a tool
+# or setup error.
 # LEC_WORK=DIR keeps the work files there (default: a temporary directory,
 # deleted). LEC_RTL_ROOT=DIR reads src/ and info.yaml from another checkout
-# (the workflow checks the netlist against the commit it was built from). Needs bash, python3, yosys (or yowasp-yosys), iverilog, curl.
+# (the workflow checks the netlist against the commit it was built from).
+# LEC_STRUCTURE_ONLY=1 stops after step 2's structural checks with exit 3
+# if they pass (formal/lec/qa_controls.sh: its designs must be refused there).
+# Needs bash, python3, yosys (or yowasp-yosys), iverilog, curl.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "${LEC_RTL_ROOT:-$HERE/../..}" && pwd) || exit 2
@@ -47,6 +59,13 @@ else W=$(mktemp -d "${TMPDIR:-/tmp}/lec.XXXXXX") || exit 2; trap 'rm -rf "$W"' E
 fi
 T0=$(date +%s)
 peak=0
+
+# 0. the RTL: nothing the synthesis reading leaves out or reads differently
+python3 -I "$HERE/rtl_check.py" "$ROOT"
+rc=$?
+if [ $rc -eq 1 ]; then echo "NOT EQUIVALENT (the RTL is refused, above)"; exit 1; fi
+[ $rc -eq 0 ] || exit 2
+
 # run CMD...: runs it, recording peak resident memory (macOS and GNU time;
 # without /usr/bin/time it just runs it)
 run() {
@@ -83,7 +102,10 @@ fi
 echo "netlist: $NETLIST ($(shasum -a 256 "$NETLIST" 2>/dev/null | cut -c1-16 || sha256sum "$NETLIST" | cut -c1-16))"
 
 # 1. cell models, checked against the PDK's in Icarus
-python3 -I "$HERE/cells.py" "$STDCELL" "$NETLIST" > "$W/cells_lec.v" || exit 2
+python3 -I "$HERE/cells.py" "$STDCELL" "$NETLIST" > "$W/cells_lec.v"
+rc=$?
+if [ $rc -eq 1 ]; then echo "NOT EQUIVALENT (the netlist is refused, above)"; exit 1; fi
+[ $rc -eq 0 ] || exit 2
 python3 -I "$HERE/check_cells.py" "$STDCELL" "$UDP" "$NETLIST" "$W/cells" > "$W/check_cells.txt"
 rc=$?
 tail -1 "$W/check_cells.txt"
@@ -118,6 +140,7 @@ EOF
 {
   cat "$W/gold_read.ys"
   cat <<EOF
+tee -o $W/gold_check1.txt check
 fsm -encfile $W/gold_fsm.enc
 opt_clean
 memory -nomap
@@ -127,27 +150,73 @@ opt_clean
 dffunmap
 techmap
 opt_clean
+tee -o $W/gold_check2.txt check
 tee -o $W/gold_stat.txt stat
 write_json $W/gold.json
 EOF
 } > "$W/gold.ys"
+# the netlist is read first and alone: it must define only the top
 cat > "$W/gate.ys" <<EOF
+read_verilog $NETLIST
+tee -o $W/netlist_modules.txt ls
 read_verilog $W/cells_lec.v
 read_verilog -lib $MACROS
-read_verilog $NETLIST
 hierarchy -check -top $TOP
 proc
 flatten -noscopeinfo
+tee -o $W/gate_check1.txt check
 opt_clean
 techmap
 opt_clean
+tee -o $W/gate_check2.txt check
 tee -o $W/gate_stat.txt stat
 write_json $W/gate.json
 EOF
+# netlist_modules: the modules the netlist file defines (Yosys's `ls` right
+# after reading it alone) must be the top only: a model of its own would
+# replace the PDK's (QA red team 14, qa_own_model)
+netlist_modules() {
+  [ -f "$W/netlist_modules.txt" ] || return 0
+  local own
+  own=$(awk '/modules:/{m=1; next} m && NF==1 {print $1}' "$W/netlist_modules.txt" |
+        sed 's/^\\//' | grep -v -x "$TOP" | tr '\n' ' ')
+  if [ -n "$own" ]; then
+    echo "REJECTED (netlist defines a module): the netlist file defines ${own}(as Yosys reads it); it must hold only $TOP"
+    echo "NOT EQUIVALENT (the netlist is refused, above)"; exit 1
+  fi
+}
+# structure SIDE: Yosys's check on the flattened design (before and after
+# techmap) must report nothing. A net with two drivers (a short) or a used
+# net without one would pass the proof, which keeps one driver per bit and
+# reads an undriven bit as x, a don't care (QA red team 14).
+structure() {
+  local side=$1 f n at bad=0
+  for f in "$W/${side}_check1.txt" "$W/${side}_check2.txt"; do
+    case $f in *1.txt) at="flattened";; *) at="after techmap";; esac
+    n=$(grep -oE "Found and reported [0-9]+ problems" "$f" | grep -oE "[0-9]+")
+    [ -n "$n" ] || { echo "lec: no check result in $f"; exit 2; }
+    [ "$n" -eq 0 ] && continue
+    bad=1
+    grep -q "multiple conflicting drivers" "$f" && echo "REJECTED (multiply driven net): $side, Yosys check ($at):"
+    grep -q "is used but has no driver" "$f" && echo "REJECTED (undriven net): $side, Yosys check ($at):"
+    grep "^Warning" "$f" | grep -q -v -E "multiple conflicting drivers|is used but has no driver" &&
+      echo "REJECTED (Yosys check): $side ($at):"
+    grep -E "^Warning|^ +port " "$f" | head -20 | sed 's/^/  /'
+  done
+  if [ $bad -ne 0 ]; then echo "NOT EQUIVALENT (the $side side is refused, above)"; exit 1; fi
+}
 for side in gold gate; do
-  run "$YOSYS" -q -l "$W/$side.log" -s "$W/$side.ys" >/dev/null ||
-    { echo "lec: Yosys failed on the $side side:"; tail -20 "$W/$side.log"; exit 2; }
+  if ! run "$YOSYS" -q -l "$W/$side.log" -s "$W/$side.ys" >/dev/null; then
+    [ $side = gate ] && netlist_modules
+    echo "lec: Yosys failed on the $side side:"; tail -20 "$W/$side.log"; exit 2
+  fi
 done
+netlist_modules
+structure gold
+structure gate
+if [ -n "${LEC_STRUCTURE_ONLY:-}" ]; then
+  echo "LEC_STRUCTURE_ONLY: the structural checks pass; stopped before step 2b (exit 3)"; exit 3
+fi
 grep -E "^Found FSM state register" "$W/gold.log" | sed 's/^Found /  gold: Yosys recodes the /'
 
 # 2b. the FSM recoding, proved on the whole RTL: the RTL against itself
@@ -198,7 +267,7 @@ fi
 # 3. pair the flops and cut at flops and macros
 run python3 -I "$HERE/lec.py" "$W/gold.json" "$W/gate.json" "$W"
 rc=$?
-if [ $rc -ne 0 ]; then echo "NOT EQUIVALENT (flops or macros unpaired)"; exit $rc; fi
+if [ $rc -ne 0 ]; then echo "NOT EQUIVALENT (refused, or flops or macros unpaired: above)"; exit $rc; fi
 rm -f "$W/gold.json" "$W/gate.json"
 
 # 4. prove every cut point

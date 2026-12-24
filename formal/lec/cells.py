@@ -29,7 +29,15 @@ the combinational cells and over a random sequence for the flops.
 
 With --suffix every model and UDP model is renamed NAME + S (for that
 comparison, where the PDK's own UDPs are loaded too).
-Exits 2 if a cell the netlist uses has no model in STDCELL_V.
+Exits 1 if the netlist file defines any module other than the top (a
+cell model of its own would replace the PDK's: QA red team 14,
+`qa_own_model`), or holds a hot comment (translate_off, ...) or a compiler
+directive other than `timescale and `default_nettype (either can hide
+netlist text from Yosys); 2 if a cell the netlist uses has no model in
+STDCELL_V.
+Cell types are found with comments and attributes removed, so a comment
+between type and instance name hides nothing; run.sh also checks with
+Yosys that the netlist defines only the top.
 """
 import hashlib
 import re
@@ -74,9 +82,51 @@ ALL_UDPS = ("ihp_latch", "ihp_dff_err", "ihp_dff", "ihp_dff_r_err", "ihp_dff_r",
             "ihp_latch_sr_1", "ihp_mux2", "ihp_mux4", "ihp_mux8")
 
 
+TOP = "tt_um_ahan17x_keyer"
+# an escaped identifier (kept whole: it may hold // or /*), a comment or an
+# attribute (both blanked)
+_LEX = re.compile(r"(\\\S+)|/\*.*?\*/|//[^\n]*|\(\*.*?\*\)", re.S)
+
+
+def strip_comments(text):
+    """text with comments and attributes blanked, escaped names kept."""
+    return _LEX.sub(lambda m: m.group(1) or re.sub(r"[^\n]", " ", m.group(0)), text)
+
+
 def used_cells(netlist_text):
-    return sorted(set(re.findall(r"^\s*(sg13cmos5l_\w+)\s+\S+\s*\(",
-                                 netlist_text, re.M)))
+    """Every sg13cmos5l_ cell type instantiated (`TYPE NAME (`), comments and
+    attributes between the words allowed."""
+    code = strip_comments(netlist_text)
+    return sorted(set(re.findall(r"(?<![\\\w$.])(sg13cmos5l_\w+)\s+(?:\\\S+\s|[A-Za-z_][\w$]*)\s*\(",
+                                 code)))
+
+
+HOT = re.compile(r"\b(synopsys|synthesis|pragma|translate_off|translate_on|full_case|"
+                 r"parallel_case)\b")
+
+
+def hidden_text(netlist_text):
+    """What in the netlist Yosys could read differently from a simulator or
+    from layout: a hot comment (`// synopsys translate_off`: Yosys skips the
+    text up to translate_on) or a compiler directive (`ifdef SYNTHESIS: Yosys
+    defines it). LibreLane's netlists have neither (gds run 51012864700: no
+    comment, no backquote), so any is refused."""
+    found = []
+    for m in _LEX.finditer(netlist_text):
+        if not m.group(1) and m.group(0).startswith("/") and HOT.search(m.group(0)):
+            found.append("comment " + " ".join(m.group(0).split())[:60])
+    code = _LEX.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), netlist_text)
+    for m in re.finditer(r"`\s*(\w+)", code):
+        if m.group(1) not in ("timescale", "default_nettype"):
+            found.append("directive `" + m.group(1))
+    return found
+
+
+def defined_modules(netlist_text):
+    """Names of the modules (and UDPs) the netlist file defines."""
+    code = strip_comments(netlist_text)
+    return re.findall(r"(?<![\\\w$.])(?:module|macromodule|primitive)\s+(\\\S+|[A-Za-z_][\w$]*)",
+                      code)
 
 
 def translate(name, body, suffix, counts):
@@ -129,6 +179,18 @@ def main(argv):
     net = open(net_path, encoding="utf-8", errors="replace").read()
     mods = {m.group(1): m.group(0) for m in
             re.finditer(r"^module\s+(\w+)\b.*?^endmodule\b", lib, re.M | re.S)}
+    hidden = hidden_text(net)
+    if hidden:
+        print("REJECTED (netlist text Yosys reads differently): " + "; ".join(hidden[:10]) +
+              " (a hot comment or a compiler directive can hide netlist text from the check)",
+              file=sys.stderr)
+        return 1
+    own = [m for m in defined_modules(net) if m != TOP]
+    if own:
+        print("REJECTED (netlist defines a module): the netlist file defines "
+              + ", ".join(own) + "; it must hold only " + TOP + " (cell models come from the "
+              "PDK through cells.py, never from the netlist)", file=sys.stderr)
+        return 1
     cells = used_cells(net)
     missing = [c for c in cells if c not in mods]
     if missing:
