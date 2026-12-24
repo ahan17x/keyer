@@ -789,3 +789,19 @@ Log:
   reads the file's definitions; it makes no recording and runs no
   judge or learner): only mrf24j40 fails. The rest of the rehearsal
   runs on; mrf24j40 is not in its results.
+- 19:50 UTC: the rehearsal (run 51609188523, commit e9fa705, the frozen
+  learner on the 38 development protocols, run by the run's own jobs
+  with `-R dev`) finished in 1 h 54 min. 31 of 37 recorded protocols
+  passed, as on this Mac: 25 of 27 of the open and held-out ones (ltc26x7
+  and pjdl fail, on the outbox status byte) and 6 of the 10 kept-back
+  ones that were recorded (wiegand now passes; xy2_100, pjon, ir_sirc
+  and adf435x are declined). mrf24j40 has no verdict: its recording job
+  met the pipeline fault logged at 15:30 (it passed on this Mac). On
+  every one of the 37, the shuffled labels were declined, the
+  changed-message control rejected the learned program, and the RTL
+  replay was equal to the model (111 replay jobs). The wrong-program
+  control accepted the program on 15 of the 31 passes, as before:
+  their first inbox byte does not reach the wire, so complementing it
+  changes nothing the judge sees (default 10a; the changed-message
+  control is the one that tests these). The pipeline is ready for the
+  run, with the recording-job fix. Starting the run of the 20 now.
