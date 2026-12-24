@@ -120,7 +120,7 @@ def main():
     used = len(words) - next(i for i, w in enumerate(reversed(words)) if w != words[-1])
     pc1 = label_addr(lst, a.pc1) if a.pc1 else None
     open(os.path.join(d, "keyer_isa.vh"), "w").write(R.frozen("keyer_isa.vh"))
-    open(os.path.join(d, "keyer_core.v"), "w").write(R.with_include(R.frozen("keyer_core.v"), "prog_props.sv"))
+    open(os.path.join(d, "keyer_core.v"), "w").write(R.with_include(R.frozen("keyer_core.v"), os.path.join(d, "prog_props.sv")))
     open(os.path.join(d, "prog_props.sv"), "w").write(open(os.path.join(HERE, "prog_props.sv")).read())
     open(os.path.join(d, "prog_top.v"), "w").write(top(words, pc1, a.run))
     per = " || ".join("(p) == 16'd%d" % int(x) for x in ["0"] + a.periods.split(",")) if a.periods else "1'b1"

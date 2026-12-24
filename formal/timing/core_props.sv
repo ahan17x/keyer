@@ -213,3 +213,12 @@
                 assert(!running[qt]);
         end
 `endif
+
+`ifdef Q_R
+    // Task core_R (from QA's red team 13, D-110 2): SEMANTICS 2.3 and 10.3, a host RUN write and
+    // a core-initiated change in the same cycle: running takes the host's
+    // value for every thread.
+    always @(posedge clk) if (f_past_valid && $past(rst_n) && rst_n)
+        for (qt = 0; qt < NT; qt = qt + 1)
+            if ($past(host_run_we)) assert(running[qt] == $past(host_run_val[qt]));
+`endif

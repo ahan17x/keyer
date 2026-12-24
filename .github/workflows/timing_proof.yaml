@@ -1,9 +1,9 @@
 # The timing theorem of docs/PROOFS.md: `python3 formal/timing/run.py`
-# proves each part (14 tasks: both core kinds, both tiles, both pin units)
-# for every depth, and `run.py --bugs` plants each of its 11 bugs on both
+# proves each part (20 tasks: both core kinds, both tiles, both pin units)
+# for every depth, and `run.py --bugs` plants each of its 21 bugs on both
 # tile kinds and must see every one caught. Both on the RTL of the pushed
 # commit (REF=HEAD; src/ is the frozen keyer-s5's, so the same proof).
-# About three minutes. A new workflow, not one of the template's (D-109 2).
+# About four minutes. A new workflow, not one of the template's (D-109 2).
 #
 # When it runs: a push that changes one of PATHS below since the push
 # before it, or whose head commit message holds [timing_proof], or by hand.

@@ -24,6 +24,20 @@ Each task is a model of one module built from `git show REF:src/...`:
                       same way and the other modules read without FORMAL;
   pins_P / s0pins_P   keyer_pins / keyer_s0_pins unchanged, under the wrapper
                       pins_props.sv.
+Added from QA's red team 13 (2026-12-24, D-110 2), which showed that the
+tasks above pass a tile whose every pin edge is one cycle late:
+  core_R / s0core_R   the core with the Q_R block: a host RUN write sets
+                      `running` to the written value (SEMANTICS 2.3, 10.3);
+  tile_G / s0tile_G   the tile with tile_glue.sv included instead of
+                      tile_props.sv: C and P at the tile, through its own
+                      wiring (pin, FIFO and serializer waits on the tile's own
+                      units; a committed SET/CLR changes its pin at the end of
+                      that slot; host memory requests only while both threads
+                      are stopped; no soft reset from a FIFO clear);
+  pins_X / s0pins_X   the pin unit under pins_exact.sv: a core pin write
+                      changes its pin in the next cycle unless a later writer
+                      of 5.3 writes it; level2 = level two cycles earlier;
+                      level = the pads two cycles earlier (5.2).
 The model is built by Yosys with the script sby generates for its abc
 engine (formal/core_pdr.sby's flow: prep, formalff, aigmap, write_aiger),
 and proved by abc's PDR: an unbounded proof, "Property proved." The DELAY
@@ -53,10 +67,31 @@ BMC = int(os.environ.get("BMC", "0"))
 K = int(os.environ.get("K", "6"))
 ENGINE = os.environ.get("ENGINE", "")
 
-CORE_PARTS = {"old": [], "S": ["Q_S"], "C": ["Q_C"], "D": ["Q_D"], "H": ["Q_H"]}
+CORE_PARTS = {"old": [], "S": ["Q_S"], "C": ["Q_C"], "D": ["Q_D"], "H": ["Q_H"], "R": ["Q_R"]}
 TILE_FILES = ["tile", "core", "fifo", "imem", "pins", "host", "capture", "ser"]
 
+# QA red team 13's c_run_order: the host's RUN write applied first and the
+# core's HALT/START/STOP last, so the core wins a same-cycle conflict
+_CORE_BLK = """            // run / halt, core-initiated first, host last (2.3)
+            for (tp = 0; tp < NT; tp = tp + 1) begin
+                if (x_pc[tp]  & do_halt)  begin running[tp] <= 1'b0; halted[tp] <= 1'b1; end
+                if (xo_pc[tp] & do_start) begin running[tp] <= 1'b1; halted[tp] <= 1'b0; end
+                if (xo_pc[tp] & do_stop)  begin running[tp] <= 1'b0; delay[tp] <= 8'd0; end
+            end
+"""
+_HOST_BLK = """            if (host_run_we) begin
+                for (tp = 0; tp < NT; tp = tp + 1) begin
+                    if (host_run_val[tp]) begin
+                        running[tp] <= 1'b1; halted[tp] <= 1'b0;
+                    end else begin
+                        running[tp] <= 1'b0; delay[tp] <= 8'd0;
+                    end
+                end
+            end
+"""
+
 # name: (file suffix (keyer_<x>.v / keyer_s0_<x>.v), old text, new text, tasks it must break)
+# Old and new may be tuples of texts: several edits of the one file, in order.
 BUGS = {
     "slot_regs": ("core", "    wire [NT-1:0] x_rf   = sel_rf & run_ok;",
                   "    wire [NT-1:0] x_rf   = run_ok;", ["core_S"],
@@ -93,6 +128,44 @@ BUGS = {
     "pins_glitch": ("pins", "            uo_out  <= n_uo;",
                     "            uo_out  <= n_uo ^ {sync2[0], 7'd0};", ["pins_P"],
                     "an output register follows an input pad with no write"),
+    # QA's red team 13 (2026-12-24): ten bugs the tasks above did not catch;
+    # each is caught by one of the tasks it added (D-110 2).
+    "rt13_pin_pipe": ("tile",
+                      ("    wire        rep_valid;\n",
+                       ".cmd_valid (pin_valid), .cmd_op (pin_op), .cmd_pin (pin_pin), .cmd_data (pin_data),"),
+                      ("    wire        rep_valid;\n"
+                       "    reg         pq_valid; reg [2:0] pq_op; reg [4:0] pq_pin; reg [7:0] pq_data;\n"
+                       "    always @(posedge clk) begin\n"
+                       "        pq_valid <= rst_n & pin_valid; pq_op <= pin_op; pq_pin <= pin_pin; pq_data <= pin_data;\n"
+                       "    end\n",
+                       ".cmd_valid (pq_valid), .cmd_op (pq_op), .cmd_pin (pq_pin), .cmd_data (pq_data),"),
+                      ["tile_G"], "a register between the core's pin command and the pin unit: every pin edge one cycle late"),
+    "rt13_level_swap": ("tile", ".level (level), .level2 (level2),\n        .pin_valid",
+                        ".level (level2), .level2 (level),\n        .pin_valid", ["tile_G"],
+                        "the core's level and level2 swapped at the tile: WT0/WT1 two cycles late"),
+    "rt13_outbox_flip": ("tile", ".outbox_full (outbox_full), .outbox_empty (outbox_empty),",
+                         ".outbox_full ({outbox_full[0], outbox_full[1]}), .outbox_empty (outbox_empty),",
+                         ["tile_G"], "PUSH waits on the other thread's outbox"),
+    "rt13_mem_owner": ("tile", ".imem_allowed (~running[0] & ~running[1]),",
+                       ".imem_allowed (~(dbg_tid ? running[1] : running[0])),", ["tile_G"],
+                       "the host uses program memory whenever the thread whose fetch it takes is stopped"),
+    "rt13_fifoclr_rst": ("host", "R_FIFOCLR: if (data_idx == 8'd0) fifo_clr <= rx_byte[3:0];",
+                         "R_FIFOCLR: if (data_idx == 8'd0) begin fifo_clr <= rx_byte[3:0]; "
+                         "rst_pulse <= {|rx_byte[3:2], |rx_byte[1:0]}; end", ["tile_G"],
+                         "a FIFOCLR write also soft-resets the thread"),
+    "rt13_rep_drops_core": ("pins", "n_uo      = (n_uo & ~rep_uo) | (rep_d8 & rep_uo);",
+                            "n_uo      = rep_valid ? ((uo_out & ~rep_uo) | (rep_d8 & rep_uo)) : n_uo;",
+                            ["pins_X"], "a replay write of uo drops the core's write of the same cycle"),
+    "rt13_level2_uo": ("pins", "assign level2 = {uo_d2, lvl_d2};", "assign level2 = {uo_d1, lvl_d2};",
+                       ["pins_X"], "level2 of the output pins is one cycle old, not two"),
+    "rt13_sync3": ("pins", "assign level  = {uo_out, sync2};", "assign level  = {uo_out, lvl_d1};",
+                   ["pins_X"], "a third synchroniser flop: level = pad(c - 3)"),
+    "rt13_run_order": ("core", _CORE_BLK + _HOST_BLK, _HOST_BLK + _CORE_BLK, ["core_R"],
+                       "the core's HALT/START/STOP win over a host RUN write of the same cycle"),
+    "rt13_host_nostop": ("core",
+                         "                    end else begin\n                        running[tp] <= 1'b0; delay[tp] <= 8'd0;",
+                         "                    end else begin\n                        delay[tp] <= 8'd0;", ["core_R"],
+                         "a host RUN write of 0 does not stop a running thread"),
 }
 
 
@@ -110,7 +183,9 @@ def frozen(name):
 
 
 def with_include(text, inc):
-    """The frozen module with one `include line before its final endmodule."""
+    """The frozen module with one `include line before its final endmodule.
+    Give `inc` as an absolute path: Yosys looks in the current directory
+    before the including file's (QA red team 13, G11)."""
     i = text.rindex("endmodule")
     out = text[:i] + '`include "%s"\n' % inc + text[i:]
     assert out.replace('`include "%s"\n' % inc, "", 1) == text
@@ -129,8 +204,12 @@ def tasks():
                                              engine="kind" if part == "D" else "pdr")
     t["tile_F"] = dict(kind="tile", pre="keyer_")
     t["s0tile_F"] = dict(kind="tile", pre="keyer_s0_")
+    t["tile_G"] = dict(kind="tile", pre="keyer_", props="tile_glue.sv")
+    t["s0tile_G"] = dict(kind="tile", pre="keyer_s0_", props="tile_glue.sv")
     t["pins_P"] = dict(kind="pins", pre="keyer_")
     t["s0pins_P"] = dict(kind="pins", pre="keyer_s0_")
+    t["pins_X"] = dict(kind="pins", pre="keyer_", props="pins_exact.sv", top="timing_pins_x")
+    t["s0pins_X"] = dict(kind="pins", pre="keyer_s0_", props="pins_exact.sv", top="timing_pins_x")
     return t
 
 
@@ -140,12 +219,15 @@ def plant(d, pre, bug):
     path = os.path.join(d, pre + suffix + ".v")
     if not os.path.exists(path):
         return False
-    if pre == "keyer_s0_":
-        old, new = s0name(old), s0name(new)
+    olds, news = (old, new) if isinstance(old, tuple) else ((old,), (new,))
     text = open(path).read()
-    if text.count(old) != 1:
-        sys.exit("bug %s: the text to replace occurs %d times in %s" % (bug, text.count(old), path))
-    open(path, "w").write(text.replace(old, new))
+    for o, n in zip(olds, news):
+        if pre == "keyer_s0_":
+            o, n = s0name(o), s0name(n)
+        if text.count(o) != 1:
+            sys.exit("bug %s: the text to replace occurs %d times in %s" % (bug, text.count(o), path))
+        text = text.replace(o, n)
+    open(path, "w").write(text)
     return True
 
 
@@ -164,7 +246,7 @@ def build(name, spec, d, bug=None, engine="pdr"):
             plant(d, pre, bug)
         text = open(os.path.join(d, pre + "core.v")).read()
         if spec["defs"]:
-            text = with_include(text, "core_props.sv")
+            text = with_include(text, os.path.join(d, "core_props.sv"))
         open(os.path.join(d, pre + "core.v"), "w").write(text)
         defs = " ".join("-D" + x for x in spec["defs"])
         reads.append("read_verilog -formal -sv %s -I%s %s/%score.v" % (defs, d, d, pre))
@@ -174,11 +256,14 @@ def build(name, spec, d, bug=None, engine="pdr"):
             open(os.path.join(d, pre + f + ".v"), "w").write(frozen(pre + f + ".v"))
         if bug:
             plant(d, pre, bug)
+        props = spec.get("props", "tile_props.sv")
         tile = os.path.join(d, pre + "tile.v")
-        text = with_include(open(tile).read(), "tile_props.sv")
+        text = with_include(open(tile).read(), os.path.join(d, props))
         open(tile, "w").write(text)
-        for f in ("tile_props.sv", "sram_free.v"):
-            open(os.path.join(d, f), "w").write(open(os.path.join(HERE, f)).read())
+        ptext = open(os.path.join(HERE, props)).read().replace(
+            '`include "keyer_isa.vh"', '`include "%s"' % os.path.join(d, isa))
+        open(os.path.join(d, props), "w").write(s0name(ptext) if pre == "keyer_s0_" else ptext)
+        open(os.path.join(d, "sram_free.v"), "w").write(open(os.path.join(HERE, "sram_free.v")).read())
         # the tile copy and the memory stub carry formal statements; the
         # other modules are read as for synthesis, without FORMAL
         reads.append("read_verilog -formal -sv -I%s %s %s/sram_free.v" % (d, tile, d))
@@ -189,11 +274,12 @@ def build(name, spec, d, bug=None, engine="pdr"):
         open(os.path.join(d, pre + "pins.v"), "w").write(frozen(pre + "pins.v"))
         if bug:
             plant(d, pre, bug)
-        open(os.path.join(d, "pins_props.sv"), "w").write(open(os.path.join(HERE, "pins_props.sv")).read())
+        props = spec.get("props", "pins_props.sv")
+        open(os.path.join(d, props), "w").write(open(os.path.join(HERE, props)).read())
         s0 = "-DQ_S0 " if pre == "keyer_s0_" else ""
         reads.append("read_verilog -sv %s/%spins.v" % (d, pre))
-        reads.append("read_verilog -formal -sv %s%s/pins_props.sv" % (s0, d))
-        top = "timing_pins"
+        reads.append("read_verilog -formal -sv %s%s/%s" % (s0, d, props))
+        top = spec.get("top", "timing_pins")
     path = os.path.join(d, "model.ys")
     open(path, "w").write(model_script(reads, top, d, engine))
     return path

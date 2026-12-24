@@ -13,25 +13,28 @@ workflow "by hand" is started from the Actions tab or with
 
 ## The timing theorem
 
-What [PROOFS.md](PROOFS.md) proves, and where it stops (narrowed on
-2026-12-24 after QA's red team 13, D-110): on the core alone, with every
-core input free, the slots, the commit rule of the waits, `WAITD`'s
-exactness and the short list of what can hold a thread are machine-proved
-for every program and every depth on both core kinds. On the tile, the
-fetch rule (a running thread loses no slot but the first after a start)
-is proved; on the pin unit, that a drive register does not change without
-a write. The wiring inside the tile between the core and its pin unit,
-FIFOs and serializer is not proved, so the cycle of a pin change is not
-proved: a QA tile with every pin edge one cycle late passes all 14 tasks.
-The frozen chip's pin timing rests on the lockstep tests, which compare
-every output pad with the model each cycle. Values, the crossbar, the
-serializer's own pin timing, the SRAM macro and silicon are not covered
-either. Extending the proofs to the tile is under way.
+What [PROOFS.md](PROOFS.md) proves, and where it stops (after QA's red
+team 13, D-110): on the core alone, with every core input free, the
+slots, the commit rule of the waits, `WAITD`'s exactness and the short
+list of what can hold a thread, and that a host RUN write sets the
+thread's running bit; at the tile, through its own wiring, that the
+waits read the tile's own pin unit, FIFOs and serializer, that the drive
+registers change only after a committed pin-writing instruction or
+another writer, that a committed `SET` or `CLR` changes its pin at the
+end of exactly its slot (no other writer on that pin), the fetch rule,
+and that the host uses program memory only while both threads are
+stopped; on the pin unit, that a core write lands in the next cycle and
+that the levels are the pads two cycles earlier. All for every program
+and every depth on both tile kinds. Not covered: the exact cycle of the
+other pin-writing instructions (proved: pins change at no other time),
+the program memory's address path, the host interface's decoding, the
+step from the parts to the theorem (a written argument), values, the
+crossbar, the serializer's own pin timing, the SRAM macro and silicon.
 
 | Claim | Value | How to check it | Recorded in |
 |---|---|---|---|
-| The proved parts (core, fetch rule, pin unit), on the frozen RTL | 14 of 14 tasks proved for every depth (both core kinds, both tiles, both pin units; PDR, and k-induction for `DELAY`), about 70 s | `python3 formal/timing/run.py` (needs `yosys`, `yosys-abc`, `yosys-smtbmc`, `z3`); the `timing_proof` workflow, on every push that touches `src/` or `formal/` | [PROOFS.md](PROOFS.md), "The proofs" |
-| The proofs can fail | 11 planted bugs, each on both tile kinds: 24 runs, every one a counterexample, about 100 s. QA's red team 13 planted 18 more: 8 caught, 10 pass (P1 on branch `qa`), among them every pin edge one cycle late | `python3 formal/timing/run.py --bugs` (`--list` shows the edits); the same workflow | [PROOFS.md](PROOFS.md), "Planted bugs" |
+| The proved parts, on the frozen RTL | 20 of 20 tasks proved for every depth (both core kinds, both tiles, both pin units; PDR, and k-induction for `DELAY`), about 90 s; 6 of them added 2026-12-24 from QA's red team 13 | `python3 formal/timing/run.py` (needs `yosys`, `yosys-abc`, `yosys-smtbmc`, `z3`); the `timing_proof` workflow, on every push that touches `src/` or `formal/` | [PROOFS.md](PROOFS.md), "The proofs" |
+| The proofs can fail | 21 planted bugs, each on both tile kinds: 44 runs, every one a counterexample, about 140 s. Ten of them are QA's red team 13's, which the first 14 tasks passed (among them every pin edge one cycle late) | `python3 formal/timing/run.py --bugs` (`--list` shows the edits); the same workflow | [PROOFS.md](PROOFS.md), "Planted bugs" |
 | Per-program trial, a demonstration of the method | 3 programs (`midi`, `tca6408a`, `microwire`) proved never to reach a `WAITD` late, for every input, when the host starts them once; nothing is claimed for the rest of `fw/` | `bash formal/timing/trial.sh` | [PROOFS.md](PROOFS.md), last section |
 
 ## The chip

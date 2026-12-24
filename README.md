@@ -48,7 +48,7 @@ gives the command or workflow that checks each one):
   equivalent by Yosys, 72 are judged equivalent on a written reason, one
   row each in `tools/mutate_equivalents.md`, and 3 do not compile.
 
-**The timing proofs, for the instruction unit.** Each core's two threads
+**The timing proofs.** Each core's two threads
 take turns, one clock cycle each; a thread's cycles are its *slots*. In
 each core's instruction unit, whatever the program and whatever the unit's
 inputs, a thread acts in its own slot and no other, every instruction
@@ -59,11 +59,16 @@ holds a thread back but those waits, the other thread's `STOP`
 instruction, the host stopping or resetting it, and the loss of the first
 slot after a start. This is machine-proved for every program and every
 depth, on both kinds of core (`python3 formal/timing/run.py`;
-`run.py --bugs` shows 11 planted bugs caught). The step to the pins is not
-proved yet: the wiring between the instruction unit and the core's pin
-unit, FIFOs and serializer is outside the proofs, and a QA red team showed
-that a core whose every pin edge is one cycle late passes them. The pin timing of the
-frozen chip rests on the lockstep tests until the proofs are extended.
+`run.py --bugs` shows 21 planted bugs caught). At the core's own pins,
+also proved: the waits read the core's own pin, FIFO and serializer
+flags, and a `SET` or `CLR` changes its pin at the end of exactly its
+slot when no other writer writes that pin. A QA red team first showed a
+core whose every pin edge was one cycle late passing the proofs; its
+checks are now part of them. Not yet proved: that the other pin-writing
+instructions take effect in their slot (what is proved for them: pins
+change at no other time), the program memory's address path, the host
+interface's decoding, and the step from the parts to the whole, which is
+a written argument.
 Values, the crossbar, the serializer's own pin timing, the SRAM macro and
 silicon are not covered either ([docs/PROOFS.md](docs/PROOFS.md)). As a
 demonstration of the method, three programs (`midi`, `tca6408a`,
@@ -203,8 +208,8 @@ what it prints.
   serializer and the crossbar, and prove cores 1 and 2 equal to the core
   they were taken from; the core's datapath, the host interface and the
   top level have no formal proofs and rest on the lockstep tests. The
-  timing proofs above cover each core's instruction unit, not yet its
-  wiring to the pins ([docs/PROOFS.md](docs/PROOFS.md)). The hardened netlist is proved
+  timing proofs above cover each core's instruction unit and its wiring
+  to its own pins, within the limits stated there ([docs/PROOFS.md](docs/PROOFS.md)). The hardened netlist is proved
   equivalent to the RTL as synthesis reads it (15,312 of 15,312 points;
   the limits of that check are in the list at the top). Mutation testing measures the suite itself
   (on the frozen RTL: 3,340 of 3,478 faults caught, 0 survivors, the
