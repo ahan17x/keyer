@@ -381,3 +381,15 @@ def test_below_the_smallest_divider_is_a_fault(name, symbols, capsys):
         argv += ["-D", "%s=%d" % (k, v)]
     assert keyerasm.main(argv) == 1
     assert "LATE" in capsys.readouterr().out
+
+
+def test_check_timing_also_writes_hex_and_listing(tmp_path, capsys):
+    """QA C1: the README's command `keyerasm.py fw/uart.s -l X --check-timing`
+    printed the timing report and wrote no listing. Both files and the
+    report now come from one command, with the check's exit status."""
+    lst, hx = tmp_path / "uart.lst", tmp_path / "uart.hex"
+    rc = keyerasm.main([os.path.join(FW, "uart.s"), "-l", str(lst), "-o", str(hx), "--check-timing"])
+    assert rc == 0
+    assert "Symbols:" in lst.read_text()
+    assert hx.read_text().count("\n") >= keyerasm.IMEM_WORDS
+    assert "WAITD" in capsys.readouterr().out

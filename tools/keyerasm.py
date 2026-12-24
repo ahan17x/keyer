@@ -365,12 +365,8 @@ def main(argv=None):
     except AsmError as e:
         sys.stderr.write("error: %s\n" % e)
         return 1
-    if a.check_timing:
-        import keytiming
-        prog, results = keytiming.analyse(words, lines)
-        text, faults = keytiming.report(prog, results, verbose=a.verbose, name=os.path.basename(a.input))
-        print(text)
-        return 1 if faults else 0
+    # -o and -l are written before the timing check, so that one command
+    # gives the image, the listing and the check (QA C1).
     if a.output:
         with open(a.output, "w") as f:
             f.write(to_hex(words, a.size))
@@ -379,6 +375,12 @@ def main(argv=None):
             f.write("\n".join(listing) + "\n\nSymbols:\n")
             for k, v in sorted(symbols.items(), key=lambda kv: kv[1]):
                 f.write("  %-20s 0x%04X\n" % (k, v))
+    if a.check_timing:
+        import keytiming
+        prog, results = keytiming.analyse(words, lines)
+        text, faults = keytiming.report(prog, results, verbose=a.verbose, name=os.path.basename(a.input))
+        print(text)
+        return 1 if faults else 0
     if not a.output and not a.listing:
         print("\n".join(listing))
     n = len(words)
