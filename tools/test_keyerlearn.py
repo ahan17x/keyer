@@ -939,3 +939,29 @@ def test_fixed_bits_become_a_unit_only_where_the_wave_is_a_data_bytes(tmp_path):
     fixed = [u.src[1] for u in got[1] if u.src[0] == "k"]
     assert fixed == [0x2C, 0x3B, 0x7C, 0x5E]
     K.renumber(model, units)
+
+
+_SYNTH = os.path.join(os.path.dirname(os.path.abspath(K.__file__)), "learn_cases", "synth")
+SPEAKERS["half_byte_parity"] = (open(os.path.join(_SYNTH, "nibpar.s")).read(), [21], 3, 2, 36 * 600 + 4000)
+SPEAKERS["nine_bytes_twice"] = (open(os.path.join(_SYNTH, "twice9.s")).read(), [21], 9, 1, (2 * (90 + 14) + 30) * 600 + 4000)
+
+
+@pytest.mark.parametrize("name,uses_r6", [("half_byte_parity", False), ("nine_bytes_twice", True)])
+def test_frames_that_need_more_registers_than_four(tmp_path, name, uses_r6):
+    """Six parity bits, each a stream of its own for a few bits, share the
+    registers one after another; nine bytes that are said again are kept
+    two to a register with r6 as the fifth. Both speak new messages to
+    the cycle."""
+    src, pads, nbytes, nmsg, cyc = SPEAKERS[name]
+    res, out = learn(tmp_path, record(name))
+    assert res["status"] == "learned", res["reason"]
+    prog = (out / "program.s").read_text()
+    assert ("R6" in prog) == uses_r6
+    assert ("r6 holds data" in (out / "description.md").read_text()) == uses_r6
+    words = K.assemble(prog, CLK)
+    assert len(words) <= 256
+    rng = random.Random(11)
+    for trial in range(4):
+        msgs = [[rng.randrange(256) for _ in range(nbytes)] for _ in range(nmsg)]
+        end = cyc * len(msgs) + 200
+        assert same_wave(run(src, msgs, pads, end), run(words, msgs, pads, end), 0), (name, msgs)
