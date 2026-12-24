@@ -165,6 +165,13 @@ jobs:
         with:
           name: rec-${{ matrix.id }}
           path: rec
+      - name: The case file is accepted here too (LEARN.md 6)
+        continue-on-error: true
+        shell: bash
+        run: |
+          KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+            python -u tools/learn_rig.py accept ${{ matrix.id }} | cut -c1-200 | tee accept.txt
+          tail -1 accept.txt | grep -qx accepted
       - name: Three trials and the controls (LEARN.md 7, 8)
         shell: bash
         env:
@@ -217,7 +224,7 @@ jobs:
           cd test
           make NCORES=3 MEM512=1 COCOTB_TEST_MODULES=test_learn KEYER_LEARN_IO="$GITHUB_WORKSPACE/io" \
             KEYER_LEARN_OUT="$GITHUB_WORKSPACE/rtl-${{ matrix.id }}-${{ matrix.shard }}.json" \
-            KEYER_LEARN_SHARD=${{ matrix.shard }}/3 KEYER_LEARN_SECONDS=18000 \
+            KEYER_LEARN_SHARD=${{ matrix.shard }}/3 KEYER_LEARN_SECONDS=${{ needs.plan.outputs.what == 'run' && '18000' || '1500' }} \
             SIM_BUILD=sim_build/learn COCOTB_RESULTS_FILE=sim_build/learn/results.xml PLUSARGS=+keyer_cycle_cap=2000000000
           cat "$GITHUB_WORKSPACE/rtl-${{ matrix.id }}-${{ matrix.shard }}.json" || true
           python -m cocotb_tools.check_results sim_build/learn/results.xml
