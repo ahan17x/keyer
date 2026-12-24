@@ -1326,7 +1326,10 @@ def learn_model(case, model, singles, aff, log):
     # from a frame's first change to the next frame's, on the timeline where every length is the short one
     period = None if gap is None else model.events[-1]["t"] - model.events[q]["t"] + gap
     loose, snaps = self_check_tolerance(model)
+    found = None
     for opts in attempts(snaps):
+        if found is not None and opts.get("share"):
+            break
         try:
             tick()
             for u in units:
@@ -1336,6 +1339,9 @@ def learn_model(case, model, singles, aff, log):
             init_nodes, frame_nodes = linearise(case, model, units, fields, q, opts)
             init_nodes = compress(init_nodes, snap=opts["snap"])
             frame_nodes = compress(frame_nodes, snap=opts["snap"])
+            if opts.get("share"):
+                share([frame_nodes], opts["snap"])
+                frame_nodes = compress(frame_nodes, snap=opts["snap"])
             if DEBUG:
                 print("---- attempt %s" % opts["name"])
                 dump(init_nodes)
@@ -1368,10 +1374,20 @@ def learn_model(case, model, singles, aff, log):
         if ok:
             notes["skew"] = opts.get("skew", 0)
             notes["limit"] = limit
-            return dict(model=model, units=units, fields=fields, q=q, gap=gap, guessed_gap=guessed_gap, text=text, words=len(words),
-                        worst=worst, notes=notes, sites=sites, aff=aff, singles=singles, multis=multis)
+            res = dict(model=model, units=units, fields=fields, q=q, gap=gap, guessed_gap=guessed_gap, text=text, words=len(words),
+                       worst=worst, notes=notes, sites=sites, aff=aff, singles=singles, multis=multis)
+            # an arrangement is tried with the means that make a program smaller and then without:
+            # the smaller of the two programs is kept
+            if opts.get("share"):
+                found = res
+                continue
+            if found is None or res["words"] < found["words"]:
+                found = res
+            break
         if why not in errors:
             errors.append(why)
+    if found is not None:
+        return found
     raise Decline("no program reproduced the recordings: " + "; ".join(errors))
 
 
@@ -1732,6 +1748,9 @@ def linearise(case, model, units, fields, q, opts):
     gaps = [[] for _ in range(n + 1)]
     heap = []
     p = 0
+    if opts.get("late"):
+        place_late(F, caps, gaps, reserve)
+        p = len(byready)
     for g in range(n + 1):
         while p < len(byready) and F[byready[p]]["ready"] <= g:
             j = byready[p]
@@ -1760,6 +1779,36 @@ def linearise(case, model, units, fields, q, opts):
     return init_nodes, frame_nodes
 
 
+def place_late(F, caps, gaps, reserve):
+    """The register work, each piece in the last gap that has room for it
+    before the write that needs it (linearise's own placing takes the
+    first): what a byte needs is then done just before that byte, the
+    first as the others, and the bytes of a frame are one loop."""
+    n = len(gaps) - 1
+    bydead = sorted(range(len(F)), key=lambda j: (-F[j]["deadline"], -j))
+    heap = []
+    p = 0
+    for g in range(n, -1, -1):
+        while p < len(bydead) and F[bydead[p]]["deadline"] >= g:
+            j = bydead[p]
+            heapq.heappush(heap, (-F[j]["ready"], -j))
+            p += 1
+        used = 0
+        while heap:
+            r, j = -heap[0][0], -heap[0][1]
+            f = F[j]
+            fits = used + f["slots"] <= caps[g] - reserve
+            if not fits and r < g and used + f["slots"] <= caps[g]:
+                # room is kept free for loop control only while an earlier gap can still take this
+                fits = not any(caps[h] - reserve >= f["slots"] for h in range(max(r, g - 64), g))
+            if r >= g or fits:
+                heapq.heappop(heap)
+                gaps[g].insert(0, f)
+                used += f["slots"]
+            else:
+                break
+
+
 # ---------------------------------------------------------------- code: folding repeats into loops
 
 def node_time(nd):
@@ -1770,12 +1819,16 @@ def node_key(nd):
     """What a node does, without its times."""
     if nd["k"] == "loop":
         return ("loop", nd["n"], nd["sig"])
+    if nd["k"] == "call":
+        return ("call", nd["sub"]["name"])
     return (nd["k"], nd["text"])
 
 
 def node_words(nd):
     if nd["k"] == "loop":
         return sum(node_words(x) for x in nd["body"]) + 3
+    if nd["k"] == "call":
+        return 1
     return nd["words"]
 
 
@@ -1857,10 +1910,12 @@ class Emit(object):
         self.nlab = [0]
         self.dry = dry
         self.maxdepth = 0
+        self.subs = {}             # shared stretches called so far: name -> [sub, slots]
 
     def fork(self):
         e = Emit(True)
         e.now, e.shift, e.nlab = self.now, self.shift, [0]
+        e.subs = self.subs
         return e
 
     def label(self):
@@ -1905,6 +1960,11 @@ def lead_slots(nodes):
             n += nd["slots"]
         elif nd["k"] == "w":
             return n + nd.get("lead", 0)
+        elif nd["k"] == "call":
+            x = 0 if call_inline(nd) else 1 + nd["sub"]["outer"]
+            if nd["t"] is not None:
+                return n + x + lead_slots(nd["sub"]["body"])
+            n += lead_slots(nd["sub"]["body"]) + (x + 1 if x else 0)
         elif nd.get("unroll") or nd.get("peel_first") or nd["n"] - (1 if nd.get("peel_last") else 0) < 2:
             return n + lead_slots(nd["body"])
         else:
@@ -1926,6 +1986,8 @@ def last_time(nodes):
             return nd["t"]
         if nd["k"] == "loop":
             return last_time(nd["body"]) + (nd["n"] - 1) * nd["period"]
+        if nd["k"] == "call" and nd["t"] is not None:
+            return last_time(nd["sub"]["body"]) + nd["D"]
     return None
 
 
@@ -1939,6 +2001,9 @@ def emit_nodes(E, nodes, depth):
                 E.pad_to(nd["t"] - RIG_OFF + E.shift - 2 * nd.get("lead", 0), "%s at cycle %d" % (nd["text"].split("\n")[0], nd["t"]))
                 E.put(nd["text"], nd.get("slots", 1))
                 prev = None
+            elif nd["k"] == "call":
+                emit_call(E, nd, depth)
+                prev = nd
             else:
                 emit_loop(E, nd, depth)
                 prev = nd
@@ -1946,7 +2011,7 @@ def emit_nodes(E, nodes, depth):
             c = getattr(e, "culprits", None)
             if c is None:
                 c = e.culprits = []
-            for x in (prev, nd if nd["k"] == "loop" else None):
+            for x in (prev, nd if nd["k"] in ("loop", "call") else None):
                 if x is not None and not any(x is y for y in c):
                     c.append(x)
             raise
@@ -2001,7 +2066,12 @@ def emit_program(case, init_nodes, frame_nodes, gap, header, shift=0, idle_nodes
     tf = first_time(frame_nodes)
     if tf is None:
         raise Decline("the frame has no pin change")
-    E.pad_to(tf - RIG_OFF + E.shift - 2 * lead, "the first change of a message")
+    try:
+        E.pad_to(tf - RIG_OFF + E.shift - 2 * lead, "the first change of a message")
+    except Late as e:
+        # a call that the frame begins with costs a slot: written out in place it does not
+        e.culprits = first_call(frame_nodes)
+        raise
     E.mark("main")
     if idle_nodes is None:
         E.put("bfe main")
@@ -2025,6 +2095,7 @@ def emit_program(case, init_nodes, frame_nodes, gap, header, shift=0, idle_nodes
             padn = 0
         E.pad(padn)
     E.put("jmp main")
+    emit_subs(E)
     notes["depth"] = E.maxdepth
     out = list(header)
     for x in E.lines:
@@ -2248,7 +2319,8 @@ def attempts(snaps=(0, 2)):
                         ", check fields byte by byte" if alt else "",
                         ", repeats up to %d cycles off their period folded" % snap if snap else ""),
                         pool=pool, depth=depth, reserve=reserve, alt=alt, snap=snap, pack=pack))
-    return out
+    # every arrangement first with the means that make a program smaller, then as it was
+    return [o for x in out for o in (dict(x, name=x["name"] + ", repeated stretches written once", share=True, late=True), x)]
 
 
 def verify(case, words, notes, limit=2):
@@ -2530,6 +2602,11 @@ def dump(nodes, ind=0):
         if nd["k"] == "loop":
             print("%s loop x%d period %d first %d" % ("  " * ind, nd["n"], nd["period"], nd["t"]))
             dump(nd["body"], ind + 1)
+        elif nd["k"] == "call":
+            print("%s %6s  call %s%s" % ("  " * ind, nd["t"], nd["sub"]["name"], " (in place)" if call_inline(nd) else ""))
+            if not nd["sub"].get("dumped"):
+                nd["sub"]["dumped"] = True
+                dump(nd["sub"]["body"], ind + 2)
         elif nd["k"] == "w":
             print("%s %6d  %s" % ("  " * ind, nd["t"], nd["text"]))
         else:
@@ -2586,7 +2663,7 @@ def emit_loop_core(E, nd, body, r, P, depth):
 def emit_fixing(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes=None):
     """emit_program, and where a loop's bookkeeping does not fit, with that
     loop's first or last round written out straight."""
-    for _ in range(80):
+    for _ in range(80 + count_calls(frame_nodes)):
         try:
             return emit_program(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes)
         except Late as e:
@@ -2598,6 +2675,12 @@ def emit_fixing(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes=No
             for c in getattr(e, "culprits", []):
                 if done:
                     break
+                if c["k"] == "call":
+                    # no slot for the call or for the return: this one is written out in place
+                    if not call_inline(c):
+                        c["inline"] = True
+                        done = True
+                    continue
                 for flag in ("peel_first", "peel_last"):
                     if not c.get(flag) and not c.get("unroll"):
                         c[flag] = True
@@ -2606,6 +2689,219 @@ def emit_fixing(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes=No
             if not done:
                 raise
     raise Late("no arrangement of the loops fits")
+
+# ---------------------------------------------------------------- code: a stretch that comes more than once is written once
+
+def call_inline(nd):
+    return nd.get("inline") or nd["sub"].get("inline")
+
+
+def count_calls(nodes):
+    n = 0
+    for nd in nodes:
+        if nd["k"] == "call":
+            n += 1
+        elif nd["k"] == "loop":
+            n += count_calls(nd["body"])
+    return n
+
+
+def first_call(nodes):
+    """The call that a node list begins with, if it does: [node] or []."""
+    for nd in nodes:
+        if nd["k"] == "call":
+            if not call_inline(nd):
+                return [nd]
+            return first_call(nd["sub"]["body"])
+        if nd["k"] == "loop":
+            return first_call(nd["body"])
+        if nd["k"] == "w":
+            break
+    return []
+
+
+def node_shape(nd, t0):
+    """The times of a node, and of what is inside it, from t0."""
+    if nd["k"] == "loop":
+        out = [nd["t"] - t0, nd["period"]]
+        for x in nd["body"]:
+            out += node_shape(x, nd["t"])
+        return out
+    if nd.get("t") is None:
+        return []
+    return [nd["t"] - t0]
+
+
+def call_level(nd):
+    """0: the node calls nothing; 1: it calls stretches that call nothing; 2: more."""
+    if nd["k"] == "call":
+        return 2 if nd["sub"]["outer"] else 1
+    if nd["k"] == "loop":
+        return max([call_level(x) for x in nd["body"]] or [0])
+    return 0
+
+
+def est_words(nd):
+    """Words a node takes when written, a wait before every pin write counted."""
+    if nd["k"] == "loop":
+        return 3 + sum(est_words(x) for x in nd["body"])
+    if nd["k"] == "f":
+        return nd["words"]
+    return node_words(nd) + 1
+
+
+def share(lists, snap=0, maxw=48):
+    """Stretches of operations that come more than once with the same times
+    between their pin writes (the bits of a byte, a frame that is said
+    twice) are written once and called (CALL and RET take one slot each).
+    lists: node lists, changed in place. Loops are looked into. A shared
+    stretch may call others that call nothing: it then keeps the return
+    address in a register that no loop around it counts in."""
+    nsub = 0
+    while True:
+        tick()
+        L = []          # (list, the places it sits in: [(index of the outer list in L, position there)])
+
+        def walk(lst, path):
+            me = len(L)
+            L.append((lst, path))
+            for p, nd in enumerate(lst):
+                if nd["k"] == "loop":
+                    walk(nd["body"], path + [(me, p)])
+
+        for lst in lists:
+            walk(lst, [])
+        keys = [[node_key(nd) for nd in lst] for lst, _ in L]
+        wds = [[est_words(nd) for nd in lst] for lst, _ in L]
+        lvl = [[call_level(nd) for nd in lst] for lst, _ in L]
+        best = None
+        for w in range(1, maxw + 1):
+            groups = {}
+            for li, ks in enumerate(keys):
+                lv = lvl[li]
+                for a in range(len(ks) - w + 1):
+                    if 2 not in lv[a:a + w]:
+                        groups.setdefault(tuple(ks[a:a + w]), []).append((li, a))
+            if not groups:
+                break
+            for key, occ in groups.items():
+                if len(occ) < 2:
+                    continue
+                li, a = occ[0]
+                seg = L[li][0][a:a + w]
+                outer = 1 if 1 in lvl[li][a:a + w] else 0
+                words = sum(wds[li][a:a + w]) - (1 if first_time(seg) is not None else 0)
+                if (len(occ) - 1) * words - len(occ) - 1 - 2 * outer <= (best[0] if best else 0):
+                    continue
+                shapes = []
+                for li, a in occ:
+                    seg = L[li][0][a:a + w]
+                    t0 = first_time(seg)
+                    sh = []
+                    for nd in seg:
+                        sh += node_shape(nd, t0)
+                    shapes.append(sh)
+                left = list(range(len(occ)))
+                while len(left) > 1:
+                    ref = shapes[left[0]]
+                    cls, rest = [], []
+                    for o in left:
+                        sh = shapes[o]
+                        if len(sh) == len(ref) and all(abs(x - y) <= snap for x, y in zip(sh, ref)):
+                            cls.append(o)
+                        else:
+                            rest.append(o)
+                    left = rest
+                    # occurrences that overlap, or lie inside one already taken, are left out
+                    taken = []
+                    for o in cls:
+                        li, a = occ[o]
+                        clash = False
+                        for lj, b in taken:
+                            if li == lj and abs(a - b) < w:
+                                clash = True
+                            for x, y in ((li, a), (lj, b)), ((lj, b), (li, a)):
+                                if any(pl == y[0] and y[1] <= pp < y[1] + w for pl, pp in L[x[0]][1]):
+                                    clash = True
+                        if not clash:
+                            taken.append((li, a))
+                    gain = (len(taken) - 1) * words - len(taken) - 1 - 2 * outer
+                    if len(taken) >= 2 and gain > (best[0] if best else 0):
+                        best = (gain, w, taken, outer)
+        if best is None or best[0] < 2:
+            return
+        _, w, taken, outer = best
+        nsub += 1
+        li, a = taken[0]
+        body = L[li][0][a:a + w]
+        t0 = first_time(body)
+        sub = dict(name="S%d" % nsub, body=body, t0=t0, outer=outer)
+        # from the back of every list, so that the places before stay where they are
+        for li, a in sorted(taken, key=lambda x: (x[0], -x[1])):
+            lst = L[li][0]
+            t = first_time(lst[a:a + w])
+            lst[a:a + w] = [dict(k="call", sub=sub, t=t, D=0 if t is None else t - t0)]
+
+
+def sub_slots(E, sub):
+    """Slots a shared stretch takes from its first instruction to its last."""
+    got = E.subs.get(sub["name"])
+    if got is None:
+        body = sub["body"]
+        t = first_time(body)
+        if t is None:
+            U = lead_slots(body)
+        else:
+            d = Emit(True)
+            d.subs = E.subs
+            start = d.now = t - RIG_OFF - 2 * lead_slots(body)
+            emit_nodes(d, body, 0)
+            U = (d.now - start) // 2
+        got = E.subs[sub["name"]] = [sub, U, 0]
+    return got
+
+
+def emit_call(E, nd, depth):
+    sub = nd["sub"]
+    if call_inline(nd):
+        E.shift += nd["D"]
+        try:
+            emit_nodes(E, sub["body"], depth)
+        finally:
+            E.shift -= nd["D"]
+        return
+    got = sub_slots(E, sub)
+    got[2] = max(got[2], depth)
+    x = sub["outer"]
+    if nd["t"] is not None:
+        E.pad_to(nd["t"] - RIG_OFF + E.shift - 2 * lead_slots(sub["body"]) - 2 - 2 * x, "a shared stretch at cycle %d" % nd["t"])
+    E.put("call %s" % sub["name"], got[1] + 2 + x)
+
+
+def emit_subs(E):
+    """The shared stretches, after the program: each ends with RET. One
+    that calls others keeps its return address in the register a loop at
+    its depth would count in."""
+    done = set()
+    for outer in (1, 0):
+        for name in sorted(E.subs, key=lambda x: int(x[1:])):
+            sub, U, depth = E.subs[name]
+            if sub["outer"] != outer or name in done:
+                continue
+            done.add(name)
+            body = sub["body"]
+            E.mark(name)
+            if outer:
+                if depth >= len(COUNTERS):
+                    raise Late("loops and shared stretches nested deeper than %d" % len(COUNTERS))
+                E.maxdepth = max(E.maxdepth, depth + 1)
+                E.put("rdlr %s" % COUNTERS[depth])
+            t = first_time(body)
+            if t is not None:
+                E.now = t - RIG_OFF - 2 * lead_slots(body)
+                E.shift = 0
+            emit_nodes(E, body, depth + outer)
+            E.put("jmpr %s" % COUNTERS[depth] if outer else "ret")
 
 
 def cluster_bounds(singles, ch, jitter):
@@ -3017,6 +3313,9 @@ def learn_continuous(case, model, singles, aff, log, P):
                 init_nodes, frame_nodes = linearise(case, m2, units, fields, q, opts)
                 init_nodes = compress(init_nodes, snap=opts["snap"])
                 frame_nodes = compress(frame_nodes, snap=opts["snap"])
+                if opts.get("share"):
+                    share([frame_nodes], opts["snap"])
+                    frame_nodes = compress(frame_nodes, snap=opts["snap"])
                 idle_nodes = compress([dict(x) for x in inodes], snap=opts["snap"])
                 text = None
                 for shift in range(0, MAX_START_LATE + 2, 2):
