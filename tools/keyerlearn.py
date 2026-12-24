@@ -1367,12 +1367,17 @@ def learn_model(case, model, singles, aff, log):
     cands = []
     plain_only = False
     with_k = const_units(case, model, units, q)
+    with_k2 = const_units(case, model, units, q, True)
+    if with_k2 is not None and with_k is not None and \
+            [(u.src, len(u.groups)) for u in with_k2[1]] == [(u.src, len(u.groups)) for u in with_k[1]]:
+        with_k2 = None
     for opts in with_variants(attempts(snaps)):
         if time.time() - _T0[0] > BUDGET / 4:
             plain_only = True              # time is short: the arrangements as they are
-        if (opts.get("consts") and with_k is None) or (plain_only and not opts.get("plain")):
+        if (opts.get("consts") is True and with_k is None) or (plain_only and not opts.get("plain")):
             continue
-        m_, units_ = with_k if opts.get("consts") else (model, units)
+        m_, units_ = ((opts["consts"] == 2 and with_k2) or with_k or (model, units)) if opts.get("consts") else (model, units)
+        opts["fixed"] = None if m_ is model else "bits" if opts["consts"] == 2 and with_k2 else "bytes"
         try:
             tick()
             renumber(m_, units_)
@@ -2436,9 +2441,9 @@ def written_how(opts, text):
     how = []
     if re.search(r"^\s*call ", text, re.M):
         how.append("a stretch of the wave that comes more than once is written once and called")
-    if opts.get("consts"):
-        how.append("fixed bytes are loaded and sent with the operations of a data byte, so the program also writes a pin "
-                   "with the level it already has (nothing changes on the wire)")
+    if opts.get("fixed"):
+        how.append("fixed %s are loaded and sent with the operations of a data byte, so the program also writes a pin "
+                   "with the level it already has (nothing changes on the wire)" % opts["fixed"])
     if "R6" in text:
         how.append("r6 holds data and the waits count in r7 alone")
     return how
@@ -2454,14 +2459,17 @@ def with_variants(arrangements):
     for x in arrangements:
         out.append(dict(x, name=x["name"] + ", work placed late, repeated stretches written once, fixed bytes sent as data bytes are",
                         share=True, late=True, live=True, consts=True, last=False))
+        out.append(dict(x, name=x["name"] + ", work placed late, repeated stretches written once, runs of fixed bits sent as data bits "
+                        "are", share=True, late=True, live=True, consts=2, last=False))
         out.append(dict(x, name=x["name"] + ", work placed late, repeated stretches written once", share=True, late=True, live=True,
                         last=False))
         out.append(dict(x, name=x["name"] + ", work placed late", late=True, live=True, last=False))
         out.append(dict(x, last=True, plain=True))
     for x in arrangements:
-        for consts in (True, False):
+        for consts in (True, 2, False):
             out.append(dict(x, name=x["name"] + " and r6, work placed late, repeated stretches written once"
-                            + (", fixed bytes sent as data bytes are" if consts else ""),
+                            + (", runs of fixed bits sent as data bits are" if consts == 2 else
+                               ", fixed bytes sent as data bytes are" if consts else ""),
                             pool=x["pool"] + ["R6"], share=True, late=True, live=True, consts=consts,
                             last=not consts))
     return out
@@ -2851,7 +2859,7 @@ def renumber(model, units):
         _number(u)
 
 
-def const_units(case, model, units, q):
+def const_units(case, model, units, q, wide=False):
     """Where the wave between two fixed changes looks as it does around a
     data byte (the same changes of the other pins at the same times, and
     the data pin changing only where a data bit would be written), the
@@ -2860,7 +2868,11 @@ def const_units(case, model, units, q):
     level stays (a write of the level a pin has changes nothing). The
     stretch is then the same as a data byte's and one loop, or one shared
     stretch, serves both. Returns (model, units) with those units added,
-    or None when there is none. The model given is not changed."""
+    or None when there is none. The model given is not changed.
+    wide: also runs of fixed bits that are not framed as a data byte is:
+    fewer bits than a byte's, bits placed at the step of a byte's later
+    bits, and such runs joined to units of up to 16 bits; a change of the
+    data pin gives the place whatever its level."""
     ev = model.events
     n = len(ev)
     owner = {}
@@ -2902,6 +2914,8 @@ def const_units(case, model, units, q):
         if T not in templates:
             templates.append(T)
     templates.sort(key=lambda T: -sum(1 for x in T[3] if x[2] is None))
+    if wide:
+        templates = const_prefixes(templates)
     # the level of every channel before each event, where it is fixed
     before = []
     lv = list(model.init)
@@ -2911,13 +2925,14 @@ def const_units(case, model, units, q):
     before.append(list(lv))
     repl, extra, found_units = {}, [], []
     busy = [(ev[u.first]["t"], ev[u.lastev]["t"]) for u in units]
+    joined = None
     i = max(q, 0)
     while i < n:
         hit = None
         A = ev[i]
         if plain(A) and i not in owner:
             for ach, av, ch, ents, tail in templates:
-                if (A["ch"], A["v"]) != (ach, av):
+                if A["ch"] != ach or (A["v"] != av and not (wide and ach == ch)):
                     continue
                 want = dict(((x[0], x[1]), x[2]) for x in ents)
                 tend = A["t"] + ents[-1][0]
@@ -2966,6 +2981,7 @@ def const_units(case, model, units, q):
                 repl[seen[(dt, c)]] = e
             else:
                 extra.append(e)
+        tail_e = None
         if tail is not None and level == tail[1]:
             # the fixed change that follows a data byte, written here too although the level stays:
             # only where the data pin does nothing up to then
@@ -2973,11 +2989,29 @@ def const_units(case, model, units, q):
             while k < n and ev[k]["t"] <= A["t"] + tail[0] and ev[k]["ch"] != ch:
                 k += 1
             if k == n or ev[k]["t"] > A["t"] + tail[0]:
-                extra.append(dict(t=A["t"] + tail[0], ch=ch, w="c", v=tail[1], site=None, dsite=None, extra=0))
-        found_units.append(u)
+                tail_e = dict(t=A["t"] + tail[0], ch=ch, w="c", v=tail[1], site=None, dsite=None, extra=0)
+                extra.append(tail_e)
         busy.append((A["t"] + ents[0][0], A["t"] + ents[-1][0]))
+        chained = (ents[-1][0], ents[-1][1]) in seen and j - 1 > i
+        # fixed bits that go on at the same step from the change the last ones ended with are one
+        # unit with them, up to the 16 bits of a register
+        form = const_form(ents) if wide else None
+        if form is not None:
+            form = (ch,) + form[:2] + (A["t"] + form[2],)
+        if joined is not None and form is not None and joined[1] == i and joined[2][:3] == form[:3] and \
+                joined[3] == form[3] and joined[0].src[2] + u.src[2] <= 16:
+            v = joined[0]
+            if joined[4] is not None:
+                extra[:] = [x for x in extra if x is not joined[4]]
+            v.src = ("k", v.src[1] | (u.src[1] << v.src[2]), v.src[2] + u.src[2])
+            v.bits = list(range(v.src[2]))
+            v.groups += u.groups
+            u = v
+        else:
+            found_units.append(u)
+        joined = (u, j - 1, form, form[3] + len(bits) * form[2], tail_e) if chained and form is not None else None
         # the last change of this stretch may be what the next one starts from
-        i = j - 1 if (ents[-1][0], ents[-1][1]) in seen and j - 1 > i else j
+        i = j - 1 if chained else j
     const_chains(ev, units, owner, plain, before, q, repl, extra, found_units, busy)
     if not found_units:
         return None
@@ -2994,6 +3028,57 @@ def const_units(case, model, units, q):
     m2.__dict__.update(model.__dict__)
     m2.events = events
     return m2, list(units) + found_units
+
+
+def const_form(ents):
+    """How one bit of a template is written and how far the next is: (the
+    data pin's writes of a bit from the bit's first, the step, the first
+    bit's time), or None where the bits differ in that."""
+    starts = {}
+    for dt, c, v, gi, inv in ents:
+        if v is None:
+            starts.setdefault(gi, dt)
+    if len(starts) < 2 or sorted(starts) != list(range(len(starts))):
+        return None
+    shapes = set(tuple((dt - starts[g], inv) for dt, c, v, gi, inv in ents if v is None and gi == g) for g in starts)
+    steps = set(starts[g + 1] - starts[g] for g in range(len(starts) - 1))
+    if len(shapes) != 1 or len(steps) != 1:
+        return None
+    return shapes.pop(), steps.pop(), starts[0]
+
+
+def const_prefixes(templates):
+    """More templates from every template: its first bits (two at least),
+    since fixed bits before a data byte need not be as many as its bits;
+    and its bits from the second on, placed from the data pin's last write
+    of the bit before (the first bit of a byte is often a little later
+    than the others are from each other), and the first of those. Returns
+    them all in the order to try them: the most bits first; before all,
+    the ones from the second bit on of templates whose first bit is placed
+    unlike the others (fixed bits then make one run at the others' step)."""
+    out = []
+    ahead = []
+    for ach, av, ch, ents, tail in templates:
+        starts = {}
+        for dt, c, v, gi, inv in ents:
+            if v is None:
+                starts.setdefault(gi, dt)
+        if sorted(starts) != list(range(len(starts))):
+            continue
+        sites = [x for x in ents if x[2] is None]
+        ends = dict((g, max(x[0] for x in sites if x[3] == g)) for g in starts)
+        if any(ends[g] >= starts[g + 1] for g in range(len(starts) - 1)):
+            continue
+        for first in (0, 1):
+            base = ends[0] if first else 0
+            for m in range(len(starts) - (0 if first else 1), first + 1, -1):
+                cut = tuple((x[0] - base, x[1], x[2], None if x[3] is None else x[3] - first, x[4])
+                            for x in ents if base < x[0] <= ends[m - 1])
+                P = (ch, None, ch, cut, None) if first else (ach, av, ch, cut, None)
+                if P not in templates and P not in out and P not in ahead:
+                    (ahead if first and const_form(ents) is None and const_form(cut) is not None else out).append(P)
+    size = lambda T: -sum(1 for x in T[3] if x[2] is None)
+    return sorted(ahead, key=size) + sorted(templates + out, key=size)
 
 
 def const_chains(ev, units, owner, plain, before, q, repl, extra, found_units, busy):
