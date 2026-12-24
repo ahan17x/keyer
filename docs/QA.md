@@ -10,12 +10,12 @@ worklog are in `docs/QA_LOG.md`. Nothing here edits `src/` or `fw/`.
 ```
 Now:       Q-009 (Ahan 12-23, QA_LOG): 1 sigrok drafts against upstream (VERIFIED.md), 2 nandland
            SPI_Slave claim, 3 clean-machine CI + three readers, 4 red team (timing proofs, LEC,
-           gate-level/SDF controls, LATENCY numbers, playground), 5 NUMBERS. Progress: item 2 done (claim's symptom holds; its cause is half right: F1)
+           gate-level/SDF controls, LATENCY numbers, playground), 5 NUMBERS. Progress: item 2 done (F1); item 1 six drafts and item 4 red team 13 (timing proofs) running; item 3 CI run 51515502345 running
 Candidate: FROZEN: rtl-freeze = keyer-s5 = ff7279b (D-101 3), src 11695fed (the H3 fix), SEMANTICS
            0.14.1, evidence gds 51012864700; master merged into qa 2026-12-23 (cb89617)
 Freeze:    2026-12-23 (D-101 3: early, on H3); QA's gate on the frozen tree is one of its conditions
-Fuzz farm: 14.49e9 compared cycles over every candidate (target 1e9 met); on the frozen src tree
-           9.17e9 (9,064.1 M RTL, 106.8 M gate level on its own netlist), 0 divergences (Ahan's 5e8
+Fuzz farm: 21.08e9 compared cycles over every candidate (target 1e9 met); on the frozen src tree
+           15.76e9 (15,589.6 M RTL, 169.0 M gate level on its own netlist), 0 divergences (Ahan's 5e8
            met 2026-12-22). Earlier: 4 divergences, all settled or the farm's own (S4; looped MISO)
 Mutants:   farm catches 56 of 60 sampled (95 % weighted); the 4 misses: 2 caught after
            three generator scenarios were added, 2 equivalent at the pins. The full campaign's 10
@@ -80,10 +80,10 @@ after `test/qa/fuzz/build.sh test/qa/fuzz/obj`; a divergence replays with
 | qa_fuzz 51075532505, 51112938564, 51147455390 (3 runs, 3 shards) | h3 (src 11695fed) | gate-level netlist of gds run 51012864700 (Icarus) | 0.14 | 54.10 M | 0 |
 | qa_fuzz 51180127646, 51209213712, 51234852550 (3 runs, 9 shards) | h3 (src 11695fed) | RTL (Verilator) | 0.14.1 | 2507.31 M | 0 |
 | qa_fuzz 51180127646, 51209213712, 51234852550 (3 runs, 3 shards) | h3 (src 11695fed) | gate-level netlist of gds run 51012864700 (Icarus) | 0.14.1 | 32.74 M | 0 |
-| qa_fuzz 51290386285, 51319882628 (2 runs, 6 shards) | rtl-freeze (src 11695fed) | RTL (Verilator) | 0.14.1 | 1396.21 M | 0 |
-| qa_fuzz 51290386285, 51319882628 (2 runs, 2 shards) | rtl-freeze (src 11695fed) | gate-level netlist of gds run 51012864700 (Icarus) | 0.14.1 | 19.97 M | 0 |
-| **total** | | | | **14,490,633,747 cycles** | |
-| **final candidate** rtl-freeze (src 11695fed; gate level: its gds run 51012864700 only) | | | | **9,170,901,989 of 500,000,000 cycles** | 0 |
+| qa_fuzz 51290386285 ... 51499373219 (12 runs, 36 shards) | rtl-freeze (src 11695fed) | RTL (Verilator) | 0.14.1 | 7921.68 M | 0 |
+| qa_fuzz 51290386285 ... 51499373219 (12 runs, 12 shards) | rtl-freeze (src 11695fed) | gate-level netlist of gds run 51012864700 (Icarus) | 0.14.1 | 82.13 M | 0 |
+| **total** | | | | **21,078,263,685 cycles** | |
+| **final candidate** rtl-freeze (src 11695fed; gate level: its gds run 51012864700 only) | | | | **15,758,531,927 of 500,000,000 cycles** | 0 |
 <!-- /fuzz-total -->
 
 Masked or not compared (SEMANTICS leaves the result open): MISO while a
