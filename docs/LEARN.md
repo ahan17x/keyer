@@ -468,6 +468,30 @@ is listed here.
     the learner. If `graycode` passes, this note is to be read beside
     the result: the result then shows that the learner can find such a
     field in recordings, not that nobody thought of it beforehand.
+25. Faults found in this task's own tests are logged here, not in
+    `docs/BUGS.md`: that file is numbered and appended to by the other
+    sessions on their branches, and a row added on this branch would
+    collide with theirs. The rows, ready to be carried over by whoever
+    merges this branch:
+    - 2026-12-24, `tools/test_learn_rig.py`: two tests ran the uart
+      judge, which needs sigrok, without the skip mark; the `check`
+      workflow, which has no sigrok, failed on 84f40c1 and a54ebad.
+      Found by reading the workflow. Covered by the skip mark (checked
+      with sigrok hidden).
+    - 2026-12-24, `test/test_learn.py`: the RTL replay ran many runs
+      in one simulator without clearing the tiles' memories, while the
+      model starts every run from zero memory. When the host's last
+      capture read fetched one word past what it asked for (SEMANTICS
+      10.4) and an earlier run had left an entry in that word, MISO
+      differed for four cycles that no host samples (stepper_motor,
+      development run 51571695668, `rec_0027.json.gz cycle 40628`).
+      The same fault as BUGS 189, in a new test. Neither the RTL nor
+      the model is at fault, and a host sees the same bytes. Found by
+      the replay itself; diagnosed by a subagent that reproduced it
+      with two files and removed it by zeroing the memory. Covered:
+      `replay` now zeroes every tile's memory before each run
+      (checked: the two files that reproduced it now replay equal, no
+      cycle with MISO undefined).
 
 Log:
 
@@ -591,3 +615,12 @@ Log:
   RTL=00000001`). A subagent is finding the cause (it reads and
   simulates; it changes neither the model nor the RTL). Nothing is
   concluded yet.
+- 12:45 UTC: the sixth family subagent handed in (two-level codes:
+  codes with memory, pieces of wave picked by one or two bits, block
+  codes, bit stuffing; branch `learn-f3`); merged on `learn-int` with
+  the other four (197 learner tests pass). The program-size branch's
+  writer is merging its branch with those five on `learn-m`.
+- 13:00 UTC: the MISO difference of the development run explained: a
+  fault of the replay test, not of the chip or the model (default 25,
+  second row). `test/test_learn.py` now zeroes every tile's memory
+  before each run.
