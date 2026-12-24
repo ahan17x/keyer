@@ -890,8 +890,9 @@ def test_port_write_only_where_the_other_pins_are_known():
     assert K.port_groups([c(10, 0, 0), c(10, 1, 0)], [0, 18], [1, 0], 0) == {}
     # a second message finds a pin where the first left it, not where it was at the start
     ev = [c(10, 0, 0), c(10, 1, 0), c(30, 0, 1), c(30, 1, 1), c(40, 2, 0)]
-    assert sorted(K.port_groups(ev, pads, [1, 1, 1], 0)) == [2]
-    assert sorted(K.port_groups(ev, pads, [1, 1, 1], 2)) == [0, 2]
+    assert K.port_groups(ev, pads, [1, 1, 1], 0) == {}
+    # what is done once, before the first message, has no second time
+    assert sorted(K.port_groups(ev, pads, [1, 1, 1], 2)) == [0]
 
 
 def test_writing_together_does_not_make_a_program_late(tmp_path):
