@@ -193,10 +193,10 @@ class _View:
 
     @property
     def cycle(self):
-        r = self._r
-        if r.t0 is not None and r.stopped:
-            return r.t0 + r.n_cycles
-        return self._k.cycle
+        r = self._r                      # counted from the firmware's start, as the trace is
+        if r.t0 is None:
+            return 0
+        return r.n_cycles if r.stopped else min(self._k.cycle - r.t0, r.n_cycles)
 
     @property
     def uio_oe(self):
@@ -287,10 +287,10 @@ class Rec:
             b = t.host_outbox_pop(tid)
             if b is not None:
                 self.out[tid].append(b)
-                self.out_at[tid].append(k.cycle)
+                self.out_at[tid].append(c)
 
 
-def run_chip(words, tile, tx, inbox, n_cycles, clk_hz, rt=None, arm_at=None, io=None):
+def run_chip(words, tile, tx, inbox, n_cycles, clk_hz, rt=None, arm_at=None, io=None, stop_when_full=False):
     """One run from reset: load `words` into `tile`, give it the pins `tx`,
     fill thread 0's inbox, start thread 0, run n_cycles. With a route `rt`
     tile 0's capture engine records: armed before the start, or (arm_at)
@@ -347,9 +347,12 @@ def run_chip(words, tile, tx, inbox, n_cycles, clk_hz, rt=None, arm_at=None, io=
             k.step()
         armed = k.cycle
         run(t.xfer(0x80 | kh.R_CR_CTRL, [kh.CR_ARM]))
+    lt = k.tiles[LISTENER].cr          # the listener's capture engine
     while rec.t0 is None or k.cycle - rec.t0 < n_cycles:
         pre(k)
         k.step()
+        if stop_when_full and lt.cap_done and not (k.cycle & 255):
+            break                          # the buffer is full: the rest of the run adds no entry
     rec.stopped = True
     cap = None
     if rt is not None:
@@ -437,6 +440,10 @@ def channel_edges(changes, rt):
     return out
 
 
+class NotRecorded(Exception):
+    """A run the listener could not record (LEARN.md 5: it is left out)."""
+
+
 def record(c, messages, words=None, io_list=None):
     """One recording of the speaker with `messages`: dict(messages, end,
     windows, edges, complete). io_list collects each run's io."""
@@ -448,11 +455,12 @@ def record(c, messages, words=None, io_list=None):
     complete = True
     while True:
         io = {} if io_list is not None else None
-        rec, cap = run_chip(words, SPEAKER, c.TX, inbox_of(messages), n, c.CLK_HZ, rt=rt, arm_at=arm_at, io=io)
+        rec, cap = run_chip(words, SPEAKER, c.TX, inbox_of(messages), n, c.CLK_HZ, rt=rt, arm_at=arm_at, io=io,
+                            stop_when_full=True)
         if io_list is not None:
             io_list.append(io)
         if cap["status"] & 8:
-            raise ValueError("capture overflow")
+            raise NotRecorded("the capture engine lost entries (overflow)")
         wins.append(cap)
         if len(cap["entries"]) < CAP_LEN:
             break
@@ -461,8 +469,12 @@ def record(c, messages, words=None, io_list=None):
             break
         a = absolute(cap, rt["kind"])
         arm_at = a[-OVERLAP][0] - _lag(rt["kind"])
-    changes = join([absolute(w, rt["kind"]) for w in wins])
-    return dict(messages=[list(m) for m in messages], end=n, complete=complete,
+    try:
+        changes = join([absolute(w, rt["kind"]) for w in wins])
+    except ValueError as e:
+        raise NotRecorded(str(e))
+    last = absolute(wins[-1], rt["kind"])[-1][0]
+    return dict(messages=[list(m) for m in messages], end=last, complete=complete,
                 windows=[dict(armed=w["armed"], entries=w["entries"]) for w in wins],
                 edges=channel_edges(changes, rt)), rec
 
@@ -506,7 +518,9 @@ def record_quick(c, messages, words=None):
             if not e or e[-1][1] != b:
                 e.append([t, b])
         edges.append(e)
-    return dict(messages=[list(x) for x in messages], end=n, complete=complete, windows=[], edges=edges)
+    last = max([e[-1][0] for e in edges] + [0])
+    last += ((n - last) // 4095) * 4095 if n > last else 0
+    return dict(messages=[list(x) for x in messages], end=last, complete=complete, windows=[], edges=edges)
 
 
 def speaker_words(c):
@@ -525,19 +539,35 @@ def assemble_text(src, clk_hz, max_words=256):
     return lst[:max(words) + 1]
 
 
+LEFT_OUT = []      # the runs the last recordings_file() could not record: (kind, messages, why)
+
+
 def recordings_file(c, R, case_no=0, shuffle=False, log=None, io_list=None, quick=False):
     """The file the learner is given (LEARN.md 5): no name, no judge."""
     words = speaker_words(c)
     rt = route(c.TX)
-    recs = []
+    recs, left_out = [], []
     for kind, msgs in training_lists(c, R):
-        r = record_quick(c, msgs, words) if quick else record(c, msgs, words, io_list)[0]
+        label = " ".join(bytes(m).hex() for m in msgs)
+        try:
+            r = record_quick(c, msgs, words) if quick else record(c, msgs, words, io_list)[0]
+        except NotRecorded as e:
+            left_out.append((kind, label, str(e)))
+            if log:
+                log("  %-6s %s: NOT RECORDED: %s" % (kind, label, e))
+            continue
+        if not r.pop("complete"):          # LEARN.md 5: a run that needs more than 8 windows is not recorded
+            left_out.append((kind, label, "more than %d windows" % MAX_WINDOWS))
+            if log:
+                log("  %-6s %s: NOT RECORDED: it needs more than %d windows" % (kind, label, MAX_WINDOWS))
+            continue
         recs.append(r)
         if log:
-            log("  %-6s %s: %d window(s), %d changes%s" % (
-                kind, " ".join(bytes(m).hex() for m in msgs), len(r["windows"]),
-                sum(len(e) for e in r["edges"]), "" if r["complete"] else " (cut at %d windows)" % MAX_WINDOWS))
-    f = dict(format=1, case=case_no, clock_hz=c.CLK_HZ, pullups_on_uio=True,
+            log("  %-6s %s: %d window(s), %d changes" % (kind, label, len(r["windows"]), sum(len(e) for e in r["edges"])))
+    if log:
+        log("recorded %d runs, %d left out" % (len(recs), len(left_out)))
+    LEFT_OUT[:] = left_out
+    f = dict(format=1, case=0, clock_hz=c.CLK_HZ, pullups_on_uio=True,
                 listener=dict(entries=CAP_LEN, delta_bits=12, max_windows=MAX_WINDOWS),
                 channels=[dict(pad=ch["pad"]) for ch in rt["chan"]],
                 message_bytes=len(c.MESSAGE), recordings=recs)
@@ -549,9 +579,9 @@ def recordings_file(c, R, case_no=0, shuffle=False, log=None, io_list=None, quic
 def judge_run(c, words, messages, tile=LEARNED, io=None):
     """Run `words` on `tile` with the messages and let the judge decide:
     (passed, text)."""
-    n = int(c.cycles(messages, c.CLK_HZ))
-    rec, _ = run_chip(words, tile, c.TX, inbox_of(messages), n, c.CLK_HZ, io=io)
     try:
+        n = int(c.cycles(messages, c.CLK_HZ))
+        rec, _ = run_chip(words, tile, c.TX, inbox_of(messages), n, c.CLK_HZ, io=io)
         if rec.t0 is None:
             return False, "the program never started"
         c.judge(rec, [list(m) for m in messages])
@@ -624,10 +654,36 @@ def accept(c, log=print):
     return ok
 
 
-def judge_run_told(c, words, sent, told):
-    n = int(c.cycles(told, c.CLK_HZ))
-    rec, _ = run_chip(words, LEARNED, c.TX, inbox_of(sent), n, c.CLK_HZ)
+def changed_message(c, words, R, io_list=None):
+    """A control added after the pre-registration and before the run
+    (LEARN.md 10a): in each of the three trials the program is given the
+    trial's messages with ONE bit of one message changed, and the judge is
+    told the trial's messages. It must fail all three. Unlike the
+    wrong-program control of LEARN.md 8, the changed bit is always one the
+    case file lets vary, so it cannot fall on a byte the format ignores.
+    dict(trials=[(passed, text)], held)."""
+    trials = []
+    for t in range(1, N_TRIALS + 1):
+        told = trial_messages(c, R, t)
+        rng = random.Random(seed(R, "changed", c.ID, t))
+        ks = [k for k in range(len(told)) if flips(c, told[k])]
+        if not ks:
+            trials.append((True, "no one-bit change is a message"))
+            continue
+        k = rng.choice(ks)
+        sent = list(told)
+        sent[k] = rng.choice(flips(c, told[k]))
+        io = {} if io_list is not None else None
+        trials.append(judge_run_told(c, words, sent, told, io=io))
+        if io_list is not None:
+            io_list.append(io)
+    return dict(trials=trials, held=not any(p for p, _ in trials))
+
+
+def judge_run_told(c, words, sent, told, io=None):
     try:
+        n = int(c.cycles(told, c.CLK_HZ))
+        rec, _ = run_chip(words, LEARNED, c.TX, inbox_of(sent), n, c.CLK_HZ, io=io)
         c.judge(rec, [list(m) for m in told])
         return True, ""
     except Exception as e:
@@ -779,33 +835,48 @@ def _read(path):
 def learner_result(d):
     """What the learner left in directory d: (status, reason, program text)."""
     prog = _read(os.path.join(d, "program.s"))
+    log = (_read(os.path.join(d, "log.txt")) or "").strip()
     try:
         r = json.loads(_read(os.path.join(d, "result.json")) or "")
+        if not isinstance(r, dict):
+            raise ValueError("result.json is not an object")
         status = r.get("status") if r.get("status") in ("learned", "declined") else "crashed"
         reason = str(r.get("reason", ""))[:1000]
     except ValueError:
-        status, reason = "crashed", "no result.json: " + ((_read(os.path.join(d, "log.txt")) or "").strip()[-300:])
+        status, reason = "crashed", "no usable result.json: " + log[-300:]
+    if log.endswith("exit 124") or log.endswith("exit 137"):       # the time limit: whatever it left does not count
+        status, reason, prog = "timeout", "the learner was stopped at the time limit", None
     if status == "learned" and not prog:
         status, reason = "crashed", "status learned without program.s"
     return status, reason, prog
 
 
-def verdict(c, R, learned_dir, recordings=None, io_dir=None, case_no=0):
+def verdict(c, R, learned_dir, recordings=None, io_dir=None, case_no=0, accept_file=None, learner_file=None):
     """LEARN.md 7 and 8 for one protocol, from the learner's output
     directories <learned_dir>/out and <learned_dir>/out_shuffled."""
+    import hashlib
     res = dict(id=c.ID, case=case_no, clock_hz=c.CLK_HZ, pads=list(c.TX), message_bytes=len(c.MESSAGE),
-               n_messages=c.N, learner_sha256=None)
+               n_messages=c.N, learner_sha256=None, accepted=None)
+    if learner_file and os.path.exists(learner_file):
+        with open(learner_file, "rb") as f:
+            res["learner_sha256"] = hashlib.sha256(f.read()).hexdigest()
+    if accept_file:                                    # the case file's acceptance in this job (LEARN.md 6)
+        t = (_read(accept_file) or "").strip().splitlines()
+        res["accepted"] = bool(t) and t[-1].strip() == "accepted"
+    planned = training_lists(c, R)
     if recordings:
         with open(recordings) as f:
             rf = json.load(f)
         rr = rf["recordings"]
-        res["recordings"] = dict(runs=len(rr), windows=sum(len(r["windows"]) for r in rr),
-                                 cut=sum(1 for r in rr if not r["complete"]),
-                                 changes=max(sum(len(e) for e in r["edges"]) for r in rr))
+        seen = set(tuple(m) for r in rr for m in r["messages"])
+        res["recordings"] = dict(planned=len(planned), runs=len(rr), windows=sum(len(r["windows"]) for r in rr),
+                                 changes=max([sum(len(e) for e in r["edges"]) for r in rr] or [0]),
+                                 trial_messages_seen=sum(1 for t in range(1, N_TRIALS + 1)
+                                                         for m in trial_messages(c, R, t) if tuple(m) in seen))
     status, reason, prog = learner_result(os.path.join(learned_dir, "out"))
     res["learner"] = dict(status=status, reason=reason)
     res["description"] = _read(os.path.join(learned_dir, "out", "description.md"))
-    res["passed"], res["trials"], res["words"], res["twin"], res["wrong"] = False, [], 0, [], None
+    res["passed"], res["trials"], res["words"], res["twin"], res["wrong"], res["changed"] = False, [], 0, [], None, None
     if status == "learned":
         ios = [] if io_dir else None
         r = check(c, prog, R, io_list=ios)
@@ -813,7 +884,7 @@ def verdict(c, R, learned_dir, recordings=None, io_dir=None, case_no=0):
             write_io(ios, io_dir, "trial")
         res.update(passed=r["passed"], trials=r["trials"], words=r["words"])
         if r.get("error"):
-            res["learner"]["reason"] = r["error"]
+            res["learner"]["error"] = r["error"]
         else:
             words = assemble_text(prog, c.CLK_HZ)
             for t in range(1, N_TRIALS + 1):          # diagnosis only: the program beside the speaker
@@ -822,21 +893,29 @@ def verdict(c, R, learned_dir, recordings=None, io_dir=None, case_no=0):
                 except Exception as e:
                     res["twin"].append("twin failed: %s" % e)
         if r["passed"]:
+            # LEARN.md 8, the wrong program. held: True (failed all three), False (passed one), None (not testable)
             ios = [] if io_dir else None
             try:
                 w = check(c, prog, R, wrong=True, io_list=ios)
-                res["wrong"] = dict(trials=w["trials"], held=not any(p for p, _ in w["trials"]) or bool(w.get("error")))
+                if w.get("error"):
+                    res["wrong"] = dict(trials=[], held=None, note="not testable: with the added instruction the program " + w["error"])
+                else:
+                    res["wrong"] = dict(trials=w["trials"], held=not any(p for p, _ in w["trials"]))
             except ValueError as e:
-                res["wrong"] = dict(trials=[], held=False, error=str(e))
-            if io_dir:
+                res["wrong"] = dict(trials=[], held=None, note="not testable: %s" % e)
+            if io_dir and ios:
                 write_io(ios, io_dir, "ctlwrong")
+            ios = [] if io_dir else None
+            res["changed"] = changed_message(c, assemble_text(prog, c.CLK_HZ), R, io_list=ios)
+            if io_dir and ios:
+                write_io(ios, io_dir, "ctlchg")
     s_status, s_reason, s_prog = learner_result(os.path.join(learned_dir, "out_shuffled"))
     sh = dict(status=s_status, reason=s_reason, trials=[])
     if s_status == "learned":
         ios = [] if io_dir else None
         r = check(c, s_prog, R, io_list=ios)
         sh["trials"] = r["trials"]
-        if io_dir:
+        if io_dir and ios:
             write_io(ios, io_dir, "ctlshuf")
     sh["held"] = not any(p for p, _ in sh["trials"])
     res["shuffled"] = sh
@@ -848,60 +927,88 @@ def _short(text, n=160):
     return text if len(text) <= n else text[:n - 3] + "..."
 
 
-def report(result_paths, rtl_paths=()):
+def report(result_paths, rtl_paths=(), planned=None):
     """The results table of LEARN.md 11 (markdown) from verdict files and
-    test/test_learn.py's result files (rtl-<id>-<shard>.json)."""
-    rows = []
+    test/test_learn.py's result files (rtl-<id>-<shard>.json). `planned`:
+    the ids of the run, in order; one with no verdict file is a fail."""
+    by_id = {}
     for p in sorted(result_paths):
         with open(p) as f:
-            rows.append(json.load(f))
+            r = json.load(f)
+        by_id[r["id"]] = r
+    order = list(planned) if planned else sorted(by_id)
+    order += [j for j in sorted(by_id) if j not in order]
     rtl = {}
     for p in rtl_paths:
         jid = os.path.basename(p)[len("rtl-"):].rsplit("-", 1)[0]
         with open(p) as f:
             r = json.load(f)
-        a = rtl.setdefault(jid, dict(files=0, replayed=0, cycles=0, trials=0, trials_total=0, mismatch=None))
+        a = rtl.setdefault(jid, dict(shards=0, files=0, replayed=0, cycles=0, trials=0, trials_total=0, mismatch=None))
+        a["shards"] += 1
         for k in ("files", "replayed", "cycles", "trials", "trials_total"):
             a[k] += r.get(k, 0)
         a["mismatch"] = a["mismatch"] or r.get("mismatch")
-    out = ["| Protocol | Clock | Recorded | Learner | Words | Trials | Result | Shuffled labels | Wrong program | On the RTL |",
-           "|---|---|---|---|---|---|---|---|---|---|"]
+    out = ["| Protocol | Clock | Recorded | Learner | Words | Trials | Result | Shuffled labels | Wrong program | Changed message | On the RTL |",
+           "|---|---|---|---|---|---|---|---|---|---|---|"]
     n_pass = 0
-    for r in rows:
+    notes = []
+    for jid in order:
+        r = by_id.get(jid)
+        if r is None:
+            out.append("| %s | - | - | no verdict | - | - | fail | - | - | - | - |" % jid)
+            notes += ["**%s**: fail" % jid, "", "- No verdict file: a job of this protocol failed or ran out of time. Counted as a fail.", ""]
+            continue
         rec = r.get("recordings") or {}
-        recs = "%d runs, %d windows%s" % (rec.get("runs", 0), rec.get("windows", 0),
-                                          (", %d cut short" % rec["cut"]) if rec.get("cut") else "")
+        recs = "%d of %d runs, %d windows" % (rec.get("runs", 0), rec.get("planned", rec.get("runs", 0)), rec.get("windows", 0))
         trials = "%d of %d" % (sum(1 for p, _ in r["trials"] if p), N_TRIALS) if r["trials"] else "-"
         sh = r["shuffled"]
         shuf = ("declined" if sh["status"] == "declined" else sh["status"] if sh["status"] != "learned"
                 else "program, %d of %d" % (sum(1 for p, _ in sh["trials"] if p), N_TRIALS))
         shuf += "" if sh["held"] else " (**control failed**)"
         w = r.get("wrong")
-        wrong = "-" if w is None else ("rejected" if w["held"] else "**accepted**")
-        a = rtl.get(r["id"])
-        on_rtl = "-" if not a else ("**mismatch**" if a["mismatch"] else "%d of %d runs, %d of %d trials, %.1fM cycles, equal" % (
-            a["replayed"], a["files"], a["trials"], a["trials_total"], a["cycles"] / 1e6))
+        wrong = "-" if w is None else ("not testable" if w["held"] is None else "rejected" if w["held"] else "**accepted**")
+        ch = r.get("changed")
+        changed = "-" if ch is None else ("rejected" if ch["held"] else "**accepted**")
+        a = rtl.get(jid)
+        if not a:
+            on_rtl = "-"
+        elif a["mismatch"]:
+            on_rtl = "**mismatch**"
+        else:
+            on_rtl = "%d of %d runs, %d of %d trials, %.1fM cycles, equal%s" % (
+                a["replayed"], a["files"], a["trials"], a["trials_total"], a["cycles"] / 1e6,
+                "" if a["shards"] == 3 else " (%d of 3 shards reported)" % a["shards"])
         n_pass += bool(r["passed"])
-        out.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
-            r["id"], ("%g MHz" % (r["clock_hz"] / 1e6)) if r["clock_hz"] >= 1e6 else ("%g kHz" % (r["clock_hz"] / 1e3)),
+        out.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
+            jid, ("%g MHz" % (r["clock_hz"] / 1e6)) if r["clock_hz"] >= 1e6 else ("%g kHz" % (r["clock_hz"] / 1e3)),
             recs, r["learner"]["status"], r["words"] or "-", trials, "**pass**" if r["passed"] else "fail",
-            shuf, wrong, on_rtl))
-    out.append("")
-    out.append("**%d of %d pass.**" % (n_pass, len(rows)))
-    out.append("")
-    for r in rows:
-        out.append("**%s** (case %s): %s" % (r["id"], r["case"], "pass" if r["passed"] else "fail"))
-        out.append("")
+            shuf, wrong, changed, on_rtl))
+        notes.append("**%s**: %s" % (jid, "pass" if r["passed"] else "fail"))
+        notes.append("")
+        if r.get("accepted") is False:
+            notes.append("- **The case file was not accepted in this job** (LEARN.md 6): the judge's verdicts here are in doubt.")
+        if rec.get("trial_messages_seen"):
+            notes.append("- %d of the trials' messages were also among the training messages." % rec["trial_messages_seen"])
         if r["learner"]["status"] != "learned":
-            out.append("- The learner %s: %s" % (r["learner"]["status"], _short(r["learner"]["reason"], 400)))
+            notes.append("- The learner %s: %s" % (r["learner"]["status"], _short(r["learner"]["reason"], 400)))
+        if r["learner"].get("error"):
+            notes.append("- The learned program %s" % _short(r["learner"]["error"], 300))
         for n, (p, text) in enumerate(r["trials"], 1):
             if not p:
-                out.append("- Trial %d, the judge: %s" % (n, _short(text, 300)))
+                notes.append("- Trial %d, the judge: %s" % (n, _short(text, 300)))
         if not r["passed"]:
             for n, t in enumerate(r["twin"], 1):
-                out.append("- Trial %d beside the speaker: %s" % (n, _short(t, 300)))
-        out.append("")
-    return "\n".join(out)
+                notes.append("- Trial %d beside the speaker: %s" % (n, _short(t, 300)))
+        if w and w.get("note"):
+            notes.append("- Wrong-program control %s" % _short(w["note"], 200))
+        if w and w["held"] is False:
+            notes.append("- Wrong-program control: the program with its first inbox byte complemented still passed (%s)." %
+                         ("the changed-message control was rejected, so that byte is one the format does not send" if ch and ch["held"] else "and so did a changed message"))
+        notes.append("")
+    out.append("")
+    out.append("**%d of %d pass.**" % (n_pass, len(order)))
+    out.append("")
+    return "\n".join(out + notes)
 
 
 def ids(what):
@@ -912,6 +1019,8 @@ def ids(what):
     o = lp.order(lp.DRAW_R)
     if what == "run":
         return o[:lp.N_DRAW]
+    if what == "all":
+        return [j for j in o if os.path.exists(os.path.join(HERE, "learn_cases", j + ".py"))]
     return [j for j in o[lp.N_DRAW:] if os.path.exists(os.path.join(HERE, "learn_cases", j + ".py"))]
 
 
@@ -957,11 +1066,14 @@ def main(argv=None):
     a.add_argument("--recordings")
     a.add_argument("--case", type=int, default=0)
     a.add_argument("--io")
+    a.add_argument("--accept-file", help="the output of `accept` for this id in this job")
+    a.add_argument("--learner-file", help="the learner file the learn job was given (its SHA-256 goes in the result)")
     a.add_argument("-o", required=True)
     a = sub.add_parser("report")
-    a.add_argument("files", nargs="+", help="result-*.json and rtl-*.json")
+    a.add_argument("files", nargs="*", help="result-*.json and rtl-*.json")
+    a.add_argument("--ids", help="JSON list of the ids of the run, in order: one without a verdict is a fail")
     a = sub.add_parser("ids")
-    a.add_argument("what", choices=("run", "dev"))
+    a.add_argument("what", choices=("run", "dev", "all"))
     a = sub.add_parser("listen")
     a.add_argument("id")
     a = sub.add_parser("learn")
@@ -983,7 +1095,8 @@ def main(argv=None):
         return 0 if r["status"] == "learned" else 1
     if args.cmd == "report":
         print(report([f for f in args.files if os.path.basename(f).startswith("result-")],
-                     [f for f in args.files if os.path.basename(f).startswith("rtl-")]))
+                     [f for f in args.files if os.path.basename(f).startswith("rtl-")],
+                     json.loads(args.ids) if args.ids else None))
         return 0
     if args.cmd == "ids":
         print(json.dumps(ids(args.what)))
@@ -1009,13 +1122,21 @@ def main(argv=None):
         print("%s: %d recordings" % (args.o, len(f["recordings"])))
         return 0
     if args.cmd == "verdict":
-        r = verdict(c, args.R, args.learned, args.recordings, args.io, args.case)
+        try:
+            r = verdict(c, args.R, args.learned, args.recordings, args.io, args.case, args.accept_file, args.learner_file)
+        except Exception:                  # whatever happens, the protocol keeps its row: a fail with the reason
+            r = dict(id=c.ID, case=args.case, clock_hz=c.CLK_HZ, pads=list(c.TX), message_bytes=len(c.MESSAGE),
+                     n_messages=c.N, learner_sha256=None, accepted=None, passed=False, trials=[], words=0, twin=[],
+                     wrong=None, changed=None, description=None,
+                     learner=dict(status="rig error", reason=traceback.format_exc()[-900:]),
+                     shuffled=dict(status="-", reason="", trials=[], held=True))
         with open(args.o, "w") as fh:
             json.dump(r, fh, indent=1)
-        print("%s: %s (learner %s; trials %s; shuffled control %s; wrong-program control %s)" % (
+        print("%s: %s (learner %s; trials %s; shuffled control %s; wrong-program control %s; changed-message control %s)" % (
             c.ID, "PASS" if r["passed"] else "FAIL", r["learner"]["status"],
             [p for p, _ in r["trials"]], "held" if r["shuffled"]["held"] else "FAILED",
-            "-" if r["wrong"] is None else ("held" if r["wrong"]["held"] else "FAILED")))
+            "-" if r["wrong"] is None else {None: "not testable", True: "held", False: "FAILED"}[r["wrong"]["held"]],
+            "-" if r["changed"] is None else ("held" if r["changed"]["held"] else "FAILED")))
         return 0
     if args.cmd == "check":
         ios = [] if args.io else None
