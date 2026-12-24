@@ -354,7 +354,7 @@ Not yet.
 
 Written after the freeze and before the run of the 20, from the
 development work (the family subagents' reports, the regression over
-uart, 99 made-up speakers and the 38 development protocols, and the
+uart, 98 made-up speakers and the 38 development protocols, and the
 kept-back check). Each item says what the learner does when it meets
 it: it declines with a reason, or, where marked, it may send a wrong
 program.
