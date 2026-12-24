@@ -782,8 +782,15 @@ CLOCKED = {
     "latch":    ("latch",      [18, 19, 20], 3, 3, 640, 300),
     "csbyte":   ("csbyte",     [18, 19, 20], 4, 3, 860, 300),
     "dual":     ("dual",       [18, 19, 20, 21], 3, 3, 330, 300),
+    "w32m3":    ("w32m3",      [18, 19, 20], 4, 3, 800, 300),
+    "nine":     ("nine",       [18, 19, 20], 3, 3, 760, 300),
+    "wsalt":    ("wsalt",      [18, 19, 20], 4, 3, 870, 300),
+    "hdr":      ("hdr",        [18, 19, 20], 2, 3, 720, 300),
+    "twi":      ("twi",        [0, 1], 3, 3, 960, 300),
+    "ddr":      ("ddr",        [18, 19, 20], 2, 3, 350, 300),
 }
-EXACT = ["ckdat", "diffpair", "fck5s", "fck6w32", "fck8w32", "fck12w16", "fck14w32", "freeclk", "preclk", "tap", "latch", "csbyte", "dual"]
+EXACT = ["ckdat", "diffpair", "fck5s", "fck6w32", "fck8w32", "fck12w16", "fck14w32", "freeclk", "preclk", "tap", "latch", "csbyte", "dual",
+         "w32m3", "nine", "wsalt", "hdr", "twi", "ddr"]
 
 
 def record_clocked(name, seed=1, shuffle=False):
