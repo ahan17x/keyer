@@ -3002,3 +3002,166 @@ has passed.
   scratch patches; with these rules there are ten changed runs over 379.
 
 Rejected: QA's next-label bound (above).
+
+## D-104 2026-12-23 Ahan: evidence and presentation on the frozen chip
+
+The chip stays frozen at `keyer-s5`; no hardware changes. In this order,
+once the full mutation campaign is read:
+
+1. **Netlist equals RTL.** A formal equivalence check proves the hardened
+   gate-level netlist of the freeze's layout run (51012864700) equivalent
+   to the frozen RTL, the SRAM macros as black boxes and every flop
+   paired. A few bugs planted in the netlist show that the check catches
+   them. A workflow reruns it after any gds.
+2. **Gate-level coverage.** Today 35 of 102 cocotb tests run on the
+   netlist. The whole suite runs on it, and the tests that cannot are
+   named with the reason. Timing simulation with the layout's SDF at the
+   three corners runs for a subset covering each tile, the crossbar, the
+   serializer and capture. The counts are reported.
+3. **One front page,** as part of the repo-move tidy. One branch holds
+   everything a judge needs: the README, the docs, and the quickstart,
+   site and playground from `fw`. The README states the headline numbers
+   at the top; no placeholders except Ahan's two marked sections; every
+   `[re-count]` replaced with QA's recounted value. The contradictions are
+   fixed: documents saying no board has run the design while BENCH.md
+   records runs; the README's "No CRC hardware" against the serializer's
+   CRC-5/16/32; isa.md's "draft, not yet frozen" heading. Internal ids
+   (D-, F-, BUGS numbers, stage names) stay out of the README, info.md and
+   the pages a judge reads first. A new page, `docs/EVIDENCE.md`, lists
+   each claim, its number, and the command or workflow that checks it.
+4. **Then the repo move** as already approved (D-101 6).
+
+Heavy runs on GitHub; small pushed steps; HANDOFF's status current.
+
+Rejected (by Ahan): any hardware change after the freeze.
+
+## D-105 2026-12-23 Claude, under D-104 1 and D-071: how the netlist equivalence check (`formal/lec/`) reads the two designs
+
+- **Gold side:** Yosys's own reading of `src/` (`proc`, `fsm`, memory
+  mapping, techmap) with the chip's parameters is trusted. The one
+  transformation synthesis made that the gold side must copy, the
+  serializer's one-hot `tx_state` recoding, is proved separately on the
+  whole RTL (step 2b). Rejected: a second, independent RTL front end; no
+  free one reads this Verilog subset at this size.
+- **RTL `x`** (a register a branch leaves unassigned) is a don't-care, as
+  synthesis read it (`equiv_simple -undef`); inputs are forced defined.
+- **The 160 flops synthesis merged** (pad synchronizers sampling the same
+  pad at the same depth) are proved to load the same next value as the
+  flop they were merged into, not to be equal before the first clock edge
+  after reset; none has a reset and none drives an output before it has
+  been clocked.
+- **When it runs:** after every successful `gds` (workflow `lec`, from
+  master), and by hand (`gds_run` input) on the run that is submitted, as
+  part of the pre-submission checks.
+
+## D-106 2026-12-23 Claude, under D-104 2 and D-071: how the suite runs on the netlist, and the timing simulation
+
+- **Pads-only lockstep at gate level.** The netlist has no RTL names, so a
+  lockstep test there compares all 24 output pads with the pin-level chip
+  model every cycle, and at the end of each firmware test reads CTRL,
+  STAT, both PCs, LEVELS and PINOUT over SPI under the same comparison
+  (`test/keyer_tb.py` `PadLockstep`; `make KEYER_PADS_ONLY=1` runs it on
+  RTL). This sees less than RTL lockstep: registers, flags and FIFO
+  contents never brought to a pad are not compared. RTL runs keep the
+  internal comparison, so nothing is checked less than before. 109 of
+  111 tests run on the netlist; `test_x2_loop_every_j_and_q` (reads tile
+  inputs no pad shows) and `test_n8_miso_in_the_cycle_that_acts_on_csn_high`
+  (an eight-tile build) cannot. Rejected: probing netlist nets by name
+  (hardening renames and merges them; D-105's pairing is the place for
+  that).
+- **Timing simulation.** Icarus's `$sdf_annotate` cannot read this
+  netlist's SDF (FACTS V3), so `test/sdf_delays.py` writes the layout's
+  SDF cell and wire delays into the netlist as delays, per corner (fast
+  min, typical typ, slow max). Icarus runs no timing checks, so a late
+  path shows as a wrong pad value. The clock reaching the flops is a
+  delayed copy of the test clock, the delay chosen per corner to give
+  input and output pad paths equal margin; the simulation cannot apply
+  the constraints' 3.333 ns pad budgets on both sides at once. Thirteen
+  tests per corner cover tile 0, tiles 1-2, the crossbar, the serializer
+  and capture/replay. Rejected: a commercial simulator (none available);
+  the whole suite with delays (days of runner time).
+## D-107 2026-12-23 Claude, under D-031 and D-104: a mutant whose design does not compile is `invalid` when a table says why
+
+D-031 counts a mutant that does not compile as an `error`, never killed,
+and the report fails while any error remains. The freeze campaign has
+three such mutants that are not the tool's fault: the three mutations of
+the tile-generate guard `(NCORES > K)` (`top-1d19c585`, `top-b7a01afc`,
+`top-c3aabb30`) generate a tile slot K >= NCORES wired to part-selects
+outside the tile buses, which Icarus refuses and Verilator `-Wall` fails
+(`SELRANGE`) for every NCORES below 8, the chip's 3 included. They are a
+design outside the project's Verilog subset, not a fault a test could
+see. So `tools/mutate.py report` counts an `error` row as `invalid` when
+its note begins "does not compile" and `tools/mutate_invalid.md` lists its
+id with the compiler's message and the reason; `invalid` is outside the
+score (neither killed nor survived) and is not a remaining error. A
+listed mutant that compiles, or fails for any other reason, stays an
+error, and `tools/test_mutate.py` compiles every listed mutant and fails
+if one compiles. In the same change the report fails when a mutant a
+check killed is listed as equivalent or invalid (BUGS 177). Rejected:
+counting every compile failure as invalid without review (BUGS 122 was a
+compile failure caused by the tool); counting them as killed (D-031);
+removing the guard line from mutation (the `MEM512[K]` half of the same
+line gives a mutant a test kills, `top-bed9e412`).
+
+## D-108 2026-12-23 Ahan: the independent review's findings on the front page
+
+A separate review session read the frozen chip and the documents
+(`docs/REVIEW.md` on branch `review`, not merged).
+
+1. Part 4 lists 41 findings in the README draft, `docs/info.md`,
+   `docs/isa.md` and the quickstart. Each is checked against the chip and
+   every one that is right is fixed, as part of the front-page work
+   (D-104 3). Named: `info.yaml`'s description still says a two-thread
+   CPU; info.md claims CAN error counters and bus-off that `fw/can.s`
+   lists as not implemented; info.md says pass-through inversion can NACK
+   an I2C byte while `docs/faults.md` says pass-through cannot sit in-line
+   on I2C; the README draft says "No CRC hardware" though the serializer
+   has CRC-5, CRC-16 and CRC-32. A wrong claim is removed, not softened.
+   Findings in the firmware session's files go in HANDOFF for that
+   session. `info.yaml`'s description text is corrected in the new
+   repository before its layout run: text only, with nothing else in
+   `info.yaml`, `src/` or `macro/` changed.
+2. Part 3b measured how much clock offset the serializer's receivers
+   tolerate. It becomes evidence: a test that reproduces each figure on
+   the frozen RTL, and the standards' requirements fetched into FACTS
+   with their sources, not from memory. If the figures hold, one line
+   goes in the README's results.
+3. No hardware change is adopted from the review. The chip stays
+   `keyer-s5`.
+
+Rejected (by Ahan): merging the `review` branch; adopting any of the
+review's hardware candidates (parts 1, 3 and the one-more-layout-run
+list).
+
+## D-109 2026-12-23 Ahan: the timing theorem on the submission branch
+
+A separate session proved Keyer's timing theorem on the frozen RTL (branch
+`proof`, cut from `keyer-s5`; nothing under `src/`, `info.yaml` or `macro/`
+changed): `formal/timing/` and `docs/PROOFS.md`.
+
+1. `formal/timing/` and `docs/PROOFS.md` come onto the submission branch
+   (master) as part of the front-page work. `python3 formal/timing/run.py`
+   and `run.py --bugs` are rerun by this session and the results recorded.
+2. A workflow reruns both on every push that touches `src/` or `formal/`.
+3. The README and `docs/EVIDENCE.md` state the result in two or three
+   plain sentences near the top, with the command, and say exactly what
+   PROOFS.md says about its limits: each part is machine-proved for every
+   program and every depth on both tile kinds; the step from the parts to
+   the theorem is a written argument; values, the crossbar, the
+   serializer's own pin timing, the SRAM macro and silicon are not
+   covered by it.
+4. The per-program trial is mentioned only as it is: three programs proved
+   never late for every input, as a demonstration of the method. No claim
+   about the rest of the catalogue.
+5. No hardware change. The chip stays `keyer-s5`.
+
+Taken by this session (no question): the workflow proves the pushed
+commit's `src/` (`REF=HEAD`), which is the tag's while the chip is frozen;
+`trial.sh` reads `fw/` of the checkout (the three programs equal c622f4d's)
+instead of a branch `fw` the new repository will not have; PROOFS.md's
+progress table and its notes about branches and the hardware session's
+files are reworded for a reader of the submission, its results and limits
+unchanged.
+
+Ruled out by points 4 and 5: any claim about the catalogue beyond the
+three trial programs; a hardware change.

@@ -116,6 +116,34 @@ def test_the_real_sources():
     assert {m["define"] for m in imem} == {None, "KEYER_IMEM_FLOPS"}
 
 
+# keyer_tile.v's program memory address mux (one line)
+ADDR_MUX = "(host_access ? host_imem_addr : cr_access ? cr_mem_addr : fetch_addr),"
+
+
+def test_memory_stand_ins_are_as_wide_as_the_memories():
+    """BUGS 176: the program memory stand-ins of the top-level equivalence
+    check and the reset-sequence miter (and the replay of its
+    counterexamples) had an 8-bit address after the tile's memory grew to
+    512 words (D-072), so address bit 8 was compared by neither, and a
+    fault there was proved equivalent. Every stand-in's port widths must
+    be the real module's."""
+    import re
+    import miter_cex as X
+
+    def widths(text, module):
+        body = re.search(r"module\s+%s\s*\((.*?)\);" % module, text, re.S).group(1)
+        return {m.group(2): m.group(1) or "" for m in
+                re.finditer(r"(?:input|output)\s+wire\s*(\[[^\]]*\])?\s*(\w+)", body)}
+
+    real = widths(open(os.path.join(M.SRC, "keyer_imem.v")).read(), "keyer_imem")
+    real_s0 = widths(open(os.path.join(M.SRC, "keyer_s0_imem.v")).read(), "keyer_s0_imem")
+    assert real["addr"] == "[8:0]" and real_s0["addr"] == "[7:0]", (real, real_s0)
+    for text in (M.IMEM_STANDIN, M.RESET_STANDIN, X.BENCH):
+        assert widths(text, "keyer_imem") == real, text
+    assert widths(M.S0_IMEM_STANDIN, "keyer_s0_imem") == real_s0
+    assert "wire [8:0] g_addr, m_addr;" in M.RESET_WRAP
+
+
 @pytest.mark.skipif(shutil.which("yosys") is None, reason="yosys not installed")
 # 80-100 s on a developer machine; over 300 s once on a GitHub runner (BUGS 110); with the three
 # keyer_s0_core.v controls 298 s on a shared developer machine (2026-12-22)
@@ -140,6 +168,9 @@ def test_equivalence_step_controls(tmp_path, monkeypatch):
     assert verdict(variant("wire exec_io = |x_io;", "wire exec_io = &x_io;")) is None
     assert verdict(variant("wire fetch_lo = fetch_hw & ~host_pc_hi;", "wire fetch_lo = ~(~fetch_hw | host_pc_hi);")) == "module"
     assert verdict(variant("assign dbg_retire = commit;", "assign dbg_retire = ~commit;")) == "top"
+    # a fault only in bit 8 of the program memory address (BUGS 176: the
+    # 8-bit stand-in dropped it and this was "equivalent" at the top level)
+    assert verdict(variant(ADDR_MUX, "(9'h100 ^ %s)," % ADDR_MUX[:-1], file="keyer_tile.v")) is None
     assert verdict(variant(".A_DLY      (1'b1),", ".A_DLY      (1'b0),", file="keyer_imem.v")) is None
     # the 256-word tile's core (keyer_s0_core.v): a real fault, a rewrite, and
     # an output keyer_s0_tile leaves unused (the top level is that tile)
@@ -175,6 +206,8 @@ def test_reset_miter_controls(tmp_path, monkeypatch):
     assert v == "cex", (v, detail)                     # MISO high after reset (SEMANTICS 10.1)
     v, detail = verdict(variant("assign dbg_retire = commit;", "assign dbg_retire = ~commit;"))
     assert v == "proved", (v, detail)
+    v, detail = verdict(variant(ADDR_MUX, "(9'h100 ^ %s)," % ADDR_MUX[:-1], file="keyer_tile.v"))
+    assert v == "cex", (v, detail)                     # address bit 8 is compared (BUGS 176)
     v, detail = verdict(variant(".A_DLY      (1'b1),", ".A_DLY      (1'b0),", file="keyer_imem.v"))
     assert v == "skipped", (v, detail)
     # every other abc engine on the same two controls: the fault is refuted
@@ -290,6 +323,16 @@ def test_the_s0_core_runs_in_the_hybrid_with_the_d100_proof():
     assert M.needs(rest)[0] == ["", "KEYER_IMEM_FLOPS"]
     # together: both configurations' tests and both proofs
     assert M.needs(M.all_mutants(["keyer_core.v", "keyer_s0_core.v"])) == (["", M.HYBRID], ["core", "s0_fix"])
+
+
+def test_front_end_and_crossbar_run_in_the_chip_build():
+    """BUGS 190: keyer_front.v and keyer_xbar.v mutants are judged in the
+    hybrid chip's build (NCORES=3 MEM512=1), where test_keyer_n's three-tile
+    tests run; keyer_tile.v and the top keep the default build."""
+    ms = M.all_mutants(["keyer_front.v", "keyer_xbar.v"])
+    assert len(ms) > 250 and {M.config_of(m) for m in ms} == {M.HYBRID}
+    assert M.needs(ms)[0] == [M.HYBRID]
+    assert {M.config_of(m) for m in M.all_mutants(["keyer_tile.v", "tt_um_ahan17x_keyer.v"])} == {""}
 
 
 def test_cocotb_command_per_configuration(tmp_path):
@@ -432,3 +475,93 @@ endmodule
         src = open(os.path.join(M.SRC, f)).read().split("\n")
         n = 1 + [i for i, l in enumerate(src) if l.strip().startswith(mac)][0]
         assert any(m["line"] == n and m["op"] == "op" and m["before"] == "+" for m in M.all_mutants([f])), f
+
+
+def test_report_counts_documented_compile_failures_as_invalid(tmp_path, monkeypatch, capsys):
+    """An `error` row that does not compile and whose id tools/mutate_invalid.md
+    lists is `invalid`: outside the score and not a remaining error, so a
+    campaign whose only errors are listed passes. The same id with another
+    kind of error (a timeout), and an unlisted compile failure, stay errors
+    (BUGS 122: a compile failure can be the tool's own defect)."""
+    ms = M.all_mutants(["keyer_fifo.v"])[:4]
+    doc = tmp_path / "invalid.md"
+    doc.write_text("| Id | Where | Mutation | Message | Why |\n|---|---|---|---|---|\n"
+                   "| `%s` | x | y | z | w |\n| `%s` | x | y | z | w |\n" % (ms[0]["id"], ms[1]["id"]))
+    monkeypatch.setattr(M, "INVALID_DOC", str(doc))
+
+    def row(m, status, note=""):
+        return {"id": m["id"], "file": m["file"], "line": m["line"], "op": m["op"], "before": m["before"],
+                "after": m["after"] or "(removed)", "status": status, "killed_by": "", "note": note, "seconds": 1}
+
+    res = tmp_path / "r.jsonl"
+    rows = [row(ms[0], "error", "does not compile: x.v:1: error: ..."), row(ms[2], "killed"), row(ms[3], "killed")]
+    res.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert M.main(["report", str(res)]) == 0
+    out = capsys.readouterr().out
+    assert "| **all** | **3** | **2** | **0** | **0** | **1** | **0** | **100.0%** |" in out, out
+    assert "Invalid (the design does not compile; tools/mutate_invalid.md): `%s`." % ms[0]["id"] in out
+    rows[0] = row(ms[0], "error", "timeout after 300 s")                     # listed, but not a compile failure
+    res.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert M.main(["report", str(res)]) == 1
+    assert "| error | `%s`" % ms[0]["id"] in capsys.readouterr().out
+    rows[0] = row(ms[2], "error", "does not compile: x.v:1: error: ...")     # not listed
+    res.write_text("".join(json.dumps(r) + "\n" for r in rows[:1] + [row(ms[3], "killed")]))
+    assert M.main(["report", str(res)]) == 1
+    capsys.readouterr()
+
+
+@pytest.mark.skipif(shutil.which("iverilog") is None, reason="iverilog not installed")
+def test_documented_invalid_mutants_do_not_compile(tmp_path, monkeypatch):
+    """Every mutant tools/mutate_invalid.md lists is a mutant of the present
+    sources and is refused by the campaign's compile check; the unmutated
+    design compiles. A row that no longer applies fails here."""
+    monkeypatch.setattr(M, "WORK", str(tmp_path))
+    ids = M.documented_invalid()
+    assert ids, "tools/mutate_invalid.md lists no mutant"
+    files = sorted({f for f in M.DESIGN if f not in M.NOT_MUTATED})
+    mutants = {m["id"]: m for m in M.all_mutants(files)}
+    work = os.path.join(str(tmp_path), "w")
+    M.prepare(work, None)
+    assert M.compile_ok(work, None)[0] == "ok"
+    for i in ids:
+        assert i in mutants, "%s is not a mutant of the present sources (the line changed?)" % i
+        M.prepare(work, mutants[i])
+        status, out = M.compile_ok(work, mutants[i]["define"])
+        assert status == "fail" and "error" in out, (i, status, out[:300])
+
+
+def test_report_fails_on_a_documented_mutant_that_was_killed(tmp_path, monkeypatch, capsys):
+    """BUGS 177: a mutant id is a hash of its line's text and of which copy of
+    that text it is; when the reset line of keyer_host.v gained `buf_idx`
+    (2be68ff), the ids of tools/mutate_equivalents.md's `rep_cfg_we` and
+    `rep_buf_we` reset rows passed to the identical clearing line of the
+    else branch, a real fault (killed by test_capture_registers), and the
+    rows would have called it equivalent had that test stopped killing it.
+    A listed id whose row is killed now makes the report fail; a listed
+    survivor is equivalent as before."""
+    ms = M.all_mutants(["keyer_fifo.v"])[:3]
+    eq, inv = tmp_path / "eq.md", tmp_path / "inv.md"
+    eq.write_text("| Id | a | b | c | d |\n|---|---|---|---|---|\n| `%s` | x | y | z | w |\n| `%s` | x | y | z | w |\n"
+                  % (ms[0]["id"], ms[1]["id"]))
+    inv.write_text("")
+    monkeypatch.setattr(M, "EQUIV_DOC", str(eq))
+    monkeypatch.setattr(M, "INVALID_DOC", str(inv))
+
+    def row(m, status, by=""):
+        return {"id": m["id"], "file": m["file"], "line": m["line"], "op": m["op"], "before": m["before"],
+                "after": m["after"] or "(removed)", "status": status, "killed_by": by, "note": "", "seconds": 1}
+
+    res = tmp_path / "r.jsonl"
+    res.write_text("".join(json.dumps(r) + "\n" for r in [row(ms[0], "survived"), row(ms[1], "survived"),
+                                                          row(ms[2], "killed", "test.t")]))
+    assert M.main(["report", str(res)]) == 0
+    assert "Killed, but listed" not in capsys.readouterr().out
+    res.write_text("".join(json.dumps(r) + "\n" for r in [row(ms[0], "survived"), row(ms[1], "killed", "test.t"),
+                                                          row(ms[2], "killed", "test.t")]))
+    assert M.main(["report", str(res)]) == 1
+    out = capsys.readouterr().out
+    assert "Killed, but listed" in out and "| `%s` |" % ms[1]["id"] in out.split("Killed, but listed")[1]
+    inv.write_text("| `%s` | x | y | z | w |\n" % ms[2]["id"])                   # the invalid table too
+    monkeypatch.setattr(M, "EQUIV_DOC", str(tmp_path / "none.md"))
+    assert M.main(["report", str(res)]) == 1
+    assert "| `%s` |" % ms[2]["id"] in capsys.readouterr().out.split("Killed, but listed")[1]

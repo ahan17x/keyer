@@ -63,7 +63,7 @@ async def test_host_uart_loopback(dut):
     assert result["status"]["running"] == [1, 1]
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_host_selftests(dut):
     """The same self-tests with the model in lockstep: every register write,
     FIFO transfer, memory access and capture/replay action the driver makes

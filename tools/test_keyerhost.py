@@ -443,6 +443,19 @@ def test_serial_transport_and_command_line(monkeypatch, capsys):
     assert kh._pc_main(["--serial", "/dev/cu.test", "frobnicate"]) == 1
 
 
+def test_open_serial_gives_a_registered_model_for_a_model_port():
+    """open_serial("model:NAME") is the transport registered under NAME
+    (tools/test_bench_rehearsal.py); an unregistered one is refused."""
+    made = []
+    kh.register_model_port("t1", lambda clk: made.append(clk) or "transport")
+    try:
+        assert kh.open_serial("model:t1", 50_000_000) == "transport" and made == [50_000_000]
+    finally:
+        kh.register_model_port("t1", None)
+    with pytest.raises(kh.KeyerError):
+        kh.open_serial("model:t1")
+
+
 # ---- reset: no transaction in progress when it is released (SEMANTICS 10.1, D-038)
 
 def test_reset_keeps_cs_high_and_refuses_inside_a_transaction():

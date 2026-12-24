@@ -101,7 +101,7 @@ async def lockstep_host(dut, body, models=()):
 
 # ---------------------------------------------------------------- pin unit and reserved pins
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_pin_modes_and_reserved_pins(dut):
     """SEMANTICS 5.1 and 5.3 instruction by instruction: OEN and OEF are
     ignored on an open-drain pin; pinwrite to an open-drain pin touches only
@@ -179,7 +179,7 @@ async def test_lockstep_pin_modes_and_reserved_pins(dut):
     assert seen["pins"][2] == 0x04, seen                    # firmware uo_out: uo2 only
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_replay_writes_every_group(dut):
     """SEMANTICS 14.7 and 5.3: a replay entry writes exactly the masked pins
     of its group: group 0 uio0-3, group 1 uio4-7, group 4 uo18-19 (uo16, 17
@@ -216,7 +216,7 @@ async def test_lockstep_replay_writes_every_group(dut):
 
 # ---------------------------------------------------------------- DELAY, ADDI, JMP, soft reset
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_delay_jmp_addi_and_soft_reset(dut):
     """SEMANTICS 7.6: DELAY n occupies n + 1 slots (3 as the first
     instruction after reset, 0 and 1), and a DELAY stopped by host RUN = 0
@@ -286,7 +286,7 @@ async def test_lockstep_delay_jmp_addi_and_soft_reset(dut):
     assert k - y > 202 + 20, (y, k)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_delay_count_cleared_under_a_rewritten_word(dut):
     """SEMANTICS 7.6 and 14.4: the DELAY count is cleared whenever an
     instruction of the thread completes. The capture engine writes its
@@ -326,7 +326,7 @@ async def test_lockstep_delay_count_cleared_under_a_rewritten_word(dut):
     assert await spi.read_entries(syms["long"], 1) == [0x0000]
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_delay_count_untouched_while_blocked(dut):
     """SEMANTICS 7.1, 7.6 and 14.4: a blocked wait leaves the (zero) DELAY
     count alone. Thread 0 blocks on WT1 ui5; the capture's second entry,
@@ -379,7 +379,7 @@ async def test_lockstep_delay_count_untouched_while_blocked(dut):
 
 # ---------------------------------------------------------------- capture
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_capture_groups_and_idle_entries(dut):
     """SEMANTICS 14 (group nibble) and 14.4: the capture sees the group it
     is configured for, all eight values of the field (groups 6 and 7 read
@@ -412,7 +412,7 @@ async def test_lockstep_capture_groups_and_idle_entries(dut):
     assert await spi.read_entries(0x80, 2) == [0x000F, 0xFFFF]
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_capture_queue_while_the_port_is_busy(dut):
     """SEMANTICS 14.1, 14.2, 14.4: with both threads running the port is
     never free, so entries wait in the two-entry queue in order; a third
@@ -424,6 +424,10 @@ async def test_lockstep_capture_queue_while_the_port_is_busy(dut):
     capture-d42d84e3 (ARM leaves the old capture's state) and
     capture-1d332f5d (ARM leaves the queue)."""
     words, _ = asm("spin: bra spin")
+    # the buffer 0x80-0x87 and 0x88 known: a read of entries also reads the
+    # word after them, whose first bit is on MISO as CS_n rises (SEMANTICS
+    # 10.1, 10.4), and memory survives reset (BUGS 189)
+    words = words + [0] * (0x89 - len(words))
     ui = UiDriver(0x1)
     seen = {}
 
@@ -465,7 +469,7 @@ async def test_lockstep_capture_queue_while_the_port_is_busy(dut):
 
 # ---------------------------------------------------------------- replay
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_replay_underrun_at_saturation(dut):
     """SEMANTICS 14.6, 14.7: thread 0 starts a replay and then thread 1, so
     the port is free in exactly one cycle: entry 0 is fetched and applied,
@@ -508,7 +512,7 @@ async def test_lockstep_replay_underrun_at_saturation(dut):
 
 # ---------------------------------------------------------------- reset
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_hard_reset_in_the_middle_of_activity(dut):
     """SEMANTICS 3.1 from a busy machine: both threads running (thread 0 in
     a DELAY, thread 1 blocked), pins driven in both modes, the timer
@@ -581,7 +585,7 @@ async def test_lockstep_hard_reset_in_the_middle_of_activity(dut):
 
 # ---------------------------------------------------------------- program memory macro
 
-@cocotb.test(skip=GL or FLOPS)
+@cocotb.test(skip=FLOPS)
 async def test_program_memory_macro_static_inputs(dut):
     """The SRAM macro's static inputs have the values its vendor model
     requires (macro/RM_IHPSG13_1P_512x16_c2_bm_bist): A_DLY = 1 (the model's
@@ -591,7 +595,19 @@ async def test_program_memory_macro_static_inputs(dut):
     A_BIST_EN = 0 (functional port), A_MEN = 1, A_BM all ones.
     Kills imem-e380ce49 (A_DLY tied to 0)."""
     await start(dut)
-    sram = dut.user_project.tile0.u_tile.u_imem.u_sram
+    if GL:
+        # the netlist is flat; the macro instance keeps its RTL path as an
+        # escaped name, and its pins are the netlist's tie-offs. Every
+        # program memory: tile 0's 512 x 16 and the 256 x 16 of the others.
+        # (found, and its pins, by iterating children: a lookup by that
+        # name splits it at the dots)
+        names = {"tile%d.u_tile.u_imem.u_sram" % k for k in range(int(os.environ.get("KEYER_NCORES", "2")))}
+        srams = [h for h in dut.user_project if h._name in names and type(h).__name__ == "HierarchyObject"]
+        assert len(srams) == len(names), [h._name for h in srams]
+    else:
+        srams = [dut.user_project.tile0.u_tile.u_imem.u_sram]
     await ClockCycles(dut.clk, 2)
-    got = {name: int(getattr(sram, name).value) for name in ("A_DLY", "A_BIST_EN", "A_MEN", "A_BM")}
-    assert got == {"A_DLY": 1, "A_BIST_EN": 0, "A_MEN": 1, "A_BM": 0xFFFF}, got
+    for sram in srams:
+        pins = {c._name: c for c in sram}
+        got = {name: int(pins[name].value) for name in ("A_DLY", "A_BIST_EN", "A_MEN", "A_BM")}
+        assert got == {"A_DLY": 1, "A_BIST_EN": 0, "A_MEN": 1, "A_BM": 0xFFFF}, (sram._path, got)

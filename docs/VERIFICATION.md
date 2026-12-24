@@ -2,19 +2,20 @@
 
 What is checked, by which layer, what each layer has found so far (rows of
 `docs/BUGS.md`), what each would miss on its own, and the command that
-reproduces every number. Companion to `docs/AREA.md`. State: 2026-12-22,
-the chip as it will be frozen (three tiles, SEMANTICS 0.14). Counts are
-those of s3b 00a4941 (2026-12-21) unless a line says otherwise; the QA
+reproduces every number. Companion to `docs/AREA.md`. State: 2026-12-23,
+the frozen chip (three tiles, SEMANTICS 0.14.1, git tag `keyer-s5`). The
+counts in the table of layers are those of this tree (2026-12-23) unless a
+line says otherwise; the QA
 session's `docs/NUMBERS.md` (branch `qa`) gives the reproducer of each.
 Sections that record a campaign or a result of an earlier date say so.
 
 The reference is `docs/SEMANTICS.md`, the cycle-exact contract. The golden
 model (`tools/keyersim.py`) and the RTL (`src/`) are written from it by
-sessions that cannot read each other's side (CLAUDE.md, "Independence");
+sessions that cannot read each other's side;
 everything below compares one of them, or both, with the contract or with
 each other.
 
-`bash scripts/check_all.sh` runs layers 1 to 6 and, through pytest, layer 9
+`bash scripts/check_all.sh` runs layers 1 to 6 and, through pytest, layers 9 and 11
 (about four hours on a GitHub runner: the `check` workflow took 3 h 52 min
 in run 50249006939 on s3b and 4 h 01 min in run 50564377851 on master; its
 pytest step alone 41 min). Layers 7 and 8 run on GitHub. Layer 10 runs on
@@ -25,15 +26,17 @@ GitHub (the `sigrok` workflow) and wherever sigrok-cli is installed.
 | # | Layer | What it compares | Size | Command |
 |---|---|---|---|---|
 | 1 | Lint and compile | the RTL against the language rules | Verilator `-Wall`, Icarus `-g2005`, header freshness | `bash scripts/check_all.sh quick` |
-| 2 | Model tests | the golden model (one tile, `keyersim.py`; the three-tile chip, `keyersim_n.py`), the assembler, the encoding table and the host driver against SEMANTICS and isa.md | 2,972 pytest cases collected in `tools/` (the 104 judge files of `tools/judges/` included), of which 394 on the timing check of layer 9, 10 on the mutation tool and 385 counted in layer 3 | `python3 -m pytest tools/ -q` (`--collect-only` for the count) |
-| 3 | Protocol models | every firmware program against a model of its peer that knows only the protocol; each catalogue protocol (`docs/PROTOCOLS.md`) against its hidden test (judge) | 385 pytest cases in 13 files for the programs before the catalogue; 10 cases of published and hand-built vectors against the USB and Ethernet models; the 104 judged catalogue protocols also passed on s3b's RTL (`protocols` run 50908695029, job `rtl`) | `python3 -m pytest tools/test_fw.py tools/test_fw_*.py tools/test_protomodels.py -q`; `python3 -m pytest tools/judges -q` |
-| 4 | Lockstep and host tests | the RTL against the golden model, every cycle from reset, all three tiles, with all host traffic mirrored; the host interface through the pads; the serializer unit bench without the model | 102 cocotb tests in 19 modules (`test` run 50898529728: 99 passed, 3 skipped); `test/ser_unit` | `cd test && make`; `bash test/ser_unit/run.sh` |
+| 2 | Model tests | the golden model (one tile, `keyersim.py`; the three-tile chip, `keyersim_n.py`), the assembler, the encoding table and the host driver against SEMANTICS and isa.md | 3,289 pytest cases collected in `tools/` (the 109 judge files of `tools/judges/`, 1,390 cases, included), of which 426 on the timing check of layer 9, 21 on the mutation tool and 388 counted in layer 3 | `python3 -m pytest tools/ -q` (`--collect-only` for the count) |
+| 3 | Protocol models | every firmware program against a model of its peer that knows only the protocol; each catalogue protocol (`docs/PROTOCOLS.md`) against its hidden test (judge) | 388 pytest cases in 13 files for the programs before the catalogue; 10 cases of published and hand-built vectors against the USB and Ethernet models; the 104 judged catalogue protocols also passed on s3b's RTL (`protocols` run 50908695029, job `rtl`) | `python3 -m pytest tools/test_fw.py tools/test_fw_*.py tools/test_protomodels.py -q`; `python3 -m pytest tools/judges -q` |
+| 4 | Lockstep and host tests | the RTL against the golden model, every cycle from reset, all three tiles, with all host traffic mirrored; the host interface through the pads; the serializer unit bench without the model | 111 cocotb tests in 21 modules (`test` run 51370147465 on master 4969f4d: 107 passed, 4 skipped, 0 failed; the chip's own build, `make NCORES=3 MEM512=1`: 110 and 1); `test/ser_unit` | `cd test && make`; `bash test/ser_unit/run.sh` |
 | 5 | Formal | the RTL against properties stated from SEMANTICS, for all inputs | FIFO, pin unit, core (timer, control, thread select), capture and replay, serializer (stuffing, CRC, round trip, SPI master), crossbar (pass-through, sharing, non-interference) | `cd formal && yowasp-sby -f pins.sby && yowasp-sby -f fifo.sby && ./run_core_pdr.sh && yowasp-sby -f capture.sby && yowasp-sby --yosys yowasp-yosys -f ser.sby`; `yowasp-sby -f xbar.sby` |
 | 6 | Equivalence | a restructured core against the core it replaces | every flop input and output bit | `bash formal/equiv_core.sh GIT_REF` |
-| 7 | Gate level | the hardened netlist (and the FPGA netlist) against the pads-only tests | the tests that do not read RTL internals: 35 passed, 67 skipped, 0 failed of 102 in the `gl_test` job of `gds` run 50219179772 | `gl_test` job of the `gds` workflow; `bash fpga/alhambra2/sim.sh` |
-| 8 | Mutation | the test suite and the proofs against single-line faults in the RTL | the last full campaign, on master 7c6629b (2026-12-11, the single-tile design before the 8x4 merge): 2,118 mutants, 2,021 killed, 97 equivalent (73 proved, 24 on a written reason; one row had exposed an RTL fault, fixed by D-047); since then each merged stage on the modules it changed. Today's RTL has 2,259 mutants in the default files plus 367 in `keyer_tile.v`, `keyer_front.v` and `keyer_xbar.v` (`python3 tools/mutate.py list`); its campaign is part of the freeze evidence (D-100) | the `mutation` workflow; `python3 tools/mutate.py run --only ID,... -j 4`; `python3 tools/mutate.py prove-equivalents docs/mutation_full.jsonl` |
-| 9 | Static firmware timing | every `WAITD` of every program against the slots the program can spend before it, on all paths | 38 `WAITD` sites in the 12 programs of 2026-10-05; all 124 `fw/*.s` of the firmware branch at 60 and 50 MHz with no timing fault (QA, NUMBERS PG2; `eth_10bt_tx.s` refuses 50 MHz by design) | `python3 tools/keyerasm.py fw/NAME.s --check-timing` |
+| 6d | Netlist equivalence | the hardened gate-level netlist of a `gds` run against the RTL it was built from, the SRAM macros black boxes (D-104 1) | the freeze's netlist (`gds` run 51012864700): 4,952 of 4,952 netlist flops paired with RTL flops (4,904 by name, 48 by function), the RTL's other 160 flops proved duplicates synthesis merged; 15,312 of 15,312 points proved (every flop's data, clock and reset, 272 macro pin bits, 24 output bits, 160 merge obligations), FSM recoding proved separately; 5 planted bugs fail, a sixth (equivalent) edit passes. On GitHub the same counts (`lec` run 51331690151, 2026-12-23) | `bash formal/lec/run.sh NETLIST`; the `lec` workflow after every `gds` run |
+| 7 | Gate level | the hardened netlist (and the FPGA netlist) against the whole suite at the pads (lockstep included: the chip model checks all 24 output pads every cycle); a subset with the layout's delays at three corners and 60 MHz (7b) | until the freeze, the pads-only tests: 35 passed, 71 skipped of 106 (`gl_test`, `gds` run 51012864700). Now 109 of the 111 tests run on the netlist and all 109 pass, 2 cannot run there (reasons in section 7); with the layout's delays 13 of 13 pass at each of the three corners (`gl_full` run 51370192306 on that `gds` run) | `gl_test` job of the `gds` workflow; `.github/workflows/gl_full.yaml` (input `gds_run`); `bash fpga/alhambra2/sim.sh` |
+| 8 | Mutation | the test suite and the proofs against single-line faults in the RTL | the freeze campaign, on `rtl-freeze`'s RTL (2026-12-23): 3,478 mutants, 3,340 killed, 0 survived; 135 equivalent (63 proved by Yosys, 72 on a written reason, 28 of those rows with a reset-sequence miter proof from an earlier campaign on the same line); 3 do not compile. The keyer-s0 copies other than its core are not mutated (keyer-s0's tile: `formal/legacy_s0/make.sh --check` regenerates them from the tag and `equiv.sh` proves the tile equivalent to it). Before it, the single-tile campaign on master 7c6629b (2026-12-11): 2,118 mutants, 2,021 killed, 97 equivalent | the `mutation` workflow; `python3 tools/mutate.py run --only ID,... -j 4`; `python3 tools/mutate.py prove-equivalents docs/mutation_full.jsonl` |
+| 9 | Static firmware timing | every `WAITD` of every program against the slots the program can spend before it, on all paths | 38 `WAITD` sites in the 12 programs of 2026-10-05; today all 129 `fw/*.s` pass at 60 MHz with no timing fault, where 77 waits in 38 programs that the check cannot bound (a computed jump, a wait on the host or the peer) carry a written reason (`; timing:`) in place of a bound; QA's count on the firmware branch, 124 programs at 60 and 50 MHz (NUMBERS PG2; `eth_10bt_tx.s` refuses 50 MHz by design) | `python3 tools/keyerasm.py fw/NAME.s --check-timing` |
 | 10 | sigrok decode | the waveforms at the pads, read by sigrok's own protocol decoders, against what the test or the firmware meant to send | 12 recordings and one line the script makes, 14 cases, 24 checks (`sigrok` run 50898529605): UART, the host SPI, SPI master and slave, I2C master and slave, I2C and CAN between two tiles, JTAG, SWD, PS/2, WS2812, USB low speed, and MIDI on a line the script makes; 10BASE-T has no sigrok decoder | `KEYER_SIGROK_DIR=$PWD/sigrok_out make -C test`; `bash scripts/sigrok_decoders.sh DIR`; `python3 scripts/sigrok_check.py sigrok_out --decoders DIR` |
+| 11 | Receive tolerance | the frozen serializer's two receivers (10BASE-T on tile 0, low-speed USB on tiles 0, 1 and 2) against a line whose transmitter clock is offset by a set ppm and whose edges are moved, in continuous time; the review's measured boundaries (`docs/RX_TOLERANCE.md`) | 98 boundary rows, two points each, the review's frame counts and seed; 11 cases replayed in Icarus with identical logs; about 20 s | `python3 -m pytest tools/test_rx_tolerance.py -q` |
 
 ### 1. Lint and compile
 
@@ -290,6 +293,71 @@ is the evidence (D-100).
 Found: QA's red team 7 read tiles 1 and 2 against keyer-s0's own spec and
 found only S6 (below). Would miss: anything outside the tile.
 
+### 6d. Netlist equivalence (D-104 1)
+
+`formal/lec/run.sh NETLIST` proves with Yosys that a `gds` run's netlist
+(`tt_submission/tt_um_ahan17x_keyer.v`) does what the RTL says, with the
+SRAM macros as black boxes on both sides (method: `formal/lec/README.md`).
+The netlist is read with standard-cell models that `formal/lec/cells.py`
+makes from the PDK's own simulation models at the run's PDK commit
+(FACTS S93, I11-I13), each compared with the PDK's model in Icarus first
+(52 cell types, 0 differences). Every netlist flop is paired with an RTL
+flop: by any RTL name of the net it drives, or (the 48 read-address
+registers Yosys adds to the FIFO memories, which have no name in either
+netlist) by simulated next-state function. RTL flops left over must be a
+constant or a duplicate of a paired flop, and that is then a proof
+obligation. Both designs are cut at flops and macro pins and every cut
+point is proved equal: from paired states the netlist loads every flop
+with the RTL's next value, clocks it from `clk` on the rising edge, never
+resets it asynchronously (each `RESET_B` is a tie-high), and drives the
+same values into the macros and onto the pads. The RTL's `x` (variables
+a branch leaves unassigned) is a don't care, as synthesis read it.
+Synthesis recoded the serializer's 2-bit `tx_state` one-hot in each tile;
+the gold side gets the same recoding and step 2b proves it on the whole
+RTL by induction (`equiv_make -encfile`, 8,966 points).
+
+On the freeze's netlist (`gds` run 51012864700, commit 384d9a0, whose
+`src/` is `rtl-freeze`), run locally with Yosys 0.71 on 2026-12-23:
+4,952 of 4,952 netlist flops paired (4,904 by name, 48 by function); the
+RTL has 5,112 after Yosys's own mapping, and its other 160 are pad
+synchronizers that synthesis merged because another flop samples the same
+pad the same number of cycles deep: tiles 1 and 2's `level`, `level2`,
+`u_pins.sync1`, `u_pins.lvl_d1` and `u_host` `sck_s`, `mosi_s`, `mosi_q`
+(into tile 0's), five in tile 0 (its host interface's SPI synchronizers
+and its pin unit's, into each other), the crossbar's `xs`, `xs1` and the
+front end's `sck_s`, `mosi_s`. Each is proved to load the same value as
+the flop it was merged into; no flop was removed as a constant. 15,312 of 15,312 points proved: EQUIVALENT. Runtime 1,415 s on this Mac with another session's simulation running (FSM proof 414 s, equivalence 966 s, the rest 35 s), peak memory 1.75 GB (the FSM proof; the equivalence 1.36 GB).
+
+Planted bugs (`formal/lec/plant.py`, the first instance in file order that
+matches each rule, so the same netlist always gives the same mutants),
+each checked with the same script (locally, three at a time, about 27
+minutes each; these runs had a later `equiv_struct` pass, since dropped as
+it only merged points already proved, so their counts are out of 10,310
+merged points rather than 15,312):
+
+| Mutant | Edit | Result |
+|---|---|---|
+| `invert` | tile 1: an inverter reading `u_core.prescale[1][4]` becomes a buffer | fails: 106 points unproven (`d:tile1.u_tile.u_core.now[1][...]` and others) |
+| `swap` | the inputs A1 and B1 of an `a21oi_1` swapped (a crossbar gate that reads tile 2's pin level) | fails: 13 (`uo_out[2]`, pins 11-14's synchronizers in every tile) |
+| `reset` | tile 0: the flop of `u_core.sel_io[0]` gets `rst_n` on its asynchronous reset instead of its tie-high | fails: 1 (`r:tile0.u_tile.u_core.sel_io[0]`) |
+| `reroute` | crossbar: a `mux4` select moved from `pass[72]` to `pass[73]` | fails: 13 (`uo_out[3]`, pins 11-14's synchronizers) |
+| `cut` | tile 1's SRAM: `A_ADDR[3]` cut from its driver | fails: 1 (`m:tile1.u_tile.u_imem.u_sram:A_ADDR[3]`) |
+| `commute` | control: the two inputs of a `nand2_1` swapped (equivalent) | passes: all points proved |
+
+The `lec` workflow (`.github/workflows/lec.yaml`) runs the check and the
+mutants, one job each, after every successful `gds` run (`workflow_run`,
+FACTS G5) and by hand with a run id; it reads the netlist from the run's
+`tt_submission` artifact and the RTL at the commit in its
+`commit_id.json`, which must equal the run's head commit. It has not run
+on GitHub yet (it starts once merged to master).
+
+Found: no difference between the netlist and the RTL. Would miss: the
+macros' insides; anything the cell models get wrong in the same way the
+PDK's do (the comparison is against the PDK's own models); layout against
+netlist (LVS, in the flow); timing; a fault in Yosys's own semantics
+shared by both sides (both are read by Yosys); behaviour before the first
+clock edge after reset for the 160 merged flops.
+
 ### 7. Gate level
 
 The `gl_test` job simulates the hardened netlist with the PDK cell models
@@ -297,14 +365,114 @@ and the vendored macro model and runs the tests that need only the pads
 (host interface, the driver's self-tests, UART loopback, capture and
 replay demo); the lockstep tests skip. `fpga/alhambra2/sim.sh` does the
 same on the Yosys iCE40 netlist, where the program memory and the four
-FIFOs are block RAMs. That is the whole of the FPGA result: synthesis, place
-and route, and this simulation; the bitstream has not run on a board
-(D-035).
+FIFOs are block RAMs. For the Alhambra II (iCE40) build that is the whole
+result: synthesis, place and route, and this simulation; that bitstream
+has not run on a board (D-035). The Tang Primer 25K build
+(`fpga/tangprimer25k`) has: the single-tile chip frozen on 2026-12-11
+ran there on 2026-12-14 and 2026-12-15 (`docs/BENCH.md` sections 2 and
+4); the three-tile chip is built for it and its bench runs are not yet
+done (BENCH section 8).
 
 Found: two faults of the test configuration on the first run (a missing
 primitive file, power pins the netlist does not have; docs/AREA.md), none
 in the design. Would miss: timing (STA covers it, docs/AREA.md); anything
 the pads-only tests do not do.
+
+**The whole suite on the netlist (D-104 2, 2026-12-23).** Until the
+freeze, 71 of the 106 tests skipped at gate level: every lockstep test
+compares the RTL's internal state with the model, and nothing inside the
+netlist has those names. Now `keyer_tb.Lockstep` (and `test_keyer_n.
+LockstepN`) become `keyer_tb.PadLockstep` at gate level (and on the RTL
+with `make KEYER_PADS_ONLY=1`): the chip model `keyersim_n.KeyerN` with
+its pin-level host interface per tile, built with the chip's NCORES and
+MEM512, takes the pads' inputs and must show the netlist's `uo_out`,
+`uio_out` and `uio_oe` in every cycle, all 24 bits (MISO is not compared
+in the two cases SEMANTICS leaves open, an outbox read past its last push
+and an IMEM_DATA read while a thread runs; both counted). At the end of
+every `lockstep_firmware` test it reads tile 0's CTRL, STAT, both PCs,
+LEVELS and PINOUT over SPI under the same comparison (`PadLockstep.audit`):
+which threads run, halted or are blocked, where they stopped. What the
+pads cannot show is lost at gate level and kept at RTL: the registers
+r0-r7, flags, FIFO contents not read, the RTL's internal signals. The
+RTL run is unchanged (it still compares the internal state).
+
+| Test | Runs at gate level | Reason |
+|---|---|---|
+| 109 of the 111 tests in `test/Makefile`'s modules | yes | the lockstep ones through `PadLockstep`; `test_x2_xor_owner_shared_unowned` reads each tile's pads from the model instead of from inside the top; `test_h3`'s race tests find the cycle of the race from the model's commits; `test_program_memory_macro_static_inputs` reads the pins of all three SRAM instances of the netlist |
+| `test_xbar2.test_x2_loop_every_j_and_q` | no | it reads every tile's `ui_in` while the tiles are idle: no pad shows a tile's input. LOOP is covered at the pads by `test_x2_uart_bitflip_loop_lockstep` and `test_x2_random_lockstep` |
+| `test_keyer_n.test_n8_miso_in_the_cycle_that_acts_on_csn_high` | no | it needs an eight-tile build (`make NCORES=8`); the netlist is the three-tile chip |
+
+Checks kept at RTL only, inside tests that run at gate level: the program
+memory words read from the RTL memory array (`test_imem_write_read`,
+`test_s1_imem_data_streaming`, which also read the words back over SPI)
+and `test_s1_buf_registers_byte_2`'s look at the capture unit's state.
+`test_catalogue` and `test_faults` are not in the Makefile's modules
+(other workflows run them) and still skip at gate level.
+
+Shown locally on the freeze's netlist (zero delay; the cell models of the
+PDK at `pdk.json`'s version, Icarus 13.0): `test_lockstep_alu_and_branches`
+and the macro test pass; `test_xbar2`, `test_h3`, `test_mut_tiles` and
+`test_keyer_n` (20 tests): 18 passed and the 2 above skipped, in 2,378 s. A model pad flipped in one cycle fails
+the run at that cycle, and a model PC one word off fails the audit
+(scratch tests, not kept). The whole suite through the same pads-only
+harness on the hybrid RTL (`make KEYER_PADS_ONLY=1 NCORES=3 MEM512=1`):
+109 passed, the 2 above skipped (after BUGS 172). The count on the netlist
+is `gl_full`'s (below).
+
+**7b. Timing simulation with the layout's delays (D-104 2).** The
+layout's SDF files (LibreLane, one per corner at nominal parasitics:
+`nom_fast_1p32V_m40C`, `nom_typ_1p20V_25C`, `nom_slow_1p08V_125C`; FACTS
+V5) are written into the netlist by `test/sdf_delays.py` as delayed
+assignments, one per cell output (its IOPATH delay; arcs to one output
+merged: the largest at slow and typical, the smallest at fast) and one per
+cell input pin (its INTERCONNECT delay). Icarus's own `$sdf_annotate`
+could not be used: it had read an eighth of one SDF after 20 minutes on
+this flat netlist and then aborted (FACTS V3). The test clock is 16.666 ns
+(60 MHz, the chip's; the SDC's is 16.667 ns, FACTS V6). The tests drive
+and read the pads at the test clock's edge, so the DUT is clocked on the
+test clock delayed by a fraction of the period, which gives input-pad
+paths that fraction and output-pad paths the rest; the script times its
+own delays and picks the split that leaves both the same margin. Its path
+report on the freeze's layout (ns; register times relative to the
+register's own clock pin):
+
+| Corner (SDF value, arc merge) | Clock pad to registers | Input pad to register | Register to output pad | Register to register, longest / shortest | DUT clock delay, pad margin |
+|---|---|---|---|---|---|
+| slow (max, largest) | 1.249 to 1.479 | 7.341 | 8.469 | 14.413 / 0.931 | 7.769, 0.428 |
+| typ (typ, largest) | 0.784 to 0.996 | 4.495 | 5.278 | 8.662 / 0.554 | 7.942, 3.447 |
+| fast (min, smallest) | 0.531 to 0.707 | 2.730 | 3.232 | 5.009 / 0.269 | 8.082, 5.352 |
+
+They agree with signoff STA (FACTS V7): 16.667 - 0.25 uncertainty - 2.079
+slack = 14.34 ns of setup path at slow against 14.41 here (merging arcs is
+pessimistic); hold slack 0.053 ns at fast against a shortest path of 0.27
+ns (STA adds the hold time and the uncertainty). The output pad paths at
+slow, 8.47 ns, are longer than half the period: the input and output
+delays of the SDC (3.33 ns each) leave 13.33 ns for either, and the
+simulation can give both only 16.67 ns together, which is why the split
+is chosen per corner.
+
+No timing check runs (Icarus 13 has none, FACTS V1): a path that misses
+the clock shows as a wrong value at a pad in the cycle-by-cycle comparison.
+With every delay of the slow corner scaled by 1.5 and by 2,
+`test_lockstep_alu_and_branches` fails at cycle 37,627 (MISO, in the end-of-test
+audit); at 1.25 it passed before the audit existed. The subset
+(`gl_full.yaml`, job `timing`, each corner):
+
+| Group | Tests | What it covers |
+|---|---|---|
+| tile0 | `test_lockstep_uart_loopback`, `test_s1_id_version`, `test_s1_wrap_511_to_0`, `test_lockstep_replay_host_waveform_and_loopback_capture`, `test_lockstep_capture_groups_and_idle_entries` | tile 0 (512 words): both threads, UART on the pins, the SRAM written over SPI and fetched, the PC wrap at 511; the host interface; capture and replay |
+| ser_xbar | `test_lockstep_ser_manchester_tx`, `test_lockstep_ser_nrzi_rx`, `test_x2_pass_latency_two_every_pin_every_source`, `test_x2_random_lockstep` | the serializer out and in; the crossbar: every pin from every source, and random configurations under traffic |
+| tiles | `test_every_tile_alu_flags_branches_status`, `test_every_tile_inb_inw_levels`, `test_h3_tile1_256_pc_write_in_start_cycle` | tiles 1 and 2 (256 words, keyer_s0) with tile 0: one program on all three at once (ALU, flags, branches, the timer; INB, INW and the pin levels), and a host PC write racing START on tile 1. |
+| n3 | `test_n3_can_tiles_0_2_uart_tile_1` | the three tiles at once on the shared pins: CAN between tiles 0 and 2 (wired-AND) with UART on tile 1; 145 k cycles, its own job (38 min at slow on this Mac) |
+
+Locally (this Mac): `test_lockstep_alu_and_branches` passes at all three
+corners; the whole subset, 13 tests, passes at each corner: 13 of 13 at
+fast, typ and slow (the n3 test 38 min at slow). On GitHub, `gl_full`
+run 51370192306 on `gds` run 51012864700: 13 of 13 at each corner. Would
+still miss:
+anything outside the subset at speed, and timing checks inside a cell
+(setup and hold windows are not modelled: only the path delays are; STA
+covers both, docs/AREA.md).
 
 **Power-grid connectivity: `pdn_check` (D-067).** The post's FAQ asks,
 after an SRAM power-grid fix, for LVS to match and for "the IR-drop report
@@ -337,10 +505,12 @@ substitute; the evidence is:
      instances use a LEF copy without exactly those rectangles: must say
      "All shapes on net VPWR are connected" and the same for VGND;
   3. its own test: one VPWR rail cut off from the grid must fail pass 2.
-  For the three-tile layout (`pdn_check` run 50564372178 on `gds` run
-  50219179772): 27 shorts on 18 OBS rectangles, 0 problems; both nets
-  connected; worst IR drop 0.338 mV (VPWR), 0.332 mV (VGND); the cut rail
-  refused. (The first run, 49663652464 at N = 2, gave 18 shorts, nine per
+  For the frozen chip's layout (`pdn_check` run 51153302734 on `gds` run
+  51012864700): 27 shorts on 18 OBS rectangles, 0 problems; both nets
+  connected; worst IR drop 0.467 mV (VPWR), 0.421 mV (VGND); the cut rail
+  refused. On the candidate before it (`pdn_check` run 50564372178 on
+  `gds` run 50219179772) the counts were the same, at 0.338 and 0.332 mV.
+  (The first run, 49663652464 at N = 2, gave 18 shorts, nine per
   macro.) Local tests: `tools/test_pdn_check.py` (18).
 - **LVS 0** on every merged run (docs/AREA.md).
 
@@ -636,15 +806,31 @@ equivalent (27 module level, 20 top level, 26 miter, 24 written reason),
 campaign** (`docs/mutation_full.jsonl` replaced; 37 notes updated by
 `--update`).
 
-That is the single-tile RTL of `rtl-freeze`, and `docs/mutation_full.jsonl`
-still holds it. The three-tile chip's RTL has 2,259 mutants in the default
-files (serializer 625, capture 437, core 468, host 369, top 9, and the
-rest) plus 367 in `keyer_tile.v`, `keyer_front.v` and `keyer_xbar.v`
-(`python3 tools/mutate.py list` on s3b). Each merged stage ran the
-campaign on the modules it changed (stage 3s: run 49979880579, 0
-survivors, `docs/AREA.md`); the run on s3b (50898517842) was cancelled,
-and the freeze candidate's run on the changed modules, the keyer-s0 core
-included, is part of D-100's evidence.
+That was the single-tile RTL. **Freeze campaign on the three-tile chip
+(2026-12-23).** The default files (2,455 mutants) and `keyer_s0_core.v`
+(656) ran in runs 51237659057, 51237673114, 51237686716 (cancelled after
+its last shard had written its rows) and 51237699989 on `rtl-freeze`;
+the three errors were rerun in 51324891520, and `ser-dfd965b3`, whose
+proof timed out there, locally with `--timeout 30000` (equivalent at the
+module level, 2,624 s). `keyer_tile.v`, `keyer_front.v` and
+`keyer_xbar.v` (367) ran in 51423160652. It left 29 survivors in the
+front end and the crossbar that an older run on the same files had
+reported killed. Those kills were BUGS 123's flaky test, and the tool
+judged both files in the two-tile build, where the three-tile tests are
+skipped (BUGS 190). `tools/mutate.py` now runs them in the chip's build,
+and run 51449484427 reran the 29 there: 11 killed by
+`test_n3_front_end_lockstep` (the CORESEL and IRQSRC byte gating), and 18
+reset values with a reason each in `tools/mutate_equivalents.md`.
+**Final: 3,478 mutants, 3,340 killed, 0 survived, 135 equivalent (34
+module level, 29 top level, 72 on a written reason, of which 28 rows also
+carry a reset-sequence miter proof from an earlier campaign on the same
+source line, not rerun on this RTL), 3 that do not compile
+(`tools/mutate_invalid.md`), 0 errors** (`python3 tools/mutate.py
+report docs/mutation_full.jsonl --expected --files ...`: no mutant
+without a result). `docs/mutation_full.jsonl` now holds these rows. The
+other `keyer_s0_*` files are keyer-s0's tile renamed and are not mutated;
+`formal/legacy_s0/make.sh --check` regenerates them from the tag and
+`formal/legacy_s0/equiv.sh` proves the tile equivalent to it.
 
 Would miss: faults the operators do not make (two-line faults, timing,
 anything inside the macro); code under `KEYER_IMEM_FLOPS` is tested with
@@ -789,6 +975,24 @@ partial SPI word, 10BASE-T: FACTS M43); and the electrical layer. The
 VCD's time is the cycle count times the meant period, so a wrong clock
 assumption in a test would be carried into the recording.
 
+### 11. Receive tolerance
+
+How far the transmitter's bit rate and edges can be off before the
+receivers lose a frame, on the RTL in `src/` (`docs/RX_TOLERANCE.md` has
+the figures, the standards' figures they are set against, and a command
+for each). The harness (`test/rx_tolerance/`) is the one an independent design review of the
+frozen chip wrote (2026-12-23): a Verilator bench that
+samples a continuous-time line once a chip cycle into the real input
+synchroniser and serializer. `tools/test_rx_tolerance.py` checks, for each
+boundary the review measured, that no frame fails at the last value and at
+least one fails at the next; Icarus replays 11 of the line signals and
+must log the same bytes in the same cycles. Workflow `rx_tolerance`.
+
+Would miss: anything analogue (comparator, metastability, D+/D- skew,
+noise); a loss rate below about one frame in 60 for 1518-byte frames;
+whether the standards' 10BASE-T figures are right (IEEE 802.3 could not be
+fetched: FACTS E1, E15 are unverified).
+
 ## QA findings and how each was resolved
 
 A QA session (DECISIONS D-095, branch `qa`, `docs/QA.md` there) worked
@@ -861,20 +1065,23 @@ so.
 
 ## What no layer covers yet
 
-- Real devices: no firmware has run against hardware and no hardware
-  bring-up is planned (D-035). The FPGA build (`fpga/alhambra2/`) is a
-  synthesis and post-synthesis-simulation result only: it has never been
-  programmed into a board. Every protocol claim rests on the protocol
-  models of layer 3.
+- Real devices: no fabricated chip exists, and the three-tile chip has
+  not run on a board. The FPGA build of the earlier single-tile chip
+  (frozen on 2026-12-11) ran on a Tang Primer 25K on 2026-12-14 and
+  2026-12-15 with real peers (self-test, an OLED, LEDs, a buzzer, a song
+  recorded and checked; `docs/BENCH.md` sections 2 and 4); the three-tile
+  chip's bench runs are written and not yet done (BENCH section 8). The
+  Alhambra II build (`fpga/alhambra2/`) is a synthesis and
+  post-synthesis-simulation result only. Every protocol claim rests on the
+  protocol models of layer 3.
 - The host interface and the top level have no formal properties; they
   rely on layers 4, 7 and 8.
 - The lockstep comparison trusts the mirroring of host effects; a fault in
   the harness that mirrored a wrong effect into the model consistently
   would hide the corresponding RTL fault.
-- The H3 fix (D-100) has its tests and proofs on branch `h3-rtl`; its
-  evidence runs (`gds`, `check`, mutation, `pdn_check`, gate level) are
-  pending, and the hardening figures above are those of the candidate
-  before it (run 50219179772).
+- The H3 fix (D-100) is in the frozen chip; its layout run is `gds`
+  51012864700 (`gds`, precheck, `gl_test` green; Magic 51153295665 and
+  `pdn_check` 51153302734 as the merge rule asks; `docs/AREA.md`).
 - Static timing is the flow's, at three process corners; since D-071
   setup at all three corners at 60 MHz, and no max slew or max cap
   violation, are part of the merge rule, but no on-chip clock or pad

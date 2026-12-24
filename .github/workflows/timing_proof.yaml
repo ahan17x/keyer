@@ -1,0 +1,67 @@
+# The timing theorem of docs/PROOFS.md: `python3 formal/timing/run.py`
+# proves each part (14 tasks: both core kinds, both tiles, both pin units)
+# for every depth, and `run.py --bugs` plants each of its 11 bugs on both
+# tile kinds and must see every one caught. Both on the RTL of the pushed
+# commit (REF=HEAD; src/ is the frozen keyer-s5's, so the same proof).
+# About three minutes. A new workflow, not one of the template's (D-109 2).
+#
+# When it runs: a push that changes one of PATHS below since the push
+# before it, or whose head commit message holds [timing_proof], or by hand.
+# Not a `paths:` filter, for the reason latency.yaml gives (GitHub reads
+# that from the last push alone).
+#
+# Tools: run.py calls yosys, yosys-abc, yosys-smtbmc and z3 by name. The
+# WebAssembly Yosys the other workflows install has no yosys-abc command,
+# so they come from the OSS CAD Suite; z3-solver from pip is a fallback for
+# z3. The step prints each tool's version.
+name: timing_proof
+on:
+  push:
+  workflow_dispatch:
+env:
+  PATHS: '^(src/|formal/|\.github/workflows/timing_proof\.yaml$)'
+jobs:
+  changed:
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.c.outputs.run }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: c
+        shell: bash
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          run=false
+          if [ "$GITHUB_EVENT_NAME" != push ] || [[ "$MSG" == *"[timing_proof]"* ]]; then run=true
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -Eq "$PATHS" && run=true
+          else run=true
+          fi
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
+  timing_proof:
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install z3-solver
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+      - name: Tool versions
+        shell: bash
+        run: |
+          for t in yosys yosys-abc yosys-smtbmc z3; do printf '%-13s %s\n' "$t" "$(command -v $t)"; done
+          yosys -V; z3 --version; yosys-abc -c 'version' | tail -1
+      - name: The theorem's parts, every task (must all PASS)
+        shell: bash
+        run: REF=HEAD python3 formal/timing/run.py
+      - name: The planted bugs (every one must be caught)
+        shell: bash
+        run: REF=HEAD python3 formal/timing/run.py --bugs

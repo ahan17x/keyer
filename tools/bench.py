@@ -234,7 +234,7 @@ def main(argv=None):
 
     import keyerhost as kh
     clk = int(a.clock)
-    host = kh.KeyerHost(kh.SerialTransport(a.serial, clock_hz=clk), poll_limit=200000)
+    host = kh.KeyerHost(kh.open_serial(a.serial, clk), poll_limit=200000)
     if a.cmd == "oled":
         stream, n = oled_stream(a.text, a.height, a.addr)
         st = kh.run_sync(run_on_chip(host, "i2c_master.s", 0, stream, n, clock_hz=clk))

@@ -373,7 +373,7 @@ def main(argv=None):
     if a.cmd == "plan":
         return 0
     import keyerhost as kh
-    host = kh.KeyerHost(kh.SerialTransport(a.serial, clock_hz=plan["clock_hz"]), poll_limit=200000)
+    host = kh.KeyerHost(kh.open_serial(a.serial, plan["clock_hz"]), poll_limit=200000)
     flags = kh.run_sync(play(host, plan))
     bad = [b for b in flags[0] + flags[1] if b]
     print("flags: thread 0 %s, thread 1 %s" % (flags[0], flags[1]))

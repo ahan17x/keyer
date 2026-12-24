@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+"""The timing theorem's proofs (docs/PROOFS.md), on the frozen RTL.
+
+    python3 formal/timing/run.py                 # every task
+    python3 formal/timing/run.py core_C tile_F   # some tasks
+    python3 formal/timing/run.py --bug NAME      # plant bug NAME, run the tasks it must break
+                                                 # (bounded check for the counterexample, then PDR)
+    python3 formal/timing/run.py --bugs          # every planted bug
+    python3 formal/timing/run.py --list
+
+Environment: REF (git ref of the RTL, default keyer-s5), BUILD (work
+directory, default a temporary one), TMO (seconds per engine call, default
+1800), BMC=N (also give the task's bounded verdict to depth N when PDR does
+not finish).
+
+Each task is a model of one module built from `git show REF:src/...`:
+  core_* / s0core_*   keyer_core / keyer_s0_core alone, every input free,
+                      with formal/timing/core_props.sv included before the
+                      final endmodule of a copy (the copy differs from the
+                      frozen file by that one line; checked here);
+  tile_F / s0tile_F   keyer_tile / keyer_s0_tile, every pin free, the SRAM
+                      macro replaced by formal/timing/sram_free.v (read data
+                      free in every cycle), with tile_props.sv included the
+                      same way and the other modules read without FORMAL;
+  pins_P / s0pins_P   keyer_pins / keyer_s0_pins unchanged, under the wrapper
+                      pins_props.sv.
+The model is built by Yosys with the script sby generates for its abc
+engine (formal/core_pdr.sby's flow: prep, formalff, aigmap, write_aiger),
+and proved by abc's PDR: an unbounded proof, "Property proved." The DELAY
+tasks (core_D, s0core_D) are proved by k-induction instead, with
+yosys-smtbmc and z3 on the SMT2 model sby builds for its smtbmc engine
+(formal/core.sby's flow): no violation in the first K cycles after reset,
+and K cycles that satisfy every assertion, from any state at all, are never
+followed by one that does not (K=6, as core.sby's depth; set K to change
+it). ENGINE=pdr or ENGINE=kind forces one engine for every task. One line
+per task:
+    TIMING <task> PASS|FAIL|UNKNOWN|ERROR  <build> + <engine> s  [detail]
+Exit status 0 only if every task passes (with --bug / --bugs: only if every
+task the bug must break FAILS).
+"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+REF = os.environ.get("REF", "keyer-s5")
+TMO = int(os.environ.get("TMO", "1800"))
+BMC = int(os.environ.get("BMC", "0"))
+K = int(os.environ.get("K", "6"))
+ENGINE = os.environ.get("ENGINE", "")
+
+CORE_PARTS = {"old": [], "S": ["Q_S"], "C": ["Q_C"], "D": ["Q_D"], "H": ["Q_H"]}
+TILE_FILES = ["tile", "core", "fifo", "imem", "pins", "host", "capture", "ser"]
+
+# name: (file suffix (keyer_<x>.v / keyer_s0_<x>.v), old text, new text, tasks it must break)
+BUGS = {
+    "slot_regs": ("core", "    wire [NT-1:0] x_rf   = sel_rf & run_ok;",
+                  "    wire [NT-1:0] x_rf   = run_ok;", ["core_S"],
+                  "the register file's write enable forgets the slot owner"),
+    "slot_strobe": ("core", "        if (!exec_io) begin\n            pin_valid = 1'b0;",
+                    "        if (1'b0) begin\n            pin_valid = 1'b0;", ["core_S"],
+                    "a pin command leaves the core in a slot whose owner does not execute"),
+    "commit_serwt": ("core", "is_wait = 1'b1; wait_base = ser_tx_idle & ~ser_tx_full; end",
+                     "is_wait = 1'b1; wait_base = ser_tx_idle; end", ["core_C"],
+                     "SERWT ignores a full holding register"),
+    "commit_setc": ("core", "                `KEYER_SETC:  begin c_we = 1'b1; c_val = 1'b1; end",
+                    "                `KEYER_SETC:  begin c_we = 1'b1; c_val = 1'b1; done = ~out_full; end",
+                    ["core_C"], "SETC, not on the list, blocks while the outbox is full"),
+    "delay_long": ("core", "                    if (delay_load) delay[tp] <= imm8;",
+                   "                    if (delay_load) delay[tp] <= imm8 + 8'd1;", ["core_D"],
+                   "DELAY n occupies n + 2 slots"),
+    "delay_stop": ("core",
+                   "                if (xo_pc[tp] & do_stop)  begin running[tp] <= 1'b0; delay[tp] <= 8'd0; end",
+                   "                if (xo_pc[tp] & do_stop)  begin running[tp] <= 1'b0; end", ["core_D"],
+                   "STOP leaves the stopped thread's DELAY count"),
+    "stop_softreset": ("core", "                if (host_rst[tp]) begin\n                    lr[tp] <=",
+                       "                if (host_rst[tp]) begin\n                    running[tp] <= 1'b0;\n"
+                       "                    lr[tp] <=", ["core_H"],
+                       "a host soft reset also stops the thread"),
+    "waitd_early": ("core", "    wire [7:0]  tm_k       = tm_misc ? imm8 : 8'd0;",
+                    "    wire [7:0]  tm_k       = 8'd0;", ["core_old", "core_C"],
+                    "WAITD k completes when DEADLINE, not DEADLINE + k, is reached"),
+    "fetch_engine": ("capture", "    wire free = ~host_busy & ~(tid ? running[0] : running[1]);",
+                     "    wire free = ~host_busy;", ["tile_F"],
+                     "capture and replay take the memory port from a running thread"),
+    "fetch_host": ("tile", "        .imem_allowed (~running[0] & ~running[1]),",
+                   "        .imem_allowed (1'b1),", ["tile_F"],
+                   "the host reads and writes program memory while a thread runs"),
+    "pins_glitch": ("pins", "            uo_out  <= n_uo;",
+                    "            uo_out  <= n_uo ^ {sync2[0], 7'd0};", ["pins_P"],
+                    "an output register follows an input pad with no write"),
+}
+
+
+def sh(cmd, **kw):
+    return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          universal_newlines=True, **kw)
+
+
+def frozen(name):
+    r = subprocess.run(["git", "-C", ROOT, "show", "%s:src/%s" % (REF, name)],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+    if r.returncode:
+        sys.exit("cannot read src/%s at %s: %s" % (name, REF, r.stderr.strip()))
+    return r.stdout
+
+
+def with_include(text, inc):
+    """The frozen module with one `include line before its final endmodule."""
+    i = text.rindex("endmodule")
+    out = text[:i] + '`include "%s"\n' % inc + text[i:]
+    assert out.replace('`include "%s"\n' % inc, "", 1) == text
+    return out
+
+
+def s0name(text):
+    return text.replace("`KEYER_", "`KEYER_S0_")
+
+
+def tasks():
+    t = {}
+    for kind, pre in (("core", "keyer_"), ("s0core", "keyer_s0_")):
+        for part, defs in CORE_PARTS.items():
+            t["%s_%s" % (kind, part)] = dict(kind="core", pre=pre, defs=defs,
+                                             engine="kind" if part == "D" else "pdr")
+    t["tile_F"] = dict(kind="tile", pre="keyer_")
+    t["s0tile_F"] = dict(kind="tile", pre="keyer_s0_")
+    t["pins_P"] = dict(kind="pins", pre="keyer_")
+    t["s0pins_P"] = dict(kind="pins", pre="keyer_s0_")
+    return t
+
+
+def plant(d, pre, bug):
+    """Apply planted bug to the copy of the frozen file in d. Returns False if not this tile kind's file."""
+    suffix, old, new, _, _ = BUGS[bug]
+    path = os.path.join(d, pre + suffix + ".v")
+    if not os.path.exists(path):
+        return False
+    if pre == "keyer_s0_":
+        old, new = s0name(old), s0name(new)
+    text = open(path).read()
+    if text.count(old) != 1:
+        sys.exit("bug %s: the text to replace occurs %d times in %s" % (bug, text.count(old), path))
+    open(path, "w").write(text.replace(old, new))
+    return True
+
+
+def build(name, spec, d, bug=None, engine="pdr"):
+    """Write the sources and the Yosys script of task `name` into d; return the script path."""
+    os.makedirs(d, exist_ok=True)
+    pre = spec["pre"]
+    isa = pre + "isa.vh"
+    open(os.path.join(d, isa), "w").write(frozen(isa))
+    reads = []
+    if spec["kind"] == "core":
+        props = open(os.path.join(HERE, "core_props.sv")).read()
+        open(os.path.join(d, "core_props.sv"), "w").write(s0name(props) if pre == "keyer_s0_" else props)
+        open(os.path.join(d, pre + "core.v"), "w").write(frozen(pre + "core.v"))
+        if bug:
+            plant(d, pre, bug)
+        text = open(os.path.join(d, pre + "core.v")).read()
+        if spec["defs"]:
+            text = with_include(text, "core_props.sv")
+        open(os.path.join(d, pre + "core.v"), "w").write(text)
+        defs = " ".join("-D" + x for x in spec["defs"])
+        reads.append("read_verilog -formal -sv %s -I%s %s/%score.v" % (defs, d, d, pre))
+        top = pre + "core"
+    elif spec["kind"] == "tile":
+        for f in TILE_FILES:
+            open(os.path.join(d, pre + f + ".v"), "w").write(frozen(pre + f + ".v"))
+        if bug:
+            plant(d, pre, bug)
+        tile = os.path.join(d, pre + "tile.v")
+        text = with_include(open(tile).read(), "tile_props.sv")
+        open(tile, "w").write(text)
+        for f in ("tile_props.sv", "sram_free.v"):
+            open(os.path.join(d, f), "w").write(open(os.path.join(HERE, f)).read())
+        # the tile copy and the memory stub carry formal statements; the
+        # other modules are read as for synthesis, without FORMAL
+        reads.append("read_verilog -formal -sv -I%s %s %s/sram_free.v" % (d, tile, d))
+        for f in TILE_FILES[1:]:
+            reads.append("read_verilog -sv -I%s %s/%s%s.v" % (d, d, pre, f))
+        top = pre + "tile"
+    else:
+        open(os.path.join(d, pre + "pins.v"), "w").write(frozen(pre + "pins.v"))
+        if bug:
+            plant(d, pre, bug)
+        open(os.path.join(d, "pins_props.sv"), "w").write(open(os.path.join(HERE, "pins_props.sv")).read())
+        s0 = "-DQ_S0 " if pre == "keyer_s0_" else ""
+        reads.append("read_verilog -sv %s/%spins.v" % (d, pre))
+        reads.append("read_verilog -formal -sv %s%s/pins_props.sv" % (s0, d))
+        top = "timing_pins"
+    path = os.path.join(d, "model.ys")
+    open(path, "w").write(model_script(reads, top, d, engine))
+    return path
+
+
+def model_script(reads, top, d, engine="pdr"):
+    """sby's model scripts (design.ys, design_prep.ys, then design_aiger.ys for
+    the abc engine or design_smt2.ys for the smtbmc engine), as one script."""
+    script = "\n".join(reads) + """
+prep -top %s
+hierarchy -smtcheck
+rename -witness
+scc -select; simplemap; select -clear
+memory_nordff
+async2sync
+chformal -assume -early
+opt_clean
+formalff -setundef -clk2ff -ff2anyinit -hierarchy
+chformal -live -fair -cover -remove
+opt_clean
+check
+setundef -undriven -anyseq
+opt -fast
+rename -witness
+opt_clean
+""" % top
+    if engine == "kind":
+        script += """hierarchy -smtcheck
+delete */t:$print
+formalff -assume
+dffunmap
+tee -o %s/stat.txt stat
+write_smt2 -wires %s/design.smt2
+""" % (d, d)
+    else:
+        script += """delete */t:$print
+hierarchy -simcheck
+formalff -assume
+flatten
+setundef -undriven -anyseq
+setattr -unset keep
+delete -output
+opt -full
+techmap
+opt -fast
+memory_map -formal
+formalff -clk2ff -ff2anyinit
+simplemap
+dffunmap
+aigmap
+opt_clean
+tee -o %s/stat.txt stat
+write_aiger -I -B -zinit -no-startoffset -map %s/design.aim %s/design.aig
+""" % (d, d, d)
+    return script
+
+
+def kind_proof(d):
+    """k-induction with yosys-smtbmc and z3, as sby's `mode prove` does: base case and step, both K deep."""
+    smt = os.path.join(d, "design.smt2")
+    t0 = time.time()
+    base = sh(["yosys-smtbmc", "-s", "z3", "--presat", "--noprogress", "-t", str(K), smt])
+    step = sh(["yosys-smtbmc", "-s", "z3", "--presat", "--noprogress", "-i", "-t", str(K), smt])
+    te = time.time() - t0
+    open(os.path.join(d, "kind.log"), "w").write(base.stdout + "\n==== induction step ====\n" + step.stdout)
+    b_ok = "Status: PASSED" in base.stdout
+    s_ok = "Status: PASSED" in step.stdout
+    if b_ok and s_ok:
+        return "PASS", te, "k-induction, k = %d: base case and step pass; proved for every depth" % K
+    if not b_ok and "Status: FAILED" in base.stdout:
+        m = re.search(r"Assert failed in [^\n]*?(\w+\.s?v:\d+)", base.stdout)
+        st = re.findall(r"Checking assertions in step (\d+)", base.stdout)
+        return "FAIL", te, "k-induction base case: counterexample in cycle %s (%s)" % (
+            st[-1] if st else "?", m.group(1) if m else "?")
+    if b_ok and "Status: FAILED" in step.stdout:
+        m = re.search(r"Assert failed in [^\n]*?(\w+\.s?v:\d+)", step.stdout)
+        return "UNKNOWN", te, "k-induction, k = %d: step fails (%s); BOUNDED: no violation in %d cycles" % (
+            K, m.group(1) if m else "?", K)
+    return "ERROR", te, "yosys-smtbmc gave no status"
+
+
+def run_task(name, spec, base, bug=None):
+    d = os.path.join(base, name + ("__" + bug if bug else ""))
+    engine = ENGINE or spec.get("engine", "pdr")
+    ys = build(name, spec, d, bug, engine)
+    t0 = time.time()
+    r = sh(["yosys", "-q", "-l", os.path.join(d, "model.log"), "-s", ys])
+    tb = time.time() - t0
+    aig = os.path.join(d, "design.aig" if engine == "pdr" else "design.smt2")
+    if r.returncode or not os.path.exists(aig):
+        tail = r.stdout.strip().splitlines()[-3:]
+        return "ERROR", tb, 0.0, "model build failed: " + " | ".join(tail)
+    if engine == "kind":
+        v, te, detail = kind_proof(d)
+        return v, tb, te, detail
+    stat = open(os.path.join(d, "stat.txt")).read()
+    m = re.search(r"\$_AND_\s+(\d+)|(\d+)\s+\$_AND_", stat)
+    ands = (m.group(1) or m.group(2)) if m else "?"
+    ff = re.search(r"\$_?[dD][fF][fF]\w*\s+(\d+)|(\d+)\s+\$_?[fF][fF]_?", stat)
+    t0 = time.time()
+    if bug:
+        # a planted bug: look for the counterexample first, by bounded model
+        # checking (PDR finds it too, but its run time varies from 1 s to minutes)
+        r = sh(["yosys-abc", "-c", "read_aiger %s; fold; strash; print_stats; bmc3 -F 300 -T 120" % aig])
+        open(os.path.join(d, "bmc.log"), "w").write(r.stdout)
+        m = re.search(r"Output (\d+) of miter .* was asserted in frame (\d+)", r.stdout)
+        if m:
+            lat = re.search(r"lat\s*=\s*(\d+)", r.stdout)
+            return "FAIL", tb, time.time() - t0, "%s latches, %s ANDs; BMC: counterexample in frame %s" % (
+                lat.group(1) if lat else "?", ands, m.group(2))
+    r = sh(["yosys-abc", "-c", "read_aiger %s; fold; strash; print_stats; pdr -T %d" % (aig, TMO)])
+    te = time.time() - t0
+    open(os.path.join(d, "pdr.log"), "w").write(r.stdout)
+    lat = re.search(r"lat\s*=\s*(\d+)", r.stdout)
+    detail = "%s latches, %s ANDs" % (lat.group(1) if lat else "?", ands)
+    if "Property proved" in r.stdout:
+        return "PASS", tb, te, detail + "; PDR: proved for every depth"
+    m = re.search(r"Output (\d+) of miter .* was asserted in frame (\d+)", r.stdout)
+    if m:
+        return "FAIL", tb, te, detail + "; PDR: counterexample in frame %s" % m.group(2)
+    if BMC:
+        t0 = time.time()
+        r2 = sh(["yosys-abc", "-c", "read_aiger %s; fold; strash; bmc3 -F %d -T %d" % (aig, BMC, TMO)])
+        te += time.time() - t0
+        open(os.path.join(d, "bmc.log"), "w").write(r2.stdout)
+        m = re.search(r"was asserted in frame (\d+)", r2.stdout)
+        if m:
+            return "FAIL", tb, te, detail + "; BMC: counterexample in frame %s" % m.group(1)
+        m = re.search(r"No output asserted in (\d+) frames", r2.stdout)
+        if m:
+            return "UNKNOWN", tb, te, detail + "; PDR undecided in %d s; BOUNDED: no violation in %s frames" % (TMO, m.group(1))
+    return "UNKNOWN", tb, te, detail + "; PDR undecided in %d s" % TMO
+
+
+def line(name, res):
+    v, tb, te, detail = res
+    print("TIMING %-22s %-7s %5.1f + %6.1f s  %s" % (name, v, tb, te, detail), flush=True)
+
+
+def main(argv):
+    T = tasks()
+    if "--list" in argv:
+        print("tasks:", " ".join(T))
+        for b, v in BUGS.items():
+            print("bug %-15s %-8s must break %-18s %s" % (b, v[0], ",".join(v[3]), v[4]))
+        return 0
+    base = os.environ.get("BUILD") or tempfile.mkdtemp(prefix="keyer_timing_")
+    os.makedirs(base, exist_ok=True)
+    print("RTL at %s (%s); work directory %s" % (
+        REF, sh(["git", "-C", ROOT, "rev-parse", "--short", REF + "^{commit}"]).stdout.strip(), base), flush=True)
+    ok = True
+    if "--bug" in argv or "--bugs" in argv:
+        names = list(BUGS) if "--bugs" in argv else [argv[argv.index("--bug") + 1]]
+        for b in names:
+            for t in BUGS[b][3]:
+                for tt in (t, "s0" + t):          # both tile kinds
+                    res = run_task(tt, T[tt], base, bug=b)
+                    line("%s+%s" % (tt, b), res)
+                    ok = ok and res[0] == "FAIL"
+        print("planted bugs: %s" % ("every one is caught" if ok else "NOT every one is caught"))
+        return 0 if ok else 1
+    names = [a for a in argv if not a.startswith("-")] or list(T)
+    for n in names:
+        res = run_task(n, T[n], base)
+        line(n, res)
+        ok = ok and res[0] == "PASS"
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

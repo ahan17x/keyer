@@ -1,4 +1,4 @@
-"""tools/bench_rates.py (BENCH 8.1, 8.2): every step works on the golden
+"""tools/bench_rates.py (BENCH 8.2, 8.3): every step works on the golden
 model and puts the asked timing on the wire; the board runs stop at the
 first wrong answer and repeat it with the step before.
 

@@ -73,7 +73,7 @@ def check_timing(chain, sym):
         assert low >= sym["WS_RESET"] >= chain.reset, (c, low)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_ws2812_frame_refilled_over_spi(dut):
     """Seven LEDs at the real 50 MHz timing (62 cycles per bit). The header
     and the first LED are queued before the thread starts; the other 18
@@ -114,7 +114,7 @@ async def test_lockstep_ws2812_frame_refilled_over_spi(dut):
                                                  for i in range(0, len(data), 3)] + ["RESET"]})
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_ws2812_underrun_then_next_frame(dut):
     """The host announces two LEDs and stops after the first. The strip must
     get a clean one-LED frame, the thread must wait for the rest of the

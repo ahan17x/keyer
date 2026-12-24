@@ -1,5 +1,5 @@
 """tools/bench_replay.py: the OLED start-up recorded by one tile and replayed
-by another with no firmware running, on the golden model (BENCH 8.3).
+by another with no firmware running, on the golden model (BENCH 8.4).
 
 SPDX-License-Identifier: Apache-2.0
 """

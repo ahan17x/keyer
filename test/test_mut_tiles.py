@@ -26,7 +26,7 @@ from cocotb.triggers import ClockCycles, RisingEdge
 import keyer_isa as I
 import keyerasm
 from keyer_tb import SpiMaster, R_CTRL, R_INBOX0
-from test_keyer_n import GL, N, LockstepN, start, with_host
+from test_keyer_n import N, LockstepN, start, with_host
 
 R_CORESEL, R_MCID = 0x70, 0x73
 ALL = (1 << N) - 1
@@ -119,7 +119,7 @@ def undefined_alu():
     return "\n".join(".word 0x%04X" % x for x in words)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_every_tile_alu_flags_branches_status(dut):
     """SEMANTICS 4 and 12 on every tile: AND; ADC and SBC with C = 0 and
     C = 1 and C changing; NOT; NEG of 3 and of 0 (C = rd != 0); DEC of 0
@@ -299,7 +299,7 @@ async def test_every_tile_alu_flags_branches_status(dut):
         at("p7", r1=0x00FF, z=0)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_every_tile_inb_inw_levels(dut):
     """SEMANTICS 5.2, 12 and 16.1 on every tile: INB and INW read the pad
     levels (pins 0-15, pin 10 the tile's CS_n) and set Z. The uio pads are
@@ -342,7 +342,7 @@ async def test_every_tile_inb_inw_levels(dut):
         assert all(v >> 8 == 0 for v, _ in inb) and all(z == (v == 0) for v, z in inb | inw), (k, inb, inw)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_every_tile_soft_reset_and_stops_clear_delay(dut):
     """SEMANTICS 3.2, 7.6, 9 and 10.3 on every tile: a soft reset with
     RUN = 1 (CTRL 0b0101) inside DELAY 150 clears LR, Z, C, the timer
@@ -426,7 +426,7 @@ class Corner:
                 self.hit.add(k)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_every_tile_delay_count_cleared_under_a_rewritten_word(dut):
     """SEMANTICS 7.6 and 14.4 on every tile (test_mut_core's test on tile 0
     alone): the capture writes its trigger entry (0x0000, ADD r0, r0) over
@@ -457,7 +457,7 @@ async def test_every_tile_delay_count_cleared_under_a_rewritten_word(dut):
         assert tr.reach(k, s["long"] + 2, after=a) - a == 8, (k, tr.log[k][0])
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_every_tile_delay_count_untouched_while_blocked(dut):
     """SEMANTICS 7.1, 7.6 and 14.4 on every tile (test_mut_core's test on
     tile 0 alone): a blocked wait leaves the zero DELAY count alone. Thread

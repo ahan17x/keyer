@@ -7,8 +7,9 @@ behavioural program memory; it maps to one block RAM. `keyer_alhambra2.v` is
 the board wrapper: pins, a power-on reset and nothing else.
 
 This is a synthesis and post-synthesis-simulation result only. It has not
-been run on a board and no hardware bring-up is planned for this project
-(DECISIONS D-035); the sections on using it describe what a bring-up would
+been run on a board and no bring-up of this build is planned (DECISIONS
+D-035; the Tang Primer 25K build in `fpga/tangprimer25k/` is the one that
+ran on a board, `docs/BENCH.md`); the sections on using it describe what a bring-up would
 do, untested.
 
 ## Build

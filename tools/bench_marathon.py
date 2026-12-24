@@ -1,0 +1,347 @@
+"""The bench marathon (F-013 a; docs/bench_marathon.md, docs/BENCH.md 8.9):
+every transmit protocol the bench wiring allows, one after the other,
+unattended, on the FPGA board, each recorded by the AD3 and judged by its
+own judge's check, as tools/bench_catalogue.py does for one.
+
+    python3 tools/bench_marathon.py survey [ID ...] [--out FILE]
+    python3 tools/bench_marathon.py run --serial PORT --build "BUILD" [--plan FILE] [--only ID,...]
+
+survey (the golden model only; no board): for every judge in tools/judges/
+and every case in tools/fault_cases/ (the firmware from before the
+catalogue), the case of `rtl_case(50 MHz)`, the board's clock, sorted into
+one of:
+
+  record     Record mode at 1 MS/s: the shortest pulse on any case pin is
+             at least MIN_SAMPLES samples long and the run fits 10 s;
+  buffered   the AD3's buffer as saved in tools/wf/keyer_catalogue_fast
+             .dwf3work (100 MS/s, 32 Ki samples, trigger on DIO 6 falling,
+             5 us of it before the trigger, BENCH 8.6): uo5 is a case pin, and the
+             activity from uo5's first fall fits the buffer;
+  buffered10 the same at 10 MS/s, 100 us before the trigger
+             (tools/wf/keyer_marathon_10m.dwf3work, BENCH 8.10): 3.3 ms, for
+             pulses of 0.3 us or more. A row that fits both is predicted
+             with each and takes the first predicted to pass. A pulse
+             shorter than MIN_SAMPLES samples is left to the check, judged
+             at three sampling phases;
+  model      not on this wiring: the case needs the judge's model of the
+             other side on the wire (BENCH 7.3);
+  pins       a case pin has no AD3 line on the evening's wiring (the bench
+             set of F-007 and BENCH 8.1's DIO 0 to 2 on uo3, uo4 and uo2);
+  inbox      the message is longer than the 16-byte inbox;
+  fast       neither mode can record it;
+  long       the case runs longer than a 10 s recording (not simulated);
+
+For record and buffered, the prediction: the model's pads are sampled as
+the AD3 would sample them (at its rate, from a phase BENCH_PHASE_NS) and
+written as a WaveForms CSV; the case's check() on that CSV through
+bench_catalogue's CaptureRig must pass. Each row is written to the plan
+(JSON) with its mode, shortest pulse, length and predicted outcome.
+
+run: the plan's record and buffered rows in order, each with
+bench_catalogue's board steps (load on core 0, push the message, record,
+start, judge). Every result is appended to captures/bench/marathon.jsonl
+as it comes (the CSV stays as captures/wf/cat_ID.csv), so a run that stops
+can be started again with --resume and goes on from the first row with no
+result. One row's failure (a refused case, a capture error, an exception)
+is recorded as that row's fail and the run goes on.
+
+SPDX-License-Identifier: Apache-2.0
+"""
+
+import argparse
+import glob
+import json
+import os
+import sys
+import tempfile
+import time
+import traceback
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+for _p in (HERE, os.path.join(HERE, "judges")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import bench_catalogue as bc  # noqa: E402
+import proto_judge as pj  # noqa: E402
+
+CLK = bc.BENCH_CLOCK
+# BENCH 8.1's wiring: the bench set of F-007, and DIO 0 on uo3 (MIDI, J5-6),
+# DIO 1 on uo4 (the buzzer, J5-7), DIO 2 on uo2 (the stick's DIN, J5-5)
+DIO = {**bc.BENCH_DIO, 18: 2, 19: 0, 20: 1}
+# mode: (rate, workspace, microseconds of the buffer before the trigger, as the workspace sets it)
+BUFFERS = {"buffered": (100_000_000, os.path.join(ROOT, "tools", "wf", "keyer_catalogue_fast.dwf3work"), 5.0),
+           "buffered10": (10_000_000, os.path.join(ROOT, "tools", "wf", "keyer_marathon_10m.dwf3work"), 100.0)}
+RECORD_RATE = 1_000_000
+BUF_SAMPLES = 32 * 1024
+MIN_SAMPLES = 3                                        # samples in the shortest pulse
+RECORD_MAX_S = 9.0                                     # the 10 s recording, less the start
+BENCH_PHASE_NS = 370                                   # sampling phase of the prediction (any fixed value)
+TRIG_PIN = 21                                          # uo5 = DIO 6, the fast workspace's trigger
+SKIP = 64                                              # start-up writes, as tools/faults.py
+PLAN = os.path.join(ROOT, "docs", "bench_marathon.json")
+RESULTS = os.path.join(ROOT, "captures", "bench", "marathon.jsonl")
+
+
+def ids():
+    """Every judge with an rtl_case, then every fault case (pre-catalogue
+    firmware), by id."""
+    out = []
+    for p in sorted(glob.glob(os.path.join(HERE, "judges", "test_judge_*.py"))):
+        with open(p) as f:
+            if "def rtl_case" in f.read():
+                out.append(os.path.basename(p)[len("test_judge_"):-3])
+    for p in sorted(glob.glob(os.path.join(HERE, "fault_cases", "case_*.py"))):
+        out.append(os.path.basename(p)[len("case_"):-3])
+    return out
+
+
+def module(pid):
+    import importlib
+    name = pid.replace("-", "_")
+    try:
+        return importlib.import_module("test_judge_" + name)
+    except ModuleNotFoundError as e:
+        if e.name != "test_judge_" + name:
+            raise
+        return importlib.import_module("fault_cases.case_" + name)
+
+
+def case_of(pid):
+    return bc.get_case(module(pid), CLK)
+
+
+def golden(case):
+    rig = pj.Rig(pj.fw_path(case["fw"]), int(case["clk_hz"]), case.get("symbols"), host_gap=0,
+                 max_words=case.get("max_words", 256))
+    rig.send(case["inbox"])
+    rig.run(cycles=int(case["cycles"]))
+    return rig
+
+
+def write_csv(path, edges_by_pin, t_end_cycles, rate, t0_cycles=0, lead_ns=0.0, clk=CLK, phase_ns=BENCH_PHASE_NS):
+    """A WaveForms Logic CSV, one `DIO nn` column per pin (its channel on
+    BENCH 8.1's wiring), sampled at `rate` from cycle t0 (minus lead_ns) to
+    t_end; cycles of `clk`."""
+    step = 1e9 / rate
+    start_ns = t0_cycles * 1e9 / clk - lead_ns
+    n = int((t_end_cycles * 1e9 / clk - start_ns) / step) + 1
+    pins = sorted(edges_by_pin)
+    pos = {p: [0, edges_by_pin[p][0][1]] for p in pins}
+    with open(path, "w") as f:
+        f.write("#Digilent WaveForms Logic Analyzer Acquisition\nTime (s),"
+                + ",".join("DIO %2d" % DIO[p] for p in pins) + "\n")
+        for k in range(n):
+            t = start_ns + phase_ns % step + k * step
+            c = t * clk / 1e9
+            row = []
+            for p in pins:
+                e, s = edges_by_pin[p], pos[p]
+                while s[0] < len(e) and e[s[0]][0] <= c:
+                    s[1] = e[s[0]][1]
+                    s[0] += 1
+                row.append(str(s[1]))
+            f.write("%.9f,%s\n" % (k * step / 1e9, ",".join(row)))
+
+
+def classify(pid):
+    """One survey row (a dict)."""
+    row = dict(id=pid)
+    try:
+        case = case_of(pid)
+    except Exception as e:  # noqa: BLE001
+        row.update(mode="error", why="rtl_case(50 MHz): %s" % e)
+        return row
+    row.update(fw=case["fw"], cycles=int(case["cycles"]), clk_hz=int(case["clk_hz"]),
+               run_s=round(case["cycles"] / case["clk_hz"], 4), inbox=len(case["inbox"]),
+               pins={n: p for n, p in case["pins"].items()})
+    if case["models"]:
+        row.update(mode="model", why="needs the judge's model of the other side on the wire")
+        return row
+    out = [n for n, p in case["pins"].items() if p not in DIO]
+    if out:
+        row.update(mode="pins", why="pins %s have no AD3 line on BENCH 8.1's wiring" % out)
+        return row
+    if len(case["inbox"]) > 16:
+        row.update(mode="inbox", why="message of %d bytes (the inbox holds 16)" % len(case["inbox"]))
+        return row
+    if case["cycles"] / case["clk_hz"] > RECORD_MAX_S:
+        row.update(mode="long", why="the case runs %.1f s; the marathon's recordings are %d s at most"
+                   % (case["cycles"] / case["clk_hz"], RECORD_MAX_S + 1))
+        return row
+    # a case whose rtl_case() takes no clock runs at its own (a slow one,
+    # to keep the model short); the firmware on the board runs at 50 MHz
+    # with the same waveform in time, so times here come from its clock
+    cclk = int(case["clk_hz"])
+    rig = golden(case)
+    edges = {p: rig.edges(p) for p in case["pins"].values()}
+    changes = sorted({c for e in edges.values() for c, _ in e[1:] if c >= SKIP})
+    gaps = []
+    for e in edges.values():
+        ch = [c for c, _ in e[1:] if c >= SKIP]
+        gaps += [b - a for a, b in zip(ch, ch[1:])]
+    if not changes:
+        row.update(mode="fast", why="no pin changes after start-up on the model")
+        return row
+    min_ns = min(gaps) * 1e9 / cclk if gaps else float("inf")
+    span_ns = (changes[-1] - changes[0]) * 1e9 / cclk
+    row.update(min_pulse_us=round(min_ns / 1e3, 3), active_us=round(span_ns / 1e3, 1))
+    if min_ns * RECORD_RATE / 1e9 >= MIN_SAMPLES and case["cycles"] / cclk <= RECORD_MAX_S:
+        row["mode"] = "record"
+        row.update(predict(pid, edges, int(case["cycles"]), RECORD_RATE, 0, 2e6, cclk))
+        return row
+    trig = [c for c, v in edges.get(TRIG_PIN, [])[1:] if v == 0]          # the AD3 sees every fall
+    tried = []
+    for mode, (rate, _, pre_us) in BUFFERS.items():
+        win_us = BUF_SAMPLES / rate * 1e6 - pre_us
+        if not (trig and (changes[-1] - trig[0]) * 1e6 / cclk <= win_us):
+            continue
+        # a pulse under MIN_SAMPLES samples: the check decides, at three
+        # sampling phases, so a lucky phase does not count
+        phases = (BENCH_PHASE_NS,) if min_ns * rate / 1e9 >= MIN_SAMPLES else \
+            tuple(int(1e9 / rate * k / 3) for k in range(3))
+        t0 = trig[0] - int(pre_us * 1e-6 * cclk)
+        before = [c for e in edges.values() for c, _ in e[1:] if c < trig[0]]
+        r = dict(mode=mode, pre_max_us=round((trig[0] - max(before, default=0)) * 1e6 / cclk, 2))
+        for ph in phases:
+            r.update(predict(pid, edges, min(int(case["cycles"]), t0 + int(BUF_SAMPLES * cclk / rate)), rate, t0, 0,
+                             cclk, ph))
+            if r["prediction"] != "pass":
+                break
+        if len(phases) > 1:
+            r["phases_ns"] = list(phases)
+        tried.append(r)
+        if r["prediction"] == "pass":
+            break
+    if not tried:
+        row.update(mode="fast", why="shortest pulse %.3f us, active %.0f us%s: neither 1 MS/s Record mode "
+                   "nor a buffer (100 MS/s for %.0f us, 10 MS/s for %.0f us)"
+                   % (min_ns / 1e3, span_ns / 1e3, "" if trig else ", uo5 not used (no trigger)",
+                      BUF_SAMPLES / 1e2 - BUFFERS["buffered"][2], BUF_SAMPLES / 1e1 - BUFFERS["buffered10"][2]))
+        return row
+    row.update(next((r for r in tried if r["prediction"] == "pass"), tried[0]))
+    return row
+
+
+def predict(pid, edges, end, rate, t0, lead_ns, clk, phase_ns=BENCH_PHASE_NS):
+    """The case's check on the model's pads as the AD3 would record them."""
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "%s.csv" % pid)
+        write_csv(path, edges, end, rate, t0, lead_ns=lead_ns, clk=clk, phase_ns=phase_ns)
+        try:
+            bc.judge_csv(case_of(pid), path, clk, dio=DIO)
+            return dict(prediction="pass")
+        except AssertionError as e:
+            return dict(prediction="fail", why=str(e)[:200])
+        except Exception as e:  # noqa: BLE001
+            return dict(prediction="fail", why="%s: %s" % (type(e).__name__, str(e)[:200]))
+
+
+def survey(argv):
+    ap = argparse.ArgumentParser(prog="bench_marathon.py survey")
+    ap.add_argument("ids", nargs="*")
+    ap.add_argument("--out", default=PLAN)
+    a = ap.parse_args(argv)
+    rows = []
+    for pid in a.ids or ids():
+        t = time.time()
+        r = classify(pid)
+        r["survey_s"] = round(time.time() - t, 1)
+        rows.append(r)
+        print("%-22s %-9s %-5s %s" % (pid, r["mode"], r.get("prediction", ""),
+                                      r.get("why", "") or "%s us shortest, %s us active"
+                                      % (r.get("min_pulse_us"), r.get("active_us"))), flush=True)
+    plan = dict(clock_hz=CLK, record_rate=RECORD_RATE, buffers={m: dict(rate=r, workspace=os.path.relpath(w, ROOT), pre_us=pre) for m, (r, w, pre) in BUFFERS.items()},
+                buf_samples=BUF_SAMPLES, dio={str(k): v for k, v in DIO.items()},
+                min_samples=MIN_SAMPLES, phase_ns=BENCH_PHASE_NS, rows=rows)
+    with open(a.out, "w") as f:
+        json.dump(plan, f, indent=1)
+    runnable = [r for r in rows if r["mode"] == "record" or r["mode"] in BUFFERS]
+    print("runnable on the bench: %d (record %d, buffered %d, buffered10 %d); predicted pass %d"
+          % (len(runnable), sum(r["mode"] == "record" for r in runnable),
+             sum(r["mode"] == "buffered" for r in runnable), sum(r["mode"] == "buffered10" for r in runnable),
+             sum(r.get("prediction") == "pass" for r in runnable)))
+    return 0
+
+
+def done_ids(path):
+    out = set()
+    if os.path.exists(path):
+        with open(path) as f:
+            for ln in f:
+                try:
+                    out.add(json.loads(ln)["id"])
+                except (ValueError, KeyError):
+                    pass
+    return out
+
+
+def run(argv):
+    ap = argparse.ArgumentParser(prog="bench_marathon.py run")
+    ap.add_argument("--serial", required=True)
+    ap.add_argument("--build", required=True)
+    ap.add_argument("--plan", default=PLAN)
+    ap.add_argument("--only", default="")
+    ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--results", default=RESULTS)
+    a = ap.parse_args(argv)
+    with open(a.plan) as f:
+        plan = json.load(f)
+    rows = [r for r in plan["rows"] if r["mode"] == "record" or r["mode"] in BUFFERS]
+    if a.only:
+        want = a.only.split(",")
+        rows = [r for r in rows if r["id"] in want]
+    skip = done_ids(a.results) if a.resume else set()
+    os.makedirs(os.path.dirname(a.results), exist_ok=True)
+    n_pass = n_fail = 0
+    for i, r in enumerate(rows):
+        pid = r["id"]
+        if pid in skip:
+            continue
+        t = time.time()
+        res = dict(id=pid, build=a.build, mode=r["mode"], prediction=r.get("prediction"),
+                   date=time.strftime("%Y-%m-%d %H:%M:%S"))
+        name = "cat_" + pid.replace("-", "_")
+        try:
+            case = case_of(pid)
+            buffered = r["mode"] in BUFFERS
+            if buffered:
+                os.environ["KEYER_WF_WORKSPACE"] = BUFFERS[r["mode"]][1]
+            else:
+                os.environ.pop("KEYER_WF_WORKSPACE", None)      # the catalogue's Record-mode workspace
+            args = argparse.Namespace(serial=a.serial, clock=CLK, core=0, buffered=buffered,
+                                      seconds=int(8 + r["run_s"] + 3) if not buffered else 20,
+                                      rate=RECORD_RATE, lead=8 if not buffered else 1)
+            path, out = bc.run_board(case, args, name)
+            res["capture"] = os.path.relpath(path, ROOT)
+            res["outbox"] = " ".join("%02X" % b for b in out or [])
+            bc.judge_csv(case, path, int(case["clk_hz"]), dio=DIO)     # the check's own clock
+            res["result"] = "pass"
+        except AssertionError as e:
+            res.update(result="fail", why=str(e)[:300])
+        except Exception as e:  # noqa: BLE001: one row's trouble is that row's fail
+            res.update(result="fail", why="%s: %s" % (type(e).__name__, str(e)[:300]),
+                       trace=traceback.format_exc()[-600:])
+        res["seconds"] = round(time.time() - t, 1)
+        with open(a.results, "a") as f:
+            f.write(json.dumps(res) + "\n")
+        n_pass += res["result"] == "pass"
+        n_fail += res["result"] != "pass"
+        print("[%d/%d] %-22s %-8s %s%s" % (i + 1, len(rows), pid, res["result"], r["mode"],
+                                           "" if res["result"] == "pass" else ": " + res["why"][:120]),
+              flush=True)
+    print("marathon: %d pass, %d fail this run; results in %s" % (n_pass, n_fail, os.path.relpath(a.results, ROOT)))
+    return 0 if n_fail == 0 else 1
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if not argv or argv[0] not in ("survey", "run"):
+        print(__doc__.split("\n\n")[1])
+        return 2
+    return (survey if argv[0] == "survey" else run)(argv[1:])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

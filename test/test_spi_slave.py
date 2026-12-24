@@ -43,7 +43,7 @@ async def bus(dut, replies, frames, half=HALF):
     return master, played, spi
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_spi_slave(dut):
     """Frames in both directions at the fastest clock, on both parities of
     the SCK edges; a frame aborted in mid-byte; then a good frame."""
@@ -67,7 +67,7 @@ async def test_lockstep_spi_slave(dut):
                        "miso": [0x81, 0x5A, 0x00, 0xFF, 0xC3, 0x3C, 0x99, 0x66]})
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_spi_slave_filler_and_foreign_traffic(dut):
     """No reply queued: the filler goes out. Traffic with CS_n high is
     ignored and MISO stays off the bus. A slower clock."""

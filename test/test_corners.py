@@ -31,7 +31,7 @@ def undefined_words(rng, per_major=6):
     return words
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_undefined_encodings(dut):
     """Undefined sub-opcodes of every major that has any complete with no
     effect but PC + 1: no register, flag, pin, FIFO or timer change, with
@@ -51,7 +51,7 @@ async def test_lockstep_undefined_encodings(dut):
     assert t.regs[1:] == [0x11 * (r + 1) for r in range(1, 8)] and len(t.inbox) == 2 and not t.outbox
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_status_word_fifo_bits(dut):
     """RDS in every FIFO state: inbox full / neither / empty, outbox empty /
     neither / full (bits 0-3), on both threads, so bit 6 and bit 5 differ."""
@@ -232,7 +232,7 @@ async def _lockstep_host(dut, body, models=()):
     return ls, spi
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_capture_trigger_needs_a_transition(dut):
     """SEMANTICS 14.3: with a trigger mask, the capture triggers when the
     group starts to match, not while it already matches at ARM. ui3 is high
@@ -266,7 +266,7 @@ async def test_lockstep_capture_trigger_needs_a_transition(dut):
     assert ls.m.cr.cap_done and (await spi.cr_count())[0] == 1
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_replay_stop_and_underrun(dut):
     """SEMANTICS 14.5-14.7: STOP in the middle of a replay empties the
     prefetch and ends it; a replay whose entries are one cycle apart while a

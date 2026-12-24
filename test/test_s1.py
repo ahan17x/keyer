@@ -299,7 +299,7 @@ async def test_s1_capture_400_and_replay(dut):
     assert len(gaps) == 398 and set(gaps) == {P}, (len(gaps), sorted(set(gaps)))
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_s1_lockstep_across_255(dut):
     """The program of test_s1_program_across_255 and the wrap of
     test_s1_wrap_511_to_0, a PC0 byte-1 write, and a capture and replay

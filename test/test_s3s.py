@@ -99,7 +99,7 @@ def _off(dut):
     return f
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_s3s_random_spi_lockstep(dut):
     """Two threads of random mode-3 programs, random MISO, 6000 cycles per seed."""
     total = Stats()
@@ -121,7 +121,7 @@ async def test_s3s_random_spi_lockstep(dut):
     assert total.busy > 1000 and total.caps > 100 and total.bytes > 10, vars(total)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_s3s_fw_spi_master(dut):
     """fw/spi_ser_master.s at T = 1, 2, 3: frames from the inbox, MISO noise."""
     src = open(os.path.join(FW, "spi_ser_master.s")).read()

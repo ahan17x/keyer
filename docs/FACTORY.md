@@ -20,9 +20,9 @@ crc      needs a CRC the hardware lacks                       0       0       0
 coding   line code or clock recovery the hardware lacks       0       0       0
 pins     needs pins Keyer does not have                       0       0       0
 judge    the decoder cannot judge it                          0       0       0
-other    none of these (the row in PROTOCOLS.md says why)     0       0       0
-Fails                                                         0       0       0
-Passes                                                        45      57       0
+other    none of these (the row in PROTOCOLS.md says why)     0       1       0
+Fails                                                         0       1       0
+Passes                                                        45      59       0
 ```
 
 Passes with a caveat the hardware could remove (counted as passes above):
@@ -37,33 +37,55 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-18 03:42 UTC (T48 committed; fault cases for spi_master, ws2812,
-          jtag_master; 21 upstream drafts)
+Updated:  2026-12-23 (10:00 UTC)
+          (F-012 of 12-20, F-013 of 12-21, F-014 to F-018 of 12-22, F-019 of 12-23 in FACTORY_LOG: two agents at a
+          time; tier 3 dropped; batched pushes, [skip ci] between; no new protocols; published pages
+          describe Keyer on its own terms, with no comparison to other entries, F-017)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
 First 5:  ir_rc6, flexray, sle44xx, tdm_audio, wiegand: all pass (sim + RTL); FPGA
-          runs written in BENCH.md 8.5, pending Ahan at the bench (sle44xx needs the
-          reader side: Questions 3)
+          runs written in BENCH.md 8.6, pending Ahan at the bench (sle44xx with its reader
+          on core 1 through LOOP, F-013 3: fw/sle44xx_reader.s, tools/bench_sle44xx.py)
 Tier 1:   45 of 45 judged, 45 pass (43 on the first hand-in; ir_rc5 and seven_segment on
           the second); prediction 34 pass. Fails: none
-Tier 2:   57 of 60 judged (T1 to T57), 57 pass (all on the first hand-in), 0 fail; prediction 59 pass (T58 and T59 with their writers)
+Tier 2:   60 of 60 judged (T1 to T60), 59 pass (all on the first hand-in), 1 fail (T27 hdcp: other, out of the entry, F-013); prediction 54 of 60 (catalogue.md 6.5). Tier 2 done.
           (one line: commit_proto.py rewrites it. Order: catalogue.md 6.6 = PROTOCOLS.md T rows)
-Work:     F-011: a. tier 2 to T60; b. fault matrix (docs/faults.md pre-registered first);
-          c. BENCH.md runs; d. docs/upstream/ drafts; e. tier 3 as filler; f. from 01-02
-          the browser page and docs/JUDGES.md
-Running:  T57 arm_etmv3 judge writer; T58 eeprom93xx judge writer.
+Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/bench_marathon.md,
+          60 listed, 59 predicted; runs after the bench evening, BENCH 8.10); b. docs/VIDEO.md (done);
+          c. outside cores (docs/outside_cores.md 5: Part A 9 of 10, the miss the core's; Part B
+             27 of 27 after two Keyer fixes (24 of 27 first), uart.s framing-error mark and can.s's 11-bit count; done);
+          d. upstream top six (done); e. website draft (site/, tools/build_site.py; done as a draft);
+          f. after the hardware freeze (2026-12-27, or a day at a time to 12-29 if H3 is late, F-014): every judge case on the gate-level netlist in the
+          cloud, sharded; after the repo move: the public round (docs/PUBLIC_ROUND.md).
+          Serializer mode 3 rewrites (F-013 4) done, all pass on hand-in 1, RTL too: spiflash_m3
+          15 MHz (bit-banged 1 MHz), sdcard_spi_m3 15 MHz data (250 kHz), nrf24l01_m3 7.5 MHz (250 kHz).
+Running:  two agents (the SDF harness; the bench with real peers), resumed after the usage
+          limit; concurrency nightly RTL, cron 06:17 UTC.
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
-Next:     T57 and T58 writers; T59 mlx90614, T60 amulet_ascii (catalogue.md
-          6.6); a fault-matrix row for each new pass (register, push, run:
-          faults.md 6.5); faults.md section 5 is done (swd, usb_ls_device run;
-          can n/a by rule 2)
-Master:   keyer-s3 tagged on master (9aa4c80); merged into fw (69a50fb). On the
-          merge: pytest tools/ 2613 passed, 94 skipped; cd test && make 97 pass,
-          0 fail, 3 skip. Fast-forward master once its check on 9aa4c80 is green
-          (F-008, F-011 1); merge again first if master moves
+Now:      F-019 (Ahan 12-23), in order: 1. the gate-level catalogue on the frozen netlist
+          done: 109 of 109 (docs/GATELEVEL.md; the RTL catalogue on the frozen tree 109 of
+          109); the SDF subset (docs/GL_SDF.md: drawn from round 35071012, 12 judges x 3
+          corners, harness: agent, not yet run);
+          2. the bench 12-25/26 with real peers: USB keyboard into the Mac, the OLED, the
+          stick and the buzzer judged by sigrok, 10BASE-T answered (no); USB=1 bitstream
+          built (fpga/tangprimer25k/build.sh); BENCH 8.0b, 8.11 to 8.13: agent;
+          3. done (F-016 4, LATENCY.md, the MIDI version); 4. site and playground after the
+          repo move; 5. the protocol language last, if time remains.
+Earlier:  F-015 order (Ahan 12-22). Done: a. bench rehearsal (tools/test_bench_rehearsal.py,
+          KEYER_REHEARSAL=1: all of BENCH 8 passes on the model; FB-026, FB-027 fixed; Ahan must save
+          tools/wf/keyer_catalogue.dwf3work once, 8.1); c. docs/NEW_PROTOCOL.md; d. website vs QA's
+          NUMBERS.md; b. concurrency matrix (docs/concurrency.md 10, round 35041012): 150 drawn,
+          84 possible, 84 passed, none changed (prediction 135 possible missed; all pass and none
+          change held); FB-028 fixed on the way. Nightly: two possible triples a night on the RTL;
+          add each night's result to section 10 "On the RTL".
+          e. freeze and repo move items. Standing: after each new tag on master, merge into fw and
+          rerun the catalogue on the RTL in the cloud. Ahan's MIDI file (BENCH 8.7) and "I'm at the
+          bench" (8.1 W0 on, results in 8.9) whenever they come. Commits batched; [skip ci] between.
+Master:   rtl-freeze = keyer-s5 = ff7279b (frozen 12-23, D-101 3), master at 2fed34b, merged
+          into fw (a551a3c). Do not move master (F-012 1).
 Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
-Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002); pins from the bench set (F-007)
+Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002), SPI_MODE3.md (F-013); pins from the bench set (F-007)
 Targets:  first five 12-19 (met in sim + RTL); pool attempted 12-30 (met); 70 own
-          firmware 01-10 (85 judged passes so far)
+          firmware 01-10 (104 judged passes so far: 45 + 59)
 Blockers: none (FPGA runs need Ahan at the bench)
 Resume:   "Read CLAUDE.md and docs/FACTORY.md, then continue from the status block":
           sections "Standing rules" and "Resuming" below
@@ -79,8 +101,8 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   branch `fw`. Another session owns the hardware: never touch `src/`,
   `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
   read other entrants' code.
-- **Your files.** Decisions `F-NNN` (next F-012), bugs `FB-NNN` (next
-  FB-021) and the dated worklog go in `docs/FACTORY_LOG.md`. External
+- **Your files.** Decisions `F-NNN` (next F-020), bugs `FB-NNN` (next
+  FB-038) and the dated worklog go in `docs/FACTORY_LOG.md`. External
   facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
   CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,
   `docs/catalogue.md`, `docs/heldout.md`'s rows, BENCH.md's catalogue
@@ -91,7 +113,7 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   matrix's tools and firmware. Never append to `DECISIONS.md`, `BUGS.md`,
   `WORKLOG.md` or `FACTS.md`.
 - **Blind writing.** One fresh subagent per protocol writes the firmware.
-  It reads only its sandbox: `TASK.md`, `isa.md`, `SERIALIZER.md`,
+  It reads only its sandbox: `TASK.md`, `isa.md`, `SERIALIZER.md`, `SPI_MODE3.md` (F-013),
   `CAPTURE.md` (the chip's manual, F-002), the assembler and the
   simulator. Never `SEMANTICS.md`, `fw/`, other protocols' work, sigrok,
   decoders, judges or the network. The sandbox logs its simulator runs;
@@ -259,7 +281,7 @@ the judge writer of protocol k + 1 runs.
 > `{repo}/tools/proto_judge.py` (read all of it; an example judge is
 > `{repo}/tools/judges/test_judge_uart.py`, the reference judge for the existing UART transmitter). Do not read `{repo}/fw/` or any
 > other protocol's judge. Work in `{J}`. The firmware writer will have
-> `docs/isa.md`, `docs/SERIALIZER.md` and `docs/CAPTURE.md` (the chip's
+> `docs/isa.md`, `docs/SERIALIZER.md`, `docs/SPI_MODE3.md` and `docs/CAPTURE.md` (the chip's
 > manual: read them for what the hardware can do), the assembler, the
 > simulator and your TASK.md, nothing else.
 >
@@ -416,9 +438,10 @@ computed by the firmware. Count it as tier 2 in report.md."*
 ### Writer
 
 > You write Keyer firmware for one protocol. Everything you may read is in
-> `{S}`: `TASK.md` (the task), `isa.md` (the processor), `SERIALIZER.md`
-> and `CAPTURE.md` (the programmer guides to its serializer and capture
-> engine; where they cite other files, those are not given), and `tools/`
+> `{S}`: `TASK.md` (the task), `isa.md` (the processor), `SERIALIZER.md`,
+> `SPI_MODE3.md` and `CAPTURE.md` (the programmer guides to its serializer,
+> the serializer's SPI master mode and the capture engine; where they cite
+> other files, those are not given), and `tools/`
 > (the assembler `keyerasm.py` with its `--check-timing`, and the
 > cycle-exact simulator `keyersim.py`, class `Machine`). Read no other file
 > on this machine, use no network, and do not use sigrok. Do not look for
@@ -461,64 +484,27 @@ header changes; no other judges, no fw/) and the work folder.
 
 ## Questions for Ahan
 
-Open (each gets the default taken; the session goes on with it until
-Ahan answers):
+Open: none.
 
-1. **SD Association terms (2026-12-17).** The SD Physical Layer
-   Simplified Specification is free but behind a terms click-through
-   whose text says downloading binds the downloader and their
-   organisation. A session does not accept terms for Ahan, so `sdcard_sd`
-   was judged from ATP's microSD datasheet, and two timings stay
-   *unverified*: the card's response 2 to 64 clocks after a command
-   (Ncr) and at least 8 clocks between tokens (Nrc, Ncc). Will Ahan
-   download Part 1 himself (or say the session may accept the terms)?
-   **Default:** no; both stay unverified in FACTS_PROTOCOLS.md and the
-   judge keeps them as written. If Ahan supplies the PDF, a session
-   checks the two rows against its timing section and reruns the judge.
-   *Added 2026-12-17 07:30 UTC:* tier 2's `sdcard_spi` judge writer
-   fetched versions 4.10 and 2.00 of the simplified specification from
-   the Internet Archive's copies of the sdcard.org PDF links. No terms
-   were clicked, but those copies sidestep the page that asks for them.
-   **Default:** treat that the same as accepting: the archive copies are
-   not cited; every `sdcard_spi` fact that rests only on them is
-   re-sourced from the SanDisk SD Card Product Manual (also used) or
-   marked *unverified* before the commit. If Ahan says the archive copies
-   are fine, a session cites them.
-2. **HDCP licence (2026-12-17).** Tier 2's `hdcp` (T27) has Keyer play
-   an HDCP transmitter's register traffic on the HDMI DDC bus: I2C
-   reads and writes of Bksv, An, Ri', AKE_Init and the rest, with every
-   value supplied by the host or the judge's receiver. No HDCP
-   cryptography runs on Keyer. The HDCP 1.4 specification (fetched from
-   digital-cp.com without terms) says in its front matter that
-   implementing it requires a licence from Digital Content Protection
-   LLC. Does shipping this firmware in the competition entry need
-   checking? **Default:** it is kept and counted, because the firmware
-   only moves host-supplied bytes over I2C in the register order the
-   decoder shows, and PROTOCOLS.md says so in T27's row. If Ahan says no,
-   `fw/hdcp.s` and its judge move out of the entry and T27 is listed
-   as "other".
+Answered 2026-12-22 (F-015 in FACTORY_LOG.md):
+1. CAN and Bosch's licence: the default. CAN stays, described as "CAN in
+   firmware", with no claim about licensing.
 
-3. **`sle44xx` on the bench (2026-12-18).** Keyer is the card, so its
-   FPGA run needs the reader's side (RST, CLK and the reader's writes on
-   I/O) on the wire, and the AD3 has no script of it. **Default:** BENCH
-   8.5 lists it as not runnable yet. A later session plays the judge's
-   reader from tiles 1 and 2 (replay through crossbar v2's loopback) on
-   a three-core keyer-s3 build, and heldout.md row 3 stays "FPGA pending"
-   until then. Say if a wired-up second board or the AD3's pattern
-   generator is preferred.
-4. **Serializer mode 3 for blind writers (2026-12-18).** keyer-s3 is on
-   master with the SPI master (SEMANTICS 15.8), but the writer's manual
-   (isa.md, SERIALIZER.md, CAPTURE.md, F-002) does not describe mode 3,
-   and SEMANTICS stays out of the sandbox. **Default:** tier 2's SPI
-   protocols stay bit-banged on any tile; none uses mode 3, so none is
-   tile-0-only. If Ahan wants mode 3 shown, a session writes a manual
-   page for it from SEMANTICS 15.8 (an F- decision; the hardware
-   session's files untouched) and the remaining SPI rows get it, on tile
-   0, with the hardware tag in PROTOCOLS.md.
-5. **Where upstream reports go (2026-12-18).** `docs/upstream/sigrok/`
-   has drafts with captures. `https://sigrok.org/bugzilla/` refused plain
-   curl (403), so no draft names a tracker from a fetched page.
-   **Default:** the drafts say "Ahan chooses"; nothing is posted.
+Answered 2026-12-21 (F-013 in FACTORY_LOG.md):
+1. SD Association terms: the default stands. Ncr, Nrc and Ncc stay
+   *unverified*; the Internet Archive copies of the simplified
+   specification are not cited.
+2. HDCP: out of the entry. `fw/hdcp.s` and its judge are removed (kept
+   outside the repository); T27 is listed as "other" (the specification
+   says implementing it needs a licence), and every count says so.
+3. `sle44xx` on the bench: the default. The reader's side is played from
+   tiles 1 and 2 through crossbar v2's loopback on the three-core build.
+4. Serializer mode 3: shown. A manual page of the session's own, from
+   SEMANTICS 15.8, joins the writers' read list; three SPI-master
+   protocols get a second, mode-3 version on tile 0 from fresh blind
+   writers, judged as usual, with the fastest SCK beside the bit-banged
+   rate.
+5. Upstream reports: nothing is posted; Ahan chooses where and whether.
 
 Answered 2026-12-16 (FACTORY_LOG.md F-002 to F-006):
 - What the writer may read: isa.md, SERIALIZER.md and CAPTURE.md (the

@@ -119,7 +119,7 @@ def test_uart_odd_period_flips_the_bit_within_two_cycles(period, bit):
     want[1] ^= 1 << bit
     assert b.dec_src.bytes == data and b.dec_out.bytes == want
     assert not b.dec_src.errors and not b.dec_out.errors
-    assert list(b.m.tiles[0].threads[1].outbox) == want
+    assert kh.uart_unmark(b.m.tiles[0].threads[1].outbox) == (want, [])   # 0xFF arrives as 0xFF 0xFF
     for c in range(2, len(b.src)):
         assert b.out[c] == b.src[c - 2] ^ b.b[c], c
     e = b.dec_out.starts[1] - b.base

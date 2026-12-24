@@ -113,10 +113,12 @@ def judge(pid):
         return importlib.import_module("fault_cases.case_" + name)
 
 
-def case_of(pid, asserts=True):
+def case_of(pid, asserts=True, clk_hz=None):
     """A fresh rtl_case() of the judge (its line models keep state). With
     asserts=False, from a copy of the judge module compiled with its
-    assert statements stripped (decode_pairs)."""
+    assert statements stripped (decode_pairs). clk_hz: the case's clock
+    (tools/bench_faults.py: the board's); by default the judge's
+    RTL_CLK_HZ, else 60 MHz."""
     mod = judge(pid)
     if not asserts:
         import types
@@ -129,7 +131,7 @@ def case_of(pid, asserts=True):
             exec(compile(src, mod.__file__, "exec", optimize=1), m2.__dict__)
             sys.modules[name] = m2
         mod = sys.modules[name]
-    case = mod.rtl_case(getattr(mod, "RTL_CLK_HZ", pj.CLOCKS[0]))
+    case = mod.rtl_case(clk_hz or getattr(mod, "RTL_CLK_HZ", pj.CLOCKS[0]))
     case["_module"] = mod
     return case
 
@@ -218,6 +220,7 @@ class FaultRig:
         observes it, W the flip width (fault_at.s); None leaves the tile
         idle."""
         self.case = case
+        self.flip_arg, self.cap_arg = flip, cap      # tile 1's and tile 2's (D, W), as given
         self.clk_hz = int(case["clk_hz"])
         self.lines = list(lines)
         k = self.k = KeyerN(3)
@@ -480,14 +483,14 @@ def judge_view(rig, which):
     return "pass", anns, ""
 
 
-Result = collections.namedtuple("Result", "id outcome detail flip ui capture io", defaults=(None,))
+Result = collections.namedtuple("Result", "id outcome detail flip ui capture io rig", defaults=(None, None))
 
 
-def run_one(pid, lines=None, later=0, io_log=False):
+def run_one(pid, lines=None, later=0, io_log=False, clk_hz=None):
     """Run one protocol through the matrix. Returns a Result whose outcome
     is one of docs/faults.md's: caught, silent, masked, crash, or n/a
-    (Unfit's reason)."""
-    case = case_of(pid)
+    (Unfit's reason). clk_hz: run the case at this clock (case_of)."""
+    case = case_of(pid, clk_hz=clk_hz)
     if lines is None:
         lines = table()[pid].lines
     pins = [case["pins"][n] for n in lines]
@@ -515,7 +518,7 @@ def run_one(pid, lines=None, later=0, io_log=False):
         d = want[0] - r1.first_edge - o_b
         w = want[1] - o_w
         dc = start - margin - r1.first_edge - o_c
-        rig = FaultRig(case_of(pid), pins, flip=(d, w), cap=(dc, 16), io_log=io_log).go()
+        rig = FaultRig(case_of(pid, clk_hz=clk_hz), pins, flip=(d, w), cap=(dc, 16), io_log=io_log).go()
         got = rig.flip_span()
         if got is not None and abs(got[0] - start) <= 1 and abs(got[1] - ui) <= 1:
             break
@@ -532,14 +535,14 @@ def run_one(pid, lines=None, later=0, io_log=False):
     verdict = judge_view(rig, "flip")
     # the same run again with the judge's asserts stripped, so that its
     # check() makes every sigrok call on both copies (rule 5)
-    rig2 = FaultRig(case_of(pid, asserts=False), pins, flip=(d, w), cap=(dc, 16)).go()
+    rig2 = FaultRig(case_of(pid, asserts=False, clk_hz=clk_hz), pins, flip=(d, w), cap=(dc, 16)).go()
     if rig2.trace != rig.raw or rig2.flip_span() != got:
         raise RuntimeError("%s: the second run differs from the first" % pid)
     pairs = decode_pairs(rig2)
     cap = capture_check(rig, got)
     outcome, detail = classify(pairs)
     detail += "; the judge on the flipped copy: %s %s" % (verdict[0], verdict[2][:160])
-    return Result(pid, outcome, detail, got, ui, cap, rig.io() if io_log else None)
+    return Result(pid, outcome, detail, got, ui, cap, rig.io() if io_log else None, rig)
 
 
 def decode_pairs(rig):
@@ -590,7 +593,7 @@ def capture_check(rig, span):
     clean copy differ, from the trigger, as (start, length) on the pads'
     time (CAP_LATENCY subtracted). Raises if they differ anywhere else or
     the capture missed the flip."""
-    ent = rig.capture()
+    ent = rig.cap_entries = rig.capture()
     if not ent:
         raise AssertionError("empty capture")
     per = kh.expand_capture(ent, 0)

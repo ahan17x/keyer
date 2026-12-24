@@ -21,7 +21,9 @@ fw/X.s -D CLK_HZ=50000000`, `bench.py --clock 50e6`, `melody.py` and
 ASIC was signed off at 50 MHz and the two clocks were the same.)
 
 Status, 2026-12-11: builds, and passes the simulations below. The board
-arrives on 2026-12-13, so nothing here has run on hardware yet.
+arrived on 2026-12-13; the single-tile chip of that date ran on it on
+2026-12-14 and 2026-12-15 (`docs/BENCH.md` sections 2 and 4). The
+three-tile build (`NCORES=3`) has not yet run on it (BENCH section 8).
 
 ## Build and load
 

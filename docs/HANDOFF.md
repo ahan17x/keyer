@@ -7,44 +7,61 @@ what to do next.
 ## Status (director: read this first; 20 lines, kept current)
 
 ```
-Freeze:   FROZEN 2026-12-23 (D-101 3): tags keyer-s5 and rtl-freeze on
-          ff7279b (src 11695fed = gds 51012864700's). QA and firmware
-          test this tree. Nothing under src/, info.yaml, macro/ changes.
-          The 12-11 freeze is tag freeze-2026-12-11 (Q1). No new features
-master:   0c9ea9e (h3 fast-forwarded); check 51201942231, test, protocols,
-          faults green on ff7279b; mutation 51012965098 + 51169572527:
-          0 survivors after review. Tag runs cancelled (duplicates)
-Campaign: full mutation on rtl-freeze, 3,111 mutants in 4 runs:
-          51237659057 core+isa+fifo+imem+top, 51237673114 s0_core,
-          51237686716 ser+pins, 51237699989 host+capture
-3a:       DROPPED (D-101 2): check 51012175450 failed (UNOPTFLAT)
-QA bugs:  (qa e0184d6, 19:50 UTC 12-22) gate PASS on h3's RTL; farm 868.8 M
-          cycles on h3, 0 divergences. H3 FIXED on h3; H1 H2 H2a S1-S9
-          FIXED; S10 FIXED (spec 0.14.1); T1 T2 FIXED (keytiming, D-103)
-Firmware: --check-timing now faults JMPR in i2c_slave.s:194,
-          usb_hid_keyboard.s:372, usb_ls_device.s:217,320 (xfail PENDING
-          in test_keytiming.py): add `; timing:` reasons (D-103)
-Art:      dropped unless an image is in the folder by end of 12-23
+Freeze:   FROZEN 2026-12-23: keyer-s5 = rtl-freeze = ff7279b (src 11695fed
+          = gds 51012864700's). No hardware changes (D-104, D-108)
+master:   frontpage (8770408) and proof (D-109) merged; all 11 runs of
+          8770408 green, rx_tolerance's first run included
+Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived, 63 proved
+          equivalent, 72 on a reason, 3 invalid (docs/mutation_full.jsonl;
+          BUGS 190: front/xbar in the chip build, 51449484427)
+D-104:    (1) lec 51331690151 PASS (2) gl_full 51370192306: 109/109 pass,
+          2 not run, SDF 13 of 13 at each corner (3) on master: all
+          filled (4) dry run on bc21cf6: gates a, d, b
+          (history) PASS; repomove 5715d65, local
+D-109:    timing theorem on master (formal/timing, PROOFS.md): 14/14
+          proved, 11 bugs caught (24 runs); timing_proof green on GitHub
+D-108:    done on master: findings fixed or listed below; receive
+          tolerance test (FACTS U25, U26; 802.3 unfetchable, E1/E15
+          unverified; 10BASE-T jitter limit in README Limitations)
+QA:       open bugs none; farm 9.17e9 on frozen src, 0 div (qa a3bea97)
+Firmware: "For the firmware session (D-108)" below: quickstart at 60 MHz
 ```
 
-## Resume here (2026-12-23, session 13; D-101)
+## Resume here (2026-12-23, session 13; D-101, D-104, D-108)
 
-Working branch: **`master`** (frozen at `rtl-freeze`; `h3` is the same
-commit). Read runs with `gh run view <id>` one id at a time; watchers list
-ids literally and keep stderr (BUGS 160).
+Working branch: **`master`** (frozen `src/`; frontpage merged). Read runs with `gh run view <id>`
+one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 
-1. **Full mutation campaign:** read the four runs in Status with
-   `tools/mutate.py report --expected`; kill survivors with tests or prove
-   them equivalent (no `src/` change); rerun any no-result ids with the
-   `only` input. Record in AREA/VERIFICATION.
-2. **README** (D-101 5): merge branch `readme` into master; ask QA for the
-   NUMBERS re-count on rtl-freeze and replace the nine `[re-count]` marks.
-3. **Repo move** (D-101 6, branch `repomove`, local): dry run with
-   `--keyer-s4 d0284f3 --rtl-freeze ff7279b` to the four gates; the docs'
-   old "rtl-freeze" mentions become "the first freeze (2026-12-11, tag
-   `freeze-2026-12-11`)" (Q1). Stop there and give Ahan the steps; only on
-   a day he is home. Never create, rename or change visibility of repos.
-4. **Firmware session:** the three JMPR faults in Status.
+1. Read the CI of the mutation-fill push (`check` is the long one).
+2. (done: repomove 5715d65 lists every mutation run the docs cite.)
+3. **Repo move** (D-101 6, branch `repomove`, local, 5715d65): the dry
+   run passed on bc21cf6 (runbook "Dry run, 2026-12-23 (second)"); run it
+   once more on the commit with the mutation fill, then stop and give Ahan
+   the steps; only on a day he is home. Never create, rename or change
+   visibility of repos.
+4. **Firmware session:** the items below.
+
+### For the firmware session (D-108; the review's findings in its files)
+
+Checked against the chip on 2026-12-23; each is right.
+
+- `tools/quickstart.py flip --clock 60e6` exits 2 ("tile 1 did not land
+  the flip at (39703, 521) (got (39704, 522))"): at 60 MHz the bit period
+  is 521 cycles, odd, and a thread acts every 2 cycles, so the flip lands
+  one cycle late; the script demands an exact match. Accept a flip within
+  one slot of the bit, default to 60 MHz (or say why 12 MHz), and add a
+  60 MHz case to `tools/test_quickstart.py`. The README now says the
+  quickstart runs the model at 12 MHz; change that line when this lands.
+- The quickstart writes `keyer_quickstart*.vcd` into the current
+  directory; `.gitignore` now covers the repository root, but a temp
+  directory or a `--vcd` option is cleaner.
+- `docs/PROTOCOLS.md` does not list eight files of `fw/` (`bitflip`,
+  `capture_demo`, `eth_10bt_echo`, `fault_at`, `i2c_meddle`, `melody`,
+  `song`, `spi_ser_master`); info.md now says the others are demos and
+  engine examples. PROTOCOLS.md's head also uses internal ids (F-004,
+  F-005, F-013, FACTORY_LOG.md, a process file) on a page the README
+  links: say it in words (D-104 3).
+- `--clock 60e6 --baud 9600` ran over two minutes with no progress line.
 
 ## Standing instructions (resume from here; DECISIONS has the full text)
 
@@ -170,6 +187,34 @@ Later entries win where they differ.
   repo and out of anything public. Commits carry no AI attribution.
 
 ## Questions for Ahan
+
+10. **info.yaml's description in the new repository (D-108 1).** The text
+   is mine. **Default taken:** "Three two-thread pin-oriented CPUs that
+   bit-bang UART, SPI, I2C and more from firmware loaded over SPI, with a
+   pin crossbar, capture and replay" (`scripts/repo_move/tidy.py`,
+   `INFO_DESCRIPTION`), the only change to info.yaml; the new repository's
+   own `gds` run checks it.
+
+9. **Repo move: the evidence commit and the new docs' places.** (a) The
+   new repository cannot show the old runs (D-101 6), so the dry run marks
+   the final evidence (gds, precheck, gl_test, Magic, pdn_check, lec,
+   gl_full, mutation) as `{{run:KEY}}` and fills them with the new repo's
+   own run ids after gate (c). That fill is a commit after row 47, which
+   MILESTONES does not have. **Default taken:** a row 48, "Evidence: the
+   run ids of this repository's runs on the frozen commit", author Ahan
+   Shah, dated the day of the fill. (b) The 14 docs added since 12-21 were
+   placed by the session (`scripts/repo_move/README.md` lists them:
+   EVIDENCE at the top, GATELEVEL and GL_SDF in verification, and so on).
+   **Default taken:** as placed.
+
+8. **Mutants that do not compile (D-107).** Three mutants of the top's
+   tile-generate guard (`top-1d19c585`, `top-b7a01afc`, `top-c3aabb30`)
+   build a tile slot past NCORES whose ports fall outside the buses;
+   Icarus and Verilator reject them at every NCORES below 8. **Default
+   taken:** a new status `invalid`, outside the score, only for an id in
+   `tools/mutate_invalid.md` with the compiler's message, and a test fails
+   if a listed mutant ever compiles. The alternative is to count them as
+   errors, which leaves the campaign at 3 errors forever.
 
 7. **What remains about other repositories in the new history (D-102 3),
    for your look.** `scripts/repo_move/gate_entries.py` (run by gate (d))

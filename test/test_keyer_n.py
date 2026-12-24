@@ -25,7 +25,6 @@ import os
 import sys
 
 import cocotb
-from cocotb.clock import Clock
 from cocotb.triggers import ReadOnly, RisingEdge
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
@@ -33,7 +32,8 @@ import keyerasm  # noqa: E402
 import keyersim_n  # noqa: E402
 import protomodels_can as pc  # noqa: E402
 from can_host import pack_frame, parse_records  # noqa: E402
-from keyer_tb import Lockstep, Pads, SpiMaster, ival, reset, R_ID, R_INBOX0, R_OUTBOX0, R_LEVELS  # noqa: E402
+from keyer_tb import (PADS_ONLY, Lockstep, PadLockstep, Pads, SpiMaster, clock, ival, reset,  # noqa: E402
+                      R_ID, R_INBOX0, R_OUTBOX0, R_LEVELS)
 
 GL = os.environ.get("GATES") == "yes"
 FW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fw")
@@ -42,10 +42,12 @@ MEM512 = int(os.environ.get("KEYER_MEM512", "255"))   # per-tile memory (test/Ma
 R_CORESEL, R_IRQSRC, R_OWN, R_MCID, R_PASS, R_LOOP = 0x70, 0x71, 0x72, 0x73, 0x74, 0x75
 R_IRQEN = 0x0C
 
-# The N = 3 tests run only in a three-tile RTL build. cocotb.skipif (2.1)
-# records the reason; with cocotb 2.0 the plain skip flag does the same.
-N3_SKIP = GL or N != 3
-N3_REASON = "needs a three-tile RTL build (make NCORES=3); this build has %d" % N
+# The N = 3 tests run only in a three-tile build: `make NCORES=3` (or the
+# hybrid, NCORES=3 MEM512=1) on the RTL, and the gate-level netlist, which
+# is the three-tile hybrid (src/config.json). cocotb.skipif (2.1) records
+# the reason; with cocotb 2.0 the plain skip flag does the same.
+N3_SKIP = N != 3
+N3_REASON = "needs a three-tile build (make NCORES=3); this build has %d" % N
 
 
 def n3_test(f):
@@ -55,9 +57,11 @@ def n3_test(f):
     return t
 
 
-# The N = 8 test (Q23, D-070) runs only in an eight-tile RTL build.
-N8_SKIP = GL or N != 8
-N8_REASON = "needs an eight-tile RTL build (make NCORES=8); this build has %d" % N
+# The N = 8 test (Q23, D-070) runs only in an eight-tile RTL build; the
+# gate-level netlist has three tiles.
+N8_SKIP = N != 8
+N8_REASON = "needs an eight-tile RTL build (make NCORES=8); this build has %d%s" % (
+    N, " (the gate-level netlist is the three-tile chip)" if GL else "")
 
 
 def n8_test(f):
@@ -68,7 +72,18 @@ def n8_test(f):
 
 
 class LockstepN:
-    """The RTL top and keyersim_n.KeyerN, cycle by cycle (module docstring)."""
+    """The RTL top and keyersim_n.KeyerN, cycle by cycle (module docstring).
+
+    With PADS_ONLY (gate level) the constructor returns a
+    keyer_tb.PadLockstep on the same model: every pad compared every cycle,
+    each tile's host interface modelled at the pins instead of mirrored
+    from the RTL, nothing inside the top read. The tests use model, ls[k]
+    (m, retired), cycle, pads, on_cycle and level_log, which both have."""
+
+    def __new__(cls, dut, pads, n=N):
+        if PADS_ONLY:
+            return PadLockstep(dut, pads, n=n, mem512=MEM512)
+        return super().__new__(cls)
 
     def __init__(self, dut, pads, n=N):
         self.dut, self.pads, self.n = dut, pads, n
@@ -191,7 +206,7 @@ class LockstepN:
 
 
 async def start(dut):
-    cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
+    clock(dut)
     # The host addresses the front end, so the frozen-design comparison of
     # tb.v (16.4) does not apply here.
     if hasattr(dut, "compat_on"):
@@ -210,7 +225,7 @@ async def with_host(lsn, coro, extra=0):
     return task.result()
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_n_front_end_lockstep(dut):
     """MCID, CORESEL (one tile, the other, both), OWN read back, a program
     loaded into both tiles at once and a different word into each, both
@@ -345,7 +360,7 @@ async def can_exchange(dut, ta, tb, side=None, dump_name=None):
     return lsn, spi, t_run, (edges[0], edges[-1])
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_n_can_two_tiles_lockstep(dut):
     """fw/can.s on tiles 0 and 1, uio0 shared (wired-AND, 16.3): 0x244
     beats 0x245 in arbitration, the loser receives, ACKs and sends again,
@@ -355,7 +370,7 @@ async def test_n_can_two_tiles_lockstep(dut):
     await can_exchange(dut, 0, 1, dump_name="can_pair")
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_n_i2c_pair_lockstep(dut):
     """An I2C controller (fw/i2c_master.s, tile 0) and target (fw/i2c_slave.s,
     tile 1) on uio2/uio3, both tiles owning both pins (wired-AND, 16.3): a
@@ -475,7 +490,10 @@ async def test_n3_front_end_lockstep(dut):
         assert await spi.read(R_CORESEL, 2) == [0b001, 0]
         await spi.write(R_CORESEL, [0b111])
         assert await spi.read(R_CORESEL, 2) == [0b111, 0]
-        await spi.write_entries(0xF0, [0, 0, 0, 0])      # all three tiles
+        # all three tiles; 0xF4 too: reading 0xF0-0xF3 also reads 0xF4, whose
+        # first bit is on MISO as CS_n rises (SEMANTICS 10.1, 10.4), and memory
+        # survives reset, so it must not be left to an earlier test (BUGS 189)
+        await spi.write_entries(0xF0, [0] * 5)
         for k in range(3):                               # each tile alone
             await spi.write(R_CORESEL, [1 << k])
             await spi.write_entries(0xF0, [0x1111 * (k + 1)])

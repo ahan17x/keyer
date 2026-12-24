@@ -41,6 +41,32 @@ module tb ();
   wire VGND = 1'b0;
 `endif
 
+`ifdef GL_TIMING
+  // Timing simulation of the netlist with the layout's delays
+  // (test/sdf_delays.py writes them into the netlist; test/Makefile
+  // GL_TIMING=<corner>; D-104 2). The tests drive the pads just after a
+  // rising edge of clk and read them in that edge's read-only phase, as in
+  // zero-delay simulation. With real delays the pads cannot change in the
+  // instant of the edge the DUT acts on, so the DUT's clock is clk delayed
+  // by KEYER_DUT_CLK_DELAY ns (transport delay), which sdf_delays.py
+  // defines at the top of the netlist it writes. What the test drives after
+  // edge c reaches the DUT's edge that delay later (the edge zero-delay
+  // simulation calls the end of cycle c); what the test reads at edge c+1
+  // was launched by that DUT edge. So every path from an input pad to a
+  // register has the delay, and every path from a register to an output
+  // pad has the period minus it (the clock tree counted in both; the SDC
+  // gives each 13.33 ns, its input and output delays being 3.33 ns of 16.67);
+  // sdf_delays.py splits the period so both keep the same margin, and a
+  // longer path shows as a cycle-exact mismatch. Paths between registers
+  // have the whole period, as in silicon. The test clock's period is
+  // KEYER_CLK_PS (keyer_tb.clock()), which sdf_delays.py --period-ps must
+  // match.
+  reg dut_clk;
+  always @(clk) dut_clk <= #(`KEYER_DUT_CLK_DELAY) clk;
+`else
+  wire dut_clk = clk;
+`endif
+
 `ifdef GL_TEST
   tt_um_ahan17x_keyer user_project (
 `else
@@ -56,7 +82,7 @@ module tb ();
       .uio_out(uio_out),
       .uio_oe (uio_oe),
       .ena    (ena),
-      .clk    (clk),
+      .clk    (dut_clk),
       .rst_n  (rst_n)
   );
 

@@ -44,7 +44,7 @@ async def _final(ls, spi):
     return task.result()
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_ser_nrzi_tx(dut):
     """Two USB-shaped frames at 4 cycles per bit: stuffing, CRC-16, SE0 SE0 J,
     release; decoded from the pads by an independent NRZI decoder."""
@@ -54,7 +54,7 @@ async def test_lockstep_ser_nrzi_tx(dut):
     dut._log.info("ser nrzi tx: %d cycles in lockstep" % ls.cycle)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_ser_nrzi_tx_usb_rate(dut):
     """The same at the low-speed USB setting, 32 cycles per bit (48 MHz)."""
     words, models, cycles, check = S.nrzi_tx(T=32, k=0)
@@ -62,7 +62,7 @@ async def test_lockstep_ser_nrzi_tx_usb_rate(dut):
     check(ls.m, got)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_ser_manchester_tx(dut):
     """A 60-byte Ethernet-shaped frame at 2 cycles per half-bit (10BASE-T at
     40 MHz): preamble, SFD, CRC-32 equal to binascii.crc32, six-period tail."""
@@ -71,7 +71,7 @@ async def test_lockstep_ser_manchester_tx(dut):
     check(ls.m, got)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_ser_manchester_tx_one_cycle_halves(dut):
     """The same at one cycle per half-bit (10BASE-T at 20 MHz): every cycle is a tick."""
     words, models, cycles, check = S.manchester_tx(T=1, k=2)
@@ -79,7 +79,7 @@ async def test_lockstep_ser_manchester_tx_one_cycle_halves(dut):
     check(ls.m, got)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_ser_nrzi_rx(dut):
     """Six packets from a line driver: a token (CRC-5 good), a data packet
     with stuffed bits (CRC-16 good), a bad CRC, seven ones in a row, a frame
@@ -89,7 +89,7 @@ async def test_lockstep_ser_nrzi_rx(dut):
     check(ls.m, got)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_ser_manchester_rx(dut):
     """Three Manchester frames from a line driver (good, corrupted, good):
     SFD detection, CRC-32 verdicts, the idle timeout as the frame end."""
@@ -98,7 +98,7 @@ async def test_lockstep_ser_manchester_rx(dut):
     check(ls.m, got)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_ser_drop_then_abort(dut):
     """DECISIONS D-039: the sticky bit 10 set by a frame start over an
     untaken byte and frame end and cleared by the status read, then a frame
@@ -109,7 +109,7 @@ async def test_lockstep_ser_drop_then_abort(dut):
     check(ls.m, got)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_ser_drop_of_a_frame_end_alone(dut):
     """The same with the first frame's bytes taken and only its frame end
     left: the next frame start still sets bit 10 (SEMANTICS 15.5). Kills
@@ -127,18 +127,18 @@ async def _random(dut, seed):
     dut._log.info("ser random seed %d: %d cycles, %d instructions" % (seed, ls.cycle, ls.retired))
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_ser_random_tx_heavy(dut):
     """Both threads loop over random serializer, timer and pin instructions
     while random noise and coded frames arrive on the pins."""
     await _random(dut, int(os.environ.get("KEYER_SEED", "6")))
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_ser_random_rx_heavy(dut):
     await _random(dut, int(os.environ.get("KEYER_SEED", "1")))
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def test_lockstep_ser_random_mixed(dut):
     await _random(dut, int(os.environ.get("KEYER_SEED", "2")))
