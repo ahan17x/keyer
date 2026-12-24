@@ -329,7 +329,13 @@ async def test_net_tap(dut):
                         continue
                     body = bytearray(b[:-4])
                     if fault and len(body) > 41:
-                        body[41] ^= 0x01            # ARP: tpa; ICMP: the sequence number (checksum fails)
+                        # ARP: the last byte of tpa. IPv4: the TTL, so the IP header
+                        # checksum fails, which Linux's ip_rcv always checks. Not an
+                        # ICMP field: iputils 20240117 ping passes 0 as the checksum
+                        # failure of an echo reply, and over this TAP the kernel did
+                        # not drop a reply with a bad ICMP checksum (FACTORY_LOG FB-040);
+                        # scapy and TShark judge the ICMP checksum in the other jobs.
+                        body[22 if body[12:14] == b"\x08\x00" else 41] ^= 0x01
                     to_tap.append((bytes(body), e["start_ns"]))
                     dev.write(bytes(body))
                 # Keyer may also be ready for the next frame no sooner than 9.6 us after its own

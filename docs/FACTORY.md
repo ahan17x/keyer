@@ -58,9 +58,8 @@ Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/
           cloud, sharded; after the repo move: the public round (docs/PUBLIC_ROUND.md).
           Serializer mode 3 rewrites (F-013 4) done, all pass on hand-in 1, RTL too: spiflash_m3
           15 MHz (bit-banged 1 MHz), sdcard_spi_m3 15 MHz data (250 kHz), nrf24l01_m3 7.5 MHz (250 kHz).
-Running:  Agents (F-021, up to four): Ethernet outside judge
-          (peers/eth), USB outside host model (peers/usb), responder blind writer (peers/net/sandbox;
-          TASK.md: ARP, pings of 0 to 8 data bytes, larger ones refused: no memory loads, replay outside the CRC).
+Running:  peers_eth 51524977155, peers_usb 51525101426, peers_net 51528023907 on GitHub
+          (F-021; RTL and gate level). No agents.
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
 Now:      F-021 (Ahan 12-24): USB and Ethernet judged by outside software on the frozen
           chip: 1. 10BASE-T transmit, own decoder, pcap, tshark (FCS good, 64 to 1474 bytes);
@@ -112,7 +111,7 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
   read other entrants' code.
 - **Your files.** Decisions `F-NNN` (next F-022), bugs `FB-NNN` (next
-  FB-040) and the dated worklog go in `docs/FACTORY_LOG.md`. External
+  FB-041) and the dated worklog go in `docs/FACTORY_LOG.md`. External
   facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
   CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,
   `docs/catalogue.md`, `docs/heldout.md`'s rows, BENCH.md's catalogue

@@ -1272,6 +1272,36 @@ tools/protomodels_usb_host.py), which is what this replaces.
   is frozen and firmware cannot change the receiver's sampling. Reported
   as a limit in docs/PEERS.md, not loosened.
 
+### FB-040 2026-12-24 test/test_peers_net.py: the TAP run's planted fault fell in a field the Linux judge does not check
+
+- **Symptom:** peers_net 51528023907, job `tap fault`, failed (test
+  harness, not the firmware):
+  - The fault flips one bit of every reply on its way to the TAP.
+  - `arping` got no reply, as required.
+  - `ping -s 0` and `ping -s 8` each reported 3 received, with the
+    corrupted sequence numbers 0, 3 and 2.
+  - In the TAP's own pcap, TShark marks all six replies' ICMP checksums
+    bad.
+  - The normal TAP run passed: arping 3 of 3, ping -s 0 and -s 8 3 of 3,
+    ping -s 56 no reply.
+- **Root cause:** the flip was in the ICMP sequence number (frame byte
+  41), which only the ICMP checksum covers. Neither part of this outside
+  stack checks that checksum on an echo reply:
+  - iputils 20240117 computes it (`csfailed`, ping/ping.c) but calls
+    `gather_statistics` with 0 in its place for ICMP_ECHOREPLY (fetched
+    2026-12-24 from the iputils repository at tag 20240117, sha256
+    `7663400c…`);
+  - the kernel delivered the frames written to the TAP without dropping
+    them.
+- **Found by:** the planted fault itself (reading every run of the push
+  9e78a7c, F-021 item 3).
+- **Cover:** for an IPv4 reply the fault now flips the TTL (frame byte
+  22), so the IP header checksum fails; the kernel's `ip_rcv` always
+  checks that one. For ARP it still flips the last byte of tpa. The ICMP
+  checksum is judged by scapy and TShark in the `judge` and `rtl` jobs,
+  and PEERS.md states the Linux judge's blind spot. Rerun with
+  [peers-net].
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
