@@ -913,6 +913,17 @@ def test_f3_bit_stuffing_two_rules_that_fit_are_a_decline(tmp_path):
     assert learned and learned + declined == 6
 
 
+def test_f3_bit_stuffing_without_an_end_mark_is_declined(tmp_path):
+    """A stuffed message that ends in bits at the level the line rests at:
+    a bit put in after the last one cannot be told from the rest, so the
+    length of the message is not known. Declined, with the rule named."""
+    res, out = learn(tmp_path, f3_record("stuffend"))
+    assert res["status"] == "declined"
+    assert "in the way bit stuffing does" in res["reason"], res["reason"]
+    assert "after 5 bit times high in a row the next is always low" in res["reason"], res["reason"]
+    assert "still differ in length" in res["reason"], res["reason"]
+
+
 def test_f3_stuff_scan_is_the_rule_the_program_keeps():
     st = dict(mask=31, ones=True, zeros=False, init=0)
     assert K._stuff_scan([1, 1, 1, 1, 1, 0, 1, 0], st, 7, True) == [5]
