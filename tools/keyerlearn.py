@@ -1309,6 +1309,8 @@ def learn_model(case, model, singles, aff, log):
             if case.get("wobble"):
                 gap = sorted(gaps)[len(gaps) // 2]
                 gap -= gap % 2
+            if getattr(model, "grid", None):
+                gap = grid_gap(model, q, sorted(gaps)[len(gaps) // 2])
             if max(gaps) - min(gaps) > tol:
                 log("the gap between messages varies: %s" % sorted(set(gaps)))
     if q is None:
@@ -2222,6 +2224,8 @@ def self_check_tolerance(model):
     that agree to the cycle are held to the cycle; where they wobble among
     themselves (a source on its own clock) the program is accepted within
     1% of the shortest time between two changes of a pin, or 3 cycles."""
+    if getattr(model, "grid", None):
+        return 0, (2, 0)       # on a fitted grid the times are the fit's: repeats within a slot of it are one loop
     if not model.tol:
         return 0, (0, 2)
     last = {}
@@ -2386,7 +2390,9 @@ def describe(case, res):
             if any(e["ch"] == ch and e["site"] is not None for e in ev):
                 L.append("On %s %s." % (pad_name(p), "a bit is a transition made or not made (the level itself carries nothing)"
                                         if model.domains[ch] == "T" else "a bit is the level of the pin"))
-    if model.tol:
+    if getattr(model, "grid", None):
+        L.append(grid_words(model, clk))
+    elif model.tol:
         L.append("The same change is up to %d cycles earlier or later from one recording to the next; "
                  "the program uses the commonest time." % model.tol)
     L.append("")
@@ -2515,7 +2521,12 @@ def describe(case, res):
     if case.get("origin") == "trigger":
         L.append("The recordings were triggered by the line, so the time from reset to the first change is not "
                  "known; the program puts every pad at its idle level at once and waits about %d cycles." % TRIGGER_LEAD)
-    if model.tol:
+    if getattr(model, "grid", None):
+        L.append("The recordings do not agree to the cycle among themselves (their changes lie up to %d cycles from "
+                 "the fitted grid), so the program was accepted with every change within %d cycles of each recording%s."
+                 % (model.grid["spread"], notes.get("limit", 0),
+                    ", the two laid on each other by their first change" if case.get("origin") == "trigger" else ""))
+    elif model.tol:
         L.append("The recordings do not agree to the cycle among themselves (changes of one place lie up to %d cycles "
                  "from its middle), so the program was accepted with every change within %d cycles of each recording."
                  % (model.tol, notes.get("limit", 0)))
@@ -2695,6 +2706,9 @@ def model_variants(case, singles, aff):
         if any(t != times[0] for t in times):
             out.append(("lengths carry the data", lambda: build_dur(case, singles, aff)))
     out.append(("levels carry the data", lambda: build_grid(case, singles, aff)))
+    for j in [GRID_JITTER] + ([wide] if wide > GRID_JITTER else []):
+        out.append(("levels carry the data, changes up to %d cycles apart taken as one and put on a fitted grid" % j,
+                    lambda j=j: build_fitted(case, singles, aff, j)))
     out.append(("levels carry the data, changes up to %d cycles apart taken as one" % GRID_JITTER,
                 lambda: build_grid(case, singles, aff, GRID_JITTER)))
     if wide > GRID_JITTER:
@@ -3151,6 +3165,166 @@ def h_sum_terms(rows, msgs, aff, units, nbytes):
                             wants_bit=lambda u: False,
                             finish=lambda ureg, A, fd, comp=comp: [("mov %s, %s" % (ureg, A), 1)] + ([("not %s" % ureg, 1)] if comp else []))
     return None
+
+
+# ---------------------------------------------------------------- family f1: a source that is not on the chip's clock
+
+def _even(x):
+    """The even cycle nearest to x (a thread writes a pin every second cycle)."""
+    return 2 * int(x / 2.0 + 0.5) if x >= 0 else -2 * int(-x / 2.0 + 0.5)
+
+
+def _grid_walk(T, U, lim):
+    """Lay the times T (rising) on a grid of U: [(segment, units from the
+    segment's first time)]. A time that is no whole number of units after
+    the one before it, within lim, starts a new segment with its own
+    origin. The unit is fitted again as the walk goes, so that an estimate
+    from the first short stretch does not have to hold over the whole wave."""
+    place = [(0, 0)]
+    seg, n = 0, 0
+    sxx = sxy = 0.0
+    for i in range(1, len(T)):
+        d = T[i] - T[i - 1]
+        k = int(d / U + 0.5)
+        if abs(d - k * U) <= lim and (k or d <= lim):
+            n += k
+            if k:
+                sxx += k * k
+                sxy += k * d
+                U = sxy / sxx
+        else:
+            seg, n = seg + 1, 0
+        place.append((seg, n))
+    return place
+
+
+def _grid_solve(T, place):
+    """Least squares for T = origin of the segment + units * U: (U, the
+    origins, U's standard error)."""
+    nseg = place[-1][0] + 1
+    cnt, sn, st = [0] * nseg, [0.0] * nseg, [0.0] * nseg
+    for t, (s, n) in zip(T, place):
+        cnt[s] += 1
+        sn[s] += n
+        st[s] += t
+    sxx = sxy = 0.0
+    for t, (s, n) in zip(T, place):
+        dn = n - sn[s] / cnt[s]
+        sxx += dn * dn
+        sxy += dn * (t - st[s] / cnt[s])
+    if sxx <= 0:
+        return None
+    U = sxy / sxx
+    org = [st[s] / cnt[s] - U * sn[s] / cnt[s] for s in range(nseg)]
+    res = sum((t - org[s] - n * U) ** 2 for t, (s, n) in zip(T, place))
+    dof = len(T) - nseg - 1
+    se = (res / dof / sxx) ** 0.5 if dof > 0 else None
+    return U, org, se
+
+
+def fit_grid(model, singles, jitter):
+    """A wave whose changes do not sit at the same cycle in every recording
+    (a source with a clock of its own): is there one unit of time, a real
+    number of cycles, such that every change is a whole number of units
+    after the one before? Then the model's times are put on that grid, each
+    at the even cycle nearest to it, so that the program's error does not
+    grow along the message. Returns the fit or None."""
+    raw = {}
+    for ch in range(len(model.init)):
+        rep, where, _ = cluster_bounds(singles, ch, jitter)
+        for r in singles:
+            for t, _ in r.edges[ch]:
+                raw.setdefault((ch, rep[where[t]]), []).append(t)
+    pts = []
+    for e in model.events:
+        xs = raw.get((e["ch"], e["t"]))
+        if not xs or e["w"] == "B":
+            return None
+        pts.append((sum(xs) / float(len(xs)), e, xs))
+    pts.sort(key=lambda p: p[0])
+    T = [p[0] for p in pts]
+    lim = 2.0 * model.tol + 2
+    steps = sorted(b - a for a, b in zip(T, T[1:]) if b - a > lim)
+    if len(steps) < 4:
+        return None
+    best = None
+    for div in (1, 2, 3, 4):                  # the shortest stretch seen may be several units long
+        U = steps[0] / div
+        if U < 4 * lim:
+            break
+        place = _grid_walk(T, U, lim)
+        got = _grid_solve(T, place)
+        if got is None:
+            continue
+        U, org, se = got
+        nseg = len(org)
+        if nseg > 1 + len(T) // 8 or any(abs(t - org[s] - n * U) > lim for t, (s, n) in zip(T, place)):
+            continue
+        best = (U, org, se, place)
+        break
+    if best is None:
+        return None
+    U, org, se, place = best
+    spread = 0
+    last = {}
+    for (mean, e, xs), (s, n) in zip(pts, place):
+        t = _even(org[s] + n * U)
+        if e["ch"] in last and t <= last[e["ch"]]:
+            return None
+        last[e["ch"]] = t
+        spread = max(spread, max(abs(x - t) for x in xs))
+        e["t"] = t
+    model.events.sort(key=lambda e: (e["t"], e["ch"]))
+    return dict(unit=U, se=se, origins=org, spread=spread, places=len(T),
+                units=max(n for _, n in place), edges=sum(len(p[2]) for p in pts))
+
+
+def build_fitted(case, singles, aff, jitter):
+    """build_grid with the changes clustered, then put on a fitted grid."""
+    model = build_grid(case, singles, aff, jitter)
+    if not model.tol:
+        raise Decline("the recordings agree to the cycle: nothing to fit")
+    fit = fit_grid(model, singles, jitter)
+    if fit is None:
+        raise Decline("the changes wobble between recordings and lie on no single grid of a fixed unit")
+    model.grid = fit
+    # a change is matched to the model within the wobble seen, and a little more for the
+    # recordings the fit did not see (those of several messages)
+    model.tol = fit["spread"] + 2
+    return model
+
+
+def grid_gap(model, q, gap):
+    """The time from a message's last change to the next message's first,
+    put on the model's grid where the next message begins a whole number of
+    units after this one began."""
+    g = model.grid
+    span = model.events[-1]["t"] - model.events[q]["t"]
+    k = int((span + gap) / g["unit"] + 0.5)
+    if k and abs(span + gap - k * g["unit"]) <= model.tol + 1:
+        g["period_units"] = k
+        return _even(k * g["unit"]) - span
+    return gap - gap % 2
+
+
+def grid_words(model, clk):
+    """The fitted grid, for the description."""
+    g = model.grid
+    text = ("The device is not on the chip's clock: the same change comes up to %d cycles earlier or later from one "
+            "recording to the next. All changes lie on one grid, a whole number of units after the one before: "
+            "one unit is %.2f cycles%s (%.3f us, %.6g units a second), fitted over %d changes in the recordings, "
+            "the longest stretch %d units." % (
+                g["spread"], g["unit"], "" if g["se"] is None else ", give or take %.2g" % max(g["se"], 0.001),
+                g["unit"] * 1e6 / clk, clk / g["unit"], g["edges"], g["units"]))
+    if len(g["origins"]) > 1:
+        text += (" The wave is in %d parts, each on that grid from its own first change; the time between two parts is "
+                 "no whole number of units." % len(g["origins"]))
+    text += (" The chip counts whole cycles and writes a pin every second cycle: the program writes each change in the "
+             "slot nearest to the grid, and a repeat that is folded into a loop within 2 cycles of it, so its error "
+             "does not grow along a message.")
+    if g.get("period_units"):
+        text += " A message that follows another begins %d units after it began." % g["period_units"]
+    return text
 
 
 def first_change(r):
