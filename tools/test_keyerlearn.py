@@ -788,6 +788,7 @@ CLOCKED = {
     "hdr":      ("hdr",        [18, 19, 20], 2, 3, 720, 300),
     "twi":      ("twi",        [0, 1], 3, 3, 960, 300),
     "freeclk2": ("freeclk2",   [18, 19, 20], 1, 4, 338, 620),
+    "tdm4":     ("tdm4",       [18, 19, 20], 1, 5, 192, 2700),
     "ddr":      ("ddr",        [18, 19, 20], 2, 3, 350, 300),
 }
 EXACT = ["ckdat", "diffpair", "fck5s", "fck6w32", "fck8w32", "fck12w16", "fck14w32", "freeclk", "preclk", "tap", "latch", "csbyte", "dual",
@@ -1052,3 +1053,39 @@ def test_a_late_message_stays_in_step_with_another_free_clock(tmp_path):
         fall = max(t for t, v in clk if v == 0 and t <= first)
         where.append(first - fall)
     assert len(set(where)) == 1, where
+
+
+
+def test_a_frame_sync_that_starts_out_of_step_and_slots(tmp_path):
+    """The speaker `tdm4`: a bit clock and a frame sync that never stop,
+    the frame sync's first pulse not yet in step with the later ones (the
+    device starts it before its bit timer runs); a message of one byte
+    goes into whichever of the four slots comes next. Both lines go to
+    the second thread, the first pulse written once; the first thread
+    looks for a message once a slot."""
+    res, out = learn(tmp_path, record_clocked("tdm4"))
+    assert res["status"] == "learned", res["reason"]
+    text = (out / "description.md").read_text()
+    assert "after 2 change(s) at the start" in text and "second thread" in text
+    res, out = learn(tmp_path, record_clocked("tdm4", shuffle=True), sub="shuffled")
+    assert res["status"] == "declined"
+
+
+def test_free_running_allows_a_start_out_of_step():
+    R = lambda edges, end: type("R", (), dict(edges=edges, msgs=[[0]], complete=True, end=end, init=[0, 0, 0]))()
+    clk = [(11 + 12 * i, 1 - i % 2) for i in range(160)]
+    sync = [(14, 1), (216, 0)] + [(794 + 768 * k + d, v) for k in range(2) for d, v in ((0, 1), (190, 0))]
+    data = [(66, 1), (114, 0)]
+    case = dict(pads=[18, 19, 20])
+    free = K.free_running(case, [R([clk, sync, data], 1930), R([clk, sync, [(90, 1), (138, 0)]], 1930)])
+    assert sorted(free) == [0]                      # two periods of the sync are not enough to call it periodic
+    sync += [(794 + 768 * 2, 1), (794 + 768 * 2 + 190, 0)]
+    clk = [(11 + 12 * i, 1 - i % 2) for i in range(230)]
+    free = K.free_running(case, [R([clk, sync, data], 2770), R([clk, sync, [(90, 1), (138, 0)]], 2770)])
+    assert sorted(free) == [0, 1]
+    assert free[1]["pre"] == [(14, 1), (216, 0)] and free[1]["period"] == 768 and free[0]["pre"] == []
+    # the second thread's writes: one pin every 2 cycles, on its own cycles
+    once, body, Pt = K.free_nodes(case, free, [0, 0, 0], False)
+    ts = [n["t"] for n in once if n["k"] == "w"] + [n["t"] for n in body]
+    assert all(t % 2 == 1 for t in ts) and all(b - a >= 2 for a, b in zip(ts, ts[1:]))
+    assert Pt == 768

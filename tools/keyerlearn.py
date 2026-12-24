@@ -1712,7 +1712,7 @@ def linearise(case, model, units, fields, q, opts):
         return dict(k="w", t=ev[i0]["t"], text="\n".join(code + ["outb r7"]), words=len(code) + 1, lead=len(code),
                     slots=len(code) + 1)
 
-    par = {} if opts.get("noport") else port_groups(ev, pads, model.init, q)
+    par = {} if opts.get("noport") or case.get("noport") else port_groups(ev, pads, model.init, q)
     if par:
         PORT_SEEN[0] = True
     par_rest = set(j for idxs, _ in par.values() for j in idxs[1:])
@@ -3360,6 +3360,7 @@ T1_PROLOGUE = ["start", "rds r7", "andi r7, 64", "bne t1"]   # both threads begi
 T1_LEAD = 2 * len(T1_PROLOGUE)      # cycles the prologue takes in thread 0
 T1_FIRST = T1_LEAD + 1              # the cycle of thread 1's first slot of its own
 FREE_MIN_AFTER = 4                  # changes a pin must still make after every other pin has ended, to be running free
+FREE_MAX_PRE = 4       # changes at the start of a line that never stops that need not be in step with the rest
 FREE_MAX_EVENTS = 4096              # changes in one period of all the lines that run free
 
 
@@ -3382,15 +3383,24 @@ def free_running(case, recs):
         ref = max((r.edges[ch] for r in recs), key=len)
         if len(ref) < 8 or any(r.edges[ch] != ref[:len(r.edges[ch])] for r in recs):
             continue
-        for k in range(2, len(ref) // 3 + 1, 2):
-            p = ref[k][0] - ref[0][0]
-            if all(ref[i + k] == (ref[i][0] + p, ref[i][1]) for i in range(len(ref) - k)):
-                break
+        whole = ref
+        for j0 in range(0, FREE_MAX_PRE + 1, 2):
+            # after the first few changes, where a device may not yet be in step with itself
+            ref = whole[j0:]
+            if j0 and (len(ref) < 6 or any(len(r.edges[ch]) < j0 + 6 for r in recs)):
+                continue
+            for k in range(2, len(ref) // 3 + 1, 2):
+                p = ref[k][0] - ref[0][0]
+                if all(ref[i + k] == (ref[i][0] + p, ref[i][1]) for i in range(len(ref) - k)):
+                    break
+            else:
+                continue
+            break
         else:
             continue
         if any(not r.edges[ch] or r.end - r.edges[ch][-1][0] >= p for r in recs):
             continue                    # it stops before the recording does
-        cand[ch] = dict(period=p, pattern=list(ref[:k]))
+        cand[ch] = dict(period=p, pattern=list(ref[:k]), pre=list(whole[:j0]))
     while cand:
         rest = [ch for ch in range(nch) if ch not in cand]
         if not any(r.edges[ch] for r in recs for ch in rest):
@@ -3434,7 +3444,7 @@ def quiet_time(r, rest):
     return last[0]
 
 
-def free_nodes(case, free, init, back):
+def free_nodes(case, free, init, back, skip=0):
     """The lines that run free as timed pin writes for the second thread:
     (what is done once, one period that repeats, its length in cycles).
     back: the period is begun before each line's first change, with the
@@ -3454,12 +3464,27 @@ def free_nodes(case, free, init, back):
         return t + (j // k) * f["period"], v
 
     first = min(at(ch, 0)[0] for ch in free)
+    pre = [(t, ch, v) for ch in free for t, v in free[ch].get("pre", ()) if t >= 0]
+    if back and pre:
+        raise Late("a line that never stops is not in step with itself at the start")
     if back:
         tb = max(at(ch, -2)[0] for ch in free) + 1
         if tb > first:
             raise Late("the lines that never stop do not begin together")
     else:
         tb = max(at(ch, 0)[0] for ch in free)
+        if skip:
+            # the period may as well begin a few changes later, where there is room to begin it
+            later = set()
+            for ch in free:
+                j = 0
+                while at(ch, j)[0] <= tb + Pt and len(later) < FREE_MAX_EVENTS:
+                    later.add(at(ch, j)[0])
+                    j += 1
+            later = sorted(t for t in later if t > tb)
+            if len(later) < skip:
+                raise Late("the lines that never stop leave no room to begin their period")
+            tb = later[skip - 1]
     once, body = [], []
     for ch in free:
         j = -1 if back else 0
@@ -3474,11 +3499,20 @@ def free_nodes(case, free, init, back):
         if init[ch] != (1 if pads[ch] < 8 else 0):
             setup.append(dict(k="f", text="%s %d" % ("set" if init[ch] else "clr", pads[ch]), ready=0, deadline=0, slots=1, words=1))
     out = []
+    odd = (T1_FIRST + RIG_OFF) % 2
     for seq in (once, body):
         nodes = []
-        for t, ch, v in sorted(x for x in seq if x[0] >= tb or x[0] >= at(x[1], 0)[0]):
-            if nodes and t <= nodes[-1]["t"]:
-                t = nodes[-1]["t"] + 2
+        seq = sorted([x for x in seq if x[0] >= tb or x[0] >= at(x[1], 0)[0]] + (pre if seq is once else []))
+        taken = set(x[0] for x in seq if x[0] % 2 == odd)
+        for t, ch, v in seq:
+            if t % 2 != odd:
+                # the second thread's writes show on every other cycle only: a cycle earlier if that one is free, else later
+                t = t - 1 if t - 1 not in taken and (not nodes or t - 1 >= nodes[-1]["t"] + 2) else t + 1
+                while t in taken:
+                    t += 2
+                taken.add(t)
+            if nodes and t < nodes[-1]["t"] + 2:
+                t = nodes[-1]["t"] + 2          # one thread writes one pin every 2 cycles
             nodes.append(dict(k="w", t=t, text=("set %d" if v else "clr %d") % pads[ch], words=1))
         out.append(nodes)
     return setup + out[0], out[1], Pt
@@ -3493,9 +3527,9 @@ def emit_free(case, free, init, shift):
     label t1 on. Raises Late when the lines change faster than one thread
     can write them."""
     err = None
-    for back in (True, False):
+    for back, skip in [(True, 0)] + [(False, k) for k in range(6)]:
         try:
-            once, body, Pt = free_nodes(case, free, init, back)
+            once, body, Pt = free_nodes(case, free, init, back, skip)
         except Late as e:
             err = err or e
             continue
@@ -3553,8 +3587,10 @@ def free_words(f, clk):
         shape = "%s for %d cycles, %s for %d" % ("high" if v else "low", a, "low" if v else "high", f["period"] - a)
     else:
         shape = "%d changes" % k
-    return ("never stops and does not depend on the message: from cycle %d on it repeats every %s (%.6g Hz), %s"
-            % (t0, fmt_time(f["period"], clk), clk / float(f["period"]), shape))
+    pre = [x for x in f.get("pre", ()) if x[0] >= 0]
+    return ("never stops and does not depend on the message: %sfrom cycle %d on it repeats every %s (%.6g Hz), %s"
+            % ("after %d change(s) at the start (cycle %s), " % (len(pre), ", ".join(str(t) for t, _ in pre)) if pre else "",
+               t0, fmt_time(f["period"], clk), clk / float(f["period"]), shape))
 
 
 def free_between(fr, pads, clk):
@@ -3601,8 +3637,13 @@ def learn_free(case, log):
     Pt = 1
     for f in free.values():
         Pt = Pt * f["period"] // _gcd(Pt, f["period"])
+    p0 = min(f["period"] for f in free.values())
+    if Pt % p0 == 0:
+        # a slot of a frame: so many periods of the fastest line (a bit clock) as go evenly into the common period
+        periods |= set(p0 * m for m in (8, 16, 24, 32) if Pt % (p0 * m) == 0)
     periods = sorted(x for x in periods | {Pt} if x % 2 == 0 and x >= 16)
-    res = learn(dict(case, recs=recs, nofree=True, periods=periods), log)
+    # one write of the whole uio port by the first thread would also write a pin the second thread drives
+    res = learn(dict(case, recs=recs, nofree=True, periods=periods, noport=any(pads[ch] < 8 for ch in free)), log)
     notes = res["notes"]
     if notes.get("gap_late"):
         raise Decline("pad(s) %s never stop, and the program for the other lines needs %d cycles more between two messages "
