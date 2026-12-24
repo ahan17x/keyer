@@ -396,6 +396,13 @@ ff7279b: **1,318 passed, 3 xfailed** (PG6); its `rtl` job was skipped (a
 push), so the catalogue on the frozen RTL waits for master's nightly
 `protocols` run (PG7).
 
+**From a clean machine** (QA's clean-machine test, run 51515502345, ubuntu:24.04,
+master at 2026-12-24 05:11 UTC, Q-009 item 3): `pytest tools/` **2,263 passed,
+1,136 skipped in 40 min 48 s** (the README's "about 40 min on a GitHub runner"
+holds); `cd test && make` **111 tests, 107 pass, 4 skip, 0 fail** in 38 min with
+Ubuntu's Icarus 12.0 (same as the default build above). The pytest count is
+master's, which has grown past ff7279b's 2,095 with the firmware session's tests.
+
 **Formal on ff7279b** (`check` 51201942231, V10): every step passes:
 pins, FIFO (prove and bmc), core (abc pdr, "Property proved"), crossbar
 N = 2, 3, 8, lineage 0.7 against 0.6.1 (bmc and prove), the 256-word tile
