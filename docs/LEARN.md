@@ -10,7 +10,7 @@ Branch `learn`, cut from master e1bffc6 on 2026-12-24. Nothing under
 |---|---|
 | 1. Pre-registration: pool, round, pass rule, prediction (sections 1 to 9) | **done**, pushed before the round |
 | 2. The draw (section 10) | waiting for round 35095612, 2026-12-24 05:30:00 UTC |
-| 3. Rig: speaker on tile 1, tile 0's capture engine as listener, the check on tile 2 (`tools/learn_rig.py`) | not started |
+| 3. Rig: speaker on tile 1, tile 0's capture engine as listener, the check on tile 2 (`tools/learn_rig.py`) | **done** on the golden model (`python3 -m pytest tools/test_learn_rig.py`, 11 passed); the RTL replay is step 8 |
 | 4. Case files for the drawn and the development protocols (`tools/learn_cases/`) | not started |
 | 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | not started |
 | 6. The 20, run once; results in section 11 | not started |
