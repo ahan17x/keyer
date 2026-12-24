@@ -10,6 +10,9 @@
 // REQUESTS.json is a JSON list of the page's requests; the output is a JSON
 // list of handle()'s results, in order. tools/test_quickstart.py compares
 // them with `python3 tools/playground.py run ... --json`.
+// A request with an "op" is the learning box's (tools/playground_learn.py):
+// it goes through glue's handle_learn() with SITE_DIR/learn/<id>.json, as
+// the page sends it. tools/test_playground_learn.py compares those.
 // SPDX-License-Identifier: Apache-2.0
 import { loadPyodide } from "npm:pyodide@314.0.8";
 
@@ -24,9 +27,15 @@ for (const rel of files) {
 const catalogue = await Deno.readTextFile(site + "catalogue.json");
 py.runPython(await Deno.readTextFile(site + "glue.py"));
 const handle = py.globals.get("handle");
+const handleLearn = py.globals.get("handle_learn");
 const requests = JSON.parse(await Deno.readTextFile(Deno.args[0]));
 const out = [];
 for (const req of requests) {
-  out.push(JSON.parse(handle(JSON.stringify(req), catalogue)));
+  if (req.op) {
+    const speaker = await Deno.readTextFile(site + "learn/" + req.id + ".json");
+    out.push(JSON.parse(handleLearn(JSON.stringify(req), speaker)));
+  } else {
+    out.push(JSON.parse(handle(JSON.stringify(req), catalogue)));
+  }
 }
 console.log(JSON.stringify({ version: py.version, results: out }));
