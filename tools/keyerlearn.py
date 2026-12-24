@@ -1418,8 +1418,9 @@ def learn_model(case, model, singles, aff, log):
         # smallest program that reproduces the recordings is taken
         cands.sort(key=lambda x: x[:2])
         failed = 0
+        best = None
         for _, _, opts, text, words, notes in cands:
-            if failed and not opts.get("plain"):
+            if (failed or best) and not opts.get("plain"):
                 continue                   # after a variant that does not reproduce them, the arrangement as it is
             notes["quiet"] = max(1, (gap or 0) - 2 * case.get("wobble", 0))
             limit = max(max(2, tol, opts.get("skew", 0)) + opts["snap"], loose)
@@ -1428,13 +1429,24 @@ def learn_model(case, model, singles, aff, log):
             if ok:
                 notes["skew"] = opts.get("skew", 0)
                 notes["limit"] = limit
-                return dict(model=model, units=units, fields=fields, q=q, gap=gap, guessed_gap=guessed_gap, text=text, words=len(words),
-                            worst=worst, notes=notes, sites=sites, aff=aff, singles=singles, multis=multis)
+                notes["how"] = written_how(opts, text)
+                res = dict(model=model, units=units, fields=fields, q=q, gap=gap, guessed_gap=guessed_gap, text=text, words=len(words),
+                           worst=worst, notes=notes, sites=sites, aff=aff, singles=singles, multis=multis)
+                if best is None:
+                    best = res
+                    if worst == 0 or opts.get("plain"):
+                        break
+                    continue               # a smaller program that is not to the cycle: is the plain one closer?
+                if worst < best["worst"]:
+                    best = res
+                break
             if why not in errors:
                 errors.append(why)
             failed += 1
-            if opts.get("plain"):
+            if opts.get("plain") and best is None:
                 plain_only = True          # the reading is at fault, not the way the program is written
+        if best is not None:
+            return best
         cands = []
     raise Decline("no program reproduced the recordings: " + "; ".join(errors))
 
@@ -2419,6 +2431,19 @@ def attempts(snaps=(0, 2)):
     return out
 
 
+def written_how(opts, text):
+    """What the program does that the wave does not show, for the description."""
+    how = []
+    if re.search(r"^\s*call ", text, re.M):
+        how.append("a stretch of the wave that comes more than once is written once and called")
+    if opts.get("consts"):
+        how.append("fixed bytes are loaded and sent with the operations of a data byte, so the program also writes a pin "
+                   "with the level it already has (nothing changes on the wire)")
+    if "R6" in text:
+        how.append("r6 holds data and the waits count in r7 alone")
+    return how
+
+
 def with_variants(arrangements):
     """Every arrangement first with the means that make a program smaller,
     then as it is (`plain`); `last` marks the last of an arrangement's
@@ -2690,6 +2715,8 @@ def describe(case, res):
     L.append("The program (%d of %d words) was run on the chip's simulator with every recorded message list: all %d "
              "recordings are reproduced change for change, the largest difference in time being %d cycle(s)." % (
                  res["words"], MAX_WORDS, len(case["recs"]), res["worst"]))
+    if notes.get("how"):
+        L.append("To keep the program small, %s." % "; ".join(notes["how"]))
     if case.get("wobble"):
         a, ref, b = case["wobble_at"]
         L.append("The device does not begin every message at the same time: the first change came %d to %d cycles after "
@@ -2940,13 +2967,13 @@ def const_units(case, model, units, q):
             else:
                 extra.append(e)
         if tail is not None and level == tail[1]:
-            # the fixed change that follows a data byte, written here too although the level stays
+            # the fixed change that follows a data byte, written here too although the level stays:
+            # only where the data pin does nothing up to then
             k = j
-            while k < n and ev[k]["t"] < A["t"] + tail[0] and ev[k]["ch"] != ch:
+            while k < n and ev[k]["t"] <= A["t"] + tail[0] and ev[k]["ch"] != ch:
                 k += 1
-            if k == n or (ev[k]["ch"] != ch and ev[k]["t"] >= A["t"] + tail[0]) or (k < n and ev[k]["t"] > A["t"] + tail[0]):
-                if not (k < n and ev[k]["ch"] == ch and ev[k]["t"] <= A["t"] + tail[0]):
-                    extra.append(dict(t=A["t"] + tail[0], ch=ch, w="c", v=tail[1], site=None, dsite=None, extra=0))
+            if k == n or ev[k]["t"] > A["t"] + tail[0]:
+                extra.append(dict(t=A["t"] + tail[0], ch=ch, w="c", v=tail[1], site=None, dsite=None, extra=0))
         found_units.append(u)
         busy.append((A["t"] + ents[0][0], A["t"] + ents[-1][0]))
         # the last change of this stretch may be what the next one starts from
@@ -3774,6 +3801,8 @@ def learn_continuous(case, model, singles, aff, log, P):
             inodes.append(dict(k="w", t=t, text=("set %d" if e["v"] else "clr %d") % case["pads"][e["ch"]], words=1))
         log("the device never stops: one period is %d cycles; a message starts at change %d" % (P, q))
         for opts in with_variants(attempts()):
+            if opts.get("consts"):
+                continue                   # fixed bytes as data bytes: only for messages with an end
             try:
                 tick()
                 for u in units:
