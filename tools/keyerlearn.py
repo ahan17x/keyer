@@ -682,6 +682,29 @@ def pad_code(n):
     return (["ldw r7, %d" % a, "{V}: ldw r6, 65533", "{U}: djnz r6, {U}", "djnz r7, {V}"] + pad_code(rest))
 
 
+def pad_code7(n, d=0):
+    """pad_code with r7 alone, for programs that keep data in r6."""
+    if n <= 512:
+        return pad_code(n)
+    if n <= 65538:
+        return ["ldw r7, %d" % ((n - 2) & M16), "{W}: djnz r7, {W}"]
+    a = min(65535, (n - 2) // 257)
+    return ["ldw r7, %d" % a, "{V%d}: delay 255" % d, "djnz r7, {V%d}" % d] + pad_code7(n - 2 - 257 * a, d + 1)
+
+
+def holds_r6(nodes):
+    for nd in nodes:
+        if nd["k"] == "loop":
+            if holds_r6(nd["body"]):
+                return True
+        elif nd["k"] == "call":
+            if holds_r6(nd["sub"]["body"]):
+                return True
+        elif "R6" in nd["text"]:
+            return True
+    return False
+
+
 def count_words(text):
     n = 0
     for line in text.split("\n"):
@@ -697,21 +720,36 @@ def count_words(text):
 # ---------------------------------------------------------------- code: from events to a list of operations
 
 class Regs(object):
-    def __init__(self, pool):
+    def __init__(self, pool, ordered=False):
         self.pool = list(pool)
         self.used = {}
+        self.given = set()
+        # ordered: the free register that comes first in the pool is given out, whenever it was
+        # given back, so that a frame's bytes each get the same registers and are one loop
+        self.order = list(pool) if ordered else None
+        self.now = 0               # the event the program generator is at
+        self.open6 = None          # r6 as a data register: [first gap its value may be in]
+        self.spans6 = []           # and the stretches of gaps it held one
 
     def get(self, what):
         if not self.pool:
             raise Late("out of registers (wanted one for %s)" % what)
         r = self.pool.pop(0)
         self.used[r] = what
+        self.given.add(r)
+        if r == "R6":
+            self.open6 = [1 << 40]
         return r
 
     def put(self, r):
         if r in self.used:
             del self.used[r]
             self.pool.insert(0, r)
+            if r == "R6" and self.open6:
+                self.spans6.append((self.open6[0], self.now))
+                self.open6 = None
+            if self.order:
+                self.pool.sort(key=self.order.index)
 
 
 def bit_order_prep(reg, first_bit, step, width=8):
@@ -1327,9 +1365,10 @@ def learn_model(case, model, singles, aff, log):
     period = None if gap is None else model.events[-1]["t"] - model.events[q]["t"] + gap
     loose, snaps = self_check_tolerance(model)
     cands = []
+    plain_only = False
     with_k = const_units(case, model, units, q)
     for opts in with_variants(attempts(snaps)):
-        if opts.get("consts") and with_k is None:
+        if (opts.get("consts") and with_k is None) or (plain_only and not opts.get("last", True)):
             continue
         m_, units_ = with_k if opts.get("consts") else (model, units)
         try:
@@ -1343,7 +1382,7 @@ def learn_model(case, model, singles, aff, log):
             init_nodes = compress(init_nodes, snap=opts["snap"])
             frame_nodes = compress(frame_nodes, snap=opts["snap"])
             if opts.get("share"):
-                share([frame_nodes], opts["snap"])
+                share([frame_nodes], opts["snap"], depth=opts["depth"])
                 frame_nodes = compress(frame_nodes, snap=opts["snap"])
             if DEBUG:
                 print("---- attempt %s" % opts["name"])
@@ -1376,7 +1415,10 @@ def learn_model(case, model, singles, aff, log):
         # an arrangement is written with the means that make a program smaller and without: the
         # smallest program that reproduces the recordings is taken
         cands.sort(key=lambda x: x[:2])
+        failed = 0
         for _, _, opts, text, words, notes in cands:
+            if failed and not opts.get("plain"):
+                continue                   # after a variant that does not reproduce them, the arrangement as it is
             notes["quiet"] = max(1, (gap or 0) - 2 * case.get("wobble", 0))
             limit = max(max(2, tol, opts.get("skew", 0)) + opts["snap"], loose)
             ok, worst, why = verify(case, words, notes, limit)
@@ -1388,6 +1430,9 @@ def learn_model(case, model, singles, aff, log):
                             worst=worst, notes=notes, sites=sites, aff=aff, singles=singles, multis=multis)
             if why not in errors:
                 errors.append(why)
+            failed += 1
+        if failed > 1:
+            plain_only = True              # the reading is at fault, not the way the program is written
         cands = []
     raise Decline("no program reproduced the recordings: " + "; ".join(errors))
 
@@ -1408,11 +1453,16 @@ def linearise(case, model, units, fields, q, opts):
             ready = max(ready, regfloor.get(r, 0))
         for r in rs:
             regfloor[r] = ready
+        if "R6" in text and regs.open6:
+            regs.open6[0] = min(regs.open6[0], ready)
+        if "r6" in text:
+            scratch6.append((ready, deadline))
         w = count_words(text)
         F.append(dict(k="f", text=text, ready=ready, deadline=deadline, slots=w if slots is None else slots, words=w))
         return ready
 
-    regs = Regs(opts["pool"])
+    regs = Regs(opts["pool"], opts.get("live"))
+    scratch6 = []
     first_on = {}
     for i, e in enumerate(ev):
         first_on.setdefault(e["ch"], i)
@@ -1440,6 +1490,8 @@ def linearise(case, model, units, fields, q, opts):
         taken = {a.reg for a in active}
         if "r0" not in taken:
             u.reg = "r0"
+        elif opts.get("live"):
+            u.reg = None               # taken when the unit starts, given back after its last bit
         else:
             u.reg = regs.get("a second stream of bits")
         active.append(u)
@@ -1454,6 +1506,7 @@ def linearise(case, model, units, fields, q, opts):
         fd["preg"] = None
         fd["flips"] = 0
         fd["left"] = len(fd["units"])
+        fd["lent"] = False
         if opts.get("alt") and fd.get("alt"):
             fd.update(fd["alt"])
     hold = {}
@@ -1511,6 +1564,9 @@ def linearise(case, model, units, fields, q, opts):
         R = None
         if opts.get("pack"):
             R = next((r for r in sorted(packs) if packs[r] == {0}), None)
+        sc = "r7" if "R6" in opts["pool"] else "r6"         # where r6 holds data, r7 is the scratch register
+        if R is not None and src is None and hooks and sc == "r7":
+            R = None                                        # the hooks' own scratch register is r7
         if R is not None and src is None and hooks:
             texts = []
             for fd in hooks:
@@ -1525,7 +1581,7 @@ def linearise(case, model, units, fields, q, opts):
                 hold[b] = (R, 1)
                 return
         if R is not None:
-            text = "\n".join(["pop r6" if src is None else "mov r6, %s" % src, "swap r6"] + clean(R) + ["or %s, r6" % R])
+            text = "\n".join(["pop %s" % sc if src is None else "mov %s, %s" % (sc, src), "swap %s" % sc] + clean(R) + ["or %s, %s" % (R, sc)])
             chain(text, (R, "inbox") if src is None else (R, src), ready, i)
             packs[R].add(1)
             hold[b] = (R, 1)
@@ -1585,6 +1641,18 @@ def linearise(case, model, units, fields, q, opts):
         return ready
 
     def start_unit(u, i):
+        if u.reg is None and u.src[0] == "f" and u.src[1]["left"] == 1 and u.src[1]["reg"] is not None:
+            # the last sending of a check field: where its value is only moved to the register it
+            # is sent from, it is sent from the register it was computed in
+            code = [t for t, _ in u.src[1]["finish"]("rU", "rA", u.src[1])]
+            k = code.index("mov rU, rA") if "mov rU, rA" in code else None
+            if k is not None and not any("rU" in t for t in code[:k]) and not any("rA" in t for t in code[k + 1:]):
+                u.reg = u.src[1]["reg"]
+                u.src[1]["lent"] = True
+                lent.setdefault(u.lastev, []).append(u)
+        if u.reg is None:
+            u.reg = regs.get("a second stream of bits")
+            lent.setdefault(u.lastev, []).append(u)
         for x in units:
             if x.started and x.pending and x.reg == u.reg:
                 flush_bit(x, i)
@@ -1598,7 +1666,8 @@ def linearise(case, model, units, fields, q, opts):
                 ready = kept(byte, u.reg, ready, i, by_byte[byte][-1] is u)
             width = 8
         elif u.src[0] == "k":
-            ready = chain(("ldi %s, %d" if u.src[1] < 256 else "ldw %s, %d") % (u.reg, u.src[1]), (u.reg,), ready, i)
+            val = u.src[1] ^ (((1 << u.src[2]) - 1) if u.base_inv else 0)
+            ready = chain(("ldi %s, %d" if val < 256 else "ldw %s, %d") % (u.reg, val), (u.reg,), ready, i)
             width = u.src[2]
         else:
             fd = u.src[1]
@@ -1612,16 +1681,18 @@ def linearise(case, model, units, fields, q, opts):
                     flush_bit(x, i)
             A = fd_reg(fd, i)
             for text, slots in fd["finish"](u.reg, A, fd):
-                ready = chain(text, (u.reg, A), ready, i, slots)
+                if text != "mov %s, %s" % (A, A):
+                    ready = chain(text, (u.reg, A), ready, i, slots)
             fd["left"] -= 1
             if fd["left"] == 0:
-                regs.put(A)
+                if not fd.get("lent"):
+                    regs.put(A)
                 if fd["preg"]:
                     regs.put(fd["preg"])
             width = fd["width"]
         step = (u.bits[1] - u.bits[0]) if len(u.bits) > 1 else 1
         prep = bit_order_prep(u.reg, u.bits[0], step, width)
-        if u.base_inv:
+        if u.base_inv and u.src[0] != "k":
             prep.append("not %s" % u.reg)
         for line in prep:
             ready = chain(line, (u.reg,), ready, i)
@@ -1655,7 +1726,15 @@ def linearise(case, model, units, fields, q, opts):
         return u, rdy
 
     timed = []
+    lent = {}
     for i, e in enumerate(ev):
+        regs.now = i
+        for u in lent.get(i - 1, ()):
+            # a second stream of bits has ended: its register is free again, unless a check
+            # field still has to take its last bit from it
+            if not (u.pending and any(fd["wants_bit"](u) and fd["left"] > 0 for fd in fields)):
+                regs.put(u.reg)
+                regfloor[u.reg] = max(regfloor.get(u.reg, 0), i)
         ch = e["ch"]
         pad = pads[ch]
         for s, extra in ([(e["dsite"], e["extra"])] if e["dsite"] is not None else []) + list(e.get("more", ())):
@@ -1774,6 +1853,12 @@ def linearise(case, model, units, fields, q, opts):
                 used += f["slots"]
             else:
                 break
+    if "R6" in regs.given:
+        # r6 holds data in this arrangement: nothing may use it as scratch while it does
+        spans = regs.spans6 + ([(regs.open6[0], n)] if regs.open6 else [])
+        uses = scratch6 + [(g, g) for g, x in enumerate(timed) if "r6" in x["text"]]
+        if any(a <= hi and lo <= b for a, b in uses for lo, hi in spans):
+            raise Late("r6 cannot hold data: the program needs it as scratch at the same time")
     init_nodes, frame_nodes = list(setup), []
     for g in range(n + 1):
         dst = init_nodes if g < q else frame_nodes
@@ -1915,11 +2000,13 @@ class Emit(object):
         self.dry = dry
         self.maxdepth = 0
         self.subs = {}             # shared stretches called so far: name -> [sub, slots]
+        self.keep6 = False         # r6 holds data: waits count in r7 only
 
     def fork(self):
         e = Emit(True)
         e.now, e.shift, e.nlab = self.now, self.shift, [0]
         e.subs = self.subs
+        e.keep6 = self.keep6
         return e
 
     def label(self):
@@ -1948,7 +2035,10 @@ class Emit(object):
 
     def pad(self, n):
         if n:
-            self.put("\n".join(pad_code(n)), n)
+            self.put("\n".join(self.pad_code(n)), n)
+
+    def pad_code(self, n):
+        return pad_code7(n) if self.keep6 else pad_code(n)
 
     def pad_to(self, slot, what=""):
         if slot < self.now:
@@ -2062,6 +2152,7 @@ def emit_program(case, init_nodes, frame_nodes, gap, header, shift=0, idle_nodes
     it has no message (a device that never stops)."""
     E = Emit()
     E.shift = shift
+    E.keep6 = holds_r6(init_nodes) or holds_r6(frame_nodes)
     notes = {}
     if shift:
         notes["start_late"] = shift
@@ -2328,14 +2419,24 @@ def attempts(snaps=(0, 2)):
 
 def with_variants(arrangements):
     """Every arrangement first with the means that make a program smaller,
-    then as it is. `last` marks the last of an arrangement's variants."""
+    then as it is (`plain`); `last` marks the last of an arrangement's
+    variants. After them all, every arrangement with r6 as one more data
+    register (written R6: the waits then count in r7 alone, and the
+    arrangement is given up where the program needs r6 as scratch)."""
     out = []
     for x in arrangements:
         out.append(dict(x, name=x["name"] + ", work placed late, repeated stretches written once, fixed bytes sent as data bytes are",
-                        share=True, late=True, consts=True, last=False))
-        out.append(dict(x, name=x["name"] + ", work placed late, repeated stretches written once", share=True, late=True, last=False))
-        out.append(dict(x, name=x["name"] + ", work placed late", late=True, last=False))
-        out.append(dict(x, last=True))
+                        share=True, late=True, live=True, consts=True, last=False))
+        out.append(dict(x, name=x["name"] + ", work placed late, repeated stretches written once", share=True, late=True, live=True,
+                        last=False))
+        out.append(dict(x, name=x["name"] + ", work placed late", late=True, live=True, last=False))
+        out.append(dict(x, last=True, plain=True))
+    for x in arrangements:
+        for consts in (True, False):
+            out.append(dict(x, name=x["name"] + " and r6, work placed late, repeated stretches written once"
+                            + (", fixed bytes sent as data bytes are" if consts else ""),
+                            pool=x["pool"] + ["R6"], share=True, late=True, live=True, consts=consts,
+                            last=not consts))
     return out
 
 
@@ -2662,7 +2763,7 @@ def emit_loop_core(E, nd, body, r, P, depth):
         E.pad(avail - 1)
         E.put("bra %s" % lf)
         E.mark(top)
-        E.put("\n".join(pad_code(a)), 0)
+        E.put("\n".join(E.pad_code(a)), 0)
     else:
         a, b = 0, wrap
         E.mark(top)
@@ -2744,7 +2845,7 @@ def const_units(case, model, units, q):
 
     templates = []
     for u in units:
-        if any(len(g) != 1 or g[0].role != "L" for g in u.groups) or len(u.groups) < 2:
+        if any(x.role != "L" for g in u.groups for x in g) or len(u.groups) < 2:
             continue
         a = u.first - 1
         if a < 0 or not plain(ev[a]) or a in owner:
@@ -2755,9 +2856,9 @@ def const_units(case, model, units, q):
         for i in range(a + 1, u.lastev + 1):
             e = ev[i]
             if plain(e) and e["ch"] != ch:
-                ents.append((e["t"] - A["t"], e["ch"], e["v"]))
+                ents.append((e["t"] - A["t"], e["ch"], e["v"], None, None))
             elif e["w"] == "L" and owner.get(i) is u and e["ch"] == ch and e["dsite"] is None:
-                ents.append((e["t"] - A["t"], ch, None))
+                ents.append((e["t"] - A["t"], ch, None, e["site"].gi, e["site"].inv))
             else:
                 ents = None
                 break
@@ -2789,7 +2890,7 @@ def const_units(case, model, units, q):
             for ach, av, ch, ents, tail in templates:
                 if (A["ch"], A["v"]) != (ach, av):
                     continue
-                want = dict(((dt, c), v) for dt, c, v in ents)
+                want = dict(((x[0], x[1]), x[2]) for x in ents)
                 tend = A["t"] + ents[-1][0]
                 seen = {}
                 j = i + 1
@@ -2801,38 +2902,42 @@ def const_units(case, model, units, q):
                         break
                     seen[key] = j
                     j += 1
-                if seen is None or any(v is not None and (dt, c) not in seen for dt, c, v in ents):
+                if seen is None or any(x[2] is not None and (x[0], x[1]) not in seen for x in ents):
                     continue
                 level = before[i + 1][ch]
-                bits = []
-                for dt, c, v in ents:
+                bits = {}
+                for dt, c, v, gi, inv in ents:
                     if v is None:
                         k = seen.get((dt, c))
                         if k is not None:
                             level = ev[k]["v"]
-                        bits.append(level)
-                if None in bits or not any(v is None and (dt, c) in seen for dt, c, v in ents):
+                        if level is None or bits.setdefault(gi, level ^ inv) != level ^ inv:
+                            bits = None                # no value of the bit gives these levels
+                            break
+                if bits is None or not any(x[2] is None and (x[0], x[1]) in seen for x in ents):
                     continue
-                hit = (ch, ents, tail, seen, bits, j)
+                hit = (ch, ents, tail, seen, bits, j, level)
                 break
         if hit is None:
             i += 1
             continue
-        ch, ents, tail, seen, bits, j = hit
+        ch, ents, tail, seen, bits, j, level = hit
         u = Unit()
-        u.src = ("k", sum(b << k for k, b in enumerate(bits)), len(bits))
+        u.src = ("k", sum(b << k for k, b in bits.items()), len(bits))
         u.bits = list(range(len(bits)))
-        for dt, c, v in ents:
+        u.groups = [[] for _ in bits]
+        for dt, c, v, gi, inv in ents:
             if v is not None:
                 continue
             s = Site("L", None, 0)
-            u.groups.append([s])
+            s.inv = inv
+            u.groups[gi].append(s)
             e = dict(t=A["t"] + dt, ch=ch, w="L", v=None, site=s, dsite=None, extra=0)
             if (dt, c) in seen:
                 repl[seen[(dt, c)]] = e
             else:
                 extra.append(e)
-        if tail is not None and bits[-1] == tail[1]:
+        if tail is not None and level == tail[1]:
             # the fixed change that follows a data byte, written here too although the level stays
             k = j
             while k < n and ev[k]["t"] < A["t"] + tail[0] and ev[k]["ch"] != ch:
@@ -2842,7 +2947,8 @@ def const_units(case, model, units, q):
                     extra.append(dict(t=A["t"] + tail[0], ch=ch, w="c", v=tail[1], site=None, dsite=None, extra=0))
         found_units.append(u)
         busy.append((A["t"] + ents[0][0], A["t"] + ents[-1][0]))
-        i = j
+        # the last change of this stretch may be what the next one starts from
+        i = j - 1 if (ents[-1][0], ents[-1][1]) in seen and j - 1 > i else j
     const_chains(ev, units, owner, plain, before, q, repl, extra, found_units, busy)
     if not found_units:
         return None
@@ -3098,7 +3204,18 @@ def est_words(nd):
     return node_words(nd) + 1
 
 
-def share(lists, snap=0, maxw=48):
+def loop_depth(nodes):
+    """Counters the loops of a node list need, the register a shared stretch keeps its return address in counted."""
+    d = 0
+    for nd in nodes:
+        if nd["k"] == "loop":
+            d = max(d, 1 + loop_depth(nd["body"]))
+        elif nd["k"] == "call":
+            d = max(d, nd["sub"]["outer"] + loop_depth(nd["sub"]["body"]))
+    return d
+
+
+def share(lists, snap=0, maxw=48, depth=len(COUNTERS)):
     """Stretches of operations that come more than once with the same times
     between their pin writes (the bits of a byte, a frame that is said
     twice) are written once and called (CALL and RET take one slot each).
@@ -3174,6 +3291,8 @@ def share(lists, snap=0, maxw=48):
                         if not clash:
                             taken.append((li, a))
                     gain = (len(taken) - 1) * words - len(taken) - 1 - 2 * outer
+                    if outer and taken and max(len(L[li][1]) for li, _ in taken) + 1 + loop_depth(seg) > depth:
+                        continue               # no register left to keep the return address in
                     if len(taken) >= 2 and gain > (best[0] if best else 0):
                         best = (gain, w, taken, outer)
         if best is None or best[0] < 2:
@@ -3202,6 +3321,7 @@ def sub_slots(E, sub):
         else:
             d = Emit(True)
             d.subs = E.subs
+            d.keep6 = E.keep6
             start = d.now = t - RIG_OFF - 2 * lead_slots(body)
             emit_nodes(d, body, 0)
             U = (d.now - start) // 2
@@ -3662,7 +3782,7 @@ def learn_continuous(case, model, singles, aff, log, P):
                 init_nodes = compress(init_nodes, snap=opts["snap"])
                 frame_nodes = compress(frame_nodes, snap=opts["snap"])
                 if opts.get("share"):
-                    share([frame_nodes], opts["snap"])
+                    share([frame_nodes], opts["snap"], depth=opts["depth"])
                     frame_nodes = compress(frame_nodes, snap=opts["snap"])
                 idle_nodes = compress([dict(x) for x in inodes], snap=opts["snap"])
                 text = None
