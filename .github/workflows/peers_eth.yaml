@@ -1,0 +1,233 @@
+# The outside judge of Keyer's 10BASE-T firmware (tools/peers_eth.py, written
+# from published sources; test/test_peers_eth.py on the chip through the
+# pads). Our own workflow, not one of the template's (CLAUDE.md).
+#
+# Jobs: `selfcheck` runs tools/test_peers_eth.py with scapy and TShark
+# installed and fails if any of its tests skipped; `rtl` runs each cocotb
+# test of test/test_peers_eth.py on the RTL in the chip's configuration
+# (NCORES=3 MEM512=1, 16.667 ns clock), one simulator process per test;
+# `gl` runs the same tests on gds run 51012864700's tt_submission netlist,
+# prepared as gl_catalogue.yaml does; `count` fails unless every expected
+# test passed in both. Each test job uploads its pcaps, TShark's text
+# output, the JSON record of the test, its log and its results file.
+#
+# Sizing: on a Mac the RTL ran the pads lockstep at about 1,000 cycles a
+# second. The 448-byte tests are about 0.15 million cycles (3 min); each
+# jitter sweep (36 frames of 64 bytes) about 0.7 million (12 min); at
+# gate level, at gl_catalogue.yaml's 3 ms a cycle, a sweep is about 35 min.
+# timeout-minutes 120 leaves room for a slower runner.
+#
+# Started by hand, or by a push whose head commit message holds [peers] (every
+# peers workflow) or [peers-eth] (this one).
+name: peers_eth
+
+on:
+  push:
+  workflow_dispatch:
+
+env:
+  GDS_RUN: "51012864700"
+  TESTS: >-
+    test_tx_min test_tx_k1_k2 test_tx_k7 test_tx_k15_n0 test_tx_max
+    test_rx_good_small test_rx_good_300 test_rx_good_448 test_rx_too_long test_rx_bad_fcs
+    test_rx_ppm_plus test_rx_ppm_minus test_rx_jitter_alternate test_rx_jitter_random
+    test_rx_jitter_ppm test_rx_jitter_sweep_uniform test_rx_jitter_sweep_sign test_rx_jitter_sweep_alternate
+
+jobs:
+  selfcheck:
+    if: github.event_name == 'workflow_dispatch' || (contains(github.event.head_commit.message, '[peers]') || contains(github.event.head_commit.message, '[peers-eth]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt scapy==2.8.0
+      - name: Install tshark
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          echo "wireshark-common wireshark-common/install-setuid boolean false" | sudo debconf-set-selections
+          sudo apt-get update -y
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y tshark
+          tshark -v | head -n 1
+      - name: The judge's self-checks (no skips allowed)
+        run: |
+          python -m pytest tools/test_peers_eth.py -q -rs -s | tee selfcheck.txt
+          ! grep -q -i "skipped" selfcheck.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: peers_eth_selfcheck
+          path: selfcheck.txt
+
+  rtl:
+    if: github.event_name == 'workflow_dispatch' || (contains(github.event.head_commit.message, '[peers]') || contains(github.event.head_commit.message, '[peers-eth]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [test_tx_min, test_tx_k1_k2, test_tx_k7, test_tx_k15_n0, test_tx_max,
+               test_rx_good_small, test_rx_good_300, test_rx_good_448, test_rx_too_long, test_rx_bad_fcs,
+               test_rx_ppm_plus, test_rx_ppm_minus, test_rx_jitter_alternate, test_rx_jitter_random,
+               test_rx_jitter_ppm, test_rx_jitter_sweep_uniform, test_rx_jitter_sweep_sign,
+               test_rx_jitter_sweep_alternate]
+    name: rtl ${{ matrix.test }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt scapy==2.8.0
+      - name: Install iverilog and tshark
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          echo "wireshark-common wireshark-common/install-setuid boolean false" | sudo debconf-set-selections
+          sudo apt-get update -y
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ./iverilog_13.0-1_amd64.deb tshark
+      - name: ${{ matrix.test }} on the RTL
+        env:
+          T: ${{ matrix.test }}
+        run: |
+          cd test
+          B=sim_build/peers_eth
+          mkdir -p $B $GITHUB_WORKSPACE/out
+          status=0
+          start=$(date +%s)
+          make NCORES=3 MEM512=1 KEYER_CLK_PS=16667 SIM_BUILD=$B COCOTB_RESULTS_FILE=$GITHUB_WORKSPACE/out/results_rtl_$T.xml \
+            COCOTB_TEST_MODULES=test_peers_eth COCOTB_TEST_FILTER="$T\$" KEYER_PEERS_PCAP_DIR=$GITHUB_WORKSPACE/out/rtl \
+            > $GITHUB_WORKSPACE/out/rtl_$T.log 2>&1 || status=1
+          grep -E "cocotb.tb|sweep:|FAIL|PASS|Error" $GITHUB_WORKSPACE/out/rtl_$T.log | tail -n 60
+          echo "$T: $(( $(date +%s) - start )) s"
+          python -m cocotb_tools.check_results $GITHUB_WORKSPACE/out/results_rtl_$T.xml || status=1
+          exit $status
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: peers_eth_rtl_${{ matrix.test }}
+          path: out
+
+  gl:
+    if: github.event_name == 'workflow_dispatch' || (contains(github.event.head_commit.message, '[peers]') || contains(github.event.head_commit.message, '[peers-eth]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [test_tx_min, test_tx_k1_k2, test_tx_k7, test_tx_k15_n0, test_tx_max,
+               test_rx_good_small, test_rx_good_300, test_rx_good_448, test_rx_too_long, test_rx_bad_fcs,
+               test_rx_ppm_plus, test_rx_ppm_minus, test_rx_jitter_alternate, test_rx_jitter_random,
+               test_rx_jitter_ppm, test_rx_jitter_sweep_uniform, test_rx_jitter_sweep_sign,
+               test_rx_jitter_sweep_alternate]
+    name: gl ${{ matrix.test }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - name: Download the gds run's netlist
+        uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          path: gds
+          run-id: ${{ env.GDS_RUN }}
+          github-token: ${{ github.token }}
+      - name: Netlist provenance
+        run: |
+          echo "netlist from gds run $GDS_RUN, testbench and model at $GITHUB_SHA"
+          cat gds/tt_submission/commit_id.json
+          jq -c '.SYNTH_PARAMETERS' gds/tt_submission/resolved.json
+          ls -l gds/tt_submission/*.v
+      - name: Set up environment variables
+        working-directory: gds/tt_submission
+        run: |
+          cat << __EOF >> $GITHUB_ENV
+          PDK=$(jq -r '.PDK' pdk.json)
+          PDK_ROOT=/home/runner/pdk
+          PDK_VERSION=$(jq -r '.PDK_VERSION' pdk.json)
+          __EOF
+      - name: Install ${{ env.PDK }} PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt scapy==2.8.0
+      - name: Install iverilog and tshark
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          echo "wireshark-common wireshark-common/install-setuid boolean false" | sudo debconf-set-selections
+          sudo apt-get update -y
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ./iverilog_13.0-1_amd64.deb tshark
+      - name: ${{ matrix.test }} at gate level
+        env:
+          T: ${{ matrix.test }}
+        run: |
+          cp gds/tt_submission/*.v test/gate_level_netlist.v
+          cd test
+          B=sim_build/gl_peers_eth
+          mkdir -p $B $GITHUB_WORKSPACE/out
+          status=0
+          start=$(date +%s)
+          GATES=yes make SIM_BUILD=$B KEYER_CLK_PS=16667 COCOTB_RESULTS_FILE=$GITHUB_WORKSPACE/out/results_gl_$T.xml \
+            COCOTB_TEST_MODULES=test_peers_eth COCOTB_TEST_FILTER="$T\$" KEYER_PEERS_PCAP_DIR=$GITHUB_WORKSPACE/out/gl \
+            > $GITHUB_WORKSPACE/out/gl_$T.log 2>&1 || status=1
+          grep -E "cocotb.tb|sweep:|FAIL|PASS|Error" $GITHUB_WORKSPACE/out/gl_$T.log | tail -n 60
+          echo "$T: $(( $(date +%s) - start )) s"
+          python -m cocotb_tools.check_results $GITHUB_WORKSPACE/out/results_gl_$T.xml || status=1
+          exit $status
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: peers_eth_gl_${{ matrix.test }}
+          path: out
+
+  count:
+    needs: [selfcheck, rtl, gl]
+    if: always() && needs.selfcheck.result != 'skipped'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Download every test's results
+        # a job that uploaded nothing leaves its test without a result, counted as failed
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: peers_eth_*
+          path: results
+          merge-multiple: true
+      - name: The count
+        run: |
+          python - << '__EOF'
+          import glob, os, sys
+          import xml.etree.ElementTree as ET
+          tests = os.environ["TESTS"].split()
+          bad = []
+          for mode in ("rtl", "gl"):
+              for t in tests:
+                  p = "results/results_%s_%s.xml" % (mode, t)
+                  verdict = "no result"
+                  if os.path.exists(p):
+                      cases = [c for c in ET.parse(p).iter("testcase") if c.get("name") == t]
+                      if len(cases) == 1:
+                          c = cases[0]
+                          verdict = "failed" if c.find("failure") is not None or c.find("error") is not None \
+                              else "skipped" if c.find("skipped") is not None else "passed"
+                  print("%-4s %-26s %s" % (mode, t, verdict))
+                  if verdict != "passed":
+                      bad.append("%s %s: %s" % (mode, t, verdict))
+          print("selfcheck: ${{ needs.selfcheck.result }}")
+          if "${{ needs.selfcheck.result }}" != "success":
+              bad.append("selfcheck: ${{ needs.selfcheck.result }}")
+          print("%d of %d expected results passed" % (2 * len(tests) - len([b for b in bad if not b.startswith("selfcheck")]), 2 * len(tests)))
+          if bad:
+              print("not passed:\n  " + "\n  ".join(bad))
+              sys.exit(1)
+          __EOF

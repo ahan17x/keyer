@@ -37,7 +37,7 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-24 (05:25 UTC)
+Updated:  2026-12-24 (06:15 UTC)
           (F-012 of 12-20, F-013 of 12-21, F-014 to F-018 of 12-22, F-019 and F-020 of 12-23 in FACTORY_LOG: two agents at a
           time; tier 3 dropped; batched pushes, [skip ci] between; no new protocols; published pages
           describe Keyer on its own terms, with no comparison to other entries, F-017)
@@ -59,7 +59,8 @@ Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/
           Serializer mode 3 rewrites (F-013 4) done, all pass on hand-in 1, RTL too: spiflash_m3
           15 MHz (bit-banged 1 MHz), sdcard_spi_m3 15 MHz data (250 kHz), nrf24l01_m3 7.5 MHz (250 kHz).
 Running:  Agents (F-021, up to four): Ethernet outside judge
-          (peers/eth), USB outside host model (peers/usb), responder task sheet (peers/net).
+          (peers/eth), USB outside host model (peers/usb), responder blind writer (peers/net/sandbox;
+          TASK.md: ARP, pings of 0 to 8 data bytes, larger ones refused: no memory loads, replay outside the CRC).
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
 Now:      F-021 (Ahan 12-24): USB and Ethernet judged by outside software on the frozen
           chip: 1. 10BASE-T transmit, own decoder, pcap, tshark (FCS good, 64 to 1474 bytes);
@@ -111,7 +112,7 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
   read other entrants' code.
 - **Your files.** Decisions `F-NNN` (next F-022), bugs `FB-NNN` (next
-  FB-039) and the dated worklog go in `docs/FACTORY_LOG.md`. External
+  FB-040) and the dated worklog go in `docs/FACTORY_LOG.md`. External
   facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
   CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,
   `docs/catalogue.md`, `docs/heldout.md`'s rows, BENCH.md's catalogue
@@ -493,7 +494,14 @@ header changes; no other judges, no fw/) and the work folder.
 
 ## Questions for Ahan
 
-Open: none.
+Open:
+1. (2026-12-24, F-021 item 3) Item 3 was "if 1 and 2 pass". Transmit
+   passes. Receive passes at nominal timing and at +100 ppm, but fails at
+   the standard's +-13.5 ns jitter (FB-039; frozen receiver, losses from
+   9 ns). Default taken: the responder, already written blind, is judged
+   at jitter the receiver tolerates (4 ns, under the 8 ns where every
+   frame passed), and PEERS.md states item 2's failure beside it and
+   claims no conformance. Answer "stop" to drop item 3.
 
 Answered 2026-12-22 (F-015 in FACTORY_LOG.md):
 1. CAN and Bosch's licence: the default. CAN stays, described as "CAN in

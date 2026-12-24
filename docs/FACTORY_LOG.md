@@ -1236,6 +1236,42 @@ tools/protomodels_usb_host.py), which is what this replaces.
   the limit is the hardware session's to change (BUGS 110); it is
   reported there, not changed here.
 
+### FB-039 2026-12-24 the frozen chip's 10BASE-T receiver (`eth_10bt_echo.s`, tile 0): frames lost at the standard's receive jitter
+
+- **Symptom:** F-021 item 2, on the RTL (NCORES=3 MEM512=1, 60 MHz).
+  Frames built with scapy and encoded by the outside encoder
+  (`tools/peers_eth.py`) with each zero crossing moved by up to 13.5 ns
+  were not received:
+  - `test_rx_jitter_alternate` (256 bytes, crossings alternately +13.5
+    and -13.5 ns): no status byte, no echo;
+  - `test_rx_jitter_random` (uniform +-13.5 ns): status 2 (FCS bad)
+    several times for one frame, no echo.
+
+  At 0, 4 and 8 ns every 64-byte frame was echoed. The first loss came at
+  9 ns (alternating) and 10 ns (random), and from 15 ns every frame was
+  lost. Nominal timing, +100 ppm, a bad FCS (status 2) and a frame longer
+  than the buffer (status 3) all behave as stated.
+- **Root cause:** the receiver of the frozen RTL (stage 3b, D-092)
+  samples at 3 cycles a half-bit and tolerates about one cycle of edge
+  displacement in one direction. The standard's allowance (+-13.5 ns a
+  crossing, so up to 27 ns, 1.6 cycles, between two edges) is more than
+  that. The responder's blind writer found the same boundary
+  independently on the golden model: edges off by one cycle in either
+  direction lose bits. The outside decoder, sampling the same line at
+  60 MHz, recovered 14 to 16 of 16 frames, so the clock alone does not
+  forbid it.
+  - The limit is from UNH-IOL's restatement of IEEE 802.3-2008
+    14.3.1.3.1 (secondary; PE.9). 802.3 itself could not be fetched.
+  - Under jitter the firmware's "one status byte per frame" does not
+    hold: a frame not locked onto gives none, a frame that loses lock
+    gives several.
+- **Found by:** F-021 item 2, the outside Ethernet judge.
+- **Cover:** `test/test_peers_eth.py` `test_rx_jitter_alternate`,
+  `test_rx_jitter_random` and `test_rx_jitter_ppm` assert at the limit
+  and fail. The sweep reports where reception stops. Not fixable: the RTL
+  is frozen and firmware cannot change the receiver's sampling. Reported
+  as a limit in docs/PEERS.md, not loosened.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
