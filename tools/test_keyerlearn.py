@@ -2479,3 +2479,35 @@ def test_fixed_bits_of_a_two_level_code_and_shifts_to_place(tmp_path, name, limi
         msgs = [[rng.randrange(256) for _ in range(nbytes)] for _ in range(nmsg)]
         end = cyc * len(msgs) + 200
         assert same_wave(run(src, msgs, pads, end), run(words, msgs, pads, end), 0), (name, msgs)
+
+
+# ---------------------------------------------------------------- after the last check (docs/LEARN.md default 27)
+
+def test_a_pin_still_in_one_recording_does_not_stop_the_readings():
+    """The bit-stuffing finder indexed an empty list when a watched pin made
+    no change at all in one recording, and the fault ended every reading.
+    Made-up recordings: pin 0 a clock of 16 pulses, pin 1 the data level
+    (NRZ, idle high, a bit every 40 cycles); the first message is all ones,
+    so pin 1 never changes in that recording. The finder must return."""
+    rng = random.Random(4)
+    recs = []
+    for k in range(24):
+        msg = [0xFF, 0xFF] if k == 0 else [rng.randrange(256), rng.randrange(256)]
+        bits = [(msg[b // 8] >> (b % 8)) & 1 for b in range(16)]
+        e0, e1, lvl = [], [], 1
+        for b, v in enumerate(bits):
+            t = 100 + 40 * b
+            e0 += [(t + 20, 0), (t + 40, 1)]
+            if v != lvl:
+                e1.append((t, v))
+                lvl = v
+        if lvl != 1:
+            e1.append((100 + 40 * 16, 1))
+        r = K.Rec()
+        r.msgs, r.end, r.complete, r.init, r.edges = [msg], 5000, True, [1, 1], [e0, e1]
+        recs.append(r)
+    assert recs[0].edges[1] == []
+    case = dict(clk=12000000, pads=[16, 17], nbytes=2, recs=recs, origin=None)
+    del K._STUFF_LAST[:]
+    got = K._stuff_find(case, recs, K.Affine([r.msgs[0] for r in recs]))
+    assert isinstance(got, list)

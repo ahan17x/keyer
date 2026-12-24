@@ -3128,6 +3128,7 @@ def frames_in(model, fields, rec, tol):
 # ---------------------------------------------------------------- putting it together
 
 def learn(case, log):
+    _STUFF_LOG[:] = [log]
     recs = case["recs"]
     singles = [r for r in recs if len(r.msgs) == 1 and r.complete]
     if len(singles) < 3:
@@ -5632,6 +5633,23 @@ def _destuff(sym, n, which, carry, where=None):
 
 
 def _stuff_find(case, singles, aff):
+    """_stuff_find_rules, which must not stop the other readings: a fault
+    in it (a pin that one recording never changes once made it index an
+    empty list) means no stuffing rule is found, and the log says so."""
+    try:
+        return _stuff_find_rules(case, singles, aff)
+    except Exception as e:  # noqa: BLE001 - a finder's fault ends that finder only
+        log_line = "looking for bit stuffing failed (%s: %s); no stuffing rule taken" % (type(e).__name__, e)
+        _STUFF_LAST[:] = [singles, []]
+        if _STUFF_LOG:
+            _STUFF_LOG[0](log_line)
+        return []
+
+
+_STUFF_LOG = []          # set by learn(): where _stuff_find reports a fault
+
+
+def _stuff_find_rules(case, singles, aff):
     """Looks for bit stuffing: a pin whose changes are whole bit times
     apart, where after every run of N equal bits (levels, or changes and
     rests) the next bit is always the other one, and where the bits follow
@@ -5673,7 +5691,7 @@ def _stuff_find(case, singles, aff):
             for j in range(L):
                 vec = 0
                 for r, x in enumerate(seqs):
-                    vec |= (x[j] if j < len(x) else (x[-1] if fill is None else fill)) << r
+                    vec |= (x[j] if j < len(x) else (x[-1] if x and fill is None else (fill or 0))) << r
                 if vec not in (0, full):
                     var += 1
                     fit += aff.solve(vec) is not None
