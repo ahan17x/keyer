@@ -11,8 +11,8 @@ Branch `learn`, cut from master e1bffc6 on 2026-12-24. Nothing under
 | 1. Pre-registration: pool, round, pass rule, prediction (sections 1 to 9) | **done**, pushed before the round |
 | 2. The draw (section 10) | **done**: round 35095612 fetched 05:30:25 UTC, the 20 are in section 10 |
 | 3. Rig: speaker on tile 1, tile 0's capture engine as listener, the check on tile 2 (`tools/learn_rig.py`) | **done** on the golden model (`python3 -m pytest tools/test_learn_rig.py`, 11 passed); the RTL replay is step 8 |
-| 4. Case files for the drawn and the development protocols (`tools/learn_cases/`) | `uart` (reference) and `dali` accepted; the rest after the draw |
-| 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | a subagent is writing it, on `uart` and on speakers it makes up itself until the draw says which protocols are outside the 20 |
+| 4. Case files for the drawn and the development protocols (`tools/learn_cases/`) | accepted: `uart`, `dali` and the first 18 development protocols; 10 of the 20 drawn, the other 10 being written. The drawn ones and the 12 held-out development ones are kept on branch `learn-cases` until the learner is frozen |
+| 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | two designs are being written in parallel, each blind to the other (log, default 12), on `uart`, made-up speakers and seven development protocols; next: score both on 12 held-out development protocols, carry the better one forward |
 | 6. The 20, run once; results in section 11 | not started |
 | 7. Controls: shuffled labels, wrong program | not started |
 | 8. The same runs replayed into the RTL on GitHub | harness **done** (`test/test_learn.py`, `.github/workflows/learn.yaml`; three uart trials replayed here, every pad equal); the runs themselves follow step 6 |
@@ -336,6 +336,26 @@ is listed here.
     it puts the speaker's own firmware in front of its judge, keeps no
     recording and involves no learner. Every other command refuses the
     20 outside the run.
+15. Development is split in two. The learners' writers work on `dali`
+    and the first six development protocols in the draw's order (sdq,
+    flexray, x2444m, arm_itm, tdm_audio, rgb_led_spi). The next twelve
+    (adns5020, i2s, enc28j60, stepper_motor, arm_tpiu, sae_j1850_vpw,
+    em4100, sda2506, ltc26x7, st7735, pjdl, sdcard_sd) are held out:
+    the two designs are scored on them, by a script the writers do not
+    run, and the better one is carried forward. After that choice the
+    twelve become ordinary development protocols.
+16. The case files of the drawn protocols and of the held-out twelve
+    live on branch `learn-cases`, in a worktree the learners' writers
+    do not work in, and join `learn` when the learner is frozen. Ten
+    drawn case files sat in the first writer's checkout for about ten
+    minutes (05:40 to 05:50 UTC on the 24th) before this was set up;
+    that writer's instructions forbid opening any case file but its own
+    made-up ones.
+17. Case-file decisions taken by their writers and kept: a message is
+    the whole inbox (N = 1) where the judge's case sends items of
+    different shapes; bytes the judge cannot see on the wire are fixed;
+    value ranges follow the judge's own generator where it restricts
+    them. Each file's docstring says what was fixed and why.
 
 Log:
 
