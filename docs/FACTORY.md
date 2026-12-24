@@ -37,7 +37,7 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-24 (13:52 UTC)
+Updated:  2026-12-24 (19:51 UTC)
           (F-012 of 12-20, F-013 of 12-21, F-014 to F-018 of 12-22, F-019 and F-020 of 12-23, F-021 of 12-24 in FACTORY_LOG: two agents at a
           time; tier 3 dropped; batched pushes, [skip ci] between; no new protocols; published pages
           describe Keyer on its own terms, with no comparison to other entries, F-017)
@@ -112,7 +112,7 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
   read other entrants' code.
 - **Your files.** Decisions `F-NNN` (next F-023), bugs `FB-NNN` (next
-  FB-041) and the dated worklog go in `docs/FACTORY_LOG.md`. External
+  FB-042) and the dated worklog go in `docs/FACTORY_LOG.md`. External
   facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
   CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,
   `docs/catalogue.md`, `docs/heldout.md`'s rows, BENCH.md's catalogue

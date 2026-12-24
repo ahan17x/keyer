@@ -1315,6 +1315,31 @@ the question offered as "stop".
   and PEERS.md states the Linux judge's blind spot. Rerun with
   [peers-net].
 
+### FB-041 2026-12-24 tools/judges/: the responder's judge was counted as catalogue protocol 109
+
+- **Symptom:** `check` failed on 9e78a7c (51528023856), e786171
+  (51535344492) and 45ab492 (51571203227), each with 3 failed and 1
+  error in `pytest tools/`, all in tools that read every file in
+  tools/judges/:
+  - test_concurrency: the pool had 109 judges, not 108, and the new
+    judge has no `rtl_case`;
+  - test_build_site PG5: 107 judge files, not 106;
+  - test_quickstart's playground build: no `rtl_case`.
+  The cocotb suites in the same runs passed.
+- **Root cause:** the ARP and ping judge (F-021 item 3) was put in
+  tools/judges/, the catalogue's folder, although it is not a catalogue
+  protocol and does not follow the catalogue judges' interface. The
+  catalogue tools (concurrency, playground, build_site, gl_catalogue,
+  bench_marathon) glob that folder.
+- **Found by:** reading 45ab492's runs. The failures on 9e78a7c and
+  e786171 were not read before 45ab492 was pushed: a miss of the rule
+  "read every run a push starts", since `check` finishes hours after the
+  other workflows.
+- **Cover:** the judge moved to tools/peers/ (test/test_peers_net.py,
+  peers_net.yaml and PEERS.md follow), so the catalogue's counts are
+  unchanged at 108 and 106. The four tests pass locally (192 passed with
+  tools/peers/ and test_lineage). Rerun with [peers-net] and `check`.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -1605,3 +1630,4 @@ the question offered as "stop".
 - 2026-12-24 (07:45 UTC): F-021 done; docs/PEERS.md written from the GitHub runs. peers_eth 51524977155 (146f58e): transmit 5 of 5 and receive 7 of 7 pass on the RTL and on gds 51012864700's netlist; the three tests at the standard's 13.5 ns jitter fail on both (FB-039); the RTL sweeps receive every frame to 9 ns, lose the first at 10 ns and all from 16 ns. peers_usb 51525101426 (efe0935): enumeration to "success = 1" and the key report on the RTL (177 s) and at gate level (891 s); the four faults fail as required. peers_net 51528023907 (9e78a7c): judge, 5 RTL cases and the Linux TAP run pass, the TAP fault run failed (FB-040: the flipped field was one the Linux judge does not check); fixed, and peers_net 51535344469 (e786171) is green, every job. peers_eth's count now requires the FB-039 tests to fail. Question 1 for Ahan (item 3 while item 2 fails at the jitter limit) is open, with the default taken.
 - 2026-12-24: runs of ccef37d: test, docs, protocols, sigrok, latency green; peers_eth 51538658980's count green (36 of 36 as expected) but the run red from the six FB-039 jobs, so those jobs now carry continue-on-error; check still running.
 - 2026-12-24: Ahan kept F-021 item 3 (F-022); the open question is closed.
+- 2026-12-24 (19:51 UTC): FB-041: `check` was red on 9e78a7c, e786171 and 45ab492 (the responder's judge counted as catalogue protocol 109); the judge moved to tools/peers/.

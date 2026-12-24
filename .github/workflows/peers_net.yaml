@@ -5,7 +5,7 @@
 # (CLAUDE.md).
 #
 # Jobs:
-#   judge  tools/judges/test_judge_eth_10bt_arp_ping.py on the golden model:
+#   judge  tools/peers/test_judge_eth_10bt_arp_ping.py on the golden model:
 #          scapy judges every reply; +-100 ppm with 4 ns jitter, a clean run
 #          with 60 ms of idle line, the planted faults; no skips allowed.
 #   rtl    test/test_peers_net.py's cases on the RTL (NCORES=3 MEM512=1,
@@ -22,7 +22,7 @@
 #
 # The TAP setup's sysctls, ip tuntap and tcpdump behaviour are from memory,
 # not fetched (the judge's facts.md PR.T1 to PR.T6): the first run checks them.
-# The judge lives at tools/judges/test_judge_eth_10bt_arp_ping.py and the
+# The judge lives at tools/peers/test_judge_eth_10bt_arp_ping.py and the
 # firmware at fw/eth_10bt_arp_ping.s; both are copied there before this runs.
 # Started by hand, or by a push whose head commit message holds [peers].
 name: peers_net
@@ -56,7 +56,7 @@ jobs:
           KEYER_NET_JUDGE_OUT: ${{ github.workspace }}/out/judge
         run: |
           mkdir -p out
-          python -m pytest tools/judges/test_judge_eth_10bt_arp_ping.py -q -rs -s --durations=0 \
+          python -m pytest tools/peers/test_judge_eth_10bt_arp_ping.py -q -rs -s --durations=0 \
             --junitxml=out/results_judge.xml | tee out/judge.txt
           status=${PIPESTATUS[0]}
           if grep -q -i "skipped" out/judge.txt; then echo "a test skipped"; exit 1; fi

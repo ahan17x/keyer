@@ -164,7 +164,7 @@ Judges:
 
 | Job | What judges it | peers_net 51535344469 (fw e786171) |
 |---|---|---|
-| judge | `tools/judges/test_judge_eth_10bt_arp_ping.py` on the golden model: about 30 frames per exchange, at +100 and -100 ppm with 4 ns jitter, and once with neither. scapy dissects each reply and checks `answers()` and every checksum; TShark checks the FCS. It also checks the outbox codes, reply timing (12.4 us after the request), link pulses over 60 ms, a firmware that only halts (fails), and the planted faults | pass, 19 tests |
+| judge | `tools/peers/test_judge_eth_10bt_arp_ping.py` on the golden model: about 30 frames per exchange, at +100 and -100 ppm with 4 ns jitter, and once with neither. scapy dissects each reply and checks `answers()` and every checksum; TShark checks the FCS. It also checks the outbox codes, reply timing (12.4 us after the request), link pulses over 60 ms, a firmware that only halts (fails), and the planted faults | pass, 19 tests |
 | rtl | `test/test_peers_net.py`, five cases on the RTL (answered, ignored, limits, +100 ppm, -100 ppm), judged the same way | pass, 5 of 5 |
 | tap normal | Linux 7.0 (Ubuntu 24.04 runner, azure kernel), iputils 20240117 | pass |
 | tap fault | the same, with one bit of every reply flipped on its way to the TAP | pass: no replies |
@@ -305,7 +305,7 @@ Self-checks (scapy and TShark installed; they skip cleanly without them):
 
 ```sh
 python -m pytest tools/test_peers_eth.py tools/test_peers_usb.py -q
-python -m pytest tools/judges/test_judge_eth_10bt_arp_ping.py -q
+python -m pytest tools/peers/test_judge_eth_10bt_arp_ping.py -q
 ```
 
 On the chip, from `test/` (one case per process; this Mac's make 3.81 needs

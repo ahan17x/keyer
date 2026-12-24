@@ -24,7 +24,7 @@ Run from test/ (one test per process):
        COCOTB_TEST_MODULES=test_peers_net COCOTB_TEST_FILTER=test_net_answered
 Environment:
   KEYER_FW_DIR          the firmware's folder (default fw/)
-  KEYER_NET_JUDGE_DIR   the judge's folder (default tools/judges)
+  KEYER_NET_JUDGE_DIR   the judge's folder (default tools/peers)
   KEYER_PEERS_PCAP_DIR  where records, pcaps and command outputs go
   KEYER_PEERS_TAP       the TAP device for test_net_tap (it skips without)
   KEYER_PEERS_TAP_FAULT 1: flip one bit of every reply on its way to the TAP
@@ -47,7 +47,7 @@ import cocotb  # noqa: E402
 from cocotb.triggers import ClockCycles  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.environ.get("KEYER_NET_JUDGE_DIR") or os.path.join(ROOT, "tools", "judges"))
+sys.path.insert(0, os.environ.get("KEYER_NET_JUDGE_DIR") or os.path.join(ROOT, "tools", "peers"))
 
 import peers_eth as pe  # noqa: E402
 import test_judge_eth_10bt_arp_ping as nj  # noqa: E402

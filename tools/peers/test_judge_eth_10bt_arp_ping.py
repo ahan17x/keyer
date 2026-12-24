@@ -44,7 +44,7 @@ for _d in (os.path.join(HERE, ".."), os.environ.get("KEYER_TOOLS", "")):
 else:
     import importlib.util
     if importlib.util.find_spec("proto_judge") is None:
-        raise ImportError("proto_judge.py not found: run from tools/judges/ or set KEYER_TOOLS to the repo's tools/")
+        raise ImportError("proto_judge.py not found: run from tools/peers/ or set KEYER_TOOLS to the repo's tools/")
 
 import pytest  # noqa: E402
 
