@@ -1494,3 +1494,37 @@ spec-questions Q43 to Q46; the golden model and its tests were not opened.
 - QA (qa 30fcf6c): open bugs none.
 - Not run: local pytest or cocotb (no code change since the green suite of
   2026-12-23 on the same tools; CI's check and test ran them on e1bffc6).
+
+## 2026-12-24, session 13 continued: D-110, QA's red teams 13 to 15
+
+Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
+
+- **Claims first (item 5, 9a4607c):** README, EVIDENCE, PROOFS, SUBMISSION
+  and info.md cut back to what was shown. gl_full 51370192306's own result
+  files read: 109 gate-level and 39 timing passes, none skipped or errored.
+- **C1 to C4 (9cf589a, d8d656c; BUGS 192):** keyerasm writes `-o`/`-l`
+  before `--check-timing` returns; README install block with a venv and
+  QA's measured times; micropython package; C4's wording points. The two
+  "Ahan writes this" placeholders are Ahan's.
+- **P1 (706d217; BUGS 191):** QA's tile_glue.sv, pins_exact.sv and Q_R
+  block as six tasks; QA's ten missed bugs as `rt13_*` planted bugs.
+  Locally: run.py 20 of 20 PASS (86 s), --bugs 44 runs all caught (135 s),
+  trial.sh unchanged. Includes now by absolute path (QA G11). PROOFS.md
+  "Status, 2026-12-24" lists what is still not proved (other pin-writing
+  instructions' exact cycle, the memory address path, host decoding).
+- **P2 (subagent, cherry-picked 8e7bc64..3324355; BUGS 193 to 195):**
+  formal/lec refuses all seven of QA's designs before the proof (37 s
+  locally); QA's plant script ported and run by the `lec` workflow after
+  every real check. Two holes found on the way (hot comments in netlist
+  and RTL) are refused too. The full control run is on GitHub.
+- **P3 (subagent, cherry-picked cc24bbd..cba0a11; BUGS 196):** G1 to G6:
+  no pipes in the gate-level workflows, IOPATH match counted (gds
+  51012864700: 51,737 matched, 0 unmatched), IRQ X/Z a mismatch,
+  gl_report fails on errors, unlisted skips and missing tests, the clock
+  from keyer_tb, netlist-side controls in gl_full and gl_catalogue.
+  Run 51370192306's results pass the new checks.
+- Tests run: the 54 tests of the new and touched gate-level and lec
+  files; test_keytiming and its siblings (436). Not run locally: the full
+  pytest and cocotb (CI's `check` and `test` on 7c56fd6).
+- Superseded push runs cancelled so the evidence runs (lec 51659445477,
+  gl_full 51659526282, gl_catalogue 51659529779) get runners.

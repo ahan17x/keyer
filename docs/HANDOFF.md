@@ -8,23 +8,22 @@ what to do next.
 
 ```
 Freeze:   FROZEN 2026-12-23: keyer-s5 = rtl-freeze = ff7279b (src 11695fed
-          = gds 51012864700's). No hardware changes (D-104, D-108)
-master:   frontpage (8770408) and proof (D-109) merged; all 11 runs of
-          8770408 green, rx_tolerance's first run included
-Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived, 63 proved
-          equivalent, 72 on a reason, 3 invalid (docs/mutation_full.jsonl;
-          BUGS 190: front/xbar in the chip build, 51449484427)
-D-104:    (1) lec 51331690151 PASS (2) gl_full 51370192306: 109/109 pass,
-          2 not run, SDF 13 of 13 at each corner (3) on master: all
-          filled (4) dry run on e1bffc6: gates a, d, b
-          (history) PASS; repomove efa1e03, local; ready
-D-109:    timing theorem on master (formal/timing, PROOFS.md): 14/14
-          proved, 11 bugs caught (24 runs); timing_proof green on GitHub
-D-108:    done on master: findings fixed or listed below; receive
-          tolerance test (FACTS U25, U26; 802.3 unfetchable, E1/E15
-          unverified; 10BASE-T jitter limit in README Limitations)
-QA:       open bugs none; farm 9.17e9 on frozen src, 0 div (qa 30fcf6c)
-Firmware: "For the firmware session (D-108)" below: quickstart at 60 MHz
+          = gds 51012864700's). No hardware changes (D-104, D-108, D-110)
+D-110:    QA red teams 13-15 (evidence, not the chip). Claims narrowed
+          (9a4607c); C1-C4 fixed; P1 timing 20/20 proved, 21 bugs caught
+          (706d217); P2 lec refuses QA's 7 (3324355); P3 gl checks G1-G6
+          (cba0a11). Reruns on gds 51012864700 in flight: lec 51659445477,
+          gl_full 51659526282, gl_catalogue 51659529779; then README/
+          EVIDENCE to the results, QA asked to re-check (below)
+Move:     12-28 (12-29 latest), not before Ahan's go; first fw (F1-F11),
+          learn (the 20), bench 12-25/26, a dry run with all four gates
+Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived (BUGS 190)
+D-104:    (1) lec 51331690151 (2) gl_full 51370192306: 109/109, SDF 13
+          of 13 at each corner (both rerun under D-110) (3) filled
+          (4) dry run e1bffc6: gates a, d, b PASS; repomove efa1e03
+D-109:    formal/timing on master; timing_proof on every src/formal push
+QA:       open: P1-P3 fixed, awaiting QA's re-check; farm 9.17e9, 0 div
+Firmware: "For the firmware session (D-108)" below; QA F1-F11 on fw
 ```
 
 ## Resume here (2026-12-24, session 13; D-101, D-104, D-108)
@@ -32,7 +31,13 @@ Firmware: "For the firmware session (D-108)" below: quickstart at 60 MHz
 Working branch: **`master`** (frozen `src/`; frontpage merged). Read runs with `gh run view <id>`
 one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 
-1. (done: every run of e1bffc6 green, `check` 51478750325 in 4 h 11 min.)
+1. **D-110:** read lec 51659445477, gl_full 51659526282 and gl_catalogue
+   51659529779 (all on gds 51012864700). Green: README, EVIDENCE,
+   SUBMISSION, VERIFICATION and GATELEVEL say the seven designs are
+   refused and cite the new runs; the evidence_runs.tsv on repomove gains
+   them. Red: a control the subagent could not run locally (gl_full's PC
+   and x2 plants on real cells) may not fail as predicted; fix the
+   control, not the claim. Then QA's re-check (below).
 2. **Repo move** (D-101 6, branch `repomove`, local, efa1e03): the third
    dry run passed on e1bffc6 (runbook "Dry run, 2026-12-24"; gates a, d
    and b's history checks). D-110: planned for 12-28 (12-29 latest), after
@@ -43,6 +48,34 @@ one id at a time; watchers list ids literally and keep stderr (BUGS 160).
    with the old runs' inputs, then the fill). Rerun tidy if master moves:
    it stops on any new doc not in MAPPING.
 3. **Firmware session:** the items below.
+
+### For QA: please re-check (D-110 6)
+
+QA's red teams 13 to 15 and clean-machine findings, as fixed on master.
+Please re-run your controls against master and say in docs/QA.md whether
+each holds:
+
+- **P1** (BUGS 191, 706d217): `formal/timing` now has your six tasks
+  (`tile_G`, `s0tile_G`, `pins_X`, `s0pins_X`, `core_R`, `s0core_R`) and
+  your ten missed bugs as `rt13_*` planted bugs; `run.py` 20 of 20 PASS,
+  `run.py --bugs` 44 of 44 caught. PROOFS.md "Status, 2026-12-24" says
+  what is still not covered. Re-run `runall.sh` against master's run.py.
+- **P2** (BUGS 193 to 195, 8e7bc64..3324355): `formal/lec` refuses your
+  seven designs before the proof (`rtl_check.py`, Yosys `check` on both
+  sides, `cells.py` refuses a netlist that defines a module);
+  `formal/lec/plant_qa.py` is your script ported, and the `lec` workflow
+  runs all seven after the real check (`qa_controls.sh`). Rerun on
+  gds 51012864700: `lec` 51659445477. `formal/lec/README.md` lists what it
+  still does not cover.
+- **P3** (BUGS 196, cc24bbd..cba0a11): G1 to G6 as you suggested; your
+  report plants and SDF plants are pytest controls; gl_full has a
+  netlist-side `controls` job and gl_catalogue a `netlist_control` job.
+  Reruns on gds 51012864700: gl_full 51659526282, gl_catalogue
+  51659529779.
+- **C1** (BUGS 192, 9cf589a): `keyerasm -l X --check-timing` writes the
+  listing. **C2, C3, C4** (d8d656c and 9a4607c): README install block
+  with a venv, run times, micropython package; wording points; the two
+  "Ahan writes this" placeholders are Ahan's.
 
 ### For the firmware session (D-108; the review's findings in its files)
 
@@ -190,6 +223,13 @@ Later entries win where they differ.
   repo and out of anything public. Commits carry no AI attribution.
 
 ## Questions for Ahan
+
+11. **QA's files in the release (C4: the fuzz figure and red-team links
+   point at branch `qa`, which the new repository will not have).**
+   **Default taken:** before the move's last dry run, bring branch `qa`'s
+   `docs/QA.md`, `docs/NUMBERS.md`, `tools/qa/` and `test/qa/` onto master
+   as QA's report (tidy.py already places QA.md and NUMBERS.md, Q3), and
+   point the links at them. Nothing of QA's is edited.
 
 10. **info.yaml's description in the new repository (D-108 1).** The text
    is mine. **Default taken:** "Three two-thread pin-oriented CPUs that
