@@ -1,0 +1,41 @@
+From a702f024b599d348a4fcc0ff667d05d245db40f7 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:17:16 -0500
+Subject: [PATCH 2/3] qi: Fix exceptions on Power Control Hold-off and Extended
+ Identification
+
+A Power Control Hold-off packet (0x06) raised "TypeError: putp() takes
+2 positional arguments but 3 were given": the short text 'PCH' was
+passed as a second argument instead of as the last item of the list.
+
+An Extended Identification packet (0x81) raised a TypeError too: the
+eight bytes were formatted with '%' from a list, which needs a tuple.
+---
+ decoders/qi/pd.py | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/decoders/qi/pd.py b/decoders/qi/pd.py
+index d816e0f..3e630e7 100644
+--- a/decoders/qi/pd.py
++++ b/decoders/qi/pd.py
+@@ -136,7 +136,7 @@ def process_packet(self):
+                        'CS: %d' % self.packet[1], 'CS'])
+         elif self.packet[0] == 0x06: # Power Control Hold-off
+             self.putp(['Power Control Hold-off: %dms' % self.packet[1],
+-                       'PCH: %d' % self.packet[1]], 'PCH')
++                       'PCH: %d' % self.packet[1], 'PCH'])
+         elif self.packet[0] == 0x51: # Configuration
+             powerclass = (self.packet[1] & 0xc0) >> 7
+             maxpower = self.packet[1] & 0x3f
+@@ -159,7 +159,7 @@ def process_packet(self):
+                        'Device = %s' % (version, mancode, devid),
+                        'ID: %s %s %s' % (version, mancode, devid), 'ID'])
+         elif self.packet[0] == 0x81: # Extended Identification
+-            edevid = '%02x%02x%02x%02x%02x%02x%02x%02x' % self.packet[1:-1]
++            edevid = '%02x%02x%02x%02x%02x%02x%02x%02x' % tuple(self.packet[1:-1])
+             self.putp(['Extended Identification: %s' % edevid,
+                        'EI: %s' % edevid, 'EI'])
+         elif self.packet[0] in (0x18, 0x19, 0x28, 0x29, 0x38, 0x48, 0x58, 0x68,
+-- 
+2.50.1 (Apple Git-155)
+

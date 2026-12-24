@@ -1,0 +1,118 @@
+From fb61a881fc0207c402ebd57ae29f18f2af54656b Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:17:45 -0500
+Subject: [PATCH 3/3] qi: Decode packets with an even number of bytes
+
+The decoder takes a bit when the edge that ends it arrives. Every byte
+has an odd number of transitions (11 bits, odd parity), and the
+preamble an even number, so after an even number of bytes the line is
+back at its idle level after the edge in the middle of the last stop
+bit, and no edge ends that bit. The checksum byte was never completed,
+process_packet() never ran, and the next preamble discarded the
+packet: e.g. Specific Request (0x20) and Extended Identification
+(0x81) packets were not shown at all.
+
+In the last stop bit of a packet, wait for the next edge for at most
+0.75 bit times; if none comes, take the bit as a ONE that ends half a
+bit after the middle edge.
+---
+ decoders/qi/pd.py | 45 +++++++++++++++++++++++++++++++++------------
+ 1 file changed, 33 insertions(+), 12 deletions(-)
+
+diff --git a/decoders/qi/pd.py b/decoders/qi/pd.py
+index 3e630e7..35922fa 100644
+--- a/decoders/qi/pd.py
++++ b/decoders/qi/pd.py
+@@ -117,7 +117,7 @@ def in_tolerance(self, l):
+     def putp(self, data):
+         self.put(self.bytesi[0], self.bytesi[-1], self.out_ann, [5, data])
+ 
+-    def process_packet(self):
++    def process_packet(self, es):
+         if self.packet[0] == 0x01: # Signal Strength
+             self.putp(['Signal Strength: %d' % self.packet[1],
+                        'SS: %d' % self.packet[1], 'SS'])
+@@ -167,12 +167,12 @@ def process_packet(self):
+             self.putp(['Proprietary', 'P'])
+         else: # Unknown
+             self.putp(['Unknown', '?'])
+-        self.put(self.bytesi[-1], self.samplenum, self.out_ann,
++        self.put(self.bytesi[-1], es, self.out_ann,
+                  [6, ['Checksum OK', 'OK']] if \
+                  calc_checksum(self.packet) == self.packet[-1]
+                  else [7, ['Checksum error', 'ERR']])
+ 
+-    def process_byte(self):
++    def process_byte(self, es):
+         self.put(self.bytestart, self.bitsi[0], self.out_ann,
+                  ([2, ['Start bit', 'Start', 'S']]) if self.bits[0] == 0 else
+                  ([1, ['Start error', 'Start err', 'SE']]))
+@@ -190,29 +190,39 @@ def process_byte(self):
+         self.bytesi.append(self.bytestart)
+         self.packet.append(data)
+         if self.packet_len(self.packet[0]) + 2 == len(self.packet):
+-            self.process_packet()
++            self.process_packet(es)
+             self.bytesi.clear()
+             self.packet.clear()
+ 
+-    def add_bit(self, bit):
++    def add_bit(self, bit, es=None):
++        # The bit ends at the current sample, unless told otherwise.
++        es = self.samplenum if es is None else es
+         self.bits.append(bit)
+-        self.bitsi.append(self.samplenum)
++        self.bitsi.append(es)
+ 
+         if self.state == 'IDLE' and len(self.bits) >= 5 and \
+                                     self.bits[-5:] == [1, 1, 1, 1, 0]:
+             self.state = 'DATA'
+             self.bytestart = self.bitsi[-2]
+             self.bits = [0]
+-            self.bitsi = [self.samplenum]
++            self.bitsi = [es]
+             self.packet.clear()
+         elif self.state == 'DATA' and len(self.bits) == 11:
+-            self.process_byte()
+-            self.bytestart = self.samplenum
++            self.process_byte(es)
++            self.bytestart = es
+             self.bits.clear()
+             self.bitsi.clear()
+         if self.state != 'IDLE':
+-            self.put(self.lastbit, self.samplenum, self.out_ann, [0, ['%d' % bit]])
+-        self.lastbit = self.samplenum
++            self.put(self.lastbit, es, self.out_ann, [0, ['%d' % bit]])
++        self.lastbit = es
++
++    def in_last_stop_bit(self):
++        # True after the edge in the middle of the stop bit of the last
++        # byte of a packet.
++        return self.state == 'DATA' and len(self.bits) == 10 and \
++            len(self.packet) > 0 and \
++            len(self.packet) + 1 == self.packet_len(self.packet[0]) + 2 and \
++            len(self.deq) == 1 and self.in_tolerance(self.deq[0] * 2)
+ 
+     def handle_transition(self, l, htl):
+         self.deq.append(l)
+@@ -240,5 +250,16 @@ def decode(self):
+         self.handle_transition(self.samplenum, qi == 0)
+         while True:
+             prev = self.samplenum
+-            (qi,) = self.wait({0: 'e'})
++            if self.in_last_stop_bit():
++                # After an even number of bytes the line is back at its
++                # idle level after the edge in the middle of the last stop
++                # bit, so no edge ends that bit. Take it as a ONE if no
++                # edge comes in time.
++                (qi,) = self.wait([{0: 'e'}, {'skip': int(0.75 * self.bit_width)}])
++                if not self.matched[0]:
++                    self.add_bit(1, prev + int(self.bit_width / 2))
++                    self.deq.clear()
++                    continue
++            else:
++                (qi,) = self.wait({0: 'e'})
+             self.handle_transition(self.samplenum - prev, qi == 0)
+-- 
+2.50.1 (Apple Git-155)
+

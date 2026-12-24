@@ -1,0 +1,61 @@
+--- unpatched/edid_block0_srgb.output
++++ patched/edid_block0_srgb.output
+@@ -19,9 +19,9 @@
+ 986-1018 edid: field: "Generalized timing formula: not supported"
+ 1022-1378 edid: section: "Color characteristics"
+ 1022-1378 edid: field: "Chromacity red: X 0.640, Y 0.330"
+-1022-1378 edid: field: "Chromacity green: X 0.297, Y 0.598"
++1022-1378 edid: field: "Chromacity green: X 0.300, Y 0.600"
+ 1022-1378 edid: field: "Chromacity blue: X 0.150, Y 0.060"
+-1022-1378 edid: field: "Chromacity white: X 0.312, Y 0.328"
++1022-1378 edid: field: "Chromacity white: X 0.312, Y 0.329"
+ 1382-1486 edid: section: "Established timings"
+ 1382-1486 edid: field: "Supported established modes: 640x480@60Hz, 800x600@60Hz, 1024x768@60Hz"
+ 1490-2062 edid: section: "Standard timings"
+# unpatched runtc stderr (first 4 lines):
+# exit status 0
+--- unpatched/edid_256_one_read.output
++++ patched/edid_256_one_read.output
+@@ -19,9 +19,9 @@
+ 986-1018 edid: field: "Generalized timing formula: not supported"
+ 1022-1378 edid: section: "Color characteristics"
+ 1022-1378 edid: field: "Chromacity red: X 0.640, Y 0.330"
+-1022-1378 edid: field: "Chromacity green: X 0.297, Y 0.598"
++1022-1378 edid: field: "Chromacity green: X 0.300, Y 0.600"
+ 1022-1378 edid: field: "Chromacity blue: X 0.150, Y 0.060"
+-1022-1378 edid: field: "Chromacity white: X 0.312, Y 0.328"
++1022-1378 edid: field: "Chromacity white: X 0.312, Y 0.329"
+ 1382-1486 edid: section: "Established timings"
+ 1382-1486 edid: field: "Supported established modes: 640x480@60Hz, 800x600@60Hz, 1024x768@60Hz"
+ 1490-2062 edid: section: "Standard timings"
+@@ -59,3 +59,25 @@
+ 4010-4654 edid: section: "Unknown descriptor"
+ 4658-4690 edid: field: "Extensions present: 1"
+ 4694-4726 edid: field: "Checksum: 145 (OK)"
++4730-4762 edid: section: "Extensions Tag" "Tag"
++4766-4798 edid: section: "Version"
++4766-4798 edid: field: "3"
++4802-4834 edid: section: "DTD offset"
++4802-4834 edid: field: "7"
++4838-4870 edid: section: "Format support | DTD count"
++4838-4870 edid: field: "Underscan: no, No Audio, YCbCr: None, DTDs: 1"
++4874-4978 edid: section: "Data block collection"
++4874-4906 edid: field: "2: Video Data Block" "Video"
++4910-4978 edid: field: "VIC: 16 (Native), 4"
++4982-5626 edid: section: "DTD"
++4982-5626 edid: section: "Preferred timing descriptor"
++4982-5050 edid: field: "Pixel clock: 74.25 MHz"
++5054-5158 edid: field: "Horizontal active: 1280, blanking: 370"
++5162-5266 edid: field: "Vertical active: 720, blanking: 30"
++5270-5410 edid: field: "Horizontal sync offset: 110, pulse width: 40, Vertical sync offset: 5, pulse width: 5" "HSync off: 110, pw: 40, VSync off: 5, pw: 5"
++5414-5518 edid: field: "Physical size: 527x296mm"
++5522-5554 edid: field: "Horizontal border: 0 pixels"
++5558-5590 edid: field: "Vertical border: 0 lines"
++5594-5626 edid: field: "Flags: sync type digital separate (Vsync polarity positive, Hsync polarity positive)"
++5630-9298 edid: section: "Padding"
++9302-9334 edid: field: "Checksum: 205 (OK)"
+# unpatched runtc stderr (first 4 lines):
+# Error: srd: IndexError: Calling edid-1 decode() failed: list index out of range
+# Error: srd: Traceback (most recent call last):
+#   File "/private/tmp/claude-501/s/609764861418/scratchpad/sigrok/lsd-orig/decoders/edid/pd.py", line 235, in decode
+#     v = cache[self.cnt - 1]

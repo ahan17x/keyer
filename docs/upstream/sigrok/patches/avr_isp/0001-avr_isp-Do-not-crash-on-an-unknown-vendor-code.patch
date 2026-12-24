@@ -1,0 +1,33 @@
+From 6e15a9a0566af24480e852cdec213a478bcd6063 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:18:36 -0500
+Subject: [PATCH] avr_isp: Do not crash on an unknown vendor code
+
+The vendor code returned by Read Signature Byte 0 was looked up in the
+vendor_code table, which only knows 0x1e (Atmel) and 0x00 (Device
+locked). Any other value, e.g. 0xff from a target that does not answer,
+raised a KeyError, and the decoder raised again on every later byte.
+The check below it ('Vendor code was not 0x1e (Atmel)!') could only
+ever fire for 0x00.
+
+Show unknown vendor codes as 'Unknown' and keep decoding.
+---
+ decoders/avr_isp/pd.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/decoders/avr_isp/pd.py b/decoders/avr_isp/pd.py
+index 9e3c5df..6f39f7a 100644
+--- a/decoders/avr_isp/pd.py
++++ b/decoders/avr_isp/pd.py
+@@ -89,7 +89,7 @@ def handle_cmd_programming_enable(self, cmd, ret):
+     def handle_cmd_read_signature_byte_0x00(self, cmd, ret):
+         # Signature byte 0x00: vendor code.
+         self.vendor_code = ret[3]
+-        v = vendor_code[self.vendor_code]
++        v = vendor_code.get(self.vendor_code, 'Unknown')
+         self.putx([Ann.RSB0, ['Vendor code: 0x%02x (%s)' % (ret[3], v)]])
+ 
+         # Store for later.
+-- 
+2.50.1 (Apple Git-155)
+

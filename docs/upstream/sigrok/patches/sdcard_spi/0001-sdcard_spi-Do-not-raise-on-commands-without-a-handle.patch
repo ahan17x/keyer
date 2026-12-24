@@ -1,0 +1,58 @@
+From 814fba8e0be3ef8052473b5436dc843f47d72f4e Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:14:50 -0500
+Subject: [PATCH] sdcard_spi: Do not raise on commands without a handler method
+
+After CMD55 the next command is decoded as an ACMD, and decode() looks
+up handle_acmd<n>(). Only handle_acmd41() exists, so any other ACMD
+raised an AttributeError: handle_acmd<n> for the indices that have a
+CMD handler (0, 1, 9, 16, 17, 24, 49, 55, 59; e.g. CMD55 followed by
+CMD0, or CMD55 sent twice), and handle_acmd999 for all other indices
+(e.g. ACMD13, ACMD23, ACMD51). CMD41 without a CMD55 before it raised
+the same way, looking up handle_cmd41(). The decoder then raised again
+on every later byte.
+
+Only take a command's own path if its handler method exists, otherwise
+use the generic one, and call handle_cmd999() for it in ACMD mode too.
+Put the generic annotation of an ACMD in its ACMD class.
+---
+ decoders/sdcard_spi/pd.py | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/decoders/sdcard_spi/pd.py b/decoders/sdcard_spi/pd.py
+index 49cfdef..03c3736 100644
+--- a/decoders/sdcard_spi/pd.py
++++ b/decoders/sdcard_spi/pd.py
+@@ -159,14 +159,17 @@ def tb(byte, bit):
+         else:
+             self.putb([Ann.BIT_WARNING, ['End bit: %d (Warning: Must be 1!)' % bit]])
+ 
+-        # Handle command.
+-        if cmd in (0, 1, 9, 16, 17, 24, 41, 49, 55, 59):
++        # Handle command. Commands (CMD or ACMD) without a handler method
++        # of their own take the generic path.
++        handler = 'handle_%s%d' % (s.lower(), cmd)
++        if cmd in (0, 1, 9, 16, 17, 24, 41, 49, 55, 59) and \
++                hasattr(self, handler):
+             self.state = 'HANDLE CMD%d' % cmd
+             self.cmd_str = '%s%d (%s)' % (s, cmd, self.cmd_name(cmd))
+         else:
+             self.state = 'HANDLE CMD999'
+             a = '%s%d: %02x %02x %02x %02x %02x %02x' % ((s, cmd) + tuple(t))
+-            self.putx([cmd, [a]])
++            self.putx([Ann.ACMD0 + cmd if self.is_acmd else cmd, [a]])
+ 
+     def handle_cmd0(self):
+         # CMD0: GO_IDLE_STATE
+@@ -490,6 +493,8 @@ def decode(self, ss, es, data):
+             self.miso, self.mosi = miso, mosi
+             # Call the respective handler method for the command.
+             a, cmdstr = 'a' if self.is_acmd else '', self.state[10:].lower()
++            if cmdstr == '999':
++                a = ''
+             handle_cmd = getattr(self, 'handle_%scmd%s' % (a, cmdstr))
+             handle_cmd()
+             self.cmd_token = []
+-- 
+2.50.1 (Apple Git-155)
+

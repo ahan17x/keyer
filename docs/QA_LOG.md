@@ -463,3 +463,11 @@ How QA applies them (defaults taken, no questions):
   and 2 fail too, mode 3 passes, w_CPOL is unused. Finding F1 for the firmware session.
 - 2026-12-24: two subagents started: sigrok drafts (the six ranked first) against current
   upstream, and red team 13 (formal/timing, plant bugs of its own).
+- 2026-12-24: Q-009 item 1, the six sigrok drafts ranked first, by a subagent (spec: the
+  drafts' claims only, its own captures, current upstream): all confirmed on libsigrokdecode
+  master 71f4514 (unchanged since the drafts' pin) and sigrok-cli master f44dd91; none fixed
+  upstream (sigrok.org bugzilla unreadable: 403; the GitHub mirror's PR #138 fixes one of the
+  jtag cases only). sdcard_spi is wider than drafted (every ACMD but 41 raises; the draft's fix
+  would still raise). Patches in git format-patch form (author a placeholder) plus sigrok-test
+  cases, in docs/upstream/sigrok/patches/. QA re-ran avr_isp itself on a clean checkout of
+  71f4514: KeyError 255 unpatched, the decoder's own warning patched.

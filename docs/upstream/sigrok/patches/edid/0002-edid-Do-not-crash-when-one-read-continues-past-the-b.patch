@@ -1,0 +1,42 @@
+From 46b6cc3c3f6979ec6b5e6c2501cc98e47b26355a Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:12:26 -0500
+Subject: [PATCH 2/2] edid: Do not crash when one read continues past the base
+ block
+
+A host may read the base block and its extension in one sequential
+read from offset 0. After the 128th byte the decoder switched to the
+EXTENSIONS state with self.extension still 0, kept appending bytes to
+the base block's cache, and looked them up in self.ext_cache[-1], which
+is empty. The 129th byte raised "IndexError: list index out of range"
+and nothing after it was decoded.
+
+When a data byte arrives in the EXTENSIONS state with no extension
+selected, start extension 1 (offset 128), as an offset write of 128
+followed by a read does.
+---
+ decoders/edid/pd.py | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/decoders/edid/pd.py b/decoders/edid/pd.py
+index 657f0db..e1f9f5b 100644
+--- a/decoders/edid/pd.py
++++ b/decoders/edid/pd.py
+@@ -158,6 +158,14 @@ def decode(self, ss, es, data):
+         if cmd != 'DATA READ':
+             return
+ 
++        if self.state == St.EXTENSIONS and self.extension == 0:
++            # A sequential read went on past the base block. The next
++            # byte is at offset 128, the start of the first extension.
++            self.extension = 1
++            self.cnt = 0
++            self.ext_sn[0] = []
++            self.ext_cache[0] = []
++
+         self.cnt += 1
+         if self.extension > 0:
+             self.ext_sn[self.extension - 1].append([ss, es])
+-- 
+2.50.1 (Apple Git-155)
+

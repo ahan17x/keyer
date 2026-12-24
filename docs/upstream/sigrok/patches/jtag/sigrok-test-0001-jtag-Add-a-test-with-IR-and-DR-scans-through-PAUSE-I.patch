@@ -1,0 +1,254 @@
+From e6b232227436b061cf37d606eacbf6b27954ca23 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:23:30 -0500
+Subject: [PATCH] jtag: Add a test with IR and DR scans through
+ PAUSE-IR/PAUSE-DR
+
+The capture (jtag/synthetic/jtag_pause.sr in sigrok-dumps) has a 4-bit IR scan with a pause after bit 2, and three 8-bit DR scans: without a pause, with a pause after bit 4, and with CAPTURE-DR -> EXIT1-DR -> PAUSE-DR -> EXIT2-DR -> SHIFT-DR before bit 0. All scans must show their real lengths (4 and 8 bits).
+---
+ decoder/test/jtag/jtag_pause.output | 133 ++++++++++++++++++++++++++++
+ decoder/test/jtag/jtag_pause.python |  77 ++++++++++++++++
+ decoder/test/jtag/test.conf         |   6 ++
+ 3 files changed, 216 insertions(+)
+ create mode 100644 decoder/test/jtag/jtag_pause.output
+ create mode 100644 decoder/test/jtag/jtag_pause.python
+
+diff --git a/decoder/test/jtag/jtag_pause.output b/decoder/test/jtag/jtag_pause.output
+new file mode 100644
+index 0000000..a44fce0
+--- /dev/null
++++ b/decoder/test/jtag/jtag_pause.output
+@@ -0,0 +1,133 @@
++2-4 jtag: select-dr-scan: "SELECT-DR-SCAN"
++4-6 jtag: select-ir-scan: "SELECT-IR-SCAN"
++6-8 jtag: test-logic-reset: "TEST-LOGIC-RESET"
++8-10 jtag: test-logic-reset: "TEST-LOGIC-RESET"
++10-12 jtag: test-logic-reset: "TEST-LOGIC-RESET"
++12-14 jtag: run-test/idle: "RUN-TEST/IDLE"
++14-16 jtag: run-test/idle: "RUN-TEST/IDLE"
++16-18 jtag: select-dr-scan: "SELECT-DR-SCAN"
++18-20 jtag: select-ir-scan: "SELECT-IR-SCAN"
++20-22 jtag: capture-ir: "CAPTURE-IR"
++22-24 jtag: shift-ir: "SHIFT-IR"
++24-26 jtag: shift-ir: "SHIFT-IR"
++24-26 jtag: bit-tdi: "1"
++24-26 jtag: bit-tdo: "1"
++26-28 jtag: exit1-ir: "EXIT1-IR"
++26-28 jtag: bit-tdi: "0"
++26-28 jtag: bit-tdo: "0"
++28-30 jtag: pause-ir: "PAUSE-IR"
++30-32 jtag: pause-ir: "PAUSE-IR"
++32-34 jtag: exit2-ir: "EXIT2-IR"
++34-36 jtag: shift-ir: "SHIFT-IR"
++36-38 jtag: shift-ir: "SHIFT-IR"
++36-38 jtag: bit-tdi: "1"
++36-38 jtag: bit-tdo: "0"
++38-40 jtag: exit1-ir: "EXIT1-IR"
++38-40 jtag: bit-tdi: "0"
++38-40 jtag: bit-tdo: "0"
++24-40 jtag: bitstring-tdi: "IR TDI: 0101 (0x5), 4 bits"
++24-40 jtag: bitstring-tdo: "IR TDO: 0001 (0x1), 4 bits"
++40-42 jtag: update-ir: "UPDATE-IR"
++42-44 jtag: run-test/idle: "RUN-TEST/IDLE"
++44-46 jtag: select-dr-scan: "SELECT-DR-SCAN"
++46-48 jtag: capture-dr: "CAPTURE-DR"
++48-50 jtag: shift-dr: "SHIFT-DR"
++50-52 jtag: shift-dr: "SHIFT-DR"
++50-52 jtag: bit-tdi: "1"
++50-52 jtag: bit-tdo: "0"
++52-54 jtag: shift-dr: "SHIFT-DR"
++52-54 jtag: bit-tdi: "0"
++52-54 jtag: bit-tdo: "0"
++54-56 jtag: shift-dr: "SHIFT-DR"
++54-56 jtag: bit-tdi: "1"
++54-56 jtag: bit-tdo: "1"
++56-58 jtag: shift-dr: "SHIFT-DR"
++56-58 jtag: bit-tdi: "0"
++56-58 jtag: bit-tdo: "1"
++58-60 jtag: shift-dr: "SHIFT-DR"
++58-60 jtag: bit-tdi: "0"
++58-60 jtag: bit-tdo: "1"
++60-62 jtag: shift-dr: "SHIFT-DR"
++60-62 jtag: bit-tdi: "1"
++60-62 jtag: bit-tdo: "1"
++62-64 jtag: shift-dr: "SHIFT-DR"
++62-64 jtag: bit-tdi: "0"
++62-64 jtag: bit-tdo: "0"
++64-66 jtag: exit1-dr: "EXIT1-DR"
++64-66 jtag: bit-tdi: "1"
++64-66 jtag: bit-tdo: "0"
++50-66 jtag: bitstring-tdi: "DR TDI: 10100101 (0xa5), 8 bits"
++50-66 jtag: bitstring-tdo: "DR TDO: 00111100 (0x3c), 8 bits"
++66-68 jtag: update-dr: "UPDATE-DR"
++68-70 jtag: run-test/idle: "RUN-TEST/IDLE"
++70-72 jtag: select-dr-scan: "SELECT-DR-SCAN"
++72-74 jtag: capture-dr: "CAPTURE-DR"
++74-76 jtag: shift-dr: "SHIFT-DR"
++76-78 jtag: shift-dr: "SHIFT-DR"
++76-78 jtag: bit-tdi: "1"
++76-78 jtag: bit-tdo: "0"
++78-80 jtag: shift-dr: "SHIFT-DR"
++78-80 jtag: bit-tdi: "0"
++78-80 jtag: bit-tdo: "0"
++80-82 jtag: shift-dr: "SHIFT-DR"
++80-82 jtag: bit-tdi: "1"
++80-82 jtag: bit-tdo: "1"
++82-84 jtag: exit1-dr: "EXIT1-DR"
++82-84 jtag: bit-tdi: "0"
++82-84 jtag: bit-tdo: "1"
++84-86 jtag: pause-dr: "PAUSE-DR"
++86-88 jtag: pause-dr: "PAUSE-DR"
++88-90 jtag: exit2-dr: "EXIT2-DR"
++90-92 jtag: shift-dr: "SHIFT-DR"
++92-94 jtag: shift-dr: "SHIFT-DR"
++92-94 jtag: bit-tdi: "0"
++92-94 jtag: bit-tdo: "1"
++94-96 jtag: shift-dr: "SHIFT-DR"
++94-96 jtag: bit-tdi: "1"
++94-96 jtag: bit-tdo: "1"
++96-98 jtag: shift-dr: "SHIFT-DR"
++96-98 jtag: bit-tdi: "0"
++96-98 jtag: bit-tdo: "0"
++98-100 jtag: exit1-dr: "EXIT1-DR"
++98-100 jtag: bit-tdi: "1"
++98-100 jtag: bit-tdo: "0"
++76-100 jtag: bitstring-tdi: "DR TDI: 10100101 (0xa5), 8 bits"
++76-100 jtag: bitstring-tdo: "DR TDO: 00111100 (0x3c), 8 bits"
++100-102 jtag: update-dr: "UPDATE-DR"
++102-104 jtag: run-test/idle: "RUN-TEST/IDLE"
++104-106 jtag: select-dr-scan: "SELECT-DR-SCAN"
++106-108 jtag: capture-dr: "CAPTURE-DR"
++108-110 jtag: exit1-dr: "EXIT1-DR"
++110-112 jtag: pause-dr: "PAUSE-DR"
++112-114 jtag: pause-dr: "PAUSE-DR"
++114-116 jtag: exit2-dr: "EXIT2-DR"
++116-118 jtag: shift-dr: "SHIFT-DR"
++118-120 jtag: shift-dr: "SHIFT-DR"
++118-120 jtag: bit-tdi: "1"
++118-120 jtag: bit-tdo: "0"
++120-122 jtag: shift-dr: "SHIFT-DR"
++120-122 jtag: bit-tdi: "0"
++120-122 jtag: bit-tdo: "0"
++122-124 jtag: shift-dr: "SHIFT-DR"
++122-124 jtag: bit-tdi: "1"
++122-124 jtag: bit-tdo: "1"
++124-126 jtag: shift-dr: "SHIFT-DR"
++124-126 jtag: bit-tdi: "0"
++124-126 jtag: bit-tdo: "1"
++126-128 jtag: shift-dr: "SHIFT-DR"
++126-128 jtag: bit-tdi: "0"
++126-128 jtag: bit-tdo: "1"
++128-130 jtag: shift-dr: "SHIFT-DR"
++128-130 jtag: bit-tdi: "1"
++128-130 jtag: bit-tdo: "1"
++130-132 jtag: shift-dr: "SHIFT-DR"
++130-132 jtag: bit-tdi: "0"
++130-132 jtag: bit-tdo: "0"
++132-134 jtag: exit1-dr: "EXIT1-DR"
++132-134 jtag: bit-tdi: "1"
++132-134 jtag: bit-tdo: "0"
++110-134 jtag: bitstring-tdi: "DR TDI: 10100101 (0xa5), 8 bits"
++110-134 jtag: bitstring-tdo: "DR TDO: 00111100 (0x3c), 8 bits"
++134-136 jtag: update-dr: "UPDATE-DR"
++136-138 jtag: run-test/idle: "RUN-TEST/IDLE"
++138-140 jtag: run-test/idle: "RUN-TEST/IDLE"
+diff --git a/decoder/test/jtag/jtag_pause.python b/decoder/test/jtag/jtag_pause.python
+new file mode 100644
+index 0000000..3f3d9bb
+--- /dev/null
++++ b/decoder/test/jtag/jtag_pause.python
+@@ -0,0 +1,77 @@
++2-4 jtag: ['NEW STATE', 'SELECT-IR-SCAN']
++4-6 jtag: ['NEW STATE', 'TEST-LOGIC-RESET']
++6-8 jtag: ['NEW STATE', 'TEST-LOGIC-RESET']
++8-10 jtag: ['NEW STATE', 'TEST-LOGIC-RESET']
++10-12 jtag: ['NEW STATE', 'RUN-TEST/IDLE']
++12-14 jtag: ['NEW STATE', 'RUN-TEST/IDLE']
++14-16 jtag: ['NEW STATE', 'SELECT-DR-SCAN']
++16-18 jtag: ['NEW STATE', 'SELECT-IR-SCAN']
++18-20 jtag: ['NEW STATE', 'CAPTURE-IR']
++20-22 jtag: ['NEW STATE', 'SHIFT-IR']
++22-24 jtag: ['NEW STATE', 'SHIFT-IR']
++24-26 jtag: ['NEW STATE', 'EXIT1-IR']
++26-28 jtag: ['NEW STATE', 'PAUSE-IR']
++28-30 jtag: ['NEW STATE', 'PAUSE-IR']
++30-32 jtag: ['NEW STATE', 'EXIT2-IR']
++32-34 jtag: ['NEW STATE', 'SHIFT-IR']
++34-36 jtag: ['NEW STATE', 'SHIFT-IR']
++36-38 jtag: ['NEW STATE', 'EXIT1-IR']
++38-40 jtag: ['NEW STATE', 'UPDATE-IR']
++24-40 jtag: ['IR TDI', ['0101', [[38, 40], [36, 38], [26, 28], [24, 26]]]]
++24-40 jtag: ['IR TDO', ['0001', [[38, 40], [36, 38], [26, 28], [24, 26]]]]
++40-42 jtag: ['NEW STATE', 'RUN-TEST/IDLE']
++42-44 jtag: ['NEW STATE', 'SELECT-DR-SCAN']
++44-46 jtag: ['NEW STATE', 'CAPTURE-DR']
++46-48 jtag: ['NEW STATE', 'SHIFT-DR']
++48-50 jtag: ['NEW STATE', 'SHIFT-DR']
++50-52 jtag: ['NEW STATE', 'SHIFT-DR']
++52-54 jtag: ['NEW STATE', 'SHIFT-DR']
++54-56 jtag: ['NEW STATE', 'SHIFT-DR']
++56-58 jtag: ['NEW STATE', 'SHIFT-DR']
++58-60 jtag: ['NEW STATE', 'SHIFT-DR']
++60-62 jtag: ['NEW STATE', 'SHIFT-DR']
++62-64 jtag: ['NEW STATE', 'EXIT1-DR']
++64-66 jtag: ['NEW STATE', 'UPDATE-DR']
++50-66 jtag: ['DR TDI', ['10100101', [[64, 66], [62, 64], [60, 62], [58, 60], [56, 58], [54, 56], [52, 54], [50, 52]]]]
++50-66 jtag: ['DR TDO', ['00111100', [[64, 66], [62, 64], [60, 62], [58, 60], [56, 58], [54, 56], [52, 54], [50, 52]]]]
++66-68 jtag: ['NEW STATE', 'RUN-TEST/IDLE']
++68-70 jtag: ['NEW STATE', 'SELECT-DR-SCAN']
++70-72 jtag: ['NEW STATE', 'CAPTURE-DR']
++72-74 jtag: ['NEW STATE', 'SHIFT-DR']
++74-76 jtag: ['NEW STATE', 'SHIFT-DR']
++76-78 jtag: ['NEW STATE', 'SHIFT-DR']
++78-80 jtag: ['NEW STATE', 'SHIFT-DR']
++80-82 jtag: ['NEW STATE', 'EXIT1-DR']
++82-84 jtag: ['NEW STATE', 'PAUSE-DR']
++84-86 jtag: ['NEW STATE', 'PAUSE-DR']
++86-88 jtag: ['NEW STATE', 'EXIT2-DR']
++88-90 jtag: ['NEW STATE', 'SHIFT-DR']
++90-92 jtag: ['NEW STATE', 'SHIFT-DR']
++92-94 jtag: ['NEW STATE', 'SHIFT-DR']
++94-96 jtag: ['NEW STATE', 'SHIFT-DR']
++96-98 jtag: ['NEW STATE', 'EXIT1-DR']
++98-100 jtag: ['NEW STATE', 'UPDATE-DR']
++76-100 jtag: ['DR TDI', ['10100101', [[98, 100], [96, 98], [94, 96], [92, 94], [82, 84], [80, 82], [78, 80], [76, 78]]]]
++76-100 jtag: ['DR TDO', ['00111100', [[98, 100], [96, 98], [94, 96], [92, 94], [82, 84], [80, 82], [78, 80], [76, 78]]]]
++100-102 jtag: ['NEW STATE', 'RUN-TEST/IDLE']
++102-104 jtag: ['NEW STATE', 'SELECT-DR-SCAN']
++104-106 jtag: ['NEW STATE', 'CAPTURE-DR']
++106-108 jtag: ['NEW STATE', 'EXIT1-DR']
++108-110 jtag: ['NEW STATE', 'PAUSE-DR']
++110-112 jtag: ['NEW STATE', 'PAUSE-DR']
++112-114 jtag: ['NEW STATE', 'EXIT2-DR']
++114-116 jtag: ['NEW STATE', 'SHIFT-DR']
++116-118 jtag: ['NEW STATE', 'SHIFT-DR']
++118-120 jtag: ['NEW STATE', 'SHIFT-DR']
++120-122 jtag: ['NEW STATE', 'SHIFT-DR']
++122-124 jtag: ['NEW STATE', 'SHIFT-DR']
++124-126 jtag: ['NEW STATE', 'SHIFT-DR']
++126-128 jtag: ['NEW STATE', 'SHIFT-DR']
++128-130 jtag: ['NEW STATE', 'SHIFT-DR']
++130-132 jtag: ['NEW STATE', 'EXIT1-DR']
++132-134 jtag: ['NEW STATE', 'UPDATE-DR']
++110-134 jtag: ['DR TDI', ['10100101', [[132, 134], [130, 132], [128, 130], [126, 128], [124, 126], [122, 124], [120, 122], [118, 120]]]]
++110-134 jtag: ['DR TDO', ['00111100', [[132, 134], [130, 132], [128, 130], [126, 128], [124, 126], [122, 124], [120, 122], [118, 120]]]]
++134-136 jtag: ['NEW STATE', 'RUN-TEST/IDLE']
++136-138 jtag: ['NEW STATE', 'RUN-TEST/IDLE']
++138-140 jtag: ['NEW STATE', 'RUN-TEST/IDLE']
+diff --git a/decoder/test/jtag/test.conf b/decoder/test/jtag/test.conf
+index 658f517..fbac24f 100644
+--- a/decoder/test/jtag/test.conf
++++ b/decoder/test/jtag/test.conf
+@@ -33,3 +33,9 @@ test glyn_tonga2_idle
+ 	input jtag/glyn_tonga2/glyn_tonga2_idle.sr
+ 	output jtag annotation match glyn_tonga2_idle.output
+ 	output jtag python match glyn_tonga2_idle.python
++
++test jtag_pause
++	protocol-decoder jtag channel tdi=0 channel tdo=1 channel tck=2 channel tms=3
++	input jtag/synthetic/jtag_pause.sr
++	output jtag annotation match jtag_pause.output
++	output jtag python match jtag_pause.python
+-- 
+2.50.1 (Apple Git-155)
+

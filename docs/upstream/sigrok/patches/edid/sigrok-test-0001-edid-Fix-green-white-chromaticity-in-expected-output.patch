@@ -1,0 +1,247 @@
+From d1ac2cee1f0e576eb3bd7d1ff648279c9d8fc0c8 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:23:30 -0500
+Subject: [PATCH] edid: Fix green/white chromaticity in expected outputs, add
+ two tests
+
+The decoder dropped the two low bits of the green and white chromaticity coordinates, and the expected outputs of the existing tests had the wrong values. Add a synthetic base block with the sRGB primaries (i2c/edid/synthetic/edid_block0.sr) and a 256-byte read of a base block and a CEA extension in one transfer (i2c/edid/synthetic/edid_256.sr).
+---
+ .../edid/acer_al711_on_dp_dm_hdmi_vga.output  |  4 +-
+ decoder/test/edid/edid_256_one_read.output    | 83 +++++++++++++++++++
+ decoder/test/edid/edid_block0_srgb.output     | 61 ++++++++++++++
+ .../edid/samsung_le46b620r3p_fields.output    |  4 +-
+ .../test/edid/samsung_syncmaster245b.output   |  4 +-
+ decoder/test/edid/test.conf                   | 14 ++++
+ 6 files changed, 164 insertions(+), 6 deletions(-)
+ create mode 100644 decoder/test/edid/edid_256_one_read.output
+ create mode 100644 decoder/test/edid/edid_block0_srgb.output
+
+diff --git a/decoder/test/edid/acer_al711_on_dp_dm_hdmi_vga.output b/decoder/test/edid/acer_al711_on_dp_dm_hdmi_vga.output
+index e80de77..daf7168 100644
+--- a/decoder/test/edid/acer_al711_on_dp_dm_hdmi_vga.output
++++ b/decoder/test/edid/acer_al711_on_dp_dm_hdmi_vga.output
+@@ -18,9 +18,9 @@
+ 37805-38125 edid: field: "Generalized timing formula: not supported"
+ 38165-46885 edid: section: "Color characteristics"
+ 38165-46885 edid: field: "Chromacity red: X 0.633, Y 0.354"
+-38165-46885 edid: field: "Chromacity green: X 0.289, Y 0.598"
++38165-46885 edid: field: "Chromacity green: X 0.292, Y 0.598"
+ 38165-46885 edid: field: "Chromacity blue: X 0.145, Y 0.106"
+-38165-46885 edid: field: "Chromacity white: X 0.305, Y 0.336"
++38165-46885 edid: field: "Chromacity white: X 0.305, Y 0.338"
+ 46925-47965 edid: section: "Established timings"
+ 46925-47965 edid: field: "Supported established modes: 720x400@70Hz, 640x480@60Hz, 640x480@67Hz, 640x480@72Hz, 640x480@75Hz, 800x600@56Hz, 800x600@60Hz, 800x600@72Hz, 800x600@75Hz, 832x624@75Hz, 1024x768@60Hz, 1024x768@70Hz, 1024x768@75Hz, 1280x1024@75Hz"
+ 48005-64085 edid: section: "Standard timings"
+diff --git a/decoder/test/edid/edid_256_one_read.output b/decoder/test/edid/edid_256_one_read.output
+new file mode 100644
+index 0000000..587eb43
+--- /dev/null
++++ b/decoder/test/edid/edid_256_one_read.output
+@@ -0,0 +1,83 @@
++10-78 edid: section: "Offset: 0" "O: 0" "0"
++86-118 edid: section: "EDID"
++122-406 edid: section: "Header"
++122-406 edid: field: "Header pattern"
++410-478 edid: field: "KQA"
++482-550 edid: field: "Product 0x1234"
++554-694 edid: field: "Serial 1"
++698-766 edid: field: "Manufactured week 52, 2026" "week 52, 2026"
++410-766 edid: section: "Vendor/product"
++770-838 edid: section: "EDID Version"
++770-802 edid: field: "Version 1"
++806-838 edid: field: "Revision 3"
++842-1018 edid: section: "Basic display"
++842-874 edid: field: "Video input: VESA DFP 1."
++878-946 edid: field: "Physical size: 52x29cm"
++950-982 edid: field: "Gamma: 2.20"
++986-1018 edid: field: "Display type: RGB color"
++986-1018 edid: field: "Color space: standard sRGB"
++986-1018 edid: field: "Generalized timing formula: not supported"
++1022-1378 edid: section: "Color characteristics"
++1022-1378 edid: field: "Chromacity red: X 0.640, Y 0.330"
++1022-1378 edid: field: "Chromacity green: X 0.300, Y 0.600"
++1022-1378 edid: field: "Chromacity blue: X 0.150, Y 0.060"
++1022-1378 edid: field: "Chromacity white: X 0.312, Y 0.329"
++1382-1486 edid: section: "Established timings"
++1382-1486 edid: field: "Supported established modes: 640x480@60Hz, 800x600@60Hz, 1024x768@60Hz"
++1490-2062 edid: section: "Standard timings"
++2066-2710 edid: section: "Preferred timing descriptor"
++2066-2134 edid: field: "Pixel clock: 148.50 MHz"
++2138-2242 edid: field: "Horizontal active: 1920, blanking: 280"
++2246-2350 edid: field: "Vertical active: 1080, blanking: 45"
++2354-2494 edid: field: "Horizontal sync offset: 88, pulse width: 44, Vertical sync offset: 4, pulse width: 5" "HSync off: 88, pw: 44, VSync off: 4, pw: 5"
++2498-2602 edid: field: "Physical size: 527x296mm"
++2606-2638 edid: field: "Horizontal border: 0 pixels"
++2642-2674 edid: field: "Vertical border: 0 lines"
++2678-2710 edid: field: "Flags: sync type digital separate (Vsync polarity positive, Hsync polarity positive)"
++2714-2782 edid: field: "Flag"
++2786-2818 edid: field: "Flag (reserved)"
++2822-2854 edid: field: "Tag: FC"
++2858-2890 edid: field: "Flag"
++2714-3358 edid: section: "Monitor name"
++2894-3358 edid: field: "KEYER QA"
++3362-3430 edid: field: "Flag"
++3434-3466 edid: field: "Flag (reserved)"
++3470-3502 edid: field: "Tag: FD"
++3506-3538 edid: field: "Flag"
++3362-4006 edid: section: "Monitor range limits"
++3542-3574 edid: field: "Minimum vertical rate: 56Hz" "VSync >= 56Hz"
++3578-3610 edid: field: "Maximum vertical rate: 76Hz" "VSync <= 76Hz"
++3614-3646 edid: field: "Minimum horizontal rate: 30kHz" "HSync >= 30kHz"
++3650-3682 edid: field: "Maximum horizontal rate: 83kHz" "HSync <= 83kHz"
++3686-3718 edid: field: "Maximum pixel clock: 170MHz" "PixClk <= 170MHz"
++3722-3754 edid: field: "Secondary timing formula unsupported" "2nd GTF: no"
++3758-4006 edid: field: "Padding"
++4010-4078 edid: field: "Flag"
++4082-4114 edid: field: "Flag (reserved)"
++4118-4150 edid: field: "Tag: 10"
++4154-4186 edid: field: "Flag"
++4010-4654 edid: section: "Unknown descriptor"
++4658-4690 edid: field: "Extensions present: 1"
++4694-4726 edid: field: "Checksum: 145 (OK)"
++4730-4762 edid: section: "Extensions Tag" "Tag"
++4766-4798 edid: section: "Version"
++4766-4798 edid: field: "3"
++4802-4834 edid: section: "DTD offset"
++4802-4834 edid: field: "7"
++4838-4870 edid: section: "Format support | DTD count"
++4838-4870 edid: field: "Underscan: no, No Audio, YCbCr: None, DTDs: 1"
++4874-4978 edid: section: "Data block collection"
++4874-4906 edid: field: "2: Video Data Block" "Video"
++4910-4978 edid: field: "VIC: 16 (Native), 4"
++4982-5626 edid: section: "DTD"
++4982-5626 edid: section: "Preferred timing descriptor"
++4982-5050 edid: field: "Pixel clock: 74.25 MHz"
++5054-5158 edid: field: "Horizontal active: 1280, blanking: 370"
++5162-5266 edid: field: "Vertical active: 720, blanking: 30"
++5270-5410 edid: field: "Horizontal sync offset: 110, pulse width: 40, Vertical sync offset: 5, pulse width: 5" "HSync off: 110, pw: 40, VSync off: 5, pw: 5"
++5414-5518 edid: field: "Physical size: 527x296mm"
++5522-5554 edid: field: "Horizontal border: 0 pixels"
++5558-5590 edid: field: "Vertical border: 0 lines"
++5594-5626 edid: field: "Flags: sync type digital separate (Vsync polarity positive, Hsync polarity positive)"
++5630-9298 edid: section: "Padding"
++9302-9334 edid: field: "Checksum: 205 (OK)"
+diff --git a/decoder/test/edid/edid_block0_srgb.output b/decoder/test/edid/edid_block0_srgb.output
+new file mode 100644
+index 0000000..581e95e
+--- /dev/null
++++ b/decoder/test/edid/edid_block0_srgb.output
+@@ -0,0 +1,61 @@
++10-78 edid: section: "Offset: 0" "O: 0" "0"
++86-118 edid: section: "EDID"
++122-406 edid: section: "Header"
++122-406 edid: field: "Header pattern"
++410-478 edid: field: "KQA"
++482-550 edid: field: "Product 0x1234"
++554-694 edid: field: "Serial 1"
++698-766 edid: field: "Manufactured week 52, 2026" "week 52, 2026"
++410-766 edid: section: "Vendor/product"
++770-838 edid: section: "EDID Version"
++770-802 edid: field: "Version 1"
++806-838 edid: field: "Revision 3"
++842-1018 edid: section: "Basic display"
++842-874 edid: field: "Video input: VESA DFP 1."
++878-946 edid: field: "Physical size: 52x29cm"
++950-982 edid: field: "Gamma: 2.20"
++986-1018 edid: field: "Display type: RGB color"
++986-1018 edid: field: "Color space: standard sRGB"
++986-1018 edid: field: "Generalized timing formula: not supported"
++1022-1378 edid: section: "Color characteristics"
++1022-1378 edid: field: "Chromacity red: X 0.640, Y 0.330"
++1022-1378 edid: field: "Chromacity green: X 0.300, Y 0.600"
++1022-1378 edid: field: "Chromacity blue: X 0.150, Y 0.060"
++1022-1378 edid: field: "Chromacity white: X 0.312, Y 0.329"
++1382-1486 edid: section: "Established timings"
++1382-1486 edid: field: "Supported established modes: 640x480@60Hz, 800x600@60Hz, 1024x768@60Hz"
++1490-2062 edid: section: "Standard timings"
++2066-2710 edid: section: "Preferred timing descriptor"
++2066-2134 edid: field: "Pixel clock: 148.50 MHz"
++2138-2242 edid: field: "Horizontal active: 1920, blanking: 280"
++2246-2350 edid: field: "Vertical active: 1080, blanking: 45"
++2354-2494 edid: field: "Horizontal sync offset: 88, pulse width: 44, Vertical sync offset: 4, pulse width: 5" "HSync off: 88, pw: 44, VSync off: 4, pw: 5"
++2498-2602 edid: field: "Physical size: 527x296mm"
++2606-2638 edid: field: "Horizontal border: 0 pixels"
++2642-2674 edid: field: "Vertical border: 0 lines"
++2678-2710 edid: field: "Flags: sync type digital separate (Vsync polarity positive, Hsync polarity positive)"
++2714-2782 edid: field: "Flag"
++2786-2818 edid: field: "Flag (reserved)"
++2822-2854 edid: field: "Tag: FC"
++2858-2890 edid: field: "Flag"
++2714-3358 edid: section: "Monitor name"
++2894-3358 edid: field: "KEYER QA"
++3362-3430 edid: field: "Flag"
++3434-3466 edid: field: "Flag (reserved)"
++3470-3502 edid: field: "Tag: FD"
++3506-3538 edid: field: "Flag"
++3362-4006 edid: section: "Monitor range limits"
++3542-3574 edid: field: "Minimum vertical rate: 56Hz" "VSync >= 56Hz"
++3578-3610 edid: field: "Maximum vertical rate: 76Hz" "VSync <= 76Hz"
++3614-3646 edid: field: "Minimum horizontal rate: 30kHz" "HSync >= 30kHz"
++3650-3682 edid: field: "Maximum horizontal rate: 83kHz" "HSync <= 83kHz"
++3686-3718 edid: field: "Maximum pixel clock: 170MHz" "PixClk <= 170MHz"
++3722-3754 edid: field: "Secondary timing formula unsupported" "2nd GTF: no"
++3758-4006 edid: field: "Padding"
++4010-4078 edid: field: "Flag"
++4082-4114 edid: field: "Flag (reserved)"
++4118-4150 edid: field: "Tag: 10"
++4154-4186 edid: field: "Flag"
++4010-4654 edid: section: "Unknown descriptor"
++4658-4690 edid: field: "Extensions present: 0"
++4694-4726 edid: field: "Checksum: 146 (OK)"
+diff --git a/decoder/test/edid/samsung_le46b620r3p_fields.output b/decoder/test/edid/samsung_le46b620r3p_fields.output
+index db12d8f..ab1515c 100644
+--- a/decoder/test/edid/samsung_le46b620r3p_fields.output
++++ b/decoder/test/edid/samsung_le46b620r3p_fields.output
+@@ -13,9 +13,9 @@
+ 12950-13279 edid: field: "Display type: RGB color"
+ 12950-13279 edid: field: "Generalized timing formula: not supported"
+ 13339-17165 edid: field: "Chromacity red: X 0.640, Y 0.330"
+-13339-17165 edid: field: "Chromacity green: X 0.297, Y 0.598"
++13339-17165 edid: field: "Chromacity green: X 0.300, Y 0.600"
+ 13339-17165 edid: field: "Chromacity blue: X 0.150, Y 0.060"
+-13339-17165 edid: field: "Chromacity white: X 0.312, Y 0.328"
++13339-17165 edid: field: "Chromacity white: X 0.312, Y 0.329"
+ 17226-18329 edid: field: "Supported established modes: 720x400@70Hz, 640x480@60Hz, 640x480@67Hz, 640x480@72Hz, 640x480@75Hz, 800x600@60Hz, 800x600@72Hz, 800x600@75Hz, 832x624@75Hz, 1024x768@60Hz, 1024x768@70Hz, 1024x768@75Hz, 1280x1024@75Hz, 1152x870@75Hz"
+ 18390-24557 edid: field: "Supported standard modes: 1152x864@75Hz, 1280x800@60Hz, 1280x960@60Hz, 1280x1024@60Hz, 1440x900@60Hz, 1440x900@75Hz, 1680x1050@60Hz"
+ 24618-25336 edid: field: "Pixel clock: 148.50 MHz"
+diff --git a/decoder/test/edid/samsung_syncmaster245b.output b/decoder/test/edid/samsung_syncmaster245b.output
+index 38931cb..9731f7f 100644
+--- a/decoder/test/edid/samsung_syncmaster245b.output
++++ b/decoder/test/edid/samsung_syncmaster245b.output
+@@ -21,9 +21,9 @@
+ 12832-13157 edid: field: "Generalized timing formula: not supported"
+ 13220-17040 edid: section: "Color characteristics"
+ 13220-17040 edid: field: "Chromacity red: X 0.653, Y 0.337"
+-13220-17040 edid: field: "Chromacity green: X 0.293, Y 0.605"
++13220-17040 edid: field: "Chromacity green: X 0.295, Y 0.607"
+ 13220-17040 edid: field: "Chromacity blue: X 0.144, Y 0.075"
+-13220-17040 edid: field: "Chromacity white: X 0.312, Y 0.328"
++13220-17040 edid: field: "Chromacity white: X 0.312, Y 0.329"
+ 17101-18203 edid: section: "Established timings"
+ 17101-18203 edid: field: "Supported established modes: 720x400@70Hz, 640x480@60Hz, 640x480@67Hz, 640x480@72Hz, 640x480@75Hz, 800x600@56Hz, 800x600@60Hz, 800x600@72Hz, 800x600@75Hz, 832x624@75Hz, 1024x768@60Hz, 1024x768@70Hz, 1024x768@75Hz, 1280x1024@75Hz, 1152x870@75Hz"
+ 18264-24409 edid: section: "Standard timings"
+diff --git a/decoder/test/edid/test.conf b/decoder/test/edid/test.conf
+index 835524b..9f46e77 100644
+--- a/decoder/test/edid/test.conf
++++ b/decoder/test/edid/test.conf
+@@ -19,3 +19,17 @@ test acer_al711_on_dp_dm_hdmi_vga
+ 	stack i2c edid
+ 	input i2c/edid/acer_al711_on_dp_dm_hdmi_vga.sr
+ 	output edid annotation match acer_al711_on_dp_dm_hdmi_vga.output
++
++test edid_block0_srgb
++	protocol-decoder i2c channel scl=0 channel sda=1
++	protocol-decoder edid
++	stack i2c edid
++	input i2c/edid/synthetic/edid_block0.sr
++	output edid annotation match edid_block0_srgb.output
++
++test edid_256_one_read
++	protocol-decoder i2c channel scl=0 channel sda=1
++	protocol-decoder edid
++	stack i2c edid
++	input i2c/edid/synthetic/edid_256.sr
++	output edid annotation match edid_256_one_read.output
+-- 
+2.50.1 (Apple Git-155)
+

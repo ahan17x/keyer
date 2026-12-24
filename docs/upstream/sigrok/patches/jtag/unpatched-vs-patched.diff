@@ -1,0 +1,96 @@
+--- unpatched/jtag_pause.output
++++ patched/jtag_pause.output
+@@ -19,16 +19,14 @@
+ 30-32 jtag: pause-ir: "PAUSE-IR"
+ 32-34 jtag: exit2-ir: "EXIT2-IR"
+ 34-36 jtag: shift-ir: "SHIFT-IR"
+-34-36 jtag: bit-tdi: "1"
+-34-36 jtag: bit-tdo: "1"
+ 36-38 jtag: shift-ir: "SHIFT-IR"
+ 36-38 jtag: bit-tdi: "1"
+ 36-38 jtag: bit-tdo: "0"
+ 38-40 jtag: exit1-ir: "EXIT1-IR"
+ 38-40 jtag: bit-tdi: "0"
+ 38-40 jtag: bit-tdo: "0"
+-24-40 jtag: bitstring-tdi: "IR TDI: 01101 (0xd), 5 bits"
+-24-40 jtag: bitstring-tdo: "IR TDO: 00101 (0x5), 5 bits"
++24-40 jtag: bitstring-tdi: "IR TDI: 0101 (0x5), 4 bits"
++24-40 jtag: bitstring-tdo: "IR TDO: 0001 (0x1), 4 bits"
+ 40-42 jtag: update-ir: "UPDATE-IR"
+ 42-44 jtag: run-test/idle: "RUN-TEST/IDLE"
+ 44-46 jtag: select-dr-scan: "SELECT-DR-SCAN"
+@@ -81,8 +79,6 @@
+ 86-88 jtag: pause-dr: "PAUSE-DR"
+ 88-90 jtag: exit2-dr: "EXIT2-DR"
+ 90-92 jtag: shift-dr: "SHIFT-DR"
+-90-92 jtag: bit-tdi: "1"
+-90-92 jtag: bit-tdo: "1"
+ 92-94 jtag: shift-dr: "SHIFT-DR"
+ 92-94 jtag: bit-tdi: "0"
+ 92-94 jtag: bit-tdo: "1"
+@@ -95,8 +91,8 @@
+ 98-100 jtag: exit1-dr: "EXIT1-DR"
+ 98-100 jtag: bit-tdi: "1"
+ 98-100 jtag: bit-tdo: "0"
+-76-100 jtag: bitstring-tdi: "DR TDI: 101010101 (0x155), 9 bits"
+-76-100 jtag: bitstring-tdo: "DR TDO: 001111100 (0x7c), 9 bits"
++76-100 jtag: bitstring-tdi: "DR TDI: 10100101 (0xa5), 8 bits"
++76-100 jtag: bitstring-tdo: "DR TDO: 00111100 (0x3c), 8 bits"
+ 100-102 jtag: update-dr: "UPDATE-DR"
+ 102-104 jtag: run-test/idle: "RUN-TEST/IDLE"
+ 104-106 jtag: select-dr-scan: "SELECT-DR-SCAN"
+@@ -106,8 +102,6 @@
+ 112-114 jtag: pause-dr: "PAUSE-DR"
+ 114-116 jtag: exit2-dr: "EXIT2-DR"
+ 116-118 jtag: shift-dr: "SHIFT-DR"
+-116-118 jtag: bit-tdi: "1"
+-116-118 jtag: bit-tdo: "1"
+ 118-120 jtag: shift-dr: "SHIFT-DR"
+ 118-120 jtag: bit-tdi: "1"
+ 118-120 jtag: bit-tdo: "0"
+@@ -132,8 +126,8 @@
+ 132-134 jtag: exit1-dr: "EXIT1-DR"
+ 132-134 jtag: bit-tdi: "1"
+ 132-134 jtag: bit-tdo: "0"
+-110-134 jtag: bitstring-tdi: "DR TDI: 101001011 (0x14b), 9 bits"
+-110-134 jtag: bitstring-tdo: "DR TDO: 001111001 (0x79), 9 bits"
++110-134 jtag: bitstring-tdi: "DR TDI: 10100101 (0xa5), 8 bits"
++110-134 jtag: bitstring-tdo: "DR TDO: 00111100 (0x3c), 8 bits"
+ 134-136 jtag: update-dr: "UPDATE-DR"
+ 136-138 jtag: run-test/idle: "RUN-TEST/IDLE"
+ 138-140 jtag: run-test/idle: "RUN-TEST/IDLE"
+--- unpatched/jtag_pause.python
++++ patched/jtag_pause.python
+@@ -17,8 +17,8 @@
+ 34-36 jtag: ['NEW STATE', 'SHIFT-IR']
+ 36-38 jtag: ['NEW STATE', 'EXIT1-IR']
+ 38-40 jtag: ['NEW STATE', 'UPDATE-IR']
+-24-40 jtag: ['IR TDI', ['01101', [[38, 40], [36, 38], [28, 36], [26, 28], [24, 26]]]]
+-24-40 jtag: ['IR TDO', ['00101', [[38, 40], [36, 38], [28, 36], [26, 28], [24, 26]]]]
++24-40 jtag: ['IR TDI', ['0101', [[38, 40], [36, 38], [26, 28], [24, 26]]]]
++24-40 jtag: ['IR TDO', ['0001', [[38, 40], [36, 38], [26, 28], [24, 26]]]]
+ 40-42 jtag: ['NEW STATE', 'RUN-TEST/IDLE']
+ 42-44 jtag: ['NEW STATE', 'SELECT-DR-SCAN']
+ 44-46 jtag: ['NEW STATE', 'CAPTURE-DR']
+@@ -51,8 +51,8 @@
+ 94-96 jtag: ['NEW STATE', 'SHIFT-DR']
+ 96-98 jtag: ['NEW STATE', 'EXIT1-DR']
+ 98-100 jtag: ['NEW STATE', 'UPDATE-DR']
+-76-100 jtag: ['DR TDI', ['101010101', [[98, 100], [96, 98], [94, 96], [92, 94], [84, 92], [82, 84], [80, 82], [78, 80], [76, 78]]]]
+-76-100 jtag: ['DR TDO', ['001111100', [[98, 100], [96, 98], [94, 96], [92, 94], [84, 92], [82, 84], [80, 82], [78, 80], [76, 78]]]]
++76-100 jtag: ['DR TDI', ['10100101', [[98, 100], [96, 98], [94, 96], [92, 94], [82, 84], [80, 82], [78, 80], [76, 78]]]]
++76-100 jtag: ['DR TDO', ['00111100', [[98, 100], [96, 98], [94, 96], [92, 94], [82, 84], [80, 82], [78, 80], [76, 78]]]]
+ 100-102 jtag: ['NEW STATE', 'RUN-TEST/IDLE']
+ 102-104 jtag: ['NEW STATE', 'SELECT-DR-SCAN']
+ 104-106 jtag: ['NEW STATE', 'CAPTURE-DR']
+@@ -70,8 +70,8 @@
+ 128-130 jtag: ['NEW STATE', 'SHIFT-DR']
+ 130-132 jtag: ['NEW STATE', 'EXIT1-DR']
+ 132-134 jtag: ['NEW STATE', 'UPDATE-DR']
+-110-134 jtag: ['DR TDI', ['101001011', [[132, 134], [130, 132], [128, 130], [126, 128], [124, 126], [122, 124], [120, 122], [118, 120], [110, 118]]]]
+-110-134 jtag: ['DR TDO', ['001111001', [[132, 134], [130, 132], [128, 130], [126, 128], [124, 126], [122, 124], [120, 122], [118, 120], [110, 118]]]]
++110-134 jtag: ['DR TDI', ['10100101', [[132, 134], [130, 132], [128, 130], [126, 128], [124, 126], [122, 124], [120, 122], [118, 120]]]]
++110-134 jtag: ['DR TDO', ['00111100', [[132, 134], [130, 132], [128, 130], [126, 128], [124, 126], [122, 124], [120, 122], [118, 120]]]]
+ 134-136 jtag: ['NEW STATE', 'RUN-TEST/IDLE']
+ 136-138 jtag: ['NEW STATE', 'RUN-TEST/IDLE']
+ 138-140 jtag: ['NEW STATE', 'RUN-TEST/IDLE']

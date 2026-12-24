@@ -1,0 +1,99 @@
+From 3592a7359d78a80a2cf2ce8db8ad76a1ebe50708 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:10:01 -0500
+Subject: [PATCH] jtag: Do not take a bit on the edge that leaves EXIT1-*
+
+The decoder collected TDI/TDO on every rising TCK edge whose old state
+was SHIFT-* or EXIT1-*, and dropped the last collected bit when it
+reached UPDATE-*. That is right for SHIFT -> EXIT1 -> UPDATE, but a scan
+that goes EXIT1 -> PAUSE -> EXIT2 -> SHIFT also collected the value on
+the EXIT1 -> PAUSE edge, which shifts nothing and was never dropped.
+Every pass through PAUSE-DR/PAUSE-IR added a bit to the bitstring and
+shifted its value: a 4-bit IR scan with one pause was shown as 5 bits,
+an 8-bit DR scan of 0xa5 as 9 bits, 0x155 with a pause after bit 4 and
+0x14b with CAPTURE -> EXIT1 -> PAUSE -> EXIT2 -> SHIFT before bit 0.
+
+Only collect bits on edges whose old state is SHIFT-*. The edge that
+leaves EXIT1-* still ends the annotation of the last shifted bit, and
+no bit has to be dropped at UPDATE-* any more.
+---
+ decoders/jtag/pd.py | 22 ++++++++++++++--------
+ 1 file changed, 14 insertions(+), 8 deletions(-)
+
+diff --git a/decoders/jtag/pd.py b/decoders/jtag/pd.py
+index 5fa63ab..6833d34 100644
+--- a/decoders/jtag/pd.py
++++ b/decoders/jtag/pd.py
+@@ -101,6 +101,7 @@ def reset(self):
+         self.saved_item = None
+         self.first = True
+         self.first_bit = True
++        self.bit_pending = False
+ 
+     def start(self):
+         self.out_python = self.register(srd.OUTPUT_PYTHON)
+@@ -176,25 +177,30 @@ def handle_rising_tck_edge(self, pins):
+             self.putx([jtag_states.index(self.oldstate.value), [self.oldstate.value]])
+             self.putp(['NEW STATE', self.state.value])
+ 
+-        # Upon SHIFT-*/EXIT1-* collect the current TDI/TDO values.
++        # Upon SHIFT-* collect the current TDI/TDO values. The edge which
++        # leaves EXIT1-* (for UPDATE-* or PAUSE-*) shifts nothing, it only
++        # ends the previous bit.
+         if self.oldstate.value.startswith('SHIFT-') or \
+            self.oldstate.value.startswith('EXIT1-'):
+             if self.first_bit:
+                 self.ss_bitstring = self.samplenum
+                 self.first_bit = False
+-            else:
++            elif self.bit_pending:
+                 self.putx([16, [str(self.bits_tdi[-1])]])
+                 self.putx([17, [str(self.bits_tdo[-1])]])
+                 # Use self.samplenum as ES of the previous bit.
+                 self.bits_samplenums_tdi[-1][1] = self.samplenum
+                 self.bits_samplenums_tdo[-1][1] = self.samplenum
++                self.bit_pending = False
+ 
++        if self.oldstate.value.startswith('SHIFT-'):
+             self.bits_tdi.append(tdi)
+             self.bits_tdo.append(tdo)
+ 
+             # Use self.samplenum as SS of the current bit.
+             self.bits_samplenums_tdi.append([self.samplenum, -1])
+             self.bits_samplenums_tdo.append([self.samplenum, -1])
++            self.bit_pending = True
+ 
+         # Output all TDI/TDO bits if we just switched to UPDATE-*.
+         if self.state.value.startswith('UPDATE-'):
+@@ -204,22 +210,22 @@ def handle_rising_tck_edge(self, pins):
+             t = self.state.value[-2:] + ' TDI'
+             self.bits_tdi.reverse()
+             self.bits_samplenums_tdi.reverse()
+-            b = ''.join(map(str, self.bits_tdi[1:]))
++            b = ''.join(map(str, self.bits_tdi))
+             h = ' (0x%x' % int('0b0' + b, 2) + ')'
+-            s = t + ': ' + b + h + ', ' + str(len(self.bits_tdi[1:])) + ' bits'
++            s = t + ': ' + b + h + ', ' + str(len(self.bits_tdi)) + ' bits'
+             self.putx_bs([18, [s]])
+-            self.putp_bs([t, [b, self.bits_samplenums_tdi[1:]]])
++            self.putp_bs([t, [b, self.bits_samplenums_tdi]])
+             self.bits_tdi = []
+             self.bits_samplenums_tdi = []
+ 
+             t = self.state.value[-2:] + ' TDO'
+             self.bits_tdo.reverse()
+             self.bits_samplenums_tdo.reverse()
+-            b = ''.join(map(str, self.bits_tdo[1:]))
++            b = ''.join(map(str, self.bits_tdo))
+             h = ' (0x%x' % int('0b0' + b, 2) + ')'
+-            s = t + ': ' + b + h + ', ' + str(len(self.bits_tdo[1:])) + ' bits'
++            s = t + ': ' + b + h + ', ' + str(len(self.bits_tdo)) + ' bits'
+             self.putx_bs([19, [s]])
+-            self.putp_bs([t, [b, self.bits_samplenums_tdo[1:]]])
++            self.putp_bs([t, [b, self.bits_samplenums_tdo]])
+             self.bits_tdo = []
+             self.bits_samplenums_tdo = []
+ 
+-- 
+2.50.1 (Apple Git-155)
+

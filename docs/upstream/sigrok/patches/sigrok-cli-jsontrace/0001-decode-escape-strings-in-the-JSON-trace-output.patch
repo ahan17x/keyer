@@ -1,0 +1,108 @@
+From ebe6505ea40425d3f47c84f1fbb6b0d345822a71 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:21:55 -0500
+Subject: [PATCH] decode: escape strings in the JSON trace output
+
+jsontrace_annotation() printed the annotation text and the row
+description with printf("\"%s\"") as they are. A double quote, a
+backslash or a control character (e.g. a newline) in a decoder's text
+made the --protocol-decoder-jsontrace output invalid JSON. For example
+the uart decoder with format=ascii shows the byte 0x22 as '"', which
+was written as "name": """.
+
+Add jsontrace_print_string(), which escapes '"' and '\' and writes
+control characters as \b, \f, \n, \r, \t or \u00XX, and use it for the
+"pid", "tid" and "name" values.
+---
+ decode.c | 58 ++++++++++++++++++++++++++++++++++++++++++++++++++------
+ 1 file changed, 52 insertions(+), 6 deletions(-)
+
+diff --git a/decode.c b/decode.c
+index 12083a1..9ad8b1d 100644
+--- a/decode.c
++++ b/decode.c
+@@ -648,6 +648,46 @@ static void jsontrace_open_close(gboolean is_close_req,
+ 		fflush(stdout);
+ }
+ 
++/* Print a text as a JSON string, escaping where JSON requires it. */
++static void jsontrace_print_string(const char *text)
++{
++	const unsigned char *p;
++
++	putchar('"');
++	for (p = (const unsigned char *)text; *p; p++) {
++		switch (*p) {
++		case '"':
++			printf("\\\"");
++			break;
++		case '\\':
++			printf("\\\\");
++			break;
++		case '\b':
++			printf("\\b");
++			break;
++		case '\f':
++			printf("\\f");
++			break;
++		case '\n':
++			printf("\\n");
++			break;
++		case '\r':
++			printf("\\r");
++			break;
++		case '\t':
++			printf("\\t");
++			break;
++		default:
++			if (*p < 0x20)
++				printf("\\u%04x", *p);
++			else
++				putchar(*p);
++			break;
++		}
++	}
++	putchar('"');
++}
++
+ /* Convert uint64 sample number to double timestamp in microseconds. */
+ static double jsontrace_ts_usec(uint64_t snum)
+ {
+@@ -710,22 +750,28 @@ static void jsontrace_annotation(struct srd_decoder *dec,
+ 	jsontrace_open_close(FALSE, FALSE, FALSE);
+ 	printf("\"%s\": %lf", "ts", jsontrace_ts_usec(pdata->start_sample));
+ 	jsontrace_open_close(FALSE, FALSE, FALSE);
+-	printf("\"%s\": \"%s\"", "pid", pdata->pdo->proto_id);
++	printf("\"%s\": ", "pid");
++	jsontrace_print_string(pdata->pdo->proto_id);
+ 	jsontrace_open_close(FALSE, FALSE, FALSE);
+-	printf("\"%s\": \"%s\"", "tid", row_text);
++	printf("\"%s\": ", "tid");
++	jsontrace_print_string(row_text);
+ 	jsontrace_open_close(FALSE, FALSE, FALSE);
+-	printf("\"%s\": \"%s\"", "name", pda->ann_text[0]);
++	printf("\"%s\": ", "name");
++	jsontrace_print_string(pda->ann_text[0]);
+ 
+ 	jsontrace_open_close(FALSE, TRUE, FALSE);
+ 	printf("\"%s\": \"%s\"", "ph", "E");
+ 	jsontrace_open_close(FALSE, FALSE, FALSE);
+ 	printf("\"%s\": %lf", "ts", jsontrace_ts_usec(pdata->end_sample));
+ 	jsontrace_open_close(FALSE, FALSE, FALSE);
+-	printf("\"%s\": \"%s\"", "pid", pdata->pdo->proto_id);
++	printf("\"%s\": ", "pid");
++	jsontrace_print_string(pdata->pdo->proto_id);
+ 	jsontrace_open_close(FALSE, FALSE, FALSE);
+-	printf("\"%s\": \"%s\"", "tid", row_text);
++	printf("\"%s\": ", "tid");
++	jsontrace_print_string(row_text);
+ 	jsontrace_open_close(FALSE, FALSE, FALSE);
+-	printf("\"%s\": \"%s\"", "name", pda->ann_text[0]);
++	printf("\"%s\": ", "name");
++	jsontrace_print_string(pda->ann_text[0]);
+ 
+ 	jsontrace_open_close(FALSE, FALSE, TRUE);
+ }
+-- 
+2.50.1 (Apple Git-155)
+

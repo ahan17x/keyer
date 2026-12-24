@@ -1,0 +1,47 @@
+From 703dd6b78b63fa74976820ac281047663fdce147 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:12:01 -0500
+Subject: [PATCH 1/2] edid: Fix the low bits of the green and white
+ chromaticity coordinates
+
+Each 10-bit chromaticity coordinate is made of a high byte and two low
+bits packed into byte 0x19 (red x/y in bits 7:4, green x/y in bits 3:0)
+or byte 0x1a (blue, white). Red and blue shifted their masks correctly,
+but green and white shifted the 0x0c mask right by 6 and the 0x03 mask
+right by 4, so their two low bits were always zero (sRGB green was
+shown as X 0.297, Y 0.598 instead of X 0.300, Y 0.600).
+
+Shift the 0x0c masks right by 2, and do not shift the 0x03 masks.
+---
+ decoders/edid/pd.py | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/decoders/edid/pd.py b/decoders/edid/pd.py
+index 7340535..657f0db 100644
+--- a/decoders/edid/pd.py
++++ b/decoders/edid/pd.py
+@@ -399,8 +399,8 @@ def decode_chromaticity(self, offset):
+         self.ann_field(offset, offset+9, 'Chromacity red: X %1.3f, Y %1.3f' % (
+                        self.convert_color(redx), self.convert_color(redy)))
+ 
+-        greenx = (self.cache[offset+4] << 2) + ((self.cache[offset] & 0x0c) >> 6)
+-        greeny = (self.cache[offset+5] << 2) + ((self.cache[offset] & 0x03) >> 4)
++        greenx = (self.cache[offset+4] << 2) + ((self.cache[offset] & 0x0c) >> 2)
++        greeny = (self.cache[offset+5] << 2) + (self.cache[offset] & 0x03)
+         self.ann_field(offset, offset+9, 'Chromacity green: X %1.3f, Y %1.3f' % (
+                        self.convert_color(greenx), self.convert_color(greeny)))
+ 
+@@ -409,8 +409,8 @@ def decode_chromaticity(self, offset):
+         self.ann_field(offset, offset+9, 'Chromacity blue: X %1.3f, Y %1.3f' % (
+                        self.convert_color(bluex), self.convert_color(bluey)))
+ 
+-        whitex = (self.cache[offset+8] << 2) + ((self.cache[offset+1] & 0x0c) >> 6)
+-        whitey = (self.cache[offset+9] << 2) + ((self.cache[offset+1] & 0x03) >> 4)
++        whitex = (self.cache[offset+8] << 2) + ((self.cache[offset+1] & 0x0c) >> 2)
++        whitey = (self.cache[offset+9] << 2) + (self.cache[offset+1] & 0x03)
+         self.ann_field(offset, offset+9, 'Chromacity white: X %1.3f, Y %1.3f' % (
+                        self.convert_color(whitex), self.convert_color(whitey)))
+ 
+-- 
+2.50.1 (Apple Git-155)
+
