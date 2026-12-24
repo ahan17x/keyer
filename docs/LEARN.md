@@ -12,7 +12,7 @@ Branch `learn`, cut from master e1bffc6 on 2026-12-24. Nothing under
 | 2. The draw (section 10) | **done**: round 35095612 fetched 05:30:25 UTC, the 20 are in section 10 |
 | 3. Rig: speaker on tile 1, tile 0's capture engine as listener, the check on tile 2 (`tools/learn_rig.py`) | **done** on the golden model (`python3 -m pytest tools/test_learn_rig.py`, 11 passed); the RTL replay is step 8 |
 | 4. Case files for the drawn and the development protocols (`tools/learn_cases/`) | **done**: all 58 protocols of the pool have an accepted case file (on this Mac). The 20 drawn ones, 12 held-out and 11 kept-back development ones are on branch `learn-cases` until the learner is frozen; they are accepted again on GitHub before the run (`[learn-accept]`) |
-| 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | two designs were written blind to each other and scored on 12 held-out development protocols: 5 of 12 and 3 of 12, the second's three among the first's five; the first is carried forward (log, 07:15). Now: six subagents extend it in parallel, one per family of wire format and one on program size (default 22), on 27 development protocols; then merge, a last check on the 11 kept-back protocols, a development run on GitHub, freeze. The file on this branch is a development state, not the frozen learner |
+| 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | two designs were written blind to each other and scored on 12 held-out development protocols: 5 of 12 and 3 of 12, the second's three among the first's five; the first is carried forward (log, 07:20). Now: six subagents extend it in parallel, one per family of wire format and one on program size (default 22), on 27 development protocols; then merge, a last check on the 11 kept-back protocols, a development run on GitHub, freeze. The file on this branch is a development state, not the frozen learner |
 | 6. The 20, run once; results in section 11 | not started |
 | 7. Controls: shuffled labels, wrong program | not started |
 | 8. The same runs replayed into the RTL on GitHub | harness **done** and run once on GitHub on seven development protocols (record, learn with no checkout, check, RTL replay); an independent review of the harness found 17 points, fixed in 84f40c1 (section 10a); a second development run is checking the fixes |
@@ -500,7 +500,7 @@ Log:
 - 06:45 to 07:10 UTC: both designs handed in. Their writers' own
   tables on the 15 open development protocols: 13 of 15 (first design,
   3,214 lines) and 11 of 15 (second, 2,660 lines, on branch `learn-b`).
-- 07:15 UTC: both scored by this session on the 12 held-out
+- 07:20 UTC: both scored by this session on the 12 held-out
   development protocols, three-tile model, three trials each: first
   design 5 of 12 (adns5020, arm_tpiu, sae_j1850_vpw, sda2506, st7735),
   second 3 of 12 (adns5020, arm_tpiu, sda2506). The first is carried
@@ -510,13 +510,13 @@ Log:
   programs whose pins match the speaker's exactly: the judge also
   wants a status byte that the firmware reports to the host, and a
   listener cannot hear that.
-- 07:20 UTC: the first development run on GitHub (51521890752)
+- 07:10 UTC: the first development run on GitHub (51521890752)
   finished: 6 of 7, and the RTL replay equal on every pad for all
   seven (rgb_led_spi: 67 of 99 runs in the time given, the three
   trials among them). The other workflows that push started: test,
   docs, sigrok, protocols, latency, timing_proof, rx_tolerance
   success; gl_catalogue skipped.
-- 07:40 UTC: baseline of the chosen design on all development
+- 07:34 UTC: baseline of the chosen design on all development
   material with the fast check (`tools/learn_regress.py`): 18 of the
   27 development protocols, 14 of 16 made-up speakers and uart. Six
   family subagents started (default 22).
