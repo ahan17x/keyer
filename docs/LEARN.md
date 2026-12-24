@@ -457,6 +457,17 @@ is listed here.
     no means of sending a table code, so that knowledge has nothing to
     act on; if `morse` passes, this note is the first thing to read.
     The family agents are told not to list other processes.
+24. A hypothesis that a drawn name suggested. The check-field
+    subagent added a last-resort reading (a field of up to 16 bits
+    that is an XOR of masked, shifted message bytes, tried only when
+    no structured field fits) and showed it on a made-up speaker it
+    named `gray`. `graycode` is one of the 20, and section 10 is open
+    to every writer, so the name very likely suggested the reading.
+    The agent saw no recording, source or judge of that protocol, and
+    the reading is general (any such XOR, not one code); it stays in
+    the learner. If `graycode` passes, this note is to be read beside
+    the result: the result then shows that the learner can find such a
+    field in recordings, not that nobody thought of it beforehand.
 
 Log:
 
@@ -548,3 +559,10 @@ Log:
   checkout, no network, empty environment) and of the changed-message
   control. (The three entries above were first written with times a
   few minutes ahead of the clock; corrected here.)
+- 11:10 and 11:15 UTC: two family subagents handed in: start and stop
+  bits with the bench input (branch `learn-f1`) and check fields
+  (`learn-f5`). Merged in a separate worktree (branch `learn-int`):
+  the learner's 104 tests pass, and the regression table on all
+  development material gives 59 of 68 with nothing worse than the
+  baseline; of the 27 development protocols 20 pass now (new: flexray
+  with its 24-bit CRC, em4100).
