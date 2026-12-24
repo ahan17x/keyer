@@ -1,0 +1,240 @@
+# The judge of eth_10bt_arp_ping.s, an ARP and ping responder on 10BASE-T.
+# This is a simulation, not a real cable: frames cross a simulated wire
+# (tools/peers_eth.py's encoder and decoder) between the chip's model or RTL
+# and the outside stacks. Our own workflow, not one of the template's
+# (CLAUDE.md).
+#
+# Jobs:
+#   judge  tools/judges/test_judge_eth_10bt_arp_ping.py on the golden model:
+#          scapy judges every reply; +-100 ppm with 4 ns jitter, a clean run
+#          with 60 ms of idle line, the planted faults; no skips allowed.
+#   rtl    test/test_peers_net.py's cases on the RTL (NCORES=3 MEM512=1,
+#          16.667 ns), the golden model in lockstep at the pads.
+#   tap    the Linux kernel through a TAP device (tap0, 10.42.0.1/24, IPv6
+#          off): iputils arping and ping against the simulated chip, a
+#          tcpdump pcap of tap0; `fault` flips one bit of every reply on its
+#          way to the TAP and expects no replies.
+#   count  fails unless every expected job and test passed.
+# Sizing: the RTL runs about 2,000 cycles a second (a Mac ran test_net_ppm_plus,
+# 136,500 cycles, in 63 s); the largest case is about 300,000 cycles. The TAP
+# run's commands wait up to 400 s each (a request and its reply take several
+# seconds of real time).
+#
+# The TAP setup's sysctls, ip tuntap and tcpdump behaviour are from memory,
+# not fetched (the judge's facts.md PR.T1 to PR.T6): the first run checks them.
+# The judge lives at tools/judges/test_judge_eth_10bt_arp_ping.py and the
+# firmware at fw/eth_10bt_arp_ping.s; both are copied there before this runs.
+# Started by hand, or by a push whose head commit message holds [peers].
+name: peers_net
+
+on:
+  push:
+  workflow_dispatch:
+
+env:
+  RTL_TESTS: test_net_answered test_net_ignored test_net_limits test_net_ppm_plus test_net_ppm_minus
+
+jobs:
+  judge:
+    if: github.event_name == 'workflow_dispatch' || (contains(github.event.head_commit.message, '[peers]') || contains(github.event.head_commit.message, '[peers-net]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt scapy==2.8.0
+      - name: Install tshark
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          echo "wireshark-common wireshark-common/install-setuid boolean false" | sudo debconf-set-selections
+          sudo apt-get update -y
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y tshark
+      - name: The golden-model judge (no skips allowed)
+        env:
+          KEYER_NET_JUDGE_OUT: ${{ github.workspace }}/out/judge
+        run: |
+          mkdir -p out
+          python -m pytest tools/judges/test_judge_eth_10bt_arp_ping.py -q -rs -s --durations=0 \
+            --junitxml=out/results_judge.xml | tee out/judge.txt
+          status=${PIPESTATUS[0]}
+          if grep -q -i "skipped" out/judge.txt; then echo "a test skipped"; exit 1; fi
+          for p in out/judge/*_tx.pcap; do tshark -n -r "$p" -o eth.check_fcs:TRUE -V > "${p%.pcap}.tshark.txt" 2>&1 || true; done
+          exit $status
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: peers_net_judge
+          path: out
+
+  rtl:
+    if: github.event_name == 'workflow_dispatch' || (contains(github.event.head_commit.message, '[peers]') || contains(github.event.head_commit.message, '[peers-net]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [test_net_answered, test_net_ignored, test_net_limits, test_net_ppm_plus, test_net_ppm_minus]
+    name: rtl ${{ matrix.test }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt scapy==2.8.0
+      - name: Install iverilog and tshark
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          echo "wireshark-common wireshark-common/install-setuid boolean false" | sudo debconf-set-selections
+          sudo apt-get update -y
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ./iverilog_13.0-1_amd64.deb tshark
+      - name: ${{ matrix.test }} on the RTL
+        env:
+          T: ${{ matrix.test }}
+        run: |
+          cd test
+          B=sim_build/peers_net
+          mkdir -p $B $GITHUB_WORKSPACE/out
+          status=0
+          start=$(date +%s)
+          make NCORES=3 MEM512=1 KEYER_CLK_PS=16667 SIM_BUILD=$B COCOTB_RESULTS_FILE=$GITHUB_WORKSPACE/out/results_rtl_$T.xml \
+            COCOTB_TEST_MODULES=test_peers_net COCOTB_TEST_FILTER="$T\$" KEYER_PEERS_PCAP_DIR=$GITHUB_WORKSPACE/out/rtl \
+            > $GITHUB_WORKSPACE/out/rtl_$T.log 2>&1 || status=1
+          grep -E "cocotb.tb|FAIL|PASS|Error|problems" $GITHUB_WORKSPACE/out/rtl_$T.log | tail -n 80
+          echo "$T: $(( $(date +%s) - start )) s"
+          python -m cocotb_tools.check_results $GITHUB_WORKSPACE/out/results_rtl_$T.xml || status=1
+          exit $status
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: peers_net_rtl_${{ matrix.test }}
+          path: out
+
+  tap:
+    if: github.event_name == 'workflow_dispatch' || (contains(github.event.head_commit.message, '[peers]') || contains(github.event.head_commit.message, '[peers-net]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [normal, fault]
+    name: tap ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt scapy==2.8.0
+      - name: Install iverilog, tshark, tcpdump, iputils-ping and iputils-arping
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          echo "wireshark-common wireshark-common/install-setuid boolean false" | sudo debconf-set-selections
+          sudo apt-get update -y
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ./iverilog_13.0-1_amd64.deb tshark tcpdump \
+            iputils-ping iputils-arping
+          mkdir -p out
+          { uname -a; ping -V; arping -V 2>&1 || true; tshark -v | head -n 1; } | tee out/versions.txt
+      - name: Create tap0 (10.42.0.1/24, IPv6 off, a slow ARP for a slow wire)
+        run: |
+          sudo ip tuntap add dev tap0 mode tap user $USER
+          sudo sysctl -w net.ipv6.conf.tap0.disable_ipv6=1
+          sudo sysctl -w net.ipv4.neigh.tap0.retrans_time_ms=30000
+          sudo sysctl -w net.ipv4.neigh.tap0.base_reachable_time_ms=1800000
+          sudo sysctl -w net.ipv4.neigh.tap0.delay_first_probe_time=600
+          sudo ip addr add 10.42.0.1/24 dev tap0
+          sudo ip link set tap0 up
+          ip addr show tap0 | tee out/tap0_before.txt
+      - name: The kernel against the simulated chip (${{ matrix.mode }})
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          sudo tcpdump -i tap0 -n -U -w out/tap0_$MODE.pcap > out/tcpdump_$MODE.txt 2>&1 &
+          sleep 2
+          cd test
+          B=sim_build/peers_net
+          mkdir -p $B
+          fault=0; [ "$MODE" = fault ] && fault=1
+          status=0
+          start=$(date +%s)
+          make NCORES=3 MEM512=1 KEYER_CLK_PS=16667 SIM_BUILD=$B COCOTB_RESULTS_FILE=$GITHUB_WORKSPACE/out/results_tap_$MODE.xml \
+            COCOTB_TEST_MODULES=test_peers_net COCOTB_TEST_FILTER='test_net_tap$' KEYER_PEERS_TAP=tap0 \
+            KEYER_PEERS_TAP_FAULT=$fault KEYER_PEERS_PCAP_DIR=$GITHUB_WORKSPACE/out/tap \
+            > $GITHUB_WORKSPACE/out/tap_$MODE.log 2>&1 || status=1
+          echo "tap $MODE: $(( $(date +%s) - start )) s"
+          grep -E "cocotb.tb|TAP|FAIL|PASS|Error|problems" $GITHUB_WORKSPACE/out/tap_$MODE.log | tail -n 120
+          cd $GITHUB_WORKSPACE
+          sudo pkill -INT tcpdump || true
+          sleep 2
+          { ip -s link show tap0; ip neigh show dev tap0; } > out/tap0_after.txt 2>&1 || true
+          tshark -n -r out/tap0_$MODE.pcap > out/tap0_$MODE.tshark.txt 2>&1 || true
+          cat out/tap0_$MODE.tshark.txt | head -n 80
+          python -m cocotb_tools.check_results out/results_tap_$MODE.xml || status=1
+          exit $status
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: peers_net_tap_${{ matrix.mode }}
+          path: out
+
+  count:
+    needs: [judge, rtl, tap]
+    if: always() && needs.judge.result != 'skipped'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Download every job's results
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: peers_net_*
+          path: results
+          merge-multiple: true
+      - name: The count
+        run: |
+          python - << '__EOF'
+          import os, sys
+          import xml.etree.ElementTree as ET
+          bad = []
+          def verdict(path, name):
+              if not os.path.exists(path):
+                  return "no result"
+              cases = [c for c in ET.parse(path).iter("testcase") if c.get("name") == name]
+              if len(cases) != 1:
+                  return "no result"
+              c = cases[0]
+              return ("failed" if c.find("failure") is not None or c.find("error") is not None
+                      else "skipped" if c.find("skipped") is not None else "passed")
+          expected = [("results/results_rtl_%s.xml" % t, t) for t in os.environ["RTL_TESTS"].split()]
+          expected += [("results/results_tap_normal.xml", "test_net_tap"), ("results/results_tap_fault.xml", "test_net_tap")]
+          for path, name in expected:
+              v = verdict(path, name)
+              print("%-40s %-18s %s" % (path, name, v))
+              if v != "passed":
+                  bad.append("%s %s: %s" % (path, name, v))
+          j = "results/results_judge.xml"
+          if os.path.exists(j):
+              cases = list(ET.parse(j).iter("testcase"))
+              nbad = [c.get("name") for c in cases if c.find("failure") is not None or c.find("error") is not None
+                      or c.find("skipped") is not None]
+              print("judge: %d tests, not passed: %s" % (len(cases), nbad))
+              if not cases or nbad:
+                  bad.append("judge: %s" % (nbad or "no tests"))
+          else:
+              bad.append("judge: no result")
+          for job, res in (("judge", "${{ needs.judge.result }}"), ("rtl", "${{ needs.rtl.result }}"),
+                           ("tap", "${{ needs.tap.result }}")):
+              print("job %s: %s" % (job, res))
+              if res != "success":
+                  bad.append("job %s: %s" % (job, res))
+          if bad:
+              print("not passed:\n  " + "\n  ".join(bad))
+              sys.exit(1)
+          print("every expected result passed")
+          __EOF
+        env:
+          RTL_TESTS: ${{ env.RTL_TESTS }}

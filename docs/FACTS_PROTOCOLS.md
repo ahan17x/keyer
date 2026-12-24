@@ -5077,3 +5077,145 @@ Every row was written from a copy fetched on 2026-12-24 by plain curl (or
 
 The zip of SPU.5 also contains an adopters agreement PDF; it was not opened
 or accepted. Only usb_20.pdf was read.
+
+## Outside judges: the ARP and ping responder (F-021 item 3, `fw/eth_10bt_arp_ping.s`, `docs/PEERS.md`)
+
+
+Every source below was fetched with a plain curl on 2026-12-24 into `fetch/`
+(no header or user agent changed, no account, no terms). The hash is the
+sha256 of the file as saved. The 10BASE-T wire facts are not fetched here:
+they come from the parallel 10BASE-T judge's sources (its PE rows) and are
+listed as such.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SPR.1 | RFC 826, An Ethernet Address Resolution Protocol | https://www.rfc-editor.org/rfc/rfc826.txt | 01bc62fe6a37e90f | 2026-12-24 |
+| SPR.2 | RFC 791, Internet Protocol | https://www.rfc-editor.org/rfc/rfc791.txt | 6cfb387fcecfc1b7 | 2026-12-24 |
+| SPR.3 | RFC 792, Internet Control Message Protocol | https://www.rfc-editor.org/rfc/rfc792.txt | 58714393ded142ba | 2026-12-24 |
+| SPR.4 | RFC 1071, Computing the Internet Checksum | https://www.rfc-editor.org/rfc/rfc1071.txt | e10dfd6816447843 | 2026-12-24 |
+| SPR.5 | RFC 1624, Computation of the Internet Checksum via Incremental Update | https://www.rfc-editor.org/rfc/rfc1624.txt | 19a315a615937066 | 2026-12-24 |
+| SPR.6 | RFC 1918, Address Allocation for Private Internets | https://www.rfc-editor.org/rfc/rfc1918.txt | 56c43465298772bc | 2026-12-24 |
+| SPR.7 | RFC 894, IP Datagrams over Ethernet Networks | https://www.rfc-editor.org/rfc/rfc894.txt | be88b9301e53f986 | 2026-12-24 |
+| SPR.8 | RFC 5227, IPv4 Address Conflict Detection | https://www.rfc-editor.org/rfc/rfc5227.txt | bfe6de915c68fddf | 2026-12-24 |
+| SPR.9 | RFC 1122, Requirements for Internet Hosts: Communication Layers | https://www.rfc-editor.org/rfc/rfc1122.txt | 9f526e6bebc86832 | 2026-12-24 |
+| SPR.10 | IANA IEEE 802 Numbers (EtherTypes) | https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.txt | c6019ad481530e36 | 2026-12-24 |
+| SPR.11 | IANA ARP Parameters | https://www.iana.org/assignments/arp-parameters/arp-parameters.txt | a45934a454d1a40d | 2026-12-24 |
+| SPR.12 | IANA Protocol Numbers | https://www.iana.org/assignments/protocol-numbers/protocol-numbers.txt | 0ead2d95b73b81f5 | 2026-12-24 |
+| SPR.13 | iputils ping manual page source, tag 20250605 (latest release) | https://raw.githubusercontent.com/iputils/iputils/20250605/doc/ping.xml | aea641ae60e6eee4 | 2026-12-24 |
+| SPR.14 | iputils arping manual page source, tag 20250605 | https://raw.githubusercontent.com/iputils/iputils/20250605/doc/arping.xml | e239072667b8f5b2 | 2026-12-24 |
+| SPR.15 | iputils ping/ping.c, tag 20250605 | https://raw.githubusercontent.com/iputils/iputils/20250605/ping/ping.c | cbda22a3d1612ad1 | 2026-12-24 |
+| SPR.16 | iputils ping/ping_common.c, tag 20250605 | https://raw.githubusercontent.com/iputils/iputils/20250605/ping/ping_common.c | 6b20a7ca5a76c1b4 | 2026-12-24 |
+| SPR.17 | iputils arping.c, tag 20250605 | https://raw.githubusercontent.com/iputils/iputils/20250605/arping.c | 4d4013feb6bdfbf8 | 2026-12-24 |
+| SPR.18 | scapy doc/scapy/usage.rst, tag v2.8.0 | https://raw.githubusercontent.com/secdev/scapy/v2.8.0/doc/scapy/usage.rst | 99c35c17de86af18 | 2026-12-24 |
+| SPR.19 | scapy scapy/layers/l2.py, tag v2.8.0 (identical, line endings aside, to the installed 2.8.0) | https://raw.githubusercontent.com/secdev/scapy/v2.8.0/scapy/layers/l2.py | f8bc390e9cd3ee0d | 2026-12-24 |
+| SPR.20 | scapy scapy/layers/inet.py, tag v2.8.0 (same check) | https://raw.githubusercontent.com/secdev/scapy/v2.8.0/scapy/layers/inet.py | 41eb7b54d61f5e7a | 2026-12-24 |
+| SPR.21 | scapy scapy/packet.py, tag v2.8.0 (same check) | https://raw.githubusercontent.com/secdev/scapy/v2.8.0/scapy/packet.py | 1abcfcadb30c92ce | 2026-12-24 |
+| SPR.22 | Linux net/ipv4/ip_input.c, tag v6.12 | https://raw.githubusercontent.com/torvalds/linux/v6.12/net/ipv4/ip_input.c | 9edfc278895d99c3 | 2026-12-24 |
+| SPR.23 | Linux net/ipv4/icmp.c, tag v6.12 | https://raw.githubusercontent.com/torvalds/linux/v6.12/net/ipv4/icmp.c | 5ffc1e0623934dd4 | 2026-12-24 |
+| SPR.24 | Linux net/ipv4/arp.c, tag v6.12 (fetched; no row uses it yet) | https://raw.githubusercontent.com/torvalds/linux/v6.12/net/ipv4/arp.c | dcff0b410298b7fc | 2026-12-24 |
+
+The GitHub runner's kernel and iputils versions are not known yet; SPR.15
+to SPR.17 and SPR.22 to SPR.23 are the current upstream code, and phase 2
+must record the runner's versions (`uname -r`, `ping -V`).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| PR.1 | ARP packet: hrd (16 bits), pro (16), hln (8), pln (8), op (16), sha, spa, tha, tpa, no padding between addresses. | TASK ARP fields; judge ARP builder | SPR.1 | "There are no padding bytes between addresses." | verified |
+| PR.2 | hrd, pro and op are sent most significant byte first. | TASK byte order | SPR.1 | "only 3 byte pairs are defined to be words (ar$hrd, ar$pro and ar$op)" | verified |
+| PR.3 | op REQUEST = 1, REPLY = 2; hrd Ethernet = 1. | TASK ARP fields | SPR.1, SPR.11 | "ares_op$REQUEST (= 1, high byte transmitted first) and" | verified |
+| PR.4 | A request is answered when the receiver is the target protocol address, and discarded otherwise. | TASK what to answer | SPR.1 | "?Am I the target protocol address?" | verified |
+| PR.5 | The reply swaps the address fields, puts the local addresses in the sender fields, sets op to REPLY. | TASK ARP reply | SPR.1 | "putting the local hardware and protocol addresses in the sender fields." | verified |
+| PR.6 | The reply goes to the new target hardware address (the requester's sha). | TASK ARP reply, Ethernet destination | SPR.1 | "Send the packet to the (new) target hardware address on" | verified |
+| PR.7 | The Ethernet broadcast address is all ones. | TASK which frames are accepted | SPR.1 | "all ones in the case of the 10Mbit Ethernet" | verified |
+| PR.8 | EtherTypes: 0x0800 IPv4, 0x0806 ARP, 0x86DD IPv6. | TASK dispatch and ignore list | SPR.10 | "0806 - - Address Resolution Protocol (ARP)" | verified |
+| PR.9 | ARP hardware type 1 is Ethernet. | TASK ARP fields | SPR.11 | "1     Ethernet (10Mb)" | verified |
+| PR.10 | IP over Ethernet: type 0x0800; data field at least 46 octets. | TASK padding to 60 bytes before the FCS | SPR.7 | "data field of a packet sent over an Ethernet is 46 octets" | verified |
+| PR.11 | Padding is zero octets and is not counted in the IP total length. | TASK reply padding; ignoring request padding | SPR.7 | "(with octets of zero) to meet the Ethernet minimum frame size." | verified |
+| PR.12 | IP version 4; IHL counts 32-bit words, at least 5. | TASK request checks (IHL 5 required) | SPR.2 | "the minimum value for a correct header is 5." | verified |
+| PR.13 | Total Length is the datagram's length in octets, header and data. | TASK data length = total length - 28 | SPR.2 | "Total Length is the length of the datagram, measured in octets," | verified |
+| PR.14 | Flags: bit 0 reserved, DF, MF; then a 13-bit fragment offset. | TASK fragments ignored | SPR.2 | "Bit 2: (MF) 0 = Last Fragment, 1 = More Fragments." | verified |
+| PR.15 | A datagram with TTL 0 must be destroyed. | TASK reply TTL 1 to 255 | SPR.2 | "If this field contains the value zero, then the datagram must be destroyed." | verified |
+| PR.16 | Header checksum: ones' complement of the ones' complement sum of the header's 16-bit words, the field taken as zero. | TASK IP checksum | SPR.2 | "one's complement of the one's complement sum of all 16 bit words" | verified |
+| PR.17 | IP protocol 1 is ICMP. | TASK request checks | SPR.12 | "1    ICMP               Internet Control Message" | verified |
+| PR.18 | Echo message: type 8; echo reply: type 0; code 0; then checksum, identifier, sequence number, data. | TASK ICMP fields | SPR.3 | "0 for echo reply message." | verified |
+| PR.19 | A reply reverses the addresses, sets type 0 and recomputes the checksum. | TASK ping reply | SPR.3 | "the source and destination addresses are simply reversed," | verified |
+| PR.20 | ICMP checksum covers the ICMP message from the type; an odd length is padded with a zero octet. | TASK ICMP checksum | SPR.3 | "If the total length is odd, the received data is padded with one octet of zeros" | verified |
+| PR.21 | The data of the echo must be returned in the reply. | TASK echoed fields | SPR.3 | "The data received in the echo message must be returned in the echo reply message." | verified |
+| PR.22 | Every host MUST implement an Echo server; the reply MUST include all the request's data. | report (what this responder does not meet: pings over 8 data bytes are ignored) | SPR.9 3.2.2.6 | "Data received in an ICMP Echo Request MUST be entirely included" | verified |
+| PR.23 | An Echo Request to an IP broadcast or multicast address MAY be silently discarded. | TASK ignore list | SPR.9 3.2.2.6 | "destined to an IP broadcast or IP multicast address MAY be silently discarded." | verified |
+| PR.24 | The reply's source address is the request's specific destination. | TASK reply source 10.42.0.2 | SPR.9 3.2.2.6 | "The IP source address in an ICMP Echo Reply MUST be the same" | verified |
+| PR.25 | A host MUST verify the IP header checksum and silently discard a bad one; version not 4 is discarded. | TASK request checks | SPR.9 3.2.1.1, 3.2.1.2 | "A host MUST verify the IP header checksum on every received" | verified |
+| PR.26 | Ones' complement addition uses an end-around carry. | TASK checksum arithmetic | SPR.4 | "computed by means of an "end around carry"" | verified |
+| PR.27 | The sum may be taken in any order if byte parity is kept, so swapping the two 4-byte addresses leaves it unchanged. | report (checksum reasoning) | SPR.4 | "As long as the even/odd assignment of bytes is respected" | verified |
+| PR.28 | Incremental update: HC' = ~(~HC + ~m + m'). | report (type 8 to 0 needs the old checksum and no data) | SPR.5 Eqn. 3 | "= ~(~HC + ~m + m')" | verified |
+| PR.29 | 10.0.0.0/8 is private address space. | TASK addresses | SPR.6 | "10.0.0.0        -   10.255.255.255  (10/8 prefix)" | verified |
+| PR.30 | A first MAC octet with bit 1 set is a locally administered address and bit 0 set is a group (multicast) address, so 02:... is a local unicast MAC. | TASK addresses; multicast rule | IEEE 802 (not fetched) | - | unverified |
+| PR.31 | An ARP Probe has sender IP all zeroes. | report (probes not tested; answered like any request) | SPR.8 2.1.1 | "'sender IP address' field MUST be set to all zeroes" | verified |
+| PR.32 | ping exits with code 1 if it receives no reply at all. | TASK Linux check | SPR.13 | "does not receive any reply packets at all it will exit with code 1." | verified |
+| PR.33 | ping's default is 56 data bytes. | TASK and report (default ping is ignored) | SPR.13 | "default is 56, which translates into 64 ICMP data bytes" | verified |
+| PR.34 | ping takes a reply when it is of type ECHOREPLY with its own identifier (raw socket; the kernel matches for a datagram socket). | TASK identifier echoed | SPR.15, SPR.16 | "if (!is_ours(rts, sock, icp->un.echo.id))" | verified |
+| PR.35 | ping does not count a reply whose ICMP checksum fails, and counts a repeated sequence as a duplicate. | TASK checksum, one reply per request | SPR.16 gather_statistics | "++rts->nrepeats;" | verified |
+| PR.36 | ping compares data from byte 16 on (after its timestamp) and times replies when it sends at least 16 data bytes. | report and judge (for 0 to 8 bytes ping checks no data: scapy must) | SPR.15, SPR.16 | "if (rts->datalen >= (int)sizeof(struct timeval))	/* can we time transfer */" | verified |
+| PR.37 | arping broadcasts first and sends unicast after a reply. | TASK unicast ARP requests answered | SPR.14 | "Normally arping starts from sending broadcast, and switch to unicast after reply received." | verified |
+| PR.38 | arping -w with -c exits 0 if count replies arrive before the deadline. | TASK Linux check | SPR.14 | "exit with status 0 if count replies are received before the deadline expiration" | verified |
+| PR.39 | arping accepts a reply when spa is the address asked, tpa its own address, tha its own MAC, pln 4. | TASK ARP reply fields | SPR.17 recv_pack | "if (src_ip.s_addr != ctl->gdst.s_addr)" | verified |
+| PR.40 | scapy Ether.answers: same type, then the payloads answer. | judge | SPR.19 | "if self.type == other.type:" | verified |
+| PR.41 | scapy ARP.answers: op is the request's op + 1 and psrc matches the request's pdst. | judge | SPR.19 | "if self.op != other.op + 1:" | verified |
+| PR.42 | scapy IP.answers (checkIPaddr): reply dst = request src, reply src = request dst, same proto. | judge | SPR.20 | "elif (self.dst != other.src):" | verified |
+| PR.43 | scapy ICMP.answers: type pair (8, 0) and equal id and seq; no checksum or data check. | judge (checksums and data checked separately) | SPR.20 | "self.id == other.id and" | verified |
+| PR.44 | srp() sends and receives at layer 2. | judge (the local judge uses scapy's matching, not its sockets) | SPR.18 | "The function srp() do the same for layer 2 packets" | verified |
+| PR.45 | Linux drops IPv4 with IHL < 5 or version not 4, checks the header checksum, and trims to Total Length. | TASK padding; reply header | SPR.22 ip_rcv_core | "Our transport medium may have padded the buffer out." | verified |
+| PR.46 | Linux drops frames addressed to another host's MAC. | TASK reply destination MAC | SPR.22 | "if (skb->pkt_type == PACKET_OTHERHOST) {" | verified |
+| PR.47 | Linux validates the ICMP checksum on receive. | TASK ICMP checksum | SPR.23 icmp_rcv | "if (skb_checksum_simple_validate(skb))" | verified |
+
+### Wire facts: from the 10BASE-T judge (PE rows)
+
+Not fetched here; the 10BASE-T judge owns their sources
+(/Users/ahanshah/keyer-factory/peers/eth/facts.md). Phase 2 cites the PE id
+each row rests on; the status is that PE row's status. The wire code itself
+(tools/peers_eth.py) is that judge's, used unchanged.
+
+| id | fact | used at | PE rows |
+|---|---|---|---|
+| PR.W1 | 10 Mbit/s Manchester, IEEE 802.3 convention (the serializer's "a 1 is low then high"), least significant bit of each byte first. | TASK pins | PE.1, PE.2, PE.3, PE.6 |
+| PR.W2 | Preamble 7 octets 0x55, then the SFD 0xD5. | TASK reply framing | PE.5 |
+| PR.W3 | FCS: CRC-32 (reflected, init all ones, complemented), over destination MAC to the end of the padding, sent least significant bit first. | TASK FCS | PE.7, PE.8 |
+| PR.W4 | Frame 64 to 1518 octets from destination MAC to FCS (60 to 1514 before the FCS). | TASK padding; judge frames | PE.13 |
+| PR.W5 | Inter-frame gap 96 bit times (9.6 us). | TASK timing | PE.11 |
+| PR.W6 | Link test pulses every 16 ms +- 8 ms while idle, and 16 +- 8 ms from the start of TP_IDL to the first; pulse about 100 ns. | TASK link pulses | PE.19 (pulse width: no PE row; 6 cycles, 4 to 9 accepted, is this judge's choice) |
+| PR.W7 | A frame ends with TP_IDL (positive for about 2 to 3 bit times, then idle). | TASK frame end; the serializer's tail | PE.12 |
+| PR.W8 | Receive jitter: zero crossings up to +-13.5 ns off; the judge drives 4 ns (the frozen receiver's measured tolerance is lower, FB-039), 8 ns reported. | judge `JITTER_NS`, `test_report_jitter_8ns` | PE.9 |
+| PR.W9 | Clock tolerance +-100 ppm; the judge drives +100 and -100 ppm, and checks Keyer's replies within it. | judge `PPM`, `check_reply` | PE.10 |
+| PR.W10 | Transmit timing: crossings within 20 ns of the grid. | `check_reply` (`pe.timing`) | PE.14 |
+| PR.W11 | pcap files with the FCS; TShark checks the FCS. | judge `save()`, the workflow | PE.15 to PE.18 |
+| PR.W12 | scapy adds no FCS: the judge appends it (`pe.with_fcs`). | `wire_bytes()` | PE.21 |
+
+### Facts the TAP mode uses (phase 2): unverified, from memory
+
+None of these was fetched in this session; test/test_peers_net.py and
+.github/workflows/peers_net.yaml say so at the point of use. The first
+GitHub run is the check: a wrong value fails loudly (attach error, sysctl
+error, no pcap).
+
+| id | fact | used at | status |
+|---|---|---|---|
+| PR.T1 | TUNSETIFF is 0x400454CA; IFF_TAP 0x0002; IFF_NO_PI 0x1000 (linux/if_tun.h). | `TapDevice` | unverified |
+| PR.T2 | `ip tuntap add dev tap0 mode tap user U` makes a persistent TAP device that user U can attach to without privileges. | workflow `tap` | unverified |
+| PR.T3 | `net.ipv4.neigh.<dev>.retrans_time_ms`, `base_reachable_time_ms`, `delay_first_probe_time` exist and widen the ARP retransmit and probe times; `net.ipv6.conf.<dev>.disable_ipv6=1` stops IPv6 on the device. | workflow `tap` | unverified |
+| PR.T4 | Ubuntu's tcpdump opens its -w file before dropping privileges, and its AppArmor profile allows writing files named *.pcap. | workflow `tap` | unverified |
+| PR.T5 | A GitHub Actions `run` step with no `shell` runs `bash -e {0}` (no pipefail). | workflow steps that pipe | unverified |
+| PR.T6 | The runner's user has passwordless sudo (`sudo -n` works). | `KEYER_PEERS_TAP_SUDO` default | unverified |
+
+### Repository facts (not external; for the record)
+
+| id | fact | source |
+|---|---|---|
+| HW.1 | Manchester mode receives on pin 11 + k (ui3 for k = 0), with its own previous-level flop; SERIALIZER.md still says the pair. | tools/keyersim.py `_ser_rx` (SEMANTICS 0.12 15.9 (a)); DECISIONS D-092 |
+| HW.2 | Capture group 7 stores each received byte as `{8'h00, byte}` instead of handing it to SERRX; replay group 7 loads `{7'b0, mark, byte}` into the holding register, mark = in the CRC. So captured bytes replay outside the CRC. | keyersim `_cap7_byte`, `_cr_cycle`; D-092 (c) |
+| HW.3 | The transmitter appends the CRC if any byte of the frame was marked, computed over the marked bytes and no others. | keyersim `_ser_tx` (tx_app, tx_c) |
+| HW.4 | Capture and replay use the memory port in slots of a stopped thread, never a running one. | CAPTURE.md 1 |
+| HW.5 | No instruction reads or writes program memory; eight registers per thread. | isa.md 1, 4 |
