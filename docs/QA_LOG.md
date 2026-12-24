@@ -155,6 +155,70 @@ of another branch is queued, and the chain waits for the queue to clear
 before it dispatches the next run (`qa_fuzz.yaml`). For 9, one script
 (`test/qa/run_all.sh`) runs the whole QA suite.
 
+### Q-009 (2026-12-23) Ahan's decisions of 2026-12-23, and what QA does with them
+
+Ahan, 2026-12-23, recorded here as given (run hands-off; everything on the
+frozen tree, keyer-s5 = rtl-freeze):
+
+1. Check the sigrok bug drafts independently (`docs/upstream/sigrok/`, 28
+   drafts, six ranked first). For each, starting with the six: reproduce it
+   from scratch against the current upstream sigrok source with the
+   smallest input that shows it, without the firmware session's test
+   harness. Mark each confirmed, not reproduced, or already fixed upstream.
+   For each confirmed one, write a patch for the decoder with a test input
+   and its expected output, in upstream's contribution format. Nothing is
+   posted: Ahan decides what goes upstream. Results in
+   `docs/upstream/sigrok/VERIFIED.md`, one table: draft, status, the
+   command that shows it, patch file.
+2. The same for the outside-core bug: `docs/outside_cores.md` says the one
+   failing core's miss traces to a mode-0 bug in nandland's `SPI_Slave`.
+   Reproduce it independently with the smallest test, against that
+   project's current source, and say whether the claim holds exactly as
+   written. Nothing is posted.
+3. Clean-machine test: a CI job on a fresh Linux image clones the repo
+   and runs every command the README and the quickstart tell a reader to
+   run, in order, with only the stated prerequisites. Every failure or
+   unclear step is a finding for the session that owns the file. Then
+   three fresh subagents, each given only the README and the docs it
+   links, write five sentences on what the chip does and try the "how to
+   try it" steps; record where each got stuck.
+4. Red team what is new, one fresh subagent at a time, a finding counting
+   only with a test that fails on the current tree: the timing proofs in
+   `formal/timing` (plant bugs the proof's authors did not); the netlist
+   equivalence check; the gate-level and SDF runs' controls; each number
+   in `docs/LATENCY.md` reproduced on the RTL; the playground (does the
+   page's output ever differ from the command line's).
+5. NUMBERS.md kept current for anything the above changes.
+
+Heavy runs on GitHub, not the shared Mac; `[skip ci]` on intermediate
+pushes; small pushed steps; status block current so "continue" resumes.
+Nothing published compares Keyer with other entries.
+
+How QA applies them (defaults taken, no questions):
+- "Current upstream" is the master branch of libsigrokdecode and
+  sigrok-cli as fetched on the day (commit recorded), run with the
+  installed sigrok-cli 0.7.2 and libsigrokdecode via `SIGROKDECODE_DIR`;
+  where a draft is about sigrok-cli itself, its current source is read and,
+  if needed, built in CI. Each reproduction uses a capture QA writes itself
+  (not the drafts' `.vcd` files) and its own command line. Upstream's
+  format is a `git format-patch` patch against libsigrokdecode (HACKING),
+  and a test case in sigrok-test's layout (`decoder/test/<pd>/test.conf`
+  plus an expected `.output`), with the capture as for sigrok-dumps.
+  Patches go in `docs/upstream/sigrok/patches/`.
+- `docs/upstream/` and `docs/outside_cores.md` are the firmware session's;
+  QA adds only `docs/upstream/sigrok/VERIFIED.md` and `patches/` (named by
+  Ahan) and puts the nandland result in `docs/QA.md`, as a finding for the
+  firmware session if the claim does not hold as written.
+- The clean-machine job is `.github/workflows/qa_clean.yaml` (QA's file):
+  `ubuntu-24.04`, a `git clone` of the repo at a given ref, and the
+  README's commands verbatim, each step's exit code and output kept. The
+  three readers are fresh subagents with a clean clone of master in the
+  scratchpad, the README and what it links, and no other context; long
+  steps (full pytest, cocotb) are left to the CI job, and the readers say
+  so where they stop.
+- Subagents: two at a time at most; red team rounds one at a time, in
+  the order above.
+
 ## Worklog
 
 ### 2026-12-21
