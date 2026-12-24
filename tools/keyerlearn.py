@@ -3188,7 +3188,7 @@ def learn_continuous(case, model, singles, aff, log, P):
 
 PORT_SEEN = [False]     # linearise wrote pins together since attempts() was last called
 STREAM_IDLE = [False]   # linearise took a new register for a stream while that of a stream that had ended lay idle
-CONT_SEEN = [False]     # the attempts are for a device that never stops (cont_room was asked)
+CONT_SHORT = [False]    # a device that never stops: the work before a period did not fit behind the period before
 
 
 def cont_room(opts, frame_ev, idle_ev, t_next):
@@ -3196,7 +3196,6 @@ def cont_room(opts, frame_ev, idle_ev, t_next):
     a period (with or without a message) and the first of the next, which
     is all the room there is for the work before a frame; None (no limit,
     as it always was) unless the attempt asks for it."""
-    CONT_SEEN[0] = True
     if not opts.get("leadcap"):
         return None
     return t_next - max([e["t"] for e in frame_ev[-1:]] + [e["t"] for e in idle_ev[-1:]])
@@ -3270,7 +3269,7 @@ def attempts(snaps=(0, 2)):       # noqa: F811
     cycles a pin off, a start that is 2 cycles late is tried."""
     PORT_SEEN[0] = False
     STREAM_IDLE[0] = False
-    CONT_SEEN[0] = False
+    CONT_SHORT[0] = False
     base = _attempts_one_by_one(snaps)
     for o in base:
         PORT_ON_TIME[0] = 0
@@ -3289,7 +3288,7 @@ def attempts(snaps=(0, 2)):       # noqa: F811
         for o in base:
             PORT_ON_TIME[0] = 0
             yield dict(o, reuse=1, name=o["name"] + ", the register of a stream that has ended used for the next")
-    if CONT_SEEN[0]:
+    if CONT_SHORT[0]:
         # a device that never stops: only as much work before a period's first change as the period before leaves room for
         for o in base:
             PORT_ON_TIME[0] = 0
@@ -3311,7 +3310,12 @@ def emit_fixing(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes=No
     port = PORT_ON_TIME[0] is not None and (uses_port(init_nodes) or uses_port(frame_nodes))
     if port and shift > PORT_ON_TIME[0]:
         raise Late("no room to put the port's byte together before the first change")
-    text, notes = _emit_fixing_any(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes)
+    try:
+        text, notes = _emit_fixing_any(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes)
+    except Late as e:
+        if "the end of the idle period" in str(e) or "must take exactly" in str(e):
+            CONT_SHORT[0] = True
+        raise
     if port and notes.get("gap_late"):
         raise Late("no room to put the port's byte together between two messages")
     return text, notes
