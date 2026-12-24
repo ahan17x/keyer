@@ -52,10 +52,15 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - id: plan
+        # no pipe and no command substitution inside echo: under the default
+        # shell (bash -e, no pipefail) either would hide a failure (G1)
         run: |
-          python3 test/gl_shards.py --list | wc -l
-          echo "matrix=$(python3 test/gl_shards.py --shards ${{ github.event.inputs.shards }})" >> $GITHUB_OUTPUT
-          echo "timing=$(python3 test/gl_shards.py --timing)" >> $GITHUB_OUTPUT
+          python3 test/gl_shards.py --list > gl_tests.txt
+          echo "$(wc -l < gl_tests.txt) tests"
+          matrix=$(python3 test/gl_shards.py --shards ${{ github.event.inputs.shards }})
+          timing=$(python3 test/gl_shards.py --timing)
+          echo "matrix=$matrix" >> $GITHUB_OUTPUT
+          echo "timing=$timing" >> $GITHUB_OUTPUT
 
   delays:
     runs-on: ubuntu-24.04
@@ -103,13 +108,21 @@ jobs:
           cells="$PDK_ROOT/$PDK/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_stdcell.v"
           for m in macro/*/RM_IHPSG13_1P_*_c2_bm_bist.v; do cells="$cells $m"; done
           mkdir -p gl_timing
+          # sdf_delays.py exits 1 on an unmatched SDF entry or a path that
+          # does not fit the clock. Its output goes to a file, not through a
+          # pipe: the step's shell is bash -e without pipefail, so before
+          # red team 15 (G1) `... | tee` kept only tee's status and a FAIL
+          # left the step green. Every corner is written, then the step fails.
+          status=0
           for c in fast:nom_fast_1p32V_m40C:min:min typ:nom_typ_1p20V_25C:typ:max slow:nom_slow_1p08V_125C:max:max; do
             IFS=: read name corner pick merge <<< "$c"
-            echo "== $name ($corner, --pick $pick --merge $merge)" | tee -a gl_timing/paths.txt
+            echo "== $name ($corner, --pick $pick --merge $merge)" >> gl_timing/paths.txt
             python3 test/sdf_delays.py $nl $final/sdf/$corner/tt_um_ahan17x_keyer__$corner.sdf \
-              gl_timing/$name.v --pick $pick --merge $merge --cells $cells | tee -a gl_timing/paths.txt
+              gl_timing/$name.v --pick $pick --merge $merge --cells $cells >> gl_timing/paths.txt || status=1
           done
+          cat gl_timing/paths.txt
           cat gl_timing/paths.txt >> $GITHUB_STEP_SUMMARY
+          exit $status
 
       - uses: actions/upload-artifact@v7
         with:
@@ -287,7 +300,8 @@ jobs:
               echo '```'
             done
           } > summary.md
-          cat summary.md | tee -a $GITHUB_STEP_SUMMARY
+          cat summary.md
+          cat summary.md >> $GITHUB_STEP_SUMMARY
           [ ! -e failed ]
       - uses: actions/upload-artifact@v7
         with:
