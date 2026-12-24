@@ -3165,3 +3165,31 @@ unchanged.
 
 Ruled out by points 4 and 5: any claim about the catalogue beyond the
 three trial programs; a hardware change.
+
+## D-110 2026-12-24 Ahan: QA's red teams 13 to 15 (evidence, not the chip); the move on 12-28
+
+QA's red teams found holes in the evidence, not the chip (docs/QA.md on
+branch `qa`: P1, P2, P3, C1 to C4, red teams 13 to 15). Nothing under
+`src/` or `macro/` changes.
+
+1. P2, `formal/lec`: it must reject all seven of QA's planted wrong
+   designs; then it is rerun on the freeze's netlist.
+2. P1, `formal/timing`: the proofs are strengthened so that QA's 10 missed
+   bugs are caught, starting with the pin edge one cycle late. Where a part
+   cannot be closed, PROOFS.md's claim is narrowed.
+3. P3, gl_full and the SDF checks: a failure fails the step. The gaps red
+   team 15 lists are fixed, the runs repeated, and the report says whether
+   the earlier results still hold.
+4. QA's planted designs become permanent controls in the workflows.
+5. First, on 2026-12-24: until each is fixed, README, `docs/EVIDENCE.md`
+   and `docs/PROOFS.md` claim only what is shown. Then C1 to C4.
+6. QA is asked to re-check, through HANDOFF.
+
+Before the move, by 12-28: branch `fw` merged once its fixes for QA's F1
+to F11 are in; branch `learn` merged once its run of the 20 is finished
+and written up, whatever the result; the bench results of 12-25 or 12-26
+added. Then one more dry run on that tree with all four gates, and the
+exact GitHub steps to Ahan. The move is planned for 12-28, 12-29 at the
+latest, and does not start before Ahan says go.
+
+Supersedes: the "Not yet" of 2026-12-24 in HANDOFF (same day).

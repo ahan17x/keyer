@@ -35,8 +35,9 @@ one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 1. (done: every run of e1bffc6 green, `check` 51478750325 in 4 h 11 min.)
 2. **Repo move** (D-101 6, branch `repomove`, local, efa1e03): the third
    dry run passed on e1bffc6 (runbook "Dry run, 2026-12-24"; gates a, d
-   and b's history checks). The steps are with Ahan (asked 2026-12-24;
-   his answer: "Not yet", so wait for him to raise it); he does the GitHub
+   and b's history checks). D-110: planned for 12-28 (12-29 latest), after
+   QA's P1-P3 and C1-C4 are fixed, fw and learn merged and the bench
+   results added; not before Ahan says go. He does the GitHub
    parts (new repository, rename, visibility) on a day he is home. After
    his push: the runbook's "After the push" (seven mutation dispatches
    with the old runs' inputs, then the fill). Rerun tidy if master moves:
