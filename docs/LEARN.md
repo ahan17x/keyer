@@ -647,3 +647,23 @@ Log:
   first design). Every head carries `[skip ci]`; no workflow started.
 - 13:55 UTC: regression of the five-family merge with fresh
   recordings: 110 of 118, nothing worse than the four-family merge.
+- 14:10 UTC: the development run 51571695668 finished (the first
+  design as handed in, on the 27 development protocols, on GitHub):
+  18 of 27 pass, the same as on this Mac with Python 3.9 (GitHub runs
+  the learner on 3.12); shuffled labels declined on all 27; the
+  changed-message control rejected every program; the wrong-program
+  control was accepted on 10 of the 18 passes, each with the note that
+  the first inbox byte is one the format does not send. RTL: 80 of 81
+  replay jobs equal on every pad, the 81st the replay-test fault of
+  default 25 (fixed since). The workflow is marked failed for that job.
+- 14:05 UTC: the program-size merge completed by this session (the
+  subagent's resolution kept; one more conflict, with the two-level
+  family, resolved): branch `learn-m`, all six families. 221 learner
+  tests pass. Regression with fresh recordings: 120 of 126, nothing
+  worse than the five-family merge, enc28j60 and ook_oregon newly
+  passing; 25 of the 27 development protocols pass (the two that fail,
+  ltc26x7 and pjdl, send the wave exactly and fail on a status byte
+  the judge wants from the outbox). Programs that pass on both are
+  7,601 words in all against 10,200; two are larger (i2s 57 to 147
+  words, made now by the ordinary path instead of the second thread;
+  synth_irpw40 99 to 173). This merge is the candidate to freeze.
