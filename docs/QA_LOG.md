@@ -481,3 +481,13 @@ How QA applies them (defaults taken, no questions):
   sigrok-tests pass with them (the 4 are old avr_isp tests failing on master already). QA
   re-ran ds1307 and mcp230xx itself on a clean 71f4514: as reported. Scratch paths in nine
   traceback diffs replaced with <libsigrokdecode-71f4514>.
+- 2026-12-24: Q-009 item 4, red team 13 (timing proofs) done: finding P1 (evidence, medium).
+  18 planted bugs, 8 caught, 10 pass the suite; each of the 10 fails a check that passes on
+  the frozen RTL (test/qa/redteam_13/). QA re-ran t_pin_pipe: tile_F PASS on both tile kinds,
+  tile_G counterexample at frame 38, simulation 104 of 104 checks fail; and p_rep_drops_core:
+  pins_P PASS, pins_X counterexample at frame 3; frozen pins_X, s0pins_X, core_R PASS (PDR).
+  Scripts' scratch paths made relative before commit.
+- 2026-12-24: Q-009 item 3, reader 3 done (test/qa/clean/readers/reader3.md). All three readers
+  were stopped by the listing step (keyerasm writes no -l with --check-timing) and by plain
+  `pip` with no Python or venv advice; all three flagged the README placeholders, "tile" used
+  two ways, and the run-time and test-count disagreements.
