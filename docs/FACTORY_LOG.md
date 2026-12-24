@@ -1231,7 +1231,8 @@ tools/protomodels_usb_host.py), which is what this replaces.
   BUGS 110 raised this test's limit from 300 s to 900 s for the same reason.
 - **Found by:** reading every run of the push 6d7dedb.
 - **Cover:** `check` again on the next push, a docs-only commit on the same
-  code (its rerun on 6d7dedb was cancelled for it). If it runs past 900 s again,
+  code (its rerun on 6d7dedb was cancelled for it): `check` 51481666099 on
+  3b6c795 passed, every test inside its limit. If it runs past 900 s again,
   the limit is the hardware session's to change (BUGS 110); it is
   reported there, not changed here.
 
