@@ -97,5 +97,5 @@
 # unpatched runtc stderr (first 4 lines):
 # Error: srd: AttributeError: Calling sdcard_spi-1 decode() failed: 'Decoder' object has no attribute 'handle_acmd0'
 # Error: srd: Traceback (most recent call last):
-#   File "/private/tmp/claude-501/s/609764861418/scratchpad/sigrok/lsd-orig/decoders/sdcard_spi/pd.py", line 493, in decode
+#   File "<libsigrokdecode-71f4514>/decoders/sdcard_spi/pd.py", line 493, in decode
 #     handle_cmd = getattr(self, 'handle_%scmd%s' % (a, cmdstr))

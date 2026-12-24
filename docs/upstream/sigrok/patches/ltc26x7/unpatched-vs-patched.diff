@@ -1,0 +1,16 @@
+--- unpatched/ltc26x7_mix.output
++++ patched/ltc26x7_mix.output
+@@ -2,3 +2,11 @@
+ 46-62 ltc26x7: command: "Write and Power Up DAC" "Write & Power Up" "W&PU"
+ 62-78 ltc26x7: address: "DAC A" "A"
+ 82-150 ltc26x7: dac_a_voltage: "0.750011V" "0.75V"
++258-290 ltc26x7: slave_addr: "CA2=GND CA1=GND CA0=GND" "2=GND 1=GND 0=GND" "GND GND GND" "G G G"
++294-310 ltc26x7: command: "Reserved command 2" "Reserved cmd" "Res"
++310-326 ltc26x7: address: "DAC A" "A"
++330-398 ltc26x7: dac_a_voltage: "0.750011V" "0.75V"
++418-450 ltc26x7: slave_addr: "CA2=GND CA1=GND CA0=GND" "2=GND 1=GND 0=GND" "GND GND GND" "G G G"
++454-470 ltc26x7: command: "Write and Power Up DAC" "Write & Power Up" "W&PU"
++470-486 ltc26x7: address: "DAC B" "B"
++490-558 ltc26x7: dac_b_voltage: "0.375006V" "0.38V"
+# unpatched runtc exit status: 142 (killed by SIGALRM after 10 s: hung; unpatched output is whatever runtc wrote before it was killed)
+# unpatched runtc stderr (first 4 lines):

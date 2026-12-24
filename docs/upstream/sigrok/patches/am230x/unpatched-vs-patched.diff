@@ -1,0 +1,10 @@
+--- unpatched/am230x_good_bad_good.output
++++ patched/am230x_good_bad_good.output
+@@ -72,6 +72,7 @@
+ 15042-16434 am230x: humidity: "Humidity: 60.0 %" "RH = 60.0 %"
+ 16434-16510 am230x: bit: "Bit: 0" "0"
+ 16510-16586 am230x: bit: "Bit: 0" "0"
++16586-16686 am230x: warning: "Invalid bit high timing, frame dropped after 18 of 40 bits" "Frame dropped" "E"
+ 24728-25758 am230x: start: "Start" "S"
+ 25758-25918 am230x: response: "Response" "R"
+ 25918-25994 am230x: bit: "Bit: 0" "0"

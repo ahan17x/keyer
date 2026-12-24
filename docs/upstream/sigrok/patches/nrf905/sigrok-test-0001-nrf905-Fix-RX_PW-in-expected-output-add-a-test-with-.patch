@@ -1,0 +1,94 @@
+From 76c90f414f1bc17f0a125caf937a5a443f5a84e9 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:36:13 -0500
+Subject: [PATCH] nrf905: Fix RX_PW in expected output, add a test with short
+ frames
+
+The decoder showed configuration register byte 3 as RW_PW; the existing expected output had that name. The new capture (spi/nrf905/synthetic/nrf905_mix.sr) has W_TX_PAYLOAD and CHANNEL_CONFIG without data bytes, a CHANNEL_CONFIG with data, a W_CONFIG of registers 3 and 4 and a W_TX_PAYLOAD of four bytes.
+---
+ decoder/test/nrf905/nrf905_operation.output    |  8 ++++----
+ decoder/test/nrf905/nrf905_short_frames.output | 16 ++++++++++++++++
+ decoder/test/nrf905/test.conf                  |  7 +++++++
+ 3 files changed, 27 insertions(+), 4 deletions(-)
+ create mode 100644 decoder/test/nrf905/nrf905_short_frames.output
+
+diff --git a/decoder/test/nrf905/nrf905_operation.output b/decoder/test/nrf905/nrf905_operation.output
+index 9b51713..5253d64 100644
+--- a/decoder/test/nrf905/nrf905_operation.output
++++ b/decoder/test/nrf905/nrf905_operation.output
+@@ -3,7 +3,7 @@
+ 17768984-17769032 nrf905: reg-write: "CFG_REG[0x0] -> CH_NO = 118"
+ 17769033-17769081 nrf905: reg-write: "CFG_REG[0x1] -> AUTO_RETRAN = 1 (Retransmission of data packet) | RX_RED_PWR = 0 (Normal operation) | PA_PWR = 3 (+10 dBm) | HFREQ_PLL = 1 (868 / 915 MHz) | CH_NO_8 = 0"
+ 17769082-17769130 nrf905: reg-write: "CFG_REG[0x2] -> TX_AFW (TX addr width) = 4 | RX_AFW (RX addr width) = 4"
+-17769131-17769179 nrf905: reg-write: "CFG_REG[0x3] -> RW_PW (RX payload width) = 16"
++17769131-17769179 nrf905: reg-write: "CFG_REG[0x3] -> RX_PW (RX payload width) = 16"
+ 17769180-17769228 nrf905: reg-write: "CFG_REG[0x4] -> TX_PW (TX payload width) = 16"
+ 17769229-17769277 nrf905: reg-write: "CFG_REG[0x5] -> RX_ADDR_0 = 210"
+ 17769278-17769326 nrf905: reg-write: "CFG_REG[0x6] -> RX_ADDR_1 = 193"
+@@ -15,7 +15,7 @@
+ 17769549-17769597 nrf905: reg-read: "CFG_REG[0x0] -> CH_NO = 118"
+ 17769598-17769646 nrf905: reg-read: "CFG_REG[0x1] -> AUTO_RETRAN = 1 (Retransmission of data packet) | RX_RED_PWR = 0 (Normal operation) | PA_PWR = 3 (+10 dBm) | HFREQ_PLL = 1 (868 / 915 MHz) | CH_NO_8 = 0"
+ 17769647-17769695 nrf905: reg-read: "CFG_REG[0x2] -> TX_AFW (TX addr width) = 4 | RX_AFW (RX addr width) = 4"
+-17769696-17769744 nrf905: reg-read: "CFG_REG[0x3] -> RW_PW (RX payload width) = 16"
++17769696-17769744 nrf905: reg-read: "CFG_REG[0x3] -> RX_PW (RX payload width) = 16"
+ 17769745-17769793 nrf905: reg-read: "CFG_REG[0x4] -> TX_PW (TX payload width) = 16"
+ 17769794-17769842 nrf905: reg-read: "CFG_REG[0x5] -> RX_ADDR_0 = 210"
+ 17769843-17769891 nrf905: reg-read: "CFG_REG[0x6] -> RX_ADDR_1 = 193"
+@@ -36,7 +36,7 @@
+ 36351593-36351641 nrf905: reg-write: "CFG_REG[0x0] -> CH_NO = 118"
+ 36351642-36351690 nrf905: reg-write: "CFG_REG[0x1] -> AUTO_RETRAN = 1 (Retransmission of data packet) | RX_RED_PWR = 0 (Normal operation) | PA_PWR = 3 (+10 dBm) | HFREQ_PLL = 1 (868 / 915 MHz) | CH_NO_8 = 0"
+ 36351691-36351739 nrf905: reg-write: "CFG_REG[0x2] -> TX_AFW (TX addr width) = 4 | RX_AFW (RX addr width) = 4"
+-36351740-36351788 nrf905: reg-write: "CFG_REG[0x3] -> RW_PW (RX payload width) = 16"
++36351740-36351788 nrf905: reg-write: "CFG_REG[0x3] -> RX_PW (RX payload width) = 16"
+ 36351789-36351837 nrf905: reg-write: "CFG_REG[0x4] -> TX_PW (TX payload width) = 16"
+ 36351838-36351886 nrf905: reg-write: "CFG_REG[0x5] -> RX_ADDR_0 = 210"
+ 36351887-36351935 nrf905: reg-write: "CFG_REG[0x6] -> RX_ADDR_1 = 193"
+@@ -48,7 +48,7 @@
+ 36352228-36352276 nrf905: reg-read: "CFG_REG[0x0] -> CH_NO = 118"
+ 36352277-36352325 nrf905: reg-read: "CFG_REG[0x1] -> AUTO_RETRAN = 1 (Retransmission of data packet) | RX_RED_PWR = 0 (Normal operation) | PA_PWR = 3 (+10 dBm) | HFREQ_PLL = 1 (868 / 915 MHz) | CH_NO_8 = 0"
+ 36352326-36352374 nrf905: reg-read: "CFG_REG[0x2] -> TX_AFW (TX addr width) = 4 | RX_AFW (RX addr width) = 4"
+-36352375-36352423 nrf905: reg-read: "CFG_REG[0x3] -> RW_PW (RX payload width) = 16"
++36352375-36352423 nrf905: reg-read: "CFG_REG[0x3] -> RX_PW (RX payload width) = 16"
+ 36352424-36352472 nrf905: reg-read: "CFG_REG[0x4] -> TX_PW (TX payload width) = 16"
+ 36352473-36352521 nrf905: reg-read: "CFG_REG[0x5] -> RX_ADDR_0 = 210"
+ 36352522-36352570 nrf905: reg-read: "CFG_REG[0x6] -> RX_ADDR_1 = 193"
+diff --git a/decoder/test/nrf905/nrf905_short_frames.output b/decoder/test/nrf905/nrf905_short_frames.output
+new file mode 100644
+index 0000000..ce1ab12
+--- /dev/null
++++ b/decoder/test/nrf905/nrf905_short_frames.output
+@@ -0,0 +1,16 @@
++4-30 nrf905: cmd: "CMD: W_TX_PAYLOAD (WTP)"
++6-30 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
++6-30 nrf905: warning: "No data bytes"
++38-64 nrf905: cmd: "CMD: CHANNEL_CONFIG (CC)"
++40-64 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
++40-64 nrf905: warning: "No data bytes"
++72-122 nrf905: cmd: "CMD: CHANNEL_CONFIG (CC)"
++74-98 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
++74-122 nrf905: reg-write: "PA_PWR = 3 (+10 dBm) | HFREQ_PLL = 0 (433 MHz)| CHN = 108"
++130-204 nrf905: cmd: "CMD: W_CONFIG (WC)"
++132-156 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
++156-180 nrf905: reg-write: "CFG_REG[0x3] -> RX_PW (RX payload width) = 32"
++180-204 nrf905: reg-write: "CFG_REG[0x4] -> TX_PW (TX payload width) = 16"
++212-334 nrf905: cmd: "CMD: W_TX_PAYLOAD (WTP)"
++214-238 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
++238-334 nrf905: tx-data: "Write TX payload.: 01 02 03 04 "
+diff --git a/decoder/test/nrf905/test.conf b/decoder/test/nrf905/test.conf
+index 35cadb4..4978020 100644
+--- a/decoder/test/nrf905/test.conf
++++ b/decoder/test/nrf905/test.conf
+@@ -4,3 +4,10 @@ test nrf905_operation
+ 	stack spi nrf905
+ 	input spi/nrf905/nrf905operation.sr
+ 	output nrf905 annotation match nrf905_operation.output
++
++test nrf905_short_frames
++	protocol-decoder spi channel clk=0 channel mosi=1 channel miso=2 channel cs=3
++	protocol-decoder nrf905
++	stack spi nrf905
++	input spi/nrf905/synthetic/nrf905_mix.sr
++	output nrf905 annotation match nrf905_short_frames.output
+-- 
+2.50.1 (Apple Git-155)
+

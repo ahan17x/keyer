@@ -1,0 +1,103 @@
+From 1dc52806a51033bd21de6a718462665f207494e7 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:39:16 -0500
+Subject: [PATCH] rtc8564: Add a test with another slave and registers past 0Fh
+
+rtc8564_mix.sr (synthetic) writes to a device at 50h, sets and reads the
+date/time, writes from register 0Eh past 0Fh, reads from 0Fh past 0Fh,
+and reads from the device at 50h.
+---
+ decoder/test/rtc8564/rtc8564_mix.output | 65 +++++++++++++++++++++++++
+ decoder/test/rtc8564/test.conf          |  7 +++
+ 2 files changed, 72 insertions(+)
+ create mode 100644 decoder/test/rtc8564/rtc8564_mix.output
+
+diff --git a/decoder/test/rtc8564/rtc8564_mix.output b/decoder/test/rtc8564/rtc8564_mix.output
+new file mode 100644
+index 0000000..27df8ef
+--- /dev/null
++++ b/decoder/test/rtc8564/rtc8564_mix.output
+@@ -0,0 +1,65 @@
++206-238 rtc8564: reg-write: "Write register 02: 30" "Write reg 02: 30" "WR 02: 30" "WR" "W"
++206-210 rtc8564: bit-vl: "Voltage low: 0" "Volt. low: 0" "VL: 0" "VL"
++210-238 rtc8564: reg-0x02: "Second: 30" "Sec: 30" "S: 30" "S"
++242-274 rtc8564: reg-write: "Write register 03: 45" "Write reg 03: 45" "WR 03: 45" "WR" "W"
++242-246 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++246-274 rtc8564: reg-0x03: "Minute: 45" "Min: 45" "M: 45" "M"
++278-310 rtc8564: reg-write: "Write register 04: 13" "Write reg 04: 13" "WR 04: 13" "WR" "W"
++278-282 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++282-286 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++286-310 rtc8564: reg-0x04: "Hour: 13" "H: 13" "H"
++314-346 rtc8564: reg-write: "Write register 05: 24" "Write reg 05: 24" "WR 05: 24" "WR" "W"
++314-318 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++318-322 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++322-346 rtc8564: reg-0x05: "Day: 24" "D: 24" "D"
++350-382 rtc8564: reg-write: "Write register 06: 04" "Write reg 06: 04" "WR 06: 04" "WR" "W"
++350-354 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++354-358 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++358-362 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++362-366 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++366-370 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++370-382 rtc8564: reg-0x06: "Weekday: 4" "WD: 4" "WD" "W"
++386-418 rtc8564: reg-write: "Write register 07: 12" "Write reg 07: 12" "WR 07: 12" "WR" "W"
++386-390 rtc8564: bit-century: "Century bit: 0" "Century: 0" "Cent: 0" "C: 0" "C"
++390-394 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++394-398 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++398-418 rtc8564: reg-0x07: "Month: 12" "Mon: 12" "M: 12" "M"
++422-454 rtc8564: reg-write: "Write register 08: 26" "Write reg 08: 26" "WR 08: 26" "WR" "W"
++422-454 rtc8564: reg-0x08: "Year: 26" "Y: 26" "Y"
++131-460 rtc8564: read: "Write date/time: 24.12.26 13:45:30" "Write: 24.12.26 13:45:30" "W: 24.12.26 13:45:30"
++586-618 rtc8564: reg-write: "Read register 02: 30" "Read reg 02: 30" "RR 02: 30" "RR" "R"
++586-590 rtc8564: bit-vl: "Voltage low: 0" "Volt. low: 0" "VL: 0" "VL"
++590-618 rtc8564: reg-0x02: "Second: 30" "Sec: 30" "S: 30" "S"
++622-654 rtc8564: reg-write: "Read register 03: 45" "Read reg 03: 45" "RR 03: 45" "RR" "R"
++622-626 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++626-654 rtc8564: reg-0x03: "Minute: 45" "Min: 45" "M: 45" "M"
++658-690 rtc8564: reg-write: "Read register 04: 13" "Read reg 04: 13" "RR 04: 13" "RR" "R"
++658-662 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++662-666 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++666-690 rtc8564: reg-0x04: "Hour: 13" "H: 13" "H"
++694-726 rtc8564: reg-write: "Read register 05: 24" "Read reg 05: 24" "RR 05: 24" "RR" "R"
++694-698 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++698-702 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++702-726 rtc8564: reg-0x05: "Day: 24" "D: 24" "D"
++730-762 rtc8564: reg-write: "Read register 06: 04" "Read reg 06: 04" "RR 06: 04" "RR" "R"
++730-734 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++734-738 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++738-742 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++742-746 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++746-750 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++750-762 rtc8564: reg-0x06: "Weekday: 4" "WD: 4" "WD" "W"
++766-798 rtc8564: reg-write: "Read register 07: 12" "Read reg 07: 12" "RR 07: 12" "RR" "R"
++766-770 rtc8564: bit-century: "Century bit: 0" "Century: 0" "Cent: 0" "C: 0" "C"
++770-774 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++774-778 rtc8564: bit-reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++778-798 rtc8564: reg-0x07: "Month: 12" "Mon: 12" "M: 12" "M"
++802-834 rtc8564: reg-write: "Read register 08: 26" "Read reg 08: 26" "RR 08: 26" "RR" "R"
++802-834 rtc8564: reg-0x08: "Year: 26" "Y: 26" "Y"
++471-840 rtc8564: write: "Read date/time: 24.12.26 13:45:30" "Read: 24.12.26 13:45:30" "R: 24.12.26 13:45:30"
++926-958 rtc8564: reg-write: "Write register 0E: 00" "Write reg 0E: 00" "WR 0E: 00" "WR" "W"
++962-994 rtc8564: reg-write: "Write register 0F: 00" "Write reg 0F: 00" "WR 0F: 00" "WR" "W"
++998-1030 rtc8564: reg-write: "Write register 10: 00" "Write reg 10: 00" "WR 10: 00" "WR" "W"
++851-1036 rtc8564: read: "Write date/time: 24.12.26 13:45:30" "Write: 24.12.26 13:45:30" "W: 24.12.26 13:45:30"
++1162-1194 rtc8564: reg-write: "Read register 0F: 00" "Read reg 0F: 00" "RR 0F: 00" "RR" "R"
++1198-1230 rtc8564: reg-write: "Read register 10: 08" "Read reg 10: 08" "RR 10: 08" "RR" "R"
++1047-1236 rtc8564: write: "Read date/time: 24.12.26 13:45:30" "Read: 24.12.26 13:45:30" "R: 24.12.26 13:45:30"
+diff --git a/decoder/test/rtc8564/test.conf b/decoder/test/rtc8564/test.conf
+index a0f9a6b..4a24cb7 100644
+--- a/decoder/test/rtc8564/test.conf
++++ b/decoder/test/rtc8564/test.conf
+@@ -4,3 +4,10 @@ test rtc_epson_8564je_snippet
+ 	stack i2c rtc8564
+ 	input i2c/rtc_epson_8564je/rtc_epson_8564je_snippet.sr
+ 	output rtc8564 annotation match rtc_epson_8564je_snippet.output
++
++test rtc8564_mix
++	protocol-decoder i2c channel scl=0 channel sda=1
++	protocol-decoder rtc8564
++	stack i2c rtc8564
++	input i2c/rtc_epson_8564je/synthetic/rtc8564_mix.sr
++	output rtc8564 annotation match rtc8564_mix.output
+-- 
+2.50.1 (Apple Git-155)
+

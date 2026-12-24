@@ -1,0 +1,24 @@
+# unpatched runtc stderr (first 4 lines):
+# exit status 0
+--- unpatched/cjtag_oscan1_pause.output
++++ patched/cjtag_oscan1_pause.output
+@@ -124,8 +124,6 @@
+ 281-290 cjtag: oscan1: "OSCAN1"
+ 290-299 cjtag: shift-dr: "SHIFT-DR"
+ 290-299 cjtag: oscan1: "OSCAN1"
+-290-299 cjtag: bit-tdi: "1"
+-290-299 cjtag: bit-tdo: "1"
+ 299-308 cjtag: shift-dr: "SHIFT-DR"
+ 299-308 cjtag: oscan1: "OSCAN1"
+ 299-308 cjtag: bit-tdi: "0"
+@@ -142,8 +140,8 @@
+ 326-335 cjtag: oscan1: "OSCAN1"
+ 326-335 cjtag: bit-tdi: "1"
+ 326-335 cjtag: bit-tdo: "0"
+-227-335 cjtag: bitstring-tdi: "DR TDI: 101010101 (0x155), 9 bits"
+-227-335 cjtag: bitstring-tdo: "DR TDO: 001111100 (0x7c), 9 bits"
++227-335 cjtag: bitstring-tdi: "DR TDI: 10100101 (0xa5), 8 bits"
++227-335 cjtag: bitstring-tdo: "DR TDO: 00111100 (0x3c), 8 bits"
+ 335-344 cjtag: update-dr: "UPDATE-DR"
+ 335-344 cjtag: oscan1: "OSCAN1"
+ 344-353 cjtag: run-test/idle: "RUN-TEST/IDLE"

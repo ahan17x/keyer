@@ -1,0 +1,45 @@
+From 15bef207bc36d1cbeb0432ac5fcdc41887e47df5 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:38:38 -0500
+Subject: [PATCH] pan1321: Add a test with AT+JSDA data which contains a comma
+
+Needs the input uart/panasonic_pan1321/synthetic/pan1321_jsda_comma.sr
+in sigrok-dumps.
+---
+ decoder/test/pan1321/pan1321_jsda_comma.output | 8 ++++++++
+ decoder/test/pan1321/test.conf                 | 7 +++++++
+ 2 files changed, 15 insertions(+)
+ create mode 100644 decoder/test/pan1321/pan1321_jsda_comma.output
+
+diff --git a/decoder/test/pan1321/pan1321_jsda_comma.output b/decoder/test/pan1321/pan1321_jsda_comma.output
+new file mode 100644
+index 0000000..09ed227
+--- /dev/null
++++ b/decoder/test/pan1321/pan1321_jsda_comma.output
+@@ -0,0 +1,8 @@
++442681-2230766 pan1321: text-verbose: "Sending 5 data bytes: 61 62 2c 63 64"
++442681-2230766 pan1321: text: "Send 5 = 61 62 2c 63 64"
++2430401-2786286 pan1321: text-verbose: "Device acknowledged last command"
++2430401-2786286 pan1321: text: "ACK"
++2985921-4487566 pan1321: text-verbose: "Sending 2 data bytes: 68 69"
++2985921-4487566 pan1321: text: "Send 2 = 68 69"
++4687201-5043086 pan1321: text-verbose: "Device acknowledged last command"
++4687201-5043086 pan1321: text: "ACK"
+diff --git a/decoder/test/pan1321/test.conf b/decoder/test/pan1321/test.conf
+index f02be45..df65bdd 100644
+--- a/decoder/test/pan1321/test.conf
++++ b/decoder/test/pan1321/test.conf
+@@ -18,3 +18,10 @@ test pan1321_jsda_hello_world
+ 	stack uart pan1321
+ 	input uart/panasonic_pan1321/sender_and_receiver/pan1321_JSDA_helloworld.sr
+ 	output pan1321 annotation match pan1321_jsda_hello_world.output
++
++test pan1321_jsda_comma
++	protocol-decoder uart channel tx=0 channel rx=1 option baudrate=115200
++	protocol-decoder pan1321
++	stack uart pan1321
++	input uart/panasonic_pan1321/synthetic/pan1321_jsda_comma.sr
++	output pan1321 annotation match pan1321_jsda_comma.output
+-- 
+2.50.1 (Apple Git-155)
+

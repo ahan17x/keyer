@@ -1,0 +1,52 @@
+From cf5633c61ed74207d93b3adf130b36bb4cf339f0 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:38:38 -0500
+Subject: [PATCH] pjon: Add a test with a frame shorter than its LENGTH field
+
+A frame cut after six of its nine bytes, then the whole frame. Needs the
+input pjon/pjdl/synthetic/pjon_truncated_then_whole.sr in sigrok-dumps.
+---
+ .../pjon/pjdl_truncated_then_whole_pjon.output    | 15 +++++++++++++++
+ decoder/test/pjon/test.conf                       |  7 +++++++
+ 2 files changed, 22 insertions(+)
+ create mode 100644 decoder/test/pjon/pjdl_truncated_then_whole_pjon.output
+
+diff --git a/decoder/test/pjon/pjdl_truncated_then_whole_pjon.output b/decoder/test/pjon/pjdl_truncated_then_whole_pjon.output
+new file mode 100644
+index 0000000..4d36cde
+--- /dev/null
++++ b/decoder/test/pjon/pjdl_truncated_then_whole_pjon.output
+@@ -0,0 +1,15 @@
++2480-2992 pjon: rx_info: "RX_ID 17" "17"
++2992-3504 pjon: hdr_cfg: "CFG - - - - - - tx_info -" "CFG 00000010" "00000010"
++3504-4016 pjon: pkt_len: "LENGTH 9 (PAYLOAD 3)" "LEN 9 (PL 3)" "9 (3)" "9"
++4016-4528 pjon: meta_crc: "META_CRC 91" "CRC 91" "91"
++4528-5040 pjon: anon: "TX_ID 5" "5"
++2000-5552 pjon: relation: "RX 17 - TX 5"
++2000-5552 pjon: warning: "frame shorter than its LENGTH (6 of 9 bytes)"
++10032-10544 pjon: rx_info: "RX_ID 17" "17"
++10544-11056 pjon: hdr_cfg: "CFG - - - - - - tx_info -" "CFG 00000010" "00000010"
++11056-11568 pjon: pkt_len: "LENGTH 9 (PAYLOAD 3)" "LEN 9 (PL 3)" "9 (3)" "9"
++11568-12080 pjon: meta_crc: "META_CRC 91" "CRC 91" "91"
++12080-12592 pjon: anon: "TX_ID 5" "5"
++12592-14128 pjon: payload: "PAYLOAD 68 69 21" "68 69 21"
++14128-14640 pjon: end_crc: "END_CRC b6" "CRC b6" "b6"
++9552-14640 pjon: relation: "RX 17 - TX 5 - DATA 68 69 21"
+diff --git a/decoder/test/pjon/test.conf b/decoder/test/pjon/test.conf
+index 847d1ef..403dde4 100644
+--- a/decoder/test/pjon/test.conf
++++ b/decoder/test/pjon/test.conf
+@@ -4,3 +4,10 @@ test pjdl_glitch_failed_ack
+ 	stack pjdl pjon
+ 	input pjon/pjdl/pjon-pjdl-glitch-and-ack-and-failed-ack.sr
+ 	output pjon annotation match pjdl_glitch_failed_ack_pjon.output
++
++test pjdl_truncated_then_whole
++	protocol-decoder pjdl channel data=0 option mode=1
++	protocol-decoder pjon
++	stack pjdl pjon
++	input pjon/pjdl/synthetic/pjon_truncated_then_whole.sr
++	output pjon annotation match pjdl_truncated_then_whole_pjon.output
+-- 
+2.50.1 (Apple Git-155)
+

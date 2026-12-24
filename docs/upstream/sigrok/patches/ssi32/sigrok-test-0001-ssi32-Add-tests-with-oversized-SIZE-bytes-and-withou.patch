@@ -1,0 +1,63 @@
+From 830614f2bbb61ade5a2ddeb2ed9c30c75826a7bb Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:36:13 -0500
+Subject: [PATCH] ssi32: Add tests with oversized SIZE bytes and without MISO
+
+The captures (spi/ssi32/synthetic/ssi32_mix.sr and ssi32_mix_mosi_only.sr) have a CTRL message with SIZE 8, an ACK, a CTRL message with SIZE 61 on MOSI and one whose reply has SIZE 0xff; the second capture has the same MOSI bytes and no MISO channel.
+---
+ decoder/test/ssi32/ssi32_mosi_only.output |  4 ++++
+ decoder/test/ssi32/ssi32_size_mix.output  |  8 ++++++++
+ decoder/test/ssi32/test.conf              | 14 ++++++++++++++
+ 3 files changed, 26 insertions(+)
+ create mode 100644 decoder/test/ssi32/ssi32_mosi_only.output
+ create mode 100644 decoder/test/ssi32/ssi32_size_mix.output
+
+diff --git a/decoder/test/ssi32/ssi32_mosi_only.output b/decoder/test/ssi32/ssi32_mosi_only.output
+new file mode 100644
+index 0000000..9d7e81f
+--- /dev/null
++++ b/decoder/test/ssi32/ssi32_mosi_only.output
+@@ -0,0 +1,4 @@
++6-294 ssi32: ctrl-tx: "> CTRL:0x21, LUN:0x03, SIZE:0x08, CRC:0x5a, DATA:0x1020304050607080"
++1552-1576 ssi32: ack-tx: "> ACK:0x81"
++1658-3194 ssi32: ctrl-tx: "> CTRL:0x22, LUN:0x03, SIZE:0x3d, CRC:0x5a, DATA:0x0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c (SIZE exceeds the message size)"
++3204-3348 ssi32: ctrl-tx: "> CTRL:0x23, LUN:0x03, SIZE:0x02, CRC:0x5a, DATA:0xaa55"
+diff --git a/decoder/test/ssi32/ssi32_size_mix.output b/decoder/test/ssi32/ssi32_size_mix.output
+new file mode 100644
+index 0000000..5ee4a01
+--- /dev/null
++++ b/decoder/test/ssi32/ssi32_size_mix.output
+@@ -0,0 +1,8 @@
++6-294 ssi32: ctrl-tx: "> CTRL:0x21, LUN:0x03, SIZE:0x08, CRC:0x5a, DATA:0x1020304050607080"
++6-102 ssi32: ctrl-rx: "< CTRL:0x21, LUN:0x03, SIZE:0x00, CRC:0x5a"
++1552-1576 ssi32: ack-tx: "> ACK:0x81"
++1552-1576 ssi32: ack-rx: "< ACK:0x82"
++1658-3194 ssi32: ctrl-tx: "> CTRL:0x22, LUN:0x03, SIZE:0x3d, CRC:0x5a, DATA:0x0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c (SIZE exceeds the message size)"
++1658-1754 ssi32: ctrl-rx: "< CTRL:0x21, LUN:0x03, SIZE:0x00, CRC:0x5a"
++3204-3348 ssi32: ctrl-tx: "> CTRL:0x23, LUN:0x03, SIZE:0x02, CRC:0x5a, DATA:0xaa55"
++3204-4740 ssi32: ctrl-rx: "< CTRL:0x23, LUN:0x03, SIZE:0xff, CRC:0x5a, DATA:0x111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 (SIZE exceeds the message size)"
+diff --git a/decoder/test/ssi32/test.conf b/decoder/test/ssi32/test.conf
+index b3ac5f9..2eca309 100644
+--- a/decoder/test/ssi32/test.conf
++++ b/decoder/test/ssi32/test.conf
+@@ -11,3 +11,17 @@ test ssi32_watchdog
+ 	stack spi ssi32
+ 	input spi/ssi32/ssi32_watchdog.sr
+ 	output ssi32 annotation match ssi32_watchdog.output
++
++test ssi32_size_mix
++	protocol-decoder spi channel clk=0 channel mosi=1 channel miso=2 channel cs=3
++	protocol-decoder ssi32
++	stack spi ssi32
++	input spi/ssi32/synthetic/ssi32_mix.sr
++	output ssi32 annotation match ssi32_size_mix.output
++
++test ssi32_mosi_only
++	protocol-decoder spi channel clk=0 channel mosi=1 channel cs=2
++	protocol-decoder ssi32
++	stack spi ssi32
++	input spi/ssi32/synthetic/ssi32_mix_mosi_only.sr
++	output ssi32 annotation match ssi32_mosi_only.output
+-- 
+2.50.1 (Apple Git-155)
+

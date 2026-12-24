@@ -1,0 +1,5 @@
+82-114 mcp230xx: register_write: "Write IOCON: 80" "W80"
+206-238 mcp230xx: register_write: "Write IODIRB: 00" "W00"
+330-362 mcp230xx: warning: "Error: Register 11 not accessible"
+494-526 mcp230xx: register_read: "Read IODIRB: FF" "RFF"
+618-650 mcp230xx: register_write: "Write OLATB: 12" "W12"

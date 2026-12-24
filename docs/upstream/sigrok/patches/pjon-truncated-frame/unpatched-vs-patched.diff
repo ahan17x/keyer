@@ -1,0 +1,10 @@
+--- unpatched/pjdl_truncated_then_whole_pjon.output
++++ patched/pjdl_truncated_then_whole_pjon.output
+@@ -4,6 +4,7 @@
+ 4016-4528 pjon: meta_crc: "META_CRC 91" "CRC 91" "91"
+ 4528-5040 pjon: anon: "TX_ID 5" "5"
+ 2000-5552 pjon: relation: "RX 17 - TX 5"
++2000-5552 pjon: warning: "frame shorter than its LENGTH (6 of 9 bytes)"
+ 10032-10544 pjon: rx_info: "RX_ID 17" "17"
+ 10544-11056 pjon: hdr_cfg: "CFG - - - - - - tx_info -" "CFG 00000010" "00000010"
+ 11056-11568 pjon: pkt_len: "LENGTH 9 (PAYLOAD 3)" "LEN 9 (PL 3)" "9 (3)" "9"

@@ -1,0 +1,116 @@
+From a29806fe9e711d8df17ac59f26074ccf6c2082a9 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:38:37 -0500
+Subject: [PATCH] xfp: Add a test with AUX thresholds, fix the threshold sample
+ ranges
+
+The new xfp_aux_set test reads a lower memory map with non-zero AUX 1
+and AUX 2 alarm/warning thresholds, which the decoder failed on with a
+TypeError. It needs the input
+i2c/network-transceivers/synthetic/xfp_aux_set.sr in sigrok-dumps.
+
+The thresholds' annotations in xfp.output started one byte early; the
+expected sample ranges now match the bytes the values are read from.
+---
+ decoder/test/xfp/test.conf          |  7 ++++
+ decoder/test/xfp/xfp.output         | 52 ++++++++++++++---------------
+ decoder/test/xfp/xfp_aux_set.output | 10 ++++++
+ 3 files changed, 43 insertions(+), 26 deletions(-)
+ create mode 100644 decoder/test/xfp/xfp_aux_set.output
+
+diff --git a/decoder/test/xfp/test.conf b/decoder/test/xfp/test.conf
+index de1a445..b0eb7f7 100644
+--- a/decoder/test/xfp/test.conf
++++ b/decoder/test/xfp/test.conf
+@@ -4,3 +4,10 @@ test xfp
+ 	stack i2c xfp
+ 	input i2c/network-transceivers/xfp.sr
+ 	output xfp annotation match xfp.output
++
++test xfp_aux_set
++	protocol-decoder i2c channel scl=0 channel sda=1
++	protocol-decoder xfp
++	stack i2c xfp
++	input i2c/network-transceivers/synthetic/xfp_aux_set.sr
++	output xfp annotation match xfp_aux_set.output
+diff --git a/decoder/test/xfp/xfp.output b/decoder/test/xfp/xfp.output
+index 126097c..acafb20 100644
+--- a/decoder/test/xfp/xfp.output
++++ b/decoder/test/xfp/xfp.output
+@@ -1,31 +1,31 @@
+ 423-507 xfp: field-name-and-val: "Module identifier: XFP"
+ 423-507 xfp: field-val: "XFP"
+-1920-3382 xfp: field-name-and-val: "Temp high alarm: 80.0 C"
+-1920-3382 xfp: field-val: "80.0 C"
+-4717-6184 xfp: field-name-and-val: "Temp low alarm: -15.0 C"
+-4717-6184 xfp: field-val: "-15.0 C"
+-7397-8260 xfp: field-name-and-val: "Temp high warning: 75.0 C"
+-7397-8260 xfp: field-val: "75.0 C"
+-9109-10211 xfp: field-name-and-val: "Temp low warning: -10.0 C"
+-9109-10211 xfp: field-val: "-10.0 C"
+-18994-20074 xfp: field-name-and-val: "Bias high alarm: 0.1 mA"
+-18994-20074 xfp: field-val: "0.1 mA"
+-22833-23897 xfp: field-name-and-val: "Bias high warning: 0.1 mA"
+-22833-23897 xfp: field-val: "0.1 mA"
+-26607-27675 xfp: field-name-and-val: "TX power high alarm: 1.58 mW"
+-26607-27675 xfp: field-val: "1.58 mW"
+-28514-29584 xfp: field-name-and-val: "TX power low alarm: 0.13 mW"
+-28514-29584 xfp: field-val: "0.13 mW"
+-30407-31330 xfp: field-name-and-val: "TX power high warning: 1.00 mW"
+-30407-31330 xfp: field-val: "1.00 mW"
+-31928-32892 xfp: field-name-and-val: "TX power low warning: 0.20 mW"
+-31928-32892 xfp: field-val: "0.20 mW"
+-33686-34584 xfp: field-name-and-val: "RX power high alarm: 1.78 mW"
+-33686-34584 xfp: field-val: "1.78 mW"
+-37099-38065 xfp: field-name-and-val: "RX power high warning: 1.41 mW"
+-37099-38065 xfp: field-val: "1.41 mW"
+-38819-39790 xfp: field-name-and-val: "RX power low warning: 0.03 mW"
+-38819-39790 xfp: field-val: "0.03 mW"
++3297-4802 xfp: field-name-and-val: "Temp high alarm: 80.0 C"
++3297-4802 xfp: field-val: "80.0 C"
++6101-7482 xfp: field-name-and-val: "Temp low alarm: -15.0 C"
++6101-7482 xfp: field-val: "-15.0 C"
++8175-9194 xfp: field-name-and-val: "Temp high warning: 75.0 C"
++8175-9194 xfp: field-val: "75.0 C"
++10126-11134 xfp: field-name-and-val: "Temp low warning: -10.0 C"
++10126-11134 xfp: field-val: "-10.0 C"
++19989-21014 xfp: field-name-and-val: "Bias high alarm: 0.1 mA"
++19989-21014 xfp: field-val: "0.1 mA"
++23812-24808 xfp: field-name-and-val: "Bias high warning: 0.1 mA"
++23812-24808 xfp: field-val: "0.1 mA"
++27592-28597 xfp: field-name-and-val: "TX power high alarm: 1.58 mW"
++27592-28597 xfp: field-val: "1.58 mW"
++29499-30490 xfp: field-name-and-val: "TX power low alarm: 0.13 mW"
++29499-30490 xfp: field-val: "0.13 mW"
++31247-32011 xfp: field-name-and-val: "TX power high warning: 1.00 mW"
++31247-32011 xfp: field-val: "1.00 mW"
++32809-33771 xfp: field-name-and-val: "TX power low warning: 0.20 mW"
++32809-33771 xfp: field-val: "0.20 mW"
++34499-35483 xfp: field-name-and-val: "RX power high alarm: 1.78 mW"
++34499-35483 xfp: field-val: "1.78 mW"
++37980-38903 xfp: field-name-and-val: "RX power high warning: 1.41 mW"
++37980-38903 xfp: field-val: "1.41 mW"
++39705-40623 xfp: field-name-and-val: "RX power low warning: 0.03 mW"
++39705-40623 xfp: field-val: "0.03 mW"
+ 73716-86277 xfp: field-name-and-val: "Interrupt bits: 00 80 00 80 a2 00 00 00 00 00 00 00 00 00 00 00"
+ 73716-86277 xfp: field-val: "00 80 00 80 a2 00 00 00 00 00 00 00 00 00 00 00"
+ 87084-87980 xfp: field-name-and-val: "Module temperature: 35.8 C"
+diff --git a/decoder/test/xfp/xfp_aux_set.output b/decoder/test/xfp/xfp_aux_set.output
+new file mode 100644
+index 0000000..d771f9b
+--- /dev/null
++++ b/decoder/test/xfp/xfp_aux_set.output
+@@ -0,0 +1,10 @@
++126-158 xfp: field-name-and-val: "Module identifier: XFP"
++126-158 xfp: field-val: "XFP"
++198-266 xfp: field-name-and-val: "Temp high alarm: 70.0 C"
++198-266 xfp: field-val: "70.0 C"
++1638-1706 xfp: field-name-and-val: "AUX 1 high alarm: 4660"
++1638-1706 xfp: field-val: "4660"
++2142-2210 xfp: field-name-and-val: "AUX 2 low warning: 16"
++2142-2210 xfp: field-val: "16"
++2214-2282 xfp: field-name-and-val: "VPS: 0102"
++2214-2282 xfp: field-val: "0102"
+-- 
+2.50.1 (Apple Git-155)
+

@@ -1,0 +1,94 @@
+From 95604d849ef8a0d1358bfcf7a4bdcb2bd6b2345e Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:45:18 -0500
+Subject: [PATCH] cjtag: Do not take a bit on the edge that leaves EXIT1-*
+
+The TAP shifts on the rising edges in SHIFT-DR/SHIFT-IR only. The
+decoder also collected a TDI/TDO bit on the edge that leaves EXIT1-*,
+and dropped the newest bit when it output a bitstring on UPDATE-*.
+That is only right for a scan without a pause: a scan through PAUSE-*
+gets the extra bit of the EXIT1 -> PAUSE edge, so an 8-bit DR scan
+paused after bit 4 was shown as 9 bits with a wrong value.
+
+Collect bits on SHIFT-* edges only (the EXIT1-* edge still ends the
+previous bit) and output all collected bits. This is the same change
+as in the jtag decoder, whose state handling cjtag copies.
+---
+ decoders/cjtag/pd.py | 22 ++++++++++++++--------
+ 1 file changed, 14 insertions(+), 8 deletions(-)
+
+diff --git a/decoders/cjtag/pd.py b/decoders/cjtag/pd.py
+index cd4dc4e..c269ba5 100644
+--- a/decoders/cjtag/pd.py
++++ b/decoders/cjtag/pd.py
+@@ -115,6 +115,7 @@ def reset(self):
+         self.saved_item = None
+         self.first = True
+         self.first_bit = True
++        self.bit_pending = False
+ 
+     def start(self):
+         self.out_python = self.register(srd.OUTPUT_PYTHON)
+@@ -230,25 +231,30 @@ def handle_rising_tckc_edge(self, tdi, tdo, tck, tms):
+                 self.putx([32, [str(self.oldtms)]])
+         self.oldtms = tms
+ 
+-        # Upon SHIFT-*/EXIT1-* collect the current TDI/TDO values.
++        # Upon SHIFT-* collect the current TDI/TDO values. The edge which
++        # leaves EXIT1-* (for UPDATE-* or PAUSE-*) shifts nothing, it only
++        # ends the previous bit.
+         if self.oldstate.value.startswith('SHIFT-') or \
+            self.oldstate.value.startswith('EXIT1-'):
+             if self.first_bit:
+                 self.ss_bitstring = self.samplenum
+                 self.first_bit = False
+-            else:
++            elif self.bit_pending:
+                 self.putx([28, [str(self.bits_tdi[0])]])
+                 self.putx([29, [str(self.bits_tdo[0])]])
+                 # Use self.samplenum as ES of the previous bit.
+                 self.bits_samplenums_tdi[0][1] = self.samplenum
+                 self.bits_samplenums_tdo[0][1] = self.samplenum
++                self.bit_pending = False
+ 
++        if self.oldstate.value.startswith('SHIFT-'):
+             self.bits_tdi.insert(0, tdi)
+             self.bits_tdo.insert(0, tdo)
+ 
+             # Use self.samplenum as SS of the current bit.
+             self.bits_samplenums_tdi.insert(0, [self.samplenum, -1])
+             self.bits_samplenums_tdo.insert(0, [self.samplenum, -1])
++            self.bit_pending = True
+ 
+         # Output all TDI/TDO bits if we just switched to UPDATE-*.
+         if self.state.value.startswith('UPDATE-'):
+@@ -256,20 +262,20 @@ def handle_rising_tckc_edge(self, tdi, tdo, tck, tms):
+             self.es_bitstring = self.samplenum
+ 
+             t = self.state.value[-2:] + ' TDI'
+-            b = ''.join(map(str, self.bits_tdi[1:]))
++            b = ''.join(map(str, self.bits_tdi))
+             h = ' (0x%x' % int('0b0' + b, 2) + ')'
+-            s = t + ': ' + b + h + ', ' + str(len(self.bits_tdi[1:])) + ' bits'
++            s = t + ': ' + b + h + ', ' + str(len(self.bits_tdi)) + ' bits'
+             self.putx_bs([30, [s]])
+-            self.putp_bs([t, [b, self.bits_samplenums_tdi[1:]]])
++            self.putp_bs([t, [b, self.bits_samplenums_tdi]])
+             self.bits_tdi = []
+             self.bits_samplenums_tdi = []
+ 
+             t = self.state.value[-2:] + ' TDO'
+-            b = ''.join(map(str, self.bits_tdo[1:]))
++            b = ''.join(map(str, self.bits_tdo))
+             h = ' (0x%x' % int('0b0' + b, 2) + ')'
+-            s = t + ': ' + b + h + ', ' + str(len(self.bits_tdo[1:])) + ' bits'
++            s = t + ': ' + b + h + ', ' + str(len(self.bits_tdo)) + ' bits'
+             self.putx_bs([31, [s]])
+-            self.putp_bs([t, [b, self.bits_samplenums_tdo[1:]]])
++            self.putp_bs([t, [b, self.bits_samplenums_tdo]])
+             self.bits_tdo = []
+             self.bits_samplenums_tdo = []
+ 
+-- 
+2.50.1 (Apple Git-155)
+

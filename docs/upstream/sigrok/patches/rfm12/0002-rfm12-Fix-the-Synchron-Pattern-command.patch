@@ -1,0 +1,40 @@
+From deecf61b458f83852aea15cfb4190d69e8653c4b Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:30:46 -0500
+Subject: [PATCH 2/2] rfm12: Fix the Synchron Pattern command
+
+handle_synchron_pattern_cmd() formatted a variable 'pattern' that was
+never assigned, so every Synchron Pattern command (CExxh), including
+the power-on value CED4h, raised "NameError: name 'pattern' is not
+defined".
+
+Take the pattern from the command's second byte. Also use the same
+meaning of the FIFO and Reset Mode command's bit 3 as
+handle_fifo_and_reset_cmd(), which shows a set bit as "Synchron length:
+one byte": with the bit clear the pattern is 0x2Dxx, with it set only
+the low byte is used. The two handlers had it the other way round.
+---
+ decoders/rfm12/pd.py | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/decoders/rfm12/pd.py b/decoders/rfm12/pd.py
+index 7f15337..86f0b6a 100644
+--- a/decoders/rfm12/pd.py
++++ b/decoders/rfm12/pd.py
+@@ -248,10 +248,11 @@ def handle_fifo_and_reset_cmd(self, cmd, ret):
+ 
+     def handle_synchron_pattern_cmd(self, cmd, ret):
+         self.putx(0, 8, ['Synchron pattern command'])
++        pattern = cmd[1]
+         if self.last_fifo_and_reset & 0x08:
+-            self.putx(0, 8, ['Pattern: 0x2D%02X' % pattern])
+-        else:
+             self.putx(0, 8, ['Pattern: %02X' % pattern])
++        else:
++            self.putx(0, 8, ['Pattern: 0x2D%02X' % pattern])
+ 
+     def handle_fifo_read_cmd(self, cmd, ret):
+         self.putx(0, 8, ['FIFO read command', 'FIFO read'])
+-- 
+2.50.1 (Apple Git-155)
+

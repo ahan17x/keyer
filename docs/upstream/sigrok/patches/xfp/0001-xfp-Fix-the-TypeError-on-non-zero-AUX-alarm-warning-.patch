@@ -1,0 +1,34 @@
+From f75bf305c3ff5de399d6b818a951dc1376565465 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:31:10 -0500
+Subject: [PATCH 1/2] xfp: Fix the TypeError on non-zero AUX alarm/warning
+ thresholds
+
+alarm_warnings() formatted the AUX 1 and AUX 2 thresholds (lower memory
+bytes 0x2a-0x39) with "%d" % name, where name is a string, and passed
+the value as an extra argument to annotate(). Any non-zero AUX
+threshold raised "TypeError: %d requires a real number, not str", and
+since the buffer was then not cleared, the following fields were
+decoded from the wrong bytes.
+
+Show the raw value, as ad_readout() does for the AUX measurements.
+---
+ decoders/xfp/pd.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/decoders/xfp/pd.py b/decoders/xfp/pd.py
+index 86f1e9d..ae2338f 100644
+--- a/decoders/xfp/pd.py
++++ b/decoders/xfp/pd.py
+@@ -213,7 +213,7 @@ def alarm_warnings(self, data):
+                     self.annotate(name, self.to_power(value),
+                             cnt_idx + idx, cnt_idx + idx + 1)
+                 else:
+-                    self.annotate(name, "%d" % name, value, cnt_idx + idx,
++                    self.annotate(name, "%d" % value, cnt_idx + idx,
+                             cnt_idx + idx + 1)
+             idx += 2
+ 
+-- 
+2.50.1 (Apple Git-155)
+

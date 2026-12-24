@@ -1,0 +1,43 @@
+From a001e711230777d7f41ef5dd5ebff622ac924e9e Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:40:11 -0500
+Subject: [PATCH] mlx90614: Add a test with the SMBus read word
+
+A synthetic capture (i2c/melexis_mlx90614/synthetic/mlx90614_read_word.sr)
+with an SMBus read word of RAM 07h at 0x5A, and the form of the
+existing melexis_mlx90614 captures (address 00h with the write bit
+after the repeated START).
+---
+ decoder/test/mlx90614/read_word.output | 4 ++++
+ decoder/test/mlx90614/test.conf        | 7 +++++++
+ 2 files changed, 11 insertions(+)
+ create mode 100644 decoder/test/mlx90614/read_word.output
+
+diff --git a/decoder/test/mlx90614/read_word.output b/decoder/test/mlx90614/read_word.output
+new file mode 100644
+index 0000000..8fca577
+--- /dev/null
++++ b/decoder/test/mlx90614/read_word.output
+@@ -0,0 +1,4 @@
++122-190 mlx90614: celsius: "Temperature: 28.01 °C"
++122-190 mlx90614: kelvin: "Temperature: 301.16 K"
++370-438 mlx90614: celsius: "Temperature: 27.97 °C"
++370-438 mlx90614: kelvin: "Temperature: 301.12 K"
+diff --git a/decoder/test/mlx90614/test.conf b/decoder/test/mlx90614/test.conf
+index 8039f79..290964f 100644
+--- a/decoder/test/mlx90614/test.conf
++++ b/decoder/test/mlx90614/test.conf
+@@ -18,3 +18,10 @@ test 3600s_24deg
+ 	stack i2c mlx90614
+ 	input i2c/melexis_mlx90614/melexis_mlx90614_3600s_24deg.sr
+ 	output mlx90614 annotation match 3600s_24deg.output
++
++test read_word
++	protocol-decoder i2c channel scl=0 channel sda=1
++	protocol-decoder mlx90614
++	stack i2c mlx90614
++	input i2c/melexis_mlx90614/synthetic/mlx90614_read_word.sr
++	output mlx90614 annotation match read_word.output
+-- 
+2.50.1 (Apple Git-155)
+

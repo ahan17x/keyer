@@ -1,0 +1,64 @@
+From 32ff5245c6a698e0170d8b9c2b6ef91732dd1f5e Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:34:46 -0500
+Subject: [PATCH] jtag_stm32: Decode ABORT from TDI, and take DAPABORT from
+ DATA[0]
+
+ABORT is a register the debugger writes, but the decoder decoded the
+bits the target shifted out (TDO). handle_reg_abort() then took
+DAPABORT from bits[0], which is the most significant bit of the
+bitstring (the right-most character is the LSB), and compared bits[:-1]
+(34 characters) with 31 zeros, so 'WARNING: DAPABORT[31:1] reserved!'
+was shown for every ABORT scan.
+
+Decode ABORT from TDI, like BYPASS. Like a DPACC/APACC scan the ABORT
+scan carries DATA[31:0] in bits 34:3 (A[3:2] and RnW in bits 2:0), so
+take DAPABORT from DATA[0] and check DATA[31:1] for zero.
+---
+ decoders/jtag_stm32/pd.py | 14 ++++++++------
+ 1 file changed, 8 insertions(+), 6 deletions(-)
+
+diff --git a/decoders/jtag_stm32/pd.py b/decoders/jtag_stm32/pd.py
+index 82558b8..74e47ca 100644
+--- a/decoders/jtag_stm32/pd.py
++++ b/decoders/jtag_stm32/pd.py
+@@ -210,13 +210,15 @@ def handle_reg_apacc(self, cmd, bits):
+ 
+     def handle_reg_abort(self, cmd, bits):
+         bits = bits[1:]
+-        # Bits[31:1]: reserved. Bit[0]: DAPABORT.
+-        a = '' if (bits[0] == '1') else 'No '
+-        s = 'DAPABORT = %s: %sDAP abort generated' % (bits[0], a)
++        # ABORT is written (TDI) like DPACC/APACC: Bits[34:3] = DATA[31:0],
++        # Bits[2:0] = A[3:2] and RnW. DATA[31:1]: reserved, DATA[0]: DAPABORT.
++        data = bits[:-3]
++        a = '' if (data[-1] == '1') else 'No '
++        s = 'DAPABORT = %s: %sDAP abort generated' % (data[-1], a)
+         self.putx([2, [s]])
+ 
+         # Warn if DAPABORT[31:1] contains non-zero bits.
+-        if (bits[:-1] != ('0' * 31)):
++        if (data[:-1] != ('0' * 31)):
+             self.putx([3, ['WARNING: DAPABORT[31:1] reserved!']])
+ 
+     def handle_reg_unknown(self, cmd, bits):
+@@ -245,14 +247,14 @@ def decode(self, ss, es, data):
+             self.putx([2, ['IR: %s' % self.state]])
+ 
+         # State machine
+-        if self.state == 'BYPASS':
++        if self.state in ('BYPASS', 'ABORT'):
+             # Here we're interested in incoming bits (TDI).
+             if cmd != 'DR TDI':
+                 return
+             handle_reg = getattr(self, 'handle_reg_%s' % self.state.lower())
+             handle_reg(cmd, val)
+             self.state = 'IDLE'
+-        elif self.state in ('IDCODE', 'ABORT', 'UNKNOWN'):
++        elif self.state in ('IDCODE', 'UNKNOWN'):
+             # Here we're interested in outgoing bits (TDO).
+             if cmd != 'DR TDO':
+                 return
+-- 
+2.50.1 (Apple Git-155)
+

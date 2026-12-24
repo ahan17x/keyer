@@ -1,0 +1,28 @@
+From 8b9f6713b16852d9af3a43f3d14653d8df4417a1 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:32:08 -0500
+Subject: [PATCH 3/3] nrf905: Fix the name of RX_PW
+
+Configuration register byte 3 holds the RX payload width, RX_PW, as
+its own description says and next to TX_PW in byte 4. It was shown as
+"RW_PW".
+---
+ decoders/nrf905/pd.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/decoders/nrf905/pd.py b/decoders/nrf905/pd.py
+index c2091cd..90f4a64 100644
+--- a/decoders/nrf905/pd.py
++++ b/decoders/nrf905/pd.py
+@@ -41,7 +41,7 @@
+         {'name': 'TX_AFW (TX addr width)', 'stbit': 6, 'nbits': 3},
+         {'name': 'RX_AFW (RX addr width)', 'stbit': 2, 'nbits': 3},
+     ],
+-    3: [{'name': 'RW_PW (RX payload width)', 'stbit': 5, 'nbits': 6}],
++    3: [{'name': 'RX_PW (RX payload width)', 'stbit': 5, 'nbits': 6}],
+     4: [{'name': 'TX_PW (TX payload width)', 'stbit': 5, 'nbits': 6}],
+     5: [{'name': 'RX_ADDR_0', 'stbit': 7, 'nbits': 8}],
+     6: [{'name': 'RX_ADDR_1', 'stbit': 7, 'nbits': 8}],
+-- 
+2.50.1 (Apple Git-155)
+

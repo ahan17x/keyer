@@ -1,0 +1,63 @@
+From 1bfb48e38e7187918f68061387ae20afe0bb51d9 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:32:57 -0500
+Subject: [PATCH 2/2] rtc8564: Only decode transfers to the RTC's slave address
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The decoder took every I²C write and read on the bus as one to the
+RTC (two TODOs said so), so on a shared bus a write to e.g. an EEPROM
+at 0x50 was shown as RTC register writes and a date/time.
+
+Only decode transfers whose slave address is 0x51 (0xa2/0xa3).
+---
+ decoders/rtc8564/pd.py | 15 ++++++++++-----
+ 1 file changed, 10 insertions(+), 5 deletions(-)
+
+diff --git a/decoders/rtc8564/pd.py b/decoders/rtc8564/pd.py
+index 4b35b1c..c9594dd 100644
+--- a/decoders/rtc8564/pd.py
++++ b/decoders/rtc8564/pd.py
+@@ -20,6 +20,9 @@
+ import sigrokdecode as srd
+ from common.srdhelper import bcd2int
+ 
++# 7-bit I²C slave address of the RTC (0xa2/0xa3 with the R/W bit).
++RTC_ADDRESS = 0x51
++
+ def reg_list():
+     l = []
+     for i in range(8 + 1):
+@@ -197,10 +200,12 @@ def decode(self, ss, es, data):
+             self.state = 'GET SLAVE ADDR'
+             self.ss_block = ss
+         elif self.state == 'GET SLAVE ADDR':
+-            # Wait for an address write operation.
+-            # TODO: We should only handle packets to the RTC slave (0xa2/0xa3).
++            # Wait for an address write operation to the RTC (0xa2).
+             if cmd != 'ADDRESS WRITE':
+                 return
++            if databyte != RTC_ADDRESS:
++                self.state = 'IDLE'
++                return
+             self.state = 'GET REG ADDR'
+         elif self.state == 'GET REG ADDR':
+             # Wait for a data write (master selects the slave register).
+@@ -232,10 +237,10 @@ def decode(self, ss, es, data):
+             else:
+                 pass # TODO
+         elif self.state == 'READ RTC REGS':
+-            # Wait for an address read operation.
+-            # TODO: We should only handle packets to the RTC slave (0xa2/0xa3).
++            # Wait for an address read operation from the RTC (0xa3).
+             if cmd == 'ADDRESS READ':
+-                self.state = 'READ RTC REGS2'
++                self.state = 'READ RTC REGS2' if databyte == RTC_ADDRESS \
++                    else 'IDLE'
+                 return
+             else:
+                 pass # TODO
+-- 
+2.50.1 (Apple Git-155)
+

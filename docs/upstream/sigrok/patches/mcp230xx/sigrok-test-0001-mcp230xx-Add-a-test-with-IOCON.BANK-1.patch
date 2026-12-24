@@ -1,0 +1,41 @@
+From f30f7917f7c7f5226271cabd825a38f56ce14807 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:39:16 -0500
+Subject: [PATCH] mcp230xx: Add a test with IOCON.BANK = 1
+
+mcp23017_bank1.sr (synthetic) sets IOCON.BANK, then writes and reads
+IODIRB at its BANK = 1 address 10h, writes register 0Bh (not
+accessible with BANK = 1) and writes OLATB (1Ah).
+---
+ decoder/test/mcp230xx/mcp23017_bank1.output | 5 +++++
+ decoder/test/mcp230xx/test.conf             | 6 ++++++
+ 2 files changed, 11 insertions(+)
+ create mode 100644 decoder/test/mcp230xx/mcp23017_bank1.output
+ create mode 100644 decoder/test/mcp230xx/test.conf
+
+diff --git a/decoder/test/mcp230xx/mcp23017_bank1.output b/decoder/test/mcp230xx/mcp23017_bank1.output
+new file mode 100644
+index 0000000..11a2c9f
+--- /dev/null
++++ b/decoder/test/mcp230xx/mcp23017_bank1.output
+@@ -0,0 +1,5 @@
++82-114 mcp230xx: register_write: "Write IOCON: 80" "W80"
++206-238 mcp230xx: register_write: "Write IODIRB: 00" "W00"
++330-362 mcp230xx: warning: "Error: Register 11 not accessible"
++494-526 mcp230xx: register_read: "Read IODIRB: FF" "RFF"
++618-650 mcp230xx: register_write: "Write OLATB: 12" "W12"
+diff --git a/decoder/test/mcp230xx/test.conf b/decoder/test/mcp230xx/test.conf
+new file mode 100644
+index 0000000..0d6a63d
+--- /dev/null
++++ b/decoder/test/mcp230xx/test.conf
+@@ -0,0 +1,6 @@
++test mcp23017_bank1
++	protocol-decoder i2c channel scl=0 channel sda=1
++	protocol-decoder mcp230xx option type=MCP23017
++	stack i2c mcp230xx
++	input i2c/mcp230xx/synthetic/mcp23017_bank1.sr
++	output mcp230xx annotation match mcp23017_bank1.output
+-- 
+2.50.1 (Apple Git-155)
+

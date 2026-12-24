@@ -1,0 +1,73 @@
+From 0b5afcab0877885ce4ccf1ab758847e42dfe771b Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:39:16 -0500
+Subject: [PATCH] adxl345: Add a test with axis bytes read in separate
+ transactions
+
+adxl345_axes.sr (synthetic, SPI mode 3) reads all six data registers in
+one burst, then DATAX0 and DATAY1 in separate transactions (these must
+not be combined), then a burst from DATAX1.
+---
+ decoder/test/adxl345/adxl345_axes.output | 34 ++++++++++++++++++++++++
+ decoder/test/adxl345/test.conf           |  7 +++++
+ 2 files changed, 41 insertions(+)
+ create mode 100644 decoder/test/adxl345/adxl345_axes.output
+
+diff --git a/decoder/test/adxl345/adxl345_axes.output b/decoder/test/adxl345/adxl345_axes.output
+new file mode 100644
+index 0000000..cccee27
+--- /dev/null
++++ b/decoder/test/adxl345/adxl345_axes.output
+@@ -0,0 +1,34 @@
++6-8 adxl345: read: "READ REG" "READ" "R"
++8-10 adxl345: mb: "MULTIPLE BYTES" "MULTI BYTES" "n*BYTES" "n*B"
++10-22 adxl345: reg-address: "ADDRESS: 0x32" "ADDR: 0x32" "0x32"
++22-38 adxl345: reg-address: "DATAX0" "DX0" "X0"
++22-38 adxl345: reg-data: "52"
++38-54 adxl345: reg-address: "DATAX1" "DX1" "X1"
++22-54 adxl345: reg-data: "X: 0x1234" "4608"
++54-70 adxl345: reg-address: "DATAY0" "DY0" "Y0"
++54-70 adxl345: reg-data: "120"
++70-86 adxl345: reg-address: "DATAY1" "DY1" "Y1"
++54-86 adxl345: reg-data: "Y: 0x5678" "22016"
++86-102 adxl345: reg-address: "DATAZ0" "DZ0" "Z0"
++86-102 adxl345: reg-data: "188"
++102-118 adxl345: reg-address: "DATAZ1" "DZ1" "Z1"
++86-118 adxl345: reg-data: "Z: 0x0ABC" "2560"
++128-130 adxl345: read: "READ REG" "READ" "R"
++130-132 adxl345: mb: "SINGLE BYTE" "SING BYTE" "1 BYTE" "1B"
++132-144 adxl345: reg-address: "ADDRESS: 0x32" "ADDR: 0x32" "0x32"
++144-160 adxl345: reg-address: "DATAX0" "DX0" "X0"
++144-160 adxl345: reg-data: "52"
++170-172 adxl345: read: "READ REG" "READ" "R"
++172-174 adxl345: mb: "SINGLE BYTE" "SING BYTE" "1 BYTE" "1B"
++174-186 adxl345: reg-address: "ADDRESS: 0x35" "ADDR: 0x35" "0x35"
++186-202 adxl345: reg-address: "DATAY1" "DY1" "Y1"
++186-202 adxl345: reg-data: "86"
++212-214 adxl345: read: "READ REG" "READ" "R"
++214-216 adxl345: mb: "MULTIPLE BYTES" "MULTI BYTES" "n*BYTES" "n*B"
++216-228 adxl345: reg-address: "ADDRESS: 0x33" "ADDR: 0x33" "0x33"
++228-244 adxl345: reg-address: "DATAX1" "DX1" "X1"
++228-244 adxl345: reg-data: "18"
++244-260 adxl345: reg-address: "DATAY0" "DY0" "Y0"
++244-260 adxl345: reg-data: "120"
++260-276 adxl345: reg-address: "DATAY1" "DY1" "Y1"
++244-276 adxl345: reg-data: "Y: 0x5678" "22016"
+diff --git a/decoder/test/adxl345/test.conf b/decoder/test/adxl345/test.conf
+index 393f897..34dd5cd 100644
+--- a/decoder/test/adxl345/test.conf
++++ b/decoder/test/adxl345/test.conf
+@@ -11,3 +11,10 @@ test adxl345_registers
+ 	stack spi adxl345
+ 	input spi/adxl345/adxl345_registers.sr
+ 	output adxl345 annotation match adxl345_registers.output
++
++test adxl345_axes
++	protocol-decoder spi channel cs=0 channel clk=1 channel mosi=2 channel miso=3 option cpol=1 option cpha=1
++	protocol-decoder adxl345
++	stack spi adxl345
++	input spi/adxl345/synthetic/adxl345_axes.sr
++	output adxl345 annotation match adxl345_axes.output
+-- 
+2.50.1 (Apple Git-155)
+

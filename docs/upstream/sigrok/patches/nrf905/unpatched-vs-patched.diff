@@ -1,0 +1,44 @@
+--- unpatched/nrf905_short_frames.output
++++ patched/nrf905_short_frames.output
+@@ -1,16 +1,24 @@
+ 4-30 nrf905: cmd: "CMD: W_TX_PAYLOAD (WTP)"
+ 6-30 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
+-38-64 nrf905: cmd: "CMD: W_TX_PAYLOAD (WTP)"
+-6-30 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
+-40-64 nrf905: tx-data: "Write TX payload.: 80 "
++6-30 nrf905: warning: "No data bytes"
++38-64 nrf905: cmd: "CMD: CHANNEL_CONFIG (CC)"
++40-64 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
++40-64 nrf905: warning: "No data bytes"
+ 72-122 nrf905: cmd: "CMD: CHANNEL_CONFIG (CC)"
+ 74-98 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
+-130-204 nrf905: cmd: "CMD: CHANNEL_CONFIG (CC)"
+-74-98 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
+-212-334 nrf905: cmd: "CMD: CHANNEL_CONFIG (CC)"
+-74-98 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
+-6-112 rfm12: cmd: "F = 206.0000"
+-76-112 rfm12: interpretation: "Changing" "~"
+-146-204 rfm12: cmd: "Unknown command: d4 ca (reply: ff ff)!"
+-204-262 rfm12: cmd: "Unknown command: 89 ce (reply: ff ff)!"
+-262-320 rfm12: cmd: "Unknown command: 2b a7 (reply: ff ff)!"
++74-122 nrf905: reg-write: "PA_PWR = 3 (+10 dBm) | HFREQ_PLL = 0 (433 MHz)| CHN = 108"
++130-204 nrf905: cmd: "CMD: W_CONFIG (WC)"
++132-156 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
++156-180 nrf905: reg-write: "CFG_REG[0x3] -> RX_PW (RX payload width) = 32"
++180-204 nrf905: reg-write: "CFG_REG[0x4] -> TX_PW (TX payload width) = 16"
++212-334 nrf905: cmd: "CMD: W_TX_PAYLOAD (WTP)"
++214-238 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
++238-334 nrf905: tx-data: "Write TX payload.: 01 02 03 04 "
++fill: Never"
++225-228 rfm12: cmd: "Reset mode: non-sensitive"
++225-228 rfm12: interpretation: "Changing" "~"
++238-262 rfm12: cmd: "Synchron pattern command"
++262-286 rfm12: cmd: "Pattern: 2B"
++296-308 rfm12: cmd: "Frequency setting" "Frequency"
++308-344 rfm12: cmd: "F = 2000.0000"
++308-344 rfm12: interpretation: "Changing" "~"
+# unpatched runtc stderr (first 4 lines):
+# Error: srd: IndexError: Calling nrf905-1 decode() failed: list index out of range
+# Error: srd: Traceback (most recent call last):
+#   File "<libsigrokdecode-71f4514>/decoders/nrf905/pd.py", line 288, in decode
+#     self.process_cmd()

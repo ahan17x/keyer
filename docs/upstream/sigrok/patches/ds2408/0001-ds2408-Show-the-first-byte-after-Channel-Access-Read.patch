@@ -1,0 +1,48 @@
+From b3eb93b997137c559bc63d0871ce94088ea13711 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:32:45 -0500
+Subject: [PATCH] ds2408: Show the first byte after Channel Access Read and
+ Reset Activity Latches
+
+Channel Access Read (0xf5) and Reset Activity Latches (0xc3) have no
+target address: the device sends PIO samples, or 0xaa, right after the
+command code. The decoder handled them like the commands with a two-byte
+address and only took the start sample of the second byte, so the first
+PIO sample and the first 0xaa were never shown.
+
+Annotate every byte after the command code.
+---
+ decoders/ds2408/pd.py | 10 ++++------
+ 1 file changed, 4 insertions(+), 6 deletions(-)
+
+diff --git a/decoders/ds2408/pd.py b/decoders/ds2408/pd.py
+index 97fb650..2f061b2 100644
+--- a/decoders/ds2408/pd.py
++++ b/decoders/ds2408/pd.py
+@@ -88,9 +88,8 @@ def decode(self, ss, es, data):
+                     self.ss, self.es = ss, es
+                     self.putx([0, ['Data: 0x%02x' % self.bytes[-1]]])
+             elif 0xf5 == self.bytes[0]: # Channel Access Read
+-                if 2 == len(self.bytes):
+-                    self.ss = ss
+-                elif 2 < len(self.bytes):
++                # No address: the PIO samples follow the command code.
++                if 2 <= len(self.bytes):
+                     self.ss, self.es = ss, es
+                     self.putx([0, ['PIO sample: 0x%02x' % self.bytes[-1]]])
+             elif 0x5a == self.bytes[0]: # Channel Access Write
+@@ -119,9 +118,8 @@ def decode(self, ss, es, data):
+                     self.ss, self.es = ss, es
+                     self.putx([0, ['Data: 0x%02x' % self.bytes[-1]]])
+             elif 0xc3 == self.bytes[0]: # Reset Activity Latches
+-                if 2 == len(self.bytes):
+-                    self.ss = ss
+-                elif 2 < len(self.bytes):
++                # No address: the 0xaa bytes follow the command code.
++                if 2 <= len(self.bytes):
+                     self.ss, self.es = ss, es
+                     if 0xaa == self.bytes[-1]:
+                       self.putx([0, ['Success']])
+-- 
+2.50.1 (Apple Git-155)
+

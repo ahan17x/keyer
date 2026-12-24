@@ -1,0 +1,11 @@
+# unpatched runtc stderr (first 4 lines):
+# exit status 0
+--- unpatched/read_word.output
++++ patched/read_word.output
+@@ -1,2 +1,4 @@
+-294-402 mlx90614: celsius: "Temperature: 791.95 °C"
+-294-402 mlx90614: kelvin: "Temperature: 1065.10 K"
++122-190 mlx90614: celsius: "Temperature: 28.01 °C"
++122-190 mlx90614: kelvin: "Temperature: 301.16 K"
++370-438 mlx90614: celsius: "Temperature: 27.97 °C"
++370-438 mlx90614: kelvin: "Temperature: 301.12 K"

@@ -1,0 +1,8 @@
+{"traceEvents": [
+{"ph": "B", "ts": 126.000000, "pid": "mxc6225xu-1", "tid": "text", "name": "XOUT: 5"},
+{"ph": "E", "ts": 158.000000, "pid": "mxc6225xu-1", "tid": "text", "name": "XOUT: 5"},
+{"ph": "B", "ts": 162.000000, "pid": "mxc6225xu-1", "tid": "text", "name": "YOUT: 251"},
+{"ph": "E", "ts": 194.000000, "pid": "mxc6225xu-1", "tid": "text", "name": "YOUT: 251"},
+{"ph": "B", "ts": 198.000000, "pid": "mxc6225xu-1", "tid": "text", "name": "INT = 1: Orientation changed or shake event occurred\nSH[1:0] = 0: Shake event: none\nTILT = 1: Orientation measurement is not valid\nORI[1:0] = 1: rotated 90 degrees clockwise\nOR[1:0] = 0: vertical in upright orientation\n"},
+{"ph": "E", "ts": 230.000000, "pid": "mxc6225xu-1", "tid": "text", "name": "INT = 1: Orientation changed or shake event occurred\nSH[1:0] = 0: Shake event: none\nTILT = 1: Orientation measurement is not valid\nORI[1:0] = 1: rotated 90 degrees clockwise\nOR[1:0] = 0: vertical in upright orientation\n"}
+]}

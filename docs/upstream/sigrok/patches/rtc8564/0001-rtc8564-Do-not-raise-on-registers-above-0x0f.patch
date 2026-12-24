@@ -1,0 +1,57 @@
+From 47a361640bd4ee5f2dbe3ae533b9d0c6525bd935 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:32:57 -0500
+Subject: [PATCH 1/2] rtc8564: Do not raise on registers above 0x0f
+
+The decoder looks up handle_reg_0x<nn>() for every register it sees
+written or read, but only registers 0x00 to 0x0f have one. A register
+address byte above 0x0f, or a write or read that continues past
+register 0x0f, raised an AttributeError (handle_reg_0x10), and the
+decoder raised again on every later byte of that transfer.
+
+Still show the register access, but only decode the fields of
+registers that have a handler.
+---
+ decoders/rtc8564/pd.py | 12 ++++++++----
+ 1 file changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/decoders/rtc8564/pd.py b/decoders/rtc8564/pd.py
+index d71e62b..4b35b1c 100644
+--- a/decoders/rtc8564/pd.py
++++ b/decoders/rtc8564/pd.py
+@@ -171,6 +171,12 @@ def handle_reg_0x0e(self, b): # Timer setting
+     def handle_reg_0x0f(self, b): # Down counter for fixed-cycle timer
+         pass
+ 
++    def handle_reg(self, b):
++        # Registers above 0x0f have no fields to decode.
++        handle_reg = getattr(self, 'handle_reg_0x%02x' % self.reg, None)
++        if handle_reg:
++            handle_reg(b)
++
+     def decode(self, ss, es, data):
+         cmd, databyte = data
+ 
+@@ -212,8 +218,7 @@ def decode(self, ss, es, data):
+                 r, s = self.reg, '%02X: %02X' % (self.reg, databyte)
+                 self.putx([15, ['Write register %s' % s, 'Write reg %s' % s,
+                                 'WR %s' % s, 'WR', 'W']])
+-                handle_reg = getattr(self, 'handle_reg_0x%02x' % self.reg)
+-                handle_reg(databyte)
++                self.handle_reg(databyte)
+                 self.reg += 1
+                 # TODO: Check for NACK!
+             elif cmd == 'STOP':
+@@ -239,8 +244,7 @@ def decode(self, ss, es, data):
+                 r, s = self.reg, '%02X: %02X' % (self.reg, databyte)
+                 self.putx([15, ['Read register %s' % s, 'Read reg %s' % s,
+                                 'RR %s' % s, 'RR', 'R']])
+-                handle_reg = getattr(self, 'handle_reg_0x%02x' % self.reg)
+-                handle_reg(databyte)
++                self.handle_reg(databyte)
+                 self.reg += 1
+                 # TODO: Check for NACK!
+             elif cmd == 'STOP':
+-- 
+2.50.1 (Apple Git-155)
+

@@ -1,0 +1,126 @@
+From 7b523ad5b259f1394a3d9c97736aab1d74545756 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:40:11 -0500
+Subject: [PATCH] ds1307: Add a test with a read from the stored register
+ pointer
+
+A synthetic capture (i2c/rtc_dallas_ds1307/synthetic/ds1307_pointer_read.sr)
+with a pointer-only write followed by a separate read, a write of the
+clock, and a read with a repeated START.
+---
+ .../test/ds1307/ds1307_pointer_read.output    | 87 +++++++++++++++++++
+ decoder/test/ds1307/test.conf                 |  7 ++
+ 2 files changed, 94 insertions(+)
+ create mode 100644 decoder/test/ds1307/ds1307_pointer_read.output
+
+diff --git a/decoder/test/ds1307/ds1307_pointer_read.output b/decoder/test/ds1307/ds1307_pointer_read.output
+new file mode 100644
+index 0000000..7f396ef
+--- /dev/null
++++ b/decoder/test/ds1307/ds1307_pointer_read.output
+@@ -0,0 +1,87 @@
++146-178 ds1307: reg_seconds: "Seconds" "Sec" "S"
++146-150 ds1307: bit_clock_halt: "Clock halt: 0" "Clk hlt: 0" "CH: 0" "CH"
++150-178 ds1307: bit_seconds: "Second: 42" "Sec: 42" "S: 42" "S"
++182-214 ds1307: reg_minutes: "Minutes" "Min" "M"
++182-186 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++186-214 ds1307: bit_minutes: "Minute: 7" "Min: 7" "M: 7" "M"
++218-250 ds1307: reg_hours: "Hours" "H"
++218-222 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++222-226 ds1307: bit_12_24_hours: "24-hour mode" "24h mode" "24h"
++226-250 ds1307: bit_hours: "Hour: 13" "H: 13" "H"
++254-286 ds1307: reg_day: "Day of week" "Day" "D"
++254-258 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++258-262 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++262-266 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++266-270 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++270-274 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++274-286 ds1307: bit_day: "Weekday: Thursday" "WD: Thursday" "WD" "W"
++290-322 ds1307: reg_date: "Date" "D"
++290-294 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++294-298 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++298-322 ds1307: bit_date: "Date: 24" "D: 24" "D"
++326-358 ds1307: reg_month: "Month" "Mon" "M"
++326-330 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++330-334 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++334-338 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++338-358 ds1307: bit_month: "Month: 12" "Mon: 12" "M: 12" "M"
++362-394 ds1307: reg_year: "Year" "Y"
++362-394 ds1307: bit_year: "Year: 26" "Y: 26" "Y"
++107-400 ds1307: read_date_time: "Read date/time: Thursday, 24.12.2026 13:07:42"
++498-530 ds1307: reg_seconds: "Seconds" "Sec" "S"
++498-502 ds1307: bit_clock_halt: "Clock halt: 0" "Clk hlt: 0" "CH: 0" "CH"
++502-530 ds1307: bit_seconds: "Second: 0" "Sec: 0" "S: 0" "S"
++534-566 ds1307: reg_minutes: "Minutes" "Min" "M"
++534-538 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++538-566 ds1307: bit_minutes: "Minute: 0" "Min: 0" "M: 0" "M"
++570-602 ds1307: reg_hours: "Hours" "H"
++570-574 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++574-578 ds1307: bit_12_24_hours: "24-hour mode" "24h mode" "24h"
++578-602 ds1307: bit_hours: "Hour: 8" "H: 8" "H"
++606-638 ds1307: reg_day: "Day of week" "Day" "D"
++606-610 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++610-614 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++614-618 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++618-622 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++622-626 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++626-638 ds1307: bit_day: "Weekday: Friday" "WD: Friday" "WD" "W"
++642-674 ds1307: reg_date: "Date" "D"
++642-646 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++646-650 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++650-674 ds1307: bit_date: "Date: 25" "D: 25" "D"
++678-710 ds1307: reg_month: "Month" "Mon" "M"
++678-682 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++682-686 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++686-690 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++690-710 ds1307: bit_month: "Month: 12" "Mon: 12" "M: 12" "M"
++714-746 ds1307: reg_year: "Year" "Y"
++714-746 ds1307: bit_year: "Year: 26" "Y: 26" "Y"
++423-752 ds1307: write_date_time: "Written date/time: Friday, 25.12.2026 08:00:00"
++890-922 ds1307: reg_seconds: "Seconds" "Sec" "S"
++890-894 ds1307: bit_clock_halt: "Clock halt: 0" "Clk hlt: 0" "CH: 0" "CH"
++894-922 ds1307: bit_seconds: "Second: 5" "Sec: 5" "S: 5" "S"
++926-958 ds1307: reg_minutes: "Minutes" "Min" "M"
++926-930 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++930-958 ds1307: bit_minutes: "Minute: 0" "Min: 0" "M: 0" "M"
++962-994 ds1307: reg_hours: "Hours" "H"
++962-966 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++966-970 ds1307: bit_12_24_hours: "24-hour mode" "24h mode" "24h"
++970-994 ds1307: bit_hours: "Hour: 8" "H: 8" "H"
++998-1030 ds1307: reg_day: "Day of week" "Day" "D"
++998-1002 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++1002-1006 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++1006-1010 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++1010-1014 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++1014-1018 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++1018-1030 ds1307: bit_day: "Weekday: Friday" "WD: Friday" "WD" "W"
++1034-1066 ds1307: reg_date: "Date" "D"
++1034-1038 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++1038-1042 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++1042-1066 ds1307: bit_date: "Date: 25" "D: 25" "D"
++1070-1102 ds1307: reg_month: "Month" "Mon" "M"
++1070-1074 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++1074-1078 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++1078-1082 ds1307: bit_reserved: "Reserved bit" "Reserved" "Rsvd" "R"
++1082-1102 ds1307: bit_month: "Month: 12" "Mon: 12" "M: 12" "M"
++1106-1138 ds1307: reg_year: "Year" "Y"
++1106-1138 ds1307: bit_year: "Year: 26" "Y: 26" "Y"
++775-1144 ds1307: read_date_time: "Read date/time: Friday, 25.12.2026 08:00:05"
+diff --git a/decoder/test/ds1307/test.conf b/decoder/test/ds1307/test.conf
+index 3037467..96f730e 100644
+--- a/decoder/test/ds1307/test.conf
++++ b/decoder/test/ds1307/test.conf
+@@ -11,3 +11,10 @@ test rtc_ds1307_500khz_sqw32khz_mode12h_pm
+ 	stack i2c ds1307
+ 	input i2c/rtc_dallas_ds1307/rtc_ds1307_500khz_sqw32khz_mode12h_pm.sr
+ 	output ds1307 annotation match rtc_ds1307_500khz_sqw32khz_mode12h_pm.output
++
++test ds1307_pointer_read
++	protocol-decoder i2c channel scl=0 channel sda=1
++	protocol-decoder ds1307
++	stack i2c ds1307
++	input i2c/rtc_dallas_ds1307/synthetic/ds1307_pointer_read.sr
++	output ds1307 annotation match ds1307_pointer_read.output
+-- 
+2.50.1 (Apple Git-155)
+

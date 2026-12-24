@@ -232,7 +232,7 @@
 # unpatched runtc stderr (first 4 lines):
 # Error: srd: TypeError: Protocol decoder instance qi-1: : Decoder.putp() takes 2 positional arguments but 3 were given
 # Error: srd: Traceback (most recent call last):
-#   File "/private/tmp/claude-501/s/609764861418/scratchpad/sigrok/lsd-orig/decoders/qi/pd.py", line 244, in decode
+#   File "<libsigrokdecode-71f4514>/decoders/qi/pd.py", line 244, in decode
 #     self.handle_transition(self.samplenum - prev, qi == 0)
 --- unpatched/qi_mix_checksum_err.output
 +++ patched/qi_mix_checksum_err.output
@@ -477,5 +477,5 @@
 # unpatched runtc stderr (first 4 lines):
 # Error: srd: TypeError: Protocol decoder instance qi-1: : Decoder.putp() takes 2 positional arguments but 3 were given
 # Error: srd: Traceback (most recent call last):
-#   File "/private/tmp/claude-501/s/609764861418/scratchpad/sigrok/lsd-orig/decoders/qi/pd.py", line 244, in decode
+#   File "<libsigrokdecode-71f4514>/decoders/qi/pd.py", line 244, in decode
 #     self.handle_transition(self.samplenum - prev, qi == 0)

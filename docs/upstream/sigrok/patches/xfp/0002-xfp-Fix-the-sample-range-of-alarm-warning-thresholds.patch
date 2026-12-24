@@ -1,0 +1,31 @@
+From 115f0d351c41d773c16af28f088e280e62726cc7 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:31:18 -0500
+Subject: [PATCH 2/2] xfp: Fix the sample range of alarm/warning thresholds
+
+alarm_warnings() computed the index of the first threshold byte as
+self.cnt - len(data), one less than the index of data[0]. Each
+threshold annotation started and ended one byte early: the temperature
+high alarm at bytes 0x02-0x03 was shown over bytes 0x01-0x02.
+
+Use self.cnt - len(data) + 1, as ad_readout() does.
+---
+ decoders/xfp/pd.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/decoders/xfp/pd.py b/decoders/xfp/pd.py
+index ae2338f..701e4a6 100644
+--- a/decoders/xfp/pd.py
++++ b/decoders/xfp/pd.py
+@@ -194,7 +194,7 @@ def signal_cc(self, data):
+             self.annotate("Signal Conditioner Control", "%.2x" % data[0])
+ 
+     def alarm_warnings(self, data):
+-        cnt_idx = self.cnt - len(data)
++        cnt_idx = self.cnt - len(data) + 1
+         idx = 0
+         while idx < 56:
+             if idx == 8:
+-- 
+2.50.1 (Apple Git-155)
+

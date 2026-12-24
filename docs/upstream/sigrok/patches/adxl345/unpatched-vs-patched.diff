@@ -1,0 +1,13 @@
+--- unpatched/adxl345_axes.output
++++ patched/adxl345_axes.output
+@@ -22,7 +22,7 @@
+ 172-174 adxl345: mb: "SINGLE BYTE" "SING BYTE" "1 BYTE" "1B"
+ 174-186 adxl345: reg-address: "ADDRESS: 0x35" "ADDR: 0x35" "0x35"
+ 186-202 adxl345: reg-address: "DATAY1" "DY1" "Y1"
+-144-202 adxl345: reg-data: "Y: 0x5634" "22016"
++186-202 adxl345: reg-data: "86"
+ 212-214 adxl345: read: "READ REG" "READ" "R"
+ 214-216 adxl345: mb: "MULTIPLE BYTES" "MULTI BYTES" "n*BYTES" "n*B"
+ 216-228 adxl345: reg-address: "ADDRESS: 0x33" "ADDR: 0x33" "0x33"
+# unpatched runtc exit status: 0
+# unpatched runtc stderr (first 4 lines):

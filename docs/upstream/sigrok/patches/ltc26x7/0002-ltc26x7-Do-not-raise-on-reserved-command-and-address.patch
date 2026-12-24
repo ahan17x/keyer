@@ -1,0 +1,49 @@
+From ac78a0a001259feba155e8d602d60243d2c3ccf6 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:30:37 -0500
+Subject: [PATCH 2/2] ltc26x7: Do not raise on reserved command and address
+ codes
+
+handle_cmd_addr() looked the command and the DAC address up in tables
+of the defined codes, so a reserved code raised a KeyError. The state
+stayed in 'GET CMD ADDR', and the data bytes that followed were decoded
+as commands (raising again, or shown as a bogus command).
+
+Show reserved codes as 'Reserved command <n>' / 'Reserved address <n>'
+and go on to the data bytes. Only show a voltage for DAC A, DAC B and
+all DACs, the codes that have a row.
+---
+ decoders/ltc26x7/pd.py | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/decoders/ltc26x7/pd.py b/decoders/ltc26x7/pd.py
+index db762ec..fd0f940 100644
+--- a/decoders/ltc26x7/pd.py
++++ b/decoders/ltc26x7/pd.py
+@@ -128,8 +128,12 @@ def handle_cmd_addr(self, data):
+         self.dac_val = (data & 0x0F)
+         sm = (self.ss + self.es) // 2
+ 
+-        self.put(self.ss, sm, self.out_ann, [1, commands[cmd_val]])
+-        self.put(sm, self.es, self.out_ann, [2, addresses[self.dac_val]])
++        cmd = commands.get(cmd_val, ['Reserved command %d' % cmd_val,
++                                     'Reserved cmd', 'Res'])
++        addr = addresses.get(self.dac_val, ['Reserved address %d' % self.dac_val,
++                                            'Reserved addr', 'Res'])
++        self.put(self.ss, sm, self.out_ann, [1, cmd])
++        self.put(sm, self.es, self.out_ann, [2, addr])
+ 
+     def handle_data(self, data):
+         self.data = (self.data << 8) & 0xFF00
+@@ -150,7 +154,7 @@ def handle_data(self, data):
+         if self.dac_val == 0x0F: # All DACs (A and B).
+             self.put(self.ss, self.es, self.out_ann, [3 + 0, ann])
+             self.put(self.ss, self.es, self.out_ann, [3 + 1, ann])
+-        else:
++        elif self.dac_val in (0x00, 0x01):
+             self.put(self.ss, self.es, self.out_ann, [3 + self.dac_val, ann])
+ 
+     def decode(self, ss, es, data):
+-- 
+2.50.1 (Apple Git-155)
+

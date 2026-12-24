@@ -261,5 +261,5 @@
 # unpatched runtc stderr (first 4 lines):
 # Error: srd: KeyError: Calling avr_isp-1 decode() failed: 255
 # Error: srd: Traceback (most recent call last):
-#   File "/private/tmp/claude-501/s/609764861418/scratchpad/sigrok/lsd-orig/decoders/avr_isp/pd.py", line 275, in decode
+#   File "<libsigrokdecode-71f4514>/decoders/avr_isp/pd.py", line 275, in decode
 #     self.handle_command(self.mosi_bytes, self.miso_bytes)

@@ -1,0 +1,32 @@
+From 4274aba8aeb77f955ec0bc6f6789d57125734b79 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:31:12 -0500
+Subject: [PATCH] mcp230xx: Fix the address of IODIRB with IOCON.BANK = 1
+
+With IOCON.BANK = 1 the port A registers are at 0x00-0x0a and the port
+B registers at 0x10-0x1a. The table moved the port B registers up by 5
+only for indices above 11, so IODIRB (index 11) stayed at 0x0b and 0x10
+had no register: a write to IODIRB was shown as 'Register 16 not
+accessible', and a write to 0x0b as IODIRB.
+
+Move all port B registers, from index 11 on.
+---
+ decoders/mcp230xx/pd.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/decoders/mcp230xx/pd.py b/decoders/mcp230xx/pd.py
+index 58a1bce..e520484 100644
+--- a/decoders/mcp230xx/pd.py
++++ b/decoders/mcp230xx/pd.py
+@@ -25,7 +25,7 @@
+ registers = ["IODIR", "IPOL", "GPINTEN", "DEFVAL", "INTCON", "IOCON", "GPPU", "INTF", "INTCAP", "GPIO", "OLAT"]
+ registers_mcp23017_bank0 = {i: (registers[i // 2] + "AB"[i % 2] if registers[i // 2] != "IOCON" else "IOCON") for i in range(22)}
+ 
+-registers_mcp23017_bank1 = {(i + 5 if i > 11 else i): (registers[i % 11] + "AB"[i // 11] if registers[i % 11] != "IOCON" else "IOCON") for i in range(22)}
++registers_mcp23017_bank1 = {(i + 5 if i > 10 else i): (registers[i % 11] + "AB"[i // 11] if registers[i % 11] != "IOCON" else "IOCON") for i in range(22)}
+ 
+ registers_mcp23008 = {i: registers[i] for i in range(11)}
+ 
+-- 
+2.50.1 (Apple Git-155)
+

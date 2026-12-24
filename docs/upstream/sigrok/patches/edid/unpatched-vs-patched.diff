@@ -57,5 +57,5 @@
 # unpatched runtc stderr (first 4 lines):
 # Error: srd: IndexError: Calling edid-1 decode() failed: list index out of range
 # Error: srd: Traceback (most recent call last):
-#   File "/private/tmp/claude-501/s/609764861418/scratchpad/sigrok/lsd-orig/decoders/edid/pd.py", line 235, in decode
+#   File "<libsigrokdecode-71f4514>/decoders/edid/pd.py", line 235, in decode
 #     v = cache[self.cnt - 1]

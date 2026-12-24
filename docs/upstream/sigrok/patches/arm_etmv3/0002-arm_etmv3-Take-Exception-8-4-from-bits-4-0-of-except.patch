@@ -1,0 +1,34 @@
+From 91a2e1859633b5849bf79d09c67ca6cfddfa6ee4 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:35:16 -0500
+Subject: [PATCH 2/2] arm_etmv3: Take Exception[8:4] from bits 4:0 of exception
+ byte 1
+
+parse_exc_info() joins the exception information bytes with
+parse_varint(), so bits 6:0 of byte 1 are bits 13:7 of excv. Hyp is
+read from bit 5 of byte 1 (excv bit 12), and Exception[8:4] is in bits
+4:0 of byte 1 (excv bits 11:7), but the decoder used
+(excv >> 7) & 0x1F0, i.e. excv bits 15:11, which drops Exception[7:4]
+and overlaps Hyp. Exception 0x011 (packets 82 01) was shown as IRQ1.
+
+Use (excv >> 3) & 0x1F0.
+---
+ decoders/arm_etmv3/pd.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/decoders/arm_etmv3/pd.py b/decoders/arm_etmv3/pd.py
+index 0587b82..4967529 100644
+--- a/decoders/arm_etmv3/pd.py
++++ b/decoders/arm_etmv3/pd.py
+@@ -62,7 +62,7 @@ def parse_exc_info(bytes_):
+         excv = (excv & 0x7F) | ((excv & 0x3F80) << 7)
+ 
+     ns = excv & 1
+-    exc = ((excv >> 1) & 0x0F) | ((excv >> 7) & 0x1F0)
++    exc = ((excv >> 1) & 0x0F) | ((excv >> 3) & 0x1F0)
+     cancel = (excv >> 5) & 1
+     altisa = (excv >> 6) & 1
+     hyp = (excv >> 12) & 1
+-- 
+2.50.1 (Apple Git-155)
+

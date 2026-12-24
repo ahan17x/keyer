@@ -1,0 +1,49 @@
+From 63da86af01244e257eb1c0f34aa3de25c18ae2e6 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:32:08 -0500
+Subject: [PATCH 2/3] nrf905: Do not raise on commands without data bytes
+
+dump_cmd_bytes() (W_TX_PAYLOAD, R_TX_PAYLOAD, W_TX_ADDRESS,
+R_TX_ADDRESS, R_RX_PAYLOAD) and handle_CC() (CHANNEL_CONFIG) read the
+byte after the command byte unconditionally, so a CS# frame holding
+only the command byte raised "IndexError: list index out of range".
+The bytes of that frame were then not cleared, and the next frame was
+decoded as its continuation.
+
+Show a warning for such frames instead.
+---
+ decoders/nrf905/pd.py | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/decoders/nrf905/pd.py b/decoders/nrf905/pd.py
+index 49dee2e..c2091cd 100644
+--- a/decoders/nrf905/pd.py
++++ b/decoders/nrf905/pd.py
+@@ -169,7 +169,14 @@ def parse_config_registers(self, addr, registers, is_write):
+                 self.parse_config_register(reg_addr, registers[i], is_write)
+             i += 1
+ 
++    def warn_no_data(self):
++        self.put(self.mosi_bytes[0][1], self.mosi_bytes[0][2],
++                 self.out_ann, [Ann.WARN, ['No data bytes']])
++
+     def dump_cmd_bytes(self, prefix, cmd_bytes, ann):
++        if len(cmd_bytes) < 2:
++            self.warn_no_data()
++            return
+         ss, es = cmd_bytes[1][1], 0
+         data = ''
+         for byte in cmd_bytes[1:]:
+@@ -205,6 +212,9 @@ def handle_RRP(self):
+         self.dump_cmd_bytes('Read RX payload: ', self.miso_bytes, Ann.RX)
+ 
+     def handle_CC(self):
++        if len(self.mosi_bytes) < 2:
++            self.warn_no_data()
++            return
+         cmd, dta = self.mosi_bytes[0], self.mosi_bytes[1]
+         channel = ((cmd[0] & 0x01) << 8) + dta[0]
+         data = self.extract_vars(CHN_CFG, cmd[0])
+-- 
+2.50.1 (Apple Git-155)
+

@@ -1,0 +1,49 @@
+From 37fcabedc223ba2fdd05c6c8ab278e55d99b3292 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:40:11 -0500
+Subject: [PATCH] arm_etmv3: Add a test with one- and two-byte branches and
+ exceptions
+
+A synthetic ETMv3 byte stream (arm_trace/synthetic/etmv3_branches.sr,
+UART at 100000 baud) with a one-byte branch whose address bit 6 falls,
+the same branch in two bytes, and branches with exception 0x008 (one
+information byte) and 0x011 (two).
+---
+ decoder/test/arm_etmv3/etmv3_branches.output | 9 +++++++++
+ decoder/test/arm_etmv3/test.conf             | 7 +++++++
+ 2 files changed, 16 insertions(+)
+ create mode 100644 decoder/test/arm_etmv3/etmv3_branches.output
+
+diff --git a/decoder/test/arm_etmv3/etmv3_branches.output b/decoder/test/arm_etmv3/etmv3_branches.output
+new file mode 100644
+index 0000000..2fdfe96
+--- /dev/null
++++ b/decoder/test/arm_etmv3/etmv3_branches.output
+@@ -0,0 +1,9 @@
++60-690 arm_etmv3: trace: "Synchronization"
++720-1350 arm_etmv3: trace: "I-Sync: Tracing enabled, PC 0x20000140, thumb state" "I-Sync: Tracing enabled 0x20000140"
++1380-1460 arm_etmv3: branch: "Branch to 0x20000104" "B 0x20000104"
++1490-2120 arm_etmv3: trace: "I-Sync: Tracing enabled, PC 0x20000140, thumb state" "I-Sync: Tracing enabled 0x20000140"
++2150-2340 arm_etmv3: branch: "Branch to 0x20000104" "B 0x20000104"
++2370-3000 arm_etmv3: trace: "I-Sync: Tracing enabled, PC 0x20000140, thumb state" "I-Sync: Tracing enabled 0x20000140"
++3030-3330 arm_etmv3: exception: "Branch to 0x20000104, exception IRQ0" "B 0x20000104, exception IRQ0"
++3360-3990 arm_etmv3: trace: "I-Sync: Tracing enabled, PC 0x20000140, thumb state" "I-Sync: Tracing enabled 0x20000140"
++4020-4430 arm_etmv3: exception: "Branch to 0x20000104, exception Reset" "B 0x20000104, exception Reset"
+diff --git a/decoder/test/arm_etmv3/test.conf b/decoder/test/arm_etmv3/test.conf
+index 8497156..1597835 100644
+--- a/decoder/test/arm_etmv3/test.conf
++++ b/decoder/test/arm_etmv3/test.conf
+@@ -7,3 +7,10 @@ test stm32f105_etmv3
+ 	protocol-decoder arm_etmv3
+ 	input arm_trace/stm32f105/trace_example.sr
+ 	output arm_etmv3 annotation match stm32f105/etmv3.output
++
++test etmv3_branches
++	protocol-decoder uart channel rx=0 option baudrate=100000
++	protocol-decoder arm_etmv3
++	stack uart arm_etmv3
++	input arm_trace/synthetic/etmv3_branches.sr
++	output arm_etmv3 annotation match etmv3_branches.output
+-- 
+2.50.1 (Apple Git-155)
+

@@ -1,0 +1,14 @@
+# unpatched runtc stderr (first 4 lines):
+# exit status 0
+--- unpatched/stm32_abort.output
++++ patched/stm32_abort.output
+@@ -12,8 +12,7 @@
+ 138-148 jtag_stm32: field: "IR (BS TAP): BYPASS"
+ 130-138 jtag_stm32: field: "IR (M3 TAP): ABORT"
+ 130-148 jtag_stm32: command: "IR: ABORT"
+-158-230 jtag_stm32: command: "DAPABORT = 0: No DAP abort generated"
+-158-230 jtag_stm32: warning: "WARNING: DAPABORT[31:1] reserved!"
++158-230 jtag_stm32: command: "DAPABORT = 1: DAP abort generated"
+ 250-260 jtag_stm32: field: "IR (BS TAP): BYPASS"
+ 242-250 jtag_stm32: field: "IR (M3 TAP): BYPASS"
+ 242-260 jtag_stm32: command: "IR: BYPASS"

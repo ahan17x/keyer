@@ -1,0 +1,54 @@
+From c20fb45b2bb9a6536a382c28c83a932df0da7b40 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:34:21 -0500
+Subject: [PATCH] pjon: Warn when a frame ends before its declared length
+
+When the link layer ends a frame early (IDLE, FRAME_DATA or the next
+FRAME_INIT before all bytes arrived), frame_flush() emitted the
+communication relation as if the frame were complete, and nothing said
+that payload bytes and the end CRC were missing. The end CRC of such a
+frame is never checked.
+
+Keep the LENGTH field's value, and when a frame is flushed with fewer
+bytes than that, emit a warning which says how many bytes were seen.
+---
+ decoders/pjon/pd.py | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/decoders/pjon/pd.py b/decoders/pjon/pd.py
+index b23cfb8..08f4de3 100644
+--- a/decoders/pjon/pd.py
++++ b/decoders/pjon/pd.py
+@@ -112,6 +112,7 @@ def reset_frame(self):
+         self.frame_tx_id = None
+         self.frame_payload_text = None
+         self.frame_bytes = None
++        self.frame_pkt_len = None
+         self.frame_has_ack = None
+         self.ack_bytes = None
+         self.ann_ss = None
+@@ -144,6 +145,13 @@ def frame_flush(self):
+             text = " - ".join(text)
+             self.putg(self.frame_ss, self.frame_es, ANN_RELATION, [text])
+ 
++        # Warn when the frame ended before its declared length.
++        have_len = len(self.frame_bytes)
++        want_len = self.frame_pkt_len
++        if want_len is not None and have_len < want_len:
++            text = 'frame shorter than its LENGTH ({} of {} bytes)'.format(have_len, want_len)
++            self.putg(self.frame_ss, self.frame_es, ANN_WARN, [text])
++
+     def handle_field_get_desc(self, idx = None):
+         '''Lookup description of a PJON frame field.'''
+         if not self.field_desc:
+@@ -347,6 +355,7 @@ def handle_field_pkt_len(self, b):
+         # item in the list, before the end CRC).
+ 
+         pkt_len = b
++        self.frame_pkt_len = pkt_len
+         pl_len = b - self.cfg_overhead
+         warn_texts = []
+         if pkt_len not in range(self.cfg_overhead, 65536):
+-- 
+2.50.1 (Apple Git-155)
+

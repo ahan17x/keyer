@@ -1,0 +1,66 @@
+From d6e8617e5d4874aa870cf73ac00f4126cddfcf2c Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:30:37 -0500
+Subject: [PATCH 1/2] ltc26x7: Do not hang on I2C addresses that are not an
+ LTC26x7
+
+The decoder takes every I2C write as one to an LTC26x7. It packs
+address bits 6, 5, 4, 1, 0 into a number, subtracts 4 and splits the
+result into three base-3 digits (CA2, CA1, CA0). For an address with
+bits 6:4 all zero (0x00 to 0x0f, e.g. the general call) the number is
+negative, and convert_ternary_str() loops forever, since divmod() of a
+negative number never reaches 0. sigrok-cli never exits. Values above
+26 gave a fourth digit that was silently dropped.
+
+Only decode the 27 values that three ternary pins can give, and ignore
+the transaction otherwise.
+---
+ decoders/ltc26x7/pd.py | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/decoders/ltc26x7/pd.py b/decoders/ltc26x7/pd.py
+index 3255d5f..db762ec 100644
+--- a/decoders/ltc26x7/pd.py
++++ b/decoders/ltc26x7/pd.py
+@@ -96,7 +96,7 @@ def handle_slave_addr(self, data):
+         if data == 0x73:
+             ann = ['Global address', 'Global addr', 'Glob addr', 'GA']
+             self.put(self.ss, self.es, self.out_ann, [0, ann])
+-            return
++            return True
+         ann = ['CA2=%s CA1=%s CA0=%s', '2=%s 1=%s 0=%s', '%s %s %s', '%s %s %s']
+         addr = 0
+         for i in range(7):
+@@ -111,12 +111,17 @@ def handle_slave_addr(self, data):
+                 addr |= mask
+ 
+         addr -= 0x04
++        # Three CA pins with three levels each give 27 addresses. Other
++        # values (e.g. the general call, 0x00) are not an LTC26x7.
++        if addr not in range(27):
++            return False
+         ternary_values = self.convert_ternary_str(addr)
+         for i in range(len(ann)):
+             ann[i] = ann[i] % (slave_address[ternary_values[0]][i],
+                                slave_address[ternary_values[1]][i],
+                                slave_address[ternary_values[2]][i])
+         self.put(self.ss, self.es, self.out_ann, [0, ann])
++        return True
+ 
+     def handle_cmd_addr(self, data):
+         cmd_val = (data >> 4) & 0x0F
+@@ -163,9 +168,9 @@ def decode(self, ss, es, data):
+             if cmd != 'ADDRESS WRITE':
+                 return
+             self.ss = ss
+-            self.handle_slave_addr(databyte)
++            is_ltc26x7 = self.handle_slave_addr(databyte)
+             self.ss = -1
+-            self.state = 'GET CMD ADDR'
++            self.state = 'GET CMD ADDR' if is_ltc26x7 else 'IDLE'
+         elif self.state == 'GET CMD ADDR':
+             if cmd != 'DATA WRITE':
+                 return
+-- 
+2.50.1 (Apple Git-155)
+

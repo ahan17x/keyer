@@ -1,0 +1,47 @@
+From 5dc9306f338d186009e052c7598ff816fc757c7d Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:38:38 -0500
+Subject: [PATCH] ds2408: Add a test for Channel Access Read and Reset Activity
+ Latches
+
+Checks that the first PIO sample after Channel Access Read and the first
+0xaa after Reset Activity Latches are annotated. Needs the input
+onewire/ds2408/synthetic/ds2408_car_ral.sr in sigrok-dumps.
+---
+ decoder/test/ds2408/ds2408_car_ral.output | 9 +++++++++
+ decoder/test/ds2408/test.conf             | 7 +++++++
+ 2 files changed, 16 insertions(+)
+ create mode 100644 decoder/test/ds2408/ds2408_car_ral.output
+ create mode 100644 decoder/test/ds2408/test.conf
+
+diff --git a/decoder/test/ds2408/ds2408_car_ral.output b/decoder/test/ds2408/ds2408_car_ral.output
+new file mode 100644
+index 0000000..8e489d1
+--- /dev/null
++++ b/decoder/test/ds2408/ds2408_car_ral.output
+@@ -0,0 +1,9 @@
++490-970 ds2408: text: "Reset/presence: true"
++1600-2150 ds2408: text: "Channel Access Read (0xf5)"
++2160-2710 ds2408: text: "PIO sample: 0x5a"
++2720-3270 ds2408: text: "PIO sample: 0xc3"
++3280-3830 ds2408: text: "PIO sample: 0x0f"
++4820-5300 ds2408: text: "Reset/presence: true"
++5930-6480 ds2408: text: "Reset Activity Latches (0xc3)"
++6490-7040 ds2408: text: "Success"
++7050-7600 ds2408: text: "Success"
+diff --git a/decoder/test/ds2408/test.conf b/decoder/test/ds2408/test.conf
+new file mode 100644
+index 0000000..0b02378
+--- /dev/null
++++ b/decoder/test/ds2408/test.conf
+@@ -0,0 +1,7 @@
++test ds2408_car_ral
++	protocol-decoder onewire_link channel owr=0
++	protocol-decoder onewire_network
++	protocol-decoder ds2408
++	stack onewire_link onewire_network ds2408
++	input onewire/ds2408/synthetic/ds2408_car_ral.sr
++	output ds2408 annotation match ds2408_car_ral.output
+-- 
+2.50.1 (Apple Git-155)
+

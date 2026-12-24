@@ -1,0 +1,20 @@
+--- unpatched/enc28j60_unimplemented.output
++++ patched/enc28j60_unimplemented.output
+@@ -4,6 +4,7 @@
+ 30-54 enc28j60: data: "Data 0b00000011" "00000011"
+ 62-112 enc28j60: rcr: "Read Control Register" "RCR"
+ 62-88 enc28j60: reg-addr: "Reg —" "—"
++62-88 enc28j60: warning: "Warning: Invalid register accessed." "Warning"
+ 88-112 enc28j60: data: "Data 0x00" "00"
+ 120-170 enc28j60: rcr: "Read Control Register" "RCR"
+ 120-146 enc28j60: reg-addr: "Reg Reserved" "Reserved"
+@@ -14,6 +15,7 @@
+ 204-228 enc28j60: data: "Data 0b00000011" "00000011"
+ 236-286 enc28j60: rcr: "Read Control Register" "RCR"
+ 236-262 enc28j60: reg-addr: "Reg —" "—"
++236-262 enc28j60: warning: "Warning: Invalid register accessed." "Warning"
+ 262-286 enc28j60: data: "Data 0x00" "00"
+ 294-344 enc28j60: rcr: "Read Control Register" "RCR"
+ 294-320 enc28j60: reg-addr: "Reg Reserved" "Reserved"
+# unpatched runtc stderr (first 4 lines):
+# exit status 0

@@ -1,0 +1,73 @@
+From e0879e9cfc80ec1cc3c0baf137c8a5ecb62d6c32 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:33:26 -0500
+Subject: [PATCH 1/2] ssi32: Do not raise on a SIZE that does not fit the
+ message
+
+The SIZE byte of a CTRL message was used without a bound: a SIZE above
+msgsize - 4 (more than 60 data bytes with the default message size of
+64) on MOSI or MISO made handle_ctrl() look up an end sample past the
+message and raise "IndexError: list index out of range", and the
+message was not shown.
+
+Show the data bytes that the message holds, mark the SIZE as too large
+in the annotation, and end the annotation at the last byte of the
+message.
+---
+ decoders/ssi32/pd.py | 37 +++++++++++++++++++++----------------
+ 1 file changed, 21 insertions(+), 16 deletions(-)
+
+diff --git a/decoders/ssi32/pd.py b/decoders/ssi32/pd.py
+index 5160803..b22a88c 100644
+--- a/decoders/ssi32/pd.py
++++ b/decoders/ssi32/pd.py
+@@ -74,25 +74,30 @@ def handle_ack(self):
+         self.putx([1, ['> ACK:0x%02x' % (self.mosi_bytes[0])]])
+         self.putx([3, ['< ACK:0x%02x' % (self.miso_bytes[0])]])
+ 
++    def format_ctrl(self, b):
++        # Returns the text and the index of the last byte of the message.
++        size = b[2]
++        maxsize = len(b) - 4
++        data = ''
++        if size > 0:
++            data = ', DATA:0x' + ''.join(format(x, '02x') for x in b[4:size + 4])
++        if size > maxsize:
++            data += ' (SIZE exceeds the message size)'
++            size = maxsize
++        s = 'CTRL:0x%02x, LUN:0x%02x, SIZE:0x%02x, CRC:0x%02x%s' \
++            % (b[0], b[1], b[2], b[3], data)
++        return s, size + 3
++
+     def handle_ctrl(self):
+-        mosi = miso = ''
+         self.tx_size = self.mosi_bytes[2]
+-        self.rx_size = self.miso_bytes[2]
+-
+-        if self.tx_size > 0:
+-            mosi = ', DATA:0x' + ''.join(format(x, '02x') for x in self.mosi_bytes[4:self.tx_size + 4])
+-        if self.rx_size > 0:
+-            miso = ', DATA:0x' + ''.join(format(x, '02x') for x in self.miso_bytes[4:self.rx_size + 4])
++        s, last = self.format_ctrl(self.mosi_bytes)
++        self.es_cmd = self.es_array[last]
++        self.putx([0, ['> ' + s]])
+ 
+-        self.es_cmd = self.es_array[self.tx_size + 3]
+-        self.putx([0, ['> CTRL:0x%02x, LUN:0x%02x, SIZE:0x%02x, CRC:0x%02x%s'
+-                   % (self.mosi_bytes[0], self.mosi_bytes[1],
+-                      self.mosi_bytes[2], self.mosi_bytes[3], mosi)]])
+-
+-        self.es_cmd = self.es_array[self.rx_size + 3]
+-        self.putx([2, ['< CTRL:0x%02x, LUN:0x%02x, SIZE:0x%02x, CRC:0x%02x%s'
+-                   % (self.miso_bytes[0], self.miso_bytes[1],
+-                      self.miso_bytes[2], self.miso_bytes[3], miso)]])
++        self.rx_size = self.miso_bytes[2]
++        s, last = self.format_ctrl(self.miso_bytes)
++        self.es_cmd = self.es_array[last]
++        self.putx([2, ['< ' + s]])
+ 
+     def decode(self, ss, es, data):
+         ptype = data[0]
+-- 
+2.50.1 (Apple Git-155)
+

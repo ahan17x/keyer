@@ -1,0 +1,40 @@
+From 84de5f3edc48827ce45857408abcdcbd9d476a56 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:37:27 -0500
+Subject: [PATCH] pan1321: Fix the ValueError on AT+JSDA data which contains a
+ comma
+
+The data of AT+JSDA=<l>,<d> can be any bytes, a comma included, but the
+parameters were split at every comma, so such a command raised
+"ValueError: too many values to unpack" and the decoder stopped. The
+command buffer was then never cleared, so the next command was appended
+to it and failed as well. A non-numeric length raised a ValueError in
+int() after its warning.
+
+Split at the first comma only, and stop after the invalid length
+warning.
+---
+ decoders/pan1321/pd.py | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/decoders/pan1321/pd.py b/decoders/pan1321/pd.py
+index 0dd8e90..a107d63 100644
+--- a/decoders/pan1321/pd.py
++++ b/decoders/pan1321/pd.py
+@@ -83,9 +83,11 @@ def handle_host_command(self, rxtx, s):
+             # AT+JSDA=<l>,<d> (l: length in bytes, d: data)
+             # l is (max?) 3 decimal digits and ranges from 1 to MTU size.
+             # Data can be ASCII or binary values (l bytes total).
+-            l, d = s[s.find('=') + 1:].split(',')
+-            if not l.isnumeric():
++            # Split at the first comma only: the data may contain commas.
++            l, sep, d = s[s.find('=') + 1:].partition(',')
++            if not sep or not l.isnumeric():
+                 self.putx([2, ['Warning: Invalid data length "%s".' % l]])
++                return
+             if int(l) != len(d):
+                 self.putx([2, ['Warning: Data length mismatch (%d != %d).' % \
+                           (int(l), len(d))]])
+-- 
+2.50.1 (Apple Git-155)
+

@@ -1,0 +1,37 @@
+--- unpatched/atsha204a_mix.output
++++ patched/atsha204a_mix.output
+@@ -14,15 +14,25 @@
+ 690-722 atsha204a: param1: "Mode: 00"
+ 726-794 atsha204a: param2: "-"
+ 798-866 atsha204a: crc: "CRC: 02 5D"
++798-866 atsha204a: warning: "Warning: CRC error, expecting 03 5D"
+ 922-954 atsha204a: count: "Count: 4"
+ 958-990 atsha204a: data: "Data: ff"
+ 994-1062 atsha204a: crc: "CRC: 81 42"
++994-1062 atsha204a: warning: "Warning: CRC error, expecting 01 42"
+ 922-1062 atsha204a: status: "Status: CRC / communications error"
+ 1118-1150 atsha204a: waddr: "Word addr: COMMAND"
+ 1154-1186 atsha204a: count: "Count: 7"
+-1118-1150 atsha204a: waddr: "Word addr: COMMAND"
+-1154-1186 atsha204a: count: "Count: 7"
+-1118-1742 atsha204a: warning: "Warning: Invalid frame length: Got 15, expecting 7 "
++1190-1222 atsha204a: opcode: "Opcode: 55"
++1190-1222 atsha204a: warning: "Warning: Unknown opcode 55"
++1226-1258 atsha204a: param1: "Param1: 00"
++1262-1330 atsha204a: param2: "-"
++1334-1402 atsha204a: crc: "CRC: 30 25"
++1458-1490 atsha204a: waddr: "Word addr: COMMAND"
++1494-1526 atsha204a: count: "Count: 7"
++1530-1562 atsha204a: opcode: "Opcode: Read"
++1566-1598 atsha204a: param1: "Zone: 03, Length: 4 bytes"
++1602-1670 atsha204a: param2: "Address: 00 00"
++1674-1742 atsha204a: crc: "CRC: 1E 22"
+ 1798-1830 atsha204a: waddr: "Word addr: COMMAND"
+ 1834-1866 atsha204a: count: "Count: 7"
+ 1870-1902 atsha204a: opcode: "Opcode: DevRev"
+# unpatched runtc exit status: 0
+# unpatched runtc stderr (first 4 lines):
+# Error: srd: KeyError: Calling atsha204a-1 decode() failed: 85
+# Error: srd: Traceback (most recent call last):
+#   File "<libsigrokdecode-71f4514>/decoders/atsha204a/pd.py", line 321, in decode
+#     self.output_tx_bytes()

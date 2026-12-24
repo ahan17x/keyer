@@ -1,0 +1,38 @@
+From 072e5a85310d3fbd6348a95d13e44b818f8a086c Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:35:16 -0500
+Subject: [PATCH 1/2] arm_etmv3: Do not keep bit 6 of the old address on a
+ one-byte branch
+
+With the alternative branch encoding, the top address bit of a branch
+packet of two or more bytes flags exception information. The decoder
+only checks it for addrlen >= 2, but it took the flag bit off addr_bits
+for one-byte packets too. All bits of a one-byte packet stay in the
+address, so the fill from the previous address started one bit too low
+and ORed in its bit 6: a Thumb branch from 0x20000140 to 0x20000104
+(packet 0x05) was shown as 'Branch to 0x20000144'.
+
+Only reserve the exception flag bit for packets of two or more bytes.
+---
+ decoders/arm_etmv3/pd.py | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/decoders/arm_etmv3/pd.py b/decoders/arm_etmv3/pd.py
+index 95a7eb7..0587b82 100644
+--- a/decoders/arm_etmv3/pd.py
++++ b/decoders/arm_etmv3/pd.py
+@@ -85,9 +85,9 @@ def parse_branch_addr(bytes_, ref_addr, cpu_state, branch_enc):
+     if branch_enc == 'original':
+         if addrlen == 5 and bytes_[4] & 0x40:
+             have_exc_info = True
+-    elif branch_enc == 'alternative':
++    elif branch_enc == 'alternative' and addrlen >= 2:
+         addr_bits -= 1 # Top bit of address indicates exc_info.
+-        if addrlen >= 2 and addr & (1 << addr_bits):
++        if addr & (1 << addr_bits):
+             have_exc_info = True
+             addr &= ~(1 << addr_bits)
+ 
+-- 
+2.50.1 (Apple Git-155)
+

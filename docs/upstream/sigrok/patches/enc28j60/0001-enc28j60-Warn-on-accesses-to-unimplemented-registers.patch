@@ -1,0 +1,32 @@
+From 1a08b57cc411720f71e04036666228b0479bd753 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:34:09 -0500
+Subject: [PATCH] enc28j60: Warn on accesses to unimplemented registers
+
+_put_register_header() warned "Invalid register accessed." when the
+register name was '-' (a hyphen) or 'Reserved', but lists.py marks the
+unimplemented registers with an em dash (U+2014), so only the
+'Reserved' entries ever warned.
+
+Compare with the em dash that lists.py uses.
+---
+ decoders/enc28j60/pd.py | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/decoders/enc28j60/pd.py b/decoders/enc28j60/pd.py
+index e8ce6e7..686ebc5 100644
+--- a/decoders/enc28j60/pd.py
++++ b/decoders/enc28j60/pd.py
+@@ -139,7 +139,8 @@ def _put_register_header(self):
+             self.putr([ANN_REG_ADDR, ['Reg {0}'.format(reg_name),
+                                       '{0}'.format(reg_name)]])
+ 
+-            if (reg_name == '-') or (reg_name == 'Reserved'):
++            # lists.py marks unimplemented registers with an em dash.
++            if reg_name in ('\u2014', 'Reserved'):
+                 self.putr([ANN_WARNING, ['Warning: Invalid register accessed.',
+                                          'Warning']])
+ 
+-- 
+2.50.1 (Apple Git-155)
+

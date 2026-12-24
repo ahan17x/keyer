@@ -1,0 +1,76 @@
+From b93064964bc2fdba3bf17929fb542a722e1fce52 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:38:07 -0500
+Subject: [PATCH] ds1307: Decode reads that start at the stored register
+ pointer
+
+A DS1307 read that is not preceded by a write of the register pointer
+starts at the last pointer stored, so the clock may be read with a
+transfer that only sets the pointer (START, D0h, register, STOP) and a
+separate read (START, D1h, data, STOP).
+
+The decoder showed the pointer-only write as 'Written date/time' with
+whatever it held, the reset values (-1) on a first transfer, and
+skipped the read that followed, since it only waited for an address
+write after a START.
+
+Only show 'Written date/time' when a data byte was written, and after a
+START accept a read of the DS1307 once a register pointer has been
+seen, decoding the data from that pointer.
+---
+ decoders/ds1307/pd.py | 17 +++++++++++++++--
+ 1 file changed, 15 insertions(+), 2 deletions(-)
+
+diff --git a/decoders/ds1307/pd.py b/decoders/ds1307/pd.py
+index f93ae63..aeccae4 100644
+--- a/decoders/ds1307/pd.py
++++ b/decoders/ds1307/pd.py
+@@ -93,6 +93,8 @@ def reset(self):
+         self.months = -1
+         self.years = -1
+         self.bits = []
++        self.reg = None
++        self.written = False
+ 
+     def start(self):
+         self.out_ann = self.register(srd.OUTPUT_ANN)
+@@ -230,7 +232,14 @@ def decode(self, ss, es, data):
+             self.state = 'GET SLAVE ADDR'
+             self.ss_block = ss
+         elif self.state == 'GET SLAVE ADDR':
+-            # Wait for an address write operation.
++            # Wait for an address write operation, or for a read, which
++            # starts at the last register pointer written.
++            if cmd == 'ADDRESS READ' and self.reg is not None:
++                if not self.is_correct_chip(databyte):
++                    self.state = 'IDLE'
++                    return
++                self.state = 'READ RTC REGS2'
++                return
+             if cmd != 'ADDRESS WRITE':
+                 return
+             if not self.is_correct_chip(databyte):
+@@ -242,6 +251,7 @@ def decode(self, ss, es, data):
+             if cmd != 'DATA WRITE':
+                 return
+             self.reg = databyte
++            self.written = False
+             self.state = 'WRITE RTC REGS'
+         elif self.state == 'WRITE RTC REGS':
+             # If we see a Repeated Start here, it's an RTC read.
+@@ -251,8 +261,11 @@ def decode(self, ss, es, data):
+             # Otherwise: Get data bytes until a STOP condition occurs.
+             if cmd == 'DATA WRITE':
+                 self.handle_reg(databyte)
++                self.written = True
+             elif cmd == 'STOP':
+-                self.output_datetime(Ann.WRITE_DATE_TIME, 'Written')
++                # A write of the register pointer alone writes no data.
++                if self.written:
++                    self.output_datetime(Ann.WRITE_DATE_TIME, 'Written')
+                 self.state = 'IDLE'
+         elif self.state == 'READ RTC REGS':
+             # Wait for an address read operation.
+-- 
+2.50.1 (Apple Git-155)
+

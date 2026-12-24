@@ -1,0 +1,65 @@
+From 6f3dc5f4e61f0bd6f6e00a1b98abe1c9b82ff6b6 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:32:05 -0500
+Subject: [PATCH] adxl345: Only combine an axis value from its own low byte
+
+DATAX0/DATAX1, DATAY0/DATAY1 and DATAZ0/DATAZ1 are the low and high
+bytes of the three axes. The decoder kept one stored low byte for all
+three, and only cleared it after combining. Reading the high byte of
+one axis after the low byte of another (or of the same axis, with
+other registers read in between) showed a 16-bit value that the device
+never held: e.g. DATAX0 = 0x34, then DATAY1 = 0x56 in the next
+transaction, was shown as 'Y: 0x5634'.
+
+Remember which register the low byte came from, and only combine it
+with the high byte of the same axis when no other register was
+accessed in between. Single-byte reads of DATAx0 then DATAx1 (as in
+adxl345_registers.sr) still give the 16-bit value.
+---
+ decoders/adxl345/pd.py | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/decoders/adxl345/pd.py b/decoders/adxl345/pd.py
+index 2d53e4c..3a62285 100644
+--- a/decoders/adxl345/pd.py
++++ b/decoders/adxl345/pd.py
+@@ -94,6 +94,7 @@ def reset(self):
+         self.operation = None
+         self.address = 0
+         self.data = -1
++        self.data_address = -1
+         self.state = St.IDLE
+         self.ss, self.es = -1, -1
+         self.samples_per_bit = 0
+@@ -151,7 +152,10 @@ def get_decimal_number(self, bits, start_index, stop_index):
+         return number
+ 
+     def get_axis_value(self, data, axis):
+-        if self.data != - 1:
++        # Only combine with the low byte of the same axis, if that was
++        # the register accessed just before (in this or the previous
++        # transaction).
++        if self.data != -1 and self.data_address == self.address - 1:
+             data <<= 8
+             self.data |= data
+             self.put(self.start_index, self.es, self.out_ann,
+@@ -311,6 +315,7 @@ def handle_reg_0x31(self, data):
+ 
+     def handle_reg_0x32(self, data):
+         self.data = data
++        self.data_address = self.address
+         self.putx([Ann.REG_DATA, [str(data)]])
+ 
+     def handle_reg_0x33(self, data):
+@@ -447,6 +452,8 @@ def decode(self, ss, es, data):
+                         self.put(self.ss, reg_bit[2], self.out_ann, [Ann.REG_ADDRESS, registers[self.address]])
+                         handle_reg = getattr(self, 'handle_reg_0x%02x' % self.address)
+                         handle_reg(reg_value)
++                    if self.address not in [0x32, 0x34, 0x36]:
++                        self.data = -1
+ 
+                     self.reg = []
+                     self.address += 1
+-- 
+2.50.1 (Apple Git-155)
+

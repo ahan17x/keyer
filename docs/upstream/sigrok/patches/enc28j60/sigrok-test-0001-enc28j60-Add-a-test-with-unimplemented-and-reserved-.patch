@@ -1,0 +1,60 @@
+From 1f7e3c22aad2c944ab2256a5570de79134e72667 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:36:13 -0500
+Subject: [PATCH] enc28j60: Add a test with unimplemented and reserved
+ registers
+
+The capture (spi/enc28j60/synthetic/enc28j60_unimplemented.sr) reads registers 18h and 1Ah in bank 0 and 0Bh and 16h in bank 3.
+---
+ .../enc28j60/enc28j60_unimplemented.output    | 23 +++++++++++++++++++
+ decoder/test/enc28j60/test.conf               |  7 ++++++
+ 2 files changed, 30 insertions(+)
+ create mode 100644 decoder/test/enc28j60/enc28j60_unimplemented.output
+
+diff --git a/decoder/test/enc28j60/enc28j60_unimplemented.output b/decoder/test/enc28j60/enc28j60_unimplemented.output
+new file mode 100644
+index 0000000..763ff74
+--- /dev/null
++++ b/decoder/test/enc28j60/enc28j60_unimplemented.output
+@@ -0,0 +1,23 @@
++4-54 enc28j60: bfc: "Bit Field Clear" "BFC"
++4-30 enc28j60: reg-addr: "Reg Bank ? Addr 0x1F" "?:1F"
++4-30 enc28j60: warning: "Warning: Register bank not known yet." "Warning"
++30-54 enc28j60: data: "Data 0b00000011" "00000011"
++62-112 enc28j60: rcr: "Read Control Register" "RCR"
++62-88 enc28j60: reg-addr: "Reg —" "—"
++62-88 enc28j60: warning: "Warning: Invalid register accessed." "Warning"
++88-112 enc28j60: data: "Data 0x00" "00"
++120-170 enc28j60: rcr: "Read Control Register" "RCR"
++120-146 enc28j60: reg-addr: "Reg Reserved" "Reserved"
++120-146 enc28j60: warning: "Warning: Invalid register accessed." "Warning"
++146-170 enc28j60: data: "Data 0x00" "00"
++178-228 enc28j60: bfs: "Bit Field Set" "BFS"
++178-204 enc28j60: reg-addr: "Reg ECON1" "ECON1"
++204-228 enc28j60: data: "Data 0b00000011" "00000011"
++236-286 enc28j60: rcr: "Read Control Register" "RCR"
++236-262 enc28j60: reg-addr: "Reg —" "—"
++236-262 enc28j60: warning: "Warning: Invalid register accessed." "Warning"
++262-286 enc28j60: data: "Data 0x00" "00"
++294-344 enc28j60: rcr: "Read Control Register" "RCR"
++294-320 enc28j60: reg-addr: "Reg Reserved" "Reserved"
++294-320 enc28j60: warning: "Warning: Invalid register accessed." "Warning"
++320-344 enc28j60: data: "Data 0x00" "00"
+diff --git a/decoder/test/enc28j60/test.conf b/decoder/test/enc28j60/test.conf
+index 23ea93c..44b660d 100644
+--- a/decoder/test/enc28j60/test.conf
++++ b/decoder/test/enc28j60/test.conf
+@@ -4,3 +4,10 @@ test enc28j60-init-and-ping
+ 	stack spi enc28j60
+ 	input spi/enc28j60/enc28j60-init-and-ping.sr
+ 	output enc28j60 annotation match enc28j60-init-and-ping.output
++
++test enc28j60_unimplemented
++	protocol-decoder spi channel clk=0 channel mosi=1 channel miso=2 channel cs=3
++	protocol-decoder enc28j60
++	stack spi enc28j60
++	input spi/enc28j60/synthetic/enc28j60_unimplemented.sr
++	output enc28j60 annotation match enc28j60_unimplemented.output
+-- 
+2.50.1 (Apple Git-155)
+

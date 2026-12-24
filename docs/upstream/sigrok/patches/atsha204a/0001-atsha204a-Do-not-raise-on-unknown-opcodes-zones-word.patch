@@ -1,0 +1,78 @@
+From 8785d9776bd9e2a70cda3244fce0b7e6c34f91ab Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:34:10 -0500
+Subject: [PATCH 1/2] atsha204a: Do not raise on unknown opcodes, zones, word
+ addresses, status
+
+The opcode, the zone of GenDig/Read/Write, the word address and the
+status byte were looked up in tables of the defined values, so any
+other value raised a KeyError and the frame was not decoded further
+(e.g. opcode 0x55, or a Read with zone bits 0b11).
+
+Show unknown values as hex, and add a warning for an unknown opcode.
+---
+ decoders/atsha204a/pd.py | 19 +++++++++++++------
+ 1 file changed, 13 insertions(+), 6 deletions(-)
+
+diff --git a/decoders/atsha204a/pd.py b/decoders/atsha204a/pd.py
+index 9f66c85..a063681 100644
+--- a/decoders/atsha204a/pd.py
++++ b/decoders/atsha204a/pd.py
+@@ -178,14 +178,21 @@ def puty(self, s, data):
+     def putz(self, ss, es, data):
+         self.put(ss, es, self.out_ann, data)
+ 
++    def zone(self, z):
++        return ZONES.get(z, '%02X' % z)
++
+     def put_waddr(self, s):
+-        self.putx(s, [0, ['Word addr: %s' % WORD_ADDR[s[2]]]])
++        self.putx(s, [0, ['Word addr: %s' % WORD_ADDR.get(s[2], '%02X' % s[2])]])
+ 
+     def put_count(self, s):
+         self.putx(s, [1, ['Count: %s' % s[2]]])
+ 
+     def put_opcode(self, s):
+-        self.putx(s, [2, ['Opcode: %s' % OPCODES[s[2]]]])
++        if s[2] in OPCODES:
++            self.putx(s, [2, ['Opcode: %s' % OPCODES[s[2]]]])
++        else:
++            self.putx(s, [2, ['Opcode: %02X' % s[2]]])
++            self.put_warning(s[0], s[1], 'Unknown opcode %02X' % s[2])
+ 
+     def put_param1(self, s):
+         op = self.opcode
+@@ -199,7 +206,7 @@ def put_param1(self, s):
+         elif op == OPCODE_PRIVWRITE:
+             self.putx(s, [3, ['Encrypted: {}'.format('Yes' if s[2] & 0x40 else 'No')]])
+         elif op == OPCODE_GEN_DIG:
+-            self.putx(s, [3, ['Zone: %s' % ZONES[s[2]]]])
++            self.putx(s, [3, ['Zone: %s' % self.zone(s[2])]])
+         elif op == OPCODE_LOCK:
+             self.putx(s, [3, ['Zone: {}, Summary: {}'.format(
+                 'DATA/OTP' if s[2] else 'CONFIG',
+@@ -207,10 +214,10 @@ def put_param1(self, s):
+         elif op == OPCODE_PAUSE:
+             self.putx(s, [3, ['Selector: %02X' % s[2]]])
+         elif op == OPCODE_READ:
+-            self.putx(s, [3, ['Zone: {}, Length: {}'.format(ZONES[s[2] & 0x03],
++            self.putx(s, [3, ['Zone: {}, Length: {}'.format(self.zone(s[2] & 0x03),
+                 '32 bytes' if s[2] & 0x90 else '4 bytes')]])
+         elif op == OPCODE_WRITE:
+-            self.putx(s, [3, ['Zone: {}, Encrypted: {}, Length: {}'.format(ZONES[s[2] & 0x03],
++            self.putx(s, [3, ['Zone: {}, Encrypted: {}, Length: {}'.format(self.zone(s[2] & 0x03),
+                 'Yes' if s[2] & 0x40 else 'No', '32 bytes' if s[2] & 0x90 else '4 bytes')]])
+         else:
+             self.putx(s, [3, ['Param1: %02X' % s[2]]])
+@@ -280,7 +287,7 @@ def put_crc(self, s):
+         self.puty(s, [6, ['CRC: {:02X} {:02X}'.format(s[0][2], s[1][2])]])
+ 
+     def put_status(self, ss, es, status):
+-        self.putz(ss, es, [7, ['Status: %s' % STATUS[status]]])
++        self.putz(ss, es, [7, ['Status: %s' % STATUS.get(status, '%02X' % status)]])
+ 
+     def put_warning(self, ss, es, msg):
+         self.putz(ss, es, [8, ['Warning: %s' % msg]])
+-- 
+2.50.1 (Apple Git-155)
+

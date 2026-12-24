@@ -1,0 +1,42 @@
+From 2864f3fd2184694a100dee426a2da43dbd3dcc6f Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:37:21 -0500
+Subject: [PATCH] mlx90614: Decode the SMBus read word
+
+The MLX90614 is read with the SMBus read word: START, the device
+address with the write bit, the command (07h for Tobj1), a repeated
+START, the device address with the read bit, then the device sends the
+low byte, the high byte and the PEC. The decoder only accepted an
+address with the write bit after the repeated START and only took
+'DATA WRITE' bytes, so a read word was never decoded.
+
+Accept 'ADDRESS READ' and 'DATA READ' there as well. The address byte
+00h with the write bit, as in the melexis_mlx90614 captures in
+sigrok-dumps, is still accepted, so their output does not change.
+---
+ decoders/mlx90614/pd.py | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/decoders/mlx90614/pd.py b/decoders/mlx90614/pd.py
+index 908f40a..f76624e 100644
+--- a/decoders/mlx90614/pd.py
++++ b/decoders/mlx90614/pd.py
+@@ -61,11 +61,13 @@ def decode(self, ss, es, data):
+                 return
+             self.state = 'IGNORE ADDRESS WRITE'
+         elif self.state == 'IGNORE ADDRESS WRITE':
+-            if cmd != 'ADDRESS WRITE':
++            # SMBus read word: the device address with the read bit. Some
++            # captures show the write bit here, so accept both.
++            if cmd not in ('ADDRESS READ', 'ADDRESS WRITE'):
+                 return
+             self.state = 'GET TEMPERATURE'
+         elif self.state == 'GET TEMPERATURE':
+-            if cmd != 'DATA WRITE':
++            if cmd not in ('DATA READ', 'DATA WRITE'):
+                 return
+             if len(self.data) == 0:
+                 self.data.append(databyte)
+-- 
+2.50.1 (Apple Git-155)
+

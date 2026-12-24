@@ -1,0 +1,58 @@
+From 80e4ff264b7ed1f4193bf30b2e56046dd64f1870 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:40:11 -0500
+Subject: [PATCH] jtag_stm32: Add a test with an ABORT write
+
+A synthetic capture (jtag/synthetic/stm32_abort.sr) with IDCODE, ABORT
+and BYPASS scans through both TAPs. The ABORT scan writes DAPABORT
+(0x000000008 in the 35-bit chain) from TDI, which must be decoded as
+'DAPABORT = 1' with no reserved-bits warning.
+---
+ decoder/test/jtag_stm32/stm32_abort.output | 19 +++++++++++++++++++
+ decoder/test/jtag_stm32/test.conf          |  7 +++++++
+ 2 files changed, 26 insertions(+)
+ create mode 100644 decoder/test/jtag_stm32/stm32_abort.output
+
+diff --git a/decoder/test/jtag_stm32/stm32_abort.output b/decoder/test/jtag_stm32/stm32_abort.output
+new file mode 100644
+index 0000000..9da945c
+--- /dev/null
++++ b/decoder/test/jtag_stm32/stm32_abort.output
+@@ -0,0 +1,19 @@
++32-42 jtag_stm32: field: "IR (BS TAP): BYPASS"
++24-32 jtag_stm32: field: "IR (M3 TAP): IDCODE"
++24-42 jtag_stm32: command: "IR: IDCODE"
++52-54 jtag_stm32: field: "Reserved" "Res" "R"
++68-76 jtag_stm32: item: "Continuation code: 0x4" "CC" "C"
++54-68 jtag_stm32: item: "Identity code: 0x3b" "IC" "I"
++54-76 jtag_stm32: field: "Manufacturer: ARM Ltd." "Manuf" "M"
++76-108 jtag_stm32: field: "Part: JTAG-DP" "Part" "P"
++108-116 jtag_stm32: field: "Version: JTAG-DP" "Version" "V"
++116-118 jtag_stm32: field: "BYPASS (BS TAP)" "BS" "B"
++52-118 jtag_stm32: command: "IDCODE: 0x3ba00477 (ARM Ltd.: JTAG-DP/JTAG-DP)"
++138-148 jtag_stm32: field: "IR (BS TAP): BYPASS"
++130-138 jtag_stm32: field: "IR (M3 TAP): ABORT"
++130-148 jtag_stm32: command: "IR: ABORT"
++158-230 jtag_stm32: command: "DAPABORT = 1: DAP abort generated"
++250-260 jtag_stm32: field: "IR (BS TAP): BYPASS"
++242-250 jtag_stm32: field: "IR (M3 TAP): BYPASS"
++242-260 jtag_stm32: command: "IR: BYPASS"
++270-274 jtag_stm32: item: "BYPASS: 01"
+diff --git a/decoder/test/jtag_stm32/test.conf b/decoder/test/jtag_stm32/test.conf
+index 6af0db0..480a293 100644
+--- a/decoder/test/jtag_stm32/test.conf
++++ b/decoder/test/jtag_stm32/test.conf
+@@ -11,3 +11,10 @@ test olimex_stm32-h103_idle
+ 	stack jtag jtag_stm32
+ 	input jtag/olimex_stm32-h103/olimex_stm32-h103_idle.sr
+ 	output jtag_stm32 annotation match olimex_stm32-h103_idle.output
++
++test stm32_abort
++	protocol-decoder jtag channel tdi=0 channel tdo=1 channel tck=2 channel tms=3
++	protocol-decoder jtag_stm32
++	stack jtag jtag_stm32
++	input jtag/synthetic/stm32_abort.sr
++	output jtag_stm32 annotation match stm32_abort.output
+-- 
+2.50.1 (Apple Git-155)
+

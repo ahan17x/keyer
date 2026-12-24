@@ -1,0 +1,71 @@
+From 932fd1b442a97165ae21a0e98610c386a525f2ce Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:36:35 -0500
+Subject: [PATCH] am230x: Warn when a frame breaks off after its response
+
+When a bit's low or high time fit no window, decode() silently reset
+and waited for the next start. The annotations already emitted for the
+frame stayed, so a frame that broke after its humidity bytes showed
+"Humidity: 60.0 %" without temperature or checksum, and nothing said
+that the value was never checked.
+
+Add a warning class and row, and emit a warning which says how many of
+the 40 bits were received when a frame is dropped in the bit phase.
+---
+ decoders/am230x/pd.py | 14 ++++++++++++--
+ 1 file changed, 12 insertions(+), 2 deletions(-)
+
+diff --git a/decoders/am230x/pd.py b/decoders/am230x/pd.py
+index eedf942..c5e72fa 100644
+--- a/decoders/am230x/pd.py
++++ b/decoders/am230x/pd.py
+@@ -59,11 +59,13 @@ class Decoder(srd.Decoder):
+         ('humidity', 'Relative humidity'),
+         ('temperature', 'Temperature'),
+         ('checksum', 'Checksum'),
++        ('warning', 'Warning'),
+     )
+     annotation_rows = (
+         ('bits', 'Bits', (0, 1, 2, 3)),
+         ('bytes', 'Bytes', (4,)),
+         ('results', 'Results', (5, 6, 7)),
++        ('warnings', 'Warnings', (8,)),
+     )
+ 
+     def putfs(self, data):
+@@ -82,6 +84,14 @@ def reset_variables(self):
+         self.bits = []
+         self.bytepos = []
+ 
++    def frame_broken(self, what):
++        # A frame broke off after its response: say so, so that values
++        # shown for it so far are not taken as checked.
++        self.put(self.fall, self.samplenum, self.out_ann, [8, [
++            'Invalid %s timing, frame dropped after %d of 40 bits' %
++            (what, len(self.bits)), 'Frame dropped', 'E']])
++        self.reset_variables()
++
+     def is_valid(self, name):
+         dt = 0
+         if name.endswith('LOW'):
+@@ -212,7 +222,7 @@ def decode(self):
+                     self.rise = self.samplenum
+                     self.state = 'WAIT FOR BIT LOW'
+                 else:
+-                    self.reset_variables()
++                    self.frame_broken('bit low')
+             elif self.state == 'WAIT FOR BIT LOW':
+                 self.wait({0: 'f'})
+                 if self.is_valid('BIT 0 HIGH'):
+@@ -220,7 +230,7 @@ def decode(self):
+                 elif self.is_valid('BIT 1 HIGH'):
+                     bit = 1
+                 else:
+-                    self.reset_variables()
++                    self.frame_broken('bit high')
+                     continue
+                 self.handle_byte(bit)
+             elif self.state == 'WAIT FOR END':
+-- 
+2.50.1 (Apple Git-155)
+

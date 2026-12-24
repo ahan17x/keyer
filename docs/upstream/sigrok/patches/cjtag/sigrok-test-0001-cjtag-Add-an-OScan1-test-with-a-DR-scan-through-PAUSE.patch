@@ -1,0 +1,184 @@
+From 31e57ff3e04cd21262cf902b3cdf3c574e7c941e Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:45:31 -0500
+Subject: [PATCH] cjtag: Add an OScan1 test with a DR scan through PAUSE-DR
+
+A synthetic cJTAG capture (jtag/synthetic/cjtag_oscan1_pause.sr): escape
+to OAC, OScan1, then two 8-bit DR scans of TDI A5h / TDO 3Ch, the second
+through PAUSE-DR after bit 4. Both must be shown as the same 8 bits.
+---
+ decoder/test/cjtag/cjtag_oscan1_pause.output | 148 +++++++++++++++++++
+ decoder/test/cjtag/test.conf                 |   5 +
+ 2 files changed, 153 insertions(+)
+ create mode 100644 decoder/test/cjtag/cjtag_oscan1_pause.output
+
+diff --git a/decoder/test/cjtag/cjtag_oscan1_pause.output b/decoder/test/cjtag/cjtag_oscan1_pause.output
+new file mode 100644
+index 0000000..6ca7c0b
+--- /dev/null
++++ b/decoder/test/cjtag/cjtag_oscan1_pause.output
+@@ -0,0 +1,148 @@
++2-5 cjtag: run-test/idle: "RUN-TEST/IDLE"
++2-5 cjtag: four_wire: "FOUR_WIRE"
++5-8 cjtag: run-test/idle: "RUN-TEST/IDLE"
++5-8 cjtag: four_wire: "FOUR_WIRE"
++8-11 cjtag: run-test/idle: "RUN-TEST/IDLE"
++8-11 cjtag: four_wire: "FOUR_WIRE"
++11-14 cjtag: run-test/idle: "RUN-TEST/IDLE"
++11-14 cjtag: four_wire: "FOUR_WIRE"
++14-23 cjtag: run-test/idle: "RUN-TEST/IDLE"
++14-23 cjtag: four_wire: "FOUR_WIRE"
++23-26 cjtag: run-test/idle: "RUN-TEST/IDLE"
++23-26 cjtag: cjtag_oac: "CJTAG_OAC"
++23-26 cjtag: bit-tms: "1"
++26-29 cjtag: run-test/idle: "RUN-TEST/IDLE"
++26-29 cjtag: cjtag_oac: "CJTAG_OAC"
++26-29 cjtag: bit-tms: "1"
++29-32 cjtag: run-test/idle: "RUN-TEST/IDLE"
++29-32 cjtag: cjtag_oac: "CJTAG_OAC"
++29-32 cjtag: bit-tms: "1"
++32-35 cjtag: run-test/idle: "RUN-TEST/IDLE"
++32-35 cjtag: cjtag_oac: "CJTAG_OAC"
++32-35 cjtag: bit-tms: "1"
++35-38 cjtag: run-test/idle: "RUN-TEST/IDLE"
++35-38 cjtag: cjtag_ec: "CJTAG_EC"
++35-38 cjtag: bit-tms: "1"
++38-41 cjtag: run-test/idle: "RUN-TEST/IDLE"
++38-41 cjtag: cjtag_ec: "CJTAG_EC"
++38-41 cjtag: bit-tms: "1"
++41-44 cjtag: run-test/idle: "RUN-TEST/IDLE"
++41-44 cjtag: cjtag_ec: "CJTAG_EC"
++41-44 cjtag: bit-tms: "1"
++44-47 cjtag: run-test/idle: "RUN-TEST/IDLE"
++44-47 cjtag: cjtag_ec: "CJTAG_EC"
++44-47 cjtag: bit-tms: "1"
++47-50 cjtag: run-test/idle: "RUN-TEST/IDLE"
++47-50 cjtag: cjtag_cp: "CJTAG_CP"
++47-50 cjtag: bit-tms: "1"
++50-53 cjtag: run-test/idle: "RUN-TEST/IDLE"
++50-53 cjtag: cjtag_cp: "CJTAG_CP"
++50-53 cjtag: bit-tms: "1"
++53-56 cjtag: run-test/idle: "RUN-TEST/IDLE"
++53-56 cjtag: cjtag_cp: "CJTAG_CP"
++53-56 cjtag: bit-tms: "1"
++56-59 cjtag: run-test/idle: "RUN-TEST/IDLE"
++56-59 cjtag: cjtag_cp: "CJTAG_CP"
++56-59 cjtag: bit-tms: "1"
++59-65 cjtag: test-logic-reset: "TEST-LOGIC-RESET"
++59-65 cjtag: oscan1: "OSCAN1"
++65-74 cjtag: run-test/idle: "RUN-TEST/IDLE"
++65-74 cjtag: oscan1: "OSCAN1"
++74-83 cjtag: run-test/idle: "RUN-TEST/IDLE"
++74-83 cjtag: oscan1: "OSCAN1"
++83-92 cjtag: select-dr-scan: "SELECT-DR-SCAN"
++83-92 cjtag: oscan1: "OSCAN1"
++92-101 cjtag: capture-dr: "CAPTURE-DR"
++92-101 cjtag: oscan1: "OSCAN1"
++101-110 cjtag: shift-dr: "SHIFT-DR"
++101-110 cjtag: oscan1: "OSCAN1"
++110-119 cjtag: shift-dr: "SHIFT-DR"
++110-119 cjtag: oscan1: "OSCAN1"
++110-119 cjtag: bit-tdi: "1"
++110-119 cjtag: bit-tdo: "0"
++119-128 cjtag: shift-dr: "SHIFT-DR"
++119-128 cjtag: oscan1: "OSCAN1"
++119-128 cjtag: bit-tdi: "0"
++119-128 cjtag: bit-tdo: "0"
++128-137 cjtag: shift-dr: "SHIFT-DR"
++128-137 cjtag: oscan1: "OSCAN1"
++128-137 cjtag: bit-tdi: "1"
++128-137 cjtag: bit-tdo: "1"
++137-146 cjtag: shift-dr: "SHIFT-DR"
++137-146 cjtag: oscan1: "OSCAN1"
++137-146 cjtag: bit-tdi: "0"
++137-146 cjtag: bit-tdo: "1"
++146-155 cjtag: shift-dr: "SHIFT-DR"
++146-155 cjtag: oscan1: "OSCAN1"
++146-155 cjtag: bit-tdi: "0"
++146-155 cjtag: bit-tdo: "1"
++155-164 cjtag: shift-dr: "SHIFT-DR"
++155-164 cjtag: oscan1: "OSCAN1"
++155-164 cjtag: bit-tdi: "1"
++155-164 cjtag: bit-tdo: "1"
++164-173 cjtag: shift-dr: "SHIFT-DR"
++164-173 cjtag: oscan1: "OSCAN1"
++164-173 cjtag: bit-tdi: "0"
++164-173 cjtag: bit-tdo: "0"
++173-182 cjtag: exit1-dr: "EXIT1-DR"
++173-182 cjtag: oscan1: "OSCAN1"
++173-182 cjtag: bit-tdi: "1"
++173-182 cjtag: bit-tdo: "0"
++110-182 cjtag: bitstring-tdi: "DR TDI: 10100101 (0xa5), 8 bits"
++110-182 cjtag: bitstring-tdo: "DR TDO: 00111100 (0x3c), 8 bits"
++182-191 cjtag: update-dr: "UPDATE-DR"
++182-191 cjtag: oscan1: "OSCAN1"
++191-200 cjtag: run-test/idle: "RUN-TEST/IDLE"
++191-200 cjtag: oscan1: "OSCAN1"
++200-209 cjtag: select-dr-scan: "SELECT-DR-SCAN"
++200-209 cjtag: oscan1: "OSCAN1"
++209-218 cjtag: capture-dr: "CAPTURE-DR"
++209-218 cjtag: oscan1: "OSCAN1"
++218-227 cjtag: shift-dr: "SHIFT-DR"
++218-227 cjtag: oscan1: "OSCAN1"
++227-236 cjtag: shift-dr: "SHIFT-DR"
++227-236 cjtag: oscan1: "OSCAN1"
++227-236 cjtag: bit-tdi: "1"
++227-236 cjtag: bit-tdo: "0"
++236-245 cjtag: shift-dr: "SHIFT-DR"
++236-245 cjtag: oscan1: "OSCAN1"
++236-245 cjtag: bit-tdi: "0"
++236-245 cjtag: bit-tdo: "0"
++245-254 cjtag: shift-dr: "SHIFT-DR"
++245-254 cjtag: oscan1: "OSCAN1"
++245-254 cjtag: bit-tdi: "1"
++245-254 cjtag: bit-tdo: "1"
++254-263 cjtag: exit1-dr: "EXIT1-DR"
++254-263 cjtag: oscan1: "OSCAN1"
++254-263 cjtag: bit-tdi: "0"
++254-263 cjtag: bit-tdo: "1"
++263-272 cjtag: pause-dr: "PAUSE-DR"
++263-272 cjtag: oscan1: "OSCAN1"
++272-281 cjtag: pause-dr: "PAUSE-DR"
++272-281 cjtag: oscan1: "OSCAN1"
++281-290 cjtag: exit2-dr: "EXIT2-DR"
++281-290 cjtag: oscan1: "OSCAN1"
++290-299 cjtag: shift-dr: "SHIFT-DR"
++290-299 cjtag: oscan1: "OSCAN1"
++299-308 cjtag: shift-dr: "SHIFT-DR"
++299-308 cjtag: oscan1: "OSCAN1"
++299-308 cjtag: bit-tdi: "0"
++299-308 cjtag: bit-tdo: "1"
++308-317 cjtag: shift-dr: "SHIFT-DR"
++308-317 cjtag: oscan1: "OSCAN1"
++308-317 cjtag: bit-tdi: "1"
++308-317 cjtag: bit-tdo: "1"
++317-326 cjtag: shift-dr: "SHIFT-DR"
++317-326 cjtag: oscan1: "OSCAN1"
++317-326 cjtag: bit-tdi: "0"
++317-326 cjtag: bit-tdo: "0"
++326-335 cjtag: exit1-dr: "EXIT1-DR"
++326-335 cjtag: oscan1: "OSCAN1"
++326-335 cjtag: bit-tdi: "1"
++326-335 cjtag: bit-tdo: "0"
++227-335 cjtag: bitstring-tdi: "DR TDI: 10100101 (0xa5), 8 bits"
++227-335 cjtag: bitstring-tdo: "DR TDO: 00111100 (0x3c), 8 bits"
++335-344 cjtag: update-dr: "UPDATE-DR"
++335-344 cjtag: oscan1: "OSCAN1"
++344-353 cjtag: run-test/idle: "RUN-TEST/IDLE"
++344-353 cjtag: oscan1: "OSCAN1"
+diff --git a/decoder/test/cjtag/test.conf b/decoder/test/cjtag/test.conf
+index aa1d54c..a13e122 100644
+--- a/decoder/test/cjtag/test.conf
++++ b/decoder/test/cjtag/test.conf
+@@ -9,3 +9,8 @@ test cjtag_n307_sba_test_snippet
+ 	input jtag/cjtag/cjtag_n307_sba_test_snippet.sr
+ 	output cjtag annotation match cjtag_n307_sba_test_snippet.output
+ 	output cjtag python match cjtag_n307_sba_test_snippet.python
++
++test cjtag_oscan1_pause
++	protocol-decoder cjtag channel tckc=0 channel tmsc=1
++	input jtag/synthetic/cjtag_oscan1_pause.sr
++	output cjtag annotation match cjtag_oscan1_pause.output
+-- 
+2.50.1 (Apple Git-155)
+

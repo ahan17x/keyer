@@ -1,0 +1,14 @@
+--- unpatched/pan1321_jsda_comma.output
++++ patched/pan1321_jsda_comma.output
+@@ -1,4 +1,8 @@
++442681-2230766 pan1321: text-verbose: "Sending 5 data bytes: 61 62 2c 63 64"
++442681-2230766 pan1321: text: "Send 5 = 61 62 2c 63 64"
+ 2430401-2786286 pan1321: text-verbose: "Device acknowledged last command"
+ 2430401-2786286 pan1321: text: "ACK"
++2985921-4487566 pan1321: text-verbose: "Sending 2 data bytes: 68 69"
++2985921-4487566 pan1321: text: "Send 2 = 68 69"
+ 4687201-5043086 pan1321: text-verbose: "Device acknowledged last command"
+ 4687201-5043086 pan1321: text: "ACK"
+# unpatched stderr:
+# Error: srd: ValueError: Calling pan1321-1 decode() failed: too many values to unpack (expected 2, got 3)
+# Error: srd: ValueError: Calling pan1321-1 decode() failed: too many values to unpack (expected 2, got 4)

@@ -1,0 +1,53 @@
+From f8cae760403143c5362565ac0cb18f61b155bbea Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:33:31 -0500
+Subject: [PATCH] jtag_ejtag: Decode each DR scan under its own instruction
+
+jtag sends 'NEW STATE UPDATE-DR' on the edge that enters UPDATE-DR, and
+only then the scan's 'DR TDI' and 'DR TDO'. jtag_ejtag named the
+register (and split the CONTROL fields) on 'NEW STATE UPDATE-DR', from
+self.last_data, which at that point still held the previous DR scan.
+So every DR scan was named and decoded at the next UPDATE-DR, under
+the instruction that was current then: an IDCODE scan followed by an
+IR scan of CONTROL was decoded as CONTROL fields, and the last DR scan
+of a capture was never decoded.
+
+Do this work when 'DR TDO', the last item of a DR scan, arrives.
+---
+ decoders/jtag_ejtag/pd.py | 9 +++------
+ 1 file changed, 3 insertions(+), 6 deletions(-)
+
+diff --git a/decoders/jtag_ejtag/pd.py b/decoders/jtag_ejtag/pd.py
+index 191526b..a4ff9e5 100644
+--- a/decoders/jtag_ejtag/pd.py
++++ b/decoders/jtag_ejtag/pd.py
+@@ -355,6 +355,8 @@ def handle_dr_tdo(self, val):
+             self.pracc_state.data_out = value
+         elif self.state == State.FASTDATA:
+             self.handle_fastdata(val, Ann.CONTROL_FIELD_OUT)
++        # 'DR TDO' is the last item of a DR scan, after 'DR TDI'.
++        self.handle_dr_scan()
+ 
+     def handle_ir_tdi(self, val):
+         code = bin2int(val[0])
+@@ -370,10 +372,7 @@ def handle_ir_tdi(self, val):
+             self.put_current([Ann.INSTRUCTION, [hexval, 'IR TDI ({})'.format(hexval)]])
+         self.select_reg(code)
+ 
+-    def handle_new_state(self, new_state):
+-        if new_state != 'UPDATE-DR' or not hasattr(self, 'last_data'):
+-            return
+-
++    def handle_dr_scan(self):
+         if self.state == State.RESET:
+             return
+ 
+@@ -404,5 +403,3 @@ def decode(self, ss: int, es: int, data):
+             self.handle_dr_tdi(val)
+         elif cmd == 'DR TDO':
+             self.handle_dr_tdo(val)
+-        elif cmd == 'NEW STATE':
+-            self.handle_new_state(val)
+-- 
+2.50.1 (Apple Git-155)
+

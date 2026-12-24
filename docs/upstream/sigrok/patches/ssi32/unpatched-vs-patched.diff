@@ -1,0 +1,71 @@
+--- unpatched/ssi32_size_mix.output
++++ patched/ssi32_size_mix.output
+@@ -2,14 +2,15 @@
+ 6-102 ssi32: ctrl-rx: "< CTRL:0x21, LUN:0x03, SIZE:0x00, CRC:0x5a"
+ 1552-1576 ssi32: ack-tx: "> ACK:0x81"
+ 1552-1576 ssi32: ack-rx: "< ACK:0x82"
++1658-3194 ssi32: ctrl-tx: "> CTRL:0x22, LUN:0x03, SIZE:0x3d, CRC:0x5a, DATA:0x0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c (SIZE exceeds the message size)"
++1658-1754 ssi32: ctrl-rx: "< CTRL:0x21, LUN:0x03, SIZE:0x00, CRC:0x5a"
+ 3204-3348 ssi32: ctrl-tx: "> CTRL:0x23, LUN:0x03, SIZE:0x02, CRC:0x5a, DATA:0xaa55"
+-| DR = 0"
+-130-204 nrf905: cmd: "CMD: CHANNEL_CONFIG (CC)"
+-74-98 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
+-212-334 nrf905: cmd: "CMD: CHANNEL_CONFIG (CC)"
+-74-98 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
+-6-112 rfm12: cmd: "F = 206.0000"
+-76-112 rfm12: interpretation: "Changing" "~"
+-146-204 rfm12: cmd: "Unknown command: d4 ca (reply: ff ff)!"
+-204-262 rfm12: cmd: "Unknown command: 89 ce (reply: ff ff)!"
+-262-320 rfm12: cmd: "Unknown command: 2b a7 (reply: ff ff)!"
++3204-4740 ssi32: ctrl-rx: "< CTRL:0x23, LUN:0x03, SIZE:0xff, CRC:0x5a, DATA:0x111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 (SIZE exceeds the message size)"
++ver"
++225-228 rfm12: cmd: "Reset mode: non-sensitive"
++225-228 rfm12: interpretation: "Changing" "~"
++238-262 rfm12: cmd: "Synchron pattern command"
++262-286 rfm12: cmd: "Pattern: 2B"
++296-308 rfm12: cmd: "Frequency setting" "Frequency"
++308-344 rfm12: cmd: "F = 2000.0000"
++308-344 rfm12: interpretation: "Changing" "~"
+# unpatched runtc stderr (first 4 lines):
+# Error: srd: IndexError: Calling ssi32-1 decode() failed: list index out of range
+# Error: srd: Traceback (most recent call last):
+#   File "<libsigrokdecode-71f4514>/decoders/ssi32/pd.py", line 126, in decode
+#     self.handle_ctrl()
+--- unpatched/ssi32_mosi_only.output
++++ patched/ssi32_mosi_only.output
+@@ -1,16 +1,16 @@
++6-294 ssi32: ctrl-tx: "> CTRL:0x21, LUN:0x03, SIZE:0x08, CRC:0x5a, DATA:0x1020304050607080"
+ 1552-1576 ssi32: ack-tx: "> ACK:0x81"
+-N:0x03, SIZE:0x08, CRC:0x5a, DATA:0x1020304050607080"
+-6-102 ssi32: ctrl-rx: "< CTRL:0x21, LUN:0x03, SIZE:0x00, CRC:0x5a"
+-1552-1576 ssi32: ack-tx: "> ACK:0x81"
+-1552-1576 ssi32: ack-rx: "< ACK:0x82"
++1658-3194 ssi32: ctrl-tx: "> CTRL:0x22, LUN:0x03, SIZE:0x3d, CRC:0x5a, DATA:0x0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c (SIZE exceeds the message size)"
+ 3204-3348 ssi32: ctrl-tx: "> CTRL:0x23, LUN:0x03, SIZE:0x02, CRC:0x5a, DATA:0xaa55"
+-| DR = 0"
+-130-204 nrf905: cmd: "CMD: CHANNEL_CONFIG (CC)"
+-74-98 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
+-212-334 nrf905: cmd: "CMD: CHANNEL_CONFIG (CC)"
+-74-98 nrf905: reg-read: "STAT = AM = 0 | DR = 0"
+-6-112 rfm12: cmd: "F = 206.0000"
+-76-112 rfm12: interpretation: "Changing" "~"
+-146-204 rfm12: cmd: "Unknown command: d4 ca (reply: ff ff)!"
+-204-262 rfm12: cmd: "Unknown command: 89 ce (reply: ff ff)!"
+-262-320 rfm12: cmd: "Unknown command: 2b a7 (reply: ff ff)!"
++s the message size)"
++1658-1754 ssi32: ctrl-rx: "< CTRL:0x21, LUN:0x03, SIZE:0x00, CRC:0x5a"
++3204-3348 ssi32: ctrl-tx: "> CTRL:0x23, LUN:0x03, SIZE:0x02, CRC:0x5a, DATA:0xaa55"
++3204-4740 ssi32: ctrl-rx: "< CTRL:0x23, LUN:0x03, SIZE:0xff, CRC:0x5a, DATA:0x111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111 (SIZE exceeds the message size)"
++ver"
++225-228 rfm12: cmd: "Reset mode: non-sensitive"
++225-228 rfm12: interpretation: "Changing" "~"
++238-262 rfm12: cmd: "Synchron pattern command"
++262-286 rfm12: cmd: "Pattern: 2B"
++296-308 rfm12: cmd: "Frequency setting" "Frequency"
++308-344 rfm12: cmd: "F = 2000.0000"
++308-344 rfm12: interpretation: "Changing" "~"
+# unpatched runtc stderr (first 4 lines):
+# Error: srd: TypeError: Calling ssi32-1 decode() failed: '>' not supported between instances of 'NoneType' and 'int'
+# Error: srd: Traceback (most recent call last):
+#   File "<libsigrokdecode-71f4514>/decoders/ssi32/pd.py", line 126, in decode
+#     self.handle_ctrl()

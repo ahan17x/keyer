@@ -1,0 +1,51 @@
+From 90d653303f34f9841bc7fb93c95f95f26fb585eb Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:39:16 -0500
+Subject: [PATCH] ltc26x7: Add a test with a non-LTC26x7 address and a reserved
+ command
+
+ltc26x7_mix.sr (synthetic) writes to the DAC at 10h, then to 08h (not
+an LTC26x7 address: the decoder used to loop forever), then a reserved
+command code 2, then a write to DAC B.
+---
+ decoder/test/ltc26x7/ltc26x7_mix.output | 12 ++++++++++++
+ decoder/test/ltc26x7/test.conf          |  7 +++++++
+ 2 files changed, 19 insertions(+)
+ create mode 100644 decoder/test/ltc26x7/ltc26x7_mix.output
+
+diff --git a/decoder/test/ltc26x7/ltc26x7_mix.output b/decoder/test/ltc26x7/ltc26x7_mix.output
+new file mode 100644
+index 0000000..6517ef7
+--- /dev/null
++++ b/decoder/test/ltc26x7/ltc26x7_mix.output
+@@ -0,0 +1,12 @@
++10-42 ltc26x7: slave_addr: "CA2=GND CA1=GND CA0=GND" "2=GND 1=GND 0=GND" "GND GND GND" "G G G"
++46-62 ltc26x7: command: "Write and Power Up DAC" "Write & Power Up" "W&PU"
++62-78 ltc26x7: address: "DAC A" "A"
++82-150 ltc26x7: dac_a_voltage: "0.750011V" "0.75V"
++258-290 ltc26x7: slave_addr: "CA2=GND CA1=GND CA0=GND" "2=GND 1=GND 0=GND" "GND GND GND" "G G G"
++294-310 ltc26x7: command: "Reserved command 2" "Reserved cmd" "Res"
++310-326 ltc26x7: address: "DAC A" "A"
++330-398 ltc26x7: dac_a_voltage: "0.750011V" "0.75V"
++418-450 ltc26x7: slave_addr: "CA2=GND CA1=GND CA0=GND" "2=GND 1=GND 0=GND" "GND GND GND" "G G G"
++454-470 ltc26x7: command: "Write and Power Up DAC" "Write & Power Up" "W&PU"
++470-486 ltc26x7: address: "DAC B" "B"
++490-558 ltc26x7: dac_b_voltage: "0.375006V" "0.38V"
+diff --git a/decoder/test/ltc26x7/test.conf b/decoder/test/ltc26x7/test.conf
+index 27a0e48..b7d188f 100644
+--- a/decoder/test/ltc26x7/test.conf
++++ b/decoder/test/ltc26x7/test.conf
+@@ -20,3 +20,10 @@ test ltc2607_write_dac_test_ltc2627
+ 	stack i2c ltc26x7
+ 	input i2c/ltc2607/ltc2607_write_dac.sr
+ 	output ltc26x7 annotation match ltc2607_write_dac_test_ltc2627.output
++
++test ltc26x7_mix
++	protocol-decoder i2c channel scl=0 channel sda=1
++	protocol-decoder ltc26x7
++	stack i2c ltc26x7
++	input i2c/ltc2607/synthetic/ltc26x7_mix.sr
++	output ltc26x7 annotation match ltc26x7_mix.output
+-- 
+2.50.1 (Apple Git-155)
+

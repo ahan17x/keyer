@@ -1,0 +1,63 @@
+From b0f47258c90c53447683186f488c4d5758f8c490 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:36:12 -0500
+Subject: [PATCH] rfm12: Add a test with Frequency Setting and Synchron Pattern
+ commands
+
+The capture (spi/rfm12/synthetic/rfm12_init.sr in sigrok-dumps) has Configuration 80D7h, Frequency Setting A640h, Synchron Pattern CED4h, FIFO and Reset Mode CA89h (one-byte pattern), Synchron Pattern CE2Bh and Frequency Setting A7D0h.
+---
+ decoder/test/rfm12/rfm12_init.output | 26 ++++++++++++++++++++++++++
+ decoder/test/rfm12/test.conf         |  7 +++++++
+ 2 files changed, 33 insertions(+)
+ create mode 100644 decoder/test/rfm12/rfm12_init.output
+
+diff --git a/decoder/test/rfm12/rfm12_init.output b/decoder/test/rfm12/rfm12_init.output
+new file mode 100644
+index 0000000..91b59f6
+--- /dev/null
++++ b/decoder/test/rfm12/rfm12_init.output
+@@ -0,0 +1,26 @@
++6-30 rfm12: cmd: "Configuration command" "Configuration"
++30-33 rfm12: param: "Internal data register" "el"
++33-36 rfm12: param: "FIFO mode" "ef"
++30-33 rfm12: interpretation: "+" "Turning on"
++33-36 rfm12: interpretation: "+" "Turning on"
++36-42 rfm12: param: "Frequency: 433MHz" "433MHz"
++36-42 rfm12: interpretation: "Changed" "~"
++42-54 rfm12: param: "Capacitance: 12.0pF" "12.0pF"
++42-54 rfm12: interpretation: "Changed" "~"
++64-76 rfm12: cmd: "Frequency setting" "Frequency"
++76-112 rfm12: cmd: "F = 1600.0000"
++76-112 rfm12: interpretation: "Changing" "~"
++122-146 rfm12: cmd: "Synchron pattern command"
++146-170 rfm12: cmd: "Pattern: 0x2DD4"
++180-204 rfm12: cmd: "FIFO and reset command"
++204-216 rfm12: cmd: "FIFO trigger level: 8"
++216-219 rfm12: cmd: "Synchron length: one byte"
++216-219 rfm12: interpretation: "Changing" "~"
++219-225 rfm12: cmd: "FIFO fill: Never"
++225-228 rfm12: cmd: "Reset mode: non-sensitive"
++225-228 rfm12: interpretation: "Changing" "~"
++238-262 rfm12: cmd: "Synchron pattern command"
++262-286 rfm12: cmd: "Pattern: 2B"
++296-308 rfm12: cmd: "Frequency setting" "Frequency"
++308-344 rfm12: cmd: "F = 2000.0000"
++308-344 rfm12: interpretation: "Changing" "~"
+diff --git a/decoder/test/rfm12/test.conf b/decoder/test/rfm12/test.conf
+index f7d45b9..ded2b40 100644
+--- a/decoder/test/rfm12/test.conf
++++ b/decoder/test/rfm12/test.conf
+@@ -4,3 +4,10 @@ test rfm12
+ 	stack spi rfm12
+ 	input spi/rfm12/rfm12.sr
+ 	output rfm12 annotation match rfm12.output
++
++test rfm12_init
++	protocol-decoder spi channel clk=0 channel mosi=1 channel miso=2 channel cs=3
++	protocol-decoder rfm12
++	stack spi rfm12
++	input spi/rfm12/synthetic/rfm12_init.sr
++	output rfm12 annotation match rfm12_init.output
+-- 
+2.50.1 (Apple Git-155)
+

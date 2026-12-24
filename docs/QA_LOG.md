@@ -471,3 +471,13 @@ How QA applies them (defaults taken, no questions):
   would still raise). Patches in git format-patch form (author a placeholder) plus sigrok-test
   cases, in docs/upstream/sigrok/patches/. QA re-ran avr_isp itself on a clean checkout of
   71f4514: KeyError 255 unpatched, the decoder's own warning patched.
+- 2026-12-24: Q-009 item 1, the other 22 sigrok drafts (same subagent, resumed; it split the
+  work over four helpers of its own, which went past the two-subagent limit while red team 13
+  ran: recorded, not repeated). 18 confirmed with patches; sdcard_sd (a missing feature) and
+  output-logic (a 0.5.3 library issue) not decoder defects; adxl345 half confirmed; ltc242x
+  reproduced, unverified for FACTS (its data sheet did not fetch). Three defects not in the
+  drafts (nrf905 CHANNEL_CONFIG, xfp thresholds one byte early, cjtag's 4-wire crash), and
+  cjtag shares jtag's Pause defect. All 37 decoder patches apply together on 71f4514; 92 of 96
+  sigrok-tests pass with them (the 4 are old avr_isp tests failing on master already). QA
+  re-ran ds1307 and mcp230xx itself on a clean 71f4514: as reported. Scratch paths in nine
+  traceback diffs replaced with <libsigrokdecode-71f4514>.

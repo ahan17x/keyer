@@ -1,0 +1,42 @@
+From 064319c6fb9ca525a4eb5bdb483fecefbd8e4bb3 Mon Sep 17 00:00:00 2001
+From: Keyer QA <qa@example.invalid>
+Date: Thu, 24 Dec 2026 00:33:26 -0500
+Subject: [PATCH 2/2] ssi32: Decode the TX direction when MISO is not connected
+
+The spi decoder passes None for MISO when that channel is not
+assigned. handle_ctrl() compared the MISO SIZE byte with 0 and
+handle_ack() formatted the MISO byte, so every message raised a
+TypeError, and not even the MOSI (TX) side was shown.
+
+Skip the RX annotations when there is no MISO data.
+---
+ decoders/ssi32/pd.py | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/decoders/ssi32/pd.py b/decoders/ssi32/pd.py
+index b22a88c..8e0704e 100644
+--- a/decoders/ssi32/pd.py
++++ b/decoders/ssi32/pd.py
+@@ -72,7 +72,8 @@ def handle_ack(self):
+         # Only first byte should have ACK data, other 3 bytes are reserved.
+         self.es_cmd = self.es_array[0]
+         self.putx([1, ['> ACK:0x%02x' % (self.mosi_bytes[0])]])
+-        self.putx([3, ['< ACK:0x%02x' % (self.miso_bytes[0])]])
++        if self.miso_bytes[0] is not None:
++            self.putx([3, ['< ACK:0x%02x' % (self.miso_bytes[0])]])
+ 
+     def format_ctrl(self, b):
+         # Returns the text and the index of the last byte of the message.
+@@ -94,6 +95,9 @@ def handle_ctrl(self):
+         self.es_cmd = self.es_array[last]
+         self.putx([0, ['> ' + s]])
+ 
++        # MISO is optional: decode the TX direction alone without it.
++        if self.miso_bytes[0] is None:
++            return
+         self.rx_size = self.miso_bytes[2]
+         s, last = self.format_ctrl(self.miso_bytes)
+         self.es_cmd = self.es_array[last]
+-- 
+2.50.1 (Apple Git-155)
+
