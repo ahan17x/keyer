@@ -4945,3 +4945,135 @@ KH.26 (HUT 1.7) already covers 0x04 and the modifiers.
 |---|---|---|---|---|---|
 | BU.1 | Keyboard/Keypad page 0x07: 0x04 to 0x1D are a to z, 0x1E to 0x26 are 1 to 9, 0x27 is 0, 0x28 Return, 0x2C Spacebar, 0x2D "-", 0x37 ".", 0x39 Caps Lock, 0xE1 Left Shift, 0xE5 Right Shift | `tools/bench_usb.py` (`KEYS`, `CAPS`, `LSHIFT`), `tools/protomodels_usb_mac.py` (`char_of`, `SHIFTS`), `tools/test_bench_peers.py` (`test_usb_key_events`) | HUT 1.5 section 10, Keyboard/Keypad Page (0x07) | "04 Keyboard a and A"; "1D Keyboard z and Z"; "1E Keyboard 1 and !"; "27 Keyboard 0 and )"; "28 Keyboard Return (ENTER)"; "2C Keyboard Spacebar"; "2D Keyboard - and (underscore)"; "37 Keyboard . and >"; "39 Keyboard Caps Lock"; "E1 Keyboard LeftShift"; "E5 Keyboard RightShift" | verified |
 | BU.2 | The characters these keys give depend on the host's layout; Caps Lock is sent as an ordinary key, not a locking one | `docs/BENCH.md` 8.12 (the U.S. or ABC input source assumed), `tools/bench_usb.py` (Caps Lock pressed and released) | HUT 1.5 section 10, the page's footnotes 2 and 6 | "Typically remapped for other languages in the host system."; "Implemented as a non-locking key; sent as member of an array." | verified (that macOS's U.S. layout maps them as their names say is unverified) |
+
+## Outside judges: 10BASE-T (F-021 items 1 and 2, `docs/PEERS.md`)
+
+
+Every source below was fetched with a plain curl on 2026-12-24 into
+`fetch/` (or, for SPE.16 and SPE.17, read from the installed program or
+package). Quotes are at most 15 words. "verified" means the quoted source
+says it; every source here is secondary to IEEE 802.3, which could not be
+fetched (PE.20), so no row is verified against the standard itself.
+
+### Fact rows
+
+| # | Fact | Where used | Source | Quote | Status |
+|---|---|---|---|---|---|
+| PE.1 | 10BASE-T runs at 10 Mbit/s: a bit is 100 ns, a half bit 50 ns (3 cycles at 60 MHz) | `peers_eth.BIT_NS`, `HALF_NS`; the decoder's bit clock | SPE.3 | "A 10BASE-T network works at 10Mbps" | verified (secondary) |
+| PE.2 | Manchester doubles the symbol rate: two half-bit levels per bit | `peers_eth.halves()` | SPE.3 | "10BASE-T requires the bits to be "Manchester encoded"" | verified (secondary) |
+| PE.3 | The 802.3 convention: a 1 is low then high (rising mid-bit change), a 0 high then low | `halves()`, `_burst()` (rising = 1), `test_manchester_convention` | SPE.3; SPE.8 | SPE.3: "A logical '1' is sent as a low bit followed by a high bit." SPE.8: "lower speed versions of IEEE 802.3 (Ethernet) standards" use low–high for 1 | verified (two secondaries agree) |
+| PE.4 | "High" is the positive differential (TX+ above TX-) | `pair()`, `_level()`; the RX comparator mapping | the contract given to this judge; no fetched source states the sign convention of the pair | — | unverified (interpretation; `test_planted_fault_is_caught[invert]` shows the other sign fails) |
+| PE.5 | Preamble seven 0x55 bytes, then the SFD 0xD5 | `PREAMBLE`; the SFD search ("first two 1s in a row"); `preamble_bits == 64` | SPE.2 | "Ethernet preamble/SFD (synchronizer): 55 55 55 55 55 55 55 D5" | verified (secondary) |
+| PE.6 | Octets are sent least significant bit first | `bits_lsb_first()`, `bytes_lsb_first()` | SPE.7 | "within each octet, however, the least-significant bit is transmitted first." | verified (secondary, citing 802.3-2018 3.3) |
+| PE.7 | The FCS is CRC-32/ISO-HDLC: poly 0x04C11DB7 reflected, init and xorout all ones, check 0xCBF43926 | `fcs()` (zlib's `binascii.crc32`), `test_fcs_vectors` | SPE.10 | "poly=0x04c11db7 init=0xffffffff refin=true refout=true xorout=0xffffffff check=0xcbf43926" | verified; computed: zlib gives the check value |
+| PE.8 | The right-shifting CRC, appended least significant byte first and sent LSB first, is the 802.3 FCS on the wire; published vector: FCS `B3 31 88 1B` | `fcs()` (`struct.pack("<I", ...)`), `test_fcs_vectors` | SPE.7; SPE.2 | SPE.7: "transmit both data and the CRC least significant bit first, resulting in identical transmissions" | verified; computed: zlib on SPE.2's 60 bytes gives `B3 31 88 1B` |
+| PE.9 | **Receive jitter:** a station must accept frames whose zero crossings are each off by up to ±13.5 ns: wide pulses 73 to 127 ns, narrow 23 to 77 ns | `JITTER_LIMIT_NS`; `encode()` refuses more; the jitter tests at the limit; the sweep | SPE.5 test 14.2.2 (and SPE.4), both citing IEEE 802.3-2008 14.3.1.3.1 | "accept packets with a maximum jitter allowance of 13.5 ns" | verified against the UNH-IOL suites (secondary); unverified against 802.3. SPE.4 says this test "is not currently performed" |
+| PE.10 | **Clock tolerance:** each station's reference within ±100 ppm of nominal (so up to 200 ppm between two stations) | `PPM_LIMIT`; `encode()` refuses more; `test_rx_ppm_plus/minus`, `test_rx_jitter_ppm`; the TX rate check | SPE.11 (TI LMK61E0M datasheet, 8.4.2.2) | "within ±100 ppm of its nominal frequency" | **unverified** for 10BASE-T: a generic Ethernet statement in a clock vendor's datasheet, not clause 14 (none of the fetched clause 14 restatements gives a bit-rate tolerance; SPE.12, a PHY datasheet, only gives its own 50 ppm part requirement) |
+| PE.11 | Inter-frame gap at least 96 bit times (9.6 us at 10 Mbit/s) | TX check `gaps >= 9600 ns`; the echo gap is reported | SPE.9 | "The standard minimum interpacket gap for transmission is 96 bit times" | verified (secondary) |
+| PE.12 | A frame ends with the start of TP_IDL: positive for about 3 bit times, then idle | `TAIL_NS = 300` (encoder); TX check `tail_level == +1` (the length is reported, not judged) | SPE.3; SPE.4 test 14.1.7 (only "shall fit into the template defined in Figure 14-10") | SPE.3: "a positive pulse of about 3 bit-times, followed by an idle period" | unverified (the template's numbers are not in any fetched source) |
+| PE.13 | Frame length 64 to 1518 bytes, destination to FCS: minimum transmission 64 octets, maximum payload 1500 | `MIN_FRAME`, `MAX_FRAME`; the round trips at 64, 1474, 1518 | SPE.7 | "a requirement for a minimum frame transmission of 64 octets" ; "IEEE standards specify a maximum payload of 1500 octets" | verified (secondary); 1518 = 14 + 1500 + 4, computed |
+| PE.14 | Transmit timing: zero crossings at 8.0 and 8.5 BT after a trigger crossing within ±20 ns (without the twisted-pair model; ±11 ns with it) | TX check `max_dev_ns <= 20` (a fitted-grid deviation, not the UNH 8 BT window) | SPE.4 tests 14.1.10, 14.1.11 | "Zero crossings shall occur at 8.0 BT ±20 ns and 8.5 BT ±20 ns" | verified (secondary); the fitted grid is this judge's own stand-in |
+| PE.15 | pcap: magic 0xa1b2c3d4, version 2.4, a 4-byte link-layer header type field; LINKTYPE_ETHERNET = 1 | `write_pcap()`, `test_pcap_header` | SPE.13; SPE.14 | SPE.14: "LINKTYPE_ETHERNET 1 DLT_EN10MB IEEE 802.3 Ethernet (10Mb, 100Mb, 1000Mb, and up)" | verified |
+| PE.16 | The link-type field's top bits: FCS len (4 bits, in 16-bit words) and P (FCS length present); Ethernet's is 2 | `FCS_FIELD`, `test_pcap_header` | SPE.15 (SPE.13 has the same figure) | "Ethernet, for example, would have an FCS length value of 2" | verified |
+| PE.17 | TShark 5.0.1's preferences: `eth.fcs` (heuristic, never, always) and `eth.check_fcs` (validate the FCS); `eth.fcs.status` is the checksum status field | `fcs_prefs()`, `tshark()`, `test_tshark_reports_bad_fcs_as_bad` | SPE.16 (TShark's own `-G defaultprefs`); SPE.6 (field reference: `eth.fcs.status` "2.2.0 to 5.0.1") | SPE.16: "Whether to validate the Frame Check Sequence" ; "One of: heuristic, never, always" | verified (the program itself); older Wireshark's `eth.assume_fcs` is a fallback from memory, unverified |
+| PE.18 | `eth.fcs.status` values: 0 bad, 1 good (2 unverified, 3 not present) | `FCS_STATUS` | observed on TShark 5.0.1 (a bad FCS prints "[FCS Status: Bad]" and field value 0) | — | verified by observation for 0 and 1 only; 2, 3, 4 unverified (from memory) |
+| PE.19 | Link test pulses every 16 ms ±8 ms while idle | not judged: every test is shorter than 16 ms; pulses are only classified and listed | SPE.4 test 14.1.1 | "All repeating link test pulses shall be transmitted every 16 ms ±8 ms." | verified (secondary); not used for a verdict |
+| PE.20 | IEEE 802.3 itself was not fetched | everywhere a clause is cited | no SPE row (not kept): the Internet Archive's copy of `standards.ieee.org/getieee802/download/802.3-2005_section1.pdf` is IEEE's Terms of Use page, which must be accepted | "upon your acceptance of the following Terms of Use" | the terms were not accepted; nothing from the standard is used directly |
+| PE.21 | scapy 2.8.0 adds no Ethernet FCS: `Ether()` has no FCS field (`FCSField` is used only by other layers) | `scapy_frame()` + `with_fcs()`: the FCS is zlib's | SPE.18 (the installed package's `scapy/layers/l2.py`, `scapy/fields.py`) | `FCSField("fcs", 0, fmt="!I")` appears only in `MPacketPreamble` in l2.py | verified (read in the installed source) |
+
+### Source rows
+
+| # | Document | URL | sha256 prefix | Fetched |
+|---|---|---|---|---|
+| SPE.1 | fpga4fun, "10BASE-T FPGA interface" part 1 | https://www.fpga4fun.com/10BASE-T1.html | `adf3b85dba07` | 2026-12-24 |
+| SPE.2 | fpga4fun, part 2 (the published frame, preamble/SFD, checksum) | https://www.fpga4fun.com/10BASE-T2.html | `5ec50ec5c48f` | 2026-12-24 |
+| SPE.3 | fpga4fun, part 3 (Manchester, link pulse, TP_IDL) | https://www.fpga4fun.com/10BASE-T3.html | `d049a0571485` | 2026-12-24 |
+| SPE.4 | UNH-IOL, 10BASE-Te MAU Test Suite v1.1 (restates IEEE 802.3-2008 clause 14) | https://www.iol.unh.edu/sites/default/files/testsuites/ethernet/CL14_MAU/10BASE-Te_MAU_Test_Suite_v1.1.pdf | `eab3b626dd90` | 2026-12-24 |
+| SPE.5 | UNH-IOL, Embedded MAU Test Suite v5.2 (the same tests; the ± glyph lost in its text) | https://www.iol.unh.edu/sites/default/files/testsuites/ethernet/CL14_MAU/MAU_Test_Suite_v5.2.pdf | `265bbef93ac5` | 2026-12-24 |
+| SPE.6 | Wireshark display filter reference, `eth` | https://www.wireshark.org/docs/dfref/e/eth.html | `98a1dbb6a5e9` | 2026-12-24 |
+| SPE.7 | Wikipedia, "Ethernet frame" | https://en.wikipedia.org/wiki/Ethernet_frame | `91aa5a7a8172` | 2026-12-24 |
+| SPE.8 | Wikipedia, "Manchester code" | https://en.wikipedia.org/wiki/Manchester_code | `8985abf1ffe7` | 2026-12-24 |
+| SPE.9 | Wikipedia, "Interpacket gap" | https://en.wikipedia.org/wiki/Interpacket_gap | `b2efb7fadbab` | 2026-12-24 |
+| SPE.10 | RevEng CRC catalogue, 17 bits and up | https://reveng.sourceforge.io/crc-catalogue/17plus.htm | `73de6683711f` | 2026-12-24 |
+| SPE.11 | Texas Instruments, LMK61E0M datasheet | https://www.ti.com/lit/ds/symlink/lmk61e0m.pdf | `781d25ead5e7` | 2026-12-24 |
+| SPE.12 | Texas Instruments, DP83843 datasheet (a 10/100 PHY: its own 50 ppm clock requirement; not used for a limit) | https://www.ti.com/lit/ds/symlink/dp83843.pdf | `375dfba8351a` | 2026-12-24 |
+| SPE.13 | tcpdump.org, pcap-savefile(5) | https://www.tcpdump.org/manpages/pcap-savefile.5.txt | `7820aa9849a9` | 2026-12-24 |
+| SPE.14 | tcpdump.org, link-layer header types | https://www.tcpdump.org/linktypes.html | `87c0bfa93fb2` | 2026-12-24 |
+| SPE.15 | IETF draft-ietf-opsawg-pcap-04, "PCAP Capture File Format" | https://www.ietf.org/archive/id/draft-ietf-opsawg-pcap-04.txt | `fc16e0758bcc` | 2026-12-24 |
+| SPE.16 | TShark 5.0.1 (Git 87e776871a80), `tshark -G defaultprefs` output | `/opt/homebrew/bin/tshark` (saved as `fetch/tshark_5.0.1_defaultprefs.txt`) | `e827f04dd40e` | 2026-12-24 |
+| SPE.17 | Wireshark wiki, "Ethernet" (FCS handling; the eth_withfcs dissectors) | https://wiki.wireshark.org/Ethernet | `7557dbcb4842` | 2026-12-24 |
+| SPE.18 | scapy 2.8.0, installed package source (`scapy/layers/l2.py`, `scapy/fields.py`) | `/Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/scapy/` | not hashed (read in place) | 2026-12-24 |
+
+Also fetched and not relied on: the Wireshark user's guide preferences page
+(`wireshark_wsug_prefs.html`, `28b65963ad2f`) and the tshark man page
+(`tshark_man.html`, `db15fb354c04`).
+
+Refused, not fetched: IEEE 802.3-2005 section 1 through the Internet
+Archive (`web.archive.org/web/20160304052421id_/...802.3-2005_section1.pdf`)
+served IEEE's Terms of Use acceptance page instead of the PDF; the terms
+were not accepted and the copy was deleted (PE.20).
+
+## Outside judges: the USB host (F-021 item 4, `docs/PEERS.md`)
+
+
+Every row was written from a copy fetched on 2026-12-24 by plain curl (or
+`gh api` for repository metadata), kept in
+/Users/ahanshah/keyer-factory/peers/usb/fetch/. Quotes are at most 15 words.
+"verified" means the quote was read in the fetched copy named in Source.
+
+### Fact rows
+
+| Row | Fact | Where used | Source | Quote | Status |
+|---|---|---|---|---|---|
+| PU.1 | The host packet layer is usbhostslave, Steve Fielding's USB 1.1 host and function core, an OpenCores project mirrored on GitHub by freecores. | report, scripts/peers_usb_fetch.sh, test/peers_usb_tb.v | SPU.1 (RTL/wrapper/usbHost.v header) | "This file is part of the usbhostslave opencores effort." | verified |
+| PU.2 | Its version is 2.2 (register HOST_SLAVE_VERSION_REG reads 0x22; the run read 0x22). | report, test_peers_usb.py | SPU.1 (RTL/include/usbHostSlave_h.v); SPU.2 (commit list) | "`define USBHOSTSLAVE_VERSION_NUM 8'h22" / "usbhostslave Version 2.2 - Fixed bugs in low speed communications via hub." | verified |
+| PU.3 | Its license is the GNU LGPL 2.1 or later. | report, fetch script | SPU.1 (every RTL file header) | "either version 2.1 of the License, or (at your option) any later version." (of the "GNU Lesser General Public License") | verified |
+| PU.4 | usbhostslave supports low speed as a host, and was tested with a low-speed keyboard. | model choice | SPU.1 (doc/README.txt, version 0.7 note) | "with full speed flash dongle, low speed keyboard, and a PC in full and low speed modes." | verified |
+| PU.5 | usbhostslave's host waits 18 bit times for a response, sampling LS at 32 clocks of 48 MHz a bit. | test_peers_usb.py (time-out verdicts) | SPU.1 (RTL/include/usbSerialInterfaceEngine_h.v) | "`define RX_PACKET_TOUT 18" and "`define LS_OVER_SAMPLE_RATE 32" | verified |
+| PU.6 | usbhostslave's usbClk is 48 MHz within 0.25 %. | test_peers_usb.py HCLK_PS | SPU.1 (RTL/wrapper/usbHost.v) | "input usbClk;              //usb clock. 48Mhz +/-0.25%" | verified |
+| PU.7 | A low-speed device has its pull-up resistor on D-. | peers_usb_tb.v (the board's pull-up) | SPU.5 (usb_20.pdf section 7.1.5.1) | "Low-speed devices are terminated as shown in Figure 7-21 with the pull-up resistor on the D- line." | verified |
+| PU.8 | The pull-up is 1.5 kOhm +-5 %, and the host's pull-downs (D+ and D-) 15 kOhm +-5 %. | peers_usb_tb.v (the idle levels) | SPU.5 (Table 7-7 rows RPU, RPD; section 7.1.5) | "On downstream facing ports, RPD resistors (15 kΩ ±5%) must be connected from D+ and D- to ground." | verified |
+| PU.9 | At low speed J is differential 0 (D- high, D+ low) and K differential 1; idle is D- high. | peers_usb_tb.v, test_peers_usb.py (LINE_LS) | SPU.5 (Table 7-2) | "Data J state: Low-speed Differential “0”" ; "Differential “0” D- > VOH (min) and D+ < VOL (max)" | verified |
+| PU.10 | EOP is SE0 for about 2 bit times, then J for 1 bit time. | the firmware contract (cross-check only) | SPU.5 (Table 7-2) | "SE0 for approximately 2 bit times followed by a J for 1 bit time" | verified |
+| PU.11 | The host drives reset for at least 10 ms (TDRST); a root port's reset is at least 50 ms (TDRSTR). | report (the harness's 200 us reset is shorter: stated) | SPU.5 (section 7.1.7.5) | "The reset signaling must be driven for a minimum of 10ms (TDRST)." | verified |
+| PU.12 | A device that sees SE0 for more than 2.5 us may take it as a reset (TDETRST). | report (why a 200 us reset is enough for a device) | SPU.5 (section 7.1.7.5) | "sees an SE0 on its upstream facing port for more than 2.5 µs (TDETRST)" | verified |
+| PU.13 | A low-speed function transmits at 1.50 Mb/s +-1.5 % (TLDRATE). | report (the chip's 40 clocks a bit at 60 MHz is the nominal rate; the host's clock is 48 MHz -0.0016 %) | SPU.5 (section 7.1.11) | "transmitting (TLDRATE) is 1.50 Mb/s ±1.5% (15,000 ppm)" | verified |
+| PU.14 | The host waits at least 18 bit times for a response; a device must answer within 6.5 bit times (detachable cable, TRSPIPD1). | report | SPU.5 (sections 7.1.18.1, 7.1.19.1) | "The host will wait at least 18 bit times for a response to start" | verified |
+| PU.15 | The host stack is TinyUSB 0.21.0 (tag 0.21.0 = commit dae3f9a366bf). | report, fetch script | SPU.3 (src/tusb_option.h); SPU.4 (`gh api .../git/ref/tags/0.21.0`) | "#define TUSB_VERSION_MINOR     21" | verified |
+| PU.16 | TinyUSB is MIT licensed. | report, fetch script | SPU.3 (LICENSE) | "The MIT License (MIT)" | verified |
+| PU.17 | TinyUSB's usbh.c enumerates by itself: 8 bytes of the device descriptor at address 0, SET_ADDRESS, the full descriptor, the string language ID, the configuration (9 bytes, then full), SET_CONFIGURATION. | report, the step table | SPU.3 (src/host/usbh.c, process_enumeration) | "Get first 8 bytes of device descriptor for control endpoint size" | verified |
+| PU.18 | TinyUSB's waits: 150 ms debounce, 50 ms root reset, 2 ms after it, 10 ms recovery, 2 ms after SET_ADDRESS. | test_peers_usb.py IDLE_US_PER_MS (compressed) | SPU.3 (src/host/usbh.c, the ENUM_*_DELAY_MS enum) | "ENUM_RESET_ROOT_DELAY_MS           = 50,  // T(DRSTr)  minimum 50 ms for reset from root port" | verified |
+| PU.19 | TinyUSB retries a failed control transfer up to 3 times, then fails it; a failed transfer ends the enumeration. | report (the fault verdicts) | SPU.3 (src/host/usbh.c) | "USBH_CONTROL_RETRY_MAX = 3," | verified |
+| PU.20 | TinyUSB rejects a device descriptor whose type is not DEVICE or whose bMaxPacketSize0 is below 8. | test_peers_usb.py badlen | SPU.3 (src/host/usbh.c, ENUM_SET_ADDR) | "if (!(desc_device->bDescriptorType == TUSB_DESC_DEVICE && desc_device->bMaxPacketSize0 >= 8))" | verified |
+| PU.21 | TinyUSB's HID host sends SET_IDLE, then SET_PROTOCOL (boot by default, on a boot interface), then GET_DESCRIPTOR of the report descriptor. | report, the step table | SPU.3 (src/class/hid/hid_host.c) | "static uint8_t _hidh_default_protocol = HID_PROTOCOL_BOOT;" | verified |
+| PU.22 | A boot keyboard report is modifier, reserved, 6 keycodes; keycode 0x04 is 'a'. | test_peers_usb.py (the expected report) | SPU.3 (src/class/hid/hid.h) | "uint8_t keycode[6]; /**< Key codes of the currently pressed keys. */" ; "{'a'   , 'A'    }, /* 0x04 */" | verified |
+| PU.23 | TinyUSB's example hid_app.c asks for a report when a HID interface mounts and prints the key. | report | SPU.3 (examples/host/cdc_msc_hid/src/hid_app.c) | "// tuh_hid_report_received_cb() will be invoked when report is available" | verified |
+| PU.24 | Rejected: ultraembedded core_usb_host is full speed only; its Linux driver says low speed is unsupported. | report (rejected) | SPU.6 (README.md, linux/ue11-hcd.c) | "Only tested for USB-FS (Full Speed / 12Mbit/s) only." ; "// NOTE: Low speed devices are not supported!" | verified |
+| PU.25 | Rejected: Antmicro's cocotb_usb host model is full speed: it drives J as D+ high and is clocked at 48 MHz, four samples a 12 Mb/s bit, written for cocotb 1 (yield, fork). | report (rejected) | SPU.7 (cocotb_usb/host.py) | "# Packet gets multiplied by 4x so we can send using the" | verified |
+| PU.26 | Rejected: Linux's USB/IP vhci_hcd answers SET_ADDRESS itself, so the request would not reach the chip; Linux's control-message time-out is 5000 ms of real time. | report (rejected) | SPU.8 (drivers/usb/usbip/vhci_hcd.c, include/linux/usb.h) | "case USB_REQ_SET_ADDRESS:" ... "goto no_need_xmit;" ; "#define USB_CTRL_GET_TIMEOUT	5000" | verified |
+| PU.27 | Rejected: SpinalHDL's UsbOhci is an OHCI controller with a low/full-speed hub PHY (lowSpeed signals); it needs an OHCI driver and DMA memory, and SpinalHDL's licence field on GitHub is not a single SPDX id. | report (rejected) | SPU.9 (lib/src/main/scala/spinal/lib/com/usb/phy/UsbHubLsFs.scala; repo metadata) | "val lowSpeed = Bool()" | verified |
+| PU.28 | Rejected: Pico-PIO-USB supports a low-speed host, but on the RP2040's PIO. | report (rejected) | SPU.10 (README.md) | "USB host/device implementation using PIO of raspberry pi pico (RP2040)." | verified |
+| PU.29 | No cocotb USB host extension was found on PyPI under cocotbext-usb, cocotb-usb or cocotbext-usb2 (HTTP 404). | report (rejected) | SPU.11 (pypi.org JSON API) | (HTTP status 404) | verified |
+| PU.30 | Keyer's firmware contract (pins, the descriptors it answers, the key event format) | test_peers_usb.py, report | the task brief from the project owner, 2026-12-24 (inside the repository's process, not an outside fact) | - | not an outside fact |
+| PU.31 | A real host sends a low-speed keep-alive (an EOP) every frame (1 ms); the harness sends none, and with the host's clock compressed no device suspend time (3 ms) passes. | report (harness limits) | not fetched in this session | - | unverified |
+| PU.32 | A real host controller (OHCI) retries a failed transaction up to three times in hardware before reporting an error. | test/peers_usb/hcd_sim.c header | not fetched in this session | - | unverified |
+
+### Source rows
+
+| Row | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SPU.1 | freecores/usbhostslave at commit 3508a22f1c3df7cd3c86fd2e6e6a12e025c90305 (codeload tarball) | https://codeload.github.com/freecores/usbhostslave/tar.gz/3508a22f1c3df7cd3c86fd2e6e6a12e025c90305 | 64937e6e8c0da7c4 | 2026-12-24 (fetched twice, same sha256) |
+| SPU.2 | freecores/usbhostslave commit list (repo metadata) | `gh api repos/freecores/usbhostslave/commits` | - (API JSON, not kept) | 2026-12-24 |
+| SPU.3 | hathach/tinyusb at commit dae3f9a366bfcddbf9dcf1b48d7500286a849539 (codeload tarball; the tree equals the tag 0.21.0 tarball, compared file by file) | https://codeload.github.com/hathach/tinyusb/tar.gz/dae3f9a366bfcddbf9dcf1b48d7500286a849539 | efcaf00d35fc8f0e | 2026-12-24 |
+| SPU.4 | hathach/tinyusb tag 0.21.0 ref and release list | `gh api repos/hathach/tinyusb/git/ref/tags/0.21.0`, `.../releases` | - (API JSON) | 2026-12-24 |
+| SPU.5 | USB 2.0 Specification, usb_20.pdf inside usb_20_20250603.zip, linked from https://www.usb.org/document-library/usb-20-specification | https://www.usb.org/sites/default/files/usb_20_20250603.zip | zip 5fe9c53c04033818; usb_20.pdf d39698a33486c399 | 2026-12-24 |
+| SPU.6 | ultraembedded/core_usb_host at commit 81eb9f131dbb434a9047ae074fea5c31ef46ce5d | https://codeload.github.com/ultraembedded/core_usb_host/tar.gz/81eb9f131dbb434a9047ae074fea5c31ef46ce5d | dc289a1bde038e82 | 2026-12-24 |
+| SPU.7 | antmicro/usb-test-suite-cocotb-usb at commit efdd024d6a28ea954d436d0579ccfa0ad44cfe07 | https://codeload.github.com/antmicro/usb-test-suite-cocotb-usb/tar.gz/efdd024d6a28ea954d436d0579ccfa0ad44cfe07 | 4a235e9c46cbeb87 | 2026-12-24 |
+| SPU.8 | torvalds/linux at commit 19ccdec18fd37b0d8444f1eccf231f2e344450a2: drivers/usb/usbip/vhci_hcd.c, include/linux/usb.h | https://raw.githubusercontent.com/torvalds/linux/19ccdec18fd37b0d8444f1eccf231f2e344450a2/drivers/usb/usbip/vhci_hcd.c (and .../include/linux/usb.h) | vhci_hcd.c b55ea7dddb6e8d72; usb.h d433448251663738 | 2026-12-24 |
+| SPU.9 | SpinalHDL/SpinalHDL at commit 22caf89b18b42261b62742c2303ee9b137076573: UsbHubLsFs.scala; repo metadata | https://raw.githubusercontent.com/SpinalHDL/SpinalHDL/22caf89b18b42261b62742c2303ee9b137076573/lib/src/main/scala/spinal/lib/com/usb/phy/UsbHubLsFs.scala | 815315736e1e5a64 | 2026-12-24 |
+| SPU.10 | sekigon-gonnoc/Pico-PIO-USB at commit 619cbf2d22bb07fe57a8c728c0a3d17b055db9d3: README.md | https://raw.githubusercontent.com/sekigon-gonnoc/Pico-PIO-USB/619cbf2d22bb07fe57a8c728c0a3d17b055db9d3/README.md | 3224d41a04d7bfec | 2026-12-24 |
+| SPU.11 | PyPI JSON API for cocotbext-usb, cocotb-usb, cocotbext-usb2 (404) and usb-protocol (200, 0.9.2, BSD) | https://pypi.org/pypi/<name>/json | - | 2026-12-24 |
+| SPU.12 | usb.org USB 2.0 document page (to find the current zip) | https://www.usb.org/document-library/usb-20-specification | 10ad3f77f6d5f951 | 2026-12-24 |
+
+The zip of SPU.5 also contains an adopters agreement PDF; it was not opened
+or accepted. Only usb_20.pdf was read.
