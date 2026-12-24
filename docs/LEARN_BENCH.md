@@ -153,21 +153,24 @@ files in `captures/learn/`.
    ```
    It runs `tools/keyerlearn.py` apart, on the recordings file alone, and
    prints the learner's description and then `learner: learned in N s, NN
-   words`. **Tell me what it shows.** The description should give one bit
-   every 4050 cycles or so, seven bits of each message byte, and a check
-   field that is "the parity (XOR) of 7 message bits" after each.
+   words`. **Tell me what it shows**, and these four lines above all:
+   - `one unit is 4050.2x cycles, give or take 0.0x (81.00x us, 12345
+     units a second)`: the AD3's bit, fitted as a real number over every
+     change of every recording. **Tell me the number**: it is the AD3's
+     real rate in cycles of the Dock's clock (section 7, item 4).
+   - `message byte 0, bits 0 to 6` and `message byte 1, bits 0 to 6`.
+   - twice, `the parity (XOR) of 7 message bits`.
+   - `their changes lie up to N cycles from the fitted grid), so the
+     program was accepted with every change within M cycles of each
+     recording`. On the model with edges moved by up to 2 cycles, N was 5
+     and M was 9. A bit is 4050 cycles.
 
-   With the learner as it was on 2026-12-24 this step ends with `learner:
-   declined` and `no program. If the reason is the pad's level before the
-   first change, try: learn --lead-in` (section 5, the first row of the
-   second table). Then:
-   ```sh
-   .venv/bin/python tools/bench_learn.py learn --lead-in
-   ```
-   This writes the pad's start into the recordings first: low out of
-   reset, up to the line's idle level, and the recorded send 4096 cycles
-   later. The 4096 cycles are the tool's, not the AD3's. Use it only if
-   the plain step declines.
+   The learner takes the recordings as they are. It brings uo5 to the
+   line's idle level in the program's first instruction and starts the
+   first message about 4096 cycles (82 us) later; those 4096 cycles are
+   the learner's choice, since a triggered recording does not show the
+   time before its first change. If it prints `learner: declined`, read
+   the reason on that line (section 6).
 
 5. **Keyer speaks.** Quit WaveForms first (it holds the AD3). Then:
    ```sh
@@ -228,7 +231,7 @@ settings) is not rehearsed: nothing here runs WaveForms.
 | 3 | `test_record_keeps_one_labelled_capture_a_planned_message` | every capture is labelled with the message asked for; each equals the source's edges; the file names no rate and no frame |
 | 3 | `test_record_asks_again_after_a_switch_on_and_after_a_missed_send` | the output coming on is not kept; a send that does not come is asked for again; the labels stay in step |
 | 3 | `test_record_goes_on_from_a_stopped_run` | `record --drop 1` after a stop gives the same file |
-| 4 | `test_the_learner_takes_triggered_recordings` | the plain `learn` step (an expected failure today, below) |
+| 4 | `test_the_learner_takes_triggered_recordings` | the plain `learn` step on the triggered recordings: learned, both parity bits and the idle level named |
 | 5, 6, 7 | `test_keyer_speaks_what_it_learned_and_sigrok_reads_it` | six fresh messages, none of them played before; sigrok reads 6 of 6 from the sampler's CSV and from tile 0's capture |
 | 5 | `test_a_second_run_passes_too` | a second `speak --ad3` passes although the first left uo5 high |
 | 8 | `test_a_wrong_program_fails_compare` | `speak --wrong` makes both compares say FAIL |
@@ -241,42 +244,69 @@ bench rate is rehearsed in two other ways:
 
 - `test_the_learner_on_recordings_at_the_bench_rate`: recordings at
   12,345 baud computed without the chip (`ideal_recording`, which the
-  step-3 test checks against the model's captures), given to the learner.
-- The whole run at 12,345 baud on the model, by hand, about 10 minutes
+  step-3 test checks against the model's captures), given to the
+  learner: six sets, each recording at a phase of its own, every edge
+  moved by up to 0, 1, 2 or 3 cycles more. Each must be learned, with the
+  unit within 0.15 cycles of 4050.22, both parity bits, and the stated
+  tolerance.
+- The whole run at 12,345 baud on the model, by hand, about 6 minutes
   (also `KEYER_BENCH_LEARN_SLOW=1` in pytest):
   ```sh
-  .venv/bin/python tools/bench_learn.py --dir /tmp/learn_model model --jitter 0
+  .venv/bin/python tools/bench_learn.py --dir /tmp/learn_model model --jitter 2
   ```
-  Run on 2026-12-24 with `--seed model`: the 25 recordings were made
-  (the times of step 3), and the learner declined them in both forms, so
-  the run ended `model: FAIL` at step 4. Steps 5 to 7 were then run at
-  this rate with a program the learner did write, from other recordings
-  at the same rate (the third row below): tile 2 spoke six fresh
-  messages, and sigrok read 6 of 6 from the sampler's CSV at 1 MS/s and
-  from tile 0's capture (69 changes in 192 entries).
+  Run on 2026-12-24 with `--seed model`, every edge of the source moved
+  by up to 2 cycles: the 25 recordings were made (the times of step 3;
+  they are, edge for edge, the set `ideal_recording` computes for that
+  seed and jitter), the learner wrote a program of 64 words, tile 2
+  spoke six fresh messages, and sigrok read 6 of 6 from the sampler's
+  CSV at 1 MS/s and from tile 0's capture (75 changes in 191 entries).
+  It ended `model: PASS`.
 
-**What the learner could do on 2026-12-24** (`tools/keyerlearn.py`,
-SHA-256 `83ccb9da...b24b46`; it is still being written, and these rows are tests
-that turn from expected failure to pass when it can):
+**What the learner makes of the bench's recordings** (`tools/keyerlearn.py`
+as extended on 2026-12-24 for a source that is not on the chip's clock):
 
-| Recordings | Result | The learner's reason |
-|---|---|---|
-| 1. as recorded ("origin": "trigger", the line idle high), any rate | declined | "recorded to 0 at 4096, the program to 1 at 4196": its program never brings uo5, which is low out of reset, up to the line's idle level before the first change |
-| 2. with `--lead-in`, 100 cycles a bit | learned, 44 words | |
-| 3. with `--lead-in`, 12,345 baud (4050.22 cycles a bit), each recording at a phase of its own, seed 5 | learned, 91 words | |
-| 4. the same, with the phases of the model run above (seed `model`) | declined | "the program's changes are up to 5 cycles away from the recorded ones" |
-| 5. as row 3, every edge moved by up to 1 cycle more | declined | "no linear function of the message bits" |
-| 6. as row 3, up to 2 cycles more | declined | the same |
+- **The unit is fitted as a real number.** The changes of one place
+  are clustered across the recordings, and one unit is fitted by least
+  squares over all of them. For the run above it printed `one unit is
+  4050.23 cycles, give or take 0.023 (81.005 us, 12345 units a second),
+  fitted over 298 changes in the recordings`. The source's bit was
+  4050.223 cycles.
+- **The program's error does not grow along a message.** Each change is
+  written in the slot (2 cycles) nearest to the fitted grid, and a
+  repeat is folded into a loop only while it stays within 2 cycles of
+  it. On fresh messages the program's edges were at most 2 cycles from
+  the bit grid of their own start bit, in 48 sets of recordings at this
+  rate: 18 with a phase of their own only, 30 with edges moved by up to
+  1, 2 and 3 cycles more.
+- **The idle level is set first.** The program's first instruction puts
+  uo5 high; the first message starts about 4096 cycles later.
+- **The self-check has a stated tolerance.** The program is run on the
+  chip's simulator with every recorded message list and must make the
+  same changes, each within the wobble seen plus 4 cycles: `their
+  changes lie up to 5 cycles from the fitted grid), so the program was
+  accepted with every change within 9 cycles of each recording` for the
+  run above, where the largest difference was 6 cycles.
 
-The bench will look like rows 3 and 4: the source's bit is not a whole
-number of cycles, and each send starts at its own place in a cycle, so an
-edge lands in one cycle or the next. Today the learner takes some such
-sets of recordings and not others. Until it takes them all, step 4 on the
-bench can decline through no fault of the bench. That is the open point,
-and it is the learner's: rows 1 and 4 to 6 are expected failures in
-`test_the_learner_takes_triggered_recordings` and
-`test_the_learner_on_recordings_at_the_bench_rate`, each with the
-learner's reason.
+| Recordings ("origin": "trigger", the line idle high) | Result |
+|---|---|
+| 100 cycles a bit, as the rehearsal records them (they agree to the cycle) | learned, 44 words |
+| 12,345 baud (4050.22 cycles a bit), each recording at a phase of its own, 18 sets | learned, 64 words |
+| the same, every edge moved by up to 1, 2 or 3 cycles more, 30 sets | learned, 64 words |
+| ten other rates from 300 to 1,234,567 baud with edges moved by up to 2 cycles (20 sets), 8O1 with four characters (3), 8E2 with five (3) | learned, 44 to 136 words |
+| 2,000,000 baud (25 cycles a bit) with edges moved by 1 cycle, 2 sets | declined (`the message bytes given with the recordings do not explain how the recordings differ`): the wobble is too large a part of a bit for the changes of one place to be told from those of the next |
+
+These sets are computed without the chip (`ideal_recording`), by a
+script that is not in the repo; the six of
+`test_the_learner_on_recordings_at_the_bench_rate` are.
+
+What the model run does not rehearse: a source that leaves a gap
+between two characters. On computed recordings a gap of the same length
+in every send is learned (0.004, 0.02, 0.37, 1.5 and 3 bit times after
+every character, 20 sets; `test_a_gap_between_characters_on_a_foreign_clock`
+in `tools/test_keyerlearn.py` keeps four of them). Where the gap is no
+whole number of bits the description says `The wave is in 2 parts`. A
+gap that differs from send to send by more than the edges wobble is not
+learned: the learner declines.
 
 ## 6. What can go wrong
 
@@ -291,16 +321,21 @@ learner's reason.
   out is a plan with one character a message, which needs a change to
   the signal in `tools/bench_learn.py`.
 - **A `recorded` line shows a single message longer than 1700 us.** Gaps
-  between characters, as above, but short enough to fit. The learner will
-  see times that do not depend on the bytes and may decline. Tell me.
+  between characters, as above, but short enough to fit. The learner
+  takes a gap that is the same in every send and declines when it
+  differs from send to send (section 5). Tell me.
 - **The wrong numbers were sent, or a line was sent twice.** `record
   --drop 1` (step 3). If it was
   not noticed, the learner most likely declines in step 4: it checks its
   program against every recording. Then `record --restart`.
-- **`learn` declines.** Read its last line. If it is about the level
-  before the first change, use `learn --lead-in`. If it is about changes
-  some cycles away from the recorded ones, the edges jitter more than the
-  learner allows: send me `captures/learn/recordings.json`.
+- **`learn` declines.** Read its last line and send me
+  `captures/learn/recordings.json`. The reasons that point at the
+  recordings: `the changes wobble between recordings and lie on no
+  single grid of a fixed unit` (the AD3 leaves gaps between characters
+  that differ from send to send, or its edges move by more than a
+  quarter of a bit); `the message bytes given with the recordings do not
+  explain how the recordings differ` (a send was not the one asked for:
+  `record --restart`).
 - **`speak` says `N bytes were still in the inbox`.** The program stopped
   before it had taken every message. Try `speak --count 3`: the runs in
   the recordings are three messages long.
@@ -355,7 +390,7 @@ For BENCH 8.9's table.
 | Run | Date | BUILD | Result | Filmed |
 |---|---|---|---|---|
 | learn: the bit time the learner found (predicted: about 4050 cycles, 81.0 us) | | | | |
-| learn: the program (with the learner of 12-24: plain `learn` declines; `learn --lead-in` gives about 91 words or declines, section 5) | | | | |
+| learn: the program (predicted: learned, about 64 words, both parity bits named, every change within about 10 cycles of each recording) | | | | |
 | speak and compare, the AD3's recording (predicted: sigrok reads 6 of 6 fresh messages on DIO 6) | | | | |
 | compare `--heard` (predicted: 6 of 6 from tile 0's capture of ui7) | | | | |
 | the control, `speak --wrong` (predicted: FAIL, 0 of 6, every first character read complemented) | | | | |
@@ -393,8 +428,10 @@ No one was asked; each choice is listed here.
    program starts, as in LEARN.md 7's trials. The AD3's recording starts
    after the chip's reset, so that the reset's own fall of uo5 is not in
    it.
-8. **`--lead-in` is a stopgap**, off by default, for a learner that does
-   not set the pad's starting level itself (section 5).
+8. **No `--lead-in` any more.** Until 2026-12-24 `learn` had a stopgap
+   that wrote the pad's start into the recordings, for a learner that did
+   not set the pad's idle level itself. The learner now does, and the
+   option is gone (section 5).
 9. **`docs/FACTS.md` is not edited here.** One outside fact is new: the
    option names of sigrok's `uart` decoder (`baudrate`, `data_bits`,
    `parity`, `stop_bits`), read from `sigrok-cli -P uart --show` with the

@@ -3379,7 +3379,7 @@ def with_merge(seq):
         m = dict(o, merge=True)
         yield m
         if m.get("merged"):
-            yield o
+            yield dict(o, name=o["name"] + ", repeats left as first folded")
 
 
 def grid_words(model, clk):
