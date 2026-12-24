@@ -40,7 +40,14 @@ tb.v (GL_TIMING) clocks the DUT on the test clock delayed by
 KEYER_DUT_CLK_DELAY, which gives input pad paths that delay and output
 pad paths the rest of the period: the script chooses the delay that
 leaves both the same margin and writes it at the top of the netlist as a
-`define. It exits 1 if a path does not fit or an SDF entry matches no pin.
+`define. It exits 1 (after writing the netlist) if a path does not fit the
+clock, or the SDF and the netlist do not match: an INTERCONNECT entry that
+matches no pin, an IOPATH entry that matches no cell output (outputs the
+netlist leaves unconnected, the clkload cells', excepted), or an output of
+a cell with an input that gets no IOPATH delay (only tie cells may have
+none). The last two are red team 15's G2: before them an SDF whose flops'
+CELL entries named no netlist instance lost every clock-to-Q delay and
+passed.
 
     python3 test/sdf_delays.py NETLIST.v LAYOUT.sdf OUT.v --pick max --merge max \\
         --cells sg13cmos5l_stdcell.v RM_..._512x16_....v RM_..._256x16_....v \\
@@ -170,6 +177,7 @@ def sdf_name(s):
 def parse_sdf(text):
     ic = []                                  # (src, dst, rise, fall)
     io = defaultdict(list)                   # (inst, outpin) -> [(rise, fall)]
+    io_type = {}                             # inst -> its CELLTYPE in the SDF
     ic_re = re.compile(r"\(INTERCONNECT (\S+) (\S+) (?:%s) (?:%s)\)" % (TRIPLE, TRIPLE))
     for m in ic_re.finditer(text):
         ic.append((sdf_name(m.group(1)), sdf_name(m.group(2)), triple(m, 3), triple(m, 6)))
@@ -182,9 +190,10 @@ def parse_sdf(text):
             continue
         ncell += 1
         inst = sdf_name(inst + ".x")[0]
+        io_type[inst] = ctype
         for p in iop_re.finditer(m.group(3)):
             io[(inst, p.group(2))].append((triple(p, 3), triple(p, 6)))
-    return ic, io, ncell
+    return ic, io, ncell, io_type
 
 
 # ---------------------------------------------------------------- write
@@ -206,16 +215,19 @@ def main(argv):
 
     outs = cell_outputs(a.cells)
     head, insts = parse_netlist(open(a.netlist).read())
-    ic, io, ncell = parse_sdf(open(a.sdf).read())
+    ic, io, ncell, io_type = parse_sdf(open(a.sdf).read())
 
     # every connected bit: (inst, pin, bit) -> net token; drivers and loads per net
     driver, loads = {}, defaultdict(list)
     celltype = {}
+    connected = set()                          # (inst, pin) with a net on some bit
     for cell, name, conns in insts:
         celltype[name] = cell
         o = outs.get(cell)
         assert o is not None, "no model for cell %s" % cell
         for pin, bits in conns:
+            if any(not is_const(t) for t in bits):
+                connected.add((name, pin))
             for j, t in enumerate(bits):
                 if is_const(t):
                     continue
@@ -239,6 +251,8 @@ def main(argv):
     # IOPATH delay per driven output bit
     io_delay = {}
     no_io = 0
+    no_io_bad = defaultdict(int)               # cell type -> outputs of cells with inputs but no IOPATH
+    has_input = {key[0] for ls in loads.values() for key in ls}
     for t, (name, pin, bit) in driver.items():
         arcs = io.get((name, pinname(pin, bit)), [])
         rs, fs = [], []
@@ -252,9 +266,27 @@ def main(argv):
                 fs.append(vf)
         if not rs and not fs:
             no_io += 1
+            if name in has_input:              # only a cell with no input (a tie cell) has no delay
+                no_io_bad[celltype[name]] += 1
             io_delay[t] = (0.0, 0.0)
         else:
             io_delay[t] = (merge(rs) if rs else 0.0, merge(fs) if fs else 0.0)
+
+    # every SDF IOPATH (instance, output) must name a netlist cell output:
+    # one that drives a net, or one the netlist leaves unconnected (the
+    # clkload cells, whose outputs drive nothing); anything else is a delay
+    # the netlist does not get (red team 15 G2)
+    driven = {(n, pinname(p, b)) for n, p, b in driver.values()}
+    io_matched = io_open = 0
+    io_unmatched = defaultdict(int)            # SDF cell type -> entries with no netlist output
+    for (n, p) in io:
+        if (n, p) in driven:
+            io_matched += 1
+        elif (n in celltype and p.split("[")[0] in outs[celltype[n]]
+              and (n, p.split("[")[0]) not in connected):
+            io_open += 1
+        else:
+            io_unmatched[io_type.get(n, "?")] += 1
 
     # INTERCONNECT delay per (driver net, load) and per output port
     ic_delay = {}
@@ -353,8 +385,16 @@ def main(argv):
     open(a.out, "w").write("\n".join(out) + "\n")
 
     used_ic = stats["load_ic"] + stats["port_ic"]
-    print("cells: %d instances, %d in the SDF; %d driven nets, %d with no IOPATH delay (tie cells)"
-          % (len(insts), ncell, len(driver), no_io))
+    print("cells: %d instances, %d in the SDF; %d driven nets, %d with no IOPATH delay, "
+          "%d of them on a cell with an input (only tie cells may have none)"
+          % (len(insts), ncell, len(driver), no_io, sum(no_io_bad.values())))
+    for c, k in sorted(no_io_bad.items(), key=lambda x: -x[1])[:8]:
+        print("  no IOPATH delay on %d outputs of %s" % (k, c))
+    print("IOPATH: %d (instance, output) entries in the SDF; %d matched to a netlist output, %d on outputs "
+          "the netlist leaves unconnected (clkload cells), %d match no netlist instance or output"
+          % (len(io), io_matched, io_open, sum(io_unmatched.values())))
+    for c, k in sorted(io_unmatched.items(), key=lambda x: -x[1])[:8]:
+        print("  IOPATH entries of %s matching no netlist output: %d" % (c, k))
     print("interconnects: %d in the SDF; %d to cell input pins, %d to output ports; "
           "%d cell input pins without one (delay 0: the macros' tied inputs)"
           % (len(ic), stats["load_ic"], stats["port_ic"], stats["load_no_ic"]))
@@ -375,10 +415,18 @@ def main(argv):
         text = f.read()
     with open(a.out, "w") as f:
         f.write("`define KEYER_DUT_CLK_DELAY %.3f\n" % shift + text)
-    if unmatched or margin <= 0 or rr_max >= period or rr_min <= 0:
-        print("FAIL: an SDF entry is unmatched or a path does not fit the clock")
-        return 1
-    return 0
+    bad = []
+    if unmatched:
+        bad.append("%d SDF interconnects match no netlist pin" % unmatched)
+    if io_unmatched:
+        bad.append("%d SDF IOPATH entries match no netlist output" % sum(io_unmatched.values()))
+    if no_io_bad:
+        bad.append("%d outputs of cells with inputs have no IOPATH delay" % sum(no_io_bad.values()))
+    if margin <= 0 or rr_max >= period or rr_min <= 0:
+        bad.append("a path does not fit the clock")
+    for b in bad:
+        print("FAIL: %s" % b)
+    return 1 if bad else 0
 
 
 SEQ = ("sg13cmos5l_df", "sg13cmos5l_sdf", "sg13cmos5l_dlh", "sg13cmos5l_dll", "RM_IHPSG13")   # not dlygate
