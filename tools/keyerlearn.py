@@ -1806,7 +1806,7 @@ def learn_model(case, model, singles, aff, log):
     recs = case["recs"]
     multis = [r for r in recs if len(r.msgs) > 1]
     P = find_continuous(model, singles)
-    if P:
+    for P in ([P] if P else []) + [x for x in case.get("periods", ()) if x != P]:
         try:
             return learn_continuous(case, model, singles, aff, log, P)
         except Decline as e:
@@ -1973,9 +1973,13 @@ def linearise(case, model, units, fields, q, opts):
     for u in order:
         active = [a for a in active if a.lastev >= u.first]
         taken = {a.reg for a in active}
+        idle = [a.reg for a in order if a.reg not in taken and a.reg != "r0" and a.lastev < u.first and a.first < u.first]
         if "r0" not in taken:
             u.reg = "r0"
+        elif idle and opts.get("reuse"):
+            u.reg = idle[-1]
         else:
+            STREAM_IDLE[0] = STREAM_IDLE[0] or bool(idle)
             # a register of an earlier second stream that has ended serves again
             u.reg = next((r for r in streams if r not in taken), None)
             if u.reg is None:
@@ -2198,8 +2202,92 @@ def linearise(case, model, units, fields, q, opts):
         regfree[u.reg] = i + 1
         return u, rdy
 
+    def port_write(i0, idxs, img):
+        """Pins of the uio port that change in one cycle: one OUTB. The byte
+        is put together in r7 in the slots just before the write."""
+        ilast = idxs[-1]
+        byu = []
+        for j in idxs:
+            x = ev[j]
+            if x["w"] == "c":
+                img |= x["v"] << pads[x["ch"]]
+                if x["ch"] in lvlreg:
+                    fix[x["ch"]] = (x["v"], ilast + 1)
+            else:
+                for it in byu:
+                    if it[0] is x["site"].unit:
+                        it[1].append((x["site"], pads[x["ch"]]))
+                        break
+                else:
+                    byu.append((x["site"].unit, [(x["site"], pads[x["ch"]])]))
+            chan_free[x["ch"]] = ilast + 1
+        code = []
+        flip = 0
+        for _, ss in byu:
+            ss.sort(key=lambda x: x[0].gi)
+            u, _ = use(ss[0][0], i0)
+            g0 = ss[0][0].gi
+            up, down = {}, {}
+            turned = [s.inv != (u.pol if s.gi == g0 else u.base_inv) for s, _ in ss]
+            dmax = ss[-1][0].gi - g0
+            if len(ss) == 2 and dmax == 0 and abs(ss[0][1] - ss[1][1]) == 1 and turned[0] != turned[1]:
+                # one bit, upright on one pin and inverted on its neighbour: 1 or 2, moved to the pair's place
+                r = "r6" if code else "r7"
+                low = min(ss[0][1], ss[1][1])
+                code += ["mov %s, %s" % (r, u.reg), "andi %s, 1" % r]
+                code += ["addi %s, 1" % r] if turned[0 if ss[0][1] == low else 1] else ["neg %s" % r, "addi %s, 2" % r]
+                code += ["shl %s" % r] * low + (["or r7, r6"] if r == "r6" else [])
+                ss = []
+            for (s, pad), tv in zip(ss, turned):
+                d = s.gi - g0
+                if tv:
+                    flip |= 1 << pad
+                up.setdefault(pad - d, []).append(pad)
+                down.setdefault(pad + d, []).append(pad)
+            rising = len(up) <= len(down) or dmax > 7
+            for k, pds in sorted((up if rising else down).items()):
+                r = "r6" if code else "r7"
+                code.append("mov %s, %s" % (r, u.reg))
+                if rising:
+                    code += ["shl %s" % r] * k + ["shr %s" % r] * -k
+                else:
+                    code.append("rev8 %s" % r)                      # bit d of the register is now bit 7 - d
+                    code += ["shr %s" % r] * (7 - k) + ["shl %s" % r] * (k - 7)
+                code.append("andi %s, %d" % (r, sum(1 << x for x in pds)))
+                if r == "r6":
+                    code.append("or r7, r6")
+            u.last_site = ilast
+            regfree[u.reg] = ilast + 1
+            later = [x.ev for g in u.groups for x in g if x.ev > ilast]
+            if dmax and (later or any(fd["wants_bit"](u) and fd["left"] > 0 for fd in fields)):
+                # the bits that went out together are shifted away one by one afterwards
+                D = min(later) if later else ilast + 1
+                for _ in range(dmax):
+                    flush_bit(u, D)
+                    u.ready = chain("shr %s" % u.reg, (u.reg,), ilast + 1, D)
+                    u.gi += 1
+                    u.pol = u.base_inv
+                    u.shifted = False
+                    u.pending = True
+        if not code:
+            code = ["ldi r7, %d" % img]
+        else:
+            code += (["xori r7, %d" % flip] if flip else []) + (["ori r7, %d" % img] if img else [])
+        return dict(k="w", t=ev[i0]["t"], text="\n".join(code + ["outb r7"]), words=len(code) + 1, lead=len(code),
+                    slots=len(code) + 1)
+
+    par = {} if opts.get("noport") or case.get("noport") else port_groups(ev, pads, model.init, q)
+    if par:
+        PORT_SEEN[0] = True
+    par_rest = set(j for idxs, _ in par.values() for j in idxs[1:])
     timed = []
     for i, e in enumerate(ev):
+        if i in par:
+            timed.append(port_write(i, *par[i]))
+            continue
+        if i in par_rest:
+            timed.append(dict(k="w", t=e["t"], text="", words=0, slots=1, null=True))     # written with the one before
+            continue
         ch = e["ch"]
         pad = pads[ch]
         if e.get("num") is not None:
@@ -2325,7 +2413,7 @@ def linearise(case, model, units, fields, q, opts):
     for g in range(n + 1):
         dst = init_nodes if g < q else frame_nodes
         dst += gaps[g]
-        if g < n:
+        if g < n and not timed[g].get("null"):
             dst.append(timed[g])
     return init_nodes, frame_nodes
 
@@ -2768,6 +2856,21 @@ def learn(case, log):
         case2 = dict(case, recs=moved, wobble=max(t0) - min(t0), wobble_at=(min(t0), ref, max(t0)))
         plans.append((case2, [r for r in moved if len(r.msgs) == 1 and r.complete],
                       ", recordings laid on each other by their first change"))
+    cut = pause_inside(singles)
+    if cut:
+        # the same, where the device first does something that is the same every time (clock
+        # pulses, a wake-up) and only then stops to think: laid on each other at the first
+        # change after that
+        k, tk = cut
+        ref = sorted(tk)[len(tk) // 2]
+        head = merged(singles[0])[:k]
+        moved = []
+        for r in recs:
+            m = merged(r)
+            moved.append(shifted_from(r, m[k][0], m[k][0] - ref) if m[:k] == head and len(m) > k else r)
+        case3 = dict(case, recs=moved, wobble=max(tk) - min(tk), wobble_at=(min(tk), ref, max(tk)), wobble_after=k)
+        plans.append((case3, [r for r in moved if len(r.msgs) == 1 and r.complete],
+                      ", recordings laid on each other at the first change after their first %d" % k))
     for cs, sg, how in plans:
         for name, build in model_variants(cs, sg, aff):
             far = 0
@@ -2779,7 +2882,9 @@ def learn(case, log):
                 far = 1
                 log("reading: %s; %d events, %d recordings, %d spare checks per fit" % (
                     name, len(model.events), len(sg), aff.checks))
-                return learn_model(cs, model, sg, aff, log)
+                res = learn_model(cs, model, sg, aff, log)
+                res.setdefault("how", dict((k, cs[k]) for k in ("wobble", "wobble_at", "wobble_after") if k in cs))
+                return res
             except Exception as e:
                 if isinstance(e, Decline):
                     why = str(e)
@@ -2791,6 +2896,15 @@ def learn(case, log):
                     errors.append((far, why))
                 if time.time() - _T0[0] > BUDGET:
                     break
+    if not case.get("nofree") and time.time() - _T0[0] <= BUDGET:
+        # lines that never stop, made by the second thread; the rest learned without them
+        try:
+            res = learn_free(case, log)
+            if res is not None:
+                return res
+        except Decline as e:
+            log("with a second thread for the lines that never stop, given up: %s" % e)
+            errors.append((2, str(e)))
     # the reading that got furthest first
     errors.sort(key=lambda x: -x[0])
     raise Decline("; or, read another way: ".join(x for _, x in errors[:3]))
@@ -2936,6 +3050,7 @@ def find_fields(case, model, singles, aff, units, runs, log):
 def describe(case, res):
     """What was learned, in words."""
     model, units, fields = res["model"], res["units"], res["fields"]
+    case = dict(case, **res.get("how", {}))        # how the recordings were laid on each other
     clk, pads = case["clk"], case["pads"]
     ev = model.events
     n = len(ev)
@@ -2948,7 +3063,9 @@ def describe(case, res):
     for ch, p in enumerate(pads):
         mine = [e for e in ev if e["ch"] == ch]
         nd = sum(1 for e in mine if e["site"] is not None or e["dsite"] is not None or e.get("csite") is not None)
-        if not mine:
+        if ch in res.get("free", {}).get("pins", {}):
+            role = free_words(res["free"]["pins"][ch], clk)
+        elif not mine:
             role = "never changes"
         elif nd == 0:
             role = "%d changes per message, none depends on the message (a clock, a select or a strobe)" % len(mine)
@@ -3035,8 +3152,10 @@ def describe(case, res):
                 " or ".join(str(x) for x in per[:4]) if per else "?", " or ".join(str(x) for x in ex[:4]))
             if not ex:
                 rate = ""
-        elif len(per) == 1:
+        elif len(per) == 1 and per[0] > 0:
             rate = "; one bit every %s, %.6g bit/s" % (fmt_time(per[0], clk), clk / float(per[0]))
+        elif len(per) == 1:
+            rate = "; all its bits at once, one to a pin"
         elif per:
             rate = "; bits %d to %d cycles apart" % (per[0], per[-1])
         else:
@@ -3072,7 +3191,10 @@ def describe(case, res):
     else:
         L.append("After the last change of a message the next message's first change comes %s later." % fmt_time(res["gap"], clk))
     _, endl, _ = predict(model, fields, res["singles"][0].msgs[0])
-    L.append("Lines after a message: %s." % ", ".join("%s %s" % (pad_name(p), "high" if endl[ch] else "low") for ch, p in enumerate(pads)))
+    L.append("Lines after a message: %s." % ", ".join("%s %s" % (pad_name(p), "high" if endl[ch] else "low") for ch, p in enumerate(pads)
+                                                      if ch not in res.get("free", {}).get("pins", {})))
+    if res.get("free"):
+        L += free_between(res["free"], pads, clk)
     L.append("")
     L.append("## How sure")
     L.append("")
@@ -3099,7 +3221,13 @@ def describe(case, res):
     L.append("The program (%d of %d words) was run on the chip's simulator with every recorded message list: all %d "
              "recordings are reproduced change for change, the largest difference in time being %d cycle(s)." % (
                  res["words"], MAX_WORDS, len(case["recs"]), res["worst"]))
-    if case.get("wobble"):
+    if case.get("wobble_after"):
+        a, ref, b = case["wobble_at"]
+        L.append("The device does not always take the same time: its first %d changes come at the same cycles in every "
+                 "recording, the next one %d to %d cycles after the start, depending on the message (time it takes to "
+                 "prepare, it seems), and the rest follows that one. The recordings were laid on each other there, and "
+                 "the program always takes %d cycles." % (case["wobble_after"], a, b, ref))
+    elif case.get("wobble"):
         a, ref, b = case["wobble_at"]
         L.append("The device does not begin every message at the same time: the first change came %d to %d cycles after "
                  "the start, depending on the message (time it takes to prepare, it seems). The recordings were laid on "
@@ -3107,6 +3235,9 @@ def describe(case, res):
     if notes.get("skew"):
         L.append("Pins that the device changes in the same cycle are written one after the other, up to %d cycles apart "
                  "(one thread of the chip writes one pin per slot)." % notes["skew"])
+    if re.search(r"^\s+outb r7$", res["text"], re.M):
+        L.append("Pins of the uio port that the device changes in the same cycle are written in the same cycle, with "
+                 "one write of the whole port.")
     if notes.get("start_late"):
         L.append("The program's first change comes %d cycles later after reset than the device's (its setup does "
                  "not fit in the time the device takes)." % notes["start_late"])
@@ -3653,7 +3784,8 @@ def learn_continuous(case, model, singles, aff, log, P):
         idle = [dict(e, t=e["t"] - P) for e in ev[j1:] if e["t"] < tq + 2 * P]
         if any(e["site"] is not None for e in ev[j1:]) or any(e["w"] != "c" for e in idle):
             continue
-        if ev[-1]["t"] < tq + 2 * P - 2 * max(b["t"] - a["t"] for a, b in zip(ev[j1:], ev[j1 + 1:])):
+        if max(ev[-1]["t"] + 2 * max([b["t"] - a["t"] for a, b in zip(ev[j1:], ev[j1 + 1:])] or [0]),
+               min(r.end for r in singles) if case.get("periods") else 0) < tq + 2 * P:
             errors.append("the recordings end before one whole idle period after the message")
             continue
         m2 = Model()
@@ -3677,7 +3809,7 @@ def learn_continuous(case, model, singles, aff, log, P):
                 tick()
                 for u in units:
                     u.started = False
-                opts["gap"] = None
+                opts["gap"] = cont_room(opts, ev[:j1], idle, tq + P)
                 opts["skew"] = 0
                 init_nodes, frame_nodes = linearise(case, m2, units, fields, q, opts)
                 init_nodes = compress(init_nodes, snap=opts["snap"])
@@ -3715,6 +3847,523 @@ def learn_continuous(case, model, singles, aff, log, P):
                 break                      # the wrong place for the message's start: try the next
     raise Decline("the device never stops (it repeats every %d cycles) and no program reproduced the recordings: %s" % (
         P, "; ".join(errors) or "no place for the start of a message fits"))
+
+
+# ---------------------------------------------------------------- pins that change in the same cycle: the port write
+
+PORT_SEEN = [False]     # linearise wrote pins together since attempts() was last called
+STREAM_IDLE = [False]   # linearise took a new register for a stream while that of a stream that had ended lay idle
+CONT_SHORT = [False]    # a device that never stops: the work before a period did not fit behind the period before
+LEAD_SHORT = [False]    # the work before a message's first change did not fit behind what is done once at the start
+PEEL_LEAD = [False]     # this round of attempts writes out the first round of a loop at the head of a frame for that
+
+
+def cont_room(opts, frame_ev, idle_ev, t_next):
+    """For a device that never stops: the cycles between the last change of
+    a period (with or without a message) and the first of the next, which
+    is all the room there is for the work before a frame; None (no limit,
+    as it always was) unless the attempt asks for it."""
+    if not opts.get("leadcap"):
+        return None
+    return t_next - max([e["t"] for e in frame_ev[-1:]] + [e["t"] for e in idle_ev[-1:]])
+PORT_ON_TIME = [0]      # cycles a program that writes pins together may start late for it; None: any (see attempts)
+
+
+def port_groups(ev, pads, init, q):
+    """Changes that fall in the same cycle and can be made by one write of
+    the whole uio port (OUTB): all on uio pads, each a fixed level or a bit
+    of the message, while every other watched uio pad is at a level that is
+    known without the message. Returns {first event: (events, the levels
+    of the other pads as a byte)}."""
+    nch = len(pads)
+
+    def after(known, e):
+        if e["w"] == "c":
+            known[e["ch"]] = e["v"]
+        elif e["w"] == "B":
+            known[e["ch"]] = 1 - e["v"]
+        else:
+            known[e["ch"]] = None
+
+    final = list(init)
+    for e in ev:
+        after(final, e)
+    known = list(init)
+    touched = set()
+    out = {}
+    i = 0
+    while i < len(ev):
+        k = i
+        while k < len(ev) and ev[k]["t"] == ev[i]["t"]:
+            k += 1
+        run = ev[i:k]
+        ok = k - i >= 2 and (i >= q or k <= q)
+        for e in run:
+            if (pads[e["ch"]] >= 8 or e["w"] not in ("c", "L") or e["dsite"] is not None or e.get("more")
+                    or (e["w"] == "L" and e["site"].unit is None)):
+                ok = False
+        img = 0
+        if ok:
+            mine = set(e["ch"] for e in run)
+            for ch in range(nch):
+                if pads[ch] >= 8 or ch in mine:
+                    continue
+                # in a second message the pin is where the first one left it
+                if known[ch] is None or (i >= q and ch not in touched and final[ch] != known[ch]):
+                    ok = False
+                    break
+                img |= known[ch] << pads[ch]
+        if ok:
+            out[i] = (list(range(i, k)), img)
+        for j in range(i, k):
+            after(known, ev[j])
+            if j >= q:
+                touched.add(ev[j]["ch"])
+        i = k
+    return out
+
+
+_attempts_one_by_one = attempts
+
+
+def attempts(snaps=(0, 2)):       # noqa: F811
+    """The attempts as before, pins that change in the same cycle written
+    together where the port allows, as long as the program is on time;
+    then, if that was done anywhere, all of them again with those pins
+    written one after the other (for waves too fast to put the port's byte
+    together), and last with the pins together and the program late. Before
+    the pins are given up for one-after-the-other, which is itself up to 2
+    cycles a pin off, a start that is 2 cycles late is tried."""
+    PORT_SEEN[0] = False
+    STREAM_IDLE[0] = False
+    CONT_SHORT[0] = False
+    LEAD_SHORT[0] = False
+    PEEL_LEAD[0] = False
+    base = _attempts_one_by_one(snaps)
+    for o in base:
+        PORT_ON_TIME[0] = 0
+        yield o
+    if PORT_SEEN[0]:
+        for o in base:
+            PORT_ON_TIME[0] = 2
+            yield dict(o, name=o["name"] + ", pins written together and the program up to 2 cycles late for it")
+        for o in base:
+            yield dict(o, noport=1, name=o["name"] + ", pins that change together written one after the other")
+        for o in base:
+            PORT_ON_TIME[0] = None
+            yield dict(o, name=o["name"] + ", pins written together even if that makes the program late")
+    if STREAM_IDLE[0]:
+        # two data lines at once, word after word: the register of a stream that has ended serves the next
+        for o in base:
+            PORT_ON_TIME[0] = 0
+            yield dict(o, reuse=1, name=o["name"] + ", the register of a stream that has ended used for the next")
+    if CONT_SHORT[0]:
+        # a device that never stops: only as much work before a period's first change as the period before leaves room for
+        for o in base:
+            PORT_ON_TIME[0] = 0
+            yield dict(o, reuse=1, leadcap=1, name=o["name"] + ", work before a period kept to the room the period before leaves")
+    if LEAD_SHORT[0]:
+        # a first message that follows what is done once at the start so closely that a loop's set-up does not fit
+        for o in base:
+            PORT_ON_TIME[0] = 0
+            PEEL_LEAD[0] = True
+            yield dict(o, name=o["name"] + ", the first round of a frame's first loop written out straight")
+        PEEL_LEAD[0] = False
+
+
+def peel_lead(nodes):
+    """The first loop a frame runs into, before any pin write, that still
+    has its first round inside the loop: mark that round to be written out
+    straight, which saves the loop's own set-up before the first change.
+    False when there is none left."""
+    for nd in nodes:
+        if nd["k"] == "w":
+            return False
+        if nd["k"] == "loop":
+            if nd.get("unroll") or nd.get("peel_first"):
+                return peel_lead(nd["body"])
+            nd["peel_first"] = True
+            return True
+    return False
+
+
+def uses_port(nodes):
+    return any(uses_port(nd["body"]) if nd["k"] == "loop" else nd["text"].endswith("outb r7") for nd in nodes)
+
+
+_emit_fixing_any = emit_fixing
+
+
+def emit_fixing(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes=None):      # noqa: F811
+    """emit_fixing as before, but a program that writes pins together is
+    not allowed to run late for it: putting the port's byte together takes
+    slots, and where they are not there the pins are better written one
+    after the other on time (the later attempts)."""
+    port = PORT_ON_TIME[0] is not None and (uses_port(init_nodes) or uses_port(frame_nodes))
+    if port and shift > PORT_ON_TIME[0]:
+        raise Late("no room to put the port's byte together before the first change")
+    while True:
+        try:
+            text, notes = _emit_fixing_any(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes)
+            break
+        except Late as e:
+            if "the end of the idle period" in str(e) or "must take exactly" in str(e):
+                CONT_SHORT[0] = True
+            if "before the first change of a message" in str(e):
+                LEAD_SHORT[0] = True
+                if PEEL_LEAD[0] and not shift and peel_lead(frame_nodes):
+                    continue
+            raise
+    if port and notes.get("gap_late"):
+        raise Late("no room to put the port's byte together between two messages")
+    return text, notes
+
+
+# ---------------------------------------------------------------- lines that never stop: the second thread
+
+T1_PROLOGUE = ["start", "rds r7", "andi r7, 64", "bne t1"]   # both threads begin at word 0; thread 1 goes its own way
+T1_LEAD = 2 * len(T1_PROLOGUE)      # cycles the prologue takes in thread 0
+T1_FIRST = T1_LEAD + 1              # the cycle of thread 1's first slot of its own
+FREE_MIN_AFTER = 4                  # changes a pin must still make after every other pin has ended, to be running free
+FREE_MAX_PRE = 4       # changes at the start of a line that never stops that need not be in step with the rest
+FREE_MAX_EVENTS = 4096              # changes in one period of all the lines that run free
+
+
+def _gcd(a, b):
+    while b:
+        a, b = b, a % b
+    return a
+
+
+def free_running(case, recs):
+    """Pins that never stop and do not care about the messages: in every
+    recording the pin makes the same changes, they repeat with a fixed
+    period from the first to the recording's end, and they go on after
+    every other pin has gone quiet. Returns {channel: dict(period, pattern
+    of one period [(t, level)])}."""
+    recs = [r for r in recs if r.complete]
+    nch = len(case["pads"])
+    cand = {}
+    for ch in range(nch):
+        ref = max((r.edges[ch] for r in recs), key=len)
+        if len(ref) < 8 or any(r.edges[ch] != ref[:len(r.edges[ch])] for r in recs):
+            continue
+        whole = ref
+        for j0 in range(0, FREE_MAX_PRE + 1, 2):
+            # after the first few changes, where a device may not yet be in step with itself
+            ref = whole[j0:]
+            if j0 and (len(ref) < 6 or any(len(r.edges[ch]) < j0 + 6 for r in recs)):
+                continue
+            for k in range(2, len(ref) // 3 + 1, 2):
+                p = ref[k][0] - ref[0][0]
+                if all(ref[i + k] == (ref[i][0] + p, ref[i][1]) for i in range(len(ref) - k)):
+                    break
+            else:
+                continue
+            break
+        else:
+            continue
+        if any(not r.edges[ch] or r.end - r.edges[ch][-1][0] >= p for r in recs):
+            continue                    # it stops before the recording does
+        cand[ch] = dict(period=p, pattern=list(ref[:k]), pre=list(whole[:j0]))
+    while cand:
+        rest = [ch for ch in range(nch) if ch not in cand]
+        if not any(r.edges[ch] for r in recs for ch in rest):
+            return {}                   # nothing is left that could carry a message
+        bad = None
+        for r in recs:
+            quiet = quiet_time(r, rest)
+            for ch in cand:
+                if sum(1 for t, _ in r.edges[ch] if t > quiet) < FREE_MIN_AFTER:
+                    bad = ch
+        if bad is None:
+            break
+        del cand[bad]
+    return cand
+
+
+def quiet_time(r, rest):
+    """The cycle of the last change of the pins `rest` in a recording that
+    is not just the same thing over again: where the recording ends in a
+    stretch, more than one period long, in which every change repeats one
+    that came a fixed time before (a device that sends an idle pattern when
+    it has no message), the change before that stretch; else the last."""
+    M = sorted((t, ch, v) for ch in rest for t, v in r.edges[ch] if t >= 0)
+    if not M:
+        return 0
+    have = set(M)
+    last = M[-1]
+    tried = 0
+    for j in range(len(M) - 2, -1, -1):
+        if M[j][1:] != last[1:]:
+            continue
+        Q = last[0] - M[j][0]
+        tried += 1
+        if tried > 16 or Q <= 0:
+            break
+        i = len(M)
+        while i > 0 and (M[i - 1][0] - Q, M[i - 1][1], M[i - 1][2]) in have:
+            i -= 1
+        if i < len(M) and last[0] - M[i][0] >= Q and i > 0:
+            return M[i - 1][0]
+    return last[0]
+
+
+def free_nodes(case, free, init, back, skip=0):
+    """The lines that run free as timed pin writes for the second thread:
+    (what is done once, one period that repeats, its length in cycles).
+    back: the period is begun before each line's first change, with the
+    write that leaves the line as it is; otherwise the changes before all
+    lines have begun are done once."""
+    pads = case["pads"]
+    Pt = 1
+    for f in free.values():
+        Pt = Pt * f["period"] // _gcd(Pt, f["period"])
+    if sum(len(f["pattern"]) * (Pt // f["period"]) for f in free.values()) > FREE_MAX_EVENTS:
+        raise Decline("the lines that never stop repeat together only every %d cycles: too long a pattern" % Pt)
+
+    def at(ch, j):
+        f = free[ch]
+        k = len(f["pattern"])
+        t, v = f["pattern"][j % k]
+        return t + (j // k) * f["period"], v
+
+    first = min(at(ch, 0)[0] for ch in free)
+    pre = [(t, ch, v) for ch in free for t, v in free[ch].get("pre", ()) if t >= 0]
+    if back and pre:
+        raise Late("a line that never stops is not in step with itself at the start")
+    if back:
+        tb = max(at(ch, -2)[0] for ch in free) + 1
+        if tb > first:
+            raise Late("the lines that never stop do not begin together")
+    else:
+        tb = max(at(ch, 0)[0] for ch in free)
+        if skip:
+            # the period may as well begin a few changes later, where there is room to begin it
+            later = set()
+            for ch in free:
+                j = 0
+                while at(ch, j)[0] <= tb + Pt and len(later) < FREE_MAX_EVENTS:
+                    later.add(at(ch, j)[0])
+                    j += 1
+            later = sorted(t for t in later if t > tb)
+            if len(later) < skip:
+                raise Late("the lines that never stop leave no room to begin their period")
+            tb = later[skip - 1]
+    once, body = [], []
+    for ch in free:
+        j = -1 if back else 0
+        while True:
+            t, v = at(ch, j)
+            if t >= tb + Pt:
+                break
+            (once if t < tb else body).append((t, ch, v))
+            j += 1
+    setup = [dict(k="f", text="od %d" % pads[ch], ready=0, deadline=0, slots=1, words=1) for ch in sorted(free) if pads[ch] < 8]
+    for ch in sorted(free):
+        if init[ch] != (1 if pads[ch] < 8 else 0):
+            setup.append(dict(k="f", text="%s %d" % ("set" if init[ch] else "clr", pads[ch]), ready=0, deadline=0, slots=1, words=1))
+    out = []
+    odd = (T1_FIRST + RIG_OFF) % 2
+    for seq in (once, body):
+        nodes = []
+        seq = sorted([x for x in seq if x[0] >= tb or x[0] >= at(x[1], 0)[0]] + (pre if seq is once else []))
+        taken = set(x[0] for x in seq if x[0] % 2 == odd)
+        for t, ch, v in seq:
+            if t % 2 != odd:
+                # the second thread's writes show on every other cycle only: a cycle earlier if that one is free, else later
+                t = t - 1 if t - 1 not in taken and (not nodes or t - 1 >= nodes[-1]["t"] + 2) else t + 1
+                while t in taken:
+                    t += 2
+                taken.add(t)
+            if nodes and t < nodes[-1]["t"] + 2:
+                t = nodes[-1]["t"] + 2          # one thread writes one pin every 2 cycles
+            nodes.append(dict(k="w", t=t, text=("set %d" if v else "clr %d") % pads[ch], words=1))
+        out.append(nodes)
+    return setup + out[0], out[1], Pt
+
+
+class EmitT1(object):
+    pass
+
+
+def emit_free(case, free, init, shift):
+    """The second thread's part of the program: lines of assembly from the
+    label t1 on. Raises Late when the lines change faster than one thread
+    can write them."""
+    err = None
+    for back, skip in [(True, 0)] + [(False, k) for k in range(6)]:
+        try:
+            once, body, Pt = free_nodes(case, free, init, back, skip)
+        except Late as e:
+            err = err or e
+            continue
+        once, body = compress(once), compress(body)
+        for _ in range(80):
+            E = Emit()
+            E.label = lambda E=E: _t1_label(E)
+            E.now = T1_FIRST
+            E.shift = shift
+            try:
+                E.mark("t1")
+                emit_nodes(E, once, 0)
+                lead = lead_slots(body)
+                tf = first_time(body)
+                E.pad_to(tf - RIG_OFF + E.shift - 2 * lead, "the first change of the lines that never stop")
+                E.mark("t1loop")
+                emit_nodes(E, body, 0)
+                E.pad_to(tf + Pt - RIG_OFF + E.shift - 2 * lead - 2, "the end of a period of the lines that never stop")
+                E.put("jmp t1loop")
+                return E.lines, Pt
+            except Late as e:
+                err = e
+                if not _loosen(e):
+                    break
+    raise err
+
+
+def _t1_label(E):
+    E.nlab[0] += 1
+    return "T%d" % E.nlab[0]
+
+
+def _loosen(e):
+    """After a Late: write out one more loop's first or last round, or the
+    whole loop, as emit_fixing does. False when nothing is left to try."""
+    u = getattr(e, "unroll", None)
+    if u is not None and not u.get("unroll") and u["n"] * sum(node_words(x) for x in u["body"]) <= 200:
+        u["unroll"] = True
+        return True
+    for c in getattr(e, "culprits", []):
+        for flag in ("peel_first", "peel_last"):
+            if not c.get(flag) and not c.get("unroll"):
+                c[flag] = True
+                return True
+    return False
+
+
+def free_words(f, clk):
+    """A line that runs free, for the description's list of pins."""
+    k = len(f["pattern"])
+    t0 = f["pattern"][0][0]
+    if k == 2:
+        a = f["pattern"][1][0] - t0
+        v = f["pattern"][0][1]
+        shape = "%s for %d cycles, %s for %d" % ("high" if v else "low", a, "low" if v else "high", f["period"] - a)
+    else:
+        shape = "%d changes" % k
+    pre = [x for x in f.get("pre", ()) if x[0] >= 0]
+    return ("never stops and does not depend on the message: %sfrom cycle %d on it repeats every %s (%.6g Hz), %s"
+            % ("after %d change(s) at the start (cycle %s), " % (len(pre), ", ".join(str(t) for t, _ in pre)) if pre else "",
+               t0, fmt_time(f["period"], clk), clk / float(f["period"]), shape))
+
+
+def free_between(fr, pads, clk):
+    """What the description says about the lines that run free."""
+    names = " and ".join(pad_name(pads[ch]) for ch in sorted(fr["pins"]))
+    L = ["%s %s on whether or not a message is sent; the program's second thread does nothing else, and the "
+         "first thread sends the messages on the other lines, counted in cycles from the same start so that the two "
+         "stay in step." % (names, "go" if len(fr["pins"]) > 1 else "goes")]
+    if fr["poll"]:
+        L.append("With no message waiting the first thread looks for one every %s, so a message that comes late "
+                 "still starts in step with %s." % (fmt_time(fr["poll"], clk), names))
+    elif fr["F"] is None:
+        L.append("No recording showed two messages, so it is not known where a later message may start against %s: "
+                 "a message that is not waiting when the one before ends may be sent out of step with them." % names)
+    else:
+        L.append("A message that is not waiting when the one before ends is sent as soon as it comes, in step with "
+                 "%s only if it comes a whole number of their periods later." % names)
+    return L
+
+
+def learn_free(case, log):
+    """Lines that never stop are given to the chip's second thread, which
+    does nothing else; the other lines are learned as if those were not
+    there, and the two parts are put together and checked against the
+    recordings as one program. None when no line runs free."""
+    free = free_running(case, case["recs"])
+    if not free:
+        return None
+    pads = case["pads"]
+    log("pad(s) %s never stop and do not depend on the message (period %s cycles): the second thread makes them" % (
+        ", ".join(str(pads[ch]) for ch in sorted(free)), ", ".join(str(free[ch]["period"]) for ch in sorted(free))))
+    recs = []
+    for r in case["recs"]:
+        x = shifted(r, T1_LEAD)
+        x.edges = [[] if ch in free else e for ch, e in enumerate(x.edges)]
+        recs.append(x)
+    # a message may take exactly one period of those lines, or the time between two of their changes
+    periods = set()
+    for f in free.values():
+        periods.add(f["period"])
+        k = len(f["pattern"])
+        if f["period"] % k == 0 and all(f["pattern"][i + 1][0] - f["pattern"][i][0] == f["period"] // k for i in range(k - 1)):
+            periods.add(f["period"] // k)
+    Pt = 1
+    for f in free.values():
+        Pt = Pt * f["period"] // _gcd(Pt, f["period"])
+    p0 = min(f["period"] for f in free.values())
+    if Pt % p0 == 0:
+        # a slot of a frame: so many periods of the fastest line (a bit clock) as go evenly into the common period
+        periods |= set(p0 * m for m in (8, 16, 24, 32) if Pt % (p0 * m) == 0)
+    periods = sorted(x for x in periods | {Pt} if x % 2 == 0 and x >= 16)
+    # one write of the whole uio port by the first thread would also write a pin the second thread drives
+    res = learn(dict(case, recs=recs, nofree=True, periods=periods, noport=any(pads[ch] < 8 for ch in free)), log)
+    notes = res["notes"]
+    if notes.get("gap_late"):
+        raise Decline("pad(s) %s never stop, and the program for the other lines needs %d cycles more between two messages "
+                      "than the device: the second message would be out of step with them" % (
+                          ", ".join(str(pads[ch]) for ch in sorted(free)), notes["gap_late"]))
+    try:
+        t1, Pt = emit_free(case, free, res["model"].init, notes.get("start_late", 0))
+    except Late as e:
+        raise Decline("pad(s) %s never stop and the second thread cannot make them: %s" % (
+            ", ".join(str(pads[ch]) for ch in sorted(free)), e))
+    lines = res["text"].rstrip("\n").split("\n")
+    nhead = 0
+    while nhead < len(lines) and lines[nhead].startswith(";"):
+        nhead += 1
+    body = lines[nhead:]
+    # where the first thread waits for a message it looks once every `poll` cycles, so that a
+    # message that comes late is still sent in step with the lines that never stop
+    F = None
+    if res.get("cont"):
+        F = res["cont"]["P"]
+    elif res["gap"] is not None and not res.get("guessed_gap"):
+        ev = res["model"].events
+        F = ev[-1]["t"] - ev[res["q"]]["t"] + res["gap"]
+    poll = _gcd(F, Pt) if F else None
+    wait = "        bfe main"
+    if poll and poll >= 4 and not res.get("cont") and body.count(wait) == 1 and "frame:" not in body:
+        k = body.index(wait)
+        pad = [x.replace("{W}", "PW").replace("{V}", "PV").replace("{U}", "PU") for x in pad_code(poll // 2 - 2)]
+        body[k:k + 1] = ["        bfne frame"] + [("%-7s %s" % tuple(x.split(" ", 1)) if re.match(r"^\w+:", x) else "        " + x)
+                                                  for x in pad] + ["        jmp main", "frame:"]
+    elif not res.get("cont"):
+        poll = None
+    text = "\n".join(lines[:nhead] + ["        " + x for x in T1_PROLOGUE] + body
+                     + ["; the second thread: the lines that never stop"]
+                     + [x if x.endswith(":") else ("%-7s %s" % (x.split(":", 1)[0] + ":", x.split(":", 1)[1].strip())
+                                                   if re.match(r"^\w+:", x) else "        " + x) for x in t1 if x]) + "\n"
+    try:
+        words = assemble(text, case["clk"])
+    except Late as e:
+        raise Decline("with a second thread for the lines that never stop: %s" % e)
+    if len(words) > MAX_WORDS:
+        raise Decline("with a second thread for the lines that never stop the program has %d words, the tile holds %d" % (
+            len(words), MAX_WORDS))
+    limit = max(2, notes.get("limit", 0), notes.get("skew", 0))
+    ok, worst, why = verify(case, words, notes, limit)
+    log("two threads: %d words, %s" % (len(words), "reproduces the recordings (worst %d)" % worst if ok else why))
+    if not ok:
+        raise Decline("pad(s) %s never stop; with the second thread making them no program reproduced the recordings: %s" % (
+            ", ".join(str(pads[ch]) for ch in sorted(free)), why))
+    # the description counts cycles as the recordings do
+    for e in res["model"].events:
+        e["t"] += T1_LEAD
+    res.update(text=text, words=len(words), worst=max(worst, res["worst"]),
+               free=dict(pins=free, Pt=Pt, poll=poll, F=F))
+    return res
 
 
 def h_sum_terms(rows, msgs, aff, units, nbytes):
@@ -4754,6 +5403,33 @@ def safe_gap(case, model, singles, q, gap):
     if trail >= 2 * quiet:
         return last + trail - trail % 2, "trail"
     return last + 2 * quiet, "twice"
+
+
+def pause_inside(singles):
+    """Recordings that begin the same, change for change, and then go on
+    the same way but a little sooner or later from one to the next (the
+    device took a different time over something): (number of changes that
+    agree, [time of the next one in each recording]), or None."""
+    seqs = [merged(r) for r in singles]
+    n = min(len(x) for x in seqs)
+    k = 0
+    while k < n and all(x[k] == seqs[0][k] for x in seqs):
+        k += 1
+    if k == 0 or k >= n or any(x[k][1:] != seqs[0][k][1:] for x in seqs):
+        return None
+    tk = [x[k][0] for x in seqs]
+    if not 0 < max(tk) - min(tk) <= MAX_WOBBLE:
+        return None
+    return k, tk
+
+
+def shifted_from(r, t0, d):
+    """A recording with everything from cycle t0 on moved d cycles earlier."""
+    x = Rec()
+    x.msgs, x.complete, x.init = r.msgs, r.complete, r.init
+    x.edges = [[(t - d if t >= t0 else t, v) for t, v in e] for e in r.edges]
+    x.end = r.end - d
+    return x
 
 
 def main(argv):
