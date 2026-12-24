@@ -104,7 +104,7 @@ def load(path):
             x.edges.append(e)
         case["recs"].append(x)
     if not case["recs"]:
-        raise Decline("no recordings")
+        raise Decline("no recordings: no run fits the capture memory")
     return case
 
 
@@ -120,7 +120,10 @@ def merged(rec):
 # ---------------------------------------------------------------- the chip: assemble and run
 
 def assemble(src, clk):
-    words, _, _ = keyerasm.assemble(src, symbols={"CLK_HZ": int(clk)})
+    try:
+        words, _, _ = keyerasm.assemble(src, symbols={"CLK_HZ": int(clk)})
+    except Exception as e:
+        raise Late("the program does not assemble (%s)" % str(e).split("\n")[0])
     if not words:
         raise Decline("the generated program is empty")
     top = max(words)
@@ -223,21 +226,20 @@ def pad_edges(events, pads, end):
     return out
 
 
-def compare(rec, sim, slack=0, wobble=0, quiet=0):
+def compare(rec, sim, slack=0, wobble=0, quiet=0, anchor=False):
     """A recording against a simulated run: (same, worst deviation in cycles,
-    text of the first difference). Changes in the last cycles of the window
-    are not compared (the capture stops there). With wobble, a message may
-    begin that much earlier or later than the program's: the comparison is
-    taken up again after every quiet stretch of at least `quiet` cycles."""
+    text of the first difference). The recording is known up to its last
+    capture entry (rec.end). With wobble, a message may begin that much
+    earlier or later than the program's: the comparison is taken up again
+    after every quiet stretch of at least `quiet` cycles. With anchor, the
+    first change is where the comparison starts, whenever it comes."""
     worst = 0
     pairs = []
     slack += wobble * len(rec.msgs)
+    lim = rec.end
     for ch, (a, b) in enumerate(zip(rec.edges, sim)):
-        lim = rec.end - 8
-        if not rec.complete:
-            lim = min(lim, max([t for e in rec.edges for t, _ in e] or [0]) - 8)
         a = [x for x in a if x[0] <= lim]
-        b = [x for x in b if x[0] <= lim + slack]
+        b = [x for x in b if x[0] <= lim + slack + 2]
         for i, (x, y) in enumerate(zip(a, b)):
             if x[1] != y[1]:
                 return False, worst, "channel %d change %d: recorded to %d at %d, the program to %d at %d" % (
@@ -246,14 +248,16 @@ def compare(rec, sim, slack=0, wobble=0, quiet=0):
         if len(b) < len(a):
             return False, worst, "channel %d: %d changes recorded, the program makes %d (next recorded at %d)" % (
                 ch, len(a), len(b), a[len(b)][0])
-        if len(b) > len(a) and b[len(a)][0] <= lim - slack:
+        if len(b) > len(a) and b[len(a)][0] <= lim - slack - 8:
             return False, worst, "channel %d: %d changes recorded, the program makes more (the next at %d)" % (
                 ch, len(a), b[len(a)][0])
     pairs.sort()
     off = 0
     prev = None
     for x, y in pairs:
-        if wobble and (prev is None or x - prev >= quiet) and abs(y - x - off) <= 2 * wobble:
+        if prev is None and anchor:
+            off = y - x
+        elif wobble and (prev is None or x - prev >= quiet) and abs(y - x - off) <= 2 * wobble:
             off = y - x
         worst = max(worst, abs(y - x - off))
         prev = x
@@ -282,6 +286,7 @@ class Affine(object):
             for r, m in enumerate(msgs):
                 v |= ((m[k >> 3] >> (k & 7)) & 1) << r
             cols.append(v)
+        self.cols = cols
         self.basis = {}
         self.free = []                 # message bits whose effect cannot be told apart from earlier ones
         for idx, v in enumerate(cols):
@@ -424,7 +429,7 @@ MAX_SKEW = 16           # cycles a pin may be written late because others change
 MAX_START_LATE = 32     # cycles a program may start behind the recordings (it says so)
 
 
-def build_dur(case, singles, aff):
+def build_dur(case, singles, aff, JITTER=2):
     """Lengths carry the data: every recording shows the same sequence of
     pin changes and the times between them differ. Each change's time is
     taken on the timeline of a message whose lengths are all the short
@@ -510,7 +515,7 @@ class Unit(object):
         self.lastev = 0
 
 
-def find_units(model, nbytes, R):
+def find_units(model, nbytes, R, aff=None):
     """Group the sites: consecutive sites that depend on the same thing are
     one bit; bits of one message byte in rising or falling order are a
     unit; runs of bits that depend on several message bits are left for
@@ -542,6 +547,33 @@ def find_units(model, nbytes, R):
             if key[0] != "m":
                 s.inv = 0
             groups.append(dict(key=key, sites=[s], vec=s.vec, mask=(s.expr >> 1) if key[0] == "x" else None))
+    groups = split_twins(groups, aff, full)
+    # two bits of a check field that happen to be equal (or opposite) in every recording were
+    # taken as one above: within a stretch of computed bits a group is as long as its neighbours
+    out = []
+    k = 0
+    while k < len(groups):
+        j = k
+        while j < len(groups) and groups[j]["key"][0] != "m":
+            j += 1
+        if j == k:
+            out.append(groups[k])
+            k += 1
+            continue
+        sizes = [len(g["sites"]) for g in groups[k:j]]
+        size = min(sizes)
+        for g in groups[k:j]:
+            m = len(g["sites"])
+            if m > size and m % size == 0 and sizes.count(size) * 2 >= len(sizes):
+                for a in range(0, m, size):
+                    part = g["sites"][a:a + size]
+                    for x in part:
+                        x.inv = 0 if x.vec == part[0].vec else 1
+                    out.append(dict(key=g["key"], sites=part, vec=part[0].vec, mask=g["mask"]))
+            else:
+                out.append(g)
+        k = j
+    groups = out
     units, runs = [], []
     open_units = {}
     prev_other = False
@@ -572,6 +604,48 @@ def find_units(model, nbytes, R):
     for u in units:
         _number(u)
     return sites, units, runs
+
+
+def split_twins(groups, aff, full):
+    """Two bits of a byte that were equal (or opposite) in every recording
+    cannot be told apart by the fit, which then reads both places as the
+    same bit. Where a byte's bits go out in order and the bit at one end
+    takes twice the room of the others, the outer half is taken as the
+    next bit in that order, if the recordings allow it."""
+    if aff is None:
+        return groups
+    out = list(groups)
+    for rev in (False, True):
+        seq = out[::-1] if rev else out
+        res = []
+        i = 0
+        while i < len(seq):
+            g = seq[i]
+            done = False
+            if i + 2 < len(seq) and all(x["key"][0] == "m" for x in seq[i:i + 3]):
+                k1, k2, k3 = (x["key"][1] for x in seq[i:i + 3])
+                step = k2 - k1
+                n = len(seq[i + 1]["sites"])
+                j = k1 - step
+                if (abs(step) == 1 and k3 - k2 == step and k1 >> 3 == k2 >> 3 == k3 >> 3 == j >> 3 and j >= 0
+                        and len(seq[i + 2]["sites"]) == n and len(g["sites"]) == 2 * n and j in aff.free):
+                    d = aff.cols[1 + j] ^ aff.cols[1 + k1]
+                    if d in (0, full):
+                        part = g["sites"][n:] if rev else g["sites"][:n]
+                        rest = g["sites"][:n] if rev else g["sites"][n:]
+                        for x in part:
+                            x.k = j
+                            x.inv ^= 1 if d else 0
+                            x.expr = (1 << (1 + j)) | x.inv
+                        a = dict(key=("m", j), sites=part, vec=part[0].vec, mask=None)
+                        b = dict(key=g["key"], sites=rest, vec=rest[0].vec, mask=None)
+                        res += [a, b]
+                        done = True
+            if not done:
+                res.append(g)
+            i += 1
+        out = res[::-1] if rev else res
+    return out
 
 
 def _number(u):
@@ -1192,8 +1266,13 @@ def learn_model(case, model, singles, aff, log):
     multis = [r for r in recs if len(r.msgs) > 1]
     P = find_continuous(model, singles)
     if P:
-        return learn_continuous(case, model, singles, aff, log, P)
-    sites, units, runs = find_units(model, case["nbytes"], len(singles))
+        try:
+            return learn_continuous(case, model, singles, aff, log, P)
+        except Decline as e:
+            if time.time() - _T0[0] > BUDGET:
+                raise
+            log("read as a device that never stops, given up: %s; read as messages with an end" % e)
+    sites, units, runs = find_units(model, case["nbytes"], len(singles), aff)
     varying = [s for s in sites if s.expr is None or weight(s.expr)]
     lost = [s for s in varying if s.expr is None]
     if len(varying) >= 8 and 2 * len(lost) > len(varying):
@@ -1246,7 +1325,8 @@ def learn_model(case, model, singles, aff, log):
     errors = []
     # from a frame's first change to the next frame's, on the timeline where every length is the short one
     period = None if gap is None else model.events[-1]["t"] - model.events[q]["t"] + gap
-    for opts in attempts():
+    loose, snaps = self_check_tolerance(model)
+    for opts in attempts(snaps):
         try:
             tick()
             for u in units:
@@ -1282,10 +1362,12 @@ def learn_model(case, model, singles, aff, log):
             log("attempt %s: %s" % (opts["name"], e))
             continue
         notes["quiet"] = max(1, (gap or 0) - 2 * case.get("wobble", 0))
-        ok, worst, why = verify(case, words, notes, max(2, tol, opts.get("skew", 0)) + opts["snap"])
+        limit = max(max(2, tol, opts.get("skew", 0)) + opts["snap"], loose)
+        ok, worst, why = verify(case, words, notes, limit)
         log("attempt %s: %d words, %s" % (opts["name"], len(words), "reproduces the recordings (worst %d)" % worst if ok else why))
         if ok:
             notes["skew"] = opts.get("skew", 0)
+            notes["limit"] = limit
             return dict(model=model, units=units, fields=fields, q=q, gap=gap, guessed_gap=guessed_gap, text=text, words=len(words),
                         worst=worst, notes=notes, sites=sites, aff=aff, singles=singles, multis=multis)
         if why not in errors:
@@ -1319,7 +1401,13 @@ def linearise(case, model, units, fields, q, opts):
         first_on.setdefault(e["ch"], i)
     # pin modes are set once, before anything else: OD also releases the pin
     setup = [dict(k="f", text="od %d" % pads[ch], ready=0, deadline=0, slots=1, words=1)
-             for ch in range(nch) if pads[ch] < 8 and ch in first_on]
+             for ch in range(nch) if pads[ch] < 8 and (ch in first_on or not model.init[ch])]
+    # a pad that idles at the level it does not have after reset is put there first (recordings
+    # triggered by the line show the idle level, not how the device got there)
+    for ch in range(nch):
+        if model.init[ch] != (1 if pads[ch] < 8 else 0):
+            setup.append(dict(k="f", text="%s %d" % ("set" if model.init[ch] else "clr", pads[ch]),
+                              ready=0, deadline=0, slots=1, words=1))
     lvlreg = {}
     fix = {}
     chan_free = [0] * nch
@@ -1722,7 +1810,7 @@ def compress(seq, widths=(6, 24, 96), snap=0):
                         continue
                     P0 = times[timed[0] + w] - times[timed[0]]
                     got = None
-                    for P in ((P0,) if not snap else (P0, P0 - 2, P0 + 2)):
+                    for P in [P0] + [P0 + d * k for k in range(2, snap + 1, 2) for d in (-1, 1)]:
                         if P <= 0 or P % 2:
                             continue
                         r = 1
@@ -2081,7 +2169,8 @@ def learn(case, log):
     recs = case["recs"]
     singles = [r for r in recs if len(r.msgs) == 1 and r.complete]
     if len(singles) < 3:
-        raise Decline("fewer than three complete recordings of a single message (the capture memory ran out)")
+        raise Decline("%s recording(s) of a single message: too few to tell what depends on the message (runs that do "
+                      "not fit the capture memory are left out of the file)" % (len(singles) or "no"))
     if any(len(r.msgs) == 1 and not r.complete for r in recs):
         log("some single-message recordings are incomplete and were left out")
     aff = Affine([r.msgs[0] for r in singles])
@@ -2111,18 +2200,45 @@ def learn(case, log):
                 log("reading: %s; %d events, %d recordings, %d spare checks per fit" % (
                     name, len(model.events), len(sg), aff.checks))
                 return learn_model(cs, model, sg, aff, log)
-            except Decline as e:
-                log("reading '%s' given up: %s" % (name, e))
-                if str(e) not in [x for _, x in errors]:
-                    errors.append((far, str(e)))
+            except Exception as e:
+                if isinstance(e, Decline):
+                    why = str(e)
+                else:
+                    import traceback
+                    why = "internal error (%s)" % " / ".join(traceback.format_exc(limit=-3).strip().split("\n")[-5:])
+                log("reading '%s' given up: %s" % (name, why))
+                if why not in [x for _, x in errors]:
+                    errors.append((far, why))
+                if time.time() - _T0[0] > BUDGET:
+                    break
     # the reading that got furthest first
     errors.sort(key=lambda x: -x[0])
     raise Decline("; or, read another way: ".join(x for _, x in errors[:3]))
 
 
-def attempts():
+def self_check_tolerance(model):
+    """How far the program's changes may be from the recorded ones, and the
+    wobble a repeat may have and still be folded into a loop. Recordings
+    that agree to the cycle are held to the cycle; where they wobble among
+    themselves (a source on its own clock) the program is accepted within
+    1% of the shortest time between two changes of a pin, or 3 cycles."""
+    if not model.tol:
+        return 0, (0, 2)
+    last = {}
+    unit = None
+    for e in model.events:
+        if e["ch"] in last and e["t"] > last[e["ch"]]:
+            d = e["t"] - last[e["ch"]]
+            unit = d if unit is None else min(unit, d)
+        last[e["ch"]] = e["t"]
+    more = max(3, (unit or 0) // 100)
+    snap = more + more % 2
+    return model.tol + more, (0, 2) + ((snap,) if snap > 2 else ())
+
+
+def attempts(snaps=(0, 2)):
     out = []
-    for snap in (0, 2):
+    for snap in snaps:
         for alt in (False, True):
             for pool, depth, pack in ((["r4", "r5"], 3, 0), (["r4", "r5", "r3"], 2, 0), (["r4", "r5", "r3", "r2"], 1, 0),
                                       (["r4", "r5", "r3"], 2, 1), (["r4", "r5", "r3", "r2"], 1, 1)):
@@ -2139,13 +2255,27 @@ def verify(case, words, notes, limit=2):
     worst = 0
     late = notes.get("start_late", 0)
     wobble = case.get("wobble", 0)
+    trigger = case.get("origin") == "trigger"
     for r in case["recs"]:
         tick()
         inbox = [b for m in r.msgs for b in m]
-        sim = pad_edges(simulate(words, inbox, r.end + 16), case["pads"], r.end + 16)
+        horizon = r.end + 80 + 2 * wobble * len(r.msgs)
+        sim = pad_edges(simulate(words, inbox, horizon), case["pads"], horizon)
         if late:
             sim = [[(t - late, v) for t, v in e] for e in sim]
-        ok, w, why = compare(r, sim, 0, wobble, notes.get("quiet", 0))
+        if trigger:
+            # what the program does long before the first change only sets the idle levels
+            first = min([e[0][0] for e in r.edges if e] or [0])
+            cut = first - TRIGGER_LEAD // 2
+            for ch, e in enumerate(sim):
+                lvl = 1 if case["pads"][ch] < 8 else 0
+                for t, v in e:
+                    if t < cut:
+                        lvl = v
+                if lvl != r.init[ch]:
+                    return False, worst, "the program does not hold pad %d at its idle level before the first message" % case["pads"][ch]
+                sim[ch] = [x for x in e if x[0] >= cut]
+        ok, w, why = compare(r, sim, 64 if trigger else 0, wobble, notes.get("quiet", 0), trigger)
         if not ok:
             return False, worst, "message %s: %s" % (" ".join(bytes(m).hex() for m in r.msgs), why)
         worst = max(worst, w)
@@ -2160,8 +2290,27 @@ def find_fields(case, model, singles, aff, units, runs, log):
     computed field, and make it a unit of its own."""
     msgs = [r.msgs[0] for r in singles]
     fields = []
+    full = (1 << len(msgs)) - 1
+    seen = []
     for run in runs:
-        got = explain(run, msgs, aff, units, case["nbytes"])
+        # the same field sent again (a message that repeats itself): no second computation
+        got, pos = [], 0
+        while pos < len(run):
+            hit = None
+            for fd, rows, _ in seen:
+                seg = run[pos:pos + len(rows)]
+                if len(seg) == len(rows) and all(a["vec"] in (b["vec"], b["vec"] ^ full) for a, b in zip(seg, rows)):
+                    hit = (fd, seg, [int(a["vec"] != b["vec"]) for a, b in zip(seg, rows)])
+                    break
+            if hit is None:
+                got = None
+                break
+            got.append(hit)
+            pos += len(hit[1])
+        if got is None:
+            got = explain(run, msgs, aff, units, case["nbytes"])
+            if got is not None:
+                got = [(fd, rows, None) for fd, rows in got]
         if got is None:
             t = model.events[run[0]["sites"][0].ev]["t"]
             if all(g["mask"] is not None for g in run):
@@ -2169,17 +2318,21 @@ def find_fields(case, model, singles, aff, units, runs, log):
                               "parity, XOR of bytes or CRC that I could identify" % (len(run), t))
             raise Decline("%d bit(s) sent from cycle %d on are no linear function of the message bits and no "
                           "sum of bytes that I could identify (a table, a count or a code I do not model)" % (len(run), t))
-        for fd, rows in got:
-            fd["index"] = len(fields)
-            fields.append(fd)
-            log("field %d: %d bit(s), %s" % (fd["index"], fd["width"], fd["text"]))
+        for fd, rows, flip in got:
+            if flip is None:
+                fd["index"] = len(fields)
+                fields.append(fd)
+                seen.append((fd, rows, None))
+                log("field %d: %d bit(s), %s" % (fd["index"], fd["width"], fd["text"]))
+                fd["units"] = []
+            else:
+                log("field %d is sent again" % fd["index"])
             bits = fd["bits"]
-            fd["units"] = []
             u = None
             for r, g in enumerate(rows):
                 for s in g["sites"]:
                     s.fbit = (fd, bits[r])
-                    s.inv ^= fd["inv"][r]
+                    s.inv ^= fd["inv"][r] ^ (flip[r] if flip else 0)
                 if u is not None:
                     step = bits[r] - u.bits[-1]
                     if not (abs(step) == 1 and (len(u.bits) == 1 or step == u.bits[-1] - u.bits[-2])):
@@ -2361,7 +2514,11 @@ def describe(case, res):
         L.append("The gap between messages is %d cycles longer than the device's." % notes["gap_late"])
     if case.get("origin") == "trigger":
         L.append("The recordings were triggered by the line, so the time from reset to the first change is not "
-                 "known; the program waits %d cycles." % TRIGGER_LEAD)
+                 "known; the program puts every pad at its idle level at once and waits about %d cycles." % TRIGGER_LEAD)
+    if model.tol:
+        L.append("The recordings do not agree to the cycle among themselves (changes of one place lie up to %d cycles "
+                 "from its middle), so the program was accepted with every change within %d cycles of each recording."
+                 % (model.tol, notes.get("limit", 0)))
     return "\n".join(L) + "\n"
 
 
@@ -2470,7 +2627,15 @@ def cluster_bounds(singles, ch, jitter):
                 clusters[-1].append(t)
                 continue
         clusters.append([t])
-    rep = [max(c, key=lambda x: (len(times[x]), -x)) for c in clusters]
+    rep = []
+    for c in clusters:
+        n = sum(len(times[x]) for x in c)
+        top = max(c, key=lambda x: (len(times[x]), -x))
+        if 2 * len(times[top]) > n:
+            rep.append(top)                     # one time most of the time
+        else:
+            allt = sorted(x for x in c for _ in times[x])
+            rep.append(allt[len(allt) // 2])    # a source on its own clock: the middle
     where = dict((t, i) for i, c in enumerate(clusters) for t in c)
     spread = max([max(abs(t - rep[i]) for t in c) for i, c in enumerate(clusters)] or [0])
     return rep, where, spread
@@ -2521,13 +2686,23 @@ def model_variants(case, singles, aff):
     if any(find_carrier(singles, ch, idles[ch]) for ch in range(len(case["pads"]))):
         out.append(("lengths carry the data, trains of equal pulses taken as one symbol",
                     lambda: build_bursts(case, singles, aff)))
-    if all(s == seqs[0] for s in seqs):
+    # a source on its own clock wobbles more: up to a quarter of the shortest pulse (at most 32 cycles)
+    gaps = [e[i + 1][0] - e[i][0] for r in singles for e in r.edges for i in range(len(e) - 1)]
+    wide = min(32, min(gaps or [0]) // 4)
+    same = all(s == seqs[0] for s in seqs)
+    if same:
         times = [[t for t, _, _ in merged(r)] for r in singles]
         if any(t != times[0] for t in times):
             out.append(("lengths carry the data", lambda: build_dur(case, singles, aff)))
     out.append(("levels carry the data", lambda: build_grid(case, singles, aff)))
     out.append(("levels carry the data, changes up to %d cycles apart taken as one" % GRID_JITTER,
                 lambda: build_grid(case, singles, aff, GRID_JITTER)))
+    if wide > GRID_JITTER:
+        out.append(("levels carry the data, changes up to %d cycles apart taken as one" % wide,
+                    lambda: build_grid(case, singles, aff, wide)))
+        if same:
+            out.append(("lengths carry the data, lengths up to %d cycles apart taken as one" % wide,
+                        lambda: build_dur(case, singles, aff, wide)))
     return out
 
 
@@ -2751,7 +2926,7 @@ def find_continuous(model, singles):
         return None
     ls = max([i for i, e in enumerate(ev) if e["site"] is not None] or [-1])
     tail = ev[ls + 1:]
-    if len(tail) < 6 or any(e["w"] != "c" for e in tail):
+    if len(tail) < 16 or any(e["w"] != "c" for e in tail):
         return None
     end = min(r.end for r in singles)
     gaps = [tail[k + 1]["t"] - tail[k]["t"] for k in range(len(tail) - 1)]
@@ -2820,7 +2995,7 @@ def learn_continuous(case, model, singles, aff, log, P):
         m2.__dict__.update(model.__dict__)
         m2.events = ev[:j1]
         try:
-            sites, units, runs = find_units(m2, case["nbytes"], len(singles))
+            sites, units, runs = find_units(m2, case["nbytes"], len(singles), aff)
             fields = find_fields(case, m2, singles, aff, units, runs, log)
         except Decline as e:
             errors.append(str(e))
@@ -2913,6 +3088,7 @@ def h_sum_terms(rows, msgs, aff, units, nbytes):
             tick()
             terms = sorted(pos + [p for i, p in enumerate(maybe) if (combo >> i) & 1])
             T = [sum(piece(m, p) for p in terms) for m in msgs]
+            sols = []
             for sign in (1, -1):
                 # bit by bit: with the lower bits of the constant known, the carries into bit j are
                 # known, and bit j of the field must be the sum's bit or its complement throughout
@@ -2933,8 +3109,10 @@ def h_sum_terms(rows, msgs, aff, units, nbytes):
                     elif d == full:
                         stack.append((j + 1, c0, inv + [1]))
                         stack.append((j + 1, c0 | (1 << j), inv + [0]))
-                if found is None:
-                    continue
+                if found is not None:
+                    sols.append((0 if all(found[1]) else sum(found[1]), sign == -1, sign, found))
+            # the reading with the fewest inverted bits
+            for _, _, sign, found in sorted(sols)[:1]:
                 c0, invb = found
                 comp = 0
                 if all(invb):
