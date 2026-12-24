@@ -122,10 +122,12 @@ The sweeps report frames received; they are not pass/fail tests. Three
   receiver samples.
 - **The workflow's count.** peers_eth's `count` job requires these three
   tests to fail and every other test to pass (EXPECTED_FAIL, FB-039), so
-  a change in either direction is flagged. Run 51524977155 still used the
-  first count, which wanted all to pass, so its `count` is red. The new
-  rule, applied to that run's 36 results, gives "36 of 36 results as
-  expected (6 must fail, FB-039)".
+  a change in either direction is flagged. Their jobs carry
+  `continue-on-error`, so their red does not turn the run red; `count`
+  decides. Run 51524977155 still used the first count, which wanted all
+  to pass, so its `count` is red. The new rule, applied to that run's 36
+  results, gives "36 of 36 results as expected (6 must fail, FB-039)", and
+  peers_eth 51538658980 (ccef37d) ran it: `count` green.
 
 ## 3. ARP and ping over the simulated wire
 

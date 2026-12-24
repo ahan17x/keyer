@@ -78,6 +78,9 @@ jobs:
                test_rx_jitter_ppm, test_rx_jitter_sweep_uniform, test_rx_jitter_sweep_sign,
                test_rx_jitter_sweep_alternate]
     name: rtl ${{ matrix.test }}
+    # FB-039: these three must fail (count checks that); their red jobs do not
+    # turn the run red. The list matches EXPECTED_FAIL above.
+    continue-on-error: ${{ contains(fromJSON('["test_rx_jitter_alternate", "test_rx_jitter_random", "test_rx_jitter_ppm"]'), matrix.test) }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v7
@@ -126,6 +129,9 @@ jobs:
                test_rx_jitter_ppm, test_rx_jitter_sweep_uniform, test_rx_jitter_sweep_sign,
                test_rx_jitter_sweep_alternate]
     name: gl ${{ matrix.test }}
+    # FB-039: these three must fail (count checks that); their red jobs do not
+    # turn the run red. The list matches EXPECTED_FAIL above.
+    continue-on-error: ${{ contains(fromJSON('["test_rx_jitter_alternate", "test_rx_jitter_random", "test_rx_jitter_ppm"]'), matrix.test) }}
     steps:
       - uses: actions/checkout@v6
         with:

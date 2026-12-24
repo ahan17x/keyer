@@ -37,7 +37,7 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-24 (07:42 UTC)
+Updated:  2026-12-24 (11:02 UTC)
           (F-012 of 12-20, F-013 of 12-21, F-014 to F-018 of 12-22, F-019 and F-020 of 12-23, F-021 of 12-24 in FACTORY_LOG: two agents at a
           time; tier 3 dropped; batched pushes, [skip ci] between; no new protocols; published pages
           describe Keyer on its own terms, with no comparison to other entries, F-017)
