@@ -34,8 +34,10 @@ sym:    mov   r4, r0
 s2:     waitd 3
 s1:     waitd 2
 s0:     waitd 4
-        djnz  r2, sym
-        djnz  r3, byte
+        dec   r2
+        bne   sym
+        dec   r3
+        bne   byte
         clr   TX
         waitd 2
         set   TX
