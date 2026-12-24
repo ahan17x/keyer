@@ -775,6 +775,7 @@ F5_CASES = {
     "nibsum":   ([20],      [16, 256, 256], 2, 52500, 12_000_000, ["sum, modulo 16", "half bytes"]),
     "rowcol":   ([21],      [256] * 3, 2, 23000, 12_000_000, ["parity", "XOR of the half bytes", "column parities"]),
     "evenodd":  ([18, 19, 20], [256] * 3, 2, 1800, 12_000_000, ["over the even bits"]),
+    "gray":     ([21, 22],  [16, 256], 2, 1300, 12_000_000, ["XOR of two message bits", "Gray code"]),
 }
 
 
@@ -1004,3 +1005,51 @@ def test_f5_bits_that_never_varied_are_named(tmp_path):
     assert res["status"] == "learned", res["reason"]
     text = (out / "description.md").read_text()
     assert "byte 1 bit 7" in text and "cannot be told from the recordings" in text
+
+
+@pytest.mark.parametrize("name", ["crc24", "crc32m", "crc32"])
+def test_f5_wide_crc_byte_by_byte_and_without_polynomial_registers(tmp_path, monkeypatch, name):
+    """The other way to compute a wide CRC (a byte at a time when it is
+    taken from the inbox, the polynomial as immediates) speaks the same."""
+    pads, ranges, nmsg, cyc, clk, _ = F5_CASES[name]
+    real = K.attempts
+    monkeypatch.setattr(K, "attempts", lambda snaps=(0, 2): [o for o in real(snaps) if o["alt"]])
+    res, out = learn(tmp_path, f5_record(name))
+    assert res["status"] == "learned", res["reason"]
+    prog = (out / "program.s").read_text()
+    assert "sbc r7, r7" in prog and not re.search(r"\band\s+r7, r\d", prog)
+    words = K.assemble(prog, clk)
+    speaker = f5_words(name, clk)
+    rng = random.Random(41)
+    for trial in range(4):
+        msgs = [[rng.randrange(n) for n in ranges] for _ in range(nmsg if trial % 2 else 1)]
+        end = cyc * len(msgs) + 2000
+        assert same_wave(f5_run(speaker, msgs, pads, end), f5_run(words, msgs, pads, end)), (name, msgs)
+
+
+def test_f5_loose_reading_only_after_the_others():
+    """A CRC-8 followed by a parity bit is read as those two, not as one
+    XOR of shifted bytes; rows that are no XOR of message bits are not
+    explained at all."""
+    def crc8(data):
+        c = 0
+        for b in data:
+            c ^= b
+            for _ in range(8):
+                c = ((c << 1) ^ 0x07) & 0xFF if c & 0x80 else (c << 1) & 0xFF
+        return c
+
+    rng = random.Random(2)
+    base = [rng.randrange(256) for _ in range(3)]
+    msgs = [base] + [[b ^ (1 << j) if i == k else b for k, b in enumerate(base)] for i in range(3) for j in range(8)]
+    msgs += [[rng.randrange(256) for _ in range(3)] for _ in range(16)]
+    aff = K.Affine(msgs)
+    par = lambda m: bin(m[0] ^ m[1] ^ m[2]).count("1") & 1
+    rows = _f5_rows(crc8, 8, msgs, aff, order=range(7, -1, -1)) + _f5_rows(par, 1, msgs, aff, ev=58)
+    got = K.explain(rows, msgs, aff, [], 3) or K.explain(rows, msgs, aff, [], 3, 0, True)
+    assert [fd["kind"] for fd, _ in got] == ["crc", "parity"]
+    gray = lambda m: (m[1] ^ m[1] >> 1) & 0x7F
+    assert K.explain(_f5_rows(gray, 7, msgs, aff), msgs, aff, [], 3) is None
+    got = K.explain(_f5_rows(gray, 7, msgs, aff), msgs, aff, [], 3, 0, True)
+    assert len(got) == 1 and "Gray code" in got[0][0]["text"] and got[0][0]["value"]([0, 0xB4, 0]) == (0xB4 ^ 0x5A) & 0x7F
+    assert K.explain(_f5_rows(lambda m: (m[0] * 3 + m[1]) & 255, 8, msgs, aff), msgs, aff, [], 3, 0, True) is None

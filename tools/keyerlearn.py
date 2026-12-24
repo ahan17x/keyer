@@ -1219,30 +1219,34 @@ def h_parity(rows, msgs, aff, units, nbytes):
     return fd
 
 
-def explain(rows, msgs, aff, units, nbytes, depth=0):
+def explain(rows, msgs, aff, units, nbytes, depth=0, loose=False):
+    """loose: also take a stretch of up to 16 bits as any XOR of masked and
+    shifted message bytes (h_shift_xor), the reading for bits that follow
+    several message bits each and have no other structure."""
     tick()
     w = len(rows)
     if w > 64:
         return None
-    fd = explain_one(rows, msgs, aff, units, nbytes)
+    fd = explain_one(rows, msgs, aff, units, nbytes, loose)
     if fd is not None:
         return [(fd, rows)]
     if w >= 2 and depth < 2:
         # two fields one after the other
-        for cut in ([w // 2] if w % 2 == 0 else []) + [w - 1, 1, 8, w - 8, 16, w - 16]:
+        for cut in ([16] if loose else []) + ([w // 2] if w % 2 == 0 else []) + [w - 1, 1, 8, w - 8, 16, w - 16]:
             if 0 < cut < w:
-                a = explain(rows[:cut], msgs, aff, units, nbytes, depth + 1) if cut > 1 else None
+                a = explain(rows[:cut], msgs, aff, units, nbytes, depth + 1, loose) if cut > 1 else None
                 if cut == 1:
                     one = explain_one(rows[:1], msgs, aff, units, nbytes)
                     a = [(one, rows[:1])] if one else None
-                b = explain(rows[cut:], msgs, aff, units, nbytes, depth + 1) if a else None
+                b = explain(rows[cut:], msgs, aff, units, nbytes, depth + 1, loose) if a else None
                 if a and b:
                     return a + b
     return None
 
 
-def explain_one(rows, msgs, aff, units, nbytes):
-    for h in (h_parity, h_xor_bytes, h_xor_fold, h_crc, h_sum_terms, h_sum, h_sum1c, h_sum_sent, h_fletcher):
+def explain_one(rows, msgs, aff, units, nbytes, loose=False):
+    for h in (h_parity, h_xor_bytes, h_xor_fold, h_crc, h_sum_terms, h_sum, h_sum1c, h_sum_sent, h_fletcher) + (
+            (h_shift_xor,) if loose else ()):
         fd = h(rows, msgs, aff, units, nbytes)
         if fd is not None:
             return fd
@@ -1453,6 +1457,84 @@ def h_xor_fold(rows, msgs, aff, units, nbytes):
     return None
 
 
+def _shift_code(s):
+    """Instructions that move a byte in r7 (upper half clear) s places up
+    (down when s is below 0)."""
+    if s < 0:
+        return ["shr r7"] * -s
+    if s >= 8:
+        return ["swap r7"] + ["shl r7"] * (s - 8)
+    if s >= 5:
+        return ["swap r7"] + ["shr r7"] * (8 - s)
+    return ["shl r7"] * s
+
+
+def h_shift_xor(rows, msgs, aff, units, nbytes):
+    """The loosest reading of a field of up to 16 bits: every bit is the XOR
+    of some message bits, and the field is written as the XOR of message
+    bytes, each masked and moved up or down some places (a value sent in
+    Gray code is the value XORed with itself one place down). What each bit
+    follows is what the fit over all recordings found; this only finds the
+    cheapest way to compute it."""
+    w = len(rows)
+    if not 2 <= w <= 16 or any(not g["mask"] for g in rows):
+        return None
+    best = None
+    for bits in mappings(w):
+        terms = {}
+        for r, g in enumerate(rows):
+            mk, k = g["mask"], 0
+            while mk:
+                if mk & 1:
+                    key = (k >> 3, bits[r] - (k & 7))
+                    terms[key] = terms.get(key, 0) | (1 << (k & 7))
+                mk >>= 1
+                k += 1
+        code = {}
+        for (i, sft), mask in sorted(terms.items()):
+            room = sum(1 << j for j in range(8) if 0 <= j + sft < w)
+            if sft == 0 and mask == room == 255:
+                code.setdefault(i, []).append("xor {A}, {R}")
+            else:
+                code.setdefault(i, []).extend(["mov r7, {R}"] + (["andi r7, %d" % mask] if mask != room else [])
+                                              + _shift_code(sft) + ["xor {A}, r7"])
+        cost = sum(len(c) for c in code.values())
+        if best is None or cost < best[0]:
+            best = (cost, bits, terms, code)
+    cost, bits, terms, code = best
+    if cost > 160:
+        return None
+
+    def value(m, terms=terms):
+        v = 0
+        for (i, sft), mask in terms.items():
+            x = m[i] & mask
+            v ^= (x << sft) if sft >= 0 else (x >> -sft)
+        return v & ((1 << w) - 1)
+
+    inv = check_value(rows, msgs, value, bits)
+    if inv is None:
+        return None
+    S = sorted(code)
+    words = []
+    for (i, sft), mask in sorted(terms.items()):
+        words.append("byte %d%s%s" % (i, "" if mask == 255 else " (bits 0x%02X)" % mask,
+                                      "" if not sft else " moved %s %d" % ("up" if sft > 0 else "down", abs(sft))))
+    shifts = {}
+    for i, sft in terms:
+        shifts.setdefault(i, []).append(sft)
+    gray = all(len(v) == 2 and abs(v[0] - v[1]) == 1 for v in shifts.values())
+    text = "every bit the XOR of %s message bits: in all, the XOR of %s%s" % (
+        "two" if all(popcount(g["mask"]) == 2 for g in rows) else "several", ", ".join(words),
+        " (the value XORed with itself one place down: a Gray code)" if gray else "")
+    return dict(kind="xor", width=w, bits=bits, inv=inv, value=value, S=S, needs=S, text=text,
+                init=lambda A: [("ldi %s, 0" % A, 1)],
+                wants_byte=lambda b: b in code,
+                on_byte=lambda b, reg, A: [("\n".join(code[b]).replace("{A}", A).replace("{R}", reg), len(code[b]))],
+                wants_bit=lambda u: False,
+                finish=lambda ureg, A, fd: [("mov %s, %s" % (ureg, A), 1)])
+
+
 def _fold255(s):
     s = (s & 255) + (s >> 8)
     return (s & 255) + (s >> 8)
@@ -1637,7 +1719,11 @@ def h_fletcher(rows, msgs, aff, units, nbytes):
                     continue
                 if check_value(rows, msgs, value, bits) != [0] * 16:
                     continue
-                return _fletcher_field(a, b, c1, c2, mod, zero, swap, bits, value)
+                fd = _fletcher_field(a, b, c1, c2, mod, zero, swap, bits, value)
+                if fd is not None and mod == 255 and not any(v in (0, 255) for v in V1 + V2):
+                    fd["text"] += (" (no recording has a sum that is a multiple of 255, so whether such a sum is "
+                                   "sent as 0 or as 255 is not known: 0 is assumed)")
+                return fd
     return None
 
 
@@ -2739,7 +2825,7 @@ def find_fields(case, model, singles, aff, units, runs, log):
             got.append(hit)
             pos += len(hit[1])
         if got is None:
-            got = explain(run, msgs, aff, units, case["nbytes"])
+            got = explain(run, msgs, aff, units, case["nbytes"]) or explain(run, msgs, aff, units, case["nbytes"], 0, True)
             if got is not None:
                 got = [(fd, rows, None) for fd, rows in got]
         if got is None:
