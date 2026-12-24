@@ -1,0 +1,2 @@
+=== 08: head -5 /tmp/uart.lst
+head: cannot open '/tmp/uart.lst' for reading: No such file or directory

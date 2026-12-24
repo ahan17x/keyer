@@ -491,3 +491,11 @@ How QA applies them (defaults taken, no questions):
   were stopped by the listing step (keyerasm writes no -l with --check-timing) and by plain
   `pip` with no Python or venv advice; all three flagged the README placeholders, "tile" used
   two ways, and the run-time and test-count disagreements.
+- 2026-12-24: Q-009 item 3 done. CI run 51515502345 (mode clean, master at dispatch): on
+  python:3.9-slim and ubuntu:24.04 the quickstart and flip pass and the clone stays clean; the
+  playground build fails without pytest (F2, firmware) and the page 404s; keyerasm writes no
+  listing with --check-timing (C1); `pip` is absent on Ubuntu and a Mac, a venv works (C2);
+  with it, pytest tools/ 2,263 passed in 40 min 48 s (the README's figure holds) and
+  `cd test && make` 107 pass, 4 skip, 0 fail on Icarus 12.0; dayone needs micropython, the
+  Ubuntu package works (C3). The three readers' stalls are C4 (wording) and F3. Results in
+  test/qa/clean/.

@@ -1,0 +1,2 @@
+=== 03: pip install cocotb pytest
+bash: line 1: pip: command not found

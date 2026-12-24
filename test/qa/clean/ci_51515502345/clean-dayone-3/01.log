@@ -1,0 +1,2 @@
+=== 01: python3 tools/dayone/run.py
+MicroPython not found (micropython): brew install micropython, or build the unix port (.github/workflows/dayone.yaml)
