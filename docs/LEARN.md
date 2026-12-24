@@ -566,3 +566,28 @@ Log:
   development material gives 59 of 68 with nothing worse than the
   baseline; of the 27 development protocols 20 pass now (new: flexray
   with its 24-bit CRC, em4100).
+- 11:40 to 12:00 UTC: three more family subagents handed in: pulse
+  width and distance (`learn-f2`), data clocked by a second pin
+  (`learn-f4`), program size and registers (`learn-f6`). The first two
+  are merged with the earlier two on `learn-int` (five conflicts in the
+  learner, each resolved by keeping both sides; one test of the serial
+  family given a wider bound, a quarter of a bit, because its speaker
+  with data-dependent character starts is now learned as a wave with
+  stated wobble where it was declined). On that merge: the learner's
+  173 tests pass; regression 100 of 107 on all development material,
+  nothing worse than before; 23 of the 27 development protocols pass
+  (new since the baseline: flexray, em4100, stepper_motor, i2s,
+  sdcard_sd). The program-size branch changes the same back-end
+  functions as the others, so its own writer merges it, in a separate
+  worktree (branch `learn-m`). The two-level-codes subagent is still
+  at work.
+- 12:05 UTC: the development run 51571695668 so far: record, learn
+  and check succeeded for all 27 protocols, so the learn job in its
+  final form (no checkout, no network, empty environment) works on
+  GitHub. One RTL replay job failed: in one recording window of
+  stepper_motor the model and the RTL differ on uo[0], the host's
+  MISO, for the last cycles of the last host transaction
+  (`rec_0027.json.gz cycle 40628 of 40637: uo_out model=00
+  RTL=00000001`). A subagent is finding the cause (it reads and
+  simulates; it changes neither the model nor the RTL). Nothing is
+  concluded yet.
