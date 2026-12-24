@@ -499,3 +499,9 @@ How QA applies them (defaults taken, no questions):
   `cd test && make` 107 pass, 4 skip, 0 fail on Icarus 12.0; dayone needs micropython, the
   Ubuntu package works (C3). The three readers' stalls are C4 (wording) and F3. Results in
   test/qa/clean/.
+- 2026-12-24: Q-009 item 4, red team 14 (formal/lec): seven planted cases predicted to pass the
+  check wrongly (test/qa/redteam_14/: two shorts, a cell model the netlist defines itself, an
+  undriven RTL wire, simulation-only RTL, a sensitivity list, VERILOG_DEFINES). Shown locally
+  by Icarus (MCID read differs) and a partial lec run; the full runs are qa_fuzz mode lec on
+  master's formal/lec and gds run 51012864700, dispatched by a watcher when no other session's
+  run is queued. Red team 15 (gate-level and SDF controls) started.
