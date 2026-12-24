@@ -207,6 +207,7 @@ def test_the_judge_counts_from_the_start():
     assert rec.trace[-1][0] < n and all(0 <= t <= n for t in rec.out_at[0])
 
 
+@lr.pj.need_sigrok()
 def test_wrong_program_control_that_cannot_be_made(tmp_path, monkeypatch):
     """A learned program with no literal POP, or one that no longer fits
     with the added instruction, makes the wrong-program control 'not
@@ -233,6 +234,7 @@ def test_wrong_program_control_that_cannot_be_made(tmp_path, monkeypatch):
     assert "not testable" in t and "| nosuch | - | - | no verdict |" in t and "**1 of 2 pass.**" in t
 
 
+@lr.pj.need_sigrok()
 def test_quick_check_equals_the_rig(monkeypatch):
     """run_tile (check --quick, development only) shows the judge what
     run_chip shows it: the same changes at the same cycles and the same

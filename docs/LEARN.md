@@ -520,3 +520,25 @@ Log:
   material with the fast check (`tools/learn_regress.py`): 18 of the
   27 development protocols, 14 of 16 made-up speakers and uart. Six
   family subagents started (default 22).
+- 11:10 UTC: the six family subagents were stopped part-way by a usage
+  limit of this session's account some time after 07:40 and resumed at
+  11:05 from their worktrees (commits and uncommitted work kept); the
+  hand-in time given to them is 14:00 UTC.
+- 11:10 UTC: the acceptance of every case file on GitHub
+  (51526300064, branch `learn-cases`, commit a54ebad): 58 of 58
+  accepted, the 20 drawn among them.
+- 11:20 UTC: the `check` workflow failed on two pushes of mine
+  (84f40c1 on `learn`, a54ebad on `learn-cases`): one test of
+  `tools/test_learn_rig.py`,
+  `test_wrong_program_control_that_cannot_be_made`, runs the uart
+  judge, which needs sigrok, and that workflow has none. A fault in my
+  test, not in the chip or the rig: all other 2,389 tests of that run
+  passed. That test and `test_quick_check_equals_the_rig` now skip
+  where sigrok is missing, as `test_uart_case_accepted_and_checked`
+  already did (checked with sigrok hidden: 3 skipped; with sigrok: 2
+  passed). `check` succeeded on 4932db8, before that test existed; the
+  next push that starts workflows shows whether it is green again. All
+  other workflows of those pushes succeeded (sigrok, protocols,
+  poison, test, docs, latency, timing_proof, rx_tolerance;
+  gl_catalogue skipped), except the `learn` run of 84f40c1 that I
+  cancelled.
