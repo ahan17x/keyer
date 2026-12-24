@@ -767,7 +767,17 @@ CLOCKED = {
     "lrck":     ("lrck",       [18, 19, 20], 2, 4, 512, 2700),
     "freeclk":  ("freeclk",    [18, 19, 20], 2, 3, 840, 700),
     "preclk":   ("preclk",     [0, 1],       2, 2, 1740, 600),
+    "bus4":     ("bus4",       [0, 1, 2, 3], 2, 2, 4200, 200),
+    "ckdat":    ("ckdat",      [0, 1, 2],    3, 2, 1064, 200),
+    "diffpair": ("diffpair",   [2, 3],       2, 3, 1056, 200),
+    "twowire":  ("twowire",    [4, 5],       3, 2, 13320, 200),
+    "fck5s":    ("fck5s",      [18, 19, 20], 2, 3, 240, 200),
+    "fck6w32":  ("fck6w32",    [18, 19, 20], 4, 2, 484, 200),
+    "fck8w32":  ("fck8w32",    [18, 19, 20], 4, 2, 662, 200),
+    "fck12w16": ("fck12w16",   [0, 1, 2],    2, 3, 580, 200),
+    "fck14w32": ("fck14w32",   [18, 19, 20], 4, 2, 1102, 200),
 }
+EXACT = ["ckdat", "diffpair", "fck5s", "fck6w32", "fck8w32", "fck12w16", "fck14w32", "freeclk", "preclk"]
 
 
 def record_clocked(name, seed=1, shuffle=False):
@@ -795,7 +805,7 @@ def test_clocked_speakers_are_learned(tmp_path, name):
         want = run(_synth(f), msgs, pads, end)
         got = run(words, msgs, pads, end)
         assert any(want)
-        assert same_wave(want, got), (name, msgs)
+        assert same_wave(want, got, 0 if name in EXACT else 2), (name, msgs)
 
 
 @pytest.mark.parametrize("name", ["lrck", "freeclk"])
@@ -851,3 +861,44 @@ def test_a_clock_that_stops_is_not_taken_as_running_free(tmp_path):
 def test_shuffled_labels_are_not_learned_clocked(tmp_path, name):
     res, out = learn(tmp_path, record_clocked(name, shuffle=True))
     assert res["status"] == "declined", name
+
+
+@pytest.mark.parametrize("name", ["bus4", "ckdat", "diffpair"])
+def test_pins_that_change_together_are_written_together(tmp_path, name):
+    res, out = learn(tmp_path, record_clocked(name))
+    assert res["status"] == "learned", res["reason"]
+    assert "one write of the whole port" in (out / "description.md").read_text()
+    assert "outb r7" in (out / "program.s").read_text()
+
+
+def test_port_write_only_where_the_other_pins_are_known():
+    """One write of the port sets every uio pin: it is used only where the
+    pins that do not change are at a level known without the message."""
+    c = lambda t, ch, v: dict(t=t, ch=ch, w="c", v=v, site=None, dsite=None, extra=0)
+    site = K.Site("L", 2, 0)
+    site.unit = object()
+    lv = lambda t, ch: dict(t=t, ch=ch, w="L", v=None, site=site, dsite=None, extra=0)
+    pads = [0, 1, 2]
+    # clock and select fall together while the data pin is at its idle level, to which it returns
+    assert sorted(K.port_groups([c(10, 0, 0), c(10, 1, 0), lv(20, 2), c(30, 2, 1)], pads, [1, 1, 1], 0)) == [0]
+    # ... but not if a message leaves the data pin at its last bit: the next message would find it there
+    assert K.port_groups([c(10, 0, 0), c(10, 1, 0), lv(20, 2)], pads, [1, 1, 1], 0) == {}
+    # ... and again while the data pin holds a bit: not known, so no port write
+    ev = [lv(10, 2), c(20, 0, 0), c(20, 1, 0)]
+    assert K.port_groups(ev, pads, [1, 1, 1], 0) == {}
+    # a pin outside the port cannot be written with it
+    assert K.port_groups([c(10, 0, 0), c(10, 1, 0)], [0, 18], [1, 0], 0) == {}
+    # a second message finds a pin where the first left it, not where it was at the start
+    ev = [c(10, 0, 0), c(10, 1, 0), c(30, 0, 1), c(30, 1, 1), c(40, 2, 0)]
+    assert sorted(K.port_groups(ev, pads, [1, 1, 1], 0)) == [2]
+    assert sorted(K.port_groups(ev, pads, [1, 1, 1], 2)) == [0, 2]
+
+
+def test_writing_together_does_not_make_a_program_late(tmp_path):
+    """Putting the port's byte together takes slots; where the wave leaves
+    none before its first change the pins are written one after the other,
+    on time."""
+    f, pads, nbytes, nmsg, cyc, tail = CLOCKED["twowire"]
+    res, out = learn(tmp_path, record_clocked("twowire"))
+    assert res["status"] == "learned", res["reason"]
+    assert "later after reset" not in (out / "description.md").read_text()

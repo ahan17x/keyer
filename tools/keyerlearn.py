@@ -1634,8 +1634,92 @@ def linearise(case, model, units, fields, q, opts):
         regfree[u.reg] = i + 1
         return u, rdy
 
+    def port_write(i0, idxs, img):
+        """Pins of the uio port that change in one cycle: one OUTB. The byte
+        is put together in r7 in the slots just before the write."""
+        ilast = idxs[-1]
+        byu = []
+        for j in idxs:
+            x = ev[j]
+            if x["w"] == "c":
+                img |= x["v"] << pads[x["ch"]]
+                if x["ch"] in lvlreg:
+                    fix[x["ch"]] = (x["v"], ilast + 1)
+            else:
+                for it in byu:
+                    if it[0] is x["site"].unit:
+                        it[1].append((x["site"], pads[x["ch"]]))
+                        break
+                else:
+                    byu.append((x["site"].unit, [(x["site"], pads[x["ch"]])]))
+            chan_free[x["ch"]] = ilast + 1
+        code = []
+        flip = 0
+        for _, ss in byu:
+            ss.sort(key=lambda x: x[0].gi)
+            u, _ = use(ss[0][0], i0)
+            g0 = ss[0][0].gi
+            up, down = {}, {}
+            turned = [s.inv != (u.pol if s.gi == g0 else u.base_inv) for s, _ in ss]
+            dmax = ss[-1][0].gi - g0
+            if len(ss) == 2 and dmax == 0 and abs(ss[0][1] - ss[1][1]) == 1 and turned[0] != turned[1]:
+                # one bit, upright on one pin and inverted on its neighbour: 1 or 2, moved to the pair's place
+                r = "r6" if code else "r7"
+                low = min(ss[0][1], ss[1][1])
+                code += ["mov %s, %s" % (r, u.reg), "andi %s, 1" % r]
+                code += ["addi %s, 1" % r] if turned[0 if ss[0][1] == low else 1] else ["neg %s" % r, "addi %s, 2" % r]
+                code += ["shl %s" % r] * low + (["or r7, r6"] if r == "r6" else [])
+                ss = []
+            for (s, pad), tv in zip(ss, turned):
+                d = s.gi - g0
+                if tv:
+                    flip |= 1 << pad
+                up.setdefault(pad - d, []).append(pad)
+                down.setdefault(pad + d, []).append(pad)
+            rising = len(up) <= len(down) or dmax > 7
+            for k, pds in sorted((up if rising else down).items()):
+                r = "r6" if code else "r7"
+                code.append("mov %s, %s" % (r, u.reg))
+                if rising:
+                    code += ["shl %s" % r] * k + ["shr %s" % r] * -k
+                else:
+                    code.append("rev8 %s" % r)                      # bit d of the register is now bit 7 - d
+                    code += ["shr %s" % r] * (7 - k) + ["shl %s" % r] * (k - 7)
+                code.append("andi %s, %d" % (r, sum(1 << x for x in pds)))
+                if r == "r6":
+                    code.append("or r7, r6")
+            u.last_site = ilast
+            regfree[u.reg] = ilast + 1
+            later = [x.ev for g in u.groups for x in g if x.ev > ilast]
+            if dmax and (later or any(fd["wants_bit"](u) and fd["left"] > 0 for fd in fields)):
+                # the bits that went out together are shifted away one by one afterwards
+                D = min(later) if later else ilast + 1
+                for _ in range(dmax):
+                    flush_bit(u, D)
+                    u.ready = chain("shr %s" % u.reg, (u.reg,), ilast + 1, D)
+                    u.gi += 1
+                    u.pol = u.base_inv
+                    u.shifted = False
+                    u.pending = True
+        if not code:
+            code = ["ldi r7, %d" % img]
+        else:
+            code += (["xori r7, %d" % flip] if flip else []) + (["ori r7, %d" % img] if img else [])
+        return dict(k="w", t=ev[i0]["t"], text="\n".join(code + ["outb r7"]), words=len(code) + 1, lead=len(code),
+                    slots=len(code) + 1)
+
+    par = {} if opts.get("noport") else port_groups(ev, pads, model.init, q)
+    if par:
+        PORT_SEEN[0] = True
+    par_rest = set(j for idxs, _ in par.values() for j in idxs[1:])
     timed = []
     for i, e in enumerate(ev):
+        if i in par:
+            timed.append(port_write(i, *par[i]))
+            continue
+        if i in par_rest:
+            timed.append(dict(k="w", t=e["t"], text="", words=0, slots=1, null=True))     # written with the one before
+            continue
         ch = e["ch"]
         pad = pads[ch]
         for s, extra in ([(e["dsite"], e["extra"])] if e["dsite"] is not None else []) + list(e.get("more", ())):
@@ -1755,7 +1839,7 @@ def linearise(case, model, units, fields, q, opts):
     for g in range(n + 1):
         dst = init_nodes if g < q else frame_nodes
         dst += gaps[g]
-        if g < n:
+        if g < n and not timed[g].get("null"):
             dst.append(timed[g])
     return init_nodes, frame_nodes
 
@@ -2459,8 +2543,10 @@ def describe(case, res):
             ex = sorted(set(e["extra"] for e in ev[a:b + 1] if e["dsite"] is not None))
             rate = "; a bit takes %s cycles, and %s more when its length is the long one" % (
                 " or ".join(str(x) for x in per[:4]) if per else "?", " or ".join(str(x) for x in ex[:4]))
-        elif len(per) == 1:
+        elif len(per) == 1 and per[0] > 0:
             rate = "; one bit every %s, %.6g bit/s" % (fmt_time(per[0], clk), clk / float(per[0]))
+        elif len(per) == 1:
+            rate = "; all its bits at once, one to a pin"
         elif per:
             rate = "; bits %d to %d cycles apart" % (per[0], per[-1])
         else:
@@ -2521,6 +2607,9 @@ def describe(case, res):
     if notes.get("skew"):
         L.append("Pins that the device changes in the same cycle are written one after the other, up to %d cycles apart "
                  "(one thread of the chip writes one pin per slot)." % notes["skew"])
+    if re.search(r"^\s+outb r7$", res["text"], re.M):
+        L.append("Pins of the uio port that the device changes in the same cycle are written in the same cycle, with "
+                 "one write of the whole port.")
     if notes.get("start_late"):
         L.append("The program's first change comes %d cycles later after reset than the device's (its setup does "
                  "not fit in the time the device takes)." % notes["start_late"])
@@ -3065,6 +3154,109 @@ def learn_continuous(case, model, singles, aff, log, P):
                 break                      # the wrong place for the message's start: try the next
     raise Decline("the device never stops (it repeats every %d cycles) and no program reproduced the recordings: %s" % (
         P, "; ".join(errors) or "no place for the start of a message fits"))
+
+
+# ---------------------------------------------------------------- pins that change in the same cycle: the port write
+
+PORT_SEEN = [False]     # linearise wrote pins together since attempts() was last called
+PORT_ON_TIME = [True]   # a program that writes pins together must not be late for it (the first round of attempts)
+
+
+def port_groups(ev, pads, init, q):
+    """Changes that fall in the same cycle and can be made by one write of
+    the whole uio port (OUTB): all on uio pads, each a fixed level or a bit
+    of the message, while every other watched uio pad is at a level that is
+    known without the message. Returns {first event: (events, the levels
+    of the other pads as a byte)}."""
+    nch = len(pads)
+
+    def after(known, e):
+        if e["w"] == "c":
+            known[e["ch"]] = e["v"]
+        elif e["w"] == "B":
+            known[e["ch"]] = 1 - e["v"]
+        else:
+            known[e["ch"]] = None
+
+    final = list(init)
+    for e in ev:
+        after(final, e)
+    known = list(init)
+    touched = set()
+    out = {}
+    i = 0
+    while i < len(ev):
+        k = i
+        while k < len(ev) and ev[k]["t"] == ev[i]["t"]:
+            k += 1
+        run = ev[i:k]
+        ok = k - i >= 2 and (i >= q or k <= q)
+        for e in run:
+            if (pads[e["ch"]] >= 8 or e["w"] not in ("c", "L") or e["dsite"] is not None or e.get("more")
+                    or (e["w"] == "L" and e["site"].unit is None)):
+                ok = False
+        img = 0
+        if ok:
+            mine = set(e["ch"] for e in run)
+            for ch in range(nch):
+                if pads[ch] >= 8 or ch in mine:
+                    continue
+                # in a second message the pin is where the first one left it
+                if known[ch] is None or (i >= q and ch not in touched and final[ch] != known[ch]):
+                    ok = False
+                    break
+                img |= known[ch] << pads[ch]
+        if ok:
+            out[i] = (list(range(i, k)), img)
+        for j in range(i, k):
+            after(known, ev[j])
+            if j >= q:
+                touched.add(ev[j]["ch"])
+        i = k
+    return out
+
+
+_attempts_one_by_one = attempts
+
+
+def attempts(snaps=(0, 2)):       # noqa: F811
+    """The attempts as before, pins that change in the same cycle written
+    together where the port allows, as long as the program is on time;
+    then, if that was done anywhere, all of them again with those pins
+    written one after the other (for waves too fast to put the port's byte
+    together), and last with the pins together and the program late."""
+    PORT_SEEN[0] = False
+    base = _attempts_one_by_one(snaps)
+    for o in base:
+        PORT_ON_TIME[0] = True
+        yield o
+    if PORT_SEEN[0]:
+        for o in base:
+            yield dict(o, noport=1, name=o["name"] + ", pins that change together written one after the other")
+        for o in base:
+            PORT_ON_TIME[0] = False
+            yield dict(o, name=o["name"] + ", pins written together even if that makes the program late")
+
+
+def uses_port(nodes):
+    return any(uses_port(nd["body"]) if nd["k"] == "loop" else nd["text"].endswith("outb r7") for nd in nodes)
+
+
+_emit_fixing_any = emit_fixing
+
+
+def emit_fixing(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes=None):      # noqa: F811
+    """emit_fixing as before, but a program that writes pins together is
+    not allowed to run late for it: putting the port's byte together takes
+    slots, and where they are not there the pins are better written one
+    after the other on time (the later attempts)."""
+    port = PORT_ON_TIME[0] and (uses_port(init_nodes) or uses_port(frame_nodes))
+    if port and shift:
+        raise Late("no room to put the port's byte together before the first change")
+    text, notes = _emit_fixing_any(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes)
+    if port and notes.get("gap_late"):
+        raise Late("no room to put the port's byte together between two messages")
+    return text, notes
 
 
 # ---------------------------------------------------------------- lines that never stop: the second thread
