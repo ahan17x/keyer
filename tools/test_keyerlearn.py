@@ -787,10 +787,11 @@ CLOCKED = {
     "wsalt":    ("wsalt",      [18, 19, 20], 4, 3, 870, 300),
     "hdr":      ("hdr",        [18, 19, 20], 2, 3, 720, 300),
     "twi":      ("twi",        [0, 1], 3, 3, 960, 300),
+    "freeclk2": ("freeclk2",   [18, 19, 20], 1, 4, 338, 620),
     "ddr":      ("ddr",        [18, 19, 20], 2, 3, 350, 300),
 }
 EXACT = ["ckdat", "diffpair", "fck5s", "fck6w32", "fck8w32", "fck12w16", "fck14w32", "freeclk", "preclk", "tap", "latch", "csbyte", "dual",
-         "w32m3", "nine", "wsalt", "hdr", "twi", "ddr"]
+         "w32m3", "nine", "wsalt", "hdr", "twi", "ddr", "freeclk2"]
 
 
 def record_clocked(name, seed=1, shuffle=False):
@@ -1021,3 +1022,33 @@ def test_peel_lead_marks_the_first_loop_only():
     assert K.peel_lead(nodes) and inner.get("peel_first") and not later.get("peel_first")
     assert not K.peel_lead(nodes) and not later.get("peel_first")
     assert not K.peel_lead([w(5), later])
+
+
+def test_a_late_message_stays_in_step_with_another_free_clock(tmp_path):
+    """The same claim on the speaker `freeclk2` (another clock period, one
+    byte, an enable line): wherever in the clock period the message comes,
+    its first bit sits where that of a message that waited sits."""
+    f, pads, nbytes, nmsg, cyc, tail = CLOCKED["freeclk2"]
+    res, out = learn(tmp_path, record_clocked("freeclk2"))
+    assert res["status"] == "learned", res["reason"]
+    assert "second thread" in (out / "description.md").read_text()
+    words = K.assemble((out / "program.s").read_text(), CLK)
+    import keyersim
+    where = []
+    for late in (0, 1500, 1507, 1519, 1533, 1548):
+        m = keyersim.Machine()
+        m.load(words)
+        m.ext_uio = 0xFF
+        if not late:
+            m.host_inbox_push(0, 0xFF)
+        m.host_run(0, True)
+        while m.cycle < 3000:
+            if late and m.cycle == late:
+                m.host_inbox_push(0, 0xFF)
+            m.step()
+        clk, en, dat = K.pad_edges(m.pin_events, pads, 3000)
+        first = next(t for t, v in dat if v == 1)       # the first data bit, a 1
+        assert late < first < late + 200
+        fall = max(t for t, v in clk if v == 0 and t <= first)
+        where.append(first - fall)
+    assert len(set(where)) == 1, where
