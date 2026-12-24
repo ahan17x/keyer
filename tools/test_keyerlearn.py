@@ -1053,3 +1053,267 @@ def test_f5_loose_reading_only_after_the_others():
     got = K.explain(_f5_rows(gray, 7, msgs, aff), msgs, aff, [], 3, 0, True)
     assert len(got) == 1 and "Gray code" in got[0][0]["text"] and got[0][0]["value"]([0, 0xB4, 0]) == (0xB4 ^ 0x5A) & 0x7F
     assert K.explain(_f5_rows(lambda m: (m[0] * 3 + m[1]) & 255, 8, msgs, aff), msgs, aff, [], 3, 0, True) is None
+
+
+# ---------------------------------------------------------------- family f1: asynchronous serial, and a source on its own clock
+
+F1_CASES_DIR = os.path.join(HERE, "learn_cases")
+F1_SPEAKERS = ["synth_ser7e2", "synth_ser9", "synth_serinv", "synth_serbrk", "synth_ser15", "synth_serfast8",
+               "synth_serpack", "synth_serfastpar"]
+
+
+def f1_case(name):
+    """A made-up speaker of tools/learn_cases (its case file and its firmware)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(name, os.path.join(F1_CASES_DIR, name + ".py"))
+    c = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(c)
+    c.words = K.assemble(open(os.path.join(F1_CASES_DIR, "synth", c.FW)).read(), c.CLK_HZ)
+    c.values = [sorted(v) for v in c.MESSAGE]
+    return c
+
+
+def f1_run(words, msgs, c, cycles):
+    return K.pad_edges(K.simulate(words, [b for m in msgs for b in m], cycles), c.TX, cycles)
+
+
+def f1_record(c, seed=1, shuffle=False):
+    """The rig's training set (docs/LEARN.md section 5) for a case file's speaker."""
+    rng = random.Random(seed)
+    rnd = lambda: [rng.choice(v) for v in c.values]
+    base = rnd()
+    lists = [[base]]
+    for i, vals in enumerate(c.values):
+        for b in range(8):
+            if base[i] ^ (1 << b) in vals:
+                lists.append([base[:i] + [base[i] ^ (1 << b)] + base[i + 1:]])
+    lists += [[rnd()] for _ in range(16)]
+    nsingle = len(lists)
+    lists += [[rnd() for _ in range(c.N)] for _ in range(4)]
+    recs = []
+    for msgs in lists:
+        run_end = int(c.cycles(msgs, c.CLK_HZ))
+        edges = f1_run(c.words, msgs, c, run_end)
+        last = max([e[-1][0] for e in edges if e] or [0])
+        recs.append(dict(messages=msgs, end=last + 4095 * ((run_end - last) // 4095), windows=[],
+                         edges=[[[-1, 1 if p < 8 else 0]] + [[t, v] for t, v in e] for p, e in zip(c.TX, edges)]))
+    if shuffle:
+        labels = [r["messages"] for r in recs[:nsingle]]
+        for k in range(nsingle):
+            recs[k]["messages"] = labels[(k + 1) % nsingle]
+    return dict(format=1, case=0, clock_hz=c.CLK_HZ, pullups_on_uio=True, channels=[dict(pad=p) for p in c.TX],
+                message_bytes=len(c.values), recordings=recs)
+
+
+@pytest.mark.parametrize("name", F1_SPEAKERS)
+def test_f1_serial_speakers_are_learned(tmp_path, name):
+    """Start and stop bits around 7, 8 or 9 data bits, parity, an inverted
+    line that idles low, a break before the frame, fifteen characters with
+    a gap that is no whole number of bits, values packed across characters,
+    the fastest loop: the learned program makes the speaker's wave for
+    messages neither has seen, to the cycle."""
+    c = f1_case(name)
+    res, out = learn(tmp_path, f1_record(c))
+    assert res["status"] == "learned", res["reason"]
+    words = K.assemble((out / "program.s").read_text(), c.CLK_HZ)
+    assert len(words) <= 256
+    rng = random.Random(77)
+    for trial in range(6):
+        msgs = [[rng.choice(v) for v in c.values] for _ in range(c.N if trial % 2 else 1)]
+        end = int(c.cycles(msgs, c.CLK_HZ))
+        want, got = f1_run(c.words, msgs, c, end), f1_run(words, msgs, c, end)
+        assert any(want), "the speaker made no change"
+        assert same_wave(want, got, tol=0), (name, msgs)
+
+
+@pytest.mark.parametrize("name", ["synth_ser7e2", "synth_serinv", "synth_serbrk"])
+def test_f1_shuffled_labels_are_not_learned(tmp_path, name):
+    c = f1_case(name)
+    res, out = learn(tmp_path, f1_record(c, shuffle=True))
+    if res["status"] == "declined":
+        assert res["reason"]
+        return
+    words = K.assemble((out / "program.s").read_text(), c.CLK_HZ)
+    rng = random.Random(5)
+    bad = 0
+    for _ in range(8):
+        msgs = [[rng.choice(v) for v in c.values]]
+        end = int(c.cycles(msgs, c.CLK_HZ))
+        bad += not same_wave(f1_run(c.words, msgs, c, end), f1_run(words, msgs, c, end))
+    assert bad >= 7
+
+
+def test_f1_a_long_frame_is_one_loop_over_its_characters(tmp_path):
+    """Fifteen characters are one loop of fourteen and the last one, not
+    fifteen copies: the pieces compress() leaves are put together."""
+    c = f1_case("synth_ser15")
+    res, out = learn(tmp_path, f1_record(c))
+    text = (out / "program.s").read_text()
+    assert len(K.assemble(text, c.CLK_HZ)) <= 60
+    assert re.search(r"ldi r\d, 14\b", text)
+
+
+def _w(t, text="outr 18, r0"):
+    return dict(k="w", t=t, text=text, words=1)
+
+
+def _f(text="shr r0"):
+    return dict(k="f", text=text, ready=0, deadline=0, slots=1, words=1)
+
+
+def test_f1_merge_loops_puts_the_pieces_of_a_repeat_together():
+    def rounds(k0, n):
+        return [x for k in range(k0, k0 + n) for x in (_w(100 + 40 * k), _f())]
+
+    def loop(k0, n):
+        body = rounds(k0, 1)
+        return dict(k="loop", n=n, body=body, period=40, t=body[0]["t"], sig=K._sig(body))
+
+    # a round written out, a loop of three, a loop of four, a round written out: nine rounds
+    note = {}
+    out = K.merge_loops(rounds(0, 1) + [loop(1, 3), loop(4, 4)] + rounds(8, 1), 0, note)
+    assert len(out) == 1 and out[0]["n"] == 9 and out[0]["period"] == 40 and out[0]["t"] == 100 and note["merged"]
+    # a loop of two loops of three
+    inner = loop(0, 3)
+    outer = dict(k="loop", n=2, body=[inner], period=120, t=100, sig=K._sig([inner]))
+    out = K.merge_loops([outer])
+    assert len(out) == 1 and out[0]["n"] == 6 and out[0]["period"] == 40
+    # not the same stretch, or not where the loop ends: left alone
+    note = {}
+    seq = [loop(0, 3), loop(4, 4)]                     # one round's time is missing between them
+    assert [x["n"] for x in K.merge_loops(seq, 0, note)] == [3, 4] and not note
+    seq = [loop(0, 3)] + [_w(100 + 40 * 3, "set 18"), _f()]
+    assert len(K.merge_loops(seq)) == 3
+    # within the wobble allowed, and no further
+    late = loop(3, 4)
+    late["t"] += 2
+    late["body"][0]["t"] += 2
+    assert len(K.merge_loops([loop(0, 3), late], 2)) == 1 and len(K.merge_loops([loop(0, 3), late], 0)) == 2
+
+
+def foreign_serial(msgs, unit, rng, jitter, data_bits=8, parity=None, stop=1, char_gap=0.0, msg_gap=5.0, idle=1):
+    """An asynchronous serial line from a source with its own clock: a bit
+    lasts `unit` cycles (any real number), every edge is seen at a whole
+    cycle and wobbles by up to `jitter` cycles; the source waits char_gap
+    bit times after every character. Cycle 0 is the first change."""
+    t, lvl, edges = rng.random(), idle, []
+    for msg in msgs:
+        for byte in msg:
+            d = [(byte >> k) & 1 for k in range(data_bits)]
+            p = [] if parity is None else [(sum(d) + (parity == "odd")) & 1]
+            for bit in [0] + d + p + [1] * stop:
+                bit ^= 1 - idle
+                if bit != lvl:
+                    edges.append([int(t) + rng.randint(-jitter, jitter), bit])
+                    lvl = bit
+                t += unit
+            t += char_gap * unit
+        t += msg_gap * unit
+    t0 = edges[0][0]
+    return [[x - t0, v] for x, v in edges]
+
+
+def foreign_file(unit, nbytes=2, jitter=1, seed=5, pad=18, runs=2, values=256, **kw):
+    rng = random.Random(seed)
+    rnd = lambda: [rng.randrange(values) for _ in range(nbytes)]
+    base = rnd()
+    lists = [[base]] + [[base[:i] + [base[i] ^ (1 << b)] + base[i + 1:]] for i in range(nbytes) for b in range(8)
+                        if base[i] ^ (1 << b) < values]
+    lists += [[rnd()] for _ in range(16)]
+    lists += [[rnd() for _ in range(runs)] for _ in range(4)]
+    recs = []
+    for msgs in lists:
+        e = foreign_serial(msgs, unit, rng, jitter, **kw)
+        recs.append(dict(messages=msgs, end=e[-1][0] + 4095, windows=[], edges=[[[-1, kw.get("idle", 1)]] + e]))
+    return dict(format=1, case=0, origin="trigger", clock_hz=CLK, pullups_on_uio=True, channels=[dict(pad=pad)],
+                message_bytes=nbytes, recordings=recs)
+
+
+@pytest.mark.parametrize("unit,jitter", [(4050.22, 0), (4050.22, 2), (4050.22, 3), (1041.67, 1), (333.4, 1), (521.0, 2)])
+def test_f1_the_unit_is_fitted_as_a_real_number(tmp_path, unit, jitter):
+    """A source on its own clock: the description gives the unit as a real
+    number of cycles, close to the source's, and the tolerance the program
+    was held to, which is the wobble seen and a few cycles."""
+    res, out = learn(tmp_path, foreign_file(unit, jitter=jitter))
+    assert res["status"] == "learned", res["reason"]
+    text = (out / "description.md").read_text()
+    m = re.search(r"one unit is ([0-9.]+) cycles", text)
+    assert m and abs(float(m.group(1)) - unit) < 0.2, text
+    m = re.search(r"lie up to (\d+) cycles from the fitted grid\), so the program was accepted with every change within "
+                  r"(\d+) cycles", text)
+    assert m and int(m.group(1)) <= 2 * jitter + 2 and int(m.group(2)) <= int(m.group(1)) + 4, text
+    assert "idle level" in text
+    words = K.assemble((out / "program.s").read_text(), CLK)
+    for msgs in ([[0xA5, 0x3C]], [[0x81, 0x7E], [0x55, 0xAA]]):
+        got = run(words, msgs, [18], int(len(msgs) * 30 * unit) + 2 * K.TRIGGER_LEAD)[0]
+        assert got[0][1] == 1 and got[0][0] < 64 and got[1][0] > 1000
+        data, worst = uart_bytes(got[1:], unit)
+        assert data == [b for m in msgs for b in m]
+        assert worst <= 4.0, worst                      # a slot's rounding and a loop's: no growth along the frame
+
+
+def test_f1_exact_recordings_get_no_fitted_grid(tmp_path):
+    """Recordings that agree to the cycle are reproduced to the cycle; the
+    fitted grid is for those that do not."""
+    c = f1_case("synth_ser7e2")
+    res, out = learn(tmp_path, f1_record(c))
+    text = (out / "description.md").read_text()
+    assert "one unit is" not in text and "do not agree to the cycle" not in text
+    assert "largest difference in time being 0 cycle" in text
+
+
+@pytest.mark.parametrize("char_gap,parts", [(0.37, 2), (2.5, 2), (0.0, 1), (3.0, 1)])
+def test_a_gap_between_characters_on_a_foreign_clock(tmp_path, char_gap, parts):
+    """The source waits after every character, the same time in every
+    send. Where that is no whole number of bits the wave is in parts, each
+    on the unit's grid from its own first change."""
+    unit = 4050.22
+    res, out = learn(tmp_path, foreign_file(unit, jitter=2, char_gap=char_gap))
+    assert res["status"] == "learned", res["reason"]
+    text = (out / "description.md").read_text()
+    m = re.search(r"one unit is ([0-9.]+) cycles", text)
+    assert m and abs(float(m.group(1)) - unit) < 0.25, text
+    assert ("The wave is in %d parts" % parts in text) == (parts > 1), text
+    words = K.assemble((out / "program.s").read_text(), CLK)
+    msgs = [[0x81, 0x7E], [0x55, 0xAA]]
+    got = run(words, msgs, [18], int(len(msgs) * 40 * unit) + 2 * K.TRIGGER_LEAD)[0]
+    data, worst = uart_bytes(got[1:], unit)
+    assert data == [b for m in msgs for b in m] and worst <= 4.0
+    starts = [x for x, v in got[1:] if v == 0]
+    second = min(starts, key=lambda x: abs(x - starts[0] - (10 + char_gap) * unit))
+    assert abs(second - starts[0] - (10 + char_gap) * unit) <= 6          # the gap itself is kept
+
+
+def test_f1_grid_walk_and_solve():
+    rng = random.Random(1)
+    U = 97.31
+    T = [500 + n * U + rng.uniform(-2, 2) for n in (0, 1, 2, 5, 6, 9, 10, 13, 20, 21, 22, 30)]
+    place = K._grid_walk(T, T[1] - T[0], 6.0)
+    assert [n for _, n in place] == [0, 1, 2, 5, 6, 9, 10, 13, 20, 21, 22, 30] and {s for s, _ in place} == {0}
+    got, org, se = K._grid_solve(T, place)
+    assert abs(got - U) < 0.2 and abs(org[0] - 500) < 3 and se < 0.2
+    # a second part that starts off the grid
+    T2 = T + [T[-1] + 4.4 * U + n * U for n in (0, 1, 3, 4)]
+    place = K._grid_walk(T2, T[1] - T[0], 6.0)
+    assert [s for s, _ in place] == [0] * 12 + [1] * 4 and [n for _, n in place[12:]] == [0, 1, 3, 4]
+    got, org, se = K._grid_solve(T2, place)
+    assert abs(got - U) < 0.2 and len(org) == 2
+    assert K._even(7.2) == 8 and K._even(6.9) == 6 and K._even(4097.0) in (4096, 4098)
+
+
+def test_f1_a_sender_that_takes_time_by_the_data_is_not_learned_wrong(tmp_path):
+    """synth_serbranch counts the parity with a branch: a character starts
+    2 cycles later for every one in the byte before it. The learner has
+    one time for every change of a message, so it declines; were it to
+    learn the speaker one day, the wave must be the speaker's."""
+    c = f1_case("synth_serbranch")
+    res, out = learn(tmp_path, f1_record(c))
+    if res["status"] == "declined":
+        assert res["reason"]
+        return
+    words = K.assemble((out / "program.s").read_text(), c.CLK_HZ)
+    rng = random.Random(3)
+    for _ in range(6):
+        msgs = [[rng.choice(v) for v in c.values]]
+        end = int(c.cycles(msgs, c.CLK_HZ))
+        assert same_wave(f1_run(c.words, msgs, c, end), f1_run(words, msgs, c, end), tol=2)
