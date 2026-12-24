@@ -1421,9 +1421,13 @@ def linearise(case, model, units, fields, q, opts):
     for u in order:
         active = [a for a in active if a.lastev >= u.first]
         taken = {a.reg for a in active}
+        idle = [a.reg for a in order if a.reg not in taken and a.reg != "r0" and a.lastev < u.first and a.first < u.first]
         if "r0" not in taken:
             u.reg = "r0"
+        elif idle and opts.get("reuse"):
+            u.reg = idle[-1]
         else:
+            STREAM_IDLE[0] = STREAM_IDLE[0] or bool(idle)
             u.reg = regs.get("a second stream of bits")
         active.append(u)
         u.started = False
@@ -2272,6 +2276,21 @@ def learn(case, log):
         case2 = dict(case, recs=moved, wobble=max(t0) - min(t0), wobble_at=(min(t0), ref, max(t0)))
         plans.append((case2, [r for r in moved if len(r.msgs) == 1 and r.complete],
                       ", recordings laid on each other by their first change"))
+    cut = pause_inside(singles)
+    if cut:
+        # the same, where the device first does something that is the same every time (clock
+        # pulses, a wake-up) and only then stops to think: laid on each other at the first
+        # change after that
+        k, tk = cut
+        ref = sorted(tk)[len(tk) // 2]
+        head = merged(singles[0])[:k]
+        moved = []
+        for r in recs:
+            m = merged(r)
+            moved.append(shifted_from(r, m[k][0], m[k][0] - ref) if m[:k] == head and len(m) > k else r)
+        case3 = dict(case, recs=moved, wobble=max(tk) - min(tk), wobble_at=(min(tk), ref, max(tk)), wobble_after=k)
+        plans.append((case3, [r for r in moved if len(r.msgs) == 1 and r.complete],
+                      ", recordings laid on each other at the first change after their first %d" % k))
     for cs, sg, how in plans:
         for name, build in model_variants(cs, sg, aff):
             far = 0
@@ -2283,7 +2302,9 @@ def learn(case, log):
                 far = 1
                 log("reading: %s; %d events, %d recordings, %d spare checks per fit" % (
                     name, len(model.events), len(sg), aff.checks))
-                return learn_model(cs, model, sg, aff, log)
+                res = learn_model(cs, model, sg, aff, log)
+                res.setdefault("how", dict((k, cs[k]) for k in ("wobble", "wobble_at", "wobble_after") if k in cs))
+                return res
             except Exception as e:
                 if isinstance(e, Decline):
                     why = str(e)
@@ -2445,6 +2466,7 @@ def find_fields(case, model, singles, aff, units, runs, log):
 def describe(case, res):
     """What was learned, in words."""
     model, units, fields = res["model"], res["units"], res["fields"]
+    case = dict(case, **res.get("how", {}))        # how the recordings were laid on each other
     clk, pads = case["clk"], case["pads"]
     ev = model.events
     n = len(ev)
@@ -2599,7 +2621,13 @@ def describe(case, res):
     L.append("The program (%d of %d words) was run on the chip's simulator with every recorded message list: all %d "
              "recordings are reproduced change for change, the largest difference in time being %d cycle(s)." % (
                  res["words"], MAX_WORDS, len(case["recs"]), res["worst"]))
-    if case.get("wobble"):
+    if case.get("wobble_after"):
+        a, ref, b = case["wobble_at"]
+        L.append("The device does not always take the same time: its first %d changes come at the same cycles in every "
+                 "recording, the next one %d to %d cycles after the start, depending on the message (time it takes to "
+                 "prepare, it seems), and the rest follows that one. The recordings were laid on each other there, and "
+                 "the program always takes %d cycles." % (case["wobble_after"], a, b, ref))
+    elif case.get("wobble"):
         a, ref, b = case["wobble_at"]
         L.append("The device does not begin every message at the same time: the first change came %d to %d cycles after "
                  "the start, depending on the message (time it takes to prepare, it seems). The recordings were laid on "
@@ -3116,7 +3144,7 @@ def learn_continuous(case, model, singles, aff, log, P):
                 tick()
                 for u in units:
                     u.started = False
-                opts["gap"] = None
+                opts["gap"] = cont_room(opts, ev[:j1], idle, tq + P)
                 opts["skew"] = 0
                 init_nodes, frame_nodes = linearise(case, m2, units, fields, q, opts)
                 init_nodes = compress(init_nodes, snap=opts["snap"])
@@ -3159,7 +3187,20 @@ def learn_continuous(case, model, singles, aff, log, P):
 # ---------------------------------------------------------------- pins that change in the same cycle: the port write
 
 PORT_SEEN = [False]     # linearise wrote pins together since attempts() was last called
-PORT_ON_TIME = [True]   # a program that writes pins together must not be late for it (the first round of attempts)
+STREAM_IDLE = [False]   # linearise took a new register for a stream while that of a stream that had ended lay idle
+CONT_SEEN = [False]     # the attempts are for a device that never stops (cont_room was asked)
+
+
+def cont_room(opts, frame_ev, idle_ev, t_next):
+    """For a device that never stops: the cycles between the last change of
+    a period (with or without a message) and the first of the next, which
+    is all the room there is for the work before a frame; None (no limit,
+    as it always was) unless the attempt asks for it."""
+    CONT_SEEN[0] = True
+    if not opts.get("leadcap"):
+        return None
+    return t_next - max([e["t"] for e in frame_ev[-1:]] + [e["t"] for e in idle_ev[-1:]])
+PORT_ON_TIME = [0]      # cycles a program that writes pins together may start late for it; None: any (see attempts)
 
 
 def port_groups(ev, pads, init, q):
@@ -3224,18 +3265,35 @@ def attempts(snaps=(0, 2)):       # noqa: F811
     together where the port allows, as long as the program is on time;
     then, if that was done anywhere, all of them again with those pins
     written one after the other (for waves too fast to put the port's byte
-    together), and last with the pins together and the program late."""
+    together), and last with the pins together and the program late. Before
+    the pins are given up for one-after-the-other, which is itself up to 2
+    cycles a pin off, a start that is 2 cycles late is tried."""
     PORT_SEEN[0] = False
+    STREAM_IDLE[0] = False
+    CONT_SEEN[0] = False
     base = _attempts_one_by_one(snaps)
     for o in base:
-        PORT_ON_TIME[0] = True
+        PORT_ON_TIME[0] = 0
         yield o
     if PORT_SEEN[0]:
         for o in base:
+            PORT_ON_TIME[0] = 2
+            yield dict(o, name=o["name"] + ", pins written together and the program up to 2 cycles late for it")
+        for o in base:
             yield dict(o, noport=1, name=o["name"] + ", pins that change together written one after the other")
         for o in base:
-            PORT_ON_TIME[0] = False
+            PORT_ON_TIME[0] = None
             yield dict(o, name=o["name"] + ", pins written together even if that makes the program late")
+    if STREAM_IDLE[0]:
+        # two data lines at once, word after word: the register of a stream that has ended serves the next
+        for o in base:
+            PORT_ON_TIME[0] = 0
+            yield dict(o, reuse=1, name=o["name"] + ", the register of a stream that has ended used for the next")
+    if CONT_SEEN[0]:
+        # a device that never stops: only as much work before a period's first change as the period before leaves room for
+        for o in base:
+            PORT_ON_TIME[0] = 0
+            yield dict(o, reuse=1, leadcap=1, name=o["name"] + ", work before a period kept to the room the period before leaves")
 
 
 def uses_port(nodes):
@@ -3250,8 +3308,8 @@ def emit_fixing(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes=No
     not allowed to run late for it: putting the port's byte together takes
     slots, and where they are not there the pins are better written one
     after the other on time (the later attempts)."""
-    port = PORT_ON_TIME[0] and (uses_port(init_nodes) or uses_port(frame_nodes))
-    if port and shift:
+    port = PORT_ON_TIME[0] is not None and (uses_port(init_nodes) or uses_port(frame_nodes))
+    if port and shift > PORT_ON_TIME[0]:
         raise Late("no room to put the port's byte together before the first change")
     text, notes = _emit_fixing_any(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes)
     if port and notes.get("gap_late"):
@@ -3302,7 +3360,7 @@ def free_running(case, recs):
             return {}                   # nothing is left that could carry a message
         bad = None
         for r in recs:
-            quiet = max([r.edges[ch][-1][0] for ch in rest if r.edges[ch]] or [0])
+            quiet = quiet_time(r, rest)
             for ch in cand:
                 if sum(1 for t, _ in r.edges[ch] if t > quiet) < FREE_MIN_AFTER:
                     bad = ch
@@ -3310,6 +3368,33 @@ def free_running(case, recs):
             break
         del cand[bad]
     return cand
+
+
+def quiet_time(r, rest):
+    """The cycle of the last change of the pins `rest` in a recording that
+    is not just the same thing over again: where the recording ends in a
+    stretch, more than one period long, in which every change repeats one
+    that came a fixed time before (a device that sends an idle pattern when
+    it has no message), the change before that stretch; else the last."""
+    M = sorted((t, ch, v) for ch in rest for t, v in r.edges[ch] if t >= 0)
+    if not M:
+        return 0
+    have = set(M)
+    last = M[-1]
+    tried = 0
+    for j in range(len(M) - 2, -1, -1):
+        if M[j][1:] != last[1:]:
+            continue
+        Q = last[0] - M[j][0]
+        tried += 1
+        if tried > 16 or Q <= 0:
+            break
+        i = len(M)
+        while i > 0 and (M[i - 1][0] - Q, M[i - 1][1], M[i - 1][2]) in have:
+            i -= 1
+        if i < len(M) and last[0] - M[i][0] >= Q and i > 0:
+            return M[i - 1][0]
+    return last[0]
 
 
 def free_nodes(case, free, init, back):
@@ -3648,6 +3733,33 @@ def shifted(r, d):
     x = Rec()
     x.msgs, x.complete, x.init = r.msgs, r.complete, r.init
     x.edges = [[(t - d, v) for t, v in e] for e in r.edges]
+    x.end = r.end - d
+    return x
+
+
+def pause_inside(singles):
+    """Recordings that begin the same, change for change, and then go on
+    the same way but a little sooner or later from one to the next (the
+    device took a different time over something): (number of changes that
+    agree, [time of the next one in each recording]), or None."""
+    seqs = [merged(r) for r in singles]
+    n = min(len(x) for x in seqs)
+    k = 0
+    while k < n and all(x[k] == seqs[0][k] for x in seqs):
+        k += 1
+    if k == 0 or k >= n or any(x[k][1:] != seqs[0][k][1:] for x in seqs):
+        return None
+    tk = [x[k][0] for x in seqs]
+    if not 0 < max(tk) - min(tk) <= MAX_WOBBLE:
+        return None
+    return k, tk
+
+
+def shifted_from(r, t0, d):
+    """A recording with everything from cycle t0 on moved d cycles earlier."""
+    x = Rec()
+    x.msgs, x.complete, x.init = r.msgs, r.complete, r.init
+    x.edges = [[(t - d if t >= t0 else t, v) for t, v in e] for e in r.edges]
     x.end = r.end - d
     return x
 

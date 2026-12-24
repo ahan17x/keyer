@@ -776,8 +776,10 @@ CLOCKED = {
     "fck8w32":  ("fck8w32",    [18, 19, 20], 4, 2, 662, 200),
     "fck12w16": ("fck12w16",   [0, 1, 2],    2, 3, 580, 200),
     "fck14w32": ("fck14w32",   [18, 19, 20], 4, 2, 1102, 200),
+    "tap":      ("tap",        [18, 19, 20], 2, 3, 960, 600),
+    "xy":       ("xy",         [18, 19, 20, 21], 4, 3, 800, 3400),
 }
-EXACT = ["ckdat", "diffpair", "fck5s", "fck6w32", "fck8w32", "fck12w16", "fck14w32", "freeclk", "preclk"]
+EXACT = ["ckdat", "diffpair", "fck5s", "fck6w32", "fck8w32", "fck12w16", "fck14w32", "freeclk", "preclk", "tap"]
 
 
 def record_clocked(name, seed=1, shuffle=False):
@@ -903,3 +905,84 @@ def test_writing_together_does_not_make_a_program_late(tmp_path):
     res, out = learn(tmp_path, record_clocked("twowire"))
     assert res["status"] == "learned", res["reason"]
     assert "later after reset" not in (out / "description.md").read_text()
+
+
+def _read_think(edges):
+    """The frames of the made-up speaker `think` as a receiver reads them:
+    the data line at every rising clock edge."""
+    ck, dat = edges
+
+    def level(t):
+        v = 0
+        for x in dat:
+            if x[0] > t:
+                break
+            v = x[1]
+        return v
+
+    return [level(t) for t, v in ck if v == 1]
+
+
+def test_a_pause_of_changing_length_after_a_fixed_beginning(tmp_path):
+    """The speaker `think` sends clock pulses once, then takes a time that
+    depends on the data before each frame (it works out its CRC in a loop
+    with a branch). The recordings agree change for change up to the
+    pause and are laid on each other after it."""
+    SPEAKERS["think"] = (_synth("think"), [18, 19], 2, 3, 2400)
+    try:
+        d = record("think")
+        res, out = learn(tmp_path, d)
+        assert res["status"] == "learned", res["reason"]
+        text = (out / "description.md").read_text()
+        assert "does not always take the same time" in text and "CRC" in text
+        words = K.assemble((out / "program.s").read_text(), CLK)
+        rng = random.Random(5)
+        for trial in range(4):
+            msgs = [[rng.randrange(256) for _ in range(2)] for _ in range(3 if trial % 2 else 1)]
+            end = 2400 * len(msgs)
+            want = _read_think(run(_synth("think"), msgs, [18, 19], end))
+            got = _read_think(run(words, msgs, [18, 19], end))
+            assert len(want) == 8 + 26 * len(msgs) and got == want, msgs
+        res, out = learn(tmp_path, record("think", shuffle=True), sub="shuffled")
+        assert res["status"] == "declined"
+    finally:
+        del SPEAKERS["think"]
+
+
+def test_pause_inside_needs_a_common_beginning():
+    r = lambda edges: type("R", (), dict(edges=edges, msgs=[[0]], complete=True, end=1000, init=[0, 0]))()
+    same = [(10, 1), (20, 0), (30, 1), (40, 0)]
+    a = r([same, [(100, 1), (130, 0)]])
+    b = r([same, [(108, 1), (138, 0)]])
+    assert K.pause_inside([a, b]) == (4, [100, 108])
+    # nothing in common before the first difference: that is the plain late start, handled elsewhere
+    c = r([[], [(100, 1), (130, 0)]])
+    e = r([[], [(108, 1), (138, 0)]])
+    assert K.pause_inside([c, e]) is None
+    # a different pin goes first: not the same wave moved
+    f = r([same + [(104, 1)], [(130, 0)]])
+    assert K.pause_inside([a, f]) is None
+
+
+def test_two_data_lines_and_an_idle_frame(tmp_path):
+    """The speaker `xy`: a clock that never stops, two data lines sending
+    a word each at the same time, an idle frame when no message waits. The
+    register of the first byte's stream serves the second byte, and the
+    work before a frame is kept to the room the frame before leaves."""
+    res, out = learn(tmp_path, record_clocked("xy"))
+    assert res["status"] == "learned", res["reason"]
+    assert "never stops" in (out / "description.md").read_text()
+    res, out = learn(tmp_path, record_clocked("xy", shuffle=True), sub="shuffled")
+    assert res["status"] == "declined"
+
+
+def test_quiet_time_looks_past_an_idle_pattern():
+    r = lambda edges: type("R", (), dict(edges=edges))()
+    # a message (changes at 10..50), then the same idle pulse every 100 cycles
+    idle = [(t, v) for k in range(1, 6) for t, v in ((100 * k, 1), (100 * k + 20, 0))]
+    msg = [(10, 1), (30, 0), (50, 1), (70, 0)]
+    assert K.quiet_time(r([msg + idle]), [0]) <= 120
+    # no idle pattern: the last change
+    assert K.quiet_time(r([msg]), [0]) == 70
+    # one repeat only is no pattern
+    assert K.quiet_time(r([msg + idle[:3]]), [0]) == 200
