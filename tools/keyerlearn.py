@@ -81,6 +81,8 @@ def load(path):
         d = json.load(f)
     case = dict(clk=int(d["clock_hz"]), pads=[int(c["pad"]) for c in d["channels"]],
                 nbytes=int(d["message_bytes"]), recs=[], origin=d.get("origin"))
+    lis = d.get("listener") or {}
+    case["cap"] = int(lis.get("entries", 511)) * int(lis.get("max_windows", 8))
     # a capture triggered by the line: cycle 0 is the first change, the time before it is unknown
     lead = TRIGGER_LEAD if case["origin"] == "trigger" else 0
     for r in d["recordings"]:
@@ -304,8 +306,11 @@ class Affine(object):
                 if idx:
                     self.free.append(idx - 1)
         self.checks = self.R - len(self.basis)   # independent recordings left over to test a fit
+        self.direct = direct_columns(cols, self.R) if self.free else {}
 
     def solve(self, v):
+        if self.direct and v in self.direct:
+            return self.direct[v]
         combo = 0
         while v:
             pb = v.bit_length() - 1
@@ -460,7 +465,16 @@ def build_dur(case, singles, aff, JITTER=2):
         short = [d for d in tau if d < mid]
         long_ = [d for d in tau if d >= mid]
         if max(short) - min(short) > JITTER or max(long_) - min(long_) > JITTER:
-            got = additive_lengths(tau, msgs)
+            num = number_time(tau, msgs, events, JITTER)
+            got = additive_lengths(tau, msgs) if num is None else None
+            if got is None and num is None:
+                num = symbol_time(tau, msgs, JITTER)
+            if num is not None:
+                for r in range(R):
+                    behind[r] += num_shift(num, msgs[r])
+                events.append(dict(t=num.pop("t"), ch=ch, w="c", v=v, site=None, dsite=None, extra=0, num=num))
+                tol = max(tol, JITTER)
+                continue
             if got is None:
                 raise Decline("change %d comes at more than two different times after the one before it (%s ... cycles) "
                               "and they are not one fixed amount per message bit: symbols with several lengths that "
@@ -1807,6 +1821,7 @@ def learn_model(case, model, singles, aff, log):
                       "places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that "
                       "is looked up in a table)" % (len(lost), len(varying)))
     fields = find_fields(case, model, singles, aff, units, runs, log)
+    enough_runs(case, aff, sites, fields)
     tol = model.tol
     # every single recording must be what the model says
     for r in singles:
@@ -1849,13 +1864,17 @@ def learn_model(case, model, singles, aff, log):
         ts = [(e["t"], e["extra"] if e["dsite"] is not None else 0) for e in model.events[q:]]
         gap = 4 * max(ts[k + 1][0] + ts[k + 1][1] - ts[k][0] for k in range(len(ts) - 1))
         guessed_gap = True
+        gap, guessed_gap = safe_gap(case, model, singles, q, gap)
     log("a message starts at change %d of %d; gap %s" % (q, len(model.events), gap))
     header = ["; written by keyerlearn.py from recordings; clock %d Hz" % case["clk"]]
     errors = []
     # from a frame's first change to the next frame's, on the timeline where every length is the short one
     period = None if gap is None else model.events[-1]["t"] - model.events[q]["t"] + gap
     loose, snaps = self_check_tolerance(model)
+    dead = set()
     for opts in with_merge(attempts(snaps)):
+        if hopeless(opts, fields, dead):
+            continue
         try:
             tick()
             for u in units:
@@ -1891,6 +1910,7 @@ def learn_model(case, model, singles, aff, log):
             if str(e) not in errors:
                 errors.append(str(e))
             log("attempt %s: %s" % (opts["name"], e))
+            hopeless(opts, fields, dead, str(e), len(model.events))
             continue
         notes["quiet"] = max(1, (gap or 0) - 2 * case.get("wobble", 0))
         limit = max(max(2, tol, opts.get("skew", 0)) + opts["snap"], loose)
@@ -1978,6 +1998,7 @@ def linearise(case, model, units, fields, q, opts):
     hold = {}
     popped = [0]
     regfree = {}
+    number_users(ev, by_byte)
 
     def fd_reg(fd, i):
         if fd["width"] > 16 and not fd.get("wide"):
@@ -2181,6 +2202,8 @@ def linearise(case, model, units, fields, q, opts):
     for i, e in enumerate(ev):
         ch = e["ch"]
         pad = pads[ch]
+        if e.get("num") is not None:
+            number_wait(e["num"], i, by_byte, hold, pop_through, chain, unkeep, opts)
         for s, extra in ([(e["dsite"], e["extra"])] if e["dsite"] is not None else []) + list(e.get("more", ())):
             u, rdy = use(s, i)
             if extra % 2:
@@ -2199,7 +2222,9 @@ def linearise(case, model, units, fields, q, opts):
         node = None
         if e["w"] == "B":
             cs = e.get("csite")
-            if cs is None:
+            if e.get("numc") is not None:
+                code = number_pulses(e, i, by_byte, hold, pop_through, regfloor, unkeep, opts)
+            elif cs is None:
                 code = ["ldi r7, %d" % e["n"] if e["n"] < 256 else "ldw r7, %d" % e["n"]]
             else:
                 u, rdy = use(cs, i)
@@ -2211,6 +2236,8 @@ def linearise(case, model, units, fields, q, opts):
                            ["ldi r6, %d" % e["n"] if e["n"] < 256 else "ldw r6, %d" % e["n"], "add r7, r6"]))
                 u.last_site = i
             node = burst_node(e, pad, e["t"], code)
+            if code[-1] == "beq {BZ}":
+                node["text"] += "\n{BZ}:"
             text = node["text"]
         elif e["w"] == "c":
             text = ("set %d" if e["v"] else "clr %d") % pad
@@ -2544,7 +2571,11 @@ def emit_program(case, init_nodes, frame_nodes, gap, header, shift=0, idle_nodes
     tf = first_time(frame_nodes)
     if tf is None:
         raise Decline("the frame has no pin change")
-    E.pad_to(tf - RIG_OFF + E.shift - 2 * lead, "the first change of a message")
+    try:
+        E.pad_to(tf - RIG_OFF + E.shift - 2 * lead, "the first change of a message")
+    except Late as e:
+        e.culprits = leading_loop(frame_nodes)      # its first round written out straight may fit
+        raise
     E.mark("main")
     if idle_nodes is None:
         E.put("bfe main")
@@ -2599,8 +2630,12 @@ def predict(model, fields, msg, q=0, levels=None):
             for s, extra in e.get("more", ()):
                 if site_value(s, mb, msg, fields):
                     shift += extra
+        if e.get("num") is not None:
+            shift += num_shift(e["num"], msg)
         if e["w"] == "B":
             n = e["n"]
+            if e.get("numc") is not None:
+                n += num_shift(e["numc"], msg)
             if e.get("csite") is not None and site_value(e["csite"], mb, msg, fields):
                 n += e["dn"]
             if i >= q:
@@ -2638,6 +2673,8 @@ def site_value(s, mb, msg, fields):
 def first_data_event(model):
     for i, e in enumerate(model.events):
         if e["dsite"] is not None or e["site"] is not None or e.get("csite") is not None:
+            return i
+        if e.get("num") is not None or e.get("numc") is not None:
             return i
     return len(model.events)
 
@@ -2695,7 +2732,7 @@ def frames_in(model, fields, rec, tol):
                 break
         if hit is None:
             raise Decline("the second and later messages of a back-to-back recording do not look like "
-                          "the message alone (change %d at cycle %d)" % (pos, E[pos][0]))
+                          "the message alone (change %d at cycle %d)%s" % (pos, E[pos][0], state_hint(model, fields, msg, lv, E, pos, k, tol)))
         q, off, used, lv, sh = hit
         gap = model.events[q]["t"] + off - last_t
         found.append((q, gap))
@@ -2924,8 +2961,7 @@ def describe(case, res):
     L.append("## How bits are carried")
     L.append("")
     if model.kind == "D":
-        L.append("Every message makes the same sequence of pin changes; the time between some of them takes one of "
-                 "two values, chosen by one bit each (pulse width or pulse distance coding).")
+        L += length_words(model, pads, clk)
     else:
         L.append("Every pin change sits at a fixed time after the start of the message; whether the pin changes "
                  "there depends on the message.")
@@ -2997,6 +3033,8 @@ def describe(case, res):
             ex = sorted(set(e["extra"] for e in ev[a:b + 1] if e["dsite"] is not None))
             rate = "; a bit takes %s cycles, and %s more when its length is the long one" % (
                 " or ".join(str(x) for x in per[:4]) if per else "?", " or ".join(str(x) for x in ex[:4]))
+            if not ex:
+                rate = ""
         elif len(per) == 1:
             rate = "; one bit every %s, %.6g bit/s" % (fmt_time(per[0], clk), clk / float(per[0]))
         elif per:
@@ -3029,7 +3067,8 @@ def describe(case, res):
                  "the next message as soon as it is in the inbox.")
     elif res.get("guessed_gap"):
         L.append("No recording showed two messages, so the time between messages is not known; the program leaves "
-                 "%s after the last change of a message, four times the longest quiet stretch inside one." % fmt_time(res["gap"], clk))
+                 "%s after the last change of a message, %s." % (fmt_time(res["gap"], clk), GAP_WORDS.get(
+                     res["guessed_gap"], "four times the longest quiet stretch inside one")))
     else:
         L.append("After the last change of a message the next message's first change comes %s later." % fmt_time(res["gap"], clk))
     _, endl, _ = predict(model, fields, res["singles"][0].msgs[0])
@@ -3038,6 +3077,13 @@ def describe(case, res):
     L.append("## How sure")
     L.append("")
     free = sorted(res["aff"].free)
+    found = [k for k in free if res["aff"].direct.get(res["aff"].cols[1 + k]) == 1 << (1 + k)]
+    free = [k for k in free if k not in found]
+    if found:
+        L.append("%d message bit(s) never changed on their own in the recordings; a place of the wave that carries one "
+                 "was found by its values alone (no other bit has the same in every recording), with no recording "
+                 "left over as a check: %s." % (len(found), ", ".join("byte %d bit %d" % (k >> 3, k & 7) for k in found[:24])
+                                                + (" and %d more" % (len(found) - 24) if len(found) > 24 else "")))
     if free:
         L.append("Message bits that never changed on their own in the recordings, so that their effect is not known "
                  "(the program sends them as the model guesses): %s." % ", ".join("byte %d bit %d" % (k >> 3, k & 7) for k in free[:24])
@@ -3045,6 +3091,8 @@ def describe(case, res):
     if free and fields:
         L.append("Whether a check field also covers such a bit cannot be told from the recordings either; the program "
                  "computes every field as it is described above.")
+    if absent_runs(case)[0]:
+        L.append(absent_text(case) + ".")
     L.append("Every bit's place was fitted on %d recordings with %d left over as a check." % (
         len(res["singles"]), res["aff"].checks))
     notes = res["notes"]
@@ -3250,6 +3298,13 @@ def model_variants(case, singles, aff):
     if any(find_carrier(singles, ch, idles[ch]) for ch in range(len(case["pads"]))):
         out.append(("lengths carry the data, trains of equal pulses taken as one symbol",
                     lambda: build_bursts(case, singles, aff)))
+        if tight_numbers(lambda: build_bursts(case, singles, aff)):
+            out.append(("lengths carry the data, trains of equal pulses taken as one symbol, numbers counted from a "
+                        "value that leaves the program time", lambda: with_room(lambda: build_bursts(case, singles, aff))))
+    rest = rest_levels(singles)
+    if rest != idles and any(find_carrier(singles, ch, rest[ch]) for ch in range(len(case["pads"]))):
+        out.append(("lengths carry the data, trains of equal pulses away from the level the line rests at taken as "
+                    "one symbol", lambda: build_bursts(case, singles, aff, rest)))
     # a source on its own clock wobbles more: up to a quarter of the shortest pulse (at most 32 cycles)
     gaps = [e[i + 1][0] - e[i][0] for r in singles for e in r.edges for i in range(len(e) - 1)]
     wide = min(32, min(gaps or [0]) // 4)
@@ -3258,6 +3313,15 @@ def model_variants(case, singles, aff):
         times = [[t for t, _, _ in merged(r)] for r in singles]
         if any(t != times[0] for t in times):
             out.append(("lengths carry the data", lambda: build_dur(case, singles, aff)))
+            if tight_numbers(lambda: build_dur(case, singles, aff)):
+                out.append(("lengths carry the data, numbers counted from a value that leaves the program time",
+                            lambda: with_room(lambda: build_dur(case, singles, aff))))
+    elif warp_pins(singles)[0]:
+        out.append(("lengths carry the data on some pins, levels at times that move with them on the others",
+                    lambda: build_warp(case, singles, aff)))
+        if tight_numbers(lambda: build_warp(case, singles, aff)):
+            out.append(("lengths carry the data on some pins, levels on the others, numbers counted from a value that "
+                        "leaves the program time", lambda: with_room(lambda: build_warp(case, singles, aff))))
     out.append(("levels carry the data", lambda: build_grid(case, singles, aff)))
     # a source on its own clock: the changes clustered and put on a grid of a fitted unit. Recordings
     # triggered by the line come from such a source, so that reading is tried before the plain
@@ -3315,6 +3379,8 @@ def _event_words(e, pads, rel, clk):
     if e["w"] == "B":
         n = "%d" % e["n"] if e.get("csite") is None else "%d or, when the bit is %s, %d" % (
             e["n"], "0" if e["csite"].inv else "1", e["n"] + e["dn"])
+        if e.get("numc") is not None:
+            n = "%d and as many more as a number in the message says," % e["n"] if e["n"] else "as many as a number in the message says,"
         return "%s: %s sends %s pulses %s for %d cycles, one every %d cycles (%.6g Hz)" % (
             at, p, n, "high" if e["v"] else "low", e["W"], e["P"], clk / float(e["P"]))
     if e["w"] == "c":
@@ -3355,7 +3421,9 @@ def find_carrier(singles, ch, idle):
     for r in singles:
         e = r.edges[ch]
         if e and e[0][1] == idle:
-            return None
+            if r.init[ch] == idle:
+                return None
+            e = e[1:]                   # a line brought to its rest level first
         for i in range(0, len(e) - 2, 2):
             k = (e[i + 1][0] - e[i][0], e[i + 2][0] - e[i][0])
             pairs[k] = pairs.get(k, 0) + 1
@@ -3394,11 +3462,11 @@ def burst_tokens(rec, carriers, idles):
     return out
 
 
-def build_bursts(case, singles, aff):
+def build_bursts(case, singles, aff, idles=None):
     """Lengths carry the data and one pin sends trains of equal pulses (a
     carrier): a train is one symbol whose number of pulses, and the time
     before it, may each take two values chosen by a message bit."""
-    idles = list(singles[0].init)
+    idles = list(singles[0].init) if idles is None else list(idles)
     carriers = [find_carrier(singles, ch, idles[ch]) for ch in range(len(case["pads"]))]
     if not any(carriers):
         raise Decline("no pin sends trains of equal pulses")
@@ -3423,9 +3491,20 @@ def build_bursts(case, singles, aff):
             mid = (lo + hi) / 2.0
             short = [d for d in tau if d < mid]
             long_ = [d for d in tau if d >= mid]
+            msgs = [r.msgs[0] for r in singles]
+            num = None
             if max(short) - min(short) > JITTER or max(long_) - min(long_) > JITTER:
-                raise Decline("pulse train or change %d comes at more than two different times after the one before it: "
-                              "symbols with more than two lengths are not modelled" % i)
+                num = number_time(tau, msgs, events, JITTER) or symbol_time(tau, msgs, JITTER)
+                if num is None:
+                    raise Decline("pulse train or change %d comes at more than two different times after the one before "
+                                  "it, and they are no number in the message and not chosen by two of its bits" % i)
+                for r in range(R):
+                    behind[r] += num_shift(num, msgs[r])
+                e["t"] = num.pop("t")
+                e["num"] = num
+                tau = [e["t"]] * R
+                short = long_ = tau
+                mid = e["t"] + 1
             e["t"] = _mode(short)
             extra = _mode(long_) - e["t"]
 
@@ -3438,14 +3517,23 @@ def build_bursts(case, singles, aff):
                 if d >= mid:
                     vec |= 1 << r
                     behind[r] += extra
-            e["dsite"] = Site("D", aff.solve(vec), vec)
-            e["extra"] = extra
+            if num is None:
+                e["dsite"] = Site("D", aff.solve(vec), vec)
+                e["extra"] = extra
         if kind == "B":
             W, P = carriers[ch]
             ns = sorted(set(s[i][3] for s in seqs))
-            if len(ns) > 2:
-                raise Decline("a pulse train has more than two different lengths (%s ... pulses)" % ns[:5])
             e.update(w="B", v=1 - idles[ch], n=ns[0], dn=0, W=W, P=P)
+            if len(ns) > 2:
+                msgs = [r.msgs[0] for r in singles]
+                numc = number_count([s[i][3] for s in seqs], msgs)
+                if numc is None:
+                    raise Decline("a pulse train has more than two different lengths (%s ... pulses) and they are no "
+                                  "number in the message" % ns[:5])
+                e["n"] = numc.pop("t")
+                e["numc"] = numc
+                for r in range(R):
+                    behind[r] += num_shift(numc, msgs[r]) * P
             if len(ns) == 2:
                 vec = 0
                 for r, s in enumerate(seqs):
@@ -3459,7 +3547,7 @@ def build_bursts(case, singles, aff):
     m.kind = "D"
     m.events = events
     m.domains = ["L"] * len(case["pads"])
-    m.init = idles
+    m.init = list(singles[0].init)
     m.tol = tol
     m.carriers = carriers
     return m
@@ -3969,6 +4057,705 @@ def shifted(r, d):
     return x
 
 
+
+
+
+def rest_levels(singles):
+    """Per pin, the level every recording ends at (the level before the
+    first change where they do not agree)."""
+    out = []
+    for ch, lvl in enumerate(singles[0].init):
+        ends = set(r.edges[ch][-1][1] if r.edges[ch] else r.init[ch] for r in singles)
+        out.append(ends.pop() if len(ends) == 1 else lvl)
+    return out
+
+
+# ---------------------------------------------------------------- lengths on some pins, levels on the others
+
+def warp_pins(singles):
+    """(pins whose changes are the same sequence in every recording, the
+    other pins that change at all)."""
+    same, other = [], []
+    for ch in range(len(singles[0].init)):
+        seqs = [[v for _, v in r.edges[ch]] for r in singles]
+        if not any(seqs):
+            continue
+        (same if all(s == seqs[0] for s in seqs) else other).append(ch)
+    return (same, other) if same and other else ([], [])
+
+
+def build_warp(case, singles, aff, JITTER=2):
+    """Some pins make the same changes in every recording at times that
+    move with the message (lengths carry data); the other pins change, or
+    not, at a fixed time after or before those changes (levels carry
+    data). The first are read as lengths; the others' changes are then put
+    on the timeline of a message whose lengths are all the shortest and
+    read as levels there."""
+    same, other = warp_pins(singles)
+    if not same:
+        raise Decline("no pin makes the same changes in every recording while another does not")
+    proj = []
+    for r in singles:
+        x = shifted(r, 0)
+        x.edges = [e if ch in same else [] for ch, e in enumerate(r.edges)]
+        proj.append(x)
+    base = build_dur(case, proj, aff, JITTER)
+    bt = [e["t"] for e in base.events]
+    act = [[t for t, _, _ in merged(x)] for x in proj]
+    n = len(bt)
+    moves = [e["dsite"] is not None or e.get("num") is not None or bool(e.get("more")) for e in base.events]
+    # in a stretch whose length moves, the other pins' changes keep their distance from the change
+    # before it or from the one after it: whichever gives the fewer different distances
+    late = [False] * (n + 1)              # late[i]: in the stretch before change i they are counted back from it
+    for i in range(1, n):
+        if not moves[i]:
+            continue
+        before, after = set(), set()
+        for k, r in enumerate(singles):
+            for ch in other:
+                for t, _ in r.edges[ch]:
+                    if act[k][i - 1] <= t < act[k][i]:
+                        before.add((ch, (t - act[k][i - 1]) // (2 * JITTER + 1)))
+                        after.add((ch, (act[k][i] - t) // (2 * JITTER + 1)))
+        late[i] = len(after) < len(before)
+    warped = []
+    for k, r in enumerate(singles):
+        x = shifted(r, 0)
+        x.edges = []
+        for ch, e in enumerate(r.edges):
+            if ch in same:
+                pos = [j for j, (_, c, _) in enumerate(merged(proj[k])) if c == ch]
+                x.edges.append([(bt[j], v) for j, (_, v) in zip(pos, e)])
+                continue
+            out = []
+            for t, v in e:
+                i = 0
+                while i < n and act[k][i] <= t:
+                    i += 1                  # i: the first change of the steady pins after t
+                if i < n and late[i]:
+                    tb = bt[i] - (act[k][i] - t)
+                elif i == 0:
+                    tb = t
+                else:
+                    tb = bt[i - 1] + (t - act[k][i - 1])
+                if out and tb <= out[-1][0]:
+                    raise Decline("on the timeline of the shortest lengths two changes of a pin fall together")
+                out.append((tb, v))
+            x.edges.append(out)
+        warped.append(x)
+    g = build_grid(case, warped, aff, JITTER)
+    # the lengths go to the same changes of the steady pins; where the other pins' changes are
+    # counted back from such a change, to the first of them (the wait comes before it)
+    nth = {}
+    k_of = []
+    for e in base.events:
+        nth[e["ch"]] = nth.get(e["ch"], 0) + 1
+        k_of.append((e["ch"], nth[e["ch"]]))
+    where = {}
+    nth = {}
+    for j, e in enumerate(g.events):
+        if e["ch"] in same:
+            if e["w"] != "c":
+                raise Decline("a pin that makes the same changes in every recording does not, on the timeline of the shortest lengths")
+            nth[e["ch"]] = nth.get(e["ch"], 0) + 1
+            where[(e["ch"], nth[e["ch"]])] = j
+    if len(where) != n:
+        raise Decline("the changes of the steady pins do not keep their order on the timeline of the shortest lengths")
+    for i, e in enumerate(base.events):
+        j = where[k_of[i]]
+        if moves[i]:
+            if late[i]:
+                lo = where[k_of[i - 1]]
+                first = [x for x in range(lo + 1, j) if g.events[x]["ch"] in other]
+                j = first[0] if first else j
+            dst = g.events[j]
+            for key in ("dsite", "extra", "more", "num"):
+                if key in e:
+                    dst[key] = e[key]
+    g.kind = "D"
+    g.tol = max(g.tol, base.tol)
+    g.init = list(singles[0].init)
+    return g
+
+
+# ---------------------------------------------------------------- lengths and pulse counts that carry a number
+
+def number_fields(msgs):
+    """The parts of a message that may be a number, most natural first:
+    whole bytes, two bytes (low first, high first), then runs of bits of
+    one byte and of two."""
+    nbytes = len(msgs[0])
+    vary = [any(m[i] != msgs[0][i] for m in msgs) for i in range(nbytes)]
+    out = [dict(byte=i, nb=1, le=True, lo=0, width=8) for i in range(nbytes) if vary[i]]
+    pairs = [i for i in range(nbytes - 1) if vary[i] and vary[i + 1]]
+    out += [dict(byte=i, nb=2, le=le, lo=0, width=16) for i in pairs for le in (True, False)]
+    for width in range(7, 1, -1):
+        out += [dict(byte=i, nb=1, le=True, lo=lo, width=width) for i in range(nbytes) if vary[i] for lo in range(9 - width)]
+    for width in range(15, 8, -1):
+        out += [dict(byte=i, nb=2, le=le, lo=lo, width=width) for i in pairs for le in (True, False) for lo in range(17 - width)]
+    return out
+
+
+def field_raw(f, msg):
+    b = f["byte"]
+    if f["nb"] == 1:
+        v = msg[b]
+    elif f["le"]:
+        v = msg[b] | (msg[b + 1] << 8)
+    else:
+        v = (msg[b] << 8) | msg[b + 1]
+    return (v >> f["lo"]) & ((1 << f["width"]) - 1)
+
+
+def num_units(nu, msg):
+    """What a number site counts for one message: the field's value (or,
+    where the length falls as the value rises, its distance from the top),
+    less the value the site's fixed part already holds."""
+    v = field_raw(nu["f"], msg)
+    if nu.get("table") is not None:
+        return v
+    if nu["neg"]:
+        v = nu["top"] - v
+    return max(0, v - nu["f0"])
+
+
+def num_shift(nu, msg):
+    """Cycles (pulses, for a train) a number site adds for one message."""
+    v = num_units(nu, msg)
+    if nu.get("table") is not None:
+        if v not in nu["table"]:
+            raise Decline("a symbol value that no recording showed")
+        return nu["table"][v]
+    return nu["a"] * v
+
+
+def number_fit(y, msgs, tol):
+    """y (one value a recording) = c + a * field for some part of the
+    message: (field, a, c) or None. The fit is a straight line through
+    every recording, to within tol."""
+    R = len(y)
+    lo_r = min(range(R), key=lambda r: y[r])
+    hi_r = max(range(R), key=lambda r: y[r])
+    if y[hi_r] - y[lo_r] <= tol:
+        return None
+    for f in number_fields(msgs):
+        F = [field_raw(f, m) for m in msgs]
+        d = F[hi_r] - F[lo_r]
+        if d == 0:
+            continue
+        a0 = (y[hi_r] - y[lo_r]) // d
+        for a in (a0, a0 + 1):
+            if a == 0:
+                continue
+            res = [y[r] - a * F[r] for r in range(R)]
+            if max(res) - min(res) > 2 * tol:
+                continue
+            c = _mode(res)
+            if any(abs(x - c) > tol for x in res):
+                c = (max(res) + min(res)) // 2
+            if len(set(F)) >= 3:
+                return f, a, c
+    return None
+
+
+def _number_site(f, a, c, floor, msgs):
+    """A number site from a fit: its fixed part is never below `floor`."""
+    top = (1 << f["width"]) - 1
+    neg = a < 0
+    if neg:
+        c, a = c + a * top, -a
+    nu = dict(f=f, a=a, neg=neg, top=top, f0=0)
+    if c - floor < NUMBER_ROOM[0]:
+        # the line reaches below what can be, or leaves the program no time to work out the count
+        # before the shortest length: the program counts from the least value that does
+        nu["f0"] = -(-(floor + NUMBER_ROOM[0] - c) // a)
+        NUMBER_ROOM[1] += 1
+    c += a * nu["f0"]
+    nu["t"] = c
+    return nu
+
+
+NUMBER_ROOM = [0, 0]     # cycles a number's fixed part is to leave after the change before it; times it was used
+
+
+def tight_numbers(build, room=48):
+    """Does a reading hold a number whose shortest length leaves the
+    program less than `room` cycles?"""
+    try:
+        with_room(build, room)
+    except Exception:
+        return False
+    return True
+
+
+def with_room(build, room=48):
+    """A reading in which numbers are counted from a value that leaves the
+    program time to work; declined where that changes nothing."""
+    NUMBER_ROOM[:] = [room, 0]
+    try:
+        model = build()
+    finally:
+        used = NUMBER_ROOM[1]
+        NUMBER_ROOM[:] = [0, 0]
+    if not used:
+        raise Decline("every number's shortest length leaves the program time already")
+    return model
+
+
+def number_time(tau, msgs, events, tol):
+    """A change whose time takes many values: a fixed time plus so many
+    cycles for every unit of a number in the message."""
+    got = number_fit(tau, msgs, tol)
+    if got is None:
+        return None
+    f, a, c = got
+    if a % 2:
+        return None                     # not a whole number of slots a unit: left to the other readings
+    return _number_site(f, a, c, events[-1]["t"] if events else 0, msgs)
+
+
+def number_count(ns, msgs):
+    """A train whose number of pulses takes many values: a fixed number
+    plus one for every unit of a number in the message."""
+    got = number_fit(ns, msgs, 0)
+    if got is None or abs(got[1]) != 1:
+        return None
+    return _number_site(got[0], got[1], got[2], 0, msgs)
+
+
+def symbol_time(tau, msgs, tol):
+    """A change whose time takes more than two values that are no number:
+    one length for each value of two (or three) neighbouring bits of a
+    byte, looked up."""
+    nbytes = len(msgs[0])
+    for width in (2, 3):
+        for i in range(nbytes):
+            for lo in sorted(range(9 - width), key=lambda x: (x % width != 0, x)):
+                groups = {}
+                for r, m in enumerate(msgs):
+                    groups.setdefault((m[i] >> lo) & ((1 << width) - 1), []).append(tau[r])
+                if len(groups) < 1 << width or any(max(g) - min(g) > 2 * tol for g in groups.values()):
+                    continue
+                table = dict((v, _mode(g)) for v, g in groups.items())
+                base = min(table.values())
+                if len(set(table.values())) < 3 or any((x - base) % 2 for x in table.values()):
+                    continue
+                return dict(f=dict(byte=i, nb=1, le=True, lo=lo, width=width), t=base,
+                            table=dict((v, x - base) for v, x in table.items()))
+    return None
+
+
+class NumberUse(object):
+    """A number site as a user of its message bytes (beside the units)."""
+
+    def __init__(self, first):
+        self.first = first
+        self.src = ("n", None)
+
+
+def number_bytes(nu):
+    b = nu["f"]["byte"]
+    return [b] if nu["f"]["nb"] == 1 else [b, b + 1]
+
+
+def number_users(ev, by_byte):
+    """Enter every number site among the users of its bytes, in the order
+    of first use, so that the bytes are kept until the last of them. The
+    symbols of one byte, taken in order by nobody else, use it up."""
+    mine = {}
+    for i, e in enumerate(ev):
+        for nu in (e.get("num"), e.get("numc")):
+            if nu is not None:
+                nu["use"] = NumberUse(i)
+                nu["stream"] = 0
+                for b in number_bytes(nu):
+                    by_byte.setdefault(b, []).append(nu["use"])
+                    mine.setdefault(b, []).append(nu)
+    for b, nus in mine.items():
+        by_byte[b].sort(key=lambda u: u.first)
+        w = nus[0]["f"]["width"]
+        los = [nu["f"]["lo"] for nu in nus]
+        if (len(by_byte[b]) == len(nus) and 8 % w == 0 and len(nus) == 8 // w
+                and all(nu.get("table") is not None and nu["f"]["width"] == w for nu in nus)):
+            if los == list(range(0, 8, w)):
+                for nu in nus:
+                    nu["stream"] = 1
+            elif los == list(range(8 - w, -1, -w)):
+                for nu in nus:
+                    nu["stream"] = -1
+
+
+def _fetch(dst, src, pack):
+    R, half = src
+    out = ["mov %s, %s" % (dst, R)]
+    if half:
+        out += ["swap %s" % dst, "andi %s, 255" % dst]
+    elif pack:
+        out.append("andi %s, 255" % dst)
+    return out
+
+
+def number_text(nu, srcs, pack):
+    """Instructions that leave what a number site counts in r7, with Z set
+    when it is 0. srcs: where each of its bytes is kept, (register, high
+    half?)."""
+    f = nu["f"]
+    if f["nb"] == 1:
+        lines = _fetch("r7", srcs[0], pack)
+    else:
+        hi, lo = (srcs[1], srcs[0]) if f["le"] else (srcs[0], srcs[1])
+        lines = _fetch("r7", hi, pack) + ["swap r7"]
+        if lo[1] or pack:
+            lines += _fetch("r6", lo, pack) + ["or r7, r6"]
+        else:
+            lines.append("or r7, %s" % lo[0])
+    lines += ["shr r7"] * f["lo"]
+    if f["lo"] + f["width"] < 8 * f["nb"]:
+        mask = (1 << f["width"]) - 1
+        lines += ["andi r7, %d" % mask] if mask < 256 else ["ldw r6, %d" % mask, "and r7, r6"]
+    if nu.get("table") is not None:
+        return lines
+    if nu["neg"]:
+        top = nu["top"]
+        lines += ["xori r7, %d" % top] if top < 256 else ["not r7"] if top == M16 else ["ldw r6, %d" % top, "xor r7, r6"]
+    if 0 < nu["f0"] < 128:
+        lines += ["addi r7, %d" % -nu["f0"], "bcc {NS}"]
+    elif nu["f0"]:
+        lines += ["ldw r6, %d" % nu["f0"], "sub r7, r6", "bcs {NS}"]
+    return lines
+
+
+def case_code(table):
+    """Slot-exact instructions that wait table[r7] slots more than the
+    least: (lines, slots the case with nothing added takes)."""
+    cases = sorted(table.items(), key=lambda kv: (kv[1], kv[0]))
+    m = len(cases)
+    lines = []
+    tests, bra = [], []
+    for j, (v, x) in enumerate(cases):
+        if j < m - 1:
+            lines += ["cmpi r7, %d" % v, "beq {K%d}" % j]
+        tests.append(2 * min(j + 1, m - 1))
+        bra.append(0 if j == 0 else 1)
+    N = max(tests[j] + bra[j] - cases[j][1] for j in range(m))
+    for j in [m - 1] + list(range(m - 2, -1, -1)):
+        block = [x.replace("{", "{k%d" % j) for x in pad_code(N + cases[j][1] - tests[j] - bra[j])]
+        if j:
+            block.append("bra {KE}")
+        if j < m - 1:
+            block = ["{K%d}:" % j] + block
+        lines += block
+    lines.append("{KE}:")
+    return lines, N
+
+
+def number_keep(nu, i, by_byte, hold, pop_through, pack):
+    bs = number_bytes(nu)
+    pop_through(max(bs), i)
+    if any(b not in hold for b in bs):
+        raise Late("a message byte that carries a number is taken from the inbox before it can be kept")
+    return bs, [hold[b] for b in bs]
+
+
+def number_wait(nu, i, by_byte, hold, pop_through, chain, unkeep, opts):
+    """The wait of a number site before event i, as one stretch of
+    instructions: so many slots for every unit, or the looked-up amount."""
+    bs, srcs = number_keep(nu, i, by_byte, hold, pop_through, opts.get("pack"))
+    regs_ = tuple(R for R, _ in srcs)
+    if nu.get("table") is not None:
+        table = dict((v, x // 2) for v, x in nu["table"].items())
+        R, half = srcs[0]
+        w = nu["f"]["width"]
+        if nu["stream"] and not half and not opts.get("pack"):
+            # the byte's symbols in order: each takes the low bits and shifts the byte on
+            if nu["stream"] < 0:
+                if nu["f"]["lo"] == 8 - w:
+                    chain("rev8 %s" % R, (R,), i, i)
+                table = dict((int(("{:0%db}" % w).format(v)[::-1], 2), x) for v, x in table.items())
+            lines = ["mov r7, %s" % R, "andi r7, %d" % ((1 << w) - 1)] + ["shr %s" % R] * w
+        else:
+            lines = number_text(nu, srcs, opts.get("pack"))
+        code, n = case_code(table)
+        slots = count_words("\n".join(lines)) + n
+        lines += code
+    else:
+        lines = number_text(nu, srcs, opts.get("pack"))
+        a2 = nu["a"] // 2
+        if a2 - 1 > 65538:
+            raise Decline("a number's unit is %d cycles: longer than the wait loop counts" % nu["a"])
+        body = pad_code(a2 - 1) + ["djnz r7, {NL}"]
+        body[0] = "{NL}: " + body[0]
+        slots = count_words("\n".join(lines)) + 1
+        lines += ["beq {NS}"] + body + ["{NS}:"]
+    chain("\n".join(lines), regs_, i, i, slots)
+    for b in bs:
+        if by_byte[b][-1] is nu["use"]:
+            unkeep(b, i)
+
+
+def number_pulses(e, i, by_byte, hold, pop_through, regfloor, unkeep, opts):
+    """The instructions that put a train's number of pulses in r7."""
+    nu = e["numc"]
+    bs, srcs = number_keep(nu, i, by_byte, hold, pop_through, opts.get("pack"))
+    lines = number_text(nu, srcs, opts.get("pack"))
+    if "{NS}" in lines[-1]:
+        raise Decline("a pulse count that starts above the least value of its number is not modelled")
+    n = e["n"]
+    if n >= 128:
+        lines += ["ldw r6, %d" % n, "add r7, r6"]
+    elif n:
+        lines.append("addi r7, %d" % n)
+    else:
+        lines.append("beq {BZ}")
+    for (R, _), b in zip(srcs, bs):
+        regfloor[R] = max(regfloor.get(R, 0), i + 1)
+        if by_byte[b][-1] is nu["use"]:
+            unkeep(b, i)
+    return lines
+
+
+def field_words(f):
+    if f["nb"] == 1:
+        what = "message byte %d" % f["byte"]
+    else:
+        what = "message bytes %d and %d as one number, the %s the high half" % (
+            f["byte"], f["byte"] + 1, "second" if f["le"] else "first")
+    if f["width"] < 8 * f["nb"]:
+        what = "bits %d to %d of %s" % (f["lo"], f["lo"] + f["width"] - 1, what)
+    return what
+
+
+def length_words(model, pads, clk):
+    """The description's lines on how lengths carry the data."""
+    ev = model.events
+    first = "Every message makes the same sequence of pin changes"
+    if any(e["site"] is not None for e in ev):
+        first = ("Some pins make the same sequence of changes in every message, at times that move with the message; "
+                 "the other pins take levels that depend on the message, at fixed distances from those changes. "
+                 "On the first")
+    if any(e["dsite"] is not None or e.get("csite") is not None for e in ev):
+        first += ("; the time between some of them takes one of two values, chosen by one bit each (pulse width or "
+                  "pulse distance coding).")
+    else:
+        first += "; the times between some of them carry the data."
+    return [first] + number_words(model, pads, clk)
+
+
+def number_words(model, pads, clk):
+    """The description's lines for lengths and counts that are numbers."""
+    out = []
+    for e in model.events:
+        for key in ("num", "numc"):
+            nu = e.get(key)
+            if nu is None:
+                continue
+            p = pad_name(pads[e["ch"]])
+            where = "the change of %s at cycle %d (%s)" % (p, e["t"], "to high" if e["v"] else "to low") if e["w"] != "B" \
+                else "the pulse train of %s at cycle %d" % (p, e["t"])
+            if nu.get("table") is not None:
+                out.append("A length looked up: %s comes later by %s cycles for the values 0 to %d of %s." % (
+                    where, ", ".join(str(nu["table"][v]) for v in sorted(nu["table"])), len(nu["table"]) - 1, field_words(nu["f"])))
+                continue
+            unit = "%d cycles" % nu["a"] if key == "num" else "%d pulse(s)" % nu["a"]
+            count = "every unit of %s" % field_words(nu["f"])
+            if nu["neg"]:
+                count = "every unit that %s is below %d" % (field_words(nu["f"]), nu["top"])
+            if nu["f0"]:
+                count += " above %d (the program has no time for a shorter one: a smaller value is sent as %d)" % (nu["f0"], nu["f0"])
+            if key == "num":
+                out.append("A length that is a number: %s comes later by %s for %s." % (where, unit, count))
+            else:
+                out.append("A pulse count that is a number: %s has %d pulses and %s more for %s." % (where, e["n"], unit, count))
+    if len(out) > 12:
+        out = out[:12] + ["... and %d more lengths or counts that are numbers." % (len(out) - 12)]
+    return out
+
+
+def state_hint(model, fields, msg, lv, E, pos, k, tol):
+    """Why a later message of a back-to-back run is not the message alone,
+    where that can be said: the same changes with a few of the times
+    between them different is something kept from message to message."""
+    for q in range(k, -1, -1):
+        try:
+            pr = predict(model, fields, msg, q, lv)[0]
+        except Decline:
+            return ""
+        seg = E[pos:pos + len(pr)]
+        if len(pr) < 4 or [(c, v) for _, c, v in pr] != [(c, v) for _, c, v in seg]:
+            continue
+        off = [j for j in range(1, len(pr)) if abs((pr[j][0] - pr[j - 1][0]) - (seg[j][0] - seg[j - 1][0])) > tol]
+        if 0 < len(off) <= 4:
+            return (": it makes the same changes as the message alone, and the time before %d of them (change %s of a "
+                    "message) is another: a part of the wave that depends on the messages sent before (a toggle bit, a "
+                    "counter). What a device keeps from one message to the next is not modelled" % (
+                        len(off), ", ".join(str(q + j) for j in off)))
+    return ""
+
+
+def leading_loop(nodes):
+    """The loop a list of nodes begins with, before any timed write."""
+    for nd in nodes:
+        if nd["k"] == "loop":
+            return [nd]
+        if nd["k"] == "w":
+            break
+    return []
+
+
+def hopeless(opts, fields, dead, why=None, events=0):
+    """Attempts that differ only in registers do not shrink a program that
+    is far too long, and one that takes check fields byte by byte is the
+    same program when no field has that choice: such attempts are left out.
+    So is the rest of a reading of very many changes (each attempt takes
+    seconds there) once six attempts have ended at the same place."""
+    key = (opts["snap"], opts["alt"])
+    if why is None:
+        return "all" in dead or key in dead or (opts["alt"] and not any(fd.get("alt") for fd in fields))
+    m = re.match(r"the program has (\d+) words", why)
+    if m and int(m.group(1)) >= MAX_WORDS + MAX_WORDS // 4:
+        dead.add(key)
+    if events > LONG_READING and "slot(s) short" in why:
+        dead.add(("at", why, opts["name"]))
+        if sum(1 for d in dead if d[:2] == ("at", why)) >= 6:
+            dead.add("all")
+    return False
+
+
+LONG_READING = 1000     # changes in a message past which a reading's attempts are cut short
+
+
+# ---------------------------------------------------------------- runs that are not in the file
+
+N_RANDOM, N_MULTI = 16, 4      # the training rule: one message, its one-bit flips, 16 more, 4 runs of several
+
+
+def absent_runs(case):
+    """How many runs of the training rule are not in the file. The rule makes
+    one run for a first message, one for each of its bits that may change,
+    16 more of one message and 4 of several (of one, where the device takes
+    one message a run); the bits that may change are counted as those that
+    differ somewhere among the labels in the file. Returns (absent, runs
+    the rule makes, the most changes one recorded run has); absent is 0
+    unless the recorded runs are long enough for the capture memory to be
+    the reason (bits that may not change alone make the count too high)."""
+    recs = case["recs"]
+    labels = [m for r in recs for m in r.msgs]
+    vary = 0
+    for i in range(case["nbytes"]):
+        d = 0
+        for m in labels:
+            d |= m[i] ^ labels[0][i]
+        vary += popcount(d)
+    total = 1 + vary + N_RANDOM + N_MULTI
+    big = max(sum(len(e) for e in r.edges) for r in recs)
+    absent = max(0, total - len(recs))
+    cap = case.get("cap", 4088)
+    several = any(len(r.msgs) > 1 for r in recs)
+    # the capture memory is the reason only where the recorded runs are long: one near the limit,
+    # or no run of several messages and two messages past it
+    if not (10 * big >= 8 * cap or (not several and 20 * big > 9 * cap)):
+        absent = 0
+    return absent, total, big
+
+
+def absent_text(case):
+    absent, total, big = absent_runs(case)
+    recs = case["recs"]
+    ones = sum(1 for r in recs if len(r.msgs) == 1)
+    cap = case.get("cap", 4088)
+    return ("%d of %d runs do not fit the capture memory (about %d changes of the watched pins a run; the file holds %d "
+            "run(s) of one message and %d of several, the longest with %d changes)" % (
+                absent, total, cap - cap // 12, ones, len(recs) - ones, big))
+
+
+def with_absent(case, reason):
+    """A decline's reason, with the runs that are absent named first."""
+    if case is None or not case.get("recs") or " runs do not fit the capture memory" in reason:
+        return reason
+    if not absent_runs(case)[0]:
+        return reason
+    return "%s; from the runs that are there: %s" % (absent_text(case), reason)
+
+
+def direct_columns(cols, R):
+    """Where the recordings cannot tell every message bit from combinations
+    of the others, a place of the wave that is in every recording equal to
+    one message bit (or its complement, or constant) is that: {vector:
+    expression}, for the vectors that only one such reading gives."""
+    full = (1 << R) - 1
+    out, twice = {0: 0, full: 1}, set()
+    for idx in range(1, len(cols)):
+        for inv in (0, 1):
+            v = cols[idx] ^ (full if inv else 0)
+            if v in (0, full):
+                continue
+            if v in out:
+                twice.add(v)
+            out[v] = (1 << idx) | inv
+    for v in twice:
+        del out[v]
+    return out
+
+
+def enough_runs(case, aff, sites, fields):
+    """With runs absent, a fit that the recorded runs leave open is not
+    taken as learned: two message bits that were never different, or a
+    computed field over bits whose effect cannot be told apart."""
+    if not absent_runs(case)[0]:
+        return
+    full = (1 << aff.R) - 1
+    vary = [k for k in range(aff.nbits) if aff.cols[1 + k] not in (0, full)]
+    seen = {}
+    for k in vary:
+        v = min(aff.cols[1 + k], aff.cols[1 + k] ^ full)
+        if v in seen:
+            raise Decline("%s, and in those that are there bit %d of byte %d and bit %d of byte %d are never different, "
+                          "so what each of them does cannot be told" % (absent_text(case), seen[v] & 7, seen[v] >> 3, k & 7, k >> 3))
+        seen[v] = k
+    open_bits = [k for k in aff.free if k in vary]
+    if open_bits and (fields or any(s.expr is not None and weight(s.expr) > 1 for s in sites)):
+        raise Decline("%s, and those that are there are too few to tell which message bits a computed part of the "
+                      "message covers (%d message bits vary, %d recordings of one message)" % (
+                          absent_text(case), len(vary), aff.R))
+
+
+GAP_WORDS = {
+    "quiet": "four times the longest quiet stretch inside one",
+    "trail": "as long as the recordings of one message go on without a change after it",
+    "twice": "twice the longest quiet stretch inside one (the recordings of one message end sooner than four times)",
+}
+
+
+def safe_gap(case, model, singles, q, gap):
+    """No recording shows two messages (the device takes one a run, or runs
+    of several do not fit the capture memory): the time to leave after a
+    message. Long enough for a listener to see the message end (four times
+    the longest stretch without a change inside one), but no longer than
+    the recordings of one message go on after its last change, so that as
+    many messages as the device sends fit in the time the device takes.
+    Returns (cycles from a message's last event to the next message's
+    first, the words that say which)."""
+    ev = model.events[q:]
+
+    def length(e):
+        if e["w"] != "B":
+            return 0
+        return (e["n"] + (e["dn"] if e.get("csite") is not None else 0)) * e["P"]
+
+    quiet = 0
+    for a, b in zip(ev, ev[1:]):
+        quiet = max(quiet, b["t"] + (b["extra"] if b["dsite"] is not None else 0) - a["t"] - length(a))
+    if quiet <= 0:
+        return gap, "quiet"
+    trail = min(r.end - max([e[-1][0] for e in r.edges if e] or [0]) for r in singles)
+    last = length(ev[-1])
+    if trail >= 4 * quiet:
+        return last + 4 * quiet, "quiet"
+    if trail >= 2 * quiet:
+        return last + trail - trail % 2, "trail"
+    return last + 2 * quiet, "twice"
+
+
 def main(argv):
     if len(argv) == 4 and argv[3] == "--debug":
         DEBUG.append(1)
@@ -3988,6 +4775,7 @@ def main(argv):
         sys.stdout.flush()
 
     status, reason, desc, prog = "declined", "", "", None
+    case = None
     try:
         case = load(argv[1])
         res = learn(case, log)
@@ -3995,7 +4783,7 @@ def main(argv):
         prog = res["text"]
         status = "learned"
     except Decline as e:
-        reason = str(e)
+        reason = with_absent(case, str(e))
     except Exception as e:                      # never crash: an error is a decline with its text
         import traceback
         reason = "internal error: %s" % traceback.format_exc(limit=6)

@@ -1317,3 +1317,356 @@ def test_f1_a_sender_that_takes_time_by_the_data_is_not_learned_wrong(tmp_path):
         msgs = [[rng.choice(v) for v in c.values]]
         end = int(c.cycles(msgs, c.CLK_HZ))
         assert same_wave(f1_run(c.words, msgs, c, end), f1_run(words, msgs, c, end), tol=2)
+
+
+# ---------------------------------------------------------------- family f2: pulse width and pulse distance, carriers
+# against the capture memory, lengths and pulse counts that carry a number, lengths looked up by two bits
+
+F2_NUMBER = """
+; three positions, each a number: a pulse of 6 ticks, then low for 20 ticks and one for every unit of a byte
+.equ OUT, uo4
+        ldi   r1, 24
+loop:   pop   r0
+        ldi   r3, 3
+        sett  r1
+        bra   first
+chan:   pop   r0
+first:  set   OUT
+        waitd 6
+        clr   OUT
+        addi  r0, 20
+wait:   waitd 1
+        djnz  r0, wait
+        djnz  r3, chan
+        set   OUT
+        waitd 6
+        clr   OUT
+        waitd 250
+        bra   loop
+"""
+
+F2_TWO_BYTES = """
+; a low pulse of 2 ticks for every unit of a number in two bytes (low byte first), a pause, then a low pulse of
+; one tick for every unit that a third byte is below 300; open drain
+.equ LINE, uio2
+        od    LINE
+        ldi   r1, 20
+loop:   pop   r0
+        pop   r3
+        pop   r4
+        swap  r3
+        or    r0, r3
+        ldw   r5, 300
+        sub   r5, r4
+        sett  r1
+        clr   LINE
+w1:     waitd 2
+        djnz  r0, w1
+        set   LINE
+        waitd 50
+        clr   LINE
+w2:     waitd 1
+        djnz  r5, w2
+        set   LINE
+        waitd 250
+        bra   loop
+"""
+
+F2_COUNT = """
+; two digits, each sent as that many low pulses (1 to 10); the line rests high
+.equ LINE, uo6
+        ldi   r1, 50
+        set   LINE
+loop:   ldi   r3, 2
+        pop   r0
+        sett  r1
+        bra   first
+digit:  pop   r0
+first:  clr   LINE
+        waitd 6
+        set   LINE
+        waitd 4
+        djnz  r0, first
+        waitd 26
+        djnz  r3, digit
+        waitd 60
+        bra   loop
+"""
+
+F2_FOUR_LENGTHS = """
+; a pulse and a pause looked up by two bits, low pair first: 4, 6, 9 or 13 units
+.equ TX, uo3
+        ldi   r1, 60
+        set   TX
+loop:   pop   r0
+        sett  r1
+        ldi   r2, 4
+sym:    mov   r4, r0
+        andi  r4, 3
+        shr   r0
+        shr   r0
+        clr   TX
+        waitd 2
+        set   TX
+        cmpi  r4, 0
+        beq   s0
+        cmpi  r4, 1
+        beq   s1
+        cmpi  r4, 2
+        beq   s2
+        waitd 4
+s2:     waitd 3
+s1:     waitd 2
+s0:     waitd 4
+        dec   r2
+        bne   sym
+        clr   TX
+        waitd 2
+        set   TX
+        waitd 100
+        bra   loop
+"""
+
+F2_STEP_DIR = """
+; two moves: a direction level, then a fixed number of step pulses one period apart, the period a byte
+.equ STEP, uo4
+.equ DIR, uo5
+        ldi   r1, 100
+loop:   ldi   r5, 2
+        ldi   r2, 3
+move:   pop   r0
+        pop   r3
+        outr  DIR, r0
+        sett  r1
+step:   mov   r4, r3
+        addi  r4, -2
+        set   STEP
+        waitd 2
+        clr   STEP
+gap:    waitd 1
+        djnz  r4, gap
+        djnz  r2, step
+        ldi   r2, 2
+        djnz  r5, move
+        bra   loop
+"""
+
+F2_CARRIER = """
+; pulse distance in bursts of a carrier: a leader of 40 periods and a pause of 20, then for every bit a burst
+; of 6 periods and a pause of 6 (0) or 18 (1); two bytes LSB first; a closing burst; quiet for 250 periods
+.equ IR, uo5
+        ldi   r1, 20
+loop:   pop   r0
+        pop   r3
+        swap  r3
+        or    r0, r3
+        sett  r1
+        ldi   r4, 40
+        call  burst
+        waitd 40
+        ldi   r2, 16
+bit:    ldi   r4, 6
+        call  burst
+        shr   r0
+        bcc   zero
+        waitd 24
+zero:   waitd 12
+        djnz  r2, bit
+        ldi   r4, 6
+        call  burst
+        waitd 250
+        waitd 250
+        bra   loop
+burst:  set   IR
+        waitd 1
+        clr   IR
+        waitd 1
+        djnz  r4, burst
+        ret
+"""
+
+F2 = {
+    #  name:        (source, pads, the values each byte may take, messages back to back, cycles for one message)
+    "number":       (F2_NUMBER, [20], [range(256)] * 3, 2, 30000),
+    "two_bytes":    (F2_TWO_BYTES, [2], [range(256), range(1, 4), range(256)], 2, 60000),
+    "count":        (F2_COUNT, [22], [range(1, 11)] * 2, 2, 20000),
+    "four_lengths": (F2_FOUR_LENGTHS, [19], [range(256)], 2, 12000),
+    "step_dir":     (F2_STEP_DIR, [20, 21], [range(2), range(4, 64)] * 2, 1, 40000),
+    "carrier":      (F2_CARRIER, [21], [range(256)] * 2, 2, 60000),
+}
+
+
+def f2_record(name, seed=1, shuffle=False):
+    """The rig's training set for a speaker of F2: only values a byte may take, flips included."""
+    src, pads, ranges, nmsg, cyc = F2[name]
+    words = K.assemble(src, CLK)
+    rng = random.Random(seed)
+    rnd = lambda: [rng.choice(list(r)) for r in ranges]
+    base = rnd()
+    lists = [[base]]
+    for i in range(len(ranges)):
+        for b in range(8):
+            m = list(base)
+            m[i] ^= 1 << b
+            if m[i] in ranges[i]:
+                lists.append([m])
+    lists += [[rnd()] for _ in range(16)]
+    nsingle = len(lists)
+    if nmsg > 1:
+        lists += [[rnd() for _ in range(nmsg)] for _ in range(4)]
+    recs = []
+    for msgs in lists:
+        run_end = cyc * len(msgs) + 200
+        edges = run(words, msgs, pads, run_end)
+        last = max([e[-1][0] for e in edges if e] or [0])
+        recs.append(dict(messages=msgs, end=last + 4095 * ((run_end - last) // 4095), windows=[],
+                         edges=[[[-1, 1 if p < 8 else 0]] + [[t, v] for t, v in e] for p, e in zip(pads, edges)]))
+    if shuffle:
+        labels = [r["messages"] for r in recs[:nsingle]]
+        for k in range(nsingle):
+            recs[k]["messages"] = labels[(k + 1) % nsingle]
+    return dict(format=1, case=0, clock_hz=CLK, pullups_on_uio=True, channels=[dict(pad=p) for p in pads],
+                message_bytes=len(ranges), recordings=recs)
+
+
+def f2_speaks(name, out, extremes=True, tol=2):
+    """The learned program beside the speaker on messages neither has seen, the least and greatest values among them."""
+    src, pads, ranges, nmsg, cyc = F2[name]
+    words = K.assemble((out / "program.s").read_text(), CLK)
+    assert len(words) <= 256
+    rng = random.Random(77)
+    lists = [[[rng.choice(list(r)) for r in ranges] for _ in range(nmsg if k % 2 else 1)] for k in range(6)]
+    if extremes:
+        lists += [[[min(r) for r in ranges]], [[max(r) for r in ranges]]]
+    for msgs in lists:
+        end = cyc * len(msgs) + 200
+        want = run(src, msgs, pads, end)
+        assert any(want)
+        assert same_wave(want, run(words, msgs, pads, end), tol), (name, msgs)
+
+
+@pytest.mark.parametrize("name,said", [
+    ("number", ["A length that is a number", "every unit of message byte 1"]),
+    ("two_bytes", ["message bytes 0 and 1 as one number, the second the high half", "is below 255"]),
+    ("count", ["A pulse count that is a number", "every unit of message byte 0"]),
+    ("four_lengths", ["A length looked up", "bits 2 to 3 of message byte 0"]),
+    ("step_dir", ["the other pins take levels", "every unit of message byte 1"]),
+    ("carrier", ["pulses high", "message byte 1"]),
+])
+def test_f2_learns_and_speaks(tmp_path, name, said):
+    res, out = learn(tmp_path, f2_record(name))
+    assert res["status"] == "learned", res["reason"]
+    text = (out / "description.md").read_text()
+    for w in said:
+        assert w in text, (w, text)
+    f2_speaks(name, out)
+
+
+@pytest.mark.parametrize("name", ["number", "count", "four_lengths"])
+def test_f2_shuffled_labels_are_not_learned(tmp_path, name):
+    src, pads, ranges, nmsg, cyc = F2[name]
+    res, out = learn(tmp_path, f2_record(name, shuffle=True))
+    if res["status"] == "declined":
+        assert res["reason"]
+        return
+    words = K.assemble((out / "program.s").read_text(), CLK)
+    rng = random.Random(5)
+    bad = 0
+    for _ in range(8):
+        msgs = [[rng.choice(list(r)) for r in ranges]]
+        bad += not same_wave(run(src, msgs, pads, cyc + 200), run(words, msgs, pads, cyc + 200))
+    assert bad >= 7
+
+
+def f2_small_memory(d, keep):
+    """The recordings a listener with a small memory would have given: only the runs `keep` accepts."""
+    d = dict(d, listener=dict(entries=64, delta_bits=12, max_windows=2))
+    d["recordings"] = [r for r in d["recordings"] if keep(r)]
+    return d
+
+
+def test_f2_runs_of_several_messages_absent(tmp_path):
+    """One message fits the capture memory, two do not: the format is learned, the description says how many
+    runs are absent and that the pause between messages is a default, and the default is not longer than the
+    recordings of one message stay quiet."""
+    src, pads, ranges, nmsg, cyc = F2["carrier"]
+    d = f2_small_memory(f2_record("carrier"), lambda r: len(r["messages"]) == 1)
+    res, out = learn(tmp_path, d)
+    assert res["status"] == "learned", res["reason"]
+    text = (out / "description.md").read_text()
+    assert "4 of 37 runs do not fit the capture memory" in text and "not known" in text
+    words = K.assemble((out / "program.s").read_text(), CLK)
+    msgs = [[0x12, 0xEF], [0xA5, 0x00]]
+    want = run(src, msgs, pads, 2 * cyc)[0]
+    got = run(words, msgs, pads, 2 * cyc)[0]
+    n = len(run(src, msgs[:1], pads, cyc)[0])
+    assert len(got) == len(want)                                                # both messages, whole
+    assert same_wave([want[:n]], [got[:n]])                                     # the first as the speaker's
+    gap = got[n][0] - got[n - 1][0]
+    assert 4 * 400 <= gap <= want[n][0] - want[n - 1][0]                        # a pause a listener sees, no longer than the device's
+    second = [(t - got[n][0] + want[n][0], v) for t, v in got[n:]]
+    assert same_wave([want[n:]], [second])                                      # the second, from its own start
+
+
+def test_f2_too_few_runs_is_a_decline_that_says_so(tmp_path):
+    """Runs absent and the rest not enough: declined with the count, never a guess."""
+    d = f2_record("carrier")
+    singles = [r for r in d["recordings"] if len(r["messages"]) == 1]
+    # two bits that are never different in the runs that are left
+    same = [r for r in singles if (r["messages"][0][0] & 1) == ((r["messages"][0][0] >> 1) & 1)]
+    assert len(same) >= 6
+    res, out = learn(tmp_path, f2_small_memory(d, lambda r: r in same), "twins")
+    assert res["status"] == "declined"
+    assert "runs do not fit the capture memory" in res["reason"] and "never different" in res["reason"]
+    assert not (out / "program.s").exists()
+    res, out = learn(tmp_path, f2_small_memory(d, lambda r: r in singles[:2]), "two")
+    assert res["status"] == "declined" and "runs do not fit the capture memory" in res["reason"]
+    res, out = learn(tmp_path, f2_small_memory(d, lambda r: r in singles[3:9]), "six")
+    assert res["status"] == "declined" or "runs do not fit the capture memory" in (out / "description.md").read_text()
+
+
+def test_f2_a_bit_whose_own_run_is_absent_is_found_by_its_values():
+    """Fewer recordings than message bits: elimination cannot tell the bits apart, a place that equals one bit can."""
+    rng = random.Random(3)
+    msgs = [[rng.randrange(256) for _ in range(4)] for _ in range(20)]
+    aff = K.Affine(msgs)
+    assert aff.free
+    for k in (0, 9, 18, 31):
+        v = sum(((m[k >> 3] >> (k & 7)) & 1) << r for r, m in enumerate(msgs))
+        assert aff.solve(v) == 1 << (1 + k)
+        assert aff.solve(v ^ ((1 << 20) - 1)) == (1 << (1 + k)) | 1
+
+
+@pytest.mark.parametrize("table", [{0: 0, 1: 1, 2: 4, 3: 9}, {0: 30, 1: 0, 2: 0, 3: 700}, {0: 3, 1: 2, 2: 1, 3: 0}])
+def test_f2_looked_up_wait_takes_exactly_its_slots(table):
+    code, n = K.case_code(table)
+    for v, extra in table.items():
+        src = "\n".join(["ldi r7, %d" % v, "set 18"] + code + ["clr 18", "halt"])
+        src = re.sub(r"\{(\w+)\}", lambda m: "L" + m.group(1), src)
+        e = K.pad_edges(K.simulate(K.assemble(src, CLK), [], 4000, fast=False), [18], 4000)[0]
+        assert e[1][0] - e[0][0] == 2 * (1 + n + extra), (v, e)
+
+
+@pytest.mark.parametrize("a,f0,value", [(2, 0, 0), (2, 0, 7), (40, 0, 3), (40, 2, 2), (40, 2, 9), (1400, 0, 2)])
+def test_f2_counted_wait_takes_exactly_its_slots(a, f0, value):
+    """number_wait's instructions: the fixed slots and a // 2 more for every unit above f0."""
+    got = {}
+    nu = dict(f=dict(byte=0, nb=1, le=True, lo=0, width=8), a=a, neg=False, top=255, f0=f0, stream=0, use=object())
+    K.number_wait(nu, 0, {0: [nu["use"]]}, {0: ("r4", 0)}, lambda b, i: None,
+                  lambda text, rs, ready, deadline, slots=None: got.update(text=text, slots=slots), lambda b, i: None, {})
+    src = "\n".join(["ldi r4, %d" % value, "set 18", got["text"], "clr 18", "halt"])
+    src = re.sub(r"\{(\w+)\}", lambda m: "L" + m.group(1), src)
+    e = K.pad_edges(K.simulate(K.assemble(src, CLK), [], 40000, fast=False), [18], 40000)[0]
+    assert e[1][0] - e[0][0] == 2 * (1 + got["slots"]) + a * (value - f0)
+
+
+def test_f2_state_across_messages_is_declined_and_named(tmp_path):
+    """A bit that changes with every message: single runs cannot show it, the back-to-back runs do."""
+    src = F2_CARRIER.replace("        pop   r3\n", "        mov   r3, r5\n        xori  r5, 1\n")
+    F2["toggle"] = (src, [21], [range(256)], 3, 60000)
+    try:
+        res, out = learn(tmp_path, f2_record("toggle"))
+    finally:
+        del F2["toggle"]
+    assert res["status"] == "declined", (out / "description.md").read_text()
+    assert "depends on the messages sent before" in res["reason"]
