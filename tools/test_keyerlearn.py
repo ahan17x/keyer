@@ -754,3 +754,100 @@ def test_names_no_protocol_of_the_pool():
     src = open(LEARNER).read().lower()
     for name in ids + ["uart"]:
         assert not re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(name.lower()), src), name
+
+
+# ---------------------------------------------------------------- family: data clocked by a second pin
+
+def _synth(name):
+    return open(os.path.join(HERE, "learn_cases", "synth", name + ".s")).read()
+
+
+CLOCKED = {
+    #  name:    (source file,  pads,         bytes, messages back to back, cycles for one message, cycles after the last)
+    "lrck":     ("lrck",       [18, 19, 20], 2, 4, 512, 2700),
+    "freeclk":  ("freeclk",    [18, 19, 20], 2, 3, 840, 700),
+    "preclk":   ("preclk",     [0, 1],       2, 2, 1740, 600),
+}
+
+
+def record_clocked(name, seed=1, shuffle=False):
+    """record() for a speaker of the table above; lines that never stop are
+    recorded for some time after the message, as the rig's run would."""
+    f, pads, nbytes, nmsg, cyc, tail = CLOCKED[name]
+    SPEAKERS[name] = (_synth(f), pads, nbytes, nmsg, cyc + tail)
+    try:
+        return record(name, seed, shuffle)
+    finally:
+        del SPEAKERS[name]
+
+
+@pytest.mark.parametrize("name", sorted(CLOCKED))
+def test_clocked_speakers_are_learned(tmp_path, name):
+    f, pads, nbytes, nmsg, cyc, tail = CLOCKED[name]
+    res, out = learn(tmp_path, record_clocked(name))
+    assert res["status"] == "learned", res["reason"]
+    words = K.assemble((out / "program.s").read_text(), CLK)
+    assert len(words) <= 256
+    rng = random.Random(7)
+    for trial in range(6):
+        msgs = [[rng.randrange(256) for _ in range(nbytes)] for _ in range(nmsg if trial % 2 else 1)]
+        end = cyc * len(msgs) + tail
+        want = run(_synth(f), msgs, pads, end)
+        got = run(words, msgs, pads, end)
+        assert any(want)
+        assert same_wave(want, got), (name, msgs)
+
+
+@pytest.mark.parametrize("name", ["lrck", "freeclk"])
+def test_lines_that_never_stop_go_to_the_second_thread(tmp_path, name):
+    res, out = learn(tmp_path, record_clocked(name))
+    assert res["status"] == "learned", res["reason"]
+    text = (out / "description.md").read_text()
+    assert "never stops and does not depend on the message" in text and "second thread" in text
+    prog = (out / "program.s").read_text()
+    assert "start" in prog and "t1loop" in prog
+
+
+def test_a_late_message_stays_in_step_with_the_free_clock(tmp_path):
+    """The claim of the description: with no message waiting the first
+    thread looks for one once per clock period, so a message that comes
+    late is sent at the same place of the clock as one that waited."""
+    f, pads, nbytes, nmsg, cyc, tail = CLOCKED["freeclk"]
+    res, out = learn(tmp_path, record_clocked("freeclk"))
+    assert res["status"] == "learned", res["reason"]
+    words = K.assemble((out / "program.s").read_text(), CLK)
+    import keyersim
+    for late in (1500, 1507, 1522, 1543):
+        m = keyersim.Machine()
+        m.load(words)
+        m.ext_uio = 0xFF
+        m.host_run(0, True)
+        while m.cycle < 3000:
+            if m.cycle == late:
+                m.host_inbox_push(0, 0xFF)
+                m.host_inbox_push(0, 0xFF)
+            m.step()
+        clk, sel, dat = K.pad_edges(m.pin_events, pads, 3000)
+        first = next(t for t, v in dat if v == 1)       # the first data bit, a 1
+        assert late < first < late + 300
+        # where on the clock: as for a message that waits (data changes 5 cycles after a falling edge)
+        fall = max(t for t, v in clk if v == 0 and t <= first)
+        assert first - fall == 5, (late, first, fall)
+
+
+def test_a_clock_that_stops_is_not_taken_as_running_free(tmp_path):
+    d = record_clocked("preclk")
+    case_path = tmp_path / "r.json"
+    case_path.write_text(json.dumps(d))
+    case = K.load(str(case_path))
+    assert K.free_running(case, case["recs"]) == {}
+    d = record_clocked("freeclk")
+    case_path.write_text(json.dumps(d))
+    case = K.load(str(case_path))
+    assert sorted(K.free_running(case, case["recs"])) == [0]
+
+
+@pytest.mark.parametrize("name", ["lrck", "freeclk"])
+def test_shuffled_labels_are_not_learned_clocked(tmp_path, name):
+    res, out = learn(tmp_path, record_clocked(name, shuffle=True))
+    assert res["status"] == "declined", name

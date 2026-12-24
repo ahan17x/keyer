@@ -1265,7 +1265,7 @@ def learn_model(case, model, singles, aff, log):
     recs = case["recs"]
     multis = [r for r in recs if len(r.msgs) > 1]
     P = find_continuous(model, singles)
-    if P:
+    for P in ([P] if P else []) + [x for x in case.get("periods", ()) if x != P]:
         try:
             return learn_continuous(case, model, singles, aff, log, P)
         except Decline as e:
@@ -2211,6 +2211,15 @@ def learn(case, log):
                     errors.append((far, why))
                 if time.time() - _T0[0] > BUDGET:
                     break
+    if not case.get("nofree") and time.time() - _T0[0] <= BUDGET:
+        # lines that never stop, made by the second thread; the rest learned without them
+        try:
+            res = learn_free(case, log)
+            if res is not None:
+                return res
+        except Decline as e:
+            log("with a second thread for the lines that never stop, given up: %s" % e)
+            errors.append((2, str(e)))
     # the reading that got furthest first
     errors.sort(key=lambda x: -x[0])
     raise Decline("; or, read another way: ".join(x for _, x in errors[:3]))
@@ -2364,7 +2373,9 @@ def describe(case, res):
     for ch, p in enumerate(pads):
         mine = [e for e in ev if e["ch"] == ch]
         nd = sum(1 for e in mine if e["site"] is not None or e["dsite"] is not None or e.get("csite") is not None)
-        if not mine:
+        if ch in res.get("free", {}).get("pins", {}):
+            role = free_words(res["free"]["pins"][ch], clk)
+        elif not mine:
             role = "never changes"
         elif nd == 0:
             role = "%d changes per message, none depends on the message (a clock, a select or a strobe)" % len(mine)
@@ -2484,7 +2495,10 @@ def describe(case, res):
     else:
         L.append("After the last change of a message the next message's first change comes %s later." % fmt_time(res["gap"], clk))
     _, endl, _ = predict(model, fields, res["singles"][0].msgs[0])
-    L.append("Lines after a message: %s." % ", ".join("%s %s" % (pad_name(p), "high" if endl[ch] else "low") for ch, p in enumerate(pads)))
+    L.append("Lines after a message: %s." % ", ".join("%s %s" % (pad_name(p), "high" if endl[ch] else "low") for ch, p in enumerate(pads)
+                                                      if ch not in res.get("free", {}).get("pins", {})))
+    if res.get("free"):
+        L += free_between(res["free"], pads, clk)
     L.append("")
     L.append("## How sure")
     L.append("")
@@ -2988,7 +3002,8 @@ def learn_continuous(case, model, singles, aff, log, P):
         idle = [dict(e, t=e["t"] - P) for e in ev[j1:] if e["t"] < tq + 2 * P]
         if any(e["site"] is not None for e in ev[j1:]) or any(e["w"] != "c" for e in idle):
             continue
-        if ev[-1]["t"] < tq + 2 * P - 2 * max(b["t"] - a["t"] for a, b in zip(ev[j1:], ev[j1 + 1:])):
+        if max(ev[-1]["t"] + 2 * max([b["t"] - a["t"] for a, b in zip(ev[j1:], ev[j1 + 1:])] or [0]),
+               min(r.end for r in singles) if case.get("periods") else 0) < tq + 2 * P:
             errors.append("the recordings end before one whole idle period after the message")
             continue
         m2 = Model()
@@ -3050,6 +3065,285 @@ def learn_continuous(case, model, singles, aff, log, P):
                 break                      # the wrong place for the message's start: try the next
     raise Decline("the device never stops (it repeats every %d cycles) and no program reproduced the recordings: %s" % (
         P, "; ".join(errors) or "no place for the start of a message fits"))
+
+
+# ---------------------------------------------------------------- lines that never stop: the second thread
+
+T1_PROLOGUE = ["start", "rds r7", "andi r7, 64", "bne t1"]   # both threads begin at word 0; thread 1 goes its own way
+T1_LEAD = 2 * len(T1_PROLOGUE)      # cycles the prologue takes in thread 0
+T1_FIRST = T1_LEAD + 1              # the cycle of thread 1's first slot of its own
+FREE_MIN_AFTER = 4                  # changes a pin must still make after every other pin has ended, to be running free
+FREE_MAX_EVENTS = 4096              # changes in one period of all the lines that run free
+
+
+def _gcd(a, b):
+    while b:
+        a, b = b, a % b
+    return a
+
+
+def free_running(case, recs):
+    """Pins that never stop and do not care about the messages: in every
+    recording the pin makes the same changes, they repeat with a fixed
+    period from the first to the recording's end, and they go on after
+    every other pin has gone quiet. Returns {channel: dict(period, pattern
+    of one period [(t, level)])}."""
+    recs = [r for r in recs if r.complete]
+    nch = len(case["pads"])
+    cand = {}
+    for ch in range(nch):
+        ref = max((r.edges[ch] for r in recs), key=len)
+        if len(ref) < 8 or any(r.edges[ch] != ref[:len(r.edges[ch])] for r in recs):
+            continue
+        for k in range(2, len(ref) // 3 + 1, 2):
+            p = ref[k][0] - ref[0][0]
+            if all(ref[i + k] == (ref[i][0] + p, ref[i][1]) for i in range(len(ref) - k)):
+                break
+        else:
+            continue
+        if any(not r.edges[ch] or r.end - r.edges[ch][-1][0] >= p for r in recs):
+            continue                    # it stops before the recording does
+        cand[ch] = dict(period=p, pattern=list(ref[:k]))
+    while cand:
+        rest = [ch for ch in range(nch) if ch not in cand]
+        if not any(r.edges[ch] for r in recs for ch in rest):
+            return {}                   # nothing is left that could carry a message
+        bad = None
+        for r in recs:
+            quiet = max([r.edges[ch][-1][0] for ch in rest if r.edges[ch]] or [0])
+            for ch in cand:
+                if sum(1 for t, _ in r.edges[ch] if t > quiet) < FREE_MIN_AFTER:
+                    bad = ch
+        if bad is None:
+            break
+        del cand[bad]
+    return cand
+
+
+def free_nodes(case, free, init, back):
+    """The lines that run free as timed pin writes for the second thread:
+    (what is done once, one period that repeats, its length in cycles).
+    back: the period is begun before each line's first change, with the
+    write that leaves the line as it is; otherwise the changes before all
+    lines have begun are done once."""
+    pads = case["pads"]
+    Pt = 1
+    for f in free.values():
+        Pt = Pt * f["period"] // _gcd(Pt, f["period"])
+    if sum(len(f["pattern"]) * (Pt // f["period"]) for f in free.values()) > FREE_MAX_EVENTS:
+        raise Decline("the lines that never stop repeat together only every %d cycles: too long a pattern" % Pt)
+
+    def at(ch, j):
+        f = free[ch]
+        k = len(f["pattern"])
+        t, v = f["pattern"][j % k]
+        return t + (j // k) * f["period"], v
+
+    first = min(at(ch, 0)[0] for ch in free)
+    if back:
+        tb = max(at(ch, -2)[0] for ch in free) + 1
+        if tb > first:
+            raise Late("the lines that never stop do not begin together")
+    else:
+        tb = max(at(ch, 0)[0] for ch in free)
+    once, body = [], []
+    for ch in free:
+        j = -1 if back else 0
+        while True:
+            t, v = at(ch, j)
+            if t >= tb + Pt:
+                break
+            (once if t < tb else body).append((t, ch, v))
+            j += 1
+    setup = [dict(k="f", text="od %d" % pads[ch], ready=0, deadline=0, slots=1, words=1) for ch in sorted(free) if pads[ch] < 8]
+    for ch in sorted(free):
+        if init[ch] != (1 if pads[ch] < 8 else 0):
+            setup.append(dict(k="f", text="%s %d" % ("set" if init[ch] else "clr", pads[ch]), ready=0, deadline=0, slots=1, words=1))
+    out = []
+    for seq in (once, body):
+        nodes = []
+        for t, ch, v in sorted(x for x in seq if x[0] >= tb or x[0] >= at(x[1], 0)[0]):
+            if nodes and t <= nodes[-1]["t"]:
+                t = nodes[-1]["t"] + 2
+            nodes.append(dict(k="w", t=t, text=("set %d" if v else "clr %d") % pads[ch], words=1))
+        out.append(nodes)
+    return setup + out[0], out[1], Pt
+
+
+class EmitT1(object):
+    pass
+
+
+def emit_free(case, free, init, shift):
+    """The second thread's part of the program: lines of assembly from the
+    label t1 on. Raises Late when the lines change faster than one thread
+    can write them."""
+    err = None
+    for back in (True, False):
+        try:
+            once, body, Pt = free_nodes(case, free, init, back)
+        except Late as e:
+            err = err or e
+            continue
+        once, body = compress(once), compress(body)
+        for _ in range(80):
+            E = Emit()
+            E.label = lambda E=E: _t1_label(E)
+            E.now = T1_FIRST
+            E.shift = shift
+            try:
+                E.mark("t1")
+                emit_nodes(E, once, 0)
+                lead = lead_slots(body)
+                tf = first_time(body)
+                E.pad_to(tf - RIG_OFF + E.shift - 2 * lead, "the first change of the lines that never stop")
+                E.mark("t1loop")
+                emit_nodes(E, body, 0)
+                E.pad_to(tf + Pt - RIG_OFF + E.shift - 2 * lead - 2, "the end of a period of the lines that never stop")
+                E.put("jmp t1loop")
+                return E.lines, Pt
+            except Late as e:
+                err = e
+                if not _loosen(e):
+                    break
+    raise err
+
+
+def _t1_label(E):
+    E.nlab[0] += 1
+    return "T%d" % E.nlab[0]
+
+
+def _loosen(e):
+    """After a Late: write out one more loop's first or last round, or the
+    whole loop, as emit_fixing does. False when nothing is left to try."""
+    u = getattr(e, "unroll", None)
+    if u is not None and not u.get("unroll") and u["n"] * sum(node_words(x) for x in u["body"]) <= 200:
+        u["unroll"] = True
+        return True
+    for c in getattr(e, "culprits", []):
+        for flag in ("peel_first", "peel_last"):
+            if not c.get(flag) and not c.get("unroll"):
+                c[flag] = True
+                return True
+    return False
+
+
+def free_words(f, clk):
+    """A line that runs free, for the description's list of pins."""
+    k = len(f["pattern"])
+    t0 = f["pattern"][0][0]
+    if k == 2:
+        a = f["pattern"][1][0] - t0
+        v = f["pattern"][0][1]
+        shape = "%s for %d cycles, %s for %d" % ("high" if v else "low", a, "low" if v else "high", f["period"] - a)
+    else:
+        shape = "%d changes" % k
+    return ("never stops and does not depend on the message: from cycle %d on it repeats every %s (%.6g Hz), %s"
+            % (t0, fmt_time(f["period"], clk), clk / float(f["period"]), shape))
+
+
+def free_between(fr, pads, clk):
+    """What the description says about the lines that run free."""
+    names = " and ".join(pad_name(pads[ch]) for ch in sorted(fr["pins"]))
+    L = ["%s %s on whether or not a message is sent; the program's second thread does nothing else, and the "
+         "first thread sends the messages on the other lines, counted in cycles from the same start so that the two "
+         "stay in step." % (names, "go" if len(fr["pins"]) > 1 else "goes")]
+    if fr["poll"]:
+        L.append("With no message waiting the first thread looks for one every %s, so a message that comes late "
+                 "still starts in step with %s." % (fmt_time(fr["poll"], clk), names))
+    elif fr["F"] is None:
+        L.append("No recording showed two messages, so it is not known where a later message may start against %s: "
+                 "a message that is not waiting when the one before ends may be sent out of step with them." % names)
+    else:
+        L.append("A message that is not waiting when the one before ends is sent as soon as it comes, in step with "
+                 "%s only if it comes a whole number of their periods later." % names)
+    return L
+
+
+def learn_free(case, log):
+    """Lines that never stop are given to the chip's second thread, which
+    does nothing else; the other lines are learned as if those were not
+    there, and the two parts are put together and checked against the
+    recordings as one program. None when no line runs free."""
+    free = free_running(case, case["recs"])
+    if not free:
+        return None
+    pads = case["pads"]
+    log("pad(s) %s never stop and do not depend on the message (period %s cycles): the second thread makes them" % (
+        ", ".join(str(pads[ch]) for ch in sorted(free)), ", ".join(str(free[ch]["period"]) for ch in sorted(free))))
+    recs = []
+    for r in case["recs"]:
+        x = shifted(r, T1_LEAD)
+        x.edges = [[] if ch in free else e for ch, e in enumerate(x.edges)]
+        recs.append(x)
+    # a message may take exactly one period of those lines, or the time between two of their changes
+    periods = set()
+    for f in free.values():
+        periods.add(f["period"])
+        k = len(f["pattern"])
+        if f["period"] % k == 0 and all(f["pattern"][i + 1][0] - f["pattern"][i][0] == f["period"] // k for i in range(k - 1)):
+            periods.add(f["period"] // k)
+    Pt = 1
+    for f in free.values():
+        Pt = Pt * f["period"] // _gcd(Pt, f["period"])
+    periods = sorted(x for x in periods | {Pt} if x % 2 == 0 and x >= 16)
+    res = learn(dict(case, recs=recs, nofree=True, periods=periods), log)
+    notes = res["notes"]
+    if notes.get("gap_late"):
+        raise Decline("pad(s) %s never stop, and the program for the other lines needs %d cycles more between two messages "
+                      "than the device: the second message would be out of step with them" % (
+                          ", ".join(str(pads[ch]) for ch in sorted(free)), notes["gap_late"]))
+    try:
+        t1, Pt = emit_free(case, free, res["model"].init, notes.get("start_late", 0))
+    except Late as e:
+        raise Decline("pad(s) %s never stop and the second thread cannot make them: %s" % (
+            ", ".join(str(pads[ch]) for ch in sorted(free)), e))
+    lines = res["text"].rstrip("\n").split("\n")
+    nhead = 0
+    while nhead < len(lines) and lines[nhead].startswith(";"):
+        nhead += 1
+    body = lines[nhead:]
+    # where the first thread waits for a message it looks once every `poll` cycles, so that a
+    # message that comes late is still sent in step with the lines that never stop
+    F = None
+    if res.get("cont"):
+        F = res["cont"]["P"]
+    elif res["gap"] is not None and not res.get("guessed_gap"):
+        ev = res["model"].events
+        F = ev[-1]["t"] - ev[res["q"]]["t"] + res["gap"]
+    poll = _gcd(F, Pt) if F else None
+    wait = "        bfe main"
+    if poll and poll >= 4 and not res.get("cont") and body.count(wait) == 1 and "frame:" not in body:
+        k = body.index(wait)
+        pad = [x.replace("{W}", "PW").replace("{V}", "PV").replace("{U}", "PU") for x in pad_code(poll // 2 - 2)]
+        body[k:k + 1] = ["        bfne frame"] + [("%-7s %s" % tuple(x.split(" ", 1)) if re.match(r"^\w+:", x) else "        " + x)
+                                                  for x in pad] + ["        jmp main", "frame:"]
+    elif not res.get("cont"):
+        poll = None
+    text = "\n".join(lines[:nhead] + ["        " + x for x in T1_PROLOGUE] + body
+                     + ["; the second thread: the lines that never stop"]
+                     + [x if x.endswith(":") else ("%-7s %s" % (x.split(":", 1)[0] + ":", x.split(":", 1)[1].strip())
+                                                   if re.match(r"^\w+:", x) else "        " + x) for x in t1 if x]) + "\n"
+    try:
+        words = assemble(text, case["clk"])
+    except Late as e:
+        raise Decline("with a second thread for the lines that never stop: %s" % e)
+    if len(words) > MAX_WORDS:
+        raise Decline("with a second thread for the lines that never stop the program has %d words, the tile holds %d" % (
+            len(words), MAX_WORDS))
+    limit = max(2, notes.get("limit", 0), notes.get("skew", 0))
+    ok, worst, why = verify(case, words, notes, limit)
+    log("two threads: %d words, %s" % (len(words), "reproduces the recordings (worst %d)" % worst if ok else why))
+    if not ok:
+        raise Decline("pad(s) %s never stop; with the second thread making them no program reproduced the recordings: %s" % (
+            ", ".join(str(pads[ch]) for ch in sorted(free)), why))
+    # the description counts cycles as the recordings do
+    for e in res["model"].events:
+        e["t"] += T1_LEAD
+    res.update(text=text, words=len(words), worst=max(worst, res["worst"]),
+               free=dict(pins=free, Pt=Pt, poll=poll, F=F))
+    return res
 
 
 def h_sum_terms(rows, msgs, aff, units, nbytes):
