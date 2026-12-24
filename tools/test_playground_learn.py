@@ -99,6 +99,7 @@ def test_build(site, spk):
     assert [r["messages"] for r in f["recordings"]] == [ms for _, ms in lists]
     assert spk["kinds"] == [k for k, _ in lists]
     one = lr.record_quick(c, lists[0][1])
+    assert one.pop("complete") is True      # the rig keeps only complete runs and drops the flag (LEARN.md 5)
     assert f["recordings"][0] == json.loads(json.dumps(one))
     # and the speaker without its case file
     with open(lr.pj.fw_path("uart.s")) as fh:

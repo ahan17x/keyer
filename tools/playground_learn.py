@@ -159,7 +159,7 @@ def show(spk):
     for i in picked:
         r = recs[i]
         out.append(dict(index=i, kind=kinds[i], what=KIND[kinds[i]], messages=r["messages"], sent=hexs(r["messages"]),
-                        cycles=r["end"], clk_hz=spk["clk_hz"], complete=r["complete"],
+                        cycles=r["end"], clk_hz=spk["clk_hz"],
                         changes=sum(len(e) - 1 for e in r["edges"]), signals=signals(spk, r["edges"])))
     return dict(id=spk["id"], title=spk["title"], fw=spk["fw"], clk_hz=spk["clk_hz"], runs=len(recs),
                 message_bytes=len(spk["message"]), n=spk["n"], run_cycles=spk["cycles"],
@@ -360,9 +360,16 @@ def build_speaker(jid, log=None):
     path = c.FW if os.path.isabs(c.FW) else lr.pj.fw_path(c.FW)
     with open(path) as f:
         source = f.read()
-    lists = lr.training_lists(c, lr.DEV_R)
     f = lr.recordings_file(c, lr.DEV_R, quick=True, log=log)
-    assert [r["messages"] for r in f["recordings"]] == [[list(m) for m in ms] for _, ms in lists]
+    # the kind of each recorded run: the rig leaves out a run that needs more
+    # than its windows (LEARN.md 5), so the recorded runs are a subsequence
+    lists, recs = [], iter(f["recordings"])
+    r = next(recs, None)
+    for kind, ms in lr.training_lists(c, lr.DEV_R):
+        if r is not None and r["messages"] == [list(m) for m in ms]:
+            lists.append((kind, ms))
+            r = next(recs, None)
+    assert r is None and len(lists) == len(f["recordings"])
     names = {p: n for n, p in c.PINS.items()}
     return dict(format=1, id=jid, title=pg.rates().get(jid, ""), fw=os.path.basename(path), source=source,
                 clk_hz=int(c.CLK_HZ), symbols={k: int(v) for k, v in c.SYMBOLS.items()}, tx=list(c.TX),
