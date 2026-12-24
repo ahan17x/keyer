@@ -112,23 +112,32 @@ async def test_learn_rtl(dut):
         dut.lineage_on.value = 0
     pads = Pads(dut)
     t0 = time.time()
-    done, cycles, bad = [], 0, None
+    done, cycles, bad, x_miso = [], 0, None, 0
+
+    def result():
+        res = dict(files=len(todo), replayed=len(done), cycles=cycles, seconds=round(time.time() - t0, 1),
+                   trials=sum(1 for d in done if d.startswith("trial")),
+                   trials_total=sum(1 for d in todo if os.path.basename(d).startswith("trial")),
+                   miso_x_cycles=x_miso, mismatch=bad)
+        if OUT:                                # after every run: a job stopped by its time limit keeps what it did
+            with open(OUT + ".tmp", "w") as fh:
+                json.dump(res, fh)
+            os.replace(OUT + ".tmp", OUT)
+        return res
+
+    result()
     for path in todo:
         if LIMIT and time.time() - t0 > LIMIT:
             break
         try:
-            n, _ = await replay(dut, pads, path)
+            n, x = await replay(dut, pads, path)
         except AssertionError as e:
             bad = str(e)
             break
         done.append(os.path.basename(path))
         cycles += n
-    res = dict(files=len(todo), replayed=len(done), cycles=cycles, seconds=round(time.time() - t0, 1),
-               trials=sum(1 for d in done if d.startswith("trial")),
-               trials_total=sum(1 for d in todo if os.path.basename(d).startswith("trial")),
-               mismatch=bad)
+        x_miso += x
+        result()
+    res = result()
     dut._log.info("learn replay: %s" % json.dumps(res))
-    if OUT:
-        with open(OUT, "w") as fh:
-            json.dump(res, fh)
     assert bad is None, bad
