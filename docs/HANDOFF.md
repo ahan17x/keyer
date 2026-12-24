@@ -11,17 +11,15 @@ Freeze:   FROZEN 2026-12-23: keyer-s5 = rtl-freeze = ff7279b (src 11695fed
           = gds 51012864700's). No hardware changes (D-104, D-108)
 master:   frontpage (8770408) and proof (D-109) merged; all 11 runs of
           8770408 green, rx_tolerance's first run included
-Campaign: 3,111 default + s0 core: 2,997 killed, 59 proved equivalent,
-          52 on a reason, 3 invalid, 0 survived (rerun 51324891520 and
-          ser-dfd965b3 proved locally). tile/front/xbar on rtl-freeze
-          (51423160652): 29 survive in front and xbar, BUGS 190; rerun in
-          the chip build 51449484427; then a test or a row for each left
+Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived, 63 proved
+          equivalent, 72 on a reason, 3 invalid (docs/mutation_full.jsonl;
+          BUGS 190: front/xbar in the chip build, 51449484427)
 D-104:    (1) lec 51331690151 PASS (2) gl_full 51370192306: 109/109 pass,
           2 not run, SDF 13 of 13 at each corner (3) on master: all
-          filled but mutation (4) dry run on bc21cf6: gates a, d, b
-          (history) PASS; repomove 7c43ad7, local
+          filled (4) dry run on bc21cf6: gates a, d, b
+          (history) PASS; repomove 5715d65, local
 D-109:    timing theorem on master (formal/timing, PROOFS.md): 14/14
-          proved, 11 bugs caught (24 runs); workflow timing_proof
+          proved, 11 bugs caught (24 runs); timing_proof green on GitHub
 D-108:    done on master: findings fixed or listed below; receive
           tolerance test (FACTS U25, U26; 802.3 unfetchable, E1/E15
           unverified; 10BASE-T jitter limit in README Limitations)
@@ -34,21 +32,9 @@ Firmware: "For the firmware session (D-108)" below: quickstart at 60 MHz
 Working branch: **`master`** (frozen `src/`; frontpage merged). Read runs with `gh run view <id>`
 one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 
-1. **Mutation: the 29 front and xbar survivors** of 51423160652 (BUGS
-   190) rerun in the hybrid build, run 51449484427: read it; each that
-   still survives gets a cocotb test or a reasoned row in
-   tools/mutate_equivalents.md. The other 338 of 51423160652 stand (tile
-   97: 91 killed, 6 equivalent). With the 3,111 (the `mutation-merged`
-   artifacts of 51237659057, 51237673114, 51237686716, 51237699989 and
-   rerun 51324891520, later rows winning by id, plus `ser-dfd965b3`
-   equivalent from the local run) write `docs/mutation_full.jsonl`; fill `[pending: mutation]`
-   (README twice, EVIDENCE, SUBMISSION) and VERIFICATION layer 8 and
-   section 8 (52 equivalents rest on a reason, not a proof: say so), and
-   add the rerun and this run to evidence_runs.tsv on repomove.
-2. Read the runs of the D-109 push (timing_proof's first run on GitHub:
-   if the OSS CAD Suite step or a tool version fails it, fix the workflow,
-   not the proofs) and of the mutation fill.
-3. **Repo move** (D-101 6, branch `repomove`, local, 7c43ad7): the dry
+1. Read the CI of the mutation-fill push (`check` is the long one).
+2. (done: repomove 5715d65 lists every mutation run the docs cite.)
+3. **Repo move** (D-101 6, branch `repomove`, local, 5715d65): the dry
    run passed on bc21cf6 (runbook "Dry run, 2026-12-23 (second)"); run it
    once more on the commit with the mutation fill, then stop and give Ahan
    the steps; only on a day he is home. Never create, rename or change
