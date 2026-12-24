@@ -26,6 +26,12 @@
 #   tools/qa/mutsens.py instead of the farm (shard and tally skip); one
 #   concurrency group with the farm, so the two never overlap (4-job cap):
 #   gh workflow run qa_fuzz.yaml --ref qa -f mode=mutsens -f chain=false -f ms_n=60
+# - mode clean (QA_LOG Q-009 item 3): the clean-machine test. Fresh container
+#   images (python:3.9-slim, ubuntu:24.04) clone the repository at cand_ref
+#   (default master) and run README.md's "How to try it" commands verbatim,
+#   with only its stated prerequisites (tools/qa/clean_steps.sh; QA's tools are
+#   checked out apart, in qa-tools/). Four jobs, then a report:
+#   gh workflow run qa_fuzz.yaml --ref qa -f mode=clean -f chain=false -f cand_ref=master
 name: qa_fuzz
 on:
   push:
@@ -46,7 +52,7 @@ on:
         description: "branch or tag whose src/ and model are fuzzed (empty: qa's own)"
         default: ""
       mode:
-        description: "fuzz (the farm) or mutsens (farm sensitivity to sampled mutants, Q-008 item 4)"
+        description: "fuzz (the farm), mutsens (farm sensitivity to sampled mutants, Q-008 item 4) or clean (clean-machine test of the README at cand_ref, Q-009 item 3)"
         default: "fuzz"
       ms_n:
         description: "mutsens: mutants in the sample"
@@ -76,7 +82,7 @@ permissions:
 
 jobs:
   shard:
-    if: ${{ inputs.mode != 'mutsens' }}
+    if: ${{ inputs.mode != 'mutsens' && inputs.mode != 'clean' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     strategy:
@@ -182,7 +188,7 @@ jobs:
 
   tally:
     needs: shard
-    if: ${{ !cancelled() && inputs.mode != 'mutsens' }}
+    if: ${{ !cancelled() && inputs.mode != 'mutsens' && inputs.mode != 'clean' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -318,4 +324,55 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: mutsens-report
+          path: out/
+
+  # ---- mode clean (Q-009 item 3): README's commands on fresh images ----
+  clean:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'clean' }}
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - part: minute
+            image: python:3.9-slim-bookworm   # "Python 3.9 or later, nothing to install"
+            base: git ca-certificates
+          - part: minute
+            image: ubuntu:24.04
+            base: git ca-certificates python3
+          - part: full
+            image: ubuntu:24.04                # "Python 3.11 or later, Icarus Verilog and cocotb"
+            base: git ca-certificates python3 iverilog
+          - part: dayone
+            image: ubuntu:24.04                # "it needs the micropython binary"
+            base: git ca-certificates python3
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    timeout-minutes: 200
+    steps:
+      - name: the image, plus only the stated prerequisites (and git, to clone)
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ${{ matrix.base }} > /dev/null
+          cat /etc/os-release | head -2
+      - uses: actions/checkout@v6
+        with:
+          path: qa-tools
+      - name: clone the repository as a reader would
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          REF="${{ inputs.cand_ref || 'master' }}"
+          git clone -q "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" keyer
+          cd keyer && git checkout -q "$REF" && git remote set-url origin "https://github.com/${{ github.repository }}.git"
+          git log -1 --format='%H %s' | cut -c1-120
+      - name: README's commands (${{ matrix.part }}, ${{ matrix.image }})
+        run: |
+          cd keyer
+          bash "$GITHUB_WORKSPACE/qa-tools/tools/qa/clean_steps.sh" ${{ matrix.part }} "$GITHUB_WORKSPACE/out"
+          { echo "### ${{ matrix.part }} on ${{ matrix.image }} (keyer at $(git rev-parse --short HEAD))"; cat "$GITHUB_WORKSPACE/out/results.md"; echo; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clean-${{ matrix.part }}-${{ strategy.job-index }}
           path: out/
