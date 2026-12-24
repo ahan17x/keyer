@@ -1,0 +1,49 @@
+rm -f sim_build/standin_irq_glfull/results.xml
+mkdir -p sim_build/standin_irq_glfull
+/opt/homebrew/bin/iverilog -o sim_build/standin_irq_glfull/sim.vvp -s tb -g2012 -DGL_TEST -DFUNCTIONAL -DSIM -Iwork/h/repo/test/../src -f sim_build/standin_irq_glfull/cmds.f  work/h/repo/test/../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_core_behavioral_bm_bist.v work/h/repo/test/../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist.v work/h/repo/test/../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.v work/h/standin/plant_irq_z.v work/h/repo/test/tb.v
+rm -f sim_build/standin_irq_glfull/results.xml
+COCOTB_TEST_MODULES=test COCOTB_TESTCASE= COCOTB_TEST_FILTER="^test\.test_lockstep_alu_and_branches\Z" COCOTB_TOPLEVEL=tb TOPLEVEL_LANG=verilog       \
+		 /opt/homebrew/bin/vvp -m <loom>/.venv/lib/python3.13/site-packages/cocotb/libs/libcocotbvpi_icarus.so   sim_build/standin_irq_glfull/sim.vvp -fst   
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/Python'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '<loom>/.venv/lib/python3.13/site-packages/cocotb/simulator.cpython-313-darwin.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:115  in initialize                      Using Python 3.13.14 interpreter at <loom>/.venv/bin/python3.13
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1798095697
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from <loom>/.venv/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test.test_lockstep_alu_and_branches (1/1)
+   100.00ns WARNING  cocotb.regression                  test.test_lockstep_alu_and_branches failed
+                                                        Traceback (most recent call last):
+                                                          File "work/h/repo/test/keyer_tb.py", line 618, in _check_pads
+                                                            hi = int(s[:7], 2)
+                                                        ValueError: invalid literal for int() with base 2: '000000Z'
+                                                        
+                                                        During handling of the above exception, another exception occurred:
+                                                        
+                                                        Traceback (most recent call last):
+                                                          File "work/h/repo/test/test.py", line 440, in test_lockstep_alu_and_branches
+                                                            ls, _ = await lockstep_firmware(dut, words, 4000)
+                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                          File "work/h/repo/test/test.py", line 385, in lockstep_firmware
+                                                            await ls.run(500)
+                                                          File "work/h/repo/test/keyer_tb.py", line 658, in run
+                                                            self.step_in_readonly()
+                                                            ~~~~~~~~~~~~~~~~~~~~~^^
+                                                          File "work/h/repo/test/keyer_tb.py", line 638, in step_in_readonly
+                                                            self._check_pads()
+                                                            ~~~~~~~~~~~~~~~~^^
+                                                          File "work/h/repo/test/keyer_tb.py", line 620, in _check_pads
+                                                            self._fail("uo_out[7:1]", "%02X" % uo, s)
+                                                            ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                          File "work/h/repo/test/keyer_tb.py", line 607, in _fail
+                                                            raise AssertionError(msg)
+                                                        AssertionError: cycle 0: uo_out[7:1]: model=00 DUT=000000Z0 (ui_in SCK/MOSI/CS_n, recent: [0])
+   100.00ns INFO     cocotb.regression                  *********************************************************************************************
+                                                        ** TEST                                 STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        *********************************************************************************************
+                                                        ** test.test_lockstep_alu_and_branches   FAIL         100.00           0.01       8051.72  **
+                                                        *********************************************************************************************
+                                                        ** TESTS=1 PASS=0 FAIL=1 SKIP=0                       100.00           0.01       7271.45  **
+                                                        *********************************************************************************************
+make: *** [sim_build/standin_irq_glfull/results.xml] Error 1

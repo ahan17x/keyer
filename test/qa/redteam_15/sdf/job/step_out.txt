@@ -1,0 +1,35 @@
+== fast (nom_fast_1p32V_m40C, --pick min --merge min)
+cells: 99996 instances, 51717 in the SDF; 56879 driven nets, 5142 with no IOPATH delay (tie cells)
+interconnects: 108118 in the SDF; 108095 to cell input pins, 23 to output ports; 190 cell input pins without one (delay 0: the macros' tied inputs)
+SDF interconnects not matched to a netlist pin: 0
+paths in these delays (ns; a register's data-pin time is relative to its own clock pin):
+  clock pad to register clock pins: 0.531 to 0.707 ns
+  longest input pad to register                        2.730 ns  (net _04204_)
+  longest register to output pad                       3.232 ns  (net uo_out[1])
+  longest register to register                         5.009 ns  (net _02721_)
+  shortest register to register (hold side)            0.269 ns  (net _03718_)
+clock 16.666 ns: the DUT clock is the test clock delayed by 8.082 ns; input and output pad paths keep 5.352 ns, register paths 11.657 ns (setup) and 0.269 ns (hold)
+== typ (nom_typ_1p20V_25C, --pick typ --merge max)
+cells: 99996 instances, 51717 in the SDF; 56879 driven nets, 5142 with no IOPATH delay (tie cells)
+interconnects: 108117 in the SDF; 108095 to cell input pins, 22 to output ports; 190 cell input pins without one (delay 0: the macros' tied inputs)
+SDF interconnects not matched to a netlist pin: 0
+paths in these delays (ns; a register's data-pin time is relative to its own clock pin):
+  clock pad to register clock pins: 0.784 to 0.996 ns
+  longest input pad to register                        4.495 ns  (net _04902_)
+  longest register to output pad                       5.278 ns  (net uo_out[1])
+  longest register to register                         8.662 ns  (net _02749_)
+  shortest register to register (hold side)            0.554 ns  (net _01840_)
+clock 16.666 ns: the DUT clock is the test clock delayed by 7.942 ns; input and output pad paths keep 3.447 ns, register paths 8.004 ns (setup) and 0.554 ns (hold)
+== slow (nom_slow_1p08V_125C, --pick max --merge max)
+cells: 99996 instances, 51717 in the SDF; 56879 driven nets, 5142 with no IOPATH delay (tie cells)
+interconnects: 108111 in the SDF; 108092 to cell input pins, 19 to output ports; 193 cell input pins without one (delay 0: the macros' tied inputs)
+SDF interconnects not matched to a netlist pin: 0
+paths in these delays (ns; a register's data-pin time is relative to its own clock pin):
+  clock pad to register clock pins: 1.501 to 1.774 ns
+  longest input pad to register                        8.811 ns  (net _04902_)
+  longest register to output pad                      10.165 ns  (net uo_out[1])
+  longest register to register                        17.296 ns  (net _00646_)
+  shortest register to register (hold side)            1.117 ns  (net _03640_)
+clock 16.666 ns: the DUT clock is the test clock delayed by 7.656 ns; input and output pad paths keep -1.155 ns, register paths -0.630 ns (setup) and 1.117 ns (hold)
+FAIL: an SDF entry is unmatched or a path does not fit the clock
+step exit (bash -e, as GitHub's default shell) = 0

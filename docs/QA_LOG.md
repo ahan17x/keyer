@@ -505,3 +505,8 @@ How QA applies them (defaults taken, no questions):
   by Icarus (MCID read differs) and a partial lec run; the full runs are qa_fuzz mode lec on
   master's formal/lec and gds run 51012864700, dispatched by a watcher when no other session's
   run is queued. Red team 15 (gate-level and SDF controls) started.
+- 2026-12-24: Q-009 item 4, red team 15 (gate-level and SDF controls) done: finding P3. QA read
+  gl_full.yaml's delays step on master: no `shell:`, so `bash -e` without pipefail, and
+  `sdf_delays.py ... | tee` cannot fail the step (G1 holds). Large downloads left out of
+  test/qa/redteam_15/ (fetch from gds run 51012864700). Findings P2 (red team 14) and P3 in
+  QA.md under the hardware session.

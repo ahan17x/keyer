@@ -1,0 +1,24 @@
+rm -f work/h/repo/test/sim_build/standin_filter/timing_slow_tile0.xml
+mkdir -p sim_build/standin_filter
+/opt/homebrew/bin/iverilog -o sim_build/standin_filter/sim.vvp -s tb -g2012 -DGL_TEST -DFUNCTIONAL -DSIM -Iwork/h/repo/test/../src -f sim_build/standin_filter/cmds.f  work/h/repo/test/../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_core_behavioral_bm_bist.v work/h/repo/test/../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist.v work/h/repo/test/../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.v work/h/standin/clean.v work/h/repo/test/tb.v
+rm -f work/h/repo/test/sim_build/standin_filter/timing_slow_tile0.xml
+COCOTB_TEST_MODULES=test,test_s1 COCOTB_TESTCASE= COCOTB_TEST_FILTER="^(test_s1\.test_s1_id_version|test\.test_lockstep_uart_loopback_RENAMED)\Z" COCOTB_TOPLEVEL=tb TOPLEVEL_LANG=verilog       \
+		 /opt/homebrew/bin/vvp -m <loom>/.venv/lib/python3.13/site-packages/cocotb/libs/libcocotbvpi_icarus.so   sim_build/standin_filter/sim.vvp -fst   
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/Python'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '<loom>/.venv/lib/python3.13/site-packages/cocotb/simulator.cpython-313-darwin.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:115  in initialize                      Using Python 3.13.14 interpreter at <loom>/.venv/bin/python3.13
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1798095852
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from <loom>/.venv/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_s1.test_s1_id_version (1/1)
+                                                            ID reads 0x4B then the ISA version, 4 (SEMANTICS 10.4), period 2.
+  6820.00ns INFO     cocotb.regression                  test_s1.test_s1_id_version passed
+  6820.00ns INFO     cocotb.regression                  **************************************************************************************
+                                                        ** TEST                          STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        **************************************************************************************
+                                                        ** test_s1.test_s1_id_version     PASS        6820.00           0.07     103905.07  **
+                                                        **************************************************************************************
+                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0               6820.00           0.07     102339.85  **
+                                                        **************************************************************************************

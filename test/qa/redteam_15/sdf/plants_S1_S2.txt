@@ -1,0 +1,25 @@
+== plant S1_all_iopath_unmatched
+cells: 99996 instances, 51717 in the SDF; 56879 driven nets, 56879 with no IOPATH delay (tie cells)
+interconnects: 108111 in the SDF; 108092 to cell input pins, 19 to output ports; 193 cell input pins without one (delay 0: the macros' tied inputs)
+SDF interconnects not matched to a netlist pin: 0
+paths in these delays (ns; a register's data-pin time is relative to its own clock pin):
+  clock pad to register clock pins: 0.192 to 0.344 ns
+  longest input pad to register                       -0.194 ns  (net _03380_)
+  longest register to output pad                       0.380 ns  (net uo_out[3])
+  longest register to register                         0.172 ns  (net net12302)
+  shortest register to register (hold side)           -0.101 ns  (net _00807_)
+clock 16.666 ns: the DUT clock is the test clock delayed by 8.046 ns; input and output pad paths keep 8.240 ns, register paths 16.494 ns (setup) and -0.101 ns (hold)
+FAIL: an SDF entry is unmatched or a path does not fit the clock
+exit=1
+== plant S2_flop_iopath_unmatched
+cells: 99996 instances, 51717 in the SDF; 56879 driven nets, 10094 with no IOPATH delay (tie cells)
+interconnects: 108111 in the SDF; 108092 to cell input pins, 19 to output ports; 193 cell input pins without one (delay 0: the macros' tied inputs)
+SDF interconnects not matched to a netlist pin: 0
+paths in these delays (ns; a register's data-pin time is relative to its own clock pin):
+  clock pad to register clock pins: 1.249 to 1.479 ns
+  longest input pad to register                        7.341 ns  (net _04902_)
+  longest register to output pad                       8.157 ns  (net uo_out[1])
+  longest register to register                        14.413 ns  (net _00646_)
+  shortest register to register (hold side)            0.581 ns  (net _03640_)
+clock 16.666 ns: the DUT clock is the test clock delayed by 7.925 ns; input and output pad paths keep 0.584 ns, register paths 2.253 ns (setup) and 0.581 ns (hold)
+exit=0

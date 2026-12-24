@@ -1,0 +1,21 @@
+--- clean.v	2026-12-24 02:01:10
++++ plant_irq_noreset.v	2026-12-24 02:04:46
+@@ -5368,11 +5368,17 @@
+ `undef KEYER_TILE
+ `undef KEYER_TILE_PORTS
+ 
++    wire [7:0] uo_int;
+     keyer_xbar #(.NCORES (NCORES)) u_xbar (
+         .clk (clk), .rst_n (rst_n), .ui_in (ui_in), .uio_in (uio_in), .sel (sel),
+         .own (own), .pass (pass), .loop (loop),
+         .uo_t (uo_t), .uio_out_t (uio_out_t), .uio_oe_t (uio_oe_t),
+         .front_miso (front_miso),
+-        .uo_out (uo_out), .uio_out (uio_out), .uio_oe (uio_oe), .ui_t (ui_t)
++        .uo_out (uo_int), .uio_out (uio_out), .uio_oe (uio_oe), .ui_t (ui_t)
+     );
++    // PLANT: the IRQ pad comes from a register with no reset (silicon: an arbitrary
++    // power-up level, a spurious interrupt until the host happens to clear it)
++    reg irq_noreset;
++    always @(posedge clk) irq_noreset <= irq_noreset | uo_int[1];
++    assign uo_out = {uo_int[7:2], irq_noreset, uo_int[0]};
+ endmodule

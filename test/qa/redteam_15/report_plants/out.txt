@@ -1,0 +1,19 @@
+### R1: one zero-delay test turned skipped
+$ python3 test/gl_report.py --expect-all R1_skipped/gl_*.xml
+exit=0
+skipped  test_corners       test_two_byte_registers_take_exactly_two_bytes                        129 us      12 s  planted: skipped at gate level
+109 tests: 108 passed, 0 failed, 1 skipped
+suite: 111 tests (test/gl_shards.py), 109 run at gate level; results: 109
+### R2: one zero-delay test given an <error> element
+$ python3 test/gl_report.py --expect-all R2_error/gl_*.xml
+exit=0
+passed   test_corners       test_two_byte_registers_take_exactly_two_bytes                        129 us      12 s  
+109 tests: 109 passed, 0 failed, 0 skipped
+suite: 111 tests (test/gl_shards.py), 109 run at gate level; results: 109
+### R3: the slow corner's tile0 file without test_lockstep_uart_loopback (report job's timing line, no --expect-all)
+$ python3 test/gl_report.py R3_timing_test_missing/timing_slow_*.xml
+exit=0
+12 tests: 12 passed, 0 failed, 0 skipped
+### baseline: the real files
+zero delay exit=0
+13 tests: 13 passed, 0 failed, 0 skipped
