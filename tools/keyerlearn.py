@@ -81,6 +81,8 @@ def load(path):
         d = json.load(f)
     case = dict(clk=int(d["clock_hz"]), pads=[int(c["pad"]) for c in d["channels"]],
                 nbytes=int(d["message_bytes"]), recs=[], origin=d.get("origin"))
+    lis = d.get("listener") or {}
+    case["cap"] = int(lis.get("entries", 511)) * int(lis.get("max_windows", 8))
     # a capture triggered by the line: cycle 0 is the first change, the time before it is unknown
     lead = TRIGGER_LEAD if case["origin"] == "trigger" else 0
     for r in d["recordings"]:
@@ -304,8 +306,11 @@ class Affine(object):
                 if idx:
                     self.free.append(idx - 1)
         self.checks = self.R - len(self.basis)   # independent recordings left over to test a fit
+        self.direct = direct_columns(cols, self.R) if self.free else {}
 
     def solve(self, v):
+        if self.direct and v in self.direct:
+            return self.direct[v]
         combo = 0
         while v:
             pb = v.bit_length() - 1
@@ -1280,6 +1285,7 @@ def learn_model(case, model, singles, aff, log):
                       "places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that "
                       "is looked up in a table)" % (len(lost), len(varying)))
     fields = find_fields(case, model, singles, aff, units, runs, log)
+    enough_runs(case, aff, sites, fields)
     tol = model.tol
     # every single recording must be what the model says
     for r in singles:
@@ -1320,6 +1326,7 @@ def learn_model(case, model, singles, aff, log):
         ts = [(e["t"], e["extra"] if e["dsite"] is not None else 0) for e in model.events[q:]]
         gap = 4 * max(ts[k + 1][0] + ts[k + 1][1] - ts[k][0] for k in range(len(ts) - 1))
         guessed_gap = True
+        gap, guessed_gap = safe_gap(case, model, singles, q, gap)
     log("a message starts at change %d of %d; gap %s" % (q, len(model.events), gap))
     header = ["; written by keyerlearn.py from recordings; clock %d Hz" % case["clk"]]
     errors = []
@@ -2480,7 +2487,8 @@ def describe(case, res):
                  "the next message as soon as it is in the inbox.")
     elif res.get("guessed_gap"):
         L.append("No recording showed two messages, so the time between messages is not known; the program leaves "
-                 "%s after the last change of a message, four times the longest quiet stretch inside one." % fmt_time(res["gap"], clk))
+                 "%s after the last change of a message, %s." % (fmt_time(res["gap"], clk), GAP_WORDS.get(
+                     res["guessed_gap"], "four times the longest quiet stretch inside one")))
     else:
         L.append("After the last change of a message the next message's first change comes %s later." % fmt_time(res["gap"], clk))
     _, endl, _ = predict(model, fields, res["singles"][0].msgs[0])
@@ -2489,10 +2497,19 @@ def describe(case, res):
     L.append("## How sure")
     L.append("")
     free = sorted(res["aff"].free)
+    found = [k for k in free if res["aff"].direct.get(res["aff"].cols[1 + k]) == 1 << (1 + k)]
+    free = [k for k in free if k not in found]
+    if found:
+        L.append("%d message bit(s) never changed on their own in the recordings; a place of the wave that carries one "
+                 "was found by its values alone (no other bit has the same in every recording), with no recording "
+                 "left over as a check: %s." % (len(found), ", ".join("byte %d bit %d" % (k >> 3, k & 7) for k in found[:24])
+                                                + (" and %d more" % (len(found) - 24) if len(found) > 24 else "")))
     if free:
         L.append("Message bits that never changed on their own in the recordings, so that their effect is not known "
                  "(the program sends them as the model guesses): %s." % ", ".join("byte %d bit %d" % (k >> 3, k & 7) for k in free[:24])
                  + (" and %d more" % (len(free) - 24) if len(free) > 24 else ""))
+    if absent_runs(case)[0]:
+        L.append(absent_text(case) + ".")
     L.append("Every bit's place was fitted on %d recordings with %d left over as a check." % (
         len(res["singles"]), res["aff"].checks))
     notes = res["notes"]
@@ -3166,6 +3183,135 @@ def shifted(r, d):
     return x
 
 
+
+# ---------------------------------------------------------------- runs that are not in the file
+
+N_RANDOM, N_MULTI = 16, 4      # the training rule: one message, its one-bit flips, 16 more, 4 runs of several
+
+
+def absent_runs(case):
+    """How many runs of the training rule are not in the file. The rule makes
+    one run for a first message, one for each of its bits that may change,
+    16 more of one message and 4 of several (of one, where the device takes
+    one message a run); the bits that may change are counted as those that
+    differ somewhere among the labels in the file. Returns (absent, runs
+    the rule makes, the most changes one recorded run has); absent is 0
+    unless the recorded runs are long enough for the capture memory to be
+    the reason."""
+    recs = case["recs"]
+    labels = [m for r in recs for m in r.msgs]
+    vary = 0
+    for i in range(case["nbytes"]):
+        d = 0
+        for m in labels:
+            d |= m[i] ^ labels[0][i]
+        vary += popcount(d)
+    total = 1 + vary + N_RANDOM + N_MULTI
+    big = max(sum(len(e) for e in r.edges) for r in recs)
+    absent = max(0, total - len(recs))
+    if 16 * big < case.get("cap", 4088):
+        absent = 0
+    return absent, total, big
+
+
+def absent_text(case):
+    absent, total, big = absent_runs(case)
+    recs = case["recs"]
+    ones = sum(1 for r in recs if len(r.msgs) == 1)
+    cap = case.get("cap", 4088)
+    return ("%d of %d runs do not fit the capture memory (about %d changes of the watched pins a run; the file holds %d "
+            "run(s) of one message and %d of several, the longest with %d changes)" % (
+                absent, total, cap - cap // 12, ones, len(recs) - ones, big))
+
+
+def with_absent(case, reason):
+    """A decline's reason, with the runs that are absent named first."""
+    if case is None or not case.get("recs") or " runs do not fit the capture memory" in reason:
+        return reason
+    if not absent_runs(case)[0]:
+        return reason
+    return "%s; from the runs that are there: %s" % (absent_text(case), reason)
+
+
+def direct_columns(cols, R):
+    """Where the recordings cannot tell every message bit from combinations
+    of the others, a place of the wave that is in every recording equal to
+    one message bit (or its complement, or constant) is that: {vector:
+    expression}, for the vectors that only one such reading gives."""
+    full = (1 << R) - 1
+    out, twice = {0: 0, full: 1}, set()
+    for idx in range(1, len(cols)):
+        for inv in (0, 1):
+            v = cols[idx] ^ (full if inv else 0)
+            if v in (0, full):
+                continue
+            if v in out:
+                twice.add(v)
+            out[v] = (1 << idx) | inv
+    for v in twice:
+        del out[v]
+    return out
+
+
+def enough_runs(case, aff, sites, fields):
+    """With runs absent, a fit that the recorded runs leave open is not
+    taken as learned: two message bits that were never different, or a
+    computed field over bits whose effect cannot be told apart."""
+    if not absent_runs(case)[0]:
+        return
+    full = (1 << aff.R) - 1
+    vary = [k for k in range(aff.nbits) if aff.cols[1 + k] not in (0, full)]
+    seen = {}
+    for k in vary:
+        v = min(aff.cols[1 + k], aff.cols[1 + k] ^ full)
+        if v in seen:
+            raise Decline("%s, and in those that are there bit %d of byte %d and bit %d of byte %d are never different, "
+                          "so what each of them does cannot be told" % (absent_text(case), seen[v] & 7, seen[v] >> 3, k & 7, k >> 3))
+        seen[v] = k
+    open_bits = [k for k in aff.free if k in vary]
+    if open_bits and (fields or any(s.expr is not None and weight(s.expr) > 1 for s in sites)):
+        raise Decline("%s, and those that are there are too few to tell which message bits a computed part of the "
+                      "message covers (%d message bits vary, %d recordings of one message)" % (
+                          absent_text(case), len(vary), aff.R))
+
+
+GAP_WORDS = {
+    "quiet": "four times the longest quiet stretch inside one",
+    "trail": "as long as the recordings of one message go on without a change after it",
+    "twice": "twice the longest quiet stretch inside one (the recordings of one message end sooner than four times)",
+}
+
+
+def safe_gap(case, model, singles, q, gap):
+    """No recording shows two messages (the device takes one a run, or runs
+    of several do not fit the capture memory): the time to leave after a
+    message. Long enough for a listener to see the message end (four times
+    the longest stretch without a change inside one), but no longer than
+    the recordings of one message go on after its last change, so that as
+    many messages as the device sends fit in the time the device takes.
+    Returns (cycles from a message's last event to the next message's
+    first, the words that say which)."""
+    ev = model.events[q:]
+
+    def length(e):
+        if e["w"] != "B":
+            return 0
+        return (e["n"] + (e["dn"] if e.get("csite") is not None else 0)) * e["P"]
+
+    quiet = 0
+    for a, b in zip(ev, ev[1:]):
+        quiet = max(quiet, b["t"] + (b["extra"] if b["dsite"] is not None else 0) - a["t"] - length(a))
+    if quiet <= 0:
+        return gap, "quiet"
+    trail = min(r.end - max([e[-1][0] for e in r.edges if e] or [0]) for r in singles)
+    last = length(ev[-1])
+    if trail >= 4 * quiet:
+        return last + 4 * quiet, "quiet"
+    if trail >= 2 * quiet:
+        return last + trail - trail % 2, "trail"
+    return last + 2 * quiet, "twice"
+
+
 def main(argv):
     if len(argv) == 4 and argv[3] == "--debug":
         DEBUG.append(1)
@@ -3185,6 +3331,7 @@ def main(argv):
         sys.stdout.flush()
 
     status, reason, desc, prog = "declined", "", "", None
+    case = None
     try:
         case = load(argv[1])
         res = learn(case, log)
@@ -3192,7 +3339,7 @@ def main(argv):
         prog = res["text"]
         status = "learned"
     except Decline as e:
-        reason = str(e)
+        reason = with_absent(case, str(e))
     except Exception as e:                      # never crash: an error is a decline with its text
         import traceback
         reason = "internal error: %s" % traceback.format_exc(limit=6)
