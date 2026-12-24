@@ -11,11 +11,11 @@ Branch `learn`, cut from master e1bffc6 on 2026-12-24. Nothing under
 | 1. Pre-registration: pool, round, pass rule, prediction (sections 1 to 9) | **done**, pushed before the round |
 | 2. The draw (section 10) | waiting for round 35095612, 2026-12-24 05:30:00 UTC |
 | 3. Rig: speaker on tile 1, tile 0's capture engine as listener, the check on tile 2 (`tools/learn_rig.py`) | **done** on the golden model (`python3 -m pytest tools/test_learn_rig.py`, 11 passed); the RTL replay is step 8 |
-| 4. Case files for the drawn and the development protocols (`tools/learn_cases/`) | not started |
-| 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | not started |
+| 4. Case files for the drawn and the development protocols (`tools/learn_cases/`) | `uart` (reference) and `dali` accepted; the rest after the draw |
+| 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | a subagent is writing it, on `uart` and on speakers it makes up itself until the draw says which protocols are outside the 20 |
 | 6. The 20, run once; results in section 11 | not started |
 | 7. Controls: shuffled labels, wrong program | not started |
-| 8. The same runs replayed into the RTL on GitHub | not started |
+| 8. The same runs replayed into the RTL on GitHub | harness **done** (`test/test_learn.py`, `.github/workflows/learn.yaml`; three uart trials replayed here, every pad equal); the runs themselves follow step 6 |
 | 9. Bench version (if time remains) | not started |
 | 10. Playground box (if time remains) | not started |
 
@@ -283,3 +283,24 @@ is listed here.
 7. A pass needs three trials of three.
 8. The round is one hour after the push, the practice of
    docs/GL_SDF.md.
+9. `WORKLOG.md` and `docs/HANDOFF.md` are not edited on this branch
+   (other sessions write them on master); this page's Progress table
+   and this log take their place.
+10. The learner's writer is told to open no protocol's source at all,
+    development protocols included: it sees their recordings, the
+    judge's verdict text and the difference from the speaker's waveform
+    (`learn_rig.py twin`). Stricter than section 2 requires.
+11. The rig is the chip as built: `MEM512=1` (tile 0 with 512 words,
+    tiles 1 and 2 with 256), in the model and in the RTL build.
+
+Log:
+
+- 2026-12-24 04:08:23 UTC (GitHub's activity record): ab4b73b pushed,
+  sections 1 to 9, 1 h 21 min 37 s before the round's start. At 04:29
+  UTC both relays answered round 35095612 with an empty body (not yet
+  published); the same fetch on round 35071012 returned the value
+  docs/GL_SDF.md records.
+- 04:22 and 04:29 UTC: the rig, its tests, the RTL replay and the
+  workflow pushed (22ed249, ab88d21). ab88d21's message says the
+  workflow file parses; that was checked only after the commit (Ruby's
+  YAML reader: six jobs), not before it.
