@@ -1368,7 +1368,9 @@ def learn_model(case, model, singles, aff, log):
     plain_only = False
     with_k = const_units(case, model, units, q)
     for opts in with_variants(attempts(snaps)):
-        if (opts.get("consts") and with_k is None) or (plain_only and not opts.get("last", True)):
+        if time.time() - _T0[0] > BUDGET / 4:
+            plain_only = True              # time is short: the arrangements as they are
+        if (opts.get("consts") and with_k is None) or (plain_only and not opts.get("plain")):
             continue
         m_, units_ = with_k if opts.get("consts") else (model, units)
         try:
@@ -1431,8 +1433,8 @@ def learn_model(case, model, singles, aff, log):
             if why not in errors:
                 errors.append(why)
             failed += 1
-        if failed > 1:
-            plain_only = True              # the reading is at fault, not the way the program is written
+            if opts.get("plain"):
+                plain_only = True          # the reading is at fault, not the way the program is written
         cands = []
     raise Decline("no program reproduced the recordings: " + "; ".join(errors))
 
