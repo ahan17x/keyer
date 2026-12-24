@@ -350,6 +350,70 @@ the training messages; the table says how many coincide.
 
 Not yet.
 
+## 11b. What the frozen learner cannot learn, and why
+
+Written after the freeze and before the run of the 20, from the
+development work (the family subagents' reports, the regression over
+uart, 99 made-up speakers and the 38 development protocols, and the
+kept-back check). Each item says what the learner does when it meets
+it: it declines with a reason, or, where marked, it may send a wrong
+program.
+
+**What it hears.** Only what the capture engine records: up to four
+pins, a change at most every cycle with 12-bit gaps, 511 entries a
+window, 8 windows a run (about 3,700 changes). A run that needs more is
+absent from the recordings. Carrier codes (a burst of a 30 to 60 kHz
+carrier for every pulse) fill the memory fastest: where too few runs
+fit, the learner declines and says how many were missing; where single
+messages fit but no back-to-back run does, it does not know the pause
+between messages and takes a default, which can be too short for the
+judge (a wrong program is possible here, and the description says the
+pause is a guess).
+
+**What it can hear but not explain.**
+- Anything that depends on earlier messages: a toggle bit, a counter,
+  a sequence number. Each recording is one message (or a few) from
+  reset, so state across messages is not visible; declined.
+- A bit that depends on more than an affine function of the message
+  bits, outside the shapes it knows: parity, XOR of bytes, sums with
+  carry and Fletcher pairs, CRCs of 3 to 32 bits found by polynomial
+  search, and a last-resort XOR of masked, shifted bytes. Any other
+  arithmetic (binary to BCD, multiplication, a hash, scrambling with a
+  long register) is declined as "no function of the message bits".
+- Table codes: a symbol is learned when one or two bits pick one of a
+  few fixed pieces of wave. Where three or more bits pick a piece
+  together, the 37 training runs do not show every value, so it
+  declines; byte-wide tables (Morse's alphabet, 4b/5b, 8b/10b) are far
+  out of reach.
+- Bit stuffing on more than one pin, with runs longer than 8, or with
+  no end mark; and a code with memory over more than the one bit
+  before.
+- Timing that moves inside a message with the data, other than a
+  pause after a fixed beginning or a length that is a number from the
+  message: the program sends the middle time and says so; a judge that
+  checks that time to the cycle fails it.
+- Anything the firmware tells its host and not the wire: a status byte
+  in the outbox, a reply to a read. A listener cannot hear it; the
+  program sends the wave and fails such a judge (ltc26x7, pjdl).
+
+**What it can explain but not send.**
+- A program over 256 words: long frames with irregular framing, a
+  frame sent more than once with more than 10 bytes (the inbox is read
+  once and the threads share no memory).
+- More than about nine registers' worth of live values (two wide CRCs
+  at once, a frame repeated with its fields).
+- Pins that change together while another watched pin carries a data
+  bit, or a group of changes on uo pins: written 2 cycles apart.
+- A unit of time of about 25 cycles or less from a source on its own
+  clock with a cycle of wobble.
+
+**What the controls show and do not show.** Shuffled labels were
+declined on every development protocol and made-up speaker tried. The
+wrong-program control (complement the first inbox byte) cannot tell a
+wrong program from a byte the format never sends; the changed-message
+control (flip one bit of one message) is the stronger check and
+rejected every passing development program.
+
 ## 12. Log and defaults taken
 
 Ahan is not asked anything during this task; each choice made for him
