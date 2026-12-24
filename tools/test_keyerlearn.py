@@ -1150,7 +1150,7 @@ def test_f1_a_long_frame_is_one_loop_over_its_characters(tmp_path):
     res, out = learn(tmp_path, f1_record(c))
     text = (out / "program.s").read_text()
     assert len(K.assemble(text, c.CLK_HZ)) <= 60
-    assert re.search(r"ldi r\d, 14\b", text)
+    assert re.search(r"ldi r\d, 1[45]\b", text)      # fourteen and the last, or all fifteen (work placed late)
 
 
 def _w(t, text="outr 18, r0"):
@@ -2010,3 +2010,267 @@ def test_free_running_allows_a_start_out_of_step():
     ts = [n["t"] for n in once if n["k"] == "w"] + [n["t"] for n in body]
     assert all(t % 2 == 1 for t in ts) and all(b - a >= 2 for a, b in zip(ts, ts[1:]))
     assert Pt == 768
+
+
+# ---------------------------------------------------------------- family f6: program size and registers (the back end)
+
+ASYNC_FIXED = """
+; start bit, 8 bits LSB first, stop bit; five message bytes with a different fixed byte between each two
+.equ TX, uo5
+        ldw   r1, 300
+        set   TX
+loop:   pop   r0
+        call  send
+        ldi   r0, 0x2C
+        call  send
+        pop   r0
+        call  send
+        ldi   r0, 0x3B
+        call  send
+        pop   r0
+        call  send
+        ldi   r0, 0x7C
+        call  send
+        pop   r0
+        call  send
+        ldi   r0, 0x5E
+        call  send
+        pop   r0
+        call  send
+        sett  r1
+        waitd 30
+        bra   loop
+send:   ldi   r2, 8
+        sett  r1
+        clr   TX
+bit:    waitd 1
+        outr  TX, r0
+        shr   r0
+        djnz  r2, bit
+        waitd 1
+        set   TX
+        waitd 1
+        ret
+"""
+
+SELECT_PER_BYTE = """
+; fifteen bytes, each in its own chip select pulse, MSB first, data set up before the rising clock edge
+.equ CS, uo2
+.equ SCK, uo3
+.equ MOSI, uo4
+        ldi   r1, 12
+        set   CS
+loop:   ldi   r4, 15
+byte:   pop   r0
+        swap  r0
+        ldi   r2, 8
+        sett  r1
+        clr   CS
+bit:    shl   r0
+        wrc   MOSI
+        waitd 1
+        set   SCK
+        waitd 1
+        clr   SCK
+        djnz  r2, bit
+        clr   MOSI
+        waitd 1
+        set   CS
+        waitd 3
+        addi  r4, -1
+        bne   byte
+        waitd 40
+        bra   loop
+"""
+
+SPEAKERS["async_fixed"] = (ASYNC_FIXED, [21], 5, 2, 9 * 10 * 300 + 30 * 300 + 2000)
+SPEAKERS["select_per_byte"] = (SELECT_PER_BYTE, [18, 19, 20], 15, 1, 15 * 22 * 12 + 40 * 12 + 600)
+
+
+@pytest.mark.parametrize("name,limit", [("async_fixed", 80), ("select_per_byte", 48)])
+def test_long_frames_are_small_programs(tmp_path, name, limit):
+    """A frame of many bytes is one loop round or one shared stretch a
+    byte, fixed bytes included: the program stays far below the tile's
+    256 words and speaks new messages as the speaker does."""
+    src, pads, nbytes, nmsg, cyc = SPEAKERS[name]
+    res, out = learn(tmp_path, record(name))
+    assert res["status"] == "learned", res["reason"]
+    words = K.assemble((out / "program.s").read_text(), CLK)
+    assert len(words) <= limit, len(words)
+    rng = random.Random(7)
+    for trial in range(4):
+        msgs = [[rng.randrange(256) for _ in range(nbytes)] for _ in range(nmsg)]
+        end = cyc * len(msgs) + 200
+        assert same_wave(run(src, msgs, pads, end), run(words, msgs, pads, end), 0), (name, msgs)
+
+
+def _stretches():
+    """Three bytes sent at uneven distances, each with the same operations."""
+    nodes = []
+    for t in (100, 700, 1500):
+        nodes.append(dict(k="f", text="pop r0", ready=0, deadline=0, slots=1, words=1))
+        for k in range(3):
+            nodes.append(dict(k="w", t=t + 40 * k, text="outr 18, r0", words=1))
+            nodes.append(dict(k="f", text="shr r0", ready=0, deadline=0, slots=1, words=1))
+        nodes.append(dict(k="w", t=t + 130, text="set 19", words=1))
+        nodes.append(dict(k="w", t=t + 150, text="clr 19", words=1))
+    return nodes
+
+
+def test_a_repeated_stretch_is_written_once_and_times_stay():
+    case = dict(clk=CLK, pads=[18, 19])
+    plain, _ = K.emit_program(case, [], _stretches(), 4000, [])
+    nodes = _stretches()
+    K.share([nodes])
+    assert sum(1 for nd in nodes if nd["k"] == "call") == 3
+    shared, _ = K.emit_fixing(case, [], nodes, 4000, [], 0)
+    assert "call S1" in shared and shared.rstrip().endswith("ret")
+    a, b = K.assemble(plain, CLK), K.assemble(shared, CLK)
+    assert len(b) < len(a)
+    inbox = [0xA5, 0x3C, 0x0F, 0x81, 0x7E, 0x55]
+    assert K.pad_edges(K.simulate(a, inbox, 9000), [18, 19], 9000) == K.pad_edges(K.simulate(b, inbox, 9000), [18, 19], 9000)
+
+
+def test_a_call_without_room_is_written_out_in_place():
+    """Where the pin writes leave no slot for CALL and RET the stretch is
+    not shared: the program is the plain one."""
+    def tight():
+        nodes = []
+        for t in (100, 112, 124, 300, 312, 324):
+            nodes.append(dict(k="w", t=t, text="set 18", words=1))
+            nodes.append(dict(k="w", t=t + 2, text="clr 18", words=1))
+            nodes.append(dict(k="w", t=t + 4, text="set 19", words=1))
+            nodes.append(dict(k="w", t=t + 6, text="clr 19", words=1))
+        return nodes
+    case = dict(clk=CLK, pads=[18, 19])
+    plain, _ = K.emit_program(case, [], tight(), 2000, [])
+    nodes = tight()
+    K.share([nodes])
+    text, _ = K.emit_fixing(case, [], nodes, 2000, [], 0)
+    a, b = K.assemble(plain, CLK), K.assemble(text, CLK)
+    assert K.pad_edges(K.simulate(a, [1, 2], 5000), [18, 19], 5000) == K.pad_edges(K.simulate(b, [1, 2], 5000), [18, 19], 5000)
+
+
+@pytest.mark.parametrize("n", [0, 1, 255, 256, 257, 512, 513, 1000, 65538, 65539, 70000, 140000, 17000000])
+def test_pad_code7_takes_exactly_n_slots_and_leaves_r6(n):
+    lines = []
+
+    def lab(m):
+        return "P_%s" % m.group(1)
+
+    for x in K.pad_code7(n):
+        lines.append(re.sub(r"\{(\w+)\}", lab, x))
+    assert not any("r6" in x for x in lines)
+    src = "ldi r6, 77\nset 18\n%s\nclr 18\noutr 19, r6\nhalt\n" % "\n".join(lines)
+    words = K.assemble(src, CLK)
+    e = K.pad_edges(K.simulate(words, [], 2 * n + 100), [18, 19], 2 * n + 100)
+    assert e[0][1][0] - e[0][0][0] == 2 * (n + 1)
+    assert e[1] and e[1][0][1] == 1                       # r6 kept its odd value over the wait
+
+
+def test_registers_are_given_out_in_a_fixed_order_and_come_back():
+    r = K.Regs(["r4", "r5", "r3"], ordered=True)
+    a, b, c = r.get("x"), r.get("y"), r.get("z")
+    assert (a, b, c) == ("r4", "r5", "r3")
+    r.put(c)
+    r.put(a)
+    assert r.get("again") == "r4" and r.get("again") == "r3"
+    with pytest.raises(K.Late):
+        r.get("one too many")
+
+
+def test_fixed_bits_become_a_unit_only_where_the_wave_is_a_data_bytes(tmp_path):
+    """const_units adds units of fixed bits and leaves the model it was
+    given as it was; a wave without fixed bytes gets none."""
+    rec = tmp_path / "r.json"
+    rec.write_text(json.dumps(record("async_fixed")))
+    case = K.load(str(rec))
+    singles = [r for r in case["recs"] if len(r.msgs) == 1]
+    aff = K.Affine([r.msgs[0] for r in singles])
+    model = K.build_grid(case, singles, aff)
+    sites, units, runs = K.find_units(model, case["nbytes"], len(singles), aff)
+    before = [dict(e) for e in model.events]
+    got = K.const_units(case, model, units, 1)
+    assert got is not None and model.events == before
+    fixed = [u.src[1] for u in got[1] if u.src[0] == "k"]
+    assert fixed == [0x2C, 0x3B, 0x7C, 0x5E]
+    K.renumber(model, units)
+
+
+_SYNTH = os.path.join(os.path.dirname(os.path.abspath(K.__file__)), "learn_cases", "synth")
+SPEAKERS["half_byte_parity"] = (open(os.path.join(_SYNTH, "nibpar.s")).read(), [21], 3, 2, 36 * 600 + 4000)
+SPEAKERS["nine_bytes_twice"] = (open(os.path.join(_SYNTH, "twice9.s")).read(), [21], 9, 1, (2 * (90 + 14) + 30) * 600 + 4000)
+
+
+@pytest.mark.parametrize("name,uses_r6", [("half_byte_parity", False), ("nine_bytes_twice", True)])
+def test_frames_that_need_more_registers_than_four(tmp_path, name, uses_r6):
+    """Six parity bits, each a stream of its own for a few bits, share the
+    registers one after another; nine bytes that are said again are kept
+    two to a register with r6 as the fifth. Both speak new messages to
+    the cycle."""
+    src, pads, nbytes, nmsg, cyc = SPEAKERS[name]
+    res, out = learn(tmp_path, record(name))
+    assert res["status"] == "learned", res["reason"]
+    prog = (out / "program.s").read_text()
+    assert ("R6" in prog) == uses_r6
+    assert ("r6 holds data" in (out / "description.md").read_text()) == uses_r6
+    words = K.assemble(prog, CLK)
+    assert len(words) <= 256
+    rng = random.Random(11)
+    for trial in range(4):
+        msgs = [[rng.randrange(256) for _ in range(nbytes)] for _ in range(nmsg)]
+        end = cyc * len(msgs) + 200
+        assert same_wave(run(src, msgs, pads, end), run(words, msgs, pads, end), 0), (name, msgs)
+
+
+def test_a_run_of_one_operation_is_a_counted_loop_only_where_it_is_safe():
+    f = lambda text: dict(k="f", text=text, ready=0, deadline=0, slots=1, words=1)
+    w = lambda t: dict(k="w", t=t, text="set 18", words=1)
+    # room, and r7 is loaded before it is read again: one loop of three words
+    gaps = [[f("pop r0")] + [f("shr r0") for _ in range(5)], [f("mov r7, r0")], []]
+    K.fold_runs(gaps, [40, 40, 40], 2, [w(100), w(200)])
+    assert [x["text"] for x in gaps[0]] == ["pop r0", "ldi r7, 5\n{X}: shr r0\ndjnz r7, {X}"]
+    assert (gaps[0][1]["slots"], gaps[0][1]["words"]) == (11, 3)
+    src = "ldi r0, 255\nset 18\n%s\nclr 18\noutr 19, r0\nhalt\n" % gaps[0][1]["text"].replace("{X}", "X")
+    e = K.pad_edges(K.simulate(K.assemble(src, CLK), [], 200), [18, 19], 200)
+    assert e[0][1][0] - e[0][0][0] == 2 * (11 + 1)       # the slots the node says it takes
+    assert e[1] and e[1][0][1] == 1                       # 255 shifted five times is odd
+    # no room for the six more slots
+    gaps = [[f("shr r0") for _ in range(5)], []]
+    K.fold_runs(gaps, [9, 40], 2, [w(100)])
+    assert len(gaps[0]) == 5
+    # r7 is read later without being loaded
+    gaps = [[f("shr r0") for _ in range(5)], [f("xor r0, r7")], []]
+    K.fold_runs(gaps, [40, 40, 40], 2, [w(100), w(200)])
+    assert len(gaps[0]) == 5
+    # the same run at two places, room at one only: neither, so that the two stay one stretch
+    gaps = [[f("shr r0") for _ in range(4)], [f("shr r0") for _ in range(4)], []]
+    K.fold_runs(gaps, [40, 6, 40], 0, [w(100), w(200)])
+    assert len(gaps[0]) == 4 and len(gaps[1]) == 4
+    # three are left as they are
+    gaps = [[f("shr r0") for _ in range(3)], []]
+    K.fold_runs(gaps, [40, 40], 0, [w(100)])
+    assert len(gaps[0]) == 3
+
+
+SPEAKERS["fixed_word_16"] = (open(os.path.join(_SYNTH, "sync16.s")).read(), [22], 2, 2, 43 * 600 + 3000)
+SPEAKERS["top_bits"] = (open(os.path.join(_SYNTH, "topbits.s")).read(), [21], 2, 2, 15 * 600 + 4000)
+
+
+@pytest.mark.parametrize("name,limit,has", [("fixed_word_16", 70, "ldw r0, "), ("top_bits", 44, "djnz r7, ")])
+def test_fixed_bits_of_a_two_level_code_and_shifts_to_place(tmp_path, name, limit, has):
+    """Sixteen fixed bits in Manchester code go out as one loaded word
+    with the operations of the data bits; six shifts that bring a bit to
+    its place are one counted loop. Both speak new messages to the cycle."""
+    src, pads, nbytes, nmsg, cyc = SPEAKERS[name]
+    res, out = learn(tmp_path, record(name))
+    assert res["status"] == "learned", res["reason"]
+    prog = (out / "program.s").read_text()
+    assert has in prog
+    words = K.assemble(prog, CLK)
+    assert len(words) <= limit, len(words)
+    rng = random.Random(13)
+    for trial in range(4):
+        msgs = [[rng.randrange(256) for _ in range(nbytes)] for _ in range(nmsg)]
+        end = cyc * len(msgs) + 200
+        assert same_wave(run(src, msgs, pads, end), run(words, msgs, pads, end), 0), (name, msgs)
