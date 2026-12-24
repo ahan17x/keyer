@@ -10,7 +10,7 @@ worklog are in `docs/QA_LOG.md`. Nothing here edits `src/` or `fw/`.
 ```
 Now:       Q-009 (Ahan 12-23, QA_LOG): 1 sigrok drafts against upstream (VERIFIED.md), 2 nandland
            SPI_Slave claim, 3 clean-machine CI + three readers, 4 red team (timing proofs, LEC,
-           gate-level/SDF controls, LATENCY numbers, playground), 5 NUMBERS. Progress: item 2 done (F1); item 1 done (28 drafts: 24 confirmed with patches, VERIFIED.md); item 4: red team 13 done (P1); red team 14 done (P2; its GitHub run, qa_fuzz mode lec, waits for the queue); red team 15 done (P3); red team 16 done (F4-F7; every number holds), red team 17 done (F8-F11); item 3 done (C1-C4, F2, F3)
+           gate-level/SDF controls, LATENCY numbers, playground), 5 NUMBERS. Progress: item 2 done (F1); item 1 done (28 drafts: 24 confirmed with patches, VERIFIED.md); item 4: red team 13 done (P1); red team 14 done (P2; its full runs, qa_fuzz run 51537713942, running); red team 15 done (P3); red team 16 done (F4-F7; every number holds), red team 17 done (F8-F11); item 3 done (C1-C4, F2, F3)
 Candidate: FROZEN: rtl-freeze = keyer-s5 = ff7279b (D-101 3), src 11695fed (the H3 fix), SEMANTICS
            0.14.1, evidence gds 51012864700; master merged into qa 2026-12-23 (cb89617)
 Freeze:    2026-12-23 (D-101 3: early, on H3); QA's gate on the frozen tree is one of its conditions
