@@ -364,6 +364,60 @@ def run_chip(words, tile, tx, inbox, n_cycles, clk_hz, rt=None, arm_at=None, io=
     return rec, cap
 
 
+class _OneTile:
+    """A chip of one 256-word tile, for run_tile (development only)."""
+
+    def __init__(self, m, tile, tx):
+        self.m, self.tiles = m, {tile: m}
+        self.keep = sum(1 << p for p in tx) | 0x00FF00           # the tile's own pads, and the ui pads as given
+        self.idle = 0x0000FF                                      # every other uio pad pulled up, uo pad low
+
+    @property
+    def cycle(self):
+        return self.m.cycle
+
+    def pad(self):
+        return (self.m.pad() & self.keep) | (self.idle & ~self.keep)
+
+    ext_uio = property(lambda self: self.m.ext_uio, lambda self, v: setattr(self.m, "ext_uio", v))
+    ext_ui = property(lambda self: self.m.ext_ui, lambda self, v: setattr(self.m, "ext_ui", v))
+
+
+def run_tile(words, tx, inbox, n_cycles, clk_hz):
+    """run_chip's judge view from ONE 256-word tile of the model, with no
+    host SPI, no other tile and no capture engine: about ten times faster.
+    A development shortcut (`check --quick`, `twin --quick`); the run of
+    LEARN.md 7 never uses it. tools/test_learn_rig.py checks that it gives
+    run_chip's changes on the reference case."""
+    import keyersim_s0
+    m = keyersim_s0.Tile256(LEARNED)
+    m.load(list(words) + [0] * (256 - len(words)))
+    m.ext_uio, m.ext_ui = 0xFF, 0x04
+    for b in inbox:
+        m.host_inbox_push(0, b)
+    k = _OneTile(m, LEARNED, tx)
+    rec = Rec(LEARNED, clk_hz, n_cycles)
+    rec.attach(k)
+    m.host_run(0, True)
+    rec.t0 = m.cycle - 1                   # the rig counts from the cycle after the start takes effect
+    while k.cycle - rec.t0 < n_cycles:
+        rec.pre(k)
+        m.step()
+    rec.stopped = True
+    return rec, None
+
+
+QUICK = False      # set by --quick: judge_run and twin use run_tile
+
+
+def _run(words, tile, tx, inbox, n, clk_hz, io=None):
+    if QUICK:
+        if io is not None or os.environ.get("KEYER_LEARN_RUN"):
+            raise SystemExit("--quick is for development only")
+        return run_tile(words, tx, inbox, n, clk_hz)
+    return run_chip(words, tile, tx, inbox, n, clk_hz, io=io)
+
+
 # ---------------------------------------------------------------- recordings
 
 def _lag(kind):
@@ -581,7 +635,7 @@ def judge_run(c, words, messages, tile=LEARNED, io=None):
     (passed, text)."""
     try:
         n = int(c.cycles(messages, c.CLK_HZ))
-        rec, _ = run_chip(words, tile, c.TX, inbox_of(messages), n, c.CLK_HZ, io=io)
+        rec, _ = _run(words, tile, c.TX, inbox_of(messages), n, c.CLK_HZ, io=io)
         if rec.t0 is None:
             return False, "the program never started"
         c.judge(rec, [list(m) for m in messages])
@@ -683,7 +737,7 @@ def changed_message(c, words, R, io_list=None):
 def judge_run_told(c, words, sent, told, io=None):
     try:
         n = int(c.cycles(told, c.CLK_HZ))
-        rec, _ = run_chip(words, LEARNED, c.TX, inbox_of(sent), n, c.CLK_HZ, io=io)
+        rec, _ = _run(words, LEARNED, c.TX, inbox_of(sent), n, c.CLK_HZ, io=io)
         c.judge(rec, [list(m) for m in told])
         return True, ""
     except Exception as e:
@@ -699,8 +753,8 @@ def twin(c, words, messages, tol=0):
     cycles. The text names the first difference. A development and
     diagnosis tool; the test's verdict is the judge's."""
     n = int(c.cycles(messages, c.CLK_HZ))
-    a, _ = run_chip(speaker_words(c), LEARNED, c.TX, inbox_of(messages), n, c.CLK_HZ)
-    b, _ = run_chip(words, LEARNED, c.TX, inbox_of(messages), n, c.CLK_HZ)
+    a, _ = _run(speaker_words(c), LEARNED, c.TX, inbox_of(messages), n, c.CLK_HZ)
+    b, _ = _run(words, LEARNED, c.TX, inbox_of(messages), n, c.CLK_HZ)
     return twin_compare(c, a, b, tol)
 
 
@@ -732,7 +786,7 @@ def twin_judge(c, rig, messages, tol=2):
     """judge() of a synthetic case: the run must show the speaker's own
     waveform for the messages, each change within `tol` cycles."""
     n = int(c.cycles(messages, c.CLK_HZ))
-    a, _ = run_chip(speaker_words(c), LEARNED, c.TX, inbox_of(messages), n, c.CLK_HZ)
+    a, _ = _run(speaker_words(c), LEARNED, c.TX, inbox_of(messages), n, c.CLK_HZ)
     same, text = twin_compare(c, a, rig, tol)
     assert same, text
 
@@ -1058,6 +1112,7 @@ def main(argv=None):
     a.add_argument("--wrong", action="store_true")
     a.add_argument("-o")
     a.add_argument("--io")
+    a.add_argument("--quick", action="store_true", help="development only: one tile of the model, no host, about ten times faster")
     a.add_argument("--prefix", default="trial")
     a = sub.add_parser("verdict")
     a.add_argument("id")
@@ -1084,6 +1139,7 @@ def main(argv=None):
     a.add_argument("prog")
     a.add_argument("-R", default=DEV_R)
     a.add_argument("--tol", type=int, default=0)
+    a.add_argument("--quick", action="store_true", help="development only: one tile of the model")
     args = ap.parse_args(argv)
     if args.cmd == "accept":
         bad = [j for j in args.id if not accept(case(j))]
@@ -1138,6 +1194,11 @@ def main(argv=None):
             "-" if r["wrong"] is None else {None: "not testable", True: "held", False: "FAILED"}[r["wrong"]["held"]],
             "-" if r["changed"] is None else ("held" if r["changed"]["held"] else "FAILED")))
         return 0
+    if getattr(args, "quick", False) and args.cmd in ("check", "twin"):
+        if args.R != DEV_R or getattr(args, "io", None) or os.environ.get("KEYER_LEARN_RUN"):
+            raise SystemExit("--quick is for development (-R dev) only")
+        global QUICK
+        QUICK = True
     if args.cmd == "check":
         ios = [] if args.io else None
         with open(args.prog) as fh:

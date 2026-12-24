@@ -231,3 +231,23 @@ def test_wrong_program_control_that_cannot_be_made(tmp_path, monkeypatch):
     p.write_text(json.dumps(r))
     t = lr.report([str(p)], planned=["uart", "nosuch"])
     assert "not testable" in t and "| nosuch | - | - | no verdict |" in t and "**1 of 2 pass.**" in t
+
+
+def test_quick_check_equals_the_rig(monkeypatch):
+    """run_tile (check --quick, development only) shows the judge what
+    run_chip shows it: the same changes at the same cycles and the same
+    verdicts, on the reference case."""
+    c = lr.case("uart")
+    msgs = lr.trial_messages(c, lr.DEV_R, 1)
+    n = int(c.cycles(msgs, c.CLK_HZ))
+    w = lr.speaker_words(c)
+    a, _ = lr.run_chip(w, lr.LEARNED, c.TX, lr.inbox_of(msgs), n, c.CLK_HZ)
+    b, _ = lr.run_tile(w, c.TX, lr.inbox_of(msgs), n, c.CLK_HZ)
+    assert [x for x in a.edges(c.TX[0]) if x[0] > 1] == [x for x in b.edges(c.TX[0]) if x[0] > 1]
+    assert a.out == b.out and b.cycle == n and b.m.cycle == n
+    monkeypatch.setattr(lr, "QUICK", True)
+    with open(os.path.join(HERE, "..", "fw", "uart.s")) as fh:
+        src = fh.read()
+    assert lr.check(c, src, lr.DEV_R)["passed"]
+    assert not any(p for p, _ in lr.check(c, src, lr.DEV_R, wrong=True)["trials"])
+    assert lr.twin(c, w, msgs)[0]
