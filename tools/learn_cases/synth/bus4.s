@@ -18,9 +18,7 @@ loop:   pop   r0
         call  byte
         waitd 4
         bra   loop
-byte:   mov   r4, r0
-        swap  r4
-        rev8  r4                ; high nibble, reversed twice below: plain shifts instead
+byte:   rdlr  r6                ; the return address: nib is called from here
         mov   r4, r0
         shr   r4
         shr   r4
@@ -29,6 +27,8 @@ byte:   mov   r4, r0
         call  nib
         mov   r4, r0
         andi  r4, 0x0F
+        call  nib
+        jmpr  r6
 nib:    outb  r4
         waitd 1
         set   E
