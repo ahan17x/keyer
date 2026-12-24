@@ -342,7 +342,7 @@ def msg_bits(msg):
 class Site(object):
     """One place where the wave depends on the message: a level written
     (role L), a transition made or not (T) or a length chosen (D)."""
-    __slots__ = ("ev", "role", "expr", "vec", "k", "inv", "unit", "gi", "last", "fbit")
+    __slots__ = ("ev", "role", "expr", "vec", "k", "inv", "unit", "gi", "last", "fbit", "win")
 
     def __init__(self, role, expr, vec):
         self.role, self.expr, self.vec = role, expr, vec
@@ -353,6 +353,7 @@ class Site(object):
         self.gi = 0
         self.last = False
         self.fbit = None
+        self.win = None            # a change that depends on this bit and the one before (fit_windows)
 
 
 class Model(object):
@@ -540,9 +541,11 @@ def find_units(model, nbytes, R, aff=None):
     unit; runs of bits that depend on several message bits are left for
     find_fields."""
     full = (1 << R) - 1
+    fit_blocks(model, R, aff)
+    fit_windows(model, R)
     sites = []
     for i, e in enumerate(model.events):
-        for s in [e["dsite"]] + [x for x, _ in e.get("more", ())] + [e.get("csite"), e["site"]]:
+        for s in [e["dsite"]] + [x for x, _ in e.get("more", ())] + [e.get("csite"), e["site"]] + list(e.get("rsites", ())):
             if s is not None:
                 s.ev = i
                 s.fbit = None
@@ -1904,6 +1907,7 @@ def learn_model(case, model, singles, aff, log):
         guessed_gap = True
         gap, guessed_gap = safe_gap(case, model, singles, q, gap)
     log("a message starts at change %d of %d; gap %s" % (q, len(model.events), gap))
+    shape_tail_check(model, multis)
     header = ["; written by keyerlearn.py from recordings; clock %d Hz" % case["clk"]]
     errors = []
     # from a frame's first change to the next frame's, on the timeline where every length is the short one
@@ -2074,6 +2078,9 @@ def linearise(case, model, units, fields, q, opts):
             lvlreg[ch] = regs.get("the level of pad %d" % pads[ch])
             if model.init[ch]:
                 fix[ch] = (1, 0)
+    hreg = regs.get("the bit sent before") if any(e["site"] is not None and e["site"].win is not None for e in ev) else None
+    sreg = regs.get("the last levels sent (bit stuffing)") if any(e["w"] == "U" for e in ev) else None
+    hs = dict(owner={})
     order = sorted(units, key=lambda u: u.first)
     active = []
     streams = []
@@ -2257,6 +2264,7 @@ def linearise(case, model, units, fields, q, opts):
         if u.reg is None:
             u.reg = regs.get("a second stream of bits")
             lent.setdefault(u.lastev, []).append(u)
+        win_start(hs, hreg, u, chain, i)
         for x in units:
             if x.started and x.pending and x.reg == u.reg:
                 flush_bit(x, i)
@@ -2321,7 +2329,7 @@ def linearise(case, model, units, fields, q, opts):
         elif s.gi != u.gi:
             flush_bit(u, i)
             if not u.shifted:
-                u.ready = chain("shr %s" % u.reg, (u.reg,), u.last_site + 1, i)
+                u.ready = chain(win_keep(hs, hreg, u, s) + "shr %s" % u.reg, (u.reg,), u.last_site + 1, i)
             u.gi = s.gi
             u.pol = u.base_inv
             u.shifted = False
@@ -2471,9 +2479,26 @@ def linearise(case, model, units, fields, q, opts):
             text = ("set %d" if e["v"] else "clr %d") % pad
             if ch in lvlreg:
                 fix[ch] = (e["v"], i + 1)
+        elif e["w"] == "U":
+            b = e["bit"]
+            if e.get("first"):
+                chain("ldi %s, %d" % (sreg, model.stuff["init"]), (sreg,), q, i)
+            if b is not None and b["site"] is not None and b["site"].win is not None:
+                raise Decline("bit stuffing on a code where a change depends on the bit before it is not written")
+            node = stuff_node(model, e, pad, sreg,
+                              None if b is None else lvlreg[ch] if ch in lvlreg else b["v"] if b["w"] == "c" else b["wreg"],
+                              lvlreg.get(ch), fix.pop(ch)[0] if ch in fix else None)
+            text = node["text"]
         elif e["w"] == "L":
             u, rdy = use(e["site"], i)
             text = "outr %d, %s" % (pad, u.reg)
+            e["wreg"] = u.reg
+            node = win_node(hs, hreg, e, u, pad, None)
+        elif e["w"] == "S":
+            u, rdy = use(e["site"], i)
+            node = shape_node(e, u, pads, fields)
+            u.gi, u.shifted, u.pol = e["rsites"][-1].gi if e["rsites"] else u.gi, True, u.base_inv
+            text = node["text"]
         else:
             rl = lvlreg[ch]
             rdy = chan_free[ch]
@@ -2484,7 +2509,9 @@ def linearise(case, model, units, fields, q, opts):
                 chain("xori %s, 1" % rl, (rl,), rdy, i)
             else:
                 u, r1 = use(e["site"], i)
-                chain("xor %s, %s" % (rl, u.reg), (rl, u.reg), max(rdy, r1), i)
+                node = win_node(hs, hreg, e, u, pad, rl)
+                if node is None:
+                    chain("xor %s, %s" % (rl, u.reg), (rl, u.reg), max(rdy, r1), i)
             text = "outr %d, %s" % (pad, rl)
         chan_free[ch] = i + 1
         t = e["t"]
@@ -2968,7 +2995,11 @@ def predict(model, fields, msg, q=0, levels=None):
     lv = list(model.init if levels is None else levels)
     out = []
     shift = 0
+    hist = [0]
     for i, e in enumerate(model.events):
+        if e["w"] == "U":
+            shift += stuff_predict(model, e, lv, hist, out if i >= q else None, shift)
+            continue
         if e["dsite"] is not None:
             v = site_value(e["dsite"], mb, msg, fields)
             if v:
@@ -2990,6 +3021,9 @@ def predict(model, fields, msg, q=0, levels=None):
                     out.append((e["t"] + shift + k * e["P"] + e["W"], e["ch"], 1 - e["v"]))
             shift += (n - e["n"]) * e["P"]
             continue
+        if e["w"] == "S":
+            shift += shape_predict(e, mb, msg, fields, lv, out if i >= q else None, shift)
+            continue
         if e["w"] == "c":
             v = e["v"]
         elif e["w"] == "L":
@@ -3008,6 +3042,8 @@ def predict(model, fields, msg, q=0, levels=None):
 
 
 def site_value(s, mb, msg, fields):
+    if s.win is not None:
+        return s.win["tab"][(site_value(s.win["p"], mb, msg, fields), site_value(s.win["c"], mb, msg, fields))]
     if s.fbit is not None:
         fd, j = s.fbit
         return ((fd["value"](msg) >> j) & 1) ^ s.inv
@@ -3101,6 +3137,7 @@ def learn(case, log):
         log("some single-message recordings are incomplete and were left out")
     aff = Affine([r.msgs[0] for r in singles])
     errors = []
+    STUFF_WHY[0] = None
     plans = [(case, singles, "")]
     # the same wave, begun a little earlier or later from message to message (time the device
     # takes to think before it sends): the recordings are laid on each other by their first change
@@ -3150,6 +3187,8 @@ def learn(case, log):
                     import traceback
                     why = "internal error (%s)" % " / ".join(traceback.format_exc(limit=-3).strip().split("\n")[-5:])
                 log("reading '%s' given up: %s" % (name, why))
+                if "bits that are not data" in name and STUFF_WHY[0] is None:
+                    STUFF_WHY[0] = why
                 if why not in [x for _, x in errors]:
                     errors.append((far, why))
                 if time.time() - _T0[0] > BUDGET:
@@ -3163,6 +3202,9 @@ def learn(case, log):
         except Decline as e:
             log("with a second thread for the lines that never stop, given up: %s" % e)
             errors.append((2, str(e)))
+    why = stuffing_seen(case, singles, aff)
+    if why:
+        raise Decline(why)
     # the reading that got furthest first
     errors.sort(key=lambda x: -x[0])
     raise Decline("; or, read another way: ".join(x for _, x in errors[:3]))
@@ -3386,7 +3428,15 @@ def describe(case, res):
     L.append("")
     L.append("## How bits are carried")
     L.append("")
-    if model.kind == "D":
+    if model.kind == "G" and any(e["w"] == "S" for e in model.events):
+        L.append("Some levels are no function of one bit: two neighbouring bits of a byte together pick one of four "
+                 "fixed patterns of levels (a block code). Where a step below says that 2 bits pick a piece of wave, "
+                 "the time it gives for a bit is the time of such a pair.")
+    if getattr(model, "stuff", None):
+        L.append(model.stuff["words"])
+    if getattr(model, "shapes", None):
+        L.append(model.shapes)
+    elif model.kind == "D":
         L += length_words(model, pads, clk)
     else:
         L.append("Every pin change sits at a fixed time after the start of the message; whether the pin changes "
@@ -3455,7 +3505,10 @@ def describe(case, res):
             starts.setdefault(owner[k][1], ev[k]["t"])
         gis = sorted(starts)
         per = sorted(set(starts[gis[k + 1]] - starts[gis[k]] for k in range(len(gis) - 1)))
-        if model.kind == "D":
+        if getattr(model, "shapes", None):
+            rate = "; a piece of wave starts every %s cycles when each is the shortest of its kind" % (
+                " or ".join(str(x) for x in per[:4]) if per else "?")
+        elif model.kind == "D":
             ex = sorted(set(e["extra"] for e in ev[a:b + 1] if e["dsite"] is not None))
             rate = "; a bit takes %s cycles, and %s more when its length is the long one" % (
                 " or ".join(str(x) for x in per[:4]) if per else "?", " or ".join(str(x) for x in ex[:4]))
@@ -4436,6 +4489,16 @@ def model_variants(case, singles, aff):
                         lambda: build_dur(case, singles, aff, wide)))
     if case.get("origin") != "trigger":
         out += fitted
+    for last in (True, False) if _stuff_find(case, singles, aff) else ():
+        for jit in (0, GRID_JITTER):
+            out.append(("levels carry the data, bits that are not data put in after a run of equal bits%s%s" % (
+                "" if last else " but not after the last", ", changes up to %d cycles apart taken as one" % jit if jit else ""),
+                lambda last=last, jit=jit: build_stuffed(case, singles, aff, jit, last)))
+    for w in (1, 2):
+        for tail in (True, False):
+            out.append(("%s picks one of %d fixed pieces of wave%s" % (
+                "each bit" if w == 1 else "each pair of bits", 1 << w, "" if tail else ", the last within a fixed time"),
+                lambda w=w, tail=tail: build_shapes(case, singles, w, tail)))
     return out
 
 
@@ -4467,6 +4530,10 @@ def _event_words(e, pads, rel, clk):
     """One change of the model in words; rel: its time after the start of its bit."""
     p = pad_name(pads[e["ch"]])
     at = "+%d" % rel
+    if e["w"] == "S":
+        return "%s: %s" % (at, shape_words(e, pads))
+    if e["w"] == "U":
+        return "%s: a stuffed bit follows if the rule asks for one" % at
     if e["dsite"] is not None:
         s = e["dsite"]
         which = ("1" if not s.inv else "0") if s.fbit is None else "set"
@@ -4483,6 +4550,8 @@ def _event_words(e, pads, rel, clk):
     if e["w"] == "Tc":
         return "%s: %s changes" % (at, p)
     s = e["site"]
+    if s.win is not None:
+        return "%s: %s %s" % (at, p, _win_words(s, e["w"]))
     if e["w"] == "L":
         return "%s: %s takes the bit%s" % (at, p, " inverted" if s.inv else "")
     return "%s: %s changes when the bit is %s" % (at, p, "0" if s.inv else "1")
@@ -4675,6 +4744,1257 @@ def _close(a, b, snap):
         if not _close(x, y, snap):
             return False
     return True
+
+# ---------------------------------------------------------------- codes with memory: a change that depends on two bits in a row
+
+def _obs(s):
+    """What the recordings show at a site, one bit per recording."""
+    return s.win["vec"] if s.win is not None else s.vec
+
+
+def _stream_bits(model):
+    """The bits of a grid model in the order they are sent: each a run of
+    sites that follow the same expression of the message bits."""
+    bits = []
+    for i, e in enumerate(model.events):
+        s = e["site"]
+        if s is None or s.win is not None or s.expr is None or not weight(s.expr):
+            continue
+        m = s.expr >> 1
+        if bits and bits[-1]["mask"] == m:
+            bits[-1]["last"] = i
+            continue
+        bits.append(dict(mask=m, ref=s, vec=s.vec, t=e["t"], first=i, last=i))
+    return bits
+
+
+def _table2(W, x, y, full):
+    """W as a function of x and y where the recordings allow: {(x, y): W}
+    for the combinations that occur, None if W is no function of the two."""
+    tab = {}
+    for a in (0, 1):
+        for b in (0, 1):
+            m = (x if a else x ^ full) & (y if b else y ^ full)
+            if not m:
+                continue
+            w = W & m
+            if w and w != m:
+                return None
+            tab[(a, b)] = 1 if w else 0
+    return tab
+
+
+def _apply2(tab, x, y, full):
+    out = 0
+    for (a, b), v in tab.items():
+        if v:
+            out |= (x if a else x ^ full) & (y if b else y ^ full)
+    return out
+
+
+def _make_window(s, p, c, tab):
+    """Site s is read as a function of the bit before (stream bit p) and
+    the bit it belongs to (c); for grouping it then counts as a place of
+    c, with c's expression."""
+    s.win = dict(p=p["ref"], c=c["ref"], tab=dict(tab), vec=s.vec)
+    s.expr, s.vec = c["ref"].expr, c["ref"].vec
+
+
+def _levels_before(model, ch, t, full):
+    """The level of a channel just before time t, one bit per recording."""
+    lv = full if model.init[ch] else 0
+    for e in model.events:
+        if e["ch"] != ch or e["t"] >= t:
+            continue
+        if e["w"] == "c":
+            lv = full if e["v"] else 0
+        elif e["w"] == "L":
+            lv = _obs(e["site"])
+        elif e["w"] == "Tc":
+            lv ^= full
+        elif e["w"] == "T":
+            lv ^= _obs(e["site"])
+    return lv
+
+
+def fit_windows(model, R):
+    """Codes with memory. A change that no affine function of the message
+    explains is tried as a function of two bits sent one after the other
+    (the bit it belongs to and the bit before): a truth table read off the
+    recordings. Where the same place of every other bit carries such a
+    table and a pair of bits never took one of its four combinations in
+    the recordings, that pair's place is read with the same table (the
+    recordings alone would allow a simpler, wrong rule there)."""
+    if model.kind != "G":
+        return
+    full = (1 << R) - 1
+    ev = model.events
+    todo = [(i, e) for i, e in enumerate(ev) if e["site"] is not None and e["site"].expr is None
+            and e["site"].win is None and e["site"].role in ("L", "T")]
+    if not todo:
+        return
+    bits = _stream_bits(model)
+    members = {}
+    for i, e in todo:
+        s = e["site"]
+        idx = next((k for k, b in enumerate(bits) if b["last"] > i), len(bits))
+        for a, b in ((idx - 1, idx), (idx - 2, idx - 1)):
+            if a < 0 or b >= len(bits) or (b == idx - 1 and idx < len(bits) and bits[idx]["first"] < i):
+                continue
+            tab = _table2(s.vec, bits[a]["vec"], bits[b]["vec"], full)
+            if tab is None or len(tab) < 4:
+                continue
+            key = (e["ch"], s.role, e["t"] - bits[b]["t"], bits[b]["t"] - bits[a]["t"])
+            members.setdefault(key, []).append((e, tuple(sorted(tab.items()))))
+            _make_window(s, bits[a], bits[b], tab)
+            break
+    # the same place of the other bits: the bits whose changes were read this way stand one bit
+    # time apart; that row of bits is followed as far as it goes, and every pair in it is read
+    # with the same table
+    where = dict((id(e["site"]), e) for e in ev if e["site"] is not None)
+    for key in sorted(members, key=lambda k: -len(members[k])):
+        ch, role, dt, sp = key
+        tabs = set(t for _, t in members[key])
+        mem = [e for e, _ in members[key] if e["site"].win is not None]
+        if len(tabs) != 1 or len(mem) < 2 or sp <= 0:
+            continue
+        tab = dict(members[key][0][1])
+        refs = [where[id(r)] for e in mem for r in (e["site"].win["p"], e["site"].win["c"])]
+        rch, rrole = refs[0]["ch"], refs[0]["site"].role
+        if any(r["ch"] != rch or r["site"].role != rrole for r in refs):
+            continue
+        row = dict((r["t"], r) for r in refs)
+        plain = dict((e["t"], e) for e in ev if e["ch"] == rch and e["site"] is not None and e["site"].win is None
+                     and e["site"].role == rrole and e["site"].expr is not None and weight(e["site"].expr))
+        grew = True
+        while grew:
+            grew = False
+            for t in list(row):
+                for t2 in (t - sp, t + sp):
+                    if t2 not in row and t2 in plain:
+                        row[t2] = plain[t2]
+                        grew = True
+        # what follows such a place on the same pin, when it is always the same fixed change
+        follow = set()
+        for e0 in mem:
+            nx = next((x for x in ev if x["ch"] == ch and x["t"] > e0["t"]), None)
+            follow.add((nx["t"] - e0["t"], nx["v"]) if nx is not None and nx["w"] == "c" else None)
+        follow = follow.pop() if len(follow) == 1 else None
+        plan = []
+        uniform = True
+        for t0 in sorted(row):
+            if t0 + sp not in row:
+                continue
+            pa = dict(ref=row[t0]["site"], vec=row[t0]["site"].vec)
+            pb = dict(ref=row[t0 + sp]["site"], vec=row[t0 + sp]["site"].vec)
+            t = t0 + sp + dt
+            short = len(_table2(0, pa["vec"], pb["vec"], full)) < 4
+            want = _apply2(tab, pa["vec"], pb["vec"], full)
+            # the place itself may sit a few cycles off (the device's own work between bytes)
+            near = sorted((abs(x["t"] - t), k) for k, x in enumerate(ev) if x["ch"] == ch and abs(x["t"] - t) <= sp // 8
+                          and (x["t"] == t or (x["site"] is not None and x["site"].role == role and x is not row.get(x["t"]))))
+            e1 = ev[near[0][1]] if near else None
+            if e1 is None:
+                if want == (0 if role == "T" else _levels_before(model, ch, t, full)) and short:
+                    plan.append(("new", t, pa, pb))
+                elif not short:
+                    uniform = False
+            elif e1["site"] is not None:
+                s1 = e1["site"]
+                if s1.role == role and _obs(s1) == want:
+                    if s1.win is None and not short:
+                        uniform = False         # an affine place that happens to agree: not this code
+                    elif s1.win is None or s1.win["p"] is not pa["ref"] or s1.win["c"] is not pb["ref"] or s1.win["tab"] != tab:
+                        plan.append(("site", e1, pa, pb))
+                elif not short:
+                    uniform = False
+            elif short and ((role == "T" and e1["w"] == "Tc" and want == full)
+                            or (role == "L" and e1["w"] == "c" and want == (full if e1["v"] else 0))):
+                plan.append(("fixed", e1, pa, pb))
+            elif not short:
+                uniform = False
+        if not uniform:
+            continue
+        for what, x, pa, pb in plan:
+            want = _apply2(tab, pa["vec"], pb["vec"], full)
+            if what == "site":
+                x["site"].vec = _obs(x["site"])
+                _make_window(x["site"], pa, pb, tab)
+                continue
+            s1 = Site(role, None, want)
+            _make_window(s1, pa, pb, tab)
+            if what == "fixed":
+                x.update(w=role, v=None, site=s1)
+                continue
+            ev.append(dict(t=x, ch=ch, w=role, v=None, site=s1, dsite=None, extra=0))
+            if follow is not None and not any(y["ch"] == ch and x < y["t"] <= x + follow[0] for y in ev):
+                ev.append(dict(t=x + follow[0], ch=ch, w="c", v=follow[1], site=None, dsite=None, extra=0))
+        ev.sort(key=lambda e: (e["t"], e["ch"]))
+
+
+def win_start(hs, hreg, u, chain, i):
+    """linearise, when a unit's register is loaded: if the unit's first bit
+    has a change that depends on the bit before, that bit (the last of the
+    unit sent before) is copied to the history register first."""
+    need = next((s for s in u.groups[0] if s.win is not None), None)
+    if need is not None:
+        p = need.win["p"]
+        pu = p.unit
+        if pu is None or pu is u or not pu.started or hs["owner"].get(pu.reg) is not pu or pu.gi != p.gi or pu.shifted:
+            raise Late("a change depends on the bit before it, and that bit is no longer in a register")
+        chain("mov %s, %s" % (hreg, pu.reg), (hreg, pu.reg), max(pu.ready, pu.last_site + 1), i)
+        hs["pol"], hs["src"] = pu.pol, (pu, pu.gi)
+    hs["owner"][u.reg] = u
+
+
+def win_keep(hs, hreg, u, s):
+    """linearise, when a unit goes on to its next bit: the instruction that
+    keeps the bit just sent, if a change of the next bit depends on it."""
+    if s.gi != u.gi + 1 or not any(x.win is not None for x in u.groups[s.gi]):
+        return ""
+    hs["pol"], hs["src"] = u.pol, (u, u.gi)
+    return "mov %s, %s\n" % (hreg, u.reg)
+
+
+def win_node(hs, hreg, e, u, pad, rl):
+    """The timed write of a change that depends on two bits: the bit
+    before is in bit 0 of the history register, the bit itself in bit 0 of
+    the unit's register; the table is computed with AND and XOR in the
+    slots before the write. rl: the register that holds the pin's level
+    when the change is a transition, None when it is the level itself."""
+    s = e["site"]
+    w = s.win
+    if w is None:
+        return None
+    p, c = w["p"], w["c"]
+    if hs.get("src") != (p.unit, p.gi) or c.unit is not u:
+        raise Late("a change depends on the bit before it, and that bit was not kept")
+    xi, yi = hs["pol"] ^ p.inv, u.pol ^ c.inv
+    g = lambda a, b: w["tab"][(a ^ xi, b ^ yi)]
+    c0 = g(0, 0)
+    a1, b1 = g(1, 0) ^ c0, g(0, 1) ^ c0
+    d = g(1, 1) ^ a1 ^ b1 ^ c0
+    if d:
+        code = ["mov r7, %s" % hreg, "and r7, %s" % u.reg] + (["xor r7, %s" % hreg] if a1 else []) + (["xor r7, %s" % u.reg] if b1 else [])
+    elif a1:
+        code = ["mov r7, %s" % hreg] + (["xor r7, %s" % u.reg] if b1 else [])
+    elif b1:
+        code = ["mov r7, %s" % u.reg]
+    else:
+        code = ["ldi r7, 0"]
+    if c0:
+        code.append("xori r7, 1")
+    if rl is None:
+        code.append("outr %d, r7" % pad)
+    else:
+        code += ["xor %s, r7" % rl, "outr %d, %s" % (pad, rl)]
+    return dict(k="w", t=e["t"], text="\n".join(code), words=len(code), lead=len(code) - 1, slots=len(code))
+
+
+def _win_words(s, role):
+    w = s.win
+    on = sorted((a ^ w["p"].inv, b ^ w["c"].inv) for (a, b), v in w["tab"].items() if v)
+    both = w["p"].fbit is None and w["c"].fbit is None and w["p"].k is not None and w["c"].k is not None
+    what = "the bit before and the bit are" if both else "the bit sent before and this one (as sent) are"
+    return "%s when %s %s" % ("changes" if role == "T" else "is high", what,
+                              " or ".join("%d, %d" % ab for ab in on) or "never")
+
+
+# ---------------------------------------------------------------- shapes: a bit or a pair of bits picks one of several fixed pieces of wave
+
+SHAPE_BITS = 3           # at most this many bits pick a shape together (8 shapes)
+
+
+def _diff(B, F, moved=True):
+    """Two recordings whose messages differ in one bit: (changes they have
+    in common at the start, changes in common at the end, cycles by which
+    the end comes later in F); None when they are the same. moved: the
+    end may be the same changes at another time."""
+    n = min(len(B), len(F))
+    P = 0
+    while P < n and B[P] == F[P]:
+        P += 1
+    if P == len(B) == len(F):
+        return None
+    delta = F[-1][0] - B[-1][0] if n and moved else 0
+    S = 0
+    while S < n - P and B[-1 - S][1:] == F[-1 - S][1:] and F[-1 - S][0] - B[-1 - S][0] == delta:
+        S += 1
+    return P, S, delta if S else 0
+
+
+def _shape_parse(B, regs, seq, mb):
+    """Reads one recording with the regions known so far. ("ok",), or
+    ("bad", region, change) where it is not what the regions say, or
+    ("new", region, changes of the unknown shape, its extra time) when
+    exactly its shape in one region is not known yet, or ("wait",)."""
+    pos, shift, prev = 0, 0, 0
+    for j, reg in enumerate(regs):
+        for b in B[prev:reg["lo"]]:
+            if pos >= len(seq) or seq[pos] != (b[0] + shift, b[1], b[2]):
+                return ("bad", j, pos)
+            pos += 1
+        prev = reg["hi"]
+        key = tuple((mb >> k) & 1 for k in reg["bits"])
+        if key not in reg["var"]:
+            tail, sh = [], 0
+            for r2 in regs[j + 1:]:
+                tail += [(b[0] + sh, b[1], b[2]) for b in B[prev:r2["lo"]]]
+                prev = r2["hi"]
+                k2 = tuple((mb >> k) & 1 for k in r2["bits"])
+                if k2 not in r2["var"]:
+                    return ("wait",)
+                tail += [(r2["X"] + sh + dt, ch, v) for dt, ch, v in r2["var"][k2][0]]
+                sh += r2["var"][k2][1]
+            tail += [(b[0] + sh, b[1], b[2]) for b in B[prev:]]
+            n = len(tail)
+            if n > len(seq) - pos:
+                return ("bad", j, pos)
+            off = seq[-1][0] - tail[-1][0] if n else shift
+            if any(seq[len(seq) - n + i] != (t + off, ch, v) for i, (t, ch, v) in enumerate(tail)):
+                return ("bad", j, pos)
+            return ("new", j, key, [(t - reg["X"] - shift, ch, v) for t, ch, v in seq[pos:len(seq) - n]], off - shift)
+        for dt, ch, v in reg["var"][key][0]:
+            if pos >= len(seq) or seq[pos] != (reg["X"] + shift + dt, ch, v):
+                return ("bad", j, pos)
+            pos += 1
+        shift += reg["var"][key][1]
+    for b in B[prev:]:
+        if pos >= len(seq) or seq[pos] != (b[0] + shift, b[1], b[2]):
+            return ("bad", len(regs), pos)
+        pos += 1
+    return ("ok",) if pos == len(seq) else ("bad", len(regs), pos)
+
+
+def _shape_canon(var, keys=None):
+    """The shapes of a region with the changes all of them share at the
+    start and at the end taken off, times counted from the earliest change
+    left and extra times from the shortest: (table, changes taken off at
+    the start, at the end, cycles the times were moved, the shortest's
+    extra time)."""
+    keys = sorted(var if keys is None else keys)
+    ed = dict((k, list(var[k][0])) for k in keys)
+    dl = dict((k, var[k][1]) for k in keys)
+    a = b = 0
+    while all(ed[k] for k in keys) and len(set(ed[k][0] for k in keys)) == 1:
+        for k in keys:
+            ed[k].pop(0)
+        a += 1
+    while all(ed[k] for k in keys) and len(set((ed[k][-1][0] - dl[k],) + ed[k][-1][1:] for k in keys)) == 1:
+        for k in keys:
+            ed[k].pop()
+        b += 1
+    t0 = min([e[0][0] for e in ed.values() if e] or [0])
+    d0 = min(dl.values())
+    return dict((k, (tuple((dt - t0, ch, v) for dt, ch, v in ed[k]), dl[k] - d0)) for k in keys), a, b, t0, d0
+
+
+def build_shapes(case, singles, w, tail=True):
+    """A bit (w = 1) or w bits of a byte pick one of several fixed pieces of
+    wave, which may have different numbers of changes and different
+    lengths. tail: whether the last piece of a message may make the
+    message longer (True), or only looks different within the same time
+    (False); recordings of one message cannot tell, those of several can.
+    The recording with the most one-bit neighbours is the base;
+    each neighbour shows where its bit acts (a region of the base's
+    changes) and what stands there instead; bits whose regions overlap,
+    and with w > 1 the bits of one group of w, act together. Shapes for
+    combinations that no neighbour shows are read off the other
+    recordings, or taken from the regions that have them all when the
+    shapes are the same there. Every recording must then be what the
+    regions say."""
+    R = len(singles)
+    nb = 8 * len(singles[0].msgs[0])
+    mbs = [msg_bits(r.msgs[0]) for r in singles]
+    seqs = [merged(r) for r in singles]
+    index = {}
+    for r, mb in enumerate(mbs):
+        index.setdefault(mb, r)
+    b0 = max(range(R), key=lambda r: (sum(1 for k in range(nb) if mbs[r] ^ (1 << k) in index), -r))
+    B, mb0 = seqs[b0], mbs[b0]
+    flips = {}
+    for k in range(nb):
+        r = index.get(mb0 ^ (1 << k))
+        if r is not None:
+            d = _diff(B, seqs[r])
+            if d is not None:
+                flips[k] = d + (seqs[r],)
+    if not flips:
+        raise Decline("no recording differs from another in one message bit only and in its wave")
+    # the bits that act last: nothing after them has to keep its place, so a last piece that ends
+    # later may make the message longer or may only look different within the same time
+    end = max(len(B) - d[1] for d in flips.values())
+    last = [k for k, d in flips.items() if len(B) - d[1] == end]
+    doubt = None
+    if not tail:
+        if not any(flips[k][2] for k in last):
+            raise Decline("the last piece of a message has the same length whatever it is: read that way already")
+        try:
+            doubt = build_shapes(case, singles, w, True).tail_doubt
+        except Decline:
+            pass                    # the other reading does not hold at all: nothing to doubt
+        for k in last:
+            flips[k] = _diff(B, flips[k][3], False) + (flips[k][3],)
+    regs = {}
+    for k in sorted(flips):
+        P, S, delta, F = flips[k]
+        g = regs.setdefault(k // w, dict(bits=[], lo=P, hi=len(B) - S))
+        g["bits"].append(k)
+        g["lo"], g["hi"] = min(g["lo"], P), max(g["hi"], len(B) - S)
+    regs = sorted(regs.values(), key=lambda g: (g["lo"], g["hi"], g["bits"]))
+    j = 0
+    while j + 1 < len(regs):
+        a, b = regs[j], regs[j + 1]
+        if b["lo"] < a["hi"] or a["lo"] == a["hi"] == b["lo"] == b["hi"]:
+            a["bits"] = sorted(a["bits"] + b["bits"])
+            a["hi"] = max(a["hi"], b["hi"])
+            del regs[j + 1]
+            j = max(j - 1, 0)
+        else:
+            j += 1
+    if any(len(g["bits"]) > SHAPE_BITS for g in regs):
+        g = max(regs, key=lambda g: len(g["bits"]))
+        raise Decline("%d message bits act on the same stretch of the wave (from change %d on): more than %d bits that "
+                      "pick a shape together are not modelled" % (len(g["bits"]), g["lo"], SHAPE_BITS))
+    for g in regs:
+        g["X"] = B[g["lo"] - 1][0] if g["lo"] else 0
+        base = tuple((mb0 >> k) & 1 for k in g["bits"])
+        g["base"] = base
+        g["var"] = {base: ([(t - g["X"], ch, v) for t, ch, v in B[g["lo"]:g["hi"]]], 0)}
+        for n, k in enumerate(g["bits"]):
+            P, S, delta, F = flips[k]
+            key = base[:n] + (1 - base[n],) + base[n + 1:]
+            g["var"][key] = ([(t - g["X"], ch, v) for t, ch, v in F[g["lo"]:len(F) - (len(B) - g["hi"])]], delta)
+    # the shapes no neighbour shows
+    bad = None
+    for _ in range(4 * len(regs) + 4):
+        grew = False
+        bad = None
+        for r in range(R):
+            got = _shape_parse(B, regs, seqs[r], mbs[r])
+            if got[0] == "new":
+                regs[got[1]]["var"][got[2]] = (got[3], got[4])
+                grew = True
+            elif got[0] == "bad":
+                bad = (r,) + got[1:]
+        full = [g for g in regs if len(g["var"]) == 1 << len(g["bits"])]
+        part = [g for g in regs if len(g["var"]) < 1 << len(g["bits"])]
+        if not grew and full and part and bad is None:
+            # a region that shows every shape lends them to a region whose own shapes are the
+            # same as far as they are known (all such regions must lend the same)
+            tabs = [_shape_canon(g["var"])[0] for g in full]
+            for g in part:
+                k = regs.index(g)
+                mine, _, _, t0, d0 = _shape_canon(g["var"])
+                found = []
+                for G in tabs:
+                    if len(next(iter(G))) != len(g["bits"]):
+                        continue
+                    theirs, a, b, s0, e0 = _shape_canon(G, sorted(g["var"]))
+                    lo, hi = g["lo"] - a, g["hi"] + b
+                    if mine != theirs or lo < (regs[k - 1]["hi"] if k else 0) or hi > (regs[k + 1]["lo"] if k + 1 < len(regs) else len(B)):
+                        continue
+                    X = g["X"] + t0 - s0
+                    db = G[g["base"]][1]
+                    var = dict((key, ([(X - g["X"] + dt, ch, v) for dt, ch, v in ed], d - db)) for key, (ed, d) in G.items())
+                    if [(g["X"] + dt, ch, v) for dt, ch, v in var[g["base"]][0]] != B[lo:hi]:
+                        continue
+                    if (lo, hi, var) not in found:
+                        found.append((lo, hi, var))
+                if len(found) == 1:
+                    g.update(lo=found[0][0], hi=found[0][1], var=found[0][2])
+                    grew = True
+        if not grew:
+            break
+    if bad is not None:
+        r, j, pos = bad
+        raise Decline("the recording of message %s is not the base recording with the piece of each %s exchanged "
+                      "(at its change %d)" % (bytes(singles[r].msgs[0]).hex(), "bit" if w == 1 else "group of %d bits" % w, pos))
+    for r in range(R):
+        if _shape_parse(B, regs, seqs[r], mbs[r])[0] != "ok":
+            raise Decline("the recording of message %s needs shapes that the recordings do not show alone" % bytes(singles[r].msgs[0]).hex())
+    notes = []
+    for g in regs:
+        missing = [key for key in _keys(len(g["bits"])) if key not in g["var"]]
+        if not missing:
+            continue
+        peers = [h for h in regs if len(h["bits"]) == len(g["bits"])]
+        # a value no place ever shows is one the messages do not take (given several places); at a
+        # single place it may be chance
+        if len(peers) < 2 or any(key in h["var"] for h in peers for key in missing):
+            raise Decline("the bits %s never took the values %s together in a recording that shows what is sent then, "
+                          "and the other places do not show it either" % (
+                              ", ".join("%d of byte %d" % (k & 7, k >> 3) for k in g["bits"]),
+                              " or ".join("".join(str(x) for x in key) for key in missing)))
+        for key in missing:
+            g["var"][key] = g["var"][g["base"]]
+        notes.append("bits %s never took the values %s together in any recording; the program then sends what it sends "
+                     "for %s" % (", ".join("%d of byte %d" % (k & 7, k >> 3) for k in g["bits"]),
+                                 " or ".join("".join(str(x) for x in key) for key in missing), "".join(str(x) for x in g["base"])))
+    # the timeline on which every shape is the shortest of its region
+    events = []
+    cum, prev = 0, 0
+    order = {}
+    for j, g in enumerate(regs):
+        order.setdefault(g["bits"][0] >> 3, []).append(j)
+    for j, g in enumerate(regs):
+        events += [dict(t=t + cum, ch=ch, w="c", v=v, site=None, dsite=None, extra=0) for t, ch, v in B[prev:g["lo"]]]
+        prev = g["hi"]
+        dmin = min(d for _, d in g["var"].values())
+        t0 = min([ed[0][0] for ed, _ in g["var"].values() if ed] or [4 * len(g["bits"]) + 4])
+        if any(d % 2 for _, d in g["var"].values()) or any(dt % 2 for ed, _ in g["var"].values() for dt, _, _ in ed):
+            raise Decline("the pieces of wave a bit picks differ by an odd number of cycles: not a whole number of slots")
+        # the bits in the order of the byte's regions, so that they are one run of a register
+        mine = order[g["bits"][0] >> 3]
+        n = mine.index(j)
+        other = regs[mine[n + 1]] if n + 1 < len(mine) else (regs[mine[n - 1]] if n else None)
+        down = other is not None and ((other["bits"][0] < g["bits"][0]) == (n + 1 < len(mine)))
+        bits = sorted(g["bits"], reverse=down)
+        perm = [g["bits"].index(k) for k in bits]
+        var = dict((tuple(key[x] for x in perm), (tuple((dt - t0, ch, v) for dt, ch, v in ed), d - dmin))
+                   for key, (ed, d) in g["var"].items())
+        sites = []
+        for k in bits:
+            vec = 0
+            for r, mb in enumerate(mbs):
+                vec |= ((mb >> k) & 1) << r
+            sites.append(Site("S", 1 << (1 + k), vec))
+        ch0 = next((ed[0][1] for ed, _ in var.values() if ed), 0)
+        events.append(dict(t=g["X"] + cum + t0, ch=ch0, w="S", v=None, site=sites[0], rsites=sites[1:], dsite=None, extra=0, var=var))
+        cum += dmin
+        if tail and set(g["bits"]) & set(last) and len(set(d for _, d in var.values())) > 1:
+            doubt = (bits, dict((key, d) for key, (_, d) in var.items()))
+    events += [dict(t=t + cum, ch=ch, w="c", v=v, site=None, dsite=None, extra=0) for t, ch, v in B[prev:]]
+    events.sort(key=lambda e: e["t"])
+    m = Model()
+    m.kind = "D"
+    m.events = events
+    m.domains = ["L"] * len(case["pads"])
+    m.init = list(singles[0].init)
+    m.tol = 0
+    m.tail_doubt = doubt
+    widths = sorted(set(len(g["bits"]) for g in regs))
+    m.shapes = ("The wave is a row of fixed pieces. At %d places %s of the message %s one of %s pieces, which may have "
+                "different numbers of pin changes and different lengths; what follows comes that much later.%s" % (
+                    len(regs), " or ".join("%d bit%s" % (x, "" if x == 1 else "s") for x in widths),
+                    "picks" if widths == [1] else "pick", " or ".join(str(1 << x) for x in widths),
+                    "".join(" Not seen: %s." % x for x in notes)))
+    return m
+
+
+def _keys(n):
+    return [tuple((x >> (n - 1 - i)) & 1 for i in range(n)) for x in range(1 << n)]
+
+
+def shape_tail_check(model, multis):
+    """Whether a longer last piece makes the message longer shows only where
+    another message follows. If the recordings of several messages never
+    follow two messages whose last pieces differ in that way, the two
+    readings cannot be told apart and neither is taken."""
+    doubt = getattr(model, "tail_doubt", None)
+    if not doubt or not any(len(r.msgs) > 1 for r in multis):
+        return
+    bits, extras = doubt
+    ends = set()
+    for r in multis:
+        for m in r.msgs[:-1]:
+            mb = msg_bits(m)
+            ends.add(extras.get(tuple((mb >> k) & 1 for k in bits)))
+    if len(ends - {None}) < 2:
+        raise Decline("the last piece of a message ends at different times in different messages, and no recording of "
+                      "several messages follows two messages that differ there: whether the next message then starts "
+                      "later cannot be told from the recordings")
+
+
+def shape_predict(e, mb, msg, fields, lv, out, shift):
+    """predict() for a shape event: applies the changes of the piece the
+    message picks (to out when given) and returns its extra time."""
+    key = tuple(site_value(s, mb, msg, fields) for s in [e["site"]] + e["rsites"])
+    if key not in e["var"]:
+        raise Decline("a message picks a piece of wave that no recording shows")
+    ed, extra = e["var"][key]
+    for dt, ch, v in ed:
+        if v != lv[ch]:
+            lv[ch] = v
+            if out is not None:
+                out.append((e["t"] + shift + dt, ch, v))
+    return extra
+
+
+def shape_node(e, u, pads, fields):
+    """The timed code of a shape event: the bits are shifted out of the
+    unit's register one by one, a branch on each; every leaf writes its
+    piece of wave at exact slots and takes exactly its own time."""
+    sites = [e["site"]] + e["rsites"]
+    n = len(sites)
+    if any(s.unit is not u or s.gi != sites[0].gi + k for k, s in enumerate(sites)):
+        raise Late("the bits that pick a piece of wave together are not next to each other in one byte")
+    if any(fd["wants_bit"](u) and fd["left"] > 0 for fd in fields):
+        raise Late("a check field takes these bits one by one while they pick a piece of wave together")
+    flip = [u.pol ^ sites[0].inv] + [u.base_inv ^ s.inv for s in sites[1:]]
+    var = e["var"]
+    tot = max([ed[-1][0] // 2 + 2 - extra // 2 for ed, extra in var.values() if ed] + [1])
+    count = [0]
+
+    def leaf(key, last):
+        ed, extra = var[tuple(key)]
+        count[0] += 1
+        tag = "{s%d" % count[0]
+        out, cur = [], 0
+        for dt, ch, v in ed:
+            if dt // 2 < cur:
+                raise Late("two changes of a piece of wave are closer than one slot")
+            out += [x.replace("{", tag) for x in pad_code(dt // 2 - cur)] + ["%s %d" % ("set" if v else "clr", pads[ch])]
+            cur = dt // 2 + 1
+        end = tot + extra // 2
+        if last:
+            return out + [x.replace("{", tag) for x in pad_code(end - cur)]
+        return out + [x.replace("{", tag) for x in pad_code(end - 1 - cur)] + ["bra {J}"]
+
+    def tree(k, key, last):
+        if k == n:
+            return leaf(key, last)
+        lab = "{b%s}" % "".join(str(x) for x in key + [1])
+        return (["shr %s" % u.reg, "bcs %s" % lab] + tree(k + 1, key + [flip[k]], False)
+                + ["%s:" % lab] + tree(k + 1, key + [1 ^ flip[k]], last))
+
+    lines = tree(0, [], True) + ["{J}:"]
+    # a label on a line of its own goes to the next instruction
+    text, hold = [], ""
+    for x in lines:
+        if x.endswith(":"):
+            hold += x + " "
+        else:
+            text.append(hold + x)
+            hold = ""
+    text = "\n".join(text) + ("\n" + hold.strip() if hold else "")
+    return dict(k="w", t=e["t"], text=text, words=count_words(text), lead=2 * n, slots=2 * n + tot)
+
+
+def shape_words(e, pads):
+    sites = [e["site"]] + e["rsites"]
+    parts = []
+    for key in sorted(e["var"]):
+        ed, extra = e["var"][key]
+        what = ", ".join("%s %s at +%d" % (pad_name(pads[ch]), "high" if v else "low", dt) for dt, ch, v in ed) or "nothing"
+        parts.append("%s: %s%s" % ("".join(str(x ^ s.inv) for x, s in zip(key, sites)), what,
+                                   " (%d cycles longer)" % extra if extra else ""))
+    return "the %s one of %d pieces of wave; %s" % ("bit picks" if len(sites) == 1 else "%d bits pick" % len(sites),
+                                                     len(e["var"]), "; ".join(parts))
+
+
+# ---------------------------------------------------------------- block codes on the time grid: two bits pick a pattern of levels
+
+def fit_blocks(model, R, aff):
+    """Levels on the time grid that are no affine function of the message
+    but a function of two neighbouring bits of a byte: the levels that
+    depend on that pair, one after the other on a pin, are one piece of
+    wave picked by the pair (a table of four patterns), sent like the
+    pieces of the shapes reading. Where such pieces stand one period
+    apart and all have the same table, a place in the row whose pair
+    never took one of its four values in the recordings is read with
+    that table; if it cannot be, the reading is given up."""
+    if model.kind != "G" or aff is None:
+        return
+    full = (1 << R) - 1
+    ev = model.events
+    nbits = aff.nbits
+    cols = aff.cols
+    found = {}
+    for e in ev:
+        s = e["site"]
+        if s is None or s.expr is not None or s.win is not None or s.role != "L" or model.domains[e["ch"]] != "L":
+            continue
+        fits = []
+        for a in range(nbits - 1):
+            if a % 8 == 7:
+                continue
+            tab = _table2(s.vec, cols[1 + a], cols[2 + a], full)
+            if tab is not None and len(tab) == 4:
+                fits.append((a, tab))
+        if fits:
+            found[id(e)] = fits
+    # a level that two pairs explain (bits that go together in the recordings): the pair that
+    # lies like the pairs of the levels with one explanation; none if that does not settle it
+    lie = set(f[0][0] % 2 for f in found.values() if len(f) == 1)
+    for key in list(found):
+        fits = [f for f in found[key] if len(found[key]) == 1 or (len(lie) == 1 and f[0] % 2 in lie)]
+        if len(fits) == 1:
+            found[key] = fits[0]
+        else:
+            del found[key]
+    if not found:
+        return
+
+    def level(x, a, xa, xb):
+        if x["site"] is None:
+            return x["v"]
+        if id(x) in found:
+            return found[id(x)][1][(xa, xb)]
+        return expr_value(x["site"].expr, (xa << a) | (xb << (a + 1)))
+
+    fields, used = [], set()
+    for ch in range(len(model.init)):
+        mine = [e for e in ev if e["ch"] == ch]
+
+        def dep(x, a):
+            st = x["site"]
+            if st is None:
+                return 0 if x["w"] == "c" else -1
+            if st.win is not None or st.role != "L":
+                return -1
+            if st.expr is None:
+                return 1 if found.get(id(x), (None,))[0] == a else -1
+            m = st.expr >> 1
+            return 1 if m and not m & ~(3 << a) else (0 if not m else -1)
+
+        for n, e in enumerate(mine):
+            if id(e) not in found or id(e) in used:
+                continue
+            a = found[id(e)][0]
+            lo = hi = n
+            k = n - 1
+            while k >= 0 and dep(mine[k], a) >= 0 and id(mine[k]) not in used:
+                if dep(mine[k], a) == 1:
+                    lo = k
+                k -= 1
+            k = n + 1
+            while k < len(mine) and dep(mine[k], a) >= 0:
+                if dep(mine[k], a) == 1:
+                    hi = k
+                k += 1
+            run = mine[lo:hi + 1]
+            used |= set(id(x) for x in run)
+            var = dict(((xa, xb), tuple((x["t"] - run[0]["t"], ch, level(x, a, xa, xb)) for x in run))
+                       for xa in (0, 1) for xb in (0, 1))
+            fields.append(dict(a=a, ch=ch, t=run[0]["t"], run=run, var=var))
+    fields.sort(key=lambda f: (f["ch"], f["t"]))
+    added = []
+    # pairs that share a bit are no blocks: a change that depends on the bit before it (a code with memory)
+    pairs = sorted(f["a"] for f in fields)
+    if any(b - a < 2 for a, b in zip(pairs, pairs[1:])):
+        return
+    # the row: the same table one period apart
+    for ch in sorted(set(f["ch"] for f in fields)):
+        row = [f for f in fields if f["ch"] == ch]
+        if len(row) < 2 or any(f["var"] != row[0]["var"] for f in row):
+            continue
+        var = row[0]["var"]
+        span = max(dt for dt, _, _ in var[(0, 0)])
+        per = min(b["t"] - a["t"] for a, b in zip(row, row[1:]))
+        if per <= span:
+            continue
+        taken = set()
+        for f in row:
+            taken |= {f["a"], f["a"] + 1}
+        # the fixed changes that go with a place of the row (the same after every place that has
+        # a whole period to itself): a place read with the row's table gets them too
+        inrun = set(id(x) for f in row for x in f["run"])
+        comp = None
+        for f, g in zip(row, row[1:]):
+            if g["t"] - f["t"] != per:
+                continue
+            c = sorted((x["t"] - f["t"], x["v"]) for x in ev if x["ch"] == ch and x["w"] == "c"
+                       and f["t"] <= x["t"] < g["t"] and id(x) not in inrun)
+            if comp is None:
+                comp = c
+            elif c != comp:
+                comp = False
+                break
+
+        def fill(t, must):
+            """The place at time t read with the row's table, for the one pair of bits that fits."""
+            there = [x for x in ev if x["ch"] == ch and t <= x["t"] <= t + span and id(x) not in used]
+            if not must and not any(x["site"] is not None for x in there):
+                return None
+            fits = []
+            for a in range(nbits - 1):
+                if a % 8 == 7 or a in taken or a + 1 in taken:
+                    continue
+                ok = True
+                for n in range(len(var[(0, 0)])):
+                    dt = var[(0, 0)][n][0]
+                    want = 0
+                    for (xa, xb), wr in var.items():
+                        if wr[n][2]:
+                            want |= (cols[1 + a] if xa else cols[1 + a] ^ full) & (cols[2 + a] if xb else cols[2 + a] ^ full)
+                    if want != _levels_before(model, ch, t + dt + 1, full):
+                        ok = False
+                        break
+                if ok:
+                    fits.append(a)
+            if len(fits) != 1:
+                if must:
+                    raise Decline("pairs of bits pick one of four patterns of levels, one every %d cycles; at cycle %d the "
+                                  "row has a place that %s" % (per, t, "no pair of bits explains with the same table" if not fits
+                                                               else "more than one pair of bits would explain"))
+                return None
+            if comp is False:
+                raise Decline("pairs of bits pick one of four patterns of levels, one every %d cycles; the place at cycle "
+                              "%d shows only some of the four, and the fixed changes between the places are not the same "
+                              "everywhere, so what it sends for the others cannot be read off its neighbours" % (per, t))
+            for off, v in comp or ():
+                if not any(x["ch"] == ch and abs(x["t"] - (t + off)) <= 1 for x in ev):
+                    added.append(dict(t=t + off, ch=ch, w="c", v=v, site=None, dsite=None, extra=0))
+            used.update(id(x) for x in there)
+            taken.update({fits[0], fits[0] + 1})
+            return dict(a=fits[0], ch=ch, t=t, run=there, var=var)
+
+        extra = []
+        for a, b in zip(row, row[1:]):
+            gap = b["t"] - a["t"]
+            if gap % per:
+                continue
+            extra += [fill(a["t"] + k * per, True) for k in range(1, gap // per)]
+        for step, t in ((-per, row[0]["t"]), (per, row[-1]["t"])):
+            while True:
+                t += step
+                f = fill(t, False)
+                if f is None:
+                    break
+                extra.append(f)
+        fields += extra
+        # a level left over that follows only the bits of a pair lying like the row's pairs: that
+        # pair never took all four values and its place was not found; an affine fit there would
+        # say the wrong thing for the value not seen
+        odd = set(f["a"] % 2 for f in row + extra)
+        for x in ev:
+            st = x["site"]
+            if x["ch"] != ch or id(x) in used or st is None or st.expr is None or st.win is not None or len(odd) != 1:
+                continue
+            bits = [k for k in range(nbits) if st.expr >> (1 + k) & 1]
+            a = bits[0] - ((bits[0] - min(odd)) % 2) if bits else None
+            if bits and a not in taken and all(k in (a, a + 1) for k in bits) and a % 8 != 7:
+                raise Decline("pairs of bits pick one of four patterns of levels on %s; bits %d and %d of byte %d never took "
+                              "all four values in the recordings and their place (near cycle %d) could not be read with "
+                              "the table of the other pairs" % ("this pin", a & 7, (a & 7) + 1, a >> 3, x["t"]))
+    fields.sort(key=lambda f: (f["t"], f["ch"]))
+    gone = set(id(x) for f in fields for x in f["run"])
+    new = [e for e in ev if id(e) not in gone] + added
+    by = {}
+    for f in fields:
+        by.setdefault((f["ch"], f["a"] >> 3), []).append(f)
+    for f in fields:
+        mine = by[(f["ch"], f["a"] >> 3)]
+        n = mine.index(f)
+        other = mine[n + 1] if n + 1 < len(mine) else (mine[n - 1] if n else None)
+        down = other is not None and ((other["a"] < f["a"]) == (n + 1 < len(mine)))
+        bits = [f["a"] + 1, f["a"]] if down else [f["a"], f["a"] + 1]
+        var = {}
+        for (xa, xb), wr in f["var"].items():
+            out, lvl = [], None
+            for dt, ch, v in wr:
+                if v != lvl:            # the first level of a piece is always written
+                    out.append((dt, ch, v))
+                lvl = v
+            var[(xb, xa) if down else (xa, xb)] = (tuple(out), 0)
+        sites = [Site("S", 1 << (1 + k), cols[1 + k]) for k in bits]
+        new.append(dict(t=f["t"], ch=f["ch"], w="S", v=None, site=sites[0], rsites=sites[1:], dsite=None, extra=0, var=var))
+    new.sort(key=lambda e: (e["t"], e["ch"]))
+    ev[:] = new
+
+
+# ---------------------------------------------------------------- bit stuffing: seen and named, not sent
+
+STUFF_RUNS = (3, 4, 5, 6, 7, 8)
+STUFF_TAIL = 12          # at most this many bit times at the end of a message are a mark that may break the rule
+
+
+def _destuff(sym, n, which, carry, where=None):
+    """sym without the symbol that follows every run of n equal symbols
+    (which: only runs of that symbol; None: of either, and carry says
+    whether the symbol taken out starts the next run). (the rest, how
+    many were taken out); None when a run is followed by the same symbol
+    again, which the rule forbids. where: a list that gets the places of
+    the symbols taken out."""
+    out, run, prev, took, i = [], 0, None, 0, 0
+    while i < len(sym):
+        x = sym[i]
+        i += 1
+        out.append(x)
+        if which is None:
+            run = run + 1 if x == prev else 1
+            prev = x
+        else:
+            run = run + 1 if x == which else 0
+        if run == n and i < len(sym):
+            if sym[i] == x:
+                return None
+            took += 1
+            if where is not None:
+                where.append(i)
+            if which is None and carry:
+                run, prev = 1, sym[i]
+            else:
+                run, prev = 0, None
+            i += 1
+    return out, took
+
+
+def _stuff_find(case, singles, aff):
+    """Looks for bit stuffing: a pin whose changes are whole bit times
+    apart, where after every run of N equal bits (levels, or changes and
+    rests) the next bit is always the other one, and where the bits follow
+    the message once those are taken out although they do not as
+    recorded. Returns the rules that hold, the best first, each a dict."""
+    if _STUFF_LAST and _STUFF_LAST[0] is singles:
+        return _STUFF_LAST[1]
+    R = len(singles)
+    full = (1 << R) - 1
+    hits = []
+    for ch in range(len(case["pads"])):
+        gaps = [b[0] - a[0] for r in singles for a, b in zip(r.edges[ch], r.edges[ch][1:])]
+        if len(gaps) < 4 * R:
+            continue
+        # the bit time: the shortest distance between changes that is common (a tenth of all), all
+        # but a few distances (a pin set up before the first message) being whole multiples of it
+        per = None
+        for m in sorted(set(gaps)):
+            if m >= 8 and 10 * sum(1 for d in gaps if 10 * abs(d - m) <= m) >= len(gaps):
+                per = sorted(float(d) / max(1, int(round(float(d) / m))) for d in gaps)[len(gaps) // 2]
+                break
+        if per is None or 10 * sum(1 for d in gaps if abs(d - round(d / per) * per) > per / 4) > len(gaps):
+            continue
+        lev, tog = [], []
+        for r in singles:
+            e = r.edges[ch]
+            a, b = [], []
+            for k, (t, v) in enumerate(e):
+                n = int(round((e[k + 1][0] - t) / per)) if k + 1 < len(e) else 1
+                if n:                      # a change less than half a bit time before the next is no bit
+                    a += [v] * n
+                    b += [1] + [0] * (n - 1)
+            lev.append(a)
+            tog.append(b)
+
+        def score(seqs, fill):
+            L = max(len(x) for x in seqs)
+            var = fit = 0
+            for j in range(L):
+                vec = 0
+                for r, x in enumerate(seqs):
+                    vec |= (x[j] if j < len(x) else (x[-1] if fill is None else fill)) << r
+                if vec not in (0, full):
+                    var += 1
+                    fit += aff.solve(vec) is not None
+            return var, fit
+
+        for dom, seqs, fill in (("L", lev, None), ("T", tog, 0)):
+            raw = score(seqs, fill)
+            for n in STUFF_RUNS:
+                for which, carry in ((1, 0), (0, 0), (None, 1), (None, 0)):
+                    for tail in range(STUFF_TAIL + 1):
+                        where = [[] for _ in seqs]
+                        got = [_destuff(x[:len(x) - tail], n, which, carry, w) for x, w in zip(seqs, where)]
+                        if None in got:
+                            continue
+                        if not any(g[1] for g in got):
+                            break
+                        var, fit = score([g[0] + x[len(x) - tail:] for g, x in zip(got, seqs)], fill)
+                        if (fit >= 8 and 4 * fit >= 3 * var and fit > raw[1] and var - fit < raw[0] - raw[1]
+                                and aff.checks >= 8):
+                            lens = sorted(set(len(g[0]) + tail for g in got))
+                            hits.append(dict(key=(len(lens) == 1, fit - (var - fit), -tail, -n), ch=ch, per=per, dom=dom,
+                                             n=n, which=which, carry=carry, tail=tail, var=var, fit=fit, raw=raw,
+                                             where=where, seen=sum(1 for g in got if g[1]), lens=lens, lev=lev))
+                            if len(lens) == 1:
+                                break
+                        else:
+                            break
+    hits.sort(key=lambda h: h["key"], reverse=True)
+    _STUFF_LAST[:] = [singles, hits]
+    return hits
+
+
+_STUFF_LAST = []         # the recordings looked at last and what was found (several readings ask)
+
+
+def _stuff_rule(h):
+    n, which = h["n"], h["which"]
+    if h["dom"] == "L":
+        return ("after %d equal levels in a row the next level is always the other one, which %s" % (
+                    n, "counts as the first of the next run" if h["carry"] else "is not counted into the next run")
+                if which is None else "after %d bit times %s in a row the next is always %s" % (
+                    n, "high" if which else "low", "low" if which else "high"))
+    return ("after %d equal bits in a row (a bit being a change of the line or none) the next is always the other "
+            "kind" % n if which is None
+            else "after %d bit times without a change the line always changes" % n if which == 0
+            else "after %d changes one bit time apart the line always rests one bit time" % n)
+
+
+def stuffing_seen(case, singles, aff):
+    """Called when no reading holds, the one that sends stuffed bits
+    included: the reason to decline with when the recordings show bit
+    stuffing, or None."""
+    hits = _stuff_find(case, singles, aff)
+    if not hits:
+        return None
+    h = hits[0]
+    return ("the positions of the bits move with the data in the way bit stuffing does: on %s a bit takes %d cycles, and "
+            "%s%s (seen in %d of %d recordings). With those bits taken out %d of the %d places that vary follow the "
+            "message (%d of %d as recorded). Not sent: %s" % (
+                pad_name(case["pads"][h["ch"]]), int(round(h["per"])), _stuff_rule(h),
+                " (the last %d bit times of a message apart)" % h["tail"] if h["tail"] else "", h["seen"], len(singles),
+                h["fit"], h["var"], h["raw"][1], h["raw"][0],
+                STUFF_WHY[0] or "no program that counts equal bits while it sends reproduced the recordings"))
+
+
+STUFF_WHY = [None]       # why the reading that sends stuffed bits gave up, for the decline
+
+
+def _stuff_rule_sent(h):
+    """The rule as the program keeps it: the last levels in a register,
+    a bit put in when the last N are all ones (and/or all zeros). A rest
+    of N bit times and then a change is N + 1 equal levels and then the
+    other one."""
+    if h["dom"] == "L" and h["which"] is not None:
+        return dict(n=h["n"], ones=h["which"] == 1, zeros=h["which"] == 0)
+    if h["dom"] == "L" and h["carry"]:
+        return dict(n=h["n"], ones=True, zeros=True)
+    if h["dom"] == "T" and h["which"] == 0:
+        return dict(n=h["n"] + 1, ones=True, zeros=True)
+    raise Decline("this kind of bit stuffing (%s) is not one the program generator writes" % _stuff_rule(h))
+
+
+def _stuff_scan(lev, st, Z, after_last):
+    """The places of the bits put in, by the rule as the program keeps it
+    (stuff_predict): lev are the levels of one recording, a bit time each,
+    from its first change; the rule is kept for the first Z bits that are
+    not put in, and a bit may follow the last of them only if after_last.
+    None when a run is not followed by the other level."""
+    hh, j, k, where = st["init"], 0, 0, []
+    while j < len(lev) and k < Z:
+        hh = ((hh << 1) | lev[j]) & st["mask"]
+        j += 1
+        k += 1
+        comp = 0 if (hh == st["mask"] and st["ones"]) else 1 if (hh == 0 and st["zeros"]) else None
+        if comp is not None and (k < Z or after_last):
+            if j >= len(lev) or lev[j] != comp:
+                return None
+            where.append(j)
+            hh = (hh << 1) | comp
+            j += 1
+    return where
+
+
+def build_stuffed(case, singles, aff, jitter=0, after_last=True):
+    """Bit stuffing. The recordings with the bits that are not data taken
+    out (and what follows moved up by a bit time each) are read as levels
+    on a fixed grid; the model then gets, one slot after every bit time of
+    the stuffed stretch, a place where the program looks at the last
+    levels and puts a bit in. The stuffed stretch ends where the levels
+    are the same in every recording to the end of the message (an end
+    mark). after_last: whether a bit is put in after the last bit of the
+    stretch when the run ends there. Declines unless one rule alone
+    explains the recordings."""
+    hits = _stuff_find(case, singles, aff)
+    if not hits:
+        raise Decline("no bit stuffing seen")
+    h = hits[0]
+    rule = _stuff_rule_sent(h)
+    for o in hits[1:]:
+        try:
+            other = _stuff_rule_sent(o)
+        except Decline:
+            other = None
+        if (o["ch"] != h["ch"] or other != rule) and o["key"][:2] >= h["key"][:2]:
+            raise Decline("the recordings fit more than one rule of bit stuffing equally well (%s; or %s)" % (
+                _stuff_rule(h), _stuff_rule(o)))
+    if rule["n"] > 8:
+        raise Decline("bit stuffing after a run longer than 8 levels is not written")
+    if len(h["lens"]) != 1:
+        raise Decline("with the stuffed bits taken out the messages still differ in length")
+    ch, lev = h["ch"], h["lev"]
+    P = 2 * int(round(h["per"] / 2.0))
+    L = h["lens"][0]
+    if len(set(x[0] for x in lev)) != 1:
+        raise Decline("the first change of a stuffed message depends on the message")
+    mask = (1 << rule["n"]) - 1
+    st = dict(ch=ch, P=P, mask=mask, ones=rule["ones"], zeros=rule["zeros"],
+              init=0 if not rule["zeros"] else mask if not rule["ones"] else (0xAA if lev[0][0] else 0x55) & mask)
+    # the end mark: the levels every recording ends with
+    rest = [[v for j, v in enumerate(x) if j not in set(w)] for x, w in zip(lev, h["where"])]
+    Z = L
+    while Z > 0 and len(set(x[Z - 1] for x in rest)) == 1:
+        Z -= 1
+    Z = min(Z, L - h["tail"])
+    if Z < 8:
+        raise Decline("no stretch of a stuffed message depends on the message")
+    where = [_stuff_scan(x, st, Z, after_last) for x in lev]
+    if None in where:
+        raise Decline("a run of equal bits %s is not followed by a bit put in" % (
+            "at the end of the stuffed stretch" if after_last else "within the stuffed stretch"))
+    if any(len(x) - len(w) != L for x, w in zip(lev, where)):
+        raise Decline("with the stuffed bits taken out the messages still differ in length")
+    # where the bit put in changes the line, counted in whole bit times from the first bit of the message
+    offs = []
+    marks = []
+    for r, x, w in zip(singles, lev, where):
+        e = r.edges[ch]
+        starts = []                       # the change each bit time starts with, or None
+        for k, (t, v) in enumerate(e):
+            n = int(round((e[k + 1][0] - t) / h["per"])) if k + 1 < len(e) else 1
+            if n:
+                starts += [k] + [None] * (n - 1)
+            elif starts:
+                raise Decline("two changes less than half a bit time apart within a stuffed message")
+        for j in w:
+            if starts[j] is None:
+                raise Decline("a stuffed bit does not start with a change of the line")
+            offs.append(e[starts[j]][0] - e[starts[0]][0] - j * P)
+        marks.append(starts)
+    if not offs:
+        raise Decline("no recording shows a bit put in")
+    d = sorted(offs)[len(offs) // 2]
+    if d % 2 or any(abs(o - d) > 2 for o in offs):
+        raise Decline("the bits put in do not come a fixed time after the bit before them (%s cycles off the bit time)" % (
+            sorted(set(offs))[:6],))
+    st["d"] = d
+    # the recordings without those bits: (place among the bits left, level, time of its change if it has one)
+    rows = []
+    seen_at = {}
+    for r, x, w, starts in zip(singles, lev, where, marks):
+        e = r.edges[ch]
+        gone = set(w)
+        row, rm, k = [], 0, 0
+        cuts = []
+        for j in range(len(x)):
+            if j in gone:
+                cuts.append(e[starts[j]][0])
+                rm += 1
+                continue
+            # a change taken out turns every later level over, as far as the bits are changes
+            v = x[j] ^ (rm & 1 if h["dom"] == "T" and k < Z else 0)
+            t = None if starts[j] is None else e[starts[j]][0] - rm * P
+            if t is not None:
+                seen_at.setdefault(k, []).append(t)
+            row.append((k, v, t))
+            k += 1
+        rows.append((row, cuts, rm))
+    virt = []
+    for r, starts, (row, cuts, rm) in zip(singles, marks, rows):
+        e = r.edges[ch]
+        new = list(e[:starts[0]])         # changes before the first bit (a pin set up) stay
+        lvl = new[-1][1] if new else r.init[ch]
+        t0 = e[starts[0]][0]
+        for k, v, t in row:
+            if v != lvl:
+                if t is None:
+                    # a change that the bit taken out leaves behind: at the time other recordings change there
+                    near = sorted(seen_at.get(k, []))
+                    t = near[len(near) // 2] if near else t0 + k * P
+                new.append((t, v))
+                lvl = v
+        y = Rec()
+        y.msgs, y.complete, y.init = r.msgs, r.complete, r.init
+        y.edges = []
+        for c2, e2 in enumerate(r.edges):
+            if c2 == ch:
+                y.edges.append(new)
+                continue
+            if any(c <= t < c + P for t, _ in e2 for c in cuts):
+                raise Decline("another pin changes during a stuffed bit")
+            y.edges.append([(t - P * sum(1 for c in cuts if c <= t), v) for t, v in e2])
+        y.end = r.end - rm * P
+        virt.append(y)
+    m = build_grid(dict(case, recs=virt), virt, aff, jitter)
+    T0 = singles[0].edges[ch][marks[0][0]][0]
+    mine = [e for e in m.events if e["ch"] == ch]
+    first = min(range(len(mine)), key=lambda k: abs(mine[k]["t"] - T0)) if mine else 0
+    mine = mine[first:]
+    if not mine or mine[0]["w"] != "c" or abs(mine[0]["t"] - T0) > P // 4:
+        raise Decline("the first change of a stuffed message depends on the message")
+    extra = []
+    t = T0 = mine[0]["t"]
+    for j in range(Z if after_last else Z - 1):
+        t = t + P if j else T0            # a bit time without a change: one bit time after the one before
+        near = [e for e in mine if abs(e["t"] - t) <= P // 4]
+        if len(near) > 1:
+            raise Decline("two changes within one bit time of a stuffed stretch")
+        if near:
+            t = near[0]["t"]
+        extra.append(dict(t=t + 2, ch=ch, w="U", v=None, site=None, dsite=None, extra=0,
+                          first=j == 0, bit=near[0] if near else None, at=T0 + (j + 1) * P + d))
+    m.events = sorted(m.events + extra, key=lambda e: (e["t"], e["w"] == "U"))
+    # was a run that ends with the last bit of the stretch ever seen?
+    seen_end = any(_stuff_scan(x, st, Z, True) != _stuff_scan(x, st, Z, False) for x in lev)
+    st["words"] = ("On %s a bit takes %d cycles and bits that are not data are put in (bit stuffing): %s; the bit put in "
+                   "takes one bit time of its own and makes everything after it %d cycles later. The rule is kept for "
+                   "the first %d bit times of a message (bits put in not counted)%s.%s" % (
+                       pad_name(case["pads"][ch]), P, _stuff_rule(h), P, Z,
+                       "" if after_last else ", and no bit is put in after the last of them",
+                       "" if seen_end or not after_last else " No recording has a run that ends with the last of them; "
+                       "the program would put a bit in there too."))
+    m.stuff = st
+    return m
+
+
+def stuff_predict(model, e, lv, hist, out, shift):
+    """predict() at a place where the program looks at the last levels:
+    returns the cycles by which what follows comes later."""
+    st = model.stuff
+    if e.get("first"):
+        hist[0] = st["init"]
+    hh = ((hist[0] << 1) | lv[e["ch"]]) & st["mask"]
+    comp = 0 if (hh == st["mask"] and st["ones"]) else 1 if (hh == 0 and st["zeros"]) else None
+    hist[0] = hh
+    if comp is None:
+        return 0
+    if out is not None:
+        out.append((e["at"] + shift, e["ch"], comp))
+    lv[e["ch"]] = comp
+    hist[0] = (hh << 1) | comp
+    return st["P"]
+
+
+def stuff_node(model, e, pad, hreg, src, rl, fix):
+    """The timed code of such a place, one slot after the bit's write: the
+    level just sent goes into the register of the last levels; when the
+    last N are all equal (as the rule has it) the other level is written
+    one bit time after the bit and the code takes exactly one bit time
+    longer. src: where the level is ("rX": bit 0 of a register, 0 or 1: a
+    fixed level, None: the level before). rl: the register that holds the
+    pin's level for a pin whose bits are changes; fix: a level to load
+    into it first."""
+    st = model.stuff
+    P2, at = st["P"] // 2, (e["at"] - e["t"]) // 2          # the slot of the node at which the bit put in is written
+    head = ["ldi %s, %d" % (rl, fix)] if fix is not None else []
+    head += ["mov r7, %s" % (hreg if src is None else src) if not isinstance(src, int) else "ldi r7, %d" % src,
+             "shr r7", "rcl %s" % hreg, "andi %s, %d" % (hreg, st["mask"])]
+    if st["ones"] and st["zeros"]:
+        head += ["beq {z}", "cmpi %s, %d" % (hreg, st["mask"]), "bne {d}"]
+    elif st["ones"]:
+        head += ["cmpi %s, %d" % (hreg, st["mask"]), "bne {d}"]
+    else:
+        head += ["bne {d}"]
+    common = len(head)
+
+    def branch(level, before, last, tag):
+        """before: slots of the node gone when the branch begins."""
+        after = ["shl %s" % hreg] + (["ori %s, 1" % hreg] if level else []) + (["xori %s, 1" % rl] if rl else [])
+        a = at - before
+        b = common + P2 - before - a - 1 - len(after) - (0 if last else 1)
+        if a < 0 or b < 0:
+            raise Late("a bit time of %d cycles leaves no room to put a stuffed bit in" % st["P"])
+        return ([x.replace("{", tag) for x in pad_code(a)] + ["%s %d" % ("set" if level else "clr", pad)] + after
+                + [x.replace("{", tag) for x in pad_code(b)] + ([] if last else ["bra {d}"]))
+
+    if st["ones"] and st["zeros"]:
+        lines = head + branch(0, common, False, "{p") + ["{z}:"] + branch(1, common - 2, True, "{q")
+    elif st["ones"]:
+        lines = head + branch(0, common, True, "{p")
+    else:
+        lines = head + branch(1, common, True, "{q")
+    lines += ["{d}:"]
+    text, hold = [], ""
+    for x in lines:
+        if x.endswith(":"):
+            hold += x + " "
+        else:
+            text.append(hold + x)
+            hold = ""
+    text = "\n".join(text) + ("\n" + hold.strip() if hold else "")
+    return dict(k="w", t=e["t"], text=text, words=count_words(text), lead=0, slots=common)
 
 
 def find_continuous(model, singles):
