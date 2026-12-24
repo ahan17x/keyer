@@ -422,6 +422,13 @@ is listed here.
     repository's workflows that run on every push (check, docs, test,
     sigrok, protocols, and four that skip themselves). Their results
     are read and noted in the log.
+21. GitHub's runners are shared with the other sessions, so each
+    matrix of the `learn` workflow takes at most 8 jobs at a time (10
+    for `[learn-accept]`), and the RTL replay gets 3600 s for each of a
+    protocol's three shards in the run (300 s in development runs):
+    trials first, then the controls' runs, then the recordings, as far
+    as the time goes (section 7). The table says how many runs were
+    replayed.
 
 Log:
 
@@ -449,5 +456,16 @@ Log:
   declined: its 24-bit CRC is found but the program cannot compute
   it), shuffled labels declined on all seven, wrong-program control
   passing on three (section 10a).
-- 06:30 UTC: review fixes and the changed-message control (84f40c1),
+- 06:22 UTC: review fixes and the changed-message control (84f40c1),
   second development run started.
+
+- 06:35 UTC: score of both designs' snapshots on the 12 held-out
+  development protocols: 4 of 12 and 3 of 12, five between them. Two
+  of the failures are programs whose waveform is right but whose judge
+  also wants a status byte the firmware reports to the host, which a
+  listener cannot hear. Not told to either writer. Both asked to hand
+  in.
+- 06:40 UTC: the RTL replay of the first development run on GitHub: 17
+  of 21 jobs done, every pad equal. The second development run
+  (51526046513) cancelled while still queued, to leave runners to the
+  other sessions; default 21.
