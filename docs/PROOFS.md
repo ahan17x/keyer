@@ -7,6 +7,43 @@ They were written by a separate session that changes neither the RTL nor
 the model. The figures below are from its own clean run; the rerun before
 the merge is under "Rerun, 2026-12-23".
 
+## Status, 2026-12-24: what is proved, narrowed (QA red team 13, D-110)
+
+QA's red team 13 planted 18 bugs of its own in the frozen tiles: these
+proofs catch 8 and pass 10 (QA's P1, `test/qa/redteam_13/` on branch
+`qa`). The 10 are not chip defects (each of QA's new checks passes on the
+frozen RTL); they show that the proofs cover less than the theorem below
+was first stated to. Until the proofs are extended, this file claims this
+and no more:
+
+- **Proved on the core alone**, every core input free, for every program
+  and every depth, on both core kinds: S, C, W, H1 and H3 (the slots, the
+  commit rule of the waits, `WAITD`'s exactness, what can stop a thread).
+- **Proved on both tiles:** H2, the fetch rule (a thread running in c - 1
+  and c executes at its slot c; engines never take a running thread's
+  fetch).
+- **Proved on both pin units:** a drive register does not change without
+  a write by one of its four ports.
+- **Not proved:** the wiring inside the tile between the core and the pin
+  unit, the FIFOs, the serializer and the host. So the last bullet of
+  the plain-words section and the second sentence of P do not follow from
+  the proofs: a tile with a register between the core's pin command and
+  the pin unit, every pin edge one cycle late, passes all 14 tasks, and so
+  does one whose `WT0`/`WT1` see the pin two cycles late, one whose `PUSH`
+  completes with its own outbox full, and one where a replay write in the
+  same cycle drops the core's pin write. The frozen chip's pin timing
+  rests on the lockstep tests, which compare every output pad with the
+  model each cycle.
+- **Too wide as written:** "capture, replay and the serializer cannot
+  delay it at all". Replay group 7 fills the serializer's holding
+  register, which `SERTX` and the other serializer waits wait on.
+- `sram_free.v`, the SRAM stand-in, ignores the address and the enables;
+  the memory is outside the proofs (as "What is not covered" says).
+
+Extending the proofs to the tile (QA's property files for the tile's
+wiring and for exact pin timing) is under way; this section changes when
+it lands.
+
 ## How it was done
 
 The work, in order: read `formal/` and SEMANTICS and fix the method; write
@@ -70,11 +107,15 @@ Take one tile, any program, any behaviour of the pins and of the host.
   it, or (while it is stopped) move its program counter or rewrite the
   program. Capture, replay and the serializer cannot delay it at all,
   except that a thread can lose the very first slot after it is started.
+  **(Too wide: a serializer wait can be delayed by replay group 7; see
+  Status above.)**
 - A pin driven by a thread changes at the end of the slot in which the
-  thread's pin instruction finishes, and at no other time.
+  thread's pin instruction finishes, and at no other time. **(Not proved
+  at the tile: see Status above.)**
 
 So if you know the program and the cycle in which each waited-for thing
-happens, you know the cycle of every pin change the program makes. There
+happens, you know the cycle of every pin change the program makes
+(**the step to the pins is not proved yet; see Status above**). There
 is no hidden state (no cache, no pipeline, no arbitration between the
 threads) that could move it.
 
@@ -87,7 +128,7 @@ Thread t **executes** at c, and its instruction **completes** (commits) at
 c, as defined in SEMANTICS 2.1 and 2.2. `reached(a, b)` is "a - b, as a
 signed 16-bit number, is not negative" (SEMANTICS 6.2).
 
-**Theorem.** For `keyer_tile` and for `keyer_s0_tile`, for every sequence of
+**Theorem** (stated for the tile; proved in part, see Status above). For `keyer_tile` and for `keyer_s0_tile`, for every sequence of
 values of `w`, of the tile's input pins and of the host's SPI pins, in
 every cycle c after the reset:
 
@@ -159,7 +200,9 @@ open-drain mask change only at the end of a cycle in which one of four
 ports writes: the core's pin command, the replay engine, the serializer,
 the host's PINMODE write. With S and C, the core's pin command is sent only
 in a slot in which the owner completes an instruction, so a pin written by
-a thread changes at the end of exactly that slot.
+a thread changes at the end of exactly that slot. (The first sentence is
+proved, on the pin unit; the second needs the tile's wiring from the core
+to the pin unit, which is not proved: see Status above.)
 
 ## What is assumed
 

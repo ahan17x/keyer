@@ -154,8 +154,14 @@ that reproduces its numbers; the counts below are those of this tree
   comparing every output pad with the model each cycle, and all 109 pass
   (the other two cannot run there, for stated reasons); 13 of them pass
   with the layout's delays at each of the three corners. The hardened
-  netlist is also proved equivalent to the RTL (15,312 of 15,312 points,
-  every flop paired).
+  netlist is also proved equivalent to the RTL as synthesis reads it
+  (15,312 of 15,312 points, every flop paired). QA's red team 14 showed
+  that the check misses some kinds of wrong design (a net with two
+  drivers, a cell model defined in the netlist file, RTL code meant for
+  simulation alone); it found none of them in this netlist, and the check
+  is being extended to reject them. Red team 15 found gaps in the
+  gate-level runs' own checks; the result files of the runs cited show
+  109 passes and 13 at each corner, with nothing skipped or errored.
 - A gap in the lockstep itself, found and closed (BUGS 100): until
   December 2026 no lockstep test compared the interrupt output. The host
   writes the interrupt-enable register with no pulse the harness mirrors,

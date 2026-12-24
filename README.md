@@ -27,30 +27,43 @@ gives the command or workflow that checks each one):
 - **9.17 billion fuzzed cycles, 0 divergences:** a separate QA session
   compared the frozen RTL (and, for 106.8 million of them, its gate-level
   netlist) with the model (as of 2026-12-23).
-- **Netlist equals RTL:** the hardened netlist is proved equivalent to the
-  RTL, 15,312 of 15,312 points, every flop paired (locally and in the
-  `lec` workflow, which reruns it after every layout run).
+- **Netlist equals RTL, as far as the check reaches:** the hardened
+  netlist's logic is proved equivalent to the RTL as synthesis reads it,
+  15,312 of 15,312 points, every flop paired (locally and in the `lec`
+  workflow, which reruns it after every layout run). The check does not
+  yet reject a net with two drivers or a cell model defined inside the
+  netlist file, and it does not see RTL code meant for simulation alone or
+  sensitivity lists: a QA red team built seven wrong designs of these
+  kinds that pass it, and found none of them in this netlist. The check
+  is being extended to reject them.
 - **Gate level:** 109 of the 111 tests run on the hardened netlist, and
   all 109 pass (two cannot run there, for stated reasons); 13 tests with
-  the layout's delays pass at each of the three corners.
+  the layout's delays pass at each of the three corners. A QA red team
+  found that these runs' checks could have stayed green on some failures
+  (a delay step whose error was ignored, unmatched cell delays); it
+  re-read the runs and found the layout's delays applied in full, and
+  every test's result file shows a pass. The checks are being fixed.
 - **Mutation testing:** of 3,478 single-line faults in the frozen RTL,
   the tests and proofs catch 3,340 and none survives; 63 are proved
   equivalent by Yosys, 72 are judged equivalent on a written reason, one
   row each in `tools/mutate_equivalents.md`, and 3 do not compile.
 
-**The timing theorem.** In each core, whatever the program and whatever
-the pins and the host do, a thread acts in its own clock slot and no other, every
-instruction finishes in that slot except a short list of waits, each wait
-finishes in the first slot its condition holds (`WAITD` exactly when its
-deadline is reached), and nothing holds a thread back but those waits, the
-other thread's `STOP`, the host stopping or resetting it, and the loss of
-the first slot after a start; so the program and the cycles in which its
-waits' conditions come true fix the cycle of every pin change it makes. Each part of this is
-machine-proved for every program and every depth on both tile kinds
+**The timing proofs, for the core.** In each core, whatever the program
+and whatever the core's inputs, a thread acts in its own clock slot and no
+other, every instruction finishes in that slot except a short list of
+waits, each wait finishes in the first slot its condition holds (`WAITD`
+exactly when its deadline is reached), and nothing holds a thread back but
+those waits, the other thread's `STOP`, the host stopping or resetting it,
+and the loss of the first slot after a start. This is machine-proved on
+the core, for every program and every depth, on both core kinds
 (`python3 formal/timing/run.py`; `run.py --bugs` shows 11 planted bugs
-caught); the step from the parts to the theorem is a written argument, and
-values, the crossbar, the serializer's own pin timing, the SRAM macro and
-silicon are not covered by it ([docs/PROOFS.md](docs/PROOFS.md)). As a
+caught). The step from the core to the pins is not proved yet: the
+wiring inside the tile between the core and its pin unit, FIFOs and
+serializer is outside the proofs, and a QA red team showed that a tile
+whose every pin edge is one cycle late passes them. The pin timing of the
+frozen chip rests on the lockstep tests until the proofs are extended.
+Values, the crossbar, the serializer's own pin timing, the SRAM macro and
+silicon are not covered either ([docs/PROOFS.md](docs/PROOFS.md)). As a
 demonstration of the method, three programs (`midi`, `tca6408a`,
 `microwire`) are proved never to reach a `WAITD` late, for every input,
 when the host starts them once.
@@ -180,9 +193,10 @@ what it prints.
   serializer and the crossbar, and prove cores 1 and 2 equal to the core
   they were taken from; the core's datapath, the host interface and the
   top level have no formal proofs and rest on the lockstep tests. The
-  timing theorem above is proved in its parts on both tile kinds
-  ([docs/PROOFS.md](docs/PROOFS.md)). The hardened netlist is proved equivalent to the RTL (15,312 of
-  15,312 points). Mutation testing measures the suite itself
+  timing proofs above cover the core, not yet the tile's wiring to its
+  pins ([docs/PROOFS.md](docs/PROOFS.md)). The hardened netlist is proved
+  equivalent to the RTL as synthesis reads it (15,312 of 15,312 points;
+  the limits of that check are in the list at the top). Mutation testing measures the suite itself
   (on the frozen RTL: 3,340 of 3,478 faults caught, 0 survivors, the
   rest equivalent or not a valid design; counts in
   [docs/EVIDENCE.md](docs/EVIDENCE.md)). A separate QA session fuzzed
