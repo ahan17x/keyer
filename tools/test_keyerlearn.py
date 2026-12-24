@@ -965,3 +965,56 @@ def test_frames_that_need_more_registers_than_four(tmp_path, name, uses_r6):
         msgs = [[rng.randrange(256) for _ in range(nbytes)] for _ in range(nmsg)]
         end = cyc * len(msgs) + 200
         assert same_wave(run(src, msgs, pads, end), run(words, msgs, pads, end), 0), (name, msgs)
+
+
+def test_a_run_of_one_operation_is_a_counted_loop_only_where_it_is_safe():
+    f = lambda text: dict(k="f", text=text, ready=0, deadline=0, slots=1, words=1)
+    w = lambda t: dict(k="w", t=t, text="set 18", words=1)
+    # room, and r7 is loaded before it is read again: one loop of three words
+    gaps = [[f("pop r0")] + [f("shr r0") for _ in range(5)], [f("mov r7, r0")], []]
+    K.fold_runs(gaps, [40, 40, 40], 2, [w(100), w(200)])
+    assert [x["text"] for x in gaps[0]] == ["pop r0", "ldi r7, 5\n{X}: shr r0\ndjnz r7, {X}"]
+    assert (gaps[0][1]["slots"], gaps[0][1]["words"]) == (11, 3)
+    src = "ldi r0, 255\nset 18\n%s\nclr 18\noutr 19, r0\nhalt\n" % gaps[0][1]["text"].replace("{X}", "X")
+    e = K.pad_edges(K.simulate(K.assemble(src, CLK), [], 200), [18, 19], 200)
+    assert e[0][1][0] - e[0][0][0] == 2 * (11 + 1)       # the slots the node says it takes
+    assert e[1] and e[1][0][1] == 1                       # 255 shifted five times is odd
+    # no room for the six more slots
+    gaps = [[f("shr r0") for _ in range(5)], []]
+    K.fold_runs(gaps, [9, 40], 2, [w(100)])
+    assert len(gaps[0]) == 5
+    # r7 is read later without being loaded
+    gaps = [[f("shr r0") for _ in range(5)], [f("xor r0, r7")], []]
+    K.fold_runs(gaps, [40, 40, 40], 2, [w(100), w(200)])
+    assert len(gaps[0]) == 5
+    # the same run at two places, room at one only: neither, so that the two stay one stretch
+    gaps = [[f("shr r0") for _ in range(4)], [f("shr r0") for _ in range(4)], []]
+    K.fold_runs(gaps, [40, 6, 40], 0, [w(100), w(200)])
+    assert len(gaps[0]) == 4 and len(gaps[1]) == 4
+    # three are left as they are
+    gaps = [[f("shr r0") for _ in range(3)], []]
+    K.fold_runs(gaps, [40, 40], 0, [w(100)])
+    assert len(gaps[0]) == 3
+
+
+SPEAKERS["fixed_word_16"] = (open(os.path.join(_SYNTH, "sync16.s")).read(), [22], 2, 2, 43 * 600 + 3000)
+SPEAKERS["top_bits"] = (open(os.path.join(_SYNTH, "topbits.s")).read(), [21], 2, 2, 15 * 600 + 4000)
+
+
+@pytest.mark.parametrize("name,limit,has", [("fixed_word_16", 70, "ldw r0, "), ("top_bits", 44, "djnz r7, ")])
+def test_fixed_bits_of_a_two_level_code_and_shifts_to_place(tmp_path, name, limit, has):
+    """Sixteen fixed bits in Manchester code go out as one loaded word
+    with the operations of the data bits; six shifts that bring a bit to
+    its place are one counted loop. Both speak new messages to the cycle."""
+    src, pads, nbytes, nmsg, cyc = SPEAKERS[name]
+    res, out = learn(tmp_path, record(name))
+    assert res["status"] == "learned", res["reason"]
+    prog = (out / "program.s").read_text()
+    assert has in prog
+    words = K.assemble(prog, CLK)
+    assert len(words) <= limit, len(words)
+    rng = random.Random(13)
+    for trial in range(4):
+        msgs = [[rng.randrange(256) for _ in range(nbytes)] for _ in range(nmsg)]
+        end = cyc * len(msgs) + 200
+        assert same_wave(run(src, msgs, pads, end), run(words, msgs, pads, end), 0), (name, msgs)
