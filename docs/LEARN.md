@@ -10,14 +10,14 @@ Branch `learn`, cut from master e1bffc6 on 2026-12-24. Nothing under
 |---|---|
 | 1. Pre-registration: pool, round, pass rule, prediction (sections 1 to 9) | **done**, pushed before the round |
 | 2. The draw (section 10) | **done**: round 35095612 fetched 05:30:25 UTC, the 20 are in section 10 |
-| 3. Rig: speaker on tile 1, tile 0's capture engine as listener, the check on tile 2 (`tools/learn_rig.py`) | **done** on the golden model (`python3 -m pytest tools/test_learn_rig.py`, 11 passed); the RTL replay is step 8 |
-| 4. Case files for the drawn and the development protocols (`tools/learn_cases/`) | `uart` (reference) and `dali` accepted; the rest after the draw |
-| 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | a subagent is writing it, on `uart` and on speakers it makes up itself until the draw says which protocols are outside the 20 |
-| 6. The 20, run once; results in section 11 | not started |
-| 7. Controls: shuffled labels, wrong program | not started |
-| 8. The same runs replayed into the RTL on GitHub | harness **done** (`test/test_learn.py`, `.github/workflows/learn.yaml`; three uart trials replayed here, every pad equal); the runs themselves follow step 6 |
-| 9. Bench version (if time remains) | not started |
-| 10. Playground box (if time remains) | not started |
+| 3. Rig: speaker on tile 1, tile 0's capture engine as listener, the check on tile 2 (`tools/learn_rig.py`) | **done** on the golden model (`python3 -m pytest tools/test_learn_rig.py`, 16 tests); a fast single-tile check for development only (`check --quick`, `tools/learn_regress.py`), refused in the run |
+| 4. Case files for the drawn and the development protocols (`tools/learn_cases/`) | **done**: all 58 protocols of the pool have an accepted case file (on this Mac). The 20 drawn ones, 12 held-out and 11 kept-back development ones are on branch `learn-cases` until the learner is frozen; they are accepted again on GitHub before the run (`[learn-accept]`) |
+| 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | **done, frozen**: SHA-256 in section 10. Two blind designs, the first carried forward and extended by six family subagents, merged; 222 learner tests; development material 127 of 137; last check on the 11 kept-back protocols 7 of 11 (default 27) |
+| 6. The 20, run once; results in section 11 | next: a rehearsal of the frozen learner on the 38 development protocols on GitHub (default 28), then the run of the 20, once |
+| 7. Controls: shuffled labels, wrong program | built and run on development protocols: shuffled labels declined on all; wrong program not testable where a program has no literal POP, so the changed-message control was added (10a) |
+| 8. The same runs replayed into the RTL on GitHub | **done** and run on GitHub on all 27 development protocols (51571695668): record, learn with no checkout, no network and an empty environment, check, RTL replay. One replay differed on MISO in four cycles no host samples: a fault of the replay test (default 25), fixed in dbdb70b |
+| 9. Bench version | written and rehearsed on the model, branch `learn-bench`; with the serial family's learner (merged on `learn-int`) the rehearsal passes at the bench's own rate with 2 cycles of jitter, sigrok reading every fresh message. Joins this branch with the frozen learner |
+| 10. Playground box | written, on branch `learn-play` (`tools/playground_learn.py`; opened in a browser by its writer); joins this branch with the final learner |
 
 To resume after a stop: read this table, then the last entry of section
 12 (the log), and go on with the first step that is not done.
@@ -286,7 +286,65 @@ others; the draw put it among the development protocols. No recording
 of any pool protocol had been given to a learner before the draw: the
 learner's writers had `uart` and speakers they made up.
 
-The learner's SHA-256 and the run: not yet.
+The learner, frozen on 24 December 2026 at about 14:55 UTC:
+`tools/keyerlearn.py`, SHA-256
+`5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29`,
+first on this branch in commit 7543848 (the merge of `learn-m` and
+`learn-cases`). It is the first of the two blind designs, extended by
+six family subagents and merged (defaults 22 to 27). No recording of a
+drawn protocol had been made when it was frozen (the rig refuses them
+outside the run). The 20 are run with this file, once (default 28).
+
+## 10a. Additions after the draw, before the run
+
+Sections 1 to 9 stand as pushed. What follows was added after the
+round, before any drawn recording was made, and is marked as such in
+the results.
+
+**A control added: the changed message.** The first development run on
+GitHub showed the wrong-program control of section 8 passing where it
+should fail on three protocols (rgb_led_spi, sdq, x2444m). Their first
+inbox byte is a count or a command that the format does not put on the
+wire, the learned program reads it and throws it away, and so its
+complement changes nothing. The control is kept and reported as
+registered. A second control is added for every protocol that passes:
+in each of the three trials the learned program is given the trial's
+messages with one bit of one message changed (a bit the case file lets
+vary), and the judge is told the unchanged messages. It must fail all
+three (`learn_rig.py changed_message`).
+
+**Readings of the frozen text, fixed before the run** (an independent
+review of the harness, 2026-12-24; commit 84f40c1):
+
+- Section 5, "a run that needs more is not recorded": the rig kept such
+  a run's first 8 windows, marked incomplete. It now leaves the run out
+  of the file, as the text says. A run on which the engine reports
+  lost entries, or whose windows do not join, is left out too.
+- Section 5, "nothing else": the file's `end` was the judge's run
+  length and its `case` the protocol's place in the draw. `end` is now
+  the cycle of the last capture entry, and `case` is 0.
+- Section 8, wrong program: where the learned program has no POP
+  instruction, or no longer fits in 256 words with the added
+  instruction, the control is reported as "not testable", not as held.
+- Section 2, the learner's process: on GitHub it runs with the runner
+  image's Python (3.12), an empty environment, a new directory holding
+  the five files, a network namespace with no interface, and a limit
+  of 3600 s, for the true labels and again for the shuffled ones. A
+  learner stopped by the limit has not learned, whatever it left.
+- The judge's view of a run counted cycles from reset where the trace
+  counts from the firmware's start; both now count from the start.
+  Every case file is accepted again on GitHub with this fix
+  (`[learn-accept]`) before the run, and each protocol's check job
+  accepts its case file once more and records the outcome.
+- A protocol whose jobs fail or run out of time appears in the table as
+  a fail with the reason. The run is started by a commit message that
+  begins with `[learn-run]`, and is refused once `docs/learn_run.json`
+  exists.
+
+**Not changed, and worth knowing:** with the shuffled labels, the runs
+of several messages keep their true labels (the rule of section 8 moves
+single-message labels only). Trial messages are drawn independently of
+the training messages; the table says how many coincide.
 
 ## 11. Results
 
@@ -336,6 +394,150 @@ is listed here.
     it puts the speaker's own firmware in front of its judge, keeps no
     recording and involves no learner. Every other command refuses the
     20 outside the run.
+15. Development is split in two. The learners' writers work on `dali`
+    and the first six development protocols in the draw's order (sdq,
+    flexray, x2444m, arm_itm, tdm_audio, rgb_led_spi). The next twelve
+    (adns5020, i2s, enc28j60, stepper_motor, arm_tpiu, sae_j1850_vpw,
+    em4100, sda2506, ltc26x7, st7735, pjdl, sdcard_sd) are held out:
+    the two designs are scored on them, by a script the writers do not
+    run, and the better one is carried forward. After that choice the
+    twelve become ordinary development protocols.
+16. The case files of the drawn protocols and of the held-out twelve
+    live on branch `learn-cases`, in a worktree the learners' writers
+    do not work in, and join `learn` when the learner is frozen. Ten
+    drawn case files sat in the first writer's checkout for about ten
+    minutes (05:40 to 05:50 UTC on the 24th) before this was set up;
+    that writer's instructions forbid opening any case file but its own
+    made-up ones.
+17. Case-file decisions taken by their writers and kept: a message is
+    the whole inbox (N = 1) where the judge's case sends items of
+    different shapes; bytes the judge cannot see on the wire are fixed;
+    value ranges follow the judge's own generator where it restricts
+    them. Each file's docstring says what was fixed and why.
+18. The 38 development protocols are used in three groups: 15 open
+    to the learners' writers (dali, the first six in the draw's order,
+    and qi, midi, caliper, ad5626, ltc242x, dsi, ook_oregon, mlx90614);
+    12 held out to choose between the two designs (default 15); and
+    the last 11 in the draw's order (xy2_100, wiegand, ir_rc5,
+    jtag_stm32, cec, ook, max72xx, pjon, ir_sirc, adf435x, mrf24j40)
+    kept back as a last check of the final learner before it is
+    frozen.
+19. dcf77's case file runs for the judge's own `run_cycles()` (62.62 s
+    of line time), not `rtl_case()`'s 60.42 s, which ends before a late
+    last mark; the judge's check is unchanged.
+20. A push that starts the `learn` workflow also starts the
+    repository's workflows that run on every push (check, docs, test,
+    sigrok, protocols, and four that skip themselves). Their results
+    are read and noted in the log.
+21. GitHub's runners are shared with the other sessions, so each
+    matrix of the `learn` workflow takes at most 8 jobs at a time (10
+    for `[learn-accept]`), and the RTL replay gets 3600 s for each of a
+    protocol's three shards in the run (300 s in development runs):
+    trials first, then the controls' runs, then the recordings, as far
+    as the time goes (section 7). The table says how many runs were
+    replayed.
+22. The second phase of the learner (Ahan's addition): six subagents,
+    each in its own worktree and branch cut from 2fd126a, each
+    extending the chosen design for one family: start and stop bits
+    (with the bench's input, a source on its own clock); pulse width
+    and distance; Manchester and other two-level codes; data clocked by
+    a second pin; parity, checksum and CRC; and, as the sixth, program
+    size and registers, which every family shares. Rule for all of
+    them: a new capability is first shown on a made-up speaker of the
+    agent's own, and only then confirmed on a development protocol;
+    nothing may be keyed on a protocol's name or on one recording set.
+    They work on the 27 development protocols of groups one and two
+    (default 18) through the rig only.
+23. What the learner's writers know about the 20. The names of the 20
+    are in section 10, which every writer reads, and the names of
+    well-known line codes say something to anyone. Beyond that: the
+    family briefs were written by this session, which had read the
+    case-file writers' reports on the 20 (the size and shape of each
+    message, not the wire format). The briefs name families and
+    made-up examples from general knowledge of line codes (carrier
+    codes of 36 to 40 kHz, codes with memory, small symbol tables,
+    wide CRCs); they give nothing from those reports except that a
+    message can be 16 bytes long. The first design's writer reported
+    two slips: a directory listing showed it the case files' names
+    (none was opened), and a process listing showed it another agent's
+    command line with the layout of the `morse` case. The learner has
+    no means of sending a table code, so that knowledge has nothing to
+    act on; if `morse` passes, this note is the first thing to read.
+    The family agents are told not to list other processes.
+24. A hypothesis that a drawn name suggested. The check-field
+    subagent added a last-resort reading (a field of up to 16 bits
+    that is an XOR of masked, shifted message bytes, tried only when
+    no structured field fits) and showed it on a made-up speaker it
+    named `gray`. `graycode` is one of the 20, and section 10 is open
+    to every writer, so the name very likely suggested the reading.
+    The agent saw no recording, source or judge of that protocol, and
+    the reading is general (any such XOR, not one code); it stays in
+    the learner. If `graycode` passes, this note is to be read beside
+    the result: the result then shows that the learner can find such a
+    field in recordings, not that nobody thought of it beforehand.
+25. Faults found in this task's own tests are logged here, not in
+    `docs/BUGS.md`: that file is numbered and appended to by the other
+    sessions on their branches, and a row added on this branch would
+    collide with theirs. The rows, ready to be carried over by whoever
+    merges this branch:
+    - 2026-12-24, `tools/test_learn_rig.py`: two tests ran the uart
+      judge, which needs sigrok, without the skip mark; the `check`
+      workflow, which has no sigrok, failed on 84f40c1 and a54ebad.
+      Found by reading the workflow. Covered by the skip mark (checked
+      with sigrok hidden).
+    - 2026-12-24, `test/test_learn.py`: the RTL replay ran many runs
+      in one simulator without clearing the tiles' memories, while the
+      model starts every run from zero memory. When the host's last
+      capture read fetched one word past what it asked for (SEMANTICS
+      10.4) and an earlier run had left an entry in that word, MISO
+      differed for four cycles that no host samples (stepper_motor,
+      development run 51571695668, `rec_0027.json.gz cycle 40628`).
+      The same fault as BUGS 189, in a new test. Neither the RTL nor
+      the model is at fault, and a host sees the same bytes. Found by
+      the replay itself; diagnosed by a subagent that reproduced it
+      with two files and removed it by zeroing the memory. Covered:
+      `replay` now zeroes every tile's memory before each run
+      (checked: the two files that reproduced it now replay equal, no
+      cycle with MISO undefined).
+26. The model. Until 13:30 UTC on 24 December this session and every
+    subagent of it ran on Claude Fable 5.2. Its usage limit for that
+    model was then reached (it resets on 27 December), and Ahan switched
+    the session to Claude Opus 5.5; from then on this session and its
+    subagents run on Opus 5.5, at most two subagents at a time. What
+    each model did: the pre-registration, the draw, the rig, both
+    learner designs, the case files, the six families of the learner,
+    the bench and the playground box and five of the six merges were
+    written on Fable; the completion of the program-size merge, the
+    last check, the freeze, the run of the 20 and the results onward
+    are done on Opus. The learner's design does not depend on the
+    model; the experiment's blindness rules apply unchanged.
+27. The last check on the 11 kept-back protocols (default 18) was run
+    on the merged learner (SHA-256 0f5a4614...) once: **6 of 11**
+    (ir_rc5, jtag_stm32, cec, ook, max72xx, mrf24j40 pass; xy2_100,
+    pjon, ir_sirc, adf435x declined; wiegand crashed inside the
+    learner). The crash was a fault of the bit-stuffing finder: a pin
+    that made no change in one recording made it index an empty list,
+    and the fault ended every reading, not only that one. It was fixed
+    (the finder's faults now end only that finder) with a test on
+    made-up recordings that fails before the fix and passes after it;
+    nothing else changed. With the fix the kept-back check gives **7 of
+    11** (wiegand passes) and the development material nothing worse.
+    The kept-back group is therefore not untouched for wiegand: the
+    fix was found there. The rule taken: after the last check only a
+    fault that stops the learner (an exception) is repaired, no
+    capability is added, and every such repair is listed here. The
+    first figure, 6 of 11 (55%), is the best estimate this experiment
+    has of how the frozen learner does on protocols it was not
+    developed on; the prediction of section 9 (5 of 20) is unchanged.
+28. A rehearsal before the run. The run of the 20 is made once, and
+    its pipeline (record, isolated learner, check, controls, RTL
+    replay) had been run on GitHub only with an earlier learner. So
+    the frozen learner is first run on GitHub on the 38 development
+    protocols (`[learn-dev]`) and its results compared with this
+    Mac's; then the 20 (`[learn-run]`). The rehearsal touches no drawn
+    protocol and changes nothing in the learner: if it finds a fault in
+    the pipeline, the pipeline is fixed and the reason written here; if
+    it finds a fault in the learner, the learner stays as frozen.
 
 Log:
 
@@ -348,3 +550,162 @@ Log:
   workflow pushed (22ed249, ab88d21). ab88d21's message says the
   workflow file parses; that was checked only after the commit (Ruby's
   YAML reader: six jobs), not before it.
+- 05:30:25 UTC: the round fetched, the draw recorded (328d894).
+- 05:40 to 06:05 UTC: case files for all 58 protocols, written by six
+  subagents from the judges and accepted on this Mac (branches `learn`
+  and `learn-cases`).
+- 05:54 UTC: first score of one design's snapshot on six held-out
+  development protocols: 3 of 6 (adns5020, arm_tpiu, sae_j1850_vpw
+  pass; i2s, enc28j60, stepper_motor declined). Not told to either
+  writer.
+- 05:58 UTC: first run of the `learn` workflow (4932db8, run
+  51521890752) on dali, sdq, flexray, x2444m, arm_itm, tdm_audio,
+  rgb_led_spi with that snapshot: recordings through the capture
+  engine, the learner in a job with no checkout, 6 of 7 pass (flexray
+  declined: its 24-bit CRC is found but the program cannot compute
+  it), shuffled labels declined on all seven, wrong-program control
+  passing on three (section 10a).
+- 06:22 UTC: review fixes and the changed-message control (84f40c1),
+  second development run started.
+
+- 06:35 UTC: score of both designs' snapshots on the 12 held-out
+  development protocols: 4 of 12 and 3 of 12, five between them. Two
+  of the failures are programs whose waveform is right but whose judge
+  also wants a status byte the firmware reports to the host, which a
+  listener cannot hear. Not told to either writer. Both asked to hand
+  in.
+- 06:40 UTC: the RTL replay of the first development run on GitHub: 17
+  of 21 jobs done, every pad equal. The second development run
+  (51526046513) cancelled while still queued, to leave runners to the
+  other sessions; default 21.
+- 06:45 to 07:10 UTC: both designs handed in. Their writers' own
+  tables on the 15 open development protocols: 13 of 15 (first design,
+  3,214 lines) and 11 of 15 (second, 2,660 lines, on branch `learn-b`).
+- 07:20 UTC: both scored by this session on the 12 held-out
+  development protocols, three-tile model, three trials each: first
+  design 5 of 12 (adns5020, arm_tpiu, sae_j1850_vpw, sda2506, st7735),
+  second 3 of 12 (adns5020, arm_tpiu, sda2506). The first is carried
+  forward. Nothing of the second passes that the first does not, so no
+  second path is kept; its file stays readable to the next writers for
+  ideas. Of the first design's seven failures, two (ltc26x7, pjdl) are
+  programs whose pins match the speaker's exactly: the judge also
+  wants a status byte that the firmware reports to the host, and a
+  listener cannot hear that.
+- 07:10 UTC: the first development run on GitHub (51521890752)
+  finished: 6 of 7, and the RTL replay equal on every pad for all
+  seven (rgb_led_spi: 67 of 99 runs in the time given, the three
+  trials among them). The other workflows that push started: test,
+  docs, sigrok, protocols, latency, timing_proof, rx_tolerance
+  success; gl_catalogue skipped.
+- 07:34 UTC: baseline of the chosen design on all development
+  material with the fast check (`tools/learn_regress.py`): 18 of the
+  27 development protocols, 14 of 16 made-up speakers and uart. Six
+  family subagents started (default 22).
+- 11:03 UTC: the six family subagents were stopped part-way by a usage
+  limit of this session's account some time after 07:40 and resumed at
+  11:03 from their worktrees (commits and uncommitted work kept); the
+  hand-in time given to them is 14:00 UTC.
+- 11:04 UTC: the acceptance of every case file on GitHub
+  (51526300064, branch `learn-cases`, commit a54ebad): 58 of 58
+  accepted, the 20 drawn among them.
+- 11:05 UTC: the `check` workflow failed on two pushes of mine
+  (84f40c1 on `learn`, a54ebad on `learn-cases`): one test of
+  `tools/test_learn_rig.py`,
+  `test_wrong_program_control_that_cannot_be_made`, runs the uart
+  judge, which needs sigrok, and that workflow has none. A fault in my
+  test, not in the chip or the rig: all other 2,389 tests of that run
+  passed. That test and `test_quick_check_equals_the_rig` now skip
+  where sigrok is missing, as `test_uart_case_accepted_and_checked`
+  already did (checked with sigrok hidden: 3 skipped; with sigrok: 2
+  passed). `check` succeeded on 4932db8, before that test existed; the
+  next push that starts workflows shows whether it is green again. All
+  other workflows of those pushes succeeded (sigrok, protocols,
+  poison, test, docs, latency, timing_proof, rx_tolerance;
+  gl_catalogue skipped), except the `learn` run of 84f40c1 that I
+  cancelled.
+- 11:06 UTC: a development run started on GitHub (51571695668, commit
+  0ea17ea): the chosen design as handed in, on the 27 development
+  protocols; the first run of the learn job in its final form (no
+  checkout, no network, empty environment) and of the changed-message
+  control. (The three entries above were first written with times a
+  few minutes ahead of the clock; corrected here.)
+- 11:10 and 11:15 UTC: two family subagents handed in: start and stop
+  bits with the bench input (branch `learn-f1`) and check fields
+  (`learn-f5`). Merged in a separate worktree (branch `learn-int`):
+  the learner's 104 tests pass, and the regression table on all
+  development material gives 59 of 68 with nothing worse than the
+  baseline; of the 27 development protocols 20 pass now (new: flexray
+  with its 24-bit CRC, em4100).
+- 11:40 to 12:00 UTC: three more family subagents handed in: pulse
+  width and distance (`learn-f2`), data clocked by a second pin
+  (`learn-f4`), program size and registers (`learn-f6`). The first two
+  are merged with the earlier two on `learn-int` (five conflicts in the
+  learner, each resolved by keeping both sides; one test of the serial
+  family given a wider bound, a quarter of a bit, because its speaker
+  with data-dependent character starts is now learned as a wave with
+  stated wobble where it was declined). On that merge: the learner's
+  173 tests pass; regression 100 of 107 on all development material,
+  nothing worse than before; 23 of the 27 development protocols pass
+  (new since the baseline: flexray, em4100, stepper_motor, i2s,
+  sdcard_sd). The program-size branch changes the same back-end
+  functions as the others, so its own writer merges it, in a separate
+  worktree (branch `learn-m`). The two-level-codes subagent is still
+  at work.
+- 12:05 UTC: the development run 51571695668 so far: record, learn
+  and check succeeded for all 27 protocols, so the learn job in its
+  final form (no checkout, no network, empty environment) works on
+  GitHub. One RTL replay job failed: in one recording window of
+  stepper_motor the model and the RTL differ on uo[0], the host's
+  MISO, for the last cycles of the last host transaction
+  (`rec_0027.json.gz cycle 40628 of 40637: uo_out model=00
+  RTL=00000001`). A subagent is finding the cause (it reads and
+  simulates; it changes neither the model nor the RTL). Nothing is
+  concluded yet.
+- 12:15 UTC: the sixth family subagent handed in (two-level codes:
+  codes with memory, pieces of wave picked by one or two bits, block
+  codes, bit stuffing; branch `learn-f3`); merged on `learn-int` with
+  the other four (197 learner tests pass). The program-size branch's
+  writer is merging its branch with those five on `learn-m`.
+- 12:30 UTC: the MISO difference of the development run explained: a
+  fault of the replay test, not of the chip or the model (default 25,
+  second row). `test/test_learn.py` now zeroes every tile's memory
+  before each run.
+- 13:30 UTC: the program-size subagent stopped at the session's usage
+  limit for Claude Fable 5.2 in the middle of its merge; the session
+  continues on Claude Opus 5.5 (default 26).
+- 13:56 UTC: all unpushed work pushed: branches `learn-int` (the
+  five-family merge), `learn-m` (the unfinished program-size merge,
+  committed as left and marked unverified), `learn-f1` to `learn-f6`,
+  and the leftover files of the worktrees of `learn-b`, `learn-bench`
+  and `learn-play` (copies of committed files and a snapshot of the
+  first design). Every head carries `[skip ci]`; no workflow started.
+- 13:55 UTC: regression of the five-family merge with fresh
+  recordings: 110 of 118, nothing worse than the four-family merge.
+- 14:10 UTC: the development run 51571695668 finished (the first
+  design as handed in, on the 27 development protocols, on GitHub):
+  18 of 27 pass, the same as on this Mac with Python 3.9 (GitHub runs
+  the learner on 3.12); shuffled labels declined on all 27; the
+  changed-message control rejected every program; the wrong-program
+  control was accepted on 10 of the 18 passes, each with the note that
+  the first inbox byte is one the format does not send. RTL: 80 of 81
+  replay jobs equal on every pad, the 81st the replay-test fault of
+  default 25 (fixed since). The workflow is marked failed for that job.
+- 14:05 UTC: the program-size merge completed by this session (the
+  subagent's resolution kept; one more conflict, with the two-level
+  family, resolved): branch `learn-m`, all six families. 221 learner
+  tests pass. Regression with fresh recordings: 120 of 126, nothing
+  worse than the five-family merge, enc28j60 and ook_oregon newly
+  passing; 25 of the 27 development protocols pass (the two that fail,
+  ltc26x7 and pjdl, send the wave exactly and fail on a status byte
+  the judge wants from the outbox). Programs that pass on both are
+  7,601 words in all against 10,200; two are larger (i2s 57 to 147
+  words, made now by the ordinary path instead of the second thread;
+  synth_irpw40 99 to 173). This merge is the candidate to freeze.
+- 14:20 to 14:45 UTC: the last check on the 11 kept-back protocols,
+  6 of 11; wiegand's crash fixed, 7 of 11 (default 27). The learner
+  gives the same program under three different hash seeds on five
+  recordings.
+- 14:55 UTC: the learner frozen (section 10): `learn-m` and
+  `learn-cases` merged into this branch; 257 tests of the rig, the
+  bench and the learner pass (1 skipped, the slow bench run); nothing
+  under src/, info.yaml or macro/ differs from master.

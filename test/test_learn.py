@@ -60,12 +60,36 @@ def files():
     return (first if i == 0 else []) + rec[i::n]
 
 
+def zero_memories(dut):
+    """Every tile's instruction memory to zero, as a new model has it. The
+    model starts each run from a new KeyerN; the simulated memory keeps its
+    contents over reset (SEMANTICS 3.1), so without this a word that one
+    run wrote and the next did not shows on MISO when the host's last read
+    fetches one word past what it asked for. That happened once
+    (stepper_motor, development run 51571695668; docs/LEARN.md log,
+    2026-12-24): the pads differed in four cycles no host samples. Returns
+    the number of memories zeroed."""
+    n = 0
+    while True:
+        try:
+            t = getattr(dut.user_project, "tile%d" % n).u_tile
+        except AttributeError:
+            break
+        mem = t.u_imem.u_sram.i_SRAM_1P_behavioral_bm_bist.memory
+        for i in range(len(mem)):
+            mem[i].value = 0
+        n += 1
+    assert n == N, "found %d tile memories, the chip has %d" % (n, N)
+    return n
+
+
 async def replay(dut, pads, path):
-    """One run from reset. Returns (cycles, cycles with MISO X) or raises."""
+    """One run from reset, every memory zero. Returns (cycles, cycles with MISO X) or raises."""
     with gzip.open(path, "rt") as fh:
         io = json.load(fh)
     ins, outs, total = io["ins"], io["outs"], io["cycles"]
     pads.ui, pads.uio_ext = 0x04, 0xFF
+    zero_memories(dut)
     await reset(dut, pads)
     ii = oi = 0
     cur_in = cur_out = None
@@ -112,23 +136,32 @@ async def test_learn_rtl(dut):
         dut.lineage_on.value = 0
     pads = Pads(dut)
     t0 = time.time()
-    done, cycles, bad = [], 0, None
+    done, cycles, bad, x_miso = [], 0, None, 0
+
+    def result():
+        res = dict(files=len(todo), replayed=len(done), cycles=cycles, seconds=round(time.time() - t0, 1),
+                   trials=sum(1 for d in done if d.startswith("trial")),
+                   trials_total=sum(1 for d in todo if os.path.basename(d).startswith("trial")),
+                   miso_x_cycles=x_miso, mismatch=bad)
+        if OUT:                                # after every run: a job stopped by its time limit keeps what it did
+            with open(OUT + ".tmp", "w") as fh:
+                json.dump(res, fh)
+            os.replace(OUT + ".tmp", OUT)
+        return res
+
+    result()
     for path in todo:
         if LIMIT and time.time() - t0 > LIMIT:
             break
         try:
-            n, _ = await replay(dut, pads, path)
+            n, x = await replay(dut, pads, path)
         except AssertionError as e:
             bad = str(e)
             break
         done.append(os.path.basename(path))
         cycles += n
-    res = dict(files=len(todo), replayed=len(done), cycles=cycles, seconds=round(time.time() - t0, 1),
-               trials=sum(1 for d in done if d.startswith("trial")),
-               trials_total=sum(1 for d in todo if os.path.basename(d).startswith("trial")),
-               mismatch=bad)
+        x_miso += x
+        result()
+    res = result()
     dut._log.info("learn replay: %s" % json.dumps(res))
-    if OUT:
-        with open(OUT, "w") as fh:
-            json.dump(res, fh)
     assert bad is None, bad
