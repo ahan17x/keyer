@@ -754,3 +754,147 @@ def test_names_no_protocol_of_the_pool():
     src = open(LEARNER).read().lower()
     for name in ids + ["uart"]:
         assert not re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(name.lower()), src), name
+
+
+# ---------------------------------------------------------------- family: two-level self-clocked codes
+# (codes with memory, pieces of wave picked by one or two bits, block codes, bit stuffing).
+# The speakers are the made-up ones of tools/learn_cases/synth/; none is a catalogue protocol.
+
+CASES = os.path.join(HERE, "learn_cases")
+
+
+def f3_speaker(name):
+    """(source, pads, allowed values of each byte, cycles for one message) of a made-up speaker."""
+    py = os.path.join(CASES, "synth_%s.py" % name)
+    if not os.path.exists(py):
+        pytest.skip("tools/learn_cases is not here")
+    mod = {}
+    exec(compile(open(py).read(), py, "exec"), mod)
+    src = open(os.path.join(CASES, "synth", mod["FW"])).read()
+    return src, list(mod["TX"]), [list(x) for x in mod["MESSAGE"]], mod["cycles"]([[0]], CLK)
+
+
+def f3_record(name, seed=1, shuffle=False, nmsg=2):
+    """The rig's training set (see record()) for a speaker of tools/learn_cases/synth/."""
+    src, pads, allowed, cyc = f3_speaker(name)
+    words = K.assemble(src, CLK)
+    rng = random.Random(seed)
+    rnd = lambda: [rng.choice(a) for a in allowed]
+    base = rnd()
+    lists = [[base]]
+    for i in range(len(allowed)):
+        for b in range(8):
+            m = list(base)
+            m[i] ^= 1 << b
+            if m[i] in allowed[i]:
+                lists.append([m])
+    lists += [[rnd()] for _ in range(16)]
+    nsingle = len(lists)
+    lists += [[rnd() for _ in range(nmsg)] for _ in range(4)]
+    recs = []
+    for msgs in lists:
+        run_end = cyc * len(msgs) + 200
+        edges = run(words, msgs, pads, run_end)
+        last = max([e[-1][0] for e in edges if e] or [0])
+        end = last + 4095 * ((run_end - last) // 4095)
+        recs.append(dict(messages=msgs, end=end, windows=[],
+                         edges=[[[-1, 1 if p < 8 else 0]] + [[t, v] for t, v in e] for p, e in zip(pads, edges)]))
+    if shuffle:
+        labels = [r["messages"] for r in recs[:nsingle]]
+        for k in range(nsingle):
+            recs[k]["messages"] = labels[(k + 1) % nsingle]
+    return dict(format=1, case=0, clock_hz=CLK, pullups_on_uio=True, channels=[dict(pad=p) for p in pads],
+                message_bytes=len(allowed), recordings=recs)
+
+
+def f3_wrong(name, words, trials, seed, nmsg=2):
+    """How many of some fresh message lists the program sends otherwise than the speaker."""
+    src, pads, allowed, cyc = f3_speaker(name)
+    rng = random.Random(seed)
+    bad = 0
+    for trial in range(trials):
+        msgs = [[rng.choice(a) for a in allowed] for _ in range(nmsg if trial % 2 else 1)]
+        end = cyc * len(msgs) + 200
+        want = run(src, msgs, pads, end)
+        assert any(want), "the speaker made no change"
+        bad += not same_wave(want, run(words, msgs, pads, end))
+    return bad
+
+
+@pytest.mark.parametrize("name,seed", [("delaymod", 1), ("pausecode", 1), ("violate", 1), ("shape2", 1), ("tab4", 1),
+                                       ("ppm4", 1), ("pair4", 1)])
+def test_f3_learns_and_speaks_new_messages(tmp_path, name, seed):
+    res, out = learn(tmp_path, f3_record(name, seed))
+    assert res["status"] == "learned", res["reason"]
+    words = K.assemble((out / "program.s").read_text(), CLK)
+    assert len(words) <= 256
+    assert f3_wrong(name, words, 12, 99) == 0
+
+
+@pytest.mark.parametrize("name,words_in_description", [
+    ("delaymod", ["changes when the bit before and the bit are 0, 0"]),
+    ("tab4", ["2 bits of the message pick one of 4 pieces", "cycles longer"]),
+    ("shape2", ["1 bit of the message picks one of 2 pieces"]),
+    ("pair4", ["block code", "the 2 bits pick one of 4 pieces of wave"]),
+])
+def test_f3_description_says_what_was_found(tmp_path, name, words_in_description):
+    res, out = learn(tmp_path, f3_record(name))
+    assert res["status"] == "learned", res["reason"]
+    text = (out / "description.md").read_text()
+    for w in words_in_description:
+        assert w in text, (w, text)
+
+
+@pytest.mark.parametrize("name", ["delaymod", "pair4"])
+def test_f3_a_pair_of_bits_never_seen_is_read_with_the_others_table(tmp_path, name):
+    """Some training sets never show one of the four values of a pair of
+    bits; an affine fit then holds there and says the wrong thing for the
+    value not seen. The table of the same place of the other bits is used
+    instead: over several training sets no program is wrong on fresh
+    messages (a decline is allowed)."""
+    learned = 0
+    for seed in (7, 34, 35, 3):
+        res, out = learn(tmp_path, f3_record(name, seed), sub="s%d" % seed)
+        if res["status"] != "learned":
+            continue
+        learned += 1
+        words = K.assemble((out / "program.s").read_text(), CLK)
+        assert f3_wrong(name, words, 40, seed) == 0, seed
+    assert learned >= 3
+
+
+@pytest.mark.parametrize("name,rule", [("stuff5", "after 5 bit times high in a row the next is always low"),
+                                       ("stuff6", "after 6 bit times without a change the line always changes")])
+def test_f3_bit_stuffing_is_named_not_sent(tmp_path, name, rule):
+    res, out = learn(tmp_path, f3_record(name))
+    assert res["status"] == "declined"
+    assert "in the way bit stuffing does" in res["reason"], res["reason"]
+    assert rule in res["reason"], res["reason"]
+    assert not (out / "program.s").exists()
+
+
+def test_f3_destuff_takes_out_the_bit_after_a_run():
+    assert K._destuff([1, 1, 1, 1, 1, 0, 1, 0], 5, 1, 0) == ([1, 1, 1, 1, 1, 1, 0], 1)
+    assert K._destuff([1, 1, 1, 1, 1, 1], 5, 1, 0) is None                 # six in a row: not this rule
+    assert K._destuff([0, 0, 0, 0, 0, 0, 1], 5, 1, 0) == ([0, 0, 0, 0, 0, 0, 1], 0)   # zeros are not counted
+    # either value, the bit put in counted into the next run
+    assert K._destuff([0, 0, 0, 1, 1, 1, 0, 0], 3, None, 1) == ([0, 0, 0, 1, 1, 0], 2)
+    assert K._destuff([0, 0, 0, 1, 1, 1, 1, 0], 3, None, 1) is None
+
+
+def test_f3_diff_of_two_recordings():
+    a = [(10, 0, 1), (20, 0, 0), (30, 0, 1), (40, 0, 0)]
+    b = [(10, 0, 1), (20, 0, 0), (25, 0, 1), (28, 0, 0), (37, 0, 1), (47, 0, 0)]
+    assert K._diff(a, a) is None
+    assert K._diff(a, b) == (2, 2, 7)          # two changes in common at each end, the end 7 cycles later
+    assert K._diff(a, b, False) == (2, 0, 0)   # the end held in place: nothing in common there
+
+
+@pytest.mark.parametrize("name", ["delaymod", "tab4", "pair4"])
+def test_f3_shuffled_labels_are_not_learned(tmp_path, name):
+    res, out = learn(tmp_path, f3_record(name, shuffle=True))
+    if res["status"] == "declined":
+        assert res["reason"]
+        return
+    words = K.assemble((out / "program.s").read_text(), CLK)
+    assert f3_wrong(name, words, 8, 5, nmsg=1) >= 7
