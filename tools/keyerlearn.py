@@ -1379,7 +1379,7 @@ def learn_model(case, model, singles, aff, log):
             if str(e) not in errors:
                 errors.append(str(e))
             log("attempt %s: %s" % (opts["name"], e))
-            hopeless(opts, fields, dead, str(e))
+            hopeless(opts, fields, dead, str(e), len(model.events))
             continue
         notes["quiet"] = max(1, (gap or 0) - 2 * case.get("wobble", 0))
         limit = max(max(2, tol, opts.get("skew", 0)) + opts["snap"], loose)
@@ -3799,17 +3799,26 @@ def leading_loop(nodes):
     return []
 
 
-def hopeless(opts, fields, dead, why=None):
+def hopeless(opts, fields, dead, why=None, events=0):
     """Attempts that differ only in registers do not shrink a program that
     is far too long, and one that takes check fields byte by byte is the
-    same program when no field has that choice: such attempts are left out."""
+    same program when no field has that choice: such attempts are left out.
+    So is the rest of a reading of very many changes (each attempt takes
+    seconds there) once six attempts have ended at the same place."""
     key = (opts["snap"], opts["alt"])
     if why is None:
-        return key in dead or (opts["alt"] and not any(fd.get("alt") for fd in fields))
+        return "all" in dead or key in dead or (opts["alt"] and not any(fd.get("alt") for fd in fields))
     m = re.match(r"the program has (\d+) words", why)
     if m and int(m.group(1)) >= MAX_WORDS + MAX_WORDS // 4:
         dead.add(key)
+    if events > LONG_READING and "slot(s) short" in why:
+        dead.add(("at", why, opts["name"]))
+        if sum(1 for d in dead if d[:2] == ("at", why)) >= 6:
+            dead.add("all")
     return False
+
+
+LONG_READING = 1000     # changes in a message past which a reading's attempts are cut short
 
 
 # ---------------------------------------------------------------- runs that are not in the file
