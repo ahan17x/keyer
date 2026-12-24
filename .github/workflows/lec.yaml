@@ -11,6 +11,9 @@
 # fail (and the control mutant `commute` must pass). The cases run in parallel;
 # each takes about 15 minutes with native Yosys (more under yowasp-yosys,
 # the WebAssembly build installed here), inside the 240-minute limit.
+# In case `netlist`, after the check, QA's seven wrong designs (red team 14,
+# formal/lec/plant_qa.py; D-110 1 and 4) go through run.sh: each must be
+# refused by a structural check, and the job fails if any is accepted.
 name: lec
 
 on:
@@ -120,6 +123,21 @@ jobs:
             *) echo "NOT as expected"; exit 1 ;;
           esac
 
+      # QA's wrong designs, made from this netlist and the RTL it was built
+      # from: each must be refused (exit 1, its class named) by the
+      # structural checks; run even if the check above failed
+      - name: QA's wrong designs must be refused
+        if: matrix.case == 'netlist' && !cancelled()
+        timeout-minutes: 90
+        run: |
+          set -o pipefail
+          pdk=()
+          if [ -f lec_work/pdk/sg13cmos5l_stdcell.v ] && [ -f lec_work/pdk/sg13cmos5l_udp.v ]; then
+            pdk=(lec_work/pdk/sg13cmos5l_stdcell.v lec_work/pdk/sg13cmos5l_udp.v)
+          fi
+          bash formal/lec/qa_controls.sh tt_submission/tt_um_ahan17x_keyer.v rtl lec_out/qa "${pdk[@]}" 2>&1 |
+            tee lec_out/qa_controls.txt
+
       - name: Summary
         if: always()
         run: |
@@ -127,10 +145,15 @@ jobs:
             echo "### lec, gds run $RUN (${{ steps.rtl.outputs.sha }}), case ${{ matrix.case }}"
             grep -E "^plant|^${{ matrix.case }}:" lec_out/plant.txt 2>/dev/null || true
             if [ -f lec_out/lec.txt ]; then echo '```'; grep -v '^  ' lec_out/lec.txt | tail -40; echo '```'; fi
+            if [ -f lec_out/qa_controls.txt ]; then
+              echo "QA's wrong designs (red team 14):"; echo '```'; cut -c1-250 lec_out/qa_controls.txt; echo '```'
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: lec_${{ needs.setup.outputs.run }}_${{ matrix.case }}
-          path: lec_out/*.txt
+          path: |
+            lec_out/*.txt
+            lec_out/qa/*/lec.txt
