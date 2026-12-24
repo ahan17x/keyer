@@ -1000,3 +1000,21 @@ def test_f1_grid_walk_and_solve():
     got, org, se = K._grid_solve(T2, place)
     assert abs(got - U) < 0.2 and len(org) == 2
     assert K._even(7.2) == 8 and K._even(6.9) == 6 and K._even(4097.0) in (4096, 4098)
+
+
+def test_f1_a_sender_that_takes_time_by_the_data_is_not_learned_wrong(tmp_path):
+    """synth_serbranch counts the parity with a branch: a character starts
+    2 cycles later for every one in the byte before it. The learner has
+    one time for every change of a message, so it declines; were it to
+    learn the speaker one day, the wave must be the speaker's."""
+    c = f1_case("synth_serbranch")
+    res, out = learn(tmp_path, f1_record(c))
+    if res["status"] == "declined":
+        assert res["reason"]
+        return
+    words = K.assemble((out / "program.s").read_text(), c.CLK_HZ)
+    rng = random.Random(3)
+    for _ in range(6):
+        msgs = [[rng.choice(v) for v in c.values]]
+        end = int(c.cycles(msgs, c.CLK_HZ))
+        assert same_wave(f1_run(c.words, msgs, c, end), f1_run(words, msgs, c, end), tol=2)

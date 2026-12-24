@@ -358,7 +358,9 @@ def test_wrong_labels_give_no_program_that_passes():
 def _bench_rate_file(seed, jitter):
     """25 recordings at 12,345 baud as the capture engine makes them. Seed
     "model" gives, edge for edge, the recordings `bench_learn.py model
-    --jitter 0 --seed model` made on the chip model on 2026-12-24."""
+    --jitter 0 --seed model` made on the chip model on 2026-12-24 (and
+    with jitter 2 those of `model --jitter 2 --seed model`, compared
+    the same day)."""
     sig = bl.signal("serial7e2")
     rng = random.Random(seed)
     plan = bl.make_plan(sig, seed if isinstance(seed, str) else "bench")
