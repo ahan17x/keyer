@@ -16,7 +16,7 @@ Branch `learn`, cut from master e1bffc6 on 2026-12-24. Nothing under
 | 6. The 20, run once; results in section 11 | next: a rehearsal of the frozen learner on the 38 development protocols on GitHub (default 28), then the run of the 20, once |
 | 7. Controls: shuffled labels, wrong program | built and run on development protocols: shuffled labels declined on all; wrong program not testable where a program has no literal POP, so the changed-message control was added (10a) |
 | 8. The same runs replayed into the RTL on GitHub | **done** and run on GitHub on all 27 development protocols (51571695668): record, learn with no checkout, no network and an empty environment, check, RTL replay. One replay differed on MISO in four cycles no host samples: a fault of the replay test (default 25), fixed in dbdb70b |
-| 9. Bench version | written and rehearsed on the model, branch `learn-bench`; with the serial family's learner (merged on `learn-int`) the rehearsal passes at the bench's own rate with 2 cycles of jitter, sigrok reading every fresh message. Joins this branch with the frozen learner |
+| 9. Bench version | **done** on the model: steps in `docs/LEARN_BENCH.md` (the style of BENCH section 8), tool `tools/bench_learn.py`; with the frozen learner `bench_learn.py model --jitter 2 --seed model` passes (a 7E2 line at 12,345 baud from a source on its own clock, 2 cycles of jitter: learned in 46 words, sigrok read 6 of 6 fresh messages from the sampler and from tile 0's capture). For the bench on 25 or 26 December |
 | 10. Playground box | written, on branch `learn-play` (`tools/playground_learn.py`; opened in a browser by its writer); joins this branch with the final learner |
 
 To resume after a stop: read this table, then the last entry of section
@@ -709,3 +709,8 @@ Log:
   `learn-cases` merged into this branch; 257 tests of the rig, the
   bench and the learner pass (1 skipped, the slow bench run); nothing
   under src/, info.yaml or macro/ differs from master.
+- 15:05 UTC: the rehearsal started on GitHub (commit e9fa705). The
+  bench version rehearsed on the model with the frozen learner:
+  `python3 tools/bench_learn.py --dir <dir> model --jitter 2 --seed
+  model` ends `model: PASS` (46 words; sigrok read 6 of 6 fresh
+  messages from the sampler's recording and from tile 0's capture).
