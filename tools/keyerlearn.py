@@ -993,6 +993,8 @@ def h_crc(rows, msgs, aff, units, nbytes):
     text = ("a %d-bit CRC over %s: polynomial 0x%X (written the usual way, the x^%d term left out), start value 0x%X "
             "and no final XOR (the same thing: start value 0 and final XOR 0x%X)" % (
                 w, over, _revbits(poly, w), w, _revbits(init, w), _revbits(c0, w)))
+    text += ("; a final XOR or inversion of the device's, and fixed bits the CRC takes before the first message bit, "
+             "are inside that start value")
     zstep = ("\n".join(_crc_code(poly)), len(_crc_code(poly)) + (1 if poly > 255 else 0))
 
     def finish(ureg, A, fd, t_end=t_end, c0=c0):
@@ -1198,7 +1200,8 @@ def h_parity(rows, msgs, aff, units, nbytes):
                 left &= ~(1 << k)
     bytes_ = sorted({k >> 3 for k in range(8 * nbytes) if (M >> k) & 1})
     whole = all((M >> (8 * i)) & 0xFF == 0xFF for i in bytes_)
-    text = "the parity (XOR) of %s" % ("message bytes %s" % _span(bytes_) if whole else "%d message bits (mask 0x%X)" % (popcount(M), M))
+    text = "the parity (XOR) of %s" % ("message bytes %s" % _span(bytes_) if whole else "%d message bits (%s)" % (
+        popcount(M), _mask_words(M)))
     fd = dict(kind="parity", width=1, bits=[0], inv=inv, value=value, text=text, mask=M, needs=bytes_,
               init=lambda A: [("ldi %s, 0" % A, 1)])
     by_byte = dict(wants_byte=lambda b, M=M: bool((M >> (8 * b)) & 0xFF),
@@ -1217,6 +1220,25 @@ def h_parity(rows, msgs, aff, units, nbytes):
     else:
         fd.update(by_byte)
     return fd
+
+
+def _mask_words(M):
+    """A set of message bits in words: per byte a run of bits, or a mask."""
+    out = []
+    i = 0
+    while M >> (8 * i):
+        b = (M >> (8 * i)) & 0xFF
+        if b:
+            lo = (b & -b).bit_length() - 1
+            hi = b.bit_length() - 1
+            if b == 255:
+                out.append("byte %d" % i)
+            elif b == (1 << (hi + 1)) - (1 << lo):
+                out.append("bit%s of byte %d" % (" %d" % lo if lo == hi else "s %d to %d" % (hi, lo), i))
+            else:
+                out.append("bits 0x%02X of byte %d" % (b, i))
+        i += 1
+    return ", ".join(out)
 
 
 def explain(rows, msgs, aff, units, nbytes, depth=0, loose=False):
