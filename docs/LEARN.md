@@ -1,0 +1,285 @@
+# Learning a protocol by listening to it
+
+Branch `learn`, cut from master e1bffc6 on 2026-12-24. Nothing under
+`src/`, `info.yaml` or `macro/` changes: the chip is the frozen one
+(`rtl-freeze` = `keyer-s5`).
+
+## Progress
+
+| Step | State |
+|---|---|
+| 1. Pre-registration: pool, round, pass rule, prediction (sections 1 to 9) | **done**, pushed before the round |
+| 2. The draw (section 10) | waiting for round 35095612, 2026-12-24 05:30:00 UTC |
+| 3. Rig: speaker on tile 1, tile 0's capture engine as listener, the check on tile 2 (`tools/learn_rig.py`) | not started |
+| 4. Case files for the drawn and the development protocols (`tools/learn_cases/`) | not started |
+| 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | not started |
+| 6. The 20, run once; results in section 11 | not started |
+| 7. Controls: shuffled labels, wrong program | not started |
+| 8. The same runs replayed into the RTL on GitHub | not started |
+| 9. Bench version (if time remains) | not started |
+| 10. Playground box (if time remains) | not started |
+
+To resume after a stop: read this table, then the last entry of section
+12 (the log), and go on with the first step that is not done.
+
+## 1. What is tested
+
+Whether Keyer can learn a wire format from recordings of it alone, with
+no one writing a program for that format, and how often.
+
+The loop runs on the frozen three-tile chip:
+
+1. **Speaker.** Tile 1 runs an existing catalogue program, unchanged, as
+   the unknown device. The experimenter sends it messages through its
+   inbox, as the program's host would.
+2. **Listener.** Tile 0 runs no program. Its capture engine records the
+   speaker's pins as the chip's capture engine does (docs/CAPTURE.md):
+   one entry per change of a four-pin group, a 12-bit count of clock
+   cycles between entries, at most 511 entries in tile 0's memory. The
+   host drains the entries over SPI.
+3. **Learner.** `tools/keyerlearn.py` receives the recordings, each
+   labelled with the bytes that were sent, and nothing else (section 5).
+   It writes a description of the format it found and a Keyer program
+   that sends any new message in that format.
+4. **Check.** Tile 2 runs the learned program with messages it has never
+   seen, and the protocol's existing judge decides (section 7).
+
+## 2. Who knows what
+
+Three parts, kept apart by what each is given.
+
+- **The rig and the case files** know the judge: they run the speaker,
+  make the recordings and call the judge. They are written before the
+  learner sees any recording and never read the learner.
+- **The learner** is one program. It is given a recordings file and the
+  chip's own tools (the assembler `tools/keyerasm.py`, the instruction
+  table `tools/keyer_isa.py` and the simulator of one tile
+  `tools/keyersim.py`), which describe the chip and no protocol. It runs
+  as a separate process in a directory that holds those files and the
+  recordings file and nothing else. On GitHub the learner's job checks
+  out nothing: it downloads an artifact with exactly those files. The
+  recordings file names no protocol: a case is a number.
+- **The learner's writer** (a Claude subagent, and this session when it
+  edits the learner) works from this page, the chip's documents and the
+  development protocols. It does not open the firmware, the judge, the
+  task sheet, the fact sheet or the case file of any of the 20 drawn
+  protocols, and it does not see a recording of one before the run of
+  section 7. General knowledge of line codes (NRZ, Manchester, pulse
+  width, clocked serial, parity, CRC) is the learner's hypothesis space,
+  as it is a human reverse engineer's.
+
+What cannot be undone: this session read parts of `fw/` for earlier
+tasks (the timing proof read `midi.s`, `tca6408a.s` and `microwire.s`
+closely, and the timing checker's verdict for every program). That is
+stated here so the result can be weighed with it.
+
+## 3. The pool
+
+A judge of `tools/judges/` is in the pool when its `rtl_case()`, at the
+judge's `RTL_CLK_HZ` (60 MHz where it names none),
+
+- has no line model (`models` is empty: nothing outside the chip drives
+  a pin, so Keyer only transmits),
+- has a host message (`inbox` is not empty),
+- fits a 256-word tile (no `max_words` above 256),
+- names one to four pins that a tile can drive (`uio` 0-7, `uo` 18-23):
+  the width of one capture group,
+
+and it is not `uart`, the reference judge the rig is built on. The rule
+is `tools/learn_pool.py` (`python3 tools/learn_pool.py pool`). At the
+commit that adds this page it gives **58 of the 109 judges**:
+
+ad5626, adf435x, adns5020, am230x, arm_etmv3, arm_itm, arm_tpiu, caliper,
+cec, dali, dcf77, dmx512, dsi, em4100, em4305, enc28j60, flexray,
+graycode, i2s, ir_nec, ir_rc5, ir_rc6, ir_sirc, jtag_ejtag, jtag_stm32,
+lfast, lin, ltc242x, ltc26x7, max72xx, midi, miller, mlx90614, morse,
+mrf24j40, ook, ook_oregon, pjdl, pjon, qi, rc_encode, rgb_led_spi,
+sae_j1850_vpw, sbus_futaba, sda2506, sdcard_sd, sdq, sipi, spdif, ssi32,
+st7735, stepper_motor, t55xx, tdm_audio, tlc5620, wiegand, x2444m,
+xy2_100.
+
+Left out by the rule: 48 judges with a line model (a device answers, so
+the wire is not Keyer's alone), `aud` and `seven_segment` (six and seven
+pins), and `uart`. No judge is left out by hand.
+
+## 4. The draw
+
+The beacon, its checks and the relays are those of `docs/catalogue.md`
+section 2 (drand quicknet, FACTS_PROTOCOLS R1 to R3).
+
+| | |
+|---|---|
+| **Round** | **35095612** |
+| Round start | genesis 1692803367 + (35095612 - 1) x 3 = 1798090200 = **2026-12-24 05:30:00 UTC** |
+
+The push that adds this page is made at least one hour before the round
+starts; its time is recorded in section 10 from GitHub's record of the
+push. Both relays must return the same randomness and signature, and
+SHA-256 of the signature must equal the randomness.
+
+`R` is the round's randomness as 64 lowercase hex characters. Each pool
+id gets the key SHA-256 of the ASCII string `keyer-learn|R|id`. The
+**test** is the 20 ids with the smallest keys, compared as lowercase hex
+digests. The other 38, in key order, are the **development** protocols:
+the learner is developed on them, taken in that order, as many as time
+allows.
+
+```python
+import hashlib
+R = "..."   # the round's randomness
+order = sorted(pool, key=lambda j: hashlib.sha256(("keyer-learn|%s|%s" % (R, j)).encode("ascii")).hexdigest())
+test, development = order[:20], order[20:]
+```
+
+## 5. The recordings
+
+**One clock.** Speaker, listener and check run at the judge's
+`RTL_CLK_HZ`, the clock of the judge's own RTL case. The firmware
+derives its timing from the clock, so the wire timing is the
+protocol's; the listener's time step is one cycle of that clock.
+
+**Messages.** A protocol's case file (`tools/learn_cases/<id>.py`,
+section 6) says what one message of the speaker's host interface is: a
+fixed number of inbox bytes, each with the values it may take. A
+recording is one run of the speaker from reset with a list of messages
+in its inbox, and is labelled with exactly those bytes, message by
+message. The experimenter chooses the messages by this rule, the same
+for every protocol, from a random generator seeded with SHA-256 of
+`keyer-learn-train|R|id|0`:
+
+1. one random message, alone;
+2. every copy of it with one bit of one byte flipped that the case file
+   accepts as a message, each alone;
+3. 16 more random messages, each alone;
+4. 4 runs with as many random messages as the judge's RTL case sends.
+
+**Listening.** The speaker's pins reach tile 0's capture engine as the
+chip routes them: `uio` pins in one group are watched directly; `uo`
+pins are looped back to `ui[4..7]` (LOOP, SEMANTICS 18.3), and a `uio`
+pin that must be watched beside `uo` pins is passed to a spare `uo` pin
+first (PASS, 18.2), which adds two cycles that the rig takes off again.
+The engine is armed before the speaker starts, with no trigger
+condition. A run with more changes than the 511 entries hold is
+recorded again from reset with the engine armed later, and the windows
+are joined where they overlap (the speaker is deterministic); at most 8
+windows a run. A run that needs more is not recorded, and the protocol
+is run with what could be recorded.
+
+**What the learner is given**, for each case: the clock in Hz; for each
+watched pin its pad (so that the learned program drives the same pad)
+and that `uio` pads have pull-ups; and for each recording the messages
+and the capture entries, as drained, with the cycle each window was
+armed at. Nothing else: no name, no pin names, no bit rate, no judge.
+
+## 6. Case files
+
+`tools/learn_cases/<id>.py` is written from the protocol's judge and
+task sheet, by a session that does not write the learner, and holds:
+
+- `MESSAGE`: for each byte of one message, the set of values it may
+  take, and `valid(message)` where bytes depend on each other. Where the
+  host interface has commands, counts or options, the message keeps the
+  shape of the judge's RTL case (the same command, the same length), and
+  only bytes that carry data vary.
+- `N`: the number of messages the judge's RTL case sends.
+- `judge(rig, messages)`: the judge's `rtl_case()` check and the checks
+  of its `test_<id>_rtl_case`, with the message list replaced. It adds
+  no check and drops none.
+- `cycles(messages, clk_hz)`: the judge's run length for those messages.
+
+Each case file is accepted only if, on the golden model, the speaker's
+own firmware passes `judge()` for 3 random message lists, and fails it
+when one bit of one message is changed after the judge has been told
+the original.
+
+## 7. The check and the pass rule
+
+For each drawn protocol, once:
+
+1. The rig records the runs of section 5 and writes the recordings
+   file.
+2. The learner runs on that file. It may decline (it found no format it
+   can send); that is a fail, with its reason.
+3. The rig assembles the learned program for tile 2 (at most 256
+   words). A program that does not assemble is a fail.
+4. Three trials. In each, tile 2 runs the learned program with `N`
+   random messages from a generator seeded with SHA-256 of
+   `keyer-learn-test|R|id|trial` (trial 1, 2, 3), given through
+   thread 0's inbox as the same bytes the speaker would get, and
+   `judge(rig, messages)` decides. The program may use both threads.
+
+**A protocol passes when all three trials pass.** The table also gives
+the trials passed out of three. No protocol is run a second time with a
+changed learner: the learner's file is committed, with its SHA-256 in
+section 10, before the first drawn recording is made, and the 20 are run
+with that file.
+
+Every run (recordings and trials) is made on the Keyer-N golden model
+with its pin-level host, and the same inputs are then replayed into the
+three-tile RTL from reset on GitHub, comparing every pad in every cycle
+(the method of `test/test_concurrency.py`). The SPI bytes the host reads
+back, the capture entries among them, pass over a pad, so a run that
+matches gives the same recording. If the replay of a protocol's runs
+does not fit a job's time limit, the three trials are replayed first,
+then the recordings in order, and the table says how many were.
+
+## 8. Controls
+
+- **Shuffled labels.** For every drawn protocol, the same recordings
+  with the labels of the single-message runs moved one place along
+  (recording k gets the label of recording k + 1) are given to the same
+  learner. It must decline, or its program must fail the judge in all
+  three trials.
+- **Wrong program.** For every protocol that passes, the learned program
+  with one instruction added, which complements the first byte it takes
+  from the inbox, must fail the judge in all three trials.
+- **The judge accepts the original.** The case-file check of section 6.
+
+## 9. Prediction
+
+**5 of the 20 pass** (between 3 and 8 would not surprise).
+
+Reason, written before the learner exists. Of the 58, about 20 look
+like clocked serial frames with a fixed length (a chip select, a clock,
+a data line): the learner should manage perhaps half of them, losing
+the rest to a judge's timing rule, a check field it cannot find or a
+frame too long for the capture memory. About 15 are single-wire pulse
+or phase codes, where data-dependent lengths and long carriers make
+both the recording and the program harder: perhaps one in four. The
+rest packetise, compress or compute (trace streams, a time code,
+Morse's table, running status, arithmetic checksums, 10 Mbit/s lines
+the program cannot bit-bang): close to none. That is about 14 of 58, a
+quarter, so 5 of 20.
+
+Sections 1 to 9 are not changed after the push that adds them, except
+by an amendment written below, dated, and pushed before the round
+starts.
+
+## 10. The draw, as it happened
+
+Not yet.
+
+## 11. Results
+
+Not yet.
+
+## 12. Log and defaults taken
+
+Ahan is not asked anything during this task; each choice made for him
+is listed here.
+
+1. The label of a recording is the bytes given to the speaker's inbox:
+   what someone operating the device controls.
+2. A message keeps the shape of the judge's RTL case; only its data
+   bytes vary (section 6). A learned program is therefore a program for
+   that message shape, not for every command the firmware has.
+3. One chip clock per protocol, the judge's `RTL_CLK_HZ`.
+4. Speaker on tile 1, listener tile 0 (511 entries), check on tile 2
+   (256 words): the learned program must fit the small tile.
+5. The golden model makes every run and the RTL replays it pad for pad
+   on GitHub; the Mac runs no long RTL simulation.
+6. The learner may use the chip's assembler and single-tile simulator:
+   they describe the chip, not a protocol.
+7. A pass needs three trials of three.
+8. The round is one hour after the push, the practice of
+   docs/GL_SDF.md.
