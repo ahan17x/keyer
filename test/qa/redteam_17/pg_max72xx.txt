@@ -1,0 +1,3 @@
+max72xx: 54000 cycles at 60 MHz, 2 run(s)
+  tile 1 flipped din (uo6) for 600 cycles at cycle 24962
+  the fault matrix's outcome for this flip (its judge, with sigrok): silent

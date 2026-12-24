@@ -1,0 +1,2 @@
+max72xx              silent     flip (5042, 120) ui 120 cap (5042, 120, 15)  decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '00 4B'), ('max72xx-1', 'Commands', 'No-op')]; the judge on the flipped copy: fail sent ['Shutdown: off', 'Scan limit: 8', 'Digit 1: 4B', 'Intensity: 8']
+sigrok read ['Shutdown: off', 'Scan limit: 8', 'No-op', 'Intensity: 8']

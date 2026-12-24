@@ -1,0 +1,1 @@
+silent (24962, 600) 600 decoded differently, no error annotation: [('spi-1', 'MOSI transfers', '00 4B'), ('max72xx-1', 'Commands', 'No-op')]; the judge on the flipped copy: fail sent ['Shutdown: off', 'Scan limit: 8', 'Digit

@@ -1,0 +1,4 @@
+== KEYER_FW_DIR=../repo/fw
+flexray              caught     flip (2708, 24) ui 24 cap (2708, 24, 51)  flexray-1 Fields: Frame CRC: 0x17C861 (bad); the judge on the flipped copy: fail receiver model read [(Frame(reserved=0, ppi=0, nf=1, sync=1, startup=0, fid=677, length=5, hcrc=1293, cycle=17, payload=b'Keygr\x00\xffZ\xa5\x81'), ['frame CRC 
+== KEYER_FW_DIR=../fw_crcinit
+flexray              n/a        flip (2708, 24) ui 24 cap None  the clean copy does not pass the judge: fail receiver model read [(Frame(reserved=0, ppi=0, nf=1, sync=1, startup=0, fid=677, length=5, hcrc=1293, cycle=17, payload=b'Keyer\x00\xffZ\xa5\x81'), ['frame CRC 0xF0AA92, expected 0x17C861'])]
