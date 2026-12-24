@@ -520,14 +520,14 @@ Log:
   material with the fast check (`tools/learn_regress.py`): 18 of the
   27 development protocols, 14 of 16 made-up speakers and uart. Six
   family subagents started (default 22).
-- 11:10 UTC: the six family subagents were stopped part-way by a usage
+- 11:03 UTC: the six family subagents were stopped part-way by a usage
   limit of this session's account some time after 07:40 and resumed at
-  11:05 from their worktrees (commits and uncommitted work kept); the
+  11:03 from their worktrees (commits and uncommitted work kept); the
   hand-in time given to them is 14:00 UTC.
-- 11:10 UTC: the acceptance of every case file on GitHub
+- 11:04 UTC: the acceptance of every case file on GitHub
   (51526300064, branch `learn-cases`, commit a54ebad): 58 of 58
   accepted, the 20 drawn among them.
-- 11:20 UTC: the `check` workflow failed on two pushes of mine
+- 11:05 UTC: the `check` workflow failed on two pushes of mine
   (84f40c1 on `learn`, a54ebad on `learn-cases`): one test of
   `tools/test_learn_rig.py`,
   `test_wrong_program_control_that_cannot_be_made`, runs the uart
@@ -542,3 +542,9 @@ Log:
   poison, test, docs, latency, timing_proof, rx_tolerance;
   gl_catalogue skipped), except the `learn` run of 84f40c1 that I
   cancelled.
+- 11:06 UTC: a development run started on GitHub (51571695668, commit
+  0ea17ea): the chosen design as handed in, on the 27 development
+  protocols; the first run of the learn job in its final form (no
+  checkout, no network, empty environment) and of the changed-message
+  control. (The three entries above were first written with times a
+  few minutes ahead of the clock; corrected here.)
