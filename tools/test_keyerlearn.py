@@ -865,12 +865,62 @@ def test_f3_a_pair_of_bits_never_seen_is_read_with_the_others_table(tmp_path, na
 
 @pytest.mark.parametrize("name,rule", [("stuff5", "after 5 bit times high in a row the next is always low"),
                                        ("stuff6", "after 6 bit times without a change the line always changes")])
-def test_f3_bit_stuffing_is_named_not_sent(tmp_path, name, rule):
+def test_f3_bit_stuffing_is_learned_and_sent(tmp_path, name, rule):
+    """Bits that are not data, put in after a run of equal bits: the rule
+    is found, named in the description, and the program puts the bits in
+    for fresh messages (one in five of which has a stuffed bit)."""
     res, out = learn(tmp_path, f3_record(name))
-    assert res["status"] == "declined"
-    assert "in the way bit stuffing does" in res["reason"], res["reason"]
-    assert rule in res["reason"], res["reason"]
-    assert not (out / "program.s").exists()
+    assert res["status"] == "learned", res["reason"]
+    text = (out / "description.md").read_text()
+    assert "bit stuffing" in text and rule in text, text
+    words = K.assemble((out / "program.s").read_text(), CLK)
+    assert len(words) <= 256
+    assert f3_wrong(name, words, 40, 99) == 0
+
+
+def test_f3_bit_stuffing_the_rule_is_named(tmp_path):
+    """What the decline says when the recordings show stuffing and no
+    program for it holds: the bit time, the rule and the counts."""
+    rec = tmp_path / "r.json"
+    rec.write_text(json.dumps(f3_record("stuff5")))
+    case = K.load(str(rec))
+    singles = [r for r in case["recs"] if len(r.msgs) == 1]
+    why = K.stuffing_seen(case, singles, K.Affine([r.msgs[0] for r in singles]))
+    assert "in the way bit stuffing does" in why and "a bit takes 160 cycles" in why
+    assert "after 5 bit times high in a row the next is always low" in why
+    # a wave without stuffing is not called stuffed
+    rec.write_text(json.dumps(f3_record("pair4")))
+    case = K.load(str(rec))
+    singles = [r for r in case["recs"] if len(r.msgs) == 1]
+    assert K.stuffing_seen(case, singles, K.Affine([r.msgs[0] for r in singles])) is None
+
+
+def test_f3_bit_stuffing_two_rules_that_fit_are_a_decline(tmp_path):
+    """Either level stuffed: whether the bit put in counts into the next
+    run shows only in some messages. Over several training sets the
+    program is right on fresh messages, or the learner declines and says
+    that two rules fit; it is never wrong."""
+    learned = declined = 0
+    for seed in range(1, 7):
+        res, out = learn(tmp_path, f3_record("stuffeq", seed), sub="s%d" % seed)
+        if res["status"] != "learned":
+            assert "bit stuffing" in res["reason"], res["reason"]
+            declined += 1
+            continue
+        learned += 1
+        words = K.assemble((out / "program.s").read_text(), CLK)
+        assert f3_wrong("stuffeq", words, 40, seed) == 0, seed
+    assert learned and learned + declined == 6
+
+
+def test_f3_stuff_scan_is_the_rule_the_program_keeps():
+    st = dict(mask=31, ones=True, zeros=False, init=0)
+    assert K._stuff_scan([1, 1, 1, 1, 1, 0, 1, 0], st, 7, True) == [5]
+    assert K._stuff_scan([1, 1, 1, 1, 1, 1, 1, 0], st, 7, True) is None          # six ones: not this rule
+    assert K._stuff_scan([0, 1, 1, 1, 1, 1, 0, 0], st, 6, True) == [6]           # a bit after the last
+    assert K._stuff_scan([0, 1, 1, 1, 1, 1, 1, 0], st, 6, False) == []           # none after the last
+    both = dict(mask=7, ones=True, zeros=True, init=5)                           # either level, the bit put in counts
+    assert K._stuff_scan([0, 0, 0, 1, 1, 1, 0, 0], both, 6, False) == [3, 6]
 
 
 def test_f3_destuff_takes_out_the_bit_after_a_run():
