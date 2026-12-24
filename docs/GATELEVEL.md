@@ -3,7 +3,9 @@
 FACTORY_LOG F-012 item 6 and F-019 item 1. Every judge with an
 `rtl_case()` (109) was run through the pads only on the gate-level netlist
 of the frozen chip, with no delays (zero-delay cell models). The timed
-subset, with SDF at three corners, is pre-registered in `docs/GL_SDF.md`.
+subset, with SDF at three corners, is pre-registered in `docs/GL_SDF.md`;
+its 36 cases (12 drawn judges x 3 corners) passed, 36 of 36 (gl_sdf
+51424814245, `docs/GL_SDF.md` section 8).
 
 | | |
 |---|---|
@@ -15,7 +17,8 @@ subset, with SDF at three corners, is pre-registered in `docs/GL_SDF.md`.
 | The same mode on the RTL | job `rtl` of the same run: passed (uart, lm75, sdcard_spi_m3, each also equal to the RTL lockstep, and the controls) |
 | The RTL catalogue on the frozen tree | protocols 51247394990 (dispatched on fw 62c083c): 109 of 109 passed |
 
-What this does not show: delays (zero-delay models; see `docs/GL_SDF.md`),
+What this does not show: delays (zero-delay models; the drawn subset with
+delays is in `docs/GL_SDF.md`),
 the pads and the board (`docs/LATENCY.md`), and anything a judge's case
 does not exercise. Simulator wall time is the shard's, on a GitHub runner,
 4.9 hours in all.

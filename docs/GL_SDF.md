@@ -204,4 +204,40 @@ expected. The workflow repeats this check on GitHub and requires the same
 two outcomes. This build is only for that check; the 36 cases do not use
 it.
 
-The 36 cases: not yet run.
+**On GitHub: the checks.** gl_sdf 51424814245, on fw 6d7dedb, started
+2026-12-23 19:57 UTC, finished 22:43 UTC. The SDF annotation check
+changed the clock-to-pad delays at every corner (2 pads checked; clock to
+pad 1036 to 1847 ps fast, 1490 to 2733 ps typical, 2280 to 4253 ps slow).
+The control at 7.5 ns failed as required, at the same cycle as on this
+Mac: cycle 5483, uo5 (pin 21), model 0, design 1. The SRAM-delay check
+gave the same two outcomes as on this Mac: passed at 16.667 ns; failed at
+10 ns at cycle 4849, uo5 (pin 21), model 1, design 0.
+
+**On GitHub: the 36 cases.** All run at 16.667 ns, without the SRAM's
+delay, one job per judge and corner:
+
+| Judge | fast 1.32 V −40 °C | typical 1.20 V 25 °C | slow 1.08 V 125 °C |
+|---|---|---|---|
+| am230x | passed | passed | passed |
+| max72xx | passed | passed | passed |
+| ook | passed | passed | passed |
+| ds243x | passed | passed | passed |
+| nes_gamepad | passed | passed | passed |
+| ad5626 | passed | passed | passed |
+| wiegand | passed | passed | passed |
+| spdif | passed | passed | passed |
+| swim | passed | passed | passed |
+| x2444m | passed | passed | passed |
+| miller | passed | passed | passed |
+| sda2506 | passed | passed | passed |
+
+**36 run, 36 passed, 0 failed, 0 not run** (12 of 12 at each corner).
+A pass compares the pads with the golden model every cycle, runs the
+judge's sigrok check and reads the outbox back, as in the plain
+gate-level run. The longest case job took 57 min (swim, slow corner).
+
+What this shows: with the standard cells' and wires' delays of the routed
+chip at each of the three corners, the twelve drawn cases behave at the
+pads exactly as with zero delays. What it does not show: the SRAM's delay
+(covered by the timing analysis above), the pads and the board, and the
+97 judges that were not drawn.

@@ -1184,6 +1184,24 @@ to 7 stay as pushed.
   here: test/Makefile's template part is shared with the hardware
   session.
 
+### FB-038 2026-12-23 tools/test_mutate.py: `test_equivalence_step_controls` past its 900 s limit on a slow runner
+
+- **Symptom:** `check` 51424813885 on fw 6d7dedb failed: one test,
+  `tools/test_mutate.py::test_equivalence_step_controls`, ran past its
+  900 s limit; 2270 others passed, and the three lockstep suites passed.
+- **Root cause:** runner speed, not a defect. Nothing in `src/`,
+  `macro/`, `tools/mutate.py`, `tools/test_mutate.py` or
+  `tools/conftest.py` changed since fw's last green `check` (51260621141
+  on 954f9e9, which already holds the frozen RTL). The whole pytest step
+  took 4566 s on this runner, against 2937 s on 954f9e9 and 2666 s on
+  master's green run 51388695735: everything ran about 1.6 times slower.
+  BUGS 110 raised this test's limit from 300 s to 900 s for the same reason.
+- **Found by:** reading every run of the push 6d7dedb.
+- **Cover:** `check` again on the next push, a docs-only commit on the same
+  code (its rerun on 6d7dedb was cancelled for it). If it runs past 900 s again,
+  the limit is the hardware session's to change (BUGS 110); it is
+  reported there, not changed here.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -1469,3 +1487,4 @@ to 7 stay as pushed.
 - 2026-12-23 (09:50 UTC): **The gate-level catalogue on the frozen netlist: 109 of 109 judges passed** (gl_catalogue 51260621552, 16 shards, both negative controls caught, the RTL pads job passed); docs/GATELEVEL.md lists them by protocol. **The catalogue on the frozen RTL: 109 of 109** (protocols 51247394990). Every run of the batch push 954f9e9 is green (check, test, docs, protocols, faults, sigrok, playground, gl_catalogue). The SDF draw: round 35071012 from both relays, identical, R = SHA-256 of the signature; drawn am230x, max72xx, ook, ds243x, nes_gamepad, ad5626, wiegand, spdif, swim, x2444m, miller, sda2506 (GL_SDF.md 8). Both agents (the SDF harness; the bench with real peers) stopped at the usage limit with their work uncommitted in the worktree; they are resumed, and nothing of theirs is kept until it is checked.
 - 2026-12-23: F-019 2 (agent, resumed after the usage limit; checked here): BENCH 8.0b, 8.11 to 8.13 and their runners, committed. Rehearsed on the model: 8.11 and 8.12 each pass end to end with a Mac stand-in (tools/protomodels_usb_mac.py: the usb_hid_keyboard judge's host plus SET_REPORT and an ioreg imitation); 18 judge tests, each judge also shown recordings it must refuse. The brief had two flaws the agent fixed: a buffer armed before a key push only ever holds a NAKed poll, so each capture try holds a Left Shift report in the inbox; and waiting for Enter after the click into TextEdit would type it there, so Enter comes first, then 5 s to click. Rechecked here: 68 passed, 17 skipped; one word changed (F-017). Open for Ahan: which hub and breakout (pins or sockets), the Mac's input source, J4-4 free. Unverified and marked: the ioreg property names, SET_REPORT on Caps Lock, the Keyboard Setup Assistant, the Mac's poll interval.
 - 2026-12-23 (evening): F-020 (Ahan, answering FB-036). The SDF harness (agent, checked here) committed at 11fc494: `make GATES=yes SDF=<corner>` annotates one corner's SDF without the SRAM entries Icarus aborts on, applies inputs 3.334 ns after the edge (the run's SDC input delay) and compares pads from copies taken at the next edge; plain builds unchanged. Delays present at all three corners (uo0 1036-1116 / 1490-1610 / 2280-2470 ps). The registered 10 ns control passed because the simulation has no SRAM delay; a slow-corner sweep (one process, annotated once) passed at 9.5 to 8.0 ns and failed at 7.5 and 7.0 ns (cycle 5483, uo5), so the control is now 7.5 ns, recorded in GL_SDF.md 8 with sections 1 to 7 unchanged. GL_SDF.md 8 and GL_SDF_HARNESS.md say plainly that the timing simulation does not include the SRAM's delay and that STA covers it (slow max.rpt: all 1000 paths start at an SRAM, 6.657 ns through it with the 5% derate, slack +2.079 ns). Cheap, so done: `SDF_SRAM=1` adds the SRAM's clock-to-output delay from the same SDF (slow 6.387 / 5.123 ns, the .lib evaluated by STA without derate); with it ir_rc5 passes at 16.667 ns and fails at 10 ns (cycle 4849, uo5). The workflow runs both checks before the drawn cases. FB-036 corrected: the 1000 paths start at all three SRAMs, not only tile 0's. Verified: test_gl_sdf + test_gl_catalogue 24 passed; the sweep and SRAM runs on this Mac (load 3 to 6, annotation 915 s). Pushed with [gl-sdf] and [latency].
+- 2026-12-23 (night): **The SDF subset on GitHub: 36 of 36 passed** (gl_sdf 51424814245 on 6d7dedb; 12 drawn judges x fast, typical and slow, at 16.667 ns, without the SRAM's delay). Its checks first: delays changed at all three corners; the 7.5 ns control failed as required at cycle 5483, uo5, the same cycle as on this Mac; the SRAM-delay check passed at 16.667 ns and failed at 10 ns at cycle 4849, as on this Mac. Recorded by judge and corner in GL_SDF.md 8; GATELEVEL.md points to it. The other runs of 6d7dedb: docs, test, sigrok, protocols and latency (its first run) green; check red on one test past its time limit (FB-038, runner 1.6 times slower than usual; nothing it tests changed since the last green check), checked again on the next push. F-019 item 1 is done.
