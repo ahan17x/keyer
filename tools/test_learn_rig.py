@@ -150,3 +150,20 @@ def test_recordings_file_names_nothing(monkeypatch):
     g = lr.recordings_file(c, R0, case_no=7, shuffle=True)
     assert [r["messages"] for r in g["recordings"]] == [[[9, 8, 7, 6, 5, 4, 3]], [[0] * 7], [[1, 2, 3, 4, 5, 6, 7]]]
     assert [r["edges"] for r in g["recordings"]] == [r["edges"] for r in f["recordings"]]
+
+
+def test_quick_recording_equals_the_rig():
+    """record_quick (development only) gives record()'s changes after the
+    start, on the reference case and on a uio pin beside uo pins."""
+    c = lr.case("uart")
+    msgs = [[0x4B, 0x65, 0x79, 0x65, 0x72, 0x00, 0xFF]]
+    a, _ = lr.record(c, msgs)
+    b = lr.record_quick(c, msgs)
+    assert [[x for x in e if x[0] > 0] for e in a["edges"]] == [[x for x in e if x[0] > 0] for e in b["edges"]]
+    assert [e[0][1] for e in a["edges"]] == [e[0][1] for e in b["edges"]] and b["complete"]
+    src = "        delay 100\n        od 4\n        clr 4\n        set 21\n        delay 9\n        set 4\n        clr 21\n        halt\n"
+    w = lr.assemble_text(src, 60_000_000)
+    c2 = types.SimpleNamespace(TX=[4, 21], CLK_HZ=60_000_000, cycles=lambda m, clk: 600, ID="x")
+    a, _ = lr.record(c2, [[1]], words=w)
+    b = lr.record_quick(c2, [[1]], words=w)
+    assert [[x for x in e if x[0] > 0] for e in a["edges"]] == [[x for x in e if x[0] > 0] for e in b["edges"]]

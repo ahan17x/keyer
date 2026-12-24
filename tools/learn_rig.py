@@ -467,6 +467,48 @@ def record(c, messages, words=None, io_list=None):
                 edges=channel_edges(changes, rt)), rec
 
 
+def record_quick(c, messages, words=None):
+    """A development shortcut (never used by the run of LEARN.md 7): the
+    recording that record() gives, made from the pads of one 256-word tile
+    of the model with no host SPI and no capture engine, about twenty
+    times faster. tools/test_learn_rig.py checks it equals record() on the
+    reference case. The capture memory's limit is applied to the count of
+    changes."""
+    import keyersim_s0
+    if words is None:
+        words = speaker_words(c)
+    n = int(c.cycles(messages, c.CLK_HZ))
+    m = keyersim_s0.Tile256(SPEAKER)
+    m.load(list(words) + [0] * (256 - len(words)))
+    m.ext_uio, m.ext_ui = 0xFF, 0x04
+    for b in inbox_of(messages):
+        m.host_inbox_push(0, b)
+    idle = m.pad()
+    m.host_run(0, True)
+    trace = []
+    c0 = m.cycle
+    while m.cycle - c0 < n:
+        p = m.pad()
+        if not trace or trace[-1][1] != p:
+            trace.append((m.cycle - c0 + 1, p))     # the rig counts from the cycle after the start takes effect
+        m.step()
+    mask = sum(1 << p for p in c.TX)
+    ch = [(-300, idle)] + [x for i, x in enumerate(trace) if (i == 0 and (x[1] ^ idle) & mask)
+                           or (i > 0 and (x[1] ^ trace[i - 1][1]) & mask)]
+    limit = MAX_WINDOWS * (CAP_LEN - OVERLAP)
+    complete = len(ch) <= limit
+    ch = ch[:limit]
+    edges = []
+    for p in c.TX:
+        e = []
+        for t, v in ch:
+            b = (v >> p) & 1
+            if not e or e[-1][1] != b:
+                e.append([t, b])
+        edges.append(e)
+    return dict(messages=[list(x) for x in messages], end=n, complete=complete, windows=[], edges=edges)
+
+
 def speaker_words(c):
     path = c.FW if os.path.isabs(c.FW) else pj.fw_path(c.FW)
     words, _, _ = pj.assemble(path, c.CLK_HZ, c.SYMBOLS, 256)
@@ -483,13 +525,13 @@ def assemble_text(src, clk_hz, max_words=256):
     return lst[:max(words) + 1]
 
 
-def recordings_file(c, R, case_no=0, shuffle=False, log=None, io_list=None):
+def recordings_file(c, R, case_no=0, shuffle=False, log=None, io_list=None, quick=False):
     """The file the learner is given (LEARN.md 5): no name, no judge."""
     words = speaker_words(c)
     rt = route(c.TX)
     recs = []
     for kind, msgs in training_lists(c, R):
-        r, _ = record(c, msgs, words, io_list)
+        r = record_quick(c, msgs, words) if quick else record(c, msgs, words, io_list)[0]
         recs.append(r)
         if log:
             log("  %-6s %s: %d window(s), %d changes%s" % (
@@ -896,6 +938,7 @@ def main(argv=None):
     a.add_argument("--case", type=int, default=0)
     a.add_argument("--shuffle", action="store_true")
     a.add_argument("--io", help="directory for the runs' io files (the RTL replay)")
+    a.add_argument("--quick", action="store_true", help="development only: from one tile's pads, no capture engine")
     a = sub.add_parser("shuffle")
     a.add_argument("recordings")
     a.add_argument("-o", required=True)
@@ -955,7 +998,9 @@ def main(argv=None):
     c = case(args.id)
     if args.cmd == "record":
         ios = [] if args.io else None
-        f = recordings_file(c, args.R, args.case, args.shuffle, log=print, io_list=ios)
+        if args.quick and (args.R != DEV_R or args.io or os.environ.get("KEYER_LEARN_RUN")):
+            raise SystemExit("--quick is for development (-R dev) only")
+        f = recordings_file(c, args.R, args.case, args.shuffle, log=print, io_list=ios, quick=args.quick)
         with open(args.o, "w") as fh:
             json.dump(f, fh, separators=(",", ":"))
         if args.io:
