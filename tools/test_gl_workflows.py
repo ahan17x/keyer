@@ -59,3 +59,18 @@ def test_no_gate_level_workflow_script_pipes():
         assert scripts, f
         for line, s in scripts:
             assert not pipes(s), "%s:%d: a pipe hides the status of its first command: %s" % (f, line, pipes(s))
+
+
+def test_gl_full_runs_its_negative_controls_and_the_report_needs_them():
+    """Red team 15 G4: gl_full had no negative control in the run."""
+    y = open(os.path.join(WF, "gl_full.yaml")).read()
+    # delays: QA's S2 must fail the match check, the slow delays x 2 the clock
+    assert "gl_controls.py plant-sdf-flops $slow plant_flops.sdf" in y
+    assert 'grep -q "^FAIL: .* SDF IOPATH entries match no netlist output" gl_timing/control_flops.txt || status=1' in y
+    assert "gl_timing/slow_x2.v --pick max --merge max --scale 2" in y
+    assert 'grep -q "^FAIL: a path does not fit the clock" gl_timing/control_slow_x2.txt || status=1' in y
+    # controls: each plant must fail its test at the pads
+    assert "for kind in irq_float pc0_stuck slow_x2; do" in y
+    assert "python3 gl_controls.py expect-fail control_$kind.xml $kind >> controls.txt || status=1" in y
+    assert "needs: [gl, timing, controls]" in y
+    assert 'test "${{ needs.controls.result }}" = success || echo "FAILED" > failed' in y

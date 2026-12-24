@@ -13,8 +13,11 @@
 # runs the same mode on the RTL of this commit (the chip's NCORES=3
 # MEM512=1) for three judges, each also against test_catalogue.py's RTL
 # lockstep (the recordings must be equal), and the two negative controls;
-# `count` (after all of them) prints the count: judges run, passed, failed,
-# with the names (tools/gl_catalogue.py summary).
+# `netlist_control` plants a fault in the netlist (the IRQ pad floating,
+# test/gl_controls.py) that one judge must fail at the pads (red team 15
+# G4); `count` (after all of them) prints the count: judges run, passed,
+# failed, with the names (tools/gl_catalogue.py summary), and fails unless
+# `rtl` and `netlist_control` succeeded.
 #
 # Sizing. Gate-level speed, from gds run 51012864700's gl_test job:
 # test_imem_write_read, 84,358 cycles in 162 s, 1.9 ms a cycle (the pads-only
@@ -197,8 +200,79 @@ jobs:
           name: gl_catalogue_rtl
           path: test/sim_build/catalogue_pads_n3_m1/results_*.xml
 
+  # A negative control on the netlist side (red team 15 G3, G4;
+  # test/gl_controls.py): the gds run's netlist with the IRQ pad's driver
+  # disconnected (QA's plant_irq_z) must fail one judge at the pads. Both
+  # controls of `control` change only the model's side; before G3 this
+  # plant passed every judge.
+  netlist_control:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[gl-catalogue]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Download the gds run's netlist
+        uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          path: gds
+          run-id: ${{ github.event.inputs.gds_run || '51012864700' }}
+          github-token: ${{ github.token }}
+
+      - name: Set up environment variables
+        working-directory: gds/tt_submission
+        run: |
+          cat << __EOF >> $GITHUB_ENV
+          PDK=$(jq -r '.PDK' pdk.json)
+          PDK_ROOT=/home/runner/pdk
+          PDK_VERSION=$(jq -r '.PDK_VERSION' pdk.json)
+          __EOF
+
+      - name: Install ${{ env.PDK }} PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - run: pip install -r test/requirements.txt
+
+      - name: Install iverilog
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+
+      - name: The IRQ pad floating must fail ir_rc5
+        run: |
+          cd test
+          python3 gl_controls.py plant ../gds/tt_submission/tt_um_ahan17x_keyer.v control_irq_float.v irq_float
+          # the judge's sigrok check is not reached: the pads differ at cycle 0
+          # make's status is not the verdict, gl_controls.py expect-fail is
+          KEYER_CATALOGUE=ir_rc5 GATES=yes make SIM_BUILD=sim_build/control_irq_float \
+            GL_NETLIST=$PWD/control_irq_float.v COCOTB_RESULTS_FILE=$PWD/control_irq_float.xml \
+            COCOTB_TEST_MODULES=test_catalogue_pads > control_irq_float.log 2>&1 || true
+          tail -n 40 control_irq_float.log
+          python3 gl_controls.py expect-fail control_irq_float.xml irq_float
+
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gl_catalogue_netlist_control
+          path: |
+            test/control_irq_float.xml
+            test/control_irq_float.log
+
   count:
-    needs: [plan, shard, rtl]
+    needs: [plan, shard, rtl, netlist_control]
     if: always() && needs.plan.result != 'skipped'
     runs-on: ubuntu-24.04
     steps:
@@ -223,4 +297,6 @@ jobs:
           python tools/gl_catalogue.py summary results || status=1
           echo "the pads mode on the RTL (job rtl): ${{ needs.rtl.result }}"
           test "${{ needs.rtl.result }}" = success || status=1
+          echo "the netlist with the IRQ pad floating must fail (job netlist_control): ${{ needs.netlist_control.result }}"
+          test "${{ needs.netlist_control.result }}" = success || status=1
           exit $status

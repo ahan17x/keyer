@@ -96,7 +96,11 @@ def test_the_workflow_runs_the_plan_each_judge_alone_and_the_count():
     # one simulator process per judge (FB-003): KEYER_CATALOGUE names one id per make
     assert re.search(r"for id in \$\{JUDGES//,/ \}; do", wf)
     assert 'default: "51012864700"' in wf and 'default: "16"' in wf
-    assert "needs: [plan, shard, rtl]" in wf and "if: always()" in wf
+    assert "needs: [plan, shard, rtl, netlist_control]" in wf and "if: always()" in wf
+    # the netlist-side control (red team 15 G4) must fail, and the count needs it to have
+    assert "gl_controls.py plant ../gds/tt_submission/tt_um_ahan17x_keyer.v control_irq_float.v irq_float" in wf
+    assert "gl_controls.py expect-fail control_irq_float.xml irq_float" in wf
+    assert 'test "${{ needs.netlist_control.result }}" = success || status=1' in wf
 
 
 def test_sdf_draw_is_the_registered_rule():
