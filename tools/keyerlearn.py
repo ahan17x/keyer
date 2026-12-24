@@ -388,6 +388,11 @@ def build_grid(case, singles, aff, jitter=0):
         dense_l = sum(1 for e in L if e is None or weight(e) >= 2)
         dense_t = sum(1 for e in T if e is None or weight(e) >= 2)
         dom = "T" if dense_t < dense_l else "L"
+        if dom == "T" and (sum(1 for e in T if e is not None and weight(e) == 1)
+                           < sum(1 for e in L if e is not None and weight(e) == 1)):
+            # fewer places that follow one message bit when read as transitions: the levels are the
+            # bits (a two-level code followed by a long check field, whose bits are dense either way)
+            dom = "L"
         domains.append(dom)
         last = initv & 1
         for i, b in enumerate(bounds):
@@ -988,6 +993,8 @@ def h_crc(rows, msgs, aff, units, nbytes):
     text = ("a %d-bit CRC over %s: polynomial 0x%X (written the usual way, the x^%d term left out), start value 0x%X "
             "and no final XOR (the same thing: start value 0 and final XOR 0x%X)" % (
                 w, over, _revbits(poly, w), w, _revbits(init, w), _revbits(c0, w)))
+    text += ("; a final XOR or inversion of the device's, and fixed bits the CRC takes before the first message bit, "
+             "are inside that start value")
     zstep = ("\n".join(_crc_code(poly)), len(_crc_code(poly)) + (1 if poly > 255 else 0))
 
     def finish(ureg, A, fd, t_end=t_end, c0=c0):
@@ -1026,16 +1033,145 @@ def h_crc(rows, msgs, aff, units, nbytes):
         msb = fb["name"] == "msb"
 
         def on_byte(bb, reg, A, msb=msb):
-            lines = ["mov r6, %s" % reg, "ldih r6, 1"] + (["rev8 r6"] if msb else [])
-            body_ = _crc_code(poly, "r6", False, "{P}") + ["shr r6", "cmpi r6, 1", "bne {B}"]
+            # the whole byte goes into the register at once (the bits above bit 0 wait their turn
+            # there), then eight steps
+            lines = (["mov r7, %s" % reg, "rev8 r7", "xor {A}, r7"] if msb else ["xor {A}, %s" % reg]) + ["ldi r6, 8"]
+            body_ = _crc_code(poly, None, False, "{P}") + ["djnz r6, {B}"]
             body_[0] = "{B}: " + body_[0]
             return [("\n".join(lines + body_).replace("{A}", A), len(lines) + 8 * len(body_))]
 
         modes.append(dict(wants_byte=lambda bb, a=a, b=b: a <= bb <= b, on_byte=on_byte, need_preg=poly > 255,
                           wants_bit=lambda u: False, on_bit=None))
+    if w > 16:
+        return _crc_wide(fd, w, poly, c0, t_end, sent, body if "bit" in found else None,
+                         (a, b, msb) if "byte" in found and found["byte"]["poly"] == poly else None)
     fd.update(modes[0])
     if len(modes) > 1:
         fd["alt"] = modes[1]
+    return fd
+
+
+# ---------------------------------------------------------------- check fields wider than a register
+
+def _mask_xor(X, c, preg=None):
+    """Instructions that XOR the 16-bit constant c into register X when the
+    carry flag is set and leave the flag as it was (r7 is used)."""
+    if not c:
+        return []
+    if c < 256:
+        return ["sbc r7, r7", "andi r7, %d" % c, "xor %s, r7" % X]
+    if preg:
+        return ["sbc r7, r7", "and r7, %s" % preg, "xor %s, r7" % X]
+    out = []
+    if c & 255:
+        out += ["sbc r7, r7", "andi r7, %d" % (c & 255), "xor %s, r7" % X]
+    return out + ["sbc r7, r7", "andi r7, %d" % (c >> 8), "swap r7", "xor %s, r7" % X]
+
+
+def _more_reg(fd, name):
+    """A further register of a field, if the way it is computed now has one."""
+    return fd.get(name) if any(n == name for n, _ in fd.get("more_regs", ())) else None
+
+
+def _wide_step(fd, A):
+    """One step, taking a 0, of a right-shifting CRC register of 17 to 32
+    bits held in two registers: A the low 16 bits, fd["hreg"] the rest. The
+    bit shifted out stays in the carry flag while the feedback is applied
+    to both halves, so the step takes the same time whatever the data."""
+    H = fd["hreg"]
+    return (["shr %s" % H, "rcr %s" % A] + _mask_xor(A, fd["poly"] & M16, _more_reg(fd, "plreg"))
+            + _mask_xor(H, fd["poly"] >> 16, _more_reg(fd, "phreg")))
+
+
+def _crc_wide(fd, w, poly, c0, t_end, sent, body, bytewise):
+    """The hooks of a CRC of 17 to 32 bits. Three ways to compute it: with
+    the frame, a whole unit's bits XORed into the register when the unit
+    starts and one step per bit sent (body: the bits in the order the
+    register takes them); byte by byte when a byte is taken from the inbox
+    (bytewise: first byte, last byte, MSB first); and either with the
+    polynomial in registers (quick) or as immediates (two registers in all).
+    The field is sent a byte of the value at a time."""
+    pl, ph = poly & M16, poly >> 16
+    quick = [("hreg", "the upper half of a check field")]
+    if pl > 255:
+        quick.append(("plreg", "the CRC polynomial"))
+    if ph > 255:
+        quick.append(("phreg", "the CRC polynomial"))
+
+    def init(A):
+        out = [("ldi %s, 0" % A, 1), ("ldi %s, 0" % fd["hreg"], 1)]
+        for name, c in (("plreg", pl), ("phreg", ph)):
+            if _more_reg(fd, name):
+                out.append(("ldw %s, %d" % (fd[name], c), 2))
+        return out
+
+    def steps(A, n):
+        code = _wide_step(fd, A)
+        return [("\n".join(code), len(code))] * n
+
+    def finish(ureg, A, fd_):
+        u = fd["cur"]
+        out = steps(A, t_end) if fd["left"] == len(fd["units"]) else []
+        k = u.bits[0] >> 3
+        out.append(("mov %s, %s" % (ureg, A if k < 2 else fd["hreg"]), 1))
+        if k & 1:
+            out.append(("swap %s" % ureg, 1))
+        if (c0 >> (8 * k)) & 255:
+            out.append(("xori %s, %d" % (ureg, (c0 >> (8 * k)) & 255), 1))
+        return out
+
+    def prep(u):
+        return bit_order_prep(u.reg, u.bits[0] & 7, (u.bits[1] - u.bits[0]) if len(u.bits) > 1 else 1, 8)
+
+    fd.update(wide=True, init=init, finish=finish, prep=prep, need_preg=False, more_regs=quick)
+    modes = []
+    if body is not None:
+        where = dict((k, (u, gi)) for k, u, gi in sent)
+        after, cover, groups = {}, {}, {}
+        prev = head = None
+        for k in body:
+            if k is None:
+                after[prev] += 1
+                continue
+            u, gi = where[k]
+            after[k] = 0
+            cover[(id(u), gi)] = k
+            if (prev is not None and where[prev][0] is u and where[prev][1] == gi - 1 and not after[prev]
+                    and groups[head] < 8):
+                groups[head] += 1
+            else:
+                head = (id(u), gi)
+                groups[head] = 1
+            prev = k
+
+        def on_bit(u, A, fd_):
+            key = (id(u), u.gi)
+            out = []
+            if key in groups:
+                # the bits of the unit that follow are above bit 0 of its register, in the order
+                # the CRC takes them: all go into the CRC register at once
+                mask = (1 << groups[key]) - 1
+                flip = u.pol | ((mask & ~1) if u.base_inv else 0)
+                code = (["mov r7, %s" % u.reg, "andi r7, %d" % mask] + (["xori r7, %d" % flip] if flip else [])
+                        + ["xor %s, r7" % A])
+                out.append(("\n".join(code), len(code)))
+            return out + steps(A, 1 + after[cover[key]])
+
+        modes.append(dict(wants_byte=lambda b: False, on_byte=None,
+                          wants_bit=lambda u: (id(u), u.gi) in cover, on_bit=on_bit))
+    if bytewise is not None:
+        a, b, msb = bytewise
+
+        def on_byte(bb, reg, A):
+            lines = ["mov r7, %s" % reg] + (["rev8 r7"] if msb else []) + ["xor %s, r7" % A, "ldi r6, 8"]
+            loop = _wide_step(fd, A)
+            loop[0] = "{B}: " + loop[0]
+            loop += ["djnz r6, {B}"] if len(loop) <= 15 else ["dec r6", "bne {B}"]
+            return [("\n".join(lines + loop), len(lines) + 8 * len(loop))]
+
+        modes.append(dict(wants_byte=lambda bb: a <= bb <= b, on_byte=on_byte, wants_bit=lambda u: False, on_bit=None))
+    fd.update(modes[0])
+    fd["alt"] = dict(modes[-1], more_regs=quick[:1])
     return fd
 
 
@@ -1051,19 +1187,21 @@ def h_parity(rows, msgs, aff, units, nbytes):
     inv = check_value(rows, msgs, value, [0])
     if inv is None:
         return None
-    cover, left = [], M
+    # the bits under the parity that are sent before it: each is taken as it goes out (a unit may
+    # go on after the parity bit: a row of a matrix, a part of a frame)
+    cover, left = set(), M
     for u in sorted(units, key=lambda u: u.first):
-        if u.src[0] != "m" or u.lastev >= first_ev:
+        if u.src[0] != "m":
             continue
-        bset = 0
-        for bit in u.bits:
-            bset |= 1 << (8 * u.src[1] + bit)
-        if bset and not bset & ~left:
-            cover.append(u)
-            left &= ~bset
+        for gi, bit in enumerate(u.bits):
+            k = 8 * u.src[1] + bit
+            if (left >> k) & 1 and u.groups[gi][-1].ev < first_ev:
+                cover.add((id(u), gi))
+                left &= ~(1 << k)
     bytes_ = sorted({k >> 3 for k in range(8 * nbytes) if (M >> k) & 1})
     whole = all((M >> (8 * i)) & 0xFF == 0xFF for i in bytes_)
-    text = "the parity (XOR) of %s" % ("message bytes %s" % _span(bytes_) if whole else "%d message bits (mask 0x%X)" % (popcount(M), M))
+    text = "the parity (XOR) of %s" % ("message bytes %s" % _span(bytes_) if whole else "%d message bits (%s)" % (
+        popcount(M), _mask_words(M)))
     fd = dict(kind="parity", width=1, bits=[0], inv=inv, value=value, text=text, mask=M, needs=bytes_,
               init=lambda A: [("ldi %s, 0" % A, 1)])
     by_byte = dict(wants_byte=lambda b, M=M: bool((M >> (8 * b)) & 0xFF),
@@ -1072,13 +1210,11 @@ def h_parity(rows, msgs, aff, units, nbytes):
                    wants_bit=lambda u: False, on_bit=None,
                    finish=lambda ureg, A, fd: [(FOLD.replace("{U}", ureg).replace("{A}", A), 14)])
     if left == 0 and cover:
-        ids = set(id(u) for u in cover)
-
         def on_bit(u, A, fd):
             fd["flips"] = fd.get("flips", 0) ^ u.pol
             return [("xor %s, %s" % (A, u.reg), 1)]
 
-        fd.update(wants_byte=lambda b: False, on_byte=None, wants_bit=lambda u, ids=ids: id(u) in ids, on_bit=on_bit,
+        fd.update(wants_byte=lambda b: False, on_byte=None, wants_bit=lambda u, cover=cover: (id(u), u.gi) in cover, on_bit=on_bit,
                   finish=lambda ureg, A, fd: [("mov %s, %s" % (ureg, A), 1)] + ([("xori %s, 1" % ureg, 1)] if fd.get("flips") else []),
                   alt=by_byte)
     else:
@@ -1086,30 +1222,53 @@ def h_parity(rows, msgs, aff, units, nbytes):
     return fd
 
 
-def explain(rows, msgs, aff, units, nbytes, depth=0):
+def _mask_words(M):
+    """A set of message bits in words: per byte a run of bits, or a mask."""
+    out = []
+    i = 0
+    while M >> (8 * i):
+        b = (M >> (8 * i)) & 0xFF
+        if b:
+            lo = (b & -b).bit_length() - 1
+            hi = b.bit_length() - 1
+            if b == 255:
+                out.append("byte %d" % i)
+            elif b == (1 << (hi + 1)) - (1 << lo):
+                out.append("bit%s of byte %d" % (" %d" % lo if lo == hi else "s %d to %d" % (hi, lo), i))
+            else:
+                out.append("bits 0x%02X of byte %d" % (b, i))
+        i += 1
+    return ", ".join(out)
+
+
+def explain(rows, msgs, aff, units, nbytes, depth=0, loose=False):
+    """loose: also take a stretch of up to 16 bits as any XOR of masked and
+    shifted message bytes (h_shift_xor), the reading for bits that follow
+    several message bits each and have no other structure."""
     tick()
     w = len(rows)
     if w > 64:
         return None
-    fd = explain_one(rows, msgs, aff, units, nbytes)
+    fd = explain_one(rows, msgs, aff, units, nbytes, loose)
     if fd is not None:
         return [(fd, rows)]
     if w >= 2 and depth < 2:
         # two fields one after the other
-        for cut in ([w // 2] if w % 2 == 0 else []) + [w - 1, 1, 8, w - 8, 16, w - 16]:
+        for cut in ([16] if loose else []) + ([w // 2] if w % 2 == 0 else []) + [w - 1, 1, 8, w - 8, 16, w - 16]:
             if 0 < cut < w:
-                a = explain(rows[:cut], msgs, aff, units, nbytes, depth + 1) if cut > 1 else None
+                a = explain(rows[:cut], msgs, aff, units, nbytes, depth + 1, loose) if cut > 1 else None
                 if cut == 1:
                     one = explain_one(rows[:1], msgs, aff, units, nbytes)
                     a = [(one, rows[:1])] if one else None
-                b = explain(rows[cut:], msgs, aff, units, nbytes, depth + 1) if a else None
+                b = explain(rows[cut:], msgs, aff, units, nbytes, depth + 1, loose) if a else None
                 if a and b:
                     return a + b
     return None
 
 
-def explain_one(rows, msgs, aff, units, nbytes):
-    for h in (h_parity, h_xor_bytes, h_crc, h_sum_terms, h_sum, h_sum1c):
+def explain_one(rows, msgs, aff, units, nbytes, loose=False):
+    for h in (h_parity, h_xor_bytes, h_xor_fold, h_crc, h_sum_terms, h_sum, h_sum1c, h_sum_sent, h_fletcher) + (
+            (h_shift_xor,) if loose else ()):
         fd = h(rows, msgs, aff, units, nbytes)
         if fd is not None:
             return fd
@@ -1259,6 +1418,374 @@ def h_sum1c(rows, msgs, aff, units, nbytes):
                         wants_bit=lambda u: False, on_bit=None,
                         finish=lambda ureg, A, fd, code=code: [(code.replace("{U}", ureg).replace("{A}", A), count_words(code))])
     return None
+
+
+# ---------------------------------------------------------------- more check fields: pieces, sent bytes, pairs of sums
+
+def h_xor_fold(rows, msgs, aff, units, nbytes):
+    """The XOR of equal pieces of bytes that are narrower than a byte: half
+    bytes (the column parities of a matrix of half bytes) or pairs of bits
+    (one parity over the even bits and one over the odd ones). One register
+    collects the XOR of the bytes; it is folded when the field is sent."""
+    w = len(rows)
+    if w not in (2, 4) or any(g["mask"] is None for g in rows):
+        return None
+    pm = (1 << w) - 1
+    for bits in mappings(w):
+        pieces, ok = [], True
+        for p in range(0, 8 * nbytes, w):
+            fr = sum(1 << j for j in range(w) if p + j in aff.free)
+            sub = [(g["mask"] >> p) & pm & ~fr for g in rows]
+            if not any(sub):
+                continue
+            if all(sub[r] == (1 << bits[r]) & ~fr for r in range(w)):
+                pieces.append(p)
+            else:
+                ok = False
+                break
+        if not ok or len(pieces) < 2:
+            continue
+
+        def value(m, pieces=pieces):
+            mb, v = msg_bits(m), 0
+            for p in pieces:
+                v ^= (mb >> p) & pm
+            return v
+
+        inv = check_value(rows, msgs, value, bits)
+        if inv is None:
+            continue
+        bmask = {}
+        for p in pieces:
+            bmask[p >> 3] = bmask.get(p >> 3, 0) | (pm << (p & 7))
+        S = sorted(bmask)
+        whole = all(bmask[i] == 255 for i in S)
+        name = "half bytes" if w == 4 else "pairs of bits"
+        text = "the XOR of the %s of message bytes %s" % (name, _span(S)) if whole else "the XOR of %d %s: %s" % (
+            len(pieces), name, ", ".join("bits %d to %d of byte %d" % ((p & 7) + w - 1, p & 7, p >> 3) for p in pieces))
+        text += (" (four column parities: bit j of the field is the parity of bit j of every half byte)" if w == 4 else
+                 " (two parities: bit 0 of the field over the even bits, bit 1 over the odd bits)")
+        fold = ["mov r7, {U}", "shr r7", "shr r7", "shr r7", "shr r7", "xor {U}, r7"]
+        if w == 2:
+            fold += ["mov r7, {U}", "shr r7", "shr r7", "xor {U}, r7"]
+        return dict(kind="xor", width=w, bits=bits, inv=inv, value=value, S=S, needs=S, text=text,
+                    init=lambda A: [("ldi %s, 0" % A, 1)],
+                    wants_byte=lambda b, bmask=bmask: b in bmask,
+                    on_byte=lambda b, reg, A, bmask=bmask: [("xor %s, %s" % (A, reg), 1)] if bmask[b] == 255 else
+                    [("mov r7, %s\nandi r7, %d\nxor %s, r7" % (reg, bmask[b], A), 3)],
+                    wants_bit=lambda u: False,
+                    finish=lambda ureg, A, fd, fold=fold: [("mov %s, %s" % (ureg, A), 1)] + [
+                        ("\n".join(fold).replace("{U}", ureg), len(fold))])
+    return None
+
+
+def _shift_code(s):
+    """Instructions that move a byte in r7 (upper half clear) s places up
+    (down when s is below 0)."""
+    if s < 0:
+        return ["shr r7"] * -s
+    if s >= 8:
+        return ["swap r7"] + ["shl r7"] * (s - 8)
+    if s >= 5:
+        return ["swap r7"] + ["shr r7"] * (8 - s)
+    return ["shl r7"] * s
+
+
+def h_shift_xor(rows, msgs, aff, units, nbytes):
+    """The loosest reading of a field of up to 16 bits: every bit is the XOR
+    of some message bits, and the field is written as the XOR of message
+    bytes, each masked and moved up or down some places (a value sent in
+    Gray code is the value XORed with itself one place down). What each bit
+    follows is what the fit over all recordings found; this only finds the
+    cheapest way to compute it."""
+    w = len(rows)
+    if not 2 <= w <= 16 or any(not g["mask"] for g in rows):
+        return None
+    best = None
+    for bits in mappings(w):
+        terms = {}
+        for r, g in enumerate(rows):
+            mk, k = g["mask"], 0
+            while mk:
+                if mk & 1:
+                    key = (k >> 3, bits[r] - (k & 7))
+                    terms[key] = terms.get(key, 0) | (1 << (k & 7))
+                mk >>= 1
+                k += 1
+        code = {}
+        for (i, sft), mask in sorted(terms.items()):
+            room = sum(1 << j for j in range(8) if 0 <= j + sft < w)
+            if sft == 0 and mask == room == 255:
+                code.setdefault(i, []).append("xor {A}, {R}")
+            else:
+                code.setdefault(i, []).extend(["mov r7, {R}"] + (["andi r7, %d" % mask] if mask != room else [])
+                                              + _shift_code(sft) + ["xor {A}, r7"])
+        cost = sum(len(c) for c in code.values())
+        if best is None or cost < best[0]:
+            best = (cost, bits, terms, code)
+    cost, bits, terms, code = best
+    if cost > 160:
+        return None
+
+    def value(m, terms=terms):
+        v = 0
+        for (i, sft), mask in terms.items():
+            x = m[i] & mask
+            v ^= (x << sft) if sft >= 0 else (x >> -sft)
+        return v & ((1 << w) - 1)
+
+    inv = check_value(rows, msgs, value, bits)
+    if inv is None:
+        return None
+    S = sorted(code)
+    words = []
+    for (i, sft), mask in sorted(terms.items()):
+        words.append("byte %d%s%s" % (i, "" if mask == 255 else " (bits 0x%02X)" % mask,
+                                      "" if not sft else " moved %s %d" % ("up" if sft > 0 else "down", abs(sft))))
+    shifts = {}
+    for i, sft in terms:
+        shifts.setdefault(i, []).append(sft)
+    gray = all(len(v) == 2 and abs(v[0] - v[1]) == 1 for v in shifts.values())
+    text = "every bit the XOR of %s message bits: in all, the XOR of %s%s" % (
+        "two" if all(popcount(g["mask"]) == 2 for g in rows) else "several", ", ".join(words),
+        " (the value XORed with itself one place down: a Gray code)" if gray else "")
+    return dict(kind="xor", width=w, bits=bits, inv=inv, value=value, S=S, needs=S, text=text,
+                init=lambda A: [("ldi %s, 0" % A, 1)],
+                wants_byte=lambda b: b in code,
+                on_byte=lambda b, reg, A: [("\n".join(code[b]).replace("{A}", A).replace("{R}", reg), len(code[b]))],
+                wants_bit=lambda u: False,
+                finish=lambda ureg, A, fd: [("mov %s, %s" % (ureg, A), 1)])
+
+
+def _fold255(s):
+    s = (s & 255) + (s >> 8)
+    return (s & 255) + (s >> 8)
+
+
+def h_sum_sent(rows, msgs, aff, units, nbytes):
+    """A checksum over the bytes as they are sent, one of which holds
+    computed bits (an address under parity bits): an arithmetic sum of
+    message bytes and of bits of fields sent earlier, each such bit with
+    the weight of the place it has in its byte (a power of two). Modulo
+    256, or with every carry out of 8 bits added back in."""
+    w = len(rows)
+    if w != 8:
+        return None
+    first_ev = rows[0]["sites"][0].ev
+    fbits = []
+    for u in sorted(units, key=lambda u: u.first):
+        if u.src[0] == "f" and u.lastev < first_ev and u.src[1]["width"] <= 4:
+            for gi, bit in enumerate(u.bits):
+                if not any(x[0] is u.src[1] and x[1] == bit for x in fbits):
+                    fbits.append((u.src[1], bit, u, gi))
+    if not 1 <= len(fbits) <= 3:
+        return None
+    R = len(msgs)
+    F = [[(fd["value"](m) >> bit) & 1 for m in msgs] for fd, bit, _, _ in fbits]
+    dirty = set()
+    for fd, _, _, _ in fbits:
+        dirty |= set(fd.get("needs") or ())
+    base = msgs[0]
+    varies = [i for i in range(nbytes) if any(m[i] != base[i] for m in msgs)]
+    options = [None] + [(p, flip) for p in range(8) for flip in (0, 1)]
+    for bits in mappings(8):
+        for comp in (0, 1):
+            V = []
+            for k in range(R):
+                v = 0
+                for r, g in enumerate(rows):
+                    v |= ((g["vec"] >> k) & 1) << bits[r]
+                V.append(v ^ (255 if comp else 0))
+            for mod in (256, 255):
+                cand = {}
+                for k, m in enumerate(msgs):
+                    diff = [i for i in range(nbytes) if m[i] != base[i]]
+                    if len(diff) != 1 or diff[0] in dirty:
+                        continue
+                    i = diff[0]
+                    okc = {kc for kc in ((0, 1, -1) if mod == 256 else (0, 1)) if (kc * (m[i] - base[i]) - (V[k] - V[0])) % mod == 0}
+                    cand[i] = cand.get(i, {0, 1, -1}) & okc
+                if any(not c for c in cand.values()):
+                    continue
+                fixed, amb = {}, []
+                for i in varies:
+                    c = cand.get(i, {0, 1, -1} if mod == 256 else {0, 1})
+                    if len(c) == 1:
+                        fixed[i] = next(iter(c))
+                    else:
+                        amb.append((i, sorted(c, key=abs)))
+                if len(amb) > 4:
+                    continue
+                combos = [dict(fixed)]
+                for i, c in amb:
+                    combos = [dict(list(co.items()) + [(i, x)]) for co in combos for x in c]
+                for co in combos:
+                    tick()
+                    T = [sum(co[i] * m[i] for i in co) for m in msgs]
+                    res = [(V[k] - T[k]) % mod for k in range(R)]
+                    picks = [[]]
+                    for f in range(len(fbits)):
+                        picks = [x + [o] for x in picks for o in options]
+                    for pick in picks:
+                        if not any(pick):
+                            continue
+                        c0 = None
+                        for k in range(R):
+                            x = (res[k] - sum((F[f][k] ^ o[1]) << o[0] for f, o in enumerate(pick) if o)) % mod
+                            if c0 is None:
+                                c0 = x
+                            elif x != c0:
+                                break
+                        else:
+                            def value(m, co=co, c0=c0, pick=pick, mod=mod, comp=comp):
+                                v = c0 + sum(co[i] * m[i] for i in co)
+                                for f, o in enumerate(pick):
+                                    if o:
+                                        v += ((((fbits[f][0]["value"](m)) >> fbits[f][1]) & 1) ^ o[1]) << o[0]
+                                if mod == 256:
+                                    v %= 256
+                                else:
+                                    v = _fold255(v % 65536 if v >= 0 else v % 255)
+                                return v ^ (255 if comp else 0)
+
+                            if check_value(rows, msgs, value, bits) != [0] * 8:
+                                continue
+                            return _sum_sent_field(fbits, pick, co, c0, mod, comp, bits, value)
+    return None
+
+
+def _sum_sent_field(fbits, pick, co, c0, mod, comp, bits, value):
+    plus = [i for i in sorted(co) if co[i] == 1]
+    minus = [i for i in sorted(co) if co[i] == -1]
+    parts = ["%d" % c0]
+    if plus:
+        parts.append("message bytes %s" % _span(plus))
+    where = {}
+    for f, o in enumerate(pick):
+        if o:
+            fd, bit, u, gi = fbits[f]
+            where[(id(u), gi)] = o
+            parts.append("%d times %sbit %d of check field %d" % (1 << o[0], "the complement of " if o[1] else "", bit, fd["index"]))
+    text = "the arithmetic sum of " + ", ".join(parts)
+    if minus:
+        text += ", less message bytes %s" % _span(minus)
+    text += (", modulo 256" if mod == 256 else ", with every carry out of 8 bits added back in") + (", complemented" if comp else "")
+    text += " (a sum over the bytes as sent: the bits of the earlier fields count with the place they have in their byte)"
+
+    def on_bit(u, A, fd):
+        p, flip = where[(id(u), u.gi)]
+        code = ["mov r7, %s" % u.reg, "andi r7, 1"] + (["xori r7, 1"] if u.pol ^ flip else [])
+        if p:
+            code += ["neg r7", "andi r7, %d" % (1 << p)]
+        code.append("add %s, r7" % A)
+        return [("\n".join(code), len(code))]
+
+    def finish(ureg, A, fd):
+        code = ["mov %s, %s" % (ureg, A)]
+        if mod == 255:
+            code += ["mov r7, %s" % ureg, "swap r7", "andi r7, 255", "andi %s, 255" % ureg, "add %s, r7" % ureg] * 2
+        if comp:
+            code.append("xori %s, 255" % ureg)
+        return [("\n".join(code), len(code))]
+
+    return dict(kind="sum", width=8, bits=bits, inv=[0] * 8, value=value, text=text, needs=[i for i in sorted(co) if co[i]],
+                init=lambda A: [("ldi %s, %d" % (A, c0), 1)],
+                wants_byte=lambda b: bool(co.get(b)),
+                on_byte=lambda b, reg, A: [(("add %s, %s" if co[b] == 1 else "sub %s, %s") % (A, reg), 1)],
+                wants_bit=lambda u: (id(u), u.gi) in where, on_bit=on_bit, finish=finish)
+
+
+def h_fletcher(rows, msgs, aff, units, nbytes):
+    """Two check bytes sent together: the sum of a run of message bytes and
+    the sum of the running sums (the first byte counts once for every byte
+    of the run, the last once), both modulo 256 or both modulo 255."""
+    if len(rows) != 16:
+        return None
+    R = len(msgs)
+    base = msgs[0]
+    for bits in mappings(16):
+        W = []
+        for k in range(R):
+            v = 0
+            for r, g in enumerate(rows):
+                v |= ((g["vec"] >> k) & 1) << bits[r]
+            W.append(v)
+        for swap in (0, 1):
+            V1 = [(v >> 8) if swap else (v & 255) for v in W]
+            V2 = [(v & 255) if swap else (v >> 8) for v in W]
+            for mod, zero in ((256, 0), (255, 0), (255, 255)):
+                if mod == 255 and (255 in V1 + V2) != (zero == 255):
+                    continue
+                S = []
+                for i in range(nbytes):
+                    d = [(V1[k] - V1[0] - (m[i] - base[i])) % mod == 0 for k, m in enumerate(msgs)
+                         if [j for j in range(nbytes) if m[j] != base[j]] == [i]]
+                    if d and all(d):
+                        S.append(i)
+                if len(S) < 2 or S != list(range(S[0], S[-1] + 1)):
+                    continue
+                a, b = S[0], S[-1]
+                c1 = (V1[0] - sum(base[i] for i in S)) % mod
+                c2 = (V2[0] - sum((b - i + 1) * base[i] for i in S)) % mod
+
+                def red(x, mod=mod, zero=zero):
+                    x %= mod
+                    return zero if mod == 255 and x == 0 and zero else x
+
+                def value(m, a=a, b=b, c1=c1, c2=c2, red=red, swap=swap):
+                    s1 = red(c1 + sum(m[i] for i in range(a, b + 1)))
+                    s2 = red(c2 + sum((b - i + 1) * m[i] for i in range(a, b + 1)))
+                    return (s1 << 8 | s2) if swap else (s2 << 8 | s1)
+
+                if any(value(m) != W[k] and not (mod == 255 and zero and 0 in (V1[k], V2[k])) for k, m in enumerate(msgs)):
+                    continue
+                if check_value(rows, msgs, value, bits) != [0] * 16:
+                    continue
+                fd = _fletcher_field(a, b, c1, c2, mod, zero, swap, bits, value)
+                if fd is not None and mod == 255 and not any(v in (0, 255) for v in V1 + V2):
+                    fd["text"] += (" (no recording has a sum that is a multiple of 255, so whether such a sum is "
+                                   "sent as 0 or as 255 is not known: 0 is assumed)")
+                return fd
+    return None
+
+
+def _fletcher_field(a, b, c1, c2, mod, zero, swap, bits, value):
+    n = b - a + 1
+    fd = {}
+    # the sums are kept unreduced in 16 bits; where they could overflow, the second is brought
+    # below 511 after every byte
+    tight = mod == 255 and c2 + n * c1 + 255 * n * (n + 1) // 2 > 65535
+    if mod == 255 and c1 + 255 * n > 65535:
+        return None
+
+    def on_byte(bb, reg, A):
+        code = ["add %s, %s" % (A, reg), "add %s, %s" % (fd["sreg"], A)]
+        if tight:
+            code += ["mov r7, {S}", "swap r7", "andi r7, 255", "andi {S}, 255", "add {S}, r7"]
+        return [("\n".join(code).replace("{S}", fd["sreg"]), len(code))]
+
+    def finish(ureg, A, fd_):
+        first = ((fd["cur"].bits[0] >> 3) == 0) != bool(swap)
+        code = ["mov {U}, %s" % (A if first else fd["sreg"])]
+        if mod == 255:
+            code += ["mov r7, {U}", "swap r7", "andi r7, 255", "andi {U}, 255", "add {U}, r7"] * 2
+            if not zero:
+                # 255 is 0: one more than 255 carries into the upper half
+                code += ["mov r7, {U}", "addi r7, 1", "swap r7", "andi r7, 255", "add {U}, r7", "andi {U}, 255"]
+        return [("\n".join(code).replace("{U}", ureg), len(code))]
+
+    def prep(u):
+        return bit_order_prep(u.reg, u.bits[0] & 7, (u.bits[1] - u.bits[0]) if len(u.bits) > 1 else 1, 8)
+
+    text = ("two check bytes over message bytes %d to %d: the sum of %d and the bytes, and the sum of %d and the "
+            "running sums after each byte (the first byte counts %d times, the last once), both modulo %d%s; the %s is "
+            "sent first" % (a, b, c1, (c2 - n * c1) % mod, n, mod, " with 255 for 0" if zero else "",
+                            "sum of sums" if swap == (bits[0] < 8) else "plain sum"))
+    fd.update(kind="sum", width=16, bits=bits, inv=[0] * 16, value=value, text=text, needs=list(range(a, b + 1)),
+              wide=True, prep=prep, more_regs=[("sreg", "the sum of the sums")],
+              init=lambda A: [("ldi %s, %d" % (A, c1), 1), ("ldi %s, %d" % (fd["sreg"], (c2 - n * c1) % mod), 1)],
+              wants_byte=lambda bb: a <= bb <= b, on_byte=on_byte, wants_bit=lambda u: False, finish=finish)
+    return fd
 
 
 def learn_model(case, model, singles, aff, log):
@@ -1418,13 +1945,18 @@ def linearise(case, model, units, fields, q, opts):
                 fix[ch] = (1, 0)
     order = sorted(units, key=lambda u: u.first)
     active = []
+    streams = []
     for u in order:
         active = [a for a in active if a.lastev >= u.first]
         taken = {a.reg for a in active}
         if "r0" not in taken:
             u.reg = "r0"
         else:
-            u.reg = regs.get("a second stream of bits")
+            # a register of an earlier second stream that has ended serves again
+            u.reg = next((r for r in streams if r not in taken), None)
+            if u.reg is None:
+                u.reg = regs.get("a second stream of bits")
+                streams.append(u.reg)
         active.append(u)
         u.started = False
         u.pending = False
@@ -1444,11 +1976,13 @@ def linearise(case, model, units, fields, q, opts):
     regfree = {}
 
     def fd_reg(fd, i):
-        if fd["width"] > 16:
+        if fd["width"] > 16 and not fd.get("wide"):
             raise Decline("check field %d is %s; a register of the chip holds 16 bits and the program generator "
                           "does not compute a wider field" % (fd["index"], fd["text"]))
         if fd["reg"] is None:
             fd["reg"] = regs.get("a check field")
+            for name, what in fd.get("more_regs", ()):
+                fd[name] = regs.get(what)
             if fd.get("need_preg"):
                 fd["preg"] = regs.get("the CRC polynomial")
                 chain("ldw %s, %d" % (fd["preg"], fd["poly"]), (fd["preg"],), q, i, 2)
@@ -1591,6 +2125,7 @@ def linearise(case, model, units, fields, q, opts):
                 if x.started:
                     flush_bit(x, i)
             A = fd_reg(fd, i)
+            fd["cur"] = u
             for text, slots in fd["finish"](u.reg, A, fd):
                 ready = chain(text, (u.reg, A), ready, i, slots)
             fd["left"] -= 1
@@ -1598,9 +2133,13 @@ def linearise(case, model, units, fields, q, opts):
                 regs.put(A)
                 if fd["preg"]:
                     regs.put(fd["preg"])
+                for name, _ in fd.get("more_regs", ()):
+                    regs.put(fd[name])
             width = fd["width"]
         step = (u.bits[1] - u.bits[0]) if len(u.bits) > 1 else 1
         prep = bit_order_prep(u.reg, u.bits[0], step, width)
+        if u.src[0] == "f" and u.src[1].get("prep"):
+            prep = u.src[1]["prep"](u)
         if u.base_inv:
             prep.append("not %s" % u.reg)
         for line in prep:
@@ -2308,7 +2847,7 @@ def find_fields(case, model, singles, aff, units, runs, log):
             got.append(hit)
             pos += len(hit[1])
         if got is None:
-            got = explain(run, msgs, aff, units, case["nbytes"])
+            got = explain(run, msgs, aff, units, case["nbytes"]) or explain(run, msgs, aff, units, case["nbytes"], 0, True)
             if got is not None:
                 got = [(fd, rows, None) for fd, rows in got]
         if got is None:
@@ -2336,6 +2875,8 @@ def find_fields(case, model, singles, aff, units, runs, log):
                 if u is not None:
                     step = bits[r] - u.bits[-1]
                     if not (abs(step) == 1 and (len(u.bits) == 1 or step == u.bits[-1] - u.bits[-2])):
+                        u = None
+                    elif fd.get("wide") and bits[r] >> 3 != u.bits[-1] >> 3:
                         u = None
                 if u is None:
                     u = Unit()
@@ -2493,6 +3034,9 @@ def describe(case, res):
         L.append("Message bits that never changed on their own in the recordings, so that their effect is not known "
                  "(the program sends them as the model guesses): %s." % ", ".join("byte %d bit %d" % (k >> 3, k & 7) for k in free[:24])
                  + (" and %d more" % (len(free) - 24) if len(free) > 24 else ""))
+    if free and fields:
+        L.append("Whether a check field also covers such a bit cannot be told from the recordings either; the program "
+                 "computes every field as it is described above.")
     L.append("Every bit's place was fitted on %d recordings with %d left over as a check." % (
         len(res["singles"]), res["aff"].checks))
     notes = res["notes"]
@@ -2553,6 +3097,7 @@ def emit_loop_core(E, nd, body, r, P, depth):
     if wrap < 0:
         e = Late("a repeating stretch of %d cycles needs %d slots of work and has %d" % (P, U + dj, P // 2))
         e.unroll = nd
+        e.short = -wrap
         raise e
     E.put("ldi %s, %d" % (rc, r) if r <= 255 else "ldw %s, %d" % (rc, r))
     avail = (t_lf - E.now) // 2
@@ -2592,7 +3137,13 @@ def emit_fixing(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes=No
         except Late as e:
             done = False
             u = getattr(e, "unroll", None)
-            if u is not None and not u.get("unroll") and u["n"] * sum(node_words(x) for x in u["body"]) <= 200:
+            t = u["body"][-1] if u is not None and u["body"] and getattr(e, "short", 9) <= 2 else None
+            if t is not None and t["k"] == "loop" and not t.get("peel_last") and not t.get("unroll"):
+                # a slot or two short for the loop's own count, and the stretch ends in an inner loop:
+                # that one's last round written out straight gives its count's slot back
+                t["peel_last"] = True
+                done = True
+            elif u is not None and not u.get("unroll") and u["n"] * sum(node_words(x) for x in u["body"]) <= 200:
                 u["unroll"] = True
                 done = True
             for c in getattr(e, "culprits", []):
@@ -2761,6 +3312,9 @@ def _unit_words(u):
         what = "check field %d" % u.src[1]["index"]
         width = u.src[1]["width"]
     b = u.bits
+    if u.src[0] == "f" and u.src[1].get("kind") == "crc":
+        # a CRC is described the usual way (register shifting left): its first bit out is the top one
+        b = [width - 1 - x for x in b]
     if len(b) == 1:
         order = "bit %d" % b[0]
     else:
