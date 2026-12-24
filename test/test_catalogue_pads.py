@@ -11,8 +11,11 @@ as test/Makefile exports them), with its own pin-level host interfaces
 exactly the pad inputs the testbench drives (ui_in and uio_ext) and its pads
 are compared with the design's:
 
-  uio_out, uio_oe, uo_out[7:2]   every bit, an X in the design is a mismatch
-  uo_out[1] (IRQ), uo_out[0] (MISO)   where the design's bit is 0 or 1
+  uio_out, uio_oe, uo_out[7:1]   every bit, an X or Z in the design is a
+                                 mismatch (IRQ, uo_out[1], included: red
+                                 team 15 G3; before, a floating IRQ passed)
+  uo_out[0] (MISO)               where the design's bit is 0 or 1 (the host
+                                 fails on any MISO bit it samples as X)
 
 The first difference fails the test with the cycle and the pins. The host
 traffic is the catalogue's own (test.py lockstep_firmware: the program, the
@@ -46,12 +49,12 @@ import importlib
 import os
 
 import cocotb
-from cocotb.clock import Clock
 from cocotb.triggers import ReadOnly, RisingEdge
 
 import keyersim_n
 import test_catalogue as tc
 from keyer_tb import Pads, SpiMaster, ival, reset, R_INBOX0, R_OUTBOX0
+from keyer_tb import clock as clock_start
 from test import GL, lockstep_firmware
 
 pj = tc.pj
@@ -138,7 +141,7 @@ class PadLockstep:
         self.view = ChipView(self.chip)
         self.cycle = 0
         self.compared = 0
-        self.undefined = {0: 0, 1: 0}       # cycles uo[0] / uo[1] were X or Z in the design
+        self.undefined = 0                  # cycles MISO (uo[0]) was X or Z in the design
         self.force_ui = None
         self.tamper = None
 
@@ -158,8 +161,8 @@ class PadLockstep:
             bad = 0
             for b in range(8):
                 v = bits[b]
-                if name == "uo_out" and b < 2 and v not in "01":
-                    self.undefined[b] += 1                  # MISO, IRQ: compared where defined
+                if name == "uo_out" and b == 0 and v not in "01":
+                    self.undefined += 1                     # MISO: compared where defined
                     continue
                 if v != str(e >> b & 1):
                     bad |= 1 << b
@@ -207,7 +210,7 @@ async def _start(dut, clock=True):
     """test.py's start(); clock=False for a second run in the same test (the
     clock is already running)."""
     if clock:
-        cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
+        clock_start(dut)                    # 20 ns, or KEYER_CLK_PS under GL_TIMING (red team 15 G6)
     pads = Pads(dut)
     await reset(dut, pads)
     if hasattr(dut, "lineage_on"):          # RTL only (tb.v, SEMANTICS 17)
@@ -289,8 +292,8 @@ async def run_pads_case(dut, modname, clock=True, control=None, log=None, notes=
     assert still or got == want, "outboxes read over SPI %s, the model's %s" % (got, want)
     if log is not None:
         log.info("%s: %d cycles compared at the pads with readback (t0 %d, %d pad changes recorded "
-                 "for the check; MISO undefined in %d cycles, IRQ in %d); outbox bytes read back %s",
-                 modname, ls.compared, rec.t0, recorded, ls.undefined[0], ls.undefined[1],
+                 "for the check; MISO undefined in %d cycles); outbox bytes read back %s",
+                 modname, ls.compared, rec.t0, recorded, ls.undefined,
                  [len(g) for g in got])
     return rec, ls
 
