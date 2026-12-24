@@ -615,12 +615,12 @@ Log:
   RTL=00000001`). A subagent is finding the cause (it reads and
   simulates; it changes neither the model nor the RTL). Nothing is
   concluded yet.
-- 12:45 UTC: the sixth family subagent handed in (two-level codes:
+- 12:15 UTC: the sixth family subagent handed in (two-level codes:
   codes with memory, pieces of wave picked by one or two bits, block
   codes, bit stuffing; branch `learn-f3`); merged on `learn-int` with
   the other four (197 learner tests pass). The program-size branch's
   writer is merging its branch with those five on `learn-m`.
-- 13:00 UTC: the MISO difference of the development run explained: a
+- 12:30 UTC: the MISO difference of the development run explained: a
   fault of the replay test, not of the chip or the model (default 25,
   second row). `test/test_learn.py` now zeroes every tile's memory
   before each run.
