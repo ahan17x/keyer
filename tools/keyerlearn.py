@@ -2473,7 +2473,10 @@ def describe(case, res):
             starts.setdefault(owner[k][1], ev[k]["t"])
         gis = sorted(starts)
         per = sorted(set(starts[gis[k + 1]] - starts[gis[k]] for k in range(len(gis) - 1)))
-        if model.kind == "D":
+        if getattr(model, "shapes", None):
+            rate = "; a piece of wave starts every %s cycles when each is the shortest of its kind" % (
+                " or ".join(str(x) for x in per[:4]) if per else "?")
+        elif model.kind == "D":
             ex = sorted(set(e["extra"] for e in ev[a:b + 1] if e["dsite"] is not None))
             rate = "; a bit takes %s cycles, and %s more when its length is the long one" % (
                 " or ".join(str(x) for x in per[:4]) if per else "?", " or ".join(str(x) for x in ex[:4]))
@@ -3427,7 +3430,10 @@ def build_shapes(case, singles, w, tail=True):
         missing = [key for key in _keys(len(g["bits"])) if key not in g["var"]]
         if not missing:
             continue
-        if any(key in h["var"] for h in regs for key in missing if len(h["bits"]) == len(g["bits"])):
+        peers = [h for h in regs if len(h["bits"]) == len(g["bits"])]
+        # a value no place ever shows is one the messages do not take (given several places); at a
+        # single place it may be chance
+        if len(peers) < 2 or any(key in h["var"] for h in peers for key in missing):
             raise Decline("the bits %s never took the values %s together in a recording that shows what is sent then, "
                           "and the other places do not show it either" % (
                               ", ".join("%d of byte %d" % (k & 7, k >> 3) for k in g["bits"]),
@@ -3611,13 +3617,24 @@ def fit_blocks(model, R, aff):
         s = e["site"]
         if s is None or s.expr is not None or s.win is not None or s.role != "L" or model.domains[e["ch"]] != "L":
             continue
+        fits = []
         for a in range(nbits - 1):
             if a % 8 == 7:
                 continue
             tab = _table2(s.vec, cols[1 + a], cols[2 + a], full)
             if tab is not None and len(tab) == 4:
-                found[id(e)] = (a, tab)
-                break
+                fits.append((a, tab))
+        if fits:
+            found[id(e)] = fits
+    # a level that two pairs explain (bits that go together in the recordings): the pair that
+    # lies like the pairs of the levels with one explanation; none if that does not settle it
+    lie = set(f[0][0] % 2 for f in found.values() if len(f) == 1)
+    for key in list(found):
+        fits = [f for f in found[key] if len(found[key]) == 1 or (len(lie) == 1 and f[0] % 2 in lie)]
+        if len(fits) == 1:
+            found[key] = fits[0]
+        else:
+            del found[key]
     if not found:
         return
 
@@ -3664,6 +3681,7 @@ def fit_blocks(model, R, aff):
                        for xa in (0, 1) for xb in (0, 1))
             fields.append(dict(a=a, ch=ch, t=run[0]["t"], run=run, var=var))
     fields.sort(key=lambda f: (f["ch"], f["t"]))
+    added = []
     # pairs that share a bit are no blocks: a change that depends on the bit before it (a code with memory)
     pairs = sorted(f["a"] for f in fields)
     if any(b - a < 2 for a, b in zip(pairs, pairs[1:])):
@@ -3681,6 +3699,20 @@ def fit_blocks(model, R, aff):
         taken = set()
         for f in row:
             taken |= {f["a"], f["a"] + 1}
+        # the fixed changes that go with a place of the row (the same after every place that has
+        # a whole period to itself): a place read with the row's table gets them too
+        inrun = set(id(x) for f in row for x in f["run"])
+        comp = None
+        for f, g in zip(row, row[1:]):
+            if g["t"] - f["t"] != per:
+                continue
+            c = sorted((x["t"] - f["t"], x["v"]) for x in ev if x["ch"] == ch and x["w"] == "c"
+                       and f["t"] <= x["t"] < g["t"] and id(x) not in inrun)
+            if comp is None:
+                comp = c
+            elif c != comp:
+                comp = False
+                break
 
         def fill(t, must):
             """The place at time t read with the row's table, for the one pair of bits that fits."""
@@ -3709,6 +3741,13 @@ def fit_blocks(model, R, aff):
                                   "row has a place that %s" % (per, t, "no pair of bits explains with the same table" if not fits
                                                                else "more than one pair of bits would explain"))
                 return None
+            if comp is False:
+                raise Decline("pairs of bits pick one of four patterns of levels, one every %d cycles; the place at cycle "
+                              "%d shows only some of the four, and the fixed changes between the places are not the same "
+                              "everywhere, so what it sends for the others cannot be read off its neighbours" % (per, t))
+            for off, v in comp or ():
+                if not any(x["ch"] == ch and abs(x["t"] - (t + off)) <= 1 for x in ev):
+                    added.append(dict(t=t + off, ch=ch, w="c", v=v, site=None, dsite=None, extra=0))
             used.update(id(x) for x in there)
             taken.update({fits[0], fits[0] + 1})
             return dict(a=fits[0], ch=ch, t=t, run=there, var=var)
@@ -3727,9 +3766,23 @@ def fit_blocks(model, R, aff):
                     break
                 extra.append(f)
         fields += extra
+        # a level left over that follows only the bits of a pair lying like the row's pairs: that
+        # pair never took all four values and its place was not found; an affine fit there would
+        # say the wrong thing for the value not seen
+        odd = set(f["a"] % 2 for f in row + extra)
+        for x in ev:
+            st = x["site"]
+            if x["ch"] != ch or id(x) in used or st is None or st.expr is None or st.win is not None or len(odd) != 1:
+                continue
+            bits = [k for k in range(nbits) if st.expr >> (1 + k) & 1]
+            a = bits[0] - ((bits[0] - min(odd)) % 2) if bits else None
+            if bits and a not in taken and all(k in (a, a + 1) for k in bits) and a % 8 != 7:
+                raise Decline("pairs of bits pick one of four patterns of levels on %s; bits %d and %d of byte %d never took "
+                              "all four values in the recordings and their place (near cycle %d) could not be read with "
+                              "the table of the other pairs" % ("this pin", a & 7, (a & 7) + 1, a >> 3, x["t"]))
     fields.sort(key=lambda f: (f["t"], f["ch"]))
     gone = set(id(x) for f in fields for x in f["run"])
-    new = [e for e in ev if id(e) not in gone]
+    new = [e for e in ev if id(e) not in gone] + added
     by = {}
     for f in fields:
         by.setdefault((f["ch"], f["a"] >> 3), []).append(f)
