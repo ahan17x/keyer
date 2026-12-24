@@ -1033,9 +1033,136 @@ def h_crc(rows, msgs, aff, units, nbytes):
 
         modes.append(dict(wants_byte=lambda bb, a=a, b=b: a <= bb <= b, on_byte=on_byte, need_preg=poly > 255,
                           wants_bit=lambda u: False, on_bit=None))
+    if w > 16:
+        return _crc_wide(fd, w, poly, c0, t_end, sent, body if "bit" in found else None,
+                         (a, b, msb) if "byte" in found and found["byte"]["poly"] == poly else None)
     fd.update(modes[0])
     if len(modes) > 1:
         fd["alt"] = modes[1]
+    return fd
+
+
+# ---------------------------------------------------------------- check fields wider than a register
+
+def _mask_xor(X, c, preg=None):
+    """Instructions that XOR the 16-bit constant c into register X when the
+    carry flag is set and leave the flag as it was (r7 is used)."""
+    if not c:
+        return []
+    if c < 256:
+        return ["sbc r7, r7", "andi r7, %d" % c, "xor %s, r7" % X]
+    if preg:
+        return ["sbc r7, r7", "and r7, %s" % preg, "xor %s, r7" % X]
+    out = []
+    if c & 255:
+        out += ["sbc r7, r7", "andi r7, %d" % (c & 255), "xor %s, r7" % X]
+    return out + ["sbc r7, r7", "andi r7, %d" % (c >> 8), "swap r7", "xor %s, r7" % X]
+
+
+def _more_reg(fd, name):
+    """A further register of a field, if the way it is computed now has one."""
+    return fd.get(name) if any(n == name for n, _ in fd.get("more_regs", ())) else None
+
+
+def _wide_step(fd, A):
+    """One step, taking a 0, of a right-shifting CRC register of 17 to 32
+    bits held in two registers: A the low 16 bits, fd["hreg"] the rest. The
+    bit shifted out stays in the carry flag while the feedback is applied
+    to both halves, so the step takes the same time whatever the data."""
+    H = fd["hreg"]
+    return (["shr %s" % H, "rcr %s" % A] + _mask_xor(A, fd["poly"] & M16, _more_reg(fd, "plreg"))
+            + _mask_xor(H, fd["poly"] >> 16, _more_reg(fd, "phreg")))
+
+
+def _crc_wide(fd, w, poly, c0, t_end, sent, body, bytewise):
+    """The hooks of a CRC of 17 to 32 bits. Three ways to compute it: with
+    the frame, a whole unit's bits XORed into the register when the unit
+    starts and one step per bit sent (body: the bits in the order the
+    register takes them); byte by byte when a byte is taken from the inbox
+    (bytewise: first byte, last byte, MSB first); and either with the
+    polynomial in registers (quick) or as immediates (two registers in all).
+    The field is sent a byte of the value at a time."""
+    pl, ph = poly & M16, poly >> 16
+    quick = [("hreg", "the upper half of a check field")]
+    if pl > 255:
+        quick.append(("plreg", "the CRC polynomial"))
+    if ph > 255:
+        quick.append(("phreg", "the CRC polynomial"))
+
+    def init(A):
+        out = [("ldi %s, 0" % A, 1), ("ldi %s, 0" % fd["hreg"], 1)]
+        for name, c in (("plreg", pl), ("phreg", ph)):
+            if _more_reg(fd, name):
+                out.append(("ldw %s, %d" % (fd[name], c), 2))
+        return out
+
+    def steps(A, n):
+        code = _wide_step(fd, A)
+        return [("\n".join(code), len(code))] * n
+
+    def finish(ureg, A, fd_):
+        u = fd["cur"]
+        out = steps(A, t_end) if fd["left"] == len(fd["units"]) else []
+        k = u.bits[0] >> 3
+        out.append(("mov %s, %s" % (ureg, A if k < 2 else fd["hreg"]), 1))
+        if k & 1:
+            out.append(("swap %s" % ureg, 1))
+        if (c0 >> (8 * k)) & 255:
+            out.append(("xori %s, %d" % (ureg, (c0 >> (8 * k)) & 255), 1))
+        return out
+
+    def prep(u):
+        return bit_order_prep(u.reg, u.bits[0] & 7, (u.bits[1] - u.bits[0]) if len(u.bits) > 1 else 1, 8)
+
+    fd.update(wide=True, init=init, finish=finish, prep=prep, need_preg=False, more_regs=quick)
+    modes = []
+    if body is not None:
+        where = dict((k, (u, gi)) for k, u, gi in sent)
+        after, cover, groups = {}, {}, {}
+        prev = head = None
+        for k in body:
+            if k is None:
+                after[prev] += 1
+                continue
+            u, gi = where[k]
+            after[k] = 0
+            cover[(id(u), gi)] = k
+            if (prev is not None and where[prev][0] is u and where[prev][1] == gi - 1 and not after[prev]
+                    and groups[head] < 8):
+                groups[head] += 1
+            else:
+                head = (id(u), gi)
+                groups[head] = 1
+            prev = k
+
+        def on_bit(u, A, fd_):
+            key = (id(u), u.gi)
+            out = []
+            if key in groups:
+                # the bits of the unit that follow are above bit 0 of its register, in the order
+                # the CRC takes them: all go into the CRC register at once
+                mask = (1 << groups[key]) - 1
+                flip = u.pol | ((mask & ~1) if u.base_inv else 0)
+                code = (["mov r7, %s" % u.reg, "andi r7, %d" % mask] + (["xori r7, %d" % flip] if flip else [])
+                        + ["xor %s, r7" % A])
+                out.append(("\n".join(code), len(code)))
+            return out + steps(A, 1 + after[cover[key]])
+
+        modes.append(dict(wants_byte=lambda b: False, on_byte=None,
+                          wants_bit=lambda u: (id(u), u.gi) in cover, on_bit=on_bit))
+    if bytewise is not None:
+        a, b, msb = bytewise
+
+        def on_byte(bb, reg, A):
+            lines = ["mov r7, %s" % reg] + (["rev8 r7"] if msb else []) + ["xor %s, r7" % A, "ldi r6, 8"]
+            loop = _wide_step(fd, A)
+            loop[0] = "{B}: " + loop[0]
+            loop += ["djnz r6, {B}"] if len(loop) <= 15 else ["dec r6", "bne {B}"]
+            return [("\n".join(lines + loop), len(lines) + 8 * len(loop))]
+
+        modes.append(dict(wants_byte=lambda bb: a <= bb <= b, on_byte=on_byte, wants_bit=lambda u: False, on_bit=None))
+    fd.update(modes[0])
+    fd["alt"] = dict(modes[-1], more_regs=quick[:1])
     return fd
 
 
@@ -1444,11 +1571,13 @@ def linearise(case, model, units, fields, q, opts):
     regfree = {}
 
     def fd_reg(fd, i):
-        if fd["width"] > 16:
+        if fd["width"] > 16 and not fd.get("wide"):
             raise Decline("check field %d is %s; a register of the chip holds 16 bits and the program generator "
                           "does not compute a wider field" % (fd["index"], fd["text"]))
         if fd["reg"] is None:
             fd["reg"] = regs.get("a check field")
+            for name, what in fd.get("more_regs", ()):
+                fd[name] = regs.get(what)
             if fd.get("need_preg"):
                 fd["preg"] = regs.get("the CRC polynomial")
                 chain("ldw %s, %d" % (fd["preg"], fd["poly"]), (fd["preg"],), q, i, 2)
@@ -1591,6 +1720,7 @@ def linearise(case, model, units, fields, q, opts):
                 if x.started:
                     flush_bit(x, i)
             A = fd_reg(fd, i)
+            fd["cur"] = u
             for text, slots in fd["finish"](u.reg, A, fd):
                 ready = chain(text, (u.reg, A), ready, i, slots)
             fd["left"] -= 1
@@ -1598,9 +1728,13 @@ def linearise(case, model, units, fields, q, opts):
                 regs.put(A)
                 if fd["preg"]:
                     regs.put(fd["preg"])
+                for name, _ in fd.get("more_regs", ()):
+                    regs.put(fd[name])
             width = fd["width"]
         step = (u.bits[1] - u.bits[0]) if len(u.bits) > 1 else 1
         prep = bit_order_prep(u.reg, u.bits[0], step, width)
+        if u.src[0] == "f" and u.src[1].get("prep"):
+            prep = u.src[1]["prep"](u)
         if u.base_inv:
             prep.append("not %s" % u.reg)
         for line in prep:
@@ -2337,6 +2471,8 @@ def find_fields(case, model, singles, aff, units, runs, log):
                     step = bits[r] - u.bits[-1]
                     if not (abs(step) == 1 and (len(u.bits) == 1 or step == u.bits[-1] - u.bits[-2])):
                         u = None
+                    elif fd.get("wide") and bits[r] >> 3 != u.bits[-1] >> 3:
+                        u = None
                 if u is None:
                     u = Unit()
                     u.src = ("f", fd)
@@ -2553,6 +2689,7 @@ def emit_loop_core(E, nd, body, r, P, depth):
     if wrap < 0:
         e = Late("a repeating stretch of %d cycles needs %d slots of work and has %d" % (P, U + dj, P // 2))
         e.unroll = nd
+        e.short = -wrap
         raise e
     E.put("ldi %s, %d" % (rc, r) if r <= 255 else "ldw %s, %d" % (rc, r))
     avail = (t_lf - E.now) // 2
@@ -2592,7 +2729,13 @@ def emit_fixing(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes=No
         except Late as e:
             done = False
             u = getattr(e, "unroll", None)
-            if u is not None and not u.get("unroll") and u["n"] * sum(node_words(x) for x in u["body"]) <= 200:
+            t = u["body"][-1] if u is not None and u["body"] and getattr(e, "short", 9) <= 2 else None
+            if t is not None and t["k"] == "loop" and not t.get("peel_last") and not t.get("unroll"):
+                # a slot or two short for the loop's own count, and the stretch ends in an inner loop:
+                # that one's last round written out straight gives its count's slot back
+                t["peel_last"] = True
+                done = True
+            elif u is not None and not u.get("unroll") and u["n"] * sum(node_words(x) for x in u["body"]) <= 200:
                 u["unroll"] = True
                 done = True
             for c in getattr(e, "culprits", []):
