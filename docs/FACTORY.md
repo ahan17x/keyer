@@ -37,8 +37,8 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-24 (06:15 UTC)
-          (F-012 of 12-20, F-013 of 12-21, F-014 to F-018 of 12-22, F-019 and F-020 of 12-23 in FACTORY_LOG: two agents at a
+Updated:  2026-12-24 (07:42 UTC)
+          (F-012 of 12-20, F-013 of 12-21, F-014 to F-018 of 12-22, F-019 and F-020 of 12-23, F-021 of 12-24 in FACTORY_LOG: two agents at a
           time; tier 3 dropped; batched pushes, [skip ci] between; no new protocols; published pages
           describe Keyer on its own terms, with no comparison to other entries, F-017)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
@@ -58,16 +58,17 @@ Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/
           cloud, sharded; after the repo move: the public round (docs/PUBLIC_ROUND.md).
           Serializer mode 3 rewrites (F-013 4) done, all pass on hand-in 1, RTL too: spiflash_m3
           15 MHz (bit-banged 1 MHz), sdcard_spi_m3 15 MHz data (250 kHz), nrf24l01_m3 7.5 MHz (250 kHz).
-Running:  peers_eth 51524977155, peers_usb 51525101426, peers_net 51528023907 on GitHub
-          (F-021; RTL and gate level). No agents.
+Running:  nothing (watchers on the last push only). No agents.
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
-Now:      F-021 (Ahan 12-24): USB and Ethernet judged by outside software on the frozen
-          chip: 1. 10BASE-T transmit, own decoder, pcap, tshark (FCS good, 64 to 1474 bytes);
-          2. receive, scapy frames, own encoder, ppm and jitter, bad FCS reported; 3. if 1 and 2
-          pass, an ARP and ping responder judged by scapy and Linux (TAP); 4. an outside
-          low-speed USB host model, enumeration step by step; 5. docs/PEERS.md with planted
-          faults. Bench 12-25/26 comes first if anything conflicts.
-          Now:      F-019 (Ahan 12-23), in order: 1. the gate-level catalogue on the frozen netlist
+Now:      F-021 (Ahan 12-24), done, docs/PEERS.md: 1. transmit passes (TShark, FCS good,
+          64 to 1474; RTL and gate level); 2. receive passes at nominal and +-100 ppm, bad FCS
+          reported, fails at the standard's 13.5 ns jitter (FB-039, frozen receiver; first loss
+          10 ns); 3. fw/eth_10bt_arp_ping.s (blind, hand-in 1): Linux arping 3 of 3, ping -s 0
+          and -s 8 3 of 3, no 56-byte reply by design (no memory loads; replay outside the CRC);
+          4. TinyUSB 0.21.0 over usbhostslave 2.2 enumerates usb_hid_keyboard.s to success and
+          reads the key, RTL and gate level; planted faults fail every outside judge (FB-040
+          fixed one). Open: question 1 below (item 3 with item 2 failing at the jitter limit).
+Next:     F-019 (Ahan 12-23), in order (item 2, the bench, first): 1. the gate-level catalogue on the frozen netlist
           done: 109 of 109 (docs/GATELEVEL.md; the RTL catalogue on the frozen tree 109 of
           109); the SDF subset (docs/GL_SDF.md: drawn from round 35071012, 12 judges x 3
           corners): 36 of 36 passed (gl_sdf 51424814245, GL_SDF.md 8); the registered

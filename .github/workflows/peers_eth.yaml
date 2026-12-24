@@ -7,8 +7,9 @@
 # test of test/test_peers_eth.py on the RTL in the chip's configuration
 # (NCORES=3 MEM512=1, 16.667 ns clock), one simulator process per test;
 # `gl` runs the same tests on gds run 51012864700's tt_submission netlist,
-# prepared as gl_catalogue.yaml does; `count` fails unless every expected
-# test passed in both. Each test job uploads its pcaps, TShark's text
+# prepared as gl_catalogue.yaml does; `count` fails unless every test
+# passed in both, except EXPECTED_FAIL (FB-039), which must fail.
+# Each test job uploads its pcaps, TShark's text
 # output, the JSON record of the test, its log and its results file.
 #
 # Sizing: on a Mac the RTL ran the pads lockstep at about 1,000 cycles a
@@ -32,6 +33,9 @@ env:
     test_rx_good_small test_rx_good_300 test_rx_good_448 test_rx_too_long test_rx_bad_fcs
     test_rx_ppm_plus test_rx_ppm_minus test_rx_jitter_alternate test_rx_jitter_random
     test_rx_jitter_ppm test_rx_jitter_sweep_uniform test_rx_jitter_sweep_sign test_rx_jitter_sweep_alternate
+  # FACTORY_LOG FB-039: the frozen receiver loses frames at the standard's
+  # +-13.5 ns jitter. These must fail; `count` flags a pass as a change.
+  EXPECTED_FAIL: test_rx_jitter_alternate test_rx_jitter_random test_rx_jitter_ppm
 
 jobs:
   selfcheck:
@@ -209,6 +213,7 @@ jobs:
           import glob, os, sys
           import xml.etree.ElementTree as ET
           tests = os.environ["TESTS"].split()
+          xfail = set(os.environ["EXPECTED_FAIL"].split())
           bad = []
           for mode in ("rtl", "gl"):
               for t in tests:
@@ -220,13 +225,19 @@ jobs:
                           c = cases[0]
                           verdict = "failed" if c.find("failure") is not None or c.find("error") is not None \
                               else "skipped" if c.find("skipped") is not None else "passed"
+                  if t in xfail:
+                      ok = verdict == "failed"
+                      verdict += " (FB-039: must fail)" if ok else " (FB-039 expects a fail: look)"
+                  else:
+                      ok = verdict == "passed"
                   print("%-4s %-26s %s" % (mode, t, verdict))
-                  if verdict != "passed":
+                  if not ok:
                       bad.append("%s %s: %s" % (mode, t, verdict))
           print("selfcheck: ${{ needs.selfcheck.result }}")
           if "${{ needs.selfcheck.result }}" != "success":
               bad.append("selfcheck: ${{ needs.selfcheck.result }}")
-          print("%d of %d expected results passed" % (2 * len(tests) - len([b for b in bad if not b.startswith("selfcheck")]), 2 * len(tests)))
+          print("%d of %d results as expected (%d must fail, FB-039)" % (
+              2 * len(tests) - len([b for b in bad if not b.startswith("selfcheck")]), 2 * len(tests), 2 * len(xfail)))
           if bad:
               print("not passed:\n  " + "\n  ".join(bad))
               sys.exit(1)
