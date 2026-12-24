@@ -1852,6 +1852,8 @@ def linearise(case, model, units, fields, q, opts):
     p = 0
     if opts.get("late"):
         place_late(F, caps, gaps, reserve)
+        if opts.get("fold"):
+            fold_runs(gaps, caps, reserve, timed)
         p = len(byready)
     for g in range(n + 1):
         while p < len(byready) and F[byready[p]]["ready"] <= g:
@@ -1915,6 +1917,58 @@ def place_late(F, caps, gaps, reserve):
                 used += f["slots"]
             else:
                 break
+
+
+def fold_runs(gaps, caps, reserve, timed):
+    """The same one-word register operation four or more times in a row (a
+    byte shifted to its place) becomes a counted loop of three words, where
+    the wave leaves room for the slots that takes (2 a round and 1, for 1 a
+    round) at every place the same run stands, and r7, the counter, holds
+    nothing: the next operation that names r7 after the run must load it."""
+    flat = []
+    for g, lst in enumerate(gaps):
+        flat += [(g, k) for k in range(len(lst))]
+        if g < len(timed):
+            flat.append((g, None))
+
+    def text_at(x):
+        return timed[x[0]]["text"] if x[1] is None else gaps[x[0]][x[1]]["text"]
+
+    def dead7(p):
+        for x in flat[p:]:
+            m = re.search(r"^.*\br7\b.*$", text_at(x), re.M)
+            if m:
+                return re.match(r"\s*(\{\w+\}:\s*)?(mov|ldi|ldw|pop) r7\b", m.group(0)) is not None
+        return True
+
+    runs = {}
+    p = 0
+    while p < len(flat):
+        g, k = flat[p]
+        nd = None if k is None else gaps[g][k]
+        if nd is None or nd["words"] != 1 or nd["slots"] != 1 or "\n" in nd["text"] or "{" in nd["text"] or \
+                re.search(r"\br7\b|\b(pop|push|call|ret|jmp|bra|delay)\b", nd["text"]):
+            p += 1
+            continue
+        e = p
+        while e < len(flat) and flat[e][0] == g and flat[e][1] is not None and gaps[g][flat[e][1]]["text"] == nd["text"]:
+            e += 1
+        if e - p >= 4:
+            runs.setdefault((nd["text"], e - p), []).append((g, k, dead7(e)))
+        p = e
+    room = {}
+    todo = []
+    for (text, n), places in sorted(runs.items()):
+        for g, k, dead in places:
+            room[g] = room.get(g, caps[g] - reserve - sum(f["slots"] for f in gaps[g])) - (n + 1)
+        if all(dead and room[g] >= 0 for g, k, dead in places):
+            todo += [(g, k, n) for g, k, dead in places]
+        else:
+            for g, k, dead in places:
+                room[g] += n + 1
+    for g, k, n in sorted(todo, key=lambda x: (x[0], -x[1])):      # from the back: the places before stay
+        gaps[g][k:k + n] = [dict(gaps[g][k], text="ldi r7, %d\n{X}: %s\ndjnz r7, {X}" % (n, gaps[g][k]["text"]),
+                                 words=3, slots=2 * n + 1)]
 
 
 # ---------------------------------------------------------------- code: folding repeats into loops
@@ -2460,7 +2514,7 @@ def with_variants(arrangements):
         out.append(dict(x, name=x["name"] + ", work placed late, repeated stretches written once, fixed bytes sent as data bytes are",
                         share=True, late=True, live=True, consts=True, last=False))
         out.append(dict(x, name=x["name"] + ", work placed late, repeated stretches written once, runs of fixed bits sent as data bits "
-                        "are", share=True, late=True, live=True, consts=2, last=False))
+                        "are, runs of one operation counted", share=True, late=True, live=True, consts=2, fold=True, last=False))
         out.append(dict(x, name=x["name"] + ", work placed late, repeated stretches written once", share=True, late=True, live=True,
                         last=False))
         out.append(dict(x, name=x["name"] + ", work placed late", late=True, live=True, last=False))
@@ -2468,9 +2522,9 @@ def with_variants(arrangements):
     for x in arrangements:
         for consts in (True, 2, False):
             out.append(dict(x, name=x["name"] + " and r6, work placed late, repeated stretches written once"
-                            + (", runs of fixed bits sent as data bits are" if consts == 2 else
+                            + (", runs of fixed bits sent as data bits are, runs of one operation counted" if consts == 2 else
                                ", fixed bytes sent as data bytes are" if consts else ""),
-                            pool=x["pool"] + ["R6"], share=True, late=True, live=True, consts=consts,
+                            pool=x["pool"] + ["R6"], share=True, late=True, live=True, consts=consts, fold=consts == 2,
                             last=not consts))
     return out
 
