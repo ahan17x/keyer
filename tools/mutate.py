@@ -73,9 +73,10 @@ Mutation operators (all confined to one source line):
 
 Configurations: a mutant's cocotb tests run in test/Makefile's default
 build (NCORES=2, every tile 512 words), with KEYER_IMEM_FLOPS for the flop
-memory's lines, and a keyer_s0_core.v mutant in the hybrid chip
-(NCORES=3 MEM512=1, D-085), whose tiles 1 and 2 are keyer_s0_tile; its
-proof is formal/legacy_s0/fix.sh (D-100). The other keyer_s0_* files are
+memory's lines, and a keyer_s0_core.v, keyer_front.v or keyer_xbar.v
+mutant in the hybrid chip (NCORES=3 MEM512=1, D-085, BUGS 190), whose
+tiles 1 and 2 are keyer_s0_tile; a keyer_s0_core.v mutant's proof is
+formal/legacy_s0/fix.sh (D-100). The other keyer_s0_* files are
 keyer-s0's tile renamed and are not mutated (LEGACY). The reset-sequence
 miter is built on keyer_tile and skips a keyer_s0_core.v mutant.
 
