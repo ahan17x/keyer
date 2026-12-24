@@ -9,7 +9,7 @@ Branch `learn`, cut from master e1bffc6 on 2026-12-24. Nothing under
 | Step | State |
 |---|---|
 | 1. Pre-registration: pool, round, pass rule, prediction (sections 1 to 9) | **done**, pushed before the round |
-| 2. The draw (section 10) | waiting for round 35095612, 2026-12-24 05:30:00 UTC |
+| 2. The draw (section 10) | **done**: round 35095612 fetched 05:30:25 UTC, the 20 are in section 10 |
 | 3. Rig: speaker on tile 1, tile 0's capture engine as listener, the check on tile 2 (`tools/learn_rig.py`) | **done** on the golden model (`python3 -m pytest tools/test_learn_rig.py`, 11 passed); the RTL replay is step 8 |
 | 4. Case files for the drawn and the development protocols (`tools/learn_cases/`) | `uart` (reference) and `dali` accepted; the rest after the draw |
 | 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | a subagent is writing it, on `uart` and on speakers it makes up itself until the draw says which protocols are outside the 20 |
@@ -257,7 +257,36 @@ starts.
 
 ## 10. The draw, as it happened
 
-Not yet.
+**The push.** GitHub's activity record for `learn`: ab4b73b, the commit
+that adds sections 1 to 9, created the branch at 2026-12-24 04:08:23 UTC,
+1 h 21 min 37 s before the round's start (05:30:00 UTC). At 04:29 UTC
+both relays answered the round's address with an empty body.
+
+**The round.** Round 35095612, fetched 2026-12-24 05:30:25 UTC with plain
+curl from `api.drand.sh` and `drand.cloudflare.com`. The two answers are
+identical, and SHA-256 of the signature equals the randomness:
+
+- signature `869168f1c7dd449522dacb60c68c728e9072c3f818e1287a4d29580096bc058533b76f25497f99194a873f2ca5f184eb`
+- randomness **R = `c5b31224fc25f271199dd04e1d4494a803d1656b244b4d3ecd8cf9086a3e2f58`**
+
+**The test** (section 4, `python3 tools/learn_pool.py draw R`), in key
+order: arm_etmv3, ssi32, tlc5620, dcf77, lin, jtag_ejtag, sbus_futaba,
+sipi, graycode, ir_rc6, ir_nec, am230x, em4305, dmx512, rc_encode,
+spdif, miller, morse, lfast, t55xx.
+
+**The development protocols**, in the order they may be taken: sdq,
+flexray, x2444m, arm_itm, tdm_audio, rgb_led_spi, adns5020, i2s,
+enc28j60, stepper_motor, arm_tpiu, sae_j1850_vpw, em4100, sda2506,
+ltc26x7, st7735, pjdl, sdcard_sd, qi, midi, caliper, ad5626, ltc242x,
+dsi, ook_oregon, mlx90614, xy2_100, wiegand, ir_rc5, jtag_stm32, cec,
+ook, max72xx, dali, pjon, ir_sirc, adf435x, mrf24j40.
+
+`dali`'s case file was written before the draw as the pattern for the
+others; the draw put it among the development protocols. No recording
+of any pool protocol had been given to a learner before the draw: the
+learner's writers had `uart` and speakers they made up.
+
+The learner's SHA-256 and the run: not yet.
 
 ## 11. Results
 
