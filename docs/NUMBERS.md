@@ -397,7 +397,7 @@ push), so the catalogue on the frozen RTL waits for master's nightly
 `protocols` run (PG7).
 
 **From a clean machine** (QA's clean-machine test, run 51515502345, ubuntu:24.04,
-master at 2026-12-24 05:11 UTC, Q-009 item 3): `pytest tools/` **2,263 passed,
+master e1bffc6, Q-009 item 3): `pytest tools/` **2,263 passed,
 1,136 skipped in 40 min 48 s** (the README's "about 40 min on a GitHub runner"
 holds); `cd test && make` **111 tests, 107 pass, 4 skip, 0 fail** in 38 min with
 Ubuntu's Icarus 12.0 (same as the default build above). The pytest count is
