@@ -321,6 +321,21 @@ is listed here.
     (`learn_rig.py twin`). Stricter than section 2 requires.
 11. The rig is the chip as built: `MEM512=1` (tile 0 with 512 words,
     tiles 1 and 2 with 256), in the model and in the RTL build.
+12. Addition from Ahan, 2026-12-24 (after the draw): more parallel
+    effort. Two learner designs are written in parallel by subagents
+    that do not see each other's work (separate worktrees); both are
+    scored on development protocols, the better one is carried forward
+    and may take ideas from the other; then one subagent per family of
+    wire format extends it. The pre-registration is unchanged: the 20
+    are run once, by the final learner only.
+13. Development recordings are made with `learn_rig.py record --quick`
+    (one tile's pads, no capture engine; a test checks it gives the
+    capture engine's edges), to spare the shared Mac. The run of the 20
+    uses the capture engine, as sections 5 and 7 say.
+14. `learn_rig.py accept` may run on a drawn protocol before the run:
+    it puts the speaker's own firmware in front of its judge, keeps no
+    recording and involves no learner. Every other command refuses the
+    20 outside the run.
 
 Log:
 

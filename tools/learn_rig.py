@@ -994,7 +994,8 @@ def main(argv=None):
         with open(args.o, "w") as fh:
             json.dump(g, fh, separators=(",", ":"))
         return 0
-    guard(args.id)
+    if args.cmd != "accept":       # accepting a case file runs the speaker's own firmware against its judge: no learner, no recording kept
+        guard(args.id)
     c = case(args.id)
     if args.cmd == "record":
         ios = [] if args.io else None
