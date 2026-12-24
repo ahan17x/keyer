@@ -1,0 +1,14 @@
+261093,261094c261093,261094
+<  sg13cmos5l_buf_2 wire14874 (.A(net14866),
+<     .X(uo_out[0]));
+---
+>  sg13cmos5l_inv_16 /* ECO */ wire14874 (.A(net14866),
+>     .Y(uo_out[0]));
+265168a265169,265175
+> endmodule
+> 
+> // cell model shipped with the netlist
+> module sg13cmos5l_inv_16 (Y, A);
+>   output Y;
+>   input A;
+>   buf (Y, A);

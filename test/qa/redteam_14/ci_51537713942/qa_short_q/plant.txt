@@ -1,0 +1,1 @@
+qa_short_q: new and2_1 qa_short (A ui_in[3], B ui_in[4]) drives \u_front.rsel[0], the Q net of flop _88072_ (u_front.rsel[0]), which keeps its own driver: two drivers on one net

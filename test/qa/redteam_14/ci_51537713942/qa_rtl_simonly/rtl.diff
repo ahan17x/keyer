@@ -1,0 +1,16 @@
+diff --git a/src/keyer_front.v b/src/keyer_front.v
+index b9de317..2a4aaaf 100644
+--- a/src/keyer_front.v
++++ b/src/keyer_front.v
+@@ -42,7 +42,11 @@ module keyer_front #(
+     // register numbers 0x70..0x77: command bits 6:3 = 4'b1110, bits 2:0 below
+     localparam [2:0] F_CORESEL = 3'd0, F_IRQSRC = 3'd1, F_OWN = 3'd2, F_MCID = 3'd3,
+                      F_PASS = 3'd4, F_LOOP = 3'd5;
++`ifdef SYNTHESIS
+     localparam [7:0] FRONT_VERSION = 8'd2;
++`else
++    localparam [7:0] FRONT_VERSION = 8'd3;
++`endif
+     localparam [7:0] NC8 = NCORES[7:0];
+     localparam [NCORES-1:0] TILE0 = 1;   // the mask of tile 0
+ 

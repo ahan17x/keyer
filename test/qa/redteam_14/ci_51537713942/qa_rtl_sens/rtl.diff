@@ -1,0 +1,13 @@
+diff --git a/src/keyer_front.v b/src/keyer_front.v
+index b9de317..ac39994 100644
+--- a/src/keyer_front.v
++++ b/src/keyer_front.v
+@@ -172,7 +172,7 @@ module keyer_front #(
+             if (data_idx == r[3:0]) loop_rd = loop_r[r];
+     end
+     reg [7:0] rd_byte;
+-    always @(*) begin
++    always @(hit or rsel) begin
+         rd_byte = 8'd0;
+         if (hit) case (rsel)
+             F_CORESEL: if (data_idx == 4'd0) rd_byte[NCORES-1:0] = sel;

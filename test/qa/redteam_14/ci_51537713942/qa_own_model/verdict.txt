@@ -1,0 +1,1 @@
+case qa_own_model: check pass (exit 0), a correct check would fail

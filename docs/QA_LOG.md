@@ -520,3 +520,7 @@ How QA applies them (defaults taken, no questions):
   for the firmware session. QA read index.html:189 on master: the no-flip verdict is printed
   without a comparison (F9 holds). All five red-team targets of item 4 are done; red team 14's
   full runs are qa_fuzz run 51537713942.
+- 2026-12-24: red team 14's full runs (qa_fuzz run 51537713942, master's formal/lec on gds run
+  51012864700): the control passes and all seven planted wrong designs pass (EQUIVALENT,
+  15312 of 15312 points), qa_short_d included. P2 updated. Q-009 is complete; the farm resumes
+  on rtl-freeze.
