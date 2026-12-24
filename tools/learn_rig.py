@@ -45,6 +45,7 @@ from keyersim_n import KeyerN, ModelTransport  # noqa: E402
 
 run = kh.run_sync
 LISTENER, SPEAKER, LEARNED = 0, 1, 2
+MEM512 = 1                 # the chip as built: tile 0 has 512 words, tiles 1 and 2 have 256 (SEMANTICS 19)
 CAP_LEN = 511              # entries in tile 0's memory (docs/CAPTURE.md)
 MAX_WINDOWS = 8            # LEARN.md 5
 OVERLAP = 40               # entries a window shares with the one before it
@@ -299,7 +300,7 @@ def run_chip(words, tile, tx, inbox, n_cycles, clk_hz, rt=None, arm_at=None, io=
     for that cycle). io: as
     tools/concurrency.py's, every cycle's inputs and pads for the RTL
     replay."""
-    k = KeyerN(3)
+    k = KeyerN(3, mem512=MEM512)
     k.ext_uio = 0xFF
     rec = Rec(tile, clk_hz, n_cycles)
     rec.attach(k)
@@ -494,15 +495,11 @@ def recordings_file(c, R, case_no=0, shuffle=False, log=None, io_list=None):
             log("  %-6s %s: %d window(s), %d changes%s" % (
                 kind, " ".join(bytes(m).hex() for m in msgs), len(r["windows"]),
                 sum(len(e) for e in r["edges"]), "" if r["complete"] else " (cut at %d windows)" % MAX_WINDOWS))
-    if shuffle:
-        single = [i for i, r in enumerate(recs) if len(r["messages"]) == 1]
-        labels = [recs[i]["messages"] for i in single]
-        for n, i in enumerate(single):
-            recs[i]["messages"] = labels[(n + 1) % len(single)]
-    return dict(format=1, case=case_no, clock_hz=c.CLK_HZ, pullups_on_uio=True,
+    f = dict(format=1, case=case_no, clock_hz=c.CLK_HZ, pullups_on_uio=True,
                 listener=dict(entries=CAP_LEN, delta_bits=12, max_windows=MAX_WINDOWS),
                 channels=[dict(pad=ch["pad"]) for ch in rt["chan"]],
                 message_bytes=len(c.MESSAGE), recordings=recs)
+    return shuffled(f) if shuffle else f
 
 
 # ---------------------------------------------------------------- the check
@@ -642,6 +639,30 @@ def twin_judge(c, rig, messages, tol=2):
     assert same, text
 
 
+# ---------------------------------------------------------------- io files for the RTL replay
+
+def write_io(io_list, d, prefix):
+    """Each run's inputs and pads (run_chip's io) as <d>/<prefix>_<n>.json.gz,
+    in the order the runs were made: what test/test_learn.py replays into
+    the RTL."""
+    import gzip
+    os.makedirs(d, exist_ok=True)
+    for n, io in enumerate(io_list):
+        with gzip.open(os.path.join(d, "%s_%04d.json.gz" % (prefix, n)), "wt") as f:
+            json.dump(dict(cycles=io["cycles"], ins=io["ins"], outs=io["outs"]), f, separators=(",", ":"))
+
+
+def shuffled(f):
+    """LEARN.md 8: the recordings file with the labels of the single-message
+    runs moved one place along."""
+    g = json.loads(json.dumps(f))
+    single = [i for i, r in enumerate(g["recordings"]) if len(r["messages"]) == 1]
+    labels = [g["recordings"][i]["messages"] for i in single]
+    for n, i in enumerate(single):
+        g["recordings"][i]["messages"] = labels[(n + 1) % len(single)]
+    return g
+
+
 # ---------------------------------------------------------------- the learner, apart
 
 LEARNER_FILES = ("keyerlearn.py", "keyerasm.py", "keyer_isa.py", "keyersim.py")
@@ -703,7 +724,165 @@ def learn(recordings_path, outdir, timeout=LEARNER_TIMEOUT, files_dir=HERE):
     return res
 
 
+# ---------------------------------------------------------------- one protocol's verdict, and the table
+
+def _read(path):
+    try:
+        with open(path) as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def learner_result(d):
+    """What the learner left in directory d: (status, reason, program text)."""
+    prog = _read(os.path.join(d, "program.s"))
+    try:
+        r = json.loads(_read(os.path.join(d, "result.json")) or "")
+        status = r.get("status") if r.get("status") in ("learned", "declined") else "crashed"
+        reason = str(r.get("reason", ""))[:1000]
+    except ValueError:
+        status, reason = "crashed", "no result.json: " + ((_read(os.path.join(d, "log.txt")) or "").strip()[-300:])
+    if status == "learned" and not prog:
+        status, reason = "crashed", "status learned without program.s"
+    return status, reason, prog
+
+
+def verdict(c, R, learned_dir, recordings=None, io_dir=None, case_no=0):
+    """LEARN.md 7 and 8 for one protocol, from the learner's output
+    directories <learned_dir>/out and <learned_dir>/out_shuffled."""
+    res = dict(id=c.ID, case=case_no, clock_hz=c.CLK_HZ, pads=list(c.TX), message_bytes=len(c.MESSAGE),
+               n_messages=c.N, learner_sha256=None)
+    if recordings:
+        with open(recordings) as f:
+            rf = json.load(f)
+        rr = rf["recordings"]
+        res["recordings"] = dict(runs=len(rr), windows=sum(len(r["windows"]) for r in rr),
+                                 cut=sum(1 for r in rr if not r["complete"]),
+                                 changes=max(sum(len(e) for e in r["edges"]) for r in rr))
+    status, reason, prog = learner_result(os.path.join(learned_dir, "out"))
+    res["learner"] = dict(status=status, reason=reason)
+    res["description"] = _read(os.path.join(learned_dir, "out", "description.md"))
+    res["passed"], res["trials"], res["words"], res["twin"], res["wrong"] = False, [], 0, [], None
+    if status == "learned":
+        ios = [] if io_dir else None
+        r = check(c, prog, R, io_list=ios)
+        if io_dir:
+            write_io(ios, io_dir, "trial")
+        res.update(passed=r["passed"], trials=r["trials"], words=r["words"])
+        if r.get("error"):
+            res["learner"]["reason"] = r["error"]
+        else:
+            words = assemble_text(prog, c.CLK_HZ)
+            for t in range(1, N_TRIALS + 1):          # diagnosis only: the program beside the speaker
+                try:
+                    res["twin"].append(twin(c, words, trial_messages(c, R, t), tol=2)[1])
+                except Exception as e:
+                    res["twin"].append("twin failed: %s" % e)
+        if r["passed"]:
+            ios = [] if io_dir else None
+            try:
+                w = check(c, prog, R, wrong=True, io_list=ios)
+                res["wrong"] = dict(trials=w["trials"], held=not any(p for p, _ in w["trials"]) or bool(w.get("error")))
+            except ValueError as e:
+                res["wrong"] = dict(trials=[], held=False, error=str(e))
+            if io_dir:
+                write_io(ios, io_dir, "ctlwrong")
+    s_status, s_reason, s_prog = learner_result(os.path.join(learned_dir, "out_shuffled"))
+    sh = dict(status=s_status, reason=s_reason, trials=[])
+    if s_status == "learned":
+        ios = [] if io_dir else None
+        r = check(c, s_prog, R, io_list=ios)
+        sh["trials"] = r["trials"]
+        if io_dir:
+            write_io(ios, io_dir, "ctlshuf")
+    sh["held"] = not any(p for p, _ in sh["trials"])
+    res["shuffled"] = sh
+    return res
+
+
+def _short(text, n=160):
+    text = " ".join(str(text).split())
+    return text if len(text) <= n else text[:n - 3] + "..."
+
+
+def report(result_paths, rtl_paths=()):
+    """The results table of LEARN.md 11 (markdown) from verdict files and
+    test/test_learn.py's result files (rtl-<id>-<shard>.json)."""
+    rows = []
+    for p in sorted(result_paths):
+        with open(p) as f:
+            rows.append(json.load(f))
+    rtl = {}
+    for p in rtl_paths:
+        jid = os.path.basename(p)[len("rtl-"):].rsplit("-", 1)[0]
+        with open(p) as f:
+            r = json.load(f)
+        a = rtl.setdefault(jid, dict(files=0, replayed=0, cycles=0, trials=0, trials_total=0, mismatch=None))
+        for k in ("files", "replayed", "cycles", "trials", "trials_total"):
+            a[k] += r.get(k, 0)
+        a["mismatch"] = a["mismatch"] or r.get("mismatch")
+    out = ["| Protocol | Clock | Recorded | Learner | Words | Trials | Result | Shuffled labels | Wrong program | On the RTL |",
+           "|---|---|---|---|---|---|---|---|---|---|"]
+    n_pass = 0
+    for r in rows:
+        rec = r.get("recordings") or {}
+        recs = "%d runs, %d windows%s" % (rec.get("runs", 0), rec.get("windows", 0),
+                                          (", %d cut short" % rec["cut"]) if rec.get("cut") else "")
+        trials = "%d of %d" % (sum(1 for p, _ in r["trials"] if p), N_TRIALS) if r["trials"] else "-"
+        sh = r["shuffled"]
+        shuf = ("declined" if sh["status"] == "declined" else sh["status"] if sh["status"] != "learned"
+                else "program, %d of %d" % (sum(1 for p, _ in sh["trials"] if p), N_TRIALS))
+        shuf += "" if sh["held"] else " (**control failed**)"
+        w = r.get("wrong")
+        wrong = "-" if w is None else ("rejected" if w["held"] else "**accepted**")
+        a = rtl.get(r["id"])
+        on_rtl = "-" if not a else ("**mismatch**" if a["mismatch"] else "%d of %d runs, %d of %d trials, %.1fM cycles, equal" % (
+            a["replayed"], a["files"], a["trials"], a["trials_total"], a["cycles"] / 1e6))
+        n_pass += bool(r["passed"])
+        out.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
+            r["id"], ("%g MHz" % (r["clock_hz"] / 1e6)) if r["clock_hz"] >= 1e6 else ("%g kHz" % (r["clock_hz"] / 1e3)),
+            recs, r["learner"]["status"], r["words"] or "-", trials, "**pass**" if r["passed"] else "fail",
+            shuf, wrong, on_rtl))
+    out.append("")
+    out.append("**%d of %d pass.**" % (n_pass, len(rows)))
+    out.append("")
+    for r in rows:
+        out.append("**%s** (case %s): %s" % (r["id"], r["case"], "pass" if r["passed"] else "fail"))
+        out.append("")
+        if r["learner"]["status"] != "learned":
+            out.append("- The learner %s: %s" % (r["learner"]["status"], _short(r["learner"]["reason"], 400)))
+        for n, (p, text) in enumerate(r["trials"], 1):
+            if not p:
+                out.append("- Trial %d, the judge: %s" % (n, _short(text, 300)))
+        if not r["passed"]:
+            for n, t in enumerate(r["twin"], 1):
+                out.append("- Trial %d beside the speaker: %s" % (n, _short(t, 300)))
+        out.append("")
+    return "\n".join(out)
+
+
+def ids(what):
+    """`run`: the 20 drawn ids. `dev`: the development ids that have a case
+    file, in the draw's development order."""
+    if not lp.DRAW_R:
+        raise SystemExit("no draw yet: learn_pool.DRAW_R is empty")
+    o = lp.order(lp.DRAW_R)
+    if what == "run":
+        return o[:lp.N_DRAW]
+    return [j for j in o[lp.N_DRAW:] if os.path.exists(os.path.join(HERE, "learn_cases", j + ".py"))]
+
+
 # ---------------------------------------------------------------- command line
+
+def guard(jid):
+    """The drawn protocols are run once, by the run of LEARN.md 7
+    (KEYER_LEARN_RUN=1, set by .github/workflows/learn.yaml), and not by
+    hand before it."""
+    if lp.DRAW_R and jid in lp.draw(lp.DRAW_R) and os.environ.get("KEYER_LEARN_RUN") != "1":
+        raise SystemExit("%s is one of the 20 drawn protocols: only the run of LEARN.md 7 touches it "
+                         "(KEYER_LEARN_RUN=1)" % jid)
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -716,12 +895,30 @@ def main(argv=None):
     a.add_argument("-o", required=True)
     a.add_argument("--case", type=int, default=0)
     a.add_argument("--shuffle", action="store_true")
+    a.add_argument("--io", help="directory for the runs' io files (the RTL replay)")
+    a = sub.add_parser("shuffle")
+    a.add_argument("recordings")
+    a.add_argument("-o", required=True)
     a = sub.add_parser("check")
     a.add_argument("id")
     a.add_argument("prog")
     a.add_argument("-R", required=True)
     a.add_argument("--wrong", action="store_true")
     a.add_argument("-o")
+    a.add_argument("--io")
+    a.add_argument("--prefix", default="trial")
+    a = sub.add_parser("verdict")
+    a.add_argument("id")
+    a.add_argument("-R", required=True)
+    a.add_argument("--learned", required=True, help="directory with out/ and out_shuffled/")
+    a.add_argument("--recordings")
+    a.add_argument("--case", type=int, default=0)
+    a.add_argument("--io")
+    a.add_argument("-o", required=True)
+    a = sub.add_parser("report")
+    a.add_argument("files", nargs="+", help="result-*.json and rtl-*.json")
+    a = sub.add_parser("ids")
+    a.add_argument("what", choices=("run", "dev"))
     a = sub.add_parser("listen")
     a.add_argument("id")
     a = sub.add_parser("learn")
@@ -741,16 +938,45 @@ def main(argv=None):
         r = learn(args.recordings, args.outdir)
         print("%s in %.0f s%s" % (r["status"], r["seconds"], (": " + r["reason"]) if r["reason"] else ""))
         return 0 if r["status"] == "learned" else 1
+    if args.cmd == "report":
+        print(report([f for f in args.files if os.path.basename(f).startswith("result-")],
+                     [f for f in args.files if os.path.basename(f).startswith("rtl-")]))
+        return 0
+    if args.cmd == "ids":
+        print(json.dumps(ids(args.what)))
+        return 0
+    if args.cmd == "shuffle":
+        with open(args.recordings) as fh:
+            g = shuffled(json.load(fh))
+        with open(args.o, "w") as fh:
+            json.dump(g, fh, separators=(",", ":"))
+        return 0
+    guard(args.id)
     c = case(args.id)
     if args.cmd == "record":
-        f = recordings_file(c, args.R, args.case, args.shuffle, log=print)
+        ios = [] if args.io else None
+        f = recordings_file(c, args.R, args.case, args.shuffle, log=print, io_list=ios)
         with open(args.o, "w") as fh:
             json.dump(f, fh, separators=(",", ":"))
+        if args.io:
+            write_io(ios, args.io, "rec")
         print("%s: %d recordings" % (args.o, len(f["recordings"])))
         return 0
+    if args.cmd == "verdict":
+        r = verdict(c, args.R, args.learned, args.recordings, args.io, args.case)
+        with open(args.o, "w") as fh:
+            json.dump(r, fh, indent=1)
+        print("%s: %s (learner %s; trials %s; shuffled control %s; wrong-program control %s)" % (
+            c.ID, "PASS" if r["passed"] else "FAIL", r["learner"]["status"],
+            [p for p, _ in r["trials"]], "held" if r["shuffled"]["held"] else "FAILED",
+            "-" if r["wrong"] is None else ("held" if r["wrong"]["held"] else "FAILED")))
+        return 0
     if args.cmd == "check":
+        ios = [] if args.io else None
         with open(args.prog) as fh:
-            r = check(c, fh.read(), args.R, args.wrong)
+            r = check(c, fh.read(), args.R, args.wrong, io_list=ios)
+        if args.io:
+            write_io(ios, args.io, args.prefix)
         for n, (p, text) in enumerate(r["trials"], 1):
             print("trial %d: %s %s" % (n, "pass" if p else "fail", text))
         print("%s: %s (%d words)%s" % (c.ID, "PASS" if r["passed"] else "FAIL", r["words"],

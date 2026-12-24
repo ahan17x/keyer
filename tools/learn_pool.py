@@ -33,6 +33,7 @@ for _p in (HERE, os.path.join(HERE, "judges")):
 N_DRAW = 20
 REFERENCE = "uart"
 TAG = "keyer-learn"
+DRAW_R = ""        # round 35095612's randomness, once it exists (docs/LEARN.md 10)
 
 
 def judges():

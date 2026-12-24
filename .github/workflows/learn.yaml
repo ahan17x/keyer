@@ -1,0 +1,261 @@
+# The learning test (docs/LEARN.md): Keyer learns a wire format from its
+# own capture engine's recordings. A new workflow, not one of the template's.
+# It runs only for a push to the branch `learn` whose head commit message
+# holds one of
+#   [learn-run]   the 20 drawn protocols, once (LEARN.md 7)
+#   [learn-dev]   the development protocols that have a case file
+# (workflow_dispatch needs the workflow on the default branch, which this
+# session does not move).
+#
+# Per protocol:
+#   record   the speaker on tile 1, tile 0's capture engine listening: the
+#            recordings file (golden model, pin-level host)
+#   learn    NO CHECKOUT: the job downloads an artifact holding the learner,
+#            the chip's three tools and the recordings file, and runs the
+#            learner on it (and on the shuffled-labels copy, the control)
+#   check    the learned program on tile 2, three trials, the protocol's
+#            judge; the controls
+#   rtl      every run of record and check replayed into the three-tile RTL,
+#            pad for pad (test/test_learn.py)
+#   report   the table of LEARN.md 11
+name: learn
+on:
+  push:
+    branches: [learn]
+jobs:
+  plan:
+    if: contains(github.event.head_commit.message, '[learn-run]') || contains(github.event.head_commit.message, '[learn-dev]')
+    runs-on: ubuntu-24.04
+    outputs:
+      ids: ${{ steps.s.outputs.ids }}
+      R: ${{ steps.s.outputs.R }}
+      what: ${{ steps.s.outputs.what }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pytest
+      - id: s
+        shell: bash
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          case "$MSG" in
+            *"[learn-run]"*) what=run; R=$(python3 -c "import sys; sys.path.insert(0, 'tools'); import learn_pool as lp; print(lp.DRAW_R)") ;;
+            *) what=dev; R=dev ;;
+          esac
+          [ -n "$R" ] || { echo "no draw yet"; exit 1; }
+          echo "what=$what" >> "$GITHUB_OUTPUT"
+          echo "R=$R" >> "$GITHUB_OUTPUT"
+          echo "ids=$(python3 tools/learn_rig.py ids $what)" >> "$GITHUB_OUTPUT"
+          echo "learner sha256: $(sha256sum tools/keyerlearn.py)" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/learn_rig.py ids $what | tee -a "$GITHUB_STEP_SUMMARY"
+
+  record:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(needs.plan.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pytest            # the judges import it
+      - name: The recordings (LEARN.md 5)
+        shell: bash
+        env:
+          R: ${{ needs.plan.outputs.R }}
+          KEYER_LEARN_RUN: '1'
+        run: |
+          mkdir -p work io
+          python -u tools/learn_rig.py record ${{ matrix.id }} -R "$R" --case $(( ${{ strategy.job-index }} + 1 )) -o work/recordings.json --io io
+          python tools/learn_rig.py shuffle work/recordings.json -o work/recordings_shuffled.json
+          cp tools/keyerlearn.py tools/keyerasm.py tools/keyer_isa.py tools/keyersim.py work/
+          if grep -il "${{ matrix.id }}" work/recordings.json work/recordings_shuffled.json; then echo "::warning::the recordings file holds the protocol's id as text"; fi
+          ls -la work
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rec-${{ matrix.id }}
+          path: work
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iorec-${{ matrix.id }}
+          path: io
+
+  learn:
+    needs: [plan, record]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(needs.plan.outputs.ids) }}
+    steps:
+      # No checkout: the job's directory holds the artifact's six files and
+      # nothing of the repository.
+      - uses: actions/download-artifact@v4
+        with:
+          name: rec-${{ matrix.id }}
+          path: w
+      - name: What the learner is given
+        shell: bash
+        run: |
+          cd w && ls -la && sha256sum *
+          test "$(ls | sort | tr '\n' ' ')" = "keyer_isa.py keyerasm.py keyerlearn.py keyersim.py recordings.json recordings_shuffled.json "
+          test ! -e "$GITHUB_WORKSPACE/.git" && test ! -e "$GITHUB_WORKSPACE/tools" && test ! -e "$GITHUB_WORKSPACE/fw"
+      - name: The learner
+        shell: bash
+        run: |
+          cd w
+          mkdir run && cp keyerlearn.py keyerasm.py keyer_isa.py keyersim.py recordings.json run/
+          (cd run && timeout 3600 python3 -I keyerlearn.py recordings.json out > log.txt 2>&1) || echo "exit $?"
+          tail -5 run/log.txt || true
+          mkdir -p out && cp -r run/out/. out/ 2>/dev/null || true
+          cp run/log.txt out/log.txt
+          cat out/result.json || true
+      - name: The learner on the shuffled labels (LEARN.md 8)
+        shell: bash
+        run: |
+          cd w
+          mkdir runs && cp keyerlearn.py keyerasm.py keyer_isa.py keyersim.py runs/ && cp recordings_shuffled.json runs/recordings.json
+          (cd runs && timeout 3600 python3 -I keyerlearn.py recordings.json out > log.txt 2>&1) || echo "exit $?"
+          mkdir -p out_shuffled && cp -r runs/out/. out_shuffled/ 2>/dev/null || true
+          cp runs/log.txt out_shuffled/log.txt
+          cat out_shuffled/result.json || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: learned-${{ matrix.id }}
+          path: |
+            w/out
+            w/out_shuffled
+
+  check:
+    needs: [plan, learn]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(needs.plan.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install sigrok-cli
+        shell: bash
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y sigrok-cli
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pytest
+      - name: Fetch the pinned sigrok decoders
+        shell: bash
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+      - uses: actions/download-artifact@v4
+        with:
+          name: learned-${{ matrix.id }}
+          path: learned
+      - uses: actions/download-artifact@v4
+        with:
+          name: rec-${{ matrix.id }}
+          path: rec
+      - name: Three trials and the controls (LEARN.md 7, 8)
+        shell: bash
+        env:
+          R: ${{ needs.plan.outputs.R }}
+          KEYER_LEARN_RUN: '1'
+        run: |
+          mkdir -p io
+          KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+            python -u tools/learn_rig.py verdict ${{ matrix.id }} -R "$R" --learned learned --recordings rec/recordings.json \
+              --case $(( ${{ strategy.job-index }} + 1 )) --io io -o result-${{ matrix.id }}.json
+          touch io/.keep
+      - uses: actions/upload-artifact@v4
+        with:
+          name: result-${{ matrix.id }}
+          path: result-${{ matrix.id }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iochk-${{ matrix.id }}
+          path: io
+          include-hidden-files: true
+
+  rtl:
+    needs: [plan, check]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(needs.plan.outputs.ids) }}
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install iverilog
+        shell: bash
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: io*-${{ matrix.id }}
+          merge-multiple: true
+          path: io
+      - name: The runs on the RTL, pad for pad
+        shell: bash
+        run: |
+          ls io | wc -l
+          cd test
+          make NCORES=3 MEM512=1 COCOTB_TEST_MODULES=test_learn KEYER_LEARN_IO="$GITHUB_WORKSPACE/io" \
+            KEYER_LEARN_OUT="$GITHUB_WORKSPACE/rtl-${{ matrix.id }}-${{ matrix.shard }}.json" \
+            KEYER_LEARN_SHARD=${{ matrix.shard }}/3 KEYER_LEARN_SECONDS=18000 \
+            SIM_BUILD=sim_build/learn COCOTB_RESULTS_FILE=sim_build/learn/results.xml PLUSARGS=+keyer_cycle_cap=2000000000
+          cat "$GITHUB_WORKSPACE/rtl-${{ matrix.id }}-${{ matrix.shard }}.json" || true
+          python -m cocotb_tools.check_results sim_build/learn/results.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rtl-${{ matrix.id }}-${{ matrix.shard }}
+          path: rtl-${{ matrix.id }}-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+
+  report:
+    needs: [plan, check, rtl]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pytest
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: result-*
+          merge-multiple: true
+          path: results
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rtl-*
+          merge-multiple: true
+          path: results
+      - name: The table of LEARN.md 11
+        shell: bash
+        run: |
+          python3 tools/learn_rig.py report results/*.json | tee table.md >> "$GITHUB_STEP_SUMMARY"
+          cat table.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: learn-results
+          path: |
+            results
+            table.md
