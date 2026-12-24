@@ -32,6 +32,14 @@
 #   with only its stated prerequisites (tools/qa/clean_steps.sh; QA's tools are
 #   checked out apart, in qa-tools/). Four jobs, then a report:
 #   gh workflow run qa_fuzz.yaml --ref qa -f mode=clean -f chain=false -f cand_ref=master
+# - mode lec (Q-009 item 4, red team 14): QA's own planted bugs against the
+#   netlist equivalence check (formal/lec/run.sh at cand_ref, the RTL at the
+#   gds run's commit). test/qa/redteam_14/plant_qa.py --ids lists the cases;
+#   --apply ID NETLIST RTLROOT OUTDIR writes OUTDIR/netlist.v and may change
+#   RTLROOT/src; --expect ID says pass or fail. Each case reports the check's
+#   verdict; a wrong design the check passes is the red team's finding.
+#   ms_ids: only these cases. At most four jobs at once:
+#   gh workflow run qa_fuzz.yaml --ref qa -f mode=lec -f chain=false -f cand_ref=rtl-freeze -f gds_run=51012864700
 name: qa_fuzz
 on:
   push:
@@ -52,13 +60,13 @@ on:
         description: "branch or tag whose src/ and model are fuzzed (empty: qa's own)"
         default: ""
       mode:
-        description: "fuzz (the farm), mutsens (farm sensitivity to sampled mutants, Q-008 item 4) or clean (clean-machine test of the README at cand_ref, Q-009 item 3)"
+        description: "fuzz (the farm), mutsens (farm sensitivity to sampled mutants, Q-008 item 4), clean (clean-machine test of the README at cand_ref, Q-009 item 3) or lec (red team 14 against formal/lec)"
         default: "fuzz"
       ms_n:
         description: "mutsens: mutants in the sample"
         default: "60"
       ms_ids:
-        description: "mutsens: these mutant ids (comma-separated) instead of a sample"
+        description: "mutsens: these mutant ids (comma-separated) instead of a sample; lec: only these cases"
         default: ""
       ms_seed:
         description: "mutsens: sample seed"
@@ -82,7 +90,7 @@ permissions:
 
 jobs:
   shard:
-    if: ${{ inputs.mode != 'mutsens' && inputs.mode != 'clean' }}
+    if: ${{ inputs.mode != 'mutsens' && inputs.mode != 'clean' && inputs.mode != 'lec' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     strategy:
@@ -188,7 +196,7 @@ jobs:
 
   tally:
     needs: shard
-    if: ${{ !cancelled() && inputs.mode != 'mutsens' && inputs.mode != 'clean' }}
+    if: ${{ !cancelled() && inputs.mode != 'mutsens' && inputs.mode != 'clean' && inputs.mode != 'lec' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -375,4 +383,96 @@ jobs:
         if: always()
         with:
           name: clean-${{ matrix.part }}-${{ strategy.job-index }}
+          path: out/
+
+  # ---- mode lec (Q-009 item 4, red team 14): QA's planted bugs against formal/lec ----
+  lec_setup:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'lec' }}
+    runs-on: ubuntu-24.04
+    outputs:
+      cases: ${{ steps.ids.outputs.cases }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: ids
+        run: |
+          if [ -n "${{ inputs.ms_ids }}" ]; then
+            cases=$(python3 -c 'import json,sys; print(json.dumps([c for c in sys.argv[1].split(",") if c]))' "${{ inputs.ms_ids }}")
+          else
+            cases=$(python3 -I test/qa/redteam_14/plant_qa.py --ids)
+          fi
+          echo "cases=$cases" >> "$GITHUB_OUTPUT"; echo "$cases"
+
+  lec:
+    needs: lec_setup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: ${{ fromJSON(needs.lec_setup.outputs.cases) }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.gds_run }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: qa-tools
+      - name: the check under test (formal/lec at cand_ref)
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.cand_ref || 'master' }}
+          path: chk
+      - name: the gds run's netlist
+        uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          run-id: ${{ inputs.gds_run }}
+          github-token: ${{ github.token }}
+      - name: the netlist's commit
+        id: rtl
+        run: |
+          sha=$(jq -r .commit tt_submission/commit_id.json)
+          run_sha=$(gh api repos/${{ github.repository }}/actions/runs/$RUN -q .head_sha)
+          echo "netlist from gds run $RUN: commit_id.json $sha, run head $run_sha"
+          test "$sha" = "$run_sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: the RTL the netlist was hardened from
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.rtl.outputs.sha }}
+          path: rtl
+      - name: tools (as lec.yaml installs them)
+        run: |
+          pip install -q 'yowasp-yosys==0.71.0.0.post1285'
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ./iverilog_13.0-1_amd64.deb time
+          yowasp-yosys -V
+      - name: plant ${{ matrix.case }}
+        run: |
+          mkdir -p out
+          python3 -I qa-tools/test/qa/redteam_14/plant_qa.py --apply "${{ matrix.case }}" tt_submission/tt_um_ahan17x_keyer.v "$PWD/rtl" "$PWD/out" | tee out/plant.txt
+          diff tt_submission/tt_um_ahan17x_keyer.v out/netlist.v > out/netlist.diff || true
+          git -C rtl diff > out/rtl.diff || true
+          wc -l out/netlist.diff out/rtl.diff
+          cp tt_submission/pdk.json out/
+      - name: equivalence check on ${{ matrix.case }}
+        run: |
+          set +e
+          cd chk
+          LEC_WORK=$GITHUB_WORKSPACE/lec_work LEC_RTL_ROOT=$GITHUB_WORKSPACE/rtl bash formal/lec/run.sh $GITHUB_WORKSPACE/out/netlist.v 2>&1 | tee $GITHUB_WORKSPACE/out/lec.txt
+          rc=${PIPESTATUS[0]}
+          want=$(python3 -I $GITHUB_WORKSPACE/qa-tools/test/qa/redteam_14/plant_qa.py --expect "${{ matrix.case }}")
+          verdict=$([ $rc = 0 ] && echo pass || echo fail)
+          echo "case ${{ matrix.case }}: check $verdict (exit $rc), a correct check would $want" | tee $GITHUB_WORKSPACE/out/verdict.txt
+          { echo "### lec red team, case ${{ matrix.case }}: check $verdict (exit $rc), a correct check would $want"; cat $GITHUB_WORKSPACE/out/plant.txt; echo '```'; grep -v '^  ' $GITHUB_WORKSPACE/out/lec.txt | tail -25; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lec-rt14-${{ matrix.case }}
           path: out/
