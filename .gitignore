@@ -49,3 +49,4 @@ site/playground/catalogue.json
 site/playground/files.json
 formal/legacy_s0/build*/
 test/sdf/
+test/peers_usb_ext/
