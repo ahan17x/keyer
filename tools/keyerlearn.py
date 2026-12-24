@@ -3189,6 +3189,8 @@ def learn_continuous(case, model, singles, aff, log, P):
 PORT_SEEN = [False]     # linearise wrote pins together since attempts() was last called
 STREAM_IDLE = [False]   # linearise took a new register for a stream while that of a stream that had ended lay idle
 CONT_SHORT = [False]    # a device that never stops: the work before a period did not fit behind the period before
+LEAD_SHORT = [False]    # the work before a message's first change did not fit behind what is done once at the start
+PEEL_LEAD = [False]     # this round of attempts writes out the first round of a loop at the head of a frame for that
 
 
 def cont_room(opts, frame_ev, idle_ev, t_next):
@@ -3270,6 +3272,8 @@ def attempts(snaps=(0, 2)):       # noqa: F811
     PORT_SEEN[0] = False
     STREAM_IDLE[0] = False
     CONT_SHORT[0] = False
+    LEAD_SHORT[0] = False
+    PEEL_LEAD[0] = False
     base = _attempts_one_by_one(snaps)
     for o in base:
         PORT_ON_TIME[0] = 0
@@ -3293,6 +3297,29 @@ def attempts(snaps=(0, 2)):       # noqa: F811
         for o in base:
             PORT_ON_TIME[0] = 0
             yield dict(o, reuse=1, leadcap=1, name=o["name"] + ", work before a period kept to the room the period before leaves")
+    if LEAD_SHORT[0]:
+        # a first message that follows what is done once at the start so closely that a loop's set-up does not fit
+        for o in base:
+            PORT_ON_TIME[0] = 0
+            PEEL_LEAD[0] = True
+            yield dict(o, name=o["name"] + ", the first round of a frame's first loop written out straight")
+        PEEL_LEAD[0] = False
+
+
+def peel_lead(nodes):
+    """The first loop a frame runs into, before any pin write, that still
+    has its first round inside the loop: mark that round to be written out
+    straight, which saves the loop's own set-up before the first change.
+    False when there is none left."""
+    for nd in nodes:
+        if nd["k"] == "w":
+            return False
+        if nd["k"] == "loop":
+            if nd.get("unroll") or nd.get("peel_first"):
+                return peel_lead(nd["body"])
+            nd["peel_first"] = True
+            return True
+    return False
 
 
 def uses_port(nodes):
@@ -3310,12 +3337,18 @@ def emit_fixing(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes=No
     port = PORT_ON_TIME[0] is not None and (uses_port(init_nodes) or uses_port(frame_nodes))
     if port and shift > PORT_ON_TIME[0]:
         raise Late("no room to put the port's byte together before the first change")
-    try:
-        text, notes = _emit_fixing_any(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes)
-    except Late as e:
-        if "the end of the idle period" in str(e) or "must take exactly" in str(e):
-            CONT_SHORT[0] = True
-        raise
+    while True:
+        try:
+            text, notes = _emit_fixing_any(case, init_nodes, frame_nodes, gap, header, shift, idle_nodes)
+            break
+        except Late as e:
+            if "the end of the idle period" in str(e) or "must take exactly" in str(e):
+                CONT_SHORT[0] = True
+            if "before the first change of a message" in str(e):
+                LEAD_SHORT[0] = True
+                if PEEL_LEAD[0] and not shift and peel_lead(frame_nodes):
+                    continue
+            raise
     if port and notes.get("gap_late"):
         raise Late("no room to put the port's byte together between two messages")
     return text, notes

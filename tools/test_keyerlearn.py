@@ -779,8 +779,11 @@ CLOCKED = {
     "tap":      ("tap",        [18, 19, 20], 2, 3, 960, 600),
     "xy":       ("xy",         [18, 19, 20, 21], 4, 3, 800, 3400),
     "lj24":     ("lj24",       [18, 19, 20], 6, 2, 1792, 7400),
+    "latch":    ("latch",      [18, 19, 20], 3, 3, 640, 300),
+    "csbyte":   ("csbyte",     [18, 19, 20], 4, 3, 860, 300),
+    "dual":     ("dual",       [18, 19, 20, 21], 3, 3, 330, 300),
 }
-EXACT = ["ckdat", "diffpair", "fck5s", "fck6w32", "fck8w32", "fck12w16", "fck14w32", "freeclk", "preclk", "tap"]
+EXACT = ["ckdat", "diffpair", "fck5s", "fck6w32", "fck8w32", "fck12w16", "fck14w32", "freeclk", "preclk", "tap", "latch", "csbyte", "dual"]
 
 
 def record_clocked(name, seed=1, shuffle=False):
@@ -987,3 +990,27 @@ def test_quiet_time_looks_past_an_idle_pattern():
     assert K.quiet_time(r([msg]), [0]) == 70
     # one repeat only is no pattern
     assert K.quiet_time(r([msg + idle[:3]]), [0]) == 200
+
+
+@pytest.mark.parametrize("name", ["latch", "csbyte"])
+def test_a_first_message_right_behind_the_start(tmp_path, name):
+    """Where the first message follows what the device does once at the
+    start so closely that a loop's set-up does not fit before its first
+    change, the loop's first round is written out straight, and the
+    program is on time (not declared late)."""
+    res, out = learn(tmp_path, record_clocked(name))
+    assert res["status"] == "learned", res["reason"]
+    assert "later after reset" not in (out / "description.md").read_text()
+
+
+def test_peel_lead_marks_the_first_loop_only():
+    w = lambda t: dict(k="w", t=t, text="set 18", words=1)
+    f = dict(k="f", text="pop r0", slots=1, words=1)
+    inner = dict(k="loop", n=7, period=20, body=[w(10)], sig=None)
+    outer = dict(k="loop", n=3, period=200, body=[inner, w(150)], sig=None)
+    later = dict(k="loop", n=4, period=20, body=[w(700)], sig=None)
+    nodes = [f, outer, later]
+    assert K.peel_lead(nodes) and outer.get("peel_first") and not inner.get("peel_first")
+    assert K.peel_lead(nodes) and inner.get("peel_first") and not later.get("peel_first")
+    assert not K.peel_lead(nodes) and not later.get("peel_first")
+    assert not K.peel_lead([w(5), later])
