@@ -1470,3 +1470,27 @@ spec-questions Q43 to Q46; the golden model and its tests were not opened.
 - **Final:** 3,478 mutants, 3,340 killed, 0 survived, 135 equivalent (34 module level, 29 top level, 72 on a written reason, 28 of which carry a miter proof from an earlier campaign on the same line), 3 invalid, 0 errors; `mutate.py report docs/mutation_full.jsonl --expected` names no mutant without a result. `docs/mutation_full.jsonl` replaced (3,478 rows). Filled: README (twice), EVIDENCE, SUBMISSION, VERIFICATION layer 8 and section 8. BUGS 190's last column records the outcome.
 - **timing_proof** on GitHub (51448354790 on 445cc0c, 51449464513 on 2d92177): 14 of 14 PASS, every one proved for every depth, and the 24 planted-bug runs all caught, with the OSS CAD Suite's Yosys and z3. The other runs of both pushes green; check still running when this was written.
 - **repomove** 5715d65 (local): evidence_runs.tsv lists every mutation run the docs cite.
+
+## 2026-12-24, session 13 continued: CI of the mutation fill, the third repo-move dry run
+
+- **CI of e1bffc6 (the mutation fill):** every run green: test, docs,
+  protocols, sigrok, rx_tolerance, latency, timing_proof and check
+  (51478750325, 4 h 11 min; gl_catalogue skipped by its paths). The two
+  older checks (51448354861 on 445cc0c, 51449464499 on 2d92177) also ended
+  green.
+- **Repo move, third dry run** (branch `repomove`, local, efa1e03; scratch
+  `rm7`), on e1bffc6 with a fresh clone and `old_runs.tsv` refetched
+  (1,552 runs). tidy.py stopped at first on `docs/PROOFS.md` (D-109), not
+  in MAPPING, as it is meant to; placed in verification, it exits 0 (121
+  files moved, 0 links broken). build_history.py: 47 commits, every tag's
+  `src/` identical to its old tag's, rows 1 to 46 identical to the
+  2026-12-23 map. rewrite_refs.py: 626 tokens, 14 marker keys. Gates a
+  (807 files), d (entries included) and b's history checks (legacy_s0
+  5,724 of 5,724, keyer_core 605 of 605, 4 min 41 s) PASS.
+- **Found by the dry run:** the docs now cite seven mutation runs, and the
+  runbook's fill named only two. The runbook now lists all seven
+  dispatches with the old runs' `files` and `only` inputs, read from their
+  `baseline` logs, and every key the fill needs (gl_full was missing too).
+- QA (qa 30fcf6c): open bugs none.
+- Not run: local pytest or cocotb (no code change since the green suite of
+  2026-12-23 on the same tools; CI's check and test ran them on e1bffc6).

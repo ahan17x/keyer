@@ -16,30 +16,31 @@ Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived, 63 proved
           BUGS 190: front/xbar in the chip build, 51449484427)
 D-104:    (1) lec 51331690151 PASS (2) gl_full 51370192306: 109/109 pass,
           2 not run, SDF 13 of 13 at each corner (3) on master: all
-          filled (4) dry run on bc21cf6: gates a, d, b
-          (history) PASS; repomove 5715d65, local
+          filled (4) dry run on e1bffc6: gates a, d, b
+          (history) PASS; repomove efa1e03, local; ready
 D-109:    timing theorem on master (formal/timing, PROOFS.md): 14/14
           proved, 11 bugs caught (24 runs); timing_proof green on GitHub
 D-108:    done on master: findings fixed or listed below; receive
           tolerance test (FACTS U25, U26; 802.3 unfetchable, E1/E15
           unverified; 10BASE-T jitter limit in README Limitations)
-QA:       open bugs none; farm 9.17e9 on frozen src, 0 div (qa a3bea97)
+QA:       open bugs none; farm 9.17e9 on frozen src, 0 div (qa 30fcf6c)
 Firmware: "For the firmware session (D-108)" below: quickstart at 60 MHz
 ```
 
-## Resume here (2026-12-23, session 13; D-101, D-104, D-108)
+## Resume here (2026-12-24, session 13; D-101, D-104, D-108)
 
 Working branch: **`master`** (frozen `src/`; frontpage merged). Read runs with `gh run view <id>`
 one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 
-1. Read the CI of the mutation-fill push (`check` is the long one).
-2. (done: repomove 5715d65 lists every mutation run the docs cite.)
-3. **Repo move** (D-101 6, branch `repomove`, local, 5715d65): the dry
-   run passed on bc21cf6 (runbook "Dry run, 2026-12-23 (second)"); run it
-   once more on the commit with the mutation fill, then stop and give Ahan
-   the steps; only on a day he is home. Never create, rename or change
-   visibility of repos.
-4. **Firmware session:** the items below.
+1. (done: every run of e1bffc6 green, `check` 51478750325 in 4 h 11 min.)
+2. **Repo move** (D-101 6, branch `repomove`, local, efa1e03): the third
+   dry run passed on e1bffc6 (runbook "Dry run, 2026-12-24"; gates a, d
+   and b's history checks). The steps are with Ahan; he does the GitHub
+   parts (new repository, rename, visibility) on a day he is home. After
+   his push: the runbook's "After the push" (seven mutation dispatches
+   with the old runs' inputs, then the fill). Rerun tidy if master moves:
+   it stops on any new doc not in MAPPING.
+3. **Firmware session:** the items below.
 
 ### For the firmware session (D-108; the review's findings in its files)
 
