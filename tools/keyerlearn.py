@@ -1031,8 +1031,10 @@ def h_crc(rows, msgs, aff, units, nbytes):
         msb = fb["name"] == "msb"
 
         def on_byte(bb, reg, A, msb=msb):
-            lines = ["mov r6, %s" % reg, "ldih r6, 1"] + (["rev8 r6"] if msb else [])
-            body_ = _crc_code(poly, "r6", False, "{P}") + ["shr r6", "cmpi r6, 1", "bne {B}"]
+            # the whole byte goes into the register at once (the bits above bit 0 wait their turn
+            # there), then eight steps
+            lines = (["mov r7, %s" % reg, "rev8 r7", "xor {A}, r7"] if msb else ["xor {A}, %s" % reg]) + ["ldi r6, 8"]
+            body_ = _crc_code(poly, None, False, "{P}") + ["djnz r6, {B}"]
             body_[0] = "{B}: " + body_[0]
             return [("\n".join(lines + body_).replace("{A}", A), len(lines) + 8 * len(body_))]
 
@@ -1435,6 +1437,8 @@ def h_xor_fold(rows, msgs, aff, units, nbytes):
         name = "half bytes" if w == 4 else "pairs of bits"
         text = "the XOR of the %s of message bytes %s" % (name, _span(S)) if whole else "the XOR of %d %s: %s" % (
             len(pieces), name, ", ".join("bits %d to %d of byte %d" % ((p & 7) + w - 1, p & 7, p >> 3) for p in pieces))
+        text += (" (four column parities: bit j of the field is the parity of bit j of every half byte)" if w == 4 else
+                 " (two parities: bit 0 of the field over the even bits, bit 1 over the odd bits)")
         fold = ["mov r7, {U}", "shr r7", "shr r7", "shr r7", "shr r7", "xor {U}, r7"]
         if w == 2:
             fold += ["mov r7, {U}", "shr r7", "shr r7", "xor {U}, r7"]
@@ -2922,6 +2926,9 @@ def describe(case, res):
         L.append("Message bits that never changed on their own in the recordings, so that their effect is not known "
                  "(the program sends them as the model guesses): %s." % ", ".join("byte %d bit %d" % (k >> 3, k & 7) for k in free[:24])
                  + (" and %d more" % (len(free) - 24) if len(free) > 24 else ""))
+    if free and fields:
+        L.append("Whether a check field also covers such a bit cannot be told from the recordings either; the program "
+                 "computes every field as it is described above.")
     L.append("Every bit's place was fitted on %d recordings with %d left over as a check." % (
         len(res["singles"]), res["aff"].checks))
     notes = res["notes"]

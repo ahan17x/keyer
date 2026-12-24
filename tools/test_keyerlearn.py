@@ -754,3 +754,253 @@ def test_names_no_protocol_of_the_pool():
     src = open(LEARNER).read().lower()
     for name in ids + ["uart"]:
         assert not re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(name.lower()), src), name
+
+
+# ---------------------------------------------------------------- family: frame structure with parity, checksum and CRC search
+
+SYNTH_DIR = os.path.join(HERE, "learn_cases", "synth")
+F5_CASES = {
+    #  name:    (pads,      message bytes (values each may take), messages back to back, cycles a message, clock, words of the description)
+    "crc24":    ([0, 1, 2], [256] * 5, 2, 7000, 12_000_000, ["24-bit CRC", "polynomial 0x864CFB", "start value 0xB704CE"]),
+    "crc24f":   ([19],      [256] * 6, 2, 5600, 60_000_000, ["24-bit CRC", "polynomial 0x800063"]),
+    "crc32":    ([18],      [256] * 4, 2, 62000, 12_000_000, ["32-bit CRC", "polynomial 0x4C11DB7", "each taken LSB first"]),
+    "crc32m":   ([22],      [256] * 3, 2, 47000, 12_000_000, ["32-bit CRC", "polynomial 0x4C11DB7", "each taken MSB first"]),
+    "crc5":     ([18, 19],  [128, 16], 2, 1500, 12_000_000, ["5-bit CRC", "polynomial 0x5"]),
+    "crc7":     ([20, 21],  [64, 256, 256, 256], 2, 4600, 12_000_000, ["7-bit CRC", "polynomial 0x9"]),
+    "crcrev":   ([1, 2, 3], [256] * 3, 2, 4200, 12_000_000, ["16-bit CRC", "polynomial 0x8005", "each taken LSB first"]),
+    "linlike":  ([18],      [64, 256, 256], 2, 50500, 12_000_000, ["parity", "carry out of 8 bits added back", "bytes as sent"]),
+    "sum2c":    ([4, 5, 6], [128, 256, 256], 2, 1600, 12_000_000, ["parity", "bytes as sent", "modulo 256"]),
+    "fletch":   ([20],      [256] * 5, 2, 27000, 12_000_000, ["two check bytes", "modulo 255", "running sums"]),
+    "fletch8":  ([18, 19],  [256] * 4, 2, 2700, 12_000_000, ["two check bytes", "modulo 256"]),
+    "nibsum":   ([20],      [16, 256, 256], 2, 52500, 12_000_000, ["sum, modulo 16", "half bytes"]),
+    "rowcol":   ([21],      [256] * 3, 2, 23000, 12_000_000, ["parity", "XOR of the half bytes", "column parities"]),
+    "evenodd":  ([18, 19, 20], [256] * 3, 2, 1800, 12_000_000, ["over the even bits"]),
+}
+
+
+def f5_words(name, clk):
+    return K.assemble(open(os.path.join(SYNTH_DIR, name + ".s")).read(), clk)
+
+
+def f5_run(words, msgs, pads, cycles):
+    return K.pad_edges(K.simulate(words, [b for m in msgs for b in m], cycles), pads, cycles)
+
+
+def f5_record(name, seed=1, shuffle=False):
+    """The rig's training set for a made-up speaker of tools/learn_cases/synth."""
+    pads, ranges, nmsg, cyc, clk, _ = F5_CASES[name]
+    words = f5_words(name, clk)
+    rng = random.Random(seed)
+    rnd = lambda: [rng.randrange(n) for n in ranges]
+    base = rnd()
+    lists = [[base]]
+    for i, n in enumerate(ranges):
+        for b in range(8):
+            if base[i] ^ (1 << b) < n:
+                m = list(base)
+                m[i] ^= 1 << b
+                lists.append([m])
+    lists += [[rnd()] for _ in range(16)]
+    nsingle = len(lists)
+    lists += [[rnd() for _ in range(nmsg)] for _ in range(4)]
+    recs = []
+    for msgs in lists:
+        run_end = cyc * len(msgs) + 2000
+        edges = f5_run(words, msgs, pads, run_end)
+        last = max([e[-1][0] for e in edges if e] or [0])
+        end = last + 4095 * ((run_end - last) // 4095)
+        recs.append(dict(messages=msgs, end=end, windows=[],
+                         edges=[[[-1, 1 if p < 8 else 0]] + [[t, v] for t, v in e] for p, e in zip(pads, edges)]))
+    if shuffle:
+        labels = [r["messages"] for r in recs[:nsingle]]
+        for k in range(nsingle):
+            recs[k]["messages"] = labels[(k + 1) % nsingle]
+    return dict(format=1, case=0, clock_hz=clk, pullups_on_uio=True, channels=[dict(pad=p) for p in pads],
+                message_bytes=len(ranges), recordings=recs)
+
+
+@pytest.mark.parametrize("name", sorted(F5_CASES))
+def test_f5_check_fields_are_learned_and_spoken(tmp_path, name):
+    pads, ranges, nmsg, cyc, clk, said = F5_CASES[name]
+    res, out = learn(tmp_path, f5_record(name))
+    assert res["status"] == "learned", res["reason"]
+    text = (out / "description.md").read_text()
+    for w in said:
+        assert w in text, (w, text)
+    words = K.assemble((out / "program.s").read_text(), clk)
+    assert len(words) <= 256
+    speaker = f5_words(name, clk)
+    rng = random.Random(77)
+    for trial in range(8):
+        msgs = [[rng.randrange(n) for n in ranges] for _ in range(nmsg if trial % 2 else 1)]
+        end = cyc * len(msgs) + 2000
+        want = f5_run(speaker, msgs, pads, end)
+        assert any(want), "the speaker made no change"
+        assert same_wave(want, f5_run(words, msgs, pads, end)), (name, msgs)
+        # the changed-message control: one bit of one message changed is another wave
+        i = rng.randrange(len(ranges))
+        b = rng.randrange(ranges[i].bit_length() - 1)
+        other = [list(m) for m in msgs]
+        other[0][i] ^= 1 << b
+        assert not same_wave(want, f5_run(words, other, pads, end)), (name, msgs, i, b)
+
+
+@pytest.mark.parametrize("name", ["crc24", "linlike", "rowcol", "fletch"])
+def test_f5_shuffled_labels_are_declined_quickly(tmp_path, name):
+    import time
+    t0 = time.time()
+    res, out = learn(tmp_path, f5_record(name, shuffle=True))
+    assert time.time() - t0 < 30
+    assert res["status"] == "declined" and res["reason"]
+
+
+def _f5_rows(f, w, msgs, aff, ev=50, order=None):
+    rows = []
+    for r, bit in enumerate(order or range(w)):
+        vec = sum(((f(m) >> bit) & 1) << k for k, m in enumerate(msgs))
+        e = aff.solve(vec)
+        site = K.Site("L", e, vec)
+        site.ev = ev + r
+        rows.append(dict(key=None, sites=[site], vec=vec, mask=None if e is None else e >> 1))
+    return rows
+
+
+def test_f5_wide_crc_code_is_the_crc_and_takes_the_same_time():
+    """The generated step of a CRC kept in two registers, run on the chip's
+    simulator: it computes CRC-32 and CRC-24, with the polynomial in
+    registers or as immediates, in a number of slots that does not depend
+    on the data."""
+    import keyersim
+
+    def reflect(x, w):
+        return int(("{:0%db}" % w).format(x)[::-1], 2)
+
+    def crc(data, w, poly):
+        v = 0
+        for byte in data:
+            v ^= byte
+            for _ in range(8):
+                v = (v >> 1) ^ (poly if v & 1 else 0)
+        return v
+
+    rng = random.Random(3)
+    for w, usual in ((32, 0x04C11DB7), (24, 0x864CFB), (17, 0x1002D), (32, 0x000000AF)):
+        poly = reflect(usual & ((1 << w) - 1), w)
+        for quick in (True, False):
+            fd = dict(poly=poly, hreg="r5", plreg="r3", phreg="r2",
+                      more_regs=[("hreg", ""), ("plreg", ""), ("phreg", "")] if quick else [("hreg", "")])
+            step = K._wide_step(fd, "r4")
+            src = ["ldw r3, %d" % (poly & 0xFFFF), "ldw r2, %d" % (poly >> 16), "ldi r4, 0", "ldi r5, 0"]
+            data = [rng.randrange(256) for _ in range(2)]
+            for byte in data:
+                src += ["ldi r7, %d" % byte, "xor r4, r7"] + step * 8
+            src.append("halt")
+            words = K.assemble("\n".join(src), 12_000_000)
+            m = keyersim.Machine()
+            m.load(words)
+            m.host_run(0, True)
+            n = 0
+            while m.threads[0].running and n < 10000:
+                m.step()
+                n += 1
+            want = crc(data, w, poly)
+            assert (m.threads[0].regs[4], m.threads[0].regs[5]) == (want & 0xFFFF, want >> 16), (w, quick)
+            assert len(step) <= (8 if quick else 16)
+
+
+def test_f5_small_and_turned_crcs_are_found():
+    """CRCs of 3 to 7 bits, sent either way round or inverted."""
+    def crc(data, w, poly, init):
+        v = init
+        for byte in data:
+            for j in range(7, -1, -1):
+                top = ((v >> (w - 1)) ^ (byte >> j)) & 1
+                v = ((v << 1) & ((1 << w) - 1)) ^ (poly if top else 0)
+        return v
+
+    rng = random.Random(12)
+    msgs = [[rng.randrange(256) for _ in range(3)] for _ in range(44)]
+    aff = K.Affine(msgs)
+    for w, poly, init, xor, order in ((3, 0x3, 0, 0, None), (4, 0x3, 0xF, 0, None), (5, 0x15, 0, 0x1F, None),
+                                      (6, 0x27, 0x3F, 0, "rev"), (7, 0x09, 0, 0, None), (7, 0x65, 0x7F, 0x7F, "rev")):
+        f = lambda m: crc(m, w, poly, init) ^ xor
+        bits = list(range(w - 1, -1, -1)) if order is None else list(range(w))
+        fd = K.h_crc(_f5_rows(f, w, msgs, aff, order=bits), msgs, aff, [], 3)
+        assert fd is not None and fd["kind"] == "crc", (w, poly)
+        assert "polynomial 0x%X" % poly in fd["text"], fd["text"]
+        for m in ([1, 2, 3], [200, 0, 255], [0, 0, 0]):
+            got, want = fd["value"](m), f(m)
+            assert all(((got >> fd["bits"][r]) & 1) == ((want >> bits[r]) & 1) for r in range(w)), (w, poly, m)
+
+
+def test_f5_sum_pairs_and_piece_xors_are_told_apart():
+    rng = random.Random(21)
+    base = [rng.randrange(256) for _ in range(4)]
+    msgs = [base] + [[b ^ (1 << j) if i == k else b for k, b in enumerate(base)] for i in range(4) for j in range(8)]
+    msgs += [[rng.randrange(256) for _ in range(4)] for _ in range(16)]
+    aff = K.Affine(msgs)
+
+    def fletcher(mod):
+        def f(m):
+            a = b = 0
+            for x in m[1:]:
+                a = (a + x) % mod
+                b = (b + a) % mod
+            return a | b << 8
+        return f
+
+    for mod in (255, 256):
+        fd = K.explain_one(_f5_rows(fletcher(mod), 16, msgs, aff), msgs, aff, [], 4)
+        assert fd is not None and "two check bytes over message bytes 1 to 3" in fd["text"] and "modulo %d" % mod in fd["text"]
+        assert fd["value"]([9, 250, 251, 252]) == fletcher(mod)([9, 250, 251, 252])
+    # the pair sent the other way round, and the second sum first
+    f = fletcher(256)
+    fd = K.explain_one(_f5_rows(lambda m: (f(m) >> 8) | (f(m) & 255) << 8, 16, msgs, aff), msgs, aff, [], 4)
+    assert fd is not None and "sum of sums is sent first" in fd["text"]
+    # column parities of half bytes; one parity over the even and one over the odd bits
+    cols = lambda m: (m[0] ^ m[0] >> 4 ^ m[2] ^ m[2] >> 4) & 15
+    fd = K.explain_one(_f5_rows(cols, 4, msgs, aff), msgs, aff, [], 4)
+    assert fd["kind"] == "xor" and "half bytes of message bytes 0, 2" in fd["text"] and fd["value"]([0x12, 0xFF, 0x48, 0]) == 0xF
+    x = lambda m: m[1] ^ m[3]
+    eo = lambda m: ((x(m) ^ x(m) >> 2 ^ x(m) >> 4 ^ x(m) >> 6) & 3)
+    fd = K.explain_one(_f5_rows(eo, 2, msgs, aff), msgs, aff, [], 4)
+    assert fd["kind"] == "xor" and "over the even bits" in fd["text"]
+    # neither is found in a product of bytes
+    assert K.explain_one(_f5_rows(lambda m: (m[0] * m[1]) & 0xFFFF, 16, msgs, aff), msgs, aff, [], 4) is None
+
+
+def test_f5_a_field_is_checked_on_every_recording():
+    """A sum that holds for the first message and its one-bit flips but not
+    for one random message is not a field."""
+    rng = random.Random(6)
+    base = [rng.randrange(256) for _ in range(3)]
+    msgs = [base] + [[b ^ (1 << j) if i == k else b for k, b in enumerate(base)] for i in range(3) for j in range(8)]
+    msgs += [[rng.randrange(256) for _ in range(3)] for _ in range(16)]
+    aff = K.Affine(msgs)
+    good = lambda m: (m[0] + m[1] + m[2]) & 255
+    assert K.explain_one(_f5_rows(good, 8, msgs, aff), msgs, aff, [], 3)["kind"] == "sum"
+    odd = msgs[-1]
+    bad = lambda m: good(m) ^ (0x10 if m == odd else 0)
+    assert K.explain_one(_f5_rows(bad, 8, msgs, aff), msgs, aff, [], 3) is None
+
+
+def test_f5_bits_that_never_varied_are_named(tmp_path):
+    """A message bit that never changed on its own in training: the
+    description says that its effect, and whether a check field covers it,
+    is not known."""
+    rec = f5_record("crc7")
+    for r in rec["recordings"]:
+        for m in r["messages"]:
+            m[1] &= 0x7F
+    rec["recordings"] = [r for k, r in enumerate(rec["recordings"]) if k == 0 or r["messages"] != rec["recordings"][0]["messages"]]
+    pads, ranges, nmsg, cyc, clk, _ = F5_CASES["crc7"]
+    speaker = f5_words("crc7", clk)
+    for r in rec["recordings"]:
+        end = cyc * len(r["messages"]) + 2000
+        edges = f5_run(speaker, r["messages"], pads, end)
+        r["edges"] = [[[-1, 0]] + [[t, v] for t, v in e] for e in edges]
+        r["end"] = max(e[-1][0] for e in edges if e)
+    res, out = learn(tmp_path, rec)
+    assert res["status"] == "learned", res["reason"]
+    text = (out / "description.md").read_text()
+    assert "byte 1 bit 7" in text and "cannot be told from the recordings" in text
