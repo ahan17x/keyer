@@ -337,7 +337,7 @@ def msg_bits(msg):
 class Site(object):
     """One place where the wave depends on the message: a level written
     (role L), a transition made or not (T) or a length chosen (D)."""
-    __slots__ = ("ev", "role", "expr", "vec", "k", "inv", "unit", "gi", "last", "fbit")
+    __slots__ = ("ev", "role", "expr", "vec", "k", "inv", "unit", "gi", "last", "fbit", "win")
 
     def __init__(self, role, expr, vec):
         self.role, self.expr, self.vec = role, expr, vec
@@ -348,6 +348,7 @@ class Site(object):
         self.gi = 0
         self.last = False
         self.fbit = None
+        self.win = None            # a change that depends on this bit and the one before (fit_windows)
 
 
 class Model(object):
@@ -521,6 +522,7 @@ def find_units(model, nbytes, R, aff=None):
     unit; runs of bits that depend on several message bits are left for
     find_fields."""
     full = (1 << R) - 1
+    fit_windows(model, R)
     sites = []
     for i, e in enumerate(model.events):
         for s in [e["dsite"]] + [x for x, _ in e.get("more", ())] + [e.get("csite"), e["site"]]:
@@ -1416,6 +1418,8 @@ def linearise(case, model, units, fields, q, opts):
             lvlreg[ch] = regs.get("the level of pad %d" % pads[ch])
             if model.init[ch]:
                 fix[ch] = (1, 0)
+    hreg = regs.get("the bit sent before") if any(e["site"] is not None and e["site"].win is not None for e in ev) else None
+    hs = dict(owner={})
     order = sorted(units, key=lambda u: u.first)
     active = []
     for u in order:
@@ -1568,6 +1572,7 @@ def linearise(case, model, units, fields, q, opts):
         return ready
 
     def start_unit(u, i):
+        win_start(hs, hreg, u, chain, i)
         for x in units:
             if x.started and x.pending and x.reg == u.reg:
                 flush_bit(x, i)
@@ -1621,7 +1626,7 @@ def linearise(case, model, units, fields, q, opts):
         elif s.gi != u.gi:
             flush_bit(u, i)
             if not u.shifted:
-                u.ready = chain("shr %s" % u.reg, (u.reg,), u.last_site + 1, i)
+                u.ready = chain(win_keep(hs, hreg, u, s) + "shr %s" % u.reg, (u.reg,), u.last_site + 1, i)
             u.gi = s.gi
             u.pol = u.base_inv
             u.shifted = False
@@ -1676,6 +1681,7 @@ def linearise(case, model, units, fields, q, opts):
         elif e["w"] == "L":
             u, rdy = use(e["site"], i)
             text = "outr %d, %s" % (pad, u.reg)
+            node = win_node(hs, hreg, e, u, pad, None)
         else:
             rl = lvlreg[ch]
             rdy = chan_free[ch]
@@ -1686,7 +1692,9 @@ def linearise(case, model, units, fields, q, opts):
                 chain("xori %s, 1" % rl, (rl,), rdy, i)
             else:
                 u, r1 = use(e["site"], i)
-                chain("xor %s, %s" % (rl, u.reg), (rl, u.reg), max(rdy, r1), i)
+                node = win_node(hs, hreg, e, u, pad, rl)
+                if node is None:
+                    chain("xor %s, %s" % (rl, u.reg), (rl, u.reg), max(rdy, r1), i)
             text = "outr %d, %s" % (pad, rl)
         chan_free[ch] = i + 1
         t = e["t"]
@@ -2084,6 +2092,8 @@ def predict(model, fields, msg, q=0, levels=None):
 
 
 def site_value(s, mb, msg, fields):
+    if s.win is not None:
+        return s.win["tab"][(site_value(s.win["p"], mb, msg, fields), site_value(s.win["c"], mb, msg, fields))]
     if s.fbit is not None:
         fd, j = s.fbit
         return ((fd["value"](msg) >> j) & 1) ^ s.inv
@@ -2748,6 +2758,8 @@ def _event_words(e, pads, rel, clk):
     if e["w"] == "Tc":
         return "%s: %s changes" % (at, p)
     s = e["site"]
+    if s.win is not None:
+        return "%s: %s %s" % (at, p, _win_words(s, e["w"]))
     if e["w"] == "L":
         return "%s: %s takes the bit%s" % (at, p, " inverted" if s.inv else "")
     return "%s: %s changes when the bit is %s" % (at, p, "0" if s.inv else "1")
@@ -2915,6 +2927,260 @@ def _close(a, b, snap):
         if not _close(x, y, snap):
             return False
     return True
+
+# ---------------------------------------------------------------- codes with memory: a change that depends on two bits in a row
+
+def _obs(s):
+    """What the recordings show at a site, one bit per recording."""
+    return s.win["vec"] if s.win is not None else s.vec
+
+
+def _stream_bits(model):
+    """The bits of a grid model in the order they are sent: each a run of
+    sites that follow the same expression of the message bits."""
+    bits = []
+    for i, e in enumerate(model.events):
+        s = e["site"]
+        if s is None or s.win is not None or s.expr is None or not weight(s.expr):
+            continue
+        m = s.expr >> 1
+        if bits and bits[-1]["mask"] == m:
+            bits[-1]["last"] = i
+            continue
+        bits.append(dict(mask=m, ref=s, vec=s.vec, t=e["t"], first=i, last=i))
+    return bits
+
+
+def _table2(W, x, y, full):
+    """W as a function of x and y where the recordings allow: {(x, y): W}
+    for the combinations that occur, None if W is no function of the two."""
+    tab = {}
+    for a in (0, 1):
+        for b in (0, 1):
+            m = (x if a else x ^ full) & (y if b else y ^ full)
+            if not m:
+                continue
+            w = W & m
+            if w and w != m:
+                return None
+            tab[(a, b)] = 1 if w else 0
+    return tab
+
+
+def _apply2(tab, x, y, full):
+    out = 0
+    for (a, b), v in tab.items():
+        if v:
+            out |= (x if a else x ^ full) & (y if b else y ^ full)
+    return out
+
+
+def _make_window(s, p, c, tab):
+    """Site s is read as a function of the bit before (stream bit p) and
+    the bit it belongs to (c); for grouping it then counts as a place of
+    c, with c's expression."""
+    s.win = dict(p=p["ref"], c=c["ref"], tab=dict(tab), vec=s.vec)
+    s.expr, s.vec = c["ref"].expr, c["ref"].vec
+
+
+def _levels_before(model, ch, t, full):
+    """The level of a channel just before time t, one bit per recording."""
+    lv = full if model.init[ch] else 0
+    for e in model.events:
+        if e["ch"] != ch or e["t"] >= t:
+            continue
+        if e["w"] == "c":
+            lv = full if e["v"] else 0
+        elif e["w"] == "L":
+            lv = _obs(e["site"])
+        elif e["w"] == "Tc":
+            lv ^= full
+        elif e["w"] == "T":
+            lv ^= _obs(e["site"])
+    return lv
+
+
+def fit_windows(model, R):
+    """Codes with memory. A change that no affine function of the message
+    explains is tried as a function of two bits sent one after the other
+    (the bit it belongs to and the bit before): a truth table read off the
+    recordings. Where the same place of every other bit carries such a
+    table and a pair of bits never took one of its four combinations in
+    the recordings, that pair's place is read with the same table (the
+    recordings alone would allow a simpler, wrong rule there)."""
+    if model.kind != "G":
+        return
+    full = (1 << R) - 1
+    ev = model.events
+    todo = [(i, e) for i, e in enumerate(ev) if e["site"] is not None and e["site"].expr is None
+            and e["site"].win is None and e["site"].role in ("L", "T")]
+    if not todo:
+        return
+    bits = _stream_bits(model)
+    members = {}
+    for i, e in todo:
+        s = e["site"]
+        idx = next((k for k, b in enumerate(bits) if b["last"] > i), len(bits))
+        for a, b in ((idx - 1, idx), (idx - 2, idx - 1)):
+            if a < 0 or b >= len(bits) or (b == idx - 1 and idx < len(bits) and bits[idx]["first"] < i):
+                continue
+            tab = _table2(s.vec, bits[a]["vec"], bits[b]["vec"], full)
+            if tab is None or len(tab) < 4:
+                continue
+            key = (e["ch"], s.role, e["t"] - bits[b]["t"], bits[b]["t"] - bits[a]["t"])
+            members.setdefault(key, []).append((e, tuple(sorted(tab.items()))))
+            _make_window(s, bits[a], bits[b], tab)
+            break
+    # the same place of the other bits: the bits whose changes were read this way stand one bit
+    # time apart; that row of bits is followed as far as it goes, and every pair in it is read
+    # with the same table
+    where = dict((id(e["site"]), e) for e in ev if e["site"] is not None)
+    for key in sorted(members, key=lambda k: -len(members[k])):
+        ch, role, dt, sp = key
+        tabs = set(t for _, t in members[key])
+        mem = [e for e, _ in members[key] if e["site"].win is not None]
+        if len(tabs) != 1 or len(mem) < 2 or sp <= 0:
+            continue
+        tab = dict(members[key][0][1])
+        refs = [where[id(r)] for e in mem for r in (e["site"].win["p"], e["site"].win["c"])]
+        rch, rrole = refs[0]["ch"], refs[0]["site"].role
+        if any(r["ch"] != rch or r["site"].role != rrole for r in refs):
+            continue
+        row = dict((r["t"], r) for r in refs)
+        plain = dict((e["t"], e) for e in ev if e["ch"] == rch and e["site"] is not None and e["site"].win is None
+                     and e["site"].role == rrole and e["site"].expr is not None and weight(e["site"].expr))
+        grew = True
+        while grew:
+            grew = False
+            for t in list(row):
+                for t2 in (t - sp, t + sp):
+                    if t2 not in row and t2 in plain:
+                        row[t2] = plain[t2]
+                        grew = True
+        # what follows such a place on the same pin, when it is always the same fixed change
+        follow = set()
+        for e0 in mem:
+            nx = next((x for x in ev if x["ch"] == ch and x["t"] > e0["t"]), None)
+            follow.add((nx["t"] - e0["t"], nx["v"]) if nx is not None and nx["w"] == "c" else None)
+        follow = follow.pop() if len(follow) == 1 else None
+        plan = []
+        uniform = True
+        for t0 in sorted(row):
+            if t0 + sp not in row:
+                continue
+            pa = dict(ref=row[t0]["site"], vec=row[t0]["site"].vec)
+            pb = dict(ref=row[t0 + sp]["site"], vec=row[t0 + sp]["site"].vec)
+            t = t0 + sp + dt
+            short = len(_table2(0, pa["vec"], pb["vec"], full)) < 4
+            want = _apply2(tab, pa["vec"], pb["vec"], full)
+            # the place itself may sit a few cycles off (the device's own work between bytes)
+            near = sorted((abs(x["t"] - t), k) for k, x in enumerate(ev) if x["ch"] == ch and abs(x["t"] - t) <= sp // 8
+                          and (x["t"] == t or (x["site"] is not None and x["site"].role == role and x is not row.get(x["t"]))))
+            e1 = ev[near[0][1]] if near else None
+            if e1 is None:
+                if want == (0 if role == "T" else _levels_before(model, ch, t, full)) and short:
+                    plan.append(("new", t, pa, pb))
+                elif not short:
+                    uniform = False
+            elif e1["site"] is not None:
+                s1 = e1["site"]
+                if s1.role == role and _obs(s1) == want:
+                    if s1.win is None and not short:
+                        uniform = False         # an affine place that happens to agree: not this code
+                    elif s1.win is None or s1.win["p"] is not pa["ref"] or s1.win["c"] is not pb["ref"] or s1.win["tab"] != tab:
+                        plan.append(("site", e1, pa, pb))
+                elif not short:
+                    uniform = False
+            elif short and ((role == "T" and e1["w"] == "Tc" and want == full)
+                            or (role == "L" and e1["w"] == "c" and want == (full if e1["v"] else 0))):
+                plan.append(("fixed", e1, pa, pb))
+            elif not short:
+                uniform = False
+        if not uniform:
+            continue
+        for what, x, pa, pb in plan:
+            want = _apply2(tab, pa["vec"], pb["vec"], full)
+            if what == "site":
+                x["site"].vec = _obs(x["site"])
+                _make_window(x["site"], pa, pb, tab)
+                continue
+            s1 = Site(role, None, want)
+            _make_window(s1, pa, pb, tab)
+            if what == "fixed":
+                x.update(w=role, v=None, site=s1)
+                continue
+            ev.append(dict(t=x, ch=ch, w=role, v=None, site=s1, dsite=None, extra=0))
+            if follow is not None and not any(y["ch"] == ch and x < y["t"] <= x + follow[0] for y in ev):
+                ev.append(dict(t=x + follow[0], ch=ch, w="c", v=follow[1], site=None, dsite=None, extra=0))
+        ev.sort(key=lambda e: (e["t"], e["ch"]))
+
+
+def win_start(hs, hreg, u, chain, i):
+    """linearise, when a unit's register is loaded: if the unit's first bit
+    has a change that depends on the bit before, that bit (the last of the
+    unit sent before) is copied to the history register first."""
+    need = next((s for s in u.groups[0] if s.win is not None), None)
+    if need is not None:
+        p = need.win["p"]
+        pu = p.unit
+        if pu is None or pu is u or not pu.started or hs["owner"].get(pu.reg) is not pu or pu.gi != p.gi or pu.shifted:
+            raise Late("a change depends on the bit before it, and that bit is no longer in a register")
+        chain("mov %s, %s" % (hreg, pu.reg), (hreg, pu.reg), max(pu.ready, pu.last_site + 1), i)
+        hs["pol"], hs["src"] = pu.pol, (pu, pu.gi)
+    hs["owner"][u.reg] = u
+
+
+def win_keep(hs, hreg, u, s):
+    """linearise, when a unit goes on to its next bit: the instruction that
+    keeps the bit just sent, if a change of the next bit depends on it."""
+    if s.gi != u.gi + 1 or not any(x.win is not None for x in u.groups[s.gi]):
+        return ""
+    hs["pol"], hs["src"] = u.pol, (u, u.gi)
+    return "mov %s, %s\n" % (hreg, u.reg)
+
+
+def win_node(hs, hreg, e, u, pad, rl):
+    """The timed write of a change that depends on two bits: the bit
+    before is in bit 0 of the history register, the bit itself in bit 0 of
+    the unit's register; the table is computed with AND and XOR in the
+    slots before the write. rl: the register that holds the pin's level
+    when the change is a transition, None when it is the level itself."""
+    s = e["site"]
+    w = s.win
+    if w is None:
+        return None
+    p, c = w["p"], w["c"]
+    if hs.get("src") != (p.unit, p.gi) or c.unit is not u:
+        raise Late("a change depends on the bit before it, and that bit was not kept")
+    xi, yi = hs["pol"] ^ p.inv, u.pol ^ c.inv
+    g = lambda a, b: w["tab"][(a ^ xi, b ^ yi)]
+    c0 = g(0, 0)
+    a1, b1 = g(1, 0) ^ c0, g(0, 1) ^ c0
+    d = g(1, 1) ^ a1 ^ b1 ^ c0
+    if d:
+        code = ["mov r7, %s" % hreg, "and r7, %s" % u.reg] + (["xor r7, %s" % hreg] if a1 else []) + (["xor r7, %s" % u.reg] if b1 else [])
+    elif a1:
+        code = ["mov r7, %s" % hreg] + (["xor r7, %s" % u.reg] if b1 else [])
+    elif b1:
+        code = ["mov r7, %s" % u.reg]
+    else:
+        code = ["ldi r7, 0"]
+    if c0:
+        code.append("xori r7, 1")
+    if rl is None:
+        code.append("outr %d, r7" % pad)
+    else:
+        code += ["xor %s, r7" % rl, "outr %d, %s" % (pad, rl)]
+    return dict(k="w", t=e["t"], text="\n".join(code), words=len(code), lead=len(code) - 1, slots=len(code))
+
+
+def _win_words(s, role):
+    w = s.win
+    on = sorted((a ^ w["p"].inv, b ^ w["c"].inv) for (a, b), v in w["tab"].items() if v)
+    both = w["p"].fbit is None and w["c"].fbit is None and w["p"].k is not None and w["c"].k is not None
+    what = "the bit before and the bit are" if both else "the bit sent before and this one (as sent) are"
+    return "%s when %s %s" % ("changes" if role == "T" else "is high", what,
+                              " or ".join("%d, %d" % ab for ab in on) or "never")
 
 
 def find_continuous(model, singles):
