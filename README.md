@@ -33,8 +33,10 @@ gives the command or workflow that checks each one):
 - **Gate level:** 109 of the 111 tests run on the hardened netlist, and
   all 109 pass (two cannot run there, for stated reasons); 13 tests with
   the layout's delays pass at each of the three corners.
-- **Mutation testing:** [pending: mutation] of the frozen RTL's 3,111
-  mutants killed or proved equivalent.
+- **Mutation testing:** of 3,478 single-line faults in the frozen RTL,
+  the tests and proofs catch 3,340 and none survives; 63 are proved
+  equivalent by Yosys, 72 are judged equivalent on a written reason, one
+  row each in `tools/mutate_equivalents.md`, and 3 do not compile.
 
 **The timing theorem.** In each core, whatever the program and whatever
 the pins and the host do, a thread acts in its own clock slot and no other, every
@@ -181,7 +183,9 @@ what it prints.
   timing theorem above is proved in its parts on both tile kinds
   ([docs/PROOFS.md](docs/PROOFS.md)). The hardened netlist is proved equivalent to the RTL (15,312 of
   15,312 points). Mutation testing measures the suite itself
-  ([pending: mutation] on the frozen RTL). A separate QA session fuzzed
+  (on the frozen RTL: 3,340 of 3,478 faults caught, 0 survivors, the
+  rest equivalent or not a valid design; counts in
+  [docs/EVIDENCE.md](docs/EVIDENCE.md)). A separate QA session fuzzed
   the RTL against the model for 9.17 billion cycles with 0 divergences
   and ran a red team against the contract; how each of its findings was
   resolved is in [docs/VERIFICATION.md](docs/VERIFICATION.md).

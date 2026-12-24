@@ -33,7 +33,7 @@ GitHub (the `sigrok` workflow) and wherever sigrok-cli is installed.
 | 6 | Equivalence | a restructured core against the core it replaces | every flop input and output bit | `bash formal/equiv_core.sh GIT_REF` |
 | 6d | Netlist equivalence | the hardened gate-level netlist of a `gds` run against the RTL it was built from, the SRAM macros black boxes (D-104 1) | the freeze's netlist (`gds` run 51012864700): 4,952 of 4,952 netlist flops paired with RTL flops (4,904 by name, 48 by function), the RTL's other 160 flops proved duplicates synthesis merged; 15,312 of 15,312 points proved (every flop's data, clock and reset, 272 macro pin bits, 24 output bits, 160 merge obligations), FSM recoding proved separately; 5 planted bugs fail, a sixth (equivalent) edit passes. On GitHub the same counts (`lec` run 51331690151, 2026-12-23) | `bash formal/lec/run.sh NETLIST`; the `lec` workflow after every `gds` run |
 | 7 | Gate level | the hardened netlist (and the FPGA netlist) against the whole suite at the pads (lockstep included: the chip model checks all 24 output pads every cycle); a subset with the layout's delays at three corners and 60 MHz (7b) | until the freeze, the pads-only tests: 35 passed, 71 skipped of 106 (`gl_test`, `gds` run 51012864700). Now 109 of the 111 tests run on the netlist and all 109 pass, 2 cannot run there (reasons in section 7); with the layout's delays 13 of 13 pass at each of the three corners (`gl_full` run 51370192306 on that `gds` run) | `gl_test` job of the `gds` workflow; `.github/workflows/gl_full.yaml` (input `gds_run`); `bash fpga/alhambra2/sim.sh` |
-| 8 | Mutation | the test suite and the proofs against single-line faults in the RTL | the last full campaign, on master 7c6629b (2026-12-11, the single-tile design before the 8x4 merge): 2,118 mutants, 2,021 killed, 97 equivalent (73 proved, 24 on a written reason; one row had exposed an RTL fault, fixed by D-047); since then each merged stage on the modules it changed. Today's RTL has 2,259 mutants in the default files plus 367 in `keyer_tile.v`, `keyer_front.v` and `keyer_xbar.v` (`python3 tools/mutate.py list`); its campaign is part of the freeze evidence (D-100) | the `mutation` workflow; `python3 tools/mutate.py run --only ID,... -j 4`; `python3 tools/mutate.py prove-equivalents docs/mutation_full.jsonl` |
+| 8 | Mutation | the test suite and the proofs against single-line faults in the RTL | the freeze campaign, on `rtl-freeze`'s RTL (2026-12-23): 3,478 mutants, 3,340 killed, 0 survived; 135 equivalent (63 proved by Yosys, 72 on a written reason, 28 of those rows with a reset-sequence miter proof from an earlier campaign on the same line); 3 do not compile. The keyer-s0 copies other than its core are not mutated (keyer-s0's tile: `formal/legacy_s0/make.sh --check` regenerates them from the tag and `equiv.sh` proves the tile equivalent to it). Before it, the single-tile campaign on master 7c6629b (2026-12-11): 2,118 mutants, 2,021 killed, 97 equivalent | the `mutation` workflow; `python3 tools/mutate.py run --only ID,... -j 4`; `python3 tools/mutate.py prove-equivalents docs/mutation_full.jsonl` |
 | 9 | Static firmware timing | every `WAITD` of every program against the slots the program can spend before it, on all paths | 38 `WAITD` sites in the 12 programs of 2026-10-05; today all 129 `fw/*.s` pass at 60 MHz with no timing fault, where 77 waits in 38 programs that the check cannot bound (a computed jump, a wait on the host or the peer) carry a written reason (`; timing:`) in place of a bound; QA's count on the firmware branch, 124 programs at 60 and 50 MHz (NUMBERS PG2; `eth_10bt_tx.s` refuses 50 MHz by design) | `python3 tools/keyerasm.py fw/NAME.s --check-timing` |
 | 10 | sigrok decode | the waveforms at the pads, read by sigrok's own protocol decoders, against what the test or the firmware meant to send | 12 recordings and one line the script makes, 14 cases, 24 checks (`sigrok` run 50898529605): UART, the host SPI, SPI master and slave, I2C master and slave, I2C and CAN between two tiles, JTAG, SWD, PS/2, WS2812, USB low speed, and MIDI on a line the script makes; 10BASE-T has no sigrok decoder | `KEYER_SIGROK_DIR=$PWD/sigrok_out make -C test`; `bash scripts/sigrok_decoders.sh DIR`; `python3 scripts/sigrok_check.py sigrok_out --decoders DIR` |
 | 11 | Receive tolerance | the frozen serializer's two receivers (10BASE-T on tile 0, low-speed USB on tiles 0, 1 and 2) against a line whose transmitter clock is offset by a set ppm and whose edges are moved, in continuous time; the review's measured boundaries (`docs/RX_TOLERANCE.md`) | 98 boundary rows, two points each, the review's frame counts and seed; 11 cases replayed in Icarus with identical logs; about 20 s | `python3 -m pytest tools/test_rx_tolerance.py -q` |
@@ -806,15 +806,31 @@ equivalent (27 module level, 20 top level, 26 miter, 24 written reason),
 campaign** (`docs/mutation_full.jsonl` replaced; 37 notes updated by
 `--update`).
 
-That is the single-tile RTL of `rtl-freeze`, and `docs/mutation_full.jsonl`
-still holds it. The three-tile chip's RTL has 2,259 mutants in the default
-files (serializer 625, capture 437, core 468, host 369, top 9, and the
-rest) plus 367 in `keyer_tile.v`, `keyer_front.v` and `keyer_xbar.v`
-(`python3 tools/mutate.py list` on s3b). Each merged stage ran the
-campaign on the modules it changed (stage 3s: run 49979880579, 0
-survivors, `docs/AREA.md`); the run on s3b (50898517842) was cancelled,
-and the freeze candidate's run on the changed modules, the keyer-s0 core
-included, is part of D-100's evidence.
+That was the single-tile RTL. **Freeze campaign on the three-tile chip
+(2026-12-23).** The default files (2,455 mutants) and `keyer_s0_core.v`
+(656) ran in runs 51237659057, 51237673114, 51237686716 (cancelled after
+its last shard had written its rows) and 51237699989 on `rtl-freeze`;
+the three errors were rerun in 51324891520, and `ser-dfd965b3`, whose
+proof timed out there, locally with `--timeout 30000` (equivalent at the
+module level, 2,624 s). `keyer_tile.v`, `keyer_front.v` and
+`keyer_xbar.v` (367) ran in 51423160652. It left 29 survivors in the
+front end and the crossbar that an older run on the same files had
+reported killed. Those kills were BUGS 123's flaky test, and the tool
+judged both files in the two-tile build, where the three-tile tests are
+skipped (BUGS 190). `tools/mutate.py` now runs them in the chip's build,
+and run 51449484427 reran the 29 there: 11 killed by
+`test_n3_front_end_lockstep` (the CORESEL and IRQSRC byte gating), and 18
+reset values with a reason each in `tools/mutate_equivalents.md`.
+**Final: 3,478 mutants, 3,340 killed, 0 survived, 135 equivalent (34
+module level, 29 top level, 72 on a written reason, of which 28 rows also
+carry a reset-sequence miter proof from an earlier campaign on the same
+source line, not rerun on this RTL), 3 that do not compile
+(`tools/mutate_invalid.md`), 0 errors** (`python3 tools/mutate.py
+report docs/mutation_full.jsonl --expected --files ...`: no mutant
+without a result). `docs/mutation_full.jsonl` now holds these rows. The
+other `keyer_s0_*` files are keyer-s0's tile renamed and are not mutated;
+`formal/legacy_s0/make.sh --check` regenerates them from the tag and
+`formal/legacy_s0/equiv.sh` proves the tile equivalent to it.
 
 Would miss: faults the operators do not make (two-line faults, timing,
 anything inside the macro); code under `KEYER_IMEM_FLOPS` is tested with

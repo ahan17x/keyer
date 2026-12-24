@@ -197,8 +197,10 @@ that reproduces its numbers; the counts below are those of this tree
   rules it out and the RTL writes the word whole anyway (DECISIONS D-047).
   Since then each merged stage ran mutation on the modules it changed
   (stage 3s, run 49979880579: 0 survivors, `docs/AREA.md`). The campaign
-  on the frozen chip: [pending: mutation] of 3,111 mutants killed or
-  proved equivalent.
+  on the frozen chip: 3,478 mutants, 3,340 killed, 0 survivors, 63 proved
+  equivalent by Yosys, 72 judged equivalent on a written reason
+  (`tools/mutate_equivalents.md`), 3 that do not compile
+  (`tools/mutate_invalid.md`).
 - Static timing: every hardening run is checked at all three process
   corners, and the merge rule for any change under `src/` is a clean run
   at 60 MHz (setup met at every corner, no max slew or max cap violation,
