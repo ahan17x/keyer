@@ -46,8 +46,9 @@ apart by the ID register's second byte.
   read off the listing. A full-duplex protocol
   is two straight-line programs.
 - 16-bit datapath, eight registers per thread, 98 instructions, all 16
-  bits wide (`docs/isa.md`). Pin instructions set and clear the 14 output
-  pins, and read, branch on and wait for any of the 24, by level or by edge; inputs pass a
+  bits wide (`docs/isa.md`). Pin instructions set and clear the 14 pins a core can drive (the 8
+  bidirectional and the 6 outputs of the 19), and read, branch on and wait
+  for any of the 24 pin numbers (the 19 and the five host pins), by level or by edge; inputs pass a
   two-flop synchroniser (two clocks of latency, exactly).
 - Each thread has a 16-byte inbox and a 16-byte outbox to the host.
 - A stopped thread is started by the host (CTRL) or by the other thread

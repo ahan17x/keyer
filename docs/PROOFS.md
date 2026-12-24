@@ -1,6 +1,6 @@
 # Keyer: the timing theorem and its proofs
 
-The proofs read the frozen RTL, tag `keyer-s5` (the chip; nothing under
+The proofs read the frozen RTL, tag `keyer-s5` (the same commit as `rtl-freeze`; the chip; nothing under
 `src/`, `info.yaml` or `macro/` was changed to prove it), and run in CI on
 every push that touches `src/` or `formal/` (workflow `timing_proof`).
 They were written by a separate session that changes neither the RTL nor

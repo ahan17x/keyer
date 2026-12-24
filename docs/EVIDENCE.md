@@ -3,7 +3,7 @@
 Every number the [README](../README.md) states, the value, and the exact
 command or GitHub workflow that produces it. "The freeze's layout run" is
 `gds` run 51012864700 (2026-12-22): its `src/`, `info.yaml` and `macro/`
-are those of the frozen chip (git tag `rtl-freeze`, 2026-12-22). Run ids
+are those of the frozen chip (git tags `rtl-freeze` and `keyer-s5`, one commit, 2026-12-22). Run ids
 are those of this repository's GitHub Actions. Where a value is still
 being produced the table says pending, and what it waits for.
 

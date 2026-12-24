@@ -48,19 +48,21 @@ gives the command or workflow that checks each one):
   equivalent by Yosys, 72 are judged equivalent on a written reason, one
   row each in `tools/mutate_equivalents.md`, and 3 do not compile.
 
-**The timing proofs, for the core.** In each core, whatever the program
-and whatever the core's inputs, a thread acts in its own clock slot and no
-other, every instruction finishes in that slot except a short list of
-waits, each wait finishes in the first slot its condition holds (`WAITD`
-exactly when its deadline is reached), and nothing holds a thread back but
-those waits, the other thread's `STOP`, the host stopping or resetting it,
-and the loss of the first slot after a start. This is machine-proved on
-the core, for every program and every depth, on both core kinds
-(`python3 formal/timing/run.py`; `run.py --bugs` shows 11 planted bugs
-caught). The step from the core to the pins is not proved yet: the
-wiring inside the tile between the core and its pin unit, FIFOs and
-serializer is outside the proofs, and a QA red team showed that a tile
-whose every pin edge is one cycle late passes them. The pin timing of the
+**The timing proofs, for the instruction unit.** Each core's two threads
+take turns, one clock cycle each; a thread's cycles are its *slots*. In
+each core's instruction unit, whatever the program and whatever the unit's
+inputs, a thread acts in its own slot and no other, every instruction
+finishes in that slot except a short list of waits, each wait finishes in
+the first slot its condition holds (`WAITD`, which waits for a deadline
+on the thread's timer, exactly when the deadline is reached), and nothing
+holds a thread back but those waits, the other thread's `STOP`
+instruction, the host stopping or resetting it, and the loss of the first
+slot after a start. This is machine-proved for every program and every
+depth, on both kinds of core (`python3 formal/timing/run.py`;
+`run.py --bugs` shows 11 planted bugs caught). The step to the pins is not
+proved yet: the wiring between the instruction unit and the core's pin
+unit, FIFOs and serializer is outside the proofs, and a QA red team showed
+that a core whose every pin edge is one cycle late passes them. The pin timing of the
 frozen chip rests on the lockstep tests until the proofs are extended.
 Values, the crossbar, the serializer's own pin timing, the SRAM macro and
 silicon are not covered either ([docs/PROOFS.md](docs/PROOFS.md)). As a
@@ -137,14 +139,19 @@ a browser: `python3 tools/playground.py build`, then
 it needs a network connection).
 
 With the full toolchain, in simulation (Python 3.11 or later, Icarus
-Verilog and cocotb; [docs/SETUP.md](docs/SETUP.md) has the install
-steps):
+Verilog and cocotb; a stock Mac's `python3` is 3.9, and
+[docs/SETUP.md](docs/SETUP.md) has the install steps). On Ubuntu, install
+`python3-venv` first:
 
 ```sh
+python3 -m venv .venv && . .venv/bin/activate
 pip install cocotb pytest
-python3 -m pytest tools/ -q          # assembler, golden model, firmware on the model (about 40 min on a GitHub runner)
-cd test && make                      # cocotb: the RTL in lockstep with the golden model
+python3 -m pytest tools/ -q          # assembler, golden model, firmware on the model (about 40 min)
+cd test && make                      # cocotb: the RTL in lockstep with the golden model (about 40 min)
 ```
+
+Both times are from a clean Ubuntu 24.04 machine in QA's test (40 min 48 s
+and 38 min).
 
 Assemble a program and read its listing and its timing check:
 
@@ -157,7 +164,9 @@ is the first hour: identity, a self-test of all three cores, UART both
 ways, the chip recording its own UART, and I2C between two cores. Before
 the chips arrive, `python3 tools/dayone/run.py` runs the same steps
 against the chip model under MicroPython (it needs the `micropython`
-binary), and the `dayone` workflow checks that DAY_ONE.md still matches
+binary: Ubuntu's `micropython` package, or `brew install micropython` on
+a Mac; about one minute on Ubuntu and two to three and a half on a Mac in
+QA's runs), and the `dayone` workflow checks that DAY_ONE.md still matches
 what it prints.
 
 ## Results
@@ -167,7 +176,8 @@ what it prints.
   +0.053 / +0.223 / +0.498 ns), with no slew, capacitance, fanout or
   routing violation, LVS and antenna errors 0, and passes all ten of Tiny
   Tapeout's precheck checks; its gate-level test job passed (35 tests run
-  through the pads alone, 71 skipped, 0 failed, of the 106 that run had).
+  through the pads alone, 71 skipped, 0 failed, of the 106 tests the
+  suite had then; it has 111 now).
   [docs/AREA.md](docs/AREA.md) has every hardening run.
 - **Protocols.** 105 protocols pass hidden tests: each test was written
   from the protocol's primary documents by a separate session that writes
@@ -193,8 +203,8 @@ what it prints.
   serializer and the crossbar, and prove cores 1 and 2 equal to the core
   they were taken from; the core's datapath, the host interface and the
   top level have no formal proofs and rest on the lockstep tests. The
-  timing proofs above cover the core, not yet the tile's wiring to its
-  pins ([docs/PROOFS.md](docs/PROOFS.md)). The hardened netlist is proved
+  timing proofs above cover each core's instruction unit, not yet its
+  wiring to the pins ([docs/PROOFS.md](docs/PROOFS.md)). The hardened netlist is proved
   equivalent to the RTL as synthesis reads it (15,312 of 15,312 points;
   the limits of that check are in the list at the top). Mutation testing measures the suite itself
   (on the frozen RTL: 3,340 of 3,478 faults caught, 0 survivors, the
@@ -225,7 +235,7 @@ What has not been done, plainly:
 - **Cores 1 and 2 are the older core.** They have 256 words, instruction
   set version 3, and no SPI master mode or 10BASE-T receive.
 - **Gate-level simulation is new.** Before the freeze the gate-level job
-  ran 35 of the 106 tests (those that need nothing but the pads). The whole
+  ran 35 of the 106 tests the suite then had (those that need nothing but the pads). The whole
   suite now runs on the netlist through the pads (109 of the 111 tests,
   all passing; two cannot run there, for the reasons in
   [docs/VERIFICATION.md](docs/VERIFICATION.md) section 7), and there the pads
