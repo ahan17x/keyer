@@ -778,3 +778,14 @@ Log:
   `python3 tools/bench_learn.py --dir <dir> model --jitter 2 --seed
   model` ends `model: PASS` (46 words; sigrok read 6 of 6 fresh
   messages from the sampler's recording and from tile 0's capture).
+- 15:30 UTC: the rehearsal found a fault in the pipeline: the
+  recording job of mrf24j40 (a kept-back development protocol) failed
+  at once, because its case file reads a pinned sigrok decoder's name
+  tables when it is loaded and the recording job, unlike the accept and
+  check jobs, did not fetch the pinned decoders. Fixed in the workflow
+  (the recording job now fetches them; default 28: a pipeline fault is
+  fixed). To know whether a drawn protocol would have met it, every
+  case file was loaded on this Mac with no decoders present (loading
+  reads the file's definitions; it makes no recording and runs no
+  judge or learner): only mrf24j40 fails. The rest of the rehearsal
+  runs on; mrf24j40 is not in its results.

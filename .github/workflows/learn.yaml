@@ -114,11 +114,17 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install pytest            # the judges import it
+      # a case file may read a pinned decoder's name tables when it is loaded
+      # (mrf24j40 does): the recording job needs them as the accept job does
+      - name: Fetch the pinned sigrok decoders
+        shell: bash
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
       - name: The recordings (LEARN.md 5)
         shell: bash
         env:
           R: ${{ needs.plan.outputs.R }}
           KEYER_LEARN_RUN: '1'
+          KEYER_SIGROK_DECODERS: ${{ runner.temp }}/sigrok_decoders
         run: |
           mkdir -p work io
           python -u tools/learn_rig.py record ${{ matrix.id }} -R "$R" -o work/recordings.json --io io
