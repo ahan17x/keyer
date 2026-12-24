@@ -5,7 +5,7 @@ learner writes the program, Keyer speaks it back and sigrok reads it.
 
     python3 tools/bench_learn.py plan                                    the messages to play, and the AD3's send list
     python3 tools/bench_learn.py --serial PORT --clock 50e6 record       one capture a message, labelled
-    python3 tools/bench_learn.py learn [--lead-in]                       the learner, apart, on the recordings
+    python3 tools/bench_learn.py learn                                   the learner, apart, on the recordings
     python3 tools/bench_learn.py --serial PORT --clock 50e6 speak --ad3  the learned program sends fresh messages
     python3 tools/bench_learn.py compare captures/wf/learn_speak.csv     sigrok on the AD3's recording of them
     python3 tools/bench_learn.py compare --heard                         sigrok on Keyer's own capture of them
@@ -44,9 +44,10 @@ the pad to speak on (uo5 = 21), not the pad listened on (ui4). The learner
 is told nothing else: no name, no rate, no frame.
 
 learn: tools/learn_rig.py's learn(), the learner as a separate process
-that sees the recordings file and the chip's tools only. --lead-in is a
-stopgap for a learner that does not bring the pad to the line's starting
-level itself (lead_in() below).
+that sees the recordings file and the chip's tools only. The learner takes
+the recordings as they are: it fits the source's bit time as a real number
+of chip cycles, brings the pad to the line's idle level at the program's
+start and waits about LEAD_IN cycles before the first message.
 
 speak: one start from reset. The chip is reset, the program loaded on
 tile 2 and the fresh messages put into thread 0's inbox. With --ad3 the
@@ -101,7 +102,7 @@ WORKSPACE = os.path.join(HERE, "wf", "keyer_catalogue.dwf3work")     # all sixte
 AD3_NAME = "learn_speak"          # captures/wf/learn_speak.csv
 N_RANDOM, N_RUNS, RUN_LEN = 8, 2, 3
 N_FRESH = 6
-LEAD_IN = 4096                    # cycles between the pad's rise to the idle level and the send (learn --lead-in)
+LEAD_IN = 4096                    # cycles a learned program idles the line before its first message (the learner's wait)
 
 # One line of the signal a tile hears and answers: the FPGA input the AD3
 # plays into, the AD3 line that plays, the pad the learned program drives,
@@ -397,41 +398,15 @@ def ideal_recording(sig, messages, clk, rng, jitter=0):
 
 # ---------------------------------------------------------------- learn
 
-def lead_in(f):
-    """A stopgap for a learner that does not bring a pad to the line's
-    starting level itself: the recordings file rewritten as the pad would
-    have to behave from reset. Each line starts low (a push-pull pad out
-    of reset), goes to the level recorded before the first change at cycle
-    0, and the recorded changes follow LEAD_IN cycles later. No "origin":
-    it now reads as a recording from the start. The LEAD_IN cycles are the
-    tool's, not the source's."""
-    g = json.loads(json.dumps(f))
-    g.pop("origin", None)
-    for r in g["recordings"]:
-        r["end"] += LEAD_IN
-        r["windows"] = []
-        for k, e in enumerate(r["edges"]):
-            start = e[0][1]
-            body = [[t + LEAD_IN, v] for t, v in e[1:]]
-            r["edges"][k] = [[-1, 0]] + ([[0, 1]] if start else []) + body
-    return g
-
-
-def learn(d, lead=False, log=print):
-    """The learner, apart (tools/learn_rig.py learn()), on <d>/recordings.json,
-    or with `lead` on its lead_in() form. Returns its result with `words`,
-    the size of its program."""
+def learn(d, log=print):
+    """The learner, apart (tools/learn_rig.py learn()), on <d>/recordings.json.
+    Returns its result with `words`, the size of its program."""
     import learn_rig as lr
     out = os.path.join(d, "out")
     for name in ("program.s", "description.md"):
         if os.path.exists(os.path.join(out, name)):
             os.remove(os.path.join(out, name))
-    path = os.path.join(d, "recordings.json")
-    if lead:
-        path = os.path.join(d, "recordings_leadin.json")
-        with open(path, "w") as f:
-            json.dump(lead_in(_load(d, "recordings.json")), f, separators=(",", ":"))
-    res = lr.learn(path, out)
+    res = lr.learn(os.path.join(d, "recordings.json"), out)
     res["words"] = 0
     if res["status"] == "learned":
         try:
@@ -725,12 +700,9 @@ def write_spoken(d, sig, clk, messages, res):
                        left=res["left"]), f)
 
 
-def run_model(d, sig, jitter=0, seed=1, n_random=N_RANDOM, n_runs=N_RUNS, count=N_FRESH, miss=(), lead=None,
-              log=print):
-    """Every step on the golden model, files in `d`. lead: the learn
-    step's --lead-in; None tries without and, if the learner declines,
-    with. Returns dict(learner, lead, csv=(passed, lines), heard=(passed,
-    lines))."""
+def run_model(d, sig, jitter=0, seed=1, n_random=N_RANDOM, n_runs=N_RUNS, count=N_FRESH, miss=(), log=print):
+    """Every step on the golden model, files in `d`. Returns dict(learner,
+    csv=(passed, lines), heard=(passed, lines))."""
     import learn_rig as lr
     os.makedirs(d, exist_ok=True)
     plan = make_plan(sig, seed, n_random, n_runs)
@@ -740,11 +712,8 @@ def run_model(d, sig, jitter=0, seed=1, n_random=N_RANDOM, n_runs=N_RUNS, count=
     recs, _ = model_record(mb, sig, plan, miss=miss, log=log)
     with open(os.path.join(d, "recordings.json"), "w") as f:
         json.dump(recordings_file(sig, mb.clk, recs), f, separators=(",", ":"))
-    res = learn(d, lead=bool(lead), log=log)
-    if res["status"] != "learned" and lead is None:
-        log("learn again with --lead-in (the pad's start written into the recordings):")
-        res, lead = learn(d, lead=True, log=log), True
-    out = dict(learner=res, lead=bool(lead), csv=None, heard=None)
+    res = learn(d, log=log)
+    out = dict(learner=res, csv=None, heard=None)
     if res["status"] != "learned":
         return out
     words = lr.assemble_text(res["program"], mb.clk, SPEAK_WORDS)
@@ -792,9 +761,7 @@ def main(argv=None, operator=None, ad3=None):
     r.add_argument("--window", type=float, default=0.05, help="seconds a capture may last after its trigger")
     r.add_argument("--timeout", type=float, default=60.0, help="seconds before a message is asked for again")
     r.add_argument("--poll", type=float, default=0.02, help="seconds between two looks at the capture engine")
-    le = sub.add_parser("learn", help="run the learner, apart, on the recordings")
-    le.add_argument("--lead-in", action="store_true",
-                    help="write the pad's start into the recordings first (a stopgap, docs/LEARN_BENCH.md)")
+    sub.add_parser("learn", help="run the learner, apart, on the recordings")
     s = sub.add_parser("speak", help="the learned program sends fresh messages")
     s.add_argument("--count", type=int, default=N_FRESH)
     s.add_argument("--seed", default=None, help="for a repeatable choice of messages")
@@ -822,7 +789,6 @@ def main(argv=None, operator=None, ad3=None):
     m.add_argument("--random", type=int, default=N_RANDOM)
     m.add_argument("--runs", type=int, default=N_RUNS)
     m.add_argument("--count", type=int, default=N_FRESH)
-    m.add_argument("--lead-in", choices=("auto", "yes", "no"), default="auto")
     a = ap.parse_args(argv)
     d = a.dir
 
@@ -834,9 +800,9 @@ def main(argv=None, operator=None, ad3=None):
         print("plan: %d recordings, saved to %s" % (len(plan["items"]), os.path.join(d, "plan.json")))
         return 0
     if a.cmd == "learn":
-        res = learn(d, lead=a.lead_in)
-        if res["status"] != "learned" and not a.lead_in:
-            print("no program. If the reason is the pad's level before the first change, try: learn --lead-in")
+        res = learn(d)
+        if res["status"] != "learned":
+            print("no program: the learner's reason is the line above (docs/LEARN_BENCH.md section 6)")
         return 0 if res["status"] == "learned" else 1
     if a.cmd == "compare":
         if not a.heard and not a.csv:
@@ -845,8 +811,7 @@ def main(argv=None, operator=None, ad3=None):
         print("\n".join(lines))
         return 0 if ok else 1
     if a.cmd == "model":
-        out = run_model(d, signal(a.signal, a.baud), a.jitter, a.seed, a.random, a.runs, a.count,
-                        lead={"auto": None, "yes": True, "no": False}[a.lead_in])
+        out = run_model(d, signal(a.signal, a.baud), a.jitter, a.seed, a.random, a.runs, a.count)
         ok = out["learner"]["status"] == "learned"
         for what in ("csv", "heard"):
             if out[what]:

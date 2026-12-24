@@ -1328,7 +1328,7 @@ def learn_model(case, model, singles, aff, log):
     # from a frame's first change to the next frame's, on the timeline where every length is the short one
     period = None if gap is None else model.events[-1]["t"] - model.events[q]["t"] + gap
     loose, snaps = self_check_tolerance(model)
-    for opts in attempts(snaps):
+    for opts in with_merge(attempts(snaps)):
         try:
             tick()
             for u in units:
@@ -1338,6 +1338,8 @@ def learn_model(case, model, singles, aff, log):
             init_nodes, frame_nodes = linearise(case, model, units, fields, q, opts)
             init_nodes = compress(init_nodes, snap=opts["snap"])
             frame_nodes = compress(frame_nodes, snap=opts["snap"])
+            if opts.get("merge"):
+                frame_nodes = merge_loops(frame_nodes, opts["snap"], opts)
             if DEBUG:
                 print("---- attempt %s" % opts["name"])
                 dump(init_nodes)
@@ -2706,9 +2708,14 @@ def model_variants(case, singles, aff):
         if any(t != times[0] for t in times):
             out.append(("lengths carry the data", lambda: build_dur(case, singles, aff)))
     out.append(("levels carry the data", lambda: build_grid(case, singles, aff)))
-    for j in [GRID_JITTER] + ([wide] if wide > GRID_JITTER else []):
-        out.append(("levels carry the data, changes up to %d cycles apart taken as one and put on a fitted grid" % j,
-                    lambda j=j: build_fitted(case, singles, aff, j)))
+    # a source on its own clock: the changes clustered and put on a grid of a fitted unit. Recordings
+    # triggered by the line come from such a source, so that reading is tried before the plain
+    # clustered ones; for recordings from the start it comes after them
+    fitted = [("levels carry the data, changes up to %d cycles apart taken as one and put on a fitted grid" % j,
+               lambda j=j: build_fitted(case, singles, aff, j))
+              for j in [GRID_JITTER] + ([wide] if wide > GRID_JITTER else [])]
+    if case.get("origin") == "trigger":
+        out += fitted
     out.append(("levels carry the data, changes up to %d cycles apart taken as one" % GRID_JITTER,
                 lambda: build_grid(case, singles, aff, GRID_JITTER)))
     if wide > GRID_JITTER:
@@ -2717,6 +2724,8 @@ def model_variants(case, singles, aff):
         if same:
             out.append(("lengths carry the data, lengths up to %d cycles apart taken as one" % wide,
                         lambda: build_dur(case, singles, aff, wide)))
+    if case.get("origin") != "trigger":
+        out += fitted
     return out
 
 
@@ -3305,6 +3314,72 @@ def grid_gap(model, q, gap):
         g["period_units"] = k
         return _even(k * g["unit"]) - span
     return gap - gap % 2
+
+
+def _same_round(body, nodes, shift, snap):
+    """Are `nodes` one more round of a loop's body, `shift` cycles later?"""
+    if len(nodes) != len(body) or _sig(nodes) != _sig(body):
+        return False
+    for x, y in zip(body, nodes):
+        if node_time(x) is not None and abs(node_time(y) - node_time(x) - shift) > snap:
+            return False
+        if not _close(x, y, snap):
+            return False
+    return True
+
+
+def merge_loops(seq, snap=0, note=None):
+    """compress folds the repeat that saves most first, which can leave one
+    long repeat in pieces: a loop of loops of the same stretch, two loops
+    of it side by side, a loop and one more round written out before or
+    after it. The pieces are put together where the rounds then still
+    start within `snap` cycles of their times. note: a dict that gets
+    merged=True when anything was put together."""
+    seq = [dict(nd, body=merge_loops(nd["body"], snap, note)) if nd["k"] == "loop" else nd for nd in seq]
+    for nd in seq:
+        if nd["k"] == "loop":
+            nd["sig"] = _sig(nd["body"])
+    again = True
+    while again:
+        again = False
+        tick()
+        for i, nd in enumerate(seq):
+            if nd["k"] != "loop":
+                continue
+            body, n, P = nd["body"], nd["n"], nd["period"]
+            if len(body) == 1 and body[0]["k"] == "loop" and (n - 1) * abs(P - body[0]["n"] * body[0]["period"]) <= snap:
+                seq[i] = dict(body[0], n=n * body[0]["n"])
+                again = True
+                break
+            w = len(body)
+            nxt = seq[i + 1] if i + 1 < len(seq) else None
+            if (nxt is not None and nxt["k"] == "loop" and nxt["period"] == P and nxt["sig"] == nd["sig"]
+                    and _same_round(body, nxt["body"], n * P, snap)):
+                seq[i:i + 2] = [dict(nd, n=n + nxt["n"])]
+                again = True
+                break
+            if i + w < len(seq) and _same_round(body, seq[i + 1:i + 1 + w], n * P, snap):
+                seq[i:i + 1 + w] = [dict(nd, n=n + 1)]
+                again = True
+                break
+            if i - w >= 0 and _same_round(seq[i - w:i], body, P, 0):
+                first = seq[i - w:i]
+                seq[i - w:i + 1] = [dict(nd, n=n + 1, body=first, t=first_time(first))]
+                again = True
+                break
+        if again and note is not None:
+            note["merged"] = True
+    return seq
+
+
+def with_merge(seq):
+    """Every attempt first with the pieces of a repeat put together
+    (merge_loops), then, if that changed anything, as it was."""
+    for o in seq:
+        m = dict(o, merge=True)
+        yield m
+        if m.get("merged"):
+            yield o
 
 
 def grid_words(model, clk):

@@ -12,9 +12,10 @@ The bench rate itself is tried on recordings computed without the chip
 (ideal_recording, checked here against the model's), and once, by hand,
 with `bench_learn.py model` (about 10 minutes).
 
-Where the learner (tools/keyerlearn.py, written elsewhere and replaced
-often) cannot yet do what the bench needs, the test is an xfail that
-carries the learner's own reason; nothing here edits the learner.
+The learner (tools/keyerlearn.py) takes the recordings as the bench makes
+them: triggered by the line, a line that idles high, a bit time that is
+no whole number of cycles, edges that wobble by a cycle or two. A decline
+is a failure here, with the learner's own reason.
 
 SPDX-License-Identifier: Apache-2.0
 """
@@ -23,6 +24,7 @@ import io
 import json
 import os
 import random
+import re
 import shutil
 import sys
 import tempfile
@@ -88,21 +90,17 @@ def _need_learner():
 
 
 def _learned():
-    """The learn step: as the recordings are, and with --lead-in. The one
-    that gave a program is kept in <d>/out."""
+    """The learn step on the recordings as they are; its program is kept
+    as <d>/good.s."""
     _need_learner()
     r = _run()
     if "native" not in r:
         rc, out = _cli(r["d"], "learn")
         r["native"] = dict(rc=rc, out=out, res=bl._load(os.path.join(r["d"], "out"), "result.json"))
-        r["lead"] = False
-        if rc:
-            rc, out = _cli(r["d"], "learn", "--lead-in")
-            r["leadin"] = dict(rc=rc, out=out, res=bl._load(os.path.join(r["d"], "out"), "result.json"))
-            r["lead"] = True
         r["learned"] = rc == 0
         if rc == 0:
             shutil.copy(os.path.join(r["d"], "out", "program.s"), os.path.join(r["d"], "good.s"))
+            shutil.copy(os.path.join(r["d"], "out", "description.md"), os.path.join(r["d"], "good.md"))
     return r
 
 
@@ -110,8 +108,7 @@ def _spoken():
     """The speak step through the command line, the sampler's CSV, and both
     compares."""
     r = _learned()
-    if not r["learned"]:
-        pytest.xfail("the learner gave no program, with and without --lead-in: %s" % r["leadin"]["res"]["reason"][:300])
+    assert r["learned"], "the learner gave no program: %s" % r["native"]["res"]["reason"][:400]
     if "speak" not in r:
         r["speak"] = _speak(r, os.path.join(r["d"], "good.s"), "speak")
     return r
@@ -187,9 +184,7 @@ def test_a_capture_becomes_a_recording():
     assert "overflow" in bl.problem(entries, dict(overflow=1))
     f = bl.recordings_file(bl.signal("serial7e2"), CLK, [r])
     assert f["origin"] == "trigger" and f["channels"] == [{"pad": 21}] and f["message_bytes"] == 2
-    g = bl.lead_in(f)
-    assert "origin" not in g and g["recordings"][0]["edges"][0][:3] == [[-1, 0], [0, 1], [bl.LEAD_IN, 0]]
-    assert f["recordings"][0]["edges"][0][0] == [-1, 1]          # the file itself is not changed
+    assert f["recordings"][0]["edges"][0][0] == [-1, 1]          # the line's level before the first change
 
 
 def _ideal(sig, messages, rate_scale=1.0, flip=None, tail=20):
@@ -279,10 +274,14 @@ def test_the_learner_takes_triggered_recordings():
     """The bench convention as announced: "origin": "trigger", the line
     idle at a level that is not the pad's level out of reset."""
     r = _learned()
-    if r["native"]["rc"]:
-        pytest.xfail("the learner declines the recordings as they are (it learns them with --lead-in: %s): %s" % (
-            r["learned"], r["native"]["res"]["reason"][:400]))
-    assert "learner: learned" in r["native"]["out"]
+    assert r["native"]["rc"] == 0, r["native"]["res"]["reason"][:400]
+    out = r["native"]["out"]
+    assert "learner: learned" in out
+    # what nobody told it: the parity bit of each character, and that the line idles high
+    assert out.count("the parity (XOR) of 7 message bits") == 2 and "high before the first message" in out
+    assert "puts every pad at its idle level" in out
+    # the source's bit: 100 cycles here, a whole number, so these recordings agree to the cycle
+    assert "one bit every 100 cycles" in out and "do not agree to the cycle" not in out, out
 
 
 @pj.need_sigrok()
@@ -345,7 +344,7 @@ def test_wrong_labels_give_no_program_that_passes():
     shutil.copy(os.path.join(r["d"], "plan.json"), d)
     with open(os.path.join(d, "recordings.json"), "w") as f:
         json.dump(lr.shuffled(r["file"]), f)
-    rc, out = _cli(d, "learn", *(["--lead-in"] if r["lead"] else []))
+    rc, out = _cli(d, "learn")
     if rc:
         assert "learner: declined" in out
         return
@@ -367,28 +366,34 @@ def _bench_rate_file(seed, jitter):
     return bl.recordings_file(sig, CLK, recs)
 
 
-@pytest.mark.parametrize("seed,jitter,lead", [("model", 0, True), (5, 0, True), (5, 0, False), (5, 1, True), (5, 2, True)])
-def test_the_learner_on_recordings_at_the_bench_rate(seed, jitter, lead, tmp_path):
+@pytest.mark.parametrize("seed,jitter", [("model", 0), ("model", 2), (5, 0), (5, 1), (5, 2), (6, 3)])
+def test_the_learner_on_recordings_at_the_bench_rate(seed, jitter, tmp_path):
     """12,345 baud is 4050.22 cycles a bit: no edge sits on a whole bit
     grid, and each recording has its own phase (the seed). `jitter` moves
-    every edge by up to that many cycles more. What the learner makes of
-    it is the learner's; a decline is an xfail with its reason."""
+    every edge by up to that many cycles more. The learner must find the
+    bit time as a real number, the frame and the parity, and say how far
+    the recordings lie from its grid."""
     _need_learner()
     d = str(tmp_path)
     with open(os.path.join(d, "recordings.json"), "w") as f:
         json.dump(_bench_rate_file(seed, jitter), f)
-    res = bl.learn(d, lead=lead, log=lambda *a: None)
-    if res["status"] != "learned":
-        pytest.xfail("seed %s, jitter %d, %s: the learner %s: %s" % (
-            seed, jitter, "--lead-in" if lead else "as recorded", res["status"], res["reason"][:300]))
+    res = bl.learn(d, log=lambda *a: None)
+    assert res["status"] == "learned", "seed %s, jitter %d: the learner %s: %s" % (
+        seed, jitter, res["status"], res["reason"][:300])
     assert 0 < res["words"] <= bl.SPEAK_WORDS
+    text = res["description"]
+    m = re.search(r"one unit is ([0-9.]+) cycles", text)
+    assert m and abs(float(m.group(1)) - CLK / 12345.0) < 0.15, text
+    assert text.count("the parity (XOR) of 7 message bits") == 2
+    m = re.search(r"lie up to (\d+) cycles from the fitted grid\), so the program was accepted with every change within "
+                  r"(\d+) cycles", text)
+    assert m and int(m.group(1)) <= 2 * jitter + 2 and int(m.group(2)) <= 2 * jitter + 8, text
 
 
 @pytest.mark.skipif(not os.environ.get("KEYER_BENCH_LEARN_SLOW"), reason="about 10 minutes: set KEYER_BENCH_LEARN_SLOW=1")
 @pj.need_sigrok()
 def test_the_whole_run_at_the_bench_rate(tmp_path):
     _need_learner()
-    out = bl.run_model(str(tmp_path), bl.signal("serial7e2"), jitter=0, seed="model", log=lambda *a: None)
-    if out["learner"]["status"] != "learned":
-        pytest.xfail("the learner %s: %s" % (out["learner"]["status"], out["learner"]["reason"][:300]))
+    out = bl.run_model(str(tmp_path), bl.signal("serial7e2"), jitter=2, seed="model", log=lambda *a: None)
+    assert out["learner"]["status"] == "learned", out["learner"]["reason"][:300]
     assert out["csv"][0] and out["heard"][0], (out["csv"][1], out["heard"][1])

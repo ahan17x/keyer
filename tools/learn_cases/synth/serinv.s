@@ -25,5 +25,6 @@ bit:    outr  TX, r0
         waitd 1
         clr   TX                ; two stop bits
         waitd 2
-        djnz  r4, char
+        dec   r4
+        bne   char
         bra   loop

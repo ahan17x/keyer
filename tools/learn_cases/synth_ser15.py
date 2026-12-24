@@ -6,7 +6,7 @@ FW = "ser15.s"
 CLK_HZ = 50_000_000
 TX = [21]
 MESSAGE = [range(256)] * 15
-N = 2
+N = 1
 
 
 def cycles(messages, clk_hz):
