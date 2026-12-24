@@ -12,8 +12,8 @@ Branch `learn`, cut from master e1bffc6 on 2026-12-24. Nothing under
 | 2. The draw (section 10) | **done**: round 35095612 fetched 05:30:25 UTC, the 20 are in section 10 |
 | 3. Rig: speaker on tile 1, tile 0's capture engine as listener, the check on tile 2 (`tools/learn_rig.py`) | **done** on the golden model (`python3 -m pytest tools/test_learn_rig.py`, 16 tests); a fast single-tile check for development only (`check --quick`, `tools/learn_regress.py`), refused in the run |
 | 4. Case files for the drawn and the development protocols (`tools/learn_cases/`) | **done**: all 58 protocols of the pool have an accepted case file (on this Mac). The 20 drawn ones, 12 held-out and 11 kept-back development ones are on branch `learn-cases` until the learner is frozen; they are accepted again on GitHub before the run (`[learn-accept]`) |
-| 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | two blind designs scored on 12 held-out development protocols (5 and 3 of 12); the first carried forward, then extended by six family subagents (branches `learn-f1` to `learn-f6`). Five families merged on `learn-int` (pushed): 197 learner tests pass, regression 110 of 118 on development material. The program-size branch's merge (`learn-m`) was left unfinished by its writer at a usage limit and is being completed now. Then: last check on the 11 kept-back protocols, freeze |
-| 6. The 20, run once; results in section 11 | not started; the learner is not frozen yet |
+| 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | **done, frozen**: SHA-256 in section 10. Two blind designs, the first carried forward and extended by six family subagents, merged; 222 learner tests; development material 127 of 137; last check on the 11 kept-back protocols 7 of 11 (default 27) |
+| 6. The 20, run once; results in section 11 | next: a rehearsal of the frozen learner on the 38 development protocols on GitHub (default 28), then the run of the 20, once |
 | 7. Controls: shuffled labels, wrong program | built and run on development protocols: shuffled labels declined on all; wrong program not testable where a program has no literal POP, so the changed-message control was added (10a) |
 | 8. The same runs replayed into the RTL on GitHub | **done** and run on GitHub on all 27 development protocols (51571695668): record, learn with no checkout, no network and an empty environment, check, RTL replay. One replay differed on MISO in four cycles no host samples: a fault of the replay test (default 25), fixed in dbdb70b |
 | 9. Bench version | written and rehearsed on the model, branch `learn-bench`; with the serial family's learner (merged on `learn-int`) the rehearsal passes at the bench's own rate with 2 cycles of jitter, sigrok reading every fresh message. Joins this branch with the frozen learner |
@@ -286,7 +286,14 @@ others; the draw put it among the development protocols. No recording
 of any pool protocol had been given to a learner before the draw: the
 learner's writers had `uart` and speakers they made up.
 
-The learner's SHA-256 and the run: not yet.
+The learner, frozen on 24 December 2026 at about 14:55 UTC:
+`tools/keyerlearn.py`, SHA-256
+`5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29`,
+first on this branch in commit 7543848 (the merge of `learn-m` and
+`learn-cases`). It is the first of the two blind designs, extended by
+six family subagents and merged (defaults 22 to 27). No recording of a
+drawn protocol had been made when it was frozen (the rig refuses them
+outside the run). The 20 are run with this file, once (default 28).
 
 ## 10a. Additions after the draw, before the run
 
@@ -504,6 +511,33 @@ is listed here.
     last check, the freeze, the run of the 20 and the results onward
     are done on Opus. The learner's design does not depend on the
     model; the experiment's blindness rules apply unchanged.
+27. The last check on the 11 kept-back protocols (default 18) was run
+    on the merged learner (SHA-256 0f5a4614...) once: **6 of 11**
+    (ir_rc5, jtag_stm32, cec, ook, max72xx, mrf24j40 pass; xy2_100,
+    pjon, ir_sirc, adf435x declined; wiegand crashed inside the
+    learner). The crash was a fault of the bit-stuffing finder: a pin
+    that made no change in one recording made it index an empty list,
+    and the fault ended every reading, not only that one. It was fixed
+    (the finder's faults now end only that finder) with a test on
+    made-up recordings that fails before the fix and passes after it;
+    nothing else changed. With the fix the kept-back check gives **7 of
+    11** (wiegand passes) and the development material nothing worse.
+    The kept-back group is therefore not untouched for wiegand: the
+    fix was found there. The rule taken: after the last check only a
+    fault that stops the learner (an exception) is repaired, no
+    capability is added, and every such repair is listed here. The
+    first figure, 6 of 11 (55%), is the best estimate this experiment
+    has of how the frozen learner does on protocols it was not
+    developed on; the prediction of section 9 (5 of 20) is unchanged.
+28. A rehearsal before the run. The run of the 20 is made once, and
+    its pipeline (record, isolated learner, check, controls, RTL
+    replay) had been run on GitHub only with an earlier learner. So
+    the frozen learner is first run on GitHub on the 38 development
+    protocols (`[learn-dev]`) and its results compared with this
+    Mac's; then the 20 (`[learn-run]`). The rehearsal touches no drawn
+    protocol and changes nothing in the learner: if it finds a fault in
+    the pipeline, the pipeline is fixed and the reason written here; if
+    it finds a fault in the learner, the learner stays as frozen.
 
 Log:
 
@@ -667,3 +701,11 @@ Log:
   7,601 words in all against 10,200; two are larger (i2s 57 to 147
   words, made now by the ordinary path instead of the second thread;
   synth_irpw40 99 to 173). This merge is the candidate to freeze.
+- 14:20 to 14:45 UTC: the last check on the 11 kept-back protocols,
+  6 of 11; wiegand's crash fixed, 7 of 11 (default 27). The learner
+  gives the same program under three different hash seeds on five
+  recordings.
+- 14:55 UTC: the learner frozen (section 10): `learn-m` and
+  `learn-cases` merged into this branch; 257 tests of the rig, the
+  bench and the learner pass (1 skipped, the slow bench run); nothing
+  under src/, info.yaml or macro/ differs from master.
