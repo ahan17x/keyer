@@ -522,6 +522,7 @@ def find_units(model, nbytes, R, aff=None):
     unit; runs of bits that depend on several message bits are left for
     find_fields."""
     full = (1 << R) - 1
+    fit_blocks(model, R, aff)
     fit_windows(model, R)
     sites = []
     for i, e in enumerate(model.events):
@@ -2395,6 +2396,10 @@ def describe(case, res):
     L.append("")
     L.append("## How bits are carried")
     L.append("")
+    if model.kind == "G" and any(e["w"] == "S" for e in model.events):
+        L.append("Some levels are no function of one bit: two neighbouring bits of a byte together pick one of four "
+                 "fixed patterns of levels (a block code). Where a step below says that 2 bits pick a piece of wave, "
+                 "the time it gives for a bit is the time of such a pair.")
     if getattr(model, "shapes", None):
         L.append(model.shapes)
     elif model.kind == "D":
@@ -3579,6 +3584,170 @@ def shape_words(e, pads):
                                    " (%d cycles longer)" % extra if extra else ""))
     return "the %s one of %d pieces of wave; %s" % ("bit picks" if len(sites) == 1 else "%d bits pick" % len(sites),
                                                      len(e["var"]), "; ".join(parts))
+
+
+# ---------------------------------------------------------------- block codes on the time grid: two bits pick a pattern of levels
+
+def fit_blocks(model, R, aff):
+    """Levels on the time grid that are no affine function of the message
+    but a function of two neighbouring bits of a byte: the levels that
+    depend on that pair, one after the other on a pin, are one piece of
+    wave picked by the pair (a table of four patterns), sent like the
+    pieces of the shapes reading. Where such pieces stand one period
+    apart and all have the same table, a place in the row whose pair
+    never took one of its four values in the recordings is read with
+    that table; if it cannot be, the reading is given up."""
+    if model.kind != "G" or aff is None:
+        return
+    full = (1 << R) - 1
+    ev = model.events
+    nbits = aff.nbits
+    cols = aff.cols
+    found = {}
+    for e in ev:
+        s = e["site"]
+        if s is None or s.expr is not None or s.win is not None or s.role != "L" or model.domains[e["ch"]] != "L":
+            continue
+        for a in range(nbits - 1):
+            if a % 8 == 7:
+                continue
+            tab = _table2(s.vec, cols[1 + a], cols[2 + a], full)
+            if tab is not None and len(tab) == 4:
+                found[id(e)] = (a, tab)
+                break
+    if not found:
+        return
+
+    def level(x, a, xa, xb):
+        if x["site"] is None:
+            return x["v"]
+        if id(x) in found:
+            return found[id(x)][1][(xa, xb)]
+        return expr_value(x["site"].expr, (xa << a) | (xb << (a + 1)))
+
+    fields, used = [], set()
+    for ch in range(len(model.init)):
+        mine = [e for e in ev if e["ch"] == ch]
+
+        def dep(x, a):
+            st = x["site"]
+            if st is None:
+                return 0 if x["w"] == "c" else -1
+            if st.win is not None or st.role != "L":
+                return -1
+            if st.expr is None:
+                return 1 if found.get(id(x), (None,))[0] == a else -1
+            m = st.expr >> 1
+            return 1 if m and not m & ~(3 << a) else (0 if not m else -1)
+
+        for n, e in enumerate(mine):
+            if id(e) not in found or id(e) in used:
+                continue
+            a = found[id(e)][0]
+            lo = hi = n
+            k = n - 1
+            while k >= 0 and dep(mine[k], a) >= 0 and id(mine[k]) not in used:
+                if dep(mine[k], a) == 1:
+                    lo = k
+                k -= 1
+            k = n + 1
+            while k < len(mine) and dep(mine[k], a) >= 0:
+                if dep(mine[k], a) == 1:
+                    hi = k
+                k += 1
+            run = mine[lo:hi + 1]
+            used |= set(id(x) for x in run)
+            var = dict(((xa, xb), tuple((x["t"] - run[0]["t"], ch, level(x, a, xa, xb)) for x in run))
+                       for xa in (0, 1) for xb in (0, 1))
+            fields.append(dict(a=a, ch=ch, t=run[0]["t"], run=run, var=var))
+    fields.sort(key=lambda f: (f["ch"], f["t"]))
+    # pairs that share a bit are no blocks: a change that depends on the bit before it (a code with memory)
+    pairs = sorted(f["a"] for f in fields)
+    if any(b - a < 2 for a, b in zip(pairs, pairs[1:])):
+        return
+    # the row: the same table one period apart
+    for ch in sorted(set(f["ch"] for f in fields)):
+        row = [f for f in fields if f["ch"] == ch]
+        if len(row) < 2 or any(f["var"] != row[0]["var"] for f in row):
+            continue
+        var = row[0]["var"]
+        span = max(dt for dt, _, _ in var[(0, 0)])
+        per = min(b["t"] - a["t"] for a, b in zip(row, row[1:]))
+        if per <= span:
+            continue
+        taken = set()
+        for f in row:
+            taken |= {f["a"], f["a"] + 1}
+
+        def fill(t, must):
+            """The place at time t read with the row's table, for the one pair of bits that fits."""
+            there = [x for x in ev if x["ch"] == ch and t <= x["t"] <= t + span and id(x) not in used]
+            if not must and not any(x["site"] is not None for x in there):
+                return None
+            fits = []
+            for a in range(nbits - 1):
+                if a % 8 == 7 or a in taken or a + 1 in taken:
+                    continue
+                ok = True
+                for n in range(len(var[(0, 0)])):
+                    dt = var[(0, 0)][n][0]
+                    want = 0
+                    for (xa, xb), wr in var.items():
+                        if wr[n][2]:
+                            want |= (cols[1 + a] if xa else cols[1 + a] ^ full) & (cols[2 + a] if xb else cols[2 + a] ^ full)
+                    if want != _levels_before(model, ch, t + dt + 1, full):
+                        ok = False
+                        break
+                if ok:
+                    fits.append(a)
+            if len(fits) != 1:
+                if must:
+                    raise Decline("pairs of bits pick one of four patterns of levels, one every %d cycles; at cycle %d the "
+                                  "row has a place that %s" % (per, t, "no pair of bits explains with the same table" if not fits
+                                                               else "more than one pair of bits would explain"))
+                return None
+            used.update(id(x) for x in there)
+            taken.update({fits[0], fits[0] + 1})
+            return dict(a=fits[0], ch=ch, t=t, run=there, var=var)
+
+        extra = []
+        for a, b in zip(row, row[1:]):
+            gap = b["t"] - a["t"]
+            if gap % per:
+                continue
+            extra += [fill(a["t"] + k * per, True) for k in range(1, gap // per)]
+        for step, t in ((-per, row[0]["t"]), (per, row[-1]["t"])):
+            while True:
+                t += step
+                f = fill(t, False)
+                if f is None:
+                    break
+                extra.append(f)
+        fields += extra
+    fields.sort(key=lambda f: (f["t"], f["ch"]))
+    gone = set(id(x) for f in fields for x in f["run"])
+    new = [e for e in ev if id(e) not in gone]
+    by = {}
+    for f in fields:
+        by.setdefault((f["ch"], f["a"] >> 3), []).append(f)
+    for f in fields:
+        mine = by[(f["ch"], f["a"] >> 3)]
+        n = mine.index(f)
+        other = mine[n + 1] if n + 1 < len(mine) else (mine[n - 1] if n else None)
+        down = other is not None and ((other["a"] < f["a"]) == (n + 1 < len(mine)))
+        bits = [f["a"] + 1, f["a"]] if down else [f["a"], f["a"] + 1]
+        var = {}
+        for (xa, xb), wr in f["var"].items():
+            out, lvl = [], None
+            for dt, ch, v in wr:
+                if v != lvl:            # the first level of a piece is always written
+                    out.append((dt, ch, v))
+                lvl = v
+            var[(xb, xa) if down else (xa, xb)] = (tuple(out), 0)
+        sites = [Site("S", 1 << (1 + k), cols[1 + k]) for k in bits]
+        new.append(dict(t=f["t"], ch=f["ch"], w="S", v=None, site=sites[0], rsites=sites[1:], dsite=None, extra=0, var=var))
+    new.sort(key=lambda e: (e["t"], e["ch"]))
+    ev[:] = new
 
 
 def find_continuous(model, singles):
