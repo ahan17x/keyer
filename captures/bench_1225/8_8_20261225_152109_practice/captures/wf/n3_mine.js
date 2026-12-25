@@ -1,0 +1,18 @@
+// written by tools/wf_capture.sh
+var st = File("/Users/ahanshah/Desktop/loom/.claude/worktrees/fw/captures/wf/n3_mine.status");
+st.writeLine("device " + Device.name + " " + Device.SN + " connected " + Device.isConnected());
+open("Logic");   // opens it only if the workspace has none (Script help)
+try {
+  Logic.Time.Mode.text = "Record";
+  Logic.Time.Rate.value = 500000;
+  Logic.Time.Samples.value = 22500000;
+  Logic.Trigger.Trigger.text = "None";
+  Logic.config();
+  st.appendLine("recording " + Logic.Time.Samples.value + " samples at " + Logic.Time.Rate.value + " Hz");
+  Logic.single();
+  if (!Logic.wait(45 + 30)) throw "the capture did not complete (state " + Logic.State.text + ")";
+  st.appendLine("captured " + Logic.Time.Samples.real + " samples at " + Logic.Time.Rate.real + " Hz");
+  Logic.Export("/Users/ahanshah/Desktop/loom/.claude/worktrees/fw/captures/wf/n3_mine.csv", "", true, true, true);
+  st.appendLine("exported /Users/ahanshah/Desktop/loom/.claude/worktrees/fw/captures/wf/n3_mine.csv");
+  st.appendLine("done");
+} catch (e) { st.appendLine("error " + e); }

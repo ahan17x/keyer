@@ -1,0 +1,27 @@
+[16:21:49] take: practice
+[16:21:49] build: keyer-s5-97-g24b0e02 N=3
+[16:21:49] video2 (BENCH 8.10)  video 2
+[16:21:49] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[16:21:49] tiles 3 front end version 2
+[16:21:49] $ caffeinate -i .venv/bin/python tools/bench_marathon.py run --serial /dev/cu.usbserial-20250303171 --build keyer-s5-97-g24b0e02 N=3 --resume --board --status --only arm_itm,aud --results captures/bench_1225/marathon_practice.jsonl
+[16:21:50] [2J[6;24r[6;1H7[1;1H#30 of 2 done   0 pass   0 fail[K[2;1H#40 of 2 done   0 pass   0 fail[K[3;1H#5now: arm_itm (record)   started 16:21, 0:00 running[K[4;1H#5Fri 25 Dec 2026  16:21:50   build keyer-s5-97-g24b0e02 N=3[K8device Discovery3 SN:210415BE8BBE connected true
+[16:22:22] recording 11000000 samples at 1000000 Hz
+[16:22:22] captured 11000000 samples at 1000000 Hz
+[16:22:22] exported captures/wf/cat_arm_itm.csv
+[16:22:22] done
+[16:23:16] 7[1;1H#31 of 2 done   1 pass   0 fail[K[2;1H#41 of 2 done   1 pass   0 fail[K[3;1H#5started 16:21, 0:01 running[K[4;1H#5Fri 25 Dec 2026  16:23:16   build keyer-s5-97-g24b0e02 N=3[K8[1/2] arm_itm                pass     record
+[16:23:16] 7[1;1H#31 of 2 done   1 pass   0 fail[K[2;1H#41 of 2 done   1 pass   0 fail[K[3;1H#5now: aud (buffered)   started 16:21, 0:01 running[K[4;1H#5Fri 25 Dec 2026  16:23:16   build keyer-s5-97-g24b0e02 N=3[K8device Discovery3 SN:210415BE8BBE connected true
+[16:23:23] mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+[16:23:23] armed
+[16:23:23] captured 32768 samples at 100000000 Hz
+[16:23:23] exported captures/wf/cat_aud.csv
+[16:23:23] done
+[16:23:23] 7[1;1H#32 of 2 done   1 pass   1 fail[K[2;1H#42 of 2 done   1 pass   1 fail[K[3;1H#5started 16:21, 0:01 running[K[4;1H#5Fri 25 Dec 2026  16:23:23   build keyer-s5-97-g24b0e02 N=3[K8[2/2] aud                    fail     buffered: AUDCK period 6 cycles (120.0 ns) at cycle 246, outside 50..100 ns
+[16:23:24] AUDCK period 6 cycles (120.0 ns) at cycle 256, outside
+[16:23:24] 7[1;1H#32 of 2 done   1 pass   1 fail[K[2;1H#42 of 2 done   1 pass   1 fail[K[3;1H#5now: finished   started 16:21, 0:01 running[K[4;1H#5Fri 25 Dec 2026  16:23:24   build keyer-s5-97-g24b0e02 N=3[K8[r
+[16:23:24] marathon: 1 pass, 1 fail this run; results in captures/bench_1225/marathon_practice.jsonl
+[16:23:24] this run: 1 pass, 1 fail
+[16:23:24] kept: 8 files in captures/bench_1225/video2_20261225_162149_practice/
+
+[16:23:24] video2 pass
+[16:23:24] log: captures/bench_1225/video2_20261225_162149_practice.log

@@ -1,0 +1,65 @@
+[15:32:10] take: practice
+[15:32:10] build: keyer-s5-97-g24b0e02 N=3
+[15:32:10] 8.6 (BENCH 8.6)  video 1: 7 of 7
+[15:32:10] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[15:32:10] tiles 3 front end version 2
+
+[15:32:10] ir_rc6 (record, core 0)
+[15:32:10] $ .venv/bin/python tools/bench_catalogue.py ir_rc6 --serial /dev/cu.usbserial-20250303171
+[15:32:39] device Discovery3 SN:210415BE8BBE connected true
+[15:32:39] recording 10000000 samples at 1000000 Hz
+[15:32:39] captured 10000000 samples at 1000000 Hz
+[15:32:39] exported captures/wf/cat_ir_rc6.csv
+[15:32:39] done
+[15:32:39] outbox 0: 65
+[15:33:17] ir_rc6 PASS: captures/wf/cat_ir_rc6.csv decoded by sigrok, as on the RTL
+
+[15:33:17] tdm_audio (record, core 0)
+[15:33:17] $ .venv/bin/python tools/bench_catalogue.py tdm_audio --serial /dev/cu.usbserial-20250303171
+[15:33:45] device Discovery3 SN:210415BE8BBE connected true
+[15:33:45] recording 10000000 samples at 1000000 Hz
+[15:33:45] captured 10000000 samples at 1000000 Hz
+[15:33:45] exported captures/wf/cat_tdm_audio.csv
+[15:33:45] done
+[15:34:23] tdm_audio PASS: captures/wf/cat_tdm_audio.csv decoded by sigrok, as on the RTL
+
+[15:34:23] wiegand (record, core 0)
+[15:34:23] $ .venv/bin/python tools/bench_catalogue.py wiegand --serial /dev/cu.usbserial-20250303171
+[15:34:52] device Discovery3 SN:210415BE8BBE connected true
+[15:34:52] recording 10000000 samples at 1000000 Hz
+[15:34:52] captured 10000000 samples at 1000000 Hz
+[15:34:52] exported captures/wf/cat_wiegand.csv
+[15:34:52] done
+[15:34:52] outbox 0: 05
+[15:35:32] wiegand PASS: captures/wf/cat_wiegand.csv decoded by sigrok, as on the RTL
+
+[15:35:32] flexray (the AD3's 100 MHz buffer)
+[15:35:32] $ .venv/bin/python tools/bench_catalogue.py flexray --serial /dev/cu.usbserial-20250303171 --buffered --seconds 20
+[15:35:38] device Discovery3 SN:210415BE8BBE connected true
+[15:35:38] mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+[15:35:38] armed
+[15:35:38] captured 32768 samples at 100000000 Hz
+[15:35:38] exported captures/wf/cat_flexray.csv
+[15:35:38] done
+[15:35:38] outbox 0: 05
+[15:35:38] flexray PASS: captures/wf/cat_flexray.csv decoded by sigrok, as on the RTL
+
+[15:35:38] sle44xx (the card on core 0, the reader on core 1)
+[15:35:38] $ .venv/bin/python tools/bench_sle44xx.py --serial /dev/cu.usbserial-20250303171
+[15:36:08] device Discovery3 SN:210415BE8BBE connected true
+[15:36:08] recording 10000000 samples at 1000000 Hz
+[15:36:08] captured 10000000 samples at 1000000 Hz
+[15:36:08] exported captures/wf/cat_sle44xx_loop.csv
+[15:36:08] done
+[15:36:08] outbox tile 0: 30 fc 00
+[15:36:08] outbox tile 1: a2 13 10 91 4b 79 72 5a 00
+[15:36:47] sle44xx_loop PASS: captures/wf/cat_sle44xx_loop.csv decoded by sigrok, as on the RTL; the outboxes are right
+[15:36:47] ir_rc6     pass
+[15:36:47] tdm_audio  pass
+[15:36:47] wiegand    pass
+[15:36:47] flexray    pass
+[15:36:47] sle44xx    pass
+[15:36:47] kept: 20 files in captures/bench_1225/8_6_20261225_153210_practice/
+
+[15:36:47] 8.6 pass
+[15:36:47] log: captures/bench_1225/8_6_20261225_153210_practice.log

@@ -1,0 +1,36 @@
+[16:08:53] take: practice
+[16:08:53] build: keyer-s5-97-g24b0e02 N=3
+[16:08:53] lines (BENCH 8.1)  video 2: wire check
+[16:08:53] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[16:08:53] tiles 3 front end version 2
+[16:08:53] $ .venv/bin/python tools/bench_lines.py --serial /dev/cu.usbserial-20250303171
+[16:08:53] tile 0: every output toggles at its own rate (fw/lines.s)
+[16:08:53] AD3: recording all 16 lines, 3 s at 1 MHz
+[16:09:05] device Discovery3 SN:210415BE8BBE connected true
+[16:09:05] recording 3000000 samples at 1000000 Hz
+[16:09:05] captured 3000000 samples at 1000000 Hz
+[16:09:05] exported captures/wf/lines.csv
+[16:09:05] done
+[16:09:16] DIO  pin              hole                 result
+[16:09:16] 0    uo3 (MIDI)       J5-6                 ok   toggles every 12.8 ms, as uo3
+[16:09:16] 1    uo4 (buzzer)     the buzzer's row     ok   toggles every 25.6 ms, as uo4
+[16:09:16] 2    uo2 (stick)      the stick's DIN row  ok   toggles every 6.4 ms, as uo2
+[16:09:16] 3    uio2 (OLED SCL)  SCL's row, J4-7      ok   toggles every 100 us, as uio2
+[16:09:16] 4    uio3 (OLED SDA)  SDA's row, J4-8      ok   toggles every 200 us, as uio3
+[16:09:16] 5    uio0             J4-5                 ok   toggles every 25 us, as uio0
+[16:09:16] 6    uo5              row 40, J5-8         ok   toggles every 51.2 ms, as uo5
+[16:09:16] 7    uo6              J5-9                 ok   toggles every 102.4 ms, as uo6
+[16:09:16] 8    uo7              J5-10                ok   toggles every 204.8 ms, as uo7
+[16:09:16] 9    uio4             J4-9                 ok   toggles every 400 us, as uio4
+[16:09:16] 10   uio5             J4-10                FAIL no toggling (0 edges): the wire is loose or not on J4-10
+[16:09:16] 11   uio6             J4-11                ok   toggles every 1.6 ms, as uio6
+[16:09:16] 12   uio7             J4-12                ok   toggles every 3.2 ms, as uio7
+[16:09:16] 13   ui3              J6-5                 ok   quiet, low (an input: nothing drives it)
+[16:09:16] 14   ui4              J6-6                 ok   quiet, low (an input: nothing drives it)
+[16:09:16] 15   ui5              J6-7                 ok   quiet, low (an input: nothing drives it)
+
+[16:09:16] lines NOT OK: check the FAIL lines' wires
+[16:09:16] kept: 4 files in captures/bench_1225/lines_20261225_160853_practice/
+
+[16:09:16] lines fail: a wire is not on its pin: the FAIL lines say which
+[16:09:16] log: captures/bench_1225/lines_20261225_160853_practice.log

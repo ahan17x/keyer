@@ -1,0 +1,16 @@
+9960 19880 rgb_led_ws281x-1 RGB components 00
+9960 39720 rgb_led_ws281x-1 RGB values #080000
+19880 29800 rgb_led_ws281x-1 RGB components 08
+29800 39720 rgb_led_ws281x-1 RGB components 00
+39720 49640 rgb_led_ws281x-1 RGB components 08
+39720 69480 rgb_led_ws281x-1 RGB values #000800
+49640 59560 rgb_led_ws281x-1 RGB components 00
+59560 69480 rgb_led_ws281x-1 RGB components 00
+69480 79400 rgb_led_ws281x-1 RGB components 00
+69480 99240 rgb_led_ws281x-1 RGB values #000008
+79400 89320 rgb_led_ws281x-1 RGB components 00
+89320 99240 rgb_led_ws281x-1 RGB components 08
+99240 109160 rgb_led_ws281x-1 RGB components 04
+99240 128160 rgb_led_ws281x-1 RGB values #040404
+109160 119080 rgb_led_ws281x-1 RGB components 04
+119080 128160 rgb_led_ws281x-1 RGB components 04

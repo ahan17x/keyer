@@ -1,0 +1,23 @@
+[15:16:46] take: practice
+[15:16:46] build: keyer-s5-97-g24b0e02 N=3
+[15:16:46] 8.5-midi (BENCH 8.5)  video 1: 2 of 7
+[15:16:46] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[15:16:46] tiles 3 front end version 2
+[15:16:46] $ .venv/bin/python tools/bench_faults.py midi --serial /dev/cu.usbserial-20250303171 --build keyer-s5-97-g24b0e02 N=3
+[15:17:00] midi: model at 50 MHz: silent (decoded differently, no error annotation: [('midi-1', 'Normal', 'UNHANDLED DATA: 0x90 0x3c'), ('midi-1', 'Normal', 'Chan); flip at cycle 60814 for 1600 cycles (32.0 us), 1216.2 us after the line's first edge
+[15:17:00] midi: the line is on pad 21: it needs the jumper to J6-9 (ui7)
+[15:17:28] device Discovery3 SN:210415BE8BBE connected true
+[15:17:28] recording 10000000 samples at 1000000 Hz
+[15:17:28] captured 10000000 samples at 1000000 Hz
+[15:17:28] exported captures/wf/fault_midi.csv
+[15:17:28] done
+[15:17:28] midi: tile 2's capture: the copies differ once, for 1600 cycles (the flip asked for 1600), 190 entries; equal to the model's, entry for entry (its 31, then idle to the read)
+[15:18:06] midi: AD3: the copies differ in 14 spans, not one: [[0.0, 320.0], [480.0, 32.0], [576.0, 64.0], [736.0, 128.0]]
+[15:18:06] midi: board: silent (decoded differently, no error annotation: [('uart-1', 'RX data', 'Start bit'), ('midi-1', 'Normal', "Channel 1: note on (note = 60 'C4', velocity = 100)")]); the judge on the flipped copy: fail uart layer: expected 90 3c 64 43 64 f8, sigrok read 
+[15:18:06] midi layer: 0 texts for 3 expected; first difference at 0: got None, want "Channel 1: note on (note = 60 'C4', velocity = 100)"
+[15:18:06] midi: as the model's prediction (silent)
+[15:18:06] saved captures/bench/faults_midi.json
+[15:18:06] kept: 6 files in captures/bench_1225/8_5-midi_20261225_151646_practice/
+
+[15:18:06] 8.5-midi fail: not as the model's prediction (or a harness fault): send me the lines
+[15:18:06] log: captures/bench_1225/8_5-midi_20261225_151646_practice.log

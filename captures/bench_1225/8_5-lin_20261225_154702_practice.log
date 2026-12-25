@@ -1,0 +1,22 @@
+[15:47:02] take: practice
+[15:47:02] build: keyer-s5-97-g24b0e02 N=3
+[15:47:02] 8.5-lin (BENCH 8.5)  video 1: 1 of 5
+[15:47:02] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[15:47:02] tiles 3 front end version 2
+[15:47:02] $ .venv/bin/python tools/bench_faults.py lin --serial /dev/cu.usbserial-20250303171 --build keyer-s5-97-g24b0e02 N=3
+[15:47:36] lin: model at 50 MHz: caught (lin-1 Errors: Checksum invalid); flip at cycle 106884 for 2604 cycles (52.1 us), 2137.6 us after the line's first edge
+[15:47:36] lin: the line is on pad 21: it needs the jumper to J6-9 (ui7)
+[15:48:03] device Discovery3 SN:210415BE8BBE connected true
+[15:48:03] recording 10000000 samples at 1000000 Hz
+[15:48:03] captured 10000000 samples at 1000000 Hz
+[15:48:03] exported captures/wf/fault_lin.csv
+[15:48:03] done
+[15:48:04] lin: tile 2's capture: the copies differ once, for 2604 cycles (the flip asked for 2604), 190 entries; equal to the model's, entry for entry (its 82, then idle to the read)
+[15:48:47] lin: AD3: the copies differ once, for 52.0 us, 2138.0 us after the line's first edge (model: 52.1 us at 2137.6 us)
+[15:48:47] lin: board: caught (lin-1 Errors: Checksum invalid); the judge on the flipped copy: fail error or warning annotations: [Ann(start=6792374000.0, end=6792792000.0, pd='lin-1', row='Errors', text='Checksum invalid')]
+[15:48:47] lin: as the model's prediction (caught)
+[15:48:47] saved captures/bench/faults_lin.json
+[15:48:47] kept: 6 files in captures/bench_1225/8_5-lin_20261225_154702_practice/
+
+[15:48:47] 8.5-lin pass
+[15:48:47] log: captures/bench_1225/8_5-lin_20261225_154702_practice.log

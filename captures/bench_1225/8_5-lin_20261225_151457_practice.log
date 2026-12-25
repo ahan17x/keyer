@@ -1,0 +1,25 @@
+[15:14:57] take: practice
+[15:14:57] build: keyer-s5-97-g24b0e02 N=3
+[15:14:57] 8.5-lin (BENCH 8.5)  video 1: 1 of 7
+[15:14:57] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[15:14:57] tiles 3 front end version 2
+[15:14:57] $ .venv/bin/python tools/bench_faults.py lin --serial /dev/cu.usbserial-20250303171 --build keyer-s5-97-g24b0e02 N=3
+[15:15:31] lin: model at 50 MHz: caught (lin-1 Errors: Checksum invalid); flip at cycle 106884 for 2604 cycles (52.1 us), 2137.6 us after the line's first edge
+[15:15:31] lin: the line is on pad 21: it needs the jumper to J6-9 (ui7)
+[15:15:59] device Discovery3 SN:210415BE8BBE connected true
+[15:15:59] recording 10000000 samples at 1000000 Hz
+[15:15:59] captured 10000000 samples at 1000000 Hz
+[15:15:59] exported captures/wf/fault_lin.csv
+[15:15:59] done
+[15:16:00] lin: tile 2's capture: the copies differ once, for 2604 cycles (the flip asked for 2604), 190 entries; equal to the model's, entry for entry (its 82, then idle to the read)
+[15:16:43] lin: AD3: the copies differ in 23 spans, not one: [[0.0, 106.0], [835.0, 105.0], [992.0, 52.0], [1096.0, 52.0]]
+[15:16:43] lin: board: silent (decoded differently, no error annotation: [('lin-1', 'Data', 'Break condition'), ('uart-1', 'RX breaks', 'Break condition')]); the judge on the flipped copy: fail sigrok's lin read
+[15:16:43] []
+[15:16:43] expected
+[15:16:43] [['Break condition', 'Sync', 'ID: 23 Parity: 2 (ok)', 'Data: 0x4B', 'Data: 0x65', 'Data: 0x79', 'Checksum: 0x32']]
+[15:16:43] lin: NOT as the model's prediction (caught)
+[15:16:43] saved captures/bench/faults_lin.json
+[15:16:43] kept: 6 files in captures/bench_1225/8_5-lin_20261225_151457_practice/
+
+[15:16:43] 8.5-lin fail: not as the model's prediction (or a harness fault): send me the lines
+[15:16:43] log: captures/bench_1225/8_5-lin_20261225_151457_practice.log

@@ -1,0 +1,43 @@
+[15:20:49] take: practice
+[15:20:49] build: keyer-s5-97-g24b0e02 N=3
+[15:20:49] 8.5-delay (BENCH 8.5)  video 1: 4 of 7
+[15:20:49] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[15:20:49] tiles 3 front end version 2
+[15:20:49] $ .venv/bin/python tools/bench_faults.py --midi captures/song/final2_45.mid --delay 4 --serial /dev/cu.usbserial-20250303171 --build keyer-s5-97-g24b0e02 N=3
+[15:20:49] midi delay: prediction (SEMANTICS 18.1, 18.2): uio2 and uio0 follow uo5 2 cycles later, 40 ns at 50 MHz, at every edge (uo5 changes on the chip's own clock); the AD3 samples every 10 ns at 100 MS/s, so each edge reads within one sample of 40 ns
+[15:20:54] device Discovery3 SN:210415BE8BBE connected true
+[15:20:54] mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+[15:20:54] armed
+[15:20:54] captured 32768 samples at 100000000 Hz
+[15:20:54] exported captures/wf/flip_delay_1.csv
+[15:20:54] done
+[15:20:55] midi delay: run 1 of 4 (captures/wf/flip_delay_1.csv, 10 ns a sample): DIO 6 -> DIO 3: 40 40 40; DIO 6 -> DIO 5: none
+[15:20:58] device Discovery3 SN:210415BE8BBE connected true
+[15:20:58] mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+[15:20:58] armed
+[15:20:58] captured 32768 samples at 100000000 Hz
+[15:20:58] exported captures/wf/flip_delay_2.csv
+[15:20:58] done
+[15:20:58] midi delay: run 2 of 4 (captures/wf/flip_delay_2.csv, 10 ns a sample): DIO 6 -> DIO 3: 40 40 40; DIO 6 -> DIO 5: none
+[15:21:02] device Discovery3 SN:210415BE8BBE connected true
+[15:21:02] mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+[15:21:02] armed
+[15:21:02] captured 32768 samples at 100000000 Hz
+[15:21:02] exported captures/wf/flip_delay_3.csv
+[15:21:02] done
+[15:21:02] midi delay: run 3 of 4 (captures/wf/flip_delay_3.csv, 10 ns a sample): DIO 6 -> DIO 3: 40 40 40; DIO 6 -> DIO 5: none
+[15:21:05] device Discovery3 SN:210415BE8BBE connected true
+[15:21:05] mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+[15:21:05] armed
+[15:21:05] captured 32768 samples at 100000000 Hz
+[15:21:05] exported captures/wf/flip_delay_4.csv
+[15:21:05] done
+[15:21:05] midi delay: run 4 of 4 (captures/wf/flip_delay_4.csv, 10 ns a sample): DIO 6 -> DIO 3: 40 40 40; DIO 6 -> DIO 5: none
+[15:21:05] midi delay: uo5 -> uio2 (DIO 3, clean): 12 edges (4 rising, 8 falling), mean 40.0 ns (2.00 clocks), 40 to 40 ns; 40 ns x12; rising mean 40.0 ns, falling mean 40.0 ns
+[15:21:05] midi delay: uo5 -> uio0 (DIO 5): no edge pairs
+[15:21:05] midi delay: NOT as predicted (2 cycles, 40 ns, within one sample)
+[15:21:05] saved captures/bench/midi_delay.json
+[15:21:05] kept: 17 files in captures/bench_1225/8_5-delay_20261225_152049_practice/
+
+[15:21:05] 8.5-delay fail: the delay was not as predicted: send me the two uo5 lines
+[15:21:05] log: captures/bench_1225/8_5-delay_20261225_152049_practice.log

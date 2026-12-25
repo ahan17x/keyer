@@ -1,0 +1,63 @@
+[15:50:14] take: practice
+[15:50:14] build: keyer-s5-97-g24b0e02 N=3
+[15:50:14] 8.5-song (BENCH 8.5)  video 1: 3 of 5
+[15:50:14] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[15:50:14] tiles 3 front end version 2
+[15:50:14] $ .venv/bin/python tools/bench_faults.py --midi captures/song/final2_45.mid --serial /dev/cu.usbserial-20250303171 --build keyer-s5-97-g24b0e02 N=3
+[15:50:15] midi: the model's prediction from captures/bench/midi_flip_model.json (made 2026-12-25 00:40)
+[15:50:15] midi: model at 50 MHz: final2_45.mid, 1160 messages, from its first message after a 0.050 s lead-in; Note-On 0 is message 2, bytes 90 2C 7F, its first start bit 49984.2 us after the line's first edge
+[15:50:15] midi: tile 1 inverts its key's bit 0 (key 44 becomes 45; wire byte 1 of the message, bit time 2 of its 10): uio0 inverted for 1600 cycles (32.0 us, one bit time), 50336.3 us after the line's first edge
+[15:50:15] midi: model: the copies differ once, for 1600 cycles, exactly that bit's cell
+[15:50:15] midi: model: tile 2's capture (64 entries): the copies differ once, for 1600 cycles (32.0 us), 24002 cycles into the capture (planned: 1600 cycles, one bit time, at 24002)
+[15:50:15] midi: model: every edge of uo5 reaches uio2 and uio0 2 cycles later (40 ns at 50 MHz), 94 edges
+[15:50:15] midi: model, sigrok (uart, midi) reads 4 messages on each copy; they differ in message 2 and no other
+[15:50:15] midi: model, clean copy:   Channel 1: note on (note = 44 'G#2', velocity = 127)
+[15:50:15] midi: model, flipped copy: Channel 1: note on (note = 45 'A2', velocity = 127)
+[15:50:15] midi: the plan for song.py check: captures/song/flip_plan.json
+[15:50:15] saved captures/bench/midi_flip_model.json
+[15:50:28]    10% sent, 5 s, late flags {0: [], 1: []}
+[15:50:34]    20% sent, 11 s, late flags {0: [], 1: []}
+[15:50:39]    30% sent, 16 s, late flags {0: [], 1: []}
+[15:50:44]    40% sent, 21 s, late flags {0: [], 1: []}
+[15:50:48]    50% sent, 25 s, late flags {0: [], 1: []}
+[15:50:52]    60% sent, 29 s, late flags {0: [], 1: []}
+[15:50:56]    70% sent, 33 s, late flags {0: [], 1: []}
+[15:51:00]    80% sent, 37 s, late flags {0: [], 1: []}
+[15:51:04]    90% sent, 41 s, late flags {0: [], 1: []}
+[15:51:07]   100% sent, 45 s, late flags {0: [], 1: []}
+[15:51:38] device Discovery3 SN:210415BE8BBE connected true
+[15:51:38] recording 14500000 samples at 250000 Hz
+[15:51:38] captured 14500000 samples at 250000 Hz
+[15:51:38] exported captures/wf/flip_song.csv
+[15:51:38] done
+[15:51:38] midi: song flags: none (all on time)
+[15:51:38] midi: tile 2's capture: the copies differ once, for 1600 cycles (32.0 us), 24002 cycles into the capture (planned: 1600 cycles, one bit time, at 24002); equal to the model's, entry for entry (64 entries)
+[15:52:45] midi: AD3: the copies differ once, for 32.0 us, 50336.0 us after uo5's first edge (model: 32.0 us at 50336.3 us)
+[15:52:45] midi: the whole melody (song.py's decoder): DIO 3 as the plan (1160 of 1160 messages); DIO 5 differs once: message 2, 90 2D 7F in place of 90 2C 7F, and every other message as the plan
+[15:52:45] midi: sigrok (uart, midi) reads 4 messages on each copy; they differ in message 2 and no other
+[15:52:45] midi: clean copy:   Channel 1: note on (note = 44 'G#2', velocity = 127)
+[15:52:45] midi: flipped copy: Channel 1: note on (note = 45 'A2', velocity = 127)
+[15:52:45] midi: board: one note changed (message 2, key 44 became 45), nothing else; as the model's
+[15:52:45] saved captures/bench/midi_flip.json
+
+[15:52:45] both copies read whole against the plan
+[15:52:45] $ .venv/bin/python tools/song.py check captures/wf/flip_song.csv --plan captures/song/flip_plan.json --midi-ch 3 -o captures/song/flip_clean.mid
+[15:53:46] sample period 4000 ns; the board's clock vs the AD3's: +5.45 ppm at the start, +5.38 at the end (corrected for below)
+[15:53:46] MIDI: 1160 of 1160 messages, framing errors 0, other bytes 0, first mismatch None; before the run started (the reset): 0 framing errors, 0 bytes, not counted
+[15:53:46] MIDI start vs plan: worst 2.0 us; plan vs file: -0.016 to +18.000 ms
+[15:53:46] buzzer: 0 of 0 edges, worst 0.0 us
+[15:53:46] wrote captures/song/flip_clean.mid (1160 messages, on the chip's clock)
+[15:53:46] OK
+[15:53:46] $ .venv/bin/python tools/song.py check captures/wf/flip_song.csv --plan captures/song/flip_plan.json --midi-ch 5 -o captures/song/flip_changed.mid
+[15:54:46] sample period 4000 ns; the board's clock vs the AD3's: -0.00 ppm at the start, -0.00 at the end (corrected for below)
+[15:54:46] MIDI: 1160 of 1160 messages, framing errors 0, other bytes 0, first mismatch {'index': 2, 'want': [144, 44, 127], 'got': [144, 45, 127]}; before the run started (the reset): 0 framing errors, 0 bytes, not counted
+[15:54:46] MIDI start vs plan: worst 0.0 us; plan vs file: -0.016 to +18.000 ms
+[15:54:46] buzzer: 0 of 0 edges, worst 0.0 us
+[15:54:46] wrote captures/song/flip_changed.mid (1160 messages, on the chip's clock)
+[15:54:46] NOT OK
+[15:54:46] clean copy (DIO 3): as the plan
+[15:54:46] flipped copy (DIO 5): one message changed, as predicted
+[15:54:46] kept: 8 files in captures/bench_1225/8_5-song_20261225_155014_practice/
+
+[15:54:46] 8.5-song pass
+[15:54:46] log: captures/bench_1225/8_5-song_20261225_155014_practice.log
