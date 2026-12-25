@@ -278,9 +278,9 @@ def done_ids(path):
 
 
 class Count:
-    """--board: the running count in large letters on the terminal's top
-    two lines (DEC double-size), for a phone's time-lapse, and the row
-    running now under it; each row's own line scrolls below. Counted from
+    """--board: the running count on the terminal's top line, plain text,
+    for a phone's time-lapse, and the row running now under it; each
+    row's own line scrolls below. Counted from
     the results file, so a run started again with --resume goes on from
     the same numbers. It only draws: the results and the plan are as
     without it."""
@@ -300,7 +300,8 @@ class Count:
                         self.res[d["id"]] = d.get("result")
         self.t0 = time.time()
         rows = shutil.get_terminal_size((80, 30)).lines
-        out.write("\033[2J\033[6;%dr\033[6;1H" % rows)     # rows 6 and below scroll; 1 to 5 stay
+        self.cols = shutil.get_terminal_size((80, 30)).columns
+        out.write("\033[2J\033[5;%dr\033[5;1H" % rows)     # rows 5 and below scroll; 1 to 4 stay
         out.flush()
 
     def text(self):
@@ -313,9 +314,9 @@ class Count:
         small = "%sstarted %s, %d:%02d running" % ("now: %s   " % now if now else "",
                                                      time.strftime("%H:%M", time.localtime(self.t0)), el // 3600, el // 60 % 60)
         t = self.text()
-        when = "%s   build %s" % (time.strftime("%a %d %b %Y  %H:%M:%S"), self.build)
-        self.out.write("\0337\033[1;1H\033#3%s\033[K\033[2;1H\033#4%s\033[K\033[3;1H\033#5%s\033[K"
-                       "\033[4;1H\033#5%s\033[K\0338" % (t, t, small, when))
+        when = "%s   %s" % (time.strftime("%Y-%m-%d %H:%M:%S"), self.build)
+        self.out.write("\0337\033[1;1H\033#5%s\033[K\033[2;1H\033#5%s\033[K\033[3;1H\033#5%s\033[K"
+                       "\033[4;1H\033#5%s\033[K\0338" % (t, small, when, "-" * self.cols))
         self.out.flush()
 
     def add(self, pid, result):

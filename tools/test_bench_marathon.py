@@ -120,5 +120,5 @@ def test_the_large_count_reads_the_results_and_adds(tmp_path):
     assert c.text() == "3 of 3 done   2 pass   1 fail"
     c.close()
     s = out.getvalue()
-    assert "\033#3" in s and "\033#4" in s and "now: c (record)" in s and s.endswith("\033[r\n")
+    assert "\033#3" not in s and "now: c (record)" in s and s.endswith("\033[r\n")    # plain size
     assert res.read_text().count("\n") == 3          # it only draws

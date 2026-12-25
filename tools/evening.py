@@ -20,12 +20,12 @@
     bench 8.7              the GarageBand shot (tools/bench_garageband.py run)
     bench 8.8              three cores at once, with your melody
     bench 8.11             the OLED, the stick and the buzzer from three tiles
-    bench 8.10             the overnight marathon, with a large running count
+    bench 8.10             the overnight marathon, with a running count
 
 A second word marks the take: `bench 8.4 practice` or `bench 8.4 film`. It
 goes into the log's name and first line, not on the screen.
 
-The top of the screen shows, in large letters, what is being tested, the
+The top of the screen shows what is being tested, the
 date and time, the build, the result, and every result so far; the run's
 own lines scroll below. Every log line carries its wall-clock time, and the
 files a run writes under captures/ and bench_results/ are linked into a
@@ -137,13 +137,12 @@ class TimedLog:
 
 
 class Panel:
-    """The top rows of the terminal, in large letters (DEC double size):
-    what is tested, then the time and the result; the build and every result
-    so far in normal letters under them. Rows below scroll with the run's
-    output. Drawn again each second while a run prints nothing midway
-    through an escape sequence."""
+    """The top rows of the terminal, plain text: what is tested and its
+    state, the date, time and build, then every result so far. Rows below
+    scroll with the run's output. Drawn again each second while a run
+    prints nothing midway through an escape sequence."""
 
-    TOP = 8
+    TOP = 5
 
     def __init__(self, build, label="", out=sys.stdout):
         self.build, self.label, self.out = build, label, out
@@ -156,27 +155,25 @@ class Panel:
 
     def begin(self, run, where=""):
         self.title = "%s  %s" % (run, TITLES.get(run, ""))
-        self.state, self.where = "RUNNING", where
+        self.state, self.where = "running", where
         self.draw()
 
     def end(self, run, ok):
         self.results.append((run, "pass" if ok else "FAIL"))
-        self.state = "PASS" if ok else "FAIL"
+        self.state = "pass" if ok else "FAIL"
         self.draw()
 
     def draw(self):
-        half = self.cols // 2
-        big1 = self.title[:half]
-        big2 = ("%s  %s" % (time.strftime("%H:%M:%S"), self.state))[:half]
-        small = ("%s   build %s%s" % (time.strftime("%a %d %b %Y"), self.build,
-                                      "   " + self.where if self.where else ""))[:self.cols]
-        res = "   ".join("%s %s" % r for r in self.results) or "results: none yet"
+        left = ("%s   %s" % (self.where, self.title) if self.where else self.title)
+        left = left[:self.cols - len(self.state) - 2]
+        head = left + " " * max(2, self.cols - len(left) - len(self.state)) + self.state
+        when = ("%s   %s" % (time.strftime("%Y-%m-%d %H:%M:%S"), self.build))[:self.cols]
+        res = "  ".join("%s %s" % r for r in self.results)
         res1, res2 = res[:self.cols], res[self.cols:2 * self.cols]
         w = self.out.write
         w("\0337")
-        for row, mode, text in ((1, "#3", big1), (2, "#4", big1), (3, "#3", big2), (4, "#4", big2),
-                                (5, "#5", small), (6, "#5", res1), (7, "#5", res2), (8, "#5", "-" * self.cols)):
-            w("\033[%d;1H\033%s\033[2K%s" % (row, mode, text))
+        for row, text in ((1, head), (2, when), (3, res1), (4, res2), (5, "-" * self.cols)):
+            w("\033[%d;1H\033#5\033[2K%s" % (row, text))
         w("\0338")
         self.out.flush()
         self.last = time.time()
