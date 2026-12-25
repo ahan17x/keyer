@@ -1647,6 +1647,7 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 
 | Run | Date | BUILD | Result | Filmed |
 |---|---|---|---|---|
+| 8.1 retest of the starting point after the rewiring | 2026-12-24 (evening) | keyer-s5-97-g24b0e02 N=3 | pass. `mcid` tiles 3; selftest passed (ISA version 4); `oled: 10 writes ACKed` and HELLO KEYER on the top line; all 8 LEDs red, then LEDs 0-2 blue and the rest off; 440.001 Hz heard. One AD3 capture (`captures/bench_1225/retest.csv.xz`, 15 s at 1 MHz, the test notes and the OLED text repeated): DIO 0 decodes as MIDI (`90 3E 64`, `80 3E 40`, ...); DIO 1 3,678 edges; DIO 3 and 4 decode as I2C: writes to 0x78, every byte ACKed, the first `78 00 AE D5 80 A8 3F D3 ...` as on 12-14. Found on the way: DIO 4 was off SDA's row at first (it read low throughout; the 12-14 fault again), then the AD3 read every line low until it was reseated; the Dock's USB-C socket is loose and dropped the Dock twice (cable propped up since) | no |
 | 8.2 OLED fastest I2C | | | | |
 | 8.3 WS2812 T0H, T1H | | | | |
 | 8.4 capture and replay | | | | |

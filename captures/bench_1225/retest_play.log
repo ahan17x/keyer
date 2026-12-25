@@ -1,0 +1,24 @@
+t=0 s
+flags: thread 0 [0], thread 1 [0]
+oled: 10 writes ACKed
+t=4 s
+flags: thread 0 [0], thread 1 [0]
+oled: 10 writes ACKed
+t=8 s
+flags: thread 0 [0], thread 1 [0]
+oled: 10 writes ACKed
+t=12 s
+flags: thread 0 [0], thread 1 [0]
+oled: 10 writes ACKed
+t=16 s
+flags: thread 0 [0], thread 1 [0]
+oled: 10 writes ACKed
+t=20 s
+flags: thread 0 [0], thread 1 [0]
+oled: 10 writes ACKed
+t=24 s
+flags: thread 0 [0], thread 1 [0]
+oled: 10 writes ACKed
+t=28 s
+flags: thread 0 [0], thread 1 [0]
+oled: 10 writes ACKed
