@@ -612,6 +612,41 @@ Ahan's decisions at the bench, 2026-12-24 evening and 12-25:
 Rejected: the live-MIDI clip (dropped in item 2); W5 to W13 before the
 filming (item 3).
 
+### F-024 2026-12-25 Ahan: hardware validation as two time-lapse videos, run by one command each
+
+Ahan's decisions at the bench, 2026-12-25 afternoon:
+1. **The music demo is finished;** the rest of the bench is hardware
+   validation, recorded as time-lapse evidence, not a demo.
+2. **No wire moves during a video.** W5 to W13 (and AD3 DIO 2 on the
+   stick's data line) go in before filming, and every AD3 line is checked
+   on the board first (`bench lines`: fw/lines.s toggles each output at a
+   rate of its own; each line must show its own pin's rate).
+3. **Video 1** (`bench video1`): 8.2, 8.3, 8.5-lin, 8.5-midi, 8.5-song,
+   8.5-delay, 8.8, 8.11, 8.6, back to back; it stops only for the y/n of
+   8.2 and 8.3; a fail is recorded and the next run goes on. **Video 2**
+   (`bench video2`): the marathon (8.10). Video 3 (8.5-led, 8.4 and 8.12,
+   one wire change each) only if there is time and the parts.
+4. **On screen,** in large text: the date and time, the build, what is
+   tested, pass or fail, and a running list of results; nothing that
+   shows AI tools or old folder names. **On the bench's own devices,**
+   where it makes sense: the OLED and the LED stick show each result
+   between runs (`tools/bench_status.py`; drawn only between runs, so they
+   never share a recording with one).
+5. **Everything is kept:** every raw log (each line with its wall-clock
+   time) and every capture, practice runs, fails and repeats included,
+   each marked; a repeat keeps both results and says why.
+6. **Nothing waits for a session.** The commands write the results
+   themselves at the end of each video (`docs/bench_1225.md`, the
+   one-page summary for the portfolio: each test, what judged it, the
+   result, its log; BENCH 8.9's rows; video 2's results in
+   `docs/bench_marathon.md` section 5 beside the registered prediction)
+   and commit and push them (`tools/bench_record.py`), the AD3
+   recordings as gzipped edge-only VCDs.
+
+Rejected: a video with wire changes in it (item 2); the session judging
+or pushing the filmed runs afterwards (item 6: Ahan quits Claude before
+filming).
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
@@ -1417,6 +1452,33 @@ filming (item 3).
   and the run checks 0.4 s after the press that Play is on; otherwise it
   prints `error: garageband did not start` and stops the chip. Runs
   211928 onward played.
+
+### FB-044 2026-12-25 tools/bench_garageband.py: the check job could not import it on Linux
+
+- **Symptom:** `check` on acaf9d4 failed: `AttributeError: python3:
+  undefined symbol: AXIsProcessTrusted` while collecting
+  tools/test_bench_garageband.py.
+- **Root cause:** the macOS accessibility bindings (ApplicationServices
+  through ctypes) were bound when the module was imported; GitHub's
+  runners are Linux.
+- **Found by:** the session's read of the push's runs (FB-041's rule).
+- **Cover:** the bindings load only on macOS; the transfer tests run
+  anywhere. The same commit gives every GarageBand run an `end` line in
+  runs.log (seven runs of 12-24 had left none).
+
+### FB-045 2026-12-25 tools/evening.py: 8.8's CAN check passed on a flat line
+
+- **Symptom:** the practice 8.8 at 15:28 printed `8.8 pass` while AD3
+  DIO 5 had come loose (flat low all run).
+- **Root cause:** the check counted only lines with "warning" in sigrok's
+  output. A flat-low line decodes as all-dominant frames: identifier 0,
+  "ACK slot: ACK", and frame errors worded "... must be a recessive bit",
+  which are not warnings.
+- **Found by:** the session, reading the practice run's output while
+  tracing 8.5's fails to the same loose wire.
+- **Cover:** the check now needs both sent identifiers (0x244 and 0x245)
+  and no warning or error line; every video starts with `bench lines`, so
+  a loose wire stops the video before it starts.
 
 ## Worklog
 

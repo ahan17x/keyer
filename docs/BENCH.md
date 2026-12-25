@@ -1006,6 +1006,41 @@ to 6 only.
 | 8.12 | Keyer as a USB keyboard on the Mac, through a hub; then the wires back | 40 min with the wiring | **yes**: TextEdit filling with text nobody types, Caps Lock both ways |
 | 8.10 | overnight: the bench marathon, unattended | 1 to 2 h | no |
 
+**The two videos (2026-12-25, F-024).** The music demo is finished; the
+rest is hardware validation, filmed as two time-lapses with no wire moved
+during either. The wiring is 8.1's whole set (W1 to W13 and DIO 2 on the
+stick's data line), checked on the board with `bench lines`: every AD3
+line toggles at its own pin's rate, or the check names the wire.
+
+1. Double-click `~/keyer/Keyer.command` (the prompt `keyer %`, large
+   text). Both USB cables in, the Dock's propped up.
+2. `bench ready` (loads `keyer.fs`, checks 3 tiles, KEYER on the OLED).
+3. **Video 1:** start the phone's time-lapse, then `bench video1 film`.
+   It checks every wire first (a loose one stops it before it starts and
+   says which), then runs 8.2, 8.3, 8.5-lin, 8.5-midi, 8.5-song,
+   8.5-delay, 8.8, 8.11 and 8.6. It stops only for 8.2's and 8.3's
+   questions: look at the display (8.2) or the stick (8.3) and type `y`
+   or `n`. A fail is recorded and the next run goes on. About 25 minutes.
+4. **Video 2:** start a new time-lapse, then `bench video2 film`: the
+   wire check, then the marathon (60 protocols, about an hour) with its
+   running count at the top in large letters.
+
+The top of the screen shows what is tested, the time, the result, the
+build and every result so far; between runs the OLED shows the test, its
+result and the running tally, and the stick turns dim green (pass) or dim
+red (fail). At the end of each video the command writes
+`docs/bench_1225.md` (the one-page summary: each test, what judged it,
+the result, its log), appends the runs to 8.9 (and video 2's to
+`docs/bench_marathon.md` section 5, beside the registered prediction),
+commits and pushes, then converts the AD3 recordings to gzipped edge-only
+VCDs and pushes them too. Leave the window open until it prints
+`all done: you can close this window`.
+
+Each log line carries its wall-clock time; every run's log is in
+`captures/bench_1225/` with the files it wrote next to it, and
+`captures/bench_1225/results.jsonl` lists every run, practice ones
+included.
+
 ### 8.0 Before the evening: the build
 
 Build on the Mac before any wiring (the board does not need to be
