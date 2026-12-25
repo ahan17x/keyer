@@ -38,9 +38,11 @@ def test_a_recording_becomes_a_vcd_with_every_change(tmp_path):
     plain = tmp_path / "x.vcd"
     plain.write_bytes(gzip.open(dst).read())
     t_end, sigs = ad3.read_vcd(str(plain))
-    assert sigs["dio1"] == [(-2000, 0), (0, 1), (3000, 0)]
-    assert sigs["dio0"] == [(-2000, 1), (1000, 0)]
-    assert t_end == 3000
+    # times start at 0 (a VCD has no negative time); the CSV's start is in a comment
+    assert sigs["dio1"] == [(0, 0), (2000, 1), (5000, 0)]
+    assert sigs["dio0"] == [(0, 1), (3000, 0)]
+    assert t_end == 5000
+    assert b"time 0 here is -2000 ns" in gzip.open(dst).read()
 
 
 def _setup(tmp_path, monkeypatch):

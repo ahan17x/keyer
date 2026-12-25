@@ -87,7 +87,7 @@ def csv_to_vcd_gz(src, dst=None):
     VCD, gzipped, line by line (a 45 s recording at 500 kS/s is 22.5 M
     rows: too many to hold). Every level change of every line is kept."""
     dst = dst or re.sub(r"\.csv$", "", src) + ".vcd.gz"
-    head, names, prev, t_ns = [], None, None, 0
+    head, names, prev, t_ns, t0 = [], None, None, 0, 0
     with open(src) as f, gzip.open(dst, "wt") as out:
         for ln in f:
             if ln.startswith("#"):
@@ -108,6 +108,12 @@ def csv_to_vcd_gz(src, dst=None):
                 continue
             t_ns = int(round(float(parts[0]) * 1e9))
             vals = parts[1:]
+            if prev is None:
+                # VCD times cannot be negative: the first sample is time 0; the
+                # CSV's own time of it is kept in a comment
+                t0 = t_ns
+                out.write("$comment time 0 here is %d ns in the CSV's time column $end\n" % t0)
+            t_ns -= t0
             if prev is None:
                 out.write("#%d\n" % t_ns + "".join("%s%s\n" % (v.strip(), chr(33 + i)) for i, v in enumerate(vals)))
             else:
