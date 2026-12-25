@@ -1822,6 +1822,8 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | ready load and check the build (single run, not filmed) | 2026-12-25 17:13 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/ready_20261225_171334.log` | no |
 | lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:13 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_171339.log` | no |
 | lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:15 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_171525.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:15 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_171525.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:16 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_171646.log` | no |
 
 ### 8.10 Overnight: the bench marathon (F-013 a)
 
