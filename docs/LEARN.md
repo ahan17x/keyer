@@ -13,7 +13,7 @@ Branch `learn`, cut from master e1bffc6 on 2026-12-24. Nothing under
 | 3. Rig: speaker on tile 1, tile 0's capture engine as listener, the check on tile 2 (`tools/learn_rig.py`) | **done** on the golden model (`python3 -m pytest tools/test_learn_rig.py`, 16 tests); a fast single-tile check for development only (`check --quick`, `tools/learn_regress.py`), refused in the run |
 | 4. Case files for the drawn and the development protocols (`tools/learn_cases/`) | **done**: all 58 protocols of the pool have an accepted case file (on this Mac). The 20 drawn ones, 12 held-out and 11 kept-back development ones are on branch `learn-cases` until the learner is frozen; they are accepted again on GitHub before the run (`[learn-accept]`) |
 | 5. The learner, `tools/keyerlearn.py`, developed on protocols outside the 20 | **done, frozen**: SHA-256 in section 10. Two blind designs, the first carried forward and extended by six family subagents, merged; 222 learner tests; development material 127 of 137; last check on the 11 kept-back protocols 7 of 11 (default 27) |
-| 6. The 20, run once; results in section 11 | **done**: run once (51655991321, 2026-12-24 19:49 to 2026-12-25 01:52 UTC): **8 of 20 pass, against a prediction of 5**; every result and failure in section 11, the files in `docs/learn_run.json`. dcf77 counted a fail (GitHub's artifact service failed before the learner ran, default 29); its jobs run again as a supplement |
+| 6. The 20, run once; results in section 11 | **done**: run once (51655991321, 2026-12-24 19:49 to 2026-12-25 01:52 UTC): **8 of 20 pass, against a prediction of 5**; every result and failure in section 11, the files in `docs/learn_run.json`. dcf77 counted a fail (GitHub's artifact service failed before the learner ran, default 29); run again as a supplement it learned and passed 2 of 3 trials, a fail either way |
 | 7. Controls: shuffled labels, wrong program | **done** in the run: shuffled labels declined on all 19 the learner ran on; changed message rejected all 8 passing programs; wrong program rejected on 3 and accepted on 5 whose first inbox byte is not on the wire (section 11) |
 | 8. The same runs replayed into the RTL on GitHub | **done** in the run: all 60 RTL replay jobs of the 20 equal to the model on every pad in every cycle replayed |
 | 9. Bench version | **done** on the model: steps in `docs/LEARN_BENCH.md` (the style of BENCH section 8), tool `tools/bench_learn.py`; with the frozen learner `bench_learn.py model --jitter 2 --seed model` passes (a 7E2 line at 12,345 baud from a source on its own clock, 2 cycles of jitter: learned in 46 words, sigrok read 6 of 6 fresh messages from the sampler and from tile 0's capture). For the bench on 25 or 26 December |
@@ -582,7 +582,16 @@ program passed.
 
 ### Supplement: dcf77
 
-Pending: its two failed jobs are being run again in the same run.
+Its two failed jobs were run again once in the same run (attempt 2,
+same commit, same recordings; default 29). The learner learned a
+program of 206 words: pulse-width coding at the 2 kHz clock (a low
+pulse of 200 or 400 cycles at the start of each 2,000-cycle second),
+least significant bit first. It passed **2 of 3 trials, so dcf77 fails
+either way**: in the first trial bit 58, the date's parity bit, came
+out wrong (`Date parity: INVALID!`), and the program's last change was
+200 cycles later than the speaker's. In the other two, every change of
+every pin matched the speaker's to the cycle. The shuffled labels were
+declined. The count stays **8 of 20**.
 
 ## 11b. What the frozen learner cannot learn, and why
 
