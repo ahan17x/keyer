@@ -5,6 +5,7 @@
     bench lines            every AD3 wire on its pin (tools/bench_lines.py)
     bench video1           8.2, 8.3, 8.5-lin, 8.5-midi, 8.5-song, 8.5-delay, 8.8,
                            8.11 and 8.6, back to back (a fail is kept, the next runs)
+    bench video2           the marathon (8.10), with its running count
     bench 8.2              the OLED's fastest I2C clock (you answer y/n)
     bench 8.3              the WS2812 stick's timing margin (you answer y/n)
     bench 8.4              capture and replay of the OLED's start-up
@@ -94,6 +95,11 @@ TITLES = {
     "8.10": "the marathon",
 }
 VIDEO1 = ["8.2", "8.3", "8.5-lin", "8.5-midi", "8.5-song", "8.5-delay", "8.8", "8.11", "8.6"]
+OLED = {   # the display's words for each run (bench.py's font: A-Z 0-9 . : / - +)
+    "8.2": "OLED I2C CLOCK", "8.3": "WS2812 TIMING", "8.5-lin": "FAULT: LIN",
+    "8.5-midi": "FAULT: MIDI", "8.5-song": "MIDI NOTE FLIP", "8.5-delay": "CROSSBAR DELAY",
+    "8.8": "THREE CORES", "8.11": "3 DEVICES 3 TILES", "8.6": "FIVE PROTOCOLS",
+}
 KEEP = ["captures/wf", "captures/bench", "captures/song", "bench_results"]   # a run's files, linked next to its log
 
 
@@ -208,6 +214,7 @@ class Run:
         self.log.write("take: %s\n" % (take or "not filmed"))
         self.log.write("build: %s\n" % BUILDS["keyer.fs"][1])
         self.t0 = time.time()
+        self.video = ""
         self.notes = []
 
     def say(self, text=""):
@@ -290,6 +297,17 @@ class Run:
         self.say("%s %s%s" % (self.name, "pass" if ok else "fail", "" if ok or not why else ": " + why))
         self.say("log: %s" % shown(self.path))
         self.log.close()
+        self.entry = dict(run=self.name, take=self.take, video=self.video,
+                          start=time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(self.t0)),
+                          end=time.strftime("%Y-%m-%d %H:%M:%S"), result="pass" if ok else "fail",
+                          why="" if ok else why, notes=list(self.notes),
+                          log=os.path.relpath(self.path, ROOT))
+        try:
+            import bench_record
+            if LOGS == bench_record.LOGS:           # the tests write elsewhere
+                bench_record.add(self.entry)
+        except Exception:  # noqa: BLE001
+            pass
         return 0 if ok else 1
 
 
@@ -342,6 +360,16 @@ def spawn(argv, read):
             termios.tcsetattr(0, termios.TCSAFLUSH, mode)
     _, status = os.waitpid(pid, 0)
     return status
+
+
+def status(lines, color=None):
+    """The OLED and the stick between runs (tools/bench_status.py); never
+    stops a video."""
+    try:
+        import bench_status
+        return bench_status.draw(port(), lines, color)
+    except Exception as e:  # noqa: BLE001
+        return "status: not shown (%s)" % e
 
 
 # ---------------------------------------------------------------- what a run needs
@@ -604,15 +632,18 @@ def run_8_8(r):
                      "can:can_rx=dio5:nominal_bitrate=250000:sample_point=87.5", "-A", "can=id:data:ack-slot:warnings")
     ids = re.findall(r"Identifier: (\d+) \((0x[0-9a-f]+)\)", out)
     acks = out.count("ACK slot: ACK")
-    warn = len(re.findall(r"(?i)warning", out))
-    can_ok = code == 0 and acks > 0 and warn == 0
+    # sigrok's complaints: "warning" lines and the frame errors ("... must be
+    # a recessive bit"); a flat DIO 5 decodes as dominant frames full of them
+    warn = len(re.findall(r"(?i)warning|must be|error", out))
+    seen = {h for _, h in ids}
+    can_ok = code == 0 and acks > 0 and warn == 0 and seen == {"0x244", "0x245"}
     r.step("the melody from the recording (song.py, MIDI on DIO 0, the buzzer on DIO 1)")
     code, out = r.sh("python", "tools/song.py", "check", "captures/wf/n3_mine.csv", "--plan", "captures/song/n3_mine_plan.json",
                      "--midi-ch", "0", "--buz-ch", "1")
     song_ok = code == 0 and "NOT OK" not in out
     r.notes.append("board run: %s" % ("n3 OK" if run_ok else "NOT OK"))
-    r.notes.append("sigrok CAN: %d frames ACKed, identifiers %s, %d warnings" % (
-        acks, " ".join(sorted({h for _, h in ids})) or "none", warn))
+    r.notes.append("sigrok CAN: %d frames ACKed, identifiers %s (sent 0x244 and 0x245), %d warnings or errors" % (
+        acks, " ".join(sorted(seen)) or "none", warn))
     r.notes.append("song.py: %s" % ("every message and edge as the plan" if song_ok else "NOT as the plan"))
     return run_ok and can_ok and song_ok, "see the lines above"
 
@@ -636,14 +667,30 @@ def run_8_7(r):
 
 
 def run_8_10(r):
+    """The marathon under caffeinate, its own running count on the screen
+    and its status on the OLED and stick after each protocol."""
     b = build()
     waveforms_closed()
     workspaces("catalogue", "fast", "marathon10")
     board(r)
-    r.log.close()
-    os.chdir(ROOT)
-    os.execvp("caffeinate", ["caffeinate", "-i", PY, "tools/bench_marathon.py", "run", "--serial", port(),
-                             "--build", b, "--resume", "--board"])
+    extra = []                          # practice only: BENCH_MARATHON_ONLY=a,b and a results file of its own
+    if os.environ.get("BENCH_MARATHON_ONLY"):
+        extra = ["--only", os.environ["BENCH_MARATHON_ONLY"],
+                 "--results", os.path.join(LOGS, "marathon_practice.jsonl")]
+    code, out = r.sh("caffeinate", "-i", "python", "tools/bench_marathon.py", "run", "--serial", port(),
+                     "--build", b, "--resume", "--board", "--status", *extra)
+    m = re.search(r"marathon: (\d+) pass, (\d+) fail", out)
+    if m:
+        r.notes.append("this run: %s pass, %s fail" % m.groups())
+    try:
+        import bench_record
+        c = bench_record.marathon_counts()
+        if c:
+            r.notes.append("all rows: %d of %d run, %d pass, %d fail; %d as predicted" % (
+                c["done"], c["listed"], c["pass"], c["fail"], c["as_predicted"]))
+    except Exception:  # noqa: BLE001
+        pass
+    return bool(m), "the marathon stopped before its end" if not m else ""
 
 
 RUNS = {
@@ -651,17 +698,18 @@ RUNS = {
     "8.5-lin": run_8_5_lin, "8.5-midi": run_8_5_midi, "8.5-live": run_8_5_live,
     "8.5-led": run_8_5_led, "8.5-led-film": run_8_5_led_film,
     "8.5-song": run_8_5_song, "8.5-delay": run_8_5_delay,
-    "8.6": run_8_6, "8.7": run_8_7, "8.8": run_8_8, "8.11": run_8_11, "8.10": run_8_10,
+    "8.6": run_8_6, "8.7": run_8_7, "8.8": run_8_8, "8.11": run_8_11, "8.10": run_8_10, "video2": run_8_10,
 }
 
 
 def one(name, take, panel=None, where=""):
     """One run: (ok, log path, why, stopped by Ctrl-C)."""
     r = Run(name, take)
+    r.video = where.split(":")[0] if where else ""
     r.quiet = name == "8.7"
     if panel:
         panel.begin(name, where)
-    r.say("%s (BENCH %s)%s" % (name, name.split("-")[0] if name not in ("ready", "lines") else "8.1",
+    r.say("%s (BENCH %s)%s" % (name, {"ready": "8.0", "lines": "8.1", "video2": "8.10"}.get(name, name.split("-")[0]),
                                "  %s" % where if where else ""))
     stopped = False
     try:
@@ -673,37 +721,76 @@ def one(name, take, panel=None, where=""):
     r.end(ok, why)
     if panel:
         panel.end(name, ok)
+    one.last = r.entry
     return ok, r.path, why, stopped
 
 
 def video1(take):
     """VIDEO1 back to back: a fail is kept and the next run goes on; only
-    Ctrl-C stops the rest."""
+    Ctrl-C stops the rest. The OLED and the stick show each result between
+    runs. At the end the results are written, committed and pushed."""
     panel = PANEL[0]
+    runs = [n for n in VIDEO1 if n not in os.environ.get("BENCH_SKIP", "").split(",")]
     summary = os.path.join(LOGS, "video1_%s%s.log" % (time.strftime("%Y%m%d_%H%M%S"), "_" + take if take else ""))
-    done = []
-    for i, name in enumerate(VIDEO1):
-        ok, path, why, stopped = one(name, take, panel, "video 1: %d of %d" % (i + 1, len(VIDEO1)))
+    if not preflight(take, panel, "video 1"):
+        return 1
+    print(status(["KEYER BENCH", "", "VIDEO 1", "%d TESTS" % len(runs), "", time.strftime("%d %b %Y %H:%M")], "blue"))
+    done, entries = [], []
+    for i, name in enumerate(runs):
+        ok, path, why, stopped = one(name, take, panel, "video 1: %d of %d" % (i + 1, len(runs)))
         done.append((name, ok, path, why))
+        entries.append(one.last)
         if stopped:
             break
+        np = sum(d[1] for d in done)
+        print(status(["VIDEO 1   %d OF %d" % (i + 1, len(runs)), "", OLED.get(name, name), "",
+                      "PASS" if ok else "FAIL", "", "%d PASS  %d FAIL" % (np, len(done) - np),
+                      time.strftime("%H:%M")], "green" if ok else "red"))
         time.sleep(3)
+    np = sum(d[1] for d in done)
     if panel:
-        panel.title, panel.state = "video 1 finished", "%d pass %d fail" % (
-            sum(d[1] for d in done), sum(not d[1] for d in done))
+        panel.title, panel.state = "video 1 finished", "%d pass %d fail" % (np, len(done) - np)
         panel.draw()
+    print(status(["VIDEO 1 DONE", "", "%d PASS" % np, "%d FAIL" % (len(done) - np), "",
+                  time.strftime("%H:%M")], "green" if np == len(done) == len(runs) else "red"))
     with open(summary, "w") as f:
         f.write("video 1, take: %s, build %s\n" % (take or "not filmed", BUILDS["keyer.fs"][1]))
         for name, ok, path, why in done:
             f.write("%-10s %s  %s%s\n" % (name, "pass" if ok else "FAIL", os.path.basename(path),
                                          "  (%s)" % why if why and not ok else ""))
-        for name in VIDEO1[len(done):]:
+        for name in runs[len(done):]:
             f.write("%-10s not run (stopped)\n" % name)
     print()
     for name, ok, path, why in done:
         print("%-10s %s" % (name, "pass" if ok else "FAIL"))
     print("summary: %s" % shown(summary))
-    return 0 if all(d[1] for d in done) and len(done) == len(VIDEO1) else 1
+    publish("video 1", entries)
+    return 0 if np == len(done) == len(runs) else 1
+
+
+def preflight(take, panel, video):
+    """Before a video: every AD3 wire on its pin (bench lines). A loose wire
+    stops the video before it starts, and says which; the check's own
+    result is kept like any run's."""
+    ok, path, why, stopped = one("lines", take, panel, "%s: wire check" % video)
+    if ok:
+        return True
+    print(status(["%s" % video.upper(), "", "WIRE CHECK FAILED", "", "SEE THE TERMINAL"], "red"))
+    print()
+    print("%s not started: a wire is off (the FAIL lines above say which). Fix it, then run the same command again."
+          % video)
+    return False
+
+
+def publish(video, entries):
+    if LOGS != os.path.join(ROOT, "captures", "bench_1225") or os.environ.get("BENCH_NO_PUSH"):
+        return
+    try:
+        import bench_record
+        bench_record.finish(video, [e for e in entries if e], say=lambda t: print(shown(t), flush=True))
+    except Exception as e:  # noqa: BLE001
+        print("could not write or push the results: %s" % e)
+    print("all done: you can close this window")
 
 
 def main(argv=None):
@@ -715,12 +802,17 @@ def main(argv=None):
         return 2
     name, take = argv[0], argv[1] if len(argv) == 2 else ""
     panel = None
-    if name not in ("8.7", "8.10") and os.isatty(1):
+    if name not in ("8.7", "8.10", "video2") and os.isatty(1):
         panel = PANEL[0] = Panel(BUILDS["keyer.fs"][1])
     try:
         if name == "video1":
             return video1(take)
-        ok, path, why, stopped = one(name, take, panel)
+        if name == "video2" and not os.environ.get("BENCH_NO_PREFLIGHT"):
+            if not preflight(take, None, "video 2"):
+                return 1
+        ok, path, why, stopped = one(name, take, panel, "video 2" if name == "video2" else "")
+        if name == "video2":
+            publish("video 2", [one.last])
         return 0 if ok else 1
     finally:
         if panel:

@@ -337,6 +337,8 @@ def run(argv):
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--results", default=RESULTS)
     ap.add_argument("--board", action="store_true", help="the running count in large letters (Count)")
+    ap.add_argument("--status", action="store_true",
+                    help="after each protocol, the count on the OLED and the result on the stick (bench_status.py)")
     a = ap.parse_args(argv)
     with open(a.plan) as f:
         plan = json.load(f)
@@ -348,6 +350,14 @@ def run(argv):
     os.makedirs(os.path.dirname(a.results), exist_ok=True)
     n_pass = n_fail = 0
     count = Count([r["id"] for r in rows], a.results, build=a.build) if a.board else None
+    def status(lines, color):
+        if not a.status:
+            return
+        import bench_status
+        msg = bench_status.draw(a.serial, lines, color)
+        if "NOT" in msg or "not shown" in msg:
+            print(msg, flush=True)
+    status(["KEYER BENCH", "", "MARATHON", "%d PROTOCOLS" % len(rows), "", time.strftime("%d %b %Y %H:%M")], "blue")
     for i, r in enumerate(rows):
         pid = r["id"]
         if pid in skip:
@@ -385,11 +395,18 @@ def run(argv):
         n_fail += res["result"] != "pass"
         if count:
             count.add(pid, res["result"])
+        tally = count.text().upper().replace("   ", "  ").split("  ") if count else []
+        status(["MARATHON  %d OF %d" % (i + 1, len(rows)), "", pid.upper().replace("_", " "), "",
+                res["result"].upper(), ""] + [" ".join(tally[1:3])] + [time.strftime("%H:%M")],
+               "green" if res["result"] == "pass" else "red")
         print("[%d/%d] %-22s %-8s %s%s" % (i + 1, len(rows), pid, res["result"], r["mode"],
                                            "" if res["result"] == "pass" else ": " + res["why"][:120]),
               flush=True)
     if count:
         count.close()
+    tally = count.text().upper().replace("   ", "  ").split("  ") if count else []
+    status(["MARATHON DONE", ""] + tally + ["", time.strftime("%H:%M")],
+           "green" if n_fail == 0 else "red")
     print("marathon: %d pass, %d fail this run; results in %s" % (n_pass, n_fail, os.path.relpath(a.results, ROOT)))
     return 0 if n_fail == 0 else 1
 

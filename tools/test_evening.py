@@ -52,11 +52,21 @@ def test_video1_keeps_a_fail_and_goes_on(tmp_path, monkeypatch):
     monkeypatch.setattr(ev, "port", lambda: (_ for _ in ()).throw(ev.Fail("no Dock")))
     monkeypatch.setattr(ev, "waveforms_closed", lambda: None)
     monkeypatch.setattr(ev, "workspaces", lambda *k: None)
+    monkeypatch.setattr(ev, "preflight", lambda *a: True)
     assert ev.main(["video1", "practice"]) == 1
-    logs = sorted(f for f in os.listdir(tmp_path) if not f.startswith("video1"))
+    logs = sorted(f for f in os.listdir(tmp_path) if not f.startswith("video1") and f.endswith(".log"))
     assert len(logs) == len(ev.VIDEO1) and all(f.endswith("_practice.log") for f in logs)
     summary = open([os.path.join(tmp_path, f) for f in os.listdir(tmp_path) if f.startswith("video1")][0]).read()
     assert summary.count("FAIL") == len(ev.VIDEO1) and "no Dock" in summary
+
+
+def test_a_loose_wire_stops_a_video_before_it_starts(tmp_path, monkeypatch):
+    monkeypatch.setattr(ev, "LOGS", str(tmp_path))
+    monkeypatch.setattr(ev, "RUNS", dict(ev.RUNS, lines=lambda r: (False, "DIO 5 loose")))
+    ran = []
+    monkeypatch.setattr(ev, "one", (lambda real: lambda name, *a, **k: (ran.append(name), real(name, *a, **k))[1])(ev.one))
+    assert ev.main(["video1", "film"]) == 1
+    assert ran == ["lines"]
 
 
 def test_a_log_line_carries_its_time_and_a_run_keeps_its_files(tmp_path, monkeypatch):
