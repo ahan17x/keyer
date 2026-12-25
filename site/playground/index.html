@@ -18,8 +18,8 @@ button:disabled{opacity:.5;cursor:default}
 textarea{width:100%;height:16rem;font:12.5px/1.35 ui-monospace,Menlo,monospace;box-sizing:border-box;border:1px solid #ccc;border-radius:5px;padding:.4rem}
 details{margin:.6rem 0}
 summary{cursor:pointer;color:#0b5cad}
-#wave{width:100%;overflow-x:auto;border:1px solid #eee;border-radius:6px;margin-top:.6rem}
-#wave svg{display:block}
+#wave,.wave{width:100%;overflow-x:auto;border:1px solid #eee;border-radius:6px;margin-top:.6rem}
+#wave svg,.wave svg{display:block}
 .bytes{font:13px/1.6 ui-monospace,Menlo,monospace;word-break:break-all}
 .diff{background:#ffd6d6;color:#a00000;font-weight:600;border-radius:3px;padding:0 2px}
 .verdict{font-size:1.1rem;font-weight:600;margin:.8rem 0;padding:.5rem .8rem;border-radius:6px}
@@ -30,6 +30,14 @@ summary{cursor:pointer;color:#0b5cad}
 [hidden]{display:none !important}
 pre{font-size:12.5px;background:#f7f7f9;padding:.6rem;border-radius:6px;overflow-x:auto}
 a{color:#0b5cad}
+h2{font-size:1.4rem;margin:2.4rem 0 .2rem;padding-top:1.2rem;border-top:1px solid #ddd}
+h3{font-size:1.05rem;margin:1.4rem 0 .2rem}
+.note{font-size:.9rem;color:#555}
+#lstatus{color:#555;font-size:.9rem;min-height:1.4em}
+.desc{font-size:.9rem;border:1px solid #eee;border-radius:6px;padding:.2rem .8rem;max-height:22rem;overflow-y:auto}
+.desc .dh{font-weight:600;margin:.6rem 0 .2rem}
+.desc .dli{margin:.15rem 0 .15rem 1.2rem;text-indent:-.8rem}
+.desc p{margin:.4rem 0}
 </style>
 </head>
 <body>
@@ -75,6 +83,44 @@ The edited text replaces the catalogue's firmware on core 0; clock, symbols and 
 <button class="quiet" id="reset">Back to the catalogue's program</button>
 </details>
 
+<h2 id="learn">Learn it by listening</h2>
+<p>Here nobody writes the program. A <i>speaker</i> is one of the catalogue's programs, sending messages. A
+learner, <code>tools/keyerlearn.py</code>, is given recordings of the speaker's pins, each labelled with the
+bytes that were sent, and nothing else: no name, no bit rate, no pin names. It writes a description of the
+format it found and a Keyer program that sends any new message in that format, or it declines and says why.
+Pick a speaker and press the button. You get one of the recordings, what the learner wrote, and then the
+learned program beside the speaker for a message neither has seen.
+<a href="https://github.com/ahan17x/keyer/blob/learn/docs/LEARN.md">docs/LEARN.md</a> has the method and the results.</p>
+
+<div class="controls">
+  <label>Speaker <select id="lspk"></select></label>
+  <button id="lrun" disabled>Listen and learn</button>
+</div>
+<div id="lstatus"></div>
+<p class="note" id="lnote"></p>
+
+<div id="lbox" hidden>
+  <h3>1. A recording</h3>
+  <div id="lrecinfo"></div>
+  <div class="views">
+    <button class="quiet" id="lprev">Previous recording</button>
+    <button class="quiet" id="lnext">Next recording</button>
+  </div>
+  <div class="wave" id="lrecwave"></div>
+
+  <h3>2. What the learner made of the recordings</h3>
+  <div id="llearned"></div>
+  <div class="desc" id="ldesc" hidden></div>
+  <details id="lprogbox" hidden><summary id="lprogsum">The learned program</summary><pre id="lprog"></pre></details>
+
+  <div id="lthird" hidden>
+    <h3>3. A message it has not seen</h3>
+    <div id="lverdict"></div>
+    <div class="views"><button id="lagain">Another message</button></div>
+    <div class="wave" id="lreplaywave"></div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
 <script>
 // Pyodide (pinned: docs/FACTS_PROTOCOLS.md PG1) runs on this page. It gets the
@@ -82,6 +128,7 @@ The edited text replaces the catalogue's firmware on core 0; clock, symbols and 
 // /keyer, runs glue.py, and answers each Run with glue's handle().
 const $ = (id) => document.getElementById(id);
 let cat = [], catText = "", last = null, view = "all", py = null;
+const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 async function boot() {
   py = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/" });
@@ -94,6 +141,7 @@ async function boot() {
   py.runPython(await (await fetch("glue.py")).text());
   $("status").textContent = "Ready (Python " + py.version + " in the browser).";
   $("run").disabled = false;
+  learnReady();
 }
 
 function runPython(request) {
@@ -227,7 +275,12 @@ function draw() {
     c0 = Math.max(0, r.flip.start - 14 * w);
     c1 = Math.min(r.cycles, r.flip.start + 16 * w);
   }
-  const W = Math.max(900, $("wave").clientWidth - 2), left = 230, rowH = 34, H = r.signals.length * rowH + 30;
+  drawWave($("wave"), r, c0, c1);
+}
+
+// r: {signals: [{name, wave: [[cycle, level]], role}], clk_hz, flip}, drawn from cycle c0 to c1
+function drawWave(el, r, c0, c1) {
+  const W = Math.max(900, el.clientWidth - 2), left = 230, rowH = 34, H = r.signals.length * rowH + 30;
   const x = (c) => left + (c - c0) / (c1 - c0) * (W - left - 10);
   let s = "<svg xmlns='http://www.w3.org/2000/svg' width='" + W + "' height='" + H + "' font-family='-apple-system,Helvetica,Arial' font-size='12'>";
   if (r.flip) {
@@ -236,7 +289,7 @@ function draw() {
   }
   r.signals.forEach((sig, i) => {
     const y0 = 8 + i * rowH, hi = y0 + 4, lo = y0 + 24;
-    s += "<text x='4' y='" + (y0 + 18) + "' fill='#333'>" + sig.name.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</text>";
+    s += "<text x='4' y='" + (y0 + 18) + "' fill='#333'>" + esc(sig.name) + "</text>";
     const pts = [];
     let v = sig.wave.length ? sig.wave[0][1] : 0;
     for (const [c, val] of sig.wave) { if (c <= c0) v = val; }
@@ -247,7 +300,7 @@ function draw() {
       pts.push([x(c), v ? hi : lo]); v = val; pts.push([x(c), v ? hi : lo]);
     }
     pts.push([x(c1), v ? hi : lo]);
-    const color = /flipped|XOR/.test(sig.name) ? "#c0392b" : "#0b5cad";
+    const color = sig.role === "learned program" ? "#b35c00" : /flipped|XOR/.test(sig.name) ? "#c0392b" : "#0b5cad";
     s += "<polyline fill='none' stroke='" + color + "' stroke-width='1.3' points='" + pts.map(p => p[0].toFixed(1) + "," + p[1]).join(" ") + "'/>";
   });
   const us = (c) => (c * 1e6 / r.clk_hz);
@@ -257,9 +310,154 @@ function draw() {
     s += "<text x='" + (x(c) - (k === 5 ? 50 : 0)) + "' y='" + yA + "' fill='#777'>" + us(c).toFixed(us(c1 - c0) < 50 ? 2 : 1) + " µs</text>";
   }
   s += "</svg>";
-  $("wave").innerHTML = s;
+  el.innerHTML = s;
 }
-window.onresize = () => draw();
+window.onresize = () => { draw(); drawRecording(); drawReplay(); };
+
+// ---- Learn it by listening. tools/playground_learn.py does the work, through
+// glue's handle_learn(); the speaker's file (learn/<id>.json: its firmware and
+// the recordings, made by tools/playground.py build) goes with every call.
+let lindex = [], lspkText = "", lshow = null, llearn = null, lreplay = null, lrec = 0, lbooted = false;
+
+function learnPython(request) {
+  try {
+    return JSON.parse(py.globals.get("handle_learn")(JSON.stringify(request), lspkText));
+  } catch (err) {
+    return { error: String(err) };
+  }
+}
+const later = (f) => requestAnimationFrame(() => setTimeout(f, 20));   // lets the status line paint first
+
+function learnReady() {
+  lbooted = true;
+  $("lrun").disabled = !lindex.length;
+}
+
+function learnPick() {
+  const e = lindex.find(x => x.id === $("lspk").value);
+  if (!e) return;
+  $("lnote").textContent = "What runs where. The learner and the two runs of step 3 run in your browser when you " +
+    "press the button. The recordings were made when this page was built: " + e.runs + " runs of the speaker from " +
+    "reset, " + (e.recorded_cycles / 1e6).toFixed(1) + " million clock cycles, more than a browser should be asked " +
+    "for. They were taken on the model from the pads of one core. The experiment's own recordings come from the " +
+    "chip's capture engine, and its verdict is the protocol's judge (LEARN.md, sections 5 and 7); step 3 here " +
+    "compares with the speaker's own waveform instead.";
+  $("lbox").hidden = true;
+  $("lstatus").textContent = "";
+}
+$("lspk").onchange = learnPick;
+
+fetch("learn/index.json").then(r => r.ok ? r.json() : []).catch(() => []).then(ix => {
+  lindex = ix;
+  for (const e of ix) {
+    const o = document.createElement("option");
+    o.value = e.id;
+    o.textContent = e.id + (e.title ? ": " + e.title : "");
+    $("lspk").appendChild(o);
+  }
+  if (!ix.length) {
+    $("lstatus").textContent = "No recordings in this build of the page (python3 tools/playground.py build makes them).";
+  }
+  learnPick();
+  $("lrun").disabled = !lbooted || !ix.length;
+});
+
+function learnFail(what) {
+  $("lstatus").textContent = "Error: " + what;
+  $("lrun").disabled = false;
+  $("lagain").disabled = false;
+}
+
+$("lrun").onclick = async () => {
+  const id = $("lspk").value;
+  $("lrun").disabled = true;
+  $("lbox").hidden = true;
+  $("lstatus").textContent = "Fetching the recordings...";
+  try {
+    const resp = await fetch("learn/" + id + ".json");
+    if (!resp.ok) throw new Error("learn/" + id + ".json: " + resp.status);
+    lspkText = await resp.text();
+  } catch (err) {
+    return learnFail(String(err));
+  }
+  lshow = learnPython({ op: "show" });
+  if (lshow.error) return learnFail(lshow.error);
+  lrec = 0; llearn = null; lreplay = null;
+  $("llearned").innerHTML = ""; $("ldesc").hidden = true; $("lprogbox").hidden = true; $("lthird").hidden = true;
+  $("lbox").hidden = false;
+  drawRecording();
+  $("lstatus").textContent = "The learner is running in your browser on " + lshow.runs + " recordings (the page waits until it is done)...";
+  later(() => {
+    llearn = learnPython({ op: "learn" });
+    if (llearn.error) return learnFail(llearn.error);
+    showLearned();
+    if (llearn.status !== "learned") {
+      $("lstatus").textContent = "The learner ran for " + llearn.seconds + " s in your browser.";
+      $("lrun").disabled = false;
+      return;
+    }
+    newMessage();
+  });
+};
+
+function newMessage() {
+  $("lagain").disabled = true;
+  $("lrun").disabled = true;
+  $("lstatus").textContent = "Running the speaker and the learned program with a new message...";
+  later(() => {
+    const r = learnPython({ op: "replay", program: llearn.program, seed: null });
+    if (r.error) return learnFail(r.error);
+    lreplay = r;
+    $("lthird").hidden = false;
+    $("lverdict").innerHTML = "<div class='verdict " + (r.same ? "caught" : "silent") + "'>" +
+      (r.same ? "The same waveform: " : "Not the same waveform: ") + esc(r.verdict) + ".</div>" +
+      "<div>New message: <span class=bytes>" + esc(r.sent) + "</span></div>";
+    drawReplay();
+    $("lstatus").textContent = "In your browser: the learner " + llearn.seconds + " s; this message " + r.seconds +
+      " s (" + r.runs + " runs of " + r.cycles.toLocaleString() + " cycles at " + (r.clk_hz / 1e6) + " MHz on one core).";
+    $("lagain").disabled = false;
+    $("lrun").disabled = false;
+  });
+}
+$("lagain").onclick = newMessage;
+
+function drawRecording() {
+  if (!lshow || lshow.error || $("lbox").hidden) return;
+  const r = lshow.recordings[lrec];
+  $("lrecinfo").innerHTML = "Recording " + (r.index + 1) + " of " + lshow.runs + " (" + esc(r.what) + "), " +
+    r.changes + " pin changes on " + esc(lshow.pins.join(", ")) + " in " + r.cycles.toLocaleString() + " cycles at " +
+    (r.clk_hz / 1e6) + " MHz. Its label, the bytes that were sent: <span class=bytes>" + esc(r.sent) + "</span>";
+  $("lprev").disabled = lrec === 0;
+  $("lnext").disabled = lrec === lshow.recordings.length - 1;
+  drawWave($("lrecwave"), r, 0, r.cycles);
+}
+$("lprev").onclick = () => { lrec = Math.max(0, lrec - 1); drawRecording(); };
+$("lnext").onclick = () => { lrec = Math.min(lshow.recordings.length - 1, lrec + 1); drawRecording(); };
+
+function showLearned() {
+  const l = llearn;
+  if (l.status === "learned") {
+    $("llearned").innerHTML = "<div class='verdict plain'>The learner wrote a program" +
+      (l.words ? " of " + l.words + " words (a core holds 256)" : "") + ". Its description:</div>";
+  } else {
+    $("llearned").innerHTML = "<div class='verdict silent'>The learner " + esc(l.status) + ": <span style='font-weight:400'>" +
+      esc(l.reason || "it gave no reason") + "</span></div>";
+  }
+  // description.md, as tools/playground_learn.py's blocks() cut it up
+  $("ldesc").innerHTML = l.blocks.map(([kind, text]) =>
+    kind === "pre" ? "<pre>" + esc(text) + "</pre>"
+      : kind === "p" ? "<p>" + esc(text) + "</p>"
+      : kind === "li" ? "<div class=dli>" + (/^\d/.test(text) ? "" : "&bull; ") + esc(text) + "</div>"
+      : "<div class=dh>" + esc(text) + "</div>").join("");
+  $("ldesc").hidden = !l.blocks.length;
+  $("lprogbox").hidden = !l.program;
+  $("lprog").textContent = l.program || "";
+}
+
+function drawReplay() {
+  if (!lreplay || $("lbox").hidden || $("lthird").hidden) return;
+  drawWave($("lreplaywave"), lreplay, 0, lreplay.cycles);
+}
 </script>
 </body>
 </html>
