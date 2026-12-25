@@ -1818,6 +1818,10 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 16:21 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_162101.log` | no |
 | lines every AD3 wire on its pin (video 2, practice) | 2026-12-25 16:21 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_162129_practice.log` | no |
 | video2  (video 2, practice) | 2026-12-25 16:21 | keyer-s5-97-g24b0e02 N=3 | pass; two rows only (arm_itm pass, aud fail: not as predicted, the harness's rounding of the AD3's sample jitter, FACTORY_LOG FB-046); this practice's verdict was the marathon reaching its end; the command now judges each row against its prediction; this run: 1 pass, 1 fail; log `captures/bench_1225/video2_20261225_162149_practice.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:06 | keyer-s5-97-g24b0e02 N=3 | fail; a wire is not on its pin: the FAIL lines say which; log `captures/bench_1225/lines_20261225_170646.log` | no |
+| ready load and check the build (single run, not filmed) | 2026-12-25 17:13 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/ready_20261225_171334.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:13 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_171339.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:15 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_171525.log` | no |
 
 ### 8.10 Overnight: the bench marathon (F-013 a)
 
