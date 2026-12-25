@@ -81,3 +81,19 @@ def test_a_log_line_carries_its_time_and_a_run_keeps_its_files(tmp_path, monkeyp
     text = open(r.path).read()
     assert "] a line" in text and "kept: 1 files" in text
     assert os.path.exists(r.path[:-4] + "/captures/wf/n3_mine.csv")
+
+
+def test_a_kept_small_file_does_not_change_with_the_next_run(tmp_path, monkeypatch):
+    """FB-047: a tool rewrites its small file in place; the first run's
+    kept copy must stay as that run wrote it."""
+    monkeypatch.setattr(ev, "LOGS", str(tmp_path / "logs"))
+    monkeypatch.setattr(ev, "ROOT", str(tmp_path))
+    monkeypatch.setattr(ev, "KEEP", ["out"])
+    os.makedirs(tmp_path / "out")
+    r1 = ev.Run("8.2")
+    (tmp_path / "out" / "a.json").write_text("first")
+    assert r1.keep() == 1
+    with open(tmp_path / "out" / "a.json", "w") as f:      # in place, as the tools write
+        f.write("second")
+    kept = os.path.join(r1.path[:-4], "out", "a.json")
+    assert open(kept).read() == "first"

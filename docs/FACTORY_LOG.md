@@ -1500,6 +1500,23 @@ filming).
   judge a buffered row's times with the sample's uncertainty (plus or
   minus one sample) rather than rounding to a cycle, and rerun `aud`.
 
+### FB-047 2026-12-25 tools/evening.py: a run's kept small files changed with the next run
+
+- **Symptom:** after the practice runs were committed, later wire checks
+  showed the committed `lines.app.log` of earlier runs as modified.
+- **Root cause:** a run kept its files by hard link. WaveForms writes
+  each export as a new file, so the recordings stayed apart; the tools'
+  small files (`.app.log`, `.json`, `.status`, `.js`) are rewritten in
+  place, the same inode, so every kept link showed the latest run's
+  content.
+- **Found by:** `git status` after the 17:13 wire check.
+- **Cover:** files under 64 MB are copied when the run ends, larger ones
+  linked (`test_a_kept_small_file_does_not_change_with_the_next_run`).
+  The links already made were broken (144 files). Not recoverable: for
+  the practice runs before 17:20, the small side files of a test that
+  was run again are the later run's; each run's own log and recording
+  are right, and the summary page says so.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory

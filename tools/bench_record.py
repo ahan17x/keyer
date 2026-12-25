@@ -150,6 +150,10 @@ def page():
             ((" (note added after the run: %s)" % e["annotation"].replace("|", "/")) if e.get("annotation") else ""),
             os.path.basename(log), log + (".gz" if os.path.isfile(os.path.join(ROOT, log)) and
                                           os.path.getsize(os.path.join(ROOT, log)) > BIG else "")))
+    lines += ["", "The files kept next to a log: each run's log and its AD3 recording are that run's own. "
+              "For runs before 17:20, the small side files (`.app.log`, `.json`, `.status`) of a test that was "
+              "run again are the later run's (FACTORY_LOG FB-047, fixed from 17:20: they are copied when the "
+              "run ends)."]
     m = marathon_counts()
     if m:
         lines += ["", "## Video 2: the marathon", "",

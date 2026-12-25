@@ -202,6 +202,9 @@ def shown(text):
     return text.replace(ROOT + "/", "").replace(ROOT, ".").replace(HOME, "~")
 
 
+KEEP_COPY_BELOW = 64_000_000     # bytes: smaller files are copied, recordings linked
+
+
 class Run:
     def __init__(self, name, take=""):
         self.name = name
@@ -253,7 +256,7 @@ class Run:
         return code, "".join(out).replace("\r\n", "\n")
 
     def keep(self):
-        """Link every file the run wrote under KEEP into a folder next to
+        """Copy or link every file the run wrote under KEEP into a folder next to
         its log (a later run overwrites captures/wf/NAME.csv; this copy
         stays). Returns how many."""
         n = 0
@@ -269,8 +272,14 @@ class Run:
                         continue
                     dst = os.path.join(folder, os.path.relpath(src, ROOT))
                     os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    # A small file is copied: tools rewrite theirs in place (same
+                    # inode), so a hard link would change with the next run (FB-047).
+                    # A recording is linked: WaveForms writes each export as a new file.
                     try:
-                        os.link(src, dst)
+                        if os.path.getsize(src) < KEEP_COPY_BELOW:
+                            shutil.copy2(src, dst)
+                        else:
+                            os.link(src, dst)
                     except OSError:
                         shutil.copy2(src, dst)
                     n += 1
