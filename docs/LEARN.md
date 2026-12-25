@@ -348,7 +348,241 @@ the training messages; the table says how many coincide.
 
 ## 11. Results
 
-Not yet.
+The run of the 20: GitHub run 51655991321, commit ff7dcd7, started
+2026-12-24 19:49 UTC and finished 2026-12-25 01:52 UTC (6 h 3 min, most
+of it the RTL replay of long recordings). Every result names the frozen
+learner's SHA-256 (`5eef8544...`). The report's files are in
+`docs/learn_run.json`, unchanged except that dcf77, which has no result
+file, has a row saying why.
+
+**8 of the 20 pass. The prediction was 5, with 3 to 8 not a surprise:
+the result is at the top of that range.** The last check on the
+kept-back development protocols (default 27, 6 of 11) pointed to about
+11; the drawn 20 came out lower than that, at 40%.
+
+The table, as the run's report wrote it (dcf77's row is a fail by
+section 10a; default 29):
+
+| Protocol | Clock | Recorded | Learner | Words | Trials | Result | Shuffled labels | Wrong program | Changed message | On the RTL |
+|---|---|---|---|---|---|---|---|---|---|---|
+| arm_etmv3 | 60 MHz | 74 of 74 runs, 74 windows | declined | - | - | fail | declined | - | - | 74 of 74 runs, 0 of 0 trials, 14.3M cycles, equal |
+| ssi32 | 8 MHz | 115 of 115 runs, 345 windows | learned | 92 | 3 of 3 | **pass** | declined | rejected | rejected | 229 of 354 runs, 3 of 3 trials, 24.8M cycles, equal |
+| tlc5620 | 60 MHz | 33 of 33 runs, 33 windows | declined | - | - | fail | declined | - | - | 33 of 33 runs, 0 of 0 trials, 1.2M cycles, equal |
+| dcf77 | - | - | no verdict | - | - | fail | - | - | - | - |
+| lin | 2 MHz | 50 of 50 runs, 50 windows | learned | 110 | 3 of 3 | **pass** | declined | rejected | rejected | 59 of 59 runs, 3 of 3 trials, 2.2M cycles, equal |
+| jtag_ejtag | 60 MHz | 93 of 93 runs, 93 windows | learned | 213 | 3 of 3 | **pass** | declined | **accepted** | rejected | 102 of 102 runs, 3 of 3 trials, 11.0M cycles, equal |
+| sbus_futaba | 10 MHz | 102 of 102 runs, 102 windows | declined | - | - | fail | declined | - | - | 102 of 102 runs, 0 of 0 trials, 7.8M cycles, equal |
+| sipi | 60 MHz | 90 of 90 runs, 90 windows | declined | - | - | fail | declined | - | - | 90 of 90 runs, 0 of 0 trials, 4.3M cycles, equal |
+| graycode | 60 MHz | 77 of 77 runs, 85 windows | declined | - | - | fail | declined | - | - | 61 of 85 runs, 0 of 0 trials, 21.7M cycles, equal |
+| ir_rc6 | 10.8 MHz | 38 of 38 runs, 90 windows | learned | 98 | 3 of 3 | **pass** | declined | rejected | rejected | 65 of 99 runs, 3 of 3 trials, 22.1M cycles, equal |
+| ir_nec | 1 MHz | 29 of 29 runs, 145 windows | declined | - | - | fail | declined | - | - | 145 of 145 runs, 0 of 0 trials, 16.8M cycles, equal |
+| am230x | 2 MHz | 53 of 53 runs, 53 windows | learned | 49 | 3 of 3 | **pass** | declined | **accepted** | rejected | 62 of 62 runs, 3 of 3 trials, 2.6M cycles, equal |
+| em4305 | 6 MHz | 0 of 53 runs, 0 windows | declined | - | - | fail | declined | - | - | 171 of 424 runs, 0 of 0 trials, 25.5M cycles, equal |
+| dmx512 | 12 MHz | 117 of 117 runs, 117 windows | learned | 44 | 3 of 3 | **pass** | declined | **accepted** | rejected | 126 of 126 runs, 3 of 3 trials, 9.3M cycles, equal |
+| rc_encode | 200 kHz | 37 of 37 runs, 37 windows | declined | - | - | fail | declined | - | - | 37 of 37 runs, 0 of 0 trials, 3.2M cycles, equal |
+| spdif | 60 MHz | 53 of 53 runs, 159 windows | declined | - | - | fail | declined | - | - | 159 of 159 runs, 0 of 0 trials, 14.3M cycles, equal |
+| miller | 60 MHz | 68 of 68 runs, 68 windows | learned | 166 | 3 of 3 | **pass** | declined | **accepted** | rejected | 77 of 77 runs, 3 of 3 trials, 6.0M cycles, equal |
+| morse | 50 kHz | 47 of 47 runs, 47 windows | declined | - | - | fail | declined | - | - | 47 of 47 runs, 0 of 0 trials, 7.1M cycles, equal |
+| lfast | 60 MHz | 85 of 85 runs, 85 windows | learned | 52 | 3 of 3 | **pass** | declined | **accepted** | rejected | 94 of 94 runs, 3 of 3 trials, 2.5M cycles, equal |
+| t55xx | 8 MHz | 25 of 25 runs, 150 windows | declined | - | - | fail | declined | - | - | 142 of 150 runs, 0 of 0 trials, 18.6M cycles, equal |
+
+**8 of 20 pass.**
+
+**arm_etmv3**: fail
+
+- The learner declined: 1 bit(s) sent from cycle 89102 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model); or, read another way: the recordings agree to the cycle: nothing to fit; or, read another way: 5 message bits act on the same stretch of the wave (from change 79 on): more than 3 bits that pick a shape together are not modelled
+
+**ssi32**: pass
+
+
+**tlc5620**: fail
+
+- The learner declined: no program reproduced the recordings: the program's changes are up to 456 cycles away from the recorded ones; the program's changes are up to 438 cycles away from the recorded ones; or, read another way: the recordings do not show the same sequence of pulse trains and changes; or, read another way: the recordings agree to the cycle: nothing to fit
+
+**dcf77**: fail
+
+- No verdict file: a job of this protocol failed or ran out of time. Counted as a fail.
+
+**lin**: pass
+
+
+**jtag_ejtag**: pass
+
+- Wrong-program control: the program with its first inbox byte complemented still passed (the changed-message control was rejected, so that byte is one the format does not send).
+
+**sbus_futaba**: fail
+
+- The learner declined: no program reproduced the recordings: the program has 287 words, the tile holds 256; the program has 305 words, the tile holds 256; the program has 271 words, the tile holds 256; the program has 434 words, the tile holds 256; out of registers (wanted one for a check field); the program has 436 words, the tile holds 256; the program has 281 words, the tile holds 256; the program has 292 words, t...
+
+**sipi**: fail
+
+- The learner declined: the message bytes given with the recordings do not explain how the recordings differ: 119 of the 119 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: 16 bit(s) sent from cycle 2000 on depend on several message bits at once and are no parity, XOR of bytes or CRC that I could identify; or, read another ...
+
+**graycode**: fail
+
+- The learner declined: the message bytes given with the recordings do not explain how the recordings differ: 1082 of the 1092 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings do not show the same sequence of pulse trains and changes; or, read another way: the recordings agree to the cycle: nothing to fit
+
+**ir_rc6**: pass
+
+
+**ir_nec**: fail
+
+- The learner declined: 16 of 45 runs do not fit the capture memory (about 3748 changes of the watched pins a run; the file holds 29 run(s) of one message and 0 of several, the longest with 2052 changes); from the runs that are there: 1 bit(s) sent from cycle 16938 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model); or, read another way: ...
+
+**am230x**: pass
+
+- Wrong-program control: the program with its first inbox byte complemented still passed (the changed-message control was rejected, so that byte is one the format does not send).
+
+**em4305**: fail
+
+- The learner declined: no recordings: no run fits the capture memory
+
+**dmx512**: pass
+
+- Wrong-program control: the program with its first inbox byte complemented still passed (the changed-message control was rejected, so that byte is one the format does not send).
+
+**rc_encode**: fail
+
+- The learner declined: no program reproduced the recordings: out of registers (wanted one for a check field); out of registers (wanted one for message byte 0, used again later); or, read another way: 1 bit(s) sent from cycle 636 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model); or, read another way: the recordings agree to the cycle: n...
+
+**spdif**: fail
+
+- The learner declined: the first message of a back-to-back recording does not look like the same message alone; or, read another way: 30 bit(s) sent from cycle 10626 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model); or, read another way: the recordings do not show the same sequence of pulse trains and changes
+
+**miller**: pass
+
+- Wrong-program control: the program with its first inbox byte complemented still passed (the changed-message control was rejected, so that byte is one the format does not send).
+
+**morse**: fail
+
+- The learner declined: the message bytes given with the recordings do not explain how the recordings differ: 1146 of the 1255 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 818 of the 897 places where the wave varies follow no message bi...
+
+**lfast**: pass
+
+- Wrong-program control: the program with its first inbox byte complemented still passed (the changed-message control was rejected, so that byte is one the format does not send).
+
+**t55xx**: fail
+
+- 3 of the trials' messages were also among the training messages.
+- The learner declined: the message bytes given with the recordings do not explain how the recordings differ: 11 of the 16 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 374 of the 466 places where the wave varies follow no message bit, p...
+
+Columns: *Recorded*, the runs that fit the capture memory of those
+planned and the capture windows they took; *Words*, the learned
+program's size on the 256-word tile; *Trials*, the three checks of
+section 7 with fresh messages; *On the RTL*, how many runs of each
+protocol were replayed into the RTL and whether every pad matched the
+model in every cycle.
+
+**The controls.**
+- Shuffled labels: declined on all 19 protocols the learner ran on.
+- Changed message: the judge rejected all 8 passing programs, in all
+  three trials.
+- Wrong program (as registered): rejected on ssi32, lin and ir_rc6;
+  accepted on am230x, dmx512, jtag_ejtag, lfast and miller. In each of
+  those five the first inbox byte does not reach the wire (their learned
+  descriptions begin with byte 1 or later), so complementing it changes
+  nothing a judge can see. This is the weakness found on the
+  development protocols before the run (10a), and the reason the
+  changed-message control was added.
+- The RTL: all 60 replay jobs (20 protocols, three each) found the RTL
+  equal to the model on every pad in every cycle replayed.
+
+### What was learned
+
+Plain summaries of the learner's own descriptions (each is in
+`docs/learn_run.json`, field `description`).
+
+- **ssi32** (8 MHz, three pins, 92 words): a clocked serial frame. One
+  pin is a select pulse, one a clock of 40-cycle pulses, and the third
+  carries the data, set 46 cycles after each clock pulse begins,
+  most significant bit first; the fixed parts of the frame are copied.
+- **lin** (2 MHz, one pin, 110 words): frames of a start bit, eight
+  data bits least significant first and a stop bit at 19,231 bit/s,
+  after a fixed break. A 6-bit identifier carries two parity bits, one
+  of them inverted, and the frame ends with a check byte that the
+  learner found as the complement of the sum of the identifier and the
+  data bytes with every carry added back in.
+- **jtag_ejtag** (60 MHz, three pins, 213 words): a clock pin, a pin
+  whose changes never depend on the message, and a data pin set just
+  after each clock edge, least significant bit first, with long fixed
+  stretches copied as they are.
+- **ir_rc6** (10.8 MHz, two pins, 98 words): one pin holds a level per
+  bit, and the other sends that level as bursts of a 36 kHz carrier,
+  one bit every 9,600 cycles, most significant bit first, after a
+  fixed leader.
+- **am230x** (2 MHz, one open-drain pin, 49 words): a fixed start
+  sequence, then 40 bits most significant first by pulse width (high
+  for 54 or 140 cycles), the last eight a check byte that the learner
+  found as the sum, modulo 256, of message bytes 1 to 4.
+- **dmx512** (12 MHz, one pin, 44 words): a break and a mark, then
+  slots of a start bit, eight data bits least significant first and
+  two stop bits at 250 kbit/s. Message bytes 0 and 1 never reach the
+  wire, and the description says so.
+- **miller** (60 MHz, one pin, 166 words): a code with memory of the
+  bit before (whether the pin changes at the start of a bit depends on
+  that bit and the one before it), least significant bit first, with
+  a parity bit after each byte.
+- **lfast** (60 MHz, one pin, 52 words): a fixed header, then the
+  message bytes most significant bit first at 5 Mbit/s (12 cycles a
+  bit).
+
+### The failures
+
+What the learner said, and, read after the run from the case files
+(which the learner never saw), the cause.
+
+| Protocol | What the learner said | The cause |
+|---|---|---|
+| arm_etmv3 | declined: one bit is no function of the message it models, and five message bits pick a shape together | a trace stream: packets whose form depends on the values (four commands of different shapes in one message). Packetising, which section 9 expected to fail |
+| tlc5620 | declined: its best program was up to 456 cycles off the recordings | four pins and five DAC writes a run: timing between changes that the learner could not tie to the message |
+| dcf77 | no verdict (GitHub failed the job before the learner ran) | default 29; the supplement below |
+| sbus_futaba | declined: every program it could build had 258 to 436 words; the tile holds 256 | it explained the frame and could not fit it: seven 11-bit channel values packed across bytes |
+| sipi | declined: 16 bits depend on several message bits and are no parity, XOR or CRC it could identify | a 16-bit check field that its search did not find |
+| graycode | declined: 1,082 of 1,092 places where the wave varies follow no message bit | each byte is a move, sent on two pins as that many steps: the length of the wave depends on the value, which no reading of the learner models |
+| ir_nec | declined: 16 of 45 runs did not fit the capture memory, and from the rest one bit was not explained | a 38 kHz carrier filling the capture memory (section 11b); with too few runs, it could not finish |
+| em4305 | declined: no run fits the capture memory | an RFID carrier: none of the 53 planned runs fit in 8 windows |
+| rc_encode | declined: out of registers | trit codes, two bits a symbol and three symbol shapes: the program it built needed more registers than a thread has |
+| spdif | declined: the first message of a back-to-back recording does not look like that message alone | the wave of a frame depends on the frames sent before it in the same run; one-message recordings cannot show that state |
+| morse | declined: 1,146 of 1,255 varying places follow no message bit (a code looked up in a table) | a table code: section 11b says it is out of reach |
+| t55xx | declined: a pulse train has more than two lengths | a reader-to-tag code whose pulse lengths and gaps vary beyond two values |
+
+Grouped as 11b grouped them: three failed for **what the chip hears**
+(ir_nec, em4305: a carrier filling the capture memory; spdif: state
+across messages); five for **what it can hear but not explain**
+(arm_etmv3, graycode, morse, t55xx, sipi); three for **what it can
+explain but not send** (sbus_futaba: program size; rc_encode:
+registers; tlc5620: timing it could not place); and one for the
+infrastructure (dcf77). No drawn protocol failed in a way section 11b
+did not describe, and no learned program was wrong: every learned
+program passed.
+
+### Disclosures, beside the results
+
+- **The morse slip** (default 23): the first design's writer saw the
+  layout of the morse case on another agent's command line. morse was
+  declined as a table code, so the slip had nothing to act on.
+- **gray and graycode** (default 24): the XOR-field reading was added
+  after the draw on a made-up speaker named `gray`. graycode was
+  declined, for a reason unrelated to that reading (the wave's length
+  depends on the value).
+- **What the writers knew of the 20** (default 23): the names, and,
+  through this session's briefs, that a message can be 16 bytes long.
+  Neither the writers nor this session opened a drawn protocol's
+  firmware, judge, fact sheet or case file before the run; the case
+  files' summaries above were read after it.
+- **The model change** (default 26): the learner was written on Claude
+  Fable 5.2; the last merge, the freeze, the run and these results were
+  done on Claude Opus 5.5.
+- **Repairs after the last check** (default 27): one, wiegand's crash
+  in the bit-stuffing finder; **the pipeline repair before the run**
+  (default 28): the recording job's decoders. Neither touched a drawn
+  protocol.
+- **dcf77** (default 29): counted as a fail; the supplement below does
+  not change the count.
+
+### Supplement: dcf77
+
+Pending: its two failed jobs are being run again in the same run.
 
 ## 11b. What the frozen learner cannot learn, and why
 
