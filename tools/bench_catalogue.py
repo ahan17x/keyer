@@ -180,6 +180,8 @@ def run_board(case, args, name):
         # firmware once the script says "armed" (tools/wf_capture_buf.sh)
         env = dict(os.environ, KEYER_WF_WORKSPACE=os.environ.get("KEYER_WF_WORKSPACE", FAST_WORKSPACE))
         status = os.path.join(ROOT, "captures", "wf", name + ".status")
+        if os.path.exists(status):      # an earlier run's "armed" must not start this one early (FB-048)
+            os.remove(status)
         cap = subprocess.Popen(["bash", os.path.join(HERE, "wf_capture_buf.sh"), name, str(args.seconds)],
                                cwd=ROOT, env=env)
         for _ in range(int(args.lead * 10) + 600):
