@@ -753,7 +753,7 @@ def video1(take):
     if not preflight(take, panel, "video 1"):
         return 1
     print(status(["KEYER BENCH", "", "VIDEO 1", "%d TESTS" % len(runs), "", time.strftime("%d %b %Y %H:%M")], "blue"))
-    done, entries = [], []
+    done, entries = [], [getattr(preflight, "last", None)]
     for i, name in enumerate(runs):
         ok, path, why, stopped = one(name, take, panel, "video 1: %d of %d" % (i + 1, len(runs)))
         done.append((name, ok, path, why))
@@ -791,6 +791,7 @@ def preflight(take, panel, video):
     stops the video before it starts, and says which; the check's own
     result is kept like any run's."""
     ok, path, why, stopped = one("lines", take, panel, "%s: wire check" % video)
+    preflight.last = one.last              # its row and log go out with the video's
     if ok:
         return True
     print(status(["%s" % video.upper(), "", "WIRE CHECK FAILED", "", "SEE THE TERMINAL"], "red"))
@@ -830,7 +831,7 @@ def main(argv=None):
                 return 1
         ok, path, why, stopped = one(name, take, panel, "video 2" if name == "video2" else "")
         if name == "video2":
-            publish("video 2", [one.last])
+            publish("video 2", [getattr(preflight, "last", None), one.last])
         return 0 if ok else 1
     finally:
         if panel:
