@@ -112,7 +112,7 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
   read other entrants' code.
 - **Your files.** Decisions `F-NNN` (next F-025), bugs `FB-NNN` (next
-  FB-046) and the dated worklog go in `docs/FACTORY_LOG.md`. External
+  FB-047) and the dated worklog go in `docs/FACTORY_LOG.md`. External
   facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
   CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,
   `docs/catalogue.md`, `docs/heldout.md`'s rows, BENCH.md's catalogue

@@ -129,6 +129,22 @@ Not predicted, and each would be a fail: a wire the photo of W0 does not
 show where 8.1 says; the AD3's trigger position not as 8.6 and 8.10 set
 it; the 3.3 V stick input or the buzzer loading uo2 or uo4.
 
+### 4.1 Noted before the filmed run (2026-12-25, 16:30)
+
+The prediction above is unchanged. A practice run of two rows on the
+board (`captures/bench_1225/marathon_practice.jsonl`, not part of the
+results) failed `aud`: the judge read AUDCK periods of 6 cycles
+(120 ns), outside 50..100 ns. The recording
+(`captures/wf/cat_aud.csv`, 100 MS/s) has AUDCK's rising edges 100 ns
+apart in 3176 of 3227 periods and 90 or 110 ns apart in the rest: the
+AD3's clock is not locked to the board's, so an edge falls one 10 ns
+sample early or late. The harness turns sample times into whole cycles of
+the case's 20 ns clock, so a 110 ns period becomes 6 cycles. The chip's
+AUDCK is right; the fail is the harness's rounding, which the model's
+prediction (fixed sampling phases) cannot show. The harness is not
+changed before the filmed run, so **`aud` is expected to fail there for
+this reason**, and its row will say so (FACTORY_LOG FB-046).
+
 ## 5. Results
 
 None yet.

@@ -1480,6 +1480,26 @@ filming).
   and no warning or error line; every video starts with `bench lines`, so
   a loose wire stops the video before it starts.
 
+### FB-046 2026-12-25 tools/bench_marathon.py: a buffered row's judge reads the AD3's sample jitter as a whole cycle
+
+- **Symptom:** in a practice run, `aud` failed on the board ("AUDCK
+  period 6 cycles (120.0 ns), outside 50..100 ns"); the model predicted
+  a pass.
+- **Root cause:** the AD3 samples at 100 MS/s with its own clock: an
+  edge lands one 10 ns sample early or late now and then (AUDCK's rising
+  edges: 100 ns apart 3176 times, 90 or 110 ns 51 times). The CaptureRig
+  path rounds sample times to cycles of the case's 20 ns clock, so 110 ns
+  becomes 6 cycles. The model's prediction samples at fixed phases and
+  never sees the drift. The chip's AUDCK is right.
+- **Found by:** the session's practice run of the video 2 command, then
+  the edge intervals measured in the recording.
+- **Cover:** none yet, on purpose: the harness is not changed minutes
+  before the filmed marathon, whose prediction is registered. Noted in
+  `docs/bench_marathon.md` 4.1 before the run; video 2 is expected to show
+  `aud` as its one row not as predicted. The fix for a later session:
+  judge a buffered row's times with the sample's uncertainty (plus or
+  minus one sample) rather than rounding to a cycle, and rerun `aud`.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
