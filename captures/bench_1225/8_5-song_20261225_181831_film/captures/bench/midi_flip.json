@@ -1,0 +1,60 @@
+{
+ "id": "midi-note",
+ "build": "keyer-s5-97-g24b0e02 N=3",
+ "clk_hz": 50000000,
+ "date": "2026-12-25 18:18",
+ "song": "final2_45.mid",
+ "note": 0,
+ "msg": 2,
+ "bit": 0,
+ "key": 44,
+ "new_key": 45,
+ "flags": {
+  "0": [
+   0
+  ],
+  "1": [
+   0
+  ]
+ },
+ "capture": "the copies differ once, for 1600 cycles (32.0 us), 24002 cycles into the capture (planned: 1600 cycles, one bit time, at 24002); equal to the model's, entry for entry (64 entries)",
+ "capture_ok": true,
+ "recording": "captures/wf/flip_song.csv",
+ "ok": true,
+ "spans_us": [
+  [
+   50336.0,
+   32.0
+  ]
+ ],
+ "sample_ns": 4000.000000559112,
+ "clean_ok": true,
+ "flipped_mismatch": {
+  "index": 2,
+  "want": [
+   144,
+   44,
+   127
+  ],
+  "got": [
+   144,
+   45,
+   127
+  ]
+ },
+ "flipped_as_changed_plan": true,
+ "sigrok": {
+  "clean": [
+   "Channel 1: program change to instrument 49 (assuming String Ensemble 1)",
+   "Channel 2: program change to instrument 81 (assuming Lead 1 (square))",
+   "Channel 1: note on (note = 44 'G#2', velocity = 127)",
+   "Channel 2: note on (note = 44 'G#2', velocity = 63)"
+  ],
+  "flip": [
+   "Channel 1: program change to instrument 49 (assuming String Ensemble 1)",
+   "Channel 2: program change to instrument 81 (assuming Lead 1 (square))",
+   "Channel 1: note on (note = 45 'A2', velocity = 127)",
+   "Channel 2: note on (note = 44 'G#2', velocity = 63)"
+  ]
+ }
+}

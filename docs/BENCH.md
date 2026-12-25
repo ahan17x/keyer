@@ -1830,6 +1830,14 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | lines every AD3 wire on its pin (video 1, practice) | 2026-12-25 17:28 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_172816_practice.log` | no |
 | 8.11 3 devices from 3 tiles (video 1, practice) | 2026-12-25 17:28 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_11_20261225_172840_practice.log` | no |
 | 8.6 five protocols on the FPGA (video 1, practice) | 2026-12-25 17:29 | keyer-s5-97-g24b0e02 N=3 | pass; ir_rc6     pass; tdm_audio  pass; wiegand    pass; flexray    pass; sle44xx    pass; log `captures/bench_1225/8_6_20261225_172947_practice.log` | no |
+| lines every AD3 wire on its pin (hardware validation, film) | 2026-12-25 18:15 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_181504_film.log` | yes |
+| 8.5-lin fault injection: LIN (hardware validation, film) | 2026-12-25 18:15 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_5-lin_20261225_181525_film.log` | yes |
+| 8.5-midi fault injection: MIDI (hardware validation, film) | 2026-12-25 18:17 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_5-midi_20261225_181710_film.log` | yes |
+| 8.5-song one MIDI note flipped (hardware validation, film) | 2026-12-25 18:18 | keyer-s5-97-g24b0e02 N=3 | pass; clean copy (DIO 3): as the plan; flipped copy (DIO 5): one message changed, as predicted; log `captures/bench_1225/8_5-song_20261225_181831_film.log` | yes |
+| 8.5-delay delay through the crossbar (hardware validation, film) | 2026-12-25 18:22 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_5-delay_20261225_182259_film.log` | yes |
+| 8.8 three cores at once (hardware validation, film) | 2026-12-25 18:23 | keyer-s5-97-g24b0e02 N=3 | pass; board run: n3 OK; sigrok CAN: 62 frames ACKed, identifiers 0x244 0x245 (sent 0x244 and 0x245), 0 warnings or errors; song.py: every message and edge as the plan; log `captures/bench_1225/8_8_20261225_182319_film.log` | yes |
+| 8.11 3 devices from 3 tiles (hardware validation, film) | 2026-12-25 18:31 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_11_20261225_183158_film.log` | yes |
+| 8.6 five protocols on the FPGA (hardware validation, film) | 2026-12-25 18:33 | keyer-s5-97-g24b0e02 N=3 | pass; ir_rc6     pass; tdm_audio  pass; wiegand    pass; flexray    pass; sle44xx    pass; log `captures/bench_1225/8_6_20261225_183304_film.log` | yes |
 
 ### 8.10 Overnight: the bench marathon (F-013 a)
 

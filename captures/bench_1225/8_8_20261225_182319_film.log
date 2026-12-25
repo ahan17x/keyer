@@ -1,0 +1,364 @@
+[18:23:19] take: film
+[18:23:19] build: keyer-s5-97-g24b0e02 N=3
+[18:23:19] 8.8 (BENCH 8.8)  hardware validation: 5 of 7
+[18:23:19] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[18:23:19] tiles 3 front end version 2
+
+[18:23:19] tiles 0 and 1: CAN on uio0; tile 2: your melody; all three start in one cycle
+[18:23:19] AD3: recording n3_mine, 45 s at 500 kHz
+[18:23:27] $ .venv/bin/python tools/bench_multi.py n3 --serial /dev/cu.usbserial-20250303171 --clock 50e6 captures/song/final2_45.mid --plan-out captures/song/n3_mine_plan.json --seconds 30
+[18:23:27] 712 MIDI messages, 2106 wire bytes (2134 with the status repeated); inbox streams 3125 + 9 bytes
+[18:23:27] MIDI start vs the file: 0.000 to +18.016 ms (the grid is 0.032 ms; messages in one tick go out back to back)
+[18:23:27] buzzer: 0 tones, onsets within 0.00 us, pitch within 0.000 cent; 2 LED frames
+[18:23:27] ends 30.402 s after the run starts
+[18:23:27] 2 setup messages (not notes) at the first tick go out in the lead-in
+[18:23:27] 2 messages held back so the host can always feed them (round trips up to 8.0 ms): 18.02, 18.02 ms after the file
+[18:23:32]    10% sent, 4 s, late flags {0: [], 1: []}
+[18:23:35]    20% sent, 7 s, late flags {0: [], 1: []}
+[18:23:39]    30% sent, 11 s, late flags {0: [], 1: []}
+[18:23:42]    40% sent, 14 s, late flags {0: [], 1: []}
+[18:23:45]    50% sent, 17 s, late flags {0: [], 1: []}
+[18:23:48]    60% sent, 20 s, late flags {0: [], 1: []}
+[18:23:51]    70% sent, 23 s, late flags {0: [], 1: []}
+[18:23:54]    80% sent, 26 s, late flags {0: [], 1: []}
+[18:23:56]    90% sent, 28 s, late flags {0: [], 1: []}
+[18:23:58]   100% sent, 30 s, late flags {0: [], 1: []}
+[18:23:59] song flags: none (all on time)
+[18:23:59] oled (tile 0, before the start): 10 writes, status 00 00 00 00 00 00 00 00 00 00
+[18:23:59] tile 0: 31 frames of 0x244 pushed, 31 sent (OUTBOX1: 31 x 01, 0 x 02 = lost arbitration, retried)
+[18:23:59]   62 records received:
+[18:23:59]     id 0x244 data 01 ok
+[18:23:59]     id 0x245 data 01 ok
+[18:23:59]     id 0x244 data 02 ok
+[18:23:59]     id 0x245 data 02 ok
+[18:23:59]     id 0x244 data 03 ok
+[18:23:59]     id 0x245 data 03 ok
+[18:23:59]     id 0x244 data 04 ok
+[18:23:59]     id 0x245 data 04 ok
+[18:23:59]     id 0x244 data 05 ok
+[18:23:59]     id 0x245 data 05 ok
+[18:23:59]     id 0x244 data 06 ok
+[18:23:59]     id 0x245 data 06 ok
+[18:23:59]     id 0x244 data 07 ok
+[18:23:59]     id 0x245 data 07 ok
+[18:23:59]     id 0x244 data 08 ok
+[18:23:59]     id 0x245 data 08 ok
+[18:23:59]     id 0x244 data 09 ok
+[18:23:59]     id 0x245 data 09 ok
+[18:23:59]     id 0x244 data 0a ok
+[18:23:59]     id 0x245 data 0a ok
+[18:23:59]     id 0x244 data 0b ok
+[18:23:59]     id 0x245 data 0b ok
+[18:23:59]     id 0x244 data 0c ok
+[18:23:59]     id 0x245 data 0c ok
+[18:23:59]     id 0x244 data 0d ok
+[18:23:59]     id 0x245 data 0d ok
+[18:23:59]     id 0x244 data 0e ok
+[18:23:59]     id 0x245 data 0e ok
+[18:23:59]     id 0x244 data 0f ok
+[18:23:59]     id 0x245 data 0f ok
+[18:23:59]     id 0x244 data 10 ok
+[18:23:59]     id 0x245 data 10 ok
+[18:23:59]     id 0x244 data 11 ok
+[18:23:59]     id 0x245 data 11 ok
+[18:23:59]     id 0x244 data 12 ok
+[18:23:59]     id 0x245 data 12 ok
+[18:23:59]     id 0x244 data 13 ok
+[18:23:59]     id 0x245 data 13 ok
+[18:23:59]     id 0x244 data 14 ok
+[18:23:59]     id 0x245 data 14 ok
+[18:23:59]     id 0x244 data 15 ok
+[18:23:59]     id 0x245 data 15 ok
+[18:23:59]     id 0x244 data 16 ok
+[18:23:59]     id 0x245 data 16 ok
+[18:23:59]     id 0x244 data 17 ok
+[18:23:59]     id 0x245 data 17 ok
+[18:23:59]     id 0x244 data 18 ok
+[18:23:59]     id 0x245 data 18 ok
+[18:23:59]     id 0x244 data 19 ok
+[18:23:59]     id 0x245 data 19 ok
+[18:23:59]     id 0x244 data 1a ok
+[18:23:59]     id 0x245 data 1a ok
+[18:23:59]     id 0x244 data 1b ok
+[18:23:59]     id 0x245 data 1b ok
+[18:23:59]     id 0x244 data 1c ok
+[18:23:59]     id 0x245 data 1c ok
+[18:23:59]     id 0x244 data 1d ok
+[18:23:59]     id 0x245 data 1d ok
+[18:23:59]     id 0x244 data 1e ok
+[18:23:59]     id 0x245 data 1e ok
+[18:23:59]     id 0x244 data 1f ok
+[18:23:59]     id 0x245 data 1f ok
+[18:23:59] tile 1: 31 frames of 0x245 pushed, 31 sent (OUTBOX1: 31 x 01, 1 x 02 = lost arbitration, retried)
+[18:23:59]   62 records received:
+[18:23:59]     id 0x244 data 01 ok
+[18:23:59]     id 0x245 data 01 ok
+[18:23:59]     id 0x244 data 02 ok
+[18:23:59]     id 0x245 data 02 ok
+[18:23:59]     id 0x244 data 03 ok
+[18:23:59]     id 0x245 data 03 ok
+[18:23:59]     id 0x244 data 04 ok
+[18:23:59]     id 0x245 data 04 ok
+[18:23:59]     id 0x244 data 05 ok
+[18:23:59]     id 0x245 data 05 ok
+[18:23:59]     id 0x244 data 06 ok
+[18:23:59]     id 0x245 data 06 ok
+[18:23:59]     id 0x244 data 07 ok
+[18:23:59]     id 0x245 data 07 ok
+[18:23:59]     id 0x244 data 08 ok
+[18:23:59]     id 0x245 data 08 ok
+[18:23:59]     id 0x244 data 09 ok
+[18:23:59]     id 0x245 data 09 ok
+[18:23:59]     id 0x244 data 0a ok
+[18:23:59]     id 0x245 data 0a ok
+[18:23:59]     id 0x244 data 0b ok
+[18:23:59]     id 0x245 data 0b ok
+[18:23:59]     id 0x244 data 0c ok
+[18:23:59]     id 0x245 data 0c ok
+[18:23:59]     id 0x244 data 0d ok
+[18:23:59]     id 0x245 data 0d ok
+[18:23:59]     id 0x244 data 0e ok
+[18:23:59]     id 0x245 data 0e ok
+[18:23:59]     id 0x244 data 0f ok
+[18:23:59]     id 0x245 data 0f ok
+[18:23:59]     id 0x244 data 10 ok
+[18:23:59]     id 0x245 data 10 ok
+[18:23:59]     id 0x244 data 11 ok
+[18:23:59]     id 0x245 data 11 ok
+[18:23:59]     id 0x244 data 12 ok
+[18:23:59]     id 0x245 data 12 ok
+[18:23:59]     id 0x244 data 13 ok
+[18:23:59]     id 0x245 data 13 ok
+[18:23:59]     id 0x244 data 14 ok
+[18:23:59]     id 0x245 data 14 ok
+[18:23:59]     id 0x244 data 15 ok
+[18:23:59]     id 0x245 data 15 ok
+[18:23:59]     id 0x244 data 16 ok
+[18:23:59]     id 0x245 data 16 ok
+[18:23:59]     id 0x244 data 17 ok
+[18:23:59]     id 0x245 data 17 ok
+[18:23:59]     id 0x244 data 18 ok
+[18:23:59]     id 0x245 data 18 ok
+[18:23:59]     id 0x244 data 19 ok
+[18:23:59]     id 0x245 data 19 ok
+[18:23:59]     id 0x244 data 1a ok
+[18:23:59]     id 0x245 data 1a ok
+[18:23:59]     id 0x244 data 1b ok
+[18:23:59]     id 0x245 data 1b ok
+[18:23:59]     id 0x244 data 1c ok
+[18:23:59]     id 0x245 data 1c ok
+[18:23:59]     id 0x244 data 1d ok
+[18:23:59]     id 0x245 data 1d ok
+[18:23:59]     id 0x244 data 1e ok
+[18:23:59]     id 0x245 data 1e ok
+[18:23:59]     id 0x244 data 1f ok
+[18:23:59]     id 0x245 data 1f ok
+[18:23:59] CAN: 62 frames in all; a due push waited up to 0.179 s
+[18:23:59] song loop: 5069 loops in 30.411 s, 5069 round trips; the other tiles' ops rode in 466 of them
+[18:23:59] n3 OK
+[18:24:38] AD3: captures/wf/n3_mine.csv saved
+
+[18:24:38] CAN from the recording (sigrok, DIO 5)
+[18:24:38] $ .venv/bin/python -c import sys; sys.path.insert(0,'tools'); import ad3_capture as a; t,s=a.read_capture('captures/wf/n3_mine.csv'); a.write_vcd('captures/wf/n3_mine.vcd', t, {5: a.signal(s,'5')})
+[18:26:24] $ sigrok-cli -i captures/wf/n3_mine.vcd -P can:can_rx=dio5:nominal_bitrate=250000:sample_point=87.5 -A can=id:data:ack-slot:warnings
+[18:26:58] can-1: Identifier: 580 (0x244)
+[18:26:58] can-1: Data byte 0: 0x01
+[18:26:58] can-1: ACK slot: ACK
+[18:26:58] can-1: Identifier: 581 (0x245)
+[18:26:58] can-1: Data byte 0: 0x01
+[18:26:58] can-1: ACK slot: ACK
+[18:27:03] can-1: Identifier: 580 (0x244)
+[18:27:03] can-1: Data byte 0: 0x02
+[18:27:03] can-1: ACK slot: ACK
+[18:27:04] can-1: Identifier: 581 (0x245)
+[18:27:04] can-1: Data byte 0: 0x02
+[18:27:04] can-1: ACK slot: ACK
+[18:27:08] can-1: Identifier: 580 (0x244)
+[18:27:08] can-1: Data byte 0: 0x03
+[18:27:08] can-1: ACK slot: ACK
+[18:27:09] can-1: Identifier: 581 (0x245)
+[18:27:09] can-1: Data byte 0: 0x03
+[18:27:09] can-1: ACK slot: ACK
+[18:27:13] can-1: Identifier: 580 (0x244)
+[18:27:13] can-1: Data byte 0: 0x04
+[18:27:13] can-1: ACK slot: ACK
+[18:27:14] can-1: Identifier: 581 (0x245)
+[18:27:14] can-1: Data byte 0: 0x04
+[18:27:14] can-1: ACK slot: ACK
+[18:27:18] can-1: Identifier: 580 (0x244)
+[18:27:18] can-1: Data byte 0: 0x05
+[18:27:18] can-1: ACK slot: ACK
+[18:27:19] can-1: Identifier: 581 (0x245)
+[18:27:19] can-1: Data byte 0: 0x05
+[18:27:19] can-1: ACK slot: ACK
+[18:27:23] can-1: Identifier: 580 (0x244)
+[18:27:23] can-1: Data byte 0: 0x06
+[18:27:23] can-1: ACK slot: ACK
+[18:27:24] can-1: Identifier: 581 (0x245)
+[18:27:24] can-1: Data byte 0: 0x06
+[18:27:24] can-1: ACK slot: ACK
+[18:27:28] can-1: Identifier: 580 (0x244)
+[18:27:28] can-1: Data byte 0: 0x07
+[18:27:28] can-1: ACK slot: ACK
+[18:27:29] can-1: Identifier: 581 (0x245)
+[18:27:29] can-1: Data byte 0: 0x07
+[18:27:29] can-1: ACK slot: ACK
+[18:27:33] can-1: Identifier: 580 (0x244)
+[18:27:33] can-1: Data byte 0: 0x08
+[18:27:33] can-1: ACK slot: ACK
+[18:27:34] can-1: Identifier: 581 (0x245)
+[18:27:34] can-1: Data byte 0: 0x08
+[18:27:34] can-1: ACK slot: ACK
+[18:27:38] can-1: Identifier: 580 (0x244)
+[18:27:38] can-1: Data byte 0: 0x09
+[18:27:38] can-1: ACK slot: ACK
+[18:27:39] can-1: Identifier: 581 (0x245)
+[18:27:39] can-1: Data byte 0: 0x09
+[18:27:39] can-1: ACK slot: ACK
+[18:27:43] can-1: Identifier: 580 (0x244)
+[18:27:43] can-1: Data byte 0: 0x0a
+[18:27:43] can-1: ACK slot: ACK
+[18:27:44] can-1: Identifier: 581 (0x245)
+[18:27:44] can-1: Data byte 0: 0x0a
+[18:27:44] can-1: ACK slot: ACK
+[18:27:48] can-1: Identifier: 580 (0x244)
+[18:27:48] can-1: Data byte 0: 0x0b
+[18:27:48] can-1: ACK slot: ACK
+[18:27:48] can-1: Identifier: 581 (0x245)
+[18:27:48] can-1: Data byte 0: 0x0b
+[18:27:48] can-1: ACK slot: ACK
+[18:27:53] can-1: Identifier: 580 (0x244)
+[18:27:53] can-1: Data byte 0: 0x0c
+[18:27:53] can-1: ACK slot: ACK
+[18:27:54] can-1: Identifier: 581 (0x245)
+[18:27:54] can-1: Data byte 0: 0x0c
+[18:27:54] can-1: ACK slot: ACK
+[18:27:58] can-1: Identifier: 580 (0x244)
+[18:27:58] can-1: Data byte 0: 0x0d
+[18:27:58] can-1: ACK slot: ACK
+[18:27:59] can-1: Identifier: 581 (0x245)
+[18:27:59] can-1: Data byte 0: 0x0d
+[18:27:59] can-1: ACK slot: ACK
+[18:28:03] can-1: Identifier: 580 (0x244)
+[18:28:03] can-1: Data byte 0: 0x0e
+[18:28:03] can-1: ACK slot: ACK
+[18:28:03] can-1: Identifier: 581 (0x245)
+[18:28:03] can-1: Data byte 0: 0x0e
+[18:28:03] can-1: ACK slot: ACK
+[18:28:08] can-1: Identifier: 580 (0x244)
+[18:28:08] can-1: Data byte 0: 0x0f
+[18:28:08] can-1: ACK slot: ACK
+[18:28:09] can-1: Identifier: 581 (0x245)
+[18:28:09] can-1: Data byte 0: 0x0f
+[18:28:09] can-1: ACK slot: ACK
+[18:28:13] can-1: Identifier: 580 (0x244)
+[18:28:13] can-1: Data byte 0: 0x10
+[18:28:13] can-1: ACK slot: ACK
+[18:28:14] can-1: Identifier: 581 (0x245)
+[18:28:14] can-1: Data byte 0: 0x10
+[18:28:14] can-1: ACK slot: ACK
+[18:28:18] can-1: Identifier: 580 (0x244)
+[18:28:18] can-1: Data byte 0: 0x11
+[18:28:18] can-1: ACK slot: ACK
+[18:28:18] can-1: Identifier: 581 (0x245)
+[18:28:18] can-1: Data byte 0: 0x11
+[18:28:18] can-1: ACK slot: ACK
+[18:28:23] can-1: Identifier: 580 (0x244)
+[18:28:23] can-1: Data byte 0: 0x12
+[18:28:23] can-1: ACK slot: ACK
+[18:28:23] can-1: Identifier: 581 (0x245)
+[18:28:23] can-1: Data byte 0: 0x12
+[18:28:23] can-1: ACK slot: ACK
+[18:28:28] can-1: Identifier: 580 (0x244)
+[18:28:28] can-1: Data byte 0: 0x13
+[18:28:28] can-1: ACK slot: ACK
+[18:28:29] can-1: Identifier: 581 (0x245)
+[18:28:29] can-1: Data byte 0: 0x13
+[18:28:29] can-1: ACK slot: ACK
+[18:28:33] can-1: Identifier: 580 (0x244)
+[18:28:33] can-1: Data byte 0: 0x14
+[18:28:33] can-1: ACK slot: ACK
+[18:28:33] can-1: Identifier: 581 (0x245)
+[18:28:33] can-1: Data byte 0: 0x14
+[18:28:33] can-1: ACK slot: ACK
+[18:28:38] can-1: Identifier: 580 (0x244)
+[18:28:38] can-1: Data byte 0: 0x15
+[18:28:38] can-1: ACK slot: ACK
+[18:28:39] can-1: Identifier: 581 (0x245)
+[18:28:39] can-1: Data byte 0: 0x15
+[18:28:39] can-1: ACK slot: ACK
+[18:28:43] can-1: Identifier: 580 (0x244)
+[18:28:43] can-1: Data byte 0: 0x16
+[18:28:43] can-1: ACK slot: ACK
+[18:28:43] can-1: Identifier: 581 (0x245)
+[18:28:43] can-1: Data byte 0: 0x16
+[18:28:43] can-1: ACK slot: ACK
+[18:28:48] can-1: Identifier: 580 (0x244)
+[18:28:48] can-1: Data byte 0: 0x17
+[18:28:48] can-1: ACK slot: ACK
+[18:28:48] can-1: Identifier: 581 (0x245)
+[18:28:48] can-1: Data byte 0: 0x17
+[18:28:48] can-1: ACK slot: ACK
+[18:28:53] can-1: Identifier: 580 (0x244)
+[18:28:53] can-1: Data byte 0: 0x18
+[18:28:53] can-1: ACK slot: ACK
+[18:28:54] can-1: Identifier: 581 (0x245)
+[18:28:54] can-1: Data byte 0: 0x18
+[18:28:54] can-1: ACK slot: ACK
+[18:28:58] can-1: Identifier: 580 (0x244)
+[18:28:58] can-1: Data byte 0: 0x19
+[18:28:58] can-1: ACK slot: ACK
+[18:28:58] can-1: Identifier: 581 (0x245)
+[18:28:58] can-1: Data byte 0: 0x19
+[18:28:58] can-1: ACK slot: ACK
+[18:29:03] can-1: Identifier: 580 (0x244)
+[18:29:03] can-1: Data byte 0: 0x1a
+[18:29:03] can-1: ACK slot: ACK
+[18:29:03] can-1: Identifier: 581 (0x245)
+[18:29:03] can-1: Data byte 0: 0x1a
+[18:29:03] can-1: ACK slot: ACK
+[18:29:08] can-1: Identifier: 580 (0x244)
+[18:29:08] can-1: Data byte 0: 0x1b
+[18:29:08] can-1: ACK slot: ACK
+[18:29:09] can-1: Identifier: 581 (0x245)
+[18:29:09] can-1: Data byte 0: 0x1b
+[18:29:09] can-1: ACK slot: ACK
+[18:29:13] can-1: Identifier: 580 (0x244)
+[18:29:13] can-1: Data byte 0: 0x1c
+[18:29:13] can-1: ACK slot: ACK
+[18:29:13] can-1: Identifier: 581 (0x245)
+[18:29:13] can-1: Data byte 0: 0x1c
+[18:29:13] can-1: ACK slot: ACK
+[18:29:18] can-1: Identifier: 580 (0x244)
+[18:29:18] can-1: Data byte 0: 0x1d
+[18:29:18] can-1: ACK slot: ACK
+[18:29:19] can-1: Identifier: 581 (0x245)
+[18:29:19] can-1: Data byte 0: 0x1d
+[18:29:19] can-1: ACK slot: ACK
+[18:29:23] can-1: Identifier: 580 (0x244)
+[18:29:23] can-1: Data byte 0: 0x1e
+[18:29:23] can-1: ACK slot: ACK
+[18:29:23] can-1: Identifier: 581 (0x245)
+[18:29:23] can-1: Data byte 0: 0x1e
+[18:29:23] can-1: ACK slot: ACK
+[18:29:28] can-1: Identifier: 580 (0x244)
+[18:29:28] can-1: Data byte 0: 0x1f
+[18:29:28] can-1: ACK slot: ACK
+[18:29:28] can-1: Identifier: 581 (0x245)
+[18:29:28] can-1: Data byte 0: 0x1f
+[18:29:28] can-1: ACK slot: ACK
+
+[18:30:09] the melody from the recording (song.py, MIDI on DIO 0, the buzzer on DIO 1)
+[18:30:09] $ .venv/bin/python tools/song.py check captures/wf/n3_mine.csv --plan captures/song/n3_mine_plan.json --midi-ch 0 --buz-ch 1
+[18:31:55] sample period 2000 ns; the board's clock vs the AD3's: +2.76 ppm at the start, +2.92 at the end (corrected for below)
+[18:31:55] MIDI: 712 of 712 messages, framing errors 0, other bytes 0, first mismatch None; before the run started (the reset): 1 framing errors, 0 bytes, not counted
+[18:31:55] MIDI start vs plan: worst 1.1 us; plan vs file: 0.000 to +18.016 ms
+[18:31:55] buzzer: 0 of 0 edges, worst 0.0 us
+[18:31:55] OK
+[18:31:55] board run: n3 OK
+[18:31:55] sigrok CAN: 62 frames ACKed, identifiers 0x244 0x245 (sent 0x244 and 0x245), 0 warnings or errors
+[18:31:55] song.py: every message and edge as the plan
+[18:31:55] kept: 6 files in captures/bench_1225/8_8_20261225_182319_film/
+
+[18:31:55] 8.8 pass
+[18:31:55] log: captures/bench_1225/8_8_20261225_182319_film.log

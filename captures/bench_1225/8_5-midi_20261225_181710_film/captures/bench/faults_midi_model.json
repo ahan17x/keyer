@@ -1,0 +1,154 @@
+{
+ "id": "midi",
+ "clk_hz": 50000000,
+ "line": "midi",
+ "pin": 21,
+ "src": 15,
+ "wire": {
+  "21": 15
+ },
+ "flip_arg": [
+  60786,
+  1594
+ ],
+ "cap_arg": [
+  54384,
+  16
+ ],
+ "flipmask": 1,
+ "mask": 5,
+ "first_edge": 2,
+ "flip": [
+  60814,
+  1600
+ ],
+ "ui": 1600,
+ "outcome": "silent",
+ "detail": "decoded differently, no error annotation: [('midi-1', 'Normal', 'UNHANDLED DATA: 0x90 0x3c'), ('midi-1', 'Normal', 'Channel 5: pitch bend change 0x43 0x64 (12867)')]; the judge on the flipped copy: fail warning/error annotations: [('midi-1', 'Normal', 'UNHANDLED DATA: 0x90 0x3c')]\nuart layer: expected 90 3c 64 43 64 f8, sigrok read 90 3c e4 43 64 f8\nmidi layer:",
+ "capture": [
+  [
+   0,
+   5
+  ],
+  [
+   2,
+   0
+  ],
+  [
+   3200,
+   5
+  ],
+  [
+   3200,
+   1
+  ],
+  [
+   1600,
+   5
+  ],
+  [
+   1600,
+   0
+  ],
+  [
+   1600,
+   5
+  ],
+  [
+   3200,
+   0
+  ],
+  [
+   4095,
+   0
+  ],
+  [
+   2305,
+   5
+  ],
+  [
+   1600,
+   0
+  ],
+  [
+   1600,
+   5
+  ],
+  [
+   1600,
+   0
+  ],
+  [
+   4095,
+   0
+  ],
+  [
+   705,
+   5
+  ],
+  [
+   1600,
+   0
+  ],
+  [
+   3200,
+   5
+  ],
+  [
+   3200,
+   0
+  ],
+  [
+   1600,
+   5
+  ],
+  [
+   1600,
+   0
+  ],
+  [
+   4095,
+   0
+  ],
+  [
+   2305,
+   5
+  ],
+  [
+   4095,
+   5
+  ],
+  [
+   4095,
+   5
+  ],
+  [
+   4095,
+   5
+  ],
+  [
+   4095,
+   5
+  ],
+  [
+   4095,
+   5
+  ],
+  [
+   4095,
+   5
+  ],
+  [
+   4095,
+   5
+  ],
+  [
+   4095,
+   5
+  ],
+  [
+   4095,
+   5
+  ]
+ ]
+}
