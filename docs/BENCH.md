@@ -957,6 +957,42 @@ Recording) for the terminal. Start both before a run marked for filming
 and stop them after its last line. Film nothing that plays the bought song
 (D-060): 8.7 and 8.8 use your own melody only.
 
+**The commands (2026-12-25).** Each remaining run has one short command,
+`bench RUN`, which Ahan starts himself in the filming terminal. Open that
+terminal with `~/keyer/Keyer.command` (double-click it, or
+`open ~/keyer/Keyer.command`): large text, the prompt `keyer %`, and no
+path to the repo on screen. `bench` alone lists the commands
+(`tools/evening.py`). Each one checks what it needs first (the Dock
+answering with 3 tiles, `keyer.fs` being the bitstream recorded in 8.9,
+the AD3's workspaces, WaveForms closed), runs its section's steps below
+with their output, asks you the questions the section asks (y/n, or Enter
+after a wire step), keeps everything in
+`captures/bench_1225/RUN_TIME.log`, and ends with one line, `8.4 pass` or
+`8.4 fail: why`. `bench 8.7` is the GarageBand shot with its own screen
+and nothing around it; `bench 8.10` is the marathon with its large
+running count. 8.12 has no command until its cut cable is worked out with
+the session.
+
+| `bench` | Runs |
+|---|---|
+| `ready` | 8.0's `openFPGALoader` and `mcid` (tiles 3), then the display's KEYER screen |
+| `8.2`, `8.3` | the sweep; then the last step shown and the first not shown |
+| `8.4` | steps 1 to 4 with both AD3 recordings; Enter after the power wire; y/n for the display |
+| `8.5-lin`, `8.5-midi`, `8.5-live` | 8.5's fault rows, and the 20 runs for the WaveForms window |
+| `8.5-led`, `8.5-led-film` | the LED version's steps 2 and 3 (wire L1 before, L2 after) |
+| `8.5-song`, `8.5-delay` | the MIDI version's steps 2 and 3, and step 4, with `final2_45.mid` |
+| `8.6` | the five rows, each pass or fail, all five run |
+| `8.7` | `tools/bench_garageband.py run` |
+| `8.8` | the run, then the CAN and song checks of its recording |
+| `8.11` | `tools/bench_devices.py` (DIO 2 on the stick's row first) |
+| `8.10` | `caffeinate -i ... bench_marathon.py run --resume --board` |
+
+**The order, as changed on the evening (F-023).** W1 to W4 only, then the
+filmed runs: 8.2, 8.3, 8.4, 8.5, 8.7, 8.8, 8.11 (AD3 DIO 2 onto the
+stick's data line just before), 8.12 (DIO 9 and DIO 10 in its own steps
+U1 and U3). Then W5 to W13, 8.6, and 8.10 last. The filmed runs use DIO 0
+to 6 only.
+
 | Run | What | About | Film |
 |---|---|---|---|
 | 8.2 | the OLED's fastest I2C clock | 10 min | short: one step that passes, one that fails |
@@ -1399,9 +1435,16 @@ reuses it) and writes them here:
 
 | Your file, from `--model` | |
 |---|---|
-| the Note-On changed: message number, bytes, sigrok's text | (before the evening) |
-| its key and the new key, sigrok's text | |
-| the flip: microseconds after uo5's first edge | |
+| the file | `captures/song/final2_45.mid`: the first 45 s of Ahan's own final2.0.mid (F-023), 1160 messages; the run starts at its first message after a 0.050 s lead-in |
+| the Note-On changed: message number, bytes, sigrok's text | message 2 (Note-On 0), `90 2C 7F`, `Channel 1: note on (note = 44 'G#2', velocity = 127)`; its first start bit 49,984.2 us after uo5's first edge |
+| its key and the new key, sigrok's text | key 44 becomes 45: `Channel 1: note on (note = 45 'A2', velocity = 127)`; bit 0 of the key, wire byte 1 of the message, bit time 2 of its 10 |
+| the flip: microseconds after uo5's first edge | 50,336.3 us, for 1600 cycles (32.0 us); tile 2's capture 64 entries, the copies differing once at 24,002 cycles into it; every uo5 edge on uio2 and uio0 2 cycles later (94 edges); sigrok reads 4 messages a copy in its window, differing in message 2 only |
+
+Written 2026-12-25 from `tools/bench_faults.py --midi
+captures/song/final2_45.mid --model` (its log in
+`captures/bench_1225/midi_model.log`, its result
+`captures/bench/midi_flip_model.json`), before any board run of this
+file.
 
 **The delay through the crossbar.** By SEMANTICS 18.1 and 18.2 a level
 that appears on ui7 in cycle e appears on uio0 and uio2 in cycle e + 2.
@@ -1579,14 +1622,63 @@ by the AD3. Run them on core 0 with the catalogue's workspace (7.2);
    board is a slow rise of I/O through the weak pull-up (the STOP needs
    I/O high within 6.5 us of its release, a data bit within 10 us).
 
-### 8.7 Run 6: your own melody (the song demo)
+### 8.7 Run 6: your own melody (the song demo): the GarageBand shot
 
-Your own melody only (F-012 4): the file you put in the project folder
-and name. The bought file and anything made from it stay out of the
-video and the website (D-060). Before the evening the session plans your
-file once (`song.py plan`, section 4.6) and writes the expected message
-count and length here. On the evening, as section 4.6 with your file in
-place of the song's, the AD3 recording at 250 kHz:
+Ahan's plan of 2026-12-24 (F-023), which replaces the earlier versions of
+this run. The file is `captures/song/final2_45.mid`, the first 45 s of
+Ahan's own melody final2.0.mid, cut cleanly (`song.py cut`). One command,
+one Enter, nothing touched until the closing line:
+
+```sh
+bench 8.7
+```
+(the same as `.venv/bin/python tools/bench_garageband.py run`).
+
+What it does, and what the video says it does:
+1. **Keyer sends the song file from one core to another over a wire.**
+   Tile 0 runs `fw/uart.s`'s transmitter on uo5 at 31,250 baud; the
+   jumpers of W2 and W4 take uo5 to ui7, where tile 1 runs its receiver;
+   the Mac pushes the file's bytes into tile 0 and reads what tile 1
+   received. The terminal shows the progress, then bytes sent, bytes
+   received, and whether they match exactly. Meanwhile tile 2 draws
+   SENDING, the byte count and a bar on the OLED.
+2. Only the received bytes are saved, as
+   `captures/garageband/received_TIME.mid`. If anything is missing or
+   different it says so and stops: GarageBand is never started, and the
+   original file is never used in its place. With the W4 jumper out it
+   prints `error: nothing received on ui7 (0/4671 bytes)` and `not
+   starting garageband`, and the OLED shows NOTHING RECEIVED: that is the
+   proof clip.
+3. **GarageBand plays the file that arrived**, opened with all three
+   tracks, by script (System Events; macOS permissions in
+   `tools/bench_garageband.py check`). The OLED moves to tile 0: ALL BYTES
+   MATCH.
+4. `start: 3 2 1`, then GarageBand and **the buzzer and the LED stick,
+   playing live from the chip** (tile 2 runs `fw/song.s`), start
+   together. The chip starts 356.8 ms before GarageBand's Play press, as
+   measured by the Mac's microphone over six tries (spread 2.4 ms sd,
+   7.0 ms max to min; `calibrate`, `captures/garageband/offset.json`). The
+   only sound from the original file is the buzzer part, which song.py
+   prepares from it (its top line, octave-shifted into the buzzer's range).
+5. When the song ends GarageBand stops, the buzzer and LEDs go silent, the
+   OLED shows KEYER again, and the terminal prints `done`.
+
+Every run appends one line to `captures/garageband/runs.log`: bytes sent
+and received, whether they match, the transfer's seconds, the first
+note's time after Enter, and song.s's flags (none means every note on
+time). On the evening: the first note 12.4 to 15.1 s after Enter, the
+transfer 4.4 to 4.8 s.
+
+**Film:** yes. The phone over the Dock (the OLED, the stick, the buzzer)
+and the screen recording (GarageBand on the left, the terminal on the
+right, arranged by the run itself), both started before the command and
+both from the same run. The take after five clean runs in a row; then the
+proof clip with W4 out.
+
+**The recorded check (optional, not filmed).** The run before F-023, kept
+as a check that the AD3 can read: song.s plays the melody with its MIDI on
+uo3 (DIO 0) and the buzzer (DIO 1), recorded at 250 kHz and checked
+against the plan, message by message:
 
 ```sh
 .venv/bin/python tools/song.py plan YOURFILE.mid --plan-out captures/song/mine_plan.json --clock 50e6
@@ -1597,13 +1689,8 @@ place of the song's, the AD3 recording at 250 kHz:
 ```sh
 .venv/bin/python tools/song.py check captures/wf/mine.csv --plan captures/song/mine_plan.json -o captures/song/mine_chip.mid --wav captures/song/mine_buzzer.wav
 ```
-`SECONDS` is the plan's length plus 15. `play` ends with `flags: none
-(all on time)`; the check gives every message's bytes and start bit
-against the plan.
-
-**Film:** yes. The phone close to the buzzer and the stick for the whole
-melody (the sound and the lights), with the screen recording on the
-terminal.
+`YOURFILE.mid` is `captures/song/final2_45.mid`; `SECONDS` is the plan's
+length plus 15. `play` ends with `flags: none (all on time)`.
 
 ### 8.8 Run 7: three cores at once, with your melody
 
@@ -1648,6 +1735,7 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | Run | Date | BUILD | Result | Filmed |
 |---|---|---|---|---|
 | 8.1 retest of the starting point after the rewiring | 2026-12-24 (evening) | keyer-s5-97-g24b0e02 N=3 | pass. `mcid` tiles 3; selftest passed (ISA version 4); `oled: 10 writes ACKed` and HELLO KEYER on the top line; all 8 LEDs red, then LEDs 0-2 blue and the rest off; 440.001 Hz heard. One AD3 capture (`captures/bench_1225/retest.csv.xz`, 15 s at 1 MHz, the test notes and the OLED text repeated): DIO 0 decodes as MIDI (`90 3E 64`, `80 3E 40`, ...); DIO 1 3,678 edges; DIO 3 and 4 decode as I2C: writes to 0x78, every byte ACKed, the first `78 00 AE D5 80 A8 3F D3 ...` as on 12-14. Found on the way: DIO 4 was off SDA's row at first (it read low throughout; the 12-14 fault again), then the AD3 read every line low until it was reseated; the Dock's USB-C socket is loose and dropped the Dock twice (cable propped up since) | no |
+| 8.1 W1 to W4 | 2026-12-24 (evening) | | in: AD3 DIO 5 on J4-5 (W1); a jumper from J5-8 (uo5) to a free breadboard row (W2); AD3 DIO 6 on that row (W3); a jumper from it to J6-9 (ui7) (W4). The jumper path carried 4671 of 4671 bytes in every 8.7 run. W5 to W13 wait until the filming is finished (F-023) | no |
 | 8.2 OLED fastest I2C | | | | |
 | 8.3 WS2812 T0H, T1H | | | | |
 | 8.4 capture and replay | | | | |
@@ -1661,7 +1749,7 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | 8.6 wiegand | | | | |
 | 8.6 flexray | | | | |
 | 8.6 sle44xx (reader on core 1) | | | pending | |
-| 8.7 your melody | | | | |
+| 8.7 the GarageBand shot (rehearsals) | 2026-12-24 (evening) | keyer-s5-97-g24b0e02 N=3 | not yet the filmed take. 18 runs in `captures/garageband/runs.log`, every one 4671 of 4671 bytes received and the same (3.7 to 7.4 s). The first six (210614 to 211605) did not really start GarageBand although they logged an end (FB-043); 214408 and 214651 had thread 0's late flags (FB-042). The ten others clean: no late flag, first note 12.4 to 15.1 s after Enter; the last seven with the OLED screens (KEYER, SENDING with its bar, ALL BYTES MATCH, PLAYING, KEYER). Eight more runs saved a matching received file but logged no end: 212419 stopped at GarageBand's stop (a System Events error, retried since); for 210443, 210547, 215607, 220055, 220308, 221652 and 221809 how they ended is not known. The offset: the chip starts 356.8 ms before GarageBand's Play, 2.4 ms sd over 6 tries. Still to do: five clean runs in a row, the W4-out proof, the take | no |
 | 8.8 three cores, your melody | | | | |
 | 8.11 OLED, stick and buzzer from three tiles at once (predicted: every I2C byte ACKed by the display; the four colours sent; 440.001 Hz) | | | | |
 | 8.12 USB keyboard: listed by macOS (predicted: idVendor 4617, idProduct 1) | | | | |

@@ -30,7 +30,7 @@ filming order. The order for the edit is at the end.
 | 3 | 8.5 | fault injection on a live signal, the AD3 trace beside it | about 3 min |
 | 4 | 8.5 | the flipped bit you can see: one LED changes colour (**the first shot of the edit**) | about 30 s |
 | 5 | 8.5 | your melody as MIDI, one note changed in flight | the melody's length plus about 40 s |
-| 6 | 8.7 | your melody on the buzzer and the stick | the melody's length plus 20 s |
+| 6 | 8.7 | the GarageBand shot: the song file sent core to core over a wire, GarageBand plays the file that arrived, the buzzer plays live from the chip; then the proof clip, W4 out | about 70 s, then about 15 s |
 | 7 | 8.8 | three cores at once | about 1 min |
 | 8 | 8.11 | the real devices from three tiles at once: the OLED's text, the stick's colours, the buzzer's tone | about 1 min |
 | 9 | 8.12 | Keyer types on the Mac as a USB keyboard; Caps Lock both ways | about 2 min |
@@ -147,16 +147,28 @@ captures/bench/midi_flip.json`: the melody's length plus about 40 s (the
 model's prediction is reused from the session's run before the
 evening). The edit keeps the two `copy` lines and the `board:` line.
 
-### Shot 6: your melody (BENCH 8.7)
+### Shot 6: the song file over a wire, then GarageBand and the buzzer together (BENCH 8.7)
 
 ```sh
-(bash tools/wf_capture.sh mine SECONDS 250000 > captures/song/mine_capture.log 2>&1 &); sleep 8; .venv/bin/python tools/song.py play --serial PORT YOURFILE.mid --plan-out captures/song/mine_plan.json --clock 50e6
+bench 8.7
 ```
-`SECONDS` is the plan's length plus 15 (BENCH 8.7). **Camera:** the phone
-close to the buzzer and the stick, for the sound and the lights; the
-screen recording on the terminal. **How long:** from the command to
-`flags: thread 0 [0], thread 1 [0]`, the melody's length plus about 20 s.
-Keep the room quiet: the phone's microphone is the sound track.
+in the filming terminal (`~/keyer/Keyer.command`). Captions must say it
+as it is: **Keyer sends the song file from one core to another over a
+wire, GarageBand plays the file that arrived, and the buzzer plays live
+from the chip.** The only sound from the original file is the buzzer
+part, which song.py prepares from it. The file is the first 45 s of
+Ahan's own melody (final2.0.mid).
+
+**Camera:** the phone over the Dock (the OLED's SENDING bar, ALL BYTES
+MATCH and PLAYING, the stick, the buzzer) and the screen recording
+(GarageBand left, the terminal right, placed by the run), both from the
+same run: start both, then press Enter, touch nothing until `done`. Keep
+the room quiet; the Mac's volume about two thirds, Do Not Disturb on.
+**How long:** about 70 s, from Enter to `done` (the first note about 14 s
+after Enter). **The proof clip:** the same command with the W4 jumper
+out: `error: nothing received on ui7 (0/4671 bytes)`, `not starting
+garageband`, NOTHING RECEIVED on the OLED, GarageBand untouched; about
+15 s. Put W4 back afterwards.
 
 ### Shot 7: three cores at once (BENCH 8.8)
 

@@ -566,6 +566,52 @@ claims no conformance.
 Rejected: dropping item 3 (removing the responder and its judges), which
 the question offered as "stop".
 
+### F-023 2026-12-24/25 Ahan: the bench evening's GarageBand shot, order and filming
+
+Ahan's decisions at the bench, 2026-12-24 evening and 12-25:
+1. **His own melody.** final2.0.mid is Ahan's own melody: it may be used,
+   filmed and committed. The video uses its first 45 s, cut cleanly
+   (`captures/song/final2_45.mid`, `song.py cut`). The bought file stays
+   out (D-060).
+2. **The GarageBand shot** (BENCH 8.7; his plan, which replaces the earlier
+   versions and drops the live-MIDI clip): one command, one Enter. One
+   tile sends the .mid's bytes on uo5 at 31,250 baud, a second receives
+   them on ui7 through the W2 and W4 jumpers; only the received bytes are
+   saved and opened in GarageBand, and anything missing or different
+   stops the run with no fallback to the original file; a 3-2-1 count,
+   then GarageBand and the buzzer and LEDs start together, the offset
+   measured over several tries and corrected; everything stops by itself
+   at the end. Five clean runs in a row before filming; the proof clip
+   with W4 out. Captions, BENCH.md and VIDEO.md say: Keyer sends the song
+   file from one core to another over a wire, GarageBand plays the file
+   that arrived, and the buzzer plays live from the chip; the only sound
+   from the original file is the buzzer part, which song.py prepares.
+3. **Wiring and order.** W1 to W4 only; the filmed runs use DIO 0 to 6.
+   Order: 8.2, 8.3, 8.4, 8.5, 8.7, 8.8, 8.11 (AD3 DIO 2 onto the stick's
+   data line just before), 8.12 (DIO 9 and 10 in its steps U1 and U3);
+   then W5 to W13, 8.6 and 8.10 last.
+4. **The terminal.** Plain output, as an engineer's own tool prints it
+   (`keyer: sending ...`, a `#` bar, `start: 3 2 1`, `error: ...`), made
+   large by the font, not by banners. Rejected on the evening: block
+   letters and large digits, then DEC double-size lines ("too much like
+   AI").
+5. **The OLED** (Ahan asked the session to decide): KEYER until Enter;
+   during the transfer SENDING, the byte count and a bar, drawn by tile 2
+   every 10 %; then ALL BYTES MATCH and PLAYING from tile 0; KEYER again
+   at the end. Rejected: a byte count at every byte (it slowed the
+   transfer from 3.8 s to 7.4 s).
+6. **2026-12-25, stopping for the night:** a filming terminal from a
+   clean folder (`~/keyer`, the prompt `keyer %`, large text, no repo
+   path on screen); one short command per remaining run that Ahan starts
+   himself, each with its own pass or fail (`tools/evening.py`, BENCH 8
+   "The commands"); the marathon with a large running count for a
+   time-lapse, every result kept and its prediction unchanged; one more
+   GarageBand take with the phone and the screen recording from the same
+   run.
+
+Rejected: the live-MIDI clip (dropped in item 2); W5 to W13 before the
+filming (item 3).
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
@@ -1340,6 +1386,38 @@ the question offered as "stop".
   unchanged at 108 and 106. The four tests pass locally (192 passed with
   tools/peers/ and test_lineage). Rerun with [peers-net] and `check`.
 
+### FB-042 2026-12-24 tools/bench_garageband.py: a tile's new program started at the old program's PC
+
+- **Symptom:** after the OLED lane was added, song.s's thread 0 flagged
+  0xE0 (late) about 111 times a run (214408, 214651), and every display
+  write from tile 0 after tile 2 had drawn was NACKed (status 1 for all
+  17 writes).
+- **Root cause:** the host soft-resets a tile (CTRL 0x0C) and loads a new
+  program, but the soft reset keeps each thread's PC. Thread 0 started in
+  the middle of the program loaded before (uart.s or i2c_master.s), not
+  at its own entry. A tile that had run uart.s therefore never sent an
+  I2C address the display could ACK.
+- **Found by:** the board: three short experiments (tile 0's display
+  writes after a fresh reset, after a transfer, after tile 2 drew) showed
+  the NACKs follow a transfer, not tile 2.
+- **Cover:** every load in the tool sets the PC of each thread it runs
+  (`tx_init`, `rx_init`, `i2c_init`, song.s's `t0_init`). Runs 215132 to
+  222142: no late flag, every display write ACKed.
+
+### FB-043 2026-12-24 tools/bench_garageband.py: GarageBand did not start, and the run said it had
+
+- **Symptom:** in six runs (210614 to 211605) the buzzer played but
+  GarageBand's playhead stayed at the start; the run logged a normal end.
+- **Root cause:** the Play button was looked up before the window was
+  arranged; resizing GarageBand's window rebuilds its Control Bar, so the
+  press went to a stale element. The tool did not check that GarageBand
+  was playing.
+- **Found by:** Ahan ("garageband doesnt start, only the buzzer starts").
+- **Cover:** the button is looked up again after the window is arranged,
+  and the run checks 0.4 s after the press that Play is on; otherwise it
+  prints `error: garageband did not start` and stops the chip. Runs
+  211928 onward played.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -1631,3 +1709,4 @@ the question offered as "stop".
 - 2026-12-24: runs of ccef37d: test, docs, protocols, sigrok, latency green; peers_eth 51538658980's count green (36 of 36 as expected) but the run red from the six FB-039 jobs, so those jobs now carry continue-on-error; check still running.
 - 2026-12-24: Ahan kept F-021 item 3 (F-022); the open question is closed.
 - 2026-12-24 (19:51 UTC): FB-041: `check` was red on 9e78a7c, e786171 and 45ab492 (the responder's judge counted as catalogue protocol 109); the judge moved to tools/peers/.
+- 2026-12-24/25 (bench evening): F-023. The 8.1 retest passed (8.9); W1 to W4 in. The GarageBand shot built and rehearsed on the board (`tools/bench_garageband.py`, `tools/coremidi.py`, song.py's `cut` and `--octaves`; 8.9 has the 18 logged runs): 4671 of 4671 bytes in every run; FB-042 and FB-043 found and fixed. For the next day: `tools/evening.py` (one `bench` command a run, BENCH 8), the marathon's `--board` count, `~/keyer`; 8.5's MIDI-version prediction for final2_45.mid registered from the model. Tests: test_song and test_bench_garageband 30 passed; test_evening and test_bench_marathon 14 passed.

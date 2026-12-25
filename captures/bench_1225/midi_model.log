@@ -1,0 +1,12 @@
+midi: the golden model first (a minute or two)
+midi: model at 50 MHz: final2_45.mid, 1160 messages, from its first message after a 0.050 s lead-in; Note-On 0 is message 2, bytes 90 2C 7F, its first start bit 49984.2 us after the line's first edge
+midi: tile 1 inverts its key's bit 0 (key 44 becomes 45; wire byte 1 of the message, bit time 2 of its 10): uio0 inverted for 1600 cycles (32.0 us, one bit time), 50336.3 us after the line's first edge
+midi: model: the copies differ once, for 1600 cycles, exactly that bit's cell
+midi: model: tile 2's capture (64 entries): the copies differ once, for 1600 cycles (32.0 us), 24002 cycles into the capture (planned: 1600 cycles, one bit time, at 24002)
+midi: model: every edge of uo5 reaches uio2 and uio0 2 cycles later (40 ns at 50 MHz), 94 edges
+midi: model, sigrok (uart, midi) reads 4 messages on each copy; they differ in message 2 and no other
+midi: model, clean copy:   Channel 1: note on (note = 44 'G#2', velocity = 127)
+midi: model, flipped copy: Channel 1: note on (note = 45 'A2', velocity = 127)
+midi: the plan for song.py check: captures/song/flip_plan.json
+saved captures/bench/midi_flip_model.json
+EXIT 0
