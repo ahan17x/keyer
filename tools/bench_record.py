@@ -22,6 +22,7 @@ import gzip
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -145,8 +146,10 @@ def page():
         lines.append("| %s | %s %s | %s | %s | **%s**%s | [%s](../%s) |" % (
             e.get("start", "")[11:16], e["run"], ev.TITLES.get(e["run"], ""), e.get("take") or "not filmed",
             JUDGED.get(e["run"], ""), e["result"],
-            (": " + e["why"].replace("|", "/")) if e.get("why") and e["result"] != "pass" else "",
-            os.path.basename(log), log))
+            ((": " + e["why"].replace("|", "/")) if e.get("why") and e["result"] != "pass" else "") +
+            ((" (note added after the run: %s)" % e["annotation"].replace("|", "/")) if e.get("annotation") else ""),
+            os.path.basename(log), log + (".gz" if os.path.isfile(os.path.join(ROOT, log)) and
+                                          os.path.getsize(os.path.join(ROOT, log)) > BIG else "")))
     m = marathon_counts()
     if m:
         lines += ["", "## Video 2: the marathon", "",
@@ -252,16 +255,31 @@ def publish(message, paths, say=print):
     return code == 0
 
 
+BIG = 10_000_000      # a file larger than this is committed gzipped (GitHub refuses 100 MB)
+
+
+def committed(path):
+    """The path as committed: itself, or a gzipped copy next to it when big."""
+    full = os.path.join(ROOT, path)
+    if os.path.isfile(full) and os.path.getsize(full) > BIG and not full.endswith(".gz"):
+        if not os.path.exists(full + ".gz"):
+            with open(full, "rb") as src, gzip.open(full + ".gz", "wb") as dst:
+                shutil.copyfileobj(src, dst)
+        return path + ".gz"
+    return path
+
+
 def files_of(entries):
-    """Each run's log and the small files kept next to it (not the CSVs)."""
+    """Each run's log and the small files kept next to it (not the CSVs);
+    a big one gzipped."""
     out = [rel(LEDGER), rel(PAGE), rel(BENCH)]
     for e in entries:
         log = os.path.join(ROOT, e.get("log", ""))
-        out.append(rel(log))
+        out.append(committed(rel(log)))
         folder = log[:-4]
         for d, _, fs in os.walk(folder):
-            out += [rel(os.path.join(d, f)) for f in fs if not f.endswith(".csv")]
-    return out
+            out += [committed(rel(os.path.join(d, f))) for f in fs if not f.endswith((".csv", ".gz"))]
+    return sorted(set(out))
 
 
 def csvs_of(entries):

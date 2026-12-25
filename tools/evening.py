@@ -690,7 +690,16 @@ def run_8_10(r):
                 c["done"], c["listed"], c["pass"], c["fail"], c["as_predicted"]))
     except Exception:  # noqa: BLE001
         pass
-    return bool(m), "the marathon stopped before its end" if not m else ""
+    if not m:
+        return False, "the marathon stopped before its end"
+    # the verdict: every row of this run as its registered prediction
+    with open(os.path.join(ROOT, "docs", "bench_marathon.json")) as f:
+        pred = {x["id"]: x.get("prediction") for x in json.load(f)["rows"]}
+    rows = re.findall(r"\[\d+/\d+\] (\S+)\s+(pass|fail)", out)
+    off = ["%s %s (predicted %s)" % (i, res, pred.get(i)) for i, res in rows if res != pred.get(i)]
+    r.notes.append("%d rows, %d as predicted%s" % (len(rows), len(rows) - len(off),
+                                                   ": not as predicted: " + "; ".join(off) if off else ""))
+    return not off, "not as predicted: " + "; ".join(off) if off else ""
 
 
 RUNS = {
