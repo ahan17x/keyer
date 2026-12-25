@@ -110,33 +110,35 @@ def osa(script, check=True):
     return r.stdout.strip()
 
 
-_ax = ctypes.cdll.LoadLibrary(ctypes.util.find_library("ApplicationServices"))
-_ax.AXIsProcessTrusted.restype = ctypes.c_bool
-_ax.CGEventCreateKeyboardEvent.restype = ctypes.c_void_p
-_ax.CGEventCreateKeyboardEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint16, ctypes.c_bool]
-_ax.CGEventPostToPid.argtypes = [ctypes.c_int, ctypes.c_void_p]
-_cf = ctypes.cdll.LoadLibrary(ctypes.util.find_library("CoreFoundation"))
-_cf.CFRelease.argtypes = [ctypes.c_void_p]
+# macOS only: on GitHub's Linux runners (the check job imports this file for
+# its tests) there is no ApplicationServices, and only the transfer is tested.
 KEY_SPACE, KEY_RETURN = 49, 36
+if sys.platform == "darwin":
+    _ax = ctypes.cdll.LoadLibrary(ctypes.util.find_library("ApplicationServices"))
+    _ax.AXIsProcessTrusted.restype = ctypes.c_bool
+    _ax.CGEventCreateKeyboardEvent.restype = ctypes.c_void_p
+    _ax.CGEventCreateKeyboardEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint16, ctypes.c_bool]
+    _ax.CGEventPostToPid.argtypes = [ctypes.c_int, ctypes.c_void_p]
+    _cf = ctypes.cdll.LoadLibrary(ctypes.util.find_library("CoreFoundation"))
+    _cf.CFRelease.argtypes = [ctypes.c_void_p]
 
-
-_cf.CFStringCreateWithCString.restype = ctypes.c_void_p
-_cf.CFStringCreateWithCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
-_cf.CFArrayGetCount.restype = ctypes.c_long
-_cf.CFArrayGetCount.argtypes = [ctypes.c_void_p]
-_cf.CFArrayGetValueAtIndex.restype = ctypes.c_void_p
-_cf.CFArrayGetValueAtIndex.argtypes = [ctypes.c_void_p, ctypes.c_long]
-_cf.CFStringGetCString.restype = ctypes.c_bool
-_cf.CFStringGetCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]
-_cf.CFGetTypeID.restype = ctypes.c_ulong
-_cf.CFGetTypeID.argtypes = [ctypes.c_void_p]
-_cf.CFStringGetTypeID.restype = ctypes.c_ulong
-_ax.AXUIElementCreateApplication.restype = ctypes.c_void_p
-_ax.AXUIElementCreateApplication.argtypes = [ctypes.c_int]
-_ax.AXUIElementCopyAttributeValue.restype = ctypes.c_int
-_ax.AXUIElementCopyAttributeValue.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
-_ax.AXUIElementPerformAction.restype = ctypes.c_int
-_ax.AXUIElementPerformAction.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    _cf.CFStringCreateWithCString.restype = ctypes.c_void_p
+    _cf.CFStringCreateWithCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
+    _cf.CFArrayGetCount.restype = ctypes.c_long
+    _cf.CFArrayGetCount.argtypes = [ctypes.c_void_p]
+    _cf.CFArrayGetValueAtIndex.restype = ctypes.c_void_p
+    _cf.CFArrayGetValueAtIndex.argtypes = [ctypes.c_void_p, ctypes.c_long]
+    _cf.CFStringGetCString.restype = ctypes.c_bool
+    _cf.CFStringGetCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]
+    _cf.CFGetTypeID.restype = ctypes.c_ulong
+    _cf.CFGetTypeID.argtypes = [ctypes.c_void_p]
+    _cf.CFStringGetTypeID.restype = ctypes.c_ulong
+    _ax.AXUIElementCreateApplication.restype = ctypes.c_void_p
+    _ax.AXUIElementCreateApplication.argtypes = [ctypes.c_int]
+    _ax.AXUIElementCopyAttributeValue.restype = ctypes.c_int
+    _ax.AXUIElementCopyAttributeValue.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
+    _ax.AXUIElementPerformAction.restype = ctypes.c_int
+    _ax.AXUIElementPerformAction.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
 UTF8 = 0x08000100
 
 
@@ -827,8 +829,25 @@ T0 = [0.0]
 
 
 def run(a):
+    """Every run, whatever its end, leaves one `end` line in runs.log (the
+    take, the exit code and the last error shown)."""
     T0[0] = time.time()
     os.makedirs(OUT, exist_ok=True)
+    started = time.strftime("%Y%m%d_%H%M%S")
+    end = {"code": None, "why": ""}
+    try:
+        end["code"] = _run_screen(a, end)
+        return end["code"]
+    except BaseException as e:
+        end["why"] = "%s: %s" % (type(e).__name__, e)
+        raise
+    finally:
+        with open(os.path.join(OUT, "runs.log"), "a") as f:
+            f.write("%s end take %s exit %s%s\n" % (started, getattr(a, "take", "") or "-", end["code"],
+                                                    " (%s)" % end["why"] if end["why"] else ""))
+
+
+def _run_screen(a, end):
     timed = bool(os.environ.get("BENCH_TIMES"))
     log = print
     if timed:
@@ -840,6 +859,13 @@ def run(a):
     if not timed:
         arrange_terminal()
     scr = None if timed else Screen()
+    if scr:
+        error = scr.error
+
+        def kept(text):
+            end["why"] = text
+            return error(text)
+        scr.error = kept
     try:
         return _run(a, log, scr, timed)
     finally:
@@ -1088,6 +1114,7 @@ def main(argv=None):
     ap.add_argument("--serial")
     ap.add_argument("--song", default=SONG)
     ap.add_argument("--tries", type=int, default=5)
+    ap.add_argument("--take", default="", help="practice, film or not-filmed: kept in runs.log")
     a = ap.parse_args(argv)
     if a.cmd == "ready":
         return ready(a)
