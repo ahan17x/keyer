@@ -103,3 +103,22 @@ def test_the_run_loop_with_the_board_replaced(tmp_path, monkeypatch):
     assert bm.main(["run", "--serial", "none", "--build", "test", "--plan", str(ppath), "--results", str(res),
                     "--resume"]) == 0
     assert calls == [] and len(res.read_text().splitlines()) == 2
+
+
+def test_the_large_count_reads_the_results_and_adds(tmp_path):
+    import io
+    import json
+    import bench_marathon as bm
+    res = tmp_path / "m.jsonl"
+    res.write_text(json.dumps(dict(id="a", result="pass")) + "\n" + json.dumps(dict(id="b", result="fail")) + "\n"
+                   + json.dumps(dict(id="other", result="pass")) + "\n")
+    out = io.StringIO()
+    c = bm.Count(["a", "b", "c"], str(res), out=out)
+    assert c.text() == "2 of 3 done   1 pass   1 fail"
+    c.draw("c (record)")
+    c.add("c", "pass")
+    assert c.text() == "3 of 3 done   2 pass   1 fail"
+    c.close()
+    s = out.getvalue()
+    assert "\033#3" in s and "\033#4" in s and "now: c (record)" in s and s.endswith("\033[r\n")
+    assert res.read_text().count("\n") == 3          # it only draws

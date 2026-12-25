@@ -219,6 +219,8 @@ NOT_REHEARSED = [
     ("8.0", r"^openFPGALoader", "loads the Dock: hardware only"),
     ("8.5", r"^open captures/bench/fault_lin\.svg", "opens the picture in macOS's viewer; the rehearsal checks "
                                                      "the file trace_svg wrote"),
+    ("8.7", r"^bench 8\.7$", "the GarageBand shot (tools/bench_garageband.py run, F-023): its transfer and the "
+                              "W4-out refusal run on the model in tools/test_bench_garageband.py; GarageBand is the Mac's"),
     ("8.11", r"^git add bench_results$", "stages the run's files for the session's commit; the rehearsal "
                                          "checks the files under its shadow repo"),
     ("8.12", r"^openFPGALoader", "loads the Dock (keyer_usb.fs before, keyer.fs after): hardware only; the "

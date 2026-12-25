@@ -4,7 +4,7 @@ unattended, on the FPGA board, each recorded by the AD3 and judged by its
 own judge's check, as tools/bench_catalogue.py does for one.
 
     python3 tools/bench_marathon.py survey [ID ...] [--out FILE]
-    python3 tools/bench_marathon.py run --serial PORT --build "BUILD" [--plan FILE] [--only ID,...]
+    python3 tools/bench_marathon.py run --serial PORT --build "BUILD" [--plan FILE] [--only ID,...] [--resume] [--board]
 
 survey (the golden model only; no board): for every judge in tools/judges/
 and every case in tools/fault_cases/ (the firmware from before the
@@ -277,6 +277,56 @@ def done_ids(path):
     return out
 
 
+class Count:
+    """--board: the running count in large letters on the terminal's top
+    two lines (DEC double-size), for a phone's time-lapse, and the row
+    running now under it; each row's own line scrolls below. Counted from
+    the results file, so a run started again with --resume goes on from
+    the same numbers. It only draws: the results and the plan are as
+    without it."""
+
+    def __init__(self, ids, results, out=sys.stdout):
+        import shutil
+        self.ids, self.out = list(ids), out
+        self.res = {}
+        if os.path.exists(results):
+            with open(results) as f:
+                for ln in f:
+                    try:
+                        d = json.loads(ln)
+                    except ValueError:
+                        continue
+                    if d.get("id") in self.ids:
+                        self.res[d["id"]] = d.get("result")
+        self.t0 = time.time()
+        rows = shutil.get_terminal_size((80, 30)).lines
+        out.write("\033[2J\033[5;%dr\033[5;1H" % rows)     # rows 5 and below scroll; 1 to 4 stay
+        out.flush()
+
+    def text(self):
+        done = len(self.res)
+        npass = sum(v == "pass" for v in self.res.values())
+        return "%d of %d done   %d pass   %d fail" % (done, len(self.ids), npass, done - npass)
+
+    def draw(self, now=""):
+        el = int(time.time() - self.t0)
+        small = "%sstarted %s, %d:%02d running" % ("now: %s   " % now if now else "",
+                                                     time.strftime("%H:%M", time.localtime(self.t0)), el // 3600, el // 60 % 60)
+        t = self.text()
+        self.out.write("\0337\033[1;1H\033#3%s\033[K\033[2;1H\033#4%s\033[K\033[3;1H\033#5%s\033[K\0338"
+                       % (t, t, small))
+        self.out.flush()
+
+    def add(self, pid, result):
+        self.res[pid] = result
+        self.draw()
+
+    def close(self):
+        self.draw("finished")
+        self.out.write("\033[r\n")
+        self.out.flush()
+
+
 def run(argv):
     ap = argparse.ArgumentParser(prog="bench_marathon.py run")
     ap.add_argument("--serial", required=True)
@@ -285,6 +335,7 @@ def run(argv):
     ap.add_argument("--only", default="")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--results", default=RESULTS)
+    ap.add_argument("--board", action="store_true", help="the running count in large letters (Count)")
     a = ap.parse_args(argv)
     with open(a.plan) as f:
         plan = json.load(f)
@@ -295,10 +346,13 @@ def run(argv):
     skip = done_ids(a.results) if a.resume else set()
     os.makedirs(os.path.dirname(a.results), exist_ok=True)
     n_pass = n_fail = 0
+    count = Count([r["id"] for r in rows], a.results) if a.board else None
     for i, r in enumerate(rows):
         pid = r["id"]
         if pid in skip:
             continue
+        if count:
+            count.draw("%s (%s)" % (pid, r["mode"]))
         t = time.time()
         res = dict(id=pid, build=a.build, mode=r["mode"], prediction=r.get("prediction"),
                    date=time.strftime("%Y-%m-%d %H:%M:%S"))
@@ -328,9 +382,13 @@ def run(argv):
             f.write(json.dumps(res) + "\n")
         n_pass += res["result"] == "pass"
         n_fail += res["result"] != "pass"
+        if count:
+            count.add(pid, res["result"])
         print("[%d/%d] %-22s %-8s %s%s" % (i + 1, len(rows), pid, res["result"], r["mode"],
                                            "" if res["result"] == "pass" else ": " + res["why"][:120]),
               flush=True)
+    if count:
+        count.close()
     print("marathon: %d pass, %d fail this run; results in %s" % (n_pass, n_fail, os.path.relpath(a.results, ROOT)))
     return 0 if n_fail == 0 else 1
 
