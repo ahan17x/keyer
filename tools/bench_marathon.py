@@ -358,7 +358,7 @@ def run(argv):
         msg = bench_status.draw(a.serial, lines, color)
         if "NOT" in msg or "not shown" in msg:
             print(msg, flush=True)
-    status(["KEYER BENCH", "", "MARATHON", "%d PROTOCOLS" % len(rows), "", time.strftime("%d %b %Y %H:%M")], "blue")
+    status(["KEYER", "", "PROTOCOL MARATHON", "%d PROTOCOLS" % len(rows), "", time.strftime("%d %b %Y %H:%M")], "blue")
     for i, r in enumerate(rows):
         pid = r["id"]
         if pid in skip:

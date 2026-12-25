@@ -55,6 +55,8 @@ JUDGED = {
     "8.8": "sigrok's CAN decoder on DIO 5 (frames ACKed, no warning) and song.py on the MIDI and the buzzer against the plan",
     "8.11": "sigrok on the AD3: every I2C byte ACKed by the display, the stick's four colours as sent, the tone within 0.1 % of 440.001 Hz",
     "8.10": "each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21",
+    "marathon": "each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21",
+    "video2": "each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21",
 }
 
 

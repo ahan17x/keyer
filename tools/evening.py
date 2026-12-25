@@ -3,9 +3,9 @@
 
     bench ready            load keyer.fs, check it (tiles 3), the display's KEYER
     bench lines            every AD3 wire on its pin (tools/bench_lines.py)
-    bench video1           8.2, 8.3, 8.5-lin, 8.5-midi, 8.5-song, 8.5-delay, 8.8,
+    bench validate         8.2, 8.3, 8.5-lin, 8.5-midi, 8.5-song, 8.5-delay, 8.8,
                            8.11 and 8.6, back to back (a fail is kept, the next runs)
-    bench video2           the marathon (8.10), with its running count
+    bench marathon         the marathon (8.10), with its running count
     bench 8.2              the OLED's fastest I2C clock (you answer y/n)
     bench 8.3              the WS2812 stick's timing margin (you answer y/n)
     bench 8.4              capture and replay of the OLED's start-up
@@ -92,8 +92,9 @@ TITLES = {
     "8.7": "song file over a wire",
     "8.8": "three cores at once",
     "8.11": "3 devices from 3 tiles",
-    "8.10": "the marathon",
+    "8.10": "the marathon", "marathon": "60 protocols, each against its prediction",
 }
+SUITE1, SUITE2 = "hardware validation", "protocol marathon"     # what the screen and the display call the two runs
 VIDEO1 = ["8.2", "8.3", "8.5-lin", "8.5-midi", "8.5-song", "8.5-delay", "8.8", "8.11", "8.6"]
 OLED = {   # the display's words for each run (bench.py's font: A-Z 0-9 . : / - +)
     "8.2": "OLED I2C CLOCK", "8.3": "WS2812 TIMING", "8.5-lin": "FAULT: LIN",
@@ -713,7 +714,7 @@ RUNS = {
     "8.5-lin": run_8_5_lin, "8.5-midi": run_8_5_midi, "8.5-live": run_8_5_live,
     "8.5-led": run_8_5_led, "8.5-led-film": run_8_5_led_film,
     "8.5-song": run_8_5_song, "8.5-delay": run_8_5_delay,
-    "8.6": run_8_6, "8.7": run_8_7, "8.8": run_8_8, "8.11": run_8_11, "8.10": run_8_10, "video2": run_8_10,
+    "8.6": run_8_6, "8.7": run_8_7, "8.8": run_8_8, "8.11": run_8_11, "8.10": run_8_10, "marathon": run_8_10,
 }
 
 
@@ -724,7 +725,7 @@ def one(name, take, panel=None, where=""):
     r.quiet = name == "8.7"
     if panel:
         panel.begin(name, where)
-    r.say("%s (BENCH %s)%s" % (name, {"ready": "8.0", "lines": "8.1", "video2": "8.10"}.get(name, name.split("-")[0]),
+    r.say("%s (BENCH %s)%s" % (name, {"ready": "8.0", "lines": "8.1", "marathon": "8.10"}.get(name, name.split("-")[0]),
                                "  %s" % where if where else ""))
     stopped = False
     try:
@@ -746,30 +747,30 @@ def video1(take):
     runs. At the end the results are written, committed and pushed."""
     panel = PANEL[0]
     runs = [n for n in VIDEO1 if n not in os.environ.get("BENCH_SKIP", "").split(",")]
-    summary = os.path.join(LOGS, "video1_%s%s.log" % (time.strftime("%Y%m%d_%H%M%S"), "_" + take if take else ""))
-    if not preflight(take, panel, "video 1"):
+    summary = os.path.join(LOGS, "validation_%s%s.log" % (time.strftime("%Y%m%d_%H%M%S"), "_" + take if take else ""))
+    if not preflight(take, panel, SUITE1):
         return 1
-    print(status(["KEYER BENCH", "", "VIDEO 1", "%d TESTS" % len(runs), "", time.strftime("%d %b %Y %H:%M")], "blue"))
+    print(status(["KEYER", "", "HARDWARE VALIDATION", "%d TESTS" % len(runs), "", time.strftime("%d %b %Y %H:%M")], "blue"))
     done, entries = [], [getattr(preflight, "last", None)]
     for i, name in enumerate(runs):
-        ok, path, why, stopped = one(name, take, panel, "video 1: %d of %d" % (i + 1, len(runs)))
+        ok, path, why, stopped = one(name, take, panel, "%s: %d of %d" % (SUITE1, i + 1, len(runs)))
         done.append((name, ok, path, why))
         entries.append(one.last)
         if stopped:
             break
         np = sum(d[1] for d in done)
-        print(status(["VIDEO 1   %d OF %d" % (i + 1, len(runs)), "", OLED.get(name, name), "",
+        print(status(["TEST %d OF %d" % (i + 1, len(runs)), "", OLED.get(name, name), "",
                       "PASS" if ok else "FAIL", "", "%d PASS  %d FAIL" % (np, len(done) - np),
                       time.strftime("%H:%M")], "green" if ok else "red"))
         time.sleep(3)
     np = sum(d[1] for d in done)
     if panel:
-        panel.title, panel.state = "video 1 finished", "%d pass %d fail" % (np, len(done) - np)
+        panel.title, panel.where, panel.state = "%s finished" % SUITE1, "", "%d pass %d fail" % (np, len(done) - np)
         panel.draw()
-    print(status(["VIDEO 1 DONE", "", "%d PASS" % np, "%d FAIL" % (len(done) - np), "",
+    print(status(["VALIDATION DONE", "", "%d PASS" % np, "%d FAIL" % (len(done) - np), "",
                   time.strftime("%H:%M")], "green" if np == len(done) == len(runs) else "red"))
     with open(summary, "w") as f:
-        f.write("video 1, take: %s, build %s\n" % (take or "not filmed", BUILDS["keyer.fs"][1]))
+        f.write("hardware validation (video 1), take: %s, build %s\n" % (take or "not filmed", BUILDS["keyer.fs"][1]))
         for name, ok, path, why in done:
             f.write("%-10s %s  %s%s\n" % (name, "pass" if ok else "FAIL", os.path.basename(path),
                                          "  (%s)" % why if why and not ok else ""))
@@ -811,6 +812,8 @@ def publish(video, entries):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    alias = {"validate": "video1", "video2": "marathon"}       # the names the screen shows: validate, marathon
+    argv = [alias.get(argv[0], argv[0])] + argv[1:] if argv else argv
     names = list(RUNS) + ["video1"]
     if not 1 <= len(argv) <= 2 or argv[0] not in names or argv[1:] not in ([], ["practice"], ["film"]):
         print(__doc__.split("\n\n")[1])
@@ -818,16 +821,16 @@ def main(argv=None):
         return 2
     name, take = argv[0], argv[1] if len(argv) == 2 else ""
     panel = None
-    if name not in ("8.7", "8.10", "video2") and os.isatty(1):
+    if name not in ("8.7", "8.10", "marathon") and os.isatty(1):
         panel = PANEL[0] = Panel(BUILDS["keyer.fs"][1])
     try:
         if name == "video1":
             return video1(take)
-        if name == "video2" and not os.environ.get("BENCH_NO_PREFLIGHT"):
-            if not preflight(take, None, "video 2"):
+        if name == "marathon" and not os.environ.get("BENCH_NO_PREFLIGHT"):
+            if not preflight(take, None, SUITE2):
                 return 1
-        ok, path, why, stopped = one(name, take, panel, "video 2" if name == "video2" else "")
-        if name == "video2":
+        ok, path, why, stopped = one(name, take, panel, SUITE2 if name == "marathon" else "")
+        if name == "marathon":
             publish("video 2", [getattr(preflight, "last", None), one.last])
         return 0 if ok else 1
     finally:

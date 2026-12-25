@@ -54,9 +54,9 @@ def test_video1_keeps_a_fail_and_goes_on(tmp_path, monkeypatch):
     monkeypatch.setattr(ev, "workspaces", lambda *k: None)
     monkeypatch.setattr(ev, "preflight", lambda *a: True)
     assert ev.main(["video1", "practice"]) == 1
-    logs = sorted(f for f in os.listdir(tmp_path) if not f.startswith("video1") and f.endswith(".log"))
+    logs = sorted(f for f in os.listdir(tmp_path) if not f.startswith("validation") and f.endswith(".log"))
     assert len(logs) == len(ev.VIDEO1) and all(f.endswith("_practice.log") for f in logs)
-    summary = open([os.path.join(tmp_path, f) for f in os.listdir(tmp_path) if f.startswith("video1")][0]).read()
+    summary = open([os.path.join(tmp_path, f) for f in os.listdir(tmp_path) if f.startswith("validation")][0]).read()
     assert summary.count("FAIL") == len(ev.VIDEO1) and "no Dock" in summary
 
 
