@@ -34,3 +34,40 @@ def test_a_missing_need_fails_before_the_board(tmp_path, monkeypatch):
     assert ev.main(["8.6"]) == 1
     log = open([os.path.join(tmp_path, f) for f in os.listdir(tmp_path) if f.startswith("8_6")][0]).read()
     assert "8.6 fail: " in log
+
+
+def test_a_take_is_in_the_log_name_and_first_line(tmp_path, monkeypatch):
+    monkeypatch.setattr(ev, "LOGS", str(tmp_path))
+    r = ev.Run("8.4", "film")
+    assert r.path.endswith("_film.log") and r.take == "film"
+    r.end(True)
+    first = open(r.path).readline()
+    assert first.startswith("[") and first.rstrip().endswith("] take: film")
+    assert ev.main(["8.4", "filmed"]) == 2          # only practice or film
+
+
+def test_video1_keeps_a_fail_and_goes_on(tmp_path, monkeypatch):
+    monkeypatch.setattr(ev, "LOGS", str(tmp_path))
+    monkeypatch.setattr(ev.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ev, "port", lambda: (_ for _ in ()).throw(ev.Fail("no Dock")))
+    monkeypatch.setattr(ev, "waveforms_closed", lambda: None)
+    monkeypatch.setattr(ev, "workspaces", lambda *k: None)
+    assert ev.main(["video1", "practice"]) == 1
+    logs = sorted(f for f in os.listdir(tmp_path) if not f.startswith("video1"))
+    assert len(logs) == len(ev.VIDEO1) and all(f.endswith("_practice.log") for f in logs)
+    summary = open([os.path.join(tmp_path, f) for f in os.listdir(tmp_path) if f.startswith("video1")][0]).read()
+    assert summary.count("FAIL") == len(ev.VIDEO1) and "no Dock" in summary
+
+
+def test_a_log_line_carries_its_time_and_a_run_keeps_its_files(tmp_path, monkeypatch):
+    monkeypatch.setattr(ev, "LOGS", str(tmp_path / "logs"))
+    monkeypatch.setattr(ev, "ROOT", str(tmp_path))
+    monkeypatch.setattr(ev, "KEEP", ["captures/wf"])
+    r = ev.Run("8.8")
+    os.makedirs(tmp_path / "captures" / "wf")
+    (tmp_path / "captures" / "wf" / "n3_mine.csv").write_text("x")
+    r.say("a line")
+    r.end(True)
+    text = open(r.path).read()
+    assert "] a line" in text and "kept: 1 files" in text
+    assert os.path.exists(r.path[:-4] + "/captures/wf/n3_mine.csv")

@@ -2,6 +2,9 @@
 """The bench evening's runs (BENCH.md section 8), one short command each.
 
     bench ready            load keyer.fs, check it (tiles 3), the display's KEYER
+    bench lines            every AD3 wire on its pin (tools/bench_lines.py)
+    bench video1           8.2, 8.3, 8.5-lin, 8.5-midi, 8.5-song, 8.5-delay, 8.8,
+                           8.11 and 8.6, back to back (a fail is kept, the next runs)
     bench 8.2              the OLED's fastest I2C clock (you answer y/n)
     bench 8.3              the WS2812 stick's timing margin (you answer y/n)
     bench 8.4              capture and replay of the OLED's start-up
@@ -18,6 +21,15 @@
     bench 8.11             the OLED, the stick and the buzzer from three tiles
     bench 8.10             the overnight marathon, with a large running count
 
+A second word marks the take: `bench 8.4 practice` or `bench 8.4 film`. It
+goes into the log's name and first line, not on the screen.
+
+The top of the screen shows, in large letters, what is being tested, the
+date and time, the build, the result, and every result so far; the run's
+own lines scroll below. Every log line carries its wall-clock time, and the
+files a run writes under captures/ and bench_results/ are linked into a
+folder of its own next to its log, so a run made again keeps both.
+
 Each command checks what it needs first (the Dock, the build, the AD3's
 workspaces), runs the steps of its section with their output, keeps all of
 it in captures/bench_1225/RUN_TIME.log, and ends with one line: `8.4 pass`
@@ -26,15 +38,21 @@ USB keyboard) has no command yet: its cut cable is worked out with the
 session first.
 """
 
+import fcntl
 import glob
 import hashlib
 import json
 import os
 import pty
 import re
+import select
+import shutil
+import struct
 import subprocess
 import sys
+import termios
 import time
+import tty
 
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 PY = os.path.join(ROOT, ".venv", "bin", "python")
@@ -56,8 +74,121 @@ WORKSPACES = {
 }
 
 
+TITLES = {
+    "ready": "load and check the build",
+    "lines": "every AD3 wire on its pin",
+    "8.2": "OLED: fastest I2C clock",
+    "8.3": "WS2812: timing margin",
+    "8.4": "capture and replay",
+    "8.5-lin": "fault injection: LIN",
+    "8.5-midi": "fault injection: MIDI",
+    "8.5-live": "fault injection: LIN, live",
+    "8.5-led": "fault injection: WS2812",
+    "8.5-led-film": "fault injection: WS2812",
+    "8.5-song": "one MIDI note flipped",
+    "8.5-delay": "delay through the crossbar",
+    "8.6": "five protocols on the FPGA",
+    "8.7": "song file over a wire",
+    "8.8": "three cores at once",
+    "8.11": "3 devices from 3 tiles",
+    "8.10": "the marathon",
+}
+VIDEO1 = ["8.2", "8.3", "8.5-lin", "8.5-midi", "8.5-song", "8.5-delay", "8.8", "8.11", "8.6"]
+KEEP = ["captures/wf", "captures/bench", "captures/song", "bench_results"]   # a run's files, linked next to its log
+
+
 class Fail(Exception):
     pass
+
+
+def stamp():
+    return time.strftime("%H:%M:%S")
+
+
+class TimedLog:
+    """The log file: every line starts with its wall-clock time."""
+
+    def __init__(self, path):
+        self.f = open(path, "w")
+        self.bol = True
+
+    def write(self, text):
+        for part in re.split(r"(\n)", text):
+            if not part:
+                continue
+            if self.bol and part != "\n":
+                self.f.write("[%s] " % stamp())
+            self.f.write(part)
+            self.bol = part == "\n"
+
+    def flush(self):
+        self.f.flush()
+
+    def close(self):
+        if not self.bol:
+            self.f.write("\n")
+        self.f.close()
+
+
+class Panel:
+    """The top rows of the terminal, in large letters (DEC double size):
+    what is tested, then the time and the result; the build and every result
+    so far in normal letters under them. Rows below scroll with the run's
+    output. Drawn again each second while a run prints nothing midway
+    through an escape sequence."""
+
+    TOP = 8
+
+    def __init__(self, build, label="", out=sys.stdout):
+        self.build, self.label, self.out = build, label, out
+        self.results = []                # (run, "pass" or "fail")
+        self.title, self.state, self.where = "", "", ""
+        self.cols, self.rows = shutil.get_terminal_size((80, 24))
+        self.last = 0
+        out.write("\033[2J\033[%d;%dr\033[%d;1H" % (self.TOP + 1, self.rows, self.TOP + 1))
+        out.flush()
+
+    def begin(self, run, where=""):
+        self.title = "%s  %s" % (run, TITLES.get(run, ""))
+        self.state, self.where = "RUNNING", where
+        self.draw()
+
+    def end(self, run, ok):
+        self.results.append((run, "pass" if ok else "FAIL"))
+        self.state = "PASS" if ok else "FAIL"
+        self.draw()
+
+    def draw(self):
+        half = self.cols // 2
+        big1 = self.title[:half]
+        big2 = ("%s  %s" % (time.strftime("%H:%M:%S"), self.state))[:half]
+        small = ("%s   build %s%s" % (time.strftime("%a %d %b %Y"), self.build,
+                                      "   " + self.where if self.where else ""))[:self.cols]
+        res = "   ".join("%s %s" % r for r in self.results) or "results: none yet"
+        res1, res2 = res[:self.cols], res[self.cols:2 * self.cols]
+        w = self.out.write
+        w("\0337")
+        for row, mode, text in ((1, "#3", big1), (2, "#4", big1), (3, "#3", big2), (4, "#4", big2),
+                                (5, "#5", small), (6, "#5", res1), (7, "#5", res2), (8, "#5", "-" * self.cols)):
+            w("\033[%d;1H\033%s\033[2K%s" % (row, mode, text))
+        w("\0338")
+        self.out.flush()
+        self.last = time.time()
+
+    def tick(self):
+        if time.time() - self.last >= 1:
+            self.draw()
+
+    def close(self):
+        """The rows below keep scrolling under the panel after the command
+        ends (the shell's prompt too), so the last results stay on the
+        film; the next command draws its own."""
+        self.draw()
+        self.out.write("\033[%d;1H" % self.rows)
+        self.out.flush()
+
+
+PANEL = [None]
 
 
 def shown(text):
@@ -66,15 +197,22 @@ def shown(text):
 
 
 class Run:
-    def __init__(self, name):
+    def __init__(self, name, take=""):
         self.name = name
+        self.quiet = False                 # True: the screen is the run's own (8.7), this only logs
+        self.take = take
         os.makedirs(LOGS, exist_ok=True)
-        self.path = os.path.join(LOGS, "%s_%s.log" % (name.replace(".", "_"), time.strftime("%Y%m%d_%H%M%S")))
-        self.log = open(self.path, "w")
+        self.path = os.path.join(LOGS, "%s_%s%s.log" % (name.replace(".", "_"), time.strftime("%Y%m%d_%H%M%S"),
+                                                        "_" + take if take else ""))
+        self.log = TimedLog(self.path)
+        self.log.write("take: %s\n" % (take or "not filmed"))
+        self.log.write("build: %s\n" % BUILDS["keyer.fs"][1])
+        self.t0 = time.time()
         self.notes = []
 
     def say(self, text=""):
-        print(text, flush=True)
+        if not self.quiet:
+            print(text, flush=True)
         self.log.write(text + "\n")
         self.log.flush()
 
@@ -90,8 +228,7 @@ class Run:
         self.log.write("$ %s\n" % shown(" ".join(argv)))
         out = []
 
-        def read(fd):
-            data = os.read(fd, 4096)
+        def read(data):
             text = shown(data.decode("utf-8", "replace"))
             out.append(text)
             self.log.write(text.replace("\r\n", "\n"))
@@ -101,12 +238,36 @@ class Run:
         os.environ.update(env or {})
         try:
             os.chdir(ROOT)
-            status = pty.spawn(argv, read)
+            status = spawn(argv, read)
         finally:
             os.environ.clear()
             os.environ.update(old)
         code = os.waitstatus_to_exitcode(status)
         return code, "".join(out).replace("\r\n", "\n")
+
+    def keep(self):
+        """Link every file the run wrote under KEEP into a folder next to
+        its log (a later run overwrites captures/wf/NAME.csv; this copy
+        stays). Returns how many."""
+        n = 0
+        folder = self.path[:-4]
+        for top in KEEP:
+            for d, _, files in os.walk(os.path.join(ROOT, top)):
+                for fn in files:
+                    src = os.path.join(d, fn)
+                    try:
+                        if os.path.getmtime(src) < self.t0 - 1:
+                            continue
+                    except OSError:
+                        continue
+                    dst = os.path.join(folder, os.path.relpath(src, ROOT))
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    try:
+                        os.link(src, dst)
+                    except OSError:
+                        shutil.copy2(src, dst)
+                    n += 1
+        return n
 
     def ask(self, question):
         while True:
@@ -122,11 +283,65 @@ class Run:
     def end(self, ok, why=""):
         for n in self.notes:
             self.say(n)
+        kept = self.keep()
+        if kept:
+            self.say("kept: %d files in %s/" % (kept, shown(self.path[:-4])))
         self.say()
         self.say("%s %s%s" % (self.name, "pass" if ok else "fail", "" if ok or not why else ": " + why))
         self.say("log: %s" % shown(self.path))
         self.log.close()
         return 0 if ok else 1
+
+
+def spawn(argv, read):
+    """pty.spawn (read(bytes) gives the bytes to show), but the panel is drawn again each second while the child
+    runs (its time is the wall clock), and only between whole escape
+    sequences of the child's output."""
+    pid, fd = pty.fork()
+    if pid == 0:
+        try:
+            os.execvp(argv[0], argv)
+        finally:
+            os._exit(127)
+    cols, rows = shutil.get_terminal_size((80, 24))
+    if PANEL[0]:
+        rows = max(5, rows - Panel.TOP)
+    try:
+        fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+    except OSError:
+        pass
+    raw = os.isatty(0)
+    mode = termios.tcgetattr(0) if raw else None
+    if raw:
+        tty.setraw(0)
+    fds, safe = [fd] + ([0] if raw else []), True
+    try:
+        while True:
+            r, _, _ = select.select(fds, [], [], 0.5)
+            if fd in r:
+                try:
+                    data = os.read(fd, 4096)
+                except OSError:
+                    data = b""
+                if not data:
+                    break
+                data = read(data)
+                os.write(1, data)
+                tail = data[-24:]
+                safe = b"\033" not in tail or re.search(rb"\033(\[[0-9;?]*[A-Za-z]|[78#][0-9]?|[()][A-Z0-9])[^\033]*$", tail) is not None
+            if 0 in r:
+                d = os.read(0, 1024)
+                if d:
+                    os.write(fd, d)
+                else:
+                    fds.remove(0)
+            if PANEL[0] and safe:
+                PANEL[0].tick()
+    finally:
+        if raw:
+            termios.tcsetattr(0, termios.TCSAFLUSH, mode)
+    _, status = os.waitpid(pid, 0)
+    return status
 
 
 # ---------------------------------------------------------------- what a run needs
@@ -208,6 +423,15 @@ def run_ready(r):
     if code:
         raise Fail("the display did not ACK: check SCL (J4-7) and SDA (J4-8)")
     return True, ""
+
+
+def run_lines(r):
+    build()
+    waveforms_closed()
+    workspaces("catalogue")
+    board(r)
+    code, _ = r.sh("python", "tools/bench_lines.py", "--serial", port())
+    return code == 0, "a wire is not on its pin: the FAIL lines say which"
 
 
 def sweep_summary(path):
@@ -397,11 +621,18 @@ def run_8_11(r):
     b = build()
     waveforms_closed()
     workspaces("catalogue", "stick")
-    r.say("AD3 DIO 2 must be on the stick's data line (J5-5's breadboard row)")
-    r.wait_enter("DIO 2 is in")
-    board(r)
+    board(r)                       # DIO 2 on the stick's line: `bench lines` checked it
     code, out = r.sh("python", "tools/bench_devices.py", "--serial", port(), "--build", b)
     return code == 0 and "devices OK" in out, "not as predicted: send me the lines"
+
+
+def run_8_7(r):
+    """The GarageBand shot: its screen is its own (nothing printed around
+    it); everything it prints is kept in the log as well."""
+    r.quiet = True
+    code, out = r.sh("python", "tools/bench_garageband.py", "run", "--take", r.take or "not-filmed")
+    done = code == 0 and "\ndone" in "\n" + out
+    return done, "" if done else (out.strip().splitlines() or ["no output"])[-1]
 
 
 def run_8_10(r):
@@ -416,31 +647,85 @@ def run_8_10(r):
 
 
 RUNS = {
-    "ready": run_ready, "8.2": run_8_2, "8.3": run_8_3, "8.4": run_8_4,
+    "ready": run_ready, "lines": run_lines, "8.2": run_8_2, "8.3": run_8_3, "8.4": run_8_4,
     "8.5-lin": run_8_5_lin, "8.5-midi": run_8_5_midi, "8.5-live": run_8_5_live,
     "8.5-led": run_8_5_led, "8.5-led-film": run_8_5_led_film,
     "8.5-song": run_8_5_song, "8.5-delay": run_8_5_delay,
-    "8.6": run_8_6, "8.7": None, "8.8": run_8_8, "8.11": run_8_11, "8.10": run_8_10,
+    "8.6": run_8_6, "8.7": run_8_7, "8.8": run_8_8, "8.11": run_8_11, "8.10": run_8_10,
 }
+
+
+def one(name, take, panel=None, where=""):
+    """One run: (ok, log path, why, stopped by Ctrl-C)."""
+    r = Run(name, take)
+    r.quiet = name == "8.7"
+    if panel:
+        panel.begin(name, where)
+    r.say("%s (BENCH %s)%s" % (name, name.split("-")[0] if name not in ("ready", "lines") else "8.1",
+                               "  %s" % where if where else ""))
+    stopped = False
+    try:
+        ok, why = RUNS[name](r)
+    except Fail as e:
+        ok, why = False, str(e)
+    except KeyboardInterrupt:
+        ok, why, stopped = False, "stopped (Ctrl-C)", True
+    r.end(ok, why)
+    if panel:
+        panel.end(name, ok)
+    return ok, r.path, why, stopped
+
+
+def video1(take):
+    """VIDEO1 back to back: a fail is kept and the next run goes on; only
+    Ctrl-C stops the rest."""
+    panel = PANEL[0]
+    summary = os.path.join(LOGS, "video1_%s%s.log" % (time.strftime("%Y%m%d_%H%M%S"), "_" + take if take else ""))
+    done = []
+    for i, name in enumerate(VIDEO1):
+        ok, path, why, stopped = one(name, take, panel, "video 1: %d of %d" % (i + 1, len(VIDEO1)))
+        done.append((name, ok, path, why))
+        if stopped:
+            break
+        time.sleep(3)
+    if panel:
+        panel.title, panel.state = "video 1 finished", "%d pass %d fail" % (
+            sum(d[1] for d in done), sum(not d[1] for d in done))
+        panel.draw()
+    with open(summary, "w") as f:
+        f.write("video 1, take: %s, build %s\n" % (take or "not filmed", BUILDS["keyer.fs"][1]))
+        for name, ok, path, why in done:
+            f.write("%-10s %s  %s%s\n" % (name, "pass" if ok else "FAIL", os.path.basename(path),
+                                         "  (%s)" % why if why and not ok else ""))
+        for name in VIDEO1[len(done):]:
+            f.write("%-10s not run (stopped)\n" % name)
+    print()
+    for name, ok, path, why in done:
+        print("%-10s %s" % (name, "pass" if ok else "FAIL"))
+    print("summary: %s" % shown(summary))
+    return 0 if all(d[1] for d in done) and len(done) == len(VIDEO1) else 1
 
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if len(argv) != 1 or argv[0] not in RUNS:
+    names = list(RUNS) + ["video1"]
+    if not 1 <= len(argv) <= 2 or argv[0] not in names or argv[1:] not in ([], ["practice"], ["film"]):
         print(__doc__.split("\n\n")[1])
+        print("add `practice` or `film` to mark a take: bench 8.4 film")
         return 2
-    if argv[0] == "8.7":            # the GarageBand shot: its own screen, nothing around it
-        os.chdir(ROOT)
-        os.execv(PY, [PY, "tools/bench_garageband.py", "run"])
-    r = Run(argv[0])
-    r.say("%s (BENCH %s)" % (argv[0], argv[0].split("-")[0] if argv[0] != "ready" else "8.0"))
+    name, take = argv[0], argv[1] if len(argv) == 2 else ""
+    panel = None
+    if name not in ("8.7", "8.10") and os.isatty(1):
+        panel = PANEL[0] = Panel(BUILDS["keyer.fs"][1])
     try:
-        ok, why = RUNS[argv[0]](r)
-    except Fail as e:
-        return r.end(False, str(e))
-    except KeyboardInterrupt:
-        return r.end(False, "stopped (Ctrl-C)")
-    return r.end(ok, why)
+        if name == "video1":
+            return video1(take)
+        ok, path, why, stopped = one(name, take, panel)
+        return 0 if ok else 1
+    finally:
+        if panel:
+            panel.close()
+            PANEL[0] = None
 
 
 if __name__ == "__main__":
