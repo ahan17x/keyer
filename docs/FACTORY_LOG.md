@@ -1517,6 +1517,36 @@ filming).
   was run again are the later run's; each run's own log and recording
   are right, and the summary page says so.
 
+### FB-048 2026-12-25 tools/bench_devices.py, tools/bench_catalogue.py: a second buffered capture started the chip before the AD3 was armed
+
+- **Symptom:** the rehearsal of 8.11 at 17:26 failed ("error no trigger
+  within 30 s"); the same run had passed at 15:31.
+- **Root cause:** both tools start `wf_capture_buf.sh` and wait for
+  "armed" in the capture's status file. The script deletes the old
+  status file itself, but the tool read it first: the earlier run's
+  "armed" was still there, so the chip started half a second later, long
+  before WaveForms had armed, and the trigger never came. A first run of
+  a name has no old file, which is why every first run passed.
+  `bench_faults.py` already removed the file.
+- **Found by:** the session's rehearsal of video 1 through the filmed
+  path, before filming.
+- **Cover:** both tools remove the status file before they start the
+  script. 8.11 and 8.6 run again through the filmed path (the result is
+  in BENCH 8.9). It would have failed 8.11 on film, and every buffered
+  marathon row whose name 8.6 or a practice run had used.
+
+### FB-049 2026-12-25 tools/bench_record.py: the recordings' VCDs had negative times
+
+- **Symptom:** the first converted recording kept WaveForms' time column,
+  which starts before 0 (-1.5 s for a Record-mode run): `#-1499999000` is
+  not a VCD time.
+- **Root cause:** the converter wrote the CSV's times unchanged.
+- **Found by:** the session, comparing the VCD's edges with the CSV's
+  (same edges, a constant offset).
+- **Cover:** the first sample is time 0 and a comment in the VCD gives
+  its time in the CSV; the test checks both; sigrok-cli opens the result.
+  The one VCD pushed before the fix (956d584) is replaced.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory

@@ -1824,6 +1824,12 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:15 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_171525.log` | no |
 | lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:15 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_171525.log` | no |
 | lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:16 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_171646.log` | no |
+| lines every AD3 wire on its pin (video 1, practice) | 2026-12-25 17:25 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_172520_practice.log` | no |
+| 8.5-delay delay through the crossbar (video 1, practice) | 2026-12-25 17:25 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_5-delay_20261225_172541_practice.log` | no |
+| 8.11 3 devices from 3 tiles (video 1, practice) | 2026-12-25 17:26 | keyer-s5-97-g24b0e02 N=3 | fail; not as predicted: send me the lines; log `captures/bench_1225/8_11_20261225_172601_practice.log` | no |
+| lines every AD3 wire on its pin (video 1, practice) | 2026-12-25 17:28 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_172816_practice.log` | no |
+| 8.11 3 devices from 3 tiles (video 1, practice) | 2026-12-25 17:28 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_11_20261225_172840_practice.log` | no |
+| 8.6 five protocols on the FPGA (video 1, practice) | 2026-12-25 17:29 | keyer-s5-97-g24b0e02 N=3 | pass; ir_rc6     pass; tdm_audio  pass; wiegand    pass; flexray    pass; sle44xx    pass; log `captures/bench_1225/8_6_20261225_172947_practice.log` | no |
 
 ### 8.10 Overnight: the bench marathon (F-013 a)
 
