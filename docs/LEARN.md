@@ -602,6 +602,19 @@ is listed here.
     protocol and changes nothing in the learner: if it finds a fault in
     the pipeline, the pipeline is fixed and the reason written here; if
     it finds a fault in the learner, the learner stays as frozen.
+29. A job that GitHub failed before the learner ran. In the run of the
+    20, the learner's job for dcf77 stopped after 45 s because GitHub
+    could not list the run's artifacts (`Failed to ListArtifacts: ...
+    ECONNRESET`), before the recordings reached it; its check job then
+    found no learned program. The recording and the RTL replay of the
+    recordings were made. By section 10a such a protocol is a fail with
+    the reason, and so it is counted: **the registered result is the
+    one in section 11, with dcf77 a fail**. The learner never ran on
+    dcf77, so running its two jobs again is not a second run of the
+    learner on it: after this entry is pushed, the failed jobs of the
+    same run (same commit, same recordings) are run again once with
+    `gh run rerun --failed`, and the outcome is reported beside the
+    registered result as a supplement that does not change the count.
 
 Log:
 
