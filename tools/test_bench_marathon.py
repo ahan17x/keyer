@@ -225,3 +225,31 @@ def test_the_large_count_reads_the_results_and_adds(tmp_path):
     s = out.getvalue()
     assert "\033#3" not in s and "now: c (record)" in s and s.endswith("\033[r\n")    # plain size
     assert res.read_text().count("\n") == 3          # it only draws
+
+
+@pj.need_sigrok()
+def test_jtag_master_fails_when_the_scan_goes_to_the_other_register(tmp_path):
+    """QA F25: one wrong TMS level turns the 32-bit data scan into an
+    instruction scan with the same bits. The case's own check (without the
+    comparison with the model) now reads each scan with its register."""
+    c = bm.case_of("jtag_master")
+    rig = bm.golden(c)
+    clk = int(c["clk_hz"])
+    tck, tms = c["pins"]["tck"], c["pins"]["tms"]
+    edges = {p: rig.edges(p) for p in c["pins"].values()}
+    rises = [t for t, v in edges[tck][1:] if v == 1]
+    e = edges[tms]
+    highs = [(a[0], b[0]) for a, b in zip(e[1:], e[2:]) if a[1] == 1 and a[0] >= bm.SKIP]
+    one = [h for h in highs if sum(1 for t in rises if h[0] <= t < h[1]) == 1]
+    assert len(one) == 1, highs               # Select-DR-Scan of the data scan: TMS high for one TCK rise
+    late = next(t for t in rises if t >= one[0][1]) + 20        # ... and now for the next one too
+    good = str(tmp_path / "cat_jtag_master.csv")
+    bm.write_csv(good, edges, int(c["cycles"]), 10_000_000, 0, 0.0, clk)
+    bm.bc.judge_csv(c, good, clk, dio=bm.DIO, rate_hz=10_000_000)
+    bad = dict(edges)
+    bad[tms] = [(late if t == one[0][1] else t, v) for t, v in e]
+    path = str(tmp_path / "cat_jtag_master_bad.csv")
+    bm.write_csv(path, bad, int(c["cycles"]), 10_000_000, 0, 0.0, clk)
+    with pytest.raises(AssertionError) as x:
+        bm.bc.judge_csv(c, path, clk, dio=bm.DIO, rate_hz=10_000_000, model=False)
+    assert "sigrok read ['IR " in str(x.value) and "'IR 0001001000110100" in str(x.value), str(x.value)
