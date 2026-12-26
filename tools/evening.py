@@ -520,10 +520,20 @@ def run_8_3(r):
     return True, ""
 
 
+def loaded(r):
+    """The Dock answers with three tiles; if it does not (it has just been
+    plugged in, so the FPGA is empty), keyer.fs is loaded first, as
+    `bench ready` does, with its check of the display."""
+    code, out = r.sh("python", "tools/keyerhost.py", "--serial", port(), "mcid")
+    if code or "tiles 3" not in out:
+        r.step("the board does not answer yet: loading it first")
+        run_ready(r)
+
+
 def run_8_4(r):
     build()
     waveforms_closed()
-    board(r)
+    loaded(r)
     r.step("step 1 of 4: tile 0 writes REPLAYED BY KEYER, tile 1 records every write")
     p = capture(r, "replay_rec", 40, 1000000)
     code, _ = r.sh("python", "tools/bench_replay.py", "--serial", port(), "--clock", "50e6", "record", "REPLAYED BY KEYER")

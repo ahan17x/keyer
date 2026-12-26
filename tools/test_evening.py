@@ -283,3 +283,34 @@ def test_a_film_take_starts_from_an_empty_results_file(monkeypatch, tmp_path):
     aside = [f for f in os.listdir(tmp_path / "logs") if f.startswith("sweep_results_before_")]
     assert len(aside) == 1 and "another build" in open(tmp_path / "logs" / aside[0]).read()
     assert len(res.read_text().splitlines()) == 3 and "another build" not in res.read_text()
+
+
+def test_8_4_loads_a_board_that_was_just_plugged_in(monkeypatch):
+    """`bench 8.4` is one command: a Dock that does not answer with 3 tiles
+    yet is loaded as `bench ready` loads it, and one that answers is not."""
+    calls = []
+
+    class R:
+        def __init__(self, answers):
+            self.answers = answers
+
+        def sh(self, *argv, env=None):
+            calls.append(argv[1] if argv[0] == "python" else argv[0])
+            return (0, self.answers.pop(0)) if "keyerhost" in calls[-1] else (0, "")
+
+        def step(self, *a):
+            pass
+        say = step
+    monkeypatch.setattr(ev, "build", lambda fs="keyer.fs": "x")
+    monkeypatch.setattr(ev, "port", lambda: "none")
+    monkeypatch.setattr(ev.time, "sleep", lambda s: None)
+    ev.loaded(R(["no answer", "MCID tiles 3"]))
+    assert calls == ["tools/keyerhost.py", "openFPGALoader", "tools/keyerhost.py", "tools/bench_garageband.py"]
+    del calls[:]
+    ev.loaded(R(["MCID tiles 3"]))
+    assert calls == ["tools/keyerhost.py"]
+    try:
+        ev.loaded(R(["no answer", "still nothing"]))
+        raise AssertionError("a board that never answers is not a pass")
+    except ev.Fail:
+        pass
