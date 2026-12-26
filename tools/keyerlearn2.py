@@ -4,12 +4,11 @@
   python3 keyerlearn2.py RECORDINGS.json OUTDIR
 
 The same task, input and output as keyerlearn.py. It runs that learner
-first, unchanged, and takes its answer whenever it learns the format; only
-a case it declines goes on to the readings of this file. So whatever the
-first learner learns, this one learns with the same program.
-
-What is new here, in the order it is tried (class by class, as the rounds
-of docs/LEARN2.md added it):
+first, unchanged. If that learns the format its program is the answer,
+unless the first reading below gives a shorter program that sends other
+messages differently (second_look).
+If it declines, the readings of this file are tried in turn, and one that
+gives a program that reproduces every recording answers.
 
   chips   The wave lies on one time grid. It is cut into chips; the
           smallest repeating cell of chips that is a function of fewer
@@ -21,6 +20,10 @@ of docs/LEARN2.md added it):
           one shared routine that sends a bit, timed by the tile's timer,
           so its size grows with the irregularity of the format and not
           with the length of the wave.
+  events  The same for a wave whose bits set how long a pause or a
+          burst lasts, on a carrier or not.
+  stuffed The same for a wave with bits put in after a run of equal
+          ones.
 
 It knows no protocol by name and reads nothing but its two arguments and
 the chip's own tools.
@@ -2449,6 +2452,56 @@ def describe_chips(case, best):
 READINGS = [("chips", learn_chips), ("events", learn_events), ("stuffed", learn_stuffed)]
 
 
+def mixed_messages(case, n, seed=1):
+    """Messages put together from the values each byte had in the
+    recordings."""
+    import random
+    rng = random.Random(seed)
+    msgs = [m for r in case["recs"] for m in r.msgs]
+    return [[rng.choice(msgs)[i] for i in range(case["nbytes"])] for _ in range(n)]
+
+
+def differ(case, one, two, n=24):
+    """How many of n messages that were not recorded two programs send
+    differently."""
+    end = max(r.end for r in case["recs"] if len(r.msgs) == 1)
+    a, b = k1.assemble(one, case["clk"]), k1.assemble(two, case["clk"])
+    bad = 0
+    for m in mixed_messages(case, n):
+        r = k1.Rec()
+        r.msgs, r.end, r.init, r.complete = [m], end, case["recs"][0].init, True
+        r.edges = run(case, a, r)
+        ts = [t for e in r.edges for t, _ in e]
+        r.end = max(ts) if ts else end
+        ok, w, _ = k1.compare(r, run(case, b, r), 4096, 0, 0, True)
+        bad += not ok or w > 40
+    return bad
+
+
+SECOND = 150.0          # seconds for the second look
+
+
+def second_look(case, first, log):
+    """The first learner's program reproduces the recordings; so may one of
+    the first reading here. Where the two would send other messages
+    differently at most one of them is right, and the recordings do not say
+    which. The shorter program is the simpler account of them and is taken."""
+    global BUDGET2
+    _T0[0] = time.time()
+    keep, BUDGET2 = BUDGET2, SECOND
+    try:
+        r = learn_chips(case, log)
+        n = differ(case, first, r["text"])
+    except Exception as e:
+        log("no second reading: %s" % str(e)[:200])
+        return None
+    finally:
+        BUDGET2 = keep
+    size = len(k1.assemble(first, case["clk"]))
+    log("a second reading of %d words; the first learner's has %d; they send %d of 24 other messages differently" % (r["words"], size, n))
+    return r if n and r["words"] < size else None
+
+
 def learn(case, log, only_new=False):
     """(text, description, by, how)."""
     why = ""
@@ -2456,6 +2509,9 @@ def learn(case, log, only_new=False):
         try:
             k1._T0[0] = time.time()
             res = k1.learn(case, log)
+            r = second_look(case, res["text"], log)
+            if r:
+                return r["text"], r["description"], "chips"
             return res["text"], k1.describe(case, res), "first learner"
         except Decline as e:
             why = k1.with_absent(case, str(e))

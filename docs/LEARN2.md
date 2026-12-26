@@ -29,8 +29,8 @@ on one tile of the model with three fresh trials.
 - The 8 protocols that passed the first test are never run here; the
   script refuses their names. So this page cannot say whether the second
   learner still learns them. It should, because it starts by running the
-  first learner and keeps its answer (section 2), but that is an
-  argument, not a measurement.
+  first learner and nearly always keeps its answer (section 2), but that
+  is an argument, not a measurement.
 - "The eight open development cases" are, as I read it, the eight cases
   the first learner declines on the development side: `synth_serbranch`,
   `synth_stuffend`, `synth_stuffeq`, `synth_toggle`, `xy2_100`, `pjon`,
@@ -49,10 +49,11 @@ on one tile of the model with three fresh trials.
 ## 2. How it is built
 
 `tools/keyerlearn2.py` first runs the frozen learner, as it is. If that
-learns, its program is the answer. Only when it declines are the new
-readings tried, and each of them must reproduce every recording before
-it may answer. So a case the first learner learns cannot get worse by a
-change here, except by running out of time.
+declines, the new readings are tried in turn, and each of them must
+reproduce every recording before it may answer. If the first learner
+learns, its program is the answer, with one exception since round 6: a
+shorter program of the "chips" reading that also reproduces every
+recording, but sends other messages differently, replaces it.
 
 The new readings are the subject of the rounds below.
 
@@ -68,6 +69,7 @@ The new readings are the subject of the rounds below.
 | round 3 | 134 | `ir_sirc`, `ir_nec`, `t55xx`, `synth_toggle` | none |
 | round 4 | 136 | `synth_stuffend`, `synth_stuffeq` | none |
 | round 5 | 138 | `sipi`, `adf435x` | none |
+| round 6 | 139 | `dcf77` | none |
 
 Of the 22 cases that fail at the start, 8 are the open development cases,
 2 are the status-byte cases and 12 are the failures of the first test.
@@ -250,3 +252,27 @@ the bytes. A judge that did would fail it.
 **What still fails.** `synth_serbranch`, `arm_etmv3`, `tlc5620`,
 `dcf77`, `graycode`, `em4305`, `spdif`, `morse`, `xy2_100`, `ltc26x7`,
 `pjdl`.
+
+### Round 6: a second look at the first learner's answer
+
+**The class.** The first learner learns a format, but wrongly in a part
+that the recordings do not test hard. `dcf77` is the one practice case:
+its program has a parity bit wrong in some messages.
+
+**What changed.** After the first learner has answered, the "chips"
+reading is tried as well, for at most 150 seconds. If it also reproduces
+every recording, both programs are run on 24 messages put together from
+byte values that were heard. If they send any of them differently, at
+most one of the two is right, and the recordings do not say which. The
+shorter program is then taken, as the simpler account of the same
+recordings. If they agree, the first learner's program stays.
+
+This ends the promise of round 1 that whatever the first learner learns
+stays as it is. Section 2 now says so. The table is the evidence that it
+does no harm on practice cases; on new ones it could.
+
+**Score.** 138 before, 139 after. Gained `dcf77` (72 words; the first
+learner's program has 230). Nothing that passed before fails.
+
+**What still fails.** `synth_serbranch`, `arm_etmv3`, `tlc5620`,
+`graycode`, `em4305`, `spdif`, `morse`, `xy2_100`, `ltc26x7`, `pjdl`.
