@@ -452,7 +452,7 @@ Worst first again. Every one was checked against the source it is about.
 - README:33-36 leaves out "an undriven RTL wire", which EVIDENCE:74 lists.
 - README:72 "Values ... are not covered" means that the results of
   instructions are not proved. That is a lot for one word.
-- `site/index.html:311` "master's RTL", "the candidate's RTL" and "the
+- `site/index.html:307` "master's RTL", "the candidate's RTL" and "the
   frozen chip": which one is submitted?
 - README:202 links the bit-flip matrix without its result, though the
   editor called it the most original one.
