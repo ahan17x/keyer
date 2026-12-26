@@ -7,65 +7,82 @@ They were written by a separate session that changes neither the RTL nor
 the model. The figures below are from its own clean run; the rerun before
 the merge is under "Rerun, 2026-12-23".
 
-## Status, 2026-12-24: QA red team 13 and the six tasks added (D-110)
+## Status, 2026-12-26: after QA's red teams 13 and 18 (D-110, D-112)
 
-QA's red team 13 planted 18 bugs of its own in the frozen tiles. The 14
-tasks of D-109 caught 8 and passed 10; none of the 10 is in the chip
-(each of QA's checks passes on the frozen RTL), but they showed that the
-proofs covered less than the theorem below was stated to: the slot,
-commit and wait parts were proved on the core alone, the pins only as "no
-change without a write", and the tile only for its fetch rule. The worst
-of the 10: a register between the core's pin command and the pin unit,
-which makes every pin edge one cycle late, passed all 14 tasks.
+QA planted its own bugs in the frozen tiles twice. None is in the chip:
+each of QA's checks passes on the frozen RTL. They showed that the proofs
+covered less than this file said.
 
-Six tasks from QA's red team (its property files `tile_glue.sv`,
-`pins_exact.sv` and the `Q_R` block of `core_props.sv`, written from
-SEMANTICS) now close most of that, and each of the 10 bugs is a planted
-bug that one of them catches, on both tile kinds:
+| | Bugs | Got past the tasks of that day | Added since |
+|---|---|---|---|
+| Red team 13, 2026-12-24 | 18 | 10 of 18 past the 14 tasks of D-109; the worst makes every pin edge one cycle late | `tile_G`, `pins_X`, `core_R` |
+| Red team 18, 2026-12-26 | 38 | 25 of 38 past those 20 tasks, 19 of them inside or beside what this file claimed; one more had no verdict | `core_E`, `tile_W`, `tile_H`; `pins_X` made complete |
 
-- `tile_G`, `s0tile_G`: at the tile, through its own wiring, a thread
-  commits only in a slot in which it executes; the base-form pin waits,
-  `PUSH`, `POP` and the serializer waits complete exactly when their
-  condition holds on the tile's own pin unit, FIFOs and serializer; the
-  drive registers change only at the end of a cycle in which a
-  pin-writing instruction commits or replay, the serializer or a host
-  PINMODE write writes; a committed `SET` or `CLR` changes its pin at the
-  end of exactly that slot (output pins 18 to 23, and push-pull pins 0 to
-  7, when no other writer writes in that cycle); the host's memory
-  requests come only after a cycle with both threads stopped; no host
-  byte is both a soft reset and a FIFO clear.
-- `pins_X`, `s0pins_X`: a core pin write changes its pin in the next
-  cycle unless a later writer of SEMANTICS 5.3 writes the same pin;
-  `level2` is `level` two cycles earlier; `level` is the pads two cycles
-  earlier (SEMANTICS 5.2).
-- `core_R`, `s0core_R`: after a host RUN write, `running` is the written
-  value, also against a `HALT`, `START` or `STOP` of the same cycle
-  (SEMANTICS 2.3, 10.3).
+Every one of those 36 is now a planted bug that a task catches, on each
+tile kind that has the code. What the newer tasks prove, on both kinds:
+
+- `tile_G`: at the tile, with every unit the frozen one, a thread commits
+  only in a slot in which it executes; the base-form pin waits, `PUSH`,
+  `POP`, `SERI`, `SERIC` and the serializer waits complete exactly when
+  their condition holds on the tile's own pin unit, FIFOs and serializer;
+  the host's memory requests come only after a cycle with both threads
+  stopped.
+- `core_R`: after a host RUN write, `running` is the written value, also
+  against a `HALT`, `START` or `STOP` of the same cycle (SEMANTICS 2.3).
+- `core_E`: the next PC of every instruction (each branch with its
+  condition, `DJNZ`, `JMP`, `CALL`, `JMPR`, `RET`, and PC + 1 for the
+  rest) and of a host PC write; a thread starts only by a host RUN bit or
+  by the other thread's `START`, decoded from the word; the pin command,
+  FIFO, serializer and capture strobes each instruction sends, with their
+  values, and none from any other; LR; what the soft reset clears; every
+  register of the core is 0 after a reset.
+- `pins_X`: in every cycle the four drive registers are what SEMANTICS 5.3
+  makes of the cycle before: every command, both pin modes, the four
+  writers in their order, whichever pins they name; 0 after a reset.
+  `level2` is `level` two cycles earlier, `level` the pads two cycles
+  earlier (5.2).
+- `tile_W`: the same at the tile, from the instruction word: a committed
+  `SET`, `CLR`, `WRC`, `OUTR`, `OUTB`, `OUTOE`, `OEN`, `OEF`, `OD` or `PP`
+  changes its pins at the end of exactly its slot, and a writer of the
+  same cycle overrides it only on the pins that writer names. The host's
+  RUN bits, soft resets, PC writes and FIFO clears, and `HALT`, `START`
+  and `STOP`, act on the thread or FIFO they name and on no other; a FIFO
+  is full at 16 entries and empty at 0.
+- `tile_H`: every write strobe of the host interface, and the outbox pop,
+  comes in the cycle, for the thread and with the value SEMANTICS 10.2 and
+  10.3 give, and at no other time, against a reference receiver on the
+  tile's three SPI pads. So a soft reset comes only from a CTRL write's
+  first byte.
+
+`tile_W` and `tile_H` keep some units and replace the others by stand-ins
+with the same ports and a free value on every output in every cycle
+(`free_stub` in `run.py`). Whatever the frozen unit could send is among
+those values, so what is proved holds with the frozen unit in place.
+`tile_W` keeps the core, the pin unit and the FIFOs; `tile_H` keeps the
+host interface. The two meet at the tile's own wires, which have the same
+names in both.
 
 Still not proved, and claimed no further:
 
-- That a pin-writing instruction other than `SET` and `CLR` (`OEN`, `OEF`,
-  `OD`, `PP`, `WRC`, `OUTR`, `OUTB`, `OUTOE`) takes effect at the end of
-  its slot. Proved for them: the pins change only then or by another
-  writer.
 - The memory path. `sram_free.v` ignores the address and the enables, so
   the tile's address multiplexer and `keyer_imem`'s controls are outside
   every task; "the word during c is the word stored at the thread's PC"
   rests on the core's F1 (the address it presented), the vendor's model
-  and the gate-level tests.
-- The host interface's decoding: that each SPI command makes the strobe
-  SEMANTICS 10.3 names. Proved: memory requests only while both threads
-  are stopped, and a FIFO clear is never a soft reset.
+  and the gate-level tests. `tile_H` checks the cycle and the data of an
+  `IMEM_DATA` write, not its address.
+- The host interface's reads (MISO, SEMANTICS 10.4) and `IRQEN`.
+- Data carried by the tile's wires from the core: a wire crossed between
+  the core and the pin unit (`WRC`, `OUTR`, `OUTB`, `OUTOE` values) or the
+  FIFOs (the byte pushed or popped) is in no task. When they act is
+  proved; the values are proved at the core's and the pin unit's own ports.
 - `tile_F`'s F2 restates the tile's own line (`fetch_ok <= ~(host_access
   | cr_access)`); with `tile_G`'s memory rule it shows the fetch rule, not
   that those are the signals that steer the memory port.
 - The `DELAY` row holds while the word in front of the thread does not
   change during the count (capture can write program memory under a
   running thread; the proofs leave the word free).
-- "Capture, replay and the serializer cannot delay it at all" is too
-  wide: replay group 7 fills the serializer's holding register, which
-  `SERTX` and the other serializer waits wait on.
-- The step from the parts to the theorem is still a written argument.
+- The step from the parts to the theorem, including the one across
+  `tile_H`, `tile_W` and the core tasks, is still a written argument.
 
 QA is asked to re-check (HANDOFF).
 
@@ -130,18 +147,20 @@ Take one tile, any program, any behaviour of the pins and of the host.
 - Nothing else can hold a thread back. The other thread can only start or
   stop it by an instruction of its own. The host can only stop it, reset
   it, or (while it is stopped) move its program counter or rewrite the
-  program. Capture, replay and the serializer cannot delay it at all,
-  except that a thread can lose the very first slot after it is started.
-  **(Too wide: a serializer wait can be delayed by replay group 7; see
-  Status above.)**
+  program. Capture and replay cannot take a slot from it, except that a
+  thread can lose the very first slot after it is started. What they and
+  the serializer can do is decide when a serializer wait's condition
+  becomes true: replay group 7 fills the serializer's holding register,
+  which `SERTX` and `SERWT` wait on.
 - A pin driven by a thread changes at the end of the slot in which the
-  thread's pin instruction finishes, and at no other time. **(Proved at
-  the tile for `SET` and `CLR`; for the other pin-writing instructions,
-  that the pins change at no other time: see Status above.)**
+  thread's pin instruction finishes, and at no other time, unless the
+  replay, the serializer or the host's PINMODE write names that same pin
+  in that same cycle: those are applied after the thread's command.
 
 So if you know the program and the cycle in which each waited-for thing
-happens, you know the cycle of every pin change the program makes
-(**within the limits in Status above**). There
+happens, you know the cycle of every pin change the program makes (within
+the limits in Status above: the memory path is not proved, and the step
+from the parts to this sentence is an argument, not a proof). There
 is no hidden state (no cache, no pipeline, no arbitration between the
 threads) that could move it.
 
@@ -202,7 +221,8 @@ holds, never earlier and never later.
 1. `running[t]` falls only at the end of a cycle in which t completes
    `HALT`, the other thread completes `STOP`, or the host writes RUN with
    t's bit 0. It rises only by a host RUN write with t's bit 1 or the other
-   thread's `START`.
+   thread's `START`. (The host's bits: from the SPI pads, `tile_H`, to the
+   thread, `tile_W`.)
 2. If t is running during cycle c - 1 and during its slot c, the fetch at c
    is valid: t executes. The fetch at c is invalid exactly when the host or
    the capture or replay engine used the memory port in c - 1, and they
@@ -226,10 +246,9 @@ open-drain mask change only at the end of a cycle in which one of four
 ports writes: the core's pin command, the replay engine, the serializer,
 the host's PINMODE write. With S and C, the core's pin command is sent only
 in a slot in which the owner completes an instruction, so a pin written by
-a thread changes at the end of exactly that slot. (Proved at the tile: the
-first sentence, and the second for `SET` and `CLR` (`tile_G`); for the
-other pin-writing instructions only that the pins change at no other
-time. See Status above.)
+a thread changes at the end of exactly that slot, for every pin-writing
+instruction and both pin modes, unless a later writer of SEMANTICS 5.3
+names the same pin in the same cycle (`pins_X`, `tile_W`).
 
 ## What is assumed
 
@@ -244,17 +263,21 @@ time. See Status above.)
   serializer flags and all host strobes. In the tile tasks every pin of
   the tile is free, the host interface, capture and replay, serializer,
   FIFOs and pin unit are the frozen modules, and the program memory's read
-  data is free.
+  data is free; in `tile_W` and `tile_H` the units that are not kept have
+  free outputs instead. The properties that hold in the cycle after a
+  reset (`core_E`, `pins_X`, `tile_W`) are checked in that cycle.
 
 ## What is not covered
 
 - **Values.** The theorem is about when, not what: that `ADD` adds, or which
-  level a pin command writes, is the business of the lockstep tests and
-  the other proofs in `formal/`.
+  byte a `POP` returns, is the business of the lockstep tests and the
+  other proofs in `formal/`. (The level a pin command writes and the byte
+  a `PUSH` or `SERTX` sends are proved at the core's ports, `core_E`, and
+  a pin command's effect at the pin unit, `pins_X`.)
 - **The cycle in which a waited-for thing becomes true.** When a pin level
   changes is up to the outside world (plus the two-cycle synchroniser,
-  `formal/pins.sby`); when a FIFO has room is up to the host or the other
-  thread (`formal/fifo.sby`); when the serializer is ready follows from its
+  `pins_X`); when a FIFO has room is up to the host (occupancy and the two
+  flags are proved in `tile_W`, order in `formal/fifo.sby`); when the serializer is ready follows from its
   bit clock (`formal/ser.sby`). The theorem says the thread reacts in the
   first slot after, not when that is.
 - **Pin changes not made by a thread.** The serializer and the replay
@@ -275,6 +298,14 @@ time. See Status above.)
   file, read by a person.
 - **Silicon.** Setup and hold (the layout's timing reports), clock and
   reset quality, metastability at the input synchronisers.
+
+## Rerun, 2026-12-26 (red team 18's tasks)
+
+On this Mac, the same tools, now four tasks at a time (`JOBS`):
+`python3 formal/timing/run.py`: 26 of 26 tasks PASS, every one "proved for
+every depth", 54 s; `run.py --bugs`: 47 bugs, 95 runs, every one a
+counterexample, 108 s. The new tasks passed on the frozen RTL as first
+written; no property was weakened to make one pass.
 
 ## Rerun, 2026-12-24 (the six tasks of QA's red team 13)
 
@@ -323,7 +354,10 @@ repo runs it (`scripts/check_all.sh` runs `run_core_pdr.sh`, which names
 | `pins_P`, `s0pins_P` | both pin units | P | drive registers change only when one of the four ports writes | new | PDR | proved | 0.1 + 0.1 s each |
 | `core_R`, `s0core_R` | both cores | H1 | a host RUN write sets `running` to the written value, against a same-cycle `HALT`, `START` or `STOP` too | QA red team 13 | PDR | proved | 1.7 + 11.4 s, 1.4 + 9.0 s |
 | `tile_G`, `s0tile_G` | both tiles, as `tile_F` | S, C, P, H at the tile | commit only when executing; base-form pin, FIFO and serializer waits on the tile's own units; drive registers change only after a committed pin-writing instruction or another writer; a committed `SET`/`CLR` changes its pin at the end of that slot; host memory requests only while both threads are stopped; no soft reset from a FIFO clear | QA red team 13 | PDR | proved | 2.0 + 6.8 s, 1.8 + 2.5 s |
-| `pins_X`, `s0pins_X` | both pin units | P, C (pin levels) | a core pin write lands in the next cycle unless a later 5.3 writer writes the pin; `level2` = `level` two cycles earlier; `level` = the pads two cycles earlier | QA red team 13 | PDR | proved | 0.2 + 0.2 s, 0.2 + 0.1 s |
+| `pins_X`, `s0pins_X` | both pin units | P, C (pin levels) | the drive registers are in every cycle what SEMANTICS 5.3 makes of the cycle before (every command, writer, pin and pin mode; `pin_ref.sv`), 0 after a reset; `level2` = `level` two cycles earlier; `level` = the pads two cycles earlier | QA red teams 13 and 18 | PDR | proved | 0.3 + 0.2 s each |
+| `core_E`, `s0core_E` | both cores | C, H1, P | the next PC of every instruction and host PC write; what starts a thread; the pin command and strobes each instruction sends; LR, soft reset and hard reset values | QA red team 18 | PDR | proved | 1.3 + 12.1 s, 1.3 + 13.6 s |
+| `tile_W`, `s0tile_W` | both tiles: frozen core, pin unit, FIFOs; other units with free outputs | P, H at the tile | the drive registers from the instruction word and the other three writers, exactly; RUN, soft reset, PC write, FIFO clear, `HALT`, `START`, `STOP`, push and pop act on the one they name; FIFO occupancy and flags | QA red team 18 | PDR | proved | 1.5 + 11.5 s, 1.6 + 9.8 s |
+| `tile_H`, `s0tile_H` | both tiles: frozen host interface; other units with free outputs | H at the pads | every write strobe and outbox pop: cycle, thread and value, against a reference SPI receiver | QA red team 18 | PDR | proved | 0.3 + 10.6 s, 0.2 + 7.7 s |
 
 No part needed strengthening beyond the invariants written with it, and no
 part is recorded as bounded. One engine note: the first run of `core_D`
@@ -341,8 +375,9 @@ engine.
 the frozen file and runs the task that must catch it, on both tile kinds.
 `python3 formal/timing/run.py --list` shows the exact edits.
 
-Every one is caught on both tile kinds: 44 runs, each a counterexample, 135 s
-in all (the first 11 bugs: 24 runs, 87 s). A bug run looks for the counterexample by bounded model checking
+Every one is caught on both tile kinds (`rt18_p02` is in code only the
+512-word tile has): 47 bugs, 95 runs, each a counterexample, 108 s in all,
+four at a time. A bug run looks for the counterexample by bounded model checking
 first (abc `bmc3`), since that is what is wanted from it; the `DELAY` tasks
 use their k-induction base case.
 
@@ -369,10 +404,37 @@ use their k-induction base case.
 | `rt13_sync3` | pin unit | a third synchroniser flop | C (pin waits) | `pins_X` | 4 |
 | `rt13_run_order` | core | the core's `HALT`/`START`/`STOP` win over a host RUN write of the same cycle | H1 (2.3) | `core_R` | 4 |
 | `rt13_host_nostop` | core | a host RUN write of 0 does not stop a running thread | H1 (10.3) | `core_R` | 4 |
+| `rt18_c01_wait_twice` | core | a wait that blocked at least once does not advance the PC when it completes: it is executed a second time | C | `core_E` | 6 |
+| `rt18_c02_rst_pc` | core | an instruction that commits in the cycle of its thread's soft reset is executed again | C | `core_E` | 4 |
+| `rt18_c03_halt_starts` | core | HALT also starts the other thread | H1 | `core_E` | 4 |
+| `rt18_c05_bp_level2` | core | BP0/BP1 read level2: a poll loop sees a pin two cycles late | C | `core_E` | 4 |
+| `rt18_c06_bdr_late` | core | BDR branches one tick after the deadline | C | `core_E` | 4 |
+| `rt18_c07_reset_run1` | core | thread 1 comes out of reset running, with no RUN write and no START | H1 | `core_E` | 2 |
+| `rt18_c08_reset_vals` | core | after reset CYC is 2, not 0, and NOW is 0xFFFF, so the deadline does not count as reached | S, W | `core_E` | 2 |
+| `rt18_c15_push1_lost` | core | a PUSH of thread 1 completes and pushes nothing | C | `core_E` | 2 |
+| `rt18_p01_pinmode_drop` | pin unit | a host PINMODE write drops the core's SET/CLR of the same cycle on every pin 0-7, also pins it does not name | P | `pins_X` | 3 |
+| `rt18_p02_ser_sel_drop` | pin unit | a serializer write of one pin of its pair (SPI master, ser_sel) drops the core's write of the other pin (512-word tile only) | P | `pins_X` | 3 |
+| `rt18_p03_ser_wout_drop` | pin unit | a serializer release (wout = 0, writes uio_oe only) drops the core's uio_out write of the same cycle | P | `pins_X` | 3 |
+| `rt18_p04_od_defer` | pin unit | SET/CLR on an open-drain pin reaches the pad only at the next pin command, whenever that is | P | `pins_X` | 4 |
+| `rt18_p05_set_releases` | pin unit | SET on a push-pull pin 0-7 also clears its output enable: the pad is released, not driven high | P | `pins_X` | 4 |
+| `rt18_p06_uo16` | pin unit | SET 16 / SET 17 write, and pins 16, 17 read back 1 | P | `pins_X` | 3 |
+| `rt18_p07_pin24` | pin unit | SET/CLR of the reserved pins 26-31 write pins 18-23 | P | `pins_X` | 3 |
+| `rt18_p10_reset_oe` | pin unit | all bidirectional pins are driven low after reset | P | `pins_X` | 2 |
+| `rt18_p11_outb_prev` | pin unit | OUTB writes the byte of the OUTB before it: the pins show a byte one OUTB late | P | `pins_X` | 3 |
+| `rt18_t01_run_swap` | tile | the host's RUN bits reach the other thread | H1 | `tile_W` | 3 |
+| `rt18_t02_rst_swap` | tile | the host's soft reset clears the other thread's timer, DELAY count, LR and flags | H | `tile_W` | 6 |
+| `rt18_t03_pcwe_swap` | tile | a PC0 write moves thread 1's PC and the reverse | H | `tile_W` | 3 |
+| `rt18_t04_push_swap` | tile | PUSH appends to the other thread's outbox | C | `tile_W` | 4 |
+| `rt18_t09_cmd_rep` | tile | at the tile a replay apply drops the core's pin command of the same cycle, whatever pins the two name | P | `tile_W` | 4 |
+| `rt18_t10_cmd_ser` | tile | at the tile a serializer write drops the core's command to any pin 0-7 of the same cycle | P | `tile_W` | 4 |
+| `rt18_h01_clr_then_rst` | host | a FIFOCLR write soft-resets the thread one cycle after it clears the FIFO | H, W | `tile_H` | 36 |
+| `rt18_h02_ctrl_again` | host | the third byte of a CTRL write is obeyed again (it can stop or reset a thread) | H1 | `tile_H` | 67 |
+| `rt18_f01_full15` | FIFO | a FIFO is full at 15 entries: PUSH blocks one byte early | C | `tile_W` | 16 |
 
 The ten `rt13_` bugs are QA's red team 13's (2026-12-24), which the
-first 14 tasks did not catch; each is caught by a task that red team
-added.
+first 14 tasks did not catch. The 26 `rt18_` bugs are its red team 18's
+(2026-12-26): the 25 that passed the 20 tasks of that day, and `h02`,
+which had no verdict then.
 
 The two `tile_F` counterexamples are 53 and 87 cycles long because the
 host has to shift a whole command in over SPI before it can start a thread

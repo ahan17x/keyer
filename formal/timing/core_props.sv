@@ -19,6 +19,10 @@
 //   Q_C  the commit rule: the named waits, exactly, and nothing else blocks
 //   Q_D  DELAY n occupies exactly n + 1 slots (reference counter)
 //   Q_H  what stops a thread: HALT, STOP, host RUN = 0, and nothing else
+//   Q_R  a host RUN write against a core-initiated change of the same cycle
+//   Q_E  the next PC of every instruction, what starts a thread, the soft
+//        and hard reset values, and the one command or strobe each
+//        instruction sends out of the core
 // The decode below is written from SEMANTICS 6, 7, 9, 12 and 15.2 and
 // src/keyer_isa.vh, not from the core's execute block.
 
@@ -221,4 +225,113 @@
     always @(posedge clk) if (f_past_valid && $past(rst_n) && rst_n)
         for (qt = 0; qt < NT; qt = qt + 1)
             if ($past(host_run_we)) assert(running[qt] == $past(host_run_val[qt]));
+`endif
+
+`ifdef Q_E
+    // Task core_E (QA's red team 18, 2026-12-26: findings A, B and I). From
+    // SEMANTICS 2.2 to 2.4, 3, 7.3, 9, 10.3, 12, 14.2 and 15.2. Q_S0: the
+    // 256-word core, whose PC and LR have 8 bits (19).
+    localparam EW = $bits(pc_cur);
+    wire [EW-1:0] e_pc  = pc[tid];
+    wire [15:0]   e_rs  = regs[{tid, ir[11:9]}];
+    wire [31:0]   e_lv  = {8'd0, level};
+    wire          e_z   = fz[tid];
+    wire          e_c   = fc[tid];
+    wire [15:0]   e_r1  = e_rs - 16'd1;
+    wire [15:0]   e_o8  = {{8{ir[7]}}, ir[7:0]};
+    wire [15:0]   e_o6  = {{10{ir[5]}}, ir[5:0]};
+    wire [15:0]   e_o5  = {{11{ir[4]}}, ir[4:0]};
+    reg  [EW-1:0] e_next;                             // PC after the instruction (2.2, 2.4, 12)
+    always @(*) begin
+        e_next = e_pc + 1'b1;
+        if (q_maj == `KEYER_MAJ_BCC
+            && (ir[11:9] == `KEYER_COND_RA
+                || (ir[11:9] == `KEYER_COND_EQ && e_z)  || (ir[11:9] == `KEYER_COND_NE && !e_z)
+                || (ir[11:9] == `KEYER_COND_CS && e_c)  || (ir[11:9] == `KEYER_COND_CC && !e_c)
+                || (ir[11:9] == `KEYER_COND_FE && inbox_empty[tid])
+                || (ir[11:9] == `KEYER_COND_FNE && !inbox_empty[tid])
+                || (ir[11:9] == `KEYER_COND_DR && q_reach0)))
+            e_next = e_pc + 1'b1 + e_o8[EW-1:0];
+        if (q_maj == `KEYER_MAJ_BPIN && e_lv[ir[10:6]] == ir[11]) e_next = e_pc + 1'b1 + e_o6[EW-1:0];
+        if (q_maj == `KEYER_MAJ_JMP) e_next = ir[EW-1:0];                        // JMP, CALL
+        if (q_maj == `KEYER_MAJ_ALU1 && ir[8:5] == `KEYER_DJNZ && e_r1 != 16'd0)
+            e_next = e_pc + 1'b1 + e_o5[EW-1:0];
+        if (q_xfer && ir[8:5] == `KEYER_JMPR) e_next = e_rs[EW-1:0];
+        if (q_misc && ir[11:8] == `KEYER_RET) e_next = lr[tid];
+    end
+    wire          e_call  = (q_maj == `KEYER_MAJ_JMP) && (ir[11] == `KEYER_CALL);
+    wire          e_start = q_misc && (ir[11:8] == `KEYER_START);
+    // the pin instructions (12, 5.3) and their command, as pin_ref.sv numbers them
+    wire          e_outr = (q_maj == `KEYER_MAJ_PINR) && (ir[8:6] == `KEYER_OUTR);
+    wire          e_pw   = (q_pinm && (ir[11:8] == `KEYER_SET || ir[11:8] == `KEYER_CLR
+                                       || ir[11:8] == `KEYER_WRC)) || e_outr;
+    wire          e_outb  = q_xfer && (ir[8:5] == `KEYER_OUTB);
+    wire          e_outoe = q_xfer && (ir[8:5] == `KEYER_OUTOE);
+    wire          e_oen = q_pinm && (ir[11:8] == `KEYER_OEN);
+    wire          e_oef = q_pinm && (ir[11:8] == `KEYER_OEF);
+    wire          e_od  = q_pinm && (ir[11:8] == `KEYER_OD);
+    wire          e_pp  = q_pinm && (ir[11:8] == `KEYER_PP);
+    wire          e_bit = e_outr ? e_rs[0] : (ir[11:8] == `KEYER_SET) || (ir[11:8] == `KEYER_WRC && e_c);
+    wire          e_push = q_xfer && (ir[8:5] == `KEYER_PUSH || ir[8:5] == `KEYER_PUSHNB);
+    wire          e_pop  = q_xfer && (ir[8:5] == `KEYER_POP || ir[8:5] == `KEYER_POPNB);
+    integer et;
+    always @(*) if (f_past_valid && rst_n) begin
+        // E1. one pin command iff a pin instruction executes, and which
+        assert(pin_valid == (exec && (e_pw || e_outb || e_outoe || e_oen || e_oef || e_od || e_pp)));
+        if (pin_valid) begin
+            assert(pin_op == (e_pw ? 3'd0 : e_oen ? 3'd1 : e_oef ? 3'd2 : e_od ? 3'd3 : e_pp ? 3'd4
+                              : e_outb ? 3'd5 : 3'd6));
+            if (!e_outb && !e_outoe) assert(pin_pin == ir[4:0]);
+            if (e_pw) assert(pin_data[0] == e_bit);
+            if (e_outb || e_outoe) assert(pin_data == e_rs[7:0]);
+        end
+        // E2. the FIFO, serializer and capture strobes: what a completed
+        //     PUSH, POP, SERTX, ... does outside the core
+        for (et = 0; et < NT; et = et + 1) begin
+            assert(outbox_push[et] == (exec && tid == et && e_push && !outbox_full[et]));
+            assert(inbox_pop[et] == (exec && tid == et && e_pop && !inbox_empty[et]));
+        end
+        if (outbox_push != {NT{1'b0}}) assert(outbox_wdata == e_rs[7:0]);
+        assert(ser_tx_we == (exec && (q_stx || q_seri) && !ser_tx_full));
+        if (ser_tx_we) assert(ser_wdata == (q_seri ? ir[7:0] : e_rs[7:0])
+                              && ser_tx_c == (q_seri ? ir[11:8] == `KEYER_SERIC : q_g == `KEYER_SERG_TXC));
+        assert(ser_cfg_we == (exec && q_ser && q_g == `KEYER_SERG_CFG));
+        if (ser_cfg_we) assert(ser_wdata == e_rs[7:0]);
+        assert(ser_rx_ack == (exec && q_srx && (ser_rx_valid || ser_rx_end)));
+        assert(ser_st_ack == (exec && q_ser && q_g == `KEYER_SERG_ST));
+        assert(cr_ctrl_we == (exec && q_xfer && ir[8:5] == `KEYER_CAPC));
+        if (cr_ctrl_we) assert(cr_ctrl_val == e_rs[3:0]);
+    end
+    always @(posedge clk) if (f_past_valid && $past(rst_n) && rst_n)
+        for (et = 0; et < NT; et = et + 1) begin
+            // E3. the next PC: of the instruction that completed, or a host
+            //     PC write to a thread that is not running (10.3)
+            if ($past(commit && tid == et)) assert(pc[et] == $past(e_next));
+`ifdef Q_S0
+            else if ($past(host_pc_we[et] && !running[et])) assert(pc[et] == $past(host_pc_val));
+`else
+            else if ($past(host_pc_we[et] && !running[et]))
+                assert(pc[et] == $past(host_pc_hi ? {host_pc_val[0], pc[et][7:0]} : {1'b0, host_pc_val}));
+`endif
+            else assert(pc[et] == $past(pc[et]));
+            // E4. LR: CALL, or 0 by the soft reset, which also clears the
+            //     flags and the DELAY count and wins (3.2)
+            if ($past(host_rst[et])) assert(lr[et] == 0 && !fz[et] && !fc[et] && delay[et] == 8'd0);
+            else if ($past(commit && tid == et && e_call)) assert(lr[et] == $past(e_pc + 1'b1));
+            else assert(lr[et] == $past(lr[et]));
+            // E5. a thread starts only by a host RUN bit of 1 or by the other
+            //     thread's START, decoded here (2.3, 9); either starts it
+            if (!$past(running[et]) && running[et])
+                assert($past(host_run_we && host_run_val[et]) || $past(commit && e_start && otid == et));
+            if ($past(commit && e_start && otid == et) && !$past(host_run_we)) assert(running[et]);
+        end
+    // E6. every register is 0 after a reset (3.1)
+    always @(posedge clk) if (f_past_valid && !$past(rst_n)) begin
+        assert(cyc == 16'd0 && running == {NT{1'b0}} && halted == {NT{1'b0}} && blocked == {NT{1'b0}});
+        for (et = 0; et < NT; et = et + 1)
+            assert(pc[et] == 0 && lr[et] == 0 && !fz[et] && !fc[et] && now[et] == 16'd0
+                   && deadline[et] == 16'd0 && period[et] == 16'd0 && prescale[et] == 16'd0
+                   && delay[et] == 8'd0);
+        for (et = 0; et < 8*NT; et = et + 1) assert(regs[et] == 16'd0);
+    end
 `endif

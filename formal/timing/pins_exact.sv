@@ -1,12 +1,13 @@
-// Task pins_X / s0pins_X (from QA's red team 13, 2026-12-24, D-110 2):
-// the other direction of the pin part, written from
-// SEMANTICS 5.2 and 5.3, for keyer_pins and (Q_S0) keyer_s0_pins, unchanged,
-// seen through their ports, every input free.
-//   X1/X2  a core pinwrite changes its pin at the end of the cycle in which
-//          it is sent, unless a later writer of the same cycle (replay,
-//          serializer, host PINMODE; 5.3 order) writes the same pin
-//   X3     level2(c) = level(c - 2) (5.2)
-//   X4     level(c)[15:0] = pad(c - 2), level(c)[23:16] = uo_out(c) (5.2)
+// Task pins_X / s0pins_X (D-110 2; from QA's red team 13, made complete
+// after its red team 18): the pin unit against a reference written from
+// SEMANTICS 3.1, 5.2 and 5.3, for keyer_pins and (Q_S0) keyer_s0_pins,
+// unchanged, seen through their ports, every input free.
+//   X1  uio_out, uio_oe, od_mask and uo_out are, in every cycle, what 5.3
+//       makes of their values in the cycle before and the writers of that
+//       cycle (pin_ref.sv): every command, every pin, both pin modes, every
+//       combination of writers; and 0 after a reset
+//   X3  level2(c) = level(c - 2) (5.2)
+//   X4  level(c)[15:0] = pad(c - 2), level(c)[23:16] = uo_out(c) (5.2)
 `default_nettype none
 module timing_pins_x (
     input wire clk, input wire rst_n,
@@ -39,21 +40,25 @@ module timing_pins_x (
     always @(posedge clk) begin x_pv <= 1'b1; if (x_n != 2'd3) x_n <= x_n + 2'd1; end
     always @(*) if (!x_pv) assume(!rst_n);
 
-    // replay writes pin q iff its group holds q and the mask bit is set (14.7)
-    wire        rep_hits = rep_valid && rep_group == cmd_pin[4:2] && rep_mask[cmd_pin[1:0]];
-    wire        is_wr    = cmd_valid && cmd_op == 3'd0;            // pinwrite(pin, data[0])
-    reg         chk_uo, chk_uio, val;
-    reg  [2:0]  bitn;
-    always @(posedge clk) begin
-        chk_uo  <= rst_n && is_wr && cmd_pin >= 5'd18 && cmd_pin <= 5'd23 && !rep_hits;
-        chk_uio <= rst_n && is_wr && cmd_pin <= 5'd7 && !od_mask[cmd_pin[2:0]] && !rep_hits
-                   && !(ser_valid && ser_k == cmd_pin[2:1]) && !host_mode_we;
-        bitn    <= cmd_pin[2:0];
-        val     <= cmd_data[0];
-    end
+    wire [7:0] r_out, r_oe, r_od, r_uo;
+    timing_pin_ref r (
+        .out(uio_out), .oe(uio_oe), .od(od_mask), .uo(uo_out),
+        .c_v(cmd_valid), .c_op(cmd_op), .c_pin(cmd_pin), .c_data(cmd_data),
+        .r_v(rep_valid), .r_g(rep_group), .r_m(rep_mask), .r_d(rep_data),
+`ifdef Q_S0
+        .s_sel(2'b11),
+`else
+        .s_sel(ser_sel),
+`endif
+        .s_v(ser_valid), .s_k(ser_k), .s_e(ser_drive), .s_w(ser_wout), .s_p(ser_p), .s_n(ser_n),
+        .h_v(host_mode_we), .h_m(host_mode_val),
+        .n_out(r_out), .n_oe(r_oe), .n_od(r_od), .n_uo(r_uo));
+    always @(posedge clk) if (x_pv && !$past(rst_n))
+        assert(uio_out == 8'd0 && uio_oe == 8'd0 && od_mask == 8'd0 && uo_out == 8'd0
+               && level == 24'd0 && level2 == 24'd0);                // X1, 3.1
     always @(posedge clk) if (x_pv && $past(rst_n) && rst_n) begin
-        if (chk_uo)  assert(uo_out[bitn] == val);                    // X1
-        if (chk_uio) assert(uio_out[bitn] == val);                   // X2
+        assert(uio_out == $past(r_out) && uio_oe == $past(r_oe)
+               && od_mask == $past(r_od) && uo_out == $past(r_uo));  // X1
         assert(level[23:16] == uo_out);                              // X4
         if (x_n >= 2'd2 && $past(rst_n, 2)) begin
             assert(level2 == $past(level, 2));                       // X3

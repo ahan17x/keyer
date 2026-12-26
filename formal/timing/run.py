@@ -3,14 +3,14 @@
 
     python3 formal/timing/run.py                 # every task
     python3 formal/timing/run.py core_C tile_F   # some tasks
-    python3 formal/timing/run.py --bug NAME      # plant bug NAME, run the tasks it must break
+    python3 formal/timing/run.py --bug NAME ...  # plant bug NAME, run the tasks it must break
                                                  # (bounded check for the counterexample, then PDR)
     python3 formal/timing/run.py --bugs          # every planted bug
     python3 formal/timing/run.py --list
 
 Environment: REF (git ref of the RTL, default keyer-s5), BUILD (work
 directory, default a temporary one), TMO (seconds per engine call, default
-1800), BMC=N (also give the task's bounded verdict to depth N when PDR does
+1800), JOBS (tasks at a time, default 4), BMC=N (also give the task's bounded verdict to depth N when PDR does
 not finish).
 
 Each task is a model of one module built from `git show REF:src/...`:
@@ -34,10 +34,20 @@ tasks above pass a tile whose every pin edge is one cycle late:
                       units; a committed SET/CLR changes its pin at the end of
                       that slot; host memory requests only while both threads
                       are stopped; no soft reset from a FIFO clear);
-  pins_X / s0pins_X   the pin unit under pins_exact.sv: a core pin write
-                      changes its pin in the next cycle unless a later writer
-                      of 5.3 writes it; level2 = level two cycles earlier;
+  pins_X / s0pins_X   the pin unit under pins_exact.sv: in every cycle the
+                      drive registers are what SEMANTICS 5.3 makes of the
+                      cycle before (pin_ref.sv), for every command, writer
+                      and pin mode; level2 = level two cycles earlier;
                       level = the pads two cycles earlier (5.2).
+  core_E / s0core_E   the core alone: the next PC of every instruction, what
+                      starts a thread, the reset values, and the one pin
+                      command or strobe each instruction sends;
+  tile_W / s0tile_W   the tile's wiring (tile_wires.sv): the frozen core, pin
+                      unit and FIFOs; host, capture and replay, serializer
+                      and memory with free outputs (free_stub);
+  tile_H / s0tile_H   the host interface at the tile's pads (tile_host.sv):
+                      every strobe against a reference SPI receiver written
+                      from SEMANTICS 10; every other unit with free outputs.
 The model is built by Yosys with the script sby generates for its abc
 engine (formal/core_pdr.sby's flow: prep, formalff, aigmap, write_aiger),
 and proved by abc's PDR: an unbounded proof, "Property proved." The DELAY
@@ -58,6 +68,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -66,8 +77,9 @@ TMO = int(os.environ.get("TMO", "1800"))
 BMC = int(os.environ.get("BMC", "0"))
 K = int(os.environ.get("K", "6"))
 ENGINE = os.environ.get("ENGINE", "")
+JOBS = int(os.environ.get("JOBS", "4"))
 
-CORE_PARTS = {"old": [], "S": ["Q_S"], "C": ["Q_C"], "D": ["Q_D"], "H": ["Q_H"], "R": ["Q_R"]}
+CORE_PARTS = {"old": [], "S": ["Q_S"], "C": ["Q_C"], "D": ["Q_D"], "H": ["Q_H"], "R": ["Q_R"], "E": ["Q_E"]}
 TILE_FILES = ["tile", "core", "fifo", "imem", "pins", "host", "capture", "ser"]
 
 # QA red team 13's c_run_order: the host's RUN write applied first and the
@@ -166,6 +178,121 @@ BUGS = {
                          "                    end else begin\n                        running[tp] <= 1'b0; delay[tp] <= 8'd0;",
                          "                    end else begin\n                        delay[tp] <= 8'd0;", ["core_R"],
                          "a host RUN write of 0 does not stop a running thread"),
+    # QA's red team 18 (2026-12-26): the 25 bugs, and h02 without a verdict,
+    # that passed the 20 tasks of 2026-12-24. An optional sixth field names
+    # the one tile kind that has the code ("keyer_": the 512-word tile).
+    "rt18_c01_wait_twice": ("core",
+        '                    pc[tp] <= pc_next;\n',
+        '                    pc[tp] <= blocked[tp] ? pc_cur : pc_next;\n',
+        ["core_E"], 'a wait that blocked at least once does not advance the PC when it completes: it is executed a second time'),
+    "rt18_c02_rst_pc": ("core",
+        '                    pc[tp] <= pc_next;\n',
+        '                    pc[tp] <= host_rst[tp] ? pc_cur : pc_next;\n',
+        ["core_E"], "an instruction that commits in the cycle of its thread's soft reset is executed again"),
+    "rt18_c03_halt_starts": ("core",
+        "`KEYER_HALT:  do_halt = 1'b1;",
+        "`KEYER_HALT:  begin do_halt = 1'b1; do_start = 1'b1; end",
+        ["core_E"], 'HALT also starts the other thread'),
+    "rt18_c05_bp_level2": ("core",
+        'wire        blv    = lvl32[bpin];',
+        'wire        blv    = lvl232[bpin];',
+        ["core_E"], 'BP0/BP1 read level2: a poll loop sees a pin two cycles late'),
+    "rt18_c06_bdr_late": ("core",
+        '`KEYER_COND_DR:  if (tm_reached) pc_next',
+        "`KEYER_COND_DR:  if (tm_reached && tm_diff != 16'd0) pc_next",
+        ["core_E"], 'BDR branches one tick after the deadline'),
+    "rt18_c07_reset_run1": ("core",
+        "running <= {NT{1'b0}}; halted <=",
+        "running <= 2'b10; halted <=",
+        ["core_E"], 'thread 1 comes out of reset running, with no RUN write and no START'),
+    "rt18_c08_reset_vals": ("core",
+        ("cyc    <= 16'd0;",
+         "period[tt] <= 16'd0; prescale[tt] <= 16'd0; now[tt] <= 16'd0; deadline[tt] <= 16'd0;\n            end\n"),
+        ("cyc    <= 16'd2;",
+         "period[tt] <= 16'd0; prescale[tt] <= 16'd0; now[tt] <= 16'hFFFF; deadline[tt] <= 16'd0;\n            end\n"),
+        ["core_E"], 'after reset CYC is 2, not 0, and NOW is 0xFFFF, so the deadline does not count as reached'),
+    "rt18_c15_push1_lost": ("core",
+        'outbox_push = x_io & {NT{push_req}};',
+        "outbox_push = x_io & {NT{push_req}} & 2'b01;",
+        ["core_E"], 'a PUSH of thread 1 completes and pushes nothing'),
+    "rt18_p01_pinmode_drop": ("pins",
+        'n_uio_out = n_uio_out & ~host_mode_val;',
+        'n_uio_out = uio_out & ~host_mode_val;',
+        ["pins_X"], "a host PINMODE write drops the core's SET/CLR of the same cycle on every pin 0-7, also pins it does not name"),
+    "rt18_p02_ser_sel_drop": ("pins",
+        '        // serializer write(p, v, e) on',
+        "        if (ser_valid) n_uio_out = (n_uio_out & ~(8'd3 << {ser_k, 1'b0})) | (uio_out & (8'd3 << {ser_k, 1'b0}));\n        // serializer write(p, v, e) on",
+        ["pins_X"], "a serializer write of one pin of its pair (SPI master, ser_sel) drops the core's write of the other pin", "keyer_"),
+    "rt18_p03_ser_wout_drop": ("pins",
+        ('n_uio_out = (n_uio_out & ~(ser_w & {8{ser_wout}})) | (ser_v8 & ser_w & {8{ser_wout}});',),
+        ('n_uio_out = (n_uio_out & ~ser_w) | ((ser_wout ? ser_v8 : uio_out) & ser_w);',),
+        ["pins_X"], "a serializer release (wout = 0, writes uio_oe only) drops the core's uio_out write of the same cycle"),
+    "rt18_p04_od_defer": ("pins",
+        ('    integer i;\n    always @(*) begin\n',
+         '        if (cmd_valid) begin\n',
+         '                            n_uio_oe  = cmd_data[0] ? (uio_oe & ~pin_bit) : (uio_oe | pin_bit);\n'),
+        ("    integer i;\n    reg [7:0] pend_m, pend_v;\n    always @(posedge clk) if (!rst_n) begin pend_m <= 8'd0; pend_v <= 8'd0; end\n        else if (cmd_valid) begin pend_m <= (cmd_op == OP_WRITE) ? (od_mask & pin_bit) : 8'd0; pend_v <= {8{~cmd_data[0]}}; end\n    always @(*) begin\n",
+         '        if (cmd_valid) begin\n            n_uio_oe = (uio_oe & ~(pend_m & od_mask)) | (pend_m & od_mask & pend_v);\n',
+         ''),
+        ["pins_X"], 'SET/CLR on an open-drain pin reaches the pad only at the next pin command, whenever that is'),
+    "rt18_p05_set_releases": ("pins",
+        'n_uio_out = cmd_data[0] ? (uio_out | pin_bit) : (uio_out & ~pin_bit);',
+        'n_uio_out = cmd_data[0] ? (uio_out | pin_bit) : (uio_out & ~pin_bit);\n                            if (cmd_data[0]) n_uio_oe = uio_oe & ~pin_bit;',
+        ["pins_X"], 'SET on a push-pull pin 0-7 also clears its output enable: the pad is released, not driven high'),
+    "rt18_p06_uo16": ("pins",
+        "wire [7:0] uo_allowed = 8'hFC;",
+        "wire [7:0] uo_allowed = 8'hFF;",
+        ["pins_X"], 'SET 16 / SET 17 write, and pins 16, 17 read back 1'),
+    "rt18_p07_pin24": ("pins",
+        "(cmd_pin >= 5'd16) && (cmd_pin < 5'd24);",
+        "(cmd_pin >= 5'd16);",
+        ["pins_X"], 'SET/CLR of the reserved pins 26-31 write pins 18-23'),
+    "rt18_p10_reset_oe": ("pins",
+        "uio_out <= 8'd0; uio_oe <= 8'd0; od_mask",
+        "uio_out <= 8'd0; uio_oe <= 8'hFF; od_mask",
+        ["pins_X"], 'all bidirectional pins are driven low after reset'),
+    "rt18_p11_outb_prev": ("pins",
+        ('    integer i;\n    always @(*) begin\n',
+         '                            n_uio_out[i] = cmd_data[i];\n'),
+        ('    integer i;\n    reg [7:0] cd_q;\n    always @(posedge clk) if (cmd_valid && cmd_op == OP_OUTB) cd_q <= cmd_data;\n    always @(*) begin\n',
+         '                            n_uio_out[i] = cd_q[i];\n'),
+        ["pins_X"], 'OUTB writes the byte of the OUTB before it: the pins show a byte one OUTB late'),
+    "rt18_t01_run_swap": ("tile",
+        '.host_run_val (run_val)',
+        '.host_run_val ({run_val[0], run_val[1]})',
+        ["tile_W"], "the host's RUN bits reach the other thread"),
+    "rt18_t02_rst_swap": ("tile",
+        '.host_rst (rst_pulse)',
+        '.host_rst ({rst_pulse[0], rst_pulse[1]})',
+        ["tile_W"], "the host's soft reset clears the other thread's timer, DELAY count, LR and flags"),
+    "rt18_t03_pcwe_swap": ("tile",
+        '.host_pc_we (pc_we)',
+        '.host_pc_we ({pc_we[0], pc_we[1]})',
+        ["tile_W"], "a PC0 write moves thread 1's PC and the reverse"),
+    "rt18_t04_push_swap": ("tile",
+        '.push (outbox_push[g])',
+        '.push (outbox_push[1-g])',
+        ["tile_W"], "PUSH appends to the other thread's outbox"),
+    "rt18_t09_cmd_rep": ("tile",
+        '.cmd_valid (pin_valid)',
+        '.cmd_valid (pin_valid & ~rep_valid)',
+        ["tile_W"], "at the tile a replay apply drops the core's pin command of the same cycle, whatever pins the two name"),
+    "rt18_t10_cmd_ser": ("tile",
+        '.cmd_valid (pin_valid)',
+        ".cmd_valid (pin_valid & ~(ser_pin_valid & pin_pin < 5'd8))",
+        ["tile_W"], "at the tile a serializer write drops the core's command to any pin 0-7 of the same cycle"),
+    "rt18_h01_clr_then_rst": ("host",
+        "run_we <= 1'b0; rst_pulse <= 2'b00; pc_we",
+        "run_we <= 1'b0; rst_pulse <= {|fifo_clr[3:2], |fifo_clr[1:0]}; pc_we",
+        ["tile_H"], 'a FIFOCLR write soft-resets the thread one cycle after it clears the FIFO'),
+    "rt18_h02_ctrl_again": ("host",
+        "R_CTRL: if (data_idx == 8'd0) begin",
+        "R_CTRL: if (data_idx[0] == 1'b0) begin",
+        ["tile_H"], 'the third byte of a CTRL write is obeyed again (it can stop or reset a thread)'),
+    "rt18_f01_full15": ("fifo",
+        'assign full    = (wr_ptr[AW-1:0] == rd_ptr[AW-1:0]) && (wr_ptr[AW] != rd_ptr[AW]);',
+        'assign full    = count[AW] | (&count[AW-1:0]);',
+        ["tile_W"], 'a FIFO is full at 15 entries: PUSH blocks one byte early'),
 }
 
 
@@ -196,6 +323,19 @@ def s0name(text):
     return text.replace("`KEYER_", "`KEYER_S0_")
 
 
+def free_stub(text):
+    """The module of `text` with the same ports and parameters and nothing
+    inside but a free value ($anyseq, new in every cycle) on every output:
+    an over-approximation of the module, whatever it does."""
+    text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)
+    m = re.search(r"^module\b.*?\)\s*;", text, re.M | re.S)
+    head = re.sub(r"\boutput\s+reg\b", "output wire", m.group(0))
+    outs = re.findall(r"\boutput\s+wire\s*(?:\[[^\]]*\]\s*)?(\w+)\s*(?=[,)])", head)
+    if not outs or len(outs) != len(re.findall(r"\boutput\b", head)):
+        sys.exit("free_stub: not every output of %s is read" % head.split()[1])
+    return "`default_nettype none\n" + head + "\n" + "".join("    assign %s = $anyseq;\n" % o for o in outs) + "endmodule\n"
+
+
 def tasks():
     t = {}
     for kind, pre in (("core", "keyer_"), ("s0core", "keyer_s0_")):
@@ -206,6 +346,12 @@ def tasks():
     t["s0tile_F"] = dict(kind="tile", pre="keyer_s0_")
     t["tile_G"] = dict(kind="tile", pre="keyer_", props="tile_glue.sv")
     t["s0tile_G"] = dict(kind="tile", pre="keyer_s0_", props="tile_glue.sv")
+    for name, props, real in (("tile_W", "tile_wires.sv", ("core", "pins", "fifo")),
+                              ("tile_H", "tile_host.sv", ("host",))):
+        t[name] = dict(kind="tile", pre="keyer_", props=props, real=real)
+        t["s0" + name] = dict(kind="tile", pre="keyer_s0_", props=props, real=real)
+    for name in ("tile_H", "s0tile_H"):
+        t[name]["bmc"] = 10        # its counterexamples are whole SPI transactions: PDR finds them sooner
     t["pins_P"] = dict(kind="pins", pre="keyer_")
     t["s0pins_P"] = dict(kind="pins", pre="keyer_s0_")
     t["pins_X"] = dict(kind="pins", pre="keyer_", props="pins_exact.sv", top="timing_pins_x")
@@ -215,7 +361,7 @@ def tasks():
 
 def plant(d, pre, bug):
     """Apply planted bug to the copy of the frozen file in d. Returns False if not this tile kind's file."""
-    suffix, old, new, _, _ = BUGS[bug]
+    suffix, old, new = BUGS[bug][:3]
     path = os.path.join(d, pre + suffix + ".v")
     if not os.path.exists(path):
         return False
@@ -237,6 +383,7 @@ def build(name, spec, d, bug=None, engine="pdr"):
     pre = spec["pre"]
     isa = pre + "isa.vh"
     open(os.path.join(d, isa), "w").write(frozen(isa))
+    s0 = "-DQ_S0 " if pre == "keyer_s0_" else ""
     reads = []
     if spec["kind"] == "core":
         props = open(os.path.join(HERE, "core_props.sv")).read()
@@ -249,7 +396,7 @@ def build(name, spec, d, bug=None, engine="pdr"):
             text = with_include(text, os.path.join(d, "core_props.sv"))
         open(os.path.join(d, pre + "core.v"), "w").write(text)
         defs = " ".join("-D" + x for x in spec["defs"])
-        reads.append("read_verilog -formal -sv %s -I%s %s/%score.v" % (defs, d, d, pre))
+        reads.append("read_verilog -formal -sv %s%s -I%s %s/%score.v" % (s0, defs, d, d, pre))
         top = pre + "core"
     elif spec["kind"] == "tile":
         for f in TILE_FILES:
@@ -266,8 +413,17 @@ def build(name, spec, d, bug=None, engine="pdr"):
         open(os.path.join(d, "sram_free.v"), "w").write(open(os.path.join(HERE, "sram_free.v")).read())
         # the tile copy and the memory stub carry formal statements; the
         # other modules are read as for synthesis, without FORMAL
-        reads.append("read_verilog -formal -sv -I%s %s %s/sram_free.v" % (d, tile, d))
+        real = spec.get("real", TILE_FILES[1:])
+        reads.append("read_verilog -formal -sv %s-I%s %s %s/sram_free.v" % (s0, d, tile, d))
+        if props == "tile_wires.sv":
+            reads.append("read_verilog -sv %s" % os.path.join(HERE, "pin_ref.sv"))
         for f in TILE_FILES[1:]:
+            path = os.path.join(d, pre + f + ".v")
+            if f not in real:
+                stub = free_stub(open(path).read())
+                open(path, "w").write(stub)
+                reads.append("read_verilog -formal -sv %s" % path)
+                continue
             reads.append("read_verilog -sv -I%s %s/%s%s.v" % (d, d, pre, f))
         top = pre + "tile"
     else:
@@ -276,7 +432,8 @@ def build(name, spec, d, bug=None, engine="pdr"):
             plant(d, pre, bug)
         props = spec.get("props", "pins_props.sv")
         open(os.path.join(d, props), "w").write(open(os.path.join(HERE, props)).read())
-        s0 = "-DQ_S0 " if pre == "keyer_s0_" else ""
+        if props == "pins_exact.sv":
+            reads.append("read_verilog -sv %s" % os.path.join(HERE, "pin_ref.sv"))
         reads.append("read_verilog -sv %s/%spins.v" % (d, pre))
         reads.append("read_verilog -formal -sv %s%s/%s" % (s0, d, props))
         top = spec.get("top", "timing_pins")
@@ -383,7 +540,7 @@ def run_task(name, spec, base, bug=None):
     if bug:
         # a planted bug: look for the counterexample first, by bounded model
         # checking (PDR finds it too, but its run time varies from 1 s to minutes)
-        r = sh(["yosys-abc", "-c", "read_aiger %s; fold; strash; print_stats; bmc3 -F 300 -T 120" % aig])
+        r = sh(["yosys-abc", "-c", "read_aiger %s; fold; strash; print_stats; bmc3 -F 300 -T %d" % (aig, spec.get("bmc", 120))])
         open(os.path.join(d, "bmc.log"), "w").write(r.stdout)
         m = re.search(r"Output (\d+) of miter .* was asserted in frame (\d+)", r.stdout)
         if m:
@@ -430,23 +587,29 @@ def main(argv):
     os.makedirs(base, exist_ok=True)
     print("RTL at %s (%s); work directory %s" % (
         REF, sh(["git", "-C", ROOT, "rev-parse", "--short", REF + "^{commit}"]).stdout.strip(), base), flush=True)
-    ok = True
     if "--bug" in argv or "--bugs" in argv:
-        names = list(BUGS) if "--bugs" in argv else [argv[argv.index("--bug") + 1]]
-        for b in names:
-            for t in BUGS[b][3]:
-                for tt in (t, "s0" + t):          # both tile kinds
-                    res = run_task(tt, T[tt], base, bug=b)
-                    line("%s+%s" % (tt, b), res)
-                    ok = ok and res[0] == "FAIL"
-        print("planted bugs: %s" % ("every one is caught" if ok else "NOT every one is caught"))
+        names = list(BUGS) if "--bugs" in argv else argv[argv.index("--bug") + 1:]
+        todo = [("%s+%s" % (tt, b), tt, b) for b in names for t in BUGS[b][3]
+                for tt in (t, "s0" + t)                       # both tile kinds
+                if len(BUGS[b]) < 6 or BUGS[b][5] == T[tt]["pre"]]
+        ok = run_all(todo, T, base, "FAIL")
+        print("planted bugs: %d, %d runs: %s" % (
+            len(names), len(todo), "every one is caught" if ok else "NOT every one is caught"))
         return 0 if ok else 1
     names = [a for a in argv if not a.startswith("-")] or list(T)
-    for n in names:
-        res = run_task(n, T[n], base)
-        line(n, res)
-        ok = ok and res[0] == "PASS"
+    ok = run_all([(n, n, None) for n in names], T, base, "PASS")
+    print("tasks: %d: %s" % (len(names), "every one passes" if ok else "NOT every one passes"))
     return 0 if ok else 1
+
+
+def run_all(todo, T, base, want):
+    """Run (label, task, bug) entries, JOBS at a time, and print them in order. True if every verdict is `want`."""
+    ok = bool(todo)
+    with ThreadPoolExecutor(max_workers=max(1, JOBS)) as ex:
+        for (label, _, _), res in zip(todo, ex.map(lambda x: run_task(x[1], T[x[1]], base, bug=x[2]), todo)):
+            line(label, res)
+            ok = ok and res[0] == want
+    return ok
 
 
 if __name__ == "__main__":

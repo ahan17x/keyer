@@ -155,12 +155,12 @@ that reproduces its numbers; the counts below are those of this tree
   (the other two cannot run there, for stated reasons); 13 of them pass
   with the layout's delays at each of the three corners. The hardened
   netlist is also proved equivalent to the RTL as synthesis reads it
-  (15,312 of 15,312 points, every flop paired; `lec` run 51659445477). QA
-  red teams 14 and 15 found gaps in both checks: seven wrong designs of
-  kinds the equivalence check did not look at passed it, and some
+  (15,312 of 15,312 points, every flop paired; `lec` run 51929305443). QA
+  red teams found gaps in both checks: seven wrong designs passed the
+  equivalence check, then eighteen of another thirty after its repair, and some
   failures could have left a gate-level run green. Both were fixed and
   rerun on the same netlist with the same results; the equivalence check
-  now refuses all seven designs, and planted faults in the netlist and its
+  now accepts one form of netlist and refuses 32 of those designs, and planted faults in the netlist and its
   delays fail the gate-level runs as they must (`gl_full` run
   51659526282). The planted designs stay in the workflows as controls.
 - A gap in the lockstep itself, found and closed (BUGS 100): until

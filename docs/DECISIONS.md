@@ -3228,3 +3228,30 @@ Choices taken by this session:
 5. **The result of the 36 pre-registered cases is written on master now**,
    from `fw`'s page and the run's own logs, because master's page said they
    had not run (BUGS 197). Only that text comes from `fw`.
+
+## D-112 2026-12-26 QA's second round on the proofs and the netlist check: assert or refuse, not narrow
+
+QA's red teams 18 and 19 got new wrong designs past the timing proofs
+(P1b) and the netlist equivalence check (P2b) after both had been repaired
+once (BUGS 201, 202). QA would close either by a stronger check or by a
+narrower claim. Choices taken by this session, under D-110 ("fix the
+control, not the claim") and D-111 (no questions):
+
+1. **State the whole rule instead of adding the missed cases.** The first
+   repairs each listed what had been shown wrong, and the next round wrote
+   the same faults differently. So the netlist check now accepts one form
+   of netlist and refuses the rest, and the pin unit is compared with a
+   complete reference of SEMANTICS 5.3. Rejected: 18 more patterns, 19
+   more assertions.
+2. **Units replaced by free outputs** (`tile_W`, `tile_H`). It proves more
+   than the frozen units need and is fast; with every unit frozen, PDR gave
+   QA no verdict on one of these bugs. Rejected: assumptions about the
+   replaced units.
+3. **The netlist check refuses constants and `assign`** although either
+   can be right, because the freeze's netlist has none. A later layout that
+   has them needs a reviewed change to `netlist_form.py`.
+4. **Narrowed where nothing was proved:** the memory's address path, the
+   host's reads, data on the tile's wires, `rtl_func`. They are listed in
+   PROOFS.md and `formal/lec/README.md`.
+
+No hardware change; no property was weakened to pass.

@@ -1,6 +1,6 @@
 # The timing theorem of docs/PROOFS.md: `python3 formal/timing/run.py`
-# proves each part (20 tasks: both core kinds, both tiles, both pin units)
-# for every depth, and `run.py --bugs` plants each of its 21 bugs on both
+# proves each part (26 tasks: both core kinds, both tiles, both pin units)
+# for every depth, and `run.py --bugs` plants each of its 47 bugs on both
 # tile kinds and must see every one caught. Both on the RTL of the pushed
 # commit (REF=HEAD; src/ is the frozen keyer-s5's, so the same proof).
 # About four minutes. A new workflow, not one of the template's (D-109 2).

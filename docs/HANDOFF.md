@@ -11,7 +11,7 @@ Freeze:   FROZEN 2026-12-23: keyer-s5 = rtl-freeze = ff7279b (src 11695fed
           = gds 51012864700's). No hardware changes (D-104, D-108, D-110)
 Order:    D-111 (Ahan 12-26): rounds until stopped; round 1 = D-110's rest,
           then the SDF extension in batches (GL_SDF.md 9), no questions
-D-110:    DONE, green on gds 51012864700: lec 51659445477 (QA's 7 refused),
+D-110:    DONE, green on gds 51012864700: lec 51929305443 (32 of QA's refused),
           gl_full 51659526282 (109, 3 x 13), gl_catalogue 51659529779 (109);
           claims updated; QA asked to re-check (table below)
 Learn:    merged 12-26 as written: 8 of 20, disclosures kept
@@ -19,8 +19,8 @@ SDF ext:  batches 1 to 4 of 6: 240 of 240; batch 5 running (runs in GL_SDF.md 9)
 Move:     not before Ahan's go. Dry run 4 on 29b5bbd: gates a, c, d PASS;
           gate b in full waits for QA's local sweeps. Missing: list below
 Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived (BUGS 190)
-QA:       chip bugs: none open. QA closed P3, P3b, C1, C3, C4;
-          P1, P2 re-check running; C2 fixed again 12-26. F1-F25: fw session
+QA:       chip bugs: none open. QA closed P2, P3, P3b, C1 to C4; P1b fixed
+          12-26 (BUGS 202, D-112), QA to re-check. F1-F25: fw session
 Firmware: fw not merged (bench runs on it)
 ```
 
@@ -45,7 +45,7 @@ one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 |---|---|
 | `fw` merged. No commit on it names QA's F1 to F11 as fixed yet (last commit read: 0caa98c, 12-26 01:24); QA has since added F12 to F25 on the bench checks (qa e78027b, "Fix before filming"). The merge conflicts in `.gitignore`, `docs/GATELEVEL.md`, `docs/GL_SDF.md`, `test/tb.v` and `test/test_catalogue_pads.py`; keep master's side of the last two's red team 15 fixes, and `fw`'s `SDF=` build | firmware session, then this one |
 | The bench results of 12-25 and 12-26 (on `fw`: BENCH 8.9, `docs/bench_1225.md`, `captures/bench_1225/`); the third filmed sweep stands at 59 of 60, flexray failed through the harness (FB-054) | firmware session |
-| QA's re-check of P1 to P3 and C1 to C4 | QA |
+| QA's re-check of P1b (the rest is closed) | QA |
 | QA's files on master (docs/QA.md, docs/NUMBERS.md, tools/qa/, test/qa/): docs name them "on branch `qa`", which the new repository will not have (question 11) | this session, once QA's farm ends on 12-27 |
 | README's two marked places (the opening paragraph; how the project was made, including AI use), and a read of SUBMISSION section 5, which is written | Ahan |
 | A last dry run on the tree with all of the above, all four gates | this session |
@@ -65,12 +65,11 @@ saw; anything else is a finding. `NL` is the freeze's netlist,
 
 | Item | Run | Expect |
 |---|---|---|
-| **P1** proofs pass (BUGS 191; 706d217) | `cd formal/timing && python3 run.py` (about 90 s) | 20 of 20 PASS, your six tasks among them (`tile_G`, `s0tile_G`, `pins_X`, `s0pins_X`, `core_R`, `s0core_R`) |
-| P1 your ten missed bugs | `python3 run.py --bugs` (about 2 min 15 s) | 44 of 44 runs caught; yours are `rt13_*` in `run.py` |
-| P1 your own script | red team 13's `runall.sh` on branch `qa`, pointed at master's `formal/timing` | every design caught |
-| P1 the claim | `docs/PROOFS.md`, "Status, 2026-12-24" | says what is not proved: other pin-writing instructions' exact cycle, the memory address path, host decoding |
-| **P2** the seven designs (BUGS 193 to 195; 8e7bc64..3324355) | `bash formal/lec/qa_controls.sh NL . OUTDIR` from the repository root (about 40 s; the environment the script's head names), and your own seven designs through `formal/lec/run.sh` | all seven refused, each for its own class (table in VERIFICATION 6d) |
-| P2 the real netlist | `lec` 51659445477, artifact `lec_51012864700_netlist` | 15,312 of 15,312, EQUIVALENT; `commute` passes; `invert`, `swap`, `reset`, `reroute`, `cut` fail |
+| **P1b** proofs pass (BUGS 202) | `python3 formal/timing/run.py` (about a minute; `JOBS`, default 4, tasks at a time) | 26 of 26 PASS; new: `core_E`, `tile_W`, `tile_H`, both kinds; `pins_X` rewritten |
+| P1b your 26 bugs (25 missed, and h02) | `python3 formal/timing/run.py --bugs` (about 2 min) | 95 of 95 runs caught; yours are `rt13_*` and `rt18_*` in `run.py` |
+| P1b your own scripts | red team 18's `rt.py` with `E`, `tile_W`, `tile_H` added to its task lists; new bugs of your own, best in the stand-ins' boundary (`free_stub`) and in `pin_ref.sv` against 5.3 | caught, or on the list of the next row |
+| P1b the claim | `docs/PROOFS.md`, "Status, 2026-12-26", and the eight sentences your report names | "Still not proved" lists the memory address path, the host's reads, data on the tile's wires, the step to the theorem |
+| **P2**, P2b: closed by you at 30633fa | the full proof has since run with those checks: `lec` 51929305443 | 15,312 of 15,312, EQUIVALENT; 32 of your designs refused |
 | P2 the claim | `formal/lec/README.md`, "What the check does not cover" | try to build an eighth wrong design that passes and is not on that list |
 | **P3** the gate-level run (BUGS 196; cc24bbd..657a394) | `gl_full` 51659526282, artifacts `gl_full_results`, `gl_controls`, `gl_timing_netlists` | 109 and 3 x 13 passes, none skipped; three controls failed as they must; 51,737 cell delays matched at each corner, 0 unmatched. **P3b** (BUGS 199): `python3 -m pytest -q tools/test_sdf_delays.py`, and your eight plants with `--corner nom_slow_1p08V_125C`: n1, n2, n3, n4, n6, n7 refused; n5 accepted (one value is both edges, FACTS V9); n8 accepted (cannot be seen from the two files) |
 | P3 G1 to G6 | `python3 -m pytest -q tools/test_gl_shards.py tools/test_sdf_delays.py tools/test_gl_controls.py tools/test_gl_workflows.py tools/test_gl_catalogue.py`, then your red team 15 plants on master's scripts | all pass; S2 (flops without delay), the floating IRQ, the skipped test and the `<error>` result are each refused |

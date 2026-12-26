@@ -53,6 +53,8 @@
             if (g_sg == `KEYER_SERG_RX) assert(dbg_retire == (ser_rx_valid || ser_rx_end));
             if (g_sg == `KEYER_SERG_WT) assert(dbg_retire == (ser_tx_idle && !ser_tx_full));
         end
+        if (g_x && g_maj == `KEYER_MAJ_MISC && (g_op == `KEYER_SERI || g_op == `KEYER_SERIC))
+            assert(dbg_retire == !ser_tx_full);
     end
 
     // G2/G3 (P at the tile): the drive registers change only at the end of a

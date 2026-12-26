@@ -14,27 +14,28 @@ workflow "by hand" is started from the Actions tab or with
 ## The timing theorem
 
 What [PROOFS.md](PROOFS.md) proves, and where it stops (after QA's red
-team 13, D-110): on the core alone, with every core input free, the
-slots, the commit rule of the waits, `WAITD`'s exactness and the short
-list of what can hold a thread, and that a host RUN write sets the
-thread's running bit; at the tile, through its own wiring, that the
-waits read the tile's own pin unit, FIFOs and serializer, that the drive
-registers change only after a committed pin-writing instruction or
-another writer, that a committed `SET` or `CLR` changes its pin at the
-end of exactly its slot (no other writer on that pin), the fetch rule,
-and that the host uses program memory only while both threads are
-stopped; on the pin unit, that a core write lands in the next cycle and
-that the levels are the pads two cycles earlier. All for every program
-and every depth on both tile kinds. Not covered: the exact cycle of the
-other pin-writing instructions (proved: pins change at no other time),
-the program memory's address path, the host interface's decoding, the
-step from the parts to the theorem (a written argument), values, the
-crossbar, the serializer's own pin timing, the SRAM macro and silicon.
+teams 13 and 18, D-110, D-112): on the core alone, with every core input
+free, the slots, the commit rule of the waits, `WAITD`'s exactness, the
+next PC of every instruction, the short list of what can start, stop or
+hold a thread, and the command each instruction sends; at the tile,
+through its own wiring, that the waits read the tile's own pin unit,
+FIFOs and serializer, that every pin-writing instruction changes its pins
+at the end of exactly its slot (but a pin a later writer of the same
+cycle names) and nothing but it and the other three writers changes them,
+that the host's strobes act on the thread they name, the fetch rule, and
+that the host uses program memory only while both threads are stopped; at
+the SPI pads, the cycle, thread and value of every write strobe; on the
+pin unit, SEMANTICS 5.3 whole, and that the levels are the pads two
+cycles earlier. All for every program and every depth on both tile kinds.
+Not covered: the program memory's address path, the host interface's
+reads, the data on the tile's wires between units, the step from the parts
+to the theorem (a written argument), values, the crossbar, the
+serializer's own pin timing, the SRAM macro and silicon.
 
 | Claim | Value | How to check it | Recorded in |
 |---|---|---|---|
-| The proved parts, on the frozen RTL | 20 of 20 tasks proved for every depth (both core kinds, both tiles, both pin units; PDR, and k-induction for `DELAY`), about 90 s; 6 of them added 2026-12-24 from QA's red team 13 | `python3 formal/timing/run.py` (needs `yosys`, `yosys-abc`, `yosys-smtbmc`, `z3`); the `timing_proof` workflow, on every push that touches `src/` or `formal/` | [PROOFS.md](PROOFS.md), "The proofs" |
-| The proofs can fail | 21 planted bugs, each on both tile kinds: 44 runs, every one a counterexample, about 140 s. Ten of them are QA's red team 13's, which the first 14 tasks passed (among them every pin edge one cycle late) | `python3 formal/timing/run.py --bugs` (`--list` shows the edits); the same workflow | [PROOFS.md](PROOFS.md), "Planted bugs" |
+| The proved parts, on the frozen RTL | 26 of 26 tasks proved for every depth (both core kinds, both tiles, both pin units; PDR, and k-induction for `DELAY`), about a minute; 12 of them added after QA's red teams 13 and 18 | `python3 formal/timing/run.py` (needs `yosys`, `yosys-abc`, `yosys-smtbmc`, `z3`); the `timing_proof` workflow, on every push that touches `src/` or `formal/` | [PROOFS.md](PROOFS.md), "The proofs" |
+| The proofs can fail | 47 planted bugs on both tile kinds: 95 runs, every one a counterexample, about two minutes. 36 of them are QA's, which the tasks of 2026-12-23 or 2026-12-24 did not catch (among them every pin edge one cycle late) | `python3 formal/timing/run.py --bugs` (`--list` shows the edits); the same workflow | [PROOFS.md](PROOFS.md), "Planted bugs" |
 | Per-program trial, a demonstration of the method | 3 programs (`midi`, `tca6408a`, `microwire`) proved never to reach a `WAITD` late, for every input, when the host starts them once; nothing is claimed for the rest of `fw/` | `bash formal/timing/trial.sh` | [PROOFS.md](PROOFS.md), last section |
 
 ## The chip
@@ -71,7 +72,7 @@ crossbar, the serializer's own pin timing, the SRAM macro and silicon.
 | The RTL in lockstep with the golden model, every cycle from reset, all three tiles | 111 cocotb tests in 21 modules, 0 failed (default build 107 passed and 4 skipped; three tiles 109 and 2; the chip's own build, three tiles with 512 words on tile 0, 110 and 1) | `cd test && make`; the chip's build: `cd test && make NCORES=3 MEM512=1`; the `test` and `check` workflows on every push | [VERIFICATION.md](VERIFICATION.md) layer 4 |
 | Formal proofs: FIFO, pin unit, core, capture and replay, serializer, crossbar | all pass | `cd formal && yowasp-sby -f pins.sby && yowasp-sby -f fifo.sby && ./run_core_pdr.sh && yowasp-sby -f capture.sby && ./run_ser.sh && yowasp-sby -f xbar.sby`; all of them: `bash scripts/check_all.sh` (the `check` workflow) | [VERIFICATION.md](VERIFICATION.md) layer 5 |
 | Tiles 1 and 2 equal the tile they were taken from, with one fix | 5,724 of 5,724 points; the fix proved under one stated assumption | `bash formal/legacy_s0/equiv.sh`; `bash formal/legacy_s0/fix.sh all` (both in `scripts/check_all.sh`) | [VERIFICATION.md](VERIFICATION.md) section 6c |
-| The hardened netlist equals the RTL as synthesis reads it | 15,312 of 15,312 points proved; 4,952 of 4,952 netlist flops paired; 5 planted bugs caught, 1 equivalent edit passes; QA's seven wrong designs (red team 14: a net with two drivers, a cell model in the netlist file, an undriven RTL wire, simulation-only RTL, a sensitivity list, a define in the configuration), which an earlier version of the check passed, all refused (`lec` run 51659445477 on the freeze's layout run, 2026-12-24). Not covered: the macros' insides, timing, and simulation semantics outside the refused kinds (listed in `formal/lec/README.md`) | `bash formal/lec/run.sh NETLIST` (method: [`formal/lec/README.md`](../formal/lec/README.md)); `python3 -I formal/lec/plant.py NETLIST OUTDIR` for the planted bugs, `formal/lec/qa_controls.sh` for QA's; the `lec` workflow (`.github/workflows/lec.yaml`) runs all of them after every successful `gds` run, and by hand with input `gds_run` | [VERIFICATION.md](VERIFICATION.md) section 6d |
+| The hardened netlist equals the RTL as synthesis reads it | 15,312 of 15,312 points proved; 4,952 of 4,952 netlist flops paired; 5 planted bugs caught, 1 equivalent edit passes; 32 of QA's wrong designs (red teams 14 and 19), 24 of which an earlier version of the check passed, all refused (`lec` run 51929305443 on the freeze's layout run, 2026-12-26). Not covered: the macros' insides, timing, and simulation semantics outside the refused kinds (listed in `formal/lec/README.md`) | `bash formal/lec/run.sh NETLIST` (method: [`formal/lec/README.md`](../formal/lec/README.md)); `python3 -I formal/lec/plant.py NETLIST OUTDIR` for the planted bugs, `formal/lec/qa_controls.sh` for QA's; the `lec` workflow (`.github/workflows/lec.yaml`) runs all of them after every successful `gds` run, and by hand with input `gds_run` | [VERIFICATION.md](VERIFICATION.md) section 6d |
 | The whole suite on the hardened netlist | 109 of the 111 tests run on the netlist and all 109 pass (result files: 109 passes, none skipped or errored); 2 cannot run there (reasons in VERIFICATION section 7) (`gl_full` run 51659526282 on the freeze's layout run, 2026-12-24, with the checks QA's red team 15 asked for; the earlier run 51370192306 gave the same counts). Netlist-side controls in the same run: the IRQ pad floating and a stuck program counter bit both fail at the pads. At the freeze's layout run, the template's gate-level job: 35 passed, 71 skipped, 0 failed of 106 | the `gl_full` workflow by hand (`.github/workflows/gl_full.yaml`, input `gds_run`), its `gl` jobs; on the RTL through the same pads-only harness: `cd test && make KEYER_PADS_ONLY=1 NCORES=3 MEM512=1`; the template's job: `gl_test` in the `gds` workflow | [VERIFICATION.md](VERIFICATION.md) section 7 |
 | Timing simulation with the layout's delays | 13 tests pass at each of the three corners (fast, typical, slow), locally and in `gl_full` run 51659526282 (39 passes; every one of the 51,737 cell delays the netlist can take is matched, per corner, the SRAMs' included). Controls in the same run: an SDF without the flops' delays is refused, and a netlist with delays twice the slow corner's fails at the pads | `gl_full`'s `delays` and `timing` jobs (`test/sdf_delays.py` writes the layout's SDF delays into the netlist) | [VERIFICATION.md](VERIFICATION.md) section 7b |
 | The protocol catalogue on the hardened netlist, through the pads | 109 of 109 judges pass without delays (`gl_catalogue` run 51659529779); with the layout's delays, a pre-registered draw of 12 at three corners, 36 of 36 (`gl_sdf` run 51424814245, without the SRAMs' output delay, which timing analysis covers); an extension beyond that draw is listed apart | the `gl_catalogue` workflow by hand; the draw: `python3 tools/gl_catalogue.py sdf-ext` (batch 6 is the draw) | [GATELEVEL.md](GATELEVEL.md), [GL_SDF.md](GL_SDF.md) |

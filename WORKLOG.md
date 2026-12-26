@@ -1588,3 +1588,16 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   pytest had 3,566 passed, 149 skipped and 4 failed of 3,719. Besides the four on
   time limits, a real one: BUGS 200, `test_commit_proto.py` in the moved
   tree. Fixed and run on both trees. The four run again one at a time.
+- **Extension batches 3 and 4** (gl_sdf_ext 51921723543, 51927938849): 60
+  of 60 each, 4,911,579 and 4,531,587 cycles, checked as before. 240 of
+  240 so far. Batch 5 running: 51933603996.
+- **QA's P2b, BUGS 201:** `formal/lec` now accepts one form of netlist
+  (cells and SRAMs joined by one-bit wires) and has stricter RTL rules.
+  Full proof with it: `lec` 51929305443, 15,312 of 15,312, 32 of QA's
+  designs refused, the planted bugs as before. QA closed P2b.
+- **QA's P1b, BUGS 202, D-112:** three new timing-proof tasks per tile kind
+  and a complete `pins_X`. 26 of 26 tasks proved for every depth (54 s),
+  47 planted bugs, 95 runs, every one caught (108 s). `run.py` runs four
+  tasks at a time. PROOFS.md, README, EVIDENCE, SUBMISSION, VERIFICATION
+  updated. Not run locally: the full pytest and cocotb suites (gate b's
+  reruns have the Mac); `check` runs them on this push.

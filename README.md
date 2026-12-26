@@ -29,15 +29,15 @@ gives the command or workflow that checks each one):
   netlist) with the model (as of 2026-12-23).
 - **Netlist equals RTL:** the hardened netlist's logic is proved
   equivalent to the RTL as synthesis reads it, 15,312 of 15,312 points,
-  every flop paired (`lec` run 51659445477 on the freeze's layout run).
-  Before the proof, the check refuses a net with two drivers, a net with
-  none, a cell model defined inside the netlist file, and RTL that
-  simulation and synthesis would read differently. A QA red team had
-  built seven wrong designs of these kinds that passed an earlier version
-  of the check; the same run refused all seven, and they stay in the
-  workflow as controls. What it does not cover (the SRAM macros' insides,
-  timing, simulation semantics outside those kinds) is listed in
-  [`formal/lec/README.md`](formal/lec/README.md).
+  every flop paired (`lec` run 51929305443 on the freeze's layout run).
+  Before the proof, the check refuses a netlist that is anything but
+  library cells and memories joined by single wires with one driver each,
+  and RTL that simulation and synthesis would read differently. A QA red
+  team twice built wrong designs that passed an earlier version of the
+  check (seven, then eighteen); the same run refused 32 of its designs,
+  and they stay in the workflow as controls. What it does not cover (the
+  SRAM macros' insides, timing, some differences between simulation and
+  synthesis) is listed in [`formal/lec/README.md`](formal/lec/README.md).
 - **Gate level:** 109 of the 111 tests run on the hardened netlist, and
   all 109 pass (two cannot run there, for stated reasons); 13 tests with
   the layout's delays pass at each of the three corners (`gl_full` run
@@ -61,16 +61,16 @@ holds a thread back but those waits, the other thread's `STOP`
 instruction, the host stopping or resetting it, and the loss of the first
 slot after a start. This is machine-proved for every program and every
 depth, on both kinds of core (`python3 formal/timing/run.py`;
-`run.py --bugs` shows 21 planted bugs caught). At the core's own pins,
+`run.py --bugs` shows 47 planted bugs caught). At the core's own pins,
 also proved: the waits read the core's own pin, FIFO and serializer
-flags, and a `SET` or `CLR` changes its pin at the end of exactly its
-slot when no other writer writes that pin. A QA red team first showed a
-core whose every pin edge was one cycle late passing the proofs; its
-checks are now part of them. Not yet proved: that the other pin-writing
-instructions take effect in their slot (what is proved for them: pins
-change at no other time), the program memory's address path, the host
-interface's decoding, and the step from the parts to the whole, which is
-a written argument.
+flags; every pin-writing instruction changes its pins at the end of
+exactly its slot, except a pin that another writer names in the same
+cycle; and the host's write commands reach the thread they name, in the
+cycle the contract states, from the SPI pins on. A QA red team twice
+showed wrong designs passing the proofs (the first: a core whose every
+pin edge was one cycle late); each of those designs is now refused. Not
+proved: the program memory's address path, the host interface's reads,
+and the step from the parts to the whole, which is a written argument.
 Values, the crossbar, the serializer's own pin timing, the SRAM macro and
 silicon are not covered either ([docs/PROOFS.md](docs/PROOFS.md)). As a
 demonstration of the method, three programs (`midi`, `tca6408a`,
@@ -208,10 +208,11 @@ what it prints.
   three cores (111 tests). Formal proofs cover the FIFO, the pin unit, the
   core's timer, control rules and thread select, capture and replay, the
   serializer and the crossbar, and prove cores 1 and 2 equal to the core
-  they were taken from; the core's datapath, the host interface and the
-  top level have no formal proofs and rest on the lockstep tests. The
+  they were taken from; the core's datapath, the host interface's
+  reads and the top level have no formal proofs and rest on the lockstep
+  tests. The
   timing proofs above cover each core's instruction unit and its wiring
-  to its own pins, within the limits stated there ([docs/PROOFS.md](docs/PROOFS.md)). The hardened netlist is proved
+  to its own pins and host port, within the limits stated there ([docs/PROOFS.md](docs/PROOFS.md)). The hardened netlist is proved
   equivalent to the RTL as synthesis reads it (15,312 of 15,312 points;
   the limits of that check are in the list at the top). Mutation testing measures the suite itself
   (on the frozen RTL: 3,340 of 3,478 faults caught, 0 survivors, the
