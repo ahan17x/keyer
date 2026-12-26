@@ -51,31 +51,32 @@ one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 
 ### For QA: please re-check (D-110 6)
 
-QA's red teams 13 to 15 and clean-machine findings, as fixed on master.
-Please re-run your controls against master and say in docs/QA.md whether
-each holds:
+All of it is on `master`; use a fresh clone or worktree of the commit this
+section is in, not `rtl-freeze` (the chip is the same, src tree 11695fed;
+the checks are newer). For each row write "holds" or "does not hold" in
+docs/QA.md with the command's own output. "Expect" is what this session
+saw; anything else is a finding. `NL` is the freeze's netlist,
+`tt_um_ahan17x_keyer.v` from the `tt_submission` artifact of gds run
+51012864700.
 
-- **P1** (BUGS 191, 706d217): `formal/timing` now has your six tasks
-  (`tile_G`, `s0tile_G`, `pins_X`, `s0pins_X`, `core_R`, `s0core_R`) and
-  your ten missed bugs as `rt13_*` planted bugs; `run.py` 20 of 20 PASS,
-  `run.py --bugs` 44 of 44 caught. PROOFS.md "Status, 2026-12-24" says
-  what is still not covered. Re-run `runall.sh` against master's run.py.
-- **P2** (BUGS 193 to 195, 8e7bc64..3324355): `formal/lec` refuses your
-  seven designs before the proof (`rtl_check.py`, Yosys `check` on both
-  sides, `cells.py` refuses a netlist that defines a module);
-  `formal/lec/plant_qa.py` is your script ported, and the `lec` workflow
-  runs all seven after the real check (`qa_controls.sh`). Rerun on
-  gds 51012864700: `lec` 51659445477. `formal/lec/README.md` lists what it
-  still does not cover.
-- **P3** (BUGS 196, cc24bbd..cba0a11): G1 to G6 as you suggested; your
-  report plants and SDF plants are pytest controls; gl_full has a
-  netlist-side `controls` job and gl_catalogue a `netlist_control` job.
-  Reruns on gds 51012864700: gl_full 51659526282, gl_catalogue
-  51659529779.
-- **C1** (BUGS 192, 9cf589a): `keyerasm -l X --check-timing` writes the
-  listing. **C2, C3, C4** (d8d656c and 9a4607c): README install block
-  with a venv, run times, micropython package; wording points; the two
-  "Ahan writes this" placeholders are Ahan's.
+| Item | Run | Expect |
+|---|---|---|
+| **P1** proofs pass (BUGS 191; 706d217) | `cd formal/timing && python3 run.py` (about 90 s) | 20 of 20 PASS, your six tasks among them (`tile_G`, `s0tile_G`, `pins_X`, `s0pins_X`, `core_R`, `s0core_R`) |
+| P1 your ten missed bugs | `python3 run.py --bugs` (about 2 min 15 s) | 44 of 44 runs caught; yours are `rt13_*` in `run.py` |
+| P1 your own script | red team 13's `runall.sh` on branch `qa`, pointed at master's `formal/timing` | every design caught |
+| P1 the claim | `docs/PROOFS.md`, "Status, 2026-12-24" | says what is not proved: other pin-writing instructions' exact cycle, the memory address path, host decoding |
+| **P2** the seven designs (BUGS 193 to 195; 8e7bc64..3324355) | `bash formal/lec/qa_controls.sh NL . OUTDIR` from the repository root (about 40 s; the environment the script's head names), and your own seven designs through `formal/lec/run.sh` | all seven refused, each for its own class (table in VERIFICATION 6d) |
+| P2 the real netlist | `lec` 51659445477, artifact `lec_51012864700_netlist` | 15,312 of 15,312, EQUIVALENT; `commute` passes; `invert`, `swap`, `reset`, `reroute`, `cut` fail |
+| P2 the claim | `formal/lec/README.md`, "What the check does not cover" | try to build an eighth wrong design that passes and is not on that list |
+| **P3** the gate-level run (BUGS 196; cc24bbd..657a394) | `gl_full` 51659526282, artifacts `gl_full_results`, `gl_controls`, `gl_timing_netlists` | 109 and 3 x 13 passes, none skipped; three controls failed as they must; 51,737 delays matched at each corner, 0 unmatched |
+| P3 G1 to G6 | `python3 -m pytest -q tools/test_gl_shards.py tools/test_sdf_delays.py tools/test_gl_controls.py tools/test_gl_workflows.py tools/test_gl_catalogue.py`, then your red team 15 plants on master's scripts | all pass; S2 (flops without delay), the floating IRQ, the skipped test and the `<error>` result are each refused |
+| P3 the catalogue | `gl_catalogue` 51659529779, artifact `gl_catalogue_netlist_control` and the 16 shards' logs | 109 of 109; `ir_rc5` with the IRQ pad cut fails at cycle 0 on uo1 |
+| P3 the SDF subset (BUGS 197) | `docs/GL_SDF.md` section 8 against the logs of `gl_sdf` 51424814245 | 36 of 36; IRQ undefined in 0 of 2,234,718 cycles; what each gap means for these cases is stated right |
+| New: the SDF extension | `docs/GL_SDF.md` section 9, `.github/workflows/gl_sdf_ext.yaml`, `tools/gl_catalogue.py sdf-ext` | the rules were pushed before the first batch; the order is the key order; no failed case is missing from the table |
+| **C1** (BUGS 192; 9cf589a) | `python3 tools/keyerasm.py fw/uart.s -l X --check-timing` | X is written |
+| **C2, C3** (d8d656c) | README's install block on a clean machine | works in a venv; the micropython package and the run times are stated |
+| **C4** (d8d656c, 9a4607c) | your wording points against README, SUBMISSION and EVIDENCE | taken; the two "Ahan writes this" placeholders stay for Ahan |
+| The claims now | README's list at the top, EVIDENCE's three gate-level rows, SUBMISSION, GATELEVEL, VERIFICATION 6d and 7 | nothing says more than the runs above show |
 
 ### For the firmware session (D-108; the review's findings in its files)
 

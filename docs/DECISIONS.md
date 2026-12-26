@@ -3193,3 +3193,38 @@ exact GitHub steps to Ahan. The move is planned for 12-28, 12-29 at the
 latest, and does not start before Ahan says go.
 
 Supersedes: the "Not yet" of 2026-12-24 in HANDOFF (same day).
+
+## D-111 2026-12-26 Ahan: work in rounds until stopped; the SDF extension; learn merged as written
+
+Ahan's order of 2026-12-26: work in rounds, commit and push at the end of
+every round, no hardware changes, no questions (take the safer choice,
+record it here, go on). Round 1 is D-110's rest: the three reruns read and
+the docs updated, QA told exactly what to re-check, branch `learn` merged
+with its result as written (8 of 20, the dcf77 re-run and the morse and
+gray notes disclosed), branch `fw` not merged (the bench still runs on it),
+and a dry run of the repo move with all four gates without `fw`'s bench
+results. Every later round extends the catalogue's SDF timing beyond the
+pre-registered subset, in batches toward all 109, labelled as an extension;
+every result goes into `docs/GL_SDF.md`, and a failure is investigated and
+written up, not tuned away.
+
+Choices taken by this session:
+
+1. **The order of the extension is the draw's own key order** (13th
+   smallest key first), so nobody picks which protocols come first.
+   Rejected: shortest first, or grouped by family (both are choices).
+2. **The extension runs on master's harness** (`test/sdf_delays.py`, the
+   one `gl_full` uses), not on `fw`'s (`$sdf_annotate`): `fw` is not to be
+   merged, and master's netlists include the SRAMs' clock-to-output delay,
+   which `fw`'s had to leave out. Because the two differ, the twelve drawn
+   judges run again as the last batch; their pre-registered result stays
+   the one from `fw`. Rejected: copying `fw`'s harness to master (a merge
+   in parts of a branch still in use).
+3. **The subset is counted as twelve drawn judges.** The order says 13; the
+   thirteenth is taken to be `ir_rc5`, which ran as the control. It was not
+   drawn, so it is in the extension.
+4. **The rules, the batches and the expectation are pushed before the first
+   batch runs** (GL_SDF.md section 9).
+5. **The result of the 36 pre-registered cases is written on master now**,
+   from `fw`'s page and the run's own logs, because master's page said they
+   had not run (BUGS 197). Only that text comes from `fw`.
