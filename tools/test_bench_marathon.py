@@ -253,3 +253,13 @@ def test_jtag_master_fails_when_the_scan_goes_to_the_other_register(tmp_path):
     with pytest.raises(AssertionError) as x:
         bm.bc.judge_csv(c, path, clk, dio=bm.DIO, rate_hz=10_000_000, model=False)
     assert "sigrok read ['IR " in str(x.value) and "'IR 0001001000110100" in str(x.value), str(x.value)
+
+
+def test_the_reset_mark_firmware_raises_its_pin_at_the_start():
+    """fw/reset_mark.s on the model: uo3 (pin 19) is low from reset and
+    goes high within the first cycles after the start, and stays."""
+    rig = pj.Rig(pj.fw_path("reset_mark.s"), bm.CLK, {}, host_gap=0)
+    rig.run(cycles=200)
+    e = rig.edges(bm.RESET_MARK[1])
+    assert e[0][1] == 0 and [v for _, v in e[1:]] == [1], e
+    assert e[1][0] - getattr(rig, "c_run", 0) < bm.SKIP, e

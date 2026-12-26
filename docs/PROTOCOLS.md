@@ -1,16 +1,20 @@
 # Protocols: one row each
 
-Kept current by the firmware session (docs/FACTORY.md). Status: `pass`, `fail`
+Every protocol firmware was written by a writer that could not see its
+test, and judged by a test the writer never saw. Status: `pass`, `fail`
 (with the reason), `writing`, `judging`, or blank (not started). "Judge"
 is the hidden test (`tools/judges/`); "runs" is the number of simulator
-processes the blind writer started (scripts/factory_sandbox.sh); "hand-ins"
-counts the writer's hand-ins; "tag" is the hardware the result holds on.
-Words are of 256, at 60 / 50 MHz. "Reason" is set for a fail, one of
-`memory`, `rate`, `crc`, `coding`, `pins`, `judge`, `other` (F-004 in
-docs/FACTORY_LOG.md; the tally is at the top of docs/FACTORY.md). "Clock"
-is the `CLK_HZ` the judge ran the firmware at in simulation: 60 MHz, or
-lower for a very slow protocol, whose wire timing is still the real one
-(F-005). Every protocol also assembles at 60 and 50 MHz.
+processes the blind writer started; "hand-ins" counts the writer's
+hand-ins; "tag" is the hardware the result holds on. Words are of 256,
+at 60 / 50 MHz. "Reason" is set for a fail, one of `memory`, `rate`,
+`crc`, `coding`, `pins`, `judge`, `other`: what stopped it, so the fails
+can be counted by cause. "Clock" is the `CLK_HZ` the judge ran the
+firmware at in simulation: 60 MHz, or lower for a very slow protocol
+(a frame a minute would take hours to simulate at 60 MHz), whose wire
+timing is still the real one. Every protocol also assembles at 60 and
+50 MHz. How the writers and judges are kept apart, and the tally of
+fails by cause, are in `docs/FACTORY.md`; the dated record is
+`docs/FACTORY_LOG.md`.
 
 ## Before this catalogue (not counted in it)
 
@@ -175,3 +179,21 @@ in tier 2 above. Not counted in the tiers.
 ## Tier 3: protocols outside sigrok, judged by an independent model
 
 Not started.
+
+## Other firmware in `fw/`: demos, engine examples and bench helpers
+
+Not protocols of the catalogue and not counted in any tally above. Each
+has its own test.
+
+| File | What it is | Test |
+|---|---|---|
+| `fw/bitflip.s` | fault injection on a UART line passed through the crossbar: one thread flips one bit | tools/test_fw_xbar_v2.py, test/test_xbar2.py |
+| `fw/fault_at.s` | the fault matrix's helper: waits for a line's first change, then a delay, then flips for a set time (docs/faults.md) | tools/test_faults.py, tools/test_quickstart.py |
+| `fw/i2c_meddle.s` | a third core on a shared I2C bus that breaks the next transfer on purpose | tools/test_fw_xbar_v2.py |
+| `fw/capture_demo.s` | the capture and replay engines on an I2C write (docs/CAPTURE.md) | test/test_host.py (on the RTL) |
+| `fw/eth_10bt_echo.s` | 10BASE-T receive and echo: every frame with a good FCS is sent back | tools/test_fw_eth_10bt_echo.py |
+| `fw/spi_ser_master.s` | an SPI master on the serializer's mode 3 | tools/test_ser_spi.py |
+| `fw/melody.s`, `fw/song.s` | the song demo: MIDI on one thread, a buzzer and a WS2812 stick on the other, streamed from the host | tools/test_melody.py, tools/test_song.py |
+| `fw/sle44xx_reader.s` | the card reader for `fw/sle44xx.s` on another tile of the same chip (the bench's two-tile run) | tools/test_sle44xx_loop.py |
+| `fw/lines.s` | the bench's wire check: every output toggles at a rate of its own | tools/test_bench_lines.py |
+| `fw/reset_mark.s` | the bench's reset mark: a second tile raises one pin when the tile under test starts | tools/test_bench_marathon.py |
