@@ -1584,3 +1584,7 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   with the Mac at load 160 to 200: `tools/test_mutate.py` (one test past its
   900 s) and three cocotb runs (check_all.sh's 3,600 s). They count as failed
   until run again, one at a time.
+- **Gate b, first pass ended:** 22 of check_all.sh's 25 other steps passed, and
+  pytest had 3,566 passed, 149 skipped and 4 failed of 3,719. Besides the four on
+  time limits, a real one: BUGS 200, `test_commit_proto.py` in the moved
+  tree. Fixed and run on both trees. The four run again one at a time.
