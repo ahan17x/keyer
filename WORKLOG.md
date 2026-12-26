@@ -1750,3 +1750,17 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   b, c and d have not run on it.
 - **D-113:** the new repository will not carry the Mac's folder path or the
   scope's serial number. Checked on the rehearsal: 0 files in all 47 commits.
+- **`fw` 271035c checked** (two commits): BENCH 8.4, capture and replay, ran
+  on the board at 18:13, not filmed, and passed; the 16:44 run had failed on
+  the harness. Checked here from the two recordings in git with an I2C
+  decoder of this session's own: 106 transfers in each, the same 1,263
+  bytes, no missing ACK, one clock beyond the last byte in every transfer
+  (the STOP), the same number of edges on SCL (22,947) and SDA (3,495), and
+  the bytes are the text's. Not checkable here: that no core ran firmware
+  during the replay (the log's word) and what the display showed (Ahan's
+  reading). A limit of `bench_replay.py compare`: it compares what sigrok
+  decodes, and in the all-zero parts of the display's data one lost clock
+  decodes to the same bytes (seen on damaged copies, in both decoders); the
+  clock counts above rule it out for this run.
+- The merge and the tidy step rehearsed again on 5c758b5 + 271035c: the
+  same, and 59 tests of the changed tools pass on the moved tree.
