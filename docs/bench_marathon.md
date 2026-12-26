@@ -32,6 +32,9 @@ results go in section 5 and change none of the rest.
   times from the AD3's samples; the check's clock is the case's). Anything
   else is a fail: an assertion, a capture that did not trigger, a timeout,
   an exception. Each recording is kept (`captures/wf/cat_ID.csv`).
+  Since 2026-12-26 a pass also needs every line the chip drives to be
+  as the golden model's, edge for edge (section 4.7). The four filmed
+  takes were run before that rule; 4.7 has each take judged again.
 - **The prediction.** For each protocol on the list, the golden model's
   pads at the case's clock, sampled as the AD3 would sample them (its rate,
   its window and its trigger), judged by the same check. A buffered row
@@ -148,7 +151,8 @@ this reason**, and its row will say so (FACTORY_LOG FB-046).
 ### 4.2 Noted before the second filmed run (2026-12-25, 21:50)
 
 The prediction above is unchanged. The first filmed sweep (20:55) ended
-at 21:30 with 32 of 60 protocols run, when the laptop hibernated on a
+at 21:30 with 33 of 60 protocols run (31 pass; this section first said
+32: corrected 2026-12-26, QA F20), when the laptop hibernated on a
 low battery; its results are kept as
 `captures/bench_1225/sweep_20261225_205552_film/results_interrupted.jsonl`
 and are not part of section 5. In it `aud` failed as 4.1 says, and
@@ -226,6 +230,26 @@ Expected in the third filmed run: 60 of 60 pass. The 27 rows that had
 no recording in the second take were run once, unfilmed, on the board
 before it (`captures/bench_1225/marathon_practice.jsonl`).
 
+**What is kept of the board runs quoted above** (added 2026-12-26, QA
+F22; until then only this section had them), in
+`captures/bench_1225/fix_4_4_20261225/`:
+
+- `fixcheck.jsonl` and `fixcheck.log`: the three rows run one after the
+  other, `aud`, `dsi` and `seven_segment`, each pass. Their rows are
+  dated 23:34:52, 23:35:06 and 23:36:36; the times above (23:36, 23:37,
+  23:38) were written from memory and are about two minutes late.
+- `cat_dsi_mark_2337.vcd.gz`: that `dsi` recording with the reset mark
+  on DIO 0 (first start edge 5.833 ms after the mark).
+- `seven.jsonl`, `seven_1.log` to `seven_8.log` and `seven_run1.vcd.gz`
+  to `seven_run8.vcd.gz`: the 8 runs of 23:52 to 23:54. Judged again on
+  2026-12-26: 8 of 8 pass as the sweep reads them; without the bus rule
+  runs 5 and 8 fail.
+- `seven_2339_unfilmed.vcd.gz`: the recording that read "8 8 0 J1 2";
+  it fails without the bus rule and passes with it.
+- Not kept: `aud`'s recording of 23:34 (the third take's recording of
+  the same name replaced it) and the first `seven_segment` recording of
+  23:36; their rows are in `fixcheck.jsonl`.
+
 ### 4.5 After the third filmed run (2026-12-25 23:59 to 2026-12-26 01:05)
 
 All 60 rows ran in one take, each with a recording: **59 pass, 1 fail**.
@@ -251,6 +275,56 @@ With FB-054's fix, the 16 buffered rows and `dsi` were run on the board
 are `captures/bench_1225/pre_take4_20261226_1030.jsonl`, the output the
 `.log` beside it. Expected in the
 fourth filmed run: 60 of 60 pass.
+
+### 4.7 After the filming (2026-12-26): every driven line against the golden model
+
+QA put damaged copies of the filmed recordings through the checks
+(docs/QA.md on branch `qa`, F18, F19 and F25) and they passed: a chip
+output stuck or swapped where sigrok's decoder reads the same bytes
+(`flexray`'s TxEN, `ad5626`'s LDAC, four chip selects), the whole
+recording at half or double speed (28 rows), and `jtag_master`'s data
+scan sent to the instruction register. A row's check read what sigrok
+printed, and sigrok does not look at every line or at the clock.
+
+**The rule added** (`bench_catalogue.as_model`; FACTORY_LOG F-027,
+FB-055). After the row's own check, every line the chip drives (the uo
+pins, and a uio pin that moves on the model) is compared with the golden
+model's run of the same firmware and inbox:
+
+- the same edges in the same order on each line;
+- each edge within 2 samples plus 0.5 % of its distance from the edge
+  the recording and the model are aligned on (the search tries the first
+  edges of the two busiest lines);
+- a line with no edge in the recording has the model's level;
+- a rise may be late by 0.4 of that line's shortest level, 2 us at most:
+  a released line rises through its pull-up (`avr_pdi`'s rises read
+  0.9 us late);
+- a row whose pulses are shorter than the recording resolves
+  (`seven_segment`) has both sides read by the bus rule of 4.4.
+
+Not compared: the input pins and uio pins that never move on the model
+(nothing drives them on the bench), and `sle44xx`'s two-tile run (its
+own check reads both sides).
+
+**What it resolves, measured on the fourth take's 60 recordings**, each
+judged as recorded and then with its times scaled: all 60 pass as
+recorded; all 60 fail at x0.5, x2, x0.9 and x1.1; at x0.98 and x1.02
+all fail but `caliper`, whose burst is so short at 1 MS/s that 2 % of
+it is under 2 samples. QA's damaged recordings fail: `flexray` with
+TxEN stuck low or TXD and TxEN swapped; `ad5626` with LDAC stuck low,
+stuck high, or carrying the clock; `spi_master`, `mrf24j40`, `ssi32`
+and `st7735` with the chip select stuck low; `jtag_master` with the
+scan in the other register.
+
+**What it does not show.** A speed error under 0.5 % (the board's
+oscillator is not measured here); a rise up to 2 us late; anything on
+an input; and a fault the model shares with the chip, which is the
+lockstep's job and not the bench's.
+
+**The filmed takes judged again** with this rule, from their kept
+recordings and without the board (`tools/bench_marathon.py rejudge`,
+`tools/bench_rejudge.py`): the table is in `docs/bench_1225.md`, "The
+filmed runs, judged again".
 
 ## 5. Results
 
