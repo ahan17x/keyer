@@ -50,6 +50,9 @@ def test_video1_keeps_a_fail_and_goes_on(tmp_path, monkeypatch):
     monkeypatch.setattr(ev, "LOGS", str(tmp_path))
     monkeypatch.setattr(ev.time, "sleep", lambda s: None)
     monkeypatch.setattr(ev, "port", lambda: (_ for _ in ()).throw(ev.Fail("no Dock")))
+    # a fresh checkout has no FPGA image (it is built, not kept in git): the build's name is
+    # faked too, or every run stops at "no keyer.fs" before it reaches the Dock (QA, check on fw)
+    monkeypatch.setattr(ev, "build", lambda fs="keyer.fs": ev.BUILDS[fs][1])
     monkeypatch.setattr(ev, "waveforms_closed", lambda: None)
     monkeypatch.setattr(ev, "workspaces", lambda *k: None)
     monkeypatch.setattr(ev, "preflight", lambda *a: True)
