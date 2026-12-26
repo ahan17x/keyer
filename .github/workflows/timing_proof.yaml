@@ -18,6 +18,8 @@ name: timing_proof
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: read
 env:
   PATHS: '^(src/|formal/|\.github/workflows/timing_proof\.yaml$)'
 jobs:
@@ -53,7 +55,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install z3-solver
+      # the token: without it the action asks GitHub's API for the release as
+      # an anonymous client, and the runner's shared address can be over the
+      # limit (BUGS 203, FACTS G6)
       - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Tool versions
         shell: bash
         run: |

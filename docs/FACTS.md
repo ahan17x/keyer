@@ -103,6 +103,7 @@ the commit that added this file.
 | S96 | IHP Open PDK at `e73adb4045731ddec21634146d536380057f6a26` (the `PDK_VERSION` in the freeze's `tt_submission/pdk.json`): `ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_stdcell.v` | `https://github.com/IHP-GmbH/IHP-Open-PDK` (sparse clone at that commit) | fetched 2026-12-23; sha256 `485945f1…` |
 | S97 | The freeze's layout run, GitHub Actions run 51012864700 (commit `384d9a04`, LibreLane 3.1.0rc1), artifact `GDS_logs`: `runs/wokwi/final/sdf/<corner>/tt_um_ahan17x_keyer__<corner>.sdf`, `final/sdc/tt_um_ahan17x_keyer.sdc`, `final/nl/tt_um_ahan17x_keyer.nl.v`, `58-openroad-stapostpnr/summary.rpt` | `gh run download 51012864700 -n GDS_logs` | fetched 2026-12-23; the final netlist is byte-equal (`cmp`) to the `tt_submission` netlist of the same run |
 | S98 | OpenSTA, `parallaxsw/OpenSTA` `master` at `3fbafe9c07cd8122a3b7dcf9f248662f8baf11c4`: `sdf/SdfReader.cc` (last changed 54bb094c), `sdf/SdfWriter.cc` (84da341e) | `gh api repos/parallaxsw/OpenSTA/contents/sdf/SdfReader.cc` | fetched 2026-12-26; newer than the "3.1.0" that wrote S97's files, so it is used for the reader's meaning, not for why the writer chose a form |
+| S99 | YosysHQ/setup-oss-cad-suite, README and action.yml at tag v3 | https://github.com/YosysHQ/setup-oss-cad-suite (fetched 2026-12-26 through the GitHub API) |
 
 **Not reachable.** IEEE Std 802.3 (any revision): IEEE Xplore returns an
 empty response without a signed-in account, and the IEEE GET programme
@@ -310,6 +311,7 @@ the standard-cell liberty was fetched from the PDK's `dev` branch (S16).
 | G3 | Artifacts of a run are kept 90 days | HANDOFF ("one download per run") | GitHub REST API, artifacts of run 37549369058 | `expires_at: 2027-01-04T23:57:28Z` for a run of 2026-10-06 | verified (90 days, computed). The October runs' logs are gone on 2027-01-04, the planned submission day: AREA.md already holds their numbers |
 | G4 | "the account has an egress limit" | `docs/HANDOFF.md` (task 1 of session 7) | none found: S17 lists storage and compute, no download limit | none | unverified (HANDOFF now says so). `GDS_logs` is 147 MB compressed, about 1 GB unpacked |
 | G5 | `workflow_run` starts a workflow only if its file is on the default branch; a job can be limited to successful runs with `github.event.workflow_run.conclusion == 'success'`; at most three levels of `workflow_run` chains | `.github/workflows/lec.yaml` (it runs after `gds` once merged to master) | S94, `workflow_run` | "This event will only trigger a workflow run if the workflow file exists on the default branch." | verified |
+| G6 | The OSS CAD Suite action fails when the runner's address is over the public API limit, unless it is given `github-token` | `.github/workflows/timing_proof.yaml` | S99, "Use `GITHUB_TOKEN` to prevent API rate limiting" | "Sometimes the action will fail due to the workers IP hitting the public API rate limit." | verified; seen in run 51935347799 |
 
 ## 9. The bench and the melody demo
 
