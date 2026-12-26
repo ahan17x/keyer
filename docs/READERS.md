@@ -446,8 +446,11 @@ Worst first again. Every one was checked against the source it is about.
     the results.
 57. **README names the wrong core.** README:109-110 "the core being recorded
     runs one thread". It is the core that *records* that gives up a thread
-    (info.md:134-135). Core 1 can record core 0 while core 0 runs both of
-    its threads. The README makes the feature look weaker than it is.
+    (info.md:134-135). Tried on the model: core 1 recorded a `uio` pin of
+    core 0 to the cycle while both of core 0's threads ran. The README makes
+    the feature look weaker than it is. One limit belongs beside it: a core
+    does not see another's output-only pins (`uo`) unless they are looped
+    back or wired to an input.
 58. **Recording has no specifications, and one sentence is too strong.**
     info.md:125 and SUBMISSION:64 "an edge is never lost silently". That
     holds for edges the chip has sampled; a pulse shorter than one clock
