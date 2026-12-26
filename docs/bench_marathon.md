@@ -167,4 +167,69 @@ this reason**, beside `aud` (FACTORY_LOG FB-051).
 
 ## 5. Results
 
-None yet.
+Written by `tools/bench_record.py` from `captures/bench/marathon.jsonl` on 2026-12-25 22:30; the list and the prediction above are unchanged. 60 of 60 run: 31 pass, 29 fail; 32 as predicted.
+
+| Protocol | Predicted | Result | When | Why (a fail) |
+|---|---|---|---|---|
+| `ad5626` | pass | **pass** | 2026-12-25 21:49:23 |  |
+| `adf435x` | pass | **pass** | 2026-12-25 21:49:28 |  |
+| `am230x` | pass | **pass** | 2026-12-25 21:49:32 |  |
+| `arm_etmv3` | pass | **pass** | 2026-12-25 21:50:55 |  |
+| `arm_itm` | pass | **pass** | 2026-12-25 21:52:47 |  |
+| `arm_tpiu` | pass | **pass** | 2026-12-25 21:54:25 |  |
+| `aud` | pass | **fail** | 2026-12-25 21:57:10 | AUDCK period 6 cycles (120.0 ns) at cycle 246, outside 50..100 ns
+AUDCK period 6 cycles (120.0 ns) at cycle 256, outside 50..100 ns
+AUDCK period 6 cycles (120.0 |
+| `avr_pdi` | pass | **pass** | 2026-12-25 21:57:17 |  |
+| `caliper` | pass | **pass** | 2026-12-25 21:57:21 |  |
+| `cec` | pass | **pass** | 2026-12-25 21:59:01 |  |
+| `dali` | pass | **pass** | 2026-12-25 22:00:50 |  |
+| `dmx512` | pass | **pass** | 2026-12-25 22:02:35 |  |
+| `dsi` | pass | **fail** | 2026-12-25 22:04:14 | ['first start edge at 6586.668 ms after reset (allowed 5 to 10 ms)'] |
+| `em4100` | pass | **pass** | 2026-12-25 22:05:52 |  |
+| `em4305` | pass | **pass** | 2026-12-25 22:07:33 |  |
+| `enc28j60` | pass | **pass** | 2026-12-25 22:09:00 |  |
+| `flexray` | pass | **pass** | 2026-12-25 22:10:25 |  |
+| `graycode` | pass | **pass** | 2026-12-25 22:10:31 |  |
+| `i2s` | pass | **pass** | 2026-12-25 22:11:55 |  |
+| `ir_nec` | pass | **pass** | 2026-12-25 22:13:18 |  |
+| `ir_rc5` | pass | **pass** | 2026-12-25 22:14:38 |  |
+| `ir_rc6` | pass | **pass** | 2026-12-25 22:15:54 |  |
+| `ir_sirc` | pass | **pass** | 2026-12-25 22:17:11 |  |
+| `jtag_ejtag` | pass | **pass** | 2026-12-25 22:18:24 |  |
+| `jtag_master` | pass | **fail** | 2026-12-25 22:30:36 | BenchError: the capture failed (captures/wf/cat_jtag_master.status) |
+| `jtag_stm32` | pass | **pass** | 2026-12-25 22:18:30 |  |
+| `lfast` | pass | **pass** | 2026-12-25 22:19:44 |  |
+| `lin` | pass | **pass** | 2026-12-25 22:19:50 |  |
+| `ltc242x` | pass | **pass** | 2026-12-25 22:21:04 |  |
+| `ltc26x7` | pass | **pass** | 2026-12-25 22:22:18 |  |
+| `max72xx` | pass | **pass** | 2026-12-25 22:23:30 |  |
+| `midi` | pass | **pass** | 2026-12-25 22:24:46 |  |
+| `miller` | pass | **pass** | 2026-12-25 22:25:59 |  |
+| `mlx90614` | pass | **pass** | 2026-12-25 22:26:05 |  |
+| `morse` | pass | **fail** | 2026-12-25 22:27:40 | BenchError: the capture failed (captures/wf/cat_morse.status) |
+| `mrf24j40` | pass | **fail** | 2026-12-25 22:27:49 | BenchError: the capture failed (captures/wf/cat_mrf24j40.status) |
+| `ook` | pass | **fail** | 2026-12-25 22:27:50 | BenchError: the capture failed (captures/wf/cat_ook.status) |
+| `ook_oregon` | pass | **fail** | 2026-12-25 22:27:59 | BenchError: the capture failed (captures/wf/cat_ook_oregon.status) |
+| `pjdl` | pass | **fail** | 2026-12-25 22:28:08 | BenchError: the capture failed (captures/wf/cat_pjdl.status) |
+| `pjon` | pass | **fail** | 2026-12-25 22:28:16 | BenchError: the capture failed (captures/wf/cat_pjon.status) |
+| `qi` | pass | **fail** | 2026-12-25 22:28:25 | BenchError: the capture failed (captures/wf/cat_qi.status) |
+| `rc_encode` | pass | **fail** | 2026-12-25 22:28:34 | BenchError: the capture failed (captures/wf/cat_rc_encode.status) |
+| `rgb_led_spi` | pass | **fail** | 2026-12-25 22:28:43 | BenchError: the capture failed (captures/wf/cat_rgb_led_spi.status) |
+| `sae_j1850_vpw` | pass | **fail** | 2026-12-25 22:28:52 | BenchError: the capture failed (captures/wf/cat_sae_j1850_vpw.status) |
+| `sbus_futaba` | pass | **fail** | 2026-12-25 22:29:01 | BenchError: the capture failed (captures/wf/cat_sbus_futaba.status) |
+| `sda2506` | pass | **fail** | 2026-12-25 22:29:09 | BenchError: the capture failed (captures/wf/cat_sda2506.status) |
+| `sdcard_sd` | pass | **fail** | 2026-12-25 22:29:18 | BenchError: the capture failed (captures/wf/cat_sdcard_sd.status) |
+| `sdq` | pass | **fail** | 2026-12-25 22:29:20 | BenchError: the capture failed (captures/wf/cat_sdq.status) |
+| `seven_segment` | fail | **fail** | 2026-12-25 22:29:28 | BenchError: the capture failed (captures/wf/cat_seven_segment.status) |
+| `sipi` | pass | **fail** | 2026-12-25 22:29:30 | BenchError: the capture failed (captures/wf/cat_sipi.status) |
+| `spi_master` | pass | **fail** | 2026-12-25 22:30:37 | BenchError: the capture failed (captures/wf/cat_spi_master.status) |
+| `ssi32` | pass | **fail** | 2026-12-25 22:29:31 | BenchError: the capture failed (captures/wf/cat_ssi32.status) |
+| `st7735` | pass | **fail** | 2026-12-25 22:29:40 | BenchError: the capture failed (captures/wf/cat_st7735.status) |
+| `stepper_motor` | pass | **fail** | 2026-12-25 22:29:49 | BenchError: the capture failed (captures/wf/cat_stepper_motor.status) |
+| `t55xx` | pass | **fail** | 2026-12-25 22:29:50 | BenchError: the capture failed (captures/wf/cat_t55xx.status) |
+| `tdm_audio` | pass | **fail** | 2026-12-25 22:29:59 | BenchError: the capture failed (captures/wf/cat_tdm_audio.status) |
+| `tlc5620` | pass | **fail** | 2026-12-25 22:30:08 | BenchError: the capture failed (captures/wf/cat_tlc5620.status) |
+| `uart` | pass | **fail** | 2026-12-25 22:30:17 | BenchError: the capture failed (captures/wf/cat_uart.status) |
+| `wiegand` | pass | **fail** | 2026-12-25 22:30:26 | BenchError: the capture failed (captures/wf/cat_wiegand.status) |
+| `x2444m` | pass | **fail** | 2026-12-25 22:30:35 | BenchError: the capture failed (captures/wf/cat_x2444m.status) |
