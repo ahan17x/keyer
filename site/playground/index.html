@@ -189,15 +189,23 @@ function show(r) {
   let v = "", b = "";
   if (r.kind === "quickstart") {
     const errs = r.received_errors;
-    if (r.flip) {
-      v = r.caught ? "<div class='verdict caught'>Caught: core 2's receiver reported the corrupted byte (" + errs.join(", ") + ") to the host.</div>"
-        : "<div class='verdict silent'>Silent: the byte changed and nothing reported it. 8N1 has no check on its data bits; flip the stop bit to see it caught.</div>";
-    } else {
+    // r.verdict is tools/playground.py's uart_verdict(): the page compares nothing itself
+    if (r.verdict === "caught") {
+      v = "<div class='verdict caught'>Caught: core 2's receiver reported the corrupted byte (" + errs.join(", ") + ") to the host.</div>";
+    } else if (r.verdict === "silent") {
+      v = "<div class='verdict silent'>Silent: the byte changed and nothing reported it. 8N1 has no check on its data bits; flip the stop bit to see it caught.</div>";
+    } else if (r.verdict === "masked") {
+      v = "<div class='verdict plain'>Masked: the flip changed nothing the receiver kept.</div>";
+    } else if (r.verdict === "ok") {
       v = "<div class='verdict plain'>The line decodes to the text, and core 2 received it unchanged.</div>";
+    } else {
+      v = "<div class='verdict silent'>Not the text: the line does not decode to the text sent, or core 2 did not receive it. " +
+        "The bytes that differ from the text are marked.</div>";
     }
-    b += byteRow("Clean copy:", r.decoded_clean, null, true);
+    b += byteRow("Text sent:", r.sent, null, true);
+    b += byteRow("Clean copy:", r.decoded_clean, r.sent, true);
     b += byteRow("Flipped copy:", r.decoded_flipped, r.decoded_clean, true, r.flipped_errors);
-    b += byteRow("Core 2 received:", r.received, r.decoded_clean, true, r.received_errors);
+    b += byteRow("Core 2 received:", r.received, r.flip ? r.decoded_clean : r.sent, true, r.received_errors);
     $("report").textContent = r.report;
     $("reportbox").hidden = false;
   } else {

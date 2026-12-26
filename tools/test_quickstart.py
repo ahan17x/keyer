@@ -209,6 +209,35 @@ def cli(args):
     return json.loads(p.stdout)
 
 
+def test_uart_verdict_claims_only_what_the_report_does(clean):
+    """QA F9: the page's verdict on a uart run comes from the result
+    (playground.uart_verdict), by the report's rules. An edited program
+    that sends something else, or nothing, is not "received unchanged"."""
+    uart = playground.entry("uart")
+    sent = list(TEXT.encode())
+    r = playground.run_entry(uart)
+    assert (r["verdict"], r["sent"], r["received"]) == ("ok", sent, sent) and "\nOK: the line decodes" in r["report"]
+    assert "pop   r0 " in uart["source"] and "\ntx_init:" in uart["source"]
+    all_a = uart["source"].replace("pop   r0 ", "pop   r0\n        ldi   r0, 'A'\n        ; ", 1)
+    r = playground.run_entry(uart, source=all_a)                # QA's req_t_uart_allA.json
+    assert r["decoded_clean"] == r["received"] == [ord("A")] * len(sent) and not r["received_errors"]
+    assert r["verdict"] == "differs" and "OK:" not in r["report"]
+    nothing = uart["source"].replace("\ntx_init:", "\ntx_init: bra tx_init\ntx_was:", 1)
+    r = playground.run_entry(uart, source=nothing)              # a program that sends nothing
+    assert r["decoded_clean"] == r["received"] == [] and r["verdict"] == "differs" and "OK:" not in r["report"]
+    r = playground.run_entry(uart, flip=True)
+    assert r["verdict"] == "caught" and "\nCAUGHT:" in r["report"]
+    r = playground.run_entry(uart, flip=True, flip_bit="5")
+    assert r["verdict"] == "silent" and "\nSILENT:" in r["report"]
+    # the page prints the OK sentence under that verdict and nowhere else
+    html = page()
+    at = [m.start() for m in re.finditer("received it unchanged", html)]
+    assert len(at) == 1
+    branch = html.rfind("if (", 0, at[0])
+    assert html[branch:at[0]].startswith('if (r.verdict === "ok")'), html[branch:at[0]]
+    assert "r.caught ?" not in html
+
+
 def cli_error(args):
     p = subprocess.run([sys.executable, os.path.join(HERE, "playground.py"), "run"] + args + ["--json"],
                        capture_output=True, text=True, timeout=600)

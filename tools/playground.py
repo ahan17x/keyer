@@ -271,6 +271,18 @@ def run_rig(e, source, flip):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def uart_verdict(r):
+    """The page's verdict on a uart run, by quickstart.report()'s rules, so
+    that the page states nothing the report would not (QA F9). Without a
+    flip: "ok" only if the line decodes to the text sent and core 2
+    received the text with no error, else "differs" (an edited program can
+    send anything). With one: "caught", "silent" or "masked"."""
+    if r["flip"]:
+        return "caught" if r["caught"] else "silent" if r["received"] != r["sent"] else "masked"
+    same = r["clean_decoded"] == r["sent"] and r["received"] == r["sent"] and not r["received_errors"]
+    return "ok" if same else "differs"
+
+
 def run_entry(e, source=None, flip=False, text=None, flip_bit="stop", flip_byte=None):
     """Run one entry; a JSON-able dict that the page draws. source: the
     editor's program in place of the entry's firmware."""
@@ -284,7 +296,7 @@ def run_entry(e, source=None, flip=False, text=None, flip_bit="stop", flip_byte=
                             dict(name="clean copy (uio2)", wave=r["waves"]["line_clean"]),
                             dict(name="flipped copy (uio0): core 2's RX", wave=r["waves"]["line_flipped"]),
                             dict(name="core 1's XOR bit", wave=r["flip_bit_wave"])],
-                   flip=r["flip"], decoded_clean=r["clean_decoded"],
+                   flip=r["flip"], sent=r["sent"], verdict=uart_verdict(r), decoded_clean=r["clean_decoded"],
                    decoded_flipped=[d["byte"] for d in r["decoded"]],
                    flipped_errors=[i for i, d in enumerate(r["decoded"]) if not d["stop_ok"]],
                    received=r["received"], received_errors=r["received_errors"], caught=r["caught"],
