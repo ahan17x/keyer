@@ -220,6 +220,19 @@ what it prints.
   the RTL against the model for 9.17 billion cycles with 0 divergences
   and ran a red team against the contract; how each of its findings was
   resolved is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+- **Learning a format by listening (an experiment).** Given recordings
+  of an unknown device's pins, each labelled with the bytes sent, a
+  program on the host writes a Keyer program that sends new messages in
+  that format. Twenty protocols were drawn by a public random beacon
+  after the rules and a prediction (5 of 20) were pushed, and the learner
+  was frozen before the run: it learned 8 of the 20 and declined 11. One,
+  `dcf77`, is counted a fail because GitHub's artifact service failed
+  before the learner ran; run again it passed 2 of 3 trials, a fail
+  either way. All of it is in simulation. Every failure with its cause,
+  and the disclosures (one of the learner's writers saw the layout of the
+  `morse` case; one reading was added after the draw on a made-up speaker
+  named `gray`; the drawn `morse` and `graycode` were both declined), are in
+  [docs/LEARN.md](docs/LEARN.md).
 - **Receive tolerance.** In simulation of the frozen RTL, the low-speed
   USB receiver keeps every packet with the transmitter's clock up to
   +6.8 % / -6.9 % off, where USB 2.0 asks a low-speed device to transmit

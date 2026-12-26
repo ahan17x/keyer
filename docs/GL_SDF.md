@@ -278,8 +278,11 @@ harness, which has these checks and the SRAM's delay.
 **This section is an extension, not part of the pre-registered subset.**
 Sections 1 to 8 stand on their own; nothing here changes their count.
 Ahan asked for it on 2026-12-26, after the subset's result was known
-(DECISIONS D-111). The rules below were pushed before any case of the
-extension ran.
+(DECISIONS D-111). The rules below were pushed before any batch ran. One
+judge of the extension had run before that: `ir_rc5`, the control's case,
+locally at each corner to check that the harness works with these netlists
+(14,622 cycles, passed at all three; on the doubled delays it failed at
+cycle 5,483, uo5). Its counted result is the one of its batch.
 
 **Which judges, in which order.** The 97 judges of the pool that were not
 drawn, in the order of the same keys as section 3 (the 13th smallest key
