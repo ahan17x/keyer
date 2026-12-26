@@ -388,7 +388,7 @@ chip's own Verilog. The table names some checks that are explained below it;
 | 9 | a program word would be stored one place too late | reading |
 | 12 | resetting a thread did not empty its queues | reading |
 | 13 | two registers could not be read back | reading |
-| 14 | programs over 127 words were not loaded whole | protocol tests: the I2C program failed. The model had the same fault, so comparing the two (lockstep) saw nothing |
+| 14 | programs over 127 words were not loaded whole | protocol tests: the I2C program failed. Comparing chip and model cycle by cycle (lockstep) saw nothing, because the test copied each memory write from the chip into the model, so the missing words were missing in both |
 | 15 | a pin number that does not exist moved another pin | reading |
 | 56 | a byte was lost if the host ended a transfer one cycle too early | a proof, made to judge one fault of the mutation test |
 | 104 | a register read back wrongly, in one simulator only | old core against new, in simulation |
@@ -411,7 +411,7 @@ crossbar and the front end. The timing proof covers both kinds of core.
 | Check | What it does | What it caught | Cannot see |
 |---|---|---|---|
 | Reading | the words beside the Verilog | the five above | what the reader misses |
-| Lockstep | runs the Verilog and the model side by side and compares them every cycle | a missing cycle of delay in the **model** | a mistake both share |
+| Lockstep | runs the Verilog and the model side by side and compares them every cycle | a missing cycle of delay in the **model** | a mistake both share, and what the test copies from the chip into the model instead of working it out twice (row 14) |
 | Fuzzing | lockstep on random programs and random host traffic, 9.17 billion cycles on the frozen design by 2026-12-24 | one place where the Verilog acted one cycle earlier than the specification said; the specification was changed, and D-096 says why. On the frozen design, no difference | a mistake both share |
 | Red teams | a fresh AI session is told to break one thing | the last bug in the Verilog: a program could start at the wrong place if the host wrote its start address in the very cycle it was started. Also eight places where the specification was silent or contradicted itself, and holes in three of the project's own checks | what nobody thought to try |
 | Protocol tests | a program against a model of the device at the other end | row 14, and faults in programs, such as a UART that sent zeros | a rule the model's author misread |
@@ -516,8 +516,7 @@ found five; the last came from a red team told to break the chip.
 
 **What has not been shown.** There is no chip yet. The chip's own mix of cores
 has not run on a board. The model, the Verilog and the tests come from one AI
-tool, so a shared misreading is possible, and it has happened once: row 14 was
-in both. Most protocols were tested against models, not devices.
+tool, so a shared misreading is possible. Most protocols were tested against models, not devices.
 
 **Decisions the record gives to you.** Each is headed with your name in
 [DECISIONS.md](DECISIONS.md). Say only what you remember deciding, in your own
