@@ -1726,3 +1726,27 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   7.5 ns control fails as it must (cycle 5,483, uo5). One judge at one
   corner: it shows that the merged testbench works, not a new result. The
   whole suite is still to run on the real merge.
+- **`fw` 97e0794 checked** (18:20; six commits since 8be8e47). In the
+  scratch checkout, on the fourth take's recordings from git:
+  - The end-of-recording gap is closed (eeb0d95). The first set of plants:
+    548 of 548 caught. The second: 2,126 of 2,135; the 9 left are the two
+    limits the check now states (5 edges in the first 64 cycles, which are
+    counted and not timed; 4 rises inside the pull-up allowance).
+  - A third set, new: all lines stopping at once before the end, and a line
+    frozen for 2, 4 or a fifth of its edges somewhere in the middle. 491 of
+    492 caught, every stop among them. The one left is a 100 ns glitch on
+    seven_segment, shorter than that row's stated 300 ns settling time.
+  - Rejudged: 60 of 60 pass, 0 differ.
+  - The `gl_sdf.py filter` finding is fixed too (ca78171).
+  - Finding, sent: `test_a_missing_need_fails_before_the_board` is flaky
+    (it failed once in 8 runs here).
+- **The merge rehearsed again** on 896abe4 + 97e0794: the same seven
+  conflicts, the same script, `src/` and `macro/` equal `rtl-freeze`. Then
+  the move's first steps on that tree, locally: `tidy.py` stopped on three
+  new pages without a place (PEERS, GL_SDF_HARNESS, bench_1225; placed) and
+  missed one path behind a `%s` (fixed). Now: no link broken by the move,
+  a history of 47 commits, the tags' `src/` identical, gate a PASS, and 154
+  tests of the bench, site, SDF and quickstart pass on the moved tree. Gates
+  b, c and d have not run on it.
+- **D-113:** the new repository will not carry the Mac's folder path or the
+  scope's serial number. Checked on the rehearsal: 0 files in all 47 commits.

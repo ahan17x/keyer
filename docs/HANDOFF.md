@@ -22,7 +22,7 @@ Move:     not before Ahan's go. Dry run 5 on fa4695a (without fw): gates
 Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived (BUGS 190)
 QA:       chip bugs: none open. QA closed P2, P3, P3b, C1 to C4; P1b fixed
           12-26 (BUGS 202, D-112), QA to re-check. F1-F25: fw session
-Firmware: fw not merged (one gap in as_model; `check`). Filmed sweep 4: 60 of 60
+Firmware: fw not merged (`check` running; QA's re-check). Filmed sweep 4: 60 of 60
 ```
 
 ## Resume here (2026-12-26, session 13; D-111)
@@ -41,8 +41,8 @@ one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 
 | Missing | Whose |
 |---|---|
-| `fw` merged. At 8be8e47 (12-26 16:07) it has a fix for each of QA's F1 to F25; F1 to F11 and F20 to F22 were read against QA's wording here and hold (F2, F8, F10, F11 and F21 by running them; F20 has one leftover line in FACTORY_LOG), and QA is to re-check them all. Before the merge: the end-of-recording gap in `as_model` (WORKLOG 12-26, 17:00), sent to the firmware session. The merge is rehearsed: seven conflicts (`.gitignore`, `docs/GATELEVEL.md`, `docs/GL_SDF.md`, `site/playground/glue.py`, `site/playground/index.html`, `test/tb.v`, `test/test_catalogue_pads.py`), resolved by `scripts/repo_move/fw_merge_resolve.py` on the local branch `repomove`; run it in the merge's worktree, then the whole suite. It stops if `fw` has changed the text it expects | firmware session, then this one |
-| `check` green on `fw`. Run 51979645330 (ecfe77a) ended red on one test, `tools/test_evening.py::test_video1_keeps_a_fail_and_goes_on`; everything else in it passed. The fix, 45983c0, came after that commit; the firmware session's next push runs it | firmware session |
+| `fw` merged. At 97e0794 (12-26 17:30) it has a fix for each of QA's F1 to F25 and for the two gaps this session found in the bench comparison (WORKLOG 12-26, 18:20); QA is to re-check F1 to F25. The merge is rehearsed on 97e0794: seven conflicts (`.gitignore`, `docs/GATELEVEL.md`, `docs/GL_SDF.md`, `site/playground/glue.py`, `site/playground/index.html`, `test/tb.v`, `test/test_catalogue_pads.py`), resolved by `scripts/repo_move/fw_merge_resolve.py` on the local branch `repomove`; run it in the merge's worktree, then the whole suite. It stops if `fw` has changed the text it expects. After the merge: the 10BASE-T jitter limit in README, SUBMISSION, VERIFICATION and info.md (FACTORY_LOG on `fw`, "what the merge of `fw` needs", 4) | firmware session, then this one |
+| `check` green on `fw`: 52018430776 on 97e0794 is running, the first with the fix for `test_video1_keeps_a_fail_and_goes_on`. If it is red on `test_a_missing_need_fails_before_the_board` alone, that test is flaky (it can open the run's folder instead of its log; sent to the firmware session) | firmware session |
 | The bench results of 12-25 and 12-26, onto master with the `fw` merge (BENCH 8.9, `docs/bench_1225.md`, `captures/bench_1225/`). They are in: the fourth filmed sweep (12-26 10:50 to 11:57, 3298414) passes 60 of 60, and passes again under the fixed checks, judged here from the recordings in git (ecfe77a). The earlier filmed takes did not pass (take 3: 59 of 60, the harness's fault, FB-054); cite it with them. It may be cited as "every line's edges as the golden model's", with the tolerances: 2 samples and 0.5 % of the distance, a pull-up's rise up to 2 us late, and the edges of the first 64 cycles counted but not timed. These 60 are the bench's list, not tier 2's 60 (59 pass) | firmware session |
 | QA's re-check of P1b (the rest is closed) | QA |
 | QA's files on master (docs/QA.md, docs/NUMBERS.md, tools/qa/, test/qa/): docs name them "on branch `qa`", which the new repository will not have (question 11) | this session, once QA's farm ends on 12-27 |

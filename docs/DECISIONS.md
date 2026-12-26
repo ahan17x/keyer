@@ -3255,3 +3255,27 @@ control, not the claim") and D-111 (no questions):
    PROOFS.md and `formal/lec/README.md`.
 
 No hardware change; no property was weakened to pass.
+
+## D-113 2026-12-26 The new repository does not name the bench machine
+
+The bench runs on `fw` keep WaveForms' status files and scripts, and with
+them the home folder's path of Ahan's Mac and the serial number of the
+Analog Discovery 3 (740 files, some of them compressed recordings; four
+docs on `master` have the path too). Neither is evidence for anything, and
+nothing in the repository reads them back. Found by the firmware session
+(the path) and here (the serial number). Choice taken by this session,
+under D-111 (no questions):
+
+1. **Taken out when the new repository is built**, by one rule in the
+   move's `redact.py`, on every commit of the new history: a path inside
+   the project becomes relative, the rest of the home folder `~`, the
+   serial number X's. The recordings' samples are not touched.
+2. **The old repository is not rewritten.** Its commits are pushed, and it
+   goes private after the move.
+3. **The melody stays.** `flip_clean.mid`, `flip_changed.mid` and the plans
+   kept with the runs are from Ahan's own final2.0.mid, which he allowed to
+   be committed (FACTORY_LOG F-023 1). Checked here: the tracked file shares
+   no run of 8 notes with the bought file of D-060.
+
+Rejected: editing the files on `fw` (the firmware session's records, and the
+path would stay in its history); leaving them (nobody needs them public).
