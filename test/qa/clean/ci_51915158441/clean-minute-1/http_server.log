@@ -1,0 +1,12 @@
+127.0.0.1 - - [26/Dec/2026 07:24:47] "GET /playground/ HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 07:24:47] code 404, message File not found
+127.0.0.1 - - [26/Dec/2026 07:24:47] "GET /playground/catalogue.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Dec/2026 07:24:47] code 404, message File not found
+127.0.0.1 - - [26/Dec/2026 07:24:47] "GET /playground/files.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Dec/2026 07:24:47] "GET /playground/glue.py HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 07:24:47] code 404, message File not found
+127.0.0.1 - - [26/Dec/2026 07:24:47] "GET /playground/learn/ HTTP/1.1" 404 -
+127.0.0.1 - - [26/Dec/2026 07:24:47] code 404, message File not found
+127.0.0.1 - - [26/Dec/2026 07:24:47] "GET /playground/learn/index.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Dec/2026 07:24:47] code 404, message File not found
+127.0.0.1 - - [26/Dec/2026 07:24:47] "GET /playground/py/ HTTP/1.1" 404 -

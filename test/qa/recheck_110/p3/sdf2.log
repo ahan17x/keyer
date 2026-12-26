@@ -1,0 +1,105 @@
+== undamaged
+interconnects: 108309 in the SDF; 108285 to cell input pins, 24 to output ports; 0 cell input pins and 0 output ports without one; not read: 0 INTERCONNECT, 0 IOPATH
+  longest register to register                        14.413 ns  (net _00646_)
+exit 0
+n1 every INTERCONNECT entry gone: no wire has a delay
+== n1
+interconnects: 0 in the SDF; 0 to cell input pins, 0 to output ports; 108285 cell input pins and 24 output ports without one; not read: 0 INTERCONNECT, 0 IOPATH
+  longest register to register                        14.441 ns  (net _00646_)
+FAIL: 108285 cell input pins and 24 output ports have no INTERCONNECT entry
+exit 1
+n2 every second INTERCONNECT entry gone
+== n2
+interconnects: 54155 in the SDF; 54145 to cell input pins, 10 to output ports; 54140 cell input pins and 14 output ports without one; not read: 0 INTERCONNECT, 0 IOPATH
+  longest register to register                        14.229 ns  (net _00646_)
+FAIL: 54140 cell input pins and 14 output ports have no INTERCONNECT entry
+exit 1
+n3 the file written in ps with (TIMESCALE 1ps) turned to 1ns values / 1000: the header is not read
+== n3
+interconnects: 108309 in the SDF; 108285 to cell input pins, 24 to output ports; 0 cell input pins and 0 output ports without one; not read: 0 INTERCONNECT, 0 IOPATH
+  longest register to register                         0.015 ns  (net _00646_)
+FAIL: the SDF's header is not corner nom_slow_1p08V_125C's (1.08 V, 125 C) in ns
+FAIL: 6 outputs of cells with inputs have no IOPATH delay
+exit 1
+n4 INTERCONNECT values as one number, (0.214), which SDF allows: every wire delay is dropped unread
+== n4
+interconnects: 0 in the SDF; 0 to cell input pins, 0 to output ports; 108285 cell input pins and 24 output ports without one; not read: 108309 INTERCONNECT, 0 IOPATH
+  longest register to register                        14.441 ns  (net _00646_)
+FAIL: 108309 SDF INTERCONNECT entries are in a form this script does not read
+FAIL: 108285 cell input pins and 24 output ports have no INTERCONNECT entry
+exit 1
+n5 IOPATH entries lose their second (fall) delay: SDF then means fall = rise
+== n5
+interconnects: 108309 in the SDF; 108285 to cell input pins, 24 to output ports; 0 cell input pins and 0 output ports without one; not read: 0 INTERCONNECT, 0 IOPATH
+  longest register to register                        14.135 ns  (net _02749_)
+exit 0
+n6 the slowest input's arc of every multi-input cell gone
+== n6
+interconnects: 108309 in the SDF; 108285 to cell input pins, 24 to output ports; 0 cell input pins and 0 output ports without one; not read: 0 INTERCONNECT, 0 IOPATH
+  longest register to register                        13.984 ns  (net _02749_)
+FAIL: 4955 outputs of cells with inputs have no IOPATH delay
+exit 1
+n7 a file of another corner: the header says 1.32 V, -40 C and the delays are 0.37 of the slow corner's
+== n7
+interconnects: 108309 in the SDF; 108285 to cell input pins, 24 to output ports; 0 cell input pins and 0 output ports without one; not read: 0 INTERCONNECT, 0 IOPATH
+  longest register to register                         5.333 ns  (net _00646_)
+FAIL: the SDF's header is not corner nom_slow_1p08V_125C's (1.08 V, 125 C) in ns
+exit 1
+n8 every cell's delays under another cell's name (the instances shifted by one within a cell type)
+== n8
+interconnects: 108309 in the SDF; 108285 to cell input pins, 24 to output ports; 0 cell input pins and 0 output ports without one; not read: 0 INTERCONNECT, 0 IOPATH
+  longest register to register                        16.485 ns  (net _00762_)
+exit 0
+o1 one flop's clock-to-Q delay written as 0.000
+== o1
+interconnects: 108309 in the SDF; 108285 to cell input pins, 24 to output ports; 0 cell input pins and 0 output ports without one; not read: 0 INTERCONNECT, 0 IOPATH
+  longest register to register                        14.413 ns  (net _00646_)
+FAIL: 1 outputs of cells with inputs have no IOPATH delay
+exit 1
+o2 every wire delay written as 0.000 (entries all there, as from a file made before routing)
+== o2
+interconnects: 108309 in the SDF; 108285 to cell input pins, 24 to output ports; 0 cell input pins and 0 output ports without one; not read: 0 INTERCONNECT, 0 IOPATH
+  longest register to register                        14.441 ns  (net _00646_)
+exit 0
+o3 every triple's max field empty, (a::)
+== o3
+interconnects: 108309 in the SDF; 108285 to cell input pins, 24 to output ports; 0 cell input pins and 0 output ports without one; not read: 0 INTERCONNECT, 0 IOPATH
+  longest register to register                         0.000 ns  (net _04325_)
+FAIL: 51737 outputs of cells with inputs have no IOPATH delay
+FAIL: a path does not fit the clock
+exit 1
+o4 every wire entry followed by a second one for the same pin with a third of the delay
+== o4
+interconnects: 216618 in the SDF; 108285 to cell input pins, 24 to output ports; 0 cell input pins and 0 output ports without one; not read: 0 INTERCONNECT, 0 IOPATH
+  longest register to register                        14.431 ns  (net _00646_)
+FAIL: 108309 SDF interconnects match no netlist pin
+exit 1
+o5 ABSOLUTE turned into INCREMENT: the numbers are to be added to other delays
+== o5
+interconnects: 108309 in the SDF; 108285 to cell input pins, 24 to output ports; 0 cell input pins and 0 output ports without one; not read: 0 INTERCONNECT, 0 IOPATH
+  longest register to register                        14.413 ns  (net _00646_)
+exit 0
+o6 the right header over another corner's delays (0.37 of slow)
+== o6
+interconnects: 108309 in the SDF; 108285 to cell input pins, 24 to output ports; 0 cell input pins and 0 output ports without one; not read: 0 INTERCONNECT, 0 IOPATH
+  longest register to register                         5.333 ns  (net _00646_)
+exit 0
+o7 one cell's delays negative
+== o7
+interconnects: 108309 in the SDF; 108285 to cell input pins, 24 to output ports; 0 cell input pins and 0 output ports without one; not read: 0 INTERCONNECT, 0 IOPATH
+  longest register to register                        14.413 ns  (net _00646_)
+exit 0
+o8 every arc's input pin renamed to one the cell does not have
+== o8
+interconnects: 108309 in the SDF; 108285 to cell input pins, 24 to output ports; 0 cell input pins and 0 output ports without one; not read: 0 INTERCONNECT, 0 IOPATH
+  longest register to register                        14.413 ns  (net _00646_)
+exit 0
+o9 the file cut off after 60 % (a broken download)
+== o9
+interconnects: 108309 in the SDF; 108285 to cell input pins, 24 to output ports; 0 cell input pins and 0 output ports without one; not read: 0 INTERCONNECT, 1 IOPATH
+  longest register to register                         6.759 ns  (net _01530_)
+FAIL: 1 SDF IOPATH entries are in a form this script does not read
+FAIL: 34175 outputs of cells with inputs have no IOPATH delay
+FAIL: a path does not fit the clock
+exit 1
+finished

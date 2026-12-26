@@ -1,0 +1,1 @@
+=== 09: test -z "$(git status --porcelain)" || { git status --porcelain; exit 1; }

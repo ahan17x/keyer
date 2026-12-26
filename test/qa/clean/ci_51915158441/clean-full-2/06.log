@@ -1,0 +1,2 @@
+=== 06: cd test && make
+bash: line 1: make: command not found

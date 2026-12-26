@@ -66,7 +66,11 @@ full)
   if ! step "README: cocotb, the RTL in lockstep with the golden model" "cd test && make"; then
     if ! command -v make > /dev/null; then
       apt_quiet make
-      step "finding: make is not a stated prerequisite; installed, retried" "cd test && make"
+      if ! step "finding: make is not a stated prerequisite; installed, retried" "cd test && make" \
+          && grep -q "find_libpython was not able" "$OUT/$(printf '%02d' $N).log"; then
+        apt_quiet python3-dev
+        step "finding: cocotb needs Python's shared library, not a stated prerequisite; python3-dev installed, retried" "cd test && make"
+      fi
     fi
   fi
   step "README: assemble a program, listing and timing check" "python3 tools/keyerasm.py fw/uart.s -l /tmp/uart.lst --check-timing"

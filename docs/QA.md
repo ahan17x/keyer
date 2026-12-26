@@ -53,7 +53,7 @@ or on a flat recording. 8.5-song catches every damage to DIO 3 and DIO 5.
 ```
 Now:       Q-010 (Ahan 12-26, QA_LOG), in rounds until stopped. Round 1 (damaged recordings, F12-F19) and
            item 2 (pages against raw logs, F20-F22) done. Item 3, master 62eb9d0: P3 partly closed
-           (P3b open), C1 closed, C4 taken; C2, C3 on clean machines (run 51915158441) and P1, P2 with new
+           (P3b closed), C1, C3, C4 closed, C2 still open (make and python3-dev), and P1, P2 with new
            bugs under way: table "Re-check of D-110". Then more kinds of damage. Q-009 done 2026-12-24
 Candidate: FROZEN: rtl-freeze = keyer-s5 = ff7279b (D-101 3), src 11695fed (the H3 fix), SEMANTICS
            0.14.1, evidence gds 51012864700; master merged into qa 2026-12-23 (cb89617)
@@ -309,9 +309,11 @@ fault of that item was caught and its claim holds.
 |---|---|---|---|
 | P1 timing proofs | red team 18 | running | |
 | P2 netlist equivalence | red team 19 | running | |
-| P3 gate-level and SDF runs | 8 SDF files that do not carry the layout's delays, through `test/sdf_delays.py` (slow corner, the freeze's netlist); 6 pad faults through the catalogue harness (MISO floating, MISO X when 1, MISO X now and then, uio7's enable floating, uo5 a clock late, a one-clock glitch) | pads: 6 of 6 caught, at the first wrong cycle; clean copy passes. SDF: 3 of 8 refused | **the six gaps G1 to G6 closed; P3b open** |
+| P3 gate-level and SDF runs | 8 SDF files that do not carry the layout's delays, through `test/sdf_delays.py` (slow corner, the freeze's netlist); 6 pad faults through the catalogue harness (MISO floating, MISO X when 1, MISO X now and then, uio7's enable floating, uo5 a clock late, a one-clock glitch) | pads: 6 of 6 caught, at the first wrong cycle; clean copy passes. SDF: 3 of 8 refused | **the six gaps G1 to G6 closed; P3b closed** by 3696bf3 |
 | C1 `keyerasm.py -l` with `--check-timing` | `-o` and `-l` together, the options in the other order, a late program (exit 1, both files written), listing equal to the one without the check | 5 of 5 right | **closed** (a listing path in a folder that does not exist gives a Python traceback, exit 1: cosmetic) |
-| C2, C3 README install block, micropython | the README's own lines on fresh Ubuntu 24.04 and python:3.9-slim, run 51915158441 | running | |
+| C2 README install block | the README's own lines on a fresh ubuntu:24.04 with git, python3 and Icarus only (run 51915158441, master 62eb9d0) | the venv and pip lines work. `cd test && make` does not: first "make: command not found", then, with make installed, cocotb's "find_libpython was not able to find a libpython". `pytest tools/`: 1 failed (no `yaml`; fixed since, BUGS 198), 2,571 passed, 41 min 35 s | **still open** (low). QA's own first fix was short: its 12-24 run had installed `python3-pip`, which brings both along. Fix: "On Ubuntu, install `python3-venv python3-dev make` first"; being run on master 3696bf3 |
+| C3 micropython | the package line and `tools/dayone/run.py` on the same image | installs in 3 s; 5 steps, PASS, 68 s ("about one minute") | **closed** |
+| F2 the browser page, firmware's | `tools/playground.py build` on python:3.9-slim and ubuntu:24.04 | exit 1 on both, "No module named 'pytest'"; the page then lacks `py/` and `learn/` | **still open** (medium: the README offers it under "Python alone, nothing to install") |
 | C4 wording | the points against README, SETUP, EVIDENCE, SUBMISSION, info.md | all taken but the two "Ahan writes this" places, which are Ahan's; the links to branch `qa` wait for the move (HANDOFF question 11) | **closed**, Ahan's two left |
 
 **P3b (low; found 2026-12-26).** `test/sdf_delays.py`'s docstring says it
@@ -340,8 +342,15 @@ delay instead of two, 191 / 192 / 198 per corner. Counted here in the slow
 corner's file: 198 of 108,309, 192 of them 0.000 ns and 6 of them 0.001 ns
 on SRAM test address inputs tied low. No simulated value depends on them.
 **Fixed on master in 3696bf3** (`--corner` is now required, entries not read
-and pins without a delay fail); being re-checked with n1 to n8 again and nine
-new faults (`plant_sdf2.py`). Files: `test/qa/recheck_110/p3/`.
+and pins without a delay fail); re-checked: `n1`, `n2`, `n4`, `n7` now refused, `n5`
+read as SDF means it (one delay for both edges), `n8` accepted and named in
+the docstring as out of reach. **P3b is closed.** Of nine new faults
+(`plant_sdf2.py`, `sdf2.log`) `o1`, `o3`, `o4`, `o9` are refused and five
+accepted: all wire delays 0.000 (`o2`), INCREMENT for ABSOLUTE (`o5`), the
+right header over another corner's numbers (`o6`), one cell's delays negative
+(`o7`), arcs from a pin the cell does not have (`o8`). None is something
+OpenSTA writes and the freeze's files have none of them, so these are notes,
+not an open bug; `o5`, `o7` and `o8` could be refused in a few lines. Files: `test/qa/recheck_110/p3/`.
 
 ## Bugs for the firmware session
 
