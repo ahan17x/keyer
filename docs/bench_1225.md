@@ -80,11 +80,16 @@ Hardware validation of the three-core Keyer build (keyer-s5-97-g24b0e02 N=3) on 
 | 23:58 | ready load and check the build | film | the bitstream's sha256 against the recorded build; MCID reads 3 tiles; the display ACKs every write | **pass** | [ready_20261225_235843_film.log](../captures/bench_1225/ready_20261225_235843_film.log) |
 | 23:58 | lines every AD3 wire on its pin | film | an AD3 recording of all 16 lines: each driven line toggles at its own pin's rate (tools/bench_lines.py) | **pass** | [lines_20261225_235848_film.log](../captures/bench_1225/lines_20261225_235848_film.log) |
 | 23:59 | sweep 60 protocols, each against its prediction | film | each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21 | **fail**: not as expected: flexray fail (expected pass) | [sweep_20261225_235917_film.log](../captures/bench_1225/sweep_20261225_235917_film.log) |
+| 10:28 | ready load and check the build | practice | the bitstream's sha256 against the recorded build; MCID reads 3 tiles; the display ACKs every write | **pass** | [ready_20261226_102821_practice.log](../captures/bench_1225/ready_20261226_102821_practice.log) |
+| 10:28 | lines every AD3 wire on its pin | practice | an AD3 recording of all 16 lines: each driven line toggles at its own pin's rate (tools/bench_lines.py) | **pass** | [lines_20261226_102827_practice.log](../captures/bench_1225/lines_20261226_102827_practice.log) |
+| 10:49 | ready load and check the build | film | the bitstream's sha256 against the recorded build; MCID reads 3 tiles; the display ACKs every write | **pass** | [ready_20261226_104947_film.log](../captures/bench_1225/ready_20261226_104947_film.log) |
+| 10:49 | lines every AD3 wire on its pin | film | an AD3 recording of all 16 lines: each driven line toggles at its own pin's rate (tools/bench_lines.py) | **pass** | [lines_20261226_104952_film.log](../captures/bench_1225/lines_20261226_104952_film.log) |
+| 10:50 | sweep 60 protocols, each against its prediction | film | each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21 | **pass** | [sweep_20261226_105022_film.log](../captures/bench_1225/sweep_20261226_105022_film.log) |
 
 The files kept next to a log: each run's log and its AD3 recording are that run's own. For runs before 17:20, the small side files (`.app.log`, `.json`, `.status`) of a test that was run again are the later run's (FACTORY_LOG FB-047, fixed from 17:20: they are copied when the run ends).
 
 ## The protocol sweep
 
-60 of 60 protocols run: 59 pass, 1 fail; predicted 59 pass. Each against its own prediction: 58 as predicted, 2 not. Every row with its recording: `docs/bench_marathon.md` section 5, `captures/bench/marathon.jsonl`.
+60 of 60 protocols run: 60 pass, 0 fail; predicted 59 pass. Each against its own prediction: 59 as predicted, 1 not. Every row with its recording: `docs/bench_marathon.md` section 5, `captures/bench/marathon.jsonl`.
 
 Repeats: a test run again keeps both rows; the later row's log says why it was run again when it was (a `why` line), and practice rows are marked so.

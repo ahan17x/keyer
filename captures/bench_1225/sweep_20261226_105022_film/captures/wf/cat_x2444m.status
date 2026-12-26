@@ -1,0 +1,6 @@
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+armed
+captured 32768 samples at 10000000 Hz
+exported /Users/ahanshah/Desktop/loom/.claude/worktrees/fw/captures/wf/cat_x2444m.csv
+done
