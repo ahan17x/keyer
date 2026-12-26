@@ -1618,3 +1618,8 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   three corners and no case failed.
 - **CI on 0bb9033:** `test`, `docs`, `latency`, `protocols`, `sigrok`,
   `rx_tolerance` green; `timing_proof` green on its rerun; `check` running.
+- **Repo move, fifth dry run on fa4695a** (local; without `fw`): gates a
+  (1,119 files), c (this repository's runs), d and b's history checks PASS;
+  in the moved tree the five changed test files (124 passed) and the timing
+  proofs (26 of 26) too. Gate b's 26 steps in full: the fourth dry run's,
+  21 passed first time, five being rerun one at a time (two passed so far).
