@@ -42,8 +42,9 @@ on one tile of the model with three fresh trials.
   the full pipeline with a three-tile check. A pass here is therefore a
   little cheaper than a pass there.
 - To find out why a case fails I read its recordings, its case file, and
-  for some (`rc_encode`, `morse`, `t55xx`) the firmware that makes the
-  wave. The learner itself sees none of that: no protocol name, no table
+  for some (`rc_encode`, `morse`, `t55xx`, `graycode`, `sipi`) the
+  firmware that makes the wave, or part of it. The learner itself sees
+  none of that: no protocol name, no table
   of known protocols, no case file.
 
 ## 2. How it is built
@@ -413,3 +414,120 @@ closest is taken.
 **Score.** 143 before, 143 after on the usual recordings, with the same
 program sizes everywhere. On the new messages 141 before, 142 after.
 Nothing lost on either.
+
+## 4. Where it stands
+
+| | passed of 149 |
+|---|---|
+| the first learner, usual recordings | 127 |
+| the second learner, usual recordings | **143** |
+| the second learner, recordings and trials with new messages (`--seed dev2`) | **142** |
+| the second learner, labels shuffled (LEARN.md 8) | 0: it declined all 149 |
+
+- The new messages are no longer new: rounds 12 and 13 mend what they
+  showed. Before that, the learner of round 12 passed 141 on them, and
+  the learner of round 11 13 of the 16 gained cases.
+- The shuffled-label control was run on the learner of round 12. Round
+  13 changes only which of several programs is taken, so it cannot turn
+  a declined case into a learned one.
+- In every table each program of a real protocol that passed was also run
+  with one changed message, which the judge had to reject. None slipped
+  through.
+- Of the 12 that failed the first test, nine pass here: `tlc5620`,
+  `dcf77`, `sbus_futaba`, `sipi`, `graycode`, `ir_nec`, `rc_encode`,
+  `morse` and `t55xx`. Of the eight open development cases, seven do.
+- Not checked: the full recorder, and the three-tile RTL replay on
+  GitHub. Both belong to a test, and a pass here is a little cheaper for
+  it.
+
+**What still fails, and why I stop there.**
+
+| case | why |
+|---|---|
+| `xy2_100` | Frames without a break, each repeated until the next message, on two data lines at once. The program would have to send from two registers together and keep the message to send it again. |
+| `spdif` | A stream without a break in which every level depends on the one before, with about five instructions for each half bit. |
+| `arm_etmv3` | Packets whose form depends on what is in them. |
+| `em4305` | No run fits the listener's memory. That is a matter of the recorder, not of the learner. |
+| `ltc26x7`, `pjdl` | Learned. Judged on a status byte that is not on the wire. |
+| `adf435x`, new messages only | The four recordings of several messages never show the case that matters (round 12). |
+
+The first three could be built, each at the cost of a reading that fits
+it and, as far as I can see, little else.
+
+## 5. The plan for a fair second test
+
+Nothing in this section has been run. Whether and when to run it is
+Ahan's decision. The first test's result (8 of 20, LEARN.md) stands
+whatever a second one gives.
+
+**Why the first pool cannot be used again.** All 58 protocols of it are
+spent: 38 were development protocols, 12 failed the first test and are
+practice here, and 8 passed it, so a learner that begins by running the
+first one would very likely pass them again. A fair test needs protocols
+that neither learner was developed on.
+
+**The pool.** Two are possible. I recommend the first.
+
+1. *New one-way protocols.* At least 40 formats a chip sends without
+   being answered, none of them among the 109 judges, each with a primary
+   source in `docs/FACTS_PROTOCOLS.md`. For each a sender in Keyer
+   assembly and a judge are written by sessions that have not opened
+   `tools/keyerlearn*.py`, this page or LEARN.md's results. The list of
+   names is fixed and pushed before any of them is written, so that a
+   hard one cannot be dropped quietly. This asks the same question as the
+   first test, of other protocols. It costs 40 senders and judges.
+2. *The judges with a device that answers.* By the rule of LEARN.md 3
+   with "no line model" turned into "a line model", 43 of the 109 judges
+   qualify, and their judges exist. But the learner only ever sends. It
+   cannot wait for an answer or act on one, so this asks another and
+   harder question.
+
+In both cases a protocol is left out if it is `uart`, one of the 58, or
+another form of one of them at a different clock or pinout.
+
+**The order of events.**
+
+1. The learner is frozen: `tools/keyerlearn2.py` and
+   `tools/keyerlearn.py` are committed, with their SHA-256 in the page of
+   the test. No change to either after that.
+2. The pool, the rule, the pass rule, the seeds' tag, the prediction
+   below and the number of a drand round at least one hour ahead are
+   pushed. GitHub's record of the push is the proof of the order.
+3. The round's randomness R orders the pool by SHA-256 of
+   `keyer-learn2|R|id`. The first 20 are the test. The tag differs from
+   the first test's, so no key and no seed repeats.
+4. The recordings are made with the full recorder (not the quick one of
+   this page), the learner runs apart from the repository, and each
+   program faces three trials with fresh messages. A protocol passes if
+   all three pass. One run, no second try, no change between.
+5. The three-tile check on GitHub and the controls of LEARN.md 8
+   (shuffled labels, wrong program, the judge accepts the original) are
+   made as in the first test.
+6. The frozen first learner is run on the same 20 recordings. The
+   difference between the two is the measure of this page's work. The
+   first test's 8 of 20 is not, because its protocols were others.
+7. All 20 are reported, passed or not, with the reason for each failure.
+
+**The prediction, written before any draw.** For pool 1: **10 of 20
+pass** (between 7 and 13 would not surprise), and the first learner
+passes 7 of the same 20. For pool 2: 4 of 20 (between 1 and 7).
+
+Reason. On practice the second learner went from 127 to 143 of 149,
+and learned nine of the 12 that failed the first test. That is not a
+forecast. Each of those was gained by a change made while looking at
+that very case, and several of the changes (a table of signs, counted
+steps, a pause set by the ones in a byte) were made for one case each.
+Other messages alone made 3 of the 16 gained cases fail (round 12). On
+protocols nobody looked at, what should carry over is the "chips" reading
+with its search for checks, and the "events" reading, because many
+formats are rows of bits with a frame and a check. The first learner
+passed 8 of 20, and seven of the other twelve (`tlc5620`, `dcf77`,
+`sbus_futaba`, `sipi`, `ir_nec`, `rc_encode`, `t55xx`) are of a kind
+those two readings explain. If half of such cases are learned when
+nobody has looked at them, that is three or four more than the first
+learner gets. A new pool may be a little harder for both, so 7 and 10.
+
+What I expect to fail: frames that go on without a break (`xy2_100`,
+`spdif`), packets whose form depends on what is in them (`arm_etmv3`),
+bits only a few instructions long, checks of a kind neither learner
+knows, and recordings that do not fit the capture memory (`em4305`).

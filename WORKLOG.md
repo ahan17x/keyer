@@ -1470,3 +1470,11 @@ spec-questions Q43 to Q46; the golden model and its tests were not opened.
 - **Final:** 3,478 mutants, 3,340 killed, 0 survived, 135 equivalent (34 module level, 29 top level, 72 on a written reason, 28 of which carry a miter proof from an earlier campaign on the same line), 3 invalid, 0 errors; `mutate.py report docs/mutation_full.jsonl --expected` names no mutant without a result. `docs/mutation_full.jsonl` replaced (3,478 rows). Filled: README (twice), EVIDENCE, SUBMISSION, VERIFICATION layer 8 and section 8. BUGS 190's last column records the outcome.
 - **timing_proof** on GitHub (51448354790 on 445cc0c, 51449464513 on 2d92177): 14 of 14 PASS, every one proved for every depth, and the 24 planted-bug runs all caught, with the OSS CAD Suite's Yosys and z3. The other runs of both pushes green; check still running when this was written.
 - **repomove** 5715d65 (local): evidence_runs.tsv lists every mutation run the docs cite.
+
+## 2026-12-26: the second learner (branch learn2, not merged)
+
+- `tools/keyerlearn2.py` in 13 rounds, one class of failure each, every practice case run in every round (docs/LEARN2.md): 127 to 143 of 149, nothing lost. 142 of 149 on recordings with new messages; with shuffled labels it declines all 149.
+- The frozen learner (SHA-256 5eef8544...) and its 8 of 20 are untouched. No draw, no test, nothing under src/ or test/.
+- **Checks:** the learner's 52 tests; the other 62 files of tools/ on this Mac, 2142 passed, 140 skipped. **Not run:** `cd test && make` (cocotb is not installed here), GitHub (every push has `[skip ci]`).
+- **BUGS** L2-1 (numbered apart, so that it does not clash with master's).
+- **Next:** Ahan decides whether to run the second test planned in LEARN2.md section 5, and on which of the two pools.
