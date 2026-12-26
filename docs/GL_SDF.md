@@ -331,6 +331,7 @@ is per corner, and is the number the same judge compared without delays
 | 1 of 6 | `gl_sdf_ext` 51911919032 (29b5bbd) | 20 | 60 of 60 | 4,864,161 | all as they must: 6 of 6 model-side controls report the mismatch, the SDF without flop delays is refused, `ir_rc5` on doubled delays fails at cycle 5,483 (uo5) |
 | 2 of 6 | `gl_sdf_ext` 51917770820 (6c76611) | 20 | 60 of 60 | 4,057,689 | the same, all as they must |
 | 3 of 6 | `gl_sdf_ext` 51921723543 (1568694) | 20 | 60 of 60 | 4,911,579 | the same, all as they must |
+| 4 of 6 | `gl_sdf_ext` 51927938849 (33fbf1d) | 20 | 60 of 60 | 4,531,587 | the same, all as they must |
 
 Batches 1 and 2 run on netlists with 51,737 cell delays and 108,118
 (fast), 108,117 (typical) or 108,111 (slow) of the SDF's 108,309 wire
@@ -415,3 +416,28 @@ whole.
 | caliper | 33,620 | passed | passed | passed |
 | eeprom24xx | 118,500 | passed | passed | passed |
 | nrf905 | 31,400 | passed | passed | passed |
+
+#### Batch 4
+
+| Judge | Cycles compared | fast | typical | slow |
+|---|---|---|---|---|
+| cfp | 68,280 | passed | passed | passed |
+| rc_encode | 54,920 | passed | passed | passed |
+| sbus_futaba | 56,300 | passed | passed | passed |
+| st25r39xx_spi | 67,840 | passed | passed | passed |
+| ade77xx | 45,228 | passed | passed | passed |
+| xy2_100 | 24,600 | passed | passed | passed |
+| ltc242x | 76,800 | passed | passed | passed |
+| usb_request | 79,640 | passed | passed | passed |
+| qi | 42,750 | passed | passed | passed |
+| em4305 | 150,920 | passed | passed | passed |
+| cjtag | 103,200 | passed | passed | passed |
+| spiflash | 44,700 | passed | passed | passed |
+| amulet_ascii | 102,200 | passed | passed | passed |
+| ad79x0 | 22,120 | passed | passed | passed |
+| flexray | 20,124 | passed | passed | passed |
+| spiflash_m3 | 107,700 | passed | passed | passed |
+| cec | 109,200 | passed | passed | passed |
+| arm_etmv3 | 157,366 | passed | passed | passed |
+| pjdl | 33,608 | passed | passed | passed |
+| sle44xx | 143,033 | passed | passed | passed |
