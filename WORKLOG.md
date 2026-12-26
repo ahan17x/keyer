@@ -1624,3 +1624,8 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   proofs (26 of 26) too. Gate b's 26 steps in full: the fourth dry run's,
   22 passed first time; the three cocotb steps and pytest's two failed files
   are being rerun one at a time (two cocotb steps passed so far).
+- **Gate b, fourth dry run's reruns, one at a time:** the three cocotb steps
+  (1,383, 1,688, 1,692 s) and `test_mutate.py` (337 s) pass, so those
+  failures were the load. `test_commit_proto.py` fails (3 of 25 tests), as it
+  must on that tree (BUGS 200, fixed since): gate b is FAIL on 29b5bbd.
+  Started in full on the fifth dry run's tree (fa4695a), which has the fix.

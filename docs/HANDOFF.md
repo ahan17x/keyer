@@ -18,7 +18,7 @@ Learn:    merged 12-26 as written: 8 of 20, disclosures kept
 SDF ext:  DONE: the 97 undrawn, 291 of 291; the 12 drawn repeated, 36 of 36
           (GL_SDF.md 9)
 Move:     not before Ahan's go. Dry run 5 on fa4695a: a, c, d, b's history
-          PASS; b in full (dry run 4): 22 of 26, rest rerunning. Missing: list below
+          PASS; b in full on fa4695a: started 06:40 12-26. Missing: list below
 Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived (BUGS 190)
 QA:       chip bugs: none open. QA closed P2, P3, P3b, C1 to C4; P1b fixed
           12-26 (BUGS 202, D-112), QA to re-check. F1-F25: fw session
