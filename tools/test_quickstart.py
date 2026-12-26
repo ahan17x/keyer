@@ -425,6 +425,82 @@ def test_page_says_when_pyodide_has_stopped(tmp_path):
     assert r["calls"] == 4          # nothing is called once Pyodide has stopped
 
 
+PAGE_SHOW = r"""
+// The page's own script, run with stand-ins for the document, fetch and
+// Pyodide: show() is given results of tools/playground.py and what it
+// writes into the page is printed.
+const html = await Deno.readTextFile(Deno.args[0]);
+const results = JSON.parse(await Deno.readTextFile(Deno.args[1]));
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+if (scripts.length !== 1) throw new Error("expected one inline script, found " + scripts.length);
+const els = {};
+const el = (id) => els[id] || (els[id] = { value: "", innerHTML: "", textContent: "", hidden: false,
+                                           checked: false, disabled: false, clientWidth: 1000, appendChild() {} });
+const env = {
+  document: { getElementById: el, createElement: () => ({}) },
+  window: {},
+  fetch: () => new Promise(() => {}),          // never answers: the page stays as loaded
+  loadPyodide: async () => ({}),
+  requestAnimationFrame: (f) => f(),
+};
+const page = new Function(...Object.keys(env), scripts[0] + "\nreturn { show };")(...Object.values(env));
+const out = {};
+for (const [name, r] of Object.entries(results)) {
+  for (const id of ["verdict", "bytesout", "status", "wave"]) { el(id).innerHTML = ""; el(id).textContent = ""; }
+  page.show(r);
+  out[name] = { verdict: el("verdict").innerHTML, bytes: el("bytesout").innerHTML, status: el("status").textContent,
+                wave: el("wave").innerHTML.length };
+}
+console.log(JSON.stringify(out));
+"""
+
+
+@need_deno
+def test_page_shows_what_the_result_says(tmp_path):
+    """QA F9, F10: the page's own show() (index.html's script under Deno,
+    with a stand-in document) on results of tools/playground.py: the
+    sentence it prints for each is the one the result supports."""
+    uart, fx = playground.entry("uart"), playground.entry("flexray")
+    all_a = uart["source"].replace("pop   r0 ", "pop   r0\n        ldi   r0, 'A'\n        ; ", 1)
+    crc = fx["source"].replace("0xFEDC ", "0xFEDD ")
+    typed = fx["source"].replace("\n", "\n; typed\n", 1)
+    results = dict(
+        uart_ok=playground.run_entry(uart),
+        uart_all_a=playground.run_entry(uart, source=all_a),
+        uart_caught=playground.run_entry(uart, flip=True),
+        uart_silent=playground.run_entry(uart, flip=True, flip_bit="5"),
+        fx_catalogue=playground.run_entry(fx, flip=True),
+        fx_same=playground.run_entry(fx, source=typed, flip=True),
+        fx_differs=playground.run_entry(fx, source=crc, flip=True),
+        fx_noflip=playground.run_entry(fx, source=crc),
+        error=dict(error="assembler: line 2: expression too long"),
+    )
+    js, res = tmp_path / "show.mjs", tmp_path / "results.json"
+    js.write_text(PAGE_SHOW)
+    res.write_text(json.dumps(results))
+    p = subprocess.run([deno(), "run", "--allow-read", str(js), os.path.join(playground.SITE, "index.html"), str(res)],
+                       capture_output=True, text=True, timeout=120)
+    assert p.returncode == 0, p.stderr[-3000:]
+    out = json.loads(p.stdout.strip().splitlines()[-1])
+    ok_line = "The line decodes to the text, and core 2 received it unchanged."
+    assert ok_line in out["uart_ok"]["verdict"] and "class=diff" not in out["uart_ok"]["bytes"]
+    assert ok_line not in out["uart_all_a"]["verdict"] and "Not the text" in out["uart_all_a"]["verdict"]
+    assert out["uart_all_a"]["bytes"].count("<span class=diff>A</span>") == 2 * len(TEXT)   # the line's and core 2's
+    assert out["uart_caught"]["verdict"].startswith("<div class='verdict caught'>Caught:")
+    assert out["uart_silent"]["verdict"].startswith("<div class='verdict silent'>Silent:")
+    said = "calls this flip <i>caught</i>"
+    assert said in out["fx_catalogue"]["verdict"] and "edited" not in out["fx_catalogue"]["verdict"]
+    assert said in out["fx_same"]["verdict"] and "equals the catalogue program's" in out["fx_same"]["verdict"]
+    assert said not in out["fx_differs"]["verdict"] and "calls this flip" not in out["fx_differs"]["verdict"]
+    assert "is the catalogue program's, not this run's" in out["fx_differs"]["verdict"]
+    assert "txd (uo5)" in out["fx_differs"]["verdict"] and "class='verdict plain'" in out["fx_differs"]["verdict"]
+    assert out["fx_noflip"]["verdict"] == ""
+    assert out["error"]["status"] == "Error: assembler: line 2: expression too long" and out["error"]["verdict"] == ""
+    for name in results:
+        if name != "error":
+            assert out[name]["wave"] > 1000, name                      # the waveform was drawn
+
+
 @need_deno
 def test_playground_in_pyodide_equals_the_command_line(tmp_path, built):
     st = playground.entry("st7735")
