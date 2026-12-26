@@ -24,6 +24,7 @@ gives a program that reproduces every recording answers.
           burst lasts, on a carrier or not.
   stuffed The same for a wave with bits put in after a run of equal
           ones.
+  table   Each byte is a sign from a list.
 
 It knows no protocol by name and reads nothing but its two arguments and
 the chip's own tools.
@@ -2449,7 +2450,190 @@ def describe_chips(case, best):
     return "\n".join(out)
 
 
-READINGS = [("chips", learn_chips), ("events", learn_events), ("stuffed", learn_stuffed)]
+# ---------------------------------------------------------------- signs looked up in a table
+
+def groups(row, idle, g):
+    """A row of levels cut at every rest of g chips or more: ([group of
+    levels], [chips of rest after each])."""
+    out, rests = [], []
+    cur, run = [], 0
+    for x in row:
+        if x == idle:
+            run += 1
+            continue
+        if run:
+            if run >= g and cur:
+                out.append(tuple(cur))
+                rests.append(run)
+                cur = []
+            else:
+                cur += [idle] * run
+            run = 0
+        cur.append(x)
+    return out + [tuple(cur)], rests
+
+
+def runs(x):
+    """[(level, length)] of a row of levels."""
+    out = []
+    for v in x:
+        if out and out[-1][0] == v:
+            out[-1][1] += 1
+        else:
+            out.append([v, 1])
+    return [tuple(r) for r in out]
+
+
+def learn_table(case, log):
+    """Signs of any length, each the image of one byte of the message, with
+    rests between them that are longer than any within a sign."""
+    recs = case["recs"]
+    singles = [r for r in recs if len(r.msgs) == 1 and r.complete]
+    multis = [r for r in recs if len(r.msgs) > 1 and r.complete]
+    if len(singles) < 3 or len(case["pads"]) != 1:
+        raise Decline("signs from a table on one line only")
+    errors = []
+    for skip in range(0, common_start(singles) + 1):
+        try:
+            T, tol, late, rows = levels(case, singles, skip)
+            idle = rows[0][-1]
+            if any(r[-1] != idle or r[0] == idle for r in rows):
+                raise Decline("the line does not come back to the level it began at")
+            longest = max(n for r in rows for v, n in runs(r[:-1]) if v == idle)
+            for g in range(2, longest + 1):
+                try:
+                    t = table_plan(case, singles, rows, idle, g)
+                except Decline as e:
+                    errors.append(str(e))
+                    continue
+                t["T"], t["pre"], t["start"] = T, k1.merged(singles[0])[:skip], list(singles[0].init)
+                log("%d signs apart by rests of %d chips of %d cycles; a table of %d signs" % (len(t["row"]), g, T, len(t["table"])))
+                try:
+                    text, words, worst, _ = build(case, lambda a, b, **kw: table_program(case, t, a, b, **kw), singles, multis, log, 3 + 2 * tol, skip)
+                except Late as e:
+                    errors.append(str(e))
+                    log(str(e))
+                    continue
+                return dict(text=text, words=len(words), worst=worst, description=table_text(case, t, len(words), worst))
+        except Decline as e:
+            errors.append(str(e))
+    raise Decline(max(errors, key=len))
+
+
+def table_plan(case, singles, rows, idle, g):
+    got = [groups(r[:-1], idle, g) for r in rows]
+    n = len(got[0][0])
+    if any(len(x) != n for x, _ in got) or n < 2:
+        raise Decline("not the same number of signs in every recording")
+    if any(r != got[0][1] for _, r in got):
+        raise Decline("the rests between the signs are not the same in every recording")
+    table = {}
+    row = []
+    for k in range(n):
+        have = [x[k] for x, _ in got]
+        used = [x[1] for x in row if x[0] == "byte"]
+        for i in range(case["nbytes"]):
+            m = {}
+            if i in used or (used and i < used[-1]) or not all(m.setdefault(r.msgs[0][i], h) == h for r, h in zip(singles, have)):
+                continue
+            if len(m) < 2 or len(set(have)) < 2 or any(table.get(v, h) != h for v, h in m.items()):
+                continue
+            table.update(m)
+            row.append(("byte", i))
+            break
+        else:
+            if len(set(have)) > 1:
+                raise Decline("sign %d is no image of one byte" % k)
+            row.append(("same", have[0]))
+    if not table:
+        raise Decline("no sign depends on the message")
+    # a sign as a row of bits: marks of two lengths with one rest between them, or its chips
+    marks = sorted(set(n for x in table.values() for v, n in runs(x) if v != idle))
+    rests = set(n for x in table.values() for v, n in runs(x) if v == idle)
+    if len(marks) <= 2 and len(rests) <= 1 and max(len(runs(x)) for x in table.values()) <= 29:
+        code = dict((v, [marks.index(n) for l, n in runs(x) if l != idle]) for v, x in table.items())
+        how = ("marks", marks[0], marks[-1], (list(rests) + [1])[0])
+    elif max(len(x) for x in table.values()) <= 15:
+        code = dict((v, [1 if l != idle else 0 for l in x]) for v, x in table.items())
+        how = ("chips",)
+    else:
+        raise Decline("signs too long for a table")
+    return dict(row=row, rests=got[0][1], table=table, code=code, how=how, idle=idle)
+
+
+def table_program(case, t, pad_start=0, pad_gap=0, gap_ticks=8, quick=False):
+    pin = pin_name(case["pads"][0])
+    idle = t["idle"]
+    on, off = ("clr", "set") if idle else ("set", "clr")
+    lvl = t["start"][0]
+    init = []
+    if case["pads"][0] < 8:
+        init += ["%s %s" % ("set" if lvl else "clr", pin), "oen %s" % pin]
+    at = None
+    for x, _, v in t["pre"]:
+        init += delay((x - at) // 2 - 1 if at is not None else min(400, x // 2 - 1 - len(init))) + ["%s %s" % ("set" if v else "clr", pin)]
+        at = x if at is None else at + 2 * max(1, (x - at) // 2)
+    how = t["how"]
+    inner = how[3] if how[0] == "marks" else 0
+    script = []
+    popped = 0
+    for k, (kind, x) in enumerate(t["row"]):
+        rest = t["rests"][k - 1] if k else 1        # the first one starts on a tick too, however long its look-up
+        w = wait(rest, True)
+        if kind == "byte":
+            item = []
+            while popped <= x:
+                item.append("pop r0" if popped == x else "pop r2")
+                popped += 1
+            # the rest a sign ends with is part of the next one's
+            before = t["row"][k - 1][0] == "byte" if k else False
+            script.append("\n".join(item + ["call look"] + (wait(rest - inner, True) if before else w) + ["call send"]))
+        else:
+            before = t["row"][k - 1][0] == "byte" if k else False
+            item = wait(rest - inner, True) if before else w
+            for i, (v, n) in enumerate(runs(x)):
+                item += ["nop"] * 3 + ["%s %s" % (off if v == idle else on, pin)] + wait(n)
+            script.append("\n".join(item + ["nop"] * 3 + ["%s %s" % (off, pin)]))
+    script += ["pop r2"] * (case["nbytes"] - popped)
+    script = fold(script, ["r7", "r6", "r5"])
+    code = dict((v, 1 << len(b) | sum(x << i for i, x in enumerate(b))) for v, b in t["code"].items())
+    lo, hi = min(code), max(code)
+    wide = 3 if max(code.values()) > 255 else 2
+    dense = (hi - lo + 1) * wide + 6 <= sum(6 if c > 255 else 5 for c in code.values())
+    look = ["look:"]
+    if dense:
+        look += ["ldw r2, TAB - %d" % (wide * lo)] + ["add r2, r0"] * wide + ["jmpr r2", "TAB:"]
+        for v in range(lo, hi + 1):
+            c = code.get(v, 1)
+            look += [("ldw r0, %d" if wide == 3 else "ldi r0, %d") % c, "ret"]
+    else:
+        for i, v in enumerate(sorted(code)):
+            look += ["cmpi r0, %d" % v, "bne @>V", ("ldw r0, %d" if code[v] > 255 else "ldi r0, %d") % code[v], "ret", "@V:"]
+        look += ["ldi r0, 1", "ret"]
+    if how[0] == "marks":
+        _, a, b, c = how
+        send = ["send:", "shr r0", "beq @>E", "%s %s" % (on, pin)] + (["bcc @>S"] + wait(b - a) + ["@S:"] if b > a else []) + wait(a)
+        send += ["nop"] * 3 + ["%s %s" % (off, pin)] + wait(c) + ["bra send", "@E:", "ret"]       # as long after its tick as a mark begins
+    else:
+        send = ["send:", "shr r0", "beq @>E", "wrc %s" % pin if not idle else "bcs @>H"]
+        if idle:
+            send += ["set %s" % pin, "bra @>G", "@H:", "clr %s" % pin, "@G:"]
+        send += ["waitd 1", "bra send", "@E:", "%s %s" % (off, pin), "ret"]
+    lines = ["; written by keyerlearn2.py from recordings; clock %d Hz" % case["clk"]] + init + delay(pad_start)
+    lines += ["main:", "bfe main", "ldw r2, %d" % t["T"], "sett r2"] + [y for x in script for y in x.split("\n")]
+    lines += wait(gap_ticks, True) + delay(pad_gap) + ["jmp main"] + send + look
+    return "\n".join(x if x.endswith(":") else "        " + x for x in number_labels(lines)) + "\n"
+
+
+def table_text(case, t, words, worst):
+    out = ["# What was learned", "", "Signs on %s in steps of %s, each the image of one byte of the message; the message's bytes in the order sent: %s." % (
+        pin_name(case["pads"][0]), k1.fmt_time(t["T"], case["clk"]), ", ".join("byte %d" % x if k == "byte" else "a sign that is always the same" for k, x in t["row"])), "",
+        "The signs that were heard (1 is the level away from rest, one digit a step); a byte that was never heard is sent as nothing:", ""]
+    out += ["- %d: %s" % (v, "".join("1" if x != t["idle"] else "0" for x in t["table"][v])) for v in sorted(t["table"])]
+    return "\n".join(out + ["", "The program has %d words and reproduces every recording within %d cycles." % (words, worst), ""])
+
+
+READINGS = [("chips", learn_chips), ("events", learn_events), ("stuffed", learn_stuffed), ("table", learn_table)]
 
 
 def mixed_messages(case, n, seed=1):

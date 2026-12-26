@@ -70,6 +70,7 @@ The new readings are the subject of the rounds below.
 | round 4 | 136 | `synth_stuffend`, `synth_stuffeq` | none |
 | round 5 | 138 | `sipi`, `adf435x` | none |
 | round 6 | 139 | `dcf77` | none |
+| round 7 | 140 | `morse` | none |
 
 Of the 22 cases that fail at the start, 8 are the open development cases,
 2 are the status-byte cases and 12 are the failures of the first test.
@@ -276,3 +277,24 @@ learner's program has 230). Nothing that passed before fails.
 
 **What still fails.** `synth_serbranch`, `arm_etmv3`, `tlc5620`,
 `graycode`, `em4305`, `spdif`, `morse`, `xy2_100`, `ltc26x7`, `pjdl`.
+
+### Round 7: signs from a table
+
+**The class.** A byte that is sent as a sign no rule ties to its bits:
+Morse code, and any other code that is a list.
+
+**What changed.** A new reading, "table", for one line. The wave is cut
+where the line rests longer than it ever does within a sign. If every
+sign is a function of one message byte, in order, and equal bytes have
+equal signs, the list of byte and sign is what was learned. The program
+looks each byte up and sends its sign as marks of two lengths, or chip
+by chip. It works each rest length out by trying them all.
+
+A byte that was never heard cannot be in the list. The program sends
+nothing for it, and the description lists the bytes it knows.
+
+**Score.** 139 before, 140 after. Gained `morse` (158 words, 49 signs).
+Nothing that passed before fails.
+
+**What still fails.** `synth_serbranch`, `arm_etmv3`, `tlc5620`,
+`graycode`, `em4305`, `spdif`, `xy2_100`, `ltc26x7`, `pjdl`.
