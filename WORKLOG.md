@@ -1652,3 +1652,8 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   earlier run counted) does not apply to a film started now. The 17 of 17
   its page quotes for 10:30 has recordings on this Mac and no result rows in
   git (as QA's F22). HANDOFF's list updated.
+- **`fw` 5a87cd3 read** (10:38), after the firmware session's answer: the
+  17 rows of the 10:30 run are now in git (17 rows, all pass, one build),
+  so the note above about missing rows is closed. F1 to F25 stay open
+  there. The third take kept all 60 recordings (19 GB, on this Mac), so a
+  stricter check can be run on a take's recordings after the film.
