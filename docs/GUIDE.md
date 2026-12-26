@@ -279,8 +279,9 @@ testing can give.
 ## 8. What is still open
 
 - **No chip exists yet.** Everything here is simulation, proof, layout
-  analysis, or an FPGA. (The bench runs of the three-core design are
-  recorded on branch `fw`, `docs/BENCH.md` 8.9.)
+  analysis, or an FPGA. (The bench runs of a three-core build are
+  recorded on branch `fw`, `docs/BENCH.md` 8.9. All three cores of that build
+  are core 0's design; the chip's cores 1 and 2 are the older one.)
 - **Shared mistakes.** The model, the RTL, the tests and the QA all come from
   sessions of the same AI tool reading the same specification. If it is
   misread the same way twice, lockstep agrees with itself. The guards are
