@@ -361,6 +361,7 @@ def main(argv=None):
         if not ok:
             print("expected exactly the SRAM entries: %d CELLs, %d INTERCONNECTs"
                   % (SRAM_CELLS, SRAM_INTERCONNECTS))
+            os.remove(a.dst)        # a refused file is not left for the next make to take as up to date
         return 0 if ok else 1
 
     if a.cmd == "sram-model":

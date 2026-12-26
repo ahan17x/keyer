@@ -83,7 +83,8 @@ def test_the_filter_expects_the_runs_three_srams(tmp_path):
     (tmp_path / "a.sdf").write_text(SDF)
     # one SRAM dropped where the run has three: refuses
     assert gs.main(["filter", str(tmp_path / "a.sdf"), str(tmp_path / "b.sdf")]) == 1
-    assert sorted(os.listdir(tmp_path)) == ["a.sdf", "b.sdf"]          # renamed into place
+    # and leaves no output: the next make would take it as up to date and simulate on it
+    assert sorted(os.listdir(tmp_path)) == ["a.sdf"]
 
 
 SIG = hashlib.sha256(b"not a real signature").hexdigest() * 3
