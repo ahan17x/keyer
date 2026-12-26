@@ -13,6 +13,10 @@ the playground (`site/playground/`), `docs/info.md`, `docs/EVIDENCE.md`,
 Line numbers are that commit's. "(n of 4)" is how many of a round's
 readers raised it without being asked.
 
+The main pages keep their text between rounds, so every round meets the
+same large problems again. A round counts as quiet when it finds nothing
+significant that is not already in section 2.
+
 **Rounds**
 
 | Round | Date | Readers | Significant findings, new |
@@ -43,7 +47,7 @@ playground.
   knowing what the chip is for.
 - README:51-76, the timing-proofs paragraph. All four started skimming
   here. Two of them jumped straight to line 78.
-- README:288, the second placeholder. Three finished the page there.
+- README:288, the second placeholder. Two finished the page there.
 - info.md:292, "How to test". Three of four, because they have no board.
 - The website's protocol tables: skipped by all four.
 
@@ -118,10 +122,13 @@ playground.
 12. **"None survives" is read as too strong.** README:46-49 (2 of 4). 72
     faults were not killed but "judged equivalent on a written reason":
     2 % of the total and more than half of the equivalents.
-13. **The mutation campaign left out part of the chip, and the README does
-    not say so.** EVIDENCE:78 has it: "every RTL file but the keyer-s0
-    copies". Those copies are the RTL of cores 1 and 2. Their cover is the
-    equivalence proof, which the README could name in the same line.
+13. **What the mutation campaign left out is not said, and EVIDENCE had it
+    wrong.** README:46 "in the frozen RTL" (1 of 4). EVIDENCE:78 said the
+    older core's files were not mutated at all, so the reader concluded
+    that two of the three cores were left out. The results file has 656
+    faults in `keyer_s0_core.v`; only that core's other copied files were
+    left out, and the equivalence proof covers those. EVIDENCE is corrected
+    (section 4); the README could name the exclusion in the same line.
 14. **The README's test command does not test the chip.** README:155
     `cd test && make` builds two cores by default (`test/Makefile:37`);
     the chip's own build is `make NCORES=3 MEM512=1` (EVIDENCE:71).
@@ -229,6 +236,7 @@ Plain errors only; no claim was changed.
 | SUBMISSION:263 | "D-001 to D-108" | to D-110 |
 | README:102 | "holding SDA low through an address bit" | "the first address bit", as info.md:97 says |
 | README:316 | `site/` is "The browser playground" | the web page and the playground |
+| EVIDENCE:78 | mutated: "every RTL file but the keyer-s0 copies" | the copies' core was mutated, as VERIFICATION:36 and `docs/mutation_full.jsonl` say |
 | EVIDENCE:37 | 21 bugs on two tile kinds, "44 runs" | says one bug runs against two tasks |
 | website, fuzzed cycles | 7,754,721,775 | 9,170,901,989, QA's files at the commit EVIDENCE cites |
 | website, mutation testing | "No score is given here until the campaign ... has finished" | the finished campaign's counts, from EVIDENCE |

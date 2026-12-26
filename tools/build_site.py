@@ -616,7 +616,7 @@ def build(base, qa_base=None, qa_rev=QA_COMMIT):
     t = v["qa_tally"]
     w("<h3>The numbers for the write-up</h3>\n")
     w("<p>QA lists every figure the write-up may state, each with a way to reproduce it: %s rows, %s "
-      "confirmed, %s stale, %s waiting for a cloud run, %s with no reproducer. Where a row covers a "
+      "confirmed, %s stale, %s waiting for a cloud run, %s with no reproducer (a row whose parts differ counts under each). Where a row covers a "
       "number on this page, the page shows the row's value today, and leaves out a number that is not "
       "yet confirmed. Sections whose files QA has not read say so.</p>\n"
       % (L(t["rows"]), L(t["confirmed"]), L(t["stale"]), L(t["needs_run"]), L(t["no_repro"])))
