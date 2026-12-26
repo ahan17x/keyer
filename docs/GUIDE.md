@@ -355,8 +355,10 @@ run on a board.
 
 **At 60 MHz the demonstration still works, but the script reports an error.** A bit
 is 521 cycles there, an odd number, and core 1 can act only on every second cycle.
-So the flip comes one cycle late, and lasts 522. Core 2 does not mind; the script
-insists on the exact cycle. Leave it at its own clock.
+So the flip comes one cycle late, and lasts 522. Core 2 still
+reports the bad byte (run on the model on 2026-12-26 with the script's check
+loosened by one cycle); the script insists on the exact cycle. Leave it at its own
+clock.
 
 Core 2 notices because the damage broke the frame. (Its program is the present
 `fw/uart.s`, which marks a byte with a bad stop bit. An earlier version did not;
@@ -475,14 +477,15 @@ it would miss.
 - **On a board, 2026-12-14 and 12-15:** the single-core chip of that week. A
   display, LEDs, a buzzer and a whole song. Its core is the one that cores 1 and
   2 were later copied from, before their one fix.
-- **On a board, the night of 2026-12-25:** a build with three cores, all of core
+- **On a board, on 2026-12-25 and the night after:** a build with three cores, all of core
   0's design, so not the chip's own mix. Faults put into LIN and MIDI lines
   (LIN is a slow one-wire bus in cars), one note of a song flipped in passing,
   three devices driven at once, and sixty programs that only send, of which 59
   passed. The one that failed, FlexRay (another bus in cars), failed because the
   test set-up began to record too early; the same recording passes when read
   from the right moment. It has not been run again. All this is on branch `fw`
-  (`docs/BENCH.md` 8.9), not yet on the public pages.
+  (`docs/BENCH.md` 8.9 and `docs/bench_marathon.md`), not yet on the public
+  pages.
 - **Shared mistakes.** The model, the RTL, the tests and the QA all come from
   sessions of the same AI tool reading the same specification. If it is
   misread the same way twice, lockstep agrees with itself. The guards are
@@ -593,14 +596,16 @@ likeliest question, and no public page answers it. What the record offers:
   helper chip is an RP2350). [PLAN.md](../PLAN.md) puts the difference like this: PIO is
   exact to the cycle, but its programs are at most 32 instructions, shared by four
   engines that cannot calculate. Keyer's are 256 or 512, on a real processor. PLAN
-  gives no source for the PIO figures; check them in the RP2350 data sheet first.
+  writes of the RP2040 only and gives no source; check the figures in the data sheets
+  of both chips first.
 - Expect the reply that PIO can move a pin on every cycle of a faster clock, where a
   Keyer program has a step of two cycles, 33 ns. Look that up too, and grant it.
 - Three things to show: one core flips a chosen bit in someone else's signal; the
   chip records and replays; and "one instruction, one slot" is proved by machine,
   part by part, for every program.
-- What not to claim: threads that take turns, and waits for a deadline, are known
-  from other processors.
+- What not to claim: that threads taking turns, or waits for a deadline, are new. A
+  reader who designs processors said that both are known from others. The repository
+  has no source for that either way.
 
 **Five questions a reader from a trading firm wrote for a call with you**, after
 reading only the public pages. The answers are yours; this is where to
@@ -620,7 +625,8 @@ look.
 3. *From a `WAITD 1` to an edge on the pin: what is proved, what is only
    tested, and what if the loop is late?* Proved, for
    every program: `WAITD` finishes in the first slot after its tick, and
-   a `SET` or `CLR` changes its pin at the end of its own slot. Not in
+   a `SET` or `CLR` changes its pin at the end of its own slot, if nothing else
+   writes that pin in the same cycle (proved for the outputs and the push-pull pins). Not in
    that proof: the exact cycle of the other instructions that write pins, among them the two
    in this page's examples, `wrc` and `outb` (tested, cycle by cycle, against the model), and the crossbar (a proof of its own). If the
    loop is late, `WAITD` finishes at once, that edge is late, and the later
@@ -654,15 +660,24 @@ reading. "I am testing whether he understands and owns the judgement calls."
    [VERIFICATION.md](VERIFICATION.md), "QA findings"). The one that is hard to defend
    is case 2 above. A bad answer: "they were all just ambiguities."
 2. *Your website says the tests reach 82.8 % of the lines. Your README says that no
-   planted fault survives. What catches a fault in a line that no test reaches?* The
-   two numbers are from different days. The 82.8 % is from 2026-12-21, and nearly all
-   the missing lines were in the older core. The planted faults found the same hole,
-   and new tests closed it on 12-22. It was not the proofs that filled it: of the 3,340
-   faults caught, a proof was the first to catch 19, a test all the others
-   (`docs/mutation_full.jsonl`). The coverage has not been measured again.
+   planted fault survives. What catches a fault in a line that no test reaches?* Start
+   with the rest of that line on the website: the tests and the fuzzer together reach
+   1,132 of 1,142 lines (99.1 %). Of the ten left, eight cannot be reached, which is
+   proved, and two were reached by a run made for them. Then say where the tests alone
+   fall short: of the 196 lines they missed, 191 are in the older design that cores 1
+   and 2 use. For its core, the planted faults found the same hole, and new tests
+   closed it on 2026-12-22, a day after the coverage was measured. Its other files
+   (serializer, recorder, host link, pins) were never given planted faults. "None
+   survives" does not speak for them. They rest on the proof that they equal the
+   earlier chip, and on the fuzzer. (Figures: `docs/QA.md` on branch `qa`,
+   "Coverage"; [VERIFICATION.md](VERIFICATION.md).) If asked how many faults only a
+   proof caught: a proof was the first to catch 19 of 3,340, but the quickest check
+   runs first and the rest are then skipped, so that is not the number that only a
+   proof can catch.
 3. *A core with every pin one cycle late passed your timing proofs. What did the proofs
    say, and what could still be late?* They said when an instruction acts inside the
-   core, and that no pin changes without one. They did not say how long the way to the
+   core, and that no pin changes unless something writes it (a program, the
+   serializer, a replay or the host). They did not say how long the way to the
    pin is, so an extra register on that way passed all 14 tasks. Six tasks were added.
    Still open: the list under question 3 above
    ([PROOFS.md](PROOFS.md)).
