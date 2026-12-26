@@ -1664,3 +1664,8 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   Not checked here: the judges' own strictness (QA's F18, F19 and F25 are
   open). `seven_segment` was predicted to fail on 12-21 and passes since the
   harness fix, so the count is 59 as predicted. Nothing merged.
+- **`fw` ecfe77a read** (12:03): the fourth take's recordings as edge-only
+  `.vcd.gz` files. Compared here with the CSVs they came from, by a script
+  of this session's own: all 60 rows and the wire check have the same
+  changes at the same samples on all 16 lines. So QA and the stricter checks
+  can use the files in git, not only this Mac's CSVs.
