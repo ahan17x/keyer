@@ -17,8 +17,9 @@ hardware (FACTORY_LOG F-018).
    holding its bit at 1, so the output is the inverted input).
 2. **Pad edge to pad answer.** The shortest firmware that waits for an edge
    and answers it, on one thread: `WTR 15` / `SET 21` / `WTF 15` / `CLR 21` /
-   `BRA` back. Each edge of `ui[7]` is answered on `uo[5]`. Measured on
-   thread 0 and on thread 1.
+   `BRA` back. Each edge of `ui[7]` is answered on `uo[5]`, as long as
+   `ui[7]` stays high for at least 4 cycles and low for at least 6 (the
+   minimum pulse widths, below). Measured on thread 0 and on thread 1.
 
 ## In cycles
 
@@ -34,6 +35,25 @@ With e the cycle in which the input pad changes:
   pad shows it the cycle after (5.3). So 5 when e + 2 is one of the thread's
   slots and 6 when it is not, about half the edges each. Threads 0 and 1 are
   the same, with the halves swapped.
+
+**The minimum pulse widths of the answer.** The loop answers every edge
+only when `ui[7]` stays high for at least 4 cycles and low for at least 6:
+66.7 ns and 100.0 ns at 60 MHz. After a rising edge the thread is in
+`SET` and `WTF` for two of its slots, and after a falling edge in `CLR`
+and `BRA` for three, and a wait sees an edge at one slot only (5.2, 7.2).
+An edge that comes sooner is missed: it gets no answer, not a late one.
+
+These two limits are QA's measurement on the RTL, not this page's (branch
+`qa`, `test/qa/redteam_16/report.md`, its finding F1; `build.sh`, then
+`vvp -n lat_tb.vvp +MODE=2 +THREAD=0 +PHI0=5000`). QA ran trains of four
+pulses, high for 1 to 8 cycles and low for 1 to 10, with the first edge in
+an even and in an odd cycle: 160 trains on each thread
+(`out/pulses_t0.txt`, `out/pulses_t1.txt`). On each thread, all 50 trains
+with at least 4 cycles high and 6 low had all 8 edges answered, and 106 of
+the 160 trains missed edges. For example, with 3 cycles high and 10 low,
+the first edge in an odd cycle, thread 0 answered 4 of the 8 edges. This
+page's own measurement spaces its edges 8 to 19 cycles apart, so it never
+comes near the limits, and every edge in the table below was answered.
 
 ## In time
 
