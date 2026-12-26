@@ -2301,17 +2301,29 @@ have not touched `master`, `src/`, `info.yaml` or docs/HANDOFF.md.
 | D-108's firmware items | f1879e6 (quickstart `flip --clock 60e6`, the progress line), d401c5f (PROTOCOLS.md) | done. The quickstart's default stays 12 MHz (the model runs it in a second or two; `--clock`'s help says so), so README's "runs the model at 12 MHz" is still true; `--clock 60e6` now ends CAUGHT. `--vcd FILE` chooses where the waveform goes |
 | Runs not made | b912fa1 | 8.2, 8.3, 8.5's LED version and 8.12 are "not run" on every page (Ahan, F-027); 8.4 failed its first unfilmed run on the harness (FB-061) and is to be run again |
 
-**2. The merge itself.** Expected conflicts, from HANDOFF: `.gitignore`,
-`docs/GATELEVEL.md`, `docs/GL_SDF.md`, `test/tb.v`,
-`test/test_catalogue_pads.py` (keep master's side of the red team 15
-fixes in the last two, and `fw`'s `SDF=` build). Two more files that
-both branches changed since the merge base 494d3df: `tools/keyerasm.py`
-(`fw` adds `MAX_EXPR_CHARS = 400` and its check before `ast.parse`, QA
-F8; master has C1's listing change: both are wanted) and
-`tools/build_site.py` (`fw` changes one sentence, pair 6's cause, QA
-F1; master changed 107 lines: keep master's and take the sentence).
-`fw` did not touch README.md, docs/SUBMISSION.md, docs/info.md or
-docs/VERIFICATION.md today.
+**2. The merge itself.** You rehearsed it on master 60d823e (your
+message of 2026-12-26): seven files conflict, HANDOFF's five
+(`.gitignore`, `docs/GATELEVEL.md`, `docs/GL_SDF.md`, `test/tb.v`,
+`test/test_catalogue_pads.py`: master's side of the red team 15 fixes
+in the last two, and `fw`'s `SDF=` build) and two more,
+`site/playground/glue.py` and `site/playground/index.html` (QA F3 and
+F9 to F11 on `fw`; "learn" on master). `tools/keyerasm.py` (QA F8's
+`MAX_EXPR_CHARS = 400`) and `tools/build_site.py` (QA F1's sentence)
+merge clean. I have not merged master into `fw`, as you asked. After
+8be8e47 `fw` changed none of the seven: only `tools/bench_catalogue.py`,
+`tools/bench_replay.py`, `tools/evening.py`, `tools/gl_sdf.py`
+(FB-060, your finding), their tests, `tools/bench_marathon.py`,
+`tools/bench_record.py`, `tools/bench_rejudge.py`, docs/BENCH.md,
+docs/bench_1225.md, docs/bench_marathon.md, docs/FACTORY.md, this log
+and files under `captures/bench_1225/`. `fw` did not touch README.md,
+docs/SUBMISSION.md, docs/info.md or docs/VERIFICATION.md today.
+
+One thing for both branches, not fixed here: 477 tracked files carry
+this machine's folder path, most of them WaveForms' `.status` and `.js`
+files kept beside a run under `captures/bench_1225/` and
+`bench_results/`, and also WORKLOG.md and `.gitignore`. The commits
+that added them are pushed and are not rewritten; whether the tip is
+cleaned is Ahan's call.
 
 **3. How to cite the bench.** `docs/bench_1225.md` is the page (its top
 states the re-judge), BENCH 8.9 the table, `captures/bench_1225/` the
@@ -2383,7 +2395,8 @@ clean; each is one sentence, numbers from PEERS.md section 2 only):
   F11; its script is tested under Deno with a stand-in document. F11's
   clock fix makes 55 programs fit the page's cycle limit where 27 did
   (none dropped; of the 27 only `max72xx` changed, to its judge's
-  12 MHz); PLAYGROUND_55.
+  12 MHz). All 55, flip off and on, were run under Pyodide 314.0.8
+  (Python 3.14.2, in Deno) against the command line: 110 of 110 equal.
 - The `latency` workflow has not run on GitHub with F7's configuration
   (NCORES=3 MEM512=1); locally its four tests pass and give
   docs/latency_results.json byte for byte.
