@@ -1,0 +1,171 @@
+8.5-lin         control pass
+8.5-lin         STILL PASSES  one line   DIO 5 upside down
+8.5-lin         STILL PASSES  one line   DIO 6 late by u/2
+8.5-lin         STILL PASSES  one line   DIO 6 late by 2 u
+8.5-lin         STILL PASSES  one line   DIO 6 upside down
+8.5-lin         STILL PASSES  one line   DIO 6 rises late by 0.4 u
+8.5-lin         STILL PASSES  one line   DIO 6 a 0.4 u glitch in every tenth level
+8.5-lin         31 damages, 6 still pass
+8.5-midi        control pass
+8.5-midi        STILL PASSES  frozen     all lines frozen for 3 u after 20 % of the edges
+8.5-midi        STILL PASSES  one line   DIO 5 upside down
+8.5-midi        STILL PASSES  one line   DIO 6 late by u/2
+8.5-midi        STILL PASSES  one line   DIO 6 late by 2 u
+8.5-midi        STILL PASSES  one line   DIO 6 upside down
+8.5-midi        STILL PASSES  one line   DIO 6 rises late by 0.4 u
+8.5-midi        STILL PASSES  one line   DIO 6 a 0.4 u glitch in every tenth level
+8.5-midi        31 damages, 7 still pass
+8.6-ir_rc6      control pass
+8.6-ir_rc6      STILL PASSES  lost       3 u of samples lost after 20 % of the edges
+8.6-ir_rc6      STILL PASSES  lost       3 u of samples lost after 50 % of the edges
+8.6-ir_rc6      STILL PASSES  lost       3 u of samples lost after 80 % of the edges
+8.6-ir_rc6      STILL PASSES  one line   DIO 6 late by u/2
+8.6-ir_rc6      STILL PASSES  one line   DIO 6 late by 2 u
+8.6-ir_rc6      STILL PASSES  one line   DIO 6 rises late by 0.4 u
+8.6-ir_rc6      STILL PASSES  one line   DIO 7 late by u/2
+8.6-ir_rc6      STILL PASSES  one line   DIO 7 late by 2 u
+8.6-ir_rc6      STILL PASSES  one line   DIO 7 rises late by 0.4 u
+8.6-ir_rc6      25 damages, 9 still pass
+8.6-tdm_audio   control pass
+8.6-tdm_audio   STILL PASSES  one line   DIO 6 late by u/2
+8.6-tdm_audio   STILL PASSES  one line   DIO 6 rises late by 0.4 u
+8.6-tdm_audio   STILL PASSES  one line   DIO 7 late by u/2
+8.6-tdm_audio   STILL PASSES  one line   DIO 7 rises late by 0.4 u
+8.6-tdm_audio   STILL PASSES  one line   DIO 8 late by u/2
+8.6-tdm_audio   STILL PASSES  one line   DIO 8 rises late by 0.4 u
+8.6-tdm_audio   31 damages, 6 still pass
+8.6-wiegand     control pass
+8.6-wiegand     STILL PASSES  one line   DIO 9 late by u/2
+8.6-wiegand     STILL PASSES  one line   DIO 9 late by 2 u
+8.6-wiegand     STILL PASSES  one line   DIO 10 late by u/2
+8.6-wiegand     STILL PASSES  one line   DIO 10 late by 2 u
+8.6-wiegand     20 damages, 4 still pass
+8.6-flexray     control pass
+8.6-flexray     STILL PASSES  frozen     all lines frozen for 3 u after 20 % of the edges
+8.6-flexray     STILL PASSES  one line   DIO 6 late by u/2
+8.6-flexray     STILL PASSES  one line   DIO 6 rises late by 0.4 u
+8.6-flexray     STILL PASSES  one line   DIO 6 a 0.4 u glitch in every tenth level
+8.6-flexray     STILL PASSES  one line   DIO 7 late by u/2
+8.6-flexray     STILL PASSES  one line   DIO 7 rises late by 0.4 u
+8.6-flexray     25 damages, 6 still pass
+8.6-sle44xx     control pass
+8.6-sle44xx     STILL PASSES  twice      the middle fifth of the edges recorded twice
+8.6-sle44xx     STILL PASSES  one line   DIO 7 late by u/2
+8.6-sle44xx     STILL PASSES  one line   DIO 7 rises late by 0.4 u
+8.6-sle44xx     STILL PASSES  one line   DIO 8 rises late by 0.4 u
+8.6-sle44xx     STILL PASSES  one line   DIO 9 rises late by 0.4 u
+8.6-sle44xx     29 damages, 5 still pass
+8.11            control pass
+8.11            STILL PASSES  lost       3 u of samples lost after 20 % of the edges
+8.11            STILL PASSES  frozen     all lines frozen for 3 u after 20 % of the edges
+8.11            STILL PASSES  lost       3 u of samples lost after 50 % of the edges
+8.11            STILL PASSES  frozen     all lines frozen for 3 u after 50 % of the edges
+8.11            STILL PASSES  frozen     all lines frozen for 30 u after 80 % of the edges
+8.11            STILL PASSES  one line   DIO 1 late by u/2
+8.11            STILL PASSES  one line   DIO 1 late by 2 u
+8.11            STILL PASSES  one line   DIO 1 upside down
+8.11            STILL PASSES  one line   DIO 1 rises late by 0.4 u
+8.11            STILL PASSES  one line   DIO 2 late by u/2
+8.11            STILL PASSES  one line   DIO 2 late by 2 u
+8.11            STILL PASSES  one line   DIO 2 upside down
+8.11            STILL PASSES  one line   DIO 2 rises late by 0.4 u
+8.11            STILL PASSES  one line   DIO 2 a 0.4 u glitch in every tenth level
+8.11            STILL PASSES  one line   DIO 3 rises late by 0.4 u
+8.11            STILL PASSES  one line   DIO 4 late by u/2
+8.11            STILL PASSES  one line   DIO 4 late by 2 u
+8.11            STILL PASSES  one line   DIO 4 rises late by 0.4 u
+8.11            34 damages, 18 still pass
+finished
+8.8             control pass
+8.8             STILL PASSES  one line   DIO 0 late by 2 u
+8.8             STILL PASSES  one line   DIO 5 late by u/2
+8.8             STILL PASSES  one line   DIO 5 late by 2 u
+8.8             STILL PASSES  one line   DIO 5 rises late by 0.4 u
+8.8             STILL PASSES  one line   DIO 5 a 0.4 u glitch in every tenth level
+8.8             16 damages, 5 still pass
+8.5-song        control pass
+8.5-song        STILL PASSES  one line   DIO 6 late by u/2
+8.5-song        STILL PASSES  one line   DIO 6 rises late by 0.4 u
+8.5-song        STILL PASSES  one line   DIO 6 a 0.4 u glitch in every tenth level
+8.5-song        29 damages, 3 still pass
+lines           control pass
+lines           STILL PASSES  lost       3 u of samples lost after 20 % of the edges
+lines           STILL PASSES  frozen     all lines frozen for 3 u after 20 % of the edges
+lines           STILL PASSES  lost       30 u of samples lost after 20 % of the edges
+lines           STILL PASSES  frozen     all lines frozen for 30 u after 20 % of the edges
+lines           STILL PASSES  lost       3 u of samples lost after 50 % of the edges
+lines           STILL PASSES  frozen     all lines frozen for 3 u after 50 % of the edges
+lines           STILL PASSES  lost       30 u of samples lost after 50 % of the edges
+lines           STILL PASSES  frozen     all lines frozen for 30 u after 50 % of the edges
+lines           STILL PASSES  lost       3 u of samples lost after 80 % of the edges
+lines           STILL PASSES  frozen     all lines frozen for 3 u after 80 % of the edges
+lines           STILL PASSES  lost       30 u of samples lost after 80 % of the edges
+lines           STILL PASSES  frozen     all lines frozen for 30 u after 80 % of the edges
+lines           STILL PASSES  late start the first 5 % of the edges missing
+lines           STILL PASSES  late start the first 30 % of the edges missing
+lines           STILL PASSES  twice      the middle fifth of the edges recorded twice
+lines           STILL PASSES  twice      the second half again at the end
+lines           STILL PASSES  one line   DIO 0 late by u/2
+lines           STILL PASSES  one line   DIO 0 late by 2 u
+lines           STILL PASSES  one line   DIO 0 upside down
+lines           STILL PASSES  one line   DIO 0 rises late by 0.4 u
+lines           STILL PASSES  one line   DIO 0 a 0.4 u glitch in every tenth level
+lines           STILL PASSES  one line   DIO 1 late by u/2
+lines           STILL PASSES  one line   DIO 1 late by 2 u
+lines           STILL PASSES  one line   DIO 1 upside down
+lines           STILL PASSES  one line   DIO 1 rises late by 0.4 u
+lines           STILL PASSES  one line   DIO 1 a 0.4 u glitch in every tenth level
+lines           STILL PASSES  one line   DIO 2 late by u/2
+lines           STILL PASSES  one line   DIO 2 late by 2 u
+lines           STILL PASSES  one line   DIO 2 upside down
+lines           STILL PASSES  one line   DIO 2 rises late by 0.4 u
+lines           STILL PASSES  one line   DIO 2 a 0.4 u glitch in every tenth level
+lines           STILL PASSES  one line   DIO 3 late by u/2
+lines           STILL PASSES  one line   DIO 3 late by 2 u
+lines           STILL PASSES  one line   DIO 3 upside down
+lines           STILL PASSES  one line   DIO 3 a 0.4 u glitch in every tenth level
+lines           STILL PASSES  one line   DIO 4 late by u/2
+lines           STILL PASSES  one line   DIO 4 late by 2 u
+lines           STILL PASSES  one line   DIO 4 upside down
+lines           STILL PASSES  one line   DIO 4 rises late by 0.4 u
+lines           STILL PASSES  one line   DIO 4 a 0.4 u glitch in every tenth level
+lines           STILL PASSES  one line   DIO 5 late by u/2
+lines           STILL PASSES  one line   DIO 5 late by 2 u
+lines           STILL PASSES  one line   DIO 5 upside down
+lines           STILL PASSES  one line   DIO 6 late by u/2
+lines           STILL PASSES  one line   DIO 6 late by 2 u
+lines           STILL PASSES  one line   DIO 6 upside down
+lines           STILL PASSES  one line   DIO 6 rises late by 0.4 u
+lines           STILL PASSES  one line   DIO 6 a 0.4 u glitch in every tenth level
+lines           STILL PASSES  one line   DIO 7 late by u/2
+lines           STILL PASSES  one line   DIO 7 late by 2 u
+lines           STILL PASSES  one line   DIO 7 upside down
+lines           STILL PASSES  one line   DIO 7 rises late by 0.4 u
+lines           STILL PASSES  one line   DIO 7 a 0.4 u glitch in every tenth level
+lines           STILL PASSES  one line   DIO 8 late by u/2
+lines           STILL PASSES  one line   DIO 8 late by 2 u
+lines           STILL PASSES  one line   DIO 8 upside down
+lines           STILL PASSES  one line   DIO 8 rises late by 0.4 u
+lines           STILL PASSES  one line   DIO 8 a 0.4 u glitch in every tenth level
+lines           STILL PASSES  one line   DIO 9 late by u/2
+lines           STILL PASSES  one line   DIO 9 late by 2 u
+lines           STILL PASSES  one line   DIO 9 upside down
+lines           STILL PASSES  one line   DIO 9 rises late by 0.4 u
+lines           STILL PASSES  one line   DIO 9 a 0.4 u glitch in every tenth level
+lines           STILL PASSES  one line   DIO 10 late by u/2
+lines           STILL PASSES  one line   DIO 10 late by 2 u
+lines           STILL PASSES  one line   DIO 10 upside down
+lines           STILL PASSES  one line   DIO 10 rises late by 0.4 u
+lines           STILL PASSES  one line   DIO 10 a 0.4 u glitch in every tenth level
+lines           STILL PASSES  one line   DIO 11 late by u/2
+lines           STILL PASSES  one line   DIO 11 late by 2 u
+lines           STILL PASSES  one line   DIO 11 upside down
+lines           STILL PASSES  one line   DIO 11 rises late by 0.4 u
+lines           STILL PASSES  one line   DIO 11 a 0.4 u glitch in every tenth level
+lines           STILL PASSES  one line   DIO 12 late by u/2
+lines           STILL PASSES  one line   DIO 12 late by 2 u
+lines           STILL PASSES  one line   DIO 12 upside down
+lines           STILL PASSES  one line   DIO 12 rises late by 0.4 u
+lines           STILL PASSES  one line   DIO 12 a 0.4 u glitch in every tenth level
+lines           80 damages, 78 still pass
+finished

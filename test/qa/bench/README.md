@@ -80,3 +80,14 @@ edge the data changes on; `ir_rc5`, `em4305` and `t55xx` pass with the data
 line inverted, and `ad5626`'s LDAC and `stepper_motor`'s step line are not
 checked for polarity. The filmed recordings themselves are right:
 `against_model.txt`. No sweep row passes with its first 30 % missing.
+
+## Round 4: the same on video 1
+
+`video1_round4.py`, output `round4.txt`; all controls pass. The wire check
+(`lines`) passes 78 of 80: it asks only that a line moves, so this is F14
+again. Without it 69 of 271 pass. 8.5-lin and 8.5-midi pass with the flipped
+copy upside down (F12). The rest: lines the check does not read (DIO 6 in
+8.5), lines late by a fraction of a level or by two, slow rises, short
+glitches, samples lost while a line is idle. 8.11 passes with DIO 1 or DIO 2
+upside down. 8.8 and 8.5-song refuse every lost, frozen, late or repeated
+stretch.
