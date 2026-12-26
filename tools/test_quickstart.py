@@ -74,6 +74,32 @@ def test_flip_of_the_stop_bit_is_caught(caught):
     assert caught["runs"] == 2                                # fault_at.s's overheads are right
 
 
+def test_flip_at_the_chips_clock_takes_the_nearest_slot():
+    """At 60 MHz a bit is 521 cycles, an odd count, and a thread acts every
+    2 cycles: the flip lands one cycle off and is taken (the D-108 review:
+    `flip --clock 60e6` stopped with "did not land the flip")."""
+    r = qs.run_demo(clk_hz=60_000_000, flip_byte=K)
+    sent = list(TEXT.encode())
+    f = r["flip"]
+    assert r["div"] == 521 and abs(f["width"] - 521) <= 1
+    assert all(abs(x) <= 1 for x in f.get("off", [0, 0]))
+    assert r["clean_decoded"] == sent
+    assert [i for i, d in enumerate(r["decoded"]) if not d["stop_ok"]] == [K]
+    assert r["received"] == sent and r["received_errors"] == [K] and r["caught"]
+    r5 = qs.run_demo(clk_hz=60_000_000, flip_byte=K, flip_bit=5)
+    want = list(sent)
+    want[K] ^= 1 << 5
+    assert r5["received"] == want and r5["received_errors"] == [] and not r5["caught"]
+
+
+def test_a_long_run_says_it_is_alive(capsys, monkeypatch):
+    t = [0.0]
+    monkeypatch.setattr(qs.time, "time", lambda: t.__setitem__(0, t[0] + 3.0) or t[0])
+    assert qs.main(["run", "--text", "KEYER", "--vcd", os.devnull]) == 0
+    err = capsys.readouterr().err
+    assert "cycles of this model run" in err
+
+
 def test_flip_of_a_data_bit_is_silent():
     r = qs.run_demo(flip_byte=K, flip_bit=5)
     sent = list(TEXT.encode())

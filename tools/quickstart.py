@@ -138,6 +138,8 @@ class Demo:
     """One run of the three tiles. flip: None, or (delay, width) for tile 1
     in cycles after it observes TX's first change (fw/fault_at.s)."""
 
+    progress = None      # f(cycles done, cycles in all), called between pieces of a run
+
     def __init__(self, text, clk_hz, baud, flip=None, source=None):
         self.text, self.clk_hz, self.baud, self.flip_arg = text, int(clk_hz), int(baud), flip
         self.div = (self.clk_hz + self.baud // 2) // self.baud
@@ -206,6 +208,8 @@ class Demo:
                 self._pre(k)
                 k.step()
             self.received += kh.run_sync(h2.pop(1))
+            if Demo.progress:
+                Demo.progress(k.cycle - self.t0, end - self.t0)
         self.end = k.cycle
         return self
 
@@ -312,10 +316,16 @@ def run_demo(text=TEXT, clk_hz=CLK_HZ, baud=BAUD, flip_byte=None, flip_bit="stop
             o_b += got[0] - want[0]
             o_w += got[1] - want[1]
         else:
-            raise QuickstartError("tile 1 did not land the flip at %r (got %r)" % (want, got))
+            # A thread acts every 2 cycles, so when the bit time is an odd count of cycles (521 at
+            # 60 MHz and 115200 baud) the flip cannot sit on the bit to the cycle: one cycle off at
+            # either end is the nearest slot and is taken (D-108's review of this script).
+            if abs(got[0] - want[0]) > 1 or abs(got[1] - want[1]) > 1:
+                raise QuickstartError("tile 1 did not land the flip at %r (got %r)" % (want, got))
         res["flip"] = dict(byte=flip_byte, bit=flip_bit, char=chr(data[flip_byte]),
                            bit_was=frame_bits(data[flip_byte])[pos],
                            start=got[0] + demo.changes["tx"][1][0] - demo.t0, width=got[1])
+        if got != want:
+            res["flip"]["off"] = [got[0] - want[0], got[1] - want[1]]     # cycles, start and width
     line = uart_decode(demo.changes["line_flipped"], div, demo.end)
     got_bytes, errors = kh.uart_unmark(demo.received)
     res.update(
@@ -435,7 +445,9 @@ def main(argv=None):
     ap.add_argument("--text", default=TEXT, help="what core 0 sends (1 to 16 Latin-1 characters)")
     ap.add_argument("--byte", type=int, default=None, help="flip: which byte (default the middle one)")
     ap.add_argument("--bit", default="stop", help="flip: stop (default), start, or a data bit 0-7")
-    ap.add_argument("--clock", type=float, default=CLK_HZ, help="model clock, Hz (default 12e6)")
+    ap.add_argument("--clock", type=float, default=CLK_HZ,
+                    help="model clock, Hz (default 12e6, which the model runs in a second or two; 60e6 is "
+                         "the chip's clock and takes five times as long)")
     ap.add_argument("--baud", type=int, default=BAUD)
     ap.add_argument("--vcd", default=None, help="waveform file (default keyer_quickstart[_flip].vcd here)")
     ap.add_argument("--json", action="store_true", help="print the result as JSON instead")
@@ -443,11 +455,22 @@ def main(argv=None):
     flip_byte = None
     if a.command == "flip":
         flip_byte = len(a.text) // 2 if a.byte is None else a.byte
+    last = [time.time(), 0]
+
+    def progress(done, total):          # a long run (a slow baud at a fast clock) says it is alive
+        if done < last[1]:
+            last[1] = 0                 # the next model run
+        if time.time() - last[0] >= 5 and done > last[1]:
+            last[0], last[1] = time.time(), done
+            print("quickstart: %d of %d cycles of this model run" % (done, total), file=sys.stderr, flush=True)
+    Demo.progress = progress
     try:
         res = run_demo(a.text, int(a.clock), a.baud, flip_byte, a.bit)
     except QuickstartError as e:
         print("quickstart: %s" % e, file=sys.stderr)
         return 2
+    finally:
+        Demo.progress = None
     vcd = a.vcd or ("keyer_quickstart_flip.vcd" if a.command == "flip" else "keyer_quickstart.vcd")
     write_vcd(res, vcd)
     if a.json:
