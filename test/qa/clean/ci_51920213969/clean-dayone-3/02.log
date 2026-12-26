@@ -1,0 +1,169 @@
+=== 02: python3 tools/dayone/run.py
+board side: micropython 3.4.0; MicroPython v1.22.1+ds-1build2 on 2024-04-01
+
+== boot
+$ python3 tools/keyerhost.py id
+    id 0x4B version 4
+$ python3 tools/keyerhost.py mcid
+    tiles 3 front end version 2
+   (876 chip cycles, 210 GPIO operations)
+
+== selftest
+$ python3 tools/keyerhost.py selftest
+    selftest passed, ISA version 4
+$ python3 tools/keyerhost.py --core 1 selftest
+    selftest passed, ISA version 3
+$ python3 tools/keyerhost.py --core 2 selftest
+    selftest passed, ISA version 3
+$ python3 tools/keyerhost.py id
+    id 0x4B version 4
+   (669320 chip cycles, 167330 GPIO operations)
+
+== uart
+$ python3 tools/keyerhost.py load fw/uart.s -D TX=20
+    loaded 43 words
+$ python3 tools/keyerhost.py pc 1 0F
+    pc1 = 0x0F
+$ python3 tools/keyerhost.py run 3
+    running [1, 1]
+>>> from machine import UART, Pin
+>>> import keyerhost, time
+>>> u = UART(1, baudrate=115200, tx=Pin(20), rx=Pin(37))
+>>> keyerhost.main(["push", "0", "48", "65", "6C", "6C", "6F"])
+    pushed 5
+>>> time.sleep_ms(1)
+>>> u.read()
+    b'Hello'
+>>> u.write(b"Keyer")
+    5
+>>> time.sleep_ms(1)
+>>> keyerhost.main(["pop", "1"])
+    4B 65 79 65 72
+   (136952 chip cycles, 4238 GPIO operations)
+
+== uartcap
+$ python3 tools/keyerhost.py run 1
+    running [1, 0]
+$ python3 tools/keyerhost.py capture 5 1 0 1 40 40
+    armed
+$ python3 tools/keyerhost.py push 0 4B
+    pushed 1
+>>> time.sleep_ms(5)
+$ python3 tools/keyerhost.py capture disarm
+    disarmed
+$ python3 tools/keyerhost.py stop
+    stopped
+$ python3 tools/keyerhost.py capture listing --clock 60000000 --names 0=TX
+    capture: group 5 (pins 20-23), 64 entries, 234010 cycles = 3900.167 us at 60 MHz
+      idx    cycle         us delta  p23 p22 p21 p20=TX  change
+        0        0      0.000     0    -   -   -      0  trigger
+        1      522      8.700   522    -   -   -      1  TX rise
+        2     1564     26.067  1042    -   -   -      0  TX fall
+        3     2084     34.733   520    -   -   -      1  TX rise
+        4     2606     43.433   522    -   -   -      0  TX fall
+        5     3648     60.800  1042    -   -   -      1  TX rise
+        6     4168     69.467   520    -   -   -      0  TX fall
+        7     4690     78.167   522    -   -   -      1  TX rise
+        8     8785    146.417  4095    -   -   -      1  idle
+        9    12880    214.667  4095    -   -   -      1  idle
+       10    16975    282.917  4095    -   -   -      1  idle
+       11    21070    351.167  4095    -   -   -      1  idle
+       12    25165    419.417  4095    -   -   -      1  idle
+       13    29260    487.667  4095    -   -   -      1  idle
+       14    33355    555.917  4095    -   -   -      1  idle
+       15    37450    624.167  4095    -   -   -      1  idle
+       16    41545    692.417  4095    -   -   -      1  idle
+       17    45640    760.667  4095    -   -   -      1  idle
+       18    49735    828.917  4095    -   -   -      1  idle
+       19    53830    897.167  4095    -   -   -      1  idle
+       20    57925    965.417  4095    -   -   -      1  idle
+       21    62020   1033.667  4095    -   -   -      1  idle
+       22    66115   1101.917  4095    -   -   -      1  idle
+       23    70210   1170.167  4095    -   -   -      1  idle
+       24    74305   1238.417  4095    -   -   -      1  idle
+       25    78400   1306.667  4095    -   -   -      1  idle
+       26    82495   1374.917  4095    -   -   -      1  idle
+       27    86590   1443.167  4095    -   -   -      1  idle
+       28    90685   1511.417  4095    -   -   -      1  idle
+       29    94780   1579.667  4095    -   -   -      1  idle
+       30    98875   1647.917  4095    -   -   -      1  idle
+       31   102970   1716.167  4095    -   -   -      1  idle
+       32   107065   1784.417  4095    -   -   -      1  idle
+       33   111160   1852.667  4095    -   -   -      1  idle
+       34   115255   1920.917  4095    -   -   -      1  idle
+       35   119350   1989.167  4095    -   -   -      1  idle
+       36   123445   2057.417  4095    -   -   -      1  idle
+       37   127540   2125.667  4095    -   -   -      1  idle
+       38   131635   2193.917  4095    -   -   -      1  idle
+       39   135730   2262.167  4095    -   -   -      1  idle
+       40   139825   2330.417  4095    -   -   -      1  idle
+       41   143920   2398.667  4095    -   -   -      1  idle
+       42   148015   2466.917  4095    -   -   -      1  idle
+       43   152110   2535.167  4095    -   -   -      1  idle
+       44   156205   2603.417  4095    -   -   -      1  idle
+       45   160300   2671.667  4095    -   -   -      1  idle
+       46   164395   2739.917  4095    -   -   -      1  idle
+       47   168490   2808.167  4095    -   -   -      1  idle
+       48   172585   2876.417  4095    -   -   -      1  idle
+       49   176680   2944.667  4095    -   -   -      1  idle
+       50   180775   3012.917  4095    -   -   -      1  idle
+       51   184870   3081.167  4095    -   -   -      1  idle
+       52   188965   3149.417  4095    -   -   -      1  idle
+       53   193060   3217.667  4095    -   -   -      1  idle
+       54   197155   3285.917  4095    -   -   -      1  idle
+       55   201250   3354.167  4095    -   -   -      1  idle
+       56   205345   3422.417  4095    -   -   -      1  idle
+       57   209440   3490.667  4095    -   -   -      1  idle
+       58   213535   3558.917  4095    -   -   -      1  idle
+       59   217630   3627.167  4095    -   -   -      1  idle
+       60   221725   3695.417  4095    -   -   -      1  idle
+       61   225820   3763.667  4095    -   -   -      1  idle
+       62   229915   3831.917  4095    -   -   -      1  idle
+       63   234010   3900.167  4095    -   -   -      1  idle
+$ python3 tools/keyerhost.py capture decode uart --bit 0 --period 521 --clock 60000000
+    uart (line bit 0 = pin 20; 521 cycles per bit, 8N1): 1 bytes, 0 errors
+      @0 (0.000 us) 4B 'K'
+   (342456 chip cycles, 10614 GPIO operations)
+
+== i2c
+>>> from machine import Pin
+>>> import time
+>>> scl = Pin(27, Pin.IN, Pin.PULL_UP); sda = Pin(28, Pin.IN, Pin.PULL_UP)
+$ python3 tools/keyerhost.py --core 0 load fw/i2c_master.s
+    loaded 139 words
+$ python3 tools/keyerhost.py --core 1 load fw/pca9571.s -D SCL=2 -D SDA=3
+    loaded 56 words
+$ python3 tools/keyerhost.py own 01 01 03 03 01 01 01 01 01 01 01 01 01 01
+    own 01 01 03 03 01 01 01 01 01 01 01 01 01 01
+$ python3 tools/keyerhost.py --core 1 run 1
+    running [1, 0]
+$ python3 tools/keyerhost.py --core 0 capture 0 C 4 C 8B 75
+    armed
+$ python3 tools/keyerhost.py --core 0 run 1
+    running [1, 0]
+$ python3 tools/keyerhost.py --core 0 push 0 01 03 02 4A A5 02 01 03 01 4B 04 01 02 03 00
+    pushed 15
+>>> time.sleep_ms(2)
+$ python3 tools/keyerhost.py --core 0 pop 0
+    00 00 A5 00
+$ python3 tools/keyerhost.py --core 1 pop 0
+    A5
+$ python3 tools/keyerhost.py --core 0 capture disarm
+    disarmed
+$ python3 tools/keyerhost.py --core 0 stop
+    stopped
+$ python3 tools/keyerhost.py --core 0 capture decode i2c --clock 60000000
+    i2c (scl bit 2 = pin 2, sda bit 3 = pin 3): 2 transfers, 0 errors
+      @0 (0.000 us)          START   0x25 W ACK : A5 ACK
+      @12336 (205.600 us)    STOP
+      @12972 (216.200 us)    START   0x25 R ACK : A5 NACK
+      @25342 (422.367 us)    STOP
+$ python3 tools/keyerhost.py reset
+    reset
+$ python3 tools/keyerhost.py own
+    own 01 01 01 01 01 01 01 01 01 01 01 01 01 01
+   (235596 chip cycles, 28869 GPIO operations)
+
+board side heap after the steps: 50432 bytes in use, 2022400 free
+
+5 steps, 33 s, PASS

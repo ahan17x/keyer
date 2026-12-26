@@ -1,0 +1,785 @@
+=== 08: cd test && make
+rm -f results.xml
+mkdir -p sim_build/rtl
+/usr/bin/iverilog -o sim_build/rtl/sim.vvp -s tb -g2012 -DFUNCTIONAL -Ptb.NCORES=2 -Ptb.MEM512=255 -DCOMPAT -DLINEAGE -I/__w/keyer/keyer/keyer/test/../src -f sim_build/rtl/cmds.f  /__w/keyer/keyer/keyer/test/../src/keyer_fifo.v /__w/keyer/keyer/keyer/test/../src/keyer_imem.v /__w/keyer/keyer/keyer/test/../src/keyer_pins.v /__w/keyer/keyer/keyer/test/../src/keyer_core.v /__w/keyer/keyer/keyer/test/../src/keyer_host.v /__w/keyer/keyer/keyer/test/../src/keyer_capture.v /__w/keyer/keyer/keyer/test/../src/keyer_ser.v /__w/keyer/keyer/keyer/test/../src/keyer_tile.v /__w/keyer/keyer/keyer/test/../src/keyer_s0_fifo.v /__w/keyer/keyer/keyer/test/../src/keyer_s0_imem.v /__w/keyer/keyer/keyer/test/../src/keyer_s0_pins.v /__w/keyer/keyer/keyer/test/../src/keyer_s0_core.v /__w/keyer/keyer/keyer/test/../src/keyer_s0_host.v /__w/keyer/keyer/keyer/test/../src/keyer_s0_capture.v /__w/keyer/keyer/keyer/test/../src/keyer_s0_ser.v /__w/keyer/keyer/keyer/test/../src/keyer_s0_tile.v /__w/keyer/keyer/keyer/test/../src/keyer_front.v /__w/keyer/keyer/keyer/test/../src/keyer_xbar.v /__w/keyer/keyer/keyer/test/../src/tt_um_ahan17x_keyer.v /__w/keyer/keyer/keyer/test/../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_core_behavioral_bm_bist.v /__w/keyer/keyer/keyer/test/../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist.v /__w/keyer/keyer/keyer/test/../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.v /__w/keyer/keyer/keyer/test/tb.v
+rm -f results.xml
+COCOTB_TEST_MODULES=test,test_s1,test_xbar2,test_keyer_n,test_host,test_corners,test_jtag_master,test_ws2812,test_ps2_host,test_i2c_slave,test_spi_slave,test_swd,test_ser,test_s3s,test_s3b,test_usb_ls_device,test_eth_10bt_tx,test_mut_host,test_mut_core,test_h3,test_mut_tiles COCOTB_TESTCASE=  COCOTB_TOPLEVEL=tb TOPLEVEL_LANG=verilog       \
+	 /usr/bin/vvp -m /__w/keyer/keyer/keyer/.venv/lib/python3.12/site-packages/cocotb/libs/libcocotbvpi_icarus.so   sim_build/rtl/sim.vvp -fst   
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:233  in gpi_load_users                  Running entry func 'initialize' from loaded library '/__w/keyer/keyer/keyer/.venv/lib/python3.12/site-packages/cocotb/simulator.cpython-312-x86_64-linux-gnu.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:114  in initialize                      Using Python 3.12.12 interpreter at /__w/keyer/keyer/keyer/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1798274878
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /__w/keyer/keyer/keyer/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 12.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test.test_id_and_registers (1/111)
+195220.00ns INFO     cocotb.regression                  test.test_id_and_registers passed
+195220.00ns INFO     cocotb.regression                  running test.test_pc_readback_and_soft_reset (2/111)
+                                                            SEMANTICS 3.2 and 10.4: PC0/PC1 and IMEM_ADDR read back; CTRL RSTn
+912620.00ns INFO     cocotb.regression                  test.test_pc_readback_and_soft_reset passed
+912620.00ns INFO     cocotb.regression                  running test.test_capture_registers (3/111)
+                                                            Capture/replay registers read back; status and counts are 0 after
+964980.00ns INFO     cocotb.regression                  test.test_capture_registers passed
+964980.00ns INFO     cocotb.regression                  running test.test_imem_write_read (4/111)
+2652140.00ns INFO     cocotb.regression                  test.test_imem_write_read passed
+2652140.00ns INFO     cocotb.regression                  running test.test_fifo_roundtrip_and_status (5/111)
+3358100.00ns INFO     cocotb.regression                  test.test_fifo_roundtrip_and_status passed
+3358100.00ns INFO     cocotb.regression                  running test.test_pads_uart_loopback (6/111)
+                                                            Full-duplex UART through the pads only: thread 0 transmits the inbox
+4143100.00ns INFO     cocotb.regression                  test.test_pads_uart_loopback passed
+4143100.00ns INFO     cocotb.regression                  running test.test_pads_capture_replay_demo (7/111)
+                                                            The capture-and-replay demo through the pads only (RTL and gate
+5303860.01ns INFO     cocotb.regression                  test.test_pads_capture_replay_demo passed
+5303860.01ns INFO     cocotb.regression                  running test.test_lockstep_alu_and_branches (8/111)
+6053980.01ns INFO     cocotb.regression                  test.test_lockstep_alu_and_branches passed
+6053980.01ns INFO     cocotb.regression                  running test.test_lockstep_pins_timer_delay (9/111)
+6784100.01ns INFO     cocotb.regression                  test.test_lockstep_pins_timer_delay passed
+6784100.01ns INFO     cocotb.regression                  running test.test_lockstep_uart_loopback (10/111)
+7606220.01ns INFO     cocotb.regression                  test.test_lockstep_uart_loopback passed
+7606220.01ns INFO     cocotb.regression                  running test.test_lockstep_spi_master (11/111)
+8431060.01ns INFO     cocotb.regression                  test.test_lockstep_spi_master passed
+8431060.01ns INFO     cocotb.regression                  running test.test_lockstep_i2c_master (12/111)
+10494620.01ns INFO     cocotb.regression                  test.test_lockstep_i2c_master passed
+10494620.01ns INFO     cocotb.regression                  running test.test_lockstep_i2c_timeout (13/111)
+                                                            Stuck SCL: the slave never releases the clock after its ACK. The WRITE
+11595620.01ns INFO     cocotb.regression                  test.test_lockstep_i2c_timeout passed
+11595620.01ns INFO     cocotb.regression                  running test.test_lockstep_capture_replay_demo (14/111)
+                                                            fw/capture_demo.s on thread 1 captures thread 0's I2C transaction
+12761420.01ns INFO     cocotb.regression                  test.test_lockstep_capture_replay_demo passed
+12761420.01ns INFO     cocotb.regression                  running test.test_lockstep_replay_host_waveform_and_loopback_capture (15/111)
+                                                            Both threads stopped: the host writes a waveform and replays it on
+12843660.01ns INFO     cocotb.regression                  test.test_lockstep_replay_host_waveform_and_loopback_capture passed
+12843660.01ns INFO     cocotb.regression                  running test.test_lockstep_random_programs (16/111)
+                                                            Constrained-random instruction streams, both threads, random pin wiggling.
+13283780.02ns INFO     cocotb.regression                  test.test_lockstep_random_programs passed
+13283780.02ns INFO     cocotb.regression                  running test_s1.test_s1_id_version (17/111)
+                                                            ID reads 0x4B then the ISA version, 4 (SEMANTICS 10.4), period 2.
+13290620.02ns INFO     cocotb.regression                  test_s1.test_s1_id_version passed
+13290620.02ns INFO     cocotb.regression                  running test_s1.test_s1_program_across_255 (18/111)
+                                                            Fall-through 255 -> 256, JMP / CALL to >= 256, CALL from >= 256 to
+13424220.02ns INFO     cocotb.regression                  test_s1.test_s1_program_across_255 passed
+13424220.02ns INFO     cocotb.regression                  running test_s1.test_s1_wrap_511_to_0 (19/111)
+                                                            Every address is mod 512 (2.4): the host starts thread 0 at 508 with
+13490300.02ns INFO     cocotb.regression                  test_s1.test_s1_wrap_511_to_0 passed
+13490300.02ns INFO     cocotb.regression                  running test_s1.test_s1_host_pc_and_imem_addr_bytes (20/111)
+                                                            PC0 / PC1 and IMEM_ADDR (10.3): byte 0 sets bits 7:0 and clears bit
+13612660.02ns INFO     cocotb.regression                  test_s1.test_s1_host_pc_and_imem_addr_bytes passed
+13612660.02ns INFO     cocotb.regression                  running test_s1.test_s1_imem_data_streaming (21/111)
+                                                            IMEM_DATA advances the address mod 512 (10.3, 10.4): a write and a
+16381420.02ns INFO     cocotb.regression                  test_s1.test_s1_imem_data_streaming passed
+16381420.02ns INFO     cocotb.regression                  running test_s1.test_s1_buf_registers_byte_2 (22/111)
+                                                            CAP_BUF and REP_BUF (10.3, 10.4): byte 2 bit 0 is base[8], bit 1
+16495780.02ns INFO     cocotb.regression                  test_s1.test_s1_buf_registers_byte_2 passed
+16495780.02ns INFO     cocotb.regression                  running test_s1.test_s1_capture_400_and_replay (23/111)
+                                                            A capture of 400 entries (more than 0.6.1's 255) into words 100 to
+17725480.02ns INFO     cocotb.regression                  test_s1.test_s1_capture_400_and_replay passed
+17725480.02ns INFO     cocotb.regression                  running test_s1.test_s1_lockstep_across_255 (24/111)
+                                                            The program of test_s1_program_across_255 and the wrap of
+17903400.02ns INFO     cocotb.regression                  test_s1.test_s1_lockstep_across_255 passed
+17903400.02ns INFO     cocotb.regression                  running test_xbar2.test_x2_registers_read_back_and_reset (25/111)
+                                                            MCID [N, 2, 0]; PASS and LOOP 0 after reset; every bit stored and read
+18144980.02ns INFO     cocotb.regression                  test_xbar2.test_x2_registers_read_back_and_reset passed
+18144980.02ns INFO     cocotb.regression                  running test_xbar2.test_x2_pass_latency_two_every_pin_every_source (26/111)
+                                                            18.1, 18.2: every output pin passed through from every input pin 0-15
+18478380.02ns INFO     cocotb.regression                  test_xbar2.test_x2_pass_latency_two_every_pin_every_source passed
+18478380.02ns INFO     cocotb.regression                  running test_xbar2.test_x2_xor_owner_shared_unowned (27/111)
+                                                            18.2 cycle by cycle while tiles 0 and 1 toggle every output: an
+18613800.03ns INFO     cocotb.regression                  test_xbar2.test_x2_xor_owner_shared_unowned passed
+18613800.03ns INFO     cocotb.regression                  running test_xbar2.test_x2_loop_every_j_and_q (28/111)
+                                                            18.3: with loop[j] enabled every tile's ui[3 + j] is uo[q] of the same
+18934940.03ns INFO     cocotb.regression                  test_xbar2.test_x2_loop_every_j_and_q passed
+18934940.03ns INFO     cocotb.regression                  running test_xbar2.test_x2_uart_bitflip_loop_lockstep (29/111)
+                                                            D-071 stage 2 (d) on the RTL, in lockstep with the model every cycle:
+19271060.03ns INFO     cocotb.regression                  test_xbar2.test_x2_uart_bitflip_loop_lockstep passed
+19271060.03ns INFO     cocotb.regression                  running test_xbar2.test_x2_random_lockstep (30/111)
+                                                            Random OWN, PASS and LOOP (enables, XOR, sources, q, unused bits)
+19871580.03ns INFO     cocotb.regression                  test_xbar2.test_x2_random_lockstep passed
+19871580.03ns INFO     cocotb.regression                  running test_keyer_n.test_n_front_end_lockstep (31/111)
+                                                            MCID, CORESEL (one tile, the other, both), OWN read back, a program
+20613700.03ns INFO     cocotb.regression                  test_keyer_n.test_n_front_end_lockstep passed
+20613700.03ns INFO     cocotb.regression                  running test_keyer_n.test_n_can_two_tiles_lockstep (32/111)
+                                                            fw/can.s on tiles 0 and 1, uio0 shared (wired-AND, 16.3): 0x244
+21363420.03ns INFO     cocotb.tb                          poll tile 0 at 37143: levels [0, 0, 9, 0] (now 37479)
+21373020.03ns INFO     cocotb.tb                          poll tile 1 at 37623: levels [0, 0, 6, 0] (now 37959)
+21422620.03ns INFO     cocotb.tb                          poll tile 0 at 40103: levels [0, 0, 0, 0] (now 40439)
+21432220.03ns INFO     cocotb.tb                          poll tile 1 at 40583: levels [0, 0, 0, 0] (now 40919)
+21481820.03ns INFO     cocotb.tb                          poll tile 0 at 43063: levels [0, 2, 0, 0] (now 43399)
+21495580.03ns INFO     cocotb.tb                          poll tile 1 at 43751: levels [0, 2, 0, 1] (now 44087)
+21552220.03ns INFO     cocotb.tb                          poll tile 0 at 46583: levels [0, 2, 0, 0] (now 46919)
+21565980.03ns INFO     cocotb.tb                          poll tile 1 at 47271: levels [0, 2, 0, 0] (now 47607)
+21619740.03ns INFO     cocotb.tb                          poll tile 0 at 49959: levels [0, 2, 0, 0] (now 50295)
+21633500.03ns INFO     cocotb.tb                          poll tile 1 at 50647: levels [0, 2, 0, 0] (now 50983)
+21687260.03ns INFO     cocotb.tb                          poll tile 0 at 53335: levels [0, 4, 0, 0] (now 53671)
+21703580.03ns INFO     cocotb.tb                          poll tile 1 at 54151: levels [0, 4, 0, 0] (now 54487)
+21759900.03ns INFO     cocotb.tb                          poll tile 0 at 56967: levels [0, 1, 0, 1] (now 57303)
+21775260.03ns INFO     cocotb.tb                          poll tile 1 at 57735: levels [0, 1, 0, 0] (now 58071)
+21827740.03ns INFO     cocotb.tb                          poll tile 0 at 60359: levels [0, 2, 0, 0] (now 60695)
+21841500.03ns INFO     cocotb.tb                          poll tile 1 at 61047: levels [0, 2, 0, 0] (now 61383)
+21895260.03ns INFO     cocotb.tb                          poll tile 0 at 63735: levels [0, 5, 0, 0] (now 64071)
+21912860.03ns INFO     cocotb.tb                          poll tile 1 at 64615: levels [0, 5, 0, 0] (now 64951)
+21970460.03ns INFO     cocotb.tb                          poll tile 0 at 67495: levels [0, 0, 0, 0] (now 67831)
+21980060.03ns INFO     cocotb.tb                          poll tile 1 at 67975: levels [0, 0, 0, 1] (now 68311)
+22032540.03ns INFO     cocotb.tb                          poll tile 0 at 70599: levels [0, 0, 0, 0] (now 70935)
+22042140.03ns INFO     cocotb.tb                          poll tile 1 at 71079: levels [0, 0, 0, 0] (now 71415)
+22091740.03ns INFO     cocotb.tb                          poll tile 0 at 73559: levels [0, 0, 0, 0] (now 73895)
+22101340.03ns INFO     cocotb.tb                          poll tile 1 at 74039: levels [0, 0, 0, 0] (now 74375)
+22150940.03ns INFO     cocotb.tb                          poll tile 0 at 76519: levels [0, 0, 0, 0] (now 76855)
+22160540.03ns INFO     cocotb.tb                          poll tile 1 at 76999: levels [0, 0, 0, 0] (now 77335)
+22210140.03ns INFO     cocotb.tb                          poll tile 0 at 79479: levels [0, 0, 0, 0] (now 79815)
+22219740.03ns INFO     cocotb.tb                          poll tile 1 at 79959: levels [0, 0, 0, 0] (now 80295)
+22269340.03ns INFO     cocotb.tb                          poll tile 0 at 82439: levels [0, 0, 0, 0] (now 82775)
+22278940.03ns INFO     cocotb.tb                          poll tile 1 at 82919: levels [0, 0, 0, 0] (now 83255)
+22328540.03ns INFO     cocotb.tb                          poll tile 0 at 85399: levels [0, 0, 0, 0] (now 85735)
+22338140.03ns INFO     cocotb.tb                          poll tile 1 at 85879: levels [0, 0, 0, 0] (now 86215)
+22387740.03ns INFO     cocotb.tb                          poll tile 0 at 88359: levels [0, 0, 0, 0] (now 88695)
+22397340.03ns INFO     cocotb.tb                          poll tile 1 at 88839: levels [0, 0, 0, 0] (now 89175)
+22446940.03ns INFO     cocotb.tb                          poll tile 0 at 91319: levels [0, 0, 0, 0] (now 91655)
+22456540.03ns INFO     cocotb.tb                          poll tile 1 at 91799: levels [0, 0, 0, 0] (now 92135)
+22506140.03ns INFO     cocotb.tb                          poll tile 0 at 94279: levels [0, 0, 0, 0] (now 94615)
+22515740.03ns INFO     cocotb.tb                          poll tile 1 at 94759: levels [0, 0, 0, 0] (now 95095)
+22565340.03ns INFO     cocotb.tb                          poll tile 0 at 97239: levels [0, 0, 0, 0] (now 97575)
+22574940.03ns INFO     cocotb.tb                          poll tile 1 at 97719: levels [0, 0, 0, 0] (now 98055)
+22624540.03ns INFO     cocotb.tb                          poll tile 0 at 100199: levels [0, 0, 0, 0] (now 100535)
+22634140.03ns INFO     cocotb.tb                          poll tile 1 at 100679: levels [0, 0, 0, 0] (now 101015)
+22683740.03ns INFO     cocotb.tb                          poll tile 0 at 103159: levels [0, 0, 0, 0] (now 103495)
+22693340.03ns INFO     cocotb.tb                          poll tile 1 at 103639: levels [0, 0, 0, 0] (now 103975)
+22743420.03ns INFO     cocotb.tb                          poll tile 0 at 106143: levels [0, 0, 0, 0] (now 106479)
+22753020.03ns INFO     cocotb.tb                          poll tile 1 at 106623: levels [0, 0, 0, 0] (now 106959)
+22793820.03ns INFO     cocotb.regression                  test_keyer_n.test_n_can_two_tiles_lockstep passed
+22793820.03ns INFO     cocotb.regression                  running test_keyer_n.test_n_i2c_pair_lockstep (33/111)
+                                                            An I2C controller (fw/i2c_master.s, tile 0) and target (fw/i2c_slave.s,
+25097940.03ns INFO     cocotb.regression                  test_keyer_n.test_n_i2c_pair_lockstep passed
+25097940.03ns INFO     cocotb.regression                  skipping test_keyer_n.test_n3_front_end_lockstep (34/111)
+                                                            Three tiles (make NCORES=3), in lockstep with the model: MCID reports
+25097940.03ns INFO     cocotb.regression                  skipping test_keyer_n.test_n3_can_tiles_0_2_uart_tile_1 (35/111)
+                                                            CAN between tiles 0 and 2 (fw/can.s, uio0 shared by the two) while
+25097940.03ns INFO     cocotb.regression                  skipping test_keyer_n.test_n8_miso_in_the_cycle_that_acts_on_csn_high (36/111)
+                                                            Q23 (SEMANTICS 10.1, D-070), in an eight-tile build (make NCORES=8),
+25097940.03ns INFO     cocotb.regression                  running test_host.test_host_selftests (37/111)
+                                                            ID, 256-word program read-back, PCs, FIFO echo with level checks,
+28108000.03ns INFO     cocotb.regression                  test_host.test_host_selftests passed
+28108000.03ns INFO     cocotb.regression                  running test_host.test_host_uart_loopback (38/111)
+                                                            Load the UART firmware with the driver, wire TX to RX outside the
+29078220.03ns INFO     cocotb.regression                  test_host.test_host_uart_loopback passed
+29078220.03ns INFO     cocotb.regression                  running test_host.test_lockstep_host_selftests (39/111)
+                                                            The same self-tests with the model in lockstep: every register write,
+32089340.04ns INFO     cocotb.regression                  test_host.test_lockstep_host_selftests passed
+32089340.04ns INFO     cocotb.regression                  running test_host.test_host_capture_replay_demo (40/111)
+                                                            The datasheet's capture example, step for step, through the driver:
+33059560.04ns INFO     cocotb.regression                  test_host.test_host_capture_replay_demo passed
+33059560.04ns INFO     cocotb.regression                  running test_host.test_host_reset_through_the_driver (41/111)
+                                                            No transaction is in progress when reset is released (SEMANTICS 10.1,
+33086740.04ns INFO     cocotb.regression                  test_host.test_host_reset_through_the_driver passed
+33086740.04ns INFO     cocotb.regression                  running test_host.test_host_capture_decode_i2c (42/111)
+                                                            The datasheet's worked example of reading a capture (docs/info.md,
+33459680.04ns INFO     cocotb.tb                          > keyerhost load C402 C403 621E 7200 6E50 7EC3 6800 E020 8001 920A 8002 9219 8003 9225 8004 9236 8005 94F4 F700 90F2 C003 E280 F301 C002 EE80 F919 C782 9637 E280 F301 C103 E280 F301 C102 E280 F301 90E1 C103 E280 F301 C002 EE80 F919 C782 9626 E280 F301 C003 E280 F301 90D3 E620 6800 8600 920C 18C0 E020 B85E 9602 16E0 90F8 16E0 9202 E020 90FC E800 90C3 6800 E800 90C0 E620 8600 92BD B867 E000 16E0 9203 F600 B86E 90F7 F500 B86E 90B3 C003 C002 8800 9204 16E0 9202 E020 90FC 68FF E800 90A8 ED80 0A14 1B00 6408 1A40 B86E 155D B87C EDA0 ED80 6408 6000 B87C 1040 155D EDA0 CA03 E280 F301 C002 EE80 F919 C782 96DD E280 F301 C102 E280 F301 F200 C003 E280 F301 C002 EE80 F919 C782 96CF E280 F301 CB03 C102 E280 F301 F200
+                                                        loaded 139 words
+33470880.04ns INFO     cocotb.tb                          > keyerhost capture 0 C 4 C 8B 75
+                                                        armed
+33476640.04ns INFO     cocotb.tb                          > keyerhost run 1
+                                                        running [1, 0]
+33502880.04ns INFO     cocotb.tb                          > keyerhost push 0 01 03 02 A0 10 01 03 01 A1 04 01 02 03 00
+                                                        pushed 14
+33609760.04ns INFO     cocotb.tb                          > keyerhost capture disarm
+                                                        disarmed
+33615520.04ns INFO     cocotb.tb                          > keyerhost stop
+                                                        stopped
+33628000.04ns INFO     cocotb.tb                          > keyerhost capture status
+                                                        capture idle triggered done | replay idle | recorded 102 applied 0
+34198880.04ns INFO     cocotb.tb                          > keyerhost capture read
+                                                        # capture group 0 mask C entries 102
+                                                           0 4
+                                                          36 0
+                                                          86 8
+                                                          36 C
+                                                          44 8
+                                                          44 0
+                                                          36 4
+                                                          44 0
+                                                          44 8
+                                                          36 C
+                                                          44 8
+                                                          44 0
+                                                          36 4
+                                                          44 0
+                                                          80 4
+                                                          44 0
+                                                          80 4
+                                                          44 0
+                                                          80 4
+                                                          44 0
+                                                          80 4
+                                                          44 0
+                                                          78 4
+                                                          46 0
+                                                           1 8
+                                                          67 0
+                                                          36 4
+                                                          44 0
+                                                          80 4
+                                                          44 0
+                                                          80 4
+                                                          44 0
+                                                          44 8
+                                                          36 C
+                                                          44 8
+                                                          44 0
+                                                          36 4
+                                                          44 0
+                                                          80 4
+                                                          44 0
+                                                          80 4
+                                                          44 0
+                                                          80 4
+                                                          44 0
+                                                          78 4
+                                                          46 0
+                                                           1 8
+                                                          99 C
+                                                          44 4
+                                                          36 0
+                                                          80 8
+                                                          36 C
+                                                          44 8
+                                                          44 0
+                                                          36 4
+                                                          44 0
+                                                          44 8
+                                                          36 C
+                                                          44 8
+                                                          44 0
+                                                          36 4
+                                                          44 0
+                                                          80 4
+                                                          44 0
+                                                          80 4
+                                                          44 0
+                                                          80 4
+                                                          44 0
+                                                          44 8
+                                                          36 C
+                                                          44 8
+                                                           1 0
+                                                          77 4
+                                                          46 0
+                                                         128 4
+                                                          46 0
+                                                           1 8
+                                                          79 C
+                                                          46 8
+                                                           1 0
+                                                          79 4
+                                                          46 0
+                                                           1 8
+                                                          79 C
+                                                          46 8
+                                                          80 C
+                                                          46 8
+                                                           1 0
+                                                          79 4
+                                                          46 0
+                                                           1 8
+                                                          79 C
+                                                          46 8
+                                                           1 0
+                                                          79 4
+                                                          46 0
+                                                           1 8
+                                                          89 C
+                                                          44 8
+                                                          52 0
+                                                          36 4
+                                                          44 C
+34489120.04ns INFO     cocotb.tb                          > keyerhost capture listing --clock 50000000 --names 2=SCL,3=SDA
+                                                        capture: group 0 (pins 0-3), 102 entries, 4988 cycles = 99.760 us at 50 MHz
+                                                          idx    cycle         us delta  p3=SDA p2=SCL p1 p0  change
+                                                            0        0      0.000     0       0      1  -  -  trigger
+                                                            1       36      0.720    36       0      0  -  -  SCL fall
+                                                            2      122      2.440    86       1      0  -  -  SDA rise
+                                                            3      158      3.160    36       1      1  -  -  SCL rise
+                                                            4      202      4.040    44       1      0  -  -  SCL fall
+                                                            5      246      4.920    44       0      0  -  -  SDA fall
+                                                            6      282      5.640    36       0      1  -  -  SCL rise
+                                                            7      326      6.520    44       0      0  -  -  SCL fall
+                                                            8      370      7.400    44       1      0  -  -  SDA rise
+                                                            9      406      8.120    36       1      1  -  -  SCL rise
+                                                           10      450      9.000    44       1      0  -  -  SCL fall
+                                                           11      494      9.880    44       0      0  -  -  SDA fall
+                                                           12      530     10.600    36       0      1  -  -  SCL rise
+                                                           13      574     11.480    44       0      0  -  -  SCL fall
+                                                           14      654     13.080    80       0      1  -  -  SCL rise
+                                                           15      698     13.960    44       0      0  -  -  SCL fall
+                                                           16      778     15.560    80       0      1  -  -  SCL rise
+                                                           17      822     16.440    44       0      0  -  -  SCL fall
+                                                           18      902     18.040    80       0      1  -  -  SCL rise
+                                                           19      946     18.920    44       0      0  -  -  SCL fall
+                                                           20     1026     20.520    80       0      1  -  -  SCL rise
+                                                           21     1070     21.400    44       0      0  -  -  SCL fall
+                                                           22     1148     22.960    78       0      1  -  -  SCL rise
+                                                           23     1194     23.880    46       0      0  -  -  SCL fall
+                                                           24     1195     23.900     1       1      0  -  -  SDA rise
+                                                           25     1262     25.240    67       0      0  -  -  SDA fall
+                                                           26     1298     25.960    36       0      1  -  -  SCL rise
+                                                           27     1342     26.840    44       0      0  -  -  SCL fall
+                                                           28     1422     28.440    80       0      1  -  -  SCL rise
+                                                           29     1466     29.320    44       0      0  -  -  SCL fall
+                                                           30     1546     30.920    80       0      1  -  -  SCL rise
+                                                           31     1590     31.800    44       0      0  -  -  SCL fall
+                                                           32     1634     32.680    44       1      0  -  -  SDA rise
+                                                           33     1670     33.400    36       1      1  -  -  SCL rise
+                                                           34     1714     34.280    44       1      0  -  -  SCL fall
+                                                           35     1758     35.160    44       0      0  -  -  SDA fall
+                                                           36     1794     35.880    36       0      1  -  -  SCL rise
+                                                           37     1838     36.760    44       0      0  -  -  SCL fall
+                                                           38     1918     38.360    80       0      1  -  -  SCL rise
+                                                           39     1962     39.240    44       0      0  -  -  SCL fall
+                                                           40     2042     40.840    80       0      1  -  -  SCL rise
+                                                           41     2086     41.720    44       0      0  -  -  SCL fall
+                                                           42     2166     43.320    80       0      1  -  -  SCL rise
+                                                           43     2210     44.200    44       0      0  -  -  SCL fall
+                                                           44     2288     45.760    78       0      1  -  -  SCL rise
+                                                           45     2334     46.680    46       0      0  -  -  SCL fall
+                                                           46     2335     46.700     1       1      0  -  -  SDA rise
+                                                           47     2434     48.680    99       1      1  -  -  SCL rise
+                                                           48     2478     49.560    44       0      1  -  -  SDA fall
+                                                           49     2514     50.280    36       0      0  -  -  SCL fall
+                                                           50     2594     51.880    80       1      0  -  -  SDA rise
+                                                           51     2630     52.600    36       1      1  -  -  SCL rise
+                                                           52     2674     53.480    44       1      0  -  -  SCL fall
+                                                           53     2718     54.360    44       0      0  -  -  SDA fall
+                                                           54     2754     55.080    36       0      1  -  -  SCL rise
+                                                           55     2798     55.960    44       0      0  -  -  SCL fall
+                                                           56     2842     56.840    44       1      0  -  -  SDA rise
+                                                           57     2878     57.560    36       1      1  -  -  SCL rise
+                                                           58     2922     58.440    44       1      0  -  -  SCL fall
+                                                           59     2966     59.320    44       0      0  -  -  SDA fall
+                                                           60     3002     60.040    36       0      1  -  -  SCL rise
+                                                           61     3046     60.920    44       0      0  -  -  SCL fall
+                                                           62     3126     62.520    80       0      1  -  -  SCL rise
+                                                           63     3170     63.400    44       0      0  -  -  SCL fall
+                                                           64     3250     65.000    80       0      1  -  -  SCL rise
+                                                           65     3294     65.880    44       0      0  -  -  SCL fall
+                                                           66     3374     67.480    80       0      1  -  -  SCL rise
+                                                           67     3418     68.360    44       0      0  -  -  SCL fall
+                                                           68     3462     69.240    44       1      0  -  -  SDA rise
+                                                           69     3498     69.960    36       1      1  -  -  SCL rise
+                                                           70     3542     70.840    44       1      0  -  -  SCL fall
+                                                           71     3543     70.860     1       0      0  -  -  SDA fall
+                                                           72     3620     72.400    77       0      1  -  -  SCL rise
+                                                           73     3666     73.320    46       0      0  -  -  SCL fall
+                                                           74     3794     75.880   128       0      1  -  -  SCL rise
+                                                           75     3840     76.800    46       0      0  -  -  SCL fall
+                                                           76     3841     76.820     1       1      0  -  -  SDA rise
+                                                           77     3920     78.400    79       1      1  -  -  SCL rise
+                                                           78     3966     79.320    46       1      0  -  -  SCL fall
+                                                           79     3967     79.340     1       0      0  -  -  SDA fall
+                                                           80     4046     80.920    79       0      1  -  -  SCL rise
+                                                           81     4092     81.840    46       0      0  -  -  SCL fall
+                                                           82     4093     81.860     1       1      0  -  -  SDA rise
+                                                           83     4172     83.440    79       1      1  -  -  SCL rise
+                                                           84     4218     84.360    46       1      0  -  -  SCL fall
+                                                           85     4298     85.960    80       1      1  -  -  SCL rise
+                                                           86     4344     86.880    46       1      0  -  -  SCL fall
+                                                           87     4345     86.900     1       0      0  -  -  SDA fall
+                                                           88     4424     88.480    79       0      1  -  -  SCL rise
+                                                           89     4470     89.400    46       0      0  -  -  SCL fall
+                                                           90     4471     89.420     1       1      0  -  -  SDA rise
+                                                           91     4550     91.000    79       1      1  -  -  SCL rise
+                                                           92     4596     91.920    46       1      0  -  -  SCL fall
+                                                           93     4597     91.940     1       0      0  -  -  SDA fall
+                                                           94     4676     93.520    79       0      1  -  -  SCL rise
+                                                           95     4722     94.440    46       0      0  -  -  SCL fall
+                                                           96     4723     94.460     1       1      0  -  -  SDA rise
+                                                           97     4812     96.240    89       1      1  -  -  SCL rise
+                                                           98     4856     97.120    44       1      0  -  -  SCL fall
+                                                           99     4908     98.160    52       0      0  -  -  SDA fall
+                                                          100     4944     98.880    36       0      1  -  -  SCL rise
+                                                          101     4988     99.760    44       1      1  -  -  SDA rise
+34779360.04ns INFO     cocotb.tb                          > keyerhost capture decode i2c --clock 50000000
+                                                        i2c (scl bit 2 = pin 2, sda bit 3 = pin 3): 2 transfers, 0 errors
+                                                          @0 (0.000 us)          START   0x50 W ACK : 10 ACK
+                                                          @2478 (49.560 us)      RESTART 0x50 R ACK : 5A NACK
+                                                          @4988 (99.760 us)      STOP
+34779360.04ns INFO     cocotb.regression                  test_host.test_host_capture_decode_i2c passed
+34779360.04ns INFO     cocotb.regression                  running test_host.test_host_capture_decode_uart (43/111)
+                                                            fw/uart.s's transmitter on uo2 (pin 18, bit 2 of group 4), recorded
+35687340.04ns INFO     cocotb.tb                          uart (line bit 2 = pin 18; 40 cycles per bit, 8N1): 8 bytes, 0 errors
+                                                          @0 55 'U'
+                                                          @456 A3
+                                                          @912 00
+                                                          @1368 FF
+                                                          @1824 31 '1'
+                                                          @2280 4B 'K'
+                                                          @2736 0F
+                                                          @3192 F0
+35818860.04ns INFO     cocotb.regression                  test_host.test_host_capture_decode_uart passed
+35818860.04ns INFO     cocotb.regression                  running test_corners.test_lockstep_undefined_encodings (44/111)
+                                                            Undefined sub-opcodes of every major that has any complete with no
+36076540.04ns INFO     cocotb.regression                  test_corners.test_lockstep_undefined_encodings passed
+36076540.04ns INFO     cocotb.regression                  running test_corners.test_lockstep_status_word_fifo_bits (45/111)
+                                                            RDS in every FIFO state: inbox full / neither / empty, outbox empty /
+36795380.04ns INFO     cocotb.regression                  test_corners.test_lockstep_status_word_fifo_bits passed
+36795380.04ns INFO     cocotb.regression                  running test_corners.test_thread1_fifos_from_the_host (46/111)
+                                                            INBOX1 and OUTBOX1 over SPI (the other tests feed thread 0): an echo
+37506780.04ns INFO     cocotb.regression                  test_corners.test_thread1_fifos_from_the_host passed
+37506780.04ns INFO     cocotb.regression                  running test_corners.test_two_byte_registers_take_exactly_two_bytes (47/111)
+                                                            CAP_CFG is written once, after byte 1 (SEMANTICS 10.3; spec-questions
+37636180.04ns INFO     cocotb.regression                  test_corners.test_two_byte_registers_take_exactly_two_bytes passed
+37636180.04ns INFO     cocotb.regression                  running test_corners.test_miso_is_low_outside_a_transaction (48/111)
+                                                            MISO (uo[0]) is 0 while CS_n is high: after reset, between
+37645300.04ns INFO     cocotb.regression                  test_corners.test_miso_is_low_outside_a_transaction passed
+37645300.04ns INFO     cocotb.regression                  running test_corners.test_miso_is_low_except_while_read_data_is_shifted_out (49/111)
+                                                            SEMANTICS 10.1 (DECISIONS D-038): MISO is 0 during the command byte of
+37691520.05ns INFO     cocotb.regression                  test_corners.test_miso_is_low_except_while_read_data_is_shifted_out passed
+37691520.05ns INFO     cocotb.regression                  running test_corners.test_lockstep_capture_trigger_needs_a_transition (50/111)
+                                                            SEMANTICS 14.3: with a trigger mask, the capture triggers when the
+37723800.05ns INFO     cocotb.regression                  test_corners.test_lockstep_capture_trigger_needs_a_transition passed
+37723800.05ns INFO     cocotb.regression                  running test_corners.test_lockstep_replay_stop_and_underrun (51/111)
+                                                            SEMANTICS 14.5-14.7: STOP in the middle of a replay empties the
+38473920.05ns INFO     cocotb.regression                  test_corners.test_lockstep_replay_stop_and_underrun passed
+38473920.05ns INFO     cocotb.regression                  running test_jtag_master.test_lockstep_jtag_reset_idcode_bypass (52/111)
+                                                            TAP reset from Pause-IR, IDCODE read, an IR scan selecting BYPASS and a
+38793320.05ns INFO     cocotb.regression                  test_jtag_master.test_lockstep_jtag_reset_idcode_bypass passed
+38793320.05ns INFO     cocotb.regression                  running test_jtag_master.test_lockstep_jtag_slow_host (53/111)
+                                                            The host delivers the second and third data byte of a 20-bit DR scan
+39090880.05ns INFO     cocotb.regression                  test_jtag_master.test_lockstep_jtag_slow_host passed
+39090880.05ns INFO     cocotb.regression                  running test_ws2812.test_lockstep_ws2812_frame_refilled_over_spi (54/111)
+                                                            Seven LEDs at the real 50 MHz timing (62 cycles per bit). The header
+39511500.05ns INFO     cocotb.tb                          ws2812 refill: 21025 cycles in lockstep, 1465 instructions
+39521100.05ns INFO     cocotb.regression                  test_ws2812.test_lockstep_ws2812_frame_refilled_over_spi passed
+39521100.05ns INFO     cocotb.regression                  running test_ws2812.test_lockstep_ws2812_underrun_then_next_frame (55/111)
+                                                            The host announces two LEDs and stops after the first. The strip must
+39797000.05ns INFO     cocotb.tb                          ws2812 underrun: 13789 cycles in lockstep, 450 instructions
+39814600.05ns INFO     cocotb.regression                  test_ws2812.test_lockstep_ws2812_underrun_then_next_frame passed
+39814600.05ns INFO     cocotb.regression                  running test_ps2_host.test_lockstep_ps2_host (56/111)
+                                                            A command with its answer, scan codes (one equal to the escape), a
+40168720.05ns INFO     cocotb.tb                          lockstep cycles: 17700, instructions retired: 1776
+40192400.05ns INFO     cocotb.regression                  test_ps2_host.test_lockstep_ps2_host passed
+40192400.05ns INFO     cocotb.regression                  running test_ps2_host.test_lockstep_ps2_host_full_outbox (57/111)
+                                                            The host does not read: the outbox fills, the firmware inhibits the
+40574520.05ns INFO     cocotb.tb                          lockstep cycles: 19100, instructions retired: 2823
+40585400.05ns INFO     cocotb.regression                  test_ps2_host.test_lockstep_ps2_host_full_outbox passed
+40585400.05ns INFO     cocotb.regression                  running test_i2c_slave.test_lockstep_i2c_slave (58/111)
+                                                            Pointer write, repeated START, read across the wrap, current-address
+40977840.05ns INFO     cocotb.regression                  test_i2c_slave.test_lockstep_i2c_slave passed
+40977840.05ns INFO     cocotb.regression                  running test_i2c_slave.test_lockstep_i2c_slave_timeouts (59/111)
+                                                            A master that dies with SCL low during the slave's ACK, and one that
+41320720.05ns INFO     cocotb.regression                  test_i2c_slave.test_lockstep_i2c_slave_timeouts passed
+41320720.05ns INFO     cocotb.regression                  running test_spi_slave.test_lockstep_spi_slave (60/111)
+                                                            Frames in both directions at the fastest clock, on both parities of
+41547200.06ns INFO     cocotb.regression                  test_spi_slave.test_lockstep_spi_slave passed
+41547200.06ns INFO     cocotb.regression                  running test_spi_slave.test_lockstep_spi_slave_filler_and_foreign_traffic (61/111)
+                                                            No reply queued: the filler goes out. Traffic with CS_n high is
+41737660.06ns INFO     cocotb.regression                  test_spi_slave.test_lockstep_spi_slave_filler_and_foreign_traffic passed
+41737660.06ns INFO     cocotb.regression                  running test_swd.test_lockstep_swd_connect_dpidr_write_read (62/111)
+                                                            Connect from the dormant state, read DPIDR, write CTRL/STAT, read it back.
+42267540.06ns INFO     cocotb.regression                  test_swd.test_lockstep_swd_connect_dpidr_write_read passed
+42267540.06ns INFO     cocotb.regression                  running test_swd.test_lockstep_swd_wait_parity_error_and_silence (63/111)
+                                                            A WAIT response (no data phase), a read whose parity bit is wrong
+42706140.06ns INFO     cocotb.regression                  test_swd.test_lockstep_swd_wait_parity_error_and_silence passed
+42706140.06ns INFO     cocotb.regression                  running test_ser.test_lockstep_ser_nrzi_tx (64/111)
+                                                            Two USB-shaped frames at 4 cycles per bit: stuffing, CRC-16, SE0 SE0 J,
+42803540.06ns INFO     cocotb.tb                          ser nrzi tx: 4864 cycles in lockstep
+42803540.06ns INFO     cocotb.regression                  test_ser.test_lockstep_ser_nrzi_tx passed
+42803540.06ns INFO     cocotb.regression                  running test_ser.test_lockstep_ser_nrzi_tx_usb_rate (65/111)
+                                                            The same at the low-speed USB setting, 32 cycles per bit (48 MHz).
+42997500.06ns INFO     cocotb.regression                  test_ser.test_lockstep_ser_nrzi_tx_usb_rate passed
+42997500.06ns INFO     cocotb.regression                  running test_ser.test_lockstep_ser_manchester_tx (66/111)
+                                                            A 60-byte Ethernet-shaped frame at 2 cycles per half-bit (10BASE-T at
+43161700.06ns INFO     cocotb.regression                  test_ser.test_lockstep_ser_manchester_tx passed
+43161700.06ns INFO     cocotb.regression                  running test_ser.test_lockstep_ser_manchester_tx_one_cycle_halves (67/111)
+                                                            The same at one cycle per half-bit (10BASE-T at 20 MHz): every cycle is a tick.
+43303660.06ns INFO     cocotb.regression                  test_ser.test_lockstep_ser_manchester_tx_one_cycle_halves passed
+43303660.06ns INFO     cocotb.regression                  running test_ser.test_lockstep_ser_nrzi_rx (68/111)
+                                                            Six packets from a line driver: a token (CRC-5 good), a data packet
+43656620.06ns INFO     cocotb.regression                  test_ser.test_lockstep_ser_nrzi_rx passed
+43656620.06ns INFO     cocotb.regression                  running test_ser.test_lockstep_ser_manchester_rx (69/111)
+                                                            Three Manchester frames from a line driver (good, corrupted, good):
+43835060.06ns INFO     cocotb.regression                  test_ser.test_lockstep_ser_manchester_rx passed
+43835060.06ns INFO     cocotb.regression                  running test_ser.test_lockstep_ser_drop_then_abort (70/111)
+                                                            DECISIONS D-039: the sticky bit 10 set by a frame start over an
+43984500.07ns INFO     cocotb.regression                  test_ser.test_lockstep_ser_drop_then_abort passed
+43984500.07ns INFO     cocotb.regression                  running test_ser.test_lockstep_ser_drop_of_a_frame_end_alone (71/111)
+                                                            The same with the first frame's bytes taken and only its frame end
+44143940.07ns INFO     cocotb.regression                  test_ser.test_lockstep_ser_drop_of_a_frame_end_alone passed
+44143940.07ns INFO     cocotb.regression                  running test_ser.test_lockstep_ser_random_tx_heavy (72/111)
+                                                            Both threads loop over random serializer, timer and pin instructions
+44914060.07ns INFO     cocotb.tb                          ser random seed 6: 38500 cycles, 1502 instructions
+44914060.07ns INFO     cocotb.regression                  test_ser.test_lockstep_ser_random_tx_heavy passed
+44914060.07ns INFO     cocotb.regression                  running test_ser.test_lockstep_ser_random_rx_heavy (73/111)
+45684180.07ns INFO     cocotb.tb                          ser random seed 1: 38500 cycles, 1965 instructions
+45684180.07ns INFO     cocotb.regression                  test_ser.test_lockstep_ser_random_rx_heavy passed
+45684180.07ns INFO     cocotb.regression                  running test_ser.test_lockstep_ser_random_mixed (74/111)
+46454300.07ns INFO     cocotb.tb                          ser random seed 2: 38500 cycles, 2933 instructions
+46454300.07ns INFO     cocotb.regression                  test_ser.test_lockstep_ser_random_mixed passed
+46454300.07ns INFO     cocotb.regression                  running test_s3s.test_s3s_random_spi_lockstep (75/111)
+                                                            Two threads of random mode-3 programs, random MISO, 6000 cycles per seed.
+47214420.07ns INFO     cocotb.tb                          seed 1: 38000 cycles, 1605 retired; mode-3 busy cycles 5443, captures 1301, bytes 1
+47974540.07ns INFO     cocotb.tb                          seed 2: 38000 cycles, 1597 retired; mode-3 busy cycles 3561, captures 1223, bytes 63
+48734660.07ns INFO     cocotb.tb                          seed 3: 38000 cycles, 839 retired; mode-3 busy cycles 2706, captures 496, bytes 0
+49494780.07ns INFO     cocotb.tb                          seed 4: 38000 cycles, 1028 retired; mode-3 busy cycles 5808, captures 833, bytes 68
+49494780.07ns INFO     cocotb.regression                  test_s3s.test_s3s_random_spi_lockstep passed
+49494780.07ns INFO     cocotb.regression                  running test_s3s.test_s3s_fw_spi_master (76/111)
+                                                            fw/spi_ser_master.s at T = 1, 2, 3: frames from the inbox, MISO noise.
+49494780.07ns WARNING  py.warnings                        /__w/keyer/keyer/keyer/test/test_s3s.py:127: ResourceWarning: unclosed file <_io.TextIOWrapper name='/__w/keyer/keyer/keyer/tools/../fw/spi_ser_master.s' mode='r' encoding='utf-8'>
+                                                          src = open(os.path.join(FW, "spi_ser_master.s")).read()
+50224900.07ns INFO     cocotb.tb                          fw T=1: 36500 cycles, outbox [0, 143, 192, 3, 255, 127, 255, 247, 127]; busy 147, bytes 9
+50955020.07ns INFO     cocotb.tb                          fw T=2: 36500 cycles, outbox [15, 255, 240, 31, 192, 248, 255, 248, 30]; busy 294, bytes 9
+51685140.07ns INFO     cocotb.tb                          fw T=3: 36500 cycles, outbox [175, 10, 243, 224, 248, 0, 215, 248, 127]; busy 441, bytes 9
+51685140.07ns INFO     cocotb.regression                  test_s3s.test_s3s_fw_spi_master passed
+51685140.07ns INFO     cocotb.regression                  running test_s3b.test_s3b_random_group7_lockstep (77/111)
+                                                            Random stage-3b programs, frames on pin 11 + k, 8000 cycles per seed.
+52515260.07ns INFO     cocotb.tb                          seed 1: 41500 cycles, 397 retired; group-7 entries 39, applies 3, underruns 0, frames 4
+53345380.07ns INFO     cocotb.tb                          seed 2: 41500 cycles, 547 retired; group-7 entries 36, applies 14, underruns 0, frames 9
+54175500.07ns INFO     cocotb.tb                          seed 3: 41500 cycles, 322 retired; group-7 entries 16, applies 0, underruns 0, frames 3
+55005620.07ns INFO     cocotb.tb                          seed 4: 41500 cycles, 325 retired; group-7 entries 33, applies 5, underruns 0, frames 2
+55835740.07ns INFO     cocotb.tb                          seed 5: 41500 cycles, 1157 retired; group-7 entries 0, applies 0, underruns 7, frames 0
+56665860.07ns INFO     cocotb.tb                          seed 6: 41500 cycles, 1381 retired; group-7 entries 36, applies 0, underruns 0, frames 8
+56665860.07ns INFO     cocotb.regression                  test_s3b.test_s3b_random_group7_lockstep passed
+56665860.07ns INFO     cocotb.regression                  running test_s3b.test_s3b_fw_eth_10bt_echo (78/111)
+                                                            fw/eth_10bt_echo.s: a 64-byte frame on pin 11 with jitter is captured,
+57595980.07ns INFO     cocotb.tb                          echo: 46500 cycles, outbox [1], entries 64, applies 64
+57595980.07ns INFO     cocotb.regression                  test_s3b.test_s3b_fw_eth_10bt_echo passed
+57595980.07ns INFO     cocotb.regression                  running test_s3b.test_s3b_group7_apply_held_by_sertx_and_sercfg (79/111)
+                                                            SEMANTICS 15.9 (c): a group-7 head is applied iff tx_full(c) = 0, no
+57661300.08ns INFO     cocotb.tb                          sertx r4   at once  nops 0 T 1: held 0
+57726620.08ns INFO     cocotb.tb                          sertx r4   at once  nops 1 T 1: held 1
+57791940.08ns INFO     cocotb.tb                          sertx r4   at once  nops 2 T 1: held 1
+57857260.08ns INFO     cocotb.tb                          seri 0x77  at once  nops 0 T 1: held 0
+57922580.08ns INFO     cocotb.tb                          seri 0x77  at once  nops 1 T 1: held 1
+57987900.08ns INFO     cocotb.tb                          seri 0x77  at once  nops 2 T 1: held 1
+58053220.08ns INFO     cocotb.tb                          sercfg r2  at once  nops 0 T 1: held 0
+58118540.08ns INFO     cocotb.tb                          sercfg r2  at once  nops 1 T 1: held 1
+58183860.08ns INFO     cocotb.tb                          sercfg r2  at once  nops 2 T 1: held 1
+58249180.08ns INFO     cocotb.tb                          sertx r4   blocked  nops 0 T 1: held 1
+58317700.08ns INFO     cocotb.tb                          sertx r4   blocked  nops 0 T 2: held 0
+58389420.08ns INFO     cocotb.tb                          sertx r4   blocked  nops 0 T 3: held 0
+58464340.08ns INFO     cocotb.tb                          sertx r4   blocked  nops 0 T 4: held 0
+58529660.08ns INFO     cocotb.tb                          seri 0x77  blocked  nops 0 T 1: held 1
+58598180.08ns INFO     cocotb.tb                          seri 0x77  blocked  nops 0 T 2: held 0
+58669900.08ns INFO     cocotb.tb                          seri 0x77  blocked  nops 0 T 3: held 0
+58744820.08ns INFO     cocotb.tb                          seri 0x77  blocked  nops 0 T 4: held 0
+58744820.08ns INFO     cocotb.regression                  test_s3b.test_s3b_group7_apply_held_by_sertx_and_sercfg passed
+58744820.08ns INFO     cocotb.regression                  running test_usb_ls_device.test_lockstep_usb_enumerate_to_address (80/111)
+                                                            Reset, GET_DESCRIPTOR(device, 64) at address 0, reset, SET_ADDRESS(5),
+60599540.08ns INFO     cocotb.tb                          lockstep: 92730 cycles, 12 responses, delay 3.781..4.531 bit times
+60611700.08ns INFO     cocotb.regression                  test_usb_ls_device.test_lockstep_usb_enumerate_to_address passed
+60611700.08ns INFO     cocotb.regression                  running test_usb_ls_device.test_lockstep_usb_error_paths (81/111)
+                                                            IN before any SETUP (NAK); a token with a bad CRC-5 and one for
+62059840.08ns INFO     cocotb.tb                          lockstep: 72401 cycles, 7 responses, delay 3.781..4.688 bit times
+62070720.08ns INFO     cocotb.regression                  test_usb_ls_device.test_lockstep_usb_error_paths passed
+62070720.08ns INFO     cocotb.regression                  running test_eth_10bt_tx.test_lockstep_eth_pulses_and_frame (82/111)
+                                                            Two link pulses, a frame staged by the host, two more link pulses.
+62666880.08ns INFO     cocotb.tb                          lockstep: 29802 cycles, 4 pulses, frame of 64 bytes, start of idle 350 ns
+62676480.08ns INFO     cocotb.regression                  test_eth_10bt_tx.test_lockstep_eth_pulses_and_frame passed
+62676480.08ns INFO     cocotb.regression                  running test_eth_10bt_tx.test_lockstep_eth_two_frames (83/111)
+                                                            Two frames with different staged payloads; the second block is staged
+63181920.08ns INFO     cocotb.tb                          lockstep: 25266 cycles, frames of 64 and 130 bytes, gap 13550 ns
+63192800.08ns INFO     cocotb.regression                  test_eth_10bt_tx.test_lockstep_eth_two_frames passed
+63192800.08ns INFO     cocotb.regression                  running test_mut_host.test_irq_follows_each_condition (84/111)
+                                                            SEMANTICS 11: IRQ is the OR over the IRQEN bits of outbox 0 / 1
+63474840.08ns INFO     cocotb.regression                  test_mut_host.test_irq_follows_each_condition passed
+63474840.08ns INFO     cocotb.regression                  running test_mut_host.test_fifoclr_bits_and_extra_bytes (85/111)
+                                                            SEMANTICS 10.3: FIFOCLR byte 0 empties inbox 0, outbox 0, inbox 1,
+63591440.08ns INFO     cocotb.regression                  test_mut_host.test_fifoclr_bits_and_extra_bytes passed
+63591440.08ns INFO     cocotb.regression                  running test_mut_host.test_byte_0_registers_ignore_further_bytes (86/111)
+                                                            SEMANTICS 10.3: CTRL, PINMODE, IRQEN, CR_CTRL and REP_CFG take byte 0
+63678280.08ns INFO     cocotb.regression                  test_mut_host.test_byte_0_registers_ignore_further_bytes passed
+63678280.08ns INFO     cocotb.regression                  running test_mut_host.test_reads_of_ctrl_pins_pinout_and_unmapped_registers (87/111)
+                                                            SEMANTICS 10.4: CTRL reads {6'b0, running}; PINS byte 2 is the
+63790800.08ns INFO     cocotb.regression                  test_mut_host.test_reads_of_ctrl_pins_pinout_and_unmapped_registers passed
+63790800.08ns INFO     cocotb.regression                  running test_mut_host.test_pp_returns_a_pin_to_push_pull (88/111)
+                                                            SEMANTICS 5.3: PP p clears od_mask[p] and leaves the drive alone, so
+63828000.08ns INFO     cocotb.regression                  test_mut_host.test_pp_returns_a_pin_to_push_pull passed
+63828000.08ns INFO     cocotb.regression                  running test_mut_host.test_hard_reset_in_the_middle_of_activity (89/111)
+                                                            SEMANTICS 3.1, asserted while both threads run, the FIFOs hold data,
+64007360.09ns INFO     cocotb.regression                  test_mut_host.test_hard_reset_in_the_middle_of_activity passed
+64007360.09ns INFO     cocotb.regression                  running test_mut_host.test_imem_data_writes_dropped_while_a_thread_runs (90/111)
+                                                            SEMANTICS 10.3: an IMEM_DATA pair completed while either thread runs
+64155320.09ns INFO     cocotb.regression                  test_mut_host.test_imem_data_writes_dropped_while_a_thread_runs passed
+64155320.09ns INFO     cocotb.regression                  running test_mut_host.test_imem_pair_written_whole_when_cs_rises_right_after_the_last_edge (91/111)
+                                                            DECISIONS D-047 (BUGS 56): SEMANTICS 0.5.1, 10.1 forbids CS_n rising
+64221240.09ns INFO     cocotb.regression                  test_mut_host.test_imem_pair_written_whole_when_cs_rises_right_after_the_last_edge passed
+64221240.09ns INFO     cocotb.regression                  running test_mut_host.test_capture_writes_while_the_host_reads_registers (92/111)
+                                                            SEMANTICS 10.5 and 14.1: the host owns the memory port only for
+64267320.09ns INFO     cocotb.regression                  test_mut_host.test_capture_writes_while_the_host_reads_registers passed
+64267320.09ns INFO     cocotb.regression                  running test_mut_host.test_lockstep_replay_fetches_against_host_and_thread_start (93/111)
+                                                            SEMANTICS 2.1, 10.5, 14.1, in lockstep with the model: a replay of
+64979440.09ns INFO     cocotb.regression                  test_mut_host.test_lockstep_replay_fetches_against_host_and_thread_start passed
+64979440.09ns INFO     cocotb.regression                  running test_mut_core.test_lockstep_pin_modes_and_reserved_pins (94/111)
+                                                            SEMANTICS 5.1 and 5.3 instruction by instruction: OEN and OEF are
+65119560.09ns INFO     cocotb.regression                  test_mut_core.test_lockstep_pin_modes_and_reserved_pins passed
+65119560.09ns INFO     cocotb.regression                  running test_mut_core.test_lockstep_replay_writes_every_group (95/111)
+                                                            SEMANTICS 14.7 and 5.3: a replay entry writes exactly the masked pins
+65319680.09ns INFO     cocotb.regression                  test_mut_core.test_lockstep_replay_writes_every_group passed
+65319680.09ns INFO     cocotb.regression                  running test_mut_core.test_lockstep_delay_jmp_addi_and_soft_reset (96/111)
+                                                            SEMANTICS 7.6: DELAY n occupies n + 1 slots (3 as the first
+65413800.09ns INFO     cocotb.regression                  test_mut_core.test_lockstep_delay_jmp_addi_and_soft_reset passed
+65413800.09ns INFO     cocotb.regression                  running test_mut_core.test_lockstep_delay_count_cleared_under_a_rewritten_word (97/111)
+                                                            SEMANTICS 7.6 and 14.4: the DELAY count is cleared whenever an
+65462240.09ns INFO     cocotb.regression                  test_mut_core.test_lockstep_delay_count_cleared_under_a_rewritten_word passed
+65462240.09ns INFO     cocotb.regression                  running test_mut_core.test_lockstep_delay_count_untouched_while_blocked (98/111)
+                                                            SEMANTICS 7.1, 7.6 and 14.4: a blocked wait leaves the (zero) DELAY
+65595240.09ns INFO     cocotb.regression                  test_mut_core.test_lockstep_delay_count_untouched_while_blocked passed
+65595240.09ns INFO     cocotb.regression                  running test_mut_core.test_lockstep_capture_groups_and_idle_entries (99/111)
+                                                            SEMANTICS 14 (group nibble) and 14.4: the capture sees the group it
+65789240.09ns INFO     cocotb.regression                  test_mut_core.test_lockstep_capture_groups_and_idle_entries passed
+65789240.09ns INFO     cocotb.regression                  running test_mut_core.test_lockstep_capture_queue_while_the_port_is_busy (100/111)
+                                                            SEMANTICS 14.1, 14.2, 14.4: with both threads running the port is
+66228360.10ns INFO     cocotb.regression                  test_mut_core.test_lockstep_capture_queue_while_the_port_is_busy passed
+66228360.10ns INFO     cocotb.regression                  running test_mut_core.test_lockstep_replay_underrun_at_saturation (101/111)
+                                                            SEMANTICS 14.6, 14.7: thread 0 starts a replay and then thread 1, so
+66372400.10ns INFO     cocotb.regression                  test_mut_core.test_lockstep_replay_underrun_at_saturation passed
+66372400.10ns INFO     cocotb.regression                  running test_mut_core.test_lockstep_hard_reset_in_the_middle_of_activity (102/111)
+                                                            SEMANTICS 3.1 from a busy machine: both threads running (thread 0 in
+66534000.10ns INFO     cocotb.regression                  test_mut_core.test_lockstep_hard_reset_in_the_middle_of_activity passed
+66534000.10ns INFO     cocotb.regression                  running test_mut_core.test_program_memory_macro_static_inputs (103/111)
+                                                            The SRAM macro's static inputs have the values its vendor model
+66534160.10ns INFO     cocotb.regression                  test_mut_core.test_program_memory_macro_static_inputs passed
+66534160.10ns INFO     cocotb.regression                  running test_h3.test_h3_tile0_pc_write_in_start_cycle (104/111)
+                                                            Tile 0 (512 words): a PC1 byte-0 write in the START cycle takes effect
+66618020.10ns INFO     cocotb.tb                          tile 0 d = +0: START and the PC1 write in cycles 375, 375; pins set [19]
+66660360.10ns INFO     cocotb.tb                          tile 0 d = -1: START and the PC1 write in cycles 375, 374; pins set [19]
+66702740.10ns INFO     cocotb.tb                          tile 0 d = +1: START and the PC1 write in cycles 375, 376; pins set [18]
+66702740.10ns INFO     cocotb.regression                  test_h3.test_h3_tile0_pc_write_in_start_cycle passed
+66702740.10ns INFO     cocotb.regression                  running test_h3.test_h3_tile0_pc_byte1_in_start_cycle (105/111)
+                                                            Tile 0 (512 words): PC1 byte 1 (bit 8) in the START cycle takes effect
+66839080.10ns INFO     cocotb.tb                          tile 0 (PC byte 1) d = +0: START and the PC1 write in cycles 375, 375; pins set [20]
+66907660.10ns INFO     cocotb.tb                          tile 0 (PC byte 1) d = -1: START and the PC1 write in cycles 375, 374; pins set [20]
+66976280.10ns INFO     cocotb.tb                          tile 0 (PC byte 1) d = +1: START and the PC1 write in cycles 375, 376; pins set [19]
+66976280.10ns INFO     cocotb.regression                  test_h3.test_h3_tile0_pc_byte1_in_start_cycle passed
+66976280.10ns INFO     cocotb.regression                  skipping test_h3.test_h3_tile1_256_pc_write_in_start_cycle (106/111)
+                                                            Tile 1 of the hybrid (256 words, keyer-s0's tile with the D-100 fix):
+66976280.10ns INFO     cocotb.regression                  running test_mut_tiles.test_every_tile_alu_flags_branches_status (107/111)
+                                                            SEMANTICS 4 and 12 on every tile: AND; ADC and SBC with C = 0 and
+67316400.10ns INFO     cocotb.regression                  test_mut_tiles.test_every_tile_alu_flags_branches_status passed
+67316400.10ns INFO     cocotb.regression                  running test_mut_tiles.test_every_tile_inb_inw_levels (108/111)
+                                                            SEMANTICS 5.2, 12 and 16.1 on every tile: INB and INW read the pad
+67426520.10ns INFO     cocotb.regression                  test_mut_tiles.test_every_tile_inb_inw_levels passed
+67426520.10ns INFO     cocotb.regression                  running test_mut_tiles.test_every_tile_soft_reset_and_stops_clear_delay (109/111)
+                                                            SEMANTICS 3.2, 7.6, 9 and 10.3 on every tile: a soft reset with
+67528640.10ns INFO     cocotb.regression                  test_mut_tiles.test_every_tile_soft_reset_and_stops_clear_delay passed
+67528640.10ns INFO     cocotb.regression                  running test_mut_tiles.test_every_tile_delay_count_cleared_under_a_rewritten_word (110/111)
+                                                            SEMANTICS 7.6 and 14.4 on every tile (test_mut_core's test on tile 0
+67570760.11ns INFO     cocotb.regression                  test_mut_tiles.test_every_tile_delay_count_cleared_under_a_rewritten_word passed
+67570760.11ns INFO     cocotb.regression                  running test_mut_tiles.test_every_tile_delay_count_untouched_while_blocked (111/111)
+                                                            SEMANTICS 7.1, 7.6 and 14.4 on every tile (test_mut_core's test on
+67698880.11ns INFO     cocotb.regression                  test_mut_tiles.test_every_tile_delay_count_untouched_while_blocked passed
+67698880.11ns INFO     cocotb.regression                  ********************************************************************************************************************************************
+                                                        ** TEST                                                                                STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        ********************************************************************************************************************************************
+                                                        ** test.test_id_and_registers                                                           PASS      195220.00           2.61      74794.02  **
+                                                        ** test.test_pc_readback_and_soft_reset                                                 PASS      717400.00          10.20      70336.00  **
+                                                        ** test.test_capture_registers                                                          PASS       52360.00           0.74      70387.73  **
+                                                        ** test.test_imem_write_read                                                            PASS     1687160.00          23.26      72528.75  **
+                                                        ** test.test_fifo_roundtrip_and_status                                                  PASS      705960.00          10.12      69778.81  **
+                                                        ** test.test_pads_uart_loopback                                                         PASS      785000.00          12.61      62256.61  **
+                                                        ** test.test_pads_capture_replay_demo                                                   PASS     1160760.00          19.73      58827.40  **
+                                                        ** test.test_lockstep_alu_and_branches                                                  PASS      750120.00          19.46      38555.58  **
+                                                        ** test.test_lockstep_pins_timer_delay                                                  PASS      730120.00          19.12      38182.91  **
+                                                        ** test.test_lockstep_uart_loopback                                                     PASS      822120.00          21.65      37971.25  **
+                                                        ** test.test_lockstep_spi_master                                                        PASS      824840.00          21.62      38153.87  **
+                                                        ** test.test_lockstep_i2c_master                                                        PASS     2063560.00          60.40      34167.53  **
+                                                        ** test.test_lockstep_i2c_timeout                                                       PASS     1101000.00          30.74      35812.61  **
+                                                        ** test.test_lockstep_capture_replay_demo                                               PASS     1165800.00          30.85      37784.36  **
+                                                        ** test.test_lockstep_replay_host_waveform_and_loopback_capture                         PASS       82240.00           1.90      43216.57  **
+                                                        ** test.test_lockstep_random_programs                                                   PASS      440120.00          11.66      37743.83  **
+                                                        ** test_s1.test_s1_id_version                                                           PASS        6840.00           0.10      68535.43  **
+                                                        ** test_s1.test_s1_program_across_255                                                   PASS      133600.00           1.91      69926.64  **
+                                                        ** test_s1.test_s1_wrap_511_to_0                                                        PASS       66080.00           0.97      68079.68  **
+                                                        ** test_s1.test_s1_host_pc_and_imem_addr_bytes                                          PASS      122360.00           1.97      62158.41  **
+                                                        ** test_s1.test_s1_imem_data_streaming                                                  PASS     2768760.00          39.73      69695.92  **
+                                                        ** test_s1.test_s1_buf_registers_byte_2                                                 PASS      114360.00           1.64      69794.01  **
+                                                        ** test_s1.test_s1_capture_400_and_replay                                               PASS     1229700.00          17.65      69680.36  **
+                                                        ** test_s1.test_s1_lockstep_across_255                                                  PASS      177920.00           4.67      38118.06  **
+                                                        ** test_xbar2.test_x2_registers_read_back_and_reset                                     PASS      241580.00           3.37      71742.47  **
+                                                        ** test_xbar2.test_x2_pass_latency_two_every_pin_every_source                           PASS      333400.00           4.70      70931.70  **
+                                                        ** test_xbar2.test_x2_xor_owner_shared_unowned                                          PASS      135420.00           2.18      62144.17  **
+                                                        ** test_xbar2.test_x2_loop_every_j_and_q                                                PASS      321140.00           5.60      57392.44  **
+                                                        ** test_xbar2.test_x2_uart_bitflip_loop_lockstep                                        PASS      336120.00          15.07      22302.17  **
+                                                        ** test_xbar2.test_x2_random_lockstep                                                   PASS      600520.00          29.80      20151.35  **
+                                                        ** test_keyer_n.test_n_front_end_lockstep                                               PASS      742120.00          29.74      24956.53  **
+                                                        ** test_keyer_n.test_n_can_two_tiles_lockstep                                           PASS     2180120.00         103.22      21121.51  **
+                                                        ** test_keyer_n.test_n_i2c_pair_lockstep                                                PASS     2304120.00          99.64      23125.01  **
+                                                        ** test_keyer_n.test_n3_front_end_lockstep                                              SKIP           0.00           0.00          -.--  **
+                                                        ** test_keyer_n.test_n3_can_tiles_0_2_uart_tile_1                                       SKIP           0.00           0.00          -.--  **
+                                                        ** test_keyer_n.test_n8_miso_in_the_cycle_that_acts_on_csn_high                         SKIP           0.00           0.00          -.--  **
+                                                        ** test_host.test_host_selftests                                                        PASS     3010060.00          45.38      66336.96  **
+                                                        ** test_host.test_host_uart_loopback                                                    PASS      970220.00          16.87      57508.02  **
+                                                        ** test_host.test_lockstep_host_selftests                                               PASS     3011120.00          80.45      37426.21  **
+                                                        ** test_host.test_host_capture_replay_demo                                              PASS      970220.00          16.76      57872.85  **
+                                                        ** test_host.test_host_reset_through_the_driver                                         PASS       27180.00           0.42      65116.14  **
+                                                        ** test_host.test_host_capture_decode_i2c                                               PASS     1692620.00          32.35      52323.49  **
+                                                        ** test_host.test_host_capture_decode_uart                                              PASS     1039500.00          16.46      63164.79  **
+                                                        ** test_corners.test_lockstep_undefined_encodings                                       PASS      257680.00           6.85      37602.42  **
+                                                        ** test_corners.test_lockstep_status_word_fifo_bits                                     PASS      718840.00          18.91      38023.37  **
+                                                        ** test_corners.test_thread1_fifos_from_the_host                                        PASS      711400.00          10.31      68995.20  **
+                                                        ** test_corners.test_two_byte_registers_take_exactly_two_bytes                          PASS      129400.00           1.84      70479.74  **
+                                                        ** test_corners.test_miso_is_low_outside_a_transaction                                  PASS        9120.00           0.13      71459.01  **
+                                                        ** test_corners.test_miso_is_low_except_while_read_data_is_shifted_out                  PASS       46220.00           0.67      68822.50  **
+                                                        ** test_corners.test_lockstep_capture_trigger_needs_a_transition                        PASS       32280.00           0.78      41138.44  **
+                                                        ** test_corners.test_lockstep_replay_stop_and_underrun                                  PASS      750120.00          18.93      39617.86  **
+                                                        ** test_jtag_master.test_lockstep_jtag_reset_idcode_bypass                              PASS      319400.00           8.55      37368.36  **
+                                                        ** test_jtag_master.test_lockstep_jtag_slow_host                                        PASS      297560.00           8.07      36875.99  **
+                                                        ** test_ws2812.test_lockstep_ws2812_frame_refilled_over_spi                             PASS      430220.00          12.83      33532.66  **
+                                                        ** test_ws2812.test_lockstep_ws2812_underrun_then_next_frame                            PASS      293500.00           8.37      35080.09  **
+                                                        ** test_ps2_host.test_lockstep_ps2_host                                                 PASS      377800.00          10.65      35471.75  **
+                                                        ** test_ps2_host.test_lockstep_ps2_host_full_outbox                                     PASS      393000.00          11.34      34647.20  **
+                                                        ** test_i2c_slave.test_lockstep_i2c_slave                                               PASS      392440.00          10.97      35779.37  **
+                                                        ** test_i2c_slave.test_lockstep_i2c_slave_timeouts                                      PASS      342880.00           9.44      36337.14  **
+                                                        ** test_spi_slave.test_lockstep_spi_slave                                               PASS      226480.00           6.15      36799.25  **
+                                                        ** test_spi_slave.test_lockstep_spi_slave_filler_and_foreign_traffic                    PASS      190460.00           5.20      36605.42  **
+                                                        ** test_swd.test_lockstep_swd_connect_dpidr_write_read                                  PASS      529880.00          14.69      36062.33  **
+                                                        ** test_swd.test_lockstep_swd_wait_parity_error_and_silence                             PASS      438600.00          11.73      37397.42  **
+                                                        ** test_ser.test_lockstep_ser_nrzi_tx                                                   PASS       97400.00           2.72      35783.52  **
+                                                        ** test_ser.test_lockstep_ser_nrzi_tx_usb_rate                                          PASS      193960.00           5.74      33797.27  **
+                                                        ** test_ser.test_lockstep_ser_manchester_tx                                             PASS      164200.00           4.81      34152.78  **
+                                                        ** test_ser.test_lockstep_ser_manchester_tx_one_cycle_halves                            PASS      141960.00           4.04      35129.30  **
+                                                        ** test_ser.test_lockstep_ser_nrzi_rx                                                   PASS      352960.00          10.92      32323.14  **
+                                                        ** test_ser.test_lockstep_ser_manchester_rx                                             PASS      178440.00           5.43      32847.67  **
+                                                        ** test_ser.test_lockstep_ser_drop_then_abort                                           PASS      149440.00           4.28      34884.03  **
+                                                        ** test_ser.test_lockstep_ser_drop_of_a_frame_end_alone                                 PASS      159440.00           4.59      34725.29  **
+                                                        ** test_ser.test_lockstep_ser_random_tx_heavy                                           PASS      770120.00          21.94      35101.52  **
+                                                        ** test_ser.test_lockstep_ser_random_rx_heavy                                           PASS      770120.00          21.80      35325.84  **
+                                                        ** test_ser.test_lockstep_ser_random_mixed                                              PASS      770120.00          22.09      34868.71  **
+                                                        ** test_s3s.test_s3s_random_spi_lockstep                                                PASS     3040480.00          88.00      34551.73  **
+                                                        ** test_s3s.test_s3s_fw_spi_master                                                      PASS     2190360.00          58.92      37176.95  **
+                                                        ** test_s3b.test_s3b_random_group7_lockstep                                             PASS     4980720.00         144.19      34542.66  **
+                                                        ** test_s3b.test_s3b_fw_eth_10bt_echo                                                   PASS      930120.00          26.20      35503.41  **
+                                                        ** test_s3b.test_s3b_group7_apply_held_by_sertx_and_sercfg                              PASS     1148840.00          34.48      33319.98  **
+                                                        ** test_usb_ls_device.test_lockstep_usb_enumerate_to_address                            PASS     1866880.00          55.85      33429.41  **
+                                                        ** test_usb_ls_device.test_lockstep_usb_error_paths                                     PASS     1459020.00          42.90      34009.65  **
+                                                        ** test_eth_10bt_tx.test_lockstep_eth_pulses_and_frame                                  PASS      605760.00          17.95      33739.88  **
+                                                        ** test_eth_10bt_tx.test_lockstep_eth_two_frames                                        PASS      516320.00          15.28      33784.19  **
+                                                        ** test_mut_host.test_irq_follows_each_condition                                        PASS      282040.00           4.31      65379.02  **
+                                                        ** test_mut_host.test_fifoclr_bits_and_extra_bytes                                      PASS      116600.00           1.80      64766.48  **
+                                                        ** test_mut_host.test_byte_0_registers_ignore_further_bytes                             PASS       86840.00           1.22      71470.83  **
+                                                        ** test_mut_host.test_reads_of_ctrl_pins_pinout_and_unmapped_registers                  PASS      112520.00           1.69      66767.41  **
+                                                        ** test_mut_host.test_pp_returns_a_pin_to_push_pull                                     PASS       37200.00           0.56      66069.11  **
+                                                        ** test_mut_host.test_hard_reset_in_the_middle_of_activity                              PASS      179360.00           2.63      68190.90  **
+                                                        ** test_mut_host.test_imem_data_writes_dropped_while_a_thread_runs                      PASS      147960.00           2.09      70733.67  **
+                                                        ** test_mut_host.test_imem_pair_written_whole_when_cs_rises_right_after_the_last_edge   PASS       65920.00           0.92      71408.51  **
+                                                        ** test_mut_host.test_capture_writes_while_the_host_reads_registers                     PASS       46080.00           0.65      70773.22  **
+                                                        ** test_mut_host.test_lockstep_replay_fetches_against_host_and_thread_start             PASS      712120.00          18.30      38917.95  **
+                                                        ** test_mut_core.test_lockstep_pin_modes_and_reserved_pins                              PASS      140120.00           3.80      36882.41  **
+                                                        ** test_mut_core.test_lockstep_replay_writes_every_group                                PASS      200120.00           5.41      37024.53  **
+                                                        ** test_mut_core.test_lockstep_delay_jmp_addi_and_soft_reset                            PASS       94120.00           2.62      35882.60  **
+                                                        ** test_mut_core.test_lockstep_delay_count_cleared_under_a_rewritten_word               PASS       48440.00           1.20      40516.90  **
+                                                        ** test_mut_core.test_lockstep_delay_count_untouched_while_blocked                      PASS      133000.00           3.61      36847.71  **
+                                                        ** test_mut_core.test_lockstep_capture_groups_and_idle_entries                          PASS      194000.00           5.63      34485.85  **
+                                                        ** test_mut_core.test_lockstep_capture_queue_while_the_port_is_busy                     PASS      439120.00          11.27      38978.04  **
+                                                        ** test_mut_core.test_lockstep_replay_underrun_at_saturation                            PASS      144040.00           3.82      37701.47  **
+                                                        ** test_mut_core.test_lockstep_hard_reset_in_the_middle_of_activity                     PASS      161600.00           4.32      37368.09  **
+                                                        ** test_mut_core.test_program_memory_macro_static_inputs                                PASS         160.00           0.00     100175.31  **
+                                                        ** test_h3.test_h3_tile0_pc_write_in_start_cycle                                        PASS      168580.00           2.65      63565.12  **
+                                                        ** test_h3.test_h3_tile0_pc_byte1_in_start_cycle                                        PASS      273540.00           4.15      65974.18  **
+                                                        ** test_h3.test_h3_tile1_256_pc_write_in_start_cycle                                    SKIP           0.00           0.00          -.--  **
+                                                        ** test_mut_tiles.test_every_tile_alu_flags_branches_status                             PASS      340120.00          13.81      24623.75  **
+                                                        ** test_mut_tiles.test_every_tile_inb_inw_levels                                        PASS      110120.00           4.66      23631.36  **
+                                                        ** test_mut_tiles.test_every_tile_soft_reset_and_stops_clear_delay                      PASS      102120.00           4.32      23642.96  **
+                                                        ** test_mut_tiles.test_every_tile_delay_count_cleared_under_a_rewritten_word            PASS       42120.00           1.74      24144.52  **
+                                                        ** test_mut_tiles.test_every_tile_delay_count_untouched_while_blocked                   PASS      128120.00           5.54      23111.75  **
+                                                        ********************************************************************************************************************************************
+                                                        ** TESTS=111 PASS=107 FAIL=0 SKIP=4                                                             67698880.11        1748.64      38715.11  **
+                                                        ********************************************************************************************************************************************
