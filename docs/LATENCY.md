@@ -80,7 +80,7 @@ result: not the flip, and not which thread answers.
 Every input pin (pins 0 to 15) passes through two flip-flops before
 anything inside reads it: the crossbar's for the pass-through (18.1) and
 each tile's for firmware (5.2). They are there so that an input changing
-at any moment cannot put a half-settled level into the logic. Their cost
+at any moment has a clock period to settle before the logic reads it. Their cost
 is the 2 cycles of the pass-through, and 2 of the 5 or 6 cycles of an
 answer. In time, the first flop waits for the next clock edge (0 to 1
 clock, depending on the phase) and the second adds one more clock. This
@@ -89,9 +89,17 @@ is why the pass-through takes 1 to 2 clocks, not a gate delay.
 In simulation an input never changes exactly at a clock edge. On the chip,
 an edge that falls inside the first flop's setup-and-hold window can be
 taken at that clock edge or at the next one. Such an edge comes out up to
-one clock later than the rule above (just over 2 clocks for the
-pass-through instead of just over 1), never at a wrong level and never
-earlier.
+one cycle earlier or later than the rule above:
+- just before a clock edge (the setup side) and taken at the next one, it
+  is one cycle later: just over 2 clocks for the pass-through instead of
+  just over 1;
+- just after a clock edge (the hold side) and taken at that edge, it is
+  one cycle earlier: just under 1 clock for the pass-through instead of
+  just under 2.
+
+The RTL simulation cannot show either case (its flops have no window).
+This page gives no figure for how often the second flop's output is still
+unsettled after such an edge: nothing in this repository measures it.
 
 ## What the pads add that simulation does not show
 
