@@ -99,3 +99,44 @@ def test_the_status_screen_fits_the_display():
     s = bs.screen(["video 1   3 of 9", "fault: lin_x", "a" * 30])
     assert len(s) == 8 and all(len(t) <= bs.WIDTH for t in s)
     assert "FAULT: LIN X" in s and all(set(t) <= bs.FONT for t in s)
+
+
+# ---- the filmed runs judged again: what the top of the page says ----
+
+def _rj(run, start, orig, now):
+    stamp = start.replace("-", "").replace(":", "").replace(" ", "_")
+    return dict(run=run, start=start, original=orig, rejudged=now, detail="", date="2026-12-26 15:00:00",
+                log="captures/bench_1225/%s_%s_film.log" % (run, stamp))
+
+
+def test_the_top_says_no_filmed_result_changes(tmp_path, monkeypatch):
+    monkeypatch.setattr(br, "LOGS", str(tmp_path))
+    rj = [_rj("lines", "2026-12-25 18:15:04", "pass", "pass"), _rj("ready", "2026-12-25 18:14:59", "pass", "not judged again")]
+    top = br.rejudge_top(rj)[0]
+    assert "no filmed result changes" in top and "the 1 filmed runs" in top
+
+
+def test_the_top_names_a_filmed_run_that_changes(tmp_path, monkeypatch):
+    monkeypatch.setattr(br, "LOGS", str(tmp_path))
+    rj = [_rj("8.8", "2026-12-25 18:23:19", "pass", "fail"), _rj("lines", "2026-12-25 18:15:04", "pass", "pass")]
+    top = br.rejudge_top(rj)[0]
+    assert "1 filmed results change" in top and "8.8 of 12-25 18:23 (was pass, now fail)" in top
+
+
+def test_the_top_names_a_row_that_reads_differently_inside_a_sweep(tmp_path, monkeypatch):
+    monkeypatch.setattr(br, "LOGS", str(tmp_path))
+    r = _rj("sweep", "2026-12-25 21:49:22", "fail", "fail")
+    rows = [dict(id="aud", original="fail", result="pass"), dict(id="dsi", original="fail", result="fail"),
+            dict(id="midi", original="fail", result="no recording")]
+    with open(tmp_path / "rejudge_sweep_20261225_214922_film.jsonl", "w") as f:
+        f.write("".join(json.dumps(x) + "\n" for x in rows))
+    out = br.rejudge_top([r])
+    assert "no filmed run's result changes; 1 row inside a sweep reads differently" in out[0]
+    assert "`aud` in the sweep of 12-25 21:49 was a fail on film and is a pass now" in out[0]
+    assert "No row that passed on film fails now." in out[0]
+    assert any("FB-053" in x for x in out)                   # why, for this row
+    rows[1] = dict(id="dsi", original="pass", result="fail")
+    with open(tmp_path / "rejudge_sweep_20261225_214922_film.jsonl", "w") as f:
+        f.write("".join(json.dumps(x) + "\n" for x in rows))
+    out = br.rejudge_top([r])
+    assert "1 row that passed on film fails now." in out[0] and "`dsi`" in out[0]

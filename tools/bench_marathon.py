@@ -536,7 +536,8 @@ def rejudge(argv):
         res = dict(id=pid, mode=r["mode"], original=(orig.get(pid) or {}).get("result"),
                    original_date=(orig.get(pid) or {}).get("date"), rejudged=time.strftime("%Y-%m-%d %H:%M:%S"))
         if path is None:
-            res.update(result="no recording", why="no %s.vcd.gz, .vcd or .csv in %s" % (name, a.dir))
+            res.update(result="no recording", why="no %s.vcd.gz, .vcd or .csv in %s" % (
+                name, os.path.relpath(a.dir, ROOT)))     # no machine path in a kept row
         else:
             res["recording"] = os.path.relpath(path, ROOT) if os.path.abspath(path).startswith(ROOT) else path
             try:

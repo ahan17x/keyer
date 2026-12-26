@@ -52,7 +52,9 @@ JUDGED = {
     "8.5-delay": "the AD3's 100 MS/s buffer: every edge of the crossbar's copies 2 clocks after uo5's",
     "8.6": "each protocol's hidden-test check on its AD3 recording (sigrok's decoder, as on the RTL)",
     "8.7": "every byte received equal to the file sent; GarageBand playing",
-    "8.8": "sigrok's CAN decoder on DIO 5 (frames ACKed, no warning) and song.py on the MIDI and the buzzer against the plan",
+    # QA F17: the melody's plan has no buzzer tone ("buzzer: 0 of 0 edges"), so the buzzer's line was not judged
+    "8.8": "sigrok's CAN decoder on DIO 5 (frames ACKed, no warning) and song.py on the MIDI against the plan "
+           "(the melody has no buzzer line, so the buzzer's line is not judged)",
     "8.11": "sigrok on the AD3: every I2C byte ACKed by the display, the stick's four colours as sent, the tone within 0.1 % of 440.001 Hz",
     "8.10": "each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21",
     "sweep": "each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21",
@@ -138,11 +140,105 @@ def _row_text(e):
     return "; ".join(b.replace("|", "/") for b in bits if b)
 
 
+REJUDGE = os.path.join(LOGS, "rejudge.jsonl")
+NOT_RUN = [   # Ahan, 2026-12-26
+    ("8.2", "", "not run: left out of the filming and not run since"),
+    ("8.3", "", "not run: left out of the filming and not run since"),
+    ("8.5-led", "", "not run: left out of the filming and not run since"),
+    ("8.12", "Keyer as a USB keyboard on the Mac", "not run: left out of the filming and not run since"),
+]
+
+
+def rejudged():
+    out = []
+    if os.path.exists(REJUDGE):
+        with open(REJUDGE) as f:
+            out = [json.loads(ln) for ln in f if ln.strip()]
+    return out
+
+
+# Why a row reads differently when judged again, for the page's top (keyed by the rows that differ).
+ROW_NOTES = {
+    (("12-25 21:49", "aud"),): (
+        "`aud` in the second filmed sweep: the recording was good and the harness read it wrong (an edge that fell on "
+        "a half clock cycle was rounded to the even cycle, so the check saw 120 ns clock periods in a recording "
+        "whose every period is 100 ns; FACTORY_LOG FB-053, fixed before the third take). Judged again, "
+        "the recording passes the row's own check and has every line as the golden model's. That take "
+        "remains a fail: 27 of its 60 rows have no recording (FB-052)."),
+}
+
+
+def rejudge_top(rj):
+    """The statement at the top of the page: whether any filmed result
+    changes when its kept recording is judged again with the fixed checks."""
+    if not rj:
+        return []
+    diff = [r for r in rj if r["rejudged"] in ("pass", "fail") and r["rejudged"] != r["original"]]
+    judged = [r for r in rj if r["rejudged"] in ("pass", "fail")]
+    when = max(r["date"] for r in rj)[:10]
+    rows = []                           # a sweep's rows that read differently now than in the run
+    for r in rj:
+        f = os.path.join(LOGS, "rejudge_%s.jsonl" % os.path.basename(r["log"])[:-len(".log")])
+        if r["run"] == "sweep" and os.path.exists(f):
+            for x in (json.loads(ln) for ln in open(f)):
+                if x["result"] in ("pass", "fail") and x.get("original") not in (None, x["result"]):
+                    rows.append((r["start"][5:16], x["id"], x["original"], x["result"]))
+    worse = [x for x in rows if x[3] == "fail"]
+    if rows and not diff:
+        txt = ("**Judged again on %s: no filmed run's result changes; %d row%s inside a sweep read%s differently.** "
+               "QA found checks that could pass a wrong recording (docs/QA.md on branch `qa`, F12 to F25). Each was "
+               "fixed, and the %d filmed runs that kept a recording were judged again with the fixed checks, "
+               "without the board: every run has the result written when it ended. Inside the sweeps, row by "
+               "row: %s. %s Each run with both results, and what could not be judged again: \"The filmed runs, "
+               "judged again\" below." % (
+                   when, len(rows), "" if len(rows) == 1 else "s", "s" if len(rows) == 1 else "", len(judged),
+                   "; ".join("`%s` in the sweep of %s was a %s on film and is a %s now" % (i, t, o, n)
+                             for t, i, o, n in rows),
+                   "No row that passed on film fails now." if not worse else
+                   "%d row%s that passed on film fail%s now." % (len(worse), "" if len(worse) == 1 else "s",
+                                                                "s" if len(worse) == 1 else "")))
+        note = ROW_NOTES.get(tuple(sorted((t, i) for t, i, _, _ in rows)))
+        return [txt, ""] + ([note, ""] if note else [])
+    if diff:
+        txt = ("**Judged again on %s, %d filmed results change.** QA found checks that could pass a wrong "
+               "recording (docs/QA.md on branch `qa`, F12 to F25). Each was fixed, and the %d filmed runs that kept "
+               "a recording were judged again with the fixed checks, without the board. These differ from the "
+               "result written when the run ended: %s. Every run with both results: \"The filmed runs, judged "
+               "again\" below." % (when, len(diff), len(judged), "; ".join(
+                   "%s of %s (was %s, now %s)" % (r["run"], r["start"][5:16], r["original"], r["rejudged"])
+                   for r in diff)))
+    else:
+        txt = ("**Judged again on %s, no filmed result changes.** QA found checks that could pass a wrong "
+               "recording (docs/QA.md on branch `qa`, F12 to F25). Each was fixed, and the %d filmed runs that kept "
+               "a recording were judged again with the fixed checks, without the board: every one has the result "
+               "written when the run ended. Each run with both results, and what could not be judged again: "
+               "\"The filmed runs, judged again\" below." % (when, len(judged)))
+    return [txt, ""]
+
+
+def rejudge_section(rj):
+    if not rj:
+        return []
+    import evening as ev
+    lines = ["", "## The filmed runs, judged again", "",
+             "`tools/bench_rejudge.py`, written to `captures/bench_1225/rejudge.jsonl`: each filmed run's kept "
+             "recording under today's checks, with no board. \"Not judged again\" means the run kept nothing a "
+             "check can read. What a run took from the board and did not keep (tile 2's capture entries, the "
+             "outboxes, the song's flags) is read from that run's log line and is said so in the row.", "",
+             "| Time | Test | When it ran | Judged again | What the fixed check found |", "|---|---|---|---|---|"]
+    for r in rj:
+        lines.append("| %s | %s %s | %s | **%s** | %s |" % (
+            r["start"][5:16], r["run"], ev.TITLES.get(r["run"], ""), r["original"], r["rejudged"],
+            r["detail"].replace("|", "/")))
+    return lines
+
+
 def page():
     """docs/bench_1225.md from the ledger."""
     import evening as ev
     es = ledger()
-    lines = ["# Keyer on the bench, 2026-12-25", "",
+    rj = rejudged()
+    lines = ["# Keyer on the bench, 2026-12-25", ""] + rejudge_top(rj) + [
              "Hardware validation of the three-core Keyer build (%s) on the Tang Primer 25K Dock: "
              "every result below, practice runs, repeats and fails included, as the bench "
              "commands (`tools/evening.py`) wrote them when each run ended. Each log line carries its "
@@ -159,6 +255,11 @@ def page():
             ((" (note added after the run: %s)" % e["annotation"].replace("|", "/")) if e.get("annotation") else ""),
             os.path.basename(log), log + (".gz" if os.path.isfile(os.path.join(ROOT, log)) and
                                           os.path.getsize(os.path.join(ROOT, log)) > BIG else "")))
+    lines += ["", "A run stopped by hand writes no row; the one such run with a log (20:36) has a row written "
+              "from its log on 2026-12-26.",
+              "", "## Not run", "",
+              "| Test | Status |", "|---|---|"] + ["| %s %s | %s |" % (k, ev.TITLES.get(k, t), v) for k, t, v in NOT_RUN]
+    lines += rejudge_section(rj)
     lines += ["", "The files kept next to a log: each run's log and its AD3 recording are that run's own. "
               "For runs before 17:20, the small side files (`.app.log`, `.json`, `.status`) of a test that was "
               "run again are the later run's (FACTORY_LOG FB-047, fixed from 17:20: they are copied when the "
