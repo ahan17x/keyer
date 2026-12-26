@@ -1669,3 +1669,19 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   of this session's own: all 60 rows and the wire check have the same
   changes at the same samples on all 16 lines. So QA and the stricter checks
   can use the files in git, not only this Mac's CSVs.
+- **`fw` e842d04 read** (14:28; eight commits): fixes for QA's F12 to F19
+  and F23 to F25, and for the test that kept its `check` red. Checked here
+  in a scratch checkout, on the fourth take's recordings from git:
+  - `bench_marathon.py rejudge`: 60 of 60 pass, as the firmware session says.
+  - 548 plants of this session's own (each moving line stuck low and high,
+    lines swapped, a pulse removed, an edge moved): the comparison with the
+    model alone caught 498; with the case's own check, 528. Every stuck
+    line and every swap is caught. The 20 that pass are single moved edges
+    and single removed pulses.
+  - Finding, sent to the firmware session: `_line_diff` moves the ends of its
+    window past any edge closer than its tolerance, so up to 64 edges at
+    each end of a line are not judged. On undamaged rows it compares, for
+    example, 36 of i2s's 361 edges and 415 of t55xx's 2,689; about 15 rows
+    are below 91 %. So "edge for edge" is not true for those rows yet.
+    Six of the 20 have full coverage and are probably inside the stated
+    tolerance; not confirmed.
