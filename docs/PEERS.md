@@ -16,8 +16,8 @@ design's on every cycle. The clock is 60 MHz (16.667 ns).
 | | Firmware | Outside judge | Ours | Result |
 |---|---|---|---|---|
 | 1. 10BASE-T transmit | `fw/eth_10bt_tx.s` | TShark 4.2.2 on GitHub (5.0.1 locally), with its FCS check on; scapy builds the expected frames | the Manchester decoder and the pcap writer (`tools/peers_eth.py`) | **pass**, RTL and gate level, 64 to 1474 bytes |
-| 2. 10BASE-T receive | `fw/eth_10bt_echo.s` | scapy builds the frames and their FCS; TShark dissects the echo | the Manchester encoder with clock offset and jitter (`tools/peers_eth.py`) | **pass** at nominal timing and at +-100 ppm; **fail** at the standard's +-13.5 ns jitter (FB-039) |
-| 3. ARP and ping | `fw/eth_10bt_arp_ping.s` (new, written blind) | scapy's `answers()` and checksums; TShark; the Linux kernel through a TAP device, with iputils `arping` and `ping` | the bridge between the TAP and the simulated wire (`test/test_peers_net.py`) | **pass**: ARP and pings of 0 and 8 data bytes answered; no 56-byte reply, by design |
+| 2. 10BASE-T receive | `fw/eth_10bt_echo.s` | scapy builds the frames and their FCS; TShark dissects the echo | the Manchester encoder with clock offset and jitter (`tools/peers_eth.py`) | **pass** at nominal timing and at +-100 ppm; **fail** at the standard's +-13.5 ns jitter (FB-039). The jitter limit: every frame is received up to 9 ns, against the standard's 13.5 ns (section 2's sweep) |
+| 3. ARP and ping | `fw/eth_10bt_arp_ping.s` (new, written blind) | scapy's `answers()` and checksums; TShark; the Linux kernel through a TAP device, with iputils `arping` and `ping` | the bridge between the TAP and the simulated wire (`test/test_peers_net.py`) | **pass** with at most 4 ns of jitter on the frames Keyer receives: ARP and pings of 0 and 8 data bytes answered; no 56-byte reply, by design. The receiver's jitter limit is 9 ns, against the standard's 13.5 ns (section 2) |
 | 4. USB low speed | `fw/usb_hid_keyboard.s` | TinyUSB 0.21.0's host stack (enumeration, HID) over usbhostslave 2.2's host core (the packet layer) | TinyUSB's host controller driver for the core (`test/peers_usb/hcd_sim.c`), the register driver and the cable | **pass**: enumerated to the end and the key report read, RTL and gate level |
 
 Independence. The encoder, decoder and judges were written by agents that
@@ -84,6 +84,9 @@ Limits used (PE rows):
 - **Clock offset:** +-100 ppm. Unverified for 10BASE-T; the source is a
   generic Ethernet statement in a clock datasheet.
 
+Every pass in this table is at no jitter. The receiver's jitter limit is
+9 ns, against the standard's 13.5 ns: the sweep below the table.
+
 | Test | What is sent | RTL | Gate level |
 |---|---|---|---|
 | test_rx_good_small | 64 and 100 bytes | pass | pass |
@@ -98,8 +101,10 @@ Limits used (PE rows):
 | test_rx_jitter_ppm | two 256-byte frames: uniform +-13.5 ns at +100 ppm, alternating +-13.5 ns at -100 ppm | **fail**: status 2 four times and once, no echo | **fail** |
 
 **The receiver does not meet the standard's jitter allowance (FB-039).**
-The sweeps report frames received; they are not pass/fail tests. Three
-64-byte frames at each jitter, on the RTL:
+**The jitter limit is 9 ns, against the standard's 13.5 ns:** 9 ns is the
+largest jitter in the sweep below at which every frame was received, in
+all three shapes of jitter. The sweeps report frames received; they are
+not pass/fail tests. Three 64-byte frames at each jitter, on the RTL:
 
 | Jitter (ns) | 0 | 4 | 8 | 9 | 10 | 11 | 12 | 13.5 | 15 | 16 | 18 | 20 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -170,7 +175,10 @@ Judges:
 | tap fault | the same, with one bit of every reply flipped on its way to the TAP | pass: no replies |
 
 Jitter is 4 ns in these runs, not 13.5 ns, because of item 2's result
-(FACTORY.md question 1, answered by Ahan: keep item 3, F-022).
+(FACTORY.md question 1, answered by Ahan: keep item 3, F-022). Every pass
+in this section depends on Keyer receiving the request, so each holds
+only inside the receiver's jitter limit: 9 ns in section 2's sweep,
+against the standard's 13.5 ns.
 
 Linux's own output in the normal run:
 
@@ -332,14 +340,19 @@ holds `[peers]` runs all three workflows; `[peers-eth]`, `[peers-usb]` or
   gds run 51012864700's. The pads and the board are not modelled (see
   `docs/LATENCY.md`).
 - **Ethernet.**
-  - Receive fails at the standard's jitter allowance (FB-039).
+  - Receive fails at the standard's jitter allowance (FB-039). The
+    jitter limit is 9 ns, against the standard's 13.5 ns: every frame of
+    section 2's sweep (three 64-byte frames a step, RTL) was received up
+    to 9 ns, and the first losses came at 10 ns.
   - Transmit reaches 1474 bytes, not 1518.
   - Link pulses are judged only in the ARP and ping run, on the golden
     model.
   - Each IEEE 802.3 figure is from a secondary source.
 - **ARP and ping.**
   - Pings of 0 to 8 data bytes only.
-  - Jitter of 4 ns, not 13.5.
+  - Jitter of 4 ns, not 13.5. The requests are received through the
+    same receiver, whose jitter limit is 9 ns against the standard's 13.5
+    ns.
   - The Linux judge does not check the ICMP checksum (FB-040).
 - **USB.**
   - Compressed waits and no keep-alives.
