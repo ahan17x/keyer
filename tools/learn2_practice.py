@@ -89,7 +89,7 @@ def learn(which, recordings, outdir, timeout, files=HERE):
     return r
 
 
-def one(jid, d, which, timeout, shuffle=False, files=HERE):
+def one(jid, d, which, timeout, shuffle=False, files=HERE, seed=lr.DEV_R):
     lr.QUICK = True
     row = dict(id=jid, status="rig error", reason="", passed=False, words=0, twin="", seconds=0)
     t0 = time.time()
@@ -97,7 +97,7 @@ def one(jid, d, which, timeout, shuffle=False, files=HERE):
         c = lr.case(jid)
         rec = os.path.join(d, "rec", jid + ".json")
         if not os.path.exists(rec):
-            f = lr.recordings_file(c, lr.DEV_R, quick=True)
+            f = lr.recordings_file(c, seed, quick=True)
             tmp = rec + ".%d" % os.getpid()
             with open(tmp, "w") as fh:
                 json.dump(f, fh, separators=(",", ":"))
@@ -111,14 +111,14 @@ def one(jid, d, which, timeout, shuffle=False, files=HERE):
         r = learn(which, rec, os.path.join(d, "out%d%s" % (which, "s" if shuffle else ""), jid), timeout, files)
         row.update(status=r["status"], reason=str(r.get("reason", ""))[:600], seconds=r["seconds"], by=r.get("by", ""))
         if r["program"]:
-            ck = lr.check(c, r["program"], lr.DEV_R)
+            ck = lr.check(c, r["program"], seed)
             row.update(passed=ck["passed"], words=ck["words"], trials=[p for p, _ in ck["trials"]],
                        judge=next((x for p, x in ck["trials"] if not p), "")[:300], error=ck.get("error"))
             if not ck.get("error"):
                 w = lr.assemble_text(r["program"], c.CLK_HZ)
-                row["twin"] = lr.twin(c, w, lr.trial_messages(c, lr.DEV_R, 1), tol=2)[1][:200]
+                row["twin"] = lr.twin(c, w, lr.trial_messages(c, seed, 1), tol=2)[1][:200]
                 if ck["passed"] and not shuffle and not getattr(c, "SYNTH", False):
-                    ch = lr.changed_message(c, w, lr.DEV_R)
+                    ch = lr.changed_message(c, w, seed)
                     row["changed_rejected"] = bool(ch["held"])
     except Exception as e:
         row["reason"] = "%s: %s" % (type(e).__name__, e)
@@ -134,12 +134,16 @@ def main():
     ap.add_argument("--compare")
     ap.add_argument("--no-synth", action="store_true")
     ap.add_argument("--shuffle", action="store_true", help="the shuffled-labels control: every case must decline or fail")
+    ap.add_argument("--seed", default=lr.DEV_R, help="other messages, for the recordings and the trials: any name that begins with `dev`; "
+                    "use a directory of its own")
     ap.add_argument("--timeout", type=int, default=1800)
     ap.add_argument("-j", type=int, default=3)
     args = ap.parse_args()
     os.nice(15)                    # other sessions work on this computer
     if os.environ.get("KEYER_LEARN_RUN"):
         raise SystemExit("practice only")
+    if not args.seed.startswith("dev"):
+        raise SystemExit("practice only: the seed's name begins with `dev`")
     import hashlib
     with open(os.path.join(HERE, "keyerlearn.py"), "rb") as fh:
         if hashlib.sha256(fh.read()).hexdigest() != FROZEN_SHA:
@@ -160,7 +164,7 @@ def main():
             took = dict((j, r.get("total", r["seconds"])) for j, r in json.load(fh).items())
     rows = {}
     with ProcessPoolExecutor(args.j) as ex:
-        fs = [ex.submit(one, j, args.dir, args.learner, args.timeout, args.shuffle, files)
+        fs = [ex.submit(one, j, args.dir, args.learner, args.timeout, args.shuffle, files, args.seed)
               for j in sorted(ids, key=lambda j: -took.get(j, 0))]
         for f in as_completed(fs):
             r = f.result()

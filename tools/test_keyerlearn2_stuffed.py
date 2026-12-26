@@ -9,7 +9,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import keyerlearn2 as k2                                            # noqa: E402
-from test_keyerlearn2 import BYTE, bits, chips_wave, learn_and_check  # noqa: E402
+from test_keyerlearn2 import BYTE, bits, chips_wave, learn_and_check, make_case  # noqa: E402
 
 
 def crc(row, w, poly, reg=0):
@@ -62,3 +62,12 @@ def test_a_bit_that_turns_the_level_on_two_lines():
         return [chips_wave(out, 50, idle=1), chips_wave([1 - x for x in out], 50, idle=0)]
     r = learn_and_check(wave, [BYTE] * 2, pads=(4, 21), idle=(1, 0), reading=k2.learn_stuffed, n_random=40, near=4)   # two lines, written one after the other
     assert r["plan"].stuff.diff and r["plan"].stuff.n == 7
+
+
+def test_a_message_whose_last_bits_leave_the_line_at_rest():
+    # nothing follows the last bit, so ones at the end cannot be seen as changes
+    def wave(m):
+        return [chips_wave(stuffed([0] + bits(m[0]) + bits(m[1]), 5) + [1], 140, idle=1)]
+    case, _ = make_case(wave, [BYTE] * 2, pads=(4,), idle=(1,), n_random=30)
+    assert any(r.msgs[0][1] >> 6 == 3 for r in case["recs"])
+    learn_and_check(wave, [BYTE] * 2, pads=(4,), idle=(1,), reading=k2.learn_stuffed, n_random=30)

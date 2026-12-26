@@ -75,6 +75,7 @@ The new readings are the subject of the rounds below.
 | round 9 | 142 | `graycode` | none |
 | round 10 | 143 | `synth_serbranch` | none |
 | round 11 | 143 | none (sums; see below) | none |
+| round 12 | 143 | none (a correction; see below) | none |
 
 Of the 22 cases that fail at the start, 8 are the open development cases,
 2 are the status-byte cases and 12 are the failures of the first test.
@@ -370,3 +371,28 @@ lost. The evidence that it works is five tests on made-up formats: a sum
 with a constant, a sum that brings the total to zero and a 16-bit sum in
 framed characters, one high bit first in a two-level code, and a table
 that is no sum and is refused.
+
+### Round 12: what new messages showed
+
+**The class.** Every table above uses the same recordings. To see how
+much of the gain hangs on them, I recorded the 16 cases gained in rounds
+1 to 10 again with other random messages
+(`tools/learn2_practice.py --seed dev2`) and gave them to the learner of
+round 11. 13 passed.
+
+- `synth_stuffend` and `synth_stuffeq` were declined. The "stuffed"
+  reading of round 4 stopped with an error when a message ends in bits
+  that leave the line at rest, and took the right explanation down with
+  it. No practice recording has such a message.
+- `adf435x` was learned, and one trial in three failed. Its data line
+  goes back to 0 before a message that follows one ending in a 1. None
+  of the four recordings with several messages has a message ending in a
+  1 before another, so nothing shows it, and both learners leave the
+  line where it was.
+
+**What changed.** The error is corrected. A test that fails without the
+correction covers it. `adf435x` I left alone: the recordings do not hold
+the answer. The first test's recorder made more of them than the quick
+one used here.
+
+**Score.** 143 before, 143 after, on the usual recordings. Nothing lost.

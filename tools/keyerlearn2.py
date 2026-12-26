@@ -1390,7 +1390,9 @@ def stuffed_plan(case, singles, aff, skip, T, tol, f, at, N, last, got, tail, ro
             raise Decline("a payload bit that turns the level, and stuffing after one level only")
         # against the level just before on the line, that of a bit put in too
         was = [z[first:] for z in (unstuff(r, at - first, f.one, f.n)[1] for r in rows)]
-        p.bits = [sum((1 ^ rows[r][was[r][k]] ^ (rows[r][was[r][k] - 1] if was[r][k] else ch.init[0])) << r for r in range(R)) for k in range(N)]
+        def level(r, i):                    # a message may end with bits that leave the line at rest
+            return rows[r][min(i, len(rows[r]) - 1)] if i >= 0 else ch.init[0]
+        p.bits = [sum((1 ^ level(r, was[r][k]) ^ level(r, was[r][k] - 1)) << r for r in range(R)) for k in range(N)]
     p.exprs = [aff.solve(v) for v in p.bits]
     p.checks = find_checks(p.bits, p.exprs, R, lambda x: None)
     unexplained(p)
