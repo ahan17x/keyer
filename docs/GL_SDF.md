@@ -332,6 +332,7 @@ is per corner, and is the number the same judge compared without delays
 | 2 of 6 | `gl_sdf_ext` 51917770820 (6c76611) | 20 | 60 of 60 | 4,057,689 | the same, all as they must |
 | 3 of 6 | `gl_sdf_ext` 51921723543 (1568694) | 20 | 60 of 60 | 4,911,579 | the same, all as they must |
 | 4 of 6 | `gl_sdf_ext` 51927938849 (33fbf1d) | 20 | 60 of 60 | 4,531,587 | the same, all as they must |
+| 5 of 6 | `gl_sdf_ext` 51933603996 (d615ca3) | 17 | 51 of 51 | 4,149,243 | the same, all as they must |
 
 Batches 1 and 2 run on netlists with 51,737 cell delays and 108,118
 (fast), 108,117 (typical) or 108,111 (slow) of the SDF's 108,309 wire
@@ -441,3 +442,25 @@ whole.
 | arm_etmv3 | 157,366 | passed | passed | passed |
 | pjdl | 33,608 | passed | passed | passed |
 | sle44xx | 143,033 | passed | passed | passed |
+
+#### Batch 5
+
+| Judge | Cycles compared | fast | typical | slow |
+|---|---|---|---|---|
+| jtag_ejtag | 63,900 | passed | passed | passed |
+| onewire_network | 99,500 | passed | passed | passed |
+| microwire | 85,720 | passed | passed | passed |
+| dali | 45,000 | passed | passed | passed |
+| modbus | 150,675 | passed | passed | passed |
+| ir_nec | 87,904 | passed | passed | passed |
+| cc1101 | 40,200 | passed | passed | passed |
+| eeprom93xx | 34,240 | passed | passed | passed |
+| ds1307 | 74,900 | passed | passed | passed |
+| sdcard_spi_m3 | 70,260 | passed | passed | passed |
+| mrf24j40 | 39,020 | passed | passed | passed |
+| ir_rc5 | 14,622 | passed | passed | passed |
+| sipi | 33,624 | passed | passed | passed |
+| arm_itm | 66,134 | passed | passed | passed |
+| rtc8564 | 83,023 | passed | passed | passed |
+| lin | 27,959 | passed | passed | passed |
+| ir_rc6 | 366,400 | passed | passed | passed |
