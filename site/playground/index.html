@@ -69,7 +69,7 @@ makes of it. The command line does the same: <code>python3 tools/quickstart.py f
 <details id="reportbox" hidden><summary>The command line's report</summary><pre id="report"></pre></details>
 
 <details><summary>The program (edit it, then Run)</summary>
-<p style="font-size:.9rem">Assembly for one Keyer core (<a href="https://github.com/ahan17x/keyer/blob/fw/docs/isa.md">the instruction set</a>).
+<p style="font-size:.9rem">Assembly for one Keyer core (<a href="https://github.com/ahan17x/keyer/blob/master/docs/isa.md">the instruction set</a>).
 The edited text replaces the catalogue's firmware on core 0; clock, symbols and the host's message stay the catalogue's.</p>
 <textarea id="src" spellcheck="false"></textarea>
 <button class="quiet" id="reset">Back to the catalogue's program</button>
@@ -134,7 +134,7 @@ function pick() {
     : "<b>" + e.id + "</b>: " + e.title.replace(/&/g, "&amp;").replace(/</g, "&lt;") + ". " +
       "Core 0 runs <code>fw/" + e.fw + "</code> with its judge's message at " + (e.clk_hz / 1e6) + " MHz. " +
       "With the flip on, core 1 inverts one unit interval of the line <b>" + e.line + "</b> where the " +
-      "<a href=\"https://github.com/ahan17x/keyer/blob/fw/docs/faults.md\">fault matrix</a>'s rule puts it.";
+      "<a href=\"https://github.com/ahan17x/keyer/blob/master/docs/faults.md\">fault matrix</a>'s rule puts it.";
   $("verdict").innerHTML = ""; $("bytesout").innerHTML = ""; $("wave").innerHTML = "";
   $("views").hidden = true; $("reportbox").hidden = true;
 }
@@ -194,7 +194,7 @@ function show(r) {
     $("report").textContent = r.report;
     $("reportbox").hidden = false;
   } else {
-    const link = "<a href='https://github.com/ahan17x/keyer/blob/fw/docs/faults.md'>the fault matrix</a>";
+    const link = "<a href='https://github.com/ahan17x/keyer/blob/master/docs/faults.md'>the fault matrix</a>";
     if (r.flip) {
       v = "<div class='verdict " + (r.outcome === "caught" ? "caught" : r.outcome === "silent" ? "silent" : "plain") +
         "'>Core 1 flipped " + r.flip.line + " (" + r.flip.pin + ") for " + r.flip.width + " cycles at cycle " +

@@ -186,6 +186,22 @@ def test_playground_build_needs_no_pytest(tmp_path, built):
     assert (tmp_path / "files.json").is_file() and (tmp_path / "py" / "tools" / "playground.py").is_file()
 
 
+def page():
+    with open(os.path.join(playground.SITE, "index.html")) as f:
+        return f.read()
+
+
+def test_playground_page_links_master():
+    """QA F3 and F11: the page's links to the repository name master (the
+    branch the deployed page is built from), not a side branch, and each
+    names a file of this checkout."""
+    links = re.findall(r"github\.com/ahan17x/keyer/blob/([^/]+)/([^\s\"'#<>\\]+)", page())
+    assert len(links) >= 3
+    for branch, rel in links:
+        assert branch == "master", (branch, rel)
+        assert os.path.isfile(os.path.join(REPO, rel)), rel
+
+
 def cli(args):
     p = subprocess.run([sys.executable, os.path.join(HERE, "playground.py"), "run"] + args + ["--json"],
                        capture_output=True, text=True, timeout=600)
