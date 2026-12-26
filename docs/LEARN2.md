@@ -74,6 +74,7 @@ The new readings are the subject of the rounds below.
 | round 8 | 141 | `tlc5620` | none |
 | round 9 | 142 | `graycode` | none |
 | round 10 | 143 | `synth_serbranch` | none |
+| round 11 | 143 | none (sums; see below) | none |
 
 Of the 22 cases that fail at the start, 8 are the open development cases,
 2 are the status-byte cases and 12 are the failures of the first test.
@@ -350,3 +351,22 @@ counts them the same way before it starts the timer.
 **Score.** 142 before, 143 after. Gained `synth_serbranch` (28 words).
 Nothing that passed before fails. All eight open development cases but
 `xy2_100` are now learned.
+
+### Round 11: arithmetic sums
+
+**The class.** A check that is a sum of bytes, not a remainder, in a
+format only the "chips" reading explains. No practice case fails for
+this: the first learner knows such sums, and its programs fit wherever
+practice has one. I saw the gap while writing the plan in section 5, and
+a sum is among the commonest checks there are.
+
+**What changed.** In the "chips" and "events" readings, 8 or 16 payload
+bits may be a constant plus or minus the sum of neighbouring message
+bytes, in any order of bits and halves. The program adds each byte up as
+it takes it from the inbox.
+
+**Score.** 143 before, 143 after. Nothing gained in practice, nothing
+lost. The evidence that it works is five tests on made-up formats: a sum
+with a constant, a sum that brings the total to zero and a 16-bit sum in
+framed characters, one high bit first in a two-level code, and a table
+that is no sum and is refused.

@@ -745,6 +745,98 @@ def find_checks(bits, exprs, R, log, least=3):
     return out
 
 
+class Sum(object):
+    """w payload bits from `at` on: constant plus or minus the sum of the
+    message bytes lo to hi; order[t] is the bit of it that goes out t-th."""
+    __slots__ = ("at", "w", "lo", "hi", "less", "const", "order", "reg")
+
+    def __str__(self):
+        return "%d %s the sum of message bytes %d to %d, modulo %d" % (
+            self.const, "less" if self.less else "plus", self.lo, self.hi, 1 << self.w)
+
+
+def find_sums(bits, exprs, msgs):
+    """Fields of 8 or 16 payload bits that are an arithmetic sum of
+    neighbouring message bytes. Their bits are no affine functions, but for
+    the lowest; found, they are set to 0 in exprs."""
+    out = []
+    n, nb = len(bits), len(msgs[0])
+    i = 0
+    while i < n:
+        if exprs[i] is not None:
+            i += 1
+            continue
+        got = None
+        for w in (8, 16):
+            orders = [list(range(w)), list(range(w))[::-1]]
+            if w == 16:
+                orders += [x[8:] + x[:8] for x in orders]
+            for at in range(max(0, i - w + 1), min(i, n - w) + 1):
+                tick()
+                if sum(1 for x in range(at, at + w) if exprs[x] is None) < (3 if w == 8 else 4):
+                    continue
+                for order in orders:
+                    v = [sum(((bits[at + t] >> r) & 1) << b for t, b in enumerate(order)) for r in range(len(msgs))]
+                    for lo in range(nb):
+                        for hi in range(lo + 1, nb):
+                            for less in (False, True):
+                                c = None
+                                for m, x in zip(msgs, v):
+                                    y = sum(m[lo:hi + 1])
+                                    y = (x + y if less else x - y) & ((1 << w) - 1)
+                                    if c is None:
+                                        c = y
+                                    elif c != y:
+                                        break
+                                else:
+                                    got = got or (at, w, lo, hi, less, c, order)
+                    if got:
+                        break
+                if got:
+                    break
+            if got:
+                break
+        if not got:
+            i += 1
+            continue
+        f = Sum()
+        f.at, f.w, f.lo, f.hi, f.less, f.const, f.order = got
+        for x in range(f.at, f.at + f.w):
+            exprs[x] = 0
+        out.append(f)
+        i = f.at + f.w
+    return out
+
+
+def sum_order(f, lsb):
+    """The turns that bring the sum in r0 into the order it is sent in."""
+    want = [(t if lsb else 15 - t, b) for t, b in enumerate(f.order)]
+    todo = [(list(range(16)), [])]
+    for x, code in todo:
+        if all(x[a] == b for a, b in want):
+            return code
+        if len(code) < 4:
+            todo.append((x[8:] + x[:8], code + ["swap r0"]))
+            todo.append((x[:8][::-1] + x[8:], code + ["rev8 r0"]))
+    raise Late("a sum in this order")
+
+
+def add_up(sums, words, loads):
+    """Each byte is added to its sums where it is taken from the inbox."""
+    k = 0
+    for i, code in enumerate(loads):
+        for f in sums:
+            if words[i].check and words[i].check[0] == "mov r0, %s" % f.reg and k <= f.hi:
+                raise Late("a sum sent before the bytes it covers are taken")
+        new = []
+        for x in code:
+            new.append(x)
+            if x.startswith("pop "):
+                new += ["add %s, %s" % (f.reg, x[4:]) for f in sums if f.lo <= k <= f.hi]
+                k += 1
+        loads[i] = new
+
+
 def check_name(c):
     return "parity (%s)" % ("odd" if c.init else "even") if c.w == 1 else "a remainder of %d bits, polynomial 0x%X, begun at 0x%X, sent %s" % (
         c.w, c.poly, c.init, ORDERS[c.order])
@@ -1596,6 +1688,7 @@ def frame_shape(cell):
 
 class Plan(object):
     skips = None                            # see may_skip
+    sums = ()                               # see find_sums
 
 
 def reading(case, ch, singles, aff, cell, start, log, least=3):
@@ -1626,7 +1719,11 @@ def reading(case, ch, singles, aff, cell, start, log, least=3):
         p.inner.P, p.inner.k, p.inner.prim, p.inner.rule = 1, 1, [(0, 0)], {(0, 0): (0, 1)}
         p.inner.D = [bit_steps(cell)]
     p.exprs = [aff.solve(v) for v in bits]
+    p.sums = find_sums(bits, p.exprs, [r.msgs[0] for r in singles])
     p.checks = find_checks(bits, p.exprs, R, log, least)
+    for c in p.checks:                      # a parity over a sum is no affine function itself
+        for i in range(c.at, c.at + c.w):
+            p.exprs[i] = p.exprs[i] or 0
     return p
 
 
@@ -1737,6 +1834,10 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8, quick=F
         if not pool:
             raise Late("out of registers for the count of messages")
         state = pool.pop()
+    for f in p.sums:
+        if not pool:
+            raise Late("out of registers for a sum")
+        f.reg = pool.pop()
     # the script
     pos = 0
     words_all = []
@@ -1765,6 +1866,11 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8, quick=F
         else:
             marks.append(("raw", a, n))
     loads, tail = load_words(words_all, case["nbytes"], list(pool), state)
+    if p.sums:
+        add_up(p.sums, words_all, loads)
+        for f in p.sums:
+            c = (-f.const - 1 if f.less else f.const) & ((1 << f.w) - 1)
+            words_all[0].pre = ["%s %s, %d" % ("ldi" if c < 256 else "ldw", f.reg, c)] + words_all[0].pre
     held = set()
     for code in loads:
         for x in code:
@@ -1893,7 +1999,7 @@ def program_ahead(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8, q
     is sent by a loop of its own. It begins later and holds no more than the
     registers do."""
     lsb, neg, _ = how
-    if p.frame or getattr(p, "stuff", None) or ch.events or len(p.checks) > 1 or any(c.w > 16 for c in p.checks):
+    if p.frame or getattr(p, "stuff", None) or ch.events or p.sums or len(p.checks) > 1 or any(c.w > 16 for c in p.checks):
         raise Late("nothing to be worked out ahead")
     exprs = [e ^ 1 for e in p.exprs] if neg else p.exprs
     inner = p.inner
@@ -2061,12 +2167,24 @@ def words_with_checks(p, exprs, lo, hi, how, creg):
                                              for r, x in zip(creg[(c.w, c.poly)], (v & 0xFFFF, v >> 16))]
     out = []
     at = lo
-    marks = sorted(set([c for c in cuts] + [c.at for c in p.checks if lo <= c.at < hi] + [hi]))
+    sums = dict((f.at, f) for f in p.sums)
+    marks = sorted(set([c for c in cuts] + [c.at for c in p.checks if lo <= c.at < hi] + [x for x in sums if lo <= x < hi] + [hi]))
     checks = dict((c.at, c) for c in p.checks)
     pre = []
     while at < hi:
         if at in cuts:
             pre = pre + cuts.pop(at)
+        f = sums.get(at)
+        if f:
+            if at + f.w > hi or any(at < x < at + f.w for x in marks):
+                raise Late("something begins within a sum")
+            w = Word()
+            w.n, w.terms, w.const, w.rev, w.cost = f.w, {}, 0, False, 1
+            w.check = ["mov r0, %s" % f.reg] + sum_order(f, lsb) + (["not r0"] if neg != f.less else [])
+            w.pre, pre = pre, []
+            out.append(w)
+            at += f.w
+            continue
         c = checks.get(at)
         if c:
             regs = creg[(c.w, c.poly)]
@@ -2523,7 +2641,8 @@ def describe_chips(case, best):
             p.frame[1], p.frame[0] or "nothing",
             ["parity (%s)" % ("odd" if x[1] else "even") if isinstance(x, tuple) else x for x in p.frame[2]] or "nothing"), ""]
     out += ["The payload bits, in the order sent:", ""]
-    out += ["- %d: %s" % (i, bit_name(e, case["nbytes"])) for i, e in enumerate(p.exprs)]
+    out += ["- %d: %s" % (i, bit_name(e, case["nbytes"])) for i, e in enumerate(p.exprs) if not any(f.at <= i < f.at + f.w for f in p.sums)]
+    out += ["- bits %d to %d are %s; bit %d of it goes out first" % (f.at, f.at + f.w - 1, f, f.order[0]) for f in p.sums]
     out += ["- bits %d to %d are a check over the bits from %d on: %s" % (c.at, c.at + c.w - 1, c.a, check_name(c)) for c in p.checks]
     out += ["", "The program has %d words and reproduces every recording within %d cycles." % (best["words"], best["worst"]), ""]
     return "\n".join(out)
