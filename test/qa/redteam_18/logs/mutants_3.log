@@ -1,0 +1,94 @@
+c03_halt_starts    core_ALL    PASS       60.0 s  PDR proved
+c03_halt_starts    core_D      PASS       24.8 s  k-induction, k = 6: base case and step pass; proved for every depth
+c03_halt_starts    tile_F      PASS       13.6 s  PDR proved
+c03_halt_starts    tile_G      PASS       32.8 s  PDR proved
+RESULT c03_halt_starts    s5  NOT CAUGHT by core_ALL core_D tile_F tile_G
+c03_halt_starts    s0core_ALL  PASS       50.0 s  PDR proved
+c03_halt_starts    s0core_D    PASS       19.0 s  k-induction, k = 6: base case and step pass; proved for every depth
+c03_halt_starts    s0tile_F    PASS       10.4 s  PDR proved
+c03_halt_starts    s0tile_G    PASS       16.6 s  PDR proved
+RESULT c03_halt_starts    s0  NOT CAUGHT by s0core_ALL s0core_D s0tile_F s0tile_G
+c07_reset_run1     core_ALL    PASS       44.2 s  PDR proved
+c07_reset_run1     core_D      PASS       18.9 s  k-induction, k = 6: base case and step pass; proved for every depth
+c07_reset_run1     tile_F      PASS        9.5 s  PDR proved
+c07_reset_run1     tile_G      PASS       52.4 s  PDR proved
+RESULT c07_reset_run1     s5  NOT CAUGHT by core_ALL core_D tile_F tile_G
+c07_reset_run1     s0core_ALL  PASS       42.9 s  PDR proved
+c07_reset_run1     s0core_D    PASS       20.0 s  k-induction, k = 6: base case and step pass; proved for every depth
+c07_reset_run1     s0tile_F    PASS       12.4 s  PDR proved
+c07_reset_run1     s0tile_G    PASS      355.5 s  PDR proved
+RESULT c07_reset_run1     s0  NOT CAUGHT by s0core_ALL s0core_D s0tile_F s0tile_G
+c05_bp_level2      core_ALL    PASS       44.0 s  PDR proved
+c05_bp_level2      core_D      PASS       18.8 s  k-induction, k = 6: base case and step pass; proved for every depth
+c05_bp_level2      tile_F      PASS       10.3 s  PDR proved
+c05_bp_level2      tile_G      PASS       19.9 s  PDR proved
+RESULT c05_bp_level2      s5  NOT CAUGHT by core_ALL core_D tile_F tile_G
+c05_bp_level2      s0core_ALL  PASS       39.8 s  PDR proved
+c05_bp_level2      s0core_D    PASS       16.8 s  k-induction, k = 6: base case and step pass; proved for every depth
+c05_bp_level2      s0tile_F    PASS        9.0 s  PDR proved
+c05_bp_level2      s0tile_G    PASS       42.7 s  PDR proved
+RESULT c05_bp_level2      s0  NOT CAUGHT by s0core_ALL s0core_D s0tile_F s0tile_G
+c06_bdr_late       core_ALL    PASS       38.5 s  PDR proved
+c06_bdr_late       core_D      PASS       16.5 s  k-induction, k = 6: base case and step pass; proved for every depth
+c06_bdr_late       tile_F      PASS        8.0 s  PDR proved
+c06_bdr_late       tile_G      PASS       16.3 s  PDR proved
+RESULT c06_bdr_late       s5  NOT CAUGHT by core_ALL core_D tile_F tile_G
+c06_bdr_late       s0core_ALL  PASS       45.8 s  PDR proved
+c06_bdr_late       s0core_D    PASS       13.6 s  k-induction, k = 6: base case and step pass; proved for every depth
+c06_bdr_late       s0tile_F    PASS        6.8 s  PDR proved
+c06_bdr_late       s0tile_G    PASS        9.7 s  PDR proved
+RESULT c06_bdr_late       s0  NOT CAUGHT by s0core_ALL s0core_D s0tile_F s0tile_G
+c08_reset_vals     core_ALL    PASS       31.5 s  PDR proved
+c08_reset_vals     core_D      PASS       14.8 s  k-induction, k = 6: base case and step pass; proved for every depth
+c08_reset_vals     tile_F      PASS        7.0 s  PDR proved
+c08_reset_vals     tile_G      PASS       16.0 s  PDR proved
+RESULT c08_reset_vals     s5  NOT CAUGHT by core_ALL core_D tile_F tile_G
+c08_reset_vals     s0core_ALL  PASS       27.9 s  PDR proved
+c08_reset_vals     s0core_D    PASS       11.9 s  k-induction, k = 6: base case and step pass; proved for every depth
+c08_reset_vals     s0tile_F    PASS        5.8 s  PDR proved
+c08_reset_vals     s0tile_G    PASS        8.9 s  PDR proved
+RESULT c08_reset_vals     s0  NOT CAUGHT by s0core_ALL s0core_D s0tile_F s0tile_G
+c15_push1_lost     core_ALL    PASS       27.4 s  PDR proved
+c15_push1_lost     core_D      PASS       10.9 s  k-induction, k = 6: base case and step pass; proved for every depth
+c15_push1_lost     tile_F      PASS        6.0 s  PDR proved
+c15_push1_lost     tile_G      PASS        9.7 s  PDR proved
+RESULT c15_push1_lost     s5  NOT CAUGHT by core_ALL core_D tile_F tile_G
+c15_push1_lost     s0core_ALL  PASS       28.2 s  PDR proved
+c15_push1_lost     s0core_D    PASS        9.6 s  k-induction, k = 6: base case and step pass; proved for every depth
+c15_push1_lost     s0tile_F    PASS        6.0 s  PDR proved
+c15_push1_lost     s0tile_G    PASS       13.0 s  PDR proved
+RESULT c15_push1_lost     s0  NOT CAUGHT by s0core_ALL s0core_D s0tile_F s0tile_G
+f01_full15         tile_F      PASS        6.0 s  PDR proved
+f01_full15         tile_G      PASS       13.7 s  PDR proved
+RESULT f01_full15         s5  NOT CAUGHT by tile_F tile_G
+f01_full15         s0tile_F    PASS        6.1 s  PDR proved
+f01_full15         s0tile_G    PASS       11.5 s  PDR proved
+RESULT f01_full15         s0  NOT CAUGHT by s0tile_F s0tile_G
+k01_cap_steal      tile_F      UNKNOWN   264.6 s  PDR undecided
+RESULT k01_cap_steal      s5  caught by tile_F (UNKNOWN)
+k01_cap_steal      s0tile_F    FAIL       44.4 s  PDR counterexample in frame 268
+RESULT k01_cap_steal      s0  caught by s0tile_F (FAIL)
+c10_serrx_end      core_C      FAIL        1.9 s  BMC counterexample in frame 1
+RESULT c10_serrx_end      s5  caught by core_C (FAIL)
+c10_serrx_end      s0core_C    FAIL        1.8 s  BMC counterexample in frame 1
+RESULT c10_serrx_end      s0  caught by s0core_C (FAIL)
+c11_wtf_pin23      core_C      FAIL        1.8 s  BMC counterexample in frame 1
+RESULT c11_wtf_pin23      s5  caught by core_C (FAIL)
+c11_wtf_pin23      s0core_C    FAIL        2.0 s  BMC counterexample in frame 1
+RESULT c11_wtf_pin23      s0  caught by s0core_C (FAIL)
+c12_delay_200      core_D      FAIL        8.8 s  k-induction base case: counterexample in cycle 5 (core_props.sv:193)
+RESULT c12_delay_200      s5  caught by core_D (FAIL)
+c12_delay_200      s0core_D    FAIL       12.0 s  k-induction base case: counterexample in cycle 5 (core_props.sv:193)
+RESULT c12_delay_200      s0  caught by s0core_D (FAIL)
+c13_tick_run       core_old    FAIL        2.2 s  BMC counterexample in frame 7
+RESULT c13_tick_run       s5  caught by core_old (FAIL)
+c13_tick_run       s0core_old  FAIL        2.1 s  BMC counterexample in frame 7
+RESULT c13_tick_run       s0  caught by s0core_old (FAIL)
+c14_wrap_8000      core_C      UNKNOWN   216.8 s  PDR undecided
+RESULT c14_wrap_8000      s5  caught by core_C (UNKNOWN)
+c14_wrap_8000      s0core_C    UNKNOWN   100.4 s  PDR undecided
+RESULT c14_wrap_8000      s0  caught by s0core_C (UNKNOWN)
+c16_start_pcwe     core_old    FAIL        1.9 s  BMC counterexample in frame 4
+RESULT c16_start_pcwe     s5  caught by core_old (FAIL)
+c16_start_pcwe     s0core_old  FAIL        1.8 s  BMC counterexample in frame 4
+RESULT c16_start_pcwe     s0  caught by s0core_old (FAIL)

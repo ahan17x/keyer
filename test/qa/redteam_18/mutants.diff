@@ -1,0 +1,801 @@
+# c01_wait_twice: a wait that blocked at least once does not advance the PC when it completes: it is executed a second time
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -631,5 +631,5 @@
+                 // the executing thread: PC, flags, LR (2.2, 4)
+                 if (c_pc[tp]) begin
+-                    pc[tp] <= pc_next;
++                    pc[tp] <= blocked[tp] ? pc_cur : pc_next;
+                     if (c_we) fc[tp] <= c_val;
+                 end
+# c01_wait_twice: a wait that blocked at least once does not advance the PC when it completes: it is executed a second time
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -625,5 +625,5 @@
+                 // the executing thread: PC, flags, LR (2.2, 4)
+                 if (c_pc[tp]) begin
+-                    pc[tp] <= pc_next;
++                    pc[tp] <= blocked[tp] ? pc_cur : pc_next;
+                     if (c_we) fc[tp] <= c_val;
+                 end
+# c02_rst_pc: an instruction that commits in the cycle of its thread's soft reset is executed again
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -631,5 +631,5 @@
+                 // the executing thread: PC, flags, LR (2.2, 4)
+                 if (c_pc[tp]) begin
+-                    pc[tp] <= pc_next;
++                    pc[tp] <= host_rst[tp] ? pc_cur : pc_next;
+                     if (c_we) fc[tp] <= c_val;
+                 end
+# c02_rst_pc: an instruction that commits in the cycle of its thread's soft reset is executed again
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -625,5 +625,5 @@
+                 // the executing thread: PC, flags, LR (2.2, 4)
+                 if (c_pc[tp]) begin
+-                    pc[tp] <= pc_next;
++                    pc[tp] <= host_rst[tp] ? pc_cur : pc_next;
+                     if (c_we) fc[tp] <= c_val;
+                 end
+# c03_halt_starts: HALT also starts the other thread
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -495,5 +495,5 @@
+             case (ir[11:8])
+                 `KEYER_NOP:   ;
+-                `KEYER_HALT:  do_halt = 1'b1;
++                `KEYER_HALT:  begin do_halt = 1'b1; do_start = 1'b1; end
+                 `KEYER_RET:   pc_next = lr_cur;
+                 `KEYER_WAITD: begin done = tm_reached; dl_we = 1'b1; end   // DEADLINE <= DEADLINE + k
+# c03_halt_starts: HALT also starts the other thread
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -489,5 +489,5 @@
+             case (ir[11:8])
+                 `KEYER_S0_NOP:   ;
+-                `KEYER_S0_HALT:  do_halt = 1'b1;
++                `KEYER_S0_HALT:  begin do_halt = 1'b1; do_start = 1'b1; end
+                 `KEYER_S0_RET:   pc_next = lr_cur;
+                 `KEYER_S0_WAITD: begin done = tm_reached; dl_we = 1'b1; end   // DEADLINE <= DEADLINE + k
+# c05_bp_level2: BP0/BP1 read level2: a poll loop sees a pin two cycles late
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -254,5 +254,5 @@
+     wire        lv     = lvl32[pin];
+     wire        lv2    = lvl232[pin];
+-    wire        blv    = lvl32[bpin];
++    wire        blv    = lvl232[bpin];
+ 
+     // next PC and branch targets, mod 512 (2.4): offsets sign-extended to 9 bits
+# c05_bp_level2: BP0/BP1 read level2: a poll loop sees a pin two cycles late
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -249,5 +249,5 @@
+     wire        lv     = lvl32[pin];
+     wire        lv2    = lvl232[pin];
+-    wire        blv    = lvl32[bpin];
++    wire        blv    = lvl232[bpin];
+ 
+     wire [7:0] pc_inc  = pc_cur + 8'd1;
+# c06_bdr_late: BDR branches one tick after the deadline
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -416,5 +416,5 @@
+                 `KEYER_COND_FE:  if (in_empty)  pc_next = pc_rel8;
+                 `KEYER_COND_FNE: if (!in_empty) pc_next = pc_rel8;
+-                `KEYER_COND_DR:  if (tm_reached) pc_next = pc_rel8;
++                `KEYER_COND_DR:  if (tm_reached && tm_diff != 16'd0) pc_next = pc_rel8;
+                 default: ;
+             endcase
+# c06_bdr_late: BDR branches one tick after the deadline
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -410,5 +410,5 @@
+                 `KEYER_S0_COND_FE:  if (in_empty)  pc_next = pc_rel8;
+                 `KEYER_S0_COND_FNE: if (!in_empty) pc_next = pc_rel8;
+-                `KEYER_S0_COND_DR:  if (tm_reached) pc_next = pc_rel8;
++                `KEYER_S0_COND_DR:  if (tm_reached && tm_diff != 16'd0) pc_next = pc_rel8;
+                 default: ;
+             endcase
+# c07_reset_run1: thread 1 comes out of reset running, with no RUN write and no START
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -622,5 +622,5 @@
+     always @(posedge clk) begin
+         if (!rst_n) begin
+-            running <= {NT{1'b0}}; halted <= {NT{1'b0}}; blocked <= {NT{1'b0}};
++            running <= 2'b10; halted <= {NT{1'b0}}; blocked <= {NT{1'b0}};
+             for (tp = 0; tp < NT; tp = tp + 1) begin
+                 pc[tp] <= 9'd0; lr[tp] <= 9'd0; fz[tp] <= 1'b0; fc[tp] <= 1'b0;
+# c07_reset_run1: thread 1 comes out of reset running, with no RUN write and no START
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -616,5 +616,5 @@
+     always @(posedge clk) begin
+         if (!rst_n) begin
+-            running <= {NT{1'b0}}; halted <= {NT{1'b0}}; blocked <= {NT{1'b0}};
++            running <= 2'b10; halted <= {NT{1'b0}}; blocked <= {NT{1'b0}};
+             for (tp = 0; tp < NT; tp = tp + 1) begin
+                 pc[tp] <= 8'd0; lr[tp] <= 8'd0; fz[tp] <= 1'b0; fc[tp] <= 1'b0;
+# c08_reset_vals: after reset CYC is 2, not 0, and NOW is 0xFFFF, so the deadline does not count as reached
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -141,5 +141,5 @@
+     always @(posedge clk) begin
+         if (!rst_n) begin
+-            cyc    <= 16'd0;
++            cyc    <= 16'd2;
+             sel_rf <= SEL_RESET;
+             sel_tm <= SEL_RESET;
+@@ -597,5 +597,5 @@
+         if (!rst_n) begin
+             for (tt = 0; tt < NT; tt = tt + 1) begin
+-                period[tt] <= 16'd0; prescale[tt] <= 16'd0; now[tt] <= 16'd0; deadline[tt] <= 16'd0;
++                period[tt] <= 16'd0; prescale[tt] <= 16'd0; now[tt] <= 16'hFFFF; deadline[tt] <= 16'd0;
+             end
+         end else begin
+# c08_reset_vals: after reset CYC is 2, not 0, and NOW is 0xFFFF, so the deadline does not count as reached
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -139,5 +139,5 @@
+     always @(posedge clk) begin
+         if (!rst_n) begin
+-            cyc    <= 16'd0;
++            cyc    <= 16'd2;
+             sel_rf <= SEL_RESET;
+             sel_tm <= SEL_RESET;
+@@ -591,5 +591,5 @@
+         if (!rst_n) begin
+             for (tt = 0; tt < NT; tt = tt + 1) begin
+-                period[tt] <= 16'd0; prescale[tt] <= 16'd0; now[tt] <= 16'd0; deadline[tt] <= 16'd0;
++                period[tt] <= 16'd0; prescale[tt] <= 16'd0; now[tt] <= 16'hFFFF; deadline[tt] <= 16'd0;
+             end
+         end else begin
+# c15_push1_lost: a PUSH of thread 1 completes and pushes nothing
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -549,5 +549,5 @@
+     always @(*) begin
+         inbox_pop   = x_io & {NT{pop_req}};
+-        outbox_push = x_io & {NT{push_req}};
++        outbox_push = x_io & {NT{push_req}} & 2'b01;
+     end
+ 
+# c15_push1_lost: a PUSH of thread 1 completes and pushes nothing
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -543,5 +543,5 @@
+     always @(*) begin
+         inbox_pop   = x_io & {NT{pop_req}};
+-        outbox_push = x_io & {NT{push_req}};
++        outbox_push = x_io & {NT{push_req}} & 2'b01;
+     end
+ 
+# c10_serrx_end: SERRX does not complete on a frame end
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -480,5 +480,5 @@
+                         end
+                         `KEYER_SERG_RX: begin
+-                            is_wait = 1'b1; wait_base = ser_rx_valid | ser_rx_end;
++                            is_wait = 1'b1; wait_base = ser_rx_valid;
+                             ser_rx_req = wait_base; wr_en = wait_base;
+                             z_we = wait_base; z_val = ~ser_rx_valid;
+# c10_serrx_end: SERRX does not complete on a frame end
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -474,5 +474,5 @@
+                         end
+                         `KEYER_S0_SERG_RX: begin
+-                            is_wait = 1'b1; wait_base = ser_rx_valid | ser_rx_end;
++                            is_wait = 1'b1; wait_base = ser_rx_valid;
+                             ser_rx_req = wait_base; wr_en = wait_base;
+                             z_we = wait_base; z_val = ~ser_rx_valid;
+# c11_wtf_pin23: WTF on pin 23 only completes on a low level, no edge needed
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -437,5 +437,5 @@
+                 `KEYER_WT1:  begin is_wait = 1'b1; wait_base = lv; end
+                 `KEYER_WTR:  begin is_wait = 1'b1; wait_base = lv & ~lv2; end
+-                `KEYER_WTF:  begin is_wait = 1'b1; wait_base = ~lv & lv2; end
++                `KEYER_WTF:  begin is_wait = 1'b1; wait_base = ~lv & (lv2 | (pin == 5'd23)); end
+                 `KEYER_WRC:  begin pin_valid = 1'b1; pin_op = 3'd0; pin_data = {7'd0, C}; end
+                 `KEYER_RDC:  begin c_we = 1'b1; c_val = lv; end
+# c11_wtf_pin23: WTF on pin 23 only completes on a low level, no edge needed
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -431,5 +431,5 @@
+                 `KEYER_S0_WT1:  begin is_wait = 1'b1; wait_base = lv; end
+                 `KEYER_S0_WTR:  begin is_wait = 1'b1; wait_base = lv & ~lv2; end
+-                `KEYER_S0_WTF:  begin is_wait = 1'b1; wait_base = ~lv & lv2; end
++                `KEYER_S0_WTF:  begin is_wait = 1'b1; wait_base = ~lv & (lv2 | (pin == 5'd23)); end
+                 `KEYER_S0_WRC:  begin pin_valid = 1'b1; pin_op = 3'd0; pin_data = {7'd0, C}; end
+                 `KEYER_S0_RDC:  begin c_we = 1'b1; c_val = lv; end
+# c12_delay_200: DELAY n is one slot short when n >= 200
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -640,5 +640,5 @@
+                 if (x_pc[tp]) begin
+                     if (delay_load) delay[tp] <= imm8;
+-                    else if (delay_dec) delay[tp] <= dly_cur - 8'd1;
++                    else if (delay_dec) delay[tp] <= dly_cur - ((dly_cur == 8'd200) ? 8'd2 : 8'd1);
+                     if (done) delay[tp] <= 8'd0;
+                 end
+# c12_delay_200: DELAY n is one slot short when n >= 200
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -634,5 +634,5 @@
+                 if (x_pc[tp]) begin
+                     if (delay_load) delay[tp] <= imm8;
+-                    else if (delay_dec) delay[tp] <= dly_cur - 8'd1;
++                    else if (delay_dec) delay[tp] <= dly_cur - ((dly_cur == 8'd200) ? 8'd2 : 8'd1);
+                     if (done) delay[tp] <= 8'd0;
+                 end
+# c13_tick_run: a tick due in the cycle of a host RUN write is lost
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -603,5 +603,5 @@
+                 if (period[tt] != 16'd0) begin
+                     prescale[tt] <= ((prescale[tt] == 16'd0) ? period[tt] : prescale[tt]) - 16'd1;
+-                    if (prescale[tt] == 16'd0) now[tt] <= now[tt] + 16'd1;
++                    if (prescale[tt] == 16'd0 && !host_run_we) now[tt] <= now[tt] + 16'd1;
+                 end
+                 if (c_tm[tt] & dl_we) deadline[tt] <= tm_sum;
+# c13_tick_run: a tick due in the cycle of a host RUN write is lost
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -597,5 +597,5 @@
+                 if (period[tt] != 16'd0) begin
+                     prescale[tt] <= ((prescale[tt] == 16'd0) ? period[tt] : prescale[tt]) - 16'd1;
+-                    if (prescale[tt] == 16'd0) now[tt] <= now[tt] + 16'd1;
++                    if (prescale[tt] == 16'd0 && !host_run_we) now[tt] <= now[tt] + 16'd1;
+                 end
+                 if (c_tm[tt] & dl_we) deadline[tt] <= tm_sum;
+# c14_wrap_8000: NOW - DEADLINE = 0x8000 counts as reached
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -306,5 +306,5 @@
+     wire [16:0] tm_cpa     = {tm_cs_s, 1'b1} + {tm_cs_c[14:0], 2'b11};
+     wire [15:0] tm_diff    = tm_cpa[16:1];
+-    wire        tm_reached = ~tm_diff[15];
++    wire        tm_reached = ~tm_diff[15] | (tm_diff == 16'h8000);
+ 
+     // ---- RDS status word (section 11) --------------------------------------
+# c14_wrap_8000: NOW - DEADLINE = 0x8000 counts as reached
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -300,5 +300,5 @@
+     wire [16:0] tm_cpa     = {tm_cs_s, 1'b1} + {tm_cs_c[14:0], 2'b11};
+     wire [15:0] tm_diff    = tm_cpa[16:1];
+-    wire        tm_reached = ~tm_diff[15];
++    wire        tm_reached = ~tm_diff[15] | (tm_diff == 16'h8000);
+ 
+     // ---- RDS status word (section 11) --------------------------------------
+# c16_start_pcwe: START is lost when a host PC write for that thread lands in the same cycle
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -648,5 +648,5 @@
+             for (tp = 0; tp < NT; tp = tp + 1) begin
+                 if (x_pc[tp]  & do_halt)  begin running[tp] <= 1'b0; halted[tp] <= 1'b1; end
+-                if (xo_pc[tp] & do_start) begin running[tp] <= 1'b1; halted[tp] <= 1'b0; end
++                if (xo_pc[tp] & do_start & ~host_pc_we[tp]) begin running[tp] <= 1'b1; halted[tp] <= 1'b0; end
+                 if (xo_pc[tp] & do_stop)  begin running[tp] <= 1'b0; delay[tp] <= 8'd0; end
+             end
+# c16_start_pcwe: START is lost when a host PC write for that thread lands in the same cycle
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -642,5 +642,5 @@
+             for (tp = 0; tp < NT; tp = tp + 1) begin
+                 if (x_pc[tp]  & do_halt)  begin running[tp] <= 1'b0; halted[tp] <= 1'b1; end
+-                if (xo_pc[tp] & do_start) begin running[tp] <= 1'b1; halted[tp] <= 1'b0; end
++                if (xo_pc[tp] & do_start & ~host_pc_we[tp]) begin running[tp] <= 1'b1; halted[tp] <= 1'b0; end
+                 if (xo_pc[tp] & do_stop)  begin running[tp] <= 1'b0; delay[tp] <= 8'd0; end
+             end
+# p01_pinmode_drop: a host PINMODE write drops the core's SET/CLR of the same cycle on every pin 0-7, also pins it does not name
+--- a/src/keyer_pins.v
++++ b/src/keyer_pins.v
+@@ -172,5 +172,5 @@
+             n_od      = host_mode_val;
+             n_uio_oe  = n_uio_oe & ~host_mode_val;
+-            n_uio_out = n_uio_out & ~host_mode_val;
++            n_uio_out = uio_out & ~host_mode_val;
+         end
+     end
+# p01_pinmode_drop: a host PINMODE write drops the core's SET/CLR of the same cycle on every pin 0-7, also pins it does not name
+--- a/src/keyer_s0_pins.v
++++ b/src/keyer_s0_pins.v
+@@ -169,5 +169,5 @@
+             n_od      = host_mode_val;
+             n_uio_oe  = n_uio_oe & ~host_mode_val;
+-            n_uio_out = n_uio_out & ~host_mode_val;
++            n_uio_out = uio_out & ~host_mode_val;
+         end
+     end
+# p02_ser_sel_drop: a serializer write of one pin of its pair (SPI master, ser_sel) drops the core's write of the other pin
+--- a/src/keyer_pins.v
++++ b/src/keyer_pins.v
+@@ -166,4 +166,5 @@
+         n_uio_out = (n_uio_out & ~rep_uio) | (rep_d8 & rep_uio & ~n_od);
+         n_uo      = (n_uo & ~rep_uo) | (rep_d8 & rep_uo);
++        if (ser_valid) n_uio_out = (n_uio_out & ~(8'd3 << {ser_k, 1'b0})) | (uio_out & (8'd3 << {ser_k, 1'b0}));
+         // serializer write(p, v, e) on the push-pull pins of its pair (15.1)
+         n_uio_oe  = ser_drive ? (n_uio_oe | ser_w) : (n_uio_oe & ~ser_w);
+# p03_ser_wout_drop: a serializer release (wout = 0, writes uio_oe only) drops the core's uio_out write of the same cycle
+--- a/src/keyer_pins.v
++++ b/src/keyer_pins.v
+@@ -168,5 +168,5 @@
+         // serializer write(p, v, e) on the push-pull pins of its pair (15.1)
+         n_uio_oe  = ser_drive ? (n_uio_oe | ser_w) : (n_uio_oe & ~ser_w);
+-        n_uio_out = (n_uio_out & ~(ser_w & {8{ser_wout}})) | (ser_v8 & ser_w & {8{ser_wout}});
++        n_uio_out = (n_uio_out & ~ser_w) | ((ser_wout ? ser_v8 : uio_out) & ser_w);
+         if (host_mode_we) begin                      // host PINMODE: applied last
+             n_od      = host_mode_val;
+# p03_ser_wout_drop: a serializer release (wout = 0, writes uio_oe only) drops the core's uio_out write of the same cycle
+--- a/src/keyer_s0_pins.v
++++ b/src/keyer_s0_pins.v
+@@ -165,5 +165,5 @@
+         // serializer write(p, v, e) on the push-pull pins of its pair (15.1)
+         n_uio_oe  = ser_drive ? (n_uio_oe | ser_w) : (n_uio_oe & ~ser_w);
+-        n_uio_out = (n_uio_out & ~(ser_w & {8{ser_wout}})) | (ser_v8 & ser_w & {8{ser_wout}});
++        n_uio_out = (n_uio_out & ~ser_w) | ((ser_wout ? ser_v8 : uio_out) & ser_w);
+         if (host_mode_we) begin                      // host PINMODE: applied last
+             n_od      = host_mode_val;
+# p04_od_defer: SET/CLR on an open-drain pin reaches the pad only at the next pin command, whenever that is
+--- a/src/keyer_pins.v
++++ b/src/keyer_pins.v
+@@ -119,4 +119,7 @@
+     reg [7:0] n_uio_out, n_uio_oe, n_od, n_uo;
+     integer i;
++    reg [7:0] pend_m, pend_v;
++    always @(posedge clk) if (!rst_n) begin pend_m <= 8'd0; pend_v <= 8'd0; end
++        else if (cmd_valid) begin pend_m <= (cmd_op == OP_WRITE) ? (od_mask & pin_bit) : 8'd0; pend_v <= {8{~cmd_data[0]}}; end
+     always @(*) begin
+         n_uio_out = uio_out;
+@@ -125,4 +128,5 @@
+         n_uo      = uo_out;
+         if (cmd_valid) begin
++            n_uio_oe = (uio_oe & ~(pend_m & od_mask)) | (pend_m & od_mask & pend_v);
+             case (cmd_op)
+                 OP_WRITE: begin
+@@ -130,5 +134,4 @@
+                         if ((od_mask & pin_bit) != 8'd0) begin
+                             n_uio_out = uio_out & ~pin_bit;
+-                            n_uio_oe  = cmd_data[0] ? (uio_oe & ~pin_bit) : (uio_oe | pin_bit);
+                         end else begin
+                             n_uio_out = cmd_data[0] ? (uio_out | pin_bit) : (uio_out & ~pin_bit);
+# p04_od_defer: SET/CLR on an open-drain pin reaches the pad only at the next pin command, whenever that is
+--- a/src/keyer_s0_pins.v
++++ b/src/keyer_s0_pins.v
+@@ -116,4 +116,7 @@
+     reg [7:0] n_uio_out, n_uio_oe, n_od, n_uo;
+     integer i;
++    reg [7:0] pend_m, pend_v;
++    always @(posedge clk) if (!rst_n) begin pend_m <= 8'd0; pend_v <= 8'd0; end
++        else if (cmd_valid) begin pend_m <= (cmd_op == OP_WRITE) ? (od_mask & pin_bit) : 8'd0; pend_v <= {8{~cmd_data[0]}}; end
+     always @(*) begin
+         n_uio_out = uio_out;
+@@ -122,4 +125,5 @@
+         n_uo      = uo_out;
+         if (cmd_valid) begin
++            n_uio_oe = (uio_oe & ~(pend_m & od_mask)) | (pend_m & od_mask & pend_v);
+             case (cmd_op)
+                 OP_WRITE: begin
+@@ -127,5 +131,4 @@
+                         if ((od_mask & pin_bit) != 8'd0) begin
+                             n_uio_out = uio_out & ~pin_bit;
+-                            n_uio_oe  = cmd_data[0] ? (uio_oe & ~pin_bit) : (uio_oe | pin_bit);
+                         end else begin
+                             n_uio_out = cmd_data[0] ? (uio_out | pin_bit) : (uio_out & ~pin_bit);
+# p05_set_releases: SET on a push-pull pin 0-7 also clears its output enable: the pad is released, not driven high
+--- a/src/keyer_pins.v
++++ b/src/keyer_pins.v
+@@ -133,4 +133,5 @@
+                         end else begin
+                             n_uio_out = cmd_data[0] ? (uio_out | pin_bit) : (uio_out & ~pin_bit);
++                            if (cmd_data[0]) n_uio_oe = uio_oe & ~pin_bit;
+                         end
+                     end else if (pin_is_uo && (uo_allowed & uo_bit) != 8'd0) begin
+# p05_set_releases: SET on a push-pull pin 0-7 also clears its output enable: the pad is released, not driven high
+--- a/src/keyer_s0_pins.v
++++ b/src/keyer_s0_pins.v
+@@ -130,4 +130,5 @@
+                         end else begin
+                             n_uio_out = cmd_data[0] ? (uio_out | pin_bit) : (uio_out & ~pin_bit);
++                            if (cmd_data[0]) n_uio_oe = uio_oe & ~pin_bit;
+                         end
+                     end else if (pin_is_uo && (uo_allowed & uo_bit) != 8'd0) begin
+# p06_uo16: SET 16 / SET 17 write, and pins 16, 17 read back 1
+--- a/src/keyer_pins.v
++++ b/src/keyer_pins.v
+@@ -100,5 +100,5 @@
+     wire       pin_is_uo = (cmd_pin >= 5'd16) && (cmd_pin < 5'd24);   // 24-31 reserved: no effect
+     wire [7:0] uo_bit   = 8'd1 << cmd_pin[2:0];
+-    wire [7:0] uo_allowed = 8'hFC;                      // 16, 17 reserved
++    wire [7:0] uo_allowed = 8'hFF;                      // 16, 17 reserved
+ 
+     // replay: the pins it writes, as uio and uo bit masks (uo[1:0] reserved)
+# p06_uo16: SET 16 / SET 17 write, and pins 16, 17 read back 1
+--- a/src/keyer_s0_pins.v
++++ b/src/keyer_s0_pins.v
+@@ -97,5 +97,5 @@
+     wire       pin_is_uo = (cmd_pin >= 5'd16) && (cmd_pin < 5'd24);   // 24-31 reserved: no effect
+     wire [7:0] uo_bit   = 8'd1 << cmd_pin[2:0];
+-    wire [7:0] uo_allowed = 8'hFC;                      // 16, 17 reserved
++    wire [7:0] uo_allowed = 8'hFF;                      // 16, 17 reserved
+ 
+     // replay: the pins it writes, as uio and uo bit masks (uo[1:0] reserved)
+# p07_pin24: SET/CLR of the reserved pins 26-31 write pins 18-23
+--- a/src/keyer_pins.v
++++ b/src/keyer_pins.v
+@@ -98,5 +98,5 @@
+     // ---- drive registers -----------------------------------------------
+     wire [7:0] pin_bit  = (cmd_pin < 5'd8) ? (8'd1 << cmd_pin[2:0]) : 8'd0;
+-    wire       pin_is_uo = (cmd_pin >= 5'd16) && (cmd_pin < 5'd24);   // 24-31 reserved: no effect
++    wire       pin_is_uo = (cmd_pin >= 5'd16);   // 24-31 reserved: no effect
+     wire [7:0] uo_bit   = 8'd1 << cmd_pin[2:0];
+     wire [7:0] uo_allowed = 8'hFC;                      // 16, 17 reserved
+# p07_pin24: SET/CLR of the reserved pins 26-31 write pins 18-23
+--- a/src/keyer_s0_pins.v
++++ b/src/keyer_s0_pins.v
+@@ -95,5 +95,5 @@
+     // ---- drive registers -----------------------------------------------
+     wire [7:0] pin_bit  = (cmd_pin < 5'd8) ? (8'd1 << cmd_pin[2:0]) : 8'd0;
+-    wire       pin_is_uo = (cmd_pin >= 5'd16) && (cmd_pin < 5'd24);   // 24-31 reserved: no effect
++    wire       pin_is_uo = (cmd_pin >= 5'd16);   // 24-31 reserved: no effect
+     wire [7:0] uo_bit   = 8'd1 << cmd_pin[2:0];
+     wire [7:0] uo_allowed = 8'hFC;                      // 16, 17 reserved
+# p08_level2_15: level2 of pin 15 only is one cycle old
+--- a/src/keyer_pins.v
++++ b/src/keyer_pins.v
+@@ -94,5 +94,5 @@
+     end
+     assign level  = {uo_out, sync2};
+-    assign level2 = {uo_d2, lvl_d2};
++    assign level2 = {uo_d2, lvl_d1[15], lvl_d2[14:0]};
+ 
+     // ---- drive registers -----------------------------------------------
+# p08_level2_15: level2 of pin 15 only is one cycle old
+--- a/src/keyer_s0_pins.v
++++ b/src/keyer_s0_pins.v
+@@ -91,5 +91,5 @@
+     end
+     assign level  = {uo_out, sync2};
+-    assign level2 = {uo_d2, lvl_d2};
++    assign level2 = {uo_d2, lvl_d1[15], lvl_d2[14:0]};
+ 
+     // ---- drive registers -----------------------------------------------
+# p09_rep_uio: a replay write drops the core's write of the same cycle to another pin 0-7
+--- a/src/keyer_pins.v
++++ b/src/keyer_pins.v
+@@ -164,5 +164,5 @@
+         // push-pull uio_out <= v; open-drain uio_out <= 0, uio_oe <= ~v; uo <= v
+         n_uio_oe  = (n_uio_oe & ~(rep_uio & n_od)) | (~rep_d8 & rep_uio & n_od);
+-        n_uio_out = (n_uio_out & ~rep_uio) | (rep_d8 & rep_uio & ~n_od);
++        n_uio_out = ((rep_valid ? uio_out : n_uio_out) & ~rep_uio) | (rep_d8 & rep_uio & ~n_od);
+         n_uo      = (n_uo & ~rep_uo) | (rep_d8 & rep_uo);
+         // serializer write(p, v, e) on the push-pull pins of its pair (15.1)
+# p09_rep_uio: a replay write drops the core's write of the same cycle to another pin 0-7
+--- a/src/keyer_s0_pins.v
++++ b/src/keyer_s0_pins.v
+@@ -161,5 +161,5 @@
+         // push-pull uio_out <= v; open-drain uio_out <= 0, uio_oe <= ~v; uo <= v
+         n_uio_oe  = (n_uio_oe & ~(rep_uio & n_od)) | (~rep_d8 & rep_uio & n_od);
+-        n_uio_out = (n_uio_out & ~rep_uio) | (rep_d8 & rep_uio & ~n_od);
++        n_uio_out = ((rep_valid ? uio_out : n_uio_out) & ~rep_uio) | (rep_d8 & rep_uio & ~n_od);
+         n_uo      = (n_uo & ~rep_uo) | (rep_d8 & rep_uo);
+         // serializer write(p, v, e) on the push-pull pins of its pair (15.1)
+# p10_reset_oe: all bidirectional pins are driven low after reset
+--- a/src/keyer_pins.v
++++ b/src/keyer_pins.v
+@@ -178,5 +178,5 @@
+     always @(posedge clk) begin
+         if (!rst_n) begin
+-            uio_out <= 8'd0; uio_oe <= 8'd0; od_mask <= 8'd0; uo_out <= 8'd0;
++            uio_out <= 8'd0; uio_oe <= 8'hFF; od_mask <= 8'd0; uo_out <= 8'd0;
+         end else begin
+             uio_out <= n_uio_out;
+# p10_reset_oe: all bidirectional pins are driven low after reset
+--- a/src/keyer_s0_pins.v
++++ b/src/keyer_s0_pins.v
+@@ -175,5 +175,5 @@
+     always @(posedge clk) begin
+         if (!rst_n) begin
+-            uio_out <= 8'd0; uio_oe <= 8'd0; od_mask <= 8'd0; uo_out <= 8'd0;
++            uio_out <= 8'd0; uio_oe <= 8'hFF; od_mask <= 8'd0; uo_out <= 8'd0;
+         end else begin
+             uio_out <= n_uio_out;
+# p11_outb_prev: OUTB writes the byte of the OUTB before it: the pins show a byte one OUTB late
+--- a/src/keyer_pins.v
++++ b/src/keyer_pins.v
+@@ -119,4 +119,6 @@
+     reg [7:0] n_uio_out, n_uio_oe, n_od, n_uo;
+     integer i;
++    reg [7:0] cd_q;
++    always @(posedge clk) if (cmd_valid && cmd_op == OP_OUTB) cd_q <= cmd_data;
+     always @(*) begin
+         n_uio_out = uio_out;
+@@ -152,5 +154,5 @@
+                             n_uio_oe[i]  = ~cmd_data[i];
+                         end else begin
+-                            n_uio_out[i] = cmd_data[i];
++                            n_uio_out[i] = cd_q[i];
+                         end
+                     end
+# p11_outb_prev: OUTB writes the byte of the OUTB before it: the pins show a byte one OUTB late
+--- a/src/keyer_s0_pins.v
++++ b/src/keyer_s0_pins.v
+@@ -116,4 +116,6 @@
+     reg [7:0] n_uio_out, n_uio_oe, n_od, n_uo;
+     integer i;
++    reg [7:0] cd_q;
++    always @(posedge clk) if (cmd_valid && cmd_op == OP_OUTB) cd_q <= cmd_data;
+     always @(*) begin
+         n_uio_out = uio_out;
+@@ -149,5 +151,5 @@
+                             n_uio_oe[i]  = ~cmd_data[i];
+                         end else begin
+-                            n_uio_out[i] = cmd_data[i];
++                            n_uio_out[i] = cd_q[i];
+                         end
+                     end
+# t01_run_swap: the host's RUN bits reach the other thread
+--- a/src/keyer_tile.v
++++ b/src/keyer_tile.v
+@@ -135,5 +135,5 @@
+         .outbox_wdata (outbox_wdata), .outbox_push (outbox_push),
+         .outbox_full (outbox_full), .outbox_empty (outbox_empty),
+-        .host_run_we (run_we), .host_run_val (run_val), .host_rst (rst_pulse),
++        .host_run_we (run_we), .host_run_val ({run_val[0], run_val[1]}), .host_rst (rst_pulse),
+         .host_pc_we (pc_we), .host_pc_hi (pc_hi), .host_pc_val (pc_val),
+         .running (running), .halted (halted), .blocked (blocked),
+# t01_run_swap: the host's RUN bits reach the other thread
+--- a/src/keyer_s0_tile.v
++++ b/src/keyer_s0_tile.v
+@@ -133,5 +133,5 @@
+         .outbox_wdata (outbox_wdata), .outbox_push (outbox_push),
+         .outbox_full (outbox_full), .outbox_empty (outbox_empty),
+-        .host_run_we (run_we), .host_run_val (run_val), .host_rst (rst_pulse),
++        .host_run_we (run_we), .host_run_val ({run_val[0], run_val[1]}), .host_rst (rst_pulse),
+         .host_pc_we (pc_we), .host_pc_val (pc_val),
+         .running (running), .halted (halted), .blocked (blocked),
+# t02_rst_swap: the host's soft reset clears the other thread's timer, DELAY count, LR and flags
+--- a/src/keyer_tile.v
++++ b/src/keyer_tile.v
+@@ -135,5 +135,5 @@
+         .outbox_wdata (outbox_wdata), .outbox_push (outbox_push),
+         .outbox_full (outbox_full), .outbox_empty (outbox_empty),
+-        .host_run_we (run_we), .host_run_val (run_val), .host_rst (rst_pulse),
++        .host_run_we (run_we), .host_run_val (run_val), .host_rst ({rst_pulse[0], rst_pulse[1]}),
+         .host_pc_we (pc_we), .host_pc_hi (pc_hi), .host_pc_val (pc_val),
+         .running (running), .halted (halted), .blocked (blocked),
+# t02_rst_swap: the host's soft reset clears the other thread's timer, DELAY count, LR and flags
+--- a/src/keyer_s0_tile.v
++++ b/src/keyer_s0_tile.v
+@@ -133,5 +133,5 @@
+         .outbox_wdata (outbox_wdata), .outbox_push (outbox_push),
+         .outbox_full (outbox_full), .outbox_empty (outbox_empty),
+-        .host_run_we (run_we), .host_run_val (run_val), .host_rst (rst_pulse),
++        .host_run_we (run_we), .host_run_val (run_val), .host_rst ({rst_pulse[0], rst_pulse[1]}),
+         .host_pc_we (pc_we), .host_pc_val (pc_val),
+         .running (running), .halted (halted), .blocked (blocked),
+# t03_pcwe_swap: a PC0 write moves thread 1's PC and the reverse
+--- a/src/keyer_tile.v
++++ b/src/keyer_tile.v
+@@ -136,5 +136,5 @@
+         .outbox_full (outbox_full), .outbox_empty (outbox_empty),
+         .host_run_we (run_we), .host_run_val (run_val), .host_rst (rst_pulse),
+-        .host_pc_we (pc_we), .host_pc_hi (pc_hi), .host_pc_val (pc_val),
++        .host_pc_we ({pc_we[0], pc_we[1]}), .host_pc_hi (pc_hi), .host_pc_val (pc_val),
+         .running (running), .halted (halted), .blocked (blocked),
+         .pc0_out (core_pc0), .pc1_out (core_pc1),
+# t03_pcwe_swap: a PC0 write moves thread 1's PC and the reverse
+--- a/src/keyer_s0_tile.v
++++ b/src/keyer_s0_tile.v
+@@ -134,5 +134,5 @@
+         .outbox_full (outbox_full), .outbox_empty (outbox_empty),
+         .host_run_we (run_we), .host_run_val (run_val), .host_rst (rst_pulse),
+-        .host_pc_we (pc_we), .host_pc_val (pc_val),
++        .host_pc_we ({pc_we[0], pc_we[1]}), .host_pc_val (pc_val),
+         .running (running), .halted (halted), .blocked (blocked),
+         .pc0_out (core_pc0), .pc1_out (core_pc1),
+# t04_push_swap: PUSH appends to the other thread's outbox
+--- a/src/keyer_tile.v
++++ b/src/keyer_tile.v
+@@ -101,5 +101,5 @@
+             keyer_fifo u_outbox (
+                 .clk (clk), .rst_n (rst_n), .clear (fifo_clr[2*g+1] | rst_pulse[g]),
+-                .push (outbox_push[g]), .wr_data (outbox_wdata),
++                .push (outbox_push[1-g]), .wr_data (outbox_wdata),
+                 .pop (outbox_pop[g]), .rd_data (outbox_rdata[g]),
+                 .empty (outbox_empty[g]), .full (outbox_full[g]), .count (outbox_count[g])
+# t04_push_swap: PUSH appends to the other thread's outbox
+--- a/src/keyer_s0_tile.v
++++ b/src/keyer_s0_tile.v
+@@ -101,5 +101,5 @@
+             keyer_s0_fifo u_outbox (
+                 .clk (clk), .rst_n (rst_n), .clear (fifo_clr[2*g+1] | rst_pulse[g]),
+-                .push (outbox_push[g]), .wr_data (outbox_wdata),
++                .push (outbox_push[1-g]), .wr_data (outbox_wdata),
+                 .pop (outbox_pop[g]), .rd_data (outbox_rdata[g]),
+                 .empty (outbox_empty[g]), .full (outbox_full[g]), .count (outbox_count[g])
+# t07_inempty1: thread 1's POP waits on inbox 0
+--- a/src/keyer_tile.v
++++ b/src/keyer_tile.v
+@@ -132,5 +132,5 @@
+         .pin_valid (pin_valid), .pin_op (pin_op), .pin_pin (pin_pin), .pin_data (pin_data),
+         .inbox_rdata ({inbox_rdata[1], inbox_rdata[0]}),
+-        .inbox_empty (inbox_empty), .inbox_full (inbox_full), .inbox_pop (inbox_pop),
++        .inbox_empty ({inbox_empty[0], inbox_empty[0]}), .inbox_full (inbox_full), .inbox_pop (inbox_pop),
+         .outbox_wdata (outbox_wdata), .outbox_push (outbox_push),
+         .outbox_full (outbox_full), .outbox_empty (outbox_empty),
+# t07_inempty1: thread 1's POP waits on inbox 0
+--- a/src/keyer_s0_tile.v
++++ b/src/keyer_s0_tile.v
+@@ -130,5 +130,5 @@
+         .pin_valid (pin_valid), .pin_op (pin_op), .pin_pin (pin_pin), .pin_data (pin_data),
+         .inbox_rdata ({inbox_rdata[1], inbox_rdata[0]}),
+-        .inbox_empty (inbox_empty), .inbox_full (inbox_full), .inbox_pop (inbox_pop),
++        .inbox_empty ({inbox_empty[0], inbox_empty[0]}), .inbox_full (inbox_full), .inbox_pop (inbox_pop),
+         .outbox_wdata (outbox_wdata), .outbox_push (outbox_push),
+         .outbox_full (outbox_full), .outbox_empty (outbox_empty),
+# t08_cmd_run: a pin command in the cycle of a host RUN write is lost
+--- a/src/keyer_tile.v
++++ b/src/keyer_tile.v
+@@ -71,5 +71,5 @@
+         .ui_in (ui_in), .uio_in (uio_in),
+         .uio_out (uio_out), .uio_oe (uio_oe), .uo_out (uo_fw),
+-        .cmd_valid (pin_valid), .cmd_op (pin_op), .cmd_pin (pin_pin), .cmd_data (pin_data),
++        .cmd_valid (pin_valid & ~run_we), .cmd_op (pin_op), .cmd_pin (pin_pin), .cmd_data (pin_data),
+         .rep_valid (rep_valid), .rep_group (rep_group), .rep_mask (rep_mask), .rep_data (rep_data),
+         .ser_valid (ser_pin_valid), .ser_sel (ser_pin_sel), .ser_k (ser_pin_k), .ser_drive (ser_pin_drive),
+# t08_cmd_run: a pin command in the cycle of a host RUN write is lost
+--- a/src/keyer_s0_tile.v
++++ b/src/keyer_s0_tile.v
+@@ -71,5 +71,5 @@
+         .ui_in (ui_in), .uio_in (uio_in),
+         .uio_out (uio_out), .uio_oe (uio_oe), .uo_out (uo_fw),
+-        .cmd_valid (pin_valid), .cmd_op (pin_op), .cmd_pin (pin_pin), .cmd_data (pin_data),
++        .cmd_valid (pin_valid & ~run_we), .cmd_op (pin_op), .cmd_pin (pin_pin), .cmd_data (pin_data),
+         .rep_valid (rep_valid), .rep_group (rep_group), .rep_mask (rep_mask), .rep_data (rep_data),
+         .ser_valid (ser_pin_valid), .ser_k (ser_pin_k), .ser_drive (ser_pin_drive),
+# t09_cmd_rep: at the tile a replay apply drops the core's pin command of the same cycle, whatever pins the two name
+--- a/src/keyer_tile.v
++++ b/src/keyer_tile.v
+@@ -71,5 +71,5 @@
+         .ui_in (ui_in), .uio_in (uio_in),
+         .uio_out (uio_out), .uio_oe (uio_oe), .uo_out (uo_fw),
+-        .cmd_valid (pin_valid), .cmd_op (pin_op), .cmd_pin (pin_pin), .cmd_data (pin_data),
++        .cmd_valid (pin_valid & ~rep_valid), .cmd_op (pin_op), .cmd_pin (pin_pin), .cmd_data (pin_data),
+         .rep_valid (rep_valid), .rep_group (rep_group), .rep_mask (rep_mask), .rep_data (rep_data),
+         .ser_valid (ser_pin_valid), .ser_sel (ser_pin_sel), .ser_k (ser_pin_k), .ser_drive (ser_pin_drive),
+# t09_cmd_rep: at the tile a replay apply drops the core's pin command of the same cycle, whatever pins the two name
+--- a/src/keyer_s0_tile.v
++++ b/src/keyer_s0_tile.v
+@@ -71,5 +71,5 @@
+         .ui_in (ui_in), .uio_in (uio_in),
+         .uio_out (uio_out), .uio_oe (uio_oe), .uo_out (uo_fw),
+-        .cmd_valid (pin_valid), .cmd_op (pin_op), .cmd_pin (pin_pin), .cmd_data (pin_data),
++        .cmd_valid (pin_valid & ~rep_valid), .cmd_op (pin_op), .cmd_pin (pin_pin), .cmd_data (pin_data),
+         .rep_valid (rep_valid), .rep_group (rep_group), .rep_mask (rep_mask), .rep_data (rep_data),
+         .ser_valid (ser_pin_valid), .ser_k (ser_pin_k), .ser_drive (ser_pin_drive),
+# t10_cmd_ser: at the tile a serializer write drops the core's command to any pin 0-7 of the same cycle
+--- a/src/keyer_tile.v
++++ b/src/keyer_tile.v
+@@ -71,5 +71,5 @@
+         .ui_in (ui_in), .uio_in (uio_in),
+         .uio_out (uio_out), .uio_oe (uio_oe), .uo_out (uo_fw),
+-        .cmd_valid (pin_valid), .cmd_op (pin_op), .cmd_pin (pin_pin), .cmd_data (pin_data),
++        .cmd_valid (pin_valid & ~(ser_pin_valid & pin_pin < 5'd8)), .cmd_op (pin_op), .cmd_pin (pin_pin), .cmd_data (pin_data),
+         .rep_valid (rep_valid), .rep_group (rep_group), .rep_mask (rep_mask), .rep_data (rep_data),
+         .ser_valid (ser_pin_valid), .ser_sel (ser_pin_sel), .ser_k (ser_pin_k), .ser_drive (ser_pin_drive),
+# t10_cmd_ser: at the tile a serializer write drops the core's command to any pin 0-7 of the same cycle
+--- a/src/keyer_s0_tile.v
++++ b/src/keyer_s0_tile.v
+@@ -71,5 +71,5 @@
+         .ui_in (ui_in), .uio_in (uio_in),
+         .uio_out (uio_out), .uio_oe (uio_oe), .uo_out (uo_fw),
+-        .cmd_valid (pin_valid), .cmd_op (pin_op), .cmd_pin (pin_pin), .cmd_data (pin_data),
++        .cmd_valid (pin_valid & ~(ser_pin_valid & pin_pin < 5'd8)), .cmd_op (pin_op), .cmd_pin (pin_pin), .cmd_data (pin_data),
+         .rep_valid (rep_valid), .rep_group (rep_group), .rep_mask (rep_mask), .rep_data (rep_data),
+         .ser_valid (ser_pin_valid), .ser_k (ser_pin_k), .ser_drive (ser_pin_drive),
+# t11_fetch_re: a replay read does not invalidate the next fetch
+--- a/src/keyer_tile.v
++++ b/src/keyer_tile.v
+@@ -41,5 +41,5 @@
+     always @(posedge clk) begin
+         if (!rst_n) fetch_ok <= 1'b0;
+-        else fetch_ok <= ~(host_access | cr_access);
++        else fetch_ok <= ~(host_access | cr_mem_we);
+     end
+ 
+# t11_fetch_re: a replay read does not invalidate the next fetch
+--- a/src/keyer_s0_tile.v
++++ b/src/keyer_s0_tile.v
+@@ -41,5 +41,5 @@
+     always @(posedge clk) begin
+         if (!rst_n) fetch_ok <= 1'b0;
+-        else fetch_ok <= ~(host_access | cr_access);
++        else fetch_ok <= ~(host_access | cr_mem_we);
+     end
+ 
+# h01_clr_then_rst: a FIFOCLR write soft-resets the thread one cycle after it clears the FIFO
+--- a/src/keyer_host.v
++++ b/src/keyer_host.v
+@@ -257,5 +257,5 @@
+             rep_cfg_we <= 1'b0; rep_buf_we <= 1'b0; buf_idx <= 2'd0;
+         end else begin
+-            run_we <= 1'b0; rst_pulse <= 2'b00; pc_we <= 2'b00; inbox_push <= 2'b00;
++            run_we <= 1'b0; rst_pulse <= {|fifo_clr[3:2], |fifo_clr[1:0]}; pc_we <= 2'b00; inbox_push <= 2'b00;
+             outbox_pop <= 2'b00; fifo_clr <= 4'd0; pinmode_we <= 1'b0;
+             imem_we <= 1'b0; imem_re <= 1'b0;
+# h01_clr_then_rst: a FIFOCLR write soft-resets the thread one cycle after it clears the FIFO
+--- a/src/keyer_s0_host.v
++++ b/src/keyer_s0_host.v
+@@ -240,5 +240,5 @@
+             rep_cfg_we <= 1'b0; rep_buf_we <= 1'b0;
+         end else begin
+-            run_we <= 1'b0; rst_pulse <= 2'b00; pc_we <= 2'b00; inbox_push <= 2'b00;
++            run_we <= 1'b0; rst_pulse <= {|fifo_clr[3:2], |fifo_clr[1:0]}; pc_we <= 2'b00; inbox_push <= 2'b00;
+             outbox_pop <= 2'b00; fifo_clr <= 4'd0; pinmode_we <= 1'b0;
+             imem_we <= 1'b0; imem_re <= 1'b0;
+# h02_ctrl_again: the third byte of a CTRL write is obeyed again (it can stop or reset a thread)
+--- a/src/keyer_host.v
++++ b/src/keyer_host.v
+@@ -272,5 +272,5 @@
+                 if (!imem_hi && !data_idx[0]) imem_lo <= rx_byte;
+                 case (reg_sel)
+-                    R_CTRL: if (data_idx == 8'd0) begin
++                    R_CTRL: if (data_idx[0] == 1'b0) begin
+                         run_we <= 1'b1; run_val <= rx_byte[1:0]; rst_pulse <= rx_byte[3:2];
+                     end
+# h02_ctrl_again: the third byte of a CTRL write is obeyed again (it can stop or reset a thread)
+--- a/src/keyer_s0_host.v
++++ b/src/keyer_s0_host.v
+@@ -255,5 +255,5 @@
+                 if (!imem_hi && !data_idx[0]) imem_lo <= rx_byte;
+                 case (reg_sel)
+-                    R_CTRL: if (data_idx == 8'd0) begin
++                    R_CTRL: if (data_idx[0] == 1'b0) begin
+                         run_we <= 1'b1; run_val <= rx_byte[1:0]; rst_pulse <= rx_byte[3:2];
+                     end
+# f01_full15: a FIFO is full at 15 entries: PUSH blocks one byte early
+--- a/src/keyer_fifo.v
++++ b/src/keyer_fifo.v
+@@ -27,5 +27,5 @@
+ 
+     assign empty   = (wr_ptr == rd_ptr);
+-    assign full    = (wr_ptr[AW-1:0] == rd_ptr[AW-1:0]) && (wr_ptr[AW] != rd_ptr[AW]);
++    assign full    = count[AW] | (&count[AW-1:0]);
+     assign count   = wr_ptr - rd_ptr;
+     assign rd_data = mem[rd_ptr[AW-1:0]];
+# f01_full15: a FIFO is full at 15 entries: PUSH blocks one byte early
+--- a/src/keyer_s0_fifo.v
++++ b/src/keyer_s0_fifo.v
+@@ -27,5 +27,5 @@
+ 
+     assign empty   = (wr_ptr == rd_ptr);
+-    assign full    = (wr_ptr[AW-1:0] == rd_ptr[AW-1:0]) && (wr_ptr[AW] != rd_ptr[AW]);
++    assign full    = count[AW] | (&count[AW-1:0]);
+     assign count   = wr_ptr - rd_ptr;
+     assign rd_data = mem[rd_ptr[AW-1:0]];
+# k01_cap_steal: capture takes a running thread's fetch, only when its two-entry queue is full
+--- a/src/keyer_capture.v
++++ b/src/keyer_capture.v
+@@ -171,5 +171,5 @@
+ 
+     wire q_nempty = q_count[1] | q_count[0];
+-    wire cap_wr   = free & q_nempty;            // write the oldest entry
++    wire cap_wr   = (free | (q_count[1] & ~host_busy)) & q_nempty;            // write the oldest entry
+     wire q_full   = q_count[1] & ~cap_wr;       // a departing entry frees its slot at once
+     wire push     = produce & ~q_full;
+# k01_cap_steal: capture takes a running thread's fetch, only when its two-entry queue is full
+--- a/src/keyer_s0_capture.v
++++ b/src/keyer_s0_capture.v
+@@ -129,5 +129,5 @@
+ 
+     wire q_nempty = q_count[1] | q_count[0];
+-    wire cap_wr   = free & q_nempty;            // write the oldest entry
++    wire cap_wr   = (free | (q_count[1] & ~host_busy)) & q_nempty;            // write the oldest entry
+     wire q_full   = q_count[1] & ~cap_wr;       // a departing entry frees its slot at once
+     wire push     = produce & ~q_full;

@@ -1,0 +1,36 @@
+c01_wait_twice     core_old    PASS       18.0 s  PDR proved
+c01_wait_twice     core_S      PASS       23.3 s  PDR proved
+c01_wait_twice     core_C      PASS       20.1 s  PDR proved
+c01_wait_twice     core_D      PASS        9.3 s  k-induction, k = 6: base case and step pass; proved for every depth
+c01_wait_twice     core_H      PASS       18.5 s  PDR proved
+c01_wait_twice     core_R      PASS       17.7 s  PDR proved
+c01_wait_twice     tile_F      PASS        5.8 s  PDR proved
+c01_wait_twice     tile_G      PASS       20.2 s  PDR proved
+RESULT c01_wait_twice     s5  NOT CAUGHT by core_old core_S core_C core_D core_H core_R tile_F tile_G
+c01_wait_twice     s0core_old  PASS       14.3 s  PDR proved
+c01_wait_twice     s0core_S    PASS       22.4 s  PDR proved
+c01_wait_twice     s0core_C    PASS       16.4 s  PDR proved
+c01_wait_twice     s0core_D    PASS       10.8 s  k-induction, k = 6: base case and step pass; proved for every depth
+c01_wait_twice     s0core_H    PASS       17.1 s  PDR proved
+c01_wait_twice     s0core_R    PASS       16.1 s  PDR proved
+c01_wait_twice     s0tile_F    PASS        6.7 s  PDR proved
+c01_wait_twice     s0tile_G    PASS       18.5 s  PDR proved
+RESULT c01_wait_twice     s0  NOT CAUGHT by s0core_old s0core_S s0core_C s0core_D s0core_H s0core_R s0tile_F s0tile_G
+c03_halt_starts    core_old    PASS       20.1 s  PDR proved
+c03_halt_starts    core_S      PASS       26.4 s  PDR proved
+c03_halt_starts    core_C      PASS       23.7 s  PDR proved
+c03_halt_starts    core_D      PASS       13.1 s  k-induction, k = 6: base case and step pass; proved for every depth
+c03_halt_starts    core_H      PASS       21.7 s  PDR proved
+c03_halt_starts    core_R      PASS       22.5 s  PDR proved
+c03_halt_starts    tile_F      PASS        7.4 s  PDR proved
+c03_halt_starts    tile_G      PASS       16.6 s  PDR proved
+RESULT c03_halt_starts    s5  NOT CAUGHT by core_old core_S core_C core_D core_H core_R tile_F tile_G
+c03_halt_starts    s0core_old  PASS       27.2 s  PDR proved
+c03_halt_starts    s0core_S    PASS       45.8 s  PDR proved
+c03_halt_starts    s0core_C    PASS       34.7 s  PDR proved
+c03_halt_starts    s0core_D    PASS       21.0 s  k-induction, k = 6: base case and step pass; proved for every depth
+c03_halt_starts    s0core_H    PASS       32.7 s  PDR proved
+c03_halt_starts    s0core_R    PASS       35.5 s  PDR proved
+c03_halt_starts    s0tile_F    PASS       13.6 s  PDR proved
+c03_halt_starts    s0tile_G    PASS       21.7 s  PDR proved
+RESULT c03_halt_starts    s0  NOT CAUGHT by s0core_old s0core_S s0core_C s0core_D s0core_H s0core_R s0tile_F s0tile_G

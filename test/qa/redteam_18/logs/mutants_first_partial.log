@@ -1,0 +1,3 @@
+c01_wait_twice     core_ALL    PASS       76.7 s  PDR proved
+c01_wait_twice     core_D      PASS       19.6 s  k-induction, k = 6: base case and step pass; proved for every depth
+c01_wait_twice     tile_F      PASS       24.9 s  PDR proved

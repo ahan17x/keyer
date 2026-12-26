@@ -1,0 +1,149 @@
+p01_pinmode_drop   pins_P      PASS        1.7 s  PDR proved
+p01_pinmode_drop   pins_X      PASS        4.4 s  PDR proved
+p01_pinmode_drop   tile_F      PASS       13.7 s  PDR proved
+p01_pinmode_drop   tile_G      PASS       29.3 s  PDR proved
+RESULT p01_pinmode_drop   s5  NOT CAUGHT by pins_P pins_X tile_F tile_G
+p01_pinmode_drop   s0pins_P    PASS        1.3 s  PDR proved
+p01_pinmode_drop   s0pins_X    PASS        5.3 s  PDR proved
+p01_pinmode_drop   s0tile_F    PASS       14.7 s  PDR proved
+p01_pinmode_drop   s0tile_G    PASS       45.2 s  PDR proved
+RESULT p01_pinmode_drop   s0  NOT CAUGHT by s0pins_P s0pins_X s0tile_F s0tile_G
+p02_ser_sel_drop   pins_P      PASS        2.0 s  PDR proved
+p02_ser_sel_drop   pins_X      PASS        7.1 s  PDR proved
+p02_ser_sel_drop   tile_F      PASS       12.1 s  PDR proved
+p02_ser_sel_drop   tile_G      PASS       37.9 s  PDR proved
+RESULT p02_ser_sel_drop   s5  NOT CAUGHT by pins_P pins_X tile_F tile_G
+p03_ser_wout_drop  pins_P      PASS        1.6 s  PDR proved
+p03_ser_wout_drop  pins_X      PASS        5.8 s  PDR proved
+p03_ser_wout_drop  tile_F      PASS       12.2 s  PDR proved
+p03_ser_wout_drop  tile_G      PASS       17.2 s  PDR proved
+RESULT p03_ser_wout_drop  s5  NOT CAUGHT by pins_P pins_X tile_F tile_G
+p03_ser_wout_drop  s0pins_P    PASS        1.6 s  PDR proved
+p03_ser_wout_drop  s0pins_X    PASS        6.4 s  PDR proved
+p03_ser_wout_drop  s0tile_F    PASS       11.0 s  PDR proved
+p03_ser_wout_drop  s0tile_G    PASS       26.9 s  PDR proved
+RESULT p03_ser_wout_drop  s0  NOT CAUGHT by s0pins_P s0pins_X s0tile_F s0tile_G
+p04_od_defer       pins_P      PASS        1.3 s  PDR proved
+p04_od_defer       pins_X      PASS        7.1 s  PDR proved
+p04_od_defer       tile_F      PASS        8.4 s  PDR proved
+p04_od_defer       tile_G      PASS       15.9 s  PDR proved
+RESULT p04_od_defer       s5  NOT CAUGHT by pins_P pins_X tile_F tile_G
+p04_od_defer       s0pins_P    PASS        0.9 s  PDR proved
+p04_od_defer       s0pins_X    PASS        3.3 s  PDR proved
+p04_od_defer       s0tile_F    PASS        7.2 s  PDR proved
+p04_od_defer       s0tile_G    PASS       13.7 s  PDR proved
+RESULT p04_od_defer       s0  NOT CAUGHT by s0pins_P s0pins_X s0tile_F s0tile_G
+p05_set_releases   pins_P      PASS        1.1 s  PDR proved
+p05_set_releases   pins_X      PASS        4.9 s  PDR proved
+p05_set_releases   tile_F      PASS       11.4 s  PDR proved
+p05_set_releases   tile_G      PASS       25.0 s  PDR proved
+RESULT p05_set_releases   s5  NOT CAUGHT by pins_P pins_X tile_F tile_G
+p05_set_releases   s0pins_P    PASS        0.8 s  PDR proved
+p05_set_releases   s0pins_X    PASS        3.8 s  PDR proved
+p05_set_releases   s0tile_F    PASS       10.7 s  PDR proved
+p05_set_releases   s0tile_G    PASS       29.1 s  PDR proved
+RESULT p05_set_releases   s0  NOT CAUGHT by s0pins_P s0pins_X s0tile_F s0tile_G
+p06_uo16           pins_P      PASS        0.8 s  PDR proved
+p06_uo16           pins_X      PASS        2.0 s  PDR proved
+p06_uo16           tile_F      PASS        7.0 s  PDR proved
+p06_uo16           tile_G      PASS       31.2 s  PDR proved
+RESULT p06_uo16           s5  NOT CAUGHT by pins_P pins_X tile_F tile_G
+p06_uo16           s0pins_P    PASS        1.6 s  PDR proved
+p06_uo16           s0pins_X    PASS        5.9 s  PDR proved
+p06_uo16           s0tile_F    PASS       15.2 s  PDR proved
+p06_uo16           s0tile_G    PASS       44.9 s  PDR proved
+RESULT p06_uo16           s0  NOT CAUGHT by s0pins_P s0pins_X s0tile_F s0tile_G
+p07_pin24          pins_P      PASS        1.6 s  PDR proved
+p07_pin24          pins_X      PASS        4.0 s  PDR proved
+p07_pin24          tile_F      PASS       11.8 s  PDR proved
+p07_pin24          tile_G      PASS       31.5 s  PDR proved
+RESULT p07_pin24          s5  NOT CAUGHT by pins_P pins_X tile_F tile_G
+p07_pin24          s0pins_P    PASS        1.4 s  PDR proved
+p07_pin24          s0pins_X    PASS        8.3 s  PDR proved
+p07_pin24          s0tile_F    PASS       10.8 s  PDR proved
+p07_pin24          s0tile_G    PASS       57.9 s  PDR proved
+RESULT p07_pin24          s0  NOT CAUGHT by s0pins_P s0pins_X s0tile_F s0tile_G
+p08_level2_15      pins_X      FAIL        1.4 s  BMC counterexample in frame 5
+RESULT p08_level2_15      s5  caught by pins_X (FAIL)
+p08_level2_15      s0pins_X    FAIL        0.6 s  BMC counterexample in frame 5
+RESULT p08_level2_15      s0  caught by s0pins_X (FAIL)
+p09_rep_uio        pins_X      FAIL        3.1 s  BMC counterexample in frame 3
+RESULT p09_rep_uio        s5  caught by pins_X (FAIL)
+p09_rep_uio        s0pins_X    FAIL        1.3 s  BMC counterexample in frame 3
+RESULT p09_rep_uio        s0  caught by s0pins_X (FAIL)
+p10_reset_oe       pins_P      PASS        1.3 s  PDR proved
+p10_reset_oe       pins_X      PASS        7.3 s  PDR proved
+p10_reset_oe       tile_F      PASS       12.3 s  PDR proved
+p10_reset_oe       tile_G      PASS       33.7 s  PDR proved
+RESULT p10_reset_oe       s5  NOT CAUGHT by pins_P pins_X tile_F tile_G
+p10_reset_oe       s0pins_P    PASS        1.4 s  PDR proved
+p10_reset_oe       s0pins_X    PASS        6.4 s  PDR proved
+p10_reset_oe       s0tile_F    PASS       14.7 s  PDR proved
+p10_reset_oe       s0tile_G    PASS       24.0 s  PDR proved
+RESULT p10_reset_oe       s0  NOT CAUGHT by s0pins_P s0pins_X s0tile_F s0tile_G
+p11_outb_prev      pins_P      PASS        1.6 s  PDR proved
+p11_outb_prev      pins_X      PASS        7.8 s  PDR proved
+p11_outb_prev      tile_F      PASS       13.7 s  PDR proved
+p11_outb_prev      tile_G      PASS       46.2 s  PDR proved
+RESULT p11_outb_prev      s5  NOT CAUGHT by pins_P pins_X tile_F tile_G
+p11_outb_prev      s0pins_P    PASS        2.0 s  PDR proved
+p11_outb_prev      s0pins_X    PASS        4.4 s  PDR proved
+p11_outb_prev      s0tile_F    PASS       11.3 s  PDR proved
+p11_outb_prev      s0tile_G    PASS       26.5 s  PDR proved
+RESULT p11_outb_prev      s0  NOT CAUGHT by s0pins_P s0pins_X s0tile_F s0tile_G
+t01_run_swap       tile_F      PASS       16.1 s  PDR proved
+t01_run_swap       tile_G      PASS       48.0 s  PDR proved
+RESULT t01_run_swap       s5  NOT CAUGHT by tile_F tile_G
+t01_run_swap       s0tile_F    PASS       16.6 s  PDR proved
+t01_run_swap       s0tile_G    PASS       36.3 s  PDR proved
+RESULT t01_run_swap       s0  NOT CAUGHT by s0tile_F s0tile_G
+t02_rst_swap       tile_F      PASS       14.5 s  PDR proved
+t02_rst_swap       tile_G      PASS       19.1 s  PDR proved
+RESULT t02_rst_swap       s5  NOT CAUGHT by tile_F tile_G
+t02_rst_swap       s0tile_F    PASS        9.2 s  PDR proved
+t02_rst_swap       s0tile_G    PASS       11.6 s  PDR proved
+RESULT t02_rst_swap       s0  NOT CAUGHT by s0tile_F s0tile_G
+t03_pcwe_swap      tile_F      PASS        7.0 s  PDR proved
+t03_pcwe_swap      tile_G      PASS       26.3 s  PDR proved
+RESULT t03_pcwe_swap      s5  NOT CAUGHT by tile_F tile_G
+t03_pcwe_swap      s0tile_F    PASS        7.5 s  PDR proved
+t03_pcwe_swap      s0tile_G    PASS       11.4 s  PDR proved
+RESULT t03_pcwe_swap      s0  NOT CAUGHT by s0tile_F s0tile_G
+t04_push_swap      tile_F      PASS        7.3 s  PDR proved
+t04_push_swap      tile_G      PASS       23.2 s  PDR proved
+RESULT t04_push_swap      s5  NOT CAUGHT by tile_F tile_G
+t04_push_swap      s0tile_F    PASS       13.3 s  PDR proved
+t04_push_swap      s0tile_G    PASS       24.4 s  PDR proved
+RESULT t04_push_swap      s0  NOT CAUGHT by s0tile_F s0tile_G
+t07_inempty1       tile_G      FAIL       92.0 s  PDR counterexample in frame 72
+RESULT t07_inempty1       s5  caught by tile_G (FAIL)
+t07_inempty1       s0tile_G    FAIL      101.0 s  PDR counterexample in frame 68
+RESULT t07_inempty1       s0  caught by s0tile_G (FAIL)
+t08_cmd_run        tile_G      FAIL       55.1 s  BMC counterexample in frame 69
+RESULT t08_cmd_run        s5  caught by tile_G (FAIL)
+t08_cmd_run        s0tile_G    FAIL       50.2 s  BMC counterexample in frame 69
+RESULT t08_cmd_run        s0  caught by s0tile_G (FAIL)
+t09_cmd_rep        tile_F      PASS       12.7 s  PDR proved
+t09_cmd_rep        tile_G      PASS       65.9 s  PDR proved
+RESULT t09_cmd_rep        s5  NOT CAUGHT by tile_F tile_G
+t09_cmd_rep        s0tile_F    PASS       12.1 s  PDR proved
+t09_cmd_rep        s0tile_G    PASS       19.0 s  PDR proved
+RESULT t09_cmd_rep        s0  NOT CAUGHT by s0tile_F s0tile_G
+t10_cmd_ser        tile_F      PASS       12.5 s  PDR proved
+t10_cmd_ser        tile_G      PASS       23.5 s  PDR proved
+RESULT t10_cmd_ser        s5  NOT CAUGHT by tile_F tile_G
+t10_cmd_ser        s0tile_F    PASS       12.2 s  PDR proved
+t10_cmd_ser        s0tile_G    PASS       31.0 s  PDR proved
+RESULT t10_cmd_ser        s0  NOT CAUGHT by s0tile_F s0tile_G
+t11_fetch_re       tile_F      FAIL      162.4 s  PDR counterexample in frame 86
+RESULT t11_fetch_re       s5  caught by tile_F (FAIL)
+t11_fetch_re       s0tile_F    FAIL       46.5 s  BMC counterexample in frame 86
+RESULT t11_fetch_re       s0  caught by s0tile_F (FAIL)
+h01_clr_then_rst   tile_F      PASS       14.3 s  PDR proved
+h01_clr_then_rst   tile_G      PASS       32.9 s  PDR proved
+RESULT h01_clr_then_rst   s5  NOT CAUGHT by tile_F tile_G
+h01_clr_then_rst   s0tile_F    PASS       12.3 s  PDR proved
+h01_clr_then_rst   s0tile_G    PASS       26.2 s  PDR proved
+RESULT h01_clr_then_rst   s0  NOT CAUGHT by s0tile_F s0tile_G
+h02_ctrl_again     tile_F      PASS       14.3 s  PDR proved
+h02_ctrl_again     tile_G      STOPPED by hand after 12 min wall, PDR had no verdict (CPU limit 600 s not reached)

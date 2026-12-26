@@ -1,0 +1,14 @@
+EXTRA frozen             tile_G    PASS      57.0 s  PDR proved
+EXTRA t10_cmd_ser        tile_G    FAIL       5.1 s  BMC counterexample in frame 44
+EXTRA frozen             core_E    PASS      19.3 s  PDR proved
+EXTRA frozen             s0tile_G  PASS       8.2 s  PDR proved
+EXTRA t10_cmd_ser        s0tile_G  FAIL       4.7 s  BMC counterexample in frame 44
+EXTRA frozen             s0core_E  PASS      15.9 s  PDR proved
+EXTRA t09_cmd_rep        tile_G    UNKNOWN  237.5 s  PDR stopped by hand, no verdict (deep: a replay must be set up over SPI); see sim.log
+EXTRA c01_wait_twice     core_E    FAIL       2.0 s  BMC counterexample in frame 6
+EXTRA c02_rst_pc         core_E    FAIL       3.5 s  BMC counterexample in frame 4
+EXTRA c03_halt_starts    core_E    FAIL       2.0 s  BMC counterexample in frame 4
+EXTRA c05_bp_level2      core_E    FAIL       1.9 s  BMC counterexample in frame 4
+EXTRA c06_bdr_late       core_E    FAIL       1.8 s  BMC counterexample in frame 4
+EXTRA c07_reset_run1     core_E    FAIL       1.9 s  BMC counterexample in frame 2
+EXTRA c08_reset_vals     core_E    FAIL       1.8 s  BMC counterexample in frame 2

@@ -1,0 +1,3 @@
+======== ABC command line "read_aiger build/mut/k01_cap_steal__tile_F/design.aig; fold; strash; bmc3 -F 300 -T 240"
+Warning: The last 11 outputs are interpreted as constraints.
+No output asserted in 135 frames. Resource limit reached (timeout 240 sec). Time =   240.14 sec
