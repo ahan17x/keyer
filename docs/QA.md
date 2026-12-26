@@ -52,9 +52,9 @@ or on a flat recording. 8.5-song catches every damage to DIO 3 and DIO 5.
 
 ```
 Now:       Q-010 (Ahan 12-26, QA_LOG), in rounds until stopped. Round 1 (damaged recordings, F12-F19) and
-           item 2 (pages against raw logs, F20-F22) done. Item 3, master 62eb9d0: P3 partly closed
-           (P3b closed), C1, C3, C4 closed, C2 still open (make and python3-dev), and P1, P2 with new
-           bugs under way: table "Re-check of D-110". Then more kinds of damage. Q-009 done 2026-12-24
+           item 2 (pages against raw logs, F20-F22) done. Item 3: P2, P3 and C1 to C4
+           closed; P1 still open (P1b): table "Re-check of D-110". Rounds 2 and 3 of bench damage
+           done (F23-F25; test/qa/bench/README.md). Next: round 4, and P1b when master answers. Q-009 done 2026-12-24
 Candidate: FROZEN: rtl-freeze = keyer-s5 = ff7279b (D-101 3), src 11695fed (the H3 fix), SEMANTICS
            0.14.1, evidence gds 51012864700; master merged into qa 2026-12-23 (cb89617)
 Freeze:    2026-12-23 (D-101 3: early, on H3); QA's gate on the frozen tree is one of its conditions
@@ -86,7 +86,7 @@ Gate:      PASS on the frozen tree: test/qa/run_all.sh --full on qa b09b924 (= r
            6 reproducers agree; 10 formal covers as expected; timing pytest 4 passed; smoke shard
            200 runs, 25.0 M cycles, 0 div; race sweep 3,640 runs, 28.9 M cycles, 0 div.
            (First run 2026-12-22 on qa 780f1bb, h3's RTL: PASS.) It runs again in the new repo
-Open bugs: chip none; evidence 3, fixed on master, re-check above (P1 medium: the timing proofs still cover less than PROOFS.md says, P1b; P2: red team 14's 7 cases are refused, other spellings of a short or a floating pin still pass, P2b; P3 medium: gl_full's SDF step can fail green); clean machine: hardware C1-C3 low, C4 wording, firmware F2 medium (playground build needs pytest), F3 low. Fixed at the freeze: H3 (RTL), T1, T2 (keytiming), S10 (spec 0.14.1);
+Open bugs: chip none; evidence 1 (P1b medium: the timing proofs still cover less than PROOFS.md says; P2, P3 closed on master 30633fa, 3696bf3); clean machine: C1-C4 closed, firmware F2 medium (playground build needs pytest), F3 low; bench checks F12-F19 and F23-F25 (top of this page). Fixed at the freeze: H3 (RTL), T1, T2 (keytiming), S10 (spec 0.14.1);
            12 settled in the spec (H2a and S9 in 0.12.4, D-100); firmware 11 (F1 low: outside_cores.md names the wrong cause for nandland SPI_Slave; F2 medium: the playground build needs pytest; F3 low: playground links to branch fw; F4-F7 low: LATENCY.md wording and its workflow's configuration; F8, F9 medium: the playground dies on a deep expression and calls changed bytes unchanged; F10, F11 low)
 ```
 
@@ -308,10 +308,10 @@ fault of that item was caught and its claim holds.
 | Item | New faults tried | Result | Verdict |
 |---|---|---|---|
 | P1 timing proofs | red team 18: 38 new bugs in core, pin unit, tile, host, FIFO and capture, each planted on both tile kinds where the code is there, through master's 20 tasks | 12 caught, 25 not, 1 without a verdict. Of the 25: 19 inside or beside what PROOFS.md claims, 4 disclosed, 2 outside the claim and not listed | **still open** (P1b below); none of the bugs is in the chip |
-| P2 netlist equivalence | red team 19: 30 new wrong designs (18 netlists, 12 RTL sets), through master's repaired `formal/lec/run.sh` | 12 not accepted; 18 accepted, 4 of them disclosed in its README. The acceptances rest on partial proofs (about 340 of 15,312 cut points, those the edits touch); full proofs running on GitHub | **still open** for the check's claim (P2b below); the frozen chip has none of these forms |
+| P2 netlist equivalence | red team 19: 30 new wrong designs through the check at 62eb9d0; then, after master's second fix 30633fa, the 18 that had passed again and 14 more of QA's own | at 62eb9d0: 12 not accepted, 18 accepted; four of those proved in full on GitHub (run 51923558861), all "EQUIVALENT", one of them 16 edits at once. At 30633fa: 17 of the 18 refused, the 18th (`rtl_func`) is disclosed; of the 14 new, two pass, both notes | **closed** by 30633fa (P2b) |
 | P3 gate-level and SDF runs | 8 SDF files that do not carry the layout's delays, through `test/sdf_delays.py` (slow corner, the freeze's netlist); 6 pad faults through the catalogue harness (MISO floating, MISO X when 1, MISO X now and then, uio7's enable floating, uo5 a clock late, a one-clock glitch) | pads: 6 of 6 caught, at the first wrong cycle; clean copy passes. SDF: 3 of 8 refused | **the six gaps G1 to G6 closed; P3b closed** by 3696bf3 |
 | C1 `keyerasm.py -l` with `--check-timing` | `-o` and `-l` together, the options in the other order, a late program (exit 1, both files written), listing equal to the one without the check | 5 of 5 right | **closed** (a listing path in a folder that does not exist gives a Python traceback, exit 1: cosmetic) |
-| C2 README install block | the README's own lines on a fresh ubuntu:24.04 with git, python3 and Icarus only (run 51915158441, master 62eb9d0) | the venv and pip lines work. `cd test && make` does not: first "make: command not found", then, with make installed, cocotb's "find_libpython was not able to find a libpython". `pytest tools/`: 1 failed (no `yaml`; fixed since, BUGS 198), 2,571 passed, 41 min 35 s | **still open** (low). QA's own first fix was short: its 12-24 run had installed `python3-pip`, which brings both along. Fix: "On Ubuntu, install `python3-venv python3-dev make` first". Confirmed on master 3696bf3 (run 51920213969): with those three the whole block passes, `pytest tools/` 2,579 passed, 1,147 skipped in 34 min 15 s, `make` 111 tests, 107 pass, 4 skip, 0 fail in 29 min 9 s |
+| C2 README install block | the README's own lines on a fresh ubuntu:24.04 with git, python3 and Icarus only (run 51915158441, master 62eb9d0) | the venv and pip lines work. `cd test && make` does not: first "make: command not found", then, with make installed, cocotb's "find_libpython was not able to find a libpython". `pytest tools/`: 1 failed (no `yaml`; fixed since, BUGS 198), 2,571 passed, 41 min 35 s | **closed** by master's c220289, which names the three packages. QA's own first fix was short: its 12-24 run had installed `python3-pip`, which brings both along. Fix: "On Ubuntu, install `python3-venv python3-dev make` first". Confirmed on master 3696bf3 (run 51920213969): with those three the whole block passes, `pytest tools/` 2,579 passed, 1,147 skipped in 34 min 15 s, `make` 111 tests, 107 pass, 4 skip, 0 fail in 29 min 9 s |
 | C3 micropython | the package line and `tools/dayone/run.py` on the same image | installs in 3 s; 5 steps, PASS, 68 s ("about one minute") | **closed** |
 | F2 the browser page, firmware's | `tools/playground.py build` on python:3.9-slim and ubuntu:24.04 | exit 1 on both, "No module named 'pytest'"; the page then lacks `py/` and `learn/` | **still open** (medium: the README offers it under "Python alone, nothing to install") |
 | C4 wording | the points against README, SETUP, EVIDENCE, SUBMISSION, info.md | all taken but the two "Ahan writes this" places, which are Ahan's; the links to branch `qa` wait for the move (HANDOFF question 11) | **closed**, Ahan's two left |
@@ -378,7 +378,7 @@ the frozen RTL on both tile kinds; the core one fails on all 7 bugs of A, B
 and I, the tile one on `t10`), or when PROOFS.md, README and EVIDENCE say
 A to I are not proved. The report lists the eight sentences that say too much.
 
-**P2b (low for the frozen chip, medium for the claim; red team 19, 2026-12-26).**
+**P2b (closed; low for the frozen chip, medium for the claim; red team 19, 2026-12-26).**
 The plain shorts and undriven nets of red team 14 are refused now. The same
 faults written another way are accepted, and `formal/lec/README.md` says "every
 net with exactly one driver" and "Each class is now refused".
@@ -396,10 +396,15 @@ net with exactly one driver" and "Each class is now refused".
 `wand`, z or x constant, tri-state cell, `always`, attribute or reversed bus
 (0 lines each), and its RTL has `initial` only in the two simulation-only
 memory branches, no `.vh` macro used in an `ifdef` and no comment in the
-source list. The 15,312-point proof stands. Closes when the netlist must be
-only declarations, PDK cells or SRAMs and net-to-net assigns, without
-attributes, x or z, tri-state cells or width mismatches, and `lec.py` checks
-`init`; or when the README claims less. Files: `test/qa/redteam_19/`.
+source list. The 15,312-point proof stands. **Closed by master's 30633fa** (BUGS 201): the netlist
+must now be wires, PDK cells and SRAMs and nothing else, and `lec.py` refuses
+z, x and initial values in what Yosys read. Re-checked by QA the same day with
+14 more designs (`test/qa/recheck_110/p2/plant3.py`): 9 refused by a check, 1 by the proof, 1
+stopped by a Yosys error, 1 not wrong (an unconnected ring of two buffers), 2
+accepted. The two are notes, not an open bug: `r_dupkey`, a second
+`source_files:` key in info.yaml (YAML readers take the last, the check the
+first), and `r_constblk`, `always @(*) nc = NC8;`, which no simulator ever runs
+(the register reads x, so the RTL tests would show it). Files: `test/qa/redteam_19/`.
 
 ## Bugs for the firmware session
 

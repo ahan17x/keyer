@@ -458,9 +458,10 @@ jobs:
           mkdir -p out
           # red team 19's cases (Q-010) write their own RTL root, out/rtl; red team 14's edit rtl/ in place
           P=qa-tools/test/qa/redteam_14/plant_qa.py; echo "LEC_ROOT=$PWD/rtl" >> "$GITHUB_ENV"; echo "WANT=" >> "$GITHUB_ENV"
-          if python3 -I qa-tools/test/qa/redteam_19/plant_new.py --ids | jq -e --arg c "${{ matrix.case }}" 'index($c)' > /dev/null; then
-            P=qa-tools/test/qa/redteam_19/plant_new.py; echo "LEC_ROOT=$PWD/out/rtl" >> "$GITHUB_ENV"; echo "WANT=fail" >> "$GITHUB_ENV"
-          fi
+          for Q in redteam_19/plant_new.py recheck_110/p2/plant3.py; do
+            python3 -I qa-tools/test/qa/$Q --ids | jq -e --arg c "${{ matrix.case }}" 'index($c)' > /dev/null || continue
+            P=qa-tools/test/qa/$Q; echo "LEC_ROOT=$PWD/out/rtl" >> "$GITHUB_ENV"; echo "WANT=fail" >> "$GITHUB_ENV"
+          done
           python3 -I $P --apply "${{ matrix.case }}" tt_submission/tt_um_ahan17x_keyer.v "$PWD/rtl" "$PWD/out" | tee out/plant.txt
           diff tt_submission/tt_um_ahan17x_keyer.v out/netlist.v > out/netlist.diff || true
           git -C rtl diff > out/rtl.diff || true

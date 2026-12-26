@@ -545,3 +545,19 @@ in place and writing nothing there; no bench hardware, no WaveForms; damage is a
   51012864700): the control passes and all seven planted wrong designs pass (EQUIVALENT,
   15312 of 15312 points), qa_short_d included. P2 updated. Q-009 is complete; the farm resumes
   on rtl-freeze.
+- 2026-12-26: Q-010 item 1, round 1: 5,121 damaged recordings through every check of video 1
+  and the 60-row sweep; F12-F19 published as "Fix before filming". Round 2: the 403 inverted
+  bits that passed, sorted by what sigrok reads (30 change something); the chip's own capture in
+  8.5 (F12); an old VCD in 8.8 (F13); an old results file in the sweep (F23); 8.4 on two flat
+  files (F24); jtag_master's scan type (F25). Round 3: 1,435 bench-like damages, 360 pass, 128 of
+  the 140 decoded read the same. The filmed lines equal the golden model on 55 of 59 rows compared.
+- 2026-12-26: Q-010 item 2: docs/bench_1225.md and BENCH 8.9 against the raw logs: F20-F22.
+- 2026-12-26: Q-010 item 3 (D-110 re-check): C1, C3, C4 closed; C2 closed after a second fix
+  (python3-dev, make; runs 51915158441, 51920213969); P3's G1-G6 closed, P3b found, fixed by
+  3696bf3 and closed; red team 19 on P2 (18 of 30 wrong designs accepted at 62eb9d0, four proved
+  in full, run 51923558861), fixed by 30633fa, re-checked with 14 more and closed; red team 18 on
+  P1: 25 of 38 new bugs not caught, P1b open. Corrected: QA had written that every wire delay was
+  placed in the SDF run; 191 to 198 per corner were dropped, all 0.000 or 0.001 ns.
+- 2026-12-26: farm at 34.54e9 cycles on the frozen tree, 0 divergences; its chain runs to
+  2027-01-18. It stood still for about two hours today while the clean-machine and lec runs used
+  its slot.

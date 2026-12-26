@@ -1,0 +1,21 @@
+rtl_check: 21 source files: no synthesis-only or simulation-only code, no level-sensitive event list, no hot comment, config.json keys known
+PDK models: IHP-Open-PDK e73adb4045731ddec21634146d536380057f6a26
+netlist: CI/out/netlist.v (0d1cd98cd8944d87)
+cells.py: 57 cell types; specify blocks deleted: 57; UDP instances named: 4; delayed_ assigns added: 3; UDPs modelled: ihp_dff_r, ihp_mux2, ihp_mux4
+check_cells: 52 cell types compared, 0 differences
+gold: src/ (19 files), chparam -set NCORES 3 -set MEM512 1
+Warning: Replacing memory \loop_r with list of registers. See CI/out/rtl/src/keyer_front.v:125
+Warning: Replacing memory \pass_r with list of registers. See CI/out/rtl/src/keyer_front.v:124
+Warning: Replacing memory \own_r with list of registers. See CI/out/rtl/src/keyer_front.v:123
+  gold: Yosys recodes the FSM state register tt_um_ahan17x_keyer.tile1.u_tile.u_ser.tx_state.
+  gold: Yosys recodes the FSM state register tt_um_ahan17x_keyer.tile2.u_tile.u_ser.tx_state.
+  gold: Yosys recodes the FSM state register tt_um_ahan17x_keyer.tile0.u_tile.u_ser.tx_state.
+FSM recoding: 3 state registers; 8967 are proven and 0 are unproven ($equiv points, the RTL against itself recoded)
+flops: gold 5113, gate 4952; macros: gold 3, gate 3
+1. paired by name: 4904
+2. paired by function (no name in common): 48
+3. gold flops synthesis removed: 1 constant (1 at 0, 0 at 1), 160 duplicates of a paired flop
+paired 4952 flops: gold 4952 of 5113 (+161 removed by synthesis, each proved below), gate 4952 of 4952; unpaired gold 0, gate 0
+runtime 1837 s, peak memory 2683 MB (largest single step)
+proven 15313 of 15313 equivalence points (every flop's data, clock and reset, every macro pin, every output, every removed flop's obligation)
+EQUIVALENT

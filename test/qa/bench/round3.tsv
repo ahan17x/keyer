@@ -1,0 +1,1495 @@
+ad5626	control	as recorded	PASS
+ad5626	lost	3 u of samples lost after 20 % of the edges	fail
+ad5626	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+ad5626	lost	30 u of samples lost after 20 % of the edges	fail
+ad5626	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+ad5626	lost	3 u of samples lost after 50 % of the edges	PASS
+ad5626	frozen	all lines frozen for 3 u after 50 % of the edges	PASS
+ad5626	lost	30 u of samples lost after 50 % of the edges	fail
+ad5626	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+ad5626	lost	3 u of samples lost after 80 % of the edges	fail
+ad5626	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+ad5626	lost	30 u of samples lost after 80 % of the edges	fail
+ad5626	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+ad5626	late start	the first 5 % of the edges missing	fail
+ad5626	late start	the first 30 % of the edges missing	fail
+ad5626	twice	the middle fifth of the edges recorded twice	fail
+ad5626	twice	the second half again at the end	fail
+ad5626	one line	DIO 6 late by u/2	PASS
+ad5626	one line	DIO 6 late by 2 u	fail
+ad5626	one line	DIO 6 upside down	fail
+ad5626	one line	DIO 6 rises late by 0.4 u	PASS
+ad5626	one line	DIO 6 a 0.4 u glitch in every tenth level	PASS
+ad5626	one line	DIO 7 late by u/2	PASS
+ad5626	one line	DIO 7 late by 2 u	fail
+ad5626	one line	DIO 7 upside down	fail
+ad5626	one line	DIO 7 rises late by 0.4 u	PASS
+ad5626	one line	DIO 7 a 0.4 u glitch in every tenth level	PASS
+ad5626	one line	DIO 9 late by u/2	PASS
+ad5626	one line	DIO 9 late by 2 u	PASS
+ad5626	one line	DIO 9 upside down	fail
+ad5626	one line	DIO 9 rises late by 0.4 u	PASS
+ad5626	one line	DIO 9 a 0.4 u glitch in every tenth level	fail
+ad5626	one line	DIO 10 late by u/2	PASS
+ad5626	one line	DIO 10 late by 2 u	PASS
+ad5626	one line	DIO 10 upside down	PASS
+ad5626	one line	DIO 10 rises late by 0.4 u	PASS
+am230x	control	as recorded	PASS
+am230x	lost	3 u of samples lost after 20 % of the edges	fail
+am230x	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+am230x	lost	30 u of samples lost after 20 % of the edges	fail
+am230x	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+am230x	lost	3 u of samples lost after 50 % of the edges	fail
+am230x	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+am230x	lost	30 u of samples lost after 50 % of the edges	fail
+am230x	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+am230x	lost	3 u of samples lost after 80 % of the edges	fail
+am230x	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+am230x	lost	30 u of samples lost after 80 % of the edges	fail
+am230x	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+am230x	late start	the first 5 % of the edges missing	fail
+am230x	late start	the first 30 % of the edges missing	fail
+am230x	twice	the middle fifth of the edges recorded twice	fail
+am230x	twice	the second half again at the end	PASS
+am230x	one line	DIO 9 upside down	fail
+am230x	one line	DIO 9 rises late by 0.4 u	fail
+am230x	one line	DIO 9 a 0.4 u glitch in every tenth level	fail
+arm_itm	control	as recorded	PASS
+arm_itm	lost	3 u of samples lost after 20 % of the edges	fail
+arm_itm	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+arm_itm	lost	30 u of samples lost after 20 % of the edges	fail
+arm_itm	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+arm_itm	lost	3 u of samples lost after 50 % of the edges	fail
+arm_itm	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+arm_itm	lost	30 u of samples lost after 50 % of the edges	fail
+arm_itm	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+arm_itm	lost	3 u of samples lost after 80 % of the edges	fail
+arm_itm	frozen	all lines frozen for 3 u after 80 % of the edges	PASS
+arm_itm	lost	30 u of samples lost after 80 % of the edges	fail
+arm_itm	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+arm_itm	late start	the first 5 % of the edges missing	fail
+arm_itm	late start	the first 30 % of the edges missing	fail
+arm_itm	twice	the middle fifth of the edges recorded twice	fail
+arm_itm	twice	the second half again at the end	fail
+arm_itm	one line	DIO 6 upside down	fail
+arm_itm	one line	DIO 6 rises late by 0.4 u	PASS
+arm_itm	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+aud	control	as recorded	PASS
+aud	lost	3 u of samples lost after 20 % of the edges	PASS
+aud	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+aud	lost	30 u of samples lost after 20 % of the edges	PASS
+aud	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+aud	lost	3 u of samples lost after 50 % of the edges	fail
+aud	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+aud	lost	30 u of samples lost after 50 % of the edges	PASS
+aud	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+aud	lost	3 u of samples lost after 80 % of the edges	fail
+aud	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+aud	lost	30 u of samples lost after 80 % of the edges	PASS
+aud	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+aud	late start	the first 5 % of the edges missing	fail
+aud	late start	the first 30 % of the edges missing	fail
+aud	twice	the middle fifth of the edges recorded twice	fail
+aud	twice	the second half again at the end	fail
+aud	one line	DIO 6 late by u/2	fail
+aud	one line	DIO 6 late by 2 u	fail
+aud	one line	DIO 6 upside down	fail
+aud	one line	DIO 6 rises late by 0.4 u	fail
+aud	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+aud	one line	DIO 7 late by u/2	fail
+aud	one line	DIO 7 late by 2 u	fail
+aud	one line	DIO 7 upside down	fail
+aud	one line	DIO 7 rises late by 0.4 u	fail
+aud	one line	DIO 7 a 0.4 u glitch in every tenth level	fail
+aud	one line	DIO 9 late by u/2	fail
+aud	one line	DIO 9 late by 2 u	fail
+aud	one line	DIO 9 upside down	fail
+aud	one line	DIO 9 rises late by 0.4 u	fail
+aud	one line	DIO 9 a 0.4 u glitch in every tenth level	fail
+aud	one line	DIO 10 late by u/2	fail
+aud	one line	DIO 10 late by 2 u	fail
+aud	one line	DIO 10 upside down	fail
+aud	one line	DIO 10 rises late by 0.4 u	fail
+aud	one line	DIO 10 a 0.4 u glitch in every tenth level	fail
+aud	one line	DIO 11 late by u/2	fail
+aud	one line	DIO 11 late by 2 u	fail
+aud	one line	DIO 11 upside down	fail
+aud	one line	DIO 11 rises late by 0.4 u	fail
+aud	one line	DIO 11 a 0.4 u glitch in every tenth level	fail
+aud	one line	DIO 12 late by u/2	fail
+aud	one line	DIO 12 late by 2 u	fail
+aud	one line	DIO 12 upside down	fail
+aud	one line	DIO 12 rises late by 0.4 u	PASS
+aud	one line	DIO 12 a 0.4 u glitch in every tenth level	PASS
+caliper	control	as recorded	PASS
+caliper	lost	3 u of samples lost after 20 % of the edges	fail
+caliper	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+caliper	lost	30 u of samples lost after 20 % of the edges	fail
+caliper	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+caliper	lost	3 u of samples lost after 50 % of the edges	fail
+caliper	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+caliper	lost	30 u of samples lost after 50 % of the edges	fail
+caliper	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+caliper	lost	3 u of samples lost after 80 % of the edges	fail
+caliper	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+caliper	lost	30 u of samples lost after 80 % of the edges	fail
+caliper	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+caliper	late start	the first 5 % of the edges missing	fail
+caliper	late start	the first 30 % of the edges missing	fail
+caliper	twice	the middle fifth of the edges recorded twice	fail
+caliper	twice	the second half again at the end	fail
+caliper	one line	DIO 9 late by u/2	PASS
+caliper	one line	DIO 9 late by 2 u	fail
+caliper	one line	DIO 9 upside down	fail
+caliper	one line	DIO 9 rises late by 0.4 u	PASS
+caliper	one line	DIO 10 late by u/2	PASS
+caliper	one line	DIO 10 late by 2 u	fail
+caliper	one line	DIO 10 upside down	fail
+caliper	one line	DIO 10 rises late by 0.4 u	PASS
+caliper	one line	DIO 10 a 0.4 u glitch in every tenth level	PASS
+dali	control	as recorded	PASS
+dali	lost	3 u of samples lost after 20 % of the edges	fail
+dali	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+dali	lost	30 u of samples lost after 20 % of the edges	fail
+dali	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+dali	lost	3 u of samples lost after 50 % of the edges	fail
+dali	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+dali	lost	30 u of samples lost after 50 % of the edges	fail
+dali	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+dali	lost	3 u of samples lost after 80 % of the edges	fail
+dali	frozen	all lines frozen for 3 u after 80 % of the edges	PASS
+dali	lost	30 u of samples lost after 80 % of the edges	fail
+dali	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+dali	late start	the first 5 % of the edges missing	fail
+dali	late start	the first 30 % of the edges missing	fail
+dali	twice	the middle fifth of the edges recorded twice	fail
+dali	twice	the second half again at the end	fail
+dali	one line	DIO 9 upside down	fail
+dali	one line	DIO 9 rises late by 0.4 u	PASS
+dsi	control	as recorded	PASS
+dsi	lost	3 u of samples lost after 20 % of the edges	fail
+dsi	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+dsi	lost	30 u of samples lost after 20 % of the edges	fail
+dsi	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+dsi	lost	3 u of samples lost after 50 % of the edges	fail
+dsi	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+dsi	lost	30 u of samples lost after 50 % of the edges	fail
+dsi	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+dsi	lost	3 u of samples lost after 80 % of the edges	fail
+dsi	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+dsi	lost	30 u of samples lost after 80 % of the edges	fail
+dsi	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+dsi	late start	the first 5 % of the edges missing	fail
+dsi	late start	the first 30 % of the edges missing	fail
+dsi	twice	the middle fifth of the edges recorded twice	fail
+dsi	twice	the second half again at the end	fail
+dsi	one line	DIO 6 upside down	fail
+dsi	one line	DIO 6 rises late by 0.4 u	fail
+em4305	control	as recorded	PASS
+em4305	lost	3 u of samples lost after 20 % of the edges	PASS
+em4305	frozen	all lines frozen for 3 u after 20 % of the edges	PASS
+em4305	lost	30 u of samples lost after 20 % of the edges	PASS
+em4305	frozen	all lines frozen for 30 u after 20 % of the edges	PASS
+em4305	lost	3 u of samples lost after 50 % of the edges	PASS
+em4305	frozen	all lines frozen for 3 u after 50 % of the edges	PASS
+em4305	lost	30 u of samples lost after 50 % of the edges	PASS
+em4305	frozen	all lines frozen for 30 u after 50 % of the edges	PASS
+em4305	lost	3 u of samples lost after 80 % of the edges	PASS
+em4305	frozen	all lines frozen for 3 u after 80 % of the edges	PASS
+em4305	lost	30 u of samples lost after 80 % of the edges	PASS
+em4305	frozen	all lines frozen for 30 u after 80 % of the edges	PASS
+em4305	late start	the first 5 % of the edges missing	fail
+em4305	late start	the first 30 % of the edges missing	fail
+em4305	twice	the middle fifth of the edges recorded twice	PASS
+em4305	twice	the second half again at the end	PASS
+em4305	one line	DIO 6 upside down	PASS
+em4305	one line	DIO 6 rises late by 0.4 u	PASS
+em4305	one line	DIO 6 a 0.4 u glitch in every tenth level	PASS
+flexray	control	as recorded	PASS
+flexray	lost	3 u of samples lost after 20 % of the edges	fail
+flexray	frozen	all lines frozen for 3 u after 20 % of the edges	PASS
+flexray	lost	30 u of samples lost after 20 % of the edges	fail
+flexray	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+flexray	lost	3 u of samples lost after 50 % of the edges	fail
+flexray	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+flexray	lost	30 u of samples lost after 50 % of the edges	fail
+flexray	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+flexray	lost	3 u of samples lost after 80 % of the edges	fail
+flexray	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+flexray	lost	30 u of samples lost after 80 % of the edges	fail
+flexray	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+flexray	late start	the first 5 % of the edges missing	fail
+flexray	late start	the first 30 % of the edges missing	fail
+flexray	twice	the middle fifth of the edges recorded twice	fail
+flexray	twice	the second half again at the end	fail
+flexray	one line	DIO 6 late by u/2	PASS
+flexray	one line	DIO 6 late by 2 u	fail
+flexray	one line	DIO 6 upside down	fail
+flexray	one line	DIO 6 rises late by 0.4 u	PASS
+flexray	one line	DIO 6 a 0.4 u glitch in every tenth level	PASS
+flexray	one line	DIO 7 late by u/2	PASS
+flexray	one line	DIO 7 late by 2 u	fail
+flexray	one line	DIO 7 upside down	fail
+flexray	one line	DIO 7 rises late by 0.4 u	PASS
+i2s	control	as recorded	PASS
+i2s	lost	3 u of samples lost after 20 % of the edges	fail
+i2s	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+i2s	lost	30 u of samples lost after 20 % of the edges	fail
+i2s	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+i2s	lost	3 u of samples lost after 50 % of the edges	fail
+i2s	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+i2s	lost	30 u of samples lost after 50 % of the edges	fail
+i2s	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+i2s	lost	3 u of samples lost after 80 % of the edges	fail
+i2s	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+i2s	lost	30 u of samples lost after 80 % of the edges	fail
+i2s	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+i2s	late start	the first 5 % of the edges missing	fail
+i2s	late start	the first 30 % of the edges missing	fail
+i2s	twice	the middle fifth of the edges recorded twice	fail
+i2s	twice	the second half again at the end	fail
+i2s	one line	DIO 6 late by u/2	fail
+i2s	one line	DIO 6 late by 2 u	fail
+i2s	one line	DIO 6 upside down	fail
+i2s	one line	DIO 6 rises late by 0.4 u	PASS
+i2s	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+i2s	one line	DIO 7 late by u/2	PASS
+i2s	one line	DIO 7 late by 2 u	fail
+i2s	one line	DIO 7 upside down	fail
+i2s	one line	DIO 7 rises late by 0.4 u	PASS
+i2s	one line	DIO 7 a 0.4 u glitch in every tenth level	PASS
+i2s	one line	DIO 8 late by u/2	PASS
+i2s	one line	DIO 8 late by 2 u	PASS
+i2s	one line	DIO 8 upside down	fail
+i2s	one line	DIO 8 rises late by 0.4 u	PASS
+i2s	one line	DIO 8 a 0.4 u glitch in every tenth level	PASS
+ir_rc5	control	as recorded	PASS
+ir_rc5	lost	3 u of samples lost after 20 % of the edges	fail
+ir_rc5	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+ir_rc5	lost	30 u of samples lost after 20 % of the edges	fail
+ir_rc5	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+ir_rc5	lost	3 u of samples lost after 50 % of the edges	fail
+ir_rc5	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+ir_rc5	lost	30 u of samples lost after 50 % of the edges	fail
+ir_rc5	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+ir_rc5	lost	3 u of samples lost after 80 % of the edges	fail
+ir_rc5	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+ir_rc5	lost	30 u of samples lost after 80 % of the edges	fail
+ir_rc5	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+ir_rc5	late start	the first 5 % of the edges missing	fail
+ir_rc5	late start	the first 30 % of the edges missing	fail
+ir_rc5	twice	the middle fifth of the edges recorded twice	fail
+ir_rc5	twice	the second half again at the end	PASS
+ir_rc5	one line	DIO 6 upside down	PASS
+ir_rc5	one line	DIO 6 rises late by 0.4 u	PASS
+ir_sirc	control	as recorded	PASS
+ir_sirc	lost	3 u of samples lost after 20 % of the edges	fail
+ir_sirc	frozen	all lines frozen for 3 u after 20 % of the edges	PASS
+ir_sirc	lost	30 u of samples lost after 20 % of the edges	fail
+ir_sirc	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+ir_sirc	lost	3 u of samples lost after 50 % of the edges	fail
+ir_sirc	frozen	all lines frozen for 3 u after 50 % of the edges	PASS
+ir_sirc	lost	30 u of samples lost after 50 % of the edges	fail
+ir_sirc	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+ir_sirc	lost	3 u of samples lost after 80 % of the edges	fail
+ir_sirc	frozen	all lines frozen for 3 u after 80 % of the edges	PASS
+ir_sirc	lost	30 u of samples lost after 80 % of the edges	fail
+ir_sirc	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+ir_sirc	late start	the first 5 % of the edges missing	fail
+ir_sirc	late start	the first 30 % of the edges missing	fail
+ir_sirc	twice	the middle fifth of the edges recorded twice	fail
+ir_sirc	twice	the second half again at the end	fail
+ir_sirc	one line	DIO 6 late by u/2	PASS
+ir_sirc	one line	DIO 6 late by 2 u	fail
+ir_sirc	one line	DIO 6 upside down	fail
+ir_sirc	one line	DIO 6 rises late by 0.4 u	PASS
+ir_sirc	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+ir_sirc	one line	DIO 7 late by u/2	PASS
+ir_sirc	one line	DIO 7 late by 2 u	PASS
+ir_sirc	one line	DIO 7 upside down	fail
+ir_sirc	one line	DIO 7 rises late by 0.4 u	PASS
+jtag_master	control	as recorded	PASS
+jtag_master	lost	3 u of samples lost after 20 % of the edges	fail
+jtag_master	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+jtag_master	lost	30 u of samples lost after 20 % of the edges	fail
+jtag_master	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+jtag_master	lost	3 u of samples lost after 50 % of the edges	fail
+jtag_master	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+jtag_master	lost	30 u of samples lost after 50 % of the edges	fail
+jtag_master	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+jtag_master	lost	3 u of samples lost after 80 % of the edges	fail
+jtag_master	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+jtag_master	lost	30 u of samples lost after 80 % of the edges	fail
+jtag_master	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+jtag_master	late start	the first 5 % of the edges missing	fail
+jtag_master	late start	the first 30 % of the edges missing	fail
+jtag_master	twice	the middle fifth of the edges recorded twice	fail
+jtag_master	twice	the second half again at the end	PASS
+jtag_master	one line	DIO 0 late by u/2	PASS
+jtag_master	one line	DIO 0 late by 2 u	fail
+jtag_master	one line	DIO 0 upside down	PASS
+jtag_master	one line	DIO 0 rises late by 0.4 u	PASS
+jtag_master	one line	DIO 1 late by u/2	PASS
+jtag_master	one line	DIO 1 late by 2 u	fail
+jtag_master	one line	DIO 1 upside down	fail
+jtag_master	one line	DIO 1 rises late by 0.4 u	PASS
+jtag_master	one line	DIO 1 a 0.4 u glitch in every tenth level	PASS
+jtag_master	one line	DIO 6 late by u/2	PASS
+jtag_master	one line	DIO 6 late by 2 u	fail
+jtag_master	one line	DIO 6 upside down	fail
+jtag_master	one line	DIO 6 rises late by 0.4 u	PASS
+jtag_master	one line	DIO 6 a 0.4 u glitch in every tenth level	PASS
+lfast	control	as recorded	PASS
+lfast	lost	3 u of samples lost after 20 % of the edges	fail
+lfast	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+lfast	lost	30 u of samples lost after 20 % of the edges	fail
+lfast	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+lfast	lost	3 u of samples lost after 50 % of the edges	fail
+lfast	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+lfast	lost	30 u of samples lost after 50 % of the edges	fail
+lfast	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+lfast	lost	3 u of samples lost after 80 % of the edges	fail
+lfast	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+lfast	lost	30 u of samples lost after 80 % of the edges	fail
+lfast	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+lfast	late start	the first 5 % of the edges missing	fail
+lfast	late start	the first 30 % of the edges missing	fail
+lfast	twice	the middle fifth of the edges recorded twice	fail
+lfast	twice	the second half again at the end	fail
+lfast	one line	DIO 6 upside down	fail
+lfast	one line	DIO 6 rises late by 0.4 u	fail
+lfast	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+ltc242x	control	as recorded	PASS
+ltc242x	lost	3 u of samples lost after 20 % of the edges	fail
+ltc242x	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+ltc242x	lost	30 u of samples lost after 20 % of the edges	fail
+ltc242x	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+ltc242x	lost	3 u of samples lost after 50 % of the edges	fail
+ltc242x	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+ltc242x	lost	30 u of samples lost after 50 % of the edges	fail
+ltc242x	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+ltc242x	lost	3 u of samples lost after 80 % of the edges	fail
+ltc242x	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+ltc242x	lost	30 u of samples lost after 80 % of the edges	fail
+ltc242x	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+ltc242x	late start	the first 5 % of the edges missing	fail
+ltc242x	late start	the first 30 % of the edges missing	fail
+ltc242x	twice	the middle fifth of the edges recorded twice	fail
+ltc242x	twice	the second half again at the end	fail
+ltc242x	one line	DIO 9 late by u/2	PASS
+ltc242x	one line	DIO 9 late by 2 u	fail
+ltc242x	one line	DIO 9 upside down	fail
+ltc242x	one line	DIO 9 rises late by 0.4 u	PASS
+ltc242x	one line	DIO 10 late by u/2	PASS
+ltc242x	one line	DIO 10 late by 2 u	fail
+ltc242x	one line	DIO 10 upside down	PASS
+ltc242x	one line	DIO 10 rises late by 0.4 u	PASS
+ltc242x	one line	DIO 11 late by u/2	PASS
+ltc242x	one line	DIO 11 late by 2 u	fail
+ltc242x	one line	DIO 11 upside down	fail
+ltc242x	one line	DIO 11 rises late by 0.4 u	PASS
+ltc242x	one line	DIO 11 a 0.4 u glitch in every tenth level	fail
+max72xx	control	as recorded	PASS
+max72xx	lost	3 u of samples lost after 20 % of the edges	fail
+max72xx	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+max72xx	lost	30 u of samples lost after 20 % of the edges	fail
+max72xx	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+max72xx	lost	3 u of samples lost after 50 % of the edges	fail
+max72xx	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+max72xx	lost	30 u of samples lost after 50 % of the edges	fail
+max72xx	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+max72xx	lost	3 u of samples lost after 80 % of the edges	fail
+max72xx	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+max72xx	lost	30 u of samples lost after 80 % of the edges	fail
+max72xx	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+max72xx	late start	the first 5 % of the edges missing	fail
+max72xx	late start	the first 30 % of the edges missing	fail
+max72xx	twice	the middle fifth of the edges recorded twice	fail
+max72xx	twice	the second half again at the end	fail
+max72xx	one line	DIO 6 late by u/2	PASS
+max72xx	one line	DIO 6 late by 2 u	fail
+max72xx	one line	DIO 6 upside down	fail
+max72xx	one line	DIO 6 rises late by 0.4 u	PASS
+max72xx	one line	DIO 7 late by u/2	PASS
+max72xx	one line	DIO 7 late by 2 u	fail
+max72xx	one line	DIO 7 upside down	fail
+max72xx	one line	DIO 7 rises late by 0.4 u	PASS
+max72xx	one line	DIO 7 a 0.4 u glitch in every tenth level	fail
+max72xx	one line	DIO 8 late by u/2	PASS
+max72xx	one line	DIO 8 late by 2 u	fail
+max72xx	one line	DIO 8 upside down	fail
+max72xx	one line	DIO 8 rises late by 0.4 u	PASS
+miller	control	as recorded	PASS
+miller	lost	3 u of samples lost after 20 % of the edges	fail
+miller	frozen	all lines frozen for 3 u after 20 % of the edges	PASS
+miller	lost	30 u of samples lost after 20 % of the edges	fail
+miller	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+miller	lost	3 u of samples lost after 50 % of the edges	fail
+miller	frozen	all lines frozen for 3 u after 50 % of the edges	PASS
+miller	lost	30 u of samples lost after 50 % of the edges	fail
+miller	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+miller	lost	3 u of samples lost after 80 % of the edges	fail
+miller	frozen	all lines frozen for 3 u after 80 % of the edges	PASS
+miller	lost	30 u of samples lost after 80 % of the edges	fail
+miller	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+miller	late start	the first 5 % of the edges missing	fail
+miller	late start	the first 30 % of the edges missing	fail
+miller	twice	the middle fifth of the edges recorded twice	fail
+miller	twice	the second half again at the end	fail
+miller	one line	DIO 6 upside down	fail
+miller	one line	DIO 6 rises late by 0.4 u	PASS
+miller	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+morse	control	as recorded	PASS
+morse	lost	3 u of samples lost after 20 % of the edges	fail
+morse	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+morse	lost	30 u of samples lost after 20 % of the edges	fail
+morse	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+morse	lost	3 u of samples lost after 50 % of the edges	fail
+morse	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+morse	lost	30 u of samples lost after 50 % of the edges	fail
+morse	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+morse	lost	3 u of samples lost after 80 % of the edges	fail
+morse	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+morse	lost	30 u of samples lost after 80 % of the edges	fail
+morse	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+morse	late start	the first 5 % of the edges missing	fail
+morse	late start	the first 30 % of the edges missing	fail
+morse	twice	the middle fifth of the edges recorded twice	fail
+morse	twice	the second half again at the end	fail
+morse	one line	DIO 6 upside down	fail
+morse	one line	DIO 6 rises late by 0.4 u	fail
+morse	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+ook	control	as recorded	PASS
+ook	lost	3 u of samples lost after 20 % of the edges	fail
+ook	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+ook	lost	30 u of samples lost after 20 % of the edges	fail
+ook	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+ook	lost	3 u of samples lost after 50 % of the edges	fail
+ook	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+ook	lost	30 u of samples lost after 50 % of the edges	fail
+ook	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+ook	lost	3 u of samples lost after 80 % of the edges	fail
+ook	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+ook	lost	30 u of samples lost after 80 % of the edges	fail
+ook	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+ook	late start	the first 5 % of the edges missing	fail
+ook	late start	the first 30 % of the edges missing	fail
+ook	twice	the middle fifth of the edges recorded twice	fail
+ook	twice	the second half again at the end	fail
+ook	one line	DIO 6 upside down	fail
+ook	one line	DIO 6 rises late by 0.4 u	PASS
+ook	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+pjdl	control	as recorded	PASS
+pjdl	lost	3 u of samples lost after 20 % of the edges	fail
+pjdl	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+pjdl	lost	30 u of samples lost after 20 % of the edges	fail
+pjdl	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+pjdl	lost	3 u of samples lost after 50 % of the edges	fail
+pjdl	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+pjdl	lost	30 u of samples lost after 50 % of the edges	fail
+pjdl	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+pjdl	lost	3 u of samples lost after 80 % of the edges	fail
+pjdl	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+pjdl	lost	30 u of samples lost after 80 % of the edges	fail
+pjdl	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+pjdl	late start	the first 5 % of the edges missing	fail
+pjdl	late start	the first 30 % of the edges missing	fail
+pjdl	twice	the middle fifth of the edges recorded twice	fail
+pjdl	twice	the second half again at the end	fail
+pjdl	one line	DIO 9 upside down	fail
+pjdl	one line	DIO 9 rises late by 0.4 u	fail
+pjdl	one line	DIO 9 a 0.4 u glitch in every tenth level	fail
+qi	control	as recorded	PASS
+qi	lost	3 u of samples lost after 20 % of the edges	fail
+qi	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+qi	lost	30 u of samples lost after 20 % of the edges	fail
+qi	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+qi	lost	3 u of samples lost after 50 % of the edges	fail
+qi	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+qi	lost	30 u of samples lost after 50 % of the edges	fail
+qi	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+qi	lost	3 u of samples lost after 80 % of the edges	fail
+qi	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+qi	lost	30 u of samples lost after 80 % of the edges	fail
+qi	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+qi	late start	the first 5 % of the edges missing	fail
+qi	late start	the first 30 % of the edges missing	fail
+qi	twice	the middle fifth of the edges recorded twice	fail
+qi	twice	the second half again at the end	fail
+qi	one line	DIO 6 upside down	fail
+qi	one line	DIO 6 rises late by 0.4 u	fail
+rgb_led_spi	control	as recorded	PASS
+rgb_led_spi	lost	3 u of samples lost after 20 % of the edges	fail
+rgb_led_spi	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+rgb_led_spi	lost	30 u of samples lost after 20 % of the edges	fail
+rgb_led_spi	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+rgb_led_spi	lost	3 u of samples lost after 50 % of the edges	fail
+rgb_led_spi	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+rgb_led_spi	lost	30 u of samples lost after 50 % of the edges	fail
+rgb_led_spi	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+rgb_led_spi	lost	3 u of samples lost after 80 % of the edges	fail
+rgb_led_spi	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+rgb_led_spi	lost	30 u of samples lost after 80 % of the edges	fail
+rgb_led_spi	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+rgb_led_spi	late start	the first 5 % of the edges missing	fail
+rgb_led_spi	late start	the first 30 % of the edges missing	fail
+rgb_led_spi	twice	the middle fifth of the edges recorded twice	fail
+rgb_led_spi	twice	the second half again at the end	fail
+rgb_led_spi	one line	DIO 6 late by u/2	PASS
+rgb_led_spi	one line	DIO 6 late by 2 u	fail
+rgb_led_spi	one line	DIO 6 upside down	PASS
+rgb_led_spi	one line	DIO 6 rises late by 0.4 u	PASS
+rgb_led_spi	one line	DIO 7 late by u/2	PASS
+rgb_led_spi	one line	DIO 7 late by 2 u	fail
+rgb_led_spi	one line	DIO 7 upside down	fail
+rgb_led_spi	one line	DIO 7 rises late by 0.4 u	PASS
+rgb_led_spi	one line	DIO 7 a 0.4 u glitch in every tenth level	PASS
+sbus_futaba	control	as recorded	PASS
+sbus_futaba	lost	3 u of samples lost after 20 % of the edges	fail
+sbus_futaba	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+sbus_futaba	lost	30 u of samples lost after 20 % of the edges	fail
+sbus_futaba	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+sbus_futaba	lost	3 u of samples lost after 50 % of the edges	fail
+sbus_futaba	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+sbus_futaba	lost	30 u of samples lost after 50 % of the edges	fail
+sbus_futaba	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+sbus_futaba	lost	3 u of samples lost after 80 % of the edges	fail
+sbus_futaba	frozen	all lines frozen for 3 u after 80 % of the edges	PASS
+sbus_futaba	lost	30 u of samples lost after 80 % of the edges	fail
+sbus_futaba	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+sbus_futaba	late start	the first 5 % of the edges missing	fail
+sbus_futaba	late start	the first 30 % of the edges missing	fail
+sbus_futaba	twice	the middle fifth of the edges recorded twice	fail
+sbus_futaba	twice	the second half again at the end	fail
+sbus_futaba	one line	DIO 6 upside down	fail
+sbus_futaba	one line	DIO 6 rises late by 0.4 u	PASS
+sbus_futaba	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+sdcard_sd	control	as recorded	PASS
+sdcard_sd	lost	3 u of samples lost after 20 % of the edges	PASS
+sdcard_sd	frozen	all lines frozen for 3 u after 20 % of the edges	PASS
+sdcard_sd	lost	30 u of samples lost after 20 % of the edges	PASS
+sdcard_sd	frozen	all lines frozen for 30 u after 20 % of the edges	PASS
+sdcard_sd	lost	3 u of samples lost after 50 % of the edges	PASS
+sdcard_sd	frozen	all lines frozen for 3 u after 50 % of the edges	PASS
+sdcard_sd	lost	30 u of samples lost after 50 % of the edges	fail
+sdcard_sd	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+sdcard_sd	lost	3 u of samples lost after 80 % of the edges	fail
+sdcard_sd	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+sdcard_sd	lost	30 u of samples lost after 80 % of the edges	fail
+sdcard_sd	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+sdcard_sd	late start	the first 5 % of the edges missing	PASS
+sdcard_sd	late start	the first 30 % of the edges missing	fail
+sdcard_sd	twice	the middle fifth of the edges recorded twice	fail
+sdcard_sd	twice	the second half again at the end	fail
+sdcard_sd	one line	DIO 6 late by u/2	PASS
+sdcard_sd	one line	DIO 6 late by 2 u	fail
+sdcard_sd	one line	DIO 6 upside down	PASS
+sdcard_sd	one line	DIO 6 rises late by 0.4 u	PASS
+sdcard_sd	one line	DIO 9 late by u/2	PASS
+sdcard_sd	one line	DIO 9 late by 2 u	PASS
+sdcard_sd	one line	DIO 9 upside down	fail
+sdcard_sd	one line	DIO 9 rises late by 0.4 u	PASS
+sdcard_sd	one line	DIO 9 a 0.4 u glitch in every tenth level	PASS
+seven_segment	control	as recorded	PASS
+seven_segment	lost	3 u of samples lost after 20 % of the edges	PASS
+seven_segment	frozen	all lines frozen for 3 u after 20 % of the edges	PASS
+seven_segment	lost	30 u of samples lost after 20 % of the edges	PASS
+seven_segment	frozen	all lines frozen for 30 u after 20 % of the edges	PASS
+seven_segment	late start	the first 5 % of the edges missing	fail
+seven_segment	late start	the first 30 % of the edges missing	fail
+seven_segment	twice	the middle fifth of the edges recorded twice	fail
+seven_segment	twice	the second half again at the end	fail
+seven_segment	one line	DIO 6 late by u/2	PASS
+seven_segment	one line	DIO 6 late by 2 u	PASS
+seven_segment	one line	DIO 6 upside down	fail
+seven_segment	one line	DIO 6 rises late by 0.4 u	PASS
+seven_segment	one line	DIO 6 a 0.4 u glitch in every tenth level	PASS
+seven_segment	one line	DIO 7 late by u/2	PASS
+seven_segment	one line	DIO 7 late by 2 u	PASS
+seven_segment	one line	DIO 7 upside down	fail
+seven_segment	one line	DIO 7 rises late by 0.4 u	PASS
+seven_segment	one line	DIO 7 a 0.4 u glitch in every tenth level	PASS
+seven_segment	one line	DIO 8 late by u/2	PASS
+seven_segment	one line	DIO 8 late by 2 u	PASS
+seven_segment	one line	DIO 8 upside down	fail
+seven_segment	one line	DIO 8 rises late by 0.4 u	PASS
+seven_segment	one line	DIO 8 a 0.4 u glitch in every tenth level	PASS
+seven_segment	one line	DIO 9 late by u/2	PASS
+seven_segment	one line	DIO 9 late by 2 u	PASS
+seven_segment	one line	DIO 9 upside down	fail
+seven_segment	one line	DIO 9 rises late by 0.4 u	PASS
+seven_segment	one line	DIO 9 a 0.4 u glitch in every tenth level	PASS
+seven_segment	one line	DIO 10 late by u/2	PASS
+seven_segment	one line	DIO 10 late by 2 u	PASS
+seven_segment	one line	DIO 10 upside down	fail
+seven_segment	one line	DIO 10 rises late by 0.4 u	PASS
+seven_segment	one line	DIO 10 a 0.4 u glitch in every tenth level	PASS
+seven_segment	one line	DIO 11 late by u/2	PASS
+seven_segment	one line	DIO 11 late by 2 u	PASS
+seven_segment	one line	DIO 11 upside down	fail
+seven_segment	one line	DIO 11 rises late by 0.4 u	PASS
+seven_segment	one line	DIO 11 a 0.4 u glitch in every tenth level	PASS
+seven_segment	one line	DIO 12 late by u/2	PASS
+seven_segment	one line	DIO 12 late by 2 u	PASS
+seven_segment	one line	DIO 12 upside down	fail
+seven_segment	one line	DIO 12 rises late by 0.4 u	PASS
+seven_segment	one line	DIO 12 a 0.4 u glitch in every tenth level	PASS
+spi_master	control	as recorded	PASS
+spi_master	lost	3 u of samples lost after 20 % of the edges	fail
+spi_master	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+spi_master	lost	30 u of samples lost after 20 % of the edges	fail
+spi_master	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+spi_master	lost	3 u of samples lost after 50 % of the edges	fail
+spi_master	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+spi_master	lost	30 u of samples lost after 50 % of the edges	fail
+spi_master	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+spi_master	lost	3 u of samples lost after 80 % of the edges	fail
+spi_master	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+spi_master	lost	30 u of samples lost after 80 % of the edges	fail
+spi_master	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+spi_master	late start	the first 5 % of the edges missing	fail
+spi_master	late start	the first 30 % of the edges missing	fail
+spi_master	twice	the middle fifth of the edges recorded twice	fail
+spi_master	twice	the second half again at the end	fail
+spi_master	one line	DIO 0 late by u/2	PASS
+spi_master	one line	DIO 0 late by 2 u	fail
+spi_master	one line	DIO 0 upside down	PASS
+spi_master	one line	DIO 0 rises late by 0.4 u	PASS
+spi_master	one line	DIO 1 late by u/2	PASS
+spi_master	one line	DIO 1 late by 2 u	fail
+spi_master	one line	DIO 1 upside down	fail
+spi_master	one line	DIO 1 rises late by 0.4 u	PASS
+spi_master	one line	DIO 1 a 0.4 u glitch in every tenth level	PASS
+spi_master	one line	DIO 6 late by u/2	PASS
+spi_master	one line	DIO 6 late by 2 u	PASS
+spi_master	one line	DIO 6 upside down	fail
+spi_master	one line	DIO 6 rises late by 0.4 u	PASS
+st7735	control	as recorded	PASS
+st7735	lost	3 u of samples lost after 20 % of the edges	fail
+st7735	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+st7735	lost	30 u of samples lost after 20 % of the edges	fail
+st7735	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+st7735	lost	3 u of samples lost after 50 % of the edges	fail
+st7735	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+st7735	lost	30 u of samples lost after 50 % of the edges	fail
+st7735	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+st7735	lost	3 u of samples lost after 80 % of the edges	fail
+st7735	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+st7735	lost	30 u of samples lost after 80 % of the edges	fail
+st7735	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+st7735	late start	the first 5 % of the edges missing	fail
+st7735	late start	the first 30 % of the edges missing	fail
+st7735	twice	the middle fifth of the edges recorded twice	fail
+st7735	twice	the second half again at the end	fail
+st7735	one line	DIO 6 late by u/2	PASS
+st7735	one line	DIO 6 late by 2 u	fail
+st7735	one line	DIO 6 upside down	fail
+st7735	one line	DIO 6 rises late by 0.4 u	PASS
+st7735	one line	DIO 7 late by u/2	PASS
+st7735	one line	DIO 7 late by 2 u	fail
+st7735	one line	DIO 7 upside down	fail
+st7735	one line	DIO 7 rises late by 0.4 u	PASS
+st7735	one line	DIO 7 a 0.4 u glitch in every tenth level	fail
+st7735	one line	DIO 8 late by u/2	PASS
+st7735	one line	DIO 8 late by 2 u	PASS
+st7735	one line	DIO 8 upside down	fail
+st7735	one line	DIO 8 rises late by 0.4 u	PASS
+st7735	one line	DIO 9 late by u/2	PASS
+st7735	one line	DIO 9 late by 2 u	fail
+st7735	one line	DIO 9 upside down	fail
+st7735	one line	DIO 9 rises late by 0.4 u	PASS
+t55xx	control	as recorded	PASS
+t55xx	lost	3 u of samples lost after 20 % of the edges	PASS
+t55xx	frozen	all lines frozen for 3 u after 20 % of the edges	PASS
+t55xx	lost	30 u of samples lost after 20 % of the edges	PASS
+t55xx	frozen	all lines frozen for 30 u after 20 % of the edges	PASS
+t55xx	lost	3 u of samples lost after 50 % of the edges	PASS
+t55xx	frozen	all lines frozen for 3 u after 50 % of the edges	PASS
+t55xx	lost	30 u of samples lost after 50 % of the edges	PASS
+t55xx	frozen	all lines frozen for 30 u after 50 % of the edges	PASS
+t55xx	lost	3 u of samples lost after 80 % of the edges	PASS
+t55xx	frozen	all lines frozen for 3 u after 80 % of the edges	PASS
+t55xx	lost	30 u of samples lost after 80 % of the edges	PASS
+t55xx	frozen	all lines frozen for 30 u after 80 % of the edges	PASS
+t55xx	late start	the first 5 % of the edges missing	fail
+t55xx	late start	the first 30 % of the edges missing	fail
+t55xx	twice	the middle fifth of the edges recorded twice	PASS
+t55xx	twice	the second half again at the end	PASS
+t55xx	one line	DIO 6 upside down	PASS
+t55xx	one line	DIO 6 rises late by 0.4 u	PASS
+t55xx	one line	DIO 6 a 0.4 u glitch in every tenth level	PASS
+tlc5620	control	as recorded	PASS
+tlc5620	lost	3 u of samples lost after 20 % of the edges	fail
+tlc5620	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+tlc5620	lost	30 u of samples lost after 20 % of the edges	fail
+tlc5620	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+tlc5620	lost	3 u of samples lost after 50 % of the edges	fail
+tlc5620	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+tlc5620	lost	30 u of samples lost after 50 % of the edges	fail
+tlc5620	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+tlc5620	lost	3 u of samples lost after 80 % of the edges	fail
+tlc5620	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+tlc5620	lost	30 u of samples lost after 80 % of the edges	fail
+tlc5620	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+tlc5620	late start	the first 5 % of the edges missing	fail
+tlc5620	late start	the first 30 % of the edges missing	fail
+tlc5620	twice	the middle fifth of the edges recorded twice	fail
+tlc5620	twice	the second half again at the end	fail
+tlc5620	one line	DIO 6 late by u/2	PASS
+tlc5620	one line	DIO 6 late by 2 u	fail
+tlc5620	one line	DIO 6 upside down	PASS
+tlc5620	one line	DIO 6 rises late by 0.4 u	PASS
+tlc5620	one line	DIO 7 late by u/2	PASS
+tlc5620	one line	DIO 7 late by 2 u	fail
+tlc5620	one line	DIO 7 upside down	fail
+tlc5620	one line	DIO 7 rises late by 0.4 u	PASS
+tlc5620	one line	DIO 7 a 0.4 u glitch in every tenth level	PASS
+tlc5620	one line	DIO 8 late by u/2	PASS
+tlc5620	one line	DIO 8 late by 2 u	fail
+tlc5620	one line	DIO 8 upside down	fail
+tlc5620	one line	DIO 8 rises late by 0.4 u	PASS
+tlc5620	one line	DIO 8 a 0.4 u glitch in every tenth level	fail
+tlc5620	one line	DIO 9 late by u/2	PASS
+tlc5620	one line	DIO 9 late by 2 u	PASS
+tlc5620	one line	DIO 9 upside down	fail
+tlc5620	one line	DIO 9 rises late by 0.4 u	PASS
+wiegand	control	as recorded	PASS
+wiegand	lost	3 u of samples lost after 20 % of the edges	fail
+wiegand	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+wiegand	lost	30 u of samples lost after 20 % of the edges	fail
+wiegand	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+wiegand	lost	3 u of samples lost after 80 % of the edges	fail
+wiegand	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+wiegand	lost	30 u of samples lost after 80 % of the edges	fail
+wiegand	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+wiegand	late start	the first 5 % of the edges missing	fail
+wiegand	late start	the first 30 % of the edges missing	fail
+wiegand	twice	the middle fifth of the edges recorded twice	fail
+wiegand	twice	the second half again at the end	fail
+wiegand	one line	DIO 9 late by u/2	PASS
+wiegand	one line	DIO 9 late by 2 u	PASS
+wiegand	one line	DIO 9 upside down	fail
+wiegand	one line	DIO 9 rises late by 0.4 u	fail
+wiegand	one line	DIO 10 late by u/2	PASS
+wiegand	one line	DIO 10 late by 2 u	PASS
+wiegand	one line	DIO 10 upside down	fail
+wiegand	one line	DIO 10 rises late by 0.4 u	fail
+adf435x	control	as recorded	PASS
+adf435x	lost	3 u of samples lost after 20 % of the edges	fail
+adf435x	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+adf435x	lost	30 u of samples lost after 20 % of the edges	fail
+adf435x	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+adf435x	lost	3 u of samples lost after 50 % of the edges	fail
+adf435x	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+adf435x	lost	30 u of samples lost after 50 % of the edges	fail
+adf435x	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+adf435x	lost	3 u of samples lost after 80 % of the edges	fail
+adf435x	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+adf435x	lost	30 u of samples lost after 80 % of the edges	fail
+adf435x	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+adf435x	late start	the first 5 % of the edges missing	fail
+adf435x	late start	the first 30 % of the edges missing	fail
+adf435x	twice	the middle fifth of the edges recorded twice	fail
+adf435x	twice	the second half again at the end	fail
+adf435x	one line	DIO 6 late by u/2	PASS
+adf435x	one line	DIO 6 late by 2 u	fail
+adf435x	one line	DIO 6 upside down	fail
+adf435x	one line	DIO 6 rises late by 0.4 u	PASS
+adf435x	one line	DIO 7 late by u/2	PASS
+adf435x	one line	DIO 7 late by 2 u	fail
+adf435x	one line	DIO 7 upside down	fail
+adf435x	one line	DIO 7 rises late by 0.4 u	PASS
+adf435x	one line	DIO 7 a 0.4 u glitch in every tenth level	PASS
+adf435x	one line	DIO 8 late by u/2	PASS
+adf435x	one line	DIO 8 late by 2 u	fail
+adf435x	one line	DIO 8 upside down	fail
+adf435x	one line	DIO 8 rises late by 0.4 u	PASS
+arm_etmv3	control	as recorded	PASS
+arm_etmv3	lost	30 u of samples lost after 20 % of the edges	fail
+arm_etmv3	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+arm_etmv3	lost	3 u of samples lost after 50 % of the edges	fail
+arm_etmv3	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+arm_etmv3	lost	30 u of samples lost after 50 % of the edges	fail
+arm_etmv3	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+arm_etmv3	lost	3 u of samples lost after 80 % of the edges	fail
+arm_etmv3	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+arm_etmv3	lost	30 u of samples lost after 80 % of the edges	fail
+arm_etmv3	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+arm_etmv3	late start	the first 5 % of the edges missing	fail
+arm_etmv3	late start	the first 30 % of the edges missing	fail
+arm_etmv3	twice	the middle fifth of the edges recorded twice	fail
+arm_etmv3	twice	the second half again at the end	fail
+arm_etmv3	one line	DIO 6 upside down	fail
+arm_etmv3	one line	DIO 6 rises late by 0.4 u	PASS
+arm_etmv3	one line	DIO 6 a 0.4 u glitch in every tenth level	PASS
+arm_tpiu	control	as recorded	PASS
+arm_tpiu	lost	3 u of samples lost after 20 % of the edges	fail
+arm_tpiu	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+arm_tpiu	lost	30 u of samples lost after 20 % of the edges	fail
+arm_tpiu	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+arm_tpiu	lost	30 u of samples lost after 50 % of the edges	fail
+arm_tpiu	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+arm_tpiu	lost	30 u of samples lost after 80 % of the edges	fail
+arm_tpiu	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+arm_tpiu	late start	the first 5 % of the edges missing	fail
+arm_tpiu	late start	the first 30 % of the edges missing	fail
+arm_tpiu	twice	the middle fifth of the edges recorded twice	fail
+arm_tpiu	twice	the second half again at the end	fail
+arm_tpiu	one line	DIO 6 upside down	fail
+arm_tpiu	one line	DIO 6 rises late by 0.4 u	PASS
+arm_tpiu	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+avr_pdi	control	as recorded	PASS
+avr_pdi	lost	3 u of samples lost after 20 % of the edges	PASS
+avr_pdi	frozen	all lines frozen for 3 u after 20 % of the edges	PASS
+avr_pdi	lost	30 u of samples lost after 20 % of the edges	PASS
+avr_pdi	frozen	all lines frozen for 30 u after 20 % of the edges	PASS
+avr_pdi	lost	3 u of samples lost after 50 % of the edges	PASS
+avr_pdi	frozen	all lines frozen for 3 u after 50 % of the edges	PASS
+avr_pdi	lost	30 u of samples lost after 50 % of the edges	PASS
+avr_pdi	frozen	all lines frozen for 30 u after 50 % of the edges	PASS
+avr_pdi	lost	3 u of samples lost after 80 % of the edges	PASS
+avr_pdi	frozen	all lines frozen for 3 u after 80 % of the edges	PASS
+avr_pdi	lost	30 u of samples lost after 80 % of the edges	PASS
+avr_pdi	frozen	all lines frozen for 30 u after 80 % of the edges	PASS
+avr_pdi	late start	the first 5 % of the edges missing	fail
+avr_pdi	late start	the first 30 % of the edges missing	fail
+avr_pdi	twice	the middle fifth of the edges recorded twice	PASS
+avr_pdi	twice	the second half again at the end	PASS
+avr_pdi	one line	DIO 6 late by u/2	PASS
+avr_pdi	one line	DIO 6 late by 2 u	PASS
+avr_pdi	one line	DIO 6 upside down	fail
+avr_pdi	one line	DIO 6 rises late by 0.4 u	PASS
+avr_pdi	one line	DIO 9 late by u/2	PASS
+avr_pdi	one line	DIO 9 late by 2 u	PASS
+avr_pdi	one line	DIO 9 upside down	fail
+avr_pdi	one line	DIO 9 rises late by 0.4 u	PASS
+avr_pdi	one line	DIO 9 a 0.4 u glitch in every tenth level	PASS
+cec	control	as recorded	PASS
+cec	lost	3 u of samples lost after 20 % of the edges	fail
+cec	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+cec	lost	30 u of samples lost after 20 % of the edges	fail
+cec	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+cec	lost	3 u of samples lost after 50 % of the edges	fail
+cec	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+cec	lost	30 u of samples lost after 50 % of the edges	fail
+cec	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+cec	lost	3 u of samples lost after 80 % of the edges	fail
+cec	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+cec	lost	30 u of samples lost after 80 % of the edges	fail
+cec	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+cec	late start	the first 5 % of the edges missing	fail
+cec	late start	the first 30 % of the edges missing	fail
+cec	twice	the middle fifth of the edges recorded twice	fail
+cec	twice	the second half again at the end	fail
+cec	one line	DIO 9 upside down	fail
+cec	one line	DIO 9 rises late by 0.4 u	fail
+cec	one line	DIO 9 a 0.4 u glitch in every tenth level	fail
+dmx512	control	as recorded	PASS
+dmx512	lost	3 u of samples lost after 20 % of the edges	fail
+dmx512	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+dmx512	lost	30 u of samples lost after 20 % of the edges	fail
+dmx512	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+dmx512	lost	3 u of samples lost after 50 % of the edges	fail
+dmx512	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+dmx512	lost	30 u of samples lost after 50 % of the edges	fail
+dmx512	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+dmx512	lost	3 u of samples lost after 80 % of the edges	fail
+dmx512	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+dmx512	lost	30 u of samples lost after 80 % of the edges	fail
+dmx512	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+dmx512	late start	the first 5 % of the edges missing	fail
+dmx512	late start	the first 30 % of the edges missing	fail
+dmx512	twice	the middle fifth of the edges recorded twice	fail
+dmx512	twice	the second half again at the end	fail
+dmx512	one line	DIO 6 upside down	fail
+dmx512	one line	DIO 6 rises late by 0.4 u	PASS
+dmx512	one line	DIO 6 a 0.4 u glitch in every tenth level	PASS
+em4100	control	as recorded	PASS
+em4100	lost	3 u of samples lost after 20 % of the edges	fail
+em4100	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+em4100	lost	30 u of samples lost after 20 % of the edges	fail
+em4100	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+em4100	lost	3 u of samples lost after 50 % of the edges	fail
+em4100	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+em4100	lost	30 u of samples lost after 50 % of the edges	fail
+em4100	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+em4100	lost	3 u of samples lost after 80 % of the edges	fail
+em4100	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+em4100	lost	30 u of samples lost after 80 % of the edges	fail
+em4100	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+em4100	late start	the first 5 % of the edges missing	fail
+em4100	late start	the first 30 % of the edges missing	fail
+em4100	twice	the middle fifth of the edges recorded twice	fail
+em4100	twice	the second half again at the end	fail
+em4100	one line	DIO 6 upside down	fail
+em4100	one line	DIO 6 rises late by 0.4 u	fail
+em4100	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+enc28j60	control	as recorded	PASS
+enc28j60	lost	3 u of samples lost after 20 % of the edges	fail
+enc28j60	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+enc28j60	lost	30 u of samples lost after 20 % of the edges	fail
+enc28j60	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+enc28j60	lost	3 u of samples lost after 50 % of the edges	fail
+enc28j60	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+enc28j60	lost	30 u of samples lost after 50 % of the edges	fail
+enc28j60	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+enc28j60	lost	3 u of samples lost after 80 % of the edges	fail
+enc28j60	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+enc28j60	lost	30 u of samples lost after 80 % of the edges	fail
+enc28j60	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+enc28j60	late start	the first 5 % of the edges missing	fail
+enc28j60	late start	the first 30 % of the edges missing	fail
+enc28j60	twice	the middle fifth of the edges recorded twice	fail
+enc28j60	twice	the second half again at the end	fail
+enc28j60	one line	DIO 6 late by u/2	PASS
+enc28j60	one line	DIO 6 late by 2 u	fail
+enc28j60	one line	DIO 6 upside down	fail
+enc28j60	one line	DIO 6 rises late by 0.4 u	PASS
+enc28j60	one line	DIO 7 late by u/2	PASS
+enc28j60	one line	DIO 7 late by 2 u	fail
+enc28j60	one line	DIO 7 upside down	fail
+enc28j60	one line	DIO 7 rises late by 0.4 u	PASS
+enc28j60	one line	DIO 7 a 0.4 u glitch in every tenth level	fail
+enc28j60	one line	DIO 9 late by u/2	PASS
+enc28j60	one line	DIO 9 late by 2 u	fail
+enc28j60	one line	DIO 9 upside down	fail
+enc28j60	one line	DIO 9 rises late by 0.4 u	PASS
+enc28j60	one line	DIO 9 a 0.4 u glitch in every tenth level	fail
+graycode	control	as recorded	PASS
+graycode	lost	3 u of samples lost after 20 % of the edges	fail
+graycode	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+graycode	lost	30 u of samples lost after 20 % of the edges	fail
+graycode	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+graycode	lost	3 u of samples lost after 50 % of the edges	fail
+graycode	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+graycode	lost	30 u of samples lost after 50 % of the edges	fail
+graycode	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+graycode	lost	3 u of samples lost after 80 % of the edges	fail
+graycode	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+graycode	lost	30 u of samples lost after 80 % of the edges	fail
+graycode	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+graycode	late start	the first 5 % of the edges missing	fail
+graycode	late start	the first 30 % of the edges missing	fail
+graycode	twice	the middle fifth of the edges recorded twice	fail
+graycode	twice	the second half again at the end	fail
+graycode	one line	DIO 6 late by u/2	PASS
+graycode	one line	DIO 6 late by 2 u	fail
+graycode	one line	DIO 6 upside down	fail
+graycode	one line	DIO 6 rises late by 0.4 u	PASS
+graycode	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+graycode	one line	DIO 7 late by u/2	PASS
+graycode	one line	DIO 7 late by 2 u	fail
+graycode	one line	DIO 7 upside down	fail
+graycode	one line	DIO 7 rises late by 0.4 u	PASS
+ir_nec	control	as recorded	PASS
+ir_nec	lost	3 u of samples lost after 20 % of the edges	PASS
+ir_nec	frozen	all lines frozen for 3 u after 20 % of the edges	PASS
+ir_nec	lost	30 u of samples lost after 20 % of the edges	PASS
+ir_nec	frozen	all lines frozen for 30 u after 20 % of the edges	PASS
+ir_nec	lost	3 u of samples lost after 50 % of the edges	PASS
+ir_nec	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+ir_nec	lost	30 u of samples lost after 50 % of the edges	fail
+ir_nec	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+ir_nec	lost	3 u of samples lost after 80 % of the edges	PASS
+ir_nec	frozen	all lines frozen for 3 u after 80 % of the edges	PASS
+ir_nec	lost	30 u of samples lost after 80 % of the edges	fail
+ir_nec	frozen	all lines frozen for 30 u after 80 % of the edges	PASS
+ir_nec	late start	the first 5 % of the edges missing	fail
+ir_nec	late start	the first 30 % of the edges missing	fail
+ir_nec	twice	the middle fifth of the edges recorded twice	fail
+ir_nec	twice	the second half again at the end	PASS
+ir_nec	one line	DIO 6 upside down	fail
+ir_nec	one line	DIO 6 rises late by 0.4 u	PASS
+ir_rc6	control	as recorded	PASS
+ir_rc6	lost	3 u of samples lost after 20 % of the edges	PASS
+ir_rc6	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+ir_rc6	lost	30 u of samples lost after 20 % of the edges	fail
+ir_rc6	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+ir_rc6	lost	3 u of samples lost after 50 % of the edges	PASS
+ir_rc6	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+ir_rc6	lost	30 u of samples lost after 50 % of the edges	fail
+ir_rc6	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+ir_rc6	lost	3 u of samples lost after 80 % of the edges	PASS
+ir_rc6	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+ir_rc6	lost	30 u of samples lost after 80 % of the edges	fail
+ir_rc6	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+ir_rc6	late start	the first 5 % of the edges missing	fail
+ir_rc6	late start	the first 30 % of the edges missing	fail
+ir_rc6	twice	the middle fifth of the edges recorded twice	fail
+ir_rc6	twice	the second half again at the end	fail
+ir_rc6	one line	DIO 6 late by u/2	PASS
+ir_rc6	one line	DIO 6 late by 2 u	PASS
+ir_rc6	one line	DIO 6 upside down	fail
+ir_rc6	one line	DIO 6 rises late by 0.4 u	PASS
+ir_rc6	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+ir_rc6	one line	DIO 7 late by u/2	PASS
+ir_rc6	one line	DIO 7 late by 2 u	PASS
+ir_rc6	one line	DIO 7 upside down	fail
+ir_rc6	one line	DIO 7 rises late by 0.4 u	PASS
+jtag_ejtag	control	as recorded	PASS
+jtag_ejtag	lost	3 u of samples lost after 20 % of the edges	fail
+jtag_ejtag	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+jtag_ejtag	lost	30 u of samples lost after 20 % of the edges	fail
+jtag_ejtag	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+jtag_ejtag	lost	3 u of samples lost after 50 % of the edges	fail
+jtag_ejtag	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+jtag_ejtag	lost	30 u of samples lost after 50 % of the edges	fail
+jtag_ejtag	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+jtag_ejtag	lost	3 u of samples lost after 80 % of the edges	fail
+jtag_ejtag	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+jtag_ejtag	lost	30 u of samples lost after 80 % of the edges	fail
+jtag_ejtag	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+jtag_ejtag	late start	the first 5 % of the edges missing	fail
+jtag_ejtag	late start	the first 30 % of the edges missing	fail
+jtag_ejtag	twice	the middle fifth of the edges recorded twice	fail
+jtag_ejtag	twice	the second half again at the end	fail
+jtag_ejtag	one line	DIO 6 late by u/2	PASS
+jtag_ejtag	one line	DIO 6 late by 2 u	PASS
+jtag_ejtag	one line	DIO 6 upside down	fail
+jtag_ejtag	one line	DIO 6 rises late by 0.4 u	PASS
+jtag_ejtag	one line	DIO 7 late by u/2	PASS
+jtag_ejtag	one line	DIO 7 late by 2 u	fail
+jtag_ejtag	one line	DIO 7 upside down	fail
+jtag_ejtag	one line	DIO 7 rises late by 0.4 u	PASS
+jtag_ejtag	one line	DIO 7 a 0.4 u glitch in every tenth level	PASS
+jtag_ejtag	one line	DIO 8 late by u/2	PASS
+jtag_ejtag	one line	DIO 8 late by 2 u	fail
+jtag_ejtag	one line	DIO 8 upside down	fail
+jtag_ejtag	one line	DIO 8 rises late by 0.4 u	PASS
+jtag_ejtag	one line	DIO 8 a 0.4 u glitch in every tenth level	PASS
+jtag_stm32	control	as recorded	PASS
+jtag_stm32	lost	3 u of samples lost after 20 % of the edges	fail
+jtag_stm32	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+jtag_stm32	lost	30 u of samples lost after 20 % of the edges	fail
+jtag_stm32	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+jtag_stm32	lost	3 u of samples lost after 50 % of the edges	fail
+jtag_stm32	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+jtag_stm32	lost	30 u of samples lost after 50 % of the edges	fail
+jtag_stm32	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+jtag_stm32	lost	3 u of samples lost after 80 % of the edges	fail
+jtag_stm32	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+jtag_stm32	lost	30 u of samples lost after 80 % of the edges	fail
+jtag_stm32	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+jtag_stm32	late start	the first 5 % of the edges missing	fail
+jtag_stm32	late start	the first 30 % of the edges missing	fail
+jtag_stm32	twice	the middle fifth of the edges recorded twice	fail
+jtag_stm32	twice	the second half again at the end	fail
+jtag_stm32	one line	DIO 6 late by u/2	PASS
+jtag_stm32	one line	DIO 6 late by 2 u	PASS
+jtag_stm32	one line	DIO 6 upside down	fail
+jtag_stm32	one line	DIO 6 rises late by 0.4 u	PASS
+jtag_stm32	one line	DIO 7 late by u/2	PASS
+jtag_stm32	one line	DIO 7 late by 2 u	fail
+jtag_stm32	one line	DIO 7 upside down	fail
+jtag_stm32	one line	DIO 7 rises late by 0.4 u	PASS
+jtag_stm32	one line	DIO 7 a 0.4 u glitch in every tenth level	PASS
+jtag_stm32	one line	DIO 8 late by u/2	PASS
+jtag_stm32	one line	DIO 8 late by 2 u	fail
+jtag_stm32	one line	DIO 8 upside down	fail
+jtag_stm32	one line	DIO 8 rises late by 0.4 u	PASS
+jtag_stm32	one line	DIO 8 a 0.4 u glitch in every tenth level	fail
+lin	control	as recorded	PASS
+lin	lost	3 u of samples lost after 20 % of the edges	fail
+lin	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+lin	lost	30 u of samples lost after 20 % of the edges	fail
+lin	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+lin	lost	3 u of samples lost after 50 % of the edges	fail
+lin	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+lin	lost	30 u of samples lost after 50 % of the edges	fail
+lin	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+lin	lost	3 u of samples lost after 80 % of the edges	fail
+lin	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+lin	lost	30 u of samples lost after 80 % of the edges	fail
+lin	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+lin	late start	the first 5 % of the edges missing	fail
+lin	late start	the first 30 % of the edges missing	fail
+lin	twice	the middle fifth of the edges recorded twice	fail
+lin	twice	the second half again at the end	fail
+lin	one line	DIO 6 upside down	fail
+lin	one line	DIO 6 rises late by 0.4 u	PASS
+lin	one line	DIO 6 a 0.4 u glitch in every tenth level	PASS
+ltc26x7	control	as recorded	PASS
+ltc26x7	lost	3 u of samples lost after 20 % of the edges	fail
+ltc26x7	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+ltc26x7	lost	30 u of samples lost after 20 % of the edges	fail
+ltc26x7	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+ltc26x7	lost	3 u of samples lost after 50 % of the edges	fail
+ltc26x7	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+ltc26x7	lost	30 u of samples lost after 50 % of the edges	fail
+ltc26x7	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+ltc26x7	lost	3 u of samples lost after 80 % of the edges	fail
+ltc26x7	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+ltc26x7	lost	30 u of samples lost after 80 % of the edges	fail
+ltc26x7	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+ltc26x7	late start	the first 5 % of the edges missing	fail
+ltc26x7	late start	the first 30 % of the edges missing	fail
+ltc26x7	twice	the middle fifth of the edges recorded twice	fail
+ltc26x7	twice	the second half again at the end	fail
+ltc26x7	one line	DIO 9 late by u/2	fail
+ltc26x7	one line	DIO 9 late by 2 u	fail
+ltc26x7	one line	DIO 9 upside down	fail
+ltc26x7	one line	DIO 9 rises late by 0.4 u	PASS
+ltc26x7	one line	DIO 9 a 0.4 u glitch in every tenth level	fail
+ltc26x7	one line	DIO 10 late by u/2	PASS
+ltc26x7	one line	DIO 10 late by 2 u	fail
+ltc26x7	one line	DIO 10 upside down	fail
+ltc26x7	one line	DIO 10 rises late by 0.4 u	PASS
+ltc26x7	one line	DIO 10 a 0.4 u glitch in every tenth level	fail
+midi	control	as recorded	PASS
+midi	lost	3 u of samples lost after 20 % of the edges	fail
+midi	frozen	all lines frozen for 3 u after 20 % of the edges	PASS
+midi	lost	30 u of samples lost after 20 % of the edges	fail
+midi	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+midi	lost	3 u of samples lost after 50 % of the edges	fail
+midi	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+midi	lost	30 u of samples lost after 50 % of the edges	fail
+midi	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+midi	lost	3 u of samples lost after 80 % of the edges	fail
+midi	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+midi	lost	30 u of samples lost after 80 % of the edges	fail
+midi	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+midi	late start	the first 5 % of the edges missing	fail
+midi	late start	the first 30 % of the edges missing	fail
+midi	twice	the middle fifth of the edges recorded twice	fail
+midi	twice	the second half again at the end	fail
+midi	one line	DIO 6 upside down	fail
+midi	one line	DIO 6 rises late by 0.4 u	PASS
+midi	one line	DIO 6 a 0.4 u glitch in every tenth level	PASS
+mlx90614	control	as recorded	PASS
+mlx90614	lost	3 u of samples lost after 20 % of the edges	fail
+mlx90614	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+mlx90614	lost	30 u of samples lost after 20 % of the edges	fail
+mlx90614	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+mlx90614	lost	3 u of samples lost after 50 % of the edges	fail
+mlx90614	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+mlx90614	lost	30 u of samples lost after 50 % of the edges	fail
+mlx90614	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+mlx90614	lost	3 u of samples lost after 80 % of the edges	fail
+mlx90614	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+mlx90614	lost	30 u of samples lost after 80 % of the edges	fail
+mlx90614	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+mlx90614	late start	the first 5 % of the edges missing	fail
+mlx90614	late start	the first 30 % of the edges missing	fail
+mlx90614	twice	the middle fifth of the edges recorded twice	fail
+mlx90614	twice	the second half again at the end	PASS
+mlx90614	one line	DIO 9 late by u/2	PASS
+mlx90614	one line	DIO 9 late by 2 u	fail
+mlx90614	one line	DIO 9 upside down	fail
+mlx90614	one line	DIO 9 rises late by 0.4 u	PASS
+mlx90614	one line	DIO 9 a 0.4 u glitch in every tenth level	fail
+mlx90614	one line	DIO 10 late by u/2	PASS
+mlx90614	one line	DIO 10 late by 2 u	fail
+mlx90614	one line	DIO 10 upside down	fail
+mlx90614	one line	DIO 10 rises late by 0.4 u	PASS
+mlx90614	one line	DIO 10 a 0.4 u glitch in every tenth level	fail
+mrf24j40	control	as recorded	PASS
+mrf24j40	lost	3 u of samples lost after 20 % of the edges	PASS
+mrf24j40	frozen	all lines frozen for 3 u after 20 % of the edges	PASS
+mrf24j40	lost	30 u of samples lost after 20 % of the edges	fail
+mrf24j40	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+mrf24j40	lost	3 u of samples lost after 50 % of the edges	PASS
+mrf24j40	frozen	all lines frozen for 3 u after 50 % of the edges	PASS
+mrf24j40	lost	30 u of samples lost after 50 % of the edges	fail
+mrf24j40	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+mrf24j40	lost	3 u of samples lost after 80 % of the edges	fail
+mrf24j40	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+mrf24j40	lost	30 u of samples lost after 80 % of the edges	fail
+mrf24j40	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+mrf24j40	late start	the first 5 % of the edges missing	fail
+mrf24j40	late start	the first 30 % of the edges missing	fail
+mrf24j40	twice	the middle fifth of the edges recorded twice	fail
+mrf24j40	twice	the second half again at the end	fail
+mrf24j40	one line	DIO 6 late by u/2	PASS
+mrf24j40	one line	DIO 6 late by 2 u	fail
+mrf24j40	one line	DIO 6 upside down	PASS
+mrf24j40	one line	DIO 6 rises late by 0.4 u	PASS
+mrf24j40	one line	DIO 7 late by u/2	PASS
+mrf24j40	one line	DIO 7 late by 2 u	fail
+mrf24j40	one line	DIO 7 upside down	fail
+mrf24j40	one line	DIO 7 rises late by 0.4 u	PASS
+mrf24j40	one line	DIO 7 a 0.4 u glitch in every tenth level	PASS
+mrf24j40	one line	DIO 9 late by u/2	PASS
+mrf24j40	one line	DIO 9 late by 2 u	PASS
+mrf24j40	one line	DIO 9 upside down	fail
+mrf24j40	one line	DIO 9 rises late by 0.4 u	PASS
+mrf24j40	one line	DIO 9 a 0.4 u glitch in every tenth level	fail
+ook_oregon	control	as recorded	PASS
+ook_oregon	lost	3 u of samples lost after 20 % of the edges	fail
+ook_oregon	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+ook_oregon	lost	30 u of samples lost after 20 % of the edges	fail
+ook_oregon	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+ook_oregon	lost	3 u of samples lost after 50 % of the edges	PASS
+ook_oregon	frozen	all lines frozen for 3 u after 50 % of the edges	PASS
+ook_oregon	lost	30 u of samples lost after 50 % of the edges	fail
+ook_oregon	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+ook_oregon	lost	3 u of samples lost after 80 % of the edges	fail
+ook_oregon	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+ook_oregon	lost	30 u of samples lost after 80 % of the edges	fail
+ook_oregon	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+ook_oregon	late start	the first 5 % of the edges missing	fail
+ook_oregon	late start	the first 30 % of the edges missing	fail
+ook_oregon	twice	the middle fifth of the edges recorded twice	fail
+ook_oregon	twice	the second half again at the end	fail
+ook_oregon	one line	DIO 6 upside down	fail
+ook_oregon	one line	DIO 6 rises late by 0.4 u	PASS
+ook_oregon	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+pjon	control	as recorded	PASS
+pjon	lost	3 u of samples lost after 20 % of the edges	fail
+pjon	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+pjon	lost	30 u of samples lost after 20 % of the edges	fail
+pjon	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+pjon	lost	3 u of samples lost after 50 % of the edges	fail
+pjon	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+pjon	lost	30 u of samples lost after 50 % of the edges	fail
+pjon	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+pjon	lost	3 u of samples lost after 80 % of the edges	fail
+pjon	frozen	all lines frozen for 3 u after 80 % of the edges	PASS
+pjon	lost	30 u of samples lost after 80 % of the edges	fail
+pjon	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+pjon	late start	the first 5 % of the edges missing	fail
+pjon	late start	the first 30 % of the edges missing	fail
+pjon	twice	the middle fifth of the edges recorded twice	fail
+pjon	twice	the second half again at the end	PASS
+pjon	one line	DIO 9 upside down	fail
+pjon	one line	DIO 9 rises late by 0.4 u	fail
+pjon	one line	DIO 9 a 0.4 u glitch in every tenth level	PASS
+rc_encode	control	as recorded	PASS
+rc_encode	lost	3 u of samples lost after 20 % of the edges	fail
+rc_encode	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+rc_encode	lost	30 u of samples lost after 20 % of the edges	fail
+rc_encode	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+rc_encode	lost	3 u of samples lost after 50 % of the edges	fail
+rc_encode	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+rc_encode	lost	30 u of samples lost after 50 % of the edges	fail
+rc_encode	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+rc_encode	lost	3 u of samples lost after 80 % of the edges	fail
+rc_encode	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+rc_encode	lost	30 u of samples lost after 80 % of the edges	fail
+rc_encode	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+rc_encode	late start	the first 5 % of the edges missing	fail
+rc_encode	late start	the first 30 % of the edges missing	fail
+rc_encode	twice	the middle fifth of the edges recorded twice	fail
+rc_encode	twice	the second half again at the end	fail
+rc_encode	one line	DIO 6 upside down	fail
+rc_encode	one line	DIO 6 rises late by 0.4 u	fail
+rc_encode	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+sae_j1850_vpw	control	as recorded	PASS
+sae_j1850_vpw	lost	3 u of samples lost after 20 % of the edges	fail
+sae_j1850_vpw	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+sae_j1850_vpw	lost	30 u of samples lost after 20 % of the edges	fail
+sae_j1850_vpw	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+sae_j1850_vpw	lost	3 u of samples lost after 50 % of the edges	fail
+sae_j1850_vpw	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+sae_j1850_vpw	lost	30 u of samples lost after 50 % of the edges	fail
+sae_j1850_vpw	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+sae_j1850_vpw	lost	3 u of samples lost after 80 % of the edges	fail
+sae_j1850_vpw	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+sae_j1850_vpw	lost	30 u of samples lost after 80 % of the edges	fail
+sae_j1850_vpw	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+sae_j1850_vpw	late start	the first 5 % of the edges missing	fail
+sae_j1850_vpw	late start	the first 30 % of the edges missing	fail
+sae_j1850_vpw	twice	the middle fifth of the edges recorded twice	fail
+sae_j1850_vpw	twice	the second half again at the end	fail
+sae_j1850_vpw	one line	DIO 6 upside down	fail
+sae_j1850_vpw	one line	DIO 6 rises late by 0.4 u	fail
+sae_j1850_vpw	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+sda2506	control	as recorded	PASS
+sda2506	lost	3 u of samples lost after 20 % of the edges	PASS
+sda2506	frozen	all lines frozen for 3 u after 20 % of the edges	PASS
+sda2506	lost	30 u of samples lost after 20 % of the edges	fail
+sda2506	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+sda2506	lost	3 u of samples lost after 50 % of the edges	fail
+sda2506	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+sda2506	lost	30 u of samples lost after 50 % of the edges	fail
+sda2506	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+sda2506	lost	3 u of samples lost after 80 % of the edges	PASS
+sda2506	frozen	all lines frozen for 3 u after 80 % of the edges	PASS
+sda2506	lost	30 u of samples lost after 80 % of the edges	fail
+sda2506	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+sda2506	late start	the first 5 % of the edges missing	fail
+sda2506	late start	the first 30 % of the edges missing	fail
+sda2506	twice	the middle fifth of the edges recorded twice	fail
+sda2506	twice	the second half again at the end	fail
+sda2506	one line	DIO 6 late by u/2	PASS
+sda2506	one line	DIO 6 late by 2 u	fail
+sda2506	one line	DIO 6 upside down	fail
+sda2506	one line	DIO 6 rises late by 0.4 u	PASS
+sda2506	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+sda2506	one line	DIO 7 late by u/2	PASS
+sda2506	one line	DIO 7 late by 2 u	PASS
+sda2506	one line	DIO 7 upside down	fail
+sda2506	one line	DIO 7 rises late by 0.4 u	PASS
+sda2506	one line	DIO 7 a 0.4 u glitch in every tenth level	fail
+sda2506	one line	DIO 9 late by u/2	PASS
+sda2506	one line	DIO 9 late by 2 u	fail
+sda2506	one line	DIO 9 upside down	fail
+sda2506	one line	DIO 9 rises late by 0.4 u	PASS
+sda2506	one line	DIO 9 a 0.4 u glitch in every tenth level	PASS
+sdq	control	as recorded	PASS
+sdq	lost	30 u of samples lost after 20 % of the edges	fail
+sdq	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+sdq	lost	30 u of samples lost after 50 % of the edges	fail
+sdq	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+sdq	lost	3 u of samples lost after 80 % of the edges	PASS
+sdq	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+sdq	lost	30 u of samples lost after 80 % of the edges	fail
+sdq	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+sdq	late start	the first 5 % of the edges missing	fail
+sdq	late start	the first 30 % of the edges missing	fail
+sdq	twice	the middle fifth of the edges recorded twice	fail
+sdq	twice	the second half again at the end	fail
+sdq	one line	DIO 9 upside down	fail
+sdq	one line	DIO 9 rises late by 0.4 u	PASS
+sdq	one line	DIO 9 a 0.4 u glitch in every tenth level	fail
+sipi	control	as recorded	PASS
+sipi	lost	3 u of samples lost after 20 % of the edges	fail
+sipi	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+sipi	lost	30 u of samples lost after 20 % of the edges	fail
+sipi	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+sipi	lost	3 u of samples lost after 50 % of the edges	fail
+sipi	frozen	all lines frozen for 3 u after 50 % of the edges	PASS
+sipi	lost	30 u of samples lost after 50 % of the edges	fail
+sipi	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+sipi	lost	3 u of samples lost after 80 % of the edges	fail
+sipi	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+sipi	lost	30 u of samples lost after 80 % of the edges	fail
+sipi	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+sipi	late start	the first 5 % of the edges missing	fail
+sipi	late start	the first 30 % of the edges missing	fail
+sipi	twice	the middle fifth of the edges recorded twice	fail
+sipi	twice	the second half again at the end	fail
+sipi	one line	DIO 6 upside down	fail
+sipi	one line	DIO 6 rises late by 0.4 u	fail
+sipi	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+ssi32	control	as recorded	PASS
+ssi32	lost	3 u of samples lost after 20 % of the edges	fail
+ssi32	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+ssi32	lost	30 u of samples lost after 20 % of the edges	fail
+ssi32	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+ssi32	lost	3 u of samples lost after 50 % of the edges	fail
+ssi32	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+ssi32	lost	30 u of samples lost after 50 % of the edges	fail
+ssi32	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+ssi32	lost	3 u of samples lost after 80 % of the edges	fail
+ssi32	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+ssi32	lost	30 u of samples lost after 80 % of the edges	fail
+ssi32	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+ssi32	late start	the first 5 % of the edges missing	fail
+ssi32	late start	the first 30 % of the edges missing	fail
+ssi32	twice	the middle fifth of the edges recorded twice	fail
+ssi32	twice	the second half again at the end	fail
+ssi32	one line	DIO 6 late by u/2	PASS
+ssi32	one line	DIO 6 late by 2 u	fail
+ssi32	one line	DIO 6 upside down	fail
+ssi32	one line	DIO 6 rises late by 0.4 u	PASS
+ssi32	one line	DIO 7 late by u/2	PASS
+ssi32	one line	DIO 7 late by 2 u	fail
+ssi32	one line	DIO 7 upside down	fail
+ssi32	one line	DIO 7 rises late by 0.4 u	PASS
+ssi32	one line	DIO 7 a 0.4 u glitch in every tenth level	fail
+ssi32	one line	DIO 8 late by u/2	PASS
+ssi32	one line	DIO 8 late by 2 u	fail
+ssi32	one line	DIO 8 upside down	fail
+ssi32	one line	DIO 8 rises late by 0.4 u	PASS
+stepper_motor	control	as recorded	PASS
+stepper_motor	lost	30 u of samples lost after 20 % of the edges	fail
+stepper_motor	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+stepper_motor	lost	30 u of samples lost after 50 % of the edges	fail
+stepper_motor	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+stepper_motor	lost	3 u of samples lost after 80 % of the edges	fail
+stepper_motor	frozen	all lines frozen for 3 u after 80 % of the edges	PASS
+stepper_motor	lost	30 u of samples lost after 80 % of the edges	fail
+stepper_motor	frozen	all lines frozen for 30 u after 80 % of the edges	PASS
+stepper_motor	late start	the first 5 % of the edges missing	fail
+stepper_motor	late start	the first 30 % of the edges missing	fail
+stepper_motor	twice	the middle fifth of the edges recorded twice	fail
+stepper_motor	twice	the second half again at the end	fail
+stepper_motor	one line	DIO 6 late by u/2	PASS
+stepper_motor	one line	DIO 6 late by 2 u	fail
+stepper_motor	one line	DIO 6 upside down	PASS
+stepper_motor	one line	DIO 6 rises late by 0.4 u	PASS
+stepper_motor	one line	DIO 7 late by u/2	PASS
+stepper_motor	one line	DIO 7 late by 2 u	fail
+stepper_motor	one line	DIO 7 upside down	fail
+stepper_motor	one line	DIO 7 rises late by 0.4 u	PASS
+tdm_audio	control	as recorded	PASS
+tdm_audio	lost	3 u of samples lost after 20 % of the edges	fail
+tdm_audio	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+tdm_audio	lost	30 u of samples lost after 20 % of the edges	fail
+tdm_audio	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+tdm_audio	lost	3 u of samples lost after 50 % of the edges	fail
+tdm_audio	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+tdm_audio	lost	30 u of samples lost after 50 % of the edges	fail
+tdm_audio	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+tdm_audio	lost	3 u of samples lost after 80 % of the edges	fail
+tdm_audio	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+tdm_audio	lost	30 u of samples lost after 80 % of the edges	fail
+tdm_audio	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+tdm_audio	late start	the first 5 % of the edges missing	fail
+tdm_audio	late start	the first 30 % of the edges missing	fail
+tdm_audio	twice	the middle fifth of the edges recorded twice	fail
+tdm_audio	twice	the second half again at the end	fail
+tdm_audio	one line	DIO 6 late by u/2	PASS
+tdm_audio	one line	DIO 6 late by 2 u	fail
+tdm_audio	one line	DIO 6 upside down	fail
+tdm_audio	one line	DIO 6 rises late by 0.4 u	PASS
+tdm_audio	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+tdm_audio	one line	DIO 7 late by u/2	PASS
+tdm_audio	one line	DIO 7 late by 2 u	fail
+tdm_audio	one line	DIO 7 upside down	fail
+tdm_audio	one line	DIO 7 rises late by 0.4 u	PASS
+tdm_audio	one line	DIO 7 a 0.4 u glitch in every tenth level	fail
+tdm_audio	one line	DIO 8 late by u/2	PASS
+tdm_audio	one line	DIO 8 late by 2 u	fail
+tdm_audio	one line	DIO 8 upside down	fail
+tdm_audio	one line	DIO 8 rises late by 0.4 u	PASS
+tdm_audio	one line	DIO 8 a 0.4 u glitch in every tenth level	fail
+uart	control	as recorded	PASS
+uart	lost	3 u of samples lost after 20 % of the edges	fail
+uart	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+uart	lost	30 u of samples lost after 20 % of the edges	fail
+uart	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+uart	lost	30 u of samples lost after 50 % of the edges	fail
+uart	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+uart	lost	3 u of samples lost after 80 % of the edges	fail
+uart	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+uart	lost	30 u of samples lost after 80 % of the edges	fail
+uart	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+uart	late start	the first 5 % of the edges missing	fail
+uart	late start	the first 30 % of the edges missing	fail
+uart	twice	the middle fifth of the edges recorded twice	fail
+uart	twice	the second half again at the end	fail
+uart	one line	DIO 2 upside down	fail
+uart	one line	DIO 2 rises late by 0.4 u	PASS
+uart	one line	DIO 2 a 0.4 u glitch in every tenth level	PASS
+x2444m	control	as recorded	PASS
+x2444m	lost	3 u of samples lost after 20 % of the edges	fail
+x2444m	frozen	all lines frozen for 3 u after 20 % of the edges	fail
+x2444m	lost	30 u of samples lost after 20 % of the edges	fail
+x2444m	frozen	all lines frozen for 30 u after 20 % of the edges	fail
+x2444m	lost	3 u of samples lost after 50 % of the edges	fail
+x2444m	frozen	all lines frozen for 3 u after 50 % of the edges	fail
+x2444m	lost	30 u of samples lost after 50 % of the edges	fail
+x2444m	frozen	all lines frozen for 30 u after 50 % of the edges	fail
+x2444m	lost	3 u of samples lost after 80 % of the edges	fail
+x2444m	frozen	all lines frozen for 3 u after 80 % of the edges	fail
+x2444m	lost	30 u of samples lost after 80 % of the edges	fail
+x2444m	frozen	all lines frozen for 30 u after 80 % of the edges	fail
+x2444m	late start	the first 5 % of the edges missing	fail
+x2444m	late start	the first 30 % of the edges missing	fail
+x2444m	twice	the middle fifth of the edges recorded twice	fail
+x2444m	twice	the second half again at the end	fail
+x2444m	one line	DIO 6 late by u/2	PASS
+x2444m	one line	DIO 6 late by 2 u	fail
+x2444m	one line	DIO 6 upside down	fail
+x2444m	one line	DIO 6 rises late by 0.4 u	PASS
+x2444m	one line	DIO 6 a 0.4 u glitch in every tenth level	fail
+x2444m	one line	DIO 7 late by u/2	PASS
+x2444m	one line	DIO 7 late by 2 u	fail
+x2444m	one line	DIO 7 upside down	PASS
+x2444m	one line	DIO 7 rises late by 0.4 u	PASS
+x2444m	one line	DIO 8 late by u/2	PASS
+x2444m	one line	DIO 8 late by 2 u	fail
+x2444m	one line	DIO 8 upside down	fail
+x2444m	one line	DIO 8 rises late by 0.4 u	PASS
+x2444m	one line	DIO 8 a 0.4 u glitch in every tenth level	PASS

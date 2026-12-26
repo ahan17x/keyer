@@ -64,3 +64,19 @@ Per row: `round1.tsv`.
   idle, and `avr_pdi`'s 13 rising data edges are each 0.9 us late while its
   13 falling ones are on time, which fits an open-drain line with a pull-up.
   `morse` was not compared (1.8 s of model time).
+
+## Round 3: what a real bench does wrong
+
+`round3.py`, 1,435 damages of the 60 filmed recordings, all controls pass:
+360 still pass (`round3.tsv`). 220 of those are a line late by half its
+shortest level, a rise late by 0.4 of it, or a short glitch, which a receiver
+that samples once a bit is right to accept. Of the other 140, sigrok reads the
+same texts for 128 (`round3_decoded.txt`): lost or frozen samples inside an
+idle line or a running carrier (`em4305`, `t55xx`, `avr_pdi`), chip select,
+LDAC or LED lines late by 2 levels, and 13 lines upside down, 8 of them clocks
+(`jtag_master`, `ltc242x`, `mrf24j40`, `rgb_led_spi`, `sdcard_sd`, `spi_master`,
+`tlc5620`, `x2444m`). So a pass does not show the clock's idle level or which
+edge the data changes on; `ir_rc5`, `em4305` and `t55xx` pass with the data
+line inverted, and `ad5626`'s LDAC and `stepper_motor`'s step line are not
+checked for polarity. The filmed recordings themselves are right:
+`against_model.txt`. No sweep row passes with its first 30 % missing.

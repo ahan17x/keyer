@@ -1,0 +1,118 @@
+== undamaged
+== n_clkbuf
+== n_dead
+== n_drvena
+REJECTED (multiply driven net): gate, Yosys check (flattened):
+REJECTED (multiply driven net): gate, Yosys check (after techmap):
+NOT EQUIVALENT (the gate side is refused, above)
+== n_drvin
+REJECTED (multiply driven net): gate, Yosys check (flattened):
+REJECTED (multiply driven net): gate, Yosys check (after techmap):
+NOT EQUIVALENT (the gate side is refused, above)
+== n_escport
+REJECTED (undriven net): gate, Yosys check (flattened):
+REJECTED (undriven net): gate, Yosys check (after techmap):
+NOT EQUIVALENT (the gate side is refused, above)
+== n_selfout
+REJECTED (undriven net): gate, Yosys check (flattened):
+REJECTED (undriven net): gate, Yosys check (after techmap):
+NOT EQUIVALENT (the gate side is refused, above)
+== r_constblk
+== r_dupkey
+== r_qz
+== r_real
+SCRATCH/p2b.Se69/r_real/rtl/src/keyer_front.v:174: ERROR:Identifier `$time' is implicitly declared and `default_nettype is set to none.
+== r_reginit
+== r_task
+== r_undef
+REJECTED (SYNTHESIS): src/keyer_front.v:174: `undef SYNTHESIS
+REJECTED (SYNTHESIS): src/keyer_front.v:175: `ifndef SYNTHESIS region holds more than initial blocks and integer declarations (simulation-only logic)
+NOT EQUIVALENT (the RTL is refused, above)
+== r_wirez
+REJECTED (undriven net): gold, Yosys check (flattened):
+REJECTED (undriven net): gold, Yosys check (after techmap):
+NOT EQUIVALENT (the gold side is refused, above)
+== part_n_clkbuf
+partial: structural checks passed; step 2b skipped
+partial: cut points kept: 609
+proven 629 of 630 equivalence points (every flop's data, clock and reset, every macro pin, every output, every removed flop's obligation)
+NOT EQUIVALENT
+== part_r_constblk
+partial: structural checks passed; step 2b skipped
+partial: cut points kept: 609
+proven 630 of 630 equivalence points (every flop's data, clock and reset, every macro pin, every output, every removed flop's obligation)
+EQUIVALENT
+== part_r_dupkey
+partial: structural checks passed; step 2b skipped
+partial: cut points kept: 609
+proven 630 of 630 equivalence points (every flop's data, clock and reset, every macro pin, every output, every removed flop's obligation)
+EQUIVALENT
+== part_r_qz
+partial: structural checks passed; step 2b skipped
+lec.py: REJECTED (floating net): gold: $auto$simplemap.cc:298:simplemap_mux$37253 B[0] is the constant z
+lec.py: REJECTED (floating net): gold: $auto$simplemap.cc:298:simplemap_mux$37254 B[0] is the constant z
+lec.py: REJECTED (floating net): gold: $auto$simplemap.cc:298:simplemap_mux$37255 B[0] is the constant z
+== part_r_reginit
+partial: structural checks passed; step 2b skipped
+lec.py: REJECTED (initial value): gold: net u_front.v3 has one; the chip's flops power up at either value, and the proof does not read it
+NOT EQUIVALENT (refused, or flops or macros unpaired: above)
+== part_r_task
+partial: structural checks passed; step 2b skipped
+lec.py: REJECTED (undriven net): gold: net u_front.rd_byte[2] is used but has no driver (the proof would read it as x, a don't care)
+lec.py: REJECTED (undriven net): gold: net u_front.rd_byte[3] is used but has no driver (the proof would read it as x, a don't care)
+lec.py: REJECTED (undriven net): gold: net u_front.rd_byte[4] is used but has no driver (the proof would read it as x, a don't care)
+== o_nl_always
+REJECTED (netlist form): line 261094: '@(ui_in[0]) qa_r = net14866;' is no part of a netlist of cells and wires
+NOT EQUIVALENT (the netlist is refused, above)
+== o_nl_ebufn
+REJECTED (netlist form): line 261096: sg13cmos5l_ebufn_2 wire14874: its output can float (a tri-state cell)
+NOT EQUIVALENT (the netlist is refused, above)
+== o_nl_escwand
+REJECTED (netlist form): line 18: '* \wand *) wire qa_n;' is no part of a netlist of cells and wires
+NOT EQUIVALENT (the netlist is refused, above)
+== o_nl_shortbus
+REJECTED (netlist form): line 256254: \tile0.u_tile.u_imem.u_sram: 8 nets on pin A_BIST_ADDR, which has 9 bits
+NOT EQUIVALENT (the netlist is refused, above)
+== o_nl_upto
+REJECTED (netlist form): line 16: port range [0:7], not [7:0]
+NOT EQUIVALENT (the netlist is refused, above)
+== o_nl_wand
+REJECTED (netlist form): line 18: 'wand' is no wire, port or cell
+NOT EQUIVALENT (the netlist is refused, above)
+== o_nl_zassign
+REJECTED (netlist form): line 256385: '= 1'bz;' is no part of a netlist of cells and wires
+NOT EQUIVALENT (the netlist is refused, above)
+== o_nl_zlit
+REJECTED (netlist form): line 256240: ''bz),' is no part of a netlist of cells and wires
+NOT EQUIVALENT (the netlist is refused, above)
+== o_rtl_cfgvh
+REJECTED (source list): info.yaml: keyer_cfg.vh is no .v file and nothing `includes it: the check would not read it
+REJECTED (macro): src/keyer_front.v:183: `ifdef KEYER_MCID4: a macro the check does not model (neither SYNTHESIS nor a known one)
+NOT EQUIVALENT (the RTL is refused, above)
+== o_rtl_cwdinc
+REJECTED (include path): SCRATCH/p2b.Se69/o_rtl_cwdinc/cwd/keyer_isa.vh differs from src/keyer_isa.vh, and Yosys would read it instead
+NOT EQUIVALENT (start the check from another folder)
+== o_rtl_escwand
+REJECTED (net type): src/keyer_front.v:174: 'wand': Yosys may resolve several drivers into a gate, or read a float as 0
+REJECTED (escaped name): src/keyer_front.v:174: '\wand': it can hide text from this check
+REJECTED (attribute): src/keyer_front.v:174: (* \wand *): not one the check has reviewed
+NOT EQUIVALENT (the RTL is refused, above)
+== o_rtl_force
+REJECTED (SYNTHESIS): src/keyer_front.v:175: `ifndef SYNTHESIS region holds more than initial blocks and integer declarations (simulation-only logic)
+NOT EQUIVALENT (the RTL is refused, above)
+== o_rtl_func
+== o_rtl_hidlist
+REJECTED (escaped name): src/keyer_front.v:167: '\rd': it can hide text from this check
+NOT EQUIVALENT (the RTL is refused, above)
+== o_rtl_param
+REJECTED (config key): src/config.json: SYNTH_PARAMETERS sets MCID3=0: the RTL tests set only ['MEM512', 'NCORES']
+NOT EQUIVALENT (the RTL is refused, above)
+== o_rtl_strap
+REJECTED (initial value): src/keyer_front.v:175: 'initial': simulation starts from it, the chip does not
+NOT EQUIVALENT (the RTL is refused, above)
+== o_rtl_yamlcmt
+REJECTED (macro): src/keyer_cfg.v:1: `define KEYER_IMEM_FLOPS: the check reads src/ without it
+NOT EQUIVALENT (the RTL is refused, above)
+== o_rtl_z
+REJECTED (floating net): src/keyer_front.v:179: ''bz': the proof reads z as 0
+NOT EQUIVALENT (the RTL is refused, above)

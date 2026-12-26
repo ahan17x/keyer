@@ -1,0 +1,141 @@
+ad5626         3 u of samples lost after 50 % of the edges                  32 texts for 45; gone ['spi-1 MOSI transfers 00', 'spi-1 MOSI data 00']; new ['spi-1 MOSI transfers ']
+ad5626         all lines frozen for 3 u after 50 % of the edges             32 texts for 45; gone ['spi-1 MOSI transfers 00', 'spi-1 MOSI data 00']; new ['spi-1 MOSI transfers ']
+ad5626         DIO 9 (cs) late by 2 u                                       same
+ad5626         DIO 10 (ldac) late by 2 u                                    same
+ad5626         DIO 10 (ldac) upside down                                    same
+am230x         the second half again at the end                             same
+arm_itm        all lines frozen for 3 u after 80 % of the edges             same
+aud            3 u of samples lost after 20 % of the edges                  same
+aud            30 u of samples lost after 20 % of the edges                 same
+aud            30 u of samples lost after 50 % of the edges                 same
+aud            30 u of samples lost after 80 % of the edges                 same
+avr_pdi        3 u of samples lost after 20 % of the edges                  same
+avr_pdi        all lines frozen for 3 u after 20 % of the edges             same
+avr_pdi        30 u of samples lost after 20 % of the edges                 same
+avr_pdi        all lines frozen for 30 u after 20 % of the edges            same
+avr_pdi        3 u of samples lost after 50 % of the edges                  same
+avr_pdi        all lines frozen for 3 u after 50 % of the edges             same
+avr_pdi        30 u of samples lost after 50 % of the edges                 same
+avr_pdi        all lines frozen for 30 u after 50 % of the edges            same
+avr_pdi        3 u of samples lost after 80 % of the edges                  same
+avr_pdi        all lines frozen for 3 u after 80 % of the edges             same
+avr_pdi        30 u of samples lost after 80 % of the edges                 same
+avr_pdi        all lines frozen for 30 u after 80 % of the edges            same
+avr_pdi        the middle fifth of the edges recorded twice                 same
+avr_pdi        the second half again at the end                             same
+avr_pdi        DIO 6 (clk) late by 2 u                                      same
+avr_pdi        DIO 9 (data) late by 2 u                                     same
+dali           all lines frozen for 3 u after 80 % of the edges             same
+em4305         3 u of samples lost after 20 % of the edges                  same
+em4305         all lines frozen for 3 u after 20 % of the edges             same
+em4305         30 u of samples lost after 20 % of the edges                 same
+em4305         all lines frozen for 30 u after 20 % of the edges            same
+em4305         3 u of samples lost after 50 % of the edges                  same
+em4305         all lines frozen for 3 u after 50 % of the edges             same
+em4305         30 u of samples lost after 50 % of the edges                 same
+em4305         all lines frozen for 30 u after 50 % of the edges            same
+em4305         3 u of samples lost after 80 % of the edges                  same
+em4305         all lines frozen for 3 u after 80 % of the edges             same
+em4305         30 u of samples lost after 80 % of the edges                 same
+em4305         all lines frozen for 30 u after 80 % of the edges            same
+em4305         the middle fifth of the edges recorded twice                 same
+em4305         the second half again at the end                             same
+em4305         DIO 6 (data) upside down                                     same
+flexray        all lines frozen for 3 u after 20 % of the edges             same
+i2s            DIO 8 (sd) late by 2 u                                       same
+ir_nec         3 u of samples lost after 20 % of the edges                  same
+ir_nec         all lines frozen for 3 u after 20 % of the edges             same
+ir_nec         30 u of samples lost after 20 % of the edges                 same
+ir_nec         all lines frozen for 30 u after 20 % of the edges            same
+ir_nec         3 u of samples lost after 50 % of the edges                  same
+ir_nec         3 u of samples lost after 80 % of the edges                  same
+ir_nec         all lines frozen for 3 u after 80 % of the edges             same
+ir_nec         all lines frozen for 30 u after 80 % of the edges            same
+ir_nec         the second half again at the end                             same
+ir_rc5         the second half again at the end                             same
+ir_rc5         DIO 6 (ir) upside down                                       same
+ir_rc6         3 u of samples lost after 20 % of the edges                  same
+ir_rc6         3 u of samples lost after 50 % of the edges                  same
+ir_rc6         3 u of samples lost after 80 % of the edges                  same
+ir_rc6         DIO 6 (ir) late by 2 u                                       same
+ir_rc6         DIO 7 (led) late by 2 u                                      same
+ir_sirc        all lines frozen for 3 u after 20 % of the edges             same
+ir_sirc        all lines frozen for 3 u after 50 % of the edges             same
+ir_sirc        all lines frozen for 3 u after 80 % of the edges             same
+ir_sirc        DIO 7 (led) late by 2 u                                      same
+jtag_ejtag     DIO 6 (tck) late by 2 u                                      336 texts for 336; gone []; new []
+jtag_master    the second half again at the end                             157 texts for 131; gone []; new []
+jtag_master    DIO 0 (tck) upside down                                      same
+jtag_stm32     DIO 6 (tck) late by 2 u                                      382 texts for 382; gone []; new []
+ltc242x        DIO 10 (sck) upside down                                     29 texts for 29; gone []; new []
+midi           all lines frozen for 3 u after 20 % of the edges             same
+miller         all lines frozen for 3 u after 20 % of the edges             same
+miller         all lines frozen for 3 u after 50 % of the edges             same
+miller         all lines frozen for 3 u after 80 % of the edges             same
+mlx90614       the second half again at the end                             same
+mrf24j40       3 u of samples lost after 20 % of the edges                  same
+mrf24j40       all lines frozen for 3 u after 20 % of the edges             same
+mrf24j40       3 u of samples lost after 50 % of the edges                  same
+mrf24j40       all lines frozen for 3 u after 50 % of the edges             same
+mrf24j40       DIO 6 (sck) upside down                                      same
+mrf24j40       DIO 9 (cs) late by 2 u                                       193 texts for 193; gone []; new []
+ook_oregon     3 u of samples lost after 50 % of the edges                  same
+ook_oregon     all lines frozen for 3 u after 50 % of the edges             same
+pjon           all lines frozen for 3 u after 80 % of the edges             same
+pjon           the second half again at the end                             227 texts for 160; gone []; new ['pjdl-1 Frames 4b 79 e8 11 9d 2d']
+rgb_led_spi    DIO 6 (sck) upside down                                      same
+sbus_futaba    all lines frozen for 3 u after 80 % of the edges             same
+sda2506        3 u of samples lost after 20 % of the edges                  same
+sda2506        all lines frozen for 3 u after 20 % of the edges             same
+sda2506        3 u of samples lost after 80 % of the edges                  same
+sda2506        all lines frozen for 3 u after 80 % of the edges             same
+sda2506        DIO 7 (ce) late by 2 u                                       same
+sdcard_sd      3 u of samples lost after 20 % of the edges                  same
+sdcard_sd      all lines frozen for 3 u after 20 % of the edges             same
+sdcard_sd      30 u of samples lost after 20 % of the edges                 same
+sdcard_sd      all lines frozen for 30 u after 20 % of the edges            same
+sdcard_sd      3 u of samples lost after 50 % of the edges                  same
+sdcard_sd      all lines frozen for 3 u after 50 % of the edges             same
+sdcard_sd      the first 5 % of the edges missing                           same
+sdcard_sd      DIO 6 (clk) upside down                                      same
+sdcard_sd      DIO 9 (cmd) late by 2 u                                      same
+sdq            3 u of samples lost after 80 % of the edges                  same
+seven_segment  3 u of samples lost after 20 % of the edges                  same
+seven_segment  all lines frozen for 3 u after 20 % of the edges             same
+seven_segment  30 u of samples lost after 20 % of the edges                 same
+seven_segment  all lines frozen for 30 u after 20 % of the edges            same
+seven_segment  DIO 6 (a) late by 2 u                                        same
+seven_segment  DIO 7 (b) late by 2 u                                        same
+seven_segment  DIO 8 (c) late by 2 u                                        same
+seven_segment  DIO 9 (d) late by 2 u                                        same
+seven_segment  DIO 10 (e) late by 2 u                                       same
+seven_segment  DIO 11 (f) late by 2 u                                       same
+seven_segment  DIO 12 (g) late by 2 u                                       same
+sipi           all lines frozen for 3 u after 50 % of the edges             same
+spi_master     DIO 0 (sck) upside down                                      same
+spi_master     DIO 6 (cs) late by 2 u                                       same
+st7735         DIO 8 (dc) late by 2 u                                       same
+stepper_motor  all lines frozen for 3 u after 80 % of the edges             same
+stepper_motor  all lines frozen for 30 u after 80 % of the edges            same
+stepper_motor  DIO 6 (step) upside down                                     same
+t55xx          3 u of samples lost after 20 % of the edges                  same
+t55xx          all lines frozen for 3 u after 20 % of the edges             same
+t55xx          30 u of samples lost after 20 % of the edges                 same
+t55xx          all lines frozen for 30 u after 20 % of the edges            24 texts for 22; gone []; new []
+t55xx          3 u of samples lost after 50 % of the edges                  same
+t55xx          all lines frozen for 3 u after 50 % of the edges             same
+t55xx          30 u of samples lost after 50 % of the edges                 same
+t55xx          all lines frozen for 30 u after 50 % of the edges            24 texts for 22; gone []; new []
+t55xx          3 u of samples lost after 80 % of the edges                  same
+t55xx          all lines frozen for 3 u after 80 % of the edges             same
+t55xx          30 u of samples lost after 80 % of the edges                 same
+t55xx          all lines frozen for 30 u after 80 % of the edges            24 texts for 22; gone []; new []
+t55xx          the middle fifth of the edges recorded twice                 same
+t55xx          the second half again at the end                             24 texts for 22; gone []; new []
+t55xx          DIO 6 (data) upside down                                     same
+tlc5620        DIO 6 (clk) upside down                                      same
+tlc5620        DIO 9 (ldac) late by 2 u                                     same
+wiegand        DIO 9 (d0) late by 2 u                                       same
+wiegand        DIO 10 (d1) late by 2 u                                      same
+x2444m         DIO 7 (sk) upside down                                       same
+finished
