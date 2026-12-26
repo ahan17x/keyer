@@ -287,39 +287,107 @@ scan sent to the instruction register. A row's check read what sigrok
 printed, and sigrok does not look at every line or at the clock.
 
 **The rule added** (`bench_catalogue.as_model`; FACTORY_LOG F-027,
-FB-055). After the row's own check, every line the chip drives (the uo
-pins, and a uio pin that moves on the model) is compared with the golden
-model's run of the same firmware and inbox:
+FB-055, FB-058). After the row's own check, every line the chip drives
+(the uo pins, and a uio pin that moves on the model) is compared with
+the golden model's run of the same firmware and inbox:
 
-- the same edges in the same order on each line;
-- each edge within 2 samples plus 0.5 % of its distance from the edge
-  the recording and the model are aligned on (the search tries the first
-  edges of the two busiest lines);
-- a line with no edge in the recording has the model's level;
-- a rise may be late by 0.4 of that line's shortest level, 2 us at most:
-  a released line rises through its pull-up (`avr_pdi`'s rises read
-  0.9 us late);
-- a row whose pulses are shorter than the recording resolves
-  (`seven_segment`) has both sides read by the bus rule of 4.4.
+1. **The same edges in the same order on each line, and none left
+   out.** Every edge of the recording inside the comparison is compared
+   with one of the model's. Of the model's, only an edge within the
+   tolerance of an end of the recording may be absent.
+2. **Each edge in its place:** within 2 samples plus 0.5 % of its
+   distance from the edge the recording and the model are set against
+   each other at. The 0.5 % is for the clock, not the chip: a slow row's
+   model runs at the judge's lower clock, where the firmware's delays
+   round differently than at the board's 50 MHz (`dsi` reads 0.12 % long
+   over 80 ms, `ir_rc5` 0.07 %).
+3. **Each gap in its place:** the gap from one edge to the next on a
+   line, and from each edge to the next on whichever line that is, is
+   the model's within 2 samples plus 0.5 % of the gap. So one edge out
+   of place, one pulse gone, or one line a clock period early against
+   the others is found wherever it is.
+4. **A line with no edge has the model's level.**
+5. **A released line's rise may be late** by 0.4 of that line's shortest
+   level, 2 us at most: a uio pad that the model leaves high without
+   driving it rises through its pull-up (`avr_pdi`'s data line reads
+   0.86 us late on every rise and on no fall). A line the chip drives
+   both ways has no such allowance.
+6. **The ends.** Before a line's first compared edge the recording has
+   as many edges as the model, start-up writes included, so its first
+   pulse cannot be left out, by damage or by setting the recording one
+   clock period late. After its last compared edge, every edge of the
+   model that falls clear of the recording's end by the tolerance is in
+   the recording, and no other: a line cannot stop early.
+7. **How much is compared.** A buffer recording (0.33 or 3.3 ms) is
+   compared over its whole length: the model runs on past the case's
+   end. A Record-mode recording is compared over the case's own run;
+   where the chip goes on sending after it (`i2s`, `tdm_audio`, `t55xx`
+   and `em4305`: a clock or a carrier that does not stop), the model is
+   run on to the recording's end, some 200 million cycles, and all of it
+   is compared. Each row's result carries the edges compared, the
+   model's edges, and the recording's edges outside the comparison.
+8. A row whose pulses are shorter than the recording resolves
+   (`seven_segment`) has both sides read by the bus rule of 4.4.
 
 Not compared: the input pins and uio pins that never move on the model
-(nothing drives them on the bench), and `sle44xx`'s two-tile run (its
-own check reads both sides).
+(nothing drives them on the bench), the model's first 64 cycles (the
+start-up writes, counted by rule 6 and not timed), and `sle44xx`'s
+two-tile run (its own check reads both sides).
 
-**What it resolves, measured on the fourth take's 60 recordings**, each
-judged as recorded and then with its times scaled: all 60 pass as
-recorded; all 60 fail at x0.5, x2, x0.9 and x1.1; at x0.98 and x1.02
-all fail but `caliper`, whose burst is so short at 1 MS/s that 2 % of
-it is under 2 samples. QA's damaged recordings fail: `flexray` with
-TxEN stuck low or TXD and TxEN swapped; `ad5626` with LDAC stuck low,
-stuck high, or carrying the clock; `spi_master`, `mrf24j40`, `ssi32`
-and `st7735` with the chip select stuck low; `jtag_master` with the
-scan in the other register.
+**The first version of this rule left edges out** (FB-058; found by the
+hardware session on 2026-12-26 with 548 damaged copies of the fourth
+take's recordings: each moving line stuck low and high, two lines
+swapped, one pulse removed, one edge moved by half its gap). It drew
+the comparison in until its ends stood clear of the model's edges,
+which on a line whose edges are closer than the tolerance left up to 64
+edges at each end uncompared (`i2s` 36 of 361 compared, `caliper` 7 of
+55), and it had rules 2, 4 and 5 only, with rule 5 on every line. It
+caught 498 of the 548; 20 passed the row's whole check. Rules 1, 3, 6
+and 7 and the limit on rule 5 are the fix.
+
+**The second version let a line stop early at the end of a long
+recording** (FB-059; found by the hardware session the same day with a
+second set of 2,135 damaged copies, at seeded places along each
+recording). An edge of the model near the recording's end was allowed
+to be absent by the widest tolerance, 0.5 % of its distance from the
+edge the two are set at: 20 ms at the end of a 4 s comparison, where
+`em4305`'s carrier could stop 5,000 edges early and pass. Rule 6's
+second half is the fix: an edge at the end is placed by the compared
+edge nearest to it.
+
+**What it resolves, measured on the fourth take's 60 recordings.**
+
+- As recorded, 60 of 60 pass. 4,691,476 edges are compared of the
+  4,691,488 the model has inside the recordings (the 12, three on each of the four long rows, are at
+  the recordings' ends and are counted by rule 6); 61 edges of the
+  recordings lie outside the comparison (the start-up writes, counted
+  by rule 6). Four rows are compared over some 4.3 s of chip time each:
+  `t55xx` 1,359,465 edges, `tdm_audio` 1,108,783, `i2s` 1,103,261,
+  `em4305` 1,100,038.
+- With the recording's times scaled, all 60 fail at x0.5, x2, x0.9,
+  x1.1, x0.98 and x1.02.
+- The hardware session's 548 damaged copies: all 548 fail, by this
+  comparison alone. Of its second set of 2,135, 2,126 fail and 9 pass:
+  5 are an edge inside the first 64 cycles 60 to 192 ns out of place
+  (`spi_master` 3, `lfast` 2: those edges are counted and not timed),
+  and 4 are a rise of `sdcard_sd`'s released CMD line 1.2 us late,
+  inside rule 5's allowance.
+- A line that stops early or starts late (its last or first 2, 4, 10,
+  100, 1,000 or 5,000 edges gone, on every line of every row):
+  708 of 708 fail.
+- QA's damaged recordings fail: `flexray` with TxEN stuck low or TXD
+  and TxEN swapped; `ad5626` with LDAC stuck low, stuck high, or
+  carrying the clock; `spi_master`, `mrf24j40`, `ssi32` and `st7735`
+  with the chip select stuck low; `jtag_master` with the scan in the
+  other register.
 
 **What it does not show.** A speed error under 0.5 % (the board's
-oscillator is not measured here); a rise up to 2 us late; anything on
-an input; and a fault the model shares with the chip, which is the
-lockstep's job and not the bench's.
+oscillator is not measured here); a released line's rise up to 2 us
+late; the timing of an edge inside the model's first 64 cycles (so
+"every edge in its place" is said of the edges after them); an edge
+within 2 samples of a recording's end; anything on an input; and a
+fault the model shares with the chip, which is the lockstep's job and
+not the bench's.
 
 **The filmed takes judged again** with this rule, from their kept
 recordings and without the board (`tools/bench_marathon.py rejudge`,

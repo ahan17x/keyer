@@ -75,9 +75,12 @@ Next:     F-019 (Ahan 12-23), in order (item 2, the bench, first): 1. the gate-l
           10 ns control passed (FB-036, the SRAM's delay is not simulated), replaced by the
           measured 7.5 ns (F-020), which failed on GitHub as required; with the SRAM's delay
           added, 16.667 ns passes and 10 ns fails. Item 1 done.
-          2. the bench 12-25/26 with real peers: USB keyboard into the Mac, the OLED, the
-          stick and the buzzer judged by sigrok, 10BASE-T answered (no); USB=1 bitstream
-          built (fpga/tangprimer25k/build.sh); BENCH 8.0b, 8.11 to 8.13: agent;
+          2. the bench 12-25/26 with real peers. Run and filmed: the OLED, the stick and the
+          buzzer judged by sigrok (8.11), fault injection (8.5), three cores (8.8), five
+          protocols (8.6), the sweep of 60 (8.10, the fourth take 60 of 60). NOT RUN (Ahan
+          12-26, F-027): the USB keyboard into the Mac (8.12), the OLED's fastest clock
+          (8.2), the stick's margin (8.3), 8.5's LED version; 10BASE-T answered: no (8.13).
+          8.4 (capture and replay): first run 2026-12-26 16:44 failed on the harness (FB-061, fixed); to be run again, not filmed. docs/bench_1225.md;
           3. done (F-016 4, LATENCY.md, the MIDI version); 4. site and playground after the
           repo move; 5. the protocol language last, if time remains.
 Earlier:  F-015 order (Ahan 12-22). Done: a. bench rehearsal (tools/test_bench_rehearsal.py,
@@ -111,8 +114,8 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   branch `fw`. Another session owns the hardware: never touch `src/`,
   `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
   read other entrants' code.
-- **Your files.** Decisions `F-NNN` (next F-027), bugs `FB-NNN` (next
-  FB-055) and the dated worklog go in `docs/FACTORY_LOG.md`. External
+- **Your files.** Decisions `F-NNN` (next F-028), bugs `FB-NNN` (next
+  FB-062) and the dated worklog go in `docs/FACTORY_LOG.md`. External
   facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
   CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,
   `docs/catalogue.md`, `docs/heldout.md`'s rows, BENCH.md's catalogue
