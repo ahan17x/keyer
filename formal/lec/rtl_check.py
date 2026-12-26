@@ -18,17 +18,35 @@ the text (QA's red team 14, docs/QA.md P2), each with its own message:
                    synthesis reads src/ (MACROS: the black boxes, matched by
                    instance name). A new key (VERILOG_DEFINES, say) must be
                    reviewed and either modelled in run.sh or added here.
+                   SYNTH_PARAMETERS may set only KNOWN_PARAMETERS, the ones
+                   the RTL tests set too.
   top module       info.yaml's top_module is not tt_um_ahan17x_keyer.
+  source list      a line of source_files this script does not read as
+                   `- "name"` (a comment may follow), a file listed twice, or
+                   a listed file that is no .v and that no listed file
+                   `includes: gold would leave it out.
   SYNTHESIS        code that depends on the SYNTHESIS define other than
                    `ifndef SYNTHESIS regions holding only initial blocks and
-                   integer declarations (simulation-only initial values):
+                   integer declarations (simulation-only initial values; no
+                   force, release or procedural assign in them):
                    any `ifdef SYNTHESIS or `elsif SYNTHESIS, an `else branch
                    of `ifndef SYNTHESIS, anything else in such a region,
                    and `define or `undef of SYNTHESIS.
   macro            a conditional (`ifdef, `ifndef, `elsif) on a macro other
                    than SYNTHESIS, those in KNOWN_MACROS (never defined by
                    synthesis or by the RTL tests) and those the sources
-                   `define themselves.
+                   `define themselves, in the same file and in no other (an
+                   include guard); a `define of a KNOWN_MACROS name; one
+                   macro `defined in two files.
+  initial value    an initial block gold would read (outside `ifndef
+                   SYNTHESIS and `ifdef FORMAL): simulation starts from it,
+                   the chip does not.
+  net type         wand, wor, tri..., supply..., inout, pull... and the
+                   switch primitives: Yosys resolves some of them into gates.
+  floating net     a z in a number.
+  attribute        one outside KNOWN_ATTRIBUTES: `wand` and others change what
+                   Yosys builds and mean nothing to a simulator.
+  escaped name     \\name: it can hide text from this script's small parser.
   event list       an always block whose event control is not @*, @(*) or
                    a list of posedge/negedge terms: a level-sensitive list
                    simulates as written and synthesises as @*, so an
@@ -81,6 +99,12 @@ KNOWN_CONFIG_KEYS = {
 #   KEYER_S0_IMEM_FLOPS  (FPGA builds, tools/mutate.py)
 KNOWN_MACROS = {"FORMAL", "KEYER_IMEM_FLOPS", "KEYER_S0_IMEM_FLOPS"}
 
+KNOWN_PARAMETERS = {"NCORES", "MEM512"}
+KNOWN_ATTRIBUTES = {"mem2reg", "keep"}
+NET_TYPE = re.compile(r"\b(wand|wor|tri|tri0|tri1|triand|trior|trireg|supply0|supply1|inout|bufif[01]|"
+                      r"notif[01]|pullup|pulldown|[rn]?[np]mos|r?cmos|r?tran(?:if[01])?)\b")
+FLOAT = re.compile(r"'[sS]?[bodhBODH]\s*[0-9a-fA-F_xX?]*[zZ]")
+
 HOT = re.compile(r"^\s*(synopsys|synthesis|pragma)\b|\b(translate_off|translate_on|"
                  r"full_case|parallel_case)\b")
 EDGE = r"(?:posedge|negedge)\s+[\w.$]+(?:\s*\[[^\]]*\])?"
@@ -132,6 +156,8 @@ def lineno(text, pos):
 
 def sim_only_ok(body):
     """True if body holds only initial blocks and integer declarations."""
+    if re.search(r"\b(force|release|assign|deassign)\b", body):
+        return False
     rest = re.sub(r"\binteger\b[^;]*;", " ", body)
     while True:
         m = re.search(r"\binitial\b", rest)
@@ -162,8 +188,8 @@ DIRECTIVE = re.compile(r"`(ifdef|ifndef|elsif|else|endif|define|undef)\b[ \t]*(\
 
 
 def check_text(name, text, defined):
-    """Findings for one file's text; defined is the set of macros the
-    sources `define (filled by the caller from every file first)."""
+    """Findings for one file's text; defined is the set of macros this
+    file and no other `defines (filled by the caller)."""
     found = []
     code, comments = strip(text)
     for ln, c in comments:
@@ -175,12 +201,15 @@ def check_text(name, text, defined):
                                      f"{m.group(1)} (synthesis and simulation differ)"))
     # conditionals: a stack of [macro, kind, branch, start of body]
     stack = []
+    unread = []         # spans gold does not read: `ifndef SYNTHESIS, `ifdef FORMAL
     for m in DIRECTIVE.finditer(code):
         d, arg = m.group(1), m.group(2)
         ln = lineno(code, m.start())
         if d in ("define", "undef"):
             if arg == "SYNTHESIS":
                 found.append(("SYNTHESIS", f"{name}:{ln}: `{d} SYNTHESIS"))
+            if arg in KNOWN_MACROS:
+                found.append(("macro", f"{name}:{ln}: `{d} {arg}: the check reads src/ without it"))
             continue
         if d in ("ifdef", "ifndef", "elsif"):
             if arg != "SYNTHESIS" and arg not in KNOWN_MACROS and arg not in defined:
@@ -196,6 +225,8 @@ def check_text(name, text, defined):
             found.append(("SYNTHESIS", f"{name}:{ln}: `{d} without `ifdef"))
             continue
         top = stack[-1]
+        if top[2] == 0 and (top[0], top[1]) in (("SYNTHESIS", "ifndef"), ("FORMAL", "ifdef")):
+            unread.append((top[3], m.start()))
         if top[0] == "SYNTHESIS" and top[1] == "ifndef" and top[2] == 0:
             body = code[top[3]:m.start()]
             if not sim_only_ok(body):
@@ -215,6 +246,22 @@ def check_text(name, text, defined):
             top[3] = m.end()
         else:   # endif
             stack.pop()
+    read = code
+    for a, b in unread:
+        read = read[:a] + re.sub(r"[^\n]", " ", read[a:b]) + read[b:]
+    for cls, pat, why in (
+            ("initial value", re.compile(r"\binitial\b"), "simulation starts from it, the chip does not"),
+            ("net type", NET_TYPE, "Yosys may resolve several drivers into a gate, or read a float as 0"),
+            ("floating net", FLOAT, "the proof reads z as 0"),
+            ("escaped name", re.compile(r"\\\S+"), "it can hide text from this check")):
+        for m in pat.finditer(read):
+            found.append((cls, f"{name}:{lineno(read, m.start())}: '{m.group(0)}': {why}"))
+    for m in re.finditer(r"\(\*(?!\s*\))(.*?)\*\)", read, re.S):
+        for a in m.group(1).split(","):
+            a = a.split("=")[0].strip()
+            if a not in KNOWN_ATTRIBUTES | {"full_case", "parallel_case"}:
+                found.append(("attribute", f"{name}:{lineno(read, m.start())}: (* {a} *): not one the "
+                                           "check has reviewed"))
     for m in re.finditer(r"\balways\b", code):
         if not EVENT_OK.match(code, m.end()):
             snippet = " ".join(code[m.start():m.start() + 60].split())
@@ -225,19 +272,29 @@ def check_text(name, text, defined):
 
 
 def source_files(root):
-    text = open(os.path.join(root, "info.yaml"), encoding="utf-8").read()
-    block = re.search(r"^  source_files:\n((?:    - .*\n)+)", text, re.M)
-    if not block:
+    """(files, top module, findings) of info.yaml. The list is every line
+    from source_files: to the next key; a line not read is a finding."""
+    lines = open(os.path.join(root, "info.yaml"), encoding="utf-8").read().split("\n")
+    if "  source_files:" not in [ln.rstrip() for ln in lines]:
         raise SystemExit("rtl_check.py: no source_files in info.yaml")
-    files = re.findall(r'- "?([^"\n]+?)"?\s*$', block.group(1), re.M)
-    top = re.search(r'^  top_module:\s*"?([^"\n]+?)"?\s*$', text, re.M)
-    return files, (top.group(1) if top else None)
+    files, found = [], []
+    k = [ln.rstrip() for ln in lines].index("  source_files:") + 1
+    while k < len(lines) and not re.match(r" {0,2}[^\s#]", lines[k]):
+        m = re.fullmatch(r"""\s+-\s+(?:"([\w./-]+)"|'([\w./-]+)'|([\w./-]+))\s*(?:\s#.*)?""", lines[k])
+        if m:
+            files.append(m.group(1) or m.group(2) or m.group(3))
+        elif lines[k].strip() and not lines[k].strip().startswith("#"):
+            found.append(("source list", f"info.yaml:{k + 1}: '{lines[k].strip()[:60]}' is not read"))
+        k += 1
+    for f in sorted({f for f in files if files.count(f) > 1}):
+        found.append(("source list", f"info.yaml: {f} is listed twice"))
+    top = [m.group(1) for m in (re.fullmatch(r'  top_module:\s*"?([^"#]+?)"?\s*(?:#.*)?', ln) for ln in lines) if m]
+    return files, (top[0] if len(top) == 1 else None), found
 
 
 def check_root(root):
-    found = []
     src = os.path.join(root, "src")
-    files, top = source_files(root)
+    files, top, found = source_files(root)
     if top != TOP:
         found.append(("top module", f"info.yaml: top_module {top!r}, not {TOP}"))
     try:
@@ -247,6 +304,10 @@ def check_root(root):
     for k in sorted(set(cfg) - KNOWN_CONFIG_KEYS):
         found.append(("config key", f"src/config.json: key {k} is not one the check models "
                                     "or has reviewed (it may change how synthesis reads src/)"))
+    for x in cfg.get("SYNTH_PARAMETERS", []):
+        if x.split("=")[0] not in KNOWN_PARAMETERS:
+            found.append(("config key", f"src/config.json: SYNTH_PARAMETERS sets {x}: the RTL tests set "
+                                        f"only {sorted(KNOWN_PARAMETERS)}"))
     # every listed file and every file they `include from src/
     texts = {}
     todo = list(files)
@@ -262,17 +323,30 @@ def check_root(root):
         texts[f] = open(p, encoding="utf-8", errors="replace").read()
         code, _ = strip(texts[f])
         todo += re.findall(r'`include\s+"([^"]+)"', code)
-    defined = set()
-    for t in texts.values():
-        code, _ = strip(t)
-        defined |= set(re.findall(r"`define\s+(\w+)", code))
-    defined.discard("SYNTHESIS")
+    where, included = {}, set()
     for f, t in texts.items():
-        found += check_text("src/" + f, t, defined)
+        code, _ = strip(t)
+        for m in set(re.findall(r"`define\s+(\w+)", code)):
+            where.setdefault(m, []).append(f)
+        included |= set(re.findall(r'`include\s+"([^"]+)"', t))
+    for f in files:
+        if not f.endswith(".v") and f not in included:
+            found.append(("source list", f"info.yaml: {f} is no .v file and nothing `includes it: the "
+                                         "check would not read it"))
+    for m, fs in sorted(where.items()):
+        if len(fs) > 1:
+            found.append(("macro", f"src/: {m} is `defined in {', '.join(sorted(fs))}"))
+    for f, t in texts.items():
+        own = {m for m, fs in where.items() if fs == [f]} - {"SYNTHESIS"}
+        found += check_text("src/" + f, t, own)
     return found, len(texts)
 
 
 def main(argv):
+    if len(argv) == 3 and argv[1] == "--files":         # for run.sh: gold's files and its includes
+        files = [f for f in source_files(argv[2])[0] if f.endswith(".v")]
+        print(" ".join(files))
+        return 0
     if len(argv) != 2:
         print(__doc__, file=sys.stderr)
         return 2
@@ -282,7 +356,8 @@ def main(argv):
     if found:
         return 1
     print(f"rtl_check: {n} source files: no synthesis-only or simulation-only code, "
-          "no level-sensitive event list, no hot comment, config.json keys known")
+          "no level-sensitive event list, no hot comment, no initial value, resolved or floating "
+          "net, config.json keys known")
     return 0
 
 

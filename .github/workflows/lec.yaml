@@ -11,7 +11,7 @@
 # fail (and the control mutant `commute` must pass). The cases run in parallel;
 # each takes about 15 minutes with native Yosys (more under yowasp-yosys,
 # the WebAssembly build installed here), inside the 240-minute limit.
-# In case `netlist`, after the check, QA's seven wrong designs (red team 14,
+# In case `netlist`, after the check, QA's 32 wrong designs (red teams 14 and 19,
 # formal/lec/plant_qa.py; D-110 1 and 4) go through run.sh: each must be
 # refused by a structural check, and the job fails if any is accepted.
 name: lec
@@ -146,7 +146,7 @@ jobs:
             grep -E "^plant|^${{ matrix.case }}:" lec_out/plant.txt 2>/dev/null || true
             if [ -f lec_out/lec.txt ]; then echo '```'; grep -v '^  ' lec_out/lec.txt | tail -40; echo '```'; fi
             if [ -f lec_out/qa_controls.txt ]; then
-              echo "QA's wrong designs (red team 14):"; echo '```'; cut -c1-250 lec_out/qa_controls.txt; echo '```'
+              echo "QA's wrong designs (red teams 14 and 19):"; echo '```'; cut -c1-250 lec_out/qa_controls.txt; echo '```'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 

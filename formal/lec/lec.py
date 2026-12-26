@@ -53,7 +53,9 @@ net)" or "REJECTED (undriven net)") if a bit has two drivers (two cell
 outputs, or a cell output on an input port) or a bit some cell or output
 port reads has none: the proof sees one driver per bit and reads an
 undriven bit as x, a don't care (QA red team 14; run.sh's Yosys `check`
-refuses the same first).
+refuses the same first). It is refused too if a pin is the constant z
+("floating net"; x as well in the netlist) or a net has an initial value
+(QA red team 19).
 Any flop of either side left after step 3 fails the check (exit 1), as
 does a macro instance missing on one side, or a flop type other than a
 plain D flop with optional asynchronous set/reset.
@@ -151,6 +153,19 @@ class Design:
             others = ", ".join(f"{cn} {p}" for cn, p in multi[b])
             self.bad.append(f"REJECTED (multiply driven net): {side}: {self.label(b)} is driven "
                             f"by {first} and by {others}")
+        # z anywhere, or x in the netlist: equiv_simple reads z as 0, and an x
+        # in the netlist as a don't care (QA red team 19)
+        for cn, c in list(self.cells.items()) + [("the top's ports", {"connections": {
+                p: d["bits"] for p, d in self.m["ports"].items()}})]:
+            for p, bits in c["connections"].items():
+                for i, b in enumerate(bits):
+                    if isinstance(b, str) and (b == "z" or b == "x" and side == "gate"):
+                        self.bad.append(f"REJECTED (floating net): {side}: {cn} {p}[{i}] is the "
+                                        f"constant {b}")
+        for n, w in self.m["netnames"].items():
+            if "init" in w.get("attributes", {}):
+                self.bad.append(f"REJECTED (initial value): {side}: net {n} has one; the chip's "
+                                "flops power up at either value, and the proof does not read it")
         used = set()
         for cn, c in self.cells.items():
             for p, bits in c["connections"].items():

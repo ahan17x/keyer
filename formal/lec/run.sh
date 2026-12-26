@@ -16,8 +16,10 @@
 # macros are black boxes on both sides. Steps:
 #   0. rtl_check.py refuses RTL the proof cannot speak for: simulation-only
 #      or synthesis-only code, level-sensitive event lists, hot comments,
-#      unmodelled config.json keys and macros
-#   1. cells.py models (refusing a netlist that defines its own modules)
+#      unmodelled config.json keys and macros, initial values, resolved or
+#      floating nets, a source list or include it would read differently
+#   1. netlist_form.py refuses a netlist that is not just PDK cells and
+#      SRAMs joined by one-bit wires; cells.py models (refusing a netlist that defines its own modules)
 #      and their Icarus check against the PDK's (check_cells.py)
 #   2. Yosys flattens both sides to single-bit gates and flops (gold also
 #      gets Yosys's FSM recoding and memory mapping, as synthesis did);
@@ -65,6 +67,14 @@ python3 -I "$HERE/rtl_check.py" "$ROOT"
 rc=$?
 if [ $rc -eq 1 ]; then echo "NOT EQUIVALENT (the RTL is refused, above)"; exit 1; fi
 [ $rc -eq 0 ] || exit 2
+# Yosys looks for an `include in the current folder before src/ (QA red
+# team 19, rtl_cwdinc): a copy there must be src/'s own
+for f in $(grep -hoE '`include +"[^"]+"' "$SRC"/*.v "$SRC"/*.vh | sed 's/.*"\(.*\)"/\1/' | sort -u); do
+  if [ -e "$f" ] && [ -e "$SRC/$f" ] && ! cmp -s "$f" "$SRC/$f"; then
+    echo "REJECTED (include path): $PWD/$f differs from src/$f, and Yosys would read it instead"
+    echo "NOT EQUIVALENT (start the check from another folder)"; exit 1
+  fi
+done
 
 # run CMD...: runs it, recording peak resident memory (macOS and GNU time;
 # without /usr/bin/time it just runs it)
@@ -106,19 +116,18 @@ python3 -I "$HERE/cells.py" "$STDCELL" "$NETLIST" > "$W/cells_lec.v"
 rc=$?
 if [ $rc -eq 1 ]; then echo "NOT EQUIVALENT (the netlist is refused, above)"; exit 1; fi
 [ $rc -eq 0 ] || exit 2
+python3 -I "$HERE/netlist_form.py" "$NETLIST" "$STDCELL" \
+  "$SRC/RM_IHPSG13_1P_512x16_c2_bm_bist.v" "$SRC/RM_IHPSG13_1P_256x16_c2_bm_bist.v"
+rc=$?
+if [ $rc -eq 1 ]; then echo "NOT EQUIVALENT (the netlist is refused, above)"; exit 1; fi
+[ $rc -eq 0 ] || exit 2
 python3 -I "$HERE/check_cells.py" "$STDCELL" "$UDP" "$NETLIST" "$W/cells" > "$W/check_cells.txt"
 rc=$?
 tail -1 "$W/check_cells.txt"
 if [ $rc -ne 0 ]; then cat "$W/check_cells.txt"; exit $rc; fi
 
 # 2. both sides to flat single-bit logic
-FILES=$(python3 -I - "$ROOT/info.yaml" <<'EOF'
-import re, sys
-text = open(sys.argv[1]).read()
-block = re.search(r"^  source_files:\n((?:    - .*\n)+)", text, re.M).group(1)
-print(" ".join(f for f in re.findall(r'- "?([^"\n]+?)"?\s*$', block, re.M) if f.endswith(".v")))
-EOF
-) || exit 2
+FILES=$(python3 -I "$HERE/rtl_check.py" --files "$ROOT") || exit 2
 CHPARAM=$(python3 -I -c '
 import json, sys
 p = json.load(open(sys.argv[1])).get("SYNTH_PARAMETERS", [])

@@ -16,6 +16,7 @@ LEC = os.path.join(ROOT, "formal", "lec")
 sys.path.insert(0, LEC)
 import cells  # noqa: E402
 import lec  # noqa: E402
+import netlist_form  # noqa: E402
 import rtl_check  # noqa: E402
 
 TOP = lec.TOP
@@ -199,15 +200,16 @@ def test_this_checkouts_rtl_passes():
     assert r.returncode == 0, r.stdout + r.stderr
 
 
-def test_qa_cases_each_name_a_class_run_sh_prints():
-    out = subprocess.run([sys.executable, "-I", os.path.join(LEC, "plant_qa.py"), "--ids"],
+@pytest.mark.parametrize("script,n", [("plant_qa.py", 7), ("plant_qa2.py", 25)])
+def test_qa_cases_each_name_a_class_run_sh_prints(script, n):
+    out = subprocess.run([sys.executable, "-I", os.path.join(LEC, script), "--ids"],
                          capture_output=True, text=True, check=True).stdout
     ids = json.loads(out)
-    assert len(ids) == 7
+    assert len(ids) == n
     srcs = "".join(open(os.path.join(LEC, f)).read()
-                   for f in ("run.sh", "lec.py", "cells.py", "rtl_check.py"))
+                   for f in ("run.sh", "lec.py", "cells.py", "rtl_check.py", "netlist_form.py"))
     for i in ids:
-        reason = subprocess.run([sys.executable, "-I", os.path.join(LEC, "plant_qa.py"),
+        reason = subprocess.run([sys.executable, "-I", os.path.join(LEC, script),
                                  "--reason", i], capture_output=True, text=True,
                                 check=True).stdout.strip()
         assert f"REJECTED ({reason})" in srcs or f'("{reason}"' in srcs, (i, reason)
@@ -227,3 +229,152 @@ def test_netlist_text_hidden_from_yosys_is_refused(tmp_path, capsys, hide):
     (tmp_path / "lib.v").write_text("")
     assert cells.main(["cells.py", str(tmp_path / "lib.v"), str(tmp_path / "n.v")]) == 1
     assert "REJECTED (netlist text Yosys reads differently)" in capsys.readouterr().err
+
+
+# ------------------------------------------- red team 19 (docs/QA.md P2b)
+
+LIB = netlist_form.lib_cells(["""
+module sg13cmos5l_buf_1 (X, A);
+  output X;
+  input A;
+  `ifdef USE_POWER_PINS inout VDD, VSS; `endif
+  buf (X, A);
+endmodule
+module sg13cmos5l_ebufn_2 (Z, A, TE_B);
+  output Z;
+  input A, TE_B;
+  bufif0 (Z, A, TE_B);
+endmodule
+""", """
+module RM_X (input A_CLK, input [2:0] A_ADDR,
+    output [1:0] A_DOUT);
+endmodule
+"""])
+HEAD = ("module tt_um_ahan17x_keyer (clk,\n ena,\n rst_n,\n ui_in,\n uio_in,\n uio_oe,\n uio_out,\n uo_out);\n"
+        " input clk;\n input ena;\n input rst_n;\n input [7:0] ui_in;\n input [7:0] uio_in;\n"
+        " output [7:0] uio_oe;\n output [7:0] uio_out;\n output [7:0] uo_out;\n wire a;\n wire \\t.q[0] ;\n")
+GOOD = (HEAD + " sg13cmos5l_buf_1 _1_ (.A(ui_in[0]),\n    .X(a));\n"
+        " sg13cmos5l_buf_1 \\u.x[1]  (.A(a), .X(\\t.q[0] ));\n"
+        " RM_X m (.A_CLK(clk), .A_ADDR({a, \\t.q[0] , ui_in[7]}), .A_DOUT({uo_out[1], uo_out[0]}));\nendmodule\n")
+
+
+def form(text):
+    try:
+        return [w for _, w in netlist_form.check(text, LIB)[0]]
+    except netlist_form.Refused as e:
+        return [str(e)]
+
+
+def test_library_reader():
+    assert LIB["sg13cmos5l_buf_1"] == ({"X": ("output", 1), "A": ("input", 1)}, False)
+    assert LIB["sg13cmos5l_ebufn_2"][1]
+    assert LIB["RM_X"][0] == {"A_CLK": ("input", 1), "A_ADDR": ("input", 3), "A_DOUT": ("output", 2)}
+
+
+def test_a_netlist_of_cells_and_wires_passes():
+    assert form(GOOD) == []
+
+
+@pytest.mark.parametrize("old,new,why", [
+    (" wire a;\n", " wand a;\n", "'wand' is no wire"),
+    (" wire a;\n", " (* \\wand *) wire a;\n", "no part of a netlist"),
+    (" wire a;\n", " wire [1:0] a;\n", "a wire with a range"),
+    (" wire a;\n", " wire a;\n wire a;\n", "declared twice"),
+    (" wire a;\n", " wire a;\n wire \\a ;\n", "declared twice"),
+    (" wire a;\n", "", "no declared wire"),
+    (" wire a;\n", " wire a, b;\n", "where ';' belongs"),
+    (" wire a;\n", " // note\n wire a;\n", "no part of a netlist"),
+    (" wire a;\n", " `define X\n wire a;\n", "no part of a netlist"),
+    (" wire a;\n", " wire a;\n assign a = clk;\n", "no part of a netlist"),
+    (" wire a;\n", " wire a;\n initial begin end\n", "'initial' is no wire"),
+    (" wire a;\n", " wire a;\n defparam x;\n", "'defparam' is no wire"),
+    ("(.A(a),", "(.A(1'b0),", "no part of a netlist"),
+    ("(.A(a),", "(.A({a, a}),", "2 nets on pin A, which has 1"),
+    ("(.A(a),", "(.A(),", "0 nets on pin A, which has 1"),
+    ("(.A(a),", "(.A(ui_in),", "ui_in, which is no declared wire"),
+    ("(.A(a),", "(.A(ui_in[8]),", "ui_in[8], which is no declared wire"),
+    ("(.A(a),", "(.A(a), .A(clk),", "given twice"),
+    ("(.A(a), ", "(", "input pin A of sg13cmos5l_buf_1 is not connected"),
+    ("(.A(a), .X(", "(.A(a), .VDD(ena), .X(", "has no pin VDD"),
+    ("(.A(a), .X(\\t.q[0] ))", "(a, \\t.q[0] )", "where '.' belongs"),
+    ("{a, \\t.q[0] , ui_in[7]}", "{\\t.q[0] , ui_in[7]}", "2 nets on pin A_ADDR, which has 3"),
+    ("sg13cmos5l_buf_1 _1_", "sg13cmos5l_buf_1 #(1) _1_", "no part of a netlist"),
+    ("sg13cmos5l_buf_1 _1_", "buf _1_", "not a cell of the PDK"),
+    ("sg13cmos5l_buf_1 _1_", "sg13cmos5l_buf_1 m", "used twice"),
+    ("sg13cmos5l_buf_1 _1_ (.A(ui_in[0]),\n    .X(a))",
+     "sg13cmos5l_ebufn_2 _1_ (.A(ui_in[0]), .TE_B(ena), .Z(a))", "can float"),
+    ("output [7:0] uo_out", "output [0:7] uo_out", "port range [0:7]"),
+    ("input ena", "output ena", "not the top's port"),
+    (" input ena;\n", "", "ports not declared"),
+    ("endmodule\n", "endmodule\nmodule sg13cmos5l_buf_1 (X, A);\nendmodule\n", "after endmodule"),
+    ("endmodule\n", "", "no endmodule"),
+])
+def test_any_other_netlist_form_is_refused(old, new, why):
+    assert GOOD.count(old) == 1, old
+    got = form(GOOD.replace(old, new))
+    assert got and any(why in g for g in got), got
+
+
+@pytest.mark.parametrize("text,want", [
+    ("reg v;\ninitial v = 1;\n", ["initial value"]),
+    ("`ifndef SYNTHESIS\ninitial v = 1;\n`endif\n`ifdef FORMAL\ninitial v = 0;\n`endif\n", []),
+    ("`ifdef FORMAL\n`else\ninitial v = 0;\n`endif\n", ["initial value"]),
+    ("`ifndef SYNTHESIS\ninitial force w = 2;\n`endif\n", ["SYNTHESIS"]),
+    ("wand w;\n", ["net type"]),
+    ("(* \\wand *) wire w;\n", ["net type", "escaped name", "attribute"]),
+    ("(* wand = 1 *) wire w;\n", ["net type", "attribute"]),
+    ("(* mem2reg *) reg [1:0] r [0:3];\n(* keep *) wire k;\n", []),
+    ("assign y = e ? a : 8'bz;\n", ["floating net"]),
+    ("assign y = 4'b1z0?;\ncasez (a)\n 4'b1??0: y = 1;\nendcase\n", ["floating net"]),
+    ("wire \\rd// ; always @(a) begin\n", ["escaped name"]),
+    ("`define KEYER_IMEM_FLOPS\n", ["macro"]),
+    ("`define M(K) \\\n  .a(K), \\\n  .b(K)\n", []),
+])
+def test_rtl_red_team_19_classes(text, want):
+    assert classes(text) == want
+
+
+def _root(tmp_path, listing, files, params=("NCORES=3", "MEM512=1")):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "info.yaml").write_text('project:\n  top_module:  "tt_um_ahan17x_keyer"  # top\n'
+                                        '  source_files:\n' + listing + '\n# The pinout\npinout:\n  ui[0]: "x"\n')
+    for f, t in files.items():
+        (tmp_path / "src" / f).write_text(t)
+    (tmp_path / "src" / "config.json").write_text(json.dumps({"SYNTH_PARAMETERS": list(params)}))
+    return rtl_check.check_root(str(tmp_path))[0], rtl_check.source_files(str(tmp_path))[0]
+
+
+@pytest.mark.parametrize("listing,files,want,read", [
+    ('    - "a.v"  # the top\n    # a note\n\n    - b.v\n', {"a.v": "", "b.v": ""}, [], ["a.v", "b.v"]),
+    ('    - "a.v"\n    - {x: 1}\n', {"a.v": ""}, ["source list"], ["a.v"]),
+    ('    - "a.v"\n    - "a.v"\n', {"a.v": ""}, ["source list"], ["a.v", "a.v"]),
+    ('    - "c.vh"\n    - "a.v"\n', {"a.v": "", "c.vh": "`define X 1\n"}, ["source list"], ["c.vh", "a.v"]),
+    ('    - "c.vh"\n    - "a.v"\n', {"a.v": '`include "c.vh"\n', "c.vh": "`ifndef C_VH\n`define C_VH\n`endif\n"},
+     [], ["c.vh", "a.v"]),
+    ('    - "b.v"\n    - "a.v"\n', {"b.v": "`define OPT\n", "a.v": "`ifdef OPT\n`endif\n"}, ["macro"], ["b.v", "a.v"]),
+    ('    - "b.v"\n    - "a.v"\n', {"b.v": "`define W 1\n", "a.v": "`define W 2\n"}, ["macro"], ["b.v", "a.v"]),
+])
+def test_source_list_and_macros_across_files(tmp_path, listing, files, want, read):
+    found, names = _root(tmp_path, listing, files)
+    assert [c for c, _ in found] == want, found
+    assert names == read
+
+
+def test_only_the_parameters_the_tests_set(tmp_path):
+    found, _ = _root(tmp_path, '    - "a.v"\n', {"a.v": ""}, params=("NCORES=3", "MCID3=0"))
+    assert [c for c, _ in found] == ["config key"]
+
+
+@pytest.mark.parametrize("side,bit,bad", [("gate", "z", 1), ("gate", "x", 1), ("gold", "z", 1), ("gold", "x", 0),
+                                          ("gate", "0", 0)])
+def test_floating_constant_is_refused(tmp_path, side, bit, bad):
+    d = lec.Design(design(tmp_path / "d.json", {"inv": gate("$_NOT_", A=bit, Y=4)}, INS, {"y": 4}), side)
+    assert len([b for b in d.bad if "REJECTED (floating net)" in b]) == bad
+
+
+def test_initial_value_is_refused(tmp_path):
+    p = design(tmp_path / "d.json", dict(BASE), INS, {"y": 4}, names={"v": 4})
+    j = json.load(open(p))
+    j["modules"][TOP]["netnames"]["v"]["attributes"] = {"init": "1"}
+    json.dump(j, open(p, "w"))
+    assert any("REJECTED (initial value)" in b for b in lec.Design(p, "gold").bad)

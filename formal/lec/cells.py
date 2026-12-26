@@ -23,7 +23,7 @@ edits, each of which it counts and prints at the end (on stderr):
      accepted: a used cell that instantiates any other UDP is an error.
 
 The power-aware branches stay behind `ifdef USE_POWER_PINS`, which is not
-defined. formal/lec/check_cells.sh compares every model this script writes
+defined. formal/lec/check_cells.py compares every model this script writes
 against the PDK's original (with the UDP file) in Icarus, exhaustively for
 the combinational cells and over a random sequence for the flops.
 
@@ -37,7 +37,8 @@ netlist text from Yosys); 2 if a cell the netlist uses has no model in
 STDCELL_V.
 Cell types are found with comments and attributes removed, so a comment
 between type and instance name hides nothing; run.sh also checks with
-Yosys that the netlist defines only the top.
+Yosys that the netlist defines only the top, and with netlist_form.py that
+it holds nothing but cells and wires.
 """
 import hashlib
 import re
