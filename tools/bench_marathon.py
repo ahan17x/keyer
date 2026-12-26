@@ -115,6 +115,30 @@ def case_of(pid):
     return bc.get_case(module(pid), CLK)
 
 
+def row_settings(pid, r):
+    """How a row is recorded and read: (buffered, rate, reset mark or None,
+    settle_ns or None)."""
+    buffered = r["mode"] in BUFFERS
+    rate = BUFFERS[r["mode"]][0] if buffered else RECORD_RATE
+    mark = RESET_MARK if pid in FROM_RESET and not buffered else None
+    # a row the survey lists with pulses shorter than its mode resolves (MIN_SAMPLES samples):
+    # its lines are read as one bus that takes that long to change (bench_marathon.md 4.4)
+    settle = MIN_SAMPLES * 1e9 / rate if r["min_pulse_us"] * 1e-6 * rate < MIN_SAMPLES else None
+    return buffered, rate, mark, settle
+
+
+def judge_row(pid, r, path, case=None, mark=True):
+    """One row's recording as the sweep judges it: the case's own check,
+    then every line against the golden model (QA F18, F19, F25). Returns
+    the edges compared; raises AssertionError on a fail. `mark`: False for
+    a recording made before the reset mark existed (takes 1 and 2)."""
+    case = case or case_of(pid)
+    _, rate, mk, settle = row_settings(pid, r)
+    rig = bc.judge_csv(case, path, int(case["clk_hz"]), dio=DIO, rate_hz=rate,     # the check's own clock
+                       mark_dio=DIO[mk[1]] if (mk and mark) else None, settle_ns=settle)
+    return rig.model_edges
+
+
 def golden(case):
     rig = pj.Rig(pj.fw_path(case["fw"]), int(case["clk_hz"]), case.get("symbols"), host_gap=0,
                  max_words=case.get("max_words", 256))
@@ -233,7 +257,7 @@ def predict(pid, edges, end, rate, t0, lead_ns, clk, phase_ns=BENCH_PHASE_NS):
         path = os.path.join(d, "%s.csv" % pid)
         write_csv(path, edges, end, rate, t0, lead_ns=lead_ns, clk=clk, phase_ns=phase_ns)
         try:
-            bc.judge_csv(case_of(pid), path, clk, dio=DIO)
+            bc.judge_csv(case_of(pid), path, clk, dio=DIO, model=False)    # what sigrok would read
             return dict(prediction="pass")
         except AssertionError as e:
             return dict(prediction="fail", why=str(e)[:200])
@@ -399,10 +423,7 @@ def run(argv):
                 want = 50 * int(pre * 1.5 / 50 + 1)
                 if want + 1.1 * r["active_us"] <= BUF_SAMPLES * 1e6 / BUFFERS[r["mode"]][0]:
                     os.environ["KEYER_WF_PRE_US"] = str(want)
-            # a row the survey lists with pulses shorter than its mode resolves (MIN_SAMPLES samples):
-            # its lines are read as one bus that takes that long to change (bench_marathon.md 4.4)
-            rate = BUFFERS[r["mode"]][0] if buffered else RECORD_RATE
-            settle = MIN_SAMPLES * 1e9 / rate if r["min_pulse_us"] * 1e-6 * rate < MIN_SAMPLES else None
+            _, rate, _, settle = row_settings(pid, r)
             args = argparse.Namespace(serial=a.serial, clock=CLK, core=0, buffered=buffered,
                                       seconds=int(8 + r["run_s"] + 3) if not buffered else 20,
                                       rate=RECORD_RATE, lead=8 if not buffered else 1, mark=mark)
@@ -424,9 +445,7 @@ def run(argv):
                     raise NoCapture("%s: %s" % (type(e).__name__, str(e)[:200]))
             res["capture"] = os.path.relpath(path, ROOT)
             res["outbox"] = " ".join("%02X" % b for b in out or [])
-            bc.judge_csv(case, path, int(case["clk_hz"]), dio=DIO,     # the check's own clock
-                         rate_hz=BUFFERS[r["mode"]][0] if buffered else RECORD_RATE,
-                         mark_dio=DIO[mark[1]] if mark else None, settle_ns=settle)
+            res["model_edges"] = judge_row(pid, r, path, case)
             if settle:
                 res["settle_ns"] = int(settle)
             if mark:
@@ -468,8 +487,73 @@ def run(argv):
     return 0 if n_fail == 0 else 1
 
 
+def rejudge(argv):
+    """`rejudge --dir DIR [--results FILE] [--out FILE] [--only ID,...] [--no-mark]`:
+    the recordings a sweep kept (cat_<id>.vcd.gz, .vcd or .csv in DIR),
+    judged again with today's checks and no board. One JSON line a row to
+    --out, with the row's original result from --results beside it."""
+    ap = argparse.ArgumentParser(prog="bench_marathon.py rejudge")
+    ap.add_argument("--dir", required=True)
+    ap.add_argument("--results", help="the take's own results file, for the original result of each row")
+    ap.add_argument("--out")
+    ap.add_argument("--plan", default=PLAN)
+    ap.add_argument("--only", default="")
+    ap.add_argument("--no-mark", action="store_true", help="recordings made before the reset mark (FB-051)")
+    a = ap.parse_args(argv)
+    with open(a.plan) as f:
+        rows = [r for r in json.load(f)["rows"] if r["mode"] == "record" or r["mode"] in BUFFERS]
+    if a.only:
+        rows = [r for r in rows if r["id"] in a.only.split(",")]
+    orig = {}
+    if a.results and os.path.exists(a.results):
+        with open(a.results) as f:
+            for ln in f:
+                try:
+                    d = json.loads(ln)
+                except ValueError:
+                    continue
+                orig[d["id"]] = d
+    n_pass = n_fail = changed = 0
+    out = open(a.out, "w") if a.out else None
+    for i, r in enumerate(rows):
+        pid = r["id"]
+        name = "cat_" + pid.replace("-", "_")
+        path = next((os.path.join(a.dir, name + e) for e in (".vcd.gz", ".vcd", ".csv")
+                     if os.path.exists(os.path.join(a.dir, name + e))), None)
+        res = dict(id=pid, mode=r["mode"], original=(orig.get(pid) or {}).get("result"),
+                   original_date=(orig.get(pid) or {}).get("date"), rejudged=time.strftime("%Y-%m-%d %H:%M:%S"))
+        if path is None:
+            res.update(result="no recording", why="no %s.vcd.gz, .vcd or .csv in %s" % (name, a.dir))
+        else:
+            res["recording"] = os.path.relpath(path, ROOT) if os.path.abspath(path).startswith(ROOT) else path
+            try:
+                res["model_edges"] = judge_row(pid, r, path, mark=not a.no_mark)
+                res["result"] = "pass"
+            except AssertionError as e:
+                res.update(result="fail", why=str(e)[:400])
+            except Exception as e:  # noqa: BLE001
+                res.update(result="fail", why="%s: %s" % (type(e).__name__, str(e)[:400]))
+        n_pass += res["result"] == "pass"
+        n_fail += res["result"] == "fail"
+        diff = res["original"] is not None and res["result"] in ("pass", "fail") and res["original"] != res["result"]
+        changed += diff
+        print("[%d/%d] %-22s %-8s %s%s%s" % (i + 1, len(rows), pid, res["result"], r["mode"],
+                                            "  (was %s)" % res["original"] if diff else "",
+                                            "" if res["result"] == "pass" else ": " + res.get("why", "")[:200]), flush=True)
+        if out:
+            out.write(json.dumps(res) + "\n")
+            out.flush()
+    if out:
+        out.close()
+    print("rejudged: %d pass, %d fail, %d with no recording; %d differ from the original result"
+          % (n_pass, n_fail, len(rows) - n_pass - n_fail, changed))
+    return 0 if not n_fail else 1
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "rejudge":
+        return rejudge(argv[1:])
     if not argv or argv[0] not in ("survey", "run"):
         print(__doc__.split("\n\n")[1])
         return 2

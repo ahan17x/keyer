@@ -136,3 +136,65 @@ def test_bench_tlc5620_broken_fails(tlc, tmp_path):
     write_csv_pins(p, bad, c["cycles"])
     with pytest.raises(AssertionError):
         bc.judge_csv(c, p, CLK, bc.BENCH_DIO)
+
+
+# ---- QA F18, F19: every line against the golden model ----
+
+def _tlc_sigs(tlc, tmp_path, edit=None, name="m"):
+    import ad3_capture
+    c, e = tlc
+    e = dict(e)
+    if edit:
+        edit(e)
+    p = str(tmp_path / ("cat_tlc5620_%s.csv" % name))
+    write_csv_pins(p, e, c["cycles"])
+    t_end, sigs = ad3_capture.read_capture(p)
+    return c, t_end, sigs
+
+
+def test_model_lines_as_recorded_pass(tlc, tmp_path):
+    c, t_end, sigs = _tlc_sigs(tlc, tmp_path)
+    n = bc.as_model(c, sigs, t_end, bc.BENCH_DIO, RATE)
+    assert n == sum(len([x for x in e[1:] if x[0] >= bc.MODEL_SKIP]) for e in tlc[1].values()) or n > 20
+
+
+@pytest.mark.parametrize("pin", TLC_PINS)
+@pytest.mark.parametrize("level", [0, 1])
+def test_model_a_stuck_line_fails(tlc, tmp_path, pin, level):
+    c, t_end, sigs = _tlc_sigs(tlc, tmp_path, lambda e: e.__setitem__(pin, [(0, level)]), "stuck")
+    with pytest.raises(AssertionError) as x:
+        bc.as_model(c, sigs, t_end, bc.BENCH_DIO, RATE)
+    assert "against the model" in str(x.value)
+
+
+def test_model_swapped_lines_fail(tlc, tmp_path):
+    def swap(e):
+        e[23], e[4] = e[4], e[23]                 # LOAD and LDAC
+    c, t_end, sigs = _tlc_sigs(tlc, tmp_path, swap, "swap")
+    with pytest.raises(AssertionError):
+        bc.as_model(c, sigs, t_end, bc.BENCH_DIO, RATE)
+
+
+@pytest.mark.parametrize("k", [0.5, 2.0, 0.9, 1.1, 0.98, 1.02])
+def test_model_another_speed_fails(tlc, tmp_path, k):
+    c, t_end, sigs = _tlc_sigs(tlc, tmp_path)
+    sigs = {n: [(int(t * k), v) for t, v in e] for n, e in sigs.items()}
+    with pytest.raises(AssertionError):
+        bc.as_model(c, sigs, int(t_end * k), bc.BENCH_DIO, RATE)
+
+
+def test_model_one_sample_off_passes(tlc, tmp_path):
+    c, t_end, sigs = _tlc_sigs(tlc, tmp_path)
+    step = int(1e9 / RATE)
+    sigs = {n: [e[0]] + [(t + (step if i % 2 else 0), v) for i, (t, v) in enumerate(e[1:])] for n, e in sigs.items()}
+    assert bc.as_model(c, sigs, t_end, bc.BENCH_DIO, RATE) > 20
+
+
+def test_model_one_bit_inverted_fails(tlc, tmp_path):
+    def flip(e):
+        falls = [t for t, v in e[21] if v == 0 and t > 0]
+        half = CLK // 250000 // 2
+        e[22] = pj.invert(e[22], falls[5] - half, falls[5] + half)
+    c, t_end, sigs = _tlc_sigs(tlc, tmp_path, flip, "bit")
+    with pytest.raises(AssertionError):
+        bc.as_model(c, sigs, t_end, bc.BENCH_DIO, RATE)
