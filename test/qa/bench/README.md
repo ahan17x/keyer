@@ -57,3 +57,10 @@ Per row: `round1.tsv`.
 - **Old files**: `stale_sweep.py` (F23), `stale_vcd_8_8.py` (8.8 reads the
   VCD of an earlier run when the conversion fails).
 - **One row, one file**: `judge_row.py`.
+- **The filmed lines against the golden model** (`against_model.py`, output
+  `against_model.txt`): 59 of the 60 rows compared, 55 equal to the model
+  edge for edge within the sample time. The other four: `dsi` and `ook` run 0.16 % and 0.06 %
+  long (their 250 kHz clock on the board), `ir_rc5` starts from a shorter
+  idle, and `avr_pdi`'s 13 rising data edges are each 0.9 us late while its
+  13 falling ones are on time, which fits an open-drain line with a pull-up.
+  `morse` was not compared (1.8 s of model time).
