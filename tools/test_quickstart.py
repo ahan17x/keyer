@@ -446,6 +446,13 @@ def test_playground_in_pyodide_equals_the_command_line(tmp_path, built):
     assert p.returncode == 0, p.stderr[-3000:]
     got = json.loads(p.stdout.strip().splitlines()[-1])
     assert got["version"] == "314.0.8"
+    # QA F11: 314.0.8 is Pyodide's version, not Python's; the page's status
+    # line shows sys.version's, read with the expression the harness uses
+    assert re.match(r"3\.\d+\.\d+$", got["python"]), got["python"]
+    read = 'py.runPython("import sys; sys.version.split()[0]")'
+    with open(os.path.join(HERE, "playground_pyodide.mjs")) as f:
+        assert read in f.read()
+    assert read in page() and '"Ready (Python " + py.version' not in page()
     assert len(got["results"]) == len(cases)
     for (r, args), res in zip(cases, got["results"]):
         assert "error" not in res, (r["id"], res)

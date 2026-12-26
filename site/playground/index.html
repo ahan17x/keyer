@@ -92,7 +92,9 @@ async function boot() {
     py.FS.writeFile("/keyer/" + rel, text);
   }
   py.runPython(await (await fetch("glue.py")).text());
-  $("status").textContent = "Ready (Python " + py.version + " in the browser).";
+  // py.version is Pyodide's version; Python's own is sys.version
+  const python = py.runPython("import sys; sys.version.split()[0]");
+  $("status").textContent = "Ready (Python " + python + " in the browser, Pyodide " + py.version + ").";
   $("run").disabled = false;
 }
 
