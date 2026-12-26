@@ -1670,6 +1670,28 @@ passes ... Make it happen."
   one-cycle error that coincides with a move of the sampler's phase
   could be read as none.
 
+### FB-054 2026-12-26 tools/bench_marathon.py: the longer lead before the trigger (4.4) was given to `flexray` too, and failed it in the third filmed sweep
+
+- **Symptom:** third filmed sweep, row 17, 00:17:19: "receiver model
+  read [(None, ['TSS of 100.85 bits (3 to 5)', 'BSS of byte 0: no
+  HIGH-to-LOW edge', ...". 59 pass, 1 fail on film.
+- **Root cause:** the rule written for `seven_segment` an hour earlier
+  applied to any buffered row whose survey `pre_max_us` is beyond its
+  workspace's window. `flexray` has 7.6 us against 5: the edge is the
+  firmware raising TXD to idle. Recorded from 50 us before the trigger,
+  the capture starts with TXD low from power-up, which the receiver
+  model takes for a frame start. I ran the three changed rows and the
+  27 unrecorded ones on the board before the take, not the other 30;
+  `flexray` was one of those.
+- **Found by:** the filmed run.
+- **Now covered by:** the rule names its rows (`EARLY`, `seven_segment`
+  only); `test_only_the_rows_of_4_4_are_recorded_early`. The filmed
+  recording cut to start 5 us before the trigger passes the check
+  (offline, 01:15). Not yet run on the board with the fix: the board was
+  unplugged.
+- **Lesson:** a change to how rows are recorded is run on every row it
+  can reach before a filmed take, not only on the row it was written for.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -1968,3 +1990,4 @@ passes ... Make it happen."
 - 2026-12-25 (22:50): the second filmed sweep (21:49 to 22:30; aff763c, f767d4f) is 31 pass, 29 fail on paper: rows 1 to 33 real (31 pass; aud, dsi as noted before it), rows 34 to 60 without a recording (FB-052, WaveForms left open). bench_marathon.md 4.3. Harness fixed and tested off the board (24 pass); the 27 rows are owed a run. The film is IMG_7255.MOV, 52:17, started 21:48:55.
 - 2026-12-25 (23:45): F-026. Harness: FB-053 (aud), the reset mark for dsi, seven_segment recorded 250 us before its trigger; all three pass on the board (23:36 to 23:38). The capture scripts end a WaveForms that does not close (it no longer closes on `-killapp` this evening, cause not known) after 6 s. The 27 rows without a recording, unfilmed: the first 12 pass; the run then stopped itself at sdcard_sd because a line I had just added to wf_capture_buf.sh wrote a script WaveForms could not parse when no position was asked for (fixed before any commit); resumed for the last 15.
 - 2026-12-25 (23:55): the 27 rows without a recording have all run on the board, unfilmed: 26 pass; seven_segment failed once ("J1": a state between two characters, caught by the 10 MS/s sampler's phase) and is now read as one bus that takes 3 samples to change (bench_marathon.md 4.4): 8 of 8 runs pass, 2 of those 8 recordings fail without it. aud, dsi and seven_segment pass together on the board (23:36 to 23:38). test_bench_marathon 14 pass. The third filmed sweep is next; expected 60 of 60.
+- 2026-12-26 (01:30): third filmed sweep (IMG_7256, 23:59 to 01:05): all 60 recorded in one take, 59 pass, flexray fail (FB-054, the harness's; bench_marathon.md 4.5). Rule fixed and tested; not yet on the board. The filmed result stays 59 of 60.

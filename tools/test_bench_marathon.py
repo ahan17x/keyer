@@ -197,6 +197,17 @@ def test_a_bus_that_takes_three_samples_to_change():
     assert out["DIO 9"] == [(0.0, 0)] and out["DIO 0"] == sigs["DIO 0"]
 
 
+
+def test_only_the_rows_of_4_4_are_recorded_early():
+    """FB-054: the longer lead before the trigger is for the rows bench_marathon.md 4.4
+    names (they carry "expected" in the list), not for every row with an edge before the window."""
+    import json
+    with open(bm.PLAN) as f:
+        rows = json.load(f)["rows"]
+    assert bm.EARLY == {r["id"] for r in rows if r.get("expected") and r["mode"] in bm.BUFFERS}
+    assert "flexray" not in bm.EARLY
+
+
 def test_the_large_count_reads_the_results_and_adds(tmp_path):
     import io
     import json

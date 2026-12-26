@@ -80,6 +80,7 @@ RECORD_MAX_S = 9.0                                     # the 10 s recording, les
 BENCH_PHASE_NS = 370                                   # sampling phase of the prediction (any fixed value)
 RESET_MARK = (1, 19)                                   # tile 1 raises uo3 (DIO 0) at the start (fw/reset_mark.s)
 FROM_RESET = {"dsi"}                                   # Record-mode rows whose check measures from reset (FB-051)
+EARLY = {"seven_segment"}                              # buffered rows recorded from before their workspace's window (FB-054)
 TRIG_PIN = 21                                          # uo5 = DIO 6, the fast workspace's trigger
 SKIP = 64                                              # start-up writes, as tools/faults.py
 PLAN = os.path.join(ROOT, "docs", "bench_marathon.json")
@@ -389,10 +390,12 @@ def run(argv):
             mark = RESET_MARK if pid in FROM_RESET and not buffered else None
             if mark and mark[1] in case["pins"].values():
                 raise bc.BenchError("the reset mark's pin %d is one of this protocol's" % mark[1])
-            # a buffered row whose first edge is further before the trigger than the workspace keeps
+            # a buffered row whose check needs what is on the wire before the workspace's window.
+            # Named rows only: for flexray the edge before the window is the line going to idle,
+            # and a recording that starts before it shows the line low from power-up (FB-054).
             pre = r.get("pre_max_us") or 0
             os.environ.pop("KEYER_WF_PRE_US", None)
-            if buffered and pre > BUFFERS[r["mode"]][2]:
+            if buffered and pid in EARLY and pre > BUFFERS[r["mode"]][2]:
                 want = 50 * int(pre * 1.5 / 50 + 1)
                 if want + 1.1 * r["active_us"] <= BUF_SAMPLES * 1e6 / BUFFERS[r["mode"]][0]:
                     os.environ["KEYER_WF_PRE_US"] = str(want)

@@ -226,6 +226,21 @@ Expected in the third filmed run: 60 of 60 pass. The 27 rows that had
 no recording in the second take were run once, unfilmed, on the board
 before it (`captures/bench_1225/marathon_practice.jsonl`).
 
+### 4.5 After the third filmed run (2026-12-25 23:59 to 2026-12-26 01:05)
+
+All 60 rows ran in one take, each with a recording: **59 pass, 1 fail**.
+The fail is `flexray`, and it is the harness's (FACTORY_LOG FB-054), from
+the change of 4.4: a longer lead before the trigger was given to every
+buffered row with an edge before its workspace's window, and `flexray`
+has one, 7.6 us before the trigger, where the firmware raises the line
+to idle. Its recording started 50 us before the trigger instead of 5, so
+it begins with the line low from power-up, and the receiver model read
+that as the start of a frame. The filmed recording itself
+(`cat_flexray`, 00:17:19), read from 5 us before the trigger as in the
+first two takes, passes the same check. The rule now names its rows
+(`seven_segment` only). The filmed result stays as it was recorded: 59
+of 60. `aud`, `dsi` and `seven_segment` passed.
+
 ## 5. Results
 
 Written by `tools/bench_record.py` from `captures/bench/marathon.jsonl` on 2026-12-26 01:05; the list and the prediction above are unchanged. 60 of 60 run: 59 pass, 1 fail; 58 as predicted.
