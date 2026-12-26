@@ -281,7 +281,7 @@ datapath, the host interface and the top level do not); the 256-word tiles are
 proved equivalent to that earlier tile (with its one fix, under one stated
 assumption) and tile 0 to it under a stated constraint (section 17). The
 hardened netlist is proved equivalent to the RTL as synthesis reads it
-(the check's limits are in the README), 109 of the 111 cocotb
+(what the check does not cover is listed in `formal/lec/README.md`), 109 of the 111 cocotb
 tests also run on the gate-level netlist (comparing every output pad with
 the chip model each cycle), and
 the test suite itself is measured by mutation testing. A separate QA

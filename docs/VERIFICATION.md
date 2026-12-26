@@ -31,8 +31,8 @@ GitHub (the `sigrok` workflow) and wherever sigrok-cli is installed.
 | 4 | Lockstep and host tests | the RTL against the golden model, every cycle from reset, all three tiles, with all host traffic mirrored; the host interface through the pads; the serializer unit bench without the model | 111 cocotb tests in 21 modules (`test` run 51370147465 on master 4969f4d: 107 passed, 4 skipped, 0 failed; the chip's own build, `make NCORES=3 MEM512=1`: 110 and 1); `test/ser_unit` | `cd test && make`; `bash test/ser_unit/run.sh` |
 | 5 | Formal | the RTL against properties stated from SEMANTICS, for all inputs | FIFO, pin unit, core (timer, control, thread select), capture and replay, serializer (stuffing, CRC, round trip, SPI master), crossbar (pass-through, sharing, non-interference) | `cd formal && yowasp-sby -f pins.sby && yowasp-sby -f fifo.sby && ./run_core_pdr.sh && yowasp-sby -f capture.sby && yowasp-sby --yosys yowasp-yosys -f ser.sby`; `yowasp-sby -f xbar.sby` |
 | 6 | Equivalence | a restructured core against the core it replaces | every flop input and output bit | `bash formal/equiv_core.sh GIT_REF` |
-| 6d | Netlist equivalence | the hardened gate-level netlist of a `gds` run against the RTL it was built from, the SRAM macros black boxes (D-104 1) | the freeze's netlist (`gds` run 51012864700): 4,952 of 4,952 netlist flops paired with RTL flops (4,904 by name, 48 by function), the RTL's other 160 flops proved duplicates synthesis merged; 15,312 of 15,312 points proved (every flop's data, clock and reset, 272 macro pin bits, 24 output bits, 160 merge obligations), FSM recoding proved separately; 5 planted bugs fail, a sixth (equivalent) edit passes. On GitHub the same counts (`lec` run 51331690151, 2026-12-23) | `bash formal/lec/run.sh NETLIST`; the `lec` workflow after every `gds` run |
-| 7 | Gate level | the hardened netlist (and the FPGA netlist) against the whole suite at the pads (lockstep included: the chip model checks all 24 output pads every cycle); a subset with the layout's delays at three corners and 60 MHz (7b) | until the freeze, the pads-only tests: 35 passed, 71 skipped of 106 (`gl_test`, `gds` run 51012864700). Now 109 of the 111 tests run on the netlist and all 109 pass, 2 cannot run there (reasons in section 7); with the layout's delays 13 of 13 pass at each of the three corners (`gl_full` run 51370192306 on that `gds` run) | `gl_test` job of the `gds` workflow; `.github/workflows/gl_full.yaml` (input `gds_run`); `bash fpga/alhambra2/sim.sh` |
+| 6d | Netlist equivalence | the hardened gate-level netlist of a `gds` run against the RTL it was built from, the SRAM macros black boxes (D-104 1) | the freeze's netlist (`gds` run 51012864700): 4,952 of 4,952 netlist flops paired with RTL flops (4,904 by name, 48 by function), the RTL's other 160 flops proved duplicates synthesis merged; 15,312 of 15,312 points proved (every flop's data, clock and reset, 272 macro pin bits, 24 output bits, 160 merge obligations), FSM recoding proved separately; 5 planted bugs fail, a sixth (equivalent) edit passes, and QA's seven wrong designs are refused before the proof (`lec` run 51659445477, 2026-12-24) | `bash formal/lec/run.sh NETLIST`; the `lec` workflow after every `gds` run |
+| 7 | Gate level | the hardened netlist (and the FPGA netlist) against the whole suite at the pads (lockstep included: the chip model checks all 24 output pads every cycle); a subset with the layout's delays at three corners and 60 MHz (7b) | until the freeze, the pads-only tests: 35 passed, 71 skipped of 106 (`gl_test`, `gds` run 51012864700). Now 109 of the 111 tests run on the netlist and all 109 pass, 2 cannot run there (reasons in section 7); with the layout's delays 13 of 13 pass at each of the three corners (`gl_full` run 51659526282 on that `gds` run; three planted faults fail as they must) | `gl_test` job of the `gds` workflow; `.github/workflows/gl_full.yaml` (input `gds_run`); `bash fpga/alhambra2/sim.sh` |
 | 8 | Mutation | the test suite and the proofs against single-line faults in the RTL | the freeze campaign, on `rtl-freeze`'s RTL (2026-12-23): 3,478 mutants, 3,340 killed, 0 survived; 135 equivalent (63 proved by Yosys, 72 on a written reason, 28 of those rows with a reset-sequence miter proof from an earlier campaign on the same line); 3 do not compile. The keyer-s0 copies other than its core are not mutated (keyer-s0's tile: `formal/legacy_s0/make.sh --check` regenerates them from the tag and `equiv.sh` proves the tile equivalent to it). Before it, the single-tile campaign on master 7c6629b (2026-12-11): 2,118 mutants, 2,021 killed, 97 equivalent | the `mutation` workflow; `python3 tools/mutate.py run --only ID,... -j 4`; `python3 tools/mutate.py prove-equivalents docs/mutation_full.jsonl` |
 | 9 | Static firmware timing | every `WAITD` of every program against the slots the program can spend before it, on all paths | 38 `WAITD` sites in the 12 programs of 2026-10-05; today all 129 `fw/*.s` pass at 60 MHz with no timing fault, where 77 waits in 38 programs that the check cannot bound (a computed jump, a wait on the host or the peer) carry a written reason (`; timing:`) in place of a bound; QA's count on the firmware branch, 124 programs at 60 and 50 MHz (NUMBERS PG2; `eth_10bt_tx.s` refuses 50 MHz by design) | `python3 tools/keyerasm.py fw/NAME.s --check-timing` |
 | 10 | sigrok decode | the waveforms at the pads, read by sigrok's own protocol decoders, against what the test or the firmware meant to send | 12 recordings and one line the script makes, 14 cases, 24 checks (`sigrok` run 50898529605): UART, the host SPI, SPI master and slave, I2C master and slave, I2C and CAN between two tiles, JTAG, SWD, PS/2, WS2812, USB low speed, and MIDI on a line the script makes; 10BASE-T has no sigrok decoder | `KEYER_SIGROK_DIR=$PWD/sigrok_out make -C test`; `bash scripts/sigrok_decoders.sh DIR`; `python3 scripts/sigrok_check.py sigrok_out --decoders DIR` |
@@ -348,8 +348,28 @@ The `lec` workflow (`.github/workflows/lec.yaml`) runs the check and the
 mutants, one job each, after every successful `gds` run (`workflow_run`,
 FACTS G5) and by hand with a run id; it reads the netlist from the run's
 `tt_submission` artifact and the RTL at the commit in its
-`commit_id.json`, which must equal the run's head commit. It has not run
-on GitHub yet (it starts once merged to master).
+`commit_id.json`, which must equal the run's head commit.
+
+**After QA's red team 14 (D-110, BUGS 193 to 195).** Seven wrong designs
+passed the check as it was on 2026-12-23. Structural checks now run before
+the proof and refuse them; `formal/lec/README.md` has the table and what is
+still not covered. `lec` run 51659445477 (2026-12-24, on the same `gds`
+run, checks as of 83cb247): 4,952 of 4,952 netlist flops paired, 15,312 of
+15,312 points proved, EQUIVALENT; `commute` passes, `invert`, `swap`,
+`reset` and `reroute` fail the proof, `cut` is now refused earlier
+(undriven net); QA's seven:
+
+| Design | Refused as |
+|---|---|
+| `qa_short_q`, `qa_short_d` (a second driver on a flop's output, on its data net) | multiply driven net |
+| `qa_own_model` (a cell model in the netlist file) | netlist defines a module |
+| `qa_rtl_undriven` (an undriven RTL wire) | undriven net |
+| `qa_rtl_simonly` (code synthesis alone reads) | SYNTHESIS |
+| `qa_rtl_sens` (an incomplete sensitivity list) | event list |
+| `qa_rtl_define` (a define in the configuration) | config key |
+
+The first GitHub run, 51331690151 (2026-12-23, before these checks), had
+the same counts.
 
 Found: no difference between the netlist and the RTL. Would miss: the
 macros' insides; anything the cell models get wrong in the same way the
@@ -468,8 +488,16 @@ audit); at 1.25 it passed before the audit existed. The subset
 Locally (this Mac): `test_lockstep_alu_and_branches` passes at all three
 corners; the whole subset, 13 tests, passes at each corner: 13 of 13 at
 fast, typ and slow (the n3 test 38 min at slow). On GitHub, `gl_full`
-run 51370192306 on `gds` run 51012864700: 13 of 13 at each corner. Would
-still miss:
+run 51659526282 on `gds` run 51012864700 (2026-12-24): 109 of 109 without
+delays, 13 of 13 at each corner, nothing skipped or errored; the earlier
+run 51370192306 gave the same counts before red team 15's fixes (BUGS
+196). Its controls: the IRQ pad floating fails at cycle 0, a stuck
+program counter bit and the slow corner's delays doubled both fail
+`test_lockstep_alu_and_branches` at cycle 37,627, and `sdf_delays.py`
+refuses an SDF whose flops have no delay (4,952 outputs) and the doubled
+delays (a path does not fit the clock). Would still miss:
+a path that misses the clock but that no test in the subset exercises
+(a late path shows at a pad when a test uses it, not otherwise);
 anything outside the subset at speed, and timing checks inside a cell
 (setup and hold windows are not modelled: only the path delays are; STA
 covers both, docs/AREA.md).
