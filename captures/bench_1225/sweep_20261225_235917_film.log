@@ -1,0 +1,393 @@
+[23:59:17] take: film
+[23:59:17] build: keyer-s5-97-g24b0e02 N=3
+[23:59:17] sweep (BENCH 8.10)  protocol sweep
+[23:59:17] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[23:59:18] tiles 3 front end version 2
+[23:59:18] $ caffeinate -i .venv/bin/python tools/bench_marathon.py run --serial /dev/cu.usbserial-20250303171 --build keyer-s5-97-g24b0e02 N=3 --resume --board --status
+[23:59:18] [2J[5;24r[5;1H7[1;1H#50 of 60 done   0 pass   0 fail[K[2;1H#5now: ad5626 (buffered)   started 23:59, elapsed 0:00:00[K[3;1H#52026-12-25 23:59:18   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[23:59:32] mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+[23:59:32] armed
+[23:59:32] captured 32768 samples at 100000000 Hz
+[23:59:32] exported captures/wf/cat_ad5626.csv
+[23:59:32] done
+[23:59:32] 7[1;1H#51 of 60 done   1 pass   0 fail[K[2;1H#5started 23:59, elapsed 0:00:14[K[3;1H#52026-12-25 23:59:32   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[1/60] ad5626                 pass     buffered
+[23:59:33] 7[1;1H#51 of 60 done   1 pass   0 fail[K[2;1H#5now: adf435x (buffered10)   started 23:59, elapsed 0:00:15[K[3;1H#52026-12-25 23:59:33   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[23:59:44] mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+[23:59:44] armed
+[23:59:44] captured 32768 samples at 10000000 Hz
+[23:59:44] exported captures/wf/cat_adf435x.csv
+[23:59:44] done
+[23:59:44] 7[1;1H#52 of 60 done   2 pass   0 fail[K[2;1H#5started 23:59, elapsed 0:00:26[K[3;1H#52026-12-25 23:59:44   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[2/60] adf435x                pass     buffered10
+[23:59:45] 7[1;1H#52 of 60 done   2 pass   0 fail[K[2;1H#5now: am230x (record)   started 23:59, elapsed 0:00:27[K[3;1H#52026-12-25 23:59:45   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:00:24] recording 11000000 samples at 1000000 Hz
+[00:00:24] captured 11000000 samples at 1000000 Hz
+[00:00:24] exported captures/wf/cat_am230x.csv
+[00:00:24] done
+[00:01:12] 7[1;1H#53 of 60 done   3 pass   0 fail[K[2;1H#5started 23:59, elapsed 0:01:54[K[3;1H#52026-12-26 00:01:12   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[3/60] am230x                 pass     record
+[00:01:13] 7[1;1H#53 of 60 done   3 pass   0 fail[K[2;1H#5now: arm_etmv3 (record)   started 23:59, elapsed 0:01:55[K[3;1H#52026-12-26 00:01:13   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:01:49] recording 11000000 samples at 1000000 Hz
+[00:01:49] captured 11000000 samples at 1000000 Hz
+[00:01:49] exported captures/wf/cat_arm_etmv3.csv
+[00:01:49] done
+[00:02:38] 7[1;1H#54 of 60 done   4 pass   0 fail[K[2;1H#5started 23:59, elapsed 0:03:20[K[3;1H#52026-12-26 00:02:38   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[4/60] arm_etmv3              pass     record
+[00:02:39] 7[1;1H#54 of 60 done   4 pass   0 fail[K[2;1H#5now: arm_itm (record)   started 23:59, elapsed 0:03:21[K[3;1H#52026-12-26 00:02:39   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:03:17] recording 11000000 samples at 1000000 Hz
+[00:03:17] captured 11000000 samples at 1000000 Hz
+[00:03:17] exported captures/wf/cat_arm_itm.csv
+[00:03:17] done
+[00:04:03] 7[1;1H#55 of 60 done   5 pass   0 fail[K[2;1H#5started 23:59, elapsed 0:04:45[K[3;1H#52026-12-26 00:04:03   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[5/60] arm_itm                pass     record
+[00:04:03] 7[1;1H#55 of 60 done   5 pass   0 fail[K[2;1H#5now: arm_tpiu (record)   started 23:59, elapsed 0:04:45[K[3;1H#52026-12-26 00:04:03   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:04:41] recording 11000000 samples at 1000000 Hz
+[00:04:41] captured 11000000 samples at 1000000 Hz
+[00:04:41] exported captures/wf/cat_arm_tpiu.csv
+[00:04:41] done
+[00:05:27] 7[1;1H#56 of 60 done   6 pass   0 fail[K[2;1H#5started 23:59, elapsed 0:06:09[K[3;1H#52026-12-26 00:05:27   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[6/60] arm_tpiu               pass     record
+[00:05:28] 7[1;1H#56 of 60 done   6 pass   0 fail[K[2;1H#5now: aud (buffered)   started 23:59, elapsed 0:06:10[K[3;1H#52026-12-26 00:05:28   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:05:42] mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+[00:05:42] armed
+[00:05:42] captured 32768 samples at 100000000 Hz
+[00:05:42] exported captures/wf/cat_aud.csv
+[00:05:42] done
+[00:05:42] 7[1;1H#57 of 60 done   7 pass   0 fail[K[2;1H#5started 23:59, elapsed 0:06:24[K[3;1H#52026-12-26 00:05:42   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[7/60] aud                    pass     buffered
+[00:05:43] 7[1;1H#57 of 60 done   7 pass   0 fail[K[2;1H#5now: avr_pdi (buffered10)   started 23:59, elapsed 0:06:24[K[3;1H#52026-12-26 00:05:43   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:05:54] mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+[00:05:54] armed
+[00:05:54] captured 32768 samples at 10000000 Hz
+[00:05:54] exported captures/wf/cat_avr_pdi.csv
+[00:05:54] done
+[00:05:54] 7[1;1H#58 of 60 done   8 pass   0 fail[K[2;1H#5started 23:59, elapsed 0:06:36[K[3;1H#52026-12-26 00:05:54   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[8/60] avr_pdi                pass     buffered10
+[00:05:55] 7[1;1H#58 of 60 done   8 pass   0 fail[K[2;1H#5now: caliper (record)   started 23:59, elapsed 0:06:37[K[3;1H#52026-12-26 00:05:55   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:06:34] recording 11000000 samples at 1000000 Hz
+[00:06:34] captured 11000000 samples at 1000000 Hz
+[00:06:34] exported captures/wf/cat_caliper.csv
+[00:06:34] done
+[00:07:23] 7[1;1H#59 of 60 done   9 pass   0 fail[K[2;1H#5started 23:59, elapsed 0:08:05[K[3;1H#52026-12-26 00:07:23   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[9/60] caliper                pass     record
+[00:07:24] 7[1;1H#59 of 60 done   9 pass   0 fail[K[2;1H#5now: cec (record)   started 23:59, elapsed 0:08:06[K[3;1H#52026-12-26 00:07:24   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:08:01] recording 11000000 samples at 1000000 Hz
+[00:08:01] captured 11000000 samples at 1000000 Hz
+[00:08:01] exported captures/wf/cat_cec.csv
+[00:08:01] done
+[00:08:50] 7[1;1H#510 of 60 done   10 pass   0 fail[K[2;1H#5started 23:59, elapsed 0:09:32[K[3;1H#52026-12-26 00:08:50   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[10/60] cec                    pass     record
+[00:08:51] 7[1;1H#510 of 60 done   10 pass   0 fail[K[2;1H#5now: dali (record)   started 23:59, elapsed 0:09:32[K[3;1H#52026-12-26 00:08:51   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:09:27] recording 11000000 samples at 1000000 Hz
+[00:09:27] captured 11000000 samples at 1000000 Hz
+[00:09:27] exported captures/wf/cat_dali.csv
+[00:09:27] done
+[00:10:17] 7[1;1H#511 of 60 done   11 pass   0 fail[K[2;1H#5started 23:59, elapsed 0:10:59[K[3;1H#52026-12-26 00:10:17   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[11/60] dali                   pass     record
+[00:10:18] 7[1;1H#511 of 60 done   11 pass   0 fail[K[2;1H#5now: dmx512 (record)   started 23:59, elapsed 0:11:00[K[3;1H#52026-12-26 00:10:18   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:10:55] recording 11000000 samples at 1000000 Hz
+[00:10:55] captured 11000000 samples at 1000000 Hz
+[00:10:55] exported captures/wf/cat_dmx512.csv
+[00:10:55] done
+[00:11:42] 7[1;1H#512 of 60 done   12 pass   0 fail[K[2;1H#5started 23:59, elapsed 0:12:24[K[3;1H#52026-12-26 00:11:42   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[12/60] dmx512                 pass     record
+[00:11:43] 7[1;1H#512 of 60 done   12 pass   0 fail[K[2;1H#5now: dsi (record)   started 23:59, elapsed 0:12:25[K[3;1H#52026-12-26 00:11:43   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:12:20] recording 11000000 samples at 1000000 Hz
+[00:12:20] captured 11000000 samples at 1000000 Hz
+[00:12:20] exported captures/wf/cat_dsi.csv
+[00:12:20] done
+[00:13:04] 7[1;1H#513 of 60 done   13 pass   0 fail[K[2;1H#5started 23:59, elapsed 0:13:46[K[3;1H#52026-12-26 00:13:04   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[13/60] dsi                    pass     record
+[00:13:04] 7[1;1H#513 of 60 done   13 pass   0 fail[K[2;1H#5now: em4100 (record)   started 23:59, elapsed 0:13:46[K[3;1H#52026-12-26 00:13:04   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:13:42] recording 11000000 samples at 1000000 Hz
+[00:13:42] captured 11000000 samples at 1000000 Hz
+[00:13:42] exported captures/wf/cat_em4100.csv
+[00:13:42] done
+[00:14:29] 7[1;1H#514 of 60 done   14 pass   0 fail[K[2;1H#5started 23:59, elapsed 0:15:11[K[3;1H#52026-12-26 00:14:29   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[14/60] em4100                 pass     record
+[00:14:30] 7[1;1H#514 of 60 done   14 pass   0 fail[K[2;1H#5now: em4305 (record)   started 23:59, elapsed 0:15:11[K[3;1H#52026-12-26 00:14:30   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:15:07] recording 11000000 samples at 1000000 Hz
+[00:15:07] captured 11000000 samples at 1000000 Hz
+[00:15:07] exported captures/wf/cat_em4305.csv
+[00:15:07] done
+[00:15:54] 7[1;1H#515 of 60 done   15 pass   0 fail[K[2;1H#5started 23:59, elapsed 0:16:36[K[3;1H#52026-12-26 00:15:54   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[15/60] em4305                 pass     record
+[00:15:55] 7[1;1H#515 of 60 done   15 pass   0 fail[K[2;1H#5now: enc28j60 (record)   started 23:59, elapsed 0:16:37[K[3;1H#52026-12-26 00:15:55   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:16:32] recording 11000000 samples at 1000000 Hz
+[00:16:32] captured 11000000 samples at 1000000 Hz
+[00:16:32] exported captures/wf/cat_enc28j60.csv
+[00:16:32] done
+[00:17:18] 7[1;1H#516 of 60 done   16 pass   0 fail[K[2;1H#5started 23:59, elapsed 0:18:00[K[3;1H#52026-12-26 00:17:18   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[16/60] enc28j60               pass     record
+[00:17:19] 7[1;1H#516 of 60 done   16 pass   0 fail[K[2;1H#5now: flexray (buffered)   started 23:59, elapsed 0:18:01[K[3;1H#52026-12-26 00:17:19   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:17:33] position 0.00011384000000000001 s, 50 us before the trigger
+[00:17:33] mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+[00:17:33] armed
+[00:17:33] captured 32768 samples at 100000000 Hz
+[00:17:33] exported captures/wf/cat_flexray.csv
+[00:17:33] done
+[00:17:33] 7[1;1H#517 of 60 done   16 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:18:15[K[3;1H#52026-12-26 00:17:33   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[17/60] flexray                fail     buffered: receiver model read [(None, ['TSS of 100.85 bits (3 to 5)', 'BSS of byte 0: no HIGH-to-LOW edge', 'BSS of byte 0: second
+[00:17:33] 7[1;1H#517 of 60 done   16 pass   1 fail[K[2;1H#5now: graycode (record)   started 23:59, elapsed 0:18:15[K[3;1H#52026-12-26 00:17:33   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:18:12] recording 11000000 samples at 1000000 Hz
+[00:18:12] captured 11000000 samples at 1000000 Hz
+[00:18:12] exported captures/wf/cat_graycode.csv
+[00:18:12] done
+[00:18:56] 7[1;1H#518 of 60 done   17 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:19:38[K[3;1H#52026-12-26 00:18:56   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[18/60] graycode               pass     record
+[00:18:56] 7[1;1H#518 of 60 done   17 pass   1 fail[K[2;1H#5now: i2s (record)   started 23:59, elapsed 0:19:38[K[3;1H#52026-12-26 00:18:56   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:19:34] recording 11000000 samples at 1000000 Hz
+[00:19:34] captured 11000000 samples at 1000000 Hz
+[00:19:34] exported captures/wf/cat_i2s.csv
+[00:19:34] done
+[00:20:19] 7[1;1H#519 of 60 done   18 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:21:01[K[3;1H#52026-12-26 00:20:19   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[19/60] i2s                    pass     record
+[00:20:20] 7[1;1H#519 of 60 done   18 pass   1 fail[K[2;1H#5now: ir_nec (record)   started 23:59, elapsed 0:21:01[K[3;1H#52026-12-26 00:20:20   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:20:57] recording 11000000 samples at 1000000 Hz
+[00:20:57] captured 11000000 samples at 1000000 Hz
+[00:20:57] exported captures/wf/cat_ir_nec.csv
+[00:20:57] done
+[00:21:47] 7[1;1H#520 of 60 done   19 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:22:29[K[3;1H#52026-12-26 00:21:47   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[20/60] ir_nec                 pass     record
+[00:21:48] 7[1;1H#520 of 60 done   19 pass   1 fail[K[2;1H#5now: ir_rc5 (record)   started 23:59, elapsed 0:22:30[K[3;1H#52026-12-26 00:21:48   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:22:26] recording 11000000 samples at 1000000 Hz
+[00:22:26] captured 11000000 samples at 1000000 Hz
+[00:22:26] exported captures/wf/cat_ir_rc5.csv
+[00:22:26] done
+[00:23:14] 7[1;1H#521 of 60 done   20 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:23:56[K[3;1H#52026-12-26 00:23:14   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[21/60] ir_rc5                 pass     record
+[00:23:14] 7[1;1H#521 of 60 done   20 pass   1 fail[K[2;1H#5now: ir_rc6 (record)   started 23:59, elapsed 0:23:56[K[3;1H#52026-12-26 00:23:14   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:23:52] recording 11000000 samples at 1000000 Hz
+[00:23:52] captured 11000000 samples at 1000000 Hz
+[00:23:52] exported captures/wf/cat_ir_rc6.csv
+[00:23:52] done
+[00:24:38] 7[1;1H#522 of 60 done   21 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:25:20[K[3;1H#52026-12-26 00:24:38   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[22/60] ir_rc6                 pass     record
+[00:24:38] 7[1;1H#522 of 60 done   21 pass   1 fail[K[2;1H#5now: ir_sirc (record)   started 23:59, elapsed 0:25:20[K[3;1H#52026-12-26 00:24:38   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:25:15] recording 11000000 samples at 1000000 Hz
+[00:25:15] captured 11000000 samples at 1000000 Hz
+[00:25:15] exported captures/wf/cat_ir_sirc.csv
+[00:25:15] done
+[00:26:00] 7[1;1H#523 of 60 done   22 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:26:42[K[3;1H#52026-12-26 00:26:00   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[23/60] ir_sirc                pass     record
+[00:26:00] 7[1;1H#523 of 60 done   22 pass   1 fail[K[2;1H#5now: jtag_ejtag (buffered10)   started 23:59, elapsed 0:26:42[K[3;1H#52026-12-26 00:26:00   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:26:14] mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+[00:26:14] armed
+[00:26:14] captured 32768 samples at 10000000 Hz
+[00:26:14] exported captures/wf/cat_jtag_ejtag.csv
+[00:26:14] done
+[00:26:14] 7[1;1H#524 of 60 done   23 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:26:56[K[3;1H#52026-12-26 00:26:14   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[24/60] jtag_ejtag             pass     buffered10
+[00:26:15] 7[1;1H#524 of 60 done   23 pass   1 fail[K[2;1H#5now: jtag_stm32 (record)   started 23:59, elapsed 0:26:57[K[3;1H#52026-12-26 00:26:15   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:26:54] recording 11000000 samples at 1000000 Hz
+[00:26:54] captured 11000000 samples at 1000000 Hz
+[00:26:54] exported captures/wf/cat_jtag_stm32.csv
+[00:26:54] done
+[00:27:40] 7[1;1H#525 of 60 done   24 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:28:22[K[3;1H#52026-12-26 00:27:40   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[25/60] jtag_stm32             pass     record
+[00:27:41] 7[1;1H#525 of 60 done   24 pass   1 fail[K[2;1H#5now: lfast (buffered)   started 23:59, elapsed 0:28:23[K[3;1H#52026-12-26 00:27:41   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:27:54] mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+[00:27:54] armed
+[00:27:54] captured 32768 samples at 100000000 Hz
+[00:27:54] exported captures/wf/cat_lfast.csv
+[00:27:54] done
+[00:27:54] 7[1;1H#526 of 60 done   25 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:28:36[K[3;1H#52026-12-26 00:27:54   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[26/60] lfast                  pass     buffered
+[00:27:55] 7[1;1H#526 of 60 done   25 pass   1 fail[K[2;1H#5now: lin (record)   started 23:59, elapsed 0:28:37[K[3;1H#52026-12-26 00:27:55   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:28:33] recording 11000000 samples at 1000000 Hz
+[00:28:33] captured 11000000 samples at 1000000 Hz
+[00:28:33] exported captures/wf/cat_lin.csv
+[00:28:33] done
+[00:29:16] 7[1;1H#527 of 60 done   26 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:29:58[K[3;1H#52026-12-26 00:29:16   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[27/60] lin                    pass     record
+[00:29:17] 7[1;1H#527 of 60 done   26 pass   1 fail[K[2;1H#5now: ltc242x (record)   started 23:59, elapsed 0:29:59[K[3;1H#52026-12-26 00:29:17   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:29:55] recording 11000000 samples at 1000000 Hz
+[00:29:55] captured 11000000 samples at 1000000 Hz
+[00:29:55] exported captures/wf/cat_ltc242x.csv
+[00:29:55] done
+[00:30:39] 7[1;1H#528 of 60 done   27 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:31:21[K[3;1H#52026-12-26 00:30:39   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[28/60] ltc242x                pass     record
+[00:30:40] 7[1;1H#528 of 60 done   27 pass   1 fail[K[2;1H#5now: ltc26x7 (record)   started 23:59, elapsed 0:31:22[K[3;1H#52026-12-26 00:30:40   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:31:18] recording 11000000 samples at 1000000 Hz
+[00:31:18] captured 11000000 samples at 1000000 Hz
+[00:31:18] exported captures/wf/cat_ltc26x7.csv
+[00:31:18] done
+[00:32:05] 7[1;1H#529 of 60 done   28 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:32:47[K[3;1H#52026-12-26 00:32:05   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[29/60] ltc26x7                pass     record
+[00:32:05] 7[1;1H#529 of 60 done   28 pass   1 fail[K[2;1H#5now: max72xx (record)   started 23:59, elapsed 0:32:47[K[3;1H#52026-12-26 00:32:05   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:32:43] recording 11000000 samples at 1000000 Hz
+[00:32:43] captured 11000000 samples at 1000000 Hz
+[00:32:43] exported captures/wf/cat_max72xx.csv
+[00:32:43] done
+[00:33:27] 7[1;1H#530 of 60 done   29 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:34:09[K[3;1H#52026-12-26 00:33:27   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[30/60] max72xx                pass     record
+[00:33:28] 7[1;1H#530 of 60 done   29 pass   1 fail[K[2;1H#5now: midi (record)   started 23:59, elapsed 0:34:09[K[3;1H#52026-12-26 00:33:28   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:34:04] recording 11000000 samples at 1000000 Hz
+[00:34:04] captured 11000000 samples at 1000000 Hz
+[00:34:04] exported captures/wf/cat_midi.csv
+[00:34:04] done
+[00:34:49] 7[1;1H#531 of 60 done   30 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:35:31[K[3;1H#52026-12-26 00:34:49   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[31/60] midi                   pass     record
+[00:34:50] 7[1;1H#531 of 60 done   30 pass   1 fail[K[2;1H#5now: miller (buffered10)   started 23:59, elapsed 0:35:32[K[3;1H#52026-12-26 00:34:50   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:35:04] mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+[00:35:04] armed
+[00:35:04] captured 32768 samples at 10000000 Hz
+[00:35:04] exported captures/wf/cat_miller.csv
+[00:35:04] done
+[00:35:04] 7[1;1H#532 of 60 done   31 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:35:46[K[3;1H#52026-12-26 00:35:04   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[32/60] miller                 pass     buffered10
+[00:35:05] 7[1;1H#532 of 60 done   31 pass   1 fail[K[2;1H#5now: mlx90614 (record)   started 23:59, elapsed 0:35:47[K[3;1H#52026-12-26 00:35:05   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:35:44] recording 11000000 samples at 1000000 Hz
+[00:35:44] captured 11000000 samples at 1000000 Hz
+[00:35:44] exported captures/wf/cat_mlx90614.csv
+[00:35:44] done
+[00:36:29] 7[1;1H#533 of 60 done   32 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:37:11[K[3;1H#52026-12-26 00:36:29   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[33/60] mlx90614               pass     record
+[00:36:29] 7[1;1H#533 of 60 done   32 pass   1 fail[K[2;1H#5now: morse (record)   started 23:59, elapsed 0:37:11[K[3;1H#52026-12-26 00:36:29   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:37:09] recording 12000000 samples at 1000000 Hz
+[00:37:09] captured 12000000 samples at 1000000 Hz
+[00:37:09] exported captures/wf/cat_morse.csv
+[00:37:09] done
+[00:38:00] 7[1;1H#534 of 60 done   33 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:38:42[K[3;1H#52026-12-26 00:38:00   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[34/60] morse                  pass     record
+[00:38:00] 7[1;1H#534 of 60 done   33 pass   1 fail[K[2;1H#5now: mrf24j40 (buffered10)   started 23:59, elapsed 0:38:42[K[3;1H#52026-12-26 00:38:00   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:38:14] mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+[00:38:14] armed
+[00:38:14] captured 32768 samples at 10000000 Hz
+[00:38:14] exported captures/wf/cat_mrf24j40.csv
+[00:38:14] done
+[00:38:14] 7[1;1H#535 of 60 done   34 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:38:56[K[3;1H#52026-12-26 00:38:14   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[35/60] mrf24j40               pass     buffered10
+[00:38:15] 7[1;1H#535 of 60 done   34 pass   1 fail[K[2;1H#5now: ook (record)   started 23:59, elapsed 0:38:57[K[3;1H#52026-12-26 00:38:15   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:38:53] recording 11000000 samples at 1000000 Hz
+[00:38:53] captured 11000000 samples at 1000000 Hz
+[00:38:53] exported captures/wf/cat_ook.csv
+[00:38:53] done
+[00:39:38] 7[1;1H#536 of 60 done   35 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:40:20[K[3;1H#52026-12-26 00:39:38   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[36/60] ook                    pass     record
+[00:39:39] 7[1;1H#536 of 60 done   35 pass   1 fail[K[2;1H#5now: ook_oregon (record)   started 23:59, elapsed 0:40:20[K[3;1H#52026-12-26 00:39:39   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:40:16] recording 11000000 samples at 1000000 Hz
+[00:40:16] captured 11000000 samples at 1000000 Hz
+[00:40:16] exported captures/wf/cat_ook_oregon.csv
+[00:40:16] done
+[00:41:02] 7[1;1H#537 of 60 done   36 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:41:44[K[3;1H#52026-12-26 00:41:02   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[37/60] ook_oregon             pass     record
+[00:41:03] 7[1;1H#537 of 60 done   36 pass   1 fail[K[2;1H#5now: pjdl (record)   started 23:59, elapsed 0:41:45[K[3;1H#52026-12-26 00:41:03   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:41:40] recording 11000000 samples at 1000000 Hz
+[00:41:40] captured 11000000 samples at 1000000 Hz
+[00:41:40] exported captures/wf/cat_pjdl.csv
+[00:41:40] done
+[00:42:27] 7[1;1H#538 of 60 done   37 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:43:09[K[3;1H#52026-12-26 00:42:27   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[38/60] pjdl                   pass     record
+[00:42:28] 7[1;1H#538 of 60 done   37 pass   1 fail[K[2;1H#5now: pjon (record)   started 23:59, elapsed 0:43:10[K[3;1H#52026-12-26 00:42:28   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:43:05] recording 11000000 samples at 1000000 Hz
+[00:43:05] captured 11000000 samples at 1000000 Hz
+[00:43:05] exported captures/wf/cat_pjon.csv
+[00:43:05] done
+[00:43:47] 7[1;1H#539 of 60 done   38 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:44:29[K[3;1H#52026-12-26 00:43:47   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[39/60] pjon                   pass     record
+[00:43:48] 7[1;1H#539 of 60 done   38 pass   1 fail[K[2;1H#5now: qi (record)   started 23:59, elapsed 0:44:29[K[3;1H#52026-12-26 00:43:48   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:44:24] recording 11000000 samples at 1000000 Hz
+[00:44:24] captured 11000000 samples at 1000000 Hz
+[00:44:24] exported captures/wf/cat_qi.csv
+[00:44:24] done
+[00:45:09] 7[1;1H#540 of 60 done   39 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:45:51[K[3;1H#52026-12-26 00:45:09   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[40/60] qi                     pass     record
+[00:45:10] 7[1;1H#540 of 60 done   39 pass   1 fail[K[2;1H#5now: rc_encode (record)   started 23:59, elapsed 0:45:52[K[3;1H#52026-12-26 00:45:10   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:45:47] recording 11000000 samples at 1000000 Hz
+[00:45:47] captured 11000000 samples at 1000000 Hz
+[00:45:47] exported captures/wf/cat_rc_encode.csv
+[00:45:47] done
+[00:46:32] 7[1;1H#541 of 60 done   40 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:47:14[K[3;1H#52026-12-26 00:46:32   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[41/60] rc_encode              pass     record
+[00:46:33] 7[1;1H#541 of 60 done   40 pass   1 fail[K[2;1H#5now: rgb_led_spi (record)   started 23:59, elapsed 0:47:15[K[3;1H#52026-12-26 00:46:33   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:47:12] recording 11000000 samples at 1000000 Hz
+[00:47:12] captured 11000000 samples at 1000000 Hz
+[00:47:12] exported captures/wf/cat_rgb_led_spi.csv
+[00:47:12] done
+[00:47:56] 7[1;1H#542 of 60 done   41 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:48:38[K[3;1H#52026-12-26 00:47:56   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[42/60] rgb_led_spi            pass     record
+[00:47:57] 7[1;1H#542 of 60 done   41 pass   1 fail[K[2;1H#5now: sae_j1850_vpw (record)   started 23:59, elapsed 0:48:39[K[3;1H#52026-12-26 00:47:57   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:48:35] recording 11000000 samples at 1000000 Hz
+[00:48:35] captured 11000000 samples at 1000000 Hz
+[00:48:35] exported captures/wf/cat_sae_j1850_vpw.csv
+[00:48:35] done
+[00:49:20] 7[1;1H#543 of 60 done   42 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:50:02[K[3;1H#52026-12-26 00:49:20   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[43/60] sae_j1850_vpw          pass     record
+[00:49:21] 7[1;1H#543 of 60 done   42 pass   1 fail[K[2;1H#5now: sbus_futaba (record)   started 23:59, elapsed 0:50:03[K[3;1H#52026-12-26 00:49:21   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:49:59] recording 11000000 samples at 1000000 Hz
+[00:49:59] captured 11000000 samples at 1000000 Hz
+[00:49:59] exported captures/wf/cat_sbus_futaba.csv
+[00:49:59] done
+[00:50:44] 7[1;1H#544 of 60 done   43 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:51:26[K[3;1H#52026-12-26 00:50:44   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[44/60] sbus_futaba            pass     record
+[00:50:44] 7[1;1H#544 of 60 done   43 pass   1 fail[K[2;1H#5now: sda2506 (record)   started 23:59, elapsed 0:51:26[K[3;1H#52026-12-26 00:50:44   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:51:22] recording 11000000 samples at 1000000 Hz
+[00:51:22] captured 11000000 samples at 1000000 Hz
+[00:51:22] exported captures/wf/cat_sda2506.csv
+[00:51:22] done
+[00:52:11] 7[1;1H#545 of 60 done   44 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:52:53[K[3;1H#52026-12-26 00:52:11   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[45/60] sda2506                pass     record
+[00:52:12] 7[1;1H#545 of 60 done   44 pass   1 fail[K[2;1H#5now: sdcard_sd (buffered10)   started 23:59, elapsed 0:52:54[K[3;1H#52026-12-26 00:52:12   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:52:25] mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+[00:52:25] armed
+[00:52:25] captured 32768 samples at 10000000 Hz
+[00:52:25] exported captures/wf/cat_sdcard_sd.csv
+[00:52:25] done
+[00:52:26] 7[1;1H#546 of 60 done   45 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:53:08[K[3;1H#52026-12-26 00:52:26   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[46/60] sdcard_sd              pass     buffered10
+[00:52:26] 7[1;1H#546 of 60 done   45 pass   1 fail[K[2;1H#5now: sdq (record)   started 23:59, elapsed 0:53:08[K[3;1H#52026-12-26 00:52:26   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:53:04] recording 11000000 samples at 1000000 Hz
+[00:53:04] captured 11000000 samples at 1000000 Hz
+[00:53:04] exported captures/wf/cat_sdq.csv
+[00:53:04] done
+[00:53:48] 7[1;1H#547 of 60 done   46 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:54:30[K[3;1H#52026-12-26 00:53:48   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[47/60] sdq                    pass     record
+[00:53:49] 7[1;1H#547 of 60 done   46 pass   1 fail[K[2;1H#5now: seven_segment (buffered10)   started 23:59, elapsed 0:54:30[K[3;1H#52026-12-26 00:53:49   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:54:02] position 0.0013884 s, 250 us before the trigger
+[00:54:02] mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+[00:54:02] armed
+[00:54:02] captured 32768 samples at 10000000 Hz
+[00:54:02] exported captures/wf/cat_seven_segment.csv
+[00:54:02] done
+[00:54:02] 7[1;1H#548 of 60 done   47 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:54:44[K[3;1H#52026-12-26 00:54:02   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[48/60] seven_segment          pass     buffered10
+[00:54:03] 7[1;1H#548 of 60 done   47 pass   1 fail[K[2;1H#5now: sipi (buffered)   started 23:59, elapsed 0:54:45[K[3;1H#52026-12-26 00:54:03   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:54:15] mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+[00:54:15] armed
+[00:54:15] captured 32768 samples at 100000000 Hz
+[00:54:15] exported captures/wf/cat_sipi.csv
+[00:54:15] done
+[00:54:15] 7[1;1H#549 of 60 done   48 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:54:57[K[3;1H#52026-12-26 00:54:15   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[49/60] sipi                   pass     buffered
+[00:54:15] 7[1;1H#549 of 60 done   48 pass   1 fail[K[2;1H#5now: ssi32 (record)   started 23:59, elapsed 0:54:57[K[3;1H#52026-12-26 00:54:15   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:54:53] recording 11000000 samples at 1000000 Hz
+[00:54:53] captured 11000000 samples at 1000000 Hz
+[00:54:53] exported captures/wf/cat_ssi32.csv
+[00:54:53] done
+[00:55:50] 7[1;1H#550 of 60 done   49 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:56:32[K[3;1H#52026-12-26 00:55:50   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[50/60] ssi32                  pass     record
+[00:55:50] 7[1;1H#550 of 60 done   49 pass   1 fail[K[2;1H#5now: st7735 (record)   started 23:59, elapsed 0:56:32[K[3;1H#52026-12-26 00:55:50   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:56:28] recording 11000000 samples at 1000000 Hz
+[00:56:28] captured 11000000 samples at 1000000 Hz
+[00:56:28] exported captures/wf/cat_st7735.csv
+[00:56:28] done
+[00:57:20] 7[1;1H#551 of 60 done   50 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:58:02[K[3;1H#52026-12-26 00:57:20   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[51/60] st7735                 pass     record
+[00:57:21] 7[1;1H#551 of 60 done   50 pass   1 fail[K[2;1H#5now: stepper_motor (buffered10)   started 23:59, elapsed 0:58:03[K[3;1H#52026-12-26 00:57:21   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:57:35] mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+[00:57:35] armed
+[00:57:35] captured 32768 samples at 10000000 Hz
+[00:57:35] exported captures/wf/cat_stepper_motor.csv
+[00:57:35] done
+[00:57:35] 7[1;1H#552 of 60 done   51 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:58:17[K[3;1H#52026-12-26 00:57:35   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[52/60] stepper_motor          pass     buffered10
+[00:57:36] 7[1;1H#552 of 60 done   51 pass   1 fail[K[2;1H#5now: t55xx (record)   started 23:59, elapsed 0:58:17[K[3;1H#52026-12-26 00:57:36   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:58:13] recording 11000000 samples at 1000000 Hz
+[00:58:13] captured 11000000 samples at 1000000 Hz
+[00:58:13] exported captures/wf/cat_t55xx.csv
+[00:58:13] done
+[00:59:01] 7[1;1H#553 of 60 done   52 pass   1 fail[K[2;1H#5started 23:59, elapsed 0:59:43[K[3;1H#52026-12-26 00:59:01   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[53/60] t55xx                  pass     record
+[00:59:02] 7[1;1H#553 of 60 done   52 pass   1 fail[K[2;1H#5now: tdm_audio (record)   started 23:59, elapsed 0:59:44[K[3;1H#52026-12-26 00:59:02   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[00:59:40] recording 11000000 samples at 1000000 Hz
+[00:59:40] captured 11000000 samples at 1000000 Hz
+[00:59:40] exported captures/wf/cat_tdm_audio.csv
+[00:59:40] done
+[01:00:29] 7[1;1H#554 of 60 done   53 pass   1 fail[K[2;1H#5started 23:59, elapsed 1:01:11[K[3;1H#52026-12-26 01:00:29   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[54/60] tdm_audio              pass     record
+[01:00:30] 7[1;1H#554 of 60 done   53 pass   1 fail[K[2;1H#5now: tlc5620 (record)   started 23:59, elapsed 1:01:12[K[3;1H#52026-12-26 01:00:30   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[01:01:08] recording 11000000 samples at 1000000 Hz
+[01:01:08] captured 11000000 samples at 1000000 Hz
+[01:01:08] exported captures/wf/cat_tlc5620.csv
+[01:01:08] done
+[01:01:53] 7[1;1H#555 of 60 done   54 pass   1 fail[K[2;1H#5started 23:59, elapsed 1:02:35[K[3;1H#52026-12-26 01:01:53   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[55/60] tlc5620                pass     record
+[01:01:53] 7[1;1H#555 of 60 done   54 pass   1 fail[K[2;1H#5now: uart (record)   started 23:59, elapsed 1:02:35[K[3;1H#52026-12-26 01:01:53   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[01:02:30] recording 11000000 samples at 1000000 Hz
+[01:02:30] captured 11000000 samples at 1000000 Hz
+[01:02:30] exported captures/wf/cat_uart.csv
+[01:02:30] done
+[01:03:17] 7[1;1H#556 of 60 done   55 pass   1 fail[K[2;1H#5started 23:59, elapsed 1:03:59[K[3;1H#52026-12-26 01:03:17   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[56/60] uart                   pass     record
+[01:03:17] 7[1;1H#556 of 60 done   55 pass   1 fail[K[2;1H#5now: wiegand (record)   started 23:59, elapsed 1:03:59[K[3;1H#52026-12-26 01:03:17   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[01:03:54] recording 11000000 samples at 1000000 Hz
+[01:03:54] captured 11000000 samples at 1000000 Hz
+[01:03:54] exported captures/wf/cat_wiegand.csv
+[01:03:54] done
+[01:04:42] 7[1;1H#557 of 60 done   56 pass   1 fail[K[2;1H#5started 23:59, elapsed 1:05:24[K[3;1H#52026-12-26 01:04:42   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[57/60] wiegand                pass     record
+[01:04:42] 7[1;1H#557 of 60 done   56 pass   1 fail[K[2;1H#5now: x2444m (buffered10)   started 23:59, elapsed 1:05:24[K[3;1H#52026-12-26 01:04:42   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[01:04:56] mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+[01:04:56] armed
+[01:04:56] captured 32768 samples at 10000000 Hz
+[01:04:56] exported captures/wf/cat_x2444m.csv
+[01:04:56] done
+[01:04:56] 7[1;1H#558 of 60 done   57 pass   1 fail[K[2;1H#5started 23:59, elapsed 1:05:38[K[3;1H#52026-12-26 01:04:56   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[58/60] x2444m                 pass     buffered10
+[01:04:57] 7[1;1H#558 of 60 done   57 pass   1 fail[K[2;1H#5now: jtag_master (buffered10)   started 23:59, elapsed 1:05:39[K[3;1H#52026-12-26 01:04:57   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[01:05:08] mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+[01:05:08] armed
+[01:05:08] captured 32768 samples at 10000000 Hz
+[01:05:08] exported captures/wf/cat_jtag_master.csv
+[01:05:08] done
+[01:05:09] 7[1;1H#559 of 60 done   58 pass   1 fail[K[2;1H#5started 23:59, elapsed 1:05:50[K[3;1H#52026-12-26 01:05:09   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[59/60] jtag_master            pass     buffered10
+[01:05:09] 7[1;1H#559 of 60 done   58 pass   1 fail[K[2;1H#5now: spi_master (buffered)   started 23:59, elapsed 1:05:51[K[3;1H#52026-12-26 01:05:09   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[01:05:21] mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+[01:05:21] armed
+[01:05:21] captured 32768 samples at 100000000 Hz
+[01:05:21] exported captures/wf/cat_spi_master.csv
+[01:05:21] done
+[01:05:21] 7[1;1H#560 of 60 done   59 pass   1 fail[K[2;1H#5started 23:59, elapsed 1:06:03[K[3;1H#52026-12-26 01:05:21   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[60/60] spi_master             pass     buffered
+[01:05:22] 7[1;1H#560 of 60 done   59 pass   1 fail[K[2;1H#5started 23:59, took 1:06:04[K[3;1H#52026-12-26 01:05:22   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[r
+[01:05:22] sweep: 59 pass, 1 fail
+[01:05:22] this run: 59 pass, 1 fail
+[01:05:22] all rows: 60 of 60 run, 59 pass, 1 fail; 58 as predicted
+[01:05:22] 60 rows, 59 as expected: not as expected: flexray fail (expected pass)
+[01:05:22] kept: 241 files in captures/bench_1225/sweep_20261225_235917_film/
+
+[01:05:22] sweep fail: not as expected: flexray fail (expected pass)
+[01:05:22] log: captures/bench_1225/sweep_20261225_235917_film.log
