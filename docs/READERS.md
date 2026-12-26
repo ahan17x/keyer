@@ -489,11 +489,12 @@ Worst first again. Every one was checked against the source it is about.
     as the main feature), D-036 (the serializer), D-083 (area decides at
     three cores), D-085 (why two stayed the older version). Six sentences
     in the README would do.
-61. **A missed deadline leaves no trace.** info.md:106-108 says that a late
-    `WAITD` finishes at once. It does not say that no flag is set, and none
-    is (`docs/SEMANTICS.md:228`, "Flags unchanged"). The architect:
-    "Otherwise a late edge is silent." The answer is the static check that
-    every program goes through; the two belong in one sentence.
+61. **What happens after a missed deadline is only half told.** info.md:106-108
+    says that a late `WAITD` finishes at once. The architect: "Is there a
+    flag? Otherwise a late edge is silent." There is no flag
+    (`docs/SEMANTICS.md:228`), but a program can ask how late it is before
+    it waits (`RDT`, :229), `fw/song.s` does, and the static check looks at
+    every program. One sentence with those three facts belongs there.
 62. **USB has never met a real computer, and the first bullet counts a USB
     keyboard.** README:22. It passes a hidden test against a host model. The
     run on a Mac is written and not done (`docs/BENCH.md` 8.12). The
