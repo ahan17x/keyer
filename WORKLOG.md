@@ -1644,3 +1644,11 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   whole; the scheduled `faults` (51940121670) and `concurrency`
   (51952317500) runs are green too. Later pushes changed docs, and the
   `timing_proof` workflow file.
+- **`fw` a7d742b read** (10:34; no new commit on `qa`): preparation for a
+  fourth filmed sweep. Not merged: it has none of F1 to F11, and its bench
+  is still in use. It does not mention QA's F12 to F25 either, so I sent the
+  firmware session a pointer to QA's "Fix before filming" list. Read-only in
+  its worktree: no `captures/bench/marathon.jsonl`, so F23 (rows of an
+  earlier run counted) does not apply to a film started now. The 17 of 17
+  its page quotes for 10:30 has recordings on this Mac and no result rows in
+  git (as QA's F22). HANDOFF's list updated.

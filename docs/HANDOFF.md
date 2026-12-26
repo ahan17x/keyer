@@ -30,11 +30,8 @@ Firmware: fw not merged (bench runs on it)
 Working branch: **`master`** (frozen `src/`). Read runs with `gh run view <id>`
 one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 
-1. **The SDF extension** (GL_SDF.md section 9): read the running batch,
-   write every case into the section's results (failures stay, each
-   investigated), commit, push, then
-   `gh workflow run gl_sdf_ext.yaml -f batch=N` for the next, up to 6.
-   One batch at a time.
+1. **The SDF extension** is done (GL_SDF.md section 9, batches 1 to 6).
+   Nothing is running for it.
 2. **QA's answers** to the table below: `git show origin/qa:docs/QA.md`.
 3. **Repo move**: finish the list below as its parts arrive; not before
    Ahan says go. Runbook: `scripts/repo_move/README.md` on the local branch
@@ -44,9 +41,9 @@ one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 
 | Missing | Whose |
 |---|---|
-| `fw` merged. No commit on it names QA's F1 to F11 as fixed yet (last commit read: 0caa98c, 12-26 01:24); QA has since added F12 to F25 on the bench checks (qa e78027b, "Fix before filming"). The merge conflicts in `.gitignore`, `docs/GATELEVEL.md`, `docs/GL_SDF.md`, `test/tb.v` and `test/test_catalogue_pads.py`; keep master's side of the last two's red team 15 fixes, and `fw`'s `SDF=` build | firmware session, then this one |
+| `fw` merged. No commit on it names QA's F1 to F11 as fixed yet (last commit read: a7d742b, 12-26 10:34); QA has since added F12 to F25 on the bench checks (qa e78027b, "Fix before filming"); none is on `fw` at a7d742b, and the firmware session was told so before its fourth filmed sweep. The merge conflicts in `.gitignore`, `docs/GATELEVEL.md`, `docs/GL_SDF.md`, `test/tb.v` and `test/test_catalogue_pads.py`; keep master's side of the last two's red team 15 fixes, and `fw`'s `SDF=` build | firmware session, then this one |
 | `check` green on `fw`. It has been red on its last four runs (ffd79dc, a3760f7, f767d4f, db6c3cf; last 51907532504) on one test, `tools/test_evening.py::test_video1_keeps_a_fail_and_goes_on`; everything else passes. The test fakes a missing Dock (`port`) but not the FPGA image: a fresh runner has no `fpga/tangprimer25k/build/keyer.fs`, so `build()` stops first with "no keyer.fs: build it first" and "no Dock" never appears. It passes on a Mac that has the image. Fix: the test also replaces `ev.build` | firmware session |
-| The bench results of 12-25 and 12-26 (on `fw`: BENCH 8.9, `docs/bench_1225.md`, `captures/bench_1225/`); the third filmed sweep stands at 59 of 60, flexray failed through the harness (FB-054) | firmware session |
+| The bench results of 12-25 and 12-26 (on `fw`: BENCH 8.9, `docs/bench_1225.md`, `captures/bench_1225/`); the third filmed sweep stands at 59 of 60, flexray failed through the harness (FB-054); a fourth filmed sweep is being prepared (a7d742b). Its page says 17 of 17 rows passed unfilmed on 12-26 at 10:30; no result rows of that run are in git, so do not cite it from master until they are | firmware session |
 | QA's re-check of P1b (the rest is closed) | QA |
 | QA's files on master (docs/QA.md, docs/NUMBERS.md, tools/qa/, test/qa/): docs name them "on branch `qa`", which the new repository will not have (question 11) | this session, once QA's farm ends on 12-27 |
 | README's two marked places (the opening paragraph; how the project was made, including AI use), and a read of SUBMISSION section 5, which is written | Ahan |
