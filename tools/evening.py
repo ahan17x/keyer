@@ -3,8 +3,8 @@
 
     bench ready            load keyer.fs, check it (tiles 3), the display's KEYER
     bench lines            every AD3 wire on its pin (tools/bench_lines.py)
-    bench validate         8.2, 8.3, 8.5-lin, 8.5-midi, 8.5-song, 8.5-delay, 8.8,
-                           8.11 and 8.6, back to back (a fail is kept, the next runs)
+    bench validate         8.5-lin, 8.5-midi, 8.5-song, 8.5-delay, 8.8, 8.11 and 8.6,
+                           back to back (a fail is kept, the next runs)
     bench sweep            the protocol sweep (8.10): 60 protocols, each against its prediction
     bench 8.2              the OLED's fastest I2C clock (you answer y/n)
     bench 8.3              the WS2812 stick's timing margin (you answer y/n)

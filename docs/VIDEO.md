@@ -1,5 +1,7 @@
 # The bench video: the shots (F-013 b)
 
+**Status, 2026-12-26.** This is the shot plan written before the bench evening, kept as written. What was filmed is two videos: the hardware validation (seven tests: shots 3 as `lin` and `midi`, 5, 7 and 8, with the crossbar delay and BENCH 8.6's five protocols) and the protocol sweep (BENCH 8.10, 60 of 60 on its fourth take). **Not filmed and not run on the board: shot 1 (8.3), shot 4 (8.5's LED version), shot 9 (8.12, the USB keyboard) and BENCH 8.2.** Shot 2 (8.4) is to be run once, not filmed. Shot 6 (8.7) was rehearsed on the board, not filmed. In shots 5 and 7 as filmed, the melody's plan has no buzzer tone, so the buzzer was silent and its line was not judged (the MIDI was). Results: `docs/BENCH.md` 8.9 and `docs/bench_1225.md`.
+
 The shots for Ahan to film at the bench evening of 2026-12-25 or 12-26
 (`docs/BENCH.md` section 8). Each shot is one run of that evening, with
 its command, what to point the camera at and how long to keep filming.
