@@ -241,6 +241,15 @@ first two takes, passes the same check. The rule now names its rows
 (`seven_segment` only). The filmed result stays as it was recorded: 59
 of 60. `aud`, `dsi` and `seven_segment` passed.
 
+### 4.6 Before the fourth filmed run (2026-12-26, 10:40)
+
+Take 3's rows are kept as
+`captures/bench_1225/sweep_20261225_235917_film/results_take3.jsonl`;
+section 5 below is take 3's table until the fourth take rewrites it.
+With FB-054's fix, the 16 buffered rows and `dsi` were run on the board
+(unfilmed, 10:30): 17 of 17 pass, `flexray` among them. Expected in the
+fourth filmed run: 60 of 60 pass.
+
 ## 5. Results
 
 Written by `tools/bench_record.py` from `captures/bench/marathon.jsonl` on 2026-12-26 01:05; the list and the prediction above are unchanged. 60 of 60 run: 59 pass, 1 fail; 58 as predicted.

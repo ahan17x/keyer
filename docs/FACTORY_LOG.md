@@ -1687,8 +1687,9 @@ passes ... Make it happen."
 - **Now covered by:** the rule names its rows (`EARLY`, `seven_segment`
   only); `test_only_the_rows_of_4_4_are_recorded_early`. The filmed
   recording cut to start 5 us before the trigger passes the check
-  (offline, 01:15). Not yet run on the board with the fix: the board was
-  unplugged.
+  (offline, 01:15). On the board with the fix, 2026-12-26 10:30:
+  `flexray` passes, recorded from 5 us before the trigger, and so do
+  the other 15 buffered rows and `dsi` (17 of 17).
 - **Lesson:** a change to how rows are recorded is run on every row it
   can reach before a filmed take, not only on the row it was written for.
 
@@ -1991,3 +1992,4 @@ passes ... Make it happen."
 - 2026-12-25 (23:45): F-026. Harness: FB-053 (aud), the reset mark for dsi, seven_segment recorded 250 us before its trigger; all three pass on the board (23:36 to 23:38). The capture scripts end a WaveForms that does not close (it no longer closes on `-killapp` this evening, cause not known) after 6 s. The 27 rows without a recording, unfilmed: the first 12 pass; the run then stopped itself at sdcard_sd because a line I had just added to wf_capture_buf.sh wrote a script WaveForms could not parse when no position was asked for (fixed before any commit); resumed for the last 15.
 - 2026-12-25 (23:55): the 27 rows without a recording have all run on the board, unfilmed: 26 pass; seven_segment failed once ("J1": a state between two characters, caught by the 10 MS/s sampler's phase) and is now read as one bus that takes 3 samples to change (bench_marathon.md 4.4): 8 of 8 runs pass, 2 of those 8 recordings fail without it. aud, dsi and seven_segment pass together on the board (23:36 to 23:38). test_bench_marathon 14 pass. The third filmed sweep is next; expected 60 of 60.
 - 2026-12-26 (01:30): third filmed sweep (IMG_7256, 23:59 to 01:05): all 60 recorded in one take, 59 pass, flexray fail (FB-054, the harness's; bench_marathon.md 4.5). Rule fixed and tested; not yet on the board. The filmed result stays 59 of 60.
+- 2026-12-26 (10:40): before the fourth filmed sweep: take 3's rows kept as `sweep_20261225_235917_film/results_take3.jsonl`; board loaded, wire check passes; all 16 buffered rows and dsi pass on the board with FB-054's fix (17 of 17).
