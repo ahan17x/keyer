@@ -28,7 +28,8 @@ KINDs (each with the test it runs and the failure it must give):
   slow_x2     not a netlist edit here: the slow corner's delays doubled
               (test/sdf_delays.py --scale 2, which itself must report that a
               path does not fit). docs/VERIFICATION.md 7b: this failed
-              test_lockstep_alu_and_branches at cycle 37,627.
+              test_lockstep_alu_and_branches at cycle 37,627. The SDF
+              extension (gl_sdf_ext.yaml) runs ir_rc5 on it.
 
 plant-sdf-flops renames the INSTANCE of every flop's CELL entry in an SDF
 (QA's plant S2, test/qa/redteam_15/sdf/make_sdf_plants.py): every
@@ -49,7 +50,8 @@ CONTROLS = {
     "pc0_stuck": ("tile 0 thread 0's PC bit 0 stuck at 0",
                   {"test.test_lockstep_alu_and_branches": r"^cycle \d+: "}),
     "slow_x2": ("the slow corner's delays doubled",
-                {"test.test_lockstep_alu_and_branches": r"^cycle \d+: "}),
+                {"test.test_lockstep_alu_and_branches": r"^cycle \d+: ",
+                 CATALOGUE_IR: r"^cycle \d+: pads differ from the model at "}),
 }
 
 

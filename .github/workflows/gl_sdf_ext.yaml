@@ -1,0 +1,337 @@
+# The protocol catalogue with the layout's delays at three corners, beyond
+# the pre-registered subset: the extension of docs/GL_SDF.md section 9
+# (D-111), one batch a run. Our own workflow, not one of the template's.
+#
+# `plan` splits the batch (tools/gl_catalogue.py sdf-ext) into six shards at
+# each corner; `delays` writes the three delay netlists and the doubled one
+# with test/sdf_delays.py, as gl_full.yaml's job does, with its two
+# controls; `case` runs each judge alone through the pads
+# (test/test_catalogue_pads.py, 16.666 ns); `control` runs ir_rc5 on the
+# doubled delays, which must fail at the pads; `count` prints one row per
+# judge and exits 1 unless everything passed. A failed case stays failed:
+# it is recorded in GL_SDF.md and investigated, not rerun with other
+# settings.
+#
+# Sizing: about 10 ms a cycle with delays on a runner (gl_full 51659526282:
+# 145 k cycles in 1,391 s at slow), so a batch of 1.6 M cycles is about 45
+# min a shard, and the longest judge (ir_rc6, 367 k cycles) about 1 h.
+#
+# By hand: gh workflow run gl_sdf_ext.yaml -f batch=1
+name: gl_sdf_ext
+
+on:
+  workflow_dispatch:
+    inputs:
+      batch:
+        description: "batch of docs/GL_SDF.md section 9 (1 to 6)"
+        required: true
+      gds_run:
+        description: "gds run whose netlist and SDF files are used (51012864700: src 11695fe, rtl-freeze = keyer-s5)"
+        required: true
+        default: "51012864700"
+
+env:
+  GDS_RUN: ${{ github.event.inputs.gds_run }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: Shards
+        id: plan
+        env:
+          BATCH: ${{ github.event.inputs.batch }}
+        run: python tools/gl_catalogue.py sdf-ext --batch "$BATCH" --github
+
+  delays:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download the gds run's netlist
+        uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          run-id: ${{ env.GDS_RUN }}
+          github-token: ${{ github.token }}
+
+      - name: Download the gds run's logs (the SDF files)
+        uses: actions/download-artifact@v8
+        with:
+          name: GDS_logs
+          run-id: ${{ env.GDS_RUN }}
+          github-token: ${{ github.token }}
+          path: gds_logs
+
+      - name: Set up environment variables
+        working-directory: tt_submission
+        run: |
+          cat << __EOF >> $GITHUB_ENV
+          PDK=$(jq -r '.PDK' pdk.json)
+          PDK_ROOT=/home/runner/pdk
+          PDK_VERSION=$(jq -r '.PDK_VERSION' pdk.json)
+          __EOF
+
+      - name: Install ${{ env.PDK }} PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+
+      - name: Write the delay netlists
+        run: |
+          final=gds_logs/runs/wokwi/final
+          nl=$final/nl/tt_um_ahan17x_keyer.nl.v
+          # the SDF belongs to this netlist: it must be the one tt_submission holds
+          cmp $nl tt_submission/tt_um_ahan17x_keyer.v
+          cells="$PDK_ROOT/$PDK/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_stdcell.v"
+          for m in macro/*/RM_IHPSG13_1P_*_c2_bm_bist.v; do cells="$cells $m"; done
+          mkdir -p gl_timing
+          # sdf_delays.py exits 1 on an unmatched SDF entry or a path that
+          # does not fit the clock. Its output goes to a file, not through a
+          # pipe: the step's shell is bash -e without pipefail, so before
+          # red team 15 (G1) `... | tee` kept only tee's status and a FAIL
+          # left the step green. Every corner is written, then the step fails.
+          status=0
+          for c in fast:nom_fast_1p32V_m40C:min:min typ:nom_typ_1p20V_25C:typ:max slow:nom_slow_1p08V_125C:max:max; do
+            IFS=: read name corner pick merge <<< "$c"
+            echo "== $name ($corner, --pick $pick --merge $merge)" >> gl_timing/paths.txt
+            python3 test/sdf_delays.py $nl $final/sdf/$corner/tt_um_ahan17x_keyer__$corner.sdf \
+              gl_timing/$name.v --pick $pick --merge $merge --cells $cells >> gl_timing/paths.txt || status=1
+          done
+          # Negative controls (red team 15 G2, G4; test/gl_controls.py): two
+          # SDF faults sdf_delays.py must reject. QA's S2, every flop's CELL
+          # entry renamed (no clock-to-Q delay), must fail the match check;
+          # the slow corner's delays doubled must fail the clock, and that
+          # netlist is the controls job's timing plant (slow_x2).
+          slow=$final/sdf/nom_slow_1p08V_125C/tt_um_ahan17x_keyer__nom_slow_1p08V_125C.sdf
+          python3 test/gl_controls.py plant-sdf-flops $slow plant_flops.sdf
+          if python3 test/sdf_delays.py $nl plant_flops.sdf plant_flops.v --pick max --merge max \
+              --cells $cells > gl_timing/control_flops.txt; then
+            echo "control flops: sdf_delays.py passed an SDF with no clock-to-Q delay" >> gl_timing/control_flops.txt
+            status=1
+          fi
+          grep -q "^FAIL: .* SDF IOPATH entries match no netlist output" gl_timing/control_flops.txt || status=1
+          if python3 test/sdf_delays.py $nl $slow gl_timing/slow_x2.v --pick max --merge max --scale 2 \
+              --cells $cells > gl_timing/control_slow_x2.txt; then
+            echo "control slow_x2: sdf_delays.py passed delays twice the layout's" >> gl_timing/control_slow_x2.txt
+            status=1
+          fi
+          grep -q "^FAIL: a path does not fit the clock" gl_timing/control_slow_x2.txt || status=1
+          {
+            echo "== control: every flop's CELL entry renamed (must FAIL the match check)"
+            cat gl_timing/control_flops.txt
+            echo "== control: slow, every delay x 2 (must FAIL the clock)"
+            cat gl_timing/control_slow_x2.txt
+          } >> gl_timing/paths.txt
+          cat gl_timing/paths.txt
+          cat gl_timing/paths.txt >> $GITHUB_STEP_SUMMARY
+          exit $status
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gl_timing_netlists
+          path: gl_timing/
+
+  case:
+    needs: [plan, delays]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: ${{ matrix.corner }} ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Download the gds run's pdk.json
+        uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          path: gds
+          run-id: ${{ env.GDS_RUN }}
+          github-token: ${{ github.token }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: gl_timing_netlists
+          path: gl_timing
+
+      - name: Set up environment variables
+        working-directory: gds/tt_submission
+        run: |
+          cat << __EOF >> $GITHUB_ENV
+          PDK=$(jq -r '.PDK' pdk.json)
+          PDK_ROOT=/home/runner/pdk
+          PDK_VERSION=$(jq -r '.PDK_VERSION' pdk.json)
+          __EOF
+
+      - name: Install ${{ env.PDK }} PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - run: pip install -r test/requirements.txt
+
+      - name: Install iverilog and sigrok-cli
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb sigrok-cli
+
+      - name: Fetch the pinned sigrok decoders
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+
+      - name: The judges of this shard at ${{ matrix.corner }}
+        env:
+          JUDGES: ${{ matrix.judges }}
+          CORNER: ${{ matrix.corner }}
+        run: |
+          echo "netlist and SDF from gds run $GDS_RUN, testbench and model at $GITHUB_SHA"
+          echo "$CORNER, about ${{ matrix.cycles }} cycles: $JUDGES"
+          cd test
+          mkdir -p sim_build/gl_sdf_ext logs
+          status=0
+          for id in ${JUDGES//,/ }; do
+            echo "::group::$id"
+            start=$(date +%s)
+            KEYER_CATALOGUE=$id KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+              GATES=yes make GL_TIMING=$CORNER GL_NETLIST=$GITHUB_WORKSPACE/gl_timing/$CORNER.v \
+              SIM_BUILD=sim_build/gl_sdf_ext COCOTB_RESULTS_FILE=sim_build/gl_sdf_ext/results_$id.xml \
+              COCOTB_TEST_MODULES=test_catalogue_pads > logs/$id.log 2>&1 || status=1
+            tail -n 40 logs/$id.log
+            python -m cocotb_tools.check_results sim_build/gl_sdf_ext/results_$id.xml || status=1
+            echo "$id at $CORNER: $(( $(date +%s) - start )) s"
+            echo "::endgroup::"
+          done
+          exit $status
+
+      - name: Upload the shard's results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gl_sdf_ext_${{ matrix.corner }}_${{ matrix.shard }}
+          path: |
+            test/sim_build/gl_sdf_ext/results_*.xml
+            test/logs/*.log
+
+  control:
+    needs: delays
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Download the gds run's pdk.json
+        uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          path: gds
+          run-id: ${{ env.GDS_RUN }}
+          github-token: ${{ github.token }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: gl_timing_netlists
+          path: gl_timing
+
+      - name: Set up environment variables
+        working-directory: gds/tt_submission
+        run: |
+          cat << __EOF >> $GITHUB_ENV
+          PDK=$(jq -r '.PDK' pdk.json)
+          PDK_ROOT=/home/runner/pdk
+          PDK_VERSION=$(jq -r '.PDK_VERSION' pdk.json)
+          __EOF
+
+      - name: Install ${{ env.PDK }} PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - run: pip install -r test/requirements.txt
+
+      - name: Install iverilog and sigrok-cli
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb sigrok-cli
+
+      - name: Fetch the pinned sigrok decoders
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+
+      - name: ir_rc5 on twice the slow corner's delays must fail
+        run: |
+          cd test
+          # make's status is not the verdict, gl_controls.py expect-fail is
+          KEYER_CATALOGUE=ir_rc5 KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+            GATES=yes make GL_TIMING=slow GL_NETLIST=$GITHUB_WORKSPACE/gl_timing/slow_x2.v \
+            SIM_BUILD=sim_build/control_slow_x2 COCOTB_RESULTS_FILE=$PWD/control_slow_x2.xml \
+            COCOTB_TEST_MODULES=test_catalogue_pads > control_slow_x2.log 2>&1 || true
+          tail -n 40 control_slow_x2.log
+          python3 gl_controls.py expect-fail control_slow_x2.xml slow_x2
+
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gl_sdf_control
+          path: |
+            test/control_slow_x2.xml
+            test/control_slow_x2.log
+
+  count:
+    needs: [plan, delays, case, control]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: Download every shard's results
+        # a shard that uploaded nothing leaves its judges "not run"
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: gl_sdf_ext_*
+          path: results
+      - name: The count
+        env:
+          BATCH: ${{ github.event.inputs.batch }}
+        run: |
+          status=0
+          python tools/gl_catalogue.py sdf-ext-summary results --batch "$BATCH" || status=1
+          echo "delay netlists and the two sdf_delays.py controls (job delays): ${{ needs.delays.result }}"
+          test "${{ needs.delays.result }}" = success || status=1
+          echo "ir_rc5 on doubled delays must fail (job control): ${{ needs.control.result }}"
+          test "${{ needs.control.result }}" = success || status=1
+          exit $status

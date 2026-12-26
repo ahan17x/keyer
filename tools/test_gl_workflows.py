@@ -8,7 +8,7 @@ import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WF = os.path.join(HERE, "..", ".github", "workflows")
-FILES = ("gl_full.yaml", "gl_catalogue.yaml")
+FILES = ("gl_full.yaml", "gl_catalogue.yaml", "gl_sdf_ext.yaml")
 
 
 def run_scripts(path):

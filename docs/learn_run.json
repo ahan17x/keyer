@@ -1,0 +1,1165 @@
+{
+ "R": "c5b31224fc25f271199dd04e1d4494a803d1656b244b4d3ecd8cf9086a3e2f58",
+ "commit": "ff7dcd72112aea61149d2e6f4e1f49b199b89699",
+ "finished": "2026-12-25T01:52:23Z",
+ "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+ "results": {
+  "am230x": {
+   "accepted": true,
+   "case": 0,
+   "changed": {
+    "held": true,
+    "trials": [
+     [
+      false,
+      "AssertionError: sigrok read [(b'2\\xc0\\x0f\\xd2\\xd3', 'Humidity: 1299.2 %', 'Temperature: 405.0 \u00b0C', True, True)], expected [(b'2\\xc0\\x07\\xd2\\xcb', 'Humidity: 1299.2 %', 'Temperature: 200.2 \u00b0C', True, True)]"
+     ],
+     [
+      false,
+      "AssertionError: sigrok read [(b'\\x8b\\x0c\\xe2>\\xb7', 'Humidity: 3559.6 %', 'Temperature: -2515.0 \u00b0C', True, True)], expected [(b'\\x8b\\x04\\xe2>\\xaf', 'Humidity: 3558.8 %', 'Temperature: -2515.0 \u00b0C', True, True)]"
+     ],
+     [
+      false,
+      "AssertionError: sigrok read [(b'\\xa2{\\x1eW\\x92', 'Humidity: 4159.5 %', 'Temperature: 776.7 \u00b0C', True, True)], expected [(b'\\xa2\\xfb\\x1eW\\x12', 'Humidity: 4172.3 %', 'Temperature: 776.7 \u00b0C', True, True)]"
+     ]
+    ]
+   },
+   "clock_hz": 2000000,
+   "description": "# What the recordings show\n\nLearned from 53 recordings of one message each and 0 of several messages back to back; clock 2000000 Hz, a message is 5 byte(s).\n\n## Pins\n\n- pad 4, uio[4]: high before the first message (driven open drain against the pull-up); 86 changes per message, 40 depend on the message\n\n## How bits are carried\n\nEvery message makes the same sequence of pin changes; the time between some of them takes one of two values, chosen by one bit each (pulse width or pulse distance coding).\n\n## A message, in order\n\n1. cycle 2414 to 4894: fixed: +0: uio[4] goes low; +2000: uio[4] goes high; +2060: uio[4] goes low; +2220: uio[4] goes high; +2380: uio[4] goes low; +2480: uio[4] goes high.\n2. cycle 4948: message byte 1, bits 7 to 0 (most significant first); a bit takes 100 or 154 cycles, and 86 more when its length is the long one. Each bit, from its start: +0: uio[4] goes high; +54, or +140 when the bit is 1: uio[4] goes low.\n3. cycle 6126: message byte 2, bits 7 to 0 (most significant first); a bit takes 154 cycles, and 86 more when its length is the long one. Each bit, from its start: +0: uio[4] goes high; +54, or +140 when the bit is 1: uio[4] goes low.\n4. cycle 7358: message byte 3, bits 7 to 0 (most significant first); a bit takes 154 cycles, and 86 more when its length is the long one. Each bit, from its start: +0: uio[4] goes high; +54, or +140 when the bit is 1: uio[4] goes low.\n5. cycle 8590: message byte 4, bits 7 to 0 (most significant first); a bit takes 154 cycles, and 86 more when its length is the long one. Each bit, from its start: +0: uio[4] goes high; +54, or +140 when the bit is 1: uio[4] goes low.\n6. cycle 9822: check field 0, bits 7 to 0 (most significant first); a bit takes 154 cycles, and 86 more when its length is the long one. Each bit, from its start: +0: uio[4] goes high; +54, or +140 when the bit is set: uio[4] goes low.\n7. cycle 11054: fixed: +0: uio[4] goes high.\n\n## Check fields\n\n- check field 0, 8 bit(s): the arithmetic sum, modulo 256, of 0 and message bytes 1 to 4.\n\n## Between messages\n\nNo recording showed two messages, so the time between messages is not known; the program leaves 4094 cycles (2.05 ms) after the last change of a message, as long as the recordings of one message go on without a change after it.\nLines after a message: uio[4] high.\n\n## How sure\n\nMessage bits that never changed on their own in the recordings, so that their effect is not known (the program sends them as the model guesses): byte 0 bit 0, byte 0 bit 1, byte 0 bit 2, byte 0 bit 3, byte 0 bit 4, byte 0 bit 5, byte 0 bit 6, byte 0 bit 7.\nWhether a check field also covers such a bit cannot be told from the recordings either; the program computes every field as it is described above.\nEvery bit's place was fitted on 53 recordings with 20 left over as a check.\nThe program (49 of 256 words) was run on the chip's simulator with every recorded message list: all 53 recordings are reproduced change for change, the largest difference in time being 0 cycle(s).\nTo keep the program small, a stretch of the wave that comes more than once is written once and called.\n",
+   "id": "am230x",
+   "learner": {
+    "reason": "",
+    "status": "learned"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 5,
+   "n_messages": 1,
+   "pads": [
+    4
+   ],
+   "passed": true,
+   "recordings": {
+    "changes": 87,
+    "planned": 53,
+    "runs": 53,
+    "trial_messages_seen": 0,
+    "windows": 53
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 40 of the 40 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 574 of the 574 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 414 of the 414 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [
+    [
+     true,
+     ""
+    ],
+    [
+     true,
+     ""
+    ],
+    [
+     true,
+     ""
+    ]
+   ],
+   "twin": [
+    "every change of every pin within 0 cycles",
+    "every change of every pin within 0 cycles",
+    "every change of every pin within 0 cycles"
+   ],
+   "words": 49,
+   "wrong": {
+    "held": false,
+    "trials": [
+     [
+      true,
+      ""
+     ],
+     [
+      true,
+      ""
+     ],
+     [
+      true,
+      ""
+     ]
+    ]
+   }
+  },
+  "arm_etmv3": {
+   "accepted": true,
+   "case": 0,
+   "changed": null,
+   "clock_hz": 60000000,
+   "description": "# Declined\n\n1 bit(s) sent from cycle 89102 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model); or, read another way: the recordings agree to the cycle: nothing to fit; or, read another way: 5 message bits act on the same stretch of the wave (from change 79 on): more than 3 bits that pick a shape together are not modelled\n\n## What was tried\n\n- reading: levels carry the data; 140 events, 74 recordings, 14 spare checks per fit\n- reading 'levels carry the data' given up: 1 bit(s) sent from cycle 89102 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model)\n- reading: levels carry the data, changes up to 4 cycles apart taken as one; 140 events, 74 recordings, 14 spare checks per fit\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one' given up: 1 bit(s) sent from cycle 89102 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model)\n- reading: levels carry the data, changes up to 32 cycles apart taken as one; 140 events, 74 recordings, 14 spare checks per fit\n- reading 'levels carry the data, changes up to 32 cycles apart taken as one' given up: 1 bit(s) sent from cycle 89102 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model)\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one and put on a fitted grid' given up: the recordings agree to the cycle: nothing to fit\n- reading 'levels carry the data, changes up to 32 cycles apart taken as one and put on a fitted grid' given up: the recordings agree to the cycle: nothing to fit\n- reading 'each bit picks one of 2 fixed pieces of wave' given up: 5 message bits act on the same stretch of the wave (from change 79 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each bit picks one of 2 fixed pieces of wave, the last within a fixed time' given up: 7 message bits act on the same stretch of the wave (from change 79 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave' given up: 7 message bits act on the same stretch of the wave (from change 43 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, the last within a fixed time' given up: 7 message bits act on the same stretch of the wave (from change 43 on): more than 3 bits that pick a shape together are not modelled\n",
+   "id": "arm_etmv3",
+   "learner": {
+    "reason": "1 bit(s) sent from cycle 89102 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model); or, read another way: the recordings agree to the cycle: nothing to fit; or, read another way: 5 message bits act on the same stretch of the wave (from change 79 on): more than 3 bits that pick a shape together are not modelled",
+    "status": "declined"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 16,
+   "n_messages": 1,
+   "pads": [
+    21
+   ],
+   "passed": false,
+   "recordings": {
+    "changes": 94,
+    "planned": 74,
+    "runs": 74,
+    "trial_messages_seen": 0,
+    "windows": 74
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 83 of the 83 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings agree to the cycle: nothing to fit; or, read another way: 53 message bits act on the same stretch of the wave (from change 25 on): more than 3 bits that pick a shape together are not modelled",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [],
+   "twin": [],
+   "words": 0,
+   "wrong": null
+  },
+  "dcf77": {
+   "id": "dcf77",
+   "learner": {
+    "reason": "the learner's job failed before the learner ran: GitHub could not list the run's artifacts (Failed to ListArtifacts: ECONNRESET); counted a fail by section 10a (default 29)",
+    "status": "no verdict"
+   },
+   "passed": false
+  },
+  "dmx512": {
+   "accepted": true,
+   "case": 0,
+   "changed": {
+    "held": true,
+    "trials": [
+     [
+      false,
+      "AssertionError: sent [(23, 12, '1d633744a84aac5c')], sigrok read [(23, 12, '1d633744a84aac5c')]"
+     ],
+     [
+      false,
+      "AssertionError: sent [(23, 12, '947e0d20fad7753c')], sigrok read [(23, 12, '947e0d20fad7753c')]"
+     ],
+     [
+      false,
+      "AssertionError: sent [(23, 12, '4e8d174f58197f73')], sigrok read [(23, 12, '4e8d174f58197f73')]"
+     ]
+    ]
+   },
+   "clock_hz": 12000000,
+   "description": "# What the recordings show\n\nLearned from 117 recordings of one message each and 0 of several messages back to back; clock 12000000 Hz, a message is 15 byte(s).\n\n## Pins\n\n- pad 21, uo[5]: low before the first message; 129 changes per message, 98 depend on the message\n\n## How bits are carried\n\nEvery pin change sits at a fixed time after the start of the message; whether the pin changes there depends on the message.\nOn uo[5] a bit is the level of the pin.\n\n## A message, in order\n\n1. cycle 2 to 3564: fixed: +0: uo[5] goes high; +1258: uo[5] goes low; +3370: uo[5] goes high; +3562: uo[5] goes low.\n2. cycle 3612: message byte 2, bit 0. Each bit, from its start: +0: uo[5] takes the bit; +144: uo[5] goes low; +192: uo[5] takes the bit.\n3. cycle 3852 to 4092: fixed: +0: uo[5] goes low; +144: uo[5] goes high; +240: uo[5] goes low.\n4. cycle 4140: message byte 3, bits 0 to 7 (least significant first); one bit every 48 cycles (4 us), 250000 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n5. cycle 4524 to 4620: fixed: +0: uo[5] goes high; +96: uo[5] goes low.\n6. cycle 4668: message byte 4, bits 0 to 7 (least significant first); one bit every 48 cycles (4 us), 250000 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n7. cycle 5052 to 5148: fixed: +0: uo[5] goes high; +96: uo[5] goes low.\n8. cycle 5196: message byte 5, bits 0 to 7 (least significant first); one bit every 48 cycles (4 us), 250000 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n9. cycle 5580 to 5676: fixed: +0: uo[5] goes high; +96: uo[5] goes low.\n10. cycle 5724: message byte 6, bits 0 to 7 (least significant first); one bit every 48 cycles (4 us), 250000 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n11. cycle 6108 to 6204: fixed: +0: uo[5] goes high; +96: uo[5] goes low.\n12. cycle 6252: message byte 7, bits 0 to 7 (least significant first); one bit every 48 cycles (4 us), 250000 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n13. cycle 6636 to 6732: fixed: +0: uo[5] goes high; +96: uo[5] goes low.\n14. cycle 6780: message byte 8, bits 0 to 7 (least significant first); one bit every 48 cycles (4 us), 250000 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n15. cycle 7164 to 7260: fixed: +0: uo[5] goes high; +96: uo[5] goes low.\n16. cycle 7308: message byte 9, bits 0 to 7 (least significant first); one bit every 48 cycles (4 us), 250000 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n17. cycle 7692 to 7788: fixed: +0: uo[5] goes high; +96: uo[5] goes low.\n18. cycle 7836: message byte 10, bits 0 to 7 (least significant first); one bit every 48 cycles (4 us), 250000 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n19. cycle 8220 to 8316: fixed: +0: uo[5] goes high; +96: uo[5] goes low.\n20. cycle 8364: message byte 11, bits 0 to 7 (least significant first); one bit every 48 cycles (4 us), 250000 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n21. cycle 8748 to 8844: fixed: +0: uo[5] goes high; +96: uo[5] goes low.\n22. cycle 8892: message byte 12, bits 0 to 7 (least significant first); one bit every 48 cycles (4 us), 250000 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n23. cycle 9276 to 9372: fixed: +0: uo[5] goes high; +96: uo[5] goes low.\n24. cycle 9420: message byte 13, bits 0 to 7 (least significant first); one bit every 48 cycles (4 us), 250000 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n25. cycle 9804 to 9900: fixed: +0: uo[5] goes high; +96: uo[5] goes low.\n26. cycle 9948: message byte 14, bits 0 to 7 (least significant first); one bit every 48 cycles (4 us), 250000 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n27. cycle 10332: fixed: +0: uo[5] goes high.\n\n## Between messages\n\nThe first 1 change(s) happen once, when the device starts; a message is the rest.\nNo recording showed two messages, so the time between messages is not known; the program leaves 8448 cycles (704 us) after the last change of a message, four times the longest quiet stretch inside one.\nLines after a message: uo[5] high.\n\n## How sure\n\nMessage bits that never changed on their own in the recordings, so that their effect is not known (the program sends them as the model guesses): byte 0 bit 0, byte 0 bit 1, byte 0 bit 2, byte 0 bit 3, byte 0 bit 4, byte 0 bit 5, byte 0 bit 6, byte 0 bit 7, byte 1 bit 0, byte 1 bit 1, byte 1 bit 2, byte 1 bit 3, byte 1 bit 4, byte 1 bit 5, byte 1 bit 6, byte 1 bit 7, byte 2 bit 1, byte 2 bit 2, byte 2 bit 3, byte 2 bit 4, byte 2 bit 5, byte 2 bit 6, byte 2 bit 7.\nEvery bit's place was fitted on 117 recordings with 19 left over as a check.\nThe program (44 of 256 words) was run on the chip's simulator with every recorded message list: all 117 recordings are reproduced change for change, the largest difference in time being 0 cycle(s).\n",
+   "id": "dmx512",
+   "learner": {
+    "reason": "",
+    "status": "learned"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 15,
+   "n_messages": 1,
+   "pads": [
+    21
+   ],
+   "passed": true,
+   "recordings": {
+    "changes": 82,
+    "planned": 117,
+    "runs": 117,
+    "trial_messages_seen": 0,
+    "windows": 117
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 98 of the 98 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings agree to the cycle: nothing to fit; or, read another way: 96 message bits act on the same stretch of the wave (from change 6 on): more than 3 bits that pick a shape together are not modelled",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [
+    [
+     true,
+     ""
+    ],
+    [
+     true,
+     ""
+    ],
+    [
+     true,
+     ""
+    ]
+   ],
+   "twin": [
+    "every change of every pin within 0 cycles",
+    "every change of every pin within 0 cycles",
+    "every change of every pin within 0 cycles"
+   ],
+   "words": 44,
+   "wrong": {
+    "held": false,
+    "trials": [
+     [
+      true,
+      ""
+     ],
+     [
+      true,
+      ""
+     ],
+     [
+      true,
+      ""
+     ]
+    ]
+   }
+  },
+  "em4305": {
+   "accepted": true,
+   "case": 0,
+   "changed": null,
+   "clock_hz": 6000000,
+   "description": "# Declined\n\nno recordings: no run fits the capture memory\n\n## What was tried\n\n\n",
+   "id": "em4305",
+   "learner": {
+    "reason": "no recordings: no run fits the capture memory",
+    "status": "declined"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 5,
+   "n_messages": 1,
+   "pads": [
+    21
+   ],
+   "passed": false,
+   "recordings": {
+    "changes": 0,
+    "planned": 53,
+    "runs": 0,
+    "trial_messages_seen": 0,
+    "windows": 0
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "no recordings: no run fits the capture memory",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [],
+   "twin": [],
+   "words": 0,
+   "wrong": null
+  },
+  "graycode": {
+   "accepted": true,
+   "case": 0,
+   "changed": null,
+   "clock_hz": 60000000,
+   "description": "# Declined\n\nthe message bytes given with the recordings do not explain how the recordings differ: 1082 of the 1092 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings do not show the same sequence of pulse trains and changes; or, read another way: the recordings agree to the cycle: nothing to fit\n\n## What was tried\n\n- reading 'lengths carry the data, trains of equal pulses taken as one symbol' given up: the recordings do not show the same sequence of pulse trains and changes\n- reading: levels carry the data; 1112 events, 77 recordings, 20 spare checks per fit\n- reading 'levels carry the data' given up: the message bytes given with the recordings do not explain how the recordings differ: 1082 of the 1092 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading: levels carry the data, changes up to 4 cycles apart taken as one; 1112 events, 77 recordings, 20 spare checks per fit\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one' given up: the message bytes given with the recordings do not explain how the recordings differ: 1082 of the 1092 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading: levels carry the data, changes up to 32 cycles apart taken as one; 1112 events, 77 recordings, 20 spare checks per fit\n- reading 'levels carry the data, changes up to 32 cycles apart taken as one' given up: the message bytes given with the recordings do not explain how the recordings differ: 1082 of the 1092 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one and put on a fitted grid' given up: the recordings agree to the cycle: nothing to fit\n- reading 'levels carry the data, changes up to 32 cycles apart taken as one and put on a fitted grid' given up: the recordings agree to the cycle: nothing to fit\n- reading 'each bit picks one of 2 fixed pieces of wave' given up: 50 message bits act on the same stretch of the wave (from change 109 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each bit picks one of 2 fixed pieces of wave, the last within a fixed time' given up: the last piece of a message has the same length whatever it is: read that way already\n- reading 'each pair of bits picks one of 4 fixed pieces of wave' given up: 50 message bits act on the same stretch of the wave (from change 109 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, the last within a fixed time' given up: the last piece of a message has the same length whatever it is: read that way already\n",
+   "id": "graycode",
+   "learner": {
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 1082 of the 1092 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings do not show the same sequence of pulse trains and changes; or, read another way: the recordings agree to the cycle: nothing to fit",
+    "status": "declined"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 8,
+   "n_messages": 1,
+   "pads": [
+    21,
+    22
+   ],
+   "passed": false,
+   "recordings": {
+    "changes": 603,
+    "planned": 77,
+    "runs": 77,
+    "trial_messages_seen": 0,
+    "windows": 85
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 1092 of the 1092 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings do not show the same sequence of pulse trains and changes; or, read another way: the recordings agree to the cycle: nothing to fit",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [],
+   "twin": [],
+   "words": 0,
+   "wrong": null
+  },
+  "ir_nec": {
+   "accepted": true,
+   "case": 0,
+   "changed": null,
+   "clock_hz": 1000000,
+   "description": "# Declined\n\n16 of 45 runs do not fit the capture memory (about 3748 changes of the watched pins a run; the file holds 29 run(s) of one message and 0 of several, the longest with 2052 changes); from the runs that are there: 1 bit(s) sent from cycle 16938 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 840 of the 886 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: pulse train or change 18 comes at more than two different times after the one before it, and they are no number in the message and not chosen by two of its bits\n\n## What was tried\n\n- reading 'lengths carry the data, trains of equal pulses taken as one symbol' given up: pulse train or change 18 comes at more than two different times after the one before it, and they are no number in the message and not chosen by two of its bits\n- reading: lengths carry the data; 2052 events, 29 recordings, 12 spare checks per fit\n- reading 'lengths carry the data' given up: 1 bit(s) sent from cycle 16938 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model)\n- reading: levels carry the data; 2724 events, 29 recordings, 12 spare checks per fit\n- reading 'levels carry the data' given up: the message bytes given with the recordings do not explain how the recordings differ: 840 of the 886 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading: levels carry the data, changes up to 4 cycles apart taken as one; 2724 events, 29 recordings, 12 spare checks per fit\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one' given up: the message bytes given with the recordings do not explain how the recordings differ: 840 of the 886 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one and put on a fitted grid' given up: the recordings agree to the cycle: nothing to fit\n- reading 'each bit picks one of 2 fixed pieces of wave' given up: 8 message bits act on the same stretch of the wave (from change 1380 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each bit picks one of 2 fixed pieces of wave, the last within a fixed time' given up: the last piece of a message has the same length whatever it is: read that way already\n- reading 'each pair of bits picks one of 4 fixed pieces of wave' given up: 8 message bits act on the same stretch of the wave (from change 1380 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, the last within a fixed time' given up: the last piece of a message has the same length whatever it is: read that way already\n",
+   "id": "ir_nec",
+   "learner": {
+    "reason": "16 of 45 runs do not fit the capture memory (about 3748 changes of the watched pins a run; the file holds 29 run(s) of one message and 0 of several, the longest with 2052 changes); from the runs that are there: 1 bit(s) sent from cycle 16938 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 840 of the 886 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: pulse train or change 18 comes at more than two different times after the one before it, and they are no number in the message and not chosen by two of its bits",
+    "status": "declined"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 4,
+   "n_messages": 1,
+   "pads": [
+    21
+   ],
+   "passed": false,
+   "recordings": {
+    "changes": 2053,
+    "planned": 29,
+    "runs": 29,
+    "trial_messages_seen": 0,
+    "windows": 145
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "16 of 45 runs do not fit the capture memory (about 3748 changes of the watched pins a run; the file holds 29 run(s) of one message and 0 of several, the longest with 2052 changes); from the runs that are there: the message bytes given with the recordings do not explain how the recordings differ: 49 of the 49 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 966 of the 966 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: pulse train or change 5 comes at more than two different times after the one before it, and they are no number in the message and not chosen by two of its bits",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [],
+   "twin": [],
+   "words": 0,
+   "wrong": null
+  },
+  "ir_rc6": {
+   "accepted": true,
+   "case": 0,
+   "changed": {
+    "held": true,
+    "trials": [
+     [
+      false,
+      "AssertionError: sent [(1, 60, 91)], the receiver read [(1, 44, 91)] (uo5) [(1, 44, 91)] (uo6)"
+     ],
+     [
+      false,
+      "AssertionError: sent [(0, 33, 154)], the receiver read [(1, 33, 154)] (uo5) [(1, 33, 154)] (uo6)"
+     ],
+     [
+      false,
+      "AssertionError: sent [(1, 20, 212)], the receiver read [(0, 20, 212)] (uo5) [(0, 20, 212)] (uo6)"
+     ]
+    ]
+   },
+   "clock_hz": 10800000,
+   "description": "# What the recordings show\n\nLearned from 38 recordings of one message each and 0 of several messages back to back; clock 10800000 Hz, a message is 3 byte(s).\n\n## Pins\n\n- pad 21, uo[5]: low before the first message; 44 changes per message, 34 depend on the message\n- pad 22, uo[6]: low before the first message; 1472 changes per message, 576 depend on the message\n\n## How bits are carried\n\nEvery pin change sits at a fixed time after the start of the message; whether the pin changes there depends on the message.\nOn uo[5] a bit is the level of the pin.\nOn uo[6] a bit is the level of the pin.\n\n## A message, in order\n\n1. cycle 236 to 76836: fixed: 329 fixed changes on uo[5], uo[6], 2 to 9600 cycles apart.\n2. cycle 77036: message byte 0, bit 0. Each bit, from its start: +0: uo[5] takes the bit; +2: uo[6] takes the bit; +100: uo[6] goes low; +302: uo[6] takes the bit; +400: uo[6] goes low; +602: uo[6] takes the bit; +700: uo[6] goes low; +902: uo[6] takes the bit; +1000: uo[6] goes low; +1202: uo[6] takes the bit; +1300: uo[6] goes low; +1502: uo[6] takes the bit.\n3. cycle 96036: fixed: +0: uo[6] goes low.\n4. cycle 96236: message byte 1, bits 7 to 0 (most significant first); one bit every 9600 cycles (889 us), 1125 bit/s. Each bit, from its start: +0: uo[5] takes the bit; +2: uo[6] takes the bit; +100: uo[6] goes low; +302: uo[6] takes the bit; +400: uo[6] goes low; +602: uo[6] takes the bit; +700: uo[6] goes low; +902: uo[6] takes the bit; +1000: uo[6] goes low; +1202: uo[6] takes the bit; +1300: uo[6] goes low; +1502: uo[6] takes the bit.\n5. cycle 172836: fixed: +0: uo[6] goes low.\n6. cycle 173036: message byte 2, bits 7 to 0 (most significant first); one bit every 9600 cycles (889 us), 1125 bit/s. Each bit, from its start: +0: uo[5] takes the bit; +2: uo[6] takes the bit; +100: uo[6] goes low; +302: uo[6] takes the bit; +400: uo[6] goes low; +602: uo[6] takes the bit; +700: uo[6] goes low; +902: uo[6] takes the bit; +1000: uo[6] goes low; +1202: uo[6] takes the bit; +1300: uo[6] goes low; +1502: uo[6] takes the bit.\n7. cycle 249636 to 249836: fixed: +0: uo[6] goes low; +200: uo[5] goes low.\n\n## Between messages\n\nNo recording showed two messages, so the time between messages is not known; the program leaves 38400 cycles (3.56 ms) after the last change of a message, four times the longest quiet stretch inside one.\nLines after a message: uo[5] low, uo[6] low.\n\n## How sure\n\nMessage bits that never changed on their own in the recordings, so that their effect is not known (the program sends them as the model guesses): byte 0 bit 1, byte 0 bit 2, byte 0 bit 3, byte 0 bit 4, byte 0 bit 5, byte 0 bit 6, byte 0 bit 7.\nEvery bit's place was fitted on 38 recordings with 20 left over as a check.\nThe program (98 of 256 words) was run on the chip's simulator with every recorded message list: all 38 recordings are reproduced change for change, the largest difference in time being 0 cycle(s).\nTo keep the program small, a stretch of the wave that comes more than once is written once and called.\n",
+   "id": "ir_rc6",
+   "learner": {
+    "reason": "",
+    "status": "learned"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 3,
+   "n_messages": 1,
+   "pads": [
+    21,
+    22
+   ],
+   "passed": true,
+   "recordings": {
+    "changes": 938,
+    "planned": 38,
+    "runs": 38,
+    "trial_messages_seen": 0,
+    "windows": 90
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 593 of the 593 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings do not show the same sequence of pulse trains and changes; or, read another way: change 384 comes at more than two different times after the one before it ([202, 5002, 9802, 14602] ... cycles) and they are not one fixed amount per message bit: symbols with several lengths that are looked up, not added up, are not modelled",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [
+    [
+     true,
+     ""
+    ],
+    [
+     true,
+     ""
+    ],
+    [
+     true,
+     ""
+    ]
+   ],
+   "twin": [
+    "every change of every pin within 0 cycles",
+    "every change of every pin within 0 cycles",
+    "every change of every pin within 0 cycles"
+   ],
+   "words": 98,
+   "wrong": {
+    "held": true,
+    "trials": [
+     [
+      false,
+      "AssertionError: sent [(1, 60, 91)], the receiver read [(0, 60, 91)] (uo5) [(0, 60, 91)] (uo6)"
+     ],
+     [
+      false,
+      "AssertionError: sent [(0, 33, 154)], the receiver read [(1, 33, 154)] (uo5) [(1, 33, 154)] (uo6)"
+     ],
+     [
+      false,
+      "AssertionError: sent [(1, 20, 212)], the receiver read [(0, 20, 212)] (uo5) [(0, 20, 212)] (uo6)"
+     ]
+    ]
+   }
+  },
+  "jtag_ejtag": {
+   "accepted": true,
+   "case": 0,
+   "changed": {
+    "held": true,
+    "trials": [
+     [
+      false,
+      "AssertionError: sigrok read something else:\n  Bitstrings (TDI): 6 read, 6 expected; first difference at 1: read 'DR TDI: 10111010011001011110110010000111 (0xba65ec87), 32 bits', expected 'DR TDI: 10110010011001011110110010000111 (0xb265ec87), 32 bits'"
+     ],
+     [
+      false,
+      "AssertionError: sigrok read something else:\n  Bitstrings (TDI): 6 read, 6 expected; first difference at 1: read 'DR TDI: 10101011111010010000110100110101 (0xabe90d35), 32 bits', expected 'DR TDI: 10101011111010110000110100110101 (0xabeb0d35), 32 bits'"
+     ],
+     [
+      false,
+      "AssertionError: sigrok read something else:\n  Bitstrings (TDI): 6 read, 6 expected; first difference at 2: read 'DR TDI: 00111010101001000100011100010011 (0x3aa44713), 32 bits', expected 'DR TDI: 00111010101001000100111100010011 (0x3aa44f13), 32 bits'"
+     ]
+    ]
+   },
+   "clock_hz": 60000000,
+   "description": "# What the recordings show\n\nLearned from 93 recordings of one message each and 0 of several messages back to back; clock 60000000 Hz, a message is 16 byte(s).\n\n## Pins\n\n- pad 21, uo[5]: low before the first message; 252 changes per message, none depends on the message (a clock, a select or a strobe)\n- pad 22, uo[6]: low before the first message; 26 changes per message, none depends on the message (a clock, a select or a strobe)\n- pad 23, uo[7]: low before the first message; 83 changes per message, 72 depend on the message\n\n## How bits are carried\n\nSome pins make the same sequence of changes in every message, at times that move with the message; the other pins take levels that depend on the message, at fixed distances from those changes. On the first; the times between some of them carry the data.\n\n## A message, in order\n\n1. cycle 20 to 4734: fixed: 50 fixed changes on uo[5], uo[6], uo[7], 2 to 126 cycles apart.\n2. cycle 4740: message byte 3, bits 0 to 7 (least significant first). Each bit, from its start: +0: uo[5] goes high; +120: uo[5] goes low; +246: uo[5] goes high; +366: uo[5] goes low; +372: uo[7] takes the bit.\n3. cycle 6828: fixed: +0: uo[5] goes high.\n4. cycle 6948: message byte 4, bits 0 to 7 (least significant first). Each bit, from its start: +0: uo[5] goes high; +120: uo[5] goes low; +126: uo[7] takes the bit.\n5. cycle 8796: fixed: +0: uo[5] goes high.\n6. cycle 8916: message byte 5, bits 0 to 7 (least significant first). Each bit, from its start: +0: uo[5] goes high; +120: uo[5] goes low; +126: uo[7] takes the bit.\n7. cycle 10764: fixed: +0: uo[5] goes high.\n8. cycle 10884: message byte 6, bits 0 to 7 (least significant first). Each bit, from its start: +0: uo[5] goes high; +120: uo[5] goes low; +126: uo[7] takes the bit.\n9. cycle 12732 to 13740: fixed: 13 fixed changes on uo[5], uo[6], uo[7], 4 to 122 cycles apart.\n10. cycle 13860: message byte 8, bits 0 to 7 (least significant first). Each bit, from its start: +0: uo[5] goes high; +120: uo[5] goes low; +246: uo[5] goes high; +366: uo[5] goes low; +372: uo[7] takes the bit.\n11. cycle 15954: fixed: +0: uo[5] goes high.\n12. cycle 16074: message byte 9, bits 0 to 7 (least significant first). Each bit, from its start: +0: uo[5] goes high; +120: uo[5] goes low; +126: uo[7] takes the bit.\n13. cycle 17922: fixed: +0: uo[5] goes high.\n14. cycle 18042: message byte 10, bits 0 to 7 (least significant first). Each bit, from its start: +0: uo[5] goes high; +120: uo[5] goes low; +126: uo[7] takes the bit.\n15. cycle 19890: fixed: +0: uo[5] goes high.\n16. cycle 20010: message byte 11, bits 0 to 7 (least significant first). Each bit, from its start: +0: uo[5] goes high; +120: uo[5] goes low; +126: uo[7] takes the bit.\n17. cycle 21858 to 28318: fixed: 69 fixed changes on uo[5], uo[6], uo[7], 2 to 126 cycles apart.\n18. cycle 28438: message byte 15, bits 0 to 7 (least significant first). Each bit, from its start: +0: uo[5] goes high; +120: uo[5] goes low; +246: uo[5] goes high; +366: uo[5] goes low; +372: uo[7] takes the bit.\n19. cycle 30532 to 31144: fixed: 8 fixed changes on uo[5], uo[6], uo[7], 4 to 122 cycles apart.\n\n## Between messages\n\nNo recording showed two messages, so the time between messages is not known; the program leaves 504 cycles (8.4 us) after the last change of a message, four times the longest quiet stretch inside one.\nLines after a message: uo[5] low, uo[6] low, uo[7] low.\n\n## How sure\n\nMessage bits that never changed on their own in the recordings, so that their effect is not known (the program sends them as the model guesses): byte 0 bit 0, byte 0 bit 1, byte 0 bit 2, byte 0 bit 3, byte 0 bit 4, byte 0 bit 5, byte 0 bit 6, byte 0 bit 7, byte 1 bit 0, byte 1 bit 1, byte 1 bit 2, byte 1 bit 3, byte 1 bit 4, byte 1 bit 5, byte 1 bit 6, byte 1 bit 7, byte 2 bit 0, byte 2 bit 1, byte 2 bit 2, byte 2 bit 3, byte 2 bit 4, byte 2 bit 5, byte 2 bit 6, byte 2 bit 7. and 32 more\nEvery bit's place was fitted on 93 recordings with 20 left over as a check.\nThe program (213 of 256 words) was run on the chip's simulator with every recorded message list: all 93 recordings are reproduced change for change, the largest difference in time being 0 cycle(s).\nTo keep the program small, a stretch of the wave that comes more than once is written once and called; fixed bits are loaded and sent with the operations of a data byte, so the program also writes a pin with the level it already has (nothing changes on the wire).\n",
+   "id": "jtag_ejtag",
+   "learner": {
+    "reason": "",
+    "status": "learned"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 16,
+   "n_messages": 1,
+   "pads": [
+    21,
+    22,
+    23
+   ],
+   "passed": true,
+   "recordings": {
+    "changes": 335,
+    "planned": 93,
+    "runs": 93,
+    "trial_messages_seen": 0,
+    "windows": 93
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 72 of the 72 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings do not show the same sequence of pulse trains and changes; or, read another way: the recordings agree to the cycle: nothing to fit",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [
+    [
+     true,
+     ""
+    ],
+    [
+     true,
+     ""
+    ],
+    [
+     true,
+     ""
+    ]
+   ],
+   "twin": [
+    "every change of every pin within 0 cycles",
+    "every change of every pin within 0 cycles",
+    "every change of every pin within 0 cycles"
+   ],
+   "words": 213,
+   "wrong": {
+    "held": false,
+    "trials": [
+     [
+      true,
+      ""
+     ],
+     [
+      true,
+      ""
+     ],
+     [
+      true,
+      ""
+     ]
+    ]
+   }
+  },
+  "lfast": {
+   "accepted": true,
+   "case": 0,
+   "changed": {
+    "held": true,
+    "trials": [
+     [
+      false,
+      "AssertionError: sent [['64 bit / 8 byte', 'Data Channel A', '1', '80', 'A1', 'CE', 'D4', '8C', '34', 'E7', 'B2', 'No LVDS sleep mode request']]\nsigrok read [['64 bit / 8 byte', 'Data Channel A', '1', '80', 'A1', 'CE', 'D0', '8C', '34', 'E7', 'B2', 'No LVDS sleep mode request']]"
+     ],
+     [
+      false,
+      "AssertionError: sent [['64 bit / 8 byte', 'Data Channel A', '1', '5A', '88', 'BE', '80', '54', '96', '1D', '24', 'No LVDS sleep mode request']]\nsigrok read [['64 bit / 8 byte', 'Data Channel A', '1', '5A', '88', 'BE', '80', '50', '96', '1D', '24', 'No LVDS sleep mode request']]"
+     ],
+     [
+      false,
+      "AssertionError: sent [['64 bit / 8 byte', 'Data Channel A', '1', 'E7', 'F5', '5F', '1F', '5E', '71', 'C3', 'FA', 'No LVDS sleep mode request']]\nsigrok read [['64 bit / 8 byte', 'Data Channel A', '1', 'E7', 'F5', '5F', '1F', '5E', '70', 'C3', 'FA', 'No LVDS sleep mode request']]"
+     ]
+    ]
+   },
+   "clock_hz": 60000000,
+   "description": "# What the recordings show\n\nLearned from 85 recordings of one message each and 0 of several messages back to back; clock 60000000 Hz, a message is 9 byte(s).\n\n## Pins\n\n- pad 21, uo[5]: low before the first message; 82 changes per message, 64 depend on the message\n\n## How bits are carried\n\nEvery pin change sits at a fixed time after the start of the message; whether the pin changes there depends on the message.\nOn uo[5] a bit is the level of the pin.\n\n## A message, in order\n\n1. cycle 46 to 322: fixed: 17 fixed changes on uo[5], 12 to 48 cycles apart.\n2. cycle 334: message byte 1, bits 7 to 0 (most significant first); one bit every 12 cycles (0.2 us), 5e+06 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n3. cycle 430: message byte 2, bits 7 to 0 (most significant first); one bit every 12 cycles (0.2 us), 5e+06 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n4. cycle 526: message byte 3, bits 7 to 0 (most significant first); one bit every 12 cycles (0.2 us), 5e+06 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n5. cycle 622: message byte 4, bits 7 to 0 (most significant first); one bit every 12 cycles (0.2 us), 5e+06 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n6. cycle 718: message byte 5, bits 7 to 0 (most significant first); one bit every 12 cycles (0.2 us), 5e+06 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n7. cycle 814: message byte 6, bits 7 to 0 (most significant first); one bit every 12 cycles (0.2 us), 5e+06 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n8. cycle 910: message byte 7, bits 7 to 0 (most significant first); one bit every 12 cycles (0.2 us), 5e+06 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n9. cycle 1006: message byte 8, bits 7 to 0 (most significant first); one bit every 12 cycles (0.2 us), 5e+06 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n10. cycle 1102: fixed: +0: uo[5] goes low.\n\n## Between messages\n\nNo recording showed two messages, so the time between messages is not known; the program leaves 96 cycles (1.6 us) after the last change of a message, twice the longest quiet stretch inside one (the recordings of one message end sooner than four times).\nLines after a message: uo[5] low.\n\n## How sure\n\nMessage bits that never changed on their own in the recordings, so that their effect is not known (the program sends them as the model guesses): byte 0 bit 0, byte 0 bit 1, byte 0 bit 2, byte 0 bit 3, byte 0 bit 4, byte 0 bit 5, byte 0 bit 6, byte 0 bit 7.\nEvery bit's place was fitted on 85 recordings with 20 left over as a check.\nThe program (52 of 256 words) was run on the chip's simulator with every recorded message list: all 85 recordings are reproduced change for change, the largest difference in time being 0 cycle(s).\nTo keep the program small, a stretch of the wave that comes more than once is written once and called.\n",
+   "id": "lfast",
+   "learner": {
+    "reason": "",
+    "status": "learned"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 9,
+   "n_messages": 1,
+   "pads": [
+    21
+   ],
+   "passed": true,
+   "recordings": {
+    "changes": 59,
+    "planned": 85,
+    "runs": 85,
+    "trial_messages_seen": 0,
+    "windows": 85
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 64 of the 64 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 63 of the 63 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings agree to the cycle: nothing to fit",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [
+    [
+     true,
+     ""
+    ],
+    [
+     true,
+     ""
+    ],
+    [
+     true,
+     ""
+    ]
+   ],
+   "twin": [
+    "every change of every pin within 0 cycles",
+    "every change of every pin within 0 cycles",
+    "every change of every pin within 0 cycles"
+   ],
+   "words": 52,
+   "wrong": {
+    "held": false,
+    "trials": [
+     [
+      true,
+      ""
+     ],
+     [
+      true,
+      ""
+     ],
+     [
+      true,
+      ""
+     ]
+    ]
+   }
+  },
+  "lin": {
+   "accepted": true,
+   "case": 0,
+   "changed": {
+    "held": true,
+    "trials": [
+     [
+      false,
+      "AssertionError: sigrok's lin read\n[['Break condition', 'Sync', 'ID: 16 Parity: 3 (ok)', 'Data: 0x19', 'Data: 0xA6', 'Data: 0x5C', 'Checksum: 0x0D']]\nexpected\n[['Break condition', 'Sync', 'ID: 16 Parity: 3 (ok)', 'Data: 0x19', 'Data: 0xE6', 'Data: 0x5C', 'Checksum: 0xCC']]"
+     ],
+     [
+      false,
+      "AssertionError: sigrok's lin read\n[['Break condition', 'Sync', 'ID: 1E Parity: 1 (ok)', 'Data: 0xE9', 'Data: 0x43', 'Data: 0x56', 'Checksum: 0x1E']]\nexpected\n[['Break condition', 'Sync', 'ID: 1A Parity: 0 (ok)', 'Data: 0xE9', 'Data: 0x43', 'Data: 0x56', 'Checksum: 0x62']]"
+     ],
+     [
+      false,
+      "AssertionError: sigrok's lin read\n[['Break condition', 'Sync', 'ID: 15 Parity: 1 (ok)', 'Data: 0xD7', 'Data: 0xC8', 'Data: 0x0F', 'Checksum: 0xFA']]\nexpected\n[['Break condition', 'Sync', 'ID: 15 Parity: 1 (ok)', 'Data: 0xD7', 'Data: 0xC8', 'Data: 0x4F', 'Checksum: 0xBA']]"
+     ]
+    ]
+   },
+   "clock_hz": 2000000,
+   "description": "# What the recordings show\n\nLearned from 50 recordings of one message each and 0 of several messages back to back; clock 2000000 Hz, a message is 5 byte(s).\n\n## Pins\n\n- pad 21, uo[5]: low before the first message; 63 changes per message, 40 depend on the message\n\n## How bits are carried\n\nEvery pin change sits at a fixed time after the start of the message; whether the pin changes there depends on the message.\nOn uo[5] a bit is the level of the pin.\n\n## A message, in order\n\n1. cycle 2 to 3016: fixed: 14 fixed changes on uo[5], 104 to 1458 cycles apart.\n2. cycle 3122: message byte 0, bits 0 to 5; one bit every 104 cycles (52 us), 19230.8 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n3. cycle 3746: check field 0, bit 0. Each bit, from its start: +0: uo[5] takes the bit.\n4. cycle 3850: check field 1, bit 0. Each bit, from its start: +0: uo[5] takes the bit inverted.\n5. cycle 3954 to 4068: fixed: +0: uo[5] goes high; +114: uo[5] goes low.\n6. cycle 4174: message byte 2, bits 0 to 7 (least significant first); one bit every 104 cycles (52 us), 19230.8 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n7. cycle 5006 to 5124: fixed: +0: uo[5] goes high; +118: uo[5] goes low.\n8. cycle 5230: message byte 3, bits 0 to 7 (least significant first); one bit every 104 cycles (52 us), 19230.8 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n9. cycle 6062 to 6180: fixed: +0: uo[5] goes high; +118: uo[5] goes low.\n10. cycle 6286: message byte 4, bits 0 to 7 (least significant first); one bit every 104 cycles (52 us), 19230.8 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n11. cycle 7118 to 7256: fixed: +0: uo[5] goes high; +138: uo[5] goes low.\n12. cycle 7362: check field 2, bits 0 to 7 (least significant first); one bit every 104 cycles (52 us), 19230.8 bit/s. Each bit, from its start: +0: uo[5] takes the bit.\n13. cycle 8194: fixed: +0: uo[5] goes high.\n\n## Check fields\n\n- check field 0, 1 bit(s): the parity (XOR) of 4 message bits (bits 0x17 of byte 0).\n- check field 1, 1 bit(s): the parity (XOR) of 4 message bits (bits 0x3A of byte 0).\n- check field 2, 8 bit(s): the arithmetic sum of 0, message bytes 0, 2, 3, 4, 64 times bit 0 of check field 0, 128 times the complement of bit 0 of check field 1, with every carry out of 8 bits added back in, complemented (a sum over the bytes as sent: the bits of the earlier fields count with the place they have in their byte).\n\n## Between messages\n\nThe first 1 change(s) happen once, when the device starts; a message is the rest.\nNo recording showed two messages, so the time between messages is not known; the program leaves 4094 cycles (2.05 ms) after the last change of a message, as long as the recordings of one message go on without a change after it.\nLines after a message: uo[5] high.\n\n## How sure\n\nMessage bits that never changed on their own in the recordings, so that their effect is not known (the program sends them as the model guesses): byte 0 bit 6, byte 0 bit 7, byte 1 bit 0, byte 1 bit 1, byte 1 bit 2, byte 1 bit 3, byte 1 bit 4, byte 1 bit 5, byte 1 bit 6, byte 1 bit 7.\nWhether a check field also covers such a bit cannot be told from the recordings either; the program computes every field as it is described above.\nEvery bit's place was fitted on 50 recordings with 19 left over as a check.\nThe program (110 of 256 words) was run on the chip's simulator with every recorded message list: all 50 recordings are reproduced change for change, the largest difference in time being 0 cycle(s).\nTo keep the program small, a stretch of the wave that comes more than once is written once and called; fixed bytes are loaded and sent with the operations of a data byte, so the program also writes a pin with the level it already has (nothing changes on the wire).\n",
+   "id": "lin",
+   "learner": {
+    "reason": "",
+    "status": "learned"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 5,
+   "n_messages": 1,
+   "pads": [
+    21
+   ],
+   "passed": true,
+   "recordings": {
+    "changes": 46,
+    "planned": 50,
+    "runs": 50,
+    "trial_messages_seen": 0,
+    "windows": 50
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 40 of the 40 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings agree to the cycle: nothing to fit; or, read another way: 29 message bits act on the same stretch of the wave (from change 14 on): more than 3 bits that pick a shape together are not modelled",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [
+    [
+     true,
+     ""
+    ],
+    [
+     true,
+     ""
+    ],
+    [
+     true,
+     ""
+    ]
+   ],
+   "twin": [
+    "every change of every pin within 0 cycles",
+    "every change of every pin within 0 cycles",
+    "every change of every pin within 0 cycles"
+   ],
+   "words": 110,
+   "wrong": {
+    "held": true,
+    "trials": [
+     [
+      false,
+      "AssertionError: error or warning annotations: [Ann(start=3681084.0, end=4097750.0, pd='lin-1', row='Errors', text='Checksum invalid')]"
+     ],
+     [
+      false,
+      "AssertionError: error or warning annotations: [Ann(start=3681084.0, end=4097750.0, pd='lin-1', row='Errors', text='Checksum invalid')]"
+     ],
+     [
+      false,
+      "AssertionError: error or warning annotations: [Ann(start=3681084.0, end=4097750.0, pd='lin-1', row='Errors', text='Checksum invalid')]"
+     ]
+    ]
+   }
+  },
+  "miller": {
+   "accepted": true,
+   "case": 0,
+   "changed": {
+    "held": true,
+    "trials": [
+     [
+      false,
+      "AssertionError: sent ['011101100', '00100010010110000100111111100111000001010010000'], sigrok read ['011101100', '00100010010110000100111111100111000001110010010']"
+     ],
+     [
+      false,
+      "AssertionError: sent ['001000000', '01001010001100111001000111011000111101111000010'], sigrok read ['001000000', '01001010001100111001000111011000110111111000010']"
+     ],
+     [
+      false,
+      "AssertionError: sent ['010000000', '00101101101001111000000111110000111110111011110'], sigrok read ['010000000', '00101101101001011010000111110000111110111011110']"
+     ]
+    ]
+   },
+   "clock_hz": 60000000,
+   "description": "# What the recordings show\n\nLearned from 68 recordings of one message each and 0 of several messages back to back; clock 60000000 Hz, a message is 8 byte(s).\n\n## Pins\n\n- pad 21, uo[5]: low before the first message; 217 changes per message, 106 depend on the message\n\n## How bits are carried\n\nEvery pin change sits at a fixed time after the start of the message; whether the pin changes there depends on the message.\nOn uo[5] a bit is the level of the pin.\n\n## A message, in order\n\n1. cycle 2 to 3120: fixed: +0: uo[5] goes high; +2966: uo[5] goes low; +3118: uo[5] goes high.\n2. cycle 3534: message byte 1, bits 0 to 6; bits 566 to 568 cycles apart. Each bit, from its start: +0: uo[5] is high when the bit before and the bit are 0, 1 or 1, 0 or 1, 1; +152: uo[5] goes high; +284: uo[5] takes the bit inverted; +436: uo[5] goes high.\n3. cycle 7650 to 11746: fixed: +0: uo[5] goes high; +3944: uo[5] goes low; +4096: uo[5] goes high.\n4. cycle 12160: message byte 3, bits 0 to 7 (least significant first); bits 566 to 568 cycles apart. Each bit, from its start: +0: uo[5] is high when the bit before and the bit are 0, 1 or 1, 0 or 1, 1; +152: uo[5] goes high; +284: uo[5] takes the bit inverted; +436: uo[5] goes high.\n5. cycle 16560: fixed: +0: uo[5] goes high.\n6. cycle 16692: check field 0, bit 0. Each bit, from its start: +0: uo[5] is high when the bit sent before and this one (as sent) are 0, 0 or 1, 0 or 1, 1; +150: uo[5] goes high; +282: uo[5] takes the bit.\n7. cycle 17126: fixed: +0: uo[5] goes high.\n8. cycle 17258: message byte 4, bits 0 to 7 (least significant first); bits 566 to 568 cycles apart. Each bit, from its start: +0: uo[5] is high when the bit before and the bit are 0, 1 or 1, 0 or 1, 1; +152: uo[5] goes high; +284: uo[5] takes the bit inverted; +434: uo[5] goes high.\n9. cycle 21656: fixed: +0: uo[5] goes high.\n10. cycle 21788: check field 1, bit 0. Each bit, from its start: +0: uo[5] is high when the bit sent before and this one (as sent) are 0, 0 or 1, 0 or 1, 1; +152: uo[5] goes high; +284: uo[5] takes the bit.\n11. cycle 22224: fixed: +0: uo[5] goes high.\n12. cycle 22356: message byte 5, bits 0 to 7 (least significant first); bits 566 to 568 cycles apart. Each bit, from its start: +0: uo[5] is high when the bit before and the bit are 0, 1 or 1, 0 or 1, 1; +150: uo[5] goes high; +282: uo[5] takes the bit inverted; +434: uo[5] goes high.\n13. cycle 26754: fixed: +0: uo[5] goes high.\n14. cycle 26886: check field 2, bit 0. Each bit, from its start: +0: uo[5] is high when the bit sent before and this one (as sent) are 0, 0 or 1, 0 or 1, 1; +152: uo[5] goes high; +284: uo[5] takes the bit.\n15. cycle 27320: fixed: +0: uo[5] goes high.\n16. cycle 27452: message byte 6, bits 0 to 7 (least significant first); bits 566 to 568 cycles apart. Each bit, from its start: +0: uo[5] is high when the bit before and the bit are 0, 1 or 1, 0 or 1, 1; +152: uo[5] goes high; +284: uo[5] takes the bit inverted; +436: uo[5] goes high.\n17. cycle 31852: fixed: +0: uo[5] goes high.\n18. cycle 31984: check field 3, bit 0. Each bit, from its start: +0: uo[5] is high when the bit sent before and this one (as sent) are 0, 0 or 1, 0 or 1, 1; +150: uo[5] goes high; +282: uo[5] takes the bit.\n19. cycle 32418: fixed: +0: uo[5] goes high.\n20. cycle 32550: message byte 7, bits 0 to 7 (least significant first); bits 566 to 568 cycles apart. Each bit, from its start: +0: uo[5] is high when the bit before and the bit are 0, 1 or 1, 0 or 1, 1; +152: uo[5] goes high; +284: uo[5] takes the bit inverted; +434: uo[5] goes high.\n21. cycle 36948: fixed: +0: uo[5] goes high.\n22. cycle 37080: check field 4, bit 0. Each bit, from its start: +0: uo[5] is high when the bit sent before and this one (as sent) are 0, 0 or 1, 0 or 1, 1; +152: uo[5] goes high; +284: uo[5] takes the bit; +436: uo[5] goes high; +568: uo[5] takes the bit inverted.\n23. cycle 37798: fixed: +0: uo[5] goes high.\n\n## Check fields\n\n- check field 0, 1 bit(s): the parity (XOR) of message bytes 3.\n- check field 1, 1 bit(s): the parity (XOR) of message bytes 4.\n- check field 2, 1 bit(s): the parity (XOR) of message bytes 5.\n- check field 3, 1 bit(s): the parity (XOR) of message bytes 6.\n- check field 4, 1 bit(s): the parity (XOR) of message bytes 7.\n\n## Between messages\n\nThe first 1 change(s) happen once, when the device starts; a message is the rest.\nNo recording showed two messages, so the time between messages is not known; the program leaves 12284 cycles (205 us) after the last change of a message, as long as the recordings of one message go on without a change after it.\nLines after a message: uo[5] high.\n\n## How sure\n\nMessage bits that never changed on their own in the recordings, so that their effect is not known (the program sends them as the model guesses): byte 0 bit 0, byte 0 bit 1, byte 0 bit 2, byte 0 bit 3, byte 0 bit 4, byte 0 bit 5, byte 0 bit 6, byte 0 bit 7, byte 1 bit 7, byte 2 bit 0, byte 2 bit 1, byte 2 bit 2, byte 2 bit 3, byte 2 bit 4, byte 2 bit 5, byte 2 bit 6, byte 2 bit 7.\nWhether a check field also covers such a bit cannot be told from the recordings either; the program computes every field as it is described above.\nEvery bit's place was fitted on 68 recordings with 20 left over as a check.\nThe program (166 of 256 words) was run on the chip's simulator with every recorded message list: all 68 recordings are reproduced change for change, the largest difference in time being 4 cycle(s).\nTo keep the program small, a stretch of the wave that comes more than once is written once and called.\n",
+   "id": "miller",
+   "learner": {
+    "reason": "",
+    "status": "learned"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 8,
+   "n_messages": 1,
+   "pads": [
+    21
+   ],
+   "passed": true,
+   "recordings": {
+    "changes": 94,
+    "planned": 68,
+    "runs": 68,
+    "trial_messages_seen": 0,
+    "windows": 68
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 106 of the 106 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings agree to the cycle: nothing to fit; or, read another way: 47 message bits act on the same stretch of the wave (from change 3 on): more than 3 bits that pick a shape together are not modelled",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [
+    [
+     true,
+     ""
+    ],
+    [
+     true,
+     ""
+    ],
+    [
+     true,
+     ""
+    ]
+   ],
+   "twin": [
+    "pin 21 change 41 (to 1): the speaker at cycle 20808, the program at 20804 (-4)",
+    "pin 21 change 42 (to 0): the speaker at cycle 20940, the program at 20936 (-4)",
+    "pin 21 change 42 (to 0): the speaker at cycle 20940, the program at 20936 (-4)"
+   ],
+   "words": 166,
+   "wrong": {
+    "held": false,
+    "trials": [
+     [
+      true,
+      ""
+     ],
+     [
+      true,
+      ""
+     ],
+     [
+      true,
+      ""
+     ]
+    ]
+   }
+  },
+  "morse": {
+   "accepted": true,
+   "case": 0,
+   "changed": null,
+   "clock_hz": 50000,
+   "description": "# Declined\n\nthe message bytes given with the recordings do not explain how the recordings differ: 1146 of the 1255 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 818 of the 897 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 271 of the 296 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n\n## What was tried\n\n- reading: levels carry the data; 1260 events, 47 recordings, 4 spare checks per fit\n- reading 'levels carry the data' given up: the message bytes given with the recordings do not explain how the recordings differ: 1146 of the 1255 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading: levels carry the data, changes up to 4 cycles apart taken as one; 902 events, 47 recordings, 4 spare checks per fit\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one' given up: the message bytes given with the recordings do not explain how the recordings differ: 818 of the 897 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading: levels carry the data, changes up to 32 cycles apart taken as one; 301 events, 47 recordings, 4 spare checks per fit\n- reading 'levels carry the data, changes up to 32 cycles apart taken as one' given up: the message bytes given with the recordings do not explain how the recordings differ: 271 of the 296 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one and put on a fitted grid' given up: the changes wobble between recordings and lie on no single grid of a fixed unit\n- reading 'levels carry the data, changes up to 32 cycles apart taken as one and put on a fitted grid' given up: the changes wobble between recordings and lie on no single grid of a fixed unit\n- reading 'each bit picks one of 2 fixed pieces of wave' given up: 4 message bits act on the same stretch of the wave (from change 0 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each bit picks one of 2 fixed pieces of wave, the last within a fixed time' given up: 4 message bits act on the same stretch of the wave (from change 0 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave' given up: 4 message bits act on the same stretch of the wave (from change 0 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, the last within a fixed time' given up: 4 message bits act on the same stretch of the wave (from change 0 on): more than 3 bits that pick a shape together are not modelled\n- reading: levels carry the data, recordings laid on each other by their first change; 122 events, 47 recordings, 4 spare checks per fit\n- reading 'levels carry the data, recordings laid on each other by their first change' given up: the message bytes given with the recordings do not explain how the recordings differ: 108 of the 117 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading: levels carry the data, changes up to 4 cycles apart taken as one, recordings laid on each other by their first change; 122 events, 47 recordings, 4 spare checks per fit\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one, recordings laid on each other by their first change' given up: the message bytes given with the recordings do not explain how the recordings differ: 108 of the 117 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading: levels carry the data, changes up to 32 cycles apart taken as one, recordings laid on each other by their first change; 122 events, 47 recordings, 4 spare checks per fit\n- reading 'levels carry the data, changes up to 32 cycles apart taken as one, recordings laid on each other by their first change' given up: the message bytes given with the recordings do not explain how the recordings differ: 108 of the 117 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one and put on a fitted grid, recordings laid on each other by their first change' given up: the recordings agree to the cycle: nothing to fit\n- reading 'levels carry the data, changes up to 32 cycles apart taken as one and put on a fitted grid, recordings laid on each other by their first change' given up: the recordings agree to the cycle: nothing to fit\n- reading 'each bit picks one of 2 fixed pieces of wave, recordings laid on each other by their first change' given up: 4 message bits act on the same stretch of the wave (from change 7 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each bit picks one of 2 fixed pieces of wave, the last within a fixed time, recordings laid on each other by their first change' given up: 4 message bits act on the same stretch of the wave (from change 7 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, recordings laid on each other by their first change' given up: 4 message bits act on the same stretch of the wave (from change 1 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, the last within a fixed time, recordings laid on each other by their first change' given up: 4 message bits act on the same stretch of the wave (from change 1 on): more than 3 bits that pick a shape together are not modelled\n",
+   "id": "morse",
+   "learner": {
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 1146 of the 1255 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 818 of the 897 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 271 of the 296 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)",
+    "status": "declined"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 9,
+   "n_messages": 1,
+   "pads": [
+    21
+   ],
+   "passed": false,
+   "recordings": {
+    "changes": 75,
+    "planned": 47,
+    "runs": 47,
+    "trial_messages_seen": 0,
+    "windows": 47
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 1160 of the 1255 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 828 of the 897 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 274 of the 296 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [],
+   "twin": [],
+   "words": 0,
+   "wrong": null
+  },
+  "rc_encode": {
+   "accepted": true,
+   "case": 0,
+   "changed": null,
+   "clock_hz": 200000,
+   "description": "# Declined\n\nno program reproduced the recordings: out of registers (wanted one for a check field); out of registers (wanted one for message byte 0, used again later); or, read another way: 1 bit(s) sent from cycle 636 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model); or, read another way: the recordings agree to the cycle: nothing to fit\n\n## What was tried\n\n- attempt reserve 1, 4 data registers, two kept bytes to a register and r6, work placed late, repeated stretches written once: out of registers (wanted one for a check field)\n- attempt reserve 0, 4 data registers, two kept bytes to a register and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a check field)\n- attempt reserve 0, 4 data registers, two kept bytes to a register and r6, work placed late, repeated stretches written once: out of registers (wanted one for a check field)\n- attempt reserve 2, 2 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a check field)\n- attempt reserve 2, 2 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a check field)\n- attempt reserve 1, 2 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a check field)\n- attempt reserve 1, 2 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a check field)\n- attempt reserve 0, 2 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a check field)\n- attempt reserve 0, 2 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a check field)\n- attempt reserve 2, 3 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for message byte 0, used again later)\n- attempt reserve 2, 3 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for message byte 0, used again later)\n- attempt reserve 1, 3 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for message byte 0, used again later)\n- attempt reserve 1, 3 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for message byte 0, used again later)\n- attempt reserve 0, 3 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for message byte 0, used again later)\n- attempt reserve 0, 3 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for message byte 0, used again later)\n- attempt reserve 2, 4 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a check field)\n- attempt reserve 2, 4 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a check field)\n- attempt reserve 1, 4 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a check field)\n- attempt reserve 1, 4 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a check field)\n- attempt reserve 0, 4 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a check field)\n- attempt reserve 0, 4 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a check field)\n- attempt reserve 2, 3 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for message byte 0, used again later)\n- attempt reserve 2, 3 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for message byte 0, used again later)\n- attempt reserve 1, 3 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for message byte 0, used again later)\n- attempt reserve 1, 3 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for message byte 0, used again later)\n- attempt reserve 0, 3 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for message byte 0, used again later)\n- attempt reserve 0, 3 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for message byte 0, used again later)\n- attempt reserve 2, 4 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a check field)\n- attempt reserve 2, 4 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a check field)\n- attempt reserve 1, 4 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a check field)\n- attempt reserve 1, 4 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a check field)\n- attempt reserve 0, 4 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a check field)\n- attempt reserve 0, 4 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a check field)\n- reading 'lengths carry the data, lengths up to 20 cycles apart taken as one, recordings laid on each other at the first change after their first 1' given up: no program reproduced the recordings: out of registers (wanted one for a check field); out of registers (wanted one for message byte 0, used again later)\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one and put on a fitted grid, recordings laid on each other at the first change after their first 1' given up: the recordings agree to the cycle: nothing to fit\n- reading 'levels carry the data, changes up to 20 cycles apart taken as one and put on a fitted grid, recordings laid on each other at the first change after their first 1' given up: the recordings agree to the cycle: nothing to fit\n- reading 'each bit picks one of 2 fixed pieces of wave, recordings laid on each other at the first change after their first 1' given up: 16 message bits act on the same stretch of the wave (from change 2 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each bit picks one of 2 fixed pieces of wave, the last within a fixed time, recordings laid on each other at the first change after their first 1' given up: the last piece of a message has the same length whatever it is: read that way already\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, recordings laid on each other at the first change after their first 1' given up: 16 message bits act on the same stretch of the wave (from change 2 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, the last within a fixed time, recordings laid on each other at the first change after their first 1' given up: the last piece of a message has the same length whatever it is: read that way already\n",
+   "id": "rc_encode",
+   "learner": {
+    "reason": "no program reproduced the recordings: out of registers (wanted one for a check field); out of registers (wanted one for message byte 0, used again later); or, read another way: 1 bit(s) sent from cycle 636 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model); or, read another way: the recordings agree to the cycle: nothing to fit",
+    "status": "declined"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 3,
+   "n_messages": 1,
+   "pads": [
+    21
+   ],
+   "passed": false,
+   "recordings": {
+    "changes": 201,
+    "planned": 37,
+    "runs": 37,
+    "trial_messages_seen": 0,
+    "windows": 37
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 192 of the 192 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 96 of the 96 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 191 of the 191 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [],
+   "twin": [],
+   "words": 0,
+   "wrong": null
+  },
+  "sbus_futaba": {
+   "accepted": true,
+   "case": 0,
+   "changed": null,
+   "clock_hz": 10000000,
+   "description": "# Declined\n\nno program reproduced the recordings: the program has 287 words, the tile holds 256; the program has 305 words, the tile holds 256; the program has 271 words, the tile holds 256; the program has 434 words, the tile holds 256; out of registers (wanted one for a check field); the program has 436 words, the tile holds 256; the program has 281 words, the tile holds 256; the program has 292 words, the tile holds 256; the program has 258 words, the tile holds 256; the program has 288 words, the tile holds 256; the program has 306 words, the tile holds 256; the program has 272 words, the tile holds 256; the program has 435 words, the tile holds 256; the program has 437 words, the tile holds 256; the program has 282 words, the tile holds 256; the program has 293 words, the tile holds 256; the program has 259 words, the tile holds 256; out of registers (wanted one for a second stream of bits); the program has 397 words, the tile holds 256; the program has 410 words, the tile holds 256; the program has 383 words, the tile holds 256; or, read another way: the recordings agree to the cycle: nothing to fit; or, read another way: 8 message bits act on the same stretch of the wave (from change 5 on): more than 3 bits that pick a shape together are not modelled\n\n## What was tried\n\n- attempt reserve 2, 3 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, fixed bytes sent as data bytes are: out of registers (wanted one for a second stream of bits)\n- attempt reserve 2, 3 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a second stream of bits)\n- attempt reserve 2, 3 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a second stream of bits)\n- attempt reserve 1, 3 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, fixed bytes sent as data bytes are: out of registers (wanted one for a second stream of bits)\n- attempt reserve 1, 3 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a second stream of bits)\n- attempt reserve 1, 3 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a second stream of bits)\n- attempt reserve 0, 3 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, fixed bytes sent as data bytes are: out of registers (wanted one for a second stream of bits)\n- attempt reserve 0, 3 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a second stream of bits)\n- attempt reserve 0, 3 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a second stream of bits)\n- attempt reserve 2, 4 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, fixed bytes sent as data bytes are: the program has 397 words, the tile holds 256\n- attempt reserve 2, 4 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: the program has 410 words, the tile holds 256\n- attempt reserve 2, 4 data registers, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: the program has 383 words, the tile holds 256\n- attempt reserve 2, 2 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, fixed bytes sent as data bytes are: out of registers (wanted one for a check field)\n- attempt reserve 2, 2 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a check field)\n- attempt reserve 2, 2 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a check field)\n- attempt reserve 1, 2 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, fixed bytes sent as data bytes are: out of registers (wanted one for a check field)\n- attempt reserve 1, 2 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a check field)\n- attempt reserve 1, 2 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a check field)\n- attempt reserve 0, 2 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, fixed bytes sent as data bytes are: out of registers (wanted one for a check field)\n- attempt reserve 0, 2 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a check field)\n- attempt reserve 0, 2 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a check field)\n- attempt reserve 2, 3 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, fixed bytes sent as data bytes are: out of registers (wanted one for a second stream of bits)\n- attempt reserve 2, 3 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a second stream of bits)\n- attempt reserve 2, 3 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a second stream of bits)\n- attempt reserve 1, 3 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, fixed bytes sent as data bytes are: out of registers (wanted one for a second stream of bits)\n- attempt reserve 1, 3 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a second stream of bits)\n- attempt reserve 1, 3 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a second stream of bits)\n- attempt reserve 0, 3 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, fixed bytes sent as data bytes are: out of registers (wanted one for a second stream of bits)\n- attempt reserve 0, 3 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: out of registers (wanted one for a second stream of bits)\n- attempt reserve 0, 3 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: out of registers (wanted one for a second stream of bits)\n- attempt reserve 2, 4 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, fixed bytes sent as data bytes are: the program has 397 words, the tile holds 256\n- attempt reserve 2, 4 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: the program has 410 words, the tile holds 256\n- attempt reserve 2, 4 data registers, check fields byte by byte, repeats up to 2 cycles off their period folded and r6, work placed late, repeated stretches written once: the program has 383 words, the tile holds 256\n- reading 'levels carry the data, changes up to 25 cycles apart taken as one' given up: no program reproduced the recordings: the program has 287 words, the tile holds 256; the program has 305 words, the tile holds 256; the program has 271 words, the tile holds 256; the program has 434 words, the tile holds 256; out of registers (wanted one for a check field); the program has 436 words, the tile holds 256; the program has 281 words, the tile holds 256; the program has 292 words, the tile holds 256; the program has 258 words, the tile holds 256; the program has 288 words, the tile holds 256; the program has 306 words, the tile holds 256; the program has 272 words, the tile holds 256; the program has 435 words, the tile holds 256; the program has 437 words, the tile holds 256; the program has 282 words, the tile holds 256; the program has 293 words, the tile holds 256; the program has 259 words, the tile holds 256; out of registers (wanted one for a second stream of bits); the program has 397 words, the tile holds 256; the program has 410 words, the tile holds 256; the program has 383 words, the tile holds 256\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one and put on a fitted grid' given up: the recordings agree to the cycle: nothing to fit\n- reading 'levels carry the data, changes up to 25 cycles apart taken as one and put on a fitted grid' given up: the recordings agree to the cycle: nothing to fit\n- reading 'each bit picks one of 2 fixed pieces of wave' given up: 8 message bits act on the same stretch of the wave (from change 5 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each bit picks one of 2 fixed pieces of wave, the last within a fixed time' given up: the last piece of a message has the same length whatever it is: read that way already\n- reading 'each pair of bits picks one of 4 fixed pieces of wave' given up: 24 message bits act on the same stretch of the wave (from change 43 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, the last within a fixed time' given up: the last piece of a message has the same length whatever it is: read that way already\n",
+   "id": "sbus_futaba",
+   "learner": {
+    "reason": "no program reproduced the recordings: the program has 287 words, the tile holds 256; the program has 305 words, the tile holds 256; the program has 271 words, the tile holds 256; the program has 434 words, the tile holds 256; out of registers (wanted one for a check field); the program has 436 words, the tile holds 256; the program has 281 words, the tile holds 256; the program has 292 words, the tile holds 256; the program has 258 words, the tile holds 256; the program has 288 words, the tile holds 256; the program has 306 words, the tile holds 256; the program has 272 words, the tile holds 256; the program has 435 words, the tile holds 256; the program has 437 words, the tile holds 256; the program has 282 words, the tile holds 256; the program has 293 words, the tile holds 256; the program has 259 words, the tile holds 256; out of registers (wanted one for a second stream of bits); the program has 397 words, the tile holds 256; the program has 410 words, the tile holds 256; the prog",
+    "status": "declined"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 15,
+   "n_messages": 1,
+   "pads": [
+    21
+   ],
+   "passed": false,
+   "recordings": {
+    "changes": 117,
+    "planned": 102,
+    "runs": 102,
+    "trial_messages_seen": 0,
+    "windows": 102
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 92 of the 92 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings agree to the cycle: nothing to fit; or, read another way: 81 message bits act on the same stretch of the wave (from change 5 on): more than 3 bits that pick a shape together are not modelled",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [],
+   "twin": [],
+   "words": 0,
+   "wrong": null
+  },
+  "sipi": {
+   "accepted": true,
+   "case": 0,
+   "changed": null,
+   "clock_hz": 60000000,
+   "description": "# Declined\n\nthe message bytes given with the recordings do not explain how the recordings differ: 119 of the 119 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: 16 bit(s) sent from cycle 2000 on depend on several message bits at once and are no parity, XOR of bytes or CRC that I could identify; or, read another way: the recordings agree to the cycle: nothing to fit\n\n## What was tried\n\n- reading: levels carry the data; 122 events, 90 recordings, 20 spare checks per fit\n- reading 'levels carry the data' given up: the message bytes given with the recordings do not explain how the recordings differ: 119 of the 119 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading: levels carry the data, changes up to 4 cycles apart taken as one; 122 events, 90 recordings, 20 spare checks per fit\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one' given up: the message bytes given with the recordings do not explain how the recordings differ: 119 of the 119 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one and put on a fitted grid' given up: the recordings agree to the cycle: nothing to fit\n- reading 'each bit picks one of 2 fixed pieces of wave' given up: 69 message bits act on the same stretch of the wave (from change 0 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each bit picks one of 2 fixed pieces of wave, the last within a fixed time' given up: 69 message bits act on the same stretch of the wave (from change 0 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave' given up: 69 message bits act on the same stretch of the wave (from change 0 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, the last within a fixed time' given up: 69 message bits act on the same stretch of the wave (from change 0 on): more than 3 bits that pick a shape together are not modelled\n- reading: levels carry the data, recordings laid on each other by their first change; 109 events, 90 recordings, 20 spare checks per fit\n- reading 'levels carry the data, recordings laid on each other by their first change' given up: 16 bit(s) sent from cycle 2000 on depend on several message bits at once and are no parity, XOR of bytes or CRC that I could identify\n- reading: levels carry the data, changes up to 4 cycles apart taken as one, recordings laid on each other by their first change; 109 events, 90 recordings, 20 spare checks per fit\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one, recordings laid on each other by their first change' given up: 16 bit(s) sent from cycle 2000 on depend on several message bits at once and are no parity, XOR of bytes or CRC that I could identify\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one and put on a fitted grid, recordings laid on each other by their first change' given up: the recordings agree to the cycle: nothing to fit\n- reading 'each bit picks one of 2 fixed pieces of wave, recordings laid on each other by their first change' given up: 69 message bits act on the same stretch of the wave (from change 15 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each bit picks one of 2 fixed pieces of wave, the last within a fixed time, recordings laid on each other by their first change' given up: 69 message bits act on the same stretch of the wave (from change 15 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, recordings laid on each other by their first change' given up: 69 message bits act on the same stretch of the wave (from change 15 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, the last within a fixed time, recordings laid on each other by their first change' given up: 69 message bits act on the same stretch of the wave (from change 15 on): more than 3 bits that pick a shape together are not modelled\n",
+   "id": "sipi",
+   "learner": {
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 119 of the 119 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: 16 bit(s) sent from cycle 2000 on depend on several message bits at once and are no parity, XOR of bytes or CRC that I could identify; or, read another way: the recordings agree to the cycle: nothing to fit",
+    "status": "declined"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 10,
+   "n_messages": 1,
+   "pads": [
+    21
+   ],
+   "passed": false,
+   "recordings": {
+    "changes": 73,
+    "planned": 90,
+    "runs": 90,
+    "trial_messages_seen": 0,
+    "windows": 90
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 119 of the 119 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 87 of the 87 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings agree to the cycle: nothing to fit",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [],
+   "twin": [],
+   "words": 0,
+   "wrong": null
+  },
+  "spdif": {
+   "accepted": true,
+   "case": 0,
+   "changed": null,
+   "clock_hz": 60000000,
+   "description": "# Declined\n\nthe first message of a back-to-back recording does not look like the same message alone; or, read another way: 30 bit(s) sent from cycle 10626 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model); or, read another way: the recordings do not show the same sequence of pulse trains and changes\n\n## What was tried\n\n- reading 'lengths carry the data, trains of equal pulses taken as one symbol' given up: the recordings do not show the same sequence of pulse trains and changes\n- reading: levels carry the data; 1204 events, 49 recordings, 16 spare checks per fit\n- a second message does not start from the same level: fixed changes are taken as toggles\n- reading 'levels carry the data' given up: the first message of a back-to-back recording does not look like the same message alone\n- reading: levels carry the data, changes up to 4 cycles apart taken as one; 1204 events, 49 recordings, 16 spare checks per fit\n- a second message does not start from the same level: fixed changes are taken as toggles\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one' given up: the first message of a back-to-back recording does not look like the same message alone\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one and put on a fitted grid' given up: the recordings agree to the cycle: nothing to fit\n- reading 'each bit picks one of 2 fixed pieces of wave' given up: 16 message bits act on the same stretch of the wave (from change 558 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each bit picks one of 2 fixed pieces of wave, the last within a fixed time' given up: the last piece of a message has the same length whatever it is: read that way already\n- reading 'each pair of bits picks one of 4 fixed pieces of wave' given up: 16 message bits act on the same stretch of the wave (from change 558 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, the last within a fixed time' given up: the last piece of a message has the same length whatever it is: read that way already\n- reading 'lengths carry the data, trains of equal pulses taken as one symbol, recordings laid on each other at the first change after their first 558' given up: the recordings do not show the same sequence of pulse trains and changes\n- reading: levels carry the data, recordings laid on each other at the first change after their first 558; 1691 events, 49 recordings, 16 spare checks per fit\n- reading 'levels carry the data, recordings laid on each other at the first change after their first 558' given up: 30 bit(s) sent from cycle 10626 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model)\n- reading: levels carry the data, changes up to 4 cycles apart taken as one, recordings laid on each other at the first change after their first 558; 1691 events, 49 recordings, 16 spare checks per fit\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one, recordings laid on each other at the first change after their first 558' given up: 30 bit(s) sent from cycle 10626 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model)\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one and put on a fitted grid, recordings laid on each other at the first change after their first 558' given up: the recordings agree to the cycle: nothing to fit\n- reading 'each bit picks one of 2 fixed pieces of wave, recordings laid on each other at the first change after their first 558' given up: 16 message bits act on the same stretch of the wave (from change 559 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each bit picks one of 2 fixed pieces of wave, the last within a fixed time, recordings laid on each other at the first change after their first 558' given up: the last piece of a message has the same length whatever it is: read that way already\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, recordings laid on each other at the first change after their first 558' given up: 16 message bits act on the same stretch of the wave (from change 559 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, the last within a fixed time, recordings laid on each other at the first change after their first 558' given up: the last piece of a message has the same length whatever it is: read that way already\n",
+   "id": "spdif",
+   "learner": {
+    "reason": "the first message of a back-to-back recording does not look like the same message alone; or, read another way: 30 bit(s) sent from cycle 10626 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model); or, read another way: the recordings do not show the same sequence of pulse trains and changes",
+    "status": "declined"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 4,
+   "n_messages": 3,
+   "pads": [
+    4
+   ],
+   "passed": false,
+   "recordings": {
+    "changes": 1355,
+    "planned": 53,
+    "runs": 53,
+    "trial_messages_seen": 0,
+    "windows": 159
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 32 of the 32 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 650 of the 650 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings do not show the same sequence of pulse trains and changes",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [],
+   "twin": [],
+   "words": 0,
+   "wrong": null
+  },
+  "ssi32": {
+   "accepted": true,
+   "case": 0,
+   "changed": {
+    "held": true,
+    "trials": [
+     [
+      false,
+      "AssertionError: TX row: sent ['> CTRL:0x0f, LUN:0x82, SIZE:0x08, CRC:0x56, DATA:0xbf212809f0cf5437', '> ACK:0x89'], sigrok read ['> CTRL:0x0f, LUN:0xc2, SIZE:0x08, CRC:0x56, DATA:0xbf212809f0cf5437', '> ACK:0x89'] (rows {('spi-1', 'MISO transfers'): 3, ('spi-1', 'MOSI transfers'): 3, ('spi-1', 'MISO bits'): 544, ('spi-1', 'MISO data'): 68, ('spi-1', 'MOSI bits'): 544, ('spi-1', 'MOSI data'): 68, ("
+     ],
+     [
+      false,
+      "AssertionError: TX row: sent ['> CTRL:0x45, LUN:0xd6, SIZE:0x08, CRC:0xb6, DATA:0x633e4d13c6b5f44a', '> ACK:0xdc'], sigrok read ['> CTRL:0x45, LUN:0xd6, SIZE:0x08, CRC:0xb6, DATA:0x637e4d13c6b5f44a', '> ACK:0xdc'] (rows {('spi-1', 'MISO transfers'): 3, ('spi-1', 'MOSI transfers'): 3, ('spi-1', 'MISO bits'): 544, ('spi-1', 'MISO data'): 68, ('spi-1', 'MOSI bits'): 544, ('spi-1', 'MOSI data'): 68, ("
+     ],
+     [
+      false,
+      "AssertionError: TX row: sent ['> CTRL:0x29, LUN:0x32, SIZE:0x08, CRC:0xe8, DATA:0xc6c8364b72cc0210', '> ACK:0xdb'], sigrok read ['> CTRL:0x29, LUN:0x32, SIZE:0x08, CRC:0xe8, DATA:0xc6e8364b72cc0210', '> ACK:0xdb'] (rows {('spi-1', 'MISO transfers'): 3, ('spi-1', 'MOSI transfers'): 3, ('spi-1', 'MISO bits'): 544, ('spi-1', 'MISO data'): 68, ('spi-1', 'MOSI bits'): 544, ('spi-1', 'MOSI data'): 68, ("
+     ]
+    ]
+   },
+   "clock_hz": 8000000,
+   "description": "# What the recordings show\n\nLearned from 115 recordings of one message each and 0 of several messages back to back; clock 8000000 Hz, a message is 13 byte(s).\n\n## Pins\n\n- pad 21, uo[5]: low before the first message; 1088 changes per message, none depends on the message (a clock, a select or a strobe)\n- pad 22, uo[6]: low before the first message; 100 changes per message, 94 depend on the message\n- pad 23, uo[7]: low before the first message; 5 changes per message, none depends on the message (a clock, a select or a strobe)\n\n## How bits are carried\n\nSome pins make the same sequence of changes in every message, at times that move with the message; the other pins take levels that depend on the message, at fixed distances from those changes. On the first; the times between some of them carry the data.\n\n## A message, in order\n\n1. cycle 2 to 218: fixed: +0: uo[7] goes high; +136: uo[7] goes low; +176: uo[5] goes high; +216: uo[5] goes low.\n2. cycle 224: message byte 0, bits 6 to 0. Each bit, from its start: +0: uo[5] goes high; +40: uo[5] goes low; +46: uo[6] takes the bit.\n3. cycle 738: fixed: +0: uo[5] goes high.\n4. cycle 778: message byte 1, bits 7 to 0 (most significant first). Each bit, from its start: +0: uo[5] goes high; +40: uo[5] goes low; +46: uo[6] takes the bit.\n5. cycle 1418 to 2098: fixed: 20 fixed changes on uo[5], uo[6], 6 to 48 cycles apart.\n6. cycle 2138: message byte 3, bits 7 to 0 (most significant first). Each bit, from its start: +0: uo[5] goes high; +40: uo[5] goes low; +46: uo[6] takes the bit.\n7. cycle 2778: fixed: +0: uo[5] goes high.\n8. cycle 2818: message byte 4, bits 7 to 0 (most significant first). Each bit, from its start: +0: uo[5] goes high; +40: uo[5] goes low; +46: uo[6] takes the bit.\n9. cycle 3458: fixed: +0: uo[5] goes high.\n10. cycle 3498: message byte 5, bits 7 to 0 (most significant first). Each bit, from its start: +0: uo[5] goes high; +40: uo[5] goes low; +46: uo[6] takes the bit.\n11. cycle 4138: fixed: +0: uo[5] goes high.\n12. cycle 4178: message byte 6, bits 7 to 0 (most significant first). Each bit, from its start: +0: uo[5] goes high; +40: uo[5] goes low; +46: uo[6] takes the bit.\n13. cycle 4818: fixed: +0: uo[5] goes high.\n14. cycle 4858: message byte 7, bits 7 to 0 (most significant first). Each bit, from its start: +0: uo[5] goes high; +40: uo[5] goes low; +46: uo[6] takes the bit.\n15. cycle 5498: fixed: +0: uo[5] goes high.\n16. cycle 5538: message byte 8, bits 7 to 0 (most significant first). Each bit, from its start: +0: uo[5] goes high; +40: uo[5] goes low; +46: uo[6] takes the bit.\n17. cycle 6178: fixed: +0: uo[5] goes high.\n18. cycle 6218: message byte 9, bits 7 to 0 (most significant first). Each bit, from its start: +0: uo[5] goes high; +40: uo[5] goes low; +46: uo[6] takes the bit.\n19. cycle 6858: fixed: +0: uo[5] goes high.\n20. cycle 6898: message byte 10, bits 7 to 0 (most significant first). Each bit, from its start: +0: uo[5] goes high; +40: uo[5] goes low; +46: uo[6] takes the bit.\n21. cycle 7538: fixed: +0: uo[5] goes high.\n22. cycle 7578: message byte 11, bits 7 to 0 (most significant first). Each bit, from its start: +0: uo[5] goes high; +40: uo[5] goes low; +46: uo[6] takes the bit.\n23. cycle 8218 to 43826: fixed: 839 fixed changes on uo[5], uo[6], uo[7], 4 to 128 cycles apart.\n24. cycle 43866: message byte 12, bits 6 to 0. Each bit, from its start: +0: uo[5] goes high; +40: uo[5] goes low; +46: uo[6] takes the bit.\n25. cycle 44386 to 46506: fixed: 52 fixed changes on uo[5], uo[6], uo[7], 32 to 80 cycles apart.\n\n## Between messages\n\nThe first 1 change(s) happen once, when the device starts; a message is the rest.\nNo recording showed two messages, so the time between messages is not known; the program leaves 512 cycles (64 us) after the last change of a message, four times the longest quiet stretch inside one.\nLines after a message: uo[5] low, uo[6] low, uo[7] high.\n\n## How sure\n\nMessage bits that never changed on their own in the recordings, so that their effect is not known (the program sends them as the model guesses): byte 0 bit 7, byte 2 bit 0, byte 2 bit 1, byte 2 bit 2, byte 2 bit 3, byte 2 bit 4, byte 2 bit 5, byte 2 bit 6, byte 2 bit 7, byte 12 bit 7.\nEvery bit's place was fitted on 115 recordings with 20 left over as a check.\nThe program (92 of 256 words) was run on the chip's simulator with every recorded message list: all 115 recordings are reproduced change for change, the largest difference in time being 0 cycle(s).\nTo keep the program small, a stretch of the wave that comes more than once is written once and called; fixed bytes are loaded and sent with the operations of a data byte, so the program also writes a pin with the level it already has (nothing changes on the wire).\n",
+   "id": "ssi32",
+   "learner": {
+    "reason": "",
+    "status": "learned"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 13,
+   "n_messages": 1,
+   "pads": [
+    21,
+    22,
+    23
+   ],
+   "passed": true,
+   "recordings": {
+    "changes": 1156,
+    "planned": 115,
+    "runs": 115,
+    "trial_messages_seen": 0,
+    "windows": 345
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 94 of the 94 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings do not show the same sequence of pulse trains and changes; or, read another way: the recordings agree to the cycle: nothing to fit",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [
+    [
+     true,
+     ""
+    ],
+    [
+     true,
+     ""
+    ],
+    [
+     true,
+     ""
+    ]
+   ],
+   "twin": [
+    "every change of every pin within 0 cycles",
+    "every change of every pin within 0 cycles",
+    "every change of every pin within 0 cycles"
+   ],
+   "words": 92,
+   "wrong": {
+    "held": true,
+    "trials": [
+     [
+      false,
+      "AssertionError: TX row: sent ['> CTRL:0x0f, LUN:0x82, SIZE:0x08, CRC:0x56, DATA:0xbf212809f0cf5437', '> ACK:0x89'], sigrok read ['> CTRL:0x0f, LUN:0x7d, SIZE:0x08, CRC:0x56, DATA:0xbf212809f0cf5437', '> ACK:0x89'] (rows {('spi-1', 'MISO transfers'): 3, ('spi-1', 'MOSI transfers'): 3, ('spi-1', 'MISO bits'): 544, ('spi-1', 'MISO data'): 68, ('spi-1', 'MOSI bits'): 544, ('spi-1', 'MOSI data'): 68, ("
+     ],
+     [
+      false,
+      "AssertionError: TX row: sent ['> CTRL:0x45, LUN:0xd6, SIZE:0x08, CRC:0xb6, DATA:0x633e4d13c6b5f44a', '> ACK:0xdc'], sigrok read ['> CTRL:0x45, LUN:0x29, SIZE:0x08, CRC:0xb6, DATA:0x633e4d13c6b5f44a', '> ACK:0xdc'] (rows {('spi-1', 'MISO transfers'): 3, ('spi-1', 'MOSI transfers'): 3, ('spi-1', 'MISO bits'): 544, ('spi-1', 'MISO data'): 68, ('spi-1', 'MOSI bits'): 544, ('spi-1', 'MOSI data'): 68, ("
+     ],
+     [
+      false,
+      "AssertionError: TX row: sent ['> CTRL:0x29, LUN:0x32, SIZE:0x08, CRC:0xe8, DATA:0xc6c8364b72cc0210', '> ACK:0xdb'], sigrok read ['> CTRL:0x29, LUN:0xcd, SIZE:0x08, CRC:0xe8, DATA:0xc6c8364b72cc0210', '> ACK:0xdb'] (rows {('spi-1', 'MISO transfers'): 3, ('spi-1', 'MOSI transfers'): 3, ('spi-1', 'MISO bits'): 544, ('spi-1', 'MISO data'): 68, ('spi-1', 'MOSI bits'): 544, ('spi-1', 'MOSI data'): 68, ("
+     ]
+    ]
+   }
+  },
+  "t55xx": {
+   "accepted": true,
+   "case": 0,
+   "changed": null,
+   "clock_hz": 8000000,
+   "description": "# Declined\n\nthe message bytes given with the recordings do not explain how the recordings differ: 11 of the 16 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 374 of the 466 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: a pulse train has more than two different lengths ([308, 340, 372, 404, 436] ... pulses) and they are no number in the message\n\n## What was tried\n\n- reading 'lengths carry the data, trains of equal pulses taken as one symbol' given up: a pulse train has more than two different lengths ([308, 340, 372, 404, 436] ... pulses) and they are no number in the message\n- reading: lengths carry the data; 2698 events, 25 recordings, 20 spare checks per fit\n- reading 'lengths carry the data' given up: the message bytes given with the recordings do not explain how the recordings differ: 11 of the 16 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading: levels carry the data; 2779 events, 25 recordings, 20 spare checks per fit\n- read as a device that never stops, given up: the device never stops (it repeats every 64 cycles) and no program reproduced the recordings: no place for the start of a message fits; read as messages with an end\n- reading 'levels carry the data' given up: the message bytes given with the recordings do not explain how the recordings differ: 374 of the 466 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading: levels carry the data, changes up to 4 cycles apart taken as one; 2779 events, 25 recordings, 20 spare checks per fit\n- read as a device that never stops, given up: the device never stops (it repeats every 64 cycles) and no program reproduced the recordings: no place for the start of a message fits; read as messages with an end\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one' given up: the message bytes given with the recordings do not explain how the recordings differ: 374 of the 466 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading: levels carry the data, changes up to 8 cycles apart taken as one; 2779 events, 25 recordings, 20 spare checks per fit\n- read as a device that never stops, given up: the device never stops (it repeats every 64 cycles) and no program reproduced the recordings: no place for the start of a message fits; read as messages with an end\n- reading 'levels carry the data, changes up to 8 cycles apart taken as one' given up: the message bytes given with the recordings do not explain how the recordings differ: 374 of the 466 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading: lengths carry the data, lengths up to 8 cycles apart taken as one; 2698 events, 25 recordings, 20 spare checks per fit\n- reading 'lengths carry the data, lengths up to 8 cycles apart taken as one' given up: the message bytes given with the recordings do not explain how the recordings differ: 11 of the 16 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table)\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one and put on a fitted grid' given up: the recordings agree to the cycle: nothing to fit\n- reading 'levels carry the data, changes up to 8 cycles apart taken as one and put on a fitted grid' given up: the recordings agree to the cycle: nothing to fit\n- reading 'each bit picks one of 2 fixed pieces of wave' given up: 4 message bits act on the same stretch of the wave (from change 1666 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each bit picks one of 2 fixed pieces of wave, the last within a fixed time' given up: the last piece of a message has the same length whatever it is: read that way already\n- reading 'each pair of bits picks one of 4 fixed pieces of wave' given up: 4 message bits act on the same stretch of the wave (from change 1666 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, the last within a fixed time' given up: the last piece of a message has the same length whatever it is: read that way already\n",
+   "id": "t55xx",
+   "learner": {
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 11 of the 16 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 374 of the 466 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: a pulse train has more than two different lengths ([308, 340, 372, 404, 436] ... pulses) and they are no number in the message",
+    "status": "declined"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 2,
+   "n_messages": 1,
+   "pads": [
+    21
+   ],
+   "passed": false,
+   "recordings": {
+    "changes": 2699,
+    "planned": 25,
+    "runs": 25,
+    "trial_messages_seen": 3,
+    "windows": 150
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 16 of the 16 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 161 of the 161 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: a pulse train has more than two different lengths ([308, 340, 372, 404, 436] ... pulses) and they are no number in the message",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [],
+   "twin": [],
+   "words": 0,
+   "wrong": null
+  },
+  "tlc5620": {
+   "accepted": true,
+   "case": 0,
+   "changed": null,
+   "clock_hz": 60000000,
+   "description": "# Declined\n\nno program reproduced the recordings: the program's changes are up to 456 cycles away from the recorded ones; the program's changes are up to 438 cycles away from the recorded ones; or, read another way: the recordings do not show the same sequence of pulse trains and changes; or, read another way: the recordings agree to the cycle: nothing to fit\n\n## What was tried\n\n- the gap between messages varies: [-122, 358]\n- a message starts at change 1 of 38; gap -122\n- attempt reserve 2, 2 data registers, work placed late, repeated stretches written once, runs of fixed bits sent as data bits are, runs of one operation counted: 55 words, the program's changes are up to 456 cycles away from the recorded ones\n- attempt reserve 2, 2 data registers: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 1, 2 data registers: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 0, 2 data registers: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 2, 3 data registers: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 1, 3 data registers: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 0, 3 data registers: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 2, 4 data registers: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 1, 4 data registers: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 0, 4 data registers: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 2, 3 data registers, two kept bytes to a register: 61 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 1, 3 data registers, two kept bytes to a register: 61 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 0, 3 data registers, two kept bytes to a register: 61 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 2, 4 data registers, two kept bytes to a register: 61 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 1, 4 data registers, two kept bytes to a register: 61 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 0, 4 data registers, two kept bytes to a register: 61 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 2, 2 data registers, repeats up to 2 cycles off their period folded: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 1, 2 data registers, repeats up to 2 cycles off their period folded: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 0, 2 data registers, repeats up to 2 cycles off their period folded: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 2, 3 data registers, repeats up to 2 cycles off their period folded: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 1, 3 data registers, repeats up to 2 cycles off their period folded: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 0, 3 data registers, repeats up to 2 cycles off their period folded: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 2, 4 data registers, repeats up to 2 cycles off their period folded: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 1, 4 data registers, repeats up to 2 cycles off their period folded: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 0, 4 data registers, repeats up to 2 cycles off their period folded: 60 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 2, 3 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded: 61 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 1, 3 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded: 61 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 0, 3 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded: 61 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 2, 4 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded: 61 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 1, 4 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded: 61 words, the program's changes are up to 438 cycles away from the recorded ones\n- attempt reserve 0, 4 data registers, two kept bytes to a register, repeats up to 2 cycles off their period folded: 61 words, the program's changes are up to 438 cycles away from the recorded ones\n- reading 'levels carry the data, changes up to 32 cycles apart taken as one' given up: no program reproduced the recordings: the program's changes are up to 456 cycles away from the recorded ones; the program's changes are up to 438 cycles away from the recorded ones\n- reading 'levels carry the data, changes up to 4 cycles apart taken as one and put on a fitted grid' given up: the recordings agree to the cycle: nothing to fit\n- reading 'levels carry the data, changes up to 32 cycles apart taken as one and put on a fitted grid' given up: the recordings agree to the cycle: nothing to fit\n- reading 'each bit picks one of 2 fixed pieces of wave' given up: 7 message bits act on the same stretch of the wave (from change 1 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each bit picks one of 2 fixed pieces of wave, the last within a fixed time' given up: the last piece of a message has the same length whatever it is: read that way already\n- reading 'each pair of bits picks one of 4 fixed pieces of wave' given up: 12 message bits act on the same stretch of the wave (from change 1 on): more than 3 bits that pick a shape together are not modelled\n- reading 'each pair of bits picks one of 4 fixed pieces of wave, the last within a fixed time' given up: the last piece of a message has the same length whatever it is: read that way already\n",
+   "id": "tlc5620",
+   "learner": {
+    "reason": "no program reproduced the recordings: the program's changes are up to 456 cycles away from the recorded ones; the program's changes are up to 438 cycles away from the recorded ones; or, read another way: the recordings do not show the same sequence of pulse trains and changes; or, read another way: the recordings agree to the cycle: nothing to fit",
+    "status": "declined"
+   },
+   "learner_sha256": "5eef85449c4dedab53a0bdc6a24f30db921948a85ff24736b3cde884c47d7a29",
+   "message_bytes": 2,
+   "n_messages": 5,
+   "pads": [
+    4,
+    21,
+    22,
+    23
+   ],
+   "passed": false,
+   "recordings": {
+    "changes": 159,
+    "planned": 33,
+    "runs": 33,
+    "trial_messages_seen": 0,
+    "windows": 33
+   },
+   "shuffled": {
+    "held": true,
+    "reason": "the message bytes given with the recordings do not explain how the recordings differ: 12 of the 12 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings do not show the same sequence of pulse trains and changes; or, read another way: the recordings agree to the cycle: nothing to fit",
+    "status": "declined",
+    "trials": []
+   },
+   "trials": [],
+   "twin": [],
+   "words": 0,
+   "wrong": null
+  }
+ },
+ "rtl": {
+  "rtl-am230x-0.json": "{\"files\": 27, \"replayed\": 27, \"cycles\": 1037301, \"seconds\": 450.3, \"trials\": 3, \"trials_total\": 3, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-am230x-1.json": "{\"files\": 18, \"replayed\": 18, \"cycles\": 795438, \"seconds\": 348.3, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-am230x-2.json": "{\"files\": 17, \"replayed\": 17, \"cycles\": 751247, \"seconds\": 333.0, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-arm_etmv3-0.json": "{\"files\": 25, \"replayed\": 25, \"cycles\": 4880807, \"seconds\": 3259.5, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-arm_etmv3-1.json": "{\"files\": 25, \"replayed\": 25, \"cycles\": 4798871, \"seconds\": 3196.7, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-arm_etmv3-2.json": "{\"files\": 24, \"replayed\": 24, \"cycles\": 4666068, \"seconds\": 2149.0, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-dcf77-0.json": "{\"files\": 16, \"replayed\": 16, \"cycles\": 2656720, \"seconds\": 1280.2, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-dcf77-1.json": "{\"files\": 15, \"replayed\": 15, \"cycles\": 2490675, \"seconds\": 1088.7, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-dcf77-2.json": "{\"files\": 15, \"replayed\": 15, \"cycles\": 2490675, \"seconds\": 1660.5, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-dmx512-0.json": "{\"files\": 48, \"replayed\": 48, \"cycles\": 3436032, \"seconds\": 1461.1, \"trials\": 3, \"trials_total\": 3, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-dmx512-1.json": "{\"files\": 39, \"replayed\": 39, \"cycles\": 2907779, \"seconds\": 1273.9, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-dmx512-2.json": "{\"files\": 39, \"replayed\": 39, \"cycles\": 2907267, \"seconds\": 1408.5, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-em4305-0.json": "{\"files\": 142, \"replayed\": 51, \"cycles\": 7606080, \"seconds\": 3684.5, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-em4305-1.json": "{\"files\": 141, \"replayed\": 70, \"cycles\": 10439296, \"seconds\": 3631.8, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-em4305-2.json": "{\"files\": 141, \"replayed\": 50, \"cycles\": 7479168, \"seconds\": 3639.2, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-graycode-0.json": "{\"files\": 29, \"replayed\": 23, \"cycles\": 8189625, \"seconds\": 3746.0, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-graycode-1.json": "{\"files\": 28, \"replayed\": 23, \"cycles\": 8145513, \"seconds\": 3634.0, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-graycode-2.json": "{\"files\": 28, \"replayed\": 15, \"cycles\": 5373993, \"seconds\": 3631.1, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-ir_nec-0.json": "{\"files\": 49, \"replayed\": 49, \"cycles\": 5674690, \"seconds\": 3233.6, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-ir_nec-1.json": "{\"files\": 48, \"replayed\": 48, \"cycles\": 5571586, \"seconds\": 2527.7, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-ir_nec-2.json": "{\"files\": 48, \"replayed\": 48, \"cycles\": 5569077, \"seconds\": 2790.0, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-ir_rc6-0.json": "{\"files\": 39, \"replayed\": 27, \"cycles\": 8723371, \"seconds\": 3726.6, \"trials\": 3, \"trials_total\": 3, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-ir_rc6-1.json": "{\"files\": 30, \"replayed\": 22, \"cycles\": 7928252, \"seconds\": 3691.3, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-ir_rc6-2.json": "{\"files\": 30, \"replayed\": 16, \"cycles\": 5398386, \"seconds\": 3705.3, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-jtag_ejtag-0.json": "{\"files\": 40, \"replayed\": 40, \"cycles\": 4171544, \"seconds\": 1410.7, \"trials\": 3, \"trials_total\": 3, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-jtag_ejtag-1.json": "{\"files\": 31, \"replayed\": 31, \"cycles\": 3435507, \"seconds\": 1481.2, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-jtag_ejtag-2.json": "{\"files\": 31, \"replayed\": 31, \"cycles\": 3433715, \"seconds\": 2078.9, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-lfast-0.json": "{\"files\": 38, \"replayed\": 38, \"cycles\": 940902, \"seconds\": 287.8, \"trials\": 3, \"trials_total\": 3, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-lfast-1.json": "{\"files\": 28, \"replayed\": 28, \"cycles\": 793852, \"seconds\": 323.7, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-lfast-2.json": "{\"files\": 28, \"replayed\": 28, \"cycles\": 794620, \"seconds\": 358.6, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-lin-0.json": "{\"files\": 26, \"replayed\": 26, \"cycles\": 958616, \"seconds\": 392.5, \"trials\": 3, \"trials_total\": 3, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-lin-1.json": "{\"files\": 17, \"replayed\": 17, \"cycles\": 663700, \"seconds\": 359.7, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-lin-2.json": "{\"files\": 16, \"replayed\": 16, \"cycles\": 624448, \"seconds\": 263.9, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-miller-0.json": "{\"files\": 32, \"replayed\": 32, \"cycles\": 2491696, \"seconds\": 1196.6, \"trials\": 3, \"trials_total\": 3, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-miller-1.json": "{\"files\": 23, \"replayed\": 23, \"cycles\": 1811115, \"seconds\": 652.3, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-miller-2.json": "{\"files\": 22, \"replayed\": 22, \"cycles\": 1729822, \"seconds\": 1125.6, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-morse-0.json": "{\"files\": 16, \"replayed\": 16, \"cycles\": 2448672, \"seconds\": 1615.6, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-morse-1.json": "{\"files\": 16, \"replayed\": 16, \"cycles\": 2407648, \"seconds\": 1192.3, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-morse-2.json": "{\"files\": 15, \"replayed\": 15, \"cycles\": 2245535, \"seconds\": 1002.9, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-rc_encode-0.json": "{\"files\": 13, \"replayed\": 13, \"cycles\": 1129609, \"seconds\": 741.7, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-rc_encode-1.json": "{\"files\": 12, \"replayed\": 12, \"cycles\": 1042716, \"seconds\": 505.3, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-rc_encode-2.json": "{\"files\": 12, \"replayed\": 12, \"cycles\": 1042716, \"seconds\": 686.4, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-sbus_futaba-0.json": "{\"files\": 34, \"replayed\": 34, \"cycles\": 2593018, \"seconds\": 1287.7, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-sbus_futaba-1.json": "{\"files\": 34, \"replayed\": 34, \"cycles\": 2588154, \"seconds\": 1471.0, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-sbus_futaba-2.json": "{\"files\": 34, \"replayed\": 34, \"cycles\": 2587642, \"seconds\": 1721.1, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-sipi-0.json": "{\"files\": 30, \"replayed\": 30, \"cycles\": 1419214, \"seconds\": 555.4, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-sipi-1.json": "{\"files\": 30, \"replayed\": 30, \"cycles\": 1417166, \"seconds\": 445.4, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-sipi-2.json": "{\"files\": 30, \"replayed\": 30, \"cycles\": 1417038, \"seconds\": 452.3, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-spdif-0.json": "{\"files\": 53, \"replayed\": 53, \"cycles\": 4978112, \"seconds\": 2008.5, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-spdif-1.json": "{\"files\": 53, \"replayed\": 53, \"cycles\": 5408704, \"seconds\": 2996.7, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-spdif-2.json": "{\"files\": 53, \"replayed\": 53, \"cycles\": 3870361, \"seconds\": 1323.5, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-ssi32-0.json": "{\"files\": 124, \"replayed\": 105, \"cycles\": 10375709, \"seconds\": 3612.7, \"trials\": 3, \"trials_total\": 3, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-ssi32-1.json": "{\"files\": 115, \"replayed\": 67, \"cycles\": 8000576, \"seconds\": 3603.2, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-ssi32-2.json": "{\"files\": 115, \"replayed\": 57, \"cycles\": 6399309, \"seconds\": 3654.7, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-t55xx-0.json": "{\"files\": 50, \"replayed\": 50, \"cycles\": 6037120, \"seconds\": 2969.9, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-t55xx-1.json": "{\"files\": 50, \"replayed\": 42, \"cycles\": 5701248, \"seconds\": 3623.8, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-t55xx-2.json": "{\"files\": 50, \"replayed\": 50, \"cycles\": 6862525, \"seconds\": 3434.0, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-tlc5620-0.json": "{\"files\": 11, \"replayed\": 11, \"cycles\": 377127, \"seconds\": 171.1, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-tlc5620-1.json": "{\"files\": 11, \"replayed\": 11, \"cycles\": 375591, \"seconds\": 233.7, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}",
+  "rtl-tlc5620-2.json": "{\"files\": 11, \"replayed\": 11, \"cycles\": 419559, \"seconds\": 141.8, \"trials\": 0, \"trials_total\": 0, \"miso_x_cycles\": 0, \"mismatch\": null}"
+ },
+ "run": 51655991321,
+ "table": "| Protocol | Clock | Recorded | Learner | Words | Trials | Result | Shuffled labels | Wrong program | Changed message | On the RTL |\n|---|---|---|---|---|---|---|---|---|---|---|\n| arm_etmv3 | 60 MHz | 74 of 74 runs, 74 windows | declined | - | - | fail | declined | - | - | 74 of 74 runs, 0 of 0 trials, 14.3M cycles, equal |\n| ssi32 | 8 MHz | 115 of 115 runs, 345 windows | learned | 92 | 3 of 3 | **pass** | declined | rejected | rejected | 229 of 354 runs, 3 of 3 trials, 24.8M cycles, equal |\n| tlc5620 | 60 MHz | 33 of 33 runs, 33 windows | declined | - | - | fail | declined | - | - | 33 of 33 runs, 0 of 0 trials, 1.2M cycles, equal |\n| dcf77 | - | - | no verdict | - | - | fail | - | - | - | - |\n| lin | 2 MHz | 50 of 50 runs, 50 windows | learned | 110 | 3 of 3 | **pass** | declined | rejected | rejected | 59 of 59 runs, 3 of 3 trials, 2.2M cycles, equal |\n| jtag_ejtag | 60 MHz | 93 of 93 runs, 93 windows | learned | 213 | 3 of 3 | **pass** | declined | **accepted** | rejected | 102 of 102 runs, 3 of 3 trials, 11.0M cycles, equal |\n| sbus_futaba | 10 MHz | 102 of 102 runs, 102 windows | declined | - | - | fail | declined | - | - | 102 of 102 runs, 0 of 0 trials, 7.8M cycles, equal |\n| sipi | 60 MHz | 90 of 90 runs, 90 windows | declined | - | - | fail | declined | - | - | 90 of 90 runs, 0 of 0 trials, 4.3M cycles, equal |\n| graycode | 60 MHz | 77 of 77 runs, 85 windows | declined | - | - | fail | declined | - | - | 61 of 85 runs, 0 of 0 trials, 21.7M cycles, equal |\n| ir_rc6 | 10.8 MHz | 38 of 38 runs, 90 windows | learned | 98 | 3 of 3 | **pass** | declined | rejected | rejected | 65 of 99 runs, 3 of 3 trials, 22.1M cycles, equal |\n| ir_nec | 1 MHz | 29 of 29 runs, 145 windows | declined | - | - | fail | declined | - | - | 145 of 145 runs, 0 of 0 trials, 16.8M cycles, equal |\n| am230x | 2 MHz | 53 of 53 runs, 53 windows | learned | 49 | 3 of 3 | **pass** | declined | **accepted** | rejected | 62 of 62 runs, 3 of 3 trials, 2.6M cycles, equal |\n| em4305 | 6 MHz | 0 of 53 runs, 0 windows | declined | - | - | fail | declined | - | - | 171 of 424 runs, 0 of 0 trials, 25.5M cycles, equal |\n| dmx512 | 12 MHz | 117 of 117 runs, 117 windows | learned | 44 | 3 of 3 | **pass** | declined | **accepted** | rejected | 126 of 126 runs, 3 of 3 trials, 9.3M cycles, equal |\n| rc_encode | 200 kHz | 37 of 37 runs, 37 windows | declined | - | - | fail | declined | - | - | 37 of 37 runs, 0 of 0 trials, 3.2M cycles, equal |\n| spdif | 60 MHz | 53 of 53 runs, 159 windows | declined | - | - | fail | declined | - | - | 159 of 159 runs, 0 of 0 trials, 14.3M cycles, equal |\n| miller | 60 MHz | 68 of 68 runs, 68 windows | learned | 166 | 3 of 3 | **pass** | declined | **accepted** | rejected | 77 of 77 runs, 3 of 3 trials, 6.0M cycles, equal |\n| morse | 50 kHz | 47 of 47 runs, 47 windows | declined | - | - | fail | declined | - | - | 47 of 47 runs, 0 of 0 trials, 7.1M cycles, equal |\n| lfast | 60 MHz | 85 of 85 runs, 85 windows | learned | 52 | 3 of 3 | **pass** | declined | **accepted** | rejected | 94 of 94 runs, 3 of 3 trials, 2.5M cycles, equal |\n| t55xx | 8 MHz | 25 of 25 runs, 150 windows | declined | - | - | fail | declined | - | - | 142 of 150 runs, 0 of 0 trials, 18.6M cycles, equal |\n\n**8 of 20 pass.**\n\n**arm_etmv3**: fail\n\n- The learner declined: 1 bit(s) sent from cycle 89102 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model); or, read another way: the recordings agree to the cycle: nothing to fit; or, read another way: 5 message bits act on the same stretch of the wave (from change 79 on): more than 3 bits that pick a shape together are not modelled\n\n**ssi32**: pass\n\n\n**tlc5620**: fail\n\n- The learner declined: no program reproduced the recordings: the program's changes are up to 456 cycles away from the recorded ones; the program's changes are up to 438 cycles away from the recorded ones; or, read another way: the recordings do not show the same sequence of pulse trains and changes; or, read another way: the recordings agree to the cycle: nothing to fit\n\n**dcf77**: fail\n\n- No verdict file: a job of this protocol failed or ran out of time. Counted as a fail.\n\n**lin**: pass\n\n\n**jtag_ejtag**: pass\n\n- Wrong-program control: the program with its first inbox byte complemented still passed (the changed-message control was rejected, so that byte is one the format does not send).\n\n**sbus_futaba**: fail\n\n- The learner declined: no program reproduced the recordings: the program has 287 words, the tile holds 256; the program has 305 words, the tile holds 256; the program has 271 words, the tile holds 256; the program has 434 words, the tile holds 256; out of registers (wanted one for a check field); the program has 436 words, the tile holds 256; the program has 281 words, the tile holds 256; the program has 292 words, t...\n\n**sipi**: fail\n\n- The learner declined: the message bytes given with the recordings do not explain how the recordings differ: 119 of the 119 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: 16 bit(s) sent from cycle 2000 on depend on several message bits at once and are no parity, XOR of bytes or CRC that I could identify; or, read another ...\n\n**graycode**: fail\n\n- The learner declined: the message bytes given with the recordings do not explain how the recordings differ: 1082 of the 1092 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the recordings do not show the same sequence of pulse trains and changes; or, read another way: the recordings agree to the cycle: nothing to fit\n\n**ir_rc6**: pass\n\n\n**ir_nec**: fail\n\n- The learner declined: 16 of 45 runs do not fit the capture memory (about 3748 changes of the watched pins a run; the file holds 29 run(s) of one message and 0 of several, the longest with 2052 changes); from the runs that are there: 1 bit(s) sent from cycle 16938 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model); or, read another way: ...\n\n**am230x**: pass\n\n- Wrong-program control: the program with its first inbox byte complemented still passed (the changed-message control was rejected, so that byte is one the format does not send).\n\n**em4305**: fail\n\n- The learner declined: no recordings: no run fits the capture memory\n\n**dmx512**: pass\n\n- Wrong-program control: the program with its first inbox byte complemented still passed (the changed-message control was rejected, so that byte is one the format does not send).\n\n**rc_encode**: fail\n\n- The learner declined: no program reproduced the recordings: out of registers (wanted one for a check field); out of registers (wanted one for message byte 0, used again later); or, read another way: 1 bit(s) sent from cycle 636 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model); or, read another way: the recordings agree to the cycle: n...\n\n**spdif**: fail\n\n- The learner declined: the first message of a back-to-back recording does not look like the same message alone; or, read another way: 30 bit(s) sent from cycle 10626 on are no linear function of the message bits and no sum of bytes that I could identify (a table, a count or a code I do not model); or, read another way: the recordings do not show the same sequence of pulse trains and changes\n\n**miller**: pass\n\n- Wrong-program control: the program with its first inbox byte complemented still passed (the changed-message control was rejected, so that byte is one the format does not send).\n\n**morse**: fail\n\n- The learner declined: the message bytes given with the recordings do not explain how the recordings differ: 1146 of the 1255 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 818 of the 897 places where the wave varies follow no message bi...\n\n**lfast**: pass\n\n- Wrong-program control: the program with its first inbox byte complemented still passed (the changed-message control was rejected, so that byte is one the format does not send).\n\n**t55xx**: fail\n\n- 3 of the trials' messages were also among the training messages.\n- The learner declined: the message bytes given with the recordings do not explain how the recordings differ: 11 of the 16 places where the wave varies follow no message bit, parity or CRC (wrong labels, or a code that is looked up in a table); or, read another way: the message bytes given with the recordings do not explain how the recordings differ: 374 of the 466 places where the wave varies follow no message bit, p...\n\n"
+}

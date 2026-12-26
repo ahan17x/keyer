@@ -7,7 +7,9 @@ FILES, copied into site/playground/py/ by `build`, which the site's deploy
 runs; they are not committed, so they cannot fall behind the repository). Nothing is rewritten in
 JavaScript: the page draws what run_entry() returns and computes nothing itself.
 
-    python3 tools/playground.py build            the catalogue and the copies, into site/playground/
+    python3 tools/playground.py build [--learn all|none|ID,ID]
+                                                 the catalogue, the copies and the learning box's recordings
+                                                 (tools/playground_learn.py), into site/playground/
                                                  (build outputs, not committed; then serve site/)
     python3 tools/playground.py list
     python3 tools/playground.py run ID [--flip] [--json]
@@ -56,7 +58,11 @@ CATALOGUE = os.path.join(SITE, "catalogue.json")
 # What the page loads into Pyodide's file system, in the repository's layout.
 FILES = ["tools/keyer_isa.py", "tools/keyerasm.py", "tools/keyersim.py", "tools/keyersim_n.py",
          "tools/keyerhost.py", "tools/keyerhost_pc.py", "tools/proto_judge.py", "tools/faults.py", "tools/quickstart.py",
-         "tools/playground.py", "fw/fault_at.s"]
+         "tools/playground.py", "fw/fault_at.s",
+         # the "Learn it by listening" box (tools/playground_learn.py): the learner, the rig's
+         # recorder and comparison, and the 256-word tile they run on
+         "tools/playground_learn.py", "tools/keyerlearn.py", "tools/learn_rig.py", "tools/learn_pool.py",
+         "tools/keyersim_s0.py", "tools/legacy/keyersim_v061.py", "tools/legacy/keyersim_n_v061.py"]
 MAX_CYCLES = 110_000          # about 10 s a run in a browser (Pyodide 314.0.8: some 15,000 cycles/s)
 OVERHEAD = (26, 6)            # fault_at.s on the rig: its delay's and width's excess (corrected if off)
 
@@ -313,12 +319,14 @@ def run_json(pid, flip=False, source=None, text=None, flip_bit="stop", catalogue
 
 # ---------------------------------------------------------------- build
 
-def build(dest=SITE):
+def build(dest=SITE, learn=()):
     """Into dest (site/playground/): catalogue.json, files.json and the
     copies of FILES under py/, next to the page's own index.html and
     glue.py. These are build outputs, not committed (.gitignore): the page
     is served after this runs, so its copies are always the repository's
-    files as they are then."""
+    files as they are then. learn: the speakers of the "Learn it by
+    listening" box whose recordings are made too, into learn/ (None: all
+    of them, minutes; the command line's default. tools/playground_learn.py)."""
     cat = build_catalogue()
     os.makedirs(dest, exist_ok=True)
     with open(os.path.join(dest, "catalogue.json"), "w") as f:
@@ -332,13 +340,17 @@ def build(dest=SITE):
     with open(os.path.join(dest, "files.json"), "w") as f:
         json.dump(files, f, indent=1)
         f.write("\n")
+    import playground_learn                # it imports this module
+    playground_learn.build(dest, learn, log=print if learn is None or learn else None)
     return cat
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("build")
+    b = sub.add_parser("build")
+    b.add_argument("--learn", default="all", help="the speakers whose recordings are made for the learning box: "
+                   "all (minutes the first time), none, or ids with commas between")
     sub.add_parser("list")
     r = sub.add_parser("run")
     r.add_argument("id")
@@ -349,7 +361,7 @@ def main(argv=None):
     r.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if a.cmd == "build":
-        cat = build()
+        cat = build(learn=None if a.learn == "all" else [] if a.learn == "none" else a.learn.split(","))
         print("%d entries -> %s" % (len(cat), os.path.relpath(CATALOGUE, REPO)))
         return 0
     if a.cmd == "list":

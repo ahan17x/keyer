@@ -1528,3 +1528,32 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   pytest and cocotb (CI's `check` and `test` on 7c56fd6).
 - Superseded push runs cancelled so the evidence runs (lec 51659445477,
   gl_full 51659526282, gl_catalogue 51659529779) get runners.
+
+## 2026-12-26, session 13 continued: D-111, round 1
+
+- **The three reruns read, from their artifacts:** lec 51659445477
+  (15,312 of 15,312; `commute` passes, five planted bugs fail, QA's seven
+  refused), gl_full 51659526282 (109 and 3 x 13 passes, none skipped; IRQ
+  floating, PC bit stuck and doubled delays each fail as they must),
+  gl_catalogue 51659529779 (109 of 109; IRQ cut fails at cycle 0). README,
+  EVIDENCE, SUBMISSION, info.md, VERIFICATION and GATELEVEL say so (993e876).
+- **Found on the way (BUGS 197):** master's GL_SDF.md said the 36
+  pre-registered SDF cases had not run and that red team 15's gaps were
+  fixed first. They had run on `fw` on 12-23 (gl_sdf 51424814245, 36 of
+  36). Corrected, with what each gap means for them; IRQ was undefined in 0
+  of their 2,234,718 cycles.
+- **The SDF extension** (GL_SDF.md section 9, `gl_sdf_ext.yaml`,
+  `gl_catalogue.py sdf-ext`): 97 judges in the draw's key order in five
+  batches, the twelve drawn again as the sixth, on master's delay netlists,
+  which include the SRAMs' output delay. ir_rc5 run locally first at each
+  corner (pass) and on doubled delays (fails, cycle 5,483). Batch 1:
+  51911919032.
+- **HANDOFF** has QA's re-check list with commands and expected results.
+- **learn merged** (29b5bbd) as written, 8 of 20. Locally: 222 learner
+  tests in five parts, 31 rig and playground tests, the bench tool's.
+- **Repo move, fourth dry run on 29b5bbd:** gates a (1,113 files), c (this
+  repository's runs) and d PASS. Gate b in full was started with a new
+  parallel runner and stopped after two minutes, because the QA session was
+  running its own sweeps on this Mac; it starts again when they end.
+- Not run locally: the full pytest and cocotb (CI's `check` and `test` on
+  29b5bbd, in progress when this was written).

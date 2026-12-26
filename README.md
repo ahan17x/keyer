@@ -27,22 +27,24 @@ gives the command or workflow that checks each one):
 - **9.17 billion fuzzed cycles, 0 divergences:** a separate QA session
   compared the frozen RTL (and, for 106.8 million of them, its gate-level
   netlist) with the model (as of 2026-12-23).
-- **Netlist equals RTL, as far as the check reaches:** the hardened
-  netlist's logic is proved equivalent to the RTL as synthesis reads it,
-  15,312 of 15,312 points, every flop paired (locally and in the `lec`
-  workflow, which reruns it after every layout run). The check does not
-  yet reject a net with two drivers or a cell model defined inside the
-  netlist file, and it does not see RTL code meant for simulation alone or
-  sensitivity lists: a QA red team built seven wrong designs of these
-  kinds that pass it, and found none of them in this netlist. The check
-  is being extended to reject them.
+- **Netlist equals RTL:** the hardened netlist's logic is proved
+  equivalent to the RTL as synthesis reads it, 15,312 of 15,312 points,
+  every flop paired (`lec` run 51659445477 on the freeze's layout run).
+  Before the proof, the check refuses a net with two drivers, a net with
+  none, a cell model defined inside the netlist file, and RTL that
+  simulation and synthesis would read differently. A QA red team had
+  built seven wrong designs of these kinds that passed an earlier version
+  of the check; the same run refused all seven, and they stay in the
+  workflow as controls. What it does not cover (the SRAM macros' insides,
+  timing, simulation semantics outside those kinds) is listed in
+  [`formal/lec/README.md`](formal/lec/README.md).
 - **Gate level:** 109 of the 111 tests run on the hardened netlist, and
   all 109 pass (two cannot run there, for stated reasons); 13 tests with
-  the layout's delays pass at each of the three corners. A QA red team
-  found that these runs' checks could have stayed green on some failures
-  (a delay step whose error was ignored, unmatched cell delays); it
-  re-read the runs and found the layout's delays applied in full, and
-  every test's result file shows a pass. The checks are being fixed.
+  the layout's delays pass at each of the three corners (`gl_full` run
+  51659526282). A QA red team had found that these runs' checks could stay
+  green on some failures; the gaps are fixed, the runs were repeated with
+  the same result, and three planted faults (a floating output, a stuck
+  program counter bit, delays twice the layout's) each fail as they must.
 - **Mutation testing:** of 3,478 single-line faults in the frozen RTL,
   the tests and proofs catch 3,340 and none survives; 63 are proved
   equivalent by Yosys, 72 are judged equivalent on a written reason, one
@@ -218,6 +220,19 @@ what it prints.
   the RTL against the model for 9.17 billion cycles with 0 divergences
   and ran a red team against the contract; how each of its findings was
   resolved is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+- **Learning a format by listening (an experiment).** Given recordings
+  of an unknown device's pins, each labelled with the bytes sent, a
+  program on the host writes a Keyer program that sends new messages in
+  that format. Twenty protocols were drawn by a public random beacon
+  after the rules and a prediction (5 of 20) were pushed, and the learner
+  was frozen before the run: it learned 8 of the 20 and declined 11. One,
+  `dcf77`, is counted a fail because GitHub's artifact service failed
+  before the learner ran; run again it passed 2 of 3 trials, a fail
+  either way. All of it is in simulation. Every failure with its cause,
+  and the disclosures (one of the learner's writers saw the layout of the
+  `morse` case; one reading was added after the draw on a made-up speaker
+  named `gray`; the drawn `morse` and `graycode` were both declined), are in
+  [docs/LEARN.md](docs/LEARN.md).
 - **Receive tolerance.** In simulation of the frozen RTL, the low-speed
   USB receiver keeps every packet with the transmitter's clock up to
   +6.8 % / -6.9 % off, where USB 2.0 asks a low-speed device to transmit
