@@ -67,7 +67,7 @@ saw; anything else is a finding. `NL` is the freeze's netlist,
 | Item | Run | Expect |
 |---|---|---|
 | **P1b** proofs pass (BUGS 202) | `python3 formal/timing/run.py` (about a minute; `JOBS`, default 4, tasks at a time) | 26 of 26 PASS; new: `core_E`, `tile_W`, `tile_H`, both kinds; `pins_X` rewritten |
-| P1b your 26 bugs (25 missed, and h02) | `python3 formal/timing/run.py --bugs` (about 2 min) | 95 of 95 runs caught; yours are `rt13_*` and `rt18_*` in `run.py` |
+| P1b your 26 bugs (25 missed, and h02) | `python3 formal/timing/run.py --bugs` (about 2 min) | 95 of 95 runs caught; yours are `rt13_*` and `rt18_*` in `run.py`; also on GitHub, `timing_proof` 51937453946 |
 | P1b your own scripts | red team 18's `rt.py` with `E`, `tile_W`, `tile_H` added to its task lists; new bugs of your own, best in the stand-ins' boundary (`free_stub`) and in `pin_ref.sv` against 5.3 | caught, or on the list of the next row |
 | P1b the claim | `docs/PROOFS.md`, "Status, 2026-12-26", and the eight sentences your report names | "Still not proved" lists the memory address path, the host's reads, data on the tile's wires, the step to the theorem |
 | **P2**, P2b: closed by you at 30633fa | the full proof has since run with those checks: `lec` 51929305443 | 15,312 of 15,312, EQUIVALENT; 32 of your designs refused |

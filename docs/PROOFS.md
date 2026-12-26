@@ -307,6 +307,11 @@ every depth", 54 s; `run.py --bugs`: 47 bugs, 95 runs, every one a
 counterexample, 108 s. The new tasks passed on the frozen RTL as first
 written; no property was weakened to make one pass.
 
+On GitHub, `timing_proof` run 51937453946 (00fc6eb, Yosys 0.72+120), the
+same: 26 of 26 tasks proved for every depth, 95 of 95 bug runs caught, in
+5 minutes. The push's own run, 51935347799, stopped while installing the
+tools (BUGS 203).
+
 ## Rerun, 2026-12-24 (the six tasks of QA's red team 13)
 
 On this Mac, the same tools: `python3 formal/timing/run.py`: 20 of 20

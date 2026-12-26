@@ -1610,4 +1610,5 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   running: 51937401811.
 - **BUGS 203:** `timing_proof` red on 0bb9033 (51935347799): the tool
   installer met GitHub's anonymous API limit; no proof ran. The workflow
-  now passes the job's token. Rerun by hand on 00fc6eb: 51937453946.
+  now passes the job's token. Rerun by hand on 00fc6eb, 51937453946: success,
+  26 of 26 tasks and 95 of 95 bug runs, read from its log.
