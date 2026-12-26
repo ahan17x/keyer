@@ -333,11 +333,15 @@ Accepted, exit 0:
 Refused: `n3` (time scale 1,000 times off), `n5` (fall delays missing: hold),
 `n6` (slowest arc missing: flops). **The real run is not affected:** run
 51659526282's log has 108,118 / 108,117 / 108,111 wire delays for the three
-corners, all placed, 190 / 190 / 193 pins without one, and different path
-times at each corner. Closes when the pins without a wire delay must be
-the macros' tied inputs by name (or the counts are pinned), an entry the
-reader cannot parse is an error, and the SDF's VOLTAGE and TEMPERATURE are
-compared with the corner asked for. Files: `test/qa/recheck_110/p3/`.
+corners and different path times at each corner. **Correction
+(2026-12-26, after master's BUGS 199):** this entry first said all of them
+were placed. They were not: the reader dropped the entries that give one
+delay instead of two, 191 / 192 / 198 per corner. Counted here in the slow
+corner's file: 198 of 108,309, 192 of them 0.000 ns and 6 of them 0.001 ns
+on SRAM test address inputs tied low. No simulated value depends on them.
+**Fixed on master in 3696bf3** (`--corner` is now required, entries not read
+and pins without a delay fail); being re-checked with n1 to n8 again and nine
+new faults (`plant_sdf2.py`). Files: `test/qa/recheck_110/p3/`.
 
 ## Bugs for the firmware session
 
