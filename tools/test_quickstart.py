@@ -186,6 +186,36 @@ def test_playground_build_needs_no_pytest(tmp_path, built):
     assert (tmp_path / "files.json").is_file() and (tmp_path / "py" / "tools" / "playground.py").is_file()
 
 
+def faults_md_flips():
+    """{id: (outcome, "start + width")} from docs/faults.md section 6.3."""
+    with open(os.path.join(REPO, "docs", "faults.md")) as f:
+        sec = f.read().split("\n### 6.3 ", 1)[1].split("\n### ", 1)[0]
+    out = {}
+    for ln in sec.splitlines():
+        c = [x.strip() for x in ln.strip().strip("|").split("|")]
+        if len(c) >= 5 and c[0].startswith("`"):
+            out[c[0].strip("`")] = (c[2].strip("*"), c[4])
+    return out
+
+
+def test_playground_runs_each_entry_at_the_fault_matrixs_clock(built):
+    """QA F11: an entry runs at the clock the fault matrix runs its judge's
+    case at (the judge's RTL_CLK_HZ where it names one), so the flip is the
+    one docs/faults.md records. max72xx: 12 MHz, 5042 + 120; it ran at 60
+    MHz and flipped at 24962 for 600."""
+    import faults
+    cat = built[1]
+    for e in cat:
+        if e["id"] != "uart":
+            assert e["clk_hz"] == int(faults.case_of(e["id"])["clk_hz"]), e["id"]
+    rec = faults_md_flips()
+    for pid in ("max72xx", "flexray"):
+        e = playground.entry(pid, cat)
+        r = playground.run_entry(e, flip=True)
+        assert (e["outcome"], "%d + %d" % (r["flip"]["start"], r["flip"]["width"])) == rec[pid], pid
+    assert playground.entry("max72xx", cat)["clk_hz"] == 12_000_000 and rec["max72xx"][1] == "5042 + 120"
+
+
 def page():
     with open(os.path.join(playground.SITE, "index.html")) as f:
         return f.read()

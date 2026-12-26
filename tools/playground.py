@@ -197,7 +197,9 @@ def build_catalogue():
         pid = os.path.basename(path)[len("test_judge_"):-3]
         with _judges_importable():
             mod = importlib.import_module("test_judge_" + pid)
-        c = mod.rtl_case()
+        # at the clock the fault matrix runs it at (faults.case_of): the
+        # judge's RTL_CLK_HZ where it names one (max72xx: 12 MHz), else 60 MHz
+        c = mod.rtl_case(getattr(mod, "RTL_CLK_HZ", pj.CLOCKS[0]))
         row = tab.get(pid)
         if c["models"] or row is None or len(row.lines) != 1:
             continue
