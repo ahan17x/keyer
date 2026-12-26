@@ -26,6 +26,7 @@ gives a program that reproduces every recording answers.
           ones.
   table   Each byte is a sign from a list.
   steps   Each byte is a number of pulses or steps.
+  paced   Characters whose pause depends on the bits in them.
 
 It knows no protocol by name and reads nothing but its two arguments and
 the chip's own tools.
@@ -2830,7 +2831,169 @@ def steps_program(case, t, pad_start=0, pad_gap=0, gap_ticks=8, quick=False):
     return "\n".join(x if x.endswith(":") else "        " + x for x in lines) + "\n"
 
 
-READINGS = [("chips", learn_chips), ("events", learn_events), ("stuffed", learn_stuffed), ("table", learn_table), ("steps", learn_steps)]
+# ---------------------------------------------------------------- characters with a pause that depends on them
+
+def ones(v):
+    return bin(v).count("1")
+
+
+def learn_paced(case, log):
+    """Characters of eight bits, each with a start bit, on one line; the
+    pause before a character grows or shrinks with each one bit in it, as a
+    sender does whose loop takes a branch for a one."""
+    recs = case["recs"]
+    singles = [r for r in recs if len(r.msgs) == 1 and r.complete]
+    multis = [r for r in recs if len(r.msgs) > 1 and r.complete]
+    if len(singles) < 3 or len(case["pads"]) != 1 or case["nbytes"] < 2:
+        raise Decline("characters on one line only")
+    rows = [k1.merged(r) for r in singles]
+    idle = rows[0][-1][2] if rows[0] else 0
+    once = singles[0].init[0] != idle           # the line goes to its rest level once, at the start
+    rows = [r[1:] if once else r for r in rows]
+    if any(len(r) < 2 or r[-1][2] != idle for r in rows):
+        raise Decline("the line does not come back to rest")
+    short = min(b[0] - a[0] for r in rows for a, b in zip(r, r[1:]))
+    errors = []
+    for T in range(max(LEAST, short - 6) // 2 * 2, short + 8, 2):
+        for lsb in (True, False):
+            for parity in (None, 0, 1):
+                tick()
+                pauses = {}
+                try:
+                    for r, row in zip(singles, rows):
+                        paced_row(r.msgs[0], row, idle, T, lsb, parity, pauses)
+                    t = dict(T=T, lsb=lsb, parity=parity, idle=idle, d=pace(pauses))
+                except Decline as e:
+                    errors.append(str(e))
+                    continue
+                log("characters with bits of %d cycles; the pause before one is %d cycles longer for each one in it" % (T, t["d"]))
+                try:
+                    text, words, worst = paced_build(case, t, singles, multis, rows, int(once), log)
+                except Late as e:
+                    errors.append(str(e))
+                    log(str(e))
+                    continue
+                out = ["# What was learned", "",
+                       "Characters on %s, one for each byte of the message in order: a start bit, 8 bits, %s first%s, each %s long." % (
+                           pin_name(case["pads"][0]), "low" if lsb else "high",
+                           "" if parity is None else ", and %s parity" % ("odd" if parity else "even"), k1.fmt_time(T, case["clk"])),
+                       "The pause before a character is %d cycles %s for each one bit in it." % (abs(t["d"]), "longer" if t["d"] > 0 else "shorter"), "",
+                       "The program has %d words and reproduces every recording within %d cycles." % (len(words), worst), ""]
+                return dict(text=text, words=len(words), worst=worst, description="\n".join(out))
+    raise Decline(max(errors, key=len) if errors else "no bit length fits")
+
+
+def paced_build(case, t, singles, multis, rows, once, log):
+    """The program with the constant part of the pause found by measuring
+    where the second character starts; a stop bit is waited out in full if
+    there is time for the counting after it."""
+    late = None
+    for t["stop"] in (1, 0):
+        add = 0
+        for _ in range(4):
+            got = run(case, k1.assemble(paced_program(case, t, max(0, add)), case["clk"]), singles[0])
+            have = paced_starts([got[0][once:]], singles[0], rows[0], t)
+            if not have:
+                break
+            add = max(0, add) + have // 2
+            if add < 0:
+                break
+        try:
+            if add < 0:
+                raise Late("the program needs %d slots more between characters than the device" % -add)
+            return build(case, lambda a, b, **kw: paced_program(case, t, add, a), singles, multis, log, 3, once)[:3]
+        except Late as e:
+            late = e
+    raise late
+
+
+def paced_bits(v, t):
+    out = [0] + [(v >> (i if t["lsb"] else 7 - i)) & 1 for i in range(8)]
+    return out + ([ones(v) & 1 ^ t["parity"]] if t["parity"] is not None else [])
+
+
+def paced_row(msg, row, idle, T, lsb, parity, pauses):
+    """One recording as characters: the pause before each one but the first
+    goes into pauses[number of ones]."""
+    t = dict(lsb=lsb, parity=parity)
+    i, end = 0, None
+    for v in msg:
+        if i >= len(row) or row[i][2] == idle:
+            raise Decline("the line is not the characters of the message")
+        at = row[i][0]
+        if end is not None:
+            pauses.setdefault(ones(v), []).append(at - end)
+        lvl = 1
+        for k, b in enumerate(paced_bits(v, t)):
+            if b != lvl:
+                if i >= len(row) or abs(row[i][0] - at - k * T) > 3 or row[i][2] != (idle if b else 1 - idle):
+                    raise Decline("the line is not the characters of the message")
+                lvl = b
+                i += 1
+        end = at + (k + 1) * T
+        if not lvl:
+            if i >= len(row) or abs(row[i][0] - end) > 3:
+                raise Decline("the line is not the characters of the message")
+            i += 1
+    if i != len(row):
+        raise Decline("more changes than the message has characters for")
+
+
+def pace(pauses):
+    """Cycles a one bit adds to the pause."""
+    if len(pauses) < 3:
+        raise Decline("too few pauses to compare")
+    if any(max(v) - min(v) > 4 for v in pauses.values()):
+        raise Decline("the pause is not set by the number of ones")
+    mean = dict((k, sum(v) / float(len(v))) for k, v in pauses.items())
+    lo, hi = min(mean), max(mean)
+    d = 2 * int(round((mean[hi] - mean[lo]) / (hi - lo) / 2.0))
+    if d == 0 or abs(d) > 40 or any(abs(mean[lo] + d * (k - lo) - m) > 3 for k, m in mean.items()):
+        raise Decline("the pause is not set by the number of ones")
+    return d
+
+
+def paced_starts(got, r, row, t):
+    """How much later the recording's second character starts after its
+    first than the program's does."""
+    def start(edges):
+        i, lvl = 0, 1
+        for b in paced_bits(r.msgs[0][0], t) + [1]:
+            if b != lvl:
+                i, lvl = i + 1, b
+        return edges[i][0] - edges[0][0] if i < len(edges) else None
+    mine = start([(x[0],) for x in got[0]])
+    return None if mine is None else start(row) - mine
+
+
+def paced_program(case, t, add, pad_start=0):
+    pin = pin_name(case["pads"][0])
+    on, off = ("clr", "set") if t["idle"] else ("set", "clr")
+    init = ["%s %s" % (off, pin)] if case["pads"][0] < 8 or t["idle"] else []
+    init += ["oen %s" % pin] if case["pads"][0] < 8 else []
+    n = abs(t["d"]) // 2
+    lines = ["; written by keyerlearn2.py from recordings; clock %d Hz" % case["clk"]] + init + delay(pad_start)
+    lines += ["main:", "pop r0", "mov r2, r0", "ldi r1, 8", "count:", "shr r2", "%s even" % ("bcc" if t["d"] > 0 else "bcs")]
+    lines += delay(n) + ["even:", "djnz r1, count"] + delay(add)
+    if t["parity"] is not None:
+        lines += ["ldi r4, %d" % t["parity"]]
+    if not t["lsb"]:
+        lines += ["swap r0"]
+    sh = "shr r0" if t["lsb"] else "shl r0"
+    lines += ["ldw r2, %d" % t["T"], "sett r2", "nop", "%s %s" % (on, pin), "ldi r1, 8", "bit:", sh]
+    if t["idle"]:
+        lines += ["waitd 1", "wrc %s" % pin]
+        lines += ["bcc zero", "xori r4, 1", "zero:"] if t["parity"] is not None else []
+    else:
+        lines += ["bcc zero"] + (["xori r4, 1"] if t["parity"] is not None else []) + ["waitd 1", "clr %s" % pin, "bra more", "zero:", "waitd 1", "set %s" % pin, "more:"]
+    lines += ["djnz r1, bit"]
+    if t["parity"] is not None:
+        lines += ([] if t["idle"] else ["xori r4, 1"]) + ["waitd 1", "outr %s, r4" % pin]
+    lines += ["waitd 1", "%s %s" % (off, pin)] + wait(t["stop"]) + ["jmp main"]
+    return "\n".join(x if x.endswith(":") else "        " + x for x in lines) + "\n"
+
+
+READINGS = [("chips", learn_chips), ("events", learn_events), ("stuffed", learn_stuffed), ("table", learn_table), ("steps", learn_steps), ("paced", learn_paced)]
 
 
 def mixed_messages(case, n, seed=1):

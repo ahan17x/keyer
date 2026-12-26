@@ -73,6 +73,7 @@ The new readings are the subject of the rounds below.
 | round 7 | 140 | `morse` | none |
 | round 8 | 141 | `tlc5620` | none |
 | round 9 | 142 | `graycode` | none |
+| round 10 | 143 | `synth_serbranch` | none |
 
 Of the 22 cases that fail at the start, 8 are the open development cases,
 2 are the status-byte cases and 12 are the failures of the first test.
@@ -334,3 +335,18 @@ that passed before fails.
 
 **What still fails.** `synth_serbranch`, `arm_etmv3`, `em4305`, `spdif`,
 `xy2_100`, `ltc26x7`, `pjdl`.
+
+### Round 10: a pause that depends on the byte
+
+**The class.** A sender without a timer, whose loop takes one branch for
+a 1 and another for a 0. The bits are even, but the pause before each
+character grows by a few cycles for each one in it (`synth_serbranch`).
+
+**What changed.** A new reading, "paced", for characters with a start
+bit on one line: it measures the pause before each character, checks
+that it is set by the number of ones alone, and writes a program that
+counts them the same way before it starts the timer.
+
+**Score.** 142 before, 143 after. Gained `synth_serbranch` (28 words).
+Nothing that passed before fails. All eight open development cases but
+`xy2_100` are now learned.
