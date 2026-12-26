@@ -32,7 +32,7 @@ def test_a_missing_need_fails_before_the_board(tmp_path, monkeypatch):
     monkeypatch.setattr(ev, "WF", str(tmp_path))          # no workspaces there
     monkeypatch.setattr(ev, "board", lambda r: (_ for _ in ()).throw(AssertionError("board reached")))
     assert ev.main(["8.6"]) == 1
-    log = open([os.path.join(tmp_path, f) for f in os.listdir(tmp_path) if f.startswith("8_6")][0]).read()
+    log = open([os.path.join(tmp_path, f) for f in os.listdir(tmp_path) if f.startswith("8_6") and f.endswith(".log")][0]).read()
     assert "8.6 fail: " in log
 
 

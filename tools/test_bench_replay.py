@@ -34,6 +34,16 @@ def test_transactions_keep_commands_whole_and_cover_the_frame():
         assert data == bench.oled_frame("HELLO KEYER", h)
 
 
+def test_idle_time_is_cut_and_nothing_else():
+    e = {0: [(0, 1), (5_000_000, 0), (5_010_000, 1), (9_000_000_000, 0), (9_000_004_000, 1)],
+         1: [(0, 1), (5_005_000, 0), (9_000_002_000, 1)]}
+    t_end, out = br.squeeze_idle(70_000_000_000, e)
+    assert [v for _, v in out[0]] == [v for _, v in e[0]] and [v for _, v in out[1]] == [v for _, v in e[1]]
+    assert out[0][1:3] == [(1_000_000, 0), (1_010_000, 1)] and out[1][1] == (1_005_000, 0)   # short gaps kept
+    assert out[0][3][0] == 2_010_000 and out[1][2][0] == 2_012_000 and out[0][4][0] == 2_014_000
+    assert t_end == 3_014_000
+
+
 def test_every_write_reaches_tile_0_in_one_push():
     """The bench run of 2026-12-26: a 17-byte message went to the 16-byte
     inbox in two pushes, 22 ms apart on the host's link; the bus waited

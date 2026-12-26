@@ -229,14 +229,40 @@ def run_model(text, height=64, limit=None, i2c_hz=400_000, clock_hz=50_000_000, 
     return rec_tr, dec[0].transfers, recs
 
 
+def squeeze_idle(t_end, edges, keep_ns=1_000_000):
+    """The recording with every stretch in which no line changes cut to
+    `keep_ns`: the same edges in the same order with the same levels, and
+    every gap shorter than that as it was. I2C is clocked by its own SCL,
+    so the transfers read the same; sigrok-cli reads a VCD sample by sample
+    at its 1 ns timescale, and 70 s of mostly idle bus takes it longer
+    than the run. Returns (t_end, edges)."""
+    ev = sorted((t, b, v) for b in edges for t, v in edges[b][1:])
+    out = {b: [edges[b][0]] for b in edges}
+    cut, last = 0, 0
+    for t, b, v in ev:
+        if t - last > keep_ns:
+            cut += t - last - keep_ns
+        last = t
+        out[b].append((t - cut, v))
+    if t_end - last > keep_ns:
+        cut += t_end - last - keep_ns
+    return t_end - cut, out
+
+
 def i2c_transfers(path, scl_dio=3, sda_dio=4):
     """sigrok's i2c decoder (pinned) on an AD3 recording (CSV or VCD):
     [(address or data text, ...)] per transfer, from START to STOP."""
     import tempfile
     import ad3_capture
     import proto_judge as pj
-    t_end, sigs = ad3_capture.read_capture(path)
+    with tempfile.TemporaryDirectory() as d:
+        if path.lower().endswith(".csv"):       # 70 s at 1 MS/s: too many rows to hold, so its changes only
+            small = os.path.join(d, "changes.csv")
+            ad3_capture.changes_csv(path, small)
+            path = small
+        t_end, sigs = ad3_capture.read_capture(path)
     edges = {0: ad3_capture.signal(sigs, scl_dio), 1: ad3_capture.signal(sigs, sda_dio)}
+    t_end, edges = squeeze_idle(t_end, edges)
     with tempfile.TemporaryDirectory() as d:
         vcd = os.path.join(d, "i2c.vcd")
         ad3_capture.write_vcd(vcd, t_end, edges, names={0: "scl", 1: "sda"})
@@ -350,7 +376,8 @@ def main(argv=None):
         payloads = transactions(a.text, a.height)
         recs = kh.run_sync(record(fe, h0, h1, payloads, bench.OLED_ADDR, clk, None, clk // 1000))
         save(a.out, a.text, a.height, bench.OLED_ADDR, clk, payloads, recs)
-        print("record: %d writes, %d entries, saved to %s" % (len(recs), sum(map(len, recs)), a.out))
+        print("record: %d writes, %d entries, saved to %s" % (
+            len(recs), sum(map(len, recs)), os.path.relpath(a.out, os.path.join(HERE, ".."))))
         print("now: unplug the OLED's VCC wire (J4-1) for two seconds, plug it back, then run replay")
     else:
         d, recs = load(a.inp)

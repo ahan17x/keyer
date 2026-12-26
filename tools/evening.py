@@ -520,9 +520,11 @@ def run_8_3(r):
     return True, ""
 
 
-# 8.4's AD3 recordings are 40 s long and start up to 8 s before the board does: a step that takes
-# longer than this is not all in its recording, and is failed for that, not for what sigrok then reads.
-AD3_COVERS = 32
+# 8.4's AD3 recordings are 70 s long (the record of 106 writes takes 35 s on the bench) and start up
+# to 8 s before the board does: a step that takes longer than AD3_COVERS is not all in its recording,
+# and is failed for that, not for what sigrok then reads.
+AD3_SECONDS = 70
+AD3_COVERS = AD3_SECONDS - 8
 
 
 def loaded(r):
@@ -540,7 +542,7 @@ def run_8_4(r):
     waveforms_closed()
     loaded(r)
     r.step("step 1 of 4: tile 0 writes REPLAYED BY KEYER, tile 1 records every write")
-    p = capture(r, "replay_rec", 40, 1000000)
+    p = capture(r, "replay_rec", AD3_SECONDS, 1000000)
     t = time.time()
     code, _ = r.sh("python", "tools/bench_replay.py", "--serial", port(), "--clock", "50e6", "record", "REPLAYED BY KEYER")
     took = time.time() - t
@@ -552,7 +554,7 @@ def run_8_4(r):
     r.step("step 2 of 4: unplug the OLED's VCC wire at J4-1, count two, plug it back")
     r.wait_enter("the display is dark")
     r.step("step 3 of 4: every core stopped, tile 1 replays the recordings")
-    p = capture(r, "replay_rep", 40, 1000000)
+    p = capture(r, "replay_rep", AD3_SECONDS, 1000000)
     t = time.time()
     code, out = r.sh("python", "tools/bench_replay.py", "--serial", port(), "--clock", "50e6", "replay")
     took = time.time() - t
