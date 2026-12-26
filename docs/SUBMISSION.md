@@ -226,8 +226,8 @@ that reproduces its numbers; the counts below are those of this tree
   static timing check (QA's T1, T2) and change no verdict on the shipped
   firmware.
 
-Every bug found by any layer is a row in `docs/BUGS.md` (182 rows, ids 1
-to 196: 10 in the RTL, found by review against the contract,
+Every bug found by any layer is a row in `docs/BUGS.md` (183 rows, ids 1
+to 197: 10 in the RTL, found by review against the contract,
 by a lockstep test, by the model's author questioning the spec, by a
 sequential equivalence proof, by the lineage comparison, by counting flops
 and by the QA red team; the rest in the contract, the firmware, the models,
@@ -261,7 +261,7 @@ The design was built with Claude (Anthropic) in two roles. Ahan Shah set the goa
 
 - **A written contract first.** `docs/SEMANTICS.md` defines the chip cycle
   by cycle. When the contract was silent or wrong the session stopped and
-  wrote a numbered entry in `docs/DECISIONS.md` (D-001 to D-110, D-054 a fallback that was not needed; the
+  wrote a numbered entry in `docs/DECISIONS.md` (D-001 to D-111, D-054 a fallback that was not needed; the
   questions the model's author put to the spec are in
   `docs/spec-questions.md`).
 - **Two implementations that could not read each other.** The golden model

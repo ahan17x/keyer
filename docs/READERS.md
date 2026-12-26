@@ -9,8 +9,9 @@ Ahan; only plain errors were corrected here (section 4).
 
 **The pages:** `README.md`, the website's front page (`site/index.html`),
 the playground (`site/playground/`), `docs/info.md`, `docs/EVIDENCE.md`,
-`docs/SUBMISSION.md`, as they are on `master` at 35ea5a0 (2026-12-24).
-Line numbers are that commit's. "(n of 32)" is how many of the readers so
+`docs/SUBMISSION.md`. Rounds 1 to 9 read them as they were on `master` at
+35ea5a0 (2026-12-24). Line numbers are those of `master` at 62eb9d0
+(2026-12-26), merged here, with the small corrections of section 4. "(n of 32)" is how many of the readers so
 far raised it without being asked.
 
 The main pages keep their text between rounds, so every round meets the
@@ -36,28 +37,28 @@ All thirty-two described the chip correctly after reading: three small
 two-thread processors with fixed instruction timing that bit-bang wire
 protocols, a crossbar that can flip a bit in a passing signal, and capture
 and replay. None got that from the top of the README. They got it from
-"Keyer in one minute" (README:78), the datasheet's opening
+"Keyer in one minute" (README:80), the datasheet's opening
 (info.md:7-17) and the playground.
 
 **What impressed them most**
 
 | | Readers of 32 | Where |
 |---|---|---|
-| Flipping one bit in a passing signal: "I understood it at once and want to try it" | 24 | README:137, the playground with "Flip one bit" on |
-| The project attacks its own checks and publishes what got through | 16 | README:33-38, 65-67; SUBMISSION:165-172 |
+| Flipping one bit in a passing signal: "I understood it at once and want to try it" | 24 | README:139, the playground with "Flip one bit" on |
+| The project attacks its own checks and publishes what got through | 16 | README:33-38, 67-69; SUBMISSION:166-173 |
 | The timing model: one slot an instruction, free branches, `WAITD` | 13 | info.md:40-46, 102-108 |
 | Tests against other people's open cores, which found two real firmware bugs | 24 | the website only (`site/index.html:278`); **the README never mentions it** |
-| 9.17 billion compared cycles; 3,478 mutants accounted for | 11 | README:27, 46 |
+| 9.17 billion compared cycles; 3,478 mutants accounted for | 11 | README:27, 48 |
 | The bring-up steps with exact commands and exact output: "I have rarely had this from a silicon vendor" | 5 | info.md:339-502 |
 | Signoff numbers per corner, each with its run and script | 2 | EVIDENCE:59 |
 
 **Where they stopped**
 - README:6. All thirty-two met the placeholder and went on without knowing what
   the chip is for.
-- README:30 and 51. Most began skimming at the netlist bullet or
+- README:30 and 53. Most began skimming at the netlist bullet or
   the timing proofs. The formal-methods reader and the academic read the
   proofs two or three times. Those who skipped picked up again at line 78.
-- README:288, the second placeholder: the page ends there for most.
+- README:303, the second placeholder: the page ends there for most.
 - info.md:292, "How to test": about half of them, having no board. The firmware
   engineer and the hobbyist read it line by line and liked it best.
 - The website's protocol tables: skimmed or skipped by almost all.
@@ -103,8 +104,8 @@ which are grouped by the round that found them and worst first in each.
    (section 3).
 4. No link to a working playground (7), and draft banners on the site (8).
 5. "Session" and "independent" without saying these are AI sessions (3, 4).
-6. The two bullets and the paragraph that bury the evidence under its
-   exceptions, part of them out of date (5, 6, 26).
+6. The timing-proofs paragraph, which buries the evidence under its
+   exceptions, and two long bullets above it (5, 6, 26).
 7. "105 protocols" without saying it is simulation, or where UART, SPI,
    I2C and CAN are (10, 11, 40, 45). The stronger lines are missing: the list
    was fixed in public first and the prediction was 34 of 45 (56), 43 of
@@ -127,23 +128,23 @@ which are grouped by the round that found them and worst first in each.
    and put "Keyer in one minute" directly under them. info.md:7-17 nearly
    has the sentences.
 2. **There is no account of how it was made, and the README points to it.**
-   README:288 is a placeholder; the table at README:301 sends "How AI
+   README:303 is a placeholder; the table at README:316 sends "How AI
    tools were used" there (32 of 32). SUBMISSION section 5 (line 257) has
    the text.
 3. **"Session" reads as a person or a team.** README:27 "a separate QA
-   session", :36 "a QA red team", :188 "a separate session that writes no
-   firmware"; also EVIDENCE:88-94 and `site/index.html:313` (26 of 32). They
-   pictured people, then learned from SUBMISSION:259 that these are Claude
+   session", :36 "a QA red team", :190 "a separate session that writes no
+   firmware"; also EVIDENCE:90-96 and `site/index.html:313` (26 of 32). They
+   pictured people, then learned from SUBMISSION:260 that these are Claude
    sessions. "That changed how I read *independent* everywhere." Even
    SUBMISSION does not say outright that the QA session and the writers of
    the hidden tests were AI sessions.
 4. **"Independently written golden model" is not believed as worded.**
-   README:25-26, 204-205 (21 of 32). Both sides come from one contract and
+   README:25-26, 206-207 (21 of 32). Both sides come from one contract and
    from sessions of the same AI tool, so a shared misreading would pass
    lockstep and all 9.17 billion cycles. They want that risk named next to
    the claim, with what guards against it (outside decoders, outside
    cores, formal properties).
-5. **The timing-proofs paragraph cannot be followed.** README:51-76 (32 of
+5. **The timing-proofs paragraph cannot be followed.** README:53-78 (32 of
    32): 26 lines with the theorem, its exceptions, the pins, a red-team
    story, the unproved list and a demonstration, before slots or cores are
    explained. Afterwards none could say what is proved. The trading-firm
@@ -151,16 +152,15 @@ which are grouped by the round that found them and worst first in each.
    says. The answer is yes for `SET` and `CLR`, and it is buried at line 64.
    "Machine-proved for every program" (60) and "a written argument" (71)
    are ten lines apart.
-6. **Two headline claims are taken back inside their own bullet.**
-   README:30-38 "Netlist equals RTL, as far as the check reaches" and
-   39-45 "could have stayed green" (19 of 32). The honesty was admired, but
-   two readers trusted the results less and one could not tell if it was
-   good news. **These lines are also out of date**: the checks have since
-   been fixed, and the reruns on the frozen layout passed (`lec` run
-   51659445477, `gl_full` 51659526282, `gl_catalogue` 51659529779). The
-   same goes for EVIDENCE:74, :76 and SUBMISSION:158-164.
+6. **Two headline claims were taken back inside their own bullet.** README:30
+   "Netlist equals RTL, as far as the check reaches" and "could have stayed
+   green" (19 of 32). **Answered on master on 2026-12-26**: the checks were
+   fixed, the runs repeated, and the bullets rewritten (README:30-47,
+   EVIDENCE:74-76, SUBMISSION:154-165). What is left is length: the two
+   bullets are 18 lines of history in a list called "In numbers", before
+   the reader knows what the chip is.
 7. **There is no link to a page a judge can open.** The README does not
-   link the website, and README:140-144 asks the reader to build the
+   link the website, and README:142-146 asks the reader to build the
    playground and run a web server (15 of 32). The public address,
    `https://ahan17x.github.io/keyer/`, redirects to a 3D layout viewer,
    and `/playground/` there is a 404 (checked 2026-12-26). The part they
@@ -174,7 +174,7 @@ which are grouped by the round that found them and worst first in each.
    entry this is the biggest hole."
 10. **Measured, simulated or proved?** Nothing near the top says that
     every claim about this chip rests on simulation, proof or layout
-    analysis; README:228-239 and SUBMISSION:236-239 say it late (26 of 32).
+    analysis; README:243-254 and SUBMISSION:237-240 say it late (26 of 32).
     "105 protocols pass" (README:21) was read as the RTL, or as real
     devices.
 11. **What "105 protocols" counts.** README:21 (17 of 32 wanted it
@@ -186,17 +186,17 @@ which are grouped by the round that found them and worst first in each.
     for yet, and those six were "already in fw/" (`docs/heldout.md:86-92`).
     They were tested against the ten open-source cores and by sigrok. The website adds "QA has
     confirmed 104 of the 105" (:25).
-12. **"None survives" is read as too strong.** README:46-49 (13 of 32). 72
+12. **"None survives" is read as too strong.** README:48-51 (13 of 32). 72
     faults were not killed but "judged equivalent on a written reason":
     2 % of the total and more than half of the equivalents.
 13. **What the mutation campaign left out is not said, and EVIDENCE had it
-    wrong.** README:46 "in the frozen RTL" (2 of 32). EVIDENCE:78 said the
+    wrong.** README:48 "in the frozen RTL" (2 of 32). EVIDENCE:79 said the
     older core's files were not mutated at all, so the reader concluded
     that two of the three cores were left out. The results file has 656
     faults in `keyer_s0_core.v`; only that core's other copied files were
     left out, and the equivalence proof covers those. EVIDENCE is corrected
     (section 4); the README could name the exclusion in the same line.
-14. **The README's test command does not test the chip.** README:155
+14. **The README's test command does not test the chip.** README:157
     `cd test && make` builds two cores by default (`test/Makefile:37`);
     the chip's own build is `make NCORES=3 MEM512=1` (EVIDENCE:71).
     README:25 says "111 cocotb tests ... on all three cores", but no one
@@ -206,7 +206,7 @@ which are grouped by the round that found them and worst first in each.
     `docs/LATENCY.md` measures 5 or 6 clocks (67 to 100 ns), and 17 to 33
     ns for pass-through. Nothing in the README links it.
 16. **Jitter is not stated.** info.md:105-106 says every bit edge is "on
-    the tick grid", and README:56 "exactly", while info.md:434 shows bits
+    the tick grid", and README:58 "exactly", while info.md:434 shows bits
     of 520 and 522 cycles for a period of 521. A thread acts every second
     clock, so an odd period gives one clock either way. One sentence would
     settle it.
@@ -214,7 +214,7 @@ which are grouped by the round that found them and worst first in each.
     "Two-thread pin-oriented CPU" (31 of 32). It comes from `info.yaml:6`,
     which is to change only in the new repository, so the website has to be
     rebuilt there too.
-18. **"Tile" means two things.** README:86-87, info.md:9-10 (32 of 32, five
+18. **"Tile" means two things.** README:88-89, info.md:9-10 (32 of 32, five
     as significant). The README warns of it, but "three tiles" next to
     "8x4 tiles" still stopped everyone. The README and the playground say
     core; info.md, EVIDENCE and SUBMISSION say tile.
@@ -231,7 +231,7 @@ which are grouped by the round that found them and worst first in each.
       toggle figures are on the website only (:339), and that run was made
       before three source files changed for the freeze;
     - one table of each check and what it caught (the verification
-      reader's one change, in place of README:25-76);
+      reader's one change, in place of README:25-78);
     - area by block, and why three cores, two threads and 98 instructions;
     - how one memory port feeds two threads with free branches;
     - a ten-line program with its timing;
@@ -246,7 +246,7 @@ which are grouped by the round that found them and worst first in each.
 Worst first again. Every one was checked against the source it is about.
 
 22. **No page shows a program.** info.md:46 says a program's timing "can be
-    read off the listing" and README:164 says to read the listing, but no
+    read off the listing" and README:166 says to read the listing, but no
     listing is on any page (12 of 32 asked). The firmware engineer's one
     change: ten lines of the UART transmit loop near the top, the slots
     beside each line and the waveform under it. `fw/uart.s:44-49` is
@@ -256,7 +256,7 @@ Worst first again. Every one was checked against the source it is about.
     0xFF 0xFF for a received 0xFF, and 0xFF 0x00 before a byte with a bad
     stop bit (`fw/uart.s:12-16`). A driver written from the datasheet would
     corrupt binary data.
-24. **Which check is waived?** README:276 "needs one waiver of a Tiny
+24. **Which check is waived?** README:291 "needs one waiver of a Tiny
     Tapeout check", 250 lines after "precheck passes all ten checks"
     (README:19-20). The signoff reader could not tell if it is one of the
     ten, if the pass includes it, or who allows it; "it is the go/no-go
@@ -267,32 +267,32 @@ Worst first again. Every one was checked against the source it is about.
     are supply stripes crossing rectangles that the SRAM's abstract marks
     as blocked and its real layout leaves empty (VERIFICATION section 7).
     One sentence would do.
-26. **What is machine-proved and what is argued.** README:60 "This is
-    machine-proved" and :70-71 "a written argument" are about the parts
+26. **What is machine-proved and what is argued.** README:62 "This is
+    machine-proved" and :72-73 "a written argument" are about the parts
     and the whole. The formal-methods reader read it three times to find
     out, and asked for the theorem in five lines and a three-row table:
     proved, argued, not covered. PROOFS.md:148 has the exact statement.
 27. **"Exactly when the deadline is reached" leaves out a late `WAITD`.**
-    README:56-57. A thread that comes late completes at once
+    README:58-59. A thread that comes late completes at once
     (info.md:106-108), and a thread acts only in its own slot. The theorem
     says "in the first of its slots in which the deadline has been
-    reached" (PROOFS.md:196). README:73-76, "never to reach a `WAITD`
+    reached" (PROOFS.md:196). README:75-78, "never to reach a `WAITD`
     late", makes no sense until that is said.
 28. **The timing theorem is on the README only.** SUBMISSION section 3
     (173-183), info.md's Verification (277-282) and the website do not
     mention it.
 29. **Four sentences say more than their source.**
-    - SUBMISSION:276 "Checks that do not depend on trusting the author:
+    - SUBMISSION:277 "Checks that do not depend on trusting the author:
       formal proofs". A proof depends on who wrote the property, as
-      README:65-67 shows.
-    - SUBMISSION:182 "no path between tiles but the pads". LOOP is one
+      README:67-69 shows.
+    - SUBMISSION:183 "no path between tiles but the pads". LOOP is one
       (info.md:87-90), and the proved property names it
       (`formal/xbar_props.sv:18`).
     - info.md:274 and SUBMISSION:88 "every program in `fw/` passes" the
       timing check, where 77 waits carry a written reason instead of a
       bound.
     - SUBMISSION:99 the Ethernet frames are checked "against the
-      standard's timing templates"; README:118-120 says 12 of that model's
+      standard's timing templates"; README:120-122 says 12 of that model's
       15 figures are not yet checked against the standard.
 30. **"A stuck bus cannot hang a thread"** (info.md:114, SUBMISSION:84).
     Only when the program uses the timeout form of the wait (4 of 32).
@@ -338,7 +338,7 @@ Worst first again. Every one was checked against the source it is about.
 38. **How long a capture lasts is not said, and it is short.** A quiet line
     costs one entry every 4,095 cycles, so 511 entries last at most 35 ms
     and 255 at most 17 ms. info.md:137-138 reads as one extra entry per
-    gap, and README:107 says "a small logic analyser" (7 of 32).
+    gap, and README:109 says "a small logic analyser" (7 of 32).
 39. **Pass-through latency reads as a contradiction** (8 of 32). info.md:79,
     EVIDENCE:50 and SUBMISSION:114 say "two clocks after the chip samples"
     and "1 to 2 clock periods" after a real edge. Two clocks after the
@@ -350,7 +350,7 @@ Worst first again. Every one was checked against the source it is about.
     were left out. The academic: "partly true by construction".
 41. **Can I have one?** Nothing says when, or on which shuttle, a chip could
     be on a board, or that an FPGA board is the way to use it today (6 of
-    32). README:232 says only "No silicon yet".
+    32). README:247 says only "No silicon yet".
 42. **The bench limits are not in one place:** the fastest line that can be
     faulted (8 cycles a bit, 7.5 Mbit/s: `docs/faults.md` rule 4), what
     happens when data is passed through and its clock is not (the copy is
@@ -363,7 +363,7 @@ Worst first again. Every one was checked against the source it is about.
     info.md:202-205. The chip drives MISO low when it is idle, on an output
     pad that never lets go (`uo[0]`), so it would fight any other device
     on the line. "A board designer might follow it." "Probed" is right.
-44. **A newcomer cannot run a program of their own.** README:131-165 runs
+44. **A newcomer cannot run a program of their own.** README:133-167 runs
     ready-made demos or only assembles. `tools/keyersim.py` runs any `.s`
     file on the model and prints every pin change, with Python alone, and
     no page mentions it. This works today:
@@ -391,7 +391,7 @@ Worst first again. Every one was checked against the source it is about.
     precheck, the solvers, sigrok, published CRC values and an Ethernet
     frame, ten open-source cores, the FPGA board. "No page gives this
     list", and it is the best answer to item 4.
-47. **What did Ahan do?** SUBMISSION:259 has two sentences and no example of
+47. **What did Ahan do?** SUBMISSION:260 has two sentences and no example of
     a decision made, rejected or reversed; nor does it say who wrote the
     contract everything is checked against. Raw material: 47 entries of
     `docs/DECISIONS.md` are headed as Ahan's, 57 as Claude's. Examples:
@@ -416,7 +416,7 @@ Worst first again. Every one was checked against the source it is about.
 ### Significant, new in round 5
 
 51. **All 105 protocols pass on the frozen RTL, and no page says so.** The
-    README (:196-200) says "the hidden tests run on the model" first. The
+    README (:198-202) says "the hidden tests run on the model" first. The
     website says rows T58 to T60 are "not yet run on the RTL in CI" and
     speaks of "the candidate's RTL" (`site/index.html:307`); SUBMISSION:149
     says 104. The chip lead: "I found no statement that all 105 pass on the
@@ -431,13 +431,13 @@ Worst first again. Every one was checked against the source it is about.
     info.md:104 say it waits until the deadline *plus k*. Suggested: "waits
     until k ticks after the last deadline, and makes that the new
     deadline".
-53. **Do cores 1 and 2 receive 10BASE-T?** README:240 says no. The table at
+53. **Do cores 1 and 2 receive 10BASE-T?** README:255 says no. The table at
     info.md:28 says "Manchester receive: on the transmit pair". Both are
     true: they have the older receiver, which cannot decode the line rate
     at 60 MHz (`docs/SEMANTICS.md:1117-1140`). The table needs those words.
 54. **What is still open, and who does it by when?** "The chip looks
-    finished. The entry does not." Open work is spread over README:37, :45,
-    :233-237, EVIDENCE:74 and :76, and the website's three "To come". One
+    finished. The entry does not." Open work is spread over
+    README:243-300 and the website's three "To come". One
     short list with dates would look like a team that is in control.
 
 ### Significant, new in round 6
@@ -457,9 +457,9 @@ Worst first again. Every one was checked against the source it is about.
     pushed on 2026-12-15, before the draw, with the 23 left out and the
     reason for each. The prediction, pushed before the draw as well, was
     34 of 45; the result was 45 (`docs/catalogue.md:113`). For tier 2 it was
-    54 of 60; the result was 59 (:348). README:21 and :189-192 give only
+    54 of 60; the result was 59 (:348). README:21 and :191-194 give only
     the results.
-57. **README names the wrong core.** README:109-110 "the core being recorded
+57. **README names the wrong core.** README:111-112 "the core being recorded
     runs one thread". It is the core that *records* that gives up a thread
     (info.md:134-135). Tried on the model: core 1 recorded a `uio` pin of
     core 0 to the cycle while both of core 0's threads ran. The README makes
@@ -540,26 +540,24 @@ Worst first again. Every one was checked against the source it is about.
 ### Minor
 
 - **An outsider's access to the evidence.** README:8 calls the repository
-  a cleaned-up release of a private one; EVIDENCE:92-94 rests on a branch
+  a cleaned-up release of a private one; EVIDENCE:94-96 rests on a branch
   `qa` and on run ids. Two readers could not tell if they would be able to
   open them.
-- README:93-94 "are the core of the chip's first three-core design with
+- README:95-96 "are the core of the chip's first three-core design with
   one fix": history the reader does not have; no reason is given for cores
   that differ.
-- README:183-185 "35 tests ... 71 skipped" comes after "109 of the 111"
+- README:185-187 "35 tests ... 71 skipped" comes after "109 of the 111"
   and looks like a contradiction. It is the older job.
-- README:114 "up to 15 MHz": info.md:186 adds that MISO's timing at that
+- README:116 "up to 15 MHz": info.md:186 adds that MISO's timing at that
   rate rests on an estimated pad delay.
-- README:85 "98 instructions" for every core, though cores 1 and 2 have an
-  older instruction set version (README:240).
+- README:87 "98 instructions" for every core, though cores 1 and 2 have an
+  older instruction set version (README:255).
 - EVIDENCE:60 "75.9 % (standard cells 73.7 %)" reads as three SRAMs taking
   2.2 %. The two figures seem to have different denominators.
-- EVIDENCE:94 "every finding fixed or settled" beside "being fixed" at :74
-  and :76. It is right once item 6 is updated.
-- SUBMISSION:220 "13 findings" and `site/index.html:341` "10 findings":
+- SUBMISSION:221 "13 findings" and `site/index.html:341` "10 findings":
   all of QA's, and the red team's alone. The website stops at red team 12;
   EVIDENCE cites 13 to 15.
-- SUBMISSION:259 "no hardware bring-up": decision D-035, which D-057
+- SUBMISSION:260 "no hardware bring-up": decision D-035, which D-057
   reversed for the demo (item 47).
 - SUBMISSION:142 "3,289 pytest cases" was right on 2026-12-23. Today
   `pytest tools --collect-only` finds 3,443.
@@ -572,13 +570,13 @@ Worst first again. Every one was checked against the source it is about.
   whole table it is 81 of 100, which is the better figure as well.
 - The five rows marked frozen in the website's fuzz table add up to 11.37
   M more than its total: one row ran on the netlist of an earlier layout.
-- README:60 "every depth" was read as pipeline or call depth. It means for
+- README:62 "every depth" was read as pipeline or call depth. It means for
   unlimited time.
 - info.md:274 gives 77 waits the timing check cannot bound, without saying
   out of how many.
 - SUBMISSION:72-74 a transaction "recorded from a real device ... and
   played back at the device": no page shows it.
-- EVIDENCE:101 "within 2.76 us of the plan" needs its reason beside it, on a
+- EVIDENCE:103 "within 2.76 us of the plan" needs its reason beside it, on a
   chip described as exact to the cycle.
 - `site/index.html:159`: rows marked "(seen)" are not explained. They ran
   before the predictions were written.
@@ -586,82 +584,80 @@ Worst first again. Every one was checked against the source it is about.
   driver, so nothing has to be copied. DAY_ONE.md does.
 - The website's tables give no rate or role (transmit, receive or both)
   for a protocol.
-- Labels no page explains: "D-110" (EVIDENCE:17), "keyer-s0" (EVIDENCE:78),
-  "H3" (SUBMISSION:189).
+- Labels no page explains: "D-110" (EVIDENCE:17), "keyer-s0" (EVIDENCE:79),
+  "H3" (SUBMISSION:190).
 - README:10-11 "every number the README states" is in EVIDENCE. Three are
-  not: 454 bytes (README:116), 15 MHz (:114), the 255-entry capture (:106).
-- README:319 `check_all.sh` "runs every check except mutation testing". It
+  not: 454 bytes (README:118), 15 MHz (:116), the 255-entry capture (:108).
+- README:334 `check_all.sh` "runs every check except mutation testing". It
   does not run the netlist check, the gate-level runs or the fuzz farm.
-- README:259-261 a unit "dropped ... because its lint check failed" sounds
+- README:274-276 a unit "dropped ... because its lint check failed" sounds
   as if the real reason is missing.
-- README:269-272 the sentence on 802.3's jitter limit takes three readings.
-- README:33-36 leaves out "an undriven RTL wire", which EVIDENCE:74 lists.
-- README:72 "Values ... are not covered" means that the results of
+- README:284-287 the sentence on 802.3's jitter limit takes three readings.
+- README:74 "Values ... are not covered" means that the results of
   instructions are not proved. That is a lot for one word.
 - `site/index.html:307` "master's RTL", "the candidate's RTL" and "the
   frozen chip": which one is submitted?
-- README:202 links the bit-flip matrix without its result, though the
+- README:204 links the bit-flip matrix without its result, though the
   editor called it the most original one.
 - `site/index.html`: "xy2-100" in one table and "xy2_100" in the other.
-- SUBMISSION:259 names a "compute budget" and gives no figure, nor which
+- SUBMISSION:260 names a "compute budget" and gives no figure, nor which
   Claude models or how many sessions.
 - The name is explained in info.md:7 and SUBMISSION:19 only. The journalist
   called the telegraph keyer "lovely" and wanted it on the README.
-- `site/index.html`: `hdcp` shows "fail" with no reason beside it. README:254
+- `site/index.html`: `hdcp` shows "fail" with no reason beside it. README:269
   has it, and it is a good story.
 - A teacher asked for a five-minute check that compares RTL and model. There
   is one, `make 'COCOTB_TEST_FILTER=test_lockstep_uart_loopback'` in `test/`,
   in no page a judge reads.
-- EVIDENCE:64 gives 116,527 Magic DRC markers; README:279 mentions them
+- EVIDENCE:64 gives 116,527 Magic DRC markers; README:294 mentions them
   without the number (6 of 32 noticed).
 - info.md:326-333: 50 MHz is not 120 MHz over a whole number. The page does
   not say that the source clock changes.
 - No page gives a power figure beyond the IR drop.
-- README:62 "21 planted bugs caught" is not a detection rate: ten of them
+- README:64 "21 planted bugs caught" is not a detection rate: ten of them
   passed the first version of the proofs and got checks afterwards
-  (EVIDENCE:37). README:65-67 tells that story but not the number.
-- README:48 "judged equivalent on a written reason": SUBMISSION:199-201
+  (EVIDENCE:37). README:67-69 tells that story but not the number.
+- README:50 "judged equivalent on a written reason": SUBMISSION:200-202
   tells of one such row, in an earlier campaign, that hid a fault in the
-  RTL. EVIDENCE:78 says 28 of the 72 have a proof from that campaign.
+  RTL. EVIDENCE:79 says 28 of the 72 have a proof from that campaign.
 - `site/index.html:159`: always guessing "silent" would be right in 50 of the
   73 rows with an outcome; the predictions were right in 55.
 - info.md:234 `I2C_HZ=400000` "gives only about 300 kHz" reads as a bug.
 - info.md:294: the board must be the one with an RP2350. Older demo boards
   have another chip, and an owner of one cannot tell what will work.
-- README:251 "no host PC write": read as a personal computer. It is the
+- README:266 "no host PC write": read as a personal computer. It is the
   program counter.
 - info.md:512 "None." is followed by ten lines of external hardware. It
   also leaves out the oscillator that info.md:335 asks for (10BASE-T).
 - info.md:58 "makes I2C and similar buses safe": read as electrically safe.
 - info.md:329 the test bench runs USB at 48 MHz and 10BASE-T at 40. No page
   says which tests ran them on the RTL at 60.
-- README:222-224 compares what Keyer *receives* with the limit on what a
+- README:237-239 compares what Keyer *receives* with the limit on what a
   device *transmits*.
 - The pages never say who Ahan is; the journalist and the recruiter looked.
-- README:46-49 does not say what caught the faults: 3,321 fell to a test in
+- README:48-51 does not say what caught the faults: 3,321 fell to a test in
   `test/` and 19 to a proof (`docs/mutation_full.jsonl`, `killed_by`).
-- Which file should a reader open first? README:304-320 names only the top
+- Which file should a reader open first? README:319-335 names only the top
   file and a generated header. The RTL is about 4,000 lines without
   comments, in two versions of one core; `src/keyer_tile.v`, then
   `src/keyer_core.v`, is the way in. One named example (this program, its
   test, its waveform) was asked for as well.
 - Words that mislead a second-language reader: "beside" for "in addition
-  to" (README:13, :116), "but" for "except" (README:57), "as far as the
-  check reaches" (:30), "could have stayed green" (:42), "a crossbar that
+  to" (README:13, :118), "but" for "except" (README:59),  "a crossbar that
   can lie" (SUBMISSION:109), "written blind" (`site/index.html:24`).
 - info.md:46 "two straight-line programs": both contain loops.
-- README:102 the NACK trick does nothing to the address 0x25 that the
+- README:104 the NACK trick does nothing to the address 0x25 that the
   datasheet's own example uses (info.md:244).
 - The website's `rfm12` row shows raw, cut-off test output.
 - README:37 "found none of them in this netlist": two of the kinds listed
   (simulation-only code, sensitivity lists) are faults of the RTL text, so
   the sentence should speak about the RTL as well.
-- README:250-253: the one assumption leaves out exactly the cycle in which
+- README:265-268: the one assumption leaves out exactly the cycle in which
   the fixed core is meant to differ from the old one. It reads as a hole.
-- README:131 "In one minute" gives no `git clone` line.
-- README:244-245 "The whole suite now runs on the netlist": 109 of 111.
+- README:133 "In one minute" gives no `git clone` line.
+- README:259-260 "The whole suite now runs on the netlist": 109 of 111.
 - README:28 the 9.17 billion include 106.8 million gate-level cycles;
-  README:217 says all of it is RTL.
+  README:219 says all of it is RTL.
 - README:27: is 9.17 billion a lot? It is about two and a half minutes of
   chip time. A reader wanted to be told what it covers.
 - info.md:232-235 `I2C_HZ=400000` gives 300 kHz and `I2C_Q` reaches 430
@@ -672,7 +668,7 @@ Worst first again. Every one was checked against the source it is about.
   order of the arguments is not on the page.
 - info.md:512 "None" for external hardware, while step 5 may need two
   resistors (:443-444).
-- info.md:192 "SCK at most clk/8" lacks README:248's note that no test runs
+- info.md:192 "SCK at most clk/8" lacks README:263's note that no test runs
   at exactly clk/8.
 - SUBMISSION:7 and :13 have notes to the author ("fetch the post again
   before submitting").
@@ -685,15 +681,16 @@ Worst first again. Every one was checked against the source it is about.
 
 ## 3. Not seen by the readers, found while checking them
 
-- **The three-core chip has now run on an FPGA.** README:233-239,
-  info.md:314-317, EVIDENCE:102 and SUBMISSION:235-238, 286 all say it has
+- **The three-core chip has now run on an FPGA.** README:248-254,
+  info.md:314-317, EVIDENCE:104 and SUBMISSION:236-239, 287 all say it has
   not. Branch `fw` (`docs/BENCH.md` 8.9, `docs/bench_marathon.md`) records
   bench runs of the three-core build on 2026-12-25 and 12-26, among them
   the fault-injection runs, three cores at once and a sweep of 60
   protocols (59 passes, 1 fail). The pages undersell the project until
   that is merged and written in. It also answers part of item 10.
-- **The learning experiment** (branch `learn`, `docs/LEARN.md`: 8 of 20
-  protocols learned from recordings alone, 5 predicted) is on no page.
+- **The learning experiment** (`docs/LEARN.md`, 8 of 20) came to the README
+  (:223-235) and EVIDENCE (:87) on 2026-12-26, after round 8. Rounds 1 to 9
+  did not see it.
 
 ## 4. Fixed on this branch
 
@@ -702,12 +699,12 @@ Plain errors only; no claim was changed.
 | Where | Was | Now |
 |---|---|---|
 | SUBMISSION:135 | "Ten layers of checks" | eleven, as VERIFICATION lists |
-| SUBMISSION:194 | "The last full campaign" for the older mutation run | "The earlier full campaign" |
-| SUBMISSION:228 | bug ledger "175 rows, ids 1 to 189" | 182 rows, 1 to 196 |
-| SUBMISSION:263 | "D-001 to D-108" | to D-110 |
-| README:102 | "holding SDA low through an address bit" | "the first address bit", as info.md:97 says |
-| README:316 | `site/` is "The browser playground" | the web page and the playground |
-| EVIDENCE:78 | mutated: "every RTL file but the keyer-s0 copies" | the copies' core was mutated, as VERIFICATION:36 and `docs/mutation_full.jsonl` say |
+| SUBMISSION:195 | "The last full campaign" for the older mutation run | "The earlier full campaign" |
+| SUBMISSION:229 | bug ledger "175 rows, ids 1 to 189" | 183 rows, 1 to 197 |
+| SUBMISSION:264 | "D-001 to D-108" | to D-111 |
+| README:104 | "holding SDA low through an address bit" | "the first address bit", as info.md:97 says |
+| README:331 | `site/` is "The browser playground" | the web page and the playground |
+| EVIDENCE:79 | mutated: "every RTL file but the keyer-s0 copies" | the copies' core was mutated, as VERIFICATION:36 and `docs/mutation_full.jsonl` say |
 | EVIDENCE:37 | 21 bugs on two tile kinds, "44 runs" | says one bug runs against two tasks |
 | website, fuzzed cycles | 7,754,721,775 | 9,170,901,989, QA's files at the commit EVIDENCE cites |
 | website, mutation testing | "No score is given here until the campaign ... has finished" | the finished campaign's counts, from EVIDENCE |
@@ -715,5 +712,5 @@ Plain errors only; no claim was changed.
 | website, QA's figures | 204 rows, but the counts add up to 207 | says a row with mixed parts counts under each, as QA's file does |
 
 Links: every relative link and anchor in the four Markdown pages, and all
-300 links of the website into the repository, resolve. EVIDENCE:92-93
+300 links of the website into the repository, resolve. EVIDENCE:94-95
 names files that are on branch `qa` only, and says so.
