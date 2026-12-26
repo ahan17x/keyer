@@ -162,17 +162,36 @@ so each frame counts as one write and one read. 25.6 min for all ten.
 core's side, not Keyer's.** Pair 6 with `fw/spi_master.s` at 1 MHz: all 20
 reads came back as the core's reply bits one bit late, with the first bit
 twice (0xE4 read as 0xF2; across a multi-byte frame the whole bit stream
-shifts). In mode 0 a slave must change MISO on SCK's falling edge so that
-the master can sample it on the rising edge. The pinned `SPI_Slave.v`
-updates its MISO bit on the rising edge (`always @(posedge w_SPI_Clk ...)`,
-while that block's closing comment says negedge). The top counted all 160 of
-the core's MISO changes at a rising edge and none at a falling edge. So a
-master that samples at the rising edge, as `fw/spi_master.s` does and mode
-0 asks, reads each bit one bit late. `fw/spi_ser_master.s` samples the last
-pad value before the falling edge (SEMANTICS 15.8), which is also legal
-for mode 0, so it reads the core correctly. Keyer's firmware is not changed
-for this. Under section 1's rule this core earns one line in
-`docs/FACTORY_LOG.md`.
+shifts). `fw/spi_ser_master.s` samples the last pad value before the
+falling edge (SEMANTICS 15.8), which is also legal for mode 0, and reads
+the core correctly. Keyer's firmware is not changed for this. Under
+section 1's rule this core earns one line in `docs/FACTORY_LOG.md`.
+
+The cause, corrected on 2026-12-26 after QA's check (QA finding F1;
+`test/qa/outside/nandland_spi_slave/run.sh` on branch `qa`, which runs
+the pinned core as published and with one-line changes). This page first
+gave the rising edge as the cause. QA's runs separate two defects in the
+pinned `SPI_Slave.v`:
+
+- **The cause of the late read seen in simulation is the TX bit
+  counter.** While CS_n is high the counter restarts at 7 (line 158),
+  and the preload (line 192) already drives bit 7 on MISO until the first
+  SCK edge. The first edge then loads bit 7 again, so every later bit
+  comes one SCK period late. In QA's runs, the core with only its MISO
+  block moved to the falling edge still reads F2h for E4h in mode 0, and
+  the core with only the counter restarted at 6 reads the right byte in
+  modes 0, 1 and 2.
+- **The rising edge is a separate hazard, in hardware only.** The core
+  updates MISO on SCK's rising edge (line 154, `always @(posedge
+  w_SPI_Clk ...)`, while that block's closing comment says negedge), the
+  edge a mode-0 master samples on. Whether such a master gets the old
+  bit or the new one then depends on hold time. A zero-delay simulation
+  does not show this. Pair 6's top counted all 160 of the core's MISO
+  changes at a rising edge and none at a falling edge.
+
+In QA's runs the core as published also fails in modes 1 and 2 the same
+way (F2h for E4h) and reads correctly in mode 3; `w_CPOL` is computed
+and never used. Pair 6 here ran mode 0 only.
 
 Observations that are not failures:
 - **CS_n timing in pairs 5 and 7.** Neither SPI master core meets two of
