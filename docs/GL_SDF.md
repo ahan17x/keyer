@@ -329,6 +329,7 @@ is per corner, and is the number the same judge compared without delays
 | Batch | Run (commit) | Judges | Cases passed | Cycles compared | Controls |
 |---|---|---|---|---|---|
 | 1 of 6 | `gl_sdf_ext` 51911919032 (29b5bbd) | 20 | 60 of 60 | 4,864,161 | all as they must: 6 of 6 model-side controls report the mismatch, the SDF without flop delays is refused, `ir_rc5` on doubled delays fails at cycle 5,483 (uo5) |
+| 2 of 6 | `gl_sdf_ext` 51917770820 (6c76611) | 20 | 60 of 60 | 4,057,689 | the same, all as they must |
 
 Batches 1 and 2 run on netlists with 51,737 cell delays and 108,118
 (fast), 108,117 (typical) or 108,111 (slow) of the SDF's 108,309 wire
@@ -363,3 +364,28 @@ whole.
 | pjon | 102,588 | passed | passed | passed |
 | mdio | 79,460 | passed | passed | passed |
 | adf435x | 45,800 | passed | passed | passed |
+
+#### Batch 2
+
+| Judge | Cycles compared | fast | typical | slow |
+|---|---|---|---|---|
+| nrf24l01 | 86,500 | passed | passed | passed |
+| pca9571 | 75,179 | passed | passed | passed |
+| em4100 | 49,200 | passed | passed | passed |
+| i2s | 16,588 | passed | passed | passed |
+| aud | 35,800 | passed | passed | passed |
+| sdcard_spi | 68,760 | passed | passed | passed |
+| st7735 | 54,580 | passed | passed | passed |
+| ltc26x7 | 81,000 | passed | passed | passed |
+| sdcard_sd | 79,504 | passed | passed | passed |
+| t55xx | 99,140 | passed | passed | passed |
+| ds28ea00 | 129,993 | passed | passed | passed |
+| lfast | 16,648 | passed | passed | passed |
+| enc28j60 | 93,400 | passed | passed | passed |
+| stepper_motor | 43,100 | passed | passed | passed |
+| ssi32 | 81,980 | passed | passed | passed |
+| mcp230xx | 88,950 | passed | passed | passed |
+| dsi | 25,341 | passed | passed | passed |
+| usb_power_delivery | 129,400 | passed | passed | passed |
+| mxc6225xu | 72,200 | passed | passed | passed |
+| graycode | 25,300 | passed | passed | passed |

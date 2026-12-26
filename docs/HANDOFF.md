@@ -15,7 +15,7 @@ D-110:    DONE, green on gds 51012864700: lec 51659445477 (QA's 7 refused),
           gl_full 51659526282 (109, 3 x 13), gl_catalogue 51659529779 (109);
           claims updated; QA asked to re-check (table below)
 Learn:    merged 12-26 as written: 8 of 20, disclosures kept
-SDF ext:  batch 1 of 6: 60 of 60 (gl_sdf_ext 51911919032); batch 2 running
+SDF ext:  batches 1 and 2 of 6: 120 of 120 (51911919032, 51917770820); 3 running
 Move:     not before Ahan's go. Dry run 4 on 29b5bbd: gates a, c, d PASS;
           gate b in full waits for QA's local sweeps. Missing: list below
 Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived (BUGS 190)
