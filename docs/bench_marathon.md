@@ -165,6 +165,22 @@ counts from reset and cannot show this. The harness is not changed
 before the second filmed run, so **`dsi` is expected to fail there for
 this reason**, beside `aud` (FACTORY_LOG FB-051).
 
+### 4.3 After the second filmed run (2026-12-25, 21:49 to 22:30)
+
+The second filmed sweep ran all 60 rows and its table is section 5 as
+written that evening: 31 pass, 29 fail. **Rows 34 to 60 (`morse` to
+`spi_master`) have no recording and are not results of the chip.**
+After row 33 (`mlx90614`, pass, 22:26:54) WaveForms did not close when
+the capture script asked it to; each later capture found it running,
+printed "WaveForms is running and holds the AD3: quit it first" and
+ended in 1 to 8 s without recording, and the sweep wrote each as a fail
+(27 rows in 3 minutes; FACTORY_LOG FB-052). Rows 1 to 33 were recorded
+and judged: 31 pass; `aud` (4.1) and `dsi` (4.2) fail as noted before
+the run. The 27 rows are to be run again with the capture scripts
+closing a WaveForms left open and the sweep stopping, not failing a
+row, when a capture does not start; both takes' rows stay in
+`captures/bench/marathon.jsonl`, the later one last.
+
 ## 5. Results
 
 Written by `tools/bench_record.py` from `captures/bench/marathon.jsonl` on 2026-12-25 22:30; the list and the prediction above are unchanged. 60 of 60 run: 31 pass, 29 fail; 32 as predicted.

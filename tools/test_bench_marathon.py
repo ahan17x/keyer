@@ -105,6 +105,34 @@ def test_the_run_loop_with_the_board_replaced(tmp_path, monkeypatch):
     assert calls == [] and len(res.read_text().splitlines()) == 2
 
 
+
+def test_a_capture_that_never_started_stops_the_sweep(tmp_path, monkeypatch):
+    """FB-052: the capture tool not starting (no .status file) is no result.
+    The row is tried once more; a second time stops the sweep with nothing
+    written for it, and the rows after it are not run."""
+    plan = {"rows": [bm.classify("uart"), bm.classify("ir_rc5")]}
+    ppath = tmp_path / "plan.json"
+    ppath.write_text(json.dumps(plan))
+    monkeypatch.setattr(bm, "ROOT", str(tmp_path))          # no captures/wf/*.status here
+    calls = []
+
+    def no_capture(case, args, name):
+        calls.append(name)
+        raise RuntimeError("the capture failed (captures/wf/%s.status)" % name)
+    monkeypatch.setattr(bm.bc, "run_board", no_capture)
+    res = tmp_path / "m.jsonl"
+    assert bm.main(["run", "--serial", "none", "--build", "test", "--plan", str(ppath), "--results", str(res)]) == 3
+    assert calls == ["cat_uart", "cat_uart"] and not res.exists()
+    # a capture that ran and went wrong (its .status exists) is that row's fail, and the sweep goes on
+    (tmp_path / "captures" / "wf").mkdir(parents=True)
+    for n in ("cat_uart", "cat_ir_rc5"):
+        (tmp_path / "captures" / "wf" / (n + ".status")).write_text("error the capture did not complete\n")
+    calls.clear()
+    assert bm.main(["run", "--serial", "none", "--build", "test", "--plan", str(ppath), "--results", str(res)]) == 1
+    got = [json.loads(ln) for ln in res.read_text().splitlines()]
+    assert [(g["id"], g["result"]) for g in got] == [("uart", "fail"), ("ir_rc5", "fail")] and len(calls) == 2
+
+
 def test_the_large_count_reads_the_results_and_adds(tmp_path):
     import io
     import json

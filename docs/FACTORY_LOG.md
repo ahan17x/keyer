@@ -1598,6 +1598,28 @@ Ahan, at the bench, 2026-12-25 evening, before the second film:
   drops at start, as uo5 does for buffered rows) or drop absolute-time
   checks for them, and run `dsi` again.
 
+### FB-052 2026-12-25 tools/wf_capture.sh, tools/wf_capture_buf.sh, tools/bench_marathon.py: 27 rows failed with no recording because WaveForms stayed open
+
+- **Symptom:** the second filmed sweep read 31 pass, 29 fail. From row 34
+  (`morse`, 22:27:40) every row failed in 1 to 8 s with "the capture
+  failed (captures/wf/cat_X.status)"; no `.status`, `.js` or `.csv` was
+  written for any of them.
+- **Root cause:** after row 33's capture, WaveForms did not exit within
+  the 20 s the script waits after `-killapp` (why it did not is not
+  known; the Dock and the OLED status worked to the end). The scripts'
+  guard for a WaveForms the user has open ("quit it first", exit 1) then
+  ended each later capture before it began, and the sweep's loop wrote
+  any exception as that row's fail and went on.
+- **Found by:** reading the results after the film.
+- **Now covered by:** the scripts end a WaveForms they started if it
+  does not close when asked, and, in a sweep (`KEYER_WF_CLOSE_STALE=1`),
+  close one left open before a capture. `bench_marathon.py run` treats a
+  capture that never started (no `.status`) as no result: once more,
+  then the sweep stops with nothing written for the row (exit 3;
+  `--resume` goes on). `test_a_capture_that_never_started_stops_the_sweep`.
+  Not yet run on the board (it was unplugged when this was written).
+  `docs/bench_marathon.md` 4.3 says which rows have no recording.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -1893,3 +1915,4 @@ Ahan, at the bench, 2026-12-25 evening, before the second film:
 - 2026-12-25 (afternoon, at the bench): F-024. W5 to W13 in; `bench lines` (fw/lines.s, tools/bench_lines.py) checks all 16 AD3 lines on the board. `bench video1` and `bench video2` run the validation back to back with a wire check first, the result of each run on the OLED and the stick, a results ledger, and at the end the summary page (`docs/bench_1225.md`), BENCH 8.9 rows, the marathon's section, commit and push (`tools/bench_status.py`, `tools/bench_record.py`). Practised on the board: 8.5-lin, 8.5-midi, 8.5-song, 8.5-delay, 8.8, 8.11 and 8.6 pass (8.6's five protocols on the FPGA for the first time); the marathon on arm_itm, ad5626, adf435x, am230x pass, `aud` fails by the harness's rounding (FB-046, noted in bench_marathon.md 4.1 before the filmed run). 8.2 and 8.3 not practised (they need Ahan's eye). The AD3's flywire connector came loose four times after the first all-pass check (DIO 5; 10; 8, 10, 12; 8): reseated and taped with the power off, then three wire checks in a row passed. FB-044 to FB-047. Tests: test_evening, test_bench_record, test_bench_marathon, test_bench_lines, test_bench_garageband, test_faults, test_bench_faults 60 passed; the full tools suite was not run to its end locally (stopped after 25 min; `check` on ffd79dc was still running at the session's end). The filmed runs are Ahan's, after the session: their rows and pushes come from the commands.
 - 2026-12-25 (evening, at the bench): the hardware validation was filmed by Ahan (take `film`, 18:14 to 18:53): the wire check and all 7 tests pass (b4a1048, a3760f7; runs of a3760f7: test, docs, protocols, sigrok, latency green, `check` still running when written). Its first push waited 14 minutes on a macOS sign-in dialog with nobody in the room; the sweep's launcher now tries a dry-run push before its start prompt. F-025 (protocol sweep; terse screen), FB-050. Load test for filming beside a video encode: with a 4K x264 encode on every core, ad5626, adf435x and am230x pass, but am230x (Record mode) took 401 s against 79 s without it; arm_itm was cut off by the test's own 540 s limit, no result. The Dock's USB dropped twice this evening (20:1x and 20:32); `bench ready` and `bench lines` pass after each replug.
 - 2026-12-25 (21:45, at the bench): the first filmed sweep (20:55) stopped at 21:30, 32 of 60 run (30 pass; aud as 4.1, dsi FB-051): the laptop was on battery and hibernated; it woke at 21:40 on the charger with the run's processes still alive, which were stopped. Its 32 results, log and the dsi recording are kept under `captures/bench_1225/sweep_20261225_205552_film*`; the ledger has a hand-written fail row for it. The sweep starts again from the first protocol (`captures/bench/marathon.jsonl` is empty again). bench_marathon.md 4.2 written before the second take.
+- 2026-12-25 (22:50): the second filmed sweep (21:49 to 22:30; aff763c, f767d4f) is 31 pass, 29 fail on paper: rows 1 to 33 real (31 pass; aud, dsi as noted before it), rows 34 to 60 without a recording (FB-052, WaveForms left open). bench_marathon.md 4.3. Harness fixed and tested off the board (24 pass); the 27 rows are owed a run. The film is IMG_7255.MOV, 52:17, started 21:48:55.

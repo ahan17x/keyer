@@ -332,6 +332,10 @@ class Count:
         self.out.flush()
 
 
+class NoCapture(Exception):
+    """The capture tool did not start: no recording, so no result (FB-052)."""
+
+
 def run(argv):
     ap = argparse.ArgumentParser(prog="bench_marathon.py run")
     ap.add_argument("--serial", required=True)
@@ -353,6 +357,7 @@ def run(argv):
     skip = done_ids(a.results) if a.resume else set()
     os.makedirs(os.path.dirname(a.results), exist_ok=True)
     n_pass = n_fail = 0
+    os.environ["KEYER_WF_CLOSE_STALE"] = "1"     # unattended: a WaveForms left open is closed, not a fail (FB-052)
     count = Count([r["id"] for r in rows], a.results, build=a.build) if a.board else None
     def status(lines, color):
         if not a.status:
@@ -382,11 +387,29 @@ def run(argv):
             args = argparse.Namespace(serial=a.serial, clock=CLK, core=0, buffered=buffered,
                                       seconds=int(8 + r["run_s"] + 3) if not buffered else 20,
                                       rate=RECORD_RATE, lead=8 if not buffered else 1)
-            path, out = bc.run_board(case, args, name)
+            try:
+                path, out = bc.run_board(case, args, name)
+            except Exception:  # noqa: BLE001
+                if os.path.exists(os.path.join(ROOT, "captures", "wf", name + ".status")):
+                    raise                       # the capture ran and went wrong: this row's fail
+                # the capture tool never started: not a result. Once more, then stop the sweep (FB-052)
+                print("%s: the capture tool did not start, trying once more" % pid, flush=True)
+                try:
+                    path, out = bc.run_board(case, args, name)
+                except Exception as e:  # noqa: BLE001
+                    if os.path.exists(os.path.join(ROOT, "captures", "wf", name + ".status")):
+                        raise
+                    raise NoCapture("%s: %s" % (type(e).__name__, str(e)[:200]))
             res["capture"] = os.path.relpath(path, ROOT)
             res["outbox"] = " ".join("%02X" % b for b in out or [])
             bc.judge_csv(case, path, int(case["clk_hz"]), dio=DIO)     # the check's own clock
             res["result"] = "pass"
+        except NoCapture as e:
+            if count:
+                count.close()
+            print("stopped at %s: no recording, the capture tool did not start twice (%s). "
+                  "Nothing is written for it; --resume goes on from here." % (pid, e), flush=True)
+            return 3
         except AssertionError as e:
             res.update(result="fail", why=str(e)[:300])
         except Exception as e:  # noqa: BLE001: one row's trouble is that row's fail

@@ -22,6 +22,14 @@ OUT="$PWD/captures/wf"
 mkdir -p "$OUT"
 [ -x "$WF" ] || { echo "no WaveForms at $WF"; exit 1; }
 [ -f "$WS" ] || { echo "no workspace $WS: save it once from the GUI (docs/BENCH.md 8.5)"; exit 1; }
+if pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms" && [ "${KEYER_WF_CLOSE_STALE:-}" = 1 ]; then
+  # an unattended sweep: an instance the capture before left open is closed, not a reason to fail (FB-052)
+  "$WF" -app 0 -killapp >/dev/null 2>&1 &
+  for _ in $(seq 1 20); do pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms" || break; sleep 1; done
+  pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms" && { pkill -f "WaveForms.app/Contents/MacOS/WaveForms"; sleep 3; }
+  pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms" && { pkill -9 -f "WaveForms.app/Contents/MacOS/WaveForms"; sleep 2; }
+  echo "WaveForms was still open from the capture before: closed"
+fi
 if pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms"; then
   echo "WaveForms is running and holds the AD3: quit it first"; exit 1
 fi
@@ -52,6 +60,9 @@ done
 if pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms"; then
   "$WF" -app 0 -killapp >/dev/null 2>&1 &
   for _ in $(seq 1 20); do pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms" || break; sleep 1; done
+  # this script started it: if it does not close when asked, end it (FB-052)
+  pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms" && { pkill -f "WaveForms.app/Contents/MacOS/WaveForms"; sleep 3; }
+  pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms" && { pkill -9 -f "WaveForms.app/Contents/MacOS/WaveForms"; sleep 2; }
 fi
 cat "$STATUS" 2>/dev/null || echo "no status: the script did not run (see $OUT/$NAME.app.log)"
 grep -q "^done" "$STATUS" 2>/dev/null || exit 1
