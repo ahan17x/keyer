@@ -1579,6 +1579,25 @@ Ahan, at the bench, 2026-12-25 evening, before the second film:
   run, fails so; `flexray`, new, passes). No filmed run was affected:
   `captures/bench/marathon.jsonl` did not exist.
 
+### FB-051 2026-12-25 tools/bench_marathon.py (harness): dsi's first-frame window is measured from a Record-mode recording's first sample
+
+- **Symptom:** `dsi` failed on the board in the first filmed sweep:
+  "first start edge at 6757.316 ms after reset (allowed 5 to 10 ms)".
+  Predicted pass.
+- **Root cause:** `dsi` is a Record-mode row (its 60 ms of frames do not
+  fit a buffer). The recording begins 5.5 s before its trigger point and
+  holds no mark of the chip's reset; the harness hands the judge sample
+  times counted from the first sample, and the judge checks the first
+  start edge against 5 to 10 ms after reset. The frames themselves pass
+  every other check (44 edges over 60.0 ms).
+- **Found by:** the first filmed sweep, 2026-12-25 21:07.
+- **Now covered by:** nothing in code, on purpose: the harness is not
+  changed between two filmed takes. `docs/bench_marathon.md` 4.2 states
+  before the second take that `dsi` is expected to fail for this reason.
+  After the film: give Record-mode rows a reset mark (a line the firmware
+  drops at start, as uo5 does for buffered rows) or drop absolute-time
+  checks for them, and run `dsi` again.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -1873,3 +1892,4 @@ Ahan, at the bench, 2026-12-25 evening, before the second film:
 - 2026-12-24/25 (bench evening): F-023. The 8.1 retest passed (8.9); W1 to W4 in. The GarageBand shot built and rehearsed on the board (`tools/bench_garageband.py`, `tools/coremidi.py`, song.py's `cut` and `--octaves`; 8.9 has the 18 logged runs): 4671 of 4671 bytes in every run; FB-042 and FB-043 found and fixed. For the next day: `tools/evening.py` (one `bench` command a run, BENCH 8), the marathon's `--board` count, `~/keyer`; 8.5's MIDI-version prediction for final2_45.mid registered from the model. Tests: test_song and test_bench_garageband 30 passed; test_evening and test_bench_marathon 14 passed.
 - 2026-12-25 (afternoon, at the bench): F-024. W5 to W13 in; `bench lines` (fw/lines.s, tools/bench_lines.py) checks all 16 AD3 lines on the board. `bench video1` and `bench video2` run the validation back to back with a wire check first, the result of each run on the OLED and the stick, a results ledger, and at the end the summary page (`docs/bench_1225.md`), BENCH 8.9 rows, the marathon's section, commit and push (`tools/bench_status.py`, `tools/bench_record.py`). Practised on the board: 8.5-lin, 8.5-midi, 8.5-song, 8.5-delay, 8.8, 8.11 and 8.6 pass (8.6's five protocols on the FPGA for the first time); the marathon on arm_itm, ad5626, adf435x, am230x pass, `aud` fails by the harness's rounding (FB-046, noted in bench_marathon.md 4.1 before the filmed run). 8.2 and 8.3 not practised (they need Ahan's eye). The AD3's flywire connector came loose four times after the first all-pass check (DIO 5; 10; 8, 10, 12; 8): reseated and taped with the power off, then three wire checks in a row passed. FB-044 to FB-047. Tests: test_evening, test_bench_record, test_bench_marathon, test_bench_lines, test_bench_garageband, test_faults, test_bench_faults 60 passed; the full tools suite was not run to its end locally (stopped after 25 min; `check` on ffd79dc was still running at the session's end). The filmed runs are Ahan's, after the session: their rows and pushes come from the commands.
 - 2026-12-25 (evening, at the bench): the hardware validation was filmed by Ahan (take `film`, 18:14 to 18:53): the wire check and all 7 tests pass (b4a1048, a3760f7; runs of a3760f7: test, docs, protocols, sigrok, latency green, `check` still running when written). Its first push waited 14 minutes on a macOS sign-in dialog with nobody in the room; the sweep's launcher now tries a dry-run push before its start prompt. F-025 (protocol sweep; terse screen), FB-050. Load test for filming beside a video encode: with a 4K x264 encode on every core, ad5626, adf435x and am230x pass, but am230x (Record mode) took 401 s against 79 s without it; arm_itm was cut off by the test's own 540 s limit, no result. The Dock's USB dropped twice this evening (20:1x and 20:32); `bench ready` and `bench lines` pass after each replug.
+- 2026-12-25 (21:45, at the bench): the first filmed sweep (20:55) stopped at 21:30, 32 of 60 run (30 pass; aud as 4.1, dsi FB-051): the laptop was on battery and hibernated; it woke at 21:40 on the charger with the run's processes still alive, which were stopped. Its 32 results, log and the dsi recording are kept under `captures/bench_1225/sweep_20261225_205552_film*`; the ledger has a hand-written fail row for it. The sweep starts again from the first protocol (`captures/bench/marathon.jsonl` is empty again). bench_marathon.md 4.2 written before the second take.

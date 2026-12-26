@@ -1840,6 +1840,9 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | 8.8 three cores at once (hardware validation, film) | 2026-12-25 18:23 | keyer-s5-97-g24b0e02 N=3 | pass; board run: n3 OK; sigrok CAN: 62 frames ACKed, identifiers 0x244 0x245 (sent 0x244 and 0x245), 0 warnings or errors; song.py: every message and edge as the plan; log `captures/bench_1225/8_8_20261225_182319_film.log` | yes |
 | 8.11 3 devices from 3 tiles (hardware validation, film) | 2026-12-25 18:31 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_11_20261225_183158_film.log` | yes |
 | 8.6 five protocols on the FPGA (hardware validation, film) | 2026-12-25 18:33 | keyer-s5-97-g24b0e02 N=3 | pass; ir_rc6     pass; tdm_audio  pass; wiegand    pass; flexray    pass; sle44xx    pass; log `captures/bench_1225/8_6_20261225_183304_film.log` | yes |
+| ready load and check the build (single run, film) | 2026-12-25 20:55 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/ready_20261225_205526_film.log` | yes |
+| lines every AD3 wire on its pin (protocol sweep, film) | 2026-12-25 20:55 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_205531_film.log` | yes |
+| sweep 60 protocols, each against its prediction (protocol sweep, film) | 2026-12-25 20:55 | keyer-s5-97-g24b0e02 N=3 | fail; interrupted: the Mac hibernated on low battery at 21:30 with 32 of 60 protocols run (30 pass; aud and dsi fail); run again from the first protocol; row written by hand after the run: the run did not reach its end; the 32 results: captures/bench_1225/sweep_20261225_205552_film/results_interrupted.jsonl; dsi: first start edge 6757.316 ms after the recording's first sample, where the judge allows 5 to 10 ms after reset (bench_marathon.md 4.2, FB-051); log `captures/bench_1225/sweep_20261225_205552_film.log` | yes |
 
 ### 8.10 Overnight: the bench marathon (F-013 a)
 

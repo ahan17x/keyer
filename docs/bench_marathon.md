@@ -145,6 +145,26 @@ prediction (fixed sampling phases) cannot show. The harness is not
 changed before the filmed run, so **`aud` is expected to fail there for
 this reason**, and its row will say so (FACTORY_LOG FB-046).
 
+### 4.2 Noted before the second filmed run (2026-12-25, 21:50)
+
+The prediction above is unchanged. The first filmed sweep (20:55) ended
+at 21:30 with 32 of 60 protocols run, when the laptop hibernated on a
+low battery; its results are kept as
+`captures/bench_1225/sweep_20261225_205552_film/results_interrupted.jsonl`
+and are not part of section 5. In it `aud` failed as 4.1 says, and
+`dsi` failed with one complaint: "first start edge at 6757.316 ms after
+reset (allowed 5 to 10 ms)". The recording (`cat_dsi.vcd.gz` beside the
+results; Record mode, 11 s at 1 MS/s) has the DSI line's 44 edges from
+1.257316 s to 1.317315 s, 60.0 ms of activity as the plan lists
+(59.904 ms), and no other complaint from the judge. The recording starts
+5.5 s before its trigger point, and the harness counts time from the
+recording's first sample: 5.5 s + 1.257316 s = 6757.316 ms. A Record-mode
+recording carries no mark of the chip's reset, so the judge's
+first-frame window cannot be checked this way; the model's prediction
+counts from reset and cannot show this. The harness is not changed
+before the second filmed run, so **`dsi` is expected to fail there for
+this reason**, beside `aud` (FACTORY_LOG FB-051).
+
 ## 5. Results
 
 None yet.
