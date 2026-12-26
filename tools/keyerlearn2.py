@@ -98,6 +98,7 @@ def fit_period(times, tol=2, least=LEAST):
 
 
 class Chips(object):
+    events = False
     """The wave on a grid: W[ch][i] is one int, bit r the level of channel
     ch in recording r during chip i. Chip i begins T * i cycles after the
     recording's first change; off[ch] is how late the channel is written."""
@@ -233,6 +234,7 @@ def cut_chips(c, case, singles, seqs, t0, skip, near=5):
 # ---------------------------------------------------------------- cells
 
 class Cell(object):
+    events = False
     """P chips that are a function of k bits. prim: the (chip, channel) each
     bit is read from; rule[(chip, channel)] = (constant, mask of bits)."""
 
@@ -311,7 +313,7 @@ def holds(W, cell, at, full, D=None):
     return True
 
 
-def find_cells(W, R, D, maxp=40):
+def find_cells(W, R, D, maxp=40, can=None):
     """Candidate cells, best first: the chips they save over sending every
     chip as a bit of its own."""
     n = len(W[0])
@@ -342,7 +344,7 @@ def find_cells(W, R, D, maxp=40):
                     break
                 cell = Cell()
                 cell.P, cell.prim, cell.rule, cell.k, cell.D, cell.at, cell.near = P, prim, rule, len(prim), list(D[s:s + P]), s, D.near
-                if prim and sendable(cell, nch):
+                if prim and (can or sendable)(cell, nch):
                     key = (P, s % P, tuple(cell.D), tuple(sorted(rule.items())))
                     if key not in seen:
                         seen.add(key)
@@ -703,6 +705,321 @@ def rev_bits(v, w):
     return int(format(v, "0%db" % w)[::-1], 2)
 
 
+# ---------------------------------------------------------------- events: codes in which a bit sets a length
+
+class Events(object):
+    """The wave as a row of events, the same row in every recording: what
+    differs is how long the wire rests before an event and how many pulses
+    a burst has. It has the shape of Chips: "chip" i is event i, D[i] says
+    what kind of event it is, and the rows W hold, one bit a recording,
+    which of two lengths the rest and the burst have there."""
+    events = True
+
+
+def carrier(recs, ch):
+    """Is this channel a carrier: pulses of one width, one period, in
+    bursts? (active level, width, mean period, highest number of pulses) or
+    None."""
+    diffs, widths = {}, {}
+    act = None
+    for r in recs:
+        e = r.edges[ch]
+        if len(e) < 2:
+            continue
+        a = 1 - r.init[ch]
+        if act is None:
+            act = a
+        if a != act or len(e) % 2:
+            return None
+        for i in range(0, len(e), 2):
+            d = e[i + 1][0] - e[i][0]
+            widths[d] = widths.get(d, 0) + 1
+            if i:
+                d = e[i][0] - e[i - 2][0]
+                diffs[d] = diffs.get(d, 0) + 1
+    if not diffs:
+        return None
+    per = max(sorted(diffs), key=lambda d: sum(n for x, n in diffs.items() if abs(x - d) <= 1))
+    near = dict((d, n) for d, n in diffs.items() if abs(d - per) <= 3)
+    if sum(near.values()) < 0.8 * sum(diffs.values()) or max(widths) - min(widths) > 4:
+        return None
+    mean = sum(d * n for d, n in near.items()) / float(sum(near.values()))
+    on = sum(d * n for d, n in widths.items()) / float(sum(widths.values()))
+    return act, on, mean
+
+
+def event_row(r, skip, cars, near=7):
+    """The events of one recording: [(time, ((offset, channel, level or
+    "burst"), ...), pulses)]."""
+    items = []
+    pre = k1.merged(r)[:skip]
+    cut = pre[-1][0] if pre else -1
+    for ch, e in enumerate(r.edges):
+        e = [x for x in e if x[0] > cut]
+        car = cars.get(ch)
+        if not car:
+            items += [(t, ch, v, 0) for t, v in e]
+            continue
+        _, _, per = car
+        i = 0
+        while i < len(e):
+            j = i
+            while j + 2 < len(e) and abs(e[j + 2][0] - e[j][0] - per) <= 4:
+                j += 2
+            items.append((e[i][0], ch, "burst", (j - i) // 2 + 1))
+            i = j + 2
+    items.sort(key=lambda x: (x[0], x[1]))
+    out = []
+    for t, ch, v, n in items:
+        if out and t - out[-1][0] <= near and all(x[1] != ch for x in out[-1][1]) and not (n and out[-1][2]):
+            out[-1][1].append((t - out[-1][0], ch, v))
+            out[-1][2] += n
+        else:
+            out.append([t, [(0, ch, v)], n])
+    return [(t, w, n) for t, w, n in out]
+
+
+def to_events(case, singles, multis, skip, cars, endless=False):
+    rows = [event_row(r, skip, cars) for r in singles]
+    if any(not x for x in rows):
+        raise Decline("a recording shows no change")
+    c = Events()
+    # a carrier still running when the recording ends has no last pulse
+    c.tail = None
+    if endless and not all(x[-1][2] > 4 and r.end - k1.merged(r)[-1][0] < 2 * max(cars[ch][2] for ch in cars) for x, r in zip(rows, singles)):
+        raise Decline("no carrier runs on to the end")
+    if endless:
+        c.tail = next(ch for _, ch, v in rows[0][-1][1] if v == "burst")
+        rows = [x[:-1] + [(x[-1][0], x[-1][1], 1)] for x in rows]
+    kinds = [tuple(sorted((c, v) for _, c, v in w)) for _, w, _ in rows[0]]
+    for x in rows[1:]:
+        if [tuple(sorted((c, v) for _, c, v in w)) for _, w, _ in x] != kinds:
+            raise Decline("the recordings do not show the same row of events")
+    n = len(kinds)
+    # the messages of the longer recordings, each a row of its own; how many went before it is one more byte of it
+    c.msgs = [r.msgs[0] + [0] for r in singles]
+    more = []
+    for r in multis:
+        x = event_row(r, skip, cars)
+        for j, m in enumerate(r.msgs):
+            y = x[j * n:(j + 1) * n]
+            if len(x) != n * len(r.msgs) or [tuple(sorted((a, v) for _, a, v in w)) for _, w, _ in y] != kinds:
+                more = None
+                break
+            more.append((m + [j], y))
+        if more is None:
+            break
+    if more:
+        c.msgs += [m for m, _ in more]
+        rows += [y for _, y in more]
+    R = len(rows)
+    c.n, c.kinds, c.cars = n, kinds, cars
+    per = max(cars[ch][2] for ch in cars) if cars else 0
+    # the tick: the carrier's period is a whole number of them, and every event lies on one
+    fit = None
+    for m in range(1, 9) if cars else [0]:
+        fit = event_ticks(rows, per, m)
+        if fit:
+            break
+    if not fit:
+        raise Decline("the events lie on no common time grid")
+    c.T, c.m, ticks = fit
+    c.tol = 1
+    rest = [[0] * R for _ in range(n)]
+    for r in range(R):
+        for i in range(1, n):
+            rest[i][r] = ticks[r][i] - ticks[r][i - 1] - rows[r][i - 1][2] * c.m
+            if rest[i][r] < 0:
+                raise Decline("an event during a burst")
+    puls = [[rows[r][i][2] for r in range(R)] for i in range(n)]
+    c.rests, rb = lengths(rest, kinds, "a pause")
+    c.pulses, pb = lengths(puls, kinds, "a burst")
+    # the writes of an event in the order and at the distances seen most
+    c.writes = []
+    for i in range(n):
+        off = {}
+        for r in range(R):
+            for o, ch, v in rows[r][i][1]:
+                off.setdefault((ch, v), []).append(o)
+        w = sorted((k1._mode(v), k) for k, v in off.items())
+        c.writes.append(tuple(sorted(((o - w[0][0], ch, v) for o, (ch, v) in w), key=lambda x: (x[2] == "burst", x[0]))))
+    longer(c, rb, pb)
+    n, kinds = c.n, c.kinds
+    c.W = [w for w in rb + pb]
+    c.rowof = [("rest", k) for k in range(len(rb))] + [("pulses", k) for k in range(len(pb))]
+    sig = {}
+    c.D = Steps([sig.setdefault((kinds[i], c.rests[i], c.pulses[i]), len(sig) + 1) for i in range(n)])
+    c.E = 0
+    c.off = [0] * len(case["pads"])
+    c.start = list(singles[0].init)
+    c.init = list(c.start)
+    c.pre = k1.merged(singles[0])[:skip]
+    return c
+
+
+def longer(c, rb, pb):
+    """The rest before the first bit is often longer than the one before the
+    others, by the same time for either value of the bit. That time becomes
+    an event of its own, one without writes, so that the first bit is like
+    the others."""
+    groups = {}
+    for i in range(c.n):
+        groups.setdefault((c.kinds[i], c.pulses[i], len(c.rests[i])), []).append(c.rests[i])
+    i = 0
+    while i < c.n:
+        g = groups.get((c.kinds[i], c.pulses[i], len(c.rests[i])), [])
+        usual = max(sorted(set(g)), key=g.count) if g else c.rests[i]
+        d = c.rests[i][0] - usual[0]
+        if d > 0 and g.count(usual) > 1 and tuple(x + d for x in usual) == c.rests[i]:
+            c.rests[i] = usual
+            c.rests.insert(i, (d,))
+            c.pulses.insert(i, (0,))
+            c.kinds.insert(i, ())
+            c.writes.insert(i, ())
+            for w in rb + pb:
+                w.insert(i, 0)
+            c.n += 1
+            i += 1
+        i += 1
+
+
+def event_ticks(rows, per, m, tol=2.5):
+    """(T, ticks of a carrier period, tick of each event) or None."""
+    ts = [[t - x[0][0] for t, _, _ in x] for x in rows]
+    if m:
+        T = int(round(per / m))
+        most = max(n for x in rows for _, _, n in x)
+        if T < 8 or abs(per - m * T) * most > tol:
+            return None
+        good = [T]
+    else:
+        small = min(b - a for x in ts for a, b in zip(x, x[1:]))
+        good = []
+        for k in range(1, 41):
+            lo, hi = int((small - 4) // k), int((small + 4) // k) + 1
+            if lo < LEAST:
+                break
+            good += [T for T in range(hi, lo - 1, -1) if T not in good]
+    for T in good:
+        # the first event may itself lie a little off the grid of the others
+        off = [t - round(t / float(T)) * T for x in ts for t in x]
+        mid = (max(off) + min(off)) / 2.0
+        if max(off) - min(off) <= 2 * tol and abs(mid) <= tol:
+            return T, m, [[int(round((t - mid) / float(T))) for t in x] for x in ts]
+    return None
+
+
+def lengths(val, kinds, what):
+    """val[i][r]: the length at event i in recording r. Where it varies it
+    may take two or four values; events of the same kind with one of those
+    values belong to the same choice. Returns the choice of each event (its
+    values, sorted) and rows of bits that pick from it."""
+    R = len(val[0])
+    sets = {}
+    for i, v in enumerate(val):
+        have = set(v)
+        if len(have) > 1:
+            mine = sets.setdefault(kinds[i], [])
+            for x in [x for x in mine if x & have]:
+                have |= x
+                mine.remove(x)
+            mine.append(have)
+    for k in sets:
+        for x in sets[k]:
+            if len(x) > 4:
+                raise Decline("%s takes %d lengths" % (what, len(x)))
+    choice, rows = [], []
+    for i, v in enumerate(val):
+        c = next((x for x in sets.get(kinds[i], []) if v[0] in x), None)
+        choice.append(tuple(sorted(c)) if c else (v[0],))
+    wide = max(len(c) for c in choice)
+    for k in range(0 if wide < 2 else 1 if wide == 2 else 2):
+        rows.append([sum((choice[i].index(v[r]) >> k & 1) << r for r in range(R)) for i, v in enumerate(val)])
+    return choice, rows
+
+
+def pick(ch, cell, p, what, i):
+    """The length of event i (phase p of the cell) for the bit 0 and 1."""
+    c = (ch.rests if what == "rest" else ch.pulses)[i]
+    got = []
+    for b in (0, 1):
+        x = 0
+        for row, (w, k) in enumerate(ch.rowof):
+            if w == what:
+                k0, m = cell.rule[(p, row)]
+                x |= (k0 ^ (b if m else 0)) << k
+        got.append(c[x] if x < len(c) else None)
+    if None in got:
+        raise Late("a length that was never seen")
+    return got
+
+
+def event_code(ch, pads, i, rest, puls, scratch):
+    """Event i: the wait before it and its writes, for the bit in C."""
+    out = []
+    w = []
+    a, b = rest
+    if a != b:
+        w += ["%s @>L" % ("bcc" if b > a else "bcs")] + wait(abs(a - b)) + ["@L:"]
+    w += wait(min(a, b), scratch)
+    load = []
+    if puls[0]:
+        def ld(n):
+            return "%s r2, %d" % ("ldi" if n < 256 else "ldw", n)
+        load = [ld(puls[0])] + (["bcc @>N", ld(puls[1]), "@N:"] if puls[1] != puls[0] else [])
+    out += w + load if any("r2" in x for x in w) else load + w
+    wr = [(o, "%s %s" % ("set" if v else "clr", pin_name(pads[c]))) for o, c, v in ch.writes[i] if v != "burst"]
+    out += spaced(wr)
+    for _, c, v in ch.writes[i]:
+        if v == "burst":
+            act, on, _ = ch.cars[c]
+            pin = pin_name(pads[c])
+            k = int(round(on / 2.0)) - 1
+            out += ["@B:", "%s %s" % ("set" if act else "clr", pin)] + (["nop"] if k == 1 else ["delay %d" % (k - 1)] if k > 1 else [])
+            out += ["%s %s" % ("clr" if act else "set", pin), "waitd %d" % ch.m, "djnz r2, @<B"]
+    return out
+
+
+def event_bit(ch, pads, cell):
+    """One bit as the events of its cell; the bit is in C and stays there."""
+    out = []
+    for p in range(cell.P):
+        i = cell.at + p
+        out += event_code(ch, pads, i, pick(ch, cell, p, "rest", i), pick(ch, cell, p, "pulses", i), False)
+    return out
+
+
+def event_raw(ch, pads, a, n):
+    """Events that are the same in every recording."""
+    out = []
+    for i in range(a, a + n):
+        x = [ch.rests[i], ch.pulses[i]]
+        for j, what in enumerate(("rest", "pulses")):
+            k = 0
+            for row, (w, b) in enumerate(ch.rowof):
+                if w == what and ch.W[row][i]:
+                    k |= 1 << b
+            x[j] = [x[j][k]] * 2
+        out.append(event_code(ch, pads, i, x[0], x[1], True))
+    return out
+
+
+def number_labels(lines):
+    """@<X is the last label @X: before it, @>X the next one after it."""
+    seen = {}
+    out = []
+    for x in lines:
+        y = x.strip()
+        if y.startswith("@") and y.endswith(":"):
+            seen[y[1:-1]] = seen.get(y[1:-1], 0) + 1
+            x = "%s_%d:" % (y[1:-1], seen[y[1:-1]])
+        elif "@" in x:
+            head, ref = x.split("@")
+            x = "%s%s_%d" % (head, ref[1:], seen.get(ref[1:], 0) + (ref[0] == ">"))
+        out.append(x)
+    return out
+
+
 # ---------------------------------------------------------------- the program
 
 class Regs2(object):
@@ -716,7 +1033,7 @@ class Regs2(object):
         return self.free.pop(0)
 
 
-def load_words(words, nbytes, pool):
+def load_words(words, nbytes, pool, state=None):
     """Assembly that fills r0 for each word in turn. The bytes come from the
     inbox in order; one that is wanted once, next and alone goes straight
     into r0. Returns ([lines before each word], lines after the last)."""
@@ -727,6 +1044,9 @@ def load_words(words, nbytes, pool):
             if i not in uses[b]:
                 uses[b].append(i)
     R = Regs2(pool)
+    if state:
+        R.where[nbytes] = state         # the count of messages: a byte that is there from the start and stays
+        uses[nbytes] = [len(words)]
     popped = 0
     out = []
 
@@ -757,7 +1077,7 @@ def load_words(words, nbytes, pool):
         need = sorted(set(b for (b, _, _), _ in terms))
         direct = None
         for b in need:
-            if b >= popped:
+            if b >= popped and b not in R.where:
                 last = b == need[-1]
                 if last and uses[b] == [i] and sum(1 for (x, _, _), _ in terms if x == b) == 1:
                     while popped < b:
@@ -971,7 +1291,7 @@ class Plan(object):
 def reading(case, ch, singles, aff, cell, start, log, least=3):
     """One reading of the chips: stretches and, for the cells, the payload
     as affine expressions."""
-    R = len(singles)
+    R = aff.R
     full = (1 << R) - 1
     parts = cover(ch.W, cell, start, R, ch.D)
     p = Plan()
@@ -1027,6 +1347,7 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
         inner = Cell()
         inner.P, inner.k, inner.prim, inner.D = p.inner.P, 1, p.inner.prim, p.inner.D
         inner.rule = dict((x, (c ^ (m & 1), m)) for x, (c, m) in p.inner.rule.items())
+        inner.at, inner.events = getattr(p.inner, "at", None), ch.events
         if frame and frame[1] & 1:
             frame = (frame[0], frame[1], [("p", x[1] ^ 1) if isinstance(x, tuple) else x for x in frame[2]])
     pads = case["pads"]
@@ -1040,7 +1361,7 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
             init.append("set %s" % name)
     at = None
     for t, c, v in ch.pre:
-        init += (delay((t - at) // 2 - 1) if at is not None else []) + ["%s %s" % ("set" if v else "clr", pin_name(pads[c]))]
+        init += delay((t - at) // 2 - 1 if at is not None else min(400, t // 2 - 1 - len(init))) + ["%s %s" % ("set" if v else "clr", pin_name(pads[c]))]
         at = t if at is None else at + 2 * max(1, (t - at) // 2)
         level[c] = v
     # registers
@@ -1070,6 +1391,11 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
         if not pool:
             raise Late("out of registers for the second half of a check")
         creg["hold"] = pool.pop()
+    state = None
+    if any(e >> (1 + 8 * case["nbytes"]) for e in p.exprs if e is not None):
+        if not pool:
+            raise Late("out of registers for the count of messages")
+        state = pool.pop()
     # the script
     pos = 0
     words_all = []
@@ -1085,7 +1411,7 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
             words_all += ws
         else:
             marks.append(("raw", a, n))
-    loads, tail = load_words(words_all, case["nbytes"], list(pool))
+    loads, tail = load_words(words_all, case["nbytes"], list(pool), state)
     held = set()
     for code in loads:
         for x in code:
@@ -1094,6 +1420,9 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
     script = []
     for m in marks:
         if m[0] == "raw":
+            if ch.events:
+                script += ["\n".join(x) for x in event_raw(ch, pads, m[1], m[2]) if x]
+                continue
             c = raw_code(ch, pads, m[1], m[2], full, level)
             step = []
             for x in c:                     # a wait and the writes after it are one item
@@ -1108,10 +1437,12 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
                 script.append("\n".join(words_all[i].pre + loads[i] + ["ldi r1, %d" % words_all[i].n, "call send"]))
             level = after_cells(ch, p, m, full)
     script += tail
+    if state:
+        script.append("inc %s" % state)
     counters = [r for r in ("r7", "r6", "r5", "r4", "r3") if r in pool and r not in held]
     script = fold(script, counters)
     # the routine that sends r1 bits from r0
-    body = bit_code(inner, pads, ch.off, ch.E)
+    body = event_bit(ch, pads, inner) if ch.events else bit_code(inner, pads, ch.off, ch.E)
     shift = "shr r0" if lsb else "shl r0"
     s = ["send:"]
     body = body + check_steps(creg, body, lsb, neg, spare)
@@ -1143,12 +1474,19 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
     lines += init
     if used2:
         lines.append("ldi r3, 0")
+    if state:
+        lines.append("ldi %s, 0" % state)
     lines += delay(pad_start)
     lines += ["main:", "bfe main", "ldw r2, %d" % ch.T, "sett r2"]
     lines += script
+    if ch.events and ch.tail is not None:
+        # the carrier goes on until there is another message
+        x = event_code(ch, pads, ch.n - 1, (0, 0), (1, 1), False)
+        at = x.index("@B:")
+        lines += x[at:-1] + ["bfe @<B"]
     lines += wait(gap_ticks * ch.E, True) + delay(pad_gap) + ["jmp main"] + s
-    return "\n".join(x if x.endswith(":") else "\n".join(
-        y if y.endswith(":") else "        " + y for y in x.split("\n")) for x in lines) + "\n"
+    return "\n".join(x if x.endswith(":") else "        " + x for x in number_labels(
+        [y for x in lines for y in x.split("\n")])) + "\n"
 
 
 def words_with_checks(p, exprs, lo, hi, how, creg):
@@ -1228,6 +1566,8 @@ def turned(c, lsb):
 def pin_shows(cell):
     """The constant to add to the first pin's level at the end of a bit to
     have the bit, or None where the level does not tell."""
+    if getattr(cell, "events", False):
+        return None
     c, m = cell.rule[(cell.P - 1, 0)]
     return c if m else None
 
@@ -1441,16 +1781,46 @@ def common_start(singles, most=4):
     return n
 
 
-def learn_chips_from(case, singles, multis, aff, skip, log):
-    ch = to_chips(case, singles, skip)
-    R = len(singles)
+def learn_events(case, log):
+    """The same machinery over events in the place of chips."""
+    recs = case["recs"]
+    singles = [r for r in recs if len(r.msgs) == 1 and r.complete]
+    multis = [r for r in recs if len(r.msgs) > 1 and r.complete]
+    if len(singles) < 3:
+        raise Decline("too few recordings of one message")
+    cars = dict((c, x) for c in range(len(case["pads"])) for x in [carrier(singles, c)] if x)
+    errors = []
+    for skip in range(0, common_start(singles) + 1):
+        for use, endless in ([(cars, False), (cars, True), ({}, False)] if cars else [({}, False)]):
+            try:
+                ch = to_events(case, singles, multis, skip, use, endless)
+                aff = k1.Affine(ch.msgs)
+                log("events: %d, on a tick of %d cycles%s, %d recordings" % (
+                    ch.n, ch.T, "".join(", a carrier of %.1f cycles on %s" % (x[2], pin_name(case["pads"][c])) for c, x in use.items()), len(singles)))
+                return learn_chips_from(case, singles, multis, aff, skip, log, ch)
+            except Decline as e:
+                log("the first %d changes made once: %s" % (skip, e) if skip else str(e))
+                errors.append(str(e))
+    raise Decline(errors[0])
+
+
+def learn_chips_from(case, singles, multis, aff, skip, log, ch=None):
+    R = aff.R
     full = (1 << R) - 1
-    log("chips: %d of %s cycles, %d recordings" % (ch.n, " or ".join(str(d * ch.T) for d in sorted(set(ch.D))[:5]), R))
-    cells = find_cells(ch.W, R, ch.D)
+    if ch is None:
+        ch = to_chips(case, singles, skip)
+        log("chips: %d of %s cycles, %d recordings" % (ch.n, " or ".join(str(d * ch.T) for d in sorted(set(ch.D))[:5]), R))
+        cells = find_cells(ch.W, R, ch.D)
+    else:
+        if not ch.W:
+            raise Decline("nothing in the wave depends on the message")
+        cells = find_cells(ch.W, R, ch.D, can=lambda cell, nch: cell.k == 1)
+        for x in cells:
+            x[4].events = True
     errors, best = [], None
     todo = []
     for _, P, s, j, cell, least in [x + (w,) for x in cells[:24] for w in (3, 2)]:
-        name = "%d cells of %d chips with %d bits from chip %d on%s" % (j, P, cell.k, s, "" if least == 3 else ", sums of two bits as checks")
+        name = "%d cells of %d %s with %d bits from %s %d on%s" % (j, P, "events" if ch.events else "chips", cell.k, "event" if ch.events else "chip", s, "" if least == 3 else ", sums of two bits as checks")
         try:
             p = reading(case, ch, singles, aff, cell, s, lambda x: None, least)
             if least == 2 and not any(c.w == 1 or c.w > 1 for c in p.checks if k1.weight(p.exprs[c.at] or 6) == 2):
@@ -1495,16 +1865,19 @@ def learn_chips_from(case, singles, multis, aff, skip, log):
     return best
 
 
-def bit_name(e, lsb=True):
+def bit_name(e, nbytes=None):
     if e == 0 or e == 1:
         return str(e)
     ks = [k for k in range(e.bit_length() - 1) if (e >> (k + 1)) & 1]
-    return ("not " if e & 1 else "") + " xor ".join("byte %d bit %d" % (k >> 3, k & 7) for k in ks)
+    return ("not " if e & 1 else "") + " xor ".join(
+        ("bit %d of the count of messages sent" % (k & 7)) if k >> 3 == nbytes else "byte %d bit %d" % (k >> 3, k & 7) for k in ks)
 
 
 def describe_chips(case, best):
     p, ch = best["plan"], best["chips"]
     out = ["# What was learned", "",
+           "A row of %d events on a tick of %d cycles at %d Hz, on %s: a bit sets the length of a pause or a burst." % (
+               ch.n, ch.T, case["clk"], ", ".join(pin_name(x) for x in case["pads"])) if ch.events else
            "A wave in steps of %s at %d Hz, on %s." % (
                " or ".join("%d cycles (%s)" % (d * ch.T, k1.fmt_time(d * ch.T, case["clk"])) for d in sorted(set(ch.D))[:5]), case["clk"], ", ".join(pin_name(x) for x in case["pads"])), "",
            "Read as %s." % best["name"], ""]
@@ -1513,13 +1886,13 @@ def describe_chips(case, best):
             p.frame[1], p.frame[0] or "nothing",
             ["parity (%s)" % ("odd" if x[1] else "even") if isinstance(x, tuple) else x for x in p.frame[2]] or "nothing"), ""]
     out += ["The payload bits, in the order sent:", ""]
-    out += ["- %d: %s" % (i, bit_name(e)) for i, e in enumerate(p.exprs)]
+    out += ["- %d: %s" % (i, bit_name(e, case["nbytes"])) for i, e in enumerate(p.exprs)]
     out += ["- bits %d to %d are a check over the bits from %d on: %s" % (c.at, c.at + c.w - 1, c.a, check_name(c)) for c in p.checks]
     out += ["", "The program has %d words and reproduces every recording within %d cycles." % (best["words"], best["worst"]), ""]
     return "\n".join(out)
 
 
-READINGS = [("chips", learn_chips)]
+READINGS = [("chips", learn_chips), ("events", learn_events)]
 
 
 def learn(case, log, only_new=False):

@@ -65,6 +65,7 @@ The new readings are the subject of the rounds below.
 | the first learner (before) | 127 | | |
 | round 1 | 129 | `sbus_futaba`, `rc_encode` | none |
 | round 2 | 130 | `pjon` | none |
+| round 3 | 134 | `ir_sirc`, `ir_nec`, `t55xx`, `synth_toggle` | none |
 
 Of the 22 cases that fail at the start, 8 are the open development cases,
 2 are the status-byte cases and 12 are the failures of the first test.
@@ -140,4 +141,42 @@ sender whose step lengths wobble by 2 to 4 cycles.
 passed before fails. 18 tests on made-up formats pass.
 
 **What still fails.** The table of round 1, without `pjon`.
+
+### Round 3: a bit sets how long something lasts
+
+**The class.** In `ir_sirc`, `ir_nec` and `t55xx` a bit sets the length
+of a pulse or a pause, so every bit after it is somewhere else and no
+grid of chips fits. All three are bursts of a carrier. `synth_toggle` is
+of the same kind without a carrier, and one of its bits changes from
+message to message.
+
+**What changed.** A second new reading, "events".
+
+- A carrier is recognised by its pulses: one width, one period, in
+  bursts. A burst is then one event with a number of pulses.
+- The wave becomes a row of events, the same row in every recording.
+  Two things may differ: the pause before an event, and the pulses in a
+  burst. Where one takes two or four lengths it is one or two bits. The
+  search for a repeating cell, the payload, the checks and the program
+  are those of round 1.
+- A longer pause before the first bit is split off as a step of its own.
+- A carrier that still runs at the end of a recording is kept running
+  until the next message (`t55xx`).
+- The messages of a longer recording are taken apart, and the number of
+  messages sent before is one more byte that the payload may depend on.
+  That covers a toggle bit and a counter.
+
+**Score.** 130 before, 134 after. Gained `ir_sirc` (41 words), `ir_nec`
+(51), `t55xx` (51) and `synth_toggle` (38). Nothing that passed before
+fails. 22 tests on made-up formats pass.
+
+`ir_nec` is learned from 29 of its 45 runs; the other 16 do not fit the
+listener's memory. No run holds two messages, so the pause between two
+messages was never heard, and its judge sends one message only. The
+program's pause there is whatever its code takes.
+
+**What still fails.** `synth_serbranch`, `synth_stuffend`,
+`synth_stuffeq`, `adf435x`, `arm_etmv3`, `tlc5620`, `dcf77`, `sipi`,
+`graycode`, `em4305`, `spdif`, `morse`, `xy2_100`, `ltc26x7`, `pjdl`, for
+the reasons in round 1's table.
 
