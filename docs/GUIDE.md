@@ -18,7 +18,7 @@ which two chips talk. UART, SPI and I2C are the common ones for sensors,
 displays and debug ports; CAN is the one in cars. A chip
 normally has a fixed circuit for each one: a UART block, an SPI block.
 Keyer has none of those, except one small helper
-circuit for a few fast ones. It has three small processors
+circuit in each core for a few fast ones. It has three small processors
 whose instructions take a fixed, known time, so a short program can make
 the pattern itself and you can say in advance on which clock cycle an edge falls, counted from the
 start of the program. When it answers an edge from outside, the delay is known to
@@ -115,8 +115,13 @@ timer** removes that chore.
 
 Each thread has a timer that ticks every so many cycles; for UART, once
 per bit. `SETT` starts it, and the first tick comes one full period later. The thread also has a **deadline**, which is one of those ticks.
-`WAITD 1` means "move my deadline one tick on, and wait for it"; `WAITD 2`
-moves it two. The program does its work, reaches `WAITD 1` early, and
+Right after `SETT` the
+deadline counts as reached. `WAITD 1` means "move my deadline one tick on, and
+wait for it"; `WAITD 2` moves it two. (`SETD`, from section 2, does the same
+move counted from now, without waiting.)
+
+**The rule exactly:** `WAITD` finishes in the thread's first slot *after* the cycle
+in which the tick comes. The program does its work, reaches `WAITD 1` early, and
 waits. It does not matter whether the work took 4 slots or 40.
 
 If the work takes too long, the deadline has already passed: `WAITD`
@@ -244,8 +249,9 @@ still exactly 2,000: the extra work does not add up from one round to the next.
   two entries of its own, then stops and sets a flag that says so. (This is the
   exception promised in section 2: a thread that is started while the recorder
   is using its slot begins one slot late.)
-- **Replay** plays such a list back with the same timing, and can place an edge on
-  any cycle.
+- **Replay** plays such a list back with the same timing. It fetches two words ahead
+  in free slots, and its own counter writes the pins, not a thread. So it can place
+  an edge on any cycle, where a program has only every second one.
 
 ## 5. Three cores, one chip
 
@@ -326,7 +332,8 @@ the line were already quiet at that moment, core 1 would still invert it, and
 core 2 would take that for the start of a byte.
 
 This is `python3 tools/quickstart.py flip --text K` on the model, at the
-script's 12 MHz, where a bit lasts 104 cycles:
+script's 12 MHz, where a bit lasts 104 cycles. (Cycles are counted from the moment
+core 0 starts, not from reset, so they are even here where section 3's were odd.)
 
 | Cycle | What happens |
 |---|---|
@@ -346,10 +353,14 @@ flipped and core 2 noticing, is not in the bench record. And all three cores
 of that build were core 0's design, so the chip's own mix of cores has not
 run on a board.
 
-Leave the script at its own clock: with `--clock 60e6` it stops with an error,
-because the flip then comes one cycle late, which does no harm.
+**At 60 MHz the demonstration still works, but the script reports an error.** A bit
+is 521 cycles there, an odd number, and core 1 can act only on every second cycle.
+So the flip comes one cycle late, and lasts 522. Core 2 does not mind; the script
+insists on the exact cycle. Leave it at its own clock.
 
-Core 2 notices because the damage broke the frame. If a data bit is
+Core 2 notices because the damage broke the frame. (Its program is the present
+`fw/uart.s`, which marks a byte with a bad stop bit. An earlier version did not;
+see other people's designs, section 7.) If a data bit is
 flipped, a plain UART receiver cannot tell: it gets a wrong letter. The
 project flipped one bit in most of its protocols and wrote down which receivers
 noticed. (Not in all: where two devices pull on one wire, as in I2C, the crossbar
@@ -423,7 +434,7 @@ crossbar and the front end. The timing proof covers both kinds of core.
 | Fuzzing | lockstep on random programs and random host traffic, 9.17 billion cycles on the frozen design by 2026-12-23, and the runs go on | one place where the Verilog acted one cycle earlier than the specification said; the specification was changed, and D-096 says why. On the frozen design, no difference | a mistake both share |
 | Red teams | a fresh AI session is told to break one thing | the last bug in the Verilog: a program could start at the wrong place if the host wrote its start address in the very cycle it was started. Also eight places where the specification was silent or contradicted itself, and holes in three of the project's own checks | what nobody thought to try |
 | Protocol tests | a program against a model of the device at the other end | row 14, and faults in programs, such as a UART that sent zeros | a rule the model's author misread |
-| Other people's designs | the UART, SPI, I2C and CAN programs against ten open-source circuits for the same protocols (also called cores), with errors injected | two faults in programs: UART did not report a bad stop bit (a known gap, predicted); CAN missed a repeat (a surprise) | other protocols |
+| Other people's designs | the UART, SPI, I2C and CAN programs against ten open-source circuits for the same protocols (also called cores), with errors injected | two faults in programs: UART did not report a bad stop bit (a known gap, predicted); CAN missed a repeat (a surprise). Both are fixed | other protocols |
 | Three at once | three programs on the three cores, against the same programs alone; 150 random groups | nothing. 84 groups could run together, and all 84 passed. It ran on the model. The other 66 groups were not run: 31 because of pins, 17 because the case takes too long to simulate, 18 because its test exists at one slow clock only ([concurrency.md](concurrency.md)) | groups nobody drew |
 | sigrok | recorded pins read by an open-source decoder written by others | nothing in Keyer; five mistakes in the check's own set-up | timing finer than the decoder needs |
 | Timing check of programs | whether each `WAITD` can be reached late | a late CAN error flag, and a wait in a tune player that was believed safe and was not | 77 waits it cannot bound; each has a written reason |
@@ -559,9 +570,8 @@ cases, in order:
    the host "something happened" (its interrupt pin). When the host switches that on or
    off, it acts one cycle earlier than the specification said. Only the
    specification changed: no documented use can tell, and a change would have made
-   cores 1 and 2 differ from the design already checked and laid out. **This is the
-   weakest of the three.** The difference can be measured on the pin, and the next
-   day all three cores were changed anyway, for the third case. The record says
+   cores 1 and 2 differ from the design already checked and laid out. **This is the weakest of the three.** The difference can be measured on the pin, so whether it
+   meets the rule below can be argued, and the next day all three cores were changed anyway, for the third case. The record says
    that Ahan accepted leaving this one, and does not say more (D-100, point 2).
 3. *2026-12-22, a thread starting at its old place (D-100).* An AI session had
    settled this one in the specification too. Ahan reversed it: the chip ran a
@@ -584,6 +594,8 @@ likeliest question, and no public page answers it. What the record offers:
   exact to the cycle, but its programs are at most 32 instructions, shared by four
   engines that cannot calculate. Keyer's are 256 or 512, on a real processor. PLAN
   gives no source for the PIO figures; check them in the RP2350 data sheet first.
+- Expect the reply that PIO can move a pin on every cycle of a faster clock, where a
+  Keyer program has a step of two cycles, 33 ns. Look that up too, and grant it.
 - Three things to show: one core flips a chosen bit in someone else's signal; the
   chip records and replays; and "one instruction, one slot" is proved by machine,
   part by part, for every program.
@@ -607,10 +619,10 @@ look.
    protocol ([outside_cores.md](outside_cores.md)).
 3. *From a `WAITD 1` to an edge on the pin: what is proved, what is only
    tested, and what if the loop is late?* Proved, for
-   every program: `WAITD` finishes in the first slot at or after the deadline, and
+   every program: `WAITD` finishes in the first slot after its tick, and
    a `SET` or `CLR` changes its pin at the end of its own slot. Not in
-   that proof: the exact cycle of the other instructions that write pins (tested,
-   cycle by cycle, against the model), and the crossbar (a proof of its own). If the
+   that proof: the exact cycle of the other instructions that write pins, among them the two
+   in this page's examples, `wrc` and `outb` (tested, cycle by cycle, against the model), and the crossbar (a proof of its own). If the
    loop is late, `WAITD` finishes at once, that edge is late, and the later
    deadlines do not move. ([PROOFS.md](PROOFS.md) has the full list.)
 4. *How many of the 105 protocols passed the hidden test at the first try, and
@@ -620,7 +632,7 @@ look.
    ([heldout.md](heldout.md)). All 60 in the second list, which sit on top
    of UART, SPI, I2C and others, at the first ([FACTORY.md](FACTORY.md)). One of these, HDCP, was
    then taken out, because building it needs a licence. 45 and 59, and the USB
-   keyboard, make 105. A writer had at most three tries, and
+   keyboard, which also passed at the first, make 105. A writer had at most three tries, and
    after a
    failure saw only the name and message of the check that failed.
 5. *If the first chips fail, what will it be, and how would you find out in
@@ -630,3 +642,27 @@ look.
    memories and their power connection. They are IHP's parts, and the checks do
    not see inside them. The first test is the self-test
    of each core ([DAY_ONE.md](DAY_ONE.md)).
+
+**Three questions a verification lead would ask in an interview**, after the same
+reading. "I am testing whether he understands and owns the judgement calls."
+
+1. *Of thirteen findings, twelve changed the specification. Pick one, and convince me
+   that the specification was wrong and not the chip.* One that is easy to defend: a
+   core that is not selected by the host reads the select pin as 1. One line of the
+   specification said so, the next line said it reads the real pin. The two could not
+   both be right, and the chip did the first (S3 in the table of
+   [VERIFICATION.md](VERIFICATION.md), "QA findings"). The one that is hard to defend
+   is case 2 above. A bad answer: "they were all just ambiguities."
+2. *Your website says the tests reach 82.8 % of the lines. Your README says that no
+   planted fault survives. What catches a fault in a line that no test reaches?* The
+   two numbers are from different days. The 82.8 % is from 2026-12-21, and nearly all
+   the missing lines were in the older core. The planted faults found the same hole,
+   and new tests closed it on 12-22. It was not the proofs that filled it: of the 3,340
+   faults caught, a proof was the first to catch 19, a test all the others
+   (`docs/mutation_full.jsonl`). The coverage has not been measured again.
+3. *A core with every pin one cycle late passed your timing proofs. What did the proofs
+   say, and what could still be late?* They said when an instruction acts inside the
+   core, and that no pin changes without one. They did not say how long the way to the
+   pin is, so an extra register on that way passed all 14 tasks. Six tasks were added.
+   Still open: the list under question 3 above
+   ([PROOFS.md](PROOFS.md)).
