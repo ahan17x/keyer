@@ -5,15 +5,52 @@ candidate). The hardware session reads "Bugs for the hardware session",
 the firmware session "Bugs for the firmware session". Decisions and the
 worklog are in `docs/QA_LOG.md`. Nothing here edits `src/` or `fw/`.
 
+## Fix before filming (Q-010, 2026-12-26, fw 0caa98c)
+
+Every check of video 1 and of the 60-row sweep was run on last night's own
+recordings, undamaged (all pass) and then damaged: lines stuck, wires
+swapped, one bit inverted, another rate, cut short, another row's file, an
+empty file. **These still pass. Worst first.** None of them hid
+a fault in last night's film: its LIN and MIDI flips read as the model's,
+its 62 CAN frames are the 62 the board sent, its delay runs have all 12
+edges, and its wire checks are clean from end to end.
+
+Run the commands in the `fw` worktree. `B=captures/bench_1225`. They write
+only `/tmp/bad.csv` and the tools' own `captures/bench/*.json`.
+
+| Id | What still passes | Command that shows it | Closes when |
+|---|---|---|---|
+| **F12** | **8.5-lin and 8.5-midi pass while printing "NOT as the model's prediction".** `bench_faults.py` prints the comparison and does not use it: the exit code is 0, so `bench` says pass. Nor is the flip's place or length compared. With AD3 DIO 5 on uo5 (no flip on it at all) 8.5-lin reads "differ once, for 1.0 us ... masked ... NOT as the model's prediction (caught)", exit 0. In 8.5-midi a flip of another bit, 576 us after the first edge instead of 1216, reads "as the model's prediction (silent)", exit 0 | `awk -F, -v OFS=, '/^-?[0-9]/{$12=$11}1' $B/8_5-lin_20261225_181525_film/captures/wf/fault_lin.csv > /tmp/bad.csv; .venv/bin/python tools/bench_faults.py lin --csv /tmp/bad.csv; echo exit $?` and `awk -F, -v OFS=, '/^-?[0-9]/{n++; $12=$14; if(n>6789348 && n<=6789380) $12=1-$12}1' $B/8_5-midi_20261225_181710_film/captures/wf/fault_midi.csv > /tmp/bad.csv; .venv/bin/python tools/bench_faults.py midi --csv /tmp/bad.csv; echo exit $?` | the exit code needs the outcome equal to the model's, and the one span within 2 samples of the model's place and length (`midi_judge_recording` already does this) |
+| **F13** | **8.8 passes with the CAN bus silent for most of the run.** The check wants at least one ACK, both identifiers and no warning; it never counts frames. DIO 5 held high from 10 s on: 8 frames of 62, pass. The first 3 frames alone: pass. (A line that falls *low*, as in FB-045, now fails) | `awk -F, -v OFS=, '/^-?[0-9]/{n++; if(n>5000000) $12=1}1' $B/8_8_20261225_182319_film/captures/wf/n3_mine.csv > /tmp/bad.csv`, then evening.py's own two lines: `.venv/bin/python -c "import sys; sys.path.insert(0,'tools'); import ad3_capture as a; t,s=a.read_capture('/tmp/bad.csv'); a.write_vcd('/tmp/bad.vcd', t, {5: a.signal(s,'5')})"; sigrok-cli -i /tmp/bad.vcd -P can:can_rx=dio5:nominal_bitrate=250000:sample_point=87.5 -A can=id:data:ack-slot:warnings > /tmp/bad.txt; grep -c "ACK slot: ACK" /tmp/bad.txt; grep -ciE "warning\|must be\|error" /tmp/bad.txt; grep -o "0x24[0-9]" /tmp/bad.txt \| sort \| uniq -c` (about 5 min) | the ACK count equals the frames `bench_multi.py` says it sent (62), and the data bytes equal those sent |
+| **F14** | **The wire check passes a wire that is dropping out.** It takes a line's median gap and 4 edges. This needs no damage: in the failed check of 17:06, nine lines it called ok had dropped out while the connector was loose (DIO 12 was dead from 1.51 s of 3; DIO 3 had 23,837 edges of about 30,000); at 16:16 it called DIO 7 ok with 11 of 36 gaps wrong. DIO 5 dead after 0.3 s of 3: "lines OK". The three filmed checks and every other pass of the evening are clean from end to end | `.venv/bin/python tools/bench_lines.py --csv $B/lines_20261225_170646/captures/wf/lines.csv` (DIO 12 "ok") and `awk -F, -v OFS=, '/^-?[0-9]/{n++; if(n>300000) $12=0}1' $B/lines_20261225_235848_film/captures/wf/lines.csv > /tmp/bad.csv; .venv/bin/python tools/bench_lines.py --csv /tmp/bad.csv; echo exit $?` | every gap within 2 samples of the line's own, the first edge within one gap of the start and the last within one of the end. All 27 passing checks of the evening meet that |
+| **F15** | **8.5-delay passes with 3 of its 4 recordings flat**, or with one line flat in 3 of 4: it pools the edges it finds and does not count them. 3 edges are enough; the film has 12 | `for i in 1 2 3; do awk -F, -v OFS=, '/^-?[0-9]/{$11=$12=$14=1}1' $B/8_5-delay_20261225_182259_film/captures/wf/flip_delay_$i.csv > /tmp/bad$i.csv; done; .venv/bin/python -c "import sys; sys.path.insert(0,'tools'); import bench_faults as b; p={3:[],5:[]}; [p[d].extend(b.midi_delays(f)[0][d]) for f in sys.argv[1:] for d in p]; ok,l,_=b.delay_verdict(p,10.0,50000000); print(*l,ok,sep='\n')" /tmp/bad1.csv /tmp/bad2.csv /tmp/bad3.csv $B/8_5-delay_20261225_182259_film/captures/wf/flip_delay_4.csv` | each recording has as many pairs on DIO 3 and on DIO 5 as DIO 6 has edges, and at least 3 |
+| **F16** | **8.2 and 8.3 cannot fail.** A display that never ACKs, or a "n" to every question, is a pass with the note "last step shown: none". They were skipped in last night's film (7 tests) but are in `VIDEO1` | `python3 test/qa/bench/rates_cannot_fail.py FW_COPY` on branch `qa` (calls evening.py's `run_8_2` and `run_8_3` with a display that NACKs, then with every answer "n"): all four pass | the first step (94 kHz; T0H 400, T1H 800 ns) must be seen right |
+| **F17** | **8.8's buzzer is judged against nothing.** The plan made from `final2_45.mid` has 0 tones, so the board plays none and DIO 1 is flat for the whole filmed run ("buzzer: 0 of 0 edges"); any level on DIO 1 passes. The page says song.py judged "the MIDI and the buzzer". The MIDI half is real: 712 of 712 messages. 8.5-song's buzzer line is the same (0 of 0) | `grep buzzer $B/8_8_20261225_182319_film.log` | the page and any narration say MIDI only, or a song with a top line is played |
+| **F18** | **Sweep rows that pass with a chip output stuck.** `flexray` with TxEN (DIO 7) stuck low, or with TXD and TxEN swapped, also in 8.6; `ad5626` with LDAC (DIO 10) stuck either way or carrying any other line; `spi_master`, `mrf24j40`, `ssi32` and `st7735` with chip select stuck low | `awk -F, -v OFS=, '/^-?[0-9]/{$10=0}1' $B/8_6_20261225_183304_film/captures/wf/cat_flexray.csv > /tmp/bad.csv; .venv/bin/python tools/bench_catalogue.py flexray --csv /tmp/bad.csv` and `awk -F, -v OFS=, '/^-?[0-9]/{$7=0}1' captures/wf/cat_ad5626.csv > /tmp/bad.csv; .venv/bin/python tools/bench_catalogue.py ad5626 --csv /tmp/bad.csv` | those `rtl_case` checks also ask for TxEN's, LDAC's and CS's edges; until then the claim is "decoded right", not "every line right" |
+| **F19** | **The sweep does not judge the bit rate of 28 rows**: the recording at half speed passes, and for 23 of them at double speed too (listed in `test/qa/bench/README.md`). Most are clocked buses, where any rate decodes. `lfast`, `sipi`, `ook`, `ook_oregon` and `seven_segment` are in the list too | `awk -F, -v OFS=, '/^-?[0-9]/{$1=$1*2}1' captures/wf/cat_lfast.csv > /tmp/bad.csv; .venv/bin/python tools/bench_catalogue.py lfast --csv /tmp/bad.csv` | a "decoded" claim for them does not say "at the right speed", or the row's check compares the shortest pulse with the plan's |
+
+**Not a false pass, but it will stop the film:** `bench sweep film` skips
+every row that has a result, and all 60 have one, so tomorrow it will fail
+at once with "nothing run: every protocol already has a result" (as at
+20:45 last night). Move the third take's file away first:
+`mv captures/bench/marathon.jsonl captures/bench/marathon_take3.jsonl`.
+
+**What held.** An empty file, a header with no rows, one row and half a file
+fail every check. A stale file cannot be read: both capture scripts delete
+the old CSV before they start and return an error when WaveForms writes
+none, and all 274 recordings kept from the evening carry a time inside
+their own run. No sweep row passes on another row's recording (180 tries)
+or on a flat recording. 8.5-song catches every damage to DIO 3 and DIO 5.
+8.11 catches every stuck line. The numbers behind this and what was tried:
+`test/qa/bench/README.md`.
+
 ## Status
 
 ```
-Now:       Q-009 (Ahan 12-23, QA_LOG) DONE 2026-12-24. 1 sigrok: 28 drafts, 24 confirmed with patches
-           (VERIFIED.md, nothing posted); 2 nandland: symptom holds, cause wrong (F1); 3 clean machine:
-           C1-C4, F2, F3; 4 red teams 13-17: P1 (timing proofs), P2 (LEC passes 7 of 7 wrong designs),
-           P3 (gl_full SDF step fails green), F4-F7 (LATENCY wording; every number holds), F8-F11
-           (playground); 5 NUMBERS current. Next: the farm on rtl-freeze until 20261227; findings wait
-           for their owners; nothing published.
+Now:       Q-010 (Ahan 12-26, QA_LOG), in rounds until stopped. Round 1: video 1's checks and the 60 sweep
+           rows on damaged recordings: 8 findings (F12-F19), "Fix before filming" above; BENCH 8.9 and
+           bench_1225.md against the raw logs under way. Next: the filmed lines against the model, the
+           D-110 fixes with new planted bugs, more kinds of damage. Q-009 done 2026-12-24
 Candidate: FROZEN: rtl-freeze = keyer-s5 = ff7279b (D-101 3), src 11695fed (the H3 fix), SEMANTICS
            0.14.1, evidence gds 51012864700; master merged into qa 2026-12-23 (cb89617)
 Freeze:    2026-12-23 (D-101 3: early, on H3); QA's gate on the frozen tree is one of its conditions

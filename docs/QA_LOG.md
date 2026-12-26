@@ -219,6 +219,27 @@ How QA applies them (defaults taken, no questions):
 - Subagents: two at a time at most; red team rounds one at a time, in
   the order above.
 
+### Q-010 (Ahan, 2026-12-26): the bench checks before filming, in rounds until stopped
+
+Verbatim: "Loop until I stop you. Work in rounds, and commit and push at the end of every round so
+that stopping at any moment loses nothing. Findings only: do not edit fw or master. No AI
+attribution in commits. Don't ask me questions. 1. First, the bench checks on fw
+(tools/evening.py, bench_record.py, the sweep and each test's check). Tonight they gave one false
+pass (8.8 passed on a flat line, FB-045) and several false fails (FB-046 to FB-054). For every
+check used by video 1 and by the 60-row sweep, take the recordings in captures/bench_1225 and
+damage them: a flat line, the wrong pin, one bit flipped, the wrong rate, a stale file from an
+earlier run, an empty file. Every damaged recording must fail its check. I film again tomorrow, so
+put anything that still passes at the top of docs/QA.md under "Fix before filming", worst first,
+with the exact command that shows it. 2. Check docs/bench_1225.md and BENCH 8.9 against the raw
+logs: every number, time and pass or fail. Check that the three filmed sweeps and the harness
+changes between them are described as they happened. 3. When master records the D-110 reruns,
+re-check P1, P2, P3 and C1 to C4 with new planted bugs of your own, not the ones they were fixed
+against. Report each as closed or still open. 4. Then keep going in rounds with new kinds of
+damage, and keep the farm running."
+
+Defaults: work on a private checkout of fw (0caa98c), reading the fw worktree's untracked captures
+in place and writing nothing there; no bench hardware, no WaveForms; damage is applied to copies.
+
 ## Worklog
 
 ### 2026-12-21
