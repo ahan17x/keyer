@@ -125,8 +125,16 @@ def test_a_capture_that_never_started_stops_the_sweep(tmp_path, monkeypatch):
     assert calls == ["cat_uart", "cat_uart"] and not res.exists()
     # a capture that ran and went wrong (its .status exists) is that row's fail, and the sweep goes on
     (tmp_path / "captures" / "wf").mkdir(parents=True)
-    for n in ("cat_uart", "cat_ir_rc5"):
-        (tmp_path / "captures" / "wf" / (n + ".status")).write_text("error the capture did not complete\n")
+    (tmp_path / "captures" / "wf" / "cat_uart.status").write_text("done\n")     # an earlier take's
+    calls.clear()
+    assert bm.main(["run", "--serial", "none", "--build", "test", "--plan", str(ppath), "--results", str(res)]) == 3
+    assert calls == ["cat_uart", "cat_uart"] and not res.exists()                # the stale file did not count
+
+    def went_wrong(case, args, name):
+        calls.append(name)
+        (tmp_path / "captures" / "wf" / (name + ".status")).write_text("error the capture did not complete\n")
+        raise RuntimeError("the capture failed (captures/wf/%s.status)" % name)
+    monkeypatch.setattr(bm.bc, "run_board", went_wrong)
     calls.clear()
     assert bm.main(["run", "--serial", "none", "--build", "test", "--plan", str(ppath), "--results", str(res)]) == 1
     got = [json.loads(ln) for ln in res.read_text().splitlines()]

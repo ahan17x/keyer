@@ -387,6 +387,9 @@ def run(argv):
             args = argparse.Namespace(serial=a.serial, clock=CLK, core=0, buffered=buffered,
                                       seconds=int(8 + r["run_s"] + 3) if not buffered else 20,
                                       rate=RECORD_RATE, lead=8 if not buffered else 1)
+            stale = os.path.join(ROOT, "captures", "wf", name + ".status")
+            if os.path.exists(stale):           # an earlier take's: it must not pass for this capture's
+                os.remove(stale)
             try:
                 path, out = bc.run_board(case, args, name)
             except Exception:  # noqa: BLE001

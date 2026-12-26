@@ -176,10 +176,12 @@ printed "WaveForms is running and holds the AD3: quit it first" and
 ended in 1 to 8 s without recording, and the sweep wrote each as a fail
 (27 rows in 3 minutes; FACTORY_LOG FB-052). Rows 1 to 33 were recorded
 and judged: 31 pass; `aud` (4.1) and `dsi` (4.2) fail as noted before
-the run. The 27 rows are to be run again with the capture scripts
-closing a WaveForms left open and the sweep stopping, not failing a
-row, when a capture does not start; both takes' rows stay in
-`captures/bench/marathon.jsonl`, the later one last.
+the run. Ahan's decision the same evening: all 60 rows are filmed again in one
+take, with the capture scripts closing a WaveForms left open and the
+sweep stopping, not failing a row, when a capture does not start. This
+take's 60 rows are kept as
+`captures/bench_1225/sweep_20261225_214922_film/results_take2.jsonl`;
+section 5 is written again from the third take.
 
 ## 5. Results
 
