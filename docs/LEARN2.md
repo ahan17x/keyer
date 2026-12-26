@@ -72,6 +72,7 @@ The new readings are the subject of the rounds below.
 | round 6 | 139 | `dcf77` | none |
 | round 7 | 140 | `morse` | none |
 | round 8 | 141 | `tlc5620` | none |
+| round 9 | 142 | `graycode` | none |
 
 Of the 22 cases that fail at the start, 8 are the open development cases,
 2 are the status-byte cases and 12 are the failures of the first test.
@@ -316,3 +317,20 @@ that passed before fails.
 
 **What still fails.** `synth_serbranch`, `arm_etmv3`, `graycode`,
 `em4305`, `spdif`, `xy2_100`, `ltc26x7`, `pjdl`.
+
+### Round 9: a byte that says how often
+
+**The class.** The value of a byte is a number of steps, not a row of
+bits (`graycode`: a shaft encoder that turns by that many steps).
+
+**What changed.** A new reading, "steps". The number of changes in a
+recording must be the sum of the bytes, read as plain numbers, as two's
+complement or as sign and size. Then either one line gives that many
+pulses, or two lines change in turn, one leading for a positive number
+and the other for a negative one.
+
+**Score.** 141 before, 142 after. Gained `graycode` (36 words). Nothing
+that passed before fails.
+
+**What still fails.** `synth_serbranch`, `arm_etmv3`, `em4305`, `spdif`,
+`xy2_100`, `ltc26x7`, `pjdl`.

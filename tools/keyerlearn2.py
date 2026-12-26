@@ -25,6 +25,7 @@ gives a program that reproduces every recording answers.
   stuffed The same for a wave with bits put in after a run of equal
           ones.
   table   Each byte is a sign from a list.
+  steps   Each byte is a number of pulses or steps.
 
 It knows no protocol by name and reads nothing but its two arguments and
 the chip's own tools.
@@ -2710,7 +2711,126 @@ def table_text(case, t, words, worst):
     return "\n".join(out + ["", "The program has %d words and reproduces every recording within %d cycles." % (words, worst), ""])
 
 
-READINGS = [("chips", learn_chips), ("events", learn_events), ("stuffed", learn_stuffed), ("table", learn_table)]
+# ---------------------------------------------------------------- a byte as a number of steps
+
+COUNTS = [("a signed number (two's complement)", lambda v: v - 256 if v > 127 else v),
+          ("a signed number (bit 7 is the sign)", lambda v: 128 - v if v > 127 else v),
+          ("a number", lambda v: v)]
+RING = [(0, 0), (1, 0), (1, 1), (0, 1)]         # two lines that change in turn
+
+
+def learn_steps(case, log):
+    """Bytes that say how often something is done: pulses on one line, or
+    steps forward and back on two lines that change in turn."""
+    recs = case["recs"]
+    singles = [r for r in recs if len(r.msgs) == 1 and r.complete]
+    multis = [r for r in recs if len(r.msgs) > 1 and r.complete]
+    nch = len(case["pads"])
+    if len(singles) < 3 or nch > 2:
+        raise Decline("steps on one line or two only")
+    errors = []
+    rows = [k1.merged(r) for r in singles]
+    for what, f in COUNTS:
+        for back in (0, 1) if nch == 2 else (0,):
+            tick()
+            try:
+                t = steps_plan(case, singles, rows, f, back)
+            except Decline as e:
+                errors.append(str(e))
+                continue
+            t["what"], t["count"], t["back"] = what, [x[0] for x in COUNTS].index(what), back
+            log("each byte is %s of %s, ticks of %d cycles" % (what, "steps" if nch == 2 else "pulses", t["T"]))
+            try:
+                text, words, worst, _ = build(case, lambda a, b, **kw: steps_program(case, t, a, b, **kw), singles, multis, log, 5, 0)
+            except Late as e:
+                errors.append(str(e))
+                log(str(e))
+                continue
+            how = ("Steps on %s and %s, which change in turn" if nch == 2 else "Pulses on %s") % tuple(pin_name(x) for x in case["pads"])
+            text2 = ["# What was learned", "", "%s, in ticks of %s. Each byte of the message, in order, is %s of them%s." % (
+                how, k1.fmt_time(t["T"], case["clk"]), what, "" if nch == 1 else "; a positive one lets %s lead" % pin_name(case["pads"][back])), "",
+                "The program has %d words and reproduces every recording within %d cycles." % (len(words), worst), ""]
+            return dict(text=text, words=len(words), worst=worst, description="\n".join(text2))
+    raise Decline(max(errors, key=len))
+
+
+def steps_plan(case, singles, rows, f, back):
+    """Every recording explained by the counts, and the time of one step."""
+    nch = len(case["pads"])
+    per = 1 if nch == 2 else 2                  # changes a step
+    ups, downs, rests = [], [], []
+    at = tuple(singles[0].init)
+    if nch == 2 and at not in RING:
+        raise Decline("not two lines")
+    for r, row in zip(singles, rows):
+        counts = [f(v) for v in r.msgs[0]]
+        if nch == 1 and min(counts) < 0:
+            raise Decline("a line cannot step back")
+        if len(row) != per * sum(abs(c) for c in counts):
+            raise Decline("the number of changes is not the sum of the bytes")
+        i, pos = 0, RING.index(at) if nch == 2 else 0
+        for c in counts:
+            for j in range(abs(c)):
+                if nch == 2:
+                    was, pos = pos, (pos + (1 if (c > 0) != bool(back) else -1)) % 4
+                    if row[i][2] != RING[pos][row[i][1]] or RING[was][row[i][1]] == row[i][2]:
+                        raise Decline("the lines do not step as the bytes say")
+                else:
+                    ups.append(row[i + 1][0] - row[i][0])
+                if i + per < len(row):
+                    (downs if j + 1 < abs(c) else rests).append(row[i + per][0] - row[i + per - 1][0])
+                i += per
+    if not downs or not rests:
+        raise Decline("too few steps")
+    med = [sorted(x)[len(x) // 2] if x else 0 for x in (ups, downs, rests)]
+    if any(abs(v - m) > 5 for x, m in zip((ups, downs, rests), med) for v in x):
+        raise Decline("the steps do not follow one another at one pace")
+    base = min(m for m in med if m)
+    for q in range(1, 9):
+        T = 2 * int(round(base / 2.0 / q))
+        n = [int(round(m / float(T))) for m in med]
+        if T >= 40 and all(abs(m - k * T) <= 3 for m, k in zip(med, n)):
+            return dict(T=T, up=n[0], down=n[1], rest=n[2], init=at)
+    raise Decline("no tick for the steps")
+
+
+def steps_program(case, t, pad_start=0, pad_gap=0, gap_ticks=8, quick=False):
+    pins = [pin_name(x) for x in case["pads"]]
+    init, out = [], []
+    for x, v in zip(case["pads"], t["init"]):
+        if x < 8 or v:
+            init.append("%s %s" % ("set" if v else "clr", pin_name(x)))
+        if x < 8:
+            init.append("oen %s" % pin_name(x))
+    lines = ["; written by keyerlearn2.py from recordings; clock %d Hz" % case["clk"]] + init
+    two = len(pins) == 2
+    if two:
+        lines += ["ldi r4, %d" % t["init"][0], "ldi r5, %d" % t["init"][1]]
+    lines += delay(pad_start) + ["main:", "bfe main", "ldw r2, %d" % t["T"], "sett r2", "ldi r7, %d" % case["nbytes"]]
+    body = ["next:", "pop r0"]
+    if t["count"] < 2:                          # the size in r0, the direction in r6
+        body += ["ldi r6, %d" % t["back"], "cmpi r0, 128", "bcs plus", "xori r6, 1"]
+        body += ["neg r0", "andi r0, 255"] if t["count"] == 0 else ["andi r0, 127"]
+        body += ["plus:"]
+    elif two:
+        body += ["ldi r6, %d" % t["back"]]
+    body += ["cmpi r0, 0", "beq none"]
+    if two:
+        body += ["step:", "cmpi r6, 0", "bne minus",
+                 "mov r2, r5", "not r2", "mov r5, r4", "mov r4, r2", "bra put",
+                 "minus:", "mov r2, r4", "not r2", "mov r4, r5", "mov r5, r2", "put:"]
+        body += wait(t["down"]) + ["outr %s, r4" % pins[0], "outr %s, r5" % pins[1], "djnz r0, step"] + wait(t["rest"] - t["down"])
+    else:
+        on, off = ("clr", "set") if t["init"][0] else ("set", "clr")
+        body += ["step:"] + wait(t["down"]) + ["%s %s" % (on, pins[0])] + wait(t["up"]) + ["%s %s" % (off, pins[0]), "djnz r0, step"] + wait(t["rest"] - t["down"])
+    body += ["none:", "djnz r7, next"]
+    if k1.count_words("\n".join(body)) > 15:
+        body[-1:] = ["dec r7", "bne next"]
+    lines += body + wait(gap_ticks) + delay(pad_gap) + ["jmp main"]
+    return "\n".join(x if x.endswith(":") else "        " + x for x in lines) + "\n"
+
+
+READINGS = [("chips", learn_chips), ("events", learn_events), ("stuffed", learn_stuffed), ("table", learn_table), ("steps", learn_steps)]
 
 
 def mixed_messages(case, n, seed=1):
