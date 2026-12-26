@@ -264,7 +264,8 @@ which are grouped by the round that found them and worst first in each.
 
 ### By page, for editing
 
-Every significant item once, on the page where the edit goes. Numbers in
+Every significant item, on the page where the edit goes (a few need an edit in
+two places). Numbers in
 brackets are the items below. Start with the lines in bold. None of these edits
 has been made.
 
@@ -286,7 +287,7 @@ has been made.
 | :116 | 15 MHz, and how much data really moves | 78 |
 | **:142-157** | **a link to the live page; the test command that tests the chip and does not skip the 105** | 7, 14, 73 |
 | :133-167 | running a program of one's own; five lines of a program | 44, 22 |
-| :223 | "an unknown device" | 67 |
+| :224 | "an unknown device" | 67 |
 | :243-254 | when a chip could be had; what is still open and by when | 41, 54 |
 | **:263-264** | **delete: a gap that does not exist** | 71 |
 | **:303** | **how it was made, and what Ahan decided** | 2, 47, 72 |
@@ -298,11 +299,12 @@ has been made.
 |---|---|---|
 | **:202-205** | **the MISO line cannot be shared** | 43 |
 | **:248, :510-522** | **CAN: not on a live bus, and how to connect it; parts that could damage the chip; pin voltage** | 74, 49, 59 |
-| :28 | do cores 1 and 2 receive 10BASE-T? | 53 |
+| :29 | do cores 1 and 2 receive 10BASE-T? | 53 |
 | :79 | pass-through delay, and the delay from an input edge to an answer | 39, 15 |
 | :105-115 | jitter; a late `WAITD`; "cannot hang" | 16, 61, 30 |
 | :125-138 | the recorder's limits; how to record someone else's bus | 58, 38, 37 |
 | :195-200 | what a driver writer needs | 31 |
+| :274 | says more than its source | 29 |
 | :227-256 | the competition's target rates; rates and limits in one place; `uart.s` marks its stream; a recipe for the flip on one's own wires; how threads talk | 66, 42, 23, 36, 70 |
 
 **docs/SUBMISSION.md**
@@ -310,7 +312,7 @@ has been made.
 | Line | What | Items |
 |---|---|---|
 | **:77** | **`WAITD` is defined wrongly** | 52 |
-| **:99, :84, :183, :277** | **sentences that say more than their source** | 29, 30 |
+| **:84, :88, :98-100, :183, :277** | **sentences that say more than their source** | 29, 30 |
 | :3-15 | the notes to the author come first; no links; the best results are missing | 50, 28 |
 | :260, :283 | what Ahan did; the record that is left out | 47, 72 |
 
@@ -561,7 +563,7 @@ Worst first again. Every one was checked against the source it is about.
 38. **How long a capture lasts is not said, and it is short.** A quiet line
     costs one entry every 4,095 cycles, so 511 entries last at most 35 ms
     and 255 at most 17 ms. info.md:137-138 reads as one extra entry per
-    gap, and README:109 says "a small logic analyser" (9 of 88).
+    gap, and README:110 says "a small logic analyser" (9 of 88).
 39. **Pass-through latency reads as a contradiction** (24 of 88). info.md:79,
     EVIDENCE:50 and SUBMISSION:114 say "two clocks after the chip samples"
     and "1 to 2 clock periods" after a real edge. Two clocks after the
@@ -635,7 +637,7 @@ Worst first again. Every one was checked against the source it is about.
     (info.md:510-522) says nothing about CAN or LIN (6 of 88). Two cores
     on one clock (info.md:92-95) also never show a clock difference,
     which is where the missing resynchronisation would matter.
-50. **SUBMISSION undersells the project.** Lines 238 and 289 say every
+50. **SUBMISSION undersells the project.** Lines 239 and 290 say every
     protocol claim rests on the protocol models, while the website reports 27 fault runs and ten pairs against other people's cores. The
     design engineer who began there (round 22) also missed the 105
     protocols and the 9.17 billion cycles, met the author's notes to himself first
@@ -660,12 +662,12 @@ Worst first again. Every one was checked against the source it is about.
     until k ticks after the last deadline, and makes that the new
     deadline".
 53. **Do cores 1 and 2 receive 10BASE-T?** README:255 says no. The table at
-    info.md:28 says "Manchester receive: on the transmit pair". Both are
+    info.md:29 says "Manchester receive: on the transmit pair". Both are
     true: they have the older receiver, which cannot decode the line rate
     at 60 MHz (`docs/SEMANTICS.md:1117-1140`). The table needs those words.
 54. **What is still open, and who does it by when?** "The chip looks
     finished. The entry does not." Open work is spread over
-    README:243-300 and the website's three "To come". One
+    README:243-300 and the website's two "To come". One
     short list with dates would look like a team that is in control.
 
 ### Significant, new in round 6
@@ -754,10 +756,14 @@ Worst first again. Every one was checked against the source it is about.
     out of date.** `site/index.html:339` "The suite alone: line 946/1142
     (82.8%)". "How does a suite that misses 17 % of lines leave no
     surviving mutant?" It was measured on 2026-12-21. Nearly all the
-    missed lines were in the older core of cores 1 and 2. The mutation run
-    found the same hole, and `test/test_mut_tiles.py` closed it on 12-22.
-    A new coverage run would settle it; until then the date belongs beside
-    the figure.
+    missed lines were in the older core of cores 1 and 2. For that core the
+    mutation run found the same hole, and `test/test_mut_tiles.py` closed it
+    on 12-22. The older design's other files (139 of the 196 missed lines)
+    were not mutated (VERIFICATION:858-861): they rest on the proof of
+    equality with keyer-s0 and on the fuzz farm, which takes the figure to
+    99.1 % in the same line of the page. Give the 99.1 % first, the date
+    beside the 82.8 %, and say that "none survives" is about the mutated
+    files.
 65. **The first 50 lines need a dozen words that are never explained.** The
     student, who knows UART and Verilog, stopped at setup slack, corners,
     LVS, antenna errors, precheck, golden model, lockstep, fuzzed, netlist,
