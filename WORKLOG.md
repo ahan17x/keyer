@@ -1633,3 +1633,8 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   passed, 1,034 skipped; the three cocotb builds 0 failed; "ALL CHECKS
   PASSED". Every workflow of that push is green. `check` on 0bb9033
   (51935347849) is still running.
+- **Gate b PASS in full** on the fifth dry run's tree (fa4695a, without
+  `fw`; 53 min, four steps at a time): all 26 check_all.sh steps, pytest
+  3,654 passed and 149 skipped of 3,803, 0 failed, the formal steps run and
+  not skipped. With gates a, c (this repository's runs) and d, that tree
+  passes all four. It has to be done once more after `fw` merges.

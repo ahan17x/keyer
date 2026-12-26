@@ -17,8 +17,8 @@ D-110:    DONE, green on gds 51012864700: lec 51929305443 (32 of QA's refused),
 Learn:    merged 12-26 as written: 8 of 20, disclosures kept
 SDF ext:  DONE: the 97 undrawn, 291 of 291; the 12 drawn repeated, 36 of 36
           (GL_SDF.md 9)
-Move:     not before Ahan's go. Dry run 5 on fa4695a: a, c, d, b's history
-          PASS; b in full on fa4695a: started 06:40 12-26. Missing: list below
+Move:     not before Ahan's go. Dry run 5 on fa4695a (without fw): gates
+          a, b, c, d PASS. Once more after fw merges. Missing: list below
 Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived (BUGS 190)
 QA:       chip bugs: none open. QA closed P2, P3, P3b, C1 to C4; P1b fixed
           12-26 (BUGS 202, D-112), QA to re-check. F1-F25: fw session
@@ -52,7 +52,7 @@ one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 | README's two marked places (the opening paragraph; how the project was made, including AI use), and a read of SUBMISSION section 5, which is written | Ahan |
 | A last dry run on the tree with all of the above, all four gates | this session |
 | Ahan's go; then the new repository, the push, the rename and the visibility | Ahan |
-| After the push: gate (c) on the new repository's own runs (`info.yaml`'s one-line description differs from the frozen one, D-108 1, so it hardens again); the lec, gl_full, gl_catalogue, protocols and seven mutation dispatches; the fill of the run ids | this session |
+| After the push: gate (c) on the new repository's own runs (`info.yaml`'s one-line description differs from the frozen one, D-108 1, so it hardens again); the lec, gl_full, gl_catalogue, protocols, seven mutation and five `gl_sdf_ext` dispatches; the fill of the run ids | this session |
 | Before the old repository goes private: decide whether the logs of the runs that the new one cannot repeat (`learn` 51655991321, `gl_sdf` 51424814245) are kept anywhere. Their results are in `docs/learn_run.json` and GL_SDF.md; the raw logs end with the old repository's visibility and GitHub's artifact expiry. Default: results alone | this session |
 
 ### For QA: please re-check (D-110 6)
