@@ -255,6 +255,36 @@ def compare(a, b):
     return ta, tb, ta == tb and not wa and not wb
 
 
+def expected_transfers(payloads, addr):
+    """What sigrok's i2c decoder prints for the writes of `payloads` to a
+    display that ACKs each byte: one transfer a payload."""
+    out = []
+    for p in payloads:
+        t = ["Address write: %02X" % addr, "Write", "ACK"]
+        for b in p:
+            t += ["Data write: %02X" % b, "ACK"]
+        out.append(tuple(t))
+    return out
+
+
+def compare_verdict(ta, tb, same, want):
+    """QA F24: two recordings that are the same are a pass only when there
+    is something in them and it is what was written (`want`: the transfers
+    of the record step's own payloads). (ok, why)."""
+    if not ta or not tb:
+        return False, "no transfer in %s: SCL (DIO 3) or SDA (DIO 4) is not on the bus" % (
+            "either recording" if not ta and not tb else "the first recording" if not ta else "the second recording")
+    if not same:
+        return False, "the recordings differ"
+    if want is None:
+        return False, "nothing to compare with: the record step's file (captures/replay/oled.json) is missing"
+    if ta != want:
+        k = next((i for i, (x, y) in enumerate(zip(ta, want)) if x != y), min(len(ta), len(want)))
+        return False, "not the text written: %d transfers for %d written, the first difference at transfer %d" % (
+            len(ta), len(want), k)
+    return True, "the same, and the %d writes of the text written" % len(want)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--serial", help="the Dock's serial port")
@@ -270,6 +300,7 @@ def main(argv=None):
     c = sub.add_parser("compare", help="sigrok's i2c on two AD3 recordings (record, replay)")
     c.add_argument("a")
     c.add_argument("b")
+    c.add_argument("--in", dest="inp", default=DEFAULT_OUT, help="the record step's file: the text written")
     m = sub.add_parser("model", help="both on the golden model")
     m.add_argument("text")
     m.add_argument("--height", type=int, choices=(32, 64), default=32)
@@ -283,13 +314,18 @@ def main(argv=None):
         return 0 if same else 1
     if a.cmd == "compare":
         ta, tb, same = compare(a.a, a.b)
+        want = None
+        if os.path.exists(a.inp):
+            d, _ = load(a.inp)
+            want = expected_transfers(d["payloads"], d["addr"])
+        ok, why = compare_verdict(ta, tb, same, want)
         print("%s: %d transfers; %s: %d transfers; %s" % (a.a, len(ta), a.b, len(tb),
-                                                           "the same" if same else "DIFFERENT"))
+                                                           why if ok else "DIFFERENT or not as written: " + why))
         for k, (x, y) in enumerate(zip(ta, tb)):
             if x != y:
                 print("first difference, transfer %d:\n  %s\n  %s" % (k, x, y))
                 break
-        return 0 if same else 1
+        return 0 if ok else 1
     if not a.serial:
         ap.error("--serial is needed on the board")
     clk = int(a.clock)
