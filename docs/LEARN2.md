@@ -64,6 +64,7 @@ The new readings are the subject of the rounds below.
 |---|---|---|---|
 | the first learner (before) | 127 | | |
 | round 1 | 129 | `sbus_futaba`, `rc_encode` | none |
+| round 2 | 130 | `pjon` | none |
 
 Of the 22 cases that fail at the start, 8 are the open development cases,
 2 are the status-byte cases and 12 are the failures of the first test.
@@ -117,4 +118,26 @@ three-chip symbol, the word sent several times).
 | `xy2_100`, `spdif` | The line never stops; the message starts anywhere in a running stream. |
 | `em4305` | No run fits the listener's memory, so there is nothing to learn from. |
 | `ltc26x7`, `pjdl` | Learned; fail on a status byte that is not on the wire (section 1). |
+
+### Round 2: check fields sent in other ways, and steps of unequal length
+
+**The class.** `pjon` sends a CRC-8 over its header and a CRC-32 over
+everything, in frames whose start is longer than their bits, from a
+sender whose step lengths wobble by 2 to 4 cycles.
+
+**What changed.**
+
+- The wave is also cut without a grid: at the instants where any
+  recording changes. Steps that are close are given one length.
+- Several checks in one message, each with its own stretch and register.
+  Checks may overlap (the CRC-32 covers the CRC-8).
+- A check may be sent highest power first, lowest first, last byte first,
+  or with the bits of each byte turned round.
+- When registers run short, the bit just sent is read back from the pin
+  in the place of a copy.
+
+**Score.** 129 before, 130 after. Gained `pjon` (112 words). Nothing that
+passed before fails. 18 tests on made-up formats pass.
+
+**What still fails.** The table of round 1, without `pjon`.
 

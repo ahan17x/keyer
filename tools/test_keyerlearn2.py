@@ -209,3 +209,40 @@ def steps_wave(steps, t0=200, idle=0):
             lvl = v
         t += d
     return out
+
+
+def test_steps_of_unequal_length_and_two_remainders():
+    # each byte behind a long mark and a short space; an 8-bit check after two bytes, a 32-bit one
+    # at the end with its bytes the other way round
+    def wave(m):
+        p = bits(m[0]) + bits(0x3C)
+        p += remainder(p, 8, 0x07, 0)
+        for v in m[1:]:
+            p += bits(v)
+        c = remainder(p, 32, 0x04C11DB7, 0xFFFFFFFF)
+        p += c[24:] + c[16:24] + c[8:16] + c[:8]
+        steps = [(1, 530), (0, 200)]
+        for i in range(0, len(p), 8):
+            steps += [(1, 530), (0, 200)] + [(b, 200) for b in p[i:i + 8]]
+        return [steps_wave(steps + [(1, 200), (0, 200)])]
+    r = learn_and_check(wave, [BYTE] * 5)
+    assert sorted((c.w, c.poly, c.order) for c in r["plan"].checks) == [(8, 0x07, 0), (32, 0x04C11DB7, 1)]
+
+
+@pytest.mark.parametrize("w,poly,order,msb", [(32, 0x04C11DB7, 0, False), (24, 0x5D6DCB, 0, True), (16, 0x1021, 1, True),
+                                              (16, 0x8005, 3, True), (8, 0x31, 2, False), (32, 0x1EDC6F41, 2, True)])
+def test_a_remainder_sent_in_another_order(w, poly, order, msb):
+    def wave(m):
+        p = []
+        for v in m:
+            p += bits(v, msb=msb)
+        c = remainder(p, w, poly, 5)
+        out = [0] * w
+        for i, k in enumerate(k2.natural(w, order)):
+            out[k] = c[i]
+        chips = [1, 0]
+        for b in p + out:
+            chips += [b, 1 - b]
+        return [chips_wave(chips, 70)]
+    r = learn_and_check(wave, [BYTE] * 5, trials=3)
+    assert [(c.poly, c.order) for c in r["plan"].checks] == [(poly, order)]

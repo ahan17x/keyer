@@ -56,7 +56,10 @@ def pin_name(pad):
 
 # ---------------------------------------------------------------- the grid
 
-def fit_period(times, tol=2, least=16):
+LEAST = 12              # cycles in the shortest chip the readings below can send
+
+
+def fit_period(times, tol=2, least=LEAST):
     """The largest T such that every t of `times` (lists that each start at
     0) is within tol of a multiple of it, or None."""
     diffs = set()
@@ -144,7 +147,7 @@ def to_chips(case, singles, skip=0):
                 for j in range(at, c.n):
                     col[j] |= 1 << r
         c.W.append(col)
-    c.D = [1] * c.n
+    c.D = Steps([1] * c.n)
     c.E = 1
     return c
 
@@ -170,7 +173,7 @@ def cut_chips(c, case, singles, seqs, t0, skip, near=5):
     gaps = [b - a for a, b in zip(at, at[1:])]
     if not gaps or min(gaps) < 16:
         raise Decline("the changes lie on no common time grid, and some are under 16 cycles apart")
-    unit = max(sorted(set(gaps)), key=lambda g: sum(1 for x in gaps if abs(x - g) <= 2))
+    unit = max(sorted(set(gaps)), key=gaps.count)
     cuts = [at[0]]
     for a, b in zip(at, at[1:]):
         m = int(round((b - a) / float(unit)))
@@ -179,16 +182,25 @@ def cut_chips(c, case, singles, seqs, t0, skip, near=5):
         cuts.append(b)
     c.n = len(cuts)
     D = [b - a + (b - a) % 2 for a, b in zip(cuts, cuts[1:])]
-    # lengths that differ by the wobble are one length
+    # a length seen a few times only is the common one it is close to
     names = {}
     for d in sorted(set(D), key=lambda d: -D.count(d)):
-        names[d] = next((x for x in sorted(set(names.values())) if abs(x - d) <= 4), d)
+        names[d] = next((x for x in sorted(set(names.values()), key=lambda x: abs(x - d)) if abs(x - d) <= max(4, x // 40)
+                         and D.count(d) < 3), d)
     D = [names[d] for d in D]
+    t = far = 0
+    for i, d in enumerate(D):
+        t += d
+        far = max(far, abs(t - (cuts[i + 1] - cuts[0])))
+    if far > max(6, unit // 20):
+        raise Decline("the lengths of the wave's steps wander")
+    c.tol += far
     g = 0
     for d in set(D):
         g = k1._gcd(g, d)
     c.T = max(2, g)
-    c.D = [d // c.T for d in D] + [max(1, unit // c.T)]
+    c.D = Steps([d // c.T for d in D] + [max(1, unit // c.T)])
+    c.D.near = max(1, min(4, 4 // c.T))
     c.E = min(c.D)
     c.off = [0] * len(case["pads"])
     c.init = list(singles[0].init)
@@ -260,12 +272,30 @@ def relate(W, P, s, n, R):
     return prim, rule
 
 
+def same_steps(D, a, b, P):
+    """Do P chips from a on have the lengths of those from b on? Where the
+    lengths are measured ones (D.near ticks of wobble), instant by instant."""
+    if not D.near:
+        return D[a:a + P] == D[b:b + P]
+    d = 0
+    for p in range(P):
+        d += D[a + p] - D[b + p]
+        if abs(d) > D.near:
+            return False
+    return abs(d) * 2 <= D.near
+
+
+class Steps(list):
+    """Chip lengths in ticks; near: ticks by which equal ones may differ."""
+    near = 0
+
+
 def holds(W, cell, at, full, D=None):
     """Does the cell's rule hold for the chips from `at` on?"""
     P = cell.P
     if at + P > len(W[0]):
         return False
-    if D is not None and D[at:at + P] != cell.D:
+    if D is not None and not same_steps(D, at, cell.at, P):
         return False
     x = [W[ch][at + p] for p, ch in cell.prim]
     for (p, ch), (c, m) in cell.rule.items():
@@ -298,7 +328,7 @@ def find_cells(W, R, D, maxp=40):
             tick()
             m = (min(n, last + P) - s) // P
             k = 0
-            while k < m and D[s + k * P:s + (k + 1) * P] == D[s:s + P]:
+            while k < m and same_steps(D, s + k * P, s, P):
                 k += 1
             m = k
             if m < 2:
@@ -311,7 +341,7 @@ def find_cells(W, R, D, maxp=40):
                 if P > 1 and len(prim) >= P * nch:
                     break
                 cell = Cell()
-                cell.P, cell.prim, cell.rule, cell.k, cell.D = P, prim, rule, len(prim), D[s:s + P]
+                cell.P, cell.prim, cell.rule, cell.k, cell.D, cell.at, cell.near = P, prim, rule, len(prim), list(D[s:s + P]), s, D.near
                 if prim and sendable(cell, nch):
                     key = (P, s % P, tuple(cell.D), tuple(sorted(rule.items())))
                     if key not in seen:
@@ -370,9 +400,9 @@ def cover(W, cell, start, R, D):
             j += 1
         if j == i:
             # the wave ends inside a cell: the rest of the last cell is idle
-            if n - i < cell.P and D[i:n - 1] == cell.D[:n - 1 - i]:
+            if n - i < cell.P and same_steps(D, i, cell.at, n - 1 - i):
                 ext = [w + [w[-1]] * (cell.P - (n - i)) for w in W]
-                if holds(ext, cell, i, full):
+                if holds(ext, cell, i, full, None):
                     out.append(("cells", i, 1))
                     return out
             raise Decline("chip %d depends on the message and is in no cell" % i)
@@ -900,6 +930,12 @@ def bit_code(cell, pads, off, E):
     return out + wait(pend - E)
 
 
+def bit_steps(cell):
+    """The length of a bit in a frame, in ticks."""
+    ds = [cell.D[p] for p, _ in cell.prim]
+    return max(sorted(set(ds)), key=ds.count)
+
+
 def frame_shape(cell):
     """A cell of k > 1 bits as constant bits, k bits in a row, then a parity
     bit and constant bits: (lead, k, tail) with tail items 0, 1 or
@@ -922,8 +958,8 @@ def frame_shape(cell):
                 tail.append(("p", c))
             else:
                 return None
-    bit = cell.D[ps[0]]
-    if any(cell.D[p] != bit for p in ps):
+    bit = bit_steps(cell)
+    if any(abs(cell.D[p] - bit) > cell.near for p in ps) or sum(cell.D[p] - bit for p in ps) < 0:
         return None
     return lead, cell.k, tail
 
@@ -956,7 +992,7 @@ def reading(case, ch, singles, aff, cell, start, log, least=3):
         p.frame = f
         p.inner = Cell()
         p.inner.P, p.inner.k, p.inner.prim, p.inner.rule = 1, 1, [(0, 0)], {(0, 0): (0, 1)}
-        p.inner.D = [cell.D[cell.prim[0][0]]]
+        p.inner.D = [bit_steps(cell)]
     p.exprs = [aff.solve(v) for v in bits]
     p.checks = find_checks(bits, p.exprs, R, log, least)
     return p
@@ -1024,10 +1060,16 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
         for r in free:
             pool.remove(r)
     spare = None
-    if len(creg) > 1:
+    if len(creg) > 1 and pin_shows(inner) is not None:
+        spare = "inr r2, %s" % pin_name(pads[0]), pin_shows(inner)      # the bit just sent is still on the pin
+    elif len(creg) > 1:
         if not pool:
             raise Late("out of registers for two checks")
         spare = pool.pop()
+    if any(c.w > 16 and c.order for c in p.checks):
+        if not pool:
+            raise Late("out of registers for the second half of a check")
+        creg["hold"] = pool.pop()
     # the script
     pos = 0
     words_all = []
@@ -1089,7 +1131,7 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
         s += ["S1:", shift] + body
         if parity:
             s += parity_step(body)
-        s += ["djnz r3, S3"]
+        s += ["djnz r3, S3"] + wait(sum(p.cell.D[q] - bit_steps(p.cell) for q, _ in p.cell.prim))
         for q, v in enumerate(tl):
             s += wait(ch.E) + (["outr %s, r4" % pin_name(pads[0])] if isinstance(v, tuple) else const(v))
             s += wait(p.cell.D[len(lead) + k + q] - ch.E)
@@ -1135,6 +1177,14 @@ def words_with_checks(p, exprs, lo, hi, how, creg):
                 regs = regs[::-1]
             turn = turned(c, lsb)
             left = c.w
+            if c.w > 16:
+                # the remainder runs on while its first half goes out: in the order of the powers the
+                # second half has then moved into the first's place, in another order it is kept aside
+                if c.order:
+                    pre = pre + ["mov %s, %s" % (creg["hold"], regs[1])]
+                    regs = [regs[0], creg["hold"]]
+                else:
+                    regs = [regs[0], regs[0]]
             for r in regs:
                 w = Word()
                 w.n, w.terms, w.const, w.rev, w.cost = min(16, left), {}, 0, False, 1
@@ -1175,10 +1225,18 @@ def turned(c, lsb):
     return ["rev8 r0", "swap r0", "rev8 r0"] + (["swap r0"] if c.order == 3 else [])
 
 
+def pin_shows(cell):
+    """The constant to add to the first pin's level at the end of a bit to
+    have the bit, or None where the level does not tell."""
+    c, m = cell.rule[(cell.P - 1, 0)]
+    return c if m else None
+
+
 def check_steps(creg, body, lsb, neg, spare=None):
     """The remainders' step for the bit just sent. In C is the bit as it was
     shifted out (complemented if neg), or in r2 where the bit's own code
     keeps it there."""
+    creg = dict((k, v) for k, v in creg.items() if k != "hold")
     if not creg:
         return []
     inr2 = any(x.startswith("rcl r2") for x in body)
@@ -1191,13 +1249,16 @@ def check_steps(creg, body, lsb, neg, spare=None):
         out.append("rcl r2")
     if flips:
         out.append("not r2")
-    if spare:
+    if isinstance(spare, str):
         out.append("mov %s, r2" % spare)
     n = 0
     for (w, poly), regs in sorted(creg.items()):
         n += 1
-        if n > 1:
+        if n > 1 and isinstance(spare, str):
             out.append("mov r2, %s" % spare)
+        elif n > 1:
+            # the pin shows the bit as shifted out (complemented by the cell or not); neg undoes the payload's own
+            out += [spare[0]] + (["not r2"] if (spare[1] + (1 if neg else 0)) & 1 else [])
         lab = "K%d" % n
         r, hi = regs[0], regs[-1]
         if w == 1:
