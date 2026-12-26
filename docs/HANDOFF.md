@@ -19,8 +19,8 @@ SDF ext:  batches 1 and 2 of 6: 120 of 120 (51911919032, 51917770820); 3 running
 Move:     not before Ahan's go. Dry run 4 on 29b5bbd: gates a, c, d PASS;
           gate b in full waits for QA's local sweeps. Missing: list below
 Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived (BUGS 190)
-QA:       chip bugs: none open. C1, C4, P3 G1-G6 closed by QA; P3b fixed
-          (BUGS 199); P1, P2, C2, C3 re-check running. F1-F25: fw session
+QA:       chip bugs: none open. QA closed P3, P3b, C1, C3, C4;
+          P1, P2 re-check running; C2 fixed again 12-26. F1-F25: fw session
 Firmware: fw not merged (bench runs on it)
 ```
 

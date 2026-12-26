@@ -1575,3 +1575,12 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
 - Verified: 35 gate-level tool tests; the three real netlists written by the
   old and the new script compared line by line. Not run: `gl_full` with the
   new script (batch 3 runs the same step).
+- **Extension batch 2** (gl_sdf_ext 51917770820): 60 of 60, 4,057,689
+  cycles, checked as batch 1. Batch 3 started on the fixed script:
+  51921723543.
+- **QA C2:** the README's Ubuntu line now names `python3-dev` and `make`
+  too (QA's clean ubuntu:24.04 had neither). Not re-run here; QA's run is.
+- **Gate b, first pass (still running):** four steps failed on time limits
+  with the Mac at load 160 to 200: `tools/test_mutate.py` (one test past its
+  900 s) and three cocotb runs (check_all.sh's 3,600 s). They count as failed
+  until run again, one at a time.

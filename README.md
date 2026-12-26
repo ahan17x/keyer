@@ -148,7 +148,7 @@ it needs a network connection).
 With the full toolchain, in simulation (Python 3.11 or later, Icarus
 Verilog and cocotb; a stock Mac's `python3` is 3.9, and
 [docs/SETUP.md](docs/SETUP.md) has the install steps). On Ubuntu, install
-`python3-venv` first:
+`python3-venv`, `python3-dev` and `make` first:
 
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
