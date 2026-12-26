@@ -5,6 +5,11 @@
 # the page against that file. About 15 minutes. A new workflow, not one of
 # the template's (CLAUDE.md).
 #
+# It runs the chip's configuration, NCORES=3 MEM512=1 (src/config.json
+# SYNTH_PARAMETERS): three tiles, and tile 1, which holds the flip's bit,
+# is the 256-word tile. Without them test/Makefile builds its RTL default,
+# two 512-word tiles (QA F7).
+#
 # When it runs: a push that changes one of PATHS below since the push
 # before it, or whose head commit message holds [latency], or by hand. Not
 # a `paths:` filter: GitHub reads that from the last push alone, and a
@@ -57,7 +62,7 @@ jobs:
         run: |
           cd test
           KEYER_LATENCY_OUT="$RUNNER_TEMP/latency.json" \
-            make SIM_BUILD=sim_build/latency COCOTB_RESULTS_FILE=sim_build/latency/results.xml COCOTB_TEST_MODULES=test_latency
+            make NCORES=3 MEM512=1 SIM_BUILD=sim_build/latency COCOTB_RESULTS_FILE=sim_build/latency/results.xml COCOTB_TEST_MODULES=test_latency
           python -m cocotb_tools.check_results sim_build/latency/results.xml
       - name: The summary equals docs/latency_results.json, and the page agrees
         shell: bash

@@ -6,7 +6,10 @@ The cycle counts come from [SEMANTICS](SEMANTICS.md); the times were measured
 on the RTL by `test/test_latency.py`, 10,000 runs a path, each input edge at a
 random point in the clock period. Every run is checked against SEMANTICS to
 the picosecond. `tools/test_latency.py` and the `latency` workflow keep the
-numbers on this page equal to that measurement. Nothing here changed the
+numbers on this page equal to that measurement. The workflow builds the
+chip's configuration (`NCORES=3 MEM512=1`: three tiles, and tile 1, which
+holds the flip's bit, is a 256-word tile); the numbers are the same there
+as in the build they were first measured on (three 512-word tiles). Nothing here changed the
 hardware (FACTORY_LOG F-018).
 
 ## The paths
