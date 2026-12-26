@@ -47,10 +47,10 @@ or on a flat recording. 8.5-song catches every damage to DIO 3 and DIO 5.
 ## Status
 
 ```
-Now:       Q-010 (Ahan 12-26, QA_LOG), in rounds until stopped. Round 1: video 1's checks and the 60 sweep
-           rows on damaged recordings: 8 findings (F12-F19), "Fix before filming" above; BENCH 8.9 and
-           bench_1225.md against the raw logs under way. Next: the filmed lines against the model, the
-           D-110 fixes with new planted bugs, more kinds of damage. Q-009 done 2026-12-24
+Now:       Q-010 (Ahan 12-26, QA_LOG), in rounds until stopped. Round 1 (damaged recordings, F12-F19) and
+           item 2 (pages against raw logs, F20-F22) done. Item 3, master 62eb9d0: P3 partly closed
+           (P3b open), C1 closed, C4 taken; C2, C3 on clean machines (run 51915158441) and P1, P2 with new
+           bugs under way: table "Re-check of D-110". Then more kinds of damage. Q-009 done 2026-12-24
 Candidate: FROZEN: rtl-freeze = keyer-s5 = ff7279b (D-101 3), src 11695fed (the H3 fix), SEMANTICS
            0.14.1, evidence gds 51012864700; master merged into qa 2026-12-23 (cb89617)
 Freeze:    2026-12-23 (D-101 3: early, on H3); QA's gate on the frozen tree is one of its conditions
@@ -81,7 +81,7 @@ Gate:      PASS on the frozen tree: test/qa/run_all.sh --full on qa b09b924 (= r
            6 reproducers agree; 10 formal covers as expected; timing pytest 4 passed; smoke shard
            200 runs, 25.0 M cycles, 0 div; race sweep 3,640 runs, 28.9 M cycles, 0 div.
            (First run 2026-12-22 on qa 780f1bb, h3's RTL: PASS.) It runs again in the new repo
-Open bugs: chip none; evidence 3 (P1 medium: the timing proofs cover less than the README says; P2 medium: the netlist equivalence check passes shorts, netlist-defined cell models and some RTL (7 of 7 on GitHub); P3 medium: gl_full's SDF step can fail green); clean machine: hardware C1-C3 low, C4 wording, firmware F2 medium (playground build needs pytest), F3 low. Fixed at the freeze: H3 (RTL), T1, T2 (keytiming), S10 (spec 0.14.1);
+Open bugs: chip none; evidence 3, fixed on master, re-check above (P1 medium: the timing proofs cover less than the README says; P2 medium: the netlist equivalence check passes shorts, netlist-defined cell models and some RTL (7 of 7 on GitHub); P3 medium: gl_full's SDF step can fail green); clean machine: hardware C1-C3 low, C4 wording, firmware F2 medium (playground build needs pytest), F3 low. Fixed at the freeze: H3 (RTL), T1, T2 (keytiming), S10 (spec 0.14.1);
            12 settled in the spec (H2a and S9 in 0.12.4, D-100); firmware 11 (F1 low: outside_cores.md names the wrong cause for nandland SPI_Slave; F2 medium: the playground build needs pytest; F3 low: playground links to branch fw; F4-F7 low: LATENCY.md wording and its workflow's configuration; F8, F9 medium: the playground dies on a deep expression and calls changed bytes unchanged; F10, F11 low)
 ```
 
@@ -295,6 +295,45 @@ reported.
 | H2a | 2026-12-22, checking D-097 on `qafix` | SEMANTICS 0.12.2's fix for H2 is off by one from the RTL, and 10.4 now contradicts itself. 10.4's paragraph: "The byte index counts the data bytes of a read from 0 and saturates at 255: from data byte 255 on, every byte is the one the register gives for index 255"; its PINS row: the pattern repeats "up to data byte 254". `keyer_host.v:114` `byte_idx` is 0 for the command byte and k + 1 for data byte k (`next_idx`, :165), and :146 stops it at 0xFF, so the data index stops at **254**: from data byte 254 on every byte is index 254's. ID: data byte 255 reads 0x4B in the RTL, 0x04 by the text (index 255 is odd). `keyer_s0_host.v` has the same lines. The model (`keyersim_n.TileReads`, `k = min(k, 255)`) follows the text, so the two diverge. | `make -C test/qa MODULE=test_redteam_02` (`test_redteam_02_long_read_pattern` fails: ID bytes 250 to 263 = 4B 04 4B 04 4B **4B** 4B ...); `python3 tools/qa/fuzz.py replay test/qa/repro/h2_long_read.json` and `..._s0.json` (exit 1 at data byte 255, model 0, RTL 1) | low (as H2) | Spec and model: 10.4 "saturates at 254: from data byte 254 on, every byte is the one the register gives for index 254" (the PINS row already says 254); `TileReads.read_byte` `k = min(k, 254)`. |
 | S9 | 2026-12-22, coverage (`keyer_s0_host.v:268`, `:272` never reached) | SEMANTICS 10.3 is silent on data bytes after the listed ones for PINMODE, IRQEN, FIFOCLR, CR_CTRL, CAP_CFG, CAP_BUF, REP_CFG and REP_BUF; it says "Further bytes ignored" only for CTRL, PC0/PC1, IMEM_ADDR (and CORESEL, 18). Both hosts ignore them (`data_idx == 0` / `== 1` guards), and the model agrees. | none fails: the farm now sends 1 to 3 extra bytes on 4% of fixed-length register writes (seed 710 on the merged model: 79 runs, 5.6 M cycles, no divergence) | spec | 10.3: one sentence under the table, "A write carrying more data bytes than its row lists ignores the further bytes." |
 
+### Re-check of D-110 (Q-010 item 3), master 62eb9d0
+
+New faults only, none the fixes were made against. "Closed" = every new
+fault of that item was caught and its claim holds.
+
+| Item | New faults tried | Result | Verdict |
+|---|---|---|---|
+| P1 timing proofs | red team 18 | running | |
+| P2 netlist equivalence | red team 19 | running | |
+| P3 gate-level and SDF runs | 8 SDF files that do not carry the layout's delays, through `test/sdf_delays.py` (slow corner, the freeze's netlist); 6 pad faults through the catalogue harness (MISO floating, MISO X when 1, MISO X now and then, uio7's enable floating, uo5 a clock late, a one-clock glitch) | pads: 6 of 6 caught, at the first wrong cycle; clean copy passes. SDF: 3 of 8 refused | **the six gaps G1 to G6 closed; P3b open** |
+| C1 `keyerasm.py -l` with `--check-timing` | `-o` and `-l` together, the options in the other order, a late program (exit 1, both files written), listing equal to the one without the check | 5 of 5 right | **closed** (a listing path in a folder that does not exist gives a Python traceback, exit 1: cosmetic) |
+| C2, C3 README install block, micropython | the README's own lines on fresh Ubuntu 24.04 and python:3.9-slim, run 51915158441 | running | |
+| C4 wording | the points against README, SETUP, EVIDENCE, SUBMISSION, info.md | all taken but the two "Ahan writes this" places, which are Ahan's; the links to branch `qa` wait for the move (HANDOFF question 11) | **closed**, Ahan's two left |
+
+**P3b (low; found 2026-12-26).** `test/sdf_delays.py`'s docstring says it
+exits 1 if "the SDF and the netlist do not match", and GL_SDF.md 9 that it
+"must match every delay entry". It checks one direction for wires: an
+INTERCONNECT entry that names no pin fails, but a pin that gets no
+INTERCONNECT is only counted ("193 cell input pins without one (delay 0:
+the macros' tied inputs)") and the count is not compared with anything.
+Accepted, exit 0:
+
+| Fault | What the script prints |
+|---|---|
+| `n1` every wire delay missing | "interconnects: 0 in the SDF ... 108285 cell input pins without one (delay 0: the macros' tied inputs)" |
+| `n2` every second wire delay missing | 54,237 pins without one |
+| `n4` wire delays written as one number, `(0.214)`, a form the reader does not parse and drops in silence | as `n1` |
+| `n7` another corner's file (header 1.32 V, -40 C; delays 0.37 of slow) given as slow | nothing: the header's voltage, temperature and time scale are never read |
+| `n8` every cell given the delays of the next cell of its type | nothing; longest path 16.485 ns of 16.666 instead of 14.413 |
+
+Refused: `n3` (time scale 1,000 times off), `n5` (fall delays missing: hold),
+`n6` (slowest arc missing: flops). **The real run is not affected:** run
+51659526282's log has 108,118 / 108,117 / 108,111 wire delays for the three
+corners, all placed, 190 / 190 / 193 pins without one, and different path
+times at each corner. Closes when the pins without a wire delay must be
+the macros' tied inputs by name (or the counts are pinned), an entry the
+reader cannot parse is an error, and the SDF's VOLTAGE and TEMPERATURE are
+compared with the corner asked for. Files: `test/qa/recheck_110/p3/`.
+
 ## Bugs for the firmware session
 
 | # | Found | What | Failing test | Severity | Smallest fix |
@@ -310,6 +349,10 @@ reported.
 | F9 | 2026-12-24, red team 17 | `site/playground/index.html:189` prints "The line decodes to the text, and core 2 received it unchanged" whenever the flip is off, without comparing: with `ldi r0,'A'` added after `pop r0`, the page shows `AAAAAAAAAAAA` under that verdict; the CLI's report prints no OK line for the same run | `test/qa/redteam_17/req_t_uart_allA.json`, `out_t_uart_allA.json`, `log_t_uart_allA.txt` | medium (the page states a false result) | compare `received` with `decoded_clean` before that verdict |
 | F10 | 2026-12-24, red team 17 | For an edited program the page and `playground.py run --source` (`tools/playground.py:294`) report the judge's outcome for the flip without checking that the unflipped copy passes: with flexray's CRC start 0xFEDC changed to 0xFEDD the page says the judge "calls this flip caught"; `tools/faults.py flexray` on that program says `n/a` (the clean copy already fails) | `test/qa/redteam_17/flexray_crcinit.s`, `faults_flexray_crcinit.txt` | low | report "the clean copy fails" when it does |
 | F11 | 2026-12-24, red team 17 | Lesser differences: max72xx runs at 60 MHz (flip at cycle 24962 for 600) where `tools/faults.py max72xx` and faults.md run it at the judge's 12 MHz (5042 for 120), because `playground.py:155` calls `rtl_case()` at its default clock (outcome still silent); a decimal literal of more than 4,300 digits assembles under Python 3.9 (the README's minimum) and fails under 3.11 and later, the page included; "the instruction set" links to `fw`'s isa.md ("version 0.3 (draft)") and faults.md to `fw`; the status line calls Pyodide 314.0.8 "Python 314.0.8" | `test/qa/redteam_17/faults_max72xx*.txt`, `pg_max72xx.txt`, `log_t_bigdec_*.txt` | low | pass the judge's clock; limit literal length in keyerasm; link master; show `sys.version` |
+| F12 to F19 | 2026-12-26 (Q-010 item 1) | The bench checks that pass damaged recordings: see "Fix before filming" at the top | there | high to low, in that order | there |
+| F20 | 2026-12-26 (Q-010 item 2) | `docs/bench_1225.md` and BENCH 8.9 (row 20:55), `docs/bench_marathon.md` 4.2 and FACTORY_LOG say the first filmed sweep stopped "with 32 of 60 protocols run (30 pass; aud and dsi fail)". The kept file has 33 rows: 31 pass, 2 fail. Row 33, mlx90614, was recorded before the Mac slept (21:29:37) and judged after it woke (`"seconds": 880.7`) | `wc -l captures/bench_1225/sweep_20261225_205552_film/results_interrupted.jsonl; tail -1` of the same | low (understates) | say 33 (31 pass), or say why the last is left out |
+| F21 | 2026-12-26 (Q-010 item 2) | 11 of the 76 log links in `docs/bench_1225.md` point at files that are only in the firmware worktree, not in git, so they are dead on GitHub: 8_5-delay 174359, lines 173521, 173957, 174338, 174445, 191944, 214637, ready 181459, 214632, 214857, 235843 (three of them film rows). The page also says "BENCH.md 8.9 has the same runs": 16 unfilmed runs are missing there and lines 171525 is there twice; `marathon_20261225_203611_practice.log` has no row on either | `git ls-tree -r --name-only origin/fw captures` against the page's links | low | commit the 11 logs; say "8.9 has the filmed runs and the first runs" or fill it |
+| F22 | 2026-12-26 (Q-010 item 2) | `docs/bench_marathon.md` 4.4 quotes board runs that nothing kept shows: aud 23:36, dsi 23:37 ("first start edge 5.833 ms"), seven_segment 23:52 ("8 of 8 runs on the board pass; 2 of those 8 recordings fail without" the settling rule). The only kept record of that half hour is the 23:37 to 23:38 practice sweep, seven_segment **fail**. The third filmed take supports the first two (aud passes; dsi's first edge 5.834 ms after its mark) and seven_segment passes there; the 8 of 8 rests on the text alone | no log or recording under `captures/` with those times | low | keep the recordings, or say they were not kept |
 
 ## Outside core: nandland's SPI_Slave (Q-009 item 2)
 

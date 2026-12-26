@@ -11,7 +11,7 @@
 # - A divergence is minimised in the shard and uploaded as min_*.json;
 #   the tally job fails if a shard diverged.
 # - chain: the tally job dispatches the next run on the same ref, until
-#   the freeze (2026-12-27). Cancelling a run stops the chain (the
+#   2027-01-18 (Ahan, Q-010). Cancelling a run stops the chain (the
 #   hardware session may do so to free runners for its evidence runs).
 # - Yields (QA_LOG Q-008: the hardware session's evidence runs, then the
 #   firmware session's CI, then the farm): every 5 minutes each shard asks
