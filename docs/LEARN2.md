@@ -67,6 +67,7 @@ The new readings are the subject of the rounds below.
 | round 2 | 130 | `pjon` | none |
 | round 3 | 134 | `ir_sirc`, `ir_nec`, `t55xx`, `synth_toggle` | none |
 | round 4 | 136 | `synth_stuffend`, `synth_stuffeq` | none |
+| round 5 | 138 | `sipi`, `adf435x` | none |
 
 Of the 22 cases that fail at the start, 8 are the open development cases,
 2 are the status-byte cases and 12 are the failures of the first test.
@@ -210,3 +211,42 @@ rest where 3 were allowed. The next round mends that.
 `tlc5620`, `dcf77`, `sipi`, `graycode`, `em4305`, `spdif`, `morse`,
 `xy2_100`, `ltc26x7`, `pjdl`, for the reasons in round 1's table.
 
+### Round 5: lines that leave little time
+
+**The class.** Formats the readings so far explain, for which the program
+comes too late or starts at the wrong place: a check that must go out a
+few slots after the last bit it covers (`sipi`, 6 slots a bit), and a
+message whose first bit is always 0, so that it begins before its first
+change (`adf435x`).
+
+**What changed.**
+
+- A second kind of program for fast lines: the whole message is taken
+  into registers and its check is worked out before the first bit goes
+  out. It begins later than the device and holds no more than the
+  registers do.
+- The time grid is found from the period most steps share, so a pause of
+  another length no longer gives a grid that is too fine. The wave may
+  begin a chip or more before its first change, and a data line may stay
+  where the last bit left it.
+- If the pause between two messages is too short for the usual program,
+  one that sends its first bit without the wait before it is tried. A
+  program may take up to 12 slots longer between messages than the
+  device; the judge decides whether that matters.
+- The first change of a message comes on the tick, no longer one slot
+  before it.
+
+**Score.** 136 before, 138 after. Gained `sipi` (243 words) and
+`adf435x` (44). Nothing that passed before fails. The first full table of
+this round did lose a case, `synth_toggle`: the slot added before the
+first change was also added to waves read as events, which do not need
+it. I took it out there and ran the whole table again; the figures here
+are from that second run.
+
+`sipi` starts its frame 380 cycles later than the device does. The judge
+allows it, because the format does not say how soon a frame must follow
+the bytes. A judge that did would fail it.
+
+**What still fails.** `synth_serbranch`, `arm_etmv3`, `tlc5620`,
+`dcf77`, `graycode`, `em4305`, `spdif`, `morse`, `xy2_100`, `ltc26x7`,
+`pjdl`.

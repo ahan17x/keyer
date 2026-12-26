@@ -100,20 +100,25 @@ def fit_period(times, tol=2, least=LEAST):
 class Chips(object):
     events = False
     lead = 0
+    ahead = 0
     own = {}
     """The wave on a grid: W[ch][i] is one int, bit r the level of channel
     ch in recording r during chip i. Chip i begins T * i cycles after the
     recording's first change; off[ch] is how late the channel is written."""
 
 
-def to_chips(case, singles, skip=0):
+def to_chips(case, singles, skip=0, ahead=0):
     seqs = [k1.merged(r)[skip:] for r in singles]
     if any(not s for s in seqs):
         raise Decline("a recording shows no change")
     nch = len(case["pads"])
     t0 = [s[0][0] for s in seqs]
     # each channel on its own, from its own first change, gives the grid; its offset is common
-    T = fit_period([[t - z for t, _, _ in s] for s, z in zip(seqs, t0)], 6 if nch > 1 else 2)
+    ts = [[t - z for t, _, _ in s] for s, z in zip(seqs, t0)]
+    T = fit_period(ts, 6 if nch > 1 else 2)
+    sure = whole_steps(ts, 4 if nch > 1 else 2, 24)
+    if sure and sure[0] > (T or 0):
+        T = sure[0]
     c = Chips()
     c.t0 = t0
     if T is None:
@@ -150,9 +155,18 @@ def to_chips(case, singles, skip=0):
                 for j in range(at, c.n):
                     col[j] |= 1 << r
         c.W.append(col)
+    if ahead:
+        # the message may begin before its first change: with a level that was there already
+        c.W = [[full_if(v, len(seqs))] * ahead + col for v, col in zip(c.init, c.W)]
+        c.n += ahead
+        c.ahead = ahead
     c.D = Steps([1] * c.n)
     c.E = 1
     return c
+
+
+def full_if(v, R):
+    return (1 << R) - 1 if v else 0
 
 
 def cut_chips(c, case, singles, seqs, t0, skip, near=5):
@@ -380,7 +394,8 @@ def cover(W, cell, start, R, D):
     nch = len(W)
 
     def const(i):
-        return all(W[ch][i] in (0, full) for ch in range(nch))
+        # the same in every recording, or a line left at the level it has
+        return all(W[ch][i] in (0, full) or (i and W[ch][i] == W[ch][i - 1]) for ch in range(nch))
 
     out = []
     i = 0
@@ -483,8 +498,9 @@ def shift_code(reg, sh):
     return out
 
 
-def split_words(exprs, lsb, mix=True):
-    """The payload of one stretch as the cheapest list of words."""
+def split_words(exprs, lsb, mix=True, each=2):
+    """The payload of one stretch as the cheapest list of words; each: what
+    one more word costs."""
     n = len(exprs)
     INF = 10 ** 9
     best = [INF] * (n + 1)
@@ -503,7 +519,7 @@ def split_words(exprs, lsb, mix=True):
             w = make_word(exprs[i:j], lsb)
             if w is None or (not mix and len(w.terms) > 1 and j - i > 1):
                 continue
-            c = best[i] + w.cost + 2
+            c = best[i] + w.cost + each
             if c < best[j]:
                 best[j] = c
                 how[j] = (i, w)
@@ -1041,7 +1057,7 @@ def whole_steps(ts, tol, least):
     """The largest whole number of cycles that every time is within tol of a
     multiple of, but for one common offset: (it, the offset), or None."""
     allt = sorted(set(t for x in ts for t in x), reverse=True)
-    small = min(b - a for x in ts for a, b in zip(x, x[1:]))
+    small = min([b - a for x in ts for a, b in zip(x, x[1:]) if b - a > 2 * tol] or [0])
     for k in range(1, 41):
         for T in range(int((small + 2 * tol) // k) + 1, int((small - 2 * tol) // k) - 1, -1):
             if T < least:
@@ -1279,17 +1295,19 @@ def stuff_code(f, pads, regs):
 # ---------------------------------------------------------------- the program
 
 class Regs2(object):
-    def __init__(self, free):
-        self.free = list(free)
+    def __init__(self, free, high=False):
+        self.free, self.high = list(free), high
         self.where = {}             # byte -> register that holds it
 
     def take(self):
         if not self.free:
             raise Late("out of registers")
+        if self.high:
+            self.free.sort(reverse=True)
         return self.free.pop(0)
 
 
-def load_words(words, nbytes, pool, state=None):
+def load_words(words, nbytes, pool, state=None, high=False):
     """Assembly that fills r0 for each word in turn. The bytes come from the
     inbox in order; one that is wanted once, next and alone goes straight
     into r0. Returns ([lines before each word], lines after the last)."""
@@ -1299,7 +1317,7 @@ def load_words(words, nbytes, pool, state=None):
             uses.setdefault(b, [])
             if i not in uses[b]:
                 uses[b].append(i)
-    R = Regs2(pool)
+    R = Regs2(pool, high)
     if state:
         R.where[nbytes] = state         # the count of messages: a byte that is there from the start and stays
         uses[nbytes] = [len(words)]
@@ -1445,7 +1463,9 @@ def raw_code(ch, pads, a, n, full, level):
         wr = []
         for c in sorted(range(len(pads)), key=lambda c: ch.off[c]):
             v = 1 if ch.W[c][i] == full else 0
-            if v != level[c]:
+            if ch.W[c][i] not in (0, full):
+                level[c] = None             # left at the last bit's level
+            elif v != level[c]:
                 wr.append((ch.own.get(i, ch.off[c]), "%s %s" % ("set" if v else "clr", pin_name(pads[c]))))
                 level[c] = v
         if wr:
@@ -1592,7 +1612,7 @@ def unexplained(p):
             len(bad), len(p.exprs), bad[0]))
 
 
-def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
+def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8, quick=False):
     """The assembly for a reading. pad_start, pad_gap: slots added before
     the first message and between messages, set by measuring."""
     lsb, neg, mix = how
@@ -1620,6 +1640,9 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
         init += delay((t - at) // 2 - 1 if at is not None else min(400, t // 2 - 1 - len(init))) + ["%s %s" % ("set" if v else "clr", pin_name(pads[c]))]
         at = t if at is None else at + 2 * max(1, (t - at) // 2)
         level[c] = v
+    if not ch.events:
+        # a line that a message leaves at another level than it finds the first time
+        level = [v if ch.W[c][-1] == (full if v else 0) else None for c, v in enumerate(level)]
     # registers
     pool = ["r5", "r6", "r7", "r3", "r4"]
     used2 = frame is not None
@@ -1754,6 +1777,16 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
         lines.append("ldi %s, 0" % state)
     lines += delay(pad_start)
     lines += ["main:", "bfe main"]
+    started = False
+    if quick and p.parts[0][0] == "cells" and script[0].endswith("\ncall send") and ":" not in script[0]:
+        # the first bit goes out without the wait that keeps the others apart
+        k = next((i for i, y in enumerate(s) if y.startswith("waitd")), None)
+        if k is not None and not any(":" in y or "@" in y for y in s[1:k]):
+            clock = ["ldw r2, %d" % ch.T, "sett r2"]
+            pre = s[1:k]
+            script[0] = "\n".join([script[0][:-len("\ncall send")]] + (clock + pre if any("r2" in y for y in pre) else pre + clock) + ["call send1"])
+            s.insert(k + 1, "send1:")
+            started = True
     x = script[0].split("\n")
     while ch.lead >= 3 and x[0] == "nop":
         x.pop(0)
@@ -1763,7 +1796,9 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
         lines += ["ldw r2, %d" % ch.T] + x[:k] + delay(ch.lead // 2 - 3) + ["sett r2"]
         script[0] = "\n".join(x[k:])
     else:
-        lines += ["ldw r2, %d" % ch.T, "sett r2"]
+        lines += [] if started else ["ldw r2, %d" % ch.T, "sett r2"]
+    if not ch.events and not stuff and not started and script[0].startswith(("set", "clr")):
+        lines.append("nop")                 # the timer's first tick is a slot later than its start
     lines += [x for x in script if x]
     if ch.events and ch.tail is not None:
         # the carrier goes on until there is another message
@@ -1773,6 +1808,166 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
     lines += wait(gap_ticks * ch.E, True) + delay(pad_gap) + ["jmp main"] + s
     return "\n".join(x if x.endswith(":") else "        " + x for x in number_labels(
         [y for x in lines for y in x.split("\n")])) + "\n"
+
+
+def program_ahead(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8, quick=False):
+    """The same message by another kind of program, for lines on which a bit
+    lasts a few slots only: all of the message is taken into registers and
+    its check is worked out before the first bit goes out; then every word
+    is sent by a loop of its own. It begins later and holds no more than the
+    registers do."""
+    lsb, neg, _ = how
+    if p.frame or getattr(p, "stuff", None) or ch.events or len(p.checks) > 1 or any(c.w > 16 for c in p.checks):
+        raise Late("nothing to be worked out ahead")
+    exprs = [e ^ 1 for e in p.exprs] if neg else p.exprs
+    inner = p.inner
+    if neg:
+        inner = Cell()
+        inner.P, inner.k, inner.prim, inner.D = p.inner.P, 1, p.inner.prim, p.inner.D
+        inner.rule = dict((x, (c ^ (m & 1), m)) for x, (c, m) in p.inner.rule.items())
+    pads = case["pads"]
+    level = list(ch.start)
+    init = []
+    for c, pad in enumerate(pads):
+        name = pin_name(pad)
+        if pad < 8:
+            init += ["%s %s" % ("set" if level[c] else "clr", name), "oen %s" % name]
+        elif level[c]:
+            init.append("set %s" % name)
+    if ch.pre:
+        raise Late("changes made once before the first message")
+    chk = p.checks[0] if p.checks else None
+    P = p.cell.P
+    # the pieces in the order sent: ("raw", chip, chips), ("bits", [payload places]), ("check",)
+    pieces = []
+    pos = 0
+    for kind, a, n in p.parts:
+        if kind == "raw":
+            pieces.append(("raw", a, n))
+            continue
+        i = 0
+        while i < n:
+            if chk and pos + i == chk.at:
+                pieces.append(("check",))
+                i += chk.w
+                continue
+            end = min(n, chk.at - pos) if chk and chk.at > pos + i else n
+            j = i
+            while j < end and exprs[pos + j] in (0, 1):
+                j += 1
+            if j - i >= 6 or (j == n and j > i):
+                pieces.append(("raw", a + i * P, (j - i) * P))
+                i = j
+                continue
+            j = i
+            while j < end and not (all(exprs[pos + x] in (0, 1) for x in range(j, min(end, j + 6))) and (j + 6 <= end or end == n)):
+                j += 1
+            pieces.append(("bits", list(range(pos + i, pos + j))))
+            i = j
+        pos += n
+    stream = [x for q in pieces if q[0] == "bits" for x in q[1]]
+    ws = split_words([exprs[x] for x in stream], lsb, True, 40)
+    regs = ["r3", "r4", "r5", "r6", "r7"]
+    if len(ws) + (1 if chk else 0) > 6:
+        raise Late("%d words of message and check are more than the registers hold" % (len(ws) + (1 if chk else 0)))
+    home = dict((i, regs[i]) for i in range(len(ws) - 1))
+    home[len(ws) - 1] = "r0"                # the last one made stays where it is made
+    creg = "r7"
+    for w in ws:
+        w.sent = sum(1 << (t if lsb else 15 - t) for t in range(w.n))
+    loads, tail = load_words(ws, case["nbytes"], regs, high=True)     # words fill them from the low end
+    code = []
+    for i, x in enumerate(loads):
+        code += x + (["mov %s, r0" % home[i]] if i < len(ws) - 1 else [])
+    code += tail
+    where = {}                              # payload place -> (word, bit of the word in the order sent)
+    k = 0
+    for i, w in enumerate(ws):
+        for t in range(w.n):
+            where[stream[k]] = (i, t)
+            k += 1
+    sh = "shr" if lsb else "shl"
+    if chk:
+        w, poly = chk.w, placed(chk.poly, chk.w, lsb)
+        # constants before the first bit of the message change the value it begins with
+        val = chk.init
+        i = chk.a
+        while i < chk.at and p.exprs[i] in (0, 1):
+            f = (val >> (w - 1) & 1) ^ p.exprs[i]
+            val = (val << 1) & ((1 << w) - 1) ^ (chk.poly if f else 0)
+            i += 1
+        v = placed(val, w, lsb)
+        code += ["ldi %s, %d" % (creg, v) if v < 256 else "ldw %s, %d" % (creg, v), "ldi r2, %d" % poly if poly < 256 else "ldw r2, %d" % poly]
+        turned_by = dict((j, 0) for j in range(len(ws)))
+
+        def rotate(j, n):
+            """The word turned by n places as it stands, the bit in C."""
+            if not n:
+                return []
+            r = home[j]
+            turned_by[j] = (turned_by[j] + n) % 16
+            if n == 8:
+                return ["swap %s" % r]
+            if lsb:
+                raise Late("a word read twice from its low end")
+            return ["ldi r1, %d" % n, "@Y:", "shl %s" % r, "bcc @>Z", "ori %s, 1" % r, "@Z:", "djnz r1, @<Y"]
+
+        while i < chk.at:
+            if i not in where:
+                b = p.exprs[i]
+                code += ["%s %s" % (sh, creg), "%s @>C" % ("bcs" if b else "bcc"), "xor %s, r2" % creg, "@C:"]
+                i += 1
+                continue
+            j, t = where[i]
+            n = 1
+            while i + n < chk.at and where.get(i + n) == (j, t + n):
+                n += 1
+            code += rotate(j, (t - turned_by[j]) % 16)
+            r = home[j]
+            if lsb:
+                raise Late("a word read twice from its low end")
+            turned_by[j] = (turned_by[j] + n) % 16
+            one, zero = ("@>O", "@>N")
+            code += ["ldi r1, %d" % n, "@I:", "shl %s" % r]
+            if neg:
+                code += ["bcs @>J", "ori %s, 0" % r]
+            else:
+                code += ["bcc @>J", "ori %s, 1" % r]
+            # C is still the bit sent; the check is over the payload
+            code += ["shl %s" % creg, "bcs @>N", "xor %s, r2" % creg, "bra @>N", "@J:"]
+            if neg:
+                code += ["ori %s, 1" % r]
+            code += ["shl %s" % creg, "bcc @>N", "xor %s, r2" % creg, "@N:", "djnz r1, @<I"]
+            i += n
+        for j in range(len(ws)):
+            code += rotate(j, -turned_by[j] % 16)
+        code += [x.replace("r0", creg) for x in turned(chk, lsb)] + (["not %s" % creg] if neg else [])
+    body = bit_code(inner, pads, ch.off, ch.E)
+    send = []
+    k = 0
+    for q in pieces:
+        if q[0] == "raw":
+            send += raw_code(ch, pads, q[1], q[2], full, level)
+            continue
+        level = [None] * len(pads)
+        if q[0] == "check":
+            todo = [(creg, chk.w)]
+        else:
+            todo = []
+            for x in q[1]:
+                j = where[x][0]
+                if todo and todo[-1][0] == home[j]:
+                    todo[-1] = (home[j], todo[-1][1] + 1)
+                else:
+                    todo.append((home[j], 1))
+        for r, n in todo:
+            send += ["ldi r1, %d" % n, "@S:", "%s %s" % (sh, r)] + body + ["djnz r1, @<S"]
+    lines = ["; written by keyerlearn2.py from recordings; clock %d Hz" % case["clk"]] + init + delay(pad_start)
+    lines += ["main:", "bfe main"] + code + ["ldw r1, %d" % ch.T, "sett r1"]
+    lines += ["nop"] if send[0].startswith(("set", "clr")) else []      # the timer's first tick is a slot later than its start
+    lines += send
+    lines += wait(gap_ticks * ch.E, False) + delay(pad_gap) + ["jmp main"]
+    return "\n".join(x if x.endswith(":") else "        " + x for x in number_labels(lines)) + "\n"
 
 
 def words_with_checks(p, exprs, lo, hi, how, creg):
@@ -1964,7 +2159,35 @@ def first(edges, skip=0):
     return ts[skip] if len(ts) > skip else None
 
 
-def check_all(case, words, recs, limit, skip=0):
+SHORT = 12          # slots by which the pause between two messages may be longer than the device's
+
+
+def by_message(case, words, r, sim, limit):
+    """A recording of several messages against a program that takes a little
+    longer between them: each message is compared from its own first change."""
+    a, b = [sorted((t, ch, v) for ch, e in enumerate(x) for t, v in e) for x in (r.edges, sim)]
+    at, prev = 0, None
+    worst = 0
+    for m in range(1, len(r.msgs) + 1):
+        x = k1.Rec()
+        x.msgs, x.end = r.msgs[:m], r.end + 2 * SHORT * m
+        to = len(a) if m == len(r.msgs) else sum(len(e) for e in run(case, words, x))
+        p, q = a[at:to], b[at:to]
+        if len(q) < len(p) or not p:
+            return False, 0, "the program makes %d changes where %d were recorded" % (len(q), len(p))
+        off = q[0][0] - p[0][0]
+        if prev is not None and not -limit <= off - prev <= 2 * SHORT:
+            return False, abs(off - prev), "a message begins %d cycles away" % (off - prev)
+        for c in range(len(r.edges)):
+            pc, qc = [y for y in p if y[1] == c], [y for y in q if y[1] == c]
+            if [y[2] for y in pc] != [y[2] for y in qc]:
+                return False, 0, "the changes of a message differ"
+            worst = max([worst] + [abs(y[0] - x[0] - off) for x, y in zip(pc, qc)])
+        prev, at = off, to
+    return worst <= limit, worst, "the program's changes are up to %d cycles away" % worst
+
+
+def check_all(case, words, recs, limit, skip=0, short=False):
     """Every recording against the program, from the first change on."""
     worst = 0
     for r in recs:
@@ -1973,6 +2196,8 @@ def check_all(case, words, recs, limit, skip=0):
         # a program that starts later than the device also ends later
         late = max(0, (first(sim) or 0) - (first(r.edges) or 0))
         ok, w, why = k1.compare(r, sim, 64 + late, 0, 0, True)
+        if short and len(r.msgs) > 1:
+            ok, w, why = by_message(case, words, r, run(case, words, r, 2 * SHORT * len(r.msgs)), limit)
         if not ok:
             return False, w, "message %s: %s" % (" ".join(bytes(m).hex() for m in r.msgs), why)
         worst = max(worst, w)
@@ -1982,7 +2207,22 @@ def check_all(case, words, recs, limit, skip=0):
     return True, worst, ""
 
 
+class Slow(k1.Late):
+    """The program needs more time than the device takes."""
+
+
 def build(case, make, singles, multis, log, limit, skip=0):
+    """The program with its pauses set; written tighter around the messages
+    where the device leaves no time for the usual way."""
+    for tight in (dict(), dict(gap_ticks=1), dict(gap_ticks=0, quick=True)):
+        try:
+            return build_as(case, lambda a, b: make(a, b, **tight), singles, multis, log, limit, skip, "quick" in tight)
+        except Slow as e:
+            err = e
+    raise err
+
+
+def build_as(case, make, singles, multis, log, limit, skip=0, last=False):
     """Set the two pauses by measuring, then hold the program against every
     recording. make(pad_start, pad_gap) gives the text."""
     recs = singles + multis
@@ -1993,7 +2233,7 @@ def build(case, make, singles, multis, log, limit, skip=0):
             raise Late("the program has %d words, the tile holds %d" % (len(w), MAX_WORDS))
         return w
 
-    ps, pg = 0, 0
+    ps, pg, short = 0, 0, False
     text = make(0, 0)
     words = words_of(text)
     r = singles[0]
@@ -2006,7 +2246,7 @@ def build(case, make, singles, multis, log, limit, skip=0):
         # from the last of the changes made once to the message's first
         ps = ((want - first(r.edges)) - (f - first(sim))) // 2
         if ps < 0:
-            raise Late("the program needs %d slots more before the first message than the device" % -ps)
+            raise Slow("the program needs %d slots more before the first message than the device" % -ps)
         text = make(ps, 0)
         words = words_of(text)
     else:
@@ -2024,11 +2264,13 @@ def build(case, make, singles, multis, log, limit, skip=0):
         one = expected_changes(case, words, m)
         if len(b) > one and len(a) > one:
             pg = ((a[one] - a[0]) - (b[one] - b[0])) // 2
+            if -SHORT <= pg < 0 and last:
+                short, pg = True, 0
             if pg < 0:
-                raise Late("the program needs %d slots more between messages than the device" % -pg)
+                raise Slow("the program needs %d slots more between messages than the device" % -pg)
     text = make(ps, pg)
     words = words_of(text)
-    ok, w, why = check_all(case, words, recs, limit)
+    ok, w, why = check_all(case, words, recs, limit, short=short)
     if not ok:
         raise Late(why)
     return text, words, w, dict(start=ps, gap=pg)
@@ -2051,9 +2293,9 @@ def learn_chips(case, log):
         raise Decline("too few recordings of one message")
     aff = k1.Affine([r.msgs[0] for r in singles])
     errors = []
-    for skip in range(0, common_start(singles) + 1):
+    for skip, ahead in [(s, 0) for s in range(0, common_start(singles) + 1)] + ([(0, 1), (0, 2)] if len(case["pads"]) > 1 else []):
         try:
-            return learn_chips_from(case, singles, multis, aff, skip, log)
+            return learn_chips_from(case, singles, multis, aff, skip, log, ahead=ahead)
         except Decline as e:
             log("the first %d changes made once: %s" % (skip, e) if skip else str(e))
             errors.append(str(e))
@@ -2093,11 +2335,11 @@ def learn_events(case, log):
     raise Decline(errors[0])
 
 
-def learn_chips_from(case, singles, multis, aff, skip, log, ch=None):
+def learn_chips_from(case, singles, multis, aff, skip, log, ch=None, ahead=0):
     R = aff.R
     full = (1 << R) - 1
     if ch is None:
-        ch = to_chips(case, singles, skip)
+        ch = to_chips(case, singles, skip, ahead)
         log("chips: %d of %s cycles, %d recordings" % (ch.n, " or ".join(str(d * ch.T) for d in sorted(set(ch.D))[:5]), R))
         cells = find_cells(ch.W, R, ch.D)
     else:
@@ -2123,6 +2365,9 @@ def learn_chips_from(case, singles, multis, aff, skip, log, ch=None):
     return smallest(case, plans, singles, multis, log, errors)
 
 
+FAST = 100          # cycles in a bit's shortest step below which the other kind of program is tried too
+
+
 def smallest(case, plans, singles, multis, log, errors):
     """The smallest program of any of the readings that reproduces every
     recording."""
@@ -2137,21 +2382,29 @@ def smallest(case, plans, singles, multis, log, errors):
                 size = words_in(program(case, ch, p, how, full))
                 if size > MAX_WORDS:
                     raise Late("the program has %d words, the tile holds %d" % (size, MAX_WORDS))
-                todo.append((size, len(todo), say, p, ch, how))
+                todo.append((size, len(todo), say, p, ch, how, program))
             except Late as e:
                 log("%s: %s" % (say, e))
                 errors.append(str(e))
+            if how[2] and ch.T * ch.E < FAST:
+                try:
+                    size = words_in(program_ahead(case, ch, p, how, full))
+                    if size <= MAX_WORDS:
+                        todo.append((size + MAX_WORDS, len(todo), say + ", worked out ahead", p, ch, how, program_ahead))
+                except Late as e:
+                    log("%s, worked out ahead: %s" % (say, e))
     todo.sort(key=lambda x: x[:2])          # the smallest program that reproduces every recording is taken
-    for size, _, name, p, ch, how in todo[:40]:
+    for size, _, name, p, ch, how, write in todo[:20] + [x for x in todo[20:] if x[0] > MAX_WORDS][:12]:
         tick()
         try:
             text, words, worst, notes = build(
-                case, lambda ps, pg: program(case, ch, p, how, ch.full, ps, pg), singles, multis, log, 3 + ch.tol, len(ch.pre))
+                case, lambda ps, pg, **kw: write(case, ch, p, how, ch.full, ps, pg, **kw), singles, multis, log,
+                                             3 + ch.tol + (2 if len(case["pads"]) > 1 and ch.T * ch.E >= 60 else 0), len(ch.pre))
         except Late as e:
             log("%s: %d words, %s" % (name, size, e))
             errors.append(str(e))
             if DEBUG:
-                print(program(case, ch, p, how, ch.full))
+                print(write(case, ch, p, how, ch.full))
             continue
         log("%s: %d words, reproduces the recordings (worst %d)" % (name, len(words), worst))
         for c in p.checks:

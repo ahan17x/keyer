@@ -82,7 +82,7 @@ def learn_and_check(wave_of, values, trials=5, reading=k2.learn_chips, near=3, *
     for _ in range(trials):
         m = draw()
         want = recording(wave_of(m), [m], case["recs"][0].init)
-        ok, worst, why = k1.compare(want, k2.run(case, words, want), 64, 0, 0, True)
+        ok, worst, why = k2.check_all(case, words, [want], near)
         assert ok and worst <= near, (m, worst, why, r["text"])
     return r
 
@@ -107,7 +107,7 @@ def test_values_packed_across_framed_bytes():
             b = payload[i:i + 8]
             chips += [0] + b + [1 ^ sum(b) & 1, 1, 1]
         return [[(37, 1)] + chips_wave(chips, 80, idle=1)]        # the line is raised once, off the grid
-    r = learn_and_check(wave, [BYTE, range(8)] * 5, near=5)       # the first change comes a little early
+    r = learn_and_check(wave, [BYTE, range(8)] * 5)
     assert r["plan"].frame[1] == 8 and ("p", 1) in r["plan"].frame[2]     # where a frame begins is a matter of reading
 
 
