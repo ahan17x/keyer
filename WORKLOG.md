@@ -1638,3 +1638,9 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   3,654 passed and 149 skipped of 3,803, 0 failed, the formal steps run and
   not skipped. With gates a, c (this repository's runs) and d, that tree
   passes all four. It has to be done once more after `fw` merges.
+- **`check` green on 0bb9033** (51935347849, 3 h 45 min): 2,769 pytest
+  passed, 1,034 skipped, the three cocotb builds 0 failed, "ALL CHECKS
+  PASSED". With the rerun of `timing_proof` (51937453946) that push is green
+  whole; the scheduled `faults` (51940121670) and `concurrency`
+  (51952317500) runs are green too. Later pushes changed docs, and the
+  `timing_proof` workflow file.
