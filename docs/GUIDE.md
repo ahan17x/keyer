@@ -175,9 +175,9 @@ python3 tools/keyersim.py first.s --cycles 5200
 ```
 
 It prints a line for every pin change: the cycle, then three groups of
-eight pins in hex: the levels on the `uio` pins, which of them are driven, and
-the `uo` pins. In the last, where `uo5` is worth
-20:
+eight pins in hex: the levels on the `uio` pins, which of them are
+driven, and the levels on the `uo` pins. Our pin, `uo5`, shows as 20 in the last
+group:
 
 ```
          7: 00 00 20
@@ -188,17 +188,26 @@ the `uo` pins. In the last, where `uo5` is worth
       5009: 00 00 00
 ```
 
-Why 7? The thread's first slot is cycle 0. `ldw` is two instructions (0 and
-2), `sett` runs in 4 and `set` in 6, so the pin changes at 7. That first
-`set` has no `waitd` before it, so the timer does not place it. It places all
-later ones. The first tick comes at the end of
-cycle 1004, 1,000 after `sett`, so the thread's next slot, 1006, is the
-first that sees it; `waitd` finishes there, `clr` runs in 1008, and the pin falls at 1009. The pin rises at 2011, 4011 and every 2,000 cycles after that, and
-falls at 1009, 3009, 5009. (High for 998 and low for 1,002, because the
-jump back, `bra`, takes a slot between the tick and `set`.) Now put four `nop` lines before `clr`. The
-falling edge comes 8 cycles later, because four more slots run between the
-tick and the pin. But the period is still exactly 2,000 cycles: the extra
-work does not add up from one round to the next.
+The thread's slots are the even cycles, and a pin changes one cycle after the
+slot that writes it:
+
+| Slot | What runs | Pin |
+|---|---|---|
+| 0, 2 | `ldw`, which is two instructions | |
+| 4 | `sett`: the timer starts, and the first tick is due 1,000 cycles later, at the end of cycle 1004 | |
+| 6 | `set` | rises at 7 |
+| 1006 | `waitd` finishes: the first slot after the tick | |
+| 1008 | `clr` | falls at 1009 |
+| 2006 | `waitd` finishes | |
+| 2008 | `bra`, back to the top | |
+| 2010 | `set` | rises at 2011 |
+
+From then on the pin rises every 2,000 cycles exactly. It is high for 998 and
+low for 1,002, because `bra` takes a slot between the tick and `set`.
+
+**Try this:** put four `nop` lines before `clr`. The falling edge comes 8 cycles
+later, because four more slots run between the tick and the pin. The period is
+still exactly 2,000: the extra work does not add up from one round to the next.
 
 ## 4. The rest of a core
 
@@ -226,16 +235,17 @@ work does not add up from one round to the next.
   checksums. The program hands it bytes. A core has one, and the thread
   that set it up last owns it. Only core 0's can also receive Ethernet or be
   an SPI master.
-- **Capture and replay.** The capture engine, the chip's recorder, writes
-  down each change on up to four pins, with the number of cycles since the
-  last one. Replay plays such a list back with the same timing, and can
-  place an edge on any cycle. The list is kept in program memory, one word
-  an entry, in whatever room the program leaves. A thread that is stopped
-  does not use its slots to fetch, so the recorder uses them, and the
-  thread that runs is never slowed. When the list is full, recording ends.
-  If both threads run there are no free slots: the recorder has room for two
-  entries of its own, then stops and sets a flag that says so. The exception promised in section 2: if a thread is
-  started while the recorder is using its slot, it begins one slot late.
+- **Capture.** The chip's recorder writes down each change on up to four pins,
+  with the number of cycles since the last one. The list is kept in program
+  memory, one word an entry, in whatever room the program leaves. When it is
+  full, recording ends.
+- **Whose slots it uses.** A stopped thread's, so the thread that runs is never
+  slowed. If both threads run there are no free slots: the recorder has room for
+  two entries of its own, then stops and sets a flag that says so. (This is the
+  exception promised in section 2: a thread that is started while the recorder
+  is using its slot begins one slot late.)
+- **Replay** plays such a list back with the same timing, and can place an edge on
+  any cycle.
 
 ## 5. Three cores, one chip
 
@@ -291,8 +301,8 @@ notices. PASS makes it possible.
 
 Core 0's message leaves the chip on `uo2`, and **a wire brings it back in** on
 `ui7`. That wire is the line under test; in real use it would come from
-someone else's device. PASS copies `ui7` to `uio0` and `uio2`. Core 1 owns
-both, and touches only `uio0`; the other is there for comparison. Core 2
+someone else's device. PASS copies `ui7` to `uio0` and `uio2`. Core 1 reads
+`ui7` too, to see the first edge. It owns both copies, and touches only `uio0`; the other is there for comparison. Core 2
 reads `uio0`.
 
 How does core 1 know which bit to flip? It does not read the message. The
@@ -328,9 +338,6 @@ script's 12 MHz, where a bit lasts 104 cycles:
 | 1133 | core 2's report is in its mailbox to the host: a byte with a bad stop bit |
 | 1168 | core 1 stops inverting, and `uio0` rises, one bit late |
 
-(The script counts from the cycle in which core 0 starts. That one was odd, so
-edges that fall on odd cycles of the chip have even numbers here.)
-
 **Has this run on real pins?** The same arrangement has, on the FPGA board at
 50 MHz, through a real wire, on 2026-12-25: one bit flipped in LIN and in MIDI,
 and one note of a song. (MIDI is UART at 31,250 bits a second.) There core 2
@@ -339,10 +346,8 @@ flipped and core 2 noticing, is not in the bench record. And all three cores
 of that build were core 0's design, so the chip's own mix of cores has not
 run on a board.
 
-**At 60 MHz** a bit is 521 cycles, and core 1 can act only every second cycle.
-The flip then comes one cycle late and lasts 522, which does no harm. But the
-script insists on the exact cycle, so with `--clock 60e6` it stops with an
-error. Leave it at its own clock.
+Leave the script at its own clock: with `--clock 60e6` it stops with an error,
+because the flip then comes one cycle late, which does no harm.
 
 Core 2 notices because the damage broke the frame. If a data bit is
 flipped, a plain UART receiver cannot tell: it gets a wrong letter. The
@@ -397,7 +402,7 @@ means that a session noticed it while reading or writing, before any test failed
 | 104 | a register read back wrongly, in one simulator only | old core against new, in simulation |
 | 105 | a one-byte write to a recorder setting was ignored | reading |
 | 107 | four flip-flops that nothing uses were left over, without a reset | counting the flip-flops |
-| 154 | a thread could start at its old place if the host moved it in that very cycle | a red team |
+| 154 | a thread could start at its old place if the host moved it in that very cycle | a red team: an AI session of the QA side, told to break the chip |
 
 All ten were fixed before the design was frozen on 2026-12-22. Other
 differences were settled the other way, by changing the specification (section
@@ -456,19 +461,17 @@ it would miss.
 
 - **No chip exists yet.** Everything here is simulation, proof, layout
   analysis, or an FPGA.
-- **What has run on a board.** On 2026-12-14 and 12-15, the single-core chip of
-  that week: a display, LEDs, a buzzer and a whole song. Its core is the one
-  that cores 1 and 2 were later copied from, before their one fix. On 2026-12-25 and the
-  night after, recorded on branch `fw` (`docs/BENCH.md` 8.9) and not yet on the public
-  pages: a three-core build with faults injected into LIN and MIDI lines,
-  three devices driven at once, one note of a song (MIDI) flipped in
-  passing, and a sweep of 60 protocols that only send, of
-  which 59 passed in the last run. (That it is 59 of 60 again, as in the hidden
-  tests, is chance: it is another list and another failure.)
-  The one that failed, FlexRay, failed because the test set-up began to
-  record too early. The same recording passes when it is read from the right
-  moment. It has not been run again since, so the count stays 59. In that build all three cores are core 0's
-  design; the chip's cores 1 and 2 are the older one.
+- **On a board, 2026-12-14 and 12-15:** the single-core chip of that week. A
+  display, LEDs, a buzzer and a whole song. Its core is the one that cores 1 and
+  2 were later copied from, before their one fix.
+- **On a board, the night of 2026-12-25:** a build with three cores, all of core
+  0's design, so not the chip's own mix. Faults put into LIN and MIDI lines
+  (LIN is a slow one-wire bus in cars), one note of a song flipped in passing,
+  three devices driven at once, and sixty programs that only send, of which 59
+  passed. The one that failed, FlexRay (another bus in cars), failed because the
+  test set-up began to record too early; the same recording passes when read
+  from the right moment. It has not been run again. All this is on branch `fw`
+  (`docs/BENCH.md` 8.9), not yet on the public pages.
 - **Shared mistakes.** The model, the RTL, the tests and the QA all come from
   sessions of the same AI tool reading the same specification. If it is
   misread the same way twice, lockstep agrees with itself. The guards are
@@ -505,7 +508,7 @@ number above zero passes, and hold does not depend on the clock speed.
 ### One page
 
 **The chip in four sentences.** Keyer speaks wire protocols by running small
-programs whose timing is known to the cycle. It has three cores, and each
+programs whose timing you can count from the listing, cycle by cycle. It has three cores, and each
 runs two programs that take turns, one on even cycles and one on odd. An
 instruction takes one turn unless its job is to wait. A crossbar lets one
 core sit in someone else's signal and flip a chosen bit.
@@ -552,11 +555,14 @@ cases, in order:
    word was lost. The specification did not say whether a host may do that. Both
    changed: the specification now forbids it, and the chip writes the word
    anyway.
-2. *2026-12-21, the interrupt switch (D-096).* When the host turns the interrupt
-   output on or off, it acts one cycle earlier than the specification said. Only
-   the specification changed. The difference can be measured on the pin, but no
-   program or host tool depends on it. A change would have made cores 1 and 2
-   differ from the design that had already been checked and laid out.
+2. *2026-12-21, one pin, one cycle early (D-096).* The chip has a pin that tells
+   the host "something happened" (its interrupt pin). When the host switches that on or
+   off, it acts one cycle earlier than the specification said. Only the
+   specification changed: no documented use can tell, and a change would have made
+   cores 1 and 2 differ from the design already checked and laid out. **This is the
+   weakest of the three.** The difference can be measured on the pin, and the next
+   day all three cores were changed anyway, for the third case. The record says
+   that Ahan accepted leaving this one, and does not say more (D-100, point 2).
 3. *2026-12-22, a thread starting at its old place (D-100).* An AI session had
    settled this one in the specification too. Ahan reversed it: the chip ran a
    wrong instruction, so the chip was changed, in all three cores.
@@ -570,11 +576,19 @@ thirteen findings, twelve were settled in the specification and one in the chip.
 **"Why three cores?"** One can talk, one can interfere, one can listen, and
 none slows another.
 
-**"What is new here, next to the programmable pins of a microcontroller?"** No
-page answers this yet. What Keyer has to point to: the crossbar that flips a
-chosen bit in passing, record and replay in the same chip, and a timing rule,
-"one instruction, one slot", whose parts are proved by machine for every
-program (that they add up is a written argument). Look up the other chips' facts before comparing.
+**"What is new here, next to the programmable pins of a microcontroller?"** The
+likeliest question, and no public page answers it. What the record offers:
+
+- The best known are the PIO blocks of the RP2040 and RP2350 (the demo board's own
+  helper chip is an RP2350). [PLAN.md](../PLAN.md) puts the difference like this: PIO is
+  exact to the cycle, but its programs are at most 32 instructions, shared by four
+  engines that cannot calculate. Keyer's are 256 or 512, on a real processor. PLAN
+  gives no source for the PIO figures; check them in the RP2350 data sheet first.
+- Three things to show: one core flips a chosen bit in someone else's signal; the
+  chip records and replays; and "one instruction, one slot" is proved by machine,
+  part by part, for every program.
+- What not to claim: threads that take turns, and waits for a deadline, are known
+  from other processors.
 
 **Five questions a reader from a trading firm wrote for a call with you**, after
 reading only the public pages. The answers are yours; this is where to
@@ -592,22 +606,27 @@ look.
    faults. It compares the Verilog with the model, not a program with its
    protocol ([outside_cores.md](outside_cores.md)).
 3. *From a `WAITD 1` to an edge on the pin: what is proved, what is only
-   tested, and what if the loop is late?* Section 3, the timing proof in
-   section 7, and the list of what is not covered in
-   [PROOFS.md](PROOFS.md).
+   tested, and what if the loop is late?* Proved, for
+   every program: `WAITD` finishes in the first slot at or after the deadline, and
+   a `SET` or `CLR` changes its pin at the end of its own slot. Not in
+   that proof: the exact cycle of the other instructions that write pins (tested,
+   cycle by cycle, against the model), and the crossbar (a proof of its own). If the
+   loop is late, `WAITD` finishes at once, that edge is late, and the later
+   deadlines do not move. ([PROOFS.md](PROOFS.md) has the full list.)
 4. *How many of the 105 protocols passed the hidden test at the first try, and
    what did the writer see after a failure?* (Hidden: one AI session wrote the
-   test, and the session that wrote the program never saw it.) Of the 45
-   basic protocols, 43 at the first try and two at the second
-   ([heldout.md](heldout.md)). All 60 that sit on
-   top of others, at the first ([FACTORY.md](FACTORY.md)). One of these, HDCP, was
+   test, and the session that wrote the program never saw it.) Of the 45 in
+   the first list, 43 at the first try and two at the second
+   ([heldout.md](heldout.md)). All 60 in the second list, which sit on top
+   of UART, SPI, I2C and others, at the first ([FACTORY.md](FACTORY.md)). One of these, HDCP, was
    then taken out, because building it needs a licence. 45 and 59, and the USB
    keyboard, make 105. A writer had at most three tries, and
    after a
    failure saw only the name and message of the check that failed.
 5. *If the first chips fail, what will it be, and how would you find out in
    the first hour?* A slower clock helps if signals arrive too late, but not
-   if they arrive too soon. My
-   guess, which no page states: the memories and their power connection. They are
-   bought-in parts, and the checks do not see inside them. The first test is the self-test
+   if they arrive too soon. A
+   guess by the AI session that wrote this page, not something the record says: the
+   memories and their power connection. They are IHP's parts, and the checks do
+   not see inside them. The first test is the self-test
    of each core ([DAY_ONE.md](DAY_ONE.md)).
