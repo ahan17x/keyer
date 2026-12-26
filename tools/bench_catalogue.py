@@ -41,6 +41,7 @@ case stops with a message rather than judging a half-run protocol.
 SPDX-License-Identifier: Apache-2.0
 """
 
+import bisect
 import math
 import argparse
 import importlib.util
@@ -364,7 +365,19 @@ def as_model(case, sigs, t_end, dio, rate_hz, settle_ns=None, more_ns=0.0):
     line that is stuck, swapped or carries something else, a scan that
     goes another way, or a recording at another speed is a fail even
     where sigrok decodes the same text. Returns the count of edges
-    compared; raises AssertionError."""
+    compared; raises AssertionError.
+
+    The ends. Before a line's first compared edge the recording has as
+    many edges as the model, start-up writes included; after its last,
+    every edge of the model that falls clear of the recording's end by
+    the tolerance is there, and no other.
+
+    What passes that is not the model's, measured by the hardware
+    session's second set of damaged recordings (2,135; 9 pass): an edge
+    inside the model's first MODEL_SKIP cycles out of place (those edges
+    are counted and not timed: spi_master's first clock edge 84 ns late),
+    and a rise of a released line late by less than its allowance
+    (sdcard_sd's CMD, 1.2 us)."""
     step = 1e9 / rate_hz
     # A buffer recording (0.33 or 3.3 ms) is compared over its whole length: the model runs on past
     # the case's end for as long as the recording is, so wherever the recording sits it is covered.
@@ -385,6 +398,9 @@ def as_model(case, sigs, t_end, dio, rate_hz, settle_ns=None, more_ns=0.0):
         a = {p: rs[str(p)] for p in names}
         ms = settled({str(p): [(0.0, lv0[p])] + m[p] for p in names}, [str(p) for p in names], settle_ns)
         m = {p: ms[str(p)][1:] for p in names}
+        ws = settled({str(p): edges[p] for p in names}, [str(p) for p in names], settle_ns)
+        edges = dict(edges)
+        edges.update({p: ws[str(p)] for p in names})                # the start-up count below, settled too
     moving = [p for p in names if m[p]]
     if not moving:
         raise AssertionError("against the model: no line of the case moves on the model")
@@ -396,6 +412,8 @@ def as_model(case, sigs, t_end, dio, rate_hz, settle_ns=None, more_ns=0.0):
         rise[p] = min(0.4 * min(gaps), RISE_NS) if gaps and p < 8 and (released >> p) & 1 else 0.0
         level[p] = (lambda e: lambda t: ad3_capture.level_at(e, t))([(0.0, lv0[p])] + m[p])
     cands, tried = [], []
+    mt = {p: [t for t, _ in m[p]] for p in driven}              # times alone, for bisect
+    at_ = {p: [t for t, _ in a[p][1:]] for p in driven}
     busiest = sorted(moving, key=lambda p: -len(m[p]))
     skip_ns = MODEL_SKIP * 1e9 / int(case["clk_hz"])
     reach = skip_ns + min(REACH_NS, max(
@@ -424,18 +442,64 @@ def as_model(case, sigs, t_end, dio, rate_hz, settle_ns=None, more_ns=0.0):
                     why = _across(pairs, step, rise, names, dio, lo)
                     if why:
                         wrong.append(why)
-                # Just before the comparison begins a line has the model's start-up edges and no
-                # other, by count: a recording set a clock period late cannot leave its first
-                # pulse out of the comparison. `reach` covers every placing that is tried.
-                since = max(lo - reach, 3 * step - off)
-                for q in driven:
-                    got = sum(1 for t, _ in a[q][1:] if since <= t - off <= lo)
-                    want = sum(1 for t, _ in edges[q][1:] if since <= t <= lo)     # [0] is the level at the start
-                    near = sum(1 for t, _ in edges[q][1:] if abs(t - lo) <= 2 * step + rise[q]
-                               or abs(t - since) <= 2 * step + rise[q])
-                    if abs(got - want) > near:
-                        wrong.append("%s (DIO %d): %d edges in the %.1f us before the comparison begins, "
-                                     "the model has %d" % (names[q], dio[q], got, (lo - since) / 1e3, want))
+                # The ends. _line_diff lets a model edge near an end of the window be absent, by the
+                # widest tolerance (0.5 % of the distance from the edge the two were set at: 20 ms at
+                # the end of a 4 s recording, where a line could stop 5,000 edges early; the hardware
+                # session's second set of damaged recordings). Here each such edge is placed by the
+                # compared edge nearest to it, of any line: it may be absent only if that puts it past
+                # the recording's end. And before a line's first compared edge the recording has as
+                # many edges as the model, start-up writes included, so its first pulse cannot be left
+                # out either, by damage or by a placing one clock period late. `reach` covers every
+                # placing that is tried.
+                if not wrong and pairs:
+                    pairs.sort()
+                    times = [x[0] for x in pairs]
+                    since = max(lo - reach, 3 * step - off)
+                    for q in driven:
+                        mine = [(t, u) for t, u, _, qq in pairs if qq == q]
+                        t_first, u_first = mine[0] if mine else (hi, hi)
+                        t_last = mine[-1][0] if mine else lo
+                        got = sum(1 for t, _ in a[q][1:] if since <= t - off < u_first)
+                        want = sum(1 for t, _ in edges[q][1:] if since <= t < t_first)   # [0]: the level at the start
+                        edge = sum(1 for t, _ in edges[q][1:] if abs(t - since) <= 2 * step + rise[q])
+                        if not mine:        # nothing of this line compared: its edges at the end are judged below
+                            want = sum(1 for t, _ in edges[q][1:] if since <= t <= lo)
+                            got = sum(1 for t, _ in a[q][1:] if since <= t - off <= lo)
+                            edge += sum(1 for t, _ in edges[q][1:] if abs(t - lo) <= 2 * step + rise[q])
+                        if abs(got - want) > edge:
+                            wrong.append("%s (DIO %d): %d edges before its first compared edge (from %.1f us before "
+                                         "the comparison begins), the model has %d" % (
+                                             names[q], dio[q], got, (lo - since) / 1e3, want))
+                            continue
+                        # After its last compared edge: the model's edges that must be in the recording
+                        # (placed clear of its end) and those that may be (placed up to its end).
+                        lim = min(m_end, t_end - off)
+                        u_last = mine[-1][1] if mine else lo
+                        k0 = bisect.bisect_right(mt[q], max(t_last, lo + 2 * step + rise[q]))
+                        need = may = 0
+                        absent = None
+                        for t, v in m[q][k0:]:
+                            kk = bisect.bisect_left(times, t)
+                            ref = min(pairs[max(0, kk - 1):kk + 1], key=lambda x: abs(x[0] - t))
+                            at = t + (ref[1] - ref[0])              # where the recording would have it
+                            slack = 2 * step + 0.005 * abs(t - ref[0]) + (rise[q] if v else 0)
+                            if at - slack > lim:
+                                break
+                            may += 1
+                            if at + slack + step < lim:
+                                need += 1
+                                absent = at if absent is None else absent
+                        short = m_end < t_end - off                 # the model's run ends first
+                        j0 = bisect.bisect_right(at_[q], u_last + off)
+                        got_hi = (bisect.bisect_right(at_[q], lim + off + 2 * step + rise[q]) if short else len(at_[q])) - j0
+                        got_lo = (bisect.bisect_right(at_[q], lim + off - 2 * step - rise[q]) if short else len(at_[q])) - j0
+                        if got_hi < need:
+                            wrong.append("%s (DIO %d): %d edges after its last compared edge where the model has %d (one "
+                                         "%.1f us in), and the recording goes on for %.1f us after that" % (
+                                             names[q], dio[q], got_hi, need, (absent - lo) / 1e3, (lim - absent) / 1e3))
+                        elif got_lo > may:
+                            wrong.append("%s (DIO %d): %d edges after its last compared edge, the model has %d" % (
+                                names[q], dio[q], got_lo, may))
                 outside = sum(1 for q in driven for t, _ in a[q][1:] if 3 * step < t < t_end - 3 * step
                               and not lo < t - off < hi)
                 cands.append((must, total, wrong, off, outside, lo, hi))

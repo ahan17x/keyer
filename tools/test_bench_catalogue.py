@@ -257,6 +257,37 @@ def test_model_one_pulse_gone_fails(tlc, tmp_path, pin, where):
         bc.as_model(c, _edit_sig(sigs, pin, drop), t_end, bc.BENCH_DIO, RATE)
 
 
+def _cut(sigs, t):
+    """The recording stopped at `t`: no edge after it."""
+    return {k: [x for x in e if x[0] <= t] if isinstance(e, list) else e for k, e in sigs.items()}
+
+
+@pytest.mark.parametrize("gone", [2, 4, 8])
+def test_model_a_line_that_stops_before_the_recording_ends_fails(tlc, tmp_path, gone):
+    """A recording that ends in the middle of the clock's run: as recorded
+    it passes; with the clock's last pulses before the end gone it fails,
+    however near the recording's end they were. (Until 2026-12-26 an edge
+    of the model within 0.5 % of the recording's length of its end could be
+    absent: 5,000 edges at the end of an 11 s recording. Found by the
+    hardware session's second set of damaged recordings.)"""
+    import ad3_capture
+    c, t_end, sigs = _tlc_sigs(tlc, tmp_path)
+    clk = ad3_capture.signal(sigs, str(bc.BENCH_DIO[21]))
+    for k in (len(clk) // 2, len(clk) // 2 + 1, len(clk) - 6):
+        stop = clk[k][0] + 3 * 1e9 / RATE          # three samples after an edge of the clock
+        cut = _cut(sigs, stop)
+        assert bc.as_model(c, cut, stop, bc.BENCH_DIO, RATE) > 0
+        with pytest.raises(AssertionError):
+            bc.as_model(c, _edit_sig(cut, 21, lambda e: e[:-gone]), stop, bc.BENCH_DIO, RATE)
+
+
+def test_model_the_first_pulse_of_a_line_gone_fails(tlc, tmp_path):
+    c, t_end, sigs = _tlc_sigs(tlc, tmp_path)
+    for pin in TLC_PINS:
+        with pytest.raises(AssertionError):
+            bc.as_model(c, _edit_sig(sigs, pin, lambda e: e[:1] + e[3:]), t_end, bc.BENCH_DIO, RATE)
+
+
 def test_model_a_line_a_clock_period_late_fails(tlc, tmp_path):
     """DATA as a whole one clock period (4 us) late against the clock: every
     gap on the line itself is right; the gaps across the lines are not."""
