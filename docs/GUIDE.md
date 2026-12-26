@@ -5,7 +5,8 @@ reading its specification. It starts with one instruction and ends with
 the whole chip, then lists every check and what each one caught. The
 exact rules are in [SEMANTICS.md](SEMANTICS.md) and the instruction list
 is in [isa.md](isa.md). If this page and SEMANTICS disagree, SEMANTICS is
-right.
+right. **Short of time before a call?** Read section 10; its first part is one
+page.
 
 AI tools (Claude) wrote this page, as they wrote the project's code and its
 other documents. Section 5 of [SUBMISSION.md](SUBMISSION.md) says who did what.
@@ -16,7 +17,8 @@ A wire protocol is an agreed pattern of highs and lows with strict timing, by
 which two chips talk. UART, SPI and I2C are the common ones for sensors,
 displays and debug ports; CAN is the one in cars. A chip
 normally has a fixed circuit for each one: a UART block, an SPI block.
-Keyer has none of those for most protocols. It has three small processors
+Keyer has none of those, except one small helper
+circuit for a few fast ones. It has three small processors
 whose instructions take a fixed, known time, so a short program can make
 the pattern itself and you can say in advance on which clock cycle an edge falls,
 counted from the start or from the edge the program answers.
@@ -35,7 +37,8 @@ wander. Keyer has nothing of the kind.
 | pin names | `ui0` to `ui7` are inputs, `uo0` to `uo7` outputs, `uio0` to `uio7` work both ways. |
 | frame | One unit of a protocol, with its start and end marks. For UART: one byte, with a start bit (0) before it and a stop bit (1) after it. |
 | host | Whatever loads programs and exchanges data with the chip over SPI, for example the microcontroller on the demo board. |
-| RTL | The Verilog source that describes the chip. |
+| RTL, Verilog | The source code that describes the chip's circuit, and the language it is written in. |
+| Tiny Tapeout | The service that puts many small designs on one chip and has it made. |
 | the model | A Python program that behaves like the chip, cycle by cycle (`tools/keyersim.py`). Also called the golden model. |
 | QA | A separate AI session whose one job is to find faults. |
 | FPGA | A chip whose circuit can be loaded. It lets the design run on real pins before the real chip exists. |
@@ -91,9 +94,17 @@ shorthand that the assembler turns into two instructions.
 A program need not wait for ever. Each wait for a pin or a byte, and most
 waits for the serializer, have a form with a **time limit**: it gives up when the thread's deadline is reached and
 sets the carry flag (a one-bit note an instruction leaves for the next
-one), which the program must then test. The deadline is explained in
-section 3. That is how the I2C program survives a stuck bus. It is up to the
-program to use that form.
+one), which the program must then test. This is how the I2C program
+survives a stuck bus:
+
+```
+        setd  I2C_TMO_TICKS   ; deadline = now + that many timer ticks
+        wt1t  SCL             ; wait until SCL is 1, or until the deadline
+        bcs   i2c_timeout     ; carry set: time is up, go and deal with it
+```
+
+It is up to the program to use that form. Section 3 explains the timer and the
+deadline.
 
 ## 3. Keeping time
 
@@ -179,8 +190,9 @@ the `uo` pins. In the last, where `uo5` is worth
 Why 7? The thread's first slot is cycle 0. `ldw` is two instructions (0 and
 2), `sett` runs in 4 and `set` in 6, so the pin changes at 7. That first
 `set` has no `waitd` before it, so the timer does not place it. It places all
-later ones. The first tick comes 1,000 cycles after `sett`; `waitd` finishes
-in 1006, `clr` runs in 1008, and the pin falls at 1009. The pin rises at 2011, 4011 and every 2,000 cycles after that, and
+later ones. The first tick comes at the end of
+cycle 1004, 1,000 after `sett`, so the thread's next slot, 1006, is the
+first that sees it; `waitd` finishes there, `clr` runs in 1008, and the pin falls at 1009. The pin rises at 2011, 4011 and every 2,000 cycles after that, and
 falls at 1009, 3009, 5009. (High for 998 and low for 1,002, because the
 jump back, `bra`, takes a slot between the tick and `set`.) Now put four `nop` lines before `clr`. The
 falling edge comes 8 cycles later, because four more slots run between the
@@ -250,7 +262,8 @@ them in the same cycle.
   `uio` pin it acts like an I2C line: any of them can pull it low, none
   drives it high, and a resistor outside brings it back up.
 - **PASS**: an input pin is copied to an output pin, two cycles later. The
-  core that owns the output can invert the copy for as long as it likes.
+  core that owns the output can invert the copy: while it writes a 1 to that
+  pin, the copy is upside down.
 - **LOOP**: a `uo` pin is fed back to the cores as an input. Every core can
   read the `uio` pins, but not what another core puts on a `uo` pin; LOOP
   makes that possible without a wire.
@@ -283,17 +296,18 @@ reads `uio0`.
 
 How does core 1 know which bit to flip? It does not read the message. The
 host works out beforehand how long after the first edge the bit will come,
-and gives core 1 that delay. This is the heart of core 1's program,
+and gives core 1 that delay, less the few cycles that core 1's own
+instructions take. This is the heart of core 1's program,
 [fw/fault_at.s](../fw/fault_at.s), shortened:
 
 ```
         wtf   ui7         ; wait for the line to fall
         sett  r5          ; set the timer to the delay the host sent
         waitd 1           ; wait that long
-        outb  r7          ; start inverting
+        outb  r7          ; write 1: start inverting
         sett  r6          ; now one bit time
         waitd 1
-        outb  r0          ; stop inverting
+        outb  r0          ; write 0: stop
 ```
 
 So for another message, or another bit, the host must send another delay. If
@@ -320,7 +334,9 @@ edges that fall on odd cycles of the chip have even numbers here.)
 50 MHz, through a real wire, on 2026-12-25: one bit flipped in LIN and in MIDI,
 and one note of a song. (MIDI is UART at 31,250 bits a second.) There core 2
 recorded the line instead of receiving it. This exact version, a stop bit
-flipped and core 2 noticing, is not in the bench record.
+flipped and core 2 noticing, is not in the bench record. And all three cores
+of that build were core 0's design, so the chip's own mix of cores has not
+run on a board.
 
 **At 60 MHz** a bit is 521 cycles, and core 1 can act only every second cycle.
 The flip then comes one cycle late and lasts 522, which does no harm. But the
@@ -385,11 +401,12 @@ difference was settled the other way, by changing the specification (D-096,
 section 10). Reading found five. The large automatic
 checks found few. Their work is to show that nothing broke afterwards. The
 proofs add what no amount of testing can: a statement about every program
-at once.
+at once, for each part that was proved.
 
 **What each check is, and its best catch.** "Cannot see" is the column
-a sceptic will ask about. Unless a row says otherwise, a check covers the
-whole chip: both kinds of core, the crossbar and the front end.
+a sceptic will ask about. Lockstep, fuzzing, the netlist
+proof and the gate-level runs cover the whole chip, with both kinds of core, the
+crossbar and the front end. The timing proof covers both kinds of core.
 
 | Check | What it does | What it caught | Cannot see |
 |---|---|---|---|
@@ -398,8 +415,8 @@ whole chip: both kinds of core, the crossbar and the front end.
 | Fuzzing | lockstep on random programs and random host traffic, 9.17 billion cycles on the frozen design by 2026-12-24 | one place where the Verilog acted one cycle earlier than the specification said; the specification was changed, and D-096 says why. On the frozen design, no difference | a mistake both share |
 | Red teams | a fresh AI session is told to break one thing | the last bug in the Verilog: a program could start at the wrong place if the host wrote its start address in the very cycle it was started. Also eight places where the specification was silent or contradicted itself, and holes in three of the project's own checks | what nobody thought to try |
 | Protocol tests | a program against a model of the device at the other end | row 14, and faults in programs, such as a UART that sent zeros | a rule the model's author misread |
-| Other people's cores | the UART, SPI, I2C and CAN programs against ten open-source cores, with errors injected | two faults in programs: UART did not report a bad stop bit; CAN missed a repeat | other protocols |
-| Three at once | three programs on the three cores, against the same programs alone; 150 random groups | nothing. 84 groups could run together, and all 84 passed. The other 66 need the same pins or different clocks, so they were not run ([concurrency.md](concurrency.md)) | groups nobody drew |
+| Other people's designs | the UART, SPI, I2C and CAN programs against ten open-source circuits for the same protocols (also called cores), with errors injected | two faults in programs: UART did not report a bad stop bit; CAN missed a repeat | other protocols |
+| Three at once | three programs on the three cores, against the same programs alone; 150 random groups | nothing. 84 groups could run together, and all 84 passed. The other 66 were not run: their programs need the same pins, or were written for different clock speeds, and the chip has one clock ([concurrency.md](concurrency.md)) | groups nobody drew |
 | sigrok | recorded pins read by an open-source decoder written by others | nothing in Keyer; five mistakes in the check's own set-up | timing finer than the decoder needs |
 | Timing check of programs | whether each `WAITD` can be reached late | a late CAN error flag, and one wait that was believed safe and was not | 77 waits it cannot bound; each has a written reason |
 | Proofs of the blocks | a solver tries every possible input to one block and shows that a stated rule always holds | a condition that the specification had left out | whether the rule says the right thing |
@@ -410,7 +427,7 @@ whole chip: both kinds of core, the crossbar and the front end.
 | Gate-level runs | the same tests on the gates, some with the layout's real delays | nothing in the design; several faults in the runs themselves | what the tests do not do |
 | Layout checks, with the power check | the drawing against the factory's rules, the netlist and the clock | trouble with the power grid over the memories and one wrong choice of cell, both during development | how real silicon differs from its models |
 | Counting flip-flops | the number in each block against the number expected | row 107 | anything else |
-| The bench | an FPGA, real pins, real cables | faults in the host tools, none in the Verilog | an FPGA is not the chip |
+| The bench | an FPGA, real pins, real cables | faults in the host tools, none in the Verilog | an FPGA is not the chip, and no build so far had the chip's own mix of cores |
 
 **Has the check itself been tested?** A check that has never failed proves
 little, so most were given faults on purpose. That
@@ -425,7 +442,7 @@ it would miss.
 | Netlist against Verilog | seven wrong designs by a red team passed an earlier version. All seven are refused now |
 | Gate-level runs | faults in the gates and in the delays, caught, after a red team showed runs that would have stayed green |
 | Proofs of the blocks, old core against new, sigrok, the power check | yes, each with its own planted faults |
-| Other people's cores | it found two real faults, which shows that it can |
+| Other people's designs | it found two real faults, which shows that it can |
 | Three at once | not on its own; each program's own test had to fail on a broken program first |
 | Timing check of programs | QA found two programs it wrongly passed; both are refused now |
 | The other layout checks | not by this project; they are the factory's and Tiny Tapeout's own tools |
@@ -436,7 +453,8 @@ it would miss.
 - **No chip exists yet.** Everything here is simulation, proof, layout
   analysis, or an FPGA.
 - **What has run on a board.** On 2026-12-14 and 12-15, the single-core chip of
-  that week: a display, LEDs, a buzzer and a whole song. On 2026-12-25,
+  that week: a display, LEDs, a buzzer and a whole song. Its core is the one
+  that cores 1 and 2 were later copied from, before their one fix. On 2026-12-25,
   recorded on branch `fw` (`docs/BENCH.md` 8.9) and not yet on the public
   pages: a three-core build with faults injected into LIN and MIDI lines,
   three devices driven at once, one note of a song (MIDI) flipped in
@@ -476,17 +494,63 @@ must also not arrive too soon (this is called hold): in the fastest
 conditions the closest path has 0.053 ns to spare. That is small, but any
 number above zero passes, and hold does not depend on the clock speed.
 
-## 10. For Ahan: questions a judge may ask
+## 10. For Ahan: before a call with judges
+
+### One page
+
+**The chip in four sentences.** Keyer speaks wire protocols by running small
+programs whose timing is known to the cycle. It has three cores, and each
+runs two programs that take turns, one on even cycles and one on odd. An
+instruction takes one turn unless its job is to wait. A crossbar lets one
+core sit in someone else's signal and flip a chosen bit.
+
+**The demonstration in six.** Core 0 sends the letter K. The signal leaves the
+chip, runs through a wire, and comes back in. The chip copies it to another
+pin, two cycles later. Core 1 has counted from the first edge, and inverts the
+copy for one bit, the stop bit, which must be 1. Core 2 looks at the middle of
+that bit, finds 0, and reports a bad byte. Had core 1 hit a data bit, core 2
+would have taken a wrong letter without noticing.
+
+**What found the chip's own faults.** Ten, all fixed before the freeze. Reading
+found five; the last came from a red team told to break the chip.
+
+**What has not been shown.** There is no chip yet. The chip's own mix of cores
+has not run on a board. The model, the Verilog and the tests come from one AI
+tool, so a shared misreading is possible, and it has happened once: row 14 was
+in both. Most protocols were tested against models, not devices.
+
+**Decisions the record gives to you.** Each is headed with your name in
+[DECISIONS.md](DECISIONS.md). Say only what you remember deciding, in your own
+words.
+
+| Decision | The choice | What it cost, or what was turned down |
+|---|---|---|
+| D-019 | two threads for each core | four: half the speed for each, twice the jitter, and no program needed them yet |
+| D-018 | the deadline timer, the second of two proposals | about 32 more flip-flops a thread and two adders; the I2C program had hung for ever on a stuck bus |
+| D-040 | no to a bigger memory, for that time | it would have used up nearly all the timing margin. Core 0 got it later (D-083, D-086) |
+| D-057 | run it on a real board after all | it reversed your own D-035 |
+| D-083, D-086 | area decides: if three cores of the new design do not fit, one new and two old | the cores are not the same |
+| D-100 | **fix the last fault in the chip, not in the rules** | the AI session had settled it in the rules (D-097). Yours cost a new layout and a new round of checks |
+
+The last row is the clearest answer to "where did you overrule the AI?"
+
+### Questions and where the answers are
 
 **"You found that the chip can lose a byte. Did you change the rules instead
 of the chip?"** Both. If the host ended a transfer exactly one chip cycle
 after the last edge of its own SPI clock, the last program word lost half its bits. The
-specification had not forbidden that; it does now, and the Verilog was
-changed as well, so the word is written whole (D-047). In one other case only
+specification had not forbidden that. It does now, so that nobody relies on
+it, and the chip was changed too, as a safety margin (D-047). In one other case only
 the specification moved: a setting took effect one cycle earlier than it
 said. Nothing a user sees depends on it, and changing the chip would have
 meant a new layout and two older cores no longer equal to the checked one
 (D-096).
+
+**"Then why did you change the chip for the last bug?"** Because of a rule you
+set in D-100: change the chip when it does something its user would call wrong;
+change the specification when it was silent or contradicted itself, or when no
+user can see the difference. Starting at the wrong place is wrong. A setting
+that acts one cycle early is not seen.
 
 **"Why three cores?"** One can talk, one can interfere, one can listen, and
 none slows another.
@@ -497,31 +561,33 @@ chosen bit in passing, record and replay in the same chip, and a timing rule,
 "one instruction, one slot", whose parts are proved by machine for every
 program (that they add up is a written argument). Look up the other chips' facts before comparing.
 
-**"What did you do, and how do you know it is right?"** Only you can answer
-that. DECISIONS.md is the raw material: two threads (D-019), no board, then a
-board after all (D-035, D-057), area decides what goes in (D-083), and the
-last bug fixed in the chip instead of the rules (D-100).
-
 **Five questions a reader from a trading firm wrote for a call with you**, after
 reading only the public pages. The answers are yours; this is where to
 look.
 
 1. *Which design decision was yours, against the AI's advice or instead of it?
-   What did it cost?* DECISIONS.md, the entries headed with your name.
+   What did it cost?* The table above.
 2. *The same AI wrote the specification, the model, the Verilog and the tests.
    Other people's cores then found bugs in your UART and CAN programs. Why had
    your own tests missed them?* The lockstep check compares the Verilog with
    the model. It says nothing about whether a program is right about its
    protocol. The UART received a byte with a bad stop bit and did not mark
-   it, and no test had asked ([outside_cores.md](outside_cores.md)).
+   it; CAN began to count too late after an error and missed the first repeat.
+   The project's own tests had found neither
+   ([outside_cores.md](outside_cores.md)).
 3. *From a `WAITD 1` to an edge on the pin: what is proved, what is only
    tested, and what if the loop is late?* Section 3, the timing proof in
    section 7, and the list of what is not covered in
    [PROOFS.md](PROOFS.md).
 4. *How many of the 105 protocols passed the hidden test at the first try, and
-   what did the writer see after a failure?* Of the first 45, 43 at the first try and the other two at the second ([heldout.md](heldout.md)); of the 59 judged by
-   a stacked decoder, all at the first
-   ([FACTORY.md](FACTORY.md)). A writer had at most three tries.
+   what did the writer see after a failure?* (Hidden: one AI session wrote the
+   test, and the session that wrote the program never saw it.) Of the 45
+   basic protocols, 43 at the first try and two at the second
+   ([heldout.md](heldout.md)). Of 60 that sit on top of others, 59 at the
+   first, and one failed and was left out ([FACTORY.md](FACTORY.md)). The USB
+   keyboard makes 105. A writer had at most three tries, and
+   after a
+   failure saw only the name and message of the check that failed.
 5. *If the first chips fail, what will it be, and how would you find out in
    the first hour?* A slower clock helps if signals arrive too late, but not
    if they arrive too soon. The memories and their power connection are
