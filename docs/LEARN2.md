@@ -71,6 +71,7 @@ The new readings are the subject of the rounds below.
 | round 5 | 138 | `sipi`, `adf435x` | none |
 | round 6 | 139 | `dcf77` | none |
 | round 7 | 140 | `morse` | none |
+| round 8 | 141 | `tlc5620` | none |
 
 Of the 22 cases that fail at the start, 8 are the open development cases,
 2 are the status-byte cases and 12 are the failures of the first test.
@@ -298,3 +299,20 @@ Nothing that passed before fails.
 
 **What still fails.** `synth_serbranch`, `arm_etmv3`, `tlc5620`,
 `graycode`, `em4305`, `spdif`, `xy2_100`, `ltc26x7`, `pjdl`.
+
+### Round 8: a pulse that is there or not
+
+**The class.** A pulse outside the row of bits that one message bit
+switches on (`tlc5620`: the load pulse after a write). Without it the
+message is shorter and the next one comes sooner.
+
+**What changed.** In the "chips" reading, up to four stretches outside
+the repeating cells may hang on one payload bit. If the last thing in a
+message is such a pulse, a second program is tried that ends the message
+there when the pulse is absent, with both ways out of equal length.
+
+**Score.** 140 before, 141 after. Gained `tlc5620` (58 words). Nothing
+that passed before fails.
+
+**What still fails.** `synth_serbranch`, `arm_etmv3`, `graycode`,
+`em4305`, `spdif`, `xy2_100`, `ltc26x7`, `pjdl`.

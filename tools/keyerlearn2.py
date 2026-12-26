@@ -31,6 +31,7 @@ the chip's own tools.
 
 SPDX-License-Identifier: Apache-2.0
 """
+import copy
 import json
 import os
 import re
@@ -369,7 +370,7 @@ def find_cells(W, R, D, maxp=40, can=None):
                     if key not in seen:
                         seen.add(key)
                         try:
-                            parts = cover(W, cell, s, R, D)
+                            parts = cover(W, cell, s, R, D, can is None)
                         except Decline:
                             parts = None
                         if parts:
@@ -377,7 +378,8 @@ def find_cells(W, R, D, maxp=40, can=None):
                             if cells:
                                 raw = sum(1 for x in parts if x[0] == "raw" for i in range(x[1], x[1] + x[2])
                                           for ch in range(nch) if i and W[ch][i] != W[ch][i - 1])
-                                out.append((cells * cell.k + 4 * raw + 3 * len(parts) + (P if P > 1 else 0), P, s, cells, cell))
+                                out.append((cells * cell.k + 4 * raw + 3 * len(parts) + (P if P > 1 else 0)
+                                            + 8 * sum(1 for x in parts if x[0] == "flag"), P, s, cells, cell))
                 while j < m and holds(W, cell, s + j * P, full, D):
                     j += 1
                 j += 1
@@ -390,16 +392,28 @@ def sendable(cell, nch):
     return cell.k == 1 or (nch == 1 and frame_shape(cell) is not None)
 
 
-def cover(W, cell, start, R, D):
+def flag_of(W, i, full):
+    """The first level at chip i that depends on the message and is not
+    just the one before it held."""
+    return [w[i] for w in W if w[i] not in (0, full) and not (i and w[i] == w[i - 1])][0]
+
+
+def cover(W, cell, start, R, D, flags=False):
     """Cut the chips into stretches of cells and stretches of constant
-    chips: [("cells", at, count) | ("raw", at, count)]."""
+    chips: [("cells", at, count) | ("raw", at, count)]. With flags also up
+    to four stretches ("flag", at, count) outside the cells, in which one
+    bit of the payload sets chips that are constant otherwise (a pulse that
+    is there or not)."""
     n = len(W[0])
     full = (1 << R) - 1
     nch = len(W)
 
-    def const(i):
+    def free(ch, i):
         # the same in every recording, or a line left at the level it has
-        return all(W[ch][i] in (0, full) or (i and W[ch][i] == W[ch][i - 1]) for ch in range(nch))
+        return W[ch][i] in (0, full) or (i and W[ch][i] == W[ch][i - 1])
+
+    def const(i):
+        return all(free(ch, i) for ch in range(nch))
 
     out = []
     i = 0
@@ -428,6 +442,17 @@ def cover(W, cell, start, R, D):
                 if holds(ext, cell, i, full, None):
                     out.append(("cells", i, 1))
                     return out
+            if flags and i and sum(1 for x in out if x[0] == "flag") < 4:
+                v = flag_of(W, i, full)
+                last = i
+                while j < n and all(free(ch, j) or W[ch][j] == v for ch in range(nch)) and not (j > i and holds(W, cell, j, full, D)):
+                    if any(W[ch][j] == v for ch in range(nch)):
+                        last = j
+                    j += 1
+                if all(free(ch, i) or W[ch][i] == v for ch in range(nch)):
+                    out.append(("flag", i, last + 1 - i))
+                    i = last + 1
+                    continue
             raise Decline("chip %d depends on the message and is in no cell" % i)
         out.append(("raw", i, j - i))
         i = j
@@ -1457,17 +1482,20 @@ def words_in(text):
     return k1.count_words("\n".join(x for x in text.split("\n") if not x.strip().startswith(";")))
 
 
-def raw_code(ch, pads, a, n, full, level):
+def raw_code(ch, pads, a, n, full, level, flag=None):
     """Constant chips a .. a + n - 1, entered one chip early and left one
     chip before the next stretch begins. level: the pins' levels so far
-    (updated)."""
+    (updated). flag: the chips that depend on the message take the carry."""
     out = []
     pend = ch.E if a else 0                 # the message's first change comes as soon as it can
     for i in range(a, a + n):
         wr = []
         for c in sorted(range(len(pads)), key=lambda c: ch.off[c]):
             v = 1 if ch.W[c][i] == full else 0
-            if ch.W[c][i] not in (0, full):
+            if flag and ch.W[c][i] == flag:
+                wr.append((ch.own.get(i, ch.off[c]), "wrc %s" % pin_name(pads[c])))
+                level[c] = None
+            elif ch.W[c][i] not in (0, full):
                 level[c] = None             # left at the last bit's level
             elif v != level[c]:
                 wr.append((ch.own.get(i, ch.off[c]), "%s %s" % ("set" if v else "clr", pin_name(pads[c]))))
@@ -1565,7 +1593,7 @@ def frame_shape(cell):
 
 
 class Plan(object):
-    pass
+    skips = None                            # see may_skip
 
 
 def reading(case, ch, singles, aff, cell, start, log, least=3):
@@ -1573,7 +1601,7 @@ def reading(case, ch, singles, aff, cell, start, log, least=3):
     as affine expressions."""
     R = aff.R
     full = (1 << R) - 1
-    parts = cover(ch.W, cell, start, R, ch.D)
+    parts = cover(ch.W, cell, start, R, ch.D, not ch.events)
     p = Plan()
     p.cell, p.parts, p.frame = cell, parts, None
     bits = []                              # all payload vectors, in order
@@ -1583,6 +1611,8 @@ def reading(case, ch, singles, aff, cell, start, log, least=3):
                 for q, c in cell.prim:
                     i = a + j * cell.P + q
                     bits.append(ch.W[c][i] if i < ch.n else ch.W[c][-1])
+        elif kind == "flag":
+            bits.append(flag_of(ch.W, a, full))
     p.bits = bits
     p.inner = cell
     if cell.k > 1:
@@ -1596,6 +1626,27 @@ def reading(case, ch, singles, aff, cell, start, log, least=3):
     p.exprs = [aff.solve(v) for v in bits]
     p.checks = find_checks(bits, p.exprs, R, log, least)
     return p
+
+
+def may_skip(ch, p, full):
+    """The level (full or none) of the last flagged line when its pulse is
+    not there, if the message could then end before the pulse: nothing else
+    happens from there on. None if not."""
+    at = [x for x, q in enumerate(p.parts) if q[0] == "flag"]
+    if not at or any(q[0] != "raw" for q in p.parts[at[-1] + 1:]):
+        return None
+    a = p.parts[at[-1]][1]
+    v = flag_of(ch.W, a, full)
+    was = None
+    for w in ch.W:
+        flagged = any(x == v for x in w[a:]) and w[a - 1] in (0, full)
+        if flagged and was not in (None, w[a - 1]):
+            return None
+        if flagged:
+            was = w[a - 1]
+        if any(x != w[a - 1] and not (flagged and x == v) for x in w[a:]):
+            return None
+    return was
 
 
 def frame_inside(case, p, aff, R):
@@ -1702,6 +1753,13 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8, quick=F
                 ws[0].pre = ["ldi %s, %d" % (sregs[0], stuff.n - stuff.run)] + (["ldi %s, %d" % (sregs[1], was)] if sregs[1] else []) + ws[0].pre
             marks.append(("words", len(words_all), len(ws)))
             words_all += ws
+        elif kind == "flag":
+            w = split_words(p.exprs[pos:pos + 1], lsb, False)[0]
+            w.sent = 1 if lsb else 1 << 15
+            w.pre = []
+            pos += 1
+            marks.append(("flag", len(words_all), a, n))
+            words_all.append(w)
         else:
             marks.append(("raw", a, n))
     loads, tail = load_words(words_all, case["nbytes"], list(pool), state)
@@ -1711,8 +1769,18 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8, quick=F
             for r in re.findall(r"r[3-7]", x):
                 held.add(r)
     script = []
+    flags = [m for m in marks if m[0] == "flag"]
     for m in marks:
-        if m[0] == "raw":
+        if m[0] == "flag":
+            code = loads[m[1]] + ["shr r0" if lsb else "shl r0"]
+            if p.skips and m is flags[-1]:
+                code.append("%s SKIP" % ("bcs" if p.skips == full else "bcc"))
+                even = k1.count_words("\n".join(code))
+                v = flag_of(ch.W, m[2], full)
+                before = [ch.off[c] for i in range(m[2] - 1, 0, -1) for c, w in enumerate(ch.W) if w[i] != w[i - 1]][:len(pads)]
+                even += (max(before[:1] or [0]) - max(ch.off[c] for c, w in enumerate(ch.W) if v in w[m[2]:m[2] + m[3]])) // 2
+            script.append("\n".join(code + raw_code(ch, pads, m[2], m[3], full, level, flag_of(ch.W, m[2], full))))
+        elif m[0] == "raw":
             if ch.events:
                 script += ["\n".join(x) for x in event_raw(ch, pads, m[1], m[2]) if x]
                 continue
@@ -1729,6 +1797,8 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8, quick=F
             for i in range(m[1], m[1] + m[2]):
                 script.append("\n".join(words_all[i].pre + loads[i] + ["ldi r1, %d" % words_all[i].n, "call send"]))
             level = after_cells(ch, p, m, full)
+    if p.skips:
+        script.append("\n".join(delay(max(0, even)) + ["SKIP:"]))    # as long after the last change either way
     script += tail
     if state:
         script.append("inc %s" % state)
@@ -1846,6 +1916,8 @@ def program_ahead(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8, q
     pieces = []
     pos = 0
     for kind, a, n in p.parts:
+        if kind == "flag":
+            raise Late("a pulse that is there or not")
         if kind == "raw":
             pieces.append(("raw", a, n))
             continue
@@ -2366,6 +2438,11 @@ def learn_chips_from(case, singles, multis, aff, skip, log, ch=None, ahead=0):
             errors.append(str(e))
             continue
         plans.append((p, ch, name))
+        was = None if ch.events else may_skip(ch, p, full)
+        if was is not None:
+            q = copy.copy(p)
+            q.skips = was or -1
+            plans.append((q, ch, name + ", ended early without the last pulse"))
     return smallest(case, plans, singles, multis, log, errors)
 
 
