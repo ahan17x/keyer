@@ -155,14 +155,32 @@ class _PytestName(object):
         return self
 
 
+# What a judge calls while its tests run. The stand-in refuses these: a
+# check that reports through pytest.fail() must not pass unseen.
+_PYTEST_AT_RUN_TIME = ("fail", "skip", "xfail", "raises", "warns", "exit", "importorskip", "approx")
+
+
+def _no_pytest(*a, **k):
+    raise PlaygroundError("pytest is not installed: a judge's own tests cannot run")
+
+
+def have_pytest():
+    try:
+        import pytest
+    except ImportError:
+        return False
+    return getattr(pytest, "__file__", None) is not None      # not the stand-in
+
+
 class _judges_importable(object):
     """With this open, `import test_judge_X` works on a Python without
     pytest (QA F2: README promises the build with Python alone). The judges
     are pytest files; the catalogue reads only each one's rtl_case(), a
     plain function. If pytest is installed nothing is changed. If it is
     not, a stand-in module named pytest is in sys.modules until the block
-    ends; it serves the decorators the judges use at import, and a judge's
-    tests cannot run with it."""
+    ends; it serves the decorators the judges use at import. A judge's
+    tests cannot run with it: what they call at run time (pytest.fail and
+    the like) raises."""
 
     def __enter__(self):
         self.stub = None
@@ -172,7 +190,12 @@ class _judges_importable(object):
             import types
             self.stub = types.ModuleType("pytest")
             name = _PytestName()
-            self.stub.__getattr__ = lambda attr: name
+
+            def stub_attr(attr):
+                if attr.startswith("__"):
+                    raise AttributeError(attr)
+                return _no_pytest if attr in _PYTEST_AT_RUN_TIME else name
+            self.stub.__getattr__ = stub_attr
             sys.modules["pytest"] = self.stub
         return self
 
@@ -300,9 +323,10 @@ def judge_typed(e, source):
     """The fault matrix's own run (faults.run_one: its judge, with sigrok)
     of entry e with `source` in place of its firmware: (outcome, detail).
     None where the judge cannot run: no sigrok (without it a judge's check
-    returns early, FB-032) or no judges (the browser)."""
+    returns early, FB-032), no pytest (the judges are pytest files, and a
+    check may report through pytest.fail) or no judges (the browser)."""
     try:
-        if not pj.sigrok_ready():
+        if not have_pytest() or not pj.sigrok_ready():
             return None
     except pj.SigrokError:
         return None
@@ -516,7 +540,7 @@ def main(argv=None):
         if out["flip"]:
             judged = judge_typed(entry(a.id), source)
             if judged is None:
-                print("  the judge was not run on this program (it needs sigrok-cli and the pinned decoders)")
+                print("  the judge was not run on this program (it needs pytest, sigrok-cli and the pinned decoders)")
             elif judged[1].startswith("the clean copy does not pass the judge"):
                 print("  the judge on this program: the clean copy fails, so there is no outcome for the flip (%s)" % judged[0])
                 print("    %s" % judged[1][:300])

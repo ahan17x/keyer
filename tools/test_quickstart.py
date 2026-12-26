@@ -178,7 +178,14 @@ def test_playground_build_needs_no_pytest(tmp_path, built):
     code = ("import sys\nsys.path.insert(0, %r)\n"
             "try:\n    import pytest\nexcept ImportError:\n    pass\nelse:\n    sys.exit('pytest is importable here')\n"
             "import playground\nplayground.build(%r)\n"
-            "assert 'pytest' not in sys.modules, 'the stand-in was left in sys.modules'\n" % (HERE, str(tmp_path)))
+            "assert 'pytest' not in sys.modules, 'the stand-in was left in sys.modules'\n"
+            # a judge imported with the stand-in cannot report through it unseen, and is not used to judge
+            "import test_judge_flexray as j\n"
+            "try:\n    j.pytest.fail('x')\nexcept playground.PlaygroundError:\n    pass\n"
+            "else:\n    sys.exit('pytest.fail passed unseen')\n"
+            "assert not playground.have_pytest()\n"
+            "e = playground.entry('flexray')\nassert playground.judge_typed(e, e['source']) is None\n"
+            % (HERE, str(tmp_path)))
     p = subprocess.run([sys.executable, "-I", "-S", "-c", code], capture_output=True, text=True, timeout=300)
     assert p.returncode == 0, p.stderr + p.stdout
     with open(str(tmp_path / "catalogue.json")) as a, open(str(built[0] / "catalogue.json")) as b:
