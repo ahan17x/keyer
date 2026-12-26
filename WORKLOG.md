@@ -1612,3 +1612,9 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   installer met GitHub's anonymous API limit; no proof ran. The workflow
   now passes the job's token. Rerun by hand on 00fc6eb, 51937453946: success,
   26 of 26 tasks and 95 of 95 bug runs, read from its log.
+- **Extension batch 6** (gl_sdf_ext 51937401811): the twelve drawn judges
+  repeated, 36 of 36, 2,234,718 cycles, checked as before; not added to the
+  291. D-111's extension is complete: all 109 judges have run with SDF at
+  three corners and no case failed.
+- **CI on 0bb9033:** `test`, `docs`, `latency`, `protocols`, `sigrok`,
+  `rx_tolerance` green; `timing_proof` green on its rerun; `check` running.

@@ -333,10 +333,15 @@ is per corner, and is the number the same judge compared without delays
 | 3 of 6 | `gl_sdf_ext` 51921723543 (1568694) | 20 | 60 of 60 | 4,911,579 | the same, all as they must |
 | 4 of 6 | `gl_sdf_ext` 51927938849 (33fbf1d) | 20 | 60 of 60 | 4,531,587 | the same, all as they must |
 | 5 of 6 | `gl_sdf_ext` 51933603996 (d615ca3) | 17 | 51 of 51 | 4,149,243 | the same, all as they must |
+| 6 of 6 | `gl_sdf_ext` 51937401811 (0c1dfda) | 12 | 36 of 36 | 2,234,718 | the same, all as they must |
 
 **Batches 1 to 5 together: all 97 judges that were not drawn, 291 of 291
 cases passed, 22,514,259 cycles compared, no job lost and none rerun.**
-Batch 6 repeats the twelve drawn judges and adds nothing to this count.
+Batch 6 repeats the twelve drawn judges and adds nothing to this count:
+36 of 36, the same verdicts as section 8, now with the SRAMs' delay
+included. The pre-registered result stays section 8's run. With it, every
+one of the 109 catalogue judges has passed with the layout's delays at all
+three corners.
 
 Batches 1 and 2 run on netlists with 51,737 cell delays and 108,118
 (fast), 108,117 (typical) or 108,111 (slow) of the SDF's 108,309 wire
@@ -468,3 +473,20 @@ whole.
 | rtc8564 | 83,023 | passed | passed | passed |
 | lin | 27,959 | passed | passed | passed |
 | ir_rc6 | 366,400 | passed | passed | passed |
+
+#### Batch 6 (repeat of the twelve drawn; section 8 has their pre-registered result)
+
+| Judge | Cycles compared | fast | typical | slow |
+|---|---|---|---|---|
+| am230x | 28,230 | passed | passed | passed |
+| max72xx | 16,600 | passed | passed | passed |
+| ook | 24,249 | passed | passed | passed |
+| ds243x | 102,760 | passed | passed | passed |
+| nes_gamepad | 37,360 | passed | passed | passed |
+| ad5626 | 41,600 | passed | passed | passed |
+| wiegand | 79,700 | passed | passed | passed |
+| spdif | 39,120 | passed | passed | passed |
+| swim | 163,879 | passed | passed | passed |
+| x2444m | 39,400 | passed | passed | passed |
+| miller | 61,908 | passed | passed | passed |
+| sda2506 | 110,100 | passed | passed | passed |
