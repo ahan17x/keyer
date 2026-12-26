@@ -2568,13 +2568,16 @@ def learn_chips_from(case, singles, multis, aff, skip, log, ch=None, ahead=0):
     return smallest(case, plans, singles, multis, log, errors)
 
 
+CLOSE, MORE = 2, 12 # see smallest
 FAST = 100          # cycles in a bit's shortest step below which the other kind of program is tried too
 
 
 def smallest(case, plans, singles, multis, log, errors):
     """The smallest program of any of the readings that reproduces every
-    recording."""
-    todo, best = [], None
+    recording. If it is more than CLOSE cycles off somewhere, up to MORE
+    others are tried and the closest is taken: two readings may explain the
+    same recordings, and the wrong one shows in its timing first."""
+    todo, best, tried = [], None, 0
     for p, ch, name in plans:
         full = ch.full
         for how in [(l, g, m) for m in (False, True) for g in (False, True) for l in (True, False)]:
@@ -2598,22 +2601,32 @@ def smallest(case, plans, singles, multis, log, errors):
                     log("%s, worked out ahead: %s" % (say, e))
     todo.sort(key=lambda x: x[:2])          # the smallest program that reproduces every recording is taken
     for size, _, name, p, ch, how, write in todo[:20] + [x for x in todo[20:] if x[0] > MAX_WORDS][:12]:
-        tick()
+        if best and tried >= MORE:
+            break
+        tried += best is not None
         try:
+            tick()
             text, words, worst, notes = build(
                 case, lambda ps, pg, **kw: write(case, ch, p, how, ch.full, ps, pg, **kw), singles, multis, log,
                                              3 + ch.tol + (2 if len(case["pads"]) > 1 and ch.T * ch.E >= 60 else 0), len(ch.pre))
-        except Late as e:
+        except (Late, Decline) as e:
+            if best:
+                continue
+            if not isinstance(e, Late):
+                raise
             log("%s: %d words, %s" % (name, size, e))
             errors.append(str(e))
             if DEBUG:
                 print(write(case, ch, p, how, ch.full))
             continue
         log("%s: %d words, reproduces the recordings (worst %d)" % (name, len(words), worst))
+        if best and worst >= best["worst"]:
+            continue
         for c in p.checks:
             log("payload bits %d to %d are a check over the bits from %d on: %s" % (c.at, c.at + c.w - 1, c.a, check_name(c)))
         best = dict(text=text, words=len(words), worst=worst, notes=notes, plan=p, chips=ch, how=how, name=name)
-        break
+        if worst <= CLOSE:
+            break
     if best is None:
         raise Decline("; ".join(sorted(set(errors), key=errors.index)[:4]) or "no cell fits the chips")
     best["description"] = describe_chips(case, best)

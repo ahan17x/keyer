@@ -76,6 +76,7 @@ The new readings are the subject of the rounds below.
 | round 10 | 143 | `synth_serbranch` | none |
 | round 11 | 143 | none (sums; see below) | none |
 | round 12 | 143 | none (a correction; see below) | none |
+| round 13 | 143 | none (see below) | none |
 
 Of the 22 cases that fail at the start, 8 are the open development cases,
 2 are the status-byte cases and 12 are the failures of the first test.
@@ -396,3 +397,19 @@ the answer. The first test's recorder made more of them than the quick
 one used here.
 
 **Score.** 143 before, 143 after, on the usual recordings. Nothing lost.
+
+### Round 13: the closest program, not the shortest
+
+**The class.** Two readings explain the same recordings, and the shorter
+program is the wrong one. All 149 cases on the new messages of round 12
+gave 141: `synth_stuffeq` was learned with the bit after the payload
+counted into it. That program has one word less than the right one, and
+is 6 cycles off in 2 of 78 changes, which the learner allowed.
+
+**What changed.** If the shortest program that reproduces the recordings
+is more than 2 cycles off somewhere, up to 12 others are tried and the
+closest is taken.
+
+**Score.** 143 before, 143 after on the usual recordings, with the same
+program sizes everywhere. On the new messages 141 before, 142 after.
+Nothing lost on either.
