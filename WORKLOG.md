@@ -1720,3 +1720,9 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   running as this is written.
 - **`fw`'s `check`**, 51979645330 on ecfe77a: red on
   `test_video1_keeps_a_fail_and_goes_on` alone, fixed later in 45983c0.
+- **The rehearsed merge with the layout's delays** (17:24): `fw`'s SDF
+  build on the merged tree, slow corner, the freeze's netlist, locally.
+  `ir_rc5` passes at 16.667 ns (14,622 cycles compared at the pads), and the
+  7.5 ns control fails as it must (cycle 5,483, uo5). One judge at one
+  corner: it shows that the merged testbench works, not a new result. The
+  whole suite is still to run on the real merge.
