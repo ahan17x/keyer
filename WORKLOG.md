@@ -1601,3 +1601,6 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   tasks at a time. PROOFS.md, README, EVIDENCE, SUBMISSION, VERIFICATION
   updated. Not run locally: the full pytest and cocotb suites (gate b's
   reruns have the Mac); `check` runs them on this push.
+- **`fw`'s `check` is red** (four runs, one test, `test_evening.py`): the
+  cause and the fix are in HANDOFF's list for the move. Master's `check` on
+  3696bf3 was still running, the one on 0bb9033 queued.
