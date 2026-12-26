@@ -247,7 +247,9 @@ Take 3's rows are kept as
 `captures/bench_1225/sweep_20261225_235917_film/results_take3.jsonl`;
 section 5 below is take 3's table until the fourth take rewrites it.
 With FB-054's fix, the 16 buffered rows and `dsi` were run on the board
-(unfilmed, 10:30): 17 of 17 pass, `flexray` among them. Expected in the
+(unfilmed, 10:30): 17 of 17 pass, `flexray` among them; the rows
+are `captures/bench_1225/pre_take4_20261226_1030.jsonl`, the output the
+`.log` beside it. Expected in the
 fourth filmed run: 60 of 60 pass.
 
 ## 5. Results
