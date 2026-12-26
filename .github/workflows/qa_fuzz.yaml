@@ -229,7 +229,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$(date -u +%Y%m%d)" -le 20261227 ]; then
+          if [ "$(date -u +%Y%m%d)" -le 20270118 ]; then
             for i in $(seq 12); do
               python3 tools/qa/others_waiting.py --repo ${{ github.repository }} --own ${{ github.ref_name }} -v || break
               sleep 300

@@ -58,15 +58,10 @@ full)
   python3 --version > "$OUT/python_version.txt" 2>&1
   note "python3 --version" "$(cat "$OUT/python_version.txt")"
   note "iverilog -V" "$(iverilog -V 2>&1 | head -1)"
-  # pip as the README gives it; on Ubuntu 24.04 the system Python refuses (PEP 668) or has no pip.
-  if ! step "README: pip install cocotb pytest" "pip install cocotb pytest"; then
-    step "finding: retried as 'python3 -m pip'" "python3 -m pip install cocotb pytest" || {
-      apt_quiet python3-venv python3-pip
-      step "finding: pip refused or missing; a reader's next try: a venv (python3-venv installed, not stated)" \
-        "python3 -m venv .venv && .venv/bin/pip install -q cocotb pytest && .venv/bin/python -c 'import cocotb, pytest; print(cocotb.__version__, pytest.__version__)'"
-      export PATH="$PWD/.venv/bin:$PATH"
-    }
-  fi
+  # README since d8d656c: on Ubuntu python3-venv first, then a venv and pip inside it
+  step "README: on Ubuntu, install python3-venv first" "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv > /dev/null && echo installed"
+  step "README: the venv and pip lines" "python3 -m venv .venv && . .venv/bin/activate && pip install cocotb pytest"
+  export VIRTUAL_ENV="$PWD/.venv" PATH="$PWD/.venv/bin:$PATH"      # what activate leaves in the reader's shell
   step "README: assembler, golden model, firmware on the model (about 40 min)" "python3 -m pytest tools/ -q -p no:cacheprovider"
   if ! step "README: cocotb, the RTL in lockstep with the golden model" "cd test && make"; then
     if ! command -v make > /dev/null; then
@@ -77,6 +72,7 @@ full)
   step "README: assemble a program, listing and timing check" "python3 tools/keyerasm.py fw/uart.s -l /tmp/uart.lst --check-timing"
   ;;
 dayone)
+  step "README: Ubuntu's micropython package" "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq micropython > /dev/null && micropython -c 'import sys; print(sys.version)'"
   step "README: before the chips arrive, the same steps against the chip model (needs the micropython binary)" "python3 tools/dayone/run.py"
   if ! command -v micropython > /dev/null; then
     step "finding: the README does not say where micropython comes from; tried the distribution package" \
