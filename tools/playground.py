@@ -273,6 +273,60 @@ def run_rig(e, source, flip):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def first_difference(a, b, pins):
+    """Where two pad traces part ([(cycle, pad vector)], an entry at each
+    change, as FaultRig records them): None if they are equal, else
+    {"cycle", "signal"}: the first cycle in which the pads differ and a
+    pin that differs there (one the entry names if there is one, else the
+    lowest-numbered)."""
+    for i, (ea, eb) in enumerate(zip(a, b)):
+        if ea == eb:
+            continue
+        c = min(ea[0], eb[0])
+        va = ea[1] if ea[0] == c else a[i - 1][1] if i else 0
+        vb = eb[1] if eb[0] == c else b[i - 1][1] if i else 0
+        x = va ^ vb
+        named = sorted((p, n) for n, p in pins.items() if (x >> p) & 1)
+        low = (x & -x).bit_length() - 1
+        return dict(cycle=c, signal="%s (%s)" % (named[0][1], pin_label(named[0][0])) if named
+                    else pin_label(max(low, 0)))
+    if len(a) != len(b):
+        longer = a if len(a) > len(b) else b
+        return dict(cycle=longer[min(len(a), len(b))][0], signal="a later change")
+    return None
+
+
+def judge_typed(e, source):
+    """The fault matrix's own run (faults.run_one: its judge, with sigrok)
+    of entry e with `source` in place of its firmware: (outcome, detail).
+    None where the judge cannot run: no sigrok (without it a judge's check
+    returns early, FB-032) or no judges (the browser)."""
+    try:
+        if not pj.sigrok_ready():
+            return None
+    except pj.SigrokError:
+        return None
+    tmp = tempfile.mkdtemp()
+    fwdir = os.path.join(tmp, "fw")
+    old = os.environ.get("KEYER_FW_DIR")
+    try:
+        shutil.copytree(os.path.dirname(pj.fw_path(e["fw"])), fwdir)
+        with open(os.path.join(fwdir, e["fw"]), "w") as f:
+            f.write(source)
+        os.environ["KEYER_FW_DIR"] = fwdir
+        with _judges_importable():
+            res = faults.run_one(e["id"], clk_hz=e["clk_hz"])
+        return res.outcome, res.detail
+    except ImportError:
+        return None
+    finally:
+        if old is None:
+            os.environ.pop("KEYER_FW_DIR", None)
+        else:
+            os.environ["KEYER_FW_DIR"] = old
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def uart_verdict(r):
     """The page's verdict on a uart run, by quickstart.report()'s rules, so
     that the page states nothing the report would not (QA F9). Without a
@@ -308,10 +362,23 @@ def run_entry(e, source=None, flip=False, text=None, flip_bit="stop", flip_byte=
     line_pin = e["pins"][e["line"]]
     runs = 1
     flip_info = None
+    # The outcome in the catalogue is the fault matrix's, recorded for the
+    # catalogue's program. For an edited program it is this run's only if
+    # the unflipped run is the same, pad for pad and cycle for cycle; the
+    # judge itself needs sigrok and is not run here (QA F10).
+    edited = source is not None and source != e["source"]
+    clean_copy, differs_at = ("unchecked" if edited else "catalogue"), None
     if not flip:
         rig = run_rig(e, source, None)
     else:
         probe = run_rig(e, source, None)
+        if edited:
+            ref = run_rig(e, None, None)
+            runs += 1
+            # the pads as recorded (FaultRig keeps them as .raw once a view is taken)
+            differs_at = first_difference(getattr(ref, "raw", ref.trace), getattr(probe, "raw", probe.trace),
+                                          e["pins"])
+            clean_copy = "differs" if differs_at else "same"
         edges = probe.view("clean").edges(line_pin)
         if probe.first_edge is None:
             raise PlaygroundError("the line never changes")
@@ -350,7 +417,8 @@ def run_entry(e, source=None, flip=False, text=None, flip_bit="stop", flip_byte=
                signals=signals, flip=flip_info, decoder=spec,
                decoded_clean=decode(spec, clean, e["clk_hz"], end),
                decoded_flipped=decode(spec, flipped, e["clk_hz"], end) if flip else None,
-               outcome=e["outcome"], line=e["line"])
+               outcome=e["outcome"], line=e["line"],
+               edited=edited, clean_copy=clean_copy, clean_differs_at=differs_at)
     out["seconds"] = round(time.time() - t0, 2)
     return out
 
@@ -435,7 +503,26 @@ def main(argv=None):
             print("  decoded, clean:   %s" % " ".join("%02X" % b for b in out["decoded_clean"]))
             if out["decoded_flipped"] is not None:
                 print("  decoded, flipped: %s" % " ".join("%02X" % b for b in out["decoded_flipped"]))
-        print("  the fault matrix's outcome for this flip (its judge, with sigrok): %s" % out["outcome"])
+        if not out["edited"]:
+            print("  the fault matrix's outcome for this flip (its judge, with sigrok): %s" % out["outcome"])
+            return 0
+        print("  the fault matrix's outcome for the catalogue's program (its judge, with sigrok): %s" % out["outcome"])
+        if out["clean_copy"] == "same":
+            print("  this edited program's unflipped run equals the catalogue program's, pad for pad: the outcome is its own too")
+        elif out["clean_copy"] == "differs":
+            print("  this edited program's unflipped run differs from the catalogue program's (first at cycle %d, %s):"
+                  % (out["clean_differs_at"]["cycle"], out["clean_differs_at"]["signal"]))
+            print("  that outcome is not this run's")
+        if out["flip"]:
+            judged = judge_typed(entry(a.id), source)
+            if judged is None:
+                print("  the judge was not run on this program (it needs sigrok-cli and the pinned decoders)")
+            elif judged[1].startswith("the clean copy does not pass the judge"):
+                print("  the judge on this program: the clean copy fails, so there is no outcome for the flip (%s)" % judged[0])
+                print("    %s" % judged[1][:300])
+            else:
+                print("  the judge on this program: %s" % judged[0])
+                print("    %s" % judged[1][:300])
     return 0
 
 

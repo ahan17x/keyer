@@ -268,6 +268,57 @@ def test_uart_verdict_claims_only_what_the_report_does(clean):
     assert "r.caught ?" not in html
 
 
+def test_an_edited_programs_flip_is_not_given_the_catalogues_outcome(tmp_path):
+    """QA F10: the outcome in the catalogue was recorded for the catalogue's
+    program. For an edited one the result says whether its unflipped run is
+    that program's; where it is not, nothing calls the outcome this run's."""
+    fx = playground.entry("flexray")
+    assert fx["source"].count("0xFEDC ") == 1
+    r = playground.run_entry(fx, flip=True)
+    assert (r["edited"], r["clean_copy"], r["clean_differs_at"], r["runs"]) == (False, "catalogue", None, 2)
+    same = fx["source"].replace("\n", "\n; typed\n", 1)
+    r = playground.run_entry(fx, source=same, flip=True)
+    assert (r["edited"], r["clean_copy"], r["clean_differs_at"], r["runs"]) == (True, "same", None, 3)
+    crc = fx["source"].replace("0xFEDC ", "0xFEDD ")          # QA's flexray_crcinit.s: the CRC's start value
+    r = playground.run_entry(fx, source=crc, flip=True)
+    assert (r["edited"], r["clean_copy"], r["outcome"]) == (True, "differs", "caught")
+    assert r["clean_differs_at"]["signal"] == "txd (uo5)" and 2708 < r["clean_differs_at"]["cycle"] < r["cycles"]
+    assert playground.run_entry(fx, source=crc)["clean_copy"] == "unchecked"
+    assert playground.run_entry(fx, source=fx["source"], flip=True)["clean_copy"] == "catalogue"
+    # the page says "calls this flip" only where the clean copy is the catalogue's or equal to it
+    html = page()
+    at = html.index("calls this flip")
+    assert html.count("calls this flip") == 1
+    assert html.rfind('if (r.clean_copy === "differs")', 0, at) > html.rfind("if (r.flip)", 0, at) > 0
+    assert html.rfind("} else {", 0, at) > html.rfind('if (r.clean_copy === "differs")', 0, at)
+    # the command line
+    f = tmp_path / "flexray_crcinit.s"
+    f.write_text(crc)
+    p = subprocess.run([sys.executable, os.path.join(HERE, "playground.py"), "run", "flexray", "--flip",
+                        "--source", str(f)], capture_output=True, text=True, timeout=600)
+    assert p.returncode == 0, p.stderr
+    assert "outcome for the catalogue's program (its judge, with sigrok): caught" in p.stdout
+    assert "unflipped run differs from the catalogue program's" in p.stdout and "not this run's" in p.stdout
+    assert "outcome for this flip" not in p.stdout
+    if pj.sigrok_ready():
+        assert "the judge on this program: the clean copy fails" in p.stdout
+        assert "the clean copy does not pass the judge" in p.stdout and "frame CRC 0xF0AA92, expected 0x17C861" in p.stdout
+    else:
+        assert "the judge was not run on this program" in p.stdout
+
+
+def test_first_difference():
+    pins = {"txd": 21, "txen": 22}
+    a = [(0, 0xFA), (2, 0xFA | 1 << 22), (10, 0xFA | 1 << 22 | 1 << 21 | 1 << 15), (30, 0xFA)]
+    assert playground.first_difference(a, list(a), pins) is None
+    later = a[:2] + [(12, a[2][1]), (30, 0xFA)]               # the same change, two cycles later
+    assert playground.first_difference(a, later, pins) == {"cycle": 10, "signal": "txd (uo5)"}
+    assert playground.first_difference(later, a, pins) == {"cycle": 10, "signal": "txd (uo5)"}
+    other = a[:2] + [(10, a[2][1] ^ 1 << 3), (30, 0xFA)]      # a pin the entry does not name
+    assert playground.first_difference(a, other, pins) == {"cycle": 10, "signal": "uio3"}
+    assert playground.first_difference(a, a[:3], pins) == {"cycle": 30, "signal": "a later change"}
+
+
 def cli_error(args):
     p = subprocess.run([sys.executable, os.path.join(HERE, "playground.py"), "run"] + args + ["--json"],
                        capture_output=True, text=True, timeout=600)

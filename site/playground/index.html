@@ -211,10 +211,24 @@ function show(r) {
   } else {
     const link = "<a href='https://github.com/ahan17x/keyer/blob/master/docs/faults.md'>the fault matrix</a>";
     if (r.flip) {
-      v = "<div class='verdict " + (r.outcome === "caught" ? "caught" : r.outcome === "silent" ? "silent" : "plain") +
-        "'>Core 1 flipped " + r.flip.line + " (" + r.flip.pin + ") for " + r.flip.width + " cycles at cycle " +
-        r.flip.start.toLocaleString() + ". This protocol's judge, decoding with sigrok, calls this flip <i>" +
-        r.outcome + "</i> in " + link + ".</div>";
+      const where = "Core 1 flipped " + r.flip.line + " (" + r.flip.pin + ") for " + r.flip.width +
+        " cycles at cycle " + r.flip.start.toLocaleString() + ". ";
+      // r.clean_copy is tools/playground.py's: the recorded outcome is the
+      // catalogue program's, and an edited program's only if its unflipped run is the same
+      if (r.clean_copy === "differs") {
+        v = "<div class='verdict plain'>" + where + "This program is edited, and its unflipped copy is not the " +
+          "catalogue program's (first difference at cycle " + r.clean_differs_at.cycle.toLocaleString() + ", " +
+          r.clean_differs_at.signal.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "). " +
+          "The outcome in " + link + " (<i>" + r.outcome + "</i>) is the catalogue program's, not this run's: " +
+          "the clean copy may not pass the judge at all. The judge needs sigrok and does not run in this page; " +
+          "<code>python3 tools/playground.py run " + r.id + " --flip --source FILE</code> runs it.</div>";
+      } else {
+        v = "<div class='verdict " + (r.outcome === "caught" ? "caught" : r.outcome === "silent" ? "silent" : "plain") +
+          "'>" + where + "This protocol's judge, decoding with sigrok, calls this flip <i>" +
+          r.outcome + "</i> in " + link + "." +
+          (r.clean_copy === "same" ? " The program is edited, but its unflipped copy equals the catalogue program's, so the outcome is its own too." : "") +
+          "</div>";
+      }
     }
     if (r.decoded_clean) {
       b += byteRow("Decoded (" + r.decoder.kind.toUpperCase() + "), clean:", r.decoded_clean, null, false);
