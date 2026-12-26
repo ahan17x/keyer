@@ -81,7 +81,7 @@ The edited text replaces the catalogue's firmware on core 0; clock, symbols and 
 // repository's own files (files.json, copied by tools/playground.py build) in
 // /keyer, runs glue.py, and answers each Run with glue's handle().
 const $ = (id) => document.getElementById(id);
-let cat = [], catText = "", last = null, view = "all", py = null;
+let cat = [], catText = "", last = null, view = "all", py = null, dead = "";
 
 async function boot() {
   py = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/" });
@@ -96,11 +96,18 @@ async function boot() {
   $("run").disabled = false;
 }
 
+// glue.py's handle() returns its own errors as {error}. A Python exception
+// that still gets here is a PythonError, and Python goes on working. Any
+// other error (a stack overflow inside Pyodide, say) leaves Pyodide unusable
+// for every later run, so the page says so instead of failing each run.
 function runPython(request) {
+  if (dead) return { error: dead };
   try {
     return JSON.parse(py.globals.get("handle")(JSON.stringify(request), catText));
   } catch (err) {
-    return { error: String(err) };
+    if (err && err.constructor && err.constructor.name === "PythonError") return { error: String(err) };
+    dead = "Python in this page has stopped (" + String(err) + "). Reload the page to run again.";
+    return { error: dead };
   }
 }
 

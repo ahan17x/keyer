@@ -209,12 +209,113 @@ def cli(args):
     return json.loads(p.stdout)
 
 
+def cli_error(args):
+    p = subprocess.run([sys.executable, os.path.join(HERE, "playground.py"), "run"] + args + ["--json"],
+                       capture_output=True, text=True, timeout=600)
+    assert p.returncode == 2, p.stderr + p.stdout
+    out = json.loads(p.stdout)
+    assert set(out) == {"error"}
+    return out
+
+
 def deno():
     return shutil.which("deno")
 
 
-@pytest.mark.skipif(not deno() and not os.environ.get("KEYER_REQUIRE_DENO"),
-                    reason="Deno is not installed (the playground workflow installs it)")
+need_deno = pytest.mark.skipif(not deno() and not os.environ.get("KEYER_REQUIRE_DENO"),
+                               reason="Deno is not installed (the playground workflow installs it)")
+
+# Typed programs the assembler refuses (QA F8, F11): each is st7735's program
+# with one .equ whose expression is the text here.
+REFUSED = {
+    "not1500": "not " * 1500 + "1",        # ended Pyodide (a stack overflow in ast.parse) before the limit
+    "neg1500": "- " * 1500 + "1",          # the same; on the command line a RecursionError traceback
+    "bigdec": "1" + "0" * 4400 + " % 7",   # assembled on Python 3.9, refused by 3.11 and later
+}
+
+
+@need_deno
+def test_playground_in_pyodide_refuses_what_the_command_line_refuses(tmp_path, built):
+    """QA F8: a typed program with a deeply nested expression gets the
+    assembler's own error in the page's Python, the command line's word for
+    word, and the next run (an unedited program) still works."""
+    st = playground.entry("st7735")
+    reqs, want = [], []
+    for name, expr in sorted(REFUSED.items()):
+        typed = st["source"].replace("\n", "\n        .equ ZZ, %s\n" % expr, 1)
+        f = tmp_path / (name + ".s")
+        f.write_text(typed)
+        reqs.append(dict(id="st7735", flip=False, source=typed))
+        want.append(cli_error(["st7735", "--source", str(f)]))
+        assert "expression too long" in want[-1]["error"], name
+    reqs.append(dict(id="flexray", flip=False))
+    req = tmp_path / "req.json"
+    req.write_text(json.dumps(reqs))
+    p = subprocess.run([deno(), "run", "-A", os.path.join(HERE, "playground_pyodide.mjs"), str(req), str(built[0])],
+                       capture_output=True, text=True, timeout=1200)
+    assert p.returncode == 0, p.stderr[-3000:]
+    got = json.loads(p.stdout.strip().splitlines()[-1])["results"]
+    assert got[:-1] == want
+    assert "error" not in got[-1] and playground.core(got[-1]) == cli(["flexray"])
+
+
+def test_glue_reports_any_exception_as_this_runs_error(monkeypatch):
+    """QA F8: glue.py's handle() turns an exception run_json did not report
+    into {"error"}, so the page shows it and Python stays usable."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("playground_glue", os.path.join(playground.SITE, "glue.py"))
+    glue = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(glue)
+    assert glue.playground is playground
+
+    def deep(*a, **k):
+        raise RecursionError("maximum recursion depth exceeded")
+    monkeypatch.setattr(playground, "run_json", deep)
+    assert json.loads(glue.handle(json.dumps(dict(id="uart")), None)) == {
+        "error": "RecursionError: maximum recursion depth exceeded"}
+    assert "error" in json.loads(glue.handle("not json", None))
+
+
+PAGE_RUNPYTHON = r"""
+const html = await Deno.readTextFile(Deno.args[0]);
+const m = html.match(/function runPython\(request\) \{[\s\S]*?\n\}\n/);
+if (!m) throw new Error("runPython not found in the page");
+let dead = "", catText = "", calls = 0, mode = "ok";
+class PythonError extends Error {}
+const py = { globals: { get: () => () => {
+  calls++;
+  if (mode === "python") throw new PythonError("Traceback: boom");
+  if (mode === "fatal") throw new RangeError("Maximum call stack size exceeded");
+  return JSON.stringify({ ok: calls });
+} } };
+const runPython = eval("(" + m[0] + ")");
+const out = [];
+for (mode of ["ok", "python", "ok", "fatal", "ok", "ok"]) out.push(runPython({}));
+console.log(JSON.stringify({ out, calls, dead }));
+"""
+
+
+@need_deno
+def test_page_says_when_pyodide_has_stopped(tmp_path):
+    """QA F8: the page's own runPython() (taken from index.html, run under
+    Deno with a stand-in for Pyodide). A Python exception is that run's
+    error and the next run goes on; any other error means Pyodide is
+    finished, and from then on the page says to reload and calls nothing."""
+    js = tmp_path / "runpython.mjs"
+    js.write_text(PAGE_RUNPYTHON)
+    p = subprocess.run([deno(), "run", "--allow-read", str(js), os.path.join(playground.SITE, "index.html")],
+                       capture_output=True, text=True, timeout=120)
+    assert p.returncode == 0, p.stderr[-2000:]
+    r = json.loads(p.stdout.strip().splitlines()[-1])
+    out = r["out"]
+    assert out[0] == {"ok": 1} and out[2] == {"ok": 3}
+    assert "boom" in out[1]["error"] and "Reload" not in out[1]["error"]
+    assert "Maximum call stack size exceeded" in out[3]["error"] and "Reload the page" in out[3]["error"]
+    assert out[4] == out[3] == out[5] and r["dead"] == out[3]["error"]
+    assert r["calls"] == 4          # nothing is called once Pyodide has stopped
+
+
+@need_deno
 def test_playground_in_pyodide_equals_the_command_line(tmp_path, built):
     st = playground.entry("st7735")
     typed = st["source"].replace("\n", "\n; typed in the playground's editor\n", 1)
