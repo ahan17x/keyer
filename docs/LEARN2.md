@@ -1,0 +1,120 @@
+# The second learner
+
+A second version of the program that learns a protocol by listening to it.
+The experiment, its rules, the first learner and its result are in
+[LEARN.md](LEARN.md). That result is **8 of 20** and nothing here changes
+it: the frozen learner (`tools/keyerlearn.py`, SHA-256 `5eef8544...c47d7a29`)
+is used here unchanged, and `tools/test_keyerlearn2.py` checks its hash.
+
+**Nothing on this page is a test result.** Every protocol below is
+practice material: I looked at its recordings, and at what the learner
+did with them, while writing the learner. A score on practice material
+says what the program can do, not what it will do on a protocol nobody
+has shown it. Section 5 is the plan for a test that could say that; it
+has not been run.
+
+## 1. What is practised on
+
+`tools/learn2_practice.py` runs 149 cases, each as the experiment ran
+them: record with the development seeds, run the learner as a separate
+process that sees only the recordings, then judge the program it wrote
+on one tile of the model with three fresh trials.
+
+| group | cases | note |
+|---|---|---|
+| `uart` and the made-up speakers of the first learner's development | 99 | `synth_*` |
+| the development protocols of LEARN.md | 38 | |
+| the drawn protocols that failed the first test | 12 | `arm_etmv3`, `tlc5620`, `dcf77`, `sbus_futaba`, `sipi`, `graycode`, `ir_nec`, `em4305`, `rc_encode`, `spdif`, `morse`, `t55xx` |
+
+- The 8 protocols that passed the first test are never run here; the
+  script refuses their names. So this page cannot say whether the second
+  learner still learns them. It should, because it starts by running the
+  first learner and keeps its answer (section 2), but that is an
+  argument, not a measurement.
+- "The eight open development cases" are, as I read it, the eight cases
+  the first learner declines on the development side: `synth_serbranch`,
+  `synth_stuffend`, `synth_stuffeq`, `synth_toggle`, `xy2_100`, `pjon`,
+  `ir_sirc` and `adf435x`. Two more development cases fail in the table
+  for a reason no listener could mend: `ltc26x7` and `pjdl` are learned,
+  and then judged on a status byte the program must hand to its own host,
+  which is not on the wire.
+- The script uses the quick recorder and one tile. The first test used
+  the full pipeline with a three-tile check. A pass here is therefore a
+  little cheaper than a pass there.
+- To find out why a case fails I read its recordings, its case file, and
+  for some (`rc_encode`, `morse`, `t55xx`) the firmware that makes the
+  wave. The learner itself sees none of that: no protocol name, no table
+  of known protocols, no case file.
+
+## 2. How it is built
+
+`tools/keyerlearn2.py` first runs the frozen learner, as it is. If that
+learns, its program is the answer. Only when it declines are the new
+readings tried, and each of them must reproduce every recording before
+it may answer. So a case the first learner learns cannot get worse by a
+change here, except by running out of time.
+
+The new readings are the subject of the rounds below.
+
+## 3. Rounds
+
+### The score so far
+
+| after | passed of 149 | gained | lost |
+|---|---|---|---|
+| the first learner (before) | 127 | | |
+| round 1 | 129 | `sbus_futaba`, `rc_encode` | none |
+
+Of the 22 cases that fail at the start, 8 are the open development cases,
+2 are the status-byte cases and 12 are the failures of the first test.
+
+### Round 1: the wave as chips on one grid
+
+**The class.** The first learner explains a wave change by change, and
+writes a program change by change. A long frame of odd-sized fields then
+costs more words than the tile has (`sbus_futaba`: 16 values of 11 bits
+in 23 framed bytes, programs of 271 to 436 words for a tile of 256) or
+more registers than a thread has (`rc_encode`: every bit sent as a
+three-chip symbol, the word sent several times).
+
+**What changed.** The second learner exists: a new reading, "chips".
+
+- The wave of all pins is cut on one time grid. By linear algebra over
+  all recordings it finds the smallest repeating cell of chips that
+  depends on few bits. A start and stop bit, a parity bit, a pulse code
+  and a two-level code are all the same thing to it.
+- What is left is the payload. Every bit of it is an XOR of message bits,
+  or part of a check over the bits before it: a parity over a stretch, or
+  a CRC of 3 to 32 bits found from how the bits act, not from a list.
+- The program is written the other way round from the first learner's: one
+  shared routine that sends a bit, and a script of short runs of payload
+  bits. Repeated text in the script becomes a counted loop. So its size
+  grows with the irregularity of the format, not with the length of the
+  wave.
+- Several programs are written for each reading (low or high bit first,
+  complemented or not) and the smallest one that reproduces every
+  recording is taken.
+
+**Score.** 127 before, 129 after. Gained `sbus_futaba` (79 words) and
+`rc_encode` (119 words). Nothing that passed before fails.
+
+**What still fails, and why.**
+
+| case | why |
+|---|---|
+| `dcf77` | The first learner learns it, with one parity bit wrong in some messages, and its answer is taken without a second look. The new reading alone learns it right (71 words, three trials passed), but it is never asked. |
+| `pjon` | 32 check bits that are a CRC-8 and a CRC-32 over the same bytes, and steps of unequal length: not modelled yet. |
+| `sipi` | A 16-bit check sent 6 slots a bit; there is no time to work it out while sending. |
+| `ir_sirc`, `ir_nec`, `t55xx` | A bit sets how long a pulse or a pause lasts, so the bits after it have no fixed place on a grid. All three are bursts of a carrier. |
+| `synth_toggle` | One bit changes from message to message: the wave depends on what was sent before. |
+| `synth_stuffend`, `synth_stuffeq` | Bit stuffing moves the bits. |
+| `synth_serbranch` | The pause before a character depends on the data in no pattern found. |
+| `adf435x` | The first bit of a word is always 0, so its setup is only seen between two messages. |
+| `tlc5620` | A pulse is there or not depending on a bit; the length of the wave depends on the data. |
+| `graycode` | A byte is a number of steps, not a row of bits. |
+| `morse` | The code of a sign comes from a table. |
+| `arm_etmv3` | Packets whose form depends on the values in them. |
+| `xy2_100`, `spdif` | The line never stops; the message starts anywhere in a running stream. |
+| `em4305` | No run fits the listener's memory, so there is nothing to learn from. |
+| `ltc26x7`, `pjdl` | Learned; fail on a status byte that is not on the wire (section 1). |
+
