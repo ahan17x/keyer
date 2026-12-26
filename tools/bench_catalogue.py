@@ -203,11 +203,12 @@ def settled(sigs, names, min_ns):
     return out
 
 
+MODEL_FORM = 2           # of a kept model run (2: with the pads that are released after the start-up)
 MODEL_SKIP = 64          # the model's start-up writes, as tools/faults.py and bench_marathon.SKIP
 MODEL_CACHE = os.path.join(ROOT, "captures", "bench", "model_edges")
 
 
-def model_edges(case):
+def model_edges(case, more_ns=0.0):
     """The golden model's run of the case: ({pin: [(ns, level)]} for the
     case's pins, the run's end in ns). Kept in captures/bench/model_edges
     under a name made from the firmware's text, the inbox, the clock and
@@ -215,76 +216,140 @@ def model_edges(case):
     import hashlib
     import json
     clk = int(case["clk_hz"])
+    cycles = int(case["cycles"]) + int(more_ns * clk / 1e9 + 0.999)       # more_ns: run on past the case's end
     with open(pj.fw_path(case["fw"]), "rb") as f:
         key = hashlib.sha256(f.read() + repr((sorted((case.get("symbols") or {}).items()), list(case["inbox"]), clk,
-                                              int(case["cycles"]), case.get("max_words", 256),
+                                              cycles, case.get("max_words", 256),
                                               sorted(case["pins"].items()))).encode()).hexdigest()[:16]
     path = os.path.join(MODEL_CACHE, "%s_%s.json" % (os.path.basename(case["fw"]).replace(".s", ""), key))
     if os.path.exists(path):
         with open(path) as f:
             d = json.load(f)
-        return {int(k): [tuple(e) for e in v] for k, v in d["edges"].items()}, d["end_ns"]
+        if d.get("form") == MODEL_FORM:
+            model_edges.released = d["released"]
+            return {int(k): [tuple(e) for e in v] for k, v in d["edges"].items()}, d["end_ns"]
     rig = pj.Rig(pj.fw_path(case["fw"]), clk, case.get("symbols"), host_gap=0, max_words=case.get("max_words", 256))
+    rel = [0]
+
+    def watch(r):                       # a uio pad that is high while the core does not drive it: a pull-up holds it
+        if r.m.cycle >= MODEL_SKIP:     # (after the start-up writes: every uio pad is released at reset)
+            rel[0] |= r.m.pad() & ~r.m.uio_oe & 0xFF
+    rig.add(watch)
     rig.send(case["inbox"])
-    rig.run(cycles=int(case["cycles"]))
+    rig.run(cycles=cycles)
     ns = 1e9 / clk
     edges = {p: [(c * ns, v) for c, v in rig.edges(p)] for p in set(case["pins"].values())}
     os.makedirs(MODEL_CACHE, exist_ok=True)
     with open(path, "w") as f:
-        json.dump(dict(edges={str(k): v for k, v in edges.items()}, end_ns=rig.cycle * ns), f)
+        json.dump(dict(edges={str(k): v for k, v in edges.items()}, end_ns=rig.cycle * ns, released=rel[0],
+                       form=MODEL_FORM), f)
+    model_edges.released = rel[0]
     return edges, rig.cycle * ns
 
 
+model_edges.released = 0     # of the last call: the uio pads (bit = pin) that were high while released
+
+
+REACH_NS = 10e6          # how far before the comparison the start-up edges are counted, at most
+OUTSIDE_MAX = 16         # more edges of the recording than this outside the comparison: the model is run on
+BUFFER_NS = 5e6          # a recording no longer than this is one of the AD3's buffer (32 Ki samples at 100 or 10 MS/s)
 RISE_NS = 2000.0         # a released line's rise through its pull-up on this bench: avr_pdi's data line reads
 #                          0.9 us late on every rise and on no fall (QA, against_model); twice that is allowed
 
 
 def _line_diff(m, a, off, lo, hi, step, rise_ns, lv=None, t0=None):
     """One line: the model's edges `m` and the recording's `a` (ns), the
-    recording `off` ns later, inside the model's window lo..hi. (edges
-    compared, None) when the recording has the model's edges, each in its
-    place, and no other; else what is wrong. An edge is in its place
-    within 2 samples and 0.5 % of its distance from `t0`, the model's time
-    of the edge the two were set against each other at (not from the
-    window's start: a row that idles for 67 ms before a 0.6 ms burst would
-    get 340 us of slack); a rise may also be late by `rise_ns`."""
+    recording `off` ns later, inside the model's window lo..hi. Returns
+    (edges compared, the model's edges that had to be, None, the pairs)
+    when the recording has the model's edges, each in its place, and no
+    other; else what is wrong in place of None. A pair is (the model's
+    time, the recording's, the level).
+
+    An edge is in its place within 2 samples and 0.5 % of its distance
+    from `t0`, the model's time of the edge the two were set against each
+    other at (not from the window's start: a row that idles for 67 ms
+    before a 0.6 ms burst would get 340 us of slack); a rise may also be
+    late by `rise_ns`. And every gap between two edges next to each other
+    is the model's within 2 samples and 0.5 % of the gap (and the rise
+    allowance), so one edge out of place, or one pulse gone, is found
+    wherever it is and whichever edge the two were set against.
+
+    No edge is left out. Every edge of the recording inside the window is
+    compared. Of the model's, an edge within the tolerance of an end of
+    the window may fall outside the recording, so it may be absent; every
+    other must be there. (Until 2026-12-26 the window was drawn in until
+    it stood clear of the model's edges, which on a line with edges
+    closer than the tolerance left up to 64 of them at each end
+    uncompared: found by the hardware session's 548 damaged recordings.)"""
+    if hi <= lo:
+        return 0, 0, "nothing of the model's run is inside the recording", []
     t0 = lo if t0 is None else t0
     tol = lambda t: 2 * step + 0.005 * abs(t - t0)                      # noqa: E731
-    # the window's ends stand clear of the model's edges, so an edge is on one side for both
-    for _ in range(64):
-        near = [t for t, _ in m if abs(t - lo) <= 2 * tol(lo) + rise_ns]
-        if not near:
-            break
-        lo = max(near) + 2 * tol(lo) + rise_ns + 1
-    for _ in range(64):
-        near = [t for t, _ in m if abs(t - hi) <= 2 * tol(hi) + rise_ns]
-        if not near:
-            break
-        hi = min(near) - 2 * tol(hi) - rise_ns - 1
-    if hi <= lo:
-        return 0, None
-    em = [(t, v) for t, v in m if lo < t < hi]
+    s_lo, s_hi = tol(lo) + rise_ns, tol(hi) + rise_ns
     ea = [(t - off, v) for t, v in a[1:] if lo < t - off < hi]
-    if not em and not ea and lv is not None:        # a line that holds still here: its level
+    em = [(t, v) for t, v in m if lo - s_lo <= t <= hi + s_hi]
+    must = [i for i, (t, _) in enumerate(em) if lo + s_lo < t < hi - s_hi]
+    if not em and not ea:                           # a line that holds still here: its level
+        if lv is None:
+            return 0, 0, None, []
         got = ad3_capture.level_at(a, (lo + hi) / 2 + off)
-        return 0, None if got == lv((lo + hi) / 2) else "%s for the whole comparison, the model's is %s" % (
-            "high" if got else "low", "high" if lv((lo + hi) / 2) else "low")
-    for i, (t, v) in enumerate(em):
-        if i >= len(ea):
-            return len(em), "%d of the model's %d edges (the first missing %.1f us in)" % (len(ea), len(em), (t - lo) / 1e3)
-        u, w = ea[i]
-        late = u - t
-        if w != v or late < -tol(t) or late > tol(t) + (rise_ns if v else 0):
-            return len(em), ("edge %d of %d: the model's goes %s at %.1f us, the recording's %s at %.1f us"
-                             % (i + 1, len(em), "high" if v else "low", (t - lo) / 1e3, "high" if w else "low",
-                                (u - lo) / 1e3))
-    if len(ea) > len(em):
-        return len(em), "%d edges where the model has %d (the first extra %.1f us in)" % (
-            len(ea), len(em), (ea[len(em)][0] - lo) / 1e3)
-    return len(em), None
+        return 0, 0, None if got == lv((lo + hi) / 2) else "%s for the whole comparison, the model's is %s" % (
+            "high" if got else "low", "high" if lv((lo + hi) / 2) else "low"), []
+    first = must[0] if must else len(em)
+    worst = None
+    for i0 in range(first, -1, -1):                 # which of the model's edges the recording's first one is
+        why = None
+        if i0 + len(ea) > len(em):
+            why = (0, "%d edges where the model has %d%s" % (
+                len(ea), len(em) - i0, "" if not ea else " (the first extra %.1f us in)" % (
+                    (ea[len(em) - i0][0] - lo) / 1e3)))
+        elif must and must[-1] >= i0 + len(ea):
+            why = (len(ea), "%d of the model's %d edges (the first missing %.1f us in)" % (
+                len(ea), must[-1] + 1 - i0, (em[i0 + len(ea)][0] - lo) / 1e3))
+        else:
+            for k, (u, w) in enumerate(ea):
+                t, v = em[i0 + k]
+                late = u - t
+                if w != v or late < -tol(t) or late > tol(t) + (rise_ns if v else 0):
+                    why = (k, "edge %d of %d: the model's goes %s at %.1f us, the recording's %s at %.1f us" % (
+                        k + 1, len(ea), "high" if v else "low", (t - lo) / 1e3, "high" if w else "low", (u - lo) / 1e3))
+                    break
+                if k:
+                    pt, pv = em[i0 + k - 1]
+                    gm, ga = t - pt, u - ea[k - 1][0]
+                    slack = 2 * step + 0.005 * gm
+                    if ga - gm < -slack - (rise_ns if pv else 0) or ga - gm > slack + (rise_ns if v else 0):
+                        why = (k, "the gap before edge %d of %d (%.1f us in) is %.2f us, the model's %.2f us" % (
+                            k + 1, len(ea), (t - lo) / 1e3, ga / 1e3, gm / 1e3))
+                        break
+        if why is None:
+            return len(ea), len(must), None, [(em[i0 + k][0], u, w) for k, (u, w) in enumerate(ea)]
+        if worst is None or why[0] > worst[0]:
+            worst = why
+    return len(ea), len(must), worst[1], []
 
 
-def as_model(case, sigs, t_end, dio, rate_hz, settle_ns=None):
+def _across(pairs, step, rise, names, dio, lo):
+    """The lines against each other: with every compared edge of every
+    line in the model's order, the gap from each edge to the next, on
+    whichever line that is, is the model's within 2 samples and 0.5 % of
+    the gap (and the rise allowance of a released line). So a line cannot
+    be a clock period early or late against the others, however far from
+    the edge the recording was set against the model at. None, or what is
+    wrong."""
+    pairs = sorted(pairs)
+    for (t1, u1, v1, q1), (t2, u2, v2, q2) in zip(pairs, pairs[1:]):
+        if q1 == q2:
+            continue                    # the same line: _line_diff has it
+        gm, ga = t2 - t1, u2 - u1
+        slack = 2 * step + 0.005 * gm
+        if ga - gm < -slack - (rise[q1] if v1 else 0) or ga - gm > slack + (rise[q2] if v2 else 0):
+            return ("%s (DIO %d) against %s (DIO %d): %.2f us from one's edge to the other's %.1f us in, "
+                    "the model's %.2f us" % (names[q2], dio[q2], names[q1], dio[q1], ga / 1e3, (t2 - lo) / 1e3, gm / 1e3))
+    return None
+
+
+def as_model(case, sigs, t_end, dio, rate_hz, settle_ns=None, more_ns=0.0):
     """QA F18, F19, F25: every line of the case that moves on the golden
     model is compared with the recording, edge by edge: the same edges in
     the same order, each within 2 samples and 0.5 % of its distance from
@@ -301,7 +366,13 @@ def as_model(case, sigs, t_end, dio, rate_hz, settle_ns=None):
     where sigrok decodes the same text. Returns the count of edges
     compared; raises AssertionError."""
     step = 1e9 / rate_hz
-    edges, m_end = model_edges(case)
+    # A buffer recording (0.33 or 3.3 ms) is compared over its whole length: the model runs on past
+    # the case's end for as long as the recording is, so wherever the recording sits it is covered.
+    # A Record-mode one (seconds) is compared over the case's own run first; if the chip goes on
+    # sending after it (a clock or a carrier that never stops), the model is run on to the
+    # recording's end (`more_ns`, in half seconds) and the whole is compared again.
+    # as_model.report["outside"] counts the recording's edges that are not inside the comparison.
+    edges, m_end = model_edges(case, t_end if t_end <= BUFFER_NS else more_ns)
     names = {}
     for n, p in case["pins"].items():
         if p in dio:
@@ -319,12 +390,17 @@ def as_model(case, sigs, t_end, dio, rate_hz, settle_ns=None):
         raise AssertionError("against the model: no line of the case moves on the model")
     driven = [p for p in names if m[p] or p >= 16]      # uo pins, and what moves on the model
     rise, level = {}, {}
+    released = model_edges.released     # set by model_edges(case) above
     for p in driven:
         gaps = [y[0] - x[0] for x, y in zip(m[p], m[p][1:])]
-        rise[p] = min(0.4 * min(gaps), RISE_NS) if gaps else 0.0
+        rise[p] = min(0.4 * min(gaps), RISE_NS) if gaps and p < 8 and (released >> p) & 1 else 0.0
         level[p] = (lambda e: lambda t: ad3_capture.level_at(e, t))([(0.0, lv0[p])] + m[p])
-    best = None
+    cands, tried = [], []
     busiest = sorted(moving, key=lambda p: -len(m[p]))
+    skip_ns = MODEL_SKIP * 1e9 / int(case["clk_hz"])
+    reach = skip_ns + min(REACH_NS, max(
+        (m[p][min(3, len(m[p]) - 1)][0] - m[p][0][0]) + (a[p][min(5, len(a[p]) - 1)][0] - a[p][min(1, len(a[p]) - 1)][0])
+        for p in busiest[:2]))
     for p in busiest[:2]:
         for k in range(min(4, len(m[p]))):
             for j in range(1, min(6, len(a[p]))):
@@ -333,30 +409,64 @@ def as_model(case, sigs, t_end, dio, rate_hz, settle_ns=None):
                 off = a[p][j][0] - m[p][k][0]
                 lo = max(MODEL_SKIP * 1e9 / int(case["clk_hz"]), -off) + 3 * step
                 hi = min(m_end, t_end - off) - 3 * step
-                wrong, total = [], 0
+                if any(abs(off - o) <= step for o in tried):
+                    continue
+                tried.append(off)
+                wrong, total, must, pairs = [], 0, 0, []
                 for q in driven:
-                    n, why = _line_diff(m[q], a[q], off, lo, hi, step, rise[q], level[q], m[p][k][0])
+                    n, need, why, pr = _line_diff(m[q], a[q], off, lo, hi, step, rise[q], level[q], m[p][k][0])
                     total += n
+                    must += need
+                    pairs += [(t, u, v, q) for t, u, v in pr]
                     if why:
                         wrong.append("%s (DIO %d): %s" % (names[q], dio[q], why))
-                if total and (best is None or len(wrong) < len(best[0]) or
-                              (len(wrong) == len(best[0]) and total > best[1])):
-                    best = (wrong, total)
-                if best and not best[0] and best[1] >= sum(len(m[q]) for q in moving) // 2:
-                    break
-            else:
-                continue
-            break
-        else:
-            continue
-        break
-    if best is None:
+                if not wrong:
+                    why = _across(pairs, step, rise, names, dio, lo)
+                    if why:
+                        wrong.append(why)
+                # Just before the comparison begins a line has the model's start-up edges and no
+                # other, by count: a recording set a clock period late cannot leave its first
+                # pulse out of the comparison. `reach` covers every placing that is tried.
+                since = max(lo - reach, 3 * step - off)
+                for q in driven:
+                    got = sum(1 for t, _ in a[q][1:] if since <= t - off <= lo)
+                    want = sum(1 for t, _ in edges[q][1:] if since <= t <= lo)     # [0] is the level at the start
+                    near = sum(1 for t, _ in edges[q][1:] if abs(t - lo) <= 2 * step + rise[q]
+                               or abs(t - since) <= 2 * step + rise[q])
+                    if abs(got - want) > near:
+                        wrong.append("%s (DIO %d): %d edges in the %.1f us before the comparison begins, "
+                                     "the model has %d" % (names[q], dio[q], got, (lo - since) / 1e3, want))
+                outside = sum(1 for q in driven for t, _ in a[q][1:] if 3 * step < t < t_end - 3 * step
+                              and not lo < t - off < hi)
+                cands.append((must, total, wrong, off, outside, lo, hi))
+    if not cands:
         raise AssertionError("against the model: no edge of the recording could be set against the model's")
-    if best[0]:
-        raise AssertionError("against the model (%d edges on %d lines): %s" % (best[1], len(driven), "; ".join(best[0])))
-    if best[1] < 4:
-        raise AssertionError("against the model: only %d edges inside the recording" % best[1])
-    return best[1]
+    # Of the placings in which nothing is wrong, the one that compares the most edges. A placing
+    # that left edges out would have to pass every rule above: no edge inside its window uncompared,
+    # every gap on a line and across lines, and the count just before its window.
+    top = cands
+    good = sorted((c for c in cands if not c[2]), key=lambda c: -c[1])
+    inside = sum(1 for q in driven for t, _ in m[q] if good[0][5] < t < good[0][6]) if good else 0
+    if as_model.report is not None:
+        as_model.report.update(compared=good[0][1] if good else 0, of=inside,
+                               outside=good[0][4] if good else None,
+                               placings=[(c[3], c[0], c[1], len(c[2])) for c in cands])
+    if not good:
+        c = min(top, key=lambda c: (len(c[2]), -c[1]))
+        raise AssertionError("against the model (%d edges on %d lines): %s" % (c[1], len(driven), "; ".join(c[2])))
+    if good[0][1] < 4:
+        raise AssertionError("against the model: only %d edges inside the recording" % good[0][1])
+    if t_end > BUFFER_NS and not more_ns and good[0][4] > OUTSIDE_MAX:
+        left = t_end - good[0][3] - m_end               # the recording after the model's run ends
+        if left > 0:
+            return as_model(case, sigs, t_end, dio, rate_hz, settle_ns, (int(left / 0.5e9) + 1) * 0.5e9)
+    as_model.last = dict(compared=good[0][1], of=inside, outside=good[0][4], lines=len(driven))
+    return good[0][1]
+
+
+as_model.report = None       # a dict here is filled with what the last call compared (tools and tests)
+as_model.last = None         # of the last call that passed: edges compared, the model's edges inside the
+#                              recording, the recording's edges outside the comparison, lines
 
 
 def judge_csv(case, path, clk_hz, dio=BENCH_DIO, rate_hz=None, mark_dio=None, settle_ns=None, model=True):
@@ -526,8 +636,11 @@ def main(argv=None):
     except AssertionError as e:
         print("%s FAIL on the bench recording %s: %s" % (a.id, path, e))
         return 1
-    print("%s PASS: %s decoded by sigrok, as on the RTL; every line as the model's (%d edges)"
-          % (a.id, path, rig.model_edges))
+    last = as_model.last or {}
+    print("%s PASS: %s decoded by sigrok, as on the RTL; every line as the model's (%d edges)%s"
+          % (a.id, path, rig.model_edges,
+             "; the model has %d inside the recording, and %d of the recording's edges are outside the comparison"
+             % (last["of"], last["outside"]) if last.get("compared") == rig.model_edges else ""))
     return 0
 
 

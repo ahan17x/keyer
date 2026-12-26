@@ -127,6 +127,17 @@ def row_settings(pid, r):
     return buffered, rate, mark, settle
 
 
+def model_cover(n):
+    """What the comparison with the model covered, for a row's result: the
+    model's edges inside the recording on the lines compared (`model_of`)
+    and the recording's edges that lie outside the comparison
+    (`model_outside`). Empty for a row that is not compared (two tiles)."""
+    last = bc.as_model.last
+    if n is None or not last or last["compared"] != n:
+        return {}
+    return dict(model_of=last["of"], model_outside=last["outside"])
+
+
 def judge_row(pid, r, path, case=None, mark=True):
     """One row's recording as the sweep judges it: the case's own check,
     then every line against the golden model (QA F18, F19, F25). Returns
@@ -134,6 +145,7 @@ def judge_row(pid, r, path, case=None, mark=True):
     a recording made before the reset mark existed (takes 1 and 2)."""
     case = case or case_of(pid)
     _, rate, mk, settle = row_settings(pid, r)
+    bc.as_model.last = None
     rig = bc.judge_csv(case, path, int(case["clk_hz"]), dio=DIO, rate_hz=rate,     # the check's own clock
                        mark_dio=DIO[mk[1]] if (mk and mark) else None, settle_ns=settle)
     return rig.model_edges
@@ -446,6 +458,7 @@ def run(argv):
             res["capture"] = os.path.relpath(path, ROOT)
             res["outbox"] = " ".join("%02X" % b for b in out or [])
             res["model_edges"] = judge_row(pid, r, path, case)
+            res.update(model_cover(res["model_edges"]))
             if settle:
                 res["settle_ns"] = int(settle)
             if mark:
@@ -528,6 +541,7 @@ def rejudge(argv):
             res["recording"] = os.path.relpath(path, ROOT) if os.path.abspath(path).startswith(ROOT) else path
             try:
                 res["model_edges"] = judge_row(pid, r, path, mark=not a.no_mark)
+                res.update(model_cover(res["model_edges"]))
                 res["result"] = "pass"
             except AssertionError as e:
                 res.update(result="fail", why=str(e)[:400])
