@@ -99,7 +99,7 @@ for IHP's 130 nm CMOS5L process through Tiny Tapeout, in 8x4 tiles.
   driven push-pull. The owning core can invert chosen bits on the way, so
   the chip can sit in the middle of a point-to-point line and flip a UART
   bit. On a shared bus such as I2C a third core can break a transfer
-  instead, as a faulty device would (holding SDA low through an address
+  instead, as a faulty device would (holding SDA low through the first address
   bit gives a NACK for addresses from 0x40 up). Outputs can also be looped
   back as inputs.
 - **Capture and replay.** Each core can record four pins at a time as
@@ -313,7 +313,7 @@ were used. -->
 | `scripts/` | `check_all.sh` and the scripts behind the workflows (hardening report, power-grid and DRC checks). |
 | `synth/` | Yosys area estimates. |
 | `fpga/` | The FPGA builds ([docs/BENCH.md](docs/BENCH.md) is the bench record). |
-| `site/` | The browser playground. |
+| `site/` | The project's web page and the browser playground. |
 | `docs/` | The datasheet, the ISA, the contract, the protocol list and the protocol pool ([heldout.md](docs/heldout.md), [catalogue.md](docs/catalogue.md)), the bit-flip matrix ([faults.md](docs/faults.md)), verification, the external facts with their sources, decisions and the bug ledger. |
 
 `bash scripts/check_all.sh` runs every check except mutation testing,

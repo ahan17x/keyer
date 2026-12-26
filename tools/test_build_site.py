@@ -202,6 +202,10 @@ def test_stale_mutation_score_is_left_out():
     for stale in ("2,118", "2,021", "97 equivalent"):
         assert stale not in p
     linked(facts()["mut_status"], "QA's inventory of figures")
+    # the campaign on the frozen RTL is given, as docs/EVIDENCE.md states it
+    linked(facts()["mut_frozen"])
+    assert facts()["mut_frozen"].value == 3478
+    assert "3,340 killed, 0 survived, 63 proved equivalent, 72 judged equivalent on a written reason, 3 that do not compile" in p
 
 
 def test_numbers_tally():

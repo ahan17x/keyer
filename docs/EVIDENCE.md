@@ -34,7 +34,7 @@ crossbar, the serializer's own pin timing, the SRAM macro and silicon.
 | Claim | Value | How to check it | Recorded in |
 |---|---|---|---|
 | The proved parts, on the frozen RTL | 20 of 20 tasks proved for every depth (both core kinds, both tiles, both pin units; PDR, and k-induction for `DELAY`), about 90 s; 6 of them added 2026-12-24 from QA's red team 13 | `python3 formal/timing/run.py` (needs `yosys`, `yosys-abc`, `yosys-smtbmc`, `z3`); the `timing_proof` workflow, on every push that touches `src/` or `formal/` | [PROOFS.md](PROOFS.md), "The proofs" |
-| The proofs can fail | 21 planted bugs, each on both tile kinds: 44 runs, every one a counterexample, about 140 s. Ten of them are QA's red team 13's, which the first 14 tasks passed (among them every pin edge one cycle late) | `python3 formal/timing/run.py --bugs` (`--list` shows the edits); the same workflow | [PROOFS.md](PROOFS.md), "Planted bugs" |
+| The proofs can fail | 21 planted bugs, each on both tile kinds (one of them against two tasks): 44 runs, every one a counterexample, about 140 s. Ten of them are QA's red team 13's, which the first 14 tasks passed (among them every pin edge one cycle late) | `python3 formal/timing/run.py --bugs` (`--list` shows the edits); the same workflow | [PROOFS.md](PROOFS.md), "Planted bugs" |
 | Per-program trial, a demonstration of the method | 3 programs (`midi`, `tca6408a`, `microwire`) proved never to reach a `WAITD` late, for every input, when the host starts them once; nothing is claimed for the rest of `fw/` | `bash formal/timing/trial.sh` | [PROOFS.md](PROOFS.md), last section |
 
 ## The chip

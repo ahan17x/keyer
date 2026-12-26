@@ -132,7 +132,7 @@ side, and the two are run in lockstep from reset in simulation: the model
 steps once per RTL clock and every drive register, program counter, timer,
 capture and replay state, serializer register, executing instruction and
 register-file write is compared every cycle, with all host traffic
-mirrored, for all three tiles. Ten layers of checks sit on top of that
+mirrored, for all three tiles. Eleven layers of checks sit on top of that
 (`docs/VERIFICATION.md`, besides its lineage sections), each with the command
 that reproduces its numbers; the counts below are those of this tree
 (2026-12-23):
@@ -192,7 +192,7 @@ that reproduces its numbers; the counts below are those of this tree
   (operator swaps, removed negations, flipped constants, inverted
   conditions, stuck-at on every condition, enable and strobe), each killed
   by a test failure or a formal counterexample or shown equivalent. The
-  last full campaign, on the single-tile design before the 8x4 merge
+  earlier full campaign, on the single-tile design before the 8x4 merge
   (master 7c6629b): 2,118 mutants, 2,021 killed, 97 equivalent (73 proved
   with Yosys and abc, 47 of them from any state and 26 by a sequential
   miter from reset, 24 argued in writing), none survived. It found two
@@ -225,8 +225,8 @@ that reproduces its numbers; the counts below are those of this tree
   static timing check (QA's T1, T2) and change no verdict on the shipped
   firmware.
 
-Every bug found by any layer is a row in `docs/BUGS.md` (175 rows, ids 1
-to 189: 10 in the RTL, found by review against the contract,
+Every bug found by any layer is a row in `docs/BUGS.md` (182 rows, ids 1
+to 196: 10 in the RTL, found by review against the contract,
 by a lockstep test, by the model's author questioning the spec, by a
 sequential equivalence proof, by the lineage comparison, by counting flops
 and by the QA red team; the rest in the contract, the firmware, the models,
@@ -260,7 +260,7 @@ The design was built with Claude (Anthropic) in two roles. Ahan Shah set the goa
 
 - **A written contract first.** `docs/SEMANTICS.md` defines the chip cycle
   by cycle. When the contract was silent or wrong the session stopped and
-  wrote a numbered entry in `docs/DECISIONS.md` (D-001 to D-108, D-054 a fallback that was not needed; the
+  wrote a numbered entry in `docs/DECISIONS.md` (D-001 to D-110, D-054 a fallback that was not needed; the
   questions the model's author put to the spec are in
   `docs/spec-questions.md`).
 - **Two implementations that could not read each other.** The golden model

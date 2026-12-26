@@ -35,7 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 # The qa commit read for the page (2026-12-23, QA on the frozen tree): docs/QA.md, docs/NUMBERS.md.
-QA_COMMIT = "18831a8c6738523a9729f917ae6c91d684b50db3"
+QA_COMMIT = "a3bea97bdf51cbc76edb8ed12819d52352f6b34f"
 
 # The frozen chip's src/ tree, as QA's fuzz table names it.
 FROZEN_SRC = "11695fed"
@@ -238,6 +238,14 @@ def gather(qa_rev=QA_COMMIT):
     v["rtl_missing"] = Fact(nums, n, "%s to %s" % (m.group(3), m.group(4)))
     n, c = v["n_V23"] = nrow("V23")
     v["mut_status"] = Fact(nums, n, c[6])
+    # the campaign on the frozen RTL, from docs/EVIDENCE.md's row
+    ev = Source("docs/EVIDENCE.md")
+    n = ev.line_of(r"^\| Mutation testing of the suite on the frozen RTL \|")
+    m = re.search(r"([\d,]+) mutants .*?: ([\d,]+) killed, (\d+) survived; (\d+) equivalent, of which "
+                  r"(\d+) proved by Yosys and (\d+) on a written reason.*?; (\d+) do not compile", ev.lines[n - 1])
+    v["mut_frozen"] = Fact(ev, n, num(m.group(1)))
+    v["mut_frozen_words"] = ("%s killed, %s survived, %s proved equivalent, %s judged equivalent on a written "
+                             "reason, %s that do not compile" % (m.group(2), m.group(3), m.group(5), m.group(6), m.group(7)))
 
     # -- the protocols
     t1 = table_rows(prot.section("## Tier 1: the pool (heldout.md section 1.1), in the order of the draw"))
@@ -561,9 +569,9 @@ def build(base, qa_base=None, qa_rev=QA_COMMIT):
       % (L(v["judges_cat"]), qa_says, len(v["judges_m3"])))
     sby = sorted(os.path.basename(x) for x in glob.glob(os.path.join(ROOT, "formal", "*.sby")))
     w("<li>%s formal proof setups (<code>formal/</code>: %s).</li>\n" % (len(sby), html.escape(", ".join(sby))))
-    w("<li>Mutation testing: the last full campaign ran on the design before the 8x4 merge, so QA marks "
-      "its score stale for the submitted design (%s). No score is given here until the campaign on "
-      "the submitted RTL has finished.</li>\n" % L(v["mut_status"], "QA's inventory of figures"))
+    w("<li>Mutation testing of the suite on the frozen RTL: %s single-line faults, %s. (%s lists only the "
+      "earlier campaign, on the design before the 8x4 merge, and marks it stale.)</li>\n"
+      % (L(v["mut_frozen"]), v["mut_frozen_words"], L(v["mut_status"], "QA's inventory of figures")))
     w("</ul>\n")
 
     # ---------------------------------------------------------------- QA
