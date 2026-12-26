@@ -86,7 +86,7 @@ Gate:      PASS on the frozen tree: test/qa/run_all.sh --full on qa b09b924 (= r
            6 reproducers agree; 10 formal covers as expected; timing pytest 4 passed; smoke shard
            200 runs, 25.0 M cycles, 0 div; race sweep 3,640 runs, 28.9 M cycles, 0 div.
            (First run 2026-12-22 on qa 780f1bb, h3's RTL: PASS.) It runs again in the new repo
-Open bugs: chip none; evidence 3, fixed on master, re-check above (P1 medium: the timing proofs cover less than the README says; P2 medium: the netlist equivalence check passes shorts, netlist-defined cell models and some RTL (7 of 7 on GitHub); P3 medium: gl_full's SDF step can fail green); clean machine: hardware C1-C3 low, C4 wording, firmware F2 medium (playground build needs pytest), F3 low. Fixed at the freeze: H3 (RTL), T1, T2 (keytiming), S10 (spec 0.14.1);
+Open bugs: chip none; evidence 3, fixed on master, re-check above (P1 medium: the timing proofs cover less than the README says; P2: red team 14's 7 cases are refused, other spellings of a short or a floating pin still pass, P2b; P3 medium: gl_full's SDF step can fail green); clean machine: hardware C1-C3 low, C4 wording, firmware F2 medium (playground build needs pytest), F3 low. Fixed at the freeze: H3 (RTL), T1, T2 (keytiming), S10 (spec 0.14.1);
            12 settled in the spec (H2a and S9 in 0.12.4, D-100); firmware 11 (F1 low: outside_cores.md names the wrong cause for nandland SPI_Slave; F2 medium: the playground build needs pytest; F3 low: playground links to branch fw; F4-F7 low: LATENCY.md wording and its workflow's configuration; F8, F9 medium: the playground dies on a deep expression and calls changed bytes unchanged; F10, F11 low)
 ```
 
@@ -308,7 +308,7 @@ fault of that item was caught and its claim holds.
 | Item | New faults tried | Result | Verdict |
 |---|---|---|---|
 | P1 timing proofs | red team 18 | running | |
-| P2 netlist equivalence | red team 19 | running | |
+| P2 netlist equivalence | red team 19: 30 new wrong designs (18 netlists, 12 RTL sets), through master's repaired `formal/lec/run.sh` | 12 not accepted; 18 accepted, 4 of them disclosed in its README. The acceptances rest on partial proofs (about 340 of 15,312 cut points, those the edits touch); full proofs running on GitHub | **still open** for the check's claim (P2b below); the frozen chip has none of these forms |
 | P3 gate-level and SDF runs | 8 SDF files that do not carry the layout's delays, through `test/sdf_delays.py` (slow corner, the freeze's netlist); 6 pad faults through the catalogue harness (MISO floating, MISO X when 1, MISO X now and then, uio7's enable floating, uo5 a clock late, a one-clock glitch) | pads: 6 of 6 caught, at the first wrong cycle; clean copy passes. SDF: 3 of 8 refused | **the six gaps G1 to G6 closed; P3b closed** by 3696bf3 |
 | C1 `keyerasm.py -l` with `--check-timing` | `-o` and `-l` together, the options in the other order, a late program (exit 1, both files written), listing equal to the one without the check | 5 of 5 right | **closed** (a listing path in a folder that does not exist gives a Python traceback, exit 1: cosmetic) |
 | C2 README install block | the README's own lines on a fresh ubuntu:24.04 with git, python3 and Icarus only (run 51915158441, master 62eb9d0) | the venv and pip lines work. `cd test && make` does not: first "make: command not found", then, with make installed, cocotb's "find_libpython was not able to find a libpython". `pytest tools/`: 1 failed (no `yaml`; fixed since, BUGS 198), 2,571 passed, 41 min 35 s | **still open** (low). QA's own first fix was short: its 12-24 run had installed `python3-pip`, which brings both along. Fix: "On Ubuntu, install `python3-venv python3-dev make` first"; being run on master 3696bf3 |
@@ -351,6 +351,29 @@ right header over another corner's numbers (`o6`), one cell's delays negative
 (`o7`), arcs from a pin the cell does not have (`o8`). None is something
 OpenSTA writes and the freeze's files have none of them, so these are notes,
 not an open bug; `o5`, `o7` and `o8` could be refused in a few lines. Files: `test/qa/recheck_110/p3/`.
+
+**P2b (low for the frozen chip, medium for the claim; red team 19, 2026-12-26).**
+The plain shorts and undriven nets of red team 14 are refused now. The same
+faults written another way are accepted, and `formal/lec/README.md` says "every
+net with exactly one driver" and "Each class is now refused".
+
+| Accepted | Why | Checked by QA itself |
+|---|---|---|
+| two outputs shorted on a `wand` net, or on a wire with `(* \\wand *)` | Yosys turns the drivers into one AND gate before `check` runs | yes, on a 3-line circuit |
+| a pad or macro pin left floating: `1'bz`, `assign n = 1'bz`, the PDK's tri-state `ebufn_2` as pad buffer | the proof reads z as 0 | yes, on a 2-output circuit (z passes, 1 does not) |
+| a macro bus one net short | Yosys pads it with 0, a warning only | no |
+| an `always` block in the netlist | nothing asks that a netlist hold only cells | no |
+| a flop with `initial` 1 that holds itself, replaced by constant 0 | `lec.py` does not read the flop's initial value | no |
+| a macro defined in a listed `.vh`; a source line with a YAML comment after it | `run.sh` skips `.vh` files; its pattern skips the line | no |
+
+**The frozen chip is not affected:** its netlist (sha256 0d1cd98c...) has no
+`wand`, z or x constant, tri-state cell, `always`, attribute or reversed bus
+(0 lines each), and its RTL has `initial` only in the two simulation-only
+memory branches, no `.vh` macro used in an `ifdef` and no comment in the
+source list. The 15,312-point proof stands. Closes when the netlist must be
+only declarations, PDK cells or SRAMs and net-to-net assigns, without
+attributes, x or z, tri-state cells or width mismatches, and `lec.py` checks
+`init`; or when the README claims less. Files: `test/qa/redteam_19/`.
 
 ## Bugs for the firmware session
 
@@ -459,6 +482,7 @@ A finding counts only with a test that fails on the current tree.
 | 15 | 2026-12-24 | the gate-level and SDF runs' controls (gl_full, gl_catalogue, docs/GATELEVEL.md, docs/GL_SDF.md) | **Six gaps (P3)**. G1: gl_full's delays step pipes `sdf_delays.py` into `tee` under the default `bash -e` (no pipefail; gl_full.yaml:104-109), so its FAIL (slow corner x1.2, or every IOPATH unmatched) leaves the step green and the delay netlist written (QA read the step: no `shell:`, confirmed). G2: `sdf_delays.py` never checks that IOPATH entries matched an instance: with the 4,952 flops' entries renamed (no clock-to-Q) it exits 0 at all corners and passes GL_SDF's "delays present" control. G3: the catalogue harness skips IRQ when the netlist shows X or Z (`test_catalogue_pads.py:161-163`): a floating IRQ passes, gl_full fails it at cycle 0 (latent: 0 X cycles in 109 real logs). G4: both catalogue controls change only the model's side; gl_full has no negative control in the run. G5: `gl_report.py --expect-all` passes a skipped test, counts an `<error>` as passed, and has no completeness check on the timing groups (a renamed test drops out green). G6: `test_catalogue_pads.py:210` runs at 20 ns under `GL_TIMING`, not 16.667. Holds: the netlist simulated is the hardened one with no RTL beside it; real SDF fully matched; timing jobs ran at 16.666 ns; test discovery complete; the GL_SDF draw reproduces (`test/qa/redteam_15/`) |
 | 16 | 2026-12-24 | every number in `docs/LATENCY.md`, measured on the RTL (NCORES=3, MEM512=1) with QA's own testbench over SPI, edges swept every 7 ps (9,528 runs a path), the project's harness read only afterwards | **Every number holds; one claim fails (F4)**. Pass-through 2 cycles in every run, flip off and on (exactly 2T minus the edge's phase); answer 5 or 6 cycles by the slot rule; all 16 input pins to all 14 outputs (432 cases) and tiles 1 and 2 follow the same rules; the table's 16 statistics and 4 cycle counts reproduce exactly from the harness's seeds; the cycle formulas match SEMANTICS 18.1, 18.2, 5.2, 7.2, 2.1, 5.3. F4: "each edge of `ui[7]` is answered" holds only for pulses at least 4 cycles high and 6 low; closer edges are missed, not answered late (QA re-ran: 3 high gives 4 or 5 of 8 answered). F5-F7 below (`test/qa/redteam_16/`) |
 | 17 | 2026-12-24 | the playground page against the command line (site/playground, tools/playground.py, tools/quickstart.py): real Pyodide 314.0.8 under Deno and the real page in the app's browser pane | **Ordinary use matches; six differences (F8-F11)**. Identical: all 26 non-UART catalogue programs, flip off and on (52 of 52) against `playground.py run --json`; UART over every bit choice and many texts (27 of 27, Python 3.9 and 3.13); the page's UART report equals `quickstart.py` and `flip`, and a VCD rebuilt from the page's waveforms has the CLI's sha256; the 12 files in `py/` and the 27 programs equal the repository's; 25 of 26 flip positions equal faults.md 6.3. Different: a deeply nested expression kills the page's Python until reload (F8); the no-flip verdict says "unchanged" when the bytes differ (F9); an edited program's outcome is unchecked (F10); max72xx at 60 MHz against faults' 12 MHz, a Python-3.9-only literal, and fw-branch links (F11) (`test/qa/redteam_17/`) |
+| 19 | 2026-12-26 | master's repaired netlist equivalence check (D-110 P2): 33 new designs, 30 wrong | **18 of 30 wrong designs accepted, 14 not disclosed** (P2b); the frozen netlist and RTL hold none of the forms | `test/qa/redteam_19/report.md` |
 
 ## Coverage
 

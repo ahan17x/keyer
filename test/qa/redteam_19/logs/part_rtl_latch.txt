@@ -1,0 +1,30 @@
+rtl_check: 21 source files: no synthesis-only or simulation-only code, no level-sensitive event list, no hot comment, config.json keys known
+netlist: rtp2/work/c/rtl_latch/netlist.v (0d1cd98cd8944d87)
+cells.py: 57 cell types; specify blocks deleted: 57; UDP instances named: 4; delayed_ assigns added: 3; UDPs modelled: ihp_dff_r, ihp_mux2, ihp_mux4
+check_cells: 52 cell types compared, 0 differences
+gold: src/ (19 files), chparam -set NCORES 3 -set MEM512 1
+Warning: Replacing memory \loop_r with list of registers. See rtp2/work/c/rtl_latch/rtl/src/keyer_front.v:125
+Warning: Replacing memory \pass_r with list of registers. See rtp2/work/c/rtl_latch/rtl/src/keyer_front.v:124
+Warning: Replacing memory \own_r with list of registers. See rtp2/work/c/rtl_latch/rtl/src/keyer_front.v:123
+Warning: Latch inferred for signal `$paramod\keyer_front\NCORES=s32'00000000000000000000000000000011.\loop_rd' from process `$paramod\keyer_front\NCORES=s32'00000000000000000000000000000011.$rtp2/work/c/rtl_latch/rtl/src/keyer_front.v:167$proc$2744': $auto$proc_dlatch.cc:649:proc_dlatch$18178
+  gold: Yosys recodes the FSM state register tt_um_ahan17x_keyer.tile1.u_tile.u_ser.tx_state.
+  gold: Yosys recodes the FSM state register tt_um_ahan17x_keyer.tile2.u_tile.u_ser.tx_state.
+  gold: Yosys recodes the FSM state register tt_um_ahan17x_keyer.tile0.u_tile.u_ser.tx_state.
+partial: structural checks passed; step 2b skipped
+lec.py: gold: flop $auto$ff.cc:337:slice$36539 has type $_DLATCH_N_ (not a D flop with optional asynchronous reset)
+lec.py: gold: flop $auto$ff.cc:337:slice$36540 has type $_DLATCH_N_ (not a D flop with optional asynchronous reset)
+lec.py: gold: flop $auto$ff.cc:337:slice$36541 has type $_DLATCH_N_ (not a D flop with optional asynchronous reset)
+lec.py: gold: flop $auto$ff.cc:337:slice$36542 has type $_DLATCH_N_ (not a D flop with optional asynchronous reset)
+lec.py: gold: flop $auto$ff.cc:337:slice$36543 has type $_DLATCH_N_ (not a D flop with optional asynchronous reset)
+lec.py: gold: flop $auto$ff.cc:337:slice$36544 has type $_DLATCH_N_ (not a D flop with optional asynchronous reset)
+lec.py: gold: flop $auto$ff.cc:337:slice$36545 has type $_DLATCH_N_ (not a D flop with optional asynchronous reset)
+lec.py: gold: flop $auto$ff.cc:337:slice$36546 has type $_DLATCH_N_ (not a D flop with optional asynchronous reset)
+lec.py: REJECTED (undriven net): gold: net u_front.loop_rd[0] is used but has no driver (the proof would read it as x, a don't care)
+lec.py: REJECTED (undriven net): gold: net u_front.loop_rd[1] is used but has no driver (the proof would read it as x, a don't care)
+lec.py: REJECTED (undriven net): gold: net u_front.loop_rd[2] is used but has no driver (the proof would read it as x, a don't care)
+lec.py: REJECTED (undriven net): gold: net u_front.loop_rd[3] is used but has no driver (the proof would read it as x, a don't care)
+lec.py: REJECTED (undriven net): gold: net u_front.loop_rd[4] is used but has no driver (the proof would read it as x, a don't care)
+lec.py: REJECTED (undriven net): gold: net u_front.loop_rd[5] is used but has no driver (the proof would read it as x, a don't care)
+lec.py: REJECTED (undriven net): gold: net u_front.loop_rd[6] is used but has no driver (the proof would read it as x, a don't care)
+lec.py: REJECTED (undriven net): gold: net u_front.loop_rd[7] is used but has no driver (the proof would read it as x, a don't care)
+NOT EQUIVALENT (refused, or flops or macros unpaired: above)

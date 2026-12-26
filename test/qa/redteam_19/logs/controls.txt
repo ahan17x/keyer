@@ -1,0 +1,27 @@
+rtl_check: 21 source files: no synthesis-only or simulation-only code, no level-sensitive event list, no hot comment, config.json keys known
+netlist: rtp2/work/net/tt_um_ahan17x_keyer.v (0d1cd98cd8944d87)
+cells.py: 57 cell types; specify blocks deleted: 57; UDP instances named: 4; delayed_ assigns added: 3; UDPs modelled: ihp_dff_r, ihp_mux2, ihp_mux4
+check_cells: 52 cell types compared, 0 differences
+gold: src/ (19 files), chparam -set NCORES 3 -set MEM512 1
+Warning: Replacing memory \loop_r with list of registers. See m_p2/src/keyer_front.v:125
+Warning: Replacing memory \pass_r with list of registers. See m_p2/src/keyer_front.v:124
+Warning: Replacing memory \own_r with list of registers. See m_p2/src/keyer_front.v:123
+LEC_STRUCTURE_ONLY: the structural checks pass; stopped before step 2b (exit 3)
+
+real	0m50.494s
+user	0m27.849s
+sys	0m1.246s
+undamaged exit 3
+qa_short_q: refused as expected (multiply driven net): REJECTED (multiply driven net): gate, Yosys check (flattened):
+qa_short_d: refused as expected (multiply driven net): REJECTED (multiply driven net): gate, Yosys check (flattened):
+qa_own_model: refused as expected (netlist defines a module): REJECTED (netlist defines a module): the netlist file defines sg13cmos5l_inv_16; it must hold only tt_um_ahan17x_keyer (cell models come from the PDK through cells.py, never from the netlist)
+qa_rtl_undriven: refused as expected (undriven net): REJECTED (undriven net): gold, Yosys check (flattened):
+qa_rtl_simonly: refused as expected (SYNTHESIS): REJECTED (SYNTHESIS): src/keyer_front.v:45: `ifdef SYNTHESIS (code only synthesis reads)
+qa_rtl_sens: refused as expected (event list): REJECTED (event list): src/keyer_front.v:175: 'always @(hit or rsel) begin rd_byte = 8'd0;': not @*, @(*) or posedge/negedge terms (a level list simulates as written, synthesises as @*)
+qa_rtl_define: refused as expected (config key): REJECTED (config key): src/config.json: key VERILOG_DEFINES is not one the check models or has reviewed (it may change how synthesis reads src/)
+qa_controls: all 7 refused
+
+real	2m30.628s
+user	1m29.719s
+sys	0m4.341s
+qa_controls exit 0

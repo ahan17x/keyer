@@ -1,0 +1,45 @@
+== base
+  idle uo_out 00000000 uio_oe 00000000
+  reg 73: 00000011 00000010 00000000 00000000 00000000
+  reg 70: 00000001 00000000
+  reg 71: 00000000 00000000
+  reg 72: 00000001 00000001 00000001
+  reg 75: 00000000 00000000
+  reg 0f: 01001011 00000100
+  cycles with an x or z pad bit: 0
+== nl_ebufn
+  idle uo_out 0000000x uio_oe 00000000
+  reg 73: xxxxxx11 xxxxxx1x xxxxxxxx xxxxxxxx xxxxxxxx
+  reg 70: xxxxxxx1 xxxxxxxx
+  reg 71: xxxxxxxx xxxxxxxx
+  reg 72: xxxxxxx1 xxxxxxx1 xxxxxxx1
+  reg 75: xxxxxxxx xxxxxxxx
+  reg 0f: x1xx1x11 xxxxx1xx
+  cycles with an x or z pad bit: 2106
+== nl_escwand
+  idle uo_out 0000000x uio_oe 00000000
+  reg 73: xxxxxx11 xxxxxx1x xxxxxxxx xxxxxxxx xxxxxxxx
+  reg 70: xxxxxxx1 xxxxxxxx
+  reg 71: xxxxxxxx xxxxxxxx
+  reg 72: xxxxxxx1 xxxxxxx1 xxxxxxx1
+  reg 75: xxxxxxxx xxxxxxxx
+  reg 0f: x1xx1x11 xxxxx1xx
+  cycles with an x or z pad bit: 2106
+== nl_wand
+  idle uo_out 00000000 uio_oe 00000000
+  reg 73: 00000011 00000010 00000000 00000000 00000000
+  reg 70: 00000001 00000000
+  reg 71: 00000000 00000000
+  reg 72: 00000001 00000001 00000001
+  reg 75: 00000000 00000000
+  reg 0f: 01001011 00000100
+  cycles with an x or z pad bit: 0
+== nl_always
+  idle uo_out 0000000x uio_oe 00000000
+  reg 73: 00000001 10000001 00000000 00000000 00000000
+  reg 70: 00000000 10000000
+  reg 71: 00000000 00000000
+  reg 72: 00000000 10000000 10000000
+  reg 75: 00000000 00000000
+  reg 0f: 00100101 10000010
+  cycles with an x or z pad bit: 18

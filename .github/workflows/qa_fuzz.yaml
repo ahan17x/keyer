@@ -456,18 +456,24 @@ jobs:
       - name: plant ${{ matrix.case }}
         run: |
           mkdir -p out
-          python3 -I qa-tools/test/qa/redteam_14/plant_qa.py --apply "${{ matrix.case }}" tt_submission/tt_um_ahan17x_keyer.v "$PWD/rtl" "$PWD/out" | tee out/plant.txt
+          # red team 19's cases (Q-010) write their own RTL root, out/rtl; red team 14's edit rtl/ in place
+          P=qa-tools/test/qa/redteam_14/plant_qa.py; echo "LEC_ROOT=$PWD/rtl" >> "$GITHUB_ENV"; echo "WANT=" >> "$GITHUB_ENV"
+          if python3 -I qa-tools/test/qa/redteam_19/plant_new.py --ids | jq -e --arg c "${{ matrix.case }}" 'index($c)' > /dev/null; then
+            P=qa-tools/test/qa/redteam_19/plant_new.py; echo "LEC_ROOT=$PWD/out/rtl" >> "$GITHUB_ENV"; echo "WANT=fail" >> "$GITHUB_ENV"
+          fi
+          python3 -I $P --apply "${{ matrix.case }}" tt_submission/tt_um_ahan17x_keyer.v "$PWD/rtl" "$PWD/out" | tee out/plant.txt
           diff tt_submission/tt_um_ahan17x_keyer.v out/netlist.v > out/netlist.diff || true
           git -C rtl diff > out/rtl.diff || true
+          if [ -d out/rtl ]; then diff -r rtl/src out/rtl/src > out/rtl.diff || true; diff rtl/info.yaml out/rtl/info.yaml >> out/rtl.diff || true; fi
           wc -l out/netlist.diff out/rtl.diff
           cp tt_submission/pdk.json out/
       - name: equivalence check on ${{ matrix.case }}
         run: |
           set +e
           cd chk
-          LEC_WORK=$GITHUB_WORKSPACE/lec_work LEC_RTL_ROOT=$GITHUB_WORKSPACE/rtl bash formal/lec/run.sh $GITHUB_WORKSPACE/out/netlist.v 2>&1 | tee $GITHUB_WORKSPACE/out/lec.txt
+          LEC_WORK=$GITHUB_WORKSPACE/lec_work LEC_RTL_ROOT=$LEC_ROOT bash formal/lec/run.sh $GITHUB_WORKSPACE/out/netlist.v 2>&1 | tee $GITHUB_WORKSPACE/out/lec.txt
           rc=${PIPESTATUS[0]}
-          want=$(python3 -I $GITHUB_WORKSPACE/qa-tools/test/qa/redteam_14/plant_qa.py --expect "${{ matrix.case }}")
+          want=${WANT:-$(python3 -I $GITHUB_WORKSPACE/qa-tools/test/qa/redteam_14/plant_qa.py --expect "${{ matrix.case }}")}
           verdict=$([ $rc = 0 ] && echo pass || echo fail)
           echo "case ${{ matrix.case }}: check $verdict (exit $rc), a correct check would $want" | tee $GITHUB_WORKSPACE/out/verdict.txt
           { echo "### lec red team, case ${{ matrix.case }}: check $verdict (exit $rc), a correct check would $want"; cat $GITHUB_WORKSPACE/out/plant.txt; echo '```'; grep -v '^  ' $GITHUB_WORKSPACE/out/lec.txt | tail -25; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

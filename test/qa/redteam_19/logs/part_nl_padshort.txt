@@ -1,0 +1,13 @@
+rtl_check: 21 source files: no synthesis-only or simulation-only code, no level-sensitive event list, no hot comment, config.json keys known
+netlist: rtp2/work/c/nl_padshort/netlist.v (89000fb9ed0041e6)
+cells.py: 57 cell types; specify blocks deleted: 57; UDP instances named: 4; delayed_ assigns added: 3; UDPs modelled: ihp_dff_r, ihp_mux2, ihp_mux4
+check_cells: 52 cell types compared, 0 differences
+gold: src/ (19 files), chparam -set NCORES 3 -set MEM512 1
+Warning: multiple conflicting drivers for tt_um_ahan17x_keyer.\ui_in [3]:
+    module input uio_in[0]
+    module input ui_in[3]
+REJECTED (multiply driven net): gate, Yosys check (flattened):
+  Warning: multiple conflicting drivers for tt_um_ahan17x_keyer.\ui_in [3]:
+REJECTED (multiply driven net): gate, Yosys check (after techmap):
+  Warning: multiple conflicting drivers for tt_um_ahan17x_keyer.\ui_in [3]:
+NOT EQUIVALENT (the gate side is refused, above)

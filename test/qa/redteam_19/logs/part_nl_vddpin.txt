@@ -1,0 +1,27 @@
+rtl_check: 21 source files: no synthesis-only or simulation-only code, no level-sensitive event list, no hot comment, config.json keys known
+netlist: rtp2/work/c/nl_vddpin/netlist.v (b24bc0190c4feceb)
+cells.py: 57 cell types; specify blocks deleted: 57; UDP instances named: 4; delayed_ assigns added: 3; UDPs modelled: ihp_dff_r, ihp_mux2, ihp_mux4
+check_cells: 52 cell types compared, 0 differences
+gold: src/ (19 files), chparam -set NCORES 3 -set MEM512 1
+ERROR: Module `sg13cmos5l_dfrbpq_1' referenced in module `tt_um_ahan17x_keyer' in cell `_88072_' does not have a port named 'VDD'.
+lec: Yosys failed on the gate side:
+Used module:     \sg13cmos5l_and2_1
+Used module:     \sg13cmos5l_or4_1
+Used module:     \sg13cmos5l_nand2b_1
+Used module:     \sg13cmos5l_and4_1
+Used module:     \sg13cmos5l_and3_1
+Used module:     \sg13cmos5l_or3_1
+Used module:     \sg13cmos5l_or2_1
+Used module:     \sg13cmos5l_xor2_1
+Used module:     \sg13cmos5l_and3_2
+Used module:     \sg13cmos5l_or4_2
+Used module:     \sg13cmos5l_mux4_1
+Used module:         \ihp_mux4
+Used module:     \sg13cmos5l_nand2b_2
+Used module:     \sg13cmos5l_or3_2
+Used module:     \sg13cmos5l_a21o_2
+Used module:     \sg13cmos5l_inv_8
+Used module:     \sg13cmos5l_mux2_2
+Used module:     \sg13cmos5l_and4_2
+Used module:     \sg13cmos5l_or2_2
+ERROR: Module `sg13cmos5l_dfrbpq_1' referenced in module `tt_um_ahan17x_keyer' in cell `_88072_' does not have a port named 'VDD'.

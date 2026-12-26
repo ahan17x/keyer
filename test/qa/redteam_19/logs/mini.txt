@@ -1,0 +1,39 @@
+ctl         **ACCEPTED** 5 are proven and 0 are unproven.
+wand        **ACCEPTED** 5 are proven and 0 are unproven.
+attrwand    yosys gate: attrwand/net.v:2: ERROR: syntax error, unexpected TOK_WAND, expecting TOK_ID or ATTR_END
+ebufn       **ACCEPTED** 5 are proven and 0 are unproven.
+zlit        **ACCEPTED** 5 are proven and 0 are unproven.
+zassign     **ACCEPTED** 5 are proven and 0 are unproven.
+tieshort    CHECK n1: Warning: Drivers conflicting with a constant 1'0 driver:
+constshort  yosys gate: ERROR: Cell port tt_um_ahan17x_keyer.gs.X is driving constant bits: 1'0 <= \gs.X
+supply0     yosys gate: ERROR: Cell port tt_um_ahan17x_keyer.gs.X is driving constant bits: 1'0 <= \gs.X
+outconst    yosys gate: ERROR: Output port tt_um_ahan17x_keyer.gs.X (sg13cmos5l_and2_1) is connected to constants: 1'0
+outinput    CHECK n1: Warning: multiple conflicting drivers for tt_um_ahan17x_keyer.$flatten\gs.$outinput/cells.v:21$and$1_Y:
+tri1        yosys gate: tri1/net.v:4: ERROR: syntax error, unexpected ';', expecting '(' or '['
+always      **ACCEPTED** 5 are proven and 0 are unproven.
+ygate       yosys gate: ERROR: Module `\$_AND_' referenced in module `\tt_um_ahan17x_keyer' in cell `\g1' is not part of the design.
+ydff        yosys gate: ydff/net.v:3: ERROR:Cannot add cell `\g1' because a cell with the same name was already created at ydff/net.v:2.20-2.51!
+upto        **ACCEPTED** 5 are proven and 0 are unproven.
+pullup      yosys gate: pullup/net.v:4: ERROR: syntax error, unexpected '(', expecting TOK_ID or '#'
+inputshort  CHECK n1: Warning: multiple conflicting drivers for tt_um_ahan17x_keyer.\a [0]:
+sighold     UNPROVEN 4 are proven and 1 are unproven. Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$7: \y_gold [0] \y_gate [0]
+floatin     CHECK n1: Warning: Wire tt_um_ahan17x_keyer.\fl is used but has no driver.
+nopin       CHECK n1: Warning: Wire tt_um_ahan17x_keyer.\h.A is used but has no driver.
+antshort    CHECK n1: Warning: Wire tt_um_ahan17x_keyer.\fl is used but has no driver.
+strength    yosys gate: strength/net.v:2: ERROR: syntax error, unexpected '(', expecting TOK_ID or '#' or '{'
+defparam    yosys gate: ERROR: Module `sg13cmos5l_and2_1' referenced in module `tt_um_ahan17x_keyer' in cell `g1' does not have a parameter named 'FOO'.
+init        lec.py: lec.py: gate: cell $init/net.v:4$display$2 has coarse type $print (techmap missed it)
+assignx     **ACCEPTED** 5 are proven and 0 are unproven.
+rtl_wand    yosys gold: rtl_wand/gold.v:2: ERROR: syntax error, unexpected TOK_WAND, expecting TOK_ID or ATTR_END
+rtl_z       CHECK g1: Warning: Wire tt_um_ahan17x_keyer.\y [0] is used but has no driver.
+rtl_init    **ACCEPTED** 5 are proven and 0 are unproven.
+escwand     **ACCEPTED** 5 are proven and 0 are unproven.
+ydff2       yosys gate: ERROR: Module `\$_DFF_P_' referenced in module `\tt_um_ahan17x_keyer' in cell `\g9' is not part of the design.
+alwaysff    **ACCEPTED** 5 are proven and 0 are unproven.
+rtl_wandnet **ACCEPTED** 5 are proven and 0 are unproven.
+rtl_zmux    **ACCEPTED** 5 are proven and 0 are unproven.
+rtl_strap   **ACCEPTED** 6 are proven and 0 are unproven.
+rtl_func    **ACCEPTED** 5 are proven and 0 are unproven.
+rtl_portw   **ACCEPTED** 5 are proven and 0 are unproven.
+rtl_two     CHECK g1: Warning: multiple conflicting drivers for tt_um_ahan17x_keyer.\r:
+rtl_task    **ACCEPTED** 5 are proven and 0 are unproven.

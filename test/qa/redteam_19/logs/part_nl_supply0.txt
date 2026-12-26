@@ -1,0 +1,27 @@
+rtl_check: 21 source files: no synthesis-only or simulation-only code, no level-sensitive event list, no hot comment, config.json keys known
+netlist: rtp2/work/c/nl_supply0/netlist.v (7fb9eaf9cdf11afe)
+cells.py: 57 cell types; specify blocks deleted: 57; UDP instances named: 4; delayed_ assigns added: 3; UDPs modelled: ihp_dff_r, ihp_mux2, ihp_mux4
+check_cells: 52 cell types compared, 0 differences
+gold: src/ (19 files), chparam -set NCORES 3 -set MEM512 1
+ERROR: Cell port tt_um_ahan17x_keyer.qa_s.X is driving constant bits: 1'0 <= \qa_s.X
+lec: Yosys failed on the gate side:
+Optimizing module sg13cmos5l_buf_2.
+Optimizing module sg13cmos5l_buf_16.
+Optimizing module sg13cmos5l_buf_1.
+Optimizing module sg13cmos5l_and4_2.
+Optimizing module sg13cmos5l_and4_1.
+Optimizing module sg13cmos5l_and3_2.
+Optimizing module sg13cmos5l_and3_1.
+Optimizing module sg13cmos5l_and2_2.
+Optimizing module sg13cmos5l_and2_1.
+Optimizing module sg13cmos5l_a22oi_1.
+Optimizing module sg13cmos5l_a221oi_1.
+Optimizing module sg13cmos5l_a21oi_2.
+Optimizing module sg13cmos5l_a21oi_1.
+Optimizing module sg13cmos5l_a21o_2.
+Optimizing module sg13cmos5l_a21o_1.
+Optimizing module tt_um_ahan17x_keyer.
+
+7. Executing FLATTEN pass (flatten design).
+<suppressed ~56860 debug messages>
+ERROR: Cell port tt_um_ahan17x_keyer.qa_s.X is driving constant bits: 1'0 <= \qa_s.X
