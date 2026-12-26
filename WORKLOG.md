@@ -1685,3 +1685,38 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
     are below 91 %. So "edge for edge" is not true for those rows yet.
     Six of the 20 have full coverage and are probably inside the stated
     tolerance; not confirmed.
+- **`fw` 8be8e47 checked** (17:00; its commits since e842d04). In a scratch
+  checkout, on the fourth take's recordings from git:
+  - The gap this session reported in `_line_diff` is closed (936bf76): no
+    edge is trimmed, and every gap between two edges is compared. The 548
+    plants of this morning: 548 caught by the comparison alone (it was 498).
+  - Rejudged: 60 of 60 pass, 0 differ from the filmed result.
+  - A second set, not shown to the firmware session before: 2,135 plants at
+    seeded places along each recording (a pulse removed, a glitch added, an
+    edge late by 30 % of its gap, a line shifted). 2,112 caught, 23 not:
+    12 are the last pulses of a recording (below); 2 are a first pulse that
+    the row's own check catches (max72xx, ltc26x7, both run); 4 are rises
+    1.2 us late on a pulled-up line, inside the stated allowance
+    (sdcard_sd); 5 are edges of the first 64 cycles, which are counted but
+    not timed (spi_master, lfast; for spi_master the whole row passes too).
+  - Finding, sent: the model's edges within 0.5 % of the recording's length
+    of its end may be absent, so on an 11 s recording a line can stop early
+    unseen. em4305 with its last 20 ms removed (5,000 edges) passes; with
+    40 ms removed it fails. The filmed result does not depend on it: the 60
+    rows are 12 edges short of the model's 4,691,488 in all.
+  - F1 to F11, F20 to F22: each fix read against QA's text; F2, F8, F10,
+    F11's clock and F21 run. They hold, except one line of FACTORY_LOG that
+    still gives F20's old count. QA has not re-checked them yet.
+- **The merge of `fw` rehearsed**, locally, on 60d823e + 8be8e47; nothing
+  pushed. Seven conflicts, not five: the playground's `glue.py` and
+  `index.html` changed on both sides (learn is on master). Two needed more
+  than a side: `keyer_tb.clock()` gets an odd period's shorter high half
+  (`fw`'s SDF build runs at 16.667 ns), and the learner's calls on the page
+  follow the new rule for a stopped Pyodide. On the merged tree: `src/` and
+  `macro/` equal `rtl-freeze`; test_quickstart 30 passed; playground_learn
+  and build_site 23; the bench, gl, iss and latency tests 405 (19 skipped);
+  the pads-only `ir_rc5` and its two controls at 20 ns, `ir_rc5` at
+  16.667 ns. The whole suite has not run on it, and the SDF build is still
+  running as this is written.
+- **`fw`'s `check`**, 51979645330 on ecfe77a: red on
+  `test_video1_keeps_a_fail_and_goes_on` alone, fixed later in 45983c0.
