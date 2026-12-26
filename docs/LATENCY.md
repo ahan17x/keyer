@@ -116,7 +116,17 @@ above also passes through:
 These add a fixed delay to every row of the table and a small difference
 between pins. The delay depends on supply voltage, temperature and what
 the board connects. It does not change any cycle count. For the ASIC it
-is not measured in this repository. The bench measures the whole
-input-to-output delay on the FPGA build at 50 MHz with the Analog
-Discovery (BENCH.md 8, F-018 2); that figure includes the FPGA's pads,
-not the ASIC's.
+is not measured in this repository.
+
+The bench does not measure the whole input-to-output delay either. What
+BENCH.md 8.5 measures, on the FPGA build at 50 MHz with the Analog
+Discovery (F-018 2), is the time from the `uo[5]` pad to the `uio[0]` and
+`uio[2]` pads, with `uo[5]` jumpered to `ui[7]` and passed through. `uo[5]`
+is driven by the chip's own clock, so its edge always reaches `ui[7]` at
+the same point of the clock period and the reading is 2 clocks (40 ns at
+50 MHz) plus the difference between two output pads' delays. The input
+pad's delay is not in that figure: it only has to be short enough for the
+edge to be taken at the next clock edge. The pads are the FPGA's, not the
+ASIC's. The filmed run of 2026-12-25 read 40 ns at each of 12 edges on
+both outputs, at 10 ns a sample (BENCH.md 8's results table;
+`captures/bench_1225/8_5-delay_20261225_182259_film.log`).
