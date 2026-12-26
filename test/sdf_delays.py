@@ -15,8 +15,7 @@ continuous assignments, which Icarus simulates directly:
     delay to that output (an output pad's net is `\\<net>$d` instead);
   * every cell input bit is reconnected to a new net `\\<net>$l<k>`, and
     `assign #(rise, fall) \\<net>$l<k> = <net>` carries the SDF's
-    INTERCONNECT delay from the net's driver to that pin (0 where the SDF
-    has none: the macros' tied inputs); an output pad is
+    INTERCONNECT delay from the net's driver to that pin; an output pad is
     `assign #(rise, fall) port = \\<net>$d` with the driver-to-pad
     INTERCONNECT delay.
 
@@ -41,17 +40,28 @@ KEYER_DUT_CLK_DELAY, which gives input pad paths that delay and output
 pad paths the rest of the period: the script chooses the delay that
 leaves both the same margin and writes it at the top of the netlist as a
 `define. It exits 1 (after writing the netlist) if a path does not fit the
-clock, or the SDF and the netlist do not match: an INTERCONNECT entry that
-matches no pin, an IOPATH entry that matches no cell output (outputs the
-netlist leaves unconnected, the clkload cells', excepted), or an output of
-a cell with an input that gets no IOPATH delay (only tie cells may have
-none). The last two are red team 15's G2: before them an SDF whose flops'
-CELL entries named no netlist instance lost every clock-to-Q delay and
-passed.
+clock, or the SDF and the netlist do not match:
+
+  * an INTERCONNECT or IOPATH entry this reader cannot read (QA P3b);
+  * an INTERCONNECT entry that matches no pin, or a connected cell input
+    or output port with no INTERCONNECT entry (P3b);
+  * an IOPATH entry that matches no cell output (outputs the netlist
+    leaves unconnected, the clkload cells', excepted), or an output of a
+    cell with an input that gets no IOPATH delay (only tie cells may have
+    none): red team 15's G2;
+  * a CELL entry whose CELLTYPE is not the netlist's cell of that name;
+  * a VOLTAGE, TEMPERATURE or TIMESCALE that is not --corner's in ns (P3b).
+
+What it cannot see: delays given to the wrong instance of the same cell
+type (QA's n8). Nothing in the two files says so; the workflows take both
+from one gds run's artifact.
+
+An entry with one triple instead of two holds for both edges (FACTS V9);
+the layout's files have about 190 such wire entries (BUGS 199).
 
     python3 test/sdf_delays.py NETLIST.v LAYOUT.sdf OUT.v --pick max --merge max \\
         --cells sg13cmos5l_stdcell.v RM_..._512x16_....v RM_..._256x16_....v \\
-        [--period-ps 16666] [--scale 1.0]
+        --corner nom_slow_1p08V_125C [--period-ps 16666] [--scale 1.0]
 
 --cells: the models that say which pins are outputs. --scale multiplies
 every delay (to show that a design too slow for the clock fails the
@@ -174,16 +184,46 @@ def sdf_name(s):
     return inst, s[k + 1:]
 
 
+def pair(m, base):
+    """(rise, fall) of an entry's one or two triples: `base` is the first
+    triple's group, base + 3 the whole second one. One triple alone is both
+    edges' delay (FACTS V9); an empty second one, (), gives none."""
+    r = triple(m, base)
+    return (r, triple(m, base + 4)) if m.group(base + 3) is not None else (r, r)
+
+
+def sdf_header(text):
+    """{VOLTAGE, TEMPERATURE: [numbers], TIMESCALE: text} of the SDF header."""
+    head = text[:text.index("(CELL")] if "(CELL" in text else text
+    h = {}
+    for k in ("VOLTAGE", "TEMPERATURE"):
+        m = re.search(r"\(%s ([-\d.:]+)\)" % k, head)
+        h[k] = [float(v) for v in m.group(1).split(":") if v] if m else []
+    m = re.search(r"\(TIMESCALE\s+([^)]*)\)", head)
+    h["TIMESCALE"] = m.group(1).replace(" ", "") if m else None
+    return h
+
+
+def corner_values(name):
+    """(volts, degrees C) of a corner's name, e.g. nom_fast_1p32V_m40C."""
+    m = re.fullmatch(r"\w+?_(\d+)p(\d+)V_(m?)(\d+)C", name)
+    if not m:
+        raise SystemExit("sdf_delays.py: cannot read the corner's name %r" % name)
+    return float("%s.%s" % m.group(1, 2)), float(m.group(4)) * (-1 if m.group(3) else 1)
+
+
 def parse_sdf(text):
+    """(interconnects, IOPATHs per output, CELL count, type per instance,
+    entries in the file that were not read)."""
     ic = []                                  # (src, dst, rise, fall)
     io = defaultdict(list)                   # (inst, outpin) -> [(rise, fall)]
     io_type = {}                             # inst -> its CELLTYPE in the SDF
-    ic_re = re.compile(r"\(INTERCONNECT (\S+) (\S+) (?:%s) (?:%s)\)" % (TRIPLE, TRIPLE))
+    ic_re = re.compile(r"\(INTERCONNECT (\S+) (\S+) (?:%s)( (?:%s))?\)" % (TRIPLE, TRIPLE))
     for m in ic_re.finditer(text):
-        ic.append((sdf_name(m.group(1)), sdf_name(m.group(2)), triple(m, 3), triple(m, 6)))
+        ic.append((sdf_name(m.group(1)), sdf_name(m.group(2))) + pair(m, 3))
     cell_re = re.compile(r"\(CELL\s*\(CELLTYPE \"(\w+)\"\)\s*\(INSTANCE ([^)]*)\)(.*?)(?=\(CELL\s*\(CELLTYPE|\Z)", re.S)
-    iop_re = re.compile(r"\(IOPATH (\(\w+ \S+\)|\S+) (\S+) (?:%s) ?(?:%s)?\)" % (TRIPLE, TRIPLE))
-    ncell = 0
+    iop_re = re.compile(r"\(IOPATH (\(\w+ \S+\)|\S+) (\S+) (?:%s)( (?:%s))?\)" % (TRIPLE, TRIPLE))
+    ncell = nio = 0
     for m in cell_re.finditer(text):
         ctype, inst = m.group(1), m.group(2).strip()
         if ctype == "tt_um_ahan17x_keyer" or not inst:
@@ -192,8 +232,11 @@ def parse_sdf(text):
         inst = sdf_name(inst + ".x")[0]
         io_type[inst] = ctype
         for p in iop_re.finditer(m.group(3)):
-            io[(inst, p.group(2))].append((triple(p, 3), triple(p, 6)))
-    return ic, io, ncell, io_type
+            io[(inst, p.group(2))].append(pair(p, 3))
+            nio += 1
+    unread = {"INTERCONNECT": len(re.findall(r"\(INTERCONNECT\b", text)) - len(ic),
+              "IOPATH": len(re.findall(r"\(IOPATH\b", text)) - nio}
+    return ic, io, ncell, io_type, unread
 
 
 # ---------------------------------------------------------------- write
@@ -209,13 +252,18 @@ def main(argv):
     ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--period-ps", type=int, default=16666,
                     help="the test clock (test/Makefile KEYER_CLK_PS)")
+    ap.add_argument("--corner", required=True,
+                    help="the SDF's corner, e.g. nom_slow_1p08V_125C: its header must say the same")
     a = ap.parse_args(argv)
+    volts, degrees = corner_values(a.corner)
     pick = {"min": 0, "typ": 1, "max": 2}[a.pick]
     merge = max if a.merge == "max" else min
 
     outs = cell_outputs(a.cells)
     head, insts = parse_netlist(open(a.netlist).read())
-    ic, io, ncell, io_type = parse_sdf(open(a.sdf).read())
+    sdf_text = open(a.sdf).read()
+    ic, io, ncell, io_type, unread = parse_sdf(sdf_text)
+    header = sdf_header(sdf_text)
 
     # every connected bit: (inst, pin, bit) -> net token; drivers and loads per net
     driver, loads = {}, defaultdict(list)
@@ -354,6 +402,7 @@ def main(argv):
             continue
         d = ic_delay.get((src_key(t), (None, t)))
         if d is None:
+            stats["port_no_ic"] += 1
             d = (0.0, 0.0)
         else:
             stats["port_ic"] += 1
@@ -396,8 +445,11 @@ def main(argv):
     for c, k in sorted(io_unmatched.items(), key=lambda x: -x[1])[:8]:
         print("  IOPATH entries of %s matching no netlist output: %d" % (c, k))
     print("interconnects: %d in the SDF; %d to cell input pins, %d to output ports; "
-          "%d cell input pins without one (delay 0: the macros' tied inputs)"
-          % (len(ic), stats["load_ic"], stats["port_ic"], stats["load_no_ic"]))
+          "%d cell input pins and %d output ports without one; not read: %d INTERCONNECT, %d IOPATH"
+          % (len(ic), stats["load_ic"], stats["port_ic"], stats["load_no_ic"], stats["port_no_ic"],
+             unread["INTERCONNECT"], unread["IOPATH"]))
+    print("SDF header: VOLTAGE %s, TEMPERATURE %s, TIMESCALE %s; corner %s"
+          % (header["VOLTAGE"], header["TEMPERATURE"], header["TIMESCALE"], a.corner))
     unmatched = len(ic) - used_ic
     print("SDF interconnects not matched to a netlist pin: %d" % unmatched)
     port_d = {t: ic_delay.get((src_key(t), (None, t)), (0.0, 0.0)) for t in out_ports if t in driver}
@@ -416,6 +468,18 @@ def main(argv):
     with open(a.out, "w") as f:
         f.write("`define KEYER_DUT_CLK_DELAY %.3f\n" % shift + text)
     bad = []
+    for k, n in unread.items():
+        if n:
+            bad.append("%d SDF %s entries are in a form this script does not read" % (n, k))
+    if stats["load_no_ic"] or stats["port_no_ic"]:
+        bad.append("%d cell input pins and %d output ports have no INTERCONNECT entry"
+                   % (stats["load_no_ic"], stats["port_no_ic"]))
+    wrong_type = sum(1 for n, c in io_type.items() if n in celltype and celltype[n] != c)
+    if wrong_type:
+        bad.append("%d CELL entries give another cell type than the netlist" % wrong_type)
+    if (not header["VOLTAGE"] or not header["TEMPERATURE"] or set(header["VOLTAGE"]) != {volts}
+            or set(header["TEMPERATURE"]) != {degrees} or header["TIMESCALE"] != "1ns"):
+        bad.append("the SDF's header is not corner %s's (%g V, %g C) in ns" % (a.corner, volts, degrees))
     if unmatched:
         bad.append("%d SDF interconnects match no netlist pin" % unmatched)
     if io_unmatched:

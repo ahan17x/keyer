@@ -330,9 +330,14 @@ is per corner, and is the number the same judge compared without delays
 |---|---|---|---|---|---|
 | 1 of 6 | `gl_sdf_ext` 51911919032 (29b5bbd) | 20 | 60 of 60 | 4,864,161 | all as they must: 6 of 6 model-side controls report the mismatch, the SDF without flop delays is refused, `ir_rc5` on doubled delays fails at cycle 5,483 (uo5) |
 
-In every batch counted here the delays job placed 108,118 (fast), 108,117
-(typical) and 108,111 (slow) wire delays and 51,737 cell delays, with none
-left unmatched.
+Batches 1 and 2 run on netlists with 51,737 cell delays and 108,118
+(fast), 108,117 (typical) or 108,111 (slow) of the SDF's 108,309 wire
+delays. The rest, 191 to 198 per corner, were in a form
+`test/sdf_delays.py` did not read, and it did not say so (BUGS 199, found
+through QA's P3b after batch 1). Each of them is 0.000 ns, or 0.001 ns on
+an SRAM test input tied low, so no result depends on them. From batch 3
+on all 108,309 are placed and the script refuses a file it cannot read
+whole.
 
 #### Batch 1
 

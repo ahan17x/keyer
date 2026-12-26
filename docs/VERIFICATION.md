@@ -452,7 +452,11 @@ this flat netlist and then aborted (FACTS V3). The test clock is 16.666 ns
 and read the pads at the test clock's edge, so the DUT is clocked on the
 test clock delayed by a fraction of the period, which gives input-pad
 paths that fraction and output-pad paths the rest; the script times its
-own delays and picks the split that leaves both the same margin. Its path
+own delays and picks the split that leaves both the same margin. It
+refuses an SDF that is not the corner asked for, that holds an entry it
+cannot read, or that leaves a connected pin without a wire delay (QA's
+P3b, BUGS 199; until 2026-12-26 it left out 191 to 198 of the 108,309 wire
+entries, all 0.000 ns, or 0.001 ns on constant nets). Its path
 report on the freeze's layout (ns; register times relative to the
 register's own clock pin):
 

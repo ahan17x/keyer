@@ -19,8 +19,9 @@ SDF ext:  batch 1 of 6: 60 of 60 (gl_sdf_ext 51911919032); batch 2 running
 Move:     not before Ahan's go. Dry run 4 on 29b5bbd: gates a, c, d PASS;
           gate b in full waits for QA's local sweeps. Missing: list below
 Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived (BUGS 190)
-QA:       chip bugs: none open. P1-P3, C1-C4 fixed, re-check pending
-Firmware: fw not merged (bench runs on it); QA F1-F11 open on fw
+QA:       chip bugs: none open. C1, C4, P3 G1-G6 closed by QA; P3b fixed
+          (BUGS 199); P1, P2, C2, C3 re-check running. F1-F25: fw session
+Firmware: fw not merged (bench runs on it)
 ```
 
 ## Resume here (2026-12-26, session 13; D-111)
@@ -42,7 +43,7 @@ one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 
 | Missing | Whose |
 |---|---|
-| `fw` merged. No commit on it names QA's F1 to F11 as fixed yet (last commit read: 0caa98c, 12-26 01:24). The merge conflicts in `.gitignore`, `docs/GATELEVEL.md`, `docs/GL_SDF.md`, `test/tb.v` and `test/test_catalogue_pads.py`; keep master's side of the last two's red team 15 fixes, and `fw`'s `SDF=` build | firmware session, then this one |
+| `fw` merged. No commit on it names QA's F1 to F11 as fixed yet (last commit read: 0caa98c, 12-26 01:24); QA has since added F12 to F25 on the bench checks (qa e78027b, "Fix before filming"). The merge conflicts in `.gitignore`, `docs/GATELEVEL.md`, `docs/GL_SDF.md`, `test/tb.v` and `test/test_catalogue_pads.py`; keep master's side of the last two's red team 15 fixes, and `fw`'s `SDF=` build | firmware session, then this one |
 | The bench results of 12-25 and 12-26 (on `fw`: BENCH 8.9, `docs/bench_1225.md`, `captures/bench_1225/`); the third filmed sweep stands at 59 of 60, flexray failed through the harness (FB-054) | firmware session |
 | QA's re-check of P1 to P3 and C1 to C4 | QA |
 | QA's files on master (docs/QA.md, docs/NUMBERS.md, tools/qa/, test/qa/): docs name them "on branch `qa`", which the new repository will not have (question 11) | this session, once QA's farm ends on 12-27 |
@@ -71,7 +72,7 @@ saw; anything else is a finding. `NL` is the freeze's netlist,
 | **P2** the seven designs (BUGS 193 to 195; 8e7bc64..3324355) | `bash formal/lec/qa_controls.sh NL . OUTDIR` from the repository root (about 40 s; the environment the script's head names), and your own seven designs through `formal/lec/run.sh` | all seven refused, each for its own class (table in VERIFICATION 6d) |
 | P2 the real netlist | `lec` 51659445477, artifact `lec_51012864700_netlist` | 15,312 of 15,312, EQUIVALENT; `commute` passes; `invert`, `swap`, `reset`, `reroute`, `cut` fail |
 | P2 the claim | `formal/lec/README.md`, "What the check does not cover" | try to build an eighth wrong design that passes and is not on that list |
-| **P3** the gate-level run (BUGS 196; cc24bbd..657a394) | `gl_full` 51659526282, artifacts `gl_full_results`, `gl_controls`, `gl_timing_netlists` | 109 and 3 x 13 passes, none skipped; three controls failed as they must; 51,737 delays matched at each corner, 0 unmatched |
+| **P3** the gate-level run (BUGS 196; cc24bbd..657a394) | `gl_full` 51659526282, artifacts `gl_full_results`, `gl_controls`, `gl_timing_netlists` | 109 and 3 x 13 passes, none skipped; three controls failed as they must; 51,737 cell delays matched at each corner, 0 unmatched. **P3b** (BUGS 199): `python3 -m pytest -q tools/test_sdf_delays.py`, and your eight plants with `--corner nom_slow_1p08V_125C`: n1, n2, n3, n4, n6, n7 refused; n5 accepted (one value is both edges, FACTS V9); n8 accepted (cannot be seen from the two files) |
 | P3 G1 to G6 | `python3 -m pytest -q tools/test_gl_shards.py tools/test_sdf_delays.py tools/test_gl_controls.py tools/test_gl_workflows.py tools/test_gl_catalogue.py`, then your red team 15 plants on master's scripts | all pass; S2 (flops without delay), the floating IRQ, the skipped test and the `<error>` result are each refused |
 | P3 the catalogue | `gl_catalogue` 51659529779, artifact `gl_catalogue_netlist_control` and the 16 shards' logs | 109 of 109; `ir_rc5` with the IRQ pad cut fails at cycle 0 on uo1 |
 | P3 the SDF subset (BUGS 197) | `docs/GL_SDF.md` section 8 against the logs of `gl_sdf` 51424814245 | 36 of 36; IRQ undefined in 0 of 2,234,718 cycles; what each gap means for these cases is stated right |

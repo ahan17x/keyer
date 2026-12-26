@@ -93,7 +93,8 @@ def _sdf():
           ("_5_.X", "uo_out[0]"), ("_6_.L_HI", "_2_.RESET_B"), ("_6_.L_HI", "_4_.RESET_B")]
     top = "".join("    (INTERCONNECT %s %s (0.010:0.020:0.030) (0.010:0.020:0.030))\n" % c for c in ic)
     flop = [("CLK", "Q", "0.300:0.400:0.500", "0.300:0.400:0.500"), ("RESET_B", "Q", "", "0.000:0.000:0.000")]
-    s = ('(DELAYFILE\n (SDFVERSION "3.0")\n (DESIGN "tt_um_ahan17x_keyer")\n (DIVIDER .)\n (TIMESCALE 1ns)\n'
+    s = ('(DELAYFILE\n (SDFVERSION "3.0")\n (DESIGN "tt_um_ahan17x_keyer")\n (DIVIDER .)\n'
+         ' (VOLTAGE 1.080::1.080)\n (TEMPERATURE 125.000::125.000)\n (TIMESCALE 1ns)\n'
          ' (CELL\n  (CELLTYPE "tt_um_ahan17x_keyer")\n  (INSTANCE)\n  (DELAY\n   (ABSOLUTE\n%s   )\n  )\n )\n' % top)
     s += _cell("sg13cmos5l_inv_1", "_1_", [("A", "Y", "0.050:0.060:0.070", "0.050:0.060:0.070")])
     s += _cell("sg13cmos5l_dfrbpq_1", "_2_", flop)
@@ -104,13 +105,13 @@ def _sdf():
     return s + ")\n"
 
 
-def _run(tmp_path, sdf_text, *extra):
+def _run(tmp_path, sdf_text, *extra, corner="nom_slow_1p08V_125C"):
     (tmp_path / "cells.v").write_text(CELLS)
     (tmp_path / "nl.v").write_text(NETLIST)
     (tmp_path / "d.sdf").write_text(sdf_text)
     r = subprocess.run([sys.executable, SCRIPT, str(tmp_path / "nl.v"), str(tmp_path / "d.sdf"),
                         str(tmp_path / "out.v"), "--pick", "max", "--merge", "max",
-                        "--cells", str(tmp_path / "cells.v"), *extra],
+                        "--corner", corner, "--cells", str(tmp_path / "cells.v"), *extra],
                        capture_output=True, text=True, timeout=60)
     return r
 
@@ -169,3 +170,61 @@ def test_qa_plant_s3_scaled_delays_fail_the_clock(tmp_path):
     assert r.returncode == 1, r.stdout
     assert "FAIL: a path does not fit the clock" in r.stdout
     assert "match no netlist" not in r.stdout.split("FAIL")[1]
+
+
+# QA's P3b (test/qa/recheck_110/p3/plant_sdf.py on branch qa): SDF files
+# that do not carry the layout's delays and used to pass
+IC_LINE = re.compile(r"^ *\(INTERCONNECT .*\n", re.M)
+
+
+def _refused(r, *texts):
+    assert r.returncode == 1, r.stdout + r.stderr
+    for t in texts:
+        assert "FAIL: " + t in r.stdout, r.stdout
+
+
+def test_p3b_n1_every_wire_delay_missing_fails(tmp_path):
+    _refused(_run(tmp_path, IC_LINE.sub("", _sdf())),
+             "10 cell input pins and 1 output ports have no INTERCONNECT entry")
+
+
+def test_p3b_n2_some_wire_delays_missing_fails(tmp_path):
+    t = _sdf().replace("    (INTERCONNECT _3_.X _4_.D (0.010:0.020:0.030) (0.010:0.020:0.030))\n", "")
+    _refused(_run(tmp_path, t), "1 cell input pins and 0 output ports have no INTERCONNECT entry")
+    t = _sdf().replace("    (INTERCONNECT _5_.X uo_out[0] (0.010:0.020:0.030) (0.010:0.020:0.030))\n", "")
+    _refused(_run(tmp_path, t), "0 cell input pins and 1 output ports have no INTERCONNECT entry")
+
+
+def test_p3b_n4_an_entry_in_another_form_fails(tmp_path):
+    t = _sdf().replace("_3_.X _4_.D (0.010:0.020:0.030) (0.010:0.020:0.030)", "_3_.X _4_.D (0.030)")
+    _refused(_run(tmp_path, t), "1 SDF INTERCONNECT entries are in a form this script does not read")
+    t = _sdf().replace("(IOPATH A X (0.100:0.200:0.300) (0.100:0.200:0.300))", "(IOPATH A X (0.300))")
+    _refused(_run(tmp_path, t), "2 SDF IOPATH entries are in a form this script does not read")
+
+
+def test_p3b_n7_another_corners_file_fails(tmp_path):
+    for corner in ("nom_fast_1p32V_m40C", "nom_typ_1p20V_25C", "nom_slow_1p08V_m40C"):
+        _refused(_run(tmp_path, _sdf(), corner=corner), "the SDF's header is not corner %s's" % corner)
+    for a, b in (("(TIMESCALE 1ns)", "(TIMESCALE 1ps)"), (" (VOLTAGE 1.080::1.080)\n", "")):
+        assert a in _sdf()
+        _refused(_run(tmp_path, _sdf().replace(a, b)), "the SDF's header is not corner")
+
+
+def test_a_negative_temperature_is_read(tmp_path):
+    t = _sdf().replace("1.080::1.080", "1.320::1.320").replace("125.000::125.000", "-40.000::-40.000")
+    assert _run(tmp_path, t, corner="nom_fast_1p32V_m40C").returncode == 0
+
+
+def test_one_triple_is_both_edges_delay(tmp_path):
+    """A form the layout's SDF files hold (FACTS V9, BUGS 199)."""
+    t = _sdf().replace("_3_.X _4_.D (0.010:0.020:0.030) (0.010:0.020:0.030)", "_3_.X _4_.D (0.011:0.022:0.044)")
+    r = _run(tmp_path, t)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "assign #(0.044, 0.044) \\n_mid$l0  = n_mid;" in (tmp_path / "out.v").read_text()
+    assert "not read: 0 INTERCONNECT, 0 IOPATH" in r.stdout
+
+
+def test_a_cell_entry_of_another_type_fails(tmp_path):
+    t = _sdf().replace('(CELLTYPE "sg13cmos5l_buf_1")\n  (INSTANCE _3_)', '(CELLTYPE "sg13cmos5l_inv_1")\n  (INSTANCE _3_)')
+    assert t != _sdf()
+    _refused(_run(tmp_path, t), "1 CELL entries give another cell type than the netlist")

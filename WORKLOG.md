@@ -1557,3 +1557,21 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   running its own sweeps on this Mac; it starts again when they end.
 - Not run locally: the full pytest and cocotb (CI's `check` and `test` on
   29b5bbd, in progress when this was written).
+
+## 2026-12-26, session 13 continued: D-111, round 2
+
+- **Extension batch 1** (gl_sdf_ext 51911919032): 60 of 60, 4,864,161
+  cycles, each case read from its log and xml, cycles equal to the
+  zero-delay run's. Batch 2 started: 51917770820.
+- **BUGS 198:** the extension's workflow test needed PyYAML, which neither
+  the README nor `check` installs. Now plain text.
+- **QA's P3b, BUGS 199:** `sdf_delays.py` accepted SDF files without wire
+  delays or of another corner. While fixing it: it had also left out 191 to
+  198 of the real files' 108,309 wire entries per corner without saying so.
+  All are 0.000 ns, or 0.001 ns on constant nets, so no result changes; the
+  statements that said otherwise are corrected. QA's eight plants on the
+  real slow file: six refused (three before), n5 accepted rightly, n8 not
+  detectable from the two files.
+- Verified: 35 gate-level tool tests; the three real netlists written by the
+  old and the new script compared line by line. Not run: `gl_full` with the
+  new script (batch 3 runs the same step).

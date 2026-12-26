@@ -128,7 +128,7 @@ jobs:
             IFS=: read name corner pick merge <<< "$c"
             echo "== $name ($corner, --pick $pick --merge $merge)" >> gl_timing/paths.txt
             python3 test/sdf_delays.py $nl $final/sdf/$corner/tt_um_ahan17x_keyer__$corner.sdf \
-              gl_timing/$name.v --pick $pick --merge $merge --cells $cells >> gl_timing/paths.txt || status=1
+              gl_timing/$name.v --pick $pick --merge $merge --corner $corner --cells $cells >> gl_timing/paths.txt || status=1
           done
           # Negative controls (red team 15 G2, G4; test/gl_controls.py): two
           # SDF faults sdf_delays.py must reject. QA's S2, every flop's CELL
@@ -138,13 +138,13 @@ jobs:
           slow=$final/sdf/nom_slow_1p08V_125C/tt_um_ahan17x_keyer__nom_slow_1p08V_125C.sdf
           python3 test/gl_controls.py plant-sdf-flops $slow plant_flops.sdf
           if python3 test/sdf_delays.py $nl plant_flops.sdf plant_flops.v --pick max --merge max \
-              --cells $cells > gl_timing/control_flops.txt; then
+              --corner nom_slow_1p08V_125C --cells $cells > gl_timing/control_flops.txt; then
             echo "control flops: sdf_delays.py passed an SDF with no clock-to-Q delay" >> gl_timing/control_flops.txt
             status=1
           fi
           grep -q "^FAIL: .* SDF IOPATH entries match no netlist output" gl_timing/control_flops.txt || status=1
           if python3 test/sdf_delays.py $nl $slow gl_timing/slow_x2.v --pick max --merge max --scale 2 \
-              --cells $cells > gl_timing/control_slow_x2.txt; then
+              --corner nom_slow_1p08V_125C --cells $cells > gl_timing/control_slow_x2.txt; then
             echo "control slow_x2: sdf_delays.py passed delays twice the layout's" >> gl_timing/control_slow_x2.txt
             status=1
           fi
