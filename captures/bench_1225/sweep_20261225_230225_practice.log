@@ -1,0 +1,98 @@
+[23:02:25] take: practice
+[23:02:25] build: keyer-s5-97-g24b0e02 N=3
+[23:02:25] sweep (BENCH 8.10)  protocol sweep
+[23:02:25] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[23:02:25] tiles 3 front end version 2
+[23:02:25] $ caffeinate -i .venv/bin/python tools/bench_marathon.py run --serial /dev/cu.usbserial-20250303171 --build keyer-s5-97-g24b0e02 N=3 --resume --board --status --only morse,mrf24j40,ook,ook_oregon,pjdl,pjon,qi,rc_encode,rgb_led_spi,sae_j1850_vpw,sbus_futaba,sda2506,sdcard_sd,sdq,seven_segment,sipi,ssi32,st7735,stepper_motor,t55xx,tdm_audio,tlc5620,uart,wiegand,x2444m,jtag_master,spi_master --results captures/bench_1225/marathon_practice.jsonl
+[23:02:25] [2J[5;24r[5;1H7[1;1H#50 of 27 done   0 pass   0 fail[K[2;1H#5now: morse (record)   started 23:02, elapsed 0:00:00[K[3;1H#52026-12-25 23:02:26   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8tools/wf_capture.sh: line 76: 88313 Terminated: 15          "$WF" "$WS" -script "$OUT/$NAME.js" > "$OUT/$NAME.app.log" 2>&1
+[23:03:22] tools/wf_capture.sh: line 76: 88404 Terminated: 15          "$WF" -app 0 -killapp > /dev/null 2>&1
+[23:03:22] device Discovery3 SN:210415BE8BBE connected true
+[23:03:22] recording 12000000 samples at 1000000 Hz
+[23:03:22] captured 12000000 samples at 1000000 Hz
+[23:03:22] exported captures/wf/cat_morse.csv
+[23:03:22] done
+[23:04:14] 7[1;1H#51 of 27 done   1 pass   0 fail[K[2;1H#5started 23:02, elapsed 0:01:49[K[3;1H#52026-12-25 23:04:14   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[1/27] morse                  pass     record
+[23:04:15] 7[1;1H#51 of 27 done   1 pass   0 fail[K[2;1H#5now: mrf24j40 (buffered10)   started 23:02, elapsed 0:01:50[K[3;1H#52026-12-25 23:04:15   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8tools/wf_capture_buf.sh: line 66: 88537 Terminated: 15          "$WF" "$WS" -script "$OUT/$NAME.js" > "$OUT/$NAME.app.log" 2>&1
+[23:04:43] tools/wf_capture_buf.sh: line 66: 88553 Terminated: 15          "$WF" -app 0 -killapp > /dev/null 2>&1
+[23:04:43] device Discovery3 SN:210415BE8BBE connected true
+[23:04:43] mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+[23:04:43] armed
+[23:04:43] captured 32768 samples at 10000000 Hz
+[23:04:43] exported captures/wf/cat_mrf24j40.csv
+[23:04:43] done
+[23:04:43] 7[1;1H#52 of 27 done   2 pass   0 fail[K[2;1H#5started 23:02, elapsed 0:02:18[K[3;1H#52026-12-25 23:04:43   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[2/27] mrf24j40               pass     buffered10
+[23:04:44] 7[1;1H#52 of 27 done   2 pass   0 fail[K[2;1H#5now: ook (record)   started 23:02, elapsed 0:02:19[K[3;1H#52026-12-25 23:04:44   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8tools/wf_capture.sh: line 76: 88634 Terminated: 15          "$WF" "$WS" -script "$OUT/$NAME.js" > "$OUT/$NAME.app.log" 2>&1
+[23:05:39] tools/wf_capture.sh: line 76: 88721 Terminated: 15          "$WF" -app 0 -killapp > /dev/null 2>&1
+[23:05:39] device Discovery3 SN:210415BE8BBE connected true
+[23:05:39] recording 11000000 samples at 1000000 Hz
+[23:05:39] captured 11000000 samples at 1000000 Hz
+[23:05:39] exported captures/wf/cat_ook.csv
+[23:05:39] done
+[23:06:26] 7[1;1H#53 of 27 done   3 pass   0 fail[K[2;1H#5started 23:02, elapsed 0:04:00[K[3;1H#52026-12-25 23:06:26   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[3/27] ook                    pass     record
+[23:06:26] 7[1;1H#53 of 27 done   3 pass   0 fail[K[2;1H#5now: ook_oregon (record)   started 23:02, elapsed 0:04:01[K[3;1H#52026-12-25 23:06:26   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8tools/wf_capture.sh: line 76: 88883 Terminated: 15          "$WF" "$WS" -script "$OUT/$NAME.js" > "$OUT/$NAME.app.log" 2>&1
+[23:07:20] tools/wf_capture.sh: line 76: 89002 Terminated: 15          "$WF" -app 0 -killapp > /dev/null 2>&1
+[23:07:20] device Discovery3 SN:210415BE8BBE connected true
+[23:07:20] recording 11000000 samples at 1000000 Hz
+[23:07:20] captured 11000000 samples at 1000000 Hz
+[23:07:20] exported captures/wf/cat_ook_oregon.csv
+[23:07:20] done
+[23:08:05] 7[1;1H#54 of 27 done   4 pass   0 fail[K[2;1H#5started 23:02, elapsed 0:05:40[K[3;1H#52026-12-25 23:08:05   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[4/27] ook_oregon             pass     record
+[23:08:06] 7[1;1H#54 of 27 done   4 pass   0 fail[K[2;1H#5now: pjdl (record)   started 23:02, elapsed 0:05:40[K[3;1H#52026-12-25 23:08:06   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8tools/wf_capture.sh: line 76: 89154 Terminated: 15          "$WF" "$WS" -script "$OUT/$NAME.js" > "$OUT/$NAME.app.log" 2>&1
+[23:08:59] tools/wf_capture.sh: line 76: 89260 Terminated: 15          "$WF" -app 0 -killapp > /dev/null 2>&1
+[23:08:59] device Discovery3 SN:210415BE8BBE connected true
+[23:08:59] recording 11000000 samples at 1000000 Hz
+[23:08:59] captured 10989800 samples at 1000000 Hz
+[23:08:59] exported captures/wf/cat_pjdl.csv
+[23:08:59] done
+[23:09:45] 7[1;1H#55 of 27 done   5 pass   0 fail[K[2;1H#5started 23:02, elapsed 0:07:19[K[3;1H#52026-12-25 23:09:45   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[5/27] pjdl                   pass     record
+[23:09:45] 7[1;1H#55 of 27 done   5 pass   0 fail[K[2;1H#5now: pjon (record)   started 23:02, elapsed 0:07:20[K[3;1H#52026-12-25 23:09:45   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[23:10:39] recording 11000000 samples at 1000000 Hz
+[23:10:39] captured 11000000 samples at 1000000 Hz
+[23:10:39] exported captures/wf/cat_pjon.csv
+[23:10:39] done
+[23:11:26] 7[1;1H#56 of 27 done   6 pass   0 fail[K[2;1H#5started 23:02, elapsed 0:09:00[K[3;1H#52026-12-25 23:11:26   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[6/27] pjon                   pass     record
+[23:11:26] 7[1;1H#56 of 27 done   6 pass   0 fail[K[2;1H#5now: qi (record)   started 23:02, elapsed 0:09:01[K[3;1H#52026-12-25 23:11:26   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[23:12:06] recording 11000000 samples at 1000000 Hz
+[23:12:06] captured 11000000 samples at 1000000 Hz
+[23:12:06] exported captures/wf/cat_qi.csv
+[23:12:06] done
+[23:12:54] 7[1;1H#57 of 27 done   7 pass   0 fail[K[2;1H#5started 23:02, elapsed 0:10:29[K[3;1H#52026-12-25 23:12:54   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[7/27] qi                     pass     record
+[23:12:55] 7[1;1H#57 of 27 done   7 pass   0 fail[K[2;1H#5now: rc_encode (record)   started 23:02, elapsed 0:10:30[K[3;1H#52026-12-25 23:12:55   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[23:13:34] recording 11000000 samples at 1000000 Hz
+[23:13:34] captured 11000000 samples at 1000000 Hz
+[23:13:34] exported captures/wf/cat_rc_encode.csv
+[23:13:34] done
+[23:14:21] 7[1;1H#58 of 27 done   8 pass   0 fail[K[2;1H#5started 23:02, elapsed 0:11:55[K[3;1H#52026-12-25 23:14:21   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[8/27] rc_encode              pass     record
+[23:14:21] 7[1;1H#58 of 27 done   8 pass   0 fail[K[2;1H#5now: rgb_led_spi (record)   started 23:02, elapsed 0:11:56[K[3;1H#52026-12-25 23:14:21   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[23:15:01] recording 11000000 samples at 1000000 Hz
+[23:15:01] captured 11000000 samples at 1000000 Hz
+[23:15:01] exported captures/wf/cat_rgb_led_spi.csv
+[23:15:01] done
+[23:15:49] 7[1;1H#59 of 27 done   9 pass   0 fail[K[2;1H#5started 23:02, elapsed 0:13:24[K[3;1H#52026-12-25 23:15:49   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[9/27] rgb_led_spi            pass     record
+[23:15:50] 7[1;1H#59 of 27 done   9 pass   0 fail[K[2;1H#5now: sae_j1850_vpw (record)   started 23:02, elapsed 0:13:24[K[3;1H#52026-12-25 23:15:50   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[23:16:29] recording 11000000 samples at 1000000 Hz
+[23:16:29] captured 11000000 samples at 1000000 Hz
+[23:16:29] exported captures/wf/cat_sae_j1850_vpw.csv
+[23:16:29] done
+[23:17:21] 7[1;1H#510 of 27 done   10 pass   0 fail[K[2;1H#5started 23:02, elapsed 0:14:56[K[3;1H#52026-12-25 23:17:21   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[10/27] sae_j1850_vpw          pass     record
+[23:17:22] 7[1;1H#510 of 27 done   10 pass   0 fail[K[2;1H#5now: sbus_futaba (record)   started 23:02, elapsed 0:14:56[K[3;1H#52026-12-25 23:17:22   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[23:18:00] recording 11000000 samples at 1000000 Hz
+[23:18:00] captured 11000000 samples at 1000000 Hz
+[23:18:00] exported captures/wf/cat_sbus_futaba.csv
+[23:18:00] done
+[23:18:49] 7[1;1H#511 of 27 done   11 pass   0 fail[K[2;1H#5started 23:02, elapsed 0:16:23[K[3;1H#52026-12-25 23:18:49   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[11/27] sbus_futaba            pass     record
+[23:18:49] 7[1;1H#511 of 27 done   11 pass   0 fail[K[2;1H#5now: sda2506 (record)   started 23:02, elapsed 0:16:24[K[3;1H#52026-12-25 23:18:49   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[23:19:28] recording 11000000 samples at 1000000 Hz
+[23:19:28] captured 11000000 samples at 1000000 Hz
+[23:19:28] exported captures/wf/cat_sda2506.csv
+[23:19:28] done
+[23:20:13] 7[1;1H#512 of 27 done   12 pass   0 fail[K[2;1H#5started 23:02, elapsed 0:17:47[K[3;1H#52026-12-25 23:20:13   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[12/27] sda2506                pass     record
+[23:20:13] 7[1;1H#512 of 27 done   12 pass   0 fail[K[2;1H#5now: sdcard_sd (buffered10)   started 23:02, elapsed 0:17:48[K[3;1H#52026-12-25 23:20:13   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8no status: the script did not run (see captures/wf/cat_sdcard_sd.app.log)
+[23:22:15] sdcard_sd: the capture tool did not start, trying once more
+[23:24:18] no status: the script did not run (see captures/wf/cat_sdcard_sd.app.log)
+[23:24:18] 7[1;1H#512 of 27 done   12 pass   0 fail[K[2;1H#5started 23:02, took 0:21:52[K[3;1H#52026-12-25 23:24:18   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[r
+[23:24:18] stopped at sdcard_sd: no recording, the capture tool did not start twice (BenchError: the capture failed (captures/wf/cat_sdcard_sd.status)). Nothing is written for it; --resume goes on from here.
+[23:24:18] kept: 50 files in captures/bench_1225/sweep_20261225_230225_practice/
+
+[23:24:18] sweep fail: stopped before the last protocol
+[23:24:18] log: captures/bench_1225/sweep_20261225_230225_practice.log

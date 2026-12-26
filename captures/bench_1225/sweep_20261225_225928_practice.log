@@ -1,0 +1,6 @@
+[22:59:28] take: practice
+[22:59:28] build: keyer-s5-97-g24b0e02 N=3
+[22:59:28] sweep (BENCH 8.10)  protocol sweep
+
+[22:59:28] sweep fail: WaveForms is open: quit it first (the recordings use the AD3 themselves)
+[22:59:28] log: captures/bench_1225/sweep_20261225_225928_practice.log
