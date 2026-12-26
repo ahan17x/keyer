@@ -22,7 +22,7 @@ Move:     not before Ahan's go. Dry run 5 on fa4695a (without fw): gates
 Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived (BUGS 190)
 QA:       chip bugs: none open. QA closed P2, P3, P3b, C1 to C4; P1b fixed
           12-26 (BUGS 202, D-112), QA to re-check. F1-F25: fw session
-Firmware: fw not merged (bench runs on it)
+Firmware: fw not merged (F1-F25, `check` red). Filmed sweep 4: 60 of 60
 ```
 
 ## Resume here (2026-12-26, session 13; D-111)
@@ -41,9 +41,9 @@ one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 
 | Missing | Whose |
 |---|---|
-| `fw` merged. No commit on it names QA's F1 to F11 as fixed yet (last commit read: 5a87cd3, 12-26 10:38); QA has since added F12 to F25 on the bench checks (qa e78027b, "Fix before filming"); none is closed on `fw` at 5a87cd3. The firmware session has read the list and put to Ahan whether to film the fourth sweep before or after F18, F19 and F25 are closed. The merge conflicts in `.gitignore`, `docs/GATELEVEL.md`, `docs/GL_SDF.md`, `test/tb.v` and `test/test_catalogue_pads.py`; keep master's side of the last two's red team 15 fixes, and `fw`'s `SDF=` build | firmware session, then this one |
+| `fw` merged. No commit on it names QA's F1 to F11 as fixed yet (last commit read: 3298414, 12-26 11:57); QA has since added F12 to F25 on the bench checks (qa e78027b, "Fix before filming"); none is closed on `fw` at 3298414. The fourth sweep was filmed first; the firmware session's plan is to close F18, F19 and F25 by running stricter checks on its kept recordings. The merge conflicts in `.gitignore`, `docs/GATELEVEL.md`, `docs/GL_SDF.md`, `test/tb.v` and `test/test_catalogue_pads.py`; keep master's side of the last two's red team 15 fixes, and `fw`'s `SDF=` build | firmware session, then this one |
 | `check` green on `fw`. It has been red on its last four runs (ffd79dc, a3760f7, f767d4f, db6c3cf; last 51907532504) on one test, `tools/test_evening.py::test_video1_keeps_a_fail_and_goes_on`; everything else passes. The test fakes a missing Dock (`port`) but not the FPGA image: a fresh runner has no `fpga/tangprimer25k/build/keyer.fs`, so `build()` stops first with "no keyer.fs: build it first" and "no Dock" never appears. It passes on a Mac that has the image. Fix: the test also replaces `ev.build` | firmware session |
-| The bench results of 12-25 and 12-26 (on `fw`: BENCH 8.9, `docs/bench_1225.md`, `captures/bench_1225/`); the third filmed sweep stands at 59 of 60, flexray failed through the harness (FB-054); a fourth filmed sweep is being prepared. The 17 rows run unfilmed before it, 17 of 17 passed, are in `captures/bench_1225/pre_take4_20261226_1030.jsonl` (5a87cd3) | firmware session |
+| The bench results of 12-25 and 12-26, onto master with the `fw` merge (BENCH 8.9, `docs/bench_1225.md`, `captures/bench_1225/`). They are in: the fourth filmed sweep (12-26 10:50 to 11:57, 3298414) passes 60 of 60. The earlier filmed takes did not: take 3 was 59 of 60 (flexray, the harness's fault, FB-054). Cite it with takes 1 to 3 and, until F18, F19 and F25 are closed, as "decoded right", not "every line right" or "at the right speed". These 60 are the bench's list, not tier 2's 60 (59 pass) | firmware session |
 | QA's re-check of P1b (the rest is closed) | QA |
 | QA's files on master (docs/QA.md, docs/NUMBERS.md, tools/qa/, test/qa/): docs name them "on branch `qa`", which the new repository will not have (question 11) | this session, once QA's farm ends on 12-27 |
 | README's two marked places (the opening paragraph; how the project was made, including AI use), and a read of SUBMISSION section 5, which is written | Ahan |

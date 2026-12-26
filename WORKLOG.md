@@ -1657,3 +1657,10 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   so the note above about missing rows is closed. F1 to F25 stay open
   there. The third take kept all 60 recordings (19 GB, on this Mac), so a
   stricter check can be run on a take's recordings after the film.
+- **`fw` 3298414 read** (11:57): the fourth filmed sweep, 60 of 60 pass.
+  Checked here from the kept row file and the recordings, read-only: 60
+  rows, 60 different protocols, one build (keyer-s5-97-g24b0e02 N=3), dates
+  10:50:23 to 11:56:55, every recording present and written during the take.
+  Not checked here: the judges' own strictness (QA's F18, F19 and F25 are
+  open). `seven_segment` was predicted to fail on 12-21 and passes since the
+  harness fix, so the count is 59 as predicted. Nothing merged.
