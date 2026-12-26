@@ -330,6 +330,7 @@ is per corner, and is the number the same judge compared without delays
 |---|---|---|---|---|---|
 | 1 of 6 | `gl_sdf_ext` 51911919032 (29b5bbd) | 20 | 60 of 60 | 4,864,161 | all as they must: 6 of 6 model-side controls report the mismatch, the SDF without flop delays is refused, `ir_rc5` on doubled delays fails at cycle 5,483 (uo5) |
 | 2 of 6 | `gl_sdf_ext` 51917770820 (6c76611) | 20 | 60 of 60 | 4,057,689 | the same, all as they must |
+| 3 of 6 | `gl_sdf_ext` 51921723543 (1568694) | 20 | 60 of 60 | 4,911,579 | the same, all as they must |
 
 Batches 1 and 2 run on netlists with 51,737 cell delays and 108,118
 (fast), 108,117 (typical) or 108,111 (slow) of the SDF's 108,309 wire
@@ -389,3 +390,28 @@ whole.
 | usb_power_delivery | 129,400 | passed | passed | passed |
 | mxc6225xu | 72,200 | passed | passed | passed |
 | graycode | 25,300 | passed | passed | passed |
+
+#### Batch 3
+
+| Judge | Cycles compared | fast | typical | slow |
+|---|---|---|---|---|
+| seven_segment | 61,260 | passed | passed | passed |
+| edid | 146,000 | passed | passed | passed |
+| pan1321 | 104,900 | passed | passed | passed |
+| sae_j1850_vpw | 34,480 | passed | passed | passed |
+| onewire_link | 52,700 | passed | passed | passed |
+| mlx90614 | 113,800 | passed | passed | passed |
+| rfm12 | 43,146 | passed | passed | passed |
+| morse | 108,300 | passed | passed | passed |
+| nunchuk | 70,200 | passed | passed | passed |
+| tlc5620 | 45,520 | passed | passed | passed |
+| atsha204a | 118,800 | passed | passed | passed |
+| sdq | 70,000 | passed | passed | passed |
+| tdm_audio | 99,675 | passed | passed | passed |
+| tca6408a | 109,000 | passed | passed | passed |
+| usb_hid_keyboard | 185,300 | passed | passed | passed |
+| xfp | 72,900 | passed | passed | passed |
+| midi | 17,692 | passed | passed | passed |
+| caliper | 33,620 | passed | passed | passed |
+| eeprom24xx | 118,500 | passed | passed | passed |
+| nrf905 | 31,400 | passed | passed | passed |
