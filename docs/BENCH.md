@@ -1012,6 +1012,8 @@ during either. The wiring is 8.1's whole set (W1 to W13 and DIO 2 on the
 stick's data line), checked on the board with `bench lines`: every AD3
 line toggles at its own pin's rate, or the check names the wire.
 
+From 2026-12-25 evening the screen and the OLED call the second run the **protocol sweep** (`bench sweep`; `bench video2` and `bench marathon` still start it; F-025). The first is `bench validate`.
+
 1. Double-click `~/keyer/Keyer.command` (the prompt `keyer %`, large
    text). Both USB cables in, the Dock's propped up.
 2. `bench ready` (loads `keyer.fs`, checks 3 tiles, KEYER on the OLED).

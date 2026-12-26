@@ -55,6 +55,7 @@ JUDGED = {
     "8.8": "sigrok's CAN decoder on DIO 5 (frames ACKed, no warning) and song.py on the MIDI and the buzzer against the plan",
     "8.11": "sigrok on the AD3: every I2C byte ACKed by the display, the stick's four colours as sent, the tone within 0.1 % of 440.001 Hz",
     "8.10": "each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21",
+    "sweep": "each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21",
     "marathon": "each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21",
     "video2": "each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21",
 }
@@ -164,7 +165,7 @@ def page():
               "run ends)."]
     m = marathon_counts()
     if m:
-        lines += ["", "## Video 2: the marathon", "",
+        lines += ["", "## The protocol sweep", "",
                   "%d of %d protocols run: %d pass, %d fail; predicted %d pass. Each against its own "
                   "prediction: %d as predicted, %d not. Every row with its recording: "
                   "`docs/bench_marathon.md` section 5, `captures/bench/marathon.jsonl`." % (
@@ -260,10 +261,10 @@ def publish(message, paths, say=print):
         git("add", "-f", "--", *paths[i:i + 200])
     code, out = git("commit", "-q", "-m", message)
     if code:
-        say("git: nothing new to commit" if "nothing" in out else "git commit failed: %s" % out[-200:])
+        say("nothing to commit" if "nothing" in out else "commit failed: %s" % out[-200:])
         return False
     code, out = git("push", "-q", "origin", "HEAD")
-    say("pushed to GitHub" if code == 0 else "git push failed (the commit is kept here): %s" % out[-200:])
+    say("pushed" if code == 0 else "push failed, commit kept locally: %s" % out[-200:])
     return code == 0
 
 
@@ -306,7 +307,7 @@ def finish(video, entries, say=print):
     """After a video: the pages, then a commit and push of the logs, then
     the recordings as VCDs in a second commit and push."""
     say("")
-    say("writing the results: docs/bench_1225.md, BENCH 8.9")
+    say("results: docs/bench_1225.md, docs/BENCH.md 8.9")
     page()
     add_89(entries)
     extra = []
@@ -314,10 +315,11 @@ def finish(video, entries, say=print):
         extra = [rel(MARATHON_DOC), rel(MARATHON_RESULTS)]
     n_pass = sum(e["result"] == "pass" for e in entries)
     take = entries[0].get("take") if entries else ""
+    label = {"video 1": "hardware validation", "video 2": "protocol sweep"}.get(video, video)   # in the commit messages
     # the first push skips CI; the second (always made, below) runs it once on the end state
     publish("BENCH 8.9, %s (%s): %d pass, %d fail. Written by the bench commands as each run ended; "
             "docs/bench_1225.md is the summary. Logs in captures/bench_1225. [skip ci]" % (
-                video, take or "not filmed", n_pass, len(entries) - n_pass),
+                label, take or "not filmed", n_pass, len(entries) - n_pass),
             files_of(entries) + extra + ["bench_results"], say)
     csvs = csvs_of(entries)
     if video == "video 2":
@@ -333,16 +335,16 @@ def finish(video, entries, say=print):
     for i, c in enumerate(csvs):
         if not os.path.exists(c):
             continue
-        say("recordings for the repo: %d of %d (%s)" % (i + 1, len(csvs), os.path.basename(c)))
+        say("vcd %d/%d %s" % (i + 1, len(csvs), os.path.basename(c)))
         try:
             vcds.append(rel(csv_to_vcd_gz(c)))
         except Exception as e:  # noqa: BLE001
             say("  not converted: %s" % e)
-    if not publish("%s: the AD3 recordings as edge-only VCDs (gzipped; every level change of every line)." % video,
+    if not publish("%s: the AD3 recordings as edge-only VCDs (gzipped; every level change of every line)." % label,
                    vcds, say):
-        git("commit", "-q", "--allow-empty", "-m", "%s: results written (no recordings to add)." % video)
+        git("commit", "-q", "--allow-empty", "-m", "%s: results written (no recordings to add)." % label)
         code, out = git("push", "-q", "origin", "HEAD")
-        say("pushed to GitHub" if code == 0 else "git push failed (the commit is kept here): %s" % out[-200:])
+        say("pushed" if code == 0 else "push failed, commit kept locally: %s" % out[-200:])
 
 
 def main(argv=None):

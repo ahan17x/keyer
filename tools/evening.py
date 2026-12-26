@@ -5,7 +5,7 @@
     bench lines            every AD3 wire on its pin (tools/bench_lines.py)
     bench validate         8.2, 8.3, 8.5-lin, 8.5-midi, 8.5-song, 8.5-delay, 8.8,
                            8.11 and 8.6, back to back (a fail is kept, the next runs)
-    bench marathon         the marathon (8.10), with its running count
+    bench sweep            the protocol sweep (8.10): 60 protocols, each against its prediction
     bench 8.2              the OLED's fastest I2C clock (you answer y/n)
     bench 8.3              the WS2812 stick's timing margin (you answer y/n)
     bench 8.4              capture and replay of the OLED's start-up
@@ -20,7 +20,7 @@
     bench 8.7              the GarageBand shot (tools/bench_garageband.py run)
     bench 8.8              three cores at once, with your melody
     bench 8.11             the OLED, the stick and the buzzer from three tiles
-    bench 8.10             the overnight marathon, with a running count
+    bench 8.10             the same sweep under its section number
 
 A second word marks the take: `bench 8.4 practice` or `bench 8.4 film`. It
 goes into the log's name and first line, not on the screen.
@@ -92,9 +92,9 @@ TITLES = {
     "8.7": "song file over a wire",
     "8.8": "three cores at once",
     "8.11": "3 devices from 3 tiles",
-    "8.10": "the marathon", "marathon": "60 protocols, each against its prediction",
+    "8.10": "the protocol sweep", "sweep": "60 protocols, each against its prediction",
 }
-SUITE1, SUITE2 = "hardware validation", "protocol marathon"     # what the screen and the display call the two runs
+SUITE1, SUITE2 = "hardware validation", "protocol sweep"     # what the screen and the display call the two runs
 VIDEO1 = ["8.2", "8.3", "8.5-lin", "8.5-midi", "8.5-song", "8.5-delay", "8.8", "8.11", "8.6"]
 OLED = {   # the display's words for each run (bench.py's font: A-Z 0-9 . : / - +)
     "8.2": "OLED I2C CLOCK", "8.3": "WS2812 TIMING", "8.5-lin": "FAULT: LIN",
@@ -674,7 +674,7 @@ def run_8_7(r):
 
 
 def run_8_10(r):
-    """The marathon under caffeinate, its own running count on the screen
+    """The protocol sweep (the "marathon" of BENCH 8.10 and tools/bench_marathon.py) under caffeinate, its own running count on the screen
     and its status on the OLED and stick after each protocol."""
     b = build()
     waveforms_closed()
@@ -686,7 +686,7 @@ def run_8_10(r):
                  "--results", os.path.join(LOGS, "marathon_practice.jsonl")]
     code, out = r.sh("caffeinate", "-i", "python", "tools/bench_marathon.py", "run", "--serial", port(),
                      "--build", b, "--resume", "--board", "--status", *extra)
-    m = re.search(r"marathon: (\d+) pass, (\d+) fail", out)
+    m = re.search(r"sweep: (\d+) pass, (\d+) fail", out)
     if m:
         r.notes.append("this run: %s pass, %s fail" % m.groups())
     try:
@@ -698,12 +698,14 @@ def run_8_10(r):
     except Exception:  # noqa: BLE001
         pass
     if not m:
-        return False, "the marathon stopped before its end"
+        return False, "stopped before the last protocol"
     # the verdict: every row of this run as its registered prediction
     with open(os.path.join(ROOT, "docs", "bench_marathon.json")) as f:
         pred = {x["id"]: x.get("prediction") for x in json.load(f)["rows"]}
     rows = re.findall(r"\[\d+/\d+\] (\S+)\s+(pass|fail)", out)
-    off = ["%s %s (predicted %s)" % (i, res, pred.get(i)) for i, res in rows if res != pred.get(i)]
+    if not rows:                        # FB-050: a run that skipped every row is not a pass
+        return False, "nothing run: every protocol already has a result"
+    off =["%s %s (predicted %s)" % (i, res, pred.get(i)) for i, res in rows if res != pred.get(i)]
     r.notes.append("%d rows, %d as predicted%s" % (len(rows), len(rows) - len(off),
                                                    ": not as predicted: " + "; ".join(off) if off else ""))
     return not off, "not as predicted: " + "; ".join(off) if off else ""
@@ -714,7 +716,7 @@ RUNS = {
     "8.5-lin": run_8_5_lin, "8.5-midi": run_8_5_midi, "8.5-live": run_8_5_live,
     "8.5-led": run_8_5_led, "8.5-led-film": run_8_5_led_film,
     "8.5-song": run_8_5_song, "8.5-delay": run_8_5_delay,
-    "8.6": run_8_6, "8.7": run_8_7, "8.8": run_8_8, "8.11": run_8_11, "8.10": run_8_10, "marathon": run_8_10,
+    "8.6": run_8_6, "8.7": run_8_7, "8.8": run_8_8, "8.11": run_8_11, "8.10": run_8_10, "sweep": run_8_10,
 }
 
 
@@ -725,7 +727,7 @@ def one(name, take, panel=None, where=""):
     r.quiet = name == "8.7"
     if panel:
         panel.begin(name, where)
-    r.say("%s (BENCH %s)%s" % (name, {"ready": "8.0", "lines": "8.1", "marathon": "8.10"}.get(name, name.split("-")[0]),
+    r.say("%s (BENCH %s)%s" % (name, {"ready": "8.0", "lines": "8.1", "sweep": "8.10"}.get(name, name.split("-")[0]),
                                "  %s" % where if where else ""))
     stopped = False
     try:
@@ -794,8 +796,7 @@ def preflight(take, panel, video):
         return True
     print(status(["%s" % video.upper(), "", "WIRE CHECK FAILED", "", "SEE THE TERMINAL"], "red"))
     print()
-    print("%s not started: a wire is off (the FAIL lines above say which). Fix it, then run the same command again."
-          % video)
+    print("wire check failed, %s not started" % video)
     return False
 
 
@@ -806,13 +807,13 @@ def publish(video, entries):
         import bench_record
         bench_record.finish(video, [e for e in entries if e], say=lambda t: print(shown(t), flush=True))
     except Exception as e:  # noqa: BLE001
-        print("could not write or push the results: %s" % e)
-    print("all done: you can close this window")
+        print("results not written: %s" % e)
+    print("done")
 
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    alias = {"validate": "video1", "video2": "marathon"}       # the names the screen shows: validate, marathon
+    alias = {"validate": "video1", "video2": "sweep", "marathon": "sweep"}    # the screen shows: validate, sweep
     argv = [alias.get(argv[0], argv[0])] + argv[1:] if argv else argv
     names = list(RUNS) + ["video1"]
     if not 1 <= len(argv) <= 2 or argv[0] not in names or argv[1:] not in ([], ["practice"], ["film"]):
@@ -821,16 +822,16 @@ def main(argv=None):
         return 2
     name, take = argv[0], argv[1] if len(argv) == 2 else ""
     panel = None
-    if name not in ("8.7", "8.10", "marathon") and os.isatty(1):
+    if name not in ("8.7", "8.10", "sweep") and os.isatty(1):
         panel = PANEL[0] = Panel(BUILDS["keyer.fs"][1])
     try:
         if name == "video1":
             return video1(take)
-        if name == "marathon" and not os.environ.get("BENCH_NO_PREFLIGHT"):
+        if name == "sweep" and not os.environ.get("BENCH_NO_PREFLIGHT"):
             if not preflight(take, None, SUITE2):
                 return 1
-        ok, path, why, stopped = one(name, take, panel, SUITE2 if name == "marathon" else "")
-        if name == "marathon":
+        ok, path, why, stopped = one(name, take, panel, SUITE2 if name == "sweep" else "")
+        if name == "sweep":
             publish("video 2", [getattr(preflight, "last", None), one.last])
         return 0 if ok else 1
     finally:

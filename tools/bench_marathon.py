@@ -311,8 +311,10 @@ class Count:
 
     def draw(self, now=""):
         el = int(time.time() - self.t0)
-        small = "%sstarted %s, %d:%02d running" % ("now: %s   " % now if now else "",
-                                                     time.strftime("%H:%M", time.localtime(self.t0)), el // 3600, el // 60 % 60)
+        small = "%sstarted %s, %s %d:%02d:%02d" % ("now: %s   " % now if now else "",
+                                                   time.strftime("%H:%M", time.localtime(self.t0)),
+                                                   "took" if getattr(self, "closed", False) else "elapsed",
+                                                   el // 3600, el // 60 % 60, el % 60)
         t = self.text()
         when = "%s   %s" % (time.strftime("%Y-%m-%d %H:%M:%S"), self.build)
         self.out.write("\0337\033[1;1H\033#5%s\033[K\033[2;1H\033#5%s\033[K\033[3;1H\033#5%s\033[K"
@@ -324,7 +326,8 @@ class Count:
         self.draw()
 
     def close(self):
-        self.draw("finished")
+        self.closed = True
+        self.draw()
         self.out.write("\033[r\n")
         self.out.flush()
 
@@ -358,7 +361,7 @@ def run(argv):
         msg = bench_status.draw(a.serial, lines, color)
         if "NOT" in msg or "not shown" in msg:
             print(msg, flush=True)
-    status(["KEYER", "", "PROTOCOL MARATHON", "%d PROTOCOLS" % len(rows), "", time.strftime("%d %b %Y %H:%M")], "blue")
+    status(["KEYER", "", "PROTOCOL SWEEP", "%d PROTOCOLS" % len(rows), "", time.strftime("%d %b %Y %H:%M")], "blue")
     for i, r in enumerate(rows):
         pid = r["id"]
         if pid in skip:
@@ -397,7 +400,7 @@ def run(argv):
         if count:
             count.add(pid, res["result"])
         tally = count.text().upper().replace("   ", "  ").split("  ") if count else []
-        status(["MARATHON  %d OF %d" % (i + 1, len(rows)), "", pid.upper().replace("_", " "), "",
+        status(["SWEEP  %d OF %d" % (i + 1, len(rows)), "", pid.upper().replace("_", " "), "",
                 res["result"].upper(), ""] + [" ".join(tally[1:3])] + [time.strftime("%H:%M")],
                "green" if res["result"] == "pass" else "red")
         print("[%d/%d] %-22s %-8s %s%s" % (i + 1, len(rows), pid, res["result"], r["mode"],
@@ -406,9 +409,9 @@ def run(argv):
     if count:
         count.close()
     tally = count.text().upper().replace("   ", "  ").split("  ") if count else []
-    status(["MARATHON DONE", ""] + tally + ["", time.strftime("%H:%M")],
+    status(["SWEEP DONE", ""] + tally + ["", time.strftime("%H:%M")],
            "green" if n_fail == 0 else "red")
-    print("marathon: %d pass, %d fail this run; results in %s" % (n_pass, n_fail, os.path.relpath(a.results, ROOT)))
+    print("sweep: %d pass, %d fail" % (n_pass, n_fail))
     return 0 if n_fail == 0 else 1
 
 
