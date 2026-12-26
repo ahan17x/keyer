@@ -30,8 +30,7 @@ the outboxes, the song's flags), which the real run also needs.
 | another row's recording | 180 | 0 | |
 
 An inverted bit that passes is not always a miss: a data line that changes
-where its clock does not sample carries the same data. The rows where a
-flip matters and passes are for round 2.
+where its clock does not sample carries the same data. Round 2 sorts them.
 
 Half speed passes on 28 rows: ad5626, adf435x, avr_pdi, caliper, enc28j60,
 graycode, jtag_ejtag, jtag_master, jtag_stm32, lfast, ltc242x, ltc26x7,
@@ -41,3 +40,20 @@ tlc5620, x2444m. Double speed too, but for ltc26x7, mlx90614, st7735,
 tdm_audio and tlc5620.
 
 Per row: `round1.tsv`.
+
+## Round 2
+
+- **The 403 inverted bits that passed** (`sweep_decoded.py`, output
+  `round2_decoded.txt`): for 373 every text sigrok prints is the same as on
+  the undamaged recording, so the bit carries nothing there. For 30 sigrok
+  reads something else and the row passes: `jtag_master` 7 (one of them F25,
+  the others extra or missing idle states), `jtag_ejtag` 3 and `jtag_stm32` 1
+  (idle states), `x2444m` 8 (SPI bytes read differently; the x2444m
+  decoder's own lines, which the check reads, are the same), `ad5626` 2,
+  `spi_master` 2, `ssi32` 2, `mrf24j40` 1 (chip select splits or joins a
+  transfer), `ltc26x7` 2 (an ACK slot reads ACK with no device), `ltc242x` 1
+  (first status bit), `seven_segment` 1 (one digit more).
+- **The chip's own capture** in 8.5 (`chip_capture.py`): F12.
+- **Old files**: `stale_sweep.py` (F23), `stale_vcd_8_8.py` (8.8 reads the
+  VCD of an earlier run when the conversion fails).
+- **One row, one file**: `judge_row.py`.
