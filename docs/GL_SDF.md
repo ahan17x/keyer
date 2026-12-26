@@ -322,4 +322,39 @@ such a job may be run again, with both runs named.
 
 ### Results of the extension
 
-No batch has run yet.
+Extension results, not part of the pre-registered count. "Cycles compared"
+is per corner, and is the number the same judge compared without delays
+(`gl_catalogue` 51659529779).
+
+| Batch | Run (commit) | Judges | Cases passed | Cycles compared | Controls |
+|---|---|---|---|---|---|
+| 1 of 6 | `gl_sdf_ext` 51911919032 (29b5bbd) | 20 | 60 of 60 | 4,864,161 | all as they must: 6 of 6 model-side controls report the mismatch, the SDF without flop delays is refused, `ir_rc5` on doubled delays fails at cycle 5,483 (uo5) |
+
+In every batch counted here the delays job placed 108,118 (fast), 108,117
+(typical) and 108,111 (slow) wire delays and 51,737 cell delays, with none
+left unmatched.
+
+#### Batch 1
+
+| Judge | Cycles compared | fast | typical | slow |
+|---|---|---|---|---|
+| avr_isp | 102,783 | passed | passed | passed |
+| jtag_stm32 | 100,100 | passed | passed | passed |
+| adns5020 | 43,000 | passed | passed | passed |
+| avr_pdi | 61,540 | passed | passed | passed |
+| usb_packet | 85,000 | passed | passed | passed |
+| dcf77 | 140,640 | passed | passed | passed |
+| uart | 54,690 | passed | passed | passed |
+| nrf24l01_m3 | 86,500 | passed | passed | passed |
+| rgb_led_spi | 113,800 | passed | passed | passed |
+| dmx512 | 58,664 | passed | passed | passed |
+| ds2408 | 96,080 | passed | passed | passed |
+| ir_sirc | 86,300 | passed | passed | passed |
+| lm75 | 53,900 | passed | passed | passed |
+| ook_oregon | 109,892 | passed | passed | passed |
+| maple_bus | 41,850 | passed | passed | passed |
+| arm_tpiu | 120,560 | passed | passed | passed |
+| adxl345 | 38,240 | passed | passed | passed |
+| pjon | 102,588 | passed | passed | passed |
+| mdio | 79,460 | passed | passed | passed |
+| adf435x | 45,800 | passed | passed | passed |

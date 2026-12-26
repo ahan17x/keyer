@@ -183,14 +183,21 @@ def test_sdf_extension_summary_keeps_failures_and_missing_cases(tmp_path):
 
 
 def test_the_extension_workflow():
-    import yaml
+    # read as text: PyYAML is not among the packages the README installs (BUGS 198)
     d = os.path.join(ROOT, ".github", "workflows")
     with open(os.path.join(d, "gl_sdf_ext.yaml")) as f:
         wf = f.read()
-    y, full = yaml.safe_load(wf), yaml.safe_load(open(os.path.join(d, "gl_full.yaml")))
-    step = lambda w: [s["run"] for s in w["jobs"]["delays"]["steps"] if s.get("name") == "Write the delay netlists"]
-    assert step(y) == step(full) and len(step(y)) == 1      # gl_full's delays and controls, unchanged
-    assert set(y["jobs"]["count"]["needs"]) == {"plan", "delays", "case", "control"}
+    with open(os.path.join(d, "gl_full.yaml")) as f:
+        full = f.read()
+
+    def step(text):
+        m = re.findall(r"^      - name: Write the delay netlists\n(.*?)(?=^      - |^  \w)", text, re.S | re.M)
+        assert len(m) == 1 and "sdf_delays.py" in m[0]
+        return m[0].rstrip()
+    assert step(wf) == step(full)                           # gl_full's delays and controls, unchanged
+    count = wf[wf.index("\n  count:\n"):]
+    needs = re.search(r"^    needs: \[([^\]]*)\]", count, re.M).group(1)
+    assert {n.strip() for n in needs.split(",")} == {"plan", "delays", "case", "control"}
     assert "gl_controls.py expect-fail control_slow_x2.xml slow_x2" in wf
     assert 'test "${{ needs.control.result }}" = success || status=1' in wf
     assert 'test "${{ needs.delays.result }}" = success || status=1' in wf
