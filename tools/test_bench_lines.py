@@ -84,3 +84,39 @@ def test_a_loose_wire_fails():
 def test_a_driven_input_fails():
     rows, ok = bench(driven=14)
     assert not ok and "drives an input" in [r for r in rows if r[0] == 14][0][4]
+
+
+def test_a_wire_that_drops_out_fails():
+    """QA F14: a line that toggles at its own rate for part of the
+    recording and then sits still (or starts late, or misses a stretch in
+    the middle) is a loose wire, not a pass."""
+    t_end = 3_000_000_000
+    dio, (_, _, bit) = next((d, v) for d, v in bl.EXPECT.items() if v[2] is not None)
+    h = bl.half_ns(bit)
+    for name, keep in (("stops a third of the way", lambda t: t < t_end / 3),
+                       ("starts a third of the way in", lambda t: t > t_end / 3),
+                       ("a stretch missing in the middle", lambda t: not t_end / 3 < t < t_end / 3 + 6 * h)):
+        sigs = {}
+        for d, (_, _, b) in bl.EXPECT.items():
+            sigs["DIO %d" % d] = [(0, 0)] if b is None else edges(b, t_end)
+        full = sigs["DIO %d" % dio]
+        cut, v = [full[0]], full[0][1]
+        for t, _ in full[1:]:
+            if keep(t):
+                v ^= 1
+                cut.append((t, v))
+        sigs["DIO %d" % dio] = cut
+        rows, ok = bl.judge(t_end, sigs)
+        r = [x for x in rows if x[0] == dio][0]
+        assert not ok and not r[3] and "drops out" in r[4], (name, r)
+        assert all(x[3] for x in rows if x[0] != dio), name
+
+
+def test_one_sample_of_jitter_is_not_a_drop_out():
+    t_end = 3_000_000_000
+    sigs = {}
+    for d, (_, _, b) in bl.EXPECT.items():
+        e = [(0, 0)] if b is None else edges(b, t_end)
+        sigs["DIO %d" % d] = [e[0]] + [(t + (1000 if i % 3 == 0 else 0), v) for i, (t, v) in enumerate(e[1:])]
+    rows, ok = bl.judge(t_end, sigs)
+    assert ok, [r for r in rows if not r[3]]

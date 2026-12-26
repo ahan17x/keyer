@@ -59,10 +59,13 @@ def half_ns(bit, tick_ns=TICK_NS):
     return (1 << bit) * tick_ns
 
 
-def judge(t_end, sigs, tick_ns=TICK_NS):
+def judge(t_end, sigs, tick_ns=TICK_NS, sample_ns=1e9 / RATE):
     """[(dio, pin, hole, ok, text)] and whether every line is as expected.
     A line is right when its median time between edges is its own bit's
-    (within 5 %) and it has at least 4 edges."""
+    (within 5 %), it has at least 4 edges, and it toggles from the start
+    of the recording to its end: every gap within 2 samples of the line's
+    own, the first edge within one gap of the start and the last within
+    one of the end (QA F14: a wire that drops out part of the way)."""
     import ad3_capture as a
     known = {b: d for d, (_, _, b) in EXPECT.items() if b is not None}
     rows = []
@@ -85,6 +88,19 @@ def judge(t_end, sigs, tick_ns=TICK_NS):
         med = gaps[len(gaps) // 2]
         want = half_ns(bit, tick_ns)
         if abs(med - want) <= 0.05 * want:
+            tol = 2 * sample_ns
+            odd = [g for g in gaps if abs(g - med) > tol]
+            holes = []
+            if odd:
+                holes.append("%d of %d gaps are not its %s (the longest %s)" % (len(odd), len(gaps), fmt(med), fmt(max(odd))))
+            if times[0] - e[0][0] > med + tol:
+                holes.append("no edge in the first %s" % fmt(times[0] - e[0][0]))
+            if t_end - times[-1] > med + tol:
+                holes.append("no edge in the last %s" % fmt(t_end - times[-1]))
+            if holes:
+                rows.append((dio, pin, hole, False, "toggles every %s, as %s, but drops out: %s: the wire is loose"
+                             % (fmt(med), pin.split()[0], "; ".join(holes))))
+                continue
             rows.append((dio, pin, hole, True, "toggles every %s, as %s" % (fmt(med), pin.split()[0])))
             continue
         near = min(known, key=lambda b: abs(half_ns(b, tick_ns) - med))
