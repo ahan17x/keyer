@@ -25,9 +25,13 @@ on:
       batch:
         description: "batch of docs/GL_SDF.md section 9 (1 to 6)"
         required: true
+      gds_run:
+        description: "gds run whose netlist and SDF files are used (51012864700: src 11695fe, rtl-freeze = keyer-s5)"
+        required: true
+        default: "51012864700"
 
 env:
-  GDS_RUN: "51012864700"
+  GDS_RUN: ${{ github.event.inputs.gds_run }}
 
 jobs:
   plan:

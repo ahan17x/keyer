@@ -1,6 +1,6 @@
 # Handoff: state of the project and the next task
 
-Updated 2026-12-23 (Claude Code session 13; master frozen at `rtl-freeze`). This is the first file a
+Updated 2026-12-26 (Claude Code session 13; master frozen at `rtl-freeze`). This is the first file a
 session reads. Keep it short: what exists, what is decided, what is open,
 what to do next.
 
@@ -9,45 +9,48 @@ what to do next.
 ```
 Freeze:   FROZEN 2026-12-23: keyer-s5 = rtl-freeze = ff7279b (src 11695fed
           = gds 51012864700's). No hardware changes (D-104, D-108, D-110)
-D-110:    QA red teams 13-15 (evidence, not the chip). Claims narrowed
-          (9a4607c); C1-C4 fixed; P1 timing 20/20 proved, 21 bugs caught
-          (706d217); P2 lec refuses QA's 7 (3324355); P3 gl checks G1-G6
-          (cba0a11). Reruns on gds 51012864700 in flight: lec 51659445477,
-          gl_full 51659526282, gl_catalogue 51659529779; then README/
-          EVIDENCE to the results, QA asked to re-check (below)
-Move:     12-28 (12-29 latest), not before Ahan's go; first fw (F1-F11),
-          learn (the 20), bench 12-25/26, a dry run with all four gates
+Order:    D-111 (Ahan 12-26): rounds until stopped; round 1 = D-110's rest,
+          then the SDF extension in batches (GL_SDF.md 9), no questions
+D-110:    DONE, green on gds 51012864700: lec 51659445477 (QA's 7 refused),
+          gl_full 51659526282 (109, 3 x 13), gl_catalogue 51659529779 (109);
+          claims updated; QA asked to re-check (table below)
+Learn:    merged 12-26 as written: 8 of 20, disclosures kept
+SDF ext:  batch 1 of 6 running: gl_sdf_ext 51911919032 on 29b5bbd
+Move:     not before Ahan's go. Dry run 4 on 29b5bbd: gates a, c, d PASS;
+          gate b in full waits for QA's local sweeps. Missing: list below
 Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived (BUGS 190)
-D-104:    (1) lec 51331690151 (2) gl_full 51370192306: 109/109, SDF 13
-          of 13 at each corner (both rerun under D-110) (3) filled
-          (4) dry run e1bffc6: gates a, d, b PASS; repomove efa1e03
-D-109:    formal/timing on master; timing_proof on every src/formal push
-QA:       open: P1-P3 fixed, awaiting QA's re-check; farm 9.17e9, 0 div
-Firmware: "For the firmware session (D-108)" below; QA F1-F11 on fw
+QA:       chip bugs: none open. P1-P3, C1-C4 fixed, re-check pending
+Firmware: fw not merged (bench runs on it); QA F1-F11 open on fw
 ```
 
-## Resume here (2026-12-24, session 13; D-101, D-104, D-108)
+## Resume here (2026-12-26, session 13; D-111)
 
-Working branch: **`master`** (frozen `src/`; frontpage merged). Read runs with `gh run view <id>`
+Working branch: **`master`** (frozen `src/`). Read runs with `gh run view <id>`
 one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 
-1. **D-110:** read lec 51659445477, gl_full 51659526282 and gl_catalogue
-   51659529779 (all on gds 51012864700). Green: README, EVIDENCE,
-   SUBMISSION, VERIFICATION and GATELEVEL say the seven designs are
-   refused and cite the new runs; the evidence_runs.tsv on repomove gains
-   them. Red: a control the subagent could not run locally (gl_full's PC
-   and x2 plants on real cells) may not fail as predicted; fix the
-   control, not the claim. Then QA's re-check (below).
-2. **Repo move** (D-101 6, branch `repomove`, local, efa1e03): the third
-   dry run passed on e1bffc6 (runbook "Dry run, 2026-12-24"; gates a, d
-   and b's history checks). D-110: planned for 12-28 (12-29 latest), after
-   QA's P1-P3 and C1-C4 are fixed, fw and learn merged and the bench
-   results added; not before Ahan says go. He does the GitHub
-   parts (new repository, rename, visibility) on a day he is home. After
-   his push: the runbook's "After the push" (seven mutation dispatches
-   with the old runs' inputs, then the fill). Rerun tidy if master moves:
-   it stops on any new doc not in MAPPING.
-3. **Firmware session:** the items below.
+1. **The SDF extension** (GL_SDF.md section 9): read the running batch,
+   write every case into the section's results (failures stay, each
+   investigated), commit, push, then
+   `gh workflow run gl_sdf_ext.yaml -f batch=N` for the next, up to 6.
+   One batch at a time.
+2. **QA's answers** to the table below: `git show origin/qa:docs/QA.md`.
+3. **Repo move**: finish the list below as its parts arrive; not before
+   Ahan says go. Runbook: `scripts/repo_move/README.md` on the local branch
+   `repomove`.
+
+### What is still missing for the move (2026-12-26)
+
+| Missing | Whose |
+|---|---|
+| `fw` merged. No commit on it names QA's F1 to F11 as fixed yet (last commit read: 0caa98c, 12-26 01:24). The merge conflicts in `.gitignore`, `docs/GATELEVEL.md`, `docs/GL_SDF.md`, `test/tb.v` and `test/test_catalogue_pads.py`; keep master's side of the last two's red team 15 fixes, and `fw`'s `SDF=` build | firmware session, then this one |
+| The bench results of 12-25 and 12-26 (on `fw`: BENCH 8.9, `docs/bench_1225.md`, `captures/bench_1225/`); the third filmed sweep stands at 59 of 60, flexray failed through the harness (FB-054) | firmware session |
+| QA's re-check of P1 to P3 and C1 to C4 | QA |
+| QA's files on master (docs/QA.md, docs/NUMBERS.md, tools/qa/, test/qa/): docs name them "on branch `qa`", which the new repository will not have (question 11) | this session, once QA's farm ends on 12-27 |
+| README's two marked places (the opening paragraph; how the project was made, including AI use), and a read of SUBMISSION section 5, which is written | Ahan |
+| A last dry run on the tree with all of the above, all four gates | this session |
+| Ahan's go; then the new repository, the push, the rename and the visibility | Ahan |
+| After the push: gate (c) on the new repository's own runs (`info.yaml`'s one-line description differs from the frozen one, D-108 1, so it hardens again); the lec, gl_full, gl_catalogue, protocols and seven mutation dispatches; the fill of the run ids | this session |
+| Before the old repository goes private: decide whether the logs of the runs that the new one cannot repeat (`learn` 51655991321, `gl_sdf` 51424814245) are kept anywhere. Their results are in `docs/learn_run.json` and GL_SDF.md; the raw logs end with the old repository's visibility and GitHub's artifact expiry. Default: results alone | this session |
 
 ### For QA: please re-check (D-110 6)
 
