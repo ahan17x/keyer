@@ -41,6 +41,7 @@ case stops with a message rather than judging a half-run protocol.
 SPDX-License-Identifier: Apache-2.0
 """
 
+import math
 import argparse
 import importlib.util
 import os
@@ -94,22 +95,47 @@ class CaptureRig:
     proto_judge.Rig's interface that a judge's check reads. Times are in
     cycles of `clk_hz` from the first sample."""
 
-    def __init__(self, sigs, t_end_ns, clk_hz, dio=BENCH_DIO):
+    def __init__(self, sigs, t_end_ns, clk_hz, dio=BENCH_DIO, rate_hz=None):
         self.clk_hz = clk_hz
         self.t_end_ns = t_end_ns
-        self._edges = {}
+        self.half = None
+        raw = {}
         for pin, ch in dio.items():
             try:
-                e = ad3_capture.signal(sigs, str(ch))
+                raw[pin] = ad3_capture.signal(sigs, str(ch))
             except ad3_capture.Ad3Error:
                 continue
-            self._edges[pin] = [(self.cycles(t), v) for t, v in e]
+        if rate_hz and abs(rate_hz / float(clk_hz) - 2.0) < 1e-6:
+            self.half = self._reading(raw)
+        self._edges = {pin: [(self.cycles(t), v) for t, v in e] for pin, e in raw.items()}
         self.cycle = self.cycles(t_end_ns)
+
+    def _reading(self, raw):
+        """Two samples a clock cycle (FB-046): a sampled edge time is a
+        whole or a half cycle, and which cycle a half belongs to is one of
+        two readings for the whole recording (the sampler's phase against
+        the chip's clock). `round` took exact halves to the even cycle, so
+        a steady 5-cycle clock read 6, 4, 6, 4. Each reading is tried and
+        the one with the fewest different edge-to-edge intervals is kept:
+        the sampler's phase is one value, not one that alternates."""
+        best = None
+        for c in (0.25, 0.75):
+            kinds = 0
+            for e in raw.values():
+                k = [math.floor(t * self.clk_hz / 1e9 - c + 0.5) for t, _ in e[1:]]
+                kinds += len(set(b - a for a, b in zip(k, k[1:])))       # edge to the next edge
+                kinds += len(set(b - a for a, b in zip(k, k[2:])))       # and to the next the same way
+            if best is None or kinds < best[0]:
+                best = (kinds, c)
+        return best[1]
 
     def ns(self, cycles):
         return cycles * 1e9 / self.clk_hz
 
     def cycles(self, ns):
+        if self.half is not None:
+            # the first sample (time 0) stays cycle 0 under either reading
+            return int(math.floor(ns * self.clk_hz / 1e9 - self.half + 0.5) - math.floor(0.5 - self.half))
         return int(round(ns * self.clk_hz / 1e9))
 
     def edges(self, pin, trace=None):
@@ -131,10 +157,69 @@ class CaptureRig:
         return pj.write_vcd(path, self.clk_hz, sig, t_end if t_end is not None else self.cycle, res_ns)
 
 
-def judge_csv(case, path, clk_hz, dio=BENCH_DIO):
-    """Run the case's check on a recording; raises AssertionError on a fail."""
+def n_tiles_ok(mark, args):
+    return mark[0] != args.core and 18 <= mark[1] <= 23
+
+
+def from_mark(t_end, sigs, ch):
+    """Time 0 at the reset mark: the first rise of DIO `ch` (FB-051). What
+    is before it is dropped; every line keeps the level it had there."""
+    rises = [t for t, v in ad3_capture.signal(sigs, str(ch))[1:] if v == 1]
+    if not rises:
+        raise BenchError("no reset mark on DIO %d: the recording does not show the chip's start" % ch)
+    t0 = rises[0]
+    out = {}
+    for name, e in sigs.items():
+        lvl = e[0][1]
+        for t, v in e:
+            if t <= t0:
+                lvl = v
+        out[name] = [(0, lvl)] + [(t - t0, v) for t, v in e if t > t0]
+    return t_end - t0, out
+
+
+def settled(sigs, names, min_ns):
+    """The lines `names` as one bus: edges that follow one another by less
+    than `min_ns` are one change of the bus, placed at its last edge. A
+    line that goes and comes back within one change does not change."""
+    ev = sorted((t, n, v) for n in names for t, v in sigs[n][1:])
+    groups = []
+    for t, n, v in ev:
+        if groups and t - groups[-1][-1][0] < min_ns:
+            groups[-1].append((t, n, v))
+        else:
+            groups.append([(t, n, v)])
+    out = dict(sigs)
+    for n in names:
+        out[n] = [sigs[n][0]]
+    for g in groups:
+        t_last = g[-1][0]
+        final = {}
+        for t, n, v in g:
+            final[n] = v
+        for n, v in final.items():
+            if out[n][-1][1] != v:
+                out[n].append((t_last, v))
+    return out
+
+
+def judge_csv(case, path, clk_hz, dio=BENCH_DIO, rate_hz=None, mark_dio=None, settle_ns=None):
+    """Run the case's check on a recording; raises AssertionError on a fail.
+    `rate_hz`: the recording's sample rate, when it is known. `mark_dio`:
+    the DIO of the reset mark, when the recording has one. `settle_ns`: for
+    a row the survey lists with pulses shorter than its mode resolves, the
+    case's lines are read as one bus that takes this long to change."""
     t_end, sigs = ad3_capture.read_capture(path)
-    rig = CaptureRig(sigs, t_end, clk_hz, dio)
+    if settle_ns:
+        names = []
+        for p_ in case["pins"].values():
+            for name in sigs:
+                if p_ in dio and name.replace(" ", "").lower() == "dio%d" % dio[p_]:
+                    names.append(name)
+        sigs = settled(sigs, names, settle_ns)
+    if mark_dio is not None:
+        t_end, sigs = from_mark(t_end, sigs, mark_dio)
+    rig = CaptureRig(sigs, t_end, clk_hz, dio, rate_hz)
     missing = [n for n, p in case["pins"].items() if p not in dio]
     if missing:
         raise BenchError("pins %s are outside the bench set (F-007)" % missing)
@@ -160,6 +245,14 @@ def run_board(case, args, name):
     t = kh.open_serial(args.serial, int(args.clock))
     host = kh.KeyerHost(t)
 
+    mark = getattr(args, "mark", None)       # (tile, pin 18..23): a reset mark for a Record-mode recording
+    if mark:
+        if not n_tiles_ok(mark, args):
+            raise BenchError("the reset mark needs a second tile and a uo pin (got %r)" % (mark,))
+        with open(pj.fw_path("reset_mark.s")) as f:
+            mw, _, _ = keyerasm.assemble(f.read(), symbols={"CLK_HZ": int(args.clock)})
+        mark_image = keyerasm.to_list(mw, size=max(mw) + 1)
+
     async def prepare():
         await host.reset()
         n, _ = await host.mcid()
@@ -172,6 +265,16 @@ def run_board(case, args, name):
         await h.load_program(image)
         await h.fifo_clear(0xF)
         await h.push(0, case["inbox"])
+        if mark:
+            # the reset mark (FB-051): tile `mark[0]` owns the mark's pin and holds fw/reset_mark.s
+            own = [1 << args.core] * kh.OWN_BYTES
+            own[mark[1] - 10] = 1 << mark[0]
+            await host.own(own)
+            await host.coresel(1 << mark[0])
+            hm = kh.KeyerHost(t, core=mark[0])
+            await hm.stop()
+            await hm.load_program(mark_image)
+            await host.coresel(1 << args.core)
         return h
 
     h = kh.run_sync(prepare())
@@ -196,7 +299,12 @@ def run_board(case, args, name):
         cap = subprocess.Popen(["bash", os.path.join(HERE, "wf_capture.sh"), name, str(args.seconds),
                                 str(int(args.rate))], cwd=ROOT, env=env)
         time.sleep(args.lead)
-    kh.run_sync(h.run(1))
+    if mark:
+        # both tiles' thread 0 in one register write, so the mark is the start
+        kh.run_sync(host.batch([("w", kh.R_CORESEL, [(1 << args.core) | (1 << mark[0])]), ("w", kh.R_CTRL, [1]),
+                                ("w", kh.R_CORESEL, [1 << args.core])]))
+    else:
+        kh.run_sync(h.run(1))
     if cap.wait() != 0:
         raise BenchError("the capture failed (captures/wf/%s.status)" % name)
     out = kh.run_sync(h.pop(0))

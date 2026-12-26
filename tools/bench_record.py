@@ -239,7 +239,8 @@ def marathon_section():
     for pid, d in sorted(m["last"].items()):
         if pid not in m["rows"]:
             continue
-        body.append("| `%s` | %s | **%s** | %s | %s |" % (pid, m["rows"][pid].get("prediction"), d["result"],
+        body.append("| `%s` | %s | **%s** | %s | %s |" % (pid, m["rows"][pid].get("prediction") + (
+            "; %s after 4.4" % m["rows"][pid]["expected"] if m["rows"][pid].get("expected") else ""), d["result"],
                                                           d.get("date", ""), (d.get("why") or "").replace("|", "/")[:160]))
     with open(MARATHON_DOC, "w") as f:
         f.write(text[:i] + "\n".join(body) + "\n")

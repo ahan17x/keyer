@@ -666,6 +666,32 @@ Ahan, at the bench, 2026-12-25 evening, before the second film:
 - The first film (hardware validation, take `film`, 18:14 to 18:53) was
   made with the old wording; it is not refilmed.
 
+### F-026 2026-12-25 Ahan: the sweep is filmed a third time with the harness's own fails fixed; the target on screen is every row a pass
+
+Ahan, 2026-12-25 about 22:55, after the second filmed sweep (FB-052):
+"fails on the board look horrible to judges"; "If I want 60 out of 60
+passes ... Make it happen."
+1. **All 60 rows are filmed again in one take.** The second take's rows
+   are kept (`results_take2.jsonl`).
+2. **The three rows that fail for the harness's reasons are fixed in the
+   harness, before the take:** `aud` (FB-053), `dsi` (FB-051, a reset
+   mark), `seven_segment` (its recording window). The chip, the firmware
+   and the judges' checks are not touched.
+3. **The registered prediction is not rewritten.** `seven_segment` stays
+   "fail" in section 4 and in the JSON; `"expected": "pass"` and
+   `docs/bench_marathon.md` 4.4 say why it is now expected to pass, and
+   the sweep's verdict compares with what is expected.
+4. **The 27 rows without a recording are run once unfilmed first,** so
+   the filmed take holds no row that has never been recorded.
+- **Rejected:** filming with the known harness fails on screen (Ahan);
+  changing a judge's window or the registered prediction (never);
+  leaving `seven_segment` as the one predicted fail (my recommendation:
+  59 pass with the predicted fail; Ahan chose 60).
+- **What this costs in honesty, stated:** the third take's 60 of 60 is
+  the result of the chip under a harness changed after two takes showed
+  where the harness was wrong. The two earlier takes, their logs and
+  the reasons are in the repository.
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
@@ -1620,6 +1646,30 @@ Ahan, at the bench, 2026-12-25 evening, before the second film:
   Not yet run on the board (it was unplugged when this was written).
   `docs/bench_marathon.md` 4.3 says which rows have no recording.
 
+### FB-053 2026-12-25 tools/bench_catalogue.py: an edge on a half cycle was rounded to the even cycle (`aud`), not jitter alone
+
+- **Symptom:** `aud` failed in both filmed sweeps: "AUDCK period 6
+  cycles (120.0 ns) at cycle 246", again at 256, 266, 276.
+- **Root cause:** FB-046 named the AD3's sampling jitter. The take-2
+  recording has none: all 3227 AUDCK periods are 100 ns. Its edges fall
+  at 4930, 5030, 5130 ns: 246.5, 251.5, 256.5 cycles of 20 ns.
+  `CaptureRig.cycles` used `round`, which takes an exact half to the
+  even number: 246, 252, 256, 262. Two samples a clock cycle put every
+  edge on a whole or a half cycle, so this hits any 100 MS/s recording
+  of a 50 MHz design whose sampler phase lands on the halves.
+- **Found by:** printing the edge times of the take-2 recording.
+- **Now covered by:** at two samples a cycle the rig reads the whole
+  recording one of two ways (a half belongs to the cycle before, or
+  after) and keeps the one with the fewest different edge intervals.
+  `test_two_samples_a_cycle_are_read_one_way`. The three kept `aud`
+  recordings pass (one with 90 and 110 ns periods), `ad5626`, `flexray`
+  and `lfast` still pass; `aud` on the board 23:36 passes. FB-051's
+  `dsi` is covered the same evening by the reset mark
+  (`test_time_zero_at_the_reset_mark`; 5.833 ms on the board).
+- **Limit, stated:** with samples 10 ns apart on a 20 ns clock, a true
+  one-cycle error that coincides with a move of the sampler's phase
+  could be read as none.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
@@ -1916,3 +1966,5 @@ Ahan, at the bench, 2026-12-25 evening, before the second film:
 - 2026-12-25 (evening, at the bench): the hardware validation was filmed by Ahan (take `film`, 18:14 to 18:53): the wire check and all 7 tests pass (b4a1048, a3760f7; runs of a3760f7: test, docs, protocols, sigrok, latency green, `check` still running when written). Its first push waited 14 minutes on a macOS sign-in dialog with nobody in the room; the sweep's launcher now tries a dry-run push before its start prompt. F-025 (protocol sweep; terse screen), FB-050. Load test for filming beside a video encode: with a 4K x264 encode on every core, ad5626, adf435x and am230x pass, but am230x (Record mode) took 401 s against 79 s without it; arm_itm was cut off by the test's own 540 s limit, no result. The Dock's USB dropped twice this evening (20:1x and 20:32); `bench ready` and `bench lines` pass after each replug.
 - 2026-12-25 (21:45, at the bench): the first filmed sweep (20:55) stopped at 21:30, 32 of 60 run (30 pass; aud as 4.1, dsi FB-051): the laptop was on battery and hibernated; it woke at 21:40 on the charger with the run's processes still alive, which were stopped. Its 32 results, log and the dsi recording are kept under `captures/bench_1225/sweep_20261225_205552_film*`; the ledger has a hand-written fail row for it. The sweep starts again from the first protocol (`captures/bench/marathon.jsonl` is empty again). bench_marathon.md 4.2 written before the second take.
 - 2026-12-25 (22:50): the second filmed sweep (21:49 to 22:30; aff763c, f767d4f) is 31 pass, 29 fail on paper: rows 1 to 33 real (31 pass; aud, dsi as noted before it), rows 34 to 60 without a recording (FB-052, WaveForms left open). bench_marathon.md 4.3. Harness fixed and tested off the board (24 pass); the 27 rows are owed a run. The film is IMG_7255.MOV, 52:17, started 21:48:55.
+- 2026-12-25 (23:45): F-026. Harness: FB-053 (aud), the reset mark for dsi, seven_segment recorded 250 us before its trigger; all three pass on the board (23:36 to 23:38). The capture scripts end a WaveForms that does not close (it no longer closes on `-killapp` this evening, cause not known) after 6 s. The 27 rows without a recording, unfilmed: the first 12 pass; the run then stopped itself at sdcard_sd because a line I had just added to wf_capture_buf.sh wrote a script WaveForms could not parse when no position was asked for (fixed before any commit); resumed for the last 15.
+- 2026-12-25 (23:55): the 27 rows without a recording have all run on the board, unfilmed: 26 pass; seven_segment failed once ("J1": a state between two characters, caught by the 10 MS/s sampler's phase) and is now read as one bus that takes 3 samples to change (bench_marathon.md 4.4): 8 of 8 runs pass, 2 of those 8 recordings fail without it. aud, dsi and seven_segment pass together on the board (23:36 to 23:38). test_bench_marathon 14 pass. The third filmed sweep is next; expected 60 of 60.

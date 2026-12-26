@@ -25,6 +25,7 @@ mkdir -p "$OUT"
 if pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms" && [ "${KEYER_WF_CLOSE_STALE:-}" = 1 ]; then
   # an unattended sweep: an instance the capture before left open is closed, not a reason to fail (FB-052)
   "$WF" -app 0 -killapp >/dev/null 2>&1 &
+disown 2>/dev/null
   for _ in $(seq 1 20); do pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms" || break; sleep 1; done
   pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms" && { pkill -f "WaveForms.app/Contents/MacOS/WaveForms"; sleep 3; }
   pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms" && { pkill -9 -f "WaveForms.app/Contents/MacOS/WaveForms"; sleep 2; }
@@ -58,8 +59,10 @@ try {
 EOF
 if [ "$WS" = none ]; then
   "$WF" -script "$OUT/$NAME.js" >"$OUT/$NAME.app.log" 2>&1 &
+disown 2>/dev/null
 else
   "$WF" "$WS" -script "$OUT/$NAME.js" >"$OUT/$NAME.app.log" 2>&1 &
+disown 2>/dev/null
 fi
 LIMIT=$(python3 -c "print(int($SECONDS_) + 90)")
 for _ in $(seq 1 "$LIMIT"); do
@@ -69,7 +72,8 @@ done
 # close the app; -killapp with no instance running would start a new one
 if pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms"; then
   "$WF" -app 0 -killapp >/dev/null 2>&1 &
-  for _ in $(seq 1 20); do pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms" || break; sleep 1; done
+disown 2>/dev/null
+  for _ in $(seq 1 6); do pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms" || break; sleep 1; done
   # this script started it: if it does not close when asked, end it (FB-052)
   pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms" && { pkill -f "WaveForms.app/Contents/MacOS/WaveForms"; sleep 3; }
   pgrep -qf "WaveForms.app/Contents/MacOS/WaveForms" && { pkill -9 -f "WaveForms.app/Contents/MacOS/WaveForms"; sleep 2; }

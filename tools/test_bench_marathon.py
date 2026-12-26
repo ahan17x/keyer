@@ -9,6 +9,8 @@ import json
 import os
 import sys
 
+import pytest
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 for _p in (HERE, os.path.join(HERE, "judges")):
     if _p not in sys.path:
@@ -139,6 +141,60 @@ def test_a_capture_that_never_started_stops_the_sweep(tmp_path, monkeypatch):
     assert bm.main(["run", "--serial", "none", "--build", "test", "--plan", str(ppath), "--results", str(res)]) == 1
     got = [json.loads(ln) for ln in res.read_text().splitlines()]
     assert [(g["id"], g["result"]) for g in got] == [("uart", "fail"), ("ir_rc5", "fail")] and len(calls) == 2
+
+
+
+def test_two_samples_a_cycle_are_read_one_way(tmp_path):
+    """FB-046: at two samples a clock cycle an edge time is a whole or a
+    half cycle. A steady 5-cycle clock sampled on the halves must read 5,
+    5, 5 (round-half-even read 6, 4, 6, 4), also when the sampler's phase
+    moves by a sample part way through."""
+    import bench_catalogue as bc
+    def clock(shift_from=None):          # 100 ns a period, 60 ns high, as the AD3 recorded AUDCK: edges on the halves
+        e = [(0.0, 0)]
+        for i in range(100):
+            d = 10.0 if shift_from is not None and i >= shift_from else 0.0
+            e += [(4930.0 + 100 * i + d, 1), (4990.0 + 100 * i + d, 0)]
+        return e
+    steady, moved = clock(), clock(45)
+    for e in (steady, moved):
+        rig = bc.CaptureRig({"DIO 6": e}, 20000.0, 50_000_000, {21: 6}, rate_hz=100_000_000)
+        rises = [c for c, v in rig.edges(21) if v == 1]
+        assert {b - a for a, b in zip(rises, rises[1:])} == {5}
+        assert rig.edges(21)[0][0] == 0
+    old = bc.CaptureRig({"DIO 6": steady}, 20000.0, 50_000_000, {21: 6})           # no rate: as before
+    rises = [c for c, v in old.edges(21) if v == 1]
+    assert {b - a for a, b in zip(rises, rises[1:])} == {4, 6}
+
+
+def test_time_zero_at_the_reset_mark():
+    """FB-051: a Record-mode recording starts seconds before the chip; with
+    a reset mark on a line, time 0 is its first rise."""
+    import bench_catalogue as bc
+    sigs = {"DIO 0": [(0.0, 0), (5_500_000.0, 1)],
+            "DIO 6": [(0.0, 0), (5_505_833.0, 1), (5_506_666.0, 0)],
+            "DIO 7": [(0.0, 1), (1000.0, 0)]}
+    t_end, out = bc.from_mark(11_000_000.0, sigs, 0)
+    assert t_end == 5_500_000.0
+    assert out["DIO 6"] == [(0, 0), (5833.0, 1), (6666.0, 0)]
+    assert out["DIO 7"] == [(0, 0)] and out["DIO 0"] == [(0, 1)]
+    with pytest.raises(bc.BenchError):
+        bc.from_mark(11_000_000.0, {"DIO 0": [(0.0, 0)], "DIO 6": [(0.0, 0)]}, 0)
+
+
+
+def test_a_bus_that_takes_three_samples_to_change():
+    """bench_marathon.md 4.4: lines written one after another pass through
+    states the recording mode cannot resolve; read as one bus, a change is
+    its last edge, and a line that goes and comes back in it does not move."""
+    import bench_catalogue as bc
+    sigs = {"DIO 6": [(0.0, 0), (1000.0, 1)],                       # b on
+            "DIO 9": [(0.0, 0), (900.0, 1), (1100.0, 0)],            # d on, then off again 200 ns later
+            "DIO 7": [(0.0, 0), (1000.0, 1), (5000.0, 0)],           # c on, off much later
+            "DIO 0": [(0.0, 0), (950.0, 1)]}                         # not one of the bus's lines
+    out = bc.settled(sigs, ["DIO 6", "DIO 9", "DIO 7"], 300.0)
+    assert out["DIO 6"] == [(0.0, 0), (1100.0, 1)] and out["DIO 7"] == [(0.0, 0), (1100.0, 1), (5000.0, 0)]
+    assert out["DIO 9"] == [(0.0, 0)] and out["DIO 0"] == sigs["DIO 0"]
 
 
 def test_the_large_count_reads_the_results_and_adds(tmp_path):

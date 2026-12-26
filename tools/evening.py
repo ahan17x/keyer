@@ -677,6 +677,10 @@ def run_8_10(r):
     """The protocol sweep (the "marathon" of BENCH 8.10 and tools/bench_marathon.py) under caffeinate, its own running count on the screen
     and its status on the OLED and stick after each protocol."""
     b = build()
+    if subprocess.run(["pgrep", "-x", "WaveForms"], capture_output=True).returncode == 0:
+        subprocess.run(["pkill", "-x", "WaveForms"])        # unattended: close it, do not stop over it (FB-052)
+        time.sleep(4)
+        r.say("WaveForms was open: closed")
     waveforms_closed()
     workspaces("catalogue", "fast", "marathon10")
     board(r)
@@ -701,14 +705,16 @@ def run_8_10(r):
         return False, "stopped before the last protocol"
     # the verdict: every row of this run as its registered prediction
     with open(os.path.join(ROOT, "docs", "bench_marathon.json")) as f:
-        pred = {x["id"]: x.get("prediction") for x in json.load(f)["rows"]}
+        # "expected" (bench_marathon.md 4.4) is what a row is to do after a change to how it is
+        # recorded; the prediction registered on 2026-12-21 stays beside it
+        pred = {x["id"]: x.get("expected") or x.get("prediction") for x in json.load(f)["rows"]}
     rows = re.findall(r"\[\d+/\d+\] (\S+)\s+(pass|fail)", out)
     if not rows:                        # FB-050: a run that skipped every row is not a pass
         return False, "nothing run: every protocol already has a result"
-    off =["%s %s (predicted %s)" % (i, res, pred.get(i)) for i, res in rows if res != pred.get(i)]
-    r.notes.append("%d rows, %d as predicted%s" % (len(rows), len(rows) - len(off),
-                                                   ": not as predicted: " + "; ".join(off) if off else ""))
-    return not off, "not as predicted: " + "; ".join(off) if off else ""
+    off = ["%s %s (expected %s)" % (i, res, pred.get(i)) for i, res in rows if res != pred.get(i)]
+    r.notes.append("%d rows, %d as expected%s" % (len(rows), len(rows) - len(off),
+                                                  ": not as expected: " + "; ".join(off) if off else ""))
+    return not off, "not as expected: " + "; ".join(off) if off else ""
 
 
 RUNS = {

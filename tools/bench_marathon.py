@@ -78,6 +78,8 @@ BUF_SAMPLES = 32 * 1024
 MIN_SAMPLES = 3                                        # samples in the shortest pulse
 RECORD_MAX_S = 9.0                                     # the 10 s recording, less the start
 BENCH_PHASE_NS = 370                                   # sampling phase of the prediction (any fixed value)
+RESET_MARK = (1, 19)                                   # tile 1 raises uo3 (DIO 0) at the start (fw/reset_mark.s)
+FROM_RESET = {"dsi"}                                   # Record-mode rows whose check measures from reset (FB-051)
 TRIG_PIN = 21                                          # uo5 = DIO 6, the fast workspace's trigger
 SKIP = 64                                              # start-up writes, as tools/faults.py
 PLAN = os.path.join(ROOT, "docs", "bench_marathon.json")
@@ -384,9 +386,23 @@ def run(argv):
                 os.environ["KEYER_WF_WORKSPACE"] = BUFFERS[r["mode"]][1]
             else:
                 os.environ.pop("KEYER_WF_WORKSPACE", None)      # the catalogue's Record-mode workspace
+            mark = RESET_MARK if pid in FROM_RESET and not buffered else None
+            if mark and mark[1] in case["pins"].values():
+                raise bc.BenchError("the reset mark's pin %d is one of this protocol's" % mark[1])
+            # a buffered row whose first edge is further before the trigger than the workspace keeps
+            pre = r.get("pre_max_us") or 0
+            os.environ.pop("KEYER_WF_PRE_US", None)
+            if buffered and pre > BUFFERS[r["mode"]][2]:
+                want = 50 * int(pre * 1.5 / 50 + 1)
+                if want + 1.1 * r["active_us"] <= BUF_SAMPLES * 1e6 / BUFFERS[r["mode"]][0]:
+                    os.environ["KEYER_WF_PRE_US"] = str(want)
+            # a row the survey lists with pulses shorter than its mode resolves (MIN_SAMPLES samples):
+            # its lines are read as one bus that takes that long to change (bench_marathon.md 4.4)
+            rate = BUFFERS[r["mode"]][0] if buffered else RECORD_RATE
+            settle = MIN_SAMPLES * 1e9 / rate if r["min_pulse_us"] * 1e-6 * rate < MIN_SAMPLES else None
             args = argparse.Namespace(serial=a.serial, clock=CLK, core=0, buffered=buffered,
                                       seconds=int(8 + r["run_s"] + 3) if not buffered else 20,
-                                      rate=RECORD_RATE, lead=8 if not buffered else 1)
+                                      rate=RECORD_RATE, lead=8 if not buffered else 1, mark=mark)
             stale = os.path.join(ROOT, "captures", "wf", name + ".status")
             if os.path.exists(stale):           # an earlier take's: it must not pass for this capture's
                 os.remove(stale)
@@ -405,7 +421,15 @@ def run(argv):
                     raise NoCapture("%s: %s" % (type(e).__name__, str(e)[:200]))
             res["capture"] = os.path.relpath(path, ROOT)
             res["outbox"] = " ".join("%02X" % b for b in out or [])
-            bc.judge_csv(case, path, int(case["clk_hz"]), dio=DIO)     # the check's own clock
+            bc.judge_csv(case, path, int(case["clk_hz"]), dio=DIO,     # the check's own clock
+                         rate_hz=BUFFERS[r["mode"]][0] if buffered else RECORD_RATE,
+                         mark_dio=DIO[mark[1]] if mark else None, settle_ns=settle)
+            if settle:
+                res["settle_ns"] = int(settle)
+            if mark:
+                res["reset_mark"] = "DIO %d" % DIO[mark[1]]
+            if os.environ.get("KEYER_WF_PRE_US"):
+                res["pre_us"] = int(os.environ["KEYER_WF_PRE_US"])
             res["result"] = "pass"
         except NoCapture as e:
             if count:

@@ -183,6 +183,49 @@ take's 60 rows are kept as
 `captures/bench_1225/sweep_20261225_214922_film/results_take2.jsonl`;
 section 5 is written again from the third take.
 
+### 4.4 Before the third filmed run (2026-12-25, 23:40): how three rows are recorded and read
+
+Ahan's decision (FACTORY_LOG F-026): the fails that come from the bench
+harness are fixed before the sweep is filmed again. Nothing in the chip,
+the firmware or the judges' checks is changed, and the prediction of
+section 4 stays as registered. Three rows are affected.
+
+- **`aud`** (4.1). The fast workspace takes two samples a clock cycle
+  (100 MS/s, 50 MHz), so an edge time is a whole or a half cycle. The
+  harness rounded exact halves to the even cycle, which read a steady
+  5-cycle AUDCK as 6, 4, 6, 4; the take-2 recording has every AUDCK
+  period at exactly 100 ns (3227 of 3227). It now reads a recording one
+  way throughout (FB-053). Both kept recordings pass, the one of 16:21
+  with 90 and 110 ns periods included; on the board 23:36: pass.
+- **`dsi`** (4.2). A Record-mode row whose check measures from reset
+  gets a reset mark: tile 1 runs `fw/reset_mark.s`, started by the same
+  register write as tile 0, and raises uo3 (DIO 0); the harness counts
+  time from that edge. On the board 23:37: first start edge 5.833 ms
+  after the mark (the firmware's 7 T; the judge allows 5 to 10 ms): pass.
+- **`seven_segment`**, predicted **fail** in section 4 because its first
+  character is on the wire 155 us before the trigger and the workspace
+  keeps 100 us. A buffered row whose `pre_max_us` is beyond what the
+  workspace keeps is now recorded with more before the trigger (here
+  250 us; `KEYER_WF_PRE_US`, FACTS_PROTOCOLS B4), when its activity
+  still fits the buffer. On the board 23:38: pass; in the unfilmed run
+  at 23:39 it then read "8 8 0 J1 2 ...": the firmware writes segments
+  A, B, C one at a time and D to G together (its own comment), so a
+  change of character passes through other patterns for 100 to 200 ns,
+  and the 10 MS/s sampler shows one or not by its phase. This is the one
+  row the survey lists with pulses shorter than its mode resolves
+  (`min_pulse_us` 0.12, under 3 samples). Such a row's lines are now read
+  as one bus that takes 3 samples (300 ns) to change; with that, 8 of 8
+  runs on the board pass (23:52; 2 of those 8 recordings fail without
+  it), and the recording of 23:39 passes. So the registered
+  prediction's reason no longer holds, and this row is **expected to
+  pass**; `docs/bench_marathon.json` keeps `"prediction": "fail"` and
+  adds `"expected": "pass"`. The sweep's verdict compares each row with
+  what is expected here.
+
+Expected in the third filmed run: 60 of 60 pass. The 27 rows that had
+no recording in the second take were run once, unfilmed, on the board
+before it (`captures/bench_1225/marathon_practice.jsonl`).
+
 ## 5. Results
 
 Written by `tools/bench_record.py` from `captures/bench/marathon.jsonl` on 2026-12-25 22:30; the list and the prediction above are unchanged. 60 of 60 run: 31 pass, 29 fail; 32 as predicted.
