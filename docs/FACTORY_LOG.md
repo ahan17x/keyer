@@ -1814,6 +1814,47 @@ changes when its kept recording is judged again (the worklog of
 - **Found by:** QA (Q-010). **Lesson:** a run that a page quotes writes
   its rows where the repository keeps them, when it is run.
 
+### FB-063 2026-12-26 tools/test_evening.py: `test_a_missing_need_fails_before_the_board` opened a folder where it wanted the log
+
+- **Symptom:** IsADirectoryError, once in seven runs on the hardware
+  session's machine: a flaky test that could turn `check` red.
+- **Root cause:** the test opened the first directory entry beginning
+  "8_6"; a run leaves its log and a folder of that name, and which the
+  listing gives first depends on the file system.
+- **Found by:** the hardware session, running fw at 97e0794.
+- **Now covered by:** the test takes the entry that ends in `.log`
+  (25c4536).
+
+### FB-062 2026-12-26 tools/evening.py, tools/bench_replay.py: 8.4's AD3 recording was too short for the record, and the comparison could not finish
+
+- **Symptom,** from trying 8.4's steps on the board after FB-061 (the
+  bench command's own calls, outside the ledger): the record of 106
+  writes took 35.3 s where the AD3's 40 s recording, started up to 8 s
+  earlier, is sure to cover 32 s; and `compare` on two such recordings
+  had not ended after 10 minutes, twice.
+- **Root cause:** (a) the 40 s was chosen on the model's timing; on
+  the bench a write takes about a third of a second of serial traffic.
+  (b) `read_waveforms_csv` holds every row of the CSV, 40 to 70 million
+  lists of floats. (c) sigrok-cli reads a VCD sample by sample at its
+  1 ns timescale, and the bus is idle for all but some 150 ms of the
+  recording.
+- **Found by:** the rehearsal on the board; none of 8.4 past its first
+  write had run there before.
+- **Fix:** the recordings are 70 s (`AD3_SECONDS`), and a step that
+  outlasts what they cover fails saying so; `ad3_capture.changes_csv`
+  writes a recording's changes only, line by line (18 s for 70 million
+  rows), and `bench_replay` reads that; `squeeze_idle` cuts every
+  stretch with no edge to 1 ms before sigrok reads it.
+- **Now covered by:** on the board: record 34.8 s, replay 15.9 s (106
+  recordings, no underrun), compare 38 s: 106 transfers in each, the
+  same, and the 106 writes of the text written.
+  `test_a_csv_cut_to_its_changes_reads_the_same`,
+  `test_idle_time_is_cut_and_nothing_else`. (25c4536, whose message
+  says 45 tests passed; it was 37.)
+- **Lesson:** as FB-061: every step of a bench run is tried on the
+  board, with its recordings at their real length, before the run that
+  counts.
+
 ### FB-061 2026-12-26 tools/bench_replay.py (`record`): 8.4's first run on the board failed at the first write, the harness's message split in two
 
 - **Symptom:** `bench 8.4`, Ahan's run of 16:44 (not filmed, the first
@@ -1840,8 +1881,9 @@ changes when its kept recording is judged again (the worklog of
   message says how many entries were recorded and how many were idle.
   `bench 8.4` also fails a step that outlasts the AD3's 40 s recording,
   saying so. 106 writes where there were 89.
-- **Now covered by:** `test_every_write_reaches_tile_0_in_one_push`.
-  Not yet shown on the board: the run is to be made again.
+- **Now covered by:** `test_every_write_reaches_tile_0_in_one_push`,
+  and on the board: the run of 18:13 the same day passed, 106 writes
+  each ending in its STOP.
 - **Lesson:** the model's host is instant and the bench's is not. A
   bench step whose timing depends on the host is tried on the board
   before the run that counts; this one was never run there because the
@@ -2283,6 +2325,8 @@ changes when its kept recording is judged again (the worklog of
 - 2026-12-26 (10:45): from the hardware session: QA's list on branch `qa` (docs/QA.md, F12 to F19, F23 to F25) of damaged recordings the bench checks still pass; for the sweep F18 (a stuck TxEN, LDAC or chip select), F25 (jtag_master's IR/DR), F19 (28 rows' rate not judged), F14, F23. None is closed on fw yet; put to Ahan before the fourth take. F23 holds for this take by hand: `captures/bench/marathon.jsonl` is absent and the 10:30 rows went to a file of their own, now kept as `pre_take4_20261226_1030.jsonl` (they were only in a scratch folder: the hardware session's catch).
 - 2026-12-26 (afternoon): F-027, after the filming (Ahan's six items). QA's bench findings F12 to F25 closed in the checks (FB-055, FB-056); `check`'s one red test fixed (FB-057, 45983c0, whose message misspells the first red commit ffd79dc as "ffdc79d"); QA's F1 to F11 fixed, one commit a finding, each named (fe83027 to b65a3ea); the 10BASE-T jitter limit (9 ns against the standard's 13.5 ns) at every place PEERS.md says receive works; 8.2, 8.3, 8.5's LED version and 8.12 marked not run in BENCH 8.9, each section, VIDEO.md, FACTORY.md and docs/bench_1225.md; the D-108 review's firmware items (quickstart at 60 MHz and its progress line, PROTOCOLS.md's head and its list of the other firmware). The hardware session read e842d04 and found the model comparison leaving edges out (FB-058); rewritten the same afternoon (936bf76). It read that too and found a line could stop early at the end of a long recording (FB-059); closed the same evening. The filmed runs judged again without the board (6292519): no run's result changes; one row inside the second sweep, `aud`, was a fail on film and passes now (FB-053). Ahan ran 8.4 at 16:44, before I had said it was ready: fail at the first write, the harness's 17-byte message split in two pushes 22 ms apart (FB-061); fixed, to be run again. The hardware session's FB-060 (gl_sdf filter) fixed.
 
+- 2026-12-26 (evening, the board plugged in again): 8.4's steps tried on the board with the bench command's own calls, outside the ledger. The record now ends every write in its STOP (FB-061's fix holds), but took 35 s of the AD3's 40, and the comparison did not finish on recordings that long (FB-062): recordings 70 s, the CSV read by its changes, the idle time cut before sigrok. `bench lines`' check run by hand: all 16 lines OK. Then Ahan's run of 18:13, not filmed: pass (record 106 writes; the OLED's VCC pulled and put back; replay of 106 recordings, no underrun; the display as recorded; sigrok reads the same 106 transfers in both recordings, and they are the text written). The hardware session's flaky test fixed (FB-063). CI on 97e0794: test, docs, protocols, sigrok, latency green; check running. Local on the final tree: pytest tools/ 3328 passed, 134 skipped.
+
 ### 2026-12-26: for the hardware session, what the merge of `fw` needs
 
 Written for the session that merges `fw` into `master` (HANDOFF's table
@@ -2299,7 +2343,7 @@ have not touched `master`, `src/`, `info.yaml` or docs/HANDOFF.md.
 | `check` (test_video1_keeps_a_fail_and_goes_on) | 45983c0 | fixed; FB-057. The `check` run on the push that carries this entry is the one to read |
 | The 10BASE-T jitter limit where PEERS claims receive | 6f4ab87 (docs/PEERS.md only) | done on `fw`; four sentences for master's pages are in 4 below |
 | D-108's firmware items | f1879e6 (quickstart `flip --clock 60e6`, the progress line), d401c5f (PROTOCOLS.md) | done. The quickstart's default stays 12 MHz (the model runs it in a second or two; `--clock`'s help says so), so README's "runs the model at 12 MHz" is still true; `--clock 60e6` now ends CAUGHT. `--vcd FILE` chooses where the waveform goes |
-| Runs not made | b912fa1 | 8.2, 8.3, 8.5's LED version and 8.12 are "not run" on every page (Ahan, F-027); 8.4 failed its first unfilmed run on the harness (FB-061) and is to be run again |
+| Runs not made | b912fa1 | 8.2, 8.3, 8.5's LED version and 8.12 are "not run" on every page (Ahan, F-027); 8.4, not filmed: fail at 16:44 on the harness (FB-061), pass at 18:13 |
 
 **2. The merge itself.** You rehearsed it on master 60d823e (your
 message of 2026-12-26): seven files conflict, HANDOFF's five
@@ -2385,11 +2429,14 @@ clean; each is one sentence, numbers from PEERS.md section 2 only):
 
 **5. Not done, stated.**
 
-- 8.4 (capture and replay) ran once on the board (2026-12-26 16:44,
-  not filmed) and failed at its first write, the harness's message
-  split in two (FB-061; BENCH 8.9 and docs/bench_1225.md have the row).
-  Fixed and tested on the model; not yet run again on the board. No
-  page claims a result for 8.4.
+- 8.4 (capture and replay) is run, not filmed, and may be cited with
+  both runs: 2026-12-26 16:44 fail at its first write, the harness's
+  message split in two (FB-061); 18:13 pass, after the steps were tried
+  on the board (FB-062): 106 writes recorded by tile 1 and replayed
+  with no firmware running, the display back after its power was
+  pulled (Ahan's reading), and sigrok reading the same 106 transfers in
+  the AD3's recordings of the record and of the replay, which are the
+  text written. BENCH 8.9 and docs/bench_1225.md have both rows.
 - QA has not re-checked F1 to F25 as fixed.
 - The playground page was not opened in a real browser after F8 to
   F11; its script is tested under Deno with a stand-in document. F11's

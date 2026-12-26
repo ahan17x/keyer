@@ -935,7 +935,7 @@ here when its judge exists.
 
 ## 8. The bench evening (firmware session; F-011 c, F-012 3)
 
-**What was run (2026-12-26).** Filmed on 2026-12-25: 8.5 (`lin`, `midi`, the MIDI version and its delay), 8.8, 8.11 and 8.6 as one video of seven tests; 8.10 (the protocol sweep) as a second video, its fourth take on 2026-12-26. Rehearsed, not filmed: 8.7. **Not run: 8.2, 8.3, 8.5's LED version and 8.12.** 8.4 is to be run once, not filmed. The text below is the plan as it was written before the evening; the results are in 8.9 and `docs/bench_1225.md`.
+**What was run (2026-12-26).** Filmed on 2026-12-25: 8.5 (`lin`, `midi`, the MIDI version and its delay), 8.8, 8.11 and 8.6 as one video of seven tests; 8.10 (the protocol sweep) as a second video, its fourth take on 2026-12-26. Rehearsed, not filmed: 8.7. **Not run: 8.2, 8.3, 8.5's LED version and 8.12.** 8.4 was run on 2026-12-26, not filmed: a first run at 16:44 failed on the harness (FACTORY_LOG FB-061) and the run at 18:13 passed (the display back from the replay, and sigrok reading the same 106 writes in the recorded and the replayed I2C). The text below is the plan as it was written before the evening; the results are in 8.9 and `docs/bench_1225.md`.
 
 This section belongs to the firmware session (`docs/FACTORY.md`, F-011 and
 F-012 in `docs/FACTORY_LOG.md`). It is one evening, 2026-12-25 or 12-26,
@@ -1785,7 +1785,7 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | 8.1 W1 to W4 | 2026-12-24 (evening) | | in: AD3 DIO 5 on J4-5 (W1); a jumper from J5-8 (uo5) to a free breadboard row (W2); AD3 DIO 6 on that row (W3); a jumper from it to J6-9 (ui7) (W4). The jumper path carried 4671 of 4671 bytes in every 8.7 run. W5 to W13 wait until the filming is finished (F-023) | no |
 | 8.2 OLED fastest I2C | | | **not run. Ahan, 2026-12-26: left out of the filming and not run; no page claims a result for it** | no |
 | 8.3 WS2812 T0H, T1H | | | **not run. Ahan, 2026-12-26: left out of the filming and not run; no page claims a result for it** | no |
-| 8.4 capture and replay | | | see the dated rows below (first run 2026-12-26 16:44: fail, cause found in the harness, FACTORY_LOG FB-061); one run, not filmed, with the check of QA F24 (the two recordings non-empty, the same, and the text written) | no |
+| 8.4 capture and replay | | | see the dated rows below: 2026-12-26 16:44 fail (the harness, FACTORY_LOG FB-061), 18:13 pass; not filmed; with the check of QA F24 (the two recordings non-empty, the same, and the text written) | no |
 | 8.5 fault `lin` (predicted caught) | | | see the dated rows below (8.5-lin; the filmed run: 2026-12-25 18:15) | |
 | 8.5 fault `midi` (predicted silent) | | | see the dated rows below (8.5-midi; the filmed run: 2026-12-25 18:17) | |
 | 8.5 LED version (predicted: LED 2 red on every flipped frame, the rest dim blue) | | | **not run. Ahan, 2026-12-26: left out of the filming and not run; no page claims a result for it** | no |
@@ -1886,7 +1886,8 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | ready load and check the build (single run, film) | 2026-12-26 10:49 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/ready_20261226_104947_film.log` | yes |
 | lines every AD3 wire on its pin (protocol sweep, film) | 2026-12-26 10:49 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261226_104952_film.log` | yes |
 | sweep 60 protocols, each against its prediction (protocol sweep, film) | 2026-12-26 10:50 | keyer-s5-97-g24b0e02 N=3 | pass; this run: 60 pass, 0 fail; all rows: 60 of 60 run, 60 pass, 0 fail; 59 as predicted; 60 rows, 60 as expected; log `captures/bench_1225/sweep_20261226_105022_film.log` | yes |
-| 8.4 capture and replay (single run, not filmed) | 2026-12-26 16:44 | keyer-s5-97-g24b0e02 N=3 | fail; record stopped; note added after the run: the harness sent the first write's 17-byte message to tile 0's 16-byte inbox in two parts, 22 ms apart on the serial link; the bus waited with SCL low and tile 1's capture filled with idle entries before the STOP (the AD3 shows the write whole on the wire, 127 clock pulses and the STOP). (22 ms is 271 idle entries of 82 us; the buffer holds 511). FACTORY_LOG FB-061; fixed in the harness, not yet shown by a run on the board; log `captures/bench_1225/8_4_20261226_164443.log` | no |
+| 8.4 capture and replay (single run, not filmed) | 2026-12-26 16:44 | keyer-s5-97-g24b0e02 N=3 | fail; record stopped; note added after the run: the harness sent the first write's 17-byte message to tile 0's 16-byte inbox in two parts, 22 ms apart on the serial link; the bus waited with SCL low and tile 1's capture filled with idle entries before the STOP (the AD3 shows the write whole on the wire, 127 clock pulses and the STOP). (22 ms is 271 idle entries of 82 us; the buffer holds 511). FACTORY_LOG FB-061; fixed in the harness, and the run of 18:13 passed; log `captures/bench_1225/8_4_20261226_164443.log` | no |
+| 8.4 capture and replay (single run, not filmed) | 2026-12-26 18:13 | keyer-s5-97-g24b0e02 N=3 | pass; display after the replay: as recorded; sigrok: the two recordings are the same, and the writes of the text written; log `captures/bench_1225/8_4_20261226_181342.log` | no |
 
 ### 8.10 Overnight: the bench marathon (F-013 a)
 
