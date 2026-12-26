@@ -159,6 +159,10 @@ cycles: the extra work does not add up from one round to the next.
   own program counter, flags and timer.
 - **Program memory.** Core 0 has 512 words, cores 1 and 2 have 256. The two
   threads share it.
+- **Between the threads.** They share no register and there is no data
+  memory. One can start and stop the other and see whether it runs. For
+  anything more they use output pins that the program has to spare: what one
+  thread writes, the other reads back at once. `fw/can.s` uses five.
 - **Pins.** Eight pins work both ways, eight are inputs, and six are outputs
   that programs may use. Signals from outside pass through two flip-flops
   before the core sees them, which guards against an edge that arrives at
