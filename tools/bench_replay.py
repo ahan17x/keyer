@@ -17,8 +17,13 @@ capture: arm, send it, wait for its status byte and a little more for the
 STOP, disarm, read the entries, check that they decode (tools/keyerhost.py
 decode_capture) to exactly the bytes sent, address ACKed, STOP included.
 A transaction is short enough (CHUNK data bytes) that its entries fit one
-capture buffer (511 entries: at most 3 entries a bit, 27 a byte). The
-entries of every transaction go to a JSON file.
+capture buffer (511 entries: at most 3 entries a bit, 27 a byte), and
+that its whole message to tile 0 fits the 16-byte inbox, so the host
+sends it in one go: a message in two parts leaves the bus waiting for
+the second with SCL low for as long as the host's link takes (22 ms on
+the bench), and the capture writes an idle entry every 4095 clocks (82
+us at 50 MHz) until its buffer is full. The entries of every
+transaction go to a JSON file.
 
 replay: every tile stopped (no firmware runs), OWN gives uio2 and uio3 to
 tile 1, tile 1's PINMODE makes them open-drain, and each recording is
@@ -57,7 +62,7 @@ GROUP, MASK = 0, 0xC
 START_PAT = 1 << SCL_BIT          # SCL high, SDA low
 IDLE_PINS = MASK                  # both released
 CAP_BASE, CAP_LEN = 0, 511        # tile 1 holds no program: its whole memory
-CHUNK = 12                        # data bytes a transaction (14 on the wire: 378 entries at most)
+CHUNK = 10                        # data bytes a transaction: 12 on the wire, and a 16-byte message to tile 0
 DEFAULT_OUT = os.path.join(HERE, "..", "captures", "replay", "oled.json")
 CMD_LEN = {0xD5: 2, 0xA8: 2, 0xD3: 2, 0x8D: 2, 0x20: 2, 0xDA: 2, 0x81: 2, 0x21: 3, 0x22: 3}
 
@@ -134,9 +139,12 @@ async def record(fe, h0, h1, payloads, addr, clock_hz, i2c_hz, settle, log=print
     await h0.run(1)
     recs = []
     for i, p in enumerate(payloads):
+        msg = bench.i2c_write(addr, p)
+        if len(msg) > kh.FIFO_DEPTH:                  # two pushes: the bus would wait between them
+            raise kh.KeyerError("write %d: a %d-byte message does not fit the inbox in one go" % (i, len(msg)))
         await h1.capture_config(GROUP, MASK, START_PAT, MASK, base=CAP_BASE, length=CAP_LEN)
         await h1.capture_arm()
-        await h0.push(0, bench.i2c_write(addr, p))
+        await h0.push(0, msg)
         st = await h0.pop(0, 1, wait=True)
         if st[0] != 0:
             raise kh.KeyerError("write %d: status %02X (no ACK from 0x%02X)" % (i, st[0], addr))
@@ -149,7 +157,8 @@ async def record(fe, h0, h1, payloads, addr, clock_hz, i2c_hz, settle, log=print
         e = trim(await h1.capture_read())
         bad = check_entries(e, addr, p)
         if bad:
-            raise kh.KeyerError("write %d: %s" % (i, bad))
+            idle = sum(1 for (d, v), (_, w) in zip(e[1:], e) if v == w)
+            raise kh.KeyerError("write %d: %s (%d entries of %d, %d of them idle)" % (i, bad, len(e), CAP_LEN, idle))
         recs.append(e)
         log("write %2d: %2d bytes, %3d entries" % (i, len(p) + 1, len(e)))
     await h0.stop()

@@ -34,6 +34,16 @@ def test_transactions_keep_commands_whole_and_cover_the_frame():
         assert data == bench.oled_frame("HELLO KEYER", h)
 
 
+def test_every_write_reaches_tile_0_in_one_push():
+    """The bench run of 2026-12-26: a 17-byte message went to the 16-byte
+    inbox in two pushes, 22 ms apart on the host's link; the bus waited
+    with SCL low and the capture filled with idle entries before the STOP."""
+    import keyerhost as kh
+    for h in (32, 64):
+        for text in ("REPLAYED BY KEYER", "KEYER", "HELLO KEYER"):
+            assert all(len(bench.i2c_write(bench.OLED_ADDR, p)) <= kh.FIFO_DEPTH for p in br.transactions(text, h))
+
+
 def test_record_then_replay_gives_the_same_transfers():
     rec, rep, recs = _run()
     assert len(rec) == 3 and rec == rep

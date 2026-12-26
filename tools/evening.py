@@ -520,6 +520,11 @@ def run_8_3(r):
     return True, ""
 
 
+# 8.4's AD3 recordings are 40 s long and start up to 8 s before the board does: a step that takes
+# longer than this is not all in its recording, and is failed for that, not for what sigrok then reads.
+AD3_COVERS = 32
+
+
 def loaded(r):
     """The Dock answers with three tiles; if it does not (it has just been
     plugged in, so the FPGA is empty), keyer.fs is loaded first, as
@@ -536,18 +541,26 @@ def run_8_4(r):
     loaded(r)
     r.step("step 1 of 4: tile 0 writes REPLAYED BY KEYER, tile 1 records every write")
     p = capture(r, "replay_rec", 40, 1000000)
+    t = time.time()
     code, _ = r.sh("python", "tools/bench_replay.py", "--serial", port(), "--clock", "50e6", "record", "REPLAYED BY KEYER")
+    took = time.time() - t
     finish_capture(r, p, "replay_rec")
     if code:
         return False, "record stopped"
+    if took > AD3_COVERS:
+        return False, "the record took %d s, longer than the AD3's recording covers (%d s)" % (took, AD3_COVERS)
     r.step("step 2 of 4: unplug the OLED's VCC wire at J4-1, count two, plug it back")
     r.wait_enter("the display is dark")
     r.step("step 3 of 4: every core stopped, tile 1 replays the recordings")
     p = capture(r, "replay_rep", 40, 1000000)
+    t = time.time()
     code, out = r.sh("python", "tools/bench_replay.py", "--serial", port(), "--clock", "50e6", "replay")
+    took = time.time() - t
     finish_capture(r, p, "replay_rep")
     if code or "no underrun" not in out:
         return False, "the replay stopped or underran"
+    if took > AD3_COVERS:
+        return False, "the replay took %d s, longer than the AD3's recording covers (%d s)" % (took, AD3_COVERS)
     seen = r.ask("does the display show REPLAYED BY KEYER, as after step 1?")
     r.step("step 4 of 4: sigrok reads both recordings")
     code, out = r.sh("python", "tools/bench_replay.py", "compare", "captures/wf/replay_rec.csv", "captures/wf/replay_rep.csv")
