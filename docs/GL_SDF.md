@@ -334,6 +334,10 @@ is per corner, and is the number the same judge compared without delays
 | 4 of 6 | `gl_sdf_ext` 51927938849 (33fbf1d) | 20 | 60 of 60 | 4,531,587 | the same, all as they must |
 | 5 of 6 | `gl_sdf_ext` 51933603996 (d615ca3) | 17 | 51 of 51 | 4,149,243 | the same, all as they must |
 
+**Batches 1 to 5 together: all 97 judges that were not drawn, 291 of 291
+cases passed, 22,514,259 cycles compared, no job lost and none rerun.**
+Batch 6 repeats the twelve drawn judges and adds nothing to this count.
+
 Batches 1 and 2 run on netlists with 51,737 cell delays and 108,118
 (fast), 108,117 (typical) or 108,111 (slow) of the SDF's 108,309 wire
 delays. The rest, 191 to 198 per corner, were in a form

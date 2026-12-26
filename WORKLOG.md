@@ -1604,3 +1604,10 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
 - **`fw`'s `check` is red** (four runs, one test, `test_evening.py`): the
   cause and the fix are in HANDOFF's list for the move. Master's `check` on
   3696bf3 was still running, the one on 0bb9033 queued.
+- **Extension batch 5** (gl_sdf_ext 51933603996): 51 of 51, 4,149,243
+  cycles, checked as before. All 97 undrawn judges are done: 291 of 291,
+  22,514,259 cycles, none rerun. Batch 6 (the twelve drawn, repeated)
+  running: 51937401811.
+- **BUGS 203:** `timing_proof` red on 0bb9033 (51935347799): the tool
+  installer met GitHub's anonymous API limit; no proof ran. The workflow
+  now passes the job's token. Rerun by hand on 00fc6eb: 51937453946.

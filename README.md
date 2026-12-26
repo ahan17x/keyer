@@ -45,6 +45,9 @@ gives the command or workflow that checks each one):
   green on some failures; the gaps are fixed, the runs were repeated with
   the same result, and three planted faults (a floating output, a stuck
   program counter bit, delays twice the layout's) each fail as they must.
+  Of the 109 catalogue protocols, a pre-registered draw of 12 passes with
+  the layout's delays at all three corners; as an extension beyond that
+  draw, so do the other 97 ([docs/GL_SDF.md](docs/GL_SDF.md)).
 - **Mutation testing:** of 3,478 single-line faults in the frozen RTL,
   the tests and proofs catch 3,340 and none survives; 63 are proved
   equivalent by Yosys, 72 are judged equivalent on a written reason, one

@@ -103,7 +103,7 @@ the commit that added this file.
 | S96 | IHP Open PDK at `e73adb4045731ddec21634146d536380057f6a26` (the `PDK_VERSION` in the freeze's `tt_submission/pdk.json`): `ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_stdcell.v` | `https://github.com/IHP-GmbH/IHP-Open-PDK` (sparse clone at that commit) | fetched 2026-12-23; sha256 `485945f1…` |
 | S97 | The freeze's layout run, GitHub Actions run 51012864700 (commit `384d9a04`, LibreLane 3.1.0rc1), artifact `GDS_logs`: `runs/wokwi/final/sdf/<corner>/tt_um_ahan17x_keyer__<corner>.sdf`, `final/sdc/tt_um_ahan17x_keyer.sdc`, `final/nl/tt_um_ahan17x_keyer.nl.v`, `58-openroad-stapostpnr/summary.rpt` | `gh run download 51012864700 -n GDS_logs` | fetched 2026-12-23; the final netlist is byte-equal (`cmp`) to the `tt_submission` netlist of the same run |
 | S98 | OpenSTA, `parallaxsw/OpenSTA` `master` at `3fbafe9c07cd8122a3b7dcf9f248662f8baf11c4`: `sdf/SdfReader.cc` (last changed 54bb094c), `sdf/SdfWriter.cc` (84da341e) | `gh api repos/parallaxsw/OpenSTA/contents/sdf/SdfReader.cc` | fetched 2026-12-26; newer than the "3.1.0" that wrote S97's files, so it is used for the reader's meaning, not for why the writer chose a form |
-| S99 | YosysHQ/setup-oss-cad-suite, README and action.yml at tag v3 | https://github.com/YosysHQ/setup-oss-cad-suite (fetched 2026-12-26 through the GitHub API) |
+| S99 | YosysHQ/setup-oss-cad-suite, README and action.yml at tag v3 | <https://github.com/YosysHQ/setup-oss-cad-suite> | fetched 2026-12-26 through the GitHub API |
 
 **Not reachable.** IEEE Std 802.3 (any revision): IEEE Xplore returns an
 empty response without a signed-in account, and the IEEE GET programme
