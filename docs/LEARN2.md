@@ -66,6 +66,7 @@ The new readings are the subject of the rounds below.
 | round 1 | 129 | `sbus_futaba`, `rc_encode` | none |
 | round 2 | 130 | `pjon` | none |
 | round 3 | 134 | `ir_sirc`, `ir_nec`, `t55xx`, `synth_toggle` | none |
+| round 4 | 136 | `synth_stuffend`, `synth_stuffeq` | none |
 
 Of the 22 cases that fail at the start, 8 are the open development cases,
 2 are the status-byte cases and 12 are the failures of the first test.
@@ -179,4 +180,33 @@ program's pause there is whatever its code takes.
 `synth_stuffeq`, `adf435x`, `arm_etmv3`, `tlc5620`, `dcf77`, `sipi`,
 `graycode`, `em4305`, `spdif`, `morse`, `xy2_100`, `ltc26x7`, `pjdl`, for
 the reasons in round 1's table.
+
+### Round 4: stuffed bits
+
+**The class.** A sender that puts in an extra bit after a run of equal
+ones (`synth_stuffend`, `synth_stuffeq`; CAN, USB and HDLC do it). The
+first learner names the rule and gives up, because every later bit moves.
+
+**What changed.** A third new reading, "stuffed", for one line or two
+that are each other's complement.
+
+- It tries every rule "after n bits at one level" and "after n equal
+  levels", n from 2 to 8, takes the extra bits out, and keeps a rule only
+  if all recordings then have one length and one ending.
+- What is left goes through the search for payload and checks of round 1,
+  so a CRC under the stuffing is found. A payload bit may also say
+  whether the level stays or turns, as on USB.
+- The routine that sends a bit counts the run and puts the extra bit in.
+- It learns that an extra bit, or the ending, comes a few cycles sooner
+  after its tick than the other bits do, and does the same.
+
+**Score.** 134 before, 136 after. Gained `synth_stuffend` (30 words) and
+`synth_stuffeq` (46). Nothing that passed before fails. 25 tests on
+made-up formats pass, one of them only after I allowed it more: the
+first change of a message now comes sooner, up to 5 cycles against the
+rest where 3 were allowed. The next round mends that.
+
+**What still fails.** `synth_serbranch`, `adf435x`, `arm_etmv3`,
+`tlc5620`, `dcf77`, `sipi`, `graycode`, `em4305`, `spdif`, `morse`,
+`xy2_100`, `ltc26x7`, `pjdl`, for the reasons in round 1's table.
 

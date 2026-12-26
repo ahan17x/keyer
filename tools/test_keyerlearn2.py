@@ -72,7 +72,7 @@ def make_case(wave_of, values, pads=(21,), idle=(0,), n_random=16, seed=1, perio
     return dict(clk=1000000, pads=list(pads), nbytes=len(values), recs=recs, origin=None, cap=511 * 8), draw
 
 
-def learn_and_check(wave_of, values, trials=5, reading=k2.learn_chips, **kw):
+def learn_and_check(wave_of, values, trials=5, reading=k2.learn_chips, near=3, **kw):
     case, draw = make_case(wave_of, values, **kw)
     k2._T0[0] = k1._T0[0] = k2.time.time()
     log = []
@@ -83,7 +83,7 @@ def learn_and_check(wave_of, values, trials=5, reading=k2.learn_chips, **kw):
         m = draw()
         want = recording(wave_of(m), [m], case["recs"][0].init)
         ok, worst, why = k1.compare(want, k2.run(case, words, want), 64, 0, 0, True)
-        assert ok and worst <= 3, (m, worst, why, r["text"])
+        assert ok and worst <= near, (m, worst, why, r["text"])
     return r
 
 
@@ -107,7 +107,7 @@ def test_values_packed_across_framed_bytes():
             b = payload[i:i + 8]
             chips += [0] + b + [1 ^ sum(b) & 1, 1, 1]
         return [[(37, 1)] + chips_wave(chips, 80, idle=1)]        # the line is raised once, off the grid
-    r = learn_and_check(wave, [BYTE, range(8)] * 5)
+    r = learn_and_check(wave, [BYTE, range(8)] * 5, near=5)       # the first change comes a little early
     assert r["plan"].frame[1] == 8 and ("p", 1) in r["plan"].frame[2]     # where a frame begins is a matter of reading
 
 

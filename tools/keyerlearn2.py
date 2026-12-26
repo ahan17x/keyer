@@ -99,6 +99,8 @@ def fit_period(times, tol=2, least=LEAST):
 
 class Chips(object):
     events = False
+    lead = 0
+    own = {}
     """The wave on a grid: W[ch][i] is one int, bit r the level of channel
     ch in recording r during chip i. Chip i begins T * i cycles after the
     recording's first change; off[ch] is how late the channel is written."""
@@ -714,6 +716,7 @@ class Events(object):
     what kind of event it is, and the rows W hold, one bit a recording,
     which of two lengths the rest and the burst have there."""
     events = True
+    lead = 0
 
 
 def carrier(recs, ch):
@@ -1020,6 +1023,259 @@ def number_labels(lines):
     return out
 
 
+# ---------------------------------------------------------------- stuffed bits
+
+class Stuff(object):
+    """After n bits in a row at one level (one: 0 or 1; None: at either) a
+    bit of the other level is put in, from payload bit 0 on. diff: a
+    payload bit is not a level: 1 leaves the line as it is, 0 turns it."""
+    __slots__ = ("one", "n", "diff", "run", "level", "late")
+
+    def __str__(self):
+        return "after %d %s in a row a bit of the other level is put in%s" % (
+            self.n, "equal levels" if self.one is None else "bits of level %d" % self.one,
+            "; a payload bit says whether the level stays" if self.diff else "")
+
+
+def whole_steps(ts, tol, least):
+    """The largest whole number of cycles that every time is within tol of a
+    multiple of, but for one common offset: (it, the offset), or None."""
+    allt = sorted(set(t for x in ts for t in x), reverse=True)
+    small = min(b - a for x in ts for a, b in zip(x, x[1:]))
+    for k in range(1, 41):
+        for T in range(int((small + 2 * tol) // k) + 1, int((small - 2 * tol) // k) - 1, -1):
+            if T < least:
+                continue
+            lo = hi = 0                         # the first change may itself lie off the grid of the others
+            for t in allt:
+                d = t - round(t / float(T)) * T
+                lo, hi = min(lo, d), max(hi, d)
+                if hi - lo > 2 * tol:
+                    break
+            else:
+                return T, (lo + hi) / 2.0
+    return None
+
+
+def levels(case, singles, skip):
+    """One channel (or two that are each other's complement) as a level for
+    every bit time: (T, tolerance, [levels of each recording, from its first
+    change to its last])."""
+    seqs = [k1.merged(r)[skip:] for r in singles]
+    if any(len(s) < 2 for s in seqs):
+        raise Decline("a recording shows no change")
+    first = [[x for x in s if x[1] == 0] for s in seqs]
+    if len(case["pads"]) > 2 or any(not f for f in first):
+        raise Decline("stuffed bits on more than one line")
+    if len(case["pads"]) == 2:
+        for f, s in zip(first, seqs):
+            o = [x for x in s if x[1] == 1]
+            if len(o) != len(f) or any(abs(a[0] - b[0]) > 8 or a[2] == b[2] for a, b in zip(f, o)):
+                raise Decline("stuffed bits on two lines that are not each other's complement")
+    ts = [[t - f[0][0] for t, _, _ in f] for f in first]
+    for tol in (2, 4, 7):
+        fit = whole_steps(ts, tol, max(LEAST, 6 * tol))
+        if fit:
+            break
+    if not fit:
+        raise Decline("the changes lie on no common time grid")
+    T, mid = fit
+    # how late each change is on the grid that begins with the first one, by its place
+    late = [dict((int(round((t - mid) / float(T))), int(t - round((t - mid) / float(T)) * T)) for t in x[1:]) for x in ts]
+    out = []
+    for f, t in zip(first, ts):
+        row = []
+        for i in range(len(f) - 1):
+            row += [f[i][2]] * int(round((t[i + 1] - mid) / float(T)) - round((t[i] - mid) / float(T)))
+        out.append(row + [f[-1][2]])
+    return T, 2 * tol, late, out
+
+
+def unstuff(row, at, one, n):
+    """The bits of a row of levels without the ones put in, from place `at`
+    on: (bits, place after each bit and what was put in after it, place after
+    the bit alone). The line stays at its last level for ever."""
+    bits, after, alone = [], [at], [at]
+    i, run, last = at, 0, None
+    while i < len(row) + n + 1:
+        b = row[i] if i < len(row) else row[-1]
+        i += 1
+        bits.append(b)
+        alone.append(i)
+        if one is None:
+            run = run + 1 if b == last else 1
+        else:
+            run = run + 1 if b == one else 0
+        last = b
+        if run == n:
+            x = row[i] if i < len(row) else row[-1]
+            if x == b:
+                after.append(None)
+                break
+            i += 1
+            last, run = x, 1 if one is None else 0
+        after.append(i)
+    return bits, after, alone
+
+
+def find_stuffing(rows):
+    """[(bits explained by moving, Stuff, first place, number of bits,
+    whether a bit is put in after the last one, bits of each recording,
+    tail)]."""
+    same = 0
+    while all(len(r) > same + 1 and r[same] == rows[0][same] for r in rows):
+        same += 1
+    out = []
+    for at in range(0, min(same, 4) + 1):
+        for one in (1, 0, None):
+            for n in range(2, 9):
+                tick()
+                got = [unstuff(r, at, one, n) for r in rows]
+                most = min(len(b) for b, _, _ in got)
+                found = 0
+                rest = rows[0][-1]
+                if any(r[-1] != rest for r in rows):
+                    raise Decline("the line does not come to rest at one level")
+                for N in range(max(4, same - at), most):
+                    if found >= 4:
+                        break
+                    for last in (True, False):
+                        ends = [(a if last else z)[N] for _, a, z in got]
+                        if None in ends or len(set(e - N for e in ends)) < 2:
+                            continue
+                        tails = set()
+                        for r, e in zip(rows, ends):
+                            t = r[e:]
+                            while t and t[-1] == rest:
+                                t.pop()
+                            tails.add(tuple(t) + (rest,))
+                        if len(tails) != 1:
+                            continue
+                        f = Stuff()
+                        f.one, f.n, f.diff = one, n, False
+                        out.append((sum(e - N - at for e in ends), f, at, N, last, [b[:N] for b, _, _ in got], tails.pop()))
+                        found += 1
+    return out
+
+
+def learn_stuffed(case, log):
+    recs = case["recs"]
+    singles = [r for r in recs if len(r.msgs) == 1 and r.complete]
+    multis = [r for r in recs if len(r.msgs) > 1 and r.complete]
+    if len(singles) < 3:
+        raise Decline("too few recordings of one message")
+    aff = k1.Affine([r.msgs[0] for r in singles])
+    errors = []
+    for skip in range(0, common_start(singles) + 1):
+        try:
+            T, tol, late, rows = levels(case, singles, skip)
+            plans = []
+            for _, f, at, N, last, got, tail in find_stuffing(rows):
+                for diff in (False, True):
+                    try:
+                        plans.append(stuffed_plan(case, singles, aff, skip, T, tol, f, at, N, last, got, tail, rows, diff, late))
+                    except Decline as e:
+                        errors.append(str(e))
+            if not plans:
+                raise Decline(errors[-1] if errors else "no rule for stuffed bits gives recordings of one length")
+            plans.sort(key=lambda x: x[0])
+            log("levels of %d cycles, %d readings with stuffed bits" % (T, len(plans)))
+            return smallest(case, [(x[1], x[2], "%d bits from chip %d on, %s" % (len(x[1].exprs), x[1].parts[0][2] if x[1].parts[0][0] == "raw" else 0, x[1].stuff))
+                                   for x in plans[:12]], singles, multis, log, errors)
+        except Decline as e:
+            log("the first %d changes made once: %s" % (skip, e) if skip else str(e))
+            errors.append(str(e))
+    raise Decline(errors[0])
+
+
+def stuffed_plan(case, singles, aff, skip, T, tol, f, at, N, last, got, tail, rows, diff, late):
+    """The recordings without the stuffed bits as chips, and the reading of
+    them: (what it leaves to checks, Plan, Chips)."""
+    R = len(singles)
+    full = (1 << R) - 1
+    ch = Chips()
+    ch.T, ch.tol, ch.E, ch.full = T, tol + 1, 1, full
+    ch.off = [0] * len(case["pads"])
+    ch.start = list(singles[0].init)
+    ch.init = list(ch.start)
+    ch.pre = k1.merged(singles[0])[:skip]
+    for t, c, v in ch.pre:
+        ch.init[c] = v
+    lv = [r[:at] + b + list(tail) for r, b in zip(rows, got)]
+    ch.n = len(lv[0])
+    ch.D = Steps([1] * ch.n)
+    w = [sum(x[i] << r for r, x in enumerate(lv)) for i in range(ch.n)]
+    ch.W = [w] + [[v ^ full for v in w]] * (len(case["pads"]) - 1)
+    p = Plan()
+    c = Cell()
+    c.P, c.k, c.prim, c.D, c.at, c.near = 1, 1, [(0, 0)], [1], at, 0
+    c.rule = dict(((0, q), (q, 1)) for q in range(len(case["pads"])))
+    p.cell = p.inner = c
+    p.frame = None
+    # the bits put in may come a little sooner or later after their tick than the others
+    extra = [set(a[k] - 1 for k in range(1, N + (1 if last else 0)) if a[k] is not None and a[k] - z[k] > 0 and a[k] - z[k] < 2)
+             for a, z in ((x[1], x[2]) for x in (unstuff(r, at, f.one, f.n) for r in rows))]
+    mine = [d for x, e in zip(late, extra) for i, d in x.items() if i in e]
+    rest = [d for x, e in zip(late, extra) for i, d in x.items() if i not in e]
+    a, b = k1._mode(rest) if rest else 0, k1._mode(mine) if mine else None
+    b = a if b is None or abs(a - b) < 3 else b
+    own = {}
+    for x, r in zip(late, (unstuff(r, at, f.one, f.n) for r in rows)):
+        e = (r[1] if last else r[2])[N]
+        for i, d in x.items():
+            if i >= e:
+                own.setdefault(at + N + i - e, []).append(d)
+    own = dict((i, k1._mode(d)) for i, d in own.items())
+    low = min([a, b] + list(own.values()))
+    ch.lead = max(0, low)
+    ch.off = [a - low] * len(case["pads"])
+    ch.own = dict((i, d - low) for i, d in own.items())
+    ch.own[0] = 0
+    stuff_off = (b - low) // 2
+    p.parts = ([("raw", 0, at)] if at else []) + [("cells", at, N)] + ([("raw", at + N, len(tail))] if tail else [])
+    p.stuff = Stuff()
+    p.stuff.one, p.stuff.n, p.stuff.diff, p.stuff.late = f.one, f.n, diff, stuff_off
+    p.last = last
+    p.stuff.run, p.stuff.level = 0, None
+    first = 0
+    if at == 0 and all(x[0] == lv[0][0] for x in lv):
+        # the first bit is counted but always the same: it can go out at once
+        p.stuff.level = lv[0][0]
+        p.stuff.run = 1 if f.one in (None, lv[0][0]) else 0
+        at, N = 1, N - 1
+        p.parts = [("raw", 0, 1), ("cells", 1, N)] + p.parts[1:]
+        first += 1
+    p.bits = w[at:at + N]
+    if diff:
+        if f.one is not None:
+            raise Decline("a payload bit that turns the level, and stuffing after one level only")
+        # against the level just before on the line, that of a bit put in too
+        was = [z[first:] for z in (unstuff(r, at - first, f.one, f.n)[1] for r in rows)]
+        p.bits = [sum((1 ^ rows[r][was[r][k]] ^ (rows[r][was[r][k] - 1] if was[r][k] else ch.init[0])) << r for r in range(R)) for k in range(N)]
+    p.exprs = [aff.solve(v) for v in p.bits]
+    p.checks = find_checks(p.bits, p.exprs, R, lambda x: None)
+    unexplained(p)
+    of = set(i for c in p.checks for i in range(c.at, c.at + c.w))
+    return len(p.checks) * 4 + sum(k1.weight(e) for i, e in enumerate(p.exprs) if e is not None and i not in of) + N, p, ch
+
+
+def stuff_code(f, pads, regs):
+    """What follows a bit: count, and put one in. A pin just written is
+    read back as it is two slots later."""
+    pin = pin_name(pads[0])
+    rs, rp = regs
+    ready = ["mov r2, %s" % rp, "not r2"] if len(pads) > 1 else []
+    other = ["outr %s, r2" % pin_name(pads[1])] if len(pads) > 1 else []
+    if f.one is not None:
+        w = ["%s %s" % ("clr" if f.one else "set", pin)] + (["%s %s" % ("set" if f.one else "clr", pin_name(pads[1]))] if len(pads) > 1 else [])
+        return ["nop", "nop", "bp%d %s, @>R" % (1 - f.one, pin), "djnz %s, @>X" % rs, "waitd 1"] + ["nop"] * f.late + w + ["@R:", "ldi %s, %d" % (rs, f.n), "@X:"]
+    put = ["xori %s, 1" % rp] + ready + ["waitd 1"] + ["nop"] * f.late + ["outr %s, %s" % (pin, rp)] + other + ["ldi %s, %d" % (rs, f.n - 1), "@X:"]
+    if f.diff:
+        return ["djnz %s, @>X" % rs] + put
+    return ["nop", "nop", "inr r2, %s" % pin, "cmp r2, %s" % rp, "beq @>Q", "mov %s, r2" % rp, "ldi %s, %d" % (rs, f.n), "@Q:",
+            "djnz %s, @>X" % rs] + put
+
+
 # ---------------------------------------------------------------- the program
 
 class Regs2(object):
@@ -1184,13 +1440,13 @@ def raw_code(ch, pads, a, n, full, level):
     chip before the next stretch begins. level: the pins' levels so far
     (updated)."""
     out = []
-    pend = ch.E
+    pend = ch.E if a else 0                 # the message's first change comes as soon as it can
     for i in range(a, a + n):
         wr = []
         for c in sorted(range(len(pads)), key=lambda c: ch.off[c]):
             v = 1 if ch.W[c][i] == full else 0
             if v != level[c]:
-                wr.append((ch.off[c], "%s %s" % ("set" if v else "clr", pin_name(pads[c]))))
+                wr.append((ch.own.get(i, ch.off[c]), "%s %s" % ("set" if v else "clr", pin_name(pads[c]))))
                 level[c] = v
         if wr:
             out += wait(pend, True) + spaced(wr)
@@ -1391,6 +1647,11 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
         if not pool:
             raise Late("out of registers for the second half of a check")
         creg["hold"] = pool.pop()
+    stuff = getattr(p, "stuff", None)
+    if stuff:
+        if len(pool) < 3:
+            raise Late("out of registers for the stuffed bits")
+        sregs = (pool.pop(), pool.pop() if stuff.one is None else None)
     state = None
     if any(e >> (1 + 8 * case["nbytes"]) for e in p.exprs if e is not None):
         if not pool:
@@ -1407,6 +1668,11 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
             pos += n * k
             for w in ws:
                 w.sent = sum(1 << (t if lsb else 15 - t) for t in range(min(16, w.n)))
+            if stuff:
+                was = stuff.level if stuff.level is not None else 2
+                if stuff.diff:
+                    was = ch.W[0][a - 1] & 1 if a else ch.init[0]
+                ws[0].pre = ["ldi %s, %d" % (sregs[0], stuff.n - stuff.run)] + (["ldi %s, %d" % (sregs[1], was)] if sregs[1] else []) + ws[0].pre
             marks.append(("words", len(words_all), len(ws)))
             words_all += ws
         else:
@@ -1445,7 +1711,17 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
     body = event_bit(ch, pads, inner) if ch.events else bit_code(inner, pads, ch.off, ch.E)
     shift = "shr r0" if lsb else "shl r0"
     s = ["send:"]
+    if stuff and stuff.diff:
+        pin = pin_name(pads[0])
+        body = ["%s @>T" % ("bcc" if neg else "bcs"), "xori %s, 1" % sregs[1], "ldi %s, %d" % (sregs[0], stuff.n), "@T:"]
+        if len(pads) > 1:
+            body += ["mov r2, %s" % sregs[1], "not r2"]
+        body += ["waitd 1", "outr %s, %s" % (pin, sregs[1])]
+        if len(pads) > 1:
+            body.append("outr %s, r2" % pin_name(pads[1]))
     body = body + check_steps(creg, body, lsb, neg, spare)
+    if stuff:
+        body += stuff_code(stuff, pads, sregs)
     if not used2:
         s += [shift] + body
     else:
@@ -1477,8 +1753,18 @@ def program(case, ch, p, how, full, pad_start=0, pad_gap=0, gap_ticks=8):
     if state:
         lines.append("ldi %s, 0" % state)
     lines += delay(pad_start)
-    lines += ["main:", "bfe main", "ldw r2, %d" % ch.T, "sett r2"]
-    lines += script
+    lines += ["main:", "bfe main"]
+    x = script[0].split("\n")
+    while ch.lead >= 3 and x[0] == "nop":
+        x.pop(0)
+    if ch.lead >= 5 and x[0].startswith(("set", "clr")) and p.parts[0][0] == "raw":
+        # the first change comes ahead of the grid of the others
+        k = next((i for i, y in enumerate(x) if not y.startswith(("set", "clr", "nop"))), len(x))
+        lines += ["ldw r2, %d" % ch.T] + x[:k] + delay(ch.lead // 2 - 3) + ["sett r2"]
+        script[0] = "\n".join(x[k:])
+    else:
+        lines += ["ldw r2, %d" % ch.T, "sett r2"]
+    lines += [x for x in script if x]
     if ch.events and ch.tail is not None:
         # the carrier goes on until there is another message
         x = event_code(ch, pads, ch.n - 1, (0, 0), (1, 1), False)
@@ -1683,7 +1969,10 @@ def check_all(case, words, recs, limit, skip=0):
     worst = 0
     for r in recs:
         tick()
-        ok, w, why = k1.compare(r, run(case, words, r), 64, 0, 0, True)
+        sim = run(case, words, r)
+        # a program that starts later than the device also ends later
+        late = max(0, (first(sim) or 0) - (first(r.edges) or 0))
+        ok, w, why = k1.compare(r, sim, 64 + late, 0, 0, True)
         if not ok:
             return False, w, "message %s: %s" % (" ".join(bytes(m).hex() for m in r.msgs), why)
         worst = max(worst, w)
@@ -1817,8 +2106,8 @@ def learn_chips_from(case, singles, multis, aff, skip, log, ch=None):
         cells = find_cells(ch.W, R, ch.D, can=lambda cell, nch: cell.k == 1)
         for x in cells:
             x[4].events = True
-    errors, best = [], None
-    todo = []
+    errors, plans = [], []
+    ch.full = full
     for _, P, s, j, cell, least in [x + (w,) for x in cells[:24] for w in (3, 2)]:
         name = "%d cells of %d %s with %d bits from %s %d on%s" % (j, P, "events" if ch.events else "chips", cell.k, "event" if ch.events else "chip", s, "" if least == 3 else ", sums of two bits as checks")
         try:
@@ -1830,6 +2119,16 @@ def learn_chips_from(case, singles, multis, aff, skip, log, ch=None):
             log("%s: %s" % (name, e))
             errors.append(str(e))
             continue
+        plans.append((p, ch, name))
+    return smallest(case, plans, singles, multis, log, errors)
+
+
+def smallest(case, plans, singles, multis, log, errors):
+    """The smallest program of any of the readings that reproduces every
+    recording."""
+    todo, best = [], None
+    for p, ch, name in plans:
+        full = ch.full
         for how in [(l, g, m) for m in (False, True) for g in (False, True) for l in (True, False)]:
             tick()
             say = "%s, %s bit first%s%s" % (name, "low" if how[0] else "high", ", complemented" if how[1] else "",
@@ -1838,21 +2137,21 @@ def learn_chips_from(case, singles, multis, aff, skip, log, ch=None):
                 size = words_in(program(case, ch, p, how, full))
                 if size > MAX_WORDS:
                     raise Late("the program has %d words, the tile holds %d" % (size, MAX_WORDS))
-                todo.append((size, len(todo), say, p, how))
+                todo.append((size, len(todo), say, p, ch, how))
             except Late as e:
                 log("%s: %s" % (say, e))
                 errors.append(str(e))
     todo.sort(key=lambda x: x[:2])          # the smallest program that reproduces every recording is taken
-    for size, _, name, p, how in todo[:40]:
+    for size, _, name, p, ch, how in todo[:40]:
         tick()
         try:
             text, words, worst, notes = build(
-                case, lambda ps, pg: program(case, ch, p, how, full, ps, pg), singles, multis, log, 3 + ch.tol, len(ch.pre))
+                case, lambda ps, pg: program(case, ch, p, how, ch.full, ps, pg), singles, multis, log, 3 + ch.tol, len(ch.pre))
         except Late as e:
             log("%s: %d words, %s" % (name, size, e))
             errors.append(str(e))
             if DEBUG:
-                print(program(case, ch, p, how, full))
+                print(program(case, ch, p, how, ch.full))
             continue
         log("%s: %d words, reproduces the recordings (worst %d)" % (name, len(words), worst))
         for c in p.checks:
@@ -1881,6 +2180,8 @@ def describe_chips(case, best):
            "A wave in steps of %s at %d Hz, on %s." % (
                " or ".join("%d cycles (%s)" % (d * ch.T, k1.fmt_time(d * ch.T, case["clk"])) for d in sorted(set(ch.D))[:5]), case["clk"], ", ".join(pin_name(x) for x in case["pads"])), "",
            "Read as %s." % best["name"], ""]
+    if getattr(p, "stuff", None):
+        out += ["Bits are put in that carry nothing: %s." % p.stuff, ""]
     if p.frame:
         out += ["Every %d bits are framed: before them %s, after them %s." % (
             p.frame[1], p.frame[0] or "nothing",
@@ -1892,7 +2193,7 @@ def describe_chips(case, best):
     return "\n".join(out)
 
 
-READINGS = [("chips", learn_chips), ("events", learn_events)]
+READINGS = [("chips", learn_chips), ("events", learn_events), ("stuffed", learn_stuffed)]
 
 
 def learn(case, log, only_new=False):
