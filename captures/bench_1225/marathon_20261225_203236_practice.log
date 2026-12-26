@@ -1,0 +1,6 @@
+[20:32:36] take: practice
+[20:32:36] build: keyer-s5-97-g24b0e02 N=3
+[20:32:36] marathon (BENCH 8.10)  protocol marathon
+
+[20:32:36] marathon fail: the Dock is not connected (no /dev/cu.usbserial-...1): plug in its USB-C cable
+[20:32:36] log: captures/bench_1225/marathon_20261225_203236_practice.log

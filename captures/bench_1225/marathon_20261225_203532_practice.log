@@ -1,0 +1,13 @@
+[20:35:32] take: practice
+[20:35:32] build: keyer-s5-97-g24b0e02 N=3
+[20:35:32] marathon (BENCH 8.10)  protocol marathon
+[20:35:32] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[20:35:32] tiles 3 front end version 2
+[20:35:32] $ caffeinate -i .venv/bin/python tools/bench_marathon.py run --serial /dev/cu.usbserial-20250303171 --build keyer-s5-97-g24b0e02 N=3 --resume --board --status --only ad5626,adf435x,am230x,arm_itm --results captures/bench_1225/marathon_practice.jsonl
+[20:35:33] [2J[5;24r[5;1H7[1;1H#54 of 4 done   4 pass   0 fail[K[2;1H#5now: finished   started 20:35, 0:00 running[K[3;1H#52026-12-25 20:35:33   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[r
+[20:35:34] marathon: 0 pass, 0 fail this run; results in captures/bench_1225/marathon_practice.jsonl
+[20:35:34] this run: 0 pass, 0 fail
+[20:35:34] 0 rows, 0 as predicted
+
+[20:35:34] marathon pass
+[20:35:34] log: captures/bench_1225/marathon_20261225_203532_practice.log

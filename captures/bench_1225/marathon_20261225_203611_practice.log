@@ -1,0 +1,31 @@
+[20:36:11] take: practice
+[20:36:11] build: keyer-s5-97-g24b0e02 N=3
+[20:36:11] marathon (BENCH 8.10)  protocol marathon
+[20:36:11] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[20:36:11] tiles 3 front end version 2
+[20:36:11] $ caffeinate -i .venv/bin/python tools/bench_marathon.py run --serial /dev/cu.usbserial-20250303171 --build keyer-s5-97-g24b0e02 N=3 --resume --board --status --only ad5626,adf435x,am230x,arm_itm --results captures/bench_1225/marathon_practice.jsonl
+[20:36:12] [2J[5;24r[5;1H7[1;1H#50 of 4 done   0 pass   0 fail[K[2;1H#5now: ad5626 (buffered)   started 20:36, 0:00 running[K[3;1H#52026-12-25 20:36:13   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[20:36:22] mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+[20:36:22] armed
+[20:36:22] captured 32768 samples at 100000000 Hz
+[20:36:22] exported captures/wf/cat_ad5626.csv
+[20:36:22] done
+[20:36:23] 7[1;1H#51 of 4 done   1 pass   0 fail[K[2;1H#5started 20:36, 0:00 running[K[3;1H#52026-12-25 20:36:23   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[1/4] ad5626                 pass     buffered
+[20:36:24] 7[1;1H#51 of 4 done   1 pass   0 fail[K[2;1H#5now: adf435x (buffered10)   started 20:36, 0:00 running[K[3;1H#52026-12-25 20:36:24   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[20:36:29] mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+[20:36:29] armed
+[20:36:29] captured 32768 samples at 10000000 Hz
+[20:36:29] exported captures/wf/cat_adf435x.csv
+[20:36:29] done
+[20:36:30] 7[1;1H#52 of 4 done   2 pass   0 fail[K[2;1H#5started 20:36, 0:00 running[K[3;1H#52026-12-25 20:36:30   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[2/4] adf435x                pass     buffered10
+[20:36:31] 7[1;1H#52 of 4 done   2 pass   0 fail[K[2;1H#5now: am230x (record)   started 20:36, 0:00 running[K[3;1H#52026-12-25 20:36:31   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[20:37:13] recording 11000000 samples at 1000000 Hz
+[20:37:13] captured 11000000 samples at 1000000 Hz
+[20:37:13] exported captures/wf/cat_am230x.csv
+[20:37:13] done
+[20:43:12] 7[1;1H#53 of 4 done   3 pass   0 fail[K[2;1H#5started 20:36, 0:07 running[K[3;1H#52026-12-25 20:43:12   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[3/4] am230x                 pass     record
+[20:43:13] 7[1;1H#53 of 4 done   3 pass   0 fail[K[2;1H#5now: arm_itm (record)   started 20:36, 0:07 running[K[3;1H#52026-12-25 20:43:13   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[20:44:01] recording 11000000 samples at 1000000 Hz
+[20:44:01] captured 11000000 samples at 1000000 Hz
+[20:44:01] exported captures/wf/cat_arm_itm.csv
+[20:44:01] done
