@@ -95,7 +95,8 @@ TITLES = {
     "8.10": "the protocol sweep", "sweep": "60 protocols, each against its prediction",
 }
 SUITE1, SUITE2 = "hardware validation", "protocol sweep"     # what the screen and the display call the two runs
-VIDEO1 = ["8.2", "8.3", "8.5-lin", "8.5-midi", "8.5-song", "8.5-delay", "8.8", "8.11", "8.6"]
+# the seven filmed on 2026-12-25. 8.2 and 8.3 (answered by eye) are not in it and were not run
+VIDEO1 = ["8.5-lin", "8.5-midi", "8.5-song", "8.5-delay", "8.8", "8.11", "8.6"]
 OLED = {   # the display's words for each run (bench.py's font: A-Z 0-9 . : / - +)
     "8.2": "OLED I2C CLOCK", "8.3": "WS2812 TIMING", "8.5-lin": "FAULT: LIN",
     "8.5-midi": "FAULT: MIDI", "8.5-song": "MIDI NOTE FLIP", "8.5-delay": "CROSSBAR DELAY",
@@ -487,6 +488,9 @@ def run_8_2(r):
     good, bad = sweep_summary("oled_rate.json")
     r.notes.append("last step shown: %s" % ("%d kHz (step %d)" % (good[-1]["khz"], good[-1]["step"]) if good else "none"))
     r.notes.append("first step not shown: %s" % ("%d kHz (step %d)" % (bad[0]["khz"], bad[0]["step"]) if bad else "none, every step shown"))
+    # QA F16: the slowest rate is the bench's own check; a display that shows nothing is a fail
+    if not (good and good[0]["step"] == 0):
+        return False, "the first step (the slowest rate) was not shown: the display or its wires, not a rate limit"
     return True, ""
 
 
@@ -503,6 +507,16 @@ def run_8_3(r):
         r.notes.append("%s: last good T0H %s ns T1H %s ns; first wrong %s" % (
             sw, g[-1]["t0h_ns"] if g else "-", g[-1]["t1h_ns"] if g else "-",
             "T0H %s ns T1H %s ns" % (n[0]["t0h_ns"], n[0]["t1h_ns"]) if n else "none"))
+    # QA F16: each sweep starts at the nominal timing; a stick that shows it wrong is a fail
+    with open(os.path.join(ROOT, "captures", "bench", "ws_margin.json")) as f:
+        rows = [x for x in json.load(f)["results"] if "seen" in x]
+    first = {}
+    for x in rows:                      # the file's own order: the first step of each sweep
+        first.setdefault(x["sweep"], x)
+    off = [sw for sw, x in sorted(first.items()) if not x["seen"]]
+    if not first or off:
+        return False, "the first step (nominal timing) was not seen right%s: the stick or its wires, not a margin" % (
+            " in " + ", ".join(off) if off else "")
     return True, ""
 
 
@@ -527,9 +541,10 @@ def run_8_4(r):
     seen = r.ask("does the display show REPLAYED BY KEYER, as after step 1?")
     r.step("step 4 of 4: sigrok reads both recordings")
     code, out = r.sh("python", "tools/bench_replay.py", "compare", "captures/wf/replay_rec.csv", "captures/wf/replay_rep.csv")
-    same = code == 0 and "the same" in out
+    same = code == 0 and "the same, and the" in out         # QA F24: non-empty and the text written
     r.notes.append("display after the replay: %s" % ("as recorded" if seen else "NOT as recorded"))
-    r.notes.append("sigrok: the two recordings are %s" % ("the same" if same else "DIFFERENT"))
+    r.notes.append("sigrok: the two recordings are %s" % (
+        "the same, and the writes of the text written" if same else "DIFFERENT, empty or not the text written"))
     return seen and same, "" if seen and same else "see the lines above"
 
 
@@ -621,6 +636,83 @@ def run_8_6(r):
     return not bad, ", ".join(bad)
 
 
+def song_note(out):
+    """What song.py's check judged (QA F17): a plan with no buzzer tone
+    leaves DIO 1 unjudged, and the note says so."""
+    m = re.search(r"MIDI: (\d+) of (\d+) messages", out)
+    z = re.search(r"buzzer: (\d+) of (\d+) edges", out)
+    midi = "every MIDI message as the plan (%s of %s)" % m.groups() if m else "every MIDI message as the plan"
+    if z and int(z.group(2)) == 0:
+        return midi + "; the plan has no buzzer tone, so the buzzer line (DIO 1) is not judged"
+    return midi + ("; every buzzer edge as the plan (%s of %s)" % z.groups() if z else "")
+
+
+CAN_DECODE = ("can:can_rx=dio5:nominal_bitrate=250000:sample_point=87.5", "can=id:data:ack-slot:warnings")
+
+
+def can_sent(run_out):
+    """What bench_multi.py n3 says it sent: {identifier: frames sent}, from
+    its lines "tile K: N frames of 0xID pushed, M sent"."""
+    return {"0x%03x" % int(i, 16): int(m) for _, n, i, m in
+            re.findall(r"tile (\d+): (\d+) frames of (0x[0-9A-Fa-f]+) pushed, (\d+) sent", run_out)}
+
+
+def can_frames(sigrok_out):
+    """sigrok's CAN lines as frames: [(identifier, [data bytes], ACKed)]."""
+    frames = []
+    for line in sigrok_out.splitlines():
+        m = re.search(r"Identifier: \d+ \((0x[0-9a-f]+)\)", line)
+        if m:
+            frames.append([m.group(1), [], False])
+            continue
+        m = re.search(r"Data byte \d+: 0x([0-9A-Fa-f]{2})", line)
+        if m and frames:
+            frames[-1][1].append(int(m.group(1), 16))
+        elif "ACK slot: ACK" in line and frames:
+            frames[-1][2] = True
+    return [tuple(f) for f in frames]
+
+
+def can_verdict(sigrok_out, run_out):
+    """QA F13: the recording's CAN against what the run sent. Every frame
+    the tiles sent is on the wire, ACKed, with its own byte (frame n of a
+    tile carries byte n, bench_multi.CanTraffic.frame), no other frame and
+    no complaint from sigrok. (ok, note)."""
+    sent = can_sent(run_out)
+    frames = can_frames(sigrok_out)
+    warn = len(re.findall(r"(?i)warning|must be|error", sigrok_out))
+    acks = sum(1 for f in frames if f[2])
+    seen = sorted({f[0] for f in frames})
+    wrong = []
+    if set(sent) != {"0x244", "0x245"}:
+        wrong.append("the run's own count of frames sent was not found")
+    for ident, n in sorted(sent.items()):
+        got = [f for f in frames if f[0] == ident]
+        if [f[1] for f in got] != [[k & 0xFF] for k in range(1, n + 1)]:
+            wrong.append("%s: %d frames on the wire for %d sent, or not bytes 1 to %d in order" % (ident, len(got), n, n))
+        elif not all(f[2] for f in got):
+            wrong.append("%s: %d of %d frames not ACKed" % (ident, sum(1 for f in got if not f[2]), n))
+    other = [f[0] for f in frames if f[0] not in sent]
+    if other:
+        wrong.append("%d frames with other identifiers (%s)" % (len(other), " ".join(sorted(set(other)))))
+    if warn:
+        wrong.append("%d warnings or errors" % warn)
+    note = "sigrok CAN: %d frames ACKed of %d sent, identifiers %s (sent 0x244 and 0x245), %d warnings or errors%s" % (
+        acks, sum(sent.values()), " ".join(seen) or "none", warn,
+        "; every frame with its own byte" if not wrong else "; NOT as sent: " + "; ".join(wrong))
+    return not wrong, note
+
+
+def can_vcd(csv_path, vcd_path):
+    """DIO 5 of the recording as a VCD for sigrok. An earlier run's file is
+    removed first, and a recording without the line is an error (QA F13)."""
+    import ad3_capture
+    if os.path.exists(vcd_path):
+        os.remove(vcd_path)
+    t, sigs = ad3_capture.read_capture(csv_path)
+    ad3_capture.write_vcd(vcd_path, t, {5: ad3_capture.signal(sigs, "5")})
+
+
 def run_8_8(r):
     build()
     waveforms_closed()
@@ -628,30 +720,31 @@ def run_8_8(r):
     board(r)
     r.step("tiles 0 and 1: CAN on uio0; tile 2: your melody; all three start in one cycle")
     p = capture(r, "n3_mine", 45, 500000, "catalogue")
-    code, _ = r.sh("python", "tools/bench_multi.py", "n3", "--serial", port(), "--clock", "50e6", SONG,
-                   "--plan-out", "captures/song/n3_mine_plan.json", "--seconds", "30")
+    code, run_out = r.sh("python", "tools/bench_multi.py", "n3", "--serial", port(), "--clock", "50e6", SONG,
+                         "--plan-out", "captures/song/n3_mine_plan.json", "--seconds", "30")
     finish_capture(r, p, "n3_mine")
     run_ok = code == 0
     r.step("CAN from the recording (sigrok, DIO 5)")
-    code, _ = r.sh("python", "-c", "import sys; sys.path.insert(0,'tools'); import ad3_capture as a; "
-                   "t,s=a.read_capture('captures/wf/n3_mine.csv'); a.write_vcd('captures/wf/n3_mine.vcd', t, {5: a.signal(s,'5')})")
-    code, out = r.sh("sigrok-cli", "-i", "captures/wf/n3_mine.vcd", "-P",
-                     "can:can_rx=dio5:nominal_bitrate=250000:sample_point=87.5", "-A", "can=id:data:ack-slot:warnings")
-    ids = re.findall(r"Identifier: (\d+) \((0x[0-9a-f]+)\)", out)
-    acks = out.count("ACK slot: ACK")
-    # sigrok's complaints: "warning" lines and the frame errors ("... must be
-    # a recessive bit"); a flat DIO 5 decodes as dominant frames full of them
-    warn = len(re.findall(r"(?i)warning|must be|error", out))
-    seen = {h for _, h in ids}
-    can_ok = code == 0 and acks > 0 and warn == 0 and seen == {"0x244", "0x245"}
-    r.step("the melody from the recording (song.py, MIDI on DIO 0, the buzzer on DIO 1)")
+    vcd = os.path.join(ROOT, "captures", "wf", "n3_mine.vcd")
+    if os.path.exists(vcd):             # an earlier run's: sigrok must not read it for this one (QA F13)
+        os.remove(vcd)
+    code, _ = r.sh("python", "-c", "import sys; sys.path.insert(0,'tools'); import evening as e; "
+                   "e.can_vcd('captures/wf/n3_mine.csv', 'captures/wf/n3_mine.vcd')")
+    if code or not os.path.exists(vcd):
+        can_ok, can_note = False, "sigrok CAN: NOT read: this run's recording could not be made into a VCD (no DIO 5?)"
+    else:
+        code, out = r.sh("sigrok-cli", "-i", "captures/wf/n3_mine.vcd", "-P", CAN_DECODE[0], "-A", CAN_DECODE[1])
+        # sigrok's complaints: "warning" lines and the frame errors ("... must be
+        # a recessive bit"); a flat DIO 5 decodes as dominant frames full of them
+        can_ok, can_note = can_verdict(out, run_out)
+        can_ok = can_ok and code == 0
+    r.step("the melody from the recording (song.py, MIDI on DIO 0)")
     code, out = r.sh("python", "tools/song.py", "check", "captures/wf/n3_mine.csv", "--plan", "captures/song/n3_mine_plan.json",
                      "--midi-ch", "0", "--buz-ch", "1")
     song_ok = code == 0 and "NOT OK" not in out
     r.notes.append("board run: %s" % ("n3 OK" if run_ok else "NOT OK"))
-    r.notes.append("sigrok CAN: %d frames ACKed, identifiers %s (sent 0x244 and 0x245), %d warnings or errors" % (
-        acks, " ".join(sorted(seen)) or "none", warn))
-    r.notes.append("song.py: %s" % ("every message and edge as the plan" if song_ok else "NOT as the plan"))
+    r.notes.append(can_note)
+    r.notes.append("song.py: %s" % (song_note(out) if song_ok else "NOT as the plan"))
     return run_ok and can_ok and song_ok, "see the lines above"
 
 
@@ -688,6 +781,16 @@ def run_8_10(r):
     if os.environ.get("BENCH_MARATHON_ONLY"):
         extra = ["--only", os.environ["BENCH_MARATHON_ONLY"],
                  "--results", os.path.join(LOGS, "marathon_practice.jsonl")]
+    started = time.strftime("%Y-%m-%d %H:%M:%S")
+    if getattr(r, "take", "") == "film" and not extra:
+        # QA F23: a film take starts from an empty results file; an earlier run's rows are moved aside
+        import bench_record
+        res = bench_record.MARATHON_RESULTS
+        if os.path.exists(res) and os.path.getsize(res):
+            aside = os.path.join(LOGS, "sweep_results_before_%s.jsonl" % time.strftime("%Y%m%d_%H%M%S"))
+            os.makedirs(LOGS, exist_ok=True)
+            os.replace(res, aside)
+            r.say("earlier results moved aside: %s" % shown(aside))
     code, out = r.sh("caffeinate", "-i", "python", "tools/bench_marathon.py", "run", "--serial", port(),
                      "--build", b, "--resume", "--board", "--status", *extra)
     m = re.search(r"sweep: (\d+) pass, (\d+) fail", out)
@@ -714,7 +817,29 @@ def run_8_10(r):
     off = ["%s %s (expected %s)" % (i, res, pred.get(i)) for i, res in rows if res != pred.get(i)]
     r.notes.append("%d rows, %d as expected%s" % (len(rows), len(rows) - len(off),
                                                   ": not as expected: " + "; ".join(off) if off else ""))
-    return not off, "not as expected: " + "; ".join(off) if off else ""
+    if off:
+        return False, "not as expected: " + "; ".join(off)
+    if extra:
+        return True, ""
+    # QA F23: the verdict is on one run. Every listed row has a result of this build, dated since this run began
+    old = stale_rows(b, started)
+    if old:
+        r.notes.append("NOT one run: %d listed rows have no result of this run (build %s, since %s): %s" % (
+            len(old), b, started, " ".join(old[:8]) + (" ..." if len(old) > 8 else "")))
+        return False, "%d rows are not this run's: %s" % (len(old), " ".join(old[:8]))
+    return True, ""
+
+
+def stale_rows(build_name, started):
+    """The sweep's listed rows whose last result is not of `build_name` or
+    is dated before `started` (or missing)."""
+    import bench_record
+    c = bench_record.marathon_counts()
+    if not c:
+        return ["no results"]
+    listed = [i for i, x in c["rows"].items() if x.get("mode") in ("record", "buffered", "buffered10")]
+    return [i for i in listed if i not in c["last"] or c["last"][i].get("build") != build_name
+            or str(c["last"][i].get("date", "")) < started]
 
 
 RUNS = {
