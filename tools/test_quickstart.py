@@ -171,6 +171,21 @@ def test_playground_build(built):
     assert all(e["title"] for e in cat)
 
 
+def test_playground_build_needs_no_pytest(tmp_path, built):
+    """QA F2: README says the build needs Python alone. Run with no
+    site-packages (-I -S), where pytest cannot be imported: the three
+    outputs are written and the catalogue is the one built with pytest."""
+    code = ("import sys\nsys.path.insert(0, %r)\n"
+            "try:\n    import pytest\nexcept ImportError:\n    pass\nelse:\n    sys.exit('pytest is importable here')\n"
+            "import playground\nplayground.build(%r)\n"
+            "assert 'pytest' not in sys.modules, 'the stand-in was left in sys.modules'\n" % (HERE, str(tmp_path)))
+    p = subprocess.run([sys.executable, "-I", "-S", "-c", code], capture_output=True, text=True, timeout=300)
+    assert p.returncode == 0, p.stderr + p.stdout
+    with open(str(tmp_path / "catalogue.json")) as a, open(str(built[0] / "catalogue.json")) as b:
+        assert json.load(a) == json.load(b)
+    assert (tmp_path / "files.json").is_file() and (tmp_path / "py" / "tools" / "playground.py").is_file()
+
+
 def cli(args):
     p = subprocess.run([sys.executable, os.path.join(HERE, "playground.py"), "run"] + args + ["--json"],
                        capture_output=True, text=True, timeout=600)

@@ -139,9 +139,53 @@ def rates():
     return out
 
 
+class _PytestName(object):
+    """What `pytest.<anything>` is while a judge is imported on a Python
+    without pytest: any attribute and any call give this object back, and
+    used as a decorator it returns the function unchanged."""
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return self
+
+    def __call__(self, *a, **k):
+        if len(a) == 1 and not k and callable(a[0]) and not isinstance(a[0], _PytestName):
+            return a[0]
+        return self
+
+
+class _judges_importable(object):
+    """With this open, `import test_judge_X` works on a Python without
+    pytest (QA F2: README promises the build with Python alone). The judges
+    are pytest files; the catalogue reads only each one's rtl_case(), a
+    plain function. If pytest is installed nothing is changed. If it is
+    not, a stand-in module named pytest is in sys.modules until the block
+    ends; it serves the decorators the judges use at import, and a judge's
+    tests cannot run with it."""
+
+    def __enter__(self):
+        self.stub = None
+        try:
+            import pytest  # noqa: F401
+        except ImportError:
+            import types
+            self.stub = types.ModuleType("pytest")
+            name = _PytestName()
+            self.stub.__getattr__ = lambda attr: name
+            sys.modules["pytest"] = self.stub
+        return self
+
+    def __exit__(self, *exc):
+        if self.stub is not None and sys.modules.get("pytest") is self.stub:
+            del sys.modules["pytest"]
+        return False
+
+
 def build_catalogue():
     """The entries, from the judges and docs/faults.md (needs the judges,
-    so it runs on the command line, not in the browser)."""
+    so it runs on the command line, not in the browser; it does not need
+    pytest: _judges_importable)."""
     import glob
     import importlib
     jd = os.path.join(HERE, "judges")
@@ -151,7 +195,8 @@ def build_catalogue():
     out = []
     for path in sorted(glob.glob(os.path.join(jd, "test_judge_*.py"))):
         pid = os.path.basename(path)[len("test_judge_"):-3]
-        mod = importlib.import_module("test_judge_" + pid)
+        with _judges_importable():
+            mod = importlib.import_module("test_judge_" + pid)
         c = mod.rtl_case()
         row = tab.get(pid)
         if c["models"] or row is None or len(row.lines) != 1:
