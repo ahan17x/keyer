@@ -1,0 +1,1505 @@
+{
+ "samples": 2048,
+ "rise_ns": {
+  "4": 1700.0,
+  "5": 100.0
+ },
+ "replays": [
+  [
+   50000.0,
+   0.0
+  ],
+  [
+   50007.0,
+   0.0
+  ],
+  [
+   50013.0,
+   0.0
+  ],
+  [
+   1000003.0,
+   100.0
+  ],
+  [
+   1000011.0,
+   -100.0
+  ]
+ ],
+ "rows": [
+  {
+   "id": "ad79x0",
+   "fw": "ad79x0.s",
+   "cycles": 148500,
+   "inbox": 6,
+   "pins": {
+    "cs": 11,
+    "sclk": 12,
+    "sdata": 21
+   },
+   "lines": [
+    13,
+    14
+   ],
+   "step_ns": 1400,
+   "samples": 2046,
+   "play_us": 2864.4,
+   "out": [],
+   "moved": 0,
+   "keyer_drives": [],
+   "mode": "play",
+   "why": "",
+   "survey_s": 2.7
+  },
+  {
+   "id": "ade77xx",
+   "fw": "ade77xx.s",
+   "cycles": 67350,
+   "inbox": 6,
+   "pins": {
+    "sclk": 11,
+    "din": 12,
+    "cs": 13,
+    "dout": 21
+   },
+   "lines": [
+    13,
+    14,
+    15
+   ],
+   "step_ns": 650,
+   "samples": 2046,
+   "play_us": 1329.9,
+   "out": [
+    127,
+    147,
+    4,
+    13,
+    126,
+    156,
+    165,
+    90,
+    1
+   ],
+   "moved": 0,
+   "keyer_drives": [],
+   "mode": "play",
+   "why": "",
+   "survey_s": 1.6
+  },
+  {
+   "id": "adxl345",
+   "fw": "adxl345.s",
+   "cycles": 24700,
+   "inbox": 7,
+   "pins": {
+    "cs": 11,
+    "sclk": 12,
+    "mosi": 13,
+    "miso": 21
+   },
+   "lines": [
+    13,
+    14,
+    15
+   ],
+   "step_ns": 200,
+   "samples": 1980,
+   "play_us": 396.0,
+   "out": [
+    45,
+    8,
+    128,
+    0,
+    242,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "moved": 0,
+   "keyer_drives": [],
+   "mode": "play",
+   "why": "",
+   "survey_s": 0.8
+  },
+  {
+   "id": "amulet_ascii",
+   "fw": "amulet_ascii.s",
+   "cycles": 75000,
+   "inbox": 5,
+   "pins": {
+    "din": 21,
+    "dout": 11
+   },
+   "lines": [
+    13
+   ],
+   "step_ns": 260,
+   "samples": 1980,
+   "play_us": 514.8,
+   "out": [
+    231,
+    49,
+    50,
+    72,
+    105,
+    0
+   ],
+   "moved": 0,
+   "keyer_drives": [],
+   "mode": "play",
+   "why": "",
+   "survey_s": 1.6
+  },
+  {
+   "id": "atsha204a",
+   "fw": "atsha204a.s",
+   "cycles": 392500,
+   "inbox": 7,
+   "pins": {
+    "scl": 5,
+    "sda": 4
+   },
+   "lines": [
+    9
+   ],
+   "step_ns": 1640,
+   "samples": 2038,
+   "play_us": 3342.3,
+   "out": [
+    4,
+    17,
+    51,
+    67,
+    7,
+    0,
+    0,
+    0,
+    9,
+    99,
+    174,
+    0
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4,
+    5
+   ],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: outbox ['E0', '88', '39', '3A', 'E0', 'F8', '18', '18'], the judge's run ['04', '11', '33', '43', '07', '00', '00', '00'] (the sender waits for Keyer, or the samples are too coarse)",
+   "survey_s": 2.1
+  },
+  {
+   "id": "avr_isp",
+   "fw": "avr_isp.s",
+   "cycles": 78736,
+   "inbox": 4,
+   "pins": {
+    "sck": 11,
+    "mosi": 12,
+    "reset": 13,
+    "miso": 21
+   },
+   "lines": [
+    13,
+    14,
+    15
+   ],
+   "step_ns": 760,
+   "samples": 2035,
+   "play_us": 1546.6,
+   "out": [],
+   "moved": 0,
+   "keyer_drives": [],
+   "mode": "play",
+   "why": "",
+   "survey_s": 1.6
+  },
+  {
+   "id": "cc1101",
+   "fw": "cc1101.s",
+   "cycles": 26500,
+   "inbox": 13,
+   "pins": {
+    "sclk": 21,
+    "si": 22,
+    "csn": 23,
+    "so": 11
+   },
+   "lines": [
+    13
+   ],
+   "step_ns": 160,
+   "samples": 2043,
+   "play_us": 326.9,
+   "out": [
+    15,
+    15,
+    15,
+    15,
+    0,
+    177,
+    0,
+    20,
+    15
+   ],
+   "moved": 0,
+   "keyer_drives": [],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: outbox ['00', '10', 'F0', 'F0', '0F', '00', 'B1', '00'], the judge's run ['0F', '0F', '0F', '0F', '00', 'B1', '00', '14'] (the sender waits for Keyer, or the samples are too coarse)",
+   "survey_s": 0.2
+  },
+  {
+   "id": "cfp",
+   "fw": "cfp.s",
+   "cycles": 48400,
+   "inbox": 5,
+   "pins": {
+    "mdc": 11,
+    "mdio": 4
+   },
+   "lines": [
+    9,
+    13
+   ],
+   "step_ns": 380,
+   "samples": 2026,
+   "play_us": 769.9,
+   "out": [
+    0,
+    128,
+    0,
+    2,
+    3
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4
+   ],
+   "mode": "no",
+   "why": "the check does not pass on the judge's own run sampled at 1 MS/s: mdio Decode row:\n  sent ['ADDR: 8000 READ:  000E PRTAD: 05 DEVAD: 01', 'ADDR: 8001 READ:  0042 PRTAD: 05 DEVAD: 01']\n  read ['ADDR: 8000 READ:  001D PRTAD: 05 D",
+   "survey_s": 0.1
+  },
+  {
+   "id": "cjtag",
+   "fw": "cjtag.s",
+   "cycles": 70500,
+   "inbox": 4,
+   "pins": {
+    "tckc": 21,
+    "tmsc": 4
+   },
+   "lines": [
+    9
+   ],
+   "step_ns": 560,
+   "samples": 2027,
+   "play_us": 1135.1,
+   "out": [
+    117,
+    186,
+    174
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4
+   ],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: outbox ['B4', 'E0', '87'], the judge's run ['75', 'BA', 'AE'] (the sender waits for Keyer, or the samples are too coarse)",
+   "survey_s": 0.4
+  },
+  {
+   "id": "ds1307",
+   "fw": "ds1307.s",
+   "cycles": 54500,
+   "inbox": 8,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "lines": [
+    9,
+    10
+   ],
+   "step_ns": 510,
+   "samples": 2010,
+   "play_us": 1025.1,
+   "out": [
+    0
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    5
+   ],
+   "mode": "play",
+   "why": "",
+   "survey_s": 1.2
+  },
+  {
+   "id": "ds2408",
+   "fw": "ds2408.s",
+   "cycles": 483000,
+   "inbox": 10,
+   "pins": {
+    "owr": 4
+   },
+   "lines": [
+    9
+   ],
+   "step_ns": 4120,
+   "samples": 2048,
+   "play_us": 8437.8,
+   "out": [],
+   "moved": 0,
+   "keyer_drives": [
+    4
+   ],
+   "mode": "play",
+   "why": "",
+   "survey_s": 6.6
+  },
+  {
+   "id": "ds243x",
+   "fw": "ds243x.s",
+   "cycles": 1032000,
+   "inbox": 12,
+   "pins": {
+    "owr": 4
+   },
+   "lines": [
+    9
+   ],
+   "step_ns": 4640,
+   "samples": 2047,
+   "play_us": 9498.1,
+   "out": [
+    1,
+    195,
+    206,
+    224,
+    48
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4
+   ],
+   "mode": "no",
+   "why": "the check does not pass on the judge's own run sampled at 1 MS/s: [Ann(start=516000.0, end=1482000.0, pd='onewire_network-1', row='text', text=\"ROM command: 0xaa 'unrecognized'\"), Ann(start=1492000.0, end=2050000.0, pd='onewir",
+   "survey_s": 2.3
+  },
+  {
+   "id": "ds28ea00",
+   "fw": "ds28ea00.s",
+   "cycles": 651201,
+   "inbox": 14,
+   "pins": {
+    "owr": 4
+   },
+   "lines": [
+    9
+   ],
+   "step_ns": 5820,
+   "samples": 2048,
+   "play_us": 11919.4,
+   "out": [],
+   "moved": 0,
+   "keyer_drives": [
+    4
+   ],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: the check fails: ",
+   "survey_s": 2.9
+  },
+  {
+   "id": "edid",
+   "fw": "edid.s",
+   "cycles": 601000,
+   "inbox": 16,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "mode": "no",
+   "why": "changes closer than the 5800 ns sample step for more than one sample",
+   "survey_s": 1.4
+  },
+  {
+   "id": "eeprom24xx",
+   "fw": "eeprom24xx.s",
+   "cycles": 85000,
+   "inbox": 7,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "lines": [
+    10
+   ],
+   "step_ns": 440,
+   "samples": 2018,
+   "play_us": 887.9,
+   "out": [
+    75,
+    69
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4,
+    5
+   ],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: outbox ['F2', 'BA'], the judge's run ['4B', '45'] (the sender waits for Keyer, or the samples are too coarse)",
+   "survey_s": 0.4
+  },
+  {
+   "id": "eeprom93xx",
+   "fw": "eeprom93xx.s",
+   "cycles": 17700,
+   "inbox": 8,
+   "pins": {
+    "cs": 11,
+    "sk": 12,
+    "si": 13,
+    "so": 4
+   },
+   "lines": [
+    13,
+    14,
+    15
+   ],
+   "step_ns": 150,
+   "samples": 2004,
+   "play_us": 300.6,
+   "out": [
+    165
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4
+   ],
+   "mode": "no",
+   "why": "the check does not pass on the judge's own run sampled at 1 MS/s: [Ann(start=287000.0, end=347000.0, pd='eeprom93xx-1', row='Warnings', text='Not enough word bits')]",
+   "survey_s": 0.1
+  },
+  {
+   "id": "lm75",
+   "fw": "lm75.s",
+   "cycles": 39250,
+   "inbox": 4,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "lines": [
+    9,
+    10
+   ],
+   "step_ns": 360,
+   "samples": 1997,
+   "play_us": 718.9,
+   "out": [],
+   "moved": 0,
+   "keyer_drives": [
+    5
+   ],
+   "mode": "play",
+   "why": "",
+   "survey_s": 0.9
+  },
+  {
+   "id": "maple_bus",
+   "fw": "maple_bus.s",
+   "cycles": 17742,
+   "inbox": 12,
+   "pins": {
+    "sdcka": 4,
+    "sdckb": 5
+   },
+   "lines": [
+    9,
+    10
+   ],
+   "step_ns": 20,
+   "samples": 1874,
+   "play_us": 37.5,
+   "out": [
+    1,
+    0,
+    32,
+    9,
+    0,
+    0,
+    0,
+    1,
+    41
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4,
+    5
+   ],
+   "mode": "no",
+   "why": "the check does not pass on the judge's own run sampled at 1 MS/s: [Ann(start=20000.0, end=25000.0, pd='maple_bus-1', row='Fields', text='Frame error'), Ann(start=40000.0, end=52000.0, pd='maple_bus-1', row='Fields', text='Fram",
+   "survey_s": 0.1
+  },
+  {
+   "id": "mcp230xx",
+   "fw": "mcp230xx.s",
+   "cycles": 60625,
+   "inbox": 8,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "lines": [
+    10
+   ],
+   "step_ns": 380,
+   "samples": 2014,
+   "play_us": 765.3,
+   "out": [
+    0,
+    0,
+    10,
+    192
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4,
+    5
+   ],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: outbox ['01', '01'], the judge's run ['00', '00', '0A', 'C0'] (the sender waits for Keyer, or the samples are too coarse)",
+   "survey_s": 0.3
+  },
+  {
+   "id": "mdio",
+   "fw": "mdio.s",
+   "cycles": 53300,
+   "inbox": 9,
+   "pins": {
+    "mdc": 11,
+    "mdio": 4
+   },
+   "lines": [
+    9,
+    13
+   ],
+   "step_ns": 510,
+   "samples": 2022,
+   "play_us": 1031.2,
+   "out": [
+    2,
+    195,
+    90
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4
+   ],
+   "mode": "no",
+   "why": "the check does not pass on the judge's own run sampled at 1 MS/s: [Ann(start=804000.0, end=1060000.0, pd='mdio-1', row='Decode', text='READ:  86B5 PHYAD: 21 REGAD: 02 ERROR'), Ann(start=988000.0, end=996000.0, pd='mdio-1', row",
+   "survey_s": 0.2
+  },
+  {
+   "id": "microwire",
+   "fw": "microwire.s",
+   "cycles": 48100,
+   "inbox": 5,
+   "pins": {
+    "cs": 21,
+    "sk": 22,
+    "si": 23,
+    "so": 4
+   },
+   "lines": [
+    9
+   ],
+   "step_ns": 220,
+   "samples": 2019,
+   "play_us": 444.2,
+   "out": [
+    75,
+    101,
+    121
+   ],
+   "moved": 0,
+   "keyer_drives": [],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: outbox ['0F', 'FF', 'FF'], the judge's run ['4B', '65', '79'] (the sender waits for Keyer, or the samples are too coarse)",
+   "survey_s": 0.3
+  },
+  {
+   "id": "modbus",
+   "fw": "modbus.s",
+   "cycles": 1373697,
+   "inbox": 5,
+   "pins": {
+    "sc": 21,
+    "cs": 11
+   },
+   "lines": [
+    13
+   ],
+   "step_ns": 2230,
+   "samples": 2042,
+   "play_us": 4553.7,
+   "out": [],
+   "moved": 0,
+   "keyer_drives": [],
+   "mode": "play",
+   "why": "",
+   "survey_s": 18.4
+  },
+  {
+   "id": "mxc6225xu",
+   "fw": "mxc6225xu.s",
+   "cycles": 49750,
+   "inbox": 3,
+   "pins": {
+    "scl": 11,
+    "sda": 4
+   },
+   "lines": [
+    9,
+    13
+   ],
+   "step_ns": 430,
+   "samples": 2022,
+   "play_us": 869.5,
+   "out": [
+    45
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4
+   ],
+   "mode": "play",
+   "why": "",
+   "survey_s": 1.2
+  },
+  {
+   "id": "nes_gamepad",
+   "fw": "nes_gamepad.s",
+   "cycles": 26800,
+   "inbox": 3,
+   "pins": {
+    "latch": 11,
+    "clk": 12,
+    "data": 21
+   },
+   "lines": [
+    13,
+    14
+   ],
+   "step_ns": 240,
+   "samples": 1994,
+   "play_us": 478.6,
+   "out": [
+    127,
+    181,
+    238,
+    238
+   ],
+   "moved": 0,
+   "keyer_drives": [],
+   "mode": "play",
+   "why": "",
+   "survey_s": 0.9
+  },
+  {
+   "id": "nrf24l01",
+   "fw": "nrf24l01.s",
+   "cycles": 60000,
+   "inbox": 13,
+   "pins": {
+    "csn": 4,
+    "sck": 21,
+    "mosi": 22,
+    "ce": 23,
+    "miso": 11,
+    "irq": 12
+   },
+   "lines": [
+    13,
+    14
+   ],
+   "step_ns": 320,
+   "samples": 2036,
+   "play_us": 651.5,
+   "out": [
+    46,
+    2
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4
+   ],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: the check fails: annotation 1: sigrok read ('Responses', 'Reg STATUS = \"00\"'), expected ('Responses', 'Reg STATUS = \"0E\"') (before it: [('Commands', 'Cmd W_REGISTER: CONFIG = \"0",
+   "survey_s": 0.4
+  },
+  {
+   "id": "nrf905",
+   "fw": "nrf905.s",
+   "cycles": 140000,
+   "inbox": 3,
+   "pins": {
+    "sck": 21,
+    "mosi": 22,
+    "csn": 23,
+    "miso": 11
+   },
+   "lines": [
+    13
+   ],
+   "step_ns": 120,
+   "samples": 2020,
+   "play_us": 242.4,
+   "out": [
+    160,
+    57,
+    5
+   ],
+   "moved": 0,
+   "keyer_drives": [],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: outbox ['05', '01', 'C8'], the judge's run ['A0', '39', '05'] (the sender waits for Keyer, or the samples are too coarse)",
+   "survey_s": 0.7
+  },
+  {
+   "id": "nunchuk",
+   "fw": "nunchuk.s",
+   "cycles": 51000,
+   "inbox": 6,
+   "pins": {
+    "scl": 5,
+    "sda": 4
+   },
+   "lines": [
+    9,
+    10
+   ],
+   "step_ns": 470,
+   "samples": 2032,
+   "play_us": 955.0,
+   "out": [
+    64,
+    0
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4
+   ],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: the check fails: 8 transactions (STOP, then a bus-free gap), 2 expected",
+   "survey_s": 0.6
+  },
+  {
+   "id": "onewire_link",
+   "fw": "onewire_link.s",
+   "cycles": 213500,
+   "inbox": 5,
+   "pins": {
+    "owr": 4
+   },
+   "lines": [
+    9
+   ],
+   "step_ns": 1950,
+   "samples": 2039,
+   "play_us": 3976.1,
+   "out": [
+    190
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4
+   ],
+   "mode": "play",
+   "why": "",
+   "survey_s": 3.2
+  },
+  {
+   "id": "onewire_network",
+   "fw": "onewire_network.s",
+   "cycles": 900000,
+   "inbox": 12,
+   "pins": {
+    "owr": 4
+   },
+   "lines": [
+    9
+   ],
+   "step_ns": 4270,
+   "samples": 2047,
+   "play_us": 8740.7,
+   "out": [
+    10
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4
+   ],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: outbox ['FF'], the judge's run ['0A'] (the sender waits for Keyer, or the samples are too coarse)",
+   "survey_s": 3.8
+  },
+  {
+   "id": "pan1321",
+   "fw": "pan1321.s",
+   "cycles": 383333,
+   "inbox": 11,
+   "pins": {
+    "tx": 21,
+    "rx": 11
+   },
+   "lines": [
+    13
+   ],
+   "step_ns": 1560,
+   "samples": 2043,
+   "play_us": 3187.1,
+   "out": [
+    82,
+    79,
+    75,
+    13,
+    10,
+    79,
+    75,
+    13,
+    10
+   ],
+   "moved": 0,
+   "keyer_drives": [],
+   "mode": "play",
+   "why": "",
+   "survey_s": 6.1
+  },
+  {
+   "id": "pca9571",
+   "fw": "pca9571.s",
+   "cycles": 55146,
+   "inbox": 0,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "lines": [
+    9,
+    10
+   ],
+   "step_ns": 500,
+   "samples": 2016,
+   "play_us": 1008.0,
+   "out": [
+    165,
+    60,
+    90
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    5
+   ],
+   "mode": "play",
+   "why": "",
+   "survey_s": 1.1
+  },
+  {
+   "id": "rfm12",
+   "fw": "rfm12.s",
+   "cycles": 30146,
+   "inbox": 7,
+   "pins": {
+    "nsel": 4,
+    "sck": 21,
+    "sdi": 22,
+    "sdo": 11
+   },
+   "lines": [
+    13
+   ],
+   "step_ns": 49100,
+   "samples": 2048,
+   "play_us": 100556.8,
+   "out": [
+    5
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4
+   ],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: outbox [], the judge's run ['05'] (the sender waits for Keyer, or the samples are too coarse)",
+   "survey_s": 0.5
+  },
+  {
+   "id": "rtc8564",
+   "fw": "rtc8564.s",
+   "cycles": 60686,
+   "inbox": 3,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "lines": [
+    9,
+    10
+   ],
+   "step_ns": 530,
+   "samples": 2018,
+   "play_us": 1069.5,
+   "out": [
+    2,
+    69,
+    3,
+    89,
+    4,
+    35
+   ],
+   "moved": 9,
+   "keyer_drives": [
+    5
+   ],
+   "mode": "play",
+   "why": "",
+   "survey_s": 1.2
+  },
+  {
+   "id": "sdcard_spi",
+   "fw": "sdcard_spi.s",
+   "cycles": 112000,
+   "inbox": 15,
+   "pins": {
+    "cs": 21,
+    "sck": 22,
+    "mosi": 23,
+    "miso": 11
+   },
+   "lines": [
+    13
+   ],
+   "step_ns": 380,
+   "samples": 2018,
+   "play_us": 766.8,
+   "out": [
+    0,
+    0,
+    5
+   ],
+   "moved": 0,
+   "keyer_drives": [],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: outbox ['0F', '0F', '10'], the judge's run ['00', '00', '05'] (the sender waits for Keyer, or the samples are too coarse)",
+   "survey_s": 0.6
+  },
+  {
+   "id": "sle44xx",
+   "fw": "sle44xx.s",
+   "cycles": 104777,
+   "inbox": 8,
+   "pins": {
+    "rst": 11,
+    "clk": 12,
+    "io": 4
+   },
+   "lines": [
+    9,
+    13,
+    14
+   ],
+   "step_ns": 930,
+   "samples": 2027,
+   "play_us": 1885.1,
+   "out": [
+    48,
+    252,
+    0
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4
+   ],
+   "mode": "play",
+   "why": "",
+   "survey_s": 2.1
+  },
+  {
+   "id": "spiflash",
+   "fw": "spiflash.s",
+   "cycles": 80000,
+   "inbox": 10,
+   "pins": {
+    "cs": 4,
+    "sck": 21,
+    "mosi": 22,
+    "miso": 11
+   },
+   "lines": [
+    13
+   ],
+   "step_ns": 100,
+   "samples": 2023,
+   "play_us": 202.3,
+   "out": [
+    75,
+    101,
+    121,
+    101,
+    114,
+    33
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4
+   ],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: outbox ['00', '04', '66', 'A7', '26', 'A7'], the judge's run ['4B', '65', '79', '65', '72', '21'] (the sender waits for Keyer, or the samples are too coarse)",
+   "survey_s": 0.4
+  },
+  {
+   "id": "spiflash_m3",
+   "fw": "spiflash_m3.s",
+   "cycles": 80000,
+   "inbox": 10,
+   "pins": {
+    "cs": 21,
+    "sck": 4,
+    "mosi": 5,
+    "miso": 13
+   },
+   "lines": [
+    15
+   ],
+   "step_ns": 100,
+   "samples": 1912,
+   "play_us": 191.2,
+   "out": [
+    75,
+    101,
+    121,
+    101,
+    114,
+    33
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4,
+    5
+   ],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: outbox ['00', '04', 'B6', '57', '96', '57'], the judge's run ['4B', '65', '79', '65', '72', '21'] (the sender waits for Keyer, or the samples are too coarse)",
+   "survey_s": 0.5
+  },
+  {
+   "id": "st25r39xx_spi",
+   "fw": "st25r39xx_spi.s",
+   "cycles": 47200,
+   "inbox": 15,
+   "pins": {
+    "sclk": 21,
+    "mosi": 22,
+    "bss": 23,
+    "miso": 11
+   },
+   "lines": [
+    13
+   ],
+   "step_ns": 190,
+   "samples": 1992,
+   "play_us": 378.5,
+   "out": [
+    234,
+    165,
+    90,
+    13
+   ],
+   "moved": 0,
+   "keyer_drives": [],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: outbox ['00', '00', '0A', '00'], the judge's run ['EA', 'A5', '5A', '0D'] (the sender waits for Keyer, or the samples are too coarse)",
+   "survey_s": 0.3
+  },
+  {
+   "id": "swim",
+   "fw": "swim.s",
+   "cycles": 349199,
+   "inbox": 2,
+   "pins": {
+    "swim": 4
+   },
+   "mode": "no",
+   "why": "changes closer than the 3150 ns sample step for more than one sample",
+   "survey_s": 0.8
+  },
+  {
+   "id": "tca6408a",
+   "fw": "tca6408a.s",
+   "cycles": 80000,
+   "inbox": 5,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "lines": [
+    10
+   ],
+   "step_ns": 430,
+   "samples": 2026,
+   "play_us": 871.2,
+   "out": [
+    86
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4,
+    5
+   ],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: outbox ['F2'], the judge's run ['56'] (the sender waits for Keyer, or the samples are too coarse)",
+   "survey_s": 0.4
+  },
+  {
+   "id": "usb_hid_keyboard",
+   "fw": "usb_hid_keyboard.s",
+   "cycles": 100000,
+   "inbox": 2,
+   "pins": {
+    "dp": 4,
+    "dm": 5
+   },
+   "mode": "no",
+   "why": "changes closer than the 690 ns sample step for more than one sample",
+   "survey_s": 0.4
+  },
+  {
+   "id": "usb_packet",
+   "fw": "usb_packet.s",
+   "cycles": 55000,
+   "inbox": 9,
+   "pins": {
+    "dp": 4,
+    "dm": 5
+   },
+   "lines": [
+    9,
+    10
+   ],
+   "step_ns": 250,
+   "samples": 1978,
+   "play_us": 494.5,
+   "out": [
+    8
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4,
+    5
+   ],
+   "mode": "no",
+   "why": "the check does not pass on the judge's own run sampled at 1 MS/s: [\"the function's packet at cycle 1650 (None): bit time 594.6 ns, more than 1.5% from 666.7\", \"the function's packet at cycle 1650 (None): transitions 1000 ns ap",
+   "survey_s": 0.2
+  },
+  {
+   "id": "usb_power_delivery",
+   "fw": "usb_power_delivery.s",
+   "cycles": 78666,
+   "inbox": 6,
+   "pins": {
+    "cc": 4
+   },
+   "lines": [
+    9
+   ],
+   "step_ns": 250,
+   "samples": 2005,
+   "play_us": 501.2,
+   "out": [
+    0
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4,
+    5
+   ],
+   "mode": "no",
+   "why": "replayed 50000 ns late, +0 ppm: outbox [], the judge's run ['00'] (the sender waits for Keyer, or the samples are too coarse)",
+   "survey_s": 0.5
+  },
+  {
+   "id": "usb_request",
+   "fw": "usb_request.s",
+   "cycles": 46533,
+   "inbox": 8,
+   "pins": {
+    "dp": 4,
+    "dm": 5
+   },
+   "lines": [
+    9,
+    10
+   ],
+   "step_ns": 260,
+   "samples": 2032,
+   "play_us": 528.3,
+   "out": [
+    0,
+    5,
+    42,
+    0,
+    0,
+    0,
+    0,
+    0,
+    192,
+    24,
+    59,
+    136,
+    241,
+    65,
+    7,
+    0
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4,
+    5
+   ],
+   "mode": "no",
+   "why": "the check does not pass on the judge's own run sampled at 1 MS/s: [Ann(start=33000.0, end=38325.0, pd='usb_packet-1', row='Packet fields', text='SYNC ERROR: 00111011'), Ann(start=33000.0, end=56421.0, pd='usb_packet-1', row='P",
+   "survey_s": 0.4
+  },
+  {
+   "id": "xfp",
+   "fw": "xfp.s",
+   "cycles": 49250,
+   "inbox": 4,
+   "pins": {
+    "scl": 4,
+    "sda": 5
+   },
+   "lines": [
+    9,
+    10
+   ],
+   "step_ns": 330,
+   "samples": 2014,
+   "play_us": 664.6,
+   "out": [],
+   "moved": 0,
+   "keyer_drives": [
+    5
+   ],
+   "mode": "play",
+   "why": "",
+   "survey_s": 1.6
+  },
+  {
+   "id": "swd",
+   "fw": "swd.s",
+   "cycles": 4000,
+   "inbox": 2,
+   "pins": {
+    "swclk": 19,
+    "swdio": 4
+   },
+   "lines": [
+    9
+   ],
+   "step_ns": 20,
+   "samples": 1856,
+   "play_us": 37.1,
+   "out": [
+    1,
+    119,
+    20,
+    160,
+    43,
+    0
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4
+   ],
+   "mode": "error",
+   "why": "AttributeError: 'CaptureRig' object has no attribute 'out'",
+   "survey_s": 0.0
+  },
+  {
+   "id": "usb_ls_device",
+   "fw": "usb_ls_device.s",
+   "cycles": 60000,
+   "inbox": 0,
+   "pins": {
+    "dp": 4,
+    "dm": 5
+   },
+   "lines": [
+    9,
+    10
+   ],
+   "step_ns": 160,
+   "samples": 1982,
+   "play_us": 317.1,
+   "out": [
+    6
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    4,
+    5
+   ],
+   "mode": "no",
+   "why": "the check does not pass on the judge's own run sampled at 1 MS/s: [('usb_signalling-1', 'Bits', 'Bit stuff error')]",
+   "survey_s": 0.3
+  },
+  {
+   "id": "spi_slave_mode0",
+   "fw": "spi_slave.s",
+   "cycles": 37250,
+   "inbox": 7,
+   "pins": {
+    "sck": 11,
+    "mosi": 12,
+    "cs": 13,
+    "miso": 0
+   },
+   "lines": [
+    13,
+    14,
+    15
+   ],
+   "step_ns": 340,
+   "samples": 2025,
+   "play_us": 688.5,
+   "out": [
+    159,
+    1,
+    3,
+    165,
+    90,
+    18,
+    52
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    0
+   ],
+   "mode": "play",
+   "why": "",
+   "survey_s": 0.9
+  },
+  {
+   "id": "spi_slave_mode1",
+   "fw": "spi_slave.s",
+   "cycles": 37250,
+   "inbox": 7,
+   "pins": {
+    "sck": 11,
+    "mosi": 12,
+    "cs": 13,
+    "miso": 0
+   },
+   "lines": [
+    13,
+    14,
+    15
+   ],
+   "step_ns": 340,
+   "samples": 2025,
+   "play_us": 688.5,
+   "out": [
+    159,
+    1,
+    3,
+    165,
+    90,
+    18,
+    52
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    0
+   ],
+   "mode": "play",
+   "why": "",
+   "survey_s": 0.9
+  },
+  {
+   "id": "spi_slave_mode2",
+   "fw": "spi_slave.s",
+   "cycles": 37250,
+   "inbox": 7,
+   "pins": {
+    "sck": 11,
+    "mosi": 12,
+    "cs": 13,
+    "miso": 0
+   },
+   "lines": [
+    13,
+    14,
+    15
+   ],
+   "step_ns": 340,
+   "samples": 2025,
+   "play_us": 688.5,
+   "out": [
+    159,
+    1,
+    3,
+    165,
+    90,
+    18,
+    52
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    0
+   ],
+   "mode": "play",
+   "why": "",
+   "survey_s": 0.9
+  },
+  {
+   "id": "spi_slave_mode3",
+   "fw": "spi_slave.s",
+   "cycles": 37250,
+   "inbox": 7,
+   "pins": {
+    "sck": 11,
+    "mosi": 12,
+    "cs": 13,
+    "miso": 0
+   },
+   "lines": [
+    13,
+    14,
+    15
+   ],
+   "step_ns": 340,
+   "samples": 2025,
+   "play_us": 688.5,
+   "out": [
+    159,
+    1,
+    3,
+    165,
+    90,
+    18,
+    52
+   ],
+   "moved": 0,
+   "keyer_drives": [
+    0
+   ],
+   "mode": "play",
+   "why": "",
+   "survey_s": 0.9
+  }
+ ]
+}

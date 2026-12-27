@@ -1,0 +1,35 @@
+[02:02:00] take: not filmed
+[02:02:00] build: keyer-s5-97-g24b0e02 N=3
+[02:02:00] 8.15 (BENCH 8.15)
+[02:02:00] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[02:02:00] tiles 3 front end version 2
+[02:02:00] $ caffeinate -i .venv/bin/python tools/bench_rx.py run --serial /dev/cu.usbserial-20250303171 --build keyer-s5-97-g24b0e02 N=3
+[02:02:00] earlier results moved aside: captures/bench_1225/rx/results_before_20261227_020200.jsonl
+[02:02:00] receive sweep: 21 protocols, the AD3 as the sender; BUILD keyer-s5-97-g24b0e02 N=3
+[02:02:32]  1/21 ad79x0             pass outbox (none); check on the recording passes
+[02:03:03]  2/21 ade77xx            pass outbox 7F 93 04 0D 7E 9C A5 5A 01; check on the recording passes
+[02:03:34]  3/21 adxl345            pass outbox 2D 08 80 00 F2 00 00 00 00 00 00; check on the recording passes
+[02:04:05]  4/21 amulet_ascii       pass outbox E7 31 32 48 69 00; check on the recording passes
+[02:04:35]  5/21 avr_isp            pass outbox (none); check on the recording passes
+[02:05:06]  6/21 ds1307             pass outbox 00; check on the recording passes
+[02:05:37]  7/21 ds2408             pass outbox (none); check on the recording passes
+[02:06:07]  8/21 lm75               pass outbox (none); check on the recording passes
+[02:06:40]  9/21 modbus             pass outbox (none); check on the recording passes
+[02:07:09] 10/21 mxc6225xu          pass outbox 2D; check on the recording passes
+[02:07:38] 11/21 nes_gamepad        pass outbox 7F B5 EE EE; check on the recording passes
+[02:08:09] 12/21 onewire_link       pass outbox BE; check on the recording passes
+[02:08:39] 13/21 pan1321            pass outbox 52 4F 4B 0D 0A 4F 4B 0D 0A; check on the recording passes
+[02:09:09] 14/21 pca9571            pass outbox A5 3C 5A; check on the recording passes
+[02:09:39] 15/21 rtc8564            pass outbox 02 45 03 59 04 23; check on the recording passes
+[02:10:09] 16/21 sle44xx            pass outbox 30 FC 00; check on the recording passes
+[02:10:38] 17/21 xfp                pass outbox (none); check on the recording passes
+[02:11:08] 18/21 spi_slave_mode0    pass outbox 9F 01 03 A5 5A 12 34; check on the recording passes
+[02:11:38] 19/21 spi_slave_mode1    pass outbox 9F 01 03 A5 5A 12 34; check on the recording passes
+[02:12:08] 20/21 spi_slave_mode2    pass outbox 9F 01 03 A5 5A 12 34; check on the recording passes
+[02:12:37] 21/21 spi_slave_mode3    pass outbox 9F 01 03 A5 5A 12 34; check on the recording passes
+[02:12:37] receive sweep: 21 of 21 pass, 0 fail
+[02:12:37] 21 of 21 pass, 0 fail
+[02:12:37] kept: 105 files in captures/bench_1225/8_15_20261227_020200/
+
+[02:12:37] 8.15 pass
+[02:12:37] log: captures/bench_1225/8_15_20261227_020200.log
