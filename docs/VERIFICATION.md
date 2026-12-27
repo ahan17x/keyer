@@ -68,7 +68,7 @@ afterwards) and why layer 4 exists.
 
 | Firmware | Words | Model (knows only the protocol) | Cases |
 |---|---|---|---|
-| `uart.s` | 37 | 8N1 decoder and stimulus with baud error | 6 |
+| `uart.s` | 43 | 8N1 decoder and stimulus with baud error | 6 |
 | `spi_master.s` | 31 | SPI mode 0 slave | 6 |
 | `i2c_master.s` | 139 | 24Cxx-style slave with clock stretching | 6 |
 | `capture_demo.s` | 17 | the same I2C slave, twice | in layer 4 |

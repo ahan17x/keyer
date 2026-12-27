@@ -1775,3 +1775,34 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   loses 0, 8.5 ns 404, 9 ns 1,602. RX_TOLERANCE.md had the boundary already
   and now has the table. README, SUBMISSION and info.md give 8 ns; the
   firmware session was asked to correct PEERS.md.
+
+## 2026-12-27 (session 13, continued)
+
+- **`fw` 787df8e checked, not merged** (ten commits; Ahan's night at the
+  bench, the two rates and modes of FACTS C17). `src/`, `macro/` and
+  `info.yaml` are untouched, and the three board builds used have the
+  freeze's `src/`. With this session's own tools:
+  - `fw/i2c_master.s` (117 words) against a bus model with a rise time of 0
+    to 300 ns, stretching and a slow host: 84 runs at 50 and 60 MHz, 100 and
+    400 kHz. Every bus time is inside its mode's minimum and the rate is
+    never above the one asked (100.0 and 400.0 kHz at 60 MHz, 100.0 and
+    396.8 at 50).
+  - `fw/spi_slave.s` against an SPI master that holds wrong data until two
+    cycles before the sampling edge: 960 runs over the four modes, half
+    periods 10 to 25 cycles, all right. A build for another mode fails,
+    except for the pairs that sample on the same edge (master 0 with build
+    3, master 2 with build 1), which work together.
+  - The recordings: 8.14 has 13 bytes, no missing ACK, 378.8 kHz; 8.13 has
+    64 bytes with a right FCS, 100.02 ns a bit; the 21 rows of 8.15 pass
+    again, with the model's outbox, and 82 of 84 damaged copies fail (the
+    two others are pulses that no clock edge samples).
+  - Findings, sent: `docs/bench_rx.md` counts `swd` among the rows that
+    cannot be played, but the survey tool crashed on it (29 cannot, one was
+    not surveyed); `dayone` is red on two word counts.
+- **The merge rehearsed** on e4aa7a8 + 787df8e: the same seven conflicts.
+  `fw_merge_pages.py` (branch `repomove`, local) writes master's pages for
+  the new firmware. On that tree: the whole day-one session passes and
+  matches DAY_ONE.md; the two new RTL modules pass (2 of 2, 4 of 4); after
+  `tidy.py` no link is broken, no file names the machine, and 336 tests of
+  the bench tools, the firmware, the two judges and the site pass.
+- BUGS 204: VERIFICATION gave `uart.s` 37 words; it has 43.
