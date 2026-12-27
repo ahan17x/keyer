@@ -1850,3 +1850,13 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   asking for a layout run the new repository does not have. Fixed on
   `repomove`; the new tree differs in that test file alone and the file
   passes. Gate b in full comes again on the real merge.
+- **`fw` 175a365 is green** (12:40; read with `gh run view`): check
+  52111147053, test 52111147024, docs 52111147042, sigrok 52111147147,
+  latency 52111147044, protocols 52111147029. The firmware session calls it
+  its last hash unless Ahan tries the Ethernet port. No new commit on `qa`.
+- **The merge is being made on branch `fwmerge`, not on master** (D-114).
+  Its tree is the rehearsed one of 08:15 plus the bench results on README,
+  SUBMISSION, EVIDENCE, VERIFICATION and info.md, which said the three-tile
+  chip had not run on a board. The board's build is of the frozen `src/`
+  (24b0e02 against `rtl-freeze`: no difference in `src/` or `macro/`).
+  BUGS 206: info.md's step 5 still had the old I2C firmware's output.

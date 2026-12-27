@@ -22,7 +22,8 @@ Move:     not before Ahan's go. Dry run 6 rehearsed with fw 175a365: a, c, d
 Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived (BUGS 190)
 QA:       chip bugs: none open. QA closed P2, P3, P3b, C1 to C4; P1b fixed
           12-26 (BUGS 202, D-112), QA to re-check. F1-F25: fw session
-Firmware: fw not merged: the bench is in use (12-26 night). Filmed sweep 4: 60 of 60
+Firmware: fw 175a365 green, merged on branch `fwmerge` only (D-114): master
+          waits for Ahan's word on the Ethernet-port run (try it or skip it)
 ```
 
 ## Resume here (2026-12-26, session 13; D-111)
@@ -37,12 +38,20 @@ one id at a time; watchers list ids literally and keep stderr (BUGS 160).
    Ahan says go. Runbook: `scripts/repo_move/README.md` on the local branch
    `repomove`.
 
+**The `fw` merge (D-114).** It is on branch `fwmerge`: read that branch's
+runs. When Ahan has said skip or tried: `git fetch`, bring `fwmerge` up to
+date with master and `fw` if either moved, then push it to master, then
+dispatch `gl_full` on gds 51012864700. The merge scripts, if it must be made
+again: `fw_merge_resolve.py`, `fw_merge_pages.py`, `fw_merge_bench.py`
+(`scripts/repo_move/` on the local branch `repomove`), then
+`tools/build_site.py`.
+
 ### What is still missing for the move (2026-12-26)
 
 | Missing | Whose |
 |---|---|
 | `fw` merged. At 175a365 (12-27 07:45; not declared the last) it has a fix for each of QA's F1 to F25 and for the two gaps this session found in the bench comparison (WORKLOG 12-26, 18:20); QA is to re-check F1 to F25. The merge is rehearsed on 175a365, the whole `tools/` suite passing on the merged tree (WORKLOG 12-27, 08:15): seven conflicts (`.gitignore`, `docs/GATELEVEL.md`, `docs/GL_SDF.md`, `site/playground/glue.py`, `site/playground/index.html`, `test/tb.v`, `test/test_catalogue_pads.py`), resolved by `scripts/repo_move/fw_merge_resolve.py` on the local branch `repomove`; run it in the merge's worktree, then `fw_merge_pages.py` beside it (README, info.md, VERIFICATION, DAY_ONE and dayone's counts for the new I2C and SPI firmware), then the whole suite and `cd test && make COCOTB_TEST_MODULES=test_i2c_master_rates` and `test_spi_slave_modes` (no workflow runs these two). It stops if `fw` has changed the text it expects. **Do not merge before the firmware session says its last hash is sent**: Ahan may still try a frame into a real Ethernet port. Its PEERS.md says 8 ns now | firmware session, then this one |
-| All workflows green on `fw`'s last commit. On 175a365, which fixes the two tests that made `check` red on f7a3fef, `docs`, `latency`, `test`, `protocols` and `sigrok` pass; `check` 52111147053 was running at 09:20. `faults` passed on 787df8e (its files have not changed since). `dayone` 52081716212 is red on two expected word counts (uart.s 43, i2c_master.s 117); the merge fixes both, shown on the rehearsal | firmware session |
+| All workflows green on `fw`'s last commit. On 175a365 `check` 52111147053, `docs`, `latency`, `test`, `protocols` and `sigrok` pass. `faults` passed on 787df8e (its files have not changed since). `dayone` 52081716212 is red on two expected word counts (uart.s 43, i2c_master.s 117); the merge fixes both, shown on the rehearsal | firmware session |
 | `fw/i2c_master.s` gets new words with the merge (exact 100 and 400 kHz; 117 words, was 139). It is not one of the 109 of the catalogue, so gl_catalogue and the SDF results stand. What ran the old words: `test/test.py`, `test_host.py` and `test_keyer_n.py` (rerun by `test` on the merge push); `gl_full` 51659526282's zero-delay suite (dispatch it again on gds 51012864700); the outside cores' cases 2 and 4 (`docs/outside_cores.md`); the sigrok recordings (`sigrok`). Its pages are written by `fw_merge_pages.py` | this session, after the merge |
 | The bench results of 12-25 and 12-26, onto master with the `fw` merge (BENCH 8.9, `docs/bench_1225.md`, `captures/bench_1225/`). They are in: the fourth filmed sweep (12-26 10:50 to 11:57, 3298414) passes 60 of 60, and passes again under the fixed checks, judged here from the recordings in git (ecfe77a). The earlier filmed takes did not pass (take 3: 59 of 60, the harness's fault, FB-054); cite it with them. It may be cited as "every line's edges as the golden model's", with the tolerances: 2 samples and 0.5 % of the distance, a pull-up's rise up to 2 us late, and the edges of the first 64 cycles counted but not timed. These 60 are the bench's list, not tier 2's 60 (59 pass). BENCH 8.4 (capture and replay, not filmed): a fail at 16:44 on the harness, then a pass at 18:13; cite both. The night of 12-27, not filmed (BENCH 8.12 to 8.15): USB keyboard on the Mac, a fail on the capture's limit, then a pass; the display at Fast-mode, 378.8 kHz measured; the board receiving what the AD3 plays, 19 of 21, then 21 of 21, of 51 rows; the 60 MHz bitstream sending one good 10BASE-T frame to the AD3. Nothing has gone into a real Ethernet port | firmware session |
 | QA's re-check of P1b (the rest is closed) | QA |

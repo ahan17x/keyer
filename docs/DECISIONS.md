@@ -3279,3 +3279,25 @@ under D-111 (no questions):
 
 Rejected: editing the files on `fw` (the firmware session's records, and the
 path would stay in its history); leaving them (nobody needs them public).
+
+## D-114 2026-12-27 `fw` is merged on a side branch first; master waits for Ahan's word on the Ethernet port
+
+D-110 asks for `fw` on master by 12-28, once its fixes for QA's findings
+are in. They are in, and every workflow is green on fw 175a365. Ahan's
+later order (D-111) says not to merge `fw` while the bench is running on
+it. One bench run is still open: a frame into a real Ethernet port, which
+only he decides. Choice taken by this session, under D-111 (no questions):
+
+1. **The merge is made on branch `fwmerge`**, master plus fw 175a365 with
+   the conflicts resolved and the pages written, and every workflow runs
+   there.
+2. **It goes to master** when Ahan says the Ethernet run is skipped, or
+   made (then with the firmware session's one more commit: docs, the
+   recording and perhaps `tools/bench_eth60.py`), or tells either session
+   to merge.
+3. **The pages say what the bench did**, failed takes and the runs not
+   made included, and that no frame has gone into a real Ethernet port.
+
+Rejected: merging to master now (his last word on `fw` was not to, and
+the open run is his); waiting with nothing prepared (the workflows take
+about three hours, and the move is planned for 12-28 or 12-29).
