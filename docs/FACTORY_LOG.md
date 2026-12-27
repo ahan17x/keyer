@@ -1864,6 +1864,44 @@ changes when its kept recording is judged again (the worklog of
 - **Found by:** QA (Q-010). **Lesson:** a run that a page quotes writes
   its rows where the repository keeps them, when it is run.
 
+### FB-071 2026-12-27 tools/test_bench_rx.py, tools/bench_rx.py: two tests added in f7a3fef need sigrok-cli, which `check` does not have; `check` went red on them
+
+- **Symptom:** run 52083764458 (`check`, the push of f7a3fef): 2 failed,
+  2555 passed in `pytest tools/`, the only failing step of
+  `check_all.sh` (the three cocotb configurations passed).
+  `test_a_check_that_reads_the_outbox_gets_it`: the `swd` row's reason
+  was "replayed 50000 ns late, +0 ppm: outbox ['07'], the judge's run
+  [...]" where the test wants "sampled at 1 MS/s ... every 20 ns".
+  `test_what_the_spi_rows_tell_apart`: "FileNotFoundError: 'sigrok-cli'".
+- **Root cause:** both tests run a judge's check, and the checks read
+  the wire with sigrok. The `check` job installs no sigrok-cli (FB-014).
+  The SPI check calls it and stops; `swd`'s check asks
+  `proto_judge.sigrok_ready()` and returns early, so the survey went on
+  to the replays and gave the row a different reason. I ran the two
+  tests only on this Mac, which has sigrok-cli and the pinned decoders,
+  and did not run the file with them off the path before the push.
+  Under it, a hole in the tool: `bench_rx.py survey` on a machine
+  without sigrok would have written a plan whose rows passed checks
+  that read nothing, and `run` would have passed such a row on its
+  outbox alone. The plan in the repo and both sweeps were made on this
+  Mac with sigrok present (the hardware session judged all 21
+  recordings again with it).
+- **Found by:** the workflow; the hardware session read it first and
+  reproduced it with /opt/homebrew/bin off the path (message of
+  2026-12-27). Read here in the run's log, and reproduced the same way:
+  2 failed, 14 passed.
+- **Fix:** the two tests carry `pj.need_sigrok()` (skipped where sigrok
+  is missing, failed there if KEYER_REQUIRE_SIGROK is set). The
+  `protocols` workflow's `judges` job, which has sigrok-cli and the
+  pinned decoders, gets a step that runs `tools/test_bench_rx.py` with
+  KEYER_REQUIRE_SIGROK=1, so they run on every push.
+  `bench_rx.require_sigrok()`: `survey`, `run`, `judge` and `spi_cross`
+  raise RxError without sigrok; `page` does not need it.
+- **Now covered by:** `test_no_survey_sweep_or_judging_without_sigrok`,
+  `test_the_protocols_workflow_runs_these_with_sigrok`; the file with
+  sigrok-cli off the path: 16 passed, 2 skipped; with it, and with
+  KEYER_REQUIRE_SIGROK=1: 18 passed.
+
 ### FB-070 2026-12-27 tools/dayone/run.py: the `dayone` workflow is red on `fw` at 787df8e, on two word counts; left for the merge
 
 - **Symptom:** run 52081716212 (`dayone`, the push of 787df8e): "load
@@ -2548,6 +2586,7 @@ changes when its kept recording is judged again (the worklog of
 - 2026-12-26 (evening, the board plugged in again): 8.4's steps tried on the board with the bench command's own calls, outside the ledger. The record now ends every write in its STOP (FB-061's fix holds), but took 35 s of the AD3's 40, and the comparison did not finish on recordings that long (FB-062): recordings 70 s, the CSV read by its changes, the idle time cut before sigrok. `bench lines`' check run by hand: all 16 lines OK. Then Ahan's run of 18:13, not filmed: pass (record 106 writes; the OLED's VCC pulled and put back; replay of 106 recordings, no underrun; the display as recorded; sigrok reads the same 106 transfers in both recordings, and they are the text written). The hardware session's flaky test fixed (FB-063). CI on 97e0794: test, docs, protocols, sigrok, latency green; check running. Local on the final tree: pytest tools/ 3328 passed, 134 skipped.
 - 2026-12-26/27 (night, at the bench, not filmed): F-028. **8.12, the USB keyboard on the Mac:** wired from a cut Apple cable (D+ green to J4-9 through breadboard row 2, D- white to J4-10 through row 12, 1 kOhm + 510 Ohm from 3.3 V to D-, the red 5 V wire taped back, into the Dell dock's hub); fail at 00:51 on the capture's own limit (FB-064), pass at 00:57: listed by macOS as a low-speed keyboard, TextEdit took the text (with a capital K at the start, which the Mac's sentence capitalisation would add; not proved by a run with it off), Caps Lock both ways, one IN transaction decoded with the host's ACK 7.98 bit times after Keyer. **8.14, the display at Fast-mode:** `fw/i2c_master.s` reworked by a blind agent for an exact rate (judge 68 of 68; 117 words): 396.8 kHz on the model at 50 MHz, 378.8 kHz measured on the display's bus, every write ACKed, the text on the screen (01:18, pass; first trial FB-067). **SPI target modes 0 to 3:** `fw/spi_slave.s -D SPI_MODE=n`, 91 words, judge 118 of 118, mode 0's 55 words unchanged; one limit that cannot be removed in firmware is in the file's header. **8.15, the board receiving:** the AD3's pattern generator plays what each judge's model sends (at most 2048 samples), 21 of 51 rows chosen on the model beforehand; 19 of 21 at 01:41 (two harness faults, FB-066), 21 of 21 at 02:02; `docs/bench_rx.md`. **8.13:** the 60 MHz bitstream (PLL, 77.4 MHz achieved) runs on the board: the bridge answers, and one 10BASE-T frame recorded on TX+ decodes with the right bytes and FCS, bit time 100.0125 ns by the AD3 (02:12, pass). A run into a real Ethernet port is open (Ahan decides; BENCH 8.13 lists what it needs). The receiver's jitter limit corrected to 8 ns in PEERS.md. FACTS_PROTOCOLS BN.1 to BN.9, KI, KS.
 - 2026-12-27 (03:35): the night's work is in ten commits, 35a74a2 to c5ab372 and this one. Checked on the final tree before the push: tools/test_*.py 1,990 passed (c5ab372's message says 2,009 for tools/: that figure counts the 19 of tools/peers twice), tools/judges 1,576 passed, tools/peers 19 passed, no failure; `cd test && make` 111 tests, 107 pass, 0 fail, 4 skipped; the two new RTL modules 2 of 2 and 4 of 4; the nine outside-core pairs that use `fw/i2c_master.s` or `fw/spi_slave.s` pass; the bridge simulation 3 of 3 (60 MHz) and 2 of 2 (50 MHz) at CPB=25. Master's last runs of check, test and docs are green (read 02:35). Not done: a frame into a real Ethernet port (Ahan decides); 8.12's wiring is still on the bench and comes off with him; the heartbeat of the 60 MHz build was not measured. The two judges' task sheets and hand-ins are kept in the factory's work folder as `f028-i2c_master` and `f028-spi_slave`.
+- 2026-12-27 (07:35): `check` on f7a3fef red (run 52083764458) on two tests of that commit that need sigrok-cli, which the job does not have (FB-071): they are skipped there and run in the `protocols` workflow's new step; `bench_rx.py` refuses a survey, a sweep or a judging without sigrok. The other runs of f7a3fef (test, docs, protocols, sigrok, latency) are green; `dayone` on 787df8e is FB-070. With /opt/homebrew/bin off the path, as `check` runs them: tools/test_bench_rx.py 16 passed, 2 skipped; with sigrok and KEYER_REQUIRE_SIGROK=1: 18 passed. The whole of tools/ with sigrok-cli hidden the same way, in five parts: 2,607 passed, 1,130 skipped, no failure (the red run had 2,555 passed, 2 failed, 1,178 skipped: the same 3,735 tests and the two new ones).
 
 ### 2026-12-26: for the hardware session, what the merge of `fw` needs
 

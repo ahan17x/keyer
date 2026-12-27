@@ -28,6 +28,14 @@ jobs:
         run: |
           KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
             python -m pytest tools/judges -q -rxs
+      # the receive sweep's survey (tools/bench_rx.py): its rows' checks are
+      # the judges', read by sigrok, so `check`, which has no sigrok-cli,
+      # skips the tests that need it (FB-071)
+      - name: The receive sweep's survey
+        shell: bash
+        run: |
+          KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+            python -m pytest tools/test_bench_rx.py -q -rxs
 
   # Each judge's rtl_case() on the RTL, in lockstep with the golden model,
   # decoded by the judge's own check (test/test_catalogue.py). Nightly.

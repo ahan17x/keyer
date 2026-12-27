@@ -103,6 +103,16 @@ class RxError(Exception):
     pass
 
 
+def require_sigrok():
+    """The rows' checks read the wire with sigrok-cli and the pinned
+    decoders, and return early where those are missing
+    (proto_judge.sigrok_ready): a survey, a sweep or a judging without them
+    would pass a check that read nothing (FB-071)."""
+    if not pj.sigrok_ready():
+        raise RxError("sigrok-cli or the pinned decoders (%s) are missing: the rows' checks would "
+                      "return without reading the wire" % pj.DECODERS)
+
+
 # AD3 DIO of every pad the bench records: bench_marathon's, and uio0, uio2, uio3 (BENCH 8.1)
 DIO = {**bm.DIO, 0: 5, 2: 3, 3: 4}
 SPI_ROWS = ["spi_slave_mode%d" % m for m in range(4)]
@@ -593,6 +603,7 @@ SPI_CROSS = {0: (0, 3), 1: (1,), 2: (1, 2), 3: (3,)}    # master's mode: the bui
 def spi_cross(master, build):
     """On the model: does the row of SPI mode `master` pass with the target
     built for mode `build`? (outbox as the right build's, and the check)"""
+    require_sigrok()
     want = list(record(spi_case(master))[0].out[0])
     case = dict(spi_case(master))
     case["symbols"] = {"SPI_MODE": build}
@@ -699,6 +710,7 @@ def main(argv=None):
             f.write(page_text())
         print("wrote %s" % br.rel(DOC, ROOT))
         return 0
+    require_sigrok()
     if a.cmd == "survey":
         survey(a.ids, a.out)
         return 0

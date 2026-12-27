@@ -157,10 +157,13 @@ def test_the_page_is_the_plans_and_the_two_sweeps():
     assert len(rows) == 2 and all("**fail**" in ln and ln.rstrip().endswith("| **pass** |") for ln in rows)
 
 
+@pj.need_sigrok()
 def test_a_check_that_reads_the_outbox_gets_it():
     """swd's check reads Keyer's outbox, which a recording does not carry:
     the survey gives it the run's, and the row is "not played" for a reason
-    of the wire's, not an AttributeError (FB-069)."""
+    of the wire's, not an AttributeError (FB-069). The check reads the wire
+    with sigrok: the `protocols` workflow runs this, `check` skips it
+    (FB-071)."""
     row = rx.classify("swd")
     assert row["mode"] == "no" and "AttributeError" not in row["why"], row
     assert "sampled at 1 MS/s" in row["why"] and "every 20 ns" in row["why"], row["why"]
@@ -168,10 +171,38 @@ def test_a_check_that_reads_the_outbox_gets_it():
         assert [r for r in json.load(f)["rows"] if r["id"] == "swd"][0]["why"] == row["why"]
 
 
+@pj.need_sigrok()
 def test_what_the_spi_rows_tell_apart():
     """Each SPI row against each build of the target, on the model: modes 1
     and 3 pass only with their own build; mode 0 also passes with build 3
-    and mode 2 with build 1 (the page says so)."""
+    and mode 2 with build 1 (the page says so). sigrok reads each one: the
+    `protocols` workflow runs this, `check` skips it (FB-071)."""
     got = {m: tuple(b for b in range(4) if rx.spi_cross(m, b)) for m in range(4)}
     assert got == rx.SPI_CROSS, got
     assert "not which of the two builds was loaded" in rx.page_text()
+
+
+def test_no_survey_sweep_or_judging_without_sigrok(monkeypatch):
+    """Without sigrok-cli or the pinned decoders a row's check returns
+    before it reads the wire, so the survey would call a row playable, and
+    a sweep would pass it, unseen: the three commands and spi_cross refuse
+    (FB-071). The page is made from kept results and needs neither."""
+    monkeypatch.setattr(pj, "sigrok_ready", lambda: False)
+    for argv in (["survey", "nes_gamepad"], ["run", "--serial", "/dev/null"], ["judge", "nes_gamepad"]):
+        with pytest.raises(rx.RxError, match="sigrok"):
+            rx.main(argv)
+    with pytest.raises(rx.RxError, match="sigrok"):
+        rx.spi_cross(0, 0)
+    assert "not which of the two builds was loaded" in rx.page_text()
+
+
+def test_the_protocols_workflow_runs_these_with_sigrok():
+    """`check` has no sigrok-cli, so the tests above that need it skip
+    there; the `protocols` workflow has it and the pinned decoders, and
+    runs this file with KEYER_REQUIRE_SIGROK set (FB-071)."""
+    with open(os.path.join(ROOT, ".github", "workflows", "protocols.yaml")) as f:
+        text = f.read()
+    step = [ln for ln in text.splitlines() if "tools/test_bench_rx.py" in ln]
+    assert len(step) == 1 and "pytest" in step[0], step
+    before = text[:text.index(step[0])].splitlines()[-1]
+    assert "KEYER_REQUIRE_SIGROK=1" in before and "KEYER_SIGROK_DECODERS=" in before, before

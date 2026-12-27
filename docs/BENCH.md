@@ -2410,7 +2410,10 @@ use its V+ or V-.
   next); a row with changes closer than that for more than one sample is
   not played.
 - **The plan** is made before the board runs (`bench_rx.py survey`,
-  `docs/bench_rx.json`). Candidates: the 47 catalogue rows whose judge
+  `docs/bench_rx.json`). The survey, the sweep and `bench_rx.py judge`
+  need sigrok-cli and the pinned decoders and refuse to start without
+  them: a row's check returns before it reads the wire where they are
+  missing (FB-071). Candidates: the 47 catalogue rows whose judge
   has a model on the wire, and the SPI target in modes 0 to 3 (F-028),
   51 in all. Each pattern is replayed on the golden model at five
   settings of lateness and rate, a released uio line rising as late as
