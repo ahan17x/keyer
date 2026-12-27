@@ -1815,3 +1815,14 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   tell apart. The merge, `fw_merge_pages.py` and `tidy.py` rehearsed again
   on dac3503 + f7a3fef: the same result, 31 tests of the receive bench and
   the site pass on the moved tree.
+- **`fw`'s `check` is red on f7a3fef** (run 52083764458, read 07:30): 2
+  failed, 2,555 passed in `tools/`; every other step passed, the three
+  cocotb configurations included. The two are
+  `test_a_check_that_reads_the_outbox_gets_it` and
+  `test_what_the_spi_rows_tell_apart` in `tools/test_bench_rx.py`, both new
+  in f7a3fef. They need `sigrok-cli`, which the `check` runner does not
+  have. Repeated here: the same 2 fail with `sigrok-cli` off the PATH, all
+  16 pass with it. A fault of the tests, not of the survey or the page. My
+  rehearsal missed it because this machine has `sigrok-cli`. Sent to the
+  firmware session; `fw` is not merged. `test`, `protocols` and `sigrok`
+  are green on f7a3fef.
