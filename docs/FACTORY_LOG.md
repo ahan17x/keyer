@@ -800,6 +800,60 @@ included, and keep the logs."
   cable with parts chosen from memory (no FACTS rows, and nothing to
   cut); calling the run "400 kHz" (it is 378.8).
 
+### F-029 2026-12-27 Ahan: the Ethernet run into a real port is tried, with facts first and a 45-minute limit; it passes on the first attempt
+
+Ahan, midday on 2026-12-27: "Try the Ethernet real-port run. I have an
+Ethernet cable I can cut, and 47 ohm and 100 ohm resistors. The Ethernet
+port is on the back of the Dell dock." Before he touched anything: FACTS
+rows from fetched sources (the coupling, the levels, what a port's
+transformer presents, the link pulse a port needs, the fall-back of a
+port that auto-negotiates; the 802.3 figures the firmware uses); from
+those, what goes between the pins and the pair with the resistors he
+has, "so that neither the FPGA's pins nor the dock can be damaged,
+including while the line idles. If it can't be made safe with 47 and
+100 ohm resistors, say so and we stop"; Keyer's link pulse against what
+a port needs; the dock's interface on the Mac. "The cable goes only into
+the dock, never into a wall socket or a switch. Run it on the 60 MHz
+build. Success is: the Mac's interface reports a link, and tcpdump shows
+Keyer's frame with a good checksum." Both lines on the AD3 if a lead is
+free. "Limit: 45 minutes at the bench once wiring starts. Record
+whatever happens in BENCH 8.9, with the cause if it fails."
+
+1. **The facts are FACTS_PROTOCOLS BE.1 to BE.19** (mine to write, from
+   documents fetched that day). 802.3 itself could not be fetched; the
+   link pulse's interval and width limits and the receiver's jitter
+   figure are now checked against the UNH-IOL test suite, FACTS E1's
+   100 ppm, E9 and E10's 250 ns stay unverified (BE.18).
+2. **One 100 ohm resistor in each line and nothing else** (mine, BE.17).
+   47 ohm gives more signal and up to 35 mA through a pin if a level is
+   held across the port's winding: kept for a second attempt, not used.
+3. **The plug is in the dock only while tile 0 drives the pins** (mine):
+   an undriven pin has a pull-up, and a port looking for a partner sends
+   pulses on either pair. The command asks for the plug in and out.
+4. **The firmware is not changed** (mine). Its link pulse, 66.7 ns at
+   60 MHz, is inside the 60 to 200 ns a port must accept, by 7 ns. A
+   100 ns pulse would need one more instruction and would change the
+   default image; that was held back as a second attempt and not needed.
+5. **Result: pass at 15:58, the first attempt** (BENCH 8.16, 8.9). The
+   dock's port (`en10`) reported a link on link pulses alone, and
+   tcpdump showed 5 of 5 frames byte for byte; the AD3 holds the first
+   frame on both lines with its FCS. The Mac says full-duplex, which
+   BE.9 does not predict: recorded, not explained.
+6. **Receive stays unshown on a real port** (Ahan asked at the bench
+   whether the other pairs had a use): the receive firmware takes RX
+   from a comparator the bench does not have, and the dock's transmit
+   swing cannot be brought inside the pin's limits with resistors
+   alone. The orange pair is taped back at full length.
+- **Not done:** the voltage at the port, the link pulses' spacing and
+  the time the link took were not measured. About 49 minutes at the
+  bench in two parts (14:47 to 15:04, then 15:34 to 16:06 once the
+  cable was back), against the 45 asked for.
+- **Rejected:** a shunt or divider network (more parts for no gain over
+  a series resistor into a terminated, transformer-isolated pair);
+  47 ohm first (the held-level current); changing the link pulse before
+  a first attempt showed it was needed; a receive attempt with a
+  resistor divider on an input pin (outside the pin's limits).
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
@@ -2587,6 +2641,7 @@ changes when its kept recording is judged again (the worklog of
 - 2026-12-26/27 (night, at the bench, not filmed): F-028. **8.12, the USB keyboard on the Mac:** wired from a cut Apple cable (D+ green to J4-9 through breadboard row 2, D- white to J4-10 through row 12, 1 kOhm + 510 Ohm from 3.3 V to D-, the red 5 V wire taped back, into the Dell dock's hub); fail at 00:51 on the capture's own limit (FB-064), pass at 00:57: listed by macOS as a low-speed keyboard, TextEdit took the text (with a capital K at the start, which the Mac's sentence capitalisation would add; not proved by a run with it off), Caps Lock both ways, one IN transaction decoded with the host's ACK 7.98 bit times after Keyer. **8.14, the display at Fast-mode:** `fw/i2c_master.s` reworked by a blind agent for an exact rate (judge 68 of 68; 117 words): 396.8 kHz on the model at 50 MHz, 378.8 kHz measured on the display's bus, every write ACKed, the text on the screen (01:18, pass; first trial FB-067). **SPI target modes 0 to 3:** `fw/spi_slave.s -D SPI_MODE=n`, 91 words, judge 118 of 118, mode 0's 55 words unchanged; one limit that cannot be removed in firmware is in the file's header. **8.15, the board receiving:** the AD3's pattern generator plays what each judge's model sends (at most 2048 samples), 21 of 51 rows chosen on the model beforehand; 19 of 21 at 01:41 (two harness faults, FB-066), 21 of 21 at 02:02; `docs/bench_rx.md`. **8.13:** the 60 MHz bitstream (PLL, 77.4 MHz achieved) runs on the board: the bridge answers, and one 10BASE-T frame recorded on TX+ decodes with the right bytes and FCS, bit time 100.0125 ns by the AD3 (02:12, pass). A run into a real Ethernet port is open (Ahan decides; BENCH 8.13 lists what it needs). The receiver's jitter limit corrected to 8 ns in PEERS.md. FACTS_PROTOCOLS BN.1 to BN.9, KI, KS.
 - 2026-12-27 (03:35): the night's work is in ten commits, 35a74a2 to c5ab372 and this one. Checked on the final tree before the push: tools/test_*.py 1,990 passed (c5ab372's message says 2,009 for tools/: that figure counts the 19 of tools/peers twice), tools/judges 1,576 passed, tools/peers 19 passed, no failure; `cd test && make` 111 tests, 107 pass, 0 fail, 4 skipped; the two new RTL modules 2 of 2 and 4 of 4; the nine outside-core pairs that use `fw/i2c_master.s` or `fw/spi_slave.s` pass; the bridge simulation 3 of 3 (60 MHz) and 2 of 2 (50 MHz) at CPB=25. Master's last runs of check, test and docs are green (read 02:35). Not done: a frame into a real Ethernet port (Ahan decides); 8.12's wiring is still on the bench and comes off with him; the heartbeat of the 60 MHz build was not measured. The two judges' task sheets and hand-ins are kept in the factory's work folder as `f028-i2c_master` and `f028-spi_slave`.
 - 2026-12-27 (07:35): `check` on f7a3fef red (run 52083764458) on two tests of that commit that need sigrok-cli, which the job does not have (FB-071): they are skipped there and run in the `protocols` workflow's new step; `bench_rx.py` refuses a survey, a sweep or a judging without sigrok. The other runs of f7a3fef (test, docs, protocols, sigrok, latency) are green; `dayone` on 787df8e is FB-070. With /opt/homebrew/bin off the path, as `check` runs them: tools/test_bench_rx.py 16 passed, 2 skipped; with sigrok and KEYER_REQUIRE_SIGROK=1: 18 passed. The whole of tools/ with sigrok-cli hidden the same way, in five parts: 2,607 passed, 1,130 skipped, no failure (the red run had 2,555 passed, 2 failed, 1,178 skipped: the same 3,735 tests and the two new ones).
+- 2026-12-27 (afternoon, at the bench, not filmed): F-029, 10BASE-T into a real port. FACTS_PROTOCOLS BE.1 to BE.19 written first from fetched documents (UNH-IOL's test suite for the 802.3 figures, TI's application note and PHY datasheet, Gowin's datasheet for the pin). Coupling: 100 ohm in each line, nothing else. `tools/bench_ethport.py` and `bench 8.16` written and tried on the board without the cable (the link pulse and one frame on both lines, outside the ledger). Wiring from 14:47: the parts of 8.12 off, TX+ J4-5 to row 12 to 100 ohm to row 23, TX- J4-6 to row 2 to 100 ohm to row 10, the green pair of a cut T568B patch cable soldered to jumpers (white/green, pin 3, on row 23; green, pin 6, on row 10), the other pairs taped. **The run, 15:58 to 16:06, pass on the first attempt:** `en10` (the Dell dock's port, a Realtek RTL8153) reported `10baseT/UTP <full-duplex>`, active, before any frame was sent; tcpdump on `en10` wrote 5 of 5 frames, 60 bytes each, byte for byte as staged, 0 input errors; the AD3 at 100 MS/s holds frame 1 on TX+ and TX-, 64 bytes, FCS 69 52 F1 24 right, bit time 100.0000 ns, TX- the complement throughout. Not measured: the level at the port, the pulses' spacing, the time to link. The full-duplex report is not explained (BE.9 expects half). No firmware change; nothing in src/. `tools/test_bench_ethport.py`: 23 tests on the model. The bench is left on `keyer.fs`; the plug is out.
 
 ### 2026-12-26: for the hardware session, what the merge of `fw` needs
 
@@ -2757,3 +2812,10 @@ now says 8 ns on each edge and keeps its own sweep as run.
   AD3. **No frame has gone into a real Ethernet port**: that run is
   open, Ahan's decision. None of this was filmed.
 - The 8 ns correction is in item 4 above.
+- **Added 2026-12-27 afternoon (F-029): a frame has now gone into a real
+  Ethernet port.** BENCH 8.16, pass at 15:58 on the first attempt: the
+  Dell dock's port reported a link on Keyer's link pulses alone and
+  tcpdump on the Mac showed 5 of 5 frames, byte for byte; transmit only,
+  through two 100 ohm resistors, not a compliant 10BASE-T signal in level
+  or shape; receive on a real port is not shown. The sentence above
+  ("No frame has gone into a real Ethernet port") was true until then.

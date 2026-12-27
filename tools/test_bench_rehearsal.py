@@ -232,6 +232,11 @@ NOT_REHEARSED = [
                                "evening (2026-12-27). Its judges run on the model in tools/test_bench_i2c400.py"),
     ("8.15", r"^bench 8\.15$", "the AD3 plays the patterns through the WaveForms app: hardware only. The patterns, "
                                "the replays that predict each row and the script are in tools/test_bench_rx.py"),
+    ("8.16", r"^bench 8\.16$", "the dock's Ethernet port, a cut cable and the AD3 through the WaveForms app: hardware only. "
+                               "The run's checks, on the model's frame and link pulse and on capture files written here, "
+                               "are in tools/test_bench_ethport.py"),
+    ("8.16", r"^sudo tcpdump", "tcpdump on the dock's interface, typed by Ahan (it asks for his password); the file it "
+                               "writes is judged in tools/test_bench_ethport.py"),
 ]
 
 
