@@ -133,6 +133,12 @@ any test runs.
 
 ## 5. Results
 
+Run again on 2026-12-27, after `fw/i2c_master.s` and `fw/spi_slave.s` were
+reworked (exact I2C rates, SPI modes 0 to 3; docs/PROTOCOLS.md): the pairs
+that use them, 2, 4, 5 and 7 of Part A and B_2, B_4, B_5 (both) and B_7
+of Part B, with the commands of `test/outside/README.md`: all nine pass.
+The tables below are the runs of 2026-12-21, on the files as they were.
+
 ### Part A (2026-12-21)
 
 Run with `cd test/outside && make all` (`test/outside/README.md`):

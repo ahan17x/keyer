@@ -28,6 +28,25 @@ fails by cause, are in `docs/FACTORY.md`; the dated record is
 | PS/2 host | fw/ps2_host.s | tools/test_fw_ps2_host.py | keyer-s0 |
 | WS2812 | fw/ws2812.s | tools/test_fw_ws2812.py | keyer-s0 |
 | USB low-speed device | fw/usb_ls_device.s | tools/test_fw_usb_ls_device.py | keyer-s0 |
+
+Two of these were reworked on 2026-12-26 for the settings the brief's FAQ
+names, I2C at 100 and 400 kHz and SPI modes 0 to 3 (FACTS C17;
+FACTORY_LOG F-028). Each was written without sight of its judge:
+
+| Program | What changed | Judge | Words | On the RTL | On the board |
+|---|---|---|---|---|---|
+| I2C controller, `fw/i2c_master.s` | `-D I2C_HZ=100000` (the default) or `400000`: one SCL period is the smallest even number of cycles not below CLK_HZ / I2C_HZ, so 400.0 kHz at 60 MHz and 396.8 kHz at 50 MHz (126 cycles), 100.0 kHz at both, never above the rate asked; the build is refused if a time would be under the mode's minimum. Before, 400 kHz asked gave about 300 kHz, and the default's SCL high was under Standard-mode's 4.0 us | tools/judges/test_fwjudge_i2c_master.py (68 tests; the file as it was fails 22 of the 32 it can run) | 117 (139 before) | test/test_i2c_master_rates.py: Fast-mode at 60 and 50 MHz, 2 of 2 | BENCH 8.14: an SSD1306 written at Fast-mode, 378.8 kHz measured (the model's 396.8 kHz and the pull-ups' rise), every byte ACKed |
+| SPI target, `fw/spi_slave.s` | `-D SPI_MODE=0..3` (0 the default, and word for word the 55 words it was) | tools/judges/test_fwjudge_spi_slave.py (118 tests) | 91 | test/test_spi_slave_modes.py: 4 of 4 | BENCH 8.15: each mode played by the AD3 at 100 kHz, the bytes received and sent as the model's |
+
+Limits, stated: the Fast-mode set-up time of a repeated START is checked
+against INF-8077i's figure, not a quoted row of UM10204 (FACTS_PROTOCOLS
+KI.9, unverified as UM10204's); a build with the old `-D I2C_Q=` keeps the
+old timing with no check against the bus minimums. In the SPI target's
+CPHA 1 modes, a master that raises CS_n inside a byte's eighth clock pulse
+and returns SCK to idle exactly one core cycle later can have that
+cut-short byte reported (about one alignment in four); the thread reads
+one pin every second cycle, so firmware cannot tell the two cases apart
+(KS.16). No source was fetched for mode 2's shifting edge (KS.5).
 | 10BASE-T transmit | fw/eth_10bt_tx.s | tools/test_fw_eth_10bt_tx.py | keyer-s0 (60 MHz only) |
 
 ## Tier 1: the pool (heldout.md section 1.1), in the order of the draw
