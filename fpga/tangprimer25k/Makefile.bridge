@@ -8,7 +8,7 @@
 #                                                            # bridge at CPB x 6 / 5 clocks of 60 MHz (521 at 434)
 SIM ?= icarus
 TOPLEVEL_LANG ?= verilog
-HERE     := $(PWD)
+HERE     := $(CURDIR)
 SRC_DIR  := $(HERE)/../../src
 CPB      ?= 434
 

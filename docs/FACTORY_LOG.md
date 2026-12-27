@@ -1864,6 +1864,21 @@ changes when its kept recording is judged again (the worklog of
 - **Found by:** QA (Q-010). **Lesson:** a run that a page quotes writes
   its rows where the repository keeps them, when it is run.
 
+### FB-068 2026-12-27 fpga/tangprimer25k/Makefile.bridge: the README's `make -C` command failed from the repository's root
+
+- **Symptom:** `make -C fpga/tangprimer25k -f Makefile.bridge`, as the
+  README gives it, run from the repository's root: "No rule to make
+  target `.../../../src/keyer_fifo.v`".
+- **Root cause:** the Makefile took its own folder from `$(PWD)`, the
+  shell's folder, which `make -C` does not change; the sources were
+  looked for two levels above the wrong folder. From inside
+  `fpga/tangprimer25k` it worked, which is how it had been run.
+- **Found by:** running the README's command for the 60 MHz build's
+  simulation on 2026-12-27.
+- **Fix:** `$(CURDIR)`, make's own folder after `-C`.
+- **Now covered by:** the command run from the root with `PLL60=1
+  CPB=25`: 3 of 3. The simulation is still in no workflow.
+
 ### FB-067 2026-12-27 tools/bench_i2c400.py: the display's START was before the AD3's buffer, and whole transfers were asked for where the buffer holds part of one
 
 - **Symptom:** my first trial of 8.14 on the board (01:12, answered n,
