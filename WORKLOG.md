@@ -1826,3 +1826,18 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   rehearsal missed it because this machine has `sigrok-cli`. Sent to the
   firmware session; `fw` is not merged. `test`, `protocols` and `sigrok`
   are green on f7a3fef.
+- **`fw` 175a365 checked, and the merge rehearsed on it with the whole suite**
+  (08:15). The two tests now skip without `sigrok-cli` and run in the
+  `protocols` workflow; the receive bench's tool refuses to survey or judge
+  without it. Here: 18 of 18 pass with sigrok required, 16 pass and 2 skip
+  with it hidden. The merge on fc3831d + 175a365: the same seven conflicts,
+  resolved by the script; `src/`, `macro/` and `info.yaml` as at
+  `rtl-freeze`; all 132 firmware files assemble. On the merged tree all of
+  `tools/` passes: 4,124 passed, 0 failed, 137 skipped (112 the fault
+  matrix, 17 the long bench rehearsals, 5 10BASE-T at a clock it is not
+  written for or a slow switch, 2 outside projects not fetched here, 1 set
+  by the latency workflow), and the two new RTL modules pass (2 of 2, 4 of
+  4). Not run on it: the rest of the cocotb suite, formal, and the move's
+  gates b, c and d. `fw` is not merged: its session has not sent its last
+  hash.
+- Master's `faults` 52101636259 (cf5f6c8, scheduled): green.
