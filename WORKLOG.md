@@ -1841,3 +1841,12 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   gates b, c and d. `fw` is not merged: its session has not sent its last
   hash.
 - Master's `faults` 52101636259 (cf5f6c8, scheduled): green.
+- **The repo move's sixth dry run, a rehearsal with `fw` in it** (08:25 to
+  09:25; local, nothing pushed for it), on master 847d472 merged with `fw`
+  175a365: gates a, c and d PASS; 47 commits, none naming the bench
+  machine. Gate b: every step passes (the cocotb suites, formal, the
+  history checks) but one test of 4,261, `tools/test_gl_sdf.py`: a fault of
+  the move's tools (BUGS 205), which also would have left five workflows
+  asking for a layout run the new repository does not have. Fixed on
+  `repomove`; the new tree differs in that test file alone and the file
+  passes. Gate b in full comes again on the real merge.
