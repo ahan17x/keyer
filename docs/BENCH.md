@@ -2449,7 +2449,13 @@ use its V+ or V-.
   `captures/bench_1225/rx/sweep2_0202/`.
 - **The four SPI target rows** play the same three frames in modes 0, 1,
   2 and 3 with SCK at 100 kHz; in each, the outbox holds the seven MOSI
-  bytes and sigrok reads Keyer's MISO bytes on uio0 for that mode.
+  bytes and sigrok reads Keyer's MISO bytes on uio0 for that mode. On the
+  model, the mode 1 and mode 3 rows pass only with the target built for
+  that mode. The mode 0 row also passes with the mode 3 build and the
+  mode 2 row with the mode 1 build (the same clock edges; only the
+  clock's level between frames differs), so those two rows show a target
+  that works with such a master, not which build was loaded (found by
+  the hardware session; `tools/test_bench_rx.py` pins it).
 - **Before the first sweep** four rows were tried one at a time
   (`nes_gamepad`, `lm75`, `spi_slave_mode3`, `ds1307`): each passed.
   They are not in the ledger and the sweep's recordings replaced theirs.

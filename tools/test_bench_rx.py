@@ -135,7 +135,7 @@ def test_plan_is_the_surveys():
     ids = [r["id"] for r in d["rows"]]
     assert ids == rx.candidates() and len(set(ids)) == len(ids)
     for r in d["rows"]:
-        assert r["mode"] in ("play", "no", "error")
+        assert r["mode"] in ("play", "no"), r         # "error": the survey stopped on the row (FB-069)
         if r["mode"] == "play":
             assert r["samples"] <= rx.SAMPLES and not r["why"] and all(x in (9, 10, 13, 14, 15) for x in r["lines"])
         else:
@@ -155,3 +155,23 @@ def test_the_page_is_the_plans_and_the_two_sweeps():
     assert "**19 of 21 pass**, 2 fail" in text and "**21 of 21 pass**, 0 fail" in text
     rows = [ln for ln in text.splitlines() if ln.startswith("| ") and "`ds2408`" in ln or "`rtc8564`" in ln]
     assert len(rows) == 2 and all("**fail**" in ln and ln.rstrip().endswith("| **pass** |") for ln in rows)
+
+
+def test_a_check_that_reads_the_outbox_gets_it():
+    """swd's check reads Keyer's outbox, which a recording does not carry:
+    the survey gives it the run's, and the row is "not played" for a reason
+    of the wire's, not an AttributeError (FB-069)."""
+    row = rx.classify("swd")
+    assert row["mode"] == "no" and "AttributeError" not in row["why"], row
+    assert "sampled at 1 MS/s" in row["why"] and "every 20 ns" in row["why"], row["why"]
+    with open(rx.PLAN) as f:
+        assert [r for r in json.load(f)["rows"] if r["id"] == "swd"][0]["why"] == row["why"]
+
+
+def test_what_the_spi_rows_tell_apart():
+    """Each SPI row against each build of the target, on the model: modes 1
+    and 3 pass only with their own build; mode 0 also passes with build 3
+    and mode 2 with build 1 (the page says so)."""
+    got = {m: tuple(b for b in range(4) if rx.spi_cross(m, b)) for m in range(4)}
+    assert got == rx.SPI_CROSS, got
+    assert "not which of the two builds was loaded" in rx.page_text()

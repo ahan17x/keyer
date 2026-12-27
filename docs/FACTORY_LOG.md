@@ -1864,6 +1864,57 @@ changes when its kept recording is judged again (the worklog of
 - **Found by:** QA (Q-010). **Lesson:** a run that a page quotes writes
   its rows where the repository keeps them, when it is run.
 
+### FB-070 2026-12-27 tools/dayone/run.py: the `dayone` workflow is red on `fw` at 787df8e, on two word counts; left for the merge
+
+- **Symptom:** run 52081716212 (`dayone`, the push of 787df8e): "load
+  uart.s: got 'loaded 43 words', want 'loaded 37 words'" and "load
+  i2c_master.s: got 'loaded 117 words', want 'loaded 139 words'". Every
+  other step of the session passes, the I2C transfers included.
+- **Root cause:** `tools/dayone/run.py` expects the word counts of the
+  day it was written. `uart.s` grew to 43 before tonight; `i2c_master.s`
+  went from 139 to 117 in c5ab372. The workflow runs on a push that
+  touches one of its listed files (`fw/i2c_master.s` among them), and
+  this is its first run on `fw`; `tools/test_dayone.py` does not play
+  the session, and I did not run `run.py` before the push.
+- **Found by:** the workflow; the hardware session read it first
+  (message of 2026-12-27).
+- **Fix:** none on `fw`, by agreement with the hardware session:
+  master's `run.py` already has 43, and its merge script writes 117 and
+  docs/DAY_ONE.md's new times. It ran the whole session on the
+  rehearsed merge of 787df8e: it passes and matches the page. **So a
+  red `dayone` on `fw` after 787df8e is this, and is not open.**
+- **Now covered by:** after the merge, the workflow on master.
+
+### FB-069 2026-12-27 tools/bench_rx.py: the survey stopped on `swd` with an AttributeError, and the page counted it among the rows that "cannot be played"
+
+- **Symptom:** docs/bench_rx.json had `swd` as mode "error"
+  ("AttributeError: 'CaptureRig' object has no attribute 'out'"), and
+  docs/bench_rx.md said 30 of 51 rows cannot be played from a fixed
+  pattern, with that error text as `swd`'s reason. 29 had a reason;
+  `swd` had not been judged.
+- **Root cause:** `swd`'s check reads Keyer's outbox. The survey ran
+  each check on the model's pads sampled as a recording, through
+  bench_catalogue's CaptureRig, which carries pads only. My own test
+  accepted "error" as a mode, and the page printed whatever reason the
+  row had.
+- **Found by:** the hardware session, reading the plan (message of
+  2026-12-27).
+- **Fix:** the check is given the run's outbox with the recording, in
+  the survey and in the sweep (`judge_csv_with_outbox`). `swd` is now
+  "not played" for a reason of the wire's: its lines change every 20 ns
+  and the recording samples every 1000 ns, so the check reads nothing
+  (and with the outbox supplied by hand, every replay gave outbox 07
+  for the judge's six bytes: the target answers Keyer's clock). The
+  whole survey was run again: `swd` is the only row that differs, 21
+  play and 30 not. The page refuses a plan with an unfinished row.
+- **Now covered by:** `test_plan_is_the_surveys` (no mode but "play"
+  and "no"), `test_a_check_that_reads_the_outbox_gets_it`.
+- **Also from that message, checked here on the model and added to the
+  page and to BENCH 8.15:** the mode 0 SPI row passes with the target
+  built for mode 3 as well, and the mode 2 row with the build for mode
+  1; the mode 1 and 3 rows pass with their own build only
+  (`test_what_the_spi_rows_tell_apart`).
+
 ### FB-068 2026-12-27 fpga/tangprimer25k/Makefile.bridge: the README's `make -C` command failed from the repository's root
 
 - **Symptom:** `make -C fpga/tangprimer25k -f Makefile.bridge`, as the

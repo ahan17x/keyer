@@ -35,9 +35,11 @@ A row passes if the outbox bytes read from the board are the golden model's and 
 
 "Keyer drives": the uio pads Keyer drove at any time in the model's run and the uo pads the row names; the check reads them on the recording.
 
+What the four SPI rows tell apart (on the model, `spi_cross`): the mode 1 row passes only with the target built for mode 1 and the mode 3 row only with the build for mode 3. The mode 0 row also passes with the build for mode 3, and the mode 2 row with the build for mode 1: those pairs read and change their data on the same clock edges and differ only in the clock's level between frames, which such a master and target work through. So the mode 0 and mode 2 rows show a target that works with a mode 0 and a mode 2 master, not which of the two builds was loaded.
+
 ## Rows not played, and why
 
-30 of the 51 rows with a model on the wire cannot be played from a fixed pattern of 2048 samples; each reason is the survey's, on the golden model.
+30 of the 51 rows with a model on the wire are not played. The AD3 plays a fixed pattern of at most 2048 samples that does not react to Keyer; each reason is the survey's, on the golden model.
 
 | Row | Why not |
 |---|---|
@@ -69,7 +71,7 @@ A row passes if the outbox bytes read from the board are the golden model's and 
 | `usb_packet` | the check does not pass on the judge's own run sampled at 1 MS/s: ["the function's packet at cycle 1650 (None): bit time 594.6 ns, more than 1.5% from 666.7", "the function's packet at cycle 1650 (None): transitions 1000 ns ap |
 | `usb_power_delivery` | replayed 50000 ns late, +0 ppm: outbox [], the judge's run ['00'] (the sender waits for Keyer, or the samples are too coarse) |
 | `usb_request` | the check does not pass on the judge's own run sampled at 1 MS/s: [Ann(start=33000.0, end=38325.0, pd='usb_packet-1', row='Packet fields', text='SYNC ERROR: 00111011'), Ann(start=33000.0, end=56421.0, pd='usb_packet-1', row='P |
-| `swd` | AttributeError: 'CaptureRig' object has no attribute 'out' |
+| `swd` | the check does not pass on the judge's own run sampled at 1 MS/s (the wire changes every 20 ns, the recording samples every 1000 ns): the check read nothing from it |
 | `usb_ls_device` | the check does not pass on the judge's own run sampled at 1 MS/s: [('usb_signalling-1', 'Bits', 'Bit stuff error')] |
 
 The survey replays each pattern on the golden model at 5 settings of (lateness ns, rate ppm): (50000, +0), (50007, +0), (50013, +0), (1e+06, +100), (1.00001e+06, -100); a released uio line rises uio4 1700 ns, uio5 100 ns late (measured on this bench, board idle: uio4 has the FPGA's pull-up only, uio5 the 1.51 kohm of 8.12).

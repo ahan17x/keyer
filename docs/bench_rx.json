@@ -1325,9 +1325,9 @@
    "keyer_drives": [
     4
    ],
-   "mode": "error",
-   "why": "AttributeError: 'CaptureRig' object has no attribute 'out'",
-   "survey_s": 0.0
+   "mode": "no",
+   "why": "the check does not pass on the judge's own run sampled at 1 MS/s (the wire changes every 20 ns, the recording samples every 1000 ns): the check read nothing from it",
+   "survey_s": 0.1
   },
   {
    "id": "usb_ls_device",

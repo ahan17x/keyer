@@ -249,9 +249,25 @@ def replay(case, stim, late_ns, ppm, rise=RISE_NS):
     return rig
 
 
+def judge_csv_with_outbox(case, path, out, rate=RECORD_RATE):
+    """bench_catalogue.judge_csv on a recording, with Keyer's outboxes
+    {0: [...], 1: [...]} given to the case's check as `rig.out`: a
+    recording carries the pads only, and a check that reads the outbox
+    (swd's) had none to read and stopped the survey with an AttributeError
+    (FB-069). Raises AssertionError on a fail."""
+    class WithOutbox(bc.CaptureRig):
+        pass
+    WithOutbox.out = {0: list(out[0]), 1: list(out[1])}
+    old, bc.CaptureRig = bc.CaptureRig, WithOutbox
+    try:
+        return bc.judge_csv(case, path, int(case["clk_hz"]), dio=DIO, rate_hz=rate, model=False)
+    finally:
+        bc.CaptureRig = old
+
+
 def check_sampled(case, rig, rate=RECORD_RATE):
     """The case's check on the rig's pads sampled as the AD3's recording
-    would have them. Raises AssertionError on a fail."""
+    would have them, with the rig's outbox. Raises AssertionError on a fail."""
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, "pred.csv")
         edges = {p: rig.edges(p) for p in set(case["pins"].values())}
@@ -260,7 +276,7 @@ def check_sampled(case, rig, rate=RECORD_RATE):
             bm.write_csv(path, edges, rig.cycle, rate, clk=int(case["clk_hz"]))
         finally:
             bm.DIO = old
-        bc.judge_csv(case, path, int(case["clk_hz"]), dio=DIO, rate_hz=rate, model=False)
+        judge_csv_with_outbox(case, path, rig.out, rate)
 
 
 def classify(pid):
@@ -288,7 +304,10 @@ def classify(pid):
         try:
             check_sampled(case, rig)
         except AssertionError as e:
-            raise RxError("the check does not pass on the judge's own run sampled at 1 MS/s: %s" % str(e)[:160])
+            raise RxError("the check does not pass on the judge's own run sampled at 1 MS/s%s: %s" % (
+                "" if stim["step_ns"] >= 1e9 / RECORD_RATE else
+                " (the wire changes every %d ns, the recording samples every %d ns)" % (stim["step_ns"], 1e9 / RECORD_RATE),
+                "the check read nothing from it" if str(e).strip() in ("", "[]") else str(e)[:160]))
         for late, ppm in REPLAYS:
             r2 = replay(case, stim, late, ppm)
             if r2.out[0] != rig.out[0] or r2.out[1] != rig.out[1]:
@@ -478,8 +497,9 @@ def run_row(pid, serial, clock=CLK):
     return dict(case=case, want=list(rig.out[0]), out=list(out), out1=list(out1), csv=csv, status=text, stim=stim)
 
 
-def judge_recording(case, csv):
-    bc.judge_csv(case, csv, int(case["clk_hz"]), dio=DIO, rate_hz=RECORD_RATE, model=False)
+def judge_recording(case, csv, out=((), ())):
+    """The row's check on a board recording, with the outboxes the board gave."""
+    judge_csv_with_outbox(case, csv, out)
 
 
 def hexs(b):
@@ -497,7 +517,7 @@ def one(pid, serial, build, keep=True):
         if r["out"] != r["want"] or r["out1"]:
             bad.append("outbox %s, the model's %s" % (hexs(r["out"]), hexs(r["want"])))
         try:
-            judge_recording(r["case"], r["csv"])
+            judge_recording(r["case"], r["csv"], (r["out"], r["out1"]))
             res["check"] = "pass"
         except AssertionError as e:
             res["check"] = "fail"
@@ -567,10 +587,32 @@ PAD = {**{k: "uio%d" % k for k in range(8)}, **{8 + k: "ui%d" % k for k in range
        **{16 + k: "uo%d" % k for k in range(8)}}
 
 
+SPI_CROSS = {0: (0, 3), 1: (1,), 2: (1, 2), 3: (3,)}    # master's mode: the builds of the target that pass its row
+
+
+def spi_cross(master, build):
+    """On the model: does the row of SPI mode `master` pass with the target
+    built for mode `build`? (outbox as the right build's, and the check)"""
+    want = list(record(spi_case(master))[0].out[0])
+    case = dict(spi_case(master))
+    case["symbols"] = {"SPI_MODE": build}
+    rig = record(case)[0]
+    if list(rig.out[0]) != want or rig.out[1]:
+        return False
+    try:
+        check_sampled(case, rig)
+    except AssertionError:
+        return False
+    return True
+
+
 def page_text():
     with open(PLAN) as f:
         plan = json.load(f)
     rows = plan["rows"]
+    bad = [r["id"] for r in rows if r["mode"] not in ("play", "no")]
+    if bad:
+        raise RxError("the plan has rows the survey did not finish: %s" % bad)
     runs = []
     for d, when, what in SWEEPS:
         path = os.path.join(OUT_DIR, d, "results.jsonl")
@@ -614,9 +656,16 @@ def page_text():
             last.get("outbox", ""), " | ".join(cells)))
     L += ["", "\"Keyer drives\": the uio pads Keyer drove at any time in the model's run and the uo pads the row "
           "names; the check reads them on the recording.", "",
+          "What the four SPI rows tell apart (on the model, `spi_cross`): the mode 1 row passes only with the "
+          "target built for mode 1 and the mode 3 row only with the build for mode 3. The mode 0 row also passes "
+          "with the build for mode 3, and the mode 2 row with the build for mode 1: those pairs read and change "
+          "their data on the same clock edges and differ only in the clock's level between frames, which such a "
+          "master and target work through. So the mode 0 and mode 2 rows show a target that works with a mode 0 "
+          "and a mode 2 master, not which of the two builds was loaded.", "",
           "## Rows not played, and why", "",
-          "%d of the %d rows with a model on the wire cannot be played from a fixed pattern of %d samples; each "
-          "reason is the survey's, on the golden model." % (len(rows) - len(play), len(rows), plan["samples"]), "",
+          "%d of the %d rows with a model on the wire are not played. The AD3 plays a fixed pattern of at most %d "
+          "samples that does not react to Keyer; each reason is the survey's, on the golden model."
+          % (len(rows) - len(play), len(rows), plan["samples"]), "",
           "| Row | Why not |", "|---|---|"]
     for r in rows:
         if r["mode"] != "play":
@@ -658,7 +707,12 @@ def main(argv=None):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "x.csv")
             br.write_csv(t, path)
-            judge_recording(case_of(a.id), path)
+            out = []
+            if os.path.exists(LEDGER):                      # the outbox the board gave in that run
+                with open(LEDGER) as f:
+                    rows = [json.loads(ln) for ln in f if ln.strip()]
+                out = [bytes.fromhex(r["outbox"].replace("(none)", "")) for r in rows if r.get("id") == a.id][-1:]
+            judge_recording(case_of(a.id), path, (list(out[0]) if out else [], []))
         print("%s: the check on the kept recording passes" % a.id)
         return 0
     return run(a)
