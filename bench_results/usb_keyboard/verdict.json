@@ -1,0 +1,74 @@
+{
+ "run": "usb_keyboard",
+ "section": "BENCH 8.12",
+ "build": "328f8e0 N=3 USB=1",
+ "bitstream": "fpga/tangprimer25k/build/keyer_usb.fs (USB=1)",
+ "clock_hz": 50000000,
+ "date": "2026-12-27T00:57:44",
+ "prediction": {
+  "listed": "macOS lists a device with idVendor 4617 (0x1209) and idProduct 1 in ioreg",
+  "text": "TextEdit shows exactly 'keyer types this KEYER done' and a new line",
+  "caps_on": "after the first Caps Lock: an outbox byte with bit 1 set (unverified)",
+  "caps_off": "after the second: an outbox byte with bit 1 clear (unverified)",
+  "capture": "a buffer holds IN to Keyer's address endpoint 1, Keyer's DATA [ 02 00 00 00 00 00 00 00 ], good CRCs, the Mac's ACK"
+ },
+ "text": {
+  "t1": "keyer types this ",
+  "t2": "keyer",
+  "t3": " done",
+  "expected": "keyer types this KEYER done"
+ },
+ "firmware": {
+  "words": 495,
+  "bitp": 33,
+  "bit_rate": 1515151.5151515151
+ },
+ "listed": true,
+ "usb_address": 10,
+ "outbox_at_attach": [],
+ "leds": [
+  [
+   2
+  ],
+  [
+   0
+  ]
+ ],
+ "caps_as_predicted": true,
+ "text_seen": true,
+ "tries": [
+  {
+   "name": "usb_try01",
+   "ok": true,
+   "lines": [
+    "IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.26 bit times after the IN, the Mac 7.98 after Keyer; address = ioreg's USB Address 10"
+   ],
+   "info": {
+    "packets": [
+     "IN ADDR 10 EP 1",
+     "DATA1 [ 02 00 00 00 00 00 00 00 ]",
+     "ACK"
+    ],
+    "address": 10,
+    "pid": "DATA1",
+    "report": [
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "keyer_bits": 4.260000000000001,
+    "mac_bits": 7.98,
+    "rate": 25000000.0,
+    "samples": 32768
+   },
+   "held_events": 1806
+  }
+ ],
+ "capture_ok": true,
+ "ok": true
+}

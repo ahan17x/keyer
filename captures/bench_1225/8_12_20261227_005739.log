@@ -1,0 +1,54 @@
+[00:57:39] take: not filmed
+[00:57:39] build: keyer-s5-97-g24b0e02 N=3
+[00:57:39] 8.12 (BENCH 8.12)
+
+[00:57:39] loading keyer_usb.fs (328f8e0 N=3 USB=1)
+[00:57:39] $ openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer_usb.fs
+[00:57:39] [94mJtag frequency : requested 6.00MHz    -> real 6.00MHz   [0m
+[00:57:39] [94mParse file [0m[94mParse fpga/tangprimer25k/build/keyer_usb.fs: [0m
+[00:57:39] [32mDone[0m
+[00:57:39] [32mDONE[0m
+[00:57:40] [94mErase SRAM [0m[94mLoad SRAM [0m[94mLoad SRAM: [[0m========================                          [94m] 47.45%[0m[94mLoad SRAM: [[0m================================================  [94m] 94.91%[0m[94mLoad SRAM: [[0m==================================================[94m] 100.00%[0m[32m
+[00:57:43] Done[0m
+[00:57:43] [32mDONE[0m
+[00:57:44] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[00:57:44] tiles 3 front end version 2
+[00:57:44] $ .venv/bin/python tools/bench_usb.py --serial /dev/cu.usbserial-20250303171 --build 328f8e0 N=3 USB=1 --clock 50e6
+[00:57:44] the earlier usb_keyboard run is kept as bench_results/usb_keyboard.attempt1
+[00:57:44] bench_usb: BUILD 328f8e0 N=3 USB=1, 2026-12-27T00:57:44, 50 MHz
+[00:57:44] prediction (listed): macOS lists a device with idVendor 4617 (0x1209) and idProduct 1 in ioreg
+[00:57:44] prediction (text): TextEdit shows exactly 'keyer types this KEYER done' and a new line
+[00:57:44] prediction (caps_on): after the first Caps Lock: an outbox byte with bit 1 set (unverified)
+[00:57:44] prediction (caps_off): after the second: an outbox byte with bit 1 clear (unverified)
+[00:57:44] prediction (capture): a buffer holds IN to Keyer's address endpoint 1, Keyer's DATA [ 02 00 00 00 00 00 00 00 ], good CRCs, the Mac's ACK
+[00:57:44] tile 0 runs fw/usb_hid_keyboard.s at 50 MHz: 495 words, BITP 33 cycles = 1.5152 Mbit/s (+1.01 %; FACTS U1 allows 1.5 %)
+[00:57:44] Now plug Keyer's USB-A plug into the hub or dock on the Mac. Press Enter once it is in. 
+[00:58:02] macOS lists Keyer after 0 s: idVendor 4617, idProduct 1, USB Address 10 (ioreg.txt: that device's block only)
+[00:58:02] If a Keyboard Setup Assistant window opened, close it. Open TextEdit with an empty document (File > New). Press Enter here, then click into the TextEdit window within 5 s, and leave the keyboard alone until this says so. 
+[00:58:12]   typing in 5 s
+[00:58:13]   typing in 4 s
+[00:58:14]   typing in 3 s
+[00:58:15]   typing in 2 s
+[00:58:16]   typing in 1 s
+[00:58:19] Caps Lock 1: outbox 02: bit 1 set, as predicted
+[00:58:19] Caps Lock 2: outbox 00: bit 1 clear, as predicted
+[00:58:19] Click back into this terminal. Does the TextEdit window show exactly 'keyer types this KEYER done' and a new line? [y/n] y
+[00:58:36] TextEdit: as predicted
+[00:58:36] The capture: hands off the keyboard and mouse (Keyer holds Left Shift during each try, about 25 s a try, up to 10 tries). Press Enter to start. 
+[00:59:00] device Discovery3 SN:210415BE8BBE connected true
+[00:59:00] mode Repeated, 32768 samples at 25000000 Hz, trigger Normal
+[00:59:00] armed
+[00:59:00] captured 32768 samples at 25000000 Hz
+[00:59:00] exported captures/wf/usb_try01.csv
+[00:59:00] done
+[00:59:00] try 1: PASS IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.26 bit times after the IN, the Mac 7.98 after Keyer; address = ioreg's USB Address 10
+[00:59:00] V0: unplug Keyer's USB-A plug now, before anything else (BENCH 8.12, the V-steps).
+[00:59:00] usb OK: listed yes; TextEdit as predicted; Caps Lock as predicted; capture try 1
+[00:59:00] saved bench_results/usb_keyboard/ (commit it: git add bench_results)
+[00:59:00] listed by macOS: yes
+[00:59:00] TextEdit as predicted: yes
+[00:59:00] the AD3's recording holds IN, DATA and ACK: yes
+[00:59:00] kept: 10 files in captures/bench_1225/8_12_20261227_005739/
+
+[00:59:00] 8.12 pass
+[00:59:00] log: captures/bench_1225/8_12_20261227_005739.log

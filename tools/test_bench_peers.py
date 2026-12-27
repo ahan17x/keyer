@@ -208,6 +208,32 @@ def test_usb_buffer_with_no_ack_fails(tmp_path):
     assert ok, lines                                    # the repeat, ACKed
 
 
+@pj.need_sigrok()
+def test_usb_buffer_the_hosts_ack_may_come_up_to_16_bit_times_late(tmp_path, good_run):
+    """FACTORY_LOG FB-064. The host's 7.5 bit times are "measured at the
+    host's port pins" (USB 2.0 7.1.18.1); through a hub and a cable Keyer's
+    pins see more, and a device waits 16 (7.1.19.1, FACTS U11). The first run
+    on the board measured 7.92 to 8.02 and was failed by a 7.5 limit. An ACK
+    8 bit times after Keyer's DATA passes; one at 17 is refused."""
+    rig, host = good_run
+    ok, lines, info = bu.judge_file(usb_buffer(tmp_path, rig, host, HOLD_REPORT), HOLD_REPORT, addr=J.ADDR)
+    assert ok, lines
+    data = next(p for p in host.packets if p.name == "DATA0" and list(p.payload) == HOLD_REPORT)
+    starts = packet_starts(rig.trace)
+    ack = min(c for c in starts if c > data.start + 8 * host.T)          # the packet after Keyer's DATA
+    tin = max(c for c in starts if c < data.start - 2)
+    for bits, want in ((8.0, True), (15.0, True), (17.0, False)):
+        late = int(round((bits - info["mac_bits"]) * host.T))
+        moved = [(c + late if c >= ack - 1 else c, v) for c, v in rig.trace]
+        path = str(tmp_path / ("late%d.csv" % bits))
+        trace_csv(path, moved, tin - int(10e-6 * CLK), 25e6, [9, 10])
+        ok, lines, got = bu.judge_file(path, HOLD_REPORT, addr=J.ADDR)
+        assert ok == want, (bits, lines)
+        assert abs(got["mac_bits"] - bits) < 0.3, (bits, got)
+        if not want:
+            assert any("16" in ln for ln in lines), lines
+
+
 def test_usb_ioreg_block_is_keyers_only():
     m = mac.MacHost(CLK)
     assert bu.keyer_block(m.ioreg()) is None                     # not configured yet: only the other device
