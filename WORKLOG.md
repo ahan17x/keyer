@@ -1806,3 +1806,12 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   `tidy.py` no link is broken, no file names the machine, and 336 tests of
   the bench tools, the firmware, the two judges and the site pass.
 - BUGS 204: VERIFICATION gave `uart.s` 37 words; it has 43.
+- **`fw` f7a3fef checked** (03:50; docs and tools only). The survey now gives
+  swd's check the outbox it reads, and swd is not played for a real reason:
+  its lines change every 20 ns and the recording samples every 1,000 ns. The
+  same answer came from running the survey of that row here, so "30 of 51 not
+  played" is right now; it was 29 and one not surveyed. No other row of the
+  plan changed. The page also says which SPI builds the bench rows cannot
+  tell apart. The merge, `fw_merge_pages.py` and `tidy.py` rehearsed again
+  on dac3503 + f7a3fef: the same result, 31 tests of the receive bench and
+  the site pass on the moved tree.
