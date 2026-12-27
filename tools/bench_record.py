@@ -68,6 +68,9 @@ JUDGED = {
     "sweep": "each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21",
     "marathon": "each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21",
     "video2": "each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21",
+    "8.16": "the Mac's own report of a link on the dock's Ethernet port; the frames in the file tcpdump wrote on that port, "
+            "byte for byte against the frames staged; the AD3's recording of the first frame on TX+ and TX- "
+            "(tools/bench_ethport.py)",
 }
 
 

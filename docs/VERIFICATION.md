@@ -1115,7 +1115,8 @@ so.
   an OLED, an LED stick, a buzzer and a Mac (USB, through a hub); the
   sweeps of 60 protocols sent and 21 rows received had a logic analyser at
   the other end, which records or plays a fixed pattern and does not react.
-  No frame has gone into a real Ethernet port. The Alhambra II build
+  A 60 MHz build sent five frames into a dock's Ethernet port, which
+  received all five (BENCH 8.16). The Alhambra II build
   (`fpga/alhambra2/`) is a synthesis and post-synthesis-simulation result
   only. Beyond those runs, the protocol claims rest on the protocol models
   of layer 3.
@@ -1131,8 +1132,11 @@ so.
   setup at all three corners at 60 MHz, and no max slew or max cap
   violation, are part of the merge rule, but no on-chip clock or pad
   timing has been measured (no silicon).
-- USB and 10BASE-T are checked against protocol models only: no USB host,
-  hub, PHY or link partner has seen these waveforms, and the electrical
-  layer (levels, edge rates, the transformer) is outside the simulation.
+- USB and 10BASE-T are checked against protocol models and, on the FPGA,
+  against one real peer each: a Mac took the USB keyboard through a hub
+  (BENCH 8.12), and a dock's Ethernet port took five transmitted frames
+  through two resistors (BENCH 8.16). 10BASE-T receive has met no real
+  link partner. The electrical layer (levels, edge rates, the transformer)
+  is outside the simulation and was not measured at the port.
   USB low speed is also read by sigrok's decoders (layer 10); 10BASE-T has
   no third-party decoder in sigrok (FACTS M43).

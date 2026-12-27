@@ -1,0 +1,84 @@
+[15:58:07] take: not filmed
+[15:58:07] build: keyer-s5-97-g24b0e02 N=3
+[15:58:07] 8.16 (BENCH 8.16)
+[15:58:23] Is the Ethernet cable's plug OUT of the dock (in nothing at all)? [y/n] y
+[15:58:23] $ openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer_60.fs
+[15:58:23] [94mJtag frequency : requested 6.00MHz    -> real 6.00MHz   [0m
+[15:58:23] [94mParse file [0m[94mParse fpga/tangprimer25k/build/keyer_60.fs: [0m
+[15:58:23] [32mDone[0m
+[15:58:23] [32mDONE[0m
+[15:58:23] [94mErase SRAM [0m[94mLoad SRAM [0m[94mLoad SRAM: [[0m========================                          [94m] 47.83%[0m[94mLoad SRAM: [[0m================================================  [94m] 95.67%[0m[94mLoad SRAM: [[0m===================================================[94m] 100.00%[0m[32m
+[15:58:26] Done[0m
+[15:58:26] [32mDONE[0m
+[15:58:26] build for this run: keyer-s5-178-g271035c N=3 MHZ=60
+[15:58:27] $ .venv/bin/python tools/bench_ethport.py run --serial /dev/cu.usbserial-20250303171 --build keyer-s5-178-g271035c N=3 MHZ=60
+[15:58:27] en10 before the run: autoselect (none), no link
+[15:58:27] the bridge answers with the core at 60 MHz: tiles 3; fw/eth_10bt_tx.s loaded (88 words), nothing staged
+[15:58:42] link pulse on TX+: high for 70 ns (4 clocks at 60 MHz are 66.7 ns; 10 ns samples), nothing else on TX+ in the 0.33 ms buffer
+[15:58:42] TX- low throughout: the pulse is positive, TX+ above TX-
+
+[15:58:42] >>> Push the cable's plug into the dock's Ethernet port now, then press Enter 
+[16:02:08] en10 reports a link 0 s after Enter: media autoselect (10baseT/UTP <full-duplex>), status active
+
+[16:02:08] >>> In the second window run this, and type your password when it asks:
+
+[16:02:08]     sudo tcpdump -i en10 -c 5 -e -xx -w ~/keyer/eth_port.pcap --print ether src 02:4b:45:59:45:52
+
+[16:02:08] >>> When it says "listening on en10", press Enter here 
+[16:03:38] 5 frames sent, a second apart; outbox 0F 0F 0F 0F 0F (0F for each block sent)
+[16:03:39] AD3, frame 1: frame: 64 bytes after the SFD (destination to FCS), 576 bits on TX+
+[16:03:39] AD3, frame 1: bytes as sent: preamble 7 x 55, SFD D5, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88B5, payload 0F "KEYER TO PORT 1" and 30 zeros, FCS 69 52 F1 24 (CRC-32 recomputed: right)
+[16:03:39] AD3, frame 1: bit time 100.0000 ns over 576 bits (+0 ppm against the AD3's clock): the core clock is 60.0000 MHz; the 50 MHz crystal alone would give 120 ns
+[16:03:39] AD3, frame 1: largest deviation of a bit's middle edge from the fitted grid: 0.0 ns (10 ns samples)
+[16:03:39] AD3, frame 1: start of idle: TX+ high for 300 ns after its last rise
+[16:03:39] AD3, frame 1: TShark on eth60.pcap: 1 frame, 64 bytes, type 0x88b5, source 02:4b:45:59:45:52, FCS good
+[16:03:39] AD3, frame 1: TX- against TX+ inside the frame (57.5 us): equal for 0 ns beyond 20 ns of an edge
+[16:03:40] en10 counters over the frames: 5 packets in, 0 input errors, 29 packets out, 0 collisions; link still up (autoselect (10baseT/UTP <full-duplex>))
+[16:03:40] >>> tcpdump prints the frames and stops by itself after 5 (Ctrl-C it if it has not). Then press Enter here 
+[16:05:30] tcpdump frame 1: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 1" and 30 zeros: every byte as staged (the port delivers no FCS)
+[16:05:30] tcpdump frame 2: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 2" and 30 zeros: every byte as staged (the port delivers no FCS)
+[16:05:30] tcpdump frame 3: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 3" and 30 zeros: every byte as staged (the port delivers no FCS)
+[16:05:30] tcpdump frame 4: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 4" and 30 zeros: every byte as staged (the port delivers no FCS)
+[16:05:30] tcpdump frame 5: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 5" and 30 zeros: every byte as staged (the port delivers no FCS)
+[16:05:30] tcpdump on en10: 5 of the 5 frames sent, each byte for byte as staged
+
+[16:05:30] >>> Pull the cable's plug OUT of the dock now, then press Enter 
+[16:06:34] en10 after the plug came out: autoselect (none), no link
+[16:06:34] ethport OK
+[16:06:34] $ openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs
+[16:06:34] [94mJtag frequency : requested 6.00MHz    -> real 6.00MHz   [0m
+[16:06:34] [94mParse file [0m[94mParse fpga/tangprimer25k/build/keyer.fs: [0m
+[16:06:34] [32mDone[0m
+[16:06:34] [32mDONE[0m
+[16:06:35] [94mErase SRAM [0m[94mLoad SRAM [0m[94mLoad SRAM: [[0m========================                          [94m] 47.45%[0m[94mLoad SRAM: [[0m================================================  [94m] 94.91%[0m[94mLoad SRAM: [[0m==================================================[94m] 100.00%[0m[32m
+[16:06:37] Done[0m
+[16:06:37] [32mDONE[0m
+[16:06:38] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[16:06:38] tiles 3 front end version 2
+[16:06:38] build loaded for this run: keyer-s5-178-g271035c N=3 MHZ=60 (sha256 f32508ba462a...)
+[16:06:38] en10 before the run: autoselect (none), no link
+[16:06:38] the bridge answers with the core at 60 MHz: tiles 3; fw/eth_10bt_tx.s loaded (88 words), nothing staged
+[16:06:38] link pulse on TX+: high for 70 ns (4 clocks at 60 MHz are 66.7 ns; 10 ns samples), nothing else on TX+ in the 0.33 ms buffer
+[16:06:38] TX- low throughout: the pulse is positive, TX+ above TX-
+[16:06:38] en10 reports a link 0 s after Enter: media autoselect (10baseT/UTP <full-duplex>), status active
+[16:06:38] 5 frames sent, a second apart; outbox 0F 0F 0F 0F 0F (0F for each block sent)
+[16:06:38] AD3, frame 1: frame: 64 bytes after the SFD (destination to FCS), 576 bits on TX+
+[16:06:38] AD3, frame 1: bytes as sent: preamble 7 x 55, SFD D5, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88B5, payload 0F "KEYER TO PORT 1" and 30 zeros, FCS 69 52 F1 24 (CRC-32 recomputed: right)
+[16:06:38] AD3, frame 1: bit time 100.0000 ns over 576 bits (+0 ppm against the AD3's clock): the core clock is 60.0000 MHz; the 50 MHz crystal alone would give 120 ns
+[16:06:38] AD3, frame 1: largest deviation of a bit's middle edge from the fitted grid: 0.0 ns (10 ns samples)
+[16:06:38] AD3, frame 1: start of idle: TX+ high for 300 ns after its last rise
+[16:06:38] AD3, frame 1: TShark on eth60.pcap: 1 frame, 64 bytes, type 0x88b5, source 02:4b:45:59:45:52, FCS good
+[16:06:38] AD3, frame 1: TX- against TX+ inside the frame (57.5 us): equal for 0 ns beyond 20 ns of an edge
+[16:06:38] en10 counters over the frames: 5 packets in, 0 input errors, 29 packets out, 0 collisions; link still up (autoselect (10baseT/UTP <full-duplex>))
+[16:06:38] tcpdump frame 1: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 1" and 30 zeros: every byte as staged (the port delivers no FCS)
+[16:06:38] tcpdump frame 2: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 2" and 30 zeros: every byte as staged (the port delivers no FCS)
+[16:06:38] tcpdump frame 3: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 3" and 30 zeros: every byte as staged (the port delivers no FCS)
+[16:06:38] tcpdump frame 4: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 4" and 30 zeros: every byte as staged (the port delivers no FCS)
+[16:06:38] tcpdump frame 5: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 5" and 30 zeros: every byte as staged (the port delivers no FCS)
+[16:06:38] tcpdump on en10: 5 of the 5 frames sent, each byte for byte as staged
+[16:06:38] en10 after the plug came out: autoselect (none), no link
+[16:06:38] keyer.fs loaded again afterwards: MCID reads tiles 3
+[16:06:38] kept: 15 files in captures/bench_1225/8_16_20261227_155807/
+
+[16:06:38] 8.16 pass
+[16:06:38] log: captures/bench_1225/8_16_20261227_155807.log

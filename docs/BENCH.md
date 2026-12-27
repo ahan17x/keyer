@@ -1802,9 +1802,10 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | 8.8 three cores, your melody | | | see the dated rows below (8.8; the filmed run: 2026-12-25 18:23). The melody has no buzzer line (the plan has 0 tones), so the check judged the CAN and the MIDI; the buzzer's line was not judged (QA F17) | |
 | 8.11 OLED, stick and buzzer from three tiles at once (predicted: every I2C byte ACKed by the display; the four colours sent; 440.001 Hz) | | | see the dated rows below (8.11; the filmed run: 2026-12-25 18:31) | |
 | 8.12 USB keyboard: listed by macOS, TextEdit, Caps Lock's SET_REPORT, the capture | | | see the dated rows below: 2026-12-27 00:51 fail (the harness's ACK limit, FACTORY_LOG FB-064), 00:57 pass; not filmed. Until then this row read "not run" (Ahan, 2026-12-26) | no |
-| 8.13 the 60 MHz build, one 10BASE-T frame on TX+ (not a network card) | | | see the dated row below: 2026-12-27 02:12 pass; not filmed. The run into a real port: not made | no |
+| 8.13 the 60 MHz build, one 10BASE-T frame on TX+ (not a network card) | | | see the dated row below: 2026-12-27 02:12 pass; not filmed. The run into a real port is 8.16 | no |
 | 8.14 the OLED at I2C Fast-mode, the rate measured | | | see the dated row below: 2026-12-27 01:18 pass, 378.8 kHz measured for 400 kHz asked; not filmed | no |
 | 8.15 the receive sweep, the AD3 as the sender | | | see the dated rows below: 2026-12-27 01:41 fail, 19 of 21 (both fails the harness's, FB-066), 02:02 pass, 21 of 21; not filmed; `docs/bench_rx.md` | no |
+| 8.16 10BASE-T into a real port: the dock's link, tcpdump on the Mac, both lines on the AD3 | | | see the dated row below: 2026-12-27 15:58 pass, first attempt: the link up on link pulses alone, 5 of 5 frames in tcpdump byte for byte; not filmed | no |
 | 8.10 marathon (the protocol sweep) | | | see the dated rows below (sweep; four filmed runs: 2026-12-25 20:55 interrupted, 21:49 and 23:59 fail, 2026-12-26 10:50 pass, 60 of 60) and `docs/bench_marathon.md` | |
 | 8.5-lin fault injection: LIN (video 1, practice) | 2026-12-25 15:14 | keyer-s5-97-g24b0e02 N=3 | fail; not as the model's prediction (or a harness fault): send me the lines; cause: AD3 DIO 5 had come loose (bench lines at 15:37 read it flat; pushed back, all 16 lines passed at 15:45); run again at 15:47; log `captures/bench_1225/8_5-lin_20261225_151457_practice.log` | no |
 | 8.5-midi fault injection: MIDI (video 1, practice) | 2026-12-25 15:16 | keyer-s5-97-g24b0e02 N=3 | fail; not as the model's prediction (or a harness fault): send me the lines; cause: AD3 DIO 5 had come loose (bench lines at 15:37 read it flat; pushed back, all 16 lines passed at 15:45); run again at 15:48; log `captures/bench_1225/8_5-midi_20261225_151646_practice.log` | no |
@@ -1896,6 +1897,7 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | 8.15 receive sweep, the AD3 as the sender (single run, not filmed) | 2026-12-27 01:41 | keyer-s5-97-g24b0e02 N=3 | fail; see the rows above; 19 of 21 pass, 2 fail; 7/21 ds2408 fail the check on the recording: ds2408: 5 annotations, 5 expected; first difference at 4: got 'PIO sample: 0x8f', expected 'PIO sample: 0x0f' onewire_network: 7 annotations, 7 expected; first difference at 6: got 'Data: 0x8f', expected 'Data: 0x0f'; 15/21 rtc8564 fail the check on the recording: i2c row: 30 texts, expected 30; first difference at 16: sigrok ['NACK', 'Data write: 03', 'NACK'], expected ['ACK', 'Data write: 03', 'ACK']; note added after the run: both fails are the harness's (FACTORY_LOG FB-066), found on the two recordings and then measured: ds2408, the pattern ended 12 us into the last read slot and the AD3, its idle set to 1, drove the open-drain line high while Keyer held it low, so sigrok read the last bit as 1; rtc8564, the 530 ns samples put an SDA change of the judge's master (0.3 us after SCL falls in the model) in the same sample as SCL's fall nine times, and the board did not ACK the second address, most likely taking an SDA fall in SCL's sample as a START (not shown directly at 1 MS/s; the row passes once the two are a sample apart). Keyer's outbox was the model's in both rows. The recordings are kept in captures/bench_1225/rx/sweep1_0141/. The run stays 19 of 21; log `captures/bench_1225/8_15_20261227_014139.log` | no |
 | 8.15 receive sweep, the AD3 as the sender (single run, not filmed) | 2026-12-27 02:02 | keyer-s5-97-g24b0e02 N=3 | pass; 21 of 21 pass, 0 fail; note added after the run: the same 21 rows after FB-066's two fixes (an open-drain line idles released; changes the model makes at different times never share a sample): 21 of 21. Only rtc8564's pattern differs from the first sweep's (9 changes one sample later). Rows and recordings: docs/bench_rx.md, captures/bench_1225/rx/sweep2_0202/; log `captures/bench_1225/8_15_20261227_020200.log` | no |
 | 8.13 60 MHz build: one 10BASE-T frame, recorded on TX+ (single run, not filmed) | 2026-12-27 02:12 | keyer-s5-178-g271035c N=3 MHZ=60 | pass; build loaded for this run: keyer-s5-178-g271035c N=3 MHZ=60 (sha256 f32508ba462a...); the bridge answers with the core at 60 MHz: tiles 3, front end version 2; outbox after the frame: 0F (the firmware reports the block's first byte, 0F); frame: 64 bytes after the SFD (destination to FCS), 576 bits on TX+; bytes as sent: preamble 7 x 55, SFD D5, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88B5, payload 0F "KEYER AT 60 MHZ" and 30 zeros, FCS B1 85 74 1B (CRC-32 recomputed: right); bit time 100.0125 ns over 576 bits (-125 ppm against the AD3's clock): the core clock is 59.9925 MHz; the 50 MHz crystal alone would give 120 ns; largest deviation of a bit's middle edge from the fitted grid: 10.7 ns (10 ns samples); start of idle: TX+ high for 310 ns after its last rise; TShark on eth60.pcap: 1 frame, 64 bytes, type 0x88b5, source 02:4b:45:59:45:52, FCS good; keyer.fs loaded again afterwards: MCID reads tiles 3; note added after the run: not a network card: TX+ alone, recorded by the AD3 at 100 MS/s on J4-5; nothing is between the pins and a twisted pair. The -125 ppm is against the AD3's clock, whose tolerance is not in FACTS; log `captures/bench_1225/8_13_20261227_021246.log` | no |
+| 8.16 10BASE-T into a real port: the dock's link and tcpdump on the Mac (single run, not filmed) | 2026-12-27 15:58 | keyer-s5-178-g271035c N=3 MHZ=60 | pass; build loaded for this run: keyer-s5-178-g271035c N=3 MHZ=60 (sha256 f32508ba462a...); en10 before the run: autoselect (none), no link; the bridge answers with the core at 60 MHz: tiles 3; fw/eth_10bt_tx.s loaded (88 words), nothing staged; link pulse on TX+: high for 70 ns (4 clocks at 60 MHz are 66.7 ns; 10 ns samples), nothing else on TX+ in the 0.33 ms buffer; TX- low throughout: the pulse is positive, TX+ above TX-; en10 reports a link 0 s after Enter: media autoselect (10baseT/UTP <full-duplex>), status active; 5 frames sent, a second apart; outbox 0F 0F 0F 0F 0F (0F for each block sent); AD3, frame 1: frame: 64 bytes after the SFD (destination to FCS), 576 bits on TX+; AD3, frame 1: bytes as sent: preamble 7 x 55, SFD D5, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88B5, payload 0F "KEYER TO PORT 1" and 30 zeros, FCS 69 52 F1 24 (CRC-32 recomputed: right); AD3, frame 1: bit time 100.0000 ns over 576 bits (+0 ppm against the AD3's clock): the core clock is 60.0000 MHz; the 50 MHz crystal alone would give 120 ns; AD3, frame 1: largest deviation of a bit's middle edge from the fitted grid: 0.0 ns (10 ns samples); AD3, frame 1: start of idle: TX+ high for 300 ns after its last rise; AD3, frame 1: TShark on eth60.pcap: 1 frame, 64 bytes, type 0x88b5, source 02:4b:45:59:45:52, FCS good; AD3, frame 1: TX- against TX+ inside the frame (57.5 us): equal for 0 ns beyond 20 ns of an edge; en10 counters over the frames: 5 packets in, 0 input errors, 29 packets out, 0 collisions; link still up (autoselect (10baseT/UTP <full-duplex>)); tcpdump frame 1: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 1" and 30 zeros: every byte as staged (the port delivers no FCS); tcpdump frame 2: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 2" and 30 zeros: every byte as staged (the port delivers no FCS); tcpdump frame 3: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 3" and 30 zeros: every byte as staged (the port delivers no FCS); tcpdump frame 4: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 4" and 30 zeros: every byte as staged (the port delivers no FCS); tcpdump frame 5: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 5" and 30 zeros: every byte as staged (the port delivers no FCS); tcpdump on en10: 5 of the 5 frames sent, each byte for byte as staged; en10 after the plug came out: autoselect (none), no link; keyer.fs loaded again afterwards: MCID reads tiles 3; note added after the run: into the Dell dock's Ethernet port (en10, a Realtek RTL8153 by its USB ids), through one 100 ohm resistor in each line and nothing else, and about half a metre of a cut patch cable: TX+ to the cable's pin 3, TX- to pin 6. First attempt. The link was already up when Enter was pressed, 3 min 26 s after the prompt: how long it took to come up was not measured. No frame had been sent by then, so it came up on the link pulses alone. The Mac says full-duplex, where a port that falls back on link pulses is expected to choose half duplex (FACTS_PROTOCOLS BE.9): not explained; Keyer only sends. By tcpdump's times frame 2 left 11.0 s after frame 1 (the AD3's recording is saved in between) and frames 2 to 5 are 1.25 s apart, so the note's 'a second apart' is loose. The port delivers a frame only if its FCS is right and strips the FCS; the FCS bytes are the AD3's. The 29 packets out are the Mac's own, onto the pair that is taped back. The AD3's leads are on the pin side of the resistors: logic levels, not the voltage at the port. The link pulses' spacing was not measured (0.33 ms buffer); log `captures/bench_1225/8_16_20261227_155807.log` | no |
 
 ### 8.10 Overnight: the bench marathon (F-013 a)
 
@@ -2232,7 +2234,12 @@ and SET_REPORT), the texts shortened.
 
 ### 8.13 10BASE-T to a real network card: not by the 26th
 
-**Status, 2026-12-27: the run into a real port has not been made, and
+**Status, 2026-12-27 afternoon: the run into a real port was made at
+15:58 and passed. It is 8.16, with the facts, the parts and the cable
+this section says were missing (F-029).** The rest of this section is
+as it stood that morning.
+
+**Status, 2026-12-27 morning: the run into a real port has not been made, and
 Ahan has not decided whether to try it (F-028).** What changed since the
 list below was written: the Dell dock has an Ethernet port, so reason 4
 is gone; the 60 MHz build exists, closes timing and runs on the board,
@@ -2472,3 +2479,134 @@ use its V+ or V-.
   script. A script cannot add pattern channels: they are in the saved
   workspace (FACTS_PROTOCOLS, WaveForms rows).
 - On the model: `tools/test_bench_rx.py`.
+
+### 8.16 Run 12: 10BASE-T into a real port, the dock's (F-029)
+
+**Status, 2026-12-27: run once at 15:58, not filmed: pass on the first
+attempt (8.9).** The Mac reported a link on the dock's Ethernet port
+while Keyer sent only link pulses, and `tcpdump` on that port then
+showed the five frames Keyer sent, each byte as staged. One command,
+with a second one Ahan types in another window when it asks:
+
+```sh
+bench 8.16
+```
+
+```sh
+sudo tcpdump -i en10 -c 5 -e -xx -w ~/keyer/eth_port.pcap --print ether src 02:4b:45:59:45:52
+```
+
+Transmit only. Keyer is `fw/eth_10bt_tx.s` on tile 0 of the 60 MHz
+build (8.13), unchanged: 88 words, TX+ on uio0, TX- on uio1, both low
+between frames, a 4-clock link pulse on TX+ every 16 ms.
+
+**What must never be connected.** The cable's plug goes into the dock's
+Ethernet port and nowhere else: never a wall socket, a switch or a
+router. It is in the dock only while tile 0 drives the two pins: the
+command says when to push it in and when to pull it out, and it is out
+while a bitstream loads (an undriven pin has the FPGA's pull-up, and a
+port that is looking for a partner sends its own pulses on either pair).
+The cable's other six wires touch nothing and each other. No other
+bench command is run while this wiring is on. As before: no 5 V on any
+socket hole, the AD3's V+ and V- unused.
+
+**The facts first.** `docs/FACTS_PROTOCOLS.md` BE.1 to BE.19, each from
+a document fetched that day: how a port couples to the pair (a
+transformer on each pair), the levels, the link pulse a port must
+accept, what brings a link up, the fall-back of a port that
+auto-negotiates, the FPGA pin's limits, and the dock's interface on this
+Mac. 802.3 itself could not be fetched (it asks for an account); its
+figures are quoted from the UNH-IOL conformance test suite.
+
+**Between the pins and the pair: one 100 ohm resistor in each line,
+nothing else** (BE.17). With a pin's on-resistance at most 50 ohm, the
+port's 100 ohm termination sees 0.83 to 1.1 V peak, above the 585 mV a
+receiver must accept (BE.4) and below the 2.2 to 2.8 V of a compliant
+transmitter (BE.3): the signal is not a compliant 10BASE-T signal, in
+level or in shape (square edges, no filter, no transformer on Keyer's
+side). A pin carries 8 to 11 mA while sending and at most 16.5 mA if a
+level were ever held across the port's winding. The port's receive pair
+is behind its own transformer and has to stand a short (BE.19). 47 ohm
+would give more signal and up to 35 mA held; it was kept for a second
+attempt and not needed.
+
+**The wiring** (2026-12-27, 14:47 to 15:04 and 15:34 to 15:57; the
+parts of 8.12 came off first, the 3.3 V jumper before anything else):
+
+| Line | From | Through | To |
+|---|---|---|---|
+| TX+ (uio0) | J4-5: right socket, top row, 3rd hole | breadboard row 12, where AD3 DIO 10 is; 100 ohm, row 12 to row 23 | the white wire with the green stripe: the cable's pin 3 |
+| TX- (uio1) | J4-6: right socket, bottom row, 3rd hole | breadboard row 2, where AD3 DIO 9 is; 100 ohm, row 2 to row 10 | the green wire: the cable's pin 6 |
+
+The cable is a patch cable wired T568B, cut about half a metre from the
+plug that goes into the dock; its conductors are stranded, so the two
+wires are soldered to jumpers. The orange, blue and brown pairs are
+folded back and taped. Pins 3 and 6 are the pair a host's port receives
+on (BE.11). AD3 DIO 5, which was on J4-5, is out and touches nothing.
+The AD3's two leads are on the pin side of the resistors, so they see
+logic levels, not the voltage at the port. Ground is shared between the
+board and the AD3 only; the cable carries no ground.
+
+**The run** (`tools/evening.py` `run_8_16`, `tools/bench_ethport.py`),
+in this order, stopping at the first step that fails:
+
+1. The plug out (asked, and `en10` must say `status: inactive`). The
+   60 MHz bitstream loaded; MCID reads `tiles 3`; the firmware loaded
+   and run with nothing staged.
+2. **One link pulse recorded** on both lines at 100 MS/s: TX+ high for
+   70 ns (4 clocks at 60 MHz are 66.7 ns; the samples are 10 ns apart),
+   TX- low throughout. A port must accept a pulse of 0.6 to 2.0 bit
+   times, 60 to 200 ns (BE.5): Keyer's is inside by 7 ns of width, so
+   the firmware was left as it is. Only then is the plug pushed in.
+3. **The link.** `ifconfig en10` said `media: autoselect (10baseT/UTP
+   <full-duplex>)`, `status: active`. It was already so when Ahan
+   pressed Enter, 3 min 26 s after the prompt, so the time it took was
+   not measured. No frame had been sent: the link came up on the link
+   pulses alone.
+4. **Five frames**, each a block of `0F` and the 15 bytes `KEYER TO
+   PORT n`, n = 1 to 5, with `tcpdump` listening on `en10` for Keyer's
+   source address. The AD3 records the first on both lines, triggered
+   by TX-'s first rise (TX- is high only inside a frame). The outbox
+   holds `0F` five times.
+5. **tcpdump's file** (`bench_results/eth_port/eth_port.pcap`): five
+   frames of 60 bytes, destination ff:ff:ff:ff:ff:ff, source
+   02:4b:45:59:45:52, EtherType 88B5, the payload staged and 30 zeros,
+   each byte for byte the frame staged. The port hands over a frame
+   only if its FCS is right, and without the FCS: `en10` counted 5
+   packets in and 0 input errors over the frames.
+6. **The first frame on the AD3:** 64 bytes after the SFD, FCS
+   `69 52 F1 24`, which is the CRC-32 of the frame; TShark reads the
+   same bytes from `bench_results/eth_port/eth60.pcap` with its FCS
+   check on: FCS good. Bit time 100.0000 ns over 576 bits, every edge on
+   the 10 ns grid (the recording's resolution, not a jitter figure);
+   start of idle 300 ns; TX- the complement of TX+ throughout the frame.
+7. The plug pulled out (`en10` inactive again), then `keyer.fs` loaded
+   and MCID read: the bench is left on the 50 MHz build.
+
+**What this shows, and what it does not.**
+
+- It shows that a real 10/100/1000 port takes Keyer's link pulses as a
+  10BASE-T partner and receives its frames with a good FCS, through two
+  resistors. One port, one cable, one afternoon, five frames.
+- **The Mac says full-duplex.** A port that falls back on link pulses is
+  expected to choose half duplex (BE.9, verified for a TI part and as
+  the general rule, not for this Realtek part). Not explained. Keyer
+  only sends, so nothing in this run depends on it.
+- **Not measured:** the voltage at the port (the leads are on the pin
+  side); the link pulses' spacing (the buffer is 0.33 ms; the model
+  gives 16.0005 ms); how long the link took; how far the bit rate is
+  from 10 Mbit/s (the AD3's clock tolerance is not in FACTS, FACTS E1's
+  100 ppm is unverified).
+- **Not shown:** receive. `fw/eth_10bt_echo.s` and
+  `fw/eth_10bt_arp_ping.s` take RX from a comparator on the receive
+  pair, which the bench does not have; the dock's transmit pair is
+  taped back. A ping from the Mac has not been answered by the board.
+- By tcpdump's times frame 2 left 11.0 s after frame 1 (the AD3's
+  recording is saved in between) and frames 2 to 5 are 1.25 s apart.
+  The 29 packets `en10` counted out are the Mac's own.
+- About 49 minutes at the bench in two parts, against the 45 asked for.
+- On the model: `tools/test_bench_ethport.py` (the model's frame on both
+  lines and its link pulse pass the run's checks; a TX- that is stuck
+  or follows TX+, another block's frame, pulses half or three times as
+  wide, two pulses, and capture files with a wrong byte, a wrong FCS, a
+  frame twice or another link type are refused).

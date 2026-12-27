@@ -167,7 +167,8 @@ flag, when firmware starts the transmitter.
   reads input pin `ui[3 + k]` (15.9 a), so the transmit pair and the
   receive pair are separate pins, as on a 10BASE-T port. What this is and
   is not: the line coding and framing of 10BASE-T, simulated against this
-  repository's own model of 802.3, with most of the 802.3 figures that
+  repository's own model of 802.3 (transmit was also tried once into a real
+  port: `docs/BENCH.md` 8.16), with most of the 802.3 figures that
   model uses not yet checked against the standard (`docs/FACTS.md`, rows
   E1 to E15). In simulation it takes every frame with each edge up to 8 ns
   off, against the standard's receiver figure of 13.5 ns (unverified;
@@ -254,7 +255,7 @@ datasheet uses, and those that show the engines:
 | `ps2_host.s` | PS/2 host: device frames with parity, framing and timeout checks, commands with the device's ACK checked | CLK `uio[0]`, DATA `uio[1]` (open-drain) |
 | `ws2812.s` | WS2812B LED strip driver at 800 kbit/s, frames streamed through the inbox, underrun reported | DOUT `uo[2]` |
 | `usb_ls_device.s` | Low-speed USB device on the serializer: bus reset, SETUP/IN/OUT on endpoint 0 with data toggles and ACK/NAK/STALL, CRC-5 and CRC-16 checked, GET_DESCRIPTOR, SET_ADDRESS, SET_CONFIGURATION, everything else STALLed; responses within the 2 to 6.5 bit times USB allows. 253 words, one thread, so it fits every tile. Simulated against a USB host model only | D+ `uio[0]`, D- `uio[1]` (1.5 kOhm pull-up on D- outside) |
-| `eth_10bt_tx.s` | 10BASE-T transmit on the serializer: link pulses every 16 ms, and Ethernet frames (preamble, SFD, broadcast destination, fixed source and EtherType 0x88B5, up to 15 payload bytes from the host plus padding or filler up to a 1474-byte frame, CRC-32). 88 words, one thread. Simulated against a Manchester/Ethernet receiver model only; a real link needs a line driver and magnetics. The link pulse is 67 ns at 60 MHz (nominal 100 ns) | TX+ `uio[0]`, TX- `uio[1]` |
+| `eth_10bt_tx.s` | 10BASE-T transmit on the serializer: link pulses every 16 ms, and Ethernet frames (preamble, SFD, broadcast destination, fixed source and EtherType 0x88B5, up to 15 payload bytes from the host plus padding or filler up to a 1474-byte frame, CRC-32). 88 words, one thread. Simulated against a Manchester/Ethernet receiver model; on an FPGA, one real port linked to it and received five frames through a 100 ohm resistor in each line (`docs/BENCH.md` 8.16), which is not a compliant signal: that needs a line driver and magnetics. The link pulse is 67 ns at 60 MHz (nominal 100 ns) | TX+ `uio[0]`, TX- `uio[1]` |
 | `eth_10bt_echo.s` | tile 0: every 10BASE-T frame received with a good FCS is sent back behind a fresh preamble; the frame goes to memory and back through capture and replay group 7, so the firmware touches no byte. 58 words; frames up to 454 bytes | TX+ `uio[0]`, TX- `uio[1]`, RX `ui[3]` (from a comparator) |
 | `spi_ser_master.s` | tile 0: full-duplex SPI master on serializer mode 3, the bytes of a frame back to back. 28 words | SCK `uio[0]`, MOSI `uio[1]`, MISO `ui[3]`, CS_n `uo[5]` |
 

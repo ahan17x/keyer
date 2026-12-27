@@ -23,7 +23,8 @@ ASIC was signed off at 50 MHz and the two clocks were the same.)
 Status, 2026-12-11: builds, and passes the simulations below. The board
 arrived on 2026-12-13; the single-tile chip of that date ran on it on
 2026-12-14 and 2026-12-15 (`docs/BENCH.md` sections 2 and 4). The
-three-tile build (`NCORES=3`) has not yet run on it (BENCH section 8).
+three-tile build (`NCORES=3`) ran on it from 2026-12-24 to 2026-12-27
+(BENCH section 8).
 
 ## Build and load
 

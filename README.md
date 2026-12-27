@@ -254,9 +254,10 @@ What has not been done, plainly:
   2026-12-27. In a sweep of 60 protocols that Keyer sends, all 60 passed
   on the fourth filmed take; the three filmed takes before it did not
   pass. In a sweep of 21 rows that it receives, 19 passed on the first run
-  and all 21 on the second. One 10BASE-T frame was sent to a logic
-  analyser from a 60 MHz build; nothing has been connected to a real
-  Ethernet port. Every run, practice and fails included, is in
+  and all 21 on the second. From a 60 MHz build, one computer's Ethernet
+  port linked to Keyer's 10BASE-T transmitter and received 5 of 5 frames,
+  through two resistors: transmit alone, and not a compliant signal in
+  level or shape. Receiving from a real port has not been tried. Every run, practice and fails included, is in
   [docs/BENCH.md](docs/BENCH.md) section 8, with the methods and
   tolerances; [docs/bench_1225.md](docs/bench_1225.md) lists those from
   2026-12-25 on.

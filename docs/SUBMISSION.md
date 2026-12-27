@@ -240,7 +240,10 @@ rejected. No fabricated chip exists yet. An FPGA build of the frozen
 three-tile chip ran on a Tang Primer 25K at 50 MHz from 2026-12-24 to
 2026-12-27: 60 of 60 protocols that Keyer sends passed on the fourth
 filmed take of that sweep (the three filmed takes before it did not pass),
-and 21 of 21 receive rows on the second run (19 on the first). Every run,
+and 21 of 21 receive rows on the second run (19 on the first). A build at
+60 MHz sent 5 frames through two resistors into one computer's Ethernet
+port, which linked and received all 5; the signal is not a compliant
+10BASE-T signal, and receiving from a real port has not been tried. Every run,
 practice and fails included, is in `docs/BENCH.md` section 8, with the
 methods and tolerances; `docs/bench_1225.md` lists those from 2026-12-25
 on. Beyond those rows, the protocol claims rest on the

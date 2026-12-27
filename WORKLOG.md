@@ -1860,3 +1860,16 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   chip had not run on a board. The board's build is of the frozen `src/`
   (24b0e02 against `rtl-freeze`: no difference in `src/` or `macro/`).
   BUGS 206: info.md's step 5 still had the old I2C firmware's output.
+- **The Ethernet run was made** (Ahan and the firmware session, 15:58; BENCH
+  8.16, F-029): pass. `fw`'s last hash is d760a1b (docs, recordings, tools
+  and tests; nothing in `src/`, `fw/` or the workflows). Read here from the
+  files: `eth_port.pcap` holds five 60-byte frames with the staged bytes;
+  `ethport_frame.csv.gz` decodes, with a decoder written for this check, to
+  64 bytes on TX+, FCS right, equal to tcpdump's first frame. The 60 MHz
+  build is of the frozen `src/`.
+- **Merge, second part:** d760a1b into `fwmerge`; README, SUBMISSION,
+  EVIDENCE, VERIFICATION, info.md, PEERS.md and the FPGA README cite the
+  run with its limits. VERIFICATION still said no USB host had seen the
+  chip's waveforms, wrong since BENCH 8.12 (the Mac took the keyboard):
+  corrected. `fwmerge` 06a831c: 12 of its 13 runs green at 16:58, `check`
+  52147216886 running.

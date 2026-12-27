@@ -3,7 +3,8 @@
 Everything on this page is a **simulation of the frozen chip**: the RTL of
 `rtl-freeze` = `keyer-s5` and, where stated, the gate-level netlist of gds
 run 51012864700. No real cable, network card, USB port or analyser was
-involved. The judges are programs this project did not write: TShark,
+involved (the FPGA runs with a real USB host and a real Ethernet port are
+`docs/BENCH.md` 8.12 and 8.16). The judges are programs this project did not write: TShark,
 scapy, the Linux kernel's network stack with iputils `ping` and `arping`,
 TinyUSB and the usbhostslave Verilog core. The glue between them and the
 chip's pins is ours. Each section says which part is ours.

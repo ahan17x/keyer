@@ -79,7 +79,9 @@ Next:     F-019 (Ahan 12-23), in order (item 2, the bench, first): 1. the gate-l
           buzzer judged by sigrok (8.11), fault injection (8.5), three cores (8.8), five
           protocols (8.6), the sweep of 60 (8.10, the fourth take 60 of 60). NOT RUN (Ahan
           12-26, F-027): the OLED's fastest clock (8.2), the stick's margin (8.3), 8.5's
-          LED version. 10BASE-T into a real port: not run, open (Ahan 12-27, F-028).
+          LED version. 10BASE-T into a real port: run 12-27 15:58, pass (8.16, F-029): the
+          dock's port linked on Keyer's link pulses and tcpdump showed 5 of 5 frames;
+          transmit only, through two 100 ohm resistors; receive on a real port not shown.
           The night of 12-26/27 (F-028, not filmed): the USB keyboard into the Mac (8.12),
           fail 00:51 on the harness (FB-064), pass 00:57; the display at I2C Fast-mode,
           378.8 kHz measured (8.14, pass); the board receiving patterns the AD3 plays

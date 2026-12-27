@@ -3301,3 +3301,22 @@ only he decides. Choice taken by this session, under D-111 (no questions):
 Rejected: merging to master now (his last word on `fw` was not to, and
 the open run is his); waiting with nothing prepared (the workflows take
 about three hours, and the move is planned for 12-28 or 12-29).
+
+## D-115 2026-12-27 `fw` goes to master at d760a1b; the dock's hardware address joins D-113's list
+
+Ahan had the Ethernet run made on 2026-12-27 (F-029, BENCH 8.16: pass), so
+D-114's reason to wait is gone: the bench is finished and the firmware
+session has sent its last hash, d760a1b. Choices taken by this session,
+under D-111:
+
+1. **Branch `fwmerge` takes d760a1b in and goes to master** once its
+   workflows and those of d760a1b are green.
+2. **What the pages say of the Ethernet run:** transmit alone, one port,
+   one run, five frames, a 100 ohm resistor in each line, not a compliant
+   10BASE-T signal, receive not tried on a real port. This session read the
+   recordings itself before writing it: tcpdump's five frames carry the
+   staged bytes, and the AD3's TX+ line decodes to the first of them with
+   its FCS right.
+3. **The hardware address of the dock's Ethernet port** (FACTS_PROTOCOLS
+   BE.16) is taken out in the new repository with the home folder and the
+   serial number of D-113, by the same script. Nothing reads it.

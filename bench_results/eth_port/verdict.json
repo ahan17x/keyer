@@ -1,0 +1,41 @@
+{
+ "start": "2026-12-27T15:58:27",
+ "build": "keyer-s5-178-g271035c N=3 MHZ=60",
+ "lines": [
+  "en10 before the run: autoselect (none), no link",
+  "the bridge answers with the core at 60 MHz: tiles 3; fw/eth_10bt_tx.s loaded (88 words), nothing staged",
+  "link pulse on TX+: high for 70 ns (4 clocks at 60 MHz are 66.7 ns; 10 ns samples), nothing else on TX+ in the 0.33 ms buffer",
+  "TX- low throughout: the pulse is positive, TX+ above TX-",
+  "en10 reports a link 0 s after Enter: media autoselect (10baseT/UTP <full-duplex>), status active",
+  "5 frames sent, a second apart; outbox 0F 0F 0F 0F 0F (0F for each block sent)",
+  "AD3, frame 1: frame: 64 bytes after the SFD (destination to FCS), 576 bits on TX+",
+  "AD3, frame 1: bytes as sent: preamble 7 x 55, SFD D5, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88B5, payload 0F \"KEYER TO PORT 1\" and 30 zeros, FCS 69 52 F1 24 (CRC-32 recomputed: right)",
+  "AD3, frame 1: bit time 100.0000 ns over 576 bits (+0 ppm against the AD3's clock): the core clock is 60.0000 MHz; the 50 MHz crystal alone would give 120 ns",
+  "AD3, frame 1: largest deviation of a bit's middle edge from the fitted grid: 0.0 ns (10 ns samples)",
+  "AD3, frame 1: start of idle: TX+ high for 300 ns after its last rise",
+  "AD3, frame 1: TShark on eth60.pcap: 1 frame, 64 bytes, type 0x88b5, source 02:4b:45:59:45:52, FCS good",
+  "AD3, frame 1: TX- against TX+ inside the frame (57.5 us): equal for 0 ns beyond 20 ns of an edge",
+  "en10 counters over the frames: 5 packets in, 0 input errors, 29 packets out, 0 collisions; link still up (autoselect (10baseT/UTP <full-duplex>))",
+  "tcpdump frame 1: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F \"KEYER TO PORT 1\" and 30 zeros: every byte as staged (the port delivers no FCS)",
+  "tcpdump frame 2: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F \"KEYER TO PORT 2\" and 30 zeros: every byte as staged (the port delivers no FCS)",
+  "tcpdump frame 3: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F \"KEYER TO PORT 3\" and 30 zeros: every byte as staged (the port delivers no FCS)",
+  "tcpdump frame 4: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F \"KEYER TO PORT 4\" and 30 zeros: every byte as staged (the port delivers no FCS)",
+  "tcpdump frame 5: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F \"KEYER TO PORT 5\" and 30 zeros: every byte as staged (the port delivers no FCS)",
+  "tcpdump on en10: 5 of the 5 frames sent, each byte for byte as staged",
+  "en10 after the plug came out: autoselect (none), no link"
+ ],
+ "bad": [],
+ "link": true,
+ "media": "autoselect (10baseT/UTP <full-duplex>)",
+ "frames_right": 5,
+ "frames_sent": 5,
+ "pulse_only": false,
+ "counters": {
+  "packets_in": 5,
+  "input_errors": 0,
+  "packets_out": 29,
+  "collisions": 0
+ },
+ "ok": true,
+ "end": "2026-12-27T16:06:34"
+}
