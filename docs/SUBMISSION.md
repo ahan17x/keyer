@@ -238,11 +238,12 @@ the tests, the harness and the flow), and every design decision is an
 appended, numbered entry in `docs/DECISIONS.md` with the alternatives
 rejected. No fabricated chip exists yet. An FPGA build of the frozen
 three-tile chip ran on a Tang Primer 25K at 50 MHz from 2026-12-24 to
-2026-12-27: 60 of 60 protocols that Keyer sends passed on the fourth take
-of that sweep (the three takes before it did not pass), and 21 of 21
-receive rows on the second run (19 on the first). Every run, fails
-included, is in `docs/bench_1225.md`; `docs/BENCH.md` section 8 has the
-methods and tolerances. Beyond those rows, the protocol claims rest on the
+2026-12-27: 60 of 60 protocols that Keyer sends passed on the fourth
+filmed take of that sweep (the three filmed takes before it did not pass),
+and 21 of 21 receive rows on the second run (19 on the first). Every run,
+practice and fails included, is in `docs/BENCH.md` section 8, with the
+methods and tolerances; `docs/bench_1225.md` lists those from 2026-12-25
+on. Beyond those rows, the protocol claims rest on the
 protocol models.
 
 ## 4. Short form (for the Tiny Tapeout `info.yaml` description and a form field of one paragraph)

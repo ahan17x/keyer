@@ -252,12 +252,14 @@ What has not been done, plainly:
 - **The FPGA runs cover part of the claims.** The frozen three-core chip
   ran on a Tang Primer 25K board, at 50 MHz, from 2026-12-24 to
   2026-12-27. In a sweep of 60 protocols that Keyer sends, all 60 passed
-  on the fourth take; the three takes before it did not pass. In a sweep
-  of 21 rows that it receives, 19 passed on the first run and all 21 on
-  the second. One 10BASE-T frame was sent to a logic analyser from a 60
-  MHz build; nothing has been connected to a real Ethernet port. Every
-  run, fails included, is in [docs/bench_1225.md](docs/bench_1225.md), and
-  [docs/BENCH.md](docs/BENCH.md) section 8 has the methods and tolerances.
+  on the fourth filmed take; the three filmed takes before it did not
+  pass. In a sweep of 21 rows that it receives, 19 passed on the first run
+  and all 21 on the second. One 10BASE-T frame was sent to a logic
+  analyser from a 60 MHz build; nothing has been connected to a real
+  Ethernet port. Every run, practice and fails included, is in
+  [docs/BENCH.md](docs/BENCH.md) section 8, with the methods and
+  tolerances; [docs/bench_1225.md](docs/bench_1225.md) lists those from
+  2026-12-25 on.
   Three planned runs were not made. The Alhambra II build is synthesis and
   post-synthesis simulation, and was never run on a board.
 - **Cores 1 and 2 are the older core.** They have 256 words, instruction

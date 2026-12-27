@@ -1111,8 +1111,8 @@ so.
 
 - Real devices, mostly: no fabricated chip exists. The three-tile chip ran
   as an FPGA build on a Tang Primer 25K at 50 MHz from 2026-12-24 to
-  2026-12-27 (`docs/bench_1225.md`, BENCH section 8). Its real peers were
-  an OLED, an LED stick, a buzzer and a Mac's USB port; the
+  2026-12-27 (BENCH section 8, `docs/bench_1225.md`). Its real peers were
+  an OLED, an LED stick, a buzzer and a Mac (USB, through a hub); the
   sweeps of 60 protocols sent and 21 rows received had a logic analyser at
   the other end, which records or plays a fixed pattern and does not react.
   No frame has gone into a real Ethernet port. The Alhambra II build
