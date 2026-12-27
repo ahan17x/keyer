@@ -66,13 +66,32 @@ def test_the_summary_and_8_9_come_from_the_ledger(tmp_path, monkeypatch):
     for e in es:
         br.add(e)
     text = open(br.page()).read()
-    assert "| 16:01 | 8.2" in text and "**pass**" in text and "**fail**: bench_rates stopped" in text
+    assert "| 12-25 16:01 | 8.2" in text and "**pass**" in text and "**fail**: bench_rates stopped" in text
     assert "(../captures/bench_1225/8_3_x_film.log)" in text
     br.add_89(es)
     bench = open(br.BENCH).read()
     table = bench[bench.index("### 8.9"):bench.index("### 8.10")]
     assert table.count("\n| 8.") == 3 and "fail; bench_rates stopped" in table
     assert "| yes |" in table and table.rstrip().endswith("| yes |")
+
+
+def test_a_run_on_another_bitstream_and_a_later_note_are_in_both(tmp_path, monkeypatch):
+    """A row names its own build when it was not keyer.fs (8.12 on the USB
+    build, 8.13 on the 60 MHz one), and a note added after the run is in
+    the page and in 8.9, marked as added afterwards."""
+    _setup(tmp_path, monkeypatch)
+    e = dict(run="8.12", take="", video="", start="2026-12-27 00:51:02", result="fail", why="see the lines above",
+             notes=[], log="captures/bench_1225/8_12_x.log", build="328f8e0 N=3 USB=1",
+             annotation="the harness's limit, not the bus")
+    br.add(e)
+    text = open(br.page()).read()
+    assert "| 12-27 00:51 | 8.12" in text and "(build 328f8e0 N=3 USB=1)" in text
+    assert "(note added after the run: the harness's limit, not the bus)" in text
+    assert "8.12" not in text[text.index("## Not run"):text.index("## Not run") + 600]
+    br.add_89([e])
+    bench = open(br.BENCH).read()
+    row = [ln for ln in bench.splitlines() if ln.startswith("| 8.12")][-1]
+    assert "| 328f8e0 N=3 USB=1 |" in row and "note added after the run: the harness's limit, not the bus" in row
 
 
 def test_the_marathon_section_keeps_the_prediction(tmp_path, monkeypatch):

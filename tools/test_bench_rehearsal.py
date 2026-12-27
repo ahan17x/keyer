@@ -226,6 +226,12 @@ NOT_REHEARSED = [
     ("8.12", r"^openFPGALoader", "loads the Dock (keyer_usb.fs before, keyer.fs after): hardware only; the "
                                  "rehearsal sets the pads as U1 to U8 leave them"),
     ("8.12", r"^git add bench_results$", "stages the run's files for the session's commit"),
+    ("8.13", r"^bench 8\.13$", "loads the 60 MHz bitstream and records TX+ through the WaveForms app: hardware only. "
+                               "Its check runs on the model's frame in tools/test_bench_eth60.py"),
+    ("8.14", r"^bench 8\.14$", "the AD3's triggered buffer through the WaveForms app; added after the rehearsal's "
+                               "evening (2026-12-27). Its judges run on the model in tools/test_bench_i2c400.py"),
+    ("8.15", r"^bench 8\.15$", "the AD3 plays the patterns through the WaveForms app: hardware only. The patterns, "
+                               "the replays that predict each row and the script are in tools/test_bench_rx.py"),
 ]
 
 
@@ -1220,7 +1226,7 @@ def test_8_12_usb_keyboard(ev):
     want = "ab CD e\n"
 
     def eye(q):
-        if "plug the usb breakout into the hub" in q.lower():
+        if "plug keyer's usb-a plug into the hub" in q.lower():
             mac.attach()
         if "Does the TextEdit window show exactly" in q:
             return mac.typed() == want

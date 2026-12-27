@@ -34,9 +34,8 @@ folder of its own next to its log, so a run made again keeps both.
 Each command checks what it needs first (the Dock, the build, the AD3's
 workspaces), runs the steps of its section with their output, keeps all of
 it in captures/bench_1225/RUN_TIME.log, and ends with one line: `8.4 pass`
-or `8.4 fail: ...`. Paths are printed from the repo's top folder. 8.12 (the
-USB keyboard) has no command yet: its cut cable is worked out with the
-session first.
+or `8.4 fail: ...`. Paths are printed from the repo's top folder. `bench
+8.12` (the USB keyboard) loads the USB build itself and asks for each step.
 """
 
 import fcntl
@@ -66,12 +65,15 @@ HOME = os.path.expanduser("~")
 BUILDS = {
     "keyer.fs": ("0af7fb92ca1608f9d1bb54f789fb1ad9f2dd5843416ac12026be6fce256b2e6d", "keyer-s5-97-g24b0e02 N=3"),
     "keyer_usb.fs": ("829d8499d1779735f24c9cc4db7d573becf11b3a3243b7920901cf18bbcd7362", "328f8e0 N=3 USB=1"),
+    # the core at 60 MHz from the FPGA's PLL (build.sh MHZ=60), built 2026-12-26 from keyer-s5-178-g271035c
+    "keyer_60.fs": ("f32508ba462a40c40ce13c6623ee911f520b6401226022215d2c4867d79f05eb", "keyer-s5-178-g271035c N=3 MHZ=60"),
 }
 WORKSPACES = {
     "catalogue": "keyer_catalogue.dwf3work",       # 8.1, after W15: DIO 0 to 15, Record
     "fast": "keyer_catalogue_fast.dwf3work",       # 8.6 step 2: 100 MHz, 32 Ki, DIO 6 falling, 5 us before
     "stick": "keyer_stick.dwf3work",               # 8.11 step 1: 25 MHz, DIO 2 rising, 10 us before
     "marathon10": "keyer_marathon_10m.dwf3work",   # 8.10: 10 MHz, DIO 6 falling, 100 us before
+    "rx": "keyer_rx.dwf3work",                     # 8.15: the catalogue's, and Patterns on DIO 9, 10, 13, 14, 15
 }
 
 
@@ -93,6 +95,10 @@ TITLES = {
     "8.8": "three cores at once",
     "8.11": "3 devices from 3 tiles",
     "8.10": "the protocol sweep", "sweep": "60 protocols, each against its prediction",
+    "8.12": "USB keyboard on the Mac",
+    "8.13": "60 MHz build: one 10BASE-T frame, recorded on TX+",
+    "8.14": "the display at I2C Fast-mode, rate measured",
+    "8.15": "receive sweep, the AD3 as the sender",
 }
 SUITE1, SUITE2 = "hardware validation", "protocol sweep"     # what the screen and the display call the two runs
 # the seven filmed on 2026-12-25. 8.2 and 8.3 (answered by eye) are not in it and were not run
@@ -218,6 +224,7 @@ class Run:
         self.t0 = time.time()
         self.video = ""
         self.notes = []
+        self.build = ""                    # a run on another bitstream than keyer.fs names it here
 
     def say(self, text=""):
         if not self.quiet:
@@ -310,6 +317,8 @@ class Run:
                           end=time.strftime("%Y-%m-%d %H:%M:%S"), result="pass" if ok else "fail",
                           why="" if ok else why, notes=list(self.notes),
                           log=os.path.relpath(self.path, ROOT))
+        if self.build:
+            self.entry["build"] = self.build
         try:
             import bench_record
             if LOGS == bench_record.LOGS:           # the tests write elsewhere
@@ -573,6 +582,32 @@ def run_8_4(r):
     return seen and same, "" if seen and same else "see the lines above"
 
 
+def run_8_12(r):
+    """Keyer as a USB keyboard on the Mac (tools/bench_usb.py asks for each
+    step). The USB build has the FPGA's pull-ups off on J4-9 and J4-10."""
+    name = build("keyer_usb.fs")
+    waveforms_closed()
+    env = {}
+    if not os.path.exists(os.path.join(WF, "keyer_usb.dwf3work")):
+        # no workspace with its trigger on DIO 9: the stick's (25 MHz, DIO 2 rising, 10 us before) is used,
+        # with AD3 DIO 2 moved onto the D+ row next to DIO 9
+        workspaces("stick")
+        env["KEYER_USB_WORKSPACE"] = WORKSPACES["stick"]
+        r.notes.append("AD3: the buffer is triggered by DIO 2 on the D+ row (the stick's workspace); D+ is read on DIO 9")
+    r.build = name
+    r.step("loading keyer_usb.fs (%s)" % name)
+    code, _ = r.sh("openFPGALoader", "-b", "tangprimer25k", "fpga/tangprimer25k/build/keyer_usb.fs")
+    if code:
+        raise Fail("openFPGALoader could not load the board: reseat the Dock's USB-C cable")
+    time.sleep(1)
+    board(r)
+    code, out = r.sh("python", "tools/bench_usb.py", "--serial", port(), "--build", name, "--clock", "50e6", env=env)
+    for key, text in (("macOS lists Keyer", "listed by macOS"), ("TextEdit: as predicted", "TextEdit as predicted"),
+                      ("PASS IN", "the AD3's recording holds IN, DATA and ACK")):
+        r.notes.append("%s: %s" % (text, "yes" if key in out else "NO"))
+    return code == 0, "" if code == 0 else "see the lines above"
+
+
 def faults(r, *args, ws=("catalogue",)):
     b = build()
     waveforms_closed()
@@ -782,6 +817,77 @@ def run_8_11(r):
     return code == 0 and "devices OK" in out, "not as predicted: send me the lines"
 
 
+def run_8_14(r):
+    """The display written at I2C Fast-mode, the rate measured in the AD3's
+    buffer (tools/bench_i2c400.py)."""
+    b = build()
+    waveforms_closed()
+    workspaces("stick")
+    board(r)
+    code, out = r.sh("python", "tools/bench_i2c400.py", "--serial", port(), "--build", b)
+    for ln in out.splitlines():
+        if ln.startswith(("SCL measured", "the golden model", "sigrok (i2c", "the display's", "display:")):
+            r.notes.append(ln.strip())
+    return code == 0 and "i2c400 OK" in out, "" if code == 0 else "see the lines above"
+
+
+def run_8_13(r):
+    """The 60 MHz board build and Keyer's 10BASE-T transmitter on it, TX+
+    recorded by the AD3 (tools/bench_eth60.py). No new wire; not a network
+    card. keyer.fs is loaded again afterwards, whatever happened."""
+    build()
+    b = build("keyer_60.fs")
+    if subprocess.run(["pgrep", "-x", "WaveForms"], capture_output=True).returncode == 0:
+        subprocess.run(["pkill", "-x", "WaveForms"])        # unattended, as 8.15
+        time.sleep(4)
+        r.say("WaveForms was open: closed")
+    waveforms_closed()
+    workspaces("fast")
+    code, _ = r.sh("openFPGALoader", "-b", "tangprimer25k", "fpga/tangprimer25k/build/keyer_60.fs")
+    if code:
+        raise Fail("openFPGALoader could not load the board: reseat the Dock's USB-C cable")
+    r.build = b
+    r.say("build for this run: %s" % b)
+    r.notes.append("build loaded for this run: %s (sha256 %s...)" % (b, BUILDS["keyer_60.fs"][0][:12]))
+    try:
+        time.sleep(1.0)
+        code, out = r.sh("python", "tools/bench_eth60.py", "run", "--serial", port(), "--build", b)
+        for ln in out.splitlines():
+            if ln.startswith(("the bridge answers", "frame:", "bytes as sent", "bit time", "largest deviation",
+                              "start of idle", "TShark", "outbox", "NOT OK")):
+                r.notes.append(ln.strip())
+    finally:
+        back, _ = r.sh("openFPGALoader", "-b", "tangprimer25k", "fpga/tangprimer25k/build/keyer.fs")
+        time.sleep(1.0)
+        code2, out2 = r.sh("python", "tools/keyerhost.py", "--serial", port(), "mcid")
+        ok_back = back == 0 and code2 == 0 and "tiles 3" in out2
+        r.notes.append("keyer.fs loaded again afterwards: %s" % ("MCID reads tiles 3" if ok_back else "NOT CONFIRMED"))
+    if not ok_back:
+        return False, "the 50 MHz build did not come back: run `bench ready`"
+    return code == 0 and "eth60 OK" in out, "" if code == 0 else "see the lines above"
+
+
+def run_8_15(r):
+    """The receive sweep: the AD3's pattern generator as the sender
+    (tools/bench_rx.py), unattended."""
+    b = build()
+    if subprocess.run(["pgrep", "-x", "WaveForms"], capture_output=True).returncode == 0:
+        subprocess.run(["pkill", "-x", "WaveForms"])        # unattended: close it, do not stop over it (FB-052)
+        time.sleep(4)
+        r.say("WaveForms was open: closed")
+    waveforms_closed()
+    workspaces("rx")
+    board(r)
+    code, out = r.sh("caffeinate", "-i", "python", "tools/bench_rx.py", "run", "--serial", port(), "--build", b)
+    m = re.search(r"receive sweep: (\d+) of (\d+) pass, (\d+) fail", out)
+    if m:
+        r.notes.append("%s of %s pass, %s fail" % m.groups())
+    for ln in out.splitlines():
+        if re.match(r"\s*\d+/\d+ \S+\s+fail", ln):
+            r.notes.append(" ".join(ln.split())[:300])
+    return code == 0, "" if code == 0 else "see the rows above"
+
+
 def run_8_7(r):
     """The GarageBand shot: its screen is its own (nothing printed around
     it); everything it prints is kept in the log as well."""
@@ -873,6 +979,10 @@ RUNS = {
     "8.5-led": run_8_5_led, "8.5-led-film": run_8_5_led_film,
     "8.5-song": run_8_5_song, "8.5-delay": run_8_5_delay,
     "8.6": run_8_6, "8.7": run_8_7, "8.8": run_8_8, "8.11": run_8_11, "8.10": run_8_10, "sweep": run_8_10,
+    "8.12": run_8_12,
+    "8.13": run_8_13,
+    "8.14": run_8_14,
+    "8.15": run_8_15,
 }
 
 

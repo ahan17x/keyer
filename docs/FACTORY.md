@@ -78,8 +78,13 @@ Next:     F-019 (Ahan 12-23), in order (item 2, the bench, first): 1. the gate-l
           2. the bench 12-25/26 with real peers. Run and filmed: the OLED, the stick and the
           buzzer judged by sigrok (8.11), fault injection (8.5), three cores (8.8), five
           protocols (8.6), the sweep of 60 (8.10, the fourth take 60 of 60). NOT RUN (Ahan
-          12-26, F-027): the USB keyboard into the Mac (8.12), the OLED's fastest clock
-          (8.2), the stick's margin (8.3), 8.5's LED version; 10BASE-T answered: no (8.13).
+          12-26, F-027): the OLED's fastest clock (8.2), the stick's margin (8.3), 8.5's
+          LED version. 10BASE-T into a real port: not run, open (Ahan 12-27, F-028).
+          The night of 12-26/27 (F-028, not filmed): the USB keyboard into the Mac (8.12),
+          fail 00:51 on the harness (FB-064), pass 00:57; the display at I2C Fast-mode,
+          378.8 kHz measured (8.14, pass); the board receiving patterns the AD3 plays
+          (8.15), 19 of 21 at 01:41 on the harness (FB-066), 21 of 21 at 02:02; the
+          60 MHz build on the board, one 10BASE-T frame decoded from TX+ (8.13, pass).
           8.4 (capture and replay), not filmed: 2026-12-26 16:44 fail on the harness (FB-061, FB-062), 18:13 pass. docs/bench_1225.md;
           3. done (F-016 4, LATENCY.md, the MIDI version); 4. site and playground after the
           repo move; 5. the protocol language last, if time remains.
@@ -501,8 +506,9 @@ Open: none.
 
 Answered 2026-12-24 (F-022 in FACTORY_LOG.md):
 1. F-021 item 3 while item 2 fails at the jitter limit: keep it, as the
-   default took it. The responder stays, judged at 4 ns of jitter (every
-   frame is received up to 9 ns on GitHub), and PEERS.md states item 2's
+   default took it. The responder stays, judged at 4 ns of jitter (the
+   receiver's limit is 8 ns on each edge: corrected 2026-12-27 from 9 ns,
+   PEERS.md section 2), and PEERS.md states item 2's
    failure beside it and claims no conformance.
 
 Answered 2026-12-22 (F-015 in FACTORY_LOG.md):

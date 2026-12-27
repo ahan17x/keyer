@@ -935,7 +935,9 @@ here when its judge exists.
 
 ## 8. The bench evening (firmware session; F-011 c, F-012 3)
 
-**What was run (2026-12-26).** Filmed on 2026-12-25: 8.5 (`lin`, `midi`, the MIDI version and its delay), 8.8, 8.11 and 8.6 as one video of seven tests; 8.10 (the protocol sweep) as a second video, its fourth take on 2026-12-26. Rehearsed, not filmed: 8.7. **Not run: 8.2, 8.3, 8.5's LED version and 8.12.** 8.4 was run on 2026-12-26, not filmed: a first run at 16:44 failed on the harness (FACTORY_LOG FB-061) and the run at 18:13 passed (the display back from the replay, and sigrok reading the same 106 writes in the recorded and the replayed I2C). The text below is the plan as it was written before the evening; the results are in 8.9 and `docs/bench_1225.md`.
+**What was run (2026-12-26).** Filmed on 2026-12-25: 8.5 (`lin`, `midi`, the MIDI version and its delay), 8.8, 8.11 and 8.6 as one video of seven tests; 8.10 (the protocol sweep) as a second video, its fourth take on 2026-12-26. Rehearsed, not filmed: 8.7. **Not run: 8.2, 8.3 and 8.5's LED version** (8.12 was in this list until 2026-12-27). 8.4 was run on 2026-12-26, not filmed: a first run at 16:44 failed on the harness (FACTORY_LOG FB-061) and the run at 18:13 passed (the display back from the replay, and sigrok reading the same 106 writes in the recorded and the replayed I2C). The text below is the plan as it was written before the evening; the results are in 8.9 and `docs/bench_1225.md`.
+
+**Added on 2026-12-27 (one night at the bench, nothing filmed; FACTORY_LOG F-028).** 8.12, the USB keyboard on the Mac: a fail at 00:51 on the harness's limit for the host's ACK (FB-064), a pass at 00:57. 8.14, the OLED written at I2C Fast-mode with the rate measured: pass at 01:18, 378.8 kHz measured for the 400 kHz asked. 8.15, the receive sweep with the AD3's pattern generator as the sender: 19 of 21 at 01:41, both fails the harness's (FB-066), and 21 of 21 at 02:02. 8.13: the 60 MHz build loaded and one 10BASE-T frame recorded on TX+ at 02:12, pass; **the run into a real network port has not been made**, and Ahan has not decided whether to try it. Every run, fails included: 8.9 and `docs/bench_1225.md`.
 
 This section belongs to the firmware session (`docs/FACTORY.md`, F-011 and
 F-012 in `docs/FACTORY_LOG.md`). It is one evening, 2026-12-25 or 12-26,
@@ -1799,10 +1801,10 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | 8.7 the GarageBand shot (rehearsals) | 2026-12-24 (evening) | keyer-s5-97-g24b0e02 N=3 | not yet the filmed take. 18 runs in `captures/garageband/runs.log`, every one 4671 of 4671 bytes received and the same (3.7 to 7.4 s). The first six (210614 to 211605) did not really start GarageBand although they logged an end (FB-043); 214408 and 214651 had thread 0's late flags (FB-042). The ten others clean: no late flag, first note 12.4 to 15.1 s after Enter; the last seven with the OLED screens (KEYER, SENDING with its bar, ALL BYTES MATCH, PLAYING, KEYER). Eight more runs saved a matching received file but logged no end: 212419 stopped at GarageBand's stop (a System Events error, retried since); for 210443, 210547, 215607, 220055, 220308, 221652 and 221809 how they ended is not known. The offset: the chip starts 356.8 ms before GarageBand's Play, 2.4 ms sd over 6 tries. Still to do: five clean runs in a row, the W4-out proof, the take | no |
 | 8.8 three cores, your melody | | | see the dated rows below (8.8; the filmed run: 2026-12-25 18:23). The melody has no buzzer line (the plan has 0 tones), so the check judged the CAN and the MIDI; the buzzer's line was not judged (QA F17) | |
 | 8.11 OLED, stick and buzzer from three tiles at once (predicted: every I2C byte ACKed by the display; the four colours sent; 440.001 Hz) | | | see the dated rows below (8.11; the filmed run: 2026-12-25 18:31) | |
-| 8.12 USB keyboard: listed by macOS (predicted: idVendor 4617, idProduct 1) | | | **not run. Ahan, 2026-12-26: left out of the filming and not run; no page claims a result for it** | no |
-| 8.12 USB keyboard: TextEdit (predicted: `keyer types this KEYER done`) | | | **not run** | no |
-| 8.12 USB keyboard: Caps Lock's SET_REPORT (predicted: outbox 02, then 00; unverified) | | | **not run** | no |
-| 8.12 USB keyboard: the capture (predicted: IN, Keyer's DATA with the held Left Shift report, the Mac's ACK) | | | **not run** | no |
+| 8.12 USB keyboard: listed by macOS, TextEdit, Caps Lock's SET_REPORT, the capture | | | see the dated rows below: 2026-12-27 00:51 fail (the harness's ACK limit, FACTORY_LOG FB-064), 00:57 pass; not filmed. Until then this row read "not run" (Ahan, 2026-12-26) | no |
+| 8.13 the 60 MHz build, one 10BASE-T frame on TX+ (not a network card) | | | see the dated row below: 2026-12-27 02:12 pass; not filmed. The run into a real port: not made | no |
+| 8.14 the OLED at I2C Fast-mode, the rate measured | | | see the dated row below: 2026-12-27 01:18 pass, 378.8 kHz measured for 400 kHz asked; not filmed | no |
+| 8.15 the receive sweep, the AD3 as the sender | | | see the dated rows below: 2026-12-27 01:41 fail, 19 of 21 (both fails the harness's, FB-066), 02:02 pass, 21 of 21; not filmed; `docs/bench_rx.md` | no |
 | 8.10 marathon (the protocol sweep) | | | see the dated rows below (sweep; four filmed runs: 2026-12-25 20:55 interrupted, 21:49 and 23:59 fail, 2026-12-26 10:50 pass, 60 of 60) and `docs/bench_marathon.md` | |
 | 8.5-lin fault injection: LIN (video 1, practice) | 2026-12-25 15:14 | keyer-s5-97-g24b0e02 N=3 | fail; not as the model's prediction (or a harness fault): send me the lines; cause: AD3 DIO 5 had come loose (bench lines at 15:37 read it flat; pushed back, all 16 lines passed at 15:45); run again at 15:47; log `captures/bench_1225/8_5-lin_20261225_151457_practice.log` | no |
 | 8.5-midi fault injection: MIDI (video 1, practice) | 2026-12-25 15:16 | keyer-s5-97-g24b0e02 N=3 | fail; not as the model's prediction (or a harness fault): send me the lines; cause: AD3 DIO 5 had come loose (bench lines at 15:37 read it flat; pushed back, all 16 lines passed at 15:45); run again at 15:48; log `captures/bench_1225/8_5-midi_20261225_151646_practice.log` | no |
@@ -1888,6 +1890,12 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | sweep 60 protocols, each against its prediction (protocol sweep, film) | 2026-12-26 10:50 | keyer-s5-97-g24b0e02 N=3 | pass; this run: 60 pass, 0 fail; all rows: 60 of 60 run, 60 pass, 0 fail; 59 as predicted; 60 rows, 60 as expected; log `captures/bench_1225/sweep_20261226_105022_film.log` | yes |
 | 8.4 capture and replay (single run, not filmed) | 2026-12-26 16:44 | keyer-s5-97-g24b0e02 N=3 | fail; record stopped; note added after the run: the harness sent the first write's 17-byte message to tile 0's 16-byte inbox in two parts, 22 ms apart on the serial link; the bus waited with SCL low and tile 1's capture filled with idle entries before the STOP (the AD3 shows the write whole on the wire, 127 clock pulses and the STOP). (22 ms is 271 idle entries of 82 us; the buffer holds 511). FACTORY_LOG FB-061; fixed in the harness, and the run of 18:13 passed; log `captures/bench_1225/8_4_20261226_164443.log` | no |
 | 8.4 capture and replay (single run, not filmed) | 2026-12-26 18:13 | keyer-s5-97-g24b0e02 N=3 | pass; display after the replay: as recorded; sigrok: the two recordings are the same, and the writes of the text written; log `captures/bench_1225/8_4_20261226_181342.log` | no |
+| 8.12 USB keyboard on the Mac (single run, not filmed) | 2026-12-27 00:51 | 328f8e0 N=3 USB=1 | fail; see the lines above; listed by macOS: yes; TextEdit as predicted: yes; the AD3's recording holds IN, DATA and ACK: NO; note added after the run: the harness's limit, not the bus: all ten buffers hold the IN, Keyer's DATA with good CRCs and the host side's ACK, the ACK 7.92 to 7.98 bit times after Keyer's packet at Keyer's pins; the check refused anything over 7.5, which USB 2.0 7.1.18.1 measures at the host's port pins, not through a hub and a cable at the device (a device waits 16, 7.1.19.1). FACTORY_LOG FB-064. With the limit at 16 the ten kept buffers judge 10 of 10 pass (bench_results/usb_keyboard.attempt1/). The run stays a fail.; log `captures/bench_1225/8_12_20261227_005102.log` | no |
+| 8.12 USB keyboard on the Mac (single run, not filmed) | 2026-12-27 00:57 | 328f8e0 N=3 USB=1 | pass; listed by macOS: yes; TextEdit as predicted: yes; the AD3's recording holds IN, DATA and ACK: yes; note added after the run: TextEdit: Ahan answered y to 'exactly'; his photo of the screen (not in the repo) shows 'Keyer types this KEYER done', the first letter a capital. Keyer sends a lower-case k (no Shift in that report); this Mac capitalises the first letter of a sentence (its NSAutomaticCapitalizationEnabled reads 1). That is the likely cause, not shown by a run with the setting off. Every other character is as sent. The Mac is the host through the Dell dock's hub; the cable is a cut Apple USB-A cable, D+, D- and ground only, its 5 V wire taped back and connected to nothing; the pull-up on D- is 1 kohm + 510 ohm to the Dock's 3.3 V (no 1.5 kohm was on the desk); log `captures/bench_1225/8_12_20261227_005739.log` | no |
+| 8.14 the display at I2C Fast-mode, rate measured (single run, not filmed) | 2026-12-27 01:18 | keyer-s5-97-g24b0e02 N=3 | pass; the display's 10 writes at Fast-mode: every one status 0: each byte ACKed; sigrok (i2c on DIO 3, 4): the buffer holds the START, the address 3C and the first 12 data bytes sent, in order, each followed by the display's ACK (13 ACKs), no NACK, no warning; SCL measured over 116 periods inside bytes, at 40 ns a sample: median period 2640 ns = 378.8 kHz; shortest high 920 ns, shortest low 1720 ns; the golden model of this build: period 2520 ns = 396.8 kHz, high 960 ns, low 1560 ns; measured minus model: +120 ns (the pull-ups' rise, which the firmware waits out); display: as written (Ahan's answer); note added after the run: the measured 378.8 kHz is under the 400 kHz asked: at 50 MHz the firmware's period is 126 clocks (396.8 kHz on the model) and it counts SCL's high time from when it reads the line high, so the pull-ups' rise (120 ns here) is added to every period. Three trials of mine before this run, each answered n at the display question so none could be a pass, are kept in captures/bench_1225/i2c400_trials/: 01:12 (folder trial2) read no transfer, the display's START was before the buffer (FACTORY_LOG FB-067, fixed); 01:13 and 01:14 read the same bytes and the same 378.8 kHz as this run; log `captures/bench_1225/8_14_20261227_011837.log` | no |
+| 8.15 receive sweep, the AD3 as the sender (single run, not filmed) | 2026-12-27 01:41 | keyer-s5-97-g24b0e02 N=3 | fail; see the rows above; 19 of 21 pass, 2 fail; 7/21 ds2408 fail the check on the recording: ds2408: 5 annotations, 5 expected; first difference at 4: got 'PIO sample: 0x8f', expected 'PIO sample: 0x0f' onewire_network: 7 annotations, 7 expected; first difference at 6: got 'Data: 0x8f', expected 'Data: 0x0f'; 15/21 rtc8564 fail the check on the recording: i2c row: 30 texts, expected 30; first difference at 16: sigrok ['NACK', 'Data write: 03', 'NACK'], expected ['ACK', 'Data write: 03', 'ACK']; note added after the run: both fails are the harness's (FACTORY_LOG FB-066), found on the two recordings and then measured: ds2408, the pattern ended 12 us into the last read slot and the AD3, its idle set to 1, drove the open-drain line high while Keyer held it low, so sigrok read the last bit as 1; rtc8564, the 530 ns samples put an SDA change of the judge's master (0.3 us after SCL falls in the model) in the same sample as SCL's fall nine times, and the board did not ACK the second address, most likely taking an SDA fall in SCL's sample as a START (not shown directly at 1 MS/s; the row passes once the two are a sample apart). Keyer's outbox was the model's in both rows. The recordings are kept in captures/bench_1225/rx/sweep1_0141/. The run stays 19 of 21; log `captures/bench_1225/8_15_20261227_014139.log` | no |
+| 8.15 receive sweep, the AD3 as the sender (single run, not filmed) | 2026-12-27 02:02 | keyer-s5-97-g24b0e02 N=3 | pass; 21 of 21 pass, 0 fail; note added after the run: the same 21 rows after FB-066's two fixes (an open-drain line idles released; changes the model makes at different times never share a sample): 21 of 21. Only rtc8564's pattern differs from the first sweep's (9 changes one sample later). Rows and recordings: docs/bench_rx.md, captures/bench_1225/rx/sweep2_0202/; log `captures/bench_1225/8_15_20261227_020200.log` | no |
+| 8.13 60 MHz build: one 10BASE-T frame, recorded on TX+ (single run, not filmed) | 2026-12-27 02:12 | keyer-s5-178-g271035c N=3 MHZ=60 | pass; build loaded for this run: keyer-s5-178-g271035c N=3 MHZ=60 (sha256 f32508ba462a...); the bridge answers with the core at 60 MHz: tiles 3, front end version 2; outbox after the frame: 0F (the firmware reports the block's first byte, 0F); frame: 64 bytes after the SFD (destination to FCS), 576 bits on TX+; bytes as sent: preamble 7 x 55, SFD D5, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88B5, payload 0F "KEYER AT 60 MHZ" and 30 zeros, FCS B1 85 74 1B (CRC-32 recomputed: right); bit time 100.0125 ns over 576 bits (-125 ppm against the AD3's clock): the core clock is 59.9925 MHz; the 50 MHz crystal alone would give 120 ns; largest deviation of a bit's middle edge from the fitted grid: 10.7 ns (10 ns samples); start of idle: TX+ high for 310 ns after its last rise; TShark on eth60.pcap: 1 frame, 64 bytes, type 0x88b5, source 02:4b:45:59:45:52, FCS good; keyer.fs loaded again afterwards: MCID reads tiles 3; note added after the run: not a network card: TX+ alone, recorded by the AD3 at 100 MS/s on J4-5; nothing is between the pins and a twisted pair. The -125 ppm is against the AD3's clock, whose tolerance is not in FACTS; log `captures/bench_1225/8_13_20261227_021246.log` | no |
 
 ### 8.10 Overnight: the bench marathon (F-013 a)
 
@@ -2013,7 +2021,58 @@ runs the command as written with `--height 32 --tone-seconds 0.02`.
 
 ### 8.12 Run 9: Keyer as a USB keyboard on the Mac (F-019 2a)
 
-**Status, 2026-12-26: not run.** This run was left out of the filming and has not been run on the board; what follows is the procedure and its prediction, not a result. 8.9 has no result for it.
+**Status, 2026-12-27: run twice, not filmed.** 00:51 fail, on the
+harness's limit for the host's ACK (FACTORY_LOG FB-064); 00:57 pass
+(8.9). Until then this run was recorded as not run (2026-12-26). The
+text from "After 8.11" on is the plan as it was written before the run.
+What was different on the night:
+
+- **The cable, not a breakout.** A cut Apple USB-A cable. Inside it are
+  a red, a white and a green wire and the bare strands of the shield. By
+  Ahan's multimeter with the plug powered, the red wire is at 5 V and
+  the other two at 0 V. **The red wire is folded back, taped, and
+  connected to nothing**, as the breakout's VBUS pin in the plan. Green
+  (D+), white (D-) and the shield (ground) are soldered to jumpers.
+- **The rows.** D+ is breadboard row 2: the jumper from J4-9, AD3 DIO 9
+  and the green wire's jumper. D- is row 12: the jumper from J4-10, AD3
+  DIO 10, the white wire's jumper and the pull-up. The 3.3 V jumper from
+  J4-2 is in row 29. The cable's ground is in a ground hole of the left
+  socket (J6), because the AD3's ground wire is in J4-4.
+- **The pull-up** is 1 kohm (row 29 to row 20) in series with 510 ohm
+  (row 20 to row 12), 1.51 kohm: the resistor kit has no 1.5 kohm.
+- **The host** is the Mac through the hub in the Dell dock: the cable's
+  plug went into the dock, where the Tang Dock's own cable also is; the
+  AD3 is in the Mac's lowest USB-C port.
+- **The capture's limit for the host's ACK** (step 5 below) was 7.5 bit
+  times, which USB 2.0 7.1.18.1 gives "measured at the host's port
+  pins". At Keyer's pins, behind the dock's hub and the cable, the ACK
+  came 7.92 to 7.98 bit times after Keyer's packet in all ten buffers of
+  the 00:51 run, and the check failed each one on that alone. The check
+  now accepts the ACK up to 16 bit times, the earliest a device may give
+  up (7.1.19.1, "measured at the data pins of the device", FACTS U11).
+  The ten kept buffers of the failed run judge 10 of 10 pass with it
+  (`bench_results/usb_keyboard.attempt1/`); that run stays a fail in
+  8.9.
+- **The 00:57 run** (`bench_results/usb_keyboard/`): macOS lists the
+  device with idVendor 4617 and idProduct 1 at USB Address 10; the
+  outbox is 02 after the first Caps Lock and 00 after the second; the
+  capture's first try holds IN to address 10 endpoint 1 (CRC5 0x0D),
+  Keyer's DATA1 `02 00 00 00 00 00 00 00` (CRC16 0x2D3E) and the host
+  side's ACK, Keyer answering 4.26 bit times after the IN and the ACK
+  7.98 after Keyer.
+- **TextEdit: the first letter.** Ahan answered y to "exactly `keyer
+  types this KEYER done`". His photo of the screen (not in the repo)
+  shows `Keyer types this KEYER done`: a capital K at the start. Keyer
+  sends a lower-case k; this Mac capitalises the first letter of a
+  sentence (its `NSAutomaticCapitalizationEnabled` reads 1). That is
+  the likely cause; no run was made with the setting off. Every other
+  character is as sent.
+- **Afterwards.** The cable's plug came out of the dock at once (V0).
+  **V2 to V10 are not done** as of 2026-12-27 02:30: the three jumpers,
+  the two resistors and the AD3's two leads are still on rows 2, 12, 20
+  and 29, and 8.15 was run with them there (its open-drain rows on uio5
+  have the 1.51 kohm as their pull-up). They go back before any run of
+  8.10.
 
 After 8.11 (and after 8.6 and 8.8, which use J4-9 directly), before 8.10.
 Tile 0 runs `fw/usb_hid_keyboard.s`, unchanged, built for 50 MHz: a bit
@@ -2173,8 +2232,74 @@ and SET_REPORT), the texts shortened.
 
 ### 8.13 10BASE-T to a real network card: not by the 26th
 
-Not possible on this bench by 2026-12-26, for reasons the repo already
-holds:
+**Status, 2026-12-27: the run into a real port has not been made, and
+Ahan has not decided whether to try it (F-028).** What changed since the
+list below was written: the Dell dock has an Ethernet port, so reason 4
+is gone; the 60 MHz build exists, closes timing and runs on the board,
+so reasons 1 and 2 are gone (below). Reasons 3 and 5 stand, the analogue
+parts between the pins and a socket are still not on the desk or in
+FACTS, and there is no Ethernet cable Ahan can cut.
+
+**What was run instead, 02:12, pass (8.9): the 60 MHz build, and one
+frame recorded on TX+.** One command, no wire moved:
+
+```sh
+bench 8.13
+```
+
+- **The build.** `MHZ=60 NCORES=3 bash fpga/tangprimer25k/build.sh`
+  gives `build/keyer_60.fs` (sha256 `f32508ba...`, built 2026-12-26 from
+  keyer-s5-178-g271035c): the Dock's 50 MHz through the FPGA's PLL, x 24
+  / 20 (`keyer_tangprimer25k_pll60.v`, the board wrapper unchanged
+  behind it, in reset until the PLL's lock). nextpnr: 77.4 MHz achieved
+  for the 60 MHz required. The PLL's formula and VCO range are Apicula
+  0.36's, not checked against Gowin's documents (unverified); on the
+  board the PLL locks, since the chip leaves reset and answers.
+- **The run** (`tools/evening.py` `run_8_13`, `tools/bench_eth60.py`)
+  loads that bitstream, reads MCID through the bridge (521 clocks a
+  bit): `tiles 3`. Tile 0 runs `fw/eth_10bt_tx.s`, built for 60 MHz,
+  with one block staged (`0F` and the 15 bytes `KEYER AT 60 MHZ`). The
+  AD3 records TX+ (uio0, J4-5, DIO 5) at 100 MS/s, 32 Ki samples,
+  triggered by TX+'s first rise. Then `keyer.fs` is loaded again and
+  MCID read (`tiles 3`): the bench is left on the 50 MHz build.
+- **The frame, decoded from the recording:** 7 x 55 and D5, destination
+  ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88B5, the
+  payload staged padded with zeros to 46 bytes, FCS `B1 85 74 1B`, which
+  is the CRC-32 of the frame: 64 bytes, every byte as staged. TShark
+  reads the same bytes from `bench_results/eth60/eth60.pcap` with its
+  FCS check on: one frame, type 0x88b5, FCS good. The outbox holds 0F,
+  the firmware's report of the block sent.
+- **The clock.** The bit time over the frame's 576 bits is 100.0125 ns,
+  so the core clock is 59.9925 MHz against the AD3's clock (125 ppm
+  slow); the 50 MHz crystal without the PLL would give 120 ns. The
+  largest distance of a bit's middle edge from the fitted grid is
+  10.7 ns with samples 10 ns apart: the recording's resolution, not a
+  jitter measurement. The start of idle holds TX+ high for 310 ns.
+- **What this does not show.** That a network card accepts the frame.
+  Nothing is between the pins and a twisted pair; TX- (uio1, J4-6) has
+  no AD3 line, so one side of the pair is recorded; the link pulse
+  (16 ms after a frame) is outside the 0.33 ms buffer and was not
+  recorded. The AD3's clock tolerance is not in FACTS, so the 125 ppm
+  cannot be set against the 100 ppm 802.3 asks (FACTS E1, unverified):
+  it is neither shown inside nor outside.
+- On the model: `tools/test_bench_eth60.py` (the model's frame at 60 MHz
+  through the same check at three sample phases; the same cycles at
+  50 MHz, one flipped payload bit with and without a refitted FCS, and a
+  short start of idle are refused).
+
+**What a run into the dock's port would still need:** the analogue parts
+between two 3.3 V pins and the port's transformer, and what a port
+expects of the signal there (no FACTS rows: nothing is to be bought or
+wired until they are written from fetched sources); an Ethernet cable to
+cut or a socket to wire to; whether the dock's port takes 10BASE-T at
+all, and what it needs before it reports a link (not known; the
+firmware's link pulse is 67 ns at 60 MHz, FACTS E4 unverified); the
+802.3 figures of reason 5 verified; and `tcpdump` on the dock's
+interface, which Ahan runs (it asks for his password). Transmit only:
+receive needs the comparator of reason 3.
+
+The list as written on 2026-12-23. Not possible on this bench by
+2026-12-26, for reasons the repo already holds:
 
 1. The Dock runs from its 50 MHz clock, and 10BASE-T cannot be sent at
    50 MHz: a half-bit is 50 ns, 2.5 cycles (`fw/eth_10bt_tx.s`'s header;
@@ -2197,3 +2322,144 @@ PLL in the build, then built, timed and run on the bench); the analogue
 parts between the FPGA's pins and an RJ45 socket, transmit and receive
 (the repo has no facts on them yet), and the receive comparator; a USB
 Ethernet adapter for the Mac; and the 802.3 figures above verified.
+
+### 8.14 Run 10: the OLED written at I2C Fast-mode, the rate measured (F-028)
+
+**Status, 2026-12-27: run, not filmed; pass at 01:18 (8.9).** No wire
+moves from 8.11. One command:
+
+```sh
+bench 8.14
+```
+
+The brief's FAQ names I2C at 100 and 400 kHz as standard targets (FACTS
+C17). Until 2026-12-26 `fw/i2c_master.s` asked for 400 kHz gave about
+300 kHz; the reworked firmware (`-D I2C_HZ=400000`, F-028) is the one
+run here, at the Dock's 50 MHz.
+
+- **The run** (`tools/bench_i2c400.py`). Tile 0 runs the I2C controller
+  at Fast-mode and writes three lines to the OLED, `I2C FAST MODE`,
+  `400 KHZ ASKED`, `MEASURED BY AD3`, in 10 writes. Tile 1 lights the
+  stick first: its first rising edge triggers the AD3's buffer (25 MS/s,
+  32 Ki samples, 1.31 ms, `tools/wf/keyer_stick.dwf3work`), and tile 0
+  is started after it in the same bridge transfer, so the display's
+  START falls inside the buffer.
+- **Judged by:** every one of the 10 writes ends with status 0 (each
+  byte ACKed by the display); sigrok's `i2c` decoder on the buffer reads
+  the START, the address 3C and at least 8 data bytes in the order sent,
+  each followed by the display's ACK, with no NACK and no warning (the
+  first write is longer than the buffer, so its STOP is after it); SCL's
+  period inside bytes is at least 2500 ns (400 kHz, and the SSD1306's
+  shortest clock cycle, FACTS_PROTOCOLS B3) and at most the golden
+  model's plus 250 ns for the pull-ups' rise; SCL high at least 600 ns
+  and low at least 1300 ns (Fast-mode, FACTS_PROTOCOLS KT15.18); and
+  Ahan's y/n on the display's text.
+- **Result, 01:18:** all 10 writes status 0; sigrok reads the START, 3C
+  and the first 12 data bytes, 13 ACKs, no NACK, no warning; SCL over
+  116 periods at 40 ns a sample: **median period 2640 ns, 378.8 kHz**,
+  shortest high 920 ns, shortest low 1720 ns; the display as written
+  (Ahan). `bench_results/i2c400/`.
+- **Why 378.8 and not 400.** On the golden model this build's period is
+  126 clocks, 2520 ns, 396.8 kHz (high 960 ns, low 1560 ns): 2500 ns is
+  125 clocks and a thread runs every second clock. On the bus the
+  period is 120 ns longer, because the firmware counts SCL's high time
+  from when it reads the line high, and the line takes that long to
+  rise through the pull-ups. So the rate is never above the 400 kHz
+  asked, and on a real bus it is under it by the rise time. At 60 MHz
+  the model's period is 150 clocks, 2500 ns exactly; that build has not
+  driven the display.
+- **Trials before the run** (mine, each answered n at the display
+  question, so none could be a pass; `captures/bench_1225/i2c400_trials/`):
+  01:12 read no transfer, because tile 0 had started before the stick
+  and the display's START was before the buffer (FB-067, fixed by the
+  start order above); 01:13 and 01:14 read the same bytes and the same
+  378.8 kHz as the run.
+- On the model: `tools/test_bench_i2c400.py`; the firmware's judge is
+  `tools/judges/test_fwjudge_i2c_master.py`.
+
+### 8.15 Run 11: the receive sweep, the AD3's pattern generator as the sender (F-028)
+
+**Status, 2026-12-27: run twice, not filmed. 01:41: 19 of 21, both
+fails the harness's (FACTORY_LOG FB-066). 02:02, with those two faults
+fixed: 21 of 21 (8.9).** Row by row, with the rows not played and why:
+`docs/bench_rx.md`. No wire moves from where 8.12 left the bench. One
+command, about 11 minutes, unattended:
+
+```sh
+bench 8.15
+```
+
+Every earlier run in this section has Keyer sending and the AD3
+listening. Here the AD3 sends, so the receive side of a protocol is
+shown on the board: Keyer as an I2C or SPI target, a 1-Wire or
+smart-card device, a UART receiver.
+
+**This is the one run where the AD3 drives pins.** Five lines, set in
+`tools/wf/keyer_rx.dwf3work`: DIO 13, 14 and 15 push-pull at 3.3 V into
+ui3, ui4 and ui5, which are inputs of the chip and have nothing else on
+them; DIO 9 and 10 open drain on uio4 and uio5 (rows 2 and 12), released
+at idle. Never give the AD3 a push-pull output on a uio pin, and never
+use its V+ or V-.
+
+- **The pattern** (`tools/bench_rx.py`). For a row, the judge's model of
+  the other device is run with Keyer's firmware on the golden model, and
+  everything the model puts on Keyer's input pads is recorded. That is
+  cut into at most 2048 samples of a whole number of 10 ns, the AD3's
+  custom pattern buffer as this workspace has it. Two changes the model
+  makes at different times never share a sample (the later moves to the
+  next); a row with changes closer than that for more than one sample is
+  not played.
+- **The plan** is made before the board runs (`bench_rx.py survey`,
+  `docs/bench_rx.json`). Candidates: the 47 catalogue rows whose judge
+  has a model on the wire, and the SPI target in modes 0 to 3 (F-028),
+  51 in all. Each pattern is replayed on the golden model at five
+  settings of lateness and rate, a released uio line rising as late as
+  measured on this bench (uio4 1.7 us with the FPGA's pull-up alone,
+  uio5 0.1 us with 8.12's 1.51 kohm). A row is played only if every
+  replay gives the judge's outbox and passes the row's check at 1 MS/s.
+  21 are; 30 are not, mostly because the sender must wait for Keyer's
+  answer, which a fixed pattern cannot.
+- **A row on the board:** the chip is reset, the firmware loaded on tile
+  0 and its inbox filled; WaveForms arms the Logic analyzer (all sixteen
+  lines, 1 MS/s, 3 s) and plays the pattern once; then the outbox is
+  read. **It passes if the outbox bytes are the golden model's and the
+  row's own check passes on the recording** (the judge's hidden-test
+  check: sigrok's decoder where the row has one), which reads Keyer's
+  answers on the wire as well as the sender's side.
+- **01:41, 19 of 21.** `ds2408`: sigrok read the last PIO bit as 1 for
+  0. The pattern ended 12 us into the last read slot, and the AD3 drove
+  the line high from that moment while Keyer held it low: its idle was
+  set to "1", which on an open-drain channel is driven, not released
+  (measured afterwards with Keyer driving nothing: at the end of a
+  pattern both lines rise together with idle "1", and 1.6 us and 0.2 us
+  late, as a release, with idle "Z"). For at most 17 us the AD3 and the
+  FPGA drove one line against each other; six later rows of that sweep
+  on the same line passed. `rtc8564`: Keyer did not ACK the second
+  address. The judge's I2C master changes SDA 0.3 us after SCL falls; at
+  530 ns a sample the two changes shared a sample nine times, one of
+  them SDA falling in the address byte, which the board most likely saw
+  before SCL's fall: a START (not shown directly at 1 MS/s; the row
+  passes once the two are a sample apart). Keyer's outbox was the
+  model's in both rows. Both are the harness's: FB-066.
+  That sweep's recordings: `captures/bench_1225/rx/sweep1_0141/`.
+- **02:02, 21 of 21**, after the two fixes: an open-drain line idles at
+  "Z", and each of the model's changes has its own sample. Only
+  `rtc8564`'s pattern differs from the first sweep's (nine changes one
+  sample later); the other twenty are the same samples.
+  `captures/bench_1225/rx/sweep2_0202/`.
+- **The four SPI target rows** play the same three frames in modes 0, 1,
+  2 and 3 with SCK at 100 kHz; in each, the outbox holds the seven MOSI
+  bytes and sigrok reads Keyer's MISO bytes on uio0 for that mode.
+- **Before the first sweep** four rows were tried one at a time
+  (`nes_gamepad`, `lm75`, `spi_slave_mode3`, `ds1307`): each passed.
+  They are not in the ledger and the sweep's recordings replaced theirs.
+- **What this does and does not show.** The receive side of 21 rows
+  works on the FPGA build with a sender that is not Keyer. The sender's
+  timing is the judge model's, cut to the sample step; it does not
+  react, so nothing that needs a handshake is here, and no real device
+  was on the other end. The 30 rows not played are not shown either way.
+- **Why the app and not the SDK:** the WaveForms SDK finds no device on
+  this Mac (BUGS 80), so the pattern goes through the WaveForms app's
+  script. A script cannot add pattern channels: they are in the saved
+  workspace (FACTS_PROTOCOLS, WaveForms rows).
+- On the model: `tools/test_bench_rx.py`.

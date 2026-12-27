@@ -56,6 +56,14 @@ JUDGED = {
     "8.8": "sigrok's CAN decoder on DIO 5 (frames ACKed, no warning) and song.py on the MIDI against the plan "
            "(the melody has no buzzer line, so the buzzer's line is not judged)",
     "8.11": "sigrok on the AD3: every I2C byte ACKed by the display, the stick's four colours as sent, the tone within 0.1 % of 440.001 Hz",
+    "8.12": "ioreg on the Mac (idVendor 4617, idProduct 1); the outbox after each Caps Lock; your eyes on TextEdit "
+            "(y/n); sigrok's USB decoders on the AD3's buffer (IN, Keyer's DATA with good CRCs, the host side's ACK)",
+    "8.13": "the bridge's answer at 60 MHz; the frame decoded from the AD3's 100 MS/s recording of TX+ against the "
+            "bytes staged, its CRC-32 recomputed and checked again by TShark; the bit time over the frame",
+    "8.14": "the display's ACK of every write; sigrok's I2C decoder on the AD3's buffer; SCL's period, high and low "
+            "measured there against the golden model's and the Fast-mode minimums; your eyes on the display (y/n)",
+    "8.15": "each row: the outbox read from the board against the golden model's, and the row's own judge check on "
+            "the AD3's recording (docs/bench_rx.md)",
     "8.10": "each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21",
     "sweep": "each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21",
     "marathon": "each protocol's own judge check on its AD3 recording, against the prediction registered on 2026-12-21",
@@ -137,6 +145,8 @@ def _row_text(e):
     if e.get("why") and e["result"] != "pass":
         bits.append(e["why"])
     bits += e.get("notes") or []
+    if e.get("annotation"):
+        bits.append("note added after the run: " + e["annotation"])
     return "; ".join(b.replace("|", "/") for b in bits if b)
 
 
@@ -145,8 +155,8 @@ NOT_RUN = [   # Ahan, 2026-12-26
     ("8.2", "", "not run: left out of the filming and not run since"),
     ("8.3", "", "not run: left out of the filming and not run since"),
     ("8.5-led", "", "not run: left out of the filming and not run since"),
-    ("8.12", "Keyer as a USB keyboard on the Mac", "not run: left out of the filming and not run since"),
 ]
+# 8.12 was in this list until it was run on 2026-12-27 (fail 00:51 on the harness, pass 00:57).
 
 
 def rejudged():
@@ -239,18 +249,19 @@ def page():
     es = ledger()
     rj = rejudged()
     lines = ["# Keyer on the bench, 2026-12-25", ""] + rejudge_top(rj) + [
-             "Hardware validation of the three-core Keyer build (%s) on the Tang Primer 25K Dock: "
+             "Hardware validation of the three-core Keyer build (%s; a row on another bitstream names it) "
+             "on the Tang Primer 25K Dock, 2026-12-25 to 2026-12-27: "
              "every result below, practice runs, repeats and fails included, as the bench "
              "commands (`tools/evening.py`) wrote them when each run ended. Each log line carries its "
              "wall-clock time, so it lines up with the time-lapse. Written by "
              "`tools/bench_record.py`; `docs/BENCH.md` 8.9 has the same runs." % ev.BUILDS["keyer.fs"][1], "",
-             "| Time | Test | Take | What judged it | Result | Log |",
+             "| Day, time | Test | Take | What judged it | Result | Log |",
              "|---|---|---|---|---|---|"]
     for e in es:
         log = e.get("log", "")
         lines.append("| %s | %s %s | %s | %s | **%s**%s | [%s](../%s) |" % (
-            e.get("start", "")[11:16], e["run"], ev.TITLES.get(e["run"], ""), e.get("take") or "not filmed",
-            JUDGED.get(e["run"], ""), e["result"],
+            e.get("start", "")[5:16], e["run"], ev.TITLES.get(e["run"], ""), e.get("take") or "not filmed",
+            JUDGED.get(e["run"], "") + ((" (build %s)" % e["build"]) if e.get("build") else ""), e["result"],
             ((": " + e["why"].replace("|", "/")) if e.get("why") and e["result"] != "pass" else "") +
             ((" (note added after the run: %s)" % e["annotation"].replace("|", "/")) if e.get("annotation") else ""),
             os.path.basename(log), log + (".gz" if os.path.isfile(os.path.join(ROOT, log)) and
@@ -290,7 +301,7 @@ def add_89(entries):
     end = len(text) if end < 0 else end
     rows = "".join("\n| %s %s (%s, %s) | %s | %s | %s; log `%s` | %s |" % (
         e["run"], ev.TITLES.get(e["run"], ""), e.get("video") or "single run", e.get("take") or "not filmed",
-        e.get("start", "")[:16], ev.BUILDS["keyer.fs"][1], _row_text(e), e.get("log", ""),
+        e.get("start", "")[:16], e.get("build") or ev.BUILDS["keyer.fs"][1], _row_text(e), e.get("log", ""),
         "yes" if e.get("take") == "film" else "no") for e in entries)
     with open(BENCH, "w") as f:
         f.write(text[:end] + rows + text[end:])

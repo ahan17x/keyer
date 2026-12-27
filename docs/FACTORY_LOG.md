@@ -750,6 +750,56 @@ once, not filmed, after its check is fixed.
   the model is the reference, so a fault the model shares with the chip
   is not found here (that is the lockstep's job, on master).
 
+### F-028 2026-12-26/27 Ahan: the remaining hardware runs in one night at the bench, not filmed; two firmware rate fixes
+
+Ahan, late on 2026-12-26: "I'm at the bench tonight and want to do all
+the remaining hardware runs now. Nothing is filmed, so skip everything
+that was only for the camera. No change to src/." In this order: the USB
+keyboard on his Mac (8.12), with a 45-minute limit ("if it doesn't work
+by then, record it as tried and failed, with what you saw"); Ethernet
+into a real port, the dock's, shown by tcpdump, which "needs a board
+build at 60 MHz (FACTS E14)", same limit, and "if the board can't close
+at 60 MHz, or the port needs something Keyer doesn't send, tell me and
+we skip it"; receive on the board, "the AD3's pattern generator as the
+sender", as a sweep that runs by itself. In the background: "make the
+I2C controller a true 400 kHz and add SPI target modes 1 to 3, with
+judges and the usual evidence" (the brief's FAQ names I2C at 100 and
+400 kHz and SPI modes 0 to 3, FACTS C17), and one run that shows the
+screen at a measured 400 kHz. "Record every result in BENCH 8.9, fails
+included, and keep the logs."
+
+1. **8.12 is run, so F-027's item 4 no longer covers it:** fail at
+   00:51 (the harness, FB-064), pass at 00:57. 8.2, 8.3 and 8.5's LED
+   version stay "not run".
+2. **Ethernet into a real port is open, not skipped.** Ahan, about
+   01:40 on the 27th: "I might actually do the Ethernet run tomorrow, so
+   we'll see. I'm deciding." What was done without him: the 60 MHz build
+   (it closes timing) loaded, and one frame of the transmitter recorded
+   on TX+ and decoded (8.13, pass at 02:12). What a port needs beyond
+   that is listed in BENCH 8.13; none of it is on the desk or in FACTS.
+3. **The receive sweep's rows are chosen on the model before the board
+   runs** (mine): a row is played only if its pattern, replayed on the
+   golden model at five settings of lateness and rate with this bench's
+   measured rise times, gives the judge's outbox and passes the row's
+   check. 21 of 51 rows; the other 30 are listed with the reason and are
+   not claimed. First sweep 19 of 21, second 21 of 21 (FB-066).
+4. **The second sweep is a new run, not a correction of the first**
+   (mine): both stay in 8.9 with their recordings, the first as a fail.
+   The two fixes are rules (an open-drain line idles released; changes
+   the model makes at different times do not share a sample), set from
+   the two recordings and one measurement, before the second run.
+5. **The I2C controller's rate is "never above the rate asked"** (mine,
+   from the agent's work): at 50 MHz the model gives 396.8 kHz for 400
+   asked, and the display run measured 378.8 kHz, the difference being
+   the pull-ups' rise time. BENCH 8.14 says so; no page says "400 kHz
+   measured".
+- **Rejected:** recording the 01:41 sweep as 21 of 21 after the fixes
+  (it was 19); raising the pattern above 2048 samples by another device
+  configuration (not tried: the rows that fit already cover I2C, SPI,
+  1-Wire, UART and a smart card); wiring TX+ and TX- to a cut network
+  cable with parts chosen from memory (no FACTS rows, and nothing to
+  cut); calling the run "400 kHz" (it is 378.8).
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
@@ -1814,6 +1864,110 @@ changes when its kept recording is judged again (the worklog of
 - **Found by:** QA (Q-010). **Lesson:** a run that a page quotes writes
   its rows where the repository keeps them, when it is run.
 
+### FB-067 2026-12-27 tools/bench_i2c400.py: the display's START was before the AD3's buffer, and whole transfers were asked for where the buffer holds part of one
+
+- **Symptom:** my first trial of 8.14 on the board (01:12, answered n,
+  kept as `captures/bench_1225/i2c400_trials/trial2`): sigrok read no
+  transfer in the buffer, although every write was ACKed.
+- **Root cause:** (a) tile 0 (the display) was started before tile 1
+  (the stick), whose first rising edge triggers the buffer, so the
+  buffer began in the middle of a byte with no START in it. (b) the
+  check compared complete transfers, and the first write is longer than
+  the 16-byte inbox: its STOP comes after the 1.31 ms buffer.
+- **Found by:** the trial, before any run for the record. A third
+  fault found there, mine too: `model_period` built its machine without
+  starting the thread and read no transfer on the model.
+- **Fix:** tile 1 is started first and tile 0 after it in the same
+  bridge transfer; what sigrok read is compared item by item with the
+  start of what was sent, and at least 8 data bytes must be there.
+- **Now covered by:** trials at 01:13 and 01:14 and the run at 01:18;
+  `tools/test_bench_i2c400.py` (the kept recording judged again; four
+  damaged copies refused; the model's period at 50 and 60 MHz).
+
+### FB-066 2026-12-27 tools/bench_rx.py: two rows of the first receive sweep failed on the harness (the AD3 drove an open-drain line high at the end of its pattern; two changes shared a sample)
+
+- **Symptom:** the sweep of 01:41 (Ahan's start, unattended): 19 of
+  21. `ds2408`: sigrok read the last PIO byte as 0x8f for 0x0f.
+  `rtc8564`: sigrok read NACK where Keyer ACKs, from the second
+  transfer's address on. Keyer's outbox was the golden model's in both.
+- **Root cause, ds2408:** an open-drain pattern channel was given
+  Idle "1". In the WaveForms app that level is driven, not released,
+  from the moment the pattern's run ends. The pattern (2048 samples of
+  4.12 us, the whole buffer) ended 12.4 us into the last read slot, in
+  which Keyer holds the line low for 29 us to send a 0; the recording
+  shows the line high from exactly 12 us. Measured afterwards with
+  Keyer driving nothing: a pattern ending low on DIO 9 and DIO 10, both
+  open drain. With Idle "1" both lines rise together at the end (0.0 us
+  apart), while inside the pattern DIO 9 rises 1.6 us and DIO 10 0.2 us
+  after the release; with Idle "Z" the end looks like a release (1.6
+  and 0.2 us). So for at most 17 us the AD3 and the FPGA drove uio4
+  against each other. Six later rows of that sweep on the same line
+  passed (lm75, mxc6225xu, onewire_link, pca9571, sle44xx, xfp).
+- **Root cause, rtc8564:** the judge's I2C master changes SDA 0.3 us
+  after SCL falls. Cut into 530 ns samples, SCL's fall and SDA's change
+  were in the same sample nine times, all after the first transfer
+  (which passed). The board did not ACK the second address, in whose
+  byte SDA falls in SCL's sample. The likely path: the board saw SDA
+  low a clock before SCL, which is a START, and began its address match
+  again. That is not shown directly (the recording is 1 MS/s); what is
+  shown is that the row passes once the two changes are a sample apart.
+  The replay on the model could not show it: there the two change in
+  the same cycle.
+- **Found by:** the sweep itself; the cause from the two recordings
+  against the model's edges and the played samples, then the
+  measurement above.
+- **Fix:** an open-drain line idles at "Z", and a pattern whose
+  open-drain line would idle low is refused; `stimulus` gives each
+  change of the model's a sample of its own, in the model's order (the
+  later one moves to the next sample), and refuses a row where that
+  would move a change more than one sample (`edid`, `swim` and
+  `usb_hid_keyboard`, none of which was played before either).
+- **Now covered by:** the second sweep, 02:02, 21 of 21, with only
+  `rtc8564`'s pattern changed (nine changes one sample later);
+  `test_an_open_drain_line_idles_released`,
+  `test_changes_the_model_makes_apart_never_share_a_sample`.
+- **Lesson:** the prediction replayed what the model would see, with
+  no skew between two lines and nothing after the pattern's end. What
+  the sender does when its pattern ends, and two lines changing at
+  once, are things a real sender has and the replay did not.
+
+### FB-065 2026-12-26 fpga/tangprimer25k/test_bridge.py: the bridge simulation compared the chip's ISA version with a literal 3
+
+- **Symptom:** `make -f Makefile.bridge` failed at its self-test and ID
+  checks on the current tree: the chip answers the ISA version of
+  `tools/keyer_isa.py`, the test expected 3.
+- **Root cause:** the version was typed into the test when it was 3;
+  the simulation is run by hand, in no workflow, so nothing showed it
+  when the version moved.
+- **Found by:** the agent that built the 60 MHz bitstream, running the
+  bridge simulation before changing it.
+- **Now covered by:** the test takes `keyer_isa.ISA_VERSION`. With
+  `PLL60=1 CPB=25` 3 of 3 pass; at the bitstream's own bit time only
+  the first test was run (it passed; the second was stopped, estimated
+  at 40 minutes). The simulation is still in no workflow.
+
+### FB-064 2026-12-27 tools/bench_usb.py: the capture held the host's ACK to 7.5 bit times at Keyer's pins, and failed the first USB run on the board
+
+- **Symptom:** `bench 8.12`, Ahan's run of 00:51: listed by macOS,
+  TextEdit and Caps Lock as predicted, and the capture failed all ten
+  tries. Each buffer holds the IN, Keyer's DATA with good CRCs and the
+  host side's ACK.
+- **Root cause:** the check required the ACK to start within 7.5 bit
+  times of Keyer's end of packet (FACTS U10). USB 2.0 7.1.18.1 gives
+  that figure "measured at the host's port pins". The AD3 is at Keyer's
+  pins, behind the dock's hub and the cable; there the ACK came 7.92 to
+  7.98 bit times after Keyer. A device does not give up before 16 bit
+  times "measured at the data pins of the device" (7.1.19.1, FACTS
+  U11), and Keyer did not: the Mac typed the text.
+- **Found by:** the run. The rehearsal's host model answers in under
+  7.5 at Keyer's pins, with no hub in between.
+- **Fix:** the limit at Keyer's pins is 16 bit times (`ACK_BY_BITS`);
+  the docstring and BENCH 8.12 say where each figure is measured.
+- **Now covered by:** the run of 00:57 (pass, the ACK 7.98 after
+  Keyer); the ten kept buffers of the failed run, 10 of 10 pass with
+  the limit at 16; `test_usb_buffer_the_hosts_ack_may_come_up_to_16_bit_times_late`
+  (8 and 15 pass, 17 is refused). The 00:51 run stays a fail in 8.9.
+
 ### FB-063 2026-12-26 tools/test_evening.py: `test_a_missing_need_fails_before_the_board` opened a folder where it wanted the log
 
 - **Symptom:** IsADirectoryError, once in seven runs on the hardware
@@ -2326,6 +2480,7 @@ changes when its kept recording is judged again (the worklog of
 - 2026-12-26 (afternoon): F-027, after the filming (Ahan's six items). QA's bench findings F12 to F25 closed in the checks (FB-055, FB-056); `check`'s one red test fixed (FB-057, 45983c0, whose message misspells the first red commit ffd79dc as "ffdc79d"); QA's F1 to F11 fixed, one commit a finding, each named (fe83027 to b65a3ea); the 10BASE-T jitter limit (9 ns against the standard's 13.5 ns) at every place PEERS.md says receive works; 8.2, 8.3, 8.5's LED version and 8.12 marked not run in BENCH 8.9, each section, VIDEO.md, FACTORY.md and docs/bench_1225.md; the D-108 review's firmware items (quickstart at 60 MHz and its progress line, PROTOCOLS.md's head and its list of the other firmware). The hardware session read e842d04 and found the model comparison leaving edges out (FB-058); rewritten the same afternoon (936bf76). It read that too and found a line could stop early at the end of a long recording (FB-059); closed the same evening. The filmed runs judged again without the board (6292519): no run's result changes; one row inside the second sweep, `aud`, was a fail on film and passes now (FB-053). Ahan ran 8.4 at 16:44, before I had said it was ready: fail at the first write, the harness's 17-byte message split in two pushes 22 ms apart (FB-061); fixed, to be run again. The hardware session's FB-060 (gl_sdf filter) fixed.
 
 - 2026-12-26 (evening, the board plugged in again): 8.4's steps tried on the board with the bench command's own calls, outside the ledger. The record now ends every write in its STOP (FB-061's fix holds), but took 35 s of the AD3's 40, and the comparison did not finish on recordings that long (FB-062): recordings 70 s, the CSV read by its changes, the idle time cut before sigrok. `bench lines`' check run by hand: all 16 lines OK. Then Ahan's run of 18:13, not filmed: pass (record 106 writes; the OLED's VCC pulled and put back; replay of 106 recordings, no underrun; the display as recorded; sigrok reads the same 106 transfers in both recordings, and they are the text written). The hardware session's flaky test fixed (FB-063). CI on 97e0794: test, docs, protocols, sigrok, latency green; check running. Local on the final tree: pytest tools/ 3328 passed, 134 skipped.
+- 2026-12-26/27 (night, at the bench, not filmed): F-028. **8.12, the USB keyboard on the Mac:** wired from a cut Apple cable (D+ green to J4-9 through breadboard row 2, D- white to J4-10 through row 12, 1 kOhm + 510 Ohm from 3.3 V to D-, the red 5 V wire taped back, into the Dell dock's hub); fail at 00:51 on the capture's own limit (FB-064), pass at 00:57: listed by macOS as a low-speed keyboard, TextEdit took the text (with a capital K at the start, which the Mac's sentence capitalisation would add; not proved by a run with it off), Caps Lock both ways, one IN transaction decoded with the host's ACK 7.98 bit times after Keyer. **8.14, the display at Fast-mode:** `fw/i2c_master.s` reworked by a blind agent for an exact rate (judge 68 of 68; 117 words): 396.8 kHz on the model at 50 MHz, 378.8 kHz measured on the display's bus, every write ACKed, the text on the screen (01:18, pass; first trial FB-067). **SPI target modes 0 to 3:** `fw/spi_slave.s -D SPI_MODE=n`, 91 words, judge 118 of 118, mode 0's 55 words unchanged; one limit that cannot be removed in firmware is in the file's header. **8.15, the board receiving:** the AD3's pattern generator plays what each judge's model sends (at most 2048 samples), 21 of 51 rows chosen on the model beforehand; 19 of 21 at 01:41 (two harness faults, FB-066), 21 of 21 at 02:02; `docs/bench_rx.md`. **8.13:** the 60 MHz bitstream (PLL, 77.4 MHz achieved) runs on the board: the bridge answers, and one 10BASE-T frame recorded on TX+ decodes with the right bytes and FCS, bit time 100.0125 ns by the AD3 (02:12, pass). A run into a real Ethernet port is open (Ahan decides; BENCH 8.13 lists what it needs). The receiver's jitter limit corrected to 8 ns in PEERS.md. FACTS_PROTOCOLS BN.1 to BN.9, KI, KS.
 
 ### 2026-12-26: for the hardware session, what the merge of `fw` needs
 
@@ -2408,7 +2563,12 @@ logs, rows and edge-only recordings.
   machine. No test in `tools/` does it.
 
 **4. For master's own pages** (not edited on `fw`, to keep the merge
-clean; each is one sentence, numbers from PEERS.md section 2 only):
+clean; each is one sentence, numbers from PEERS.md section 2 only).
+Corrected 2026-12-27: the 9 ns in the four sentences below is wrong. It
+came from PEERS's sweep of three frames a point; your sweep of 20,000
+(`docs/RX_TOLERANCE.md`) loses 404 at 8.5 ns and none at 8 ns, and
+master's e4aa7a8 already states 8 ns on these pages. PEERS.md on `fw`
+now says 8 ns on each edge and keeps its own sweep as run.
 
 - README.md, where it says the 10BASE-T receiver works: "The 10BASE-T
   receiver has a jitter limit of 9 ns in simulation, against the
@@ -2451,3 +2611,43 @@ clean; each is one sentence, numbers from PEERS.md section 2 only):
   message which prints it still words that message differently on
   Python 3.11 and later than on 3.9 (seen while fixing F11; not in QA's
   row).
+
+**6. Added 2026-12-27, after the night at the bench (F-028).**
+
+- New on `fw`, in files master does not have: `tools/bench_rx.py`,
+  `bench_i2c400.py`, `bench_eth60.py` and their tests,
+  `tools/judges/test_fwjudge_i2c_master.py` and
+  `test_fwjudge_spi_slave.py`, `test/test_i2c_master_rates.py` and
+  `test/test_spi_slave_modes.py` (neither is in the Makefile's module
+  list; each file's header has its command), `docs/bench_rx.md` and
+  `.json`, two WaveForms workspaces under `tools/wf/`, and
+  `fpga/tangprimer25k/keyer_tangprimer25k_pll60.v` with `sim_plla.v`.
+  Nothing under `src/`, `info.yaml` or `macro/`.
+- **`fw/i2c_master.s` is 117 words (139 before) and its default timing
+  changed:** one SCL period is now exactly CLK_HZ / 100 kHz (600 cycles
+  at 60 MHz, 500 at 50 MHz) where it was 3 x I2C_Q + 34 (634 and 532
+  cycles: 94.6 and 94.0 kHz). `-D I2C_HZ=400000` is new; `-D I2C_Q=` still
+  gives the old shape. Every recording made with it before 2026-12-27
+  (8.1, 8.4, 8.7, 8.8, 8.11 and the filmed tests that draw on the OLED)
+  was made with the 139 words; their checks read the bus with sigrok
+  and do not depend on the rate.
+- **`fw/spi_slave.s`** takes `-D SPI_MODE=0..3`; 91 words; with no `-D`
+  the first 55 words are the old file's.
+- Master's pages that still give the old figures, not edited on `fw`
+  where the merge would conflict: docs/info.md ("139 words"; "between
+  90 and 100 kHz at its default `I2C_Q`"; "SPI slave, mode 0"),
+  docs/VERIFICATION.md (the rows of `i2c_master.s`, 139, and
+  `spi_slave.s`, 55 and "mode 0 master"), README.md if it names the
+  modes. The sentence for each: "The I2C controller runs at 100 kHz or,
+  with `-D I2C_HZ=400000`, at 400 kHz (396.8 kHz on a 50 MHz clock),
+  never above the rate asked; the SPI target takes clock modes 0 to 3
+  (`-D SPI_MODE=`)", with docs/PROTOCOLS.md's table as the reference.
+- The bench, to cite beside the earlier runs: 8.12 (USB keyboard on the
+  Mac) fail 00:51 then pass 00:57; 8.14 (Fast-mode on the display)
+  pass, 378.8 kHz measured, not 400; 8.15 (the board receiving) 19 of
+  21 then 21 of 21, and only 21 of 51 rows are played at all
+  (`docs/bench_rx.md` lists the 30 that are not, with the reason); 8.13
+  the 60 MHz bitstream on the board, one frame decoded from TX+ by the
+  AD3. **No frame has gone into a real Ethernet port**: that run is
+  open, Ahan's decision. None of this was filmed.
+- The 8 ns correction is in item 4 above.
