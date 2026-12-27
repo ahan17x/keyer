@@ -1764,3 +1764,14 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   clock counts above rule it out for this run.
 - The merge and the tidy step rehearsed again on 5c758b5 + 271035c: the
   same, and 59 tests of the changed tools pass on the moved tree.
+- **`fw` 271035c is green on every workflow** (`check` 52025754644), but it
+  is not merged: the firmware session says Ahan is at the bench again and
+  more commits are coming, among them new words for `fw/i2c_master.s`.
+  HANDOFF lists what on master ran the old words.
+- **The 10BASE-T jitter limit is 8 ns on each edge, not 9 ns** (23:55). `fw`'s
+  PEERS.md and its sentences for master's pages say every frame is received
+  up to 9 ns; that came from three short frames a point. On the frozen
+  receiver (`test/rx_tolerance`, 20,000 frames of 64 bytes a point): 8 ns
+  loses 0, 8.5 ns 404, 9 ns 1,602. RX_TOLERANCE.md had the boundary already
+  and now has the table. README, SUBMISSION and info.md give 8 ns; the
+  firmware session was asked to correct PEERS.md.

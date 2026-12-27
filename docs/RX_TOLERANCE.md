@@ -80,6 +80,20 @@ All four jitter models say one thing: the time from one edge to the next
 may be off by up to 16.5 ns, about one 16.67 ns clock cycle, and no more.
 Two edges each moved 8.5 ns the opposite way are 17 ns off.
 
+How fast it gets worse beyond the boundary (2026-12-26, 0 ppm, seed 777,
+the same `rxsim_frozen`; frames lost):
+
+| Each edge moved by | 64 B, 20,000 frames: A early or late | 64 B: uniform in +-A | 1518 B, 1,000 frames: A early or late | 1518 B: uniform |
+|---|---|---|---|---|
+| 8 ns | 0 | 0 | 0 | 0 |
+| 8.5 ns | 404 | 19 | 22 | 13 |
+| 9 ns | 1,602 | 762 | 85 | 85 |
+| 10 ns | 4,029 | 3,590 | not run | not run |
+| 13.5 ns | 12,439 | 12,230 | not run | not run |
+
+So the limit on each edge is 8 ns. A test with a few frames a point reads
+it too high: at 8.5 ns 98 % of short frames still arrive.
+
 **What the standard asks.** Both 10BASE-T figures below come from IEEE
 802.3, which could not be fetched (FACTS E1, E15): they are **unverified**.
 

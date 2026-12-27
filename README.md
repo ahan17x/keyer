@@ -285,10 +285,11 @@ What has not been done, plainly:
   test checks Fast mode's (400 kHz) timing figures; each program's rate is
   in [docs/info.md](docs/info.md), "Firmware in `fw/`".
 - **10BASE-T receive jitter.** The receiver takes edges up to 16.5 ns
-  off from one to the next. IEEE 802.3's receiver figure (13.5 ns; the
-  standard could not be fetched, so it is unverified) is met if it applies
-  to the time between two edges and not if it applies to each edge, as one
-  test suite reads it ([docs/RX_TOLERANCE.md](docs/RX_TOLERANCE.md)).
+  off from one to the next, or 8 ns off on every edge. IEEE 802.3's
+  receiver figure (13.5 ns; the standard could not be fetched, so it is
+  unverified) is met if it applies to the time between two edges and not
+  if it applies to each edge, as one test suite reads it
+  ([docs/RX_TOLERANCE.md](docs/RX_TOLERANCE.md)).
 - **CAN.** The CAN node runs at 250 kbit/s and has no error counters,
   bus-off, remote or overload frames, and no resynchronisation inside a
   frame.

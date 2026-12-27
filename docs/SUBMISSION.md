@@ -103,7 +103,10 @@ replay engines can take the serializer as their group 7: a received frame
 goes straight into program memory and a frame in memory goes out at the
 line rate, so a 58-word program echoes every good 10BASE-T frame without
 touching a byte (frames up to 454 bytes, the memory left by the
-program). Tile 0's serializer is also a full-duplex SPI master (serializer
+program). In simulation the receiver takes every frame with each edge up
+to 8 ns off, against a receiver figure of 13.5 ns in IEEE 802.3
+(unverified: the standard could not be fetched; `docs/RX_TOLERANCE.md`).
+Tile 0's serializer is also a full-duplex SPI master (serializer
 mode 3, any SPI mode) that sends the bytes of a frame back to back.
 
 **Three tiles and a crossbar that can lie.** The three tiles share the
