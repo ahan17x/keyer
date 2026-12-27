@@ -197,8 +197,9 @@ async def test_host_capture_decode_i2c(dut):
     The decoded transfers must be exactly what the firmware was told to
     send, and the byte read the one it pushed to the outbox. Pads only.
 
-    One byte, not two: this transaction is 102 entries and 117 words are
-    free above the 139-word firmware, but a two-byte read needs 116 to 128
+    One byte, not two: this transaction is 102 entries and the buffer is
+    the 117 words from 0x8B (where the firmware ended when it was 139 words;
+    it is 117 now, so 22 more are free), but a two-byte read needs 116 to 128
     entries depending on the data (124 for 5A C3). The slave model's SDA
     changes reach the pads one cycle after the SCL fall they answer (the
     registered wire of run_pads), so each is an entry of its own. The ACK

@@ -1,0 +1,22 @@
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+armed
+captured 32768 samples at 100000000 Hz
+exported captures/wf/cat_aud.csv
+done
+[1/3] aud                    pass     buffered
+device Discovery3 SN:210415BE8BBE connected true
+recording 11000000 samples at 1000000 Hz
+captured 11000000 samples at 1000000 Hz
+exported captures/wf/cat_dsi.csv
+done
+[2/3] dsi                    pass     record
+device Discovery3 SN:210415BE8BBE connected true
+position 0.0013884 s, 250 us before the trigger
+mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+armed
+captured 32768 samples at 10000000 Hz
+exported captures/wf/cat_seven_segment.csv
+done
+[3/3] seven_segment          pass     buffered10
+sweep: 3 pass, 0 fail

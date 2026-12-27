@@ -1,0 +1,22 @@
+9960 15300 usb_packet-1 Packet fields SYNC: 00000001
+9960 33320 usb_packet-1 Packets IN ADDR 10 EP 1
+9960 118290 usb_request-1 USB BULK IN BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK
+15300 20610 usb_packet-1 Packet fields PID: IN
+20610 25290 usb_packet-1 Packet fields Address: 10
+25290 27960 usb_packet-1 Packet fields Endpoint: 1
+27960 31300 usb_packet-1 Packet fields CRC5: 0x0D
+35640 40910 usb_packet-1 Packet fields SYNC: 00000001
+35640 100960 usb_packet-1 Packets DATA1 [ 02 00 00 00 00 00 00 00 ]
+40910 46200 usb_packet-1 Packet fields PID: DATA1
+46200 51460 usb_packet-1 Packet fields Databyte: 02
+51460 56740 usb_packet-1 Packet fields Databyte: 00
+56740 62030 usb_packet-1 Packet fields Databyte: 00
+62030 67310 usb_packet-1 Packet fields Databyte: 00
+67310 72580 usb_packet-1 Packet fields Databyte: 00
+72580 77880 usb_packet-1 Packet fields Databyte: 00
+77880 83150 usb_packet-1 Packet fields Databyte: 00
+83150 88420 usb_packet-1 Packet fields Databyte: 00
+88420 98980 usb_packet-1 Packet fields CRC16: 0x2D3E
+105600 110940 usb_packet-1 Packet fields SYNC: 00000001
+105600 118290 usb_packet-1 Packets ACK
+110940 116280 usb_packet-1 Packet fields PID: ACK

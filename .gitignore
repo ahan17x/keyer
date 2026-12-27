@@ -52,3 +52,5 @@ formal/legacy_s0/build*/
 test/*.xml
 !test/*/**/*.xml
 /keyer_quickstart*.vcd
+test/sdf/
+test/peers_usb_ext/

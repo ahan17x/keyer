@@ -236,10 +236,13 @@ sequential equivalence proof, by the lineage comparison, by counting flops
 and by the QA red team; the rest in the contract, the firmware, the models,
 the tests, the harness and the flow), and every design decision is an
 appended, numbered entry in `docs/DECISIONS.md` with the alternatives
-rejected. No fabricated chip exists yet, and the three-tile chip has not
-run on a board: an FPGA build of the earlier single-tile chip (frozen on
-2026-12-11) ran on a Tang Primer 25K on 2026-12-14 and 2026-12-15
-(`docs/BENCH.md` sections 2 and 4). Every protocol claim rests on the
+rejected. No fabricated chip exists yet. An FPGA build of the frozen
+three-tile chip ran on a Tang Primer 25K at 50 MHz from 2026-12-24 to
+2026-12-27: 60 of 60 protocols that Keyer sends passed on the fourth take
+of that sweep (the three takes before it did not pass), and 21 of 21
+receive rows on the second run (19 on the first). Every run, fails
+included, is in `docs/bench_1225.md`; `docs/BENCH.md` section 8 has the
+methods and tolerances. Beyond those rows, the protocol claims rest on the
 protocol models.
 
 ## 4. Short form (for the Tiny Tapeout `info.yaml` description and a form field of one paragraph)
@@ -287,7 +290,6 @@ The design was built with Claude (Anthropic) in two roles. Ahan Shah set the goa
   running log of what each did and verified; both are process files of the
   private development repository and are not part of this release.
 
-No fabricated chip exists yet, and the three-tile chip has not run on a
-board (an FPGA build of the earlier single-tile chip ran on a Tang Primer
-25K on 2026-12-14 and 2026-12-15, `docs/BENCH.md` sections 2 and 4);
-every protocol claim rests on the models, and section 3 says so.
+No fabricated chip exists yet. The three-tile chip has run as an FPGA
+build on a Tang Primer 25K (`docs/bench_1225.md`); the protocol claims
+beyond those runs rest on the models, and section 3 says so.

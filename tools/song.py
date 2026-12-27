@@ -490,19 +490,65 @@ def first_seconds(messages, seconds):
     return kept + offs
 
 
-def plan_file(path, lead_s=LEAD_S, seconds=None):
+def octave_shift(notes, octaves, lo=TOP_LO, hi=TOP_HI):
+    """The buzzer's notes moved by whole octaves (the MIDI is not changed).
+    octaves: an int, or "auto": the one shift for the whole song that puts
+    the most notes inside [lo, hi], the smallest such shift if several do.
+    Then any note still outside is moved alone, by octaves, to the nearest
+    octave inside. Returns (notes, the shift in octaves, notes moved alone)."""
+    if octaves == "auto":
+        octaves = min(range(-4, 5), key=lambda k: (sum(not lo <= n.note + 12 * k <= hi for n in notes), abs(k)))
+    out, alone = [], 0
+    for n in notes:
+        key = n.note + 12 * octaves
+        while key < lo:
+            key += 12
+        while key > hi:
+            key -= 12
+        alone += key != n.note + 12 * octaves
+        out.append(n._replace(note=key))
+    return out, octaves, alone
+
+
+def plan_file(path, lead_s=LEAD_S, seconds=None, octaves=0):
     """Plan a .mid as it is (trim it first with the trim command). The
     buzzer plays the top line of every channel but the drums. seconds: only
-    the first that many seconds of the song (first_seconds)."""
+    the first that many seconds of the song (first_seconds). octaves: the
+    buzzer's notes moved by octaves first (octave_shift: an int or "auto";
+    0 leaves them as they are); the MIDI is the file's either way."""
     with open(path, "rb") as f:
         song = read_messages(f.read())
     if seconds is not None:
         song["messages"] = first_seconds(song["messages"], seconds)
     msgs, moved = setup_in_lead(song["messages"], lead_s)
     pitched = [x for x in msgs if (x[2][0] & 15) != DRUM_CH]
-    plan = plan_safe(msgs, top_line(notes_of(pitched)), lead_s)
+    notes, shift, alone = notes_of(pitched), 0, 0
+    if octaves:
+        notes, shift, alone = octave_shift(notes, octaves)
+    plan = plan_safe(msgs, top_line(notes), lead_s)
     plan["division"], plan["tempos"], plan["setup_in_lead"] = song["division"], song["tempos"], moved
+    plan["buzzer_octaves"], plan["buzzer_moved_alone"] = shift, alone
     return plan
+
+
+def cut_messages(messages, at):
+    """The messages before `at` seconds, and a Note-Off at `at` for every
+    note still sounding then, on every channel (the drums too), so that
+    nothing is left hanging in a synth that plays the cut file."""
+    kept = [x for x in messages if x[0] < at]
+    open_ = {}
+    for _, _, b in kept:
+        kind = b[0] >> 4
+        if kind not in (0x8, 0x9):
+            continue
+        key = (b[0] & 15, b[1])
+        if kind == 0x9 and b[2] > 0:
+            open_[key] = open_.get(key, 0) + 1
+        elif open_.get(key):
+            open_[key] -= 1
+    tick = kept[-1][1] if kept else 0
+    return kept + [(float(at), tick, [0x80 | ch, key, 0])
+                   for (ch, key), n in sorted(open_.items()) for _ in range(n)]
 
 
 def summary(plan):
@@ -1040,6 +1086,10 @@ def main(argv=None):
     tr = sub.add_parser("trim", help="write a copy without what does not change what plays (D-059)")
     tr.add_argument("song")
     tr.add_argument("-o", "--output", required=True)
+    cu = sub.add_parser("cut", help="write the first AT seconds, every sounding note ended at AT")
+    cu.add_argument("song")
+    cu.add_argument("--at", type=float, required=True)
+    cu.add_argument("-o", "--output", required=True)
     p = sub.add_parser("plan")
     p.add_argument("song")
     p.add_argument("--plan-out")
@@ -1057,6 +1107,9 @@ def main(argv=None):
     pl.add_argument("--clock", type=float, default=DEFAULT_CLOCK_HZ,
                     help="the chip's clock, Hz (default 60 MHz; the Tang Primer build: 50e6)")
     pl.add_argument("--seconds", type=float, help="play only the first SECONDS of the song")
+    for x in (p, f, pl):
+        x.add_argument("--octaves", default="0",
+                       help='move the buzzer\'s notes by octaves: a number, or "auto" (octave_shift); the MIDI is unchanged')
     c = sub.add_parser("check")
     c.add_argument("capture")
     c.add_argument("--plan", required=True)
@@ -1066,6 +1119,20 @@ def main(argv=None):
     c.add_argument("--buz-ch", default="1")
     a = ap.parse_args(argv)
 
+    if a.cmd == "cut":
+        with open(a.song, "rb") as fh:
+            song = read_messages(fh.read())
+        if len({u for _, u in song["tempos"]}) > 1:
+            print("the file changes tempo: cut writes one tempo, so it is refused")
+            return 1
+        kept = cut_messages(song["messages"], a.at)
+        tempo = song["tempos"][0][1] if song["tempos"] else 500000
+        write_mid(a.output, [(t, b) for t, _, b in kept], song["division"], tempo)
+        ons = [t for t, _, b in kept if b[0] >> 4 == 9 and b[2] > 0]
+        ends = len(kept) - len([x for x in song["messages"] if x[0] < a.at])
+        print("kept %d of %d messages, the last note starting at %.3f s; %d Note-Offs added at %.3f s; wrote %s"
+              % (len(kept) - ends, len(song["messages"]), max(ons, default=0), ends, a.at, a.output))
+        return 0
     if a.cmd == "trim":
         with open(a.song, "rb") as fh:
             song = read_messages(fh.read())
@@ -1075,8 +1142,12 @@ def main(argv=None):
         return 0
     if a.cmd in ("plan", "feed", "play"):
         set_clock(a.clock)
-        plan = plan_file(a.song, seconds=a.seconds)
+        octv = a.octaves if a.octaves == "auto" else int(a.octaves)
+        plan = plan_file(a.song, seconds=a.seconds, octaves=octv)
         print(summary(plan))
+        if octv:
+            print("buzzer moved %+d octave(s); %d note(s) moved alone into %d..%d; the MIDI as the file"
+                  % (plan["buzzer_octaves"], plan["buzzer_moved_alone"], TOP_LO, TOP_HI))
         if getattr(a, "plan_out", None):
             with open(a.plan_out, "w") as fh:
                 json.dump(plan, fh)

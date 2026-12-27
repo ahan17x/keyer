@@ -1,0 +1,5 @@
+device Discovery3 SN:210415BE8BBE connected true
+recording 11000000 samples at 1000000 Hz
+captured 11000000 samples at 1000000 Hz
+exported /Users/ahanshah/Desktop/loom/.claude/worktrees/fw/captures/wf/cat_pjon.csv
+done

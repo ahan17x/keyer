@@ -1,0 +1,21 @@
+[20:46:01] take: practice
+[20:46:01] build: keyer-s5-97-g24b0e02 N=3
+[20:46:01] sweep (BENCH 8.10)  protocol sweep
+[20:46:01] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[20:46:01] tiles 3 front end version 2
+[20:46:01] $ caffeinate -i .venv/bin/python tools/bench_marathon.py run --serial /dev/cu.usbserial-20250303171 --build keyer-s5-97-g24b0e02 N=3 --resume --board --status --only flexray --results captures/bench_1225/marathon_practice.jsonl
+[20:46:02] [2J[5;24r[5;1H7[1;1H#50 of 1 done   0 pass   0 fail[K[2;1H#5started 20:46, flexray (buffered) 0:00:00[K[3;1H#52026-12-25 20:46:02   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8device Discovery3 SN:210415BE8BBE connected true
+[20:46:10] mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+[20:46:10] armed
+[20:46:10] captured 32768 samples at 100000000 Hz
+[20:46:10] exported captures/wf/cat_flexray.csv
+[20:46:10] done
+[20:46:11] 7[1;1H#51 of 1 done   1 pass   0 fail[K[2;1H#5started 20:46, elapsed 0:00:09[K[3;1H#52026-12-25 20:46:11   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[1/1] flexray                pass     buffered
+[20:46:11] 7[1;1H#51 of 1 done   1 pass   0 fail[K[2;1H#5started 20:46, took 0:00:09[K[3;1H#52026-12-25 20:46:11   keyer-s5-97-g24b0e02 N=3[K[4;1H#5--------------------------------------------------------------------------------[K8[r
+[20:46:12] sweep: 1 pass, 0 fail
+[20:46:12] this run: 1 pass, 0 fail
+[20:46:12] 1 rows, 1 as predicted
+[20:46:12] kept: 4 files in captures/bench_1225/sweep_20261225_204601_practice/
+
+[20:46:12] sweep pass
+[20:46:12] log: captures/bench_1225/sweep_20261225_204601_practice.log

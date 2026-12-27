@@ -243,7 +243,8 @@ def capture_verdict(ent, p):
     rest = got[len(m) - 1:]
     same = got[:len(m) - 1] == m[:-1] and bool(rest) and all(e[1] == m[-1][1] for e in rest)
     ok = abs(len(diff) - p["ui"]) <= 1
-    return ok, ("tile 2's capture: the copies differ once, for %d cycles (the flip asked for %d), "
+    # QA F12: a capture that is not the model's is a fail, not a remark
+    return ok and same, ("tile 2's capture: the copies differ once, for %d cycles (the flip asked for %d), "
                 "%d entries; %s" % (len(diff), p["ui"], len(ent),
                                     "equal to the model's, entry for entry (its %d, then idle to the read)"
                                     % len(m) if same else
@@ -1319,7 +1320,7 @@ def midi_delays(path):
     ({dio: [(level, ns)]}, the sample period in ns)."""
     t_end, sigs = ad3_capture.read_capture(path)
     e6 = ad3_capture.signal(sigs, "6")
-    out = {}
+    out = {"uo5": len(e6) - 1}          # QA F15: how many edges this recording has to pair
     for dio in (3, 5):
         eo = ad3_capture.signal(sigs, str(dio))[1:]
         pairs = []
@@ -1329,6 +1330,29 @@ def midi_delays(path):
                 pairs.append((v, nxt[0] - t))
         out[dio] = pairs
     return out, csv_sample_ns(path)
+
+
+DELAY_MIN_EDGES = 3      # uo5's edges in one buffer (the film's four have 3 each)
+
+
+def delay_runs_verdict(runs):
+    """QA F15: each recording by itself. `runs`: midi_delays' dict of each
+    buffer. A buffer counts when uo5 has at least DELAY_MIN_EDGES edges in
+    it and DIO 3 and DIO 5 each answer every one. (ok, lines)."""
+    ok, lines = bool(runs), []
+    if not runs:
+        lines.append("no recording")
+    for i, pr in enumerate(runs):
+        n = pr.get("uo5", 0)
+        good = n >= DELAY_MIN_EDGES and len(pr[3]) == n and len(pr[5]) == n
+        ok &= good
+        if not good:
+            lines.append("recording %d: uo5 has %d edges (at least %d wanted), DIO 3 answers %d, DIO 5 answers %d: "
+                         "NOT every edge on both lines" % (i + 1, n, DELAY_MIN_EDGES, len(pr[3]), len(pr[5])))
+    if ok:
+        lines.append("each of the %d recordings: every edge of uo5 answered on DIO 3 and on DIO 5 (%s edges)"
+                     % (len(runs), ", ".join(str(pr["uo5"]) for pr in runs)))
+    return ok, lines
 
 
 def delay_verdict(pairs, sample_ns, clk):
@@ -1364,35 +1388,50 @@ def delay_verdict(pairs, sample_ns, clk):
     return ok, lines, summ
 
 
+def midi_delay_judge(paths, clk, log=print):
+    """The delay recordings, judged: each by itself (QA F15), then all the
+    edges together. (ok, the per-recording dicts, summary, sample)."""
+    pred = XBAR * 1e9 / clk
+    allp, runs, per, sample = {3: [], 5: []}, [], [], 10.0
+    for i, path in enumerate(paths):
+        pairs, sample = midi_delays(path)
+        per.append(pairs)
+        for dio in (3, 5):
+            allp[dio] += pairs[dio]
+        log("midi delay: run %d of %d (%s, %.0f ns a sample): DIO 6 -> DIO 3: %s; DIO 6 -> DIO 5: %s"
+            % (i + 1, len(paths), os.path.relpath(path, ROOT) if path.startswith(ROOT) else path, sample,
+               " ".join("%.0f" % d for _, d in pairs[3]) or "none",
+               " ".join("%.0f" % d for _, d in pairs[5]) or "none"))
+        runs.append(dict(recording=os.path.relpath(path, ROOT) if path.startswith(ROOT) else path, sample_ns=sample,
+                         uo5_edges=pairs["uo5"], pairs={str(k): v for k, v in pairs.items() if k != "uo5"}))
+    rok, rlines = delay_runs_verdict(per)
+    ok, lines, summ = delay_verdict(allp, sample, clk)
+    ok &= rok
+    for line in rlines + lines:
+        log("midi delay: %s" % line)
+    log("midi delay: %s" % ("as predicted: %d cycles (%.0f ns), within one sample" % (XBAR, pred) if ok else
+                            "NOT as predicted (%d cycles, %.0f ns, within one sample, every edge of every recording)"
+                            % (XBAR, pred)))
+    return ok, runs, summ
+
+
 def midi_delay_main(a, clk):
+    if a.delay_csv:                     # judge kept recordings again, without the board
+        ok, runs, summ = midi_delay_judge(a.delay_csv, clk)
+        return 0 if ok else 1
     plan = midi_song_plan(a.midi, clk)
     pred = XBAR * 1e9 / clk
     print("midi delay: prediction (SEMANTICS 18.1, 18.2): uio2 and uio0 follow uo5 %d cycles later, %.0f ns at "
           "%.0f MHz, at every edge (uo5 changes on the chip's own clock); the AD3 samples every 10 ns at 100 MS/s, "
           "so each edge reads within one sample of %.0f ns" % (XBAR, pred, clk / 1e6, pred), flush=True)
-    allp = {3: [], 5: []}
-    runs = []
+    paths = []
     t = kh.open_serial(a.serial, clk)
     try:
         for i in range(a.delay):
-            name = "flip_delay_%d" % (i + 1)
-            path = midi_delay_once(t, plan, a, name)
-            pairs, sample = midi_delays(path)
-            for dio in (3, 5):
-                allp[dio] += pairs[dio]
-            print("midi delay: run %d of %d (%s, %.0f ns a sample): DIO 6 -> DIO 3: %s; DIO 6 -> DIO 5: %s"
-                  % (i + 1, a.delay, os.path.relpath(path, ROOT), sample,
-                     " ".join("%.0f" % d for _, d in pairs[3]) or "none",
-                     " ".join("%.0f" % d for _, d in pairs[5]) or "none"), flush=True)
-            runs.append(dict(recording=os.path.relpath(path, ROOT), sample_ns=sample,
-                             pairs={str(k): v for k, v in pairs.items()}))
+            paths.append(midi_delay_once(t, plan, a, "flip_delay_%d" % (i + 1)))
     finally:
         t.close()
-    ok, lines, summ = delay_verdict(allp, runs[-1]["sample_ns"] if runs else 10.0, clk)
-    for line in lines:
-        print("midi delay: %s" % line)
-    print("midi delay: %s" % ("as predicted: %d cycles (%.0f ns), within one sample" % (XBAR, pred) if ok else
-                              "NOT as predicted (%d cycles, %.0f ns, within one sample)" % (XBAR, pred)))
+    ok, runs, summ = midi_delay_judge(paths, clk, log=lambda x: print(x, flush=True))
     path = save(os.path.join(OUT, "midi_delay.json"),
                 dict(build=a.build, clk_hz=clk, date=time.strftime("%Y-%m-%d %H:%M"), song=os.path.basename(a.midi),
                      prediction_ns=pred, ok=ok, summary=summ, runs=runs))
@@ -1467,6 +1506,8 @@ def main(argv=None):
     src.add_argument("--model", action="store_true")
     src.add_argument("--serial")
     src.add_argument("--csv")
+    src.add_argument("--delay-csv", nargs="+", metavar="CSV",
+                     help="the delay run's kept recordings, judged again without the board")
     ap.add_argument("--clock", type=float, default=bc.BENCH_CLOCK)
     ap.add_argument("--build", default="", help="BENCH 8.0's BUILD, recorded with the result")
     ap.add_argument("--seconds", type=float, help="the recording's length (default 10; --midi: the melody's plus 13)")
@@ -1477,6 +1518,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.live and not a.serial:
         ap.error("--live needs --serial")
+    if a.delay_csv:
+        return midi_delay_main(a, int(a.clock))
     if a.midi:
         if a.id or a.ws2812 or a.live:
             ap.error("--midi takes no ID, no --ws2812 and no --live")
@@ -1536,15 +1579,24 @@ def main(argv=None):
                    if first is not None else [])
         if first is not None and len(spans) == 1:
             s, e = spans[0]
+            # QA F12: the one span is where the model puts it and as long, within 2 samples
+            # and 2 clocks (as midi_judge_recording), or the run fails
+            want_at = p["flip"][0] - p["first_edge"]
+            tol = 2 * csv_sample_ns(path) * clk / 1e9 + 2
+            placed = abs((e - s) - p["ui"]) <= tol and abs((s - first) - want_at) <= tol + 2e-4 * want_at
+            ok &= placed
+            res["placed"] = placed
             print("%s: AD3: the copies differ once, for %.1f us, %.1f us after the line's first edge "
-                  "(model: %.1f us at %.1f us)" % (pid, us(e - s, clk), us(s - first, clk),
-                                                   us(p["ui"], clk), us(p["flip"][0] - p["first_edge"], clk)))
+                  "(model: %.1f us at %.1f us)%s" % (pid, us(e - s, clk), us(s - first, clk),
+                                                     us(p["ui"], clk), us(want_at, clk),
+                                                     "" if placed else ": NOT where the model puts it"))
         else:
             ok = False
             print("%s: AD3: the copies differ in %d spans, not one: %s" % (pid, len(spans), res["spans_us"][:4]))
         print("%s: board: %s (%s); the judge on the flipped copy: %s" % (pid, outcome, detail[:160], verdict))
         print("%s: %s the model's prediction (%s)" % (pid, "as" if outcome == p["outcome"] else "NOT as",
                                                       p["outcome"]))
+        ok &= outcome == p["outcome"]       # QA F12: "NOT as the model's prediction" is a fail
         print("saved %s" % os.path.relpath(save(os.path.join(OUT, "faults_%s.json" % pid), res), ROOT))
         if outcome == "n/a":
             ok = False

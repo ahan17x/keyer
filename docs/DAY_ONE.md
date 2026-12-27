@@ -233,7 +233,7 @@ Then on the PC:
 
 ```console
 $ python3 tools/keyerhost.py --core 0 load fw/i2c_master.s
-loaded 139 words
+loaded 117 words
 $ python3 tools/keyerhost.py --core 1 load fw/pca9571.s -D SCL=2 -D SDA=3
 loaded 56 words
 $ python3 tools/keyerhost.py own 01 01 03 03 01 01 01 01 01 01 01 01 01 01
@@ -257,9 +257,9 @@ stopped
 $ python3 tools/keyerhost.py --core 0 capture decode i2c --clock 60000000
 i2c (scl bit 2 = pin 2, sda bit 3 = pin 3): 2 transfers, 0 errors
   @0 (0.000 us)          START   0x25 W ACK : A5 ACK
-  @12336 (205.600 us)    STOP
-  @12972 (216.200 us)    START   0x25 R ACK : A5 NACK
-  @25342 (422.367 us)    STOP
+  @11710 (195.167 us)    STOP
+  @12718 (211.967 us)    START   0x25 R ACK : A5 NACK
+  @24460 (407.667 us)    STOP
 ```
 
 `own` gives pins 2 and 3 to tiles 0 and 1 (mask `03`) and every other pin
@@ -271,8 +271,8 @@ whose status tells the host the STOP is done. The controller's outbox
 holds the two write statuses (0: every byte ACKed), the byte read back
 (`A5`) and that last status; the target's outbox holds the value written
 to its register (`A5`). Tile 0's capture (group 0, SCL bit 2 and SDA bit 3
-under mask `C`, triggered by a START, 117 entries above the 139-word
-firmware) decodes to the same two transfers. The `@` times are the chip's
+under mask `C`, triggered by a START, 117 entries from word 139 up,
+above the firmware) decodes to the same two transfers. The `@` times are the chip's
 own; on the board a slow rise of the pull-ups can move them by a few
 cycles (unverified, T48).
 

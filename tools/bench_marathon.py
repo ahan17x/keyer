@@ -4,7 +4,7 @@ unattended, on the FPGA board, each recorded by the AD3 and judged by its
 own judge's check, as tools/bench_catalogue.py does for one.
 
     python3 tools/bench_marathon.py survey [ID ...] [--out FILE]
-    python3 tools/bench_marathon.py run --serial PORT --build "BUILD" [--plan FILE] [--only ID,...]
+    python3 tools/bench_marathon.py run --serial PORT --build "BUILD" [--plan FILE] [--only ID,...] [--resume] [--board]
 
 survey (the golden model only; no board): for every judge in tools/judges/
 and every case in tools/fault_cases/ (the firmware from before the
@@ -78,6 +78,9 @@ BUF_SAMPLES = 32 * 1024
 MIN_SAMPLES = 3                                        # samples in the shortest pulse
 RECORD_MAX_S = 9.0                                     # the 10 s recording, less the start
 BENCH_PHASE_NS = 370                                   # sampling phase of the prediction (any fixed value)
+RESET_MARK = (1, 19)                                   # tile 1 raises uo3 (DIO 0) at the start (fw/reset_mark.s)
+FROM_RESET = {"dsi"}                                   # Record-mode rows whose check measures from reset (FB-051)
+EARLY = {"seven_segment"}                              # buffered rows recorded from before their workspace's window (FB-054)
 TRIG_PIN = 21                                          # uo5 = DIO 6, the fast workspace's trigger
 SKIP = 64                                              # start-up writes, as tools/faults.py
 PLAN = os.path.join(ROOT, "docs", "bench_marathon.json")
@@ -110,6 +113,42 @@ def module(pid):
 
 def case_of(pid):
     return bc.get_case(module(pid), CLK)
+
+
+def row_settings(pid, r):
+    """How a row is recorded and read: (buffered, rate, reset mark or None,
+    settle_ns or None)."""
+    buffered = r["mode"] in BUFFERS
+    rate = BUFFERS[r["mode"]][0] if buffered else RECORD_RATE
+    mark = RESET_MARK if pid in FROM_RESET and not buffered else None
+    # a row the survey lists with pulses shorter than its mode resolves (MIN_SAMPLES samples):
+    # its lines are read as one bus that takes that long to change (bench_marathon.md 4.4)
+    settle = MIN_SAMPLES * 1e9 / rate if r["min_pulse_us"] * 1e-6 * rate < MIN_SAMPLES else None
+    return buffered, rate, mark, settle
+
+
+def model_cover(n):
+    """What the comparison with the model covered, for a row's result: the
+    model's edges inside the recording on the lines compared (`model_of`)
+    and the recording's edges that lie outside the comparison
+    (`model_outside`). Empty for a row that is not compared (two tiles)."""
+    last = bc.as_model.last
+    if n is None or not last or last["compared"] != n:
+        return {}
+    return dict(model_of=last["of"], model_outside=last["outside"])
+
+
+def judge_row(pid, r, path, case=None, mark=True):
+    """One row's recording as the sweep judges it: the case's own check,
+    then every line against the golden model (QA F18, F19, F25). Returns
+    the edges compared; raises AssertionError on a fail. `mark`: False for
+    a recording made before the reset mark existed (takes 1 and 2)."""
+    case = case or case_of(pid)
+    _, rate, mk, settle = row_settings(pid, r)
+    bc.as_model.last = None
+    rig = bc.judge_csv(case, path, int(case["clk_hz"]), dio=DIO, rate_hz=rate,     # the check's own clock
+                       mark_dio=DIO[mk[1]] if (mk and mark) else None, settle_ns=settle)
+    return rig.model_edges
 
 
 def golden(case):
@@ -230,7 +269,7 @@ def predict(pid, edges, end, rate, t0, lead_ns, clk, phase_ns=BENCH_PHASE_NS):
         path = os.path.join(d, "%s.csv" % pid)
         write_csv(path, edges, end, rate, t0, lead_ns=lead_ns, clk=clk, phase_ns=phase_ns)
         try:
-            bc.judge_csv(case_of(pid), path, clk, dio=DIO)
+            bc.judge_csv(case_of(pid), path, clk, dio=DIO, model=False)    # what sigrok would read
             return dict(prediction="pass")
         except AssertionError as e:
             return dict(prediction="fail", why=str(e)[:200])
@@ -277,6 +316,65 @@ def done_ids(path):
     return out
 
 
+class Count:
+    """--board: the running count on the terminal's top line, plain text,
+    for a phone's time-lapse, and the row running now under it; each
+    row's own line scrolls below. Counted from
+    the results file, so a run started again with --resume goes on from
+    the same numbers. It only draws: the results and the plan are as
+    without it."""
+
+    def __init__(self, ids, results, out=sys.stdout, build=""):
+        import shutil
+        self.ids, self.out, self.build = list(ids), out, build
+        self.res = {}
+        if os.path.exists(results):
+            with open(results) as f:
+                for ln in f:
+                    try:
+                        d = json.loads(ln)
+                    except ValueError:
+                        continue
+                    if d.get("id") in self.ids:
+                        self.res[d["id"]] = d.get("result")
+        self.t0 = time.time()
+        rows = shutil.get_terminal_size((80, 30)).lines
+        self.cols = shutil.get_terminal_size((80, 30)).columns
+        out.write("\033[2J\033[5;%dr\033[5;1H" % rows)     # rows 5 and below scroll; 1 to 4 stay
+        out.flush()
+
+    def text(self):
+        done = len(self.res)
+        npass = sum(v == "pass" for v in self.res.values())
+        return "%d of %d done   %d pass   %d fail" % (done, len(self.ids), npass, done - npass)
+
+    def draw(self, now=""):
+        el = int(time.time() - self.t0)
+        small = "%sstarted %s, %s %d:%02d:%02d" % ("now: %s   " % now if now else "",
+                                                   time.strftime("%H:%M", time.localtime(self.t0)),
+                                                   "took" if getattr(self, "closed", False) else "elapsed",
+                                                   el // 3600, el // 60 % 60, el % 60)
+        t = self.text()
+        when = "%s   %s" % (time.strftime("%Y-%m-%d %H:%M:%S"), self.build)
+        self.out.write("\0337\033[1;1H\033#5%s\033[K\033[2;1H\033#5%s\033[K\033[3;1H\033#5%s\033[K"
+                       "\033[4;1H\033#5%s\033[K\0338" % (t, small, when, "-" * self.cols))
+        self.out.flush()
+
+    def add(self, pid, result):
+        self.res[pid] = result
+        self.draw()
+
+    def close(self):
+        self.closed = True
+        self.draw()
+        self.out.write("\033[r\n")
+        self.out.flush()
+
+
+class NoCapture(Exception):
+    """The capture tool did not start: no recording, so no result (FB-052)."""
+
+
 def run(argv):
     ap = argparse.ArgumentParser(prog="bench_marathon.py run")
     ap.add_argument("--serial", required=True)
@@ -285,6 +383,9 @@ def run(argv):
     ap.add_argument("--only", default="")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--results", default=RESULTS)
+    ap.add_argument("--board", action="store_true", help="the running count in large letters (Count)")
+    ap.add_argument("--status", action="store_true",
+                    help="after each protocol, the count on the OLED and the result on the stick (bench_status.py)")
     a = ap.parse_args(argv)
     with open(a.plan) as f:
         plan = json.load(f)
@@ -295,10 +396,22 @@ def run(argv):
     skip = done_ids(a.results) if a.resume else set()
     os.makedirs(os.path.dirname(a.results), exist_ok=True)
     n_pass = n_fail = 0
+    os.environ["KEYER_WF_CLOSE_STALE"] = "1"     # unattended: a WaveForms left open is closed, not a fail (FB-052)
+    count = Count([r["id"] for r in rows], a.results, build=a.build) if a.board else None
+    def status(lines, color):
+        if not a.status:
+            return
+        import bench_status
+        msg = bench_status.draw(a.serial, lines, color)
+        if "NOT" in msg or "not shown" in msg:
+            print(msg, flush=True)
+    status(["KEYER", "", "PROTOCOL SWEEP", "%d PROTOCOLS" % len(rows), "", time.strftime("%d %b %Y %H:%M")], "blue")
     for i, r in enumerate(rows):
         pid = r["id"]
         if pid in skip:
             continue
+        if count:
+            count.draw("%s (%s)" % (pid, r["mode"]))
         t = time.time()
         res = dict(id=pid, build=a.build, mode=r["mode"], prediction=r.get("prediction"),
                    date=time.strftime("%Y-%m-%d %H:%M:%S"))
@@ -310,14 +423,55 @@ def run(argv):
                 os.environ["KEYER_WF_WORKSPACE"] = BUFFERS[r["mode"]][1]
             else:
                 os.environ.pop("KEYER_WF_WORKSPACE", None)      # the catalogue's Record-mode workspace
+            mark = RESET_MARK if pid in FROM_RESET and not buffered else None
+            if mark and mark[1] in case["pins"].values():
+                raise bc.BenchError("the reset mark's pin %d is one of this protocol's" % mark[1])
+            # a buffered row whose check needs what is on the wire before the workspace's window.
+            # Named rows only: for flexray the edge before the window is the line going to idle,
+            # and a recording that starts before it shows the line low from power-up (FB-054).
+            pre = r.get("pre_max_us") or 0
+            os.environ.pop("KEYER_WF_PRE_US", None)
+            if buffered and pid in EARLY and pre > BUFFERS[r["mode"]][2]:
+                want = 50 * int(pre * 1.5 / 50 + 1)
+                if want + 1.1 * r["active_us"] <= BUF_SAMPLES * 1e6 / BUFFERS[r["mode"]][0]:
+                    os.environ["KEYER_WF_PRE_US"] = str(want)
+            _, rate, _, settle = row_settings(pid, r)
             args = argparse.Namespace(serial=a.serial, clock=CLK, core=0, buffered=buffered,
                                       seconds=int(8 + r["run_s"] + 3) if not buffered else 20,
-                                      rate=RECORD_RATE, lead=8 if not buffered else 1)
-            path, out = bc.run_board(case, args, name)
+                                      rate=RECORD_RATE, lead=8 if not buffered else 1, mark=mark)
+            stale = os.path.join(ROOT, "captures", "wf", name + ".status")
+            if os.path.exists(stale):           # an earlier take's: it must not pass for this capture's
+                os.remove(stale)
+            try:
+                path, out = bc.run_board(case, args, name)
+            except Exception:  # noqa: BLE001
+                if os.path.exists(os.path.join(ROOT, "captures", "wf", name + ".status")):
+                    raise                       # the capture ran and went wrong: this row's fail
+                # the capture tool never started: not a result. Once more, then stop the sweep (FB-052)
+                print("%s: the capture tool did not start, trying once more" % pid, flush=True)
+                try:
+                    path, out = bc.run_board(case, args, name)
+                except Exception as e:  # noqa: BLE001
+                    if os.path.exists(os.path.join(ROOT, "captures", "wf", name + ".status")):
+                        raise
+                    raise NoCapture("%s: %s" % (type(e).__name__, str(e)[:200]))
             res["capture"] = os.path.relpath(path, ROOT)
             res["outbox"] = " ".join("%02X" % b for b in out or [])
-            bc.judge_csv(case, path, int(case["clk_hz"]), dio=DIO)     # the check's own clock
+            res["model_edges"] = judge_row(pid, r, path, case)
+            res.update(model_cover(res["model_edges"]))
+            if settle:
+                res["settle_ns"] = int(settle)
+            if mark:
+                res["reset_mark"] = "DIO %d" % DIO[mark[1]]
+            if os.environ.get("KEYER_WF_PRE_US"):
+                res["pre_us"] = int(os.environ["KEYER_WF_PRE_US"])
             res["result"] = "pass"
+        except NoCapture as e:
+            if count:
+                count.close()
+            print("stopped at %s: no recording, the capture tool did not start twice (%s). "
+                  "Nothing is written for it; --resume goes on from here." % (pid, e), flush=True)
+            return 3
         except AssertionError as e:
             res.update(result="fail", why=str(e)[:300])
         except Exception as e:  # noqa: BLE001: one row's trouble is that row's fail
@@ -328,15 +482,93 @@ def run(argv):
             f.write(json.dumps(res) + "\n")
         n_pass += res["result"] == "pass"
         n_fail += res["result"] != "pass"
+        if count:
+            count.add(pid, res["result"])
+        tally = count.text().upper().replace("   ", "  ").split("  ") if count else []
+        status(["SWEEP  %d OF %d" % (i + 1, len(rows)), "", pid.upper().replace("_", " "), "",
+                res["result"].upper(), ""] + [" ".join(tally[1:3])] + [time.strftime("%H:%M")],
+               "green" if res["result"] == "pass" else "red")
         print("[%d/%d] %-22s %-8s %s%s" % (i + 1, len(rows), pid, res["result"], r["mode"],
                                            "" if res["result"] == "pass" else ": " + res["why"][:120]),
               flush=True)
-    print("marathon: %d pass, %d fail this run; results in %s" % (n_pass, n_fail, os.path.relpath(a.results, ROOT)))
+    if count:
+        count.close()
+    tally = count.text().upper().replace("   ", "  ").split("  ") if count else []
+    status(["SWEEP DONE", ""] + tally + ["", time.strftime("%H:%M")],
+           "green" if n_fail == 0 else "red")
+    print("sweep: %d pass, %d fail" % (n_pass, n_fail))
     return 0 if n_fail == 0 else 1
+
+
+def rejudge(argv):
+    """`rejudge --dir DIR [--results FILE] [--out FILE] [--only ID,...] [--no-mark]`:
+    the recordings a sweep kept (cat_<id>.vcd.gz, .vcd or .csv in DIR),
+    judged again with today's checks and no board. One JSON line a row to
+    --out, with the row's original result from --results beside it."""
+    ap = argparse.ArgumentParser(prog="bench_marathon.py rejudge")
+    ap.add_argument("--dir", required=True)
+    ap.add_argument("--results", help="the take's own results file, for the original result of each row")
+    ap.add_argument("--out")
+    ap.add_argument("--plan", default=PLAN)
+    ap.add_argument("--only", default="")
+    ap.add_argument("--no-mark", action="store_true", help="recordings made before the reset mark (FB-051)")
+    a = ap.parse_args(argv)
+    with open(a.plan) as f:
+        rows = [r for r in json.load(f)["rows"] if r["mode"] == "record" or r["mode"] in BUFFERS]
+    if a.only:
+        rows = [r for r in rows if r["id"] in a.only.split(",")]
+    orig = {}
+    if a.results and os.path.exists(a.results):
+        with open(a.results) as f:
+            for ln in f:
+                try:
+                    d = json.loads(ln)
+                except ValueError:
+                    continue
+                orig[d["id"]] = d
+    n_pass = n_fail = changed = 0
+    out = open(a.out, "w") if a.out else None
+    for i, r in enumerate(rows):
+        pid = r["id"]
+        name = "cat_" + pid.replace("-", "_")
+        path = next((os.path.join(a.dir, name + e) for e in (".vcd.gz", ".vcd", ".csv")
+                     if os.path.exists(os.path.join(a.dir, name + e))), None)
+        res = dict(id=pid, mode=r["mode"], original=(orig.get(pid) or {}).get("result"),
+                   original_date=(orig.get(pid) or {}).get("date"), rejudged=time.strftime("%Y-%m-%d %H:%M:%S"))
+        if path is None:
+            res.update(result="no recording", why="no %s.vcd.gz, .vcd or .csv in %s" % (
+                name, os.path.relpath(a.dir, ROOT)))     # no machine path in a kept row
+        else:
+            res["recording"] = os.path.relpath(path, ROOT) if os.path.abspath(path).startswith(ROOT) else path
+            try:
+                res["model_edges"] = judge_row(pid, r, path, mark=not a.no_mark)
+                res.update(model_cover(res["model_edges"]))
+                res["result"] = "pass"
+            except AssertionError as e:
+                res.update(result="fail", why=str(e)[:400])
+            except Exception as e:  # noqa: BLE001
+                res.update(result="fail", why="%s: %s" % (type(e).__name__, str(e)[:400]))
+        n_pass += res["result"] == "pass"
+        n_fail += res["result"] == "fail"
+        diff = res["original"] is not None and res["result"] in ("pass", "fail") and res["original"] != res["result"]
+        changed += diff
+        print("[%d/%d] %-22s %-8s %s%s%s" % (i + 1, len(rows), pid, res["result"], r["mode"],
+                                            "  (was %s)" % res["original"] if diff else "",
+                                            "" if res["result"] == "pass" else ": " + res.get("why", "")[:200]), flush=True)
+        if out:
+            out.write(json.dumps(res) + "\n")
+            out.flush()
+    if out:
+        out.close()
+    print("rejudged: %d pass, %d fail, %d with no recording; %d differ from the original result"
+          % (n_pass, n_fail, len(rows) - n_pass - n_fail, changed))
+    return 0 if not n_fail else 1
 
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "rejudge":
+        return rejudge(argv[1:])
     if not argv or argv[0] not in ("survey", "run"):
         print(__doc__.split("\n\n")[1])
         return 2

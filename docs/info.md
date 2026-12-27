@@ -120,7 +120,7 @@ apart by the ID register's second byte.
 - Capture records timestamped edges on a group of four pins (under a watch
   mask) from a trigger condition on, as 16-bit entries `{delta[11:0],
   pins[3:0]}` in program-memory words the program does not use: 373 words
-  are free next to the 139-word I2C controller on tile 0. The trigger is
+  are free next to a 139-word program on tile 0. The trigger is
   "the group matches a pattern under a mask after not matching", so an I2C
   START is one setting. An edge is never lost silently: if the two-entry
   queue overflows, a sticky flag is set and recording stops with a
@@ -229,12 +229,13 @@ Each program whose timing depends on the clock takes it from one symbol,
 its header; the rates below are at 60 MHz, from the headers. The
 competition post names common UART rates, SPI modes 0 to 3 and I2C at 100
 and 400 kHz as good targets (`docs/FACTS.md` C17): `uart.s` assembles for
-any rate down to 12 cycles a bit; the bit-banged SPI master and slave are
-mode 0 only, and tile 0's serializer is an SPI master in any mode; the I2C
-controller runs Standard mode (100 kHz) by default, and a smaller `I2C_Q`
-runs it faster (its tests go to 3 x 40 + about 20 cycles a bit, some 430
-kHz at 60 MHz), but no test checks Fast mode's timing figures, and `-D
-I2C_HZ=400000` gives only about 300 kHz; the I2C target keeps up with a
+any rate down to 12 cycles a bit; the bit-banged SPI master is mode 0
+only, the SPI slave takes modes 0 to 3 (`-D SPI_MODE=`), and tile 0's
+serializer is an SPI master in any mode; the I2C controller runs at 100
+kHz or, with `-D I2C_HZ=400000`, at 400 kHz (396.8 kHz on a 50 MHz clock),
+never above the rate asked, with each mode's minimum bus times checked in
+simulation (`tools/judges/test_fwjudge_i2c_master.py`); a real bus is
+slower by the time its lines take to rise; the I2C target keeps up with a
 controller far faster than 400 kHz in its tests. The ones the
 datasheet uses, and those that show the engines:
 
@@ -242,10 +243,10 @@ datasheet uses, and those that show the engines:
 |---|---|---|
 | `uart.s` | full-duplex 8N1 UART, one thread per direction, 43 words; 115200 baud by default (`-D BAUD=`) | TX `uo[2]`, RX `ui[3]` |
 | `spi_master.s` | SPI master, mode 0, frames from the host; SCK 2 MHz by default, up to clk/20 (3 MHz) | SCK `uo[3]`, MOSI `uo[4]`, CS_n `uo[5]`, MISO `ui[4]` |
-| `i2c_master.s` | I2C controller: start, repeated start, stop, write with ACK check, read, clock stretching with a 25 ms timeout; 139 words; SCL 90 to 100 kHz by default, about 300 kHz with `-D I2C_HZ=400000` | SCL `uio[2]`, SDA `uio[3]` (open-drain) |
+| `i2c_master.s` | I2C controller: start, repeated start, stop, write with ACK check, read, clock stretching with a 25 ms timeout; 117 words; SCL 100 kHz by default, 400 kHz with `-D I2C_HZ=400000` (396.8 kHz at 50 MHz) | SCL `uio[2]`, SDA `uio[3]` (open-drain) |
 | `pca9571.s` | I2C target: an NXP PCA9571 output expander (address 0x25, one register) | SCL, SDA set with `-D SCL=`, `-D SDA=` |
 | `capture_demo.s` | thread 1 records thread 0's I2C transaction and replays it | the I2C pins |
-| `spi_slave.s` | SPI slave, mode 0: received bytes to the host, queued reply bytes out, MISO tri-stated when deselected, resynchronises after an aborted frame; SCK up to clk/20 | SCK `ui[3]`, MOSI `ui[4]`, CS_n `ui[5]`, MISO `uio[0]` |
+| `spi_slave.s` | SPI slave, modes 0 to 3 (`-D SPI_MODE=`, 0 by default): received bytes to the host, queued reply bytes out, MISO tri-stated when deselected, resynchronises after an aborted frame; SCK up to clk/20 | SCK `ui[3]`, MOSI `ui[4]`, CS_n `ui[5]`, MISO `uio[0]` |
 | `i2c_slave.s` | I2C target behaving like a 24Cxx EEPROM: pointer write, sequential and current-address reads, repeated START, clock stretching, bus timeout; the contents are a table in program memory (up to 64 bytes) that the host loads | SCL `uio[2]`, SDA `uio[3]` (open-drain) |
 | `can.s` | CAN 2.0A node at 250 kbit/s: 11-bit identifiers, 0 to 8 data bytes, bit stuffing, CRC-15, ACK, bitwise arbitration, automatic retransmission; 256 words. Not implemented: error counters, bus-off, remote and overload frames, and resynchronisation inside a frame (hard sync on the start of frame only, so the nodes' clocks must agree to about 0.1 %). One tile is one node, and tiles share the bus | bus `uio[0]` (open-drain), `uo[2..6]` between its two threads |
 | `jtag_master.s` | JTAG master: TAP reset, IR and DR scans of 1 to 256 bits; TCK 500 kHz by default, up to clk/36 | TCK `uo[3]`, TMS `uo[4]`, TDI `uo[5]`, TDO `ui[4]` |
@@ -313,10 +314,9 @@ sends one command to tile K and puts the tile select back afterwards.
 Words, bytes, addresses and masks on the command line are hex; thread
 numbers and `--option` values are decimal.
 
-**Where the outputs come from.** No fabricated chip exists yet, and the
-three-tile chip has not yet run on a board. (An FPGA build of the earlier
-single-tile chip, frozen on 2026-12-11, ran on a Tang Primer 25K on
-2026-12-14 and 2026-12-15: `docs/BENCH.md` sections 2 and 4.) The outputs below are those of `python3 tools/dayone/run.py`:
+**Where the outputs come from.** No fabricated chip exists yet. (The
+three-tile chip has run as an FPGA build on a Tang Primer 25K, not on the
+demo board: `docs/bench_1225.md`.) The outputs below are those of `python3 tools/dayone/run.py`:
 the board half of `keyerhost.py` running in MicroPython, its pins wired to
 the three-tile chip model, and the PC half as on a PC. `python3
 tools/dayone/run.py --check-doc docs/info.md` checks every console block
@@ -453,12 +453,12 @@ prompt:
 
 Then on the PC (tile 0 also captures the bus: group 0, SCL bit 2 and
 SDA bit 3 under mask `C`, triggered by a START, pattern `4`; 0x75
-entries at word 0x8B, above the 139-word firmware, a layout that would
-fit a 256-word tile too):
+entries at word 0x8B, above the firmware, a layout that would fit a
+256-word tile too):
 
 ```console
 $ python3 tools/keyerhost.py --core 0 load fw/i2c_master.s
-loaded 139 words
+loaded 117 words
 $ python3 tools/keyerhost.py --core 1 load fw/pca9571.s -D SCL=2 -D SDA=3
 loaded 56 words
 $ python3 tools/keyerhost.py own 01 01 03 03 01 01 01 01 01 01 01 01 01 01
@@ -482,9 +482,9 @@ stopped
 $ python3 tools/keyerhost.py --core 0 capture decode i2c --clock 60000000
 i2c (scl bit 2 = pin 2, sda bit 3 = pin 3): 2 transfers, 0 errors
   @0 (0.000 us)          START   0x25 W ACK : A5 ACK
-  @12336 (205.600 us)    STOP
-  @12972 (216.200 us)    START   0x25 R ACK : A5 NACK
-  @25342 (422.367 us)    STOP
+  @11710 (195.167 us)    STOP
+  @12718 (211.967 us)    START   0x25 R ACK : A5 NACK
+  @24460 (407.667 us)    STOP
 $ python3 tools/keyerhost.py reset
 reset
 ```
@@ -495,9 +495,8 @@ register value), STOP, START, write `4B` (address 0x25, read), read one
 byte, STOP, and a write of no bytes whose status tells the host the
 STOP is done. The controller's outbox holds the two write statuses (0:
 ACKed), the byte read back and that status; the target's holds the value
-written to its register. The controller runs SCL between 90 and 100 kHz
-at its default `I2C_Q` (`tools/test_fw.py` measures it); `-D I2C_Q=`
-sets another rate. The hard reset at the end gives every pin back to
+written to its register. The controller runs SCL at 100 kHz by default
+(`tools/test_fw.py` measures it); `-D I2C_HZ=400000` runs it at 400 kHz. The hard reset at the end gives every pin back to
 tile 0. `replay 0 C 8B 0` would play the recording back on the same
 pins, and `fw/capture_demo.s` does the capture and the replay from
 thread 1. `docs/CAPTURE.md` section 5 has every option of the

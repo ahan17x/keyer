@@ -1421,7 +1421,9 @@
     33,
     66
    ],
-   "survey_s": 0.4
+   "survey_s": 0.4,
+   "expected": "pass",
+   "expected_note": "docs/bench_marathon.md 4.4: recorded with 250 us before the trigger; the prediction registered on 2026-12-21 is 'fail' and stays"
   },
   {
    "id": "sipi",

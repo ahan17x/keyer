@@ -24,7 +24,9 @@ def bitstring(n, bs):
 
 
 def rtl_case(clk_hz=RTL_CLK_HZ):
-    want = [bitstring(*IR), bitstring(*DR)]
+    # each scan with the register it went to (QA F25: a wrong TMS level turns the data
+    # scan into an instruction scan with the same bits)
+    want = ["IR " + bitstring(*IR), "DR " + bitstring(*DR)]
 
     def check(rig):
         if not pj.sigrok_ready():
@@ -33,7 +35,8 @@ def rtl_case(clk_hz=RTL_CLK_HZ):
             anns = pj.decode(rig.vcd(os.path.join(d, "jtag.vcd"), PINS), STACK)
         bad = [a for a in anns if "arning" in a.row]
         assert not bad, bad[:3]
-        got = [t.split(": ", 1)[1].split(" ", 1)[0] for t in pj.texts(anns, "Bitstrings (TDI)", "jtag")]
+        got = [t.split(" ", 1)[0] + " " + t.split(": ", 1)[1].split(" ", 1)[0]
+               for t in pj.texts(anns, "Bitstrings (TDI)", "jtag")]
         assert got == want, "sent %s, sigrok read %s" % (want, got)
 
     inbox = [0x01, 0x03, IR[0]] + IR[1] + [0x02, DR[0]] + DR[1]

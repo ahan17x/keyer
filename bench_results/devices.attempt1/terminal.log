@@ -1,0 +1,18 @@
+bench_devices: BUILD keyer-s5-97-g24b0e02 N=3, 2026-12-25T15:31:01, 50 MHz
+prediction: tile 0 writes 'KEYER X3 / OLED TILE 0 / STICK TILE 1 / BUZZER TILE 2' on the OLED (10 writes, every byte ACKed by the display); tile 1 one frame #080000 #000800 #000008 #040404 on the stick; tile 2 440.001 Hz for 1.50 s on the buzzer; all three at once
+run 1 of 2: Record mode, 1 MS/s, the catalogue's workspace; WaveForms starts (8 s)
+  tile 0 (OLED): 10 writes, status 00 00 00 00 00 00 00 00 00 00
+  tile 1 (stick): one frame of 4 LEDs, status 00
+  tile 2 (buzzer): 440.001 Hz for 1.50 s, status 00
+run 2 of 2: the buffer, triggered by the stick's first rise (tools/wf/keyer_stick.dwf3work)
+  tile 0 (OLED): 10 writes, status 00 00 00 00 00 00 00 00 00 00
+  tile 1 (stick): one frame of 4 LEDs, status 00
+  tile 2 (buzzer): 440.001 Hz for 1.50 s, status 00
+i2c (sigrok on DIO 3, 4): 10 transfers, 1061 data bytes to 3C, as sent; every address and byte ACKed (1071 ACKs, by the display), no NACK, no warning
+buzzer (sigrok pwm on DIO 1): 659 periods (the tone has 660), mean 2272.73 us = 439.999 Hz (sent 440.001 Hz, -0.000 %), each within 0.7 us of 2272.72 us
+at once: I2C active 0.000 to 1652.979 ms, the stick's frame 0.055 to 0.170 ms, the buzzer 1.996 to 1500.862 ms (from the first edge of the three): the frame and the tone each overlap the I2C traffic
+stick (sigrok rgb_led_ws281x on DIO 2, 25 MS/s buffer): #080000 #000800 #000008 #040404; sent #080000 #000800 #000008 #040404: as sent, no warning
+  high times: a 0 400 to 400 ns, a 1 800 to 800 ns (one sample 40 ns; the datasheet's windows 250 to 550 and 650 to 950 ns: inside)
+  in the same 1.31 ms: SCL (DIO 3) 227 edges, the buzzer (DIO 1) 0 edges
+devices OK
+saved bench_results/devices/ (commit it: git add bench_results)

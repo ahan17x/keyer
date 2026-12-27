@@ -286,7 +286,8 @@ def test_static_bound_covers_what_the_model_executes(name, symbols, feed):
 # Clocks a firmware cannot run at: it refuses to assemble there (.assert)
 # and the timing check is skipped with the reason (D-063).
 CANNOT = {("eth_10bt_tx.s", 50_000_000): "10BASE-T needs a 50 ns half-bit: 2.5 cycles at 50 MHz",
-          ("eth_10bt_echo.s", 50_000_000): "10BASE-T receive is written for T = 3 at 60 MHz (SEMANTICS 15.9 b)"}
+          ("eth_10bt_echo.s", 50_000_000): "10BASE-T receive is written for T = 3 at 60 MHz (SEMANTICS 15.9 b)",
+          ("eth_10bt_arp_ping.s", 50_000_000): "10BASE-T receive at T = 3 needs 60 MHz (F-021 item 3, its TASK.md)"}
 
 # Programs with a WAITD that is late by design at every clock, with a waiver
 # that says so; nothing else in them may be late.
@@ -344,7 +345,12 @@ SMALLEST = [
     ("uart.s", {"BAUD_DIV": 12}, False),
     ("spi_master.s", {"SPI_HALF": 10}, True),         # the wait before CS_n rises: BUGS 55
     ("spi_master.s", {"SPI_HALF": 12}, False),
-    ("i2c_master.s", {"I2C_Q": 30}, False),           # 400 kHz at 50 MHz (docs/info.md)
+    ("i2c_master.s", {"I2C_Q": 30}, False),           # the old thirds: 403 kHz at 50 MHz
+    ("i2c_master.s", {"I2C_HZ": 400_000}, False),                         # Fast-mode at 60 MHz: 150 cycles
+    ("i2c_master.s", {"CLK_HZ": 50_000_000, "I2C_HZ": 400_000}, False),   # and at 50 MHz: 126 cycles
+    ("spi_slave.s", {"SPI_MODE": 1}, False),          # no divider: each clock mode's own loop
+    ("spi_slave.s", {"SPI_MODE": 2}, False),
+    ("spi_slave.s", {"SPI_MODE": 3}, False),
     ("jtag_master.s", {"JTAG_HALF": 18}, False),
     ("swd.s", {"SWD_HALF": 12}, False),
     ("ps2_host.s", {"PS2_TICK": 2500}, False),        # 50 us at 50 MHz: the device's longest CLK low

@@ -17,8 +17,13 @@ capture: arm, send it, wait for its status byte and a little more for the
 STOP, disarm, read the entries, check that they decode (tools/keyerhost.py
 decode_capture) to exactly the bytes sent, address ACKed, STOP included.
 A transaction is short enough (CHUNK data bytes) that its entries fit one
-capture buffer (511 entries: at most 3 entries a bit, 27 a byte). The
-entries of every transaction go to a JSON file.
+capture buffer (511 entries: at most 3 entries a bit, 27 a byte), and
+that its whole message to tile 0 fits the 16-byte inbox, so the host
+sends it in one go: a message in two parts leaves the bus waiting for
+the second with SCL low for as long as the host's link takes (22 ms on
+the bench), and the capture writes an idle entry every 4095 clocks (82
+us at 50 MHz) until its buffer is full. The entries of every
+transaction go to a JSON file.
 
 replay: every tile stopped (no firmware runs), OWN gives uio2 and uio3 to
 tile 1, tile 1's PINMODE makes them open-drain, and each recording is
@@ -57,7 +62,7 @@ GROUP, MASK = 0, 0xC
 START_PAT = 1 << SCL_BIT          # SCL high, SDA low
 IDLE_PINS = MASK                  # both released
 CAP_BASE, CAP_LEN = 0, 511        # tile 1 holds no program: its whole memory
-CHUNK = 12                        # data bytes a transaction (14 on the wire: 378 entries at most)
+CHUNK = 10                        # data bytes a transaction: 12 on the wire, and a 16-byte message to tile 0
 DEFAULT_OUT = os.path.join(HERE, "..", "captures", "replay", "oled.json")
 CMD_LEN = {0xD5: 2, 0xA8: 2, 0xD3: 2, 0x8D: 2, 0x20: 2, 0xDA: 2, 0x81: 2, 0x21: 3, 0x22: 3}
 
@@ -134,9 +139,12 @@ async def record(fe, h0, h1, payloads, addr, clock_hz, i2c_hz, settle, log=print
     await h0.run(1)
     recs = []
     for i, p in enumerate(payloads):
+        msg = bench.i2c_write(addr, p)
+        if len(msg) > kh.FIFO_DEPTH:                  # two pushes: the bus would wait between them
+            raise kh.KeyerError("write %d: a %d-byte message does not fit the inbox in one go" % (i, len(msg)))
         await h1.capture_config(GROUP, MASK, START_PAT, MASK, base=CAP_BASE, length=CAP_LEN)
         await h1.capture_arm()
-        await h0.push(0, bench.i2c_write(addr, p))
+        await h0.push(0, msg)
         st = await h0.pop(0, 1, wait=True)
         if st[0] != 0:
             raise kh.KeyerError("write %d: status %02X (no ACK from 0x%02X)" % (i, st[0], addr))
@@ -149,7 +157,8 @@ async def record(fe, h0, h1, payloads, addr, clock_hz, i2c_hz, settle, log=print
         e = trim(await h1.capture_read())
         bad = check_entries(e, addr, p)
         if bad:
-            raise kh.KeyerError("write %d: %s" % (i, bad))
+            idle = sum(1 for (d, v), (_, w) in zip(e[1:], e) if v == w)
+            raise kh.KeyerError("write %d: %s (%d entries of %d, %d of them idle)" % (i, bad, len(e), CAP_LEN, idle))
         recs.append(e)
         log("write %2d: %2d bytes, %3d entries" % (i, len(p) + 1, len(e)))
     await h0.stop()
@@ -220,14 +229,40 @@ def run_model(text, height=64, limit=None, i2c_hz=400_000, clock_hz=50_000_000, 
     return rec_tr, dec[0].transfers, recs
 
 
+def squeeze_idle(t_end, edges, keep_ns=1_000_000):
+    """The recording with every stretch in which no line changes cut to
+    `keep_ns`: the same edges in the same order with the same levels, and
+    every gap shorter than that as it was. I2C is clocked by its own SCL,
+    so the transfers read the same; sigrok-cli reads a VCD sample by sample
+    at its 1 ns timescale, and 70 s of mostly idle bus takes it longer
+    than the run. Returns (t_end, edges)."""
+    ev = sorted((t, b, v) for b in edges for t, v in edges[b][1:])
+    out = {b: [edges[b][0]] for b in edges}
+    cut, last = 0, 0
+    for t, b, v in ev:
+        if t - last > keep_ns:
+            cut += t - last - keep_ns
+        last = t
+        out[b].append((t - cut, v))
+    if t_end - last > keep_ns:
+        cut += t_end - last - keep_ns
+    return t_end - cut, out
+
+
 def i2c_transfers(path, scl_dio=3, sda_dio=4):
     """sigrok's i2c decoder (pinned) on an AD3 recording (CSV or VCD):
     [(address or data text, ...)] per transfer, from START to STOP."""
     import tempfile
     import ad3_capture
     import proto_judge as pj
-    t_end, sigs = ad3_capture.read_capture(path)
+    with tempfile.TemporaryDirectory() as d:
+        if path.lower().endswith(".csv"):       # 70 s at 1 MS/s: too many rows to hold, so its changes only
+            small = os.path.join(d, "changes.csv")
+            ad3_capture.changes_csv(path, small)
+            path = small
+        t_end, sigs = ad3_capture.read_capture(path)
     edges = {0: ad3_capture.signal(sigs, scl_dio), 1: ad3_capture.signal(sigs, sda_dio)}
+    t_end, edges = squeeze_idle(t_end, edges)
     with tempfile.TemporaryDirectory() as d:
         vcd = os.path.join(d, "i2c.vcd")
         ad3_capture.write_vcd(vcd, t_end, edges, names={0: "scl", 1: "sda"})
@@ -255,6 +290,36 @@ def compare(a, b):
     return ta, tb, ta == tb and not wa and not wb
 
 
+def expected_transfers(payloads, addr):
+    """What sigrok's i2c decoder prints for the writes of `payloads` to a
+    display that ACKs each byte: one transfer a payload."""
+    out = []
+    for p in payloads:
+        t = ["Address write: %02X" % addr, "Write", "ACK"]
+        for b in p:
+            t += ["Data write: %02X" % b, "ACK"]
+        out.append(tuple(t))
+    return out
+
+
+def compare_verdict(ta, tb, same, want):
+    """QA F24: two recordings that are the same are a pass only when there
+    is something in them and it is what was written (`want`: the transfers
+    of the record step's own payloads). (ok, why)."""
+    if not ta or not tb:
+        return False, "no transfer in %s: SCL (DIO 3) or SDA (DIO 4) is not on the bus" % (
+            "either recording" if not ta and not tb else "the first recording" if not ta else "the second recording")
+    if not same:
+        return False, "the recordings differ"
+    if want is None:
+        return False, "nothing to compare with: the record step's file (captures/replay/oled.json) is missing"
+    if ta != want:
+        k = next((i for i, (x, y) in enumerate(zip(ta, want)) if x != y), min(len(ta), len(want)))
+        return False, "not the text written: %d transfers for %d written, the first difference at transfer %d" % (
+            len(ta), len(want), k)
+    return True, "the same, and the %d writes of the text written" % len(want)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--serial", help="the Dock's serial port")
@@ -270,6 +335,7 @@ def main(argv=None):
     c = sub.add_parser("compare", help="sigrok's i2c on two AD3 recordings (record, replay)")
     c.add_argument("a")
     c.add_argument("b")
+    c.add_argument("--in", dest="inp", default=DEFAULT_OUT, help="the record step's file: the text written")
     m = sub.add_parser("model", help="both on the golden model")
     m.add_argument("text")
     m.add_argument("--height", type=int, choices=(32, 64), default=32)
@@ -283,13 +349,18 @@ def main(argv=None):
         return 0 if same else 1
     if a.cmd == "compare":
         ta, tb, same = compare(a.a, a.b)
+        want = None
+        if os.path.exists(a.inp):
+            d, _ = load(a.inp)
+            want = expected_transfers(d["payloads"], d["addr"])
+        ok, why = compare_verdict(ta, tb, same, want)
         print("%s: %d transfers; %s: %d transfers; %s" % (a.a, len(ta), a.b, len(tb),
-                                                           "the same" if same else "DIFFERENT"))
+                                                           why if ok else "DIFFERENT or not as written: " + why))
         for k, (x, y) in enumerate(zip(ta, tb)):
             if x != y:
                 print("first difference, transfer %d:\n  %s\n  %s" % (k, x, y))
                 break
-        return 0 if same else 1
+        return 0 if ok else 1
     if not a.serial:
         ap.error("--serial is needed on the board")
     clk = int(a.clock)
@@ -305,7 +376,8 @@ def main(argv=None):
         payloads = transactions(a.text, a.height)
         recs = kh.run_sync(record(fe, h0, h1, payloads, bench.OLED_ADDR, clk, None, clk // 1000))
         save(a.out, a.text, a.height, bench.OLED_ADDR, clk, payloads, recs)
-        print("record: %d writes, %d entries, saved to %s" % (len(recs), sum(map(len, recs)), a.out))
+        print("record: %d writes, %d entries, saved to %s" % (
+            len(recs), sum(map(len, recs)), os.path.relpath(a.out, os.path.join(HERE, ".."))))
         print("now: unplug the OLED's VCC wire (J4-1) for two seconds, plug it back, then run replay")
     else:
         d, recs = load(a.inp)

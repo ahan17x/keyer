@@ -33,7 +33,29 @@ openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs    # load into
 openFPGALoader -b tangprimer25k -f fpga/tangprimer25k/build/keyer.fs # write the flash (kept)
 bash fpga/tangprimer25k/sim.sh                                      # the pads-only tests on the post-synthesis netlist
 make -C fpga/tangprimer25k -f Makefile.bridge                       # the bridge and wrapper, RTL, at 115200 baud
+MHZ=60 NCORES=3 bash fpga/tangprimer25k/build.sh                    # the core at 60 MHz from the PLL: build/keyer_60.fs
+make -C fpga/tangprimer25k -f Makefile.bridge PLL60=1               # the bridge simulation of the 60 MHz build
 ```
+
+`MHZ=60` (2026-12-26) builds `keyer_tangprimer25k_pll60.v`: the same
+wrapper behind the GW5A's PLLA, 50 MHz x 24 / 20 = 60 MHz (VCO 1200 MHz),
+held in reset until the PLL's lock, the bridge at 521 clocks a bit (115163
+baud). Its intermediates are in `build/60/`; the default build and
+`build/keyer.fs` are not touched. Firmware for it is built for the chip's
+60 MHz (no `-D CLK_HZ=50000000`). The heartbeat on J5-12 shows which clock
+a bitstream has: 1.788 Hz at 60 MHz, 1.490 Hz at 50 MHz. The PLL's formula
+and VCO range are Apicula 0.36's, not checked against Gowin's documents
+(unverified). On the board, 2026-12-27 02:12 (docs/BENCH.md 8.13): the
+bridge answers at 60 MHz, and `fw/eth_10bt_tx.s` sends one frame whose bit
+time on TX+ is 100.0125 ns by the AD3's clock, so the core's clock is
+59.9925 MHz by that clock (-125 ppm; the AD3's own error is not known).
+Built with
+`NCORES=3`, seed 1: 77.4 MHz achieved against 60 required on the PLL's
+output, the only clock nextpnr reports; 14,140 LUT4, 3,791 DFF, 15 block
+RAMs, 1 PLLA of 6. Bridge simulation with `PLL60=1 CPB=25` (the bridge at
+30 clocks of 60 MHz): 3 of 3, the reset held until lock included; at the
+bitstream's bit time (434 against 521) only the first test was run, and
+passed (the second, estimated at 40 minutes there, was stopped).
 
 Tools: `brew install yosys nextpnr openfpgaloader`, and `pip install
 apycula` into the repo's `.venv` (docs/SETUP.md section 7). `FREQ=` and

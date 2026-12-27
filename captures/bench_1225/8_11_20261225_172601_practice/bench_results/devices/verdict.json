@@ -1,0 +1,21 @@
+{
+ "run": "devices",
+ "section": "BENCH 8.11",
+ "build": "keyer-s5-97-g24b0e02 N=3",
+ "clock_hz": 50000000,
+ "date": "2026-12-25T17:26:01",
+ "prediction": {
+  "text": "KEYER X3\nOLED TILE 0\nSTICK TILE 1\nBUZZER TILE 2",
+  "oled_writes": 10,
+  "colours": [
+   "#080000",
+   "#000800",
+   "#000008",
+   "#040404"
+  ],
+  "hz": 440.0014080045056,
+  "tone_s": 1.5
+ },
+ "ok": false,
+ "error": "the buffer capture failed (captures/wf/devices_stick.status)"
+}

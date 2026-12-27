@@ -1,0 +1,36 @@
+[01:41:39] take: not filmed
+[01:41:39] build: keyer-s5-97-g24b0e02 N=3
+[01:41:39] 8.15 (BENCH 8.15)
+[01:41:39] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[01:41:39] tiles 3 front end version 2
+[01:41:39] $ caffeinate -i .venv/bin/python tools/bench_rx.py run --serial /dev/cu.usbserial-20250303171 --build keyer-s5-97-g24b0e02 N=3
+[01:41:39] receive sweep: 21 protocols, the AD3 as the sender; BUILD keyer-s5-97-g24b0e02 N=3
+[01:42:10]  1/21 ad79x0             pass outbox (none); check on the recording passes
+[01:42:40]  2/21 ade77xx            pass outbox 7F 93 04 0D 7E 9C A5 5A 01; check on the recording passes
+[01:43:10]  3/21 adxl345            pass outbox 2D 08 80 00 F2 00 00 00 00 00 00; check on the recording passes
+[01:43:40]  4/21 amulet_ascii       pass outbox E7 31 32 48 69 00; check on the recording passes
+[01:44:10]  5/21 avr_isp            pass outbox (none); check on the recording passes
+[01:44:39]  6/21 ds1307             pass outbox 00; check on the recording passes
+[01:45:10]  7/21 ds2408             fail the check on the recording: ds2408: 5 annotations, 5 expected; first difference at 4: got 'PIO sample: 0x8f', expected 'PIO sample: 0x0f' onewire_network: 7 annotations, 7 expected; first difference at 6: got 'Data: 0x8f', expected 'Data: 0x0f'
+[01:45:39]  8/21 lm75               pass outbox (none); check on the recording passes
+[01:46:12]  9/21 modbus             pass outbox (none); check on the recording passes
+[01:46:41] 10/21 mxc6225xu          pass outbox 2D; check on the recording passes
+[01:47:10] 11/21 nes_gamepad        pass outbox 7F B5 EE EE; check on the recording passes
+[01:47:40] 12/21 onewire_link       pass outbox BE; check on the recording passes
+[01:48:10] 13/21 pan1321            pass outbox 52 4F 4B 0D 0A 4F 4B 0D 0A; check on the recording passes
+[01:48:40] 14/21 pca9571            pass outbox A5 3C 5A; check on the recording passes
+[01:49:09] 15/21 rtc8564            fail the check on the recording: i2c row: 30 texts, expected 30; first difference at 16: sigrok ['NACK', 'Data write: 03', 'NACK'], expected ['ACK', 'Data write: 03', 'ACK']
+[01:49:38] 16/21 sle44xx            pass outbox 30 FC 00; check on the recording passes
+[01:50:08] 17/21 xfp                pass outbox (none); check on the recording passes
+[01:50:38] 18/21 spi_slave_mode0    pass outbox 9F 01 03 A5 5A 12 34; check on the recording passes
+[01:51:07] 19/21 spi_slave_mode1    pass outbox 9F 01 03 A5 5A 12 34; check on the recording passes
+[01:51:36] 20/21 spi_slave_mode2    pass outbox 9F 01 03 A5 5A 12 34; check on the recording passes
+[01:52:06] 21/21 spi_slave_mode3    pass outbox 9F 01 03 A5 5A 12 34; check on the recording passes
+[01:52:06] receive sweep: 19 of 21 pass, 2 fail
+[01:52:06] 19 of 21 pass, 2 fail
+[01:52:06] 7/21 ds2408 fail the check on the recording: ds2408: 5 annotations, 5 expected; first difference at 4: got 'PIO sample: 0x8f', expected 'PIO sample: 0x0f' onewire_network: 7 annotations, 7 expected; first difference at 6: got 'Data: 0x8f', expected 'Data: 0x0f'
+[01:52:06] 15/21 rtc8564 fail the check on the recording: i2c row: 30 texts, expected 30; first difference at 16: sigrok ['NACK', 'Data write: 03', 'NACK'], expected ['ACK', 'Data write: 03', 'ACK']
+[01:52:06] kept: 105 files in captures/bench_1225/8_15_20261227_014139/
+
+[01:52:06] 8.15 fail: see the rows above
+[01:52:06] log: captures/bench_1225/8_15_20261227_014139.log

@@ -77,7 +77,7 @@ makes of it. The command line does the same: <code>python3 tools/quickstart.py f
 <details id="reportbox" hidden><summary>The command line's report</summary><pre id="report"></pre></details>
 
 <details><summary>The program (edit it, then Run)</summary>
-<p style="font-size:.9rem">Assembly for one Keyer core (<a href="https://github.com/ahan17x/keyer/blob/fw/docs/isa.md">the instruction set</a>).
+<p style="font-size:.9rem">Assembly for one Keyer core (<a href="https://github.com/ahan17x/keyer/blob/master/docs/isa.md">the instruction set</a>).
 The edited text replaces the catalogue's firmware on core 0; clock, symbols and the host's message stay the catalogue's.</p>
 <textarea id="src" spellcheck="false"></textarea>
 <button class="quiet" id="reset">Back to the catalogue's program</button>
@@ -127,7 +127,7 @@ learned program beside the speaker for a message neither has seen.
 // repository's own files (files.json, copied by tools/playground.py build) in
 // /keyer, runs glue.py, and answers each Run with glue's handle().
 const $ = (id) => document.getElementById(id);
-let cat = [], catText = "", last = null, view = "all", py = null;
+let cat = [], catText = "", last = null, view = "all", py = null, dead = "";
 const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 async function boot() {
@@ -139,16 +139,25 @@ async function boot() {
     py.FS.writeFile("/keyer/" + rel, text);
   }
   py.runPython(await (await fetch("glue.py")).text());
-  $("status").textContent = "Ready (Python " + py.version + " in the browser).";
+  // py.version is Pyodide's version; Python's own is sys.version
+  const python = py.runPython("import sys; sys.version.split()[0]");
+  $("status").textContent = "Ready (Python " + python + " in the browser, Pyodide " + py.version + ").";
   $("run").disabled = false;
   learnReady();
 }
 
+// glue.py's handle() returns its own errors as {error}. A Python exception
+// that still gets here is a PythonError, and Python goes on working. Any
+// other error (a stack overflow inside Pyodide, say) leaves Pyodide unusable
+// for every later run, so the page says so instead of failing each run.
 function runPython(request) {
+  if (dead) return { error: dead };
   try {
     return JSON.parse(py.globals.get("handle")(JSON.stringify(request), catText));
   } catch (err) {
-    return { error: String(err) };
+    if (err && err.constructor && err.constructor.name === "PythonError") return { error: String(err) };
+    dead = "Python in this page has stopped (" + String(err) + "). Reload the page to run again.";
+    return { error: dead };
   }
 }
 
@@ -182,7 +191,7 @@ function pick() {
     : "<b>" + e.id + "</b>: " + e.title.replace(/&/g, "&amp;").replace(/</g, "&lt;") + ". " +
       "Core 0 runs <code>fw/" + e.fw + "</code> with its judge's message at " + (e.clk_hz / 1e6) + " MHz. " +
       "With the flip on, core 1 inverts one unit interval of the line <b>" + e.line + "</b> where the " +
-      "<a href=\"https://github.com/ahan17x/keyer/blob/fw/docs/faults.md\">fault matrix</a>'s rule puts it.";
+      "<a href=\"https://github.com/ahan17x/keyer/blob/master/docs/faults.md\">fault matrix</a>'s rule puts it.";
   $("verdict").innerHTML = ""; $("bytesout").innerHTML = ""; $("wave").innerHTML = "";
   $("views").hidden = true; $("reportbox").hidden = true;
 }
@@ -230,24 +239,46 @@ function show(r) {
   let v = "", b = "";
   if (r.kind === "quickstart") {
     const errs = r.received_errors;
-    if (r.flip) {
-      v = r.caught ? "<div class='verdict caught'>Caught: core 2's receiver reported the corrupted byte (" + errs.join(", ") + ") to the host.</div>"
-        : "<div class='verdict silent'>Silent: the byte changed and nothing reported it. 8N1 has no check on its data bits; flip the stop bit to see it caught.</div>";
-    } else {
+    // r.verdict is tools/playground.py's uart_verdict(): the page compares nothing itself
+    if (r.verdict === "caught") {
+      v = "<div class='verdict caught'>Caught: core 2's receiver reported the corrupted byte (" + errs.join(", ") + ") to the host.</div>";
+    } else if (r.verdict === "silent") {
+      v = "<div class='verdict silent'>Silent: the byte changed and nothing reported it. 8N1 has no check on its data bits; flip the stop bit to see it caught.</div>";
+    } else if (r.verdict === "masked") {
+      v = "<div class='verdict plain'>Masked: the flip changed nothing the receiver kept.</div>";
+    } else if (r.verdict === "ok") {
       v = "<div class='verdict plain'>The line decodes to the text, and core 2 received it unchanged.</div>";
+    } else {
+      v = "<div class='verdict silent'>Not the text: the line does not decode to the text sent, or core 2 did not receive it. " +
+        "The bytes that differ from the text are marked.</div>";
     }
-    b += byteRow("Clean copy:", r.decoded_clean, null, true);
+    b += byteRow("Text sent:", r.sent, null, true);
+    b += byteRow("Clean copy:", r.decoded_clean, r.sent, true);
     b += byteRow("Flipped copy:", r.decoded_flipped, r.decoded_clean, true, r.flipped_errors);
-    b += byteRow("Core 2 received:", r.received, r.decoded_clean, true, r.received_errors);
+    b += byteRow("Core 2 received:", r.received, r.flip ? r.decoded_clean : r.sent, true, r.received_errors);
     $("report").textContent = r.report;
     $("reportbox").hidden = false;
   } else {
-    const link = "<a href='https://github.com/ahan17x/keyer/blob/fw/docs/faults.md'>the fault matrix</a>";
+    const link = "<a href='https://github.com/ahan17x/keyer/blob/master/docs/faults.md'>the fault matrix</a>";
     if (r.flip) {
-      v = "<div class='verdict " + (r.outcome === "caught" ? "caught" : r.outcome === "silent" ? "silent" : "plain") +
-        "'>Core 1 flipped " + r.flip.line + " (" + r.flip.pin + ") for " + r.flip.width + " cycles at cycle " +
-        r.flip.start.toLocaleString() + ". This protocol's judge, decoding with sigrok, calls this flip <i>" +
-        r.outcome + "</i> in " + link + ".</div>";
+      const where = "Core 1 flipped " + r.flip.line + " (" + r.flip.pin + ") for " + r.flip.width +
+        " cycles at cycle " + r.flip.start.toLocaleString() + ". ";
+      // r.clean_copy is tools/playground.py's: the recorded outcome is the
+      // catalogue program's, and an edited program's only if its unflipped run is the same
+      if (r.clean_copy === "differs") {
+        v = "<div class='verdict plain'>" + where + "This program is edited, and its unflipped copy is not the " +
+          "catalogue program's (first difference at cycle " + r.clean_differs_at.cycle.toLocaleString() + ", " +
+          r.clean_differs_at.signal.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "). " +
+          "The outcome in " + link + " (<i>" + r.outcome + "</i>) is the catalogue program's, not this run's: " +
+          "the clean copy may not pass the judge at all. The judge needs sigrok and does not run in this page; " +
+          "<code>python3 tools/playground.py run " + r.id + " --flip --source FILE</code> runs it.</div>";
+      } else {
+        v = "<div class='verdict " + (r.outcome === "caught" ? "caught" : r.outcome === "silent" ? "silent" : "plain") +
+          "'>" + where + "This protocol's judge, decoding with sigrok, calls this flip <i>" +
+          r.outcome + "</i> in " + link + "." +
+          (r.clean_copy === "same" ? " The program is edited, but its unflipped copy equals the catalogue program's, so the outcome is its own too." : "") +
+          "</div>";
+      }
     }
     if (r.decoded_clean) {
       b += byteRow("Decoded (" + r.decoder.kind.toUpperCase() + "), clean:", r.decoded_clean, null, false);
@@ -320,10 +351,13 @@ window.onresize = () => { draw(); drawRecording(); drawReplay(); };
 let lindex = [], lspkText = "", lshow = null, llearn = null, lreplay = null, lrec = 0, lbooted = false;
 
 function learnPython(request) {
+  if (dead) return { error: dead };       // runPython's rule, for the same Pyodide
   try {
     return JSON.parse(py.globals.get("handle_learn")(JSON.stringify(request), lspkText));
   } catch (err) {
-    return { error: String(err) };
+    if (err && err.constructor && err.constructor.name === "PythonError") return { error: String(err) };
+    dead = "Python in this page has stopped (" + String(err) + "). Reload the page to run again.";
+    return { error: dead };
   }
 }
 const later = (f) => requestAnimationFrame(() => setTimeout(f, 20));   // lets the status line paint first

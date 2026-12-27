@@ -1,0 +1,86 @@
+{
+ "run": "devices",
+ "section": "BENCH 8.11",
+ "build": "keyer-s5-97-g24b0e02 N=3",
+ "clock_hz": 50000000,
+ "date": "2026-12-25T18:31:58",
+ "prediction": {
+  "text": "KEYER X3\nOLED TILE 0\nSTICK TILE 1\nBUZZER TILE 2",
+  "oled_writes": 10,
+  "colours": [
+   "#080000",
+   "#000800",
+   "#000008",
+   "#040404"
+  ],
+  "hz": 440.0014080045056,
+  "tone_s": 1.5
+ },
+ "ok": true,
+ "statuses": {
+  "run1": {
+   "oled": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "stick": [
+    0
+   ],
+   "tone": [
+    0
+   ]
+  },
+  "run2": {
+   "oled": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "stick": [
+    0
+   ],
+   "tone": [
+    0
+   ]
+  }
+ },
+ "statuses_ok": true,
+ "results": {
+  "i2c": true,
+  "buzzer": true,
+  "buzzer_hz": 440.00008012141063,
+  "at_once": true,
+  "stick": true,
+  "record": {
+   "rate": 1000000.0,
+   "samples": 15000000
+  },
+  "buffer": {
+   "rate": 25000000.0,
+   "samples": 32768
+  }
+ },
+ "lines": [
+  "i2c (sigrok on DIO 3, 4): 10 transfers, 1061 data bytes to 3C, as sent; every address and byte ACKed (1071 ACKs, by the display), no NACK, no warning",
+  "buzzer (sigrok pwm on DIO 1): 659 periods (the tone has 660), mean 2272.73 us = 440.000 Hz (sent 440.001 Hz, -0.000 %), each within 0.7 us of 2272.72 us",
+  "at once: I2C active 0.000 to 1656.909 ms, the stick's frame 0.057 to 0.172 ms, the buzzer 1.995 to 1500.859 ms (from the first edge of the three): the frame and the tone each overlap the I2C traffic",
+  "stick (sigrok rgb_led_ws281x on DIO 2, 25 MS/s buffer): #080000 #000800 #000008 #040404; sent #080000 #000800 #000008 #040404: as sent, no warning",
+  "  high times: a 0 400 to 400 ns, a 1 800 to 800 ns (one sample 40 ns; the datasheet's windows 250 to 550 and 650 to 950 ns: inside)",
+  "  in the same 1.31 ms: SCL (DIO 3) 228 edges, the buzzer (DIO 1) 0 edges"
+ ]
+}

@@ -28,8 +28,8 @@ section 14. This file is the programmer's view and the sizing decision.
 - **Buffer.** The entries live in the **program memory**: the host (or the
   firmware's loader) assigns a base word and a length (1..511 entries,
   since SEMANTICS 0.7 and the 512-word memory, D-072; 1..255 before) that
-  the program does not use. The I2C master firmware is 139 words, which
-  leaves 373 entries: a pointer write, a repeated START and a one-byte read
+  the program does not use. The I2C master firmware is 117 words (139
+  until 2026-12-26), which leaves 395 entries: a pointer write, a repeated START and a one-byte read
   with STOP (four bytes on the bus) take about 100 (section 5); a chip
   used purely as an analyser has 511. The host drains the buffer through
   the existing `IMEM_DATA` read and writes a waveform to replay through the
@@ -244,8 +244,8 @@ or decodes a saved capture, or the output of `drain` with `--group G`.
 `I2C_Q` = 30; the I2C slave model at 0x50 holds 0x5A at address 0x10):
 
 ```
-> keyerhost load fw/i2c_master.s -D I2C_Q=30          (from a PC; 139 words)
-loaded 139 words
+> keyerhost load fw/i2c_master.s -D I2C_Q=30          (from a PC; 117 words, 139 when this was recorded)
+loaded 117 words
 > keyerhost capture 0 C 4 C 8B 75                     (group 0, SCL/SDA, START trigger, words 8B..FF)
 armed
 > keyerhost run 1

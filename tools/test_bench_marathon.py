@@ -9,6 +9,8 @@ import json
 import os
 import sys
 
+import pytest
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 for _p in (HERE, os.path.join(HERE, "judges")):
     if _p not in sys.path:
@@ -103,3 +105,161 @@ def test_the_run_loop_with_the_board_replaced(tmp_path, monkeypatch):
     assert bm.main(["run", "--serial", "none", "--build", "test", "--plan", str(ppath), "--results", str(res),
                     "--resume"]) == 0
     assert calls == [] and len(res.read_text().splitlines()) == 2
+
+
+
+def test_a_capture_that_never_started_stops_the_sweep(tmp_path, monkeypatch):
+    """FB-052: the capture tool not starting (no .status file) is no result.
+    The row is tried once more; a second time stops the sweep with nothing
+    written for it, and the rows after it are not run."""
+    plan = {"rows": [bm.classify("uart"), bm.classify("ir_rc5")]}
+    ppath = tmp_path / "plan.json"
+    ppath.write_text(json.dumps(plan))
+    monkeypatch.setattr(bm, "ROOT", str(tmp_path))          # no captures/wf/*.status here
+    calls = []
+
+    def no_capture(case, args, name):
+        calls.append(name)
+        raise RuntimeError("the capture failed (captures/wf/%s.status)" % name)
+    monkeypatch.setattr(bm.bc, "run_board", no_capture)
+    res = tmp_path / "m.jsonl"
+    assert bm.main(["run", "--serial", "none", "--build", "test", "--plan", str(ppath), "--results", str(res)]) == 3
+    assert calls == ["cat_uart", "cat_uart"] and not res.exists()
+    # a capture that ran and went wrong (its .status exists) is that row's fail, and the sweep goes on
+    (tmp_path / "captures" / "wf").mkdir(parents=True)
+    (tmp_path / "captures" / "wf" / "cat_uart.status").write_text("done\n")     # an earlier take's
+    calls.clear()
+    assert bm.main(["run", "--serial", "none", "--build", "test", "--plan", str(ppath), "--results", str(res)]) == 3
+    assert calls == ["cat_uart", "cat_uart"] and not res.exists()                # the stale file did not count
+
+    def went_wrong(case, args, name):
+        calls.append(name)
+        (tmp_path / "captures" / "wf" / (name + ".status")).write_text("error the capture did not complete\n")
+        raise RuntimeError("the capture failed (captures/wf/%s.status)" % name)
+    monkeypatch.setattr(bm.bc, "run_board", went_wrong)
+    calls.clear()
+    assert bm.main(["run", "--serial", "none", "--build", "test", "--plan", str(ppath), "--results", str(res)]) == 1
+    got = [json.loads(ln) for ln in res.read_text().splitlines()]
+    assert [(g["id"], g["result"]) for g in got] == [("uart", "fail"), ("ir_rc5", "fail")] and len(calls) == 2
+
+
+
+def test_two_samples_a_cycle_are_read_one_way(tmp_path):
+    """FB-046: at two samples a clock cycle an edge time is a whole or a
+    half cycle. A steady 5-cycle clock sampled on the halves must read 5,
+    5, 5 (round-half-even read 6, 4, 6, 4), also when the sampler's phase
+    moves by a sample part way through."""
+    import bench_catalogue as bc
+    def clock(shift_from=None):          # 100 ns a period, 60 ns high, as the AD3 recorded AUDCK: edges on the halves
+        e = [(0.0, 0)]
+        for i in range(100):
+            d = 10.0 if shift_from is not None and i >= shift_from else 0.0
+            e += [(4930.0 + 100 * i + d, 1), (4990.0 + 100 * i + d, 0)]
+        return e
+    steady, moved = clock(), clock(45)
+    for e in (steady, moved):
+        rig = bc.CaptureRig({"DIO 6": e}, 20000.0, 50_000_000, {21: 6}, rate_hz=100_000_000)
+        rises = [c for c, v in rig.edges(21) if v == 1]
+        assert {b - a for a, b in zip(rises, rises[1:])} == {5}
+        assert rig.edges(21)[0][0] == 0
+    old = bc.CaptureRig({"DIO 6": steady}, 20000.0, 50_000_000, {21: 6})           # no rate: as before
+    rises = [c for c, v in old.edges(21) if v == 1]
+    assert {b - a for a, b in zip(rises, rises[1:])} == {4, 6}
+
+
+def test_time_zero_at_the_reset_mark():
+    """FB-051: a Record-mode recording starts seconds before the chip; with
+    a reset mark on a line, time 0 is its first rise."""
+    import bench_catalogue as bc
+    sigs = {"DIO 0": [(0.0, 0), (5_500_000.0, 1)],
+            "DIO 6": [(0.0, 0), (5_505_833.0, 1), (5_506_666.0, 0)],
+            "DIO 7": [(0.0, 1), (1000.0, 0)]}
+    t_end, out = bc.from_mark(11_000_000.0, sigs, 0)
+    assert t_end == 5_500_000.0
+    assert out["DIO 6"] == [(0, 0), (5833.0, 1), (6666.0, 0)]
+    assert out["DIO 7"] == [(0, 0)] and out["DIO 0"] == [(0, 1)]
+    with pytest.raises(bc.BenchError):
+        bc.from_mark(11_000_000.0, {"DIO 0": [(0.0, 0)], "DIO 6": [(0.0, 0)]}, 0)
+
+
+
+def test_a_bus_that_takes_three_samples_to_change():
+    """bench_marathon.md 4.4: lines written one after another pass through
+    states the recording mode cannot resolve; read as one bus, a change is
+    its last edge, and a line that goes and comes back in it does not move."""
+    import bench_catalogue as bc
+    sigs = {"DIO 6": [(0.0, 0), (1000.0, 1)],                       # b on
+            "DIO 9": [(0.0, 0), (900.0, 1), (1100.0, 0)],            # d on, then off again 200 ns later
+            "DIO 7": [(0.0, 0), (1000.0, 1), (5000.0, 0)],           # c on, off much later
+            "DIO 0": [(0.0, 0), (950.0, 1)]}                         # not one of the bus's lines
+    out = bc.settled(sigs, ["DIO 6", "DIO 9", "DIO 7"], 300.0)
+    assert out["DIO 6"] == [(0.0, 0), (1100.0, 1)] and out["DIO 7"] == [(0.0, 0), (1100.0, 1), (5000.0, 0)]
+    assert out["DIO 9"] == [(0.0, 0)] and out["DIO 0"] == sigs["DIO 0"]
+
+
+
+def test_only_the_rows_of_4_4_are_recorded_early():
+    """FB-054: the longer lead before the trigger is for the rows bench_marathon.md 4.4
+    names (they carry "expected" in the list), not for every row with an edge before the window."""
+    import json
+    with open(bm.PLAN) as f:
+        rows = json.load(f)["rows"]
+    assert bm.EARLY == {r["id"] for r in rows if r.get("expected") and r["mode"] in bm.BUFFERS}
+    assert "flexray" not in bm.EARLY
+
+
+def test_the_large_count_reads_the_results_and_adds(tmp_path):
+    import io
+    import json
+    import bench_marathon as bm
+    res = tmp_path / "m.jsonl"
+    res.write_text(json.dumps(dict(id="a", result="pass")) + "\n" + json.dumps(dict(id="b", result="fail")) + "\n"
+                   + json.dumps(dict(id="other", result="pass")) + "\n")
+    out = io.StringIO()
+    c = bm.Count(["a", "b", "c"], str(res), out=out)
+    assert c.text() == "2 of 3 done   1 pass   1 fail"
+    c.draw("c (record)")
+    c.add("c", "pass")
+    assert c.text() == "3 of 3 done   2 pass   1 fail"
+    c.close()
+    s = out.getvalue()
+    assert "\033#3" not in s and "now: c (record)" in s and s.endswith("\033[r\n")    # plain size
+    assert res.read_text().count("\n") == 3          # it only draws
+
+
+@pj.need_sigrok()
+def test_jtag_master_fails_when_the_scan_goes_to_the_other_register(tmp_path):
+    """QA F25: one wrong TMS level turns the 32-bit data scan into an
+    instruction scan with the same bits. The case's own check (without the
+    comparison with the model) now reads each scan with its register."""
+    c = bm.case_of("jtag_master")
+    rig = bm.golden(c)
+    clk = int(c["clk_hz"])
+    tck, tms = c["pins"]["tck"], c["pins"]["tms"]
+    edges = {p: rig.edges(p) for p in c["pins"].values()}
+    rises = [t for t, v in edges[tck][1:] if v == 1]
+    e = edges[tms]
+    highs = [(a[0], b[0]) for a, b in zip(e[1:], e[2:]) if a[1] == 1 and a[0] >= bm.SKIP]
+    one = [h for h in highs if sum(1 for t in rises if h[0] <= t < h[1]) == 1]
+    assert len(one) == 1, highs               # Select-DR-Scan of the data scan: TMS high for one TCK rise
+    late = next(t for t in rises if t >= one[0][1]) + 20        # ... and now for the next one too
+    good = str(tmp_path / "cat_jtag_master.csv")
+    bm.write_csv(good, edges, int(c["cycles"]), 10_000_000, 0, 0.0, clk)
+    bm.bc.judge_csv(c, good, clk, dio=bm.DIO, rate_hz=10_000_000)
+    bad = dict(edges)
+    bad[tms] = [(late if t == one[0][1] else t, v) for t, v in e]
+    path = str(tmp_path / "cat_jtag_master_bad.csv")
+    bm.write_csv(path, bad, int(c["cycles"]), 10_000_000, 0, 0.0, clk)
+    with pytest.raises(AssertionError) as x:
+        bm.bc.judge_csv(c, path, clk, dio=bm.DIO, rate_hz=10_000_000, model=False)
+    assert "sigrok read ['IR " in str(x.value) and "'IR 0001001000110100" in str(x.value), str(x.value)
+
+
+def test_the_reset_mark_firmware_raises_its_pin_at_the_start():
+    """fw/reset_mark.s on the model: uo3 (pin 19) is low from reset and
+    goes high within the first cycles after the start, and stays."""
+    rig = pj.Rig(pj.fw_path("reset_mark.s"), bm.CLK, {}, host_gap=0)
+    rig.run(cycles=200)
+    e = rig.edges(bm.RESET_MARK[1])
+    assert e[0][1] == 0 and [v for _, v in e[1:]] == [1], e
+    assert e[1][0] - getattr(rig, "c_run", 0) < bm.SKIP, e

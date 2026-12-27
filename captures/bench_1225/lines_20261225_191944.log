@@ -1,0 +1,6 @@
+[19:19:44] take: not filmed
+[19:19:44] build: keyer-s5-97-g24b0e02 N=3
+[19:19:44] lines (BENCH 8.1)
+
+[19:19:44] lines fail: the Dock is not connected (no /dev/cu.usbserial-...1): plug in its USB-C cable
+[19:19:44] log: captures/bench_1225/lines_20261225_191944.log

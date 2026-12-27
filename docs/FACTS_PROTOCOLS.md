@@ -28,6 +28,7 @@ of the source finds the rest.
 | SR1 | drand documentation: "Specification" (`docs/specification/`), "Getting Started - Developers" (`developer/`) and "HTTP API" (`developer/http-api/`) | <https://docs.drand.love/docs/specification/>, <https://docs.drand.love/developer/>, <https://docs.drand.love/developer/http-api/> | fetched 2026-12-16 (firmware session); sha256 `bfe56469…`, `e696906f…`, `cc87c4d0…` |
 | SR2 | drand mainnet relays: `GET /chains`, `GET /<quicknet hash>/info`, and `GET /<quicknet hash>/public/34876921` from both `api.drand.sh` and `drand.cloudflare.com` | <https://api.drand.sh/chains>, <https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/info> | fetched 2026-12-16 15:15 UTC (firmware session); the two relays returned the same round |
 | SR3 | Digilent WaveForms 3.24.4 help, bundled with the application: `doc/start10.html` ("Analog Discovery 3", section 8 "Digital I/O") | `/Applications/WaveForms.app/Contents/Resources/digilent/waveforms/doc/start10.html` | read 2026-12-16 (firmware session); sha256 `1cf00628…93d54c4f` |
+| SR4 | Digilent WaveForms 3.24.4 help, bundled with the application: `doc/script.html` (the Script tool's objects) and `doc/logic.html` (the Logic Analyzer) | `/Applications/WaveForms.app/Contents/Resources/digilent/waveforms/doc/` | read 2026-12-25 (firmware session); sha256 `b69a1b41…` (script.html), `0c7b404a…` (logic.html) |
 
 SR1 and SR2 were S90 and S91 in `docs/FACTS.md` on branch `fw` until
 2026-12-16 (commit 9fc5365, which `docs/catalogue.md` sections 1 to 4
@@ -48,6 +49,7 @@ still cite by those numbers).
 | B1 | The AD3 has 16 digital I/O, DIO 0 to 15, and 2 trigger I/O, LVCMOS 3.3 V; a pull of about 200 uA common to all DIO, selectable as pull-up, pull-down, keeper or none; input threshold 1.4 V by default; each channel has a 220 ohm series PTC and ESD diodes to GND and 3.3 V, protected from -20 V to +20 V | `docs/BENCH.md` section 7 (the catalogue's wiring on DIO 6 to 15) | SR3, section 8 | "16 Digital I/O (DIO 0-15) and 2 Trigger I/O channels"; "supplied at 3.3 V, LVCMOS3V3 standard"; "protection between -20 V and +20 V" | verified |
 | B2 | The Logic Analyzer's buffer holds up to 32 Ki samples a channel (16 Ki by default); the Pattern Generator's custom buffer up to 32 Ki samples a channel | `docs/BENCH.md` section 7 (a protocol too fast for Record mode is captured into the buffer) | SR3, section 8 | "buffer can be up to 32 Ki samples / channel (default is 16 Ki)" | verified |
 | B3 | SSD1306 I2C timing (Table 13-6, VDD 1.65 to 3.3 V, 25 C): clock cycle time tcycle at least 2.5 us (so 400 kHz is the fastest the datasheet promises); START hold and setup, STOP setup at least 0.6 us; data setup at least 100 ns; data hold for SDAIN at least 300 ns; rise and fall at most 300 ns; idle before a new transmission at least 1.3 us | `docs/BENCH.md` 8.2 (the OLED's fastest clock is reported against tcycle) | FACTS.md S41 (fetched again 2026-12-18 with plain curl, sha256 `d55f8753...` as on 2026-12-13), Table 13-6 | "tcycle Clock Cycle Time 2.5 - - us"; "tSD Data Setup Time 100 - - ns"; "tIDLE Idle Time before a new transmission can start 1.3 - - us" | verified |
+| B4 | The Script tool's `Logic.Time` object has `Position.value` (script.html lists "`.Time` `.Position.value` `.Base.value` `.Samples.value` `.Rate.value`"); the Logic Analyzer's help says "Position: adjusts the horizontal trigger position." Not in the help, measured on the bench 2026-12-25: the value is the time of the middle of the buffer from the trigger, in seconds (0.0013884 s with 32768 samples at 10 MS/s put the first sample 249.9 us before the trigger) | `tools/wf_capture_buf.sh` (`KEYER_WF_PRE_US`) | SR4; `captures/wf/cat_seven_segment.status`, `.csv` of 2026-12-25 23:3x |
 
 ## Order 1: `ir_rc6` (IR RC-6)
 
@@ -4945,3 +4947,378 @@ KH.26 (HUT 1.7) already covers 0x04 and the modifiers.
 |---|---|---|---|---|---|
 | BU.1 | Keyboard/Keypad page 0x07: 0x04 to 0x1D are a to z, 0x1E to 0x26 are 1 to 9, 0x27 is 0, 0x28 Return, 0x2C Spacebar, 0x2D "-", 0x37 ".", 0x39 Caps Lock, 0xE1 Left Shift, 0xE5 Right Shift | `tools/bench_usb.py` (`KEYS`, `CAPS`, `LSHIFT`), `tools/protomodels_usb_mac.py` (`char_of`, `SHIFTS`), `tools/test_bench_peers.py` (`test_usb_key_events`) | HUT 1.5 section 10, Keyboard/Keypad Page (0x07) | "04 Keyboard a and A"; "1D Keyboard z and Z"; "1E Keyboard 1 and !"; "27 Keyboard 0 and )"; "28 Keyboard Return (ENTER)"; "2C Keyboard Spacebar"; "2D Keyboard - and (underscore)"; "37 Keyboard . and >"; "39 Keyboard Caps Lock"; "E1 Keyboard LeftShift"; "E5 Keyboard RightShift" | verified |
 | BU.2 | The characters these keys give depend on the host's layout; Caps Lock is sent as an ordinary key, not a locking one | `docs/BENCH.md` 8.12 (the U.S. or ABC input source assumed), `tools/bench_usb.py` (Caps Lock pressed and released) | HUT 1.5 section 10, the page's footnotes 2 and 6 | "Typically remapped for other languages in the host system."; "Implemented as a non-locking key; sent as member of an array." | verified (that macOS's U.S. layout maps them as their names say is unverified) |
+
+## The night's bench runs (F-028, `docs/BENCH.md` 8.12 to 8.15)
+
+Sources: the USB 2.0 specification, `docs/FACTS.md` S1 (the local copy of
+the zip, `usb_20.pdf` sha256 `d39698a3…`, read as text on 2026-12-26; not
+fetched again, the download is behind a click-through); the WaveForms
+3.24.4 help bundled with the application, read on 2026-12-26 (SR4 for
+`script.html`; `doc/patterns.html`, sha256 `05783b9e…`); and measurements
+of this bench, kept under `captures/bench_1225/rx/measure/`.
+
+| Id | Fact | Used in | Source | Quote | Status |
+|---|---|---|---|---|---|
+| BN.1 | A host's answer within 7.5 bit times is measured at the host's port, not at the device | `tools/bench_usb.py` (`ACK_BY_BITS`, its docstring), `docs/BENCH.md` 8.12, FB-064 | S1 7.1.18.1 | "The maximum inter-packet delay for a host response is 7.5 bit times measured at the host's port pins." | verified |
+| BN.2 | A device waiting for the host's answer does not time out before 16 bit times, measured at the device's data pins | `tools/bench_usb.py` (`ACK_BY_BITS = 16.0`), `tools/test_bench_peers.py` (8 and 15 pass, 17 refused) | S1 7.1.19.1 | "will not time out before 16 bit times but will timeout before 18 bit times" | verified |
+| BN.3 | A Patterns signal's output is push-pull, open drain (0 and Z), open source or three-state; open-drain signals need an outside pull-up | `tools/bench_rx.py` (`script`: uio lines open drain, ui lines push-pull) | `doc/patterns.html` | "OD – Open Drain: The allowed values are 0 and Z." | verified |
+| BN.4 | Idle is the output while the generator is not running, which includes after a run is done | `tools/bench_rx.py` (`script`), FB-066 | `doc/patterns.html` | "selects the output for the idle state when the generator is not running" | verified |
+| BN.5 | On this AD3 an open-drain signal with Idle "1" is driven high when its run ends; with Idle "Z" it is released. Keyer in reset, a pattern ending low on DIO 9 and DIO 10, 5 MS/s: inside the pattern DIO 9 rises 41.6 us and DIO 10 40.2 us after falling together (a release of 40 us, the pull-ups' rise after it); at the end, with "1", both rise at the same sample 40.0 us after the fall; with "Z", 41.6 and 40.2 us | `tools/bench_rx.py` (`script`: an open-drain line idles "Z"), `test_an_open_drain_line_idles_released`, FB-066 | measured 2026-12-27 01:56, `captures/bench_1225/rx/measure/end_1.vcd.gz`, `end_Z.vcd.gz` and the scripts beside them | (measured) | measured; the help does not say it |
+| BN.6 | The rise of an open-drain line of this bench after the AD3 releases it, at 100 MS/s: DIO 9 (the breadboard row with the cable's jumper) 1.6 us, DIO 10 0.1 us (0.2 us at 5 MS/s) | `tools/bench_rx.py` (`RISE_NS`: 1.7 and 0.1 us in the replays that predict each row) | measured 2026-12-27, `captures/bench_1225/rx/measure/rise.vcd.gz` | (measured) | measured |
+| BN.7 | A custom pattern of this workspace holds at most 2048 samples a signal (`Samples.value` reads back 2048 for anything larger); the sample rate reads back rounded to four digits | `tools/bench_rx.py` (`SAMPLES`, the 0.1 % rate check) | read back from the application on 2026-12-26 with `tools/wf/keyer_rx.dwf3work`; the help gives 32 Ki for the device (B2) and does not give this figure | (measured) | measured for this workspace; not a limit of the AD3 (B2) |
+| BN.8 | The Script tool reaches a Patterns signal only if the workspace already has it (`Patterns.Channels.<name>`), and a Logic line's trigger as `Logic.Channels.<name>.Trigger.text` ("Ignore", "Rise", "Fall", "Edge", "High", "Low") | `tools/bench_rx.py`, `tools/bench_eth60.py` (`script`: trigger moved to DIO 5 Rise), `tools/wf/keyer_rx.dwf3work` | SR4 (`script.html`) for the object names; the trigger's values read back on 2026-12-26 | "Patterns.Custom.DIO0.custom = [0,1,0,1]" | verified (the example); the trigger texts measured |
+| BN.9 | The AD3's sample clock accuracy is not stated in the bundled help, so a rate measured with it (8.13's bit time, 100.0125 ns; 8.14's 378.8 kHz) is against the AD3's clock, of unknown error | `docs/BENCH.md` 8.13, 8.14; `tools/bench_eth60.py` (`BIT_TOL_NS`) | SR3 searched for "ppm", "accuracy", "oscillator" on 2026-12-27: no figure | - | **unverified** (no figure found) |
+
+## The I2C controller at 400 and 100 kHz (F-028, `fw/i2c_master.s`; sources `SKI.<n>`, facts `KI.<n>`)
+
+No source was fetched for this judge (the session had no network): every row below restates a row that is
+already in `docs/FACTS.md` or `docs/FACTS_PROTOCOLS.md` and names it, with that row's source and quote. The
+one document read in this session is the pinned sigrok decoder (SKI.3). The cycle figures of TASK.md are
+computed from these rows (KI.18). The machine's own rules that the judge leans on (a thread runs every
+second cycle, a pin write shows at the end of its slot, a pin read is two cycles late, FIFOs of 16 bytes)
+are `docs/isa.md` section 1, a repository document, and have no row here.
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKI.1 | NXP UM10204, I2C-bus specification and user manual, Rev. 7.0, 1 October 2021: the repository's FACTS S8 (the same file as SKT15.1, SKT21.3, SKT27.3, SKT35.2, SKT36.2, SKT49.2) | <https://www.nxp.com/docs/en/user-guide/UM10204.pdf> | `dc91f00f…` (as S8) | not fetched again; cited through the rows named in each fact |
+| SKI.2 | SFF Committee INF-8077i, 10 Gigabit Small Form Factor Pluggable Module (XFP MSA), Rev 4.5, 31 Aug 2005: SKT35.1 | <https://members.snia.org/document/dl/26514> | `17be5d8c…` (as SKT35.1) | not fetched again; fetched 2026-12-17 for SKT35.1 |
+| SKI.3 | sigrok libsigrokdecode `i2c/pd.py` at the pinned commit 71f4514 (the directory `proto_judge.DECODERS` points to) | pinned local copy (`scripts/sigrok_decoders.sh`) | `b6899137fb5b5054` (the same as SKT59.5) | read 2026-12-26 |
+| SKI.4 | Jane Street blog, the competition post: the repository's FACTS S18 | <https://blog.janestreet.com/protocol-emulator-asic-competition/> | as S18 | not fetched again (FACTS C17 was written from the copy of 2026-12-15) |
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KI.1 | START is SDA falling while SCL is high, STOP is SDA rising while SCL is high; data is stable while SCL is high; nine clocks per byte, the ninth the acknowledge; most significant bit first | TASK "Bus and pins", R4, R7; judge `bus_events`, `Bus`, `Controller` | FACTS P4 (S8 3.1.3 to 3.1.6); SKI.1 | "A HIGH to LOW transition on the SDA line while SCL is HIGH defines a START condition." | verified (P4) |
+| KI.2 | Bit rates: up to 100 kbit/s in Standard-mode, up to 400 kbit/s in Fast-mode | TASK R1 (the clock never above I2C_HZ); judge `MODES[...]["hz"]`, `timing` R1 | FACTS P5 (S8 section 1); KT15.18, KT15.20 (fSCL 0 to 400 and 0 to 100 kHz); SKI.1 | "up to 100 kbit/s in the Standard-mode, up to 400 kbit/s in the Fast-mode" | verified (P5) |
+| KI.3 | The competition names I2C at 100 and 400 kHz among the standard settings that are a good target | TASK first paragraph (why both modes are judged) | FACTS C17 (S18 FAQ "Which protocols, and how fast?"); SKI.4 | "Running protocols concurrently, or supporting both controller and target roles, is a plus but not required." | verified in C17 (fetched 2026-12-15); the post was not fetched again in this session, and no check is built on it |
+| KI.4 | The lines are open drain with pull-ups (wired AND), high when the bus is free | TASK "Bus and pins", R6; judge `timing` R6, the `bad` flag of `Bus` | KT15.17 (SKT15.1 3.1.1); SKI.1 | "must have an open-drain or open-collector to perform the wired-AND function" | verified (KT15.17) |
+| KI.5 | Fast-mode minimums: tLOW 1.3 us, tHIGH 0.6 us, tHD;STA 0.6 us, tSU;STO 0.6 us, tBUF 1.3 us, tSU;DAT 100 ns, tHD;DAT 0; fSCL 0 to 400 kHz | TASK table, R2, R3, R5; judge `MODES["fast"]` | KT15.18 (SKT15.1 Table 11); also KT21.7; SKI.1 | "tLOW LOW period of the SCL clock 4.7 - 1.3" | verified (KT15.18) |
+| KI.6 | Standard-mode minimums: tLOW 4.7 us, tHIGH 4.0 us, tHD;STA 4.0 us, tSU;STO 4.0 us, tBUF 4.7 us; fSCL 0 to 100 kHz | TASK table, R2, R5; judge `MODES["std"]` | KT15.20 (SKT15.1 Table 11); also KT27.20 to KT27.22, KT27.26, KT27.27; SKI.1 | "fSCL SCL clock frequency 0 100" | verified (KT15.20) |
+| KI.7 | tSU;DAT (data set-up before SCL rises): at least 250 ns in Standard-mode, 100 ns in Fast-mode | TASK table, R3; judge `MODES[...]["su_dat"]`, `timing` R3 | KT35.17 (SKT35.2 Table 11); also KT21.7, KT27.25; SKI.1 | "tSU;DAT data set-up time 250 - 100 - 50 - ns" | verified (KT35.17) |
+| KI.8 | Standard-mode tSU;STA (set-up of a repeated START: SCL high to SDA falling): at least 4.7 us | TASK table, R5; judge `MODES["std"]["su_sta"]` | KT27.23 (SKT27.3 Table 11); also KT35.19; SKI.1 | "tSU;STA set-up time for a repeated START condition 4.7" | verified (KT27.23) |
+| KI.9 | Fast-mode tSU;STA: at least 0.6 us | TASK table (marked unverified), R5; judge `MODES["fast"]["su_sta"]`, the note `UNVERIFIED` in its message | KT35.5 (SKT35.1 = SKI.2, INF-8077i Table 26, the I2C timing of an XFP module); no row quotes the Fast-mode column of UM10204 Table 11 for tSU;STA | "Clock Frequency fSCL 0 400 kHz" (the quote of KT35.5; its row lists tSU,STA at least 0.6 us) | verified in INF-8077i only (KT35.5); **unverified** as UM10204's figure, and TASK.md and the judge's message say so |
+| KI.10 | tHD;DAT is at least 0 for I2C-bus devices and is measured from SCL's falling edge; the judge asks for at least one core cycle | TASK R4; judge `timing` R4 | KT27.24 (SKT27.3 Table 11 and note [1]); KT21.8; SKI.1 | "measured from the falling edge of SCL" | verified (KT27.24) |
+| KI.11 | Data valid time tVD;DAT and tVD;ACK, from SCL low to SDA output: at most 0.9 us in Fast-mode, 3.45 us in Standard-mode; a limit on the device that answers a clock, and one that holds only when it does not stretch | TASK table and R7 (how late the judge's target changes SDA); judge `Bus` (`tvd`); not applied to the firmware | KT15.19 (SKT15.1 Table 11, notes 10, 11); KT21.8; KT35.18; SKI.1 | "time for data signal from SCL LOW to SDA output" | verified (KT15.19) |
+| KI.12 | A target may hold SCL low to make the controller wait (clock stretching) | TASK "Bus and pins", R8, R9; judge `Bus` (`stretch`), `judge_stretch`, `judge_timeout` | KT35.20 (SKT35.2 3.1.5, 3.1.9); KT15.22; SKI.1 | "it can hold the clock line SCL LOW to force the controller into a wait state" | verified (KT35.20) |
+| KI.13 | A real module is allowed to hold SCL low for up to 500 us (the XFP module's T_clock_hold) | TASK R8 (the longest stretch, 500 us); judge `STRETCH_MAX_US` | KT35.7 (SKT35.1 = SKI.2 Table 27, 4.4) | "Maximum time the XFP module may hold the SCL line low" | verified (KT35.7); an example of a real stretch, not a limit of the I2C-bus specification |
+| KI.14 | The first byte after a START is a 7-bit address followed by R/W: 0 = write, 1 = read | TASK "Bus and pins"; judge `Script`, `Bus` (read or write by bit 0) | KT15.15 (SKT15.1 3.1.10); SKI.1 | "This address is seven bits long followed by an eighth bit" | verified (KT15.15) |
+| KI.15 | A controller that receives acknowledges every byte but the last, which it does not acknowledge, before STOP or a repeated START | TASK host interface (READ); judge `Script.read`, `Bus` | KT36.11 (SKT36.2 3.1.6 item 5, 3.1.10); SKI.1 | "A controller-receiver must signal the end of the transfer to the target transmitter." | verified (KT36.11) |
+| KI.16 | After a NACK the controller can generate a STOP or a repeated START | TASK R10; judge `nack_script` | KT49.14 (SKT49.2 3.1.6); SKI.1 | "The controller can then generate either a STOP condition to abort the transfer" | verified (KT49.14) |
+| KI.17 | sigrok's `i2c` decoder at the pinned commit: reads SDA at each SCL rise, the ninth as ACK (0) or NACK (1); START is SDA falling and STOP SDA rising while SCL is high; a START with no STOP before it is "Start repeat"; the first byte gives "Address read/write" with the 7-bit address and the later bytes "Data read/write" by its bit 0; its only warning is "Unhandled address byte". Read here as well: while it collects the address byte it waits for SCL rises only, so a START or STOP before the first whole byte of a transfer is not seen; a first byte of 0xF0 to 0xF7 starts a 10-bit address; a byte's annotation is put out at its eighth clock, before the acknowledge | TASK R7; judge `sigrok_texts`, `event_texts`, `Script` (addresses 0x08 to 0x77, no START or STOP straight after a START), the recording cut in two at a timeout | KT49.28, KT59.11 (SKT59.5); SKI.3 `decode`, `handle_address_or_data`, `get_ack` | "Wait for a START condition (S): SCL = high, SDA = falling." | verified (read in the pinned source, 2026-12-26) |
+| KI.18 | The figures in core cycles: T = CLK_HZ / I2C_HZ = 150 and 125 (Fast-mode at 60 and 50 MHz), 600 and 500 (Standard-mode); Pe, the smallest even number of cycles at least T: 150, 126, 600, 500, so 400.000, 396.825, 100.000 and 100.000 kHz; each minimum of KI.5 to KI.9 rounded up to whole cycles (1.3 us = 78 and 65; 0.6 us = 36 and 30; 100 ns = 6 and 5; 4.7 us = 282 and 235; 4.0 us = 240 and 200; 250 ns = 15 and 13); tVD;DAT rounded down (54 and 45; 207 and 172) | TASK table, R1; judge `need`, `even_period`, `Bus` | computed from KI.2, KI.5 to KI.9, KI.11 and `docs/isa.md` section 1 (a thread executes every second cycle; a pin write shows at the end of its slot) | (computed, no quote) | computed |
+
+## The SPI target in clock modes 0 to 3 (F-028, `fw/spi_slave.s`; sources `SKS.<n>`, facts `KS.<n>`)
+
+Written 2026-12-26 with no network. Nothing was fetched in this session: every outside fact below comes
+from the pinned copy of sigrok's `spi` decoder, read in this session, or from a row that is already in
+`docs/FACTS.md` or `docs/FACTS_PROTOCOLS.md` with its own fetched source. A row that rests only on an
+earlier row says so in its status. The limits in core cycles (KS.12) are the project's own interface, not
+outside facts.
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKS.1 | sigrok `spi` decoder at the pinned commit 71f4514, `pd.py` and `__init__.py` | the pinned copy, `proto_judge.DECODERS`/spi/ (the same file as SKT1.2, SKT2.3, SKT22.3) | pd.py `ef9cac5098404dc1`, `__init__.py` `91b207f82c59fe1c` | pinned copy read 2026-12-26 (not fetched; the hash equals SKT1.2's, fetched 2026-12-17) |
+| SKS.2 | Rows of `docs/FACTS_PROTOCOLS.md`: KT5.2, KT5.4 (MRF24J40 data sheet, SKT5.1), KT17.1, KT17.2 (ST25R3916 data sheet, SKT17.1), KT2.3 (SKT2.1), KT52.1, KT52.2 (ADXL345 data sheet, SKT52.1), KT24.5 (ADNS-5020-EN data sheet, SKT24.1), KT1.1b, KT2.15, KT22.12 (the decoder) | repository | - | repository rows, read 2026-12-26; their sources were fetched 2026-12-17 by the sessions that wrote them |
+| SKS.3 | Rows of `docs/FACTS.md`: P3 (SPI mode 0, unverified there), C17 (the competition FAQ, S18), M47 (the decoder and a partial word, S71) | repository | - | repository rows, read 2026-12-26; S18 was fetched 2026-12-15 and not again here |
+| SKS.4 | The mode-0 judge of this firmware: `tools/test_fw_spi_slave.py` and its master `tools/protomodels_spi_slave.py`; `docs/isa.md` section 1 and its instruction tables; `docs/BUGS.md` rows 24 and 25 | repository | - | repository files, read 2026-12-26 |
+| SKS.5 | The session's brief for this judge (the interface of the four-mode firmware and its limits in core cycles) | - | - | given 2026-12-26; the project's own design, not an outside source |
+
+### Facts
+
+| # | Fact | Used at | Source | Source wording | Status |
+|---|---|---|---|---|---|
+| KS.1 | CPOL is the clock's level while inactive: 0 low, 1 high | TASK "clock modes"; judge `Master` (SCK's idle level), `test_spi_slave_selfcheck_master` | SKS.1 `pd.py` line 64; agrees with KT5.2 (mode 0,0 idles low) and KT52.2 (CPOL 1 idles high) | "Clock polarity (CPOL) = 0/1: Clock is low/high when inactive." | verified (decoder source; two device data sheets through SKS.2) |
+| KS.2 | CPHA 0: data is valid (sampled) on the leading clock edge; CPHA 1: on the trailing edge | TASK "clock modes"; judge `Master` (`fr.samp`), `sampling_level` | SKS.1 `pd.py` line 65 | "Clock phase (CPHA) = 0/1: Data is valid on the leading/trailing clock edge." | verified (decoder source) |
+| KS.3 | The mode number is CPOL * 2 + CPHA: (0,0) 0, (0,1) 1, (1,0) 2, (1,1) 3 | TASK hand-in (`SPI_MODE >> 1`, `SPI_MODE & 1`); judge `STACK` (cpol, cpha options), `Master` | SKS.1 `pd.py` lines 66 to 71 | "(1, 0): 2, # Mode 2" | verified (decoder source) |
+| KS.4 | The decoder samples MOSI and MISO at the rising clock edge in modes 0 and 3 and at the falling edge in modes 1 and 2 | TASK mode table; judge `sampling_level`, `decoded`, every decode check | SKS.1 `pd.py` lines 303 to 311; KT1.1b (mode 2), KT2.15 (mode 1), KT22.12 (mode 3) | "elif mode == 1 and clk == 1: # Sample on falling clock edge" | verified (decoder source) |
+| KS.5 | Data changes on the edge that is not the sampling edge (the shifting edge): falling in mode 0, rising in mode 1, falling in mode 3; rising in mode 2 | TASK mode table; judge `Master` (MOSI goes on the line at the shifting edge), `timing_faults` (MISO changes only after a shifting edge), `edges_as` and the wrong-mode check (the two kinds of edge change places in the mode of the other CPHA) | mode 0: KT5.4; mode 1: KT17.1, KT2.3; mode 3: KT52.2, KT24.5 (SKS.2). Mode 2: no row and nothing in SKS.1 | "updated on the falling edge of SCLK and should be sampled on the rising edge" (KT52.2, mode 3) | verified for modes 0, 1 and 3 (earlier rows, not fetched again); **unverified for mode 2** (taken by symmetry from KS.4, and it is the brief's rule, SKS.5). The decoder does not check when data changes, only its value at the sampling edge |
+| KS.6 | In CPHA 0 modes the first data bit must be on the line before the first clock edge of a frame | TASK "clock modes"; judge `Master` (first MOSI bit at CS_n's fall), `timing_faults` (MISO stable 2 cycles before the first sampling edge) | follows from KS.2: the first edge after idle is the leading edge, which samples | - | computed (from KS.2) |
+| KS.7 | The decoder's defaults are most significant bit first and 8-bit words; both are options | TASK "pins, frame"; judge `STACK` (`bitorder=msb-first:wordsize=8`), `to_bytes` | SKS.1 `pd.py` lines 101 to 103. That SPI devices commonly send MSB first: KT17.2, KT24.5; P3 states it from memory | "'default': 'msb-first', 'values': ('msb-first', 'lsb-first')" | verified (decoder option). MSB first is this firmware's own choice (SKS.5), not a rule of SPI |
+| KS.8 | With a CS# channel the decoder decodes only while CS# is asserted (active low by default), ignores clock edges while it is deasserted, and starts a new word at every CS# change | TASK "a frame is the time CS_n is low"; judge `STACK` (`cs_polarity=active-low`), traffic for another target, the wrong-idle start of a `proto_judge` recording | SKS.1 `pd.py` lines 291 to 296, `__init__.py`; KT22.12 | "If CS# is supplied, data is only decoded when CS# is asserted" | verified (decoder source) |
+| KS.9 | A word cut off by CS# is dropped without a warning; the decoder warns only of a word whose first bit came with CS# deasserted | judge `rtl_case` (the aborted frame's partial byte is in no row), `decoded` (row "Other" must be empty) | SKS.1 `pd.py` lines 210 to 213, 265 to 266; FACTS M47 | "CS# was deasserted during this data word!" | verified (decoder source) |
+| KS.10 | For each time CS# is asserted the decoder writes one "MOSI transfers" and one "MISO transfers" annotation with the bytes in hex, separated by spaces (an empty text when there was no whole byte), beside the "MOSI data" and "MISO data" rows | judge `decoded` (frames are compared one by one), `sigrok_faults(whole_only=True)` | SKS.1 `pd.py` lines 281 to 289; seen in this session's runs of sigrok-cli 0.7.2 | "' '.join(format(x.val, '02X') for x in self.mosibytes)" | verified (decoder source and run) |
+| KS.11 | The competition names SPI modes 0 to 3 among the standard settings that are a good target, and both roles as a plus | report.md (why the target gets the four modes); no check | FACTS C17 (S18, the FAQ) | "Running protocols concurrently, or supporting both controller and target roles, is a plus but not required." | verified by FACTS C17 on 2026-12-15; not fetched again in this session (no network), so nothing here relies on it |
+| KS.12 | The limits in core cycles. Master: SCK half period 10; CS_n low to the first edge 20; last edge to CS_n high 2; CS_n high between frames 32, after an abort 48, in every mode (until 2026-12-27 modes 1 to 3 had 24, 40, 56; the session's change after hand-in 1); SCK idle 2 cycles after CS_n rises. Target: MOSI read 2 to 7 cycles after the sampling edge; MISO changes 5 to 8 cycles after a shifting edge; MISO on 18 cycles after CS_n falls, off 24 cycles after it rises; filler 0xFF; FIFOs of 16 | TASK tables and rules; judge `LIMITS`, `HALVES`, `MOSI_HOLD`, `WIN`, `T_ON`, `T_OFF`, `FILL` | SKS.5 (all four modes); mode 0 also SKS.4: `HALF_MIN, CS_SETUP, CS_HOLD, CS_IDLE, AFTER_ABORT = 10, 20, 2, 32, 48`, `<= 18`, `<= 24`, `5 <= d <= 8`, `setup` 2, `hold` 1 | "HALF_MIN, CS_SETUP, CS_HOLD, CS_IDLE, AFTER_ABORT = 10, 20, 2, 32, 48" | the project's own interface, not an outside fact |
+| KS.13 | Numbers of the judge's own, where the brief gives a rule without a number: the first CS_n fall 64 cycles after the thread starts; a reply queued 2 cycles before CS_n falls counts for the frame's first byte; a run lasts 80 cycles after the last CS_n rise; MISO off 30 cycles after a frame broken off with SCK away from idle | TASK; judge `START`, `QUEUE_LEAD`, `TAIL`, `T_OFF_BREAK` | SKS.4: the mode-0 test starts its first frame after 32 cycles, queues a reply in the cycle CS_n falls, runs 60 cycles on, and gives its broken-off frames `t_dis=30` | "mm = master(t_dis=30)" | the judge's choices, each at or looser than what the mode-0 test asks of today's firmware; report.md says why |
+| KS.14 | A thread acts every second cycle, reads a pad two cycles late, and its pin write is on the pad in the next cycle: why the master's edges are put on both parities and why MISO cannot follow an edge in fewer than 5 cycles | TASK "times"; judge `parity`, `WIN` | `docs/isa.md` section 1 | "Pin reads return the pad level after a two-flop synchroniser (two core cycles of latency)." | repository (the chip's manual) |
+| KS.15 | In a `proto_judge.Rig` recording, and in the RTL run's, a change the master makes for cycle c is recorded at c + 1 and a change the core makes at the cycle it is on the pad. A Rig's first record is taken before the master's first call, with the ui pins at 0: CS_n reads low for one cycle | judge: its timing checks use the judge's own record of the pads, not `rig.edges`; `rtl_case`'s check only decodes and leaves out CS_n-low times with no whole byte | `tools/proto_judge.py` `Rig.__init__`, `Rig.step`; `test/test_catalogue.py` `Recorder.on_cycle` | "self.trace = [(0, m.pad())]" | repository (read in this session; shown by `test_spi_slave_selfcheck_rtl_case`) |
+| KS.16 | `BP0`/`BP1` read one pin and branch in one slot; a blocking wait watches one pin (`WT0 WT1 WTR WTF p` and their timeout forms); `INW rd` reads all 16 pins in one slot and does not branch; no instruction waits on two pins. With that and KS.14 a thread can look at CS_n and SCK in turn, one pin every second cycle, and no closer. Such a reader always tells a frame broken off with SCK back 2 cycles after CS_n from one that ended 2 cycles after its trailing edge, and fails to in one alignment of four when SCK is back 1 cycle after CS_n | TASK broken-off rule (CPHA 1: the byte of a broken-off eighth bit may be reported or not when SCK is back exactly 1 cycle after CS_n rose); judge `may_report`, `RETURNS` | `docs/isa.md` section 1 and its instruction tables (SKS.4) | "`BP0`/`BP1` observe the synchronised pin level."; "block until a falling edge at p is observed"; "rd = {level[15:8], level[7:0]} (ui then uio)" | repository (the chip's manual) for the instructions; the conclusion is the session's argument, checked by enumerating such a reader over every alignment (report.md), not shown on any firmware |
+
+## Outside judges: 10BASE-T (F-021 items 1 and 2, `docs/PEERS.md`)
+
+
+Every source below was fetched with a plain curl on 2026-12-24 into
+`fetch/` (or, for SPE.16 and SPE.17, read from the installed program or
+package). Quotes are at most 15 words. "verified" means the quoted source
+says it; every source here is secondary to IEEE 802.3, which could not be
+fetched (PE.20), so no row is verified against the standard itself.
+
+### Fact rows
+
+| # | Fact | Where used | Source | Quote | Status |
+|---|---|---|---|---|---|
+| PE.1 | 10BASE-T runs at 10 Mbit/s: a bit is 100 ns, a half bit 50 ns (3 cycles at 60 MHz) | `peers_eth.BIT_NS`, `HALF_NS`; the decoder's bit clock | SPE.3 | "A 10BASE-T network works at 10Mbps" | verified (secondary) |
+| PE.2 | Manchester doubles the symbol rate: two half-bit levels per bit | `peers_eth.halves()` | SPE.3 | "10BASE-T requires the bits to be "Manchester encoded"" | verified (secondary) |
+| PE.3 | The 802.3 convention: a 1 is low then high (rising mid-bit change), a 0 high then low | `halves()`, `_burst()` (rising = 1), `test_manchester_convention` | SPE.3; SPE.8 | SPE.3: "A logical '1' is sent as a low bit followed by a high bit." SPE.8: "lower speed versions of IEEE 802.3 (Ethernet) standards" use low–high for 1 | verified (two secondaries agree) |
+| PE.4 | "High" is the positive differential (TX+ above TX-) | `pair()`, `_level()`; the RX comparator mapping | the contract given to this judge; no fetched source states the sign convention of the pair | — | unverified (interpretation; `test_planted_fault_is_caught[invert]` shows the other sign fails) |
+| PE.5 | Preamble seven 0x55 bytes, then the SFD 0xD5 | `PREAMBLE`; the SFD search ("first two 1s in a row"); `preamble_bits == 64` | SPE.2 | "Ethernet preamble/SFD (synchronizer): 55 55 55 55 55 55 55 D5" | verified (secondary) |
+| PE.6 | Octets are sent least significant bit first | `bits_lsb_first()`, `bytes_lsb_first()` | SPE.7 | "within each octet, however, the least-significant bit is transmitted first." | verified (secondary, citing 802.3-2018 3.3) |
+| PE.7 | The FCS is CRC-32/ISO-HDLC: poly 0x04C11DB7 reflected, init and xorout all ones, check 0xCBF43926 | `fcs()` (zlib's `binascii.crc32`), `test_fcs_vectors` | SPE.10 | "poly=0x04c11db7 init=0xffffffff refin=true refout=true xorout=0xffffffff check=0xcbf43926" | verified; computed: zlib gives the check value |
+| PE.8 | The right-shifting CRC, appended least significant byte first and sent LSB first, is the 802.3 FCS on the wire; published vector: FCS `B3 31 88 1B` | `fcs()` (`struct.pack("<I", ...)`), `test_fcs_vectors` | SPE.7; SPE.2 | SPE.7: "transmit both data and the CRC least significant bit first, resulting in identical transmissions" | verified; computed: zlib on SPE.2's 60 bytes gives `B3 31 88 1B` |
+| PE.9 | **Receive jitter:** a station must accept frames whose zero crossings are each off by up to ±13.5 ns: wide pulses 73 to 127 ns, narrow 23 to 77 ns | `JITTER_LIMIT_NS`; `encode()` refuses more; the jitter tests at the limit; the sweep | SPE.5 test 14.2.2 (and SPE.4), both citing IEEE 802.3-2008 14.3.1.3.1 | "accept packets with a maximum jitter allowance of 13.5 ns" | verified against the UNH-IOL suites (secondary); unverified against 802.3. SPE.4 says this test "is not currently performed" |
+| PE.10 | **Clock tolerance:** each station's reference within ±100 ppm of nominal (so up to 200 ppm between two stations) | `PPM_LIMIT`; `encode()` refuses more; `test_rx_ppm_plus/minus`, `test_rx_jitter_ppm`; the TX rate check | SPE.11 (TI LMK61E0M datasheet, 8.4.2.2) | "within ±100 ppm of its nominal frequency" | **unverified** for 10BASE-T: a generic Ethernet statement in a clock vendor's datasheet, not clause 14 (none of the fetched clause 14 restatements gives a bit-rate tolerance; SPE.12, a PHY datasheet, only gives its own 50 ppm part requirement) |
+| PE.11 | Inter-frame gap at least 96 bit times (9.6 us at 10 Mbit/s) | TX check `gaps >= 9600 ns`; the echo gap is reported | SPE.9 | "The standard minimum interpacket gap for transmission is 96 bit times" | verified (secondary) |
+| PE.12 | A frame ends with the start of TP_IDL: positive for about 3 bit times, then idle | `TAIL_NS = 300` (encoder); TX check `tail_level == +1` (the length is reported, not judged) | SPE.3; SPE.4 test 14.1.7 (only "shall fit into the template defined in Figure 14-10") | SPE.3: "a positive pulse of about 3 bit-times, followed by an idle period" | unverified (the template's numbers are not in any fetched source) |
+| PE.13 | Frame length 64 to 1518 bytes, destination to FCS: minimum transmission 64 octets, maximum payload 1500 | `MIN_FRAME`, `MAX_FRAME`; the round trips at 64, 1474, 1518 | SPE.7 | "a requirement for a minimum frame transmission of 64 octets" ; "IEEE standards specify a maximum payload of 1500 octets" | verified (secondary); 1518 = 14 + 1500 + 4, computed |
+| PE.14 | Transmit timing: zero crossings at 8.0 and 8.5 BT after a trigger crossing within ±20 ns (without the twisted-pair model; ±11 ns with it) | TX check `max_dev_ns <= 20` (a fitted-grid deviation, not the UNH 8 BT window) | SPE.4 tests 14.1.10, 14.1.11 | "Zero crossings shall occur at 8.0 BT ±20 ns and 8.5 BT ±20 ns" | verified (secondary); the fitted grid is this judge's own stand-in |
+| PE.15 | pcap: magic 0xa1b2c3d4, version 2.4, a 4-byte link-layer header type field; LINKTYPE_ETHERNET = 1 | `write_pcap()`, `test_pcap_header` | SPE.13; SPE.14 | SPE.14: "LINKTYPE_ETHERNET 1 DLT_EN10MB IEEE 802.3 Ethernet (10Mb, 100Mb, 1000Mb, and up)" | verified |
+| PE.16 | The link-type field's top bits: FCS len (4 bits, in 16-bit words) and P (FCS length present); Ethernet's is 2 | `FCS_FIELD`, `test_pcap_header` | SPE.15 (SPE.13 has the same figure) | "Ethernet, for example, would have an FCS length value of 2" | verified |
+| PE.17 | TShark 5.0.1's preferences: `eth.fcs` (heuristic, never, always) and `eth.check_fcs` (validate the FCS); `eth.fcs.status` is the checksum status field | `fcs_prefs()`, `tshark()`, `test_tshark_reports_bad_fcs_as_bad` | SPE.16 (TShark's own `-G defaultprefs`); SPE.6 (field reference: `eth.fcs.status` "2.2.0 to 5.0.1") | SPE.16: "Whether to validate the Frame Check Sequence" ; "One of: heuristic, never, always" | verified (the program itself); older Wireshark's `eth.assume_fcs` is a fallback from memory, unverified |
+| PE.18 | `eth.fcs.status` values: 0 bad, 1 good (2 unverified, 3 not present) | `FCS_STATUS` | observed on TShark 5.0.1 (a bad FCS prints "[FCS Status: Bad]" and field value 0) | — | verified by observation for 0 and 1 only; 2, 3, 4 unverified (from memory) |
+| PE.19 | Link test pulses every 16 ms ±8 ms while idle | not judged: every test is shorter than 16 ms; pulses are only classified and listed | SPE.4 test 14.1.1 | "All repeating link test pulses shall be transmitted every 16 ms ±8 ms." | verified (secondary); not used for a verdict |
+| PE.20 | IEEE 802.3 itself was not fetched | everywhere a clause is cited | no SPE row (not kept): the Internet Archive's copy of `standards.ieee.org/getieee802/download/802.3-2005_section1.pdf` is IEEE's Terms of Use page, which must be accepted | "upon your acceptance of the following Terms of Use" | the terms were not accepted; nothing from the standard is used directly |
+| PE.21 | scapy 2.8.0 adds no Ethernet FCS: `Ether()` has no FCS field (`FCSField` is used only by other layers) | `scapy_frame()` + `with_fcs()`: the FCS is zlib's | SPE.18 (the installed package's `scapy/layers/l2.py`, `scapy/fields.py`) | `FCSField("fcs", 0, fmt="!I")` appears only in `MPacketPreamble` in l2.py | verified (read in the installed source) |
+
+### Source rows
+
+| # | Document | URL | sha256 prefix | Fetched |
+|---|---|---|---|---|
+| SPE.1 | fpga4fun, "10BASE-T FPGA interface" part 1 | https://www.fpga4fun.com/10BASE-T1.html | `adf3b85dba07` | 2026-12-24 |
+| SPE.2 | fpga4fun, part 2 (the published frame, preamble/SFD, checksum) | https://www.fpga4fun.com/10BASE-T2.html | `5ec50ec5c48f` | 2026-12-24 |
+| SPE.3 | fpga4fun, part 3 (Manchester, link pulse, TP_IDL) | https://www.fpga4fun.com/10BASE-T3.html | `d049a0571485` | 2026-12-24 |
+| SPE.4 | UNH-IOL, 10BASE-Te MAU Test Suite v1.1 (restates IEEE 802.3-2008 clause 14) | https://www.iol.unh.edu/sites/default/files/testsuites/ethernet/CL14_MAU/10BASE-Te_MAU_Test_Suite_v1.1.pdf | `eab3b626dd90` | 2026-12-24 |
+| SPE.5 | UNH-IOL, Embedded MAU Test Suite v5.2 (the same tests; the ± glyph lost in its text) | https://www.iol.unh.edu/sites/default/files/testsuites/ethernet/CL14_MAU/MAU_Test_Suite_v5.2.pdf | `265bbef93ac5` | 2026-12-24 |
+| SPE.6 | Wireshark display filter reference, `eth` | https://www.wireshark.org/docs/dfref/e/eth.html | `98a1dbb6a5e9` | 2026-12-24 |
+| SPE.7 | Wikipedia, "Ethernet frame" | https://en.wikipedia.org/wiki/Ethernet_frame | `91aa5a7a8172` | 2026-12-24 |
+| SPE.8 | Wikipedia, "Manchester code" | https://en.wikipedia.org/wiki/Manchester_code | `8985abf1ffe7` | 2026-12-24 |
+| SPE.9 | Wikipedia, "Interpacket gap" | https://en.wikipedia.org/wiki/Interpacket_gap | `b2efb7fadbab` | 2026-12-24 |
+| SPE.10 | RevEng CRC catalogue, 17 bits and up | https://reveng.sourceforge.io/crc-catalogue/17plus.htm | `73de6683711f` | 2026-12-24 |
+| SPE.11 | Texas Instruments, LMK61E0M datasheet | https://www.ti.com/lit/ds/symlink/lmk61e0m.pdf | `781d25ead5e7` | 2026-12-24 |
+| SPE.12 | Texas Instruments, DP83843 datasheet (a 10/100 PHY: its own 50 ppm clock requirement; not used for a limit) | https://www.ti.com/lit/ds/symlink/dp83843.pdf | `375dfba8351a` | 2026-12-24 |
+| SPE.13 | tcpdump.org, pcap-savefile(5) | https://www.tcpdump.org/manpages/pcap-savefile.5.txt | `7820aa9849a9` | 2026-12-24 |
+| SPE.14 | tcpdump.org, link-layer header types | https://www.tcpdump.org/linktypes.html | `87c0bfa93fb2` | 2026-12-24 |
+| SPE.15 | IETF draft-ietf-opsawg-pcap-04, "PCAP Capture File Format" | https://www.ietf.org/archive/id/draft-ietf-opsawg-pcap-04.txt | `fc16e0758bcc` | 2026-12-24 |
+| SPE.16 | TShark 5.0.1 (Git 87e776871a80), `tshark -G defaultprefs` output | `/opt/homebrew/bin/tshark` (saved as `fetch/tshark_5.0.1_defaultprefs.txt`) | `e827f04dd40e` | 2026-12-24 |
+| SPE.17 | Wireshark wiki, "Ethernet" (FCS handling; the eth_withfcs dissectors) | https://wiki.wireshark.org/Ethernet | `7557dbcb4842` | 2026-12-24 |
+| SPE.18 | scapy 2.8.0, installed package source (`scapy/layers/l2.py`, `scapy/fields.py`) | `/Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/scapy/` | not hashed (read in place) | 2026-12-24 |
+
+Also fetched and not relied on: the Wireshark user's guide preferences page
+(`wireshark_wsug_prefs.html`, `28b65963ad2f`) and the tshark man page
+(`tshark_man.html`, `db15fb354c04`).
+
+Refused, not fetched: IEEE 802.3-2005 section 1 through the Internet
+Archive (`web.archive.org/web/20160304052421id_/...802.3-2005_section1.pdf`)
+served IEEE's Terms of Use acceptance page instead of the PDF; the terms
+were not accepted and the copy was deleted (PE.20).
+
+## Outside judges: the USB host (F-021 item 4, `docs/PEERS.md`)
+
+
+Every row was written from a copy fetched on 2026-12-24 by plain curl (or
+`gh api` for repository metadata), kept in
+/Users/ahanshah/keyer-factory/peers/usb/fetch/. Quotes are at most 15 words.
+"verified" means the quote was read in the fetched copy named in Source.
+
+### Fact rows
+
+| Row | Fact | Where used | Source | Quote | Status |
+|---|---|---|---|---|---|
+| PU.1 | The host packet layer is usbhostslave, Steve Fielding's USB 1.1 host and function core, an OpenCores project mirrored on GitHub by freecores. | report, scripts/peers_usb_fetch.sh, test/peers_usb_tb.v | SPU.1 (RTL/wrapper/usbHost.v header) | "This file is part of the usbhostslave opencores effort." | verified |
+| PU.2 | Its version is 2.2 (register HOST_SLAVE_VERSION_REG reads 0x22; the run read 0x22). | report, test_peers_usb.py | SPU.1 (RTL/include/usbHostSlave_h.v); SPU.2 (commit list) | "`define USBHOSTSLAVE_VERSION_NUM 8'h22" / "usbhostslave Version 2.2 - Fixed bugs in low speed communications via hub." | verified |
+| PU.3 | Its license is the GNU LGPL 2.1 or later. | report, fetch script | SPU.1 (every RTL file header) | "either version 2.1 of the License, or (at your option) any later version." (of the "GNU Lesser General Public License") | verified |
+| PU.4 | usbhostslave supports low speed as a host, and was tested with a low-speed keyboard. | model choice | SPU.1 (doc/README.txt, version 0.7 note) | "with full speed flash dongle, low speed keyboard, and a PC in full and low speed modes." | verified |
+| PU.5 | usbhostslave's host waits 18 bit times for a response, sampling LS at 32 clocks of 48 MHz a bit. | test_peers_usb.py (time-out verdicts) | SPU.1 (RTL/include/usbSerialInterfaceEngine_h.v) | "`define RX_PACKET_TOUT 18" and "`define LS_OVER_SAMPLE_RATE 32" | verified |
+| PU.6 | usbhostslave's usbClk is 48 MHz within 0.25 %. | test_peers_usb.py HCLK_PS | SPU.1 (RTL/wrapper/usbHost.v) | "input usbClk;              //usb clock. 48Mhz +/-0.25%" | verified |
+| PU.7 | A low-speed device has its pull-up resistor on D-. | peers_usb_tb.v (the board's pull-up) | SPU.5 (usb_20.pdf section 7.1.5.1) | "Low-speed devices are terminated as shown in Figure 7-21 with the pull-up resistor on the D- line." | verified |
+| PU.8 | The pull-up is 1.5 kOhm +-5 %, and the host's pull-downs (D+ and D-) 15 kOhm +-5 %. | peers_usb_tb.v (the idle levels) | SPU.5 (Table 7-7 rows RPU, RPD; section 7.1.5) | "On downstream facing ports, RPD resistors (15 kΩ ±5%) must be connected from D+ and D- to ground." | verified |
+| PU.9 | At low speed J is differential 0 (D- high, D+ low) and K differential 1; idle is D- high. | peers_usb_tb.v, test_peers_usb.py (LINE_LS) | SPU.5 (Table 7-2) | "Data J state: Low-speed Differential “0”" ; "Differential “0” D- > VOH (min) and D+ < VOL (max)" | verified |
+| PU.10 | EOP is SE0 for about 2 bit times, then J for 1 bit time. | the firmware contract (cross-check only) | SPU.5 (Table 7-2) | "SE0 for approximately 2 bit times followed by a J for 1 bit time" | verified |
+| PU.11 | The host drives reset for at least 10 ms (TDRST); a root port's reset is at least 50 ms (TDRSTR). | report (the harness's 200 us reset is shorter: stated) | SPU.5 (section 7.1.7.5) | "The reset signaling must be driven for a minimum of 10ms (TDRST)." | verified |
+| PU.12 | A device that sees SE0 for more than 2.5 us may take it as a reset (TDETRST). | report (why a 200 us reset is enough for a device) | SPU.5 (section 7.1.7.5) | "sees an SE0 on its upstream facing port for more than 2.5 µs (TDETRST)" | verified |
+| PU.13 | A low-speed function transmits at 1.50 Mb/s +-1.5 % (TLDRATE). | report (the chip's 40 clocks a bit at 60 MHz is the nominal rate; the host's clock is 48 MHz -0.0016 %) | SPU.5 (section 7.1.11) | "transmitting (TLDRATE) is 1.50 Mb/s ±1.5% (15,000 ppm)" | verified |
+| PU.14 | The host waits at least 18 bit times for a response; a device must answer within 6.5 bit times (detachable cable, TRSPIPD1). | report | SPU.5 (sections 7.1.18.1, 7.1.19.1) | "The host will wait at least 18 bit times for a response to start" | verified |
+| PU.15 | The host stack is TinyUSB 0.21.0 (tag 0.21.0 = commit dae3f9a366bf). | report, fetch script | SPU.3 (src/tusb_option.h); SPU.4 (`gh api .../git/ref/tags/0.21.0`) | "#define TUSB_VERSION_MINOR     21" | verified |
+| PU.16 | TinyUSB is MIT licensed. | report, fetch script | SPU.3 (LICENSE) | "The MIT License (MIT)" | verified |
+| PU.17 | TinyUSB's usbh.c enumerates by itself: 8 bytes of the device descriptor at address 0, SET_ADDRESS, the full descriptor, the string language ID, the configuration (9 bytes, then full), SET_CONFIGURATION. | report, the step table | SPU.3 (src/host/usbh.c, process_enumeration) | "Get first 8 bytes of device descriptor for control endpoint size" | verified |
+| PU.18 | TinyUSB's waits: 150 ms debounce, 50 ms root reset, 2 ms after it, 10 ms recovery, 2 ms after SET_ADDRESS. | test_peers_usb.py IDLE_US_PER_MS (compressed) | SPU.3 (src/host/usbh.c, the ENUM_*_DELAY_MS enum) | "ENUM_RESET_ROOT_DELAY_MS           = 50,  // T(DRSTr)  minimum 50 ms for reset from root port" | verified |
+| PU.19 | TinyUSB retries a failed control transfer up to 3 times, then fails it; a failed transfer ends the enumeration. | report (the fault verdicts) | SPU.3 (src/host/usbh.c) | "USBH_CONTROL_RETRY_MAX = 3," | verified |
+| PU.20 | TinyUSB rejects a device descriptor whose type is not DEVICE or whose bMaxPacketSize0 is below 8. | test_peers_usb.py badlen | SPU.3 (src/host/usbh.c, ENUM_SET_ADDR) | "if (!(desc_device->bDescriptorType == TUSB_DESC_DEVICE && desc_device->bMaxPacketSize0 >= 8))" | verified |
+| PU.21 | TinyUSB's HID host sends SET_IDLE, then SET_PROTOCOL (boot by default, on a boot interface), then GET_DESCRIPTOR of the report descriptor. | report, the step table | SPU.3 (src/class/hid/hid_host.c) | "static uint8_t _hidh_default_protocol = HID_PROTOCOL_BOOT;" | verified |
+| PU.22 | A boot keyboard report is modifier, reserved, 6 keycodes; keycode 0x04 is 'a'. | test_peers_usb.py (the expected report) | SPU.3 (src/class/hid/hid.h) | "uint8_t keycode[6]; /**< Key codes of the currently pressed keys. */" ; "{'a'   , 'A'    }, /* 0x04 */" | verified |
+| PU.23 | TinyUSB's example hid_app.c asks for a report when a HID interface mounts and prints the key. | report | SPU.3 (examples/host/cdc_msc_hid/src/hid_app.c) | "// tuh_hid_report_received_cb() will be invoked when report is available" | verified |
+| PU.24 | Rejected: ultraembedded core_usb_host is full speed only; its Linux driver says low speed is unsupported. | report (rejected) | SPU.6 (README.md, linux/ue11-hcd.c) | "Only tested for USB-FS (Full Speed / 12Mbit/s) only." ; "// NOTE: Low speed devices are not supported!" | verified |
+| PU.25 | Rejected: Antmicro's cocotb_usb host model is full speed: it drives J as D+ high and is clocked at 48 MHz, four samples a 12 Mb/s bit, written for cocotb 1 (yield, fork). | report (rejected) | SPU.7 (cocotb_usb/host.py) | "# Packet gets multiplied by 4x so we can send using the" | verified |
+| PU.26 | Rejected: Linux's USB/IP vhci_hcd answers SET_ADDRESS itself, so the request would not reach the chip; Linux's control-message time-out is 5000 ms of real time. | report (rejected) | SPU.8 (drivers/usb/usbip/vhci_hcd.c, include/linux/usb.h) | "case USB_REQ_SET_ADDRESS:" ... "goto no_need_xmit;" ; "#define USB_CTRL_GET_TIMEOUT	5000" | verified |
+| PU.27 | Rejected: SpinalHDL's UsbOhci is an OHCI controller with a low/full-speed hub PHY (lowSpeed signals); it needs an OHCI driver and DMA memory, and SpinalHDL's licence field on GitHub is not a single SPDX id. | report (rejected) | SPU.9 (lib/src/main/scala/spinal/lib/com/usb/phy/UsbHubLsFs.scala; repo metadata) | "val lowSpeed = Bool()" | verified |
+| PU.28 | Rejected: Pico-PIO-USB supports a low-speed host, but on the RP2040's PIO. | report (rejected) | SPU.10 (README.md) | "USB host/device implementation using PIO of raspberry pi pico (RP2040)." | verified |
+| PU.29 | No cocotb USB host extension was found on PyPI under cocotbext-usb, cocotb-usb or cocotbext-usb2 (HTTP 404). | report (rejected) | SPU.11 (pypi.org JSON API) | (HTTP status 404) | verified |
+| PU.30 | Keyer's firmware contract (pins, the descriptors it answers, the key event format) | test_peers_usb.py, report | the task brief from the project owner, 2026-12-24 (inside the repository's process, not an outside fact) | - | not an outside fact |
+| PU.31 | A real host sends a low-speed keep-alive (an EOP) every frame (1 ms); the harness sends none, and with the host's clock compressed no device suspend time (3 ms) passes. | report (harness limits) | not fetched in this session | - | unverified |
+| PU.32 | A real host controller (OHCI) retries a failed transaction up to three times in hardware before reporting an error. | test/peers_usb/hcd_sim.c header | not fetched in this session | - | unverified |
+
+### Source rows
+
+| Row | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SPU.1 | freecores/usbhostslave at commit 3508a22f1c3df7cd3c86fd2e6e6a12e025c90305 (codeload tarball) | https://codeload.github.com/freecores/usbhostslave/tar.gz/3508a22f1c3df7cd3c86fd2e6e6a12e025c90305 | 64937e6e8c0da7c4 | 2026-12-24 (fetched twice, same sha256) |
+| SPU.2 | freecores/usbhostslave commit list (repo metadata) | `gh api repos/freecores/usbhostslave/commits` | - (API JSON, not kept) | 2026-12-24 |
+| SPU.3 | hathach/tinyusb at commit dae3f9a366bfcddbf9dcf1b48d7500286a849539 (codeload tarball; the tree equals the tag 0.21.0 tarball, compared file by file) | https://codeload.github.com/hathach/tinyusb/tar.gz/dae3f9a366bfcddbf9dcf1b48d7500286a849539 | efcaf00d35fc8f0e | 2026-12-24 |
+| SPU.4 | hathach/tinyusb tag 0.21.0 ref and release list | `gh api repos/hathach/tinyusb/git/ref/tags/0.21.0`, `.../releases` | - (API JSON) | 2026-12-24 |
+| SPU.5 | USB 2.0 Specification, usb_20.pdf inside usb_20_20250603.zip, linked from https://www.usb.org/document-library/usb-20-specification | https://www.usb.org/sites/default/files/usb_20_20250603.zip | zip 5fe9c53c04033818; usb_20.pdf d39698a33486c399 | 2026-12-24 |
+| SPU.6 | ultraembedded/core_usb_host at commit 81eb9f131dbb434a9047ae074fea5c31ef46ce5d | https://codeload.github.com/ultraembedded/core_usb_host/tar.gz/81eb9f131dbb434a9047ae074fea5c31ef46ce5d | dc289a1bde038e82 | 2026-12-24 |
+| SPU.7 | antmicro/usb-test-suite-cocotb-usb at commit efdd024d6a28ea954d436d0579ccfa0ad44cfe07 | https://codeload.github.com/antmicro/usb-test-suite-cocotb-usb/tar.gz/efdd024d6a28ea954d436d0579ccfa0ad44cfe07 | 4a235e9c46cbeb87 | 2026-12-24 |
+| SPU.8 | torvalds/linux at commit 19ccdec18fd37b0d8444f1eccf231f2e344450a2: drivers/usb/usbip/vhci_hcd.c, include/linux/usb.h | https://raw.githubusercontent.com/torvalds/linux/19ccdec18fd37b0d8444f1eccf231f2e344450a2/drivers/usb/usbip/vhci_hcd.c (and .../include/linux/usb.h) | vhci_hcd.c b55ea7dddb6e8d72; usb.h d433448251663738 | 2026-12-24 |
+| SPU.9 | SpinalHDL/SpinalHDL at commit 22caf89b18b42261b62742c2303ee9b137076573: UsbHubLsFs.scala; repo metadata | https://raw.githubusercontent.com/SpinalHDL/SpinalHDL/22caf89b18b42261b62742c2303ee9b137076573/lib/src/main/scala/spinal/lib/com/usb/phy/UsbHubLsFs.scala | 815315736e1e5a64 | 2026-12-24 |
+| SPU.10 | sekigon-gonnoc/Pico-PIO-USB at commit 619cbf2d22bb07fe57a8c728c0a3d17b055db9d3: README.md | https://raw.githubusercontent.com/sekigon-gonnoc/Pico-PIO-USB/619cbf2d22bb07fe57a8c728c0a3d17b055db9d3/README.md | 3224d41a04d7bfec | 2026-12-24 |
+| SPU.11 | PyPI JSON API for cocotbext-usb, cocotb-usb, cocotbext-usb2 (404) and usb-protocol (200, 0.9.2, BSD) | https://pypi.org/pypi/<name>/json | - | 2026-12-24 |
+| SPU.12 | usb.org USB 2.0 document page (to find the current zip) | https://www.usb.org/document-library/usb-20-specification | 10ad3f77f6d5f951 | 2026-12-24 |
+
+The zip of SPU.5 also contains an adopters agreement PDF; it was not opened
+or accepted. Only usb_20.pdf was read.
+
+## Outside judges: the ARP and ping responder (F-021 item 3, `fw/eth_10bt_arp_ping.s`, `docs/PEERS.md`)
+
+
+Every source below was fetched with a plain curl on 2026-12-24 into `fetch/`
+(no header or user agent changed, no account, no terms). The hash is the
+sha256 of the file as saved. The 10BASE-T wire facts are not fetched here:
+they come from the parallel 10BASE-T judge's sources (its PE rows) and are
+listed as such.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SPR.1 | RFC 826, An Ethernet Address Resolution Protocol | https://www.rfc-editor.org/rfc/rfc826.txt | 01bc62fe6a37e90f | 2026-12-24 |
+| SPR.2 | RFC 791, Internet Protocol | https://www.rfc-editor.org/rfc/rfc791.txt | 6cfb387fcecfc1b7 | 2026-12-24 |
+| SPR.3 | RFC 792, Internet Control Message Protocol | https://www.rfc-editor.org/rfc/rfc792.txt | 58714393ded142ba | 2026-12-24 |
+| SPR.4 | RFC 1071, Computing the Internet Checksum | https://www.rfc-editor.org/rfc/rfc1071.txt | e10dfd6816447843 | 2026-12-24 |
+| SPR.5 | RFC 1624, Computation of the Internet Checksum via Incremental Update | https://www.rfc-editor.org/rfc/rfc1624.txt | 19a315a615937066 | 2026-12-24 |
+| SPR.6 | RFC 1918, Address Allocation for Private Internets | https://www.rfc-editor.org/rfc/rfc1918.txt | 56c43465298772bc | 2026-12-24 |
+| SPR.7 | RFC 894, IP Datagrams over Ethernet Networks | https://www.rfc-editor.org/rfc/rfc894.txt | be88b9301e53f986 | 2026-12-24 |
+| SPR.8 | RFC 5227, IPv4 Address Conflict Detection | https://www.rfc-editor.org/rfc/rfc5227.txt | bfe6de915c68fddf | 2026-12-24 |
+| SPR.9 | RFC 1122, Requirements for Internet Hosts: Communication Layers | https://www.rfc-editor.org/rfc/rfc1122.txt | 9f526e6bebc86832 | 2026-12-24 |
+| SPR.10 | IANA IEEE 802 Numbers (EtherTypes) | https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.txt | c6019ad481530e36 | 2026-12-24 |
+| SPR.11 | IANA ARP Parameters | https://www.iana.org/assignments/arp-parameters/arp-parameters.txt | a45934a454d1a40d | 2026-12-24 |
+| SPR.12 | IANA Protocol Numbers | https://www.iana.org/assignments/protocol-numbers/protocol-numbers.txt | 0ead2d95b73b81f5 | 2026-12-24 |
+| SPR.13 | iputils ping manual page source, tag 20250605 (latest release) | https://raw.githubusercontent.com/iputils/iputils/20250605/doc/ping.xml | aea641ae60e6eee4 | 2026-12-24 |
+| SPR.14 | iputils arping manual page source, tag 20250605 | https://raw.githubusercontent.com/iputils/iputils/20250605/doc/arping.xml | e239072667b8f5b2 | 2026-12-24 |
+| SPR.15 | iputils ping/ping.c, tag 20250605 | https://raw.githubusercontent.com/iputils/iputils/20250605/ping/ping.c | cbda22a3d1612ad1 | 2026-12-24 |
+| SPR.16 | iputils ping/ping_common.c, tag 20250605 | https://raw.githubusercontent.com/iputils/iputils/20250605/ping/ping_common.c | 6b20a7ca5a76c1b4 | 2026-12-24 |
+| SPR.17 | iputils arping.c, tag 20250605 | https://raw.githubusercontent.com/iputils/iputils/20250605/arping.c | 4d4013feb6bdfbf8 | 2026-12-24 |
+| SPR.18 | scapy doc/scapy/usage.rst, tag v2.8.0 | https://raw.githubusercontent.com/secdev/scapy/v2.8.0/doc/scapy/usage.rst | 99c35c17de86af18 | 2026-12-24 |
+| SPR.19 | scapy scapy/layers/l2.py, tag v2.8.0 (identical, line endings aside, to the installed 2.8.0) | https://raw.githubusercontent.com/secdev/scapy/v2.8.0/scapy/layers/l2.py | f8bc390e9cd3ee0d | 2026-12-24 |
+| SPR.20 | scapy scapy/layers/inet.py, tag v2.8.0 (same check) | https://raw.githubusercontent.com/secdev/scapy/v2.8.0/scapy/layers/inet.py | 41eb7b54d61f5e7a | 2026-12-24 |
+| SPR.21 | scapy scapy/packet.py, tag v2.8.0 (same check) | https://raw.githubusercontent.com/secdev/scapy/v2.8.0/scapy/packet.py | 1abcfcadb30c92ce | 2026-12-24 |
+| SPR.22 | Linux net/ipv4/ip_input.c, tag v6.12 | https://raw.githubusercontent.com/torvalds/linux/v6.12/net/ipv4/ip_input.c | 9edfc278895d99c3 | 2026-12-24 |
+| SPR.23 | Linux net/ipv4/icmp.c, tag v6.12 | https://raw.githubusercontent.com/torvalds/linux/v6.12/net/ipv4/icmp.c | 5ffc1e0623934dd4 | 2026-12-24 |
+| SPR.24 | Linux net/ipv4/arp.c, tag v6.12 (fetched; no row uses it yet) | https://raw.githubusercontent.com/torvalds/linux/v6.12/net/ipv4/arp.c | dcff0b410298b7fc | 2026-12-24 |
+
+The GitHub runner's kernel and iputils versions are not known yet; SPR.15
+to SPR.17 and SPR.22 to SPR.23 are the current upstream code, and phase 2
+must record the runner's versions (`uname -r`, `ping -V`).
+
+### Facts
+
+| id | fact | used at | source | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| PR.1 | ARP packet: hrd (16 bits), pro (16), hln (8), pln (8), op (16), sha, spa, tha, tpa, no padding between addresses. | TASK ARP fields; judge ARP builder | SPR.1 | "There are no padding bytes between addresses." | verified |
+| PR.2 | hrd, pro and op are sent most significant byte first. | TASK byte order | SPR.1 | "only 3 byte pairs are defined to be words (ar$hrd, ar$pro and ar$op)" | verified |
+| PR.3 | op REQUEST = 1, REPLY = 2; hrd Ethernet = 1. | TASK ARP fields | SPR.1, SPR.11 | "ares_op$REQUEST (= 1, high byte transmitted first) and" | verified |
+| PR.4 | A request is answered when the receiver is the target protocol address, and discarded otherwise. | TASK what to answer | SPR.1 | "?Am I the target protocol address?" | verified |
+| PR.5 | The reply swaps the address fields, puts the local addresses in the sender fields, sets op to REPLY. | TASK ARP reply | SPR.1 | "putting the local hardware and protocol addresses in the sender fields." | verified |
+| PR.6 | The reply goes to the new target hardware address (the requester's sha). | TASK ARP reply, Ethernet destination | SPR.1 | "Send the packet to the (new) target hardware address on" | verified |
+| PR.7 | The Ethernet broadcast address is all ones. | TASK which frames are accepted | SPR.1 | "all ones in the case of the 10Mbit Ethernet" | verified |
+| PR.8 | EtherTypes: 0x0800 IPv4, 0x0806 ARP, 0x86DD IPv6. | TASK dispatch and ignore list | SPR.10 | "0806 - - Address Resolution Protocol (ARP)" | verified |
+| PR.9 | ARP hardware type 1 is Ethernet. | TASK ARP fields | SPR.11 | "1     Ethernet (10Mb)" | verified |
+| PR.10 | IP over Ethernet: type 0x0800; data field at least 46 octets. | TASK padding to 60 bytes before the FCS | SPR.7 | "data field of a packet sent over an Ethernet is 46 octets" | verified |
+| PR.11 | Padding is zero octets and is not counted in the IP total length. | TASK reply padding; ignoring request padding | SPR.7 | "(with octets of zero) to meet the Ethernet minimum frame size." | verified |
+| PR.12 | IP version 4; IHL counts 32-bit words, at least 5. | TASK request checks (IHL 5 required) | SPR.2 | "the minimum value for a correct header is 5." | verified |
+| PR.13 | Total Length is the datagram's length in octets, header and data. | TASK data length = total length - 28 | SPR.2 | "Total Length is the length of the datagram, measured in octets," | verified |
+| PR.14 | Flags: bit 0 reserved, DF, MF; then a 13-bit fragment offset. | TASK fragments ignored | SPR.2 | "Bit 2: (MF) 0 = Last Fragment, 1 = More Fragments." | verified |
+| PR.15 | A datagram with TTL 0 must be destroyed. | TASK reply TTL 1 to 255 | SPR.2 | "If this field contains the value zero, then the datagram must be destroyed." | verified |
+| PR.16 | Header checksum: ones' complement of the ones' complement sum of the header's 16-bit words, the field taken as zero. | TASK IP checksum | SPR.2 | "one's complement of the one's complement sum of all 16 bit words" | verified |
+| PR.17 | IP protocol 1 is ICMP. | TASK request checks | SPR.12 | "1    ICMP               Internet Control Message" | verified |
+| PR.18 | Echo message: type 8; echo reply: type 0; code 0; then checksum, identifier, sequence number, data. | TASK ICMP fields | SPR.3 | "0 for echo reply message." | verified |
+| PR.19 | A reply reverses the addresses, sets type 0 and recomputes the checksum. | TASK ping reply | SPR.3 | "the source and destination addresses are simply reversed," | verified |
+| PR.20 | ICMP checksum covers the ICMP message from the type; an odd length is padded with a zero octet. | TASK ICMP checksum | SPR.3 | "If the total length is odd, the received data is padded with one octet of zeros" | verified |
+| PR.21 | The data of the echo must be returned in the reply. | TASK echoed fields | SPR.3 | "The data received in the echo message must be returned in the echo reply message." | verified |
+| PR.22 | Every host MUST implement an Echo server; the reply MUST include all the request's data. | report (what this responder does not meet: pings over 8 data bytes are ignored) | SPR.9 3.2.2.6 | "Data received in an ICMP Echo Request MUST be entirely included" | verified |
+| PR.23 | An Echo Request to an IP broadcast or multicast address MAY be silently discarded. | TASK ignore list | SPR.9 3.2.2.6 | "destined to an IP broadcast or IP multicast address MAY be silently discarded." | verified |
+| PR.24 | The reply's source address is the request's specific destination. | TASK reply source 10.42.0.2 | SPR.9 3.2.2.6 | "The IP source address in an ICMP Echo Reply MUST be the same" | verified |
+| PR.25 | A host MUST verify the IP header checksum and silently discard a bad one; version not 4 is discarded. | TASK request checks | SPR.9 3.2.1.1, 3.2.1.2 | "A host MUST verify the IP header checksum on every received" | verified |
+| PR.26 | Ones' complement addition uses an end-around carry. | TASK checksum arithmetic | SPR.4 | "computed by means of an "end around carry"" | verified |
+| PR.27 | The sum may be taken in any order if byte parity is kept, so swapping the two 4-byte addresses leaves it unchanged. | report (checksum reasoning) | SPR.4 | "As long as the even/odd assignment of bytes is respected" | verified |
+| PR.28 | Incremental update: HC' = ~(~HC + ~m + m'). | report (type 8 to 0 needs the old checksum and no data) | SPR.5 Eqn. 3 | "= ~(~HC + ~m + m')" | verified |
+| PR.29 | 10.0.0.0/8 is private address space. | TASK addresses | SPR.6 | "10.0.0.0        -   10.255.255.255  (10/8 prefix)" | verified |
+| PR.30 | A first MAC octet with bit 1 set is a locally administered address and bit 0 set is a group (multicast) address, so 02:... is a local unicast MAC. | TASK addresses; multicast rule | IEEE 802 (not fetched) | - | unverified |
+| PR.31 | An ARP Probe has sender IP all zeroes. | report (probes not tested; answered like any request) | SPR.8 2.1.1 | "'sender IP address' field MUST be set to all zeroes" | verified |
+| PR.32 | ping exits with code 1 if it receives no reply at all. | TASK Linux check | SPR.13 | "does not receive any reply packets at all it will exit with code 1." | verified |
+| PR.33 | ping's default is 56 data bytes. | TASK and report (default ping is ignored) | SPR.13 | "default is 56, which translates into 64 ICMP data bytes" | verified |
+| PR.34 | ping takes a reply when it is of type ECHOREPLY with its own identifier (raw socket; the kernel matches for a datagram socket). | TASK identifier echoed | SPR.15, SPR.16 | "if (!is_ours(rts, sock, icp->un.echo.id))" | verified |
+| PR.35 | ping does not count a reply whose ICMP checksum fails, and counts a repeated sequence as a duplicate. | TASK checksum, one reply per request | SPR.16 gather_statistics | "++rts->nrepeats;" | verified |
+| PR.36 | ping compares data from byte 16 on (after its timestamp) and times replies when it sends at least 16 data bytes. | report and judge (for 0 to 8 bytes ping checks no data: scapy must) | SPR.15, SPR.16 | "if (rts->datalen >= (int)sizeof(struct timeval))	/* can we time transfer */" | verified |
+| PR.37 | arping broadcasts first and sends unicast after a reply. | TASK unicast ARP requests answered | SPR.14 | "Normally arping starts from sending broadcast, and switch to unicast after reply received." | verified |
+| PR.38 | arping -w with -c exits 0 if count replies arrive before the deadline. | TASK Linux check | SPR.14 | "exit with status 0 if count replies are received before the deadline expiration" | verified |
+| PR.39 | arping accepts a reply when spa is the address asked, tpa its own address, tha its own MAC, pln 4. | TASK ARP reply fields | SPR.17 recv_pack | "if (src_ip.s_addr != ctl->gdst.s_addr)" | verified |
+| PR.40 | scapy Ether.answers: same type, then the payloads answer. | judge | SPR.19 | "if self.type == other.type:" | verified |
+| PR.41 | scapy ARP.answers: op is the request's op + 1 and psrc matches the request's pdst. | judge | SPR.19 | "if self.op != other.op + 1:" | verified |
+| PR.42 | scapy IP.answers (checkIPaddr): reply dst = request src, reply src = request dst, same proto. | judge | SPR.20 | "elif (self.dst != other.src):" | verified |
+| PR.43 | scapy ICMP.answers: type pair (8, 0) and equal id and seq; no checksum or data check. | judge (checksums and data checked separately) | SPR.20 | "self.id == other.id and" | verified |
+| PR.44 | srp() sends and receives at layer 2. | judge (the local judge uses scapy's matching, not its sockets) | SPR.18 | "The function srp() do the same for layer 2 packets" | verified |
+| PR.45 | Linux drops IPv4 with IHL < 5 or version not 4, checks the header checksum, and trims to Total Length. | TASK padding; reply header | SPR.22 ip_rcv_core | "Our transport medium may have padded the buffer out." | verified |
+| PR.46 | Linux drops frames addressed to another host's MAC. | TASK reply destination MAC | SPR.22 | "if (skb->pkt_type == PACKET_OTHERHOST) {" | verified |
+| PR.47 | Linux validates the ICMP checksum on receive. | TASK ICMP checksum | SPR.23 icmp_rcv | "if (skb_checksum_simple_validate(skb))" | verified |
+
+### Wire facts: from the 10BASE-T judge (PE rows)
+
+Not fetched here; the 10BASE-T judge owns their sources
+(/Users/ahanshah/keyer-factory/peers/eth/facts.md). Phase 2 cites the PE id
+each row rests on; the status is that PE row's status. The wire code itself
+(tools/peers_eth.py) is that judge's, used unchanged.
+
+| id | fact | used at | PE rows |
+|---|---|---|---|
+| PR.W1 | 10 Mbit/s Manchester, IEEE 802.3 convention (the serializer's "a 1 is low then high"), least significant bit of each byte first. | TASK pins | PE.1, PE.2, PE.3, PE.6 |
+| PR.W2 | Preamble 7 octets 0x55, then the SFD 0xD5. | TASK reply framing | PE.5 |
+| PR.W3 | FCS: CRC-32 (reflected, init all ones, complemented), over destination MAC to the end of the padding, sent least significant bit first. | TASK FCS | PE.7, PE.8 |
+| PR.W4 | Frame 64 to 1518 octets from destination MAC to FCS (60 to 1514 before the FCS). | TASK padding; judge frames | PE.13 |
+| PR.W5 | Inter-frame gap 96 bit times (9.6 us). | TASK timing | PE.11 |
+| PR.W6 | Link test pulses every 16 ms +- 8 ms while idle, and 16 +- 8 ms from the start of TP_IDL to the first; pulse about 100 ns. | TASK link pulses | PE.19 (pulse width: no PE row; 6 cycles, 4 to 9 accepted, is this judge's choice) |
+| PR.W7 | A frame ends with TP_IDL (positive for about 2 to 3 bit times, then idle). | TASK frame end; the serializer's tail | PE.12 |
+| PR.W8 | Receive jitter: zero crossings up to +-13.5 ns off; the judge drives 4 ns (the frozen receiver's measured tolerance is lower, FB-039), 8 ns reported. | judge `JITTER_NS`, `test_report_jitter_8ns` | PE.9 |
+| PR.W9 | Clock tolerance +-100 ppm; the judge drives +100 and -100 ppm, and checks Keyer's replies within it. | judge `PPM`, `check_reply` | PE.10 |
+| PR.W10 | Transmit timing: crossings within 20 ns of the grid. | `check_reply` (`pe.timing`) | PE.14 |
+| PR.W11 | pcap files with the FCS; TShark checks the FCS. | judge `save()`, the workflow | PE.15 to PE.18 |
+| PR.W12 | scapy adds no FCS: the judge appends it (`pe.with_fcs`). | `wire_bytes()` | PE.21 |
+
+### Facts the TAP mode uses (phase 2): unverified, from memory
+
+None of these was fetched in this session; test/test_peers_net.py and
+.github/workflows/peers_net.yaml say so at the point of use. The first
+GitHub run is the check: a wrong value fails loudly (attach error, sysctl
+error, no pcap).
+
+| id | fact | used at | status |
+|---|---|---|---|
+| PR.T1 | TUNSETIFF is 0x400454CA; IFF_TAP 0x0002; IFF_NO_PI 0x1000 (linux/if_tun.h). | `TapDevice` | unverified |
+| PR.T2 | `ip tuntap add dev tap0 mode tap user U` makes a persistent TAP device that user U can attach to without privileges. | workflow `tap` | unverified |
+| PR.T3 | `net.ipv4.neigh.<dev>.retrans_time_ms`, `base_reachable_time_ms`, `delay_first_probe_time` exist and widen the ARP retransmit and probe times; `net.ipv6.conf.<dev>.disable_ipv6=1` stops IPv6 on the device. | workflow `tap` | unverified |
+| PR.T4 | Ubuntu's tcpdump opens its -w file before dropping privileges, and its AppArmor profile allows writing files named *.pcap. | workflow `tap` | unverified |
+| PR.T5 | A GitHub Actions `run` step with no `shell` runs `bash -e {0}` (no pipefail). | workflow steps that pipe | unverified |
+| PR.T6 | The runner's user has passwordless sudo (`sudo -n` works). | `KEYER_PEERS_TAP_SUDO` default | unverified |
+
+### Repository facts (not external; for the record)
+
+| id | fact | source |
+|---|---|---|
+| HW.1 | Manchester mode receives on pin 11 + k (ui3 for k = 0), with its own previous-level flop; SERIALIZER.md still says the pair. | tools/keyersim.py `_ser_rx` (SEMANTICS 0.12 15.9 (a)); DECISIONS D-092 |
+| HW.2 | Capture group 7 stores each received byte as `{8'h00, byte}` instead of handing it to SERRX; replay group 7 loads `{7'b0, mark, byte}` into the holding register, mark = in the CRC. So captured bytes replay outside the CRC. | keyersim `_cap7_byte`, `_cr_cycle`; D-092 (c) |
+| HW.3 | The transmitter appends the CRC if any byte of the frame was marked, computed over the marked bytes and no others. | keyersim `_ser_tx` (tx_app, tx_c) |
+| HW.4 | Capture and replay use the memory port in slots of a stopped thread, never a running one. | CAPTURE.md 1 |
+| HW.5 | No instruction reads or writes program memory; eight registers per thread. | isa.md 1, 4 |

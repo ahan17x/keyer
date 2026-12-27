@@ -1,0 +1,9 @@
+bench_i2c400: BUILD trial, 2026-12-27T01:12:27, 50 MHz
+prediction: fw/i2c_master.s with I2C_HZ = 400000 at 50 MHz: SCL period 126 cycles = 2520 ns = 396.8 kHz on the golden model (high 960 ns, low 1560 ns); on the bus, that plus the pull-ups' rise, at most 250 ns more; every write ACKed; the display shows the text
+the display's 10 writes at Fast-mode: every one status 0: each byte ACKed
+sigrok (i2c on DIO 3, 4): NOT as sent: 0 complete writes read, warnings []; first read []
+SCL measured over 99 periods inside bytes, at 40 ns a sample: median period 2640 ns = 378.8 kHz; shortest high 920 ns, shortest low 1720 ns
+the golden model of this build: period 2520 ns = 396.8 kHz, high 960 ns, low 1560 ns; measured minus model: +120 ns (the pull-ups' rise, which the firmware waits out)
+display: NOT as written (Ahan's answer)
+i2c400 NOT OK: SCL measured at 378.8 kHz (asked 400 kHz; the model of this build 396.8 kHz)
+saved bench_results/i2c400/

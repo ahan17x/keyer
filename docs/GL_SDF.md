@@ -137,11 +137,10 @@ order: am230x, max72xx, ook, ds243x, nes_gamepad, ad5626, wiegand, spdif,
 swim, x2444m, miller, sda2506. All twelve passed the plain gate-level run
 (`docs/GATELEVEL.md`).
 
-The harness and the run below are the firmware session's, on branch `fw`
-(6d7dedb), which is not merged yet: its files (`test/test_gl_sdf.py`,
-`tools/gl_sdf.py`, `gl_sdf.yaml`, `docs/GL_SDF_HARNESS.md`) and its bug
-log's numbers (FB-) are found there. The result is recorded here as that
-branch wrote it, checked against the run's own logs on 2026-12-26.
+The harness and the run below are the firmware session's (6d7dedb, written
+on branch `fw`): `test/test_gl_sdf.py`, `tools/gl_sdf.py`, `gl_sdf.yaml`,
+`docs/GL_SDF_HARNESS.md`; FB- numbers are `docs/FACTORY_LOG.md`'s. The
+result was checked against the run's own logs on 2026-12-26.
 
 **What the timing simulation leaves out: the SRAM's delay.** The timing
 simulation does not include the SRAM's clock-to-output delay. The three

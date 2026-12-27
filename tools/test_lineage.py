@@ -125,7 +125,7 @@ CYCLES = 20000
 # Firmware written for keyer-s1's 512-word tile 0 (SEMANTICS 17: a program
 # past word 255 leaves the lineage constraint by design). They are checked
 # against tile 0 instead: test_tile0_only_firmware_fits_512_words below.
-TILE0_ONLY = ("usb_hid_keyboard.s",)
+TILE0_ONLY = ("usb_hid_keyboard.s", "eth_10bt_arp_ping.s")     # the second: F-021 item 3, 493 words
 FW_FILES = sorted(f for f in os.listdir(FW) if f.endswith(".s") and f not in TILE0_ONLY)
 # Firmware that uses the serializer's mode 3 (15.8, from 0.11): outside the
 # lineage (spec-questions Q43); test_outside_the_constraint_mode_3_differs.

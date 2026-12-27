@@ -70,9 +70,9 @@ afterwards) and why layer 4 exists.
 |---|---|---|---|
 | `uart.s` | 43 | 8N1 decoder and stimulus with baud error | 6 |
 | `spi_master.s` | 31 | SPI mode 0 slave | 6 |
-| `i2c_master.s` | 139 | 24Cxx-style slave with clock stretching | 6 |
+| `i2c_master.s` | 117 | 24Cxx-style slave with clock stretching; the bus times of 100 and 400 kHz in its judge (`tools/judges/test_fwjudge_i2c_master.py`, 68 tests) | 6 |
 | `capture_demo.s` | 17 | the same I2C slave, twice | in layer 4 |
-| `spi_slave.s` | 55 | SPI mode 0 master: set-up and hold of MISO, MISO off the bus when deselected, aborts | 20 |
+| `spi_slave.s` | 91 | SPI mode 0 master: set-up and hold of MISO, MISO off the bus when deselected, aborts; modes 0 to 3 in its judge (`tools/judges/test_fwjudge_spi_slave.py`, 118 tests) | 20 |
 | `i2c_slave.s` | 86 + 2 per data byte | I2C master: START/STOP rules, stretching with a limit, ACK bookkeeping | 36 |
 | `jtag_master.s` | 67 | IEEE 1149.1 TAP: 16-state controller, IR, IDCODE, BYPASS, set-up/hold, arbitrary power-up state | 89 |
 | `swd.s` | 117 | ADIv5 SW-DP target: dormant start, line reset, select sequence, request parity, ACK, turnarounds, contention | 29 |
@@ -402,8 +402,8 @@ result: synthesis, place and route, and this simulation; that bitstream
 has not run on a board (D-035). The Tang Primer 25K build
 (`fpga/tangprimer25k`) has: the single-tile chip frozen on 2026-12-11
 ran there on 2026-12-14 and 2026-12-15 (`docs/BENCH.md` sections 2 and
-4); the three-tile chip is built for it and its bench runs are not yet
-done (BENCH section 8).
+4), and the frozen three-tile chip from 2026-12-24 to 2026-12-27
+(`docs/bench_1225.md`, BENCH section 8).
 
 Found: two faults of the test configuration on the first run (a missing
 primitive file, power pins the netlist does not have; docs/AREA.md), none
@@ -1109,15 +1109,16 @@ so.
 
 ## What no layer covers yet
 
-- Real devices: no fabricated chip exists, and the three-tile chip has
-  not run on a board. The FPGA build of the earlier single-tile chip
-  (frozen on 2026-12-11) ran on a Tang Primer 25K on 2026-12-14 and
-  2026-12-15 with real peers (self-test, an OLED, LEDs, a buzzer, a song
-  recorded and checked; `docs/BENCH.md` sections 2 and 4); the three-tile
-  chip's bench runs are written and not yet done (BENCH section 8). The
-  Alhambra II build (`fpga/alhambra2/`) is a synthesis and
-  post-synthesis-simulation result only. Every protocol claim rests on the
-  protocol models of layer 3.
+- Real devices, mostly: no fabricated chip exists. The three-tile chip ran
+  as an FPGA build on a Tang Primer 25K at 50 MHz from 2026-12-24 to
+  2026-12-27 (`docs/bench_1225.md`, BENCH section 8). Its real peers were
+  an OLED, an LED stick, a buzzer and a Mac's USB port; the
+  sweeps of 60 protocols sent and 21 rows received had a logic analyser at
+  the other end, which records or plays a fixed pattern and does not react.
+  No frame has gone into a real Ethernet port. The Alhambra II build
+  (`fpga/alhambra2/`) is a synthesis and post-synthesis-simulation result
+  only. Beyond those runs, the protocol claims rest on the protocol models
+  of layer 3.
 - The host interface and the top level have no formal properties; they
   rely on layers 4, 7 and 8.
 - The lockstep comparison trusts the mirroring of host effects; a fault in

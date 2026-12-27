@@ -1,0 +1,31 @@
+[01:18:37] take: not filmed
+[01:18:37] build: keyer-s5-97-g24b0e02 N=3
+[01:18:37] 8.14 (BENCH 8.14)
+[01:18:37] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[01:18:37] tiles 3 front end version 2
+[01:18:37] $ .venv/bin/python tools/bench_i2c400.py --serial /dev/cu.usbserial-20250303171 --build keyer-s5-97-g24b0e02 N=3
+[01:18:37] bench_i2c400: BUILD keyer-s5-97-g24b0e02 N=3, 2026-12-27T01:18:37, 50 MHz
+[01:18:38] prediction: fw/i2c_master.s with I2C_HZ = 400000 at 50 MHz: SCL period 126 cycles = 2520 ns = 396.8 kHz on the golden model (high 960 ns, low 1560 ns); on the bus, that plus the pull-ups' rise, at most 250 ns more; every write ACKed; the display shows the text
+[01:18:50] device Discovery3 SN:210415BE8BBE connected true
+[01:18:50] mode Repeated, 32768 samples at 25000000 Hz, trigger Normal
+[01:18:50] armed
+[01:18:50] captured 32768 samples at 25000000 Hz
+[01:18:50] exported captures/wf/i2c400_buf.csv
+[01:18:50] done
+[01:18:50] the display's 10 writes at Fast-mode: every one status 0: each byte ACKed
+[01:18:50] sigrok (i2c on DIO 3, 4): the buffer holds the START, the address 3C and the first 12 data bytes sent, in order, each followed by the display's ACK (13 ACKs), no NACK, no warning
+[01:18:50] SCL measured over 116 periods inside bytes, at 40 ns a sample: median period 2640 ns = 378.8 kHz; shortest high 920 ns, shortest low 1720 ns
+[01:18:50] the golden model of this build: period 2520 ns = 396.8 kHz, high 960 ns, low 1560 ns; measured minus model: +120 ns (the pull-ups' rise, which the firmware waits out)
+[01:18:50] Does the display show exactly I2C FAST MODE / 400 KHZ ASKED / MEASURED BY AD3? [y/n] y
+[01:19:01] display: as written (Ahan's answer)
+[01:19:01] i2c400 OK: SCL measured at 378.8 kHz (asked 400 kHz; the model of this build 396.8 kHz)
+[01:19:01] saved bench_results/i2c400/
+[01:19:01] the display's 10 writes at Fast-mode: every one status 0: each byte ACKed
+[01:19:01] sigrok (i2c on DIO 3, 4): the buffer holds the START, the address 3C and the first 12 data bytes sent, in order, each followed by the display's ACK (13 ACKs), no NACK, no warning
+[01:19:01] SCL measured over 116 periods inside bytes, at 40 ns a sample: median period 2640 ns = 378.8 kHz; shortest high 920 ns, shortest low 1720 ns
+[01:19:01] the golden model of this build: period 2520 ns = 396.8 kHz, high 960 ns, low 1560 ns; measured minus model: +120 ns (the pull-ups' rise, which the firmware waits out)
+[01:19:01] display: as written (Ahan's answer)
+[01:19:01] kept: 8 files in captures/bench_1225/8_14_20261227_011837/
+
+[01:19:01] 8.14 pass
+[01:19:01] log: captures/bench_1225/8_14_20261227_011837.log

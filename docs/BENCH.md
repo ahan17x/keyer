@@ -935,6 +935,10 @@ here when its judge exists.
 
 ## 8. The bench evening (firmware session; F-011 c, F-012 3)
 
+**What was run (2026-12-26).** Filmed on 2026-12-25: 8.5 (`lin`, `midi`, the MIDI version and its delay), 8.8, 8.11 and 8.6 as one video of seven tests; 8.10 (the protocol sweep) as a second video, its fourth take on 2026-12-26. Rehearsed, not filmed: 8.7. **Not run: 8.2, 8.3 and 8.5's LED version** (8.12 was in this list until 2026-12-27). 8.4 was run on 2026-12-26, not filmed: a first run at 16:44 failed on the harness (FACTORY_LOG FB-061) and the run at 18:13 passed (the display back from the replay, and sigrok reading the same 106 writes in the recorded and the replayed I2C). The text below is the plan as it was written before the evening; the results are in 8.9 and `docs/bench_1225.md`.
+
+**Added on 2026-12-27 (one night at the bench, nothing filmed; FACTORY_LOG F-028).** 8.12, the USB keyboard on the Mac: a fail at 00:51 on the harness's limit for the host's ACK (FB-064), a pass at 00:57. 8.14, the OLED written at I2C Fast-mode with the rate measured: pass at 01:18, 378.8 kHz measured for the 400 kHz asked. 8.15, the receive sweep with the AD3's pattern generator as the sender: 19 of 21 at 01:41, both fails the harness's (FB-066), and 21 of 21 at 02:02. 8.13: the 60 MHz build loaded and one 10BASE-T frame recorded on TX+ at 02:12, pass; **the run into a real network port has not been made**, and Ahan has not decided whether to try it. Every run, fails included: 8.9 and `docs/bench_1225.md`.
+
 This section belongs to the firmware session (`docs/FACTORY.md`, F-011 and
 F-012 in `docs/FACTORY_LOG.md`). It is one evening, 2026-12-25 or 12-26,
 in this order, and it is also the video shoot. All the wiring is done
@@ -957,6 +961,42 @@ Recording) for the terminal. Start both before a run marked for filming
 and stop them after its last line. Film nothing that plays the bought song
 (D-060): 8.7 and 8.8 use your own melody only.
 
+**The commands (2026-12-25).** Each remaining run has one short command,
+`bench RUN`, which Ahan starts himself in the filming terminal. Open that
+terminal with `~/keyer/Keyer.command` (double-click it, or
+`open ~/keyer/Keyer.command`): large text, the prompt `keyer %`, and no
+path to the repo on screen. `bench` alone lists the commands
+(`tools/evening.py`). Each one checks what it needs first (the Dock
+answering with 3 tiles, `keyer.fs` being the bitstream recorded in 8.9,
+the AD3's workspaces, WaveForms closed), runs its section's steps below
+with their output, asks you the questions the section asks (y/n, or Enter
+after a wire step), keeps everything in
+`captures/bench_1225/RUN_TIME.log`, and ends with one line, `8.4 pass` or
+`8.4 fail: why`. `bench 8.7` is the GarageBand shot with its own screen
+and nothing around it; `bench 8.10` is the marathon with its large
+running count. 8.12 has no command until its cut cable is worked out with
+the session.
+
+| `bench` | Runs |
+|---|---|
+| `ready` | 8.0's `openFPGALoader` and `mcid` (tiles 3), then the display's KEYER screen |
+| `8.2`, `8.3` | the sweep; then the last step shown and the first not shown |
+| `8.4` | steps 1 to 4 with both AD3 recordings; Enter after the power wire; y/n for the display |
+| `8.5-lin`, `8.5-midi`, `8.5-live` | 8.5's fault rows, and the 20 runs for the WaveForms window |
+| `8.5-led`, `8.5-led-film` | the LED version's steps 2 and 3 (wire L1 before, L2 after) |
+| `8.5-song`, `8.5-delay` | the MIDI version's steps 2 and 3, and step 4, with `final2_45.mid` |
+| `8.6` | the five rows, each pass or fail, all five run |
+| `8.7` | `tools/bench_garageband.py run` |
+| `8.8` | the run, then the CAN and song checks of its recording |
+| `8.11` | `tools/bench_devices.py` (DIO 2 on the stick's row first) |
+| `8.10` | `caffeinate -i ... bench_marathon.py run --resume --board` |
+
+**The order, as changed on the evening (F-023).** W1 to W4 only, then the
+filmed runs: 8.2, 8.3, 8.4, 8.5, 8.7, 8.8, 8.11 (AD3 DIO 2 onto the
+stick's data line just before), 8.12 (DIO 9 and DIO 10 in its own steps
+U1 and U3). Then W5 to W13, 8.6, and 8.10 last. The filmed runs use DIO 0
+to 6 only.
+
 | Run | What | About | Film |
 |---|---|---|---|
 | 8.2 | the OLED's fastest I2C clock | 10 min | short: one step that passes, one that fails |
@@ -969,6 +1009,43 @@ and stop them after its last line. Film nothing that plays the bought song
 | 8.11 | the real devices from three tiles at once: text on the OLED, a frame on the stick, a tone on the buzzer, each judged by sigrok | 10 min | **yes**: the three at once |
 | 8.12 | Keyer as a USB keyboard on the Mac, through a hub; then the wires back | 40 min with the wiring | **yes**: TextEdit filling with text nobody types, Caps Lock both ways |
 | 8.10 | overnight: the bench marathon, unattended | 1 to 2 h | no |
+
+**The two videos (2026-12-25, F-024).** The music demo is finished; the
+rest is hardware validation, filmed as two time-lapses with no wire moved
+during either. The wiring is 8.1's whole set (W1 to W13 and DIO 2 on the
+stick's data line), checked on the board with `bench lines`: every AD3
+line toggles at its own pin's rate, or the check names the wire.
+
+From 2026-12-25 evening the screen and the OLED call the second run the **protocol sweep** (`bench sweep`; `bench video2` and `bench marathon` still start it; F-025). The first is `bench validate`.
+
+1. Double-click `~/keyer/Keyer.command` (the prompt `keyer %`, large
+   text). Both USB cables in, the Dock's propped up.
+2. `bench ready` (loads `keyer.fs`, checks 3 tiles, KEYER on the OLED).
+3. **Video 1:** start the phone's time-lapse, then `bench video1 film`.
+   It checks every wire first (a loose one stops it before it starts and
+   says which), then runs 8.2, 8.3, 8.5-lin, 8.5-midi, 8.5-song,
+   8.5-delay, 8.8, 8.11 and 8.6. It stops only for 8.2's and 8.3's
+   questions: look at the display (8.2) or the stick (8.3) and type `y`
+   or `n`. A fail is recorded and the next run goes on. About 25 minutes.
+4. **Video 2:** start a new time-lapse, then `bench video2 film`: the
+   wire check, then the marathon (60 protocols, about an hour) with its
+   running count at the top in large letters.
+
+The top of the screen shows what is tested, the time, the result, the
+build and every result so far; between runs the OLED shows the test, its
+result and the running tally, and the stick turns dim green (pass) or dim
+red (fail). At the end of each video the command writes
+`docs/bench_1225.md` (the one-page summary: each test, what judged it,
+the result, its log), appends the runs to 8.9 (and video 2's to
+`docs/bench_marathon.md` section 5, beside the registered prediction),
+commits and pushes, then converts the AD3 recordings to gzipped edge-only
+VCDs and pushes them too. Leave the window open until it prints
+`all done: you can close this window`.
+
+Each log line carries its wall-clock time; every run's log is in
+`captures/bench_1225/` with the files it wrote next to it, and
+`captures/bench_1225/results.jsonl` lists every run, practice ones
+included.
 
 ### 8.0 Before the evening: the build
 
@@ -1101,6 +1178,8 @@ Without it the first recording of 8.5 stops with `no workspace`.
 
 ### 8.2 Run 1: the OLED's fastest I2C clock
 
+**Status, 2026-12-26: not run.** This run was left out of the filming and has not been run on the board; what follows is the procedure and its prediction, not a result. 8.9 has no result for it.
+
 **Film:** short. The display with one step's text, then the step where it
 stops showing it; the terminal's question and your `y` or `n`.
 
@@ -1124,6 +1203,8 @@ once more, then stops. It ends with `saved captures/bench/oled_rate.json`.
 Tell me the last step that passed and the first that failed.
 
 ### 8.3 Run 2: the WS2812 stick's timing margin
+
+**Status, 2026-12-26: not run.** This run was left out of the filming and has not been run on the board; what follows is the procedure and its prediction, not a result. 8.9 has no result for it.
 
 **Film:** yes. The stick close up: dim blue, then dim white, as each step
 moves the timing, and the step where the colour goes wrong.
@@ -1149,6 +1230,8 @@ with a 3.3 V data line, below the datasheet's 0.7 VDD (1.1, FACTS M13), so
 the margin measured is this wiring's.
 
 ### 8.4 Run 3: capture and replay, the OLED's start-up with no firmware
+
+**Status, 2026-12-26: not run yet.** One run, not filmed, with the check of QA F24 (`bench_replay.py compare`: the two recordings hold transfers, are the same, and are the writes of the text written). 8.9 gets its row when it has run.
 
 **Film:** yes, the best shot of the evening. Keep the display in frame
 from step 1 to step 3: the text appears (step 1), you pull the power wire
@@ -1268,7 +1351,7 @@ capture equal to the plan's; a recording made from the model's pads is
 judged as the model; with KEYER_FAULTS=1 also `lin`).
 
 **The LED version: a flipped bit you can see** (F-016 3; VIDEO.md shot
-4, the first shot of the edit). The same three cores, but the line is the
+4). **Status, 2026-12-26: not run** on the board (left out of the filming); the steps and the prediction below stand as written, with no result. The same three cores, but the line is the
 LED stick's data, so the flipped bit is a colour. Tile 0 runs
 `fw/ws2812.s` on uo5 (the jumper of W2 and W4 takes it to ui7) and sends
 4 LEDs, each dim blue (green 0, red 0, blue 8). The crossbar passes the
@@ -1399,9 +1482,16 @@ reuses it) and writes them here:
 
 | Your file, from `--model` | |
 |---|---|
-| the Note-On changed: message number, bytes, sigrok's text | (before the evening) |
-| its key and the new key, sigrok's text | |
-| the flip: microseconds after uo5's first edge | |
+| the file | `captures/song/final2_45.mid`: the first 45 s of Ahan's own final2.0.mid (F-023), 1160 messages; the run starts at its first message after a 0.050 s lead-in |
+| the Note-On changed: message number, bytes, sigrok's text | message 2 (Note-On 0), `90 2C 7F`, `Channel 1: note on (note = 44 'G#2', velocity = 127)`; its first start bit 49,984.2 us after uo5's first edge |
+| its key and the new key, sigrok's text | key 44 becomes 45: `Channel 1: note on (note = 45 'A2', velocity = 127)`; bit 0 of the key, wire byte 1 of the message, bit time 2 of its 10 |
+| the flip: microseconds after uo5's first edge | 50,336.3 us, for 1600 cycles (32.0 us); tile 2's capture 64 entries, the copies differing once at 24,002 cycles into it; every uo5 edge on uio2 and uio0 2 cycles later (94 edges); sigrok reads 4 messages a copy in its window, differing in message 2 only |
+
+Written 2026-12-25 from `tools/bench_faults.py --midi
+captures/song/final2_45.mid --model` (its log in
+`captures/bench_1225/midi_model.log`, its result
+`captures/bench/midi_flip_model.json`), before any board run of this
+file.
 
 **The delay through the crossbar.** By SEMANTICS 18.1 and 18.2 a level
 that appears on ui7 in cycle e appears on uio0 and uio2 in cycle e + 2.
@@ -1579,14 +1669,63 @@ by the AD3. Run them on core 0 with the catalogue's workspace (7.2);
    board is a slow rise of I/O through the weak pull-up (the STOP needs
    I/O high within 6.5 us of its release, a data bit within 10 us).
 
-### 8.7 Run 6: your own melody (the song demo)
+### 8.7 Run 6: your own melody (the song demo): the GarageBand shot
 
-Your own melody only (F-012 4): the file you put in the project folder
-and name. The bought file and anything made from it stay out of the
-video and the website (D-060). Before the evening the session plans your
-file once (`song.py plan`, section 4.6) and writes the expected message
-count and length here. On the evening, as section 4.6 with your file in
-place of the song's, the AD3 recording at 250 kHz:
+Ahan's plan of 2026-12-24 (F-023), which replaces the earlier versions of
+this run. The file is `captures/song/final2_45.mid`, the first 45 s of
+Ahan's own melody final2.0.mid, cut cleanly (`song.py cut`). One command,
+one Enter, nothing touched until the closing line:
+
+```sh
+bench 8.7
+```
+(the same as `.venv/bin/python tools/bench_garageband.py run`).
+
+What it does, and what the video says it does:
+1. **Keyer sends the song file from one core to another over a wire.**
+   Tile 0 runs `fw/uart.s`'s transmitter on uo5 at 31,250 baud; the
+   jumpers of W2 and W4 take uo5 to ui7, where tile 1 runs its receiver;
+   the Mac pushes the file's bytes into tile 0 and reads what tile 1
+   received. The terminal shows the progress, then bytes sent, bytes
+   received, and whether they match exactly. Meanwhile tile 2 draws
+   SENDING, the byte count and a bar on the OLED.
+2. Only the received bytes are saved, as
+   `captures/garageband/received_TIME.mid`. If anything is missing or
+   different it says so and stops: GarageBand is never started, and the
+   original file is never used in its place. With the W4 jumper out it
+   prints `error: nothing received on ui7 (0/4671 bytes)` and `not
+   starting garageband`, and the OLED shows NOTHING RECEIVED: that is the
+   proof clip.
+3. **GarageBand plays the file that arrived**, opened with all three
+   tracks, by script (System Events; macOS permissions in
+   `tools/bench_garageband.py check`). The OLED moves to tile 0: ALL BYTES
+   MATCH.
+4. `start: 3 2 1`, then GarageBand and **the buzzer and the LED stick,
+   playing live from the chip** (tile 2 runs `fw/song.s`), start
+   together. The chip starts 356.8 ms before GarageBand's Play press, as
+   measured by the Mac's microphone over six tries (spread 2.4 ms sd,
+   7.0 ms max to min; `calibrate`, `captures/garageband/offset.json`). The
+   only sound from the original file is the buzzer part, which song.py
+   prepares from it (its top line, octave-shifted into the buzzer's range).
+5. When the song ends GarageBand stops, the buzzer and LEDs go silent, the
+   OLED shows KEYER again, and the terminal prints `done`.
+
+Every run appends one line to `captures/garageband/runs.log`: bytes sent
+and received, whether they match, the transfer's seconds, the first
+note's time after Enter, and song.s's flags (none means every note on
+time). On the evening: the first note 12.4 to 15.1 s after Enter, the
+transfer 4.4 to 4.8 s.
+
+**Film:** yes. The phone over the Dock (the OLED, the stick, the buzzer)
+and the screen recording (GarageBand on the left, the terminal on the
+right, arranged by the run itself), both started before the command and
+both from the same run. The take after five clean runs in a row; then the
+proof clip with W4 out.
+
+**The recorded check (optional, not filmed).** The run before F-023, kept
+as a check that the AD3 can read: song.s plays the melody with its MIDI on
+uo3 (DIO 0) and the buzzer (DIO 1), recorded at 250 kHz and checked
+against the plan, message by message:
 
 ```sh
 .venv/bin/python tools/song.py plan YOURFILE.mid --plan-out captures/song/mine_plan.json --clock 50e6
@@ -1597,15 +1736,12 @@ place of the song's, the AD3 recording at 250 kHz:
 ```sh
 .venv/bin/python tools/song.py check captures/wf/mine.csv --plan captures/song/mine_plan.json -o captures/song/mine_chip.mid --wav captures/song/mine_buzzer.wav
 ```
-`SECONDS` is the plan's length plus 15. `play` ends with `flags: none
-(all on time)`; the check gives every message's bytes and start bit
-against the plan.
-
-**Film:** yes. The phone close to the buzzer and the stick for the whole
-melody (the sound and the lights), with the screen recording on the
-terminal.
+`YOURFILE.mid` is `captures/song/final2_45.mid`; `SECONDS` is the plan's
+length plus 15. `play` ends with `flags: none (all on time)`.
 
 ### 8.8 Run 7: three cores at once, with your melody
+
+**As filmed (2026-12-25 18:23; QA F17).** The melody file used, `final2_45.mid`, has no line for the buzzer: its plan has 0 tones, the board played none and DIO 1 stayed flat ("buzzer: 0 of 0 edges"). The run judged the CAN on DIO 5 and the MIDI on DIO 0; the buzzer's line was not judged, in this run or in 8.5's MIDI version. Where the text below speaks of the buzzer, it is the plan for a melody that has one. Since 2026-12-26 the CAN check counts every frame and byte against what the run sent (QA F13).
 
 Section 6.2 on this evening's wiring, with your file in place of the
 song. Tile 0 first writes text on the OLED, then tiles 0 and 1 run
@@ -1647,27 +1783,119 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 
 | Run | Date | BUILD | Result | Filmed |
 |---|---|---|---|---|
-| 8.2 OLED fastest I2C | | | | |
-| 8.3 WS2812 T0H, T1H | | | | |
-| 8.4 capture and replay | | | | |
-| 8.5 fault `lin` (predicted caught) | | | | |
-| 8.5 fault `midi` (predicted silent) | | | | |
-| 8.5 LED version (predicted: LED 2 red on every flipped frame, the rest dim blue) | | | | |
-| 8.5 MIDI version (predicted: the first Note-On's key one higher or lower on uio0, nothing else changed) | | | | |
-| 8.5 MIDI version, the delay uo5 to uio2 and uio0 (predicted: 2 clocks, 40 ns, every edge within one 10 ns sample) | | | | |
-| 8.6 ir_rc6 | | | | |
-| 8.6 tdm_audio | | | | |
-| 8.6 wiegand | | | | |
-| 8.6 flexray | | | | |
-| 8.6 sle44xx (reader on core 1) | | | pending | |
-| 8.7 your melody | | | | |
-| 8.8 three cores, your melody | | | | |
-| 8.11 OLED, stick and buzzer from three tiles at once (predicted: every I2C byte ACKed by the display; the four colours sent; 440.001 Hz) | | | | |
-| 8.12 USB keyboard: listed by macOS (predicted: idVendor 4617, idProduct 1) | | | | |
-| 8.12 USB keyboard: TextEdit (predicted: `keyer types this KEYER done`) | | | | |
-| 8.12 USB keyboard: Caps Lock's SET_REPORT (predicted: outbox 02, then 00; unverified) | | | | |
-| 8.12 USB keyboard: the capture (predicted: IN, Keyer's DATA with the held Left Shift report, the Mac's ACK) | | | | |
-| 8.10 marathon | | | see `docs/bench_marathon.md` | no |
+| 8.1 retest of the starting point after the rewiring | 2026-12-24 (evening) | keyer-s5-97-g24b0e02 N=3 | pass. `mcid` tiles 3; selftest passed (ISA version 4); `oled: 10 writes ACKed` and HELLO KEYER on the top line; all 8 LEDs red, then LEDs 0-2 blue and the rest off; 440.001 Hz heard. One AD3 capture (`captures/bench_1225/retest.csv.xz`, 15 s at 1 MHz, the test notes and the OLED text repeated): DIO 0 decodes as MIDI (`90 3E 64`, `80 3E 40`, ...); DIO 1 3,678 edges; DIO 3 and 4 decode as I2C: writes to 0x78, every byte ACKed, the first `78 00 AE D5 80 A8 3F D3 ...` as on 12-14. Found on the way: DIO 4 was off SDA's row at first (it read low throughout; the 12-14 fault again), then the AD3 read every line low until it was reseated; the Dock's USB-C socket is loose and dropped the Dock twice (cable propped up since) | no |
+| 8.1 W1 to W4 | 2026-12-24 (evening) | | in: AD3 DIO 5 on J4-5 (W1); a jumper from J5-8 (uo5) to a free breadboard row (W2); AD3 DIO 6 on that row (W3); a jumper from it to J6-9 (ui7) (W4). The jumper path carried 4671 of 4671 bytes in every 8.7 run. W5 to W13 wait until the filming is finished (F-023) | no |
+| 8.2 OLED fastest I2C | | | **not run. Ahan, 2026-12-26: left out of the filming and not run; no page claims a result for it** | no |
+| 8.3 WS2812 T0H, T1H | | | **not run. Ahan, 2026-12-26: left out of the filming and not run; no page claims a result for it** | no |
+| 8.4 capture and replay | | | see the dated rows below: 2026-12-26 16:44 fail (the harness, FACTORY_LOG FB-061), 18:13 pass; not filmed; with the check of QA F24 (the two recordings non-empty, the same, and the text written) | no |
+| 8.5 fault `lin` (predicted caught) | | | see the dated rows below (8.5-lin; the filmed run: 2026-12-25 18:15) | |
+| 8.5 fault `midi` (predicted silent) | | | see the dated rows below (8.5-midi; the filmed run: 2026-12-25 18:17) | |
+| 8.5 LED version (predicted: LED 2 red on every flipped frame, the rest dim blue) | | | **not run. Ahan, 2026-12-26: left out of the filming and not run; no page claims a result for it** | no |
+| 8.5 MIDI version (predicted: the first Note-On's key one higher or lower on uio0, nothing else changed) | | | see the dated rows below (8.5-song; the filmed run: 2026-12-25 18:18) | |
+| 8.5 MIDI version, the delay uo5 to uio2 and uio0 (predicted: 2 clocks, 40 ns, every edge within one 10 ns sample) | | | see the dated rows below (8.5-delay; the filmed run: 2026-12-25 18:22) | |
+| 8.6 ir_rc6 | | | see the dated rows below (8.6; the filmed run: 2026-12-25 18:33) | |
+| 8.6 tdm_audio | | | see the dated rows below (8.6) | |
+| 8.6 wiegand | | | see the dated rows below (8.6) | |
+| 8.6 flexray | | | see the dated rows below (8.6) | |
+| 8.6 sle44xx (reader on core 1) | | | see the dated rows below (8.6) | |
+| 8.7 the GarageBand shot (rehearsals) | 2026-12-24 (evening) | keyer-s5-97-g24b0e02 N=3 | not yet the filmed take. 18 runs in `captures/garageband/runs.log`, every one 4671 of 4671 bytes received and the same (3.7 to 7.4 s). The first six (210614 to 211605) did not really start GarageBand although they logged an end (FB-043); 214408 and 214651 had thread 0's late flags (FB-042). The ten others clean: no late flag, first note 12.4 to 15.1 s after Enter; the last seven with the OLED screens (KEYER, SENDING with its bar, ALL BYTES MATCH, PLAYING, KEYER). Eight more runs saved a matching received file but logged no end: 212419 stopped at GarageBand's stop (a System Events error, retried since); for 210443, 210547, 215607, 220055, 220308, 221652 and 221809 how they ended is not known. The offset: the chip starts 356.8 ms before GarageBand's Play, 2.4 ms sd over 6 tries. Still to do: five clean runs in a row, the W4-out proof, the take | no |
+| 8.8 three cores, your melody | | | see the dated rows below (8.8; the filmed run: 2026-12-25 18:23). The melody has no buzzer line (the plan has 0 tones), so the check judged the CAN and the MIDI; the buzzer's line was not judged (QA F17) | |
+| 8.11 OLED, stick and buzzer from three tiles at once (predicted: every I2C byte ACKed by the display; the four colours sent; 440.001 Hz) | | | see the dated rows below (8.11; the filmed run: 2026-12-25 18:31) | |
+| 8.12 USB keyboard: listed by macOS, TextEdit, Caps Lock's SET_REPORT, the capture | | | see the dated rows below: 2026-12-27 00:51 fail (the harness's ACK limit, FACTORY_LOG FB-064), 00:57 pass; not filmed. Until then this row read "not run" (Ahan, 2026-12-26) | no |
+| 8.13 the 60 MHz build, one 10BASE-T frame on TX+ (not a network card) | | | see the dated row below: 2026-12-27 02:12 pass; not filmed. The run into a real port: not made | no |
+| 8.14 the OLED at I2C Fast-mode, the rate measured | | | see the dated row below: 2026-12-27 01:18 pass, 378.8 kHz measured for 400 kHz asked; not filmed | no |
+| 8.15 the receive sweep, the AD3 as the sender | | | see the dated rows below: 2026-12-27 01:41 fail, 19 of 21 (both fails the harness's, FB-066), 02:02 pass, 21 of 21; not filmed; `docs/bench_rx.md` | no |
+| 8.10 marathon (the protocol sweep) | | | see the dated rows below (sweep; four filmed runs: 2026-12-25 20:55 interrupted, 21:49 and 23:59 fail, 2026-12-26 10:50 pass, 60 of 60) and `docs/bench_marathon.md` | |
+| 8.5-lin fault injection: LIN (video 1, practice) | 2026-12-25 15:14 | keyer-s5-97-g24b0e02 N=3 | fail; not as the model's prediction (or a harness fault): send me the lines; cause: AD3 DIO 5 had come loose (bench lines at 15:37 read it flat; pushed back, all 16 lines passed at 15:45); run again at 15:47; log `captures/bench_1225/8_5-lin_20261225_151457_practice.log` | no |
+| 8.5-midi fault injection: MIDI (video 1, practice) | 2026-12-25 15:16 | keyer-s5-97-g24b0e02 N=3 | fail; not as the model's prediction (or a harness fault): send me the lines; cause: AD3 DIO 5 had come loose (bench lines at 15:37 read it flat; pushed back, all 16 lines passed at 15:45); run again at 15:48; log `captures/bench_1225/8_5-midi_20261225_151646_practice.log` | no |
+| 8.5-song one MIDI note flipped (video 1, practice) | 2026-12-25 15:18 | keyer-s5-97-g24b0e02 N=3 | fail; not as the model's prediction (or a harness fault): send me the lines; cause: AD3 DIO 5 had come loose (bench lines at 15:37 read it flat; pushed back, all 16 lines passed at 15:45); run again at 15:50; log `captures/bench_1225/8_5-song_20261225_151809_practice.log` | no |
+| 8.5-delay delay through the crossbar (video 1, practice) | 2026-12-25 15:20 | keyer-s5-97-g24b0e02 N=3 | fail; the delay was not as predicted: send me the two uo5 lines; cause: AD3 DIO 5 had come loose (bench lines at 15:37 read it flat; pushed back, all 16 lines passed at 15:45); run again at 15:54; log `captures/bench_1225/8_5-delay_20261225_152049_practice.log` | no |
+| 8.8 three cores at once (video 1, practice) | 2026-12-25 15:21 | keyer-s5-97-g24b0e02 N=3 | pass; NOT VALID: DIO 5 was loose, the CAN check passed on a flat line (FACTORY_LOG FB-045, the check fixed); run again at 15:55 with the fixed check; board run: n3 OK; sigrok CAN: 256410 frames ACKed, identifiers 0x0, 0 warnings; song.py: every message and edge as the plan; log `captures/bench_1225/8_8_20261225_152109_practice.log` | no |
+| 8.11 3 devices from 3 tiles (video 1, practice) | 2026-12-25 15:31 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_11_20261225_153101_practice.log` | no |
+| 8.6 five protocols on the FPGA (video 1, practice) | 2026-12-25 15:32 | keyer-s5-97-g24b0e02 N=3 | pass; ir_rc6     pass; tdm_audio  pass; wiegand    pass; flexray    pass; sle44xx    pass; log `captures/bench_1225/8_6_20261225_153210_practice.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 15:37 | keyer-s5-97-g24b0e02 N=3 | fail; a wire is not on its pin: the FAIL lines say which; DIO 5 flat; log `captures/bench_1225/lines_20261225_153704.log` | no |
+| ready load and check the build (single run, not filmed) | 2026-12-25 15:45 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/ready_20261225_154550.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 15:45 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_154555.log` | no |
+| lines every AD3 wire on its pin (video 1, practice) | 2026-12-25 15:46 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_154640_practice.log` | no |
+| 8.5-lin fault injection: LIN (video 1, practice) | 2026-12-25 15:47 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_5-lin_20261225_154702_practice.log` | no |
+| 8.5-midi fault injection: MIDI (video 1, practice) | 2026-12-25 15:48 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_5-midi_20261225_154851_practice.log` | no |
+| 8.5-song one MIDI note flipped (video 1, practice) | 2026-12-25 15:50 | keyer-s5-97-g24b0e02 N=3 | pass; clean copy (DIO 3): as the plan; flipped copy (DIO 5): one message changed, as predicted; log `captures/bench_1225/8_5-song_20261225_155014_practice.log` | no |
+| 8.5-delay delay through the crossbar (video 1, practice) | 2026-12-25 15:54 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_5-delay_20261225_155450_practice.log` | no |
+| 8.8 three cores at once (video 1, practice) | 2026-12-25 15:55 | keyer-s5-97-g24b0e02 N=3 | pass; board run: n3 OK; sigrok CAN: 62 frames ACKed, identifiers 0x244 0x245 (sent 0x244 and 0x245), 0 warnings or errors; song.py: every message and edge as the plan; log `captures/bench_1225/8_8_20261225_155511_practice.log` | no |
+| lines every AD3 wire on its pin (video 2, practice) | 2026-12-25 16:08 | keyer-s5-97-g24b0e02 N=3 | fail; a wire is not on its pin: the FAIL lines say which; DIO 5 flat (15:37); DIO 10 flat (16:08 to 16:12, the jumper reseated and replaced); DIO 8, 10 and 12 flat (16:16): the AD3's flywire connector, reseated; all 16 passed at 16:18; log `captures/bench_1225/lines_20261225_160853_practice.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 16:09 | keyer-s5-97-g24b0e02 N=3 | fail; a wire is not on its pin: the FAIL lines say which; DIO 5 flat (15:37); DIO 10 flat (16:08 to 16:12, the jumper reseated and replaced); DIO 8, 10 and 12 flat (16:16): the AD3's flywire connector, reseated; all 16 passed at 16:18; log `captures/bench_1225/lines_20261225_160927.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 16:09 | keyer-s5-97-g24b0e02 N=3 | fail; a wire is not on its pin: the FAIL lines say which; DIO 5 flat (15:37); DIO 10 flat (16:08 to 16:12, the jumper reseated and replaced); DIO 8, 10 and 12 flat (16:16): the AD3's flywire connector, reseated; all 16 passed at 16:18; log `captures/bench_1225/lines_20261225_160947.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 16:11 | keyer-s5-97-g24b0e02 N=3 | fail; a wire is not on its pin: the FAIL lines say which; DIO 5 flat (15:37); DIO 10 flat (16:08 to 16:12, the jumper reseated and replaced); DIO 8, 10 and 12 flat (16:16): the AD3's flywire connector, reseated; all 16 passed at 16:18; log `captures/bench_1225/lines_20261225_161120.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 16:12 | keyer-s5-97-g24b0e02 N=3 | fail; a wire is not on its pin: the FAIL lines say which; DIO 5 flat (15:37); DIO 10 flat (16:08 to 16:12, the jumper reseated and replaced); DIO 8, 10 and 12 flat (16:16): the AD3's flywire connector, reseated; all 16 passed at 16:18; log `captures/bench_1225/lines_20261225_161254.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 16:16 | keyer-s5-97-g24b0e02 N=3 | fail; a wire is not on its pin: the FAIL lines say which; DIO 5 flat (15:37); DIO 10 flat (16:08 to 16:12, the jumper reseated and replaced); DIO 8, 10 and 12 flat (16:16): the AD3's flywire connector, reseated; all 16 passed at 16:18; log `captures/bench_1225/lines_20261225_161654.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 16:18 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_161848.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 16:21 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_162101.log` | no |
+| lines every AD3 wire on its pin (video 2, practice) | 2026-12-25 16:21 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_162129_practice.log` | no |
+| video2  (video 2, practice) | 2026-12-25 16:21 | keyer-s5-97-g24b0e02 N=3 | pass; two rows only (arm_itm pass, aud fail: not as predicted, the harness's rounding of the AD3's sample jitter, FACTORY_LOG FB-046); this practice's verdict was the marathon reaching its end; the command now judges each row against its prediction; this run: 1 pass, 1 fail; log `captures/bench_1225/video2_20261225_162149_practice.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:06 | keyer-s5-97-g24b0e02 N=3 | fail; a wire is not on its pin: the FAIL lines say which; log `captures/bench_1225/lines_20261225_170646.log` | no |
+| ready load and check the build (single run, not filmed) | 2026-12-25 17:13 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/ready_20261225_171334.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:13 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_171339.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:15 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_171525.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:16 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_171646.log` | no |
+| lines every AD3 wire on its pin (video 1, practice) | 2026-12-25 17:25 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_172520_practice.log` | no |
+| 8.5-delay delay through the crossbar (video 1, practice) | 2026-12-25 17:25 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_5-delay_20261225_172541_practice.log` | no |
+| 8.11 3 devices from 3 tiles (video 1, practice) | 2026-12-25 17:26 | keyer-s5-97-g24b0e02 N=3 | fail; not as predicted: send me the lines; log `captures/bench_1225/8_11_20261225_172601_practice.log` | no |
+| lines every AD3 wire on its pin (video 1, practice) | 2026-12-25 17:28 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_172816_practice.log` | no |
+| 8.11 3 devices from 3 tiles (video 1, practice) | 2026-12-25 17:28 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_11_20261225_172840_practice.log` | no |
+| 8.6 five protocols on the FPGA (video 1, practice) | 2026-12-25 17:29 | keyer-s5-97-g24b0e02 N=3 | pass; ir_rc6     pass; tdm_audio  pass; wiegand    pass; flexray    pass; sle44xx    pass; log `captures/bench_1225/8_6_20261225_172947_practice.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:35 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_173521.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:39 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_173957.log` | no |
+| lines every AD3 wire on its pin (hardware validation, practice) | 2026-12-25 17:43 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_174338_practice.log` | no |
+| 8.5-delay delay through the crossbar (hardware validation, practice) | 2026-12-25 17:43 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_5-delay_20261225_174359_practice.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 17:44 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_174445.log` | no |
+| ready load and check the build (single run, film) | 2026-12-25 18:14 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/ready_20261225_181459_film.log` | yes |
+| lines every AD3 wire on its pin (hardware validation, film) | 2026-12-25 18:15 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_181504_film.log` | yes |
+| 8.5-lin fault injection: LIN (hardware validation, film) | 2026-12-25 18:15 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_5-lin_20261225_181525_film.log` | yes |
+| 8.5-midi fault injection: MIDI (hardware validation, film) | 2026-12-25 18:17 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_5-midi_20261225_181710_film.log` | yes |
+| 8.5-song one MIDI note flipped (hardware validation, film) | 2026-12-25 18:18 | keyer-s5-97-g24b0e02 N=3 | pass; clean copy (DIO 3): as the plan; flipped copy (DIO 5): one message changed, as predicted; log `captures/bench_1225/8_5-song_20261225_181831_film.log` | yes |
+| 8.5-delay delay through the crossbar (hardware validation, film) | 2026-12-25 18:22 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_5-delay_20261225_182259_film.log` | yes |
+| 8.8 three cores at once (hardware validation, film) | 2026-12-25 18:23 | keyer-s5-97-g24b0e02 N=3 | pass; board run: n3 OK; sigrok CAN: 62 frames ACKed, identifiers 0x244 0x245 (sent 0x244 and 0x245), 0 warnings or errors; song.py: every message and edge as the plan; log `captures/bench_1225/8_8_20261225_182319_film.log` | yes |
+| 8.11 3 devices from 3 tiles (hardware validation, film) | 2026-12-25 18:31 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/8_11_20261225_183158_film.log` | yes |
+| 8.6 five protocols on the FPGA (hardware validation, film) | 2026-12-25 18:33 | keyer-s5-97-g24b0e02 N=3 | pass; ir_rc6     pass; tdm_audio  pass; wiegand    pass; flexray    pass; sle44xx    pass; log `captures/bench_1225/8_6_20261225_183304_film.log` | yes |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 19:19 | keyer-s5-97-g24b0e02 N=3 | fail; the Dock is not connected (no /dev/cu.usbserial-...1): plug in its USB-C cable; log `captures/bench_1225/lines_20261225_191944.log` | no |
+| ready load and check the build (single run, not filmed) | 2026-12-25 20:08 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/ready_20261225_200854.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 20:09 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_200900.log` | no |
+| marathon  (protocol marathon, practice) | 2026-12-25 20:32 | keyer-s5-97-g24b0e02 N=3 | fail; the Dock is not connected (no /dev/cu.usbserial-...1): plug in its USB-C cable; log `captures/bench_1225/marathon_20261225_203236_practice.log` | no |
+| ready load and check the build (single run, not filmed) | 2026-12-25 20:34 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/ready_20261225_203433.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 20:34 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_203438.log` | no |
+| marathon  (protocol marathon, practice) | 2026-12-25 20:35 | keyer-s5-97-g24b0e02 N=3 | pass; this run: 0 pass, 0 fail; 0 rows, 0 as predicted; log `captures/bench_1225/marathon_20261225_203532_practice.log` | no |
+| marathon  (single run, practice) | 2026-12-25 20:36 | keyer-s5-97-g24b0e02 N=3 | stopped; stopped by hand during the fourth protocol (ad5626, adf435x, am230x pass; arm_itm recorded, not judged); row written on 2026-12-26 from the log (QA F21): a run stopped by hand writes no row; log `captures/bench_1225/marathon_20261225_203611_practice.log` | no |
+| sweep 60 protocols, each against its prediction (protocol sweep, practice) | 2026-12-25 20:45 | keyer-s5-97-g24b0e02 N=3 | fail; nothing run: every protocol already has a result; this run: 0 pass, 0 fail; log `captures/bench_1225/sweep_20261225_204548_practice.log` | no |
+| sweep 60 protocols, each against its prediction (protocol sweep, practice) | 2026-12-25 20:46 | keyer-s5-97-g24b0e02 N=3 | pass; this run: 1 pass, 0 fail; 1 rows, 1 as predicted; log `captures/bench_1225/sweep_20261225_204601_practice.log` | no |
+| ready load and check the build (single run, film) | 2026-12-25 20:55 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/ready_20261225_205526_film.log` | yes |
+| lines every AD3 wire on its pin (protocol sweep, film) | 2026-12-25 20:55 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_205531_film.log` | yes |
+| sweep 60 protocols, each against its prediction (protocol sweep, film) | 2026-12-25 20:55 | keyer-s5-97-g24b0e02 N=3 | fail; interrupted: the Mac hibernated on low battery at 21:30 with 33 of 60 protocols run (31 pass; aud and dsi fail; the 33rd, mlx90614, was recorded at 21:29 and judged at 21:44, after the Mac woke); run again from the first protocol; row written by hand after the run: the run did not reach its end; the 32 results: captures/bench_1225/sweep_20261225_205552_film/results_interrupted.jsonl; dsi: first start edge 6757.316 ms after the recording's first sample, where the judge allows 5 to 10 ms after reset (bench_marathon.md 4.2, FB-051); log `captures/bench_1225/sweep_20261225_205552_film.log` | yes |
+| ready load and check the build (single run, not filmed) | 2026-12-25 21:46 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/ready_20261225_214632.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 21:46 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_214637.log` | no |
+| ready load and check the build (single run, film) | 2026-12-25 21:48 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/ready_20261225_214857_film.log` | yes |
+| lines every AD3 wire on its pin (protocol sweep, film) | 2026-12-25 21:49 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_214902_film.log` | yes |
+| sweep 60 protocols, each against its prediction (protocol sweep, film) | 2026-12-25 21:49 | keyer-s5-97-g24b0e02 N=3 | fail; not as predicted: aud fail (predicted pass); dsi fail (predicted pass); morse fail (predicted pass); mrf24j40 fail (predicted pass); ook fail (predicted pass); ook_oregon fail (predicted pass); pjdl fail (predicted pass); pjon fail (predicted pass); qi fail (predicted pass); rc_encode fail (predicted pass); rgb_led_spi fail (predicted pass); sae_j1850_vpw fail (predicted pass); sbus_futaba fail (predicted pass); sda2506 fail (predicted pass); sdcard_sd fail (predicted pass); sdq fail (predicted pass); sipi fail (predicted pass); ssi32 fail (predicted pass); st7735 fail (predicted pass); stepper_motor fail (predicted pass); t55xx fail (predicted pass); tdm_audio fail (predicted pass); tlc5620 fail (predicted pass); uart fail (predicted pass); wiegand fail (predicted pass); x2444m fail (predicted pass); jtag_master fail (predicted pass); spi_master fail (predicted pass); this run: 31 pass, 29 fail; all rows: 60 of 60 run, 31 pass, 29 fail; 32 as predicted; 60 rows, 32 as predicted: not as predicted: aud fail (predicted pass); dsi fail (predicted pass); morse fail (predicted pass); mrf24j40 fail (predicted pass); ook fail (predicted pass); ook_oregon fail (predicted pass); pjdl fail (predicted pass); pjon fail (predicted pass); qi fail (predicted pass); rc_encode fail (predicted pass); rgb_led_spi fail (predicted pass); sae_j1850_vpw fail (predicted pass); sbus_futaba fail (predicted pass); sda2506 fail (predicted pass); sdcard_sd fail (predicted pass); sdq fail (predicted pass); sipi fail (predicted pass); ssi32 fail (predicted pass); st7735 fail (predicted pass); stepper_motor fail (predicted pass); t55xx fail (predicted pass); tdm_audio fail (predicted pass); tlc5620 fail (predicted pass); uart fail (predicted pass); wiegand fail (predicted pass); x2444m fail (predicted pass); jtag_master fail (predicted pass); spi_master fail (predicted pass); log `captures/bench_1225/sweep_20261225_214922_film.log` | yes |
+| ready load and check the build (single run, not filmed) | 2026-12-25 22:58 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/ready_20261225_225819.log` | no |
+| lines every AD3 wire on its pin (single run, not filmed) | 2026-12-25 22:58 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_225824.log` | no |
+| sweep 60 protocols, each against its prediction (protocol sweep, practice) | 2026-12-25 22:59 | keyer-s5-97-g24b0e02 N=3 | fail; WaveForms is open: quit it first (the recordings use the AD3 themselves); log `captures/bench_1225/sweep_20261225_225928_practice.log` | no |
+| sweep 60 protocols, each against its prediction (protocol sweep, practice) | 2026-12-25 23:02 | keyer-s5-97-g24b0e02 N=3 | fail; stopped before the last protocol; log `captures/bench_1225/sweep_20261225_230225_practice.log` | no |
+| sweep 60 protocols, each against its prediction (protocol sweep, practice) | 2026-12-25 23:37 | keyer-s5-97-g24b0e02 N=3 | fail; not as expected: seven_segment fail (expected pass); this run: 14 pass, 1 fail; 15 rows, 14 as expected: not as expected: seven_segment fail (expected pass); log `captures/bench_1225/sweep_20261225_233702_practice.log` | no |
+| ready load and check the build (single run, film) | 2026-12-25 23:58 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/ready_20261225_235843_film.log` | yes |
+| lines every AD3 wire on its pin (protocol sweep, film) | 2026-12-25 23:58 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261225_235848_film.log` | yes |
+| sweep 60 protocols, each against its prediction (protocol sweep, film) | 2026-12-25 23:59 | keyer-s5-97-g24b0e02 N=3 | fail; not as expected: flexray fail (expected pass); this run: 59 pass, 1 fail; all rows: 60 of 60 run, 59 pass, 1 fail; 58 as predicted; 60 rows, 59 as expected: not as expected: flexray fail (expected pass); log `captures/bench_1225/sweep_20261225_235917_film.log` | yes |
+| ready load and check the build (single run, practice) | 2026-12-26 10:28 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/ready_20261226_102821_practice.log` | no |
+| lines every AD3 wire on its pin (single run, practice) | 2026-12-26 10:28 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261226_102827_practice.log` | no |
+| ready load and check the build (single run, film) | 2026-12-26 10:49 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/ready_20261226_104947_film.log` | yes |
+| lines every AD3 wire on its pin (protocol sweep, film) | 2026-12-26 10:49 | keyer-s5-97-g24b0e02 N=3 | pass; log `captures/bench_1225/lines_20261226_104952_film.log` | yes |
+| sweep 60 protocols, each against its prediction (protocol sweep, film) | 2026-12-26 10:50 | keyer-s5-97-g24b0e02 N=3 | pass; this run: 60 pass, 0 fail; all rows: 60 of 60 run, 60 pass, 0 fail; 59 as predicted; 60 rows, 60 as expected; log `captures/bench_1225/sweep_20261226_105022_film.log` | yes |
+| 8.4 capture and replay (single run, not filmed) | 2026-12-26 16:44 | keyer-s5-97-g24b0e02 N=3 | fail; record stopped; note added after the run: the harness sent the first write's 17-byte message to tile 0's 16-byte inbox in two parts, 22 ms apart on the serial link; the bus waited with SCL low and tile 1's capture filled with idle entries before the STOP (the AD3 shows the write whole on the wire, 127 clock pulses and the STOP). (22 ms is 271 idle entries of 82 us; the buffer holds 511). FACTORY_LOG FB-061; fixed in the harness, and the run of 18:13 passed; log `captures/bench_1225/8_4_20261226_164443.log` | no |
+| 8.4 capture and replay (single run, not filmed) | 2026-12-26 18:13 | keyer-s5-97-g24b0e02 N=3 | pass; display after the replay: as recorded; sigrok: the two recordings are the same, and the writes of the text written; log `captures/bench_1225/8_4_20261226_181342.log` | no |
+| 8.12 USB keyboard on the Mac (single run, not filmed) | 2026-12-27 00:51 | 328f8e0 N=3 USB=1 | fail; see the lines above; listed by macOS: yes; TextEdit as predicted: yes; the AD3's recording holds IN, DATA and ACK: NO; note added after the run: the harness's limit, not the bus: all ten buffers hold the IN, Keyer's DATA with good CRCs and the host side's ACK, the ACK 7.92 to 7.98 bit times after Keyer's packet at Keyer's pins; the check refused anything over 7.5, which USB 2.0 7.1.18.1 measures at the host's port pins, not through a hub and a cable at the device (a device waits 16, 7.1.19.1). FACTORY_LOG FB-064. With the limit at 16 the ten kept buffers judge 10 of 10 pass (bench_results/usb_keyboard.attempt1/). The run stays a fail.; log `captures/bench_1225/8_12_20261227_005102.log` | no |
+| 8.12 USB keyboard on the Mac (single run, not filmed) | 2026-12-27 00:57 | 328f8e0 N=3 USB=1 | pass; listed by macOS: yes; TextEdit as predicted: yes; the AD3's recording holds IN, DATA and ACK: yes; note added after the run: TextEdit: Ahan answered y to 'exactly'; his photo of the screen (not in the repo) shows 'Keyer types this KEYER done', the first letter a capital. Keyer sends a lower-case k (no Shift in that report); this Mac capitalises the first letter of a sentence (its NSAutomaticCapitalizationEnabled reads 1). That is the likely cause, not shown by a run with the setting off. Every other character is as sent. The Mac is the host through the Dell dock's hub; the cable is a cut Apple USB-A cable, D+, D- and ground only, its 5 V wire taped back and connected to nothing; the pull-up on D- is 1 kohm + 510 ohm to the Dock's 3.3 V (no 1.5 kohm was on the desk); log `captures/bench_1225/8_12_20261227_005739.log` | no |
+| 8.14 the display at I2C Fast-mode, rate measured (single run, not filmed) | 2026-12-27 01:18 | keyer-s5-97-g24b0e02 N=3 | pass; the display's 10 writes at Fast-mode: every one status 0: each byte ACKed; sigrok (i2c on DIO 3, 4): the buffer holds the START, the address 3C and the first 12 data bytes sent, in order, each followed by the display's ACK (13 ACKs), no NACK, no warning; SCL measured over 116 periods inside bytes, at 40 ns a sample: median period 2640 ns = 378.8 kHz; shortest high 920 ns, shortest low 1720 ns; the golden model of this build: period 2520 ns = 396.8 kHz, high 960 ns, low 1560 ns; measured minus model: +120 ns (the pull-ups' rise, which the firmware waits out); display: as written (Ahan's answer); note added after the run: the measured 378.8 kHz is under the 400 kHz asked: at 50 MHz the firmware's period is 126 clocks (396.8 kHz on the model) and it counts SCL's high time from when it reads the line high, so the pull-ups' rise (120 ns here) is added to every period. Three trials of mine before this run, each answered n at the display question so none could be a pass, are kept in captures/bench_1225/i2c400_trials/: 01:12 (folder trial2) read no transfer, the display's START was before the buffer (FACTORY_LOG FB-067, fixed); 01:13 and 01:14 read the same bytes and the same 378.8 kHz as this run; log `captures/bench_1225/8_14_20261227_011837.log` | no |
+| 8.15 receive sweep, the AD3 as the sender (single run, not filmed) | 2026-12-27 01:41 | keyer-s5-97-g24b0e02 N=3 | fail; see the rows above; 19 of 21 pass, 2 fail; 7/21 ds2408 fail the check on the recording: ds2408: 5 annotations, 5 expected; first difference at 4: got 'PIO sample: 0x8f', expected 'PIO sample: 0x0f' onewire_network: 7 annotations, 7 expected; first difference at 6: got 'Data: 0x8f', expected 'Data: 0x0f'; 15/21 rtc8564 fail the check on the recording: i2c row: 30 texts, expected 30; first difference at 16: sigrok ['NACK', 'Data write: 03', 'NACK'], expected ['ACK', 'Data write: 03', 'ACK']; note added after the run: both fails are the harness's (FACTORY_LOG FB-066), found on the two recordings and then measured: ds2408, the pattern ended 12 us into the last read slot and the AD3, its idle set to 1, drove the open-drain line high while Keyer held it low, so sigrok read the last bit as 1; rtc8564, the 530 ns samples put an SDA change of the judge's master (0.3 us after SCL falls in the model) in the same sample as SCL's fall nine times, and the board did not ACK the second address, most likely taking an SDA fall in SCL's sample as a START (not shown directly at 1 MS/s; the row passes once the two are a sample apart). Keyer's outbox was the model's in both rows. The recordings are kept in captures/bench_1225/rx/sweep1_0141/. The run stays 19 of 21; log `captures/bench_1225/8_15_20261227_014139.log` | no |
+| 8.15 receive sweep, the AD3 as the sender (single run, not filmed) | 2026-12-27 02:02 | keyer-s5-97-g24b0e02 N=3 | pass; 21 of 21 pass, 0 fail; note added after the run: the same 21 rows after FB-066's two fixes (an open-drain line idles released; changes the model makes at different times never share a sample): 21 of 21. Only rtc8564's pattern differs from the first sweep's (9 changes one sample later). Rows and recordings: docs/bench_rx.md, captures/bench_1225/rx/sweep2_0202/; log `captures/bench_1225/8_15_20261227_020200.log` | no |
+| 8.13 60 MHz build: one 10BASE-T frame, recorded on TX+ (single run, not filmed) | 2026-12-27 02:12 | keyer-s5-178-g271035c N=3 MHZ=60 | pass; build loaded for this run: keyer-s5-178-g271035c N=3 MHZ=60 (sha256 f32508ba462a...); the bridge answers with the core at 60 MHz: tiles 3, front end version 2; outbox after the frame: 0F (the firmware reports the block's first byte, 0F); frame: 64 bytes after the SFD (destination to FCS), 576 bits on TX+; bytes as sent: preamble 7 x 55, SFD D5, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88B5, payload 0F "KEYER AT 60 MHZ" and 30 zeros, FCS B1 85 74 1B (CRC-32 recomputed: right); bit time 100.0125 ns over 576 bits (-125 ppm against the AD3's clock): the core clock is 59.9925 MHz; the 50 MHz crystal alone would give 120 ns; largest deviation of a bit's middle edge from the fitted grid: 10.7 ns (10 ns samples); start of idle: TX+ high for 310 ns after its last rise; TShark on eth60.pcap: 1 frame, 64 bytes, type 0x88b5, source 02:4b:45:59:45:52, FCS good; keyer.fs loaded again afterwards: MCID reads tiles 3; note added after the run: not a network card: TX+ alone, recorded by the AD3 at 100 MS/s on J4-5; nothing is between the pins and a twisted pair. The -125 ppm is against the AD3's clock, whose tolerance is not in FACTS; log `captures/bench_1225/8_13_20261227_021246.log` | no |
 
 ### 8.10 Overnight: the bench marathon (F-013 a)
 
@@ -1792,6 +2020,59 @@ frequency); `tools/test_bench_rehearsal.py`'s `test_8_11_real_devices`
 runs the command as written with `--height 32 --tone-seconds 0.02`.
 
 ### 8.12 Run 9: Keyer as a USB keyboard on the Mac (F-019 2a)
+
+**Status, 2026-12-27: run twice, not filmed.** 00:51 fail, on the
+harness's limit for the host's ACK (FACTORY_LOG FB-064); 00:57 pass
+(8.9). Until then this run was recorded as not run (2026-12-26). The
+text from "After 8.11" on is the plan as it was written before the run.
+What was different on the night:
+
+- **The cable, not a breakout.** A cut Apple USB-A cable. Inside it are
+  a red, a white and a green wire and the bare strands of the shield. By
+  Ahan's multimeter with the plug powered, the red wire is at 5 V and
+  the other two at 0 V. **The red wire is folded back, taped, and
+  connected to nothing**, as the breakout's VBUS pin in the plan. Green
+  (D+), white (D-) and the shield (ground) are soldered to jumpers.
+- **The rows.** D+ is breadboard row 2: the jumper from J4-9, AD3 DIO 9
+  and the green wire's jumper. D- is row 12: the jumper from J4-10, AD3
+  DIO 10, the white wire's jumper and the pull-up. The 3.3 V jumper from
+  J4-2 is in row 29. The cable's ground is in a ground hole of the left
+  socket (J6), because the AD3's ground wire is in J4-4.
+- **The pull-up** is 1 kohm (row 29 to row 20) in series with 510 ohm
+  (row 20 to row 12), 1.51 kohm: the resistor kit has no 1.5 kohm.
+- **The host** is the Mac through the hub in the Dell dock: the cable's
+  plug went into the dock, where the Tang Dock's own cable also is; the
+  AD3 is in the Mac's lowest USB-C port.
+- **The capture's limit for the host's ACK** (step 5 below) was 7.5 bit
+  times, which USB 2.0 7.1.18.1 gives "measured at the host's port
+  pins". At Keyer's pins, behind the dock's hub and the cable, the ACK
+  came 7.92 to 7.98 bit times after Keyer's packet in all ten buffers of
+  the 00:51 run, and the check failed each one on that alone. The check
+  now accepts the ACK up to 16 bit times, the earliest a device may give
+  up (7.1.19.1, "measured at the data pins of the device", FACTS U11).
+  The ten kept buffers of the failed run judge 10 of 10 pass with it
+  (`bench_results/usb_keyboard.attempt1/`); that run stays a fail in
+  8.9.
+- **The 00:57 run** (`bench_results/usb_keyboard/`): macOS lists the
+  device with idVendor 4617 and idProduct 1 at USB Address 10; the
+  outbox is 02 after the first Caps Lock and 00 after the second; the
+  capture's first try holds IN to address 10 endpoint 1 (CRC5 0x0D),
+  Keyer's DATA1 `02 00 00 00 00 00 00 00` (CRC16 0x2D3E) and the host
+  side's ACK, Keyer answering 4.26 bit times after the IN and the ACK
+  7.98 after Keyer.
+- **TextEdit: the first letter.** Ahan answered y to "exactly `keyer
+  types this KEYER done`". His photo of the screen (not in the repo)
+  shows `Keyer types this KEYER done`: a capital K at the start. Keyer
+  sends a lower-case k; this Mac capitalises the first letter of a
+  sentence (its `NSAutomaticCapitalizationEnabled` reads 1). That is
+  the likely cause; no run was made with the setting off. Every other
+  character is as sent.
+- **Afterwards.** The cable's plug came out of the dock at once (V0).
+  **V2 to V10 are not done** as of 2026-12-27 02:30: the three jumpers,
+  the two resistors and the AD3's two leads are still on rows 2, 12, 20
+  and 29, and 8.15 was run with them there (its open-drain rows on uio5
+  have the 1.51 kohm as their pull-up). They go back before any run of
+  8.10.
 
 After 8.11 (and after 8.6 and 8.8, which use J4-9 directly), before 8.10.
 Tile 0 runs `fw/usb_hid_keyboard.s`, unchanged, built for 50 MHz: a bit
@@ -1951,8 +2232,74 @@ and SET_REPORT), the texts shortened.
 
 ### 8.13 10BASE-T to a real network card: not by the 26th
 
-Not possible on this bench by 2026-12-26, for reasons the repo already
-holds:
+**Status, 2026-12-27: the run into a real port has not been made, and
+Ahan has not decided whether to try it (F-028).** What changed since the
+list below was written: the Dell dock has an Ethernet port, so reason 4
+is gone; the 60 MHz build exists, closes timing and runs on the board,
+so reasons 1 and 2 are gone (below). Reasons 3 and 5 stand, the analogue
+parts between the pins and a socket are still not on the desk or in
+FACTS, and there is no Ethernet cable Ahan can cut.
+
+**What was run instead, 02:12, pass (8.9): the 60 MHz build, and one
+frame recorded on TX+.** One command, no wire moved:
+
+```sh
+bench 8.13
+```
+
+- **The build.** `MHZ=60 NCORES=3 bash fpga/tangprimer25k/build.sh`
+  gives `build/keyer_60.fs` (sha256 `f32508ba...`, built 2026-12-26 from
+  keyer-s5-178-g271035c): the Dock's 50 MHz through the FPGA's PLL, x 24
+  / 20 (`keyer_tangprimer25k_pll60.v`, the board wrapper unchanged
+  behind it, in reset until the PLL's lock). nextpnr: 77.4 MHz achieved
+  for the 60 MHz required. The PLL's formula and VCO range are Apicula
+  0.36's, not checked against Gowin's documents (unverified); on the
+  board the PLL locks, since the chip leaves reset and answers.
+- **The run** (`tools/evening.py` `run_8_13`, `tools/bench_eth60.py`)
+  loads that bitstream, reads MCID through the bridge (521 clocks a
+  bit): `tiles 3`. Tile 0 runs `fw/eth_10bt_tx.s`, built for 60 MHz,
+  with one block staged (`0F` and the 15 bytes `KEYER AT 60 MHZ`). The
+  AD3 records TX+ (uio0, J4-5, DIO 5) at 100 MS/s, 32 Ki samples,
+  triggered by TX+'s first rise. Then `keyer.fs` is loaded again and
+  MCID read (`tiles 3`): the bench is left on the 50 MHz build.
+- **The frame, decoded from the recording:** 7 x 55 and D5, destination
+  ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88B5, the
+  payload staged padded with zeros to 46 bytes, FCS `B1 85 74 1B`, which
+  is the CRC-32 of the frame: 64 bytes, every byte as staged. TShark
+  reads the same bytes from `bench_results/eth60/eth60.pcap` with its
+  FCS check on: one frame, type 0x88b5, FCS good. The outbox holds 0F,
+  the firmware's report of the block sent.
+- **The clock.** The bit time over the frame's 576 bits is 100.0125 ns,
+  so the core clock is 59.9925 MHz against the AD3's clock (125 ppm
+  slow); the 50 MHz crystal without the PLL would give 120 ns. The
+  largest distance of a bit's middle edge from the fitted grid is
+  10.7 ns with samples 10 ns apart: the recording's resolution, not a
+  jitter measurement. The start of idle holds TX+ high for 310 ns.
+- **What this does not show.** That a network card accepts the frame.
+  Nothing is between the pins and a twisted pair; TX- (uio1, J4-6) has
+  no AD3 line, so one side of the pair is recorded; the link pulse
+  (16 ms after a frame) is outside the 0.33 ms buffer and was not
+  recorded. The AD3's clock tolerance is not in FACTS, so the 125 ppm
+  cannot be set against the 100 ppm 802.3 asks (FACTS E1, unverified):
+  it is neither shown inside nor outside.
+- On the model: `tools/test_bench_eth60.py` (the model's frame at 60 MHz
+  through the same check at three sample phases; the same cycles at
+  50 MHz, one flipped payload bit with and without a refitted FCS, and a
+  short start of idle are refused).
+
+**What a run into the dock's port would still need:** the analogue parts
+between two 3.3 V pins and the port's transformer, and what a port
+expects of the signal there (no FACTS rows: nothing is to be bought or
+wired until they are written from fetched sources); an Ethernet cable to
+cut or a socket to wire to; whether the dock's port takes 10BASE-T at
+all, and what it needs before it reports a link (not known; the
+firmware's link pulse is 67 ns at 60 MHz, FACTS E4 unverified); the
+802.3 figures of reason 5 verified; and `tcpdump` on the dock's
+interface, which Ahan runs (it asks for his password). Transmit only:
+receive needs the comparator of reason 3.
+
+The list as written on 2026-12-23. Not possible on this bench by
+2026-12-26, for reasons the repo already holds:
 
 1. The Dock runs from its 50 MHz clock, and 10BASE-T cannot be sent at
    50 MHz: a half-bit is 50 ns, 2.5 cycles (`fw/eth_10bt_tx.s`'s header;
@@ -1975,3 +2322,153 @@ PLL in the build, then built, timed and run on the bench); the analogue
 parts between the FPGA's pins and an RJ45 socket, transmit and receive
 (the repo has no facts on them yet), and the receive comparator; a USB
 Ethernet adapter for the Mac; and the 802.3 figures above verified.
+
+### 8.14 Run 10: the OLED written at I2C Fast-mode, the rate measured (F-028)
+
+**Status, 2026-12-27: run, not filmed; pass at 01:18 (8.9).** No wire
+moves from 8.11. One command:
+
+```sh
+bench 8.14
+```
+
+The brief's FAQ names I2C at 100 and 400 kHz as standard targets (FACTS
+C17). Until 2026-12-26 `fw/i2c_master.s` asked for 400 kHz gave about
+300 kHz; the reworked firmware (`-D I2C_HZ=400000`, F-028) is the one
+run here, at the Dock's 50 MHz.
+
+- **The run** (`tools/bench_i2c400.py`). Tile 0 runs the I2C controller
+  at Fast-mode and writes three lines to the OLED, `I2C FAST MODE`,
+  `400 KHZ ASKED`, `MEASURED BY AD3`, in 10 writes. Tile 1 lights the
+  stick first: its first rising edge triggers the AD3's buffer (25 MS/s,
+  32 Ki samples, 1.31 ms, `tools/wf/keyer_stick.dwf3work`), and tile 0
+  is started after it in the same bridge transfer, so the display's
+  START falls inside the buffer.
+- **Judged by:** every one of the 10 writes ends with status 0 (each
+  byte ACKed by the display); sigrok's `i2c` decoder on the buffer reads
+  the START, the address 3C and at least 8 data bytes in the order sent,
+  each followed by the display's ACK, with no NACK and no warning (the
+  first write is longer than the buffer, so its STOP is after it); SCL's
+  period inside bytes is at least 2500 ns (400 kHz, and the SSD1306's
+  shortest clock cycle, FACTS_PROTOCOLS B3) and at most the golden
+  model's plus 250 ns for the pull-ups' rise; SCL high at least 600 ns
+  and low at least 1300 ns (Fast-mode, FACTS_PROTOCOLS KT15.18); and
+  Ahan's y/n on the display's text.
+- **Result, 01:18:** all 10 writes status 0; sigrok reads the START, 3C
+  and the first 12 data bytes, 13 ACKs, no NACK, no warning; SCL over
+  116 periods at 40 ns a sample: **median period 2640 ns, 378.8 kHz**,
+  shortest high 920 ns, shortest low 1720 ns; the display as written
+  (Ahan). `bench_results/i2c400/`.
+- **Why 378.8 and not 400.** On the golden model this build's period is
+  126 clocks, 2520 ns, 396.8 kHz (high 960 ns, low 1560 ns): 2500 ns is
+  125 clocks and a thread runs every second clock. On the bus the
+  period is 120 ns longer, because the firmware counts SCL's high time
+  from when it reads the line high, and the line takes that long to
+  rise through the pull-ups. So the rate is never above the 400 kHz
+  asked, and on a real bus it is under it by the rise time. At 60 MHz
+  the model's period is 150 clocks, 2500 ns exactly; that build has not
+  driven the display.
+- **Trials before the run** (mine, each answered n at the display
+  question, so none could be a pass; `captures/bench_1225/i2c400_trials/`):
+  01:12 read no transfer, because tile 0 had started before the stick
+  and the display's START was before the buffer (FB-067, fixed by the
+  start order above); 01:13 and 01:14 read the same bytes and the same
+  378.8 kHz as the run.
+- On the model: `tools/test_bench_i2c400.py`; the firmware's judge is
+  `tools/judges/test_fwjudge_i2c_master.py`.
+
+### 8.15 Run 11: the receive sweep, the AD3's pattern generator as the sender (F-028)
+
+**Status, 2026-12-27: run twice, not filmed. 01:41: 19 of 21, both
+fails the harness's (FACTORY_LOG FB-066). 02:02, with those two faults
+fixed: 21 of 21 (8.9).** Row by row, with the rows not played and why:
+`docs/bench_rx.md`. No wire moves from where 8.12 left the bench. One
+command, about 11 minutes, unattended:
+
+```sh
+bench 8.15
+```
+
+Every earlier run in this section has Keyer sending and the AD3
+listening. Here the AD3 sends, so the receive side of a protocol is
+shown on the board: Keyer as an I2C or SPI target, a 1-Wire or
+smart-card device, a UART receiver.
+
+**This is the one run where the AD3 drives pins.** Five lines, set in
+`tools/wf/keyer_rx.dwf3work`: DIO 13, 14 and 15 push-pull at 3.3 V into
+ui3, ui4 and ui5, which are inputs of the chip and have nothing else on
+them; DIO 9 and 10 open drain on uio4 and uio5 (rows 2 and 12), released
+at idle. Never give the AD3 a push-pull output on a uio pin, and never
+use its V+ or V-.
+
+- **The pattern** (`tools/bench_rx.py`). For a row, the judge's model of
+  the other device is run with Keyer's firmware on the golden model, and
+  everything the model puts on Keyer's input pads is recorded. That is
+  cut into at most 2048 samples of a whole number of 10 ns, the AD3's
+  custom pattern buffer as this workspace has it. Two changes the model
+  makes at different times never share a sample (the later moves to the
+  next); a row with changes closer than that for more than one sample is
+  not played.
+- **The plan** is made before the board runs (`bench_rx.py survey`,
+  `docs/bench_rx.json`). The survey, the sweep and `bench_rx.py judge`
+  need sigrok-cli and the pinned decoders and refuse to start without
+  them: a row's check returns before it reads the wire where they are
+  missing (FB-071). Candidates: the 47 catalogue rows whose judge
+  has a model on the wire, and the SPI target in modes 0 to 3 (F-028),
+  51 in all. Each pattern is replayed on the golden model at five
+  settings of lateness and rate, a released uio line rising as late as
+  measured on this bench (uio4 1.7 us with the FPGA's pull-up alone,
+  uio5 0.1 us with 8.12's 1.51 kohm). A row is played only if every
+  replay gives the judge's outbox and passes the row's check at 1 MS/s.
+  21 are; 30 are not, mostly because the sender must wait for Keyer's
+  answer, which a fixed pattern cannot.
+- **A row on the board:** the chip is reset, the firmware loaded on tile
+  0 and its inbox filled; WaveForms arms the Logic analyzer (all sixteen
+  lines, 1 MS/s, 3 s) and plays the pattern once; then the outbox is
+  read. **It passes if the outbox bytes are the golden model's and the
+  row's own check passes on the recording** (the judge's hidden-test
+  check: sigrok's decoder where the row has one), which reads Keyer's
+  answers on the wire as well as the sender's side.
+- **01:41, 19 of 21.** `ds2408`: sigrok read the last PIO bit as 1 for
+  0. The pattern ended 12 us into the last read slot, and the AD3 drove
+  the line high from that moment while Keyer held it low: its idle was
+  set to "1", which on an open-drain channel is driven, not released
+  (measured afterwards with Keyer driving nothing: at the end of a
+  pattern both lines rise together with idle "1", and 1.6 us and 0.2 us
+  late, as a release, with idle "Z"). For at most 17 us the AD3 and the
+  FPGA drove one line against each other; six later rows of that sweep
+  on the same line passed. `rtc8564`: Keyer did not ACK the second
+  address. The judge's I2C master changes SDA 0.3 us after SCL falls; at
+  530 ns a sample the two changes shared a sample nine times, one of
+  them SDA falling in the address byte, which the board most likely saw
+  before SCL's fall: a START (not shown directly at 1 MS/s; the row
+  passes once the two are a sample apart). Keyer's outbox was the
+  model's in both rows. Both are the harness's: FB-066.
+  That sweep's recordings: `captures/bench_1225/rx/sweep1_0141/`.
+- **02:02, 21 of 21**, after the two fixes: an open-drain line idles at
+  "Z", and each of the model's changes has its own sample. Only
+  `rtc8564`'s pattern differs from the first sweep's (nine changes one
+  sample later); the other twenty are the same samples.
+  `captures/bench_1225/rx/sweep2_0202/`.
+- **The four SPI target rows** play the same three frames in modes 0, 1,
+  2 and 3 with SCK at 100 kHz; in each, the outbox holds the seven MOSI
+  bytes and sigrok reads Keyer's MISO bytes on uio0 for that mode. On the
+  model, the mode 1 and mode 3 rows pass only with the target built for
+  that mode. The mode 0 row also passes with the mode 3 build and the
+  mode 2 row with the mode 1 build (the same clock edges; only the
+  clock's level between frames differs), so those two rows show a target
+  that works with such a master, not which build was loaded (found by
+  the hardware session; `tools/test_bench_rx.py` pins it).
+- **Before the first sweep** four rows were tried one at a time
+  (`nes_gamepad`, `lm75`, `spi_slave_mode3`, `ds1307`): each passed.
+  They are not in the ledger and the sweep's recordings replaced theirs.
+- **What this does and does not show.** The receive side of 21 rows
+  works on the FPGA build with a sender that is not Keyer. The sender's
+  timing is the judge model's, cut to the sample step; it does not
+  react, so nothing that needs a handshake is here, and no real device
+  was on the other end. The 30 rows not played are not shown either way.
+- **Why the app and not the SDK:** the WaveForms SDK finds no device on
+  this Mac (BUGS 80), so the pattern goes through the WaveForms app's
+  script. A script cannot add pattern channels: they are in the saved
+  workspace (FACTS_PROTOCOLS, WaveForms rows).
+- On the model: `tools/test_bench_rx.py`.

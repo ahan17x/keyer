@@ -249,13 +249,17 @@ what it prints.
 What has not been done, plainly:
 
 - **No silicon yet.** Nothing here has run on a fabricated chip.
-- **The current chip has not run on an FPGA.** An FPGA build (at 50 MHz) ran on a
-  Tang Primer 25K board on 2026-12-14 and 2026-12-15: the single-core chip
-  frozen on 2026-12-11 (bring-up, self-test, an OLED, LEDs, a buzzer and a
-  full song, recorded and checked; [docs/BENCH.md](docs/BENCH.md) sections
-  2 and 4). The three-core chip has been built for that board, and its
-  bench runs are written but not yet done. The Alhambra II build is
-  synthesis and post-synthesis simulation, and was never run on a board.
+- **The FPGA runs cover part of the claims.** The frozen three-core chip
+  ran on a Tang Primer 25K board, at 50 MHz, from 2026-12-24 to
+  2026-12-27. In a sweep of 60 protocols that Keyer sends, all 60 passed
+  on the fourth take; the three takes before it did not pass. In a sweep
+  of 21 rows that it receives, 19 passed on the first run and all 21 on
+  the second. One 10BASE-T frame was sent to a logic analyser from a 60
+  MHz build; nothing has been connected to a real Ethernet port. Every
+  run, fails included, is in [docs/bench_1225.md](docs/bench_1225.md), and
+  [docs/BENCH.md](docs/BENCH.md) section 8 has the methods and tolerances.
+  Three planned runs were not made. The Alhambra II build is synthesis and
+  post-synthesis simulation, and was never run on a board.
 - **Cores 1 and 2 are the older core.** They have 256 words, instruction
   set version 3, and no SPI master mode or 10BASE-T receive.
 - **Gate-level simulation is new.** Before the freeze the gate-level job
@@ -279,10 +283,11 @@ What has not been done, plainly:
   was built and then dropped before the freeze, because its lint check
   failed. The CRCs of other protocols (CAN's CRC-15, for example) are
   computed by the firmware.
-- **Rates.** The bit-banged SPI master and slave are mode 0 (core
-  0's serializer is an SPI master in any mode), and the I2C controller is
-  checked at Standard mode's 100 kHz: it runs faster in its tests, but no
-  test checks Fast mode's (400 kHz) timing figures; each program's rate is
+- **Rates.** The bit-banged SPI master is mode 0 (core 0's serializer is
+  an SPI master in any mode; the SPI slave takes modes 0 to 3). The I2C
+  controller runs at 100 or 400 kHz, never above the rate asked: 396.8 kHz
+  on a 50 MHz clock, and slower on a real bus by the time the lines take
+  to rise (378.8 kHz measured on the FPGA board). Each program's rate is
   in [docs/info.md](docs/info.md), "Firmware in `fw/`".
 - **10BASE-T receive jitter.** The receiver takes edges up to 16.5 ns
   off from one to the next, or 8 ns off on every edge. IEEE 802.3's

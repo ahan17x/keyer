@@ -1,0 +1,46 @@
+[02:12:46] take: not filmed
+[02:12:46] build: keyer-s5-97-g24b0e02 N=3
+[02:12:46] 8.13 (BENCH 8.13)
+[02:12:46] $ openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer_60.fs
+[02:12:46] [94mJtag frequency : requested 6.00MHz    -> real 6.00MHz   [0m
+[02:12:46] [94mParse file [0m[94mParse fpga/tangprimer25k/build/keyer_60.fs: [0m
+[02:12:46] [32mDone[0m
+[02:12:46] [32mDONE[0m
+[02:12:47] [94mErase SRAM [0m[94mLoad SRAM [0m[94mLoad SRAM: [[0m========================                          [94m] 47.83%[0m[94mLoad SRAM: [[0m================================================  [94m] 95.67%[0m[94mLoad SRAM: [[0m===================================================[94m] 100.00%[0m[32m
+[02:12:49] Done[0m
+[02:12:49] [32mDONE[0m
+[02:12:49] build for this run: keyer-s5-178-g271035c N=3 MHZ=60
+[02:12:50] $ .venv/bin/python tools/bench_eth60.py run --serial /dev/cu.usbserial-20250303171 --build keyer-s5-178-g271035c N=3 MHZ=60
+[02:12:50] the bridge answers with the core at 60 MHz: tiles 3, front end version 2
+[02:13:03] outbox after the frame: 0F (the firmware reports the block's first byte, 0F)
+[02:13:04] frame: 64 bytes after the SFD (destination to FCS), 576 bits on TX+
+[02:13:04] bytes as sent: preamble 7 x 55, SFD D5, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88B5, payload 0F "KEYER AT 60 MHZ" and 30 zeros, FCS B1 85 74 1B (CRC-32 recomputed: right)
+[02:13:04] bit time 100.0125 ns over 576 bits (-125 ppm against the AD3's clock): the core clock is 59.9925 MHz; the 50 MHz crystal alone would give 120 ns
+[02:13:04] largest deviation of a bit's middle edge from the fitted grid: 10.7 ns (10 ns samples)
+[02:13:04] start of idle: TX+ high for 310 ns after its last rise
+[02:13:04] TShark on eth60.pcap: 1 frame, 64 bytes, type 0x88b5, source 02:4b:45:59:45:52, FCS good
+[02:13:04] eth60 OK
+[02:13:04] $ openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs
+[02:13:04] [94mJtag frequency : requested 6.00MHz    -> real 6.00MHz   [0m
+[02:13:04] [94mParse file [0m[94mParse fpga/tangprimer25k/build/keyer.fs: [0m
+[02:13:04] [32mDone[0m
+[02:13:04] [32mDONE[0m
+[02:13:05] [94mErase SRAM [0m[94mLoad SRAM [0m[94mLoad SRAM: [[0m========================                          [94m] 47.45%[0m[94mLoad SRAM: [[0m================================================  [94m] 94.91%[0m[94mLoad SRAM: [[0m==================================================[94m] 100.00%[0m[32m
+[02:13:07] Done[0m
+[02:13:07] [32mDONE[0m
+[02:13:08] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[02:13:08] tiles 3 front end version 2
+[02:13:08] build loaded for this run: keyer-s5-178-g271035c N=3 MHZ=60 (sha256 f32508ba462a...)
+[02:13:08] the bridge answers with the core at 60 MHz: tiles 3, front end version 2
+[02:13:08] outbox after the frame: 0F (the firmware reports the block's first byte, 0F)
+[02:13:08] frame: 64 bytes after the SFD (destination to FCS), 576 bits on TX+
+[02:13:08] bytes as sent: preamble 7 x 55, SFD D5, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88B5, payload 0F "KEYER AT 60 MHZ" and 30 zeros, FCS B1 85 74 1B (CRC-32 recomputed: right)
+[02:13:08] bit time 100.0125 ns over 576 bits (-125 ppm against the AD3's clock): the core clock is 59.9925 MHz; the 50 MHz crystal alone would give 120 ns
+[02:13:08] largest deviation of a bit's middle edge from the fitted grid: 10.7 ns (10 ns samples)
+[02:13:08] start of idle: TX+ high for 310 ns after its last rise
+[02:13:08] TShark on eth60.pcap: 1 frame, 64 bytes, type 0x88b5, source 02:4b:45:59:45:52, FCS good
+[02:13:08] keyer.fs loaded again afterwards: MCID reads tiles 3
+[02:13:08] kept: 9 files in captures/bench_1225/8_13_20261227_021246/
+
+[02:13:08] 8.13 pass
+[02:13:08] log: captures/bench_1225/8_13_20261227_021246.log

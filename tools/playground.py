@@ -145,9 +145,76 @@ def rates():
     return out
 
 
+class _PytestName(object):
+    """What `pytest.<anything>` is while a judge is imported on a Python
+    without pytest: any attribute and any call give this object back, and
+    used as a decorator it returns the function unchanged."""
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return self
+
+    def __call__(self, *a, **k):
+        if len(a) == 1 and not k and callable(a[0]) and not isinstance(a[0], _PytestName):
+            return a[0]
+        return self
+
+
+# What a judge calls while its tests run. The stand-in refuses these: a
+# check that reports through pytest.fail() must not pass unseen.
+_PYTEST_AT_RUN_TIME = ("fail", "skip", "xfail", "raises", "warns", "exit", "importorskip", "approx")
+
+
+def _no_pytest(*a, **k):
+    raise PlaygroundError("pytest is not installed: a judge's own tests cannot run")
+
+
+def have_pytest():
+    try:
+        import pytest
+    except ImportError:
+        return False
+    return getattr(pytest, "__file__", None) is not None      # not the stand-in
+
+
+class _judges_importable(object):
+    """With this open, `import test_judge_X` works on a Python without
+    pytest (QA F2: README promises the build with Python alone). The judges
+    are pytest files; the catalogue reads only each one's rtl_case(), a
+    plain function. If pytest is installed nothing is changed. If it is
+    not, a stand-in module named pytest is in sys.modules until the block
+    ends; it serves the decorators the judges use at import. A judge's
+    tests cannot run with it: what they call at run time (pytest.fail and
+    the like) raises."""
+
+    def __enter__(self):
+        self.stub = None
+        try:
+            import pytest  # noqa: F401
+        except ImportError:
+            import types
+            self.stub = types.ModuleType("pytest")
+            name = _PytestName()
+
+            def stub_attr(attr):
+                if attr.startswith("__"):
+                    raise AttributeError(attr)
+                return _no_pytest if attr in _PYTEST_AT_RUN_TIME else name
+            self.stub.__getattr__ = stub_attr
+            sys.modules["pytest"] = self.stub
+        return self
+
+    def __exit__(self, *exc):
+        if self.stub is not None and sys.modules.get("pytest") is self.stub:
+            del sys.modules["pytest"]
+        return False
+
+
 def build_catalogue():
     """The entries, from the judges and docs/faults.md (needs the judges,
-    so it runs on the command line, not in the browser)."""
+    so it runs on the command line, not in the browser; it does not need
+    pytest: _judges_importable)."""
     import glob
     import importlib
     jd = os.path.join(HERE, "judges")
@@ -157,8 +224,11 @@ def build_catalogue():
     out = []
     for path in sorted(glob.glob(os.path.join(jd, "test_judge_*.py"))):
         pid = os.path.basename(path)[len("test_judge_"):-3]
-        mod = importlib.import_module("test_judge_" + pid)
-        c = mod.rtl_case()
+        with _judges_importable():
+            mod = importlib.import_module("test_judge_" + pid)
+        # at the clock the fault matrix runs it at (faults.case_of): the
+        # judge's RTL_CLK_HZ where it names one (max72xx: 12 MHz), else 60 MHz
+        c = mod.rtl_case(getattr(mod, "RTL_CLK_HZ", pj.CLOCKS[0]))
         row = tab.get(pid)
         if c["models"] or row is None or len(row.lines) != 1:
             continue
@@ -232,6 +302,73 @@ def run_rig(e, source, flip):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def first_difference(a, b, pins):
+    """Where two pad traces part ([(cycle, pad vector)], an entry at each
+    change, as FaultRig records them): None if they are equal, else
+    {"cycle", "signal"}: the first cycle in which the pads differ and a
+    pin that differs there (one the entry names if there is one, else the
+    lowest-numbered)."""
+    for i, (ea, eb) in enumerate(zip(a, b)):
+        if ea == eb:
+            continue
+        c = min(ea[0], eb[0])
+        va = ea[1] if ea[0] == c else a[i - 1][1] if i else 0
+        vb = eb[1] if eb[0] == c else b[i - 1][1] if i else 0
+        x = va ^ vb
+        named = sorted((p, n) for n, p in pins.items() if (x >> p) & 1)
+        low = (x & -x).bit_length() - 1
+        return dict(cycle=c, signal="%s (%s)" % (named[0][1], pin_label(named[0][0])) if named
+                    else pin_label(max(low, 0)))
+    if len(a) != len(b):
+        longer = a if len(a) > len(b) else b
+        return dict(cycle=longer[min(len(a), len(b))][0], signal="a later change")
+    return None
+
+
+def judge_typed(e, source):
+    """The fault matrix's own run (faults.run_one: its judge, with sigrok)
+    of entry e with `source` in place of its firmware: (outcome, detail).
+    None where the judge cannot run: no sigrok (without it a judge's check
+    returns early, FB-032), no pytest (the judges are pytest files, and a
+    check may report through pytest.fail) or no judges (the browser)."""
+    try:
+        if not have_pytest() or not pj.sigrok_ready():
+            return None
+    except pj.SigrokError:
+        return None
+    tmp = tempfile.mkdtemp()
+    fwdir = os.path.join(tmp, "fw")
+    old = os.environ.get("KEYER_FW_DIR")
+    try:
+        shutil.copytree(os.path.dirname(pj.fw_path(e["fw"])), fwdir)
+        with open(os.path.join(fwdir, e["fw"]), "w") as f:
+            f.write(source)
+        os.environ["KEYER_FW_DIR"] = fwdir
+        with _judges_importable():
+            res = faults.run_one(e["id"], clk_hz=e["clk_hz"])
+        return res.outcome, res.detail
+    except ImportError:
+        return None
+    finally:
+        if old is None:
+            os.environ.pop("KEYER_FW_DIR", None)
+        else:
+            os.environ["KEYER_FW_DIR"] = old
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def uart_verdict(r):
+    """The page's verdict on a uart run, by quickstart.report()'s rules, so
+    that the page states nothing the report would not (QA F9). Without a
+    flip: "ok" only if the line decodes to the text sent and core 2
+    received the text with no error, else "differs" (an edited program can
+    send anything). With one: "caught", "silent" or "masked"."""
+    if r["flip"]:
+        return "caught" if r["caught"] else "silent" if r["received"] != r["sent"] else "masked"
+    same = r["clean_decoded"] == r["sent"] and r["received"] == r["sent"] and not r["received_errors"]
+    return "ok" if same else "differs"
+
+
 def run_entry(e, source=None, flip=False, text=None, flip_bit="stop", flip_byte=None):
     """Run one entry; a JSON-able dict that the page draws. source: the
     editor's program in place of the entry's firmware."""
@@ -245,7 +382,7 @@ def run_entry(e, source=None, flip=False, text=None, flip_bit="stop", flip_byte=
                             dict(name="clean copy (uio2)", wave=r["waves"]["line_clean"]),
                             dict(name="flipped copy (uio0): core 2's RX", wave=r["waves"]["line_flipped"]),
                             dict(name="core 1's XOR bit", wave=r["flip_bit_wave"])],
-                   flip=r["flip"], decoded_clean=r["clean_decoded"],
+                   flip=r["flip"], sent=r["sent"], verdict=uart_verdict(r), decoded_clean=r["clean_decoded"],
                    decoded_flipped=[d["byte"] for d in r["decoded"]],
                    flipped_errors=[i for i, d in enumerate(r["decoded"]) if not d["stop_ok"]],
                    received=r["received"], received_errors=r["received_errors"], caught=r["caught"],
@@ -255,10 +392,23 @@ def run_entry(e, source=None, flip=False, text=None, flip_bit="stop", flip_byte=
     line_pin = e["pins"][e["line"]]
     runs = 1
     flip_info = None
+    # The outcome in the catalogue is the fault matrix's, recorded for the
+    # catalogue's program. For an edited program it is this run's only if
+    # the unflipped run is the same, pad for pad and cycle for cycle; the
+    # judge itself needs sigrok and is not run here (QA F10).
+    edited = source is not None and source != e["source"]
+    clean_copy, differs_at = ("unchecked" if edited else "catalogue"), None
     if not flip:
         rig = run_rig(e, source, None)
     else:
         probe = run_rig(e, source, None)
+        if edited:
+            ref = run_rig(e, None, None)
+            runs += 1
+            # the pads as recorded (FaultRig keeps them as .raw once a view is taken)
+            differs_at = first_difference(getattr(ref, "raw", ref.trace), getattr(probe, "raw", probe.trace),
+                                          e["pins"])
+            clean_copy = "differs" if differs_at else "same"
         edges = probe.view("clean").edges(line_pin)
         if probe.first_edge is None:
             raise PlaygroundError("the line never changes")
@@ -297,7 +447,8 @@ def run_entry(e, source=None, flip=False, text=None, flip_bit="stop", flip_byte=
                signals=signals, flip=flip_info, decoder=spec,
                decoded_clean=decode(spec, clean, e["clk_hz"], end),
                decoded_flipped=decode(spec, flipped, e["clk_hz"], end) if flip else None,
-               outcome=e["outcome"], line=e["line"])
+               outcome=e["outcome"], line=e["line"],
+               edited=edited, clean_copy=clean_copy, clean_differs_at=differs_at)
     out["seconds"] = round(time.time() - t0, 2)
     return out
 
@@ -388,7 +539,26 @@ def main(argv=None):
             print("  decoded, clean:   %s" % " ".join("%02X" % b for b in out["decoded_clean"]))
             if out["decoded_flipped"] is not None:
                 print("  decoded, flipped: %s" % " ".join("%02X" % b for b in out["decoded_flipped"]))
-        print("  the fault matrix's outcome for this flip (its judge, with sigrok): %s" % out["outcome"])
+        if not out["edited"]:
+            print("  the fault matrix's outcome for this flip (its judge, with sigrok): %s" % out["outcome"])
+            return 0
+        print("  the fault matrix's outcome for the catalogue's program (its judge, with sigrok): %s" % out["outcome"])
+        if out["clean_copy"] == "same":
+            print("  this edited program's unflipped run equals the catalogue program's, pad for pad: the outcome is its own too")
+        elif out["clean_copy"] == "differs":
+            print("  this edited program's unflipped run differs from the catalogue program's (first at cycle %d, %s):"
+                  % (out["clean_differs_at"]["cycle"], out["clean_differs_at"]["signal"]))
+            print("  that outcome is not this run's")
+        if out["flip"]:
+            judged = judge_typed(entry(a.id), source)
+            if judged is None:
+                print("  the judge was not run on this program (it needs pytest, sigrok-cli and the pinned decoders)")
+            elif judged[1].startswith("the clean copy does not pass the judge"):
+                print("  the judge on this program: the clean copy fails, so there is no outcome for the flip (%s)" % judged[0])
+                print("    %s" % judged[1][:300])
+            else:
+                print("  the judge on this program: %s" % judged[0])
+                print("    %s" % judged[1][:300])
     return 0
 
 

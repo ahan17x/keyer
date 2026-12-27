@@ -38,4 +38,6 @@ for (const req of requests) {
     out.push(JSON.parse(handle(JSON.stringify(req), catalogue)));
   }
 }
-console.log(JSON.stringify({ version: py.version, results: out }));
+// version: Pyodide's; python: Python's own, read as the page reads it for its status line
+const python = py.runPython("import sys; sys.version.split()[0]");
+console.log(JSON.stringify({ version: py.version, python: python, results: out }));

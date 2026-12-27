@@ -1,0 +1,16 @@
+# 8.9 retest, 2026-12-25T00:18:04Z, BUILD keyer-s5-97-g24b0e02 N=3, port /dev/cu.usbserial-20250303171
+$ tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+tiles 3 front end version 2
+$ tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 selftest
+selftest passed, ISA version 4
+$ tools/bench.py --serial /dev/cu.usbserial-20250303171 --clock 50e6 oled HELLO KEYER
+oled: 10 writes ACKed
+(Ahan: HELLO KEYER on the top line)
+$ tools/bench.py --serial /dev/cu.usbserial-20250303171 --clock 50e6 leds
+leds: frame sent (00)
+(Ahan: all 8 red, no flicker)
+$ tools/bench.py --serial /dev/cu.usbserial-20250303171 --clock 50e6 leds --count 3 --grb 0 0 8
+leds: frame sent (00)
+(Ahan: LEDs 0-2 blue, the rest off)
+$ tools/bench.py --serial /dev/cu.usbserial-20250303171 --clock 50e6 tone
+tone: 440.001 Hz for 2.00 s

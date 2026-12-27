@@ -1,0 +1,141 @@
+[18:13:42] take: not filmed
+[18:13:42] build: keyer-s5-97-g24b0e02 N=3
+[18:13:42] 8.4 (BENCH 8.4)
+[18:13:42] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[18:13:42] tiles 3 front end version 2
+
+[18:13:42] step 1 of 4: tile 0 writes REPLAYED BY KEYER, tile 1 records every write
+[18:13:42] AD3: recording replay_rec, 70 s at 1 MHz
+[18:13:50] $ .venv/bin/python tools/bench_replay.py --serial /dev/cu.usbserial-20250303171 --clock 50e6 record REPLAYED BY KEYER
+[18:13:50] chip: 3 tiles, front end version 2
+[18:13:50] write  0: 12 bytes, 279 entries
+[18:13:50] write  1: 12 bytes, 277 entries
+[18:13:51] write  2:  9 bytes, 205 entries
+[18:13:51] write  3: 12 bytes, 291 entries
+[18:13:51] write  4: 12 bytes, 275 entries
+[18:13:52] write  5: 12 bytes, 273 entries
+[18:13:52] write  6: 12 bytes, 281 entries
+[18:13:52] write  7: 12 bytes, 271 entries
+[18:13:53] write  8: 12 bytes, 275 entries
+[18:13:53] write  9: 12 bytes, 261 entries
+[18:13:53] write 10: 12 bytes, 275 entries
+[18:13:54] write 11: 12 bytes, 277 entries
+[18:13:54] write 12: 12 bytes, 291 entries
+[18:13:54] write 13: 12 bytes, 255 entries
+[18:13:55] write 14: 12 bytes, 251 entries
+[18:13:55] write 15: 12 bytes, 251 entries
+[18:13:55] write 16: 12 bytes, 251 entries
+[18:13:56] write 17: 12 bytes, 251 entries
+[18:13:56] write 18: 12 bytes, 251 entries
+[18:13:56] write 19: 12 bytes, 251 entries
+[18:13:57] write 20: 12 bytes, 251 entries
+[18:13:57] write 21: 12 bytes, 251 entries
+[18:13:57] write 22: 12 bytes, 251 entries
+[18:13:58] write 23: 12 bytes, 251 entries
+[18:13:58] write 24: 12 bytes, 251 entries
+[18:13:58] write 25: 12 bytes, 251 entries
+[18:13:59] write 26: 12 bytes, 251 entries
+[18:13:59] write 27: 12 bytes, 251 entries
+[18:13:59] write 28: 12 bytes, 251 entries
+[18:14:00] write 29: 12 bytes, 251 entries
+[18:14:00] write 30: 12 bytes, 251 entries
+[18:14:00] write 31: 12 bytes, 251 entries
+[18:14:01] write 32: 12 bytes, 251 entries
+[18:14:01] write 33: 12 bytes, 251 entries
+[18:14:01] write 34: 12 bytes, 251 entries
+[18:14:02] write 35: 12 bytes, 251 entries
+[18:14:02] write 36: 12 bytes, 251 entries
+[18:14:02] write 37: 12 bytes, 251 entries
+[18:14:02] write 38: 12 bytes, 251 entries
+[18:14:03] write 39: 12 bytes, 251 entries
+[18:14:03] write 40: 12 bytes, 251 entries
+[18:14:03] write 41: 12 bytes, 251 entries
+[18:14:04] write 42: 12 bytes, 251 entries
+[18:14:04] write 43: 12 bytes, 251 entries
+[18:14:04] write 44: 12 bytes, 251 entries
+[18:14:05] write 45: 12 bytes, 251 entries
+[18:14:05] write 46: 12 bytes, 251 entries
+[18:14:06] write 47: 12 bytes, 251 entries
+[18:14:06] write 48: 12 bytes, 251 entries
+[18:14:06] write 49: 12 bytes, 251 entries
+[18:14:07] write 50: 12 bytes, 251 entries
+[18:14:07] write 51: 12 bytes, 251 entries
+[18:14:07] write 52: 12 bytes, 251 entries
+[18:14:08] write 53: 12 bytes, 251 entries
+[18:14:08] write 54: 12 bytes, 251 entries
+[18:14:08] write 55: 12 bytes, 251 entries
+[18:14:09] write 56: 12 bytes, 251 entries
+[18:14:09] write 57: 12 bytes, 251 entries
+[18:14:09] write 58: 12 bytes, 251 entries
+[18:14:10] write 59: 12 bytes, 251 entries
+[18:14:10] write 60: 12 bytes, 251 entries
+[18:14:10] write 61: 12 bytes, 251 entries
+[18:14:10] write 62: 12 bytes, 251 entries
+[18:14:11] write 63: 12 bytes, 251 entries
+[18:14:11] write 64: 12 bytes, 251 entries
+[18:14:11] write 65: 12 bytes, 251 entries
+[18:14:12] write 66: 12 bytes, 251 entries
+[18:14:12] write 67: 12 bytes, 251 entries
+[18:14:12] write 68: 12 bytes, 251 entries
+[18:14:13] write 69: 12 bytes, 251 entries
+[18:14:13] write 70: 12 bytes, 251 entries
+[18:14:13] write 71: 12 bytes, 251 entries
+[18:14:14] write 72: 12 bytes, 251 entries
+[18:14:14] write 73: 12 bytes, 251 entries
+[18:14:14] write 74: 12 bytes, 251 entries
+[18:14:15] write 75: 12 bytes, 251 entries
+[18:14:15] write 76: 12 bytes, 251 entries
+[18:14:15] write 77: 12 bytes, 251 entries
+[18:14:16] write 78: 12 bytes, 251 entries
+[18:14:16] write 79: 12 bytes, 251 entries
+[18:14:16] write 80: 12 bytes, 251 entries
+[18:14:17] write 81: 12 bytes, 251 entries
+[18:14:17] write 82: 12 bytes, 251 entries
+[18:14:17] write 83: 12 bytes, 251 entries
+[18:14:18] write 84: 12 bytes, 251 entries
+[18:14:18] write 85: 12 bytes, 251 entries
+[18:14:18] write 86: 12 bytes, 251 entries
+[18:14:19] write 87: 12 bytes, 251 entries
+[18:14:19] write 88: 12 bytes, 251 entries
+[18:14:19] write 89: 12 bytes, 251 entries
+[18:14:20] write 90: 12 bytes, 251 entries
+[18:14:20] write 91: 12 bytes, 251 entries
+[18:14:20] write 92: 12 bytes, 251 entries
+[18:14:21] write 93: 12 bytes, 251 entries
+[18:14:21] write 94: 12 bytes, 251 entries
+[18:14:21] write 95: 12 bytes, 251 entries
+[18:14:21] write 96: 12 bytes, 251 entries
+[18:14:22] write 97: 12 bytes, 251 entries
+[18:14:22] write 98: 12 bytes, 251 entries
+[18:14:22] write 99: 12 bytes, 251 entries
+[18:14:23] write 100: 12 bytes, 251 entries
+[18:14:23] write 101: 12 bytes, 251 entries
+[18:14:23] write 102: 12 bytes, 251 entries
+[18:14:24] write 103: 12 bytes, 251 entries
+[18:14:24] write 104: 12 bytes, 251 entries
+[18:14:24] write 105:  6 bytes, 131 entries
+[18:14:24] record: 106 writes, 26758 entries, saved to captures/replay/oled.json
+[18:14:24] now: unplug the OLED's VCC wire (J4-1) for two seconds, plug it back, then run replay
+[18:16:07] AD3: captures/wf/replay_rec.csv saved
+
+[18:16:07] step 2 of 4: unplug the OLED's VCC wire at J4-1, count two, plug it back
+[18:30:22] the display is dark (Enter)
+
+[18:30:22] step 3 of 4: every core stopped, tile 1 replays the recordings
+[18:30:22] AD3: recording replay_rep, 70 s at 1 MHz
+[18:30:30] $ .venv/bin/python tools/bench_replay.py --serial /dev/cu.usbserial-20250303171 --clock 50e6 replay
+[18:30:30] chip: 3 tiles, front end version 2
+[18:30:45] replayed 106 recordings, no underrun
+[18:30:45] replay: done; the display should show 'REPLAYED BY KEYER' as after record
+[18:32:33] AD3: captures/wf/replay_rep.csv saved
+[18:33:17] does the display show REPLAYED BY KEYER, as after step 1? [y/n] y
+
+[18:33:17] step 4 of 4: sigrok reads both recordings
+[18:33:17] $ .venv/bin/python tools/bench_replay.py compare captures/wf/replay_rec.csv captures/wf/replay_rep.csv
+[18:33:45] captures/wf/replay_rec.csv: 106 transfers; captures/wf/replay_rep.csv: 106 transfers; the same, and the 106 writes of the text written
+[18:33:45] display after the replay: as recorded
+[18:33:45] sigrok: the two recordings are the same, and the writes of the text written
+[18:33:45] kept: 8 files in captures/bench_1225/8_4_20261226_181342/
+
+[18:33:45] 8.4 pass
+[18:33:45] log: captures/bench_1225/8_4_20261226_181342.log

@@ -1,0 +1,33 @@
+Frame 1: Packet, 64 bytes on wire (512 bits), 64 bytes captured (512 bits)
+    Encapsulation type: Ethernet (1)
+    Arrival Time: Dec 31, 1969 19:00:00.000000000 EST
+    UTC Arrival Time: Jan  1, 1970 00:00:00.000000000 UTC
+    Epoch Arrival Time: 0.000000000
+    [Time shift for this packet: 0.000000000 seconds]
+    [Time since reference or first frame: 0.000000000 seconds]
+    Frame Number: 1
+    Frame Length: 64 bytes (512 bits)
+    Capture Length: 64 bytes (512 bits)
+    [Frame is marked: False]
+    [Frame is ignored: False]
+    [Protocols in frame: eth:ethertype:data]
+    Character encoding: ASCII (0)
+Ethernet II, Src: 02:4b:45:59:45:52, Dst: ff:ff:ff:ff:ff:ff
+    Destination: ff:ff:ff:ff:ff:ff
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...1 .... .... .... .... = IG bit: Group address (multicast/broadcast)
+    Source: 02:4b:45:59:45:52
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Type: Local Experimental Ethertype 1 (0x88b5)
+    [Stream index: 0]
+    Frame check sequence: 0xb185741b [correct]
+    [FCS Status: Good]
+Data (46 bytes)
+
+0000  0f 4b 45 59 45 52 20 41 54 20 36 30 20 4d 48 5a   .KEYER AT 60 MHZ
+0010  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00   ................
+0020  00 00 00 00 00 00 00 00 00 00 00 00 00 00         ..............
+    Data: 0f4b45594552204154203630204d485a000000000000000000000000000000000000000000000000000000000000
+    [Length: 46]
+

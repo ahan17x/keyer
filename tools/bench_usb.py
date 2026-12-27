@@ -45,8 +45,17 @@ The run, one command, one terminal log:
    1, CRC5 good), Keyer's DATA0 or DATA1 with the report 02 00 00 00 00 00
    00 00 (CRC16 good), and the Mac's ACK; usb_request's "BULK in: [ ... ] :
    ACK"; no error annotation in that span; Keyer's answer 2 to 7.5 bit
-   times after the IN's end of packet (FACTS U8, U9) and the Mac's ACK
-   within 7.5 bit times of Keyer's (U10). The address is compared with
+   times after the IN's end of packet (FACTS U8, U9) and the host side's
+   ACK starting within 16 bit times of Keyer's end of packet, both measured
+   at Keyer's end of the cable. 16 is the earliest a device may give up on
+   a response (USB 2.0 7.1.19.1, FACTS U11: "will not time out before 16
+   bit times ... measured at the data pins of the device"). The host's own
+   7.5 bit times (U10) are "measured at the host's port pins" (7.1.18.1),
+   which this bench cannot probe: Keyer sits behind a hub (the dock), whose
+   delay and the cable's come on top. Until 2026-12-27 this check held the
+   ACK to 7.5 at Keyer's pins; the first run on the board measured 7.92 to
+   7.98 through the dock and failed on that alone (FACTORY_LOG FB-064).
+   The address is compared with
    ioreg's "USB Address" when ioreg shows one. A try that fails (a NAK, no
    ACK, a partial packet) is reported and another is made.
 
@@ -96,8 +105,11 @@ BIT_NS = 1e9 / 1.5e6               # FACTS U1
 STACK = ["usb_signalling:dp=dp:dm=dm:signalling=low-speed", "usb_packet:signalling=low-speed", "usb_request"]
 ERRORS = re.compile(r"ERR|rror|Invalid|UNKNOWN")
 WORKSPACE = "keyer_usb.dwf3work"   # in tools/wf/, saved once from the GUI (BENCH 8.12)
+# KEYER_USB_WORKSPACE names another saved workspace with the same rate and a rising trigger on a DIO line
+# that is wired to D+ as well (2026-12-27: keyer_stick.dwf3work, AD3 DIO 2 moved onto the D+ row)
 WORKSPACES = {WORKSPACE: dict(rate=25_000_000, samples=32 * 1024, trig_dio=DIO_DP, edge="rise", pre_us=10.0)}
 MIN_RATE = 12_000_000              # 8 samples a bit at least
+ACK_BY_BITS = 16.0                 # at the device's pins: it "will not time out before 16 bit times" (FACTS U11)
 
 LSHIFT = 0x02                      # modifier bit 1: Left Shift (E1)
 CAPS = 0x39
@@ -284,7 +296,8 @@ def ask_yn(prompt):
 def capture_try(h, k, out):
     """One buffer, Left Shift held while it is armed and filled."""
     name = "usb_try%02d" % k
-    env = dict(os.environ, KEYER_WF_WORKSPACE=os.path.join(ROOT, "tools", "wf", WORKSPACE))
+    env = dict(os.environ, KEYER_WF_WORKSPACE=os.path.join(ROOT, "tools", "wf",
+                                                           os.environ.get("KEYER_USB_WORKSPACE", WORKSPACE)))
     push_events(h, [list(HOLD)] * (kh.FIFO_DEPTH // 2))
     cap = subprocess.Popen(["bash", os.path.join(HERE, "wf_capture_buf.sh"), name, str(TRY_SECONDS)],
                            cwd=ROOT, env=env)
@@ -412,10 +425,11 @@ def judge_buffer(table, want, addr=None):
         ok = False
         lines.append("Keyer's answer %s bit times after the IN (USB: 2 to 7.5, FACTS U8, U9)"
                      % ("unmeasured" if resp is None else "%.2f" % resp))
-    if host is None or host > 7.5:
+    if host is None or host >= ACK_BY_BITS:
         ok = False
-        lines.append("the Mac's ACK %s bit times after Keyer's packet (USB: at most 7.5, FACTS U10)"
-                     % ("unmeasured" if host is None else "%.2f" % host))
+        lines.append("the host side's ACK %s bit times after Keyer's packet, at Keyer's pins (a device waits at "
+                     "least %g, USB 2.0 7.1.19.1, FACTS U11)"
+                     % ("unmeasured" if host is None else "%.2f" % host, ACK_BY_BITS))
     head = ("IN ADDR %d EP 1 (%s), Keyer's %s [ %s ] (%s), the Mac's ACK; usb_request: %s; Keyer answered %.2f "
             "bit times after the IN, the Mac %.2f after Keyer%s"
             % (a_in, crc5[0] if crc5 else "no CRC5", pid, " ".join("%02X" % b for b in payload),
@@ -462,8 +476,7 @@ def run(a, out):
         print("tile 0 runs fw/%s at %.0f MHz: %d words, BITP %d cycles = %.4f Mbit/s (%+.2f %%; FACTS U1 allows "
               "1.5 %%)" % (FW, clk / 1e6, used, bitp, rate / 1e6, (rate / 1.5e6 - 1) * 100))
         v["firmware"] = dict(words=used, bitp=bitp, bit_rate=rate)
-        ask("Now plug the USB breakout into the hub (the hub is in the Mac's second port). "
-            "Press Enter once it is in. ")
+        ask("Now plug Keyer's USB-A plug into the hub or dock on the Mac. Press Enter once it is in. ")
         block, secs = wait_listed()
         v["listed"] = bool(block)
         addr = usb_address(block)
@@ -527,7 +540,7 @@ def run(a, out):
         v["tries"] = tries
         v["capture_ok"] = any(x["ok"] for x in tries)
         v["ok"] = v["listed"] and v["text_seen"] and v["capture_ok"]
-        print("V0: unplug the USB breakout from the hub now, before anything else (BENCH 8.12, the V-steps).")
+        print("V0: unplug Keyer's USB-A plug now, before anything else (BENCH 8.12, the V-steps).")
     finally:
         t.close()
     return v

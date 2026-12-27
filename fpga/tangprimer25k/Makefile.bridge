@@ -3,9 +3,12 @@
 #
 #   make -C fpga/tangprimer25k -f Makefile.bridge
 #   make -C fpga/tangprimer25k -f Makefile.bridge CPB=24     # a faster bit time
+#   make -C fpga/tangprimer25k -f Makefile.bridge PLL60=1    # the 60 MHz build (build.sh MHZ=60): the wrapper behind
+#                                                            # sim_plla.v, the test's UART at CPB clocks of 50 MHz, the
+#                                                            # bridge at CPB x 6 / 5 clocks of 60 MHz (521 at 434)
 SIM ?= icarus
 TOPLEVEL_LANG ?= verilog
-HERE     := $(PWD)
+HERE     := $(CURDIR)
 SRC_DIR  := $(HERE)/../../src
 CPB      ?= 434
 
@@ -16,6 +19,13 @@ VERILOG_SOURCES  = $(SRC_DIR)/keyer_fifo.v $(SRC_DIR)/keyer_imem.v $(SRC_DIR)/ke
                    $(SRC_DIR)/keyer_ser.v $(SRC_DIR)/keyer_tile.v $(SRC_DIR)/keyer_front.v $(SRC_DIR)/keyer_xbar.v $(SRC_DIR)/tt_um_ahan17x_keyer.v \
                    $(HERE)/keyer_uart_spi_bridge.v $(HERE)/keyer_tangprimer25k.v $(HERE)/tb_bridge.v
 COMPILE_ARGS    += -DKEYER_IMEM_FLOPS -I$(SRC_DIR) -Ptb_bridge.CPB=$(CPB)
+ifeq ($(PLL60),1)
+SIM_BUILD        = build/bridge_sim_60
+COCOTB_RESULTS_FILE = build/bridge_sim_60/results.xml
+VERILOG_SOURCES += $(HERE)/keyer_tangprimer25k_pll60.v $(HERE)/sim_plla.v
+COMPILE_ARGS    += -DKEYER_PLL60
+export PLL60
+endif
 TOPLEVEL         = tb_bridge
 COCOTB_TEST_MODULES = test_bridge
 export PYTHONPATH := $(HERE)/../../tools:$(PYTHONPATH)
