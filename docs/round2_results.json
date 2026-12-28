@@ -418,5 +418,19 @@
   "judge_sha256": "9394c5f70072d4dd",
   "fw_sha256": "e07a52846ed6bb7f",
   "note": "output delay of 180 ns read off a figure, no printed number"
+ },
+ {
+  "order": 25,
+  "id": "iec1107",
+  "pyid": "iec1107",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "241 / 241",
+  "rtl": "pass",
+  "runs": 17,
+  "judge_sha256": "e470bcda17b507c6",
+  "fw_sha256": "d652c6fa8dc1caa3"
  }
 ]

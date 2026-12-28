@@ -364,10 +364,10 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 <!-- counts -->
 | Count | |
 |---|---|
-| Protocols worked | 24 of 40 |
-| Passed on the first try, as it landed | 21 |
-| First hand-in passes once a faulty judge is corrected | 23 |
-| Passed after fixes | 23 |
+| Protocols worked | 25 of 40 |
+| Passed on the first try, as it landed | 22 |
+| First hand-in passes once a faulty judge is corrected | 24 |
+| Passed after fixes | 24 |
 | Not passed, by reason | rate 1 |
 <!-- /counts -->
 
@@ -404,7 +404,7 @@ in the notes under the table.
 | 22 | 58 | `iso14443a` | pass | pass | 1 |  | 256 / 256 | pass |  |  |
 | 23 | 67 | `localtalk` | pass | pass | 1 |  | 329 / 329 | pass |  |  |
 | 24 | 66 | `l3bus` | pass | pass | 1 |  | 52 / 52 | pass |  |  |
-| 25 | 53 | `iec1107` |  |  |  |  |  |  |  |  |
+| 25 | 53 | `iec1107` | pass | pass | 1 |  | 241 / 241 | pass |  |  |
 | 26 | 110 | `xpressnet` |  |  |  |  |  |  |  |  |
 | 27 | 93 | `sgpio` |  |  |  |  |  |  |  |  |
 | 28 | 24 | `crsf` |  |  |  |  |  |  |  |  |

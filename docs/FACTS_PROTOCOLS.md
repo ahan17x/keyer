@@ -6721,3 +6721,50 @@ All sources fetched with plain curl; page numbers are those printed on the page
 | KR24.22 | DATA0 byte 11000101 sets extended address 101 | vector 0xC5 | SKR24.1 Table 17, p. 17 | "EA = extended address (3 bits)" | sourced |
 | KR24.23 | A later L3 chip has 0 to 50 ns from the falling clock edge to read data, and 0 to 50 ns from L3MODE's fall to release | context for the 180 and 190 ns | SKR24.3 ch. 16, p. 43; Fig. 16, p. 45 | "L3DATA delay time in data transfer mode 0 − 50" | sourced, another chip: not a limit of the UDA1341TS |
 | KR24.24 | The Linux driver uses the byte it reads directly as an index into a 64-entry peak table, which fits PL0 on clock 1, not Fig. 6 | doubt on KR24.10 | SKR24.4, `snd_uda1341_proc_read` | "peak = snd_uda1341_codec_read(clnt, UDA1341_DATA1);" | secondary, conflicts with SKR24.1 Fig. 6; the figure wins |
+
+## Round 2 order 25: `iec1107`
+
+### Sources
+
+SKR25.2 is the Russian state standard that contains, in its own words, the full authentic text of IEC 61107:1996 (the edition IEC 62056-21 replaced); its quotes are in Russian, with the clause numbers of IEC 61107. The IEC's own text is sold and was not read; the copies of IEC 62056-21 found on third-party sites were not used.
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKR25.1 | SATEC, EM920 IEC 62056-21 Communications Protocol Reference Guide, BG0487 Rev. A2, July 2024 (the registered source) | https://satec-global.com/wp-content/uploads/2023/03/EM920-IEC62056-21.pdf | `62b551779913e0d5` | 2026-12-28 |
+| SKR25.2 | GOST R IEC 61107-2001, Data exchange for meter reading, tariff and load control. Direct local data exchange | https://meganorm.ru/Data/12/1224.pdf | `bc77873021e47316` | 2026-12-28 |
+| SKR25.3 | LEM, EM4TII+ user manual, 16 August 2023, V3.0 (a mode C meter) | https://www.lem.com/cn/file/13180/download | `8cceb4d6edfe26f6` | 2026-12-28 |
+
+### Facts
+
+| id | fact | used at | source, place | quote | status |
+|---|---|---|---|---|---|
+| KR25.1 | Asynchronous start-stop, half duplex | role, overlap check | SKR25.2, 4.1 | "Асинхронная последовательная (стартстопная) передача битов — по ИСО 1177, полудуплексная" | verified |
+| KR25.2 | A character is 1 start bit, 7 data bits, 1 parity bit, 1 stop bit | wire decoder | SKR25.2, 4.4 | "1 стартовый бит, 7 информационных битов, 1 бит четности, 1 стоп-бит" | verified |
+| KR25.3 | Parity is even; bits run from 2^0 to 2^6, then P. Figure 8 shows STX as 0100000 with P = 1 and ETX as 1100000 with P = 0 | encoder, decoder | SKR25.3, 4.2.2; SKR25.2, figure 8 | "Parity: even"; "2^0 2^1 2^2 2^3 2^4 2^5 2^6 P" | verified (the order on the wire is figure 8's column order; ISO 1177 itself not read) |
+| KR25.4 | Transmitter, category 1: synchronous start-stop distortion at most 5 % of a unit, shortest element 90 %, modulation rate accurate to 0.2 % | timing check | SKR25.2, 4.3 | "N ≤ 5 %"; "Q = 90 %"; "точность частоты модуляции M = 0,2 %" | verified |
+| KR25.5 | Receiver, category A: margin at least 40 % of a unit, shortest element 30 % | HHU's edges in the timing test | SKR25.2, 4.3 | "пределы синхронизации в рабочих режимах V ≥ 40 %"; "W = 30 %" | verified |
+| KR25.6 | Initial rate 300 Bd; standard rates 300 to 9600 Bd, a special rate as wished | rates | SKR25.2, 4.2 | "Начальная скорость — 300 Бод"; "300, 600, 1200, 2400, 4800, 9600 Бод"; "Специальная скорость — по желанию" | verified |
+| KR25.7 | Mode C codes Z: 0 = 300, 1 = 600, 2 = 1200, 3 = 2400, 4 = 4800, 5 = 9600 Bd | rates | SKR25.2, 5.3 item 13 c | "“0” — 300 Бод, “1” — 600 Бод, “2” — 1200 Бод" | verified |
+| KR25.8 | Z = 6 is 19200 Bd; the meter's initial rate can be set from 300 to 19200 Bd and is 19200 Bd by default | rates, config byte | SKR25.1, 2.4 | "The default factory set baud rate is 19200 Bd (Z=6) for all serial ports" | verified |
+| KR25.9 | The BCC follows ISO 1155, longitudinal parity: each bit is the even parity of that bit over the characters (XOR), and the BCC carries its own parity bit | BCC | SKR25.2, 5.2, 1.2 | "он должен соответствовать ИСО 1155"; "Использование продольного контроля по четности" | verified; the XOR reproduces the 12 printed BCCs of KR25.26 |
+| KR25.10 | The BCC covers the characters after the first SOH or STX up to and including ETX, and follows ETX | BCC | SKR25.2, figure 8 note | "непосредственно следующего за первым SOH- или STX-символом, до символа ETX включительно" | verified |
+| KR25.11 | Messages: request `/ ? address ! CR LF`; identification `/ XXX Z ident CR LF`; option select `ACK V Z Y CR LF`; readout `STX data ! CR LF ETX BCC`; command `SOH C D STX data set ETX BCC`; data `STX data set ETX BCC`; repeat request `NAK` | all messages | SKR25.2, 5.3 and annex A | "ЗАПРОС / ? Адрес Устройства ! CR LF"; "СЧИТЫВАНИЕ ДАННЫХ STX ДАННЫЕ ! CR LF ETX BCC" | verified |
+| KR25.12 | Address: at most 32 characters (digits, letters, space); leading zeros do not count; a request without one is answered by every device | address test | SKR25.2, 5.3 item 22 | "“10203” = “010203” = “000010203”"; "содержащая не более 32 символов" | verified |
+| KR25.13 | The rate changes to Z only if the Z of the identification and of the option message are the same | rate change | SKR25.2, 5.4.3 a | "только если символы “Z” в идентификационном ответе и сообщении подтверждения/выбора опций идентичны" | verified |
+| KR25.14 | Z = 0, a wrong or unsupported option message, or none: the initial rate | rate change | SKR25.2, 5.4.3 a | "неправильное или неподдерживаемое сообщение подтверждения/выбора опций послано или принято" | verified |
+| KR25.15 | Y = 0 reads data, Y = 1 enters programming mode, 2 to 5 are reserved. With Z = 0 programming runs at the initial rate; a contradictory option message gives the readout at the initial rate, not programming mode | option rules | SKR25.2, 5.3 item 11, 5.4.3 b | "Переход в режим программирования не происходит" | verified |
+| KR25.16 | `SOH B0 ETX BCC` ends the session with no answer (a NAK would mean it was not taken); it may come at any point | break | SKR25.2, 5.4.3, annex A note 2 | "Завершение происходит после SOH B0 ETX BCC (без ответа NAK)" | verified |
+| KR25.17 | After a readout no acknowledgement is needed; the HHU may ask for a repeat (NAK) | repeat | SKR25.2, 5.4.3, 5.3 item 16 | "ПСУ может передать запрос “повторения”, если передача была дефектна" | verified |
+| KR25.18 | Pause between a received message and the answer: 200 ms (20 ms) to 1500 ms; 20 ms applies if the third letter of the manufacturer is lower case | reaction time | SKR25.2, 5.4.3, 5.3 item 12 | "(20 мс) 200 мс ≤ tr ≤ 1500 мс (см. 5.3, перечисление 12)" | verified |
+| KR25.19 | With no answer to the identification the device goes on after 1500 to 2200 ms; pauses inside a message are below 1500 ms | no option message, gaps | SKR25.2, 5.4.3 | "1500 мс < tt ≤ 2200 мс"; "Пауза между двумя символами в последовательности символов ta < 1500" | verified |
+| KR25.20 | Identification text: at most 16 printable characters except `/` and `!` | random content | SKR25.2, 5.3 item 14 | "не более 16 печатных символов, кроме “/” и “!”" | verified |
+| KR25.21 | Data set `address ( value * unit )`: address at most 16, value at most 32, unit at most 16 printable characters without the boundary characters | random content | SKR25.2, 5.6 | "Значение: не более 32 печатаемых символов" | verified |
+| KR25.22 | A data line has at most 78 characters, all boundary characters included; lines end with CR LF | random content | SKR25.2, 5.5 | "не должна превышать по длине 78 символов" | verified |
+| KR25.23 | In programming mode C a value may have up to 128 characters | random content | SKR25.2, 5.6 note 2 | "В режиме программирования С секция “значения” может содержать до 128 символов" | verified |
+| KR25.24 | In programming mode the device returns ACK for a command that was carried out, NAK for one that breaks the protocol; a read gets a data message, a refused command an error message | answers | SKR25.2, annex A note 3 | "NAK возвращается от тарифного устройства, если команда не удовлетворяет требованиям протокола" | verified |
+| KR25.25 | A protocol error is a parity error, a BCC error or wrong syntax. A request with an error gets no answer (flow chart: back to the start) | errors | SKR25.2, annex A note 5 and chart | "Ошибка протокола может происходить при контроле на четность или BCC" | verified |
+| KR25.26 | Worked sessions with printed BCCs, such as `<SOH>P0<STX>()<ETX>` BCC `` ` ``, `<SOH>B0<ETX>` BCC `q`, a readout of 18 lines with BCC FS (1CH) | self-check, TASK.md examples | SKR25.3, 4.2.9 | "`<SOH>P1<STX>(00000000)<ETX>a`" | verified |
+| KR25.27 | Binary 1 is MARK, the quiescent state, light off; binary 0 is SPACE, light on | polarity | SKR25.2, 3.2.6 | "ЗНАК (статическое состояние)"; "Световой индикатор — состояние “Отключено”" | verified |
+| KR25.28 | On entering programming mode the device sends the operand `SOH P0 STX (..) ETX BCC`; a wrong password makes it send a break | operand, wrong password | SKR25.2, 5.4.3 diagram, annex A chart | "ACK или NAK или SOH B0 ETX BCC" | verified |
+| KR25.29 | An error message is a block `STX text ETX BCC` of at most 32 characters in brackets, such as `(ER..)` | answers | SKR25.2, 5.3 item 21 | "начинать все сообщения об ошибках с “ER”" | verified |
+| KR25.30 | The EM920 guide's printed BCC letters (`V` for the P0 block, `u` for B0) are not the ISO 1155 values (`` ` ``, `q`); these two equal the sum modulo 128 but its other four letters and the readout's `v` equal neither. They are not used | none (report.md) | SKR25.1, A.2.1 | "SOH P0 STX () ETX V"; "SOH B0 ETX u" | verified as printed; contradicts KR25.9 and KR25.26 |
