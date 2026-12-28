@@ -96,5 +96,33 @@
   "runs": 33,
   "judge_sha256": "2a3eaded05bc8ac9",
   "fw_sha256": "724a45dbea0c872b"
+ },
+ {
+  "order": 8,
+  "id": "iso7816_t1",
+  "pyid": "iso7816_t1",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "256 / 256",
+  "rtl": "pass",
+  "runs": 125,
+  "judge_sha256": "c75f5317b22e3557",
+  "fw_sha256": "7b40046e89b3e085"
+ },
+ {
+  "order": 9,
+  "id": "avsbus",
+  "pyid": "avsbus",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "238 / 238",
+  "rtl": "pass",
+  "runs": 26,
+  "judge_sha256": "d3771d6284784b03",
+  "fw_sha256": "e3d7c114c8f40723"
  }
 ]
