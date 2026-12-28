@@ -364,10 +364,10 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 <!-- counts -->
 | Count | |
 |---|---|
-| Protocols worked | 15 of 40 |
-| Passed on the first try, as it landed | 12 |
-| First hand-in passes once a faulty judge is corrected | 14 |
-| Passed after fixes | 14 |
+| Protocols worked | 16 of 40 |
+| Passed on the first try, as it landed | 13 |
+| First hand-in passes once a faulty judge is corrected | 15 |
+| Passed after fixes | 15 |
 | Not passed, by reason | rate 1 |
 <!-- /counts -->
 
@@ -395,7 +395,7 @@ in the notes under the table.
 | 13 | 40 | `gpib` | fail (judge at fault; the same hand-in then: pass) | pass | 1 |  | 188 / 188 | pass | pass |  |
 | 14 | 62 | `jvs` | pass | pass | 1 |  | 149 / 149 | pass | pass |  |
 | 15 | 109 | `x10_plc` | pass | pass | 1 |  | 176 / 176 | pass |  |  |
-| 16 | 108 | `visca` |  |  |  |  |  |  |  |  |
+| 16 | 108 | `visca` | pass | pass | 1 |  | 254 / 254 | pass |  |  |
 | 17 | 70 | `lpc` |  |  |  |  |  |  |  |  |
 | 18 | 86 | `rds` |  |  |  |  |  |  |  |  |
 | 19 | 7 | `asi` |  |  |  |  |  |  |  |  |

@@ -6243,3 +6243,57 @@ SKR15.2 and SKR15.3 repeat SKR15.1 almost word for word; no number differs.
 | KR15.34 | RX and ZC are open-collector outputs with a pull-up: 1 at rest | RX at rest | SKR15.1 p. 9 | "An output pullup resistor is required to generate a logic level" | sourced |
 | KR15.35 | Worked example: address A 1 sent twice, with its bursts and the TW523's output drawn | vector | SKR15.1 p. 7 fig. 8 | "First Transmission Address A 1" (figure) | sourced |
 | KR15.36 | Whether a block begins at a rising or a falling zero crossing is not stated in words; figures 4 and 8 draw it at the start of a positive half wave | either edge allowed | none | - | unverified |
+
+## Round 2 order 16: `visca`
+
+### Sources
+
+| Id | Document | URL | SHA-256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SKR16.1 | Sony, EVI-D30/D31 Command List, Ver. 1.21, 1999 (the registered primary source; copy `sources/B/visca.pdf`) | https://www.cs.rochester.edu/u/nelson/courses/vision/resources/sony_evi-d31.pdf | `cf9a47980a7166d4` | 2026-12-28 |
+| SKR16.2 | Sony, EVI-D80N/P/D90N/P Technical Manual, A-E4V-100-11(1), 2011 (`fetch/evid90_manual.pdf`) | https://www.daitron.com/documents/evid90_manual.pdf | `f1bce11d42d760b2` | 2026-12-28 |
+| SKR16.3 | Sony, EVI-D100/D100P Technical Manual, A-AYT-100-11(1), 2001 (`fetch/11914-SonyEVID100TechnicalManual.pdf`) | https://www.fullcompass.com/common/files/11914-SonyEVID100TechnicalManual.pdf | `f01f4a29673fe6ba` | 2026-12-28 |
+| SKR16.4 | Sony, BRC-300/300P Command List, Version 1.10, A-C1Z-100-12(1), 2004 (`fetch/tc_sony_300_commandlist.pdf`) | https://res.cloudinary.com/avd/image/upload/v132387674/Resources/Vaddio/Cameras/Operation/tc_sony_300_commandlist.pdf | `abf3edb599fafaa6` | 2026-12-28 |
+| SKR16.5 | Texas Instruments, TL16C550C data sheet, SLLS177I, revised March 2021 (`fetch/tl16c550c.pdf`) | https://www.ti.com/lit/ds/symlink/tl16c550c.pdf | `3ef2d68733a8599c` | 2026-12-28 |
+
+### Facts
+
+| Id | Fact | Used at | Source, page | Quote | Status |
+|---|---|---|---|---|---|
+| KR16.1 | 9600 bit/s, 8 data bits, 1 start bit, 1 stop bit, no parity | rate, UART layer | SKR16.1 p. 1 | "RS-232C, 9600 bps, 8 bits data, 1 start bit, 1 stop bit and non parity" | sourced |
+| KR16.2 | On the line each byte goes least significant bit first | UART layer | SKR16.2 p. 22, Note and Fig. 3; also SKR16.4 p. 4 | "Data flow will take place with the LSB first." | sourced; SKR16.1 p. 3 and SKR16.3 p. 18 list "MSB first", see KR16.3 |
+| KR16.3 | A PC's UART, to which SKR16.1 p. 15 connects the camera directly, also sends bit 0 first, so "MSB first" there cannot be the order on the line; it fits the way its Fig. 3 draws a byte | UART layer | SKR16.5, PDF p. 23, register summary table, note 1 | "It is the first bit serially transmitted or received." | sourced; the reading of "MSB first" is this judge's |
+| KR16.4 | A packet is a header, a message of 1 to 14 bytes and the terminator FFh: 3 to 16 bytes | framing, syntax error | SKR16.1 p. 2, 3 | "Header (1 byte), Message (max. 14 bytes) and Terminator (1 byte; fixed FFH)" | sourced |
+| KR16.5 | Bit 7 of every message byte is 0 (the source writes "bit 15") | framing, syntax error | SKR16.1 p. 3 | "The bit 15 should be 0 in the message part." | sourced; read as bit 7, the top bit of a byte |
+| KR16.6 | Header: bit 7 = 1, sender's address in bits 6:4, bit 3 = 0, receiver's address in bits 2:0. Controller 0, so 8x to camera x and z0, z = x + 8, from it | addressing | SKR16.1 p. 3 Fig. 3, p. 4 | "z = address + 8" | sourced |
+| KR16.7 | Broadcast header 88h | addressing | SKR16.1 p. 3, 4 | "In case of broad cast, the header should be 88H." | sourced |
+| KR16.8 | Up to seven cameras, addresses 1 to 7, the nearest the lowest | addressing | SKR16.1 p. 1 | "the maximum sets on one network is seven" | sourced |
+| KR16.9 | The daisy chain is a one-direction ring: a camera receives from the controller's side and sends to the next camera, the last one's output returns to the controller through the others' connectors | role | SKR16.2 p. 21; SKR16.1 p. 1 Fig. 2 draws the same wiring | "one-direction ring, so that messages return to the controller via the peripheral devices" | sourced |
+| KR16.10 | So a camera passes on every packet that is not addressed to it, unchanged | role | SKR16.2 p. 21 (KR16.9) | "messages return to the controller via the peripheral devices" | derived from KR16.9 |
+| KR16.11 | Address set 88 30 01 FF: the camera takes the parameter as its address and hands on the packet with the parameter one higher | address set | SKR16.1 p. 4 | "hands over to the next camera by incrementing this parameter" | sourced |
+| KR16.12 | The address set comes back as 88 30 0w FF, w = 2 to 8 | address set | SKR16.2 p. 27 | "Returned the device address to +1. (2 to 8)" | sourced |
+| KR16.13 | IF_Clear 88 01 00 01 FF empties the command buffers and stops the commands being executed | IF_Clear | SKR16.2 p. 24 | "Clears the command buffers in the EVI-D80N/D80P/D90N/D90P and cancels the command currently being executed." | sourced; the packet is also in SKR16.1 p. 8 |
+| KR16.14 | IF_Clear by broadcast is returned as it was sent | IF_Clear | SKR16.2 p. 27 | "Returned the same command." | sourced |
+| KR16.15 | At power-on the camera sends z0 38 FF | start | SKR16.1 p. 4 | "Following message is sent from the camera to the host when power ON." | sourced |
+| KR16.16 | The address before any address set is 1 | start | SKR16.3 p. 11, table of initial values | "VISCA Address 1" | sourced for the EVI-D100; SKR16.1 does not say |
+| KR16.17 | Com-mode 01h is a control command, 09h an inquiry; the next byte is the category | commands | SKR16.1 p. 3 | "Control command : 01H" | sourced |
+| KR16.18 | A camera has two sockets (command buffers) | sockets | SKR16.1 p. 2 | "The number of the sockets are two." | sourced |
+| KR16.19 | A command is answered at once by ACK z0 4y FF, y the socket, and when executed by completion z0 5y FF | commands | SKR16.1 p. 4 | "Command completion z0 5y FF" | sourced |
+| KR16.20 | Sockets are numbered 1 and 2; the first command gets 1, one that comes while it runs gets 2 | sockets | SKR16.1 p. 6 Fig. 8; SKR16.2 p. 29 | "Socket No. (=1 or 2)" | sourced; SKR16.1 p. 8 has "Z is a socket number. 0 or 1", against its own Fig. 8 |
+| KR16.21 | With socket 1 free again and 2 busy, the next command gets socket 1 | sockets | - | - | unverified: the sources leave the choice open; TASK.md fixes it |
+| KR16.22 | An inquiry is answered at once by z0 50 .... FF, without ACK and without a socket | inquiries | SKR16.1 p. 4 | "Information return z0 50 .... FF" | sourced |
+| KR16.23 | Error codes: z0 60 02 syntax, 60 03 command buffer full, 60 04 command cancel, 60 05 no socket, 60 41 not executable | errors | SKR16.1 p. 4 | "syntax error z0 60 02 FF" | sourced; SKR16.2 p. 28 puts the socket in the low digit (z0 6y 04, 6y 05, 6y 41); the primary source is followed |
+| KR16.24 | An error message takes the place of the ACK | errors | SKR16.1 p. 4 | "the camera returns error message instead of the acknowledge message" | sourced |
+| KR16.25 | Syntax error is for a packet of a wrong format | errors | SKR16.2 p. 28 | "Returned when the command format is different" | sourced |
+| KR16.26 | Buffer full: both sockets are executing | errors | SKR16.2 p. 28 | "Indicates that two sockets are already being used (executing two commands)" | sourced |
+| KR16.27 | Cancel is 8x 2y FF; the cancelled command gets no completion | cancel | SKR16.1 p. 8 (packet); SKR16.2 p. 27 | "Completion for the command canceled is not returned." | sourced |
+| KR16.28 | Cancel of a socket that is finished, empty or does not exist: no socket | cancel | SKR16.2 p. 28 | "or when an invalid socket number is specified" | sourced |
+| KR16.29 | A cancel that arrives when its command has just ended: the completion goes out, then the no-socket error | cancel | SKR16.1 p. 7 Fig. 10 | "no socket error message is returned since the socket of the camera is cleared" | sourced (the source's sentence reads "In this case, no socket error message is returned ...") |
+| KR16.30 | After an ACK the controller may send other commands while the first is executed; between a command and its ACK, error or information it may not | the controller's side | SKR16.1 p. 5, 6 Fig. 4 to 8 | "Other commands forbidden" | sourced |
+| KR16.31 | ACK, completion and information start within one vertical cycle, 16.7 ms (NTSC; 20 ms PAL), after the end of the packet | answer limit | SKR16.2 p. 22, Timing Chart; also SKR16.4 p. 4 | "it takes the maximum 1V cycle time for an ACK/Completion to be returned" | sourced; the shorter NTSC number is used |
+| KR16.32 | The controller sends address set and IF_Clear before anything else | the controller's side | SKR16.1 p. 8 | "Send Address_set command and IF_clear command before starting communication." | sourced |
+| KR16.33 | Longest reply: 16 bytes, so 1 to 13 bytes of information after 50h | inquiries | SKR16.1 p. 3 (KR16.4); SKR16.2 p. 22 Timing Chart "16 Byte" | "Packet (3 to 16 bytes)" | sourced |
+| KR16.34 | How far a bit edge may be off, the time of the power-on message, and how soon a passing packet must leave | timing limits | - | - | unverified: no source gives them; TASK.md states its own (0.10 bit, 20 ms, 16.7 ms) |
+| KR16.35 | What a camera does when a passing packet arrives while it sends its own | merging | - | - | unverified: no source says; TASK.md asks only that no packet is lost, changed or cut into another |
+| KR16.36 | Worked examples: 81 01 04 38 02 FF gives 90 41 FF and 90 51 FF, or 90 42 FF and 90 52 FF, or 90 60 03 FF; 81 09 04 38 FF gives 90 50 02 FF | self-checks | SKR16.2 p. 27 | "90 41 FF (ACK)+90 51 FF (Completion)" | sourced |
+| KR16.37 | CAM_Zoom Tele 8x 01 04 07 02 FF; Pan-tiltDrive Up 8x 01 06 01 VV WW 03 01 FF; Home 8x 01 06 04 FF; CAM_ZoomPosInq 8x 09 04 47 FF, reply 0Z 0Z 0Z 0Z | sessions, RTL case | SKR16.1 p. 8, 9, 11 | "Tele (Standard) 8x 01 04 07 02 FF" | sourced |

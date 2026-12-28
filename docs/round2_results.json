@@ -255,5 +255,19 @@
   "runs": 24,
   "judge_sha256": "ad3d418861985ca8",
   "fw_sha256": "ce38410914d2e914"
+ },
+ {
+  "order": 16,
+  "id": "visca",
+  "pyid": "visca",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "254 / 254",
+  "rtl": "pass",
+  "runs": 44,
+  "judge_sha256": "0ee818c79a3e0a8d",
+  "fw_sha256": "b0f16cad82462fe9"
  }
 ]
