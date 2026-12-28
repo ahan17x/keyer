@@ -7,6 +7,110 @@ They were written by a separate session that changes neither the RTL nor
 the model. The figures below are from its own clean run; the rerun before
 the merge is under "Rerun, 2026-12-23".
 
+## Status, 2026-12-28: from the program's word to the chip's pads (D-119)
+
+**No discrepancy between the frozen RTL and SEMANTICS was found.** Every
+property below was proved on `keyer-s5` as it is.
+
+QA's re-check of the same day (P1b, `docs/QA.md` on branch `qa`) showed that
+the 26 tasks then in place pass a tile whose output pins are a cycle late or
+crossed, whose input pins are a cycle late, and which loses strobes between
+the core and the serializer or the capture unit. Reproduced here first: 14
+of QA's 18 bugs passed (`formal/timing/results/p1b_before.txt`). With the 17
+tasks added since, 43 in all, a task fails on each of the 18.
+
+### Proved by machine, for every depth, on both tile kinds
+
+Each link is one or more tasks. The links meet at ports of the frozen
+modules, and each states what is at its port in every cycle.
+
+| Link | What is proved | Task | SEMANTICS |
+|---|---|---|---|
+| program memory to core | every word executed is the last one written to that address, and the address is the PC of the thread that executes; host, capture, replay and fetch use the port in that order (the SRAM macro's own behaviour is assumed) | `tile_U` | 2.1, 10.3, 10.5, 14.1 |
+| inside the core | when each instruction completes and which PC follows (`core_C`, `core_E`); the value of every register, flag and timer after it (`core_V`) | `core_*` | 2, 3, 4, 6, 7, 9, 11, 12 |
+| core to the tile's output pins | `uio_out`, `uio_oe` and `uo_out[7:2]` of the tile in cycle c + 1 are what 5.3 makes of cycle c: the executing instruction with its registers, the replay, the serializer, PINMODE. Every bit, its own pin | `tile_P` | 5.1, 5.3 |
+| the tile's input pins to the program | every instruction that reads a pin sees the tile's own input of two cycles earlier, or its own `uo_out` of that cycle | `tile_P` | 5.2, 7.2, 7.4 |
+| tile to the chip's pads, both ways | every pad is, in the same cycle, what the ownership, pass-through and loop-back tables make of the tiles' ports, and every tile input is its pad in the same cycle (pass-through: two cycles) | `chip_T` | 16, 18 |
+| core to serializer, capture and replay | `SERCFG`, `SERTX` to `SERIC`, `SERRX`, `SERST` and `CAPC` arrive in the slot that executes them, with their value and thread; each thread's period and tick are its own; a strobe arrives at no other time | `tile_U` | 14.2, 14.5, 15.1, 15.2 |
+| what the unit does with the strobe | its registers change at the end of that slot | `tile_R` | 14, 15 |
+| inside the serializer | every register, every status bit and every pin write, in every cycle | `ser_X` | 15 |
+| inside capture and replay | every register, every memory access and every replayed pin write, in every cycle | `cap_X` | 14, 15.9 c |
+| FIFOs | the count; every byte comes out once, in order, unchanged | `tile_W`, `fifo_X` | 8 |
+| host to the units | every write strobe and its value from the tile's SPI pins (`tile_H`), and its arrival at the core, the FIFOs, the pin unit, the capture and the memory (`tile_U`, `tile_R`, `tile_P`) | as named | 10.2, 10.3 |
+| units to the host | every bit of every host read on MISO, and the IRQ | `tile_M`, `tile_U` | 10.1, 10.2, 10.4, 11 |
+
+### Still a written argument
+
+- **Joining the links.** No single proof runs from pad to pad. That the
+  links add up is read off the table: where two meet, one proves what is at
+  the port and the other takes the port as any value, or, in the four cases
+  below, assumes something the other proves.
+- **Assumptions of one task that another proves:** the host never reads and
+  writes program memory in one cycle (`tile_U` assumes, `tile_H` proves);
+  the host and the engines never use the memory port together (`tile_U`,
+  `tile_R`); `SERTX` and the replay write only an empty holding register,
+  and `SERRX` acknowledges only when there is something to take (`ser_X`,
+  proved in `tile_U` and `tile_R`); the host sends byte numbers 0, 1 and 2
+  only (`cap_X`, `tile_H`). None of the proving tasks assumes any of these.
+- **From the parts to the theorem** below, as before.
+
+### Not proved
+
+- **The SRAM macro.** `sram_track.v` states its behaviour (a read shows the
+  last word written, one cycle later). That is the vendor's model, tested
+  at gate level and not proved.
+- **A host outside 10.1's rules**, at the chip's pads: `chip_T` assumes
+  half periods of at least 4 cycles, SCK low when CS_n moves, and CS_n high
+  for 4 cycles between transactions and during reset. The tile tasks do not
+  assume it.
+- **Another chip.** `chip_T` is for three tiles, tile 0 with 512 words
+  (`NCORES` = 3, `MEM512` = 1, as in `src/config.json`), and no other count.
+- **SEMANTICS itself.** The proofs compare the RTL with that text. They do
+  not show that the text is what a protocol needs. The session that wrote
+  the references had also read the RTL, so a sentence misread the same way
+  in both would not show.
+- **`DELAY`** when the word in front of the thread changes during the count
+  (capture can write program memory under a running thread).
+- **That a wait ever ends**, the netlist and the layout, and anything
+  shorter than a clock cycle: see "What is not covered".
+
+### The attack rounds
+
+After QA's bugs, this session planted its own: 20 a round, of kinds not
+tried before, anywhere from a pad to the logic behind it, each on both tile
+kinds where the code is there (`formal/timing/bugs_rounds.py`, run with
+`attack.py`). "Caught" is against the suite as it stood when the round began.
+
+| Round | Kinds | Planted | Caught | Passed | Added |
+|---|---|---|---|---|---|
+| 1 | late enables, crossed buses, a missing synchroniser flop, swapped configuration bytes, chip wiring, wrong lengths inside the engines | 20 | 17 | `miso_cap_late`, `tx_se0_short`, `cap_dt_long` | `ser_X` and `cap_X`, the serializer and the capture unit register by register |
+| 2 | FIFO data, wrap-around and overflow, carries, flags on ties, state not cleared, several owners of a pin | 20 | 18 | `fifo_overwrite`, `fifo_head_next` | `fifo_X`, one byte followed through a FIFO |
+| 3 | one value in 65,536, faults tens of thousands of cycles deep, same-cycle races, a filter in the synchroniser, reset values, the memory's write mask, tile inputs crossed at the top | 20 | 20 | none | none |
+
+The rounds ended there. All 60 are now in `run.py --bugs`, and a task fails
+on each. Three things to know about these numbers:
+
+- Two of the 60 are **refused, not shown**: `deadline_carry` (about 3,800
+  cycles deep) and `cyc_short` (65,534). The proof's induction step fails on
+  them, so the suite is red, but no trace from the reset is produced.
+- Round 1's first list held an edit that changes nothing: the engine's
+  address put before the host's at the memory port. `tile_R` proves that the
+  two never meet. `mem_entry_live` was planted in its place.
+- The attacker was the session that wrote the properties. Round 3 says less
+  than a red team of QA's would.
+
+### For QA: a new red team, please
+
+Against branch `proof2`, with bugs of QA's own, at any place between a pad
+of the chip and the logic behind it. `python3 formal/timing/run.py` runs the
+43 tasks, `run.py --list` prints the edits already tried, and `plant.py` of
+the last re-check works with this runner. The places this session would look
+first: the four assumptions above, the stand-ins (`free_stub`) and the names
+that reach into a unit (`hier()` in `run.py`), `sram_track.v`, and the
+sentences of this section against what the property files assert. P1b's four
+sentences in this file are changed below; whether the row closes is QA's to
+say.
+
 ## Status, 2026-12-26: after QA's red teams 13 and 18 (D-110, D-112)
 
 QA planted its own bugs in the frozen tiles twice. None is in the chip:
@@ -62,29 +166,9 @@ those values, so what is proved holds with the frozen unit in place.
 host interface. The two meet at the tile's own wires, which have the same
 names in both.
 
-Still not proved, and claimed no further:
-
-- The memory path. `sram_free.v` ignores the address and the enables, so
-  the tile's address multiplexer and `keyer_imem`'s controls are outside
-  every task; "the word during c is the word stored at the thread's PC"
-  rests on the core's F1 (the address it presented), the vendor's model
-  and the gate-level tests. `tile_H` checks the cycle and the data of an
-  `IMEM_DATA` write, not its address.
-- The host interface's reads (MISO, SEMANTICS 10.4) and `IRQEN`.
-- Data carried by the tile's wires from the core: a wire crossed between
-  the core and the pin unit (`WRC`, `OUTR`, `OUTB`, `OUTOE` values) or the
-  FIFOs (the byte pushed or popped) is in no task. When they act is
-  proved; the values are proved at the core's and the pin unit's own ports.
-- `tile_F`'s F2 restates the tile's own line (`fetch_ok <= ~(host_access
-  | cr_access)`); with `tile_G`'s memory rule it shows the fetch rule, not
-  that those are the signals that steer the memory port.
-- The `DELAY` row holds while the word in front of the thread does not
-  change during the count (capture can write program memory under a
-  running thread; the proofs leave the word free).
-- The step from the parts to the theorem, including the one across
-  `tile_H`, `tile_W` and the core tasks, is still a written argument.
-
-QA is asked to re-check (HANDOFF).
+What that day's tasks did not prove was listed here: the memory path, the
+host's reads and `IRQEN`, the data on the tile's wires. Those are proved
+since 2026-12-28; the status above has the current list.
 
 ## How it was done
 
@@ -101,9 +185,9 @@ Defaults taken (the task was run hands-off; each is a choice made without
 asking):
 
 1. The theorem is stated for one tile, at the tile's own pin registers.
-   The chip has three tiles (one `keyer_tile`, two `keyer_s0_tile`); the
-   crossbar and front end between tile pins and pads have their own proofs
-   (`formal/xbar.sby`, `enoff.sby`, `lineage.sby`) and are not proved again.
+   The chip has three tiles (one `keyer_tile`, two `keyer_s0_tile`). Since
+   2026-12-28 `tile_P` takes it from the pin registers to the tile's ports,
+   and `chip_T` from there through the crossbar to the pads.
 2. "The program text" is taken as the word the program memory returns at
    each fetch. In every proof that word is a free input, a new arbitrary
    value in every cycle, so the result holds for every program and also for
@@ -158,9 +242,9 @@ Take one tile, any program, any behaviour of the pins and of the host.
   in that same cycle: those are applied after the thread's command.
 
 So if you know the program and the cycle in which each waited-for thing
-happens, you know the cycle of every pin change the program makes (within
-the limits in Status above: the memory path is not proved, and the step
-from the parts to this sentence is an argument, not a proof). There
+happens, you know the cycle of every pin change the program makes. Each link
+from the program's word to the pad is proved; that the links add up to this
+sentence is an argument, and the SRAM macro is assumed (Status above). There
 is no hidden state (no cache, no pipeline, no arbitration between the
 threads) that could move it.
 
@@ -258,7 +342,8 @@ names the same pin in the same cycle (`pins_X`, `tile_W`).
 - One clock; every register in the proof is clocked by its rising edge.
   The proofs are on the RTL as Yosys reads it, not on the gate-level
   netlist or the layout.
-- Nothing else. In the core tasks every input of the core is free in every
+- In `tile_U`, `ser_X`, `cap_X` and `chip_T`, the assumptions listed in
+  Status above, and in no other task. In the core tasks every input of the core is free in every
   cycle: the instruction word, fetch validity, pin levels, FIFO flags,
   serializer flags and all host strobes. In the tile tasks every pin of
   the tile is free, the host interface, capture and replay, serializer,
@@ -269,29 +354,23 @@ names the same pin in the same cycle (`pins_X`, `tile_W`).
 
 ## What is not covered
 
-- **Values.** The theorem is about when, not what: that `ADD` adds, or which
-  byte a `POP` returns, is the business of the lockstep tests and the
-  other proofs in `formal/`. (The level a pin command writes and the byte
-  a `PUSH` or `SERTX` sends are proved at the core's ports, `core_E`, and
-  a pin command's effect at the pin unit, `pins_X`.)
+- **Values.** The theorem is about when, not what. The values are proved
+  beside it since 2026-12-28 (`core_V`, `tile_P`, `tile_U`, `fifo_X`); they
+  are not part of the theorem's text.
 - **The cycle in which a waited-for thing becomes true.** When a pin level
   changes is up to the outside world (plus the two-cycle synchroniser,
-  `pins_X`); when a FIFO has room is up to the host (occupancy and the two
-  flags are proved in `tile_W`, order in `formal/fifo.sby`); when the serializer is ready follows from its
-  bit clock (`formal/ser.sby`). The theorem says the thread reacts in the
-  first slot after, not when that is.
+  `pins_X`, and `tile_P` from the tile's own pins); when a FIFO has room is
+  up to the host. When the serializer is ready follows from its registers
+  (`ser_X`) and from the timer of the thread that configured it (`tile_U`).
+  The theorem says the thread reacts in the first slot after, not when that
+  is.
 - **Pin changes not made by a thread.** The serializer and the replay
   engine write pins on their own timing. P proves only that nothing else
-  does; their timing is in `formal/ser.sby` and `formal/capture.sby`.
-- **The path from tile pins to pads**: crossbar and front end
-  (`formal/xbar.sby`, `enoff.sby`, `lineage.sby`), and the top level's
-  wiring of the three tiles.
-- **The memory.** The SRAM macro is not modelled; its read data is free,
-  and the stand-in ignores the address and the enables, so the tile's
-  address multiplexer and `keyer_imem`'s controls are in no task either.
-  That "the word during c is the word stored at PC" needs the macro's
-  one-cycle read, which is the vendor's model and the gate-level tests.
-  The core's own F1 proves the address it presented was its PC.
+  does; their timing is in `ser_X` and `cap_X`, beside the theorem.
+- **The SRAM macro.** `tile_U` proves what reaches its pins and that the
+  word executed is the last one written, given the macro's one-cycle read,
+  which is the vendor's model and the gate-level tests. In the other tile
+  tasks the read data is free.
 - **Liveness.** That a wait ever ends is not claimed.
 - **The step from the parts to the theorem.** Each part is machine-proved;
   that the parts add up to the theorem is the argument written in this
@@ -299,6 +378,7 @@ names the same pin in the same cycle (`pins_X`, `tile_W`).
 - **Silicon.** Setup and hold (the layout's timing reports), clock and
   reset quality, metastability at the input synchronisers.
 
+@@RERUN@@
 ## Rerun, 2026-12-26 (red team 18's tasks)
 
 On this Mac, the same tools, now four tasks at a time (`JOBS`):
@@ -337,7 +417,8 @@ one recorded below.
 
 One command runs everything: `python3 formal/timing/run.py` (needs `yosys`,
 `yosys-abc`, `yosys-smtbmc` and `z3` on the path; no other tool). One task:
-`python3 formal/timing/run.py core_C`. A task passes only with an
+`python3 formal/timing/run.py core_C`. A model in which Yosys reports a wire
+with two drivers, or a name of the wrong width, is refused. A task passes only with an
 unbounded verdict: PDR's "Property proved", or k-induction's base case and
 step both passing.
 
@@ -364,6 +445,16 @@ repo runs it (`scripts/check_all.sh` runs `run_core_pdr.sh`, which names
 | `tile_W`, `s0tile_W` | both tiles: frozen core, pin unit, FIFOs; other units with free outputs | P, H at the tile | the drive registers from the instruction word and the other three writers, exactly; RUN, soft reset, PC write, FIFO clear, `HALT`, `START`, `STOP`, push and pop act on the one they name; FIFO occupancy and flags | QA red team 18 | PDR | proved | 1.5 + 11.5 s, 1.6 + 9.8 s |
 | `tile_H`, `s0tile_H` | both tiles: frozen host interface; other units with free outputs | H at the pads | every write strobe and outbox pop: cycle, thread and value, against a reference SPI receiver | QA red team 18 | PDR | proved | 0.3 + 10.6 s, 0.2 + 7.7 s |
 
+| `tile_P`, `s0tile_P` | both tiles: frozen core, pin unit, FIFOs; other units with free outputs | P, C at the tile's ports | from the program's word to `uio_out`, `uio_oe`, `uo_out` of the tile; from its inputs to every instruction that reads a pin | QA P1b, 2026-12-28 | PDR | proved | @@tile_P@@ |
+| `tile_U`, `s0tile_U` | both tiles: frozen core, pin unit, FIFOs, memory wrapper; other units with free outputs | C, H at the units' ports | every input port of the serializer, capture, core, FIFOs, host interface and memory, in every cycle; one tracked word of memory | QA P1b | PDR | proved | @@tile_U@@ |
+| `tile_R`, `s0tile_R` | both tiles: frozen core, serializer, capture; other units with free outputs | C | what the serializer's and the capture unit's registers do with each strobe; one user of the memory port a cycle | QA P1b | PDR | proved | @@tile_R@@ |
+| `tile_M`, `s0tile_M` | both tiles: frozen host interface; other units with free outputs | host reads, IRQ | every bit of MISO, `IMEM_ADDR`, the memory requests, the eight interrupt conditions and `IRQEN` | QA P1b | PDR | proved | @@tile_M@@ |
+| `chip_T` | the frozen top, front end and crossbar; tiles with free outputs | P at the pads | pads to tile ports and back; `CORESEL`, `OWN`, `PASS`, `LOOP`; the front end's reads | QA P1b | PDR | proved | @@chip_T@@ |
+| `core_V`, `s0core_V` | both cores | values | registers, flags, timers after every instruction, against a reference that computes them from SEMANTICS | QA P1b | k-induction, k = 2 | proved | @@core_V@@ |
+| `ser_X`, `s0ser_X` | both serializers | the serializer | every register, output and pin write against a reference of 15 | attack round 1 | PDR | proved | @@ser_X@@ |
+| `cap_X`, `s0cap_X` | both capture units | capture and replay | the same against 14 | attack round 1 | PDR | proved | @@cap_X@@ |
+| `fifo_X`, `s0fifo_X` | both FIFOs | FIFO data | the count, and one freely chosen byte from the tail to the head | attack round 2 | k-induction, k = 2 | proved | @@fifo_X@@ |
+
 No part needed strengthening beyond the invariants written with it, and no
 part is recorded as bounded. One engine note: the first run of `core_D`
 used PDR, which proved it but took 598 s; the invariant that ties the
@@ -379,6 +470,11 @@ engine.
 `python3 formal/timing/run.py --bugs` plants each bug in a scratch copy of
 the frozen file and runs the task that must catch it, on both tile kinds.
 `python3 formal/timing/run.py --list` shows the exact edits.
+
+This section's table is that of 2026-12-26. Since then QA's 18 bugs of P1b
+(`bugs_p1b.py`) and the 60 of the attack rounds (`bugs_rounds.py`) are run
+with them: the figures are in "Rerun, 2026-12-28", the output in
+`formal/timing/results/proof2_bugs.txt`.
 
 Every one is caught on both tile kinds (`rt18_p02` is in code only the
 512-word tile has): 47 bugs, 95 runs, each a counterexample, 108 s in all,

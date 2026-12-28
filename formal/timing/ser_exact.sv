@@ -3,7 +3,7 @@
 // 15.1 must hold in this cycle, computed in the cycle before by the rules of
 // 15.2 to 15.6, 15.8 and 15.9 from the registers and the inputs; each is
 // compared with the register in every cycle, and so are the pin command, the
-// status word and the group 7 events. Written from the text, not the RTL.
+// status word and the group 7 events. Written from the text.
 `default_nettype none
 module timing_ser_x (input wire clk, input wire rst_in);
     reg r_pv = 1'b0;

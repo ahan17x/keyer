@@ -7,7 +7,9 @@ kinds.
     python3 formal/timing/attack.py 1 name ...   # some bugs of it
 
 A bug is caught when any task fails; the first one that does is named. It
-passes only when every such task proves its properties on the edited RTL. The
+passes only when every such task proves its properties on the edited RTL. It
+is refused when a task's induction step fails on it and the bounded search
+finds no counterexample from the reset: the suite is red, without a trace. The
 tasks named with the bug (the ones expected to see it) are tried first.
 Environment as for run.py; TMO defaults to 120 here."""
 import os
@@ -46,6 +48,8 @@ def one(T, base, bug, pre, entry):
         v, _, _, detail = run.run_task(t, dict(spec, bmc=8), base, bug=bug)
         if v == "FAIL":
             return "caught", t, detail.split("; ")[-1], time.time() - t0
+        if v == "REFUSED":
+            return "refused", t, detail, time.time() - t0
         seen.append((t, v))
     odd = ["%s %s" % x for x in seen if x[1] != "PASS"]
     if odd:
@@ -68,7 +72,7 @@ def main(argv):
             if res is None:
                 continue
             v, where, detail, t = res
-            if v != "caught":
+            if v not in ("caught", "refused"):
                 missed.append(b)
             print("%-16s %-4s %-10s %5.0f s  %-12s %s | %s" % (
                 b, {"keyer_": "s5", "keyer_s0_": "s0", "": "chip"}[pre], v, t, where, detail, bugs[b][4]), flush=True)

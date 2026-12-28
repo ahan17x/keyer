@@ -68,8 +68,16 @@ and whose strobes to the serializer and the capture unit are lost:
                       front end and crossbar, from each tile's ports to the
                       chip's own pads and back (16, 18).
 In these a name like u_ser.cfg_we is the unit's own port (see hier()).
-core_V is proved by abc's scorr, sequential sweeping by induction: it must
-reduce every assertion to the constant "holds" (constant_false()).
+Added by the attack rounds of the same day (attack.py, bugs_rounds.py):
+  ser_X / s0ser_X     ser_exact.sv: every register, output and pin command of
+                      the serializer, cycle by cycle (15);
+  cap_X / s0cap_X     cap_exact.sv: the same for capture and replay (14);
+  fifo_X / s0fifo_X   fifo_exact.sv: a FIFO's count, and one byte followed
+                      from the tail to the head (8).
+core_V and fifo_X are proved by k-induction, k = 2, on the conjunction of
+their assertions (abc's bmc3 and ind). On a planted bug that is too deep for
+the bounded search the step fails: the verdict is REFUSED, no proof, and no
+counterexample from the reset either.
 The model is built by Yosys with the script sby generates for its abc
 engine (formal/core_pdr.sby's flow: prep, formalff, aigmap, write_aiger),
 and proved by abc's PDR: an unbounded proof, "Property proved." The DELAY
@@ -321,7 +329,10 @@ BUGS = {
 
 
 from bugs_p1b import QA_P1B
+from bugs_rounds import ROUNDS
 BUGS.update(QA_P1B)
+for _r in ROUNDS.values():
+    BUGS.update(_r)
 
 def sh(cmd, **kw):
     return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -434,7 +445,7 @@ def tasks():
     for name in ("tile_H", "s0tile_H"):
         t[name]["bmc"] = 10        # its counterexamples are whole SPI transactions: PDR finds them sooner
     for name, unit, props, top, extra in (
-            ("core_V", "core", "core_values.sv", "timing_values", dict(sweep=True, bmc=20)),
+            ("core_V", "core", "core_values.sv", "timing_values", dict(ind=2, bmc=20)),
             ("ser_X", "ser", "ser_exact.sv", "timing_ser_x", {}),
             ("cap_X", "capture", "cap_exact.sv", "timing_cap_x", {}),
             ("fifo_X", "fifo", "fifo_exact.sv", "timing_fifo_x", dict(ind=2))):
@@ -672,21 +683,6 @@ def kind_proof(d):
     return "ERROR", te, "yosys-smtbmc gave no status"
 
 
-def constant_false(aig):
-    """True if the AIGER file has no latch, no gate and only the constant 0 as
-    `bad` output: what abc's scorr (sequential sweeping by induction, which
-    merges only what it proves equal in every reachable state) leaves of a
-    model whose every assertion holds."""
-    if not os.path.exists(aig):
-        return False
-    text = open(aig, "rb").read().split(b"\n")
-    m = re.match(rb"aig (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)( \d+)*$", text[0])
-    if not m:
-        return False
-    inputs, latches, outs, ands, bad = (int(x) for x in m.groups()[1:6])
-    return latches == 0 and ands == 0 and outs == 0 and bad > 0 and text[1:1 + bad] == [b"0"] * bad
-
-
 def run_task(name, spec, base, bug=None):
     d = os.path.join(base, name + ("__" + bug if bug else ""))
     engine = ENGINE or spec.get("engine", "pdr")
@@ -722,14 +718,6 @@ def run_task(name, spec, base, bug=None):
             lat = re.search(r"lat\s*=\s*(\d+)", r.stdout)
             return "FAIL", tb, time.time() - t0, "%s latches, %s ANDs; BMC: counterexample in frame %s" % (
                 lat.group(1) if lat else "?", ands, m.group(2))
-    if spec.get("sweep"):
-        red = os.path.join(d, "reduced.aig")
-        r = sh(["yosys-abc", "-c", "read_aiger %s; strash; print_stats; scorr; write_aiger %s" % (aig, red)])
-        open(os.path.join(d, "scorr.log"), "w").write(r.stdout)
-        if constant_false(red):
-            lat = re.search(r"lat\s*=\s*(\d+)", r.stdout)
-            return "PASS", tb, time.time() - t0, "%s latches, %s ANDs; scorr: every assertion reduces to true; proved for every depth" % (
-                lat.group(1) if lat else "?", ands)
     if spec.get("ind"):
         # k-induction on the conjunction of the assertions: no violation in the
         # first cycles (base case), then abc's inductive step over `ind` frames
@@ -743,6 +731,10 @@ def run_task(name, spec, base, bug=None):
             lat = re.search(r"lat\s*=\s*(\d+)", r2.stdout)
             return "PASS", tb, time.time() - t0, "%s latches, %s ANDs; k-induction, k = %d; proved for every depth" % (
                 lat.group(1) if lat else "?", ands, n)
+        if bug and m and int(m.group(1)) >= n:
+            # too deep for the bounded search: the step has a counterexample,
+            # but not one that starts at the reset
+            return "REFUSED", tb, time.time() - t0, "the induction step fails, k = %d; no violation in the first cycles" % n
     r = sh(["yosys-abc", "-c", "read_aiger %s; fold; strash; print_stats; pdr -T %d" % (aig, TMO)])
     te = time.time() - t0
     open(os.path.join(d, "pdr.log"), "w").write(r.stdout)
@@ -787,7 +779,7 @@ def main(argv):
         names = list(BUGS) if "--bugs" in argv else argv[argv.index("--bug") + 1:]
         todo = [("%s+%s" % (tt, b), tt, b) for b in names for t in BUGS[b][3]
                 for tt in (t, "s0" + t)                       # both tile kinds
-                if len(BUGS[b]) < 6 or BUGS[b][5] == T[tt]["pre"]]
+                if tt in T and (len(BUGS[b]) < 6 or BUGS[b][5] == T[tt]["pre"])]
         ok = run_all(todo, T, base, "FAIL")
         print("planted bugs: %d, %d runs: %s" % (
             len(names), len(todo), "every one is caught" if ok else "NOT every one is caught"))
@@ -799,12 +791,13 @@ def main(argv):
 
 
 def run_all(todo, T, base, want):
-    """Run (label, task, bug) entries, JOBS at a time, and print them in order. True if every verdict is `want`."""
+    """Run (label, task, bug) entries, JOBS at a time, and print them in order. True if every verdict is `want`
+    (for a planted bug, a refusal counts: the suite is red, without a trace)."""
     ok = bool(todo)
     with ThreadPoolExecutor(max_workers=max(1, JOBS)) as ex:
         for (label, _, _), res in zip(todo, ex.map(lambda x: run_task(x[1], T[x[1]], base, bug=x[2]), todo)):
             line(label, res)
-            ok = ok and res[0] == want
+            ok = ok and (res[0] == want or want == "FAIL" and res[0] == "REFUSED")
     return ok
 
 

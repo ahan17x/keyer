@@ -3320,3 +3320,25 @@ under D-111:
 3. **The hardware address of the dock's Ethernet port** (FACTS_PROTOCOLS
    BE.16) is taken out in the new repository with the home folder and the
    serial number of D-113, by the same script. Nothing reads it.
+
+## D-119 2026-12-28 P1b closed with proofs: the tile's ports, the units' strobes, the chip's pads (branch `proof2`)
+
+Ahan asked for the gap of QA's P1b (J and K) to be closed with proofs
+wherever that is possible. (D-116 to D-118 are on branch `qafiles`; D-118
+narrows the wording instead. Whoever merges both keeps the wording that
+matches the tasks on master.) Choices taken by this session:
+
+1. **One task per link**, each at the ports of the frozen modules, with the
+   units that are not in the link replaced by stand-ins with free outputs.
+   One proof from pad to pad was rejected: the model with every unit real
+   has several times the state, and a failure in it names no link.
+2. **References that recompute the state from SEMANTICS** (`core_V`,
+   `ser_X`, `cap_X`, `fifo_X`) and are compared every cycle, not rules one
+   by one: each red team found the rule that was missing.
+3. **The SRAM macro stays assumed** (`sram_track.v`), the only assumption
+   about the chip that no task proves. `chip_T` also assumes a host that
+   keeps to 10.1.
+4. **A planted bug that no proof covers and no trace shows counts as
+   caught, and is named "refused"**: the suite is red on it.
+5. **The attack stopped after round 3**, which caught all 20. QA is asked
+   for a red team of its own.

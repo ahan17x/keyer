@@ -3,7 +3,7 @@
 // SEMANTICS 14 must hold in this cycle, computed in the cycle before by 14.1
 // to 14.7 and 15.9 c from the registers and the inputs, compared with the
 // register in every cycle; and so are the memory port, the replay's pin
-// command, the status and the counts. Written from the text, not the RTL.
+// command, the status and the counts. Written from the text.
 // Queue and prefetch: only the entries they hold are compared.
 `default_nettype none
 module timing_cap_x (input wire clk, input wire rst_in);
