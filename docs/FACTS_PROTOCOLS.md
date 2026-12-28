@@ -6359,3 +6359,41 @@ so 2.3 is taken to give them too: that step is an inference.
 | KR17.37 | LCLK may be stopped in low-power states; CLKRUN# restarts it, needed for LDRQ# | R | SKR17.1 8.1, p. 45 | "In some low-power states, the LCLK may be stopped." | verified |
 | KR17.38 | Field order and clock counts: I/O read and write 13, memory read 21 (SYNC 5), memory write 17, firmware read 19 (SYNC 3), 4-byte firmware write 23 | J | SKR17.1 tables 6, 7, 9, 10, 12, 13 | "Total Clocks 13"; "21"; "17"; "19"; "23" | verified; table 7 prints TAR 5 and SYNC 2, which do not add up to its 17; table 5's TAR 2 and one SYNC do |
 | KR17.39 | An aborted target cycle moves no data | T J | SKR17.1 4.2.1.13, p. 20 | "No data is to be transferred to the host on I/O and Memory reads" | verified |
+
+## Round 2 order 18: `rds`
+
+Read on 2026-12-28 from the copy named below. Page numbers are the standard's own (printed top right).
+
+### Sources
+
+| Id | Document | URL | sha256 prefix | Fetched |
+|---|---|---|---|---|
+| SKR18.1 | NRSC-4 United States RBDS Standard, April 9, 1998 (NRSC, EIA/NAB), 204 PDF pages | https://www.nrscstandards.org/standards-and-guidelines/documents/archive/nrsc-4-1998.pdf | `d3dca4ed8cbe4249` | 2026-12-28 (`sources/A/rds.pdf`) |
+
+### Facts
+
+| Id | Fact | Used at | Source, place | Quote | Status |
+|---|---|---|---|---|---|
+| KR18.1 | The bit rate is 1187.5 bit/s, +-0.125 bit/s | TASK Line; `BIT_HZ`, `RATE_TOL` | SKR18.1, 1.5, p. 8 | "the basic data-rate of the system (see figure 1) is 1187.5 bit/s ± 0.125 bit/s" | sourced |
+| KR18.2 | The bit clock is the 57 kHz subcarrier divided by 48, so one subcarrier cycle is 1/48 bit | TASK Line (edge limit) | SKR18.1, 1.5, p. 8 | "obtained by dividing the transmitted subcarrier frequency by 48" | sourced |
+| KR18.3 | Differential coding: a data 0 keeps the last output, a 1 complements it; the receiver takes the change between two symbols, so polarity does not matter | TASK Line; `differential`, `TxLine` | SKR18.1, 1.6, tables 1 and 2, pp. 8, 9 | "the new output bit is the complement of the previous output bit" | sourced |
+| KR18.4 | Biphase symbol: an encoded 1 is + in the first half bit and - in the second; a 0 the reverse (equations 1 and 2, figure 6) | TASK Line; `edges_of`, `TxLine` | SKR18.1, 1.7, p. 9; figure 6, p. 11 | "each source bit gives rise to an odd impulse-pair, e(t)" | sourced |
+| KR18.5 | A group is 4 blocks of 26 bits; a block is 16 information bits then 10 check bits | TASK Blocks; `group_bits` | SKR18.1, 2.1, p. 12 | "Each group comprises 4 blocks of 26 bits each" | sourced |
+| KR18.6 | Most significant bit first; no gaps between blocks or groups; block 1 first | TASK Blocks, TX; `group_bits`, `check_tx` | SKR18.1, 2.2, p. 12 | "there are no gaps between the groups or blocks" | sourced |
+| KR18.7 | B0 is the fifth bit of block 2 (bit 11 of the word). B0 = 1 is version B: block 3 repeats the PI code of block 1 and carries offset C' | TASK Blocks; `labels`, `rand_group` | SKR18.1, 3.1.2, pp. 15, 16; figure 9, p. 13 | "(which we shall call C') is used in block 3 of version B groups" | sourced |
+| KR18.8 | g(x) = x^10 + x^8 + x^7 + x^5 + x^4 + x^3 + 1 | TASK Blocks; `G_POLY` | SKR18.1, 2.3, p. 13 | "g(x) = x10 + x8 + x7 + x5 + x4 + x3 + 1" | sourced |
+| KR18.9 | The checkword is the remainder of the information word times x^10 divided by g(x), plus (mod 2) the block's offset word | TASK Blocks; `checkword`, `block` | SKR18.1, 2.3, p. 13 | "the remainder after multiplication by x10 and then division (modulo 2)" | sourced |
+| KR18.10 | Offset words d9..d0: A 0011111100, B 0110011000, C 0101101000, C' 1101010000, D 0110110100 | TASK Blocks; `OFFSET` | SKR18.1, annex A, table A.1, p. 70 | "The offset words are added (modulo-two) to the checkword" | sourced |
+| KR18.11 | The parity-check matrix H (26 rows of 10 bits); syndrome = received word times H | `H` (the judge's decoder) | SKR18.1, B.2.1, figure B.3, p. 74 | "Parity-check matrix of the basic shortened cyclic code" | sourced |
+| KR18.12 | Syndromes with H: A 1111011000, B 1111010100, C 1001011100, C' 1111001100, D 1001011000 | `SYNDROME` | SKR18.1, table B.1, p. 75 | "The syndromes corresponding to offset words A to D calculated using the matrix" | sourced |
+| KR18.13 | Worked examples: 0x0001 has checkword 0110111001, with offset 0110011000 the block 00000000000000010000100001; 0xFFFF has 0011001101, with it 11111111111111110101010101; figure B.1 gives the checkword of every single-bit word | TASK Blocks; `test_rds_selfcheck_vectors` | SKR18.1, B.1.1, pp. 72, 73 | "c(x) = 00000000000000010000100001" | sourced |
+| KR18.14 | Syndromes of the shift-register circuit, x^10 d(x) mod g(x): A 0101111111, B 0000001110, C 0100101111, C' 1011101100, D 1010010111 | TASK Blocks; `test_rds_selfcheck_vectors` | SKR18.1, C.2, table C.1, p. 79 | "the corresponding \"correct\" syndrome for that block would be 0101111111" | sourced |
+| KR18.15 | To find sync the syndrome of the last 26 bits is computed at every bit, until two valid offsets in group order are found n x 26 bits apart | TASK RX rule 1; `rx_device`, `false_sync` | SKR18.1, C.1.1, p. 77 | "This bit-by-bit check is done continuously until two syndromes corresponding to valid offset words" | sourced |
+| KR18.16 | Once in sync, spurious and missing block pulses must not break it (a flywheel); loss of sync is decided over several blocks, e.g. up to 50 | TASK RX rules 2, 3; `HOLD`, `GIVE_UP` | SKR18.1, C.1.2, p. 77; C.2, p. 79 | "based on the information from several blocks, e.g. up to 50 blocks" | sourced; the figure 10 (`HOLD`) is the judge's choice |
+| KR18.17 | The standard's receiver rules (paging): n = 1 to 6, and sync within 1 s when scanning | TASK RX rules 1, 4; `SYNC_BLOCKS` | SKR18.1, M.2.1.4.1 and M.2.1.4.2, p. 119 | "block and group synchronization must occur within 1 sec." | sourced (stated for paging receivers) |
+| KR18.18 | The same rules: sync is lost when 43 of the last 45 blocks have a wrong syndrome | TASK RX rule 3 | SKR18.1, M.2.1.5.2, p. 119 | "When 43 out of the last received 45 blocks have a syndrome different from zero" | sourced (stated for paging receivers) |
+| KR18.19 | The code detects every single and double bit error in a block and every burst of 10 bits or less | `test_rds_selfcheck_vectors`, `test_rds_errors` | SKR18.1, 2.3, p. 14 | "Detects all single and double bit errors in a block" | sourced |
+| KR18.20 | The code can correct a burst of up to 5 bits; how a receiver does so is annex B, which is informative | report.md (left out) | SKR18.1, 2.3, p. 14; B.2.2, pp. 75, 76 | "is capable of correcting any single burst of span 5 bits or less" | sourced |
+| KR18.21 | Offset word E (all zeros) belongs to MMBS and is not used in RDS alone | report.md (left out) | SKR18.1, annex A, note 1, p. 70 | "Offset word E must not be used in RDS implementations corresponding to this specification" | sourced |
+| KR18.22 | The biphase signal is shaped by a filter and amplitude-modulates a suppressed 57 kHz subcarrier, outside this role | TASK Line | SKR18.1, 1.4, p. 8; figure 1, p. 7 | "The subcarrier is amplitude-modulated by the shaped and biphase coded data signal" | sourced |
+| KR18.23 | A receiver must find sync when first switched on, after tuning and after a fade, so it may start anywhere in a block | TASK RX; `lead_bits` | SKR18.1, C.1.1, p. 77 | "on tuning to a new station, or after a prolonged signal-fade" | sourced |

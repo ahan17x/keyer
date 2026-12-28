@@ -284,5 +284,19 @@
   "judge_sha256": "6f60ef81bf93a469",
   "fw_sha256": "378e51bb60bce3af",
   "note": "host with its own clock, 1 to 15 MHz; 33 MHz and the 11 ns clock-to-output of PCI are not met"
+ },
+ {
+  "order": 18,
+  "id": "rds",
+  "pyid": "rds",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "222 / 222",
+  "rtl": "pass",
+  "runs": 56,
+  "judge_sha256": "6e3fba05929dc080",
+  "fw_sha256": "e292ad5f2fd78a2f"
  }
 ]

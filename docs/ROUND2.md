@@ -364,10 +364,10 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 <!-- counts -->
 | Count | |
 |---|---|
-| Protocols worked | 17 of 40 |
-| Passed on the first try, as it landed | 14 |
-| First hand-in passes once a faulty judge is corrected | 16 |
-| Passed after fixes | 16 |
+| Protocols worked | 18 of 40 |
+| Passed on the first try, as it landed | 15 |
+| First hand-in passes once a faulty judge is corrected | 17 |
+| Passed after fixes | 17 |
 | Not passed, by reason | rate 1 |
 <!-- /counts -->
 
@@ -397,7 +397,7 @@ in the notes under the table.
 | 15 | 109 | `x10_plc` | pass | pass | 1 |  | 176 / 176 | pass |  |  |
 | 16 | 108 | `visca` | pass | pass | 1 |  | 254 / 254 | pass |  |  |
 | 17 | 70 | `lpc` | pass | pass | 1 |  | 192 / 192 | pass |  |  |
-| 18 | 86 | `rds` |  |  |  |  |  |  |  |  |
+| 18 | 86 | `rds` | pass | pass | 1 |  | 222 / 222 | pass |  |  |
 | 19 | 7 | `asi` |  |  |  |  |  |  |  |  |
 | 20 | 49 | `hpil` |  |  |  |  |  |  |  |  |
 | 21 | 33 | `e1_hdb3` |  |  |  |  |  |  |  |  |
@@ -425,8 +425,9 @@ in the notes under the table.
 Notes on the writers' audits: the writers of orders 6, 8 and 10 ran `git
 status` in their own sandbox folder, which is no repository. The writer of
 order 11 ran `git status --short` once on the main checkout, after its last
-test; it printed nothing, so it saw no file name and no content. No writer
-opened a file outside its folder.
+test; it printed nothing, so it saw no file name and no content. The writer
+of order 18 ran `git --version` once and said so. No writer opened a
+project file, a judge or another protocol's file outside its folder.
 
 Notes on the gate-level and SDF columns: `scripts/round2/runs.py` fills
 them from the runs' own result files. `gl_catalogue` 52275063692 was the
