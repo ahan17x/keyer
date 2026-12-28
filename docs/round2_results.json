@@ -446,5 +446,19 @@
   "runs": 36,
   "judge_sha256": "a863093fb6da4074",
   "fw_sha256": "8df5f30b72c6a2ae"
+ },
+ {
+  "order": 27,
+  "id": "sgpio",
+  "pyid": "sgpio",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "138 / 138",
+  "rtl": "pass",
+  "runs": 25,
+  "judge_sha256": "9c68d4884d911040",
+  "fw_sha256": "cadf1b8500e9bd44"
  }
 ]

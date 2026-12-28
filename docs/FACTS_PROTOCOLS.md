@@ -6810,3 +6810,54 @@ SKR25.2 is the Russian state standard that contains, in its own words, the full 
 | KR26.24 | Locomotive 500 is AH = C1, AL = F4 | content of a request in the scripts | SKR26.1 1.3, p. 10 | "AH=0xc1 and AL=0xf4" | verified |
 | KR26.25 | A computer interface passes on what it receives at once, without the call byte | shape of the outbox (bytes as they come) | SKR26.1 2.1, p. 19 | "immediately transmits this information minus the call byte" | verified; here the call byte is reported too |
 | KR26.26 | Edge place +-0.32 us, DE release within 32 us, station's pause 48 us, end pair within 500 us, first character at 300 us | TASK, marked "judge's own" | none | none | unverified: the judge's own figures; the specification gives none |
+
+## Round 2 order 27: `sgpio`
+
+One source, already fetched for the round; it left nothing out that the task
+needs, so nothing else was fetched. Pages are the document's printed numbers.
+
+### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SKR27.1 | SFF Committee, SFF-8485 Specification for Serial GPIO (SGPIO) Bus, Revision 0.7, 1 February 2006 (the copy `sources/B/sgpio.pdf`) | https://members.snia.org/document/dl/25923 | `95c36743e537c2fe` | 2026-12-28 (file date of the round's copy; hash checked again here) |
+
+### Facts
+
+| Id | Fact | Used at | Source, place | Quote (at most 15 words) | Status |
+|---|---|---|---|---|---|
+| KR27.1 | Two parties: an initiator (host adapter) and a target (backplane with drives) | role | SKR27.1, 5, p. 10 | "defines the communication between an initiator (e.g. a host bus adapter) and a target" | verified |
+| KR27.2 | The target turns the output bits into LED signals and takes the input bits from general purpose inputs | indicator pins, inbox | SKR27.1, 5, p. 10 | "The target typically converts the output signals into multiple parallel LED signals" | verified |
+| KR27.3 | SClock, SLoad and SDataOut come from the initiator, SDataIn from the target; all are open drain | pins | SKR27.1, table 2, p. 10 | "All transmitters are open-drain." | verified |
+| KR27.4 | A 0 is driven low, a 1 is released; released after power on | SDataIn's drive | SKR27.1, 6.2, p. 12 | "be high-impedance (tristate) to transmit a high level (1)"; "All signals shall be tristated after power on." | verified |
+| KR27.5 | SClock period 10 000 ns to 31.25 ms (100 kHz to 32 Hz) | rate | SKR27.1, table 5, p. 14 | "10 000 ns" "31.25 ms" "(i.e., 100 kHz)" "(i.e., 32 Hz)" | verified |
+| KR27.6 | SClock high at least 4 400 ns | initiator model | SKR27.1, table 5, p. 14 | "SClock high level time" "4 400 ns" | verified |
+| KR27.7 | SClock low at least 4 700 ns | initiator model | SKR27.1, table 5, p. 14 | "SClock low level time" "4 700 ns" | verified |
+| KR27.8 | Setup to the falling edge of SClock at least 200 ns | SDataIn check, initiator model | SKR27.1, table 5, p. 14 | "Setup time to falling edge of SClock" "200 ns" | verified |
+| KR27.9 | Hold from the falling edge of SClock at least 4 400 ns | SDataIn check, initiator model | SKR27.1, table 5, p. 14 | "Hold time from falling edge of SClock" "4 400 ns" | verified |
+| KR27.10 | Rise time at most 300 ns | SDataIn's 610 ns | SKR27.1, table 5, p. 14 | "Rise time" "300 ns" | verified |
+| KR27.11 | Wire delay at most 50 ns, skew at most 10 ns; the delay eats into SDataIn's setup | SDataIn's 610 ns | SKR27.1, table 3, p. 12 | "affects the setup time of SDataIn to the falling edge of SClock" | verified |
+| KR27.12 | Bits are latched on the falling edge of SClock, by both sides | decoder | SKR27.1, 7.2, p. 16 | "The target shall use the falling edge of SClock to latch SLoad and SDataOut." | verified |
+| KR27.13 | The target should change SDataIn on the rising edge | advice in TASK.md | SKR27.1, 7.2, p. 15 | "should use the rising edge of SClock to transmit changes in SDataIn" | verified |
+| KR27.14 | The clock in which SLoad is 1 is a stream's last; the next clock is bit 0 | framing | SKR27.1, 7.3, p. 16 | "SLoad is set to 1 is the last clock period of a bit stream" | verified |
+| KR27.15 | The next four SLoad bits are L0 to L3, vendor specific, then 0 until the restart | framing, report | SKR27.1, 7.3 and figure 8, p. 16 | "transmit a vendor-specific pattern in the next four bit positions on SLoad" | verified |
+| KR27.16 | A start is a 1 on SLoad after five or more 0s | framing, test_sgpio_errors | SKR27.1, 7.3, p. 16 | "detect SLoad set to 0 for 5 or more bits then detect it set" | verified |
+| KR27.17 | After power on SLoad may be 1 at once; the target may miss that first stream; L0 is then 0 | start of a run | SKR27.1, 7.3, p. 16 | "the initiator should not set vendor-specific bit 0 to 1 during the first bit stream" | verified |
+| KR27.18 | Present but idle: SClock and SLoad 0; not using the bus: lines 1 | pauses, end of a run | SKR27.1, 7.2 and 7.3, p. 16 | "purposely not exchanging a bit stream, the initiator should set SClock to 0" | verified |
+| KR27.19 | A stream holds at least 4 drives (12 bits), may differ in length and may end on any bit from the 12th on | lengths | SKR27.1, 7.1, p. 15 | "may end on any bit position starting with drive 3 bit 3" (the third bit: figure 7, "3.2") | verified |
+| KR27.20 | SClock, SLoad and SDataOut at 1 for 64 ms: the target turns every indicator off | reset | SKR27.1, 7.1, p. 15 | "If the target detects SClock, SLoad, and SDataOut set to 1 for 64 ms" | verified |
+| KR27.21 | Three SDataOut bits a drive; 1 turns the indicator on, 0 off | indicators | SKR27.1, table 6, p. 17 | "Enable (i.e., turn on) the indicator (e.g., an LED)" | verified |
+| KR27.22 | ODn.0 is activity; the suggested use of ODn.1 is locate, of ODn.2 error | names | SKR27.1, 7.4, p. 17 | "bit 1 is used to control a locate indicator and bit 2" | verified |
+| KR27.23 | Three SDataIn bits a drive, vendor specific | inbox | SKR27.1, 7.5, p. 18 | "There are 3 input data bits for each drive." | verified |
+| KR27.24 | SDataIn is released for drives the target does not support | after the record | SKR27.1, 7.5, p. 18 | "The target shall tristate SDataIn if it does not support the corresponding drive number." | verified |
+| KR27.25 | A SAS 4i link has 12 bits; with SATA port multipliers 192 bits (64 drives); more is vendor specific | lengths, twelve indicators | SKR27.1, 9.2 and table 36, p. 33 | "for each of the physical links (192 bits total)" | verified |
+| KR27.26 | The clock need not be constant | jitter, pauses | SKR27.1, revision history R.3, p. 3 | "Removed “constant frequency” requirement." | verified |
+| KR27.27 | A restart can come at any time, the initiator may have been reset | streams under 12 bits | SKR27.1, revision history R.4, p. 3 | "The target must still be prepared for a new SLoad at any time" | verified |
+| KR27.28 | The first bit is bit 0 of a register: the 32nd bit is ID10.1, the 33rd ID10.2, the 64th ID21.0 | bit order, `_selfcheck_vectors` | SKR27.1, 8.4.5.3, p. 30 | "bit 0 of byte 3 contains the first bit (i.e., ID0.0)" | verified |
+| KR27.29 | In a drive's register byte, IDn.0 is bit 0, IDn.1 bit 1, IDn.2 bit 2 | inbox and report bytes | SKR27.1, table 22, p. 27 | "IDm+0.2" "IDm+0.1" "IDm+0.0" | verified |
+
+No fact here is unverified. What the source leaves open and this judge had to
+fix (the sheet's own choices, marked so in TASK.md): the host's byte format,
+the pins, the indicator delay of 10 us, the report delay of 50 us, the 4 ms
+allowed past 64 ms, the 20 us a line must be low to stop that count, what a
+target does after a reset (it starts as at power on), indicators off at power on.
