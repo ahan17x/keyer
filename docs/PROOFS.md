@@ -19,7 +19,7 @@ the core and the serializer or the capture unit. Reproduced here first: 14
 of QA's 18 bugs passed (`formal/timing/results/p1b_before.txt`). With the 17
 tasks added since, 43 in all, a task fails on each of the 18.
 
-### Proved by machine, for every depth, on both tile kinds
+### Proved by machine, for every depth, on both tile kinds (`chip_T`: the chip)
 
 Each link is one or more tasks. The links meet at ports of the frozen
 modules, and each states what is at its port in every cycle.
@@ -29,7 +29,7 @@ modules, and each states what is at its port in every cycle.
 | program memory to core | every word executed is the last one written to that address, and the address is the PC of the thread that executes; host, capture, replay and fetch use the port in that order (the SRAM macro's own behaviour is assumed) | `tile_U` | 2.1, 10.3, 10.5, 14.1 |
 | inside the core | when each instruction completes and which PC follows (`core_C`, `core_E`); the value of every register, flag and timer after it (`core_V`) | `core_*` | 2, 3, 4, 6, 7, 9, 11, 12 |
 | core to the tile's output pins | `uio_out`, `uio_oe` and `uo_out[7:2]` of the tile in cycle c + 1 are what 5.3 makes of cycle c: the executing instruction with its registers, the replay, the serializer, PINMODE. Every bit, its own pin | `tile_P` | 5.1, 5.3 |
-| the tile's input pins to the program | every instruction that reads a pin sees the tile's own input of two cycles earlier, or its own `uo_out` of that cycle | `tile_P` | 5.2, 7.2, 7.4 |
+| the tile's input pins to the program | every instruction that reads a pin sees the tile's own input of two cycles earlier, or its own `uo_out` of that cycle; an edge wait compares it with the level two cycles before that | `tile_P` | 5.2, 7.2, 7.4 |
 | tile to the chip's pads, both ways | every pad is, in the same cycle, what the ownership, pass-through and loop-back tables make of the tiles' ports, and every tile input is its pad in the same cycle (pass-through: two cycles) | `chip_T` | 16, 18 |
 | core to serializer, capture and replay | `SERCFG`, `SERTX` to `SERIC`, `SERRX`, `SERST` and `CAPC` arrive in the slot that executes them, with their value and thread; each thread's period and tick are its own; a strobe arrives at no other time | `tile_U` | 14.2, 14.5, 15.1, 15.2 |
 | what the unit does with the strobe | its registers change at the end of that slot | `tile_R` | 14, 15 |
@@ -51,7 +51,10 @@ modules, and each states what is at its port in every cycle.
   `tile_R`); `SERTX` and the replay write only an empty holding register,
   and `SERRX` acknowledges only when there is something to take (`ser_X`,
   proved in `tile_U` and `tile_R`); the host sends byte numbers 0, 1 and 2
-  only (`cap_X`, `tile_H`). None of the proving tasks assumes any of these.
+  only (`cap_X`, `tile_H`). There is no circle: `tile_H` and `tile_R` assume
+  nothing but the reset, and `tile_U` only the first two. `tile_U`
+  also leaves out a cycle in which `SERTX` and the replay both write the
+  holding register; `tile_R` proves that there is none.
 - **From the parts to the theorem** below, as before.
 
 ### Not proved

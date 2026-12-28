@@ -10,6 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "formal", "timing"))
 import run  # noqa: E402
 
+CHIP = ("tt_um_ahan17x_keyer", "keyer_front", "keyer_xbar")
 UNITS = [p + u for p in ("keyer_", "keyer_s0_") for u in run.TILE_FILES[1:]]
 
 
@@ -46,8 +47,16 @@ def test_every_bug_names_real_tasks_and_edits_one_place():
         olds = bug[1] if isinstance(bug[1], tuple) else (bug[1],)
         news = bug[2] if isinstance(bug[2], tuple) else (bug[2],)
         assert len(olds) == len(news) and bug[3], name
-        assert all(t in tasks and "s0" + t in tasks for t in bug[3]), name
-        for pre in ([bug[5]] if len(bug) > 5 else ["keyer_", "keyer_s0_"]):
+        chip = bug[0] in CHIP                 # one file for the chip, not one per tile kind
+        assert all(t in tasks and (t == "chip_T" if chip else "s0" + t in tasks) for t in bug[3]), name
+        for pre in ([""] if chip else [bug[5]] if len(bug) > 5 else ["keyer_", "keyer_s0_"]):
             for o in olds:
                 o = run.s0name(o) if pre == "keyer_s0_" else o
                 assert src(pre + bug[0]).count(o) == 1, (name, pre)
+
+
+def test_the_attack_rounds_are_whole_and_in_the_suite():
+    assert {n: len(r) for n, r in run.ROUNDS.items()} == {1: 20, 2: 20, 3: 20}
+    names = [b for r in run.ROUNDS.values() for b in r]
+    assert len(set(names)) == 60 and set(names) <= set(run.BUGS)
+    assert not set(names) & set(run.QA_P1B) and len(run.QA_P1B) == 18

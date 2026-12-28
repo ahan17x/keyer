@@ -46,7 +46,7 @@
         assert(u_ser.tx_idle == (u_ser.tx_state == TX_IDLE));
         assert(u_ser.rd_st == a_stat);
         assert(u_ser.rd_rx == (u_ser.rx_valid ? {8'd0, u_ser.rx_hold} : a_stat));
-        assert(!(a_repw && (s_tx || s_cfg || u_ser.tx_full)));                      // assumed by tile_U's U1
+        assert(!(a_repw && (s_tx || s_cfg || u_ser.tx_full)));                      // the case tile_U's U1 leaves out
         // R6
         assert(!(u_cr.mem_we && u_cr.mem_re));
         if (u_cr.mem_we || u_cr.mem_re)
