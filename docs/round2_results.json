@@ -269,5 +269,20 @@
   "runs": 44,
   "judge_sha256": "0ee818c79a3e0a8d",
   "fw_sha256": "b0f16cad82462fe9"
+ },
+ {
+  "order": 17,
+  "id": "lpc",
+  "pyid": "lpc",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "192 / 192",
+  "rtl": "pass",
+  "runs": 15,
+  "judge_sha256": "6f60ef81bf93a469",
+  "fw_sha256": "378e51bb60bce3af",
+  "note": "host with its own clock, 1 to 15 MHz; 33 MHz and the 11 ns clock-to-output of PCI are not met"
  }
 ]

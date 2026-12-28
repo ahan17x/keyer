@@ -6297,3 +6297,65 @@ SKR15.2 and SKR15.3 repeat SKR15.1 almost word for word; no number differs.
 | KR16.35 | What a camera does when a passing packet arrives while it sends its own | merging | - | - | unverified: no source says; TASK.md asks only that no packet is lost, changed or cut into another |
 | KR16.36 | Worked examples: 81 01 04 38 02 FF gives 90 41 FF and 90 51 FF, or 90 42 FF and 90 52 FF, or 90 60 03 FF; 81 09 04 38 FF gives 90 50 02 FF | self-checks | SKR16.2 p. 27 | "90 41 FF (ACK)+90 51 FF (Completion)" | sourced |
 | KR16.37 | CAM_Zoom Tele 8x 01 04 07 02 FF; Pan-tiltDrive Up 8x 01 06 01 VV WW 03 01 FF; Home 8x 01 06 04 FF; CAM_ZoomPosInq 8x 09 04 47 FF, reply 0Z 0Z 0Z 0Z | sessions, RTL case | SKR16.1 p. 8, 9, 11 | "Tele (Standard) 8x 01 04 07 02 FF" | sourced |
+
+## Round 2 order 17: `lpc`
+
+### Sources
+
+| Id | Document | URL | sha256 | Fetched |
+|---|---|---|---|---|
+| SKR17.1 | Intel Low Pin Count (LPC) Interface Specification, Revision 1.1, August 2002, 251289-001 | https://www.intel.com/content/dam/www/program/design/us/en/documents/low-pin-count-interface-specification.pdf | `0db8666e2f0b662d` | 2026-12-28 (registered copy, `sources/B/lpc.pdf`) |
+| SKR17.2 | PCI Local Bus Specification, Revision 2.2, December 1998 (PCI-SIG), bitsavers mirror | https://ftp.mirrorservice.org/sites/www.bitsavers.org/pdf/pciSIG/PCI_Local_Bus_Specification_2.2_199812.pdf | `7ab2ea9d141716f4` | 2026-12-28 |
+| SKR17.3 | PCI Local Bus Specification, Revision 3.0 (PCI-SIG), third-party copy | https://lekensteyn.nl/files/docs/PCI_SPEV_V3_0.pdf | `74d05cd79ae9cb1c` | 2026-12-28 |
+| SKR17.4 | SST49LF080A 8 Mbit LPC Flash data sheet, DS20005086B, 11/14 (Microchip) | https://ww1.microchip.com/downloads/en/DeviceDoc/20005086B.pdf | `1ae2bb551e332b58` | 2026-12-28 |
+
+SKR17.1 names PCI **Rev 2.3**. No copy of 2.3 could be fetched. Revisions 2.2
+and 3.0, before and after it, give the same numbers for every PCI row below,
+so 2.3 is taken to give them too: that step is an inference.
+`fetch/PCI_22.pdf` (sha256 `ececcd00573233db`) is a second copy of Rev 2.2, not used.
+
+### Facts
+
+"Used": T = TASK.md, J = judge, R = report.md (the clock question).
+
+| Id | Fact | Used | Source | The source's words | Status |
+|---|---|---|---|---|---|
+| KR17.1 | LCLK is the PCI clock, 33 MHz class | R | SKR17.1 table 1, p. 9 | "Clock: Same 33MHz clock as PCI clock on the host." | verified |
+| KR17.2 | Neither role drives LCLK or LRESET#: both are inputs of host and peripheral, made by the system | T R | SKR17.1 table 1, p. 9 | "LCLK I I"; "LRESET# I I" | verified |
+| KR17.3 | A PCI component must work at any clock from nominal DC to 33 MHz | T R | SKR17.2 and .3 table 4-5 note 1 | "must work with any clock frequency between nominal DC and 33 MHz" | verified (2.2, 3.0) |
+| KR17.4 | Clock period 30 ns at least, no upper limit; high 11 ns, low 11 ns at least | T J R | SKR17.2, .3 table 4-5; SKR17.4 table 18 | "Tcyc 30 ∞"; "Thigh 11"; "Tlow 11"; "TCYC 30" | verified (2.2, 3.0, a device) |
+| KR17.5 | Signals are sampled at LCLK's rising edge | T J | SKR17.4 table 20 | "Data Set Up Time to Clock Rising" | verified (a device) |
+| KR17.6 | Clock to output: valid 2 to 11 ns after the edge (same limits for host and peripheral) | T J R | SKR17.2 table 4-6, SKR17.3 table 4-6; SKR17.4 table 20 | "Tval ... 2 11 ns"; "TVAL 2 11 ns" | verified (2.2, 3.0, a device) |
+| KR17.7 | Input setup 7 ns (bused signals) | T J R | the same tables | "Tsu ... bused signals 7 ns"; "TSU 7 ns" | verified |
+| KR17.8 | Input hold 0 ns | T R | the same tables | "Th ... 0 ns"; "TDH 0 ns" | verified |
+| KR17.9 | Clock skew at most 2 ns; Tcyc = Tval + Tprop + Tsu + Tskew = 11 + 10 + 7 + 2 | T J R | SKR17.3 4.3.5 and table 7-7 | "Tskew 2"; "Tprop 10" (33 MHz column) | verified (3.0) |
+| KR17.10 | Float to active 2 ns at least, active to float 28 ns at most | T J R | the same tables as KR17.6 | "Ton 2 ns"; "Toff 28 ns" | verified |
+| KR17.11 | Reset stays active 100 us after the clock is stable | T J | SKR17.2, .3 table 4-6 | "Trst-clk ... 100 µs" | verified (2.2, 3.0) |
+| KR17.12 | 5 clocks from reset high to the first frame | T J | the same table; LPC refers to PCI for the count (SKR17.1 9, rule 1) | "Trhff ... 5 clocks"; "will be the same as for the PCI specification" | verified |
+| KR17.13 | During LRESET#: LFRAME# high, LAD floating; LCLK runs when it ends | T J | SKR17.1 section 9, p. 47 | "LFRAME# will be driven high"; "LAD[3:0] will be tri-stated" | verified |
+| KR17.14 | LFRAME# may stay low for several clocks at a START; the last value counts | T J | SKR17.1 4.2.1.12, p. 19 | "must always use the last START value when LFRAME# was active" | verified |
+| KR17.15 | START: 0000 target, 1101 firmware read, 1110 firmware write, 1111 stop/abort | T J | SKR17.1 4.2.1.1, p. 15 | "0000 Start of cycle for a target"; "1111 Stop/Abort" | verified |
+| KR17.16 | Cycle type: 0000 I/O read, 0010 I/O write, 0100 memory read, 0110 memory write; bit 0 is 0 | T J | SKR17.1 4.2.1.2, p. 15 | "driven to 0 by the host for host based accesses" | verified |
+| KR17.17 | ADDR: 4 clocks for I/O, 8 for memory, most significant nibble first | T J | SKR17.1 4.2.1.5, p. 16 | "4 clocks wide for I/O cycles, or 8 clocks wide for memory" | verified |
+| KR17.18 | TAR: two clocks, 1111 driven in the first, floating in the second | T J | SKR17.1 4.2.1.4, p. 16 | "On the second clock of this field, the host or peripheral tri-states" | verified |
+| KR17.19 | DATA: two clocks a byte, least significant nibble first | T J | SKR17.1 4.2.1.7, p. 16 | "it is driven with the least significant nibble first" | verified |
+| KR17.20 | SYNC: 0000 ready, 0101 short wait, 0110 long wait, 1010 error, the rest reserved in a target cycle | T J | SKR17.1 4.2.1.8, p. 17 | "0101 Short Wait"; "0110 Long Wait"; "1010 Error: Sync achieved with error" | verified |
+| KR17.21 | Firmware cycles: START, IDSEL, 7 clocks of address (high nibble first), MSIZE | T J | SKR17.1 4.3.1.2 to 4.3.1.4, table 11, p. 21, 29 | "This is a 7 clock field that gives a 28 bit memory address." | verified |
+| KR17.22 | Firmware data: N bytes back to back, lowest address first, low nibble first | T J | SKR17.1 4.3.1.7, p. 22 | "little endian format, with the least significant nibble first" | verified |
+| KR17.23 | A firmware write has one SYNC clock; a firmware component reports no error | T J | SKR17.1 4.3.1.11, 4.3.1.12, p. 24 | "Firmware Memory Writes only allow one clock for the SYNC phase." | verified; 4.3.1.11 also names 1010, which 4.3.1.12 forbids: the judge never sends it |
+| KR17.24 | MSIZE 0, 1, 2: 1, 2, 4 bytes, read or write; 4: 16 and 7: 128 bytes, read only; aligned | T J | SKR17.1 table 4, p. 22 | "0100 R 16 bytes"; "0111 R 128 bytes" | verified (table 3 leaves 16 out) |
+| KR17.25 | After 3 consecutive clocks without a defined SYNC the host can abort | T J | SKR17.1 4.2.1.9, p. 17 | "If the host observes 3 consecutive clocks without a defined SYNC" | verified; "can", TASK.md makes it a must |
+| KR17.26 | More than 8 clocks of 0101: the host may abort; 0110 has no maximum | T J | SKR17.1 4.2.1.9, p. 18 | "more than 8 clocks of this SYNC value have been driven, it may abort" | verified; "may", as above |
+| KR17.27 | Abort: LFRAME# low 4 clocks at least, LAD 1111 by the 4th, then LFRAME# high for 1 | T J | SKR17.1 4.2.1.13, p. 20 | "keep LFRAME# active for at least four consecutive clocks" | verified |
+| KR17.28 | A peripheral that samples LFRAME# low stops driving at once | T J | SKR17.1 4.2.1.11, p. 18 | "immediately stop driving the LAD[3:0] signal lines on the next clock" | verified |
+| KR17.29 | After an error SYNC a read still carries its data | T J | SKR17.1 4.2.1.10, p. 18 | "data will still be transferred in the next two nibbles" | verified |
+| KR17.30 | One wait value per cycle, 0101 or 0110 | T J | SKR17.1 4.2.1.8, p. 17 | "must not change it until it asserts one of the ready SYNC values" | verified |
+| KR17.31 | 1001 (ready more) belongs to DMA only | T | SKR17.1 4.2.1.8, p. 17 | "1001 Ready More (DMA Only)" | verified |
+| KR17.32 | The clock may change at any time and may be stopped, only low; motherboard-only components may be made for one fixed frequency up to 33 MHz | T J R | SKR17.2, .3 table 4-5 note 1 | "stopped in a low state"; "single fixed frequency" | verified (2.2, 3.0) |
+| KR17.33 | LPC is for motherboard components only | R | SKR17.1 section 1.1, p. 7 | "Intended for use by devices down on a motherboard only" | verified |
+| KR17.34 | At a slower clock Tval, Tsu and Tskew stay; the time gained belongs to the board's propagation (25 MHz: Tprop 20 ns) | T R | SKR17.3 4.3.5 | "Tprop" at "25 MHz (40 ns clock period)" | verified (3.0) |
+| KR17.35 | LPC takes its AC and DC figures from PCI 2.3 section **4.2.2**, the 3.3 V environment; PCI's clock and timing tables are section **4.2.3** | R | SKR17.1 10.1, p. 49; headings of SKR17.2, .3 | "identical to those defined in Section 4.2.2"; "4.2.3 Timing Specification" | verified (numbering from 2.2 and 3.0) |
+| KR17.36 | LAD has weak pull-ups | T | SKR17.1 10.4, table 24, p. 50 | "LAD[3:0] 15k - 100k ohm" | verified |
+| KR17.37 | LCLK may be stopped in low-power states; CLKRUN# restarts it, needed for LDRQ# | R | SKR17.1 8.1, p. 45 | "In some low-power states, the LCLK may be stopped." | verified |
+| KR17.38 | Field order and clock counts: I/O read and write 13, memory read 21 (SYNC 5), memory write 17, firmware read 19 (SYNC 3), 4-byte firmware write 23 | J | SKR17.1 tables 6, 7, 9, 10, 12, 13 | "Total Clocks 13"; "21"; "17"; "19"; "23" | verified; table 7 prints TAR 5 and SYNC 2, which do not add up to its 17; table 5's TAR 2 and one SYNC do |
+| KR17.39 | An aborted target cycle moves no data | T J | SKR17.1 4.2.1.13, p. 20 | "No data is to be transferred to the host on I/O and Memory reads" | verified |
