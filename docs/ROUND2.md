@@ -390,10 +390,10 @@ in the notes under the table.
 | 8 | 61 | `iso7816_t1` | pass | pass | 1 |  | 256 / 256 | pass | pass | pass |
 | 9 | 11 | `avsbus` | pass | pass | 1 |  | 238 / 238 | pass | pass | pass |
 | 10 | 60 | `iso7816_t0` | pass | pass | 1 |  | 135 / 135 | pass | pass | pass |
-| 11 | 103 | `tmc_uart` | pass | pass | 1 |  | 212 / 212 | pass |  |  |
-| 12 | 95 | `sitor_b` | pass | pass | 1 |  | 240 / 240 | pass |  |  |
-| 13 | 40 | `gpib` | fail (judge at fault; the same hand-in then: pass) | pass | 1 |  | 188 / 188 | pass |  |  |
-| 14 | 62 | `jvs` | pass | pass | 1 |  | 149 / 149 | pass |  |  |
+| 11 | 103 | `tmc_uart` | pass | pass | 1 |  | 212 / 212 | pass | pass |  |
+| 12 | 95 | `sitor_b` | pass | pass | 1 |  | 240 / 240 | pass | pass |  |
+| 13 | 40 | `gpib` | fail (judge at fault; the same hand-in then: pass) | pass | 1 |  | 188 / 188 | pass | pass |  |
+| 14 | 62 | `jvs` | pass | pass | 1 |  | 149 / 149 | pass | pass |  |
 | 15 | 109 | `x10_plc` | pass | pass | 1 |  | 176 / 176 | pass |  |  |
 | 16 | 108 | `visca` |  |  |  |  |  |  |  |  |
 | 17 | 70 | `lpc` |  |  |  |  |  |  |  |  |

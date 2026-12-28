@@ -13,7 +13,7 @@
   "judge_sha256": "c3f5649569b8fb47",
   "fw_sha256": "9088d7d16db263ba",
   "gl": "pass",
-  "gl_run": 52277962045,
+  "gl_run": 52288452042,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -43,7 +43,7 @@
   "judge_sha256": "8f90fdaca5b08390",
   "fw_sha256": "e85060b947d987bf",
   "gl": "pass",
-  "gl_run": 52277962045,
+  "gl_run": 52288452042,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -63,7 +63,7 @@
   "first_corrected": "pass",
   "note": "landed fail: the judge RTL case lacked a host that empties the outbox (FB-072)",
   "gl": "pass",
-  "gl_run": 52277962045,
+  "gl_run": 52288452042,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -81,7 +81,7 @@
   "judge_sha256": "8445b47abd322cb2",
   "fw_sha256": "243fd45a923f9983",
   "gl": "pass",
-  "gl_run": 52277962045,
+  "gl_run": 52288452042,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -99,7 +99,7 @@
   "judge_sha256": "0113650f84abefb1",
   "fw_sha256": "4975d3f3b843614e",
   "gl": "pass",
-  "gl_run": 52277962045,
+  "gl_run": 52288452042,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -117,7 +117,7 @@
   "judge_sha256": "2a3eaded05bc8ac9",
   "fw_sha256": "724a45dbea0c872b",
   "gl": "pass",
-  "gl_run": 52277962045,
+  "gl_run": 52288452042,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -135,7 +135,7 @@
   "judge_sha256": "c75f5317b22e3557",
   "fw_sha256": "7b40046e89b3e085",
   "gl": "pass",
-  "gl_run": 52277962045,
+  "gl_run": 52288452042,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -153,7 +153,7 @@
   "judge_sha256": "d3771d6284784b03",
   "fw_sha256": "e3d7c114c8f40723",
   "gl": "pass",
-  "gl_run": 52277962045,
+  "gl_run": 52288452042,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -171,7 +171,7 @@
   "judge_sha256": "cef1219c71ffafa9",
   "fw_sha256": "27a7669b5fca503c",
   "gl": "pass",
-  "gl_run": 52277962045,
+  "gl_run": 52288452042,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -188,7 +188,9 @@
   "runs": 78,
   "judge_sha256": "c5141a3effdaf80a",
   "fw_sha256": "2e22632de4b4c607",
-  "note": "audit: one git status on the main checkout, empty output"
+  "note": "audit: one git status on the main checkout, empty output",
+  "gl": "pass",
+  "gl_run": 52288452042
  },
  {
   "order": 12,
@@ -202,7 +204,9 @@
   "rtl": "pass",
   "runs": 71,
   "judge_sha256": "be34f251ffae2a07",
-  "fw_sha256": "f4f389d5b7572db7"
+  "fw_sha256": "f4f389d5b7572db7",
+  "gl": "pass",
+  "gl_run": 52288452042
  },
  {
   "order": 13,
@@ -218,7 +222,9 @@
   "judge_sha256": "88574c783414a251",
   "fw_sha256": "ee06e2798fe63829",
   "note": "landed fail: a broken copy of the judge was not broken for a T1 of 2.47 us (FB-075); the same hand-in passes the corrected judge",
-  "first_corrected": "pass"
+  "first_corrected": "pass",
+  "gl": "pass",
+  "gl_run": 52288452042
  },
  {
   "order": 14,
@@ -232,7 +238,9 @@
   "rtl": "pass",
   "runs": 29,
   "judge_sha256": "84d1afa2f0f6f7cd",
-  "fw_sha256": "ab84b2944a31448a"
+  "fw_sha256": "ab84b2944a31448a",
+  "gl": "pass",
+  "gl_run": 52288452042
  },
  {
   "order": 15,
