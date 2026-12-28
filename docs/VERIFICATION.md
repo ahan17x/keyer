@@ -1116,7 +1116,9 @@ so.
   sweeps of 60 protocols sent and 21 rows received had a logic analyser at
   the other end, which records or plays a fixed pattern and does not react.
   A 60 MHz build sent five frames into a dock's Ethernet port, which
-  received all five (BENCH 8.16). The Alhambra II build
+  received all five (BENCH 8.16); its link pulses, measured without a port,
+  come 16.0002 ms apart by the analyser's clock (BENCH 8.17; the board's
+  own clocks were not counted). The Alhambra II build
   (`fpga/alhambra2/`) is a synthesis and post-synthesis-simulation result
   only. Beyond those runs, the protocol claims rest on the protocol models
   of layer 3.

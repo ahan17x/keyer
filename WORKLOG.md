@@ -1873,3 +1873,8 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   chip's waveforms, wrong since BENCH 8.12 (the Mac took the keyboard):
   corrected. `fwmerge` 06a831c: 12 of its 13 runs green at 16:58, `check`
   52147216886 running.
+- **One more bench run on `fw`** (965e43a; BENCH 8.17, F-030, 19:15, pass): the
+  10BASE-T link pulses' interval, no cable. Read here from the three
+  recordings with a separate script: rises 16.000230, 160.002320 and
+  1600.023160 ms after the trigger's, 70 ns wide, TX- low; 54 sweep buffers,
+  54 time stamps, no hole. Merged on `fwmerge2`, after 620cba2 (D-116).

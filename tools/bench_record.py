@@ -71,6 +71,8 @@ JUDGED = {
     "8.16": "the Mac's own report of a link on the dock's Ethernet port; the frames in the file tcpdump wrote on that port, "
             "byte for byte against the frames staged; the AD3's recording of the first frame on TX+ and TX- "
             "(tools/bench_ethport.py)",
+    "8.17": "the AD3's 100 MS/s buffer, triggered by one link pulse and moved later: the pulses 1, 10 and 100 intervals on "
+            "against the model's count of clocks, and 54 buffers between two pulses (tools/bench_ethport.py spacing)",
 }
 
 

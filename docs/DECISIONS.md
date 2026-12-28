@@ -3320,3 +3320,23 @@ under D-111:
 3. **The hardware address of the dock's Ethernet port** (FACTS_PROTOCOLS
    BE.16) is taken out in the new repository with the home folder and the
    serial number of D-113, by the same script. Nothing reads it.
+
+## D-116 2026-12-27 A second, small `fw` merge for the link-pulse run (BENCH 8.17)
+
+After D-115 the firmware session made one more run on Ahan's word that
+evening ("run everything u need to now", F-030) and committed it to `fw`:
+ed0e3ea and 965e43a, tools, docs and recordings only. Choices taken by this
+session, under D-111:
+
+1. **The merge of d760a1b (620cba2) is not held up for it.** It goes to
+   master as soon as its own workflows are green.
+2. **965e43a follows as its own merge**, built on branch `fwmerge2`, to
+   master once its workflows and those of 965e43a are green.
+3. **What the pages say:** the pulses come 16.0002 ms apart by the AD3's
+   clock, no port connected, the board's clocks not counted. EVIDENCE and
+   VERIFICATION carry it; README and SUBMISSION do not change. This session
+   read the three recordings itself first and got the record's times.
+
+Rejected: adding it to `fwmerge` before the push (the three-hour `check`
+would start again and master would wait for it); leaving it on `fw` (the
+new repository would lack a recorded bench run).

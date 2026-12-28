@@ -5,6 +5,8 @@ of a cut Ethernet cable (docs/FACTS_PROTOCOLS.md BE.1 to BE.19).
 
     .venv/bin/python tools/bench_ethport.py run --serial PORT
     .venv/bin/python tools/bench_ethport.py judge DIR      # the saved files again
+    .venv/bin/python tools/bench_ethport.py spacing --serial PORT      # BENCH 8.17, no cable
+    .venv/bin/python tools/bench_ethport.py judge-spacing DIR
 
 The run, in the order that keeps the pins and the port safe:
   1. the plug is OUT of the dock. The firmware starts with nothing staged:
@@ -28,6 +30,12 @@ What the Mac's file can and cannot show. The dock's controller checks the
 FCS and hands over a frame only if it is right, without the FCS itself: a
 frame in tcpdump's file passed the port's check, and the file does not
 hold the four bytes. They are in the AD3's recording of the first frame.
+
+`spacing` (BENCH 8.17) needs no cable and no port: the plug is out. The
+thread runs with nothing staged, and the AD3's buffer, triggered by one
+link pulse, is moved later by whole intervals to find the pulse 1, 10 and
+100 intervals on; then by 300 us at a time from the trigger's pulse to the
+next, to show that nothing else is on either line between two pulses.
 
 SPDX-License-Identifier: Apache-2.0
 """
@@ -61,6 +69,18 @@ LINK_WAIT_S = 45
 PULSE_NS = (50.0, 85.0)           # 4 clocks at 60 MHz, 66.7 ns, with 10 ns samples on each edge
 CLK_NS = 1e9 / be.CLOCK
 TCPDUMP = "sudo tcpdump -i %s -c %d -e -xx -w ~/keyer/eth_port.pcap --print ether src 02:4b:45:59:45:52" % (PORT_IF, FRAMES)
+
+# the pulses' spacing (BENCH 8.17)
+SPACING_OUT = os.path.join(ROOT, "bench_results", "eth_spacing")
+PERIOD_CYCLES = 960012            # link pulse to link pulse on the model at 60 MHz: 16 ms and 12 clocks (fw/eth_10bt_tx.s)
+PERIOD_NS = PERIOD_CYCLES * CLK_NS
+SPACING_AT = (1, 10, 100)         # the pulses looked for: this many intervals after the trigger's
+CLOCKS_PPM = 100.0                # allowed between the board's clock and the AD3's: this run's own allowance for two crystals
+EDGE_NS = 20.0                    # 10 ns samples, on the trigger's rise and on the pulse's
+LINK_MS = (8.0, 24.0)             # BE.7: 16 ms, give or take 8
+BUFFER_S = 32768 / 100e6          # the workspace's buffer, 327.68 us; a position is the time of its middle
+SWEEP_STEP_S = 300e-6             # buffers 300 us apart overlap by 27 us
+SWEEP_N = 54                      # positions 0 to 15.9 ms: from the trigger's pulse past the next one
 
 
 class PortError(Exception):
@@ -263,8 +283,8 @@ def record(d, name, trig_dio, act, say, seconds=25):
     return csv
 
 
-def keep(csv, name):
-    dst = os.path.join(OUT, name + ".csv.gz")
+def keep(csv, name, out=None):
+    dst = os.path.join(out or OUT, name + ".csv.gz")
     with open(csv, "rb") as src, gzip.open(dst, "wb") as out:
         shutil.copyfileobj(src, out)
     return dst
@@ -427,6 +447,288 @@ def finish(v, say):
     return 0 if v["ok"] else 1
 
 
+# ---------------------------------------------------------------- the pulses' spacing (BENCH 8.17)
+
+def window(csv, txp=DIO_TXP, txn=DIO_TXN, position_s=None):
+    """One buffer as changes in ns after its trigger: dict(t0, t1, p, n,
+    when). p and n are [(ns, level)], the first entry the level at t0.
+    With `position_s` the buffer must be where the script put it."""
+    t = br.read_any(csv)
+    if abs(t.rate - 100e6) > 1:
+        raise PortError("recorded at %.0f Hz, not 100 MS/s" % t.rate)
+    t0 = t.t_first * 1e9
+    if position_s is not None and abs(t0 + t.n * 5.0 - position_s * 1e9) > 100.0:
+        raise PortError("the buffer starts %.6f ms after its trigger: it is not the one asked for at %.6f ms" % (
+            t0 / 1e6, position_s * 1e3))
+
+    def line(dio):
+        return [(round(t0 + a, 1), v) for a, v in t.edges_ns(br.channel(t, dio))]
+    when = [c.split(":", 1)[1].strip() for c in t.comments if c.startswith("#Date Time:")]
+    return dict(t0=round(t0, 1), t1=round(t0 + t.n * 1e9 / t.rate, 1), p=line(txp),
+                n=line(txn) if txn is not None else None, when=when[0] if when else "")
+
+
+def pulses(e):
+    """[(rise ns, width ns)] of the high pulses that begin and end inside a line's changes."""
+    return [(a, b - a) for (a, va), (b, vb) in zip(e, e[1:]) if va == 1 and vb == 0]
+
+
+def _ms(ns):
+    return "%.6f" % (ns / 1e6)
+
+
+def judge_spacing(wins):
+    """{intervals after the trigger: window} -> (ok, lines, bad, ns per
+    interval). Each buffer must hold one link pulse on TX+, at the model's
+    count of clocks to within CLOCKS_PPM and two samples, TX- low."""
+    lines, bad, per = [], [], None
+    for k in sorted(wins):
+        w = wins[k]
+        ps = pulses(w["p"])
+        if w["p"][0][1] != 0 or len(ps) != 1 or len(w["p"]) != 3:
+            bad.append("%d interval%s after the trigger: TX+ has %d changes in the buffer (%s to %s ms), not one pulse" % (
+                k, "" if k == 1 else "s", len(w["p"]) - 1, _ms(w["t0"]), _ms(w["t1"])))
+            continue
+        rise, width = ps[0]
+        if not PULSE_NS[0] <= width <= PULSE_NS[1]:
+            bad.append("the pulse %d interval%s on is %.0f ns wide, not %.0f to %.0f" % (
+                k, "" if k == 1 else "s", width, PULSE_NS[0], PULSE_NS[1]))
+        if w["n"] is not None and (w["n"][0][1] != 0 or len(w["n"]) != 1):
+            bad.append("TX- is not low throughout the buffer %d interval%s on" % (k, "" if k == 1 else "s"))
+        want = k * PERIOD_NS
+        d = rise - want
+        lines.append("the pulse %d interval%s after the trigger's rises %s ms after it by the AD3's clock, %.0f ns wide; "
+                     "%d x %s clocks at 60 MHz are %s ms: %+.0f ns (%+.2f ppm)" % (
+                         k, "" if k == 1 else "s", _ms(rise), width, k, format(PERIOD_CYCLES, ","), _ms(want), d, d / want * 1e6))
+        if abs(d) > want * CLOCKS_PPM / 1e6 + EDGE_NS:
+            bad.append("the pulse %d interval%s on is %+.0f ns from the model's count: more than %.0f ppm and two samples" % (
+                k, "" if k == 1 else "s", d, CLOCKS_PPM))
+        one = rise / k
+        if not LINK_MS[0] * 1e6 <= one <= LINK_MS[1] * 1e6:
+            bad.append("%s ms from pulse to pulse is outside %.0f to %.0f ms (BE.7)" % (_ms(one), LINK_MS[0], LINK_MS[1]))
+        per = (k, one)
+    if per and not bad:
+        lines.append("link pulse to link pulse: %.7f ms by the AD3's clock, over %d interval%s (a transmitter's is 16 ms, "
+                     "give or take 8: BE.7)" % (per[1] / 1e6, per[0], "" if per[0] == 1 else "s"))
+    return not bad, lines, bad, per[1] if per else None
+
+
+def judge_quiet(wins):
+    """The sweep's buffers, each triggered by a link pulse and moved later:
+    together they must cover the time from the trigger's pulse to the next
+    without a hole, and hold those two pulses and no other change on TX+,
+    none at all on TX-. -> (ok, lines, bad)"""
+    ws = sorted(wins, key=lambda w: w["t0"])
+    lines, bad, found = [], [], []
+    if not ws:
+        return False, [], ["no buffer"]
+    if ws[0]["t0"] > -EDGE_NS:
+        bad.append("the first buffer starts %s ms after the trigger: the trigger's own pulse is not in it" % _ms(ws[0]["t0"]))
+    for a, b in zip(ws, ws[1:]):
+        if b["t0"] > a["t1"]:
+            bad.append("no buffer covers %s to %s ms after the trigger" % (_ms(a["t1"]), _ms(b["t0"])))
+    for w in ws:
+        ps = pulses(w["p"])
+        if w["p"][0][1] != 0:
+            bad.append("TX+ is high at the start of the buffer at %s ms" % _ms(w["t0"]))
+        elif len(w["p"]) - 1 != 2 * len(ps):
+            bad.append("TX+ ends high in the buffer %s to %s ms" % (_ms(w["t0"]), _ms(w["t1"])))
+        found += ps
+        if w["n"] is not None and (w["n"][0][1] != 0 or len(w["n"]) != 1):
+            bad.append("TX- is not low throughout the buffer %s to %s ms (%d changes)" % (
+                _ms(w["t0"]), _ms(w["t1"]), len(w["n"]) - 1))
+    whens = [w["when"] for w in ws if w.get("when")]
+    if len(set(whens)) != len(whens):
+        bad.append("two buffers carry one time stamp: a buffer was saved twice")
+    uniq = []
+    for r, wd in sorted(found):
+        if uniq and r - uniq[-1][0] <= 1000.0:        # one pulse, seen by two buffers that overlap
+            continue
+        uniq.append((r, wd))
+    wide = [(r, wd) for r, wd in uniq if not PULSE_NS[0] <= wd <= PULSE_NS[1]]
+    if wide:
+        bad.append("TX+ is high for %.0f ns at %s ms: not a link pulse" % (wide[0][1], _ms(wide[0][0])))
+    if len(uniq) != 2 or abs(uniq[0][0]) > EDGE_NS:
+        bad.append("TX+ has pulses at %s ms after the trigger: not the trigger's own and the next one only" % (
+            ", ".join(_ms(r) for r, _ in uniq) or "(none)"))
+    elif ws[-1]["t1"] < uniq[1][0] + 1000.0:
+        bad.append("the last buffer ends at %s ms, before the next pulse is over" % _ms(ws[-1]["t1"]))
+    elif not LINK_MS[0] * 1e6 <= uniq[1][0] <= LINK_MS[1] * 1e6:
+        bad.append("the next pulse comes %s ms after the trigger's: outside %.0f to %.0f ms (BE.7)" % (
+            _ms(uniq[1][0]), LINK_MS[0], LINK_MS[1]))
+    if not bad:
+        lines.append("between two pulses: %d buffers at 100 MS/s, each triggered by a link pulse and moved %.0f us later than "
+                     "the one before, cover %s to %s ms after it without a hole. TX+ has the trigger's pulse, the next one "
+                     "%s ms later and no other change; TX- is low in every buffer (the buffers are of %d different "
+                     "intervals, not of one)" % (len(ws), SWEEP_STEP_S * 1e6, _ms(ws[0]["t0"]), _ms(ws[-1]["t1"]),
+                                                  _ms(uniq[1][0]), len(ws)))
+    return not bad, lines, bad
+
+
+def script_many(d, name, trig_dio, positions, seconds=10):
+    """One WaveForms session: the workspace's buffer (100 MS/s, 32 Ki),
+    triggered by `trig_dio` rising, once at each position (the time of the
+    buffer's middle after the trigger, s). Buffer i goes to name_i.csv."""
+    others = "".join(' Logic.Channels.DIO%d.Trigger.text = "Ignore";' % k for k in (5, 6, 9, 10) if k != trig_dio)
+    return "\n".join([
+        "// written by tools/bench_ethport.py",
+        'var st = File("%s/%s.status");' % (d, name),
+        'st.writeLine("device " + Device.name + " " + Device.SN + " connected " + Device.isConnected());',
+        "try {",
+        " %s Logic.Channels.DIO%d.Trigger.text = \"Rise\";" % (others, trig_dio),
+        "  var pos = [%s];" % ", ".join(repr(float(x)) for x in positions),
+        "  for (var i = 0; i < pos.length; i++) {",
+        "    Logic.Time.Position.value = pos[i]; Logic.config();",
+        '    if (Logic.Time.Rate.value != 100e6) throw "the workspace records at " + Logic.Time.Rate.value;',
+        "    Logic.single();",
+        "    wait(0.3);",
+        '    if (!Logic.wait(%d + Math.ceil(pos[i]))) throw "no trigger within %d s at position " + pos[i] + '
+        '" (state " + Logic.State.text + ")";' % (seconds, seconds),
+        '    Logic.Export("%s/%s_" + i + ".csv", "", true, true, true);' % (d, name),
+        '    st.appendLine("captured " + i + " at " + Logic.Time.Position.value + " s, " + Logic.Time.Samples.real + '
+        '" samples at " + Logic.Time.Rate.real + " Hz, trigger " + Logic.Trigger.Trigger.text + ", DIO %d " + '
+        "Logic.Channels.DIO%d.Trigger.text);" % (trig_dio, trig_dio),
+        "  }",
+        '  st.appendLine("done");',
+        '} catch (e) { st.appendLine("error " + e); }', ""])
+
+
+def record_many(d, name, trig_dio, positions, seconds=10):
+    """Run script_many while the thread sends its pulses. Returns the csv paths."""
+    status, js = (os.path.join(d, name + e) for e in (".status", ".js"))
+    csvs = [os.path.join(d, "%s_%d.csv" % (name, i)) for i in range(len(positions))]
+    for p in [status] + csvs:
+        if os.path.exists(p):
+            os.remove(p)
+    with open(js, "w") as f:
+        f.write(script_many(d, name, trig_dio, positions, seconds))
+    be.close_waveforms()
+    app = subprocess.Popen([be.WF, be.WORKSPACE, "-script", js], stdout=open(os.path.join(d, name + ".app.log"), "w"),
+                           stderr=subprocess.STDOUT)
+    try:
+        w, text = be._wait_status(status, ("done", "error"), 90 + sum(positions) + len(positions) * (seconds + 2))
+        if w != "done":
+            raise PortError("the AD3 did not record every buffer: %s" % (text.strip().splitlines() or ["no status"])[-1])
+    finally:
+        be.close_waveforms()
+        if app.poll() is None:
+            app.kill()
+    return csvs
+
+
+def run_spacing(a, say=print):
+    import keyerasm
+    import keyerhost as kh
+    os.makedirs(SPACING_OUT, exist_ok=True)
+    d = os.path.join(ROOT, "captures", "wf")
+    os.makedirs(d, exist_ok=True)
+    txp, txn = a.txp, (None if a.txn < 0 else a.txn)
+    v = dict(start=datetime.datetime.now().isoformat(timespec="seconds"), build=a.build, lines=[], bad=[],
+             period_ms=None, spacing={}, sweep=[])
+
+    def note(s):
+        v["lines"].append(s)
+        say(s)
+
+    def fail(s):
+        v["bad"].append(s)
+        say("NOT OK: " + s)
+
+    present, active, media = link_state()
+    if active:
+        raise PortError("%s reports a link (%s): the plug must be OUT of the dock for this run" % (PORT_IF, media))
+    note("%s before the run: %s" % (PORT_IF, (media + ", no link: the plug is out") if present else "not there (no dock): no plug"))
+    with open(be.FW) as f:
+        words, _, _ = keyerasm.assemble(f.read(), symbols={"CLK_HZ": be.CLOCK})
+    image = keyerasm.to_list(words, size=max(words) + 1)
+    t = kh.open_serial(a.serial, be.CLOCK)
+    try:
+        host = kh.KeyerHost(t)
+
+        async def prepare():
+            await host.reset()
+            n, ver = await host.mcid()
+            if n != 3:
+                raise PortError("MCID says %d tiles: is build/keyer_60.fs loaded?" % n)
+            await host.coresel(1)
+            await host.own([1] * kh.OWN_BYTES)
+            h = kh.KeyerHost(t, core=0)
+            await h.stop()
+            await h.load_program(image)
+            await h.fifo_clear(0xF)
+            await h.run(1)
+            return h
+        h = kh.run_sync(prepare())
+        note("the bridge answers with the core at 60 MHz: tiles 3; fw/eth_10bt_tx.s loaded (%d words) and running, nothing staged" % len(words))
+        try:
+            # 1. the pulses 1, 10 and 100 intervals after the trigger's
+            pos = [round(k * 0.016, 6) for k in SPACING_AT]
+            csvs = record_many(d, "ethspacing", txp, pos)
+            wins = {}
+            for k, p, csv in zip(SPACING_AT, pos, csvs):
+                wins[k] = window(keep(csv, "ethport_spacing_%d" % k, SPACING_OUT), txp, txn, position_s=p)
+            v["spacing"] = {str(k): w for k, w in wins.items()}
+            ok, lines, bad, per = judge_spacing(wins)
+            for ln in lines:
+                note(ln)
+            for b in bad:
+                fail(b)
+            v["period_ms"] = per / 1e6 if per else None
+            # 2. the sweep: nothing else between two pulses
+            if ok and not a.no_sweep:
+                pos = [round(i * SWEEP_STEP_S, 7) for i in range(SWEEP_N)]
+                say("the sweep: %d buffers, %.0f us apart (a few minutes)" % (SWEEP_N, SWEEP_STEP_S * 1e6))
+                csvs = record_many(d, "ethquiet", txp, pos)
+                sw = [window(csv, txp, txn, position_s=p) for p, csv in zip(pos, csvs)]
+                v["sweep"] = sw
+                ok, lines, bad = judge_quiet(sw)
+                for ln in lines:
+                    note(ln)
+                for b in bad:
+                    fail(b)
+        finally:
+            kh.run_sync(kh.KeyerHost(t, core=0).stop())
+    except (PortError, be.EthError, br.ResultsError, OSError, ValueError, RuntimeError) as e:
+        fail(str(e))
+    finally:
+        t.close()
+    v["ok"] = not v["bad"] and v["period_ms"] is not None and (bool(v["sweep"]) or bool(a.no_sweep))
+    v["end"] = datetime.datetime.now().isoformat(timespec="seconds")
+    with open(os.path.join(SPACING_OUT, "verdict.json"), "w") as f:
+        json.dump(v, f, indent=None, separators=(",", ":"))
+        f.write("\n")
+    say("ethspacing %s" % ("OK" if v["ok"] else "NOT OK"))
+    return 0 if v["ok"] else 1
+
+
+def judge_spacing_dir(d, say=print):
+    """The saved files of a spacing run again: the three recordings, and
+    the sweep's changes as verdict.json holds them."""
+    bad = []
+    try:
+        wins = {k: window(os.path.join(d, "ethport_spacing_%d.csv.gz" % k), position_s=round(k * 0.016, 6)) for k in SPACING_AT}
+        ok, lines, b, _ = judge_spacing(wins)
+        bad += b
+        for ln in lines:
+            say(ln)
+        with open(os.path.join(d, "verdict.json")) as f:
+            sw = [dict(w, p=[tuple(x) for x in w["p"]], n=None if w["n"] is None else [tuple(x) for x in w["n"]])
+                  for w in json.load(f).get("sweep", [])]
+        if sw:
+            ok, lines, b = judge_quiet(sw)
+            bad += b
+            for ln in lines:
+                say(ln)
+        else:
+            say("no sweep in verdict.json")
+    except (PortError, br.ResultsError, OSError, ValueError, KeyError) as e:
+        bad.append(str(e))
+    for b in bad:
+        say("NOT OK: %s" % b)
+    say("ethspacing %s" % ("OK" if not bad else "NOT OK"))
+    return 0 if not bad else 1
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -438,7 +740,24 @@ def main(argv=None):
     r.add_argument("--pulse-only", action="store_true", help="step 1 only: the link pulse, no plug, no frames")
     j = sub.add_parser("judge")
     j.add_argument("dir", nargs="?", default=OUT)
+    sp = sub.add_parser("spacing")
+    sp.add_argument("--serial", required=True)
+    sp.add_argument("--build", default="")
+    sp.add_argument("--txp", type=int, default=DIO_TXP, help="AD3 DIO on TX+")
+    sp.add_argument("--txn", type=int, default=DIO_TXN, help="AD3 DIO on TX-; -1: none")
+    sp.add_argument("--no-sweep", action="store_true", help="the three pulses only, not the sweep between two")
+    js = sub.add_parser("judge-spacing")
+    js.add_argument("dir", nargs="?", default=SPACING_OUT)
     a = ap.parse_args(argv)
+    if a.cmd == "spacing":
+        try:
+            return run_spacing(a)
+        except (PortError, be.EthError, OSError) as e:
+            print("NOT OK: %s" % e)
+            print("ethspacing NOT OK")
+            return 1
+    if a.cmd == "judge-spacing":
+        return judge_spacing_dir(a.dir)
     if a.cmd == "run":
         try:
             return run(a)

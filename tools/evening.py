@@ -100,6 +100,7 @@ TITLES = {
     "8.14": "the display at I2C Fast-mode, rate measured",
     "8.15": "receive sweep, the AD3 as the sender",
     "8.16": "10BASE-T into a real port: the dock's link and tcpdump on the Mac",
+    "8.17": "10BASE-T link pulses: the interval, and the lines between two pulses",
 }
 SUITE1, SUITE2 = "hardware validation", "protocol sweep"     # what the screen and the display call the two runs
 # the seven filmed on 2026-12-25. 8.2 and 8.3 (answered by eye) are not in it and were not run
@@ -914,6 +915,47 @@ def run_8_16(r):
     return code == 0 and "ethport OK" in out, "" if code == 0 else "see the lines above"
 
 
+def run_8_17(r):
+    """The link pulses of Keyer's 10BASE-T transmitter on the 60 MHz build,
+    by the AD3 alone (tools/bench_ethport.py spacing): no cable, no port,
+    unattended. The Ethernet cable's plug is out: this run stops the thread
+    and loads keyer.fs again at its end."""
+    import bench_ethport as bp
+    build()
+    b = build("keyer_60.fs")
+    if subprocess.run(["pgrep", "-x", "WaveForms"], capture_output=True).returncode == 0:
+        subprocess.run(["pkill", "-x", "WaveForms"])        # unattended, as 8.15
+        time.sleep(4)
+        r.say("WaveForms was open: closed")
+    waveforms_closed()
+    workspaces("fast")
+    if bp.link_state()[1]:
+        raise Fail("%s reports a link: the Ethernet cable's plug must be out of the dock for this run" % bp.PORT_IF)
+    code, _ = r.sh("openFPGALoader", "-b", "tangprimer25k", "fpga/tangprimer25k/build/keyer_60.fs")
+    if code:
+        raise Fail("openFPGALoader could not load the board: reseat the Dock's USB-C cable")
+    r.build = b
+    r.say("build for this run: %s" % b)
+    r.notes.append("build loaded for this run: %s (sha256 %s...)" % (b, BUILDS["keyer_60.fs"][0][:12]))
+    code, out = 1, ""
+    try:
+        time.sleep(1.0)
+        code, out = r.sh("python", "tools/bench_ethport.py", "spacing", "--serial", port(), "--build", b)
+        for ln in out.splitlines():
+            if ln.startswith(("en10 ", "the bridge answers", "the pulse ", "link pulse to link pulse", "between two pulses",
+                              "NOT OK")):
+                r.notes.append(ln.strip())
+    finally:
+        back, _ = r.sh("openFPGALoader", "-b", "tangprimer25k", "fpga/tangprimer25k/build/keyer.fs")
+        time.sleep(1.0)
+        code2, out2 = r.sh("python", "tools/keyerhost.py", "--serial", port(), "mcid")
+        ok_back = back == 0 and code2 == 0 and "tiles 3" in out2
+        r.notes.append("keyer.fs loaded again afterwards: %s" % ("MCID reads tiles 3" if ok_back else "NOT CONFIRMED"))
+    if not ok_back:
+        return False, "the 50 MHz build did not come back: run `bench ready`"
+    return code == 0 and "ethspacing OK" in out, "" if code == 0 else "see the lines above"
+
+
 def run_8_15(r):
     """The receive sweep: the AD3's pattern generator as the sender
     (tools/bench_rx.py), unattended."""
@@ -1031,6 +1073,7 @@ RUNS = {
     "8.14": run_8_14,
     "8.15": run_8_15,
     "8.16": run_8_16,
+    "8.17": run_8_17,
 }
 
 

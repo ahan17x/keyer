@@ -237,6 +237,8 @@ NOT_REHEARSED = [
                                "are in tools/test_bench_ethport.py"),
     ("8.16", r"^sudo tcpdump", "tcpdump on the dock's interface, typed by Ahan (it asks for his password); the file it "
                                "writes is judged in tools/test_bench_ethport.py"),
+    ("8.17", r"^bench 8\.17$", "loads the 60 MHz bitstream and moves the AD3's buffer through the WaveForms app: hardware "
+                               "only. Its checks run on the model's link pulses in tools/test_bench_ethport.py"),
 ]
 
 
