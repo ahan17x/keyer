@@ -24,9 +24,10 @@ gives the command or workflow that checks each one):
   (what each group is: [Results](#results)).
 - **111 cocotb tests** run the RTL in lockstep with an independently
   written golden model, every cycle from reset, on all three cores.
-- **9.17 billion fuzzed cycles, 0 divergences:** a separate QA session
-  compared the frozen RTL (and, for 106.8 million of them, its gate-level
-  netlist) with the model (as of 2026-12-23).
+- **56.3 billion fuzzed cycles, 0 divergences in the chip:** a separate
+  QA session compared the frozen RTL (and, for 674 million of them, its
+  gate-level netlist) with the model (as of 2026-12-27). Two reported
+  differences were faults of the test harness ([docs/QA.md](docs/QA.md)).
 - **Netlist equals RTL:** the hardened netlist's logic is proved
   equivalent to the RTL as synthesis reads it, 15,312 of 15,312 points,
   every flop paired (`lec` run 51929305443 on the freeze's layout run).
@@ -221,8 +222,8 @@ what it prints.
   (on the frozen RTL: 3,340 of 3,478 faults caught, 0 survivors, the
   rest equivalent or not a valid design; counts in
   [docs/EVIDENCE.md](docs/EVIDENCE.md)). A separate QA session fuzzed
-  the RTL against the model for 9.17 billion cycles with 0 divergences
-  and ran a red team against the contract; how each of its findings was
+  the RTL against the model for 56.3 billion cycles with 0 divergences
+  in the chip (two reports, both the harness's) and ran a red team against the contract; how each of its findings was
   resolved is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 - **Learning a format by listening (an experiment).** Given recordings
   of an unknown device's pins, each labelled with the bytes sent, a

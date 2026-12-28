@@ -289,7 +289,7 @@ def test_compared_cycles_equal_qa_md():
     fr = [split(ln) for ln in lines if ln.startswith("| **final candidate**")][0]
     assert ks.FROZEN_SRC in fr[0]
     assert v["qa_frozen_cycles"].value == int(re.search(r"\*\*([\d,]+) of", fr[4]).group(1).replace(",", ""))
-    assert v["qa_frozen_div"].value == int(fr[5]) == 0
+    assert v["qa_frozen_div"].value == int(fr[5]) == v["qa_frozen_harness"]
     linked(v["qa_frozen_cycles"])
     linked(v["qa_frozen_div"])
     # the rows add up to the total, within their rounding (0.05 M each)
@@ -302,7 +302,13 @@ def test_compared_cycles_equal_qa_md():
     frozen = [float(c[4].rstrip(" M")) for c in rows
               if ks.FROZEN_SRC in c[1] and "50219179772" not in c[2]]
     assert abs(sum(frozen) * 1e6 - v["qa_frozen_cycles"].value) <= 0.05e6 * len(frozen)
-    assert all(int(c[5].split(" (")[0]) == 0 for c in rows if ks.FROZEN_SRC in c[1])
+    # any report on the frozen chip is marked as the harness's fault, and the page says so
+    reports = [c[5] for c in rows if ks.FROZEN_SRC in c[1] and int(c[5].split(" (")[0])]
+    assert all("a fault of the harness, not of the chip" in r for r in reports)
+    assert sum(int(r.split(" (")[0]) for r in reports) == v["qa_frozen_div"].value
+    if reports:
+        assert "0 divergences in the chip" in page() and "traced to the test harness" in page()
+        linked(v["qa_frozen_why"])
     for r in v["qa_fuzz"]:
         linked(r["cycles"])
         linked(r["div"])

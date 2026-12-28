@@ -125,10 +125,10 @@ after `test/qa/fuzz/build.sh test/qa/fuzz/obj`; a divergence replays with
 | qa_fuzz 51075532505, 51112938564, 51147455390 (3 runs, 3 shards) | h3 (src 11695fed) | gate-level netlist of gds run 51012864700 (Icarus) | 0.14 | 54.10 M | 0 |
 | qa_fuzz 51180127646, 51209213712, 51234852550 (3 runs, 9 shards) | h3 (src 11695fed) | RTL (Verilator) | 0.14.1 | 2507.31 M | 0 |
 | qa_fuzz 51180127646, 51209213712, 51234852550 (3 runs, 3 shards) | h3 (src 11695fed) | gate-level netlist of gds run 51012864700 (Icarus) | 0.14.1 | 32.74 M | 0 |
-| qa_fuzz 51290386285 ... 51914720859 (34 runs, 102 shards) | rtl-freeze (src 11695fed) | RTL (Verilator) | 0.14.1 | 26489.61 M | 0 |
-| qa_fuzz 51290386285 ... 51914720859 (33 runs, 33 shards) | rtl-freeze (src 11695fed) | gate-level netlist of gds run 51012864700 (Icarus) | 0.14.1 | 298.78 M | 0 |
-| **total** | | | | **39,862,842,823 cycles** | |
-| **final candidate** rtl-freeze (src 11695fed; gate level: its gds run 51012864700 only) | | | | **34,543,111,065 of 500,000,000 cycles** | 0 |
+| qa_fuzz 51290386285 ... 52203678323 (53 runs, 158 shards) | rtl-freeze (src 11695fed) | RTL (Verilator) | 0.14.1 | 47929.55 M | 2 (a fault of the harness, not of the chip: an unspecified looped MISO bit stored in program memory by the RTL alone and read back after the next reset; with that bit handed to the model both runs' full cases agree on every pad (QA.md, 'The two divergences on the frozen tree')) |
+| qa_fuzz 51290386285 ... 52203678323 (51 runs, 51 shards) | rtl-freeze (src 11695fed) | gate-level netlist of gds run 51012864700 (Icarus) | 0.14.1 | 587.50 M | 0 |
+| **total** | | | | **61,591,499,125 cycles** | |
+| **final candidate** rtl-freeze (src 11695fed; gate level: its gds run 51012864700 only) | | | | **56,271,767,367 of 500,000,000 cycles** | 2 |
 <!-- /fuzz-total -->
 
 Masked or not compared (SEMANTICS leaves the result open): MISO while a
@@ -151,9 +151,9 @@ Two more rules, from the first farm run on the 0.12.3 model (50953568879:
   legitimately differs. Found as a CR_CTRL status of 0x2B against 0x21
   after a group-2 capture triggered on the looped bits (reduced to a
   5-instruction program, `test/qa/repro/loop_unspecified_miso.json`). The
-  farm now treats the tiles as unspecified from the first masked cycle in
+  farm treated the tiles as unspecified from the first masked cycle in
   which LOOP q = 0 is enabled and the two sides' MISO bits differ, until
-  reset.
+  reset; since 36ab74f it hands the model the RTL's bit instead (below).
 - **Program memory survives reset (3.1).** A word a tile or an engine
   writes while the run is unspecified stays unspecified after the reset
   that ends the stretch; reading it (fetch, replay fetch, host IMEM_DATA)
@@ -166,6 +166,39 @@ Cost, on a 300 s shard (seed 857102064, 46 runs): 11.9 % of cycles
 undefined (it was 24.4 % with the loop rule on every masked cycle, and
 34 % with the whole run carried across resets); all three of that run's
 full divergent runs now agree.
+
+### The two divergences on the frozen tree: the harness, not the chip
+
+Farm runs 52010540400 (2026-12-26) and 52148559429 (2026-12-27) each
+reported one divergence on rtl-freeze. Both are the looped MISO bit above,
+by a way the two rules missed. The rules wrote the rest of the run off as
+undefined and marked the words the **model** wrote in that stretch. Here
+the capture engine took the looped bit as 1 in the RTL and 0 in the model,
+so the RTL alone wrote a word. Nothing marked it, and the host read it
+back after the next hard reset, which program memory survives (3.1).
+
+Shown by handing the model the RTL's own value of that bit, in the cycles
+where the spec leaves it open, and comparing every pad in every cycle with
+nothing written off:
+
+| Full case | Compared cycles | Bits handed over | Mismatching cycles without | With |
+|---|---|---|---|---|
+| 52148559429, seed 776950864200077 | 406,340 | 292 | 136 | **0** |
+| 52010540400, seed 168646401300429 | 398,544 | 3,636 | 8 | **0** |
+
+`fuzz.py` now does this always (36ab74f), so these stretches are compared
+instead of written off, except for a gate-level X, which has no value to
+hand over. Reproduce, exit 0 with the fixed `fuzz.py`:
+`python3 tools/qa/fuzz.py replay test/qa/fuzz/found/52148559429_min_776950864200077.json`
+and the same with `52010540400_min_168646401300429.json`. With the old one
+the second case fails on 17 of 24 random starts of the RTL's registers, with
+this one on none of the same 24.
+The older cases in `found/` still agree. The change did not blind the
+comparison: with a looped MISO bit inverted in a copy of `keyer_xbar.v`
+both cases fail at once, and 1 of 4 new random runs. A rarer planted bug
+(only `loop[4]` with q = 6 reads uo2) was not caught in 19 runs that set
+it, so a short farm run says little about single LOOP settings; 18.3 itself
+is proved in `formal/xbar.sby`.
 
 ## Bugs for the hardware session
 

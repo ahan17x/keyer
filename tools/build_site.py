@@ -139,6 +139,12 @@ def num(s):
     return int(s.replace(",", ""))
 
 
+def rows_frozen_with_reports(qa):
+    """The fuzz table's rows on the frozen chip that report a divergence."""
+    return [(i + 1, cells(ln)) for i, ln in enumerate(qa.lines)
+            if ln.startswith("| qa_fuzz") and FROZEN_SRC in ln and not cells(ln)[5].startswith("0")]
+
+
 def gather():
     """Every value the page shows, as Facts (or lists and dicts of them)."""
     v = {}
@@ -283,6 +289,15 @@ def gather():
     v["qa_fuzz"] = [dict(runs=Fact(qa, n, c[0]), frozen=FROZEN_SRC in c[1], dut=Fact(qa, n, c[2]),
                          model=Fact(qa, n, c[3]), cycles=Fact(qa, n, c[4]), div=Fact(qa, n, c[5].split(" (")[0]))
                     for n, c in fuzz if not c[0].startswith("**")]
+    # what the farm reported on the frozen chip: a row either has none, or says the harness was at fault
+    v["qa_frozen_harness"] = 0
+    if v["qa_frozen_div"].value:
+        v["qa_frozen_harness"] = v["qa_frozen_div"].value
+        for n, c in rows_frozen_with_reports(qa):
+            if "a fault of the harness, not of the chip" not in c[5]:
+                raise SystemExit("build_site.py: docs/QA.md:%d reports a divergence on the frozen chip that "
+                                 "is not marked as the harness's" % n)
+        v["qa_frozen_why"] = Fact(qa, qa.line_of(r"^### The two divergences on the frozen tree"), "QA.md")
     v["qa_fuzz_heading"] = Fact(qa, qa.line_of(r"^## Fuzz farm: running total$"), "QA.md")
     cov = tables(qa.section("## Coverage"))[0]
     n, c = [r for r in cov if r[1][0] == "**all**"][0]
@@ -526,15 +541,20 @@ def build(base):
 
     # ---------------------------------------------------------------- QA
     c = v["qa_cov"]
+    if v["qa_frozen_harness"]:
+        frozen_div = ("0 divergences in the chip (%s reports, both traced to the test harness: %s)"
+                      % (L(v["qa_frozen_div"]), L(v["qa_frozen_why"])))
+    else:
+        frozen_div = "%s divergences" % L(v["qa_frozen_div"])
     w("<h2>QA results</h2>\n")
     w("<p>A separate QA session tested the chip with its own tools, from the specification. "
       "The figures below are QA's, as its files state them.</p>\n")
     w("<h3>Compared cycles</h3>\n")
     w("<p>Random programs on all three tiles and random host traffic, with the RTL (in some runs the "
       "gate-level netlist) and the golden model compared on every pad in every cycle. On the frozen "
-      "chip: %s cycles, %s divergences. Over every candidate since 2026-12-21: %s cycles; how each "
+      "chip: %s cycles, %s. Over every candidate since 2026-12-21: %s cycles; how each "
       "divergence on an earlier candidate was settled is in %s.</p>\n"
-      % (L(v["qa_frozen_cycles"]), L(v["qa_frozen_div"]), L(v["qa_cycles"]), L(v["qa_fuzz_heading"])))
+      % (L(v["qa_frozen_cycles"]), frozen_div, L(v["qa_cycles"]), L(v["qa_fuzz_heading"])))
     w("<details><summary>Every run</summary>\n<table>\n<tr><th>Runs</th><th>Chip</th><th>Design under test</th>"
       "<th>Model</th><th>Compared cycles</th><th>Divergences</th></tr>\n")
     for r in v["qa_fuzz"]:

@@ -850,10 +850,20 @@ class Watch:
         return any(self.miso_mask) or self.m.cycle < self.mask_until
 
 
+class LoopKeyerN(KN.KeyerN):
+    """The model, with the value of a looped MISO bit handed in for the
+    cycles where the spec leaves that bit open (compare())."""
+    qa_miso = None
+
+    def _looped_ui(self, ui, uo):
+        b = self.qa_miso
+        return super()._looped_ui(ui, uo if b is None else lambda: (uo() & 0xFE) | b)
+
+
 def compare(run, out, stim, stop_at_first=True, trace=None):
     """Step the model on the stimulus and compare its pads with the RTL's.
     Returns a dict: cycles, compared, masked, undefined, divergence (or None)."""
-    m = KN.KeyerN(n=NCORES, mem512=MEM512, tile_hosts=True)
+    m = LoopKeyerN(n=NCORES, mem512=MEM512, tile_hosts=True)
     w = Watch(m, run.get("allow", KNOWN), run.get("mask_stale", True))
     n = len(stim) // 3
     res = {"cycles": n, "compared": 0, "masked_miso": 0, "undefined": 0, "resets": 0,
@@ -880,16 +890,22 @@ def compare(run, out, stim, stop_at_first=True, trace=None):
         exp = m._last_pads
         got = (out[3 * c], out[3 * c + 1], out[3 * c + 2])
         # An unspecified MISO bit looped back into the tiles (LOOP q = 0,
-        # 18.3) makes everything the tiles do with it unspecified too, until
-        # reset (farm run 50953568879). Decided before this cycle is
-        # classified, so the cycle itself counts as undefined.
-        # Only a bit that differs matters: the tiles receive uo[0] as it is
-        # on each side, so where the two sides' MISO agree the looped value
-        # is the same.
-        if w.undefined is None and w.miso_masked() and isinstance(got[0], int) and \
-                (exp[0] ^ got[0]) & 1 and \
+        # 18.3): the model's tiles get the RTL's bit, so both sides run on
+        # the same input and the comparison goes on. Until 2026-12-28 the run
+        # was written off as undefined to the next reset instead (farm run
+        # 50953568879); a word only the RTL had written from that bit then
+        # outlived the reset and was read back as a false divergence (farm
+        # run 52148559429). A gate-level X has no value to hand over, so
+        # there the cycles stay undefined.
+        m.qa_miso = None
+        if w.miso_masked() and isinstance(got[0], int) and (exp[0] ^ got[0]) & 1 and \
                 any(l & KN.LOOP_EN and (l & KN.LOOP_Q) == 0 for l in m.fe.loop):
-            w.note("an unspecified MISO bit looped back into the tiles (LOOP q = 0, 18.3)")
+            if getattr(out, "xs", {}).get(c, (0,))[0] & 1:
+                if w.undefined is None:
+                    w.note("an unspecified MISO bit looped back into the tiles (LOOP q = 0, 18.3)")
+            else:
+                m.qa_miso = got[0] & 1
+                res["looped_miso"] = res.get("looped_miso", 0) + 1
         if w.undefined is not None:
             res["undefined"] += 1
         else:
