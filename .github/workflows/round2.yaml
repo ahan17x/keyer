@@ -13,6 +13,9 @@ env:
 jobs:
   judges:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix: {shard: [0, 1, 2, 3]}      # every fourth judge in each
     steps:
       - uses: actions/checkout@v6
       - name: Install sigrok-cli
@@ -26,10 +29,14 @@ jobs:
         run: python -m pytest tools/test_round2.py -q -rs
       - name: Run the judges
         run: |
-          ls tools/judges_r2/test_judge_*.py > /dev/null 2>&1 || { echo "no judge yet"; exit 0; }
-          KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" python -m pytest tools/judges_r2 -q -rxs
+          mine=$(ls tools/judges_r2/test_judge_*.py 2> /dev/null | awk 'NR % 4 == ${{ matrix.shard }}')
+          [ -n "$mine" ] || { echo "no judge in this shard yet"; exit 0; }
+          KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" python -m pytest $mine -q -rxs
   rtl:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix: {shard: [0, 1, 2, 3]}
     steps:
       - uses: actions/checkout@v6
       - name: Install iverilog and sigrok-cli
@@ -44,8 +51,10 @@ jobs:
           cd test
           mkdir -p sim_build/round2
           status=0
-          for j in ../tools/judges_r2/test_judge_*.py; do
-            [ -e "$j" ] && grep -q "def rtl_case" "$j" || continue
+          for j in $(ls ../tools/judges_r2/test_judge_*.py 2> /dev/null | awk 'NR % 4 == ${{ matrix.shard }}'); do
+            grep -q "def rtl_case" "$j" || continue
+            # a protocol that did not pass keeps its judge, marked xfail, and has no firmware here
+            [ -e "../fw/round2/$(basename "$j" .py | sed s/^test_judge_//).s" ] || continue
             id=$(basename "$j" .py); id=${id#test_judge_}
             echo "::group::$id"
             KEYER_CATALOGUE=$id KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" \
