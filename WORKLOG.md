@@ -1903,5 +1903,13 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
 - **Move rehearsals** (local, `make_move.sh`): the first failed gate (d), 11
   old hashes and run ids in QA.md's status block, which the rewriter skipped;
   I first read that run as a pass, because the wrapper hid its exit code. The
-  second, on 9b3f415, passes gates (a) and (d). The last is recorded in the
-  runbook on `repomove-tools`.
+  second, on 9b3f415, passes gates (a) and (d). On 6036d26: (a), (c), (d) and
+  the history half of (b) pass; (b)'s other half **fails** on three items:
+  test_build_site (BUGS 213, a real fault of the test) and two cocotb steps at
+  their 3,600 s limit, the load average up to 54 with another session's
+  proofs. They are run again; the result is in the runbook on `repomove-tools`.
+- **Two commit messages of mine were written before their result was read:**
+  ac81617 says 23 passed (22 did; fixed in 3f5f9ff), and dba44ec says the
+  test passes in the rebuilt repository, where the first try gave 12 failures
+  (I had copied the file with the old tree's paths). With the paths moved, 15
+  of 15 pass there.
