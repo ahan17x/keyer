@@ -1,0 +1,28 @@
+[
+ {
+  "order": 1,
+  "id": "ppp_async",
+  "pyid": "ppp_async",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "179 / 179",
+  "rtl": "pass",
+  "runs": 35,
+  "judge_sha256": "c3f5649569b8fb47",
+  "fw_sha256": "9088d7d16db263ba"
+ },
+ {
+  "order": 2,
+  "id": "sdi_video",
+  "pyid": "sdi_video",
+  "first": "cannot",
+  "status": "cannot",
+  "reason": "rate",
+  "handins": 0,
+  "words": "",
+  "rtl": "",
+  "note": "270 Mbit/s on one line against 60 M levels a second"
+ }
+]

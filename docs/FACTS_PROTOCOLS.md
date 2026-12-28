@@ -5491,6 +5491,46 @@ section "Round 2 order <k>" once it is drawn (sources `SKR<k>.<n>`, facts
 | SP109 | `x10_plc` | Technical Note: X-10 POWERHOUSE Power Line Interface PL513 and Two-Way Power Line Interface TW523, Revision 2.4 (scan), X-10 (USA) | <https://jvde.us/info/x10_protocol.pdf> | `644fd18eeccc4779` | p.2-5, figs 1-4 | "burst of 120 KHz. at the zero crossing" |
 | SP110 | `xpressnet` | XpressNet Specification (LI100/LI100F/LI101), English translation, 6/2003, Lenz Elektronik | <https://web.archive.org/web/2016id_/http://www.lenzusa.com/1newsite1/Manuals/xpressnet.pdf> | `fc61fc91c0d4cbde` | PDF p. 6: 1.1 Architecture; 1.2 | "start element (0), 9 data bits, 1 stop bit (1), no parity bit" |
 
+## Round 2 order 1: `ppp_async`
+
+Copies fetched by this session are in `fetch/`; SKR1.1 is the registered copy.
+
+### Sources
+
+| Id | Document | URL | sha256 prefix | Fetched |
+|---|---|---|---|---|
+| SKR1.1 | RFC 1662, PPP in HDLC-like Framing, W. Simpson (ed.), July 1994, IETF STD 51 | <https://www.rfc-editor.org/rfc/rfc1662.txt> | `97fc11c5117461af` | 2026-12-28 (`sources/A/ppp_async.txt`, checked here) |
+| SKR1.2 | RFC 1661, The Point-to-Point Protocol (PPP), July 1994, IETF STD 51 | <https://www.rfc-editor.org/rfc/rfc1661.txt> | `23f061fcdccf43f3` | 2026-12-28 |
+| SKR1.3 | ITU-T V.250 (05/99), Serial asynchronous automatic dialling and control | <https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-V.250-199905-S!!PDF-E&type=items> | `5461cded9ce207cb` | 2026-12-28 |
+| SKR1.4 | ITU-T V.14 (03/93), Transmission of start-stop characters over synchronous bearer channels | <https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-V.14-199303-I!!PDF-E&type=items> | `a119e5a0ceb55927` | 2026-12-28 |
+
+Also in `fetch/`, not used for a fact: RFC 1570 and the first pages of V.250 (07/2003).
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote | Status |
+|---|---|---|---|---|---|
+| KR1.1 | PPP sets no rate of its own; the DTE/DCE interface does | TASK "Pins and line" | SKR1.1 section 2, page 3 | "PPP does not impose any restrictions regarding transmission rate" | verified |
+| KR1.2 | The link must be full duplex; control signals (RTS, CTS, DCD, DTR) are not required | TASK role, pins | SKR1.1 section 2, page 3 | "The only absolute requirement imposed by PPP is the provision of a full-duplex circuit" | verified |
+| KR1.3 | Characters: one start bit, 8 data bits least significant first, one stop bit | `wave`, `decode_chars` | SKR1.1 section 4.5.2, page 10 | "least significant bit first, with one start bit, eight bits of data" | verified |
+| KR1.4 | Fill between octets is continuous 1 bits; fill between frames may be the same | `decode_chars`, pause test | SKR1.1 section 4.4.2, page 9 | "accomplished by transmitting continuous "1" bits (mark-hold state)" | verified |
+| KR1.5 | Flag 7E begins and ends a frame; one is enough between two frames; two in a row are an empty frame, discarded and not an FCS error | `receive`, `tx_problems` | SKR1.1 section 3.1, page 5 | "Only one Flag Sequence is required between two frames." | verified |
+| KR1.6 | Address FF, Control 03; frames with others are silently discarded (SHOULD) | code 04 | SKR1.1 section 3.1, pages 5 and 6 | "Frames with unrecognized Addresses SHOULD be silently discarded." | verified |
+| KR1.7 | Flag, Control Escape (7D) and every octet in the sending map become 7D and the octet XOR 20, after the FCS is computed. Printed examples: 7E, 7D, 03, 11, 13 (and 91, 93 for modems that drop bit 8) | `escape`, `_selfcheck_vectors` | SKR1.1 section 4.2, pages 8 and 9 | "0x7e is encoded as 0x7d, 0x5e." | verified |
+| KR1.8 | Default maps, sending and receiving, are FFFFFFFF: octets 00 to 1F | `must_escape`, `receive` | SKR1.1 section 7.1, page 14 | "the default receiving ACCM is 0xffffffff" | verified |
+| KR1.9 | A transmitter may also escape octets 40 to FF except 5E | `may_escape`, the peer | SKR1.1 section 7.1, page 14 | "in the range 0x40 through 0xff (except 0x5e) in Control Escape format" | verified |
+| KR1.10 | FCS-16: x^16 + x^12 + x^5 + 1, reflected 8408, over Address, Control, Protocol, Information and Padding | `fcs_run` | SKR1.1 section 3.1, page 6; C.1, page 18 | "The FCS-16 generator polynomial: x**0 + x**5 + x**12 + x**16." | verified; the generated table equals all 256 printed entries |
+| KR1.11 | The complement is sent, least significant octet first | `with_fcs` | SKR1.1 section 3.1, page 6; C.2, page 20 | "The FCS is transmitted least significant octet first" | verified |
+| KR1.12 | Initial value FFFF; the register over a good frame with its FCS is F0B8 | `INIT`, `RESIDUE` | SKR1.1 C.2, page 20 | "#define PPPGOODFCS16 0xf0b8" | verified |
+| KR1.13 | On reception a flagged octet below 20 is removed before the FCS, then 7D is removed and the next octet XORed with 20, unless that is a flag, which aborts | `receive` | SKR1.1 section 4.2, page 8 | "If it is flagged in the receiving ACCM, it is simply removed" | verified. That this holds between 7D and its octet too is this judge's reading of "each octet"; TASK.md states it |
+| KR1.14 | Invalid, discarded and not counted as FCS errors: under 4 octets, 7D before the closing flag, a 0 stop bit | code 03 | SKR1.1 section 4.3, page 9 | "are silently discarded, and not counted as a FCS error" | verified. Counting the 4 octets after un-escaping is this judge's reading; TASK.md states it |
+| KR1.15 | "Silently discard" means no further processing; logging and counting are recommended, which is why the host gets a code | outbox codes | SKR1.1 section 1.2, page 2 | "discards the packet without further processing" | verified |
+| KR1.16 | A frame can start with 7E FF 7D 23 C0 21 or 7E 7D DF 7D 23 C0 21 (LCP) | `_selfcheck_vectors` | SKR1.1 appendix B, page 17 | "7e ff 7d 23 c0 21" | verified |
+| KR1.20 | 115200 bit/s is a DTE-DCE rate | `BAUD` | SKR1.3 section 6.2.10, page 30 | "should operate, e.g. "19 200" or "115 200"" | verified (an example of a rate, in a parameter's definition; not a table of standard rates) |
+| KR1.21 | Start-stop characters may run from 2.5% below to 1% above the nominal rate | `FAST`, `SLOW` | SKR1.4 section 3 a), page 1 | "basic range: +1% to -2.5%" | verified, but V.14 covers rates up to 19200; at 115200 it is taken over as the only fetched start-stop tolerance. RFC 1662 gives none |
+| KR1.22 | Information, with padding, is 0 to 1500 octets unless another MRU is negotiated | packet lengths | SKR1.2 section 2, Information Field | "Receive Unit (MRU), which defaults to 1500 octets" | verified |
+| KR1.23 | Protocol is sent most significant octet first; the first octet is even, the second odd; two octets unless compression is negotiated | `rand_payload` | SKR1.2 section 2, Protocol Field | "All Protocols MUST be odd" | verified |
+
 ## Round 2 order 2: `sdi_video` (cannot; no judge, no firmware)
 
 Source: SP90 (Rec. ITU-R BT.656-5, 12/2007), read again on 2026-12-28.

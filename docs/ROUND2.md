@@ -364,11 +364,11 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 <!-- counts -->
 | Count | |
 |---|---|
-| Protocols worked | 0 of 40 |
-| Passed on the first try, as it landed | 0 |
-| First hand-in passes once a faulty judge is corrected | 0 |
-| Passed after fixes | 0 |
-| Not passed, by reason | none |
+| Protocols worked | 2 of 40 |
+| Passed on the first try, as it landed | 1 |
+| First hand-in passes once a faulty judge is corrected | 1 |
+| Passed after fixes | 1 |
+| Not passed, by reason | rate 1 |
 <!-- /counts -->
 
 ## 7. The table
@@ -378,8 +378,8 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 <!-- table -->
 | Order | No. | Protocol | First try | After fixes | Hand-ins | Reason | Words 60 / 50 | RTL | Gate level | SDF, 3 corners |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 82 | `ppp_async` |  |  |  |  |  |  |  |  |
-| 2 | 90 | `sdi_video` |  |  |  |  |  |  |  |  |
+| 1 | 82 | `ppp_async` | pass | pass | 1 |  | 179 / 179 | pass |  |  |
+| 2 | 90 | `sdi_video` | cannot | cannot | 0 | rate |  |  |  |  |
 | 3 | 75 | `mfm_floppy` |  |  |  |  |  |  |  |  |
 | 4 | 73 | `mavlink` |  |  |  |  |  |  |  |  |
 | 5 | 56 | `irig_b` |  |  |  |  |  |  |  |  |
@@ -423,3 +423,8 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 ## 8. What the failures say about the chip
 
 Written as the results come in.
+
+- **Order 2, `sdi_video`: cannot, rate.** The serial form of BT.656 sends 27
+  million 10-bit words a second, one bit at a time: 270 Mbit/s. A pin changes
+  at most once a clock, so 60 million times a second at 60 MHz. No firmware
+  closes a factor of 4.5 (FACTS_PROTOCOLS KR2.1, KR2.2).

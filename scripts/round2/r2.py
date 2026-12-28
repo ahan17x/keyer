@@ -9,9 +9,12 @@
   handin ORDER N         keep hand-in N, judge it, append to <base>/results.log
   land ORDER [fail]      copy judge, task sheet, facts and firmware to the repo
   rtl ORDER              the judge's rtl_case on the RTL in lockstep
+  record ORDER JSON      add or change the protocol's entry in
+                         docs/round2_results.json; rewrite docs/ROUND2.md
 <base> is <folder>/r2-<NN>-<pyid>."""
 import glob
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -96,16 +99,26 @@ elif cmd == "land":
             f.write(t.rstrip("\n") + "\n\n%s\n%s\n" % (head, body.rstrip()))
     print("landed", last)
 elif cmd == "rtl":
-    env = dict(os.environ, KEYER_JUDGES="judges_r2", KEYER_CATALOGUE=pyid,
+    env = dict(os.environ, KEYER_JUDGES="judges_r2", KEYER_CATALOGUE=pyid, PWD=REPO + "/test",   # the makefile reads PWD
                PATH=os.path.join(REPO, ".venv", "bin") + ":" + os.environ["PATH"])
     xml = "sim_build/round2_%s/results.xml" % pyid
     os.makedirs(os.path.join(REPO, "test", os.path.dirname(xml)), exist_ok=True)
     p = subprocess.run(["make", "SIM_BUILD=sim_build/round2_" + pyid, "COCOTB_RESULTS_FILE=" + xml,
                         "COCOTB_TEST_MODULES=test_catalogue"], cwd=REPO + "/test", env=env, capture_output=True, text=True)
     c = subprocess.run([PY, "-m", "cocotb_tools.check_results", xml], cwd=REPO + "/test", capture_output=True, text=True)
-    print("\n".join(p.stdout.splitlines()[-14:]))
+    print("\n".join((p.stdout + p.stderr).splitlines()[-14:]))
     ok = p.returncode == 0 and c.returncode == 0 and "PASS=1" in p.stdout
     print("RTL %s %s" % (pyid, "pass" if ok else "FAIL\n" + c.stdout[-600:]))
     sys.exit(0 if ok else 1)
+elif cmd == "record":
+    res = round2.results()
+    old = [x for x in res if x["order"] == k]
+    x = old[0] if old else {"order": k, "id": e["id"], "pyid": pyid}
+    if not old:
+        res.append(x)
+    x.update(json.loads(rest[0]))
+    with open(round2.RESULTS, "w") as f:
+        f.write(json.dumps(sorted(res, key=lambda y: y["order"]), indent=1) + "\n")
+    subprocess.check_call([PY, REPO + "/tools/round2.py", "write"])
 else:
     sys.exit(__doc__)
