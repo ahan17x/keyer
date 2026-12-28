@@ -39,15 +39,16 @@ one id at a time; watchers list ids literally and keep stderr (BUGS 160).
    `repomove`.
 
 **The `fw` merge is made** (12-27; D-114, D-115), pages citing the bench runs
-with their fails. After its push to master: read every run, then dispatch
-`gl_full` on gds 51012864700 (its zero-delay suite ran the old
-`i2c_master.s`), then rerun the outside cores' cases 2 and 4.
+with their fails. On master since 21:23 (620cba2); the outside cores' cases
+2 and 4 rerun on it, pass. Still to read: the runs of that push and `gl_full`
+52209135515 on gds 51012864700 (its zero-delay suite ran the old
+`i2c_master.s`). Then `fwmerge2` (D-116).
 
 ### What is still missing for the move (2026-12-27)
 
 | Missing | Whose |
 |---|---|
-| `gl_full` again on gds 51012864700, and the outside cores' cases 2 and 4 (`docs/outside_cores.md`): both ran the old words of `fw/i2c_master.s`, which the `fw` merge replaced (exact 100 and 400 kHz; 117 words, was 139). It is not one of the 109 of the catalogue, so gl_catalogue and the SDF results stand | this session, after the merge is on master |
+| `gl_full` again on gds 51012864700 (52209135515, started 12-27 21:23): it ran the old words of `fw/i2c_master.s`, which the `fw` merge replaced (exact 100 and 400 kHz; 117 words, was 139). It is not one of the 109 of the catalogue, so gl_catalogue and the SDF results stand. The outside cores' cases 2 and 4 are rerun: pass | this session |
 | QA's re-check of P1b and of F1 to F25 (all fixed on `fw`, now merged; the rest is closed) | QA |
 | QA's files on master (docs/QA.md, docs/NUMBERS.md, tools/qa/, test/qa/): docs name them "on branch `qa`", which the new repository will not have (question 11) | this session, once QA's farm ends on 12-27 |
 | README's two marked places (the opening paragraph; how the project was made, including AI use), and a read of SUBMISSION section 5, which is written | Ahan |

@@ -1878,3 +1878,9 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   recordings with a separate script: rises 16.000230, 160.002320 and
   1600.023160 ms after the trigger's, 70 ns wide, TX- low; 54 sweep buffers,
   54 time stamps, no hole. Merged on `fwmerge2`, after 620cba2 (D-116).
+- **The first `fw` merge is on master** (620cba2, 21:23), after `check`
+  52178046733 (the merge) and 52177505043 (d760a1b) ended green with all the
+  others. `gl_full` 52209135515 started on it. The outside cores' pairs 2 and
+  4, Parts A and B, run here on it: 2 of 2 and 8 of 8 pass. Their note gave the
+  old firmware's rate, 96 kHz, for a 100 kHz bus: BUGS 207, fixed, pair 2 run
+  again.

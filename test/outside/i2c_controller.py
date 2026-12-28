@@ -2,7 +2,7 @@
 """Keyer as the I2C controller: fw/i2c_master.s on tile 0 (pairs 2 and 4),
 driven with its inbox bytecode (0x01 START, 0x02 STOP, 0x03 n b.. WRITE,
 which pushes a status byte, 0 = every byte ACKed; 0x04 n READ, which
-pushes the n bytes), I2C_HZ 100 kHz (I2C_Q 167 at 50 MHz).
+pushes the n bytes), I2C_HZ 100 kHz (I2C_P, one SCL period, 500 cycles at 50 MHz).
 
 Part A for a controller: twenty writes and twenty reads, alternating,
 from the seeded generator. The pair supplies `target`, an object with
@@ -25,8 +25,8 @@ async def run(dut, pair, target, addr, write_frame, read_frame):
         r = o.rng()
         host = await o.start(dut)
         prog, syms = o.assemble("i2c_master.s")
-        rec.notes.append("I2C_Q %d cycles: a bit of about 3 * I2C_Q + 20 cycles, %.0f kHz (fw/i2c_master.s)" % (
-            syms["I2C_Q"], o.CLK_HZ / (3 * syms["I2C_Q"] + 20) / 1e3))
+        rec.notes.append("I2C_P %d cycles, one SCL period: %.1f kHz (fw/i2c_master.s)" % (
+            syms["I2C_P"], o.CLK_HZ / syms["I2C_P"] / 1e3))
         await host.load_program(prog)
         await host.set_pc(0, syms["i2c_init"])
         await host.run(0b01)
