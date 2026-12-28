@@ -19,7 +19,7 @@ base = "%s/r2-%02d-%s" % (work, order, e["pyid"])
 row = re.search(r"(?m)^\| %d \| `[^`]+` \| [^|]+ \| (.*) \|$" % e["n"], round2.doc()).group(1)
 with open(os.path.join(HERE, kind + "_brief.md")) as f:
     t = f.read()
-src = "%s\n(the copy: `%s/sources/%s.*`)" % (row, work, e["id"])
+src = "%s\n(the copy: `%s/sources/*/%s.*`)" % (row, work, e["id"])
 for k, v in dict(order=order, id=e["id"], pyid=e["pyid"], name=e["name"], repo=REPO, J=base + "/judge",
                  S=base + "/sandbox", fw=e["pyid"] + ".s", source=src, note=note,
                  decoders=os.path.expanduser("~/.cache/keyer-sigrok/71f4514")).items():

@@ -303,14 +303,72 @@ fixes.**
 
 ## 5. The round's value and the order
 
-Not drawn yet.
+Round 35213812 was fetched on 2026-12-28 at 08:00:27 UTC, 27 seconds after it
+began, with plain curl from `api.drand.sh` and `drand.cloudflare.com`. Both
+gave the same values, and `R` is SHA-256 of the signature
+(`tools/round2.py fetch` checks both). The first fetch, at 08:00:06, stopped
+on a 403 that one relay gives Python's urllib; the tool now uses curl.
+
+| | |
+|---|---|
+| Signature | `8fb797f694efae165ef7d54258314086bddb49e8534b7bcee658cb19c3cb5b40b1317a868a6358806d7247d1b8b3dd02` |
+| Randomness `R` | `14016dc61aa832b85d33a60c1c394c48e8d4250d39a6d3523063f7c8708268bc` |
 
 <!-- order -->
+| Order | No. | Id | Protocol |
+|---|---|---|---|
+| 1 | 82 | `ppp_async` | PPP async HDLC-like framing |
+| 2 | 90 | `sdi_video` | Serial digital video, ITU-R BT.656 (270 Mbit/s) |
+| 3 | 75 | `mfm_floppy` | MFM floppy sector (IBM System 34) |
+| 4 | 73 | `mavlink` | MAVLink serial framing |
+| 5 | 56 | `irig_b` | IRIG-B time code |
+| 6 | 52 | `iebus` | IEBus |
+| 7 | 78 | `nmea0183` | NMEA 0183 sentences |
+| 8 | 61 | `iso7816_t1` | ISO 7816-3 T=1 block protocol |
+| 9 | 11 | `avsbus` | AVSBus |
+| 10 | 60 | `iso7816_t0` | ISO 7816-3 ATR and T=0 |
+| 11 | 103 | `tmc_uart` | Trinamic single-wire UART |
+| 12 | 95 | `sitor_b` | SITOR-B / NAVTEX |
+| 13 | 40 | `gpib` | IEEE 488 (GPIB) |
+| 14 | 62 | `jvs` | JVS (JAMMA Video Standard) |
+| 15 | 109 | `x10_plc` | X10 powerline via PL513 |
+| 16 | 108 | `visca` | Sony VISCA |
+| 17 | 70 | `lpc` | Intel LPC |
+| 18 | 86 | `rds` | RDS (radio data system) baseband |
+| 19 | 7 | `asi` | AS-Interface |
+| 20 | 49 | `hpil` | HP-IL |
+| 21 | 33 | `e1_hdb3` | E1 HDB3 framing |
+| 22 | 58 | `iso14443a` | ISO 14443A PCD to PICC baseband |
+| 23 | 67 | `localtalk` | LocalTalk LLAP (FM0, SDLC) |
+| 24 | 66 | `l3bus` | Philips L3 bus |
+| 25 | 53 | `iec1107` | IEC 62056-21 (IEC 61107) meter readout, mode C |
+| 26 | 110 | `xpressnet` | Lenz XpressNet |
+| 27 | 93 | `sgpio` | SFF-8485 SGPIO |
+| 28 | 24 | `crsf` | TBS Crossfire serial protocol |
+| 29 | 8 | `at21cs` | Microchip/Atmel AT21CS single-wire |
+| 30 | 106 | `uni_o` | Microchip UNI/O |
+| 31 | 84 | `psi5` | PSI5 peripheral sensor interface |
+| 32 | 4 | `ais` | AIS burst (NRZI, HDLC frame) |
+| 33 | 28 | `directnet` | Koyo DirectNET |
+| 34 | 81 | `pocsag` | POCSAG |
+| 35 | 42 | `hcs301` | KeeLoq HCS301 code hopping transmission |
+| 36 | 38 | `fm_floppy` | FM floppy sector (IBM 3740) |
+| 37 | 71 | `ltc` | SMPTE/EBU longitudinal time code |
+| 38 | 89 | `sdi12` | SDI-12 |
+| 39 | 64 | `knx_tp` | KNX TP1 |
+| 40 | 2 | `adat` | ADAT optical |
 <!-- /order -->
 
 ## 6. The count
 
 <!-- counts -->
+| Count | |
+|---|---|
+| Protocols worked | 0 of 40 |
+| Passed on the first try, as it landed | 0 |
+| First hand-in passes once a faulty judge is corrected | 0 |
+| Passed after fixes | 0 |
+| Not passed, by reason | none |
 <!-- /counts -->
 
 ## 7. The table
@@ -318,6 +376,48 @@ Not drawn yet.
 "First try" is the landed result. "Hand-ins" counts all of them.
 
 <!-- table -->
+| Order | No. | Protocol | First try | After fixes | Hand-ins | Reason | Words 60 / 50 | RTL | Gate level | SDF, 3 corners |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 82 | `ppp_async` |  |  |  |  |  |  |  |  |
+| 2 | 90 | `sdi_video` |  |  |  |  |  |  |  |  |
+| 3 | 75 | `mfm_floppy` |  |  |  |  |  |  |  |  |
+| 4 | 73 | `mavlink` |  |  |  |  |  |  |  |  |
+| 5 | 56 | `irig_b` |  |  |  |  |  |  |  |  |
+| 6 | 52 | `iebus` |  |  |  |  |  |  |  |  |
+| 7 | 78 | `nmea0183` |  |  |  |  |  |  |  |  |
+| 8 | 61 | `iso7816_t1` |  |  |  |  |  |  |  |  |
+| 9 | 11 | `avsbus` |  |  |  |  |  |  |  |  |
+| 10 | 60 | `iso7816_t0` |  |  |  |  |  |  |  |  |
+| 11 | 103 | `tmc_uart` |  |  |  |  |  |  |  |  |
+| 12 | 95 | `sitor_b` |  |  |  |  |  |  |  |  |
+| 13 | 40 | `gpib` |  |  |  |  |  |  |  |  |
+| 14 | 62 | `jvs` |  |  |  |  |  |  |  |  |
+| 15 | 109 | `x10_plc` |  |  |  |  |  |  |  |  |
+| 16 | 108 | `visca` |  |  |  |  |  |  |  |  |
+| 17 | 70 | `lpc` |  |  |  |  |  |  |  |  |
+| 18 | 86 | `rds` |  |  |  |  |  |  |  |  |
+| 19 | 7 | `asi` |  |  |  |  |  |  |  |  |
+| 20 | 49 | `hpil` |  |  |  |  |  |  |  |  |
+| 21 | 33 | `e1_hdb3` |  |  |  |  |  |  |  |  |
+| 22 | 58 | `iso14443a` |  |  |  |  |  |  |  |  |
+| 23 | 67 | `localtalk` |  |  |  |  |  |  |  |  |
+| 24 | 66 | `l3bus` |  |  |  |  |  |  |  |  |
+| 25 | 53 | `iec1107` |  |  |  |  |  |  |  |  |
+| 26 | 110 | `xpressnet` |  |  |  |  |  |  |  |  |
+| 27 | 93 | `sgpio` |  |  |  |  |  |  |  |  |
+| 28 | 24 | `crsf` |  |  |  |  |  |  |  |  |
+| 29 | 8 | `at21cs` |  |  |  |  |  |  |  |  |
+| 30 | 106 | `uni_o` |  |  |  |  |  |  |  |  |
+| 31 | 84 | `psi5` |  |  |  |  |  |  |  |  |
+| 32 | 4 | `ais` |  |  |  |  |  |  |  |  |
+| 33 | 28 | `directnet` |  |  |  |  |  |  |  |  |
+| 34 | 81 | `pocsag` |  |  |  |  |  |  |  |  |
+| 35 | 42 | `hcs301` |  |  |  |  |  |  |  |  |
+| 36 | 38 | `fm_floppy` |  |  |  |  |  |  |  |  |
+| 37 | 71 | `ltc` |  |  |  |  |  |  |  |  |
+| 38 | 89 | `sdi12` |  |  |  |  |  |  |  |  |
+| 39 | 64 | `knx_tp` |  |  |  |  |  |  |  |  |
+| 40 | 2 | `adat` |  |  |  |  |  |  |  |  |
 <!-- /table -->
 
 ## 8. What the failures say about the chip

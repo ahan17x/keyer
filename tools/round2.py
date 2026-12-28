@@ -19,7 +19,7 @@ import os
 import re
 import sys
 import time
-import urllib.request
+import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -88,8 +88,9 @@ def fetch(r):
     """The round's (signature, randomness), equal at both relays and checked."""
     got = []
     for relay in RELAYS:
-        with urllib.request.urlopen("%s/%s/public/%d" % (relay, CHAIN, r), timeout=30) as f:
-            got.append(json.load(f))
+        # plain curl: a relay answers 403 to Python's urllib
+        got.append(json.loads(subprocess.check_output(
+            ["curl", "-sSf", "-m", "30", "%s/%s/public/%d" % (relay, CHAIN, r)])))
     a, b = got
     if any(a[k] != b[k] for k in ("round", "signature", "randomness")) or a["round"] != r:
         raise ValueError("the relays disagree: %r" % got)
