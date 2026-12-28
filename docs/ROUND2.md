@@ -434,6 +434,24 @@ first run; `mavlink` and `nmea0183` failed in it, by a fault of the pads
 bench (FB-074), and passed in 52277962045 with the bench corrected and the
 same firmware and judges.
 
+Note on `lpc`, order 17, written when its judge was sealed and before any
+firmware existed. Whatever its result, it covers less than the bus's name
+says: a host that makes its own clock, at 1 to 15 MHz (12.5 MHz at a 50 MHz
+core).
+
+- 33 MHz is out of reach: a clock there is 30 ns and a thread has a slot every
+  33.3 ns.
+- PCI's table asks for a clock-to-output of 2 to 11 ns and does not relax it
+  at a slower clock. The chip's pins move on a grid of 16.7 or 20 ns, so it
+  cannot meet the 11 ns in any role. The judge checks what the receiving
+  side needs instead, 7 ns of setup with 2 ns of skew, and the 2 ns minimum.
+- It is not recorded as `cannot` because 4.3 asks for proof and there is
+  doubt: PCI requires every part to work at any clock from nominal DC to 33
+  MHz, and LPC 1.1 (10.1) takes its AC and DC figures from PCI's section
+  4.2.2, the signalling environment, while the 11 ns is in 4.2.3.
+- A reader who holds the 11 ns binding should count `lpc` as `cannot`, for
+  rate, and take one off the counts if it passes.
+
 ## 8. What the failures say about the chip
 
 Written as the results come in.
