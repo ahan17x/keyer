@@ -570,3 +570,6 @@ in place and writing nothing there; no bench hardware, no WaveForms; damage is a
   read at 965e43a (branches fw and fwmerge2), which is not on master. Slip of QA's own: the first
   sweep run lost time re-running the model on every copy (its cache was never written under a time
   limit); re-run with the bench's own cache.
+- 2026-12-28: the hardware session's corrections read at 3f5f9ff (branch qafiles, D-118): README and
+  EVIDENCE claim nothing that J or K breaks; four sentences of PROOFS.md do or leave them out (low).
+  F20's "32 results" is still there. Reading only: the Mac was left to the final dry run.
