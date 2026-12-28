@@ -88,7 +88,7 @@
                                                      : (q_dcount == 8'd1);
     end
 
-    integer qt, qr;
+    integer qt, qt1, qt2, qt3, qt4, qt5, qr;
 
 `ifdef Q_S
     // S. Slots (SEMANTICS 1, 2.1, 2.2).
@@ -108,18 +108,18 @@
     end
     always @(posedge clk) if (f_past_valid && $past(rst_n) && rst_n) begin
         assert(cyc == $past(cyc + 16'd1));            // every cycle is one slot
-        for (qt = 0; qt < NT; qt = qt + 1) begin
+        for (qt1 = 0; qt1 < NT; qt1 = qt1 + 1) begin
             // a thread's registers change only at the end of a slot of its
             // own in which it commits; LR also by the soft reset (3.2)
             for (qr = 0; qr < 8; qr = qr + 1)
-                if (regs[8*qt+qr] != $past(regs[8*qt+qr]))
-                    assert($past(commit && tid == qt));
-            if (lr[qt] != $past(lr[qt]))
-                assert($past(commit && tid == qt) || $past(host_rst[qt]));
+                if (regs[8*qt1+qr] != $past(regs[8*qt1+qr]))
+                    assert($past(commit && tid == qt1));
+            if (lr[qt1] != $past(lr[qt1]))
+                assert($past(commit && tid == qt1) || $past(host_rst[qt1]));
             // blocked[t] is rewritten at t's slots only, with "executed and
             // did not complete" (2.2)
-            if ($past(tid) == qt) assert(blocked[qt] == $past(exec && !done));
-            else assert(blocked[qt] == $past(blocked[qt]));
+            if ($past(tid) == qt1) assert(blocked[qt1] == $past(exec && !done));
+            else assert(blocked[qt1] == $past(blocked[qt1]));
         end
     end
 `endif
@@ -134,15 +134,15 @@
         if (!q_listed) assert(done);
     end
     always @(posedge clk) if (f_past_valid && $past(rst_n) && rst_n)
-        for (qt = 0; qt < NT; qt = qt + 1) begin
+        for (qt2 = 0; qt2 < NT; qt2 = qt2 + 1) begin
             // a thread that executed and did not complete is at the same PC
             // (2.2), unless the host stopped it and wrote its PC... which it
             // cannot in that cycle: the thread was running (10.3)
-            if ($past(exec && !done && tid == qt)) assert(pc[qt] == $past(pc[qt]));
+            if ($past(exec && !done && tid == qt2)) assert(pc[qt2] == $past(pc[qt2]));
             // the PC moves only at the end of a slot in which the thread
             // commits, or by a host write while it is not running (10.3)
-            if (pc[qt] != $past(pc[qt]))
-                assert($past(commit && tid == qt) || $past(host_pc_we[qt] && !running[qt]));
+            if (pc[qt2] != $past(pc[qt2]))
+                assert($past(commit && tid == qt2) || $past(host_pc_we[qt2] && !running[qt2]));
         end
 `endif
 
@@ -182,19 +182,19 @@
         end
     end
     always @(*) if (f_past_valid && rst_n) begin
-        for (qt = 0; qt < NT; qt = qt + 1) begin
-            if (exec && tid == qt && q_delay) begin
+        for (qt3 = 0; qt3 < NT; qt3 = qt3 + 1) begin
+            if (exec && tid == qt3 && q_delay) begin
                 // first evaluation: completes at once iff n = 0
-                if (!q_dact[qt]) assert(done == (ir[7:0] == 8'd0));
+                if (!q_dact[qt3]) assert(done == (ir[7:0] == 8'd0));
                 // the same DELAY n again: completes iff it has occupied n slots
-                else if (!q_dvoid[qt] && ir[7:0] == q_dn[8*qt +: 8])
-                    assert(done == (q_dseen[8*qt +: 8] == q_dn[8*qt +: 8]));
+                else if (!q_dvoid[qt3] && ir[7:0] == q_dn[8*qt3 +: 8])
+                    assert(done == (q_dseen[8*qt3 +: 8] == q_dn[8*qt3 +: 8]));
             end
             // what ties the reference to the core's count (proved with the rest)
-            if (!q_dact[qt]) assert(delay[qt] == 8'd0);
-            else if (!q_dvoid[qt]) begin
-                assert(q_dseen[8*qt +: 8] >= 8'd1 && q_dseen[8*qt +: 8] <= q_dn[8*qt +: 8]);
-                assert(delay[qt] == q_dn[8*qt +: 8] - q_dseen[8*qt +: 8] + 8'd1);
+            if (!q_dact[qt3]) assert(delay[qt3] == 8'd0);
+            else if (!q_dvoid[qt3]) begin
+                assert(q_dseen[8*qt3 +: 8] >= 8'd1 && q_dseen[8*qt3 +: 8] <= q_dn[8*qt3 +: 8]);
+                assert(delay[qt3] == q_dn[8*qt3 +: 8] - q_dseen[8*qt3 +: 8] + 8'd1);
             end
         end
     end
@@ -206,15 +206,15 @@
     //    it starts only by a host RUN bit of 1 or the other thread's START is
     //    the core's own P4.)
     always @(posedge clk) if (f_past_valid && $past(rst_n) && rst_n)
-        for (qt = 0; qt < NT; qt = qt + 1) begin
-            if ($past(running[qt]) && !running[qt])
-                assert($past(host_run_we && !host_run_val[qt])
-                       || $past(commit && q_halt && tid == qt)
-                       || $past(commit && q_stop && otid == qt));
+        for (qt4 = 0; qt4 < NT; qt4 = qt4 + 1) begin
+            if ($past(running[qt4]) && !running[qt4])
+                assert($past(host_run_we && !host_run_val[qt4])
+                       || $past(commit && q_halt && tid == qt4)
+                       || $past(commit && q_stop && otid == qt4));
             // and without a host RUN write these do stop it
-            if (!$past(host_run_we) && ($past(commit && q_halt && tid == qt)
-                                        || $past(commit && q_stop && otid == qt)))
-                assert(!running[qt]);
+            if (!$past(host_run_we) && ($past(commit && q_halt && tid == qt4)
+                                        || $past(commit && q_stop && otid == qt4)))
+                assert(!running[qt4]);
         end
 `endif
 
@@ -223,8 +223,8 @@
     // a core-initiated change in the same cycle: running takes the host's
     // value for every thread.
     always @(posedge clk) if (f_past_valid && $past(rst_n) && rst_n)
-        for (qt = 0; qt < NT; qt = qt + 1)
-            if ($past(host_run_we)) assert(running[qt] == $past(host_run_val[qt]));
+        for (qt5 = 0; qt5 < NT; qt5 = qt5 + 1)
+            if ($past(host_run_we)) assert(running[qt5] == $past(host_run_val[qt5]));
 `endif
 
 `ifdef Q_E
@@ -274,7 +274,7 @@
     wire          e_bit = e_outr ? e_rs[0] : (ir[11:8] == `KEYER_SET) || (ir[11:8] == `KEYER_WRC && e_c);
     wire          e_push = q_xfer && (ir[8:5] == `KEYER_PUSH || ir[8:5] == `KEYER_PUSHNB);
     wire          e_pop  = q_xfer && (ir[8:5] == `KEYER_POP || ir[8:5] == `KEYER_POPNB);
-    integer et;
+    integer et, et1, et2;
     always @(*) if (f_past_valid && rst_n) begin
         // E1. one pin command iff a pin instruction executes, and which
         assert(pin_valid == (exec && (e_pw || e_outb || e_outoe || e_oen || e_oef || e_od || e_pp)));
@@ -303,35 +303,35 @@
         if (cr_ctrl_we) assert(cr_ctrl_val == e_rs[3:0]);
     end
     always @(posedge clk) if (f_past_valid && $past(rst_n) && rst_n)
-        for (et = 0; et < NT; et = et + 1) begin
+        for (et1 = 0; et1 < NT; et1 = et1 + 1) begin
             // E3. the next PC: of the instruction that completed, or a host
             //     PC write to a thread that is not running (10.3)
-            if ($past(commit && tid == et)) assert(pc[et] == $past(e_next));
+            if ($past(commit && tid == et1)) assert(pc[et1] == $past(e_next));
 `ifdef Q_S0
-            else if ($past(host_pc_we[et] && !running[et])) assert(pc[et] == $past(host_pc_val));
+            else if ($past(host_pc_we[et1] && !running[et1])) assert(pc[et1] == $past(host_pc_val));
 `else
-            else if ($past(host_pc_we[et] && !running[et]))
-                assert(pc[et] == $past(host_pc_hi ? {host_pc_val[0], pc[et][7:0]} : {1'b0, host_pc_val}));
+            else if ($past(host_pc_we[et1] && !running[et1]))
+                assert(pc[et1] == $past(host_pc_hi ? {host_pc_val[0], pc[et1][7:0]} : {1'b0, host_pc_val}));
 `endif
-            else assert(pc[et] == $past(pc[et]));
+            else assert(pc[et1] == $past(pc[et1]));
             // E4. LR: CALL, or 0 by the soft reset, which also clears the
             //     flags and the DELAY count and wins (3.2)
-            if ($past(host_rst[et])) assert(lr[et] == 0 && !fz[et] && !fc[et] && delay[et] == 8'd0);
-            else if ($past(commit && tid == et && e_call)) assert(lr[et] == $past(e_pc + 1'b1));
-            else assert(lr[et] == $past(lr[et]));
+            if ($past(host_rst[et1])) assert(lr[et1] == 0 && !fz[et1] && !fc[et1] && delay[et1] == 8'd0);
+            else if ($past(commit && tid == et1 && e_call)) assert(lr[et1] == $past(e_pc + 1'b1));
+            else assert(lr[et1] == $past(lr[et1]));
             // E5. a thread starts only by a host RUN bit of 1 or by the other
             //     thread's START, decoded here (2.3, 9); either starts it
-            if (!$past(running[et]) && running[et])
-                assert($past(host_run_we && host_run_val[et]) || $past(commit && e_start && otid == et));
-            if ($past(commit && e_start && otid == et) && !$past(host_run_we)) assert(running[et]);
+            if (!$past(running[et1]) && running[et1])
+                assert($past(host_run_we && host_run_val[et1]) || $past(commit && e_start && otid == et1));
+            if ($past(commit && e_start && otid == et1) && !$past(host_run_we)) assert(running[et1]);
         end
     // E6. every register is 0 after a reset (3.1)
     always @(posedge clk) if (f_past_valid && !$past(rst_n)) begin
         assert(cyc == 16'd0 && running == {NT{1'b0}} && halted == {NT{1'b0}} && blocked == {NT{1'b0}});
-        for (et = 0; et < NT; et = et + 1)
-            assert(pc[et] == 0 && lr[et] == 0 && !fz[et] && !fc[et] && now[et] == 16'd0
-                   && deadline[et] == 16'd0 && period[et] == 16'd0 && prescale[et] == 16'd0
-                   && delay[et] == 8'd0);
-        for (et = 0; et < 8*NT; et = et + 1) assert(regs[et] == 16'd0);
+        for (et2 = 0; et2 < NT; et2 = et2 + 1)
+            assert(pc[et2] == 0 && lr[et2] == 0 && !fz[et2] && !fc[et2] && now[et2] == 16'd0
+                   && deadline[et2] == 16'd0 && period[et2] == 16'd0 && prescale[et2] == 16'd0
+                   && delay[et2] == 8'd0);
+        for (et2 = 0; et2 < 8*NT; et2 = et2 + 1) assert(regs[et2] == 16'd0);
     end
 `endif
