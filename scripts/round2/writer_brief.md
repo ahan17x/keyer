@@ -29,5 +29,7 @@ answer: what it does, words at 60 and 50 MHz, how you tested it, and anything
 in TASK.md you could not meet or found unclear. A hidden test judges it. If it
 fails you are told which check failed, and may hand in up to three more times.
 
-Run commands from inside the sandbox (`cd {S} && python3 ...`). Change nothing
+Keep each of your test scripts to about a minute: split long tests into
+independent scripts and run up to three at the same time. Do not skip a test to
+save time. Run commands from inside the sandbox (`cd {S} && python3 ...`). Change nothing
 in `tools/`. Leave no background jobs running.

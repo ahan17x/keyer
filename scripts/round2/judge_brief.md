@@ -115,7 +115,11 @@ bytes; mark those tests with `pj.need_sigrok()`. Tests:
   tests at such a clock too; say so in TASK.md. `test_{pyid}_rtl_case` runs it
   on the golden model.
 
-Keep the whole file under three minutes. A check that measures from "the last
+Keep the whole file under three minutes, and each test under about a minute:
+split long runs (by clock, by message group) into independent tests or
+parameters, since they are run in parallel, one process a test. Never make a
+check weaker to make it faster. When you run several slow, independent commands
+yourself, run up to three at the same time. A check that measures from "the last
 edge" must say what happens before the first one. Leave room in every run
 length for the firmware to start. Test your decoder at the limits you give the
 writer. Run from `{J}`: `PYTHONPATH={repo}/tools {repo}/.venv/bin/python -m
