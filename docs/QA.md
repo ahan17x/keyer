@@ -14,7 +14,7 @@ lines unless noted. NUMBERS rows are in `docs/NUMBERS.md`, "Re-count after
 the fw merge".
 
 **Fixed on branch `qafiles`, 3f5f9ff, not on master yet** (each sentence read again
-there by QA): rows 2 to 8 below, F29 to F31, F34 and F35. Row 1 is down to low
+there by QA): rows 2 to 8 below, F29 to F32, F34 and F35. Row 1 is down to low
 (four sentences of PROOFS.md, section P1b). **Still open there, all low:** row 1,
 F10, F15, F33, F36, and F20: BENCH's row for 2026-12-25 20:55 still says "the 32
 results" of a file with 33 rows. No medium finding is left on that branch.
