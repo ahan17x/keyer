@@ -364,10 +364,10 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 <!-- counts -->
 | Count | |
 |---|---|
-| Protocols worked | 20 of 40 |
-| Passed on the first try, as it landed | 17 |
-| First hand-in passes once a faulty judge is corrected | 19 |
-| Passed after fixes | 19 |
+| Protocols worked | 21 of 40 |
+| Passed on the first try, as it landed | 18 |
+| First hand-in passes once a faulty judge is corrected | 20 |
+| Passed after fixes | 20 |
 | Not passed, by reason | rate 1 |
 <!-- /counts -->
 
@@ -394,13 +394,13 @@ in the notes under the table.
 | 12 | 95 | `sitor_b` | pass | pass | 1 |  | 240 / 240 | pass | pass |  |
 | 13 | 40 | `gpib` | fail (judge at fault; the same hand-in then: pass) | pass | 1 |  | 188 / 188 | pass | pass |  |
 | 14 | 62 | `jvs` | pass | pass | 1 |  | 149 / 149 | pass | pass |  |
-| 15 | 109 | `x10_plc` | pass | pass | 1 |  | 176 / 176 | pass |  |  |
-| 16 | 108 | `visca` | pass | pass | 1 |  | 254 / 254 | pass |  |  |
-| 17 | 70 | `lpc` | pass | pass | 1 |  | 192 / 192 | pass |  |  |
-| 18 | 86 | `rds` | pass | pass | 1 |  | 222 / 222 | pass |  |  |
-| 19 | 7 | `asi` | pass | pass | 1 |  | 212 / 212 | pass |  |  |
-| 20 | 49 | `hpil` | pass | pass | 1 |  | 237 / 237 | pass |  |  |
-| 21 | 33 | `e1_hdb3` |  |  |  |  |  |  |  |  |
+| 15 | 109 | `x10_plc` | pass | pass | 1 |  | 176 / 176 | pass | pass |  |
+| 16 | 108 | `visca` | pass | pass | 1 |  | 254 / 254 | pass | pass |  |
+| 17 | 70 | `lpc` | pass | pass | 1 |  | 192 / 192 | pass | pass |  |
+| 18 | 86 | `rds` | pass | pass | 1 |  | 222 / 222 | pass | pass |  |
+| 19 | 7 | `asi` | pass | pass | 1 |  | 212 / 212 | pass | pass |  |
+| 20 | 49 | `hpil` | pass | pass | 1 |  | 237 / 237 | pass | pass |  |
+| 21 | 33 | `e1_hdb3` | pass | pass | 1 |  | 436 / 436 | pass |  |  |
 | 22 | 58 | `iso14443a` |  |  |  |  |  |  |  |  |
 | 23 | 67 | `localtalk` |  |  |  |  |  |  |  |  |
 | 24 | 66 | `l3bus` |  |  |  |  |  |  |  |  |

@@ -2411,6 +2411,24 @@ changes when its kept recording is judged again (the worklog of
   the limit itself, and the self-checks run every copy on right devices at
   both ends and in the middle of each limit.
 
+### FB-076 2026-12-28 round 2, `e1_hdb3`'s task sheet: a limit its own search rule cannot always keep
+
+- **Symptom:** none in the judge: the first hand-in passed 51 of 51. The
+  firmware writer reported it.
+- **Root cause:** the sheet. It asks for alignment within 12 frames and also
+  fixes G.706's search rule, which goes on two frames later after a false
+  alignment signal. With random data in all 31 slots false signals are
+  common: the writer's model of the rule alone took more than about 12 frames
+  in about 16 % of 1,500 random signals and first aligned at a false place in
+  about 3 %. The judge's runs are fixed, and in them the rule keeps the
+  limit; other random data could fail a right firmware. The 12 is the sheet's
+  own number, not the source's, which gives none.
+- **Found by:** the blind writer's report. The two percentages are the
+  writer's, not measured again here.
+- **Fix:** none; the sealed judge stands and the result does not depend on
+  it. A judge used again with other data needs a limit counted from the rule.
+- **Now covered by:** this entry.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory

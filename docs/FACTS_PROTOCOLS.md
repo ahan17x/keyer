@@ -6526,3 +6526,53 @@ All rows are from SKR20.1. Status "sourced" means the quote was read in the copy
 Not from the source, the task's own: the reply limit of 100 us, the default
 address 8, the ID string KY130A, the host's record format, what happens to a
 record whose frame came back changed, the 100 us quiet times.
+
+## Round 2 order 21: `e1_hdb3`
+
+Every quote was read in the file named, on the date given. PDF p. is the
+page of the file, not the printed number.
+
+### Sources
+
+| Id | Document | URL | sha256 prefix | Fetched |
+|---|---|---|---|---|
+| SKR21.1 | ITU-T Recommendation G.703, 04/2016 (the registered source) | <https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-G.703-201604-I!!PDF-E&type=items> | `326a87dd3f089ab7` | 2026-12-28 (copy in `sources/A/e1_hdb3.pdf`) |
+| SKR21.2 | ITU-T Recommendation G.704, 10/98 | <https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-G.704-199810-I!!PDF-E&type=items> | `23e92e5313ba68ae` | 2026-12-28 (copy in `sources/A/t1_b8zs.pdf`) |
+| SKR21.3 | CCITT Recommendation G.706, 04/91 | <https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-G.706-199104-I!!PDF-E&type=items> | `a749b0a665f5b98b` | 2026-12-28 |
+| SKR21.4 | ITU-T Recommendation G.823, 03/2000 | <https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-G.823-200003-I!!PDF-E&type=items> | `e34c70ec6d26740c` | 2026-12-28 |
+| SKR21.5 | CCITT Recommendation G.732, 11/88 | <https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-G.732-198811-I!!PDF-E&type=items> | `ea12265d6a6c2b64` | 2026-12-28 |
+| SKR21.6 | CCITT Recommendation O.162, 10/92 | <https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-O.162-199210-I!!PDF-E&type=items> | `790c8228609e4eaf` | 2026-12-28 |
+| SKR21.7 | ITU-T Recommendation G.701, 03/93 | <https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-G.701-199303-I!!PDF-E&type=items> | `0cb7904263811b29` | 2026-12-28 |
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote | Status |
+|---|---|---|---|---|---|
+| KR21.1 | The bit rate is 2048 kbit/s and the code HDB3 | `RATE` | SKR21.1 clause 11.1, PDF p. 28 | "Nominal bit rate: 2048 kbit/s." "Code: High density bipolar of order 3 (HDB3)" | sourced |
+| KR21.2 | The rate is right to 50 ppm either way | `PPM` | SKR21.1 clause 11.1, PDF p. 28; SKR21.5 1.2, PDF p. 3 | "Bit rate accuracy: 50 ppm (102.4 bit/s)." "± 50 parts per million (ppm)" | sourced |
+| KR21.3 | A mark is a pulse 244 ns wide, half a unit interval; a space is no pulse | far end | SKR21.1 Table 11-1, PDF p. 28 | "Nominal pulse width 244 ns" "Peak voltage of a space (no pulse)" | sourced |
+| KR21.4 | At half amplitude a pulse is 219 to 269 ns wide | `W_MIN`, `W_MAX` | SKR21.1 Figure 11-1, PDF p. 29 (labels at the 50% level) | "269 ns (244 + 25)" "219 ns (244 – 25)" | sourced |
+| KR21.5 | Positive and negative pulses have widths in the ratio 0.95 to 1.05 | `RATIO` | SKR21.1 Table 11-1, PDF p. 28 | "Ratio of the widths of positive and negative pulses ... 0.95 to 1.05" | sourced |
+| KR21.6 | Output jitter: at most 1.5 UI peak to peak from 20 Hz to 100 kHz and 0.2 UI from 18 to 100 kHz; 1 UI = 488 ns | `JIT_WIDE`, `JIT_HIGH` | SKR21.4 Table 1, PDF p. 13 (G.703 Table 11-1 refers to it) | "2048 kbit/s 20 to 100 k 1.5"; "18 k to 100 k (Note 2) 0.2" | sourced |
+| KR21.7 | The measuring filters: high pass of first order, low pass Butterworth of 60 dB a decade | `highpass`, `lowpass` | SKR21.4 clause 5.1, PDF p. 12 | "low-pass measurement filters have a maximally-flat, Butterworth characteristic" | sourced |
+| KR21.8 | Four spaces in a row become 000V or B00V | `hdb3`, `unhdb3` | SKR21.1 Annex A.1, PDF p. 57 | "Each block of 3 (or 4) successive zeros is replaced by 00V (or 000V" | sourced |
+| KR21.9 | The choice makes the number of B pulses between V pulses odd, so V pulses alternate | `hdb3`, `unhdb3` | SKR21.1 Annex A.1, PDF p. 57 | "successive V pulses are of alternate polarity so that no DC component is introduced" | sourced |
+| KR21.10 | Ones are pulses of alternating sign; V is a pulse of the same sign as the pulse before; B follows the AMI rule | `hdb3`, `unhdb3` | SKR21.1 Annex A, PDF p. 57; SKR21.7 item 9007 | "same polarity as the previous non-zero signal element" | sourced |
+| KR21.11 | Decoding: two spaces and then a violation stand for four zeros | `unhdb3` | SKR21.6 1.3.1, PDF p. 4 | "on recognition of 2 consecutive zeros (spaces) followed by a bipolar violation" | sourced |
+| KR21.12 | A frame is 256 bits, 8000 a second: 32 time slots of 8 bits, numbered 0 to 31 | `FRAME` | SKR21.2 2.3.1, PDF p. 15; 5.1.1.2 | "256 bits, numbered 1 to 256. The frame repetition rate is 8000 Hz." | sourced |
+| KR21.13 | Time slot 0 of every other frame has the frame alignment signal 0011011 in bits 2 to 8 | `FAS` | SKR21.2 Table 5A, PDF p. 15 | "Si 0 0 1 1 0 1 1" | sourced |
+| KR21.14 | In the frames between, bit 2 is 1, bit 3 is A, bits 4 to 8 are spare | `deframe` | SKR21.2 Table 5A, PDF p. 15 | "The bit is fixed at 1 to assist in avoiding simulations" | sourced |
+| KR21.15 | Bit 1 is 1 when no use is made of it | `deframe` | SKR21.2 Table 5A note 1, PDF p. 15 | "If no use is realized, these bits should be fixed at 1" | sourced |
+| KR21.16 | Unused spare bits are 1 | `deframe` | SKR21.2 Table 5A note 4, PDF p. 16 | "(where these are not used) should be set to 1 on links crossing" | sourced |
+| KR21.17 | A is the remote alarm: 0 undisturbed, 1 in alarm | `check_alarm` | SKR21.2 Table 5A note 3, PDF p. 15 | "In undisturbed operation, set to 0; in alarm condition, set to 1." | sourced |
+| KR21.18 | CRC-4 in bit 1 is a special use, for where it is needed | left out (report.md) | SKR21.2 2.3.3.1, PDF p. 16 | "Where there is a need to provide additional protection against simulation" | sourced |
+| KR21.19 | A line of n x 64 kbit/s, n from 2 to 15, puts the data in slots 1 to n; the other slots are all ones | `deframe`, slots 1 and 2 | SKR21.2 5.2.1, PDF p. 37 | "Remaining time slots are filled with all 1s." | sourced |
+| KR21.20 | Alignment is lost at the third wrong alignment signal in a row | `segments` | SKR21.3 4.1.1, PDF p. 7 | "when three consecutive incorrect frame alignment signals have been received" | sourced |
+| KR21.21 | Alignment is recovered by a right signal, bit 2 = 1 one frame on, a right signal two frames on | `segments`, `align` | SKR21.3 4.1.2, PDF p. 7 | "for the second time, the presence of the correct frame alignment signal" | sourced |
+| KR21.22 | If either check fails, the search starts again in frame n + 2 | `align`, `LOCK_SIM` | SKR21.3 4.1.2 note, PDF p. 7 | "should cause a new search to be initiated in frame n + 2" | sourced |
+| KR21.23 | The search goes on just after the place of the simulated signal | `align` | SKR21.3 4.2 note 1, PDF p. 7 | "started at a point just after the location of the assumed spurious" | sourced |
+| KR21.24 | A terminal that has lost alignment or the signal sends A = 1 | `check_alarm` | SKR21.5 4.2.3 and Table 1, PDF p. 5 and 6 | "changing bit 3 of channel time-slot 0 from the state 0" | sourced |
+| KR21.25 | It does so as soon as possible (no number is given) | `ALARM` | SKR21.5 4.2.3, PDF p. 5 | "This should be effected as soon as possible." | sourced; the 8 frames are the judge's own limit |
+| KR21.26 | Before the first alignment A is 1 | `check_alarm` | SKR21.3 Figure B-1 note 1, PDF p. 15 | "the A (RAI) bit should be set to one" | sourced |
+| KR21.27 | The receiver takes jitter of 1.5 UI from 20 Hz to 2.4 kHz and 0.2 UI from 18 to 100 kHz | jitter runs | SKR21.4 Table 16, PDF p. 26 (G.703 11.3 refers to it) | "18 k < f ≤ 100 k (Note 1) 0.2 UI" | sourced |
+| KR21.28 | The first bit of a block is the most significant one | bit order of the CRC only; the order of a host byte in a slot is this judge's convention | SKR21.2 2.3.3.5.1 note 1, PDF p. 18 | "should be taken as being the most significant bit" | sourced |
