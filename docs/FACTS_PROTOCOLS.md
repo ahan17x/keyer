@@ -6634,3 +6634,47 @@ Page numbers are the printed ones.
 - 50% load duty in a subcarrier period: read from SKR22.2 figure 6.1 (a drawing);
   the standard states only that the period starts loaded.
 - The reader's waits after silence, and its 0.1 ms after the field comes on.
+
+## Round 2 order 23: `localtalk`
+
+### Sources
+
+| id | document | URL | sha256 prefix | fetched |
+|---|---|---|---|---|
+| SKR23.1 | Inside AppleTalk, Second Edition, Apple Computer / Addison-Wesley, 1990 (scan; text layer by OCR, figures and B-17 checked on the page images) | https://www.vintageapple.org/macbooks/pdf/Inside_AppleTalk_Second_Edition_1990.pdf | `8fe1d75163aa9a6b` | 2026-12-28 (registered copy, `sources/B/localtalk.pdf`) |
+| SKR23.2 | RFC 1662, PPP in HDLC-like Framing, July 1994 (the same FCS, stuffing and bit order, with code) | https://www.rfc-editor.org/rfc/rfc1662.txt | `97fc11c5117461af` | 2026-12-28 |
+
+Not obtained: Zilog's SCC manual (the controller the book names): zilog.com answered 403, and the
+Internet Archive's address for it holds a redirect page only. Nothing below rests on it.
+
+### Facts
+
+| id | fact | used at | source, place | quote | status |
+|---|---|---|---|---|---|
+| KR23.1 | SDLC frames, FM-0 line code, RS-422 drivers and receivers | role, pins | SKR23.1 A-2 | "uses Synchronous Data Link Control (SDLC) frame format" | verified |
+| KR23.2 | 230.4 kbit/s, the only rate | bit time | SKR23.1 A-3 | "balanced voltage signaling at 230.4 Kbits per second" | verified |
+| KR23.3 | FM-0: a transition at each end of the cell (4.34 us), one more at mid-cell for a 0. Figure A-1 shows 1 1 0 1 0 | encoder, decoder | SKR23.1 A-2 | "Zeros are encoded by adding transition at midcell" | verified |
+| KR23.4 | Preamble of 2 or more flags; trailer: FCS, 1 flag, abort sequence | frame check | SKR23.1 1-9 | "consists of the FCS, 1 flag byte, and the abort sequence" | verified |
+| KR23.5 | Flag 01111110 | decoder | SKR23.1 1-9 | "distinctive bit sequence 01111110 ($7E)" | verified |
+| KR23.6 | Abort sequence of 12 to 18 ones | frame check | SKR23.1 C-3 | "number of bits in abort sequence 12-18 bits" | verified |
+| KR23.7 | A 0 is inserted after five 1s | encoder, decoder | SKR23.1 1-9 | "inserts a 0 after each string of 5 consecutive 1's" | verified |
+| KR23.8 | FCS: x16+x12+x5+1 over destination ID to the end of the data, preset to ones, complemented | `fcs16`, `book_remainder` | SKR23.1 B-22 | "The FCS field is equal to the 1's complement of the transmitter's remainder" | verified |
+| KR23.9 | Bytes least significant bit first; the FCS goes x15 first, which is the low byte of the LSB-first form | encoder, decoder | SKR23.1 B-22; SKR23.2 5.5 and 3.1 | "high-order bit of the FCS field is transmitted first"; "All octets are transmitted least significant bit first" | verified (the book gives the FCS order only; the byte order is HDLC's, from SKR23.2) |
+| KR23.10 | Remainder of a good frame with its FCS: 0001110100001111; 0xf0b8 in the LSB-first form | self-check, second FCS test | SKR23.1 B-22; SKR23.2 C.2 | "0001110100001111 (x15 ... x0)"; "PPPGOODFCS16 0xf0b8" | verified |
+| KR23.11 | IDs 1-127 user, 128-254 server, 255 broadcast, 0 not allowed | addresses | SKR23.1 1-5 | "A destination node ID equal to 0 ($00) is not allowed" | verified |
+| KR23.12 | Types $81 ENQ, $82 ACK, $84 RTS, $85 CTS; $01-$7F data; other control types are discarded | types, errors | SKR23.1 1-8, C-2 | "are currently invalid and must be discarded" | verified |
+| KR23.13 | Data field 2 to 600 bytes; low ten bits of its first two bytes hold its length, itself included; packet 5 to 603 bytes | host interface, errors | SKR23.1 1-8 | "low-order 10 bits of the first 2 bytes of the data field" | verified |
+| KR23.14 | Interdialog gap at least 400 us | idle check | SKR23.1 1-11, C-3 | "interdialogue gap (IDG) at least 400 microseconds" | verified |
+| KR23.15 | Interframe gap less than 200 us, from the end of the abort sequence to the end of the next destination byte | answer and data timing | SKR23.1 1-11, C-3 | "to the end of the current frame's destination address byte" | verified |
+| KR23.16 | Synchronization pulse: driver on at least 1 bit time, then more than 2 bit times idle | pulse checks | SKR23.1 1-10 | "followed by an idle period greater than 2 bit-times" | verified (the model on B-14 waits 1.5; the text's figure is used) |
+| KR23.17 | Random wait: a random number of 100 us slots; its range doubles after a collision, from 2 to 16 | back-off | SKR23.1 B-10, B-13, C-3 | "IDG slot time 100 microseconds" | verified |
+| KR23.18 | 32 attempts, then failure | retries | SKR23.1 1-14 | "unable to send the data packet after 32 attempts, it reports failure" | verified (the model on B-13 would make 33; the text says 32 three times) |
+| KR23.19 | Broadcast: RTS to $FF, the line quiet for 200 us, then the data; activity means start again | broadcast | SKR23.1 1-15 | "If the line stays idle throughout step 4, the transmitter sends the data" | verified |
+| KR23.20 | Accept own address or broadcast with a good FCS; reject on packet size, overrun, type, FCS | errors | SKR23.1 1-15, 1-16 | "packet length is less than 5 bytes or more than 603 bytes" | verified |
+| KR23.21 | ENQ to a node's ID gets an ACK; RTS gets a CTS; both go to the incoming source | answers | SKR23.1 1-4, B-16 | "CTSframe.dstAddr := incomingPacket.srcAddr" | verified |
+| KR23.22 | A busy line while waiting: defer, and the range is at least 2 | step 1 | SKR23.1 B-12 | "LclBackoff := max (LclBackoff, 2)" | verified |
+| KR23.23 | The pulse is needed before RTS only | pulse checks | SKR23.1 B-14 | "really required only before RTS frames" | verified |
+| KR23.24 | After sensing the line a receiver waits 200 us for the first byte | RTS preamble limit | SKR23.1 B-17 | "maxIFGtime is a good timeout value" | verified |
+| KR23.25 | Stuffing covers the FCS | encoder, decoder | SKR23.2 5.2 | "(including the last 5 bits of the FCS)" | verified |
+| KR23.26 | Edge and rate tolerances (0.06 bit, 1%; peers 0.5%, 200 ns) | timing | none | none: the book gives a nominal cell only | unverified: the sheet's own numbers |
+| KR23.27 | RXD reads 1 while nobody drives; the pulse is a 0 | pins, pulse | none | none: the book leaves the undriven level open | unverified: the sheet's own model of the transceiver |

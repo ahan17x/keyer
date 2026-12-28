@@ -388,5 +388,20 @@
   "judge_sha256": "045b9ac55f0bf45d",
   "fw_sha256": "ac1bd93add16b5af",
   "note": "the card (PICC) side"
+ },
+ {
+  "order": 23,
+  "id": "localtalk",
+  "pyid": "localtalk",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "329 / 329",
+  "rtl": "pass",
+  "runs": 54,
+  "judge_sha256": "f6edd814ff34e112",
+  "fw_sha256": "c5a8dccb8dab754c",
+  "note": "tile 0 only"
  }
 ]
