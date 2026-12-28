@@ -5801,3 +5801,69 @@ From the files fetched here the quotes are table entries and labelled numbers.
 | KR6.24 | Start bit low for 169 to 174 us, then high about 16 to 21 us to the first bit | start bit | SKR6.4 start and bit 0 captures (cursors) | "ΔX = -174.0us", "X1 = 169.0us"; "X1 = 190.0us" | **unverified** |
 | KR6.25 | A unit that finds a period of the wrong length ends the communication and waits for a start bit | broken frames | SKR6.2 table 19-10 p. 586, Timing Error; also 19.1.8 p. 557 | "To start bit waiting status" | verified |
 | KR6.26 | Limits per edge (18 to 22, 31 to 35, 30 to 36, 166 to 176, 17 to 21 us; 100 us between frames; 100 us to report) | TASK.md, judge | none: the judge's choice around KR6.23 and KR6.24. The +-1.5% of the period is KR6.4 | - | **unverified** |
+
+## Round 2 order 9: `avsbus`
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKR9.1 | PMBus Specification Part III - AVSBus, Revision 1.4.1, 18 April 2022, System Management Interface Forum | <https://pmbusprod.wpenginepowered.com/wp-content/uploads/2023/07/PMBus-Specification-Rev-1-4-1-Part-III-20220418.pdf> | `1d29f083fdea0949` | 2026-12-28 |
+| SKR9.2 | Texas Instruments, TPS53676 data sheet, section 7.8.2.2 "Example AVSBus Frames" (`fetch/tps53676_avsbus_frames.html`) | <https://www.ti.com/document-viewer/TPS53676/datasheet/GUID-7FE73254-3630-4E37-9C32-7A70568A36FC> | `457c5ae884071350` | 2026-12-28 |
+
+### Facts
+
+Page numbers are those printed on the page. Quotes from tables give the entry with its label.
+
+| id | fact | used at | source, section, page | quote | status |
+|---|---|---|---|---|---|
+| KR9.1 | Three wires. The controller drives AVS_Clock and AVS_CData, the target drives AVS_TData; one controller, one target | role, pins | SKR9.1, 5.1, p.12 | "AVS_TData is driven by an AVSBus Target and carries data to the controller" | verified |
+| KR9.2 | A frame is 64 bits: a 32-bit controller sub-frame, then a 32-bit target sub-frame | framing | SKR9.1, 5.4, p.14 | "AVSBus frames are 64 bits long." | verified |
+| KR9.3 | Fields go in the order drawn, most significant bit first | bit order | SKR9.1, 3.3, p.8 | "the most significant bit (MSB) is sent first" | verified |
+| KR9.4 | The active clock's period tp is 20 ns to 10 us | rate | SKR9.1, 5.9.1, Table 3, p.18 | "tp Period for active clock 20 ns 10 µs" | verified |
+| KR9.5 | Clock high for at least 40 % of tp | the controller's clock | SKR9.1, 5.9.1, Table 3, p.18 | "thigh Duration of the high-phase of clock 40 % tp" | verified |
+| KR9.6 | Clock low for at least 30 % of tp | the controller's clock | SKR9.1, 5.9.1, Table 3, p.18 | "tlow Duration of the low-phase of clock 30 % tp" | verified |
+| KR9.7 | The target changes AVS_TData 0 to 15 % of tp after a rising clock edge at its pins | test_avsbus_timing | SKR9.1, 5.9.1, Table 3, p.19 | "tlaunch-Target Time from rising edge of clock at the 0 15 % tp" | verified |
+| KR9.8 | AVS_CData is steady for at least 10 % of tp before and after the falling edge at the target | the controller's data (skewed runs) | SKR9.1, 5.9.1, Table 3, p.19 | "thold-Target Time from capture clock edge in Target 10 % tp" | verified |
+| KR9.9 | Data are launched on the rising edge and captured on the falling edge | sampling | SKR9.1, 6.1, 6.2, p.20 | "A receiver captures data on the falling edge of the clock." | verified |
+| KR9.10 | A suspended clock is low, so its first edge is a rising one | pauses | SKR9.1, 5.8, p.16 | "A suspended or inactive clock will be held in a logic ‘0’ state" | verified |
+| KR9.11 | AVS_CData is 1 whenever nothing is sent | idle | SKR9.1, 5.5, p.15 | "AVS_CData must be held high (Logic 1) if the AVSBus Controller is not sending" | verified |
+| KR9.12 | AVS_TData is 1 whenever the target sends nothing, except to signal the controller | idle | SKR9.1, 5.2, p.13 | "the target must guarantee that AVS_TData is held at a logic value ‘1’" | verified |
+| KR9.13 | 34 clocks with AVS_CData at 1 resynchronise the target: it then waits for a start code | resync | SKR9.1, 5.6, p.15 | "Receiving 34 clock pulses while AVS_CData is held high will cause a target to" | verified |
+| KR9.14 | A zero resets the count of ones, and so does a controller sub-frame whose CRC is good | resync | SKR9.1, 5.6, p.15 | "it is imperative that the counter be reset at the successful completion of" | verified |
+| KR9.15 | A bad CRC: acknowledge 10b, the command is ignored | test_avsbus_errors | SKR9.1, 6.9, p.23; 6.7, p.21 | "10b: Bad CRC." | verified |
+| KR9.16 | Acknowledge codes in order of precedence: 10b bad CRC; 11b cannot be executed (selector, type, data, action); 01b valid but unavailable; 00b done | replies | SKR9.1, 6.7, p.21 | "No action is taken." | verified |
+| KR9.17 | To get a frame started the target pulls AVS_TData low on an idle bus and holds it until the controller starts one | alert | SKR9.1, 5.5, p.15; 9, p.32 | "keep the signaling state until the controller initiates a frame" | verified |
+| KR9.18 | The first controller sub-frame after an idle bus is met by a Status Response Frame: prefix 2 (11b, or 00b after an alert), 0b, status 5, ones 21, CRC 3 | replies | SKR9.1, 7.4, Figure 14, p.27-28 | "if the target signals an interrupt by lowering AVS_TData prior to the appearance of" | verified |
+| KR9.19 | The first 0 on an idle bus begins a sub-frame; the start code is 01b | framing | SKR9.1, 5.5, p.15; Table 5, p.25 | "the first logic 0 encountered while the bus has been in idle condition marks" | verified |
+| KR9.20 | Write frame: 01b, Cmd 2, CmdGroup 1, CmdDataType 4, Select 4, CmdData 16, CRC 3; reply: TargetAck 2, 0b, StatusResponse 5, ones 21, CRC 3 | framing | SKR9.1, 7.1, Figure 10, p.24 | "<Reserved_21> (Always all 1’s)" | verified |
+| KR9.21 | Read frame: the same with Cmd 11b and 16 ones; reply: TargetAck 2, 0b, StatusResponse 5, CmdData 16, ones 5, CRC 3 | framing | SKR9.1, 7.2, Figure 11, p.25 | "<Reserved_5> (Always all 1’s)" | verified |
+| KR9.22 | Reserved bits are sent as ones | framing | SKR9.1, Table 5, p.26 | "Reserved bits must be sent as all 1’s." | verified |
+| KR9.23 | Cmd: 11b read, 10b reserved, 01b write and hold, 00b write and commit; CmdGroup 1 is manufacturer-specific | commands | SKR9.1, Table 5, p.25 | "00b: Write data and commit all pending writes." | verified |
+| KR9.24 | CRC polynomial x^3 + x + 1 | CRC | SKR9.1, 6.9, p.22 | "CRC(x) = x^0 + x^1 + x^3" | verified |
+| KR9.25 | The CRC covers the first 29 bits of a sub-frame, from a register of zero | CRC | SKR9.1, 6.9, p.22-23 | "CRC-3 polynomial on the first 29 bits in a sub-frame" | verified |
+| KR9.26 | Worked write: 40001907h sets channel A to 800 mV; the reply is 04FFFFFFh (the page prints one FF too many), VDone 0 because of the new voltage | self-check; TASK.md | SKR9.2, 7.8.2.2 | "The AVS_MDATA frame 40 00 19 07h" | verified |
+| KR9.27 | Worked read: 7107FFF9h reads a current; the reply is 141086F8h, status 10100b, data 4230 | self-check | SKR9.2, 7.8.2.2 | "The AVS_MDATA frame 71 07 FF F9h" | verified |
+| KR9.28 | Data types: 0000b voltage, 0001b transition rate, 0010b current, 0011b temperature, 0100b voltage reset, 0101b power mode, 0110b to 1101b reserved, 1110b status, 1111b version | commands | SKR9.1, Table 5, p.26 | "0100b: Reset rail voltage to default value (write only)." | verified |
+| KR9.29 | Select is the rail; 1111b addresses all rails | commands | SKR9.1, Table 5, p.26 | "The value 1111b is called a “Broadcast Frame”. It applies to all instances." | verified |
+| KR9.30 | Status is the only broadcast read | commands | SKR9.1, 8.8, p.31 | "making it the only supported broadcast read." | verified |
+| KR9.31 | Voltage: unsigned 16 bits, 1 mV | registers | SKR9.1, 8.1, p.28 | "unsigned integer field with 1 LSB = 1 mV." | verified |
+| KR9.32 | Every voltage write is checked against a maximum and a minimum; one outside them may be refused as incorrect data (11b) | limits | SKR9.1, 6.10, p.23; 8.1, p.29 | "Target perform a range check for each voltage write." | verified |
+| KR9.33 | Transition rate: 16 bits, rise then fall, 8 bits each, 1 mV/us | registers | SKR9.1, 8.2, p.29 | "composed of two fields: <RiseTransRate> and <FallTransRate>." | verified |
+| KR9.34 | Voltage reset: a write with data 0 forces a predetermined voltage | registers | SKR9.1, 8.5, p.29 | "Since there is no associated data for this command, <CmdData> must be set to" | verified |
+| KR9.35 | Status is 16 bits: VDone, OCW, UVW, OTW, OPW, 3 reserved, 8 manufacturer bits; a write clears the bits written as 1 | registers | SKR9.1, 8.8, p.30-31 | "type, all status bits written with a 1b are cleared." | verified |
+| KR9.36 | VDone falls when a new voltage is committed | registers | SKR9.1, 8.8, p.30 | "again transition to 0b when a new target is committed." | verified |
+| KR9.37 | Version reads 0001b, right-aligned in zeroes, with Select all ones | registers | SKR9.1, 8.9, p.31-32 | "<Select> must be set to all 1’s for this command." | verified |
+| KR9.38 | A write while AVSBus has no control of the output is answered 01b; reads always work | acknowledge 01b | SKR9.1, 4.2, p.12 | "responding with the <TargetAck> for “Unavailable Resource”." | verified |
+| KR9.39 | StatusResponse: VDone, StatusAlert, AVS_Control, two manufacturer bits; AVS_Control is 1 while AVSBus controls an output | replies | SKR9.1, 6.8, Figure 9, p.22 | "When AVSBus is not in control of any output, it returns 0b." | verified |
+| KR9.40 | StatusAlert: at least one bit of the status is set, VDone apart | replies, alert | SKR9.1, 6.8, p.22 | "indicates that at least one of the status bits in Section 8.8 is" | verified |
+| KR9.41 | Write and Hold is optional | left out | SKR9.1, 6.11.2, p.24 | "is not mandatory, unless clearly stated in this specification" | verified |
+| KR9.42 | Voltage writes, status reads, StatusResponse and resynchronisation are required; rate, temperature, current are optional | role | SKR9.1, 4.1, p.12 | "A device must implement the Resynchonization mechanism described in Section 5.6." | verified |
+| KR9.43 | Sub-frames may follow each other without a gap: then a start code goes with the acknowledge of the frame before | framing | SKR9.1, 7.3, p.26-27 | "the upcoming frame occurs exactly at the same time as <TargetAck>" | verified |
+| KR9.44 | AVS_TData does not change between the 0b and the 1b of a start code | replies | SKR9.1, 5.5, p.15 | "state of AVS_TData does not change between the 0b and the 1b of the" | verified |
+| KR9.45 | A target states its own shortest period | rate | SKR9.1, 5.9.1, p.19 | "Target devices must specify their minimum tp in the product literature." | verified |
+| KR9.46 | A bus timeout is optional | left out | SKR9.1, 5.7, p.16 | "AVSBus does not require that targets implement bus timeout functions." | verified |
+| KR9.47 | The target always drives AVS_TData; weak pull-ups are recommended | pins | SKR9.1, 5.9, p.16 | "and AVS_TData is always driven by the target" | verified |
+| KR9.48 | The alert is optional for a target | role | SKR9.1, 9, p.32 | "Implementation of this mechanism is not mandatory" | verified |
+| KR9.49 | The three reserved status bits read 000b | registers | SKR9.1, 8.8, p.31 | "Until defined this field should be returned as 000b." | verified |
+| KR9.50 | The lines are plain logic at 0.9 to 3.63 V | levels | SKR9.1, 5.9.2, Table 4, p.19 | "AVS Controller bus voltage 0.9 3.63 V" | verified |
