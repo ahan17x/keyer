@@ -380,16 +380,16 @@ in the notes under the table.
 <!-- table -->
 | Order | No. | Protocol | First try | After fixes | Hand-ins | Reason | Words 60 / 50 | RTL | Gate level | SDF, 3 corners |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 82 | `ppp_async` | pass | pass | 1 |  | 179 / 179 | pass | pass |  |
+| 1 | 82 | `ppp_async` | pass | pass | 1 |  | 179 / 179 | pass | pass | pass |
 | 2 | 90 | `sdi_video` | cannot | cannot | 0 | rate |  |  |  |  |
-| 3 | 75 | `mfm_floppy` | pass | pass | 1 |  | 243 / 243 | pass | pass |  |
-| 4 | 73 | `mavlink` | fail (judge at fault; the same hand-in then: pass) | pass | 1 |  | 253 / 253 | pass | pass |  |
-| 5 | 56 | `irig_b` | pass | pass | 1 |  | 254 / 254 | pass | pass |  |
-| 6 | 52 | `iebus` | pass | pass | 1 |  | 256 / 256 | pass | pass |  |
-| 7 | 78 | `nmea0183` | pass | pass | 1 |  | 256 / 256 | pass | pass |  |
-| 8 | 61 | `iso7816_t1` | pass | pass | 1 |  | 256 / 256 | pass | pass |  |
-| 9 | 11 | `avsbus` | pass | pass | 1 |  | 238 / 238 | pass | pass |  |
-| 10 | 60 | `iso7816_t0` | pass | pass | 1 |  | 135 / 135 | pass | pass |  |
+| 3 | 75 | `mfm_floppy` | pass | pass | 1 |  | 243 / 243 | pass | pass | pass |
+| 4 | 73 | `mavlink` | fail (judge at fault; the same hand-in then: pass) | pass | 1 |  | 253 / 253 | pass | pass | pass |
+| 5 | 56 | `irig_b` | pass | pass | 1 |  | 254 / 254 | pass | pass | pass |
+| 6 | 52 | `iebus` | pass | pass | 1 |  | 256 / 256 | pass | pass | pass |
+| 7 | 78 | `nmea0183` | pass | pass | 1 |  | 256 / 256 | pass | pass | pass |
+| 8 | 61 | `iso7816_t1` | pass | pass | 1 |  | 256 / 256 | pass | pass | pass |
+| 9 | 11 | `avsbus` | pass | pass | 1 |  | 238 / 238 | pass | pass | pass |
+| 10 | 60 | `iso7816_t0` | pass | pass | 1 |  | 135 / 135 | pass | pass | pass |
 | 11 | 103 | `tmc_uart` | pass | pass | 1 |  | 212 / 212 | pass |  |  |
 | 12 | 95 | `sitor_b` | pass | pass | 1 |  | 240 / 240 | pass |  |  |
 | 13 | 40 | `gpib` | fail (judge at fault; the same hand-in then: pass) | pass | 1 |  | 188 / 188 | pass |  |  |
