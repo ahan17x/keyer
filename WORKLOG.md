@@ -1913,3 +1913,17 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   test passes in the rebuilt repository, where the first try gave 12 failures
   (I had copied the file with the old tree's paths). With the paths moved, 15
   of 15 pass there.
+- **QA's files are on master** (fast-forward 6f207f8 to dba44ec, then the
+  worklog commit, [skip ci]). Before the push 3f5f9ff was green in every
+  workflow; dba44ec, which adds pages and one test to it, in all but `check`,
+  still running. The push's own runs are 52267089392 (`check`) and its
+  siblings.
+- **The last dry run** (22a3901, 47 commits, 3,522 files): gates (a), (c), (d)
+  and the history half of (b) pass; the three items that failed on 6036d26
+  pass on this tree on a quiet Mac (cocotb N=3 in 1,843 s, hybrid in 1,846 s,
+  pytest 46 of 46). The rest of (b) was not repeated: the two trees differ in
+  BUGS.md, SUBMISSION.md and `tools/test_build_site.py`.
+- `proof2` (43 proof tasks, two of the listed gaps) and `round2` are other
+  sessions' branches from 620cba2, not on master and not in the move; whether
+  they go in is Ahan's (MOVE_REVIEW.md, decision 7). `proof2` uses D-119 and
+  BUGS 213 and 214; master has its own 213, so the later merge renumbers.

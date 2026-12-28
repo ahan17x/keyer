@@ -42,6 +42,7 @@ one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 | README's two marked places, and a read of SUBMISSION section 5 | Ahan |
 | The website's "To come" (video, write-up) and its Draft banner | Ahan |
 | His review of `docs/MOVE_REVIEW.md`, then his go | Ahan |
+| Whether `proof2` and `round2` (other sessions' branches) go in; `proof2`'s BUGS 213 clashes with master's, renumber on the merge | Ahan |
 | After his texts: build once more, four gates | this session |
 | After the push: gate (c) on the new repository's own runs (`info.yaml`'s one-line description differs from the frozen one, D-108 1, so it hardens again); the lec, gl_full, gl_catalogue, protocols, seven mutation and five `gl_sdf_ext` dispatches; the fill of the run ids | this session |
 | Before the old repository goes private: decide whether the logs of the runs that the new one cannot repeat (`learn` 51655991321, `gl_sdf` 51424814245) are kept anywhere. Default: their results in the pages alone | Ahan |
