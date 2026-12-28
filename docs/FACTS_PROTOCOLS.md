@@ -6045,3 +6045,40 @@ Pages are the PDF's, which are the printed ones. "Task" is TASK.md, "judge" the 
 The one-line "serial calculation" on p. 17, `CRC = (CRC << 1) OR (CRC.7 XOR CRC.1 XOR CRC.0 XOR [new incoming bit])`,
 gives other values than the C routine on the same page (05 00 00: 0x26 against 0x48). SKR11.3's table agrees with the
 C routine on 1000 random messages, so the C routine is used.
+
+## Round 2 order 12: `sitor_b`
+
+### Sources
+
+| Id | Document | URL | sha256 | Fetched |
+|---|---|---|---|---|
+| SKR12.1 | Recommendation ITU-R M.625-4, March 2012, "Direct-printing telegraph equipment employing automatic identification in the maritime mobile service" | https://www.itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.625-4-201203-I!!PDF-E.pdf | `d63e6c1c47034387` | 2026-12-28 (the round's copy) |
+| SKR12.2 | Recommendation 540-2 (CCIR, now ITU-R M.540-2), 1990, NAVTEX | https://www.itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.540-2-199006-I!!PDF-E.pdf | `28e7982d51d062b1` | 2026-12-28 (`fetch/m540.pdf`) |
+
+### Facts
+
+| Id | Fact | Used at | Source, place | Quote | Status |
+|---|---|---|---|---|---|
+| KR12.1 | 100 Bd, FSK; 10 ms a bit, 70 ms a signal | grid, all timing | SKR12.1 Annex 1, 1.2 and 4.2 | "FSK modulation is used on the radio link at 100 Bd" | verified |
+| KR12.2 | the clock is within 30 ppm | TX grid; ui3 is played up to 60 ppm off (30 for each end) | SKR12.1, 1.2 | "should have an accuracy of 30 parts in 10^6 or better" | verified |
+| KR12.3 | 7-unit constant ratio code, 4 B and 3 Y; other ratios are mutilated | code check | SKR12.1, 1.1; Table 1 (every entry has three Y); 4.5.2 names the inverse "3B/4Y" | "7-unit constant ratio error-detecting code" | verified |
+| KR12.4 | bit 1 first; B = 0, Y = 1 | bit order, polarity of uo5 and ui3 | SKR12.1, Table 1 note 3 | "The bit in bit position 1 is transmitted first; B = 0, Y = 1" | verified |
+| KR12.5 | B is the higher emitted frequency, Y the lower | the sheet's note on the modulator | SKR12.1, Table 1 note 2 | "B represents the higher emitted frequency and Y the lower" | verified |
+| KR12.6 | Table 1: 32 combinations, ITA2 code and 7-unit signal | tables | SKR12.1, Table 1 (text layer and page image read) | "1 A ZZAAA BBBYYYB"; "27 (Carriage return) AAAZA YYYBBBB"; "28 (Line feed) AZAAA YYBBYBB" | verified |
+| KR12.7 | A is start polarity, Z stop polarity | host byte (Z = 1) | SKR12.1, Table 1 note 1 | "A represents start polarity, Z represents stop polarity" | verified; Z = 1 in the host's byte is the sheet's choice |
+| KR12.8 | idle beta BBYYBBY; phasing signal 1 = idle alpha BBBBYYY; phasing signal 2 YBBYYBB | service signals | SKR12.1, Table 2 | "BBBBYYY Phasing signal 1, Idle signal α"; "YBBYYBB Phasing signal 2" | verified |
+| KR12.9 | each signal is sent twice; the second copy follows after four others | DX/RX order | SKR12.1, 4.2 and Figure 2 | "followed by the transmission of four other signals" | verified |
+| KR12.10 | phasing: signal 2 in DX, signal 1 in RX, at least 16 pairs | start of a transmission | SKR12.1, 4.4.2 | "At least sixteen of these signal pairs should be transmitted" | verified |
+| KR12.11 | the receiver phases on 1-2 or 2-1 and at least two further phasing signals in place | phasing, uo6 | SKR12.1, 4.4.3 | "and at least two further phasing signals in the appropriate position" | verified |
+| KR12.12 | CR, LF go before the first traffic | start of traffic | SKR12.1, 4.6.1 | "Immediately prior to the transmission of the first traffic signals" | verified |
+| KR12.13 | in a break, phasing signals 1 in RX and 2 in DX | breaks | SKR12.1, 4.6.2 | "sends, during breaks in the information flow, “phasing signals 1” and “phasing signals 2”" | verified |
+| KR12.14 | four pairs for every 100 DX signals of traffic | forced breaks | SKR12.1, 4.6.2 | "four consecutive phasing signal pairs should occur for every 100 signals" | verified |
+| KR12.15 | the receiver prints from the first CR or LF | print gate | SKR12.1, 4.6.4 | "the receiving station starts printing the received traffic information signals" | verified |
+| KR12.16 | both copies are checked, the unmutilated one is used; different valid copies count as mutilated | combining | SKR12.1, 4.3 | "When both signals appear as unmutilated but different" | verified |
+| KR12.17 | both copies bad or different: print a space or a user-defined error character | 0x80 | SKR12.1, 4.6.5 | "or alternatively an “error character” (to be user-defined)" | verified; the value 0x80 is the sheet's |
+| KR12.18 | stand-by when the share of mutilated signals in a set time reaches a set value | loss of the signal | SKR12.1, 4.6.6 | "the percentage of mutilated signals received has reached a predetermined value" | verified; 16 signals and 50 % are the sheet's |
+| KR12.19 | the end: at least 2 s of alpha right after the last traffic signal, then stand-by | end of a transmission | SKR12.1, 4.6.7.1; Figure 10 counts from the first DX alpha | "at least 2 s of consecutive “idle signals α”" | verified |
+| KR12.20 | the receiver goes to stand-by not less than 210 ms after two consecutive DX alphas | uo6 | SKR12.1, 4.6.7.2 | "at least two consecutive “idle signals α” in the DX position" | verified |
+| KR12.21 | a selective call is sent inverted, 3B/4Y; stations not called go to stand-by | loss test with a selective call | SKR12.1, 4.5.2 and 4.5.5 | "in a 3B/4Y ratio, i.e. inverted with respect to the information signals" | verified |
+| KR12.22 | Figure 10: MESSAGE, break, MESSAGE with four DX and three RX signals lost prints one error symbol | worked example | SKR12.1, Figure 10 (page 26, image read) | "Collective B-mode operation" | verified |
+| KR12.23 | NAVTEX is the collective B-mode | choice of the mode | SKR12.2, Annex II, 2 | "should be in conformity with the collective B-mode" | verified |

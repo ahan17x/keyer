@@ -171,5 +171,19 @@
   "judge_sha256": "c5141a3effdaf80a",
   "fw_sha256": "2e22632de4b4c607",
   "note": "audit: one git status on the main checkout, empty output"
+ },
+ {
+  "order": 12,
+  "id": "sitor_b",
+  "pyid": "sitor_b",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "240 / 240",
+  "rtl": "pass",
+  "runs": 71,
+  "judge_sha256": "be34f251ffae2a07",
+  "fw_sha256": "f4f389d5b7572db7"
  }
 ]
