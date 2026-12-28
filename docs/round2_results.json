@@ -190,7 +190,9 @@
   "fw_sha256": "2e22632de4b4c607",
   "note": "audit: one git status on the main checkout, empty output",
   "gl": "pass",
-  "gl_run": 52306610729
+  "gl_run": 52306610729,
+  "sdf": "pass",
+  "sdf_run": 52306614890
  },
  {
   "order": 12,
@@ -206,7 +208,9 @@
   "judge_sha256": "be34f251ffae2a07",
   "fw_sha256": "f4f389d5b7572db7",
   "gl": "pass",
-  "gl_run": 52306610729
+  "gl_run": 52306610729,
+  "sdf": "pass",
+  "sdf_run": 52306614890
  },
  {
   "order": 13,
@@ -224,7 +228,9 @@
   "note": "landed fail: a broken copy of the judge was not broken for a T1 of 2.47 us (FB-075); the same hand-in passes the corrected judge",
   "first_corrected": "pass",
   "gl": "pass",
-  "gl_run": 52306610729
+  "gl_run": 52306610729,
+  "sdf": "pass",
+  "sdf_run": 52306614890
  },
  {
   "order": 14,
@@ -240,7 +246,9 @@
   "judge_sha256": "84d1afa2f0f6f7cd",
   "fw_sha256": "ab84b2944a31448a",
   "gl": "pass",
-  "gl_run": 52306610729
+  "gl_run": 52306610729,
+  "sdf": "pass",
+  "sdf_run": 52306614890
  },
  {
   "order": 15,
@@ -256,7 +264,9 @@
   "judge_sha256": "ad3d418861985ca8",
   "fw_sha256": "ce38410914d2e914",
   "gl": "pass",
-  "gl_run": 52306610729
+  "gl_run": 52306610729,
+  "sdf": "pass",
+  "sdf_run": 52306614890
  },
  {
   "order": 16,
@@ -272,7 +282,9 @@
   "judge_sha256": "0ee818c79a3e0a8d",
   "fw_sha256": "b0f16cad82462fe9",
   "gl": "pass",
-  "gl_run": 52306610729
+  "gl_run": 52306610729,
+  "sdf": "pass",
+  "sdf_run": 52306614890
  },
  {
   "order": 17,
@@ -289,7 +301,9 @@
   "fw_sha256": "378e51bb60bce3af",
   "note": "host with its own clock, 1 to 15 MHz; 33 MHz and the 11 ns clock-to-output of PCI are not met",
   "gl": "pass",
-  "gl_run": 52306610729
+  "gl_run": 52306610729,
+  "sdf": "pass",
+  "sdf_run": 52306614890
  },
  {
   "order": 18,
@@ -305,7 +319,9 @@
   "judge_sha256": "6e3fba05929dc080",
   "fw_sha256": "e292ad5f2fd78a2f",
   "gl": "pass",
-  "gl_run": 52306610729
+  "gl_run": 52306610729,
+  "sdf": "pass",
+  "sdf_run": 52306614890
  },
  {
   "order": 19,
@@ -321,7 +337,9 @@
   "judge_sha256": "294c1486f3540d7e",
   "fw_sha256": "469e83e8befbf7a4",
   "gl": "pass",
-  "gl_run": 52306610729
+  "gl_run": 52306610729,
+  "sdf": "pass",
+  "sdf_run": 52306614890
  },
  {
   "order": 20,
@@ -337,7 +355,9 @@
   "judge_sha256": "94af72ead55be43f",
   "fw_sha256": "f07a151513726054",
   "gl": "pass",
-  "gl_run": 52306610729
+  "gl_run": 52306610729,
+  "sdf": "pass",
+  "sdf_run": 52306614890
  },
  {
   "order": 21,
