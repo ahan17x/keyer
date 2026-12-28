@@ -364,10 +364,10 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 <!-- counts -->
 | Count | |
 |---|---|
-| Protocols worked | 4 of 40 |
+| Protocols worked | 5 of 40 |
 | Passed on the first try, as it landed | 3 |
-| First hand-in passes once a faulty judge is corrected | 3 |
-| Passed after fixes | 3 |
+| First hand-in passes once a faulty judge is corrected | 4 |
+| Passed after fixes | 4 |
 | Not passed, by reason | rate 1 |
 <!-- /counts -->
 
@@ -381,8 +381,8 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 | 1 | 82 | `ppp_async` | pass | pass | 1 |  | 179 / 179 | pass |  |  |
 | 2 | 90 | `sdi_video` | cannot | cannot | 0 | rate |  |  |  |  |
 | 3 | 75 | `mfm_floppy` | pass | pass | 1 |  | 243 / 243 | pass |  |  |
-| 4 | 73 | `mavlink` | pass | pass | 1 |  | 253 / 253 | FAIL, being looked into |  |  |
-| 5 | 56 | `irig_b` |  |  |  |  |  |  |  |  |
+| 4 | 73 | `mavlink` | fail (judge at fault; the same hand-in then: pass) | pass | 1 |  | 253 / 253 | pass |  |  |
+| 5 | 56 | `irig_b` | pass | pass | 1 |  | 254 / 254 | pass |  |  |
 | 6 | 52 | `iebus` |  |  |  |  |  |  |  |  |
 | 7 | 78 | `nmea0183` |  |  |  |  |  |  |  |  |
 | 8 | 61 | `iso7816_t1` |  |  |  |  |  |  |  |  |

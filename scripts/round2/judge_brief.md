@@ -109,7 +109,13 @@ bytes; mark those tests with `pj.need_sigrok()`. Tests:
   `rig.set_ext`, `rig.driven`, `rig.ns`, `rig.cycles`), `pins`, `max_words`
   (512 if the firmware as it stands needs more than 256 words, else 256), and
   `check(rig)`, which reads only `rig.edges`, `rig.vcd`, `rig.ns`,
-  `rig.cycles`, `rig.clk_hz` and must really decode the message. Well under
+  `rig.cycles`, `rig.clk_hz` and must really decode the message. On the RTL
+  bench nobody reads the outboxes, so a thread blocks on its 17th byte,
+  unless the dict has `"drain": True`: the host then empties both outboxes
+  over SPI during the run, and `check` may also read `rig.out[0]` and
+  `rig.out[1]` (lists of byte values). Use it whenever the role receives, and
+  check the bytes. The host needs up to 2000 cycles to fetch a byte, so end
+  the run at least 3000 cycles after the last byte is due. Well under
   200,000 cycles. A slow protocol may set a module constant `RTL_CLK_HZ`, a
   lower clock with the wire timing still real, and may run its long decode
   tests at such a clock too; say so in TASK.md. `test_{pyid}_rtl_case` runs it

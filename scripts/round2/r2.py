@@ -46,6 +46,12 @@ def sha(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
+def landed():
+    """The firmware and judge now in the repo, by SHA-256."""
+    return "firmware %s judge %s" % (sha("%s/fw/round2/%s.s" % (REPO, pyid))[:16],
+                                     sha("%s/tools/judges_r2/test_judge_%s.py" % (REPO, pyid))[:16])
+
+
 def brief(kind, out):
     with open(out, "w") as f:
         subprocess.check_call([PY, HERE + "/brief.py", kind, str(k)] + rest[:0], stdout=f)
@@ -109,8 +115,15 @@ elif cmd == "rtl":
     print("\n".join((p.stdout + p.stderr).splitlines()[-14:]))
     ok = p.returncode == 0 and c.returncode == 0 and "PASS=1" in p.stdout
     print("RTL %s %s" % (pyid, "pass" if ok else "FAIL\n" + c.stdout[-600:]))
+    with open(base + "/rtl.log", "a") as f:
+        f.write("%s %s %s\n" % (now(), "pass" if ok else "FAIL", landed()))
     sys.exit(0 if ok else 1)
 elif cmd == "record":
+    if json.loads(rest[0]).get("rtl") == "pass":             # FB-073
+        with open(base + "/rtl.log") as f:
+            last = f.read().splitlines()[-1]
+        if not last.endswith("pass " + landed()):
+            sys.exit("the last RTL run is not a pass of what is in the repo: " + last)
     res = round2.results()
     old = [x for x in res if x["order"] == k]
     x = old[0] if old else {"order": k, "id": e["id"], "pyid": pyid}

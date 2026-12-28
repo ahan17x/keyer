@@ -600,9 +600,14 @@ def drive(rig, sc, rate=1.0):
                             and len(rig.out[0]) + len(rig.out[1]) >= report):
             break
     rig.run(cycles=ms(clk, 2 * REPORT_MS))
-    assert not (rig.out[0] and rig.out[1]), "bytes came from both outboxes"
-    tid = 1 if rig.out[1] else 0
+    tid = report_outbox(rig)
     return Run(clk, rig.edges(TX), rig.cycle, bytes(rig.out[tid]), list(rig.out_at[tid]), peer.log, sc, peer)
+
+
+def report_outbox(rig):
+    """The thread whose outbox carries the reports."""
+    assert not (rig.out[0] and rig.out[1]), "bytes came from both outboxes"
+    return 1 if rig.out[1] else 0
 
 
 def run_fw(sc, clk_hz, rate=1.0, symbols=None):
@@ -687,16 +692,24 @@ def check_acks_prompt(pk, run):
             "more than %d host packets go out between a command and its COMMAND_ACK" % ACK_BEHIND)
 
 
-def check_reports(run):
-    pos = 0
-    ends = [end for _, end, it in run.log if it.records]
-    for n, r in enumerate(run.sc.records()):
-        got = run.out[pos:pos + len(r)]
+def check_report_bytes(out, sc):
+    """The outbox holds the reports `sc` asks for, all of them and nothing
+    else. Returns the index of each report's last byte."""
+    pos, last = 0, []
+    for n, r in enumerate(sc.records()):
+        got = out[pos:pos + len(r)]
         assert got == r, "report %d: %s, wanted %s" % (n, got.hex(), r.hex())
         pos += len(r)
-        late = run.out_at[pos - 1] - ends[n]
+        last.append(pos - 1)
+    assert out[pos:] == b"", "the outbox holds more than the reports: %s" % out[pos:].hex()
+    return last
+
+
+def check_reports(run):
+    ends = [end for _, end, it in run.log if it.records]
+    for n, (i, end) in enumerate(zip(check_report_bytes(run.out, run.sc), ends)):
+        late = run.out_at[i] - end
         assert late <= ms(run.clk, REPORT_MS), "report %d ends %.2f ms after its packet" % (n, 1000.0 * late / run.clk)
-    assert run.out[pos:] == b"", "the outbox holds more than the reports: %s" % run.out[pos:].hex()
 
 
 def check(run):
@@ -1184,7 +1197,11 @@ def _max_words():
 
 def rtl_case(clk_hz=pj.CLOCKS[0]):
     """For the RTL and the bench. It is under 200,000 cycles at RTL_CLK_HZ,
-    which this module names for the RTL run."""
+    which this module names for the RTL run. "drain": the bench's host empties
+    both outboxes over SPI during the run, into rig.out. The report must be
+    whole: it ends at most REPORT_MS after the command, which leaves the host
+    over 5 ms (52,000 cycles at 10 MHz) to read it. Every call builds a new
+    scenario and a new Peer, since a Peer keeps state."""
     sc = rtl_scenario()
     inbox = sc.host_bytes()[0][1]
     assert len(inbox) <= 16
@@ -1193,9 +1210,10 @@ def rtl_case(clk_hz=pj.CLOCKS[0]):
 
     def check_(rig):
         check_packets(deframe(check_line(rig.edges(TX), rig.clk_hz, cycles), rig.clk_hz), sc)
+        check_report_bytes(bytes(rig.out[report_outbox(rig)]), sc)
 
     return dict(fw=FW, clk_hz=clk_hz, symbols={}, inbox=list(inbox), models=[Peer(clk_hz, sc.items)], cycles=cycles,
-                pins={"rx": RX, "tx": TX}, max_words=_max_words(), check=check_)
+                pins={"rx": RX, "tx": TX}, max_words=_max_words(), drain=True, check=check_)
 
 
 def run_case(case, path=None):
@@ -1224,3 +1242,15 @@ def test_mavlink_selfcheck_rtl_case(ack_wait):
     rig.run(cycles=case["cycles"])
     case["check"](rig)
     assert len(content(rig.edges(TX), RTL_CLK_HZ, rig.cycle)) == 2
+    # the report wrong, short, missing, too long, or spread over both outboxes
+    good = list(rig.out[1])
+    for out in ({0: [], 1: list(flip(good, 9, 1))}, {0: [], 1: good[:-1] + [BAD]}, {0: [], 1: good[:-1]},
+                {0: [], 1: []}, {0: [], 1: good + [0]}, {0: good[:9], 1: good[9:]}):
+        rig.out = out
+        with pytest.raises(AssertionError, match="report 0|more than the reports|both outboxes"):
+            case["check"](rig)
+    rig.out = {0: good, 1: []}
+    case["check"](rig)
+    # every call has its own peer, unused so far
+    a, b = rtl_case(RTL_CLK_HZ)["models"][0], rtl_case(RTL_CLK_HZ)["models"][0]
+    assert case["drain"] and a is not b and a is not case["models"][0] and not (a.begun or a.n or a.log)

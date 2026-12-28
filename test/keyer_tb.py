@@ -77,6 +77,26 @@ class Pads:
         self.flush()
 
 
+async def drain_while(ls, spi, cycles, out):
+    """Run `cycles` cycles of the lockstep `ls` (its run()) while the host
+    empties both outboxes over SPI, one after the other without a pause, and
+    appends the bytes to out[0] and out[1]. The host's last transaction is
+    finished after the cycles, under the comparison too."""
+    going = [True]
+
+    async def host():
+        while going[0]:
+            for t in (0, 1):
+                out[t] += await spi.drain_outbox(t)
+
+    task = cocotb.start_soon(host())
+    await ls.run(cycles)
+    going[0] = False
+    while not task.done():
+        await ls.run(50)
+    task.result()                           # a failed read is not lost
+
+
 class SpiMaster:
     """Mode 0 master driving the host SPI pins. half = half SCK period in clk cycles."""
 

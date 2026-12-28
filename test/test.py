@@ -16,7 +16,7 @@ from cocotb.triggers import ClockCycles, ReadOnly, RisingEdge
 import keyerasm
 import protomodels as pm
 import sigrok_dump
-from keyer_tb import (PADS_ONLY, Lockstep, Pads, clock, SpiMaster, reset, R_CTRL, R_ID, R_IMEM_ADDR,
+from keyer_tb import (PADS_ONLY, Lockstep, Pads, clock, drain_while, SpiMaster, reset, R_CTRL, R_ID, R_IMEM_ADDR,
                      R_IMEM_DATA, R_INBOX0, R_LEVELS, R_OUTBOX0, R_PINMODE, R_PINS,
                      R_STAT, R_PINOUT, R_PC0, R_PC1, R_IRQEN, R_CR_CTRL, R_CAP_CFG,
                      R_CAP_BUF, R_REP_CFG, R_REP_BUF, R_CR_COUNT)
@@ -359,9 +359,11 @@ async def test_pads_capture_replay_demo(dut):
 # ---------------------------------------------------------------- lockstep
 
 async def lockstep_firmware(dut, words, cycles, models=(), run_mask=0b01, pc1=0,
-                            inbox0=(), inbox1=(), half=4, after_load=None, run_after=False):
+                            inbox0=(), inbox1=(), half=4, after_load=None, run_after=False, out=None):
     """Load firmware over SPI with the ISS mirroring every host action, then
-    run both machines in lockstep for `cycles` cycles."""
+    run both machines in lockstep for `cycles` cycles. With `out` (a dict
+    {0: [], 1: []}) the host also empties both outboxes over SPI all through
+    those cycles and appends what it reads (keyer_tb.drain_while)."""
     pads = await start(dut)
     spi = SpiMaster(dut, pads, half=half)
     ls = Lockstep(dut, pads, models=models)
@@ -383,7 +385,10 @@ async def lockstep_firmware(dut, words, cycles, models=(), run_mask=0b01, pc1=0,
     task = cocotb.start_soon(host())
     while not task.done():                  # lockstep covers the host's SPI traffic too
         await ls.run(500)
-    await ls.run(cycles)
+    if out is None:
+        await ls.run(cycles)
+    else:
+        await drain_while(ls, spi, cycles, out)
     assert ls.retired > 0
     if PADS_ONLY:
         await ls.audit(half)                # the end state, at the pads

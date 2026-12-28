@@ -5677,3 +5677,35 @@ c_library_v2 `17d42c31`, rust-mavlink `d2d6bbf3`, c_uart_interface_example
 The limits in TASK.md marked "this sheet's" (edge tolerance, idle times,
 answer and report times, TX high after reset) are not MAVLink's: the sources
 give none.
+
+## Round 2 order 5: `irig_b`
+
+Written 2026-12-28 from the source below, read in this session. Page numbers are the document's own.
+
+### Sources
+
+| # | Document | URL | sha256 | Fetched |
+|---|---|---|---|---|
+| SKR5.1 | IRIG Serial Time Code Formats, RCC 200-16, August 2016, Range Commanders Council | <https://web.archive.org/web/2018id_/http://www.wsmr.army.mil/RCCsite/Documents/200-16_IRIG_Serial_Time_Code_Formats/200-16_IRIG_Serial_Time_Code_Formats.pdf> | `1ed96276cab951be` | 2026-12-28 (the registered copy, `sources/A/irig_b.pdf`; hash checked in this session) |
+
+No other source was needed.
+
+### Facts
+
+| # | Fact | Used at | Source | Quote | Status |
+|---|---|---|---|---|---|
+| KR5.1 | A format B frame is one second and starts with two 8 ms pulses in a row, P0 then Pr. Pr is index count 0; P0 is index count 99 of the frame before | frame start on both lines | SKR5.1 5.3 (p. 5-5), 3.4 (p. 3-1) | "identified by two consecutive 8.0-ms bits, P0 and Pr" | verified |
+| KR5.2 | 100 pulses a second, one each 10 ms, measured between leading edges; the leading edge is the on-time point | the 10 ms grid | SKR5.1 3.3, table 3-1 (p. 3-1), table 5-6 (p. 5-9) | "The on-time reference point for all bits is the leading edge of the bit." | verified |
+| KR5.3 | B004 is format B, pulse width code, no carrier, with BCD time of year, BCD year, control functions and SBS. Coded expressions 0 to 7 are all permissible for B: 0 TOY CF SBS, 1 TOY CF, 2 TOY, 3 TOY SBS, 4 TOY YEAR CF SBS, 5 TOY YEAR CF, 6 TOY YEAR, 7 TOY YEAR SBS | choice of format; the judge's senders | SKR5.1 figure 4-1 (p. 4-1), table 4-1 (p. 4-2) | "BCDTOY, BCDYEAR, CF, SBS" | verified |
+| KR5.4 | A 0 and an index marker are 2 ms long, a 1 is 5 ms | widths | SKR5.1 5.3 (p. 5-5), table 5-6 (p. 5-9) | "duration of 2.0 ms and a binary 1 has duration of 5.0 ms" | verified |
+| KR5.5 | Position identifiers P1 to P9 and P0, at index counts 9, 19, ... 99, and Pr are 8 ms long | widths, structure check | SKR5.1 table 5-6 (p. 5-9), 3.5 (p. 3-2) | "Position identifiers: 8 ms" | verified |
+| KR5.6 | BCD places, least significant bit first: seconds 1-4, 6-8; minutes 10-13, 15-17; hours 20-23, 25-26; days 30-33, 35-38, 40-41; year 50-53, 55-58 | frame layout | SKR5.1 table 5-4 (p. 5-7), table 3-3 (p. 3-2), figure 5-2 (p. 5-6) | "The LSB occurs first." | verified. Table 5-5 prints weight 20 for counts 57 and 58; table 5-4 and figure 5-2 print 40 and 80, which are used |
+| KR5.7 | Control functions 1 to 9 at counts 60-68, 10 to 18 at 70-78; straight binary seconds of the day, 17 bits, 2^0 to 2^8 at 80-88 and 2^9 to 2^16 at 90-97 | frame layout | SKR5.1 table 5-4 (p. 5-7), 3.7 (p. 3-3) | "beginning with the LSB (20) at index count 80" | verified ("20" is 2 to the power 0) |
+| KR5.8 | Every count that carries nothing else holds an index marker, 2 ms: 5, 14, 18, 24, 27, 28, 34, 42-48, 54, 98; also the places of a word a format leaves out | layout; formats B000 to B007 read as zeros | SKR5.1 3.9 (p. 3-4), table 5-4 | "Index markers occur at each index count position, which is not assigned" | verified (the list computed from table 5-4) |
+| KR5.9 | At 2400 the clock and the SBS read 0 and the day goes on; after day 365, or 366 in a leap year, comes day 001 | the generator's counting | SKR5.1 3.6 (p. 3-2) | "reads day 001 at 2400 of day 365 or day 366 in a leap year" | verified |
+| KR5.10 | The year is two BCD digits and counts to 2099. Leap years are the Gregorian ones, 2000 among them, so within 2000 to 2099 every year divisible by 4 | the generator's counting | SKR5.1 3.6 (p. 3-2), A.1 (p. A-1) | "cycles to the next year on January 1st of each year" | verified; the last clause computed |
+| KR5.11 | Any control bits may take any value in any frames; their meaning is the user's | random CF bits, updates | SKR5.1 5.3 (p. 5-5) | "can be programmed to read a binary 1 or 0 during any specified" | verified |
+| KR5.12 | Level shift jitter of format B, pulse to pulse on the leading edges: at most 200 ns; rise time at most 1 us | the 200 ns limit (rise time is the driver's) | SKR5.1 table C-1 (p. C-1), 3.2 (p. 3-1) | "variation at the 50% amplitude points on the leading edges of successive pulses" | verified |
+| KR5.13 | Worked frame: figure 5-2 draws the frame of day 173, 21 h 18 min 42 s, year 03, control bits 0, and names that time. The drawn SBS bits give 76722 = 21 x 3600 + 18 x 60 + 42 | `_selfcheck_vectors`, TASK.md | SKR5.1 figure 5-2 (p. 5-6) | "173 Days, 21 Hours, 18 Minutes, 42.750 Seconds" | verified; widths measured on the page rendered at 600 dpi |
+| KR5.14 | A pulse is the high level | polarity | SKR5.1 figures 4-2 (p. 4-6) and 5-2 (p. 5-6), drawn | "ON-TIME 1 PPS" (figure 4-2, over B000's rising edge) | verified (drawing) |
+| KR5.15 | The source gives no checksum, no answer to a frame, no receiver tolerance and no tolerance for the pulse widths | TASK.md marks these as its own rules | SKR5.1, whole text | (none: an absence) | verified by reading all chapters |

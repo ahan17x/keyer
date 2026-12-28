@@ -43,14 +43,30 @@
   "order": 4,
   "id": "mavlink",
   "pyid": "mavlink",
-  "first": "pass",
+  "first": "fail",
   "status": "pass",
   "reason": "",
   "handins": 1,
   "words": "253 / 253",
-  "rtl": "FAIL, being looked into",
+  "rtl": "pass",
   "runs": 20,
-  "judge_sha256": "fcc21a77fdb12998",
-  "fw_sha256": "c372f99fcd9855cd"
+  "judge_sha256": "3bcc608c11045be9",
+  "fw_sha256": "c372f99fcd9855cd",
+  "first_corrected": "pass",
+  "note": "landed fail: the judge RTL case lacked a host that empties the outbox (FB-072)"
+ },
+ {
+  "order": 5,
+  "id": "irig_b",
+  "pyid": "irig_b",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "254 / 254",
+  "rtl": "pass",
+  "runs": 63,
+  "judge_sha256": "8445b47abd322cb2",
+  "fw_sha256": "243fd45a923f9983"
  }
 ]

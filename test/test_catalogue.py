@@ -33,7 +33,10 @@ import proto_judge as pj  # noqa: E402
 
 class Recorder:
     """What a judge's models and check see of a run (proto_judge.Rig's
-    interface): the machine, the clock, and the pads from the lockstep."""
+    interface): the machine, the clock, and the pads from the lockstep. A case
+    with "drain": True has a host that empties both outboxes over SPI during
+    the run, as proto_judge.Rig does; without it nobody reads them, and a
+    thread blocks on its 17th byte (FB-072)."""
 
     edges = pj.Rig.edges
     vcd = pj.Rig.vcd
@@ -48,6 +51,7 @@ class Recorder:
         self.m = None
         self.t0 = None          # the ISS cycle in which the firmware starts
         self.trace = []
+        self.out = {0: [], 1: []}       # what the host read, if the case says drain
 
     @property
     def cycle(self):
@@ -109,7 +113,7 @@ def _make(modname):
             # As test.py's lineage_off(), but after start() has turned it on.
             models.insert(0, _LineageOff(dut))
         await lockstep_firmware(dut, words[:used], case["cycles"], models=models,
-                                inbox0=case["inbox"])
+                                inbox0=case["inbox"], out=rec.out if case.get("drain") else None)
         assert rec.t0 is not None, "the firmware never started"
         case["check"](rec)
     return run

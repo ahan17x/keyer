@@ -2334,6 +2334,42 @@ changes when its kept recording is judged again (the worklog of
   reading `check`, because its runs take five hours and the bench was
   waiting. A long run is read when it ends, not skipped.
 
+### FB-072 2026-12-28 round 2, `mavlink`'s judge and test/test_catalogue.py: the RTL case needs a host that empties the outbox, and the RTL bench has none
+
+- **Symptom:** the first hand-in passed all 95 tests of the judge on the
+  golden model and failed the same judge's `rtl_case` on the RTL: "0
+  COMMAND_ACKs on TX, 1 wanted". No cycle differed between RTL and model.
+- **Root cause:** `proto_judge.Rig` pops both outboxes every cycle;
+  `test_catalogue.py` never reads them. The case's one packet gives a report
+  of more than 16 bytes, so thread 1 filled its outbox (16 at cycle 41,020)
+  and blocked there before the packet's end. TASK.md promises a host that
+  empties the outboxes at once, so the firmware is right. The judge writer
+  had not been told that the RTL bench differs, and its `test_..._rtl_case`
+  runs on the Rig, which hides it.
+- **Found by:** the RTL run of the first hand-in; shown on the golden model
+  by the same case with the pops taken out.
+- **Fix:** a case may say `"drain": True`: the bench's host then empties both
+  outboxes over SPI all through the run, on the RTL and at the pads
+  (`keyer_tb.drain_while`), and the check sees the bytes in `rig.out`. No
+  catalogue case says it, so none changes. The judge brief states it.
+  The judge was sealed again. The landed first try stays a fail
+  (docs/ROUND2.md 4.3).
+- **Now covered by:** the case itself, on the RTL.
+
+### FB-073 2026-12-28 round 2, the record: `mavlink`'s RTL column was pushed as "pass" after a run that failed
+
+- **Symptom:** commit 06b39282 says "RTL lockstep" passed; the run had failed
+  (FB-072).
+- **Root cause:** the step was chained as `r2.py rtl 4 | tail -3 && r2.py
+  record ...`. Without `pipefail` the pipe's exit code is `tail`'s, so the
+  record was written after a failure.
+- **Found by:** reading the output of the same command. Corrected in the next
+  commit, 4a7fe360, five minutes later.
+- **Fix:** `r2.py rtl` writes its verdict to `<base>/rtl.log`, and `r2.py
+  record` refuses `"rtl": "pass"` unless the last line there is a pass of the
+  firmware and judge now in the repo (by SHA-256).
+- **Now covered by:** that check. Orders 1, 3 and 5 were run again under it.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory

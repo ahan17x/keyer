@@ -62,7 +62,7 @@ from cocotb.triggers import ReadOnly, RisingEdge
 
 import keyersim_n
 import test_catalogue as tc
-from keyer_tb import Pads, SpiMaster, ival, reset, R_INBOX0, R_OUTBOX0
+from keyer_tb import Pads, SpiMaster, drain_while, ival, reset, R_INBOX0, R_OUTBOX0
 from keyer_tb import clock as clock_start
 from test import GL, lockstep_firmware
 
@@ -335,7 +335,10 @@ async def run_pads_case(dut, modname, clock=True, control=None, log=None, notes=
         await spi.run(0b01)
 
     await ls.host(host(), step=500)                     # lockstep_firmware's step
-    await ls.run(case["cycles"])
+    if case.get("drain"):
+        await drain_while(ls, spi, case["cycles"], rec.out)
+    else:
+        await ls.run(case["cycles"])
     assert rec.t0 is not None, "the firmware never started"
     case["check"](rec)
     recorded = len(rec.trace)
@@ -383,7 +386,8 @@ def _make_agree(modname):
         models = [rec] + [tc.Adapt(f, rec) for f in case["models"]]
         if case.get("max_words", 256) > 256:
             models.insert(0, tc._LineageOff(dut))
-        await lockstep_firmware(dut, words, case["cycles"], models=models, inbox0=case["inbox"])
+        await lockstep_firmware(dut, words, case["cycles"], models=models, inbox0=case["inbox"],
+                                out=rec.out if case.get("drain") else None)
         case["check"](rec)
         # 2. this mode, after a fresh reset (the clock already runs)
         rec2, _ = await run_pads_case(dut, modname, clock=False, log=dut._log)
