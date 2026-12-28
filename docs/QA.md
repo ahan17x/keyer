@@ -5,6 +5,11 @@ candidate). The hardware session reads "Bugs for the hardware session",
 the firmware session "Bugs for the firmware session". Decisions and the
 worklog are in `docs/QA_LOG.md`. Nothing here edits `src/` or `fw/`.
 
+## Red team of the timing proofs on branch `proof2`, 2026-12-28: round 1 of 2 done
+
+QA's 18 P1b bugs are all caught there. Of 30 new bugs, 10 pass every task (section "Red team 20").
+Round 2 runs. The verdict on P1b follows with it.
+
 ## Still open, worst first (re-check round of 2026-12-28, master 620cba2)
 
 Nothing is open in the chip. No high finding is open. Everything below is
@@ -477,6 +482,31 @@ accepted. The two are notes, not an open bug: `r_dupkey`, a second
 `source_files:` key in info.yaml (YAML readers take the last, the check the
 first), and `r_constblk`, `always @(*) nc = NC8;`, which no simulator ever runs
 (the register reads x, so the RTL tests would show it). Files: `test/qa/redteam_19/`.
+
+### Red team 20: the 43 timing tasks of branch `proof2` (2026-12-28)
+
+`proof2` at 8e71b75 (D-119), the RTL at keyer-s5. QA's own runner `test/qa/recheck_proof2/rt.py`
+plants a bug with proof2's builder and runs every task whose model holds the edited file. Nothing
+here is a bug in the chip. "Refused" means the suite goes red without a trace: an induction step
+fails, or Yosys will not build a model with two clock edges.
+
+**QA's 18 P1b bugs: all 18 caught, on both tile kinds** (36 plants, `p1b.txt`; QA's own text of each
+bug, not proof2's copy). The clean run: 43 of 43 tasks pass on this Mac too (`tasks43.txt`).
+
+**Round 1: 30 new bugs, 16 caught, 4 refused, 10 pass every task** (`r1.txt`). What was caught
+includes a counter fault 4,099 cycles deep and a CRC residue wrong in one bit. The ten that pass:
+
+| Bug | What the chip would do | Why no task sees it |
+|---|---|---|
+| `rst_mem` | every reset writes 0 over the first word of the program | the tasks assert nothing while `rst_n` is low, and `tile_U`'s reference memory takes whatever the port writes, so a stray write in reset is "the last word written" |
+| `bist_write` | no program word is ever written | `sram_track.v` looks at the macro's BIST enable for reads and not for writes |
+| `dly_low` | the macro's delay pin tied the wrong way | `sram_track.v` ignores the pin |
+| `isa_setclr`, `isa_wt01` | SET drives low and CLR high; WT0 waits for 1 | the RTL and the references take the encodings from the same header, `keyer_isa.vh` |
+| `clk_tile_inv` | every tile runs on the falling edge | `chip_T` checks each tile's inputs and reset, not its clock |
+| `tile_kind` | tile 0 has 256 words, tiles 1 and 2 have 512 | `chip_T` puts a stand-in for each tile and never checks which kind it is |
+| `rst_pads` | all eight bidirectional pads driven low during reset | `chip_T` checks the pads only outside reset |
+| `rst_irq` | IRQ is high during reset | `uo_out[1:0]` is checked only outside reset |
+| `synth_only` | uo2 to uo7 a cycle late in the chip that is built | the tile and the top are read with `FORMAL` defined; synthesis defines `SYNTHESIS` |
 
 ## Bugs for the firmware session
 

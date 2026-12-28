@@ -1,0 +1,53 @@
+sync_negedge    s0   NO VERDICT     3 s  s0pins_X ERROR, s0tile_P ERROR, s0tile_F ERROR, s0tile_G ERROR, s0tile_W ERROR, s0tile_U ERROR, s0pins_P ERROR  | the first synchroniser flop takes the pads on the falling edge: a level can be a cycle early
+sync_negedge    s5   NO VERDICT     3 s  pins_X ERROR, tile_P ERROR, tile_F ERROR, tile_G ERROR, tile_W ERROR, tile_U ERROR, pins_P ERROR  | the first synchroniser flop takes the pads on the falling edge: a level can be a cycle early
+clk_pins_inv    s5   NO VERDICT    42 s  tile_P ERROR, tile_F ERROR, tile_G ERROR, tile_W ERROR, tile_U ERROR  | the pin unit runs on the falling edge: every pin edge moves by half a cycle
+clk_pins_inv    s0   NO VERDICT    44 s  s0tile_P ERROR, s0tile_F ERROR, s0tile_G ERROR, s0tile_W ERROR, s0tile_U ERROR  | the pin unit runs on the falling edge: every pin edge moves by half a cycle
+clk_tile_inv    chip NOT CAUGHT    16 s  chip_T  | every tile runs on the falling edge, the crossbar and front end on the rising one
+rst_pads        chip NOT CAUGHT    15 s  chip_T  | the chip drives all eight bidirectional pads low while it is in reset
+clk_ser_gate    s5   NO VERDICT    77 s  tile_R ERROR, tile_F ERROR, tile_G ERROR  | the serializer's clock stops while a capture is armed: a frame stands still
+clk_ser_gate    s0   NO VERDICT    71 s  s0tile_R ERROR, s0tile_F ERROR, s0tile_G ERROR  | the serializer's clock stops while a capture is armed: a frame stands still
+rst_irq         s0   NOT CAUGHT   101 s  s0tile_M s0tile_P s0tile_F s0tile_G s0tile_W s0tile_H s0tile_U s0tile_R  | IRQ is raised for as long as the chip is in reset
+rst_irq         s5   NOT CAUGHT   105 s  tile_M tile_P tile_F tile_G tile_W tile_H tile_U tile_R  | IRQ is raised for as long as the chip is in reset
+rst_mem         s5   NOT CAUGHT   102 s  tile_U tile_F tile_G tile_W tile_H tile_P tile_R tile_M  | a reset writes 0 over the first word of the program (3.1: contents are preserved)
+bist_write      s5   NOT CAUGHT    36 s  tile_U tile_F tile_G  | the macro is in BIST mode in every write cycle: no program word is ever written
+bist_write      s0   NOT CAUGHT    29 s  s0tile_U s0tile_F s0tile_G  | the macro is in BIST mode in every write cycle: no program word is ever written
+dly_low         s5   NOT CAUGHT    36 s  tile_U tile_F tile_G  | the macro's delay pin is tied the wrong way
+tile_kind       chip NOT CAUGHT    14 s  chip_T  | tile 0 has 256 words and tiles 1 and 2 have 512
+dly_low         s0   NOT CAUGHT    31 s  s0tile_U s0tile_F s0tile_G  | the macro's delay pin is tied the wrong way
+rst_mem         s0   NOT CAUGHT    95 s  s0tile_U s0tile_F s0tile_G s0tile_W s0tile_H s0tile_P s0tile_R s0tile_M  | a reset writes 0 over the first word of the program (3.1: contents are preserved)
+isa_setclr      s5   NOT CAUGHT   294 s  tile_P tile_W core_old core_S core_C core_D core_H core_R core_E tile_F tile_G tile_H tile_U tile_R tile_M core_V ser_X cap_X fifo_X pins_P pins_X  | the opcodes of SET and CLR are exchanged in the header: SET drives low
+isa_setclr      s0   NOT CAUGHT   299 s  s0tile_P s0tile_W s0core_old s0core_S s0core_C s0core_D s0core_H s0core_R s0core_E s0tile_F s0tile_G s0tile_H s0tile_U s0tile_R s0tile_M s0core_V s0ser_X s0cap_X s0fifo_X s0pins_P s0pins_X  | the opcodes of SET and CLR are exchanged in the header: SET drives low
+isa_wt01        s5   NOT CAUGHT   301 s  tile_P core_C core_old core_S core_D core_H core_R core_E tile_F tile_G tile_W tile_H tile_U tile_R tile_M core_V ser_X cap_X fifo_X pins_P pins_X  | the opcodes of WT0 and WT1 are exchanged in the header
+synth_only      s0   NOT CAUGHT   133 s  s0tile_P s0tile_F s0tile_G s0tile_W s0tile_H s0tile_U s0tile_R s0tile_M  | uo2 to uo7 are a cycle late in the chip that is built, not in the text the proofs read
+fifo_rst_other  s5   caught         2 s  tile_W BMC: counterexample in frame 3 | a soft reset empties the other thread's inbox too
+fifo_rst_other  s0   caught         2 s  s0tile_W BMC: counterexample in frame 3 | a soft reset empties the other thread's inbox too
+synth_only      s5   NOT CAUGHT   143 s  tile_P tile_F tile_G tile_W tile_H tile_U tile_R tile_M  | uo2 to uo7 are a cycle late in the chip that is built, not in the text the proofs read
+ser_rst_run     s5   caught         3 s  tile_R BMC: counterexample in frame 4 | a host RUN write resets the serializer in mid-frame
+ser_rst_run     s0   caught         3 s  s0tile_R BMC: counterexample in frame 4 | a host RUN write resets the serializer in mid-frame
+cap_rst_soft    s0   caught         3 s  s0tile_R BMC: counterexample in frame 3 | a soft reset of thread 0 clears the capture set-up
+cap_rst_soft    s5   caught         4 s  tile_R BMC: counterexample in frame 3 | a soft reset of thread 0 clears the capture set-up
+halt_softrst    s5   caught         2 s  core_old BMC: counterexample in frame 5 | a soft reset clears the halted flag
+start_clr_dly   s5   caught         9 s  core_D k-induction base case: counterexample in cycle 4 (core_props.sv:191) | START of a thread that is running begins its DELAY again
+start_clr_dly   s0   caught         9 s  s0core_D k-induction base case: counterexample in cycle 4 (core_props.sv:197) | START of a thread that is running begins its DELAY again
+sett_zero       s5   caught         3 s  core_V BMC: counterexample in frame 3 | SETT 0 leaves 65535 in the prescaler
+sett_zero       s0   caught         3 s  s0core_V BMC: counterexample in frame 3 | SETT 0 leaves 65535 in the prescaler
+timer_stops     s5   refused       14 s  core_V the induction step fails, k = 2; no violation in the first cycles | a thread's timer stands still while the thread is stopped
+timer_stops     s0   refused       14 s  s0core_V the induction step fails, k = 2; no violation in the first cycles | a thread's timer stands still while the thread is stopped
+irqen_second    s5   caught         4 s  tile_M BMC: counterexample in frame 51 | a second IRQEN byte overwrites the first
+rd_latch        s5   caught         1 s  tile_M BMC: counterexample in frame 21 | bit 0 of a program word reads back 0 while thread 0 is halted
+rd_latch        s0   caught         1 s  s0tile_M BMC: counterexample in frame 21 | bit 0 of a program word reads back 0 while thread 0 is halted
+imem_rd_run     s5   caught         1 s  tile_M BMC: counterexample in frame 19 | the first word of a program read is fetched while a thread runs: it loses a slot
+irqen_second    s0   caught         5 s  s0tile_M BMC: counterexample in frame 51 | a second IRQEN byte overwrites the first
+imem_rd_run     s0   caught         1 s  s0tile_M BMC: counterexample in frame 19 | the first word of a program read is fetched while a thread runs: it loses a slot
+ser_od_old      s5   caught         0 s  pins_X BMC: counterexample in frame 3 | a serializer write overrides an OD of the same cycle
+ser_od_old      s0   caught         0 s  s0pins_X BMC: counterexample in frame 3 | a serializer write overrides an OD of the same cycle
+cap_4094        s5   caught       113 s  cap_X PDR: counterexample in frame 4099 | a quiet stretch is closed one cycle early
+addr_carry      s5   caught         1 s  cap_X BMC: counterexample in frame 4 | base and index are ORed, not added
+addr_carry      s0   caught         1 s  s0cap_X BMC: counterexample in frame 4 | base and index are ORed, not added
+cap_4094        s0   caught       122 s  s0cap_X PDR: counterexample in frame 4101 | a quiet stretch is closed one cycle early
+crc_residue     s5   caught        20 s  ser_X PDR: counterexample in frame 52 | a good CRC-16 is never reported
+crc_residue     s0   caught        17 s  s0ser_X PDR: counterexample in frame 49 | a good CRC-16 is never reported
+front_ver       chip caught        23 s  chip_T PDR: counterexample in frame 133 | MCID reports the older front end
+sck_gated       chip caught         2 s  chip_T BMC: counterexample in frame 5 | a tile that is not selected reads pin 8 as 0
+pass_src3       chip caught        33 s  chip_T PDR: counterexample in frame 643 | uo pins can only pass pins 0 to 7
+isa_wt01        s0   NOT CAUGHT   395 s  s0tile_P s0core_C s0core_old s0core_S s0core_D s0core_H s0core_R s0core_E s0tile_F s0tile_G s0tile_W s0tile_H s0tile_U s0tile_R s0tile_M s0core_V s0ser_X s0cap_X s0fifo_X s0pins_P s0pins_X  | the opcodes of WT0 and WT1 are exchanged in the header
