@@ -99,6 +99,11 @@ bytes; mark those tests with `pj.need_sigrok()`. Tests:
   on: a corrupted incoming message gets the response the source requires.
 - `test_{pyid}_broken`: an edited copy of the recording (`pj.invert`) does not
   decode to the same content.
+  Every broken copy must be wrong for any firmware TASK.md allows, not only for
+  one near a limit: place the edit from the recording's own events and the
+  limit itself, never by a fixed step from where the firmware put the edge
+  (FB-075). Your self-checks run the copies on right devices at both ends and
+  in the middle of every limit, and each copy must be caught on all of them.
 - Self-checks with no firmware: `_selfcheck_vectors` (the source's worked
   examples, a CRC test value or frame, reproduced by your encoder and
   decoder; if the source prints none, say so in report.md),

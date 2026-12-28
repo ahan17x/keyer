@@ -2407,6 +2407,9 @@ changes when its kept recording is judged again (the worklog of
   placed from the recording's own last change of the data, not from its DAV.
   The judge is sealed again. The landed first try stays a fail
   (docs/ROUND2.md 4.3).
+- **Now covered by:** the judge brief's new rule: a broken copy is placed from
+  the limit itself, and the self-checks run every copy on right devices at
+  both ends and in the middle of each limit.
 
 ## Worklog
 
