@@ -1005,8 +1005,9 @@ def test_gpib_errors(name, clk_hz):
 
 
 def broken_copies(run):
-    """Edited recordings: (what, Rec, whether the content must differ; else a
-    fault must appear)."""
+    """Edited recordings: (what, Rec, the fault that must appear, or None when
+    the content must differ). Every edit is placed from the recording's own
+    edges, so it is wrong whatever legal speed the device has."""
     r = run.rec
     own = [x for x in transfers(r) if x.own and x.acc]
     assert own, "the device sent nothing: no recording to break"
@@ -1014,16 +1015,29 @@ def broken_copies(run):
     e = r.e
     hold = r.next("DAV", 1, x.at)
     yield "a data line inverted for one byte", recording(run.rig, {
-        "D3": pj.invert(e["D3"], x.at - 1, hold + 1)}), True
+        "D3": pj.invert(e["D3"], x.at - 1, hold + 1)}), None
     yield "the byte's DAV pulse removed", recording(run.rig, {
-        "DAV": pj.invert(e["DAV"], x.at, hold)}), True
+        "DAV": pj.invert(e["DAV"], x.at, hold)}), None
     last = next(y for y in own if y.end)
     yield "END removed", recording(run.rig, {
-        "oEOI": pj.invert(e["oEOI"], last.at - 1, r.next("DAV", 1, last.at) + 1)}), True
-    d = r.last(["oDAV"], x.at)
-    early = int(0.3e-6 * r.clk)
-    yield "DAV 0.3 us early", recording(run.rig, {
-        "oDAV": pj.invert(e["oDAV"], d - early, d)}), False
+        "oEOI": pj.invert(e["oEOI"], last.at - 1, r.next("DAV", 1, last.at) + 1)}), None
+    edge, d = early_edge(r, own)
+    yield "DAV 1.7 us after the data", recording(run.rig, {
+        "oDAV": pj.invert(e["oDAV"], edge, d)}), "(T1 is"
+
+
+def early_edge(r, own):
+    """(edge, d): d is where the device made DAV true for a byte near the middle,
+    edge is 1.7 us after the last change of DIO, EOI or TE before it. T1 has no
+    upper limit and a byte equal to the one before changes no line, so the byte
+    taken is one with DAV false all the way from edge to d. The first byte
+    after TE rises always is."""
+    for x in sorted(own, key=lambda y: abs(y.at - own[len(own) // 2].at)):
+        d = r.last(["oDAV"], x.at)
+        edge = min(r.last(DNAMES + ["oEOI", "TE"], d - 1) + int(0.85 * T1 * r.clk), d - 1)
+        if r.last(["oDAV"], d - 1) < edge:
+            return edge, d
+    raise AssertionError("no byte with DAV false for 1.7 us after its data")
 
 
 def test_gpib_broken():
@@ -1034,14 +1048,15 @@ def test_gpib_broken():
 def check_broken(run):
     assert not problems(run), "the unedited recording is not right: %s" % problems(run)[0]
     good = content(run.rec, run.plan.addr)
-    n = len(faults(run.rec, run.plan.addr))
-    for what, rec, differs in broken_copies(run):
+    before = set(faults(run.rec, run.plan.addr))
+    for what, rec, fault in broken_copies(run):
         c = content(rec, run.plan.addr)
         same = (c.sent, c.status, c.commands) == (good.sent, good.status, good.commands)
-        if differs:
+        if fault is None:
             assert not same, "%s: decodes to the same content" % what
         else:
-            assert len(faults(rec, run.plan.addr)) > n, "%s: no fault seen" % what
+            new = [t for t in faults(rec, run.plan.addr) if t not in before]
+            assert any(fault in t for t in new), "%s: no fault seen" % what
 
 
 # ------------------------------------------------------------- the judge's own device
@@ -1055,8 +1070,8 @@ class SimRig:
     level, set_ext, driven = pj.Rig.level, pj.Rig.set_ext, pj.Rig.driven
     add, run = pj.Rig.add, pj.Rig.run
 
-    def __init__(self, clk_hz, gap, wrong=None):
-        self.clk_hz, self.m, self.wrong = clk_hz, self, wrong
+    def __init__(self, clk_hz, gap, wrong=None, settle=T1):
+        self.clk_hz, self.m, self.wrong, self.settle = clk_hz, self, wrong, settle
         self.ext_ui, self.ext_uio, self.uio_oe, self.uio_out, self.uo = 0, 0xFF, 0, 0, 0
         self.cycle = 0
         self.models, self.trace = [], [(0, self.pad())]
@@ -1135,7 +1150,7 @@ class SimRig:
 
     def main(self):
         w = self.wrong
-        t1 = -(-int(T1 * self.clk_hz * 1000) // 1000)
+        t1 = -(-int(self.settle * self.clk_hz * 1000) // 1000)
         while not self.inbox:
             yield
         st = State(self.inbox.popleft())
@@ -1307,9 +1322,12 @@ MUTANTS = {             # wrong device -> the scenario that must catch it
 }
 
 
-def run_model(name, clk_hz, wrong=None):
+def run_model(name, clk_hz, wrong=None, settle=T1, data=None):
+    """`data` replaces the plan's random bytes: data(n) gives n of them."""
     plan, bus = prepare(name, clk_hz)
-    return execute(SimRig(clk_hz, plan.gap, wrong), plan, bus)
+    if data:
+        plan.data = data
+    return execute(SimRig(clk_hz, plan.gap, wrong, settle), plan, bus)
 
 
 @pytest.mark.parametrize("clk_hz", pj.CLOCKS)
@@ -1330,6 +1348,20 @@ def test_gpib_selfcheck_limits(name):
     p = problems(run)
     f = faults(run.rec, run.plan.addr, run.bus.oe_log)
     assert not p and not f, "\n".join(p + f[:8])
+
+
+@pytest.mark.parametrize("clk_hz", pj.CLOCKS)
+@pytest.mark.parametrize("data", (None, lambda n: [0x41] * n), ids=("random", "equal"))
+@pytest.mark.parametrize("settle_us, wrong", ((2.0, None), (2.3, None), (2.5, None), (10.0, None),
+                                              (2.0, "limits")))
+def test_gpib_selfcheck_broken(settle_us, wrong, data, clk_hz):
+    """The broken copies are caught on every right device: T1 at the limit,
+    longer (it has no upper limit), and near the 100 us of a step; also with
+    messages of equal bytes, whose data lines do not change between bytes."""
+    run = run_model("talk", clk_hz, wrong, settle_us * 1e-6, data)
+    f = faults(run.rec, run.plan.addr, run.bus.oe_log)
+    assert not f, "\n".join(f[:8])
+    check_broken(run)
 
 
 @pytest.mark.parametrize("wrong", sorted(MUTANTS))
