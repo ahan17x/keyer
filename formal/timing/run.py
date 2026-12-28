@@ -433,8 +433,13 @@ def tasks():
         t[name]["sram"] = "sram_track.v"
     for name in ("tile_H", "s0tile_H"):
         t[name]["bmc"] = 10        # its counterexamples are whole SPI transactions: PDR finds them sooner
-    t["core_V"] = dict(kind="values", pre="keyer_", hier=True, sweep=True, bmc=20)
-    t["s0core_V"] = dict(kind="values", pre="keyer_s0_", hier=True, sweep=True, bmc=20)
+    for name, unit, props, top, extra in (
+            ("core_V", "core", "core_values.sv", "timing_values", dict(sweep=True, bmc=20)),
+            ("ser_X", "ser", "ser_exact.sv", "timing_ser_x", {}),
+            ("cap_X", "capture", "cap_exact.sv", "timing_cap_x", {}),
+            ("fifo_X", "fifo", "fifo_exact.sv", "timing_fifo_x", dict(ind=2))):
+        for p0, pre in (("", "keyer_"), ("s0", "keyer_s0_")):
+            t[p0 + name] = dict(kind="unit", pre=pre, unit=unit, props=props, top=top, hier=True, **extra)
     t["pins_P"] = dict(kind="pins", pre="keyer_")
     t["s0pins_P"] = dict(kind="pins", pre="keyer_s0_")
     t["pins_X"] = dict(kind="pins", pre="keyer_", props="pins_exact.sv", top="timing_pins_x")
@@ -507,22 +512,25 @@ def build(name, spec, d, bug=None, engine="pdr"):
         reads.append("read_verilog -formal -sv %s" % path)
         top = CHIP_FILES[0][:-2]
         reads.append("chparam -set NCORES 3 -set MEM512 1 %s" % top)
-    elif spec["kind"] == "values":
-        core = os.path.join(d, pre + "core.v")
-        open(core, "w").write(frozen(pre + "core.v"))
+    elif spec["kind"] == "unit":            # one frozen unit under a wrapper module of its own
+        unit, props = spec["unit"], spec["props"]
+        path = os.path.join(d, pre + unit + ".v")
+        open(path, "w").write(frozen(pre + unit + ".v"))
         if bug:
             plant(d, pre, bug)
-        view = open(os.path.join(HERE, "core_view.sv")).read()
-        open(os.path.join(d, "core_view.sv"), "w").write(view)
-        text = with_include(open(core).read(), os.path.join(d, "core_view.sv"))
-        open(core, "w").write(text)
-        ptext = hier(open(os.path.join(HERE, "core_values.sv")).read(), lambda inst: text + view, core_params(s0))
-        ptext = ptext.replace("keyer_core", pre + "core")
+        text, view = open(path).read(), ""
+        if os.path.exists(os.path.join(HERE, unit + "_view.sv")):
+            view = open(os.path.join(HERE, unit + "_view.sv")).read()
+            open(os.path.join(d, unit + "_view.sv"), "w").write(view)
+            text = with_include(text, os.path.join(d, unit + "_view.sv"))
+            open(path, "w").write(text)
+        ptext = hier(open(os.path.join(HERE, props)).read(), lambda inst: text + view, core_params(s0))
+        ptext = ptext.replace("keyer_" + unit, pre + unit)
         ptext = ptext.replace('`include "keyer_isa.vh"', '`include "%s"' % os.path.join(d, isa))
-        open(os.path.join(d, "core_values.sv"), "w").write(s0name(ptext) if pre == "keyer_s0_" else ptext)
-        reads.append("read_verilog -sv -I%s %s" % (d, core))
-        reads.append("read_verilog -formal -sv %s-I%s %s/core_values.sv" % (s0, d, d))
-        top = "timing_values"
+        open(os.path.join(d, props), "w").write(s0name(ptext) if pre == "keyer_s0_" else ptext)
+        reads.append("read_verilog -sv -I%s %s" % (d, path))
+        reads.append("read_verilog -formal -sv %s-I%s %s/%s" % (s0, d, d, props))
+        top = spec["top"]
     elif spec["kind"] == "tile":
         for f in TILE_FILES:
             open(os.path.join(d, pre + f + ".v"), "w").write(frozen(pre + f + ".v"))
@@ -722,6 +730,19 @@ def run_task(name, spec, base, bug=None):
             lat = re.search(r"lat\s*=\s*(\d+)", r.stdout)
             return "PASS", tb, time.time() - t0, "%s latches, %s ANDs; scorr: every assertion reduces to true; proved for every depth" % (
                 lat.group(1) if lat else "?", ands)
+    if spec.get("ind"):
+        # k-induction on the conjunction of the assertions: no violation in the
+        # first cycles (base case), then abc's inductive step over `ind` frames
+        n = spec["ind"]
+        pre_ = "read_aiger %s; fold; strash; print_stats; orpos; strash; " % aig
+        r1 = sh(["yosys-abc", "-c", pre_ + "bmc3 -F %d" % (n + 2)])
+        r2 = sh(["yosys-abc", "-c", pre_ + "ind -F %d -C 10000000" % n])
+        open(os.path.join(d, "ind.log"), "w").write(r1.stdout + "\n==== induction step ====\n" + r2.stdout)
+        m = re.search(r"No output asserted in (\d+) frames", r1.stdout)
+        if m and int(m.group(1)) >= n and "Networks are equivalent" in r2.stdout:
+            lat = re.search(r"lat\s*=\s*(\d+)", r2.stdout)
+            return "PASS", tb, time.time() - t0, "%s latches, %s ANDs; k-induction, k = %d; proved for every depth" % (
+                lat.group(1) if lat else "?", ands, n)
     r = sh(["yosys-abc", "-c", "read_aiger %s; fold; strash; print_stats; pdr -T %d" % (aig, TMO)])
     te = time.time() - t0
     open(os.path.join(d, "pdr.log"), "w").write(r.stdout)
