@@ -380,16 +380,16 @@ in the notes under the table.
 <!-- table -->
 | Order | No. | Protocol | First try | After fixes | Hand-ins | Reason | Words 60 / 50 | RTL | Gate level | SDF, 3 corners |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 82 | `ppp_async` | pass | pass | 1 |  | 179 / 179 | pass |  |  |
+| 1 | 82 | `ppp_async` | pass | pass | 1 |  | 179 / 179 | pass | pass |  |
 | 2 | 90 | `sdi_video` | cannot | cannot | 0 | rate |  |  |  |  |
-| 3 | 75 | `mfm_floppy` | pass | pass | 1 |  | 243 / 243 | pass |  |  |
-| 4 | 73 | `mavlink` | fail (judge at fault; the same hand-in then: pass) | pass | 1 |  | 253 / 253 | pass |  |  |
-| 5 | 56 | `irig_b` | pass | pass | 1 |  | 254 / 254 | pass |  |  |
-| 6 | 52 | `iebus` | pass | pass | 1 |  | 256 / 256 | pass |  |  |
-| 7 | 78 | `nmea0183` | pass | pass | 1 |  | 256 / 256 | pass |  |  |
-| 8 | 61 | `iso7816_t1` | pass | pass | 1 |  | 256 / 256 | pass |  |  |
-| 9 | 11 | `avsbus` | pass | pass | 1 |  | 238 / 238 | pass |  |  |
-| 10 | 60 | `iso7816_t0` | pass | pass | 1 |  | 135 / 135 | pass |  |  |
+| 3 | 75 | `mfm_floppy` | pass | pass | 1 |  | 243 / 243 | pass | pass |  |
+| 4 | 73 | `mavlink` | fail (judge at fault; the same hand-in then: pass) | pass | 1 |  | 253 / 253 | pass | pass |  |
+| 5 | 56 | `irig_b` | pass | pass | 1 |  | 254 / 254 | pass | pass |  |
+| 6 | 52 | `iebus` | pass | pass | 1 |  | 256 / 256 | pass | pass |  |
+| 7 | 78 | `nmea0183` | pass | pass | 1 |  | 256 / 256 | pass | pass |  |
+| 8 | 61 | `iso7816_t1` | pass | pass | 1 |  | 256 / 256 | pass | pass |  |
+| 9 | 11 | `avsbus` | pass | pass | 1 |  | 238 / 238 | pass | pass |  |
+| 10 | 60 | `iso7816_t0` | pass | pass | 1 |  | 135 / 135 | pass | pass |  |
 | 11 | 103 | `tmc_uart` | pass | pass | 1 |  | 212 / 212 | pass |  |  |
 | 12 | 95 | `sitor_b` |  |  |  |  |  |  |  |  |
 | 13 | 40 | `gpib` |  |  |  |  |  |  |  |  |
@@ -427,6 +427,12 @@ status` in their own sandbox folder, which is no repository. The writer of
 order 11 ran `git status --short` once on the main checkout, after its last
 test; it printed nothing, so it saw no file name and no content. No writer
 opened a file outside its folder.
+
+Notes on the gate-level and SDF columns: `scripts/round2/runs.py` fills
+them from the runs' own result files. `gl_catalogue` 52275063692 was the
+first run; `mavlink` and `nmea0183` failed in it, by a fault of the pads
+bench (FB-074), and passed in 52277962045 with the bench corrected and the
+same firmware and judges.
 
 ## 8. What the failures say about the chip
 

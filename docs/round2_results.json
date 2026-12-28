@@ -11,7 +11,9 @@
   "rtl": "pass",
   "runs": 35,
   "judge_sha256": "c3f5649569b8fb47",
-  "fw_sha256": "9088d7d16db263ba"
+  "fw_sha256": "9088d7d16db263ba",
+  "gl": "pass",
+  "gl_run": 52277962045
  },
  {
   "order": 2,
@@ -37,7 +39,9 @@
   "rtl": "pass",
   "runs": 116,
   "judge_sha256": "8f90fdaca5b08390",
-  "fw_sha256": "e85060b947d987bf"
+  "fw_sha256": "e85060b947d987bf",
+  "gl": "pass",
+  "gl_run": 52277962045
  },
  {
   "order": 4,
@@ -53,7 +57,9 @@
   "judge_sha256": "3bcc608c11045be9",
   "fw_sha256": "c372f99fcd9855cd",
   "first_corrected": "pass",
-  "note": "landed fail: the judge RTL case lacked a host that empties the outbox (FB-072)"
+  "note": "landed fail: the judge RTL case lacked a host that empties the outbox (FB-072)",
+  "gl": "pass",
+  "gl_run": 52277962045
  },
  {
   "order": 5,
@@ -67,7 +73,9 @@
   "rtl": "pass",
   "runs": 63,
   "judge_sha256": "8445b47abd322cb2",
-  "fw_sha256": "243fd45a923f9983"
+  "fw_sha256": "243fd45a923f9983",
+  "gl": "pass",
+  "gl_run": 52277962045
  },
  {
   "order": 6,
@@ -81,7 +89,9 @@
   "rtl": "pass",
   "runs": 17,
   "judge_sha256": "0113650f84abefb1",
-  "fw_sha256": "4975d3f3b843614e"
+  "fw_sha256": "4975d3f3b843614e",
+  "gl": "pass",
+  "gl_run": 52277962045
  },
  {
   "order": 7,
@@ -95,7 +105,9 @@
   "rtl": "pass",
   "runs": 33,
   "judge_sha256": "2a3eaded05bc8ac9",
-  "fw_sha256": "724a45dbea0c872b"
+  "fw_sha256": "724a45dbea0c872b",
+  "gl": "pass",
+  "gl_run": 52277962045
  },
  {
   "order": 8,
@@ -109,7 +121,9 @@
   "rtl": "pass",
   "runs": 125,
   "judge_sha256": "c75f5317b22e3557",
-  "fw_sha256": "7b40046e89b3e085"
+  "fw_sha256": "7b40046e89b3e085",
+  "gl": "pass",
+  "gl_run": 52277962045
  },
  {
   "order": 9,
@@ -123,7 +137,9 @@
   "rtl": "pass",
   "runs": 26,
   "judge_sha256": "d3771d6284784b03",
-  "fw_sha256": "e3d7c114c8f40723"
+  "fw_sha256": "e3d7c114c8f40723",
+  "gl": "pass",
+  "gl_run": 52277962045
  },
  {
   "order": 10,
@@ -137,7 +153,9 @@
   "rtl": "pass",
   "runs": 33,
   "judge_sha256": "cef1219c71ffafa9",
-  "fw_sha256": "27a7669b5fca503c"
+  "fw_sha256": "27a7669b5fca503c",
+  "gl": "pass",
+  "gl_run": 52277962045
  },
  {
   "order": 11,
