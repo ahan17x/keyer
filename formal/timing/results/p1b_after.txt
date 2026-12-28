@@ -1,0 +1,68 @@
+# QA's 18 bugs for P1b against the extended suite (branch proof2), RTL keyer-s5, 2026-12-28:
+# python3 formal/timing/run.py --bug <the 18 names>. FAIL = the task catches the bug.
+TIMING tile_P+uo_late         FAIL      2.2 +    0.1 s  1033 latches, 18459 ANDs; BMC: counterexample in frame 1
+TIMING s0tile_P+uo_late       FAIL      2.2 +    0.1 s  1028 latches, 18156 ANDs; BMC: counterexample in frame 1
+TIMING tile_P+uo_cross        FAIL      2.3 +    0.1 s  1027 latches, 18409 ANDs; BMC: counterexample in frame 2
+TIMING s0tile_P+uo_cross      FAIL      2.2 +    0.1 s  1022 latches, 18106 ANDs; BMC: counterexample in frame 2
+TIMING tile_P+ui_late         FAIL      2.5 +    0.1 s  1035 latches, 18417 ANDs; BMC: counterexample in frame 2
+TIMING s0tile_P+ui_late       FAIL      2.2 +    0.1 s  1030 latches, 18114 ANDs; BMC: counterexample in frame 2
+TIMING tile_P+uio_late        FAIL      2.2 +    0.2 s  1035 latches, 18417 ANDs; BMC: counterexample in frame 2
+TIMING s0tile_P+uio_late      FAIL      2.3 +    0.2 s  1030 latches, 18114 ANDs; BMC: counterexample in frame 2
+TIMING tile_P+uio_cross       FAIL      2.2 +    0.1 s  1027 latches, 18393 ANDs; BMC: counterexample in frame 2
+TIMING s0tile_P+uio_cross     FAIL      2.2 +    0.1 s  1022 latches, 18090 ANDs; BMC: counterexample in frame 2
+TIMING tile_U+sertx_lost      FAIL      2.1 +    0.2 s  985 latches, 15798 ANDs; BMC: counterexample in frame 2
+TIMING tile_R+sertx_lost      FAIL      3.1 +    0.2 s  1319 latches, 21310 ANDs; BMC: counterexample in frame 5
+TIMING tile_U+sercfg_tid      FAIL      2.1 +    0.1 s  985 latches, 15800 ANDs; BMC: counterexample in frame 2
+TIMING s0tile_U+sercfg_tid    FAIL      2.0 +    0.1 s  979 latches, 15440 ANDs; BMC: counterexample in frame 2
+TIMING tile_R+sercfg_tid      FAIL      2.7 +    0.1 s  1319 latches, 21309 ANDs; BMC: counterexample in frame 4
+TIMING s0tile_R+sercfg_tid    FAIL      2.3 +    0.1 s  1099 latches, 19155 ANDs; BMC: counterexample in frame 4
+TIMING tile_U+tick_swap       FAIL      1.9 +    0.2 s  985 latches, 15794 ANDs; BMC: counterexample in frame 5
+TIMING s0tile_U+tick_swap     FAIL      1.9 +    0.2 s  979 latches, 15434 ANDs; BMC: counterexample in frame 5
+TIMING tile_R+tick_swap       FAIL      2.8 +    0.4 s  1319 latches, 21309 ANDs; BMC: counterexample in frame 7
+TIMING s0tile_R+tick_swap     FAIL      2.4 +    0.4 s  1099 latches, 19155 ANDs; BMC: counterexample in frame 8
+TIMING tile_U+capc_lost       FAIL      2.0 +    0.1 s  985 latches, 15798 ANDs; BMC: counterexample in frame 2
+TIMING s0tile_U+capc_lost     FAIL      1.9 +    0.1 s  979 latches, 15438 ANDs; BMC: counterexample in frame 2
+TIMING tile_R+capc_lost       FAIL      2.8 +    0.3 s  1319 latches, 21310 ANDs; BMC: counterexample in frame 6
+TIMING s0tile_R+capc_lost     FAIL      2.4 +    0.3 s  1099 latches, 19156 ANDs; BMC: counterexample in frame 6
+TIMING tile_U+rxack_lost      FAIL      1.9 +    0.1 s  985 latches, 15798 ANDs; BMC: counterexample in frame 2
+TIMING s0tile_U+rxack_lost    FAIL      2.1 +    0.2 s  979 latches, 15438 ANDs; BMC: counterexample in frame 2
+TIMING tile_R+rxack_lost      FAIL      3.1 +    9.6 s  1319 latches, 21310 ANDs; BMC: counterexample in frame 23
+TIMING s0tile_R+rxack_lost    FAIL      2.6 +    6.4 s  1099 latches, 19156 ANDs; BMC: counterexample in frame 23
+TIMING tile_U+ctl_fetchok     FAIL      2.1 +    0.1 s  985 latches, 15798 ANDs; BMC: counterexample in frame 1
+TIMING s0tile_U+ctl_fetchok   FAIL      2.0 +    0.3 s  979 latches, 15438 ANDs; BMC: counterexample in frame 1
+TIMING tile_P+ctl_reppins     FAIL      2.2 +    0.2 s  1027 latches, 18397 ANDs; BMC: counterexample in frame 4
+TIMING s0tile_P+ctl_reppins   FAIL      2.2 +    0.2 s  1022 latches, 18094 ANDs; BMC: counterexample in frame 4
+TIMING core_V+djnz_two        FAIL      2.8 +    0.3 s  873 latches, 25558 ANDs; BMC: counterexample in frame 3
+TIMING s0core_V+djnz_two      FAIL      2.8 +    0.1 s  869 latches, 25334 ANDs; BMC: counterexample in frame 3
+TIMING core_V+wrc_c           FAIL      2.6 +    0.2 s  873 latches, 25429 ANDs; BMC: counterexample in frame 3
+TIMING s0core_V+wrc_c         FAIL      2.8 +    0.2 s  869 latches, 25205 ANDs; BMC: counterexample in frame 3
+TIMING core_V+inr_late        FAIL      2.8 +    0.1 s  873 latches, 25429 ANDs; BMC: counterexample in frame 3
+TIMING s0core_V+inr_late      FAIL      2.7 +    0.1 s  869 latches, 25205 ANDs; BMC: counterexample in frame 3
+TIMING core_V+rdcyc           FAIL      2.8 +    0.1 s  873 latches, 25521 ANDs; BMC: counterexample in frame 3
+TIMING s0core_V+rdcyc         FAIL      2.5 +    0.1 s  869 latches, 25297 ANDs; BMC: counterexample in frame 3
+TIMING tile_H+host_1000       FAIL      0.4 +   34.3 s  164 latches, 1464 ANDs; PDR: counterexample in frame 3235
+TIMING s0tile_H+host_1000     FAIL      0.3 +   34.7 s  161 latches, 1383 ANDs; PDR: counterexample in frame 3235
+TIMING tile_W+fifo_push_full  FAIL      1.8 +    7.6 s  1038 latches, 16867 ANDs; BMC: counterexample in frame 17
+TIMING s0tile_W+fifo_push_full FAIL      1.9 +    7.4 s  1030 latches, 16588 ANDs; BMC: counterexample in frame 17
+planted bugs: 18, 44 runs: every one is caught
+
+# The new tasks and the tile tasks they stand beside, on the unchanged RTL
+TIMING tile_P                 PASS      3.0 +    6.1 s  1027 latches, 18393 ANDs; PDR: proved for every depth
+TIMING s0tile_P               PASS      3.0 +    6.0 s  1022 latches, 18090 ANDs; PDR: proved for every depth
+TIMING tile_U                 PASS      2.6 +   10.6 s  985 latches, 15797 ANDs; PDR: proved for every depth
+TIMING s0tile_U               PASS      2.5 +   10.0 s  979 latches, 15437 ANDs; PDR: proved for every depth
+TIMING tile_R                 PASS      3.6 +    2.1 s  1319 latches, 21309 ANDs; PDR: proved for every depth
+TIMING s0tile_R               PASS      3.3 +    1.2 s  1099 latches, 19155 ANDs; PDR: proved for every depth
+TIMING tile_M                 PASS      0.5 +    2.6 s  189 latches, 3905 ANDs; PDR: proved for every depth
+TIMING s0tile_M               PASS      0.4 +    2.2 s  187 latches, 3647 ANDs; PDR: proved for every depth
+TIMING chip_T                 PASS      1.5 +   11.4 s  594 latches, 9257 ANDs; PDR: proved for every depth
+TIMING core_V                 PASS      4.0 +   60.3 s  872 latches, 25429 ANDs; scorr: every assertion reduces to true; proved for every depth
+TIMING s0core_V               PASS      3.9 +   61.3 s  868 latches, 25205 ANDs; scorr: every assertion reduces to true; proved for every depth
+TIMING tile_H                 PASS      0.4 +   17.6 s  164 latches, 1452 ANDs; PDR: proved for every depth
+TIMING s0tile_H               PASS      0.4 +   23.3 s  161 latches, 1371 ANDs; PDR: proved for every depth
+TIMING tile_W                 PASS      2.4 +   17.2 s  1038 latches, 16863 ANDs; PDR: proved for every depth
+TIMING s0tile_W               PASS      1.9 +   14.6 s  1030 latches, 16584 ANDs; PDR: proved for every depth
+TIMING tile_G                 PASS      2.4 +   15.0 s  1304 latches, 23658 ANDs; PDR: proved for every depth
+TIMING s0tile_G               PASS      2.2 +    5.5 s  1285 latches, 22423 ANDs; PDR: proved for every depth
+TIMING tile_F                 PASS      2.2 +    0.1 s  1239 latches, 21882 ANDs; PDR: proved for every depth
+TIMING s0tile_F               PASS      2.0 +    0.1 s  1220 latches, 20771 ANDs; PDR: proved for every depth

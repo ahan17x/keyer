@@ -48,6 +48,28 @@ tasks above pass a tile whose every pin edge is one cycle late:
   tile_H / s0tile_H   the host interface at the tile's pads (tile_host.sv):
                       every strobe against a reference SPI receiver written
                       from SEMANTICS 10; every other unit with free outputs.
+Added for QA's finding P1b (2026-12-28), which showed that the tasks above
+pass a tile whose output pins are late or crossed, whose input pins are late,
+and whose strobes to the serializer and the capture unit are lost:
+  tile_P / s0tile_P   tile_pads.sv: from the program's word to the tile's own
+                      output ports, and from its input ports to what the
+                      program does (5.1 to 5.3, 7.2);
+  tile_U / s0tile_U   tile_units.sv: every input port of every unit, in the
+                      cycle and with the value SEMANTICS states; the program
+                      memory with one tracked word (sram_track.v);
+  tile_R / s0tile_R   tile_react.sv: what the serializer's and the capture
+                      unit's registers do at the end of the slot that sends
+                      them a strobe (14.2, 14.5, 15.2, 15.3, 15.9 c);
+  tile_M / s0tile_M   tile_reads.sv: every host read and the IRQ, from the
+                      host interface's ports to the tile's uo_out[1:0];
+  core_V / s0core_V   core_values.sv: the registers, flags and timers after
+                      every instruction (4, 6, 11, 12);
+  chip_T              chip_top.sv: the frozen top with the chip's parameters,
+                      front end and crossbar, from each tile's ports to the
+                      chip's own pads and back (16, 18).
+In these a name like u_ser.cfg_we is the unit's own port (see hier()).
+core_V is proved by abc's scorr, sequential sweeping by induction: it must
+reduce every assertion to the constant "holds" (constant_false()).
 The model is built by Yosys with the script sby generates for its abc
 engine (formal/core_pdr.sby's flow: prep, formalff, aigmap, write_aiger),
 and proved by abc's PDR: an unbounded proof, "Property proved." The DELAY
@@ -80,6 +102,8 @@ ENGINE = os.environ.get("ENGINE", "")
 JOBS = int(os.environ.get("JOBS", "4"))
 
 CORE_PARTS = {"old": [], "S": ["Q_S"], "C": ["Q_C"], "D": ["Q_D"], "H": ["Q_H"], "R": ["Q_R"], "E": ["Q_E"]}
+UNIT = {"u_core": "core", "u_pins": "pins", "u_imem": "imem", "u_cr": "capture", "u_ser": "ser",
+        "u_host": "host", "u_inbox": "fifo", "u_outbox": "fifo"}
 TILE_FILES = ["tile", "core", "fifo", "imem", "pins", "host", "capture", "ser"]
 
 # QA red team 13's c_run_order: the host's RUN write applied first and the
@@ -296,6 +320,9 @@ BUGS = {
 }
 
 
+from bugs_p1b import QA_P1B
+BUGS.update(QA_P1B)
+
 def sh(cmd, **kw):
     return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           universal_newlines=True, **kw)
@@ -336,6 +363,51 @@ def free_stub(text):
     return "`default_nettype none\n" + head + "\n" + "".join("    assign %s = $anyseq;\n" % o for o in outs) + "endmodule\n"
 
 
+HIER = re.compile(r"\b((?:fifos\[\d\]\.|tile\d\.)?u_\w+(?:\.u_\w+)*)\.(\w+)\b")
+
+
+def hier(text, module_of, params=()):
+    """Let a property at the top of a model name a port or register INSIDE an
+    instance (u_ser.cfg_we). Yosys' Verilog front end has no hierarchical
+    references, but its flatten pass joins a wire of the parent that is called
+    \\u_ser.cfg_we and marked hierconn to that very wire of the instance. So
+    each such name in `text` becomes an escaped identifier, declared with the
+    width the instance's module gives it. model_script checks that every one
+    was joined. module_of maps an instance name to its module's source text."""
+    decl = []
+    text = re.sub(r"//[^\n]*", "", text)
+    for inst, sig in sorted(set(HIER.findall(text))):
+        src = re.sub(r"/\*.*?\*/|//[^\n]*", " ", module_of(inst), flags=re.S)
+        width = None
+        for m in re.finditer(r"\b(?:wire|reg)\b\s*(?:signed\s*)?(\[[^\]]*\])?([^;]*?)(?=[;)]|\binput\b|\boutput\b)", src, re.S):
+            names = re.sub(r"=[^,;]*", "", m.group(2))
+            if re.search(r"(?<![\w\[])%s\b(?!\s*\[)" % sig, names):
+                width = m.group(1) or ""
+                break
+        if width is None:       # only the other tile kind has it; a use of it is then a Yosys error
+            continue
+        for k, v in params:
+            width = re.sub(k, str(v), width)
+        decl.append("    (* hierconn *) wire %s \\%s.%s ;" % (width, inst, sig))
+    names = HIER.sub(lambda m: "\\%s.%s " % m.groups(), text)
+    at = names.index(");\n") + 3 if re.search(r"^module\b", names, re.M) else 0
+    return names[:at] + "\n".join(decl) + "\n" + names[at:]
+
+
+CHIP_FILES = ["tt_um_ahan17x_keyer.v", "keyer_front.v", "keyer_xbar.v", "keyer_tile.v", "keyer_s0_tile.v"]
+
+
+def paste(text):
+    """The property text with the shared reference files (*.svh) in place of their `include lines."""
+    return re.sub(r'`include "(\w+\.svh)"', lambda m: open(os.path.join(HERE, m.group(1))).read(), text)
+
+
+def core_params(s0):
+    """The parameters that give the widths hier() reads, with their values here."""
+    return ((r"\bAW\b", 4), (r"\bWIDTH\b", 8), (r"\bNTHREADS\b", 2), (r"\bNT\b", 2), (r"\bTW\b", 1),
+            (r"\$bits\(pc_cur\)", 8 if s0 else 9))
+
+
 def tasks():
     t = {}
     for kind, pre in (("core", "keyer_"), ("s0core", "keyer_s0_")):
@@ -350,8 +422,19 @@ def tasks():
                               ("tile_H", "tile_host.sv", ("host",))):
         t[name] = dict(kind="tile", pre="keyer_", props=props, real=real)
         t["s0" + name] = dict(kind="tile", pre="keyer_s0_", props=props, real=real)
+    for name, props, real in (("tile_P", "tile_pads.sv", ("core", "pins", "fifo")),
+                              ("tile_U", "tile_units.sv", ("core", "pins", "fifo", "imem")),
+                              ("tile_R", "tile_react.sv", ("core", "ser", "capture")),
+                              ("tile_M", "tile_reads.sv", ("host",))):
+        t[name] = dict(kind="tile", pre="keyer_", props=props, real=real, hier=True)
+        t["s0" + name] = dict(kind="tile", pre="keyer_s0_", props=props, real=real, hier=True)
+    t["chip_T"] = dict(kind="chip", pre="", hier=True)
+    for name in ("tile_U", "s0tile_U"):
+        t[name]["sram"] = "sram_track.v"
     for name in ("tile_H", "s0tile_H"):
         t[name]["bmc"] = 10        # its counterexamples are whole SPI transactions: PDR finds them sooner
+    t["core_V"] = dict(kind="values", pre="keyer_", hier=True, sweep=True, bmc=20)
+    t["s0core_V"] = dict(kind="values", pre="keyer_s0_", hier=True, sweep=True, bmc=20)
     t["pins_P"] = dict(kind="pins", pre="keyer_")
     t["s0pins_P"] = dict(kind="pins", pre="keyer_s0_")
     t["pins_X"] = dict(kind="pins", pre="keyer_", props="pins_exact.sv", top="timing_pins_x")
@@ -382,7 +465,8 @@ def build(name, spec, d, bug=None, engine="pdr"):
     os.makedirs(d, exist_ok=True)
     pre = spec["pre"]
     isa = pre + "isa.vh"
-    open(os.path.join(d, isa), "w").write(frozen(isa))
+    if spec["kind"] != "chip":
+        open(os.path.join(d, isa), "w").write(frozen(isa))
     s0 = "-DQ_S0 " if pre == "keyer_s0_" else ""
     reads = []
     if spec["kind"] == "core":
@@ -398,6 +482,47 @@ def build(name, spec, d, bug=None, engine="pdr"):
         defs = " ".join("-D" + x for x in spec["defs"])
         reads.append("read_verilog -formal -sv %s%s -I%s %s/%score.v" % (s0, defs, d, d, pre))
         top = pre + "core"
+    elif spec["kind"] == "chip":
+        cfg = frozen("config.json")
+        if '"SYNTH_PARAMETERS": ["NCORES=3", "MEM512=1"]' not in cfg:
+            sys.exit("chip_T is written for NCORES=3 MEM512=1; src/config.json at %s says otherwise" % REF)
+        files = {f: frozen(f) for f in CHIP_FILES}
+        for f in files:
+            open(os.path.join(d, f), "w").write(files[f])
+        if bug:
+            plant(d, "", bug)
+        for f in CHIP_FILES[3:]:
+            stub = free_stub(files[f])
+            open(os.path.join(d, f), "w").write(stub)
+            reads.append("read_verilog -formal -sv %s/%s" % (d, f))
+        for f in CHIP_FILES[1:3]:
+            reads.append("read_verilog -sv %s/%s" % (d, f))
+        path = os.path.join(d, CHIP_FILES[0])
+        text = with_include(open(path).read(), os.path.join(d, "chip_top.sv"))
+        open(path, "w").write(text)
+        ptext = hier(paste(open(os.path.join(HERE, "chip_top.sv")).read()),
+                     lambda inst: files[{"u_front": "keyer_front.v", "u_xbar": "keyer_xbar.v",
+                                         "tile0.u_tile": "keyer_tile.v"}.get(inst, "keyer_s0_tile.v")], ())
+        open(os.path.join(d, "chip_top.sv"), "w").write(ptext)
+        reads.append("read_verilog -formal -sv %s" % path)
+        top = CHIP_FILES[0][:-2]
+        reads.append("chparam -set NCORES 3 -set MEM512 1 %s" % top)
+    elif spec["kind"] == "values":
+        core = os.path.join(d, pre + "core.v")
+        open(core, "w").write(frozen(pre + "core.v"))
+        if bug:
+            plant(d, pre, bug)
+        view = open(os.path.join(HERE, "core_view.sv")).read()
+        open(os.path.join(d, "core_view.sv"), "w").write(view)
+        text = with_include(open(core).read(), os.path.join(d, "core_view.sv"))
+        open(core, "w").write(text)
+        ptext = hier(open(os.path.join(HERE, "core_values.sv")).read(), lambda inst: text + view, core_params(s0))
+        ptext = ptext.replace("keyer_core", pre + "core")
+        ptext = ptext.replace('`include "keyer_isa.vh"', '`include "%s"' % os.path.join(d, isa))
+        open(os.path.join(d, "core_values.sv"), "w").write(s0name(ptext) if pre == "keyer_s0_" else ptext)
+        reads.append("read_verilog -sv -I%s %s" % (d, core))
+        reads.append("read_verilog -formal -sv %s-I%s %s/core_values.sv" % (s0, d, d))
+        top = "timing_values"
     elif spec["kind"] == "tile":
         for f in TILE_FILES:
             open(os.path.join(d, pre + f + ".v"), "w").write(frozen(pre + f + ".v"))
@@ -407,15 +532,34 @@ def build(name, spec, d, bug=None, engine="pdr"):
         tile = os.path.join(d, pre + "tile.v")
         text = with_include(open(tile).read(), os.path.join(d, props))
         open(tile, "w").write(text)
-        ptext = open(os.path.join(HERE, props)).read().replace(
-            '`include "keyer_isa.vh"', '`include "%s"' % os.path.join(d, isa))
+        ptext = paste(open(os.path.join(HERE, props)).read())
+        if "pins" not in spec.get("real", TILE_FILES[1:]):     # a stand-in has no registers to name
+            ptext = re.sub(r"`ifdef REAL_PINS.*?`endif\n", "", ptext, flags=re.S)
+        if spec.get("hier"):
+            view = open(os.path.join(HERE, "core_view.sv")).read()
+            core = os.path.join(d, pre + "core.v")
+            open(os.path.join(d, "core_view.sv"), "w").write(view)
+            text = with_include(open(core).read(), os.path.join(d, "core_view.sv"))
+            open(core, "w").write(text)
+
+            def module_of(inst):
+                unit = inst.split(".")[-1]
+                if unit in ("u_sram", "u_w"):
+                    mods = open(os.path.join(HERE, "sram_track.v")).read().split("\nmodule ")
+                    return mods[3 if unit == "u_w" else 2 if s0 else 1]
+                return open(os.path.join(d, pre + UNIT[unit] + ".v")).read() + (view if unit == "u_core" else "")
+            ptext = hier(ptext, module_of,
+                         core_params(s0))
+        ptext = ptext.replace('`include "keyer_isa.vh"', '`include "%s"' % os.path.join(d, isa))
         open(os.path.join(d, props), "w").write(s0name(ptext) if pre == "keyer_s0_" else ptext)
-        open(os.path.join(d, "sram_free.v"), "w").write(open(os.path.join(HERE, "sram_free.v")).read())
+        sram = spec.get("sram", "sram_free.v")
+        open(os.path.join(d, sram), "w").write(open(os.path.join(HERE, sram)).read())
         # the tile copy and the memory stub carry formal statements; the
         # other modules are read as for synthesis, without FORMAL
         real = spec.get("real", TILE_FILES[1:])
-        reads.append("read_verilog -formal -sv %s-I%s %s %s/sram_free.v" % (s0, d, tile, d))
-        if props == "tile_wires.sv":
+        reads.append("read_verilog -formal -sv %s%s-I%s %s %s/%s" % (
+            s0, "-DREAL_PINS ", d, tile, d, sram))
+        if "timing_pin_ref" in ptext:
             reads.append("read_verilog -sv %s" % os.path.join(HERE, "pin_ref.sv"))
         for f in TILE_FILES[1:]:
             path = os.path.join(d, pre + f + ".v")
@@ -438,15 +582,17 @@ def build(name, spec, d, bug=None, engine="pdr"):
         reads.append("read_verilog -formal -sv %s%s/%s" % (s0, d, props))
         top = spec.get("top", "timing_pins")
     path = os.path.join(d, "model.ys")
-    open(path, "w").write(model_script(reads, top, d, engine))
+    open(path, "w").write(model_script(reads, top, d, engine, spec.get("hier")))
     return path
 
 
-def model_script(reads, top, d, engine="pdr"):
+def model_script(reads, top, d, engine="pdr", hier=False):
     """sby's model scripts (design.ys, design_prep.ys, then design_aiger.ys for
     the abc engine or design_smt2.ys for the smtbmc engine), as one script."""
-    script = "\n".join(reads) + """
-prep -top %s
+    script = "\n".join(reads) + "\n"
+    if hier:                    # join the names inside the instances first (see hier())
+        script += "hierarchy -check -top %s\nproc\nflatten\nselect -assert-none w:* a:hierconn %%i\n" % top
+    script += """prep -top %s
 hierarchy -smtcheck
 rename -witness
 scc -select; simplemap; select -clear
@@ -518,6 +664,21 @@ def kind_proof(d):
     return "ERROR", te, "yosys-smtbmc gave no status"
 
 
+def constant_false(aig):
+    """True if the AIGER file has no latch, no gate and only the constant 0 as
+    `bad` output: what abc's scorr (sequential sweeping by induction, which
+    merges only what it proves equal in every reachable state) leaves of a
+    model whose every assertion holds."""
+    if not os.path.exists(aig):
+        return False
+    text = open(aig, "rb").read().split(b"\n")
+    m = re.match(rb"aig (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)( \d+)*$", text[0])
+    if not m:
+        return False
+    inputs, latches, outs, ands, bad = (int(x) for x in m.groups()[1:6])
+    return latches == 0 and ands == 0 and outs == 0 and bad > 0 and text[1:1 + bad] == [b"0"] * bad
+
+
 def run_task(name, spec, base, bug=None):
     d = os.path.join(base, name + ("__" + bug if bug else ""))
     engine = ENGINE or spec.get("engine", "pdr")
@@ -529,6 +690,12 @@ def run_task(name, spec, base, bug=None):
     if r.returncode or not os.path.exists(aig):
         tail = r.stdout.strip().splitlines()[-3:]
         return "ERROR", tb, 0.0, "model build failed: " + " | ".join(tail)
+    # a wire with two drivers, or a name inside an instance declared with the
+    # wrong width, would prove something else than what the file says
+    log = open(os.path.join(d, "model.log")).read()
+    bad = re.search(r"Warning: (Drivers conflicting|multiple conflicting drivers|Widening signal)[^\n]*", log)
+    if bad:
+        return "ERROR", tb, 0.0, "model refused: " + bad.group(0)
     if engine == "kind":
         v, te, detail = kind_proof(d)
         return v, tb, te, detail
@@ -547,6 +714,14 @@ def run_task(name, spec, base, bug=None):
             lat = re.search(r"lat\s*=\s*(\d+)", r.stdout)
             return "FAIL", tb, time.time() - t0, "%s latches, %s ANDs; BMC: counterexample in frame %s" % (
                 lat.group(1) if lat else "?", ands, m.group(2))
+    if spec.get("sweep"):
+        red = os.path.join(d, "reduced.aig")
+        r = sh(["yosys-abc", "-c", "read_aiger %s; strash; print_stats; scorr; write_aiger %s" % (aig, red)])
+        open(os.path.join(d, "scorr.log"), "w").write(r.stdout)
+        if constant_false(red):
+            lat = re.search(r"lat\s*=\s*(\d+)", r.stdout)
+            return "PASS", tb, time.time() - t0, "%s latches, %s ANDs; scorr: every assertion reduces to true; proved for every depth" % (
+                lat.group(1) if lat else "?", ands)
     r = sh(["yosys-abc", "-c", "read_aiger %s; fold; strash; print_stats; pdr -T %d" % (aig, TMO)])
     te = time.time() - t0
     open(os.path.join(d, "pdr.log"), "w").write(r.stdout)

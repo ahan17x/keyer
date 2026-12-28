@@ -75,6 +75,7 @@
         if (pinmode_we) assert(pinmode_val == s_v);
         assert(host_imem_we == (s_w && s_reg == 7'h05 && s_ph && s_stop));                 // IMEM_DATA
         if (host_imem_we) assert(host_imem_wdata == {s_v, s_p});
+        assert(!(host_imem_we && host_imem_re));                                           // tile_U assumes this
         assert(host_cr_we == (s_b0 && s_reg == 7'h11));                                    // CR_CTRL
         if (host_cr_we) assert(host_cr_val == s_v);
         assert(cap_cfg_we == (s_b1 && s_reg == 7'h12));                                    // CAP_CFG
