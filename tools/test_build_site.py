@@ -310,8 +310,12 @@ def test_compared_cycles_equal_qa_md():
     mcyc = [float(c[4].rstrip(" M")) for c in rows]
     assert abs(sum(mcyc) * 1e6 - v["qa_cycles"].value) <= 0.05e6 * len(rows)
     # the frozen chip's rows (its src/ tree; gate level on its own layout run only) add up to its line
+    # the netlist as the rtl-freeze rows name it, not by number: the new repository's pages carry dates
+    own = {c[2] for c in rows if c[1].startswith("rtl-freeze") and "gate-level" in c[2]}
+    assert len(own) == 1
     frozen = [float(c[4].rstrip(" M")) for c in rows
-              if ks.FROZEN_SRC in c[1] and "50219179772" not in c[2]]
+              if ks.FROZEN_SRC in c[1] and ("gate-level" not in c[2] or c[2] in own)]
+    assert len(frozen) < len([c for c in rows if ks.FROZEN_SRC in c[1]])        # h3's row on the older netlist
     assert abs(sum(frozen) * 1e6 - v["qa_frozen_cycles"].value) <= 0.05e6 * len(frozen)
     # any report on the frozen chip is marked as the harness's fault, and the page says so
     reports = [c[5] for c in rows if ks.FROZEN_SRC in c[1] and int(c[5].split(" (")[0])]

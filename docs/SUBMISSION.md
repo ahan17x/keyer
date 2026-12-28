@@ -231,8 +231,8 @@ that reproduces its numbers; the counts below are those of this tree
   static timing check (QA's T1, T2) and change no verdict on the shipped
   firmware.
 
-Every bug found by any layer is a row in `docs/BUGS.md` (198 rows, ids 1
-to 212: 10 in the RTL, found by review against the contract,
+Every bug found by any layer is a row in `docs/BUGS.md` (199 rows, ids 1
+to 213: 10 in the RTL, found by review against the contract,
 by a lockstep test, by the model's author questioning the spec, by a
 sequential equivalence proof, by the lineage comparison, by counting flops
 and by the QA red team; the rest in the contract, the firmware, the models,
