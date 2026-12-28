@@ -1,0 +1,25 @@
+rm -f results.xml
+rm -f results.xml
+COCOTB_TEST_MODULES=test_redteam_10 COCOTB_TESTCASE=  COCOTB_TOPLEVEL=tb TOPLEVEL_LANG=verilog       \
+         sim_build/qa_verilator_n3_m1/Vtop     
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/Python'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '/Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/cocotb/simulator.cpython-313-darwin.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:115  in initialize                      Using Python 3.13.14 interpreter at /Users/ahanshah/Desktop/loom/.venv/bin/python3.13
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1797906876
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Verilator version 5.052 2026-09-05
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_redteam_10.test_redteam_10_crossbar_model (1/2)
+686240.00ns INFO     cocotb.regression                  test_redteam_10.test_redteam_10_crossbar_model passed
+686240.00ns INFO     cocotb.regression                  running test_redteam_10.test_redteam_10_sync_start_tile_kinds (2/2)
+855300.00ns INFO     cocotb.regression                  test_redteam_10.test_redteam_10_sync_start_tile_kinds passed
+855300.00ns INFO     cocotb.regression                  ***************************************************************************************************************
+                                                        ** TEST                                                   STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        ***************************************************************************************************************
+                                                        ** test_redteam_10.test_redteam_10_crossbar_model          PASS      686240.00           1.51     454788.58  **
+                                                        ** test_redteam_10.test_redteam_10_sync_start_tile_kinds   PASS      169060.00           0.20     844951.28  **
+                                                        ***************************************************************************************************************
+                                                        ** TESTS=2 PASS=2 FAIL=0 SKIP=0                                      855300.00           1.71     500180.00  **
+                                                        ***************************************************************************************************************
+- :0: Verilog $finish

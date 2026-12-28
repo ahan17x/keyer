@@ -3,7 +3,7 @@ must name a netlist cell output (or one the netlist leaves unconnected, as
 the clkload cells' are), and every output of a cell with an input must get
 an IOPATH delay (only tie cells may have none). Before the check an SDF
 whose flops' CELL entries named no netlist instance (QA's plant S2,
-test/qa/redteam_15/sdf/make_sdf_plants.py on branch qa) lost every
+test/qa/redteam_15/sdf/make_sdf_plants.py) lost every
 clock-to-Q delay and exited 0.
 
 A small netlist in the hardened netlist's form, with its SDF in the
@@ -172,7 +172,7 @@ def test_qa_plant_s3_scaled_delays_fail_the_clock(tmp_path):
     assert "match no netlist" not in r.stdout.split("FAIL")[1]
 
 
-# QA's P3b (test/qa/recheck_110/p3/plant_sdf.py on branch qa): SDF files
+# QA's P3b (test/qa/recheck_110/p3/plant_sdf.py): SDF files
 # that do not carry the layout's delays and used to pass
 IC_LINE = re.compile(r"^ *\(INTERCONNECT .*\n", re.M)
 

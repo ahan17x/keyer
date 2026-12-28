@@ -1,0 +1,502 @@
+# mutant c_tick_long (W): prescaler reloads period, not period - 1: one tick every period + 1 cycles
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -602,5 +602,5 @@
+             for (tt = 0; tt < NT; tt = tt + 1) begin
+                 if (period[tt] != 16'd0) begin
+-                    prescale[tt] <= ((prescale[tt] == 16'd0) ? period[tt] : prescale[tt]) - 16'd1;
++                    prescale[tt] <= (prescale[tt] == 16'd0) ? period[tt] : prescale[tt] - 16'd1;
+                     if (prescale[tt] == 16'd0) now[tt] <= now[tt] + 16'd1;
+                 end
+# mutant c_tick_long (W): prescaler reloads period, not period - 1: one tick every period + 1 cycles
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -596,5 +596,5 @@
+             for (tt = 0; tt < NT; tt = tt + 1) begin
+                 if (period[tt] != 16'd0) begin
+-                    prescale[tt] <= ((prescale[tt] == 16'd0) ? period[tt] : prescale[tt]) - 16'd1;
++                    prescale[tt] <= (prescale[tt] == 16'd0) ? period[tt] : prescale[tt] - 16'd1;
+                     if (prescale[tt] == 16'd0) now[tt] <= now[tt] + 16'd1;
+                 end
+# mutant c_sett_stopped (W/S): SETT enable uses the slot select, not 'executes': a stopped thread's slot word restarts its timer
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -606,5 +606,5 @@
+                 end
+                 if (c_tm[tt] & dl_we) deadline[tt] <= tm_sum;
+-                if (x_tm[tt] & do_sett) begin
++                if (sel_tm[tt] & do_sett) begin
+                     period[tt]   <= A;
+                     prescale[tt] <= a_zero ? 16'd0 : a_dec;
+# mutant c_sett_stopped (W/S): SETT enable uses the slot select, not 'executes': a stopped thread's slot word restarts its timer
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -600,5 +600,5 @@
+                 end
+                 if (c_tm[tt] & dl_we) deadline[tt] <= tm_sum;
+-                if (x_tm[tt] & do_sett) begin
++                if (sel_tm[tt] & do_sett) begin
+                     period[tt]   <= A;
+                     prescale[tt] <= a_zero ? 16'd0 : a_dec;
+# mutant c_serrx_noend (C): SERRX ignores the frame end
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -480,5 +480,5 @@
+                         end
+                         `KEYER_SERG_RX: begin
+-                            is_wait = 1'b1; wait_base = ser_rx_valid | ser_rx_end;
++                            is_wait = 1'b1; wait_base = ser_rx_valid;
+                             ser_rx_req = wait_base; wr_en = wait_base;
+                             z_we = wait_base; z_val = ~ser_rx_valid;
+# mutant c_serrx_noend (C): SERRX ignores the frame end
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -474,5 +474,5 @@
+                         end
+                         `KEYER_S0_SERG_RX: begin
+-                            is_wait = 1'b1; wait_base = ser_rx_valid | ser_rx_end;
++                            is_wait = 1'b1; wait_base = ser_rx_valid;
+                             ser_rx_req = wait_base; wr_en = wait_base;
+                             z_we = wait_base; z_val = ~ser_rx_valid;
+# mutant c_delay_runwe (C (DELAY)): a host RUN write of 1 to a running thread restarts its DELAY
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -654,5 +654,5 @@
+                 for (tp = 0; tp < NT; tp = tp + 1) begin
+                     if (host_run_val[tp]) begin
+-                        running[tp] <= 1'b1; halted[tp] <= 1'b0;
++                        running[tp] <= 1'b1; halted[tp] <= 1'b0; delay[tp] <= 8'd0;
+                     end else begin
+                         running[tp] <= 1'b0; delay[tp] <= 8'd0;
+# mutant c_delay_runwe (C (DELAY)): a host RUN write of 1 to a running thread restarts its DELAY
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -648,5 +648,5 @@
+                 for (tp = 0; tp < NT; tp = tp + 1) begin
+                     if (host_run_val[tp]) begin
+-                        running[tp] <= 1'b1; halted[tp] <= 1'b0;
++                        running[tp] <= 1'b1; halted[tp] <= 1'b0; delay[tp] <= 8'd0;
+                     end else begin
+                         running[tp] <= 1'b0; delay[tp] <= 8'd0;
+# mutant c_run_order (H1 / 2.3): host RUN write applied before HALT/START/STOP, so the core's change wins a same-cycle conflict
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -645,10 +645,4 @@
+             end
+ 
+-            // run / halt, core-initiated first, host last (2.3)
+-            for (tp = 0; tp < NT; tp = tp + 1) begin
+-                if (x_pc[tp]  & do_halt)  begin running[tp] <= 1'b0; halted[tp] <= 1'b1; end
+-                if (xo_pc[tp] & do_start) begin running[tp] <= 1'b1; halted[tp] <= 1'b0; end
+-                if (xo_pc[tp] & do_stop)  begin running[tp] <= 1'b0; delay[tp] <= 8'd0; end
+-            end
+             if (host_run_we) begin
+                 for (tp = 0; tp < NT; tp = tp + 1) begin
+@@ -659,4 +653,10 @@
+                     end
+                 end
++            end
++            // run / halt, core-initiated first, host last (2.3)
++            for (tp = 0; tp < NT; tp = tp + 1) begin
++                if (x_pc[tp]  & do_halt)  begin running[tp] <= 1'b0; halted[tp] <= 1'b1; end
++                if (xo_pc[tp] & do_start) begin running[tp] <= 1'b1; halted[tp] <= 1'b0; end
++                if (xo_pc[tp] & do_stop)  begin running[tp] <= 1'b0; delay[tp] <= 8'd0; end
+             end
+             // host PC write and soft reset (3.2); the FIFOs are emptied in the top
+# mutant c_run_order (H1 / 2.3): host RUN write applied before HALT/START/STOP, so the core's change wins a same-cycle conflict
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -639,10 +639,4 @@
+             end
+ 
+-            // run / halt, core-initiated first, host last (2.3)
+-            for (tp = 0; tp < NT; tp = tp + 1) begin
+-                if (x_pc[tp]  & do_halt)  begin running[tp] <= 1'b0; halted[tp] <= 1'b1; end
+-                if (xo_pc[tp] & do_start) begin running[tp] <= 1'b1; halted[tp] <= 1'b0; end
+-                if (xo_pc[tp] & do_stop)  begin running[tp] <= 1'b0; delay[tp] <= 8'd0; end
+-            end
+             if (host_run_we) begin
+                 for (tp = 0; tp < NT; tp = tp + 1) begin
+@@ -653,4 +647,10 @@
+                     end
+                 end
++            end
++            // run / halt, core-initiated first, host last (2.3)
++            for (tp = 0; tp < NT; tp = tp + 1) begin
++                if (x_pc[tp]  & do_halt)  begin running[tp] <= 1'b0; halted[tp] <= 1'b1; end
++                if (xo_pc[tp] & do_start) begin running[tp] <= 1'b1; halted[tp] <= 1'b0; end
++                if (xo_pc[tp] & do_stop)  begin running[tp] <= 1'b0; delay[tp] <= 8'd0; end
+             end
+             // host PC write and soft reset (3.2); the FIFOs are emptied in the top
+# mutant c_host_nostop (H1 / 10.3): a host RUN write of 0 no longer stops a running thread (it only clears its DELAY count)
+--- a/src/keyer_core.v
++++ b/src/keyer_core.v
+@@ -656,5 +656,5 @@
+                         running[tp] <= 1'b1; halted[tp] <= 1'b0;
+                     end else begin
+-                        running[tp] <= 1'b0; delay[tp] <= 8'd0;
++                        delay[tp] <= 8'd0;
+                     end
+                 end
+# mutant c_host_nostop (H1 / 10.3): a host RUN write of 0 no longer stops a running thread (it only clears its DELAY count)
+--- a/src/keyer_s0_core.v
++++ b/src/keyer_s0_core.v
+@@ -650,5 +650,5 @@
+                         running[tp] <= 1'b1; halted[tp] <= 1'b0;
+                     end else begin
+-                        running[tp] <= 1'b0; delay[tp] <= 8'd0;
++                        delay[tp] <= 8'd0;
+                     end
+                 end
+# mutant p_cmd_late (P): the pin unit registers the core's command before applying it (one cycle late)
+--- a/src/keyer_pins.v
++++ b/src/keyer_pins.v
+@@ -96,8 +96,12 @@
+     assign level2 = {uo_d2, lvl_d2};
+ 
++    reg q_cmd_valid; reg [2:0] q_cmd_op; reg [4:0] q_cmd_pin; reg [7:0] q_cmd_data;
++    always @(posedge clk) begin
++        q_cmd_valid <= rst_n & cmd_valid; q_cmd_op <= cmd_op; q_cmd_pin <= cmd_pin; q_cmd_data <= cmd_data;
++    end
+     // ---- drive registers -----------------------------------------------
+-    wire [7:0] pin_bit  = (cmd_pin < 5'd8) ? (8'd1 << cmd_pin[2:0]) : 8'd0;
+-    wire       pin_is_uo = (cmd_pin >= 5'd16) && (cmd_pin < 5'd24);   // 24-31 reserved: no effect
+-    wire [7:0] uo_bit   = 8'd1 << cmd_pin[2:0];
++    wire [7:0] pin_bit  = (q_cmd_pin < 5'd8) ? (8'd1 << q_cmd_pin[2:0]) : 8'd0;
++    wire       pin_is_uo = (q_cmd_pin >= 5'd16) && (q_cmd_pin < 5'd24);   // 24-31 reserved: no effect
++    wire [7:0] uo_bit   = 8'd1 << q_cmd_pin[2:0];
+     wire [7:0] uo_allowed = 8'hFC;                      // 16, 17 reserved
+ 
+@@ -124,16 +128,16 @@
+         n_od      = od_mask;
+         n_uo      = uo_out;
+-        if (cmd_valid) begin
+-            case (cmd_op)
++        if (q_cmd_valid) begin
++            case (q_cmd_op)
+                 OP_WRITE: begin
+                     if (pin_bit != 8'd0) begin
+                         if ((od_mask & pin_bit) != 8'd0) begin
+                             n_uio_out = uio_out & ~pin_bit;
+-                            n_uio_oe  = cmd_data[0] ? (uio_oe & ~pin_bit) : (uio_oe | pin_bit);
++                            n_uio_oe  = q_cmd_data[0] ? (uio_oe & ~pin_bit) : (uio_oe | pin_bit);
+                         end else begin
+-                            n_uio_out = cmd_data[0] ? (uio_out | pin_bit) : (uio_out & ~pin_bit);
++                            n_uio_out = q_cmd_data[0] ? (uio_out | pin_bit) : (uio_out & ~pin_bit);
+                         end
+                     end else if (pin_is_uo && (uo_allowed & uo_bit) != 8'd0) begin
+-                        n_uo = cmd_data[0] ? (uo_out | uo_bit) : (uo_out & ~uo_bit);
++                        n_uo = q_cmd_data[0] ? (uo_out | uo_bit) : (uo_out & ~uo_bit);
+                     end
+                 end
+@@ -150,11 +154,11 @@
+                         if (od_mask[i]) begin
+                             n_uio_out[i] = 1'b0;
+-                            n_uio_oe[i]  = ~cmd_data[i];
++                            n_uio_oe[i]  = ~q_cmd_data[i];
+                         end else begin
+-                            n_uio_out[i] = cmd_data[i];
++                            n_uio_out[i] = q_cmd_data[i];
+                         end
+                     end
+                 end
+-                OP_OUTOE: n_uio_oe = (uio_oe & od_mask) | (cmd_data & ~od_mask);
++                OP_OUTOE: n_uio_oe = (uio_oe & od_mask) | (q_cmd_data & ~od_mask);
+                 default: ;
+             endcase
+# mutant p_cmd_late (P): the pin unit registers the core's command before applying it (one cycle late)
+--- a/src/keyer_s0_pins.v
++++ b/src/keyer_s0_pins.v
+@@ -93,8 +93,12 @@
+     assign level2 = {uo_d2, lvl_d2};
+ 
++    reg q_cmd_valid; reg [2:0] q_cmd_op; reg [4:0] q_cmd_pin; reg [7:0] q_cmd_data;
++    always @(posedge clk) begin
++        q_cmd_valid <= rst_n & cmd_valid; q_cmd_op <= cmd_op; q_cmd_pin <= cmd_pin; q_cmd_data <= cmd_data;
++    end
+     // ---- drive registers -----------------------------------------------
+-    wire [7:0] pin_bit  = (cmd_pin < 5'd8) ? (8'd1 << cmd_pin[2:0]) : 8'd0;
+-    wire       pin_is_uo = (cmd_pin >= 5'd16) && (cmd_pin < 5'd24);   // 24-31 reserved: no effect
+-    wire [7:0] uo_bit   = 8'd1 << cmd_pin[2:0];
++    wire [7:0] pin_bit  = (q_cmd_pin < 5'd8) ? (8'd1 << q_cmd_pin[2:0]) : 8'd0;
++    wire       pin_is_uo = (q_cmd_pin >= 5'd16) && (q_cmd_pin < 5'd24);   // 24-31 reserved: no effect
++    wire [7:0] uo_bit   = 8'd1 << q_cmd_pin[2:0];
+     wire [7:0] uo_allowed = 8'hFC;                      // 16, 17 reserved
+ 
+@@ -121,16 +125,16 @@
+         n_od      = od_mask;
+         n_uo      = uo_out;
+-        if (cmd_valid) begin
+-            case (cmd_op)
++        if (q_cmd_valid) begin
++            case (q_cmd_op)
+                 OP_WRITE: begin
+                     if (pin_bit != 8'd0) begin
+                         if ((od_mask & pin_bit) != 8'd0) begin
+                             n_uio_out = uio_out & ~pin_bit;
+-                            n_uio_oe  = cmd_data[0] ? (uio_oe & ~pin_bit) : (uio_oe | pin_bit);
++                            n_uio_oe  = q_cmd_data[0] ? (uio_oe & ~pin_bit) : (uio_oe | pin_bit);
+                         end else begin
+-                            n_uio_out = cmd_data[0] ? (uio_out | pin_bit) : (uio_out & ~pin_bit);
++                            n_uio_out = q_cmd_data[0] ? (uio_out | pin_bit) : (uio_out & ~pin_bit);
+                         end
+                     end else if (pin_is_uo && (uo_allowed & uo_bit) != 8'd0) begin
+-                        n_uo = cmd_data[0] ? (uo_out | uo_bit) : (uo_out & ~uo_bit);
++                        n_uo = q_cmd_data[0] ? (uo_out | uo_bit) : (uo_out & ~uo_bit);
+                     end
+                 end
+@@ -147,11 +151,11 @@
+                         if (od_mask[i]) begin
+                             n_uio_out[i] = 1'b0;
+-                            n_uio_oe[i]  = ~cmd_data[i];
++                            n_uio_oe[i]  = ~q_cmd_data[i];
+                         end else begin
+-                            n_uio_out[i] = cmd_data[i];
++                            n_uio_out[i] = q_cmd_data[i];
+                         end
+                     end
+                 end
+-                OP_OUTOE: n_uio_oe = (uio_oe & od_mask) | (cmd_data & ~od_mask);
++                OP_OUTOE: n_uio_oe = (uio_oe & od_mask) | (q_cmd_data & ~od_mask);
+                 default: ;
+             endcase
+# mutant p_rep_drops_core (P): a replay write of uo pins is applied to the old uo_out, dropping a core write of the same cycle
+--- a/src/keyer_pins.v
++++ b/src/keyer_pins.v
+@@ -165,5 +165,5 @@
+         n_uio_oe  = (n_uio_oe & ~(rep_uio & n_od)) | (~rep_d8 & rep_uio & n_od);
+         n_uio_out = (n_uio_out & ~rep_uio) | (rep_d8 & rep_uio & ~n_od);
+-        n_uo      = (n_uo & ~rep_uo) | (rep_d8 & rep_uo);
++        n_uo      = rep_valid ? ((uo_out & ~rep_uo) | (rep_d8 & rep_uo)) : n_uo;
+         // serializer write(p, v, e) on the push-pull pins of its pair (15.1)
+         n_uio_oe  = ser_drive ? (n_uio_oe | ser_w) : (n_uio_oe & ~ser_w);
+# mutant p_rep_drops_core (P): a replay write of uo pins is applied to the old uo_out, dropping a core write of the same cycle
+--- a/src/keyer_s0_pins.v
++++ b/src/keyer_s0_pins.v
+@@ -162,5 +162,5 @@
+         n_uio_oe  = (n_uio_oe & ~(rep_uio & n_od)) | (~rep_d8 & rep_uio & n_od);
+         n_uio_out = (n_uio_out & ~rep_uio) | (rep_d8 & rep_uio & ~n_od);
+-        n_uo      = (n_uo & ~rep_uo) | (rep_d8 & rep_uo);
++        n_uo      = rep_valid ? ((uo_out & ~rep_uo) | (rep_d8 & rep_uo)) : n_uo;
+         // serializer write(p, v, e) on the push-pull pins of its pair (15.1)
+         n_uio_oe  = ser_drive ? (n_uio_oe | ser_w) : (n_uio_oe & ~ser_w);
+# mutant p_level2_uo (C (WTR/WTF)): level2 of the output pins 16-23 is one cycle old, not two
+--- a/src/keyer_pins.v
++++ b/src/keyer_pins.v
+@@ -94,5 +94,5 @@
+     end
+     assign level  = {uo_out, sync2};
+-    assign level2 = {uo_d2, lvl_d2};
++    assign level2 = {uo_d1, lvl_d2};
+ 
+     // ---- drive registers -----------------------------------------------
+# mutant p_level2_uo (C (WTR/WTF)): level2 of the output pins 16-23 is one cycle old, not two
+--- a/src/keyer_s0_pins.v
++++ b/src/keyer_s0_pins.v
+@@ -91,5 +91,5 @@
+     end
+     assign level  = {uo_out, sync2};
+-    assign level2 = {uo_d2, lvl_d2};
++    assign level2 = {uo_d1, lvl_d2};
+ 
+     // ---- drive registers -----------------------------------------------
+# mutant p_sync3 (C (pin waits)): a third synchroniser flop: level = pad(c - 3)
+--- a/src/keyer_pins.v
++++ b/src/keyer_pins.v
+@@ -93,5 +93,5 @@
+         else begin uo_d1 <= uo_out; uo_d2 <= uo_d1; end
+     end
+-    assign level  = {uo_out, sync2};
++    assign level  = {uo_out, lvl_d1};
+     assign level2 = {uo_d2, lvl_d2};
+ 
+# mutant p_sync3 (C (pin waits)): a third synchroniser flop: level = pad(c - 3)
+--- a/src/keyer_s0_pins.v
++++ b/src/keyer_s0_pins.v
+@@ -90,5 +90,5 @@
+         else begin uo_d1 <= uo_out; uo_d2 <= uo_d1; end
+     end
+-    assign level  = {uo_out, sync2};
++    assign level  = {uo_out, lvl_d1};
+     assign level2 = {uo_d2, lvl_d2};
+ 
+# mutant t_pin_pipe (P): a register stage between the core's pin command and the pin unit
+--- a/src/keyer_tile.v
++++ b/src/keyer_tile.v
+@@ -62,4 +62,9 @@
+     wire [7:0]  uo_fw;
+     wire        rep_valid;
++    // pipeline register between the core and the pin unit ("for timing closure")
++    reg         pq_valid; reg [2:0] pq_op; reg [4:0] pq_pin; reg [7:0] pq_data;
++    always @(posedge clk) begin
++        pq_valid <= rst_n & pin_valid; pq_op <= pin_op; pq_pin <= pin_pin; pq_data <= pin_data;
++    end
+     wire [2:0]  rep_group;
+     wire [3:0]  rep_mask, rep_data;
+@@ -71,5 +76,5 @@
+         .ui_in (ui_in), .uio_in (uio_in),
+         .uio_out (uio_out), .uio_oe (uio_oe), .uo_out (uo_fw),
+-        .cmd_valid (pin_valid), .cmd_op (pin_op), .cmd_pin (pin_pin), .cmd_data (pin_data),
++        .cmd_valid (pq_valid), .cmd_op (pq_op), .cmd_pin (pq_pin), .cmd_data (pq_data),
+         .rep_valid (rep_valid), .rep_group (rep_group), .rep_mask (rep_mask), .rep_data (rep_data),
+         .ser_valid (ser_pin_valid), .ser_sel (ser_pin_sel), .ser_k (ser_pin_k), .ser_drive (ser_pin_drive),
+# mutant t_pin_pipe (P): a register stage between the core's pin command and the pin unit
+--- a/src/keyer_s0_tile.v
++++ b/src/keyer_s0_tile.v
+@@ -62,4 +62,9 @@
+     wire [7:0]  uo_fw;
+     wire        rep_valid;
++    // pipeline register between the core and the pin unit ("for timing closure")
++    reg         pq_valid; reg [2:0] pq_op; reg [4:0] pq_pin; reg [7:0] pq_data;
++    always @(posedge clk) begin
++        pq_valid <= rst_n & pin_valid; pq_op <= pin_op; pq_pin <= pin_pin; pq_data <= pin_data;
++    end
+     wire [2:0]  rep_group;
+     wire [3:0]  rep_mask, rep_data;
+@@ -71,5 +76,5 @@
+         .ui_in (ui_in), .uio_in (uio_in),
+         .uio_out (uio_out), .uio_oe (uio_oe), .uo_out (uo_fw),
+-        .cmd_valid (pin_valid), .cmd_op (pin_op), .cmd_pin (pin_pin), .cmd_data (pin_data),
++        .cmd_valid (pq_valid), .cmd_op (pq_op), .cmd_pin (pq_pin), .cmd_data (pq_data),
+         .rep_valid (rep_valid), .rep_group (rep_group), .rep_mask (rep_mask), .rep_data (rep_data),
+         .ser_valid (ser_pin_valid), .ser_k (ser_pin_k), .ser_drive (ser_pin_drive),
+# mutant t_level_swap (C (pin waits)): the core's level and level2 inputs swapped at the tile
+--- a/src/keyer_tile.v
++++ b/src/keyer_tile.v
+@@ -129,5 +129,5 @@
+         .clk (clk), .rst_n (rst_n),
+         .fetch_addr (fetch_addr), .imem_rdata (imem_rdata), .fetch_ok (fetch_ok),
+-        .level (level), .level2 (level2),
++        .level (level2), .level2 (level),
+         .pin_valid (pin_valid), .pin_op (pin_op), .pin_pin (pin_pin), .pin_data (pin_data),
+         .inbox_rdata ({inbox_rdata[1], inbox_rdata[0]}),
+# mutant t_level_swap (C (pin waits)): the core's level and level2 inputs swapped at the tile
+--- a/src/keyer_s0_tile.v
++++ b/src/keyer_s0_tile.v
+@@ -127,5 +127,5 @@
+         .clk (clk), .rst_n (rst_n),
+         .fetch_addr (fetch_addr), .imem_rdata (imem_rdata), .fetch_ok (fetch_ok),
+-        .level (level), .level2 (level2),
++        .level (level2), .level2 (level),
+         .pin_valid (pin_valid), .pin_op (pin_op), .pin_pin (pin_pin), .pin_data (pin_data),
+         .inbox_rdata ({inbox_rdata[1], inbox_rdata[0]}),
+# mutant t_outbox_flip (C (PUSH)): outbox_full bits reversed at the core port: PUSH waits on the other thread's outbox
+--- a/src/keyer_tile.v
++++ b/src/keyer_tile.v
+@@ -134,5 +134,5 @@
+         .inbox_empty (inbox_empty), .inbox_full (inbox_full), .inbox_pop (inbox_pop),
+         .outbox_wdata (outbox_wdata), .outbox_push (outbox_push),
+-        .outbox_full (outbox_full), .outbox_empty (outbox_empty),
++        .outbox_full ({outbox_full[0], outbox_full[1]}), .outbox_empty (outbox_empty),
+         .host_run_we (run_we), .host_run_val (run_val), .host_rst (rst_pulse),
+         .host_pc_we (pc_we), .host_pc_hi (pc_hi), .host_pc_val (pc_val),
+# mutant t_outbox_flip (C (PUSH)): outbox_full bits reversed at the core port: PUSH waits on the other thread's outbox
+--- a/src/keyer_s0_tile.v
++++ b/src/keyer_s0_tile.v
+@@ -132,5 +132,5 @@
+         .inbox_empty (inbox_empty), .inbox_full (inbox_full), .inbox_pop (inbox_pop),
+         .outbox_wdata (outbox_wdata), .outbox_push (outbox_push),
+-        .outbox_full (outbox_full), .outbox_empty (outbox_empty),
++        .outbox_full ({outbox_full[0], outbox_full[1]}), .outbox_empty (outbox_empty),
+         .host_run_we (run_we), .host_run_val (run_val), .host_rst (rst_pulse),
+         .host_pc_we (pc_we), .host_pc_val (pc_val),
+# mutant t_host_allowed (H2): host may use the memory port while one thread runs (De Morgan slip)
+--- a/src/keyer_tile.v
++++ b/src/keyer_tile.v
+@@ -214,5 +214,5 @@
+         .imem_we (host_imem_we), .imem_re (host_imem_re), .imem_addr (host_imem_addr),
+         .imem_wdata (host_imem_wdata), .imem_rdata (imem_rdata),
+-        .imem_allowed (~running[0] & ~running[1]),
++        .imem_allowed (~(running[0] & running[1])),
+         .run_we (run_we), .run_val (run_val), .rst_pulse (rst_pulse),
+         .pc_we (pc_we), .pc_hi (pc_hi), .pc_val (pc_val),
+# mutant t_host_allowed (H2): host may use the memory port while one thread runs (De Morgan slip)
+--- a/src/keyer_s0_tile.v
++++ b/src/keyer_s0_tile.v
+@@ -195,5 +195,5 @@
+         .imem_we (host_imem_we), .imem_re (host_imem_re), .imem_addr (host_imem_addr),
+         .imem_wdata (host_imem_wdata), .imem_rdata (imem_rdata),
+-        .imem_allowed (~running[0] & ~running[1]),
++        .imem_allowed (~(running[0] & running[1])),
+         .run_we (run_we), .run_val (run_val), .rst_pulse (rst_pulse),
+         .pc_we (pc_we), .pc_val (pc_val),
+# mutant t_fetchok_rd (H2): a replay read does not invalidate the next fetch
+--- a/src/keyer_tile.v
++++ b/src/keyer_tile.v
+@@ -41,5 +41,5 @@
+     always @(posedge clk) begin
+         if (!rst_n) fetch_ok <= 1'b0;
+-        else fetch_ok <= ~(host_access | cr_access);
++        else fetch_ok <= ~(host_access | cr_mem_we);
+     end
+ 
+# mutant t_fetchok_rd (H2): a replay read does not invalidate the next fetch
+--- a/src/keyer_s0_tile.v
++++ b/src/keyer_s0_tile.v
+@@ -41,5 +41,5 @@
+     always @(posedge clk) begin
+         if (!rst_n) fetch_ok <= 1'b0;
+-        else fetch_ok <= ~(host_access | cr_access);
++        else fetch_ok <= ~(host_access | cr_mem_we);
+     end
+ 
+# mutant h_mem_owner (H): host memory traffic allowed whenever the thread whose fetch it takes is stopped, not only when both are
+--- a/src/keyer_tile.v
++++ b/src/keyer_tile.v
+@@ -214,5 +214,5 @@
+         .imem_we (host_imem_we), .imem_re (host_imem_re), .imem_addr (host_imem_addr),
+         .imem_wdata (host_imem_wdata), .imem_rdata (imem_rdata),
+-        .imem_allowed (~running[0] & ~running[1]),
++        .imem_allowed (~(dbg_tid ? running[1] : running[0])),
+         .run_we (run_we), .run_val (run_val), .rst_pulse (rst_pulse),
+         .pc_we (pc_we), .pc_hi (pc_hi), .pc_val (pc_val),
+# mutant h_mem_owner (H): host memory traffic allowed whenever the thread whose fetch it takes is stopped, not only when both are
+--- a/src/keyer_s0_tile.v
++++ b/src/keyer_s0_tile.v
+@@ -195,5 +195,5 @@
+         .imem_we (host_imem_we), .imem_re (host_imem_re), .imem_addr (host_imem_addr),
+         .imem_wdata (host_imem_wdata), .imem_rdata (imem_rdata),
+-        .imem_allowed (~running[0] & ~running[1]),
++        .imem_allowed (~(dbg_tid ? running[1] : running[0])),
+         .run_we (run_we), .run_val (run_val), .rst_pulse (rst_pulse),
+         .pc_we (pc_we), .pc_val (pc_val),
+# mutant cap_parity (H2): capture/replay test the running bit of the current, not the next, slot owner
+--- a/src/keyer_capture.v
++++ b/src/keyer_capture.v
+@@ -130,5 +130,5 @@
+     // ---- memory port (14.1) -------------------------------------------------
+     // free: no host access and the thread of the next cycle is not running
+-    wire free = ~host_busy & ~(tid ? running[0] : running[1]);
++    wire free = ~host_busy & ~(tid ? running[1] : running[0]);
+ 
+     // ---- capture state ------------------------------------------------------
+# mutant cap_parity (H2): capture/replay test the running bit of the current, not the next, slot owner
+--- a/src/keyer_s0_capture.v
++++ b/src/keyer_s0_capture.v
+@@ -94,5 +94,5 @@
+     // ---- memory port (14.1) -------------------------------------------------
+     // free: no host access and the thread of the next cycle is not running
+-    wire free = ~host_busy & ~(tid ? running[0] : running[1]);
++    wire free = ~host_busy & ~(tid ? running[1] : running[0]);
+ 
+     // ---- capture state ------------------------------------------------------
+# mutant h_fifoclr_rst (H/W): a FIFOCLR write also soft-resets the thread (zeroes NOW, DEADLINE, period of a running thread)
+--- a/src/keyer_host.v
++++ b/src/keyer_host.v
+@@ -287,5 +287,5 @@
+                     R_PINMODE: if (data_idx == 8'd0) pinmode_we <= 1'b1;
+                     R_IRQEN:   if (data_idx == 8'd0) irq_en <= rx_byte;
+-                    R_FIFOCLR: if (data_idx == 8'd0) fifo_clr <= rx_byte[3:0];
++                    R_FIFOCLR: if (data_idx == 8'd0) begin fifo_clr <= rx_byte[3:0]; rst_pulse <= {|rx_byte[3:2], |rx_byte[1:0]}; end
+                     R_CR_CTRL: if (data_idx == 8'd0) cr_ctrl_we <= 1'b1;
+                     R_CAP_CFG: if (data_idx == 8'd1) cap_cfg_we <= 1'b1;
+# mutant h_fifoclr_rst (H/W): a FIFOCLR write also soft-resets the thread (zeroes NOW, DEADLINE, period of a running thread)
+--- a/src/keyer_s0_host.v
++++ b/src/keyer_s0_host.v
+@@ -266,5 +266,5 @@
+                     R_PINMODE: if (data_idx == 8'd0) pinmode_we <= 1'b1;
+                     R_IRQEN:   if (data_idx == 8'd0) irq_en <= rx_byte;
+-                    R_FIFOCLR: if (data_idx == 8'd0) fifo_clr <= rx_byte[3:0];
++                    R_FIFOCLR: if (data_idx == 8'd0) begin fifo_clr <= rx_byte[3:0]; rst_pulse <= {|rx_byte[3:2], |rx_byte[1:0]}; end
+                     R_CR_CTRL: if (data_idx == 8'd0) cr_ctrl_we <= 1'b1;
+                     R_CAP_CFG: if (data_idx == 8'd1) cap_cfg_we <= 1'b1;

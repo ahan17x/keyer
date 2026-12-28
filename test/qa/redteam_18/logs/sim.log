@@ -1,0 +1,179 @@
+SIM c01_wait_twice     keyer_    frozen         OK
+    WT1 completes in cycle 10, SET in cycle 12
+SIM c01_wait_twice     keyer_    mutant  VIOLATION
+    WT1 completes in cycle 10, SET in cycle 14
+    cycle 21: the instruction after the wait is not in the next slot (2.2)
+SIM c01_wait_twice     keyer_s0_ frozen         OK
+    WT1 completes in cycle 10, SET in cycle 12
+SIM c01_wait_twice     keyer_s0_ mutant  VIOLATION
+    WT1 completes in cycle 10, SET in cycle 14
+    cycle 21: the instruction after the wait is not in the next slot (2.2)
+SIM c02_rst_pc         keyer_    frozen  OK
+SIM c02_rst_pc         keyer_    mutant  VIOLATION
+    cycle 9: SET executed again after a soft reset in its slot (3.2)
+SIM c02_rst_pc         keyer_s0_ frozen  OK
+SIM c02_rst_pc         keyer_s0_ mutant  VIOLATION
+    cycle 9: SET executed again after a soft reset in its slot (3.2)
+SIM c03_halt_starts    keyer_    frozen  OK
+SIM c03_halt_starts    keyer_    mutant  VIOLATION
+    cycle 3: thread 1 runs, nobody started it (2.3, 9)
+SIM c03_halt_starts    keyer_s0_ frozen  OK
+SIM c03_halt_starts    keyer_s0_ mutant  VIOLATION
+    cycle 3: thread 1 runs, nobody started it (2.3, 9)
+SIM c05_bp_level2      keyer_    frozen  OK
+SIM c05_bp_level2      keyer_    mutant  VIOLATION
+    cycle 16: BP1 not taken in the slot in which level = 1 (5.2)
+SIM c05_bp_level2      keyer_s0_ frozen  OK
+SIM c05_bp_level2      keyer_s0_ mutant  VIOLATION
+    cycle 16: BP1 not taken in the slot in which level = 1 (5.2)
+SIM c06_bdr_late       keyer_    frozen  OK
+SIM c06_bdr_late       keyer_    mutant  VIOLATION
+    cycle 12: BDR not taken with NOW = DEADLINE (6.2)
+SIM c06_bdr_late       keyer_s0_ frozen  OK
+SIM c06_bdr_late       keyer_s0_ mutant  VIOLATION
+    cycle 12: BDR not taken with NOW = DEADLINE (6.2)
+SIM c07_reset_run1     keyer_    frozen  OK
+SIM c07_reset_run1     keyer_    mutant  VIOLATION
+    cycle 0: a thread runs after reset, no RUN write (3.1)
+    cycle 1: a thread runs after reset, no RUN write (3.1)
+    cycle 2: a thread runs after reset, no RUN write (3.1)
+    cycle 3: a thread runs after reset, no RUN write (3.1)
+    cycle 4: a thread runs after reset, no RUN write (3.1)
+    cycle 5: a thread runs after reset, no RUN write (3.1)
+SIM c07_reset_run1     keyer_s0_ frozen  OK
+SIM c07_reset_run1     keyer_s0_ mutant  VIOLATION
+    cycle 0: a thread runs after reset, no RUN write (3.1)
+    cycle 1: a thread runs after reset, no RUN write (3.1)
+    cycle 2: a thread runs after reset, no RUN write (3.1)
+    cycle 3: a thread runs after reset, no RUN write (3.1)
+    cycle 4: a thread runs after reset, no RUN write (3.1)
+    cycle 5: a thread runs after reset, no RUN write (3.1)
+SIM c08_reset_vals     keyer_    frozen  OK
+SIM c08_reset_vals     keyer_    mutant  VIOLATION
+    cycle 0: CYC is not 0 in cycle 0 (1, 3.1)
+    cycle 0: NOW is not 0 after reset (3.1, 6.2)
+SIM c08_reset_vals     keyer_s0_ frozen  OK
+SIM c08_reset_vals     keyer_s0_ mutant  VIOLATION
+    cycle 0: CYC is not 0 in cycle 0 (1, 3.1)
+    cycle 0: NOW is not 0 after reset (3.1, 6.2)
+SIM c15_push1_lost     keyer_    frozen  OK
+SIM c15_push1_lost     keyer_    mutant  VIOLATION
+    cycle 10: PUSH of thread 1 completed, pushes seen is not 1 (7.3)
+SIM c15_push1_lost     keyer_s0_ frozen  OK
+SIM c15_push1_lost     keyer_s0_ mutant  VIOLATION
+    cycle 10: PUSH of thread 1 completed, pushes seen is not 1 (7.3)
+SIM p01_pinmode_drop   keyer_    frozen  OK
+SIM p01_pinmode_drop   keyer_    mutant  VIOLATION
+    SET 3 with a PINMODE write of 0x80 in the same cycle: uio_out[3] is not 1 (5.3)
+SIM p01_pinmode_drop   keyer_s0_ frozen  OK
+SIM p01_pinmode_drop   keyer_s0_ mutant  VIOLATION
+    SET 3 with a PINMODE write of 0x80 in the same cycle: uio_out[3] is not 1 (5.3)
+SIM p02_ser_sel_drop   keyer_    frozen  OK
+SIM p02_ser_sel_drop   keyer_    mutant  VIOLATION
+    SET 1 with a serializer write of pin 0 only: uio_out[1] is not 1 (5.3, 15.8)
+SIM p03_ser_wout_drop  keyer_    frozen  OK
+SIM p03_ser_wout_drop  keyer_    mutant  VIOLATION
+    SET 0 with a serializer release (wout 0): uio_out[0] is not 1 (5.3)
+SIM p03_ser_wout_drop  keyer_s0_ frozen  OK
+SIM p03_ser_wout_drop  keyer_s0_ mutant  VIOLATION
+    SET 0 with a serializer release (wout 0): uio_out[0] is not 1 (5.3)
+SIM p04_od_defer       keyer_    frozen         OK
+    after the next pin command (SET 20) uio_oe[2] = 1
+SIM p04_od_defer       keyer_    mutant  VIOLATION
+    CLR 2 on an open-drain pin: uio_oe[2] is not 1 in the next cycle (5.3)
+    ... nor 50 cycles later
+    after the next pin command (SET 20) uio_oe[2] = 1
+SIM p04_od_defer       keyer_s0_ frozen         OK
+    after the next pin command (SET 20) uio_oe[2] = 1
+SIM p04_od_defer       keyer_s0_ mutant  VIOLATION
+    CLR 2 on an open-drain pin: uio_oe[2] is not 1 in the next cycle (5.3)
+    ... nor 50 cycles later
+    after the next pin command (SET 20) uio_oe[2] = 1
+SIM p05_set_releases   keyer_    frozen  OK
+SIM p05_set_releases   keyer_    mutant  VIOLATION
+    OEN 4, SET 4: the pad is not driven high (5.3: uio_oe unchanged)
+SIM p05_set_releases   keyer_s0_ frozen  OK
+SIM p05_set_releases   keyer_s0_ mutant  VIOLATION
+    OEN 4, SET 4: the pad is not driven high (5.3: uio_oe unchanged)
+SIM p06_uo16           keyer_    frozen  OK
+SIM p06_uo16           keyer_    mutant  VIOLATION
+    SET 16: level[16] is not 0 (5.2, 5.3)
+SIM p06_uo16           keyer_s0_ frozen  OK
+SIM p06_uo16           keyer_s0_ mutant  VIOLATION
+    SET 16: level[16] is not 0 (5.2, 5.3)
+SIM p07_pin24          keyer_    frozen  OK
+SIM p07_pin24          keyer_    mutant  VIOLATION
+    SET 26 (reserved pin) writes uo_out (5.1)
+SIM p07_pin24          keyer_s0_ frozen  OK
+SIM p07_pin24          keyer_s0_ mutant  VIOLATION
+    SET 26 (reserved pin) writes uo_out (5.1)
+SIM p10_reset_oe       keyer_    frozen  OK
+SIM p10_reset_oe       keyer_    mutant  VIOLATION
+    uio_oe is not 0 after reset (3.1)
+SIM p10_reset_oe       keyer_s0_ frozen  OK
+SIM p10_reset_oe       keyer_s0_ mutant  VIOLATION
+    uio_oe is not 0 after reset (3.1)
+SIM p11_outb_prev      keyer_    frozen  OK
+SIM p11_outb_prev      keyer_    mutant  VIOLATION
+    OUTB A5: uio_out is not A5 in the next cycle (5.3)
+SIM p11_outb_prev      keyer_s0_ frozen  OK
+SIM p11_outb_prev      keyer_s0_ mutant  VIOLATION
+    OUTB A5: uio_out is not A5 in the next cycle (5.3)
+SIM t01_run_swap       keyer_    frozen  OK
+SIM t01_run_swap       keyer_    mutant  VIOLATION
+    CTRL = 0x01: running is not 01 (10.3)
+SIM t01_run_swap       keyer_s0_ frozen  OK
+SIM t01_run_swap       keyer_s0_ mutant  VIOLATION
+    CTRL = 0x01: running is not 01 (10.3)
+SIM t02_rst_swap       keyer_    frozen  OK
+SIM t02_rst_swap       keyer_    mutant  VIOLATION
+    CTRL = 0x04 (RST0): C of thread 0 is not cleared (3.2, 10.3)
+SIM t02_rst_swap       keyer_s0_ frozen  OK
+SIM t02_rst_swap       keyer_s0_ mutant  VIOLATION
+    CTRL = 0x04 (RST0): C of thread 0 is not cleared (3.2, 10.3)
+SIM t03_pcwe_swap      keyer_    frozen  OK
+SIM t03_pcwe_swap      keyer_    mutant  VIOLATION
+    PC0 write of 5: PC[0], PC[1] are not 5, 0 (10.3)
+SIM t03_pcwe_swap      keyer_s0_ frozen  OK
+SIM t03_pcwe_swap      keyer_s0_ mutant  VIOLATION
+    PC0 write of 5: PC[0], PC[1] are not 5, 0 (10.3)
+SIM t04_push_swap      keyer_    frozen  OK
+SIM t04_push_swap      keyer_    mutant  VIOLATION
+    PUSH by thread 0: the byte is not in outbox 0 (7.3)
+SIM t04_push_swap      keyer_s0_ frozen  OK
+SIM t04_push_swap      keyer_s0_ mutant  VIOLATION
+    PUSH by thread 0: the byte is not in outbox 0 (7.3)
+SIM t09_cmd_rep        keyer_    frozen         OK
+    162 SET/CLR 20 checked, 10 with a replay write of another pin in the same cycle
+SIM t09_cmd_rep        keyer_    mutant  VIOLATION
+    SET/CLR 20 committed, pin 20 did not change in the next cycle; a replay write of pins 0-3 was in the same cycle: 1 (5.3)
+    SET/CLR 20 committed, pin 20 did not change in the next cycle; a replay write of pins 0-3 was in the same cycle: 1 (5.3)
+    162 SET/CLR 20 checked, 10 with a replay write of another pin in the same cycle
+SIM t09_cmd_rep        keyer_s0_ frozen         OK
+    162 SET/CLR 20 checked, 10 with a replay write of another pin in the same cycle
+SIM t09_cmd_rep        keyer_s0_ mutant  VIOLATION
+    SET/CLR 20 committed, pin 20 did not change in the next cycle; a replay write of pins 0-3 was in the same cycle: 1 (5.3)
+    SET/CLR 20 committed, pin 20 did not change in the next cycle; a replay write of pins 0-3 was in the same cycle: 1 (5.3)
+    162 SET/CLR 20 checked, 10 with a replay write of another pin in the same cycle
+SIM h01_clr_then_rst   keyer_    frozen  OK
+SIM h01_clr_then_rst   keyer_    mutant  VIOLATION
+    FIFOCLR = 1 (inbox 0) also cleared C of thread 0: a soft reset (10.3)
+SIM h01_clr_then_rst   keyer_s0_ frozen  OK
+SIM h01_clr_then_rst   keyer_s0_ mutant  VIOLATION
+    FIFOCLR = 1 (inbox 0) also cleared C of thread 0: a soft reset (10.3)
+SIM h02_ctrl_again     keyer_    frozen  OK
+SIM h02_ctrl_again     keyer_    mutant  VIOLATION
+    CTRL bytes 01 00 00: further bytes not ignored, thread 0 stopped (10.3)
+SIM h02_ctrl_again     keyer_s0_ frozen  OK
+SIM h02_ctrl_again     keyer_s0_ mutant  VIOLATION
+    CTRL bytes 01 00 00: further bytes not ignored, thread 0 stopped (10.3)
+SIM f01_full15         keyer_    frozen         OK
+    PUSH first blocked at occupancy 16
+SIM f01_full15         keyer_    mutant  VIOLATION
+    PUSH blocks with the outbox below 16 entries (7.3, 8)
+    PUSH first blocked at occupancy 15
+SIM f01_full15         keyer_s0_ frozen         OK
+    PUSH first blocked at occupancy 16
+SIM f01_full15         keyer_s0_ mutant  VIOLATION
+    PUSH blocks with the outbox below 16 entries (7.3, 8)
+    PUSH first blocked at occupancy 15

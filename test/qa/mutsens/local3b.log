@@ -1,0 +1,5 @@
+3 mutants, 10 run seeds (1000000 to 1000009, 2100000 target cycles)
+{"meta": true, "shard": null, "mutants": 3, "run_seed": 1, "run_cycles": 400000, "budget_cycles": 2000000, "budget_secs": 300.0, "seeds": 10, "seed_compared": 2172017, "baseline_diverged": [], "orig_build_secs": 3.4, "expectation_wall_secs": 0.3, "model_cpu_secs": 0.0, "jobs": 2, "commit": "d418c627008b7da43ac619b293b7ddc1c648e3a0", "src_tree": "926914b9edf6c52f08b321039b02002c3ea76f50"}
+ser-e45a0202       keyer_ser.v               488 stuck missed         2,172,017 cycles    6.8 s
+ser-22ee0534       keyer_ser.v               500 const missed         2,172,017 cycles    6.6 s
+isa-daa7e8ac       keyer_isa.vh               81 const missed         2,172,017 cycles    4.5 s

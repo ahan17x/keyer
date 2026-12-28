@@ -1,0 +1,1 @@
+case qa_short_d: check pass (exit 0), a correct check would fail

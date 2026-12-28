@@ -1,0 +1,2 @@
+REJECTED (macro): src/keyer_cfg.v:1: `define KEYER_IMEM_FLOPS: the check reads src/ without it
+NOT EQUIVALENT (the RTL is refused, above)

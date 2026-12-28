@@ -1,0 +1,34 @@
+rm -f sim_build/standin_irq_noreset/results.xml
+mkdir -p sim_build/standin_irq_noreset
+/opt/homebrew/bin/iverilog -o sim_build/standin_irq_noreset/sim.vvp -s tb -g2012 -DGL_TEST -DFUNCTIONAL -DSIM -Iwork/h/repo/test/../src -f sim_build/standin_irq_noreset/cmds.f  work/h/repo/test/../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_core_behavioral_bm_bist.v work/h/repo/test/../macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist.v work/h/repo/test/../macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.v work/h/standin/plant_irq_noreset.v work/h/repo/test/tb.v
+rm -f sim_build/standin_irq_noreset/results.xml
+COCOTB_TEST_MODULES=test_catalogue_pads COCOTB_TESTCASE=  COCOTB_TOPLEVEL=tb TOPLEVEL_LANG=verilog       \
+		 /opt/homebrew/bin/vvp -m <loom>/.venv/lib/python3.13/site-packages/cocotb/libs/libcocotbvpi_icarus.so   sim_build/standin_irq_noreset/sim.vvp -fst   
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/Python'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '<loom>/.venv/lib/python3.13/site-packages/cocotb/simulator.cpython-313-darwin.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:115  in initialize                      Using Python 3.13.14 interpreter at <loom>/.venv/bin/python3.13
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1798095887
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from <loom>/.venv/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_catalogue_pads.test_pads_ir_rc5 (1/3)
+292540.00ns INFO     cocotb.tb                          test_judge_ir_rc5: 14622 cycles compared at the pads with readback (t0 4805, 23 pad changes recorded for the check; MISO undefined in 4 cycles, IRQ in 14622); outbox bytes read back [1, 0]
+292540.00ns INFO     cocotb.regression                  test_catalogue_pads.test_pads_ir_rc5 passed
+292540.00ns INFO     cocotb.regression                  running test_catalogue_pads.test_control_wrong_pad (2/3)
+                                                            A negative control: the comparison must fail, at the cycle and on
+390760.00ns INFO     cocotb.tb                          control wrong_pad failed as it must (the fault from cycle 4905): cycle 4905: pads differ from the model at uo2 (pin 18); uo_out model=00100100 design=001000X0; ui_in 00000100 uio_ext 11111111
+390760.00ns INFO     cocotb.regression                  test_catalogue_pads.test_control_wrong_pad passed
+390760.00ns INFO     cocotb.regression                  running test_catalogue_pads.test_control_forced_pin (3/3)
+                                                            A negative control: the comparison must fail, at the cycle and on
+487020.00ns INFO     cocotb.tb                          control forced_pin failed as it must (the fault from cycle 4739): cycle 4807: pads differ from the model at uo5 (pin 21); uo_out model=00000000 design=001000X0; ui_in 00000000 uio_ext 11111111
+487020.00ns INFO     cocotb.regression                  test_catalogue_pads.test_control_forced_pin passed
+487020.00ns INFO     cocotb.regression                  *****************************************************************************************************
+                                                        ** TEST                                         STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        *****************************************************************************************************
+                                                        ** test_catalogue_pads.test_pads_ir_rc5          PASS      292540.00           4.12      71007.69  **
+                                                        ** test_catalogue_pads.test_control_wrong_pad    PASS       98220.00           1.23      79737.73  **
+                                                        ** test_catalogue_pads.test_control_forced_pin   PASS       96260.00           1.19      80713.41  **
+                                                        *****************************************************************************************************
+                                                        ** TESTS=3 PASS=3 FAIL=0 SKIP=0                            487020.00           6.55      74407.91  **
+                                                        *****************************************************************************************************

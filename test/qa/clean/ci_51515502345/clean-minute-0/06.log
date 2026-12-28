@@ -1,0 +1,9 @@
+=== 06: python3 /__w/keyer/keyer/qa-tools/tools/qa/clean_fetch.py http://localhost:8000/playground/
+page 13150 bytes
+FAIL http://localhost:8000/playground/catalogue.json HTTP Error 404: File not found
+FAIL http://localhost:8000/playground/files.json HTTP Error 404: File not found
+ok 995 http://localhost:8000/playground/glue.py
+external, not fetched: https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js
+external, not fetched: https://github.com/ahan17x/keyer/blob/fw/docs/faults.md
+external, not fetched: https://github.com/ahan17x/keyer/blob/fw/docs/isa.md
+FAIL http://localhost:8000/playground/py/ HTTP Error 404: File not found

@@ -5,7 +5,7 @@
     python3 -I formal/lec/plant_qa.py --reason ID           # the class run.sh must print
     python3 -I formal/lec/plant_qa.py --apply ID NETLIST RTLROOT OUTDIR
 
-Ported from QA's red team 14 (branch qa, test/qa/redteam_14/plant_qa.py,
+Ported from QA's red team 14 (test/qa/redteam_14/plant_qa.py,
 docs/QA.md P2), which showed all seven passing the check as it was on
 2026-12-24 (EQUIVALENT, 15312 of 15312 points, qa_fuzz run 51537713942).
 Each is a real difference between the netlist and the RTL under check;

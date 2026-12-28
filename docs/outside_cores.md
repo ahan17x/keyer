@@ -177,7 +177,7 @@ the core correctly. Keyer's firmware is not changed for this. Under
 section 1's rule this core earns one line in `docs/FACTORY_LOG.md`.
 
 The cause, corrected on 2026-12-26 after QA's check (QA finding F1;
-`test/qa/outside/nandland_spi_slave/run.sh` on branch `qa`, which runs
+`test/qa/outside/nandland_spi_slave/run.sh`, which runs
 the pinned core as published and with one-line changes). This page first
 gave the rising edge as the cause. QA's runs separate two defects in the
 pinned `SPI_Slave.v`:

@@ -1,0 +1,2 @@
+h02_ctrl_again     tile_F      PASS       12.0 s  PDR proved
+h02_ctrl_again     tile_G      STOPPED by hand after about 5 min, PDR had no verdict; 256-word kind not run

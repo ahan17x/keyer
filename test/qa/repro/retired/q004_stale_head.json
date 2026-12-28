@@ -1,0 +1,114 @@
+{
+ "seed": 0,
+ "xinit": null,
+ "prefix": 0,
+ "events": [
+  [
+   "r",
+   5
+  ],
+  [
+   "x",
+   240,
+   [
+    1
+   ],
+   4
+  ],
+  [
+   "x",
+   128,
+   [
+    8
+   ],
+   4
+  ],
+  [
+   "x",
+   132,
+   [
+    0,
+    0
+   ],
+   4
+  ],
+  [
+   "x",
+   133,
+   [
+    16,
+    98,
+    16,
+    100,
+    0,
+    226,
+    192,
+    18,
+    93,
+    21,
+    0,
+    241
+   ],
+   4
+  ],
+  [
+   "x",
+   128,
+   [
+    1
+   ],
+   4
+  ],
+  [
+   "g",
+   400
+  ],
+  [
+   "x",
+   10,
+   [
+    183,
+    0,
+    0,
+    0
+   ],
+   4
+  ],
+  [
+   "x",
+   7,
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   4
+  ]
+ ],
+ "noise": [
+  [
+   0,
+   0,
+   255
+  ]
+ ],
+ "mask_stale": false,
+ "allow": [
+  "irqen_e3"
+ ],
+ "finding": "Q-004: a read of an empty outbox after every slot was written: RTL gives mem[rd_ptr] (the oldest byte), the model the last byte popped; SEMANTICS 8 says only 'the stale head'"
+}

@@ -58,7 +58,7 @@ def test_report_lists_the_excluded_as_not_run_and_rejects_a_result_for_one(tmp_p
 # ---- red team 15 G5: gl_report.py on gl_full run 51370192306's real results
 # (tools/testdata/gl_full_51370192306: the 12 zero-delay and 12 timing files
 # of its gl_full_results artifact) and on QA's planted copies of them
-# (test/qa/redteam_15/report_plants/plant_results.py on branch qa: R1 one
+# (test/qa/redteam_15/report_plants/plant_results.py: R1 one
 # test skipped, R2 one test <error>, R3 one timing test missing). Before the
 # fix gl_report.py passed all three.
 

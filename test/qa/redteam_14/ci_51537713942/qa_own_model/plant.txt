@@ -1,0 +1,1 @@
+qa_own_model: sg13cmos5l_buf_2 wire14874 (net14866 -> uo_out[0]) replaced by sg13cmos5l_inv_16 (an inverter in the PDK), its instance written `sg13cmos5l_inv_16 /* ECO */ name (`, and the file given its own module sg13cmos5l_inv_16 that is a buffer

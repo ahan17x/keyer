@@ -82,7 +82,7 @@ fails the check, with the names.
 
 ## What is refused before the proof
 
-QA's red team 14 (docs/QA.md on branch `qa`, P2) showed seven wrong designs
+QA's red team 14 (docs/QA.md, P2) showed seven wrong designs
 passing the whole check (EQUIVALENT, 15,312 of 15,312 points). After those
 were refused, its red team 19 (P2b, 2026-12-26) wrote 30 more, and 18 of
 them passed: the same faults in other words (a `wand` net for a short, z

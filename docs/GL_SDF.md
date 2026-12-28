@@ -249,7 +249,7 @@ pads exactly as with zero delays. What it does not show: the SRAM's delay
 
 **QA's red team 15 and these 36 cases (corrected 2026-12-26, BUGS 197).**
 This page said until 2026-12-26 that the 36 cases had not run and that the
-gaps red team 15 found (P3 in `docs/QA.md` on branch `qa`; BUGS 196) were
+gaps red team 15 found (P3 in `docs/QA.md`; BUGS 196) were
 fixed first. That was wrong: the cases ran on 2026-12-23 on `fw`'s
 harness, before those fixes. What each gap means for them:
 

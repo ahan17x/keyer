@@ -1,0 +1,1 @@
+qa_rtl_undriven: src/keyer_front.v: wire sck_rise declared but never driven (its assign deleted)

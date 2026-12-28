@@ -201,7 +201,7 @@ def rejudge_top(rj):
     worse = [x for x in rows if x[3] == "fail"]
     if rows and not diff:
         txt = ("**Judged again on %s: no filmed run's result changes; %d row%s inside a sweep read%s differently.** "
-               "QA found checks that could pass a wrong recording (docs/QA.md on branch `qa`, F12 to F25). Each was "
+               "QA found checks that could pass a wrong recording (docs/QA.md, F12 to F25). Each was "
                "fixed, and the %d filmed runs that kept a recording were judged again with the fixed checks, "
                "without the board: every run has the result written when it ended. Inside the sweeps, row by "
                "row: %s. %s Each run with both results, and what could not be judged again: \"The filmed runs, "
@@ -216,7 +216,7 @@ def rejudge_top(rj):
         return [txt, ""] + ([note, ""] if note else [])
     if diff:
         txt = ("**Judged again on %s, %d filmed results change.** QA found checks that could pass a wrong "
-               "recording (docs/QA.md on branch `qa`, F12 to F25). Each was fixed, and the %d filmed runs that kept "
+               "recording (docs/QA.md, F12 to F25). Each was fixed, and the %d filmed runs that kept "
                "a recording were judged again with the fixed checks, without the board. These differ from the "
                "result written when the run ended: %s. Every run with both results: \"The filmed runs, judged "
                "again\" below." % (when, len(diff), len(judged), "; ".join(
@@ -224,7 +224,7 @@ def rejudge_top(rj):
                    for r in diff)))
     else:
         txt = ("**Judged again on %s, no filmed result changes.** QA found checks that could pass a wrong "
-               "recording (docs/QA.md on branch `qa`, F12 to F25). Each was fixed, and the %d filmed runs that kept "
+               "recording (docs/QA.md, F12 to F25). Each was fixed, and the %d filmed runs that kept "
                "a recording were judged again with the fixed checks, without the board: every one has the result "
                "written when the run ended. Each run with both results, and what could not be judged again: "
                "\"The filmed runs, judged again\" below." % (when, len(judged)))

@@ -1,0 +1,14 @@
+passed   test               test_lockstep_replay_host_waveform_and_loopback_capture                69 us      37 s  
+passed   test_h3            test_h3_tile1_256_pc_write_in_start_cycle                             215 us      64 s  
+passed   test_keyer_n       test_n3_can_tiles_0_2_uart_tile_1                                    2413 us    2186 s  
+passed   test_mut_core      test_lockstep_capture_groups_and_idle_entries                         162 us      98 s  
+passed   test_mut_tiles     test_every_tile_alu_flags_branches_status                             283 us     101 s  
+passed   test_mut_tiles     test_every_tile_inb_inw_levels                                         92 us      54 s  
+passed   test_s1            test_s1_id_version                                                      6 us       3 s  
+passed   test_s1            test_s1_wrap_511_to_0                                                  55 us      26 s  
+passed   test_ser           test_lockstep_ser_manchester_tx                                       158 us      49 s  
+passed   test_ser           test_lockstep_ser_nrzi_rx                                             313 us     102 s  
+passed   test_xbar2         test_x2_pass_latency_two_every_pin_every_source                       278 us      65 s  
+passed   test_xbar2         test_x2_random_lockstep                                               544 us     317 s  
+
+12 tests: 12 passed, 0 failed, 0 skipped

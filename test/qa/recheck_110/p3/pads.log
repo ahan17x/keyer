@@ -1,0 +1,7 @@
+p0_clean:  * TESTS=1 PASS=1 FAIL=0 SKIP=0 292540.00 14.33 20421.39 * undefined in 4 cycles
+p1_miso_z:  * TESTS=1 PASS=0 FAIL=1 SKIP=0 260.00 0.06 4540.58 * Error: MISO is Z when the host samples it
+p2_miso_x_when_1:  * TESTS=1 PASS=0 FAIL=1 SKIP=0 276380.00 13.70 20168.94 * Error: MISO is X when the host samples it
+p3_oe7_z:  * TESTS=1 PASS=0 FAIL=1 SKIP=0 100.00 0.09 1149.94 * Error: cycle 0: pads differ from the model at uio7 (pin 7, oe); uio_oe model=00000000 design=Z0000000; ui_in 00000000 uio_ext 11111111
+p4_uo5_late:  * TESTS=1 PASS=0 FAIL=1 SKIP=0 96240.00 4.42 21772.55 * Error: cycle 4807: pads differ from the model at uo5 (pin 21); uo_out model=00100000 design=00000000; ui_in 00000000 uio_ext 11111111
+p5_miso_x_idle:  * TESTS=1 PASS=0 FAIL=1 SKIP=0 260.00 0.09 2776.37 * Error: MISO is X when the host samples it
+p6_glitch:  * TESTS=1 PASS=0 FAIL=1 SKIP=0 280100.00 16.51 16968.19 * Error: cycle 14000: pads differ from the model at uio0 (pin 0); uio_out model=00000000 design=00000001; ui_in 00000001 uio_ext 11111111

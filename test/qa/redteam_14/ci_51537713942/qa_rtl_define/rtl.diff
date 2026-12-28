@@ -1,0 +1,28 @@
+diff --git a/src/config.json b/src/config.json
+index 5115d3d..61823ee 100644
+--- a/src/config.json
++++ b/src/config.json
+@@ -18,6 +18,7 @@
+   "//": "SYNTH_PARAMETERS sets the top's NCORES: the chip has 3 tiles (D-080); the RTL default is still 2.",
+   "//": "MEM512 (D-085, D-088): tile 0 has 512 words of program memory, tiles 1 and 2 keyer-s0's 256-word tile.",
+   "SYNTH_PARAMETERS": ["NCORES=3", "MEM512=1"],
++  "VERILOG_DEFINES": ["KEYER_FRONT_V3"],
+ 
+   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
+   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
+diff --git a/src/keyer_front.v b/src/keyer_front.v
+index b9de317..6013661 100644
+--- a/src/keyer_front.v
++++ b/src/keyer_front.v
+@@ -42,7 +42,11 @@ module keyer_front #(
+     // register numbers 0x70..0x77: command bits 6:3 = 4'b1110, bits 2:0 below
+     localparam [2:0] F_CORESEL = 3'd0, F_IRQSRC = 3'd1, F_OWN = 3'd2, F_MCID = 3'd3,
+                      F_PASS = 3'd4, F_LOOP = 3'd5;
++`ifdef KEYER_FRONT_V3
++    localparam [7:0] FRONT_VERSION = 8'd3;
++`else
+     localparam [7:0] FRONT_VERSION = 8'd2;
++`endif
+     localparam [7:0] NC8 = NCORES[7:0];
+     localparam [NCORES-1:0] TILE0 = 1;   // the mask of tile 0
+ 

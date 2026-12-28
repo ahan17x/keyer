@@ -1,0 +1,22 @@
+rtl_check: 21 source files: no synthesis-only or simulation-only code, no level-sensitive event list, no hot comment, config.json keys known
+netlist: rtp2/work/c/nl_noflop/netlist.v (fe42e496219b747c)
+cells.py: 57 cell types; specify blocks deleted: 57; UDP instances named: 4; delayed_ assigns added: 3; UDPs modelled: ihp_dff_r, ihp_mux2, ihp_mux4
+check_cells: 52 cell types compared, 0 differences
+gold: src/ (19 files), chparam -set NCORES 3 -set MEM512 1
+Warning: found logic loop in module tt_um_ahan17x_keyer:
+    cell $flatten\_52949_.$rtp2/work/w/nl_noflop/cells_lec.v:229$and$20 ($and) source: rtp2/work/c/nl_noflop/netlist.v:117570.20-117572.17|rtp2/work/w/nl_noflop/cells_lec.v:229.5-229.19
+      B[0] --> Y[0]
+    cell $flatten\_52948_.\lec_udp0.$rtp2/work/w/nl_noflop/cells_lec.v:1778$ternary$101 ($mux) source: rtp2/work/c/nl_noflop/netlist.v:117566.20-117569.17|rtp2/work/w/nl_noflop/cells_lec.v:1778.16-1778.25|rtp2/work/w/nl_noflop/cells_lec.v:827.11-827.38
+      B[0] --> Y[0]
+Warning: found logic loop in module tt_um_ahan17x_keyer:
+    cell $auto$simplemap.cc:298:simplemap_mux$11889 ($_MUX_) source: rtp2/work/c/nl_noflop/netlist.v:117566.20-117569.17|rtp2/work/w/nl_noflop/cells_lec.v:1778.16-1778.25|rtp2/work/w/nl_noflop/cells_lec.v:827.11-827.38
+      B[0] --> Y[0]
+    wire \_52949_.B source: rtp2/work/c/nl_noflop/netlist.v:117570.20-117572.17|rtp2/work/w/nl_noflop/cells_lec.v:220.11-220.12
+    cell $auto$simplemap.cc:106:simplemap_bitop$11890 ($_AND_) source: rtp2/work/c/nl_noflop/netlist.v:117570.20-117572.17|rtp2/work/w/nl_noflop/cells_lec.v:229.5-229.19
+      B[0] --> Y[0]
+    wire \_52948_.lec_udp0.b source: rtp2/work/c/nl_noflop/netlist.v:117566.20-117569.17|rtp2/work/w/nl_noflop/cells_lec.v:1777.14-1777.15|rtp2/work/w/nl_noflop/cells_lec.v:827.11-827.38
+REJECTED (Yosys check): gate (flattened):
+  Warning: found logic loop in module tt_um_ahan17x_keyer:
+REJECTED (Yosys check): gate (after techmap):
+  Warning: found logic loop in module tt_um_ahan17x_keyer:
+NOT EQUIVALENT (the gate side is refused, above)

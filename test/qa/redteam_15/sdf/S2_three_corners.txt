@@ -1,0 +1,21 @@
+== S2 at fast
+cells: 99996 instances, 51717 in the SDF; 56879 driven nets, 10094 with no IOPATH delay (tie cells)
+  clock pad to register clock pins: 0.531 to 0.707 ns
+  longest register to output pad                       3.105 ns  (net uo_out[1])
+  shortest register to register (hold side)            0.140 ns  (net _01836_)
+clock 16.666 ns: the DUT clock is the test clock delayed by 8.146 ns; input and output pad paths keep 5.416 ns, register paths 11.657 ns (setup) and 0.140 ns (hold)
+exit=
+== S2 at typ
+cells: 99996 instances, 51717 in the SDF; 56879 driven nets, 10094 with no IOPATH delay (tie cells)
+  clock pad to register clock pins: 0.784 to 0.996 ns
+  longest register to output pad                       5.083 ns  (net uo_out[1])
+  shortest register to register (hold side)            0.332 ns  (net _01646_)
+clock 16.666 ns: the DUT clock is the test clock delayed by 8.039 ns; input and output pad paths keep 3.544 ns, register paths 8.004 ns (setup) and 0.332 ns (hold)
+exit=
+== S2 at slow
+cells: 99996 instances, 51717 in the SDF; 56879 driven nets, 10094 with no IOPATH delay (tie cells)
+  clock pad to register clock pins: 1.249 to 1.479 ns
+  longest register to output pad                       8.157 ns  (net uo_out[1])
+  shortest register to register (hold side)            0.581 ns  (net _03640_)
+clock 16.666 ns: the DUT clock is the test clock delayed by 7.925 ns; input and output pad paths keep 0.584 ns, register paths 2.253 ns (setup) and 0.581 ns (hold)
+exit=

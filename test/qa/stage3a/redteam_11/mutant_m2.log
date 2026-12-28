@@ -1,0 +1,30 @@
+rm -f results.xml
+mkdir -p sim_build/qa_icarus_n3_m1
+/opt/homebrew/bin/iverilog -o sim_build/qa_icarus_n3_m1/sim.vvp -s tb -g2012 -DFUNCTIONAL -I/private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src -Ptb.NCORES=3 -Ptb.MEM512=1 -f sim_build/qa_icarus_n3_m1/cmds.f  /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_fifo.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_imem.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_pins.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_core.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_host.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_capture.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_ser.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_crc.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_tile.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_s0_fifo.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_s0_imem.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_s0_pins.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_s0_core.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_s0_host.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_s0_capture.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_s0_ser.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_s0_tile.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_front.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/keyer_xbar.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/src/tt_um_ahan17x_keyer.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_core_behavioral_bm_bist.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/macro/RM_IHPSG13_1P_512x16_c2_bm_bist/RM_IHPSG13_1P_512x16_c2_bm_bist.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/macro/RM_IHPSG13_1P_256x16_c2_bm_bist/RM_IHPSG13_1P_256x16_c2_bm_bist.v /private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/test/tb.v
+rm -f results.xml
+COCOTB_TEST_MODULES=test_redteam_11 COCOTB_TESTCASE= COCOTB_TEST_FILTER=test_z_flag_rules COCOTB_TOPLEVEL=tb TOPLEVEL_LANG=verilog       \
+		 /opt/homebrew/bin/vvp -m /Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/cocotb/libs/libcocotbvpi_icarus.so   sim_build/qa_icarus_n3_m1/sim.vvp   
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/Python'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '/Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/cocotb/simulator.cpython-313-darwin.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:115  in initialize                      Using Python 3.13.14 interpreter at /Users/ahanshah/Desktop/loom/.venv/bin/python3.13
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1797929450
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_redteam_11.test_z_flag_rules (1/1)
+                                                            15.10: "CRCRL rd: rd <= crc_r[15:0]; Z <= (crc_r[15:0] = 0)", CRCRH
+445500.00ns WARNING  cocotb.regression                  test_redteam_11.test_z_flag_rules failed
+                                                        Traceback (most recent call last):
+                                                          File "/private/tmp/claude-501/s/377215027530/scratchpad/mut/m2/test/qa/test_redteam_11.py", line 481, in test_z_flag_rules
+                                                            assert out_b == [0, 1] * 6, out_b
+                                                        AssertionError: [0, 1, 0, 1, 1, 1, ...]
+                                                        assert [0, 1, 0, 1, 1, 1, ...] == ([0, 1] * 6)
+445500.00ns INFO     cocotb.regression                  *******************************************************************************************
+                                                        ** TEST                               STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        *******************************************************************************************
+                                                        ** test_redteam_11.test_z_flag_rules   FAIL      445500.00          13.57      32818.91  **
+                                                        *******************************************************************************************
+                                                        ** TESTS=1 PASS=0 FAIL=1 SKIP=0                  445500.00          13.58      32816.21  **
+                                                        *******************************************************************************************
+make: *** [results.xml] Error 1

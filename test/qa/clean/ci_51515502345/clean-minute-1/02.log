@@ -1,0 +1,8 @@
+=== 02: python3 tools/quickstart.py
+Keyer quickstart: fw/uart.s on the three-core golden model, 12,000,000 Hz, 115200 baud (104 cycles a bit)
+  host -> core 0's inbox:      'Hello Keyer!'
+  decoded on the line (uio0):  'Hello Keyer!'
+  core 2 received:             'Hello Keyer!'
+OK: the line decodes to the text, and core 2 received it unchanged.
+Waveform: keyer_quickstart.vcd (GTKWave or Surfer). 15371 cycles simulated, 1 model runs, 1.1 s.
+Next: python3 tools/quickstart.py flip

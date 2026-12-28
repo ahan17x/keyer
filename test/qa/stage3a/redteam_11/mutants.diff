@@ -1,0 +1,24 @@
+== m1
+diff -r ../s3a_wt/src/keyer_crc.v m1/src/keyer_crc.v
+43c43
+<             wire        fb = r[0] ^ wdata[i];
+---
+>             wire        fb = r[0] ^ wdata[7-i];
+== m2
+diff -r ../s3a_wt/src/keyer_core.v m2/src/keyer_core.v
+498c498
+<                         `KEYER_SERG_CRCWL: begin crc_ins = 1'b1; crc_rl_req = 1'b1; end
+---
+>                         `KEYER_SERG_CRCWL: begin crc_ins = 1'b1; crc_rl_req = 1'b1; z_we = 1'b1; z_val = (A == 16'd0); end
+== m3
+diff -r ../s3a_wt/src/keyer_crc.v m3/src/keyer_crc.v
+51c51
+<             crc_p <= 32'd0;
+---
+> 
+== m4
+diff -r ../s3a_wt/src/keyer_core.v m4/src/keyer_core.v
+496c496
+<                         `KEYER_SERG_CRCB:  begin crc_ins = 1'b1; crc_b_req  = 1'b1; end
+---
+>                         `KEYER_SERG_CRCB:  begin crc_ins = 1'b1; crc_b_req  = 1'b1; is_wait = 1'b1; wait_base = 1'b1; end

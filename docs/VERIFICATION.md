@@ -6,7 +6,7 @@ reproduces every number. Companion to `docs/AREA.md`. State: 2026-12-23,
 the frozen chip (three tiles, SEMANTICS 0.14.1, git tag `keyer-s5`). The
 counts in the table of layers are those of this tree (2026-12-23) unless a
 line says otherwise; the QA
-session's `docs/NUMBERS.md` (branch `qa`) gives the reproducer of each.
+session's `docs/NUMBERS.md` gives the reproducer of each.
 Sections that record a campaign or a result of an earlier date say so.
 
 The reference is `docs/SEMANTICS.md`, the cycle-exact contract. The golden
@@ -1039,7 +1039,7 @@ fetched: FACTS E1, E15 are unverified).
 
 ## QA findings and how each was resolved
 
-A QA session (DECISIONS D-095, branch `qa`, `docs/QA.md` there) worked
+A QA session (DECISIONS D-095, `docs/QA.md`) worked
 against the hardware candidate (s3b 00a4941) with a fuzz farm that runs
 the RTL of the three-tile chip against the model on every pad, a red team
 of fresh subagents given only SEMANTICS, isa.md and the RTL (a finding

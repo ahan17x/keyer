@@ -2,11 +2,7 @@
 to a file of the repo and a line that exists (docs/FACTORY.md, F-012 7), and
 the numbers it shows equal their sources, read again here independently:
 docs/faults.md, docs/outside_cores.md, docs/PROTOCOLS.md on this branch, and
-docs/QA.md and docs/NUMBERS.md on branch qa at build_site.QA_COMMIT.
-
-The qa commit is read with `git show`. A clone without it (CI's shallow
-checkout) fetches that one commit from origin first; only if that fails
-are the tests skipped.
+docs/QA.md and docs/NUMBERS.md.
 
 SPDX-License-Identifier: Apache-2.0
 """
@@ -15,10 +11,7 @@ import functools
 import html
 import os
 import re
-import subprocess
 import sys
-
-import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -29,36 +22,16 @@ import build_site as ks  # noqa: E402
 ROOT = os.path.dirname(HERE)
 
 BASE = "https://example.invalid/blob/HEAD/"
-QA_BASE = "https://example.invalid/blob/QA/"
-QA = ks.QA_COMMIT
-
-def _have_qa():
-    def have():
-        return subprocess.run(["git", "cat-file", "-e", QA + "^{commit}"], cwd=ROOT,
-                              capture_output=True).returncode == 0
-    if not have():
-        ks.fetch_all()
-    return have()
-
-
-pytestmark = pytest.mark.skipif(not _have_qa(),
-                                reason="qa commit %s not in this clone and not fetched" % QA[:7])
 
 
 @functools.lru_cache(maxsize=None)
 def page():
-    return ks.build(BASE, QA_BASE, QA)
+    return ks.build(BASE)
 
 
 @functools.lru_cache(maxsize=None)
 def facts():
-    return ks.gather(QA)
-
-
-@functools.lru_cache(maxsize=None)
-def qa_file(rel):
-    return subprocess.run(["git", "show", "%s:%s" % (QA, rel)], cwd=ROOT, capture_output=True,
-                          text=True, check=True).stdout.split("\n")
+    return ks.gather()
 
 
 def fw_file(rel):
@@ -90,7 +63,7 @@ def linked(f, text=None):
     t = f.value if text is None else text
     if isinstance(t, int):
         t = "{:,}".format(t) if t >= 10000 else str(t)
-    base = QA_BASE if f.src.rev else BASE
+    base = BASE
     a = '<a href="%s%s#L%d">%s</a>' % (base, f.src.rel, f.n, html.escape(str(t)))
     assert a in page(), a
     return True
@@ -98,7 +71,7 @@ def linked(f, text=None):
 
 def on_line(f, text):
     """The linked line carries `text` (the value as the file writes it)."""
-    lines = qa_file(f.src.rel) if f.src.rev else fw_file(f.src.rel)
+    lines = fw_file(f.src.rel)
     assert text in lines[f.n - 1], (f, text, lines[f.n - 1])
 
 
@@ -115,15 +88,11 @@ def test_every_link_points_to_a_line_that_exists():
         if href == "playground/":          # the site's own playground page (F-016 2)
             assert os.path.isfile(os.path.join(ROOT, "site", "playground", "index.html"))
             continue
-        if href.startswith(QA_BASE):
-            n_qa += 1
-            rel, _, frag = href[len(QA_BASE):].partition("#")
-            lines = qa_file(rel)
-        else:
-            assert href.startswith(BASE), href
-            rel, _, frag = href[len(BASE):].partition("#")
-            assert os.path.isfile(os.path.join(ROOT, rel)), rel
-            lines = fw_file(rel)
+        assert href.startswith(BASE), href
+        rel, _, frag = href[len(BASE):].partition("#")
+        assert os.path.isfile(os.path.join(ROOT, rel)), rel
+        lines = fw_file(rel)
+        n_qa += rel in ("docs/QA.md", "docs/NUMBERS.md")
         if frag:
             n = int(frag[1:])
             assert 1 <= n <= len(lines), href
@@ -144,7 +113,7 @@ def test_placeholders_stay():
 # ---------------------------------------------------------------- QA's NUMBERS.md
 
 def numbers_row(rid):
-    lines = qa_file("docs/NUMBERS.md")
+    lines = fw_file("docs/NUMBERS.md")
     for i, ln in enumerate(lines):
         if ln.startswith("| %s |" % rid):
             return i + 1, split(ln)
@@ -205,7 +174,7 @@ def test_stale_mutation_score_is_left_out():
 
 
 def test_numbers_tally():
-    lines = qa_file("docs/NUMBERS.md")
+    lines = fw_file("docs/NUMBERS.md")
     i = [k for k, ln in enumerate(lines) if ln.startswith("**Tally**")][0]
     para = " ".join(lines[i:i + 5])
     t = facts()["qa_tally"]
@@ -310,7 +279,7 @@ def test_outside_cores_equal_outside_cores_md():
 # ---------------------------------------------------------------- QA results
 
 def test_compared_cycles_equal_qa_md():
-    lines = qa_file("docs/QA.md")
+    lines = fw_file("docs/QA.md")
     v = facts()
     tot = [ln for ln in lines if ln.startswith("| **total**")][0]
     assert v["qa_cycles"].value == int(re.search(r"\*\*([\d,]+) cycles\*\*", tot).group(1).replace(",", ""))
@@ -341,13 +310,13 @@ def test_compared_cycles_equal_qa_md():
 
 
 def test_coverage_equals_qa_md():
-    lines = qa_file("docs/QA.md")
+    lines = fw_file("docs/QA.md")
     v = facts()
     n, all_row = [(i + 1, split(ln)) for i, ln in enumerate(lines) if ln.startswith("| **all** |")][0]
     c = v["qa_cov"]
     assert (c["line_suite"].value, c["toggle_suite"].value, c["line"].value, c["toggle"].value) == tuple(all_row[1:5])
     assert c["line"].n == n and c["left"].value == int(all_row[5])
-    status = " ".join(ln for ln in lines[:30])
+    status = " ".join(status_block(lines))
     assert "line %s, toggle %s" % (re.search(r"\((.*)\)", c["line"].value).group(1),
                                    re.search(r"\((.*)\)", c["toggle"].value).group(1)) in status
     m = re.search(r"of the (\d+) points left,\s+(\d+) unreachable \(failing formal covers\), (\d+) reached", status)
@@ -360,32 +329,43 @@ def test_coverage_equals_qa_md():
         linked(v[k])
 
 
+def status_block(lines):
+    """The lines of QA.md's status block (its first fenced block)."""
+    i = lines.index("```")
+    return lines[i + 1:lines.index("```", i + 1)]
+
+
 def test_red_team_equals_qa_md():
-    lines = qa_file("docs/QA.md")
+    lines = fw_file("docs/QA.md")
     v = facts()
     rows = [(n, split(ln)) for n, ln in between(lines, r"^## Red team", r"^## (?!Red)") if re.match(r"^\| \d+ \|", ln)]
     assert v["qa_rt_n"].value == len(rows) == len(v["qa_rt_rows"])
-    found, nothing = [], []
+    found, nothing, evidence = [], [], []
     for (n, c), r in zip(rows, v["qa_rt_rows"]):
         ids = re.findall(r"\*\*([HS]\d+[a-z]?)\*\*", c[3])
         assert r["found"] == len(ids) and r["cell"].n == n
         found += ids
         if not ids:
-            assert c[3].lower().lstrip("*").startswith("nothing")
-            nothing.append(c[0])
-    assert nothing == v["qa_rt_nothing"]
+            if c[3].lower().lstrip("*").startswith("nothing"):
+                nothing.append(c[0])
+            else:                       # the project's evidence or tools, not the chip: QA's ids P and F
+                assert re.search(r"\((?:P|F|G)\d", c[3]) and not r["chip"], c
+                evidence.append(c[0])
+    assert nothing == v["qa_rt_nothing"] and evidence == v["qa_rt_evidence"]
+    assert v["qa_rt_chip"] + len(evidence) == len(rows)
     assert v["qa_rt_findings"] == len(found)
     # the status block lists the same findings
-    status = " ".join(lines[:45])
+    status = " ".join(status_block(lines))
     listed = re.search(r"Red team:\s+\d+ attempts \(([^;]+) found;", status).group(1)
     assert sorted(found) == sorted(s.strip() for s in listed.split(","))
     linked(v["qa_rt_n"])
     linked(v["qa_rt_tests"])
     for r in v["qa_rt_rows"]:
-        linked(r["cell"], ("%d finding%s" % (r["found"], "" if r["found"] == 1 else "s")) if r["found"] else "nothing")
+        linked(r["cell"], ("%d finding%s" % (r["found"], "" if r["found"] == 1 else "s")) if r["found"] else (
+            "nothing" if r["chip"] else "gaps in the evidence or a tool"))
     # open bugs as the status block states them
-    assert re.search(r"^Open bugs: none\.", "\n".join(lines), re.M)
-    m = re.search(r"(\d+) settled in the spec .*; firmware (\d+)\n", "\n".join(lines))
+    assert re.search(r"^Open bugs: chip none;", "\n".join(lines), re.M)
+    m = re.search(r"(\d+) settled in the spec .*?; firmware (\d+)\b", "\n".join(lines))
     assert (v["qa_settled"].value, v["qa_open_fw"].value) == (int(m.group(1)), int(m.group(2)))
     for k in ("qa_open", "qa_settled", "qa_open_fw"):
         linked(v[k])

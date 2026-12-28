@@ -1,0 +1,31 @@
+rm -f results.xml
+rm -f results.xml
+COCOTB_TEST_MODULES=test_redteam_10 COCOTB_TESTCASE=  COCOTB_TOPLEVEL=tb TOPLEVEL_LANG=verilog       \
+         sim_build/qa_verilator_n3_m1/Vtop     
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/Python'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '/Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/cocotb/simulator.cpython-313-darwin.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:115  in initialize                      Using Python 3.13.14 interpreter at /Users/ahanshah/Desktop/loom/.venv/bin/python3.13
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1797906849
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /Users/ahanshah/Desktop/loom/.venv/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Verilator version 5.052 2026-09-05
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_redteam_10.test_redteam_10_crossbar_model (1/2)
+686240.00ns WARNING  cocotb.regression                  test_redteam_10.test_redteam_10_crossbar_model failed
+                                                        Traceback (most recent call last):
+                                                          File "/Users/ahanshah/Desktop/loom/.claude/worktrees/qa/test/qa/test_redteam_10.py", line 277, in test_redteam_10_crossbar_model
+                                                            assert not errors, "%d mismatches, first: %s" % (len(errors), errors[:5])
+                                                        AssertionError: 22965 mismatches, first: ["cycle 4: tile 0 level[15:0] a8f0, its inputs two cycles earlier aaf0: SEMANTICS 5.2 'level(c)[p] = pad(c - 2)[p]' (18.3 'Each tile's own synchroniser applies')", "cycle 4: tile 1 level[15:0] a8f0, its inputs two cycles earlier aaf0: SEMANTICS 5.2 'level(c)[p] = pad(c - 2)[p]' (18.3 'Each tile's own synchroniser applies')", "cycle 4: tile 2 level[15:0] a8f0, its inputs two cycles earlier aaf0: SEMANTICS 5.2 'level(c)[p] = pad(c - 2)[p]' (18.3 'Each tile's own synchroniser applies')", "cycle 8: tile 0 level[15:0] aaf0, its inputs two cycles earlier abf0: SEMANTICS 5.2 'level(c)[p] = pad(c - 2)[p]' (18.3 'Each tile's own synchroniser applies')", "cycle 8: tile 1 level[15:0] aaf0, its inputs two cycles earlier abf0: SEMANTICS 5.2 'level(c)[p] = pad(c - 2)[p]' (18.3 'Each tile's own synchroniser applies')"]
+                                                        assert not ["cycle 4: tile 0 level[15:0] a8f0, its inputs two cycles earlier aaf0: SEMANTICS 5.2 'level(c)[p] = pad(c - 2)[p]' (1...o cycles earlier abf0: SEMANTICS 5.2 'level(c)[p] = pad(c - 2)[p]' (18.3 'Each tile's own synchroniser applies')", ...]
+686240.00ns INFO     cocotb.regression                  running test_redteam_10.test_redteam_10_sync_start_tile_kinds (2/2)
+855300.00ns INFO     cocotb.regression                  test_redteam_10.test_redteam_10_sync_start_tile_kinds passed
+855300.00ns INFO     cocotb.regression                  ***************************************************************************************************************
+                                                        ** TEST                                                   STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        ***************************************************************************************************************
+                                                        ** test_redteam_10.test_redteam_10_crossbar_model          FAIL      686240.00           1.52     450674.47  **
+                                                        ** test_redteam_10.test_redteam_10_sync_start_tile_kinds   PASS      169060.00           0.20     843856.83  **
+                                                        ***************************************************************************************************************
+                                                        ** TESTS=2 PASS=1 FAIL=1 SKIP=0                                      855300.00           1.73     495756.08  **
+                                                        ***************************************************************************************************************
+- :0: Verilog $finish
+make: *** [results.xml] Error 1

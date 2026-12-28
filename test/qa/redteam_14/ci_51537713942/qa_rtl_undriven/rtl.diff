@@ -1,0 +1,13 @@
+diff --git a/src/keyer_front.v b/src/keyer_front.v
+index b9de317..f4e5f58 100644
+--- a/src/keyer_front.v
++++ b/src/keyer_front.v
+@@ -56,7 +56,7 @@ module keyer_front #(
+             csn_s  <= {csn_s[1:0], csn};
+         end
+     end
+-    wire sck_rise = sck_s[1] & ~sck_s[2];
++    wire sck_rise;                       // (driver deleted)
+     wire sck_fall = ~sck_s[1] & sck_s[2];
+     wire active   = ~csn_s[1];
+ 

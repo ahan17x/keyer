@@ -1,0 +1,6 @@
+=== 08: head -5 /tmp/uart.lst
+                 ; Full-duplex UART, 8N1.
+                 ;   Thread 0: transmits bytes from its inbox on TX.
+                 ;   Thread 1: receives bytes on RX into its outbox.
+                 ; Host: load, set PC1 = rx_init, run both threads.
+                 ;

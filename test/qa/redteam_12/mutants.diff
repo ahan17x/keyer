@@ -1,0 +1,65 @@
+### mutant m1
+diff -u -r h3_wt/src/keyer_core.v mut/m1/keyer_core.v
+--- h3_wt/src/keyer_core.v	2026-12-22 03:42:39
++++ mut/m1/keyer_core.v	2026-12-22 03:55:51
+@@ -230,8 +230,8 @@
+     // executes the word at the written PC (9, DECISIONS D-100). One 2:1 mux
+     // per bit after pc_oth; the selects are from flops.
+     wire fetch_lo = fetch_hw & ~host_pc_hi;
+-    assign fetch_addr = {fetch_hw ? (host_pc_hi & host_pc_val[0]) : pc_oth[8],
+-                         fetch_lo ? host_pc_val : pc_oth[7:0]};
++    assign fetch_addr = {pc_oth[8],
++                         pc_oth[7:0]};
+     assign pc0_out    = pc[0];
+     assign pc1_out    = pc[1];
+ 
+diff -u -r h3_wt/src/keyer_s0_core.v mut/m1/keyer_s0_core.v
+--- h3_wt/src/keyer_s0_core.v	2026-12-22 03:42:39
++++ mut/m1/keyer_s0_core.v	2026-12-22 03:55:51
+@@ -226,7 +226,7 @@
+     // thread is not running), so a thread that START starts in this cycle
+     // executes the word at the written PC (9, DECISIONS D-100). One 2:1 mux
+     // per bit after pc_oth; the select is from flops.
+-    assign fetch_addr = fetch_hw ? host_pc_val : pc_oth;
++    assign fetch_addr = pc_oth;
+     assign pc0_out    = pc[0];
+     assign pc1_out    = pc[1];
+ 
+### mutant m2
+diff -u -r h3_wt/src/keyer_core.v mut/m2/keyer_core.v
+--- h3_wt/src/keyer_core.v	2026-12-22 03:42:39
++++ mut/m2/keyer_core.v	2026-12-22 03:55:51
+@@ -208,7 +208,7 @@
+             z_cur   = z_cur   | (fz[sp] & sel_pc[sp]);
+             c_cur   = c_cur   | (fc[sp] & sel_pc[sp]);
+             run_oth = run_oth | (running[sp] & osel_pc[sp]);
+-            fetch_hw = fetch_hw | (host_pc_we[sp] & ~running[sp] & osel_pc[sp]);
++            fetch_hw = fetch_hw | (host_pc_we[sp] & osel_pc[sp]);
+         end
+     end
+ 
+diff -u -r h3_wt/src/keyer_s0_core.v mut/m2/keyer_s0_core.v
+--- h3_wt/src/keyer_s0_core.v	2026-12-22 03:42:39
++++ mut/m2/keyer_s0_core.v	2026-12-22 03:55:51
+@@ -205,7 +205,7 @@
+             z_cur   = z_cur   | (fz[sp] & sel_pc[sp]);
+             c_cur   = c_cur   | (fc[sp] & sel_pc[sp]);
+             run_oth = run_oth | (running[sp] & osel_pc[sp]);
+-            fetch_hw = fetch_hw | (host_pc_we[sp] & ~running[sp] & osel_pc[sp]);
++            fetch_hw = fetch_hw | (host_pc_we[sp] & osel_pc[sp]);
+         end
+     end
+ 
+### mutant m3
+diff -u -r h3_wt/src/keyer_core.v mut/m3/keyer_core.v
+--- h3_wt/src/keyer_core.v	2026-12-22 03:42:39
++++ mut/m3/keyer_core.v	2026-12-22 03:55:51
+@@ -230,7 +230,7 @@
+     // executes the word at the written PC (9, DECISIONS D-100). One 2:1 mux
+     // per bit after pc_oth; the selects are from flops.
+     wire fetch_lo = fetch_hw & ~host_pc_hi;
+-    assign fetch_addr = {fetch_hw ? (host_pc_hi & host_pc_val[0]) : pc_oth[8],
++    assign fetch_addr = {fetch_lo ? 1'b0 : pc_oth[8],
+                          fetch_lo ? host_pc_val : pc_oth[7:0]};
+     assign pc0_out    = pc[0];
+     assign pc1_out    = pc[1];

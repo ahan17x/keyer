@@ -1,0 +1,20 @@
+c01_wait_twice     core_ALL    PASS       80.5 s  PDR proved
+c01_wait_twice     core_D      PASS       28.4 s  k-induction, k = 6: base case and step pass; proved for every depth
+c01_wait_twice     tile_F      PASS       15.7 s  PDR proved
+c01_wait_twice     tile_G      PASS       50.4 s  PDR proved
+RESULT c01_wait_twice     s5  NOT CAUGHT by core_ALL core_D tile_F tile_G
+c01_wait_twice     s0core_ALL  PASS       50.0 s  PDR proved
+c01_wait_twice     s0core_D    PASS       30.7 s  k-induction, k = 6: base case and step pass; proved for every depth
+c01_wait_twice     s0tile_F    PASS       12.8 s  PDR proved
+c01_wait_twice     s0tile_G    PASS       39.5 s  PDR proved
+RESULT c01_wait_twice     s0  NOT CAUGHT by s0core_ALL s0core_D s0tile_F s0tile_G
+c02_rst_pc         core_ALL    PASS       60.8 s  PDR proved
+c02_rst_pc         core_D      PASS       18.1 s  k-induction, k = 6: base case and step pass; proved for every depth
+c02_rst_pc         tile_F      PASS        8.5 s  PDR proved
+c02_rst_pc         tile_G      PASS       11.6 s  PDR proved
+RESULT c02_rst_pc         s5  NOT CAUGHT by core_ALL core_D tile_F tile_G
+c02_rst_pc         s0core_ALL  PASS       69.5 s  PDR proved
+c02_rst_pc         s0core_D    PASS       36.7 s  k-induction, k = 6: base case and step pass; proved for every depth
+c02_rst_pc         s0tile_F    PASS       15.1 s  PDR proved
+c02_rst_pc         s0tile_G    PASS       50.2 s  PDR proved
+RESULT c02_rst_pc         s0  NOT CAUGHT by s0core_ALL s0core_D s0tile_F s0tile_G

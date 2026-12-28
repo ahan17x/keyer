@@ -1,0 +1,3 @@
+=== 04: ls -l *.vcd
+-rw-r--r-- 1 root root 2260 Dec 26 08:13 keyer_quickstart.vcd
+-rw-r--r-- 1 root root 2274 Dec 26 08:13 keyer_quickstart_flip.vcd

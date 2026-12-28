@@ -1,0 +1,7 @@
+st7735 ERROR   ~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/keyer/tools/keyerasm.py", line 79, in _eval
+    return _UNOPS[type(node.op)](_eval(node.operand, symbols))
+                                 ~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  [Previous line repeated 987 more times]
+RecursionError: maximum recursion depth exceeded
+ 149 ms

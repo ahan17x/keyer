@@ -1,0 +1,11 @@
+=== 03: python3 tools/quickstart.py flip
+Keyer quickstart: fw/uart.s on the three-core golden model, 12,000,000 Hz, 115200 baud (104 cycles a bit)
+  host -> core 0's inbox:      'Hello Keyer!'
+  decoded on the line (uio0):  'Hello Keyer!'   framing error at byte 6
+  core 1 flipped:              the stop bit of byte 6 ('K'): 104 cycles (one bit) at cycle 8024
+      clean copy (uio2)     __‾‾‾‾__‾‾____‾‾__‾‾
+      flipped copy (uio0)   __‾‾‾‾__‾‾____‾‾____
+                            st 0 1 2 3 4 5 6 7 sp
+  core 2 received:             'Hello Keyer!'   framing error reported at byte 6
+CAUGHT: core 2's receiver reported the corrupted byte to the host.
+Waveform: keyer_quickstart_flip.vcd (GTKWave or Surfer). 15499 cycles simulated, 2 model runs, 7.7 s.

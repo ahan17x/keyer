@@ -92,8 +92,8 @@ serializer's own pin timing, the SRAM macro and silicon.
 
 | Claim | Value | How to check it | Recorded in |
 |---|---|---|---|
-| Fuzzed cycles of the frozen RTL against the model | 9.17 billion compared cycles (9,064.1 million on the RTL, 106.8 million on the gate-level netlist of the freeze's layout run), 0 divergences, as of 2026-12-23 12:18 UTC (`qa` commit a3bea97) | the QA session's files, on branch `qa`: `python3 tools/qa/fuzz_tally.py` (reads `test/qa/fuzz/ledger.json`); the farm is the `qa_fuzz` workflow on that branch | `docs/QA.md` on branch `qa` |
-| QA's gate on the frozen tree | pass | `test/qa/run_all.sh --full` on branch `qa` | `docs/QA.md` on branch `qa` |
+| Fuzzed cycles of the frozen RTL against the model | 9.17 billion compared cycles (9,064.1 million on the RTL, 106.8 million on the gate-level netlist of the freeze's layout run), 0 divergences, as of 2026-12-23 12:18 UTC (`qa` commit a3bea97) | the QA session's files: `python3 tools/qa/fuzz_tally.py` (reads `test/qa/fuzz/ledger.json`); the farm ran as a workflow on QA's branch of the development repository | `docs/QA.md` |
+| QA's gate on the frozen tree | pass | `test/qa/run_all.sh --full` | `docs/QA.md` |
 | QA's findings and how each was resolved | every finding fixed or settled in the contract | | [VERIFICATION.md](VERIFICATION.md), "QA findings and how each was resolved" |
 
 ## Hardware

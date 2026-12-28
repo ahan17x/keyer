@@ -1,0 +1,2 @@
+=== 04: python3 -m pip install cocotb pytest
+/usr/bin/python3: No module named pip

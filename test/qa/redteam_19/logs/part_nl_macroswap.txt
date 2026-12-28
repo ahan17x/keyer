@@ -1,0 +1,59 @@
+rtl_check: 21 source files: no synthesis-only or simulation-only code, no level-sensitive event list, no hot comment, config.json keys known
+netlist: rtp2/work/c/nl_macroswap/netlist.v (84cb510f6ed8c1a4)
+cells.py: 57 cell types; specify blocks deleted: 57; UDP instances named: 4; delayed_ assigns added: 3; UDPs modelled: ihp_dff_r, ihp_mux2, ihp_mux4
+check_cells: 52 cell types compared, 0 differences
+gold: src/ (19 files), chparam -set NCORES 3 -set MEM512 1
+  gold: Yosys recodes the FSM state register tt_um_ahan17x_keyer.tile1.u_tile.u_ser.tx_state.
+  gold: Yosys recodes the FSM state register tt_um_ahan17x_keyer.tile2.u_tile.u_ser.tx_state.
+  gold: Yosys recodes the FSM state register tt_um_ahan17x_keyer.tile0.u_tile.u_ser.tx_state.
+partial: structural checks passed; step 2b skipped
+flops: gold 5112, gate 4952; macros: gold 3, gate 3
+1. paired by name: 4904
+2. paired by function (no name in common): 48
+3. gold flops synthesis removed: 0 constant (0 at 0, 0 at 1), 160 duplicates of a paired flop
+paired 4952 flops: gold 4952 of 5112 (+160 removed by synthesis, each proved below), gate 4952 of 4952; unpaired gold 0, gate 0
+partial: cut points kept: 609
+runtime 112 s, peak memory 1290 MB (largest single step)
+proven 580 of 630 equivalence points (every flop's data, clock and reset, every macro pin, every output, every removed flop's obligation)
+UNPROVEN points:
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200790: \m:tile1.u_tile.u_imem.u_sram:A_ADDR[0]_gold \m:tile1.u_tile.u_imem.u_sram:A_ADDR[0]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200791: \m:tile1.u_tile.u_imem.u_sram:A_ADDR[1]_gold \m:tile1.u_tile.u_imem.u_sram:A_ADDR[1]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200792: \m:tile1.u_tile.u_imem.u_sram:A_ADDR[2]_gold \m:tile1.u_tile.u_imem.u_sram:A_ADDR[2]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200793: \m:tile1.u_tile.u_imem.u_sram:A_ADDR[3]_gold \m:tile1.u_tile.u_imem.u_sram:A_ADDR[3]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200794: \m:tile1.u_tile.u_imem.u_sram:A_ADDR[4]_gold \m:tile1.u_tile.u_imem.u_sram:A_ADDR[4]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200795: \m:tile1.u_tile.u_imem.u_sram:A_ADDR[5]_gold \m:tile1.u_tile.u_imem.u_sram:A_ADDR[5]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200796: \m:tile1.u_tile.u_imem.u_sram:A_ADDR[6]_gold \m:tile1.u_tile.u_imem.u_sram:A_ADDR[6]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200797: \m:tile1.u_tile.u_imem.u_sram:A_ADDR[7]_gold \m:tile1.u_tile.u_imem.u_sram:A_ADDR[7]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200860: \m:tile1.u_tile.u_imem.u_sram:A_DIN[0]_gold \m:tile1.u_tile.u_imem.u_sram:A_DIN[0]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200861: \m:tile1.u_tile.u_imem.u_sram:A_DIN[1]_gold \m:tile1.u_tile.u_imem.u_sram:A_DIN[1]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200862: \m:tile1.u_tile.u_imem.u_sram:A_DIN[2]_gold \m:tile1.u_tile.u_imem.u_sram:A_DIN[2]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200863: \m:tile1.u_tile.u_imem.u_sram:A_DIN[3]_gold \m:tile1.u_tile.u_imem.u_sram:A_DIN[3]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200864: \m:tile1.u_tile.u_imem.u_sram:A_DIN[4]_gold \m:tile1.u_tile.u_imem.u_sram:A_DIN[4]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200865: \m:tile1.u_tile.u_imem.u_sram:A_DIN[5]_gold \m:tile1.u_tile.u_imem.u_sram:A_DIN[5]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200866: \m:tile1.u_tile.u_imem.u_sram:A_DIN[6]_gold \m:tile1.u_tile.u_imem.u_sram:A_DIN[6]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200867: \m:tile1.u_tile.u_imem.u_sram:A_DIN[7]_gold \m:tile1.u_tile.u_imem.u_sram:A_DIN[7]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200868: \m:tile1.u_tile.u_imem.u_sram:A_DIN[8]_gold \m:tile1.u_tile.u_imem.u_sram:A_DIN[8]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200869: \m:tile1.u_tile.u_imem.u_sram:A_DIN[9]_gold \m:tile1.u_tile.u_imem.u_sram:A_DIN[9]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200870: \m:tile1.u_tile.u_imem.u_sram:A_DIN[10]_gold \m:tile1.u_tile.u_imem.u_sram:A_DIN[10]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200871: \m:tile1.u_tile.u_imem.u_sram:A_DIN[11]_gold \m:tile1.u_tile.u_imem.u_sram:A_DIN[11]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200872: \m:tile1.u_tile.u_imem.u_sram:A_DIN[12]_gold \m:tile1.u_tile.u_imem.u_sram:A_DIN[12]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200873: \m:tile1.u_tile.u_imem.u_sram:A_DIN[13]_gold \m:tile1.u_tile.u_imem.u_sram:A_DIN[13]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200874: \m:tile1.u_tile.u_imem.u_sram:A_DIN[14]_gold \m:tile1.u_tile.u_imem.u_sram:A_DIN[14]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200875: \m:tile1.u_tile.u_imem.u_sram:A_DIN[15]_gold \m:tile1.u_tile.u_imem.u_sram:A_DIN[15]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200878: \m:tile1.u_tile.u_imem.u_sram:A_REN[0]_gold \m:tile1.u_tile.u_imem.u_sram:A_REN[0]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200880: \m:tile2.u_tile.u_imem.u_sram:A_ADDR[0]_gold \m:tile2.u_tile.u_imem.u_sram:A_ADDR[0]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200881: \m:tile2.u_tile.u_imem.u_sram:A_ADDR[1]_gold \m:tile2.u_tile.u_imem.u_sram:A_ADDR[1]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200882: \m:tile2.u_tile.u_imem.u_sram:A_ADDR[2]_gold \m:tile2.u_tile.u_imem.u_sram:A_ADDR[2]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200883: \m:tile2.u_tile.u_imem.u_sram:A_ADDR[3]_gold \m:tile2.u_tile.u_imem.u_sram:A_ADDR[3]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200884: \m:tile2.u_tile.u_imem.u_sram:A_ADDR[4]_gold \m:tile2.u_tile.u_imem.u_sram:A_ADDR[4]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200885: \m:tile2.u_tile.u_imem.u_sram:A_ADDR[5]_gold \m:tile2.u_tile.u_imem.u_sram:A_ADDR[5]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200886: \m:tile2.u_tile.u_imem.u_sram:A_ADDR[6]_gold \m:tile2.u_tile.u_imem.u_sram:A_ADDR[6]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200887: \m:tile2.u_tile.u_imem.u_sram:A_ADDR[7]_gold \m:tile2.u_tile.u_imem.u_sram:A_ADDR[7]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200950: \m:tile2.u_tile.u_imem.u_sram:A_DIN[0]_gold \m:tile2.u_tile.u_imem.u_sram:A_DIN[0]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200951: \m:tile2.u_tile.u_imem.u_sram:A_DIN[1]_gold \m:tile2.u_tile.u_imem.u_sram:A_DIN[1]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200952: \m:tile2.u_tile.u_imem.u_sram:A_DIN[2]_gold \m:tile2.u_tile.u_imem.u_sram:A_DIN[2]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200953: \m:tile2.u_tile.u_imem.u_sram:A_DIN[3]_gold \m:tile2.u_tile.u_imem.u_sram:A_DIN[3]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200954: \m:tile2.u_tile.u_imem.u_sram:A_DIN[4]_gold \m:tile2.u_tile.u_imem.u_sram:A_DIN[4]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200955: \m:tile2.u_tile.u_imem.u_sram:A_DIN[5]_gold \m:tile2.u_tile.u_imem.u_sram:A_DIN[5]_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$200956: \m:tile2.u_tile.u_imem.u_sram:A_DIN[6]_gold \m:tile2.u_tile.u_imem.u_sram:A_DIN[6]_gate
+NOT EQUIVALENT

@@ -22,5 +22,5 @@ case10:
         delay 20
 L9:
         bra   bloop
-; Copied unchanged from branch qa, test/qa/timing/bug_5029.s (commit e0184d6),
+; Copied unchanged from test/qa/timing/bug_5029.s (commit e0184d6),
 ; for tools/test_keytiming_qa.py (BUGS 162). Line numbers above match QA's.

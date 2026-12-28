@@ -5,7 +5,7 @@
     python3 -I formal/lec/plant_qa2.py --reason ID         # the class run.sh must print
     python3 -I formal/lec/plant_qa2.py --apply ID NETLIST RTLROOT OUTDIR
 
-Ported from branch qa, test/qa/redteam_19/plant_new.py (docs/QA.md P2b):
+Ported from test/qa/redteam_19/plant_new.py (docs/QA.md P2b):
 30 wrong designs, 18 of which passed the check as it was on 2026-12-26.
 Same interface as plant_qa.py; nl_* cases change only the netlist, rtl_*
 only the RTL root. Case rtl_cwdinc also writes OUTDIR/cwd: run.sh must be

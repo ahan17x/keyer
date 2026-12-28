@@ -1,5 +1,5 @@
-"""pytest for the QA session's timing-checker findings T1 and T2 (docs/QA.md
-on branch qa; BUGS 162, 163): `keyerasm.py --check-timing` passed two
+"""pytest for the QA session's timing-checker findings T1 and T2 (docs/QA.md; BUGS
+162, 163): `keyerasm.py --check-timing` passed two
 programs that miss a deadline on the golden model.
 
 - T1 (BUGS 162), tools/testdata/keytiming/bug_5029.s: a computed jump
@@ -12,7 +12,7 @@ programs that miss a deadline on the golden model.
   entry and gave it thread 0's r3 = 5, so it pruned the `delay 20`: 3
   slots, where thread 1 (r3 = 0 at reset) runs 24 against a budget of 7.
 
-QA measured both with tools/qa/timing_fuzz.py (branch qa): late at cycle
+QA measured both with tools/qa/timing_fuzz.py: late at cycle
 3758 (T1, inputs from its seed) and at cycle 53 (T2). Here the model is run
 directly, with the inputs that take the long path, and the test checks that
 the WAITD's first evaluation comes after its deadline.

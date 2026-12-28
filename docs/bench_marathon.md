@@ -279,7 +279,7 @@ fourth filmed run: 60 of 60 pass.
 ### 4.7 After the filming (2026-12-26): every driven line against the golden model
 
 QA put damaged copies of the filmed recordings through the checks
-(docs/QA.md on branch `qa`, F18, F19 and F25) and they passed: a chip
+(docs/QA.md, F18, F19 and F25) and they passed: a chip
 output stuck or swapped where sigrok's decoder reads the same bytes
 (`flexray`'s TxEN, `ad5626`'s LDAC, four chip selects), the whole
 recording at half or double speed (28 rows), and `jtag_master`'s data

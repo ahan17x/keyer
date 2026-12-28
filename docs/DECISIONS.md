@@ -3340,3 +3340,36 @@ session, under D-111:
 Rejected: adding it to `fwmerge` before the push (the three-hour `check`
 would start again and master would wait for it); leaving it on `fw` (the
 new repository would lack a recorded bench run).
+
+## D-117 2026-12-27 Ahan: prepare the repo move for his review; the choices left to this session
+
+Ahan's order (2026-12-27, 23:23), verbatim in its main parts: "The bench is
+finished and taken apart. fw at 965e43a is final. No questions to me."
+"Work through your 'still missing for the move' list: gl_full again, the
+outside cores' cases 2 and 4, QA's files onto master, and the last dry run
+with all four gates." "Prepare the move for my review. Do not create the new
+repository or change any visibility." "Remove this Mac's folder path and my
+username from every tracked file. Leave out the session-instruction files
+(CLAUDE.md, KICKOFF_PROMPT, HANDOFF, WORKLOG). Keep DECISIONS, BUGS and both
+FACTS files. Fix every link this breaks." `docs/MOVE_REVIEW.md` lists what he
+decides. Choices taken by this session, the safer one each time:
+
+1. **"My username" is the Mac's user name.** His GitHub name stays: it is in
+   the top module's name, which is frozen (D-110), and in the repository's
+   own address.
+2. **It goes from every commit of the new history**, not only from the last
+   tree, and from inside compressed recordings and the WaveForms workspaces
+   too. The instrument's serial number and the dock's hardware address go
+   with it, as before (D-113, D-115).
+3. **QA's `docs/QA.md`, `docs/NUMBERS.md`, `tools/qa/` and `test/qa/` come
+   to master as QA wrote them**; its log `docs/QA_LOG.md` does not. Pages
+   that said "on branch `qa`" name the file alone, and the site reads QA's
+   figures from the tree instead of from one commit of `qa`.
+4. **QA's two workflows stay on its branch.** `qa_fuzz` starts itself on a
+   schedule and then again after each run; on a default branch it would use
+   the new repository's runners from its first day.
+5. **Everything stays on this Mac** until his go: `repomove` is not pushed.
+
+Rejected: leaving the user name in the recordings' logs as part of the raw
+record (it carries no measurement); renaming the top module (the chip is
+frozen); rewriting QA's files (they are its own record).

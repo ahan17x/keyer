@@ -1,0 +1,1 @@
+qa_rtl_sens: src/keyer_front.v: rd_byte's always @(*) becomes always @(hit or rsel)

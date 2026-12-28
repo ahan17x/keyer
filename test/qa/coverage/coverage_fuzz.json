@@ -1,0 +1,410 @@
+{
+ "modules": {
+  "keyer_capture": {
+   "line": [
+    77,
+    77
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    1128,
+    1134
+   ]
+  },
+  "keyer_core": {
+   "line": [
+    199,
+    203
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    2906,
+    3022
+   ]
+  },
+  "keyer_fifo": {
+   "line": [
+    10,
+    10
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    336,
+    336
+   ]
+  },
+  "keyer_front": {
+   "line": [
+    70,
+    70
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    960,
+    960
+   ]
+  },
+  "keyer_host": {
+   "line": [
+    123,
+    128
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    962,
+    968
+   ]
+  },
+  "keyer_imem": {
+   "line": [
+    0,
+    0
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    86,
+    86
+   ]
+  },
+  "keyer_pins": {
+   "line": [
+    37,
+    38
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    646,
+    660
+   ]
+  },
+  "keyer_s0_capture": {
+   "line": [
+    63,
+    63
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    1058,
+    1064
+   ]
+  },
+  "keyer_s0_core": {
+   "line": [
+    200,
+    203
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    2872,
+    2988
+   ]
+  },
+  "keyer_s0_fifo": {
+   "line": [
+    10,
+    10
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    336,
+    336
+   ]
+  },
+  "keyer_s0_host": {
+   "line": [
+    119,
+    121
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    968,
+    974
+   ]
+  },
+  "keyer_s0_imem": {
+   "line": [
+    0,
+    0
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    84,
+    84
+   ]
+  },
+  "keyer_s0_pins": {
+   "line": [
+    37,
+    38
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    642,
+    656
+   ]
+  },
+  "keyer_s0_ser": {
+   "line": [
+    78,
+    78
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    1173,
+    1286
+   ]
+  },
+  "keyer_s0_tile": {
+   "line": [
+    3,
+    3
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    1219,
+    1246
+   ]
+  },
+  "keyer_ser": {
+   "line": [
+    94,
+    94
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    1267,
+    1380
+   ]
+  },
+  "keyer_tile": {
+   "line": [
+    3,
+    3
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    1265,
+    1292
+   ]
+  },
+  "keyer_xbar": {
+   "line": [
+    3,
+    3
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    1494,
+    1494
+   ]
+  },
+  "tt_um_ahan17x_keyer": {
+   "line": [
+    0,
+    0
+   ],
+   "branch": [
+    0,
+    0
+   ],
+   "toggle": [
+    679,
+    680
+   ]
+  }
+ },
+ "total": {
+  "line": [
+   1126,
+   1142
+  ],
+  "branch": [
+   0,
+   0
+  ],
+  "toggle": [
+   20081,
+   20646
+  ]
+ },
+ "uncovered": {
+  "keyer_core": [
+   [
+    410,
+    17,
+    "line",
+    "case",
+    "410"
+   ],
+   [
+    482,
+    17,
+    "line",
+    "case",
+    "482"
+   ],
+   [
+    493,
+    25,
+    "line",
+    "if",
+    "493"
+   ],
+   [
+    512,
+    9,
+    "line",
+    "case",
+    "512"
+   ]
+  ],
+  "keyer_host": [
+   [
+    279,
+    29,
+    "line",
+    "else",
+    "279"
+   ],
+   [
+    289,
+    33,
+    "line",
+    "else",
+    "289"
+   ],
+   [
+    290,
+    33,
+    "line",
+    "else",
+    "290"
+   ],
+   [
+    292,
+    33,
+    "line",
+    "else",
+    "292"
+   ],
+   [
+    294,
+    33,
+    "line",
+    "else",
+    "294"
+   ]
+  ],
+  "keyer_pins": [
+   [
+    159,
+    17,
+    "line",
+    "case",
+    "159"
+   ]
+  ],
+  "keyer_s0_core": [
+   [
+    406,
+    17,
+    "line",
+    "case",
+    "406"
+   ],
+   [
+    478,
+    17,
+    "line",
+    "case",
+    "478"
+   ],
+   [
+    508,
+    9,
+    "line",
+    "case",
+    "508"
+   ]
+  ],
+  "keyer_s0_host": [
+   [
+    268,
+    33,
+    "line",
+    "else",
+    "268"
+   ],
+   [
+    272,
+    33,
+    "line",
+    "else",
+    "272"
+   ]
+  ],
+  "keyer_s0_pins": [
+   [
+    156,
+    17,
+    "line",
+    "case",
+    "156"
+   ]
+  ]
+ }
+}

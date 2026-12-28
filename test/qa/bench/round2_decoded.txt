@@ -1,0 +1,66 @@
+ad5626         PASSES DIO 6 inverted 73.550 to 75.550 us | reads 32 texts for 45; first difference: 'spi-1 MOSI transfers ' for 'spi-1 MOSI transfers 00'
+ad5626         PASSES DIO 6 inverted 89.550 to 91.550 us | reads 32 texts for 45; first difference: 'spi-1 MOSI transfers ' for 'spi-1 MOSI transfers 00'
+ad5626         37 flips passed: 35 read the same, 2 read differently (45 texts, 1 calls)
+adf435x        14 flips passed: 14 read the same, 0 read differently (133 texts, 1 calls)
+aud            3 flips passed: 3 read the same, 0 read differently (4 texts, 1 calls)
+avr_pdi        14 flips passed: 14 read the same, 0 read differently (82 texts, 1 calls)
+caliper        4 flips passed: 4 read the same, 0 read differently (1 texts, 1 calls)
+dali           2 flips passed: 2 read the same, 0 read differently (24 texts, 1 calls)
+dsi            3 flips passed: 3 read the same, 0 read differently (39 texts, 1 calls)
+em4305         8 flips passed: 8 read the same, 0 read differently (70 texts, 1 calls)
+enc28j60       11 flips passed: 11 read the same, 0 read differently (184 texts, 1 calls)
+i2s            8 flips passed: 8 read the same, 0 read differently (33058 texts, 1 calls)
+ir_nec         7 flips passed: 7 read the same, 0 read differently (41 texts, 1 calls)
+ir_rc6         8 flips passed: 8 read the same, 0 read differently (28 texts, 1 calls)
+ir_sirc        8 flips passed: 8 read the same, 0 read differently (27 texts, 1 calls)
+jtag_ejtag     PASSES DIO 6 inverted across a rise of DIO 7, 118.650 to 125.050 us | reads 337 texts for 336; first difference: 'jtag-1 States RUN-TEST/IDLE' for 'jtag-1 States SELECT-DR-SCAN'
+jtag_ejtag     PASSES DIO 6 inverted across a rise of DIO 7, 164.400 to 168.750 us | reads 337 texts for 336; first difference: 'jtag-1 States RUN-TEST/IDLE' for 'jtag-1 States SELECT-DR-SCAN'
+jtag_ejtag     PASSES DIO 6 inverted 515.700 to 517.700 us | reads 335 texts for 336; first difference: 'jtag-1 States SELECT-DR-SCAN' for 'jtag-1 States RUN-TEST/IDLE'
+jtag_ejtag     21 flips passed: 18 read the same, 3 read differently (336 texts, 1 calls)
+jtag_master    PASSES DIO 0 inverted across a fall of DIO 1, 106.500 to 140.900 us | reads 132 texts for 131; first difference: 'jtag-1 States SELECT-IR-SCAN' for 'jtag-1 States CAPTURE-DR'
+jtag_master    PASSES DIO 0 inverted across a fall of DIO 1, 73.400 to 80.300 us | reads 132 texts for 131; first difference: 'jtag-1 States TEST-LOGIC-RESET' for 'jtag-1 States RUN-TEST/IDLE'
+jtag_master    PASSES DIO 0 inverted across a rise of DIO 1, 103.500 to 106.500 us | reads 132 texts for 131; first difference: 'jtag-1 States RUN-TEST/IDLE' for 'jtag-1 States SELECT-DR-SCAN'
+jtag_master    PASSES DIO 0 inverted across a rise of DIO 1, 80.300 to 83.800 us | reads 131 texts for 131; first difference: 'jtag-1 States RUN-TEST/IDLE' for 'jtag-1 States SELECT-DR-SCAN'
+jtag_master    PASSES DIO 0 inverted 101.800 to 102.800 us | reads 130 texts for 131; first difference: 'jtag-1 States SELECT-DR-SCAN' for 'jtag-1 States RUN-TEST/IDLE'
+jtag_master    PASSES DIO 0 inverted 75.800 to 76.800 us | reads 130 texts for 131; first difference: 'jtag-1 States RUN-TEST/IDLE' for 'jtag-1 States TEST-LOGIC-RESET'
+jtag_master    PASSES DIO 1 inverted 101.900 to 104.700 us | reads 131 texts for 131; first difference: 'jtag-1 States SELECT-DR-SCAN' for 'jtag-1 States RUN-TEST/IDLE'
+jtag_master    19 flips passed: 12 read the same, 7 read differently (131 texts, 1 calls)
+jtag_stm32     PASSES DIO 6 inverted 5602883.000 to 5602888.000 us | reads 381 texts for 382; first difference: 'jtag-1 States SELECT-DR-SCAN' for 'jtag-1 States RUN-TEST/IDLE'
+jtag_stm32     14 flips passed: 13 read the same, 1 read differently (382 texts, 1 calls)
+lin            1 flips passed: 1 read the same, 0 read differently (86 texts, 1 calls)
+ltc242x        PASSES DIO 11 inverted 6739503.000 to 6739529.000 us | reads 29 texts for 29; first difference: 'spi-1 MISO transfers AB EE F5' for 'spi-1 MISO transfers 2B EE F5'
+ltc242x        6 flips passed: 5 read the same, 1 read differently (29 texts, 1 calls)
+ltc26x7        PASSES DIO 9 inverted across a fall of DIO 10, 6734305.500 to 6734315.500 us | reads 181 texts for 181; first difference: 'i2c-1 Address/data ACK' for 'i2c-1 Address/data NACK'
+ltc26x7        PASSES DIO 9 inverted across a rise of DIO 10, 6734290.500 to 6734305.500 us | reads 181 texts for 181; first difference: 'i2c-1 Address/data ACK' for 'i2c-1 Address/data NACK'
+ltc26x7        10 flips passed: 8 read the same, 2 read differently (181 texts, 2 calls)
+max72xx        7 flips passed: 7 read the same, 0 read differently (81 texts, 1 calls)
+miller         2 flips passed: 2 read the same, 0 read differently (58 texts, 1 calls)
+mlx90614       6 flips passed: 6 read the same, 0 read differently (67 texts, 1 calls)
+mrf24j40       PASSES DIO 9 inverted across a rise of DIO 7, 265.550 to 271.100 us | reads 195 texts for 193; first difference: 'spi-1 MISO transfers ' for 'spi-1 MISO transfers 00 00 00'
+mrf24j40       14 flips passed: 13 read the same, 1 read differently (193 texts, 1 calls)
+ook_oregon     1 flips passed: 1 read the same, 0 read differently (340 texts, 1 calls)
+rgb_led_spi    4 flips passed: 4 read the same, 0 read differently (84 texts, 1 calls)
+sda2506        22 flips passed: 22 read the same, 0 read differently (46 texts, 1 calls)
+sdcard_sd      10 flips passed: 10 read the same, 0 read differently (168 texts, 1 calls)
+seven_segment  PASSES DIO 10 inverted 89.500 to 94.400 us | reads 34 texts for 33; first difference: 'seven_segment-1 Decoded digits .' for 'seven_segment-1 Decoded digits  '
+seven_segment  37 flips passed: 36 read the same, 1 read differently (33 texts, 1 calls)
+spi_master     PASSES DIO 6 inverted across a fall of DIO 0, 9.330 to 9.810 us | reads 39 texts for 38; first difference: 'spi-1 MOSI transfers 9A' for 'spi-1 MOSI transfers 9A 5C 31 E7'
+spi_master     PASSES DIO 6 inverted 4.750 to 4.990 us | reads 37 texts for 38; first difference: 'spi-1 MOSI transfers 9A 5C 31 E7' for 'spi-1 MOSI transfers '
+spi_master     12 flips passed: 10 read the same, 2 read differently (38 texts, 1 calls)
+ssi32          PASSES DIO 8 inverted 5604232.000 to 5604247.000 us | reads 1232 texts for 1234; first difference: 'spi-1 MISO transfers 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0' for 'spi-1 MISO transfers '
+ssi32          PASSES DIO 8 inverted 5609687.000 to 5609702.000 us | reads 1232 texts for 1234; first difference: 'spi-1 MISO transfers 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0' for 'spi-1 MISO transfers 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0'
+ssi32          10 flips passed: 8 read the same, 2 read differently (1234 texts, 1 calls)
+st7735         22 flips passed: 22 read the same, 0 read differently (81 texts, 3 calls)
+stepper_motor  4 flips passed: 4 read the same, 0 read differently (18 texts, 1 calls)
+t55xx          8 flips passed: 8 read the same, 0 read differently (22 texts, 1 calls)
+tdm_audio      17 flips passed: 17 read the same, 0 read differently (34461 texts, 1 calls)
+tlc5620        10 flips passed: 10 read the same, 0 read differently (86 texts, 1 calls)
+x2444m         PASSES DIO 6 inverted across a fall of DIO 7, 234.400 to 238.750 us | reads 122 texts for 120; first difference: 'spi-1 MISO transfers ' for 'spi-1 MISO transfers 00'
+x2444m         PASSES DIO 6 inverted across a fall of DIO 8, 96.150 to 100.500 us | reads 122 texts for 120; first difference: 'spi-1 MISO transfers ' for 'spi-1 MISO transfers 00'
+x2444m         PASSES DIO 8 inverted across a rise of DIO 7, 245.100 to 247.100 us | reads 120 texts for 120; first difference: 'spi-1 MOSI transfers 81' for 'spi-1 MOSI transfers C1'
+x2444m         PASSES DIO 8 inverted across a rise of DIO 7, 74.900 to 76.900 us | reads 120 texts for 120; first difference: 'spi-1 MOSI transfers 8D' for 'spi-1 MOSI transfers AD'
+x2444m         PASSES DIO 8 inverted across a rise of DIO 7, 82.900 to 84.900 us | reads 120 texts for 120; first difference: 'spi-1 MOSI transfers A5' for 'spi-1 MOSI transfers AD'
+x2444m         PASSES DIO 8 inverted 110.700 to 114.700 us | reads 120 texts for 120; first difference: 'spi-1 MOSI transfers D4' for 'spi-1 MOSI transfers F4'
+x2444m         PASSES DIO 8 inverted 74.000 to 78.000 us | reads 120 texts for 120; first difference: 'spi-1 MOSI transfers 8D' for 'spi-1 MOSI transfers AD'
+x2444m         PASSES DIO 8 inverted 78.000 to 82.000 us | reads 120 texts for 120; first difference: 'spi-1 MOSI transfers BD' for 'spi-1 MOSI transfers AD'
+x2444m         19 flips passed: 11 read the same, 8 read differently (120 texts, 1 calls)

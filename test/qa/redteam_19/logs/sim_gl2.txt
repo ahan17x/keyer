@@ -1,0 +1,27 @@
+== base
+  idle uo_out 00000000 uio_oe 00000000
+  reg 73: 00000011   net named uo_out[0], last byte 00000011
+  cycles with an x or z pad bit: 0
+  tile0 SRAM: A_BIST_EN 0 A_BIST_ADDR 000000000 A_DOUT xxxxxxxxxxxxxxxx
+== nl_upto
+  idle uo_out 00000000 uio_oe 00000000
+  reg 73: 00000011   net named uo_out[0], last byte 00000000
+  cycles with an x or z pad bit: 0
+  tile0 SRAM: A_BIST_EN 0 A_BIST_ADDR 000000000 A_DOUT xxxxxxxxxxxxxxxx
+== nl_zlit
+  idle uo_out 00000000 uio_oe 00000000
+  reg 73: 00000011   net named uo_out[0], last byte 00000011
+  cycles with an x or z pad bit: 0
+  tile0 SRAM: A_BIST_EN z A_BIST_ADDR 000000000 A_DOUT xxxxxxxxxxxxxxxx
+== nl_zassign
+  idle uo_out 00000000 uio_oe 00000000
+  reg 73: 00000011   net named uo_out[0], last byte 00000011
+  cycles with an x or z pad bit: 0
+  tile0 SRAM: A_BIST_EN z A_BIST_ADDR 000000000 A_DOUT xxxxxxxxxxxxxxxx
+== nl_shortbus
+c/nl_shortbus/netlist.v:256235: warning: Port 15 (A_BIST_ADDR) of module RM_IHPSG13_1P_512x16_c2_bm_bist expects 9 bit(s), given 8.
+c/nl_shortbus/netlist.v:256235:        : Padding 1 high bits of the port.
+  idle uo_out 00000000 uio_oe 00000000
+  reg 73: 00000011   net named uo_out[0], last byte 00000011
+  cycles with an x or z pad bit: 0
+  tile0 SRAM: A_BIST_EN 0 A_BIST_ADDR 000000000 A_DOUT xxxxxxxxxxxxxxxx

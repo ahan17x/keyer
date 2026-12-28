@@ -19,7 +19,7 @@ subset with SDF at three corners, and its extension toward all 109, are in
 | The RTL catalogue on the frozen tree | protocols 51247394990 (dispatched on fw 62c083c): 109 of 109 passed |
 
 **Checks changed after red team 15 (D-110 items 3 and 4).** QA's red
-team 15 (P3 in `docs/QA.md` on branch `qa`) found that the harness
+team 15 (P3 in `docs/QA.md`) found that the harness
 skipped IRQ (uo_out[1]) wherever the netlist showed X or Z, so a floating
 IRQ pad passed every judge and both controls (G3); that both controls
 change only the model's side (G4); and that the harness kept a 20 ns

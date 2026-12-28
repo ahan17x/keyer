@@ -18,7 +18,7 @@ file) is not the control failing as it must.
 KINDs (each with the test it runs and the failure it must give):
 
   irq_float   the IRQ pad's driver (uo_out[1]) disconnected: the pad floats.
-              QA's plant_irq_z (test/qa/redteam_15/h/standin on branch qa)
+              QA's plant_irq_z (test/qa/redteam_15/h/standin)
               moved to the netlist. gl_full's harness (keyer_tb.PadLockstep)
               and the catalogue's (test_catalogue_pads.py, after G3) must
               both fail it at the pads.

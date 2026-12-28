@@ -3,19 +3,14 @@ repository's own files: every number on the page is computed here from a
 file in the repo, and links to the line it comes from.
 
     python3 tools/build_site.py [--out site/index.html] [--base URL]
-                                [--qa-commit SHA] [--qa-base URL]
 
 --base: where the links to this branch's files point, a GitHub "blob" URL
 ending in "/" (default: this checkout's origin at its HEAD commit, so a
 number links to the file it was read from, as it was).
 
-The QA session's files live on branch `qa`. They are read with
-`git show QA_COMMIT:path` (no checkout; `git fetch origin qa` first) and
-linked at that commit (--qa-base, default: origin's blob URL at
-QA_COMMIT). QA_COMMIT is the commit whose files were last read for the
-page: move it, with a look at what changed, when QA's numbers move.
-Every number the page shows that QA's docs/NUMBERS.md inventories is
-shown as NUMBERS.md gives it today (tools/test_build_site.py checks it).
+QA's files (docs/QA.md, docs/NUMBERS.md) are read from this tree like the
+others. Every number the page shows that NUMBERS.md inventories is shown as
+NUMBERS.md gives it today (tools/test_build_site.py checks it).
 
 The page has no script and loads nothing from elsewhere. The bench video
 and the write-up are Ahan's: until he supplies them the page says so.
@@ -34,9 +29,6 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
-# The qa commit read for the page (2026-12-23, QA on the frozen tree): docs/QA.md, docs/NUMBERS.md.
-QA_COMMIT = "18831a8c6738523a9729f917ae6c91d684b50db3"
-
 # The frozen chip's src/ tree, as QA's fuzz table names it.
 FROZEN_SRC = "11695fed"
 
@@ -52,39 +44,11 @@ def git(*a):
     return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
 
 
-_FETCHED = []
-
-
-def fetch_all():
-    """Once per process: every branch of origin with its history, for a
-    clone that lacks a commit the page reads (CI's shallow checkout; a
-    short hash quoted in NUMBERS.md cannot be fetched by itself)."""
-    if _FETCHED:
-        return
-    _FETCHED.append(1)
-    shallow = git("rev-parse", "--is-shallow-repository") == "true"
-    subprocess.run(["git", "fetch", "-q"] + (["--unshallow"] if shallow else []) +
-                   ["origin", "+refs/heads/*:refs/remotes/origin/*"],
-                   cwd=ROOT, capture_output=True, timeout=600)
-
-
-def git_show(rev, rel):
-    """A file's text at a commit, unstripped (so line numbers hold)."""
-    r = subprocess.run(["git", "show", "%s:%s" % (rev, rel)], cwd=ROOT, capture_output=True, text=True)
-    if r.returncode and not _FETCHED:
-        fetch_all()
-        r = subprocess.run(["git", "show", "%s:%s" % (rev, rel)], cwd=ROOT, capture_output=True, text=True)
-    if r.returncode:
-        raise SystemExit("build_site.py: cannot read %s at %s (git fetch origin qa?): %s"
-                         % (rel, rev, r.stderr.strip()))
-    return r.stdout
-
-
 def github_blob(rev):
     url = git("remote", "get-url", "origin")
     m = re.match(r"(?:https://github\.com/|git@github\.com:)([^/]+)/(.+?)(?:\.git)?$", url)
     if not m:
-        raise SystemExit("build_site.py: origin is not a GitHub URL; pass --base and --qa-base")
+        raise SystemExit("build_site.py: origin is not a GitHub URL; pass --base")
     return "https://github.com/%s/%s/blob/%s/" % (m.group(1), m.group(2), rev)
 
 
@@ -93,17 +57,12 @@ def default_base():
 
 
 class Source:
-    """A file of the repo, read once, with the line of a match for links.
-    With `rev`, the file as it is at that commit (read with git show)."""
+    """A file of the repo, read once, with the line of a match for links."""
 
-    def __init__(self, rel, rev=None):
+    def __init__(self, rel):
         self.rel = rel
-        self.rev = rev
-        if rev:
-            text = git_show(rev, rel)
-        else:
-            with open(os.path.join(ROOT, rel)) as f:
-                text = f.read()
+        with open(os.path.join(ROOT, rel)) as f:
+            text = f.read()
         self.lines = text.split("\n")
         self.text = text
 
@@ -180,7 +139,7 @@ def num(s):
     return int(s.replace(",", ""))
 
 
-def gather(qa_rev=QA_COMMIT):
+def gather():
     """Every value the page shows, as Facts (or lists and dicts of them)."""
     v = {}
     info = Source("info.yaml")
@@ -188,8 +147,8 @@ def gather(qa_rev=QA_COMMIT):
     faults = Source("docs/faults.md")
     outside = Source("docs/outside_cores.md")
     readme, sem = Source("README.md"), Source("docs/SEMANTICS.md")
-    nums = Source("docs/NUMBERS.md", qa_rev)
-    qa = Source("docs/QA.md", qa_rev)
+    nums = Source("docs/NUMBERS.md")
+    qa = Source("docs/QA.md")
     v["src"] = dict(info=info, prot=prot, faults=faults, outside=outside, readme=readme, sem=sem,
                     nums=nums, qa=qa, m3=Source("docs/SPI_MODE3.md"))
 
@@ -334,8 +293,6 @@ def gather(qa_rev=QA_COMMIT):
     n, m = qa.match(r"^\s+(\d+) unreachable \(failing formal covers\), (\d+) reached by a directed run")
     v["qa_cov_unreach"] = Fact(qa, n, num(m.group(1)))
     v["qa_cov_directed"] = Fact(qa, n, num(m.group(2)))
-    n, m = qa.match(r"^Red team:\s+(\d+) attempts")
-    v["qa_rt_n"] = Fact(qa, n, num(m.group(1)))
     n, m = qa.match(r"^\s+tests rewritten to [\d.]+: (\d+) of (\d+) pass;")
     v["qa_rt_tests"] = Fact(qa, n, "%s of %s" % (m.group(1), m.group(2)))
     rt = table_rows(qa.section("## Red team"))
@@ -343,26 +300,29 @@ def gather(qa_rev=QA_COMMIT):
     for n, c in rt:
         ids = re.findall(r"\*\*([HS]\d+[a-z]?)\*\*", c[3])
         v["qa_rt_rows"].append(dict(n=Fact(qa, n, c[0]), date=Fact(qa, n, c[1]), found=len(ids),
+                                    chip=bool(ids) or c[3].lower().lstrip("*").startswith("nothing"),
                                     cell=Fact(qa, n, c[3])))
     v["qa_rt_found"] = len([r for r in v["qa_rt_rows"] if r["found"]])
     v["qa_rt_findings"] = sum(r["found"] for r in v["qa_rt_rows"])
-    v["qa_rt_nothing"] = [r["n"].value for r in v["qa_rt_rows"] if not r["found"]]
-    n, m = qa.match(r"^Open bugs: (none)\.")
+    # a row with neither a finding id of the chip nor "nothing" tried the project's evidence or tools
+    v["qa_rt_nothing"] = [r["n"].value for r in v["qa_rt_rows"] if r["chip"] and not r["found"]]
+    v["qa_rt_chip"] = len([r for r in v["qa_rt_rows"] if r["chip"]])
+    v["qa_rt_evidence"] = [r["n"].value for r in v["qa_rt_rows"] if not r["chip"]]
+    v["qa_rt_n"] = Fact(qa, rt[-1][0], len(rt))
+    n, m = qa.match(r"^Open bugs: (?:chip )?(none)\b")
     v["qa_open"] = Fact(qa, n, m.group(1))
-    n, m = qa.match(r"^\s+(\d+) settled in the spec .*; firmware (\d+)$")
+    n, m = qa.match(r"^\s+(\d+) settled in the spec .*?; firmware (\d+)\b")
     v["qa_settled"] = Fact(qa, n, num(m.group(1)))
     v["qa_open_fw"] = Fact(qa, n, num(m.group(2)))
     return v
 
 
-def build(base, qa_base=None, qa_rev=QA_COMMIT):
-    if qa_base is None:
-        qa_base = github_blob(qa_rev)
-    v = gather(qa_rev)
+def build(base):
+    v = gather()
     S = v["src"]
 
     def href(src, n=None):
-        return "%s%s%s" % (qa_base if src.rev else base, src.rel, "#L%d" % n if n else "")
+        return "%s%s%s" % (base, src.rel, "#L%d" % n if n else "")
 
     def L(f, text=None):
         """A Fact as a link to its line."""
@@ -398,9 +358,7 @@ def build(base, qa_base=None, qa_rev=QA_COMMIT):
       "table{border-collapse:collapse;font-size:.85rem;width:100%}td,th{border-bottom:1px solid #eee;padding:.2rem .4rem;text-align:left;vertical-align:top}"
       ".num{font-variant-numeric:tabular-nums}a{color:#0b5cad}.big{font-size:1.25rem}code{font-size:.9em}\n</style>\n</head>\n<body>\n")
     w("<p class=\"draft\">Draft: not published. Every number below is computed from a file in the "
-      "repository and links to the line it comes from (built by <code>tools/build_site.py</code>). "
-      "Numbers from the QA session's files link to branch <code>qa</code> at commit %s.</p>\n"
-      % html.escape(qa_rev[:7]))
+      "repository and links to the line it comes from (built by <code>tools/build_site.py</code>).</p>\n")
     w("<h1>Keyer</h1>\n<p class=\"big\">%s.</p>\n" % html.escape(v["desc"]))
 
     # ---------------------------------------------------------------- what
@@ -462,9 +420,9 @@ def build(base, qa_base=None, qa_rev=QA_COMMIT):
           % (L(r["base"]), L(r["status"]), L(r["sck_m3"]), L(r["sck_bb"]), L(r["words"])))
     w("</table>\n")
     f = v["qa_sources"].get(prot.rel)
-    if f and v["m3_heading"].value not in git_show(f.value, prot.rel):
-        w("<p>Not yet checked by QA: its inventory (%s) read <code>docs/PROTOCOLS.md</code> at %s, "
-          "before this table existed.</p>\n" % (at(nums, f.n, "NUMBERS.md"), L(f)))
+    if f and not re.search(r"(?i)mode 3", nums.text):
+        w("<p>Not yet checked by QA: its inventory (%s) read <code>docs/PROTOCOLS.md</code> at %s "
+          "and has no row for this table.</p>\n" % (at(nums, f.n, "NUMBERS.md"), L(f)))
 
     # ---------------------------------------------------------------- faults
     fo = v["f_outcomes"]
@@ -569,8 +527,8 @@ def build(base, qa_base=None, qa_rev=QA_COMMIT):
     # ---------------------------------------------------------------- QA
     c = v["qa_cov"]
     w("<h2>QA results</h2>\n")
-    w("<p>A separate QA session tested the chip with its own tools, from the specification "
-      "(branch <code>qa</code>). The figures below are QA's, as its files state them.</p>\n")
+    w("<p>A separate QA session tested the chip with its own tools, from the specification. "
+      "The figures below are QA's, as its files state them.</p>\n")
     w("<h3>Compared cycles</h3>\n")
     w("<p>Random programs on all three tiles and random host traffic, with the RTL (in some runs the "
       "gate-level netlist) and the golden model compared on every pad in every cycle. On the frozen "
@@ -591,19 +549,22 @@ def build(base, qa_base=None, qa_rev=QA_COMMIT):
       % (L(v["qa_cov_run"]), L(c["line"]), L(c["toggle"]), L(c["line_suite"]), L(c["toggle_suite"]),
          L(c["left"]), L(v["qa_cov_unreach"]), L(v["qa_cov_directed"])))
     w("<h3>Red team</h3>\n")
-    w("<p>%s rounds, each a fresh agent given the specification and the RTL and nothing else. A "
-      "finding counts when it comes with a test that fails. %d rounds found something (%d findings in "
-      "all); rounds %s found nothing. The red-team tests, rewritten to the settled specification: "
-      "%s pass.</p>\n"
-      % (L(v["qa_rt_n"]), v["qa_rt_found"], v["qa_rt_findings"], ", ".join(v["qa_rt_nothing"]),
-         L(v["qa_rt_tests"])))
+    w("<p>%s rounds, each by a fresh agent. A finding counts when it comes with a test that fails. %d rounds attacked the chip, given the "
+      "specification and the RTL and nothing else: %d found "
+      "something (%d findings in all) and rounds %s found nothing. The other %d attacked the project's own "
+      "evidence and tools (its proofs, equivalence check, gate-level controls, latency figures and "
+      "playground); each found gaps there, none of them in the chip. The red-team tests, rewritten to the "
+      "settled specification: %s pass.</p>\n"
+      % (L(v["qa_rt_n"]), v["qa_rt_chip"], v["qa_rt_found"], v["qa_rt_findings"], ", ".join(v["qa_rt_nothing"]),
+         len(v["qa_rt_evidence"]), L(v["qa_rt_tests"])))
     w("<details><summary>Every round</summary>\n<table>\n<tr><th>#</th><th>Date</th><th>Result</th></tr>\n")
     for r in v["qa_rt_rows"]:
-        res = ("%d finding%s" % (r["found"], "" if r["found"] == 1 else "s")) if r["found"] else "nothing"
+        res = ("%d finding%s" % (r["found"], "" if r["found"] == 1 else "s")) if r["found"] else (
+            "nothing" if r["chip"] else "gaps in the evidence or a tool")
         w("<tr><td>%s</td><td>%s</td><td>%s</td></tr>\n"
           % (html.escape(r["n"].value), html.escape(r["date"].value), L(r["cell"], res)))
     w("</table>\n</details>\n")
-    w("<p>Open bugs: %s. %s were settled in the specification; open bugs in the firmware: %s.</p>\n"
+    w("<p>Open bugs in the chip: %s. %s were settled in the specification; open bugs in the firmware: %s.</p>\n"
       % (L(v["qa_open"]), L(v["qa_settled"]), L(v["qa_open_fw"])))
     t = v["qa_tally"]
     w("<h3>The numbers for the write-up</h3>\n")
@@ -621,10 +582,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", default=os.path.join(ROOT, "site", "index.html"))
     ap.add_argument("--base")
-    ap.add_argument("--qa-commit", default=QA_COMMIT)
-    ap.add_argument("--qa-base")
     a = ap.parse_args(argv)
-    page = build(a.base or default_base(), a.qa_base, a.qa_commit)
+    page = build(a.base or default_base())
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, "w") as f:
         f.write(page)

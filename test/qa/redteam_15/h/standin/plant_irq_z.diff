@@ -1,0 +1,17 @@
+--- clean.v	2026-12-24 02:01:10
++++ plant_irq_z.v	2026-12-24 02:01:22
+@@ -5368,11 +5368,13 @@
+ `undef KEYER_TILE
+ `undef KEYER_TILE_PORTS
+ 
++    wire [7:0] uo_int;
+     keyer_xbar #(.NCORES (NCORES)) u_xbar (
+         .clk (clk), .rst_n (rst_n), .ui_in (ui_in), .uio_in (uio_in), .sel (sel),
+         .own (own), .pass (pass), .loop (loop),
+         .uo_t (uo_t), .uio_out_t (uio_out_t), .uio_oe_t (uio_oe_t),
+         .front_miso (front_miso),
+-        .uo_out (uo_out), .uio_out (uio_out), .uio_oe (uio_oe), .ui_t (ui_t)
++        .uo_out (uo_int), .uio_out (uio_out), .uio_oe (uio_oe), .ui_t (ui_t)
+     );
++    assign uo_out = {uo_int[7:2], 1'bz, uo_int[0]};   // PLANT: IRQ pad undriven
+ endmodule

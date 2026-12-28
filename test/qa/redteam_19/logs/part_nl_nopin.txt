@@ -1,0 +1,9 @@
+rtl_check: 21 source files: no synthesis-only or simulation-only code, no level-sensitive event list, no hot comment, config.json keys known
+netlist: rtp2/work/c/nl_nopin/netlist.v (10397787a87a81f9)
+cells.py: 57 cell types; specify blocks deleted: 57; UDP instances named: 4; delayed_ assigns added: 3; UDPs modelled: ihp_dff_r, ihp_mux2, ihp_mux4
+check_cells: 52 cell types compared, 0 differences
+gold: src/ (19 files), chparam -set NCORES 3 -set MEM512 1
+Warning: Wire tt_um_ahan17x_keyer.\qa_i.B is used but has no driver.
+REJECTED (undriven net): gate, Yosys check (flattened):
+  Warning: Wire tt_um_ahan17x_keyer.\qa_i.B is used but has no driver.
+NOT EQUIVALENT (the gate side is refused, above)

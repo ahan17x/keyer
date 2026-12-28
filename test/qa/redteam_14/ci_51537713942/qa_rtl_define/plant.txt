@@ -1,0 +1,1 @@
+qa_rtl_define: src/config.json: VERILOG_DEFINES ["KEYER_FRONT_V3"]; src/keyer_front.v: FRONT_VERSION 3 under `ifdef KEYER_FRONT_V3

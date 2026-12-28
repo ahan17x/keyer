@@ -14,5 +14,5 @@ t1:
 L1:
         waitd 1
         halt
-; Copied unchanged from branch qa, test/qa/timing/bug_6019.s (commit e0184d6),
+; Copied unchanged from test/qa/timing/bug_6019.s (commit e0184d6),
 ; for tools/test_keytiming_qa.py (BUGS 163). Line numbers above match QA's.
