@@ -6768,3 +6768,45 @@ SKR25.2 is the Russian state standard that contains, in its own words, the full 
 | KR25.28 | On entering programming mode the device sends the operand `SOH P0 STX (..) ETX BCC`; a wrong password makes it send a break | operand, wrong password | SKR25.2, 5.4.3 diagram, annex A chart | "ACK или NAK или SOH B0 ETX BCC" | verified |
 | KR25.29 | An error message is a block `STX text ETX BCC` of at most 32 characters in brackets, such as `(ER..)` | answers | SKR25.2, 5.3 item 21 | "начинать все сообщения об ошибках с “ER”" | verified |
 | KR25.30 | The EM920 guide's printed BCC letters (`V` for the P0 block, `u` for B0) are not the ISO 1155 values (`` ` ``, `q`); these two equal the sum modulo 128 but its other four letters and the readout's `v` equal neither. They are not used | none (report.md) | SKR25.1, A.2.1 | "SOH P0 STX () ETX V"; "SOH B0 ETX u" | verified as printed; contradicts KR25.9 and KR25.26 |
+
+## Round 2 order 26: `xpressnet`
+
+### Sources
+
+| Id | Document | URL | sha256 | Fetched |
+|---|---|---|---|---|
+| SKR26.1 | XpressNet Specification (LI100/LI100F/LI101), English translation, 6/2003, Lenz Elektronik GmbH | https://web.archive.org/web/2016id_/http://www.lenzusa.com/1newsite1/Manuals/xpressnet.pdf | `fc61fc91c0d4cbde` | 2026-12-28 (registered copy, hash checked) |
+| SKR26.2 | Atmel 8051 Microcontrollers Hardware Manual (doc4316) | https://web.archive.org/web/2016id_/http://www.atmel.com/images/doc4316.pdf | `41244d5820129db7` | 2026-12-28 |
+| SKR26.3 | ATmega328P Automotive Datasheet, 7810D-AVR-01/15, Atmel | https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf | `fb84858d0b12c695` | 2026-12-28 |
+| SKR26.4 | SN75176B differential bus transceiver data sheet, Texas Instruments | https://www.ti.com/lit/ds/symlink/sn75176b.pdf | `941eb2ec6bc5ff64` | 2026-12-28 |
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote | Status |
+|---|---|---|---|---|---|
+| KR26.1 | The bus runs at 62.5 kbit/s (16 us a bit), half duplex, RS-485 | TASK Characters | SKR26.1 1.1, p. 6 | "Baudrate: 62.5 kilobits per second" | verified |
+| KR26.2 | A character is 11 bits | TASK Characters | SKR26.1 1.1, p. 6 | "1 start element (0), 9 data bits, 1 stop bit (1), no parity bit" | verified |
+| KR26.3 | Ninth bit 1: call byte; 0: data; a device always sends 0 | TASK Characters | SKR26.1 1.1, p. 7 | "the ninth bit is always set to "0"" | verified |
+| KR26.4 | Bit 7 of the call byte makes its number of ones even | TASK Calls | SKR26.1 1.1, p. 7 | "A parity bit is inserted in bit 7 of the call byte" | verified; "straight parity" is the translation of German "gerade" (even), and the printed 0x60 and 0xA0 are even |
+| KR26.5 | Call bytes: P10A AAAA inquiry, P00A AAAA request acknowledgement, P11A AAAA message, P01A AAAA future; broadcasts 0x60 and 0xA0; addresses 1 to 31 | TASK Calls | SKR26.1 2.1.1 to 2.1.4, pp. 19 to 23; section 3, p. 75 | "Normal inquiry P+0x40+GA" | verified |
+| KR26.6 | X-Or byte over header and data, call byte left out | TASK Packets | SKR26.1 1.1, p. 7 | "The call byte is not included in the calculation of the error detection byte" | verified |
+| KR26.7 | Header low nibble is the number of data bytes, 0 to 15; at most 17 bytes a packet | TASK Packets | SKR26.1 1.1, p. 7 | "15 data bytes plus one header byte and one error detection byte" | verified |
+| KR26.8 | A V3 device starts within 110 us; the station accepts up to 120 us | the station's model listens 120 us | SKR26.1 1.1.1, p. 7 | "begins its transmission within 110 microseconds of receiving its transmission window" | verified; see KR26.9 |
+| KR26.9 | The window closes after 80 us without a transmission | TASK Windows (start, gap) | SKR26.1 2.1.1, p. 20 | "If no transmission occurs for 80 us, the transmission window is closed" | verified. It is shorter than KR26.8's 110 us; the judge takes 80 us, which meets both. Its use for gaps inside a packet is a reading |
+| KR26.10 | One request for each inquiry | TASK Windows | SKR26.1 2.2, p. 48 | "Only one request can be processed after each "Normal inquiry"" | verified |
+| KR26.11 | Windows of one device come 400 us to 500 ms apart | TASK Windows | SKR26.1 1.1.1, p. 7 | "between 400 microseconds and 500 milliseconds after the receipt of the last window" | verified; the judge runs 400 us to about 14 ms |
+| KR26.12 | After a request read wrong: Transfer Errors, then Request Acknowledgement, which must be answered `20 20` | TASK Windows, errors test | SKR26.1 2.1.2, p. 20; 2.2.1, p. 48 | "then it must answer with this response" | verified |
+| KR26.13 | A packet whose X-Or is wrong is discarded | TASK Host interface | SKR26.1 1.1, p. 7 | "an error occurred during transmission and the packet should be discarded" | verified |
+| KR26.14 | Broadcasts come at any time and several times back to back | the station's model | SKR26.1 2.1.4, p. 21 | "A broadcast is sent several times back to back" | verified |
+| KR26.15 | 9-bit characters go least significant bit first, the ninth bit last | TASK Characters | SKR26.2 serial modes 2 and 3 (PDF p. 95); SKR26.3 19.4, p. 147. SKR26.1 1.1, p. 7 names the "standard USART 9-bit mode" | "8 data bits (LSB first), a programmable 9th data bit" | verified for the USART; that XpressNet uses it unchanged is from SKR26.1's words |
+| KR26.16 | An addressed slave takes data until a new address frame; others ignore data until then | TASK Host interface (cut), Calls | SKR26.3 19.9, p. 158 | "until a new address frame is received" | verified for the USART's multi-processor mode; SKR26.1 does not say what a cut message is |
+| KR26.17 | A 9-bit receiver is recommended to stand a rate error of 1.5 % | TASK Characters (station's bit time) | SKR26.3 table 19-2, p. 157, D = 9 | "9 ... ±1.5" | verified as that part's figure; SKR26.1 gives no tolerance |
+| KR26.18 | RS-485 transceiver: driver enable active high; A above B reads high; A is the line that does not invert | TASK Pins | SKR26.4 pin table, PDF p. 3, and table 6-2, PDF p. 13; SKR26.1 1.1.2, p. 8 | "Driver enable (active high)" | verified |
+| KR26.19 | The idle line is 1 | TASK Pins, decoder | SKR26.3 19.4, p. 147 | "An IDLE line must be high" | verified |
+| KR26.20 | Printed broadcasts: 60 61 01 60, 60 61 00 61, 60 81 00 81, 60 61 02 63 | vectors, TASK Packets | SKR26.1 2.1.4.1 to 2.1.4.4, pp. 21 to 23 | "0x60 0x61 0x01 0x60" | verified; the binary row of Emergency Stop prints X-Or 0110 0001, a misprint: its hex and decimal rows say 0x81 |
+| KR26.21 | Printed: transfer error 61 80 E1; acknowledgement 20 20 | vectors, TASK | SKR26.1 2.1.8, p. 29; 2.2.1, p. 48 | "0x61 0x80 0xE1" | verified |
+| KR26.22 | Printed requests: 21 81 A0, 21 80 A1, 80 80, 21 10 31, 21 21 00, 21 24 05 | vectors, TASK Packets | SKR26.1 2.2.2 to 2.2.15, pp. 49 to 56; section 4, pp. 77 and 78 | "0x21 0x24 0x05" | verified |
+| KR26.23 | Printed interface packets: F0 F0; 02 30 01 33 (X-Or only) | vectors | SKR26.1 1.5.4, pp. 15 and 16 | "The LI100 answers: 0x02 0x30 0x01 0x33" | verified |
+| KR26.24 | Locomotive 500 is AH = C1, AL = F4 | content of a request in the scripts | SKR26.1 1.3, p. 10 | "AH=0xc1 and AL=0xf4" | verified |
+| KR26.25 | A computer interface passes on what it receives at once, without the call byte | shape of the outbox (bytes as they come) | SKR26.1 2.1, p. 19 | "immediately transmits this information minus the call byte" | verified; here the call byte is reported too |
+| KR26.26 | Edge place +-0.32 us, DE release within 32 us, station's pause 48 us, end pair within 500 us, first character at 300 us | TASK, marked "judge's own" | none | none | unverified: the judge's own figures; the specification gives none |
