@@ -364,16 +364,18 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 <!-- counts -->
 | Count | |
 |---|---|
-| Protocols worked | 10 of 40 |
-| Passed on the first try, as it landed | 8 |
-| First hand-in passes once a faulty judge is corrected | 9 |
-| Passed after fixes | 9 |
+| Protocols worked | 11 of 40 |
+| Passed on the first try, as it landed | 9 |
+| First hand-in passes once a faulty judge is corrected | 10 |
+| Passed after fixes | 10 |
 | Not passed, by reason | rate 1 |
 <!-- /counts -->
 
 ## 7. The table
 
-"First try" is the landed result. "Hand-ins" counts all of them.
+"First try" is the landed result. "Hand-ins" counts all of them. Every
+writer's tool calls were read by `scripts/round2/audit.py`; what it found is
+in the notes under the table.
 
 <!-- table -->
 | Order | No. | Protocol | First try | After fixes | Hand-ins | Reason | Words 60 / 50 | RTL | Gate level | SDF, 3 corners |
@@ -388,7 +390,7 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 | 8 | 61 | `iso7816_t1` | pass | pass | 1 |  | 256 / 256 | pass |  |  |
 | 9 | 11 | `avsbus` | pass | pass | 1 |  | 238 / 238 | pass |  |  |
 | 10 | 60 | `iso7816_t0` | pass | pass | 1 |  | 135 / 135 | pass |  |  |
-| 11 | 103 | `tmc_uart` |  |  |  |  |  |  |  |  |
+| 11 | 103 | `tmc_uart` | pass | pass | 1 |  | 212 / 212 | pass |  |  |
 | 12 | 95 | `sitor_b` |  |  |  |  |  |  |  |  |
 | 13 | 40 | `gpib` |  |  |  |  |  |  |  |  |
 | 14 | 62 | `jvs` |  |  |  |  |  |  |  |  |
@@ -419,6 +421,12 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 | 39 | 64 | `knx_tp` |  |  |  |  |  |  |  |  |
 | 40 | 2 | `adat` |  |  |  |  |  |  |  |  |
 <!-- /table -->
+
+Notes on the writers' audits: the writers of orders 6, 8 and 10 ran `git
+status` in their own sandbox folder, which is no repository. The writer of
+order 11 ran `git status --short` once on the main checkout, after its last
+test; it printed nothing, so it saw no file name and no content. No writer
+opened a file outside its folder.
 
 ## 8. What the failures say about the chip
 

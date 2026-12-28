@@ -5993,3 +5993,55 @@ checks. All files were fetched on 2026-12-28.
 SKR10.2 has a slip: its ATRs k and n print TD3 = '0F' with TCK = '7D', but
 those bytes give '6D'; '7D' belongs to TD3 = '1F', which the TA4 after it also
 needs. The judge does not use them.
+
+## Round 2 order 11: `tmc_uart`
+
+### Sources
+
+| Id | Document | URL | sha256 | Fetched |
+|---|---|---|---|---|
+| SKR11.1 | TMC2209 Datasheet Rev. 1.03, 2019-JUN-26, Trinamic (the registered source; `keyer-round2-work/sources/A/tmc_uart.pdf`) | https://web.archive.org/web/2021id_/https://www.trinamic.com/fileadmin/assets/Products/ICs_Documents/TMC2209_Datasheet_V103.pdf | `db470428897cee14` | 2026-12-28 |
+| SKR11.2 | TMC2209 Datasheet Rev. 1.09, 2023-FEB-16, Trinamic / Analog Devices (`fetch/tmc2209_ds_rev109.pdf`, unpacked from the gzip the Archive serves) | https://web.archive.org/web/20240120064856id_/https://www.analog.com/media/en/technical-documentation/data-sheets/TMC2209_datasheet_rev1.09.pdf | `1d9e8eed9ad2edc1` | 2026-12-28 |
+| SKR11.3 | TMC-API, `tmc/ic/TMC2209/TMC2209.c`, branch master, Trinamic / Analog Devices (`fetch/tmcapi_tmc2209.c`) | https://raw.githubusercontent.com/analogdevicesinc/TMC-API/master/tmc/ic/TMC2209/TMC2209.c | `e1bc543929225b10` | 2026-12-28 |
+
+### Facts
+
+Pages are the PDF's, which are the printed ones. "Task" is TASK.md, "judge" the test file.
+
+| Id | Fact | Used at | Source, place | Quote | Status |
+|---|---|---|---|---|---|
+| KR11.1 | Bytes go least significant bit first; a word's highest byte goes first | Task, judge `_chars`, `listen` | SKR11.1 p. 15, 4.1.1 table head | "each byte is LSB…MSB, highest byte transmitted first" | sourced |
+| KR11.2 | 8 data bits, no parity; start bit low, one stop bit high; ten bit times a byte | Task, judge | SKR11.1 p. 18, 4.4 and p. 15 | "Set the UART to 8 bits, no parity." | sourced |
+| KR11.3 | Byte 0: bits 0 to 3 are 1 0 1 0 on the wire (low nibble 0x5), bits 4 to 7 reserved, any value, in the CRC | Task, judge `_nib` | SKR11.1 p. 15, table | "Reserved (don't cares but included in CRC)" | sourced |
+| KR11.4 | Write: sync, slave address, 1 + 7-bit register (bit 23 = 1), 32 bit data, CRC: 64 bits | Task, judge `write` | SKR11.1 p. 15 table; p. 19 | "Add 0x80 to the address Addr for write accesses!" | sourced |
+| KR11.5 | The slave measures the bit time from the start bit's fall to the fall from bit 2 to bit 3: 4 bit times | Task, judge `listen` | SKR11.1 p. 15 | "end of the sync frame (1 to 0 transition from bit 2 to bit 3)" | sourced |
+| KR11.6 | 9000 baud lowest; 9600 to 500k the stated range; fCLK/16 highest; no abrupt fall to less than 15 % | Task, judge `rate`, `RATES` | SKR11.1 p. 15; p. 6 | "Baud rates from 9600 Baud to 500k Baud or even higher" | sourced |
+| KR11.7 | A pause of more than 63 bit times between the start bits of two successive bytes resets; timed by the last correct datagram | Task, judge `listen`, `cut`, `split` | SKR11.1 p. 15 | "This timing is based on the last correctly received datagram." | sourced |
+| KR11.8 | A pulse below 16 clock cycles on the idle line is a glitch and starts the 12-bit timeout | Task, judge `listen`, `glitch` | SKR11.1 p. 15 | "Any pulse on an idle data line below 16 clock cycles" | sourced |
+| KR11.9 | After an error (pause, glitch, wrong CRC) the line must be idle for 12 bit times before a new datagram | Task, judge `listen`, `RECOVER` | SKR11.1 p. 15 | "Other errors like wrong CRC are also treated the same way." | sourced |
+| KR11.10 | The IC's own clock is 12 MHz, so 16 cycles are 1.33 us | Task, judge `F_IC` | SKR11.1 p. 71 | "internal clock frequency is factory-trimmed to 12MHz by OTP programming" | sourced |
+| KR11.11 | SENDDELAY, SLAVECONF (0x03) bits 11..8: 0,1: 8 bit times; 2,3: 3*8; ... 14,15: 15*8. Reset 0 | Task, judge `delay_bits` | SKR11.1 p. 21; p. 16; p. 19 | "SENDDELAY for read access (time until reply is sent)" | sourced |
+| KR11.12 | CRC x^8+x^2+x+1, start 0, bytes LSB first, over sync and address too; C routine printed | Task, judge `crc8` | SKR11.1 p. 17, 4.2 | "CRC8-ATM polynomial with an initial value of zero is applied LSB to MSB" | sourced |
+| KR11.13 | On a wire with several nodes SENDDELAY is at least 2 (3*8 bit times), or a node not addressed may see an error | judge `other_read`; Task | SKR11.2 p. 19 | "In a multi-node system, set SENDDELAY to min. 2 for all nodes." | sourced |
+| KR11.14 | A write at 250 kBaud takes 320 us | judge `selfcheck_vectors` | SKR11.1 p. 18 | "320µs (=8 Bytes * (8+2) bits * 4µs)" | sourced |
+| KR11.15 | One pin, input and output, not inverted; idle high; the slave's output drivers go on for the reply and off 4 bit times after the last stop bit; the master's TXD reaches the wire through 1k | Task, judge `check_driver`, `model` | SKR11.1 p. 17, 4.3 and figure 4.1; p. 16 | "switched off four bit times after transfer of the last stop bit" | sourced |
+| KR11.16 | Trinamic's published driver uses a reflected table for the same CRC, then reverses the bits | Task, judge `TABLE16` | SKR11.3, `tmcCRCTable_Poly7Reflected` | "0x00, 0x91, 0xE3, 0x72, 0x07, 0x96, 0xE4, 0x75" | sourced |
+| KR11.17 | IFCNT (0x02), 8 bits: plus one for each correct write, not for reads, wraps from 255 to 0 | Task, judge `write` | SKR11.1 p. 21; p. 15 | "The counter wraps around from 255 to 0." | sourced |
+| KR11.18 | Reply: sync with reserved bits 0, address 0xFF, 0 + register, 32 bit data, CRC | Task, judge `read` | SKR11.1 p. 16 | "The read response is sent to the master using address code %11111111." | sourced |
+| KR11.19 | The slave answers only correct datagrams with its own address | Task, judge | SKR11.1 p. 17 | "responds only to correctly transmitted datagrams containing its own slave address" | sourced |
+| KR11.20 | Read request: 32 bits, sync, address, 0 + register, CRC; the reply has the request's baud rate | Task, judge `read` | SKR11.1 p. 16 | "responds with the same baud rate as the master uses for the read request" | sourced |
+| KR11.21 | Registers with write access 00 01 03 04 07 10 11 13 14 22 40 42 6C 70, with read access 00 01 02 05 06 07 12 41 6A 6B 6C 6F 70 71 72 | judge `W_REGS`, `R_REGS`; Task | SKR11.1 p. 20 to 29, column R/W | "R 0x02 8 IFCNT" | sourced |
+| KR11.22 | MS1 is address bit 0, MS2 bit 1; addresses 0 to 3 | Task, judge `MS1`, `MS2` | SKR11.1 p. 15 | "selected by MS1 (bit 0) and MS2 (bit 1)" | sourced |
+
+### Not in any source fetched
+
+| Id | Point | What TASK.md does | Status |
+|---|---|---|---|
+| KR11.30 | From where the reply delay counts, and how exact it is | from the end of the request's last stop bit, +- (1 + 3 % of D) bit times; "sheet's own" | unverified |
+| KR11.31 | The unused upper 24 bits in an IFCNT reply | 0; "sheet's own" | unverified |
+| KR11.32 | The shortest pause after a correct datagram | the judge's master leaves 4 bit times or more; "sheet's own" | unverified |
+| KR11.33 | Tolerance of the reply's bit times, spacing and of the driver's switch-off | "sheet's own" numbers | unverified |
+
+The one-line "serial calculation" on p. 17, `CRC = (CRC << 1) OR (CRC.7 XOR CRC.1 XOR CRC.0 XOR [new incoming bit])`,
+gives other values than the C routine on the same page (05 00 00: 0x26 against 0x48). SKR11.3's table agrees with the
+C routine on 1000 random messages, so the C routine is used.

@@ -138,5 +138,20 @@
   "runs": 33,
   "judge_sha256": "cef1219c71ffafa9",
   "fw_sha256": "27a7669b5fca503c"
+ },
+ {
+  "order": 11,
+  "id": "tmc_uart",
+  "pyid": "tmc_uart",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "212 / 212",
+  "rtl": "pass",
+  "runs": 78,
+  "judge_sha256": "c5141a3effdaf80a",
+  "fw_sha256": "2e22632de4b4c607",
+  "note": "audit: one git status on the main checkout, empty output"
  }
 ]
