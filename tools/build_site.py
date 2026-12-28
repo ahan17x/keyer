@@ -317,8 +317,9 @@ def gather():
     n, c = [r for r in cov if r[1][0] == "**all**"][0]
     v["qa_cov"] = dict(line_suite=Fact(qa, n, c[1]), toggle_suite=Fact(qa, n, c[2]),
                        line=Fact(qa, n, c[3]), toggle=Fact(qa, n, c[4]), left=Fact(qa, n, num(c[5])))
-    n, m = qa.match(r"^Coverage: .*\((\d+)\): line")
-    v["qa_cov_run"] = Fact(qa, n, m.group(1))
+    # a run id, or its name and date where the pages carry no ids of another repository
+    n, m = qa.match(r"^Coverage: .*\(([^()]*\d[^()]*)\): line")
+    v["qa_cov_run"] = Fact(qa, n, uncode(m.group(1)) if not m.group(1).isdigit() else "CI run " + m.group(1))
     n, m = qa.match(r"^\s+(\d+) unreachable \(failing formal covers\), (\d+) reached by a directed run")
     v["qa_cov_unreach"] = Fact(qa, n, num(m.group(1)))
     v["qa_cov_directed"] = Fact(qa, n, num(m.group(2)))
@@ -575,7 +576,7 @@ def build(base):
              html.escape(r["dut"].value), html.escape(r["model"].value), L(r["cycles"]), L(r["div"])))
     w("</table>\n</details>\n")
     w("<h3>Coverage</h3>\n")
-    w("<p>Of the chip's RTL, the test suite and the fuzz farm together (CI run %s): line %s, toggle %s. "
+    w("<p>Of the chip's RTL, the test suite and the fuzz farm together (%s): line %s, toggle %s. "
       "The suite alone: line %s, toggle %s. Of the %s line points left, %s are unreachable (formal "
       "covers that fail) and %s were reached by a directed run on a local build.</p>\n"
       % (L(v["qa_cov_run"]), L(c["line"]), L(c["toggle"]), L(c["line_suite"]), L(c["toggle_suite"]),
