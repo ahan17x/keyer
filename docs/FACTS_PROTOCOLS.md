@@ -5469,7 +5469,7 @@ section "Round 2 order <k>" once it is drawn (sources `SKR<k>.<n>`, facts
 | SP87 | `s2cwire` | AN-111 A Discussion of the AS2Cwire Single Wire Interface, 2005.11.1.0 (with AN-104 on S2Cwire timing, saved as s2cwire_an104.pdf), AnalogicTech (now Skyworks) | <https://web.archive.org/web/20060312182145id_/http://www.analogictech.com/applications/appnotes/AN111_AS2Cwire.pdf> | `9306daa96630e350` | p.2-4, tables 2-4; AN-104 p.2 fig 2 | "rising edges and, after the line has been held high, the data is latched" |
 | SP88 | `sbw` | MSP430 Programming With the JTAG Interface, SLAU320AJ, July 2010, revised May 2021, Texas Instruments | <https://www.ti.com/lit/ug/slau320aj/slau320aj.pdf> | `90e2d7181897e199` | p.9-13 sec 2.2.3, fig 2-8 | "time-division multiplexing and allocates three time slots" |
 | SP89 | `sdi12` | SDI-12 Version 1.4, January 30, 2021, SDI-12 Support Group | <https://sdi-12.org/current_specification/SDI-12_version-1_4-Jan-30-2021.pdf> | `5511484c37f4674f` | PDF p. 13: 4.1, Table 2; section 7 timing | "The baud rate for SDI-12 is 1200" |
-| SP90 | `sdi_video` | Recommendation ITU-R BT.656-5 (12/2007) Interface for digital component video signals in 525-line and 625-line systems, ITU-R | <https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.656-5-200712-I!!PDF-E.pdf> | `6156d2e0f69e13f1` | p.8-9 Part 3 (bit-serial interface) | "The least significant bit of each 10-bit word shall be transmitted first." |
+| SP90 | `sdi_video` | Recommendation ITU-R BT.656-5 (12/2007) Interface for digital component video signals in 525-line and 625-line systems, ITU-R | <https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.656-5-200712-I!!PDF-E.pdf> | `6156d2e0f69e13f1` | p.8-9 Part 2 (bit-serial interface) | "The least significant bit of each 10-bit word shall be transmitted first." |
 | SP91 | `selectrix` | NEM 680 Digitales Steuersignal SX 1, Bitdarstellung, Ausgabe 2006, MOROP | <https://www.morop.org/downloads/nem/de/nem680_d.pdf> | `17c393b92e6c96a1` | PDF p. 1: 2.1-2.3, Abb. 1; packet in selectrix_nem681.pdf (NEM 681, 2007) | "Der Taktimpuls mit dem Spannungspegel 0 V trennt ein Bit vom" |
 | SP92 | `sent` | AN4852 Using the SENT Transmitter Module in S12ZVC Devices, Rev. 0, Dec 2013, Freescale/NXP | <https://www.nxp.com/docs/en/application-note/AN4852.pdf> | `47e0afb24a185a07` | PDF p. 2: 2.1 SENT Encoding Scheme | "the distance between consecutive falling edges defines the transmitted 4-bit data nibble" |
 | SP93 | `sgpio` | SFF-8485 Specification for Serial GPIO (SGPIO) Bus, Revision 0.7, SFF Committee (SNIA) | <https://members.snia.org/document/dl/25923> | `95c36743e537c2fe` | PDF p.11-18 sec 5-7; timing sec 6.3 | "Last clock of a bit stream; begin a new bit stream on the next clock." |
@@ -5490,3 +5490,19 @@ section "Round 2 order <k>" once it is drawn (sources `SKR<k>.<n>`, facts
 | SP108 | `visca` | EVI-D30/D31 Command List, Ver. 1.21, VISCA/RS-232C control protocol, Sony | <https://www.cs.rochester.edu/u/nelson/courses/vision/resources/sony_evi-d31.pdf> | `cf9a47980a7166d4` | p.3-6 (PDF) | "The terminator is fixed to FFH" |
 | SP109 | `x10_plc` | Technical Note: X-10 POWERHOUSE Power Line Interface PL513 and Two-Way Power Line Interface TW523, Revision 2.4 (scan), X-10 (USA) | <https://jvde.us/info/x10_protocol.pdf> | `644fd18eeccc4779` | p.2-5, figs 1-4 | "burst of 120 KHz. at the zero crossing" |
 | SP110 | `xpressnet` | XpressNet Specification (LI100/LI100F/LI101), English translation, 6/2003, Lenz Elektronik | <https://web.archive.org/web/2016id_/http://www.lenzusa.com/1newsite1/Manuals/xpressnet.pdf> | `fc61fc91c0d4cbde` | PDF p. 6: 1.1 Architecture; 1.2 | "start element (0), 9 data bits, 1 stop bit (1), no parity bit" |
+
+## Round 2 order 2: `sdi_video` (cannot; no judge, no firmware)
+
+Source: SP90 (Rec. ITU-R BT.656-5, 12/2007), read again on 2026-12-28.
+
+| Id | Fact | Used at | Source | Quote | Status |
+|---|---|---|---|---|---|
+| KR2.1 | The video words are a multiplex of 27 Mword/s; the serial interface sends the same 10-bit words one bit after another on one channel, so 270 Mbit/s. | the proof | SP90 Part 1 and Part 2, 1 | "conveyed as a 27 Mword/s multiplex" | verified; the product 27 M x 10 is ours |
+| KR2.2 | The serial form is the only one in this row, it has one rate, and it is scrambled (x^9 + x^4 + 1, then x + 1) and sent in NRZI, so a pin must be able to change at every bit. | the proof | SP90 Part 2, 2 and 4 | "The signal is transmitted in NRZI form, for which the bit polarity is irrelevant." | verified |
+
+The chip: every pin effect is registered on a clock edge (`docs/SEMANTICS.md`,
+"at the end of cycle c"), the serializer's symbol is a whole number of cycles
+(`docs/SERIALIZER.md`), and the clock is 60 MHz. One pin carries at most 60
+million levels a second. The source needs 270 million: 4.5 times too fast, for
+the slowest thing the interface sends. A receiver fails the same way, since an
+input is sampled once a cycle. Reason: rate.
